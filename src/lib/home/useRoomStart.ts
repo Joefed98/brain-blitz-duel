@@ -5,6 +5,7 @@
  * (lib/beta/terms.ts: the caller draws TermsScreen while `termsFor` is set), then the room route. A refused name
  * comes back with its three suggestions (names.server.ts).
  */
+import { plainFailure } from "@/lib/net/failureText";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 
@@ -73,7 +74,8 @@ export function useRoomStart(): RoomStart {
       const picks = suggestionsFrom(err);
       setSuggestions(picks);
       if (picks.length) needName?.();
-      fail(err instanceof Error ? reasonFrom(err.message) : "That didn’t work. Try again.");
+      // The server's own plain refusals show as they are; anything else (a raw "Invariant failed") never does.
+      fail(reasonFrom(plainFailure(err, mode === "create" ? "Couldn’t make the room. Try again." : "Couldn’t join the room. Try again.")));
     }
   };
 

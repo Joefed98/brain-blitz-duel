@@ -96,7 +96,16 @@ export function TermsContent() {
  */
 export const TERMS_SUMMARY: readonly string[] | null = null;
 
-export function TermsScreen({ onAgree, onBack }: { onAgree?: () => void; onBack?: () => void }) {
+export function TermsScreen({
+  onAgree,
+  onBack,
+  onDecline,
+}: {
+  onAgree?: () => void;
+  onBack?: () => void;
+  /** "Not now" (journeys B3): a way out that keeps the player where they were; shown only when given. */
+  onDecline?: () => void;
+}) {
   const [agreement, setAgreement] = useState(() => termsAgreement());
   const [full, setFull] = useState(TERMS_SUMMARY === null);
   return (
@@ -156,6 +165,11 @@ export function TermsScreen({ onAgree, onBack }: { onAgree?: () => void; onBack?
               I agree
             </Button>
           )}
+          {!agreement && onDecline ? (
+            <Button variant="secondary" size={50} block data-terms-decline onClick={onDecline}>
+              Not now
+            </Button>
+          ) : null}
         </div>
       </div>
     </PhoneShell>
