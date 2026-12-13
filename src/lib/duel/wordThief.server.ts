@@ -113,7 +113,7 @@ export function thiefMovesFrom(
       const bp = thiefPoints(b);
       for (const x of vocab) {
         if (x.w.length <= b.length || inBank.has(x.w) || (x.mask & ~um) !== 0) continue;
-        if (!fits(x.c, u) || !fits(bc, x.c)) continue;
+        if (!fits(x.c, u) || !fits(bc, x.c) || x.w.startsWith(b)) continue;
         out.push({ slot, word: x.w, gain: x.pts - bp });
       }
     });

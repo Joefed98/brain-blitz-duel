@@ -4,7 +4,8 @@
  *
  * Letters arrive one at a time into a pool, in the same order for everyone (the deal, from the room seed). Spell a word
  * of the level's shortest length or more from the pool to bank it. Grow a banked word by adding at least one pool
- * letter and rearranging (CAT → CART → TRACE): the new word takes the old one's place. A word's points grow faster than
+ * letter and rearranging (CAT → CART → TRACE): the new word takes the old one's place. The old word with letters only
+ * added on the end (TRACE → TRACED) is refused: a grow must rearrange (Joe, Dec 2026). A word's points grow faster than
  * its length (THIEF_POINTS); the bank's points are the sum of its words. Reach the level's goal to finish.
  *
  * The phone sends its move list ("wt1:CAT@4100,0>CART@9800": a new word, or a bank slot, ">" and the grown word, each
@@ -169,7 +170,7 @@ export function decodeThiefLog(answer: string, latestMs: number): { moves: Thief
 // ── The replay ───────────────────────────────────────────────────────────────
 
 /** Why a try was refused (or "ok"). */
-export type ThiefVerdict = "ok" | "word" | "letters" | "short" | "long" | "again" | "grow" | "slot" | "bad";
+export type ThiefVerdict = "ok" | "word" | "letters" | "short" | "long" | "again" | "grow" | "rearrange" | "slot" | "bad";
 
 export interface ThiefReplay {
   verdicts: ThiefVerdict[];
@@ -233,6 +234,8 @@ function judge(p: WordThiefPuzzleData, bank: readonly string[], mv: ThiefMove, i
     if (old === undefined) return "slot";
     const oc = countsOf(old);
     if (!fitsIn(oc, need) || w.length <= old.length) return "grow";
+    // A grow must rearrange: the old word with letters only added on the end (TRACE → TRACED) doesn't count.
+    if (w.startsWith(old)) return "rearrange";
     for (let i = 0; i < 26; i++) need[i]! -= oc[i]!;
   }
   if (!fitsIn(need, pool)) return "letters";
@@ -264,6 +267,7 @@ export const THIEF_VERDICT_TEXT: Record<ThiefVerdict, string> = {
   long: "Too long (7 letters at most)",
   again: "Already in your bank",
   grow: "Use every letter of the word you’re growing, plus one or more",
+  rearrange: "Rearrange it: letters added on the end don’t count",
   slot: "That word isn’t in your bank",
   bad: "Not a word",
 };

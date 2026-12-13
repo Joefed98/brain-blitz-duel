@@ -8,7 +8,7 @@
  *  2. The log is read, repaired and counted, never trusted: out-of-order times run forward, late moves and moves past
  *     the cap are dropped, a garbled entry still counts as a try.
  *  3. The replay's rules on a fixed feed: a word only from letters arrived by its ms; a grow uses every letter of its
- *     word plus at least one pool letter; no word twice; the level's lengths; plurals refused; points by length; the
+ *     word plus at least one pool letter and must rearrange (not the old word with letters on the end); no word twice; the level's lengths; plurals refused; points by length; the
  *     goal's moment; rejected tries beyond the free ones cost a point.
  *  4. The grade: nothing, random and spam never finish and score 0 at the median; the parts add up; a finish is
  *     150–200 and anything short 0–130; another valid word never lowers a score short of the goal; another rejected
@@ -132,7 +132,7 @@ ok(generateWordThief(5).thiefRev === 1, "deals are stamped thiefRev 1");
     { slot: 0, word: "BRACE", ms: 10000 },
     { slot: null, word: "LION", ms: 10000 },
   ]);
-  ok(r.verdicts.join(",") === "ok,again,ok,ok,word,short,letters,slot,grow,ok", `verdicts: ${r.verdicts.join(",")}`);
+  ok(r.verdicts.join(",") === "ok,again,ok,ok,word,short,rearrange,slot,grow,ok", `verdicts: ${r.verdicts.join(",")}`);
   ok(r.bank.join(",") === "TRACE,LION", `bank: ${r.bank.join(",")}`);
   ok(r.points === THIEF_POINTS[5]! + THIEF_POINTS[4]! && r.points === thiefPoints("TRACE") + thiefPoints("LION"), `points by length (${r.points})`);
   ok(r.rejects === 6 && r.net === r.points - 5, `rejected tries beyond the free one cost a point each (net ${r.net})`);
@@ -143,6 +143,23 @@ ok(generateWordThief(5).thiefRev === 1, "deals are stamped thiefRev 1");
     { slot: null, word: "LION", ms: 10000 },
   ]);
   ok(goal.reachedMs === 10000 && goal.net === 6, `the goal falls on the move that reaches it (${goal.reachedMs})`);
+  // A grow must rearrange (Joe, Dec 2026): the old word with letters only added on the end is refused.
+  {
+    const q: WordThiefPuzzleData = { ...p, letters: "TRACEDRCATS", firstMs: 0, everyMs: 1 };
+    const list = new Set(["TRACE", "TRACED", "TRACER", "CRATER", "CAT", "CATS", "ACTS"]);
+    const g = replayThief(q, [
+      { slot: null, word: "TRACE", ms: 100 },
+      { slot: 0, word: "TRACED", ms: 200 },
+      { slot: 0, word: "TRACER", ms: 210 },
+      { slot: 0, word: "CRATER", ms: 300 },
+      { slot: null, word: "CAT", ms: 400 },
+      { slot: 1, word: "CATS", ms: 500 },
+      { slot: 1, word: "ACTS", ms: 600 },
+    ], (w) => list.has(w));
+    ok(g.verdicts.join(",") === "ok,rearrange,rearrange,ok,ok,rearrange,ok", `letters only on the end are refused, a rearranged grow banks (${g.verdicts.join(",")})`);
+    ok(g.bank.join(",") === "CRATER,ACTS", `the rearranged grows stand (${g.bank.join(",")})`);
+    ok(isThiefWord("TRACED") && isThiefWord("CRATER"), "the word list has TRACED (refused as a grow of TRACE) and CRATER");
+  }
   const pool = thiefPoolLetters(p, ["TRACE"], 6000).map((x) => x.letter).join("");
   ok(pool === "B", `the pool is the letters arrived less the bank (${pool})`);
   ok(PLAYS_ALL_LENGTHS(), "points rise faster than length: 3 → 1 … 7 → 9");

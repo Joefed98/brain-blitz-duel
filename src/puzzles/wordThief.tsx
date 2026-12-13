@@ -398,6 +398,7 @@ export const wordThiefPuzzleParts = {
       { action: "Tap pool letters,", detail: "then Enter, to bank a word of 3 or more letters." },
       { action: "Tap a banked word", detail: "to grow it: add pool letters and rearrange (CAT → CART → TRACE)." },
       { action: "Longer words", detail: "score more: 3 letters 1, 5 letters 4, 7 letters 9." },
+      { action: "A grow must rearrange:", detail: "letters only on the end (TRACE → TRACED) don’t count; TRACE → CRATER does.", helpOnly: true },
       { action: "Wrong tries", detail: "cost a point each after the free ones.", helpOnly: true },
       { action: "Same letters,", detail: "in the same order, for everyone.", helpOnly: true },
     ],

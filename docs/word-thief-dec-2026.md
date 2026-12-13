@@ -56,10 +56,14 @@ move, and sometimes send a near miss with two letters swapped first. Medians, th
 
 | Level | nothing | random | spam | weak | average | good | great | near | perfect |
 |---|---|---|---|---|---|---|---|---|---|
-| Easy | 0 | 0 | 0 | 180 · 62 % | 183 · 90 % | 190 · 97 % | 193 · 100 % | 200 · 99 % | 200 |
-| Normal | 0 | 0 | 0 | 108 · 29 % | 175 · 52 % | 187 · 83 % | 193 · 90 % | 200 · 97 % | 200 |
-| Hard | 0 | 0 | 0 | 120 · 42 % | 178 · 60 % | 191 · 86 % | 199 · 95 % | 200 · 98 % | 200 |
-| Expert | 0 | 0 | 0 | 113 · 20 % | 121 · 44 % | 184 · 79 % | 196 · 85 % | 200 · 94 % | 200 |
+| Easy | 0 | 0 | 0 | 178 · 57 % | 183 · 93 % | 190 · 98 % | 193 · 100 % | 197 · 99 % | 200 |
+| Normal | 0 | 0 | 0 | 119 · 29 % | 173 · 51 % | 187 · 82 % | 193 · 88 % | 197 · 96 % | 200 |
+| Hard | 0 | 0 | 0 | 120 · 42 % | 177 · 58 % | 191 · 86 % | 197 · 95 % | 200 · 98 % | 200 |
+| Expert | 0 | 0 | 0 | 113 · 20 % | 121 · 45 % | 184 · 79 % | 192 · 83 % | 200 · 94 % | 200 |
+
+Measured under the rearrange rule (the oracle and kits never play a suffix grow; every deal re-proved). Before it:
+Easy 180 / 183 / 190 / 193 / 200, Normal 108 / 175 / 187 / 193 / 200, Hard 120 / 178 / 191 / 199 / 200, Expert
+113 / 121 / 184 / 196 / 200 (weak → near).
 
 Random and spam: best run 0 at every level (net −44 to −78 on average). The kits finish Hard more often than Normal:
 Hard's longer feed gives them more letters, and their vocabulary model is by word length only, so the shortest-word
@@ -68,14 +72,15 @@ rule costs them little. A figure, reported as found.
 ## Decisions for Joe
 
 1. **The feed is in the public deal**: the phone needs the letters to draw them, so a cheat could read the next
-   letters early. A dripped feed (letters sent by the server's live check on the server's clock) would close that; it
-   needs the second half's wiring. Question for Joe: worth doing before rooms?
+   letters early. **Joe (Dec 2026): yes**, the server drips the letters on its own clock so phones can't read ahead;
+   built in the second half (below).
 2. **The live check can be probed**: like Strikeout and Swapword, the phone could ask the live check about words it
    never plays. The stored score still comes only from the submitted list, and every rejected try counts in it.
 3. **Words 3 to 7 letters** (the lengths `answerWords` holds). 8-letter words could come from Strikeout's 8-letter list
    later.
-4. **A grow may keep its word's spelling inside it** (TRACE → TRACED is allowed where the list has it); plurals and -s
-   forms are already out of the list. Classic word-steal games demand a rearrangement; say if you want that rule.
+4. **A grow must rearrange** (Joe, Dec 2026): a new word that is the old word with letters added on the end (TRACE →
+   TRACED, TRACER) is refused with "Rearrange it"; any other word using every old letter plus at least one new one
+   (TRACE → CRATER) banks. The oracle and kits never play a suffix grow, and every deal is re-proved under the rule.
 5. **Rejected tries cost one point each beyond the free ones** (a bad Enter, a word not in the list, letters not in the
    pool). That is what makes random play pay nothing.
 6. Done appears once the goal is reached; otherwise the round runs to the buzzer (letters keep coming, for the bonus).
@@ -102,7 +107,11 @@ word, a refused try, the reveal, the intro at 375×667 and 390×844), from `bun 
 - `generate.server.ts` (deal `generateWordThief`), `grade.ts` / `gradeAnswer.server.ts` (dispatch to
   `gradeWordThiefAnswer`).
 - `standard/stamps.ts`, `standard/games.server.ts`: the stamp and the grader by name.
-- `secrets.ts`: nothing private in the deal (the feed is public; see decision 1).
+- **The dripped feed** (Joe, Dec 2026): `secrets.ts` keeps the feed in the deal's private half; the phone's public
+  half carries only the level and timings. The live check (`checkThiefMoves` through `moves.server.ts`) returns the
+  letters that have arrived by the server's own round clock (the room's phase start, practice's server-stored start,
+  the async room's `started_at`), never one early; the stage draws the pool from those replies (polled on each
+  letter's beat). The grader already reads the feed from the private half and the receipt time.
 - `GAME_LEVELS` with `THIEF_LEVEL_ABOUT`; `desktopModes.ts` (`wide`), `desktopKeys.ts` (letters, Backspace, Enter,
   Escape).
 - `ONLINE_ONLY_TYPES` (the stage asks the server during play, so no offline pack).
@@ -112,4 +121,6 @@ word, a refused try, the reveal, the intro at 375×667 and 390×844), from `bun 
   haptics `CALL_SITES`; practice challenges data.
 - Count checks (category-pool, game-catalogue, practice-switch, room-settings legacy digest), CLAUDE.md counts.
 - `.github/ci/shards.ts`: wordthief-check runs in about 22 s; give it a fast shard if the catch-all grows long.
-- Later: stealing from rivals (a room mode) and the dripped feed.
+- **Joe's esports rule (every screen optimal, no dead space):** use the stage's empty middle: the pool's tiles and
+  your banked words larger, filling the play area at 375×667 and 390×844.
+- Later: stealing from rivals (a room mode).
