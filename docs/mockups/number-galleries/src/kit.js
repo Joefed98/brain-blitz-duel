@@ -25,7 +25,7 @@ function s(tag, attrs, ...kids) {
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
-const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString("en-GB") : String(n));
+const fmt = (n) => (Math.abs(n) >= 1000 ? n.toLocaleString("en-GB") : String(n)).replace("-", "−");
 
 const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
 
