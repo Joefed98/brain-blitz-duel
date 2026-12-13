@@ -2,7 +2,13 @@
  * Charge & Bank's screenshots (a tool, not a check; bankRev 1): mounts the real stage (scripts/shots/chargebank-harness.tsx)
  * through a Vite dev server in headless Chromium, plays a few seconds for real (taps on the CHARGE pad, a bank), and
  * saves frames at 375×667 and 390×844 (device scale 2) to screenshots/joulz-games-dec-2026/: chargebank-<size>.png (live
- * play, a warning lit), chargebank-<size>-bank.png (a deposit's pop), chargebank-<size>-intro.png and -reveal.png.
+ * play, a warning lit), chargebank-<size>-bank.png (a deposit's pop), chargebank-<size>-intro.png, -reveal.png (the
+ * near-perfect bot's run on the seed) and -reveal-wipe.png (a weak bot's run with a wipe).
+ *
+ * Two thumbs: it also proves CHARGE and BANK both land while the other is held, with real multi-touch through CDP
+ * (Input.dispatchTouchEvent with two touch points): a CHARGE finger goes down and stays down, a BANK finger lands beside
+ * it, and the stage must queue both (window.__duelzPayloads) and the sim must deposit; then the other way round. It
+ * prints "two thumbs: PASS" or exits non-zero.
  *
  *   bun scripts/shots/chargebank-shots.ts [--seed=N] [--out=dir]
  */
@@ -14,6 +20,8 @@ import { cbCycleAt, cbPhase, type CbCycle } from "../../src/lib/arcade/chargeban
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
 const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026");
 const SEED = Number(arg("seed") ?? 301794028);
+/** A Normal deal seed on which the weak bot is wiped once (its reveal shows a wipe). */
+const WIPE_SEED = 1315925082;
 mkdirSync(OUT, { recursive: true });
 
 const CHROMIUM = [process.env.PLAYWRIGHT_CHROMIUM, "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
@@ -113,6 +121,7 @@ for (const [w, h] of [[375, 667], [390, 844]] as const) {
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.addInitScript(() => {
     (window as unknown as { __cbState: unknown }).__cbState = null;
+    (window as unknown as { __duelzPayloads: unknown[] }).__duelzPayloads = [];
   });
   await p.goto(`${origin}/chargebank.html?seed=${SEED}`, { waitUntil: "networkidle", timeout: 120_000 });
   await p.waitForSelector("canvas", { timeout: 60_000 });
@@ -125,8 +134,45 @@ for (const [w, h] of [[375, 667], [390, 844]] as const) {
   const at = (x: number, y: number) => ({ x: ox + x * scale, y: oy + y * scale });
   const charge = at(110, 620);
   const bank = at(305, 620);
-  type Seen = { tick: number; ci: number; charge: number; ended: number; cycles: CbCycle[] } | null;
+  type Seen = { tick: number; ci: number; charge: number; ended: number; deposits: number; taps: number; cycles: CbCycle[] } | null;
   const read = async (): Promise<Seen> => p.evaluate(() => (window as unknown as { __cbState: Seen }).__cbState) as Promise<Seen>;
+  // Two thumbs, with real multi-touch: CHARGE held down while BANK lands, then BANK held while CHARGE lands.
+  {
+    const cdp = await ctx.newCDPSession(p);
+    const touch = (type: string, points: { x: number; y: number; id: number }[]) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((q) => ({ x: q.x, y: q.y, id: q.id, radiusX: 8, radiusY: 8, force: 1 })) });
+    const payloads = async () => (await p.evaluate(() => (window as unknown as { __duelzPayloads: { k: number }[] }).__duelzPayloads.map((q) => q.k))) as number[];
+    for (let i = 0; i < 12; i++) {
+      await p.touchscreen.tap(charge.x, charge.y);
+      await p.waitForTimeout(110);
+    }
+    const before = (await read())!;
+    const n0 = (await payloads()).length;
+    await touch("touchStart", [{ ...charge, id: 1 }]);
+    await p.waitForTimeout(60);
+    await touch("touchStart", [{ ...charge, id: 1 }, { ...bank, id: 2 }]);
+    await p.waitForTimeout(150);
+    const held = (await read())!;
+    const seenA = (await payloads()).slice(n0);
+    await touch("touchEnd", [{ ...charge, id: 1 }]);
+    await p.waitForTimeout(40);
+    await touch("touchEnd", []);
+    await p.waitForTimeout(600);
+    const n1 = (await payloads()).length;
+    await touch("touchStart", [{ ...bank, id: 3 }]);
+    await p.waitForTimeout(60);
+    await touch("touchStart", [{ ...bank, id: 3 }, { ...charge, id: 4 }]);
+    await p.waitForTimeout(150);
+    const after = (await read())!;
+    const seenB = (await payloads()).slice(n1);
+    await touch("touchEnd", [{ ...bank, id: 3 }]);
+    await touch("touchEnd", []);
+    const okA = seenA.join(",") === "1,2" && held.deposits === before.deposits + 1;
+    const okB = seenB.join(",") === "2,1" && after.taps > held.taps;
+    console.log(`${w}x${h} two thumbs: ${okA && okB ? "PASS" : "FAIL"} (CHARGE held + BANK: payloads ${seenA.join(",")}, deposits ${before.deposits}→${held.deposits}; BANK held + CHARGE: payloads ${seenB.join(",")}, taps ${held.taps}→${after.taps})`);
+    if (!(okA && okB)) process.exitCode = 1;
+    await cdp.detach();
+  }
   let shotLive = false;
   let shotBank = false;
   let lastBankCycle = -1;
@@ -155,15 +201,17 @@ for (const [w, h] of [[375, 667], [390, 844]] as const) {
   await p.goto(`${origin}/chargebank.html?view=intro`, { waitUntil: "networkidle" });
   await p.waitForTimeout(600);
   await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}-intro.png` });
-  // The reveal of the oracle's run on this seed.
-  const { chargebankOracleRun } = await import("../chargebank-oracle");
-  const raw = chargebankOracleRun(SEED).raw;
-  await p.goto(`${origin}/chargebank.html?view=reveal&seed=${SEED}&answer=${encodeURIComponent(raw)}`, { waitUntil: "networkidle" });
-  await p.waitForTimeout(400);
-  await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}-reveal.png` });
+  // The reveal of the near-perfect bot's run on this seed, and of a weak bot's run with a wipe.
+  const { chargebankBotRun } = await import("../chargebank-bots");
+  for (const [tag, seed, skill] of [["reveal", SEED, "near"], ["reveal-wipe", WIPE_SEED, "weak"]] as const) {
+    const raw = chargebankBotRun(seed, "normal", skill).raw;
+    await p.goto(`${origin}/chargebank.html?view=reveal&seed=${seed}&answer=${encodeURIComponent(raw)}`, { waitUntil: "networkidle" });
+    await p.waitForTimeout(500);
+    await p.screenshot({ path: `${OUT}/chargebank-${w}x${h}-${tag}.png` });
+  }
   console.log(`${w}x${h}: saved${errors.length ? ` · page errors: ${errors.join(" | ")}` : ""}`);
   await ctx.close();
 }
 await browser.close();
 await server.close();
-process.exit(0);
+process.exit(process.exitCode ?? 0);

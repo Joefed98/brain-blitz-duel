@@ -55,6 +55,8 @@ export interface ChargebankResult extends FlatReplay<CbState, CbCheckpoint> {
   banked: number;
   deposits: number;
   clutches: number;
+  /** Deposits made while a warning light was lit. */
+  pressured: number;
   biggest: number;
   wipes: number;
   lostWiped: number;
@@ -69,7 +71,7 @@ export function replayChargebankRun(seed: number, raw: string, level?: Level | n
   const r = runFor(level).replay(seed, raw, observe);
   const s = r.state;
   return {
-    ...r, banked: s.banked, deposits: s.deposits, clutches: s.clutches, biggest: s.biggest, wipes: s.wipes, lostWiped: s.lostWiped,
+    ...r, banked: s.banked, deposits: s.deposits, clutches: s.clutches, pressured: s.pressured, biggest: s.biggest, wipes: s.wipes, lostWiped: s.lostWiped,
     lostEnd: s.lostEnd, taps: s.taps, surges: s.surges, parts: chargebankStdParts(s),
   };
 }

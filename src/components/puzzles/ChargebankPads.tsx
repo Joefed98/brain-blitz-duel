@@ -1,0 +1,67 @@
+/**
+ * Charge & Bank's two-thumb pads (Dec 2026; docs/arcade-standard/chargebank.md "Two thumbs"): the CHARGE pad, the
+ * meters above it (a bigger CHARGE zone) and the BANK button laid over the world as real elements, each with its own
+ * pointerdown, so a press on one lands while a finger is still down on the other (the arcade stage's canvas follows one
+ * pointer at a time). Drawn by the canvas underneath (chargebank.renderer.ts): these are clear, placed in world
+ * percentages exactly over the drawn rectangles. A press acts on the way down. Keys are the stage's own (unchanged).
+ */
+import type { CSSProperties } from "react";
+import { CB_TOUCH_ZONES, CB_WORLD_H, CB_WORLD_W, type CbRect } from "@/lib/arcade/chargebank.renderer";
+
+export type ChargebankPress = "charge" | "bank";
+
+const place = (r: CbRect): CSSProperties => ({
+  position: "absolute",
+  left: `${(r.x / CB_WORLD_W) * 100}%`,
+  top: `${(r.y / CB_WORLD_H) * 100}%`,
+  width: `${(r.w / CB_WORLD_W) * 100}%`,
+  height: `${(r.h / CB_WORLD_H) * 100}%`,
+  touchAction: "none",
+  WebkitTouchCallout: "none",
+  WebkitUserSelect: "none",
+  userSelect: "none",
+  background: "transparent",
+  border: 0,
+  padding: 0,
+  borderRadius: 18,
+});
+
+/** The overlay: `onPress` is called once per pointerdown on a zone (never while `locked`). */
+export function ChargebankPads({ onPress, locked }: { onPress: (press: ChargebankPress) => void; locked: boolean }) {
+  return (
+    <div data-chargebank-pads="" className="pointer-events-none absolute inset-0">
+      {CB_TOUCH_ZONES.map((zone, i) =>
+        zone.label ? (
+          <button
+            key={i}
+            type="button"
+            tabIndex={-1}
+            aria-label={zone.label}
+            data-chargebank-pad={zone.key}
+            disabled={locked}
+            className="pointer-events-auto"
+            style={place(zone.rect)}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              if (!locked) onPress(zone.key);
+            }}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+        ) : (
+          <div
+            key={i}
+            aria-hidden="true"
+            data-chargebank-pad={`${zone.key}-zone`}
+            className="pointer-events-auto"
+            style={place(zone.rect)}
+            onPointerDown={(event) => {
+              event.preventDefault();
+              if (!locked) onPress(zone.key);
+            }}
+            onContextMenu={(event) => event.preventDefault()}
+          />
+        ),
+      )}
+    </div>
+  );
+}

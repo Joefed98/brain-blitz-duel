@@ -1,7 +1,7 @@
 /**
  * Charge & Bank's deal (bankRev 1, Dec 2026): 300 seeds a level, each proved by the oracle
  * (scripts/chargebank-oracle.ts) to score exactly 200 through the server replay at that level. Built by
- * `bun scripts/chargebank-deal.ts` (candidates dropped: easy 10 of 310, normal 16 of 316, hard 18 of 318, expert 16 of 316); chargebank-check re-proves them.
+ * `bun scripts/chargebank-deal.ts` (candidates dropped: easy 7 of 307, normal 15 of 315, hard 15 of 315, expert 11 of 311); chargebank-check re-proves them.
  * Rooms would deal CHARGEBANK_DEALS[level][room seed % length] (the second half wires it in).
  */
 import type { Level } from "@/lib/levels/levels";
@@ -68,6 +68,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     940077682,
     1190475946,
     1567163881,
+    1118253229,
     1429214115,
     679721931,
     2137136729,
@@ -113,6 +114,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1058943544,
     996106873,
     398693691,
+    1400093510,
     244618821,
     272530291,
     1355872214,
@@ -208,6 +210,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     947272676,
     1963876049,
     976419636,
+    1048748986,
     448047746,
     101063413,
     639714196,
@@ -308,9 +311,6 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     335681612,
     2142541681,
     1656717204,
-    1065594747,
-    1248194144,
-    687886686,
   ],
   normal: [
     301794028,
@@ -486,6 +486,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1556212740,
     692187331,
     1724324080,
+    1391414656,
     139525983,
     1221409477,
     275520273,
@@ -612,7 +613,6 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     653168118,
     85219849,
     1510548291,
-    147977341,
   ],
   hard: [
     301794028,
@@ -673,6 +673,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1567163881,
     1118253229,
     1429214115,
+    679721931,
     2137136729,
     1148916645,
     411241225,
@@ -784,6 +785,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1556212740,
     692187331,
     1724324080,
+    1391414656,
     139525983,
     1221409477,
     275520273,
@@ -846,6 +848,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     2147120302,
     1186744878,
     1213491835,
+    1950364876,
     575003360,
     879759831,
     311613917,
@@ -912,9 +915,6 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1995109312,
     85219849,
     1510548291,
-    147977341,
-    2075855327,
-    1862142412,
   ],
   expert: [
     301794028,
@@ -975,6 +975,8 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1190475946,
     1567163881,
     1118253229,
+    1429214115,
+    679721931,
     2137136729,
     1148916645,
     411241225,
@@ -1089,6 +1091,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1556212740,
     692187331,
     1724324080,
+    1391414656,
     139525983,
     1221409477,
     275520273,
@@ -1114,6 +1117,7 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     448047746,
     101063413,
     639714196,
+    963795446,
     1377763488,
     94887454,
     1206977371,
@@ -1213,10 +1217,6 @@ export const CHARGEBANK_DEALS: Readonly<Record<Level, readonly number[]>> = {
     1248194144,
     687886686,
     898491824,
-    1995109312,
-    85219849,
-    1510548291,
-    147977341,
   ],
 };
 

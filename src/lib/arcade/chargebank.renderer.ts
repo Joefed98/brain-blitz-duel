@@ -53,6 +53,18 @@ const METER_W = Math.round((CB_WORLD_W - PAD * 3) / 2);
 export const CB_CHARGE_METER: CbRect = { x: PAD, y: METER_Y, w: METER_W, h: BTN_Y - METER_Y - 24 };
 export const CB_BANK_METER: CbRect = { x: PAD * 2 + METER_W, y: METER_Y, w: METER_W, h: BTN_Y - METER_Y - 24 };
 
+/**
+ * The touch zones the stage lays over the world as real buttons (two thumbs: each its own element and its own
+ * pointerdown, so CHARGE and BANK both work while the other is held): the CHARGE pad, the meters above it (a second,
+ * bigger CHARGE zone for hammering) and the BANK button.
+ */
+export const CB_METER_ZONE: CbRect = { x: 0, y: STRIP_Y + 24, w: CB_WORLD_W, h: BTN_Y - (STRIP_Y + 24) };
+export const CB_TOUCH_ZONES: readonly { key: "charge" | "bank"; rect: CbRect; label: string | null }[] = [
+  { key: "charge", rect: CB_METER_ZONE, label: null },
+  { key: "charge", rect: CB_PAD_RECT, label: "Charge" },
+  { key: "bank", rect: CB_BANK_RECT, label: "Bank" },
+];
+
 const inRect = (r: CbRect, x: number, y: number) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
 /**
@@ -225,8 +237,9 @@ export function drawChargebankWorld(ctx: CanvasRenderingContext2D, s: CbState): 
   ctx.shadowBlur = 14;
   text(ctx, cbNum(s.banked), PAD, 56, 32, GOLD, "left", 900);
   ctx.restore();
-  text(ctx, `${s.deposits} deposit${s.deposits === 1 ? "" : "s"}`, W - PAD, 32, 12, DIM, "right", 800);
-  text(ctx, `${s.clutches} clutch${s.clutches === 1 ? "" : "es"}`, W - PAD, 52, 12, s.clutches ? GOLD : DIM, "right", 800);
+  text(ctx, `${s.deposits} deposit${s.deposits === 1 ? "" : "s"}`, W - PAD, 24, 12, DIM, "right", 800);
+  text(ctx, `${s.clutches} clutch${s.clutches === 1 ? "" : "es"}`, W - PAD, 43, 12, s.clutches ? GOLD : DIM, "right", 800);
+  text(ctx, `${s.pressured} under pressure`, W - PAD, 62, 12, s.pressured ? GOLD : DIM, "right", 800);
 
   // The surge strip: three warning lights.
   const fizzling = phase.fizzledAgo !== null;
@@ -395,7 +408,8 @@ export function drawChargebankWorld(ctx: CanvasRenderingContext2D, s: CbState): 
   } else if (surge && phase.surgeAge < 40 && s.lastWipeTick !== phase.cycle?.end) {
     ctx.save();
     ctx.globalAlpha = 1 - phase.surgeAge / 40;
-    text(ctx, "SURGE DODGED", W / 2, MESSAGE_Y, 22, CYAN, "center", 900);
+    // Under a deposit's pop (a clutch just before the surge) the line sits below it, never across it.
+    text(ctx, "SURGE DODGED", W / 2, bankAge >= 0 && bankAge < 60 ? MESSAGE_Y + 44 : MESSAGE_Y, 22, CYAN, "center", 900);
     ctx.restore();
   }
   if (fizzling && phase.fizzledAgo! < 40) {
@@ -429,4 +443,184 @@ export function drawChargebank(ctx: CanvasRenderingContext2D, state: CbState, si
 /** The sim game at a level with its art. */
 export function chargebankArtGame(level?: Level | null): ArcadeGame<CbState, ArcadeInputEvent | null> {
   return { ...chargebankGameFor(level), draw: drawChargebank };
+}
+
+/* ================================ The reveal's picture of the run ================================ */
+
+/** What the run picture needs (src/lib/duel/chargebankTimeline.ts builds it from the stored run). */
+export interface CbRunPictureData {
+  runTicks: number;
+  endTick: number;
+  held: readonly number[];
+  sample: number;
+  deposits: readonly { tick: number; value: number; clutch: boolean; pressured: boolean; total: number }[];
+  wipes: readonly { tick: number; value: number }[];
+  warnings: readonly { from: number; to: number; surge: boolean }[];
+  banked: number;
+  biggest: number;
+  bankFull: number;
+}
+
+/** The run picture's own size in its units (drawn at any width, this aspect). */
+export const CB_RUN_W = 340;
+export const CB_RUN_H = 196;
+
+/**
+ * The run as one picture (the reveal's RunPicture): the minute left to right; the banked total as a gold line stepping
+ * up at each deposit (clutch banks gold diamonds, other deposits under a lit light gold dots, calm ones grey), the
+ * value held at each moment as a faint glow under it, every dealt warning a faint band (red for a true surge, cyan for
+ * a fizzle) and every wipe a red cross at its tick and height. A dashed line marks the level's full Banked figure.
+ */
+export function paintChargebankRun(ctx: CanvasRenderingContext2D, d: CbRunPictureData): void {
+  const W = CB_RUN_W;
+  const H = CB_RUN_H;
+  const X0 = 10;
+  const X1 = W - 10;
+  const TOP = 26;
+  const BOT = H - 24;
+  const total = d.runTicks;
+  const maxHeld = d.held.reduce((a, b) => Math.max(a, b), 0);
+  const yMax = Math.max(d.banked, maxHeld, d.bankFull, 1) * 1.1;
+  const x = (tick: number) => X0 + ((X1 - X0) * Math.max(0, Math.min(total, tick))) / total;
+  const y = (v: number) => BOT - ((BOT - TOP) * Math.max(0, v)) / yMax;
+
+  // The plot's panel.
+  rr(ctx, 0, 0, W, H, 14);
+  ctx.fillStyle = PANEL;
+  ctx.fill();
+  ctx.strokeStyle = EDGE;
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  // The warnings: faint bands, a surge's hit a red tick on the top edge.
+  for (const w of d.warnings) {
+    ctx.fillStyle = w.surge ? "rgba(255,77,94,0.13)" : "rgba(79,227,255,0.08)";
+    ctx.fillRect(x(w.from), TOP - 8, Math.max(1.5, x(w.to) - x(w.from)), BOT - TOP + 8);
+    if (w.surge && w.to < total) {
+      ctx.fillStyle = RED;
+      ctx.fillRect(x(w.to) - 1, TOP - 8, 2, 6);
+    }
+  }
+
+  // The baseline and the level's full Banked figure.
+  ctx.fillStyle = "#2A2A34";
+  ctx.fillRect(X0, BOT, X1 - X0, 1);
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = "rgba(242,199,92,0.45)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(X0, Math.round(y(d.bankFull)) + 0.5);
+  ctx.lineTo(X1, Math.round(y(d.bankFull)) + 0.5);
+  ctx.stroke();
+  ctx.restore();
+  text(ctx, `FULL ${cbNum(d.bankFull)}`, X0 + 2, y(d.bankFull) - 8, 11, "rgba(242,199,92,0.75)", "left", 800);
+
+  // The value held, faintly.
+  if (maxHeld > 0) {
+    ctx.beginPath();
+    ctx.moveTo(x(0), BOT);
+    d.held.forEach((v, i) => ctx.lineTo(x(i * d.sample), y(v)));
+    ctx.lineTo(x(Math.min(total, (d.held.length - 1) * d.sample)), BOT);
+    ctx.closePath();
+    ctx.fillStyle = "rgba(255,226,154,0.12)";
+    ctx.fill();
+    ctx.beginPath();
+    d.held.forEach((v, i) => (i === 0 ? ctx.moveTo(x(0), y(v)) : ctx.lineTo(x(i * d.sample), y(v))));
+    ctx.strokeStyle = "rgba(255,226,154,0.35)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+
+  // The banked total: a gold line stepping up at each deposit.
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x(0), y(0));
+  let level = 0;
+  for (const dep of d.deposits) {
+    ctx.lineTo(x(dep.tick), y(level));
+    ctx.lineTo(x(dep.tick), y(dep.total));
+    level = dep.total;
+  }
+  ctx.lineTo(x(d.endTick), y(level));
+  ctx.strokeStyle = GOLD;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  ctx.shadowColor = "rgba(242,199,92,0.55)";
+  ctx.shadowBlur = 8;
+  ctx.stroke();
+  ctx.restore();
+
+  // The wipes: a red drop from what was held to nothing, and a cross at its tick.
+  for (const w of d.wipes) {
+    const wx = x(w.tick);
+    const wy = y(w.value);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = "rgba(255,77,94,0.7)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx, BOT);
+    ctx.stroke();
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(wx, wy, 7, 0, Math.PI * 2);
+    ctx.fillStyle = RED;
+    ctx.fill();
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(wx - 3, wy - 3);
+    ctx.lineTo(wx + 3, wy + 3);
+    ctx.moveTo(wx + 3, wy - 3);
+    ctx.lineTo(wx - 3, wy + 3);
+    ctx.stroke();
+  }
+
+  // The deposits: clutch banks gold diamonds, under-pressure deposits gold dots, calm ones grey dots.
+  let biggestAt: { tick: number; total: number } | null = null;
+  for (const dep of d.deposits) {
+    if (!biggestAt && dep.value === d.biggest) biggestAt = dep;
+    const dx = x(dep.tick);
+    const dy = y(dep.total);
+    if (dep.clutch) {
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - 7);
+      ctx.lineTo(dx + 6, dy);
+      ctx.lineTo(dx, dy + 7);
+      ctx.lineTo(dx - 6, dy);
+      ctx.closePath();
+      ctx.fillStyle = GOLD_HI;
+      ctx.fill();
+      ctx.strokeStyle = CB_BG;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(dx, dy, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = dep.pressured ? GOLD : DIM;
+      ctx.fill();
+    }
+  }
+  // The biggest deposit's figure over its marker.
+  if (biggestAt && d.biggest > 0) {
+    const bx = Math.max(X0 + 26, Math.min(X1 - 26, x(biggestAt.tick)));
+    const by = Math.max(TOP - 4, y(biggestAt.total) - 15);
+    ctx.save();
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = PANEL;
+    ctx.font = `900 12px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.strokeText(`+${cbNum(d.biggest)}`, bx, by);
+    ctx.fillStyle = GOLD_HI;
+    ctx.fillText(`+${cbNum(d.biggest)}`, bx, by);
+    ctx.restore();
+  }
+  // The total at the run's end.
+  text(ctx, cbNum(d.banked), X1 - 2, Math.max(TOP - 12, y(d.banked) - 12), 14, GOLD, "right", 900);
+
+  // The clock under the minute.
+  for (const sec of [0, 30, 60]) text(ctx, `${sec} s`, x(sec * 60), H - 11, 11, DIM, sec === 0 ? "left" : sec === 60 ? "right" : "center", 700);
 }

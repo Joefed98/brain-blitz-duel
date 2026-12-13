@@ -7,10 +7,11 @@
  *
  * Perfect runs are the oracle's logs on deal seeds at every level through the server's replay. Banked is a straight line,
  * full at the level's `bankFull` (Normal's 27,000 here); Clutch banks 40 shared evenly over the run's surges; Biggest
- * deposit 15 on a straight line; Clean run 15 on Banked's line less 5 a wipe.
+ * deposit 15 on a straight line; Banked under pressure 15 on a straight line of deposits made under a lit warning
+ * light, full at the level's `pressureFull` (Normal 9). Wipes cost nothing extra.
  */
 import {
-  CB_CLEAN_WIPE, CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_CLEAN_MAX, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
+  CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_PRESSURE_MAX, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
   type CbState,
 } from "../../../src/lib/arcade/chargebank";
 import { CHARGEBANK_DEALS } from "../../../src/lib/duel/chargebankDeal.server";
@@ -23,9 +24,9 @@ const rec = (s: CbState) => Object.fromEntries(chargebankStdParts(s).map((p) => 
 const maxes = (s: CbState) => Object.fromEntries(chargebankStdParts(s).map((p) => [p.key, p.max]));
 const FULL = CB_LEVELS.normal.bankFull;
 
-/** A Normal state that banked `banked` in one way that earns no feature: no clutch, no deposit recorded, wiped enough. */
+/** A Normal state that banked `banked` in one way that earns no feature: no clutch, no deposit recorded, none under pressure. */
 function coreOnly(banked: number): CbState {
-  return { ...cbInit(3), banked, clutches: 0, biggest: 0, wipes: 3, acted: 1, ended: 1 };
+  return { ...cbInit(3), banked, clutches: 0, biggest: 0, pressured: 0, wipes: 3, acted: 1, ended: 1 };
 }
 
 export const entry: StdEntry = {
@@ -58,9 +59,14 @@ export const entry: StdEntry = {
     const dep = CB_LEVELS.normal.depositFull;
     ok(part({ ...s, biggest: dep }, "deposit") === CB_DEPOSIT_MAX && part({ ...s, biggest: dep * 3 }, "deposit") === CB_DEPOSIT_MAX && part({ ...s, biggest: Math.floor(dep / 3) }, "deposit") === Math.floor((CB_DEPOSIT_MAX * Math.floor(dep / 3)) / dep),
       "chargebank: Biggest deposit is a straight line to 15, full at the level's depositFull");
-    ok(part({ ...s, banked: FULL, wipes: 0 }, "clean") === CB_CLEAN_MAX && part({ ...s, banked: FULL, wipes: 1 }, "clean") === CB_CLEAN_MAX - CB_CLEAN_WIPE && part({ ...s, banked: FULL, wipes: 9 }, "clean") === 0,
-      "chargebank: Clean run 15 at a full Banked, 5 off a wipe, never below 0");
-    ok(part({ ...s, banked: 0, wipes: 0 }, "clean") === 0, "chargebank: Clean run pays nothing for banking nothing");
+    const pf = CB_LEVELS.normal.pressureFull;
+    ok(part({ ...s, pressured: 0 }, "pressure") === 0 && part({ ...s, pressured: pf }, "pressure") === CB_PRESSURE_MAX && part({ ...s, pressured: pf * 3 }, "pressure") === CB_PRESSURE_MAX
+      && part({ ...s, pressured: 4 }, "pressure") === Math.floor((CB_PRESSURE_MAX * 4) / pf),
+      `chargebank: Banked under pressure is a straight line to 15, full at ${pf} deposits under a lit light at Normal`);
+    ok(part({ ...s, pressured: pf, wipes: 0 }, "pressure") === part({ ...s, pressured: pf, wipes: 5 }, "pressure"), "chargebank: a wipe costs Banked under pressure nothing");
+    const hardP = { ...cbInit(5, "hard"), acted: 1, ended: 1 };
+    ok(part({ ...hardP, pressured: CB_LEVELS.hard.pressureFull }, "pressure") === CB_PRESSURE_MAX && part({ ...hardP, pressured: CB_LEVELS.hard.pressureFull - 1 }, "pressure") < CB_PRESSURE_MAX,
+      "chargebank: Banked under pressure is full at the level's own pressureFull");
     ok(part({ ...s, banked: FULL }, "core") === CB_CORE_MAX, "chargebank: Banked full at Normal's bankFull");
     const hard = { ...cbInit(5, "hard"), acted: 1, ended: 1 };
     ok(part({ ...hard, banked: CB_LEVELS.hard.bankFull }, "core") === CB_CORE_MAX && part({ ...hard, banked: CB_LEVELS.hard.bankFull - 1 }, "core") < CB_CORE_MAX,

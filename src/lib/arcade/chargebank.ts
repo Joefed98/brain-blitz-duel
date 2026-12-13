@@ -20,8 +20,9 @@
  *
  * Scoring (bankRev 1, the arcade standard; 200 in all): Banked (the core) 130 on a straight line, full at the level's
  * `bankFull`; Clutch banks 40 shared evenly over the run's surges; Biggest deposit 15 on a straight line, full at the level's
- * `depositFull`; Clean run 15 on the same line as Banked, less 5 for every wipe. Any run that played scores at least 1;
- * no input scores 0.
+ * `depositFull`; Banked under pressure 15 on a straight line of the deposits made while a warning light is lit (any lit
+ * light, a true surge's or a fizzle's), full at the level's `pressureFull`. A wipe costs nothing beyond what it takes from
+ * the other parts. Any run that played scores at least 1; no input scores 0.
  */
 import type { Level } from "@/lib/levels/levels";
 import { clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
@@ -100,6 +101,8 @@ export interface CbLevel {
   /** Banked is full at this total; Biggest deposit at this deposit. */
   bankFull: number;
   depositFull: number;
+  /** Banked under pressure is full at this many deposits made under a lit warning light (the near-perfect bot's median). */
+  pressureFull: number;
 }
 
 /**
@@ -112,25 +115,25 @@ export const CB_LEVELS: Readonly<Record<Level, CbLevel>> = {
     leak0: 8, leak1: 11, pip0: 60, pip1: 36, hold0: 26, hold1: 18,
     feintFrom: 24 * 60, feintPct0: 15, feintPct1: 25,
     calmFirst: [210, 270], calmSurge0: [210, 330], calmSurge1: [120, 210], calmFizzle0: [150, 270], calmFizzle1: [90, 180],
-    multTicks: 600, bankFull: 28_000, depositFull: 3_700,
+    multTicks: 600, bankFull: 28_000, depositFull: 3_700, pressureFull: 9,
   },
   normal: {
     leak0: 12, leak1: 16, pip0: 51, pip1: 27, hold0: 20, hold1: 14,
     feintFrom: 16 * 60, feintPct0: 20, feintPct1: 40,
     calmFirst: [192, 270], calmSurge0: [192, 312], calmSurge1: [90, 168], calmFizzle0: [144, 264], calmFizzle1: [84, 156],
-    multTicks: 600, bankFull: 27_000, depositFull: 3_700,
+    multTicks: 600, bankFull: 27_000, depositFull: 3_700, pressureFull: 9,
   },
   hard: {
     leak0: 14, leak1: 19, pip0: 44, pip1: 24, hold0: 17, hold1: 12,
     feintFrom: 12 * 60, feintPct0: 30, feintPct1: 45,
     calmFirst: [180, 240], calmSurge0: [168, 276], calmSurge1: [84, 150], calmFizzle0: [126, 228], calmFizzle1: [72, 138],
-    multTicks: 600, bankFull: 25_000, depositFull: 3_700,
+    multTicks: 600, bankFull: 25_000, depositFull: 3_700, pressureFull: 10,
   },
   expert: {
     leak0: 16, leak1: 22, pip0: 38, pip1: 21, hold0: 14, hold1: 10,
     feintFrom: 8 * 60, feintPct0: 35, feintPct1: 50,
     calmFirst: [168, 222], calmSurge0: [150, 246], calmSurge1: [78, 138], calmFizzle0: [108, 198], calmFizzle1: [66, 126],
-    multTicks: 600, bankFull: 24_000, depositFull: 3_700,
+    multTicks: 600, bankFull: 24_000, depositFull: 3_700, pressureFull: 10,
   },
 };
 
@@ -142,9 +145,8 @@ export const CB_CLUTCH_MAX = 40;
 /** About how many surges a Normal run deals (the help's figure; each run's own count is `chances`). */
 export const CB_CLUTCH_TYPICAL = 9;
 export const CB_DEPOSIT_MAX = 15;
-export const CB_CLEAN_MAX = 15;
-/** Clean run: each wipe takes this off. */
-export const CB_CLEAN_WIPE = 5;
+/** Banked under pressure: a straight line of the deposits made under a lit warning light, full at the level's `pressureFull`. */
+export const CB_PRESSURE_MAX = 15;
 
 /** The spec (Normal's full figures; a level's state carries its own, `bankFullOf` / `depositFullOf`). */
 export const CHARGEBANK_STD_SPEC: StdSpec = {
@@ -154,7 +156,7 @@ export const CHARGEBANK_STD_SPEC: StdSpec = {
     { key: "core", label: "Banked", max: CB_CORE_MAX, of: CB_LEVELS.normal.bankFull, item: "point", how: `bank ${cbNum(CB_LEVELS.normal.bankFull)} points for all of it` },
     { key: "clutch", label: "Clutch banks", max: CB_CLUTCH_MAX, of: CB_CLUTCH_TYPICAL, item: "clutch bank", how: "an equal share for each surge you bank after its third light, before it hits" },
     { key: "deposit", label: "Biggest deposit", max: CB_DEPOSIT_MAX, of: CB_LEVELS.normal.depositFull, item: "point", how: `one deposit of ${cbNum(CB_LEVELS.normal.depositFull)} for all of it` },
-    { key: "clean", label: "Clean run", max: CB_CLEAN_MAX, of: CB_LEVELS.normal.bankFull, item: "point", how: `grows with Banked, ${CB_CLEAN_WIPE} off for every wipe` },
+    { key: "pressure", label: "Banked under pressure", max: CB_PRESSURE_MAX, of: CB_LEVELS.normal.pressureFull, item: "deposit", how: `${CB_LEVELS.normal.pressureFull} deposits while a warning light is lit for all of it` },
   ],
 };
 
@@ -286,6 +288,8 @@ export interface CbState {
   deadTaps: number;
   /** True surges that have hit so far (whatever you held). */
   surges: number;
+  /** Deposits made while a warning light was lit (a true surge's or a fizzle's; clutch banks among them). */
+  pressured: number;
   /** The run's clutch chances: dealt surges whose third light comes by the buzzer (fixed at init). */
   chances: number;
   acted: number;
@@ -309,7 +313,7 @@ export function cbInit(seed: number, level?: Level | null): CbState {
   return {
     tick: 0, rev: BANK_REV, seed: seed | 0, lv, level: name, cycles, ci: 0,
     charge: 0, held: 0, lastTap: -CB_TAP_GAP, sealUntil: 0,
-    banked: 0, deposits: 0, clutches: 0, biggest: 0, wipes: 0, lostWiped: 0, lostEnd: 0,
+    banked: 0, deposits: 0, clutches: 0, pressured: 0, biggest: 0, wipes: 0, lostWiped: 0, lostEnd: 0,
     taps: 0, deadTaps: 0, surges: 0, chances: cbClutchChances(cycles), acted: 0, ended: 0,
     lastBankTick: -1000, lastBankValue: 0, lastBankClutch: 0, lastWipeTick: -1000, lastWipeValue: 0,
   };
@@ -400,6 +404,7 @@ function step(s0: CbState, ev: ArcadeInputEvent | null): CbState {
       }
       s.banked += value;
       s.deposits += 1;
+      if (phase.lit > 0) s.pressured += 1;
       if (value > s.biggest) s.biggest = value;
       s.lastBankTick = t;
       s.lastBankValue = value;
@@ -452,9 +457,8 @@ export function cbDepositFullOf(state: Pick<CbState, "lv">): number {
   return state.lv.depositFull;
 }
 
-/** Clean run's points: Banked's straight line to CB_CLEAN_MAX, less CB_CLEAN_WIPE a wipe (never below 0). */
-export function cbCleanPoints(banked: number, wipes: number, bankFull: number): number {
-  return Math.max(0, stdLine(CB_CLEAN_MAX, banked, bankFull) - CB_CLEAN_WIPE * Math.max(0, Math.trunc(wipes)));
+export function cbPressureFullOf(state: Pick<CbState, "lv">): number {
+  return state.lv.pressureFull;
 }
 
 export function chargebankStdParts(state: CbState): StdPart[] {
@@ -465,7 +469,7 @@ export function chargebankStdParts(state: CbState): StdPart[] {
     stdPart(CHARGEBANK_STD_SPEC, "core", stdLine(CB_CORE_MAX, state.banked, bankFull), `${n(state.banked)} banked`),
     stdPart(CHARGEBANK_STD_SPEC, "clutch", stdLine(CB_CLUTCH_MAX, state.clutches, state.chances), `${state.clutches} of ${state.chances} surges clutched`),
     stdPart(CHARGEBANK_STD_SPEC, "deposit", stdLine(CB_DEPOSIT_MAX, state.biggest, depositFull), `biggest ${n(state.biggest)}`),
-    stdPart(CHARGEBANK_STD_SPEC, "clean", cbCleanPoints(state.banked, state.wipes, bankFull), state.wipes ? `${state.wipes} wipe${state.wipes === 1 ? "" : "s"}` : "no wipes"),
+    stdPart(CHARGEBANK_STD_SPEC, "pressure", stdLine(CB_PRESSURE_MAX, state.pressured, cbPressureFullOf(state)), `${state.pressured} deposit${state.pressured === 1 ? "" : "s"} under a lit light`),
   ];
 }
 
@@ -491,8 +495,8 @@ export interface CbCheckpoint {
 export function cbCheckpoint(state: CbState): CbCheckpoint {
   const flat = [
     state.tick, state.seed, state.ci, state.charge, state.held, state.lastTap, state.sealUntil, state.banked, state.deposits,
-    state.clutches, state.biggest, state.wipes, state.lostWiped, state.lostEnd, state.taps, state.deadTaps, state.surges,
-    state.chances, state.acted, state.ended, state.lv.leak0, state.lv.pip0, state.lv.bankFull,
+    state.clutches, state.pressured, state.biggest, state.wipes, state.lostWiped, state.lostEnd, state.taps, state.deadTaps, state.surges,
+    state.chances, state.acted, state.ended, state.lv.leak0, state.lv.pip0, state.lv.bankFull, state.lv.pressureFull,
   ];
   return { tick: state.tick, banked: state.banked, checksum: hashInts(flat) };
 }

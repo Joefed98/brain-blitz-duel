@@ -18,7 +18,10 @@
  *  7. every level's deal: distinct seeds, every one proved at 200 through the server replay (a sample by default,
  *     CHECKS_FULL=1 all 1,200 and the file rebuilt byte for byte), and generateChargebank's stored puzzles;
  *  8. the levels: plain data, distinct, ordered Easy → Expert;
- *  9. the stage's guard and parts (no React rendering here).
+ *  9. two thumbs: the pads are separate overlay elements (happy-dom render of ChargebankPads): a CHARGE finger held
+ *     down and a BANK press both record, and the other way round; the zones sit exactly over the drawn rectangles;
+ * 10. the reveal's timeline (the stored run replayed on the phone): deposits step up to the replay's banked total,
+ *     its clutches, wipes and deposits under pressure match the replay's counts, the warnings are the dealt schedule.
  *
  *   bun scripts/chargebank-check.ts [--full]
  */
@@ -187,9 +190,11 @@ const hammer = (tick: number) => (tick % CB_TAP_GAP === 0 ? ev(tick, CB_INPUT_CH
   const before3 = stepTo(st, l3 - 2, hammer);
   const early = cbStep(before3, ev(l3 - 1, CB_INPUT_BANK));
   ok(early.clutches === 0 && early.deposits === before3.deposits + 1, "rules: a bank before the third light is a plain bank");
+  ok(early.pressured === before3.pressured + 1, "rules: a bank under a lit light (two lights here) is a deposit under pressure");
   const at3 = stepTo(st, l3 - 1, hammer);
   const v3 = cbValue(at3.charge, at3.held, at3.lv.multTicks);
   const clutch = cbStep(at3, ev(l3, CB_INPUT_BANK));
+  ok(clutch.pressured === at3.pressured + 1, "rules: a clutch bank is a deposit under pressure too");
   ok(clutch.clutches === at3.clutches + 1 && clutch.banked - at3.banked === Math.floor((v3 * CB_CLUTCH_NUM) / CB_CLUTCH_DEN), "rules: a bank on the third light's tick is a clutch bank, +25 %");
   const last = stepTo(st, tru.end - 2, hammer);
   const lastClutch = cbStep(last, ev(tru.end - 1, CB_INPUT_BANK));
@@ -207,6 +212,11 @@ const hammer = (tick: number) => (tick % CB_TAP_GAP === 0 ? ev(tick, CB_INPUT_CH
   const fz = st.cycles.find((c) => !c.surge)!;
   const fzHold = stepTo(st, fz.lights[fz.lights.length - 1]!, hammer);
   const fzBank = cbStep(fzHold, ev(fzHold.tick + 1, CB_INPUT_BANK));
+  ok(fzBank.pressured === fzHold.pressured + 1 && fzBank.deposits === fzHold.deposits + 1, "rules: a bank under a fizzling warning's lit light is a deposit under pressure");
+  const calmAt = tru.lights[0]! - 2;
+  const calmHold = stepTo(st, calmAt - 1, hammer);
+  const calmBank = cbStep(calmHold, ev(calmAt, CB_INPUT_BANK));
+  ok(calmHold.charge > 0 && calmBank.deposits === calmHold.deposits + 1 && calmBank.pressured === calmHold.pressured, "rules: a bank in a calm (no light lit) is not under pressure");
   ok(fzBank.clutches === fzHold.clutches && cbPhase(st.cycles, cbCycleAt(st.cycles, 0, fz.end), fz.end).fizzledAgo === 0, "rules: a fizzling warning gives no clutch, and its fizzle shows at its end");
   // The buzzer.
   const endRun = stepTo(cbInit(9), CB_RUN_TICKS, (t) => (t > CB_RUN_TICKS - 120 && t % CB_TAP_GAP === 0 ? ev(t, CB_INPUT_CHARGE) : null));
@@ -257,7 +267,7 @@ const hammer = (tick: number) => (tick % CB_TAP_GAP === 0 ? ev(tick, CB_INPUT_CH
   const st = { ...cbInit(5), acted: 1, ended: 1 };
   ok(chargebankGame.score(cbInit(5)) === 0, "parts: no input scores 0");
   ok(chargebankGame.score({ ...st, deadTaps: 1 }) === 1, "parts: a run that only pressed dead taps scores 1");
-  ok(chargebankStdParts({ ...st, banked: 10 ** 7, clutches: 99, chances: 9, biggest: 10 ** 6, wipes: 0 }).every((p) => p.points === p.max), "parts: every part is held to its maximum");
+  ok(chargebankStdParts({ ...st, banked: 10 ** 7, clutches: 99, chances: 9, biggest: 10 ** 6, pressured: 99, wipes: 0 }).every((p) => p.points === p.max), "parts: every part is held to its maximum");
 }
 
 /* 6. Bots and the oracle through the server's replay; tampered logs. */
@@ -347,6 +357,76 @@ const hammer = (tick: number) => (tick % CB_TAP_GAP === 0 ? ev(tick, CB_INPUT_CH
   ok(L.every((x) => x.pip1 > x.hold1 && x.hold1 >= 8 && x.calmFirst[0] >= 120), "levels: every level keeps a readable rhythm (lights apart, a clutch window of at least 8 ticks)");
   ok(LEVELS.every((l) => cbInit(1, l).level === l && cbInit(1, l).lv === CB_LEVELS[l]) && cbInit(1).level === "normal", "levels: init carries the level's rules (Normal by default)");
   ok(JSON.stringify(cbInit(1, "easy").cycles) !== JSON.stringify(cbInit(1, "expert").cycles), "levels: a level deals its own schedule");
+  ok(rising((x) => x.pressureFull) && L.every((x) => Number.isInteger(x.pressureFull) && x.pressureFull > 0), "levels: Banked under pressure's full count is a fixed whole number, never lower a level up");
+}
+
+/* 9. Two thumbs: each pad is its own element with its own pointerdown (happy-dom). */
+{
+  const { Window } = await import("happy-dom");
+  const win = new Window({ url: "https://joulz.uk/practice" });
+  for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "Event", "PointerEvent", "MouseEvent"] as const) {
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value: (win as unknown as Record<string, unknown>)[key] });
+  }
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  const { createElement, act } = await import("react");
+  const { createRoot } = await import("react-dom/client");
+  const { ChargebankPads } = await import("../src/components/puzzles/ChargebankPads");
+  const { CB_TOUCH_ZONES, CB_PAD_RECT, CB_BANK_RECT, CB_WORLD_W, CB_WORLD_H } = await import("../src/lib/arcade/chargebank.renderer");
+  const host = win.document.createElement("div");
+  win.document.body.appendChild(host);
+  const presses: string[] = [];
+  const root = createRoot(host as unknown as Element);
+  await act(async () => root.render(createElement(ChargebankPads, { locked: false, onPress: (p: string) => presses.push(p) })));
+  const pad = host.querySelector('[data-chargebank-pad="charge"]')!;
+  const zone = host.querySelector('[data-chargebank-pad="charge-zone"]')!;
+  const bank = host.querySelector('[data-chargebank-pad="bank"]')!;
+  ok(Boolean(pad && zone && bank) && pad !== bank, "two thumbs: CHARGE pad, CHARGE zone and BANK are separate elements");
+  const down = (el: Element, id: number) => el.dispatchEvent(new win.PointerEvent("pointerdown", { pointerId: id, bubbles: true, cancelable: true, isPrimary: id === 1 }) as unknown as Event);
+  await act(async () => {
+    down(pad, 1); // a CHARGE thumb goes down and stays down (no pointerup)
+    down(bank, 2); // BANK pressed with the other thumb while it is held
+    down(pad, 3); // and CHARGE again while BANK is still held
+    down(zone, 4); // the meters' zone charges too
+  });
+  ok(JSON.stringify(presses) === JSON.stringify(["charge", "bank", "charge", "charge"]), `two thumbs: a held CHARGE and a BANK press both record, and back (got ${presses.join(",")})`);
+  await act(async () => root.render(createElement(ChargebankPads, { locked: true, onPress: (p: string) => presses.push(p) })));
+  const before = presses.length;
+  await act(async () => {
+    down(host.querySelector('[data-chargebank-pad="bank"]')!, 5);
+  });
+  ok(presses.length === before, "two thumbs: a locked stage records no press");
+  const pct = (v: number, of: number) => `${(v / of) * 100}%`;
+  const style = (el: Element) => (el as unknown as { style: Record<string, string> }).style;
+  const placed = (el: Element, r: { x: number; y: number; w: number; h: number }) =>
+    style(el).left === pct(r.x, CB_WORLD_W) && style(el).top === pct(r.y, CB_WORLD_H) && style(el).width === pct(r.w, CB_WORLD_W) && style(el).height === pct(r.h, CB_WORLD_H);
+  ok(placed(host.querySelector('[data-chargebank-pad="charge"]')!, CB_PAD_RECT) && placed(host.querySelector('[data-chargebank-pad="bank"]')!, CB_BANK_RECT),
+    "two thumbs: the CHARGE pad and BANK button sit exactly over their drawn rectangles");
+  ok(CB_TOUCH_ZONES.every((z) => z.rect.y + z.rect.h <= CB_WORLD_H && z.rect.x + z.rect.w <= CB_WORLD_W), "two thumbs: every zone is inside the world");
+  await act(async () => root.unmount());
+  await win.happyDOM.close();
+}
+
+/* 10. The reveal's timeline. */
+{
+  const { chargebankTimeline } = await import("../src/lib/duel/chargebankTimeline");
+  let fine = true;
+  for (const level of LEVELS) {
+    for (const [name, run] of [["oracle", chargebankOracleRun(CHARGEBANK_DEALS[level][0]!, level)], ["weak bot", chargebankBotRun(10_011, level, "weak")]] as const) {
+      const seed = name === "oracle" ? CHARGEBANK_DEALS[level][0]! : 10_011;
+      const t = chargebankTimeline(seed, run.raw, level);
+      const r = run.result;
+      const steps = t.deposits.every((d, i) => d.total === (i ? t.deposits[i - 1]!.total : 0) + d.value);
+      if (!steps || t.banked !== r.banked || t.deposits.length !== r.deposits || t.deposits.filter((d) => d.clutch).length !== r.clutches
+        || t.deposits.filter((d) => d.pressured).length !== r.pressured || t.wipes.length !== r.wipes || t.score !== r.score
+        || t.warnings.length !== cbInit(seed, level).cycles.filter((c) => c.lights[0]! <= CB_RUN_TICKS).length) {
+        fine = false;
+        failures.push(`timeline ${level} ${name}`);
+      }
+    }
+  }
+  ok(fine, "reveal: the timeline's deposits, clutches, pressure deposits, wipes and warnings match the replay at every level");
+  const empty = chargebankTimeline(5, "");
+  ok(empty.banked === 0 && empty.deposits.length === 0 && empty.score === 0, "reveal: an empty log draws an untouched minute");
 }
 
 if (failures.length) {
