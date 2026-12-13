@@ -64,7 +64,8 @@
   const box = f.box();
   const gap = 6;
   const w = Math.floor(box.w);
-  const h = Math.floor(Math.max(w / 1.6, Math.min((box.h - gap) / 2, w / 1.25)));
+  // round 2: the two pictures share the whole slot down to the dock (Joe), never shorter than 1.6 : 1
+  const h = Math.floor(Math.max(w / 1.6, Math.min((box.h - gap) / 2, (w / 400) * (SCENES.Y1 - SCENES.Y0))));
   const s = w / 400;
   const visH = h / s;
   const y0 = Math.max(SCENES.Y0, Math.min(SCENES.Y1 - visH, 125 - visH / 2));

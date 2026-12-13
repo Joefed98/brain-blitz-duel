@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Common Ground today (#692's stage, redrawn from its own code)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/frame.css">
+<style>
+  /* #692's stage: a grid, "N pairs" over two white 340 px cards, flat glyphs in player colours */
+  .cg-today { display: grid; gap: 12px; justify-items: center; align-content: center; width: 100%; height: 100%; padding: 0 12px; }
+  .cg-today p { margin: 0; font-size: 16px; }
+  .cg-today svg { width: 100%; max-width: 340px; }
+  .ag-figure { visibility: hidden; }
+</style>
+</head>
+<body>
+<script src="../assets/frame.js"></script>
+<script src="cg692.js"></script>
+<script>
+(() => {
+  const level = AG.params.get("level") || "normal";
+  const f = AG.frame({ name: "Common Ground", context: `Attention, ${level[0].toUpperCase() + level.slice(1)}`, timerLeft: 0.55, timerS: 60, best: 176 });
+  const box = f.box();
+  const p = CG692.dealCommonGround(4242, level);
+  const card = (i) => {
+    const places = CG692.commonGroundLayout(p, i);
+    return `<svg viewBox="-104 -104 208 208"><circle cx="0" cy="0" r="100" fill="var(--jz-white)" stroke="var(--jz-bg)" stroke-width="3"/>${places.map((q) => {
+      const g = CG692.commonGroundGlyph(q.s), d = q.size * 200;
+      return `<g transform="translate(${q.x * 100 - d / 2} ${q.y * 100 - d / 2}) rotate(${q.turn} ${d / 2} ${d / 2}) scale(${d / 100})"><path d="${g.path}" fill="var(--jz-player-${g.colour})" fill-rule="evenodd"/></g>`;
+    }).join("")}</svg>`;
+  };
+  // two cards at most 340 wide, as #692's stage; it has no height rule, so they are kept inside the board here
+  const side = Math.min(340, box.w - 24, (box.h - 40) / 2);
+  f.board.innerHTML = `<div class="cg-today" style="--side:${side}px"><p>9 pairs</p>${card(0)}${card(1)}</div>`;
+  f.board.querySelectorAll("svg").forEach((s) => (s.style.width = side + "px"));
+  AG.ready();
+})();
+</script>
+</body>
+</html>
