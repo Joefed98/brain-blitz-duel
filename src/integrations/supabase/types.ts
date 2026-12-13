@@ -3218,6 +3218,8 @@ export type Database = {
       friends_profile: { Args: { p_viewer: string; p_target: string }; Returns: Json }
       moderation_status: { Args: { p_user_id: string }; Returns: Json }
       moderation_ack: { Args: { p_user_id: string; p_kind: string; p_detail?: Json | null }; Returns: boolean }
+      moderation_note_banned_network: { Args: { p_user_id: string; p_network_key: string }; Returns: boolean }
+      moderation_network_banned: { Args: { p_user_id: string; p_network_key: string }; Returns: boolean }
       network_key: { Args: { p_address: string }; Returns: string }
       players_hidden_outside: { Args: { p_user_ids: string[] }; Returns: string[] }
       public_profiles: {

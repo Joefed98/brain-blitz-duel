@@ -32,6 +32,7 @@ import { resultColumns } from "@/lib/round/result";
 import type { SubmitExtra } from "./grade";
 import type { PuzzleData, RoundResultRow } from "./types";
 import { dbError } from "./dbError";
+import { GUEST_NAME_MAX } from "@/lib/names/username";
 import { UNIQUE_VIOLATION, type Db, type DbError } from "@/lib/data/db.server";
 import {
   insertAsyncResults,
@@ -237,6 +238,9 @@ export async function resultsOf(client: Db, attemptId: string): Promise<AsyncRes
 export const ASYNC_STORED_COLOUR_MAX = 9;
 const CHECK_VIOLATION = "23514";
 
+/** A name the attempts table refuses (B1): the player's to fix, so said plainly. */
+export const NAME_TOO_LONG_MESSAGE = `That name is too long. Use ${GUEST_NAME_MAX} letters or fewer.`;
+
 /**
  * Inserts an attempt row. Hotfix (8 Nov 2026, the audit's M8): the colour wheel offers 32 swatches (0–31) since
  * 31 Oct, but `async_attempts.colour` is CHECK 0–9 until 20261108130000_async_attempt_colours.sql is applied, so a
@@ -301,6 +305,10 @@ export async function startAttempt(
       const raced = await attemptFor(client, room.id, userId);
       if (raced) return { ok: true, attempt: raced, created: false };
     }
+    // B1 (Dec 2026): a name the table refuses is the player's to fix, never "Can't reach us". The check matches
+    // GUEST_NAME_MAX since 20261211120000; this answers honestly should a database ever lag behind it.
+    if (error.code === CHECK_VIOLATION && /display_name/.test(`${error.message ?? ""} ${error.details ?? ""}`))
+      return { ok: false, message: NAME_TOO_LONG_MESSAGE };
     throw dbError(error, "asyncRoom");
   }
   await recordAsyncEvent(client, {

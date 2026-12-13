@@ -44,6 +44,76 @@ export const PROFANITY_WORDS = [
   "whore",
 ];
 
+/**
+ * L3 (load and safety audit, Dec 2026): slurs, hate, self-harm, abuse and sexual words that were on no list. Chat and
+ * names only (`BLOCKED_WORDS`): PROFANITY_WORDS above also keeps words out of the games' dictionary
+ * (dictionary.server.ts) and Lookout's grids (scripts/word-search-*bank.ts), so it stays as it was and no game's
+ * words change. Whole words only (chat masks the word, names refuse it); stems refused anywhere are
+ * boardName.server.ts's.
+ */
+export const MORE_BLOCKED_WORDS = [
+  "anal",
+  "beaner",
+  "blowjob",
+  "boner",
+  "boobs",
+  "chink",
+  "clit",
+  "cum",
+  "cumshot",
+  "darkie",
+  "dildo",
+  "golliwog",
+  "gook",
+  "gyppo",
+  "gypo",
+  "handjob",
+  "heil",
+  "hitler",
+  "horny",
+  "jigaboo",
+  "jizz",
+  "kkk",
+  "killurself",
+  "killyourself",
+  "kys",
+  "milf",
+  "molest",
+  "molester",
+  "mong",
+  "nazi",
+  "nazis",
+  "nignog",
+  "nonce",
+  "orgasm",
+  "paedo",
+  "paedophile",
+  "pedo",
+  "pedophile",
+  "pikey",
+  "poof",
+  "poofter",
+  "porn",
+  "porno",
+  "raghead",
+  "rape",
+  "raped",
+  "raping",
+  "rapist",
+  "rimjob",
+  "sambo",
+  "shemale",
+  "spaz",
+  "spacker",
+  "spic",
+  "spick",
+  "towelhead",
+  "tranny",
+  "trannie",
+  "wetback",
+  "wog",
+];
+
 const MASK = "★★★";
 
 /** Leet-speak folded back to letters so "f*ck" and "sh1t" still match. */
@@ -59,7 +129,10 @@ function normalise(word: string): string {
     .replace(/[^a-z]/g, "");
 }
 
-const BLOCKED_SET = new Set(PROFANITY_WORDS.map(normalise));
+/** Every word chat masks and names refuse. */
+export const BLOCKED_WORDS = [...PROFANITY_WORDS, ...MORE_BLOCKED_WORDS];
+
+const BLOCKED_SET = new Set(BLOCKED_WORDS.map(normalise));
 
 /** Replaces every blocked word with stars, keeping the rest of the text. */
 export function censor(text: string): string {

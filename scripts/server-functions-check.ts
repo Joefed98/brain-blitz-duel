@@ -1274,6 +1274,84 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     );
   });
 
+  // B1 (journeys audit, Dec 2026): a 15–16-letter guest name or username plays the Daily and a challenge link.
+  await section("long names", async () => {
+    const { GUEST_NAME_MAX } = await import("../src/lib/names/username");
+    const { NAME_TOO_LONG_MESSAGE } = await import("../src/lib/duel/asyncRoom.server");
+    const bound = q(
+      `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'async_attempts_display_name_check'`,
+    );
+    check(
+      new RegExp(`<= ${GUEST_NAME_MAX}\\)`).test(bound),
+      `long names: the attempts table takes GUEST_NAME_MAX (${GUEST_NAME_MAX}) code points (${bound})`,
+    );
+    q(`INSERT INTO auth.users (id) VALUES ('${uid(41)}'), ('${uid(42)}'), ('${uid(43)}')`);
+    const longName = "Radiant Starry61"; // 16, as generatedGuestName() makes
+    const eve = userToken(uid(41));
+    const daily16 = await call(daily.dailyStartFn, { kind: "puzzle", displayName: longName }, eve);
+    check(daily16.ok === true, `long names: a 16-letter guest name starts the Daily (${JSON.stringify(daily16).slice(0, 160)})`);
+    check(
+      q(`SELECT display_name FROM public.async_attempts WHERE user_id = '${uid(41)}'`) === longName,
+      "long names: the Daily stores the whole 16-letter name",
+    );
+    if (oneGame) {
+      const fay = userToken(uid(42));
+      const link = await call(challenge.startChallengeFn, { code: (oneGame as { code: string }).code, displayName: "Abcdefghijk02753" }, fay);
+      check(link.ok === true, `long names: a 16-letter name starts a challenge link (${JSON.stringify(link).slice(0, 160)})`);
+    }
+    // A database still on the old 14 check: the refusal is the name's, said plainly, never "Can't reach us".
+    q(`ALTER TABLE public.async_attempts DROP CONSTRAINT async_attempts_display_name_check;
+       ALTER TABLE public.async_attempts ADD CONSTRAINT async_attempts_display_name_check CHECK (char_length(display_name) BETWEEN 1 AND 14) NOT VALID`);
+    try {
+      const gus = await call(daily.dailyStartFn, { kind: "puzzle", displayName: longName }, userToken(uid(43)));
+      check(
+        gus.ok === false && gus.message === NAME_TOO_LONG_MESSAGE,
+        `long names: an older table's refusal says the name is too long (${JSON.stringify(gus).slice(0, 160)})`,
+      );
+    } finally {
+      q(`ALTER TABLE public.async_attempts DROP CONSTRAINT async_attempts_display_name_check;
+         ALTER TABLE public.async_attempts ADD CONSTRAINT async_attempts_display_name_check CHECK (char_length(display_name) BETWEEN 1 AND ${GUEST_NAME_MAX})`);
+    }
+  });
+
+  // L6 (load and safety audit, Dec 2026): a ban follows the banned player's network to a fresh guest, for guests only.
+  await section("banned network", async () => {
+    const { BANNED_MESSAGE, NETWORK_BANNED_MESSAGE } = await import("../src/lib/safety/reports");
+    const [banned, fresh, other, account] = [uid(51), uid(52), uid(53), uid(54)];
+    q(`INSERT INTO auth.users (id) VALUES ('${banned}'), ('${fresh}'), ('${other}'), ('${account}')`);
+    q(`INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number)
+         VALUES ('${account}', 'NetAccount', 'netaccount', 3, '1990-01-01', 99051)`);
+    q(`INSERT INTO moderation.player_state (user_id, banned_until) VALUES ('${banned}', now() + interval '30 days')`);
+    const homeNet = { "cf-connecting-ip": "203.0.113.7" };
+    const elsewhere = { "cf-connecting-ip": "198.51.100.9" };
+    await rejects(call(duel.createRoomFn, { displayName: "Banned" }, userToken(banned), homeNet), new RegExp(BANNED_MESSAGE.slice(0, 30)));
+    const noted = q(`SELECT count(*) || ',' || bool_and(until <= now() + interval '7 days 1 minute') FROM moderation.banned_networks WHERE user_id = '${banned}'`);
+    check(noted === "1,true", `banned network: the banned player's network key is noted, for 7 days at most (${noted})`);
+    check(
+      q(`SELECT network_key::text FROM moderation.banned_networks WHERE user_id = '${banned}'`) === q(`SELECT public.network_key('203.0.113.7')::text`),
+      "banned network: the key is the new-guest limit's hashed key, never the address",
+    );
+    check(
+      await rejects(call(duel.createRoomFn, { displayName: "Fresh" }, userToken(fresh), homeNet), new RegExp(NETWORK_BANNED_MESSAGE.slice(0, 30))),
+      "banned network: a fresh guest on that network can't make a room",
+    );
+    const joinRefused = await call(duel.joinRoomFn, { roomCode: "ABCD", displayName: "Fresh" }, userToken(fresh), homeNet);
+    check(joinRefused.ok === false && joinRefused.message === NETWORK_BANNED_MESSAGE, "banned network: nor join one");
+    if (oneGame) {
+      const link = await call(challenge.startChallengeFn, { code: (oneGame as { code: string }).code, displayName: "Fresh" }, userToken(fresh), homeNet);
+      check(link.ok === false && link.message === NETWORK_BANNED_MESSAGE, "banned network: nor play a challenge");
+    }
+    const away = await call(duel.createRoomFn, { displayName: "Other" }, userToken(other), elsewhere);
+    check(!!away?.roomCode, "banned network: a guest on another network is unaffected");
+    check(
+      q(`SELECT public.moderation_network_banned('${account}', public.network_key('203.0.113.7'))`) === "f",
+      "banned network: an account on that network is never refused by it",
+    );
+    q(`SELECT moderation.unban('${banned}')`);
+    const after = await call(duel.createRoomFn, { displayName: "Fresh" }, userToken(fresh), homeNet);
+    check(!!after?.roomCode, "banned network: an unban lifts it at once");
+  });
+
   // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
   await section("one-game link", async () => {
     if (!oneGame) return check(false, "one-game link: no challenge was made from the room round");

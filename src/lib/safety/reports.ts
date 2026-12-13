@@ -26,5 +26,11 @@ export const CHAT_MUTED_MESSAGE = "Chat is paused for 24 hours after reports fro
 /** What a banned player sees when making or joining a room, or chatting. */
 export const BANNED_MESSAGE = `You can’t make or join rooms or chat right now. Practice still works. Questions? Email ${SUPPORT_EMAIL}.`;
 
+/**
+ * A guest on a network noted for someone's ban (L6, Dec 2026): rooms, chat, rated play and challenges are refused for
+ * guests there while the ban stands, at most 7 days. Said plainly, since it may be someone else's ban on a shared network.
+ */
+export const NETWORK_BANNED_MESSAGE = `Rooms, chat and challenges aren’t available for guests on this network right now. Practice still works, and signing in to an account lets you play as usual. Questions? Email ${SUPPORT_EMAIL}.`;
+
 /** The thank-you after a report (the same whether or not it counted; the reported player is never told). */
 export const REPORT_THANKS = "Thanks. We’ve got your report.";

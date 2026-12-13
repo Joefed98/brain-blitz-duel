@@ -65,7 +65,7 @@ export const sendRoomMessageFn = createServerFn({ method: "POST" })
     }
     // Safety (10 Nov 2026, docs/moderation.md): a banned player can't chat; a player muted by reports sees why.
     const { chatRefusal } = await import("@/lib/safety/moderation.server");
-    const refusedChat = await chatRefusal(await admin(), context.userId);
+    const refusedChat = await chatRefusal(await admin(), context.userId, { caller: true });
     if (refusedChat) return { ok: false as const, message: refusedChat, muted: true as const };
 
     // The names' character strip (no control, bidi or zero-width characters), cut by code point.
@@ -144,7 +144,7 @@ async function approveReaction(
     return { ok: false, message: "The host has muted you in this room." };
   }
   const { chatRefusal } = await import("@/lib/safety/moderation.server");
-  const refusedChat = await chatRefusal(await admin(), userId);
+  const refusedChat = await chatRefusal(await admin(), userId, { caller: true });
   if (refusedChat) return { ok: false, message: refusedChat };
   if (
     sender.last_reaction_at &&
