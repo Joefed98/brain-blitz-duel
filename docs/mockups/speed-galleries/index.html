@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed galleries (mockups only)</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/gallery.css">
+<script src="assets/screens.js"></script></head>
+<body><main>
+<h1>Speed galleries</h1>
+<ul class="plan">
+  <li>Mockups only, Dec 2026: nothing under <code>src/</code> or <code>supabase/</code> changes. Every page is self-contained (the Archivo font and a copy of the design tokens are in <code>assets/</code>; nothing loads from the network).</li>
+  <li>Joe’s agreed plan for Speed. Bang On is retired, so it is not here. Every game fills the screen edge to edge, with one big live figure at the top, and ends on an in-world win or loss.</li>
+  <li>Each gallery shows today (cropped from the PR 704 audit sheet) beside the proposal, then the finishes, and for Bonk and Pull! all four levels. Every phone screen is drawn at 375 × 667 and 390 × 844; pictures are in <code>screenshots/speed-galleries/</code>.</li>
+  <li>The game frame’s header (name, category and round, the timer ring with no numbers, score and place, help and sound) is today’s, unchanged.</li>
+</ul>
+<h2>Games</h2>
+<div class="games" id="games"></div>
+</main>
+<script>
+document.getElementById("games").innerHTML = Object.entries(GAMES).map(([id, g]) =>
+  `<a href="${id}.html"><b>${g.title}</b><span>${g.plan[0]}</span><img src="assets/today/${id}.jpg" alt="Today's ${g.title}, from the audit"></a>`).join("");
+</script>
+</body></html>

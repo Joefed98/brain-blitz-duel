@@ -1,0 +1,24 @@
+/* Gallery pages (desktop browser). Tokens from tokens.css. */
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: "Archivo", system-ui, sans-serif; }
+main { padding: 32px 40px 64px; }
+a { color: var(--jz-cyan); }
+.crumb { font: 600 15px/20px "Archivo"; margin: 0 0 8px; }
+h1 { font: 800 32px/38px "Archivo"; font-stretch: 115%; margin: 0 0 12px; }
+h2 { font: 800 20px/26px "Archivo"; margin: 40px 0 16px; color: var(--category-speed); }
+.plan { margin: 0; padding-left: 20px; max-width: 860px; color: var(--jz-text-2); font: 600 15px/22px "Archivo"; }
+.note { max-width: 860px; color: var(--jz-text-3); font: 600 15px/22px "Archivo"; }
+.row { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+.card { margin: 0; background: var(--jz-surface); border-radius: 16px; padding: 16px; }
+.card figcaption { font: 700 15px/20px "Archivo"; color: var(--jz-text); max-width: 800px; margin-bottom: 12px; }
+.pair { display: flex; gap: 16px; align-items: flex-start; }
+.pair > div { display: flex; flex-direction: column; gap: 6px; }
+.pair span { font: 600 13px/18px "Archivo"; color: var(--jz-text-3); }
+iframe { border: 0; border-radius: 12px; background: #000; display: block; }
+.today img { display: block; width: 460px; height: auto; border-radius: 8px; }
+.today figcaption { max-width: 460px; }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; max-width: 1360px; }
+.games a { display: block; text-decoration: none; color: var(--jz-text); background: var(--jz-surface); border-radius: 16px; padding: 16px; }
+.games a b { font: 800 20px/26px "Archivo"; display: block; margin-bottom: 6px; }
+.games a span { font: 600 15px/20px "Archivo"; color: var(--jz-text-2); }
+.games img { width: 100%; border-radius: 8px; margin-top: 12px; display: block; }
