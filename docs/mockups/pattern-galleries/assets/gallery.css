@@ -1,0 +1,112 @@
+/* Pattern galleries (mockups only). Every colour of chrome comes from the --jz-* tokens (assets/tokens.css, a copy
+   of src/design/tokens.css with the font paths made relative). Game art (paint, metal, ice, wood, light) is drawn in
+   SVG inside the boards, as the games' own art is today. */
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: "Archivo", system-ui, sans-serif; }
+body { -webkit-font-smoothing: antialiased; }
+a { color: var(--jz-gold); }
+
+/* ---------------------------------------------------------------- gallery page */
+.gal { padding: 32px 28px 64px; max-width: 1640px; margin: 0 auto; }
+.gal h1 { font-size: 32px; font-weight: 800; font-stretch: 112%; letter-spacing: 0.01em; margin: 0 0 6px; }
+.gal h1 b { color: var(--jz-gold); font-weight: 800; }
+.gal .lede { color: var(--jz-text-2); font-size: 15px; line-height: 1.5; max-width: 880px; margin: 0 0 18px; }
+.gal nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+.gal nav a { text-decoration: none; color: var(--jz-text); background: var(--jz-surface); border: 1px solid var(--jz-line);
+  border-radius: 999px; padding: 8px 14px; font-weight: 600; font-size: 14px; }
+.gal nav a:hover { border-color: var(--jz-gold); }
+.gal section { border-top: 1px solid var(--jz-line); padding: 26px 0 10px; }
+.gal h2 { font-size: 24px; font-weight: 800; margin: 0 0 4px; display: flex; gap: 12px; align-items: baseline; }
+.gal h2 small { font-size: 13px; font-weight: 600; color: var(--jz-text-3); letter-spacing: 0.08em; text-transform: uppercase; }
+.gal .pick { color: var(--jz-text-2); font-size: 14px; line-height: 1.5; max-width: 980px; margin: 0 0 14px; }
+.gal .pick b { color: var(--jz-text); }
+.gal .stamp { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--jz-on-gold); background: var(--jz-gold); border-radius: 4px; padding: 2px 6px; margin-left: 4px; vertical-align: 1px; }
+.row { display: flex; gap: 18px; overflow-x: auto; padding: 4px 2px 14px; }
+.cell { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.cell .lab { font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--jz-text-2); }
+.cell .lab em { font-style: normal; color: var(--jz-gold); }
+.cell .note { font-size: 12px; color: var(--jz-text-3); max-width: 240px; text-align: center; line-height: 1.35; min-height: 32px; }
+.zoom { zoom: 0.62; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; margin: 4px 0 16px; }
+.legend figure { margin: 0; display: flex; gap: 10px; align-items: center; background: var(--jz-surface); border: 1px solid var(--jz-line);
+  border-radius: 12px; padding: 8px 14px 8px 8px; }
+.legend figcaption { font-size: 13px; color: var(--jz-text-2); line-height: 1.4; max-width: 300px; }
+.legend figcaption b { color: var(--jz-text); display: block; }
+.replay { font: 700 13px "Archivo"; color: var(--jz-text); background: var(--jz-navy); border: 1px solid var(--jz-navy-edge);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+
+/* ---------------------------------------------------------------- the phone */
+.phone { position: relative; overflow: hidden; background: var(--jz-bg); border-radius: 28px; flex: none;
+  box-shadow: 0 0 0 2px var(--jz-line), 0 24px 60px rgb(0 0 0 / 0.5); display: flex; flex-direction: column;
+  /* The Pattern category's gradient behind a puzzle (Polish 2), drawn from the category token. */
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--category-pattern) 22%, var(--jz-bg)) 0%, var(--jz-bg) 70%); }
+.solo .phone { border-radius: 0; box-shadow: none; }
+.hdr { height: 60px; flex: none; display: grid; grid-template-columns: 1fr 60px 1fr; align-items: center; padding: 0 12px; }
+.hdr .nm { font-size: 18px; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.hdr .sub { font-size: 12px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr .sub b { color: var(--category-pattern); font-weight: 700; }
+.hdr .rt { display: flex; justify-content: flex-end; gap: 8px; }
+.hdr .ic { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--jz-surface);
+  color: var(--jz-text-2); font-weight: 800; font-size: 15px; border: 1px solid var(--jz-line); }
+.ring { width: 48px; height: 48px; position: relative; justify-self: center; }
+.ring svg { position: absolute; inset: 0; }
+.ring span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ring.out span { color: var(--jz-red); }
+
+/* The one big figure, in the same place on every game: moves against par. */
+.fig { height: 64px; flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.fig .mv { display: flex; align-items: baseline; gap: 8px; }
+.fig .n { font-size: 46px; font-weight: 800; font-stretch: 110%; line-height: 1; font-variant-numeric: tabular-nums; }
+.fig .k { font-size: 12px; font-weight: 700; letter-spacing: 0.14em; color: var(--jz-text-3); text-transform: uppercase; }
+.fig .par { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.fig .par .p { font-size: 22px; font-weight: 800; color: var(--jz-text-2); font-variant-numeric: tabular-nums; }
+.fig .bar { width: 1px; height: 36px; background: var(--jz-line); }
+.fig[data-tone="under"] .n { color: var(--jz-text); }
+.fig[data-tone="at"] .n { color: var(--jz-gold); }
+.fig[data-tone="over"] .n { color: var(--jz-loss); }
+
+/* The play area: the board centred between the figure and the controls, so it grows up and down. */
+.play { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.play > .board { position: relative; }
+.dock { flex: none; padding: 8px 16px 16px; display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.btns { display: flex; gap: 10px; }
+.btn { flex: 1; height: 52px; border-radius: var(--jz-radius-md); border: 1px solid var(--jz-navy-edge); background: var(--jz-navy);
+  color: var(--jz-text); font: 700 16px "Archivo"; display: flex; align-items: center; justify-content: center; gap: 8px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 3px 0 var(--jz-bg-raised); cursor: pointer; }
+.btn .cost { font-size: 12px; font-weight: 800; color: var(--jz-on-gold); background: var(--jz-gold); border-radius: 999px; padding: 2px 7px; }
+.btn[disabled] { opacity: 0.45; }
+.pad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(2, 48px); gap: 6px; justify-content: center; }
+.pad .btn { height: auto; flex: none; font-size: 20px; }
+.pad .u { grid-column: 2; grid-row: 1; } .pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+.padrow { display: flex; align-items: center; gap: 14px; justify-content: center; }
+.padrow .side { display: flex; flex-direction: column; gap: 8px; width: 96px; }
+.padrow .side .btn { flex: none; height: 46px; font-size: 14px; }
+.hint { text-align: center; font-size: 12px; color: var(--jz-text-3); font-weight: 600; }
+
+/* Small juice words only: never a banner over play. */
+.juice { position: absolute; font-weight: 800; font-size: 18px; letter-spacing: 0.04em; pointer-events: none; white-space: nowrap;
+  text-shadow: 0 2px 8px rgb(0 0 0 / 0.7); transform: translate(-50%, -50%); }
+.juice.win { color: var(--jz-gold); }
+.juice.loss { color: var(--jz-loss); }
+.juice.anim { animation: juice 4s ease-out infinite; }
+@keyframes juice { 0%, 38% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); } 46% { opacity: 1; transform: translate(-50%, -60%) scale(1.08); }
+  52%, 86% { opacity: 1; transform: translate(-50%, -60%) scale(1); } 96%, 100% { opacity: 0; transform: translate(-50%, -80%) scale(1); } }
+
+/* Topsy-Turvy's 3D tray. */
+.tt-stage { perspective: 900px; perspective-origin: 50% 30%; }
+.tt-tray { position: relative; transform-style: preserve-3d; transition: transform 380ms cubic-bezier(.3,.7,.3,1); }
+.tt-ball { position: absolute; border-radius: 50%; transition: left 420ms cubic-bezier(.5,0,.25,1), top 420ms cubic-bezier(.5,0,.25,1), transform 300ms ease;
+  will-change: left, top; }
+.tt-ball .spin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
+.tt-ball .spin::after { content: ""; position: absolute; left: 0; right: 0; top: 46%; height: 9%; background: rgb(255 255 255 / 0.22); }
+.tt-ball.home { transform: scale(0.58) translateZ(-6px); filter: brightness(0.9); }
+.tt-shadow { position: absolute; border-radius: 50%; background: rgb(0 0 0 / 0.45); filter: blur(3px);
+  transition: left 420ms cubic-bezier(.5,0,.25,1), top 420ms cubic-bezier(.5,0,.25,1), transform 300ms ease; }
+.tt-shadow.home { transform: scale(0.4); opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .juice.anim { animation: none; opacity: 1; }
+  .tt-tray, .tt-ball, .tt-shadow { transition: none; }
+}
