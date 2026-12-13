@@ -37,6 +37,10 @@
         <div class="gf-btn" aria-label="Help">?</div>
         <div class="gf-btn" aria-label="Sound"><svg viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5q2 2.5 0 5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg></div>
       </div>`;
+    // FrameName: shrink the name to fit its half of the header, 17 px down to 13 px, then two 15 px lines (never an ellipsis)
+    const nm = el.querySelector(".gf-name"), box = el.querySelector(".gf-left");
+    for (let px = 17; px >= 13 && nm.scrollWidth > box.clientWidth; px--) nm.style.fontSize = px + "px";
+    if (nm.scrollWidth > box.clientWidth) { nm.style.fontSize = "15px"; nm.style.lineHeight = "17px"; nm.style.whiteSpace = "normal"; el.querySelector(".gf-sub").style.display = "none"; }
   }
 
   /** Paint the stage: fn(w, h) returns SVG inner markup; extra HTML overlays go in ov(w, h). */

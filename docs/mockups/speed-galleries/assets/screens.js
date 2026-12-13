@@ -31,4 +31,19 @@ var GAMES = {
       { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the unfound numbers pulse" },
     ],
   },
+  chain: {
+    title: "Don’t Break the Chain",
+    plan: [
+      "A real chain of 40 links grows across the top: it is the progress figure (the count sits above it).",
+      "The board is centred and fills the width; charms are enamel in a silver bezel, as today.",
+      "The reverse at link 17 is unmistakable: a full-width sweep across the board, and every arrow in the cycle flips.",
+      "Under the chain, the cycle: the charm to tap next (ringed gold), then the order.",
+    ],
+    screens: [
+      { id: "play", q: "s=play", group: "Proposal", cap: "Link 12 of 40: the chain grows across the top; the next charm is ringed" },
+      { id: "reverse", q: "s=reverse", group: "Proposal", cap: "Link 17: the reverse sweeps across the board and the cycle's arrows flip" },
+      { id: "win", q: "s=win", group: "Finishes", cap: "Win: the chain glows link by link" },
+      { id: "loss", q: "s=loss", group: "Finishes", cap: "Loss: the chain snaps at link 23, at the wrong charm, in red" },
+    ],
+  },
 };

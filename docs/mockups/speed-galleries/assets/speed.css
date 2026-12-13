@@ -20,7 +20,7 @@ body.phone {
   padding: 0 12px; gap: 8px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--category-speed) 22%, var(--jz-bg)) 0%, var(--jz-bg) 100%);
 }
-.gf-left { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gf-left { min-width: 0; padding-right: 6px; display: flex; flex-direction: column; gap: 2px; }
 .gf-name { font: 800 17px/20px "Archivo"; font-stretch: 100%; color: var(--jz-text); white-space: nowrap; }
 .gf-sub { font: 600 13px/16px "Archivo"; color: var(--category-speed); white-space: nowrap; }
 .gf-ring { width: 44px; height: 44px; justify-self: center; }
