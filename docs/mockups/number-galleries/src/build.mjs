@@ -11,14 +11,23 @@ const SRC = dirname(fileURLToPath(import.meta.url));
 const OUT = join(SRC, "..");
 const css = readFileSync(join(SRC, "kit.css"), "utf8");
 const kit = readFileSync(join(SRC, "kit.js"), "utf8");
+const kit2 = readFileSync(join(SRC, "round2", "kit2.css"), "utf8");
 const want = process.argv.slice(2);
-const pages = readdirSync(join(SRC, "pages"))
-  .filter((f) => f.endsWith(".js"))
-  .map((f) => f.slice(0, -3))
-  .filter((n) => !want.length || want.includes(n));
+// round 1's pages are written to ../, round 2's (src/round2/pages, on the round-2 kit) to ../round-2/
+const ROUNDS = [
+  { dir: join(SRC, "pages"), out: OUT, css },
+  { dir: join(SRC, "round2", "pages"), out: join(OUT, "round-2"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
+];
+const jobs = ROUNDS.flatMap((R) =>
+  readdirSync(R.dir)
+    .filter((f) => f.endsWith(".js"))
+    .map((f) => ({ R, name: f.slice(0, -3) }))
+    .filter(({ R, name }) => !want.length || want.includes(name) || want.includes(`r2:${name}`)),
+);
 
-for (const name of pages) {
-  const src = readFileSync(join(SRC, "pages", name + ".js"), "utf8");
+for (const { R, name } of jobs) {
+  const css = R.css;
+  const src = readFileSync(join(R.dir, name + ".js"), "utf8");
   const title = (src.match(/^\/\/ title: (.*)$/m) || [, name])[1];
   const bodyClass = (src.match(/^\/\/ body: (.*)$/m) || [, ""])[1];
   const js = `(() => {\n${kit}\n${src}\n})();`.replace(/<\/script/gi, "<\\/script");
@@ -37,6 +46,6 @@ for (const name of pages) {
 </body>
 </html>
 `;
-  writeFileSync(join(OUT, name + ".html"), html);
-  console.log(`${name}.html  ${(html.length / 1024).toFixed(0)} KB`);
+  writeFileSync(join(R.out, name + ".html"), html);
+  console.log(`${R.out === OUT ? "" : "round-2/"}${name}.html  ${(html.length / 1024).toFixed(0)} KB`);
 }

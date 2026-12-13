@@ -10,16 +10,19 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, join, extname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHOTS } from "./shots.mjs";
+
+// --round=2 takes round 2's picture list (src/round2/shots.mjs): today | round 2 pairs, written to round-2/
+const ROUND2 = process.argv.includes("--round=2");
+const { SHOTS } = await import(ROUND2 ? "./round2/shots.mjs" : "./shots.mjs");
 
 // playwright from the repo's node_modules if installed, else the machine's global copy (NODE_PATH)
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SRC, "..");
-const OUT = join(SRC, "../../../../screenshots/number-galleries");
+const OUT = join(SRC, "../../../../screenshots/number-galleries", ROUND2 ? "round-2" : "");
 mkdirSync(OUT, { recursive: true });
-const filter = process.argv[2] || "";
+const filter = process.argv.slice(2).find((a) => !a.startsWith("--")) || "";
 const SIZES = [
   [375, 667],
   [390, 844],
@@ -108,13 +111,44 @@ async function strip(frames, labels, w, h) {
   return buf;
 }
 
+// today | round 2: today's audit frame scaled to the phone's height beside round 2's frame, each with its label
+async function pair(todayPng, frame, w, h, cap) {
+  const pg = await browser.newPage({ viewport: { width: 100, height: 100 }, deviceScaleFactor: 2 });
+  const gap = 12, lab = 26;
+  const img = (b) => `data:image/png;base64,${b.toString("base64")}`;
+  await pg.setViewportSize({ width: 2 * w + 3 * gap, height: h + lab + 2 * gap });
+  await pg.setContent(`<style>body{margin:0;background:#07070a;display:flex;gap:${gap}px;padding:${gap}px;font:700 15px system-ui;color:#b5c6dd}
+figure{margin:0;width:${w}px}figcaption{height:${lab}px;line-height:18px;white-space:nowrap}
+.box{width:${w}px;height:${h}px;background:#000;display:flex;justify-content:center;border-radius:6px;overflow:hidden}
+.box img{height:100%;width:auto;max-width:100%;object-fit:contain;image-rendering:auto}</style>
+<figure><figcaption>${cap}</figcaption><div class="box"><img src="${img(todayPng)}"></div></figure>
+<figure><figcaption style="color:#7ff0b0">Round 2</figcaption><div class="box"><img src="${img(frame)}"></div></figure>`);
+  await pg.waitForTimeout(50);
+  const buf = await pg.screenshot();
+  await pg.close();
+  return buf;
+}
+
 for (const shot of SHOTS) {
   if (filter && !shot.name.includes(filter)) continue;
   for (const [w, h] of shot.sizes || SIZES) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     const page = await ctx.newPage();
     const sep = shot.url.includes("?") ? "&" : "?";
-    if (!shot.strip) {
+    if (shot.today) {
+      const url = shot.t !== undefined ? `${shot.url}${sep}t=${shot.t}` : shot.url;
+      const errs = await open(page, url);
+      await page.waitForTimeout(150);
+      const frame = await page.screenshot();
+      const bad = await textCheck(page);
+      for (const e of [...errs, ...bad]) problems.push(`${shot.name} ${w}x${h}: ${e}`);
+      const lvl = shot.today;
+      const todayPng = readFileSync(join(ROOT, "assets/today-levels", `${shot.game}-${lvl}-${w}x${h}.png`));
+      const cap = shot.today === shot.url.split("s=")[1] ? `Today (${lvl})` : `Today (${lvl}: the audit has no finish)`;
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(join(OUT, `${shot.name}-${w}x${h}.png`), await pair(todayPng, frame, w, h, cap));
+      console.log(`round-2/${shot.name}-${w}x${h}.png${errs.length + bad.length ? "  PROBLEMS" : ""}`);
+    } else if (!shot.strip) {
       const url = shot.t !== undefined ? `${shot.url}${sep}t=${shot.t}` : shot.url;
       const errs = await open(page, url);
       await page.waitForTimeout(150);
