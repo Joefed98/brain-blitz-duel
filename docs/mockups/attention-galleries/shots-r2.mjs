@@ -73,7 +73,7 @@ async function shoot(page, href, file, wait) {
   const bad = await page.evaluate(() => {
     const out = [];
     for (const el of document.querySelectorAll("body *")) {
-      if (el.children.length) continue;
+      if (el.children.length || el.closest("script, style")) continue;
       const t = el.textContent || "";
       if (/…|\.\.\./.test(t)) out.push("ellipsis: " + t.slice(0, 40));
       if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== "visible") out.push("cut: " + t.slice(0, 40));

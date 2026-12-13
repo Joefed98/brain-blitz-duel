@@ -27,7 +27,7 @@
     easy: { cols: 13, rows: 15, keys: 0, look: "hedge", s: 60, seed: 11 },
     normal: { cols: 19, rows: 23, keys: 0, look: "hedge", s: 60, seed: 12 },
     hard: { cols: 21, rows: 31, keys: 2, look: "hedge", s: 90, seed: 13 },
-    expert: { cols: 23, rows: 35, keys: 4, look: "stone", s: 105, seed: 14 },
+    expert: { cols: 23, rows: 35, keys: 4, look: "hedge", s: 105, seed: 14 },
   };
   const L = LEVELS[level];
   const m = MAZE.generate(L.cols, L.rows, L.seed);
@@ -87,7 +87,9 @@
 
   // ---------------------------------------------------------------- the board: centred, square cells as big as the slot allows
   const box = f.box();
-  const cell = Math.floor(Math.min(box.w / L.cols, box.h / L.rows) * 4) / 4;
+  // round 2: the hedge border (0.34 of a cell each side) is counted in, so the maze never runs past the slot and sits
+  // exactly centred (round 1 sized the cells without it: the maze overflowed to the right at 375 px)
+  const cell = Math.floor(Math.min(box.w / (L.cols + 0.68), box.h / (L.rows + 0.68)) * 4) / 4;
   const t = cell * 0.34;
   const W = Math.ceil(L.cols * cell + t * 2), H = Math.ceil(L.rows * cell + t * 2);
   const cv = document.createElement("canvas"); cv.className = "lb-canvas";
