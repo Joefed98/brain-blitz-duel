@@ -193,5 +193,26 @@
    "division",
    "drop"
   ]
+ },
+ {
+  "slug": "07-career-a",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "07-career-b",
+  "tv": false,
+  "states": [
+   null
+  ]
+ },
+ {
+  "slug": "07-career-c",
+  "tv": false,
+  "states": [
+   null
+  ]
  }
 ]
