@@ -434,10 +434,13 @@ try {
         check((await page.locator("[data-terms]").count()) === 0, `${label}: the page first, no terms`);
         await page.locator("[data-daily-play]").first().click();
       }
+      // Changed with Joe's approval, 13 Dec 2026 (journeys B3, #683): a room link and a challenge ask the terms at the tap (Join room, Play), after the link is checked.
+      if (mode === "room") await page.getByRole("button", { name: "Join room" }).click();
+      if (mode === "challenge") await page.locator("[data-challenge-play]").click();
       await page.locator("[data-terms]").waitFor({ timeout: 30_000 });
       check(true, `${label}: the terms first`);
       // Nothing of the entry point behind starts: no room preview or join, no daily start or challenge call.
-      const early = (await calls(page)).filter((name) => (mode === "daily" ? /^dailyStart/ : /^(fetchRoomPreview|joinRoomByCode|daily|asyncAttempt|challenge)/).test(name)); // Changed with Joe's approval, 22 Nov 2026
+      const early = (await calls(page)).filter((name) => (mode === "daily" ? /^dailyStart/ : /^(joinRoomByCode|daily|asyncAttempt|startChallenge)/).test(name)); // Changed with Joe's approval, 22 Nov 2026; 13 Dec 2026 (the link's lookups, fetchRoomPreview and challengeInfo, now run before the terms)
       check(early.length === 0, `${label}: nothing of the screen behind starts before I AGREE (${early.join(", ")})`);
       await page.getByRole("button", { name: "I agree" }).click();
       await page.waitForTimeout(1200);
