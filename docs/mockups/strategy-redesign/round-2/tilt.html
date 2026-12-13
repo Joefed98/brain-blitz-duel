@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tilt: Strategy redesign round 2 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<script src="../assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Round 2</a><a href="tilt.html" aria-current="page">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a><a href="../index.html">Round 1</a></nav>
+<h1>Tilt: today’s disc, direction A’s camera</h1>
+<p class="lede">Today’s round walnut disc maze, drawn in 3D from direction A’s camera, tilted slightly over it. The disc leans 6.5° as you steer, and the marble rolls with a shadow and real light.</p>
+<h2>Today beside the upgrade</h2>
+<div class="row" id="r1"></div>
+<h2>Notes</h2>
+<ul>
+<li><strong>Today’s identity.</strong> The walnut face, brass walls, ice, pits and gold cup are today’s maze (tiltRev 13, seed 7), with today’s walnut table round it.</li>
+<li><strong>Fills the width.</strong> The disc’s rim spans the screen less 4 px a side. The HUD sits above, never over the maze. A brass steering pad fills the space under the disc, so there is no dead band.</li>
+<li><strong>Ice you can read.</strong> Each ice cell is a raised, glossy blue tile with a glint, clear against the walnut.</li>
+<li><strong>The pits.</strong> Real holes in the disc; a loss tips the marble over a pit’s lip, it drops in with a thud (a camera jolt, a puff of dust, a ring), and the table dims.</li>
+</ul>
+</main>
+<script>
+phones("r1", [
+  { img: "assets/today-shots/tilt-375x667.webp", size: SIZES[0], label: "Today" },
+  { src: "screens/tilt.html", size: SIZES[0], label: "Upgrade" },
+  { img: "assets/today-shots/tilt-390x844.webp", size: SIZES[1], label: "Today" },
+  { src: "screens/tilt.html", size: SIZES[1], label: "Upgrade" },
+]);
+</script>
+</body>
+</html>

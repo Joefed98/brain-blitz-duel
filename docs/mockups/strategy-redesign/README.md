@@ -38,13 +38,36 @@ loads in headless Chromium with no errors, no network requests, no text under 10
 word over the header or HUD). Stills are at both sizes (`-375x667`, `-390x844`); `-anim` clips are animated WebP at
 375×667.
 
-## Stamps
+## Round 2 (Joe's review of round 1)
 
-- **Tilt needs a new `tiltRev`**: steering by leaning the board on two axes (today you turn a disc), rectangular 8×13
-  mazes with a new proved deal, and a looser par (the mockup uses about 1.6× the proved route's time; the real figure
-  comes from measurement).
-- Gemstone, Coral Pop and Rainbow Bridge: display only, no stamp. Rainbow Bridge's miss is judged by the sim's floor
-  line under the pot, so filling the sky to the bottom changes nothing in play.
+Joe's rule for every game: start from today's game and upgrade it; change something fundamental only where it was
+agreed. `round-2/` holds the round 2 gallery (open `round-2/index.html`); every page shows TODAY beside the upgrade at
+375×667 and 390×844.
+
+| Game | Round 2 |
+| --- | --- |
+| Tilt | Direction A's camera and 6.5° lean on today's round walnut disc maze (its face, brass walls, ice, pits and cup from today's renderer; tiltRev 13, seed 7), not a rectangular labyrinth. The disc fills the width, a steering pad fills the space under it, ice is raised glossy blue tiles. Loss: the marble tips over a pit's lip and drops in with a thud. Win: the gold ring. |
+| Gemstone | Round 1's full-width board and goal row with today's rendered gems, sockets, ice and chest; one slim stats row (Score, Ice, Treasure, Big lines); taller cells fill the space that was empty. Frozen loss kept. |
+| Coral Pop | Round 1's bigger reef, power arc and danger line with today's sea creatures on the bubbles and today's reef painting (sand, rocks, plants, seaweed). The chest is its own bubble. |
+| Rainbow Bridge | Round 1 kept; birds about 54 px across with a white rim and shadow; a zoomed-out level (`rainbow.html?zoom=out`, 80 %, a taller world); the miss in the world (the coin clips the island, bounces off and falls into the cloud sea with a splash, the Captain leaning to look). |
+
+Today's art in `round-2/assets/today/` is exported from the game's own renderers by
+`bun scripts/shots/strategy-redesign-r2-art.ts` (read only: it adds exports in its bundle, never on disk);
+`round-2/assets/today-shots/` are captures of the live game (`scripts/shots/capture.ts`). Round 2 screens take `?t=`
+and `finish=win|lose`, plus `coralpop.html?step=1|2|3` and `rainbow.html?zoom=out`. Pictures:
+`bun scripts/shots/strategy-redesign-shots.ts --round=2` (the same checks) to `screenshots/strategy-redesign/round-2/`.
+
+## Stamps (after round 2)
+
+- **Tilt needs a new `tiltRev`**: steering by leaning the disc on two axes (today you turn it) and a looser par (the
+  figure comes from measurement), on today's disc mazes. Round 1's rectangular mazes and their new proved deal are
+  dropped. The 3D camera, light, raised ice, the steering pad's look, the pit drop and the win ring are display only.
+- **Rainbow Bridge: a level with a taller world needs a new `inkRev` and re-proved deals.** Zooming out alone (the same
+  world drawn smaller), the bigger birds and the in-world miss are display only; the miss is still judged by the sim's
+  floor line under the pot.
+- Gemstone: display only (today's gems, the stats row, taller cells, the goal row).
+- Coral Pop: display only (today's creatures and reef, the chest bubble, the power arc on bubbleRev 12's existing fast
+  shot, the danger line where the sim has it).
 - Ball Tracker retiring needs no stamp (it moves to `RETIRED_TYPES`).
 
 Third-party files in `assets/`: Archivo (OFL, `OFL-Archivo.txt`) and three.js r149 (MIT, `three-LICENSE.txt`).

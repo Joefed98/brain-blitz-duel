@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coral Pop: Strategy redesign round 2 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<script src="../assets/gallery.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Round 2</a><a href="tilt.html">Tilt</a><a href="gemstone.html">Gemstone</a><a href="coral-pop.html" aria-current="page">Coral Pop</a><a href="rainbow-bridge.html">Rainbow Bridge</a><a href="finishes.html">Wins and losses</a><a href="../index.html">Round 1</a></nav>
+<h1>Coral Pop: today’s reef and creatures</h1>
+<p class="lede">Round 1’s bigger reef, power arc and danger line, with today’s sea creatures back on the bubbles and today’s plants, sand, rocks and seaweed.</p>
+<h2>Today beside the upgrade</h2>
+<div class="row" id="r1"></div>
+<h2>The power arc in three steps</h2>
+<p>Drag further, shoot faster: the arc fills one step at a time over the launcher.</p>
+<div class="row" id="r2"></div>
+<h2>Notes</h2>
+<ul>
+<li><strong>Today’s creatures</strong> on the bubbles: crab, starfish, fish, jellyfish, shell and seahorse.</li>
+<li><strong>Today’s reef</strong>: the game’s own painting of sand, rocks, plants and seaweed, behind the bigger bubbles.</li>
+<li><strong>The chest is its own bubble</strong>, never inside a coloured one.</li>
+<li>The danger line the reef descends to is a red dashed line with diamond ends.</li>
+</ul>
+</main>
+<script>
+phones("r1", [
+  { img: "assets/today-shots/coralpop-375x667.webp", size: SIZES[0], label: "Today" },
+  { src: "screens/coralpop.html", size: SIZES[0], label: "Upgrade" },
+  { img: "assets/today-shots/coralpop-390x844.webp", size: SIZES[1], label: "Today" },
+  { src: "screens/coralpop.html", size: SIZES[1], label: "Upgrade" },
+]);
+phones("r2", [
+  { src: "screens/coralpop.html?step=1", size: SIZES[0], label: "Step 1: normal" },
+  { src: "screens/coralpop.html?step=2", size: SIZES[0], label: "Step 2: fast ×2" },
+  { src: "screens/coralpop.html?step=3", size: SIZES[0], label: "Step 3: fast ×3" },
+]);
+</script>
+</body>
+</html>

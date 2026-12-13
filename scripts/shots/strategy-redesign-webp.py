@@ -1,6 +1,7 @@
 """Strategy redesign gallery: turns the shot script's PNG frames into WebP stills and animated WebP clips.
 
     python3 -I scripts/shots/strategy-redesign-webp.py <frames dir> <out dir>
+    python3 -I scripts/shots/strategy-redesign-webp.py --art <png dir> <out dir>
 
 <frames dir>/stills/*.png become <out>/<name>.webp (quality 88); each <frames dir>/clips/<name>/ becomes
 <out>/<name>.webp, animated at its frames' rate (10 or 12 a second, read from the name), quality 70, looping.
@@ -9,6 +10,18 @@ Needs Pillow. Deterministic for the same frames.
 import os
 import sys
 from PIL import Image
+
+if sys.argv[1] == "--art":
+    # Round 2's exported art: every PNG to a WebP of the same name, transparency kept, lossless for the small sprites.
+    src, out = sys.argv[2], sys.argv[3]
+    os.makedirs(out, exist_ok=True)
+    for name in sorted(os.listdir(src)):
+        if name.endswith(".png"):
+            im = Image.open(os.path.join(src, name))
+            big = im.size[0] * im.size[1] > 600_000
+            im.save(os.path.join(out, name[:-4] + ".webp"), "WEBP", quality=90 if big else 100, lossless=not big, method=6)
+    print(f"wrote art to {out}")
+    sys.exit(0)
 
 src, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
