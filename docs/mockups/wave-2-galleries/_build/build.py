@@ -3,7 +3,7 @@ import importlib, json, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
-MODULES = [m for m in ["s1_roster", "s2_draft", "s3_ghost", "s4_tug"] if os.path.exists(os.path.join(HERE, m + ".py"))]
+MODULES = [m for m in ["r2", "s1_roster", "s2_draft", "s3_ghost", "s4_tug"] if os.path.exists(os.path.join(HERE, m + ".py"))]
 PHONE_SIZES = [(375, 667), (390, 844)]
 manifest, sections = [], []
 for name in MODULES:
@@ -15,12 +15,13 @@ for name in MODULES:
         tv = slug.endswith("-tv")
         states = getattr(mod, "STATES", {}).get(slug, [None])
         sizes = [(1920, 1080)] if tv else PHONE_SIZES
-        manifest.append({"slug": slug, "tv": tv, "states": states, "sizes": sizes})
+        od = getattr(mod, "OUTDIR", "")
+        manifest.append({"slug": slug, "tv": tv, "states": states, "sizes": sizes, "dir": od})
         title = re.search(r"<title>(.*?)</title>", html).group(1)
         idea = re.search(r'<aside class="glabel"><b>.*?</b>(.*?)<div', html, re.S).group(1)
         shots = [f"{slug}{'' if tv else f'-{w}x{h}'}{'-' + s if s else ''}.png" for (w, h) in sizes for s in states]
         shots = [s for s in shots if tv or "390x844" in s] + [s for s in shots if "375x667" in s][:1]
-        imgs = "".join(f'<img src="../../../screenshots/wave-2-galleries/{s}" alt="" loading="lazy" class="{"tvimg" if tv else ""}">' for s in shots)
+        imgs = "".join(f'<img src="../../../screenshots/wave-2-galleries/{od + "/" if od else ""}{s}" alt="" loading="lazy" class="{"tvimg" if tv else ""}">' for s in shots)
         links.append(f'<a class="card" href="{slug}.html"><div class="imgs">{imgs}</div><b>{title}</b><span>{idea}</span></a>')
     sections.append(f'<section><h2>{mod.SCREEN}</h2><p class="pick">{getattr(mod, "PICK", "")}</p><div class="grid">{"".join(links)}</div></section>')
 json.dump(manifest, open(os.path.join(HERE, "manifest.json"), "w"), indent=1)

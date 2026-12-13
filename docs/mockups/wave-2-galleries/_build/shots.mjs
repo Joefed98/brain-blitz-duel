@@ -42,7 +42,8 @@ for (const p of manifest) {
         };
       }, [vw, vh]);
       const name = `${p.slug}${p.tv ? "" : `-${vw}x${vh}`}${s ? "-" + s : ""}.png`;
-      await page.screenshot({ path: resolve(out, name), clip: { x: 0, y: 0, width: vw, height: vh } });
+      mkdirSync(resolve(out, p.dir || "."), { recursive: true });
+      await page.screenshot({ path: resolve(out, p.dir || ".", name), clip: { x: 0, y: 0, width: vw, height: vh } });
       const probs = Object.entries(r).filter(([, v]) => v.length).map(([k, v]) => `${k.toUpperCase()}: ${v.join(" | ")}`);
       if (errors.length) probs.push("ERR: " + errors.join(" | "));
       if (probs.length) bad++;

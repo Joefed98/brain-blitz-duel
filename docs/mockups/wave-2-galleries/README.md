@@ -17,7 +17,67 @@ changed. Never merged.
   10 px) or take two lines.
 - **Rebuild**: `python3 _build/build.py` writes the pages and `index.html`. `node _build/shots.mjs [prefix]` draws the
   pictures in headless Chromium and fails if it finds a page or console error, text under 10 px, text cut sideways or
-  off the bottom, a "…", or a network request. The last run was clean on all 21 pages and 78 pictures.
+  off the bottom, a "…", or a network request. The last run was clean on all 21 round 1 pages and 78 pictures, and on the 5 round 2 pages and 19 pictures.
+
+## Round 2: Joe's picks, with his changes (13 Dec 2026)
+
+Joe's rule for this wave: it is an esports-style game. Build only what is necessary; every screen must be the best it
+can be in look, use of space and what it shows; drop anything that isn't useful. The round 2 pages are `r2-*.html`,
+first in `index.html`. Their pictures, and only the changed ones, are in `screenshots/wave-2-galleries/round-2/`.
+Round 1's pages and pictures stay as they were.
+
+| Screen | Joe's pick | Cost (sessions) |
+|---|---|---|
+| 1 Roster | **A**, with a Puzzles \| Arcade switch at the top in place of the sort chips. Sorted by rating only; no Best score (that lives on the career page). | **4–5**: 1–2 for the screen, plus 3 for per-game ratings in the engine |
+| 2 Draft | **B** on the phone, with Roster C's scouting line on top. **A** on the TV (round 1's `02-draft-a-tv`, unchanged). Ranked 1v1 only; rooms never draft. | **6**: 1 for the phone, 4 for the server's draft step (ranked 1v1 only), 1 TV |
+| 3 Ghosts | **A**, with no "Your best" label. Each ghost is the hero's shape and size, in its owner's player colour. TV: C's splits, as each player's gap to the leader at each stretch. | **5–7**: 1 for the season-best lookup, 1–2 for the phone, 1 TV, 2–3 for the live ghost on Wave 0's live server |
+| 4 Tug-of-war | **The rope, TV only**: none on the phone. The TV's right strip has the series and the lead changes. | **1**: the TV page alone |
+
+**Total: about 16–19 sessions** (round 1's picks were 15–18). The live ghost needs Wave 0's live server first.
+
+**Changes, screen by screen**
+
+1. **Roster** (`r2-roster`, states arcade and puzzles). The switch picks the pool, and the server already keeps a
+   Puzzles and an Arcade rating apart. The rating card shows that pool's rating, division and points to the next
+   division. Every game below is sorted by its own rating, with tier word, wins–losses and division bar. There are no
+   sort chips, no strongest or weakest tags and no Best score.
+   *Not stored today*: per-game ratings in either pool (the engine keeps Puzzles, Arcade and 11 categories). The
+   Puzzles pool's 1,296 and every game rating on both sides are illustrative.
+2. **Draft** (`r2-draft`, states ban, pick and done). From the top: the two players, then the scouting line ("Your
+   edge: Meteor +115, Blockzone +89. Theirs: Gemstone −196, Grappler −143."). Under it are B's five slots and one row
+   a game: your rating, Kez's and the edge. A tag shows only once a game is taken. The action is at the foot. The TV
+   is round 1's A, the board. The draft is ranked 1v1 only: rooms deal as today and never draft.
+   *Not stored today*: the draft itself (bans, picks, turn clock) and per-game ratings for the edge.
+3. **Ghosts** (`r2-ghost`, and `r2-ghost-tv`, states behind and ahead). There is no label over a ghost. Each ghost is
+   the hero's own drawing at the hero's size, see-through, in its owner's player colour: NovaByte's season-best run in
+   `--jz-player-7` and Kez's live run in `--jz-player-4`. The line under the score bar gives the gap to each. The TV's
+   right wing lists each player's gap to the leader at each stretch. The leader's cell reads "Leads" in gold, so a
+   lead change shows as the gold moving across.
+   **Ghosts move in near real time.** A live rival's ghost runs on the live server's 10-a-second inputs (Wave 0's
+   joulz-live Durable Object). Between updates the phone runs the rival's game from their inputs, the same
+   deterministic sim, so the ghost moves every frame. It never steps the way today's recorded ghost polls, every 2 s
+   (`GHOST_TRACK_POLL_MS` in `src/lib/rated/recordedGhost.ts`). A recorded ghost (your own best, or a recorded
+   opponent) has its whole input log before the round and plays it smoothly from the first frame. In a ranked match
+   against a recorded opponent, the hidden final 20 % still applies: their ghost and score hide for that stretch.
+   *Not stored today*: per-stretch split times. These are derived from the two input logs (a replay) and never stored.
+4. **Tug-of-war** (`r2-tug-tv`, states early, swing and hidden). There is no rope on the phone: its score bug
+   already shows both scores and the gap, and a rope would shrink the arena. On the TV, the rope runs the width under
+   the scores, the world is on the left, and the right strip has the series (each game's tile, score and result, with
+   the live game ringed) and the lead changes with their clock times. In the final 20 % the rope, the lead changes
+   and Kez's score hide (`HIDDEN_FINISH_SHARE`). The series stays.
+   *Not stored today*: lead changes. They are counted live from the published score, display only.
+
+**Round 2 pictures** (19, in `screenshots/wave-2-galleries/round-2/`):
+
+- `r2-roster-{375x667,390x844}-{arcade,puzzles}.png` (4)
+- `r2-draft-{375x667,390x844}-{ban,pick,done}.png` (6)
+- `r2-ghost-{375x667,390x844}-{behind,ahead}.png` (4)
+- `r2-ghost-tv-{behind,ahead}.png` (2)
+- `r2-tug-tv-{early,swing,hidden}.png` (3)
+
+The checker ran clean on all five round 2 pages: no errors, no network, no text under 10 px, nothing cut.
+
+## Round 1
 
 ## The one match
 
@@ -135,7 +195,12 @@ Orbit HUD is placeholder text.
 
 ## Picks in one line each
 
+Round 1 (my picks, superseded by Joe's in round 2 above):
+
 1. Roster: **A**, the ladder list (per-game ratings are new in the engine).
 2. Draft: **A**, the board, with **B**'s strip on the TV.
 3. Ghosts: **A**, the shadow, with **C**'s splits on the TV.
 4. Tug-of-war: **A**, the rope.
+
+Round 2 (Joe's final): 1 **A** with the Puzzles | Arcade switch · 2 **B** on the phone, **A** on the TV · 3 **A** in the
+owners' colours, splits to the leader on the TV · 4 the rope, **TV only**.
