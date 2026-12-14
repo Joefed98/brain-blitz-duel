@@ -1,5 +1,8 @@
 # Speed galleries: picture list
 
+**Signed off by Joe, 14 Dec 2026.** All six Speed games are approved as the build reference: Flash as in round 2;
+Ascend, Don't Break the Chain, Bonk and Tenfall as in round 3; Pull! as in round 4.
+
 Mockups only (draft PR #718, never merged). Nothing under `src/` or `supabase/` changed. Pages are in
 `docs/mockups/speed-galleries/` (open `index.html`). Every phone screen is drawn at 375×667 and 390×844 (device scale 2),
 named `<game>-<screen>-375x667.png` and `<game>-<screen>-390x844.png`.
