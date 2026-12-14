@@ -44,7 +44,7 @@ import { ascendFlow, liveFlowMultiplier, usesAscendDepth } from "@/lib/duel/dept
 import { ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
 
 import type { AscendLevel } from "@/lib/levels/speedLevels";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { ASCEND_LAYOUT_REV, ASCEND_V1_REF, ascendMinPx, ASCEND_V1_X, ASCEND_V1_Y, ascendLayoutClear, ascendRefDistance, speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -587,18 +587,24 @@ function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAns
           : { label: "Next", value: nextN ?? "", sub: `${reached} of ${total} found` },
   );
   void ownFigure;
-  useBoardFinish(
-    gallery
-      ? {
-          win: ({ reduced }) => (reduced ? 240 : Math.min(1_800, 400 + total * ASCEND_IGNITE_STEP_MS)),
-          loss: ({ reduced }) => {
-            setFinish("loss");
-            playCueSlot("numhunt.lossPulse");
-            return reduced ? 240 : 1_200;
-          },
-        }
-      : {},
-  );
+  // The board's finishes: the frame's own layer plays (the board lit on a win, dimmed under a red edge on a loss;
+  // puzzle-frame-check), and Ascend's own moment plays with it on the board: the numbers ignite in order on the win
+  // (set as the last disc lands), the ones not found pulse red on the frame's loss.
+  useEffect(() => {
+    if (!gallery || typeof MutationObserver === "undefined") return;
+    const layout = document.querySelector('[data-round-layout][data-frame="puzzle"]');
+    if (!layout) return;
+    let played = false;
+    const seen = () => {
+      if (played || layout.getAttribute("data-board-finish") !== "loss") return;
+      played = true;
+      setFinish((current) => current ?? "loss");
+      playCueSlot("numhunt.lossPulse");
+    };
+    const watch = new MutationObserver(seen);
+    watch.observe(layout, { attributes: true, attributeFilter: ["data-board-finish"] });
+    return () => watch.disconnect();
+  }, [gallery]);
   if (puzzle.type !== "numhunt" || !replay) return null;
 
   const handleTap = (index: number, disc: Element | null) => {
