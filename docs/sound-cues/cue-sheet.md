@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 989 | 1026 |
+| game event | 37 | 0 | 991 | 1028 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1618 | 1822 |
+| **all** | 203 | 1 | 1620 | 1824 |
 
 ## Silent and placeholder cues
 
@@ -1733,6 +1733,8 @@ Grouped by game or screen.
 | `laser.nearMiss` | A shot ends with every gem but one lit and no bomb ("1 gem dark", in place of wrong) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.nearMiss` | 600 | game event | `laser.nearMiss` |
 | `laser.outOfShots` | laserRev 4: the third shot fades without a solve; the board locks and says "Out of shots" [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.outOfShots` | 528 | game event | `laser.outOfShots` |
 | `laser.solve` | The beam flares to full and the gems burst with light in beam order [pattern.md (Lightbender (laser))] |  | 0–1 | recorded sound | `laser.solve` | 1150 | success sting | `laser.solve` |
+| `laser.boardWin` | The Pattern redesign's win on the board (14 Dec 2026): the beam draws out again and lights the gems in turn; the chime as it reaches the last (stand-in sfx_spark_chime.mp3) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.boardWin` | 560 | game event | `laser.boardWin` |
+| `laser.beamEnd` | The redesign's loss at the buzzer: the beam draws out and sparks against the wall where it ends, the gems it missed ringed red; the crackle as it strikes (stand-in sfx_meter_crackle_1.mp3) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.beamEnd` | 360 | game event | `laser.beamEnd` |
 | `music.laser` | Lightbender round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_laser` |
 
 ### Pipeline
@@ -3686,6 +3688,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `laser.nearMiss` | effects | `laser.nearMiss` | 668 |
 | `laser.outOfShots` | effects | `laser.outOfShots` | 673 |
 | `laser.solve` | effects | `laser.solve` | 1080 |
+| `laser.boardWin` | effects | `laser.boardWin` | 600 |
+| `laser.beamEnd` | effects | `laser.beamEnd` | 450 |
 | `pipes.rotate` | effects | `pipes.rotate` | 150 |
 | `pipes.flow` | effects | `pipes.flow` | 486 |
 | `pipes.solve` | effects | `pipes.solve` | 1200 |

@@ -659,6 +659,10 @@ const ENTRIES = {
   "laser.nearMiss": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/laser.nearMiss.mp3", volume: 0.5 },
   "laser.outOfShots": { channel: "effects", frequency: 0, ms: 673, url: "/sounds/laser.outOfShots.mp3", volume: 0.7 },
   "laser.solve": { channel: "effects", frequency: 0, ms: 1080, url: "/sounds/laser.solve.mp3" },
+  // The Pattern redesign (14 Dec 2026): the in-world finishes' moments, library stand-ins until Joe's files
+  // (docs/sound-cues/pattern.md): the win's beam reaching its last gem, the loss's beam sparking against the wall.
+  "laser.boardWin": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.7 },
+  "laser.beamEnd": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/sfx_meter_crackle_1.mp3", volume: 0.6 },
   "pipes.rotate": { channel: "effects", frequency: 0, ms: 170, url: null },
   "pipes.flow": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/pipes.flow.prev.mp3", volume: 0.78 },
   "pipes.solve": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/pipes.solve.mp3" },

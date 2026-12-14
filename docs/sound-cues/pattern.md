@@ -92,6 +92,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `laser.nearMiss` | A shot ends with every gem but one lit and no bomb ("1 gem dark", in place of `wrong`) | 600 ms |
 | `laser.outOfShots` | laserRev 4: the third shot fades without a solve; the board locks and says "Out of shots" | 528 ms |
 | `laser.solve` | The beam flares to full and the gems burst with light in beam order | 1,150 ms |
+| `laser.boardWin` | The Pattern redesign's win on the board (14 Dec 2026): the beam draws out again and lights the gems in turn; the chime as it reaches the last (stand-in `sfx_spark_chime.mp3`) | 560 ms draw, 900 ms in all |
+| `laser.beamEnd` | The redesign's loss at the buzzer: the beam draws out and sparks against the wall where it ends, the gems it missed ringed red; the crackle as it strikes (stand-in `sfx_meter_crackle_1.mp3`) | 360 ms draw, 800 ms in all |
 
 ## Chroma Lines (`flow`)
 

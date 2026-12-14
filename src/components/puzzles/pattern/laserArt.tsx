@@ -4,7 +4,8 @@
  * props the board already has, inside the cell (or the cell-sized overlay box)
  * it belongs to, so hit areas and what the tracer counts are unchanged.
  */
-import { memo, useEffect, useId, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
+import type React from "react";
 
 import { soundCue } from "@/lib/fx/patternFx";
 import type { BeamDir, MirrorKind, MirrorPlacement } from "@/lib/duel/types";
@@ -44,12 +45,13 @@ export const LaserGem = memo(function LaserGem({ lit, from }: { lit: boolean; fr
   return (
     <svg viewBox="0 0 24 24" className="laser-gem h-full w-full" aria-hidden="true" data-gem-state={lit ? "lit" : "dark"} data-gem-from={from}>
       <g className={lit ? "laser-gem-lit" : undefined} key={lit ? "lit" : "dim"}>
+        {/* Lit (the Pattern redesign): the crystal burns white-cyan in a soft cyan light (laser.css). */}
         {from ? <Sprite name={name} x={4} y={4} size={16} /> : <Sprite name={name} />}
       </g>
       {from ? (
         <>
           <polyline points={directionalChevronPoints(from)} fill="none" stroke="#0b0a10" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-          <polyline points={directionalChevronPoints(from)} fill="none" stroke={lit ? "#ffd36a" : "#ffffff"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={directionalChevronPoints(from)} fill="none" stroke={lit ? "#aef8ff" : "#ffffff"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </>
       ) : null}
     </svg>
@@ -117,6 +119,10 @@ export function LaserMirror({
   return (
     <g transform={`translate(${x} ${y})`} data-mirror={kind}>
       <g className="laser-mirror-art" data-mirror-cell={cell}>
+        {/* The brass turntable under the pane (the redesign gallery): a lit disc, its sunk middle, a top highlight. */}
+        <circle r={unit * 0.36} className="laser-mirror-base" />
+        <circle r={unit * 0.27} className="laser-mirror-well" />
+        <ellipse cx={-unit * 0.1} cy={-unit * 0.17} rx={unit * 0.14} ry={unit * 0.07} className="laser-mirror-shine" />
         <image href={laserArtUrl(mirrorSprite(kind))} x={-unit / 2} y={-unit / 2} width={unit} height={unit} pointerEvents="none" />
       </g>
     </g>
@@ -129,9 +135,9 @@ function pathData(points: { x: number; y: number }[]): string {
 }
 
 /**
- * The beam: a solid golden line with a pale core, as plain stroke layers, over a blurred wide copy in its colour so it
- * glows like neon (live round only, batch-p.css: the polish plan's E0.2 for Lightbender, 20 Nov 2026: "the beam's glow
- * back"). `solved` adds a flare that brightens the whole beam for the completion moment.
+ * The beam (the Pattern redesign, 14 Dec 2026, Joe's signed-off gallery round 2/3): a crisp white core in a cyan
+ * glow, as plain stroke layers (a wide faint cyan, a brighter cyan body, the white core; no blur filter). A bomb hit
+ * turns it red. `solved` adds a flare that brightens the whole beam for the completion moment.
  */
 export function LaserBeam({
   branches,
@@ -147,37 +153,22 @@ export function LaserBeam({
   /** The beam is still travelling (stage 2 effects): a hot point leads each branch as it draws, step by step. */
   drawing?: boolean;
 }) {
-  const colour = danger ? "#FF4D4D" : "#FFB21E";
-  const core = danger ? "#FFE1E1" : "#FFFBEA";
+  const look = laserBeamLook(danger);
   const lines = branches.filter((points) => points.length > 1).map(pathData);
-  const neon = `laser-neon-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   if (!lines.length) return null;
   return (
     <g className={`laser-beam ${solved ? "laser-beam-solved" : ""}`} strokeLinecap="round" strokeLinejoin="round" fill="none">
-      {/* The neon glow (live round only, batch-p.css): a blurred wide copy under the beam. */}
-      <defs>
-        <filter id={neon} x="-20%" y="-20%" width="140%" height="140%">
-          <feGaussianBlur stdDeviation={Math.max(2, unit * 0.16)} />
-        </filter>
-      </defs>
-      {lines.map((d, i) => (
-        <path key={`n${i}`} d={d} className="laser-beam-neon" stroke={colour} strokeOpacity={0.85} strokeWidth={unit * 0.45} filter={`url(#${neon})`} />
-      ))}
       {solved
-        ? lines.map((d, i) => <path key={`f${i}`} d={d} className="laser-beam-flare" stroke={colour} strokeWidth={unit * 0.45} />)
+        ? lines.map((d, i) => <path key={`f${i}`} d={d} className="laser-beam-flare" stroke={look.glow} strokeWidth={unit * 0.5} />)
         : null}
-      {lines.map((d, i) => <path key={`e${i}`} d={d} stroke="#3a2600" strokeOpacity={0.55} strokeWidth={Math.max(3, unit * 0.22)} />)}
-      {/* A hot gold body with a soft inner tone, then the bright core (the Pattern overhaul richness pass: no blur). */}
-      {lines.map((d, i) => <path key={`g${i}`} d={d} stroke={colour} strokeWidth={Math.max(2, unit * 0.18)} />)}
-      {lines.map((d, i) => <path key={`t${i}`} d={d} stroke={danger ? "#FF9A9A" : "#FFD866"} strokeWidth={Math.max(1.5, unit * 0.11)} />)}
-      {lines.map((d, i) => <path key={`c${i}`} d={d} className="laser-beam-core" stroke={core} strokeWidth={Math.max(1, unit * 0.075)} />)}
+      <LaserBeamStrokes lines={lines} unit={unit} danger={danger} />
       {drawing
         ? branches.filter((points) => points.length > 1).map((points, i) => {
             const tip = points[points.length - 1]!;
             return (
               <g key={`h${i}`} className="laser-beam-head" data-beam-head="" transform={`translate(${tip.x.toFixed(1)} ${tip.y.toFixed(1)})`}>
-                <circle r={Math.max(2.5, unit * 0.16)} fill={colour} />
-                <circle r={Math.max(1.5, unit * 0.09)} fill={core} />
+                <circle r={Math.max(2.5, unit * 0.17)} fill={look.body} fillOpacity={0.55} />
+                <circle r={Math.max(1.5, unit * 0.09)} fill="#ffffff" />
               </g>
             );
           })
@@ -186,15 +177,45 @@ export function LaserBeam({
   );
 }
 
+/** The beam's colours: cyan round white, or red on a bomb hit. */
+export function laserBeamLook(danger: boolean): { glow: string; body: string; core: string } {
+  return danger ? { glow: "#FF4D5E", body: "#FF8A95", core: "#FFF1F2" } : { glow: "#22E4FF", body: "#5FF0FF", core: "#FFFFFF" };
+}
+
+/**
+ * The beam's three stroke layers on the given paths: a wide faint glow, the cyan body, the white core. `extra` is
+ * passed to every path (the finish's draw-out sets its pathLength and timing there).
+ */
+export function LaserBeamStrokes({
+  lines,
+  unit,
+  danger,
+  extra,
+}: {
+  lines: string[];
+  unit: number;
+  danger: boolean;
+  extra?: (i: number) => React.SVGProps<SVGPathElement>;
+}) {
+  const look = laserBeamLook(danger);
+  return (
+    <>
+      {lines.map((d, i) => <path key={`o${i}`} d={d} stroke={look.glow} strokeOpacity={0.24} strokeWidth={unit * 0.42} {...extra?.(i)} />)}
+      {lines.map((d, i) => <path key={`g${i}`} d={d} stroke={look.body} strokeOpacity={0.95} strokeWidth={Math.max(2.5, unit * 0.18)} {...extra?.(i)} />)}
+      {lines.map((d, i) => <path key={`c${i}`} d={d} className="laser-beam-core" stroke={look.core} strokeWidth={Math.max(1.5, unit * 0.075)} {...extra?.(i)} />)}
+    </>
+  );
+}
+
 /** Light bursting from each lit gem, one after another in beam order. */
-export function LaserGemBursts({ centres, unit }: { centres: { x: number; y: number }[]; unit: number }) {
+export function LaserGemBursts({ centres, unit, delays }: { centres: { x: number; y: number }[]; unit: number; delays?: number[] }) {
   const step = centres.length > 1 ? Math.min(110, 480 / (centres.length - 1)) : 0;
   const ray = unit * 0.62;
   return (
     <g className="laser-bursts" aria-hidden="true">
       {centres.map((c, i) => (
         <g key={i} transform={`translate(${c.x} ${c.y})`}>
-          <g className="laser-burst" style={{ animationDelay: `${Math.round(i * step)}ms` }}>
+          <g className="laser-burst" style={{ animationDelay: `${Math.round(delays?.[i] ?? i * step)}ms` }}>
             <circle r={unit * 0.55} className="laser-burst-ring" strokeWidth={Math.max(1.5, unit * 0.08)} />
             <circle r={unit * 0.3} className="laser-burst-core" />
             {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (

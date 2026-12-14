@@ -74,8 +74,9 @@ async function drawFlowLines(page: Page, level: string, every: number): Promise<
   await page.waitForTimeout(300);
 }
 
-async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void> }> {
-  const pub = splitPuzzle(dealFor(game, level)).pub;
+async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown> }> {
+  const full = dealFor(game, level) as unknown as Record<string, unknown>;
+  const pub = splitPuzzle(full as never).pub;
   const { context, page } = await openThemeScreen(
     browser,
     server.origin,
@@ -109,7 +110,34 @@ async function open(game: string, level: string, w: number, h: number): Promise<
       );
     },
   );
-  return { page, close: () => context.close() };
+  return { page, close: () => context.close(), full };
+}
+
+/**
+ * A game's own board set up for its finish (added for the Pattern redesign, 14 Dec 2026; games without an entry are
+ * shot as before): Lightbender places its stored solution for the win, and the same with its last mirror turned the
+ * wrong way for the loss, so the finish draws a real beam.
+ */
+async function setUpFinish(game: string, kind: "win" | "loss", page: Page, full: Record<string, unknown>): Promise<void> {
+  if (game !== "laser") return;
+  const solution = ((full.solution as { cell: number; kind: string }[] | undefined) ?? []).map((p) => ({ ...p }));
+  if (kind === "loss") {
+    const last = [...solution].reverse().find((p) => p.kind === "/" || p.kind === "\\");
+    if (last) last.kind = last.kind === "/" ? "\\" : "/";
+  }
+  const tap = async (cell: number) => {
+    const box = await page.locator(`[data-laser-cell="${cell}"]`).first().boundingBox();
+    if (!box) throw new Error(`laser: no square ${cell}`);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForTimeout(60);
+  };
+  for (const piece of solution) {
+    const splitter = piece.kind === "S-" || piece.kind === "S|";
+    await page.getByRole("button", { name: splitter ? "Select splitter" : "Select mirror" }).click();
+    await tap(piece.cell);
+    if (piece.kind === "\\" || piece.kind === "S|") await tap(piece.cell);
+  }
+  await page.waitForTimeout(400);
 }
 
 for (const game of GAMES) {
@@ -133,8 +161,9 @@ for (const game of GAMES) {
     ["loss", 900, 390, 844],
   ] as const) {
     try {
-      const { page, close } = await open(game, "normal", w, h);
+      const { page, close, full } = await open(game, "normal", w, h);
       if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", kind === "win" ? 1 : 2);
+      await setUpFinish(game, kind, page, full);
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;

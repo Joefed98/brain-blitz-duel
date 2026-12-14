@@ -65,6 +65,8 @@ import {
   useLaserPieceFx,
 } from "@/components/puzzles/pattern/laserFx";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
+import { LaserFinishLayer, laserFinishMs, useLaserFinishFx, type LaserFinish } from "@/components/puzzles/pattern/laserFinish";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -182,6 +184,7 @@ export function LaserBoard({
   outOfShots = false,
   marks = null,
   beamDrawing = false,
+  finish = null,
 }: {
   source: number;
   dir: BeamDir;
@@ -213,12 +216,19 @@ export function LaserBoard({
   marks?: LaserMarks | null;
   /** The live beam is still travelling (its leading point drawn; stage 2 effects). */
   beamDrawing?: boolean;
+  /** The round's in-world finish (the puzzle frame's useBoardFinish; the Pattern redesign, 14 Dec 2026). */
+  finish?: LaserFinish | null;
 }) {
   const rows = Math.ceil(cells / cols);
   const wall = new Set(blocks);
   const gemSet = new Set(gems);
   const bombSet = new Set(bombs);
-  const litSet = new Set(litGems);
+  // A finish lights the gems again as its beam reaches them, so the board draws them dark under it.
+  const litSet = new Set(finish ? [] : litGems);
+  // The finish's beam: traced from the pieces on the board (what the board shows), display only.
+  const finishTrace = finish ? traceBeam(source, dir, placed, blocks, bombs, gems, splitters, directionalGems) : null;
+  // The cells the beam on screen passes (the tiles under it lit a little).
+  const onBeam = new Set(beam && !finish ? beam.flat() : []);
   const inner = useRef<HTMLDivElement | null>(null);
   const grid = gridRef ?? inner;
   const metrics = useGridMetrics(grid, cols, rows);
@@ -241,16 +251,19 @@ export function LaserBoard({
     splitterCells: laserSplitterCells(splitters, placed).join(","),
     bombHit: bombFlash,
   });
-  const burstOrder = solveFx && beam ? gemsInBeamOrder(beam, beamBranchOffsets(beam), litGems) : [];
+  const burstOrder = solveFx && beam && !finish ? gemsInBeamOrder(beam, beamBranchOffsets(beam), litGems) : [];
+  useLaserFinishFx(finish ?? null, finishTrace, boardRef);
 
   return (
     <div
       ref={boardRef}
       className={`laser-board relative mx-auto aspect-square h-full max-h-full w-full max-w-full select-none ${
         shake ? "animate-shake" : ""
-      } ${solveFx ? "laser-board-solved" : ""} ${outOfShots ? "laser-board-spent" : ""}`}
+      } ${solveFx && !finish ? "laser-board-solved" : ""} ${outOfShots ? "laser-board-spent" : ""}`}
       style={{ touchAction: "none" }}
       data-laser-art=""
+      data-laser-live={live ? "" : undefined}
+      data-laser-finished={finish?.kind}
       onPointerDown={pointer?.onPointerDown}
     >
       <div
@@ -296,6 +309,7 @@ export function LaserBoard({
             <div
               key={cell}
               data-laser-cell={cell}
+              data-on-beam={onBeam.has(cell) ? "" : undefined}
               className={`laser-cell rounded-[3px] border bg-card ${
                 mirrorAt.has(cell) ? "border-primary/50" : "border-border/50"
               }`}
@@ -304,10 +318,10 @@ export function LaserBoard({
         })}
       </div>
 
-      <svg className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <svg className="laser-board-art pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
         {metrics ? (
           <>
-            {beam ? (
+            {beam && !finish ? (
               <LaserBeam
                 branches={beam.map((path) => path.map(at))}
                 unit={unit}
@@ -331,6 +345,21 @@ export function LaserBoard({
             })}
             {burstOrder.length ? <LaserGemBursts centres={burstOrder.map(at)} unit={unit} /> : null}
             {marks ? <LaserRevealMarks marks={marks} at={at} unit={unit} /> : null}
+            {finish && finishTrace ? (
+              <LaserFinishLayer
+                key={finish.id}
+                finish={finish}
+                trace={finishTrace}
+                offsets={beamBranchOffsets(finishTrace.paths)}
+                gems={gems}
+                cols={cols}
+                startDir={dir}
+                at={at}
+                unit={unit}
+                small={new Set(directionalGems.map((gem) => gem.cell))}
+                placed={placed}
+              />
+            ) : null}
             {ghostCell !== null ? (
               <rect
                 x={at(ghostCell).x - unit * 0.44}
@@ -347,7 +376,7 @@ export function LaserBoard({
           </>
         ) : null}
       </svg>
-      {outOfShots ? (
+      {outOfShots && !finish ? (
         <div className="laser-spent pointer-events-none absolute inset-0 flex items-center justify-center" data-laser-spent="" role="status">
           <span className="laser-spent-badge">Out of shots</span>
         </div>
@@ -413,6 +442,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const [ghost, setGhost] = useState<number | null>(null);
   // The near miss (Joe, 15 Nov 2026): the gem a shot left dark and the moment, shown as "1 gem dark" for a moment.
   const [nearMiss, setNearMiss] = useState<{ gem: number; at: number } | null>(null);
+  // The round's in-world finish on the board (the puzzle frame; the Pattern redesign, 14 Dec 2026): display only.
+  const [finish, setFinish] = useState<LaserFinish | null>(null);
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish({ kind: "win", reduced, id: Date.now() });
+      return laserFinishMs("win", reduced);
+    },
+    loss: ({ reduced }) => {
+      setFinish({ kind: "loss", reduced, id: Date.now() });
+      return laserFinishMs("loss", reduced);
+    },
+  });
   const submitted = useRef(false);
   const timers = useRef<number[]>([]);
   const gridRef = useRef<HTMLDivElement | null>(null);
@@ -745,11 +786,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     return true;
   });
 
-  if (!isLaser) return null;
-
   const mirrorsPlaced = placed.filter((piece) => !isSplitter(piece.kind)).length;
   const elegantPar = puzzle.type === "laser" && (puzzle.laserRev ?? 0) >= 1 ? (puzzle.par ?? 0) : 0;
   const splitterPlaced = placed.filter((piece) => isSplitter(piece.kind)).length;
+  // The one big figure (the Pattern redesign): mirrors against par (red once over it), the gems lit under it, or the
+  // near miss's "1 gem dark" for its moment. It stands in for the pills, which show only where the frame has no room.
+  const figureShown = useFrameFigure(
+    isLaser
+      ? {
+          value: mirrorsPlaced,
+          label: "Mirrors",
+          ...(elegantPar > 0 ? { of: elegantPar, unit: "par" } : { of: total }),
+          sub: nearMiss ? "1 gem dark" : `Gems ${gemsShown} / ${gems.length}${splitterTotal > 0 ? ` · Splitter ${splitterPlaced} / ${splitterTotal}` : ""}`,
+          ...(elegantPar > 0 && mirrorsPlaced > elegantPar ? { tone: "warn" as const } : {}),
+        }
+      : null,
+  );
+
+  if (!isLaser) return null;
 
   return (
     <div data-stage-column="2" data-polish="laser" className="flex min-h-0 flex-1 flex-col gap-2">
@@ -780,10 +834,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
           live
           solved={solved}
           outOfShots={outOfShots}
+          finish={finish}
         />
       </div>
 
-      <FramePills
+      {figureShown ? null : <FramePills
         testId="laser"
         items={elegantPar > 0
           ? [
@@ -797,8 +852,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
               splitterTotal > 0 ? { id: "splitter", label: "Splitter", value: `${splitterPlaced} / ${splitterTotal}` } : null,
               laserGemsPill("Gems lit", `${gemsShown} / ${gems.length}`, Boolean(nearMiss)),
             ]}
-      />
-      <div data-game-controls="pieces" className="flex shrink-0 items-center justify-center gap-2">
+      />}
+      <div data-game-controls="pieces" className="flex shrink-0 items-center gap-2">
         {(["/", ...(splitterTotal > 0 ? ["S-"] : [])] as MirrorKind[]).map((kind) => {
           const left = isSplitter(kind) ? splitterTotal - splitterPlaced : total - mirrorsPlaced;
           return (
@@ -817,38 +872,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
             </Button>
           );
         })}
-        <Button
-          type="button"
-          disabled={locked || solved || !placed.length || Boolean(shot) || outOfShots}
-          onClick={reset}
-          variant="outline"
-          className="h-11 rounded-md border border-border px-4 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
-        >
-          Reset
-        </Button>
-      </div>
-
-      <div data-game-controls="actions" className="flex shrink-0 items-center gap-2">
-        <Button
-          type="button"
-          disabled={locked || solved || firesLeft === 0 || Boolean(shot)}
-          onClick={fire}
-          className="h-12 flex-1 rounded-md bg-primary font-mono text-sm uppercase tracking-widest text-primary-foreground disabled:opacity-40"
-        >
-          Fire
-        </Button>
-        <Button
-          type="button"
-          disabled={locked || solved || !canUndo || Boolean(shot) || outOfShots}
-          onClick={undo}
-          variant="outline"
-          className="h-12 shrink-0 rounded-md border border-border px-4 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
-        >
-          Undo
-        </Button>
-        {/* The Pattern overhaul (15 Nov 2026): the shots left as a big number, gold at none. */}
+        {/* The Pattern overhaul (15 Nov 2026): the shots left as a big number; the redesign (14 Dec 2026) sets it at
+            the tray row's end, red at none. */}
         <span
-          className="laser-shots-left flex shrink-0 flex-col items-center text-[11px] font-semibold uppercase leading-tight tracking-wider"
+          className="laser-shots-left ml-auto flex shrink-0 flex-col items-end text-[11px] font-semibold uppercase leading-tight tracking-wider"
           data-laser-shots-left={firesLeft}
           data-none={firesLeft === 0 ? "" : undefined}
         >
@@ -856,7 +883,53 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
           <span className="text-xl font-extrabold leading-none tabular-nums">{firesLeft}</span>
         </span>
       </div>
+
+      <div data-game-controls="actions" className="flex shrink-0 items-center gap-2">
+        <Button
+          type="button"
+          disabled={locked || solved || firesLeft === 0 || Boolean(shot)}
+          onClick={fire}
+          className="laser-fire h-12 rounded-md bg-primary font-mono text-sm uppercase tracking-widest text-primary-foreground disabled:opacity-40"
+        >
+          Fire
+        </Button>
+        <Button
+          type="button"
+          aria-label="Undo"
+          disabled={locked || solved || !canUndo || Boolean(shot) || outOfShots}
+          onClick={undo}
+          variant="outline"
+          className="laser-secondary h-12 flex-1 gap-1.5 rounded-md border border-border px-3 text-sm font-bold disabled:opacity-40"
+        >
+          <LaserActionIcon kind="undo" />
+          Undo
+        </Button>
+        <Button
+          type="button"
+          aria-label="Reset"
+          disabled={locked || solved || !placed.length || Boolean(shot) || outOfShots}
+          onClick={reset}
+          variant="outline"
+          className="laser-secondary h-12 flex-1 gap-1.5 rounded-md border border-border px-3 text-sm font-bold disabled:opacity-40"
+        >
+          <LaserActionIcon kind="reset" />
+          Reset
+        </Button>
+      </div>
     </div>
+  );
+}
+
+/** Undo's and Reset's small drawn arrows (the gallery's "↶ Undo"; drawn, so the label stays a word). */
+function LaserActionIcon({ kind }: { kind: "undo" | "reset" }) {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" className="laser-action-icon shrink-0">
+      {kind === "undo" ? (
+        <path d="M5.5 3.5 2.5 6.5l3 3M2.8 6.5H10a3.5 3.5 0 0 1 0 7H7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      ) : (
+        <path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      )}
+    </svg>
   );
 }
 
