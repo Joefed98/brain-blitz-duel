@@ -4,6 +4,9 @@ Phone mockups of Joe’s agreed plan for the Number category: Exact, Ballpark, I
 and Checkout. Operator and Brimful retire and are skipped. **Mockups only**: nothing under `src/` or `supabase/`
 changes, no stamp is dealt, and this branch is never merged.
 
+**Signed off by Joe, 14 Dec 2026.** Number is finished; this draft PR is the build reference. Build Integer Pyramid
+from round 5, Checkout from round 3, and Exact, Ballpark, Counterweight and Kakuro from round 2.
+
 Open `index.html` for the whole picture list (round 5 first, then rounds 4, 3, 2 and 1). Every other page is one phone screen:
 
 - `<game>.html?s=easy|normal|hard|expert|…` draws one state; add `&t=<seconds>` to freeze an animation frame.
