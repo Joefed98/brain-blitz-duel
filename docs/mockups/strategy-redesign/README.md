@@ -1,5 +1,8 @@
 # Strategy redesign gallery (mockups only)
 
+**Signed off by Joe, 14 Dec 2026.** The build reference is round 4 for Tilt and Rainbow Bridge (`round-4/`) and
+round 3 for Gemstone and Coral Pop (`round-3/`). Ball Tracker retires.
+
 How the four Strategy arcade games should look after the redesign Joe agreed: Tilt, Gemstone, Coral Pop and Rainbow
 Bridge. Ball Tracker retires. Nothing here is built into the app, and nothing under `src/`, `supabase/` or the game
 scripts changed.
