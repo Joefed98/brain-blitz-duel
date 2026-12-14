@@ -76,3 +76,15 @@
 [data-polish="wordslide"] .slide-drum:is([data-drum-state="word"], [data-drum-state="locked"])::after {
   background: linear-gradient(90deg, var(--jz-brass-2) 0%, var(--jz-gold) 50%, var(--jz-brass-2) 100%);
 }
+
+/* Joe's Word gallery, round 3: Undo and Reset as the gallery's 52 px navy buttons, plain words, no icons. */
+[data-polish="wordslide"] [data-game-controls="actions"] { gap: 24px; }
+[data-polish="wordslide"] [data-game-controls="actions"] [data-slide-action] {
+  height: 52px;
+  min-width: 116px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+[data-polish="wordslide"] [data-game-controls="actions"] [data-slide-action] svg { display: none; }

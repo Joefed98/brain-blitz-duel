@@ -378,7 +378,16 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   // The redesign: moves are the frame's big figure, par beside it at the same size (Joe's Word gallery). Display only.
   const figureShown = useFrameFigure(
-    data && replay ? { label: "Moves", value: replay.moves, ...(parOn ? { of: sliderParLine(data).full, unit: "par" } : {}), ...(parOn && !withinPar ? { tone: "warn" as const } : {}) } : null,
+    // The figure row (Joe's Word gallery, round 3): moves at the left, par big on the right (red once past it).
+    data && replay
+      ? {
+          layout: "row",
+          value: replay.moves,
+          unit: "moves",
+          ...(parOn ? { side: [{ kind: "big" as const, label: "par", value: sliderParLine(data).full }] } : {}),
+          ...(parOn && !withinPar ? { tone: "warn" as const } : {}),
+        }
+      : null,
   );
   // A row that starts reading as a word clicks: its drum's brass rings flash gold with a click (display only).
   const goodKey = rowWords.map((w) => (verdicts[w] === true ? 1 : 0)).join("");
@@ -495,8 +504,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         <HudPills
           testId="wordslide"
           items={[
-            { id: "words", label: "Words", value: `${good.size} / ${wsRows(wordSlideSize(data)).length}` },
-            { id: "locked", label: "Locked", value: lockedRows.size },
+            // Joe's Word gallery, round 3: with the frame's figure row nothing stands under the drums.
+            figureShown ? null : { id: "words", label: "Words", value: `${good.size} / ${wsRows(wordSlideSize(data)).length}` },
+            figureShown ? null : { id: "locked", label: "Locked", value: lockedRows.size },
             figureShown ? null : { id: "moves", label: "Moves", value: replay.moves },
             parOn && !figureShown ? { id: "par", label: "Par", value: data ? sliderParLine(data).full : undefined, tone: withinPar ? "gold" : "warn" } : null,
           ]}
