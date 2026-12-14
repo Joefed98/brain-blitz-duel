@@ -248,16 +248,22 @@ span.ice-player.ice-ball { background: none; }
 .ice-key--fell::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 50%; border: 2px solid var(--jz-loss); }
 
 /* ---------- The Pattern redesign (14 Dec 2026; Joe's signed-off gallery, PR 720) ----------
-   Round 4's sizes: Easy's rink is 84 % of the screen's width (never a small island), centred by the puzzle frame;
-   Normal and Expert keep today's full width (the frosted frame takes the board's drawn edge to 10 px from each side). */
-[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-easy] > [data-game-arena="board"],
-.game-column [data-polish="iceslide"][data-ice-easy] > [data-game-arena="board"] {
-  height: min(calc((100cqw + 24px) * 0.84 - 8px), calc(100cqh - 160px));
+   Squares toward 44 px (Joe, 14 Dec 2026, replacing round 4's 84 % Easy rink): a rink narrower than 12 squares (Easy's
+   8 × 8, an Expert rink) takes the screen's full width like Normal's, but never past 44 px a square
+   (`--ice-cap`, the stage's columns × 44 px plus the 2 px gaps), and never taller than the height left above the
+   controls. A tall Expert rink keeps its own shape rules above (the cap only bounds its width). Normal keeps today's
+   full width (the frosted frame takes the board's drawn edge to 10 px from each side). */
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-easy]:not([data-ice-tall]) > [data-game-arena="board"],
+.game-column [data-polish="iceslide"][data-ice-easy]:not([data-ice-tall]) > [data-game-arena="board"] {
+  height: min(100cqw, var(--ice-cap, 100cqw), calc(100cqh - 160px));
 }
-[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-easy] .ice-stage-square,
-.game-column [data-polish="iceslide"][data-ice-easy] .ice-stage-square {
-  width: min(calc((100cqw + 24px) * 0.84 - 8px), calc(100cqh - 160px));
-  height: min(calc((100cqw + 24px) * 0.84 - 8px), calc(100cqh - 160px));
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-easy]:not([data-ice-tall]) .ice-stage-square,
+.game-column [data-polish="iceslide"][data-ice-easy]:not([data-ice-tall]) .ice-stage-square {
+  width: min(100cqw, var(--ice-cap, 100cqw), calc(100cqh - 160px));
+  height: min(100cqw, var(--ice-cap, 100cqw), calc(100cqh - 160px));
+}
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-tall] > [data-game-arena="board"] {
+  max-height: calc(min(100cqw, var(--ice-cap, 100cqw)) / var(--ice-ar));
 }
 
 /* Skate marks for the slides made: a soft white groove in the ice with a fine blue line in it, under every piece. */

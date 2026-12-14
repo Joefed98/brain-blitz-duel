@@ -350,7 +350,8 @@ function Stage({
       data-polish="iceslide"
       data-ice-tall={tall ? "true" : undefined}
       data-ice-easy={dims.cols < 12 ? "true" : undefined}
-      style={tall ? ({ "--ice-ar": `${dims.cols / dims.rows}` } as CSSProperties) : undefined}
+      // The square's 44 px cap (Joe, 14 Dec 2026): the rink grows toward 44 px squares, never past them.
+      style={{ ...(tall ? { "--ice-ar": `${dims.cols / dims.rows}` } : {}), "--ice-cap": `${dims.cols * 44 + 2 * (dims.cols - 1)}px` } as CSSProperties}
       className="flex min-h-0 flex-1 flex-col gap-2"
     >
       {inFrame ? null : (
