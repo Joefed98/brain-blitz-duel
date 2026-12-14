@@ -18,7 +18,7 @@
 import { dealPinned, setDealPin } from "./dealEra";
 import { TAP_REV_FLASH_FAST, TAP_REV_PER_ITEM } from "./tapLog";
 import { WHACK_REV_LAWN, WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
-import { CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
+import { CLAY_REV_BARREL, CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { CHAIN_DEPTH_REV_D3 } from "./standard/attention";
 import { TEN_DROP_LANE_REV, TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
 import { speedPreRedesignPinned } from "./speedRedesign";
@@ -63,7 +63,11 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
     const p = puzzle as { clayRev?: number };
     // clayRev 12 (Overcharge, stage 12 O4, 4 Dec 2026): clayRev 11's play with one seeded 8 s window of double clays, at every
     // level (clayPreOvercharge: clayRev 11 as before).
-    return p.clayRev === CLAY_REV_WIDE ? { ...puzzle, clayRev: dealPinned("clayPreOvercharge") ? CLAY_REV_FULL : CLAY_REV_OC } : puzzle;
+    // clayRev 13 (the Speed redesign, 14 Dec 2026): clayRev 12 with the double barrel's two shells and the reload
+    // (speedPreRedesign: clayRev 12 as before).
+    return p.clayRev === CLAY_REV_WIDE
+      ? { ...puzzle, clayRev: dealPinned("clayPreOvercharge") ? CLAY_REV_FULL : speedPreRedesignPinned() ? CLAY_REV_OC : CLAY_REV_BARREL }
+      : puzzle;
   }
   return puzzle;
 }

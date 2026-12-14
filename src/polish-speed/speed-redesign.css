@@ -344,3 +344,30 @@
 .bonk-lawn-slot { flex: 1 1 0; min-height: 0; position: relative; container-type: size; display: flex; }
 .bonk-lawn-slot > [data-game-arena] { width: 100%; height: 100%; }
 @media (prefers-reduced-motion: reduce) { .bonk-lawn-banner[data-slam] { animation: none; } }
+
+/* ---------------------------------------------------------------- Pull! */
+/* clayRev 13 (14 Dec 2026, Joe's gallery round 4): the count big on the sky, the double-barrelled gun low in the frame, the
+   two shells bottom left, the swipe-down cue (both barrels spent) and the 0.6 s reload ring on the gun. */
+.clay-figure { position: absolute; top: 6px; left: 12px; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 2; }
+.clay-figure-num { font: 900 40px / 42px var(--jz-font); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
+.clay-figure-unit { font: 700 15px / 20px var(--jz-font); color: #fff; white-space: nowrap; padding-bottom: 5px; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7); }
+.clay-gun { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.clay-gun.is-kick { animation: clay-kick 180ms ease-out both; }
+@keyframes clay-kick { 0% { transform: translateY(6px) scale(1.01); } 100% { transform: none; } }
+.clay-gun .clay-gun-shell { animation: clay-shell-in 600ms ease-in both; }
+@keyframes clay-shell-in { from { transform-box: fill-box; opacity: 0.4; } to { opacity: 1; } }
+.clay-shells { position: absolute; left: 12px; bottom: 14px; display: flex; gap: 5px; align-items: center; padding: 6px 9px; border-radius: 12px; background: rgb(4 6 12 / 0.62); z-index: 3; pointer-events: none; }
+.clay-shells svg { width: 14px; height: 32px; display: block; }
+.clay-shells span { font: 700 13px / 16px var(--jz-font); color: var(--jz-text-1); margin-left: 3px; white-space: nowrap; }
+.clay-reload-cue { position: absolute; left: 24%; bottom: 7%; width: 64px; height: 64px; margin-left: -32px; pointer-events: none; z-index: 3; }
+.clay-reload-cue svg { width: 100%; height: 100%; overflow: visible; }
+.clay-reload-cue circle { fill: rgb(10 24 56 / 0.45); stroke: rgb(10 24 56 / 0.5); stroke-width: 5; }
+.clay-reload-cue path { fill: none; stroke: #fff; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.clay-reload-cue:not(.is-loading) { animation: clay-cue 900ms ease-in-out infinite; }
+@keyframes clay-cue { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+.clay-reload-cue .clay-reload-ring { fill: none; stroke: #22e4ff; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 100 100; transform: rotate(-90deg); transform-origin: 32px 32px; animation: clay-ring 600ms linear both; }
+@keyframes clay-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .clay-gun.is-kick, .clay-gun .clay-gun-shell, .clay-reload-cue:not(.is-loading) { animation: none; }
+  .clay-reload-cue .clay-reload-ring { animation: none; stroke-dashoffset: 0; }
+}

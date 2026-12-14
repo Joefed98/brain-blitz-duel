@@ -50,6 +50,7 @@ function urlFlagList(): readonly string[] | null {
  */
 export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<never>>>> = {
   tilt: () => import("@/lib/three/games/tilt3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

@@ -25,6 +25,23 @@ import { WHACK_INPUT_TAP, WHACK_REV_LAWN, WHACK_REV_OC, WHACK_V7_LAWNS, whackGam
 import { WHACK_LAWN_DEALS } from "../src/lib/duel/whackLawnDeals.server";
 import { buildLawnDeals, WHACK_LAWN_DEALS_FILE } from "./whack-lawn-deal";
 import { lawnHoleAt, lawnLayout } from "../src/lib/arcade/whackLawn.renderer";
+import {
+  CLAY_INPUT_RELOAD,
+  CLAY_INPUT_SHOT,
+  CLAY_RELOAD_TICKS,
+  CLAY_REV_BARREL,
+  CLAY_SHELLS,
+  CLAY_TALL_H,
+  CLAY_V13_GROUP_TICKS,
+  CLAY_V13_THIRD_GAP_TICKS,
+  CLAY_W,
+  clayBarrelOf,
+  clayGameFor,
+  clayWorldHFor,
+  type ClayState,
+} from "../src/lib/arcade/clayShoot";
+import { oraclePull, proofScore } from "./d3-speed-oracles";
+import { clayCamera, clayScreenAt } from "../src/lib/three/games/clayshoot3d";
 
 let checks = 0;
 const failures: string[] = [];
@@ -257,6 +274,73 @@ try {
       // A risen gopher (to 1.34 × its burrow's half width above the mouth) stays inside its row's band.
       ok(lay.holes.every((hl) => hl.y - hl.u * 1.34 >= hl.top - 0.5), `Bonk ${lvl} ${w}×${h}: a risen gopher stays in its own row`);
     }
+}
+
+// 3e. Pull! clayRev 13: the double barrel (two shells, a reload, no empty-shot cost), dealt at every level.
+{
+  for (const level of ["easy", "normal", "hard", "expert"] as const) {
+    const ps = Array.from({ length: 6 }, (_, i) => withSeededRandom(i * 17 + 4, () => generatePuzzle("clayshoot", level === "normal" ? {} : { level })) as { seed: number; clayRev?: number; pullLevel?: never });
+    ok(ps.every((p) => p.clayRev === CLAY_REV_BARREL), `Pull! ${level}: rooms deal clayRev 13 (${ps.map((p) => p.clayRev).join(", ")})`);
+    const was = pinSpeedPreRedesign(true);
+    try {
+      const old = withSeededRandom(4, () => generatePuzzle("clayshoot", level === "normal" ? {} : { level })) as { clayRev?: number };
+      ok(old.clayRev === 12, `Pull! ${level}: with speedPreRedesign pinned, clayRev 12 (${old.clayRev})`);
+    } finally {
+      pinSpeedPreRedesign(was);
+    }
+    // A flawless player (the D3 oracle, reloading in the lulls) reaches 200 through the server's grading.
+    let full = 0;
+    for (const p of ps) {
+      const r = proofScore({ ...(p as object), type: "clayshoot" } as never);
+      if (r.score === 200 && !r.flagged) full++;
+    }
+    ok(full === ps.length, `Pull! ${level}: the oracle scores 200 on ${full} of ${ps.length} deals`);
+  }
+  ok(clayWorldHFor(CLAY_REV_BARREL) === CLAY_TALL_H, `Pull! clayRev 13: the arena is the sim's tall sky (${clayWorldHFor(CLAY_REV_BARREL)} = ${CLAY_TALL_H})`);
+  const game = clayGameFor(CLAY_REV_BARREL, null);
+  const seed = 9_101;
+  const s0 = game.init(seed) as ClayState;
+  ok(clayBarrelOf(s0)?.sh === CLAY_SHELLS && CLAY_SHELLS === 2, "Pull! clayRev 13: a run starts with both barrels loaded");
+  // Three clays launching within the group window: the third waits at least CLAY_V13_THIRD_GAP_TICKS after the second.
+  const at = [...s0.schedule.launch].sort((a, b) => a - b);
+  let spaced = true;
+  for (let i = 2; i < at.length; i++) if (at[i]! - at[i - 2]! < CLAY_V13_GROUP_TICKS && at[i]! - at[i - 1]! < CLAY_V13_THIRD_GAP_TICKS) spaced = false;
+  ok(spaced, "Pull! clayRev 13: a third clay in the air together waits for a second shell's worth of time");
+  // Shots: two fire, the third clicks dry (dropped, counted), a reload takes CLAY_RELOAD_TICKS, then two more fire.
+  const step = (s: ClayState, k: number | null) => game.step(s, k === null ? null : { t: s.tick + 1, k, a: k === CLAY_INPUT_SHOT ? 10 : 0, b: k === CLAY_INPUT_SHOT ? 10 : 0, c: 0, d: 0 }) as ClayState;
+  let s = s0;
+  s = step(s, CLAY_INPUT_SHOT);
+  s = step(s, CLAY_INPUT_SHOT);
+  const shotsAfterTwo = s.shots;
+  s = step(s, CLAY_INPUT_SHOT);
+  ok(clayBarrelOf(s)?.sh === 0 && clayBarrelOf(s)?.dry === 1 && s.shots === shotsAfterTwo, `Pull! clayRev 13: a third shot without reloading is dry (shells ${clayBarrelOf(s)?.sh}, dry ${clayBarrelOf(s)?.dry}, shots ${s.shots})`);
+  s = step(s, CLAY_INPUT_RELOAD);
+  const startedAt = s.tick;
+  ok((clayBarrelOf(s)?.rl ?? -1) > 0, "Pull! clayRev 13: the swipe down starts a reload");
+  s = step(s, CLAY_INPUT_SHOT);
+  ok(clayBarrelOf(s)?.sh === 0 && clayBarrelOf(s)?.dry === 2, "Pull! clayRev 13: a shot while reloading is dry");
+  while ((clayBarrelOf(s)?.rl ?? -1) >= 0 && s.tick < startedAt + 200) s = step(s, null);
+  ok(clayBarrelOf(s)?.sh === 2 && s.tick - startedAt <= CLAY_RELOAD_TICKS && s.tick - startedAt >= CLAY_RELOAD_TICKS - 1, `Pull! clayRev 13: the reload loads both barrels in ${s.tick - startedAt} ticks (${CLAY_RELOAD_TICKS})`);
+  // No empty-shot cost: a run of misses scores what the same run with no shots scores.
+  let quiet = s0;
+  let spray = s0;
+  for (let t = 0; t < 600; t++) {
+    quiet = step(quiet, null);
+    const b = clayBarrelOf(spray)!;
+    spray = step(spray, t % 30 === 0 ? (b.sh > 0 ? CLAY_INPUT_SHOT : b.rl < 0 ? CLAY_INPUT_RELOAD : null) : null);
+  }
+  ok(game.score(spray) === game.score(quiet), `Pull! clayRev 13: missed shots cost nothing (${game.score(spray)} = ${game.score(quiet)})`);
+  // The 3D view: its camera puts the clays' plane exactly on the world box, so a clay is drawn where the 2D draws it.
+  for (const [w, h] of [[375, 708], [390, 737]] as const) {
+    const size = { width: w, height: h };
+    clayCamera(CLAY_TALL_H, w, h);
+    let worst = 0;
+    for (const [x, y] of [[0, 0], [CLAY_W, 0], [0, CLAY_TALL_H], [CLAY_W, CLAY_TALL_H], [123, 456], [300, 80]] as const) {
+      const p = clayScreenAt(CLAY_TALL_H, size, x, y);
+      worst = Math.max(worst, Math.abs(p.x - (x * w) / CLAY_W), Math.abs(p.y - (y * h) / CLAY_TALL_H));
+    }
+    ok(worst < 0.01, `Pull! 3D ${w}×${h}: a point on the clays' plane lands where the 2D draws it (within ${worst.toFixed(4)} px)`);
+  }
 }
 
 console.log(`\nspeed-redesign-check: ${checks - failures.length} of ${checks} passed`);

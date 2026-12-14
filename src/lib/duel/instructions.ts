@@ -1787,11 +1787,17 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap a clay", detail: "to shoot exactly there." },
         { action: "Gold clays", detail: "are faster and worth double." },
         { action: "Don’t shoot", detail: "the 14–16 white birds." },
-        { action: "Unlimited shots,", detail: "no reload.", helpOnly: true },
+        // clayRev 13 (the Speed redesign, 14 Dec 2026): the double barrel.
+        ...(speedPreRedesignPinned()
+          ? [{ action: "Unlimited shots,", detail: "no reload.", helpOnly: true }]
+          : [{ action: "Two shells:", detail: "swipe down on the gun to reload (0.6 s)." }]),
         { action: "Later on, two fly at once", detail: "– keep watching both edges.", helpOnly: true },
         { action: "Each bird hit", detail: "costs 10.", helpOnly: true },
-        { action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true },
-        { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses." },
+        ...(speedPreRedesignPinned()
+          ? [{ action: "Aim, don’t spray:", detail: "30 shots that hit nothing are free, then every 20 more cost 1.", helpOnly: true }]
+          : [{ action: "Reload in a lull:", detail: "with both barrels empty a shot only clicks; a triple’s third clay comes late enough to reload.", helpOnly: true }]),
+        // clayRev 13: the reload takes the fourth intro line; doubles and streaks move to the help.
+        { action: "Doubles and streaks:", detail: "hit both clays of a pair, and clays in a row, for bonuses.", ...(speedPreRedesignPinned() ? {} : { helpOnly: true }) },
         { action: "The hit streak", detail: "grows ×2 from the 5th clay in a row, ×3 from the 10th, ×4 from the 15th; a clay that gets away or a bird ends it.", helpOnly: true },
         // clayRev 12 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
         { action: "Overcharge:", detail: "once a run, for 8 seconds, every clay you hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
@@ -1804,7 +1810,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { label: "Quick hits", how: clayQuickHitsText(clayQuickWindowText()), max: CLAY_QUICK_POINTS },
         { label: "Doubles", how: `hit both clays of each of the ${CLAY_DOUBLES} doubles, more for quick hits`, max: CLAY_DOUBLE_POINTS * CLAY_DOUBLES },
         { label: "Streak", how: "hit all 25 in one unbroken streak, more for quick hits", max: CLAY_STREAK_POINTS },
-      ], { penalties: ["Each bird hit costs 10", "After 30 shots, every 20 that hit nothing cost 1"], total: "{max}" as unknown as number }),
+        // clayRev 13 (the Speed redesign): two shells and the reload replace the spray penalty.
+      ], { penalties: speedPreRedesignPinned() ? ["Each bird hit costs 10", "After 30 shots, every 20 that hit nothing cost 1"] : ["Each bird hit costs 10"], total: "{max}" as unknown as number }),
     },
     whack: {
       goal: "Bonk gophers whose hats match the banner.",

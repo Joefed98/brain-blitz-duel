@@ -21,7 +21,7 @@ const out = args.find((a) => a.startsWith("--out="))?.slice(6);
 if (!out) throw new Error("--out=<file> is required");
 const games = args.filter((a) => !a.startsWith("--"));
 
-import { ascendTaps, bonkRun, flashTaps, tenfallRun, type LegacyEntry } from "./speed-redesign-lib";
+import { ascendTaps, bonkRun, clayRun, flashTaps, tenfallRun, type LegacyEntry } from "./speed-redesign-lib";
 
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 
@@ -78,6 +78,22 @@ async function main() {
         try {
           const puzzle = withSeededRandom(seed * 101 + 3, () => generatePuzzle("whack", level === "normal" ? {} : { level }));
           grade("whack", pin ? `${level}+${pin}` : level, seed, puzzle, bonkRun(m, puzzle, seed));
+        } finally {
+          if (pin) setDealPin(pin, was);
+        }
+      }
+  }
+  if (want("clayshoot")) {
+    const m = { sim: await imp("src/lib/arcade/clayShoot.ts"), engine: await imp("src/lib/arcade/engine.ts"), diag: await imp("src/lib/arcade/diagnostics.ts"), duel: await imp("src/lib/duel/clayShoot.ts") };
+    const { setDealPin } = await imp("src/lib/duel/dealEra.ts");
+    // The dealt stamp at every level (clayRev 12), then Normal on the stamps before it (Overcharge's and D3's pins).
+    const eras: [string, string | null][] = [...LEVELS.map((l) => [l, null] as [string, string | null]), ["normal", "clayPreOvercharge"], ["normal", "preD3Speed"]];
+    for (const [level, pin] of eras)
+      for (let seed = 0; seed < 8; seed++) {
+        const was = pin ? setDealPin(pin, true) : false;
+        try {
+          const puzzle = withSeededRandom(seed * 101 + 3, () => generatePuzzle("clayshoot", level === "normal" ? {} : { level }));
+          grade("clayshoot", pin ? `${level}+${pin}` : level, seed, puzzle, clayRun(m, puzzle, seed));
         } finally {
           if (pin) setDealPin(pin, was);
         }

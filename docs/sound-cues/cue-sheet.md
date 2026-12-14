@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 989 | 1026 |
+| game event | 37 | 0 | 993 | 1030 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 65 | 68 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1619 | 1823 |
+| **all** | 203 | 1 | 1623 | 1827 |
 
 ## Silent and placeholder cues
 
@@ -1572,6 +1572,10 @@ Grouped by game or screen.
 | `clayshoot.shot` | Pull!: An orange clay hit: shot and shatter in one [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `clayshoot.shot` | 450 | game event | `clayshoot.shot` |
 | `clayshoot.goldChime` | Pull!: A gold clay hit: a bright chime with the shatter [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `clayshoot.goldChime` | 500 | game event | `clayshoot.goldChime` |
 | `clayshoot.birdWrong` | Pull!: A bird hit: a short dull wrong, with the feathers [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `clayshoot.birdWrong` | 250 | game event | `clayshoot.birdWrong` |
+| `clayshoot.dry` | A shot with both barrels spent: the hammer falls on an empty chamber [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `arc_latch` (shared) | 200 | game event | `clayshoot.dry` |
+| `clayshoot.reload` | The swipe down: the gun breaks open and two shells slide in [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.reload` | 200 | game event | `clayshoot.reload` |
+| `clayshoot.reloaded` | The reload is done: the gun snaps shut [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.reloaded` | 200 | game event | `clayshoot.reloaded` |
+| `clayshoot.spent` | A run that falls short: the gun breaks open and both spent shells tumble out in smoke [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.spent` | 200 | game event | `clayshoot.spent` |
 | `music.clayshoot` | Pull! round bed: music_speed_3 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_3` (shared) | 60000 | music | `music_speed_clayshoot` |
 
 ### Tenfall
@@ -3155,7 +3159,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `clayshoot.dry`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -4530,6 +4534,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reaction.goldBurst` | effects | `reaction.goldBurst` | 363 |
 | `reaction.lightning` | effects | `reaction.lightning` | 1000 |
 | `reaction.freeze` | effects | `reaction.freeze` | 198 |
+| `clayshoot.dry` | effects | `clayshoot.dry` | 100 |
+| `clayshoot.reload` | effects | `clayshoot.reload` | 590 |
+| `clayshoot.reloaded` | effects | `clayshoot.reloaded` | 367 |
+| `clayshoot.spent` | effects | `clayshoot.spent` | 78 |
 | `whack.crown` | effects | `whack.crown` | 1000 |
 | `whack.curl` | effects | `whack.curl` | 308 |
 | `whack.sweep` | effects | `whack.sweep` | 248 |

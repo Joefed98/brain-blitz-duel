@@ -751,6 +751,21 @@ function drawBirds(c: CanvasRenderingContext2D, state: ClayState, still: boolean
 
 /* ================================ Draw ================================ */
 
+/**
+ * The 3D view's 2D layer (clayRev 13, the Speed redesign; display only): while true, drawClayArt leaves out the
+ * scenery, the clouds and the clays' bodies, which the 3D view draws, and keeps every shot zone, bird, shatter, puff
+ * and tag. Set only for the length of one overlay draw (clayshoot3d.ts).
+ */
+let overlayOnly = false;
+export function withClayOverlayOnly(draw: () => void): void {
+  overlayOnly = true;
+  try {
+    draw();
+  } finally {
+    overlayOnly = false;
+  }
+}
+
 export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, size: CanvasSize): void {
   // clayRev 6: the taller sky (the original 400 otherwise).
   const worldH = clayWorldH(state);
@@ -768,8 +783,10 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   ctx.clearRect(0, 0, size.width, size.height);
   ctx.scale(scaleX, scaleY);
 
-  const bg = scenery(kx, ky, worldH);
-  if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, W, worldH);
+  const bg = overlayOnly ? null : scenery(kx, ky, worldH);
+  if (overlayOnly) {
+    /* the 3D view draws the sky and field */
+  } else if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, W, worldH);
   else {
     ctx.fillStyle = "#3A78AE";
     ctx.fillRect(0, 0, W, worldH);
@@ -778,7 +795,7 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   // Drifting clouds (pre-rendered sprites, position from the sim tick). The Speed overhaul's rendered sky carries its
   // own high cloud and haze, so the drawn clouds stay off over it (15 Nov 2026; display only).
   const artSky = worldH > H && speedArtImage("pull-sky") !== null;
-  for (const lane of artSky ? [] : CLOUD_LANES) {
+  for (const lane of artSky || overlayOnly ? [] : CLOUD_LANES) {
     const s = cloudSprite(lane.s, k);
     if (!s) continue;
     const span = W + s.w;
@@ -805,6 +822,7 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   for (let i = 0; i < state.status.length; i++) {
     const st = state.status[i];
     if (st === CLAY_FLYING) {
+      if (overlayOnly) continue;
       const vy = state.vy[i]! + clayGravity(state) * ahead;
       drawClay(ctx, (state.x[i]! + state.schedule.vx[i]! * ahead) / 256, (state.y[i]! + vy * ahead) / 256, state.schedule.kind[i] === CLAY_KIND_GOLD, i, tick, k, still);
     } else if (st === CLAY_HIT) {
@@ -1031,6 +1049,26 @@ export function drawClayFinalBurst(c: CanvasRenderingContext2D, ms: number, widt
  * edge colours out to the arena box's edges. Grass and a few flowers only: no clays,
  * birds, traps or clouds, and nothing moves.
  */
+/**
+ * clayRev 13's 3D view's fill (display only): the sides carry the 3D sky (deep blue overhead to the haze at the
+ * horizon, 0.8 of the world down: clayshoot3d.ts's CLAY3D_HORIZON) and its mown field on outwards, and the field runs on
+ * below the world, so the first-person scene has no seam at the world's edges.
+ */
+export function clay3dArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  const H = view.worldH;
+  const horizon = H * 0.8;
+  for (const side of sceneSides(view)) {
+    sceneFill(ctx, side, 0, horizon, [[0, "#1C4774"], [0.45, "#3A78AE"], [0.85, "#9CC6E2"], [1, "#D8E8EE"]]);
+    const field = { x: side.x, y: horizon, w: side.w, h: side.y + side.h - horizon };
+    if (field.h > 0) sceneFill(ctx, field, horizon, H, [[0, "#6FA457"], [1, "#4E8A3A"]]);
+  }
+  const below = sceneBelow(view);
+  if (below) {
+    sceneFill(ctx, below, H, view.bottom, [[0, "#4E8A3A"], [1, "#2E5A26"]]);
+    sceneBlades(ctx, below, 0xc1a5, ["rgba(170,205,120,0.3)", "rgba(15,45,20,0.34)", "rgba(110,150,80,0.3)"], 90, 5);
+  }
+}
+
 export function clayArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   // clayRev 6's taller sky: the horizon sits as far above the world's bottom as in the original sky.
   const H = view.worldH;

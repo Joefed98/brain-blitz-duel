@@ -411,7 +411,102 @@ const bonkScenes: Scene[] = [
   },
 ];
 
-export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes, tendrop: tenfallScenes, whack: bonkScenes };
+/* ---------------- Pull! ---------------- */
+type ClayProbe = { tick: number; worldH?: number; x: number[]; y: number[]; vy: number[]; status: number[]; schedule: { vx: number[] }; sh?: number; rl?: number; shots: number };
+async function pullPlay(page: Page, ms: number, opts: { shoot?: boolean; untilReload?: boolean; stopTick?: number } = {}): Promise<void> {
+  // An autopilot inside the page (no round trips): each frame it reads the sim's state from the feedback probe and
+  // dispatches the pointer events a player would, aimed at where a clay will be on the tick the tap is applied.
+  await page.evaluate((shoot) => {
+    const w = window as unknown as { __arcadeProbe?: (s: object) => void; __clState?: ClayProbeIn };
+    type ClayProbeIn = { tick: number; worldH?: number; x: number[]; y: number[]; vy: number[]; status: number[]; schedule: { vx: number[] }; sh?: number; rl?: number };
+    let last = -100;
+    let reloadAt = -100;
+    w.__arcadeProbe = (raw: object) => {
+      const s = raw as ClayProbeIn;
+      w.__clState = s;
+      const board = document.querySelector('[data-game-stage] [data-game-arena="canvas"]') as HTMLElement | null;
+      if (!board) return;
+      const box = board.getBoundingClientRect();
+      const H = s.worldH ?? 400;
+      const fire = (type: string, x: number, y: number) =>
+        board.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: "touch", isPrimary: true }));
+      if (s.sh !== undefined && s.sh <= 0 && (s.rl ?? -1) < 0 && s.tick - reloadAt > 20) {
+        reloadAt = s.tick;
+        const gx = box.left + box.width * 0.6, gy = box.top + box.height * 0.9;
+        fire("pointerdown", gx, gy);
+        fire("pointermove", gx, gy + 30);
+        fire("pointerup", gx, gy + 30);
+        return;
+      }
+      if (!shoot || (s.rl ?? -1) >= 0 || s.tick - last < 12) return;
+      for (let i = 0; i < s.status.length; i++) {
+        if (s.status[i] !== 1 || s.y[i]! / 256 > H * 0.78) continue;
+        last = s.tick;
+        const lead = 2;
+        const wx = (s.x[i]! + s.schedule.vx[i]! * lead) / 256;
+        const wy = (s.y[i]! + s.vy[i]! * lead) / 256;
+        const x = box.left + (wx * box.width) / 360, y = box.top + (wy * box.height) / H;
+        fire("pointerdown", x, y);
+        fire("pointerup", x, y);
+        return;
+      }
+    };
+  }, opts.shoot !== false);
+  const started = Date.now();
+  while (Date.now() - started < ms) {
+    const s = (await page.evaluate(() => (window as unknown as { __clState?: unknown }).__clState)) as ClayProbe | undefined;
+    if (s && s.tick >= (opts.stopTick ?? 3_590)) return;
+    if (s && opts.untilReload && (s.rl ?? -1) >= 0) return;
+    await page.waitForTimeout(opts.untilReload ? 10 : 100);
+  }
+}
+const waitTick = (page: Page, tick: number, timeout = 70_000) =>
+  page.waitForFunction((t) => ((window as unknown as { __clState?: { tick: number } }).__clState?.tick ?? 0) >= t, tick, { timeout });
+const pullScenes: Scene[] = [
+  ...(["easy", "expert"] as const).map((level) => ({
+    name: level,
+    puzzle: dealt("clayshoot", level),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await pullPlay(page, 7_000);
+    },
+  })),
+  {
+    name: "reload",
+    afterOnly: true,
+    puzzle: dealt("clayshoot", "normal"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await pullPlay(page, 30_000, { untilReload: true });
+      // Mid-reload: the barrels broken open, the fresh shells going in.
+      await page.waitForFunction(() => {
+        const s = (window as unknown as { __clState?: { tick: number; rl?: number } }).__clState;
+        return !!s && (s.rl ?? -1) >= 0 && (s.rl ?? 0) - s.tick <= 22;
+      }, undefined, { timeout: 5_000, polling: "raf" }).catch(() => undefined);
+    },
+  },
+  {
+    name: "win",
+    puzzle: dealt("clayshoot", "easy"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await pullPlay(page, 66_000);
+      await page.waitForTimeout(AFTER ? 700 : 600);
+    },
+  },
+  {
+    name: "loss",
+    puzzle: dealt("clayshoot", "expert"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await pullPlay(page, 1_500, { shoot: false });
+      await waitTick(page, 3_599);
+      await page.waitForTimeout(450);
+    },
+  },
+];
+
+export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes, tendrop: tenfallScenes, whack: bonkScenes, clayshoot: pullScenes };
 
 const GAMES = named.length ? named : Object.keys(SCENES);
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-speed-shots-${TAG}`, buildId: `speed-shots-${TAG}` });
@@ -435,6 +530,8 @@ async function open(game: string, pub: unknown, w: number, h: number): Promise<{
     },
     { name: `${w}x${h}`, w, h, scale: 2 },
     async (ctx) => {
+      // Pull!'s first-person 3D view (the engine's switch, for this run only; the full tier, as a phone's GPU draws it).
+      if (AFTER && game === "clayshoot") await ctx.addInitScript("window.__DUELZ_3D__=['clayshoot']; window.__DUELZ_3D_FULL__=true;");
       await ctx.addInitScript(
         ([g, p]) => {
           let held: { puzzles?: Record<string, unknown> } | undefined;

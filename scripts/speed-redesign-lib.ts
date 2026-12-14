@@ -126,3 +126,46 @@ export function bonkRun(m: { sim: any; engine: any; diag: any; duel: any }, puzz
     m.diag.arcadeCounters("whack", state, game.score(state)),
   );
 }
+
+/**
+ * Pull!: a seeded run through the given tree's own sim: shoots flying clays some ticks after launch with a little lead
+ * (sometimes off target, now and then an empty shot or a bird), sometimes stopping early; on a two-shell stamp it
+ * reloads when empty, now and then while one is left, and sometimes fires dry. Returns the encoded answer.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function clayRun(m: { sim: any; engine: any; diag: any; duel: any }, puzzle: { seed: number; clayRev?: number; pullLevel?: unknown }, seed: number): string {
+  const r = prng(seed * 23 + 5);
+  const { clayGameFor, clayCheckpoint, CLAY_INPUT_SHOT, CLAY_CHECKPOINT_INTERVAL, CLAY_W } = m.sim;
+  const reloadK: number | undefined = m.sim.CLAY_INPUT_RELOAD;
+  const game = clayGameFor(puzzle.clayRev, puzzle.pullLevel ?? null);
+  let state = game.init(puzzle.seed);
+  const H = (state.worldH ?? 400) as number;
+  const log: unknown[] = [];
+  const cps: unknown[] = [];
+  const delay = 18 + Math.floor(r() * 24);
+  const stopAt = r() < 0.3 ? Math.floor(900 + r() * 2_400) : Infinity;
+  while (!game.isOver(state) && state.tick < stopAt) {
+    let cand: unknown = null;
+    const empty = typeof state.sh === "number" && state.sh <= 0;
+    if (reloadK !== undefined && typeof state.sh === "number" && state.rl < 0 && (empty ? r() < 0.9 : state.sh < 2 && r() < 0.004)) {
+      cand = { t: state.tick + 1, k: reloadK, a: 0, b: 0, c: 0, d: 0 };
+    } else {
+      for (let i = 0; i < state.status.length && !cand; i++) {
+        if (state.status[i] !== 1) continue;
+        if (state.tick % 60 !== (i * 7 + delay) % 60) continue;
+        const off = r() < 0.15 ? 40 : 0;
+        const x = Math.max(0, Math.min(CLAY_W, Math.round((state.x[i] + state.schedule.vx[i]) / 256) + off));
+        const y = Math.max(0, Math.min(H, Math.round((state.y[i] + state.vy[i]) / 256)));
+        cand = { t: state.tick + 1, k: CLAY_INPUT_SHOT, a: x, b: y, c: 0, d: 0 };
+      }
+      if (!cand && r() < 0.003) cand = { t: state.tick + 1, k: CLAY_INPUT_SHOT, a: Math.floor(r() * CLAY_W), b: Math.floor(r() * H), c: 0, d: 0 };
+    }
+    m.engine.recordInput(log, cand, game.inputRanges);
+    state = game.step(state, m.engine.inputAt(log, state.tick + 1));
+    if (state.tick % CLAY_CHECKPOINT_INTERVAL === 0) cps.push(clayCheckpoint(state));
+  }
+  return m.diag.appendClientCounters(
+    m.duel.encodeClayRun({ seed: puzzle.seed, claimedScore: game.score(state), events: log, endTick: state.tick, checkpoints: cps }, puzzle.clayRev),
+    m.diag.arcadeCounters("clayshoot", state, game.score(state)),
+  );
+}
