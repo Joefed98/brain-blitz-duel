@@ -841,6 +841,9 @@ const ENTRIES = {
   "tents.touch": { channel: "effects", frequency: 0, ms: 167, url: "/sounds/tents.touch.mp3", volume: 0.45 },
   "tents.signMet": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/tents.signMet.mp3", volume: 0.55 },
   "tents.lonely": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.4 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tents.md): the loss on the board (wrong tents ringed,
+  // missing ones outlined). A library stand-in until Joe's file.
+  "tents.campLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
   "shikaku.dragStart": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/shikaku.dragStart.mp3", volume: 0.3 },
   "shikaku.snap": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/shikaku.snap.mp3", volume: 0.3, gapMs: 40 },
   "shikaku.invalid": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.5 },

@@ -23,11 +23,11 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 74 | 77 |
+| fail sting | 3 | 0 | 75 | 78 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1616 | 1820 |
+| **all** | 203 | 1 | 1617 | 1821 |
 
 ## Silent and placeholder cues
 
@@ -1978,6 +1978,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tents.campLost` | The buzzer with the camp unfinished: wrong tents ringed red, the missing ones outlined [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.campLost` | 300 | fail sting | `tents.campLost` |
 | `tents.pitch` | A tent is placed [logic.md] |  | 5–40 (per move) | recorded sound | `tents.pitch` | 240 | game event | `tents.pitch` |
 | `tents.grass` | A cell is marked as grass [logic.md] |  | 5–40 (per move) | recorded sound | `tents.grass` | 200 | game event | `tents.grass` |
 | `tents.clear` | A cell is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `tents.clear` | 200 | game event | `tents.clear` |
@@ -3840,6 +3841,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.touch` | effects | `tents.touch` | 167 |
 | `tents.signMet` | effects | `tents.signMet` | 388 |
 | `tents.lonely` | effects | `tents.lonely` | 188 |
+| `tents.campLost` | effects | `tents.campLost` | 188 |
 | `shikaku.dragStart` | effects | `shikaku.dragStart` | 68 |
 | `shikaku.snap` | effects | `shikaku.snap` | 38 |
 | `shikaku.invalid` | effects | `shikaku.invalid` | 138 |
