@@ -27,7 +27,7 @@ Open `index.html` (it works from `file://`; nothing loads from the network). Con
   and the feed's pips over the pool (one a letter, the next one breathing), which replace the Letters count.
 - **The empty middle used:** your words in a lacquer well that takes the board's spare height, as lit tiles with their
   points, each word's tiles as large as its rows allow (28 to 46 px); the pool on the turned tray under it, six a row
-  (seven past 18 letters), 52 px tiles at 390 wide and 50 at 375 (56 at most).
+  (seven past 18 letters), 50 px tiles at 390 wide and 48 at 375 (56 at most).
 - **Growing:** the word picked lifts with a gold ring; the word being spelled sits in the well over the buttons,
   letters from your word teal, pool letters plain; letters in use dim where they came from. One hint line above the
   well says what is happening (banked, growing, refused).
