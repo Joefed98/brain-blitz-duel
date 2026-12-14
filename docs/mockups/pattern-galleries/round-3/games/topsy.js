@@ -98,7 +98,7 @@
     return t;
   }
   function sample(tr, t, cell, r, phase) {
-    let x = tr.a0[0], y = tr.a0[1], s = tr.sunk0 ? 1 : 0, phi = 0, dir = tr.segs[0]?.dir ?? "R", op = 1, moving = false;
+    let x = tr.a0[0], y = tr.a0[1], s = tr.sunk0 ? 1 : 0, phi = 0, dir = tr.segs[0]?.dir ?? "R", op = 1, moving = false, tu = 0, tdir = dir;
     if (tr.reset && t >= tr.reset[1]) { op = clamp((t - tr.reset[1]) / (1 - tr.reset[1]), 0, 1); }
     else {
       for (const g of tr.segs) {
@@ -107,6 +107,7 @@
           const u = clamp((t - g.start) / (g.end - g.start), 0, 1), e = u * u; // gravity: speeding up until it stops
           x = g.a[0] + (g.b[0] - g.a[0]) * e; y = g.a[1] + (g.b[1] - g.a[1]) * e;
           phi = (g.dist * cell * e) / r; dir = g.dir; moving = u > 0 && u < 1;
+          if (moving) { tu = u * Math.min(1, g.dist / 3); tdir = g.dir; }
         }
         if (g.sinks) s = clamp((t - g.end) / 0.04, 0, 1);
       }
@@ -114,7 +115,7 @@
     }
     const sign = dir === "L" || dir === "U" ? -1 : 1;
     const p = ((((phi * sign + phase) % Math.PI) + Math.PI) % Math.PI) - Math.PI / 2; // the front half of the band
-    return { x, y, s, op, moving, vert: dir === "L" || dir === "R", off: r * Math.sin(p), sc: Math.max(0.12, Math.cos(p)), dir };
+    return { x, y, s, op, moving, tu, tdir, vert: dir === "L" || dir === "R", off: r * Math.sin(p), sc: Math.max(0.12, Math.cos(p)), dir };
   }
 
   function slab(d, cell, state, phoneEl, rim) {
@@ -203,6 +204,9 @@
       w.style.cssText = `position:absolute;left:0;top:0;width:${cell}px;height:${cell}px;transform-style:preserve-3d;pointer-events:none`;
       const sh = H("div", "");
       sh.style.cssText = `position:absolute;left:${(cell - size * 0.9) / 2 + size * 0.08}px;top:${(cell - size) / 2 + size * 0.6}px;width:${size * 0.9}px;height:${size * 0.5}px;border-radius:50%;background:rgb(0 0 0 / 0.55);filter:blur(2.5px)`;
+      const trail = H("div", "");
+      trail.style.cssText = `position:absolute;left:${cell / 2 - cell * 1.6}px;top:${cell / 2 - r * 0.8}px;width:${cell * 1.6}px;height:${r * 1.6}px;transform-origin:100% 50%;border-radius:${r}px;
+        background:linear-gradient(to right, transparent, ${c[1]}88 70%, ${c[0]}cc);filter:blur(2px);opacity:0;transform:scaleX(0)`;
       const ball = H("div", "");
       ball.style.cssText = `position:absolute;left:${(cell - size) / 2}px;top:${(cell - size) / 2}px;width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;
         background:radial-gradient(circle at 50% 50%, ${c[0]} 0, ${c[1]} 58%, ${c[2]} 100%);box-shadow:inset -3px -4px 7px rgb(0 0 0 / 0.4)`;
@@ -211,9 +215,9 @@
       const gloss = H("div", "");
       gloss.style.cssText = `position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.95) 0 9%, rgb(255 255 255 / 0.25) 20%, transparent 42%)`;
       ball.append(band, gloss);
-      w.append(sh, ball);
+      w.append(sh, trail, ball);
       tray.append(w);
-      balls.push({ w, sh, ball, band });
+      balls.push({ w, sh, trail, ball, band });
     }
     function paint(o, i) {
       const B = balls[i], bw = size * 0.2;
@@ -221,6 +225,7 @@
         w: { transform: `translate(${rim + o.x * cell}px, ${rim + o.y * cell}px)`, opacity: o.op },
         ball: { transform: `translateZ(${lift * (1 - o.s) - 3 * o.s}px) scale(${1 - 0.42 * o.s})`, filter: `brightness(${1 - 0.3 * o.s})` },
         sh: { opacity: 1 - o.s },
+        trail: { transform: `rotate(${{ R: 0, L: 180, D: 90, U: -90 }[o.tdir]}deg) scaleX(${o.tu})`, opacity: 0.75 * Math.min(1, o.tu * 3) },
         band: o.vert
           ? { left: `${(size - bw) / 2}px`, top: "-2%", width: `${bw}px`, height: "104%", transform: `translateX(${o.off}px) scaleX(${o.sc})` }
           : { left: "-2%", top: `${(size - bw) / 2}px`, width: "104%", height: `${bw}px`, transform: `translateY(${o.off}px) scaleY(${o.sc})` },
@@ -231,7 +236,7 @@
       st.pos.forEach((p, i) => {
         const tr = { a0: p, sunk0: st.lock[i], segs: [{ a: p, b: p, dist: 0, dir, start: 0, end: 0 }] };
         const o = paint(sample(tr, 0, cell, r, phases[i]), i);
-        for (const k of ["w", "ball", "sh", "band"]) Object.assign(balls[i][k].style, o[k]);
+        for (const k of ["w", "ball", "sh", "trail", "band"]) Object.assign(balls[i][k].style, o[k]);
       });
     }
 
@@ -266,7 +271,7 @@
       const ends = [];
       for (let i = 0; i < n; i++) {
         const tr = track(i, tilts, reset);
-        const K = { w: [], ball: [], sh: [], band: [] };
+        const K = { w: [], ball: [], sh: [], trail: [], band: [] };
         for (let s = 0; s <= STEPS; s++) {
           const t = s / STEPS, o = paint(sample(tr, t, cell, r, phases[i]), i);
           for (const k in K) K[k].push({ offset: t, ...o[k] });
@@ -321,8 +326,15 @@
     } else if (d.moves > 0) {
       // A level phone: the tilt just swiped, looping; frozen at 0.3 it is mid-tip with the balls rolling.
       const m = d.moves;
-      play([{ from: d.frames[m - 1], to: d.frames[m], dir: d.seq[m - 1], t0: 0.16, k: 0.1, tMax: 0.6, tip: tipT(0.04) }], { reset: [0.86, 0.93] });
-      d.frames[m].lock.forEach((x, i) => { if (x) flares[i].setAttribute("opacity", 0.5); });
+      play([{ from: d.frames[m - 1], to: d.frames[m], dir: d.seq[m - 1], t0: 0.16, k: 0.12, tMax: 0.6, tip: tipT(0.04) }], { reset: [0.86, 0.93] });
+      const k = { from: d.frames[m - 1], to: d.frames[m], dir: d.seq[m - 1], t0: 0.16, k: 0.12, tMax: 0.6 };
+      d.homes.forEach((_, i) => {
+        const was = k.from.lock[i] ? 0.5 : 0;
+        if (!k.to.lock[i] || k.from.lock[i]) { flares[i].setAttribute("opacity", was); return; }
+        const tIn = track(i, [k], null).segs[0].end;
+        anims.push(flares[i].animate([{ offset: 0, opacity: 0 }, { offset: tIn, opacity: 0 }, { offset: tIn + 0.03, opacity: 1 }, { offset: tIn + 0.12, opacity: 0.5 },
+          { offset: 0.86, opacity: 0.5 }, { offset: 0.93, opacity: 0 }, { offset: 1, opacity: 0 }], { duration: LOOP, iterations: Infinity }));
+      });
     }
 
     // Live play: a swipe on the board tips it (the arrow keys too on a computer).
