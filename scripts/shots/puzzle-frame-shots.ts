@@ -17,6 +17,7 @@
  *   --finishes-only  draws only the win and loss frames;
  *   --levels=a,b     the levels drawn (default easy,expert), e.g. --levels=easy,normal,expert;
  *   --near-loss      a game in NEAR_SOLVERS plays half its solution before its loss, so the loss shows a network.
+ *   --loss-both      also draws the loss at 375×667.
  *   --normal         also draws a Normal mid-play frame at both sizes (<game>-normal-<w>x<h>-<tag>.png; Chroma Lines with
  *                    every other solution line drawn), and --normal-only draws only those (14 Dec 2026, round 3).
  */
@@ -39,6 +40,7 @@ const PLAY_ROUTE = args.includes("--play-route");
 const NEAR_LOSS = args.includes("--near-loss");
 const FINISHES_ONLY = args.includes("--finishes-only") || args.includes("--finishes");
 const NORMAL_ONLY = args.includes("--normal-only");
+const LOSS_BOTH = args.includes("--loss-both");
 const NORMAL_MID = NORMAL_ONLY || args.includes("--normal");
 /** Word, Number, Speed, Attention, Pattern, Logic. */
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
@@ -268,6 +270,8 @@ for (const game of GAMES) {
     ["win", 520, 375, 667],
     ["win", 520, 390, 844],
     ["loss", 900, 390, 844],
+    // `--loss-both`: the loss at 375×667 too (the mockup sheets, 14 Dec 2026).
+    ...(LOSS_BOTH ? ([["loss", 900, 375, 667]] as const) : []),
   ] as const) {
     try {
       const { page, close, full, priv, puzzle, route } = await open(game, "normal", w, h);
