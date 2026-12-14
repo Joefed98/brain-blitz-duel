@@ -8,6 +8,17 @@ Redraw: `node docs/mockups/speed-galleries/tools/shoot.mjs` (round 1) and
 `node docs/mockups/speed-galleries/tools/shoot.mjs --round=2`, then `python3 docs/mockups/speed-galleries/tools/sheets.py`
 (round 2's comparisons and galleries). The shoot fails on any text under 10 px or cut with "…".
 
+## Round 4 (`round-4/`, Pull! only: Joe's sign-off of round 3)
+
+Ascend, Don't Break the Chain, Bonk and Tenfall are signed off as in round 3, and Flash as in round 2. Pull!'s two changes:
+the scene fills the screen like today's (edge to edge from under the header down to the bottom, the clay count on the sky,
+the shells counter moved to the bottom left), and the reload frame draws the same shotgun broken open at the hinge.
+Redraw with `node docs/mockups/speed-galleries/tools/shoot.mjs --round=4`, then
+`python3 docs/mockups/speed-galleries/tools/sheets3.py --round=4`.
+
+- `sheet-pull.png`: today's Normal frame on the LEFT, then round 4 at 390×844, then the 375×667 shot.
+- **Pull!**: `normal`, `reload`, `win`, `loss` (`pull-<screen>-390x844.png`); at 375×667: `normal`
+
 ## Round 3 (`round-3/`, Joe's verdict on round 2)
 
 Flash is signed off. The other five, on today's look as in round 2. Every screen is drawn at 390×844 (`<game>-<screen>-390x844.png`), and each game's

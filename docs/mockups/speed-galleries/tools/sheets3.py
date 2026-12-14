@@ -1,8 +1,8 @@
 """Round 3 sheets (mockups only). Run from the repo root after shoot.mjs --round=3:
 
-    python3 docs/mockups/speed-galleries/tools/sheets3.py [game ...]
+    python3 docs/mockups/speed-galleries/tools/sheets3.py [--round=4] [game ...]
 
-Writes screenshots/speed-galleries/round-3/sheet-<game>.png: today's Normal frame (from the audit) on the LEFT, then
+Writes screenshots/speed-galleries/round-<N>/sheet-<game>.png (round 3 by default): today's Normal frame (from the audit) on the LEFT, then
 every round 3 frame at 390x844, then the 375x667 shot, each captioned.
 """
 import os, sys, re
@@ -10,7 +10,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.getcwd()
 SG = os.path.join(ROOT, "docs/mockups/speed-galleries")
-OUT = os.path.join(ROOT, "screenshots/speed-galleries/round-3")
+ROUND = next((int(a[8:]) for a in sys.argv[1:] if a.startswith("--round=")), 3)
+OUT = os.path.join(ROOT, f"screenshots/speed-galleries/round-{ROUND}")
 F = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 BG, INK, INK2, SPEED = (12, 12, 18), (245, 245, 247), (189, 189, 204), (255, 138, 61)
 
@@ -19,7 +20,7 @@ def font(n): return ImageFont.truetype(F, n)
 
 
 def games():
-    src = open(os.path.join(SG, "assets/screens3.js"), encoding="utf8").read()
+    src = open(os.path.join(SG, f"assets/screens{ROUND}.js"), encoding="utf8").read()
     out = {}
     for g, body in re.findall(r"\n  (\w+): \{\n(.*?)\n  \},", src, re.S):
         title = re.search(r'title: "(.*?)"', body).group(1)
@@ -50,7 +51,7 @@ def sheet(g, title, screens):
     total = pad + sum(c[1].width + pad for c in cells)
     s = Image.new("RGB", (total, 100 + cap_h + H + pad), BG)
     d = ImageDraw.Draw(s)
-    d.text((pad, 26), f"{title}: today on the left, round 3 beside it (390x844, then one 375x667)", font=font(40), fill=INK)
+    d.text((pad, 26), f"{title}: today on the left, round {ROUND} beside it (390x844, then one 375x667)", font=font(40), fill=INK)
     x = pad
     for cap, im, col in cells:
         for k, line in enumerate(wrap(d, cap, font(19), im.width)[:4]):
@@ -62,5 +63,5 @@ def sheet(g, title, screens):
 
 if __name__ == "__main__":
     G = games()
-    for g in sys.argv[1:] or list(G):
+    for g in [a for a in sys.argv[1:] if not a.startswith("--")] or list(G):
         sheet(g, *G[g]); print("sheet:", g)
