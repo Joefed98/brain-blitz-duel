@@ -295,6 +295,8 @@ const svgBoard = (w, hgt, ...kids) => s("svg", { class: "board", width: w, heigh
 // Loopline as a neon wire on a dark board: metal studs at the grid points, one glowing loop drawn along the edges, each
 // number how many of its four sides the loop uses (gold when met, red when over). Easy 5 × 5, Normal 6 × 6, Hard
 // 7 × 7, Expert 8 × 8 (instructions.ts). Loops are drawn from a seeded hole-free region (uniqueness not checked).
+// Round 3 (Joe): the board grows into the free space. The grid is the same, but its squares may stand up to 1.3 times
+// taller than wide, so a width-limited board fills more of the screen's height; the side padding is down to 2 px.
 const LV = { easy: { n: 5, seed: 4, frac: 0.5, show: 0.62 }, normal: { n: 6, seed: 9, frac: 0.5, show: 0.55 }, hard: { n: 7, seed: 15, frac: 0.48, show: 0.5 }, expert: { n: 8, seed: 21, frac: 0.47, show: 0.46 } };
 const NEON = "#2ed3b7";
 
@@ -365,10 +367,13 @@ function board(state, t, w, hgt) {
   const n = L.n;
   const { order, clue, shown } = deal(n, L.seed, L.frac, L.show);
   const rim = 12;
-  const c = cellFor(n, n, w, hgt, { pad: 6, min: 34, extraW: 2 * rim, extraH: 2 * rim });
-  const bw = n * c + 2 * rim;
-  const P = (p) => [rim + p[0] * c, rim + p[1] * c];
   const win = state === "win", loss = state === "loss";
+  // the finishes keep room above the board for their banner
+  const room = hgt - (win || loss ? 64 : 0);
+  const c = Math.floor(clamp((w - 4 - 2 * rim) / n, 34, 160));
+  const ch = Math.floor(clamp((room - 4 - 2 * rim) / n, c, c * 1.3));
+  const bw = n * c + 2 * rim, bh = n * ch + 2 * rim;
+  const P = (p) => [rim + p[0] * c, rim + p[1] * ch];
   const E = order.length - 1;
 
   // which loop edges are drawn: a run of the loop mid-solve, all of it on a win, all but a gap on a loss
@@ -399,19 +404,19 @@ function board(state, t, w, hgt) {
     }
   }
 
-  const g = svgBoard(bw, bw,
+  const g = svgBoard(bw, bh,
     s("defs", {},
       s("linearGradient", { id: "panel", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#0d1428" }), s("stop", { offset: "1", "stop-color": "#060913" })),
       s("radialGradient", { id: "stud", cx: "35%", cy: "30%", r: "70%" }, s("stop", { offset: "0", "stop-color": "#e8eef8" }), s("stop", { offset: "1", "stop-color": "#59627a" })),
     ),
-    s("rect", { x: 0, y: 0, width: bw, height: bw, rx: 14, fill: "#1a2136" }),
-    s("rect", { x: 3, y: 3, width: bw - 6, height: bw - 6, rx: 12, fill: "url(#panel)" }),
-    s("rect", { x: 3.5, y: 3.5, width: bw - 7, height: bw - 7, rx: 12, fill: "none", stroke: "rgb(255 255 255 / 0.06)" }),
+    s("rect", { x: 0, y: 0, width: bw, height: bh, rx: 14, fill: "#1a2136" }),
+    s("rect", { x: 3, y: 3, width: bw - 6, height: bh - 6, rx: 12, fill: "url(#panel)" }),
+    s("rect", { x: 3.5, y: 3.5, width: bw - 7, height: bh - 7, rx: 12, fill: "none", stroke: "rgb(255 255 255 / 0.06)" }),
   );
   // faint guide lines between the studs
   for (let i = 0; i <= n; i++) {
-    g.append(s("line", { x1: rim + i * c, y1: rim, x2: rim + i * c, y2: rim + n * c, stroke: "rgb(120 150 220 / 0.08)", "stroke-width": 1 }));
-    g.append(s("line", { x1: rim, y1: rim + i * c, x2: rim + n * c, y2: rim + i * c, stroke: "rgb(120 150 220 / 0.08)", "stroke-width": 1 }));
+    g.append(s("line", { x1: rim + i * c, y1: rim, x2: rim + i * c, y2: rim + n * ch, stroke: "rgb(120 150 220 / 0.08)", "stroke-width": 1 }));
+    g.append(s("line", { x1: rim, y1: rim + i * ch, x2: rim + n * c, y2: rim + i * ch, stroke: "rgb(120 150 220 / 0.08)", "stroke-width": 1 }));
   }
   // the numbers
   const fs = Math.max(16, Math.min(c * 0.48, 28));
@@ -424,8 +429,8 @@ function board(state, t, w, hgt) {
     else if (over) col = "var(--jz-loss)";
     else if (loss && !met) col = "var(--jz-loss)";
     else if (met && (v > 0 || got > 0)) col = "var(--jz-gold)";
-    g.append(s("text", { x: rim + (x + 0.5) * c, y: rim + (y + 0.5) * c + fs * 0.36, "font-size": fs, "font-weight": 800, "text-anchor": "middle", fill: col }, v));
-    if (over) g.append(s("circle", { cx: rim + (x + 0.5) * c, cy: rim + (y + 0.5) * c, r: c * 0.3, fill: "none", stroke: "var(--jz-loss)", "stroke-width": 2 }));
+    g.append(s("text", { x: rim + (x + 0.5) * c, y: rim + (y + 0.5) * ch + fs * 0.36, "font-size": fs, "font-weight": 800, "text-anchor": "middle", fill: col }, v));
+    if (over) g.append(s("circle", { cx: rim + (x + 0.5) * c, cy: rim + (y + 0.5) * ch, r: c * 0.3, fill: "none", stroke: "var(--jz-loss)", "stroke-width": 2 }));
   }
   // ✕ marks on a few sides the player ruled out
   if (!win) {
@@ -454,12 +459,12 @@ function board(state, t, w, hgt) {
   // win: a pulse of current runs once round the loop, then the loop holds lit in gold
   if (win && t <= 1.3) {
     const d = order.map((p, i) => (i ? "L" : "M") + P(p).join(" ")).join("") + "Z";
-    const Ltot = E * c, pos = span(t, 0, 1.2) * Ltot, seg = c * 1.6;
+    const Ltot = E * (c + ch) / 2 * 1.05, pos = span(t, 0, 1.2) * Ltot, seg = c * 1.6;
     g.append(s("path", { d, fill: "none", stroke: "var(--jz-gold)", "stroke-width": c * 0.11, "stroke-linecap": "round", "stroke-dasharray": `${pos} ${Ltot}` }));
     g.append(s("path", { d, fill: "none", stroke: "#ffffff", "stroke-width": c * 0.16, "stroke-linecap": "round", "stroke-dasharray": `${seg} ${Ltot}`, "stroke-dashoffset": -(pos - seg) }));
   }
   // studs over the wire
-  for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) g.append(s("circle", { cx: rim + x * c, cy: rim + y * c, r: Math.max(2.4, c * 0.055), fill: "url(#stud)" }));
+  for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) g.append(s("circle", { cx: rim + x * c, cy: rim + y * ch, r: Math.max(2.4, c * 0.055), fill: "url(#stud)" }));
 
   // loss: the two broken ends spark red
   if (loss) {
@@ -479,9 +484,9 @@ function board(state, t, w, hgt) {
 
   let met = 0, total = 0;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (shown[y][x] && clue[y][x] > 0) { total++; if (counts[y][x] === clue[y][x]) met++; }
-  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bw + "px" } }, g);
-  if (win && t >= 1.4) wrap.append(h("div", { class: "banner", style: { top: "-34px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.4, 1.7) } }, "Loop closed", h("small", {}, "every number met")));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "-34px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "the loop is still open")));
+  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px", marginTop: (win || loss ? 64 : 0) + "px" } }, g);
+  if (win && t >= 1.4) wrap.append(h("div", { class: "banner", style: { top: "-32px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.4, 1.7) } }, "Loop closed", h("small", {}, "every number met")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "-32px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "the loop is still open")));
   return { el: wrap, met, total };
 }
 
