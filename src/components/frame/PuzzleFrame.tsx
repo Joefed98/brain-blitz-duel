@@ -22,8 +22,8 @@ export interface FrameFigure {
   unit?: string;
   /** One quiet working line under it ("Drag the gold line, then Place"). */
   sub?: string;
-  /** "warn" draws the figure in the alert colour (one move left…). */
-  tone?: "warn";
+  /** "warn" draws the figure in the alert colour (one move left…); "caution" in the warm orange (running low). */
+  tone?: "warn" | "caution";
 }
 
 interface FrameApi {

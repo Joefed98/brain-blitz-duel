@@ -522,7 +522,7 @@ codeword.ripple,Cryptogrid,"Cryptogrid: A letter ripples into every matching squ
 codeword.word,Cryptogrid,"Cryptogrid: A word completed by the letter glints (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,codeword.word,360,game event,codeword.word,
 codeword.wrong,Cryptogrid,"Cryptogrid: Full and wrong: the letters that can't make words flash (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,codeword.wrong,190,fail sting,codeword.wrong,
 codeword.jump,Cryptogrid,"Cryptogrid: The selection jumps to the next unsolved number (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,codeword.jump,90,game event,codeword.jump,
-music.codeword,Cryptogrid,Cryptogrid round bed: music_word_2 (word bed shared with other games),,loop,recorded sound,music_word_2 (shared),60000,music,music_word_codeword,
+music.codeword,Cryptogrid,"Cryptogrid round bed (retired, practice): music_word_2 (word bed shared with other games)",,loop,recorded sound,music_word_2 (shared),60000,music,music_word_codeword,
 wordhunt.finish,Forage,Forage: End of the run (0.6 s before the buzzer) when the local round score (scoreWordHunt) is 120 or more. A gold ripple runs out across the letter grid from the centre. [word.md],,0–1,recorded sound,wordhunt.finish,900,success sting,wordhunt.finish,public/sounds/wordhunt.finish.mp3 (from done.chimeSweep.mp3)
 wordhunt.trace1,Forage,"Forage: Tracing, letter 1: a soft note rising up the scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,0–1,recorded sound,wordhunt.trace1,160,success sting,wordhunt.trace1,
 wordhunt.trace2,Forage,"Forage: Tracing, letter 2: a soft note rising up the scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,0–1,recorded sound,wordhunt.trace2,160,success sting,wordhunt.trace2,
@@ -1814,3 +1814,7 @@ voice.unbelievable,voice,A round result of 195–199 [sound-wiring-nov18.md],,5�
 voice.phenomenal,voice,A round result of 195–199 [sound-wiring-nov18.md],,5–40 (per move),recorded sound,voice.phenomenal,1240,room moment,voice.phenomenal,
 voice.legendary,voice,A round result of 200 [sound-wiring-nov18.md],,5–40 (per move),recorded sound,voice.legendary,1240,room moment,voice.legendary,
 voice.flawless,voice,A round result of 200 [sound-wiring-nov18.md],,5–40 (per move),recorded sound,voice.flawless,1240,room moment,voice.flawless,
+word.boardWord,word,Word [word-redesign.md],,5–40 (per move),recorded sound,word.boardWord,250,game event,word.boardWord,
+word.boardWin,word,Word [word-redesign.md],,5–40 (per move),recorded sound,word.boardWin,1000,game event,word.boardWin,
+word.boardMiss,word,Word [word-redesign.md],,5–40 (per move),recorded sound,arc_fair_thud (shared),160,game event,word.boardMiss,
+word.boardLoss,word,Word [word-redesign.md],,5–40 (per move),recorded sound,word.boardLoss,110,game event,word.boardLoss,

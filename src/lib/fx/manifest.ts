@@ -468,6 +468,12 @@ const ENTRIES = {
   "wordslide.finish": { channel: "effects", frequency: 0, ms: 961, url: "/sounds/wordslide.finish.mp3" },
   "strikeout.finish": { channel: "effects", frequency: 0, ms: 423, url: "/sounds/moment.finish.word-c.mp3" },
   "swapword.finish": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-b.mp3" },
+  // The Word redesign's board finishes (14 Dec 2026, wordBoardFinish.ts): stand-ins until Joe's recordings
+  // (docs/sound-cues/word-redesign.md).
+  "word.boardWord": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.6 },
+  "word.boardWin": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3" },
+  "word.boardMiss": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3", volume: 0.7 },
+  "word.boardLoss": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/unblock.blocked.mp3" },
   "numline.place": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.line": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },

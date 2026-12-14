@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 984 | 1021 |
+| game event | 37 | 0 | 988 | 1025 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1611 | 1815 |
+| **all** | 203 | 1 | 1615 | 1819 |
 
 ## Silent and placeholder cues
 
@@ -748,7 +748,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Winner reveal | screen | | music_winner | `music_winner` |
 | Podium / final result | screen | | podium_loop | `podium_loop` |
 | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)) | screen | | music_final_round | `music_final_round` |
-| Cryptogrid | word | yes | music_word_2 (shared) | `music_word_codeword` |
+| Cryptogrid | word | practice only | music_word_2 (shared) | `music_word_codeword` |
 | Forage | word | yes | music_word_2 (shared) | `music_word_wordhunt` |
 | Interlock | word | yes | music_word_3 (shared) | `music_word_tilegrid` |
 | Letterfall | word | practice only | music_word_2 (shared) | `music_word_wordfall` |
@@ -1205,7 +1205,7 @@ Grouped by game or screen.
 | `codeword.word` | Cryptogrid: A word completed by the letter glints (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `codeword.word` | 360 | game event | `codeword.word` |
 | `codeword.wrong` | Cryptogrid: Full and wrong: the letters that can't make words flash (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `codeword.wrong` | 190 | fail sting | `codeword.wrong` |
 | `codeword.jump` | Cryptogrid: The selection jumps to the next unsolved number (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `codeword.jump` | 90 | game event | `codeword.jump` |
-| `music.codeword` | Cryptogrid round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_codeword` |
+| `music.codeword` | Cryptogrid round bed (retired, practice): music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_codeword` |
 
 ### Forage
 
@@ -3098,6 +3098,15 @@ Grouped by game or screen.
 | `voice.legendary` | A round result of 200 [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.legendary` | 1240 | room moment | `voice.legendary` |
 | `voice.flawless` | A round result of 200 [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.flawless` | 1240 | room moment | `voice.flawless` |
 
+### word
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `word.boardWord` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `word.boardWord` | 250 | game event | `word.boardWord` |
+| `word.boardWin` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `word.boardWin` | 1000 | game event | `word.boardWin` |
+| `word.boardMiss` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `arc_fair_thud` (shared) | 160 | game event | `word.boardMiss` |
+| `word.boardLoss` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `word.boardLoss` | 110 | game event | `word.boardLoss` |
+
 ## Recorded files
 
 Every file in the manifest. Length is the manifest's `ms` (the decoded length for effects and voice; music
@@ -3138,7 +3147,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
-| `arc_fair_thud` | effects | `bullseye.thud` | 160 |
+| `arc_fair_thud` | effects | `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
@@ -3524,6 +3533,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wordslide.finish` | effects | `wordslide.finish` | 961 |
 | `strikeout.finish` | effects | `strikeout.finish` | 423 |
 | `swapword.finish` | effects | `swapword.finish` | 1000 |
+| `word.boardWord` | effects | `word.boardWord` | 250 |
+| `word.boardWin` | effects | `word.boardWin` | 1000 |
+| `word.boardMiss` | effects | `word.boardMiss` | 160 |
+| `word.boardLoss` | effects | `word.boardLoss` | 108 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |
