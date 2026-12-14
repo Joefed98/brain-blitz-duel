@@ -26,7 +26,8 @@ const named = args.filter((a) => !a.startsWith("--"));
 const GAMES = named.length
   ? named
   : ["shikaku", "flood", "nonogram", "lightup", "tents", "bridges", "fences", "fillomino", "trail", "tubes", "safe", "minesweeper", "tower", "sudoku"];
-const LEVELS = ["easy", "expert"] as const;
+const LEVELS = (args.find((a) => a.startsWith("--levels="))?.slice(9).split(",") ?? ["easy", "normal", "expert"]) as string[];
+const FINISHES = !args.includes("--no-finish");
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -35,7 +36,7 @@ mkdirSync(OUT, { recursive: true });
 const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
 if (!CHROMIUM) throw new Error("no Chromium");
 
-const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-logic-shots-${TAG}`, buildId: `logic-shots-${TAG}` });
+const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-logic-shots-${opt("cache") ?? TAG}`, buildId: `logic-shots-${TAG}` });
 fixThemeClock();
 const { chromium } = await import("playwright");
 const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -91,6 +92,7 @@ for (const game of GAMES) {
       }
     }
   }
+  if (!FINISHES) continue;
   // The finishes, on a Normal deal at both sizes: the win once its pulse is under way, the loss once it has pulsed.
   for (const [kind, at, w, h] of [
     ["win", 900, 375, 667],
