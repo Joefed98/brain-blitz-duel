@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 984 | 1021 |
+| game event | 37 | 0 | 985 | 1022 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 74 | 77 |
+| fail sting | 3 | 0 | 75 | 78 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1611 | 1815 |
+| **all** | 203 | 1 | 1613 | 1817 |
 
 ## Silent and placeholder cues
 
@@ -1710,7 +1710,9 @@ Grouped by game or screen.
 | `push.home` | A crate lands on a marking: it thumps and kicks up dust (not on the solving push) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.home` | 300 | game event | `push.home` |
 | `push.solve` | The crates thump in turn and the warehouse lights switch on in a row [pattern.md (Heave (push))] |  | 0–1 | recorded sound | `push.solve` | 1200 | success sting | `push.solve` |
 | `push.goldOff` | The gold crate pushed off its gold mark (since 15 Nov 2026, retro.powerDown.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.goldOff` | 200 | game event | `push.goldOff` |
-| `push.stuck` | A crate pushed where it can never leave: a warning creak (slot only: fired by the deadlock hint, which comes with the levels; swing.vineCreak.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.stuck` | 200 | game event | `push.stuck` |
+| `push.stuck` | A crate pushed where it can never leave: a warning creak (fired by the deadlock hint on Easy and Normal and, on pushRev 4, by every crate cornered off a mark; moment.outofmoves.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.stuck` | 200 | game event | `push.stuck` |
+| `push.undo` | An Undo on pushRev 4, which costs a move (the "+1 move" chip pops; blockparty.undo.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.undo` | 168 | game event | `push.undo` |
+| `push.lost` | The buzzer on an unsolved pushRev 4 room: the cornered crate turns red and the worker sags (beat.missThud.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.lost` | 108 | fail sting | `push.lost` |
 | `music.push` | Heave round bed: music_logic_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_pattern_push` |
 
 ### Lightbender
@@ -3664,6 +3666,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `push.solve` | effects | `push.solve` | 1218 |
 | `push.goldOff` | effects | `push.goldOff` | 388 |
 | `push.stuck` | effects | `push.stuck` | 800 |
+| `push.undo` | effects | `push.undo` | 168 |
+| `push.lost` | effects | `push.lost` | 108 |
 | `tiles.solve` | effects | `tiles.solve` | 1000 |
 | `laser.place` | effects | `laser.place` | 120 |
 | `laser.turn` | effects | `laser.turn` | 130 |

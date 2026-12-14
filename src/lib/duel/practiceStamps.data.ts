@@ -62,7 +62,7 @@ export const PRACTICE_STAMPS = {
   "pipes": "pipesRev=5 puzzleScoreRev=3 speedPar=1",
   "pokersquares": "pokerSquaresRev=2 puzzleScoreRev=3 speedPar=1",
   "pool": "poolRev=5 puzzleScoreRev=3 speedPar=1",
-  "push": "pushRev=3 puzzleScoreRev=3 speedPar=1",
+  "push": "pushRev=4 puzzleScoreRev=3 speedPar=1",
   "pyramid": "puzzleScoreRev=3 pyramidRev=5 speedPar=1",
   "racing": "puzzleScoreRev=3 racingRev=5 speedPar=1",
   "rally": "puzzleScoreRev=3 rallyRev=15 speedPar=1",

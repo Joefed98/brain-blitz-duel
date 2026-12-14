@@ -25,7 +25,8 @@ export interface PatternDec14Stamp {
 export const PATTERN_DEC14_STAMPS: Partial<Record<PuzzleType, PatternDec14Stamp>> = {
   // ---- Gridlock (unblock)
   // ---- Chroma Lines (flow)
-  // ---- Heave (push)
+  // ---- Heave (push): Undo costs a move (the log keeps each Undo as a `Z`; moves = pushes left + undos).
+  push: { key: "pushRev", from: 3, to: 4 },
   // ---- end of table
 };
 

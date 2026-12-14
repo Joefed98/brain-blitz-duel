@@ -139,3 +139,69 @@ export function pushSolutionFrames(crates: number[], solution: PushMove[]): numb
   }
   return frames;
 }
+
+/* ------------------------------------------------------------------ pushRev 4: Undo costs a move */
+
+/**
+ * The Pattern redesign (14 Dec 2026, patternDec14.ts, gallery #720 option A): on pushRev 4 the phone's answer is a log
+ * of its steps and Undos (`Z`), in order. An Undo still puts the board back one step, but it counts as a move: the
+ * figure, the par bonus and the waste are worked out on `counted` = the pushes left on the board + the Undos. Reset
+ * clears the log (as before). Older stamps never read a `Z` (decodePushMoves drops it), so they replay as before.
+ */
+export const PUSH_UNDO = "Z";
+export type PushLogStep = SlideDir | typeof PUSH_UNDO;
+/** The log's cap (each Undo is an entry, so twice the move list's 400). */
+export const PUSH_LOG_MAX = 800;
+
+export function decodePushLog(raw: string): PushLogStep[] {
+  return String(raw ?? "")
+    .toUpperCase()
+    .split("")
+    .filter((char): char is PushLogStep => char === PUSH_UNDO || (PUSH_DIRS as string[]).includes(char))
+    .slice(0, PUSH_LOG_MAX);
+}
+
+export function encodePushLog(log: readonly PushLogStep[]): string {
+  return log.join("");
+}
+
+export interface PushLogReplay extends PushReplay {
+  /** Undos that put a step back (an Undo with nothing to undo is ignored). */
+  undos: number;
+  /** What the figure, par and waste count: the pushes left on the board + the Undos. */
+  counted: number;
+  /** The steps left on the board, in order (the move list an Undo-free player would have sent). */
+  kept: SlideDir[];
+}
+
+/** Replays a pushRev 4 log on the stored layout. Illegal steps are ignored; the log stops at the solve. */
+export function replayPushLog(
+  walls: number[],
+  targets: number[],
+  pusher: number,
+  crates: number[],
+  log: readonly PushLogStep[],
+): PushLogReplay {
+  const blocked = new Set(walls);
+  const history: { state: PushState; dir: SlideDir | null; pushed: boolean }[] = [{ state: { pusher, crates: [...crates] }, dir: null, pushed: false }];
+  let undos = 0;
+  for (const step of log) {
+    if (step === PUSH_UNDO) {
+      if (history.length > 1) {
+        history.pop();
+        undos += 1;
+      }
+      continue;
+    }
+    const top = history[history.length - 1]!;
+    const result = movePusher(top.state, step, blocked);
+    if (!result.moved) continue;
+    history.push({ state: result.state, dir: step, pushed: result.pushed });
+    if (cratesOnTargets(result.state.crates, targets) === targets.length) break;
+  }
+  const state = history[history.length - 1]!.state;
+  const kept = history.slice(1).map((h) => h.dir!) as SlideDir[];
+  const pushes = history.filter((h) => h.pushed).length;
+  const on = cratesOnTargets(state.crates, targets);
+  return { state, moves: kept.length, pushes, cratesOnTargets: on, solved: on === targets.length, undos, counted: pushes + undos, kept };
+}

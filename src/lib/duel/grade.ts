@@ -30,6 +30,7 @@ import { gradePipesBoard, gradeSudokuGrid } from "./logic.server";
 import { decodeFlowPaths, flowCellCount, flowGrid, verifyFlow } from "./flow";
 import { countedSlides, decodeSlideMoves, replaySlide, slideBoard, slideDistance } from "./slide";
 import { cratesOnTargets, decodePushMoves, replayPush } from "./push";
+import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
 import { decodeLaserAnswer, isSplitter, verifyLaser } from "./laser";
 import { decodeTowerMoves, replayTower } from "./tower";
 import { decodeMazePath, mazeColsOf, verifyMazePath } from "./maze";
@@ -852,6 +853,27 @@ function gradeUnderRev(
 
     case "push": {
       // Every step is replayed on the stored warehouse, so only legal pushes count.
+      // pushRev 4 (the Pattern redesign, 14 Dec 2026): the answer is a log whose Undos each cost a move.
+      if (pushUndoCosts(puzzle)) {
+        const log = replayPushAnswer(puzzle, answer);
+        const min = puzzle.minPushes ?? 0;
+        const home = log.solved ? puzzle.targets.length : log.cratesOnTargets;
+        isCorrect = log.solved;
+        correctCount = log.counted;
+        score = scorePush(log.solved, log.counted, min, ms, home, puzzle.targets.length, timeLimitMs, cratesOnTargets(puzzle.crates, puzzle.targets));
+        extraDetail = {
+          solved: log.solved,
+          pushes: log.pushes,
+          undos: log.undos,
+          movesCounted: log.counted,
+          moves: log.moves,
+          minPushes: min,
+          cratesHome: home,
+          crates: puzzle.targets.length,
+          ...(isDepth4(puzzle) && puzzle.gold ? { goldHome: log.solved && log.state.crates[puzzle.gold.crate] === puzzle.gold.target } : {}),
+        };
+        break;
+      }
       const moves = decodePushMoves(answer);
       const replay = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, moves);
       const min = puzzle.minPushes ?? 0;

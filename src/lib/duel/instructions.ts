@@ -28,7 +28,8 @@ const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
 import { operatorGapsDealt } from "./operatorGaps";
 import { preNumberOverhaulPinned } from "./numberOverhaul";
 import { prePatternNov15Pinned } from "./patternNov15";
-import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
+import { prePatternDec14Pinned } from "./patternDec14";
+import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, PUSH_DEC14_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { blockPatternHelp } from "./standard/patternText"; // tessellate (Pattern overhaul)
@@ -783,17 +784,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Crates can’t be pulled,", detail: "so plan ahead." },
         { action: "The gold crate", detail: "on the gold mark scores a bonus." },
         { action: "The worker", detail: "moves one square at a time and pushes one crate at a time.", helpOnly: true },
-        // The Pattern overhaul (15 Nov 2026, display only): Pushes and Par shown in play; Undo was always a real undo.
-        { action: "Par", detail: "is the fewest pushes, shown beside your pushes.", helpOnly: true },
-        { action: "A green tick", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
-        { action: "Undo and Reset", detail: "give the push back: only the pushes left on the board count.", helpOnly: true },
-        // Difficulty levels (16 Nov 2026, push.levels.ts): the stuck hint on Easy and Normal only (display only).
-        { action: "On Easy and Normal", detail: "a crate pushed where it can never reach a mark turns red: undo it.", helpOnly: true },
+        ...(prePatternDec14Pinned()
+          ? [
+              // The Pattern overhaul (15 Nov 2026, display only): Pushes and Par shown in play; Undo was always a real undo.
+              { action: "Par", detail: "is the fewest pushes, shown beside your pushes.", helpOnly: true },
+              { action: "A green tick", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
+              { action: "Undo and Reset", detail: "give the push back: only the pushes left on the board count.", helpOnly: true },
+              // Difficulty levels (16 Nov 2026, push.levels.ts): the stuck hint on Easy and Normal only (display only).
+              { action: "On Easy and Normal", detail: "a crate pushed where it can never reach a mark turns red: undo it.", helpOnly: true },
+            ]
+          : [
+              // The Pattern redesign (pushRev 4, 14 Dec 2026): Undo costs a move; moves against par are the big figure.
+              { action: "Moves", detail: "count each push and each Undo; par is the fewest pushes, shown above the board.", helpOnly: true },
+              { action: "Undo", detail: "puts the last step back but costs a move. Reset starts the room again.", helpOnly: true },
+              { action: "A gold ring", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
+              { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
+            ]),
         { action: "Arrows or swipe:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
         { action: "Levels:", detail: "Easy has 3 crates; Hard 6; Expert 7 with the longest pushes.", helpOnly: true },
       ],
-      score: PATTERN_STD_HELP.push,
+      score: prePatternDec14Pinned() ? PATTERN_STD_HELP.push : PUSH_DEC14_HELP,
     },
     laser: {
       goal: "Light all six gems with one beam.",

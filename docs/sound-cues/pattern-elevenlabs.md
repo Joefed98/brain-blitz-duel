@@ -123,7 +123,13 @@ close, dry and indoors: never a factory alarm, a forklift or a cartoon "boing".
   on one after another left to right, each with a short electric hum swelling under it, ending on a warm, settled hum
   that fades; 1.1–1.3 s. (Replaces today's `push.solve.mp3`, which has the crates' thumps but no lights.)
 - The gold crate onto its gold mark: no new sound; it keeps the shared `correct`.
-- Undo and Reset: no new sound (the worker steps back silently, as today).
+- Undo and Reset: no new sound (the worker steps back silently, as today), but see `push.undo` from pushRev 4.
+- `push.undo` — the Pattern redesign (14 Dec 2026, pushRev 4): an Undo that costs a move: a quick wooden "clack"
+  backwards, a crate tipped back onto its base, with a tiny coin-like tick on top to say it was counted; light, never
+  a penalty buzzer; 150–200 ms. (Today `blockparty.undo.mp3` stands in.)
+- `push.lost` — the buzzer on an unsolved room (pushRev 4): the cornered crate turns red and the worker sags: one dull
+  wooden thud on stone and a short, soft exhale of air; a quiet "that's that", never a fail sting; 300–500 ms. (Today
+  `beat.missThud.mp3` stands in.)
 <!-- heave:end -->
 
 <!-- lightbender:start -->

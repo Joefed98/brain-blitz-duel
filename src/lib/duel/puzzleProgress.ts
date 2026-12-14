@@ -50,6 +50,7 @@ import { decodeSteps, madeDistance, replayTargetSteps } from "./target";
 import { decodeRingTaps, freshOffsets, RING_RESET, RING_TAPS, RING_UNDO, ringPatternIndex, ringsApply, ringsSolved } from "./rings";
 import { applyMove, decodeMoves, isSolved as unblockSolved } from "./unblock";
 import { decodePushMoves, movePusher, pushStep } from "./push";
+import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
 import { decodeTileMoves, TILES_RESET, TILES_UNDO, tilesLayout, tilesSlide, tilesSolved, type TilesLayout } from "./tiles";
 import { decodePresses } from "./logic";
 import { decodeTowerMoves, towerCanMove, towerPegsFrom, type TowerPegs } from "./tower";
@@ -158,6 +159,11 @@ export function rev3Progress(input: ProgressInput): number | null {
     case "unblock":
       return unblockProgress(puzzle.vehicles, decodeMoves(answer), puzzle.minMoves ?? 0, unblockCols(puzzle));
     case "push":
+      // pushRev 4 (the Pattern redesign): the steps left after the log's Undos, each Undo a wasted move.
+      if (pushUndoCosts(puzzle)) {
+        const log = replayPushAnswer(puzzle, answer);
+        return pushProgress(puzzle, log.kept, log.undos);
+      }
       return pushProgress(puzzle, decodePushMoves(answer));
     case "tiles": {
       const layout = tilesLayout(puzzle);
@@ -801,7 +807,7 @@ function pushDistanceFn(puzzle: Extract<PuzzleData, { type: "push" }>): (crates:
 }
 
 /** Heave: how much nearer the crates came to their targets (pushDistanceFn), net of wasted pushes. */
-function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: SlideDir[]): number {
+function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: SlideDir[], undos = 0): number {
   const walls = new Set(puzzle.walls);
   const targets = puzzle.targets;
   const min = puzzle.minPushes ?? 0;
@@ -824,7 +830,7 @@ function pushProgress(puzzle: Extract<PuzzleData, { type: "push" }>, dirs: Slide
   // pushes beyond the stored minimum count as wasted.
   closer = (closer * min) / h0;
   if (!(min > 0)) return 0;
-  return Math.max(0, closer - MOVE_WASTE_WEIGHT.push * Math.max(0, pushes - min)) / min;
+  return Math.max(0, closer - MOVE_WASTE_WEIGHT.push * Math.max(0, pushes + undos - min)) / min;
 }
 
 /** Jumbled: A* with each tile's grid distance to its home cell. */

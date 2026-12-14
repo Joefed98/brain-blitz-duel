@@ -30,6 +30,7 @@ import { usesPipesPlaced } from "../speedPipesNov7";
 import { gradePipesBoard } from "../logic.server";
 import { decodePipesTurns, pipesAfterTurns } from "../depth4/pipesTaps";
 import { cratesOnTargets, decodePushMoves, replayPush } from "../push";
+import { pushUndoCosts, replayPushAnswer } from "../pushAnswer";
 import { FLOW_PAIRS, RINGS_SEGMENTS } from "../types";
 import { laserShotsOf } from "../laser";
 import { GRADIENT_WASTE_WEIGHT, PARTIAL_SHARE_POINTS, usesPartialCredit } from "../partialCredit";
@@ -616,7 +617,10 @@ const pipeline: StandardGame = {
 /* ------------------------------------------------------------------ Heave (push) */
 
 function heaveState(puzzle: Of<"push">, answer: string) {
-  const replay = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushMoves(answer));
+  // pushRev 4 (the Pattern redesign): `counted` adds each Undo as a move; older stamps' counted is their pushes.
+  const replay = pushUndoCosts(puzzle)
+    ? replayPushAnswer(puzzle, answer)
+    : { ...replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushMoves(answer)), counted: null };
   const home = Math.max(0, replay.cratesOnTargets - cratesOnTargets(puzzle.crates, puzzle.targets));
   const gold = puzzle.gold ? replay.state.crates[puzzle.gold.crate] === puzzle.gold.target : false;
   return { replay, home, gold };
@@ -627,8 +631,9 @@ const heave: StandardGame = {
     const p = input.puzzle as Of<"push">;
     const { replay, home, gold } = heaveState(p, input.answer);
     const goldPts = gold ? PUSH_STD.gold : 0;
-    if (input.graded.isCorrect) return { finished: true, speed: speed("push", input), bonus: goldPts + par("push", replay.pushes, p.minPushes), measure: "gold crate + par" };
-    const w = waste(replay.pushes, p.minPushes);
+    const used = replay.counted ?? replay.pushes;
+    if (input.graded.isCorrect) return { finished: true, speed: speed("push", input), bonus: goldPts + par("push", used, p.minPushes), measure: "gold crate + par" };
+    const w = waste(used, p.minPushes);
     return { finished: false, credit: (PUSH_STD.perCrate * home + ctx.early(PUSH_STD.earlyPerCrate, home)) * w + goldPts, facts: { cratesPlaced: home, goldOnMark: gold, waste: w } };
   },
   parts: (puzzle, draft) => heaveState(puzzle as Of<"push">, draft).home,

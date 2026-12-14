@@ -123,4 +123,6 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `push.home` | A crate lands on a marking: it thumps and kicks up dust (not on the solving push) | 300 ms thump, 520 ms dust |
 | `push.solve` | The crates thump in turn and the warehouse lights switch on in a row | 1,200 ms |
 | `push.goldOff` | The gold crate pushed off its gold mark (since 15 Nov 2026, `retro.powerDown.mp3` until its own file) | — |
-| `push.stuck` | A crate pushed where it can never leave: a warning creak (slot only: fired by the deadlock hint, which comes with the levels; `swing.vineCreak.mp3` until its own file) | — |
+| `push.stuck` | A crate pushed where it can never leave: a warning creak (fired by the deadlock hint on Easy and Normal and, on pushRev 4, by every crate cornered off a mark; `moment.outofmoves.mp3` until its own file) | — |
+| `push.undo` | An Undo on pushRev 4, which costs a move (the "+1 move" chip pops; `blockparty.undo.mp3` until its own file) | 168 ms |
+| `push.lost` | The buzzer on an unsolved pushRev 4 room: the cornered crate turns red and the worker sags (`beat.missThud.mp3` until its own file) | 108 ms |

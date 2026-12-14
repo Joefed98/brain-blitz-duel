@@ -637,6 +637,10 @@ const ENTRIES = {
   // Normal, push.levels.ts, 16 Nov 2026).
   "push.goldOff": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/push.goldOff.mp3", volume: 0.5 },
   "push.stuck": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.outofmoves.mp3", volume: 0.6 },
+  // The Pattern redesign (14 Dec 2026, pushRev 4): an Undo that costs a move, and the in-world loss at the buzzer.
+  // Library stand-ins until their own recordings.
+  "push.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "push.lost": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/beat.missThud.mp3", volume: 0.8 },
   "tiles.slide": { channel: "effects", frequency: 0, ms: 160, url: null },
   "tiles.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3" },
   "laser.place": { channel: "effects", frequency: 0, ms: 180, url: null },
