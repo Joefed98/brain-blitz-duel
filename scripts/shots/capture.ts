@@ -405,6 +405,16 @@ async function ready(run: Run) {
 const REVEAL = "[data-reveal-score], [data-arcade-reveal]";
 
 /** Time runs out: jump the page clock past the round, stepping it for games whose loop needs frames. */
+async function lossBoard(page: Page, path: string) {
+  await page.clock.fastForward(200_000);
+  for (let i = 0; i < 60 && !(await page.locator("[data-board-finish]").count()) && !(await page.locator(REVEAL).count()); i++)
+    await page.clock.runFor(100);
+  if (await page.locator(REVEAL).count()) return;
+  await page.clock.runFor(1400);
+  await page.waitForTimeout(300);
+  if (!(await page.locator(REVEAL).count())) await page.screenshot({ path });
+}
+
 async function timeUp(page: Page) {
   await page.clock.fastForward(200_000);
   for (let i = 0; i < 400 && !(await page.locator(REVEAL).count()); i++)
@@ -563,6 +573,8 @@ async function captureOne(
     try {
       await ready(run);
       if (partial && driver?.partial) await driver.partial(ctx(run.page));
+      // The loss on the board (the frame's useBoardFinish): a frame once the board's finish has played, before the reveal.
+      if (phase === "timeout") await lossBoard(run.page, file("lossboard"));
       await timeUp(run.page);
       entry[key] = await run.page.evaluate(measureReveal);
       await run.page.screenshot({ path: file(phase) });
