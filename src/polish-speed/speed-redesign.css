@@ -1,0 +1,254 @@
+/* The Speed redesign (14 Dec 2026, Joe's signed-off gallery, draft PR #718, docs/mockups/speed-galleries/).
+   Presentation only. One block per game; each block styles only its own game's elements. */
+
+/* ---------------------------------------------------------------- Flash (tapRev 9) */
+.flash9-stage {
+  border-radius: var(--jz-radius-lg);
+  /* The category glow inside the stage (an outer glow would read as board to the frame and take the figure's room). */
+  background: #000; /* the black stage */
+  color: var(--jz-white);
+  isolation: isolate;
+  touch-action: manipulation;
+}
+/* The rays: hidden on the black stage, a gold (or amber) burst edge to edge. */
+.flash9-rays {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 46%, rgb(255 243 196 / 0.34) 0deg 6.4deg, transparent 6.4deg 12.86deg),
+    radial-gradient(75% 75% at 50% 46%, #fff6d6 0%, var(--jz-gold) 45%, #c9962f 100%);
+}
+.flash9-stage[data-flash-cue="gold"] .flash9-rays,
+.flash9-stage[data-flash-cue="hit"] .flash9-rays { opacity: 1; }
+.flash9-stage[data-flash-cue="gold"] .flash9-rays { animation: flash9-burst 140ms ease-out both; }
+.flash9-stage[data-flash-cue="hit"] .flash9-rays { opacity: 0.92; }
+@keyframes flash9-burst { from { transform: scale(0.9); opacity: 0.4; } to { transform: none; opacity: 1; } }
+/* Traps: a full screen in another colour (amber the nearest), or the word GOLD on the black. */
+.flash9-stage[data-flash-decoy-kind="amber"] .flash9-rays {
+  opacity: 1;
+  background:
+    repeating-conic-gradient(from 0deg at 50% 46%, rgb(255 217 176 / 0.34) 0deg 6.4deg, transparent 6.4deg 12.86deg),
+    radial-gradient(75% 75% at 50% 46%, #ffd3a8 0%, #ff9a3d 45%, #c9602a 100%);
+}
+.flash9-stage[data-flash-decoy-kind="teal"] { background: var(--opponent, #1fb5a8); }
+.flash9-stage[data-flash-decoy-kind="red"] { background: var(--destructive, #d33); }
+.flash9-stage[data-flash-decoy-kind="blue"] { background: var(--reaction-blue, #2a8cf0); }
+.flash9-word {
+  font: 900 clamp(56px, 22vw, 96px) / 1 var(--jz-font);
+  color: var(--jz-gold);
+  letter-spacing: 0.02em;
+}
+.flash9-rule {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: var(--jz-white);
+  font: 700 12px / 16px var(--jz-font);
+  white-space: nowrap;
+}
+.flash9-pips {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+}
+.flash9-pips i { width: 18px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.18); }
+.flash9-pips i[data-on] { background: var(--jz-gold); }
+.flash9-pips i[data-miss] { background: var(--jz-red); }
+.flash9-readout,
+.flash9-finish {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.flash9-readout { color: var(--jz-on-gold); animation: flash9-slam 220ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.flash9-big {
+  font: 900 clamp(88px, 34vw, 132px) / 1 var(--jz-font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.flash9-unit { font: 800 clamp(20px, 7vw, 30px) / 1.2 var(--jz-font); }
+.flash9-false {
+  font: 900 clamp(32px, 11vw, 44px) / 1.1 var(--jz-font);
+  color: var(--jz-loss-text, #ff8c9a);
+  text-shadow: 0 2px 6px rgb(0 0 0 / 0.6);
+}
+.flash9-readout[data-bad] { color: var(--jz-loss-text, #ff8c9a); }
+@keyframes flash9-slam { 0% { transform: scale(1.5); opacity: 0; } 60% { transform: scale(0.96); opacity: 1; } 100% { transform: none; opacity: 1; } }
+
+/* The win: a lightning strike down the dark stage, the average glowing under it. */
+.flash9-stage[data-flash-finish="win"] { background: radial-gradient(70% 70% at 50% 50%, #3a2c0e 0%, #000 100%); }
+.flash9-stage[data-flash-finish="win"] .flash9-rays { opacity: 0; }
+.flash9-bolt {
+  width: 64px;
+  height: 150px;
+  margin-bottom: 8px;
+  fill: #fff8e0;
+  filter: drop-shadow(0 0 10px var(--jz-gold)) drop-shadow(0 0 24px var(--jz-gold));
+  animation: flash9-strike 420ms ease-out both;
+}
+@keyframes flash9-strike {
+  0% { opacity: 0; transform: translateY(-40px) scaleY(1.3); }
+  30% { opacity: 1; }
+  45% { opacity: 0.4; }
+  60%, 100% { opacity: 1; transform: none; }
+}
+.flash9-finish-label { color: var(--jz-gold); font: 800 16px / 20px var(--jz-font); }
+.flash9-stage[data-flash-finish="win"] .flash9-big { color: var(--jz-white); text-shadow: 0 0 24px rgb(242 199 92 / 0.8); }
+.flash9-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; max-width: 320px; }
+.flash9-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.1);
+  font: 700 13px / 16px var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+.flash9-chip[data-miss] { color: var(--jz-loss-text, #ff8c9a); }
+
+/* The loss: the screen frozen red on the false start. */
+.flash9-stage[data-flash-finish="loss"] {
+  background: radial-gradient(80% 80% at 50% 50%, #c41e3a 50%, #6e1020 100%);
+  box-shadow: inset 0 0 0 2px rgb(255 208 216 / 0.6);
+}
+.flash9-stage[data-flash-finish="loss"] .flash9-rays { opacity: 0; }
+.flash9-finish-title { font: 900 30px / 1.15 var(--jz-font); color: var(--jz-white); }
+.flash9-stage[data-flash-finish="loss"] .flash9-big { color: var(--jz-white); margin-top: 6px; }
+.flash9-stage[data-flash-finish="loss"] .flash9-unit { font-size: 18px; color: var(--jz-white); }
+.flash9-finish-note { margin-top: 14px; font: 600 13px / 18px var(--jz-font); color: #ffe3e8; }
+.flash9-stage[data-flash-finish] .flash9-finish { animation: flash9-finish-in 260ms ease-out both; }
+@keyframes flash9-finish-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash9-stage .flash9-rays,
+  .flash9-readout,
+  .flash9-bolt,
+  .flash9-stage[data-flash-finish] .flash9-finish { animation: none; }
+}
+
+/* ---------------------------------------------------------------- Ascend (layoutRev 1) */
+/* The reshuffle timer: a ring round the board's edge, emptying as the move nears. */
+.ascend-edge-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.ascend-edge-ring rect {
+  fill: none;
+  stroke: var(--category-speed);
+  stroke-width: 5px;
+  stroke-linecap: round;
+  transition: stroke-dasharray 120ms linear;
+}
+.ascend-edge-ring[data-ascend-ring="soon"] rect { stroke: var(--jz-red); }
+/* Lit discs: a soft glow under each; found ones gold. */
+[data-ascend-v1] .ascend-disc { box-shadow: 0 0 12px rgb(255 246 214 / 0.45), 0 3px 6px rgb(0 0 0 / 0.35); }
+[data-ascend-v1] .ascend-disc[data-disc="done"] { box-shadow: 0 0 14px rgb(242 199 92 / 0.7), 0 3px 6px rgb(0 0 0 / 0.35); }
+/* The win: the numbers ignite in order, lowest first; the board's edge turns gold. */
+[data-ascend-finish="win"] { box-shadow: inset 0 0 0 4px var(--jz-gold); }
+[data-ascend-finish="win"] .ascend-disc {
+  animation: ascend-ignite 420ms ease-out both;
+  animation-delay: calc(var(--ign-i, 0) * 45ms);
+}
+@keyframes ascend-ignite {
+  0% { transform: scale(1); filter: brightness(1); }
+  45% { transform: scale(1.18); filter: brightness(1.6); box-shadow: 0 0 34px 10px rgb(255 160 60 / 0.85); }
+  100% { transform: none; filter: brightness(1.1); box-shadow: 0 0 22px 6px rgb(255 160 60 / 0.6); }
+}
+/* The loss: the numbers found dim, the ones not found pulse red. */
+[data-ascend-finish="loss"] button:not([data-unfound]) .ascend-disc { opacity: 0.45; filter: saturate(0.6); }
+[data-ascend-finish="loss"] [data-unfound] .ascend-disc {
+  box-shadow: 0 0 0 3px var(--jz-red), 0 0 0 7px rgb(255 140 154 / 0.35);
+  animation: ascend-unfound 700ms ease-in-out 2 both;
+}
+@keyframes ascend-unfound { 50% { transform: scale(1.1); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-ascend-finish="win"] .ascend-disc,
+  [data-ascend-finish="loss"] [data-unfound] .ascend-disc { animation: none; }
+  .ascend-edge-ring rect { transition: none; }
+}
+
+/* The frame's figure slot (puzzle frame, 14 Dec 2026): the board group is read from the board's own box, so Flash's and
+   Ascend's tall stages start under the slot's room on a phone (the slot, its two gaps and the tray pad either side: 72 + 16 + 20, so 112); the frame then centres them under the figure. */
+[data-puzzle-play] [data-flash-v9] .flash-arena.flash9-stage {
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px color-mix(in srgb, var(--category-accent) 45%, transparent),
+    inset 0 0 28px color-mix(in srgb, var(--category-accent) 30%, transparent);
+}
+[data-frame="puzzle"] [data-flash-v9],
+[data-frame="puzzle"] [data-polish="numhunt"]:has([data-ascend-v1]) { padding-top: 112px; }
+.flash9-center {
+  position: absolute;
+  inset: 0 0 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- Don't Break the Chain */
+/* The real chain across the top: interlocking gold links, the rest a faint outline. */
+.chain-real { display: block; width: 100%; height: 22px; overflow: visible; }
+.chain-real-link { fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 1.4px; }
+.chain-real-link.is-made { stroke: var(--jz-gold); stroke-width: 2.6px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); }
+/* The win: the chain glows link by link. */
+.chain-real[data-chain-state="won"] .chain-real-link {
+  animation: chain-glow 520ms ease-out both;
+  animation-delay: calc(var(--link-i, 0) * 25ms);
+}
+@keyframes chain-glow {
+  0% { stroke: var(--jz-gold); }
+  50% { stroke: #fff6d6; filter: drop-shadow(0 0 6px var(--jz-gold)); }
+  100% { stroke: var(--jz-gold); filter: drop-shadow(0 0 3px var(--jz-gold)); }
+}
+/* The loss: the chain snaps at the wrong link, in red; its two ends fall away. */
+.chain-real-link.is-snap { stroke: var(--jz-red); stroke-width: 2.6px; }
+.chain-real[data-chain-state="snapped"] .chain-real-link.is-made { stroke: var(--jz-red); }
+.chain-real[data-chain-state="snapped"] .is-left { animation: chain-fall-left 500ms ease-in both; transform-origin: 0 50%; }
+.chain-real[data-chain-state="snapped"] .is-right { animation: chain-fall-right 500ms ease-in both; transform-origin: 100% 50%; }
+@keyframes chain-fall-left { to { transform: translate(-2px, 3px) rotate(2deg); } }
+@keyframes chain-fall-right { to { transform: translate(2px, 3px) rotate(-2deg); } }
+/* The Reverse: a full-width gold sweep across the chain strip, right to left. */
+[data-chain-strip] { overflow: visible; }
+.chain-sweep {
+  position: absolute;
+  inset: -10px 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5;
+}
+.chain-sweep span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 55%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(90deg, transparent, var(--jz-gold) 30%, #fff6d6 50%, var(--jz-gold) 70%, transparent);
+  color: var(--jz-on-gold);
+  font: 900 16px / 1 var(--jz-font);
+  letter-spacing: 0.08em;
+  animation: chain-sweep 1100ms cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes chain-sweep { from { left: 100%; } to { left: -55%; } }
+.chain-reverse-tag { background: rgb(242 199 92 / 0.18); color: var(--jz-gold); }
+.chain-reverse-tag.is-on { background: var(--jz-gold); color: var(--jz-on-gold); }
+.chain-bare { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4)); }
+@media (prefers-reduced-motion: reduce) {
+  .chain-real .chain-real-link { animation: none !important; }
+  .chain-sweep span { animation: none; left: 22%; }
+}

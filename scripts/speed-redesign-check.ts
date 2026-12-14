@@ -1,0 +1,156 @@
+/**
+ * speed-redesign-check (14 Dec 2026): the Speed redesign's new stamps (src/lib/duel/speedRedesign.ts, Joe's gallery #718).
+ *   1. Every older stamp grades exactly as before: each entry of scripts/fixtures/speed-redesign-legacy.json.gz (dealt and
+ *      graded on #729's head f2d73cc2 by scripts/speed-redesign-record.ts) regrades to the same score, verdict and extra.
+ *   2. With the redesign's pin on, every game deals the stamps it dealt before (the legacy fixture's stamps).
+ *   3. Each game's new stamp: its rules (below, per game).
+ */
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+
+import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
+import { withSeededRandom } from "../src/lib/duel/random";
+import { encodeTapTimes, replayFlash } from "../src/lib/duel/tapLog";
+import { ASCEND_LAYOUT_REV, ASCEND_V1_REF, FLASH_V9_GOLD_LIKE, FLASH_V9_NORMAL, FLASH_V9_PLAIN, TAP_REV_FLASH_GALLERY, ascendLayoutClear, ascendMinPx, ascendRefDistance, pinSpeedPreRedesign } from "../src/lib/duel/speedRedesign";
+import { encodeNumberTaps } from "../src/lib/duel/tapLog";
+import { ASCEND_DISC_MIN, ascendDiscSize, ascendDrawSize } from "../src/puzzles/numberHunt";
+import type { NumberHuntPuzzleData, ReactionPuzzleData } from "../src/lib/duel/types";
+import { ascendTaps, flashTaps, type LegacyEntry } from "./speed-redesign-lib";
+
+let checks = 0;
+const failures: string[] = [];
+function ok(cond: unknown, label: string) {
+  checks++;
+  if (!cond) {
+    failures.push(label);
+    console.log(`FAIL ${label}`);
+  }
+}
+const stable = (v: unknown) => JSON.stringify(v);
+
+const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/speed-redesign-legacy.json.gz", import.meta.url))).toString()) as { entries: LegacyEntry[] };
+const LEVELS = ["easy", "normal", "hard", "expert"] as const;
+const games = [...new Set(fixture.entries.map((e) => e.game))];
+
+// 1. The legacy fixture regrades exactly.
+for (const game of games) {
+  const entries = fixture.entries.filter((e) => e.game === game);
+  let same = 0;
+  for (const e of entries) {
+    const g = gradeAnswer(e.puzzle as never, e.answer, e.msRemaining);
+    if (g.score === e.score && g.isCorrect === e.isCorrect && stable(g.extra ?? null) === stable(e.extra)) same++;
+    else console.log(`  ${game} ${e.level} seed ${e.seed}: ${e.score} → ${g.score}`);
+  }
+  ok(entries.length > 0 && same === entries.length, `${game}: ${same} of ${entries.length} recorded grades identical`);
+}
+
+// 2. The pin deals the stamps before.
+const stampKeys = (p: unknown) =>
+  Object.entries(p as Record<string, unknown>)
+    .filter(([k]) => /Rev$|Version$|^speedPar$|^level$/.test(k))
+    .map(([k, v]) => `${k}=${String(v)}`)
+    .sort()
+    .join(" ");
+const was = pinSpeedPreRedesign(true);
+try {
+  for (const game of games)
+    for (const level of LEVELS) {
+      const e = fixture.entries.find((x) => x.game === game && x.level === level);
+      if (!e) continue;
+      const p = withSeededRandom(e.seed * 101 + 3, () => generatePuzzle(game as never, level === "normal" ? {} : { level }));
+      ok(stampKeys(p) === stampKeys(e.puzzle), `${game} ${level}: the pin deals the recorded stamps (${stampKeys(p)})`);
+    }
+} finally {
+  pinSpeedPreRedesign(was);
+}
+
+// 3a. Flash tapRev 9.
+{
+  const deals = Array.from({ length: 60 }, (_, i) => withSeededRandom(i * 7 + 1, () => generatePuzzle("reaction", {})) as ReactionPuzzleData);
+  ok(deals.every((p) => p.tapRev === TAP_REV_FLASH_GALLERY), "Flash Normal deals tapRev 9");
+  const kinds = new Set(deals.flatMap((p) => p.decoys.map((d) => d.color)));
+  const allowed = new Set([...FLASH_V9_PLAIN, ...FLASH_V9_GOLD_LIKE]);
+  ok([...kinds].every((k) => allowed.has(k)), `Flash tapRev 9 deals only plain colours, amber and the word GOLD (${[...kinds].join(", ")})`);
+  ok(kinds.has("amber") && kinds.has("word"), "Flash tapRev 9 deals both gold-like kinds");
+  ok(deals.every((p) => p.decoys.length === 0 || FLASH_V9_PLAIN.includes(p.decoys[0]!.color)), "Flash tapRev 9's first trap is a plain colour");
+  ok(deals.every((p) => p.trapMs === FLASH_V9_NORMAL.trapMs), `Flash tapRev 9 Normal traps stay up ${FLASH_V9_NORMAL.trapMs} ms`);
+  const perGold = deals.reduce((a, p) => a + p.decoys.length / p.flashes.length, 0) / deals.length;
+  ok(perGold >= FLASH_V9_NORMAL.decoys[0] && perGold <= FLASH_V9_NORMAL.decoys[1], `Flash tapRev 9 Normal deals ${perGold.toFixed(2)} traps a gold`);
+  const old = fixture.entries.filter((e) => e.game === "reaction" && e.level === "normal").map((e) => e.puzzle as ReactionPuzzleData);
+  const oldPerGold = old.reduce((a, p) => a + p.decoys.length / p.flashes.length, 0) / Math.max(1, old.length);
+  ok(perGold > oldPerGold, `Flash tapRev 9 deals more traps a gold than tapRev 8 (${perGold.toFixed(2)} > ${oldPerGold.toFixed(2)})`);
+  // Traps never overlap a gold, and each gold's window is clear of its traps.
+  ok(deals.every((p) => p.decoys.every((d) => p.flashes.every((f) => d.at + (p.trapMs ?? 600) <= f || d.at >= f + 1_500))), "Flash tapRev 9: no trap overlaps a gold");
+  for (const level of ["easy", "hard", "expert"] as const) {
+    const lv = Array.from({ length: 20 }, (_, i) => withSeededRandom(i * 11 + 5, () => generatePuzzle("reaction", { level })) as ReactionPuzzleData);
+    ok(lv.every((p) => p.tapRev === TAP_REV_FLASH_GALLERY && p.decoys.every((d) => allowed.has(d.color))), `Flash ${level} deals tapRev 9 with tapRev 9's trap kinds`);
+    if (level === "easy") ok(lv.every((p) => p.decoys.every((d) => FLASH_V9_PLAIN.includes(d.color))), "Flash Easy deals plain colour traps only");
+  }
+  // Scoring is tapRev 8's: the same run on the same schedule scores the same on both stamps.
+  let same = 0;
+  for (const [i, p] of deals.entries()) {
+    const answer = encodeTapTimes(flashTaps(p, i + 1));
+    const a = gradeAnswer(p, answer, 0);
+    const b = gradeAnswer({ ...p, tapRev: 8 }, answer, 0);
+    if (a.score === b.score) same++;
+  }
+  ok(same === deals.length, `Flash tapRev 9 scores as tapRev 8 on the same runs (${same} of ${deals.length})`);
+  // A perfect run (every gold at 200 ms, no false start) reaches 200.
+  const p = deals[0]!;
+  const perfect = gradeAnswer(p, encodeTapTimes(p.flashes.map((f) => f + 200)), 0);
+  ok(perfect.score === 200, `Flash tapRev 9: a clean 200 ms run scores 200 (${perfect.score})`);
+  ok(replayFlash(p, p.decoys.map((d) => d.at + 50)).falseStarts > 0, "Flash tapRev 9: a tap on a trap is a false start");
+}
+
+// 3b. Ascend layoutRev 1.
+{
+  // The old layouts did overlap on the smallest board (why the stamp exists).
+  const old = fixture.entries.filter((e) => e.game === "numhunt").map((e) => e.puzzle as NumberHuntPuzzleData);
+  const oldOverlaps = old.filter((p) => p.layouts.some((l) => !ascendLayoutClear(l))).length;
+  ok(oldOverlaps > 0, `Ascend: the stamp before let discs crowd on the smallest board (${oldOverlaps} of ${old.length} recorded deals)`);
+  for (const level of LEVELS) {
+    const deals = Array.from({ length: level === "normal" ? 120 : 40 }, (_, i) => withSeededRandom(i * 13 + 2, () => generatePuzzle("numhunt", level === "normal" ? {} : { level })) as NumberHuntPuzzleData);
+    ok(deals.every((p) => p.layoutRev === ASCEND_LAYOUT_REV), `Ascend ${level} deals layoutRev 1`);
+    ok(deals.every((p) => p.layouts.every((l) => ascendLayoutClear(l))), `Ascend ${level}: every layout is proved clear (${deals.length} deals)`);
+    // Each pair of centres on the smallest board leaves room for the drawn discs (never touching), at every board size
+    // from the smallest up.
+    let worst = Infinity;
+    for (const p of deals)
+      for (const l of p.layouts)
+        for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) worst = Math.min(worst, ascendRefDistance(l[i]!, l[j]!));
+    const min = ascendMinPx(deals[0]!.spots.length);
+    ok(worst >= min, `Ascend ${level}: the closest pair is ${worst.toFixed(1)} px apart on ${ASCEND_V1_REF.w}×${ASCEND_V1_REF.h} (≥ ${min})`);
+    for (const [w, h] of [[ASCEND_V1_REF.w, ASCEND_V1_REF.h], [343, 470], [358, 600]] as const) {
+      const closest = (l: readonly { x: number; y: number }[]) => {
+        let c = Infinity;
+        for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) c = Math.min(c, Math.hypot(((l[i]!.x - l[j]!.x) / 100) * w, ((l[i]!.y - l[j]!.y) / 100) * h));
+        return c;
+      };
+      const drawnOk = deals.every((p) => p.layouts.every((l) => ascendDrawSize(l, w, h) >= 38 && ascendDrawSize(l, w, h) <= closest(l) - 2));
+      ok(drawnOk, `Ascend ${level}: discs drawn at least 38 px on a ${w}×${h} board, never wider than their gap`);
+    }
+    if (level === "normal") ok(deals.every((p) => p.layouts.every((l) => ascendDiscSize(l, ASCEND_V1_REF.w, ASCEND_V1_REF.h) >= ASCEND_DISC_MIN)), "Ascend Normal: the 44 px tap areas never overlap on the smallest board");
+    // The values, counts and reshuffles are the stamp before's: same numbers and as many layouts as before.
+    const was = pinSpeedPreRedesign(true);
+    const before = Array.from({ length: 10 }, (_, i) => withSeededRandom(i * 13 + 2, () => generatePuzzle("numhunt", level === "normal" ? {} : { level })) as NumberHuntPuzzleData);
+    pinSpeedPreRedesign(was);
+    ok(before.every((b, i) => b.layouts.length === deals[i]!.layouts.length && b.spots.map((x) => x.n).join() === deals[i]!.spots.map((x) => x.n).join()), `Ascend ${level}: the same numbers and reshuffles as the stamp before`);
+    // Scoring unchanged: the same run scores the same with or without the stamp.
+    let same = 0;
+    for (const [i, p] of deals.slice(0, 20).entries()) {
+      const taps = ascendTaps(p, i + 1);
+      const answer = encodeNumberTaps(taps);
+      const ms = Math.max(0, 60_000 - (taps[taps.length - 1]?.t ?? 0));
+      const { layoutRev: _drop, ...plain } = p;
+      if (gradeAnswer(p, answer, ms).score === gradeAnswer(plain as never, answer, ms).score) same++;
+    }
+    ok(same === 20, `Ascend ${level}: layoutRev 1 scores as before (${same} of 20 runs)`);
+  }
+}
+
+console.log(`\nspeed-redesign-check: ${checks - failures.length} of ${checks} passed`);
+if (failures.length) {
+  console.log(`FAIL ${failures.length} check(s)`);
+  process.exit(1);
+}

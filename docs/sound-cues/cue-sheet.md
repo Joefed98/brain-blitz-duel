@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 984 | 1021 |
+| game event | 37 | 0 | 986 | 1023 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
-| UI tap | 3 | 0 | 62 | 65 |
+| UI tap | 3 | 0 | 65 | 68 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1611 | 1815 |
+| **all** | 203 | 1 | 1616 | 1820 |
 
 ## Silent and placeholder cues
 
@@ -1493,6 +1493,8 @@ Grouped by game or screen.
 | `numhunt.wrong` | Ascend: A wrong tap: a dull knock on that disc [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.wrong` | 150 | fail sting | `numhunt.wrong` |
 | `numhunt.warn` | Ascend: One second before the discs move: a small brass bell [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.warn` | 900 | game event | `numhunt.warn` |
 | `numhunt.shuffle` | Ascend: The discs gliding to their new places: a whoosh [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.shuffle` | 320 | game event | `numhunt.shuffle` |
+| `numhunt.ignite` | The win: the numbers ignite in order, lowest first [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `numhunt.ignite` | 200 | game event | `numhunt.ignite` |
+| `numhunt.lossPulse` | The loss at the buzzer: the numbers not found pulse red [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `numhunt.lossPulse` | 200 | game event | `numhunt.lossPulse` |
 | `music.numhunt` | Ascend round bed: music_speed_2 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_2` (shared) | 60000 | music | `music_speed_numhunt` |
 
 ### Bang On
@@ -1545,6 +1547,9 @@ Grouped by game or screen.
 | `reaction.wrong` | Flash: A tap on a decoy or the dark screen: a short muted buzz [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `reaction.wrong` | 140 | UI tap | `reaction.wrong` |
 | `reaction.done` | Flash: Done: every flash settled [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `reaction.done` | 600 | UI tap | `reaction.done` |
 | `reaction.bar` | Flash: Reveal: each flash's bar dropping in, pitched up bar by bar [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `reaction.bar` | 70 | UI tap | `reaction.bar` |
+| `reaction.goldBurst` | The stage bursts into gold (once per gold) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.goldBurst` | 80 | UI tap | `reaction.goldBurst` |
+| `reaction.lightning` | The clean run's finish: the lightning strike with the average [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.lightning` | 80 | UI tap | `reaction.lightning` |
+| `reaction.freeze` | The false-start loss: the screen freezes red [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.freeze` | 80 | UI tap | `reaction.freeze` |
 | `music.reaction` | Flash round bed: music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_reaction` |
 
 ### Pull!
@@ -4519,6 +4524,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reaction.wrong` | effects | `reaction.wrong` | 198 |
 | `reaction.done` | effects | `reaction.done` | 1000 |
 | `reaction.bar` | effects | `reaction.bar` | 70 |
+| `reaction.goldBurst` | effects | `reaction.goldBurst` | 363 |
+| `reaction.lightning` | effects | `reaction.lightning` | 1000 |
+| `reaction.freeze` | effects | `reaction.freeze` | 198 |
+| `numhunt.ignite` | effects | `numhunt.ignite` | 363 |
+| `numhunt.lossPulse` | effects | `numhunt.lossPulse` | 857 |
 | `numhunt.note-low` | effects | `numhunt.note-low` | 288 |
 | `numhunt.note-mid` | effects | `numhunt.note-mid` | 288 |
 | `numhunt.note-high` | effects | `numhunt.note-high` | 288 |

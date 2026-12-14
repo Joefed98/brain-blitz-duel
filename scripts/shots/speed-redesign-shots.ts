@@ -1,0 +1,322 @@
+/**
+ * Review frames for the Speed redesign (14 Dec 2026, Joe's gallery #718): each Speed game at Easy and Expert, and its
+ * moments and finishes, at 375×667 and 390×844, on the practice screen of the check harness. The same deals (seeded,
+ * or scripted so a moment can be caught on cue) in any tree, so #729's head in a worktree draws TODAY and the branch AFTER:
+ *
+ *   bun scripts/shots/speed-redesign-shots.ts --out=<dir> --tag=today|after [games…]
+ *   python3 -I scripts/shots/speed-redesign-sheet.py <today dir> <after dir> <out dir> [games…]
+ *
+ * Frames are <out>/<game>-<scene>-<w>x<h>-<tag>.png. A tool, not a check.
+ */
+import { existsSync, mkdirSync } from "node:fs";
+import type { Browser, Page } from "playwright";
+
+import { chainBoardIndex, chainRequiredAt, chainRules, chainTapVerdict, replayChain } from "../../src/lib/duel/chain";
+import { generatePuzzle } from "../../src/lib/duel/generate.server";
+import { withSeededRandom } from "../../src/lib/duel/random";
+import { splitPuzzle } from "../../src/lib/duel/secrets";
+import { startSafeAreaServer } from "../safe-area-server";
+import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "../theme-screens";
+
+const args = process.argv.slice(2);
+const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const OUT = opt("out") ?? ".shots/speed-redesign";
+const TAG = opt("tag") ?? "after";
+const AFTER = TAG !== "today";
+const named = args.filter((a) => !a.startsWith("--"));
+const SIZES: [number, number][] = [
+  [375, 667],
+  [390, 844],
+];
+mkdirSync(OUT, { recursive: true });
+const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
+if (!CHROMIUM) throw new Error("no Chromium");
+
+export interface Scene {
+  name: string;
+  /** The puzzle's public half: a seeded deal at a level, or a scripted one. */
+  puzzle: () => unknown;
+  /** Plays up to the frame; the screenshot follows. */
+  act: (page: Page, full: Record<string, unknown>) => Promise<void>;
+  /** Only in the after tree. */
+  afterOnly?: boolean;
+}
+
+const dealt = (game: string, level: string) => () => withSeededRandom(41, () => generatePuzzle(game as never, level === "normal" ? {} : { level: level as never }));
+const tapArena = async (page: Page, selector: string) => {
+  const box = await page.locator(selector).first().boundingBox();
+  if (box) await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
+
+// ---------------------------------------------------------------- Flash
+const FLASH = '[aria-label="Reaction area"]';
+const flashRev = AFTER ? 9 : 8;
+const flashGold = async (page: Page) => page.locator(`${FLASH}[data-flash-cue="gold"]`).waitFor({ timeout: 20_000 });
+/** The board's own finish (the redesign), caught while it plays; today's run ends on its "Done" frame. */
+const flashFinish = async (page: Page) => {
+  const hit = await page.locator(`${FLASH}[data-flash-finish]`).waitFor({ timeout: 4_000 }).then(() => true, () => false);
+  await page.waitForTimeout(hit ? 450 : 0);
+};
+const flashScenes: Scene[] = [
+  ...(["easy", "expert"] as const).map((level) => ({
+    name: level,
+    puzzle: dealt("reaction", level),
+    act: async (page: Page) => {
+      await flashGold(page);
+      await page.waitForTimeout(190);
+      await tapArena(page, FLASH);
+      await page.waitForTimeout(260);
+    },
+  })),
+  {
+    name: "trap-amber",
+    afterOnly: true,
+    puzzle: () => ({ type: "reaction", tapRev: flashRev, trapMs: 3_000, flashes: [12_000], decoys: [{ at: 900, color: "amber" }] }),
+    act: async (page: Page) => {
+      await page.locator(`${FLASH}[data-flash-decoy-kind="amber"]`).waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
+    name: "trap-word",
+    afterOnly: true,
+    puzzle: () => ({ type: "reaction", tapRev: flashRev, trapMs: 3_000, flashes: [12_000], decoys: [{ at: 900, color: "word" }] }),
+    act: async (page: Page) => {
+      await page.locator(`${FLASH}[data-flash-decoy-kind="word"]`).waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(300);
+    },
+  },
+  {
+    name: "win",
+    puzzle: () => ({ type: "reaction", tapRev: flashRev, flashes: [1_200, 2_700, 4_200], decoys: [{ at: 2_000, color: "teal" }] }),
+    act: async (page: Page) => {
+      for (const ms of [214, 187, 203]) {
+        await flashGold(page);
+        await page.waitForTimeout(ms - 40);
+        await tapArena(page, FLASH);
+        await page.waitForTimeout(400);
+      }
+      await flashFinish(page);
+    },
+  },
+  {
+    name: "loss",
+    puzzle: () => ({ type: "reaction", tapRev: flashRev, flashes: [1_200, 3_200], decoys: [] }),
+    act: async (page: Page) => {
+      await flashGold(page);
+      await page.waitForTimeout(200);
+      await tapArena(page, FLASH);
+      // About 1.75 s after the first gold showed: a false start some 250 ms before the second.
+      await page.waitForTimeout(1_500);
+      await tapArena(page, FLASH);
+      await flashGold(page);
+      await page.waitForTimeout(220);
+      await tapArena(page, FLASH);
+      await flashFinish(page);
+    },
+  },
+];
+
+// ---------------------------------------------------------------- Ascend
+const ascendOrder = async (page: Page, count: number) => {
+  const labels = await page.locator("[aria-label^='Circle ']").evaluateAll((els) => els.map((e) => Number(e.getAttribute("aria-label")!.slice(7))));
+  const desc = await page.evaluate(() => Boolean(document.querySelector("[data-goal-line]")?.textContent?.match(/highest to lowest|largest first/i)));
+  const order = [...labels].sort((a, b) => (desc ? b - a : a - b)).slice(0, count);
+  for (const n of order) {
+    // On the disc itself (stage 12's driver): a disc sliding mid-press never sends the press to its neighbour.
+    await page.locator(`[data-game-stage] button[aria-label='Circle ${n}']`).first().dispatchEvent("click", undefined, { timeout: 5_000 });
+    await page.waitForTimeout(90);
+  }
+};
+/** The round's own clock has started (the 3-2-1 is over): the frame's figure or the board takes taps. */
+const roundLive = async (page: Page) => {
+  await page.locator("[data-round-intro], [data-countdown]").first().waitFor({ state: "detached", timeout: 8_000 }).catch(() => undefined);
+  await page.waitForTimeout(3_300);
+};
+const ascendScenes: Scene[] = [
+  ...(["easy", "expert"] as const).map((level) => ({
+    name: level,
+    puzzle: dealt("numhunt", level),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await ascendOrder(page, 5);
+      await page.waitForTimeout(500);
+    },
+  })),
+  {
+    name: "win",
+    puzzle: dealt("numhunt", "easy"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await ascendOrder(page, 16);
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "loss",
+    puzzle: () => ({ ...(dealt("numhunt", "easy")() as object), timeLimitMs: 9_000 }),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await ascendOrder(page, 6);
+      // The buzzer: the board's loss (the redesign's, or the frame's default today) before the reveal.
+      await page.locator("[data-round-layout][data-board-finish]").waitFor({ timeout: 12_000 });
+      await page.waitForTimeout(500);
+    },
+  },
+];
+
+// ---------------------------------------------------------------- Don't Break the Chain
+type Full = Record<string, unknown>;
+/** Each link's right charm, from the game's own rules (stage 12's driver, drivers/speed.ts). */
+function chainPath(p: Full): number[] {
+  const P = p as never;
+  const taps: { node: number; t: number }[] = [];
+  for (let k = 0; k < chainRules(P).length; k++) {
+    const replay = replayChain(P, { taps, reason: "timer" });
+    const board = ((p.boards as unknown[][])[chainBoardIndex(replay.links, P)] ?? []) as unknown[];
+    if (!chainRequiredAt(P, replay.links)) break;
+    const node = board.findIndex((_, i) => chainTapVerdict(P, replay, { node: i, t: (k + 1) * 150 }) === "ok");
+    if (node < 0) break;
+    taps.push({ node, t: (k + 1) * 150 });
+  }
+  return taps.map((t) => t.node);
+}
+/** A charm that is wrong for link k+1 (after the first k right ones). */
+function chainWrong(p: Full, path: number[], k: number): number {
+  const P = p as never;
+  const taps = path.slice(0, k).map((node, i) => ({ node, t: (i + 1) * 150 }));
+  const replay = replayChain(P, { taps, reason: "timer" });
+  const board = ((p.boards as unknown[][])[chainBoardIndex(replay.links, P)] ?? []) as unknown[];
+  return board.findIndex((_, i) => chainTapVerdict(P, replay, { node: i, t: (k + 1) * 150 }) !== "ok");
+}
+const pressCharm = (page: Page, node: number) =>
+  page.evaluate((node) => {
+    const el = document.querySelector<HTMLElement>(`[data-game-stage] [data-pointer-index="${node}"]`);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const at = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, pointerId: 1, isPrimary: true, pointerType: "touch" };
+    el.dispatchEvent(new PointerEvent("pointerdown", at));
+    el.dispatchEvent(new PointerEvent("pointerup", at));
+  }, node);
+const playChain = async (page: Page, path: number[], to: number) => {
+  for (let k = 0; k < Math.min(to, path.length); k++) {
+    await pressCharm(page, path[k]!);
+    await page.waitForTimeout(230);
+  }
+};
+const chainScenes: Scene[] = [
+  ...(["easy", "expert"] as const).map((level) => ({
+    name: level,
+    puzzle: dealt("chain", level),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      await playChain(page, chainPath(full), 9);
+      await page.waitForTimeout(300);
+    },
+  })),
+  {
+    name: "reverse",
+    puzzle: dealt("chain", "normal"),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      // Up to the reversal (link 21 on Normal), caught mid-sweep.
+      await playChain(page, chainPath(full), 21);
+      await page.waitForTimeout(AFTER ? 420 : 300);
+    },
+  },
+  {
+    name: "win",
+    puzzle: dealt("chain", "easy"),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      await playChain(page, chainPath(full), 999);
+      await page.waitForTimeout(700);
+    },
+  },
+  {
+    name: "loss",
+    puzzle: dealt("chain", "easy"),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      const path = chainPath(full);
+      await playChain(page, path, 8);
+      await pressCharm(page, chainWrong(full, path, 8));
+      await page.waitForTimeout(500);
+    },
+  },
+];
+
+export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes };
+
+const GAMES = named.length ? named : Object.keys(SCENES);
+const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-speed-shots-${TAG}`, buildId: `speed-shots-${TAG}` });
+fixThemeClock();
+const { chromium } = await import("playwright");
+const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
+
+async function open(game: string, pub: unknown, w: number, h: number): Promise<{ page: Page; close: () => Promise<void> }> {
+  const { context, page } = await openThemeScreen(
+    browser,
+    server.origin,
+    {
+      name: game,
+      mode: "practice",
+      search: { page: game },
+      plain: true,
+      go: async (p) => {
+        await p.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
+        await p.locator("[data-game-stage]").waitFor({ timeout: 30_000 });
+      },
+    },
+    { name: `${w}x${h}`, w, h, scale: 2 },
+    async (ctx) => {
+      await ctx.addInitScript(
+        ([g, p]) => {
+          let held: { puzzles?: Record<string, unknown> } | undefined;
+          Object.defineProperty(window, "__harness", {
+            configurable: true,
+            get: () => held,
+            set: (v) => {
+              held = v;
+              if (held?.puzzles) held.puzzles[g as string] = p;
+            },
+          });
+        },
+        [game, pub] as const,
+      );
+    },
+  );
+  return { page, close: () => context.close() };
+}
+
+for (const game of GAMES) {
+  for (const scene of SCENES[game] ?? []) {
+    if (scene.afterOnly && !AFTER) continue;
+    const only = args.find((a) => a.startsWith("--scene="))?.slice(8);
+    if (only && only !== scene.name) continue;
+    const raw = scene.puzzle() as Record<string, unknown>;
+    const pub = "seed" in raw || "decoys" in raw || "type" in raw ? (splitPuzzle(raw as never).pub ?? raw) : raw;
+    for (const [w, h] of SIZES) {
+      try {
+        const { page, close } = await open(game, pub, w, h);
+        await scene.act(page, raw);
+        if (args.includes("--probe"))
+          console.log(
+            await page.evaluate(() => {
+              const l = document.querySelector("[data-round-layout]");
+              const b = document.querySelector("[data-figure-slot-box]");
+              return JSON.stringify({ slot: l?.getAttribute("data-figure-slot"), hidden: (b as HTMLElement | null)?.hidden, html: b?.outerHTML.slice(0, 300), room: document.querySelector("[data-figure-room]") !== null, rect: b?.getBoundingClientRect(), region: document.querySelector("[data-figure-region], [data-play-region]")?.getBoundingClientRect(), arena: document.querySelector("[data-game-arena]")?.getBoundingClientRect(), kids: Array.from(document.querySelector("[data-game-stage] [data-stage-column]")?.children ?? []).map((k) => [k.tagName, k.className.toString().slice(0, 40), Math.round(k.getBoundingClientRect().top), Math.round(k.getBoundingClientRect().bottom)]), placed: (() => { const e = document.querySelector("[data-frame-placed], [data-frame-pending]"); return e ? [e.getAttribute("data-frame-placed"), Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().bottom)] : null; })(), wrap: (() => { const e = document.querySelector("[data-flash-v9], [data-polish=numhunt]"); return e ? [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().bottom), getComputedStyle(e).paddingTop] : null; })(), layoutAttrs: Array.from(l?.attributes ?? []).map((a) => a.name + "=" + a.value) });
+            }),
+          );
+        await page.screenshot({ path: `${OUT}/${game}-${scene.name}-${w}x${h}-${TAG}.png` });
+        await close();
+        console.log(`${game} ${scene.name} ${w}x${h}`);
+      } catch (e) {
+        console.log(`${game} ${scene.name} ${w}x${h}: ${String((e as Error).message).split("\n")[0]}`);
+      }
+    }
+  }
+}
+await browser.close();
+await server.close();
+process.exit(0);

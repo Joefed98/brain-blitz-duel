@@ -1,3 +1,4 @@
+import { speedPreRedesignPinned } from "./speedRedesign";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -524,7 +525,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Only a full gold screen", detail: "counts: the rest are traps." },
         { action: "Don’t guess:", detail: "early taps are false starts." },
         { action: "Steady hand:", detail: "every reaction close together scores extra." },
-        { action: "Traps:", detail: "teal, red or blue; light orange; a gold border only; the word GOLD on a dark screen; half the screen gold.", helpOnly: true },
+        // The Speed redesign (14 Dec 2026, tapRev 9): fewer trap kinds, more of them and faster.
+        speedPreRedesignPinned()
+          ? { action: "Traps:", detail: "teal, red or blue; light orange; a gold border only; the word GOLD on a dark screen; half the screen gold.", helpOnly: true }
+          : { action: "Traps:", detail: "teal, red or blue; amber, the nearest colour to gold; the word GOLD on the black. More of them, and quicker.", helpOnly: true },
         { action: "False starts:", detail: "a tap on a trap or the dark screen, or within 0.1 s of the gold (too fast to be real).", helpOnly: true },
         { action: "Levels:", detail: "Easy 5 golds, the first with no trap before it, plain traps only; Hard 8 golds, 3 or 4 quick traps before each, most of them gold-like; Expert 9 golds, 6 to 8 fast traps before each, and the gold shows for 0.6 seconds.", helpOnly: true },
       ],

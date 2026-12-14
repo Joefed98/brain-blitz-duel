@@ -10,6 +10,7 @@ import { playCueSlot } from "@/lib/sound";
 
 import { serverNow } from "@/lib/duel/clock";
 import { pick, randInt, shuffled } from "@/lib/duel/random";
+import { FLASH_ONE_RULE, FLASH_V9_GOLD_LIKE, FLASH_V9_NORMAL, FLASH_V9_PLAIN, TAP_REV_FLASH_GALLERY, speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 import {
   FLASH_FASTEST_MS,
   TAP_LOG_MAX,
@@ -52,6 +53,8 @@ import type { PuzzleData } from "@/lib/duel/types";
 import type { FlashLevel } from "@/lib/levels/speedLevels";
 import { AFTER_BEAT_FINISH_MS, BEAT_CLEAR_MS, FinishTally, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { claimFinishMoment } from "@/lib/fx/finishMoment";
 
 const DECOY_COLOURS = REACTION_PLAIN_DECOYS;
 
@@ -87,6 +90,8 @@ function dealDecoyKinds(count: number, level?: FlashLevel): ReactionDecoyColour[
  * they fit, and on Expert the gold's shorter window stamped as `flashMs`. Normal (no level) deals exactly as before.
  */
 export function buildReaction(level?: FlashLevel): ReactionPuzzleData {
+  // The Speed redesign (14 Dec 2026, speedRedesign.ts): tapRev 9 where today's deal is tapRev 7 (then D3's 8).
+  if (!speedPreRedesignPinned() && dealtTapRev("reaction") === TAP_REV_PER_ITEM) return buildReactionV9(level);
   const flashCount = level ? randInt(level.flashes[0], level.flashes[1]) : randInt(REACTION_MIN_FLASHES, REACTION_MAX_FLASHES);
   const windowMs = level?.flashMs ?? REACTION_FLASH_MS;
   let flashes: number[] = [];
@@ -149,6 +154,69 @@ export function buildReaction(level?: FlashLevel): ReactionPuzzleData {
   };
 }
 
+/**
+ * Flash tapRev 9 (the Speed redesign, speedRedesign.ts): the same gold schedule rules, with tapRev 9's trap kinds (plain
+ * colours, amber and the word GOLD) and, at Normal, more traps closer together and shorter. A level keeps its own
+ * counts and timing (Joe tunes the levels) and its share of gold-like traps, drawn from tapRev 9's two kinds.
+ */
+function buildReactionV9(level?: FlashLevel): ReactionPuzzleData {
+  const flashCount = level ? randInt(level.flashes[0], level.flashes[1]) : randInt(REACTION_MIN_FLASHES, REACTION_MAX_FLASHES);
+  const windowMs = level?.flashMs ?? REACTION_FLASH_MS;
+  const firstGold = level?.firstGold ?? [4_000, 7_000];
+  const goldGap = level?.goldGap ?? [5_000, 8_000];
+  const lead = level?.lead ?? FLASH_V9_NORMAL.lead;
+  const trapGap = level?.trapGap ?? FLASH_V9_NORMAL.trapGap;
+  const range = level?.decoys ?? FLASH_V9_NORMAL.decoys;
+  const trapMs = level?.trapMs ?? FLASH_V9_NORMAL.trapMs;
+  let flashes: number[] = [];
+  let at: number[] = [];
+  for (let attempt = 0; attempt < 1_000 && flashes.length === 0; attempt++) {
+    const list = [randInt(firstGold[0], firstGold[1])];
+    while (list.length < flashCount) list.push(list[list.length - 1]! + randInt(goldGap[0], goldGap[1]));
+    if (list[list.length - 1]! + windowMs > REACTION_ROUND_MS - 500) continue;
+    const times: number[] = [];
+    let valid = true;
+    for (let i = 0; i < list.length && valid; i++) {
+      const segmentStart = i === 0 ? 0 : list[i - 1]! + windowMs;
+      const count = level && i === 0 && level.firstClear ? 0 : randInt(range[0], range[1]);
+      let cursor = list[i]! - randInt(lead[0], lead[1]);
+      const backwards: number[] = [];
+      for (let n = 0; n < count; n++) {
+        if (cursor < segmentStart + 250) {
+          valid = false;
+          break;
+        }
+        backwards.push(cursor);
+        cursor -= randInt(trapGap[0], trapGap[1]);
+      }
+      times.push(...backwards.reverse());
+    }
+    if (!valid) continue;
+    flashes = list;
+    at = times.sort((a, b) => a - b);
+  }
+  if (flashes.length === 0) {
+    flashes = Array.from({ length: flashCount }, (_, index) => 6_000 + index * 7_000);
+    at = flashes.flatMap((f) => [f - 2_400, f - 1_200]);
+  }
+  const goldLike = level ? level.goldLike : FLASH_V9_NORMAL.goldLike;
+  // The first trap is always a plain colour; a level with no gold-like share deals plain colours only.
+  const decoys = at.map((t, i) => ({
+    at: t,
+    color: i > 0 && goldLike > 0 && randInt(1, 100) <= Math.round(goldLike * 100) ? pick(FLASH_V9_GOLD_LIKE) : pick(FLASH_V9_PLAIN),
+  }));
+  return {
+    type: "reaction",
+    flashes,
+    decoys,
+    tapRev: TAP_REV_FLASH_GALLERY,
+    ...(windowMs !== REACTION_FLASH_MS ? { flashMs: windowMs } : {}),
+    ...(trapMs !== REACTION_DECOY_MS ? { trapMs } : {}),
+    ...(level?.curve ? { flashCurve: level.curve.map(([ms, pts]) => [ms, pts] as [number, number]) } : {}),
+    ...(level?.free ? { flashFree: level.free } : {}),
+  };
+}
+
 export function reactionAverage(times: number[], falseStarts: number, flashCount = times.length): number {
   const count = Math.max(1, flashCount);
   void falseStarts;
@@ -188,7 +256,10 @@ function IntroExample() {
         </span>
       </div>
       <p className="text-center text-xs text-muted-foreground">
-        Traps: teal, red or blue, light orange, a gold border, the word GOLD, half the screen gold. Tapping a trap, a
+        {speedPreRedesignPinned()
+          ? "Traps: teal, red or blue, light orange, a gold border, the word GOLD, half the screen gold."
+          : `${FLASH_ONE_RULE}. Traps: teal, red or blue, amber, the word GOLD on the black.`}{" "}
+        Tapping a trap, a
         dark screen, or within {FLASH_FASTEST_MS} ms of the gold is a false start: −8 each for the first two, −11 each
         after that. Score: {roundMaxFor("reaction")} at {liveFlashCurve()[0]![0]} ms average with a steady hand (every reaction
         close together), {knots(liveFlashCurve(), liveFlashCurveAt()[0])} at {liveFlashCurveAt()[0]} ms, {knots(liveFlashCurve(), liveFlashCurveAt()[1])} at {liveFlashCurveAt()[1]} ms; a missed flash counts 1,200 ms.
@@ -464,6 +535,199 @@ function ReactionArena({
   );
 }
 
+/**
+ * Flash tapRev 9's stage (the Speed redesign, Joe's gallery #718 round 2): a black stage edge to edge that bursts into
+ * gold; the reaction slams up huge on the gold after each tap; the one rule always on screen; the running average is the
+ * frame's one big figure. The finish is in the world: a lightning strike with the average when the run ends clean, or
+ * the screen frozen red on the false start (how early it was). Display only: the round clock never stops.
+ */
+type FlashFinish = "win" | "loss" | null;
+
+function FlashGalleryArena({
+  live,
+  decoyKind,
+  lastShown,
+  onTap,
+  inactive,
+  done,
+  times,
+  falseStarts,
+  flashes,
+  decoys,
+  taps,
+  outcomes,
+  runKey,
+}: {
+  live: boolean;
+  decoyKind: ReactionDecoyColour | null;
+  lastShown: { text: string; bad: boolean; speed?: "gold" | "fast" | "slow" | undefined } | null;
+  onTap: () => void;
+  inactive: boolean;
+  done: boolean;
+  times: readonly (number | null)[];
+  falseStarts: number;
+  flashes: readonly number[];
+  decoys: readonly { at: number; color: ReactionDecoyColour }[];
+  taps: readonly number[];
+  outcomes: readonly string[];
+  runKey: string;
+}) {
+  const arenaRef = useRef<HTMLButtonElement | null>(null);
+  const [ripple, setRipple] = useState<{ x: number; y: number; id: number } | null>(null);
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => setTimedOut(false), [runKey]);
+  const hits = times.filter((v): v is number => v !== null && v < REACTION_MISS_MS);
+  const average = hits.length ? Math.round(hits.reduce((a, b) => a + b, 0) / hits.length) : null;
+  const finish: FlashFinish = done ? (falseStarts > 0 ? "loss" : "win") : timedOut ? "loss" : null;
+  const early = flashEarly(taps, outcomes, flashes, decoys);
+  // The frame's one big figure: the running average (no flash count before the end), then the golds caught.
+  useFrameFigure(
+    finish === "win"
+      ? { value: hits.length, label: "Golds", of: times.length, unit: "golds" }
+      : { value: average ?? "—", label: "Average", unit: "ms avg" },
+  );
+  useBoardFinish({
+    // The lightning (or the freeze) is the finish: no shared tally drawn after it.
+    replacesTally: true,
+    win: ({ reduced }) => (reduced ? 240 : FLASH_FINISH_MS),
+    loss: ({ reduced }) => {
+      setTimedOut(true);
+      return reduced ? 240 : FLASH_FINISH_MS;
+    },
+  });
+  // The gold appearing: its own burst sound; the finish: lightning and sparks, or the freeze.
+  const wasLive = useRef(false);
+  useEffect(() => {
+    if (live && !wasLive.current) playCueSlot("reaction.goldBurst");
+    wasLive.current = live;
+  }, [live]);
+  const played = useRef("");
+  useEffect(() => {
+    if (!finish || played.current === runKey + finish) return;
+    played.current = runKey + finish;
+    // The finish is the round's moment: the shared "Final tally" steps aside for it (one finish a round).
+    claimFinishMoment("reaction", FLASH_FINISH_MS);
+    if (finish === "win") {
+      playCueSlot("reaction.lightning");
+      gameFx("win", arenaRef.current?.querySelector("[data-flash-finish-figure]") ?? arenaRef.current, { silent: true });
+    } else {
+      playCueSlot("reaction.freeze");
+      gameFx("wrong", arenaRef.current, { silent: true });
+    }
+  }, [finish, runKey]);
+  const cue = finish ? "finish" : live ? "gold" : lastShown && !lastShown.bad ? "hit" : decoyKind ? "trap" : "idle";
+  const trap = !live && !finish ? decoyKind : null;
+  return (
+    <div data-polish="reaction" data-flash-v9="" data-stage-column="3" className="flash9 relative flex min-h-0 flex-1 flex-col">
+      <button
+        type="button"
+        aria-label="Reaction area"
+        ref={arenaRef}
+        onPointerDown={(event) => {
+          const wasInactive = inactive;
+          onTap();
+          if (wasInactive) return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          setRipple({ x: event.clientX - rect.left, y: event.clientY - rect.top, id: event.timeStamp });
+        }}
+        data-flash-cue={cue}
+        data-flash-decoy-kind={trap ?? undefined}
+        data-flash-finish={finish ?? undefined}
+        data-game-arena="tall"
+        className="flash-arena flash9-stage relative flex min-h-64 w-full flex-1 flex-col items-center justify-center overflow-hidden"
+      >
+        <span aria-hidden="true" className="flash9-rays" />
+        {!finish ? (
+          <span aria-hidden="true" className="flash9-pips">
+            {times.map((v, i) => (
+              <i key={i} data-on={v !== null && v < REACTION_MISS_MS ? "" : undefined} data-miss={v !== null && v >= REACTION_MISS_MS ? "" : undefined} />
+            ))}
+          </span>
+        ) : null}
+        {ripple && <span key={ripple.id} aria-hidden="true" className="reaction-tap-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
+        <span className="flash9-center">
+          {trap === "word" ? (
+          <span aria-hidden="true" data-flash-decoy="word" className="flash9-word">
+            GOLD
+          </span>
+        ) : null}
+        {finish === "win" ? (
+          <span className="flash9-finish" data-flash-finish-figure="">
+            <svg className="flash9-bolt" viewBox="0 0 60 160" aria-hidden="true">
+              <path d="M34 0 L18 70 L32 70 L14 160 L48 58 L33 58 L44 0 Z" />
+            </svg>
+            <span className="flash9-finish-label">Average reaction</span>
+            <span className="flash9-big">{average ?? "—"}</span>
+            <span className="flash9-unit">ms</span>
+            <span className="flash9-chips">
+              {times.map((v, i) => (
+                <span key={i} className="flash9-chip" data-miss={v === null || v >= REACTION_MISS_MS ? "" : undefined}>
+                  {v === null || v >= REACTION_MISS_MS ? "Miss" : v}
+                </span>
+              ))}
+            </span>
+          </span>
+        ) : finish === "loss" ? (
+          <span className="flash9-finish" data-flash-finish-figure="">
+            <span className="flash9-finish-title">{early ? "Too early" : "Time"}</span>
+            {early?.ms !== undefined ? (
+              <>
+                <span className="flash9-big">{early.ms}</span>
+                <span className="flash9-unit">ms before the gold</span>
+              </>
+            ) : early ? (
+              <span className="flash9-unit">{early.where}</span>
+            ) : (
+              <span className="flash9-unit">The round ran out</span>
+            )}
+            {early ? <span className="flash9-finish-note">The screen froze on your false start</span> : null}
+          </span>
+        ) : lastShown ? (
+          <span key={lastShown.text} data-flash-speed={lastShown.bad ? undefined : lastShown.speed} className="flash9-readout" data-bad={lastShown.bad ? "" : undefined}>
+            {lastShown.bad ? (
+              <span className="flash9-false">{lastShown.text}</span>
+            ) : (
+              <>
+                <span className="flash9-big">{lastShown.text.replace(/ ms$/, "")}</span>
+                <span className="flash9-unit">ms</span>
+              </>
+            )}
+          </span>
+        ) : null}
+        </span>
+        {!finish ? <span className="flash9-rule">{FLASH_ONE_RULE}</span> : null}
+      </button>
+    </div>
+  );
+}
+
+/** How long Flash's own finish runs before the tally and the reveal (ms). */
+export const FLASH_FINISH_MS = 1_400;
+
+/**
+ * The false start the loss freezes on: the one closest before a gold ("142 ms before the gold"), else (a false start
+ * after the last gold) the last one and what was on screen ("On the amber screen"). Null with no false start.
+ */
+export function flashEarly(
+  taps: readonly number[],
+  outcomes: readonly string[],
+  flashes: readonly number[],
+  decoys: readonly { at: number; color: ReactionDecoyColour }[],
+): { ms?: number; where: string } | null {
+  const falses = taps.filter((_, i) => outcomes[i] === "false");
+  if (!falses.length) return null;
+  let best: number | null = null;
+  for (const t of falses) {
+    const next = flashes.find((f) => f > t);
+    if (next !== undefined && (best === null || next - t < best)) best = next - t;
+  }
+  if (best !== null) return { ms: best, where: "" };
+  const last = falses[falses.length - 1]!;
+  const trap = decoys.find((d) => last >= d.at && last < d.at + 1_000);
+  const where = !trap ? "On the dark screen" : trap.color === "word" ? "On the word GOLD" : trap.color === "amber" ? "On the amber screen" : `On the ${trap.color} screen`;
+  return { where };
+}
+
 /** Flash's finish picture: each flash's reaction as a point (faster higher), the best one gold, misses as hollow rings. */
 function SparkLine({ times, best }: { times: readonly (number | null)[]; best: number | null }) {
   const w = 280;
@@ -546,6 +810,8 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   useEffect(() => {
     if (!replay.done || doneKey.current === key || flashes.length === 0) return;
     doneKey.current = key;
+    // tapRev 9 (the Speed redesign): the in-world finish plays its own sound in place of the Done moment.
+    if (tapRevOf(puzzle) >= TAP_REV_FLASH_GALLERY) return;
     playCueSlot("reaction.done");
     gameFx("win", document.querySelector("[data-flash-done]"), { silent: true, noHaptic: true });
   }, [replay.done, key, flashes.length]);
@@ -592,6 +858,26 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
       setLastShown({ text: "False start", until: stamp + 900, bad: true });
     }
   };
+
+  if (tapRevOf(puzzle) >= TAP_REV_FLASH_GALLERY) {
+    return (
+      <FlashGalleryArena
+        live={liveIndex >= 0}
+        decoyKind={decoy?.color ?? null}
+        lastShown={lastShown && t < lastShown.until ? lastShown : null}
+        onTap={handleTap}
+        inactive={locked || replay.done}
+        done={replay.done}
+        times={replay.times}
+        falseStarts={Math.max(0, replay.falseStarts - flashFreeOf(puzzle))}
+        flashes={flashes}
+        decoys={decoys}
+        taps={taps.current}
+        outcomes={replay.outcomes}
+        runKey={key}
+      />
+    );
+  }
 
   return (
     <ReactionArena
