@@ -28,6 +28,24 @@
   .bd-case { display: block; touch-action: manipulation; }
   .bd-stage { position: relative; }
   .bd-flash { position: absolute; inset: -40px; pointer-events: none; background: radial-gradient(closest-side, rgb(255 250 235 / 0.95), rgb(255 190 120 / 0.6) 55%, transparent); opacity: 0; }
+  /* round 3: the How to play key ("?"), a sheet over the game explaining every clue icon */
+  .bd-scrim { position: fixed; inset: 0; background: rgb(4 6 12 / 0.62); z-index: 20; display: flex; align-items: flex-end; }
+  .bd-key { width: 100%; max-height: calc(100% - 24px); overflow: auto; background: var(--jz-surface); border-radius: var(--jz-radius-sheet) var(--jz-radius-sheet) 0 0;
+    box-shadow: 0 -10px 30px rgb(0 0 0 / 0.5); padding: 8px 14px calc(14px + env(safe-area-inset-bottom)); font-family: var(--jz-font); color: var(--jz-text); }
+  .bd-key .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--jz-surface-3); margin: 0 auto 8px; }
+  .bd-key h2 { margin: 0 0 2px; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; }
+  .bd-key h2 button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--jz-text-2); font-size: 22px; }
+  .bd-key p.lead { margin: 0 0 8px; color: var(--jz-text-2); font-size: 14px; line-height: 1.35; }
+  .bd-key ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+  .bd-key li { display: grid; grid-template-columns: var(--kw, 92px) 1fr; gap: 12px; align-items: center; }
+  .bd-key .tile { position: relative; height: var(--kh, 50px); border-radius: var(--jz-radius-sm); background: linear-gradient(180deg, color-mix(in srgb, var(--jz-surface-2) 92%, white 8%), var(--jz-surface-2));
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 2px 0 var(--jz-ledge-2); }
+  .bd-key .tile svg { width: 100%; height: 100%; display: block; }
+  .bd-key .tile[data-done] { opacity: 0.5; }
+  .bd-key .tile[data-done]::after { content: ""; position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--jz-win) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 7 11l5-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; }
+  .bd-key b { display: block; font-size: 15px; font-weight: 800; line-height: 1.2; }
+  .bd-key span { display: block; font-size: 13px; color: var(--jz-text-2); line-height: 1.3; }
 </style>
 </head>
 <body>
@@ -140,20 +158,31 @@
     context: `Attention, ${level[0].toUpperCase() + level.slice(1)}`,
     timer: false, // round 2: the bomb's own lit display is the clock, so the header shows no second one
     best: 176,
-    dock: state === "play" ? `<span class="ag-chip">Tap a wire to cut it</span><button class="ag-btn">Reset</button>` : "",
+    dock: state === "play" || state === "key" ? `<span class="ag-chip">Tap a wire to cut it</span><button class="ag-btn">Reset</button>` : "",
   });
   f.board.classList.add("bd-board");
   const fig = (tone) => f.setFigure({ cap: "steps", num: done.filter((a) => ORDER.includes(a)).length, of: ORDER.length, side: state === "loss" ? "wrong wire" : "", tone });
   fig(state === "win" ? "gold" : state === "loss" ? "loss" : undefined);
 
   const box = f.box();
-  const cardRows = Math.ceil(CARDS.length / BOMBS.cols);
-  const cardH = Math.round((box.h > 560 ? 68 : 58) * (cardRows > 2 ? 0.86 : 1));
+  // Round 3 (Joe): every clue icon about 20 % bigger than round 2's. Round 2's icon scale is worked out from its card
+  // size, then the cards are sized for 1.2 × that (a column fewer where a card would be too narrow), on a viewBox
+  // trimmed to the icons' own height.
+  const GAP = 6;
+  const r2Cols = BOMBS.cols, r2Rows = Math.ceil(CARDS.length / r2Cols);
+  const r2H = Math.round((box.h > 560 ? 68 : 58) * (r2Rows > 2 ? 0.86 : 1));
+  const r2Scale = Math.min((box.w - GAP * (r2Cols - 1)) / r2Cols / 96, r2H / 60);
+  const iconScale = r2Scale * 1.2;
+  let cols = r2Cols;
+  while (cols > 2 && (box.w - GAP * (cols - 1)) / cols < 96 * iconScale) cols--;
+  const cardRows = Math.ceil(CARDS.length / cols);
+  const cardH = Math.ceil(52 * iconScale) + 4;
+  window.__bombCards = { r2Scale: +r2Scale.toFixed(3), iconScale: +iconScale.toFixed(3), cols, cardH };
   const cards = document.createElement("div");
   cards.className = "bd-cards";
   cards.style.setProperty("--card-h", cardH + "px");
-  cards.style.gridTemplateColumns = `repeat(${BOMBS.cols}, minmax(0, 1fr))`;
-  cards.innerHTML = CARDS.map((c) => `<div class="bd-card" role="img" aria-label="${c.label}" data-card="${c.key}"><svg viewBox="0 0 96 60" preserveAspectRatio="xMidYMid meet">${iconFor(c)}</svg></div>`).join("");
+  cards.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+  cards.innerHTML = CARDS.map((c) => `<div class="bd-card" role="img" aria-label="${c.label}" data-card="${c.key}"><svg viewBox="0 4 96 52" preserveAspectRatio="xMidYMid meet">${iconFor(c)}</svg></div>`).join("");
   f.board.appendChild(cards);
   const markCards = () => CARDS.forEach((c) => {
     const el = cards.querySelector(`[data-card="${c.key}"]`);
@@ -178,13 +207,17 @@
   // geometry
   const pad = 10, rim = 14;
   const inner = { x: pad + rim, y: pad + rim + 6, w: W - 2 * (pad + rim), h: H - 2 * (pad + rim) - 10 };
-  const topH = Math.max(72, Math.min(96, inner.h * 0.24));
-  const wireTop = inner.y + topH + 18, wireBot = inner.y + inner.h - 18;
+  // round 3: on short phones (the bigger clue cards leave a shorter case) the top panel and the wire margins tighten,
+  // so the wires keep their spacing
+  const compact = H < 330;
+  const topH = compact ? 60 : Math.max(72, Math.min(96, inner.h * 0.24));
+  const wm = compact ? 9 : 18;
+  const wireTop = inner.y + topH + wm, wireBot = inner.y + inner.h - wm;
   const wireY = (i) => wireTop + ((wireBot - wireTop) * (i + 0.5)) / WIRES.length;
   const tl = inner.x + 30, tr = inner.x + inner.w - 30;
-  const kz = Math.min(23, inner.w * 0.07);
+  const kz = Math.min(compact ? 20 : 23, inner.w * 0.07);
   const keys = { bA: { x: inner.x + inner.w - 22 - kz * 3.3, y: inner.y + topH / 2, l: "A", c: "#C93A45" }, bB: { x: inner.x + inner.w - 18 - kz, y: inner.y + topH / 2, l: "B", c: "#3C6FD6" } };
-  const disp = { x: inner.x + 14, y: inner.y + 14, w: Math.min(150, inner.w * 0.38), h: topH - 28 };
+  const disp = { x: inner.x + 14, y: inner.y + (compact ? 10 : 14), w: Math.min(150, inner.w * 0.38), h: topH - (compact ? 20 : 28) };
 
   // 7-segment digits
   const SEG = { 0: "abcdef", 1: "bc", 2: "abdeg", 3: "abcdg", 4: "bcfg", 5: "acdfg", 6: "acdefg", 7: "abc", 8: "abcdefg", 9: "abcdfg" };
@@ -399,13 +432,40 @@
 
   // ---------------------------------------------------------------- taps: cut a wire, press a key (live in the browser)
   cv.addEventListener("pointerdown", (e) => {
-    if (state !== "play") return;
+    if (state !== "play" && state !== "key") return;
     const r = cv.getBoundingClientRect(); const x = e.clientX - r.left, y = e.clientY - r.top;
     for (const [a, k] of Object.entries(keys)) if (Math.hypot(k.x - x, k.y - y) < 26 && !done.includes(a)) { done.push(a); break; }
     if (ORDER.includes("sR") && Math.hypot(switchSpot.x - x, switchSpot.y - y) < 24 && !done.includes("sR")) done.push("sR");
     WIRES.forEach((_, i) => { if (x > tl && x < tr && Math.abs(wireY(i) + 6 - y) < 22 && !done.includes("w" + i)) done.push("w" + i); });
     markCards(); fig(); drawCase();
   });
+
+  // ---------------------------------------------------------------- round 3: the How to play key (the header's "?")
+  function showKey() {
+    const W0 = BOMBS.wires;
+    const nOf = (col) => W0.indexOf(col) + 1;
+    const rows = [
+      [{ id: "cut", n: nOf("blue") }, "Cut this wire", `The number is the wire's place on the bomb, counting from the top. Tap the wire to cut it.`],
+      [{ id: "dont", n: nOf("white") }, "Leave this wire alone", "Cutting it sets the bomb off."],
+      [{ id: "before", n: nOf("red"), m: W0.lastIndexOf("blue") + 1 }, "This one, then that one", "Cut the left wire before the right one. Other steps can come between."],
+      [{ id: "first" }, "Press A first", "Before you cut anything."],
+      [{ id: "last" }, "Press B last", "After every other step. It makes the bomb safe."],
+      [{ id: "switch", pos: "MID" }, "Leave the switch", "Keep it where it is."],
+      [{ id: "switch", pos: "RIGHT" }, "Move the switch, then B", "Slide it the way the arrow points before you press B."],
+      [{ id: "oneslip" }, "One wrong move", "Expert: the first wrong cut or press sets it off."],
+      [{ id: "cut", n: nOf("yellow"), done: true }, "Done", "That clue is finished on the bomb."],
+    ];
+    const kh = Math.round(Math.min(56, (innerHeight - 150) / rows.length - 6));
+    const scrim = document.createElement("div"); scrim.className = "bd-scrim";
+    scrim.innerHTML = `<div class="bd-key" role="dialog" aria-label="How to play" style="--kh:${kh}px;--kw:${Math.round(kh * 96 / 52)}px">
+      <div class="grab"></div><h2>How to play<button aria-label="Close">✕</button></h2>
+      <p class="lead">Each card is one clue. Do every clue on the bomb before the timer runs out.</p>
+      <ul>${rows.map(([c, t, d]) => `<li><div class="tile"${c.done ? " data-done" : ""}><svg viewBox="0 4 96 52" preserveAspectRatio="xMidYMid meet">${iconFor(c)}</svg></div><div><b>${t}</b><span>${d}</span></div></li>`).join("")}</ul></div>`;
+    document.body.appendChild(scrim);
+    scrim.addEventListener("click", (e) => { if (e.target === scrim || e.target.closest("button")) scrim.remove(); });
+  }
+  document.querySelector('[aria-label="How to play"]')?.addEventListener("click", showKey);
+  if (state === "key") showKey();
 
   // ---------------------------------------------------------------- finishes
   document.fonts.load('800 20px Archivo').then(() => {
