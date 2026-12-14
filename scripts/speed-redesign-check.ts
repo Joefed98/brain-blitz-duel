@@ -41,6 +41,15 @@ import {
   type ClayState,
 } from "../src/lib/arcade/clayShoot";
 import { oraclePull, proofScore } from "./d3-speed-oracles";
+import { ocActive, ocWindow, OC_TICKS } from "../src/lib/arcade/overcharge";
+import { clayCheckpoint, clayDepthScore, clayOcUnits, CLAY_CHECKPOINT_INTERVAL } from "../src/lib/arcade/clayShoot";
+import { whackCheckpoint, whackDepthScore, WHACK_CHECKPOINT_INTERVAL } from "../src/lib/arcade/whack";
+import { decodeClayRun, encodeClayRun, replayClayRun } from "../src/lib/duel/clayShoot";
+import { decodeWhackRun, encodeWhackRun, replayWhackRun } from "../src/lib/duel/whack";
+import { KITS_ENGINE } from "./puzzle-fairness/kits-engine";
+import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
+import { playBonk } from "./d3-speed-players";
+import type { PuzzleData } from "../src/lib/duel/types";
 import { clayCamera, clayScreenAt } from "../src/lib/three/games/clayshoot3d";
 
 let checks = 0;
@@ -340,6 +349,99 @@ try {
       worst = Math.max(worst, Math.abs(p.x - (x * w) / CLAY_W), Math.abs(p.y - (y * h) / CLAY_TALL_H));
     }
     ok(worst < 0.01, `Pull! 3D ${w}×${h}: a point on the clays' plane lands where the 2D draws it (within ${worst.toFixed(4)} px)`);
+  }
+}
+
+// 3f. Overcharge on the redesign's stamps (Pull! clayRev 13, Bonk whackRev 7), as overcharge-o4-check proves it on the
+// stamps before: one seeded 8 s window a run (inside 25 %-65 % of the run), exactly the core's units won inside it
+// counted again, the core never above its own cap, the server's replay scoring the sim's score, and the grader storing
+// the window's extra as extra.depth.ocExtra.
+{
+  const quiet = <T,>(f: () => T): T => {
+    const log = console.log;
+    console.log = () => undefined;
+    try {
+      return f();
+    } finally {
+      console.log = log;
+    }
+  };
+  const clayKit = KITS_ENGINE.find((k) => k.type === "clayshoot")!;
+  const skills = { weak: SKILLS.average, good: SKILLS.good, elite: SKILLS.near } as const;
+  const cases = [
+    {
+      name: "Pull! clayRev 13",
+      type: "clayshoot" as const,
+      rev: CLAY_REV_BARREL,
+      game: (p: Record<string, unknown>) => clayGameFor(CLAY_REV_BARREL, (p.pullLevel as never) ?? null),
+      units: (st: object) => clayOcUnits(st as never),
+      core: (st: object) => clayDepthScore(st as never).base,
+      checkpoint: (st: object) => clayCheckpoint(st as never) as unknown,
+      interval: CLAY_CHECKPOINT_INTERVAL,
+      play: (p: Record<string, unknown>, skill: keyof typeof skills) => {
+        const played = quiet(() => clayKit.play(p as unknown as PuzzleData, makeRng(hashText(`redesign-oc:clay:${p.seed}:${skill}`)), skills[skill], 60_000));
+        return decodeClayRun(played.steps[played.steps.length - 1]!.answer, CLAY_REV_BARREL).events;
+      },
+      encode: (p: Record<string, unknown>, r: never) => encodeClayRun(r, CLAY_REV_BARREL),
+      replay: (p: Record<string, unknown>, raw: string) => replayClayRun(p.seed as number, raw, CLAY_REV_BARREL, (p.pullLevel as never) ?? null),
+    },
+    {
+      name: "Bonk whackRev 7",
+      type: "whack" as const,
+      rev: WHACK_REV_LAWN,
+      game: (p: Record<string, unknown>) => whackGameFor(WHACK_REV_LAWN, (p.bonkLevel as never) ?? null),
+      units: (st: object) => (st as { hits: number }).hits,
+      core: (st: object) => whackDepthScore(st as never).base,
+      checkpoint: (st: object) => whackCheckpoint(st as never) as unknown,
+      interval: WHACK_CHECKPOINT_INTERVAL,
+      play: (p: Record<string, unknown>, skill: keyof typeof skills) => {
+        const played = quiet(() => playBonk(p as unknown as PuzzleData, makeRng(hashText(`redesign-oc:whack:${p.seed}:${skill}`)), skills[skill]));
+        return decodeWhackRun(played.steps[played.steps.length - 1]!.answer).events;
+      },
+      encode: (_p: Record<string, unknown>, r: never) => encodeWhackRun(r),
+      replay: (p: Record<string, unknown>, raw: string) => replayWhackRun(p.seed as number, raw, WHACK_REV_LAWN, (p.bonkLevel as never) ?? null),
+    },
+  ];
+  for (const c of cases) {
+    let withExtra = 0;
+    let played = 0;
+    for (const level of ["easy", "normal", "hard", "expert"] as const)
+      for (const [i, skill] of (["weak", "good", "elite"] as const).entries()) {
+        const p = withSeededRandom(i * 31 + 7, () => generatePuzzle(c.type, level === "normal" ? {} : { level })) as Record<string, unknown> & { seed: number };
+        const label = `${c.name} ${level} ${skill} seed ${p.seed}`;
+        const game = c.game(p);
+        let st = game.init(p.seed) as unknown as { tick: number; oc?: { from: number; to: number }; ocExtra?: number };
+        const w = ocWindow(p.seed, game.runTicks);
+        ok(JSON.stringify(st.oc) === JSON.stringify(w) && st.ocExtra === 0, `${label}: the run's one window is the seed's (${JSON.stringify(st.oc)})`);
+        ok(w.to - w.from === OC_TICKS && w.from >= game.runTicks / 4 && w.to <= (game.runTicks * 65) / 100, `${label}: an ${OC_TICKS / 60} s window inside a quarter to 65 % of the run (${w.from}–${w.to})`);
+        const log = c.play(p, skill);
+        const byTick = new Map(log.map((e) => [e.t, e]));
+        let counted = 0;
+        let high = c.units(st);
+        const cps: unknown[] = [];
+        while (!game.isOver(st as never) && st.tick < game.runTicks) {
+          st = game.step(st as never, byTick.get(st.tick + 1) ?? null) as never;
+          const u = c.units(st);
+          if (u > high) {
+            if (ocActive(st.oc as never, st.tick)) counted += u - high;
+            high = u;
+          }
+          if (st.tick % c.interval === 0) cps.push(c.checkpoint(st));
+        }
+        played++;
+        if ((st.ocExtra ?? 0) > 0) withExtra++;
+        ok(st.ocExtra === counted, `${label}: exactly the core's units won inside the window are counted again (${st.ocExtra}, ${counted})`);
+        ok(c.core(st) <= 150, `${label}: the core stays under its own cap (${c.core(st)} of 150)`);
+        const score = game.score(st as never);
+        const used = log.filter((e) => e.t <= st.tick);
+        const raw = c.encode(p, { seed: p.seed, claimedScore: score, events: used, endTick: st.tick, checkpoints: cps } as never);
+        const replay = quiet(() => c.replay(p, raw)) as { score: number; flagged?: boolean };
+        ok(replay.score === score && !replay.flagged, `${label}: the server's replay scores ${score} (${replay.score})`);
+        const graded = quiet(() => gradeAnswer(p as never, raw, 0)) as { score: number; extra?: Record<string, unknown> };
+        const stored = (graded.extra?.["depth"] as { ocExtra?: number } | undefined)?.ocExtra;
+        ok(graded.score === score && stored === st.ocExtra, `${label}: the grader stores ${score} and the window's ${st.ocExtra} (${graded.score}, ${stored})`);
+      }
+    ok(played === 12 && withExtra > 0, `${c.name}: ${played} runs, ${withExtra} with units counted twice in Overcharge`);
   }
 }
 
