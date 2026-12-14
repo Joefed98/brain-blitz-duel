@@ -126,6 +126,7 @@ export function Pyramid({
   gold = false,
   fontSize,
   gap = 4,
+  rowGap,
   plinth = false,
   animate = true,
   seams,
@@ -147,6 +148,8 @@ export function Pyramid({
   gold?: boolean;
   fontSize?: number;
   gap?: number;
+  /** The vertical gap between rows (the redesign spreads spare height there); the gap otherwise. */
+  rowGap?: number;
   plinth?: boolean;
   /** Block set-in on a new placement (off for the static reveal). */
   animate?: boolean;
@@ -163,9 +166,10 @@ export function Pyramid({
   const bottomW = rows * cellW + (rows - 1) * gap;
   const boxW = plinth ? bottomW + 8 : bottomW;
   const rowLeft = (r: number) => (boxW - ((r + 1) * cellW + r * gap)) / 2;
-  const rowTop = (r: number) => r * (cellH + gap);
+  const vGap = rowGap ?? gap;
+  const rowTop = (r: number) => r * (cellH + vGap);
   return (
-    <div className="np-art relative flex flex-col items-center" style={{ gap }}>
+    <div className="np-art relative flex flex-col items-center" style={{ gap: vGap }}>
       <PolishStyle id="numpyramid" css={NP_CSS} />
       {Array.from({ length: rows }, (_, r) => (
         <div key={r} className="np-row flex" style={{ gap }}>
@@ -200,17 +204,17 @@ export function Pyramid({
       ))}
       {plinth && <div className="np-plinth" style={{ width: rows * cellW + (rows - 1) * gap + 8, height: 8 }} />}
       {seams?.length ? (
-        <svg className="np-seams" width={boxW} height={rows * (cellH + gap)} aria-hidden="true">
+        <svg className="np-seams" width={boxW} height={rows * (cellH + vGap)} aria-hidden="true">
           {seams.map(({ row, col, state }) => {
             const x = rowLeft(row) + col * (cellW + gap);
             const cx = x + cellW / 2;
             const yBottom = rowTop(row) + cellH;
-            if (state === "right") return <line key={`${row}:${col}`} data-np-seam="right" className="np-seam" x1={x + cellW * 0.16} x2={x + cellW * 0.84} y1={yBottom + gap / 2} y2={yBottom + gap / 2} />;
+            if (state === "right") return <line key={`${row}:${col}`} data-np-seam="right" className="np-seam" x1={x + cellW * 0.16} x2={x + cellW * 0.84} y1={yBottom + vGap / 2} y2={yBottom + vGap / 2} />;
             const yLow = rowTop(row + 1);
             const points = [
               [cx + 1, yBottom - cellH * 0.22],
               [cx - 3, yBottom - cellH * 0.08],
-              [cx + 2, yBottom + gap / 2],
+              [cx + 2, yBottom + vGap / 2],
               [cx - 2, yLow + cellH * 0.14],
               [cx + 1.5, yLow + cellH * 0.3],
             ].map(([a, b]) => `${a},${b}`).join(" ");
@@ -568,9 +572,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const w = Math.floor((bw - (n - 1) * gap) / n);
     const perRow = Math.max(1, Math.floor((bw + gap) / (w + gap)));
     const trayRowCount = Math.ceil(board.tray.length / perRow);
-    const room = size.height - 64 - 156 - 28;
+    // The room is the stage less its fixed rows (the stage pips, Undo / Skip), 8 px clear top and bottom.
+    const room = size.free > 0 ? size.free - 16 : size.height - 64 - 156 - 28;
     const R = n + trayRowCount;
     const hh = Math.round(Math.max(28, Math.min(w * 1.1, (room - (R - 1) * gap - 18) / R)));
+    // Round 5: any height left over goes into the gaps between rows (pyramid and tray) and above the tray, which stays
+    // 18 px wider than a row gap so the tray reads as its own shelf; a finish (no tray) caps the row gaps at 24.
+    const shown = finish ? n : R;
+    const spare = Math.max(0, room - shown * hh - (shown - 1) * gap - (finish ? 0 : 18));
+    const gy = Math.round(finish ? Math.min(24, gap + spare / Math.max(1, n - 1)) : gap + spare / Math.max(1, R - 1));
     const fs = Math.round(Math.max(15, Math.min(40, w * 0.36, hh * 0.5)));
     const looseList = board.tray.map((_, t) => t).filter((t) => !placedTray.has(t));
     const trayRowsNow: number[][] = [];
@@ -581,18 +591,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         {figureShown || !figure ? null : (
           <p className="pointer-events-none absolute inset-x-0 top-8 text-center font-display text-2xl font-extrabold text-foreground">{figure.value}</p>
         )}
-        <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: gap + 18 }}>
+        <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: gy + 18 }}>
           <NumberStage type="numpyramid" index={stage} exit={holding ? "clear" : null} className="flex-none justify-center">
             <div className="relative" style={NO_TOUCH}>
-              <Pyramid rows={n} givens={board.givens} values={filled.map((v, i) => (drag?.from === i ? null : v))} seams={drag ? undefined : seams} cellW={w} cellH={hh} fontSize={fs} gap={gap} lit={lit} gold={complete || finish === "win"} animate={false} xCells={xCells} />
-              <div className="absolute inset-0 flex flex-col items-center" style={{ gap, zIndex: 3 }}>
+              <Pyramid rows={n} givens={board.givens} values={filled.map((v, i) => (drag?.from === i ? null : v))} seams={drag ? undefined : seams} cellW={w} cellH={hh} fontSize={fs} gap={gap} rowGap={gy} lit={lit} gold={complete || finish === "win"} animate={false} xCells={xCells} />
+              <div className="absolute inset-0 flex flex-col items-center" style={{ gap: gy, zIndex: 3 }}>
                 {Array.from({ length: n }, (_, r) => <div key={r} className="flex" style={{ gap }}>
                   {Array.from({ length: r + 1 }, (_, c) => { const cell = npIndex(r, c); const tray = placements[cell]; return <div key={c} data-np-cell={board.givens[cell] == null ? cell : undefined} data-np-picked={tray !== undefined && selected?.tray === tray ? "" : undefined} className="rounded-lg" style={{ width: w, height: hh }} onPointerDown={tray !== undefined ? (e) => start(e, tray, cell) : undefined} />; })}
                 </div>)}
               </div>
             </div>
           </NumberStage>
-          <div data-np-tray className="np-tray-shelf flex w-full flex-col items-center" style={{ ...NO_TOUCH, gap, minHeight: trayRowCount * hh + (trayRowCount - 1) * gap, visibility: finish ? "hidden" : undefined }}>
+          <div data-np-tray className="np-tray-shelf flex w-full flex-col items-center" style={{ ...NO_TOUCH, gap: `${gy}px ${gap}px`, minHeight: trayRowCount * hh + (trayRowCount - 1) * gy, display: finish ? "none" : undefined }}>
             {trayRowsNow.map((row, i) => (
               <div key={i} data-np-tray-row={row.length} className="flex justify-center" style={{ gap }}>
                 {row.map((tray) => <div key={tray} className={`${tileClass(tray)} ${drag?.tray === tray ? "opacity-30" : ""}`} style={{ width: w, height: hh, fontSize: Math.min(fs, trayFont(board.tray[tray]!, w) + 6) }} onPointerDown={(e) => start(e, tray, null)}>{board.tray[tray]}</div>)}
