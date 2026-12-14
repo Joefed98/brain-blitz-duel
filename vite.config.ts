@@ -185,14 +185,23 @@ const SERVER_BUILD = Object.assign(
   { minify: true },
   // Speed fix L1 (Dec 2026): nitro writes server chunks nothing imports (a second copy of the app and its puzzle
   // generator, about 21 MB) and Cloudflare uploads every .mjs in the folder; remove what the entry can't reach.
+  // 14 Dec 2026: this is a nitro MODULE adding a listener, never an entry for "compiled" among the options' hooks: that
+  // entry replaces the Cloudflare preset's own compiled hook (the one that writes .output/server/wrangler.json,
+  // .wrangler/deploy/config.json, the headers file and the output package.json), so the build finished without them
+  // and `wrangler deploy` had nothing to read (scripts/deploy-local.sh: "no .wrangler/deploy/config.json").
   {
-    hooks: {
-      compiled(nitro: { options: { output: { serverDir: string } } }) {
-        const pruned = pruneServerOutput(nitro.options.output.serverDir);
-        const what = pruned.skipped ?? `${pruned.removed.length} files, ${(pruned.bytes / 1048576).toFixed(1)} MB`;
-        console.log(`[prune-server] unreachable server chunks removed: ${what}`);
+    modules: [
+      {
+        name: "joulz-prune-server",
+        setup(nitro: { options: { output: { serverDir: string } }; hooks: { hook: (name: "compiled", fn: () => void) => void } }) {
+          nitro.hooks.hook("compiled", () => {
+            const pruned = pruneServerOutput(nitro.options.output.serverDir);
+            const what = pruned.skipped ?? `${pruned.removed.length} files, ${(pruned.bytes / 1048576).toFixed(1)} MB`;
+            console.log(`[prune-server] unreachable server chunks removed: ${what}`);
+          });
+        },
       },
-    },
+    ],
   },
   { cloudflare: { wrangler: { observability: WORKER_OBSERVABILITY } } },
   // Every set of Cron Triggers (B2's push tasks, W3a's rated standings, W3b's practice-deal purge, W4a's leaderboard
