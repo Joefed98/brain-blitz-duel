@@ -17,7 +17,7 @@ const pages = process.argv.slice(2).filter((a) => !a.startsWith("--"));
   for (const pg of pages) {
     const name = path.basename(pg, ".html");
     // Round 2's pages (r2-<game>.html) shoot into screenshots/word-galleries/round-2/<game>/.
-    const out = name.startsWith("r3-") ? path.join(repo, "screenshots/word-galleries/round-3", name.slice(3)) : name.startsWith("r2-") ? path.join(repo, "screenshots/word-galleries/round-2", name.slice(3)) : path.join(repo, "screenshots/word-galleries", name);
+    const out = name.startsWith("final-") ? path.join(repo, "screenshots/word-galleries/final", name.slice(6)) : name.startsWith("r3-") ? path.join(repo, "screenshots/word-galleries/round-3", name.slice(3)) : name.startsWith("r2-") ? path.join(repo, "screenshots/word-galleries/round-2", name.slice(3)) : path.join(repo, "screenshots/word-galleries", name);
     fs.mkdirSync(out, { recursive: true });
     const ctx = await browser.newContext({ viewport: { width: 860, height: 900 }, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
