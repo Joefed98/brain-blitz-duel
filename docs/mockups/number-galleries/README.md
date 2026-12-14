@@ -4,7 +4,7 @@ Phone mockups of Joe’s agreed plan for the Number category: Exact, Ballpark, I
 and Checkout. Operator and Brimful retire and are skipped. **Mockups only**: nothing under `src/` or `supabase/`
 changes, no stamp is dealt, and this branch is never merged.
 
-Open `index.html` for the whole picture list (round 3 first, then rounds 2 and 1). Every other page is one phone screen:
+Open `index.html` for the whole picture list (round 4 first, then rounds 3, 2 and 1). Every other page is one phone screen:
 
 - `<game>.html?s=easy|normal|hard|expert|…` draws one state; add `&t=<seconds>` to freeze an animation frame.
 - `compare.html?g=<game>` puts today’s Normal frame (cut from the audit sheet on PR 704, in `assets/today/`) beside
@@ -43,6 +43,20 @@ stone, iron, the dartboard). No text under 10 px; nothing is cut with “…”.
 | `checkout.html` | easy, normal, hard, expert, tap, win, loss | Treble and double rings drawn wider than a real board’s for thumbs. Finish ring glows cyan (gold is kept for the x4 ring and the win). |
 
 Score figures in the result strips (+196 and so on) are illustrative, not computed by the game’s scoring.
+
+## Round 4 (Joe’s sign-off of round 3)
+
+Number is signed off: Checkout as round 3 shows it; Exact, Ballpark, Counterweight and Kakuro as round 2 shows them;
+Integer Pyramid as round 3 shows it but for its size. Round 4’s page is `round-4/pyramid.html` (source
+`src/round4/pages/pyramid.js`, round 3’s page with a new board size), and its sheets are in
+`screenshots/number-galleries/round-4/`, made by `src/round4/sheets.mjs`, today on the left of round 4 at each level.
+
+| Page | States (`?s=`) | What changed from round 3 |
+|---|---|---|
+| `round-4/pyramid.html` | easy, normal, hard, expert, hard-after, expert-after, win, loss | The stones grow so the bottom row fills the width with a 10 px margin each side at every level, and the tray stones match them. The pyramid and tray stay centred together between the working figure and the Undo / Skip row; where a short phone has too little height, both shrink together just enough to fit. Easy’s three-stone row is wider and sits in the middle; its stones are capped in height, so it stays smaller than Expert. Stone art, gold seams and round 3’s decoy (red only after it is put in) are unchanged. |
+
+Sheets: `pyramid-r4-levels-390x844`, `pyramid-r4-levels-375x667` (Easy, Normal, Hard and Expert; Hard and Expert before
+the decoy goes in).
 
 ## Round 3 (Joe’s verdict on round 2)
 
