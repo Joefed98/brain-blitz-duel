@@ -276,6 +276,22 @@ function EraserIcon() {
   );
 }
 
+/** Undo and Reset's drawn icons (the gallery's kit; their own svg keeps the surface adapter from swapping the label). */
+function UndoIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8" />
+    </svg>
+  );
+}
+function ResetIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
+    </svg>
+  );
+}
+
 /**
  * Number first (3 Nov 2026, display and input only; the answer is encodeFillomino(values) as before): pick a number on
  * the pad (1 at the start; it stays picked) or the eraser, then tap or drag across squares. The first square of a
@@ -522,6 +538,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (!data) return null;
   const tones = givens.map((g) => (g ? "given" : "entry")) as Tone[];
+  // The loss banner's line: the wrong-size regions if any, else the squares still empty (no answer is on the phone).
+  const wrongRegions = finish === "loss" ? fillominoGroups(size, values).cells.filter((m) => m.length > values[m[0]!]! || closedShort(size, values, m)).length : 0;
+  const empty = blanks - filled;
+  const lossLine = wrongRegions
+    ? `${wrongRegions} ${wrongRegions === 1 ? "region" : "regions"} the wrong size`
+    : `${empty} ${empty === 1 ? "square" : "squares"} still empty`;
   // fillominoRev 3 (the Logic redesign): the pad holds only the deal's sizes, in one row with the eraser; older stamps
   // keep 1–9 in two rows of five.
   const pad = fillominoPadSizes(data);
@@ -532,7 +554,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   return (
     <div data-logic-stage="fillomino" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic" className="px-3">
+      <div data-game-arena="logic" className="fm-arena px-3">
         {everySize ? (
           <div data-fillomino-sizes="" className="fm-sizes" aria-label={`Sizes given: ${pad.join(", ")}`}>
             <span className="fm-sizes-label">Sizes given</span>
@@ -548,7 +570,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             filled <span className="text-primary">{filled}</span> / {blanks}
           </p>
         )}
-        <div className="logic-square fillomino-frame">
+        <div className="logic-square fillomino-frame relative">
           <FillominoBoard
             size={size}
             values={values}
@@ -560,6 +582,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
               boardRef.current = el;
             }}
           />
+          {finish ? (
+            <div className="fm-banner" data-kind={finish} aria-hidden="true">
+              {finish === "win" ? "Every region set" : "Time"}
+              {finish === "loss" ? <small>{lossLine}</small> : null}
+            </div>
+          ) : null}
         </div>
         {inFrame && !figureShown ? <LiveSummary inArena className="logic-status" items={[<SummaryItem key="filled" label="Filled" value={`${filled} / ${blanks}`} />]} /> : null}
       </div>
@@ -607,8 +635,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           type="button"
           disabled={!canUndo}
           onClick={undo}
-          className="fm-action gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-foreground disabled:opacity-40"
+          className="fm-action h-11 flex-1"
         >
+          <UndoIcon />
           Undo
         </Button>
         <Button
@@ -616,8 +645,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           type="button"
           disabled={!active || !anyEntry}
           onClick={reset}
-          className="fm-action gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-foreground disabled:opacity-40"
+          className="fm-action h-11 flex-1"
         >
+          <ResetIcon />
           Reset
         </Button>
       </div>
