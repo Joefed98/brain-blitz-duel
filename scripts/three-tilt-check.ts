@@ -25,19 +25,19 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { BoxGeometry, Color, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SphereGeometry } from "three";
-import { THREE_ENGINE_GAMES } from "../src/config/threeConfig";
+import { THREE_ENGINE_GAMES, THREE_URL_FLAG_GAMES } from "../src/config/threeConfig";
 import { TILT_CHECKPOINT_INTERVAL, TILT_CHECKPOINT_KEYS, TILT_REV_THREE, TILT_X_H, TILT_X_W, tiltCheckpoint, tiltGameFor, tiltLevelGameV13, type TiltCheckpoint, type TiltLevel, type TiltState } from "../src/lib/arcade/tilt";
 import { discRadiusX, tiltFillZoom } from "../src/lib/arcade/tiltArt.renderer";
 import { makeArcadeRun } from "../src/lib/duel/arcadeRun";
 import { replayTiltRun } from "../src/lib/duel/tilt";
-import { THREE_VIEWS } from "../src/lib/three/gate";
+import { THREE_VIEWS, threeUrlFlagAllowed } from "../src/lib/three/gate";
 import { cameraMatrices, project, topDownPose, unproject, type CameraMatrices, type Vec3 } from "../src/lib/three/projection";
 import { leanRig, rigMemory } from "../src/lib/three/rig";
 import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
 import type { PropSet } from "../src/lib/three/loader";
 import { TILT_3D_BOUNDS, TILT_3D_BYTES } from "../src/lib/three/games/tilt3d.data";
-import { KEY_PROP_REACH, TILT3D, collidingPieces, cupPiece, keyPieces, marblePiece, mazeOf, type Piece } from "../src/lib/three/games/tilt3dLayout";
-import { TILT_LEAN_DEG, TILT_TIP_MAX_DEG, boardToScene, tiltFitZoom, tiltPose, tiltViewOn } from "../src/lib/three/games/tilt3d";
+import { KEY_PROP_REACH, TILT3D, pieceToDisc, collidingPieces, cupPiece, keyPieces, marblePiece, mazeOf, wallWidthFor, type Piece } from "../src/lib/three/games/tilt3dLayout";
+import { TILT_LEAN_CHOICES, TILT_LEAN_DEG, TILT_TIP_MAX_DEG, boardToScene, tiltFitZoom, tiltPose, tiltViewOn } from "../src/lib/three/games/tilt3d";
 
 let failures = 0;
 const fail = (msg: string) => {
@@ -161,17 +161,12 @@ function boxOf(cam: CameraMatrices, pts: Vec3[], rot: number, zoom: number, css:
 /** The prop's bound box corners for a piece, in the disc's frame. */
 function drawnCorners(p: Piece): Vec3[] {
   const b = TILT_3D_BOUNDS[p.prop === "gate" ? "wall" : p.prop]!;
-  const c = Math.cos(-p.turn), s = Math.sin(-p.turn);
   const out: Vec3[] = [];
-  for (const x of [b.min[0]!, b.max[0]!]) for (const y of [b.min[1]!, b.max[1]!]) for (const z of [b.min[2]!, b.max[2]!]) {
-    const lx = x * p.scale[0], ly = y * p.scale[1], lz = z * p.scale[2];
-    // three.js's rotation about y by θ: x' = x cosθ + z sinθ, z' = −x sinθ + z cosθ.
-    out.push([p.at[0] + lx * c + lz * s, p.at[1] + ly, p.at[2] - lx * s + lz * c]);
-  }
+  for (const x of [b.min[0]!, b.max[0]!]) for (const y of [b.min[1]!, b.max[1]!]) for (const z of [b.min[2]!, b.max[2]!]) out.push(pieceToDisc(p, [x, y, z]));
   if (p.plate) {
     // A gate's keyhole plate: a disc of radius `plate` in the bar's own plane, centred on its middle at its top.
     const horizontal = p.scale[0] > p.scale[2];
-    const r = p.plate, w = TILT3D.gateW / 2;
+    const r = p.plate, w = Math.min(p.scale[0], p.scale[2]) / 2;
     for (const a of [-r, r]) for (const y of [TILT3D.gateH - r, TILT3D.gateH + r]) for (const b of [-w, w]) {
       out.push(horizontal ? [p.at[0] + a, y, p.at[2] + b] : [p.at[0] + b, y, p.at[2] + a]);
     }
@@ -199,19 +194,22 @@ function deals(): { seed: number; raw: string; level: TiltLevel | null }[] {
 const DEALS = deals();
 const gameOf = (level: TiltLevel | null) => (level ? tiltLevelGameV13(level) : tiltGameFor(TILT_REV_THREE));
 const CAM = cameraMatrices(tiltPose(), W, H);
+const LEANS = TILT_LEAN_CHOICES as readonly number[];
 
 {
   let pieces = 0, frames = 0;
   const worst: Record<string, number> = {};
   const outside: string[] = [];
-  for (const css of [375 / W, 390 / W]) {
+  for (const lean of LEANS) for (const css of [375 / W, 390 / W]) {
+    const LCAM = cameraMatrices(tiltPose(lean), W, H);
     for (const d of DEALS) {
       const game = gameOf(d.level);
       const start = game.init(d.seed);
       const mazes = start.list.length;
       for (let level = 0; level < mazes; level++) {
         const m = start.list[level]!;
-        const zoom = tiltFitZoom(discRadiusX(m, true));
+        const zoom = tiltFitZoom(discRadiusX(m, true), lean);
+        const ww = wallWidthFor(zoom);
         if (zoom > tiltFillZoom(discRadiusX(m, true)) + 1e-9) outside.push(`maze zoom above the 2D fill zoom`);
         // A state on this maze: its own marbles where the maze starts them, then moved about the maze's cells.
         const at: TiltState = { ...start, level, keysGot: 0 };
@@ -219,18 +217,23 @@ const CAM = cameraMatrices(tiltPose(), W, H);
           const rot = (rotK / 6) * Math.PI * 2 + 0.17;
           for (const tipDeg of [-TILT_TIP_MAX_DEG, 0, TILT_TIP_MAX_DEG]) {
             const tip = (tipDeg * Math.PI) / 180;
-            const cam = CAM;
+            const cam = LCAM;
             frames++;
-            for (const p of collidingPieces(at, rot)) {
+            for (const p of collidingPieces(at, rot, ww, lean)) {
               pieces++;
               const drawn = drawnCorners(p);
               const a = boxOf(cam, drawn, rot, zoom, css, tip);
               const b = boxOf(cam, collisionCorners(p, drawn), rot, zoom, css, tip);
               const out = Math.max(a.right - b.right, b.left - a.left, a.bottom - b.bottom, b.top - a.top);
-              const short = Math.max(b.right - a.right, a.left - b.left, b.bottom - a.bottom, a.top - b.top);
+              // Short: the drawn footprint (its lowest corners) must cover the collision footprint at that height, so a
+              // wall or gate reaches the whole edge it stands on (a gate's plate on top is narrower by design).
+              const low = Math.min(...drawn.map((q) => q[1]));
+              const fa = boxOf(cam, drawn.filter((q) => q[1] <= low + 1e-9), rot, zoom, css, tip);
+              const fb = boxOf(cam, collisionCorners(p, drawn).filter((q) => q[1] <= low + 1e-9), rot, zoom, css, tip);
+              const short = Math.max(fb.right - fa.right, fa.left - fb.left, fb.bottom - fa.bottom, fa.top - fb.top);
               const d2 = p.prop === "key" ? out : Math.max(out, short);
               worst[p.prop] = Math.max(worst[p.prop] ?? -Infinity, d2);
-              if (d2 > 2 && outside.length < 8) outside.push(`${p.prop} on seed ${d.seed}${d.level ? ` (${d.level})` : ""} maze ${level + 1}: ${d2.toFixed(2)} px`);
+              if (d2 > 2 && outside.length < 8) outside.push(`${p.prop} on seed ${d.seed}${d.level ? ` (${d.level})` : ""} maze ${level + 1} at ${lean}°: ${d2.toFixed(2)} px`);
             }
           }
         }
@@ -239,7 +242,7 @@ const CAM = cameraMatrices(tiltPose(), W, H);
   }
   const line = Object.entries(worst).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", ");
   if (outside.length) for (const o of outside) fail(`bounds: ${o}`);
-  else pass(`bounds: ${pieces.toLocaleString("en-GB")} pieces in ${frames.toLocaleString("en-GB")} views (${DEALS.length} deals, every maze, 5 turns × 3 tips, the ${TILT_LEAN_DEG}° camera, 375 and 390 px) drawn within 2 px of their collision bounds (worst CSS px: ${line})`);
+  else pass(`bounds: ${pieces.toLocaleString("en-GB")} pieces in ${frames.toLocaleString("en-GB")} views (${DEALS.length} deals, every maze, 5 turns × 3 tips of ±${TILT_TIP_MAX_DEG}°, cameras leaned ${LEANS.join("°, ")}° (default ${TILT_LEAN_DEG}°), 375 and 390 px) drawn within 2 px of their collision bounds (worst CSS px: ${line})`);
 }
 
 // The sizes rule (Joe, 14 Dec 2026): the marble, the key and the cup at least as big on screen as the 2D renderer draws
@@ -249,14 +252,15 @@ const CAM = cameraMatrices(tiltPose(), W, H);
   let checked = 0;
   const least: Record<string, number> = { marble: Infinity, key: Infinity, cup: Infinity };
   const short: string[] = [];
-  const width = (a: Vec3, b: Vec3) => Math.abs(project(CAM, b).x - project(CAM, a).x);
-  for (const css of [375 / W, 390 / W]) {
+  for (const lean of LEANS) for (const css of [375 / W, 390 / W]) {
+    const CAM = cameraMatrices(tiltPose(lean), W, H);
+    const width = (a: Vec3, b: Vec3) => Math.abs(project(CAM, b).x - project(CAM, a).x);
     for (const d of DEALS.slice(0, 12).concat(DEALS.slice(30))) {
       const start = gameOf(d.level).init(d.seed);
       for (let level = 0; level < start.list.length; level++) {
         const m = start.list[level]!;
         const R = discRadiusX(m, true);
-        const z3 = tiltFitZoom(R), z2 = tiltFillZoom(R);
+        const z3 = tiltFitZoom(R, lean), z2 = tiltFillZoom(R);
         const cs = m.cs / FPX;
         const at: TiltState = { ...start, level, keysGot: 0 };
         for (const rotK of [0, 2, 4]) {
@@ -267,7 +271,7 @@ const CAM = cameraMatrices(tiltPose(), W, H);
               checked++;
               const k = drawn / twoD;
               least[name] = Math.min(least[name]!, k);
-              if (k < 1 - 1e-9 && short.length < 6) short.push(`${name} on seed ${d.seed} maze ${level + 1}: ${(drawn * css).toFixed(2)} px vs 2D ${(twoD * css).toFixed(2)}`);
+              if (k < 1 - 1e-9 && short.length < 6) short.push(`${name} on seed ${d.seed} maze ${level + 1} at ${lean}°: ${(drawn * css).toFixed(2)} px vs 2D ${(twoD * css).toFixed(2)}`);
             };
             // Marbles: every cell centre (and the corners of the maze), its drawn radius across the screen.
             for (let c = 0; c < m.n * m.n; c += 3) {
@@ -278,10 +282,8 @@ const CAM = cameraMatrices(tiltPose(), W, H);
               ratio("marble", width([centre[0] - g, centre[1], centre[2]], [centre[0] + g, centre[1], centre[2]]), 2 * (m.br / FPX) * z2);
             }
             // Keys: the shank's length on screen (tilt.py's key: x −0.99 … 0.84) against the 2D key's 1.66 × size.
-            for (const p of keyPieces(m, at, rot)) {
-              // three.js's turn about y by θ = −turn: a point u along the shank lands at (u cos θ, −u sin θ).
-              const th = -p.turn;
-              const along = (u: number): Vec3 => [p.at[0] + Math.cos(th) * u * p.scale[0], p.at[1], p.at[2] - Math.sin(th) * u * p.scale[0]];
+            for (const p of keyPieces(m, at, rot, lean)) {
+              const along = (u: number): Vec3 => pieceToDisc(p, [u, 0, 0]);
               const a = project(CAM, boardToScene(along(-0.99), rot, z3, tip)), b = project(CAM, boardToScene(along(0.84), rot, z3, tip));
               ratio("key", Math.hypot(b.x - a.x, b.y - a.y), 1.66 * 0.54 * cs * z2);
             }
@@ -300,7 +302,7 @@ const CAM = cameraMatrices(tiltPose(), W, H);
   }
   const line = Object.entries(least).map(([k, v]) => `${k} ×${v.toFixed(3)}`).join(", ");
   if (short.length) for (const o of short) fail(`sizes: ${o}`);
-  else pass(`sizes: ${checked.toLocaleString("en-GB")} marbles, keys and cups drawn at least the 2D renderer's size on screen at the ${TILT_LEAN_DEG}° camera, every turn and tip (smallest drawn ÷ 2D: ${line})`);
+  else pass(`sizes: ${checked.toLocaleString("en-GB")} marbles, keys and cups drawn at least the 2D renderer's size on screen at cameras leaned ${LEANS.join("°, ")}°, every turn and tip of ±${TILT_TIP_MAX_DEG}° (smallest drawn ÷ 2D: ${line})`);
 }
 
 // ---------------------------------------------------------------------------------------------- 3. observe only
@@ -372,6 +374,10 @@ function fakeHost(): ThreeHost {
 {
   if (THREE_ENGINE_GAMES.length === 0) pass("switch: THREE_ENGINE_GAMES is empty (every game draws in 2D unless a device turns its 3D on)");
   else fail(`switch: THREE_ENGINE_GAMES is ${JSON.stringify(THREE_ENGINE_GAMES)}, not empty`);
+  // The phone-test URL flag (?3d=tilt): a development build honours it, a production build only for listed games.
+  if (THREE_URL_FLAG_GAMES.length === 0 && !threeUrlFlagAllowed("tilt", false) && threeUrlFlagAllowed("tilt", true))
+    pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
+  else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
   if (views.length === 1 && views[0] === "tilt") pass("switch: Tilt is the only game with a 3D view");
   else fail(`switch: 3D views for ${views.join(", ")}`);

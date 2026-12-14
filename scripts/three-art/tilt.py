@@ -194,7 +194,8 @@ def main():
         # Clear ice (Joe: clearer): a faint cold tint, the walnut showing through.
         ice = principled("ice", "#C4DDF0", roughness=0.05, alpha=0.17)
         ice_top = principled("ice-top", "#EEF8FF", roughness=0.03, alpha=0.11)
-        pit = principled("pit", "#0B0603", roughness=0.9)
+        # The pit's sides: dark end-grain walnut, so its depth reads under the leaned camera (round 3); the floor black.
+        pit = principled("pit", "#4A2A16", roughness=0.85)
         pit_floor = principled("pit-floor", "#000000", roughness=1.0)
         glass = principled("marble", "#FFFFFF", roughness=0.06, coat=1.0)
         cup_glass = principled("cup-glass", "#FFFFFF", roughness=0.1)

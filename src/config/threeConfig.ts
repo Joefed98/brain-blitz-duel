@@ -12,3 +12,11 @@
  * its own on the first screen.
  */
 export const THREE_ENGINE_GAMES: readonly string[] = [];
+
+/**
+ * The phone-test flag (round 3, 14 Dec 2026): opening the app with `?3d=tilt` turns that game's 3D view on for the rest
+ * of the visit (session storage; `?3d=off` turns it back off), without touching anyone else. A development build
+ * (`bun run dev`) always honours it; a production build (joulz.uk, a preview version) only for the games listed here.
+ * Empty: the live app ignores the flag.
+ */
+export const THREE_URL_FLAG_GAMES: readonly string[] = [];

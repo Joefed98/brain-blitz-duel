@@ -3265,13 +3265,17 @@ outside the repo.
   unchanged; the 2D renderer draws instead under reduced motion, Battery saver, the low-end step-down, no WebGL, a
   lost context or a throw. Software GL (headless Chromium) draws the light tier (Lambert, 0.7 ratio). **Off by
   default**: `THREE_ENGINE_GAMES` (`src/config/threeConfig.ts`, empty), or on one device localStorage `duelz-3d:v1` =
-  `tilt`. three.js loads only with a game's own 3D chunk (`THREE_VIEWS` in `gate.ts`, a dynamic import; RoundIntro
+  `tilt`, or for one visit the link flag `?3d=tilt` (development builds only; production only for
+  `THREE_URL_FLAG_GAMES`, empty; Joe's phone test is `bash scripts/phone-test-3d.sh`, the laptop's dev server over
+  Wi-Fi from WSL, steps in the doc). three.js loads only with a game's own 3D chunk (`THREE_VIEWS` in `gate.ts`, a dynamic import; RoundIntro
   preloads it): **never import `three` outside `src/lib/three/`**, and keep the light modules (gate, view, projection,
   rig, layouts, the stage hook) free of it (three-tilt-check). Pilot: Tilt on tiltRev 13 (`tilt3d.ts`, placement in the
-  three-free `tilt3dLayout.ts`; walls and gates 2.6 world px for the bounds rule; Joe's look round of 14 Dec 2026: a 20°
-  camera, the board tipping up to 6°, walls and gates with height and soft shadows, glass marbles, recessed cups, the 2D
-  walnut image, antialiasing on the full tier). Checks: three-tilt-check (~5 s: projection, bounds ≤ 2 CSS px at 375 /
-  390 through the 20° camera at every tip, the marble, key and cup at least the 2D size, the .glb's bounds, 60 recorded
+  three-free `tilt3dLayout.ts`; walls and gates 2.6–3.4 world px by maze, `wallWidthFor`, for the bounds rule; Joe's
+  look rounds of 14 Dec 2026: a 35° camera (25° and 45° offered, `TILT_LEAN_CHOICES`), the board tipping up to 12°,
+  taller walls and gates with real shadows, a raised brass rim, deep pits, keys raised to face the camera, a lit walnut
+  table with the board's shadow filling the bands, glass marbles, recessed cups, the 2D walnut image, antialiasing on
+  the full tier). Checks: three-tilt-check (~10 s: projection, bounds ≤ 2 CSS px at 375 / 390 through each offered
+  camera at every tip, the marble, key and cup at least the 2D size, the .glb's bounds, 60 recorded
   runs observed with no state change and the server's scores) and three-tilt-browser-check (headless Chromium, ~4 min:
   the same run ends on the identical state 3D on and off, identical tap payloads, nothing loaded with the switch off,
   the four fallbacks); `arcade-perf.ts --3d` (`--3d-full` for the full tier) measures it. **Pictures are always of the

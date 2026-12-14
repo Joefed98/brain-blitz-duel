@@ -31,7 +31,11 @@ finish plaque, through `drawTiltOverlay` in `tiltArt.renderer.ts`). Frames come 
 ### Turning it on
 
 - For everyone: add the game id to `THREE_ENGINE_GAMES`.
-- On one device (Joe's phone testing, no release): `localStorage.setItem("duelz-3d:v1", "tilt")`; remove the key to go back.
+- For one visit, by link (Joe's phone test, round 3): open the app with `?3d=tilt` (e.g. `/practice?game=tilt&3d=tilt`);
+  it is kept in session storage for that visit (`duelz-3d-url:v1`) and `?3d=off` clears it. A development build always
+  honours it; a production build only for the games in `THREE_URL_FLAG_GAMES` (`src/config/threeConfig.ts`, empty, so
+  the live app ignores the flag; three-tilt-check proves both). See "Trying it on a phone" below.
+- On one device (no release): `localStorage.setItem("duelz-3d:v1", "tilt")`; remove the key to go back.
 - Checks: `window.__DUELZ_3D__ = ["tilt"]` before the page loads (never set by the app).
 
 ### When the 2D renderer draws instead
@@ -97,22 +101,25 @@ cup, key).
 
 **three-tilt-check** (~5 s, no browser):
 
-1. Projection: `unproject(project(p)) = p` (2,000 points, heights 0–16, the 20° lean, rolls ±1.6°); a top-down pose with no lean draws
+1. Projection: `unproject(project(p)) = p` (2,000 points, heights 0–16, the default lean, rolls ±1.6°); a top-down pose with no lean draws
    the ground 1:1 like the 2D world; three.js's camera, set from `projection.ts`, projects identically.
 2. Bounds (rule 3): every colliding piece (walls, shut gates with their keyhole plates, pits, keys, ice, marbles) of
-   60 deals' mazes (Normal and each level), turned five ways and tipped both ways and level, projected through the 20°
-   camera, drawn within 2 CSS px of its collision bound (a prism the piece's drawn height tall) projected the same way
-   at 375 and 390 px (1,136,400 pieces; worst: walls 1.83, gates 1.81, keys 1.70, ice 1.40, marbles 1.04, pits 0.00).
-   The manifest's prop bounds are re-read from the .glb. Walls and gates are 2.6 world px wide (the 2D strips are 3):
-   at Easy's zoom a 3 px strip reached 2.05 CSS px.
+   60 deals' mazes (Normal and each level), turned five ways and tipped ±12° and level, projected through each camera
+   Joe can pick (leaned 25°, 35° and 45°, `TILT_LEAN_CHOICES`), drawn within 2 CSS px of its collision bound (a prism
+   the piece's drawn height tall) projected the same way at 375 and 390 px (3,409,200 pieces; worst: walls 1.90, gates
+   1.87, marbles 1.79, ice 1.44, keys 1.26, pits 0.00). A wall or gate must also cover the whole edge it stands on (its
+   footprint against the collision footprint; a gate's keyhole plate is narrower by design). The manifest's prop bounds
+   are re-read from the .glb. Walls and gates are 2.6 world px wide at Easy's zoom (the largest) and thicker on smaller
+   mazes, up to 3.4 (`wallWidthFor`): the same drawn thickness on screen.
    Sizes (Joe, 14 Dec 2026): the marble, the key and the cup are drawn at least the 2D renderer's size on screen at
-   every place, turn and tip (120,384 measured; smallest drawn ÷ 2D: marble 1.018, key 1.005, cup 1.013). The marble is
-   drawn 6 % over the sim's radius, the key 10 % over the 2D key's length and the cup's lip 5 % past the 2D cup's ring,
-   since the far side of a leaned disc draws ~3 % small.
+   every place, turn and tip at each of the three cameras (361,152 measured; smallest drawn ÷ 2D: marble 1.010, key
+   1.006, cup 1.044). The marble is drawn 10 % over the sim's radius and the cup's lip 12 % past the 2D cup's ring (the
+   far side of a leaned, tipped disc draws small); keys stand raised to face the camera (`keyBasis`), so they keep the
+   2D key's length (8 % over) at any lean.
 3. Observe only (rule 1): 60 recorded runs replay through the server with the real 3D view drawing ~45,000 states; no
    state changes and every score, tick, state and flag equals `replayTiltRun`'s.
-4. The switch is off, Tilt is the only 3D game, the light modules never import three.js, and the stage asks for the 3D
-   view on tiltRev 13 only.
+4. The switch is off, the URL flag is honoured in development builds only, Tilt is the only 3D game, the light modules
+   never import three.js, and the stage asks for the 3D view on tiltRev 13 only.
 
 **three-tilt-browser-check** (headless Chromium, ~4 min):
 
@@ -128,23 +135,36 @@ cup, key).
 
 The Strategy gallery's signed-off Tilt (#714), made to read as 3D in Joe's look round (14 Dec 2026, 12:45):
 
-- **Camera**: fixed on the disc's centre, leaned 20° back from straight down (`TILT_LEAN_DEG`; Joe asked 15–25°), no
-  roll. The disc is fitted to the world's width at the 2D fill zoom, shrunk only as far as the perspective needs.
-- **The board tips** with the turn: up to 6° about the screen's vertical (`TILT_TIP_MAX_DEG`), eased over ~0.18 s,
-  toward the side it is turning down (display only; the bounds and sizes checks cover every tip).
+Round 3 (Joe, 14 Dec 2026: "still reads as shaded 2D, not a 3D table"):
+
+- **Camera**: fixed on the disc's centre, leaned 35° back from straight down (`TILT_LEAN_DEG`; round 2 had 20°), no
+  roll. Joe picks from 25°, 35° and 45° (`TILT_LEAN_CHOICES`, the angle sheet `tilt-angles-390x844.jpg`; a capture sets
+  one with `window.__DUELZ_3D_LEAN__`, never the app). The disc and its rim are fitted to the world's width at the 2D
+  fill zoom, shrunk only as far as the perspective and the tip need.
+- **The board tips** with the turn: up to 12° about the screen's vertical (`TILT_TIP_MAX_DEG`; round 2 had 6°), eased
+  over ~0.18 s, toward the side it is turning down; its rim's brass side and its real shadow on the table move with it
+  (display only; the bounds and sizes checks cover every tip).
+- **The rim** is a raised brass ring (a lathe per maze, `rimGeometry`): 8 px proud of the face, 10 px wide, a rounded
+  flat top carrying the 48 dial notches, and its side running down the board's 9 px thickness.
+- **The table** fills the bands above and below the disc: the 2D walnut table's painter, mirrored out to 3.2 worlds
+  across, sunk 44 px under the face, with the lamp's soft pool baked over it (a warm glow round the board falling off to
+  deep shade) and, on the full tier, the board's real shadow from the lamp (a shadow catcher; the light tier keeps a
+  soft blob).
 - **Wood**: today's 2D walnut image (`/strategy/tilt-disc.webp`) on the lit face, with a colour multiplier
   (`DISC_TINT`) that takes back the lamp's warm light, so the face reads the 2D colour: at the same spot of the same
   frame 2D (93, 47, 22), 3D within a few levels. The lacquer shine is the 2D renderer's own gloss image, screen-fixed
   over the face, plus a clear coat.
-- **Walls** 10 tall in warm brass under a bright gold top, **shut gates** 14 tall in their key's gold with dark bands and
+- **Walls** 15 tall in warm brass under a bright gold top, 2.6–3.4 wide by maze, **shut gates** 18 tall in their key's gold with dark bands and
   a keyhole plate standing on top in the gate's own plane (never wider than the bar), all casting **soft shadows** from
   the lamp (upper left) on the face.
 - **Glass marbles**: a deep-coloured body under a mirror clear coat reflecting the room (RoomEnvironment) and the lamp.
 - **Cups** are recessed: the disc is cut by a stencil over the bowl's opening, the bowl sinks below the face, its glass
   deepened in the marble's colour round a dark well floor, a brass lip round it; a marble home sits in it.
-- **Keys** the 2D key's size with its warm glow on the face; **clearer ice** (faint, the walnut showing through); pits
-  cut through the disc, and on a fall the marble rolls to the pit's centre and sinks out of sight, then comes back at
-  its start over the sim's own hold.
+- **Keys** the 2D key's size, raised to face the camera, with its warm glow on the face; **clearer ice** (faint, the
+  walnut showing through); **pits** are holes 30 px deep through the disc with dark end-grain walnut sides and a black
+  floor (`tilt.py`), and on a fall the marble rolls to the pit's centre and sinks out of sight over the first 40 % of
+  the sim's own fall hold, then grows back in at its start for the rest of it (timed on the sim's ticks, so a picture
+  at a given tick shows the same moment as the 2D renderer).
 - Antialiasing on (full tier).
 
 Not in 3D yet: the 2D knock nudge, the finished maze's spin-away, the quick-star ring and the edge arrows.
@@ -161,6 +181,25 @@ same state; and the gate stands 14 tall in its key's gold with its keyhole plate
 
 Pictures (375 × 667 and 390 × 844, 2D beside 3D at tick 240, the contact sheet, and a frame strip of a turn, the marble
 rolling and the drop): `screenshots/three-engine-dec-2026/`.
+
+## Trying it on a phone
+
+One way, nothing live touched: the laptop's development server over the home Wi-Fi, from WSL2 Ubuntu (the setup in
+`docs/local-deploy.md`, Windows steps 1–5). The link's `?3d=tilt` turns the 3D view on for that visit only; production
+builds ignore it.
+
+1. In the Ubuntu window, get this branch beside the deploy clone (once; the deploy clone `~/joulz` stays on main):
+   `git -C ~/joulz fetch origin claude/three-engine-dec-2026 && git -C ~/joulz worktree add ~/joulz-3d FETCH_HEAD`
+2. Start it: `bash ~/joulz-3d/scripts/phone-test-3d.sh`. It installs the packages (bun.lock restored exactly), prints
+   the Windows commands with this laptop's addresses filled in, and runs the server on port 8080 until Ctrl+C.
+3. Paste the commands it prints into Windows PowerShell opened as administrator, one at a time (they let the phone reach
+   Ubuntu's server through Windows, and the last one prints the laptop's Wi-Fi address).
+4. On the phone, on the same Wi-Fi, with Low Power Mode, Reduce Motion and the app's Battery saver off, open
+   `http://<the Wi-Fi address>:8080/practice?game=tilt&3d=tilt` and tap Ready.
+5. Afterwards: Ctrl+C in Ubuntu, then the two removal commands the script printed, in the administrator PowerShell.
+
+Later runs, if the branch moved: `git -C ~/joulz-3d fetch origin claude/three-engine-dec-2026 && git -C ~/joulz-3d checkout --detach FETCH_HEAD`, then step 2. A development build is a little slower than
+the live one (unminified, with its dev tools), so a smooth phone here is smooth live.
 
 ## Frame rate
 

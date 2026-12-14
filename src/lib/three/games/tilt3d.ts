@@ -27,6 +27,13 @@ import {
   NotEqualStencilFunc,
   Object3D,
   PlaneGeometry,
+  LatheGeometry,
+  MirroredRepeatWrapping,
+  DoubleSide,
+  Matrix4,
+  NormalBlending,
+  ShadowMaterial,
+  Vector2,
   LinearSRGBColorSpace,
   ReplaceStencilOp,
   SRGBColorSpace,
@@ -45,46 +52,68 @@ import { cameraMatrices, project, topDownPose, type CameraMatrices, type CameraP
 import { ease, rigMemory } from "../rig";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { TILT_3D_URL } from "./tilt3d.data";
-import { TILT3D, cupPiece, gatePieces, icePieces, keyPieces, marblePiece, mazeOf, pitPieces, wallPieces, type Piece } from "./tilt3dLayout";
+import { TILT3D, cupPiece, gatePieces, icePieces, keyBasis, keyPieces, marblePiece, mazeOf, pitPieces, wallPieces, wallWidthFor, type Piece } from "./tilt3dLayout";
 
 const FP = 256;
 const W = TILT_X_W;
 const H = TILT_X_H;
-/** The camera: leaned 20° back from straight down (Joe: 15–25°), fixed on the disc's centre. */
-export const TILT_LEAN_DEG = 20;
-/** The board tips up to this far about the screen's vertical as it turns (display only, eased). */
-export const TILT_TIP_MAX_DEG = 6;
+/** The camera: leaned 35° back from straight down (round 3, Joe: try ~35°), fixed on the disc's centre. */
+export const TILT_LEAN_DEG = 35;
+/** The leans Joe picks from (the angle sheet; three-tilt-check proves the bounds and sizes at each). */
+export const TILT_LEAN_CHOICES = [25, 35, 45] as const;
+/** The board tips up to this far about the screen's vertical as it turns (display only, eased; Joe: up to ~12°). */
+export const TILT_TIP_MAX_DEG = 12;
 /** How far the walnut table sits under the disc's face (world px), and the fall's drop length. */
-const TABLE_DROP = 26;
-const DROP_MS = 560;
+const TABLE_DROP = 44;
+/** The share of the sim's fall hold (TILT_X_FALL_HOLD ticks) the drop into the pit takes; the marble then grows in. */
+const DROP_SHARE = 0.4;
 /** The disc's colour multiplier (linear RGB): the lamp's light × this ≈ white on the 2D walnut image. */
 const DISC_TINT: [number, number, number] = [0.56, 0.43, 0.33];
 /** Side margin the disc and its ring keep inside the world's width once projected (world px). */
 const FIT_MARGIN = 1;
+/** The board's thickness under the face (the rim's brass side runs down to it; seen when the board tips). */
+const RIM_SKIRT = 9;
 
 /** The camera every frame draws with (fixed: the board tips, the camera does not move). */
-export function tiltPose(): CameraPose {
-  return topDownPose(W, H, { leanDeg: TILT_LEAN_DEG });
+export function tiltPose(leanDeg: number = TILT_LEAN_DEG): CameraPose {
+  return topDownPose(W, H, { leanDeg });
+}
+
+/**
+ * The lean this device draws with: TILT_LEAN_DEG, or for the angle pictures one of TILT_LEAN_CHOICES set by a capture
+ * script (`window.__DUELZ_3D_LEAN__`; never set by the app).
+ */
+export function tiltLeanNow(): number {
+  const asked = typeof window === "undefined" ? undefined : (window as unknown as { __DUELZ_3D_LEAN__?: unknown }).__DUELZ_3D_LEAN__;
+  return (TILT_LEAN_CHOICES as readonly number[]).includes(asked as number) ? (asked as number) : TILT_LEAN_DEG;
+}
+
+/** Every point the board's outline reaches in the disc's frame (the rim's outer edge at the face and its top). */
+function outline(R: number): Vec3[] {
+  const out: Vec3[] = [];
+  for (let a = 0; a < 48; a++) {
+    const t = (a / 48) * Math.PI * 2;
+    for (const h of [-RIM_SKIRT, TILT3D.rimH]) out.push([Math.cos(t) * (R + TILT3D.rimOut), h, Math.sin(t) * (R + TILT3D.rimOut)]);
+  }
+  return out;
 }
 
 /**
  * The zoom that fits a disc of radius R (its ring and dial included) inside the world's width under the angled camera
  * at the board's fullest tip: the 2D renderer's fill zoom, shrunk only as far as the perspective needs.
  */
-export function tiltFitZoom(R: number): number {
-  const cam = cameraMatrices(tiltPose(), W, H);
+export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG): number {
+  const cam = cameraMatrices(tiltPose(leanDeg), W, H);
   let zoom = tiltFillZoom(R);
-  for (let k = 0; k < 6; k++) {
+  const pts = outline(R);
+  for (let k = 0; k < 8; k++) {
     let left = Infinity, right = -Infinity;
     for (const tipDeg of [-TILT_TIP_MAX_DEG, TILT_TIP_MAX_DEG]) {
       const tip = (tipDeg * Math.PI) / 180;
-      for (let a = 0; a < 48; a++) {
-        const t = (a / 48) * Math.PI * 2;
-        for (const h of [0, TILT3D.ringLift]) {
-          const p = project(cam, boardToScene([Math.cos(t) * (R + 9), h, Math.sin(t) * (R + 9)], 0, zoom, tip));
-          left = Math.min(left, p.x);
-          right = Math.max(right, p.x);
-        }
+      for (const q of pts) {
+        const p = project(cam, boardToScene(q, 0, zoom, tip));
+        left = Math.min(left, p.x);
+        right = Math.max(right, p.x);
       }
     }
     const over = Math.max(FIT_MARGIN - left, right - (W - FIT_MARGIN));
@@ -105,6 +134,41 @@ export function boardToScene(p: Vec3, rot: number, zoom: number, tip = 0): Vec3 
   const z = zoom * (s * p[0] + c * p[2]);
   const ct = Math.cos(tip), st = Math.sin(tip);
   return [W / 2 + x * ct - y * st, x * st + y * ct, H / 2 + z];
+}
+
+/** How much bigger than the world the table is (it reaches past the screen's edges at every lean). */
+const TABLE_SPAN = 3.2;
+
+/**
+ * The raised brass rim round a disc of radius R (disc-frame px, before the zoom): a lathe that rises from the face just
+ * inside the edge to a rounded flat top TILT3D.rimH above it, out to R + rimOut, and down the board's side to the
+ * skirt, so a tipped board shows the brass edge's thickness.
+ */
+function rimGeometry(R: number): LatheGeometry {
+  const h = TILT3D.rimH, o = TILT3D.rimOut;
+  const profile: [number, number][] = [
+    [R - 0.6, -0.2],
+    [R - 0.4, h * 0.45],
+    [R + 0.2, h * 0.82],
+    [R + 1.2, h * 0.98],
+    [R + 2.4, h],
+    [R + o - 2.2, h],
+    [R + o - 0.9, h * 0.94],
+    [R + o - 0.1, h * 0.72],
+    [R + o, h * 0.4],
+    [R + o, -RIM_SKIRT + 1],
+    [R + o - 1.2, -RIM_SKIRT],
+    [R - 0.6, -RIM_SKIRT],
+  ];
+  // LatheGeometry turns (x, y) about y; the profile runs inside → out, so its faces point outward and up.
+  return new LatheGeometry(profile.map(([r, y]) => new Vector2(r, y)), 128);
+}
+
+const basisM = new Matrix4();
+/** Turns an object by a row-major 3 × 3 basis (tilt3dLayout's keyBasis). */
+function setBasis(o: Object3D, b: readonly number[]): void {
+  basisM.set(b[0]!, b[1]!, b[2]!, 0, b[3]!, b[4]!, b[5]!, 0, b[6]!, b[7]!, b[8]!, 0, 0, 0, 0, 1);
+  o.quaternion.setFromRotationMatrix(basisM);
 }
 
 const dummy = new Object3D();
@@ -146,6 +210,41 @@ function tableTexture(): CanvasTexture | null {
   if (!ctx) return null;
   ctx.scale(k, k);
   drawWalnutTable(ctx, W * 1.4, H * 1.4);
+  const t = new CanvasTexture(c);
+  t.colorSpace = SRGBColorSpace;
+  // The table reaches TABLE_SPAN worlds across: the painted top mirrored round its middle copy (no seam in the grain).
+  const r = TABLE_SPAN / 1.4;
+  t.wrapS = t.wrapT = MirroredRepeatWrapping;
+  t.repeat.set(r, r);
+  t.offset.set(0.5 - 0.5 * r, 0.5 - 0.5 * r);
+  t.anisotropy = 4;
+  return t;
+}
+
+/**
+ * The lamp's pool on the table: a warm brightening round the board falling off to a deep shade at the table's far
+ * reaches (the 2D table's vignette, stretched over the bigger table). `warm` is the inner glow (additive), else the shade.
+ */
+function poolTexture(warm: boolean): CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
+  if (warm) {
+    g.addColorStop(0, "rgba(255,196,128,0.24)");
+    g.addColorStop(0.4, "rgba(255,186,120,0.12)");
+    g.addColorStop(0.7, "rgba(255,186,120,0)");
+  } else {
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(0.28, "rgba(0,0,0,0.04)");
+    g.addColorStop(0.5, "rgba(0,0,0,0.34)");
+    g.addColorStop(0.78, "rgba(0,0,0,0.74)");
+    g.addColorStop(1, "rgba(0,0,0,0.9)");
+  }
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   return t;
@@ -212,7 +311,7 @@ function gateMesh(p: Piece, colour: (typeof KEY_COLOURS)[number]): { mesh: Group
   const g = new Group();
   const horizontal = p.scale[0] > p.scale[2];
   const len = horizontal ? p.scale[0] : p.scale[2];
-  const w = TILT3D.gateW, h = TILT3D.gateH;
+  const w = horizontal ? p.scale[2] : p.scale[0], h = TILT3D.gateH;
   const bar = new Mesh(new BoxGeometry(len - w, h, w), body);
   bar.position.y = h / 2;
   const caps = [-1, 1].map((sgn) => {
@@ -268,6 +367,8 @@ class TiltView implements ThreeView<TiltState> {
   private readonly rig = rigMemory();
   private readonly disposeLights: () => void;
   private readonly gloss: Mesh | null = null;
+  private rimMaterial: Material | Material[] | null = null;
+  private rim: Mesh | null = null;
   private readonly glowTex = glowTexture();
   private maze: Maze | null = null;
   private keyMask = -1;
@@ -276,7 +377,9 @@ class TiltView implements ThreeView<TiltState> {
   private tip = 0;
   private lastAngle: number | null = null;
   private lastNow = 0;
-  private readonly cam: CameraMatrices = cameraMatrices(tiltPose(), W, H);
+  private readonly lean = tiltLeanNow();
+  private readonly cam: CameraMatrices = cameraMatrices(tiltPose(this.lean), W, H);
+  private wallW: number = TILT3D.wallW;
   private falls = 0;
   private lastPos = new Map<string, [number, number]>();
   private drops: Drop[] = [];
@@ -288,12 +391,36 @@ class TiltView implements ThreeView<TiltState> {
     scene.background = new Color("#20140C"); // design-lint-ignore: 3D game art (the room behind the table)
     // A check builds the view on a host with no renderer (three-tilt-check): no lights, nothing drawn.
     this.disposeLights = host.renderer ? applyLighting(host.renderer, scene, "lamp", 900, { centre: [W / 2, 0, H / 2], half: 270, mapSize: 2048, radius: 5 }) : () => undefined;
-    // The walnut table, screen-fixed under the board (the 2D table's own painter, so the colours match).
+    // The walnut table under the board (the 2D table's own painter, so the colours match), large enough to fill the
+    // bands above and below the disc at every lean, with the lamp's soft pool baked in round the board (round 3: the
+    // screen never feels empty). Unlit, so the pool and the grain read the same on every tier.
     const tex = tableTexture();
-    const table = new Mesh(new PlaneGeometry(W * 1.4, H * 1.4), new MeshBasicMaterial({ color: tex ? 0xffffff : 0x2b1a10, map: tex, toneMapped: false }));
+    const table = new Mesh(new PlaneGeometry(W * TABLE_SPAN, H * TABLE_SPAN), new MeshBasicMaterial({ color: tex ? 0xffffff : 0x2b1a10, map: tex, toneMapped: false }));
     table.rotation.x = -Math.PI / 2;
     table.position.set(W / 2, -TABLE_DROP, H / 2);
     scene.add(table);
+    for (const warm of [false, true]) {
+      const map = poolTexture(warm);
+      if (!map) continue;
+      // The pool is centred under the board and as wide as the screen's height reaches, so the bands above and below
+      // the disc fall from the lamp's glow into shade.
+      const size = H * (warm ? 1.5 : 2.1);
+      const pool = new Mesh(new PlaneGeometry(size, size), new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, blending: warm ? AdditiveBlending : NormalBlending }));
+      pool.rotation.x = -Math.PI / 2;
+      pool.position.set(W / 2, -TABLE_DROP + (warm ? 0.3 : 0.2), H / 2);
+      pool.renderOrder = warm ? -2 : -3;
+      scene.add(pool);
+    }
+    // The board's real shadow on the table (full tier: a shadow catcher over the wood, darkening only where the lamp is
+    // blocked, so it moves and stretches as the board tips).
+    if (host.renderer?.shadowMap.enabled) {
+      const catcher = new Mesh(new PlaneGeometry(W * 2, H * 2), new ShadowMaterial({ opacity: 0.55 }));
+      catcher.rotation.x = -Math.PI / 2;
+      catcher.position.set(W / 2, -TABLE_DROP + 0.4, H / 2);
+      catcher.receiveShadow = true;
+      catcher.name = "catcher";
+      scene.add(catcher);
+    }
     // The board's soft drop shadow on the table, away from the lamp (the 2D bed's shadow), screen-fixed.
     const drop = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: blobTexture(0.78, 0.8), transparent: true, depthWrite: false, toneMapped: false }));
     drop.name = "drop";
@@ -321,9 +448,13 @@ class TiltView implements ThreeView<TiltState> {
       const mat = host.software
         ? stencilled(new MeshBasicMaterial({ color: 0xffffff, map }))
         : stencilled(new MeshPhysicalMaterial({ color: new Color().setRGB(...DISC_TINT, LinearSRGBColorSpace), map, roughness: 0.62, metalness: 0, clearcoat: 0.55, clearcoatRoughness: 0.18, envMapIntensity: 0.35 }));
+      // The face is one-sided: three.js casts a shadow from a material's back side by default, so the board would cast
+      // none on the table. Both sides cast.
+      mat.shadowSide = DoubleSide;
       const mesh = new Mesh(disc.geometry, mat);
       mesh.name = "disc";
       mesh.receiveShadow = true;
+      mesh.castShadow = true;
       mesh.userData["own"] = [mat];
       this.board.add(mesh);
       // The lacquer's lamp reflection (the 2D renderer's gloss image), screen-fixed over the face as the disc turns.
@@ -337,14 +468,8 @@ class TiltView implements ThreeView<TiltState> {
         this.gloss = g;
       }
     }
-    const ring = props.get("ring");
-    if (ring) {
-      const mesh = new Mesh(ring.geometry, ring.material);
-      mesh.name = "ring";
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.board.add(mesh);
-    }
+    // The raised brass rim (a lathe built per maze in buildMaze, in the ring prop's brass).
+    this.rimMaterial = props.get("ring")?.material ?? null;
     this.board.add(this.mazeGroup, this.pickups);
     // The rim's dial (the 2D renderer's 48 brass notches, a long one every fourth), turning with the disc.
     const tick = props.get("wall");
@@ -413,7 +538,8 @@ class TiltView implements ThreeView<TiltState> {
     this.clear(this.mazeGroup);
     this.maze = m;
     const R = discRadiusX(m, true);
-    this.zoom = tiltFitZoom(R);
+    this.zoom = tiltFitZoom(R, this.lean);
+    this.wallW = wallWidthFor(this.zoom);
     const disc = this.board.getObjectByName("disc");
     disc?.scale.set(R, R, R);
     this.gloss?.scale.setScalar(R * this.zoom);
@@ -422,22 +548,30 @@ class TiltView implements ThreeView<TiltState> {
       for (let k = 0; k < 48; k++) {
         const a = (k / 48) * Math.PI * 2;
         const long = k % 4 === 0;
-        const r0 = R + 6, r1 = R + (long ? 15 : 11);
-        dummy.position.set(Math.cos(a) * (r0 + r1) / 2, 0, Math.sin(a) * (r0 + r1) / 2);
+        // Engraved on the rim's flat top (the 2D renderer's 48 notches, a long one every fourth).
+        const r0 = R + 3.2, r1 = R + (long ? 8.6 : 6.6);
+        dummy.position.set(Math.cos(a) * (r0 + r1) / 2, TILT3D.rimH - 0.35, Math.sin(a) * (r0 + r1) / 2);
         dummy.rotation.set(0, -a, 0);
-        dummy.scale.set(r1 - r0, 1.2, long ? 2 : 1.3);
+        dummy.scale.set(r1 - r0, 0.08, long ? 1.6 : 1);
         dummy.updateMatrix();
         dial.setMatrixAt(k, dummy.matrix);
       }
       dial.instanceMatrix.needsUpdate = true;
     }
-    const ring = this.board.getObjectByName("ring");
-    if (ring) {
-      ring.scale.set(R + 3.6, R + 3.6, R + 3.6);
-      ring.position.y = TILT3D.ringLift;
+    if (this.rim) {
+      this.board.remove(this.rim);
+      this.rim.geometry.dispose();
+      this.rim = null;
+    }
+    if (this.rimMaterial) {
+      this.rim = new Mesh(rimGeometry(R), this.rimMaterial);
+      this.rim.name = "rim";
+      this.rim.castShadow = true;
+      this.rim.receiveShadow = true;
+      this.board.add(this.rim);
     }
     const wall = this.props.get("wall");
-    if (wall) this.mazeGroup.add(instanced(wall, wallPieces(m)));
+    if (wall) this.mazeGroup.add(instanced(wall, wallPieces(m, this.wallW)));
     const ice = this.props.get("ice");
     if (ice) {
       const mesh = instanced(ice, icePieces(m));
@@ -516,7 +650,7 @@ class TiltView implements ThreeView<TiltState> {
     this.keyMask = state.keysGot ?? 0;
     const key = this.props.get("key");
     if (key) {
-      for (const p of keyPieces(m, state, this.rot)) {
+      for (const p of keyPieces(m, state, this.rot, this.lean)) {
         const colour = KEY_COLOURS[Number(p.tag) % KEY_COLOURS.length]!;
         const mat = tinted(key.material, colour.body);
         for (const x of Array.isArray(mat) ? mat : [mat]) {
@@ -529,7 +663,7 @@ class TiltView implements ThreeView<TiltState> {
         const mesh = new Mesh(key.geometry, mat);
         mesh.position.set(...p.at);
         mesh.scale.set(...p.scale);
-        mesh.rotation.y = -p.turn;
+        setBasis(mesh, p.basis!);
         mesh.castShadow = true;
         mesh.userData["own"] = Array.isArray(mat) ? mat : [mat];
         mesh.userData["key"] = true;
@@ -546,7 +680,7 @@ class TiltView implements ThreeView<TiltState> {
         }
       }
     }
-    for (const p of gatePieces(m, state)) {
+    for (const p of gatePieces(m, state, this.wallW)) {
       const colour = KEY_COLOURS[Number(p.tag) % KEY_COLOURS.length]!;
       const { mesh, own } = gateMesh(p, colour);
       mesh.userData["own"] = own;
@@ -594,9 +728,11 @@ class TiltView implements ThreeView<TiltState> {
       const drop = this.drops.find((d) => d.tag === ball.tag);
       const hold = ball.tag === "blue" ? state.holdA : state.holdB;
       const holdLeft = (hold ?? 0) - state.tick;
-      if (drop && now - drop.at < DROP_MS) {
-        // Rolls to the pit's centre and sinks below the face, then (the sim's hold) reappears at its start.
-        const u = (now - drop.at) / DROP_MS;
+      // The drop runs on the sim's own hold (its first DROP_SHARE), so it ends exactly where the 2D renderer starts
+        // fading the marble in at its start, and every picture at a given tick shows the same moment.
+      const u = holdLeft > 0 ? (TILT_X_FALL_HOLD - holdLeft) / (TILT_X_FALL_HOLD * DROP_SHARE) : 1;
+      if (drop && u < 1) {
+        // Rolls to the pit's centre and sinks below the face, then reappears at its start for the rest of the hold.
         const e = Math.min(1, u * 4);
         const x = drop.from[0] + (drop.to[0] - drop.from[0]) * e;
         const z = drop.from[1] + (drop.to[1] - drop.from[1]) * e;
@@ -605,7 +741,7 @@ class TiltView implements ThreeView<TiltState> {
         shadow.visible = false;
         continue;
       }
-      this.drops = this.drops.filter((d) => d.tag !== ball.tag || now - d.at < DROP_MS);
+      this.drops = this.drops.filter((d) => d.tag !== ball.tag);
       mesh.position.set(p.at[0], r, p.at[2]);
       // Rolling: the marble turns about the axis across its motion (display only).
       const v = ball.tag === "blue" ? [state.vx, state.vy] : [0, 0];
@@ -613,7 +749,8 @@ class TiltView implements ThreeView<TiltState> {
       mesh.rotation.z -= (v[0]! / FP) / Math.max(1, r) * 0.5;
       // Fading in at the start after a fall (the 2D renderer's hold alpha), by scale: no transparent glass sorting.
       if (holdLeft > 0) {
-        const k = 0.25 + 0.75 * (1 - holdLeft / TILT_X_FALL_HOLD);
+        // Grows in over the rest of the hold (the 2D renderer's fade from 0.25, by scale: no transparent glass sorting).
+        const k = 0.25 + 0.75 * Math.max(0, 1 - holdLeft / (TILT_X_FALL_HOLD * (1 - DROP_SHARE)));
         mesh.scale.set(r * k, r * k, r * k);
         mesh.position.y = r * k;
       }
@@ -632,8 +769,9 @@ class TiltView implements ThreeView<TiltState> {
     const rot = (state.angle / 65536) * Math.PI * 2;
     this.rot = rot;
     if ((state.keysGot ?? 0) !== this.keyMask) this.buildPickups(m, state);
-    // Keys stay upright on the screen as the disc turns (the 2D key's −rot, then its −0.6 tilt).
-    for (const child of this.pickups.children) if (child.userData["key"]) child.rotation.y = rot + 0.6;
+    // Keys stay at the 2D key's slant on the screen as the disc turns, raised to face the camera (keyBasis).
+    const kb = keyBasis(rot, this.lean);
+    for (const child of this.pickups.children) if (child.userData["key"]) setBasis(child, kb);
     const dt = this.lastNow ? Math.min(100, now - this.lastNow) : 16;
     this.lastNow = now;
     const dAngle = this.lastAngle === null ? 0 : state.angle - this.lastAngle;
@@ -647,12 +785,14 @@ class TiltView implements ThreeView<TiltState> {
     const R = discRadiusX(m, true);
     const drop = this.host.scene.getObjectByName("drop");
     if (drop) {
-      const d = (R + 30) * 2 * this.zoom;
-      drop.position.set(W / 2 + 8, -TABLE_DROP + 0.5, H / 2 + 10);
+      // The light tier's soft blob in place of the real shadow (no shadow map there).
+      drop.visible = !this.shadowMapped;
+      const d = (R + 34) * 2 * this.zoom;
+      drop.position.set(W / 2 + 14 + this.tip * 120, -TABLE_DROP + 0.5, H / 2 + 18);
       drop.scale.set(d, d, 1);
     }
     const pointer = this.tipper.getObjectByName("pointer");
-    pointer?.position.set(0, 4, -(R + 18) * this.zoom);
+    pointer?.position.set(0, (TILT3D.rimH + 3) * this.zoom, -(R + TILT3D.rimOut + 6) * this.zoom);
     this.placeMarbles(m, state, now);
     // Software GL (headless Chromium, a broken driver): the light tier's materials (lighting.ts).
     if (this.host.software) liteMaterials(this.host.scene);

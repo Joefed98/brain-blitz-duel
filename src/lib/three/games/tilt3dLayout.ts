@@ -16,31 +16,44 @@ const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
 
 /**
- * Drawn sizes (world px). Walls and gates are 2.6 px (the 2D strips are 3): at Easy's zoom on a 390-px-wide phone a 3 px
- * strip reaches 2.05 CSS px past its edge, so 2.6 keeps the bounds rule on every level (three-tilt-check). Walls stand
- * 10 tall and shut gates 14 with a keyhole plate on top, standing in the gate's own plane (never wider than the bar), so
- * under the angled camera both show their height and a gate never reads as a wall.
+ * Drawn sizes (world px). Walls and gates are 2.6 px at the largest zoom (Easy's 11 × 11 maze) and thicker on the
+ * smaller mazes (`wallWidthFor`, up to 3.4): a strip reaches its half-width past the sim's zero-thickness edge, and at
+ * Easy's zoom on a 390-px-wide phone a 3 px strip reaches over 2 CSS px past it, so the width follows the zoom and the
+ * bounds rule holds on every level (three-tilt-check). Walls stand 15 tall and shut gates 20 with a keyhole plate on top,
+ * standing in the gate's own plane (never wider than the bar), so under the angled camera both show their height and a
+ * gate never reads as a wall (round 3, Joe 14 Dec 2026: taller, a little thicker).
  *
- * Sizes at least the 2D renderer's (Joe, 14 Dec 2026): the marble is drawn 6 % over the sim's radius (the angled
- * camera draws the far side ~3 % small); the cup's brass lip 5 % past the 2D cup's outer ring (its r + 2.5); the key
- * 10 % over the 2D key's length (the angled camera shortens a slanted key ~5 %) (1.66 × its size, cs × 0.54).
+ * Sizes at least the 2D renderer's (Joe, 14 Dec 2026): the marble is drawn 10 % over the sim's radius (the leaned camera
+ * draws the far side of a tipped board small); the cup's brass lip 12 % past the 2D cup's outer ring (its r + 2.5); the
+ * key 22 % over the 2D key's length (the leaned camera shortens a slanted key) (1.66 × its size, cs × 0.54).
  */
 export const TILT3D = {
   wallW: 2.6,
-  wallH: 10,
+  wallWMax: 3.4,
+  wallH: 15,
   gateW: 2.6,
-  gateH: 14,
+  gateH: 18,
   gatePlateR: 4.6,
   iceInset: 1,
   iceH: 0.8,
-  pitDepth: 16,
-  ringLift: 1.5,
-  marbleGrow: 1.06,
+  pitDepth: 30,
+  /** The raised brass rim: from the disc's edge out to R + rimOut, rimH above the face (tilt3d.ts builds its lathe). */
+  rimOut: 10,
+  rimH: 8,
+  marbleGrow: 1.1,
   cupLip: 2.5,
-  cupGrow: 1.05,
+  cupGrow: 1.12,
   keyLen2D: 1.66 * 0.54,
-  keyGrow: 1.1,
+  keyGrow: 1.08,
 } as const;
+
+/** The zoom the wall width is set at (Easy's, the largest): smaller mazes draw at less zoom and get thicker walls. */
+const WALL_ZOOM_REF = 1.08;
+
+/** Wall and gate width (world px) for a maze drawn at `zoom`: the same drawn thickness on screen, 2.6 → 3.4 px. */
+export function wallWidthFor(zoom: number): number {
+  return Math.min(TILT3D.wallWMax, Math.max(TILT3D.wallW, (TILT3D.wallW * WALL_ZOOM_REF) / Math.max(0.1, zoom)));
+}
 
 /** A piece: the prop (a mesh in public/3d/tilt/tilt.glb), its centre, scale and turn about the vertical (radians). */
 export interface Piece {
@@ -54,6 +67,8 @@ export interface Piece {
   tag?: string;
   /** A gate's keyhole plate: its radius, centred on the bar's middle at the bar's top, in the bar's own plane. */
   plate?: number;
+  /** A key's orientation in the disc's frame (3 × 3, row-major; replaces `turn`): raised to face the camera. */
+  basis?: number[];
 }
 
 export function mazeOf(state: Readonly<TiltState>): Maze {
@@ -103,7 +118,7 @@ function bar(prop: Piece["prop"], seg: readonly number[], w: number, h: number, 
 }
 
 /** The walls, exactly the edges the 2D renderer strokes (tiltArt.renderer.ts `walls`): each shared edge once. */
-export function wallPieces(m: Maze): Piece[] {
+export function wallPieces(m: Maze, w: number = TILT3D.wallW): Piece[] {
   const out: Piece[] = [];
   for (let c = 0; c < m.n * m.n; c++) {
     if (!m.inside[c]) continue;
@@ -115,7 +130,7 @@ export function wallPieces(m: Maze): Piece[] {
       const j = Math.trunc(c / m.n) + DY[d]!;
       const nIn = i >= 0 && j >= 0 && i < m.n && j < m.n && m.inside[j * m.n + i] === 1;
       if (nIn && d >= 2) continue;
-      out.push(bar("wall", edgeSegment(m, c, d), TILT3D.wallW, TILT3D.wallH));
+      out.push(bar("wall", edgeSegment(m, c, d), w, TILT3D.wallH));
     }
   }
   return out;
@@ -154,11 +169,36 @@ export const KEY_PROP_REACH = Math.hypot(0.99, 0.43);
 export const KEY_PROP_LEN = 1.83;
 
 /**
- * Keys not yet taken: each the 2D key's length (its catch square is `keyReach` each way of the cell's centre; the
- * bounds check holds the drawn key within 2 px of it however the disc turns). `turn` keeps it upright on the screen as
- * the disc turns (the 2D key's −rot, then its −0.6).
+ * A key's orientation in the disc's frame (three.js's rotation conventions): turned against the disc so it stays at
+ * the 2D key's slant on the screen (its −rot, then 0.6), then raised about the screen's horizontal by the camera's lean
+ * so its face looks at the camera, as the 2D key does at any lean (a lying key would draw short, round 3).
  */
-export function keyPieces(m: Maze, state: Readonly<TiltState>, rot: number): Piece[] {
+export function keyBasis(rot: number, leanDeg: number): number[] {
+  const ry = (t: number) => [Math.cos(t), 0, Math.sin(t), 0, 1, 0, -Math.sin(t), 0, Math.cos(t)];
+  const l = (leanDeg * Math.PI) / 180;
+  const rx = [1, 0, 0, 0, Math.cos(l), -Math.sin(l), 0, Math.sin(l), Math.cos(l)];
+  const mul = (a: number[], b: number[]) => [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => a[r * 3]! * b[c]! + a[r * 3 + 1]! * b[3 + c]! + a[r * 3 + 2]! * b[6 + c]!));
+  return mul(ry(rot), mul(rx, ry(0.6)));
+}
+
+/** A local prop point → the disc's frame through a piece's basis (or its turn) and scale. */
+export function pieceToDisc(p: Piece, v: readonly [number, number, number]): [number, number, number] {
+  const lx = v[0] * p.scale[0], ly = v[1] * p.scale[1], lz = v[2] * p.scale[2];
+  if (p.basis) {
+    const b = p.basis;
+    return [p.at[0] + b[0]! * lx + b[1]! * ly + b[2]! * lz, p.at[1] + b[3]! * lx + b[4]! * ly + b[5]! * lz, p.at[2] + b[6]! * lx + b[7]! * ly + b[8]! * lz];
+  }
+  // three.js's rotation about y by θ = −turn: x' = x cosθ + z sinθ, z' = −x sinθ + z cosθ.
+  const c = Math.cos(-p.turn), s = Math.sin(-p.turn);
+  return [p.at[0] + lx * c + lz * s, p.at[1] + ly, p.at[2] - lx * s + lz * c];
+}
+
+/**
+ * Keys not yet taken: each the 2D key's length (its catch square is `keyReach` each way of the cell's centre; the
+ * bounds check holds the drawn key within 2 px of it however the disc turns), standing raised toward the camera
+ * (`keyBasis`) just clear of the face.
+ */
+export function keyPieces(m: Maze, state: Readonly<TiltState>, rot: number, leanDeg = 0): Piece[] {
   const reach = (m.keyReach ?? Math.trunc(m.cs / 3)) / FP;
   const o = halfOf(m);
   const s = (TILT3D.keyLen2D * TILT3D.keyGrow * (m.cs / FP)) / KEY_PROP_LEN;
@@ -167,17 +207,20 @@ export function keyPieces(m: Maze, state: Readonly<TiltState>, rot: number): Pie
     const p = tiltCellCentre(m, c);
     const x = p.x / FP - o;
     const y = p.y / FP - o;
-    return [{ prop: "key", at: [x, 2, y], scale: [s, s, s], turn: -(rot + 0.6), bound: [x - reach, y - reach, x + reach, y + reach], tag: String(k) } as Piece];
+    const basis = keyBasis(rot, leanDeg);
+    // Lifted so the raised key's lowest point stays 1.5 px over the face (its prop reaches KEY_PROP_REACH of a unit).
+    const lift = 1.5 + KEY_PROP_REACH * s * Math.sin((leanDeg * Math.PI) / 180);
+    return [{ prop: "key", at: [x, lift, y], scale: [s, s, s], turn: -(rot + 0.6), basis, bound: [x - reach, y - reach, x + reach, y + reach], tag: String(k) } as Piece];
   });
 }
 
 /** Gates still shut: a bar on the gated edge (the sim treats it as a wall until its key is taken). */
-export function gatePieces(m: Maze, state: Readonly<TiltState>): Piece[] {
+export function gatePieces(m: Maze, state: Readonly<TiltState>, w: number = TILT3D.gateW): Piece[] {
   const gates = m.gates ?? [];
   const out: Piece[] = [];
   for (let k = 0; 2 * k < gates.length; k++) {
     if (((state.keysGot ?? 0) >> k) & 1) continue;
-    out.push({ ...bar("gate", edgeSegment(m, gates[2 * k]!, gates[2 * k + 1]!), TILT3D.gateW, TILT3D.gateH, String(k)), plate: TILT3D.gatePlateR });
+    out.push({ ...bar("gate", edgeSegment(m, gates[2 * k]!, gates[2 * k + 1]!), w, TILT3D.gateH, String(k)), plate: TILT3D.gatePlateR });
   }
   return out;
 }
@@ -205,9 +248,9 @@ export function marblePiece(m: Maze, x: number, y: number, tag: string): Piece {
 }
 
 /** The pieces with a collision bound for a state (the bounds check's list): walls, gates, pits, keys, marbles. */
-export function collidingPieces(state: Readonly<TiltState>, rot = 0): Piece[] {
+export function collidingPieces(state: Readonly<TiltState>, rot = 0, w: number = TILT3D.wallW, leanDeg = 0): Piece[] {
   const m = mazeOf(state);
-  const out = [...wallPieces(m), ...gatePieces(m, state), ...pitPieces(m), ...keyPieces(m, state, rot), ...icePieces(m)];
+  const out = [...wallPieces(m, w), ...gatePieces(m, state, w), ...pitPieces(m), ...keyPieces(m, state, rot, leanDeg), ...icePieces(m)];
   if (!state.aHome) out.push(marblePiece(m, state.x, state.y, "blue"));
   if (state.b && !state.bHome) out.push(marblePiece(m, state.b.x, state.b.y, "amber"));
   return out;

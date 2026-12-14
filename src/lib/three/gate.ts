@@ -5,19 +5,44 @@
  * whose switch is on ever calls.
  *
  * A 3D view is drawn only when all of these hold; otherwise the game's 2D renderer draws, exactly as before:
- *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts, empty by default), or on this device only the
- *    localStorage key "duelz-3d:v1" (comma-separated ids; Joe's device testing), or a check's
- *    `window.__DUELZ_3D__` (an array of ids; never set by the app);
+ *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts, empty by default), or for this visit only
+ *    the URL flag `?3d=<ids>` (Joe's phone test: always in a development build, in production only for
+ *    THREE_URL_FLAG_GAMES, empty by default; `?3d=off` clears it), or on this device only the localStorage key
+ *    "duelz-3d:v1" (comma-separated ids), or a check's `window.__DUELZ_3D__` (an array of ids; never set by the app);
  *  - the game has a 3D view (THREE_VIEWS);
  *  - no reduced motion, no Battery saver, no low-end step-down (`arcadeReducedEffects()`, lib/fx/lowEnd.ts);
  *  - WebGL works (`webglAvailable`, probed once); a lost context or a view that fails to build falls back at once.
  */
-import { THREE_ENGINE_GAMES } from "@/config/threeConfig";
+import { THREE_ENGINE_GAMES, THREE_URL_FLAG_GAMES } from "@/config/threeConfig";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import type { ThreeViewModule } from "./view";
 
 export const THREE_SWITCH_KEY = "duelz-3d:v1";
+/** The URL flag's memory for the visit (session storage), so it survives the app's own navigation. */
+export const THREE_URL_KEY = "duelz-3d-url:v1";
+
+/** Whether this build honours the URL flag for a game: any game in development, THREE_URL_FLAG_GAMES in production. */
+export function threeUrlFlagAllowed(game: string, dev: boolean = !!import.meta.env?.DEV): boolean {
+  return dev || THREE_URL_FLAG_GAMES.includes(game);
+}
+
+/** The URL flag's games for this visit (null: no flag seen), read from `?3d=` and remembered for the visit. */
+function urlFlagList(): readonly string[] | null {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("3d");
+    if (asked !== null) window.sessionStorage.setItem(THREE_URL_KEY, asked);
+    const stored = window.sessionStorage.getItem(THREE_URL_KEY);
+    if (stored === null) return null;
+    const ids = stored.split(",").map((s) => s.trim()).filter(Boolean);
+    // "off" clears the visit's 3D (where the flag is honoured at all); ids this build doesn't honour change nothing.
+    if (ids.includes("off")) return import.meta.env?.DEV || THREE_URL_FLAG_GAMES.length ? [] : null;
+    const allowed = ids.filter((g) => threeUrlFlagAllowed(g));
+    return allowed.length ? allowed : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * The games with a 3D view, each its own chunk (with three.js) loaded on demand. A new 3D game adds one line here and a
@@ -31,6 +56,8 @@ function overrideList(): readonly string[] | null {
   if (typeof window === "undefined") return null;
   const forced = (window as unknown as { __DUELZ_3D__?: unknown }).__DUELZ_3D__;
   if (Array.isArray(forced)) return forced.filter((x): x is string => typeof x === "string");
+  const flagged = urlFlagList();
+  if (flagged) return flagged;
   try {
     const stored = window.localStorage.getItem(THREE_SWITCH_KEY);
     if (stored) return stored.split(",").map((s) => s.trim()).filter(Boolean);
