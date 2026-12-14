@@ -20,6 +20,9 @@
  *   --loss-both      also draws the loss at 375×667.
  *   --normal         also draws a Normal mid-play frame at both sizes (<game>-normal-<w>x<h>-<tag>.png; Chroma Lines with
  *                    every other solution line drawn), and --normal-only draws only those (14 Dec 2026, round 3).
+ *   --finish-at=<ms> takes the win and loss frames this long after the finish starts (instead of 520 and 900 ms);
+ *   --mid            also draws a Normal frame mid-play where the game has a MID_PLAY entry (Lightbender: the first two
+ *                    pieces of the stored solution placed and one shot fired), at both sizes.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -39,9 +42,11 @@ const THREE_D = args.includes("--3d");
 const PLAY_ROUTE = args.includes("--play-route");
 const NEAR_LOSS = args.includes("--near-loss");
 const FINISHES_ONLY = args.includes("--finishes-only") || args.includes("--finishes");
+const FINISH_AT = opt("finish-at") ? Number(opt("finish-at")) : null;
+const MID = args.includes("--mid");
 const NORMAL_ONLY = args.includes("--normal-only");
 const LOSS_BOTH = args.includes("--loss-both");
-const NORMAL_MID = NORMAL_ONLY || args.includes("--normal");
+const NORMAL_MID = NORMAL_ONLY || MID || args.includes("--normal");
 /** Word, Number, Speed, Attention, Pattern, Logic. */
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
 /** `--finishes`: only the win and loss frames (a busy machine's retry). */
@@ -239,11 +244,32 @@ const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>,
   },
 };
 
+/** `--mid`: a game's own Normal board mid-play (added for the Pattern redesign's round 3 comparison, 14 Dec 2026). */
+const MID_PLAY: Record<string, (page: Page, full: Record<string, unknown>) => Promise<void>> = {
+  laser: async (page, full) => {
+    const solution = ((full.solution as { cell: number; kind: string }[] | undefined) ?? []).filter((p) => p.kind === "/" || p.kind === "\\").slice(0, 2);
+    for (const piece of solution) {
+      await page.getByRole("button", { name: "Select mirror" }).click();
+      const box = await page.locator(`[data-laser-cell="${piece.cell}"]`).first().boundingBox();
+      if (!box) throw new Error(`laser: no square ${piece.cell}`);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(60);
+      if (piece.kind === "\\") {
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(60);
+      }
+    }
+    await page.getByRole("button", { name: "Fire", exact: true }).click();
+    await page.waitForTimeout(2200);
+  },
+};
+
 for (const game of GAMES) {
   for (const [w, h] of NORMAL_MID ? SIZES : []) {
     try {
-      const { page, close } = await open(game, "normal", w, h);
-      if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", 2);
+      const { page, close, full } = await open(game, "normal", w, h);
+      if (MID_PLAY[game]) await MID_PLAY[game]!(page, full);
+      else if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", 2);
       await page.screenshot({ path: `${OUT}/${game}-normal-${w}x${h}-${TAG}.png` });
       await close();
       console.log(`${game} normal ${w}x${h}`);
@@ -312,7 +338,7 @@ for (const game of GAMES) {
         return play ? play(k as string, t as string) : -1;
       }, [kind, game] as const);
       if (ms >= 0) {
-        await page.waitForTimeout(at);
+        await page.waitForTimeout(FINISH_AT ?? at);
         await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
         console.log(`${game} ${kind} ${w}x${h}`);
       }

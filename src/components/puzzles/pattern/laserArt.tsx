@@ -4,7 +4,7 @@
  * props the board already has, inside the cell (or the cell-sized overlay box)
  * it belongs to, so hit areas and what the tracer counts are unchanged.
  */
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useId, useRef } from "react";
 import type React from "react";
 
 import { soundCue } from "@/lib/fx/patternFx";
@@ -116,13 +116,20 @@ export function LaserMirror({
   /** The square it sits on (the effects find its art by it: laserFx.ts). */
   cell?: number | undefined;
 }) {
+  const baseId = `laser-turntable-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <g transform={`translate(${x} ${y})`} data-mirror={kind}>
       <g className="laser-mirror-art" data-mirror-cell={cell}>
-        {/* The brass turntable under the pane (the redesign gallery): a lit disc, its sunk middle, a top highlight. */}
-        <circle r={unit * 0.36} className="laser-mirror-base" />
-        <circle r={unit * 0.27} className="laser-mirror-well" />
-        <ellipse cx={-unit * 0.1} cy={-unit * 0.17} rx={unit * 0.14} ry={unit * 0.07} className="laser-mirror-shine" />
+        {/* The brass turntable under the plate (the gallery's round 3): a disc lit from the top left, its sunk middle. */}
+        <defs>
+          <radialGradient id={baseId} cx="0.4" cy="0.35" r="0.7">
+            <stop offset="0" stopColor="#f6dfa6" />
+            <stop offset="0.6" stopColor="#a7782e" />
+            <stop offset="1" stopColor="#4f350c" />
+          </radialGradient>
+        </defs>
+        <circle r={unit * 0.36} className="laser-mirror-base" fill={`url(#${baseId})`} />
+        <circle r={unit * 0.28} className="laser-mirror-well" />
         <image href={laserArtUrl(mirrorSprite(kind))} x={-unit / 2} y={-unit / 2} width={unit} height={unit} pointerEvents="none" />
       </g>
     </g>
@@ -200,36 +207,33 @@ export function LaserBeamStrokes({
   const look = laserBeamLook(danger);
   return (
     <>
-      {lines.map((d, i) => <path key={`o${i}`} d={d} stroke={look.glow} strokeOpacity={0.24} strokeWidth={unit * 0.42} {...extra?.(i)} />)}
-      {lines.map((d, i) => <path key={`g${i}`} d={d} stroke={look.body} strokeOpacity={0.95} strokeWidth={Math.max(2.5, unit * 0.18)} {...extra?.(i)} />)}
-      {lines.map((d, i) => <path key={`c${i}`} d={d} className="laser-beam-core" stroke={look.core} strokeWidth={Math.max(1.5, unit * 0.075)} {...extra?.(i)} />)}
+      {lines.map((d, i) => <path key={`o${i}`} d={d} stroke={look.glow} strokeOpacity={0.22} strokeWidth={unit * 0.3} {...extra?.(i)} />)}
+      {lines.map((d, i) => <path key={`g${i}`} d={d} stroke={look.body} strokeOpacity={0.95} strokeWidth={Math.max(2.5, unit * 0.16)} {...extra?.(i)} />)}
+      {lines.map((d, i) => <path key={`c${i}`} d={d} className="laser-beam-core" stroke={look.core} strokeWidth={Math.max(2, unit * 0.07)} {...extra?.(i)} />)}
     </>
   );
 }
 
-/** Light bursting from each lit gem, one after another in beam order. */
+/**
+ * Light bursting from each lit gem, one after another in beam order: the gallery's white flash (round 3), a soft white
+ * disc that swells and fades as the gem lights.
+ */
 export function LaserGemBursts({ centres, unit, delays }: { centres: { x: number; y: number }[]; unit: number; delays?: number[] }) {
   const step = centres.length > 1 ? Math.min(110, 480 / (centres.length - 1)) : 0;
-  const ray = unit * 0.62;
+  const flashId = `laser-flash-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <g className="laser-bursts" aria-hidden="true">
+      <defs>
+        <radialGradient id={flashId}>
+          <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="0.55" stopColor="#ffffff" stopOpacity="0.75" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
       {centres.map((c, i) => (
         <g key={i} transform={`translate(${c.x} ${c.y})`}>
           <g className="laser-burst" style={{ animationDelay: `${Math.round(delays?.[i] ?? i * step)}ms` }}>
-            <circle r={unit * 0.55} className="laser-burst-ring" strokeWidth={Math.max(1.5, unit * 0.08)} />
-            <circle r={unit * 0.3} className="laser-burst-core" />
-            {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-              <line
-                key={a}
-                x1={0}
-                y1={-unit * 0.28}
-                x2={0}
-                y2={-(a % 90 === 0 ? ray : ray * 0.72)}
-                transform={`rotate(${a})`}
-                className="laser-burst-ray"
-                strokeWidth={Math.max(1, unit * 0.06)}
-              />
-            ))}
+            <circle r={unit * 0.62} className="laser-burst-core" fill={`url(#${flashId})`} />
           </g>
         </g>
       ))}

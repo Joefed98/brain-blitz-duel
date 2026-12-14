@@ -46,7 +46,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   inkbridge: "8bcd9fcb6d",
   junction: "dee9940443",
   kakuro: "7b59b1217f",
-  laser: "fcf0f8acd9",
+  laser: "0e6226cfc1",
   letterwheel: "2fe797966a",
   lightsout: "1ae0ea3779",
   lightup: "e17365ac28",

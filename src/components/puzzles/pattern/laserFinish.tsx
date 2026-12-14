@@ -95,6 +95,52 @@ export function laserFinishPlan(
   return { steps, branches, gemAt, missed, ends };
 }
 
+/**
+ * Display only (the gallery's round 3): the beam's drawn points. It leaves the emitter at its lens (a little past the
+ * square's centre, the way it fires) and, with `runOn`, each branch runs on half a square to the wall's face or the
+ * board's edge where it stops (a bomb takes it at its centre); `stops` are the ends that met a wall or a bomb, where the
+ * live board shows a small white stop mark.
+ */
+export function laserBeamPoints(
+  paths: number[][],
+  at: (cell: number) => { x: number; y: number },
+  unit: number,
+  cols: number,
+  rows: number,
+  source: number,
+  startDir: string,
+  placed: MirrorPlacement[],
+  hitBomb: boolean,
+  runOn: boolean,
+  /** A wall's square: the stop mark shows only where the beam meets one (or a bomb). */
+  isWall: (cell: number) => boolean = () => true,
+): { lines: { x: number; y: number }[][]; stops: { x: number; y: number }[] } {
+  const plan = laserFinishPlan({ paths, gemsLit: [], hitBomb } as unknown as BeamTrace, paths.map(() => 0), [], cols, startDir, placed);
+  const stops: { x: number; y: number }[] = [];
+  const lines = paths.map((path, i) => {
+    const pts = path.map(at);
+    const lens = DELTA[startDir];
+    if (i === 0 && path[0] === source && lens && pts.length) pts[0] = { x: pts[0]!.x + lens[0] * unit * LASER_LENS, y: pts[0]!.y + lens[1] * unit * LASER_LENS };
+    const end = plan.ends[i];
+    if (runOn && end && pts.length > 1) {
+      if (end.bomb) stops.push(pts[pts.length - 1]!);
+      else {
+        const last = pts[pts.length - 1]!;
+        const tip = { x: last.x + end.dx * unit * 0.5, y: last.y + end.dy * unit * 0.5 };
+        pts.push(tip);
+        const col = (end.cell % cols) + end.dx;
+        const row = Math.floor(end.cell / cols) + end.dy;
+        if ((end.dx || end.dy) && col >= 0 && col < cols && row >= 0 && row < rows && isWall(row * cols + col)) stops.push(tip);
+      }
+    }
+    return pts;
+  });
+  return { lines, stops };
+}
+
+/** Where the beam leaves the emitter: its lens, this share of a square past the centre (the gallery's lamp). */
+export const LASER_LENS = 0.28;
+
 function pathData(points: { x: number; y: number }[]): string {
   return points.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("");
 }
@@ -131,8 +177,11 @@ export function LaserFinishLayer({
   const reduced = finish.reduced;
   const drawMs = win ? LASER_WIN_DRAW_MS : LASER_LOSS_DRAW_MS;
   const per = drawMs / plan.steps;
+  const lens = DELTA[startDir];
   const points = trace.paths.map((path, i) => {
     const pts = path.map(at);
+    // It leaves the emitter at the lens (the gallery's lamp).
+    if (i === 0 && lens && pts.length) pts[0] = { x: pts[0]!.x + lens[0] * unit * LASER_LENS, y: pts[0]!.y + lens[1] * unit * LASER_LENS };
     // The loss's beam runs on to the wall's face (or the board's edge) where it sparks; a bomb takes it at its centre.
     const end = plan.ends[i];
     if (!win && end && !end.bomb && pts.length) {
@@ -141,7 +190,14 @@ export function LaserFinishLayer({
     }
     return pts;
   });
-  const drawn = points.map((pts, i) => ({ d: pathData(pts), i })).filter((p, i) => (points[i]?.length ?? 0) > 1);
+  // The win's beam runs on to the board's edge too (inside its last square's mask, so the draw-out is unchanged).
+  const linePoints = points.map((pts, i) => {
+    const end = plan.ends[i];
+    if (!win || !end || end.bomb || pts.length < 2) return pts;
+    const last = pts[pts.length - 1]!;
+    return [...pts, { x: last.x + end.dx * unit * 0.5, y: last.y + end.dy * unit * 0.5 }];
+  });
+  const drawn = linePoints.map((pts, i) => ({ d: pathData(pts), i })).filter((p, i) => (linePoints[i]?.length ?? 0) > 1);
   const lines = drawn.map((p) => p.d);
   // The draw-out: the beam is masked by one square a beam step, each faded in (opacity only) as the beam's head
   // reaches it, so the beam draws from the emitter on; the loss's run-on to the wall's face takes one more square.
@@ -264,6 +320,66 @@ export function LaserFinishLayer({
             );
           })
         : null}
+    </g>
+  );
+}
+
+/**
+ * The win's lit squares (the gallery's round 3): drawn under the beam and the pieces, each square the beam crosses lights
+ * up (the gallery's `tileLit`) as the beam's head reaches it. The emitter's square, splitters, bombs and one-sided gems
+ * (which keep their arrow) are left as they are. Reduced motion: all lit in the finish's one fade.
+ */
+export function LaserFinishTiles({
+  finish,
+  trace,
+  offsets,
+  cols,
+  startDir,
+  at,
+  box,
+  skip,
+}: {
+  finish: LaserFinish;
+  trace: BeamTrace;
+  offsets: number[];
+  cols: number;
+  startDir: string;
+  at: (cell: number) => { x: number; y: number };
+  /** One square's drawn box (the grid's cell, without the gap). */
+  box: { w: number; h: number };
+  /** Squares not to light. */
+  skip: ReadonlySet<number>;
+}) {
+  const id = `laser-fin-tile-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  if (finish.kind !== "win") return null;
+  const plan = laserFinishPlan(trace, offsets, [], cols, startDir);
+  const per = LASER_WIN_DRAW_MS / plan.steps;
+  const reach = new Map<number, number>();
+  trace.paths.forEach((path, i) =>
+    path.forEach((cell, k) => {
+      if (i === 0 && k === 0) return;
+      const t = ((plan.branches[i]?.start ?? 0) + k) * per;
+      if (!reach.has(cell) || t < reach.get(cell)!) reach.set(cell, t);
+    }),
+  );
+  const r = Math.min(box.w, box.h) * 0.1;
+  return (
+    <g className="laser-finish laser-fin-tiles" data-reduced={finish.reduced ? "" : undefined} aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6a4bd0" />
+          <stop offset="1" stopColor="#4a2f9a" />
+        </linearGradient>
+      </defs>
+      {[...reach].filter(([cell]) => !skip.has(cell)).map(([cell, t]) => {
+        const c = at(cell);
+        return (
+          <g key={cell} className={finish.reduced ? undefined : "laser-fin-step"} style={finish.reduced ? undefined : { animationDelay: `${Math.round(t)}ms` }} data-fin-tile={cell}>
+            <rect x={c.x - box.w / 2} y={c.y - box.h / 2} width={box.w} height={box.h} rx={r} fill={`url(#${id})`} />
+            <rect x={c.x - box.w / 2 + 1} y={c.y - box.h / 2} width={box.w - 2} height={1.2} rx={0.6} fill="#ffffff" fillOpacity={0.18} />
+          </g>
+        );
+      })}
     </g>
   );
 }

@@ -65,7 +65,7 @@ import {
   useLaserPieceFx,
 } from "@/components/puzzles/pattern/laserFx";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
-import { LaserFinishLayer, laserFinishMs, useLaserFinishFx, type LaserFinish } from "@/components/puzzles/pattern/laserFinish";
+import { LaserFinishLayer, LaserFinishTiles, laserBeamPoints, laserFinishMs, useLaserFinishFx, type LaserFinish } from "@/components/puzzles/pattern/laserFinish";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 
@@ -235,6 +235,8 @@ export function LaserBoard({
   const mirrorAt = new Map(placed.map((mirror) => [mirror.cell, mirror.kind]));
   const unit = metrics ? Math.min(metrics.cellW, metrics.cellH) : 0;
   const at = (cell: number) => (metrics ? gridCellCentre(metrics, cell, cols) : { x: 0, y: 0 });
+  // The beam on screen (display only): from the emitter's lens, run on to the wall or the edge once it has drawn out.
+  const liveBeam = beam && !finish && metrics ? laserBeamPoints(beam, at, unit, cols, rows, source, dir, placed, bombFlash, !beamDrawing, (cell) => wall.has(cell)) : null;
   // Presentation only: the completion flare and cues read what is already drawn.
   const solveFx = useSolveMoment(live && solved, "laser.solve");
   const firing = Boolean(beam);
@@ -321,9 +323,22 @@ export function LaserBoard({
       <svg className="laser-board-art pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
         {metrics ? (
           <>
-            {beam && !finish ? (
+            {finish && finishTrace ? (
+              <LaserFinishTiles
+                key={`t${finish.id}`}
+                finish={finish}
+                trace={finishTrace}
+                offsets={beamBranchOffsets(finishTrace.paths)}
+                cols={cols}
+                startDir={dir}
+                at={at}
+                box={{ w: metrics.cellW, h: metrics.cellH }}
+                skip={new Set([source, ...bombs, ...splitters, ...placed.filter((piece) => isSplitter(piece.kind)).map((piece) => piece.cell), ...directionalGems.map((gem) => gem.cell)])}
+              />
+            ) : null}
+            {liveBeam ? (
               <LaserBeam
-                branches={beam.map((path) => path.map(at))}
+                branches={liveBeam.lines}
                 unit={unit}
                 danger={bombFlash}
                 solved={solveFx}
@@ -343,6 +358,12 @@ export function LaserBoard({
                 />
               );
             })}
+            {liveBeam?.stops.map((p, i) => (
+              <g key={`stop${i}`} className="laser-beam-stop" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`}>
+                <circle r={unit * 0.22} fill="#5FF0FF" fillOpacity={0.35} />
+                <circle r={unit * 0.12} fill="#ffffff" />
+              </g>
+            ))}
             {burstOrder.length ? <LaserGemBursts centres={burstOrder.map(at)} unit={unit} /> : null}
             {marks ? <LaserRevealMarks marks={marks} at={at} unit={unit} /> : null}
             {finish && finishTrace ? (
@@ -789,15 +810,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const mirrorsPlaced = placed.filter((piece) => !isSplitter(piece.kind)).length;
   const elegantPar = puzzle.type === "laser" && (puzzle.laserRev ?? 0) >= 1 ? (puzzle.par ?? 0) : 0;
   const splitterPlaced = placed.filter((piece) => isSplitter(piece.kind)).length;
-  // The one big figure (the Pattern redesign): mirrors against par (red once over it), the gems lit under it, or the
-  // near miss's "1 gem dark" for its moment. It stands in for the pills, which show only where the frame has no room.
+  // The one big figure (the Pattern redesign): mirrors against par (red once over it), and the near miss's "1 gem dark"
+  // under it for its moment. It stands in for the pills, which show only where the frame has no room.
   const figureShown = useFrameFigure(
     isLaser
       ? {
           value: mirrorsPlaced,
           label: "Mirrors",
           ...(elegantPar > 0 ? { of: elegantPar, unit: "par" } : { of: total }),
-          sub: nearMiss ? "1 gem dark" : `Gems ${gemsShown} / ${gems.length}${splitterTotal > 0 ? ` · Splitter ${splitterPlaced} / ${splitterTotal}` : ""}`,
+          // The gallery's figure has no line under it (round 3: the gems light on the board, the pieces left are in the
+          // dock); only the near miss's "1 gem dark" shows there, for its moment.
+          ...(nearMiss ? { sub: "1 gem dark" } : {}),
           ...(elegantPar > 0 && mirrorsPlaced > elegantPar ? { tone: "warn" as const } : {}),
         }
       : null,
@@ -866,9 +889,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
                 dragRef.current = { kind: "tray", from: null, piece: kind };
                 trackDrag(event.clientX, event.clientY);
               }}
-              className={`h-11 min-w-11 gap-2 px-2 ${isSplitter(selected) === isSplitter(kind) ? "border-primary" : ""}`}>
-              <span className="flex h-7 w-7 items-center justify-center [&_svg]:size-6">{isSplitter(kind) ? <LaserSplitter kind={kind} /> : <img src={laserArtUrl("mirror-slash")} alt="" draggable={false} className="laser-tray-mirror pointer-events-none h-7 w-7" />}</span>
-              <span className="font-mono text-xs">{left}</span>
+              className={`laser-tool h-11 min-w-11 gap-2 px-2 ${isSplitter(selected) === isSplitter(kind) ? "border-primary" : ""}`}>
+              {/* The gallery's dock (round 3): a drawn mirror or splitter, then "×" and how many are left. */}
+              <LaserToolIcon splitter={isSplitter(kind)} />
+              <span className="laser-tool-count">×{left}</span>
             </Button>
           );
         })}
@@ -917,6 +941,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The dock's piece icons (the gallery's): a mirror's silver stroke, the splitter's violet diamond. */
+function LaserToolIcon({ splitter }: { splitter: boolean }) {
+  return (
+    <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" className="laser-tool-icon pointer-events-none shrink-0">
+      {splitter ? (
+        <>
+          <path d="M10 2 L18 10 L10 18 L2 10 Z" fill="#B26BFF" stroke="#E9DAFF" strokeWidth="1.4" />
+          <line x1="5" y1="10" x2="15" y2="10" stroke="#ffffff" strokeWidth="1.6" />
+        </>
+      ) : (
+        <line x1="4" y1="16" x2="16" y2="4" stroke="#E9ECF8" strokeWidth="3" strokeLinecap="round" />
+      )}
+    </svg>
   );
 }
 

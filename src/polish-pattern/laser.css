@@ -18,22 +18,18 @@
 .laser-board[data-laser-art] .laser-source-cell,
 .laser-board[data-laser-art] .laser-source-cell[data-puzzle-cell] {
   border: 0 !important;
-  border-radius: 3px !important;
-  background: #241a3a url("/pattern-art/laser/floor.webp") center / 100% 100% no-repeat !important;
+  border-radius: 10% !important;
+  background: transparent url("/pattern-art/laser/floor.webp") center / 100% 100% no-repeat !important;
   box-shadow: none !important;
 }
-/* A cell holding a placed mirror: a thin champagne ring, so a placed piece reads as yours. */
-.laser-board[data-laser-art] .laser-cell.border-primary\/50,
-.laser-board[data-laser-art] .laser-cell.border-primary\/50[data-puzzle-cell] {
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--jz-gold) 55%, transparent) !important;
-}
+/* A cell holding a placed mirror: its brass turntable is the mark (the redesign gallery, round 3, draws no ring). */
 
 /* Walls: the rendered terracotta brick block. */
 .laser-board[data-laser-art] .laser-block,
 .laser-board[data-laser-art] .laser-block[data-puzzle-cell] {
   border: 0 !important;
-  border-radius: 3px !important;
-  background: #3a2418 url("/pattern-art/laser/brick.webp") center / 100% 100% no-repeat !important;
+  border-radius: 2px !important;
+  background: transparent url("/pattern-art/laser/brick.webp") center / 100% 100% no-repeat !important;
   box-shadow: none !important;
 }
 
@@ -173,28 +169,18 @@
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: laser-burst 520ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
+  animation: laser-burst 320ms cubic-bezier(0.15, 0.7, 0.3, 1) both;
 }
+/* The gallery's white flash as a gem lights: swells in, then grows and fades. */
 @keyframes laser-burst {
-  0% { opacity: 0; transform: scale(0.3); }
-  20% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.15); }
-}
-.laser-burst-ring {
-  fill: none;
-  stroke: #7ff4ff;
-}
-.laser-burst-core {
-  fill: rgba(230, 253, 255, 0.6);
-}
-.laser-burst-ray {
-  stroke: #ffffff;
-  stroke-linecap: round;
+  0% { opacity: 0; transform: scale(0.4); }
+  18% { opacity: 0.9; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.5); }
 }
 
 /* --- Arena: the board centred, equal gaps to the label and the piece tray --- */
 .game-column [data-polish="laser"][data-stage-column] {
-  gap: 8px;
+  gap: 10px; /* the gallery's dock rows, 10 px apart */
 }
 .game-column [data-polish="laser"] > [data-game-arena="board"] {
   flex: 0 1 auto;
@@ -317,23 +303,25 @@
 }
 
 /* ------------------------------------------------------------------------------------------------------------------
-   The Pattern redesign (14 Dec 2026, Joe's signed-off gallery, rounds 2–4; presentation only, no stamp): today's
-   purple and brick board, lit. The live board sits in a lit violet frame (its rim drawn inside the board's own box, so
-   the board keeps its size; the pieces' layer is inset by the same rim, so everything stays on its square), the squares
-   are raised and lit from the top (the ones the beam crosses a little brighter), mirrors stand on brass turntables, gems
-   stay dark until the beam passes through them and then burn white-cyan, and the beam is a white core in a cyan glow
-   (laserArt.tsx). The in-world finishes are laserFinish.tsx. */
+   The Pattern redesign (14 Dec 2026, Joe's signed-off gallery, PR 720: round 3's look, round 4's size; presentation
+   only, no stamp): today's purple and brick board, lit. The sprites are the gallery's pieces drawn in code
+   (scripts/laser-art.ts). The live board sits in the gallery's 8 px violet frame (its rim drawn inside the board's own
+   box, so the board keeps its size; the pieces' layer is inset by the same rim, so everything stays on its square),
+   straight on the category gradient (no plate under it); the squares are raised violet tiles lit from the top (the ones
+   the beam crosses the gallery's lighter `tileLit`), mirrors stand on brass turntables, gems are silver until the beam
+   passes through them and then burn white-cyan, and the beam is a white core in a cyan glow (laserArt.tsx). The
+   in-world finishes are laserFinish.tsx. */
 .laser-board[data-laser-live] {
-  --laser-rim: 6px;
+  --laser-rim: 8px;
   padding: var(--laser-rim);
   border-radius: 12px;
-  background: linear-gradient(180deg, #5a3fa8, #24124f);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 6px 14px rgba(0, 0, 0, 0.45);
+  background: linear-gradient(180deg, #5a3fa8, #24124f); /* design-lint-ignore: game art, the gallery's frame */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 .laser-board[data-laser-live] > .grid {
-  border-radius: 5px;
-  background: #1c0f42;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+  background: #1c0f42; /* design-lint-ignore: game art, the board under the tiles */
+  box-shadow: 0 0 0 1px #1c0f42; /* design-lint-ignore: game art, the board's edge round the tiles */
 }
 .laser-board[data-laser-live] > .laser-board-art {
   inset: var(--laser-rim);
@@ -344,58 +332,142 @@
 .laser-board[data-laser-live] > .laser-spent {
   border-radius: 12px;
 }
+/* The squares: the gallery's raised tile (the floor sprite: its gradient, a tenth-of-a-square corner, the top light). */
 .laser-board[data-laser-art][data-laser-live] .laser-cell,
 .laser-board[data-laser-art][data-laser-live] .laser-cell[data-puzzle-cell],
 .laser-board[data-laser-art][data-laser-live] .laser-piece-cell,
 .laser-board[data-laser-art][data-laser-live] .laser-piece-cell[data-puzzle-cell],
 .laser-board[data-laser-art][data-laser-live] .laser-source-cell,
 .laser-board[data-laser-art][data-laser-live] .laser-source-cell[data-puzzle-cell] {
-  background:
-    linear-gradient(180deg, rgba(128, 96, 232, 0.42), rgba(74, 47, 154, 0.2)),
-    #2c1d5c url("/pattern-art/laser/floor.webp") center / 100% 100% no-repeat !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.3) !important;
+  border-radius: 10% !important;
+  background: transparent url("/pattern-art/laser/floor.webp") center / 100% 100% no-repeat !important;
+  box-shadow: none !important;
 }
+/* The squares the live beam crosses: the gallery's `tileLit` (a lighter violet), its top light kept. */
 .laser-board[data-laser-art][data-laser-live] .laser-cell[data-on-beam],
 .laser-board[data-laser-art][data-laser-live] .laser-cell[data-on-beam][data-puzzle-cell] {
   background:
-    linear-gradient(180deg, rgba(150, 120, 255, 0.62), rgba(96, 66, 210, 0.36)),
-    #2c1d5c url("/pattern-art/laser/floor.webp") center / 100% 100% no-repeat !important;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.18) 0 1.2px, transparent 1.2px),
+    linear-gradient(180deg, #6a4bd0, #4a2f9a) !important; /* design-lint-ignore: game art, the gallery's lit tile */
 }
+/* Walls: the brick stacks cast the gallery's soft shadow down onto the square below. */
 .laser-board[data-laser-art][data-laser-live] .laser-block,
 .laser-board[data-laser-art][data-laser-live] .laser-block[data-puzzle-cell] {
-  box-shadow: inset 0 1px 0 rgba(255, 210, 176, 0.4), 0 2px 3px rgba(0, 0, 0, 0.45) !important;
+  border-radius: 2px !important;
+  background: transparent url("/pattern-art/laser/brick.webp") center / 100% 100% no-repeat !important;
+  box-shadow: 0 2.5px 2px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* Mirrors: a silver pane on a lit brass turntable. */
+/* No plate under the board: the gallery draws it straight on the category gradient (the frame's tray keeps its place
+   and size, it just paints nothing under Lightbender's board). */
+[data-puzzle-play]:has([data-polish="laser"] .laser-board[data-laser-live]) .game-tray {
+  background: none;
+  box-shadow: none;
+}
+
+/* Mirrors: a silver plate (its sprite) on the brass turntable (a lit disc, laserArt.tsx, and its sunk middle). */
 .laser-mirror-base {
-  fill: #b0823a;
-  stroke: #5a3d10;
-  stroke-width: 0.8;
+  filter: drop-shadow(0 2.5px 1.5px rgba(0, 0, 0, 0.6));
 }
 .laser-mirror-well {
-  fill: #2a1d08;
+  fill: #1a1206; /* design-lint-ignore: game art, the turntable's well */
+  opacity: 0.5;
+}
+
+/* The beam's stop: a small white mark where it meets a wall (the gallery's live board). */
+.laser-beam-stop {
+  pointer-events: none;
+}
+
+/* The dock (the gallery's round 3): the mirror and splitter as two 76 × 44 navy keys with "×" and the count, the
+   chosen one ringed gold; shots left at the row's end; then FIRE wide and gold, Undo and Reset navy, 52 px tall. */
+[data-polish="laser"] > [data-game-controls="pieces"] {
+  height: 44px;
+  gap: 8px;
+}
+[data-polish="laser"] > [data-game-controls="pieces"] .laser-tool,
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls="pieces"] .laser-tool {
+  flex: none;
+  width: 76px;
+  height: 44px;
+  gap: 6px;
+  border-radius: var(--jz-radius-md);
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+}
+[data-polish="laser"] > [data-game-controls="pieces"] .laser-tool[aria-pressed="true"],
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls="pieces"] .laser-tool[aria-pressed="true"] {
+  border-color: var(--jz-gold);
+  box-shadow: inset 0 0 0 1px var(--jz-gold), 0 3px 0 var(--jz-bg-raised);
+}
+[data-polish="laser"] .laser-tool:disabled {
   opacity: 0.45;
 }
-.laser-mirror-shine {
-  fill: #f6dfa6;
-  opacity: 0.55;
+[data-polish="laser"] .laser-tool-count {
+  font-family: var(--jz-font);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--jz-text-2);
 }
-
-/* Gems: dark silver until the beam passes through; lit, the crystal burns white-cyan in a soft cyan light. */
-.laser-gem[data-gem-state="dark"] image {
-  filter: brightness(0.86) saturate(0.75);
+[data-polish="laser"] .laser-shots-left {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  color: var(--jz-text-3);
 }
-.laser-gem[data-gem-state="lit"] image,
-.laser-gem-lit-art {
-  filter: hue-rotate(150deg) saturate(1.3) brightness(1.12) drop-shadow(0 0 3px rgba(95, 240, 255, 0.85));
+[data-polish="laser"] .laser-shots-left > span {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.1;
+  color: var(--jz-text);
 }
-
-/* The dock (the gallery's): FIRE wide, then Undo and Reset with their arrows. */
-[data-polish="laser"] .laser-fire {
+[data-polish="laser"] .laser-shots-left[data-none] > span {
+  color: var(--jz-loss);
+}
+[data-polish="laser"] > [data-game-controls="actions"] {
+  gap: 10px;
+}
+[data-polish="laser"] .laser-fire,
+[data-polish="laser"] .laser-secondary,
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls] .laser-fire,
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls] .laser-secondary {
+  height: 52px;
+  border-radius: var(--jz-radius-md);
+  font-family: var(--jz-font);
+  font-size: 16px;
+}
+[data-polish="laser"] .laser-fire,
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls] .laser-fire {
   flex: 1.6 1 0;
+  border: 1px solid var(--jz-gold);
+  background: linear-gradient(180deg, #ffd978, #e2b23a) !important; /* design-lint-ignore: game art, the gallery's FIRE */
+  color: var(--jz-on-gold) !important;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  box-shadow: 0 3px 0 var(--jz-gold-ledge);
 }
-[data-polish="laser"] .laser-secondary {
+[data-polish="laser"] .laser-secondary,
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls] [data-puzzle-action="secondary"].laser-secondary,
+[data-puzzle-surface] [data-polish="laser"] > [data-game-controls] .laser-secondary {
+  flex: 1 1 0;
   min-width: 0;
+  gap: 8px;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  font-weight: 700;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+}
+[data-polish="laser"] .laser-fire:disabled,
+[data-polish="laser"] .laser-secondary:disabled {
+  opacity: 0.45;
 }
 
 /* --- The in-world finishes (laserFinish.tsx, the puzzle frame's useBoardFinish) --- */
@@ -483,9 +555,11 @@
   animation: laser-fin-in 200ms ease-out both;
 }
 
-/* The frame's rule for every finish (Joe, 14 Dec 2026): a win lights the board itself and glows round it, a loss dims
-   it. Here the wash lies over the squares only (under the beam, gems and spark, which stay their own light) and the
-   glow is the frame's own edge; both come once the beam has drawn out. */
+/* The frame's rule for every finish (Joe, 14 Dec 2026; puzzle-frame-check holds it, so it stays where the gallery's
+   round 3 draws no wash): a win lights the board itself and glows round it, a loss dims it. The gallery's own lit
+   squares come first, as the beam's head passes (laserFinish.tsx LaserFinishTiles). Here the wash lies over the squares
+   only (under the beam, gems and spark, which stay their own light) and the glow is the frame's own edge; both come
+   once the beam has drawn out. */
 .laser-board[data-laser-finished] > .grid {
   position: relative;
 }
@@ -511,7 +585,7 @@
   inset: 0;
   border-radius: 12px;
   pointer-events: none;
-  box-shadow: 0 0 0 2px rgba(190, 250, 255, 0.85), 0 0 26px 10px rgba(95, 240, 255, 0.55);
+  box-shadow: 0 0 0 2px rgba(190, 250, 255, 0.85), 0 0 30px 12px rgba(95, 240, 255, 0.6); /* round 3: a little wider, as the plate under the board is gone */
   animation: laser-fin-in 260ms ease-out 560ms both;
 }
 
