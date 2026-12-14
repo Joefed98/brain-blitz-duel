@@ -313,6 +313,8 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
       soundCue("numline.marksDrop");
       return still ? 300 : DROP_MS + 900;
     },
+    // The mockup's win and loss are the ruler itself (every mark on its true spot, labelled): no shared tally over it.
+    replacesTally: true,
   });
 
   // Labels on the left (spread so they never overlap), the gap readouts on the right at the same heights.

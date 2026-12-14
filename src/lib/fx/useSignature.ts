@@ -13,7 +13,8 @@ import {
   type SignatureVerdict,
 } from "./signature";
 import { roundMaxFor } from "@/lib/duel/roundMax";
-import { announceFinishVerdict, finishPlan, latestFinishFigure, playFinishMoment } from "./finishMoment";
+import { announceFinishVerdict, claimFinishMoment, finishPlan, latestFinishFigure, playFinishMoment } from "./finishMoment";
+import { boardFinishReplacesTally } from "@/lib/frame/puzzleFrame";
 import { haptic } from "@/lib/haptics";
 import type { PuzzleType } from "@/lib/duel/types";
 
@@ -34,11 +35,16 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     // Stage 12 F2: a stage whose finish waits for the verdict hears it now (only a verdict from this phone's submit).
     if (!verdict.arcade && solvedAt !== null) announceFinishVerdict({ type: verdict.type, isCorrect: verdict.correct });
     // The puzzle frame (14 Dec 2026): a finished puzzle's board lights in the world before the beat and the reveal.
-    if (!verdict.arcade && verdict.correct && solvedAt !== null) playBoardFinish("win", verdict.type);
+    const winMs = !verdict.arcade && verdict.correct && solvedAt !== null ? playBoardFinish("win", verdict.type) : 0;
     // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
     // its finish instead, on every run; at the buzzer it has usually played already (one a round).
     if (!tier && !verdict.arcade && solvedAt !== null) {
       // Joe's rule (5 Dec 2026): the game's own end moment plays first, in full; the finish waits for it.
+      // A stage whose own finish replaces the tally (as at the buzzer) claims the round's finish for its win's length.
+      if (winMs > 0 && boardFinishReplacesTally(verdict.type)) {
+        claimFinishMoment(verdict.type, winMs);
+        return;
+      }
       const plan = finishPlan(verdict.type, verdict.msRemaining, solvedAt);
       playFinishMoment({
         type: verdict.type,
