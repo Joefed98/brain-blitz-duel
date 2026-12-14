@@ -700,29 +700,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     },
   });
 
-  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's loop on the board, worked out
-  // from its public half by the shared solver, without sending it.
-  useEffect(() => {
-    // The whole hook sits inside the DEV test, so a production build drops it with its import of the solver.
-    if (import.meta.env.DEV) {
-      if (!data) return undefined;
-      const w = window as unknown as { __duelzSolveForShots?: () => Promise<void> };
-      const solve = async () => {
-        const { solveFences } = await import("@/lib/duel/fences.server");
-        const loop = solveFences(size, clues);
-        if (!loop) return;
-        submitted.current = true;
-        const on = new Set(loop);
-        setStates(Array.from({ length: fencesEdgeCount(size) }, (_, e) => (on.has(e) ? FENCES_LINE : FENCES_EMPTY)));
-      };
-      w.__duelzSolveForShots = solve;
-      return () => {
-        if (w.__duelzSolveForShots === solve) delete w.__duelzSolveForShots;
-      };
-    }
-    return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, size]);
 
   const active = !locked && data !== null;
 
