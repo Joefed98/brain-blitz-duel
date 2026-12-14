@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 999 | 1036 |
+| game event | 37 | 0 | 1001 | 1038 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 75 | 78 |
+| fail sting | 3 | 0 | 76 | 79 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1627 | 1831 |
+| **all** | 203 | 1 | 1630 | 1834 |
 
 ## Silent and placeholder cues
 
@@ -1914,6 +1914,9 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `nonogram.lineOver` | A row or column now holds more than its numbers allow: its clue turns red with a small shake [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.lineOver` | 200 | game event | `nonogram.lineOver` |
+| `nonogram.pictureColour` | The win: the picture fills in full colour across the board, corner to corner, with sparks [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.pictureColour` | 200 | game event | `nonogram.pictureColour` |
+| `nonogram.pictureLost` | The buzzer with the picture unfinished: wrong tiles ringed red, the picture shown faintly [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.pictureLost` | 300 | fail sting | `nonogram.pictureLost` |
 | `nonogram.fill` | A cell is filled [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.fill` | 170 | game event | `nonogram.fill` |
 | `nonogram.mark` | A cell is marked empty (×) [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.mark` | 140 | UI tap | `nonogram.mark` |
 | `nonogram.clear` | A cell is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.clear` | 200 | game event | `nonogram.clear` |
@@ -3854,6 +3857,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.signMet` | effects | `tents.signMet` | 388 |
 | `tents.lonely` | effects | `tents.lonely` | 188 |
 | `tents.campLost` | effects | `tents.campLost` | 188 |
+| `nonogram.lineOver` | effects | `nonogram.lineOver` | 138 |
+| `nonogram.pictureColour` | effects | `nonogram.pictureColour` | 1000 |
+| `nonogram.pictureLost` | effects | `nonogram.pictureLost` | 188 |
 | `shikaku.dragStart` | effects | `shikaku.dragStart` | 68 |
 | `shikaku.snap` | effects | `shikaku.snap` | 38 |
 | `shikaku.invalid` | effects | `shikaku.invalid` | 138 |

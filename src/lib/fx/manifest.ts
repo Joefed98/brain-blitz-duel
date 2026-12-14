@@ -848,6 +848,11 @@ const ENTRIES = {
   // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tents.md): the loss on the board (wrong tents ringed,
   // missing ones outlined). A library stand-in until Joe's file.
   "tents.campLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-nonogram.md): Mosaic's line over its numbers, the
+  // win's picture filling in colour and the loss's picture shown faintly. Library stand-ins until Joe's files.
+  "nonogram.lineOver": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.45 },
+  "nonogram.pictureColour": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.chimeSweep.mp3", volume: 0.5 },
+  "nonogram.pictureLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
   "shikaku.dragStart": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/shikaku.dragStart.mp3", volume: 0.3 },
   "shikaku.snap": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/shikaku.snap.mp3", volume: 0.3, gapMs: 40 },
   "shikaku.invalid": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.5 },

@@ -1,11 +1,13 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import {
   decodeNonoCells,
   encodeNonoCells,
   lineSatisfied,
   nonoCellsOf,
+  nonoLineOver,
+  nonoSolvePicture,
   nonoDimsOf,
   nonoSizeOf,
   type NonoMarks,
@@ -18,8 +20,11 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { RevealFacts } from "./logicReveal";
 import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
+import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { prefersReducedMotion } from "@/lib/motion";
+import { mosaicClueKey, mosaicColours } from "./mosaicPicture";
 import "@/polish-layout/polish-nov3-logic.css";
+import "@/polish-logic/mosaic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -180,6 +185,202 @@ export function Board({
   );
 }
 
+/* ------------------------------------------------------------------ the live board (the Logic redesign, 14 Dec 2026) */
+
+/** The live board's sizes (px): square tiles as big as the space allows, a row-clue gutter only as wide as its clues. */
+export interface MosaicLayout {
+  /** A tile's side. */
+  c: number;
+  /** The clue numbers' size (11–22 px). */
+  fs: number;
+  /** The row clues' gutter and the column clues' band. */
+  leftW: number;
+  topH: number;
+  /** The whole board, the tray's lip included. */
+  width: number;
+  height: number;
+}
+
+/** The tray's lip round the tiles (px). */
+const MZ_LIP = 5;
+
+/**
+ * Fits the board to the space (`w` × `h`, px): the biggest clue size from 22 px down to 11 px whose gutter still leaves
+ * tiles at least about twice its height, then the tiles as big as the width and height allow (square, never over 72 px).
+ */
+export function mosaicLayout(rows: readonly number[][], cols: readonly number[][], w: number, h: number): MosaicLayout {
+  const W = cols.length || 1;
+  const H = rows.length || 1;
+  const runs = (clue: readonly number[]) => (clue.length ? clue : [0]);
+  // A row's clue width in digit widths (a digit ~0.6 em, a gap ~0.4 em).
+  const rowUnits = Math.max(...rows.map((clue) => runs(clue).reduce((sum, n) => sum + String(n).length * 0.6, 0) + (runs(clue).length - 1) * 0.4));
+  const colRuns = Math.max(...cols.map((clue) => runs(clue).length));
+  const colDigits = Math.max(...cols.map((clue) => Math.max(...runs(clue).map((n) => String(n).length))));
+  let best: MosaicLayout | null = null;
+  for (let fs = 22; fs >= 11; fs--) {
+    const leftW = Math.ceil(rowUnits * fs + 12 + MZ_LIP);
+    const topH = Math.ceil(colRuns * fs * 1.08 + 8 + MZ_LIP);
+    const c = Math.max(12, Math.min(72, Math.floor(Math.min((w - leftW - MZ_LIP - 2) / W, (h - topH - MZ_LIP - 2) / H))));
+    best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: topH + H * c + MZ_LIP };
+    if (fs <= c * 0.55 && colDigits * fs * 0.62 <= c - 2) break;
+  }
+  return best!;
+}
+
+/** The board's own finish on the live board: the picture in colour (a win), or the wrong tiles ringed and the picture faint (a loss). */
+export interface MosaicFinish {
+  kind: "win" | "loss";
+  reduced: boolean;
+  /** Each square's colour (null: empty), for the picture. */
+  paint: (string | null)[];
+  /** The loss: tiles filled that the picture leaves empty. */
+  wrong?: Set<number>;
+  /** The loss: the picture couldn't be worked out, so only tiles in lines over their numbers are ringed. */
+  linesOnly?: boolean;
+}
+
+/**
+ * The live round's board: ceramic tiles standing glossy out of sunken cream wells in a wooden tray, the numbers in their
+ * gutters, a guide every five squares. The same squares, names and data-* attributes as the plain board.
+ */
+function LiveBoard({
+  rows,
+  cols,
+  marks,
+  layout,
+  onCell,
+  onPaint,
+  tapped,
+  overLines,
+  finish,
+}: {
+  rows: number[][];
+  cols: number[][];
+  marks: NonoMarks;
+  layout: MosaicLayout;
+  onCell: (index: number) => void;
+  onPaint: (index: number) => void;
+  tapped: { index: number; key: number } | null;
+  overLines: Set<string>;
+  finish: MosaicFinish | null;
+}) {
+  const W = cols.length;
+  const H = rows.length;
+  const { c, fs, leftW, topH } = layout;
+  const cellsOf = (line: "row" | "col", index: number) =>
+    line === "row"
+      ? Array.from({ length: W }, (_, other) => marks[index * W + other] === 1)
+      : Array.from({ length: H }, (_, other) => marks[other * W + index] === 1);
+  const painting = useRef(false);
+  useEffect(() => {
+    const up = () => { painting.current = false; };
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => { window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+  }, []);
+  const onMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!painting.current) return;
+    const el = document.elementFromPoint(event.clientX, event.clientY) as HTMLElement | null;
+    const at = el?.closest<HTMLElement>("[data-nono-index]")?.dataset["nonoIndex"];
+    if (at !== undefined) onPaint(Number(at));
+  };
+  const clueState = (key: string, met: boolean) => (overLines.has(key) ? "over" : met ? "met" : undefined);
+  const guidesX = Array.from({ length: Math.floor((W - 1) / 5) }, (_, i) => (i + 1) * 5);
+  const guidesY = Array.from({ length: Math.floor((H - 1) / 5) }, (_, i) => (i + 1) * 5);
+  const sweep = (row: number, col: number) => Math.round(((row + col) / Math.max(1, W + H - 2)) * 560);
+  return (
+    <div
+      onPointerMove={onMove}
+      data-nono-paint=""
+      data-mz-grid=""
+      className="mz-grid"
+      style={{
+        gridTemplateColumns: `${leftW}px repeat(${W}, ${c}px)`,
+        gridTemplateRows: `${topH}px repeat(${H}, ${c}px)`,
+        width: layout.width,
+        height: layout.height,
+        "--mz-fs": `${fs}px`,
+        "--mz-c": `${c}px`,
+        "--mz-lip": `${MZ_LIP}px`,
+        "--mz-left": `${leftW}px`,
+        "--mz-top": `${topH}px`,
+      } as CSSProperties}
+    >
+      <span aria-hidden="true" className="mz-tray" />
+      {cols.map((clue, col) => (
+        <span
+          key={`c${col}`}
+          data-clue={`c${col}`}
+          data-clue-state={clueState(`c${col}`, lineSatisfied(clue, cellsOf("col", col)))}
+          className="mz-clue mz-clue-col"
+          style={{ gridColumn: col + 2, gridRow: 1 }}
+        >
+          {(clue.length ? clue : [0]).map((run, i) => (
+            <span key={i}>{run}</span>
+          ))}
+        </span>
+      ))}
+      {rows.map((clue, row) => (
+        <Fragment key={`r${row}`}>
+          <span
+            data-clue={`r${row}`}
+            data-runs={clue.length}
+            data-clue-state={clueState(`r${row}`, lineSatisfied(clue, cellsOf("row", row)))}
+            data-band={row % 2 === 0 ? "" : undefined}
+            className="mz-clue mz-clue-row"
+            style={{ gridColumn: 1, gridRow: row + 2 }}
+          >
+            {(clue.length ? clue : [0]).map((run, i) => (
+              <span key={i}>{run}</span>
+            ))}
+          </span>
+          {Array.from({ length: W }, (_, col) => {
+            const index = row * W + col;
+            const mark = marks[index] ?? 0;
+            const popped = tapped?.index === index;
+            const paint = finish?.paint[index] ?? null;
+            const wrong = finish?.kind === "loss" && finish.wrong?.has(index);
+            const ghost = finish?.kind === "loss" && paint && mark !== 1;
+            return (
+              <button
+                key={popped ? `${index}-${tapped?.key}` : index}
+                type="button"
+                aria-label={`Row ${row + 1} column ${col + 1}, ${mark === 1 ? "filled" : mark === 2 ? "crossed" : "empty"}${wrong ? ", wrong" : ""}`}
+                data-nono-index={index}
+                data-mark={mark}
+                data-wrong={wrong ? "" : undefined}
+                data-ghost={ghost ? "" : undefined}
+                data-paint={finish?.kind === "win" && paint ? "" : undefined}
+                onPointerDown={(event) => {
+                  (event.target as HTMLElement).releasePointerCapture?.(event.pointerId);
+                  painting.current = true;
+                  onCell(index);
+                }}
+                style={{ gridColumn: col + 2, gridRow: row + 2, ...(paint ? { "--mz-paint": paint } : {}), "--mz-sweep": `${sweep(row, col)}ms` } as CSSProperties}
+                className="mz-cell rounded-sm"
+              >
+                {mark === 1 ? <span aria-hidden="true" className="mz-tile" /> : null}
+                {mark === 2 ? (
+                  <svg aria-hidden="true" className="mz-x" viewBox="0 0 20 20">
+                    <path d="M5 5L15 15M15 5L5 15" />
+                  </svg>
+                ) : null}
+                {ghost ? <span aria-hidden="true" className="mz-ghost" /> : null}
+              </button>
+            );
+          })}
+        </Fragment>
+      ))}
+      {guidesX.map((x) => (
+        <span key={`gx${x}`} aria-hidden="true" className="mz-guide" style={{ left: leftW + x * c - 1, top: topH, width: 2, height: H * c }} />
+      ))}
+      {guidesY.map((y) => (
+        <span key={`gy${y}`} aria-hidden="true" className="mz-guide" style={{ left: leftW, top: topH + y * c - 1, width: W * c, height: 2 }} />
+      ))}
+    </div>
+  );
+}
+
 const EXAMPLE_PATTERN = [
   false,
   true,
@@ -242,45 +443,77 @@ function Stage({
     onDraftAnswer?.(encodeNonoCells(marks));
   }, [marks, onDraftAnswer]);
 
-  const complete = useMemo(() => {
-    if (!data) return false;
-    const filledRow = (row: number) =>
-      Array.from({ length: W }, (_, col) => marks[row * W + col] === 1);
-    const filledCol = (col: number) =>
-      Array.from({ length: H }, (_, row) => marks[row * W + col] === 1);
-    return (
-      data.rows.every((clue, row) => lineSatisfied(clue, filledRow(row))) &&
-      data.cols.every((clue, col) => lineSatisfied(clue, filledCol(col)))
-    );
-  }, [data, marks, W, H]);
-  const solving = useSolveFx("nonogram", complete);
-  const linesDone = useMemo(() => {
-    if (!data) return 0;
-    const line = (cells: number[]) => cells.map((cell) => marks[cell] === 1);
+  const lineCells = useMemo(() => {
     const across = Array.from({ length: W }, (_, i) => i);
     const down = Array.from({ length: H }, (_, i) => i);
-    return (
-      data.rows.filter((clue, row) => lineSatisfied(clue, line(across.map((col) => row * W + col)))).length +
-      data.cols.filter((clue, col) => lineSatisfied(clue, line(down.map((row) => row * W + col)))).length
-    );
-  }, [data, marks, W, H]);
+    return {
+      row: (row: number) => across.map((col) => row * W + col),
+      col: (col: number) => down.map((row) => row * W + col),
+    };
+  }, [W, H]);
+  const lines = useMemo(() => {
+    const met = new Set<string>();
+    const over = new Set<string>();
+    if (!data) return { met, over };
+    const filled = (cells: number[]) => cells.map((cell) => marks[cell] === 1);
+    data.rows.forEach((clue, row) => {
+      const cells = filled(lineCells.row(row));
+      if (lineSatisfied(clue, cells)) met.add(`r${row}`);
+      else if (nonoLineOver(clue, cells)) over.add(`r${row}`);
+    });
+    data.cols.forEach((clue, col) => {
+      const cells = filled(lineCells.col(col));
+      if (lineSatisfied(clue, cells)) met.add(`c${col}`);
+      else if (nonoLineOver(clue, cells)) over.add(`c${col}`);
+    });
+    return { met, over };
+  }, [data, marks, lineCells]);
+  const linesDone = lines.met.size;
+  const complete = Boolean(data) && linesDone === W + H;
+  const solving = useSolveFx("nonogram", complete);
+  // The one big figure (the puzzle frame): lines matched of all the lines, shown once, from the goal line's progress
+  // (the frame's slot draws it; phone-gap-check holds the slot to the goal's progress).
+  const live = useInFrame();
   useFrameProgress(linesDone, W + H, "lines");
 
-  // A line that now matches its numbers: its clue lights with a chime; two or more at once are a combo
-  // (Logic overhaul 1; the clue turning gold only when the line is truly right needs the solution: the levels stage).
+  // The live board grows into the free space (the redesign): measured before paint, and again when the space changes.
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const arena = arenaRef.current;
+    if (!live || !arena) return;
+    const measure = () => {
+      const cs = getComputedStyle(arena);
+      const w = arena.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      const h = arena.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      if (w <= 0 || h <= 0) return;
+      setSpace((s) => (s && Math.abs(s.w - w) < 0.5 && Math.abs(s.h - h) < 0.5 ? s : { w, h }));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(arena);
+    return () => ro.disconnect();
+  }, [live]);
+  const layout = useMemo(() => (data && space ? mosaicLayout(data.rows, data.cols, space.w, space.h) : null), [data, space]);
+
+  // A line that now matches its numbers: its clue lights gold with a chime; two or more at once are a combo. A line that
+  // now holds more than its numbers allow: its clue turns red with a small shake.
   const boardRef = useRef<HTMLDivElement>(null);
   const doneLines = useRef<Set<string> | null>(null);
+  const overBefore = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!data) return;
-    const line = (cells: number[]) => cells.map((cell) => marks[cell] === 1);
-    const across = Array.from({ length: W }, (_, i) => i);
-    const down = Array.from({ length: H }, (_, i) => i);
-    const now = new Set<string>([
-      ...data.rows.flatMap((clue, row) => (lineSatisfied(clue, line(across.map((col) => row * W + col))) ? [`r${row}`] : [])),
-      ...data.cols.flatMap((clue, col) => (lineSatisfied(clue, line(down.map((row) => row * W + col))) ? [`c${col}`] : [])),
-    ]);
+    const now = lines.met;
     const before = doneLines.current;
     doneLines.current = now;
+    const freshOver = [...lines.over].filter((key) => !overBefore.current.has(key));
+    overBefore.current = lines.over;
+    const clueEl = (key: string) => boardRef.current?.querySelector<HTMLElement>(`[data-clue="${key}"]`);
+    if (before && freshOver.length) {
+      soundCue("nonogram.lineOver");
+      for (const key of freshOver) gameFx("wrong", clueEl(key), { silent: true, noHaptic: true });
+    }
     // The first pass only learns what already matches (an empty line of a "0" clue, a restored board).
     if (!before || complete) return;
     const fresh = [...now].filter((key) => !before.has(key));
@@ -291,7 +524,7 @@ function Stage({
       const cross = new Set<number>();
       for (const key of fresh) {
         const n = Number(key.slice(1));
-        const cells = key[0] === "r" ? across.map((col) => n * W + col) : down.map((row) => row * W + n);
+        const cells = key[0] === "r" ? lineCells.row(n) : lineCells.col(n);
         for (const c of cells) if ((marks[c] ?? 0) === 0) cross.add(c);
       }
       if (cross.size) {
@@ -299,12 +532,23 @@ function Stage({
         soundCue("nonogram.autoCross");
       }
     }
-    lightCells(fresh.map((key) => boardRef.current?.querySelector<HTMLElement>(`[data-clue="${key}"]`)), 0);
+    lightCells(fresh.map((key) => clueEl(key)), 0);
     // Two lines or more at once play the combo in the line sound's place (one sound a moment).
     if (fresh.length > 1) soundCue("nonogram.combo");
     else soundCue("nonogram.line");
-    if (fresh.length > 1) gameFx("combo", boardRef.current?.querySelector(`[data-clue="${fresh[0]}"]`), { count: fresh.length, silent: true });
-  }, [data, marks, W, H, complete]);
+    if (fresh.length > 1) gameFx("combo", clueEl(fresh[0]!), { count: fresh.length, silent: true });
+  }, [data, lines, lineCells, marks, complete, setMarks]);
+
+  // Each tap's own small effect, once the board shows it: a tile drops in, a × drops in, a cleared well presses.
+  useEffect(() => {
+    if (!tapped || !live) return;
+    const cell = boardRef.current?.querySelector<HTMLElement>(`[data-nono-index="${tapped.index}"]`);
+    if (!cell) return;
+    const mark = cell.getAttribute("data-mark");
+    if (mark === "1") gameFx("drop", cell.querySelector(".mz-tile"), { silent: true });
+    else if (mark === "2") gameFx("drop", cell.querySelector(".mz-x"), { silent: true });
+    else gameFx("tap", cell, { silent: true });
+  }, [tapped, live]);
 
   // Every line matching its clues means the picture is the stored one.
   useEffect(() => {
@@ -320,6 +564,81 @@ function Stage({
     submitted.current = true;
     onSubmit(encodeNonoCells(marks));
   }, [now, phaseStartedAt, locked, data, marks, onSubmit]);
+
+  // The board's own finish (the redesign, 14 Dec 2026), played on top of the frame's (the board lighting with a glow round
+  // it for a win, dimming under a red edge for a loss; puzzle-frame-check holds this game to it). It follows the frame's
+  // mark on this board's arena (lib/frame/boardFinish.ts sets data-board-finished). A win with every line matched: the
+  // picture fills in full colour across the board (colours worked out on the phone from the solved board,
+  // mosaicPicture.ts) and the empty wells darken, with sparks. A loss: the tiles the picture leaves empty are ringed and
+  // the picture shows faintly where it was missed (the one picture the public clues describe, worked out on the phone;
+  // where it can't be, only filled tiles in lines over their numbers are ringed). Both hold until the screen goes.
+  const [finish, setFinish] = useState<MosaicFinish | null>(null);
+  const finishRef = useRef({ data, marks, complete, W, H });
+  finishRef.current = { data, marks, complete, W, H };
+  useEffect(() => {
+    const arena = arenaRef.current;
+    if (!live || !arena || typeof MutationObserver === "undefined") return;
+    const play = () => {
+      const kind = arena.getAttribute("data-board-finished");
+      const { data: deal, marks: mine, complete: done, W: w, H: h } = finishRef.current;
+      if (!deal || (kind !== "win" && kind !== "loss")) return;
+      const reduced = prefersReducedMotion();
+      const key = mosaicClueKey(deal.rows, deal.cols);
+      if (kind === "win") {
+        if (!done) {
+          setFinish(null);
+          return;
+        }
+        const filled = mine.map((m) => m === 1);
+        setFinish({ kind: "win", reduced, paint: mosaicColours(filled, w, h, key) });
+        soundCue("nonogram.pictureColour");
+        if (!reduced) {
+          const tiles = [...(boardRef.current?.querySelectorAll<HTMLElement>(".mz-tile") ?? [])];
+          const step = Math.max(1, Math.floor(tiles.length / 6));
+          tiles.filter((_, i) => i % step === 0).slice(0, 6).forEach((el, i) => gameFx("combo", el, { silent: true, noHaptic: true, count: 2, delayMs: 120 + i * 90 }));
+        }
+        return;
+      }
+      const picture = nonoSolvePicture(deal.rows, deal.cols);
+      const filledAt = mine.flatMap((m, at) => (m === 1 ? [at] : []));
+      let wrong: Set<number>;
+      if (picture) wrong = new Set(filledAt.filter((at) => !picture[at]));
+      else {
+        const over = new Set<number>();
+        deal.rows.forEach((clue, row) => {
+          const cells = Array.from({ length: w }, (_, col) => row * w + col);
+          if (nonoLineOver(clue, cells.map((at) => mine[at] === 1))) for (const at of cells) if (mine[at] === 1) over.add(at);
+        });
+        deal.cols.forEach((clue, col) => {
+          const cells = Array.from({ length: h }, (_, row) => row * w + col);
+          if (nonoLineOver(clue, cells.map((at) => mine[at] === 1))) for (const at of cells) if (mine[at] === 1) over.add(at);
+        });
+        wrong = over;
+      }
+      const paint = picture ? mosaicColours(picture, w, h, key) : Array.from({ length: w * h }, () => null);
+      setFinish({ kind: "loss", reduced, paint, wrong, linesOnly: !picture });
+      soundCue("nonogram.pictureLost");
+    };
+    const watch = new MutationObserver(play);
+    watch.observe(arena, { attributes: true, attributeFilter: ["data-board-finished"] });
+    return () => watch.disconnect();
+  }, [live]);
+
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's picture on the board, worked
+  // out from the public clues on the phone, without sending it.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !data) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    w.__duelzSolveForShots = () => {
+      const picture = nonoSolvePicture(data.rows, data.cols);
+      if (!picture) return;
+      submitted.current = true;
+      setMarks(picture.map((on) => (on ? 1 : 2)) as NonoMarks);
+    };
+    return () => {
+      delete w.__duelzSolveForShots;
+    };
+  }, [data, setMarks]);
 
   if (!data) return null;
 
@@ -341,12 +660,47 @@ function Stage({
     if ((marks[index] ?? 0) === value || painted.current.has(index)) return;
     painted.current.add(index);
     paintRun.current += 1;
-    // A rising tick per square painted (the cue carries the run's length for the pitch).
     // A rising tick per square painted (the run's length raises the pitch).
     soundCue(value === 1 ? "nonogram.paint" : value === 2 ? "nonogram.mark" : "nonogram.clear", Math.min(1.6, 1 + paintRun.current * 0.05));
     setTapped((current) => ({ index, key: (current?.key ?? 0) + 1 }));
     setMarks((current) => current.map((mark, at) => (at === index ? value : mark)) as NonoMarks);
   };
+
+  if (live) {
+    return (
+      <div data-logic-stage="nonogram" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-2">
+        <div ref={arenaRef} data-game-arena="logic" data-mz-arena="" className="px-1">
+          <div
+            ref={boardRef}
+            data-mosaic=""
+            data-mz-finish={finish?.kind}
+            data-mz-reduced={finish?.reduced ? "" : undefined}
+            className={`mz-board ${layout ? "" : "mz-board-wait"}`}
+            style={layout ? { width: layout.width, height: layout.height } : undefined}
+          >
+            {layout ? (
+              <LiveBoard
+                rows={data.rows}
+                cols={data.cols}
+                marks={marks}
+                layout={layout}
+                onCell={tap}
+                onPaint={paint}
+                tapped={tapped}
+                overLines={lines.over}
+                finish={finish}
+              />
+            ) : null}
+            {finish && (finish.kind === "loss" || finish.paint.some(Boolean)) ? (
+              <span className="mz-caption" data-mz-caption={finish.kind}>
+                {finish.kind === "win" ? "In full colour" : finish.linesOnly ? "Lines over their numbers" : "The picture, shown faintly"}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-logic-stage="nonogram" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
@@ -364,7 +718,6 @@ function Stage({
     </div>
   );
 }
-
 /**
  * The reveal (Logic overhaul 1, 15 Nov 2026): one big board at a time through the shared Solution / Yours switch. Yours
  * shows your filled squares, the wrong ones red and the picture's squares you left empty outlined. Under it, the numbers
