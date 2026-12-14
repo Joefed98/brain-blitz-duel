@@ -210,6 +210,14 @@
 [data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-key[class] { font-size: 20px; }
 [data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-tool[class] { font-size: 14px !important; text-transform: none; letter-spacing: 0 !important; padding-inline: 0 !important; white-space: nowrap; }
 [data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-pencil[aria-pressed="true"][class] { background: var(--jz-gold) !important; color: var(--jz-on-gold) !important; }
+/* The gallery's win (round 2): every square gold, over the gallery's own cell colours above. */
+[data-kakuro-look="gallery"][data-kakuro-finish="win"] [data-number-kakuro] .kakuro-cell:is(*, .kakuro-lit, .kakuro-selected, .kakuro-done, .kakuro-bad) {
+  background: linear-gradient(180deg, #fff3cf, #f2c75c);
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgba(242, 199, 92, 0.45);
+}
+[data-kakuro-look="gallery"][data-kakuro-finish="win"] [data-number-kakuro] .kakuro-cell .kakuro-digit { color: var(--jz-on-gold); }
+[data-kakuro-look="gallery"][data-kakuro-finish="loss"] [data-number-kakuro] .kakuro-cell { filter: saturate(0.55) brightness(0.82); }
+[data-kakuro-look="gallery"][data-kakuro-finish="loss"] [data-number-kakuro] .kakuro-cell:not(:has(.kakuro-digit)) { box-shadow: inset 0 0 0 2px var(--jz-loss); filter: none; }
 
 /* ---- Counterweight, the gallery's round 2 (the live board only): no wall or bench behind the instrument (the category
    gradient runs behind it), and the wooden tray in the gallery's warm gold, 74 px tall. */
