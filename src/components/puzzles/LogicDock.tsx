@@ -3,8 +3,12 @@ import type { ReactNode } from "react";
 /**
  * The Logic redesign's dock (Joe's signed-off gallery, round 3, kit.css `.dock` / `.btn`): Undo and Reset as a pair of
  * navy secondary buttons with drawn icons, an optional quiet counter between them. Input only: each button calls the
- * stage's own handler, which changes the board exactly as taps do. Look in src/polish-logic/logic-dock.css.
+ * stage's own handler, which changes the board exactly as taps do. Look in src/polish-logic/logic-dock.css. The stage
+ * draws the row itself (`<div data-game-controls="actions" data-logic-dock="<game>" className={LOGIC_DOCK_CLASS}>`), so
+ * its source names its controls row (thumb-row-check reads it); this draws the buttons inside.
  */
+export const LOGIC_DOCK_CLASS = "ldock flex shrink-0 items-center gap-2 px-3";
+
 export function UndoIcon() {
   return (
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" className="ldock-icon">
@@ -27,7 +31,6 @@ export function LogicDock({
   onUndo,
   onReset,
   middle,
-  game,
 }: {
   canUndo: boolean;
   canReset: boolean;
@@ -35,10 +38,9 @@ export function LogicDock({
   onReset: () => void;
   /** The quiet counter between the buttons (or another control). */
   middle?: ReactNode;
-  game: string;
 }) {
   return (
-    <div data-game-controls="actions" data-logic-dock={game} className="ldock flex shrink-0 items-center gap-2 px-3">
+    <>
       <button type="button" className="ldock-btn" disabled={!canUndo} onClick={onUndo}>
         <UndoIcon />
         Undo
@@ -52,6 +54,6 @@ export function LogicDock({
         <ResetIcon />
         Reset
       </button>
-    </div>
+    </>
   );
 }

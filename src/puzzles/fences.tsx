@@ -2,7 +2,6 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
-import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import {
@@ -32,6 +31,7 @@ import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -854,6 +854,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             style={box ? { width: box.width, height: box.height } : undefined}
           >
             {board}
+            {finish === "win" ? (
+              <span className="ll-banner" data-ll-banner="win" aria-hidden="true">
+                Loop closed
+                <small>every number met</small>
+              </span>
+            ) : finish === "loss" ? (
+              <span className="ll-banner" data-ll-banner="loss" aria-hidden="true">
+                Time
+                <small>the loop is still open</small>
+              </span>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -867,18 +878,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           <LiveSummary inArena className="logic-status" items={[<SummaryItem key="lines" label="Lines" value={lineCount} />]} />
         </div>
       )}
-      <div data-game-controls="actions" data-logic2-actions="" className="flex shrink-0 items-center gap-3 px-3">
-        <Button variant="outline" type="button" disabled={!canUndo} onClick={undo} className={`${button} text-foreground`}>
-          Undo
-        </Button>
-        {live && !figureShown ? (
-          <span className="ll-met" data-figure-twin="" aria-live="polite">
-            Met {met} / {numbered}
-          </span>
-        ) : null}
-        <Button variant="outline" type="button" disabled={!canReset} onClick={reset} className={`${button} text-muted-foreground`}>
-          Reset
-        </Button>
+      <div data-game-controls="actions" data-logic-dock="fences" className={LOGIC_DOCK_CLASS}>
+        <LogicDock
+          canUndo={canUndo}
+          canReset={canReset}
+          onUndo={undo}
+          onReset={reset}
+          middle={live && !figureShown ? <span data-figure-twin="">Met {met} / {numbered}</span> : null}
+        />
       </div>
     </div>
   );

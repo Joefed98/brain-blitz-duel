@@ -243,14 +243,6 @@
   stroke-width: 4;
 }
 
-/* ------------------------------------------------------------------ the dock's count (when the figure slot can't show it) */
-.ll-met {
-  flex: none;
-  color: var(--jz-text-2);
-  font: var(--jz-type-label);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
 
 @keyframes ll-fade {
   from { opacity: 0.5; }
@@ -268,4 +260,61 @@
   .ll-current-trail {
     stroke-dashoffset: 0;
   }
+}
+
+/* ------------------------------------------------------------------ the finish banners (the mockup pass, 14 Dec 2026) */
+/* "Loop closed / every number met" and "Time / the loop is still open" on the board's top edge, as the gallery draws. */
+.ll-frame {
+  position: relative;
+}
+.ll-banner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  padding: 8px 18px;
+  border-radius: 14px;
+  font-family: var(--jz-font, inherit);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+  animation: ll-banner-in 260ms ease-out 700ms both;
+}
+.ll-banner > small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+.ll-banner[data-ll-banner="win"] {
+  background: linear-gradient(180deg, #FFF3CF, #E2C07A); /* design-lint-ignore: game art (the mockup's gold plate) */
+  color: #2A1D05; /* design-lint-ignore: game art */
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
+}
+.ll-banner[data-ll-banner="loss"] {
+  background: rgb(20 8 14 / 0.94); /* design-lint-ignore: game art (the mockup's dark plate) */
+  color: var(--jz-loss);
+  border: 2px solid var(--jz-loss);
+  animation-delay: 500ms;
+}
+.ll-banner[data-ll-banner="loss"] > small {
+  color: #FFD0D6; /* design-lint-ignore: game art */
+}
+@keyframes ll-banner-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ll-banner { animation: ll-banner-in 120ms ease-out both; }
+}
+/* No plate behind the board (the mockup's board stands on the screen's gradient); the tray keeps its box for the frame. */
+[data-puzzle-surface="fences"] [data-game-tray][data-placed] {
+  background: none;
+  box-shadow: none;
 }

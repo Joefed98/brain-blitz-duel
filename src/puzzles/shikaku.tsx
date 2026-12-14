@@ -33,7 +33,7 @@ import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 export const SHIKAKU_JEWELS = ["sapphire", "emerald", "amber", "ruby"] as const;
 import { LiveSummary, SummaryItem } from "@/components/puzzles/batchP/LiveSummary";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
-import { LogicDock } from "@/components/puzzles/LogicDock";
+import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -551,7 +551,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           <LiveSummary inArena className="logic-status" items={[<SummaryItem key="covered" label="Covered" value={`${coveredNow} / ${cells}`} />]} />
         )}
       </div>
-      <LogicDock game="shikaku" canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} middle={`Rectangles ${rects.length} / ${clues.length}`} />
+      <div data-game-controls="actions" data-logic-dock="shikaku" className={LOGIC_DOCK_CLASS}>
+        <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} middle={`Rectangles ${rects.length} / ${clues.length}`} />
+      </div>
     </div>
   );
 }

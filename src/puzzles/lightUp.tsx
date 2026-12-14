@@ -28,7 +28,7 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import "@/polish-logic/lightup-redesign.css";
-import { LogicDock } from "@/components/puzzles/LogicDock";
+import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -543,7 +543,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           </p>
         )}
       </div>
-      {inFrame ? <LogicDock game="lightup" canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} /> : null}
+      {inFrame ? (
+        <div data-game-controls="actions" data-logic-dock="lightup" className={LOGIC_DOCK_CLASS}>
+          <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} />
+        </div>
+      ) : null}
     </div>
   );
 }

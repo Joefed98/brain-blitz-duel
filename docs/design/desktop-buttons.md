@@ -19,7 +19,7 @@ The card games draw Undo / Reset / Hint in their canvas (not DOM buttons), so th
 | Skid (`iceslide`) | pattern | always on a computer | ← → ↑ ↓ / WASD slide; or drag-flick on the board |
 | Heave (`push`) | pattern | always on a computer | ← → ↑ ↓ / WASD step; or drag-flick on the board |
 
-## Keep with key hints (37 games)
+## Keep with key hints (39 games)
 
 A hint is a small badge at the button's top-right corner, drawn in a layer over the board (never on the button), so the button keeps its own label, size and markup and the mouse plays exactly as before. A button with no key shows none, and neither does a button whose label already is its key (the digits, the operators, Enter, ⌫).
 
@@ -40,8 +40,10 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Loopline (`fences`) | logic | none | Undo / Reset have no key (mouse only) |
 | Regions (`fillomino`) | logic | eraser → 0 | 1–9 are the labels on their buttons: no hint |
 | Colour Flood (`flood`) | logic | pots → 1–5 |  |
+| Lamplighter (`lightup`) | logic | none | Undo / Reset have no key (mouse only) |
 | Minefield (`minesweeper`) | logic | reveal|flag → F | F switches between Reveal and Flag |
 | Safe Cracker (`safe`) | logic | try → Enter | the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it |
+| Shikaku (`shikaku`) | logic | none | Undo / Reset have no key (mouse only) |
 | Box Six (`sudoku`) | logic | pencil → P; clear → ⌫ | 1–6 are the labels on their buttons: no hint |
 | Hanoi (`tower`) | logic | undo → Z; reset → R |  |
 | Trail (`trail`) | logic | undo → Z; reset → R |  |
