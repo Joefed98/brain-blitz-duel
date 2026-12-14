@@ -7,9 +7,11 @@
  *
  *  - `nothing`: no input. `random`: a thumb or a swipe about every 200 ms at random. `spam`: both thumbs as fast as
  *    possible (a mash) and a swipe every second.
- *  - `perfect`: a steady 140 ms rhythm, every jump at the window's middle.
+ *  - `perfect`: a steady 140 ms rhythm, every jump at the window's middle, the dip half a metre from the line.
+ *  - The dip at the line: each person aims it a set distance from the line, off by a random error; weaker players
+ *    sometimes dip too early (3.5–6 m out). Drawn from a stream of its own, so the steps and jumps are as before.
  */
-import { encodeSprintLog, replaySprint, SPRINT_AIR_MS, type SprintInput, type SprintPuzzleData } from "../src/lib/duel/sprint";
+import { encodeSprintLog, replaySprint, SPRINT_AIR_MS, SPRINT_DISTANCE_MM, type SprintInput, type SprintPuzzleData } from "../src/lib/duel/sprint";
 
 export const SPRINT_KIT_LEVELS = ["nothing", "random", "spam", "weak", "average", "good", "great", "near", "perfect"] as const;
 export type SprintKitLevel = (typeof SPRINT_KIT_LEVELS)[number];
@@ -23,15 +25,19 @@ interface Person {
   /** The jump's error from the window's middle, ms (standard deviation), and a late lean (mean, ms). */
   jumpSd: number;
   jumpLate: number;
+  /** The dip: aimed this far from the line (mm), its error (standard deviation), and the share dipped too early. */
+  dipAim: number;
+  dipSd: number;
+  dipEarly: number;
 }
 
 export const SPRINT_PEOPLE: Record<"weak" | "average" | "good" | "great" | "near" | "perfect", Person> = {
-  weak: { gap: 230, wobble: 55, sameThumb: 0.06, jumpSd: 140, jumpLate: 60 },
-  average: { gap: 200, wobble: 38, sameThumb: 0.03, jumpSd: 100, jumpLate: 40 },
-  good: { gap: 175, wobble: 24, sameThumb: 0.015, jumpSd: 70, jumpLate: 25 },
-  great: { gap: 160, wobble: 15, sameThumb: 0.006, jumpSd: 50, jumpLate: 15 },
-  near: { gap: 150, wobble: 9, sameThumb: 0.002, jumpSd: 32, jumpLate: 8 },
-  perfect: { gap: 140, wobble: 0, sameThumb: 0, jumpSd: 0, jumpLate: 0 },
+  weak: { gap: 230, wobble: 55, sameThumb: 0.06, jumpSd: 140, jumpLate: 60, dipAim: 1400, dipSd: 1000, dipEarly: 0.35 },
+  average: { gap: 200, wobble: 38, sameThumb: 0.03, jumpSd: 100, jumpLate: 40, dipAim: 1200, dipSd: 800, dipEarly: 0.2 },
+  good: { gap: 175, wobble: 24, sameThumb: 0.015, jumpSd: 70, jumpLate: 25, dipAim: 1000, dipSd: 600, dipEarly: 0.08 },
+  great: { gap: 160, wobble: 15, sameThumb: 0.006, jumpSd: 50, jumpLate: 15, dipAim: 800, dipSd: 450, dipEarly: 0.03 },
+  near: { gap: 150, wobble: 9, sameThumb: 0.002, jumpSd: 32, jumpLate: 8, dipAim: 600, dipSd: 250, dipEarly: 0 },
+  perfect: { gap: 140, wobble: 0, sameThumb: 0, jumpSd: 0, jumpLate: 0, dipAim: 500, dipSd: 0, dipEarly: 0 },
 };
 
 function kitRng(seed: number) {
@@ -84,6 +90,9 @@ export function sprintKitInputs(puzzle: SprintPuzzleData, kit: SprintKitLevel, s
   let pendingJump: number | null = null;
   // Each hurdle's jump error is drawn once; the aim is re-judged at every step as the runner speeds up or slows.
   const jumpError = puzzle.hurdles.map(() => p.jumpLate + rnd.normal() * p.jumpSd);
+  const dipRnd = kitRng(seed ^ 0x2d1b54a3);
+  const dipAim = dipRnd.next() < p.dipEarly ? 3_500 + Math.floor(dipRnd.next() * 2_500) : Math.max(0, Math.round(p.dipAim + dipRnd.normal() * p.dipSd));
+  let dipped = false;
   while (t < limit - 50) {
     const r = replaySprint(puzzle, inputs, t);
     if (r.raceMs !== null) break;
@@ -106,6 +115,13 @@ export function sprintKitInputs(puzzle: SprintPuzzleData, kit: SprintKitLevel, s
     if (t >= r.end.airUntil) {
       inputs.push({ k: side, t });
       if (rnd.next() >= p.sameThumb) side = side === "L" ? "R" : "L";
+    }
+    if (!dipped && r.end.v > 0) {
+      const dt = ((SPRINT_DISTANCE_MM - dipAim - r.end.pos) * 1000) / r.end.v;
+      if (dt < gap) {
+        inputs.push({ k: "D", t: t + Math.max(1, Math.round(dt)) });
+        dipped = true;
+      }
     }
     t += gap;
   }

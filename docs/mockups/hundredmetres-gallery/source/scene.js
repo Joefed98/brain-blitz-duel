@@ -298,6 +298,18 @@ function stadium(ctx, o) {
     const ty = my.y - my.h * 1.2;
     ctx.fillStyle = "#E8ECF5";
     ctx.fillRect(x - 1, ty - 4, 3, my.y + my.h - ty + 4);
+    if (o.tape === "whole") {
+      // Whole: the tape taut at chest height across the lane to the near post.
+      const nx = x - my.h * SLANT * 1.0, ny = ty + my.h * 1.0;
+      ctx.fillStyle = "#E8ECF5";
+      ctx.fillRect(nx - 1, ny - 4, 3, my.y + my.h + my.h * 0.9 - ny + 4);
+      ctx.strokeStyle = "#FF3B5C";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, ty);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+    }
     if (o.tape === "broken") {
       ctx.strokeStyle = "#FF3B5C";
       ctx.lineWidth = 3;

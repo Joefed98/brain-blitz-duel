@@ -61,3 +61,12 @@ Pictures in `screenshots/hundredmetres-gallery/` (redrawn); the sheet is `sheet.
   can store them in the breakdown (nothing trusted from the phone).
 - Later, not drawn (as agreed for the first half): ghosts of the other runners in a room's lanes and the 16-lane TV
   view. The eight lanes are drawn empty for them.
+
+## Round 3: the dip at the line (Joe, 14 Dec 2026 02:43)
+
+A rule added inside `sprintRev` 1 (never dealt, so no new stamp): a swipe down from either pad in the last 3 m takes up
+to 0.05 s off the race time, all of it inside the last metre. Redrawn here: **Win · the dip** (the last 3 m of his lane
+glow gold, the right pad shows the swipe-down trail, he dips 0.6 m out with the tape still whole, "DIP −0.05 s" as a
+small juice word), the photo finish and RUN BANKED boards ("DIP −0.05 S" under the time, which already has it off), and
+**Reveal · finish** (the line and the numbers list the dip; the picture lights the last 3 m and marks the dip with a gold
+notch under the lane). Everything else is as signed off.

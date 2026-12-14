@@ -90,6 +90,7 @@ body.sheetpage { background: #07070A; }
 .pad.next { box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), inset 0 0 0 2px #F2C75C, 0 0 18px 2px rgba(242,199,92,0.45), 0 6px 14px rgba(0,0,0,0.5); }
 .pad.down { transform: translateY(3px) scale(0.98); background: linear-gradient(180deg, rgba(60,46,14,0.9), rgba(20,14,4,0.92)); box-shadow: inset 0 0 0 2px #F2C75C, 0 0 26px 6px rgba(242,199,92,0.6); }
 .pad.swipe::after { content: ""; position: absolute; left: 50%; top: 10px; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(0deg, rgba(242,199,92,0), #F2C75C); }
+.pad.dip::after { content: ""; position: absolute; left: 50%; bottom: 10px; width: 3px; height: 28px; margin-left: -1.5px; border-radius: 2px; background: linear-gradient(180deg, rgba(242,199,92,0), #F2C75C); }
 .pad.off { opacity: 0.45; }
 .padk { font: 900 20px/24px var(--jz-font); letter-spacing: 0.06em; color: #fff; }
 .pads .padk svg { display: block; }
@@ -434,6 +435,18 @@ function stadium(ctx, o) {
     const ty = my.y - my.h * 1.2;
     ctx.fillStyle = "#E8ECF5";
     ctx.fillRect(x - 1, ty - 4, 3, my.y + my.h - ty + 4);
+    if (o.tape === "whole") {
+      // Whole: the tape taut at chest height across the lane to the near post.
+      const nx = x - my.h * SLANT * 1.0, ny = ty + my.h * 1.0;
+      ctx.fillStyle = "#E8ECF5";
+      ctx.fillRect(nx - 1, ny - 4, 3, my.y + my.h + my.h * 0.9 - ny + 4);
+      ctx.strokeStyle = "#FF3B5C";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, ty);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+    }
     if (o.tape === "broken") {
       ctx.strokeStyle = "#FF3B5C";
       ctx.lineWidth = 3;
@@ -631,12 +644,13 @@ function hud(phone, metres, hurdles, beats) {
   for (const ch of beats) el(b, "bd" + (ch === "." ? "" : " " + ch));
 }
 const SHOE = `<svg class="shoe" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 17c0-3 1-7 3-9l3 2c2 1 4 1 6 0l1 3c2 1 5 2 5 4v2H4z" fill="none" stroke="#F2C75C" stroke-width="2" stroke-linejoin="round"/><path d="M4 21h18" stroke="#F2C75C" stroke-width="2" stroke-linecap="round"/></svg>`;
-/* The two thumb pads: o.next ("L" / "R") glows gold, o.down is pressed, o.swipe shows the swipe-up trail, o.off dims both. */
+/* The two thumb pads: o.next ("L" / "R") glows gold, o.down is pressed, o.swipe shows the swipe-up trail, o.dip the
+   swipe-down trail (the dip at the line), o.off dims both (o.dip's pad stays lit). */
 function pads(phone, o = {}) {
   const p = el(phone, "pads", { height: PADS });
   if (o.hint) el(p, "pads-hint", {}, o.hint);
   for (const side of ["L", "R"]) {
-    const d = el(p, "pad" + (o.next === side ? " next" : "") + (o.down === side ? " down" : "") + (o.swipe === side ? " swipe" : "") + (o.off ? " off" : ""));
+    const d = el(p, "pad" + (o.next === side ? " next" : "") + (o.down === side ? " down" : "") + (o.swipe === side ? " swipe" : "") + (o.dip === side ? " dip" : "") + (o.off && o.dip !== side ? " off" : ""));
     const icon = document.createElement("div");
     icon.innerHTML = SHOE;
     icon.firstChild.style.transform = side === "L" ? "scaleX(-1)" : "none";
@@ -734,6 +748,15 @@ function reveal(p, o) {
     ctx.fillStyle = "rgba(4,4,12,0.5)";
     ctx.fillRect(mx(o.end), ly - 2, Rr - mx(o.end) + 14, lh + 4);
   }
+  if (o.dip != null) {
+    // The dip zone (the last 3 m) glows, and a gold notch above the lane marks where the dip came.
+    ctx.fillStyle = "rgba(255,231,166,0.35)";
+    ctx.fillRect(mx(97), ly, mx(100) - mx(97), lh);
+    ctx.fillStyle = "#FFE7A6";
+    ctx.beginPath();
+    ctx.moveTo(mx(o.dip), ly + lh + 2); ctx.lineTo(mx(o.dip) - 5, ly + lh + 10); ctx.lineTo(mx(o.dip) + 5, ly + lh + 10);
+    ctx.fill();
+  }
   ctx.fillStyle = "#fff";
   ctx.fillRect(mx(100) - 1, ly - 6, 3, lh + 12);
   HURDLES.forEach((m, i) => {
@@ -755,7 +778,7 @@ function reveal(p, o) {
   }
   el(pic, "rvlbl", { left: 10, top: 6, color: "#FFE7A6" }, o.picTitle);
   const key = el(r, "rvkey");
-  for (const [k, cls] of [["in rhythm", "#F2C75C"], ["off the beat", "rgba(170,180,205,0.8)"], ["stumble", "#FF3B5C"]]) {
+  for (const [k, cls] of [["in rhythm", "#F2C75C"], ["off the beat", "rgba(170,180,205,0.8)"], ["stumble", "#FF3B5C"], ...(o.dip != null ? [["dip", "#FFE7A6"]] : [])]) {
     const t = el(key, "rvkt");
     const i = document.createElement("i");
     i.style.background = cls;
@@ -797,20 +820,20 @@ const FRAMES = [
     draw: (p) => { race(p, { pos: 39.9, blur: true, cleared: [0, 1, 2, 3], clock: "4.41", metres: "39", hurdles: "4/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, lean: 0.22, air: CAPT_H * 0.5, speedLines: true }, pads: { swipe: "R" } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 0.4, top: LANES[MY].y - CAPT_H * 0.9 }, "CLEAR"); } },
   { id: "new-stumble", tag: "New · stumble", cap: "A stumble: the same thumb twice. He pitches forward in a puff of tartan, the beat meter's last step red, \"STUMBLE\" small and red; the pads dim for the moment he finds his feet.",
     draw: (p) => { race(p, { pos: 52.6, clock: "6.32", cleared: [0, 1, 2, 3, 4], metres: "52", hurdles: "5/10", beats: "gggggagr", runner: { kind: "run", phase: 0.6, lean: 0.55, dust: true }, pads: { off: true } }); el(p, "juice red", { left: RUNNER_X + CAPT_H * 0.35, top: LANES[MY].y - CAPT_H * 0.95 }, "STUMBLE"); } },
-  { id: "win-1-dip", tag: "Win · 1", cap: "Win, in the world: the dip at the line. He leans through the tape, which breaks and flies, the crowd rises with flashes going off, \"DIP!\" small by the line.",
-    draw: (p) => { race(p, { pos: 99.4, finish: true, tape: "broken", flash: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, lean: 0.62, speedLines: true }, pads: { off: true } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 0.55, top: LANES[MY].y - CAPT_H * 1.05 }, "DIP!"); } },
-  { id: "win-2-photo-finish", tag: "Win · 2", cap: "The photo finish on the stadium's video board: the slit-camera picture of his dip on the red line with the time, while he celebrates in his lane below.",
-    draw: (p) => { race(p, { pos: 102.5, finish: true, tape: "broken", board: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "win" }, pads: { off: true } }); photoBoard(p, "10.94", "10 CLEAN HURDLES"); } },
+  { id: "win-1-dip", tag: "Win · the dip", cap: "Win, in the world: the dip at the line, now a real move. The last 3 m of his lane glow gold (the dip zone); a swipe down from a pad (its trail drawn down) and he throws his chest at the tape 0.6 m out, inside the last metre, so the whole 0.05 s comes off: \"DIP −0.05 s\" small by him, flashes in the stand.",
+    draw: (p) => { race(p, { pos: 99.4, finish: true, tape: "whole", flash: true, cheer: true, strip: [97, 100], cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "99", hurdles: "10/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, lean: 0.62, speedLines: true }, pads: { off: true, dip: "R", down: "R" } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 1.15, top: LANES[MY].y - CAPT_H * 0.3 }, "DIP −0.05 s"); } },
+  { id: "win-2-photo-finish", tag: "Win · 2", cap: "The photo finish on the stadium's video board: the slit-camera picture of his dip on the red line, the time with the dip already taken off and \"DIP −0.05 S\" under it, while he celebrates in his lane below.",
+    draw: (p) => { race(p, { pos: 102.5, finish: true, tape: "broken", board: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "win" }, pads: { off: true } }); photoBoard(p, "10.94", "DIP −0.05 S"); } },
   { id: "win-3-run-banked", tag: "Win · banked", cap: "Then a small RUN BANKED pill above the pads; the header's figure turns from the time to the score, so no figure shows twice.",
-    draw: (p) => { race(p, { pos: 102.5, finish: true, tape: "broken", board: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "win" }, pads: { off: true } }); photoBoard(p, "10.94", "10 CLEAN HURDLES"); banked(p, 196); } },
+    draw: (p) => { race(p, { pos: 102.5, finish: true, tape: "broken", board: true, cheer: true, cleared: [0,1,2,3,4,5,6,7,8,9], clock: "10.94", metres: "100", hurdles: "10/10", beats: "gggggggg", runner: { kind: "win" }, pads: { off: true } }); photoBoard(p, "10.94", "DIP −0.05 S"); banked(p, 196); } },
   { id: "loss-1-buzzer", tag: "Loss · 1", cap: "Loss (the buzzer at 82 m): he pulls up; the track ahead dims, his lane shows the gold trail of the metres run in rhythm (what scores) and grey where he was off the beat; \"TIME\" small and red, the board shows the distance.",
     draw: (p) => { race(p, { pos: 82, dimFrom: 82.6, trail: [[0, 9, true], [9, 12, false], [12, 41, true], [41, 47, false], [47, 70, true], [70, 76, false], [76, 82, true]], board: true, knocked: [3, 6], cleared: [0, 1, 2, 4, 5, 7, 8], clock: "25.00", time: 0, metres: "82", hurdles: "7/10", beats: "ggagrgag", runner: { kind: "ready" }, pads: { off: true } }); textBoard(p, "TIME", "82 m", "64 M IN RHYTHM"); centred(p, LANES[0].y + 10, "TIME · 18 M SHORT", "pill red"); } },
   { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED; the header shows the score (credit for the 64 m run in rhythm).",
     draw: (p) => { race(p, { pos: 82, dimFrom: 82.6, trail: [[0, 9, true], [9, 12, false], [12, 41, true], [41, 47, false], [47, 70, true], [70, 76, false], [76, 82, true]], board: true, knocked: [3, 6], cleared: [0, 1, 2, 4, 5, 7, 8], clock: "25.00", time: 0, metres: "82", hurdles: "7/10", beats: "ggagrgag", runner: { kind: "ready" }, pads: { off: true } }); textBoard(p, "TIME", "82 m", "64 M IN RHYTHM"); banked(p, 83); } },
   { id: "today-reveal", tag: "Today · reveal", today: true, cap: "Today's reveal: four numbers and the 10 m split bars.", draw: today("reveal") },
-  { id: "reveal-win", tag: "Reveal · finish", cap: "New reveal: the score, one line, then a picture of the run: the 100 m a lane long, the gold trail where he ran in rhythm, every hurdle gold (cleared) or red (knocked), stumbles as red ticks, Captain Joulz at the line. Then each 10 m as bars, the quickest gold.",
-    draw: (p) => reveal(p, { sub: "Finished", score: 196, line: "10.94 s · 10 clean hurdles · no stumbles", picTitle: "YOUR RACE", end: 100, trail: [[0, 100, true]], hurdles: [1,1,1,1,1,1,1,1,1,1], stumbles: [], splits: SPLITS_WIN,
-      nums: [["Time", "10.94 s"], ["Top speed", "37 km/h"], ["Hurdles", "10/10"]] }) },
+  { id: "reveal-win", tag: "Reveal · finish", cap: "New reveal: the score, one line, then a picture of the run: the 100 m a lane long, the gold trail where he ran in rhythm, every hurdle gold (cleared) or red (knocked), stumbles as red ticks, Captain Joulz at the line, and the dip marked where it came (the last 3 m lit pale gold, a gold notch under the lane 0.6 m out). Then each 10 m as bars, the quickest gold, and the numbers with the dip listed: −0.05 s.",
+    draw: (p) => reveal(p, { sub: "Finished", score: 196, line: "10.94 s · 10 clean hurdles · dip −0.05 s", picTitle: "YOUR RACE", end: 100, dip: 99.4, trail: [[0, 100, true]], hurdles: [1,1,1,1,1,1,1,1,1,1], stumbles: [], splits: SPLITS_WIN,
+      nums: [["Time", "10.94 s"], ["Dip", "−0.05 s"], ["Top speed", "37 km/h"], ["Hurdles", "10/10"]] }) },
   { id: "reveal-loss", tag: "Reveal · buzzer", cap: "The same after the buzzer: the trail grey where he was off the beat, two hurdles red, three stumbles, the track past 82 m dimmed, the splits stopping at 80 m.",
     draw: (p) => reveal(p, { sub: "Time · the buzzer", score: 83, line: "82 m · 64 m in rhythm · 3 stumbles", picTitle: "YOUR RACE", end: 82, trail: [[0, 9, true], [9, 12, false], [12, 41, true], [41, 47, false], [47, 70, true], [70, 76, false], [76, 82, true]], hurdles: [1,1,1,0,1,1,0,1,1,null], stumbles: [10, 43, 72],
       splits: [2.1, 1.6, 1.9, 2.4, 2.0, 2.7, 2.3, 2.6, null, null], nums: [["Distance", "82 m"], ["In rhythm", "64 m"], ["Stumbles", "3"]] }) },
@@ -819,7 +842,8 @@ const NOTES = `
 <h2>What changes (display only)</h2>
 <p>Rules, deal and scoring are unchanged (<span class="stamp">sprintRev 1</span>, still unregistered): the same race, tap log and grading; this is the look only.</p>
 <p><b>The stadium.</b> A floodlit night stadium on the broadcast camera, side on: two light towers with their bloom, a crowd drawn seat by seat in three tiers, LED boards along the track, eight lanes of tartan with hurdles in every lane, the runner's lane lit. It fills the screen from the header down to the pads, which sit on the near apron. Captain Joulz is drawn by the real renderer (<code>src/lib/arcade/hero.renderer.ts</code>, bundled into the page) at the arcade art standard's size.</p>
-<p><b>The controls</b> are two large pads with a shoe each, LEFT and RIGHT; the one to tap next glows gold, a pressed pad sinks, a swipe up shows its trail. One slim HUD row: metres, hurdles and an eight-step beat meter. The race clock is the header's big figure, and turns into the score on RUN BANKED.</p>
+<p><b>The controls</b> are two large pads with a shoe each, LEFT and RIGHT; the one to tap next glows gold, a pressed pad sinks, a swipe up shows its trail and a swipe down (the dip) its trail downward. One slim HUD row: metres, hurdles and an eight-step beat meter. The race clock is the header's big figure, and turns into the score on RUN BANKED.</p>
+<p><b>The dip</b> (Joe, 14 Dec 2026, a rule in <span class="stamp">sprintRev 1</span>): a swipe down from either pad in the last 3 m takes up to 0.05 s off the time, all of it inside the last metre. The last 3 m of his lane glow gold as he reaches them; a good dip shows "DIP −0.05 s" as a small juice word, the photo finish's time already has it off, and the reveal lists it and marks it on the picture.</p>
 <p><b>Finishes in the world.</b> Win: the dip at the line through the tape, flashes in the stand, then the photo finish on the video board and a small RUN BANKED pill. Loss: he pulls up at the buzzer, the track ahead dims, his lane shows the metres run in rhythm (which is what the credit counts) in gold.</p>
 <p><b>The reveal</b> is a picture of the run (the trail, hurdles and stumbles along 100 m) above the 10 m splits. Everything in it is in the server's stored breakdown already except where each stumble and off-beat stretch fell, which the replay can store (no stamp).</p>
 <p><b>Later, not drawn here</b> (as agreed for the first half): ghosts of the other runners in a room's lanes and the 16-lane TV view. The eight lanes are drawn empty for them.</p>`;

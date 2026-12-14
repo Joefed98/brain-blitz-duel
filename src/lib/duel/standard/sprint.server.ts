@@ -9,6 +9,7 @@
  *  - Finish (the line crossed inside the clock): 150 + speed (the race time on the stored race's line) + bonus (a share
  *    of SPRINT_HURDLES_MAX for each hurdle cleared, and SPRINT_CLEAN_MAX less SPRINT_CLEAN_PER_SLIP a stumble or
  *    mistimed jump).
+ *    The dip at the line counts only through the race time (replaySprint takes its saving off raceMs): no part of its own.
  *  - Otherwise up to SPRINT_UNFINISHED_MAX by the distance run in rhythm (replaySprint's rhythmMm).
  */
 import { latestTapMs, type Graded } from "../grade";
@@ -67,6 +68,9 @@ export function gradeSprintAnswer(puzzle: unknown, answer: string, receivedMsRem
       stumbles: r.stumbles,
       mistimed: r.mistimed,
       knocks: r.knocks,
+      dipSavedMs: r.dip ? r.dip.savedMs : null,
+      dipAtMm: r.dip ? r.dip.atMm : null,
+      badDips: r.badDips,
       cleared: r.cleared,
       hurdles: r.hurdles,
       splits: r.splits,

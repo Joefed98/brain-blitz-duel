@@ -11,6 +11,12 @@ Nothing is registered: no room, practice list, catalogue or level picker shows t
   and 350 ms of finding your feet.
 - Ten hurdles (five on Easy), the first at 13 m then every 8.5 m (jittered by level). Swipe up from a pad inside the gold
   take-off strip before each one to clear it; too early or late knocks it (speed cut), no swipe at all crashes it.
+- The dip at the line (Joe, 14 Dec 2026, still `sprintRev` 1): swipe down from either pad (`D` in the log) inside
+  the last 3 m and the runner dips, taking up to 0.05 s off the race time: all of it within 1 m of the line, falling
+  evenly to 0 at 3 m (`sprintDipSaving`). One dip a race: the first counts. A dip earlier than 3 m, or any dip after
+  the first, earns nothing and costs speed as a stumble does (45 %, the rhythm reset, 350 ms to find your feet); it is
+  counted as a bad dip, not a stumble. A dip in the air or while finding your feet does nothing. Keys: S or the down
+  arrow.
 - A race lasts about twelve seconds; the round's clock is 25 s.
 - The phone sends the raw log only (`run1:L1234,R1390,J2001`, ms on the round clock); the server replays it against the
   stored deal (`replaySprint`) and works out the time, distance, stumbles and hurdles, like Flash's tap logs.
@@ -18,7 +24,8 @@ Nothing is registered: no room, practice list, catalogue or level picker shows t
 ## Scoring (puzzle scoring standard, `sprintRev` 1)
 
 - A finish: 150 + speed up to 30 (the race time, full at the level's `speedFullMs`, 0 at `speedZeroMs`) + bonus up to 20
-  (clean hurdles 10, a share a hurdle; no slips 10, less 3 a stumble or mistimed jump). At most 200.
+  (clean hurdles 10, a share a hurdle; no slips 10, less 3 a stumble or mistimed jump). At most 200. The dip counts
+  only through the race time (the speed part); it has no part of its own, and a bad dip costs only the speed it loses.
 - Short of the line: up to 130 for the distance covered **in rhythm** (`replaySprint`'s `rhythmMm`,
   `sprintUnfinishedCredit`; Joe's decision of 13 Dec 2026, still `sprintRev` 1 as nothing has been dealt). A stretch of
   running (from GO, a landing or the last step) is held pending and counts once a step lands in rhythm: alternate thumbs,
@@ -36,19 +43,26 @@ Nothing is registered: no room, practice list, catalogue or level picker shows t
 
 ## Kit players (60 fresh seeds from 10000; figures only, not tuned toward targets)
 
-Medians, with the share that finished and the mean time of the finishers.
+Medians, with the share that finished and the mean time of the finishers; after it, the share of races with a good dip
+(mean saving) and the share with a bad dip. The kits dip from a random stream of their own: near and perfect aim at
+0.5–0.6 m, good and great 0.8–1 m with a wider error, weak and average 1.2–1.4 m with a wide error, and dip too early
+(3.5–6 m out) on 35 % / 20 % of races (good 8 %, great 3 %). Random tapping and mashing never dip.
 
 | Kit | Easy | Normal | Hard | Expert |
 |---|---|---|---|---|
 | nothing | 0 | 0 | 0 | 0 |
 | random | 22 (0 %) | 17 (0 %) | 14 (0 %) | 11 (0 %) |
 | spam (mash) | 0 | 0 | 0 | 0 |
-| weak | 162 (63 %, 19.84 s) | 101 (33 %, 20.70 s) | 71 (0 %) | 53 (0 %) |
-| average | 178 (100 %, 15.95 s) | 166 (97 %, 17.68 s) | 156 (68 %, 20.16 s) | 89 (20 %, 20.25 s) |
-| good | 194 (12.61 s) | 183 (13.62 s) | 168 (15.65 s) | 157 (98 %, 17.48 s) |
-| great | 200 (11.07 s) | 196 (11.56 s) | 185 (12.78 s) | 167 (14.40 s) |
-| near | 200 (10.72 s) | 200 (10.77 s) | 200 (11.01 s) | 188 (11.82 s) |
-| perfect | 200 (10.60 s) | 200 (10.61 s) | 200 (10.61 s) | 200 (10.61 s) |
+| weak | 162 (62 %, 19.89 s; dip 35 %, bad 20 %) | 100 (27 %, 20.58 s; 18 %, 15 %) | 71 (0 %) | 53 (0 %) |
+| average | 178 (100 %, 16.04 s; 68 %, 20 %) | 165 (97 %, 17.75 s; 63 %, 18 %) | 156 (68 %, 20.22 s; 33 %, 15 %) | 89 (20 %, 20.35 s; 10 %, 7 %) |
+| good | 194 (12.58 s; 95 %, 2 %) | 183 (13.60 s; 90 %, 2 %) | 169 (15.62 s; 78 %, 2 %) | 157 (98 %, 17.45 s; 83 %, 2 %) |
+| great | 200 (11.02 s; 100 %) | 196 (11.52 s; 97 %) | 185 (12.74 s; 97 %) | 167 (14.36 s; 92 %) |
+| near | 200 (10.67 s; 100 %, 50 ms) | 200 (10.72 s; 100 %, 50 ms) | 200 (10.96 s; 100 %, 50 ms) | 188 (11.77 s; 100 %, 50 ms) |
+| perfect | 200 (10.55 s; 100 %, 50 ms) | 200 (10.56 s) | 200 (10.56 s) | 200 (10.56 s) |
+
+Mean saving on a good dip: weak 27–36 ms, average 36–38, good 42, great 46, near and perfect 50. Before the dip
+(13 Dec 2026) the medians were the same but weak Normal 101, average Normal 166 and Hard good 168: a bad dip's lost
+speed costs a weaker runner a point or two.
 
 Runs short of the line, distance in rhythm against distance run (mean, same seeds): random 16 of 49 m (Easy), 14 of
 47 (Normal), 11 of 44 (Hard), 9 of 43 (Expert); mash 0 of 21 m everywhere; weak 77 of 93 m (83 %), 65 of 89 (73 %),

@@ -21,7 +21,13 @@
  *  - with no step for SPRINT_STALL_MS the runner slows, SPRINT_STALL_DECAY % a tick;
  *  - a jump inside a hurdle's take-off window clears it (in the air SPRINT_AIR_MS, speed held, steps ignored); any
  *    other jump is mistimed (SPRINT_JUMP_MISS_KEEP % of the speed, still in the air); reaching a hurdle not cleared
- *    knocks it (SPRINT_KNOCK_KEEP % of the speed).
+ *    knocks it (SPRINT_KNOCK_KEEP % of the speed);
+ *  - a dip (a swipe down, D) inside the last SPRINT_DIP_ZONE_MM takes up to SPRINT_DIP_MAX_MS off the race time:
+ *    the whole of it within SPRINT_DIP_BEST_MM of the line, falling off evenly to 0 at SPRINT_DIP_ZONE_MM
+ *    (`sprintDipSaving`). One dip per race: the first counts; a dip earlier than SPRINT_DIP_ZONE_MM, or any later
+ *    dip, earns nothing and costs speed like a stumble (SPRINT_STUMBLE_KEEP %, the rhythm reset and
+ *    SPRINT_STUMBLE_MS to find their feet; counted as a bad dip, not a stumble). The dip only counts through the
+ *    race time. Like a step, a dip in the air or while finding their feet does nothing.
  */
 import { SPRINT_LEVELS, type SprintLevel } from "./sprintLevels";
 
@@ -58,6 +64,10 @@ export const SPRINT_STUMBLE_MS = 350;
 export const SPRINT_STALL_MS = 350;
 export const SPRINT_STALL_DECAY = 3;
 export const SPRINT_AIR_MS = 320;
+/** The dip at the line: the zone it counts in, where it is worth the whole saving, and the saving (ms). */
+export const SPRINT_DIP_ZONE_MM = 3_000;
+export const SPRINT_DIP_BEST_MM = 1_000;
+export const SPRINT_DIP_MAX_MS = 50;
 export const SPRINT_JUMP_MISS_KEEP = 70;
 export const SPRINT_KNOCK_KEEP = 35;
 /** The most inputs the server reads. */
@@ -103,7 +113,7 @@ export function sprintLevelRow(puzzle: Pick<SprintPuzzleData, "level">): SprintL
 
 /* ================================ The log ================================ */
 
-export type SprintInputKind = "L" | "R" | "J";
+export type SprintInputKind = "L" | "R" | "J" | "D";
 export interface SprintInput {
   k: SprintInputKind;
   t: number;
@@ -122,7 +132,7 @@ export interface SprintLogDiag {
   first: string | null;
 }
 
-const ITEM = /^([LRJ])(\d{1,7})$/;
+const ITEM = /^([LRJD])(\d{1,7})$/;
 
 /** Reads a log the way tapLog.ts reads one: repaired and every repair counted, never trusted. */
 export function decodeSprintLog(answer: string, latestMs: number): { inputs: SprintInput[]; diag: SprintLogDiag } {
@@ -175,7 +185,14 @@ export function sprintStepTarget(g: number): number {
   return Math.floor((SPRINT_VMAX * SPRINT_BAND_HI) / g);
 }
 
-export type SprintStepOutcome = "step" | "stumble" | "down" | "jump" | "mistimed" | "air" | "early" | "ignored";
+export type SprintStepOutcome = "step" | "stumble" | "down" | "jump" | "mistimed" | "dip" | "badDip" | "air" | "early" | "ignored";
+
+/** What a dip `remainingMm` from the line takes off the race time (ms): 0 outside the zone. */
+export function sprintDipSaving(remainingMm: number): number {
+  if (remainingMm > SPRINT_DIP_ZONE_MM || remainingMm < 0) return 0;
+  if (remainingMm <= SPRINT_DIP_BEST_MM) return SPRINT_DIP_MAX_MS;
+  return Math.floor((SPRINT_DIP_MAX_MS * (SPRINT_DIP_ZONE_MM - remainingMm)) / (SPRINT_DIP_ZONE_MM - SPRINT_DIP_BEST_MM));
+}
 
 export interface SprintFrame {
   /** Round-clock ms. */
@@ -208,6 +225,10 @@ export interface SprintReplay {
   mistimed: number;
   /** Hurdles knocked (not cleared). */
   knocks: number;
+  /** The race's dip: how far from the line it came (mm) and what it took off the time (ms); null with none. */
+  dip: { atMm: number; savedMs: number } | null;
+  /** Dips that cost speed: one before the zone, or any after the first. */
+  badDips: number;
   /** Hurdles cleared, and per hurdle: true cleared, false knocked, null not yet reached. */
   cleared: number;
   hurdles: (boolean | null)[];
@@ -244,6 +265,10 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
   let stumbles = 0;
   let mistimed = 0;
   let knocks = 0;
+  let dip: { atMm: number; savedMs: number } | null = null;
+  let dipped = false;
+  let dipSaved = 0;
+  let badDips = 0;
   let steps = 0;
   let early = 0;
   let topSpeed = 0;
@@ -270,6 +295,29 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     }
     if (t < stumbleAt + SPRINT_STUMBLE_MS && input.k !== "J") {
       outcomes[i] = "down";
+      return;
+    }
+    if (input.k === "D") {
+      const remaining = SPRINT_DISTANCE_MM - Math.floor(pos100 / 100);
+      const first = !dipped;
+      dipped = true;
+      if (first && remaining <= SPRINT_DIP_ZONE_MM) {
+        dipSaved = sprintDipSaving(remaining);
+        dip = { atMm: remaining, savedMs: dipSaved };
+        outcomes[i] = "dip";
+        return;
+      }
+      // Too early, or a second dip: a lurch, as a stumble costs (not counted as one).
+      badDips++;
+      stumbleAt = t;
+      v = Math.floor((v * SPRINT_STUMBLE_KEEP) / 100);
+      pending100 = 0;
+      inRhythm = false;
+      accruing = true;
+      lastSide = null;
+      lastStepT = -1;
+      prevGap = -1;
+      outcomes[i] = "badDip";
       return;
     }
     const pos = Math.floor(pos100 / 100);
@@ -368,7 +416,7 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
       }
     }
     if (pos100 >= goal) {
-      finishT = splits[9] ?? t + SPRINT_TICK_MS - puzzle.goMs;
+      finishT = (splits[9] ?? t + SPRINT_TICK_MS - puzzle.goMs) - dipSaved;
       pos100 = goal;
     }
   }
@@ -381,6 +429,8 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     stumbles,
     mistimed,
     knocks,
+    dip,
+    badDips,
     cleared,
     hurdles: hurdleState,
     steps,

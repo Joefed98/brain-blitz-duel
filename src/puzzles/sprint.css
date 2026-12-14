@@ -93,6 +93,15 @@
 .sprint-starter[data-go="true"] {
   color: var(--jz-gold);
 }
+/* A small juice word, never a banner: the dip's saving, top right of the track. */
+.sprint-juice {
+  position: absolute;
+  top: var(--jz-space-8);
+  right: var(--jz-space-12);
+  color: var(--jz-gold);
+  font: var(--jz-type-label);
+  white-space: nowrap;
+}
 .sprint-hint {
   margin: 0;
   color: var(--jz-text-2);

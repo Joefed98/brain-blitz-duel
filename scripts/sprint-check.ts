@@ -9,6 +9,9 @@
  *     stumble's moment ignores steps; a swipe in the take-off window clears a hurdle, anywhere else is mistimed, and a
  *     hurdle reached without one is knocked; inputs before GO count for nothing; the phone's live walk agrees with the
  *     server's walk at every moment.
+ *  3b. The dip at the line: a swipe down within the last 3 m takes up to 0.05 s off the race time (all of it within
+ *     1 m, falling evenly to 0 at 3 m); a dip earlier than that, or a second dip, earns nothing and costs speed like a
+ *     stumble (not counted as one); the dip counts only through the race time; mashing one pad still scores 0.
  *  4. The grade: a perfect run is 200 on every seed at every level; nothing scores 0; random tapping and mashing stay
  *     unfinished; the parts add up; a finish is 150–200 and anything short of the line 0–130; a stumble or a knocked
  *     hurdle never raises a score; inputs after the server's receipt are dropped.
@@ -20,6 +23,9 @@
 import { generateSprint } from "../src/lib/duel/sprint.server";
 import {
   SPRINT_AIR_MS,
+  SPRINT_DIP_BEST_MM,
+  SPRINT_DIP_MAX_MS,
+  SPRINT_DIP_ZONE_MM,
   SPRINT_DISTANCE_MM,
   SPRINT_FIRST_HURDLE_MM,
   SPRINT_GO_MS,
@@ -33,6 +39,7 @@ import {
   isSprintPuzzle,
   replaySprint,
   sprintDealProblems,
+  sprintDipSaving,
   sprintStepTarget,
   type SprintInput,
   type SprintPuzzleData,
@@ -80,7 +87,7 @@ ok(JSON.stringify(generateSprint(1, "easy").hurdles) === JSON.stringify(generate
   const many = `run1:${Array.from({ length: SPRINT_LOG_MAX + 20 }, (_, i) => `L${i}`).join(",")}`;
   const dm = decodeSprintLog(many, 25_000);
   ok(dm.inputs.length === SPRINT_LOG_MAX && dm.diag.dropped === 20, "inputs beyond the cap are dropped and counted");
-  const ins: SprintInput[] = [{ k: "L", t: 3100 }, { k: "J", t: 3500 }];
+  const ins: SprintInput[] = [{ k: "L", t: 3100 }, { k: "J", t: 3500 }, { k: "D", t: 13_900 }];
   ok(JSON.stringify(decodeSprintLog(encodeSprintLog(ins), 25_000).inputs) === JSON.stringify(ins), "a log encodes and decodes to itself");
 }
 
@@ -149,6 +156,75 @@ const steady = (gap: number, from = SPRINT_GO_MS + 200, until = SPRINT_TIME_MS) 
   ok((clean.raceMs ?? 1e9) < (none.raceMs ?? 1e9) && (clean.raceMs ?? 1e9) < (early.raceMs ?? 1e9), "clearing it is faster than knocking it");
   const air = replaySprint(p, withJump(inWindow).concat([{ k: "L", t: inWindow + 50 }]).sort((a, b) => a.t - b.t));
   ok(air.outcomes.includes("air"), "a step in the air counts for nothing");
+}
+
+/* 3b. The dip at the line. */
+{
+  ok(
+    sprintDipSaving(0) === SPRINT_DIP_MAX_MS && sprintDipSaving(SPRINT_DIP_BEST_MM) === SPRINT_DIP_MAX_MS && sprintDipSaving(2_000) === 25 && sprintDipSaving(2_500) === 12 && sprintDipSaving(SPRINT_DIP_ZONE_MM) === 0 && sprintDipSaving(SPRINT_DIP_ZONE_MM + 1) === 0,
+    `the timing curve: 50 ms within 1 m, falling evenly to 0 at 3 m (${[0, 1000, 1500, 2000, 2500, 3000].map(sprintDipSaving).join(", ")})`,
+  );
+  let falls = true;
+  for (let mm = 0; mm < 4_000; mm += 50) if (sprintDipSaving(mm + 50) > sprintDipSaving(mm)) falls = false;
+  ok(falls, "a dip further from the line never saves more");
+  const run = steady(150);
+  const base = replaySprint(flat, run);
+  // The round-clock moment the runner is `remaining` mm from the line.
+  const at = (remaining: number) => {
+    for (let t = SPRINT_GO_MS; t < SPRINT_TIME_MS; t += 10) if (replaySprint(flat, run, t).distanceMm >= SPRINT_DISTANCE_MM - remaining) return t;
+    return -1;
+  };
+  const withDips = (...ts: number[]) => [...run, ...ts.map((t) => ({ k: "D" as const, t }))].sort((a, b) => a.t - b.t);
+  ok(base.raceMs !== null && base.dip === null && base.badDips === 0, "a race with no dip has none");
+  for (const aim of [300, 900, 1_500, 2_000, 2_700]) {
+    const r = replaySprint(flat, withDips(at(aim)));
+    ok(
+      r.dip !== null && Math.abs(r.dip.atMm - aim) <= 200 && r.dip.savedMs === sprintDipSaving(r.dip.atMm) && r.raceMs === base.raceMs! - r.dip.savedMs && r.badDips === 0 && r.stumbles === 0 && r.distanceMm === base.distanceMm,
+      `a dip ${aim} mm out takes ${r.dip?.savedMs} ms off the time (${base.raceMs} → ${r.raceMs}), and nothing else`,
+    );
+  }
+  const best = replaySprint(flat, withDips(at(500)));
+  ok(best.dip?.savedMs === SPRINT_DIP_MAX_MS, "a dip in the last metre takes the whole 0.05 s");
+  const early = replaySprint(flat, withDips(at(5_000)));
+  ok(early.dip === null && early.badDips === 1 && early.stumbles === 0 && early.outcomes.includes("badDip"), "a dip 5 m out is a bad dip: no saving, not a stumble");
+  ok((early.raceMs ?? 1e9) > base.raceMs! + 100, `a dip too early costs speed (${base.raceMs} → ${early.raceMs} ms)`);
+  const stumbleRun = replaySprint(flat, [...run.filter((i) => i.t !== at(5_000) + 150), { k: run.find((i) => i.t >= at(5_000))!.k, t: at(5_000) }].sort((a, b) => a.t - b.t));
+  ok(stumbleRun.stumbles >= 1 && Math.abs((early.raceMs ?? 0) - (stumbleRun.raceMs ?? 0)) < 400, `it costs about what a stumble there costs (${early.raceMs} vs ${stumbleRun.raceMs} ms)`);
+  const twice = replaySprint(flat, withDips(at(2_000), at(500)));
+  ok(twice.dip !== null && Math.abs(twice.dip.atMm - 2_000) <= 200 && twice.badDips === 1, "only the first dip counts: a second earns nothing and is a bad dip");
+  ok((twice.raceMs ?? 1e9) > replaySprint(flat, withDips(at(2_000))).raceMs!, "and the second dip costs speed");
+  const earlyThenLate = replaySprint(flat, withDips(at(5_000), at(500)));
+  ok(earlyThenLate.dip === null && earlyThenLate.badDips === 2, "a dip too early uses up the race's dip: one later earns nothing");
+  const past = replaySprint(flat, [...run, { k: "D" as const, t: SPRINT_GO_MS + base.raceMs! + 200 }].sort((a, b) => a.t - b.t));
+  ok(past.raceMs === base.raceMs && past.dip === null && past.badDips === 0, "a dip past the line changes nothing");
+  // In the air or finding their feet, a dip does nothing (and doesn't use up the dip).
+  const hp: SprintPuzzleData = { ...flat, hurdles: [98_000], zoneFarMm: 2_500, zoneNearMm: 500 };
+  const tJ = (() => {
+    for (let t = SPRINT_GO_MS; t < SPRINT_TIME_MS; t += 10) if (replaySprint(hp, run, t).distanceMm >= 96_400) return t;
+    return -1;
+  })();
+  const air = replaySprint(hp, [...run.filter((i) => i.t < tJ || i.t >= tJ + SPRINT_AIR_MS), { k: "J" as const, t: tJ }, { k: "D" as const, t: tJ + 100 }].sort((a, b) => a.t - b.t));
+  ok(air.cleared === 1 && air.outcomes.includes("air") && air.dip === null && air.badDips === 0, "a dip in the air does nothing");
+  // The dip counts only through the race time: same parts but speed, never a new part.
+  const fp = generateSprint(777, null);
+  const ins = sprintKitInputs(fp, "perfect", 777);
+  const noDip = ins.filter((i) => i.k !== "D");
+  const gD = gradeSprintLog(fp, encodeSprintLog(ins));
+  const gN = gradeSprintLog(fp, encodeSprintLog(noDip));
+  ok(gD.replay.dip !== null && gD.replay.dip.savedMs === SPRINT_DIP_MAX_MS, `the perfect kit dips in the last metre (${JSON.stringify(gD.replay.dip)})`);
+  ok(gD.finished && gN.finished && gD.replay.raceMs === gN.replay.raceMs! - SPRINT_DIP_MAX_MS && gD.parts.efficiency === gN.parts.efficiency && JSON.stringify(Object.keys(gD.parts)) === JSON.stringify(Object.keys(gN.parts)), "a good dip changes only the race time, and with it the speed part");
+  ok(gD.score >= gN.score, `so it never lowers the score (${gN.score} → ${gD.score})`);
+  const xD = gradeSprintAnswer(fp, encodeSprintLog(ins)).extra ?? {};
+  ok(xD["dipSavedMs"] === SPRINT_DIP_MAX_MS && typeof xD["dipAtMm"] === "number" && xD["badDips"] === 0, "the stored breakdown carries the dip");
+  // Mashing one pad, dips and all, still scores 0.
+  for (const name of SPRINT_LEVEL_NAMES) {
+    const mp = generateSprint(4_001, lv(name));
+    const mash: SprintInput[] = [];
+    for (let t = SPRINT_GO_MS; t < SPRINT_TIME_MS - 100; t += 50) mash.push({ k: "L", t });
+    for (let t = SPRINT_GO_MS + 2_000; t < SPRINT_TIME_MS; t += 2_000) mash.push({ k: "D", t: t + 5 });
+    mash.sort((a, b) => a.t - b.t);
+    ok(gradeSprintLog(mp, encodeSprintLog(mash)).score === 0, `${name}: mashing one pad, with dips, still scores 0`);
+  }
 }
 
 /* 4. The grade. */
@@ -299,6 +375,17 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
     dom.dispatchEvent(new (dom as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "f" }) as never);
   });
   ok((drafts[drafts.length - 1] ?? "").endsWith(`L${SPRINT_GO_MS + 960}`), "F steps with the left thumb on a keyboard");
+  now += 150;
+  await fire(pad("R"), "pointerdown", 500, 4);
+  now += 40;
+  await fire(pad("R"), "pointermove", 540, 4);
+  await fire(pad("R"), "pointerup", 540, 4);
+  ok((drafts[drafts.length - 1] ?? "").endsWith(`L${SPRINT_GO_MS + 960},D${SPRINT_GO_MS + 1150}`), `a press that moves down becomes a dip (${drafts[drafts.length - 1]})`);
+  now += 200;
+  await act(async () => {
+    dom.dispatchEvent(new (dom as unknown as { KeyboardEvent: typeof KeyboardEvent }).KeyboardEvent("keydown", { key: "ArrowDown" }) as never);
+  });
+  ok((drafts[drafts.length - 1] ?? "").endsWith(`D${SPRINT_GO_MS + 1350}`), "the down arrow dips on a keyboard");
   ok(m.container.querySelector("[data-sprint-track]") !== null && m.container.querySelectorAll("[data-sprint-hurdle]").length >= 1, "the track draws the runner and the hurdles ahead");
   ok(submitted.length === 0, "nothing is submitted while the race is on");
   now = start + SPRINT_TIME_MS + 50;
@@ -325,6 +412,7 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
   const graded = gradeSprintAnswer(p, log);
   let r = await mount(React.createElement(SprintReveal, { puzzle: p as never, myAnswer: log, myCorrect: graded.isCorrect, myReactionAvgMs: null, timeLimitMs: SPRINT_TIME_MS, myExtra: graded.extra }));
   ok(/of 10/.test(r.container.textContent ?? "") && (r.container.textContent ?? "").includes("Top speed"), "the reveal shows the hurdles cleared of 10 and the top speed");
+  ok(graded.isCorrect && (r.container.textContent ?? "").includes("Dip"), `a finished race's reveal lists the dip (${(r.container.textContent ?? "").match(/Dip[^A-Z]*/)?.[0]})`);
   ok(r.container.querySelectorAll("[data-speed-reveal-bars] *").length > 0 || (r.container.textContent ?? "").includes("Each 10 metres"), "the reveal shows the splits");
   await r.unmount();
   r = await mount(React.createElement(SprintReveal, { puzzle: p as never, myAnswer: log, myCorrect: true, myReactionAvgMs: null, timeLimitMs: SPRINT_TIME_MS }));
@@ -334,6 +422,7 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
   ok(r.container.querySelectorAll("[data-sprint-hurdle]").length === 2 && r.container.querySelector(".sprint-window") !== null, "the intro example shows a runner, two hurdles and a take-off window");
   await r.unmount();
   ok(sprintPuzzleParts.timeLimitMs === SPRINT_TIME_MS && sprintPuzzleParts.instructions.how.length >= 2, "the parts a definition needs are there");
+  ok(sprintPuzzleParts.instructions.how.some((h) => `${h.action} ${h.detail}` === "Swipe down at the line to dip.") && sprintPuzzleParts.instructions.how.length <= 4, "the intro's HOW says to swipe down at the line to dip (four lines at most)");
   setClockSourcesForCheck({ deviceNow: () => Date.now() });
 }
 

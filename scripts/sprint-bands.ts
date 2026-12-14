@@ -1,6 +1,7 @@
 /**
  * Hundred Metres' kit figures (Dec 2026, sprintRev 1), a tool: every kit player at every level on fresh seeds, the
- * score spread, how many finish, the mean race time, stumbles and knocked hurdles. Figures only; nothing is tuned toward
+ * score spread, how many finish, the mean race time, stumbles, knocked hurdles and the dip at the line (good dips, the
+ * mean saving on them, and bad dips: too early or a second). Figures only; nothing is tuned toward
  * them.
  *
  *   bun scripts/sprint-bands.ts [--seeds=60]
@@ -20,6 +21,9 @@ for (const name of SPRINT_LEVEL_NAMES) {
     let time = 0;
     let stumbles = 0;
     let knocks = 0;
+    let dips = 0;
+    let saved = 0;
+    let badDips = 0;
     for (let i = 0; i < n; i++) {
       const seed = 10_000 + i;
       const p = generateSprint(seed, name === "normal" ? null : name);
@@ -31,10 +35,15 @@ for (const name of SPRINT_LEVEL_NAMES) {
       }
       stumbles += g.replay.stumbles + g.replay.mistimed;
       knocks += g.replay.knocks;
+      if (g.replay.dip && g.replay.dip.savedMs > 0) {
+        dips++;
+        saved += g.replay.dip.savedMs;
+      }
+      badDips += g.replay.badDips;
     }
     const spec = kit in SPRINT_PEOPLE ? SPRINT_PEOPLE[kit as keyof typeof SPRINT_PEOPLE] : null;
     console.log(
-      `${kit.padEnd(8)} min ${String(q(scores, 0)).padStart(3)}  p25 ${String(q(scores, 0.25)).padStart(3)}  median ${String(q(scores, 0.5)).padStart(3)}  p75 ${String(q(scores, 0.75)).padStart(3)}  max ${String(q(scores, 1)).padStart(3)}  finished ${String(Math.round((100 * fin) / n)).padStart(3)} %  mean time ${fin ? (time / fin / 1000).toFixed(2) + " s" : "-"}, stumbles ${(stumbles / n).toFixed(1)}, knocks ${(knocks / n).toFixed(1)}${spec ? ` (spec ${spec.gap}±${spec.wobble} / ${spec.sameThumb} / ${spec.jumpSd})` : ""}`,
+      `${kit.padEnd(8)} min ${String(q(scores, 0)).padStart(3)}  p25 ${String(q(scores, 0.25)).padStart(3)}  median ${String(q(scores, 0.5)).padStart(3)}  p75 ${String(q(scores, 0.75)).padStart(3)}  max ${String(q(scores, 1)).padStart(3)}  finished ${String(Math.round((100 * fin) / n)).padStart(3)} %  mean time ${fin ? (time / fin / 1000).toFixed(2) + " s" : "-"}, stumbles ${(stumbles / n).toFixed(1)}, knocks ${(knocks / n).toFixed(1)}, dips ${Math.round((100 * dips) / n)} % (${dips ? Math.round(saved / dips) : 0} ms), bad dips ${Math.round((100 * badDips) / n)} %${spec ? ` (spec ${spec.gap}±${spec.wobble} / ${spec.sameThumb} / ${spec.jumpSd})` : ""}`,
     );
   }
 }

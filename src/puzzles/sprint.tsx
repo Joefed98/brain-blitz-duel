@@ -6,7 +6,8 @@
  *
  * Two pads, left and right: a press is a step on that thumb, logged on the round clock the moment the finger lands; a
  * press that moves up by SWIPE_PX before it lifts becomes a jump instead (the press is taken back and a jump logged at
- * that moment). Keys on a computer: F and J (or the arrows) step, Space jumps. The stage walks its own log through the
+ * that moment); one that moves down by SWIPE_PX is a dip at the line (D, taken back the same way). Keys on a computer: F
+ * and J (or the left and right arrows) step, Space or the up arrow jumps, S or the down arrow dips. The stage walks its own log through the
  * same `replaySprint` the server grades with for the live picture, and submits the log at the line or the buzzer. The
  * phone never sends a time or a score.
  *
@@ -16,6 +17,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointer
 
 import { serverNow } from "@/lib/duel/clock";
 import {
+  SPRINT_DIP_ZONE_MM,
   SPRINT_DISTANCE_MM,
   SPRINT_LOG_MAX,
   SPRINT_STUMBLE_MS,
@@ -155,10 +157,10 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     setLogVersion((v) => v + 1);
     return log.current.length - 1;
   };
-  const jumpFrom = (index: number) => {
-    // The press that became a swipe is taken back if nothing came after it; the jump is logged now.
-    if (index >= 0 && index === log.current.length - 1 && log.current[index]!.k !== "J") log.current = log.current.slice(0, -1);
-    add("J");
+  const swipeFrom = (index: number, k: "J" | "D") => {
+    // The press that became a swipe is taken back if nothing came after it; the jump (up) or dip (down) is logged now.
+    if (index >= 0 && index === log.current.length - 1 && (log.current[index]!.k === "L" || log.current[index]!.k === "R")) log.current = log.current.slice(0, -1);
+    add(k);
   };
 
   useEffect(() => {
@@ -169,6 +171,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
       if (k === "f" || k === "F" || k === "ArrowLeft") add("L");
       else if (k === "j" || k === "J" || k === "ArrowRight") add("R");
       else if (k === " " || k === "ArrowUp") add("J");
+      else if (k === "ArrowDown" || k === "s" || k === "S") add("D");
       else return;
       e.preventDefault();
     };
@@ -184,9 +187,9 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   };
   const onMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const p = press.current.get(e.pointerId);
-    if (!p || p.jumped || p.y - e.clientY < SWIPE_PX) return;
+    if (!p || p.jumped || Math.abs(p.y - e.clientY) < SWIPE_PX) return;
     p.jumped = true;
-    jumpFrom(p.index);
+    swipeFrom(p.index, p.y > e.clientY ? "J" : "D");
   };
   const onUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     press.current.delete(e.pointerId);
@@ -229,9 +232,14 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
             {fmtTime(replay.raceMs)} s
           </div>
         ) : null}
+        {replay.dip && replay.dip.savedMs > 0 ? (
+          <div className="sprint-juice" data-sprint-dip="">
+            DIP −{fmtTime(replay.dip.savedMs)} s
+          </div>
+        ) : null}
       </div>
       <p className="sprint-hint" data-sprint-hint="">
-        {stumbling ? "Stumble! Find your rhythm" : airborne ? "Over!" : "Left, right, left… swipe up to jump"}
+        {stumbling ? "Stumble! Find your rhythm" : airborne ? "Over!" : replay.distanceMm >= SPRINT_DISTANCE_MM - SPRINT_DIP_ZONE_MM - 5_000 ? "Swipe down at the line to dip" : "Left, right, left… swipe up to jump"}
       </p>
       <div className="sprint-pads">
         {(["L", "R"] as const).map((side) => (
@@ -246,7 +254,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
-            aria-label={side === "L" ? "Left thumb: step (swipe up to jump)" : "Right thumb: step (swipe up to jump)"}
+            aria-label={side === "L" ? "Left thumb: step (swipe up to jump, down to dip)" : "Right thumb: step (swipe up to jump, down to dip)"}
           >
             <span className="sprint-pad-side">{side === "L" ? "Left" : "Right"}</span>
             <span className="sprint-pad-hint">Tap · swipe up to jump</span>
@@ -289,12 +297,22 @@ function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, 
       mistimed: num("mistimed") ?? 0,
       cleared: num("cleared") ?? 0,
       topSpeed: num("topSpeed") ?? 0,
+      dipSavedMs: num("dipSavedMs"),
+      badDips: num("badDips") ?? 0,
       splits: extra["splits"] as (number | null)[],
     };
   }
   const inputs = myAnswer ? decodeSprintLog(myAnswer, sprintTimeLimitMs(puzzle)).inputs : [];
   const r = replaySprint(puzzle, inputs);
-  return { raceMs: r.raceMs, distanceMm: r.distanceMm, rhythmMm: r.rhythmMm, stumbles: r.stumbles, mistimed: r.mistimed, cleared: r.cleared, topSpeed: r.topSpeed, splits: r.splits };
+  return { raceMs: r.raceMs, distanceMm: r.distanceMm, rhythmMm: r.rhythmMm, stumbles: r.stumbles, mistimed: r.mistimed, cleared: r.cleared, topSpeed: r.topSpeed, dipSavedMs: r.dip ? r.dip.savedMs : null, badDips: r.badDips, splits: r.splits };
+}
+
+/** The reveal's dip line: the time it took off, or that it came early or not at all. */
+function sprintDipItem(savedMs: number | null, badDips: number) {
+  if (savedMs !== null && savedMs > 0) return { id: "dip", label: "Dip", value: `−${fmtTime(savedMs)} s`, tone: "good" as const };
+  if (badDips > 0) return { id: "dip", label: "Dip", value: "Too early", tone: "warn" as const };
+  if (savedMs === 0) return { id: "dip", label: "Dip", value: "Too far out" };
+  return { id: "dip", label: "Dip", value: "None" };
 }
 
 function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) {
@@ -314,6 +332,7 @@ function SprintReveal({ puzzle: stored, myAnswer, myExtra }: PuzzleRevealProps) 
           { id: "top", label: "Top speed", value: `${Math.round((f.topSpeed * 36) / 10_000)} km/h` },
           { id: "hurdles", label: "Hurdles cleared", value: `${f.cleared} of ${puzzle.hurdles.length}`, ...(f.cleared === puzzle.hurdles.length ? { tone: "good" as const } : {}) },
           { id: "stumbles", label: "Stumbles", value: f.stumbles + f.mistimed, ...(f.stumbles + f.mistimed > 0 ? { tone: "warn" as const } : { tone: "good" as const }) },
+          ...(f.raceMs !== null || f.dipSavedMs !== null || f.badDips > 0 ? [sprintDipItem(f.dipSavedMs, f.badDips)] : []),
         ]}
       />
       {shown.length ? (
@@ -350,6 +369,7 @@ export const sprintPuzzleParts = {
       { action: "Tap left, right, left…", detail: "a steady beat is faster than mashing." },
       { action: "Out of rhythm, or the same thumb twice,", detail: "and you stumble." },
       { action: "Swipe up", detail: "in the gold strip before each hurdle to clear it." },
+      { action: "Swipe down", detail: "at the line to dip." },
     ],
     score: sprintScoreLines(sprintLevelRow({}).speedFullMs).join(" "),
   } satisfies PuzzleInstructions,
