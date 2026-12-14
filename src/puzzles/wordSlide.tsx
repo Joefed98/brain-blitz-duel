@@ -388,7 +388,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     goodBefore.current = goodKey;
     if (locked || submitted.current) return;
     for (let row = 0; row < goodKey.length; row++)
-      if (goodKey[row] === "1" && before[row] !== "1") wordFx("match", board.current?.querySelector(`[data-drum="${row}"]`), "wordslide.drumClick", { noHaptic: true });
+      if (goodKey[row] === "1" && before[row] !== "1") wordFx("tap", board.current?.querySelector(`[data-drum="${row}"]`), "wordslide.drumClick", { noHaptic: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [goodKey]);
   // The finish on the board: a win clicks each drum gold, top to bottom; at the buzzer the rows not reading words are
