@@ -155,7 +155,7 @@ function PlankLane({
 
 /** The win's gold car with the Joulz bolt on its roof, pointing along +x, centred on 0,0 (display only). */
 function GoldCar({ uid }: { uid: string }) {
-  const L = 92;
+  const L = 106;
   const W = L * 0.56;
   return (
     <g className="bri-car">
@@ -448,6 +448,22 @@ export function BridgesBoard({
           ))}
         </g>
       ) : null}
+    </svg>
+  );
+}
+
+/** Undo and Reset's drawn icons (the gallery's kit; their own svg keeps the surface adapter from swapping the label). */
+function UndoIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8" />
+    </svg>
+  );
+}
+function ResetIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
     </svg>
   );
 }
@@ -827,7 +843,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     : {};
 
   if (!data) return null;
-  const bridgesBuilt = current.reduce((a, b) => a + b, 0);
+  const short = islands.length - done;
 
   return (
     <div data-logic-stage="bridges" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
@@ -852,31 +868,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             finish={finish}
             still={still}
           />
+          {finish ? (
+            <div className="bri-banner" data-kind={finish} aria-hidden="true">
+              {finish === "win" ? "Roads open" : "Time"}
+              <small>{finish === "win" ? "the gold cars are crossing" : short === 1 ? "1 island still short" : `${short} islands still short`}</small>
+            </div>
+          ) : null}
         </div>
-        <LiveSummary
-          inArena
-          className="logic-status"
-          items={[
-            figureShown ? null : <SummaryItem key="islands" label="Islands" value={`${done} / ${islands.length}`} />,
-            <SummaryItem key="bridges" label="Bridges" value={String(bridgesBuilt)} />,
-          ]}
-        />
+        {figureShown ? null : (
+          <LiveSummary inArena className="logic-status" items={[<SummaryItem key="islands" label="Islands" value={`${done} / ${islands.length}`} />]} />
+        )}
       </div>
       <div data-game-controls="actions" data-logic2-actions="" className="flex shrink-0 gap-3 px-3">
         <Button variant="outline"
           type="button"
           disabled={!canUndo}
           onClick={undo}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-foreground disabled:opacity-40"
+          className="bri-action h-11 flex-1"
         >
+          <UndoIcon />
           Undo
         </Button>
         <Button variant="outline"
           type="button"
           disabled={!canReset}
           onClick={reset}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
+          className="bri-action h-11 flex-1"
         >
+          <ResetIcon />
           Reset
         </Button>
       </div>
