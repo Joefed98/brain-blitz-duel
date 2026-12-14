@@ -439,7 +439,7 @@ try {
       if (mode === "challenge") await page.locator("[data-challenge-play]").click();
       await page.locator("[data-terms]").waitFor({ timeout: 30_000 });
       check(true, `${label}: the terms first`);
-      // Nothing of the entry point behind starts: no room preview or join, no daily start or challenge call.
+      // Nothing of the entry point behind starts before I AGREE: the link's lookups (the room preview, the challenge's info) run before the terms, but no join, daily start, attempt or challenge start does.
       const early = (await calls(page)).filter((name) => (mode === "daily" ? /^dailyStart/ : /^(joinRoomByCode|daily|asyncAttempt|startChallenge)/).test(name)); // Changed with Joe's approval, 22 Nov 2026; 13 Dec 2026 (the link's lookups, fetchRoomPreview and challengeInfo, now run before the terms)
       check(early.length === 0, `${label}: nothing of the screen behind starts before I AGREE (${early.join(", ")})`);
       await page.getByRole("button", { name: "I agree" }).click();
