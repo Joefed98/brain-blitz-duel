@@ -623,6 +623,8 @@ swapword.low,Swapword,"Swapword: Three swaps left: the counter pulses (stage 2 e
 swapword.out,Swapword,"Swapword: Out of swaps: a closing clunk as the board greys (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,swapword.out,170,game event,swapword.out,
 swapword.scale,Swapword,"Swapword: Solved: a wave round the figure-eight, a rising scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,swapword.scale,720,game event,swapword.scale,
 music.swapword,Swapword,Swapword round bed: music_word_3 (word bed shared with other games),,loop,recorded sound,music_word_3 (shared),60000,music,music_word_swapword,
+numline.marksDrop,Ballpark,"Ballpark: a line's fifth number is placed (or the buzzer), and the marks drop onto their true spots [number-redesign.md]",,5–40 (per move),recorded sound,numline.marksDrop,600,UI tap,numline.marksDrop,
+numline.wideMiss,Ballpark,Ballpark: a dropped mark lands 20 % or more from its spot (the mark shakes) [number-redesign.md],,5–40 (per move),recorded sound,numline.wideMiss,500,game event,numline.wideMiss,
 numline.place,Ballpark,every Place [number.md],,5–40 (per move),recorded sound,numline.place,220,UI tap,numline.place,
 numline.solve,Ballpark,the 15th Place [number.md],,0–1,recorded sound,numline.solve,1100,success sting,numline.solve,public/sounds/numline.solve.mp3 (from done.glowSweep.mp3)
 numline.sweepTick,Ballpark,"×5, as the glint passes each marker on line 3 [number.md]",,1–5,recorded sound,tick (shared),260,game event,numline.sweepTick,

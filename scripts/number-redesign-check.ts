@@ -15,7 +15,10 @@ import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, EXACT_REV_PAR, exactFewestRoute, exac
 import { encodeSteps } from "../src/lib/duel/target";
 import { joinTargetRounds, targetRoundsOf, usesTargetRounds } from "../src/lib/duel/targetRounds";
 import { parPoints } from "../src/lib/duel/standard/shape";
-import type { PuzzleData, PuzzleType, TargetNumberPuzzleData } from "../src/lib/duel/types";
+import type { NumlinePuzzleData, PuzzleData, PuzzleType, TargetNumberPuzzleData } from "../src/lib/duel/types";
+import { BALLPARK_REV_WIDE, BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, ballparkItemValue } from "../src/lib/duel/numberRedesign";
+import { encodeNumline, numlineShare, numlineValue, NUMLINE_SCALE } from "../src/lib/duel/numline";
+import { gapBand, rulerTruth, spreadLabels } from "../src/puzzles/numlineRuler";
 
 let fails = 0;
 let passes = 0;
@@ -48,7 +51,7 @@ for (const rec of fixture) {
   const dealt = withSeededRandom(rec.seed * 7919 + 11, () => generatePuzzle(rec.type as PuzzleType, rec.level === "normal" ? {} : { level: rec.level as "easy" }, { pins: ["preNumberRedesign"] }));
   ok(JSON.stringify(dealt) === JSON.stringify(rec.puzzle), `legacy ${rec.type} ${rec.level} seed ${rec.seed}: the pinned deal is the base's puzzle`);
 }
-for (const type of ["target"]) if (want(type)) ok(seen.has(type), `the fixture holds ${type}`);
+for (const type of ["target", "numline"]) if (want(type)) ok(seen.has(type), `the fixture holds ${type}`);
 
 /* ------------------------------------------------------------------ 2. Exact exactParRev 1 */
 if (want("target")) {
@@ -88,6 +91,46 @@ if (want("target")) {
     ok(g.isCorrect && g.score === expect, `Exact seed ${seed}: ${par + 1} steps against par ${par} scores ${expect} (got ${g.score})`);
   }
   ok(longer > 0, "Exact: a route one step past par was tried");
+}
+
+/* ------------------------------------------------------------------ 3. Ballpark ballparkRev 1 */
+if (want("numline")) {
+  ok(BALLPARK_WIDE_FULL === 0.03 && BALLPARK_WIDE_ZERO === 0.2 && BALLPARK_WIDE_BULLSEYE === 0.015, "Ballpark: full within 3 %, nothing at 20 %, bullseye within 1.5 %");
+  let items = 0;
+  let read = 0;
+  for (const level of ["easy", "normal", "hard", "expert"] as const) {
+    for (let seed = 0; seed < 40; seed++) {
+      const p = withSeededRandom(seed * 13 + 1, () => generatePuzzle("numline", level === "normal" ? {} : { level })) as NumlinePuzzleData & { ballparkRev?: number };
+      if (seed < 4) ok(p.ballparkRev === BALLPARK_REV_WIDE, `Ballpark ${level} ${seed}: dealt on ballparkRev ${BALLPARK_REV_WIDE}`);
+      p.stages.forEach((st, s) =>
+        st.items.forEach((text, i) => {
+          items++;
+          const want = numlineValue(p.values![s]![i]!);
+          const got = ballparkItemValue(text);
+          if (got !== null && Math.abs(got - want) <= 1e-9 * Math.max(1, Math.abs(want))) read++;
+          else console.log(`  ${level} ${seed}: "${text}" read ${got}, the server's ${want}`);
+          const t = rulerTruth(st, text);
+          if (t === null || Math.abs(t - Math.max(0, Math.min(1, numlineShare(st, want)))) > 1e-9) console.log(`  ${level} ${seed}: "${text}" true share differs`);
+        }),
+      );
+    }
+  }
+  ok(read === items, `Ballpark: the phone reads every item's true value from its text (${read} of ${items}, every level)`);
+  // Scores on the new stamp against the same deal pinned before it: each item placed exactly d off, at once.
+  const scoreAt = (pins: string[], d: number) => {
+    const p = withSeededRandom(77, () => generatePuzzle("numline", {}, { pins: pins as never })) as NumlinePuzzleData;
+    const truths = p.stages.flatMap((st, s) => st.items.map((_, i) => numlineShare(st, numlineValue(p.values![s]![i]!))));
+    return gradeAnswer(p, encodeNumline(truths.map((t) => Math.round((t + d <= 1 ? t + d : t - d) * NUMLINE_SCALE))), p.timeLimitMs ?? 90_000).score;
+  };
+  ok(scoreAt([], 0.014) === 200 && scoreAt(["preNumberRedesign"], 0.014) < 200, "Ballpark: 1.4 % off is a bullseye on the new stamp only");
+  ok(scoreAt([], 0.016) === scoreAt([], 0.029), "Ballpark: full credit holds from 1.5 % to 3 % on the new stamp");
+  ok(scoreAt(["preNumberRedesign"], 0.025) < scoreAt(["preNumberRedesign"], 0.016), "Ballpark: before it, credit falls past 2 %");
+  ok(scoreAt([], 0.1) > scoreAt(["preNumberRedesign"], 0.1) && scoreAt([], 0.19) > 0 && scoreAt([], 0.21) === 0, "Ballpark: part credit falls evenly to nothing at 20 %");
+  // The ruler's display rules.
+  const bands = { full: BALLPARK_WIDE_FULL, zero: BALLPARK_WIDE_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE };
+  ok(gapBand(0.015, bands) === "bull" && gapBand(0.016, bands) === "full" && gapBand(0.03, bands) === "full" && gapBand(0.031, bands) === "part" && gapBand(0.2, bands) === "none", "Ballpark: the gap colours follow the stamp's bands");
+  const spread = spreadLabels([100, 102, 104, 300], 20, 400, 28);
+  ok(spread.every((y, i) => spread.every((z, j) => i === j || Math.abs(y - z) >= 28 - 1e-9)) && spread.every((y) => y >= 20 && y <= 400), "Ballpark: the ruler's labels never overlap and stay on the ruler");
 }
 
 console.log(`\nnumber-redesign-check: ${passes} passed, ${fails} failed`);

@@ -36,9 +36,12 @@ import { ballparkBullPoints } from "../ballparkBullseyes";
 import { splitTargetRounds, targetRoundPuzzle, targetRoundsDone, targetRoundsOf, usesTargetRounds } from "../targetRounds";
 import {
   BALLPARK_STD_BULL_MAX,
+  BALLPARK_STD_BULLSEYE,
   BALLPARK_STD_EARLY,
+  BALLPARK_STD_FULL,
   BALLPARK_STD_ITEM,
   BALLPARK_STD_WILD,
+  BALLPARK_STD_ZERO,
   CHECKOUT_STD_BIG,
   CHECKOUT_STD_BOARD,
   CHECKOUT_STD_EARLY,
@@ -57,7 +60,7 @@ import {
   isStdBullseye,
 } from "./number";
 import { STANDARD_FINISH, cleanPoints, earlyPoints, parPoints, speedPoints } from "./shape";
-import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, exactParDealt, exactParOf, exactStepsToHit } from "../numberRedesign";
+import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, ballparkBands, exactParDealt, exactParOf, exactStepsToHit } from "../numberRedesign";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { storedFullByS } from "./levelSpeed";
 
@@ -468,9 +471,11 @@ const ballpark: StandardGame = {
     const p = puzzle as NumlinePuzzleData;
     const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev);
     const total = Math.max(1, results.length);
-    const acc = results.map((r) => (r.placed ? ballparkAccuracy(r.error) : 0));
+    // The Number redesign (ballparkRev 1): wider bands, full within 3 %, nothing at 20 %, a bullseye within 1.5 %.
+    const bands = ballparkBands(p, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
+    const acc = results.map((r) => (r.placed ? ballparkAccuracy(r.error, bands) : 0));
     const average = acc.reduce((sum, a) => sum + a, 0) / total;
-    const bulls = results.filter((r) => r.placed && isStdBullseye(r.error)).length;
+    const bulls = results.filter((r) => r.placed && isStdBullseye(r.error, bands)).length;
     // depthRev 3 (ballparkBullseyes.ts, D2): 3 a bullseye, still up to 30; earlier rounds 2.
     const bullPts = Math.min(BALLPARK_STD_BULL_MAX, ballparkBullPoints(p) * bulls);
     // A wild number (25 % or more of the line off) costs 1, finished or not, as today (numlineRev 2's −1 item).

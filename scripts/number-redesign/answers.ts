@@ -4,9 +4,10 @@
  */
 import { decodeSteps, encodeSteps, TARGET_OPERATORS, applyOperation } from "../../src/lib/duel/target";
 import { joinTargetRounds, targetRoundsOf, usesTargetRounds } from "../../src/lib/duel/targetRounds";
-import type { PuzzleData, TargetNumberPuzzleData, TargetStep } from "../../src/lib/duel/types";
+import type { NumlinePuzzleData, PuzzleData, TargetNumberPuzzleData, TargetStep } from "../../src/lib/duel/types";
+import { encodeNumline, numlineShare, numlineValue, NUMLINE_SCALE } from "../../src/lib/duel/numline";
 
-export const NUMBER_REDESIGN_GAMES = ["target"] as const;
+export const NUMBER_REDESIGN_GAMES = ["target", "numline"] as const;
 export const LEVELS = ["easy", "normal", "hard", "expert"] as const;
 
 function rng(seed: number) {
@@ -51,7 +52,19 @@ function exactAnswers(p: TargetNumberPuzzleData, seed: number): string[] {
   return answers;
 }
 
+/** Ballpark: the true spots, each off by a fixed share (0, 1 %, 2.5 %, 5 %, 18 %, 25 %), part placed, and random. */
+function ballparkAnswers(p: NumlinePuzzleData, seed: number): string[] {
+  const rnd = rng(seed + 29);
+  const truths = p.stages.flatMap((st, s) => st.items.map((_, i) => numlineShare(st, numlineValue(p.values![s]![i]!))));
+  const at = (shift: number) => truths.map((t, i) => Math.round(Math.max(0, Math.min(1, t + (i % 2 ? shift : -shift))) * NUMLINE_SCALE));
+  const answers = [0, 0.01, 0.014, 0.025, 0.05, 0.18, 0.25].map((d) => encodeNumline(at(d)));
+  answers.push(encodeNumline(at(0.02).slice(0, 7)), "");
+  for (let k = 0; k < 3; k++) answers.push(encodeNumline(truths.map(() => rnd(NUMLINE_SCALE + 1))));
+  return answers;
+}
+
 export function answersFor(p: PuzzleData, seed: number): string[] {
   if (p.type === "target") return exactAnswers(p, seed);
+  if (p.type === "numline") return ballparkAnswers(p, seed);
   return [""];
 }

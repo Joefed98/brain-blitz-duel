@@ -44,13 +44,15 @@ import { GoalLineContext } from "@/components/duel/GameFrame";
 import { HudPills } from "@/components/puzzles/HudPills";
 import { isBullseye, usesNumberDepth } from "@/lib/duel/numberDepth";
 import { usesStandard } from "@/lib/duel/standard/stamps";
-import { BALLPARK_STD_FULL, isStdBullseye } from "@/lib/duel/standard/number";
+import { BALLPARK_STD_BULLSEYE, BALLPARK_STD_FULL, BALLPARK_STD_ZERO, isStdBullseye } from "@/lib/duel/standard/number";
 import "@/polish-layout/batch-w-numline.css";
 import { NumberStage } from "@/components/puzzles/number/overhaul";
 import { RevealBoards, RevealFacts, useRevealBoard, type BoardMark } from "@/components/puzzles/number/RevealParts";
 import { Button } from "@/design/components/Button";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+import { ballparkBands, ballparkWideDealt } from "@/lib/duel/numberRedesign";
+import { RulerStage } from "./numlineRuler";
 
 /** iOS: no text selection or callout on long presses anywhere in the game. */
 const ROOT_STYLE: CSSProperties = {
@@ -474,7 +476,12 @@ function IntroExample() {
   );
 }
 
-function Stage({
+/** Ballpark's tall ruler on `ballparkRev 1` (the Number redesign); every older round keeps the tape. */
+function Stage(props: PuzzleStageProps) {
+  return ballparkWideDealt(props.puzzle) ? <RulerStage {...props} /> : <TapeStage {...props} />;
+}
+
+function TapeStage({
   puzzle,
   locked,
   onSubmit,
@@ -946,7 +953,9 @@ export interface NumlineRevealRow {
 export function numlineRevealLines(puzzle: NumlinePuzzleData, answer: string | null): { stage: NumlineStageData; rows: NumlineRevealRow[]; mark: BoardMark }[] {
   const results = gradeNumlineItems(puzzle.stages, puzzle.values ?? [], answer, puzzle.numlineRev);
   const standard = usesStandard(puzzle);
-  const full = standard ? BALLPARK_STD_FULL : numlineFullError(puzzle.numlineRev);
+  // ballparkRev 1 (the Number redesign): the wider bands (3 % full credit, 1.5 % bullseye).
+  const bands = ballparkBands(puzzle, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
+  const full = standard ? bands.full : numlineFullError(puzzle.numlineRev);
   const depth = usesNumberDepth(puzzle);
   const placements = decodeNumline(answer);
   return puzzle.stages.map((stage, s) => {
@@ -958,7 +967,7 @@ export function numlineRevealLines(puzzle: NumlinePuzzleData, answer: string | n
         truth: r.truth,
         placement,
         error: r.error,
-        bull: standard ? isStdBullseye(r.error) : depth && isBullseye(r.error),
+        bull: standard ? isStdBullseye(r.error, bands) : depth && isBullseye(r.error),
         close: r.error !== null && r.error <= full,
       };
     });

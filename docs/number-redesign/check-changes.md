@@ -57,3 +57,22 @@ A new layer and a new era switch, appended last.
 -… "clayPreOvercharge", "whackPreOvercharge"];
 +… "clayPreOvercharge", "whackPreOvercharge", "preNumberRedesign"]; // Changed with Joe's approval, <date> (the Number redesign, appended)
 ```
+
+## Ballpark (ballparkRev 1)
+
+### scripts/number-ballpark-bulls-check.ts
+Fails today (5 of 19): its "live" deal is now on ballparkRev 1 (the wider bands), not the bullseyes stamp it proves.
+With this one pin it passes 19 of 19 (run on a scratch copy, 14 Dec 2026).
+
+```diff
+@@ imports
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Changed with Joe's approval, <date>
++pinPreNumberRedesign(true); // (routine consequence of the Number redesign: this check proves the bullseyes stamp)
+```
+
+### scripts/number-levels-ladder-check.ts: a finding, not a routine pin (Joe's call)
+Fails today (1 of 89): `numline: the elite reaches 200 on Easy at least as often as on Normal (90 % ≥ 92 %)`. The wider
+bands (full credit within 3 %, bullseye 1.5 %) lift Normal's elite a little more than Easy's. Sessions don't decide
+difficulty, so this is left to Joe: pin the check to today's stamps, or retune Easy's Ballpark. A trial run with
+`pinPreNumberRedesign(true)` on a scratch copy gave unrelated failures in other games (measure, checkout), so that pin
+is **not** proposed until it is understood.

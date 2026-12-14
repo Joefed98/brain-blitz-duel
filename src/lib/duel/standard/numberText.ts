@@ -28,7 +28,7 @@ import {
   tdV7GoldFull,
 } from "../../arcade/tenDrop";
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
-import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
+import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
 import { roundMaxFor } from "../roundMax";
 import type { PuzzleType } from "../types";
 import {
@@ -132,20 +132,23 @@ export function standardNumberHelp(type: PuzzleType): string {
         { label: "Big finishes", how: `finish a board of ${CHECKOUT_STD_BIG_TARGET} or more on the Bull, or a treble where it asks for a double, finished or not`, max: CHECKOUT_STD_BIG },
         parts(CHECKOUT_STD_BOARD, "board checked out"),
       ], { total: max });
-    case "numline":
+    case "numline": {
+      const wide = !preNumberRedesignPinned();
       return scoreList([
-        { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(BALLPARK_STD_FULL)} of the line’s length, nothing at ${pct(BALLPARK_STD_ZERO)} away`, max: STANDARD_FINISH },
+        // The Number redesign (ballparkRev 1): the wider bands.
+        { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(wide ? BALLPARK_WIDE_FULL : BALLPARK_STD_FULL)} of the line’s length, nothing at ${pct(wide ? BALLPARK_WIDE_ZERO : BALLPARK_STD_ZERO)} away`, max: STANDARD_FINISH },
         { label: "Speed", how: `place them all within ${g!.fullByS} s for all of it, falling to 0 at the buzzer, times your accuracy`, max: g!.speed },
         // depthRev 3 (ballparkBullseyes.ts, D2): 2½ a bullseye (3 on Hard and Expert); earlier rounds 2.
         {
           label: "Bullseyes",
           how: ballparkBullseyesDealt()
-            ? `${halves(BALLPARK_V3_BULL_POINTS.normal)} for each number within ${pct(BALLPARK_STD_BULLSEYE)} (${halves(BALLPARK_V3_BULL_POINTS.hard)} on Hard and Expert), finished or not`
+            ? `${halves(BALLPARK_V3_BULL_POINTS.normal)} for each number within ${pct(wide ? BALLPARK_WIDE_BULLSEYE : BALLPARK_STD_BULLSEYE)} (${halves(BALLPARK_V3_BULL_POINTS.hard)} on Hard and Expert), finished or not`
             : `${BALLPARK_STD_BULL_POINTS} for each number within ${pct(BALLPARK_STD_BULLSEYE)}, finished or not`,
           max: BALLPARK_STD_BULL_MAX,
         },
         { label: "Not finished", how: `up to ${BALLPARK_STD_ITEM} for each number by how close, more for placing close ones early`, max: STANDARD_UNFINISHED_CAP },
       ], { penalties: [`A number ${pct(BALLPARK_STD_WILD)} or more away costs 1`], total: max });
+    }
     case "tendrop":
       return scoreList([
         finish("hit all ten targets"),

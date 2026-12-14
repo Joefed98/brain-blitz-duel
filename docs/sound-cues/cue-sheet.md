@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 986 | 1023 |
+| game event | 37 | 0 | 987 | 1024 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
-| UI tap | 3 | 0 | 62 | 65 |
+| UI tap | 3 | 0 | 63 | 66 |
 | fail sting | 3 | 0 | 74 | 77 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1613 | 1817 |
+| **all** | 203 | 1 | 1615 | 1819 |
 
 ## Silent and placeholder cues
 
@@ -1356,6 +1356,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `numline.marksDrop` | Ballpark: a line's fifth number is placed (or the buzzer), and the marks drop onto their true spots [number-redesign.md] |  | 5–40 (per move) | recorded sound | `numline.marksDrop` | 600 | UI tap | `numline.marksDrop` |
+| `numline.wideMiss` | Ballpark: a dropped mark lands 20 % or more from its spot (the mark shakes) [number-redesign.md] |  | 5–40 (per move) | recorded sound | `numline.wideMiss` | 500 | game event | `numline.wideMiss` |
 | `numline.place` | every Place [number.md] |  | 5–40 (per move) | recorded sound | `numline.place` | 220 | UI tap | `numline.place` |
 | `numline.solve` | the 15th Place [number.md] |  | 0–1 | recorded sound | `numline.solve` | 1100 | success sting | `numline.solve` |
 | `numline.sweepTick` | ×5, as the glint passes each marker on line 3 [number.md] |  | 1–5 | recorded sound | `tick` (shared) | 260 | game event | `numline.sweepTick` |
@@ -3587,6 +3589,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `target.lock` | effects | `target.lock` | 486 |
 | `target.chainLit` | effects | `target.chainLit` | 475 |
 | `target.routeShown` | effects | `target.routeShown` | 800 |
+| `numline.marksDrop` | effects | `numline.marksDrop` | 606 |
+| `numline.wideMiss` | effects | `numline.wideMiss` | 800 |
 | `numpyramid.place` | effects | `numpyramid.place` | 150 |
 | `numpyramid.solve` | effects | `numpyramid.solve` | 992 |
 | `equation.drop` | effects | `equation.drop` | 120 |

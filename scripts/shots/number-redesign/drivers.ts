@@ -5,7 +5,8 @@
 import type { Page } from "playwright";
 
 import { applyOperation, solveTarget, TARGET_OPERATORS } from "../../../src/lib/duel/target";
-import type { PuzzleData, TargetStep } from "../../../src/lib/duel/types";
+import type { NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
+import { numlineShare, numlineValue } from "../../../src/lib/duel/numline";
 
 export type DriveKind = "mid" | "win" | "loss";
 
@@ -74,6 +75,56 @@ async function exact(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<v
   }
 }
 
+/** Ballpark: a touch at a share of the line, on today's tape (x) or the redesign's ruler (y), then Place. */
+async function placeAt(page: Page, share: number): Promise<void> {
+  const at = await page.evaluate((s) => {
+    const glass = document.querySelector<SVGRectElement>("[data-game-stage] [data-ruler] rect[fill='url(#bpr-glass)']");
+    if (glass) {
+      const r = glass.getBoundingClientRect();
+      const top = r.top + 8;
+      const bot = r.bottom - 8;
+      return { x: r.left + r.width / 2, y: bot - s * (bot - top) };
+    }
+    const tape = document.querySelector<SVGGElement>("[data-game-stage] [data-numline-ruler]");
+    const svg = tape?.ownerSVGElement;
+    if (!tape || !svg) return null;
+    const box = svg.getBoundingClientRect();
+    const t = tape.getBoundingClientRect();
+    return { x: box.left + 22 + s * (box.width - 44), y: t.top + t.height / 2 };
+  }, share);
+  if (!at) return;
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(120);
+}
+async function pressPlace(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const b = [...document.querySelectorAll<HTMLButtonElement>("[data-game-stage] [data-game-controls='actions'] button")].find((x) => x.textContent?.trim() === "Place");
+    b?.click();
+  });
+  await page.waitForTimeout(260);
+}
+
+async function ballpark(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<void> {
+  if (puzzle.type !== "numline") return;
+  const p = puzzle as NumlinePuzzleData;
+  const truths = p.stages.map((st, s) => st.items.map((_, i) => Math.max(0, Math.min(1, numlineShare(st, numlineValue(p.values![s]![i]!))))));
+  // A believable spread: mostly close, one a little out, one wide on the loss.
+  const offs = kind === "loss" ? [0.06, -0.12, 0.24] : [0.008, -0.022, 0.012, -0.045, 0.004];
+  const lines = kind === "win" ? 3 : 1;
+  const count = kind === "win" ? 5 : kind === "loss" ? 3 : 2;
+  for (let s = 0; s < lines; s++) {
+    for (let i = 0; i < count; i++) {
+      const t = truths[s]![i]!;
+      const d = offs[i % offs.length]!;
+      await placeAt(page, Math.max(0, Math.min(1, t + d > 1 ? t - d : t + d)));
+      await pressPlace(page);
+    }
+    if (kind === "win" && s < lines - 1) await page.waitForTimeout(1900);
+  }
+  if (kind === "mid") await placeAt(page, Math.max(0, Math.min(1, truths[0]![2]! + 0.05)));
+}
+
 export const DRIVERS: Record<string, (page: Page, puzzle: PuzzleData, kind: DriveKind) => Promise<void>> = {
   target: exact,
+  numline: ballpark,
 };

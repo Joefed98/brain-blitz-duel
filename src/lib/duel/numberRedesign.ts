@@ -133,3 +133,133 @@ export function exactStepsToHit(tiles: number[], target: number, answer: string)
   const at = replay.steps.findIndex((s) => s.result === target);
   return at >= 0 ? at + 1 : replay.steps.length;
 }
+
+/* ------------------------------------------------------------------ Ballpark */
+
+/** Ballpark: the wider accuracy bands. */
+export const BALLPARK_REV_WIDE = 1;
+/** Ballpark on ballparkRev 1: full credit within 3 % of the line, nothing at 20 %, a bullseye within 1.5 %. */
+export const BALLPARK_WIDE_FULL = 0.03;
+export const BALLPARK_WIDE_ZERO = 0.2;
+export const BALLPARK_WIDE_BULLSEYE = 0.015;
+
+/** Ballpark dealt on the wider bands. */
+export function ballparkWideDealt(puzzle: unknown): boolean {
+  const p = puzzle as { type?: string; ballparkRev?: number } | null;
+  return !!p && p.type === "numline" && (p.ballparkRev ?? 0) >= BALLPARK_REV_WIDE;
+}
+
+/** The accuracy bands a Ballpark round is judged on: today's (2 %, 15 %, 1 %) or the redesign's. */
+export function ballparkBands(puzzle: unknown, today: { full: number; zero: number; bullseye: number }): { full: number; zero: number; bullseye: number } {
+  return ballparkWideDealt(puzzle) ? { full: BALLPARK_WIDE_FULL, zero: BALLPARK_WIDE_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE } : today;
+}
+
+/**
+ * A Ballpark item's value from its own text ("5/12", "83% of 6,000", "7 × 11 − 3", "(−2)³", "100√3", "1,000 ÷ 8 + 4"):
+ * the text is public and fully decides the value, so the phone can show where each number truly sits once its line is
+ * done (the redesign's drop). Null for any text it can't read (then that mark doesn't drop). number-redesign-check proves
+ * it on every level's deals against the server's stored values.
+ */
+export function ballparkItemValue(text: string): number | null {
+  const SUP: Record<string, string> = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9" };
+  const src = text.replace(/−/g, "-").replace(/,(?=\d{3})/g, "");
+  let i = 0;
+  const skip = () => {
+    while (src[i] === " ") i++;
+  };
+  const peek = () => (skip(), src[i]);
+  const word = (w: string) => {
+    skip();
+    if (src.startsWith(w, i)) {
+      i += w.length;
+      return true;
+    }
+    return false;
+  };
+  const number = (): number | null => {
+    skip();
+    const m = /^\d+(\.\d+)?/.exec(src.slice(i));
+    if (!m) return null;
+    i += m[0].length;
+    return Number(m[0]);
+  };
+  const sup = (base: number): number => {
+    let digits = "";
+    while (src[i] !== undefined && SUP[src[i]!] !== undefined) digits += SUP[src[i++]!];
+    return digits ? base ** Number(digits) : base;
+  };
+  const primary = (): number | null => {
+    if (word("(")) {
+      const v = expr();
+      if (v === null || !word(")")) return null;
+      return sup(v);
+    }
+    if (word("√")) {
+      const v = primary();
+      return v === null || v < 0 ? null : Math.sqrt(v);
+    }
+    let v = number();
+    if (v === null) return null;
+    v = sup(v);
+    if (src[i] === "%") {
+      i++;
+      v /= 100;
+    }
+    if (src[i] === "√") {
+      i++;
+      const r = primary();
+      return r === null || r < 0 ? null : v * Math.sqrt(r);
+    }
+    return v;
+  };
+  const unary = (): number | null => {
+    if (word("half of ")) {
+      const v = unary();
+      return v === null ? null : v / 2;
+    }
+    if (word("-")) {
+      const v = unary();
+      return v === null ? null : -v;
+    }
+    return primary();
+  };
+  const term = (): number | null => {
+    let v = unary();
+    while (v !== null) {
+      const c = peek();
+      if (c === "×" || c === "*") {
+        i++;
+        const r = unary();
+        v = r === null ? null : v * r;
+      } else if (c === "÷" || c === "/") {
+        i++;
+        const r = unary();
+        v = r === null || r === 0 ? null : v / r;
+      } else if (word("of ")) {
+        const r = unary();
+        v = r === null ? null : v * r;
+      } else break;
+    }
+    return v;
+  };
+  const expr = (): number | null => {
+    let v = term();
+    while (v !== null) {
+      const c = peek();
+      if (c === "+") {
+        i++;
+        const r = term();
+        v = r === null ? null : v + r;
+      } else if (c === "-") {
+        i++;
+        const r = term();
+        v = r === null ? null : v - r;
+      } else break;
+    }
+    return v;
+  };
+  const v = expr();
+  skip();
+  return v !== null && i === src.length && Number.isFinite(v) ? v : null;
+}
+
