@@ -302,11 +302,12 @@ function Stage({
   // pairRev 5: the one big figure (pairs left), the grid filling the play space, and the in-world win and loss.
   const lattice = previewMs > 0;
   const pairsLeft = total - (replay?.pairs ?? 0);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   useFrameFigure(
     lattice && data
       ? previewing
         ? { value: total, label: "pairs left", sub: `Remember them: the cards turn in ${Math.max(1, Math.ceil(previewLeft / 1000))} s` }
-        : { value: pairsLeft, label: "pairs left" }
+        : { value: pairsLeft, label: "pairs left", ...(finish === "win" ? { tone: "gold" as const } : finish === "loss" ? { tone: "warn" as const } : {}) }
       : null,
   );
   const space = useRef<HTMLDivElement>(null);
@@ -329,7 +330,6 @@ function Stage({
     ro.observe(el);
     return () => ro.disconnect();
   }, [lattice]);
-  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   useBoardFinish(
     lattice
       ? {

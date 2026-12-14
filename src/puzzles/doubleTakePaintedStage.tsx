@@ -262,8 +262,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
           value: foundDiffs.length,
           label: "found",
           of: total,
-          sub: `Picture ${scene + 1} of ${pictures.length}`,
-          ...(finish?.kind === "loss" ? { tone: "warn" as const } : {}),
+          unit: `Picture ${scene + 1} of ${pictures.length}`,
+          ...(finish?.kind === "loss" ? { tone: "warn" as const } : finish?.kind === "win" ? { tone: "gold" as const } : {}),
         }
       : null,
   );
@@ -297,9 +297,11 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
     const read = () => {
       const r = region.getBoundingClientRect();
-      const controls = region.querySelector<HTMLElement>("[data-dt-paint-controls]")?.getBoundingClientRect().height ?? 60;
+      // The play space as the frame measures it: the region less one row of controls (the gallery's dock, 44 px and its
+      // gap) and the tray's padding. Never the controls' own height: their found chip shows only while the figure's slot
+      // is closed, and measuring it would keep the slot closed.
       const w = el.getBoundingClientRect().width;
-      const h = r.height - controls - 2 * BOARD_TRAY_PAD - 16;
+      const h = r.height - 64 - 2 * BOARD_TRAY_PAD - 8;
       setBox((prev) => (prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h }));
     };
     read();
@@ -312,7 +314,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
   // otherwise the frame drops the slot and the count shows in the controls row instead.
   const fullW = Math.max(200, (box?.w ?? 360) - 4);
   const roomH = Math.max(260, box?.h ?? 480);
-  const withSlot = roomH - FIGURE_SLOT_H - 2 * FIGURE_GAP - 2 * BOARD_TRAY_PAD - 8;
+  // (16 px more for the found rings' and panels' drawn edges, which the frame's measure counts)
+  const withSlot = roomH - FIGURE_SLOT_H - 2 * FIGURE_GAP - 16;
   const fit = panelFit(fullW, 2 * Math.floor(fullW / 1.6) + GAP <= withSlot ? withSlot : roomH);
 
   // The win: each ring flashes gold in turn, then the rings fade and the scene wakes (a frame loop for its length only).
@@ -430,8 +433,28 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
             Found {foundDiffs.length} of {total}
           </span>
         )}
-        <span className="dt-paint-chip" data-dt-misses={misses} data-over={misses > limit ? "" : undefined}>
-          Misses {misses} of {limit} allowed
+        {/* The gallery's misses chip: one pip a miss allowed, lit red as they're used (the words for screen readers). */}
+        <span
+          className="dt-paint-chip"
+          data-dt-misses={misses}
+          data-over={misses > limit ? "" : undefined}
+          role="img"
+          aria-label={`Misses ${misses} of ${limit} allowed`}
+        >
+          Misses
+          {/* While the figure's slot is closed the found chip joins this row: the misses go to words, so the row
+              stays one line (a second row would keep the slot closed). */}
+          {limit <= 12 && figureShown ? (
+            <span className="dt-paint-pips" aria-hidden="true">
+              {Array.from({ length: limit }, (_, i) => (
+                <i key={i} data-on={i < misses ? "" : undefined} />
+              ))}
+            </span>
+          ) : (
+            <b aria-hidden="true">
+              {misses} / {limit}
+            </b>
+          )}
         </span>
         {info.hidden ? (
           <span className="dt-paint-chip" data-dt-hidden={hiddenFound ? "found" : "open"}>
@@ -439,11 +462,11 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
           </span>
         ) : null}
         {!lastScene ? (
-          <button type="button" onClick={skip} disabled={locked} data-attn-action={sceneFinished ? "primary" : "secondary"} className="attn-action tap-target w-full rounded-xl font-display text-sm font-bold uppercase tracking-wide disabled:opacity-40">
+          <button type="button" onClick={skip} disabled={locked} data-attn-action={sceneFinished ? "primary" : "secondary"} className="attn-action dt-paint-next tap-target rounded-xl font-display text-sm font-bold tracking-wide disabled:opacity-40">
             Next picture
           </button>
         ) : (
-          <button type="button" onClick={done} disabled={locked || !sceneFinished} data-dt-done="" data-attn-action="primary" className="attn-action tap-target w-full rounded-xl font-display text-sm font-bold uppercase tracking-wide disabled:opacity-40">
+          <button type="button" onClick={done} disabled={locked || !sceneFinished} data-dt-done="" data-attn-action="primary" className="attn-action dt-paint-next tap-target rounded-xl font-display text-sm font-bold tracking-wide disabled:opacity-40">
             Done
           </button>
         )}

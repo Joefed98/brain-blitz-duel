@@ -12,7 +12,7 @@ override anything general here.
 
 Duelz: a multiplayer skill-game app. Up to 16 players (`MAX_PLAYERS`, 10 until 31 Oct 2026) join a room with a
 short code and play the same timed rounds; 92 active games across Word, Number, Speed, Attention,
-Pattern, Logic and Arcade (Word 9, Number 9 (Kakuro since 1 Nov 2026), Speed 6, Attention 7 (Bomb Defusal moved from Logic on 3 Nov 2026), Pattern 10, Logic 14 (Trail moved from Number on 27 Oct 2026; Loopline, Regions and Island Link since 1 Nov 2026, shown as Fences, Fillomino and Bridges until 3 Nov 2026),
+Pattern, Logic and Arcade (Word 9, Number 9 (Kakuro since 1 Nov 2026), Speed 6, Attention 4 (Bomb Defusal moved from Logic on 3 Nov 2026; Eagle Eye and Tally retired on 14 Dec 2026), Pattern 10, Logic 14 (Trail moved from Number on 27 Oct 2026; Loopline, Regions and Island Link since 1 Nov 2026, shown as Fences, Fillomino and Bridges until 3 Nov 2026),
 Arcade 37 with Pinball (Jaywalk shown as Spacewalk and Orbit in Action since 3 Nov 2026), since 1 Nov 2026 Blockfall (Retro; shown as Blockzone since 3 Nov 2026, `blockfallRev` 2), Alley Roll (Sports; shown as Ringer since 3 Nov 2026), Ricochet back as the ninja wall-climb (`ricoRev` 2, Action; shown as Moon Climb since 3 Nov 2026, `ricoRev` 3) and Iron Wall (id `bastion`, shown as Bastion until 3 Nov 2026) back as the tank-defence shooter (`bastionRev 2`; `bastionRev 3` since 3 Nov 2026, Action), and, since 30 Oct 2026, the Cards & Board group's Minefield (shown as Minesweeper until 31 Oct 2026), Mahjong Solitaire, Free Cell and Summit (shown as FreeCell and TriPeaks until 31 Oct 2026), since 31 Oct 2026 Five Hands, since 1 Nov 2026 Pyramid (shown as Thirteen since 3 Nov 2026), and the Sports group's Home Run, Top Bins, Apex (shown as Home Run Derby, Free Kick and Racing until 31 Oct 2026), Crazy Golf, Cue Ball and Curl Champ (shown as Minigolf, Speed Pool and Curling until 31 Oct 2026) dealt in rooms; 12 retired to practice: Swerve, Steady, Dual,
 Rooftop Run, Junction, Dig, Hot Floor, since 20 Oct 2026 Letterfall and, since 27 Oct 2026
 (Joe's decision), Scrumper (`snip`: out of room draws and the Practice list's main shelves, in its
@@ -2619,7 +2619,7 @@ outside the repo.
   `friend_requests` or `player_blocks`. Migration `20261117600000_public_ids_beyond_rooms.sql`. public-ids-check's "beyond
   rooms" section and seat-key-check section 7 prove it.
 - **Retired games out of the app** (13 Nov 2026, Joe's rule; Retirements session): `RETIRED_TYPES` (catalogue.ts) is the
-  one switch, now 21 games (the nine of 13 Nov 2026: Mixed Signals, Gradient, Turntable, Blackout, Bang On, Slice, Ringer,
+  one switch, now 23 games (Eagle Eye and Tally since 14 Dec 2026, Joe's decision with the Attention redesign; the nine of 13 Nov 2026: Mixed Signals, Gradient, Turntable, Blackout, Bang On, Slice, Ringer,
   Swish, Flightpath). A retired game is never offered, dealt, played or counted: `isPlayable(type)` is asked by Practice (no
   Retired section, search, Recently played, Warm up, `?game=`), the practice deal / grade / pack / queued-grade server
   functions (a retired game is refused: "That game isn’t available any more."; a queued run is rejected `retired`), offline
@@ -3323,6 +3323,17 @@ outside the repo.
   `scripts/screens/journeys-fixes.ts` (the harness reads `__harnessLookupFails`, `__harnessDealFails`,
   `__harnessBadgesFail`); pictures `bun scripts/shots/journeys-fixes-shots.ts --tag=before|after`
   (`screenshots/fixes-dec-2026/journeys/`).
+- **The Attention redesign** (14 Dec 2026, Joe's signed-off gallery #719, `docs/mockups/attention-galleries/`; draft
+  #732): Matchmaker `pairRev 5` (a 3 s face-up preview on the round clock, `pairPreviewMs`), Labyrinth `mazeRev 7`
+  (bigger mazes, seeded rhythm gates, `mazeGates.ts`; hedges on gravel, Undo beside the arrows), Double Take `spotRev 5`
+  (painted lit scenes, full-width panels, 44 px tap areas), Bomb Defusal's icon clue cards (`bombClues.ts`) over the
+  drawn case (`bombCase.tsx`, every wire a 44 px tap band; a 3D view from the Blender model `scripts/three-art/bomb.py`,
+  off by default; the frame's header timer steps aside while the case's display shows the clock, `useOwnClock` in
+  `src/lib/gameFrame/frameTimer.ts`). One layer, `attentionRedesign` (last in DEAL_LAYERS); checks for the older stamps
+  pin `preAttentionRedesign`. Eagle Eye and Tally retired (`RETIRED_TYPES`; Attention keeps 4 live games until Common
+  Ground and Three Cups land, `MIN_ACTIVE_EXCEPT` in category-pool-check). Mockup sheets: `bun
+  scripts/shots/attention-mockup-shots.ts --mock=<dir>`, `bun scripts/shots/attention-redesign-shots.ts --midplay`, `python3
+  -I scripts/shots/attention-mockup-sheet.py` (`screenshots/redesign-dec-2026/attention/`).
 - **The puzzle frame** (14 Dec 2026, the game redesign's foundation, Joe's six signed-off galleries in
   `docs/mockups/*-galleries/`; presentation only, no stamps; DESIGN.md section 9): GameLayout wraps every puzzle's live
   round on a phone or tablet in `PuzzleFrameHost` (`src/components/frame/PuzzleFrame.tsx`, rules

@@ -152,11 +152,38 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
 .dt-paint-chip {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: 999px;
-  background: var(--jz-navy);
+  background: color-mix(in srgb, var(--jz-surface-2) 80%, transparent);
   color: var(--jz-text-2);
   font: 600 12px/1.2 var(--jz-font);
+  white-space: nowrap;
+}
+.dt-paint-chip b {
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+}
+/* The gallery's miss pips: one a miss allowed, red once used. */
+.dt-paint-pips {
+  display: inline-flex;
+  gap: 4px;
+}
+.dt-paint-pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--jz-surface-3);
+}
+.dt-paint-pips i[data-on] {
+  background: var(--jz-loss);
+}
+/* Next picture / Done beside the chips in one row (the gallery's dock), title case. */
+.dt-paint-next {
+  min-height: 44px;
+  padding: 0 16px;
+  flex: 0 1 auto;
 }
 .dt-paint-chip[data-over] {
   color: var(--jz-red);
@@ -188,9 +215,14 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   position: relative;
   aspect-ratio: 96 / 52;
   border-radius: var(--jz-radius-sm);
-  background: linear-gradient(180deg, var(--jz-surface-2), var(--jz-surface));
-  box-shadow: inset 0 0 0 1px var(--jz-line), 0 2px 6px rgb(0 0 0 / 0.4);
-  transition: box-shadow var(--jz-fast) ease-out;
+  /* The gallery's card (round 3): a lit navy face on its ledge. */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-surface-2) 92%, white 8%), var(--jz-surface));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 0 var(--jz-ledge-2), 0 6px 12px rgb(0 0 0 / 0.35);
+  transition: opacity var(--jz-base) var(--jz-ease);
+}
+[data-bomb-icon-cards][style*="--bomb-card-h"] .bomb-icon-card {
+  aspect-ratio: auto;
+  height: var(--bomb-card-h);
 }
 .bomb-icon-card svg {
   display: block;
@@ -198,15 +230,19 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   height: 100%;
 }
 .bomb-icon-card[data-done] {
-  box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 2px 6px rgb(0 0 0 / 0.4);
+  opacity: 0.5;
 }
 .bomb-icon-card[data-done]::after {
-  content: "✓";
+  content: "";
   position: absolute;
-  top: 2px;
-  right: 5px;
-  font: 800 12px/1 Archivo, sans-serif;
-  color: var(--jz-cyan);
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--jz-win)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 7 11l5-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
 }
 .bomb-icon-card[data-step]::before {
   content: attr(data-step);
@@ -297,4 +333,44 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
   font-size: 14px;
   color: var(--jz-text-2);
   margin-top: 4px;
+}
+
+/* Labyrinth's controls row as the gallery draws it (round 2): Undo, then the four arrows, each a navy key. */
+.maze-pad-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 8px 4px;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row > [data-game-controls="arrows"] {
+  flex: 1 1 auto;
+  height: auto;
+  padding: 0;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row .maze-undo,
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child > button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-navy);
+  color: var(--jz-text);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 0 var(--jz-ledge-2);
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child > button {
+  flex: 0 0 52px;
+  min-width: 44px;
+  font-size: 18px;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child {
+  justify-content: center;
+  gap: 8px;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row .maze-undo:disabled {
+  color: var(--jz-text);
+  opacity: 0.45;
+  box-shadow: none;
 }

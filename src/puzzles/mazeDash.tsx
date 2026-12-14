@@ -98,21 +98,42 @@ const MazeWalls = memo(function MazeWalls({ cells, cols, rows, k = 1, hedge = fa
     return (
       <g data-maze-hedge="">
         <defs>
+          {/* The gallery's raked gravel (round 2): a warm sand gradient with a fine grain of light and dark specks. */}
+          <linearGradient id={`maze-sand-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#C9B48A" />
+            <stop offset="1" stopColor="#A8946C" />
+          </linearGradient>
           <pattern id={`maze-gravel-${id}`} width="1" height={k} patternUnits="userSpaceOnUse">
-            <rect width="1" height={k} fill="#a8916a" />
-            <circle cx="0.2" cy={0.3 * k} r="0.05" fill="#c2ad86" />
-            <circle cx="0.7" cy={0.15 * k} r="0.04" fill="#8a7553" />
-            <circle cx="0.55" cy={0.7 * k} r="0.05" fill="#c9b48e" />
-            <circle cx="0.12" cy={0.85 * k} r="0.035" fill="#8a7553" />
-            <circle cx="0.85" cy={0.55 * k} r="0.04" fill="#bba67f" />
+            <circle cx="0.32" cy={0.15 * k} r="0.040" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.07" cy={0.54 * k} r="0.031" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.06" cy={0.51 * k} r="0.021" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.43" cy={0.07 * k} r="0.023" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.42" cy={0.83 * k} r="0.024" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.22" cy={0.63 * k} r="0.048" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.58" cy={0.40 * k} r="0.049" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.05" cy={0.86 * k} r="0.029" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.14" cy={0.12 * k} r="0.029" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.82" cy={0.18 * k} r="0.037" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.64" cy={0.37 * k} r="0.036" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.06" cy={0.06 * k} r="0.026" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.68" cy={0.43 * k} r="0.029" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.59" cy={0.45 * k} r="0.029" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.79" cy={0.70 * k} r="0.027" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.57" cy={0.53 * k} r="0.046" fill="rgba(255,246,220,0.35)" />
           </pattern>
         </defs>
+        <rect width={cols} height={rows * k} fill={`url(#maze-sand-${id})`} />
         <rect width={cols} height={rows * k} fill={`url(#maze-gravel-${id})`} />
-        <path d={d} transform="translate(0.1 0.14)" stroke="rgba(20,30,10,0.45)" strokeWidth={0.5} strokeLinecap="round" fill="none" />
-        <path d={d} stroke="#1f4a1c" strokeWidth={0.46} strokeLinecap="round" fill="none" />
-        <path d={d} stroke="#2f6b28" strokeWidth={0.34} strokeLinecap="round" fill="none" />
-        <path d={d} stroke="#4f9a3c" strokeWidth={0.12} strokeLinecap="round" strokeDasharray="0.06 0.14" fill="none" transform="translate(-0.04 -0.05)" />
-        <path d={d} stroke="#8fd16a" strokeWidth={0.06} strokeLinecap="round" strokeDasharray="0.03 0.21" fill="none" transform="translate(-0.07 -0.08)" />
+        {/* The gallery's hedge (maze.js paintStatic): a blurred shadow down and right, the dark body, two lit layers
+            towards the top left, then leaves in four greens scattered along every run. */}
+        <path d={d} transform="translate(0.15 0.2)" stroke="rgba(20,30,10,0.55)" strokeWidth={0.4} strokeLinecap="round" fill="none" />
+        <path d={d} stroke="#1F5A2A" strokeWidth={0.36} strokeLinecap="round" fill="none" />
+        <path d={d} transform="translate(-0.027 -0.04)" stroke="#2E7A36" strokeWidth={0.28} strokeLinecap="round" fill="none" />
+        <path d={d} transform="translate(-0.054 -0.075)" stroke="#4FA048" strokeWidth={0.14} strokeLinecap="round" fill="none" />
+        <path d={d} stroke="#5DB353" strokeWidth={0.09} strokeLinecap="round" strokeDasharray="0.01 0.29" fill="none" transform="translate(-0.06 -0.05)" />
+        <path d={d} stroke="#18471F" strokeWidth={0.08} strokeLinecap="round" strokeDasharray="0.01 0.23" fill="none" transform="translate(0.07 0.06)" />
+        <path d={d} stroke="#7CC765" strokeWidth={0.07} strokeLinecap="round" strokeDasharray="0.01 0.37" fill="none" transform="translate(-0.09 -0.1)" />
+        <path d={d} stroke="#2A6B30" strokeWidth={0.08} strokeLinecap="round" strokeDasharray="0.01 0.19" fill="none" transform="translate(0.03 -0.08)" />
       </g>
     );
   return (
@@ -595,9 +616,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
   // mazeRev 7: moves and par as the frame's one figure; the win traces the route to the exit with a burst, the loss
   // draws the best route over the player's.
-  const figureShown = useFrameFigure(gated && par !== null ? { value: walked, label: "moves", of: par, unit: "par", ...(walked > par ? { tone: "warn" as const } : {}) } : null);
-  const [lossRoute, setLossRoute] = useState<number[] | null>(null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const finishTone = finish;
+  const figureShown = useFrameFigure(gated && par !== null ? { value: walked, label: "moves", of: par, unit: "par", ...(finishTone === "win" ? { tone: "gold" as const } : walked > par || finishTone === "loss" ? { tone: "warn" as const } : {}) } : null);
+  const [lossRoute, setLossRoute] = useState<number[] | null>(null);
   useBoardFinish(
     gated
       ? {
@@ -683,13 +705,31 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
             {keys.length ? <span className="maze-gate-chip-keys"> · keys {keysTaken.length}/{keys.length}</span> : null}
           </p>
         ) : null}
-        <ArrowPad
-          onPress={step}
-          disabled={locked || solved}
-          repeatMs={240}
-          expanded
-          menuSwitch
-        />
+        {gated ? (
+          // The gallery's row (round 2): Undo beside the arrows. Undo is the step back along the trail, exactly the
+          // move the finger or the opposite arrow makes (input only).
+          <div className="maze-pad-row">
+            <button
+              type="button"
+              className="maze-undo"
+              data-maze-undo=""
+              aria-label="Undo"
+              disabled={locked || solved || path.length < 2}
+              onClick={() => {
+                const back = path[path.length - 2];
+                if (back !== undefined) touch(back);
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
+              </svg>
+            </button>
+            <ArrowPad onPress={step} disabled={locked || solved} repeatMs={240} menuSwitch arrowGlyphs />
+          </div>
+        ) : (
+          <ArrowPad onPress={step} disabled={locked || solved} repeatMs={240} expanded menuSwitch />
+        )}
       </div>
     </div>
   );

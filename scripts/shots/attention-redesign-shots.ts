@@ -81,11 +81,93 @@ async function open(game: string, level: string, w: number, h: number): Promise<
   return { page, close: () => context.close() };
 }
 
+/**
+ * `--midplay`: a few moves into the round before the Easy / Expert frames, for the mockup sheets (the same moment as the
+ * gallery's pictures): Double Take two (Expert three) differences found, Labyrinth ten steps along the route, Bomb
+ * Defusal its first two steps, Matchmaker two (Expert six) pairs. Taps go through the stage like a player's.
+ */
+const MIDPLAY = args.includes("--midplay");
+async function drive(page: Page, game: string, level: string, all = false): Promise<void> {
+  const full = withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never })) as unknown as Record<string, unknown>;
+  const pause = (ms: number) => page.waitForTimeout(ms);
+  if (game === "spotdiff") {
+    const { PAINT_W, PAINT_PLAY_H, PAINT_Y0, PAINT_Y1, PAINT_CELL, PAINT_COLS } = await import("../../src/lib/duel/doubleTakePainted");
+    for (const scene of all ? [0, 1] : [0]) {
+    const diffs = ((full.differences ?? []) as { scene?: number; cells: number[] }[]).filter((d) => (d.scene ?? 0) === scene).slice(0, all ? 99 : level === "expert" ? 3 : 2);
+    for (const d of diffs) {
+      const xs = d.cells.map((c) => (c % PAINT_COLS) * PAINT_CELL + PAINT_CELL / 2);
+      const ys = d.cells.map((c) => Math.floor(c / PAINT_COLS) * PAINT_CELL + PAINT_CELL / 2);
+      const wx = xs.reduce((a, b) => a + b, 0) / xs.length;
+      const wy = ys.reduce((a, b) => a + b, 0) / ys.length;
+      const panel = page.locator('[data-game-stage] [data-dt-paint-panel=""]').first();
+      const box = await panel.boundingBox({ timeout: 5000 });
+      if (!box) return;
+      const sc = box.width / PAINT_W;
+      const visH = box.height / sc;
+      const y0 = Math.max(PAINT_Y0, Math.min(PAINT_Y1 - visH, PAINT_PLAY_H / 2 - visH / 2));
+      // the lower panel may be mirrored: tap the upper one (the same scene unmirrored)
+      const top = page.locator('[data-game-stage] [data-dt-paint-panel=""]').first();
+      await top.click({ position: { x: wx * sc, y: (wy - y0) * sc } });
+      await pause(500);
+    }
+    if (all && scene === 0) {
+      await page.getByRole("button", { name: /Next picture/ }).first().click();
+      await pause(900);
+    }
+    }
+    if (all) await page.getByRole("button", { name: /Done/ }).first().click({ timeout: 3000 }).catch(() => undefined);
+  } else if (game === "maze") {
+    const route = (full.solution ?? []) as number[];
+    const cols = Number(full.cols ?? 0);
+    for (let i = 1; i <= (all ? route.length - 2 : 10) && i < route.length; i++) {
+      const a = route[i - 1]!;
+      const b = route[i]!;
+      const name = b === a + 1 ? "Right" : b === a - 1 ? "Left" : b === a + cols ? "Down" : "Up";
+      // A shut gate refuses the step: press again until the moves figure counts it (the gates open within 2 s).
+      const moves = () => page.evaluate(() => Number(document.querySelector("[data-figure-value]")?.textContent ?? "0"));
+      const was = await moves();
+      for (let tries = 0; tries < 16 && (await moves()) <= was; tries++) {
+        await page.getByRole("button", { name, exact: true }).first().click();
+        await pause(250);
+      }
+    }
+    await pause(400);
+  } else if (game === "bomb") {
+    const seq = String(full.sequence ?? "").split(",").filter(Boolean).slice(0, all ? 99 : 2);
+    for (const a of seq) {
+      if (a.startsWith("w")) await page.locator(`[data-bomb-wire-row="${Number(a.slice(1)) + 1}"]`).first().click();
+      else await page.locator(`[aria-label^="Button ${a.slice(1)},"]`).first().click();
+      await pause(500);
+    }
+    if (all) await page.getByRole("button", { name: /Defuse/i }).first().click();
+  } else if (game === "pairmatch") {
+    const cards = (full.cards ?? []) as { shape: string; colour: string }[];
+    const done = new Set<number>();
+    let pairs = 0;
+    for (let i = 0; i < cards.length && pairs < (all ? 99 : level === "expert" ? 6 : 2); i++) {
+      if (done.has(i)) continue;
+      const j = cards.findIndex((c, k) => k > i && !done.has(k) && c.shape === cards[i]!.shape && c.colour === cards[i]!.colour);
+      if (j < 0) continue;
+      done.add(i).add(j);
+      await page.locator("[data-pair-card]").nth(i).click();
+      await pause(250);
+      await page.locator("[data-pair-card]").nth(j).click();
+      await pause(700);
+      pairs++;
+    }
+    // one card left face up, as the gallery's picture has
+    const k = all ? -1 : cards.findIndex((_, i) => !done.has(i));
+    if (k >= 0) await page.locator("[data-pair-card]").nth(k).click();
+    await pause(500);
+  }
+}
+
 for (const game of GAMES) {
   for (const level of LEVELS) {
     for (const [w, h] of SIZES) {
       try {
         const { page, close } = await open(game, level, w, h);
+        if (MIDPLAY) await drive(page, game, level).catch((e) => console.log(`${game} ${level} drive: ${String((e as Error).message).split("\n")[0]}`));
         await page.screenshot({ path: `${OUT}/${game}-${level}-${w}x${h}-${TAG}.png` });
         await close();
         console.log(`${game} ${level} ${w}x${h}`);
@@ -104,11 +186,25 @@ for (const game of GAMES) {
   ] as const) {
     try {
       const { page, close } = await open(game, "normal", w, h);
+      if (MIDPLAY && kind === "win") {
+        // The real win: the round solved through the stage, then its own finish once the verdict lands.
+        await drive(page, game, "normal", true);
+        // Labyrinth stops one step short of the exit (a solve moves straight on to the reveal): its own win then traces
+        // the trail to the exit.
+        if (game === "maze")
+          await page.evaluate((t) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.("win", t), game);
+        await page.waitForTimeout(game === "spotdiff" ? 4300 : game === "maze" ? 900 : 1500);
+        await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
+        console.log(`${game} ${kind} ${w}x${h} (solved)`);
+        await close();
+        continue;
+      }
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;
       }, [kind, game] as const);
       if (ms >= 0) {
+        // --midplay: Double Take's win when the picture has come alive, the gallery's moment (?at=4300).
         await page.waitForTimeout(at);
         await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
         console.log(`${game} ${kind} ${w}x${h}`);
