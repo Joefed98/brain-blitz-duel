@@ -684,6 +684,7 @@ target.undo,Exact,Undo takes the last step back [number.md],,5–40 (per move),r
 target.reset,Exact,Reset puts every number back [number.md],,5–40 (per move),recorded sound,target.reset,300,fail sting,target.reset,
 target.lock,Exact,"Lock pressed with a step made (not the exact hit, which plays target.solve) [number.md]",,5–40 (per move),recorded sound,target.lock,400,game event,target.lock,
 music.target,Exact,Exact round bed: music_number_1 (number bed shared with other games),,loop,recorded sound,music_number_1 (shared),60000,music,music_number_target,
+numpyramid.timeUp,Integer Pyramid,"Integer Pyramid: the buzzer, the pyramid shakes and the figure counts its gold seams [number-redesign.md]",,5–40 (per move),recorded sound,numpyramid.timeUp,700,game event,numpyramid.timeUp,
 numpyramid.place,Integer Pyramid,a block is placed in a cell (tap or drag) [number.md],,5–40 (per move),recorded sound,numpyramid.place,210,UI tap,numpyramid.place,
 numpyramid.solve,Integer Pyramid,the final board is solved [number.md],,0–1,recorded sound,numpyramid.solve,1100,success sting,numpyramid.solve,public/sounds/numpyramid.solve.mp3 (from done.glowSweep.mp3)
 numpyramid.stageClear,Integer Pyramid,"a pyramid is complete and right (not the last): the stage lifts and slides away, the stage pip fills [number.md]",,1–5,recorded sound,numpyramid.stageClear,160,game event,numpyramid.stageClear,

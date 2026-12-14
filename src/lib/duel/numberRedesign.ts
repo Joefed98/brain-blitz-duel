@@ -263,3 +263,40 @@ export function ballparkItemValue(text: string): number | null {
   return v !== null && i === src.length && Number.isFinite(v) ? v : null;
 }
 
+/* ------------------------------------------------------------------ Integer Pyramid: one near-miss decoy */
+
+/** `npDecoyRev 1`: a Hard or Expert pyramid's tray holds its stones' numbers and exactly one decoy, one more than a real
+    stone (the gallery's round 3), in place of today's two or three. Easy has none and Normal keeps today's tray. */
+export const NP_REV_DECOY = 1;
+
+export function npOneDecoyDealt(puzzle: unknown): boolean {
+  return (puzzle as { npDecoyRev?: number } | null)?.npDecoyRev === NP_REV_DECOY;
+}
+
+/**
+ * A tray placed stone that sits one more than the two stones below it make (the decoy's own mistake), for the figure's
+ * explanation. Display only: `values` are the filled board, `cell` the stone just set.
+ */
+export function npIsOneOver(values: readonly (number | null)[], rows: number, cell: number): boolean {
+  let row = 0;
+  while (((row + 1) * (row + 2)) / 2 <= cell) row++;
+  const col = cell - (row * (row + 1)) / 2;
+  if (row >= rows - 1) return false;
+  const left = values[((row + 1) * (row + 2)) / 2 + col];
+  const right = values[((row + 1) * (row + 2)) / 2 + col + 1];
+  const v = values[cell];
+  return v != null && left != null && right != null && v === left + right + 1;
+}
+
+/** How many of a pyramid's sums are filled and right (a gold seam each), the figure's count at the buzzer. */
+export function npSumsRight(values: readonly (number | null)[], rows: number): number {
+  let n = 0;
+  for (let r = 0; r < rows - 1; r++)
+    for (let c = 0; c <= r; c++) {
+      const top = values[(r * (r + 1)) / 2 + c];
+      const left = values[((r + 1) * (r + 2)) / 2 + c];
+      const right = values[((r + 1) * (r + 2)) / 2 + c + 1];
+      if (top != null && left != null && right != null && top === left + right) n++;
+    }
+  return n;
+}

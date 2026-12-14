@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 987 | 1024 |
+| game event | 37 | 0 | 988 | 1025 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 63 | 66 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1615 | 1819 |
+| **all** | 203 | 1 | 1616 | 1820 |
 
 ## Silent and placeholder cues
 
@@ -1442,6 +1442,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `numpyramid.timeUp` | Integer Pyramid: the buzzer, the pyramid shakes and the figure counts its gold seams [number-redesign.md] |  | 5–40 (per move) | recorded sound | `numpyramid.timeUp` | 700 | game event | `numpyramid.timeUp` |
 | `numpyramid.place` | a block is placed in a cell (tap or drag) [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.place` | 210 | UI tap | `numpyramid.place` |
 | `numpyramid.solve` | the final board is solved [number.md] |  | 0–1 | recorded sound | `numpyramid.solve` | 1100 | success sting | `numpyramid.solve` |
 | `numpyramid.stageClear` | a pyramid is complete and right (not the last): the stage lifts and slides away, the stage pip fills [number.md] |  | 1–5 | recorded sound | `numpyramid.stageClear` | 160 | game event | `numpyramid.stageClear` |
@@ -3590,6 +3591,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `target.chainLit` | effects | `target.chainLit` | 475 |
 | `target.routeShown` | effects | `target.routeShown` | 800 |
 | `numline.marksDrop` | effects | `numline.marksDrop` | 606 |
+| `numpyramid.timeUp` | effects | `numpyramid.timeUp` | 800 |
 | `numline.wideMiss` | effects | `numline.wideMiss` | 800 |
 | `numpyramid.place` | effects | `numpyramid.place` | 150 |
 | `numpyramid.solve` | effects | `numpyramid.solve` | 992 |

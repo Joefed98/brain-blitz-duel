@@ -5,7 +5,7 @@
 import type { Page } from "playwright";
 
 import { applyOperation, solveTarget, TARGET_OPERATORS } from "../../../src/lib/duel/target";
-import type { NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
+import type { NumberPyramidPuzzleData, NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
 import { numlineShare, numlineValue } from "../../../src/lib/duel/numline";
 
 export type DriveKind = "mid" | "win" | "loss";
@@ -124,7 +124,45 @@ async function ballpark(page: Page, puzzle: PuzzleData, kind: DriveKind): Promis
   if (kind === "mid") await placeAt(page, Math.max(0, Math.min(1, truths[0]![2]! + 0.05)));
 }
 
+/** Integer Pyramid: tap a tray stone showing `value`, then the place `cell` (both trees share these selectors). */
+async function setStone(page: Page, value: number, cell: number): Promise<void> {
+  const tile = await page.evaluate((v) => {
+    const t = [...document.querySelectorAll<HTMLElement>("[data-game-stage] .pyramid-tray-tile")].find((el) => el.textContent?.trim() === String(v) && !el.classList.contains("opacity-30"));
+    if (!t) return null;
+    const r = t.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, value);
+  if (!tile) return;
+  await page.mouse.click(tile.x, tile.y);
+  await page.waitForTimeout(120);
+  const at = await page.evaluate((c) => {
+    const els = [...document.querySelectorAll<HTMLElement>(`[data-game-stage] [data-np-cell="${c}"]`)];
+    const el = els[els.length - 1];
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, cell);
+  if (!at) return;
+  await page.mouse.click(at.x, at.y);
+  await page.waitForTimeout(220);
+}
+
+async function pyramid(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<void> {
+  if (puzzle.type !== "numpyramid") return;
+  const p = puzzle as NumberPyramidPuzzleData;
+  const boards = kind === "win" ? p.pyramids.length : 1;
+  for (let i = 0; i < boards; i++) {
+    const b = p.pyramids[i]!;
+    // Bottom row first, so each sum is judged as it is built.
+    const cells = b.givens.map((g, c) => (g == null ? c : -1)).filter((c) => c >= 0).sort((x, y) => y - x);
+    const take = kind === "win" ? cells.length : kind === "loss" ? Math.max(1, cells.length - 3) : Math.min(2, cells.length);
+    for (const c of cells.slice(0, take)) await setStone(page, p.solutions![i]![c]!, c);
+    if (kind === "win" && i < boards - 1) await page.waitForTimeout(1300);
+  }
+}
+
 export const DRIVERS: Record<string, (page: Page, puzzle: PuzzleData, kind: DriveKind) => Promise<void>> = {
   target: exact,
   numline: ballpark,
+  numpyramid: pyramid,
 };

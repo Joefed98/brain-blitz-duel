@@ -26,6 +26,9 @@
 [data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-action]:disabled {
   color: var(--jz-text-3) !important;
 }
+/* The redesign's keys say their word (the gallery: "Undo", "Reset"), never the surface's glyph in its place. */
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-icon] { -webkit-text-fill-color: currentColor; }
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-icon]::before { content: none; }
 [data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-action][data-ready] {
   background-color: var(--jz-gold) !important;
   color: var(--jz-on-gold) !important;
@@ -40,3 +43,51 @@
   text-underline-offset: 3px;
 }
 
+/*
+ * Integer Pyramid (the gallery's round 5): cut stone blocks. A given stone is a darker, framed block; a stone you set is
+ * pale limestone; an empty place a sunk socket; the tray's stones are the same limestone at the bottom row's size. A
+ * right sum shows a gold seam under its stone, a wrong one a red crack; a decoy set in carries a red cross. Display only.
+ */
+:is(#np-redesign, [data-np-redesign]) .np-art .np-stone { border-radius: 8px; font-family: var(--jz-font); font-weight: 800; font-stretch: 112%; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-given {
+  color: #1d170d;
+  background: linear-gradient(170deg, #c9bfa6 0%, #ab9d7d 45%, #8d7f60 80%, #a3957a 100%);
+  box-shadow: inset 0 2px 0 #ddd3bd, inset 0 -4px 0 #6c5d40, 0 4px 0 #2c2518, 0 7px 12px #0008;
+}
+:is(#np-redesign, [data-np-redesign]) .np-art .np-given::before { content: ""; position: absolute; inset: 5px; border-radius: 5px; border: 1px solid #6c5d4066; pointer-events: none; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-socket { background: #0b1020; box-shadow: inset 0 3px 8px #000d, inset 0 0 0 1px #26324f; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-block {
+  border-radius: 8px;
+  padding-top: 0;
+  color: #2b2316;
+  background: linear-gradient(170deg, #efe6cf 0%, #d7c9a6 45%, #b9a77f 80%, #cdbd95 100%) !important;
+  box-shadow: inset 0 2px 0 #fbf5e4, inset 0 -4px 0 #8f7c55, 0 4px 0 #3a3122, 0 7px 12px #0008;
+}
+:is(#np-redesign, [data-np-redesign]) .np-art .np-seam { stroke: #f2d58e; stroke-width: 5; opacity: 1; filter: drop-shadow(0 0 4px #e2c07a); animation: np-seam-in-full 260ms ease-out both; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-crack { stroke: #ff5a6e; stroke-width: 3; }
+@keyframes np-seam-in-full { from { opacity: 0; } to { opacity: 1; } }
+:is(#np-redesign, [data-np-redesign]) .np-x {
+  position: absolute; top: -9px; right: -9px; z-index: 7; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--jz-loss); color: #fff; font-size: 12px; font-weight: 900; line-height: 1;
+}
+:is(#np-redesign, [data-np-redesign]) [data-np-cell][data-np-picked] { outline: 3px solid var(--jz-cyan); outline-offset: 2px; }
+[data-puzzle-surface] :is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose,
+:is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose,
+:is(#np-redesign, [data-np-redesign]) ~ .np-ghost,
+:is(#np-redesign, [data-np-redesign]) .np-ghost {
+  border-radius: 8px;
+  font-weight: 800 !important;
+  color: #2b2316 !important;
+  background: linear-gradient(170deg, #efe6cf, #c9b98f) !important;
+  box-shadow: inset 0 -3px 0 #8f7c55, 0 3px 0 #3a3122 !important;
+}
+[data-puzzle-surface] :is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose.np-picked,
+:is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose.np-picked {
+  transform: translateY(-4px);
+  outline: 3px solid var(--jz-cyan);
+  outline-offset: 2px;
+}
+:is(#np-redesign, [data-np-redesign]) .np-plinth { display: none; }
+@media (prefers-reduced-motion: reduce) { :is(#np-redesign, [data-np-redesign]) .np-art .np-seam { animation: none; } }
+/* The pyramid keeps its full height (the stage box would shrink and let the tray ride over the bottom row). */
+:is(#np-redesign, [data-np-redesign]) .nov-stage { flex: none; }
