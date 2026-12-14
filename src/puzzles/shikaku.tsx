@@ -33,6 +33,7 @@ import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 export const SHIKAKU_JEWELS = ["sapphire", "emerald", "amber", "ruby"] as const;
 import { LiveSummary, SummaryItem } from "@/components/puzzles/batchP/LiveSummary";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { LogicDock } from "@/components/puzzles/LogicDock";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -360,6 +361,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const [bad, setBad] = useState<{ rect: ShikakuRect; key: number } | null>(null);
   const [leaving, setLeaving] = useState<{ rect: ShikakuRect; key: number } | null>(null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  /** The cards before each change (a card laid, one taken off, a reset), newest last; device memory only. */
+  const [history, setHistory] = useState<ShikakuRect[][]>([]);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const burstRef = useRef<HTMLSpanElement | null>(null);
   const placedFx = useRef<ShikakuRect | null>(null);
@@ -464,6 +467,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       if (a === b && existing >= 0) {
         soundCue("shikaku.remove");
         setLeaving((l) => ({ rect: rects[existing]!, key: (l?.key ?? 0) + 1 }));
+        setHistory((h) => [...h, rects]);
         setRects((current) => current.filter((_, i) => i !== existing));
         return;
       }
@@ -475,9 +479,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       }
       soundCue("shikaku.place");
       placedFx.current = rect;
+      setHistory((h) => [...h, rects]);
       setRects((current) => [...current, rect]);
     },
   });
+
+  // Undo and Reset (the gallery's dock): each changes the cards exactly as taps do (a card laid again or taken off),
+  // so the drafts and the answer are what the same taps would send.
+  const canUndo = active && !submitted.current && history.length > 0;
+  const canReset = active && !submitted.current && rects.length > 0;
+  const undo = () => {
+    if (!canUndo) return;
+    soundCue("shikaku.undoCard");
+    const back = history[history.length - 1]!;
+    const gone = rects.find((r) => !back.some((b) => b.r0 === r.r0 && b.c0 === r.c0 && b.r1 === r.r1 && b.c1 === r.c1));
+    if (gone) setLeaving((l) => ({ rect: gone, key: (l?.key ?? 0) + 1 }));
+    // A card taken off and now laid again drops in as a laid card does.
+    const back1 = back.find((b) => !rects.some((r) => b.r0 === r.r0 && b.c0 === r.c0 && b.r1 === r.r1 && b.c1 === r.c1));
+    if (back1) placedFx.current = back1;
+    setHistory((h) => h.slice(0, -1));
+    setRects(back);
+  };
+  const reset = () => {
+    if (!canReset) return;
+    soundCue("shikaku.resetTable");
+    gameFx("tap", boardRef.current, { silent: true });
+    setHistory((h) => [...h, rects]);
+    setRects([]);
+  };
 
   if (!data) return null;
   const shownRows = turn ? size : height;
@@ -491,6 +520,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           ref={boardRef}
           className="shk-fit shk-table"
           data-shk-gold={solved || finish === "win" ? "" : undefined}
+          data-shk-summary={figureShown ? undefined : ""}
           style={{ "--board-aspect": shownRows / shownCols } as CSSProperties}
         >
           <Board
@@ -506,16 +536,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             leaving={leaving?.rect ?? null}
           />
           <span ref={burstRef} aria-hidden="true" className="shk-burst" />
+          {finish === "win" ? (
+            <span className="shk-banner" data-shk-banner="win" aria-hidden="true">
+              Grid cleared
+            </span>
+          ) : finish === "loss" ? (
+            <span className="shk-banner" data-shk-banner="loss" aria-hidden="true">
+              Time
+              <small>The gaps, outlined</small>
+            </span>
+          ) : null}
         </div>
-        <LiveSummary
-          inArena
-          className="logic-status"
-          items={[
-            <SummaryItem key="rects" label="Rectangles" value={`${rects.length} / ${clues.length}`} />,
-            figureShown ? null : <SummaryItem key="covered" label="Covered" value={`${coveredNow} / ${cells}`} />,
-          ]}
-        />
+        {figureShown ? null : (
+          <LiveSummary inArena className="logic-status" items={[<SummaryItem key="covered" label="Covered" value={`${coveredNow} / ${cells}`} />]} />
+        )}
       </div>
+      <LogicDock game="shikaku" canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} middle={`Rectangles ${rects.length} / ${clues.length}`} />
     </div>
   );
 }

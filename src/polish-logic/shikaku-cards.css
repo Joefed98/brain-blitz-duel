@@ -23,7 +23,7 @@
   --shk-gold-mid: #F4D98E; /* design-lint-ignore */
   --shk-gold-foot: #E2C07A; /* design-lint-ignore */
   --shk-gold-trim: #B8892E; /* design-lint-ignore */
-  --shk-gold-ink: #7A5A1C; /* design-lint-ignore */
+  --shk-gold-ink: #B8892E; /* design-lint-ignore: the mockup draws a gold card's size in its trim gold */
   --shk-ink: var(--jz-navy);
   position: relative;
   background: transparent;
@@ -39,9 +39,72 @@
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--category-logic) 45%, transparent), 0 10px 24px rgb(0 0 0 / 0.4); /* design-lint-ignore */
   flex: none;
 }
-/* --board-aspect is the drawn rows ÷ columns; 12 px of rim each way, 28 px for the summary line. */
+/* --board-aspect is the drawn rows ÷ columns; 12 px of rim each way, 28 px for the summary line when it shows. The
+   mockup's board runs to 8 px from the screen's sides (4 px past the arena's own margin each side). */
 .shk-fit {
-  width: min(100cqw, calc((100cqh - 40px) / var(--board-aspect, 1) + 12px));
+  width: min(calc(100cqw + 8px), calc((100cqh - 12px) / var(--board-aspect, 1) + 12px));
+}
+.shk-fit[data-shk-summary] {
+  width: min(calc(100cqw + 8px), calc((100cqh - 40px) / var(--board-aspect, 1) + 12px));
+}
+/* The mockup's soft lamp from above, over the squares and under the cards and numbers (they stack above it). */
+.shk-table::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 4px;
+  background: radial-gradient(90% 90% at 50% 0%, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0)); /* design-lint-ignore: game art (the lamp) */
+  pointer-events: none;
+}
+/* No plate behind the table (the mockup's board stands on the screen's gradient); the tray keeps its box for the frame. */
+[data-puzzle-surface="shikaku"] [data-game-tray][data-placed] {
+  background: none;
+  box-shadow: none;
+}
+
+/* The finish banners laid over the board (the mockup's "Grid cleared" and "Time"). */
+.shk-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-family: var(--jz-font, inherit);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+  animation: shk-banner-in 300ms ease-out 560ms both;
+}
+.shk-banner > small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+.shk-banner[data-shk-banner="win"] {
+  background: linear-gradient(180deg, #FFF3CF, #E2C07A); /* design-lint-ignore: game art (the mockup's gold plate) */
+  color: #2A1D05; /* design-lint-ignore: game art (the mockup's ink on gold) */
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
+}
+.shk-banner[data-shk-banner="loss"] {
+  background: rgb(20 8 14 / 0.92); /* design-lint-ignore: game art (the mockup's dark plate) */
+  color: var(--jz-loss);
+  border: 2px solid var(--jz-loss);
+  animation-delay: 420ms;
+}
+.shk-banner[data-shk-banner="loss"] > small {
+  color: #FFD0D6; /* design-lint-ignore: game art */
+}
+@keyframes shk-banner-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 .shk-burst {
   position: absolute;
@@ -104,8 +167,8 @@
   position: absolute;
   left: 8px;
   top: 8px;
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   background: var(--shk-trim);
   transform: rotate(45deg) scale(0.8, 1.1);
 }
@@ -154,6 +217,10 @@
 }
 .shk-board > .shikaku-clue > span {
   font-size: inherit;
+}
+.shk-board > .shikaku-clue,
+.shk-board > .shikaku-clue > span {
+  text-shadow: none;
 }
 .shk-board > .shikaku-clue[data-trim] {
   color: var(--shk-trim);
@@ -248,4 +315,5 @@
   .shk-board[data-shk-finish="win"] > .shikaku-clue[data-trim],
   .shk-board[data-shk-finish="win"] > .shk-card > .shk-pip { transition-delay: 0ms; }
   .shk-board > .shikaku-sq[data-gap]::after { animation: shk-gap-in 120ms ease-out both; }
+  .shk-banner { animation: shk-banner-in 120ms ease-out both; }
 }

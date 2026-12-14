@@ -1035,6 +1035,8 @@ safe.drumLock,Safe Cracker,"Safe Cracker: The opening: one click per drum, stagg
 music.safe,Safe Cracker,Safe Cracker round bed: music_logic_2 (logic bed shared with other games),,loop,recorded sound,music_logic_2 (shared),60000,music,music_logic_safe,
 shikaku.cardsGold,Shikaku,The round is won on the board: every card turns gold [logic-redesign-shikaku.md],,5–40 (per move),recorded sound,shikaku.cardsGold,1100,game event,shikaku.cardsGold,
 shikaku.gapsShown,Shikaku,The buzzer with squares still uncovered [logic-redesign-shikaku.md],,5–40 (per move),recorded sound,shikaku.gapsShown,360,game event,shikaku.gapsShown,
+shikaku.undoCard,Shikaku,Undo in the dock (the mockup pass) [logic-redesign-shikaku.md],,5–40 (per move),recorded sound,shikaku.undoCard,180,game event,shikaku.undoCard,
+shikaku.resetTable,Shikaku,Reset in the dock [logic-redesign-shikaku.md],,5–40 (per move),recorded sound,shikaku.resetTable,150,fail sting,shikaku.resetTable,
 shikaku.place,Shikaku,A rectangle is accepted [logic.md],,5–40 (per move),recorded sound,shikaku.place,220,UI tap,shikaku.place,
 shikaku.remove,Shikaku,A rectangle is tapped away [logic.md],,5–40 (per move),recorded sound,shikaku.remove,180,game event,shikaku.remove,
 shikaku.solve,Shikaku,Every square is covered by a valid rectangle [logic.md],,0–1,recorded sound,shikaku.solve,1100,success sting,shikaku.solve,public/sounds/shikaku.solve.mp3 (from done.glowSweep.mp3)

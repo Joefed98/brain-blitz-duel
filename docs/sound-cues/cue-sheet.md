@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1015 | 1052 |
+| game event | 37 | 0 | 1016 | 1053 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 78 | 81 |
+| fail sting | 3 | 0 | 79 | 82 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1646 | 1850 |
+| **all** | 203 | 1 | 1648 | 1852 |
 
 ## Silent and placeholder cues
 
@@ -1993,6 +1993,8 @@ Grouped by game or screen.
 |---|---|---|---|---|---|---|---|---|
 | `shikaku.cardsGold` | The round is won on the board: every card turns gold [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.cardsGold` | 1100 | game event | `shikaku.cardsGold` |
 | `shikaku.gapsShown` | The buzzer with squares still uncovered [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.gapsShown` | 360 | game event | `shikaku.gapsShown` |
+| `shikaku.undoCard` | Undo in the dock (the mockup pass) [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.undoCard` | 180 | game event | `shikaku.undoCard` |
+| `shikaku.resetTable` | Reset in the dock [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.resetTable` | 150 | fail sting | `shikaku.resetTable` |
 | `shikaku.place` | A rectangle is accepted [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.place` | 220 | UI tap | `shikaku.place` |
 | `shikaku.remove` | A rectangle is tapped away [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.remove` | 180 | game event | `shikaku.remove` |
 | `shikaku.solve` | Every square is covered by a valid rectangle [logic.md] |  | 0–1 | recorded sound | `shikaku.solve` | 1100 | success sting | `shikaku.solve` |
@@ -3891,6 +3893,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shikaku.invalid` | effects | `shikaku.invalid` | 138 |
 | `shikaku.cardsGold` | effects | `shikaku.cardsGold` | 988 |
 | `shikaku.gapsShown` | effects | `shikaku.gapsShown` | 388 |
+| `shikaku.undoCard` | effects | `shikaku.undoCard` | 108 |
+| `shikaku.resetTable` | effects | `shikaku.resetTable` | 388 |
 | `lightup.clash` | effects | `lightup.clash` | 288 |
 | `lightup.wallMet` | effects | `lightup.wallMet` | 138 |
 | `lightup.dark` | effects | `lightup.dark` | 388 |

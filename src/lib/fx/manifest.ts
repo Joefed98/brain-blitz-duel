@@ -878,6 +878,9 @@ const ENTRIES = {
   // buzzer's gaps outlined, each on a library recording until Joe's file arrives.
   "shikaku.cardsGold": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/pairmatch.cardWave.mp3", volume: 0.5 },
   "shikaku.gapsShown": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },
+  // The mockup pass (14 Dec 2026): Undo and Reset in the dock, on Loopline's recordings until Joe's files arrive.
+  "shikaku.undoCard": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/fences.undo.mp3", volume: 0.4 },
+  "shikaku.resetTable": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.reset.mp3", volume: 0.45 },
   "lightup.clash": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/lightup.clash.mp3", volume: 0.55 },
   "lightup.wallMet": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/lightup.wallMet.mp3", volume: 0.4, gapMs: 60 },
   "lightup.dark": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },
