@@ -474,6 +474,7 @@ const ENTRIES = {
   "word.boardWin": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3" },
   "word.boardMiss": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3", volume: 0.7 },
   "word.boardLoss": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/unblock.blocked.mp3" },
+  "wordslide.drumClick": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3", volume: 0.7 },
   "numline.place": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.line": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },

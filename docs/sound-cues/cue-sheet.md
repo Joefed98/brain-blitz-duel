@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 988 | 1025 |
+| game event | 37 | 0 | 989 | 1026 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1615 | 1819 |
+| **all** | 203 | 1 | 1616 | 1820 |
 
 ## Silent and placeholder cues
 
@@ -1315,6 +1315,7 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pz_padlock` | Slider: A row locks as a word [core.md] |  | 5 | recorded sound | `pz_padlock` | 450 | game event | `pz_padlock` |
+| `wordslide.drumClick` | Slider [word-redesign.md] |  | 5–40 (per move) | recorded sound | `wordslide.drumClick` | 200 | game event | `wordslide.drumClick` |
 | `wordslide.finish` | Slider: All five rows read as words (the solve moment). The padlocks click shut down the rows in a cascade (drawn shut from then on), each row glowing as its lock closes. [word.md] |  | 0–1 | recorded sound | `wordslide.finish` | 1140 | success sting | `wordslide.finish` |
 | `wordslide.slide` | Slider: A row or column slid: a short tile rattle (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordslide.slide` | 150 | game event | `wordslide.slide` |
 | `wordslide.word` | Slider: A row becomes a word: a bright two-note (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordslide.word` | 360 | game event | `wordslide.word` |
@@ -3537,6 +3538,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `word.boardWin` | effects | `word.boardWin` | 1000 |
 | `word.boardMiss` | effects | `word.boardMiss` | 160 |
 | `word.boardLoss` | effects | `word.boardLoss` | 108 |
+| `wordslide.drumClick` | effects | `wordslide.drumClick` | 201 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |

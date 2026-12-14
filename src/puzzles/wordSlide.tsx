@@ -40,6 +40,8 @@ import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/F
 import { prefersReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { goldFlip, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
+import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
@@ -96,14 +98,33 @@ export function Board({
       style={{ gridTemplateColumns: `repeat(${slideGridSide(grid)}, ${cellCss(cell)})`, gap: GAP, ...(onPointerDown ? NO_SCROLL_STYLE : {}) }}
       aria-label={`${gameDisplayName("wordslide")} board`}
       data-slide-swap-row={swapRow ?? undefined}
+      data-cryptex=""
     >
+      {/* The redesign (Joe's Word gallery, 14 Dec 2026): every row is a cryptex drum, a dark cylinder held in brass rings,
+          drawn behind its row's tiles (display only; the tiles keep their size, place and swipe areas). */}
+      {Array.from({ length: slideGridSide(grid) }, (_, row) => (
+        <span
+          key={`drum-${row}`}
+          aria-hidden="true"
+          data-drum={row}
+          data-drum-state={locked?.has(row) || shut ? "locked" : good.has(row) ? "word" : undefined}
+          className="slide-drum"
+          style={{ gridRow: row + 1, gridColumn: "1 / -1" }}
+        >
+          {/* The next letters round the drum, turning away at each end (the row's wrap: its last letter comes round on the
+              left, its first on the right). */}
+          <span className="slide-drum-ghost" data-end="left">{grid[row * slideGridSide(grid) + slideGridSide(grid) - 1]}</span>
+          <span className="slide-drum-ghost" data-end="right">{grid[row * slideGridSide(grid)]}</span>
+        </span>
+      ))}
       {grid.map((letter, i) => {
         const row = Math.floor(i / slideGridSide(grid));
         const tone = locked?.has(row)
           ? "border-primary bg-opponent/15"
           : good.has(row) ? "border-opponent bg-opponent/15" : "border-transparent bg-background/40";
         const swappable = swapRow === row;
-        const waTone = swappable && picked === i % slideGridSide(grid) ? "sapphire" : locked?.has(row) || shut ? "gold" : good.has(row) ? "teal" : "black";
+        // The redesign: a row that reads a word clicks gold (was teal); a locked row shows it by its shut padlock.
+        const waTone = swappable && picked === i % slideGridSide(grid) ? "sapphire" : locked?.has(row) || shut || good.has(row) ? "gold" : "black";
         return (
           <span
             key={i}
@@ -113,7 +134,7 @@ export function Board({
             data-wa="tile"
             data-wa-tone={waTone}
              className={`word-letter-tile flex items-center justify-center rounded-lg border-2 font-display font-bold text-foreground ${tone}`}
-            style={{ height: cell, fontSize: cellFont(cell, 0.5) }}
+            style={{ height: cell, fontSize: cellFont(cell, 0.5), gridRow: row + 1, gridColumn: (i % slideGridSide(grid)) + 1 }}
           >
             {letter}
           </span>
@@ -332,6 +353,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   // All five rows are words: the padlocks click shut down the rows in a cascade (display only).
   useWordFinish(finished, () => {
+    // The redesign: on the puzzle frame the board's own finish clicks each drum gold in turn (useWordBoardFinish).
+    if (frameFinishes()) return;
     wordCue("wordslide.finish");
     const steps: FinishStep[] = [];
     for (let row = 0; row < wordSlideSize(data); row++) {
@@ -351,6 +374,31 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         steps.push({ el: board.current?.querySelector(`[data-cell="${row * wordSlideSize(data) + col}"]`), keyframes: goldFlip("X"), delay: row * 150 + col * 35, duration: 460 });
     }
     return playFinish(steps);
+  });
+
+  // The redesign: moves are the frame's big figure, par beside it at the same size (Joe's Word gallery). Display only.
+  const figureShown = useFrameFigure(
+    data && replay ? { label: "Moves", value: replay.moves, ...(parOn ? { of: sliderParLine(data).full, unit: "par" } : {}), ...(parOn && !withinPar ? { tone: "warn" as const } : {}) } : null,
+  );
+  // A row that starts reading as a word clicks: its drum's brass rings flash gold with a click (display only).
+  const goodKey = rowWords.map((w) => (verdicts[w] === true ? 1 : 0)).join("");
+  const goodBefore = useRef(goodKey);
+  useEffect(() => {
+    const before = goodBefore.current;
+    goodBefore.current = goodKey;
+    if (locked || submitted.current) return;
+    for (let row = 0; row < goodKey.length; row++)
+      if (goodKey[row] === "1" && before[row] !== "1") wordFx("match", board.current?.querySelector(`[data-drum="${row}"]`), "wordslide.drumClick", { noHaptic: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goodKey]);
+  // The finish on the board: a win clicks each drum gold, top to bottom; at the buzzer the rows not reading words are
+  // marked in the loss colour, row by row.
+  const rowEls = (row: number) => [board.current?.querySelector(`[data-drum="${row}"]`), ...Array.from({ length: wordSlideSize(data) }, (_, c) => board.current?.querySelector(`[data-cell="${row * wordSlideSize(data) + c}"]`))];
+  const latestGood = useRef(goodKey);
+  latestGood.current = goodKey;
+  useWordBoardFinish({
+    win: () => wsRows(wordSlideSize(data)).map((_, row) => rowEls(row)),
+    loss: () => wsRows(wordSlideSize(data)).flatMap((_, row) => (latestGood.current[row] === "1" ? [] : [rowEls(row)])),
   });
 
   // Desktop keys: Z or Backspace = Undo, R = Reset.
@@ -449,8 +497,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
           items={[
             { id: "words", label: "Words", value: `${good.size} / ${wsRows(wordSlideSize(data)).length}` },
             { id: "locked", label: "Locked", value: lockedRows.size },
-            { id: "moves", label: "Moves", value: replay.moves },
-            parOn ? { id: "par", label: "Par", value: data ? sliderParLine(data).full : undefined, tone: withinPar ? "gold" : "warn" } : null,
+            figureShown ? null : { id: "moves", label: "Moves", value: replay.moves },
+            parOn && !figureShown ? { id: "par", label: "Par", value: data ? sliderParLine(data).full : undefined, tone: withinPar ? "gold" : "warn" } : null,
           ]}
         />
       </div>
