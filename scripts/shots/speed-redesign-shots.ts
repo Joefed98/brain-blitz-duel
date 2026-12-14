@@ -531,7 +531,7 @@ async function open(game: string, pub: unknown, w: number, h: number): Promise<{
     { name: `${w}x${h}`, w, h, scale: 2 },
     async (ctx) => {
       // Pull!'s first-person 3D view (the engine's switch, for this run only; the full tier, as a phone's GPU draws it).
-      if (AFTER && game === "clayshoot") await ctx.addInitScript("window.__DUELZ_3D__=['clayshoot']; window.__DUELZ_3D_FULL__=true;");
+      if (AFTER && game === "clayshoot" && !args.includes("--2d")) await ctx.addInitScript("window.__DUELZ_3D__=['clayshoot']; window.__DUELZ_3D_FULL__=true;");
       await ctx.addInitScript(
         ([g, p]) => {
           let held: { puzzles?: Record<string, unknown> } | undefined;
@@ -570,7 +570,7 @@ for (const game of GAMES) {
               return JSON.stringify({ slot: l?.getAttribute("data-figure-slot"), hidden: (b as HTMLElement | null)?.hidden, html: b?.outerHTML.slice(0, 300), room: document.querySelector("[data-figure-room]") !== null, rect: b?.getBoundingClientRect(), region: document.querySelector("[data-figure-region], [data-play-region]")?.getBoundingClientRect(), arena: document.querySelector("[data-game-arena]")?.getBoundingClientRect(), kids: Array.from(document.querySelector("[data-game-stage] [data-stage-column]")?.children ?? []).map((k) => [k.tagName, k.className.toString().slice(0, 40), Math.round(k.getBoundingClientRect().top), Math.round(k.getBoundingClientRect().bottom)]), placed: (() => { const e = document.querySelector("[data-frame-placed], [data-frame-pending]"); return e ? [e.getAttribute("data-frame-placed"), Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().bottom)] : null; })(), wrap: (() => { const e = document.querySelector("[data-flash-v9], [data-polish=numhunt]"); return e ? [Math.round(e.getBoundingClientRect().top), Math.round(e.getBoundingClientRect().bottom), getComputedStyle(e).paddingTop] : null; })(), layoutAttrs: Array.from(l?.attributes ?? []).map((a) => a.name + "=" + a.value) });
             }),
           );
-        await page.screenshot({ path: `${OUT}/${game}-${scene.name}-${w}x${h}-${TAG}.png` });
+        await page.screenshot({ path: `${OUT}/${game}-${scene.name}-${w}x${h}-${TAG}${args.includes("--2d") ? "-2d" : ""}.png` });
         await close();
         console.log(`${game} ${scene.name} ${w}x${h}`);
       } catch (e) {

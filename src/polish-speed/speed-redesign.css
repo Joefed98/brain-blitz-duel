@@ -348,9 +348,11 @@
 /* ---------------------------------------------------------------- Pull! */
 /* clayRev 13 (14 Dec 2026, Joe's gallery round 4): the count big on the sky, the double-barrelled gun low in the frame, the
    two shells bottom left, the swipe-down cue (both barrels spent) and the 0.6 s reload ring on the gun. */
-.clay-figure { position: absolute; top: 6px; left: 12px; display: flex; align-items: flex-end; gap: 8px; pointer-events: none; z-index: 2; }
-.clay-figure-num { font: 900 40px / 42px var(--jz-font); font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
-.clay-figure-unit { font: 700 15px / 20px var(--jz-font); color: #fff; white-space: nowrap; padding-bottom: 5px; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7); }
+.clay-figure { position: absolute; top: 4px; left: 16px; right: 16px; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 2; }
+.clay-figure-row { display: flex; align-items: flex-end; gap: 8px; }
+.clay-figure-num { font: 900 52px / 54px var(--jz-font); font-stretch: 125%; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
+.clay-figure-unit { font: 800 20px / 22px var(--jz-font); color: #fff; white-space: nowrap; padding-bottom: 8px; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
+.clay-figure-level { font: 700 13px / 16px var(--jz-font); color: #fff; white-space: nowrap; min-height: 16px; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
 .clay-gun { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .clay-gun.is-kick { animation: clay-kick 180ms ease-out both; }
 @keyframes clay-kick { 0% { transform: translateY(6px) scale(1.01); } 100% { transform: none; } }

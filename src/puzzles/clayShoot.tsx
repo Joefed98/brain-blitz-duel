@@ -83,6 +83,9 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("pull"));
 
+/** clayRev 13's line under the clay count (Joe's gallery #718 round 4): what the level throws. */
+const CLAY_LEVEL_LINE: Record<string, string> = { easy: "Singles", normal: "Pairs", hard: "Pairs and birds", expert: "Crossing pairs, birds, gold" };
+
 const GAME_ROOT_STYLE = { ...NO_SCROLL_STYLE, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" } as const;
 
 /**
@@ -556,7 +559,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </>
       )}
       {/* The sky at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; clayTapWorld maps through this box). */}
-      <ArcadeArenaSlot width={CLAY_W} height={clayWorldHFor(data?.clayRev)} scene={three.shown ? clay3dArenaScene : clayArenaScene} sceneKey={three.shown ? "3d" : skyReady ? "sky" : "drawn"}>
+      <ArcadeArenaSlot width={CLAY_W} height={clayWorldHFor(data?.clayRev)} scene={barrel ? clay3dArenaScene : clayArenaScene} sceneKey={barrel ? "range" : skyReady ? "sky" : "drawn"}>
       <div
         ref={board}
         data-play-area
@@ -602,10 +605,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           <>
             {/* The one big live figure, on the sky (the gallery's round 4). */}
             <div data-clay-figure="" className="clay-figure">
-              <span className="clay-figure-num">{hud.hits}</span>
-              <span className="clay-figure-unit">of {clayTotal} clays</span>
+              <div className="clay-figure-row">
+                <span className="clay-figure-num">{hud.hits}</span>
+                <span className="clay-figure-unit">of {clayTotal} clays</span>
+              </div>
+              <span className="clay-figure-level">{CLAY_LEVEL_LINE[puzzleLevel(data)] ?? ""}</span>
             </div>
-            {three.shown ? null : <ClayGun width={gun.w} height={gun.h} open={gun.reloadFrom >= 0} kick={gun.kick} />}
+            <ClayGun width={gun.w} height={gun.h} open={gun.reloadFrom >= 0} kick={gun.kick} />
             <div data-clay-shells={gun.sh} className="clay-shells">
               {Array.from({ length: CLAY_SHELLS }, (_, i) => <ClayShell key={i} full={i < gun.sh && gun.reloadFrom < 0} />)}
               <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
