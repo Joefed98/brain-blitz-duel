@@ -96,6 +96,8 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "alleyroll",
   "bintoss",
   "bullseye",
+  // Joe's decision (14 Dec 2026, the Word redesign): Cryptogrid leaves the app; stored rounds replay and grade as before.
+  "codeword",
 ]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
