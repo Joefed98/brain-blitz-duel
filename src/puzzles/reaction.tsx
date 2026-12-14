@@ -584,7 +584,7 @@ function FlashGalleryArena({
   useFrameFigure(
     finish === "win"
       ? { value: hits.length, label: "Golds", of: times.length, unit: "golds" }
-      : { value: average ?? "—", label: "Average", unit: "ms avg" },
+      : { value: average ?? "—", unit: "ms avg" },
   );
   useBoardFinish({
     // The lightning (or the freeze) is the finish: no shared tally drawn after it.
@@ -619,6 +619,11 @@ function FlashGalleryArena({
   const trap = !live && !finish ? decoyKind : null;
   return (
     <div data-polish="reaction" data-flash-v9="" data-stage-column="3" className="flash9 relative flex min-h-0 flex-1 flex-col">
+      <span aria-hidden="true" className="flash9-pips" data-hidden={finish ? "" : undefined}>
+        {times.map((v, i) => (
+          <i key={i} data-on={v !== null && v < REACTION_MISS_MS ? "" : undefined} data-miss={v !== null && v >= REACTION_MISS_MS ? "" : undefined} />
+        ))}
+      </span>
       <button
         type="button"
         aria-label="Reaction area"
@@ -637,13 +642,6 @@ function FlashGalleryArena({
         className="flash-arena flash9-stage relative flex min-h-64 w-full flex-1 flex-col items-center justify-center overflow-hidden"
       >
         <span aria-hidden="true" className="flash9-rays" />
-        {!finish ? (
-          <span aria-hidden="true" className="flash9-pips">
-            {times.map((v, i) => (
-              <i key={i} data-on={v !== null && v < REACTION_MISS_MS ? "" : undefined} data-miss={v !== null && v >= REACTION_MISS_MS ? "" : undefined} />
-            ))}
-          </span>
-        ) : null}
         {ripple && <span key={ripple.id} aria-hidden="true" className="reaction-tap-ripple" style={{ left: ripple.x, top: ripple.y }} onAnimationEnd={() => setRipple(null)} />}
         <span className="flash9-center">
           {trap === "word" ? (
