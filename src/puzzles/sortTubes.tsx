@@ -105,7 +105,8 @@ export function Tubes({
   const ballSize = compact ? 9 : 11;
   // A level's board (the Logic overhaul's levels): 6, 10 or 12 flasks of 4–7 layers; today's 10 of 5 in two rows of five.
   const capacity = tubesCapacity(tubes);
-  const across = tubes.length <= 6 ? 3 : tubes.length <= 10 ? 5 : 6;
+  // The live rack (the mockup pass, 14 Dec 2026): six flasks or fewer stand on one shelf; the reveal keeps two rows of three.
+  const across = tubes.length <= 6 ? (compact ? 3 : tubes.length) : tubes.length <= 10 ? 5 : 6;
   const rows = Math.ceil(tubes.length / across);
   let corkOrder = 0;
   return (
@@ -313,6 +314,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const replay = useMemo(() => play(moves), [start, moves, logged, pourLimit]);
   const solving = useSolveFx("tubes", isTubes && replay.solved);
+  // Flasks holding more than one colour (the buzzer's plaque counts them; the loss clouds each over).
+  const unsortedCount = replay.tubes.filter((tube) => new Set(tube).size > 1).length;
   // The solve: each cork glints as it pops in turn (logic.css logic-cork-pop, 80 ms apart), a very soft ting each.
   const glintCount = replay.sorted;
   useEffect(() => {
@@ -327,7 +330,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const figureShown = useFrameFigure(
     isTubes
       ? pourLimit !== null
-        ? { label: "Pours", value: Math.min(replay.moves, pourLimit), of: pourLimit, ...(replay.outOfPours || replay.moves >= pourLimit - 2 ? { tone: "warn" as const } : {}) }
+        ? {
+            label: "Pours",
+            value: Math.min(replay.moves, pourLimit),
+            of: pourLimit,
+            // The par beside the pours, as the signed-off mockup's chips (display only).
+            ...(usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? { sub: `Par ${puzzle.par}` } : {}),
+            ...(replay.outOfPours || replay.moves >= pourLimit - 2 ? { tone: "warn" as const } : {}),
+          }
         : { label: "Moves", value: replay.moves }
       : null,
   );
@@ -533,11 +543,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
               : <>moves <span className="text-primary">{replay.moves}</span></>}
           </p>
         )}
-        <div ref={boardRef} className="relative" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
+        <div ref={boardRef} className="tubes-rack relative" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
           <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} />
           {outShown ? (
             <div role="status" data-out-of-pours="" className="logic-out-banner">
               Out of pours
+            </div>
+          ) : finish === "loss" ? (
+            // The buzzer's loss (the mockup pass): the same plaque, "Time" and what is left (the mockup's "n flasks unsorted").
+            <div role="status" data-tubes-banner="loss" className="logic-out-banner tubes-time-banner">
+              <b>Time</b>
+              <small>
+                {unsortedCount} {unsortedCount === 1 ? "flask" : "flasks"} unsorted
+              </small>
+            </div>
+          ) : null}
+          {finish === "win" ? (
+            // The win (the mockup pass): a cream plaque over the rack once every flask is corked.
+            <div role="status" data-tubes-banner="win" className="tubes-win-banner">
+              All sorted
             </div>
           ) : null}
         </div>
@@ -546,10 +570,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
           className="logic-status"
           items={[
             // depthRev 1: the par line (sorting in the fewest pours earns the par bonus); the limit stays beside it.
-            // With the big figure showing pours, the summary keeps only par (the figure is never shown twice).
-            figureShown && puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
-              <SummaryItem key="par" label="Par" value={<span data-move-limit={pourLimit ?? undefined}>{puzzle.par}</span>} />
-            ) : figureShown ? null : puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
+            // With the big figure showing pours (and par under it), the summary shows nothing (never a figure twice).
+            figureShown ? null : puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
               <ParMeter key="pours" label="Pours" moves={replay.moves} par={puzzle.par!} limit={pourLimit} out={replay.outOfPours} />
             ) : pourLimit !== null ? (
               <SummaryItem key="pours" label="Pours" value={<span data-move-limit={pourLimit}>{limitText(replay.moves, pourLimit)}</span>} warn={replay.outOfPours} />
@@ -561,21 +583,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
       </div>
 
       {/* Taller than before and raised off the bottom edge (14 Oct 2026), so neither is cut off. */}
-      <div data-game-controls="actions" className="tubes-actions flex shrink-0 justify-center gap-3 px-2">
-        <button
-          type="button"
-          disabled={locked || replay.depth === 0}
-          onClick={undo}
-          className="h-[52px] min-w-[84px] rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
-        >
+      <div data-game-controls="actions" className="tubes-actions flex shrink-0 gap-2 px-3">
+        <button type="button" disabled={locked || replay.depth === 0} onClick={undo} className="tubes-action press">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
           Undo
         </button>
-        <button
-          type="button"
-          disabled={locked || replay.depth === 0}
-          onClick={reset}
-          className="h-[52px] min-w-[84px] rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
-        >
+        <button type="button" disabled={locked || replay.depth === 0} onClick={reset} className="tubes-action press">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
           Reset
         </button>
       </div>
