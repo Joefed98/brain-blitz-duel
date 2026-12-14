@@ -146,6 +146,9 @@ const WB = H - PADS; // the world's bottom edge (the pads sit on the near apron 
 const PXM = W / 15; // pixels per metre on the broadcast camera
 const HURDLES = [13, 21.5, 30, 38.5, 47, 55.5, 64, 72.5, 81, 89.5];
 const RUNNER_X = Math.round(W * 0.34);
+/* The camera's three-quarter slant: a line across the track (a distance line, a hurdle) runs this far right per pixel up
+   the track, so a hurdle's far upright stands right of its near one and its top bar reads as a board across the lane. */
+const SLANT = 0.62;
 
 function el(parent, cls, style = {}, text) {
   const e = document.createElement("div");
@@ -362,7 +365,16 @@ function stadium(ctx, o) {
   }
   // Lane numbers at the start.
   // Distance lines every 10 m across all lanes, numbered on the near apron.
-  const sx = (m) => (m - camX) * PXM;
+  // Screen x of distance m on the track's top line; a point lower down the track sits SLANT px left per px down. The
+  // camera is set so the runner's feet (on his lane) are at RUNNER_X.
+  const footOff = (LANES[MY].y + LANES[MY].h * 0.85 - LANES[0].y) * SLANT;
+  const sx = (m) => (m - camX) * PXM + footOff;
+  const lx = (m, y) => sx(m) - (y - LANES[0].y) * SLANT;
+  const band = (a, b, y0, y1) => {
+    ctx.beginPath();
+    ctx.moveTo(lx(a, y0), y0); ctx.lineTo(lx(b, y0), y0); ctx.lineTo(lx(b, y1), y1); ctx.lineTo(lx(a, y1), y1);
+    ctx.closePath();
+  };
   for (let m = 0; m <= 100; m += 10) {
     const x = sx(m);
     if (x < -20 || x > W + 20) continue;
@@ -370,74 +382,55 @@ function stadium(ctx, o) {
     ctx.lineWidth = m === 100 ? 4 : 1.5;
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
-      const l = LANES[i], lean = (l.y + l.h - LANES[0].y) * 0.18;
-      ctx.moveTo(x - lean + l.h * 0.18, l.y);
+      const l = LANES[i], lean = (l.y + l.h - LANES[0].y) * SLANT;
+      ctx.moveTo(x - lean + l.h * SLANT, l.y);
       ctx.lineTo(x - lean, l.y + l.h);
     }
     ctx.stroke();
   }
   // The gold rhythm trail on the runner's lane (the loss and the reveal's picture), and the dimmed track ahead.
   if (o.trail) for (const [a, b, good] of o.trail) {
-    const x0 = Math.max(0, sx(a)), x1 = Math.min(W, sx(b));
-    if (x1 <= x0) continue;
     ctx.fillStyle = good ? "rgba(242,199,92,0.75)" : "rgba(150,160,190,0.45)";
-    ctx.fillRect(x0, my.y + my.h * 0.62, x1 - x0, my.h * 0.22);
+    band(a, b, my.y + my.h * 0.62, my.y + my.h * 0.84);
+    ctx.fill();
   }
   // The take-off window before the next hurdle: a gold strip on the runner's lane.
   if (o.strip) {
-    const x0 = sx(o.strip[0]), x1 = sx(o.strip[1]);
-    const g = ctx.createLinearGradient(x0, 0, x1, 0);
-    g.addColorStop(0, "rgba(242,199,92,0.15)");
-    g.addColorStop(0.5, "rgba(255,214,120,0.55)");
-    g.addColorStop(1, "rgba(242,199,92,0.15)");
+    const y0 = my.y + my.h * 0.12, y1 = my.y + my.h * 0.9, ym = (y0 + y1) / 2;
+    const g = ctx.createLinearGradient(lx(o.strip[0], ym), 0, lx(o.strip[1], ym), 0);
+    g.addColorStop(0, "rgba(242,199,92,0.12)");
+    g.addColorStop(0.5, "rgba(255,214,120,0.5)");
+    g.addColorStop(1, "rgba(242,199,92,0.12)");
     ctx.fillStyle = g;
-    ctx.fillRect(x0, my.y + my.h * 0.45, x1 - x0, my.h * 0.5);
-    ctx.fillStyle = "rgba(255,236,170,0.9)";
-    ctx.fillRect(x0, my.y + my.h * 0.45, 2, my.h * 0.5);
-    ctx.fillRect(x1 - 2, my.y + my.h * 0.45, 2, my.h * 0.5);
+    band(o.strip[0], o.strip[1], y0, y1);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,236,170,0.9)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(lx(o.strip[0], y0), y0); ctx.lineTo(lx(o.strip[0], y1), y1);
+    ctx.moveTo(lx(o.strip[1], y0), y0); ctx.lineTo(lx(o.strip[1], y1), y1);
+    ctx.stroke();
   }
   if (o.dimFrom != null) {
-    const x = Math.max(0, sx(o.dimFrom));
     ctx.fillStyle = "rgba(4,4,12,0.45)";
-    ctx.fillRect(x, tY, W - x, LANES[7].y + LANES[7].h - tY);
+    band(o.dimFrom, o.dimFrom + 100, tY, LANES[7].y + LANES[7].h);
+    ctx.fill();
   }
-  // Hurdles in every lane (far lanes smaller and dimmer); the runner's knocked ones lie over, red.
+  // Hurdles in every lane, each spanning its lane (far lanes smaller and dimmer); the runner's knocked ones lie over, red.
   for (let hI = 0; hI < HURDLES.length; hI++) {
     for (let i = 0; i < 8; i++) {
-      const l = LANES[i];
-      const lean = (l.y + l.h - LANES[0].y) * 0.18;
-      const x = sx(HURDLES[hI]) - lean + l.h * 0.1;
-      if (x < -30 || x > W + 30) continue;
-      const k = l.h / LANES[MY].h;
-      const hh = CAPT_H * 0.36 * k, ww = CAPT_H * 0.16 * k;
-      const foot = l.y + l.h * 0.82;
       const mine = i === MY;
-      const knocked = mine && (o.knocked || []).includes(hI);
-      ctx.save();
-      ctx.globalAlpha = mine ? 1 : 0.55 + i * 0.04;
-      ctx.translate(x, foot);
-      if (knocked) ctx.rotate(-1.15);
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      if (!knocked) ctx.fillRect(-2, -1, ww + 6, 3);
-      ctx.strokeStyle = "#E8ECF5";
-      ctx.lineWidth = mine ? 2.5 : 1.6;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -hh);
-      ctx.moveTo(ww, 0);
-      ctx.lineTo(ww, -hh);
-      ctx.stroke();
-      ctx.fillStyle = knocked ? "#FF3B5C" : mine && (o.cleared || []).includes(hI) ? "#F2C75C" : "#FFFFFF";
-      const bar = Math.max(2, 4 * k);
-      ctx.fillRect(-2, -hh - bar, ww + 4, bar);
-      ctx.fillStyle = "#111";
-      if (!knocked) for (let s = 0; s < 3; s++) ctx.fillRect(-1 + s * (ww / 2.2), -hh - bar, ww / 6, bar);
-      ctx.restore();
+      hurdle(ctx, sx(HURDLES[hI]), LANES[i], {
+        mine,
+        knocked: mine && (o.knocked || []).includes(hI),
+        cleared: mine && (o.cleared || []).includes(hI),
+        alpha: mine ? 1 : 0.62 + i * 0.045,
+      });
     }
   }
   // The finish: a tape across the runner's lane between two posts (whole, or broken with its ends flying).
   if (o.finish) {
-    const x = sx(100) - (my.y + my.h - LANES[0].y) * 0.18;
+    const x = sx(100) - (my.y + my.h - LANES[0].y) * SLANT;
     const ty = my.y - my.h * 1.2;
     ctx.fillStyle = "#E8ECF5";
     ctx.fillRect(x - 1, ty - 4, 3, my.y + my.h - ty + 4);
@@ -454,7 +447,7 @@ function stadium(ctx, o) {
     // The finish line's chequer on the near apron.
     for (let k = 0; k < 6; k++) for (let j = 0; j < 2; j++) {
       ctx.fillStyle = (k + j) % 2 ? "#fff" : "#111";
-      ctx.fillRect(sx(100) - 6 + j * 6 - 4, WB - 16 + 0 + (k % 2) * 0, 6, 6);
+      ctx.fillRect(lx(100, WB - 16) - 6 + j * 6 - 4, WB - 16, 6, 6);
     }
   }
   // The near apron (in front of lane 8) the pads sit on: a darker tartan with a white kerb.
@@ -469,6 +462,99 @@ function stadium(ctx, o) {
   ctx.fillStyle = v;
   ctx.fillRect(0, TOP, W, H - TOP);
   return { sx, my };
+}
+/* One hurdle across a lane, seen side on with the lanes receding: two silver uprights on the lane's near and far
+   lines, a lit striped top bar between them, L-shaped feet pointing back to the start, a ground rail, and the shadow the
+   floodlights cast forward on the tartan. x is the hurdle's distance line at the screen (metres already mapped). */
+function hurdle(ctx, x, l, o) {
+  const leanAt = (y) => (y - LANES[0].y) * SLANT; // the distance lines' slant
+  const k = l.h / LANES[MY].h;
+  const H = CAPT_H * 0.56 * k; // the hurdle's height (a men's 106 cm hurdle against the Captain)
+  const nearY = l.y + l.h * 0.9, farY = l.y + l.h * 0.12;
+  const nx = x - leanAt(nearY), fx = x - leanAt(farY);
+  if (Math.max(nx, fx) < -40 || Math.min(nx, fx) > W + 40) return;
+  const foot = H * 0.42; // the feet point back towards the start
+  const legW = Math.max(1.6, 3.2 * k), bar = Math.max(3, H * 0.22);
+  ctx.save();
+  ctx.globalAlpha = o.alpha;
+  if (o.knocked) {
+    // Knocked over: lying forward on the track, the bar flat beyond the feet, red, with its uprights tipped.
+    const d = H * 0.85;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.moveTo(fx + 2, farY + 2); ctx.lineTo(fx + d + 4, farY + 2); ctx.lineTo(nx + d + 4, nearY + 3); ctx.lineTo(nx + 2, nearY + 3);
+    ctx.fill();
+    ctx.strokeStyle = "#B9C2D6"; ctx.lineWidth = legW;
+    ctx.beginPath();
+    ctx.moveTo(fx, farY); ctx.lineTo(fx + d, farY - bar * 0.4);
+    ctx.moveTo(nx, nearY); ctx.lineTo(nx + d, nearY - bar * 0.4);
+    ctx.stroke();
+    ctx.fillStyle = "#FF3B5C";
+    ctx.beginPath();
+    ctx.moveTo(fx + d, farY - bar * 1.2); ctx.lineTo(nx + d, nearY - bar * 1.2); ctx.lineTo(nx + d + bar * 0.6, nearY); ctx.lineTo(fx + d + bar * 0.6, farY);
+    ctx.fill();
+    ctx.restore();
+    return;
+  }
+  // The shadow: the floodlights are high behind the camera, so it falls forward and a little down the lane.
+  const sh = H * 0.55;
+  const shg = ctx.createLinearGradient(nx, nearY, nx + sh, nearY);
+  shg.addColorStop(0, "rgba(20,4,0,0.55)");
+  shg.addColorStop(1, "rgba(20,4,0,0.12)");
+  ctx.fillStyle = shg;
+  ctx.beginPath();
+  ctx.moveTo(fx, farY + 1);
+  ctx.lineTo(fx + sh, farY + 2 + 2 * k);
+  ctx.lineTo(nx + sh, nearY + 2 + 2 * k);
+  ctx.lineTo(nx, nearY + 1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = "rgba(20,4,0,0.35)";
+  ctx.beginPath();
+  ctx.ellipse(nx - foot / 2, nearY + 1, foot / 2 + 2, Math.max(1.5, 2.5 * k), 0, 0, Math.PI * 2);
+  ctx.ellipse(fx - foot / 2, farY + 1, foot / 2 + 2, Math.max(1, 2 * k), 0, 0, Math.PI * 2);
+  ctx.fill();
+  // The feet and the ground rail joining their back ends.
+  const metal = (x0, y0, x1, y1, w) => {
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#3A4258"; ctx.lineWidth = w + 1.2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = "#C9D1E2"; ctx.lineWidth = w;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = Math.max(0.6, w * 0.35);
+    ctx.beginPath(); ctx.moveTo(x0 - w * 0.2, y0); ctx.lineTo(x1 - w * 0.2, y1); ctx.stroke();
+  };
+  metal(fx - foot, farY, nx - foot, nearY, legW * 0.8);
+  metal(fx, farY, fx - foot, farY, legW);
+  // The far upright (behind the bar), then the bar, then the near upright and foot in front.
+  metal(fx, farY, fx, farY - H, legW);
+  // The top bar: a board across the lane, lit from above (a bright top edge and a soft bloom), black and white bands.
+  const fT = farY - H, nT = nearY - H;
+  const bandN = 5;
+  ctx.save();
+  if (o.mine) { ctx.shadowColor = o.cleared ? "rgba(255,214,120,0.9)" : "rgba(255,250,230,0.7)"; ctx.shadowBlur = 8 * k; }
+  ctx.fillStyle = o.cleared ? "#F2C75C" : "#F4F6FB";
+  ctx.beginPath();
+  ctx.moveTo(fx - 1, fT - bar); ctx.lineTo(nx - 1, nT - bar); ctx.lineTo(nx - 1, nT); ctx.lineTo(fx - 1, fT);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  for (let b = 1; b < bandN; b += 2) {
+    const t0 = b / bandN, t1 = (b + 1) / bandN;
+    const ax = fx + (nx - fx) * t0, ay = fT + (nT - fT) * t0, bx = fx + (nx - fx) * t1, by = fT + (nT - fT) * t1;
+    ctx.fillStyle = o.cleared ? "#6B4E12" : "#161A26";
+    ctx.beginPath();
+    ctx.moveTo(ax - 1, ay - bar); ctx.lineTo(bx - 1, by - bar); ctx.lineTo(bx - 1, by); ctx.lineTo(ax - 1, ay);
+    ctx.fill();
+  }
+  // The lit top edge and the dark underside.
+  ctx.strokeStyle = "rgba(255,255,255,0.95)"; ctx.lineWidth = Math.max(0.8, 1.4 * k);
+  ctx.beginPath(); ctx.moveTo(fx - 1, fT - bar + 0.5); ctx.lineTo(nx - 1, nT - bar + 0.5); ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,0.45)"; ctx.lineWidth = Math.max(0.8, 1.2 * k);
+  ctx.beginPath(); ctx.moveTo(fx - 1, fT); ctx.lineTo(nx - 1, nT); ctx.stroke();
+  metal(nx, nearY, nx, nT, legW);
+  metal(nx, nearY, nx - foot, nearY, legW);
+  ctx.restore();
 }
 function boardRect() {
   const w = Math.round(W * 0.56), h = Math.round(w * 0.5);
@@ -708,7 +794,7 @@ const FRAMES = [
   { id: "new-race", tag: "New · race", cap: "Racing in rhythm: the crowd streaks past, the next hurdle's take-off window glows gold in his lane, the beat meter all green, the next pad lit and the pressed one sunk.",
     draw: (p) => race(p, { pos: 34.4, blur: true, strip: [38.5 - 2.4, 38.5 - 0.6], cleared: [0, 1, 2], clock: "4.18", metres: "36", hurdles: "3/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, speedLines: true }, pads: { next: "R", down: "L" } }) },
   { id: "new-hurdle", tag: "New · hurdle", cap: "Over a hurdle: the swipe up lifts him clear, the hurdle's top bar turns gold, \"CLEAR\" as a small juice word by it.",
-    draw: (p) => { race(p, { pos: 38.4, blur: true, cleared: [0, 1, 2, 3], clock: "4.39", metres: "38", hurdles: "4/10", beats: "gggggggg", runner: { kind: "run", phase: 0.0, air: CAPT_H * 0.32, speedLines: true }, pads: { swipe: "R" } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 0.4, top: LANES[MY].y - CAPT_H * 0.9 }, "CLEAR"); } },
+    draw: (p) => { race(p, { pos: 39.9, blur: true, cleared: [0, 1, 2, 3], clock: "4.41", metres: "39", hurdles: "4/10", beats: "gggggggg", runner: { kind: "run", phase: 0.25, lean: 0.22, air: CAPT_H * 0.5, speedLines: true }, pads: { swipe: "R" } }); el(p, "juice", { left: RUNNER_X + CAPT_H * 0.4, top: LANES[MY].y - CAPT_H * 0.9 }, "CLEAR"); } },
   { id: "new-stumble", tag: "New · stumble", cap: "A stumble: the same thumb twice. He pitches forward in a puff of tartan, the beat meter's last step red, \"STUMBLE\" small and red; the pads dim for the moment he finds his feet.",
     draw: (p) => { race(p, { pos: 52.6, clock: "6.32", cleared: [0, 1, 2, 3, 4], metres: "52", hurdles: "5/10", beats: "gggggagr", runner: { kind: "run", phase: 0.6, lean: 0.55, dust: true }, pads: { off: true } }); el(p, "juice red", { left: RUNNER_X + CAPT_H * 0.35, top: LANES[MY].y - CAPT_H * 0.95 }, "STUMBLE"); } },
   { id: "win-1-dip", tag: "Win · 1", cap: "Win, in the world: the dip at the line. He leans through the tape, which breaks and flies, the crowd rises with flashes going off, \"DIP!\" small by the line.",

@@ -19,6 +19,24 @@ Open `index.html` in a browser (add `?size=375x667` or `?size=390x844`). `sheet.
   fails on any error, network request, text under 10 px, "…", text cut or clipped by its box or outside its phone, and
   writes `screenshots/hundredmetres-gallery/sprint-<nn>-<frame>-<size>.png` and `sheet.png`.
 
+## Round 2 (Joe, 14 Dec 2026)
+
+Rummy Rush is signed off. Hundred Metres: the hurdles are redrawn, everything else kept.
+
+- Each hurdle spans its lane: two silver uprights standing on the lane's near and far sides (a little in from the lane
+  lines, as a real hurdle is narrower than its lane), joined by a striped top board, with L-shaped feet pointing back to
+  the start and a rail along the ground between them. It is 106 cm against the Captain (0.56 of his height).
+- The top board is lit by the floodlights: a bright top edge and a dark underside, a soft bloom on the runner's own
+  lane, gold once cleared; a knocked hurdle lies over forward, its board red.
+- Each hurdle casts a shadow forward onto the tartan, with soft pools under its feet.
+- The camera has a stronger three-quarter slant (`SLANT` in `source/scene.js`), so each top board reads as a board
+  across its lane instead of the hurdles lining up into one fence; the distance lines, the finish line, the take-off
+  window, the rhythm trail and the dimmed track ahead follow the same slant, and the camera keeps the runner's feet on
+  his lane's distance.
+- The jump frame now shows him above the bar, mid-leap, with the cleared gold board behind his trailing leg.
+
+Pictures in `screenshots/hundredmetres-gallery/` (redrawn); the sheet is `sheet.png`.
+
 ## The pictures
 
 | Picture | What it shows |
