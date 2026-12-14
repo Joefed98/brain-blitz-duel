@@ -220,13 +220,15 @@ async function swipe(page: Page, from: [number, number], to: [number, number]) {
 
 /** Spells a word on Roundabout's wheel (the letters in their dealt order round the circle) and submits it. */
 async function spellOnWheel(page: Page, letters: string, word: string) {
-  const box = await page.locator("[data-lw-wheel]").first().boundingBox();
-  if (!box) throw new Error("letterwheel: no wheel");
   const used: number[] = [];
   for (const ch of word) {
     const i = [...letters].findIndex((l, k) => l === ch && !used.includes(k));
     if (i < 0) throw new Error(`letterwheel: no ${ch} left for ${word}`);
     used.push(i);
+    // The redesign: the wheel docks as a puck and grows once touched, so it is measured before every tap.
+    await page.waitForTimeout(200);
+    const box = await page.locator("[data-lw-wheel]").first().boundingBox();
+    if (!box) throw new Error("letterwheel: no wheel");
     const a = -Math.PI / 2 + (2 * Math.PI * i) / letters.length;
     await page.mouse.click(box.x + (box.width * (50 + 36 * Math.cos(a))) / 100, box.y + (box.height * (50 + 36 * Math.sin(a))) / 100);
     await page.waitForTimeout(120);

@@ -729,7 +729,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
               const solvedRow = w < solvedCount;
               const rowText = solvedRow ? (view?.rows[w] ?? "") : isCur ? "" : (words[w] ?? "");
               return (
-                <div key={w} data-so-row={w} data-so-row-state={solvedRow ? "solved" : isCur ? "current" : "ahead"}>
+                <div key={w} data-so-row={w} data-so-row-state={solvedRow ? "solved" : isCur ? "current" : "ahead"} data-so-solved={solvedRow ? w : undefined}>
                   {isCur ? (
                     <Row
                       letters={letters}
