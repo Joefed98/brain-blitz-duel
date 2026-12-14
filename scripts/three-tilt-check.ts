@@ -37,7 +37,7 @@ import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
 import type { PropSet } from "../src/lib/three/loader";
 import { TILT_3D_BOUNDS, TILT_3D_BYTES } from "../src/lib/three/games/tilt3d.data";
 import { KEY_PROP_REACH, TILT3D, pieceToDisc, collidingPieces, cupPiece, keyPieces, marblePiece, mazeOf, wallWidthFor, type Piece } from "../src/lib/three/games/tilt3dLayout";
-import { TILT_LEAN_CHOICES, TILT_LEAN_DEG, TILT_TIP_MAX_DEG, boardToScene, tiltFitZoom, tiltPose, tiltViewOn } from "../src/lib/three/games/tilt3d";
+import { TILT_LEAN_DEG, TILT_TIP_MAX_DEG, boardToScene, tiltFitZoom, tiltPose, tiltViewOn } from "../src/lib/three/games/tilt3d";
 
 let failures = 0;
 const fail = (msg: string) => {
@@ -162,7 +162,9 @@ function boxOf(cam: CameraMatrices, pts: Vec3[], rot: number, zoom: number, css:
 function drawnCorners(p: Piece): Vec3[] {
   const b = TILT_3D_BOUNDS[p.prop === "gate" ? "wall" : p.prop]!;
   const out: Vec3[] = [];
-  for (const x of [b.min[0]!, b.max[0]!]) for (const y of [b.min[1]!, b.max[1]!]) for (const z of [b.min[2]!, b.max[2]!]) out.push(pieceToDisc(p, [x, y, z]));
+  // A key is drawn with its dark edge round it (TILT3D.keyOutline times its size): the edge is part of the drawn key.
+  const k = p.prop === "key" ? TILT3D.keyOutline : ([1, 1, 1] as const);
+  for (const x of [b.min[0]!, b.max[0]!]) for (const y of [b.min[1]!, b.max[1]!]) for (const z of [b.min[2]!, b.max[2]!]) out.push(pieceToDisc(p, [x * k[0], y * k[1], z * k[2]]));
   if (p.plate) {
     // A gate's keyhole plate: a disc of radius `plate` in the bar's own plane, centred on its middle at its top.
     const horizontal = p.scale[0] > p.scale[2];
@@ -194,7 +196,7 @@ function deals(): { seed: number; raw: string; level: TiltLevel | null }[] {
 const DEALS = deals();
 const gameOf = (level: TiltLevel | null) => (level ? tiltLevelGameV13(level) : tiltGameFor(TILT_REV_THREE));
 const CAM = cameraMatrices(tiltPose(), W, H);
-const LEANS = TILT_LEAN_CHOICES as readonly number[];
+const LEANS = [TILT_LEAN_DEG];
 
 {
   let pieces = 0, frames = 0;

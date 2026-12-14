@@ -62,9 +62,16 @@ elif kind == "sheet":
     rows = [r.resize((round(r.width * h / r.height), h)) for r in rows]
     body = row(rows, gap=48)
     out = labelled(body, spec["title"], size=34)
-elif kind == "angles":
-    frames = [labelled(Image.open(p).convert("RGB"), t) for p, t in zip(spec["frames"], spec["labels"])]
-    out = labelled(row(frames), spec["title"], size=30)
+elif kind == "closeup":
+    # Each crop of the full device-pixel frames, enlarged 3x: 2D beside 3D, a pit row then a key row.
+    rows = []
+    for r in spec["rows"]:
+        cells = []
+        for path, box, text in ((spec["two"], r["two"], f"2D · {r['label']}"), (spec["three"], r["three"], f"3D full · {r['label']}")):
+            c = Image.open(path).convert("RGB").crop(tuple(box))
+            cells.append(labelled(c.resize((c.width * 3, c.height * 3), Image.LANCZOS), text, 24))
+        rows.append(row(cells))
+    out = labelled(column(rows, gap=32), spec["title"], size=28)
 else:
     top = [Image.open(p).convert("RGB") for p in spec["top"]]
     bottom = [Image.open(p).convert("RGB") for p in spec["bottom"]]

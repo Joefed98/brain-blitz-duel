@@ -37,6 +37,13 @@ export const TILT3D = {
   iceInset: 1,
   iceH: 0.8,
   pitDepth: 30,
+  /**
+   * Each pit's lit brass lip (round 4, Joe: pits must read at a glance): a square frame pitLipH proud of the face, from
+   * pitLipIn inside the sim's catch square to pitLipOut outside it; the black hole is the rest of the square.
+   */
+  pitLipIn: 1,
+  pitLipOut: 1.2,
+  pitLipH: 1.4,
   /** The raised brass rim: from the disc's edge out to R + rimOut, rimH above the face (tilt3d.ts builds its lathe). */
   rimOut: 10,
   rimH: 8,
@@ -45,6 +52,14 @@ export const TILT3D = {
   cupGrow: 1.12,
   keyLen2D: 1.66 * 0.54,
   keyGrow: 1.08,
+  /**
+   * The key's dark edge: its own shape drawn behind it this much bigger along its shank, across it and through its
+   * thickness (x, y, z of the prop). Across, the edge keeps the key's full width and the gold is drawn narrower
+   * (keyGoldWidth), so the outline shows along the long sides without drawing past the catch square.
+   */
+  keyOutline: [1.04, 1.6, 1] as readonly [number, number, number],
+  /** The gold's width across the key inside its dark edge (the edge keeps the full width). */
+  keyGoldWidth: 0.7,
 } as const;
 
 /** The zoom the wall width is set at (Easy's, the largest): smaller mazes draw at less zoom and get thicker walls. */
@@ -151,15 +166,31 @@ export function icePieces(m: Maze): Piece[] {
   return out;
 }
 
-/** Pits: the sim's square catch zone (a cell's quarter each way of its centre), drawn exactly as wide. */
+/**
+ * Pits: the sim's square catch zone (a cell's quarter each way of its centre). The hole (stencil opening, black walls
+ * and floor) is the square less the lip's inner band; `pitLipPieces` is the brass lip round it.
+ */
 export function pitPieces(m: Maze): Piece[] {
   const cs = m.cs / FP;
   const o = halfOf(m);
   const q = cs / 4;
+  const h = q - TILT3D.pitLipIn;
   return m.pits.map((p) => {
     const x = (p % m.n) * cs + cs / 2 - o;
     const y = Math.trunc(p / m.n) * cs + cs / 2 - o;
-    return { prop: "pit", at: [x, 0, y], scale: [2 * q, TILT3D.pitDepth, 2 * q], turn: 0, bound: [x - q, y - q, x + q, y + q] } as Piece;
+    return { prop: "pit", at: [x, 0, y], scale: [2 * h, TILT3D.pitDepth, 2 * h], turn: 0, bound: [x - q, y - q, x + q, y + q] } as Piece;
+  });
+}
+
+/**
+ * Each pit's brass lip as one piece for the bounds check: the frame's whole box (a "wall" prop box, pitLipOut past the
+ * catch square each way, pitLipH tall), bound by the pit's catch square. The view draws it as four bars inside this box.
+ */
+export function pitLipPieces(m: Maze): Piece[] {
+  const a = TILT3D.pitLipOut;
+  return pitPieces(m).map((p) => {
+    const [x0, z0, x1, z1] = p.bound!;
+    return { prop: "wall", at: [p.at[0], 0, p.at[2]], scale: [x1 - x0 + 2 * a, TILT3D.pitLipH, z1 - z0 + 2 * a], turn: 0, bound: p.bound, tag: "lip" } as Piece;
   });
 }
 
@@ -250,7 +281,7 @@ export function marblePiece(m: Maze, x: number, y: number, tag: string): Piece {
 /** The pieces with a collision bound for a state (the bounds check's list): walls, gates, pits, keys, marbles. */
 export function collidingPieces(state: Readonly<TiltState>, rot = 0, w: number = TILT3D.wallW, leanDeg = 0): Piece[] {
   const m = mazeOf(state);
-  const out = [...wallPieces(m, w), ...gatePieces(m, state, w), ...pitPieces(m), ...keyPieces(m, state, rot, leanDeg), ...icePieces(m)];
+  const out = [...wallPieces(m, w), ...gatePieces(m, state, w), ...pitPieces(m), ...pitLipPieces(m), ...keyPieces(m, state, rot, leanDeg), ...icePieces(m)];
   if (!state.aHome) out.push(marblePiece(m, state.x, state.y, "blue"));
   if (state.b && !state.bHome) out.push(marblePiece(m, state.b.x, state.b.y, "amber"));
   return out;

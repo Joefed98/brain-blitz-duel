@@ -29,6 +29,7 @@ import {
   PlaneGeometry,
   LatheGeometry,
   MirroredRepeatWrapping,
+  BackSide,
   Float32BufferAttribute,
   DoubleSide,
   Matrix4,
@@ -52,15 +53,13 @@ import { cameraMatrices, project, topDownPose, type CameraMatrices, type CameraP
 import { ease, rigMemory } from "../rig";
 import type { ThreeView, ThreeViewModule } from "../view";
 import { TILT_3D_URL } from "./tilt3d.data";
-import { TILT3D, cupPiece, gatePieces, icePieces, keyBasis, keyPieces, marblePiece, mazeOf, pitPieces, wallPieces, wallWidthFor, type Piece } from "./tilt3dLayout";
+import { TILT3D, cupPiece, gatePieces, icePieces, keyBasis, keyPieces, marblePiece, mazeOf, pitLipPieces, pitPieces, wallPieces, wallWidthFor, type Piece } from "./tilt3dLayout";
 
 const FP = 256;
 const W = TILT_X_W;
 const H = TILT_X_H;
-/** The camera: leaned 35° back from straight down (round 3, Joe: try ~35°), fixed on the disc's centre. */
+/** The camera: leaned 35° back from straight down (Joe's pick, 14 Dec 2026 15:44), fixed on the disc's centre. */
 export const TILT_LEAN_DEG = 35;
-/** The leans Joe picks from (the angle sheet; three-tilt-check proves the bounds and sizes at each). */
-export const TILT_LEAN_CHOICES = [25, 35, 45] as const;
 /** The board tips up to this far about the screen's vertical as it turns (display only, eased; Joe: up to ~12°). */
 export const TILT_TIP_MAX_DEG = 12;
 /** How far the walnut table sits under the disc's face (world px), and the fall's drop length. */
@@ -79,14 +78,6 @@ export function tiltPose(leanDeg: number = TILT_LEAN_DEG): CameraPose {
   return topDownPose(W, H, { leanDeg });
 }
 
-/**
- * The lean this device draws with: TILT_LEAN_DEG, or for the angle pictures one of TILT_LEAN_CHOICES set by a capture
- * script (`window.__DUELZ_3D_LEAN__`; never set by the app).
- */
-export function tiltLeanNow(): number {
-  const asked = typeof window === "undefined" ? undefined : (window as unknown as { __DUELZ_3D_LEAN__?: unknown }).__DUELZ_3D_LEAN__;
-  return (TILT_LEAN_CHOICES as readonly number[]).includes(asked as number) ? (asked as number) : TILT_LEAN_DEG;
-}
 
 /** Every point the board's outline reaches in the disc's frame (the rim's outer edge at the face and its top). */
 function outline(R: number): Vec3[] {
@@ -257,22 +248,6 @@ function blobTexture(inner = 4 / 32, alpha = 0.55): CanvasTexture | null {
   return new CanvasTexture(c);
 }
 
-/** The 2D key's glow (rgba(255,236,170) from 0.7 to 0 over its radius), for an additive plane. */
-function glowTexture(): CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const ctx = c.getContext("2d");
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(32, 32, 32 * 0.13, 32, 32, 32);
-  g.addColorStop(0, "rgba(255,236,170,0.55)");
-  g.addColorStop(1, "rgba(255,236,170,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
-}
 
 /** One of the 2D renderer's Strategy images as a texture (null in a check, with no document). */
 function strategyTexture(name: "tilt-disc" | "tilt-disc-gloss"): Texture | null {
@@ -362,7 +337,7 @@ class TiltView implements ThreeView<TiltState> {
   private readonly gloss: Mesh | null = null;
   private rimMaterial: Material | Material[] | null = null;
   private rim: Mesh | null = null;
-  private readonly glowTex = glowTexture();
+  private readonly keyEdge = new MeshBasicMaterial({ color: "#0E0703", side: BackSide }); // design-lint-ignore: 3D game art (the key's dark edge)
   private maze: Maze | null = null;
   private keyMask = -1;
   private zoom = 1;
@@ -370,7 +345,7 @@ class TiltView implements ThreeView<TiltState> {
   private tip = 0;
   private lastAngle: number | null = null;
   private lastNow = 0;
-  private readonly lean = tiltLeanNow();
+  private readonly lean = TILT_LEAN_DEG;
   private readonly cam: CameraMatrices = cameraMatrices(tiltPose(this.lean), W, H);
   private wallW: number = TILT3D.wallW;
   private falls = 0;
@@ -576,6 +551,25 @@ class TiltView implements ThreeView<TiltState> {
       const mesh = instanced(pit, pits);
       mesh.castShadow = false;
       this.mazeGroup.add(mesh);
+      // The lit brass lip round each hole (round 4): four bars in the walls' brass under their bright gold top, so a
+      // pit reads at a glance as a ringed black hole (the 2D renderer's black square).
+      const brass = this.props.get("wall");
+      if (brass) {
+        const bars: Piece[] = [];
+        for (const lip of pitLipPieces(m)) {
+          const a = lip.scale[0] / 2, b = pits[0]!.scale[0] / 2, w = a - b, mid = (a + b) / 2, h = lip.scale[1];
+          const [x, , z] = lip.at;
+          bars.push(
+            { prop: "wall", at: [x, 0, z - mid], scale: [2 * a, h, w], turn: 0, bound: null },
+            { prop: "wall", at: [x, 0, z + mid], scale: [2 * a, h, w], turn: 0, bound: null },
+            { prop: "wall", at: [x - mid, 0, z], scale: [w, h, 2 * b], turn: 0, bound: null },
+            { prop: "wall", at: [x + mid, 0, z], scale: [w, h, 2 * b], turn: 0, bound: null },
+          );
+        }
+        const lips = instanced(brass, bars);
+        lips.castShadow = false;
+        this.mazeGroup.add(lips);
+      }
     }
     this.cups.length = 0;
     const cup = this.props.get("cup");
@@ -636,32 +630,34 @@ class TiltView implements ThreeView<TiltState> {
     if (key) {
       for (const p of keyPieces(m, state, this.rot, this.lean)) {
         const colour = KEY_COLOURS[Number(p.tag) % KEY_COLOURS.length]!;
+        // Bright polished gold (round 4, Joe: the key must stand out, not sit in a glow): full metal, low roughness,
+        // a strong room reflection and a lift of its light colour so it reads gold in the shade too.
         const mat = tinted(key.material, colour.body);
         for (const x of Array.isArray(mat) ? mat : [mat]) {
           const std = x as MeshStandardMaterial;
+          std.metalness = 0.85;
+          std.roughness = 0.26;
+          std.envMapIntensity = 2.2;
           if (std.emissive) {
             std.emissive = new Color(colour.body);
-            std.emissiveIntensity = 0.25;
+            std.emissiveIntensity = 0.75;
           }
         }
         const mesh = new Mesh(key.geometry, mat);
         mesh.position.set(...p.at);
-        mesh.scale.set(...p.scale);
+        mesh.scale.set(p.scale[0], p.scale[1], p.scale[2] * TILT3D.keyGoldWidth);
         setBasis(mesh, p.basis!);
         mesh.castShadow = true;
         mesh.userData["own"] = Array.isArray(mat) ? mat : [mat];
         mesh.userData["key"] = true;
         this.pickups.add(mesh);
-        // The 2D key's warm glow on the face round it (light, not a piece: it never collides).
-        if (this.glowTex) {
-          const r = 1.5 * 0.54 * (m.cs / FP);
-          const glow = new Mesh(new PlaneGeometry(2 * r, 2 * r).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: this.glowTex, transparent: true, depthWrite: false, blending: AdditiveBlending, toneMapped: false }));
-          glow.position.set(p.at[0], 0.2, p.at[2]);
-          glow.renderOrder = 2;
-          glow.userData["own"] = [glow.material as Material];
-          glow.userData["ownGeometry"] = true;
-          this.pickups.add(glow);
-        }
+        // Its dark edge: the key's own shape drawn a little bigger behind it from the inside (back faces only), so the
+        // gold has a crisp outline against the walnut. Inside the key's catch square (three-tilt-check, keyOutline).
+        const edge = new Mesh(key.geometry, this.keyEdge);
+        const [ex, ey, ez] = TILT3D.keyOutline;
+        edge.scale.set(ex, ey, ez / TILT3D.keyGoldWidth);
+        edge.renderOrder = 1;
+        mesh.add(edge);
       }
     }
     for (const p of gatePieces(m, state, this.wallW)) {
@@ -797,6 +793,7 @@ class TiltView implements ThreeView<TiltState> {
   dispose(): void {
     this.clear(this.mazeGroup);
     this.clear(this.pickups);
+    this.keyEdge.dispose();
     this.disposeLights();
     this.host.dispose();
   }

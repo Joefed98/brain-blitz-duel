@@ -3271,10 +3271,11 @@ outside the repo.
   preloads it): **never import `three` outside `src/lib/three/`**, and keep the light modules (gate, view, projection,
   rig, layouts, the stage hook) free of it (three-tilt-check). Pilot: Tilt on tiltRev 13 (`tilt3d.ts`, placement in the
   three-free `tilt3dLayout.ts`; walls and gates 2.6–3.4 world px by maze, `wallWidthFor`, for the bounds rule; Joe's
-  look rounds of 14 Dec 2026: a 35° camera (25° and 45° offered, `TILT_LEAN_CHOICES`), the board tipping up to 12°,
-  taller walls and gates with real shadows, a raised brass rim, deep pits, keys raised to face the camera, a lit walnut
+  look rounds of 14 Dec 2026: a 35° camera (Joe's pick), the board tipping up to 12°,
+  taller walls and gates with real shadows, a raised brass rim, black pits with a lit brass lip, bright gold keys with a
+  dark edge raised to face the camera, a lit walnut
   table with the board's shadow filling the bands, glass marbles, recessed cups, the 2D walnut image, antialiasing on
-  the full tier). Checks: three-tilt-check (~10 s: projection, bounds ≤ 2 CSS px at 375 / 390 through each offered
+  the full tier). Checks: three-tilt-check (~10 s: projection, bounds ≤ 2 CSS px at 375 / 390 through the 35°
   camera at every tip, the marble, key and cup at least the 2D size, the .glb's bounds, 60 recorded
   runs observed with no state change and the server's scores) and three-tilt-browser-check (headless Chromium, ~4 min:
   the same run ends on the identical state 3D on and off, identical tap payloads, nothing loaded with the switch off,

@@ -34,7 +34,7 @@ const fnName = (u: string) => {
   }
 };
 
-async function open(width: number, height: number, three: boolean, lean?: number) {
+async function open(width: number, height: number, three: boolean) {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
@@ -43,7 +43,6 @@ async function open(width: number, height: number, three: boolean, lean?: number
   await page.clock.install({ time: new Date("2026-12-14T12:00:00Z") });
   await page.addInitScript(`window.__duelzEffects="full";
 ${three ? 'window.__DUELZ_3D__=["tilt"]; window.__DUELZ_3D_FULL__=true;' : ""}
-${three && lean ? `window.__DUELZ_3D_LEAN__=${lean};` : ""}
 window.__DUELZ_AUDIT_INPUT__=${JSON.stringify({ events: input.events })};
 window.__arcadeProbe=(s)=>{ window.__tick=s.tick; };`);
   // The practice deal is the game's fixed intro example (the same deal in every run).
@@ -77,12 +76,12 @@ async function stepTo(page: Page, tick: number, three: boolean): Promise<void> {
   await page.waitForTimeout(400);
 }
 
-async function shoot(width: number, height: number, three: boolean, ticks: number[], clip?: { x: number; y: number; width: number; height: number }, lean?: number): Promise<string[]> {
-  const { browser, page } = await open(width, height, three, lean);
+async function shoot(width: number, height: number, three: boolean, ticks: number[], clip?: { x: number; y: number; width: number; height: number }): Promise<string[]> {
+  const { browser, page } = await open(width, height, three);
   const files: string[] = [];
   for (const tick of ticks) {
     await stepTo(page, tick, three);
-    const file = join(RAW, `tilt-${width}x${height}-${three ? `3d${lean ? `-lean${lean}` : ""}` : "2d"}-t${tick}${clip ? "-crop" : ""}.png`);
+    const file = join(RAW, `tilt-${width}x${height}-${three ? "3d" : "2d"}-t${tick}${clip ? "-crop" : ""}.png`);
     await page.screenshot({ path: file, ...(clip ? { clip } : {}) });
     files.push(file);
   }
@@ -95,28 +94,9 @@ function compose(spec: object): void {
   execFileSync("python3", ["-I", "scripts/shots/three-tilt-compose.py"], { input: JSON.stringify(spec), stdio: ["pipe", "inherit", "inherit"] });
 }
 
-const LEAN = arg("lean") ? Number(arg("lean")) : undefined;
 if (process.argv.includes("--quick")) {
-  // A quick look while tuning: the 3D view alone at 390×844 (--lean=25|35|45 for another camera).
-  console.log((await shoot(390, 844, !process.argv.includes("--2d"), [TICK], undefined, LEAN)).join("\n"));
-  process.exit(0);
-}
-/** The angle sheet (round 3): the 2D picture, then the 3D view at each camera lean Joe picks from, at the same tick. */
-async function angles(): Promise<void> {
-  const leans = (arg("angles") ?? "25,35,45").split(",").map(Number);
-  const [two] = await shoot(390, 844, false, [TICK]);
-  const frames: string[] = [two!];
-  const labels = [`2D · today`];
-  for (const lean of leans) {
-    frames.push((await shoot(390, 844, true, [TICK], undefined, lean))[0]!);
-    labels.push(`3D · camera ${lean}°${lean === 35 ? " (default)" : ""}`);
-  }
-  const out = join(OUT, "tilt-angles-390x844.jpg");
-  compose({ kind: "angles", frames, labels, out, title: `Tilt 3D camera angles at sim tick ${TICK} (390×844, full tier; the board tips up to 12° as it turns)` });
-  console.log(`wrote ${out}`);
-}
-if (process.argv.includes("--angles-only")) {
-  await angles();
+  // A quick look while tuning: the 3D view alone at 390×844 (--2d for today's renderer).
+  console.log((await shoot(390, 844, !process.argv.includes("--2d"), [TICK])).join("\n"));
   process.exit(0);
 }
 const sheets: { label: string; left: string; right: string }[] = [];
@@ -136,5 +116,19 @@ const strip3 = await shoot(390, 844, true, STRIP, clip);
 const strip2 = await shoot(390, 844, false, STRIP, clip);
 compose({ kind: "strip", top: strip3, bottom: strip2, ticks: STRIP, out: join(OUT, "tilt-3d-frame-strip.jpg") });
 console.log(`wrote ${join(OUT, "tilt-3d-frame-strip.jpg")}`);
-await angles();
+// The close-up (round 4): a pit and the key at tick 240 from the 390×844 frames, 2D beside 3D, enlarged. The crops are
+// device pixels round the pit by the cup and the key on this deal at tick 240 (each renderer draws them in its own place).
+if (TICK === 240) {
+  const [two, three] = [sheets[1]!.left, sheets[1]!.right];
+  const out = join(OUT, "tilt-pit-key-closeup.jpg");
+  compose({
+    kind: "closeup", two, three, out,
+    title: `Tilt close-up at sim tick ${TICK} (390×844, full tier, 3× enlarged)`,
+    rows: [
+      { label: "pit", two: [450, 1070, 610, 1200], three: [450, 1030, 610, 1160] },
+      { label: "key", two: [520, 780, 700, 900], three: [510, 770, 690, 890] },
+    ],
+  });
+  console.log(`wrote ${out}`);
+}
 writeFileSync(join(RAW, "README.txt"), `Raw frames of bun scripts/shots/three-tilt-shots.ts (tick ${TICK}; strip ${STRIP.join(", ")}).\n`);

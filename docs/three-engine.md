@@ -105,15 +105,16 @@ cup, key).
    the ground 1:1 like the 2D world; three.js's camera, set from `projection.ts`, projects identically.
 2. Bounds (rule 3): every colliding piece (walls, shut gates with their keyhole plates, pits, keys, ice, marbles) of
    60 deals' mazes (Normal and each level), turned five ways and tipped ±12° and level, projected through each camera
-   Joe can pick (leaned 25°, 35° and 45°, `TILT_LEAN_CHOICES`), drawn within 2 CSS px of its collision bound (a prism
+   (leaned 35°, Joe's pick of 14 Dec 2026), drawn within 2 CSS px of its collision bound (a prism
    the piece's drawn height tall) projected the same way at 375 and 390 px (3,409,200 pieces; worst: walls 1.90, gates
-   1.87, marbles 1.79, ice 1.44, keys 1.26, pits 0.00). A wall or gate must also cover the whole edge it stands on (its
+   1.87, marbles 1.79, ice 1.44, keys 1.26, pits 0.00; round 4, at 35° with the pit lips: walls 1.88, gates 1.85,
+   marbles 1.78, keys 1.74, ice 1.42, pits 1.40). A wall or gate must also cover the whole edge it stands on (its
    footprint against the collision footprint; a gate's keyhole plate is narrower by design). The manifest's prop bounds
    are re-read from the .glb. Walls and gates are 2.6 world px wide at Easy's zoom (the largest) and thicker on smaller
    mazes, up to 3.4 (`wallWidthFor`): the same drawn thickness on screen.
    Sizes (Joe, 14 Dec 2026): the marble, the key and the cup are drawn at least the 2D renderer's size on screen at
-   every place, turn and tip at each of the three cameras (361,152 measured; smallest drawn ÷ 2D: marble 1.010, key
-   1.006, cup 1.044). The marble is drawn 10 % over the sim's radius and the cup's lip 12 % past the 2D cup's ring (the
+   every place, turn and tip (120,384 measured since round 4, at the one camera; before, at three cameras: 361,152; smallest drawn ÷ 2D: marble 1.010, key
+   1.006, cup 1.044; round 4: marble 1.024, key 1.011, cup 1.055). The marble is drawn 10 % over the sim's radius and the cup's lip 12 % past the 2D cup's ring (the
    far side of a leaned, tipped disc draws small); keys stand raised to face the camera (`keyBasis`), so they keep the
    2D key's length (8 % over) at any lean.
 3. Observe only (rule 1): 60 recorded runs replay through the server with the real 3D view drawing ~45,000 states; no
@@ -138,8 +139,7 @@ The Strategy gallery's signed-off Tilt (#714), made to read as 3D in Joe's look 
 Round 3 (Joe, 14 Dec 2026: "still reads as shaded 2D, not a 3D table"):
 
 - **Camera**: fixed on the disc's centre, leaned 35° back from straight down (`TILT_LEAN_DEG`; round 2 had 20°), no
-  roll. Joe picks from 25°, 35° and 45° (`TILT_LEAN_CHOICES`, the angle sheet `tilt-angles-390x844.jpg`; a capture sets
-  one with `window.__DUELZ_3D_LEAN__`, never the app). The disc and its rim are fitted to the world's width at the 2D
+  roll. Joe chose 35° in round 4 (15:44); the 25° and 45° options and their angle sheet are gone. The disc and its rim are fitted to the world's width at the 2D
   fill zoom, shrunk only as far as the perspective and the tip need.
 - **The board tips** with the turn: up to 12° about the screen's vertical (`TILT_TIP_MAX_DEG`; round 2 had 6°), eased
   over ~0.18 s, toward the side it is turning down; its rim's brass side and its real shadow on the table move with it
@@ -160,9 +160,13 @@ Round 3 (Joe, 14 Dec 2026: "still reads as shaded 2D, not a 3D table"):
 - **Glass marbles**: a deep-coloured body under a mirror clear coat reflecting the room (RoomEnvironment) and the lamp.
 - **Cups** are recessed: the disc is cut by a stencil over the bowl's opening, the bowl sinks below the face, its glass
   deepened in the marble's colour round a dark well floor, a brass lip round it; a marble home sits in it.
-- **Keys** the 2D key's size, raised to face the camera, with its warm glow on the face; **clearer ice** (faint, the
-  walnut showing through); **pits** are holes 30 px deep through the disc with dark end-grain walnut sides and a black
-  floor (`tilt.py`), and on a fall the marble rolls to the pit's centre and sinks out of sight over the first 40 % of
+- **Keys** the 2D key's size, raised to face the camera, in bright saturated gold (round 4: metal with the key's own gold
+  glowing through, no soft glow on the face) inside a near-black edge, the key's own shape drawn behind it 4 % longer,
+  thicker and at the full width while the gold is drawn at 70 % of it (`keyOutline`, `keyGoldWidth`), so the outline
+  stays inside the key's bound; **clearer ice** (faint, the walnut showing through); **pits** read at a glance like the
+  2D black squares (round 4): a clearly black hole (`tilt.py`'s pit material near black, the hole 1 px inside the catch
+  square) 30 px deep through the disc, with a lit brass lip round it, 1.2 px wide outside the square and 1.4 px proud of the face, inside
+  the 2 px rule (`pitLipPieces`, in three-tilt-check's bounds); on a fall the marble rolls to the pit's centre and sinks out of sight over the first 40 % of
   the sim's own fall hold, then grows back in at its start for the rest of it (timed on the sim's ticks, so a picture
   at a given tick shows the same moment as the 2D renderer).
 - Antialiasing on (full tier).
