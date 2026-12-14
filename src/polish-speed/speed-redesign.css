@@ -200,29 +200,42 @@
 }
 
 /* ---------------------------------------------------------------- Don't Break the Chain */
-/* The real chain across the top: interlocking gold links, the rest a faint outline. */
-.chain-real { display: block; width: 100%; height: 22px; overflow: visible; }
-.chain-real-link { fill: none; stroke: rgb(255 255 255 / 0.16); stroke-width: 1.4px; }
-.chain-real-link.is-made { stroke: var(--jz-gold); stroke-width: 2.6px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.5)); }
-/* The win: the chain glows link by link. */
+/* The real chain across the top (Joe, 14 Dec 2026: at least three times today's 22 px): lit metal links, gold as they're
+   earned, dark steel ahead; nine show at once and the track slides left as the chain grows. */
+.chain-real { display: block; width: 100%; height: 66px; overflow: visible; }
+.chain-real-track { transition: transform 240ms cubic-bezier(0.3, 0, 0.2, 1); }
+.chain-real-link:not(.is-made) { opacity: 0.55; }
+.chain-real-link:not(.is-made) .chain-real-shine { opacity: 0.25; }
+.chain-real-link.is-made { filter: drop-shadow(0 0 3px rgb(242 199 92 / 0.35)); }
+/* A link lights as it lands: a flash of white-gold and a small pop. */
+.chain-real-link.is-new { animation: chain-link-lit 320ms ease-out both; }
+@keyframes chain-link-lit {
+  0% { transform: scale(1.18); filter: brightness(1.9) drop-shadow(0 0 10px #fff6d6); }
+  100% { transform: none; filter: drop-shadow(0 0 3px rgb(242 199 92 / 0.35)); }
+}
+/* The win: the track zooms out to the whole chain, then it lights gold link by link. */
+.chain-real[data-chain-state="won"] .chain-real-track { transition-duration: 420ms; }
 .chain-real[data-chain-state="won"] .chain-real-link {
-  animation: chain-glow 520ms ease-out both;
-  animation-delay: calc(var(--link-i, 0) * 25ms);
+  animation: chain-glow 560ms ease-out both;
+  animation-delay: calc(420ms + var(--link-i, 0) * 25ms);
 }
 @keyframes chain-glow {
-  0% { stroke: var(--jz-gold); }
-  50% { stroke: #fff6d6; filter: drop-shadow(0 0 6px var(--jz-gold)); }
-  100% { stroke: var(--jz-gold); filter: drop-shadow(0 0 3px var(--jz-gold)); }
+  0% { filter: none; }
+  45% { filter: brightness(1.8) drop-shadow(0 0 9px #f2c75c); }
+  100% { filter: brightness(1.15) drop-shadow(0 0 5px #f2c75c); }
 }
-/* The loss: the chain snaps at the wrong link, in red; its two ends fall away. */
-.chain-real-link.is-snap { stroke: var(--jz-red); stroke-width: 2.6px; }
-.chain-real[data-chain-state="snapped"] .chain-real-link.is-made { stroke: var(--jz-red); }
-.chain-real[data-chain-state="snapped"] .is-left { animation: chain-fall-left 500ms ease-in both; transform-origin: 0 50%; }
-.chain-real[data-chain-state="snapped"] .is-right { animation: chain-fall-right 500ms ease-in both; transform-origin: 100% 50%; }
-@keyframes chain-fall-left { to { transform: translate(-2px, 3px) rotate(2deg); } }
-@keyframes chain-fall-right { to { transform: translate(2px, 3px) rotate(-2deg); } }
+/* The loss: the wrong link bursts and the chain breaks there, the two halves swinging down and falling. */
+.chain-real[data-chain-state="snapped"] { overflow: visible; }
+.chain-real[data-chain-state="snapped"] .chain-real-link.is-made { filter: drop-shadow(0 0 4px rgb(255 90 110 / 0.6)); }
+.chain-real-crack { fill: none; stroke: #fff; stroke-width: 4px; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 6px #ff5a6e); }
+.chain-real-burst { animation: chain-burst 520ms ease-out both; }
+@keyframes chain-burst { 0% { transform: scale(0.4); opacity: 0; } 25% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(1.1); opacity: 0.9; } }
+.chain-real-half.is-left { animation: chain-fall-left 760ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+.chain-real-half.is-right { animation: chain-fall-right 760ms cubic-bezier(0.5, 0, 0.75, 0) both; }
+@keyframes chain-fall-left { 0% { transform: none; } 30% { transform: rotate(9deg); } 100% { transform: translate(-6px, 44px) rotate(24deg); opacity: 0.85; } }
+@keyframes chain-fall-right { 0% { transform: none; } 30% { transform: rotate(-9deg); } 100% { transform: translate(6px, 52px) rotate(-28deg); opacity: 0.6; } }
 /* The Reverse: a full-width gold sweep across the chain strip, right to left. */
-[data-chain-strip] { overflow: visible; }
+[data-chain-strip] { overflow: visible; z-index: 6; }
 .chain-sweep {
   position: absolute;
   inset: -10px 0;
@@ -249,7 +262,11 @@
 .chain-reverse-tag.is-on { background: var(--jz-gold); color: var(--jz-on-gold); }
 .chain-bare { filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4)); }
 @media (prefers-reduced-motion: reduce) {
-  .chain-real .chain-real-link { animation: none !important; }
+  .chain-real .chain-real-link, .chain-real-burst { animation: none !important; }
+  .chain-real-track { transition: none; }
+  /* The break still shows: the halves rest where they fell, tilted, with no motion. */
+  .chain-real-half.is-left { animation: none; transform: translate(-6px, 30px) rotate(16deg); }
+  .chain-real-half.is-right { animation: none; transform: translate(6px, 36px) rotate(-18deg); opacity: 0.6; }
   .chain-sweep span { animation: none; left: 22%; }
 }
 

@@ -1,7 +1,7 @@
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { speedArtCss, speedArtUrl, type SpeedArtName } from "@/lib/fx/speedArt";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
@@ -170,29 +170,92 @@ export function NodeGlyph({ shape, size, colour, grow = 1, bare = false }: { sha
 export const CHAIN_GLOW_STEP_MS = 25;
 export const CHAIN_SWEEP_MS = 1_100;
 
+/** The chain's window: this many links show at once (the rest scroll in as they're earned); the pitch in view units. */
+export const CHAIN_VIEW_LINKS = 9;
+const CHAIN_PITCH = 40;
+const CHAIN_VIEW_H = 66;
+/** The first link shown: the earned links run to about the middle, the next ones ahead. */
+export function chainViewStart(links: number, total: number): number {
+  return Math.max(0, Math.min(links - 4, total - CHAIN_VIEW_LINKS));
+}
+
 /**
- * The Speed redesign (gallery #718): a real chain of interlocking links across the top, the progress itself. Made links
- * are gold metal, the rest a faint outline; a win glows link by link, a break snaps the chain at the wrong link in red,
- * the two ends falling away. Display only.
+ * The Speed redesign (gallery #718; Joe, 14 Dec 2026: at least three times today's height): a real chain of lit metal
+ * links across the top, the progress itself. Each earned link lights gold metal as it lands; the links ahead are dark
+ * steel. Nine show at once, sliding left as the chain grows. A break snaps the chain at the wrong link: the link bursts
+ * and the two halves swing down and fall; a win zooms out to the whole chain and lights it gold link by link.
+ * Display only.
  */
 function RealChain({ links, total, broken, won }: { links: number; total: number; broken: boolean; won: boolean }) {
-  const step = 12;
-  const width = total * step + 10;
+  const id = useId().replace(/:/g, "");
+  const viewW = CHAIN_VIEW_LINKS * CHAIN_PITCH + 16;
+  const start = chainViewStart(links, total);
+  const whole = total * CHAIN_PITCH + 16;
+  // The win: the whole chain, scaled to the strip's width and centred down it.
+  const zoom = won ? viewW / whole : 1;
+  const shift = won ? (CHAIN_VIEW_H * (1 - zoom)) / 2 : 0;
+  const group = { transform: `translate(${won ? 0 : -start * CHAIN_PITCH}px, ${shift}px) scale(${zoom})` } as CSSProperties;
+  const link = (i: number, cls: string) => {
+    const cx = 8 + i * CHAIN_PITCH + CHAIN_PITCH / 2;
+    const face = i % 2 === 0;
+    const made = i < links;
+    const fill = `url(#${id}-${made ? "gold" : "steel"})`;
+    const style = { ["--link-i" as string]: i, transformOrigin: `${cx}px ${CHAIN_VIEW_H / 2}px` } as CSSProperties;
+    return face ? (
+      <g key={i} className={cls} style={style}>
+        <rect x={cx - 27} y={16} width={54} height={34} rx={17} fill="none" stroke="rgb(0 0 0 / 0.45)" strokeWidth={9} transform="translate(0 2)" />
+        <rect x={cx - 27} y={16} width={54} height={34} rx={17} fill="none" stroke={fill} strokeWidth={8} />
+        <rect x={cx - 23} y={18.5} width={46} height={12} rx={6} fill="none" stroke="rgb(255 255 255 / 0.55)" strokeWidth={1.6} className="chain-real-shine" />
+      </g>
+    ) : (
+      <g key={i} className={cls} style={style}>
+        <rect x={cx - 27} y={29} width={54} height={10} rx={5} fill="rgb(0 0 0 / 0.45)" transform="translate(0 2)" />
+        <rect x={cx - 27} y={28} width={54} height={10} rx={5} fill={fill} />
+        <rect x={cx - 23} y={29.5} width={46} height={2.4} rx={1.2} fill="rgb(255 255 255 / 0.6)" className="chain-real-shine" />
+      </g>
+    );
+  };
   return (
-    <svg data-chain-links="" data-chain-real="" data-chain-state={won ? "won" : broken ? "snapped" : "on"} className="chain-real" viewBox={`0 0 ${width} 22`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      {Array.from({ length: total }, (_, i) => {
-        const made = i < links;
-        const cx = 5 + i * step + step / 2;
-        const side = broken && i >= links ? "right" : broken ? "left" : null;
-        const snap = broken && i === links;
-        const cls = `chain-real-link${made ? " is-made" : ""}${snap ? " is-snap" : ""}${side ? ` is-${side}` : ""}`;
-        const style = { ["--link-i" as string]: i } as CSSProperties;
-        return i % 2 === 0 ? (
-          <ellipse key={i} className={cls} style={style} cx={cx} cy={11} rx={8.4} ry={5.6} />
+    <svg data-chain-links="" data-chain-real="" data-chain-state={won ? "won" : broken ? "snapped" : "on"} className="chain-real" viewBox={`0 0 ${viewW} ${CHAIN_VIEW_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        {/* Lit metal: a bright top edge, the body, a dark underside and a bounce light along the bottom. */}
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff6d6" />
+          <stop offset="0.28" stopColor="#f2c75c" />
+          <stop offset="0.62" stopColor="#9a6a18" />
+          <stop offset="0.86" stopColor="#5a3a0a" />
+          <stop offset="1" stopColor="#d9a845" />
+        </linearGradient>
+        <linearGradient id={`${id}-steel`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6c7280" />
+          <stop offset="0.35" stopColor="#3b404c" />
+          <stop offset="0.75" stopColor="#1d2028" />
+          <stop offset="1" stopColor="#4a505c" />
+        </linearGradient>
+        {/* The window: the sides clipped, the fall below left open. */}
+        <clipPath id={`${id}-win`}>
+          <rect x={0} y={-40} width={viewW} height={CHAIN_VIEW_H + 160} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id}-win)`}>
+      <g className="chain-real-track" style={group}>
+        {broken ? (
+          <>
+            <g className="chain-real-half is-left" style={{ transformOrigin: `${8 + start * CHAIN_PITCH}px ${CHAIN_VIEW_H / 2}px` }}>
+              {Array.from({ length: links }, (_, i) => link(i, "chain-real-link is-made"))}
+            </g>
+            <g className="chain-real-burst" style={{ transformOrigin: `${8 + links * CHAIN_PITCH + CHAIN_PITCH / 2}px ${CHAIN_VIEW_H / 2}px` }}>
+              <path d={`M${8 + links * CHAIN_PITCH + 6} 12 l10 14 -6 4 12 18`} className="chain-real-crack" />
+            </g>
+            <g className="chain-real-half is-right" style={{ transformOrigin: `${8 + (start + CHAIN_VIEW_LINKS) * CHAIN_PITCH}px ${CHAIN_VIEW_H / 2}px` }}>
+              {Array.from({ length: total - links }, (_, k) => link(links + k, "chain-real-link"))}
+            </g>
+          </>
         ) : (
-          <ellipse key={i} className={cls} style={style} cx={cx} cy={11} rx={8.4} ry={2.2} />
-        );
-      })}
+          Array.from({ length: total }, (_, i) => link(i, `chain-real-link${i < links ? " is-made" : ""}${i === links - 1 ? " is-new" : ""}`))
+        )}
+      </g>
+      </g>
     </svg>
   );
 }
