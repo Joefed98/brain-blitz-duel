@@ -13,7 +13,62 @@ Open `index.html` for the whole picture list. Every other page is one phone scre
 The pictures are in `screenshots/logic-galleries/`, each taken at 375×667 and 390×844 (2×). Files ending
 `-strip.png` are frame strips, with each frame’s time printed under it.
 
-## Rules every game keeps
+## Round 2 (Joe’s review of round 1)
+
+Round 2 lives in `round-2/`, next to round 1, which is left as it was. The rules Joe added for every game:
+
+- **Start from today’s game and upgrade it.** Keep its palette, objects and identity, and improve the lighting, size,
+  space, clarity and finishes. Change a game fundamentally only where that was agreed.
+- **The teal Logic gradient sits behind every board** (today’s puzzle stage: `--category-logic` over navy).
+- **No figure is shown twice.** Each number appears in one place only: a chip, the banner or the result strip.
+- **Boards are centred and fill the width.** `round-2/src/shoot.mjs` fails a board narrower than the screen less
+  40 px unless it fills the height.
+
+How to look at it:
+
+- `round-2/<game>.html?s=easy|normal|expert|win|loss` draws one phone screen.
+- `round-2/pair.html?g=<game>&s=<state>&w=390&h=844` puts today, cut from the PR 704 audit, beside the upgrade. Win
+  and loss pair with today’s Normal, because today has no finish.
+- `round-2/sheet.html?g=<game>` is the gallery: today’s Easy, Normal and Expert on the left, the upgrade’s five
+  states on the right.
+
+Pictures are in `screenshots/logic-galleries/round-2/`:
+
+- `<game>-<easy|normal|expert|win|loss>-<375x667|390x844>.png`, ten per game: today on the left, the upgrade beside it.
+- `<game>-gallery.png`, one per game.
+
+### What changed per game, and the stamps
+
+| Game | Round 2 | New stamp? |
+|---|---|---|
+| Shikaku | Back on today’s pale grid, filling the width, with today’s numbers. Placed rectangles sit on it as cards, with the size shown once. Win: the cards turn gold. Loss: the gaps are outlined in red dashes. | No |
+| Colour Flood | A hybrid of today’s six paints and round 1’s pills: glossy, wet shine, touching pills joined into patches, paint running in from the pool, today’s ball pots. Cells are 34–44 px, 10 wide, growing taller. | **Yes**, as round 1: 10-wide boards |
+| Mosaic | Today’s green. Filled tiles stand up glossy with a hard shadow; empty ones are flat sunken cream wells; a crossed-out tile has a bold red ×. The board grows instead of the cells shrinking. | No |
+| Lamplighter | Today’s dark room, lamp warmth and bulb, with three obvious states: raised near-black walls, sunken slate unlit floor, warm lit floor. The light is crisp, never blurred or solid yellow. | No |
+| Tents and Trees | As round 1. | No |
+| Island Link | The board grows to the width. A deep, lit sea with shallows, foam and slowly swaying wave crests. Win: bigger gold Joulz cars caught mid-crossing on the bridges. | No |
+| Loopline | As round 1, the board grown to the width. | No |
+| Regions | As round 1, cleaner, the board grown to the width. | **Yes**, option A: every region size given at least once |
+| Trail | As round 1, the board grown a little. Unvisited squares are dim basalt stones, not flat grey. | No |
+| Polypotions | As round 1. | No |
+| Safe Cracker | As round 1. The clue card grows up into the spare height, so clues are 15–24 px (round 1: 15 px). | No |
+| Minefield | Today’s cream tiles, upgraded (no grass). Today’s rule is kept: a hit costs 5, leaves a crater and play goes on. Loss: at the buzzer every mine is shown, right flags ringed gold and wrong ones struck through. There is a big Reveal / Flag toggle and the board fills the space. | No |
+| Hanoi | As round 1: option A, 4 posts. | **Yes**: scattered start, gold target post, 4 posts |
+| Box Six | **Killer Sudoku, confirmed by Joe** (not retired). Round 1’s Killer polished: darker cage dashes, bigger sums on tabs, and a pad of 1–6 only with counts left. | **Yes**: new rules (cages, solver, grader, help) |
+
+Four new stamps in round 2: Colour Flood, Regions, Hanoi and Box Six. Minefield keeps today’s rule, so it needs none.
+The build costs are as in round 1’s table below, except Box Six: it is now the Killer at **L**, and the restyle is
+dropped.
+
+Notes for Joe:
+
+- Today’s side of each pair is cut from the audit’s contact sheet, so it is softer than the upgrade.
+- Box Six’s cage puzzles and Minefield’s boards are seeded mockups. They are not proved to have one solution, or to
+  clear without guessing.
+
+## Round 1
+
+### Rules every game keeps
 
 - **The board is centred.** It sits vertically between the header and goal line (and the info row, where a game has
   one) and the controls. It grows up and down round that centre with the level. Today’s Easy boards sit low, with
@@ -28,7 +83,7 @@ The pictures are in `screenshots/logic-galleries/`, each taken at 375×667 and 3
 - **`src/shoot.mjs` checks every page at both sizes.** It fails on any console error, any network request, text under
   10 px, text cut with an ellipsis, or anything drawn past the screen’s edge.
 
-## The picks, the new stamps and the build cost
+### The picks, the new stamps and the build cost
 
 Cost is in build sessions (one session is roughly one PR with its checks and review pictures):
 
@@ -57,7 +112,7 @@ session, shared by all fourteen games.
 | 13 | Hanoi | **Option A: scattered starting rings and a gold target post** (gold rod and base), with no ring on the gold post at the start. Today 2 of 7 to 8 of 12 rings already sit on it. | **Yes**, and it **needs 4 posts at every level** (see below). | L |
 | 14 | Box Six | **Today’s 6×6 sudoku restyled** (lit tiles, the board centred and larger, pad 1–6 with counts left) **beside a Killer Sudoku version.** The Killer version has dashed cages with sums, the selected cage in teal and its running sum shown. Its givens are 8, 3, 1 and 0 by level. **Joe decides: Killer Sudoku, or retire Box Six.** | Restyle: no. Killer: **yes**, as new rules (cage generator, uniqueness solver, grader, help text). | Restyle M; Killer L |
 
-## Things to know before building
+### Things to know before building
 
 - **Hanoi option A needs 4 posts.** A start with nothing on the gold post can’t be solved in a playable number of
   moves on 3 posts. A full search over every start gives these fewest-move ranges:
