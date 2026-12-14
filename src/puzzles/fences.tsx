@@ -453,24 +453,19 @@ export function fencesPaintCue(states: readonly number[], edges: readonly number
 /** How long the board's own win and loss run (ms; the redesign, 14 Dec 2026). */
 export const FENCES_WIN_MS = 1_300;
 export const FENCES_LOSS_MS = 1_000;
-/**
- * Room the live board leaves above itself for the frame's big figure (px): the figure slot (72) and its gaps (16), the
- * tray's pad round the board (20), less the arena's own 12 px top padding, and a few px to spare.
- */
-const FIGURE_ROOM = 100;
 /** The live board's frame padding (px; the rim round the dark board). */
 const FRAME_PAD = 3;
 
 /**
- * The live board's box in its arena (px), and its squares' height in SVG units (Joe's round 3, 14 Dec 2026): as wide as
- * the arena allows (square when the height is short), then taller, its squares up to 1.3 times taller than wide, into
- * the height left after the figure's room; where the figure has no room anyway, into the whole height.
+ * The live board's box in its free space (px), and its squares' height in SVG units (Joe's round 3, 14 Dec 2026): as
+ * wide as the space allows (square when the height is short), then taller, its squares up to 1.3 times taller than wide,
+ * into the whole height between the goal line and the controls. The frame's figure slot shows above it only where the
+ * board leaves room for it (a tall phone); otherwise the figure's twin sits between Undo and Reset, as in the gallery.
  */
 export function fencesLiveBox(size: number, arenaW: number, arenaH: number): { width: number; height: number; cellH: number } {
   const width = Math.max(0, Math.floor(Math.min(arenaW, arenaH)));
   const maxH = width * FENCES_MAX_CELL_RATIO;
-  const room = arenaH - FIGURE_ROOM >= width ? arenaH - FIGURE_ROOM : arenaH;
-  const want = Math.max(width, Math.min(room, maxH));
+  const want = Math.max(width, Math.min(arenaH, maxH));
   const inner = Math.max(1, width - 2 * FRAME_PAD);
   const vw = size * U + 2 * LIVE_PAD;
   const wantVh = ((want - 2 * FRAME_PAD) / inner) * vw;
@@ -513,10 +508,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   useLayoutEffect(() => {
     const arena = arenaRef.current;
     if (!live || !arena) return;
+    // The arena hugs the board, so its own height is the board's: the height the board may take is the stage column's,
+    // less its padding, the controls below and the gap between them (the space the frame centres the board in).
+    const column = arena.parentElement;
+    const controls = column?.querySelector<HTMLElement>(":scope > [data-game-controls]") ?? null;
     const measure = () => {
       const cs = getComputedStyle(arena);
       const w = arena.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-      const h = arena.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      let h = arena.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+      if (column) {
+        const ccs = getComputedStyle(column);
+        // The live round keeps the board 12 px clear of the controls (game-fx.css), whatever the column's gap.
+        const gap = Math.max(parseFloat(ccs.rowGap) || 0, 12);
+        const c = column.getBoundingClientRect();
+        const top = c.top + (parseFloat(ccs.paddingTop) || 0);
+        const foot = controls ? controls.getBoundingClientRect().top - gap : c.bottom - (parseFloat(ccs.paddingBottom) || 0);
+        const free = foot - top - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+        if (free > 0) h = free;
+      }
       if (w <= 0 || h <= 0) return;
       const next = fencesLiveBox(size, w, h);
       setBox((b) => (b && b.width === next.width && b.height === next.height && Math.abs(b.cellH - next.cellH) < 0.01 ? b : next));
@@ -525,6 +534,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
     ro.observe(arena);
+    if (column) ro.observe(column);
+    if (controls) ro.observe(controls);
     return () => ro.disconnect();
   }, [live, size]);
   const geo = live && box ? geoOf(size, box.cellH, LIVE_PAD) : geoOf(size);
@@ -857,7 +868,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     <div data-logic-stage="fences" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       {live ? (
-        <div ref={arenaRef} data-game-arena="logic" data-ll-arena="" className="px-1">
+        <div ref={arenaRef} data-game-arena="logic" data-ll-arena="" className="-mx-2" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
           <div
             ref={frameRef}
             className={`ll-frame ${box ? "" : "logic-square"}`}
