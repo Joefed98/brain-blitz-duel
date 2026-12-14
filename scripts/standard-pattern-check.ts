@@ -49,6 +49,7 @@ import { JUMBLED_SKILLS, TOPSY_READ_S, TOPSY_SKILLS, TOPSY_TILT_S } from "./d5-r
 import { pinPreParMoves } from "../src/lib/duel/parMoves";
 import { pinPreNov7 } from "../src/lib/duel/speedPipesNov7";
 import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
 
 // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
@@ -64,6 +65,8 @@ pinPreNov7(true);
 // Pattern games one stamp above, so new deals here keep the stamps before it (each game's pattern-overhaul check
 // proves its new stamp).
 pinPrePatternNov15(true);
+// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
+pinPrePatternDec14(true);
 
 const failures: string[] = [];
 let checks = 0;

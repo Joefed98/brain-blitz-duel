@@ -197,6 +197,10 @@ try {
         const seen = await page.evaluate(() => {
           const el = document.querySelector<HTMLElement>("[data-board-finish-fx]");
           const tray = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
+          // Changed with Joe's approval (the Pattern redesign): a stage with its own finish (useBoardFinish) draws in its own
+          // world; the frame still marks the board, and the brightness assertions still judge its pixels.
+          const own = !el && document.querySelector("[data-game-arena][data-board-finished]");
+          if (own) return { kind: own.getAttribute("data-board-finished"), reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, opacity: 1, off: 0 };
           if (!el) return null;
           const r = el.getBoundingClientRect();
           return {

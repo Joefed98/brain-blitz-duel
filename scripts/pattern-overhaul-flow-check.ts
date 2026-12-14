@@ -34,6 +34,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { encodeFlowPaths, flowCutBack, flowCutsDealt, flowCutsLines, flowDrawStep, flowTapClears, verifyFlow } from "../src/lib/duel/flow";
 import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
 import { FLOW_SYMBOL_PATH } from "../src/components/puzzles/pattern/flowArt";
@@ -50,6 +51,8 @@ function check(ok: boolean, message: string): void {
   }
 }
 type Flow = Extract<PuzzleData, { type: "flow" }>;
+// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
+pinPrePatternDec14(true);
 
 /* ------------------------------------------------------------------ 1. the stamp */
 const live = roomPuzzle("flow", 4242) as Flow;

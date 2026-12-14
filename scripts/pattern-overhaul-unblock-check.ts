@@ -46,6 +46,9 @@ const { renderToStaticMarkup } = await import("react-dom/server");
 const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
 const { withSeededRandom } = await import("../src/lib/duel/random");
 const { pinPrePatternNov15 } = await import("../src/lib/duel/patternNov15");
+// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
+const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
+pinPrePatternDec14(true);
 const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
 const { decodeMoves, encodeMoves, replayUnblock, applyMove } = await import("../src/lib/duel/unblock");
 const { unblockPuzzle, laneBlockers } = await import("../src/puzzles/unblock");
@@ -334,7 +337,7 @@ const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-o
   check(/if \(blocked\) soundCue\("unblock\.blocked"\)/.test(stage), "the knock fires on a tap that tried to go nowhere");
   // The lot's size rides along since the difficulty levels (stage 3: `, N`). Changed with Joe's approval, 15 Nov 2026
   // (routine consequence of the Pattern overhaul).
-  check(/!isSolved\(next, N\) && goldLaneClear\(next, N\) && !goldLaneClear\(vehicles, N\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
+  check(/!isSolved\(next, (N|lot)\) && goldLaneClear\(next, \1\) && !goldLaneClear\(vehicles, \1\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
   const blocked: UnblockVehicle[] = [
     { id: 0, axis: "h", len: 2, row: 2, col: 0 },
     { id: 1, axis: "v", len: 2, row: 1, col: 4 },

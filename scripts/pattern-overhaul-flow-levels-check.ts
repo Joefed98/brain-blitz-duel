@@ -28,6 +28,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
 import { encodeFlowPaths, flowCellCount, flowGrid, FLOW_COLOUR_HEX } from "../src/lib/duel/flow";
 import { FLOW_EASY_BANK, FLOW_EASY_BANK_BUILD } from "../src/lib/duel/flowEasyBank.server";
 import { FLOW_HARD_BANK, FLOW_HARD_BANK_BUILD } from "../src/lib/duel/flowHardBank.server";
@@ -59,6 +60,8 @@ function check(ok: boolean, message: string): void {
   }
 }
 type Flow = Extract<PuzzleData, { type: "flow" }>;
+// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
+pinPrePatternDec14(true);
 const deal = (level: Level, seed: number) =>
   withSeededRandom(seed, () => generatePuzzle("flow", { bankSeed: seed, ...(level === "normal" ? {} : { level }) })) as Flow;
 const BANKS: Record<FlowLevel, { bank: readonly Flow[]; build: { entries: number; sha256: string } }> = {

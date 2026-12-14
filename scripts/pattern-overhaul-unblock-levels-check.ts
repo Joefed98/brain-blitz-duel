@@ -56,6 +56,9 @@ const { patternFullByS } = await import("../src/lib/duel/standard/patternRules")
 const { UnblockPuzzle } = await import("../src/components/puzzles/UnblockPuzzle");
 const { unblockPuzzle } = await import("../src/puzzles/unblock");
 const { UNBLOCK_WALL, UNBLOCK_LOT6_SPRITE } = await import("../src/components/puzzles/pattern/unblockArt");
+// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
+const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
+pinPrePatternDec14(true);
 type UnblockPuzzleData = import("../src/lib/duel/types").UnblockPuzzleData;
 type Level = import("../src/lib/levels/levels").Level;
 type UnblockLevelSettings = import("../src/lib/levels/pattern/unblock.levels").UnblockLevelSettings;
