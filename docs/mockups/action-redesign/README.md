@@ -1,5 +1,11 @@
 # Action redesign gallery (mockups only)
 
+**Signed off by Joe, 14 Dec 2026.** All six Action games are approved as the build reference: Orbit, Grappler and
+Moon Climb as round 3 (`round-3/`), High Rise as round 2 (`round-2/05-high-rise.html`, with the bigger topple), and
+Iron Wall and Roofbound as round 5 (`round-5/`: the town back to the horizon and the lowered panel; the lit Captain),
+with Iron Wall's and Roofbound's finishes as round 4 (`round-4/07-finishes.html`). The stamps each round lists are
+still owed when these are built.
+
 Mockups of the agreed redesign of the six Action arcade games. Nothing here is built into the app: open
 `index.html` in a browser (it works from `file://`, nothing loads from the network). Each page draws its scenes live
 at 375 × 667 and 390 × 844 with the real tokens and Archivo; Reduce Motion shows a still.
