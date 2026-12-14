@@ -415,15 +415,22 @@ const TOPSY_HEAD_PX = 32;
 const BOARD_HOLD_MS = 900;
 const BOARD_HOLD_REDUCED_MS = 500;
 
+/** The largest square a board grows to (Joe, 14 Dec 2026): 44 px. The squares sit in the board less its 1.6 % edge. */
+const TOPSY_SQUARE_CAP_PX = 44;
+const TOPSY_GRID_SHARE = 1 - 2 * 0.016;
+
 /**
  * The live board's square (the Pattern redesign, round 4 of the gallery, 14 Dec 2026): on a phone, Normal and Expert
- * fill the screen's width less 10 px each side and Easy is 84 % of it, centred; always within the height left under
- * the ring row. On a computer or tablet column, the column's width (84 % on Easy).
+ * fill the screen's width less 10 px each side; always within the height left under the ring row. On a computer or
+ * tablet column, the column's width. Easy (round 4: 84 % of that) grows toward 44 px squares wherever the screen has
+ * room (Joe, 14 Dec 2026): up to the same full width, never past 44 px a square, never smaller than its 84 %.
  */
 export function topsyBoardSize(width: number, height: number, level: string, screenW: number): number {
   const phone = screenW > 0 && screenW - width <= 48;
   const across = phone ? screenW : width;
-  const want = level === "easy" ? Math.round(0.84 * across) : phone ? across - 20 : across;
+  const full = phone ? across - 20 : across;
+  const capped = Math.floor((TOPSY_SQUARE_CAP_PX * TOPSY_SIZE) / TOPSY_GRID_SHARE);
+  const want = level === "easy" ? Math.min(full, Math.max(Math.round(0.84 * across), capped)) : full;
   return Math.max(0, Math.floor(Math.min(want, height)));
 }
 
