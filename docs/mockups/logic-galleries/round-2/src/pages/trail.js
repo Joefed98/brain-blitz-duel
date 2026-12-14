@@ -1,6 +1,7 @@
 // title: Trail (mockup)
-// Trail as stepping stones: one glowing path from 1 to the last square through every stone, king moves (diagonals
-// count), never crossing itself; gold-edged stones are the fixed numbers. Easy 5 × 5 (1 to 25, 9 shown), Normal 6 × 6
+// Trail as stepping stones (round 2: round 1's look, the board grown to fill the width; stones not yet on the path are
+// dim speckled basalt, not flat grey): one glowing path from 1 to the last square through every stone, king moves
+// (diagonals count), never crossing itself; gold-edged stones are the fixed numbers. Easy 5 × 5 (1 to 25, 9 shown), Normal 6 × 6
 // (1 to 36, 10 shown), Hard 7 × 7 (1 to 49, 17 shown), Expert 7 × 7 (14 shown). Every path here is a real one, built
 // by a seeded search.
 const LV = { easy: { n: 5, seed: 3, giv: 9, done: 0.4 }, normal: { n: 6, seed: 7, giv: 10, done: 0.38 }, hard: { n: 7, seed: 12, giv: 17, done: 0.33 }, expert: { n: 7, seed: 19, giv: 14, done: 0.28 } };
@@ -58,7 +59,7 @@ function board(state, t, w, hgt) {
   }
   const win = state === "win", loss = state === "loss";
   const rim = 8;
-  const c = cellFor(n, n, w, hgt, { pad: 6, max: { 5: 60, 6: 56, 7: 52 }[n], min: 36, extraW: 2 * rim, extraH: 2 * rim });
+  const c = cellFor(n, n, w, hgt, { pad: 6, max: 80, min: 36, extraW: 2 * rim, extraH: 2 * rim });
   const bw = n * c + 2 * rim;
   const C = (q) => [rim + (q[0] + 0.5) * c, rim + (q[1] + 0.5) * c];
   // how far the player's path has reached (a loss stops short with a dead end)
@@ -69,7 +70,7 @@ function board(state, t, w, hgt) {
   const g = svgBoard(bw, bw,
     s("defs", {},
       s("radialGradient", { id: "ground", cx: "50%", cy: "40%", r: "80%" }, s("stop", { offset: "0", "stop-color": "#123a3e" }), s("stop", { offset: "1", "stop-color": "#071b22" })),
-      s("linearGradient", { id: "stone", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#6f7a8c" }), s("stop", { offset: "1", "stop-color": "#454d5e" })),
+      s("linearGradient", { id: "stone", x1: 0, y1: 0, x2: 0.4, y2: 1 }, s("stop", { offset: "0", "stop-color": "#3a4352" }), s("stop", { offset: "0.55", "stop-color": "#2a313d" }), s("stop", { offset: "1", "stop-color": "#1d222b" })),
       s("linearGradient", { id: "stoneLit", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": win ? "#fff4d2" : "#d8fff5" }), s("stop", { offset: "1", "stop-color": win ? "#e8cf90" : "#7fdcc6" })),
       s("linearGradient", { id: "stoneGiv", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#fffaf0" }), s("stop", { offset: "1", "stop-color": "#e9e0cb" })),
     ),
@@ -82,7 +83,13 @@ function board(state, t, w, hgt) {
     const isG = giv.has(i), on = i < lit;
     g.append(s("rect", { x: X + gp, y: Y + gp + 2.5, width: c - 2 * gp, height: c - 2 * gp, rx: c * 0.22, fill: "rgb(0 0 0 / 0.5)" }));
     g.append(s("rect", { x: X + gp, y: Y + gp, width: c - 2 * gp, height: c - 2 * gp, rx: c * 0.22, fill: on && !(isG && !win) ? "url(#stoneLit)" : isG ? "url(#stoneGiv)" : "url(#stone)", stroke: isG ? "#d6a640" : on ? (win ? "#f2d690" : "#2ee6c4") : "rgb(255 255 255 / 0.12)", "stroke-width": isG ? 2.6 : 1.2 }));
-    g.append(s("rect", { x: X + gp + 2, y: Y + gp + 1.5, width: c - 2 * gp - 4, height: (c - 2 * gp) * 0.32, rx: c * 0.16, fill: "#fff", opacity: on || isG ? 0.35 : 0.12 }));
+    if (on || isG) g.append(s("rect", { x: X + gp + 2, y: Y + gp + 1.5, width: c - 2 * gp - 4, height: (c - 2 * gp) * 0.32, rx: c * 0.16, fill: "#fff", opacity: 0.35 }));
+    else {
+      // dim basalt: a thin worn top edge and a few pale and dark flecks, the same on every draw
+      const sr = rng(i * 31 + L.seed), k = c - 2 * gp;
+      g.append(s("path", { d: `M${X + gp + k * 0.22} ${Y + gp + 1.4}H${X + gp + k * 0.78}`, stroke: "#8793a6", "stroke-opacity": 0.35, "stroke-width": 1.4, "stroke-linecap": "round" }));
+      for (let f = 0; f < 7; f++) g.append(s("circle", { cx: X + gp + k * (0.18 + sr() * 0.64), cy: Y + gp + k * (0.2 + sr() * 0.62), r: Math.max(0.8, c * (0.012 + sr() * 0.02)), fill: f % 3 ? "#0f1218" : "#6b7688", opacity: f % 3 ? 0.55 : 0.4 }));
+    }
   });
   // the path: a wide soft sleeve, the glowing line and a bright core through the stones' centres (crisp strokes)
   const line = (pts, col, op = 1, dash) => {
@@ -120,8 +127,16 @@ function board(state, t, w, hgt) {
     g.append(sp);
   }
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bw + "px" } }, g);
-  if (win && t >= 1.5) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.5, 1.8) } }, `1 to ${N}`, h("small", {}, "every stone lit")));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, `stopped at ${reach}`)));
+  // the finish in the board: a win's last stone wears a gold crown ring; a loss names nothing (the dead end sparks)
+  if (win && t >= 1.4) {
+    const [ex, ey] = C(P[N - 1]);
+    g.append(s("circle", { cx: ex, cy: ey, r: c * 0.5, fill: "none", stroke: "#f2c75c", "stroke-width": 3, opacity: span(t, 1.4, 1.7) }));
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2, r1 = c * 0.56, r2 = c * 0.68;
+      g.append(s("line", { x1: ex + Math.cos(a) * r1, y1: ey + Math.sin(a) * r1, x2: ex + Math.cos(a) * r2, y2: ey + Math.sin(a) * r2, stroke: "#ffe7a6", "stroke-width": 2.4, "stroke-linecap": "round", opacity: span(t, 1.4, 1.7) }));
+    }
+  }
+  if (win && t >= 1.5) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.5, 1.8) } }, "Trail complete"));
   return { el: wrap, at: reach, N };
 }
 
@@ -135,8 +150,8 @@ page((state, t) => {
     goal: `Join 1 to ${N} through every square`,
     timer: state === "loss" ? 0 : state === "win" ? 0.42 : 0.62,
     board: (w, hh) => { const b = board(state, t, w, hh); info = b; return b.el; },
-    dock: () => state === "win" ? result(true, `1 to ${N}, every square`, "Clean path, 47 s left", "+190")
-      : state === "loss" ? result(false, "Out of time", `Path reached ${Math.round(N * 0.74)} of ${N}`, "+96")
+    dock: () => state === "win" ? result(true, "Every stone joined", "Clean path, 47 s left", "+190")
+      : state === "loss" ? result(false, "Out of time", `${N - Math.round(N * 0.74)} stones short of the end`, "+96")
       : undoReset([h("div", { class: "btn quiet", "data-counter": "" })]),
     after: () => { const el = document.querySelector("[data-counter]"); if (el) el.textContent = `Path ${info.at} / ${info.N}`; },
   };
