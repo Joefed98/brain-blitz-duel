@@ -387,7 +387,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const keyClass = `kakuro-key press tap-target rounded-lg font-display font-bold text-foreground disabled:opacity-40 ${inFrame ? "gf-glass" : "border border-border bg-card"}`;
 
   return (
-    <div data-logic-stage="kakuro" data-kakuro-finish={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
+    <div data-logic-stage="kakuro" data-kakuro-look={inFrame ? "gallery" : undefined} data-redesign={inFrame ? "" : undefined} data-kakuro-finish={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic">
         {inFrame ? null : (
@@ -437,7 +437,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             pencilMode ? "border-primary bg-primary/15 text-primary" : "border-border bg-card text-muted-foreground"
           }`}
         >
-          Pencil
+          {inFrame ? "✎ Notes" : "Pencil"}
         </button>
         {DIGITS.slice(5).map((d) => (
           <button key={d} type="button" onClick={() => tapDigit(d)} disabled={locked} className={keyClass}>

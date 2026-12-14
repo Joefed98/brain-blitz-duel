@@ -168,3 +168,65 @@
 @media (prefers-reduced-motion: reduce) {
   [data-checkout-root][data-co-redesign] :is(.co-glow, .co-call, .co-chip[data-fresh]) { animation: none; }
 }
+
+/* ---- Kakuro, the gallery's look (Number gallery round 2, signed off 14 Dec 2026; the live board only): one flat grid
+   on a dark green bed (2 px gaps), deep green clue squares with a thin diagonal and small pale clue numbers in their
+   corners, cream squares with navy digits, the picked square's runs pale blue and the square itself ringed cyan, a tapped
+   clue ringed gold; navy keys. Every drawn cell is still exactly the element the stage counts as the tap. */
+[data-kakuro-look="gallery"] .kakuro-frame { background: #0b1d14; padding: 2px; border-radius: 10px; box-shadow: 0 8px 24px #0009; }
+[data-kakuro-look="gallery"] .kakuro-board { border-radius: 8px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-black { background: #081a10; border-radius: 4px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-black.kakuro-clue { background: linear-gradient(135deg, #17442c, #0f3220); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-diag {
+  display: block;
+  background: linear-gradient(to bottom left, transparent calc(50% - 0.6px), #0a2416 50%, transparent calc(50% + 0.6px));
+}
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum {
+  color: #d7f5e2;
+  font-size: clamp(12px, calc(100cqw / var(--kakuro-n, 6) * 0.26), 16px);
+}
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum-right { top: 4px; right: 4px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum-down { bottom: 4px; left: 4px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] :is(.kakuro-sum-lit, .kakuro-sum-done) { color: #7dffb0; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum-bad { color: #ff8a98; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell { background: #f6f1e3; border-radius: 4px; box-shadow: none; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-lit { background: #dff4fb; box-shadow: none; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-selected { background: #c9eefa; box-shadow: inset 0 0 0 3px var(--jz-cyan); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-done { box-shadow: inset 0 0 0 1.5px #1f9b50; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-bad { background: #ffe0e4; box-shadow: none; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-bad .kakuro-digit { color: #b81c33; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-selected:is(.kakuro-done, .kakuro-bad) { box-shadow: inset 0 0 0 3px var(--jz-cyan); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-digit { color: #10233a; font-size: max(17px, calc(100cqw / var(--kakuro-n, 6) * 0.46)); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-marks { color: #2d5fa8; }
+[data-kakuro-look="gallery"] .kakuro-pad > button { min-height: 46px; }
+[data-puzzle-surface] [data-kakuro-look="gallery"] :is(.kakuro-key, .kakuro-tool)[class] {
+  background: var(--jz-surface-2) !important;
+  color: var(--jz-text) !important;
+  border: 0;
+  border-radius: 10px;
+  font-family: var(--jz-font);
+  font-weight: 800;
+}
+[data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-key[class] { font-size: 20px; }
+[data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-tool[class] { font-size: 14px !important; text-transform: none; letter-spacing: 0 !important; padding-inline: 0 !important; white-space: nowrap; }
+[data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-pencil[aria-pressed="true"][class] { background: var(--jz-gold) !important; color: var(--jz-on-gold) !important; }
+
+/* ---- Counterweight, the gallery's round 2 (the live board only): no wall or bench behind the instrument (the category
+   gradient runs behind it), and the wooden tray in the gallery's warm gold, 74 px tall. */
+[data-polish="balance"][data-redesign] .bal-panel { background: none; border-color: transparent; box-shadow: none; }
+[data-polish="balance"][data-redesign] .bal-rack[class] {
+  min-height: 74px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #d9b783, #b98f58 55%, #94703f) !important;
+  box-shadow: inset 0 2px 0 #f1d6a8, inset 0 -4px 0 #6e4f28, 0 6px 14px #0007 !important;
+}
+/* The notch tiles sit on top of the beam, small and square (the gallery: about 0.62 of a notch, 20–30 px), turning with
+   it; their tap target (the notch button) is unchanged. */
+[data-polish="balance"][data-redesign] [data-balance-fill] .bal-notch-label[style] {
+  width: clamp(20px, calc(var(--bal-notch, 44px) * 0.62), 30px) !important;
+  height: clamp(20px, calc(var(--bal-notch, 44px) * 0.62), 30px);
+  margin-top: 0;
+  translate: 0 -19px;
+  font-size: 17px;
+  border-radius: 4px;
+}
