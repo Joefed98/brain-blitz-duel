@@ -57,3 +57,24 @@
 .lookout-bonus-chip[data-found] .lookout-bonus-star { opacity: 1; }
 /* The reveal's loops round the words not found. */
 .lookout-loop.lookout-loop-missed { stroke: color-mix(in srgb, var(--jz-red) 80%, white); stroke-dasharray: 0.18 0.12; }
+
+/*
+ * The Word redesign (14 Dec 2026, wordSearchRev 7): the line the unused squares spell, under the board once every listed
+ * word is found, word by word in the category's cyan with the bonus word gold. Never cut: it wraps, 13 px at least.
+ */
+[data-polish="wordsearch"] .lookout-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  max-width: 100%;
+  padding: 0 4px;
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  color: var(--category-accent, var(--jz-text-1));
+}
+[data-polish="wordsearch"] .lookout-line [data-ws-line-word="bonus"] { color: var(--jz-gold); }
+[data-polish="wordsearch"] [data-ws-line-cell="used"] { opacity: 0.55; }

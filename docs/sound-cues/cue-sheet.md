@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 995 | 1032 |
+| game event | 37 | 0 | 997 | 1034 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1622 | 1826 |
+| **all** | 203 | 1 | 1624 | 1828 |
 
 ## Silent and placeholder cues
 
@@ -1272,6 +1272,8 @@ Grouped by game or screen.
 | `wordsearch.bonus` | Lookout: The bonus word: a sparkle and a brighter chime (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.bonus` | 330 | game event | `wordsearch.bonus` |
 | `wordsearch.already` | Lookout: Re-dragging a found word: a gentle bump (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.already` | 70 | game event | `wordsearch.already` |
 | `wordsearch.redraw` | Lookout: The last word: every loop redrawn in order (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.redraw` | 700 | game event | `wordsearch.redraw` |
+| `wordsearch.lineon` | Lookout: Every listed word found: the unused letters light up in reading order and the line shows (the Word redesign, wordSearchRev 7; stand-in shared.celebrate.logoCharge). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.lineon` | 1500 | game event | `wordsearch.lineon` |
+| `wordsearch.linebonus` | Lookout: The line's bonus word glints gold once it has lit (wordSearchRev 7; stand-in sfx_spark_chime). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.linebonus` | 250 | game event | `wordsearch.linebonus` |
 | `music.wordsearch` | Lookout round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_wordsearch` |
 
 ### Nucleus
@@ -3551,6 +3553,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wordsmith.empty` | effects | `wordsmith.empty` | 160 |
 | `wordhunt.light` | effects | `wordhunt.light` | 250 |
 | `wordhunt.boardlit` | effects | `wordhunt.boardlit` | 1000 |
+| `wordsearch.lineon` | effects | `wordsearch.lineon` | 1480 |
+| `wordsearch.linebonus` | effects | `wordsearch.linebonus` | 250 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |

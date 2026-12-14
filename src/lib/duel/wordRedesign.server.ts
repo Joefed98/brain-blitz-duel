@@ -19,6 +19,12 @@ import { forageCover, generateWordHuntDepth, generateWordHuntDepthBand } from ".
 import { forageAtMinLength } from "./levels/wordhunt.server";
 import { limitEntryMs } from "./levels/humanLimits";
 import { WORDHUNT_LEVELS, type WordHuntLevelSettings } from "@/lib/levels/word/wordhunt";
+import { WORDSEARCH_LEVEL_SETTINGS } from "@/lib/levels/word/wordsearch";
+import type { WordSearchPuzzleData } from "./types";
+import { lookoutBonusChoices, writeLookoutLine } from "./lookoutLine.server";
+import { wordSearchEntry } from "./wordSearch.server";
+import { WORD_SEARCH_BANK } from "./wordSearchBank.server";
+import { WORD_SEARCH_LEVEL_BANK } from "./wordSearchLevelBank.server";
 
 /** Nucleus rev 7: rev 6's points line (full at 45) unless the level set its own. */
 const NUCLEUS_V6_FULL_AT = 45;
@@ -179,6 +185,56 @@ export function litForage(puzzle: WordHuntPuzzleData): WordHuntPuzzleData {
   }
 }
 
+/* ------------------------------------------------------------------------------------------ Lookout (rev 7) */
+
+/** Bank boards tried, from the one dealt onwards, for one the line can be written into. */
+export const LOOKOUT_LINE_TRIES = 200;
+
+/** A Lookout deal's level, told by its board's shape (wordsearch.ts); null at Normal. */
+function lookoutLevelOf(puzzle: WordSearchPuzzleData): "easy" | "hard" | "expert" | null {
+  const rows = puzzle.rows ?? puzzle.size;
+  const found = (["easy", "hard", "expert"] as const).find((l) => {
+    const s = WORDSEARCH_LEVEL_SETTINGS[l];
+    return s.cols === puzzle.size && s.rows === rows && s.words === puzzle.wordCount && puzzle.timeLimitMs === s.timeLimitMs;
+  });
+  return found ?? null;
+}
+
+/**
+ * Lookout rev 7: the board dealt (or, when no line fits it, the bank's next ones) with its unused squares rewritten as
+ * the bonus line; the listed words stay where they were. Expert drops the letter-count chips.
+ */
+export function lineLookout(puzzle: WordSearchPuzzleData): WordSearchPuzzleData {
+  const level = lookoutLevelOf(puzzle);
+  const cols = puzzle.size;
+  const rows = puzzle.rows ?? puzzle.size;
+  const bank = level ? WORD_SEARCH_LEVEL_BANK[level] : WORD_SEARCH_BANK;
+  const entryAt = (i: number) => (level ? WORD_SEARCH_LEVEL_BANK[level][i]! : wordSearchEntry(i));
+  const dealt = bank.findIndex((_, i) => entryAt(i).grid === puzzle.grid || (puzzle.placements ?? []).every((p, j) => entryAt(i).placements[j]?.word === p.word && entryAt(i).category === puzzle.category));
+  const start = dealt >= 0 ? dealt : Math.floor(Math.random() * bank.length);
+  for (let t = 0; t < LOOKOUT_LINE_TRIES; t++) {
+    const index = (start + t) % bank.length;
+    const entry = entryAt(index);
+    const placements = entry.placements.map((p) => ({ word: p.word, cells: [...p.cells] }));
+    const firstBonus = t === 0 ? puzzle.bonus?.word : undefined;
+    const choices = lookoutBonusChoices(entry.category, placements.map((p) => p.word), firstBonus, cols);
+    const written = writeLookoutLine(entry.grid, cols, rows, entry.category, placements, choices.slice(0, 6));
+    if (!written) continue;
+    const { wordLengths: _w, ...rest } = puzzle;
+    return {
+      ...rest,
+      grid: written.grid,
+      category: entry.category,
+      wordCount: placements.length,
+      placements,
+      bonus: written.bonus,
+      ...(level === "expert" ? {} : { wordLengths: placements.map((p) => p.word.length) }),
+      line: { lengths: written.words.map((w) => w.length), bonusAt: written.words.indexOf(written.bonus.word) },
+    };
+  }
+  throw new Error("Lookout: no board the line can be written into");
+}
+
 /** The layer: the stamp, then the content its rules change. */
 export function dealWordRedesign<T extends PuzzleData>(puzzle: T): T {
   const stamped = redesignStamp(puzzle);
@@ -190,6 +246,8 @@ export function dealWordRedesign<T extends PuzzleData>(puzzle: T): T {
       return chargeNucleus(stamped) as T;
     case "wordhunt":
       return litForage(stamped) as T;
+    case "wordsearch":
+      return lineLookout(stamped) as T;
     default:
       return stamped;
   }

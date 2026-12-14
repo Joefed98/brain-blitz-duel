@@ -483,6 +483,9 @@ const ENTRIES = {
   // Forage's lit board (the Word redesign, 14 Dec 2026, wordHuntRev 6): library stand-ins until Joe's recordings.
   "wordhunt.light": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.5 },
   "wordhunt.boardlit": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3", volume: 0.8 },
+  // Lookout's line (the Word redesign, 14 Dec 2026, wordSearchRev 7): library stand-ins until Joe's recordings.
+  "wordsearch.lineon": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.logoCharge.mp3", volume: 0.5 },
+  "wordsearch.linebonus": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.6 },
   "numline.place": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.line": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },

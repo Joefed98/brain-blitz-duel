@@ -19,6 +19,11 @@
  *   `valueFullAt`; misses cut both parts as before. Every deal proves the board can be lit (distinct words, one path each,
  *   through every tile) and a person at the human limits reaches 200 inside the clock; Hard and Expert deal a 6×7 board.
  *
+ * - Lookout `wordSearchRev 7` (LOOKOUT_REV_LINE): every square no listed word uses is part of a line that reads in
+ *   reading order, with the bonus word written across inside it (lookoutLine.server.ts); once every listed word is found
+ *   the phone lights those squares and shows the line, the bonus word gold. The line's word lengths and the bonus's
+ *   place in it ride on the puzzle (`line`). Expert shows no letter-count chips (no `wordLengths`). Scoring is rev 6's.
+ *
  * New deals get these stamps only on top of the stamp dealt before (so a check pinning an earlier world keeps what it
  * pinned). Checks written for the stamps before pin them with `pinPreWordRedesign(true)` (deal pin `preWordRedesign`).
  * Shared by phone and server, pure.
@@ -29,6 +34,7 @@ import type { PuzzleData, PuzzleType } from "./types";
 export const STRIKEOUT_REV_FIRST = 8;
 export const WORDSMITH_REV_CHARGE = 7;
 export const WORDHUNT_REV_LIT = 6;
+export const LOOKOUT_REV_LINE = 7;
 
 /**
  * Each game's stamp key, the stamp a new deal must carry to move up (`from`) and the redesign's stamp (`rev`: a puzzle
@@ -38,6 +44,7 @@ export const WORD_REDESIGN_STAMPS: Partial<Record<PuzzleType, { key: string; fro
   strikeout: { key: "strikeoutRev", from: 7, rev: STRIKEOUT_REV_FIRST },
   wordsmith: { key: "wordsmithRev", from: 6, rev: WORDSMITH_REV_CHARGE },
   wordhunt: { key: "wordHuntRev", from: 5, rev: WORDHUNT_REV_LIT },
+  wordsearch: { key: "wordSearchRev", from: 6, rev: LOOKOUT_REV_LINE },
 };
 
 /** Checks written for the stamps before the redesign pin new deals to them (returns the previous setting). */
@@ -196,4 +203,27 @@ export function scoreForageLit(value: number, allLit: boolean, keptPct: number, 
   const wordsPart = Math.floor((words * kept) / 100);
   const litPart = allLit ? Math.floor((FORAGE_LIT_BONUS * kept) / 100) : 0;
   return { score: wordsPart + litPart, wordsPart, litPart };
+}
+
+/* ------------------------------------------------------------------------------------------ Lookout (rev 7) */
+
+/**
+ * The squares the line runs through, in reading order: every square none of `wordCells` (the listed words' cells) uses.
+ * Once every listed word is found the phone knows them all, so it can light the line.
+ */
+export function lookoutLineCells(total: number, wordCells: readonly (readonly number[])[]): number[] {
+  const used = new Set(wordCells.flat());
+  return Array.from({ length: total }, (_, i) => i).filter((i) => !used.has(i));
+}
+
+/** The line's words from its squares' letters and its word lengths (`line.lengths`). */
+export function lookoutLineWords(grid: string, cells: readonly number[], lengths: readonly number[]): string[] {
+  const text = cells.map((c) => grid[c] ?? "").join("");
+  const out: string[] = [];
+  let at = 0;
+  for (const n of lengths) {
+    out.push(text.slice(at, at + n));
+    at += n;
+  }
+  return out;
 }

@@ -103,6 +103,8 @@ fired here.
 | `wordsmith.empty` | Nucleus | A tap on a dark disc: it shakes, out of charge (wordsmithRev 7; stand-in `arc_fair_thud`). | 0.2 s |
 | `wordhunt.light` | Forage | A word lights tiles for the first time (the Word redesign, wordHuntRev 6; stand-in `sfx_spark_chime`). | 0.25 s |
 | `wordhunt.boardlit` | Forage | The last dark tile lights: the board's bonus, a gold sweep (wordHuntRev 6; stand-in `moment.finish.word-a`). | 1 s |
+| `wordsearch.lineon` | Lookout | Every listed word found: the unused letters light up in reading order and the line shows (the Word redesign, wordSearchRev 7; stand-in `shared.celebrate.logoCharge`). | 1.5 s |
+| `wordsearch.linebonus` | Lookout | The line's bonus word glints gold once it has lit (wordSearchRev 7; stand-in `sfx_spark_chime`). | 0.25 s |
 | `codeword.ripple` | Cryptogrid | A letter ripples into every matching square, ticks rising (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.45 s |
 | `codeword.word` | Cryptogrid | A word completed by the letter glints (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.36 s |
 | `codeword.wrong` | Cryptogrid | Full and wrong: the letters that can't make words flash (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.19 s |

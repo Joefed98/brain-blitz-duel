@@ -2347,7 +2347,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ? { action: "The bonus word", detail: "fills the gold star chip. After the last listed word the round goes on: find the bonus, or tap Done.", helpOnly: true }
           : { action: "The bonus word", detail: "fills the gold star chip. Find it before the sixth word: the sixth ends the round.", helpOnly: true },
         // D1 (27 Nov 2026): what each level changes, for the "?" help (help text only).
-        { action: "Levels:", detail: "Easy is an 8 by 8 grid of five words, all across or down, 120 seconds; Hard a taller grid of eight words running any way, backwards too, 100 seconds; Expert ten words with false starts, 90 seconds.", helpOnly: true },
+        // The Word redesign (14 Dec 2026, wordSearchRev 7): the line the leftover letters spell.
+        ...(preWordRedesignPinned()
+          ? []
+          : [{ action: "Find every listed word", detail: "and the letters no word used light up: they spell a line with the bonus word in it, in gold. Trace it to score it.", helpOnly: true }]),
+        { action: "Levels:", detail: preWordRedesignPinned() ? "Easy is an 8 by 8 grid of five words, all across or down, 120 seconds; Hard a taller grid of eight words running any way, backwards too, 100 seconds; Expert ten words with false starts, 90 seconds." : "Easy is an 8 by 8 grid of five words, all across or down, 120 seconds; Hard a taller grid of eight words running any way, backwards too, 100 seconds; Expert ten words with no letter counts on the chips, 90 seconds.", helpOnly: true },
       ],
       score: preStandardPinned() ? wordSearchBonusHelp() : wordOverhaulDealt("wordsearch") ? LOOKOUT_OVERHAUL_HELP : wordNov7Dealt("wordsearch") ? WORD_NOV7_HELP.wordsearch : WORD_STANDARD_HELP.wordsearch,
     },

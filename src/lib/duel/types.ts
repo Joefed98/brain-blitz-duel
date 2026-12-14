@@ -3167,6 +3167,11 @@ export interface WordSearchPuzzleData {
    * are full when every listed word is found within this many seconds; absent = a third of the clock (40 s of 120).
    */
   speedFullByS?: number;
+  /**
+   * The Word redesign (wordSearchRev 7): the line the unused squares spell, as its word lengths in reading order and
+   * the index of the bonus word among them (public; the letters are on the board, lit once every listed word is found).
+   */
+  line?: { lengths: number[]; bonusAt: number };
 }
 
 export interface ShikakuPuzzleData {
