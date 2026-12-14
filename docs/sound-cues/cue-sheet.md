@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 997 | 1034 |
+| game event | 37 | 0 | 999 | 1036 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1625 | 1829 |
+| **all** | 203 | 1 | 1627 | 1831 |
 
 ## Silent and placeholder cues
 
@@ -1928,6 +1928,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tubes.allGlow` | The win on the board: every flask's cork settles and the flask lights in its colour, in turn [logic-redesign-tubes.md] |  | 5–40 (per move) | recorded sound | `tubes.allGlow` | 200 | game event | `tubes.allGlow` |
+| `tubes.cloudOver` | The loss on the board (the buzzer or out of pours): every mixed flask clouds over and is marked red [logic-redesign-tubes.md] |  | 5–40 (per move) | recorded sound | `tubes.cloudOver` | 200 | game event | `tubes.cloudOver` |
 | `tubes.lift` | A flask's top layer is lifted [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.lift` | 150 | UI tap | `tubes.lift` |
 | `tubes.pour` | A pour lands [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.pour` | 240 | game event | `tubes.pour` |
 | `tubes.cork` | A pour fills a flask with one colour (it gets a cork) [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.cork` | 380 | game event | `tubes.cork` |
@@ -3835,6 +3837,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `nonogram.autoCross` | effects | `nonogram.autoCross` | 140 |
 | `tubes.undo` | effects | `tubes.undo` | 480 |
 | `tubes.outOfPours` | effects | `tubes.outOfPours` | 800 |
+| `tubes.allGlow` | effects | `tubes.allGlow` | 1000 |
+| `tubes.cloudOver` | effects | `tubes.cloudOver` | 528 |
 | `safe.wrongTry` | effects | `safe.wrongTry` | 400 |
 | `nonogram.paint` | effects | `nonogram.paint` | 120 |
 | `sudoku.line` | effects | `sudoku.line` | 480 |

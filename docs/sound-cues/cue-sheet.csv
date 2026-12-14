@@ -985,6 +985,8 @@ nonogram.line,Mosaic,A line now matches its numbers (pitched up for several at o
 nonogram.autoCross,Mosaic,Mosaic Easy: a line matching its numbers crosses its empty squares [logic.md],,5–40 (per move),recorded sound,nonogram.autoCross,200,game event,nonogram.autoCross,
 nonogram.combo,Mosaic,Mosaic: Two or more lines matched at once (in place of nonogram.line) [logic.md],,5–40 (per move),recorded sound,nonogram.combo,600,game event,nonogram.combo,
 music.nonogram,Mosaic,Mosaic round bed: music_logic_1 (logic bed shared with other games),,loop,recorded sound,music_logic_1 (shared),60000,music,music_logic_nonogram,
+tubes.allGlow,Polypotions,"The win on the board: every flask's cork settles and the flask lights in its colour, in turn [logic-redesign-tubes.md]",,5–40 (per move),recorded sound,tubes.allGlow,200,game event,tubes.allGlow,
+tubes.cloudOver,Polypotions,The loss on the board (the buzzer or out of pours): every mixed flask clouds over and is marked red [logic-redesign-tubes.md],,5–40 (per move),recorded sound,tubes.cloudOver,200,game event,tubes.cloudOver,
 tubes.lift,Polypotions,A flask's top layer is lifted [logic.md],,5–40 (per move),recorded sound,tubes.lift,150,UI tap,tubes.lift,
 tubes.pour,Polypotions,A pour lands [logic.md],,5–40 (per move),recorded sound,tubes.pour,240,game event,tubes.pour,
 tubes.cork,Polypotions,A pour fills a flask with one colour (it gets a cork) [logic.md],,5–40 (per move),recorded sound,tubes.cork,380,game event,tubes.cork,public/sounds/tubes.cork.mp3 (from tubes.cork.mp3)

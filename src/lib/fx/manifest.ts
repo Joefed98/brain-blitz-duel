@@ -822,6 +822,10 @@ const ENTRIES = {
   "nonogram.autoCross": { channel: "effects", frequency: 0, ms: 140, url: null },
   "tubes.undo": { channel: "effects", frequency: 0, ms: 200, url: null },
   "tubes.outOfPours": { channel: "effects", frequency: 0, ms: 700, url: null },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tubes.md): the board's own finishes, every flask
+  // corked and lit (win) and the mixed flasks clouding over (loss). Library stand-ins until Joe's files.
+  "tubes.allGlow": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
+  "tubes.cloudOver": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.lavaBubble.mp3", volume: 0.4 },
   "safe.wrongTry": { channel: "effects", frequency: 0, ms: 400, url: null },
   "nonogram.paint": { channel: "effects", frequency: 0, ms: 90, url: null, gapMs: 40 },
   // Stage 2 (the effects): a completed line's chime (pitched up for several at once).

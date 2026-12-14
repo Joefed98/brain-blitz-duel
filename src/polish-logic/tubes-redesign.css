@@ -1,0 +1,254 @@
+/*
+ * Polypotions, the Logic redesign (Joe, 14 Dec 2026; the logic gallery's round 2, signed off as drawn,
+ * docs/mockups/logic-galleries/): glass flasks on wooden shelves. Display only. Imported by src/puzzles/sortTubes.tsx;
+ * the live stage carries [data-tubes-look] (the reveal's small flasks are untouched).
+ *
+ *  - clear glass: a fine lit outline, a rim at the mouth and two highlights down the tube (no rendered glass layer);
+ *  - the liquid: flat bright colour with a lit band down the left, a line where two colours meet, a meniscus in a lighter
+ *    tint of the top colour, and a bright symbol on every colour (never colour alone); Expert's hidden layers keep their
+ *    frosted grey with a "?" (logic-overhaul-1.css, which logic-1-levels-check reads);
+ *  - a cork on a finished flask, which then glows softly in its own colour;
+ *  - the lifted flask rises off its shelf, outlined in live cyan;
+ *  - a wooden shelf under every row (one plank segment a slot, so a row's segments meet as one);
+ *  - win ([data-tubes-finish="win"]): every corked flask's cork settles and the flask lights in its colour, in turn;
+ *  - loss ([data-tubes-finish="loss"]): every mixed flask clouds over and carries a red cross.
+ * Rules carry id weight (`:is(#tubes-look, [data-tubes-look])`) so they sit above logic.css, logic-overhaul-1.css and
+ * batch P's sheet. Colours are the board's own art (DESIGN.md section 9).
+ */
+
+[data-tubes-look] {
+  --tubes-glass: rgb(190 230 255 / 0.08); /* design-lint-ignore: game art (the glass's tint) */
+  --tubes-glass-edge: rgb(220 240 255 / 0.55); /* design-lint-ignore: game art (the glass outline) */
+  --tubes-glass-rim: rgb(230 245 255 / 0.7); /* design-lint-ignore: game art (the rim at the mouth) */
+  --tubes-glass-rim-fill: rgb(220 240 255 / 0.26); /* design-lint-ignore: game art */
+  --tubes-shine: rgb(255 255 255 / 0.4); /* design-lint-ignore: game art (the glass's highlight) */
+  --tubes-shine-soft: rgb(255 255 255 / 0.18); /* design-lint-ignore: game art */
+  --tubes-shade: rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (a flask's shadow on the shelf) */
+  --tubes-band: rgb(255 255 255 / 0.15); /* design-lint-ignore: game art (the liquid's lit band) */
+  --tubes-seam: rgb(0 0 0 / 0.28); /* design-lint-ignore: game art (where two colours meet) */
+  --tubes-symbol: rgb(255 255 255 / 0.92); /* design-lint-ignore: game art (the symbol on a colour) */
+  --tubes-symbol-dark: rgb(40 28 0 / 0.62); /* design-lint-ignore: game art (the symbol on yellow and pearl) */
+  --tubes-wood-lit: #c8925a; /* design-lint-ignore: game art (the shelf's lit top edge) */
+  --tubes-wood: #8a5a2e; /* design-lint-ignore: game art (the shelf) */
+  --tubes-wood-dark: #4f2f14; /* design-lint-ignore: game art (the shelf's underside) */
+  --tubes-cloud: rgb(40 44 56 / 0.66); /* design-lint-ignore: game art (a clouded flask) */
+}
+
+/* ------------------------------------------------------------------ the rack: room for a shelf under every row */
+:is(#tubes-look, [data-tubes-look]) .logic-potions.logic-potions.tubes-play-board {
+  row-gap: 22px;
+  column-gap: 6px;
+  padding-bottom: 10px;
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions > button[data-tubes-slot] {
+  overflow: visible;
+}
+
+/* ------------------------------------------------------------------ the shelf */
+:is(#tubes-look, [data-tubes-look]) .tubes-shelf {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  bottom: -10px;
+  height: 9px;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--tubes-wood-lit) 0 2px, var(--tubes-wood) 2px 55%, var(--tubes-wood-dark));
+  box-shadow: 0 4px 6px -2px var(--tubes-shade);
+}
+:is(#tubes-look, [data-tubes-look]) [data-shelf-start] > .tubes-shelf {
+  left: -6px;
+  border-top-left-radius: 3px;
+  border-bottom-left-radius: 3px;
+}
+:is(#tubes-look, [data-tubes-look]) [data-shelf-end] > .tubes-shelf {
+  right: -6px;
+  border-top-right-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+
+/* ------------------------------------------------------------------ the glass */
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask.flask {
+  z-index: 1;
+  background: linear-gradient(90deg, var(--tubes-glass), transparent 48%, var(--tubes-glass));
+  box-shadow: inset 0 0 0 1.6px var(--tubes-glass-edge), 0 5px 6px -4px var(--tubes-shade);
+  transition: transform 140ms var(--jz-ease), box-shadow 200ms var(--jz-ease);
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask .logic-flask-rim {
+  display: block;
+  top: -4px;
+  left: -3px;
+  right: -3px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--tubes-glass-rim-fill);
+  border: 1.2px solid var(--tubes-glass-rim);
+  box-shadow: none;
+  z-index: 5;
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask .logic-flask-shine {
+  inset: 8% auto 14% 16%;
+  width: max(2.5px, 9%);
+  max-width: 6px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, var(--tubes-shine), var(--tubes-shine-soft) 80%, transparent);
+  mix-blend-mode: normal;
+  z-index: 4;
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask .logic-flask-shine::after {
+  content: "";
+  position: absolute;
+  top: 10%;
+  height: 40%;
+  left: 340%;
+  width: 55%;
+  border-radius: 1px;
+  background: var(--tubes-shine-soft);
+}
+
+/* The lifted flask rises off its shelf, outlined in live cyan. */
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask.flask[data-lifted] {
+  transform: translateY(-10px);
+  box-shadow:
+    inset 0 0 0 1.6px var(--tubes-glass-edge),
+    0 0 0 2px var(--jz-cyan),
+    0 0 14px color-mix(in srgb, var(--jz-cyan) 40%, transparent);
+}
+
+/* A finished flask glows softly in its own colour under its cork. */
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask.flask[data-corked] {
+  box-shadow:
+    inset 0 0 0 1.6px var(--tubes-glass-edge),
+    0 0 16px -3px color-mix(in srgb, var(--flask-ink, var(--jz-gold)) 60%, transparent),
+    0 5px 6px -4px var(--tubes-shade);
+}
+
+/* ------------------------------------------------------------------ the liquid */
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-liquid.logic-liquid {
+  transition: filter 420ms var(--jz-ease);
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-liquid.logic-liquid::before {
+  display: none;
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-potion.potion-layer:not([data-hidden-layer]) {
+  background-image: linear-gradient(90deg, var(--tubes-band) 0 40%, transparent 44% 84%, var(--tubes-seam));
+  background-size: 100% 100%;
+  box-shadow: inset 0 1px 0 var(--tubes-seam);
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-potion.potion-layer:not([data-hidden-layer])[data-same-above] {
+  box-shadow: none;
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-potion.potion-layer .logic-potion-glyph {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--tubes-symbol);
+  opacity: 1;
+  text-shadow: 0 1px 1px var(--tubes-seam);
+}
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-potion.potion-layer:is([data-potion="yellow"], [data-potion="pearl"]) .logic-potion-glyph {
+  color: var(--tubes-symbol-dark);
+  text-shadow: none;
+}
+/* The meniscus: a lighter tint of the top colour, curved across the surface. */
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-potion.potion-layer:not([data-hidden-layer]) .logic-potion-surface {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 7px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--layer-ink, var(--jz-white)) 45%, var(--jz-white));
+  opacity: 0.85;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------------ the cork */
+:is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask .potion-sparkle {
+  display: none;
+}
+
+/* ------------------------------------------------------------------ out of pours: a red pill over the rack */
+:is(#tubes-look, [data-tubes-look]) .logic-out-banner.logic-out-banner {
+  background: color-mix(in srgb, var(--jz-bg) 92%, var(--jz-loss));
+  border: 2px solid var(--jz-loss);
+  color: var(--jz-loss);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: var(--jz-size-heading);
+  padding: 6px 20px;
+}
+
+/* ------------------------------------------------------------------ the win: every flask corked and lit in turn */
+:is(#tubes-look, [data-tubes-look]) [data-tubes-finish="win"] .logic-flask.flask.flask[data-corked] {
+  box-shadow:
+    inset 0 0 0 1.6px var(--tubes-glass-rim),
+    0 0 22px -1px color-mix(in srgb, var(--flask-ink, var(--jz-gold)) 75%, transparent),
+    0 5px 6px -4px var(--tubes-shade);
+  animation: tubes-win-glow 520ms var(--jz-ease) calc(min(var(--logic-i, 0), 11) * 70ms) both;
+}
+:is(#tubes-look, [data-tubes-look]) [data-tubes-finish="win"] .logic-flask[data-corked] .logic-cork {
+  animation: tubes-cork-seat 360ms var(--jz-ease) calc(min(var(--logic-i, 0), 11) * 70ms) both;
+}
+:is(#tubes-look, [data-tubes-look]) [data-tubes-finish="win"] .logic-flask[data-corked] .logic-liquid {
+  filter: brightness(1.12) saturate(1.1);
+}
+@keyframes tubes-win-glow {
+  from { box-shadow: inset 0 0 0 1.6px var(--tubes-glass-edge), 0 0 0 0 transparent, 0 5px 6px -4px var(--tubes-shade); }
+  60% { box-shadow: inset 0 0 0 1.6px var(--tubes-glass-rim), 0 0 30px 2px color-mix(in srgb, var(--flask-ink, var(--jz-gold)) 90%, transparent), 0 5px 6px -4px var(--tubes-shade); }
+  to { box-shadow: inset 0 0 0 1.6px var(--tubes-glass-rim), 0 0 22px -1px color-mix(in srgb, var(--flask-ink, var(--jz-gold)) 75%, transparent), 0 5px 6px -4px var(--tubes-shade); }
+}
+@keyframes tubes-cork-seat {
+  from { transform: translateY(-8px); }
+  70% { transform: translateY(1px); }
+  to { transform: none; }
+}
+
+/* ------------------------------------------------------------------ the loss: mixed flasks cloud over */
+:is(#tubes-look, [data-tubes-look]) .logic-flask .tubes-cloud {
+  display: none;
+}
+:is(#tubes-look, [data-tubes-look]) [data-tubes-finish="loss"] .logic-flask[data-mixed] .logic-liquid {
+  filter: saturate(0.45) brightness(0.72);
+}
+:is(#tubes-look, [data-tubes-look]) [data-tubes-finish="loss"] .logic-flask[data-mixed] .tubes-cloud {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  border-radius: inherit;
+  background: var(--tubes-cloud);
+  pointer-events: none;
+  animation: tubes-cloud-in 420ms var(--jz-ease) calc(min(var(--flask-n, 0), 11) * 50ms) both;
+}
+:is(#tubes-look, [data-tubes-look]) .tubes-cloud-mark {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: var(--jz-round);
+  background: var(--jz-loss);
+  box-shadow: 0 0 0 1.5px var(--jz-white);
+  color: var(--jz-white);
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 20px;
+  text-align: center;
+}
+@keyframes tubes-cloud-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#tubes-look, [data-tubes-look]) [data-tubes-finish="win"] .logic-flask.flask.flask[data-corked],
+  :is(#tubes-look, [data-tubes-look]) [data-tubes-finish="win"] .logic-flask[data-corked] .logic-cork {
+    animation: none;
+  }
+  :is(#tubes-look, [data-tubes-look]) [data-tubes-finish="loss"] .logic-flask[data-mixed] .tubes-cloud {
+    animation: tubes-cloud-in var(--jz-dur-reduced) linear both;
+  }
+  :is(#tubes-look, [data-tubes-look]) .logic-potions .logic-flask.flask.flask {
+    transition: none;
+  }
+}

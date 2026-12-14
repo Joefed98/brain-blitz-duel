@@ -18,6 +18,8 @@ import {
   tubeSorted,
   tubeSortedCap,
   tubesCapacity,
+  tubesKey,
+  tubesSolved,
   tubesColourCount,
   type TubeMove,
   type TubeState,
@@ -32,6 +34,9 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { animatePour, animateRefusedPour, POUR_MS } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
+import "@/polish-logic/tubes-redesign.css";
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
@@ -79,7 +84,10 @@ export function Tubes({
   poured,
   justCorked,
   hiddenLayers,
+  finish,
 }: {
+  /** The board's own finish (the redesign, 14 Dec 2026): "win" lights every corked flask, "loss" clouds the mixed ones. */
+  finish?: "win" | "loss" | null | undefined;
   /** Flasks corked by the pour just made (they ring once). */
   justCorked?: readonly number[] | undefined;
   tubes: TubeState;
@@ -104,6 +112,7 @@ export function Tubes({
     <div
       data-flasks={tubes.length}
       data-capacity={capacity}
+      data-tubes-finish={finish ?? undefined}
       className={`logic-potions grid w-full justify-center ${compact ? "gap-2 h-full place-items-end" : "gap-3 px-2 tubes-play-board shrink-0 place-items-center"}`}
       style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, "--tube-cap": capacity, "--tube-rows": rows, "--tube-across": across } as CSSProperties}
     >
@@ -113,6 +122,8 @@ export function Tubes({
         const liftCount = isLifted && group ? group.count : 0;
         const sorted = tubeSortedCap(tube, capacity);
         const order = sorted ? corkOrder++ : 0;
+        // A flask holding more than one colour (the loss clouds it over and marks it).
+        const mixed = new Set(tube).size > 1;
         return (
           <Button
             key={index}
@@ -121,12 +132,28 @@ export function Tubes({
             variant="ghost"
             onClick={() => onTube?.(index)}
             aria-label={flaskLabel(index, tube, sorted)}
-            className={`flex h-full w-full min-w-0 items-end justify-center rounded-none border-0 p-0 hover:bg-transparent disabled:opacity-100 ${compact ? "" : "min-h-11 min-w-11"}`}
+            data-tubes-slot=""
+            data-shelf-start={index % across === 0 ? "" : undefined}
+            data-shelf-end={index % across === across - 1 || index === tubes.length - 1 ? "" : undefined}
+            className={`relative flex h-full w-full min-w-0 items-end justify-center rounded-none border-0 p-0 hover:bg-transparent disabled:opacity-100 ${compact ? "" : "min-h-11 min-w-11"}`}
           >
-            <span data-flask={index} data-just-corked={justCorked?.includes(index) ? "" : undefined} className={`flask logic-flask relative flex h-full w-full shrink-0 flex-col items-center justify-end rounded-b-[14px] rounded-t-md border-2 p-[3px] ${shake === index ? "animate-shake" : ""} ${
+            <span
+              data-flask={index}
+              data-just-corked={justCorked?.includes(index) ? "" : undefined}
+              data-lifted={isLifted ? "" : undefined}
+              data-corked={sorted ? "" : undefined}
+              data-mixed={mixed ? "" : undefined}
+              className={`flask logic-flask relative flex h-full w-full shrink-0 flex-col items-center justify-end rounded-b-[14px] rounded-t-md border-2 p-[3px] ${shake === index ? "animate-shake" : ""} ${
               isLifted ? "border-primary" : sorted ? "border-primary/60" : ""
             }`}
-              style={{ ...(compact ? { maxWidth: layerHeight ? 36 : 26 } : {}), "--logic-i": order, "--logic-wobble": `${(index * 0.53) % 2.4}s` } as CSSProperties}
+              style={{
+                ...(compact ? { maxWidth: layerHeight ? 36 : 26 } : {}),
+                "--logic-i": order,
+                "--logic-wobble": `${(index * 0.53) % 2.4}s`,
+                "--flask-n": index,
+                // The glow of a finished flask, in its own colour (display only).
+                ...(sorted && tube.length ? { "--flask-ink": ballColour(tube[0]!) } : {}),
+              } as CSSProperties}
             >
               <span aria-hidden="true" className="logic-flask-rim" />
               {sorted && (
@@ -154,11 +181,11 @@ export function Tubes({
                     style={{
                       ...(compact ? { height: layerHeight ?? ballSize + 3 } : {}),
                       backgroundColor: veiled ? "var(--potion-hidden, #b0b2b7)" : ballColour(colour),
+                      ...(veiled ? {} : { "--layer-ink": ballColour(colour) }),
                       transform: rising ? "translateY(-4px)" : "none",
                       transition: "transform 150ms ease",
-                      boxShadow: rising ? "0 0 0 2px var(--primary)" : undefined,
                       ...(arriving ? { animationDelay: `calc(var(--pour-delay, 0ms) + ${(ball - (tube.length - (poured?.count ?? 0))) * 90}ms)` } : {}),
-                    }}
+                    } as CSSProperties}
                   >
                     {!compact && <span aria-hidden="true" className="logic-potion-glyph">{veiled ? "?" : POTION_SYMBOLS[colour % POTION_SYMBOLS.length]}</span>}
                     {topLayer && !compact && <span aria-hidden="true" className={`logic-potion-surface ${arriving ? "logic-potion-surface-pour" : ""}`} />}
@@ -176,7 +203,15 @@ export function Tubes({
               {sorted && !compact ? <span aria-hidden="true" className="logic-flask-light" data-flask-light="" /> : null}
             </span>
             <span aria-hidden="true" className="logic-flask-shine" />
+            {/* The loss: a mixed flask clouds over and carries a red cross (display only; CSS under [data-tubes-finish]). */}
+            {mixed && !compact ? (
+              <span aria-hidden="true" className="tubes-cloud" data-tubes-cloud="">
+                <span className="tubes-cloud-mark">✕</span>
+              </span>
+            ) : null}
             </span>
+            {/* The wooden shelf under the flask (one segment a slot: a row's segments meet as one plank). */}
+            {!compact ? <span aria-hidden="true" className="tubes-shelf" /> : null}
           </Button>
         );
       })}
@@ -205,6 +240,47 @@ const CORK_COMBO_MS = 4_000;
 /** How long the "Out of pours" moment shows before the unfinished board goes in. */
 export const OUT_OF_POURS_MS = 1_100;
 
+/** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
+export const TUBES_WIN_MS = 1_200;
+export const TUBES_LOSS_MS = 1_000;
+
+/** The pours still standing after a log's undos and resets (newest last): what Undo would take back next. */
+function standingPours(log: readonly TubeToken[]): TubeMove[] {
+  const out: TubeMove[] = [];
+  for (const token of log) {
+    if (token === "undo") out.pop();
+    else if (token === "reset") out.length = 0;
+    else out.push(token);
+  }
+  return out;
+}
+
+/**
+ * Development only (the review frames): a route to sorted within `limit` pours, by a bounded depth-first search over
+ * unseen boards from the public half alone (the stored solution stays on the server). Null when none is found quickly.
+ */
+function solveForShots(start: TubeState, limit: number): TubeMove[] | null {
+  const seen = new Set<string>();
+  const path: TubeMove[] = [];
+  let budget = 200_000;
+  const go = (state: TubeState): boolean => {
+    if (tubesSolved(state)) return true;
+    if (path.length >= limit || --budget <= 0) return false;
+    const key = tubesKey(state);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    for (let from = 0; from < state.length; from++)
+      for (let to = 0; to < state.length; to++) {
+        if (from === to || !canPour(state, from, to)) continue;
+        path.push({ from, to });
+        if (go(pour(state, from, to))) return true;
+        path.pop();
+      }
+    return false;
+  };
+  return go(start) ? [...path] : null;
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: PuzzleStageProps) {
   const isTubes = puzzle.type === "tubes";
   const start = useMemo(
@@ -228,6 +304,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const [shake, setShake] = useStageState<number | null>(stateKey, "tubeShake", () => null);
   const [poured, setPoured] = useState<{ tube: number; count: number; key: number } | null>(null);
   const submitted = useRef(false);
+  /** The board's own finish (the redesign): "win" lights every corked flask, "loss" clouds the mixed ones over. */
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
 
   const play = (log: TubeToken[]) =>
     logged ? replayTubeLog(start, log, pourLimit, undefined, refund) : { ...replayTubes(start, log as TubeMove[]), outOfPours: false, depth: log.length };
@@ -244,6 +322,57 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solving]);
   const inFrame = useFrameProgress(replay.sorted, isTubes ? tubesColourCount(start) : TUBES_COLOURS, "corked");
+  // The one big figure (the puzzle frame): pours used of the allowance (the number the round is played against), shown
+  // once; its twin in the summary only where the slot has no room for it.
+  const figureShown = useFrameFigure(
+    isTubes
+      ? pourLimit !== null
+        ? { label: "Pours", value: Math.min(replay.moves, pourLimit), of: pourLimit, ...(replay.outOfPours || replay.moves >= pourLimit - 2 ? { tone: "warn" as const } : {}) }
+        : { label: "Moves", value: replay.moves }
+      : null,
+  );
+
+  // The board's own finish (the redesign, 14 Dec 2026): a win corks and lights every flask in turn, with sparks off
+  // them; a loss (at the buzzer or out of pours) clouds every mixed flask over and marks it with a red cross. Both stay
+  // drawn until the round's screen goes.
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      soundCue("tubes.allGlow");
+      if (!reduced) {
+        const flasks = [...(boardRef.current?.querySelectorAll<HTMLElement>("[data-flask][data-corked]") ?? [])];
+        flasks.slice(0, 12).forEach((el, k) => gameFx("combo", el, { silent: true, count: 2 + (k % 4), delayMs: 120 + k * 70 }));
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : TUBES_WIN_MS;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      soundCue("tubes.cloudOver");
+      return reduced ? BOARD_FINISH_REDUCED_MS : TUBES_LOSS_MS;
+    },
+  });
+
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a route to sorted on the board, found
+  // from the public half by a small search, without sending it.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !isTubes) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    const solve = () => {
+      // The shortest route the bounded search finds, so the frame shows a tidy pour count.
+      const cap = pourLimit ?? 80;
+      let route: TubeMove[] | null = null;
+      for (let limit = Math.min(8, cap); !route && limit <= cap; limit += 2) route = solveForShots(start, limit);
+      if (!route) return;
+      submitted.current = true;
+      setLifted(null);
+      setMoves(route);
+    };
+    w.__duelzSolveForShots = solve;
+    return () => {
+      if (w.__duelzSolveForShots === solve) delete w.__duelzSolveForShots;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTubes, start, pourLimit]);
   // Expert (`hidden`, the levels): a starting layer stays hidden until it has been the top of its flask (or moved).
   // Display only: the lowest each flask has been emptied to over the boards played (undone boards included: seen is
   // seen), and every layer at or above that height has shown.
@@ -314,12 +443,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
       return;
     }
     if (lifted === tube) {
+      // Put back down: a light tap on the flask (no sound of its own).
+      gameFx("tap", boardRef.current?.querySelector(`[data-flask="${tube}"]`), { silent: true });
       setLifted(null);
       return;
     }
     if (!canPour(replay.tubes, lifted, tube)) {
       // An invalid destination: the lifted flask tips toward it, nothing pours, it rights itself; the lift is kept.
       animateRefusedPour(boardRef.current, lifted, tube);
+      // The flask that refused it gives a small shake (the kit's "wrong": a short fade under reduced motion).
+      gameFx("wrong", boardRef.current?.querySelector(`[data-flask="${tube}"]`), { silent: true });
       playWrong();
       soundCue("tubes.wrong");
       return;
@@ -342,6 +475,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
         setJustCorked([tube]);
         const flask = boardRef.current?.querySelector(`[data-flask="${tube}"]`);
         if (combo) gameFx("combo", flask, { count: 2, silent: true });
+        else gameFx("match", flask, { silent: true });
         window.setTimeout(() => setJustCorked([]), 700);
       }, Math.max(0, total - POUR_MS.back - POUR_MS.settle));
     }
@@ -353,6 +487,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   };
 
   const undo = () => {
+    // The pour taken back: both its flasks give a small tap as the liquid goes home.
+    const last = standingPours(moves).at(-1);
+    if (last) {
+      for (const f of [last.from, last.to]) gameFx("tap", boardRef.current?.querySelector(`[data-flask="${f}"]`), { silent: true });
+    }
     setLifted(null);
     setPoured(null);
     // Undo is logged, not removed; from tubesRev 3 the server gives its pour back (replayTubeLog's refund).
@@ -384,7 +523,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   if (!isTubes) return null;
 
   return (
-    <div data-logic-stage="tubes" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div data-logic-stage="tubes" data-tubes-look="" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic">
         {inFrame ? null : (
@@ -395,7 +534,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
           </p>
         )}
         <div ref={boardRef} className="relative" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
-          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} />
+          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} />
           {outShown ? (
             <div role="status" data-out-of-pours="" className="logic-out-banner">
               Out of pours
@@ -407,7 +546,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
           className="logic-status"
           items={[
             // depthRev 1: the par line (sorting in the fewest pours earns the par bonus); the limit stays beside it.
-            puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
+            // With the big figure showing pours, the summary keeps only par (the figure is never shown twice).
+            figureShown && puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
+              <SummaryItem key="par" label="Par" value={<span data-move-limit={pourLimit ?? undefined}>{puzzle.par}</span>} />
+            ) : figureShown ? null : puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
               <ParMeter key="pours" label="Pours" moves={replay.moves} par={puzzle.par!} limit={pourLimit} out={replay.outOfPours} />
             ) : pourLimit !== null ? (
               <SummaryItem key="pours" label="Pours" value={<span data-move-limit={pourLimit}>{limitText(replay.moves, pourLimit)}</span>} warn={replay.outOfPours} />
