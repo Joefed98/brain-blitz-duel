@@ -222,3 +222,14 @@ Counterweight's demo (recorded in the live round) no longer replays in the intro
 under the frame's figure slot, the same reason as Exact, Ballpark, Integer Pyramid and Checkout. It is taken out of
 `scripts/fixtures/number-demos.json`, so number-demos-check shows it as pending with the other four; the server's stop
 rule (balanceRev 5) keeps any older saved demo from playing. All five wait for the puzzle-frame session's intro box.
+
+## Third set, waiting for Joe's yes (found 14 Dec 2026, once the second set's count passed)
+
+### scripts/puzzle-surface-check.tsx (1 more failing line, hidden behind the 47 → 45 count until it passed)
+Each active puzzle is drawn in 8 phases and sizes; 45 puzzles give 360 (was 47 × 8 = 376):
+```diff
+ // Changed with Joe's approval, 13 Nov 2026: the same 47 puzzles × 8 phases and sizes (was 51 × 8 = 408).
+-assert.equal(phases, 376);
++// Changed with Joe's approval, <date> (Operator and Brimful retired): the same 45 puzzles × 8 phases and sizes (was 47 × 8 = 376).
++assert.equal(phases, 360);
+```
