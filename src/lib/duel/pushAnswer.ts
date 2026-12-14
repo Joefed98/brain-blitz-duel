@@ -20,5 +20,5 @@ export function replayPushAnswer(puzzle: Layout & { type?: string }, answer: str
   const moves = decodePushMoves(answer);
   const replay = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, moves);
   const kept = replayPushLog(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, moves).kept;
-  return { ...replay, undos: 0, counted: replay.pushes, kept };
+  return { ...replay, undos: 0, resets: 0, banked: 0, counted: replay.pushes, kept };
 }

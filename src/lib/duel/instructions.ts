@@ -812,7 +812,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           : [
               // The Pattern redesign (pushRev 4, 14 Dec 2026): Undo costs a move; moves against par are the big figure.
               { action: "Moves", detail: "count each push and each Undo; par is the fewest pushes, shown above the board.", helpOnly: true },
-              { action: "Undo", detail: "puts the last step back but costs a move. Reset starts the room again.", helpOnly: true },
+              { action: "Undo", detail: "puts the last step back but costs a move. Reset starts the room again and keeps the count.", helpOnly: true },
               { action: "A gold ring", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
               { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
             ]),

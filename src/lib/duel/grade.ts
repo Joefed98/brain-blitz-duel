@@ -866,6 +866,8 @@ function gradeUnderRev(
           solved: log.solved,
           pushes: log.pushes,
           undos: log.undos,
+          // Round 2 (14 Dec 2026): Resets keep the count; stored only when the log has one (a log without stays as it was).
+          ...(log.resets ? { resets: log.resets } : {}),
           movesCounted: log.counted,
           moves: log.moves,
           minPushes: min,

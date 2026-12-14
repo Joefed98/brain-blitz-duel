@@ -359,6 +359,122 @@ root.unmount();
   }
 }
 
+/* ---------------------------------------------------------------- 9. round 2 (14 Dec 2026): Reset keeps the count */
+// Reset is logged as an `X` on pushRev 4: the board goes back to the deal and the moves made before it still count, so
+// Undo's cost can't be dodged by a Reset; the server counts them from the log. An older stamp never reads an `X`.
+{
+  const { walkPushSolution, PUSH_RESET } = await import("../src/lib/duel/push");
+  const { replayPushAnswer } = await import("../src/lib/duel/pushAnswer");
+  check(PUSH_RESET === "X" && decodePushLog("RZXL").join("") === "RZXL", "the log doesn't read a Reset as X");
+  check(decodePushMoves("RXL").join("") === "RL", "an older stamp reads an X");
+  const w = normal.walls;
+  const t = normal.targets;
+  const run = (log: string) => replayPushLog(w, t, normal.pusher, normal.crates, decodePushLog(log));
+  // A Reset with nothing on the board is ignored.
+  const idle = run("XX");
+  check(idle.resets === 0 && idle.counted === 0 && idle.banked === 0, "a Reset with nothing on the board counted");
+  // Undo then Reset, at every point of the walked solution: the count never drops at the Reset, the board is the deal.
+  for (let i = 1; i < walked.length; i++) {
+    const head = walked.slice(0, i).join("");
+    const before = run(`${head}Z`);
+    const after = run(`${head}ZX`);
+    if (before.kept.length === 0) continue;
+    check(after.counted === before.counted, `step ${i}: Undo then Reset changed the count (${before.counted} → ${after.counted})`);
+    check(after.counted >= before.undos && after.state.pusher === normal.pusher && same(after.state.crates, normal.crates), `step ${i}: Reset didn't put the deal back`);
+    check(after.kept.length === 0 && after.resets === 1, `step ${i}: Reset left steps on the board`);
+  }
+  // Undo, Reset, then the full solve: the moves before the Reset still count, graded as the server replays them.
+  const half = walked.slice(0, Math.ceil(walked.length / 2)).join("");
+  const plainSolve = gradeAnswer(normal, walked.join(""), 60_000);
+  for (const log of [`${half}ZX${walked.join("")}`, `${half}X${walked.join("")}`, `${half}ZZX${walked.join("")}`, `${walked[0]}X${half}ZX${walked.join("")}`]) {
+    const r = run(log);
+    const gr = gradeAnswer(normal, log, 60_000);
+    const ex = gr.extra as Record<string, unknown>;
+    check(r.solved && gr.isCorrect, `${log.length}-step log with a Reset doesn't solve`);
+    check(r.counted > r.pushes && r.counted === r.pushes + r.undos + r.banked, `a log with a Reset counts ${r.counted}, not its pushes + Undos + the pushes before the Reset`);
+    check(ex["movesCounted"] === r.counted && ex["resets"] === r.resets && ex["undos"] === r.undos, `the grade stores ${ex["movesCounted"]} moves / ${ex["resets"]} resets, the server's replay ${r.counted} / ${r.resets}`);
+    check(replayPushAnswer(normal, log).counted === r.counted, "the shared answer replay and the log replay disagree");
+    check(gr.score < plainSolve.score, `a solve after a Reset scores ${gr.score}, not less than the plain solve's ${plainSolve.score}`);
+  }
+  // An unfinished log: a Reset never lowers the waste (the score can't rise by resetting).
+  const part = walked.slice(0, Math.floor(walked.length / 3)).join("");
+  const kept = gradeAnswer(normal, `${part}`, 0);
+  const reset = gradeAnswer(normal, `${part}X${part}`, 0);
+  check(!reset.isCorrect && reset.score <= kept.score, `an unfinished log scores more after a Reset (${reset.score} > ${kept.score})`);
+  // pushRev 3 is untouched: an X is dropped, a plain list grades as before (the legacy fixture above proves the rest).
+  const old = { ...normal, pushRev: 3 };
+  const g3a = gradeAnswer(old, walked.join(""), 60_000);
+  const g3b = gradeAnswer(old, `X${walked.join("")}`, 60_000);
+  check(g3a.score === g3b.score && same(g3a.extra, g3b.extra), "pushRev 3 reads a Reset marker");
+
+  // The stage: Undo then Reset sends the logged Reset, the Moves pill keeps its count and equals the server's grade.
+  const host2 = win.document.createElement("div");
+  win.document.body.appendChild(host2);
+  const root2 = createRoot(host2 as unknown as Element);
+  const sent: string[] = [];
+  const walls = Array.from({ length: 81 }, (_, c) => c).filter((c) => {
+    const r = Math.floor(c / 9);
+    const col = c % 9;
+    return r < 1 || r > 4 || col < 1 || col > 4;
+  });
+  const room: PushPuzzleData = { type: "push", walls, targets: [10], crates: [21], pusher: 20, pushRev: 4, minPushes: 3 } as PushPuzzleData;
+  // Inside a live round's goal line (as the frame draws it), so the Moves pill shows the count the player sees.
+  const { GoalLineContext } = await import("../src/components/duel/GameFrame");
+  const inRound = (el: unknown) => React.createElement(GoalLineContext.Provider, { value: () => {} } as never, el as never);
+  root2.render(inRound(React.createElement(pushPuzzle.Stage, { key: "r2", puzzle: room, phaseStartedAt: 0, now: 0, locked: false, onSubmit: () => {}, onDraftAnswer: (a: string) => sent.push(a), stateKey: "rd-r2" } as never)));
+  await sleep(60);
+  const btn = (re: RegExp) => [...host2.querySelectorAll("button")].find((b) => re.test(b.getAttribute("aria-label") ?? "") || re.test(b.textContent?.trim() ?? ""));
+  const tap = (re: RegExp) => {
+    const b = btn(re)!;
+    if (/^(Up|Down|Left|Right)$/.test(b.getAttribute("aria-label") ?? "")) {
+      b.dispatchEvent(new win.PointerEvent("pointerdown", { bubbles: true, pointerId: 1 }) as unknown as Event);
+      b.dispatchEvent(new win.PointerEvent("pointerup", { bubbles: true, pointerId: 1 }) as unknown as Event);
+    } else (b as unknown as { click(): void }).click();
+  };
+  const pill = () => Number((host2.querySelector('[data-pattern-pills="push"]')?.textContent ?? "").match(/Moves\s*(\d+)/)?.[1] ?? NaN);
+  check(!!host2.querySelector("[data-push-crop] > .push-board[data-push-look=\"room\"]"), "the live pushRev 4 board isn't drawn in its cropped box");
+  check(btn(/^Reset$/)?.hasAttribute("disabled") === true, "Reset is enabled with nothing on the board");
+  tap(/^Right$/);
+  await sleep(30);
+  tap(/^Up$/);
+  await sleep(30);
+  tap(/^Undo/);
+  await sleep(30);
+  const beforeReset = pill();
+  tap(/^Reset$/);
+  await sleep(40);
+  check(sent.at(-1) === "RUZX", `Undo then Reset sent ${sent.at(-1)}, not RUZX`);
+  check(pill() === beforeReset && beforeReset === 2, `the Moves figure went ${beforeReset} → ${pill()} at the Reset (wanted 2 → 2)`);
+  check(btn(/^Reset$/)?.hasAttribute("disabled") === true && btn(/^Undo/)?.hasAttribute("disabled") === true, "Undo or Reset is enabled on the reset deal");
+  const graded = gradeAnswer(room, sent.at(-1)!, 30_000);
+  check((graded.extra as Record<string, unknown>)["movesCounted"] === pill(), `the stage shows ${pill()} moves, the server's grade ${(graded.extra as Record<string, unknown>)["movesCounted"]}`);
+  check(host2.querySelector("[data-push-crate]")?.getAttribute("style")?.includes("translate(300%, 200%)") === true, "the reset board's crate isn't back on its deal square");
+  // pushRev 3: Reset still clears the list (today's behaviour), and its board isn't cropped.
+  root2.render(inRound(React.createElement(pushPuzzle.Stage, { key: "r3", puzzle: { ...room, pushRev: 3 }, phaseStartedAt: 0, now: 0, locked: false, onSubmit: () => {}, onDraftAnswer: (a: string) => sent.push(a), stateKey: "rd-r3" } as never)));
+  await sleep(60);
+  check(!host2.querySelector("[data-push-crop]"), "the pushRev 3 board is cropped");
+  tap(/^Right$/);
+  await sleep(30);
+  tap(/^Reset$/);
+  await sleep(30);
+  check(sent.at(-1) === "", `pushRev 3's Reset sent ${sent.at(-1)}, not an empty list`);
+  root2.unmount();
+
+  // The win picture: the stored pushes walked out on every fixture deal reach the solved room (the finish frames'
+  // set-up, `__duelzFinishSetup`, draws the win on that board, never the untouched deal).
+  let walkedOk = 0;
+  for (const { level, seed } of fixture.puzzles) {
+    const live = dealPushAt(level as never, seed);
+    const steps = walkPushSolution(live.walls, live.pusher, live.crates, decodePushSolution(live.solution ?? ""));
+    const r = replayPushLog(live.walls, live.targets, live.pusher, live.crates, steps);
+    check(r.solved && r.pushes === live.minPushes, `${level} ${seed}: the walked stored pushes don't solve in ${live.minPushes} pushes`);
+    if (r.solved) walkedOk++;
+  }
+  check(walkedOk === fixture.puzzles.length, "not every fixture deal's win picture is solved");
+  const stage = src("src/puzzles/push.tsx");
+  check(/__duelzFinishSetup[\s\S]{0,400}walkPushSolution/.test(stage), "the stage's finish set-up doesn't walk the stored pushes");
+}
+
 if (failures.length) {
   console.error(`pattern-redesign-push-check: ${failures.length} failure(s), ${passes} passed`);
   for (const f of failures.slice(0, 40)) console.error(`FAIL ${f}`);

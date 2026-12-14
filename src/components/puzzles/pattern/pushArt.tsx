@@ -149,7 +149,11 @@ export function WarehouseBoard({
   look = "warehouse",
   finish = null,
   doomed,
+  crop = false,
 }: {
+  /** Round 2 (14 Dec 2026, display only): the live room drawn with only half of its outer wall ring showing (every
+   *  deal's outer ring is wall), so its squares grow towards 44 px on a phone; pieces never stand on that ring. */
+  crop?: boolean;
   /** The Pattern redesign (14 Dec 2026, pushRev 4): "room" draws the gallery's lit room (pushRoomArt.tsx); older
    *  stamps keep today's warehouse sprites. */
   look?: "warehouse" | "room";
@@ -246,7 +250,7 @@ export function WarehouseBoard({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per solve moment
   }, [solveFx]);
 
-  return (
+  const board = (
     <div
       className="push-board relative mx-auto aspect-square h-full max-h-full w-full max-w-full overflow-hidden rounded-[6px]"
       data-solve-fx={solveFx && !room ? "true" : undefined}
@@ -331,6 +335,12 @@ export function WarehouseBoard({
           </div>
         </div>
       )}
+    </div>
+  );
+  if (!(room && crop)) return board;
+  return (
+    <div className="push-crop" data-push-crop="">
+      {board}
     </div>
   );
 }

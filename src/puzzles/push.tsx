@@ -23,7 +23,9 @@ import {
   pushSolutionFrames,
   replayPush,
   replayPushLog,
+  PUSH_RESET,
   PUSH_UNDO,
+  walkPushSolution,
   type PushLogStep,
 } from "@/lib/duel/push";
 import { pushParFor } from "@/lib/duel/pushPar";
@@ -63,7 +65,9 @@ function Board({
   look,
   finish,
   doomed,
+  crop,
 }: {
+  crop?: boolean;
   look?: "warehouse" | "room";
   finish?: { kind: "win" | "loss"; reduced: boolean; step: number } | null;
   doomed?: { crates: readonly number[]; crossed: boolean } | undefined;
@@ -100,6 +104,7 @@ function Board({
       look={look ?? "warehouse"}
       finish={finish ?? null}
       doomed={doomed}
+      crop={crop ?? false}
     />
   );
 }
@@ -230,7 +235,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     if (undoChip.current) gameFx("tap", undoChip.current, { silent: true });
     setMoves((current) => [...current, PUSH_UNDO as unknown as SlideDir]);
   };
-  const reset = () => setMoves([]);
+  // pushRev 4 (round 2): Reset is logged (`X`): the board goes back to the deal and the count stays, so Undo's cost
+  // can't be dodged by a Reset (the server counts the moves before it from the same log). Older stamps clear the list.
+  const reset = () => {
+    if (!undoCosts) return setMoves([]);
+    if (!log || !log.kept.length) return;
+    setMoves((current) => [...current, PUSH_RESET as unknown as SlideDir]);
+  };
   // Undo and Reset as the buttons and keys run them: a crate they put back on a mark lands quietly (no thump or glow).
   const undoMove = () => {
     setMoveFx(false);
@@ -247,7 +258,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     const used = key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
     if (locked || !moves.length) return true;
-    if (key !== "r" && undoCosts && !log?.kept.length) return true;
+    if (undoCosts && !log?.kept.length) return true;
     if (key === "r") resetMoves();
     else undoMove();
     return true;
@@ -300,6 +311,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
         }
       : {},
   );
+  // Development only (scripts/shots/puzzle-frame-shots.ts, round 2): the finish pictures are drawn on a played board,
+  // the deal's stored pushes walked out on it (the win's solved room; the loss's room two pushes short), never the
+  // untouched deal.
+  useEffect(() => {
+    if (!import.meta.env?.DEV || typeof window === "undefined" || !undoCosts) return;
+    const w = window as unknown as { __duelzFinishSetup?: (kind: string, priv: { solution?: string } | null) => void };
+    w.__duelzFinishSetup = (kind, priv) => {
+      const solution = decodePushSolution(priv?.solution ?? "");
+      const pushes = kind === "win" ? solution : solution.slice(0, Math.max(0, solution.length - 2));
+      setMoveFx(false);
+      setMoves(walkPushSolution(walls, startPusher, startCrates, pushes));
+    };
+    return () => {
+      delete w.__duelzFinishSetup;
+    };
+  }, [undoCosts, walls, startPusher, startCrates, setMoves]);
   // The loss marks the cornered crates (crossed through); with none cornered, every crate off a mark.
   const doomed = useMemo(() => {
     if (finish?.kind !== "loss") return undefined;
@@ -345,6 +372,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
           look={undoCosts ? "room" : "warehouse"}
           finish={finish}
           doomed={doomed}
+          crop={undoCosts}
         />
       </div>
       <FramePills
@@ -381,7 +409,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
         </button>
         <button
           type="button"
-          disabled={locked || !moves.length}
+          disabled={locked || !moves.length || (undoCosts && !log?.kept.length)}
           onClick={resetMoves}
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >

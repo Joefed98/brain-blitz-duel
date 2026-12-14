@@ -159,10 +159,11 @@ export function rev3Progress(input: ProgressInput): number | null {
     case "unblock":
       return unblockProgress(puzzle.vehicles, decodeMoves(answer), puzzle.minMoves ?? 0, unblockLot(puzzle));
     case "push":
-      // pushRev 4 (the Pattern redesign): the steps left after the log's Undos, each Undo a wasted move.
+      // pushRev 4 (the Pattern redesign): the steps left after the log's Undos, each Undo a wasted move, and the
+      // pushes a Reset took off the board wasted too.
       if (pushUndoCosts(puzzle)) {
         const log = replayPushAnswer(puzzle, answer);
-        return pushProgress(puzzle, log.kept, log.undos);
+        return pushProgress(puzzle, log.kept, log.undos + log.banked);
       }
       return pushProgress(puzzle, decodePushMoves(answer));
     case "tiles": {
