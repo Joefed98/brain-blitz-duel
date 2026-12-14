@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 4 – Finishes</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="../round-3/assets/r3.css">
+<style>
+.gm { margin: 30px 0 6px; font: 800 20px/26px var(--jz-font); font-stretch: 115%; text-transform: uppercase; color: var(--jz-text); }
+.gm small { display: block; font: 600 15px/20px var(--jz-font); text-transform: none; color: var(--jz-text-2); max-width: 1100px; }
+.bank { opacity: 0; transition: none; }
+.ipanel { position: absolute; display: grid; grid-template-columns: 74px 1fr; row-gap: 8px; align-items: center; z-index: 4; }
+.ipanel span { font: 800 13px/16px var(--jz-font); letter-spacing: .04em; text-transform: uppercase; color: var(--jz-text-2); }
+.shells { display: flex; gap: 5px; }
+.shells i { width: 13px; height: 20px; border-radius: 6px 6px 2px 2px; background: var(--jz-gold); }
+.shells i.used { background: var(--jz-surface-2); }
+.rl { position: relative; height: 10px; border-radius: 5px; background: var(--jz-surface-2); overflow: hidden; }
+.rl .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--jz-timer-1); }
+.rl .z { position: absolute; top: 0; bottom: 0; width: 9%; left: 58%; background: color-mix(in srgb, var(--jz-timer-1) 55%, var(--jz-text)); opacity: 0; }
+.rl .n { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--jz-text); opacity: 0; }
+.pill b.ok { color: var(--jz-timer-1); }
+.pill b.low { color: var(--jz-timer-5); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 4 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="02-iron-wall.html">Iron Wall</a><a href="05-roofbound.html">Roofbound</a><a href="07-finishes.html" aria-current="page">Finishes</a><a href="../round-3/index.html">Round 3 (Orbit, Grappler, Moon Climb signed off)</a>
+  </nav>
+  <h1>Win and loss finishes</h1>
+  <p class="kick3"><b>Round 4:</b> Iron Wall’s and Roofbound’s finishes redrawn in their round-4 art. Each run ends on a designed moment in the game’s own world, about 4 seconds, then the scene dims and the card comes up: RUN BANKED, the run’s numbers counting up, the score last. The other four games’ finishes are signed off as round 2’s and round 3’s.</p>
+  <div class="notes wide"><div class="note"><h3>Build notes</h3><ul>
+    <li><span class="tag disp">Display only</span>Drawn from the sim’s final state and last events; the stage holds the submit while one plays, Reduce Motion shows the last frame still, and the card’s score is always the server’s stored score.</li>
+    <li>Iron Wall’s loss plays when the base takes its last hit; Roofbound’s when the last slip ends the run (the grace respawns until then).</li>
+  </ul></div></div>
+  <div id="games"></div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="../round-3/assets/r3.js"></script>
+<script src="../round-3/assets/iron3.js"></script>
+<script src="assets/iron4.js"></script>
+<script src="assets/roof4.js"></script>
+<script src="assets/fin4.js"></script>
+<script>
+(function () {
+  const FX = AR.fin4;
+  const GAMES = [
+    { key: "iron", name: "Iron Wall", id: "iron",
+      win: { line: "The last heavy tank takes a shell in its weak spot and burns as the battle smoke clears over the ruined town.", k: "Iron Wall · wave 5 cleared", rows: [["Armour", "63 / 63"], ["Weak spots", "14"], ["Drones", "3 / 3"], ["Base intact", "10"]], score: 191 },
+      loss: { line: "The heavy’s shell strikes the parapet: the wall cracks, the view shakes and reddens.", k: "Iron Wall · wall breached", rows: [["Armour", "41 / 63"], ["Weak spots", "7"], ["Drones", "1 / 3"]], score: 104 } },
+    { key: "roof", name: "Roofbound", id: "roof",
+      win: { line: "The corridor opens on a lava cavern; the camera stops at the mouth and he runs out onto the ledge, turning under the lit exit, arms up.", k: "Roofbound · cave exit", rows: [["Clean time", "118 s"], ["Perfect landings", "8 / 8"], ["Best flow", "×46"]], score: 194 },
+      loss: { line: "Lava fills the floor and spikes line the other walls: he runs in and sinks.", k: "Roofbound · into the lava", rows: [["Clean time", "64 s"], ["Perfect landings", "5 / 8"]], score: 108 } },
+  ];
+  const root = document.getElementById("games");
+  const M = FX.MOMENT;
+  for (const g of GAMES) {
+    root.insertAdjacentHTML("beforeend", `<div class="gm">${g.name}<small>Win: ${g.win.line} Loss: ${g.loss.line}</small></div><div class="row" id="m-${g.id}" style="gap:28px"></div>`);
+    const mount = document.getElementById("m-" + g.id);
+    for (const [w, h] of [[390, 844], [375, 667]]) for (const win of [true, false]) {
+      const d = win ? g.win : g.loss;
+      AR.r3phone(mount, {
+        w, h, game: g.name, sub: "Round 6 of 6", score: d.score, period: FX.PERIOD, id: `${g.id}-${win ? "win" : "loss"}-${w}`,
+        label: (win ? "Win" : "Loss") + " · " + w + "×" + h,
+        timeLeft: (t) => win ? Math.max(0, 0.04 - t * 0.01) : 0.0,
+        setup(p) {
+          const rows = d.rows.map(([a, b]) => `<div class="bank-r"><span>${a}</span><b data-n="${b}">${b}</b></div>`).join("");
+          p.ovl.insertAdjacentHTML("beforeend", `<div class="bank"><div class="bank-k">${d.k}</div><div class="bank-t">Run banked</div>${rows}<div class="bank-s"><span>Score</span><b data-sc>${d.score}</b></div></div>`);
+          if (g.key === "iron") {
+            // the HUD and the bottom panel, as in play: Wave, Drones and Base pills; SHELLS and RELOAD
+            const v = AR.iron3.view(w, p.H), L = v.ox + 16, R = w - v.ox - 16, base = win ? 4 : 0, left = win ? 1 : 0;
+            p.ovl.insertAdjacentHTML("afterbegin",
+              `<div class="hud" style="top:10px">${AR.pill("Wave", "5/5")}${AR.pill("Drones", win ? "3/3" : "1/3")}<span class="sp"></span>${AR.pill("Base", base + "/4")}</div>` +
+              `<div class="ipanel" style="left:${L}px;width:${R - L}px;top:${Math.round(640 * v.sc)}px"><span>Shells</span><div class="shells">${[0, 1, 2, 3, 4].map((i) => `<i class="${i < left ? "" : "used"}"></i>`).join("")}</div>` +
+              `<span>Reload</span><div class="rl"><i class="f" style="width:${win ? 100 : 35}%"></i></div></div>`);
+            [...p.ovl.querySelectorAll(".hud .pill b")].pop().classList.add(win ? "ok" : "low");
+          }
+          p.bank = p.ovl.querySelector(".bank"); p.sc = p.ovl.querySelector("[data-sc]"); p.ns = [...p.ovl.querySelectorAll("[data-n]")];
+        },
+        draw(p, t) {
+          FX[g.key](p, Math.min(t, M + 0.6), win);
+          const ctx = p.ctx;
+          const dim = AR.seg(t, M, M + 0.4) * 0.62;
+          if (dim > 0) { ctx.fillStyle = `rgba(7,7,10,${dim})`; ctx.fillRect(0, 0, p.W, p.H); }
+          const out = AR.seg(t, FX.PERIOD - 0.3, FX.PERIOD), inn = 1 - AR.seg(t, 0, 0.2);
+          if (out + inn > 0) { ctx.fillStyle = `rgba(7,7,10,${Math.min(1, out + inn)})`; ctx.fillRect(0, 0, p.W, p.H); }
+          const c = AR.easeOut(AR.seg(t, M + 0.15, M + 0.55));
+          p.bank.style.opacity = String(c * (1 - out));
+          p.bank.style.transform = `translate(-50%, calc(-50% + ${(1 - c) * 18}px))`;
+          p.ns.forEach((el, i) => {
+            const k = AR.seg(t, M + 0.55 + i * 0.25, M + 0.95 + i * 0.25);
+            const raw = el.dataset.n, m = raw.match(/^([^0-9]*)([0-9]+)(.*)$/);
+            el.textContent = m ? m[1] + Math.round(parseInt(m[2], 10) * k) + m[3] : raw;
+          });
+          const ks = AR.easeOut(AR.seg(t, M + 0.6 + d.rows.length * 0.25, M + 1.5 + d.rows.length * 0.25));
+          p.sc.textContent = Math.round(d.score * ks);
+          p.scoreEl.textContent = Math.round(d.score - 6 + 6 * AR.seg(t, 0, M));
+        },
+      });
+    }
+  }
+  AR.start(FX.MOMENT + 2.4);
+})();
+</script>
+</body>
+</html>

@@ -109,3 +109,31 @@ The 8 % object rule is waived for Grappler's and Moon Climb's heroes in round 3:
 - Still owed from round 2: Orbit's SET CHECKPOINT removal, Grappler's no dark runs (at today's zoom the stretch plan
   and bands no longer need re-measuring for the camera), Moon Climb's vines, High Rise's gold on any landing, and
   Roofbound's corridor and four walls (a new flipRev, side swipes, proved courses and bands).
+
+## Round 4 (`round-4/`)
+
+Joe's verdict on round 3: Orbit, Grappler and Moon Climb are signed off as round 3 (High Rise as round 2). Round 4 is
+Iron Wall and Roofbound only, everything else exactly as round 3. Same sheet format: today on the left, round 4 beside
+it at 390 × 844 and 375 × 667. Open `round-4/index.html`. The pages reuse round 3's frame and art and add
+`round-4/assets/`: `iron4.js` (the subtle weak spot, the town), `roof4.js` (round 3's cave with the close camera) and
+`fin4.js` (the two games' finishes).
+
+| Page | What it shows |
+| --- | --- |
+| `02-iron-wall.html` | Round 3's tanks, lanes (three at Normal, four from Hard), horizon and home turret, with three changes. The weak spot in play is a small ember slot with a thin warm outline on its own rectangle's exact edge (white when the crosshair is on it), no bloom or brackets; the 3× close-up keeps round 3's art. The roadside is a ruined town: rows of shelled houses (gable and flat roofs, roof holes with rafters, shell holes, scorch, fires, smoke), compound walls, six side streets running off, rubble heaps at the corners, all outside the road and inside today's scenery band. SHELLS is round 2's small gold shells |
+| `05-roofbound.html` | Round 3's cave, lava and lighting with the camera brought in: on the corridor's axis, 1.6 off his wall (his head about 1.0), just behind him. His boots sit at 90 % of the height on every phone and the vanishing point at 30 %, so he is large and low with the corridor ahead filling the frame above. The camera rolls with him (no lag); mid-move he lifts and tilts. Frames: floor spikes and a lava pool coming down the corridor; the pool beside him on the side wall after he moves; spikes on a side wall coming at him |
+| `07-finishes.html` | Iron Wall's win (the last heavy takes a shell in its weak spot and burns as the battle smoke over the town clears) and loss (the heavy's shell cracks the parapet, shake and a red edge), and Roofbound's win (the camera stops at the corridor's mouth over the lava cavern; he runs out onto the ledge and turns under the lit exit, arms up) and loss (he runs into a lava pool and sinks), each ending on RUN BANKED, at 390 × 844 and 375 × 667 |
+
+Pictures: `bun scripts/shots/action-redesign-gallery.ts --round=4` writes them to `screenshots/action-redesign/round-4/`
+(run `--only=index` last). Roofbound's crust islands on the lava pools now lie in the pool's own plane (close up, round
+3's screen ellipses read as holes).
+
+### What would need a new stamp (round 4)
+
+- Nothing new. Every round-4 change is display only: Iron Wall's weak-spot mark is drawn on the sim's own rectangle,
+  the town sits in today's scenery band off the road, and the shells are the panel's look; Roofbound's camera and the
+  Captain's size on screen leave his place in the run, his hit box and the hazards' timing alone (hazards reach him
+  exactly where he is drawn).
+- Still owed from round 2: Roofbound's corridor and four walls (a new flipRev, side swipes, proved courses and bands);
+  Iron Wall needs none. The signed-off games keep their round-2 notes (Orbit's SET CHECKPOINT removal, Grappler's no
+  dark runs, Moon Climb's vines, High Rise's gold on any landing).

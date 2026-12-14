@@ -8,6 +8,8 @@
  *   bun scripts/shots/action-redesign-gallery.ts --round=2  round 2 (round-2/ in both folders)
  *   bun scripts/shots/action-redesign-gallery.ts --round=3  round 3: one picture sheet a moment (today beside round 3),
  *                                                           the 375 × 667 phone once, and each page's detail panels
+ *   bun scripts/shots/action-redesign-gallery.ts --round=4  round 4 (Iron Wall, Roofbound and their finishes), as round 3;
+ *                                                           a page with no sheet (the finishes) gets a picture a phone
  *
  * The check fails on: a console error or page error, any request that is not a local file (nothing may load from
  * the network), any text under 10 px (DOM or canvas: every canvas string goes through AR.text, which logs it), any
@@ -23,7 +25,7 @@ import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2);
 const roundArg = args.find((a) => a.startsWith("--round="))?.slice(8);
-const round = roundArg === "3" ? 3 : roundArg === "2" ? 2 : 1;
+const round = roundArg === "4" ? 4 : roundArg === "3" ? 3 : roundArg === "2" ? 2 : 1;
 const ROOT = resolve(import.meta.dir, "../..");
 const SUB = round === 1 ? "" : `round-${round}`;
 const DIR = join(ROOT, "docs/mockups/action-redesign", SUB);
@@ -65,7 +67,14 @@ const PAGES_3: Shot[] = [
   { page: "05-roofbound", times: [{ t: 0.9, tag: "run" }, { t: 1.6, tag: "to-wall" }, { t: 2.9, tag: "on-wall" }, { t: 4.6, tag: "lava" }], small: 0.9 },
   { page: "index", times: [] },
 ];
-const PAGES = round === 3 ? PAGES_3 : round === 2 ? PAGES_2 : PAGES_1;
+/* Round 4: Iron Wall and Roofbound only (the other four signed off), and their win and loss finishes. */
+const PAGES_4: Shot[] = [
+  { page: "02-iron-wall", times: [{ t: 1.2, tag: "aim" }, { t: 3.2, tag: "enemy-fire" }, { t: 5.8, tag: "weak-spot-hit" }], small: 1.2, extras: [".tk"] },
+  { page: "05-roofbound", times: [{ t: 0.6, tag: "run" }, { t: 1.5, tag: "hazards-ahead" }, { t: 1.7, tag: "to-wall" }, { t: 2.8, tag: "lava-on-side-wall" }, { t: 3.75, tag: "back-to-floor" }, { t: 4.3, tag: "spikes-on-side-wall" }], small: 1.5 },
+  { page: "07-finishes", times: [{ t: 2.4, tag: "moment" }, { t: 3.9, tag: "payoff" }, { t: 6.8, tag: "run-banked" }] },
+  { page: "index", times: [] },
+];
+const PAGES = round === 4 ? PAGES_4 : round === 3 ? PAGES_3 : round === 2 ? PAGES_2 : PAGES_1;
 const EXEMPT = round === 3 ? /^(grap|moon)-/ : /^$/;
 
 const problems: string[] = [];
@@ -140,10 +149,10 @@ async function main() {
       await page.evaluate((tt) => (window as unknown as { __freeze: (t: number) => void }).__freeze(tt), t);
       await textCheck(page, spec.page, `t=${t}`);
       if (checkOnly) continue;
-      if (round === 3) {
+      if (round >= 3) {
         const sheets = await page.evaluate(() => [...document.querySelectorAll(".sheet")].map((e) => e.id));
         for (const id of sheets) await page.locator("#" + id).screenshot({ path: join(TMP, `${spec.page}--${id}--${tag}.png`) });
-        continue;
+        if (sheets.length) continue;
       }
       const ids = await page.evaluate(() => [...document.querySelectorAll(".ph")].map((e) => e.id).filter(Boolean));
       for (const id of ids) {
@@ -151,7 +160,7 @@ async function main() {
         await el.screenshot({ path: join(TMP, `${spec.page}--${id}--${tag}.png`) });
       }
     }
-    if (!checkOnly && round === 3) {
+    if (!checkOnly && round >= 3) {
       if (spec.small != null) {
         await page.evaluate((tt) => (window as unknown as { __freeze: (t: number) => void }).__freeze(tt), spec.small);
         const ids = await page.evaluate(() => [...document.querySelectorAll(".ph")].map((e) => e.id).filter((i) => i.endsWith("-375")));
