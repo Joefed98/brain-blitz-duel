@@ -304,6 +304,8 @@
     requestAnimationFrame(frame);
   }
 
+  // Round 4: Hover and Tempo were signed off as round 3 (cfg.signedOff); the other eight are round 4.
+  const roundOf = (cfg) => (cfg.signedOff ? "Round 3, signed off" : "Round 4");
   const todayOf = (cfg, d) => d.today || cfg.today || `assets/today/${cfg.id}.png`;
 
   /** Review page: today's frame (from the Dec 2026 screenshot audit) beside the upgrade, both at 390 x 844, then the
@@ -314,7 +316,7 @@
     const section = (sec) => `<div class="${sec.kind || ""}"><h3>${sec.h}</h3><ul>${sec.items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
     const deck = document.createElement("main");
     deck.className = "deck";
-    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 3, mockup only</span></div>
+    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 4, mockup only</span></div>
       <p class="lede">${cfg.lede || ""}</p>
       ${dirs
         .map((d) => {
@@ -322,8 +324,8 @@
           const head = dirs.length > 1 ? `<h2>${d.name}</h2>${d.lede ? `<p class="lede">${d.lede}</p>` : ""}` : "";
           return `<section class="dir">${head}<div class="dir-row">
             <div class="shot today"><span>Today (main, audit #704) · 390 × 844</span><img alt="Today’s ${cfg.name} on main" width="390" height="844" src="${todayOf(cfg, d)}"></div>
-            <div class="shot"><span>Upgrade · 390 × 844</span><iframe title="${cfg.name} upgrade at 390 by 844" width="390" height="844" src="${file}?phone=1&dir=${d.key}"></iframe></div>
-            <div class="shot"><span>Upgrade · 375 × 667</span><iframe title="${cfg.name} upgrade at 375 by 667" width="375" height="667" src="${file}?phone=1&dir=${d.key}"></iframe></div>
+            <div class="shot"><span>${roundOf(cfg)} · 390 × 844</span><iframe title="${cfg.name} upgrade at 390 by 844" width="390" height="844" src="${file}?phone=1&dir=${d.key}"></iframe></div>
+            <div class="shot"><span>${roundOf(cfg)} · 375 × 667</span><iframe title="${cfg.name} upgrade at 375 by 667" width="375" height="667" src="${file}?phone=1&dir=${d.key}"></iframe></div>
             <div class="notes">${notes.map(section).join("")}</div></div></section>`;
         })
         .join("")}`;
@@ -340,7 +342,7 @@
     const el = document.createElement("main");
     el.className = "compare";
     el.innerHTML = `<div class="cmp"><span>Today</span><img alt="Today’s ${cfg.name} on main" width="390" height="844" src="${todayOf(cfg, d)}"></div>
-      <div class="cmp"><span>Upgrade${dirs.length > 1 ? `: ${d.short || d.name}` : ""}</span><iframe title="${cfg.name} upgrade" width="390" height="844" src="${file}?phone=1&dir=${d.key}${extra}"></iframe></div>`;
+      <div class="cmp"><span>${roundOf(cfg)}${dirs.length > 1 ? `: ${d.short || d.name}` : ""}</span><iframe title="${cfg.name} upgrade" width="390" height="844" src="${file}?phone=1&dir=${d.key}${extra}"></iframe></div>`;
     document.body.appendChild(el);
     const fr = el.querySelector("iframe");
     // file:// frames can't be read across, so the frame says when it has drawn.

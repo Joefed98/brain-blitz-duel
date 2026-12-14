@@ -1,6 +1,6 @@
 /**
- * Retro redesign gallery, round 3 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
- * Chromium, checks it (the game frames first, then the review pages that show them), and writes the screenshots to screenshots/retro-redesign/round-3/: per game today | upgrade
+ * Retro redesign gallery, round 4 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
+ * Chromium, checks it (the game frames first, then the review pages that show them), and writes the screenshots to screenshots/retro-redesign/round-4/: per game today | upgrade
  * (390 × 844 each), the upgrade alone at 375 × 667 and 390 × 844, and its win and loss finish frames.
  *
  *   bun scripts/retro-redesign/shots.ts [page-substring …]
@@ -15,7 +15,7 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DIR = resolve("docs/mockups/retro-redesign");
-const OUT = resolve("screenshots/retro-redesign/round-3");
+const OUT = resolve("screenshots/retro-redesign/round-4");
 mkdirSync(OUT, { recursive: true });
 const SIZES: [number, number][] = [[375, 667], [390, 844]];
 const only = process.argv.slice(2);

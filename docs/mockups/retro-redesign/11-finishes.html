@@ -36,9 +36,9 @@
     ["09-wavefront", "Wavefront", "The last bolt opens the mothership’s core and it bursts in a chain of blasts.", "An enemy bolt hits the hero ship on its last life and it explodes."],
     ["10-fission", "Fission", "The last (gold) atom splits and the chamber calms to a steady green.", "An atom drops on the cannon on its last life; the chamber flashes red."],
   ];
-  // Round 3: built from each game's own -win / -loss screenshot (390 × 844, the moment the shots script freezes), so
+  // Built from each game's own -win / -loss screenshot (390 × 844, the moment the shots script freezes), so
   // every frame shows; a click opens the live, animated finish.
-  const shot = (f, end) => `../../../screenshots/retro-redesign/round-3/${f}-${end}.png`;
+  const shot = (f, end) => `../../../screenshots/retro-redesign/round-4/${f}-${end}.png`;
   const q = Retro.q;
   if (q.has("game")) { // older links: open the game's own finish
     const g = GAMES.find(([f]) => f.endsWith(q.get("game")));
@@ -49,7 +49,7 @@
   const ready = document.fonts ? document.fonts.load("800 24px Archivo") : Promise.resolve();
   ready.then(() => {
     const m = document.createElement("main"); m.className = "deck";
-    m.innerHTML = `<div class="deck-top"><h1>Win and loss finishes</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 3, mockup only</span></div>
+    m.innerHTML = `<div class="deck-top"><h1>Win and loss finishes</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 4, mockup only</span></div>
       <p class="lede">Each game ends in its own world with its own hero object, in today’s look: no banner over play. Once the moment has played, every run, won or lost, settles on the RUN BANKED band (today’s, lit) with its counts rising; a win carries a small gold line above the title. Each frame is the game’s finish moment at 390 × 844, from its own screenshot; click one to play it live. Display only: no stamps.</p>
       <div class="fin-grid">${GAMES.map(([f, name, w, l]) => `<div class="fin-name">${name}</div>
         <div class="fin-cell"><span>Win: ${w}</span><a class="fin-frame" href="${f}.html?phone=1&end=win" style="display:block"><img alt="${name} win finish" src="${shot(f, "win")}"></a></div>
