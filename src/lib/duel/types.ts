@@ -927,7 +927,15 @@ export const WORDHUNT_COLS_DEPTH = 6;
  * length, keeps the 5-column rules it was graded under).
  */
 export function wordHuntCols(grid: readonly unknown[] | null | undefined): number {
-  return grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_COLS_DEPTH ? WORDHUNT_COLS_DEPTH : WORDHUNT_COLS;
+  // The Word redesign (wordHuntRev 6): Hard and Expert deal a 6-wide board one row taller (6×7, 42 tiles).
+  return grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_COLS_DEPTH || grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_ROWS_TALL ? WORDHUNT_COLS_DEPTH : WORDHUNT_COLS;
+}
+/** wordHuntRev 6's taller board (Hard and Expert): 6 columns by this many rows. */
+export const WORDHUNT_ROWS_TALL = 7;
+/** A board's rows: its tiles over its columns (5×5, 6×6, or 6×7 on wordHuntRev 6's Hard and Expert). */
+export function wordHuntRows(grid: readonly unknown[] | null | undefined): number {
+  const cols = wordHuntCols(grid);
+  return grid?.length ? Math.max(1, Math.floor(grid.length / cols)) : cols;
 }
 export const WORDHUNT_TIME_MS = 100_000;
 export const WORDHUNT_MIN_LENGTH = 4;
@@ -992,6 +1000,8 @@ export interface WordHuntPuzzleData {
   /** Levels (D1, 21 Nov 2026): base points and feature extras at which each part is full; absent = the stamp's curves. */
   baseFullAt?: number;
   extraFullAt?: number;
+  /** The Word redesign (wordHuntRev 6): letter-value points at which the words part is full (from the deal's witness). */
+  valueFullAt?: number;
 }
 
 /* -------------------------------------------------------------------------- */

@@ -3,8 +3,22 @@
  * Runs as the last DEAL_LAYERS layer (generate.server.ts); with the era pinned (`preWordRedesign`) or on any other stamp,
  * the puzzle passes through untouched.
  */
-import { nucleusIsEveryTile, nucleusSpend, nucleusStart, nucleusTilesFor, redesignStamp, withFirstLetter, type NucleusCharge } from "./wordRedesign";
-import { wordsmithMinLength, wordsmithPointsAt, type PuzzleData, type StrikeoutPuzzleData, type WordsmithPuzzleData } from "./types";
+import { forageWordValue, nucleusIsEveryTile, nucleusSpend, nucleusStart, nucleusTilesFor, redesignStamp, withFirstLetter, type NucleusCharge } from "./wordRedesign";
+import {
+  WORDHUNT_ROWS_TALL,
+  WORDHUNT_TIME_MS,
+  wordHuntMinLength,
+  wordsmithMinLength,
+  wordsmithPointsAt,
+  type PuzzleData,
+  type StrikeoutPuzzleData,
+  type WordHuntPuzzleData,
+  type WordsmithPuzzleData,
+} from "./types";
+import { forageCover, generateWordHuntDepth, generateWordHuntDepthBand } from "./wordHunt.server";
+import { forageAtMinLength } from "./levels/wordhunt.server";
+import { limitEntryMs } from "./levels/humanLimits";
+import { WORDHUNT_LEVELS, type WordHuntLevelSettings } from "@/lib/levels/word/wordhunt";
 
 /** Nucleus rev 7: rev 6's points line (full at 45) unless the level set its own. */
 const NUCLEUS_V6_FULL_AT = 45;
@@ -67,6 +81,101 @@ export function chargeNucleus(puzzle: WordsmithPuzzleData): WordsmithPuzzleData 
   return { ...puzzle, wordsFullAt };
 }
 
+/* ------------------------------------------------------------------------------------------ Forage (rev 6) */
+
+/** Boards drawn at most for one that can be lit and holds its 200 at the human limits, before the deal gives up. */
+export const FORAGE_LIT_TRIES = 400;
+
+/** A level deal's settings, told by its shortest word (Easy 3, Hard 5, Expert 7; wordhunt.ts); null at Normal. */
+function levelSettings(puzzle: WordHuntPuzzleData): WordHuntLevelSettings | null {
+  if (puzzle.minLength === undefined) return null;
+  const min = wordHuntMinLength(puzzle);
+  const level = (["easy", "hard", "expert"] as const).find((l) => WORDHUNT_LEVELS?.levels[l]?.settings.minLength === min);
+  return level ? WORDHUNT_LEVELS!.levels[level]!.settings : null;
+}
+
+/**
+ * wordHuntRev 6's witness: a person at the human limits (0.25 s a word, 0.15 s a traced letter) traces the cover first
+ * (lighting the board), then the rest best value a second first, inside the clock. Null when the cover itself doesn't fit.
+ */
+export function forageLitWitness(puzzle: WordHuntPuzzleData): { value: number; ms: number } | null {
+  const min = wordHuntMinLength(puzzle);
+  const cover = forageCover(puzzle.grid, min);
+  if (!cover) return null;
+  const limit = puzzle.timeLimitMs ?? WORDHUNT_TIME_MS;
+  let at = 0;
+  let value = 0;
+  const used = new Set<string>();
+  for (const entry of cover) {
+    at += limitEntryMs(entry.path.length);
+    value += forageWordValue(puzzle.grid, entry.path, puzzle.golden).value;
+    used.add(entry.word);
+  }
+  if (at > limit) return null;
+  const rest = (puzzle.words ?? [])
+    .filter((w) => !used.has(w.word.toUpperCase()) && w.word.length >= min)
+    .map((w) => ({ ms: limitEntryMs(w.path.length), v: forageWordValue(puzzle.grid, w.path, puzzle.golden).value }))
+    .sort((a, b) => b.v / b.ms - a.v / a.ms);
+  for (const w of rest) {
+    if (at + w.ms > limit) continue;
+    at += w.ms;
+    value += w.v;
+  }
+  return { value, ms: at };
+}
+
+/** Rev 5's base points line on Normal (wordHunt.ts WORDHUNT_V5_BASE_CURVE's top), carried over to letter values. */
+const FORAGE_V5_BASE_FULL_AT = 44;
+
+/**
+ * wordHuntRev 6's points line: today's (rev 5's base line, or the level's own `baseFullAt`) turned into letter values by
+ * this board's own ratio (all its listed words' values over their word points), so the step a player needs is today's.
+ */
+export function forageValueFullAt(puzzle: WordHuntPuzzleData): number {
+  const words = puzzle.words ?? [];
+  const base = words.reduce((sum, w) => sum + w.points, 0);
+  const value = words.reduce((sum, w) => sum + forageWordValue(puzzle.grid, w.path, puzzle.golden).value, 0);
+  const ratio = base > 0 ? value / base : 1;
+  return Math.max(20, Math.round((puzzle.baseFullAt ?? FORAGE_V5_BASE_FULL_AT) * ratio));
+}
+
+/**
+ * Forage rev 6: a board that can be lit (proved by forageCover) whose witness reaches 200 inside the clock, drawn again
+ * until one does (Hard and Expert on the 6×7 board, their level's band scaled to its 42 tiles), and its points line.
+ */
+export function litForage(puzzle: WordHuntPuzzleData): WordHuntPuzzleData {
+  const level = levelSettings(puzzle);
+  // Hard and Expert (5+ and 7+ letter words) deal the taller 6×7 board.
+  const tall = level !== null && level.minLength >= 5;
+  const keep = (made: WordHuntPuzzleData): WordHuntPuzzleData => ({
+    ...made,
+    ...(puzzle.wordHuntRev !== undefined ? { wordHuntRev: puzzle.wordHuntRev } : {}),
+    ...(puzzle.timeLimitMs !== undefined ? { timeLimitMs: puzzle.timeLimitMs } : {}),
+    ...(puzzle.freeMisses !== undefined ? { freeMisses: puzzle.freeMisses } : {}),
+    ...(puzzle.freeMissesPerWord !== undefined ? { freeMissesPerWord: puzzle.freeMissesPerWord } : {}),
+  });
+  const draw = (): WordHuntPuzzleData => {
+    if (!level) return keep(generateWordHuntDepth());
+    const rows = tall ? WORDHUNT_ROWS_TALL : 6;
+    const scale = (n: number) => Math.round((n * rows) / 6);
+    const made = generateWordHuntDepthBand(scale(level.words.min), scale(level.words.max), level.seeds, rows);
+    return keep({ ...forageAtMinLength(made, level.minLength), ...(level.fullAt ? { baseFullAt: level.fullAt[0], extraFullAt: level.fullAt[1] } : {}) });
+  };
+  let board: WordHuntPuzzleData = tall ? draw() : puzzle;
+  for (let attempt = 0; ; attempt++) {
+    const witness = forageLitWitness(board);
+    const valueFullAt = forageValueFullAt(board);
+    // The proof: the cover lights the board and the witness's haul reaches the line, both inside the clock.
+    if (witness && witness.value >= valueFullAt) {
+      // The base curves' fields don't score this stamp; they are dropped so the board says one thing.
+      const { baseFullAt: _b, extraFullAt: _e, ...rest } = board;
+      return { ...rest, valueFullAt };
+    }
+    if (attempt >= FORAGE_LIT_TRIES) throw new Error("Forage: no board that can be lit");
+    board = draw();
+  }
+}
+
 /** The layer: the stamp, then the content its rules change. */
 export function dealWordRedesign<T extends PuzzleData>(puzzle: T): T {
   const stamped = redesignStamp(puzzle);
@@ -76,6 +185,8 @@ export function dealWordRedesign<T extends PuzzleData>(puzzle: T): T {
       return firstLetterStrikeout(stamped) as T;
     case "wordsmith":
       return chargeNucleus(stamped) as T;
+    case "wordhunt":
+      return litForage(stamped) as T;
     default:
       return stamped;
   }

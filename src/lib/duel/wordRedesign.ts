@@ -13,6 +13,12 @@
  *   and the server replays it (nucleusSpend). The deal stores a points line (`wordsFullAt`) a proved haul within the
  *   charges reaches. Scoring is rev 6's.
  *
+ * - Forage `wordHuntRev 6` (WORDHUNT_REV_LIT): each word scores its letters' values (FORAGE_LETTER_VALUES, shown on the
+ *   tiles; the golden tile still doubles a word traced through it); a tile lights the first time a word passes through it,
+ *   and the whole board lit adds FORAGE_LIT_BONUS. Words part to FORAGE_WORDS_MAX on a straight line full at the deal's
+ *   `valueFullAt`; misses cut both parts as before. Every deal proves the board can be lit (distinct words, one path each,
+ *   through every tile) and a person at the human limits reaches 200 inside the clock; Hard and Expert deal a 6×7 board.
+ *
  * New deals get these stamps only on top of the stamp dealt before (so a check pinning an earlier world keeps what it
  * pinned). Checks written for the stamps before pin them with `pinPreWordRedesign(true)` (deal pin `preWordRedesign`).
  * Shared by phone and server, pure.
@@ -22,6 +28,7 @@ import type { PuzzleData, PuzzleType } from "./types";
 
 export const STRIKEOUT_REV_FIRST = 8;
 export const WORDSMITH_REV_CHARGE = 7;
+export const WORDHUNT_REV_LIT = 6;
 
 /**
  * Each game's stamp key, the stamp a new deal must carry to move up (`from`) and the redesign's stamp (`rev`: a puzzle
@@ -30,6 +37,7 @@ export const WORDSMITH_REV_CHARGE = 7;
 export const WORD_REDESIGN_STAMPS: Partial<Record<PuzzleType, { key: string; from: number; rev: number }>> = {
   strikeout: { key: "strikeoutRev", from: 7, rev: STRIKEOUT_REV_FIRST },
   wordsmith: { key: "wordsmithRev", from: 6, rev: WORDSMITH_REV_CHARGE },
+  wordhunt: { key: "wordHuntRev", from: 5, rev: WORDHUNT_REV_LIT },
 };
 
 /** Checks written for the stamps before the redesign pin new deals to them (returns the previous setting). */
@@ -145,4 +153,47 @@ export function nucleusAfter(letters: readonly string[], words: readonly string[
   let state = nucleusStart(letters);
   for (const word of words) state = nucleusSpend(letters, state, word) ?? state;
   return state;
+}
+
+/* ------------------------------------------------------------------------------------------ Forage (rev 6) */
+
+/** Each letter's value, shown small on its tile (the classic word-game spread: common letters 1, rare ones up to 10). */
+export const FORAGE_LETTER_VALUES: Readonly<Record<string, number>> = {
+  A: 1, E: 1, I: 1, O: 1, N: 1, R: 1, T: 1, L: 1, S: 1, U: 1, D: 2, G: 2, B: 3, C: 3, M: 3, P: 3,
+  F: 4, H: 4, V: 4, W: 4, Y: 4, K: 5, J: 8, X: 8, Q: 10, Z: 10,
+};
+/** The words part's top and the lit-board bonus (together 200). */
+export const FORAGE_WORDS_MAX = 170;
+export const FORAGE_LIT_BONUS = 30;
+/** The golden tile still doubles a word traced through it. */
+export const FORAGE_GOLD_MULT = 2;
+
+/** A tile's value (a "QU" tile is the Q's). */
+export function forageTileValue(tile: string | undefined): number {
+  const t = (tile ?? "").toUpperCase();
+  return FORAGE_LETTER_VALUES[t[0] ?? ""] ?? 1;
+}
+
+/** A traced word's value: its tiles' values, doubled through the golden tile. */
+export function forageWordValue(grid: readonly string[], path: readonly number[], golden: number | null | undefined): { value: number; letters: number; gold: boolean } {
+  const letters = path.reduce((sum, cell) => sum + forageTileValue(grid[cell]), 0);
+  const gold = typeof golden === "number" && path.includes(golden);
+  return { value: letters * (gold ? FORAGE_GOLD_MULT : 1), letters, gold };
+}
+
+/** The tiles lit by the words found (every tile any of their paths passed through). */
+export function forageLit(paths: readonly (readonly number[])[]): Set<number> {
+  const lit = new Set<number>();
+  for (const path of paths) for (const cell of path) lit.add(cell);
+  return lit;
+}
+
+/** wordHuntRev 6's score: words on a straight line to FORAGE_WORDS_MAX at `fullAt`, the lit board FORAGE_LIT_BONUS, each cut by `keptPct`. */
+export function scoreForageLit(value: number, allLit: boolean, keptPct: number, fullAt: number | undefined): { score: number; wordsPart: number; litPart: number } {
+  const kept = Math.max(0, Math.min(100, keptPct));
+  const top = Math.max(1, Math.round(fullAt ?? 60));
+  const words = Math.min(FORAGE_WORDS_MAX, Math.floor((FORAGE_WORDS_MAX * Math.max(0, value)) / top));
+  const wordsPart = Math.floor((words * kept) / 100);
+  const litPart = allLit ? Math.floor((FORAGE_LIT_BONUS * kept) / 100) : 0;
+  return { score: wordsPart + litPart, wordsPart, litPart };
 }

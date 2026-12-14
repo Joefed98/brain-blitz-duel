@@ -7,7 +7,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import "@/polish-layout/polish-nov3-word.css";
-import { wordHuntCols } from "@/lib/duel/types";
+import { wordHuntCols, wordHuntRows } from "@/lib/duel/types";
+import { forageLit, forageTileValue, WORDHUNT_REV_LIT } from "@/lib/duel/wordRedesign";
 import { RevealChips, RevealHeadline, RevealLabel, RevealNumbers, type RevealChip, dropEndsMs, stageWidth } from "@/components/puzzles/WordReveal";
 import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 
@@ -69,6 +70,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 /** A path of touching cells (diagonals too, each cell once; a Qu tile reads two letters) that spells `word`, or []. */
 export function wordHuntPathOf(grid: readonly string[], word: string): number[] {
   const n = wordHuntCols(grid);
+  const rows = wordHuntRows(grid);
   const target = word.toUpperCase();
   const walk = (cell: number, at: number, used: number[]): number[] | null => {
     const tile = (grid[cell] ?? "").toUpperCase();
@@ -83,7 +85,7 @@ export function wordHuntPathOf(grid: readonly string[], word: string): number[] 
         if (!dr && !dc) continue;
         const rr = r + dr;
         const cc = c + dc;
-        if (rr < 0 || cc < 0 || rr >= n || cc >= n) continue;
+        if (rr < 0 || cc < 0 || rr >= rows || cc >= n) continue;
         const found = walk(rr * n + cc, to, next);
         if (found) return found;
       }
@@ -104,9 +106,14 @@ export function wordHuntPathOf(grid: readonly string[], word: string): number[] 
 function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
   if (puzzle.type !== "wordhunt") return null;
   const depth = wordHuntDepth(puzzle);
+  // The Word redesign (wordHuntRev 6): letter values and the lit board.
+  const litRules = (puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_LIT;
   const goldWords = new Set(Array.isArray(myExtra?.["goldWords"]) ? (myExtra["goldWords"] as unknown[]).map(String) : []);
-  const wordValue = (word: string) => (depth ? (wordHuntPoints(word) * wordHuntLongHalves(word.length) * (goldWords.has(word) ? 2 : 1)) / 2 : wordHuntPoints(word));
+  const letterValue = (word: string) => wordHuntPathOf(puzzle.grid, word).reduce((sum, cell) => sum + forageTileValue(puzzle.grid[cell]), 0);
+  const wordValue = (word: string) =>
+    litRules ? letterValue(word) * (goldWords.has(word) ? 2 : 1) : depth ? (wordHuntPoints(word) * wordHuntLongHalves(word.length) * (goldWords.has(word) ? 2 : 1)) / 2 : wordHuntPoints(word);
   const mine = (myAnswer ?? "").split(",").map((w) => w.trim().toUpperCase()).filter((w) => w.length > 0);
+  const lit = litRules ? forageLit(mine.map((w) => wordHuntPathOf(puzzle.grid, w))) : null;
   const num = (k: string) => (typeof myExtra?.[k] === "number" ? (myExtra[k] as number) : null);
   const sorted = [...mine].sort((a, b) => wordValue(b) - wordValue(a) || b.length - a.length);
   const best = sorted[0] ?? "";
@@ -119,7 +126,11 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       <RevealHeadline>{mine.length} {mine.length === 1 ? "word" : "words"}</RevealHeadline>
       <RevealNumbers
         countAfterMs={dropEndsMs(yours.length)}
-        items={[
+        items={litRules ? [
+          { id: "value", label: "Letter points", value: num("value") ?? 0, tone: "gold" },
+          { id: "lit", label: myExtra?.["allLit"] === true ? "Board lit" : "Tiles lit", value: `${num("lit") ?? 0} / ${num("tiles") ?? puzzle.grid.length}` },
+          misses !== null ? { id: "misses", label: "Misses", value: misses, tone: (num("missCutPct") ?? 0) > 0 ? "warn" : undefined } : null,
+        ] : [
           { id: "points", label: "Word points", value: num("points") ?? 0, tone: "gold" },
           num("value") !== null ? { id: "value", label: "With boosts", value: num("value") } : null,
           misses !== null ? { id: "misses", label: "Misses", value: misses, tone: (num("missCutPct") ?? 0) > 0 ? "warn" : undefined } : null,
@@ -128,7 +139,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       {/* G2 (21 Nov 2026): the board at the stage's width (was min(84vw, 320px)). */}
       <div className="flex flex-col items-center gap-1" style={{ width: stageWidth(420) }}>
         {best ? <RevealLabel>Your best word: {best}</RevealLabel> : null}
-        <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} />
+        <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit} />
       </div>
       {yours.length > 0 ? (
         <div className="flex w-full flex-col items-center gap-1.5">
@@ -140,7 +151,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       {missed.length > 0 ? (
         <div className="flex w-full flex-col items-center gap-1.5">
           <RevealLabel>Best words you missed</RevealLabel>
-          <RevealChips id="missed" items={missed.map((entry) => ({ text: entry.word, sub: entry.points, kind: "missed" as const }))} />
+          <RevealChips id="missed" items={missed.map((entry) => ({ text: entry.word, sub: litRules ? letterValue(entry.word) : entry.points, kind: "missed" as const }))} />
         </div>
       ) : null}
     </div>

@@ -4,3 +4,23 @@
  */
 [data-polish="wordhunt"] [data-wordhunt-board] svg { filter: none; }
 [data-polish="wordhunt"] .hud-pills { margin-inline: 0; }
+
+/*
+ * The Word redesign (14 Dec 2026, wordHuntRev 6): each tile's letter value small in its bottom-right corner (11 px at
+ * least), and a tile no word has passed through yet dark until one does. Display only.
+ */
+[data-polish="wordhunt"] [data-fg-value] {
+  position: absolute;
+  right: 4px;
+  bottom: 2px;
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: max(11px, calc(100cqw / 6 * 0.2));
+  line-height: 1;
+  opacity: 0.75;
+  pointer-events: none;
+}
+[data-polish="wordhunt"] [data-fg-lit="dark"] { transition: filter var(--jz-fast) ease; }
+@media (prefers-reduced-motion: reduce) {
+  [data-polish="wordhunt"] [data-fg-lit="dark"] { transition: none; }
+}

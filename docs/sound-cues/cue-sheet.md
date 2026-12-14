@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 993 | 1030 |
+| game event | 37 | 0 | 995 | 1032 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1620 | 1824 |
+| **all** | 203 | 1 | 1622 | 1826 |
 
 ## Silent and placeholder cues
 
@@ -1225,6 +1225,8 @@ Grouped by game or screen.
 | `wordhunt.word` | Forage: A valid word: the path flashes and it flies to the list (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.word` | 520 | game event | `wordhunt.word` |
 | `wordhunt.long` | Forage: A word of 7 or more letters: a bigger chord (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.long` | 580 | game event | `wordhunt.long` |
 | `wordhunt.points` | Forage: The word's points pop beside it (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.points` | 80 | game event | `wordhunt.points` |
+| `wordhunt.light` | Forage: A word lights tiles for the first time (the Word redesign, wordHuntRev 6; stand-in sfx_spark_chime). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.light` | 250 | game event | `wordhunt.light` |
+| `wordhunt.boardlit` | Forage: The last dark tile lights: the board's bonus, a gold sweep (wordHuntRev 6; stand-in moment.finish.word-a). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.boardlit` | 1000 | game event | `wordhunt.boardlit` |
 | `music.wordhunt` | Forage round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_wordhunt` |
 
 ### Interlock
@@ -3547,6 +3549,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wordsmith.recharge` | effects | `wordsmith.recharge` | 1480 |
 | `wordsmith.dark` | effects | `wordsmith.dark` | 108 |
 | `wordsmith.empty` | effects | `wordsmith.empty` | 160 |
+| `wordhunt.light` | effects | `wordhunt.light` | 250 |
+| `wordhunt.boardlit` | effects | `wordhunt.boardlit` | 1000 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |

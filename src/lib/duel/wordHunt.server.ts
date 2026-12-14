@@ -12,6 +12,7 @@ import {
   WORDHUNT_COLS as N,
   WORDHUNT_COLS_DEPTH,
   wordHuntCols,
+  wordHuntRows,
   WORDHUNT_MIN_LENGTH,
   WORDHUNT_MIN_WORDS,
   WORDHUNT_PAR_SHARE,
@@ -24,13 +25,14 @@ import {
 } from "./types";
 import { scoreWordHuntDepth, wordHuntDepth, wordHuntFullAtOf, wordHuntValue, WORDHUNT_REV_DEPTH, WORDHUNT_REV_TOPUP } from "./wordHunt";
 import { dealtTopupRev } from "./depthTopup";
+import { forageLit, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "./wordRedesign";
 
 /** Letters weighted roughly by how often they turn up in English. */
 const WEIGHTED =
   "EEEEEEEEEEEETTTTTTTTTAAAAAAAAOOOOOOOOIIIIIIINNNNNNNSSSSSSSHHHHHHRRRRRRDDDDLLLLCCCUUUMMWWFFGGYYPPBBVKJXZQ";
 
 /** A cell's neighbours on a `cols`-wide square board (5 for every board before wordHuntRev 3). */
-function neighbours(cell: number, cols = N): number[] {
+function neighbours(cell: number, cols = N, rows = cols): number[] {
   const r = Math.floor(cell / cols);
   const c = cell % cols;
   const out: number[] = [];
@@ -39,21 +41,21 @@ function neighbours(cell: number, cols = N): number[] {
       if (dr === 0 && dc === 0) continue;
       const nr = r + dr;
       const nc = c + dc;
-      if (nr < 0 || nr >= cols || nc < 0 || nc >= cols) continue;
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
       out.push(nr * cols + nc);
     }
   }
   return out;
 }
 
-export function areAdjacent(a: number, b: number, cols = N): boolean {
-  return neighbours(a, cols).includes(b);
+export function areAdjacent(a: number, b: number, cols = N, rows = cols): boolean {
+  return neighbours(a, cols, rows).includes(b);
 }
 
 /** Lays a word along a snaking path, reusing cells that already match. */
-function placeWord(grid: (string | null)[], word: string, cols = N): boolean {
+function placeWord(grid: (string | null)[], word: string, cols = N, rows = cols): boolean {
   const letters = word.toUpperCase().split("");
-  const starts = shuffled(Array.from({ length: cols * cols }, (_, i) => i));
+  const starts = shuffled(Array.from({ length: cols * rows }, (_, i) => i));
 
   const walk = (index: number, cell: number, used: number[]): boolean => {
     const letter = letters[index]!;
@@ -63,7 +65,7 @@ function placeWord(grid: (string | null)[], word: string, cols = N): boolean {
     grid[cell] = letter;
     used.push(cell);
     if (index === letters.length - 1) return true;
-    for (const next of shuffled(neighbours(cell, cols))) {
+    for (const next of shuffled(neighbours(cell, cols, rows))) {
       if (used.includes(next)) continue;
       if (walk(index + 1, next, used)) return true;
     }
@@ -86,6 +88,7 @@ export function solveBoard(grid: string[], golden: number | null = null, minLeng
   const dictionary = new Set(commonWords());
   const found = new Map<string, number[]>();
   const cols = wordHuntCols(grid);
+  const rows = wordHuntRows(grid);
 
   const walk = (cell: number, prefix: string, path: number[]) => {
     const next = prefix + grid[cell]!.toLowerCase();
@@ -95,7 +98,7 @@ export function solveBoard(grid: string[], golden: number | null = null, minLeng
       const had = found.get(next);
       if (!had || (golden !== null && !had.includes(golden) && trail.includes(golden))) found.set(next, trail);
     }
-    for (const neighbour of neighbours(cell, cols)) {
+    for (const neighbour of neighbours(cell, cols, rows)) {
       if (trail.includes(neighbour)) continue;
       walk(neighbour, next, trail);
     }
@@ -106,6 +109,63 @@ export function solveBoard(grid: string[], golden: number | null = null, minLeng
   return [...found.entries()]
     .map(([word, path]) => ({ word: word.toUpperCase(), points: wordHuntPointsAt(word, minLength), path }))
     .sort((a, b) => b.points - a.points || a.word.localeCompare(b.word));
+}
+
+/**
+ * The Word redesign (wordHuntRev 6): every everyday word of `minLength`+ letters on the grid with up to `perWord` of
+ * its paths (the deal's coverage proof picks among them). Server only.
+ */
+export function wordPathsOnBoard(grid: string[], minLength: number = WORDHUNT_MIN_LENGTH, perWord = 6): Map<string, number[][]> {
+  const dictionary = new Set(commonWords());
+  const found = new Map<string, number[][]>();
+  const cols = wordHuntCols(grid);
+  const rows = wordHuntRows(grid);
+  const walk = (cell: number, prefix: string, path: number[]) => {
+    const next = prefix + grid[cell]!.toLowerCase();
+    if (!isCommonPrefix(next)) return;
+    const trail = [...path, cell];
+    if (next.length >= minLength && dictionary.has(next)) {
+      const word = next.toUpperCase();
+      const had = found.get(word) ?? [];
+      if (had.length < perWord) {
+        had.push(trail);
+        found.set(word, had);
+      }
+    }
+    for (const neighbour of neighbours(cell, cols, rows)) {
+      if (trail.includes(neighbour)) continue;
+      walk(neighbour, next, trail);
+    }
+  };
+  for (let cell = 0; cell < grid.length; cell++) walk(cell, "", []);
+  return found;
+}
+
+/**
+ * wordHuntRev 6's proof that the whole board can be lit: distinct words, one traced path each, that together pass
+ * through every tile (picked greedily: the word and path lighting the most tiles still dark, then the next). Null when
+ * the greedy cover leaves a tile dark.
+ */
+export function forageCover(grid: string[], minLength: number = WORDHUNT_MIN_LENGTH): { word: string; path: number[] }[] | null {
+  const paths = wordPathsOnBoard(grid, minLength);
+  const lit = new Set<number>();
+  const used = new Set<string>();
+  const cover: { word: string; path: number[] }[] = [];
+  while (lit.size < grid.length) {
+    let best: { word: string; path: number[]; gain: number } | null = null;
+    for (const [word, options] of paths) {
+      if (used.has(word)) continue;
+      for (const path of options) {
+        const gain = path.reduce((n, cell) => n + (lit.has(cell) ? 0 : 1), 0);
+        if (!best || gain > best.gain || (gain === best.gain && word < best.word)) best = { word, path, gain };
+      }
+    }
+    if (!best || best.gain === 0) return null;
+    used.add(best.word);
+    best.path.forEach((cell) => lit.add(cell));
+    cover.push({ word: best.word, path: best.path });
+  }
+  return cover;
 }
 
 function fill(grid: (string | null)[]): string[] {
@@ -136,16 +196,16 @@ export const WORDHUNT_DEPTH_MIN_WORDS = 120;
  * when it holds between `min` and `max` everyday words (the closest board after 400 tries otherwise). Normal deals
  * through generateWordHuntDepth, unchanged.
  */
-export function generateWordHuntDepthBand(min: number, max: number, seeds: readonly [number, number]): WordHuntPuzzleData {
+export function generateWordHuntDepthBand(min: number, max: number, seeds: readonly [number, number], rows: number = WORDHUNT_COLS_DEPTH): WordHuntPuzzleData {
   const cols = WORDHUNT_COLS_DEPTH;
   const pool = commonWords().filter((word) => word.length >= 6 && word.length <= 9);
   let best: { letters: string[]; words: WordHuntWord[]; gap: number } | null = null;
   for (let attempt = 0; attempt < 400; attempt++) {
-    const grid: (string | null)[] = Array.from({ length: cols * cols }, () => null);
+    const grid: (string | null)[] = Array.from({ length: cols * rows }, () => null);
     const wanted = randInt(seeds[0], seeds[1]);
     let placed = 0;
     for (let i = 0; i < wanted * 4 && placed < wanted; i++) {
-      if (placeWord(grid, pick(pool), cols)) placed += 1;
+      if (placeWord(grid, pick(pool), cols, rows)) placed += 1;
     }
     if (placed < Math.min(seeds[0], 1)) continue;
     const letters = fill(grid);
@@ -274,13 +334,14 @@ export interface WordHuntVerdict {
 export function wordFromPath(grid: string[], path: number[]): string | null {
   if (!Array.isArray(path) || path.length < 2) return null;
   const cols = wordHuntCols(grid);
+  const rows = wordHuntRows(grid);
   const seen = new Set<number>();
   let word = "";
   let previous: number | null = null;
   for (const cell of path) {
-    if (!Number.isInteger(cell) || cell < 0 || cell >= (cols === N ? WORDHUNT_CELLS : cols * cols)) return null;
+    if (!Number.isInteger(cell) || cell < 0 || cell >= (cols === N ? WORDHUNT_CELLS : cols * rows)) return null;
     if (seen.has(cell)) return null;
-    if (previous !== null && !areAdjacent(previous, cell, cols)) return null;
+    if (previous !== null && !areAdjacent(previous, cell, cols, rows)) return null;
     seen.add(cell);
     word += grid[cell] ?? "";
     previous = cell;
@@ -357,6 +418,37 @@ export function gradeWordHunt(
   const free = wordHuntFreeMissesOf(puzzle);
   const missCutPct = usesMisses ? 100 - wordHuntMissKeptPct(misses, accepted.length, free.base, free.perWord) : 0;
   const ms = Math.min(WORDHUNT_TIME_MS, Math.max(0, Math.round(msRemaining)));
+  if ((puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_LIT) {
+    // wordHuntRev 6 (the Word redesign): letter values, the golden tile doubling, the whole board lit adding a bonus.
+    const values = accepted.map((entry) => forageWordValue(puzzle.grid, entry.path, puzzle.golden));
+    const value = values.reduce((sum, v) => sum + v.value, 0);
+    const lit = forageLit(accepted.map((entry) => entry.path));
+    const allLit = lit.size >= puzzle.grid.length;
+    const parts = scoreForageLit(value, allLit, 100 - missCutPct, puzzle.valueFullAt);
+    return {
+      answer: accepted.map((entry) => entry.word).join(","),
+      isCorrect: points >= par,
+      score: parts.score,
+      reactionAvgMs: null,
+      correctCount: accepted.length,
+      errors: null,
+      extra: {
+        points,
+        par,
+        words: accepted.map((entry) => entry.word),
+        misses,
+        missCutPct,
+        value,
+        lit: lit.size,
+        tiles: puzzle.grid.length,
+        allLit,
+        goldWords: accepted.filter((_, i) => values[i]!.gold).map((entry) => entry.word),
+        wordsPart: parts.wordsPart,
+        litPart: parts.litPart,
+      },
+      storedMs: ms,
+    };
+  }
   if (wordHuntDepth(puzzle)) {
     // wordHuntRev 3: base points to 150 plus what long words and the golden tile add, to 50 (wordHunt.ts).
     const values = accepted.map((entry) => wordHuntValue(entry.word, entry.path, puzzle.golden, minLength));

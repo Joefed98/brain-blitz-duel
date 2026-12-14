@@ -7,7 +7,7 @@ import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { flowCutsDealt } from "./flow";
 import { wordSearchBonusHelp } from "./wordSearchText";
 import { letterWheelJarHelp } from "./letterWheelText";
-import { preWordRedesignPinned } from "./wordRedesign";
+import { FORAGE_LIT_BONUS, FORAGE_WORDS_MAX, preWordRedesignPinned } from "./wordRedesign";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchHelp, strikeoutDepthHelp } from "./depth/stretchShapes";
 import { parBonusHelp } from "./parBonusText";
 import { SLIDE_PAR_BONUS_TOPUP } from "./wordSlide";
@@ -633,21 +633,35 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag or tap", detail: "through touching letters." },
         { action: "Words are 4+ letters;", detail: "plurals count." },
-        { action: "6+ letters and the gold tile", detail: "multiply a word’s points." },
-        { action: "Let go or tap Submit", detail: "to enter a word.", helpOnly: true },
-        { action: "Long words:", detail: "6 letters ×1.5, 7 or more ×2. A word through the glowing gold tile scores double (both can stack).", helpOnly: true },
+        ...(preWordRedesignPinned()
+          ? [
+              { action: "6+ letters and the gold tile", detail: "multiply a word’s points." },
+              { action: "Let go or tap Submit", detail: "to enter a word.", helpOnly: true },
+              { action: "Long words:", detail: "6 letters ×1.5, 7 or more ×2. A word through the glowing gold tile scores double (both can stack).", helpOnly: true },
+            ]
+          : [
+              // The Word redesign (14 Dec 2026, wordHuntRev 6): letter values and the lit board.
+              { action: "Letters are worth their number;", detail: "the gold tile doubles a word. Light every tile for a bonus." },
+              { action: "Let go or tap Submit", detail: "to enter a word.", helpOnly: true },
+              { action: "A tile lights", detail: "the first time a word passes through it. Every tile can be lit: each one is in a word.", helpOnly: true },
+            ]),
         { action: "Diagonals count.", detail: "Don’t reuse a tile in one word.", helpOnly: true },
         { action: "Tapping the last letter again", detail: "takes it off the word.", helpOnly: true },
         { action: "The Misses pill", detail: "counts traces that were not words against your free ones; it turns red once they cost points.", helpOnly: true },
         { action: "Words are checked", detail: "against a standard British English dictionary.", helpOnly: true },
         // D1 (27 Nov 2026): what each level changes, for the "?" help (help text only).
-        { action: "Levels:", detail: "Easy counts three-letter words and misses are free, 120 seconds; Hard only words of five letters or more, with six free misses, 65 seconds; Expert only seven letters or more, with three free misses, 40 seconds.", helpOnly: true },
+        { action: "Levels:", detail: preWordRedesignPinned() ? "Easy counts three-letter words and misses are free, 120 seconds; Hard only words of five letters or more, with six free misses, 65 seconds; Expert only seven letters or more, with three free misses, 40 seconds." : "Easy counts three-letter words and misses are free, 120 seconds; Hard a taller board (6 by 7) and only words of five letters or more, with six free misses, 65 seconds; Expert the taller board and only seven letters or more, with three free misses, 40 seconds.", helpOnly: true },
       ],
-      // wordHuntRev 3 (word depth, 25 Oct 2026; wordHunt.ts): base points on their curve, the features' extras on theirs.
-      score: scoreList([
-        { label: "Words", how: "longer words score more (4 letters 1 word point, 5 letters 2, 6 letters 4, 7 letters 7, 8 or more 11)", max: WORDHUNT_DEPTH_BASE_MAX },
-        { label: "Long words and gold", how: "extra for 6-letter words, double for 7 or more, double again through the gold tile", max: WORDHUNT_DEPTH_BONUS_MAX },
-      ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number }),
+      score: preWordRedesignPinned()
+        ? // wordHuntRev 3 (word depth, 25 Oct 2026; wordHunt.ts): base points on their curve, the features' extras on theirs.
+          scoreList([
+            { label: "Words", how: "longer words score more (4 letters 1 word point, 5 letters 2, 6 letters 4, 7 letters 7, 8 or more 11)", max: WORDHUNT_DEPTH_BASE_MAX },
+            { label: "Long words and gold", how: "extra for 6-letter words, double for 7 or more, double again through the gold tile", max: WORDHUNT_DEPTH_BONUS_MAX },
+          ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number })
+        : scoreList([
+            { label: "Words", how: "each word scores its letters’ values (shown on the tiles), double through the gold tile", max: FORAGE_WORDS_MAX },
+            { label: "Board lit", how: "light every tile on the board", fixed: FORAGE_LIT_BONUS },
+          ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number }),
     },
     unblock: {
       goal: "Slide the gold car out through the exit.",
