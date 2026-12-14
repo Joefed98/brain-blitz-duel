@@ -116,7 +116,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern
   blockparty: [["← → ↑ ↓", "move"], ["Space", "turn (twice: flip)"], ["Hold Space + arrows", "carry a piece"], ["Z", "undo"], ["R", "reset"]],
-  pipes: [["← → ↑ ↓", "tile"], ["Space", "turn"], ["Shift + Space", "turn back"]],
+  pipes: [["← → ↑ ↓", "tile"], ["Space", "turn"], ["Shift + Space", "turn back"], ["Z", "undo"], ["R", "reset"]],
   flow: [["← → ↑ ↓", "move"], ["Hold Space + arrows", "draw from a dot"]],
   gravity: [["← → ↑ ↓", "tilt"], ["Z", "undo"], ["R", "reset"]],
   iceslide: [["← → ↑ ↓", "slide"], ["Z", "undo"], ["R", "reset"]],
@@ -150,7 +150,7 @@ export const BOARD_KEYS: Partial<Record<PuzzleType, BoardKeySpec>> = {
     hit: "[class~='z-[1]']", // design-lint-ignore: a selector for the tray's hit cells, not a Tailwind class
     buttons: { z: "[data-testid='blockparty-undo']", r: "[data-testid='blockparty-reset']" },
   },
-  pipes: { kind: "cursor", targets: "button[data-pipe-cell]", secondary: true },
+  pipes: { kind: "cursor", targets: "button[data-pipe-cell]", secondary: true, buttons: { z: "[data-pipes-undo]", r: "[data-pipes-reset]" } },
   flow: { kind: "cursor", targets: ".flow-cell" },
   whack: {
     kind: "grid",

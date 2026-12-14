@@ -65,7 +65,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   orbit: "buttons",
   pairmatch: "none",
   pinball: "none",
-  pipes: "none",
+  pipes: "buttons",
   pool: "buttons",
   push: "buttons",
   pyramid: "drawn",

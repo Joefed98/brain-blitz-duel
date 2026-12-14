@@ -94,61 +94,154 @@ export function PipeDefs({ id }: { id: string }) {
 }
 
 /**
- * The old pipework's geometry in its 0–100 tile box, drawn at today's pipe size (Joe: "the old look, with the bigger
- * pipes"): the tube 38 % of the tile across, as the old one, and each arm runs past the tile edge into the board gap,
- * cropped at its middle by `.pipe-turn` (the tile plus half the gap each side), so tubes meet their neighbours' as
- * today's do. Presentation only: the tile button, its box and hit area are unchanged.
+ * The pipework's geometry in its 0–100 tile box (the Pattern redesign, 14 Dec 2026, Joe's signed-off gallery round 4):
+ * a turned steel cylinder 28 % of the tile across with a collar where it meets the next tile, a turned coupler with a
+ * bore in the middle, and (joined to the water) a narrow lit water channel down the pipe's centre line. Each arm runs past
+ * the tile edge into the board gap, cropped at its middle by `.pipe-turn` (the tile plus half the gap each side), so tubes
+ * meet their neighbours'. Presentation only: the tile button, its box and hit area are unchanged.
  */
 export const PIPE_SVG = {
-  tubeX: 31,
-  tubeW: 38,
-  channelX: 41,
-  channelW: 18,
+  tubeX: 36,
+  tubeW: 28,
+  channelX: 46,
+  channelW: 8,
   /** How far an arm runs past the tile edge, in tile units (as the sprites' PIPE_BLEED); cropped at half the gap. */
   reach: 12,
 } as const;
 
-/* The tile art as cached SVG images (one element a tile, so a 49-tile board paints at once: first-paint-check; the
-   same drawing as the old inline SVG, its colours written in). Keyed by side-set, source and which layer. */
+/* The tile art as cached SVG images (one element a tile, so a 49-tile board paints at once: first-paint-check). Keyed
+   by side-set, source and which layer. Steel lit as a cylinder from the top left: the north and east arms take `t`, the
+   south and west arms (turned past 90°) its mirror `u`, so the light never flips side; `w` / `x` the same steel with
+   the water's cool cast (joined pipes stay steel, gallery round 2), `c` / `d` the collars. */
+const STEEL = [
+  [0, "#3b414c"],
+  [0.16, "#9aa2af"],
+  [0.34, "#f4f6fa"],
+  [0.52, "#c9ced7"],
+  [0.78, "#7b8391"],
+  [1, "#2d323b"],
+] as const;
+const STEEL_WET = [
+  [0, "#2c4256"],
+  [0.16, "#7fa3c0"],
+  [0.34, "#e6f6ff"],
+  [0.52, "#b2cde2"],
+  [0.78, "#5f7f9c"],
+  [1, "#22313f"],
+] as const;
+const COLLAR = [
+  [0, "#2b3038"],
+  [0.2, "#b9c0cb"],
+  [0.4, "#ffffff"],
+  [0.6, "#a6aebb"],
+  [1, "#22262d"],
+] as const;
+const lin = (id: string, stops: readonly (readonly [number, string])[], mirror: boolean) =>
+  `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0">${(mirror ? [...stops].reverse().map(([o, c]) => [1 - o, c] as const) : stops)
+    .map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`)
+    .join("")}</linearGradient>`;
 const GRADIENTS =
-  '<linearGradient id="t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#56606e"/><stop offset="0.22" stop-color="#adb8c5"/><stop offset="0.42" stop-color="#f6f9fc"/><stop offset="0.6" stop-color="#c8d1db"/><stop offset="1" stop-color="#5e6876"/></linearGradient>' +
-  '<linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0d4f86"/><stop offset="0.22" stop-color="#2f9be6"/><stop offset="0.42" stop-color="#d4f2ff"/><stop offset="0.6" stop-color="#66c4f5"/><stop offset="1" stop-color="#11568f"/></linearGradient>' +
-  '<linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f86e0"/><stop offset="0.45" stop-color="#6fd8ff"/><stop offset="0.6" stop-color="#b5ecff"/><stop offset="1" stop-color="#1f86e0"/></linearGradient>' +
-  '<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9d2dc"/><stop offset="0.55" stop-color="#8a95a3"/><stop offset="1" stop-color="#4a525e"/></linearGradient>' +
-  '<radialGradient id="h" cx="0.4" cy="0.36" r="0.7"><stop offset="0" stop-color="#f1f5f9"/><stop offset="0.45" stop-color="#9ba7b5"/><stop offset="1" stop-color="#3b434e"/></radialGradient>' +
-  '<radialGradient id="p" cx="0.4" cy="0.35" r="0.72"><stop offset="0" stop-color="#ffb39a"/><stop offset="0.5" stop-color="#e2483a"/><stop offset="1" stop-color="#7c1d18"/></radialGradient>';
+  lin("t", STEEL, false) +
+  lin("u", STEEL, true) +
+  lin("w", STEEL_WET, false) +
+  lin("x", STEEL_WET, true) +
+  lin("c", COLLAR, false) +
+  lin("d", COLLAR, true) +
+  '<radialGradient id="h" cx="0.5" cy="0.5" r="0.5" fx="0.34" fy="0.3"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#d7dbe2"/><stop offset="0.75" stop-color="#7c8492"/><stop offset="1" stop-color="#30353e"/></radialGradient>' +
+  '<radialGradient id="b"><stop offset="0" stop-color="#0d1016"/><stop offset="0.7" stop-color="#1b1f27"/><stop offset="1" stop-color="#59616f"/></radialGradient>' +
+  '<radialGradient id="p" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3"><stop offset="0" stop-color="#ffb3b3"/><stop offset="0.45" stop-color="#ff4a4a"/><stop offset="1" stop-color="#8a0d16"/></radialGradient>';
 
 function armsOf(mask: number) {
   return PIPE_ARMS.filter((arm) => mask & arm.bit);
 }
 
+/** The south and west arms are drawn turned 180° and 270°: their steel takes the mirrored gradient. */
+const mirrored = (turn: number) => turn >= 180;
+
 function tubesSvg(mask: number, wet: boolean): string {
   const r = PIPE_SVG.reach;
+  const { tubeX, tubeW } = PIPE_SVG;
   return armsOf(mask)
-    .map(
-      (arm) =>
-        `<g transform="rotate(${arm.turn} 50 50)"><rect x="${PIPE_SVG.tubeX}" y="${-r}" width="${PIPE_SVG.tubeW}" height="${52 + r}" fill="url(#${wet ? "w" : "t"})"/>` +
-        `<rect x="${PIPE_SVG.channelX}" y="${-r}" width="${PIPE_SVG.channelW}" height="${50 + r}" fill="${wet ? "url(#a)" : "#34404e"}"/></g>`,
-    )
+    .map((arm) => {
+      const m = mirrored(arm.turn);
+      const steel = wet ? (m ? "x" : "w") : m ? "u" : "t";
+      const collarW = tubeW * 1.32;
+      const tube =
+        `<rect x="${tubeX}" y="${-r}" width="${tubeW}" height="${50 + r}" fill="url(#${steel})" stroke="#14171c" stroke-width="1"/>` +
+        `<rect x="${50 - collarW / 2}" y="4" width="${collarW}" height="7.5" rx="1.2" fill="url(#${m ? "d" : "c"})" stroke="#14171c" stroke-width="0.9"/>`;
+      // The water channel: a narrow lit slot along the pipe's centre line, a dark edge, the lit water and a bright core.
+      const water = wet
+        ? `<rect x="${PIPE_SVG.channelX - 1}" y="${-r}" width="${PIPE_SVG.channelW + 2}" height="${50 + r}" fill="#0b3d63"/>` +
+          `<rect x="${PIPE_SVG.channelX}" y="${-r}" width="${PIPE_SVG.channelW}" height="${50 + r}" fill="#45cfff"/>` +
+          `<rect x="48.8" y="${-r}" width="2.4" height="${50 + r}" fill="#e8fcff" fill-opacity="0.8"/>`
+        : "";
+      return `<g transform="rotate(${arm.turn} 50 50)">${tube}${water}</g>`;
+    })
     .join("");
 }
 
-function fittingsSvg(mask: number, source: boolean, eyeWet: boolean): string {
-  const flanges = armsOf(mask)
-    .map(
-      (arm) =>
-        `<g transform="rotate(${arm.turn} 50 50)"><rect x="26" y="0.5" width="48" height="8" rx="1.6" fill="url(#f)" stroke="#2a3039" stroke-width="1"/>` +
-        `<circle cx="30.5" cy="4.5" r="1.9" fill="#dfe5ec" stroke="#2a3039" stroke-width="0.9"/><circle cx="69.5" cy="4.5" r="1.9" fill="#dfe5ec" stroke="#2a3039" stroke-width="0.9"/></g>`,
-    )
+/** The coupler in the middle (today's round joint, turned steel with a bore); the source's is ringed red. */
+function fittingsSvg(source: boolean, eyeWet: boolean): string {
+  const ring = source ? `<circle cx="50" cy="50" r="25.5" fill="none" stroke="#ff3b3b" stroke-width="3.2" stroke-opacity="0.92"/>` : "";
+  return (
+    `<circle cx="50" cy="50" r="23" fill="url(#h)" stroke="#14171c" stroke-width="1"/>` +
+    `<circle cx="50" cy="50" r="12" fill="url(#b)" stroke="${eyeWet ? "#7fe6ff" : "#9aa2af"}" stroke-opacity="${eyeWet ? 0.9 : 0.6}" stroke-width="1"/>` +
+    (eyeWet ? `<circle cx="50" cy="50" r="6.5" fill="#7fe9ff"/><circle cx="48.5" cy="48.5" r="2.2" fill="#e8fcff"/>` : "") +
+    ring
+  );
+}
+
+/**
+ * The source's valve: a small red handwheel on a stem in the corner of the source tile its pipes cross least (ties: top
+ * right), so the pipe's shape always reads under it (Joe's note on round 2). Fixed to the tile, so it never swings with
+ * the pipe's ratchet; it moves corner only when the turned pipe needs it to.
+ */
+export function pipeValveCorner(mask: number): { sx: number; sy: number } {
+  const corners: [number, number][] = [
+    [1, -1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  const score = ([sx, sy]: [number, number]) =>
+    armsOf(mask).filter((a) => (a.bit === PIPE_E && sx > 0) || (a.bit === PIPE_W && sx < 0) || (a.bit === PIPE_S && sy > 0) || (a.bit === PIPE_N && sy < 0)).length;
+  const [sx, sy] = corners.reduce((best, c) => (score(c) < score(best) ? c : best), corners[0]!);
+  return { sx, sy };
+}
+
+/** The valve's stem, from the coupler out to the wheel's hub (drawn with the source's pipework, under the coupler). */
+function valveStemSvg(mask: number): string {
+  const { sx, sy } = pipeValveCorner(mask);
+  const line = (stroke: string, w: number) =>
+    `<line x1="${50 + sx * 17}" y1="${50 + sy * 17}" x2="${50 + sx * 30}" y2="${50 + sy * 30}" stroke="${stroke}" stroke-width="${w}" stroke-linecap="round"/>`;
+  return line("#2b3038", 7) + line("#b9c0cb", 3);
+}
+
+function valveSvg(mask: number): string {
+  const { sx, sy } = pipeValveCorner(mask);
+  const vx = 50 + sx * 30;
+  const vy = 50 + sy * 30;
+  const R = 15.5;
+  const spokes = [0, 1, 2, 3]
+    .map((k) => {
+      const a = (k * Math.PI) / 2 + Math.PI / 4;
+      return `<line x1="${vx}" y1="${vy}" x2="${(vx + Math.cos(a) * R).toFixed(2)}" y2="${(vy + Math.sin(a) * R).toFixed(2)}" stroke="#b5121e" stroke-width="4" stroke-linecap="round"/>`;
+    })
     .join("");
-  const hub = source
-    ? `<circle cx="50" cy="50" r="27" fill="url(#p)" stroke="#4a1210" stroke-width="1.6"/>` +
-      [0, 60, 120].map((t) => `<rect x="47.5" y="27" width="5" height="46" rx="2.5" transform="rotate(${t} 50 50)" fill="#f6d6cf" stroke="#6d1a15" stroke-width="0.8"/>`).join("") +
-      `<circle cx="50" cy="50" r="10" fill="url(#h)" stroke="#2a3039" stroke-width="1.2"/><circle cx="50" cy="50" r="5" fill="#7bd8fb"/>`
-    : `<circle cx="50" cy="50" r="20" fill="url(#h)" stroke="#262c34" stroke-width="1.4"/>` +
-      [45, 135, 225, 315].map((t) => `<circle cx="50" cy="35.5" r="2" transform="rotate(${t} 50 50)" fill="#dfe5ec" stroke="#2a3039" stroke-width="0.9"/>`).join("") +
-      `<circle cx="50" cy="50" r="8.5" fill="${eyeWet ? "#8fe0ff" : "#26303b"}" stroke="#262c34" stroke-width="1.2"/>`;
-  return flanges + hub;
+  return (
+    `<circle cx="${vx}" cy="${vy}" r="${R + 3}" fill="#ff3b3b" fill-opacity="0.22"/>` +
+    `<g class="v">${spokes}<circle cx="${vx}" cy="${vy}" r="${R}" fill="none" stroke="url(#p)" stroke-width="5"/>` +
+    `<circle cx="${vx}" cy="${vy}" r="${R}" fill="none" stroke="#ffd1d1" stroke-width="1.2" stroke-dasharray="${(R * 1.6).toFixed(1)} ${R * 10}" stroke-opacity="0.8" transform="rotate(200 ${vx} ${vy})"/>` +
+    `<circle cx="${vx}" cy="${vy}" r="5" fill="url(#p)" stroke="#5a0810" stroke-width="0.8"/></g>`
+  );
+}
+
+/** The valve wheel turns about its own hub (the win opens it): its hub as a transform origin in the drawn box. */
+function valveOrigin(mask: number): CSSProperties {
+  const { sx, sy } = pipeValveCorner(mask);
+  const r = PIPE_SVG.reach;
+  const at = (v: number) => `${(((v + r) / (100 + 2 * r)) * 100).toFixed(2)}%`;
+  return { transformOrigin: `${at(50 + sx * 30)} ${at(50 + sy * 30)}` };
 }
 
 const artCache = new Map<string, string>();
@@ -157,13 +250,19 @@ const artCache = new Map<string, string>();
  * (the arms run into the board gap; `.pipe-turn` crops them at its middle): "dry" (the steel tubes with the fittings),
  * "wet" (the blue tube and its water) or "top" (the fittings again, over the water).
  */
-export function pipeArtUrl(mask: number, source: boolean, layer: "dry" | "wet" | "top", eyeWet = false): string {
+export function pipeArtUrl(mask: number, source: boolean, layer: "dry" | "wet" | "top" | "valve", eyeWet = false): string {
   const key = `${mask}|${source ? 1 : 0}|${layer}|${eyeWet ? 1 : 0}`;
   const hit = artCache.get(key);
   if (hit) return hit;
   const r = PIPE_SVG.reach;
   const body =
-    layer === "dry" ? tubesSvg(mask, false) + fittingsSvg(mask, source, false) : layer === "wet" ? tubesSvg(mask, true) : fittingsSvg(mask, source, eyeWet);
+    layer === "valve"
+      ? valveSvg(mask)
+      : layer === "dry"
+        ? (source ? valveStemSvg(mask) : "") + tubesSvg(mask, false) + fittingsSvg(source, false)
+        : layer === "wet"
+          ? tubesSvg(mask, true)
+          : fittingsSvg(source, eyeWet);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-r} ${-r} ${100 + 2 * r} ${100 + 2 * r}"><defs>${GRADIENTS}</defs>${body}</svg>`;
   const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
   artCache.set(key, url);
@@ -171,10 +270,11 @@ export function pipeArtUrl(mask: number, source: boolean, layer: "dry" | "wet" |
 }
 
 /**
- * One tile's pipework: the old SVG pipes (steel tubes, a dark channel, flanges and rivets, a hub; cached SVG images,
- * `pipeArtUrl`), dry under wet (the blue tube with the rippling water, drawn only while the water is in it) in its own
- * clipping box, so water can run in and drain out (pipesFx.ts); the
- * source's red pump on top; the old red drip at each open end of the network (`leakArms`). Memoised on its primitive
+ * One tile's pipework: lit grey steel tubes, collars and a fitting (cached SVG images, `pipeArtUrl`), dry under wet
+ * (the same steel with water in a lit channel down its middle, drawn only while the water is in it) in its own
+ * clipping box, so water can run in and drain out (pipesFx.ts); on the source, a red ring round its fitting and a
+ * small valve handwheel in its free corner (`pipeValveCorner`, outside the turning box, so the pipe's shape always
+ * reads); a lit red cap at each open end of the network (`leakArms`). Memoised on its primitive
  * props (a board is 49 of these and the round clocks re-render the stage ten times a second).
  */
 export const PipeArt = memo(function PipeArt({
@@ -247,7 +347,7 @@ export const PipeArt = memo(function PipeArt({
                       <g key={arm.bit} transform={`rotate(${arm.turn} 50 50)`} clipPath={`url(#${defs}-channel)`}>
                         <g className={inflow & arm.bit ? "pipe-ripple pipe-ripple-in" : "pipe-ripple"}>
                           {[-24, -12, 0, 12, 24, 36, 48, 60].map((y) => (
-                            <rect key={y} x="47" y={y} width="6" height="5" rx="2.5" className="pipe-ripple-dot" />
+                            <rect key={y} x="47.5" y={y} width="5" height="5" rx="2.5" className="pipe-ripple-dot" />
                           ))}
                         </g>
                       </g>
@@ -264,7 +364,13 @@ export const PipeArt = memo(function PipeArt({
           ) : null}
         </span>
       ) : null}
-      {/* The old red drip at each open end of the network, at that arm's mouth (north, turned to its side). */}
+      {/* The source's valve: a small handwheel in the tile's free corner, fixed to the tile (never turned with the pipe). */}
+      {source && sprite ? (
+        <span className="pipe-frame pipe-valve-frame">
+          <img className="pipe-svg pipe-valve" data-pipe-layer="valve" src={pipeArtUrl(mask, true, "valve")} alt="" draggable={false} style={valveOrigin(mask)} />
+        </span>
+      ) : null}
+      {/* A lit red cap at each open end of the network, at that arm's mouth (north, turned to its side). */}
       {PIPE_ARMS.filter((arm) => leakArms & arm.bit).map((arm) => (
         <span key={arm.bit} className="pipe-spill" data-pipe-leak={arm.bit} style={{ transform: `rotate(${arm.turn}deg)` }}>
           <span className="pipe-leak" />

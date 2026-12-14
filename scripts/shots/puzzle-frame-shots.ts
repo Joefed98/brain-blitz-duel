@@ -6,7 +6,9 @@
  *   bun scripts/shots/puzzle-frame-shots.ts --out=<dir> --tag=today|after [--finishes] [games…]
  *   python3 -I scripts/shots/puzzle-frame-sheet.py <today dir> <after dir> <out dir>
  *
- * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A tool, not a check.
+ * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A game in
+ * NEAR_SOLVERS is played to one move short of its solution before its win is fired, with a mid-way frame
+ * <game>-win-mid-<w>x<h>-<tag>.png. A tool, not a check.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -97,7 +99,7 @@ const PLAY_BEFORE_FINISH: Record<string, (page: Page, kind: "win" | "loss", deal
   },
 };
 
-async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown>; priv: unknown }> {
+async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown>; priv: unknown; puzzle: Record<string, unknown> }> {
   const full = dealFor(game, level) as unknown as Record<string, unknown>;
   const split = splitPuzzle(full as never);
   const pub = split.pub;
@@ -134,7 +136,7 @@ async function open(game: string, level: string, w: number, h: number): Promise<
       );
     },
   );
-  return { page, close: () => context.close(), full, priv: split.priv };
+  return { page, close: () => context.close(), full, priv: split.priv, puzzle: full };
 }
 
 /**
@@ -166,6 +168,36 @@ async function setUpFinish(game: string, kind: "win" | "loss", page: Page, full:
 
 /** `--finishes` draws only the win and loss frames (the levels are skipped). */
 const FINISHES_ONLY = args.includes("--finishes");
+
+/**
+ * Games whose own win runs through the board they show (the water through Pipeline's network): the tool plays the deal
+ * to one move short of its solution on the page (a real solve would hand over to the reveal at once), so the win fired
+ * on the board shows across nearly all of it. Every other game's win is fired on the deal as dealt, as before.
+ */
+const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>) => Promise<void>> = {
+  // Pipeline (the Pattern redesign): each tile tapped clockwise into the stored solution's side-set, but the last.
+  pipes: async (page, puzzle) => {
+    const tiles = (puzzle["tiles"] as { sides: number }[]) ?? [];
+    const solution = (puzzle["solution"] as number[]) ?? [];
+    const turn = (m: number) => ((m << 1) | (m >> 3)) & 15;
+    const taps: number[] = [];
+    for (let cell = 0; cell < tiles.length; cell++) {
+      let now = tiles[cell]!.sides & 15;
+      const want = (solution[cell] ?? now) & 15;
+      for (let t = 0; t < 3 && now !== want; t++) {
+        taps.push(cell);
+        now = turn(now);
+      }
+    }
+    for (const cell of taps.slice(0, -1)) {
+      // force: a tile mid-turn never reads as "stable"; the stage takes the tap all the same.
+      await page.locator(`[data-pipe-cell="${cell}"]`).click({ timeout: 15_000, force: true });
+      await page.waitForTimeout(40);
+    }
+    await page.waitForTimeout(1200);
+  },
+};
+
 for (const game of GAMES) {
   for (const level of FINISHES_ONLY ? [] : LEVELS) {
     for (const [w, h] of SIZES) {
@@ -187,7 +219,20 @@ for (const game of GAMES) {
     ["loss", 900, 390, 844],
   ] as const) {
     try {
-      const { page, close, full, priv } = await open(game, "normal", w, h);
+      const { page, close, full, priv, puzzle } = await open(game, "normal", w, h);
+      const near = kind === "win" ? NEAR_SOLVERS[game] : undefined;
+      if (near) {
+        await near(page, puzzle);
+        await page.evaluate(([k, t]) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.(k as string, t as string), [kind, game] as const);
+        // Mid-way (the water running) and once it has reached every pipe.
+        await page.waitForTimeout(550);
+        await page.screenshot({ path: `${OUT}/${game}-${kind}-mid-${w}x${h}-${TAG}.png` });
+        await page.waitForTimeout(1000);
+        await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
+        console.log(`${game} ${kind} ${w}x${h} (played to one move short)`);
+        await close();
+        continue;
+      }
       if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", kind === "win" ? 1 : 2);
       await setUpFinish(game, kind, page, full);
       await PLAY_BEFORE_FINISH[game]?.(page, kind, full);

@@ -705,7 +705,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Tap a tile", detail: "to turn it clockwise." },
             { action: "Hold or swipe a tile", detail: "to turn it anticlockwise (right click on a computer)." },
             { action: "Water spills", detail: "from every open end it reaches: join every opening, no leaks." },
-            { action: "Par", detail: "is the fewest turns either way, shown under the board beside your turns." },
+            { action: "Par", detail: "is the fewest turns either way, shown above the board with your turns." },
+            // The Pattern redesign (14 Dec 2026): Undo and Reset turn tiles back with ordinary turns.
+            { action: "Undo and Reset", detail: "turn tiles back; every turn back counts as a turn.", helpOnly: true },
             // Difficulty levels (15 Nov 2026, pipes.levels.ts): Expert hides the live spills.
             { action: "On Expert", detail: "no spills show while you play: find the open ends yourself.", helpOnly: true },
             // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.

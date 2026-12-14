@@ -63,6 +63,14 @@ Look A: glossy lacquered blocks on a dark slab with brass studs. Today `turn` an
 - `pipes.solve` — keep: the water rush through the whole network (1,200 ms).
 - `pipes.bubble` — the source valve bubbling as the solved network fills: three or four round bubbles welling up in a
   metal tank, gentle and cheerful, closing on a small pop; 400–550 ms. (Placeholder: the library's `arc_sea_bubble.mp3`.)
+- `pipes.undo` — Undo turns the last tile back: the ratchet run backwards, one soft reversed click on the steel joint,
+  a touch lower than `pipes.rotate`; 120–180 ms. (Placeholder: `blockparty.undo.mp3`.)
+- `pipes.reset` — Reset turns every tile back to the deal: a quick rattle of several joints turning at once, ending in
+  one settling clunk; 280–360 ms. (Placeholder: `moment.undo.swipe.mp3`.)
+- `pipes.valve` — the win: the small red handwheel on the source turned open, a short metal squeak and a soft hiss of
+  water starting to run; 220–300 ms. (Silent until recorded; the solve's rush plays with it.)
+- `pipes.leak` — the loss at the buzzer: the water stops dead at the breaks, then two or three drips land in a shallow
+  puddle on a steel plate, hollow and quiet; 400–550 ms. (Placeholder: `pipes.drain.mp3`.)
 <!-- pipeline:end -->
 
 <!-- chroma:start -->

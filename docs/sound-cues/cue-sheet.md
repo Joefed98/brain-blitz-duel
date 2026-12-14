@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 997 | 1034 |
+| game event | 38 | 0 | 999 | 1037 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 76 | 79 |
+| fail sting | 3 | 0 | 77 | 80 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1626 | 1830 |
+| **all** | 204 | 1 | 1629 | 1834 |
 
 ## Silent and placeholder cues
 
@@ -299,6 +299,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `pipes.valve` | The win: the source's valve wheel turns as the water runs out through the network (silent until recorded) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | silent | none | 260 | game event | `pipes.valve` |
 | `pipes.signature` | Pipeline: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pipes.signature` |
 | `pipes.finish` | Pipeline: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pipes.finish` |
 
@@ -1749,6 +1750,9 @@ Grouped by game or screen.
 | `pipes.drain` | A turn cuts pipes off the water (pipesRev 5) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.drain` | 486 | game event | `pipes.drain` |
 | `pipes.solve` | Water rushes from the source through every pipe [pattern.md (Pipeline (pipes))] |  | 0–1 | recorded sound | `pipes.solve` | 1200 | success sting | `pipes.solve` |
 | `pipes.bubble` | The source bubbles as the solve fills the network (pipesRev 5) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.bubble` | 486 | game event | `pipes.bubble` |
+| `pipes.undo` | Undo turns the last tile you turned back (the redesign, 14 Dec 2026; stand-in blockparty.undo.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.undo` | 168 | game event | `pipes.undo` |
+| `pipes.reset` | Reset turns every tile back to the deal, after asking (stand-in moment.undo.swipe.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.reset` | 323 | fail sting | `pipes.reset` |
+| `pipes.leak` | The loss at the buzzer: the water stops at the breaks, the caps light and drip (stand-in pipes.drain.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.leak` | 468 | game event | `pipes.leak` |
 | `music.pipes` | Pipeline round bed: music_logic_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_pattern_pipes` |
 
 ### Skid
@@ -3704,6 +3708,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `pipes.combo` | effects | `pipes.combo` | 588 |
 | `pipes.drain` | effects | `pipes.drain` | 468 |
 | `pipes.bubble` | effects | `pipes.bubble` | 538 |
+| `pipes.undo` | effects | `pipes.undo` | 168 |
+| `pipes.reset` | effects | `pipes.reset` | 323 |
+| `pipes.leak` | effects | `pipes.leak` | 468 |
 | `iceslide.slide` | effects | `iceslide.slide` | 255 |
 | `iceslide.portal` | effects | `iceslide.portal` | 486 |
 | `iceslide.crack` | effects | `iceslide.crack` | 486 |

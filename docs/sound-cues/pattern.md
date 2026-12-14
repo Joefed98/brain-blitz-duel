@@ -126,6 +126,10 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `pipes.drain` | A turn cuts pipes off the water (pipesRev 5) | 486 ms |
 | `pipes.solve` | Water rushes from the source through every pipe | 1,200 ms |
 | `pipes.bubble` | The source bubbles as the solve fills the network (pipesRev 5) | 486 ms |
+| `pipes.undo` | Undo turns the last tile you turned back (the redesign, 14 Dec 2026; stand-in `blockparty.undo.mp3`) | 168 ms |
+| `pipes.reset` | Reset turns every tile back to the deal, after asking (stand-in `moment.undo.swipe.mp3`) | 323 ms |
+| `pipes.valve` | The win: the source's valve wheel turns as the water runs out through the network (silent until recorded) | 260 ms |
+| `pipes.leak` | The loss at the buzzer: the water stops at the breaks, the caps light and drip (stand-in `pipes.drain.mp3`) | 468 ms |
 
 ## Heave (`push`)
 

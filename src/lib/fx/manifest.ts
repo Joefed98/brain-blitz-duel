@@ -674,6 +674,13 @@ const ENTRIES = {
   "pipes.combo": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/pipes.combo.mp3" },
   "pipes.drain": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/pipes.drain.mp3" },
   "pipes.bubble": { channel: "effects", frequency: 0, ms: 538, url: "/sounds/pipes.bubble.mp3" },
+  // The Pattern redesign (14 Dec 2026): stand-ins until Joe's files (docs/sound-cues/pattern-elevenlabs.md): Undo and
+  // Reset turning tiles back, the valve opening as the win's water runs, and the water stopping and dripping at the
+  // breaks (the loss).
+  "pipes.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "pipes.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  "pipes.valve": { channel: "effects", frequency: 0, ms: 260, url: null },
+  "pipes.leak": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/pipes.drain.mp3", volume: 0.6 },
   "iceslide.slide": { channel: "effects", frequency: 0, ms: 100, url: null },
   "iceslide.portal": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/iceslide.portal.mp3", volume: 0.79 },
   "iceslide.crack": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/iceslide.crack.mp3" },
