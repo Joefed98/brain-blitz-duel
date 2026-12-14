@@ -1,4 +1,4 @@
-# Circuit Duel (`circuit`): gallery rounds 1 and 2 (mockups only)
+# Circuit Duel (`circuit`): gallery rounds 1, 2 and 3 (mockups only)
 
 Mockups of Circuit Duel (draft PR #701, `circuitRev 1`) brought to the bar Joe signed off for the Retro and Action
 redesigns (#711, #712). Nothing here is built into the app: open `index.html` in a browser (it works from `file://`,
@@ -34,7 +34,79 @@ Scripts (in `scripts/joulz-gallery/`):
   the run on screen is the run the server scores, 61 fresh tiles at 40 s as in the sim).
 - `circuit-data.ts`: writes `assets/data.js` from the same runs.
 - `circuit-gallery.ts [--root=<dir>] [--check]`: the mockup PNGs and the sheet; fails on a console or page error, a
-  network request, text under 10 px or text cut with "…" (it passes).
+  network request, text under 10 px, text cut with "…" or any wire outside its tile (it passes).
+- `circuit-wires.ts [--root=<dir>]`: round 3's containment test on its own (circuit-gallery.ts runs it too).
+
+## Round 3 (Joe's notes, 14 Dec 2026)
+
+Round 2's look stays (copper on raised panels, dim until live, gold glow, join sparks, the tall tiles, the slim strip).
+Two fixes; every picture and the sheet are redrawn. Display only: no new stamp.
+
+### 1. Every wire sits inside its own tile
+
+Round 2 drew each wire with round line caps, so every end bulged half a wire's width past its tile's edge: into the
+next tile, and past the board's edge on the top row and both side columns (the reveal's copper did the same). Now:
+
+- **One wire geometry** (`CD.wireLines` in `assets/cd.js`): every wire is a list of points in its tile's own frame. Each
+  end lands **exactly on the middle of a tile edge**; a straight is the line between two; a corner is a quarter ellipse
+  round the tile corner its two ends share (radii half the tile's width and height), sampled in 64 steps, its first and
+  last steps running straight out of the edge so the wire leaves the edge square. Everything that follows a wire uses
+  it: the cable (groove, edge, body, glow, light), the terminals, the route preview, the win's surge and bolts, the
+  reveal's run picture, and the pulse (whose stored position is the same curve scaled, so it rides the wire exactly).
+- **Square ends.** Every wire stroke ends butt (flat) on the edge, so nothing runs past it. The groove, the widest
+  stroke (0.32 of the tile's narrow side), stays inside the tightest bend of every corner.
+- **Terminals on the edge.** The copper plate at each wire end now sits flush on the edge's middle, the groove's width
+  across, drawn over the wire's end, so where a tile's wire starts and ends is unmistakable (round 2's sat 3.5 px in,
+  hidden under the groove).
+- **A wire caught turning** (0.1 s) turns inside its tile's unit square and is clipped to its tile.
+- **The reveal's margin** is 14 px (was 8), so the numbered source sockets on the board's edge are never cut.
+
+**The containment test** (`scripts/joulz-gallery/circuit-wires.ts`, run by `circuit-gallery.ts` in both modes): every
+wire shape (the six two-sided tiles and the cross) at 13 tile sizes (the board's 62.3 × 76.8 tiles at 390 × 844 and
+59.8 × 60.6 at 375 × 667, and square run-picture cells of 30–80 px):
+
+1. *Geometry*: each wire sampled finely (117,000 cross-sections); at every sample the stroke's cross-section at each
+   width a wire is drawn with (the cable's groove, the surge, the run picture, the route preview) lies inside the tile's
+   rectangle (to 0.01 px), and each end lies on the middle of an edge the tile names, within 0.5 px, each edge once.
+2. *Pixels*: the real drawing functions (`CD.tileWire`, also mid-turn; `CD.routeWire`; `CD.surgeWire`; `CD.runWire`)
+   painted alone at device pixel ratio 2 with every shadow switched off (the soft glow halo may spill; the wire and its
+   core may not): no device pixel lying wholly outside the tile is painted (about 20 million looked at).
+3. *The pulse*: every stored pulse position in both runs (332 at the two board sizes) lies inside its tile and within
+   0.5 px of its wire.
+
+It passes. It also fails as it should: with round 2's round caps put back it reports every shape at every size.
+I looked at every picture's top row and side columns as well: every wire stops on the edge.
+
+### 2. The win's lightning: two options
+
+Round 2's thin white scribbles from the pulse to the board's four corners (and the pulse's own thin arcs during the
+finish) are gone in both.
+
+- **Option A, bolts** (`04a-win-moment-bolts`, `05a-win-payoff-bolts`): a BOLD gold-white bolt (a white core, a gold
+  body, a wide gold glow) follows the live path: in the moment it traces back from the pulse along the lit wire (to the
+  end of the live wire in 0.9 s), jagged a little off it, forking off at the joins it passes (each fork tapering, with a
+  sub-fork); in the payoff the whole live wire crackles with it, re-struck 12 times a second, forking at most joins,
+  until RUN BANKED.
+- **Option B, no bolts** (`04b-win-moment-calm`, `05b-win-payoff-calm`): no lightning. The white-gold light runs back
+  along the lit wire (round 2's surge), the board's frame lights, then every wire turns gold from the pulse outwards;
+  STILL LIVE is larger (20 px) on a dark plate with a gold edge and carries the win with the gold board and the gold
+  CIRCUIT HELD strip.
+
+In both, STILL LIVE sits above or below the pulse, whichever covers less of the live wire.
+
+**Recommendation: option B.** The gold board is the payoff, and bolts over it fight it: in A's payoff the bolt is gold
+on gold and reads as clutter over the very wire it follows, and in the moment it hides the copper-to-gold wire the round
+2 look is built on. B keeps one idea (the wire you kept alive is the lightning), reads at a glance on both sizes, costs
+nothing per frame, and leaves STILL LIVE as the one word. If Joe wants a single beat of lightning, A's trace in the
+moment only (0.9 s, then B's payoff) is the variant to try.
+
+The sheet shows both options as labelled rows (A then B, moment and payoff, both sizes); `02-finishes.html` plays them
+side by side and holds each beat.
+
+### Open questions for Joe (round 3)
+
+1. **The win**: B as recommended, A, or A's moment with B's payoff?
+2. **Terminals**: the flush copper plates at each wire end: right weight, or lighter?
 
 ## Round 2 (Joe's notes, 14 Dec 2026)
 

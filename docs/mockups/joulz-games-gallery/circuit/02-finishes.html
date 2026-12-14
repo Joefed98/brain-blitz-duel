@@ -17,16 +17,25 @@
   <h2>Both finishes, playing (390 × 844)</h2>
   <div class="sheet" id="play"></div>
 
-  <h2>WIN · the moment: still live at the buzzer</h2>
+  <h2>Round 3: the win, two options (390 × 844, playing)</h2>
+  <div class="sheet" id="opts"></div>
+
+  <h2>WIN · option A (bolts) · the moment: still live at the buzzer</h2>
   <div id="w1"></div>
-  <h2>WIN · the payoff: the whole board powers up</h2>
+  <h2>WIN · option A (bolts) · the payoff: the whole board powers up</h2>
   <div id="w2"></div>
+  <h2>WIN · option B (no bolts) · the moment: still live at the buzzer</h2>
+  <div id="w1b"></div>
+  <h2>WIN · option B (no bolts) · the payoff: the whole board powers up</h2>
+  <div id="w2b"></div>
   <h2>WIN · run banked</h2>
   <div id="w3"></div>
   <div class="notes">
     <div class="note"><h3>The win</h3><ul>
-      <li><b>Moment:</b> the clock runs out with the pulse in a tile. It holds there white-hot, rings roll out of it, a light runs back along the route it lit, the board's frame lights gold, and one small word by it: STILL LIVE. Today a 260 × 56 box says STILL LIVE AT THE BUZZER over the board.</li>
-      <li><b>Payoff:</b> power spreads from the pulse to every copper wire on the board, each turning gold with sparks at its joins, arcs jump to the board's corners, sparks fly, the fresh-tiles figure grows and the three sparks glow. The strip turns gold: CIRCUIT HELD, 75 s live, no burn-outs.</li>
+      <li><b>Moment:</b> the clock runs out with the pulse in a tile. It holds there white-hot, rings roll out of it, the board's frame lights gold, and one word by it, above or below the pulse, wherever it covers less of the live wire: STILL LIVE. Today a 260 × 56 box says STILL LIVE AT THE BUZZER over the board.</li>
+      <li><b>Option A, bolts (round 3):</b> a bold gold-white bolt (a white core in a gold body and glow) traces back from the pulse along the lit wire, a little jagged off it, forking off at the joins it passes; in the payoff the whole live wire crackles with it, re-struck 12 times a second, forking at most joins. The thin white scribbles to the board's corners are gone.</li>
+      <li><b>Option B, no bolts (round 3, recommended):</b> no lightning at all. The light runs back along the lit wire, then the gold board and STILL LIVE, larger on a dark gold-edged plate, carry the win.</li>
+      <li><b>Payoff:</b> power spreads from the pulse to every copper wire on the board, each turning gold with sparks at its joins, the fresh-tiles figure grows and the three sparks glow. The strip turns gold: CIRCUIT HELD, 75 s live, no burn-outs.</li>
       <li><b>Run banked:</b> the board dims under #712's card: fresh tiles, best streak, overdrive tiles, sparks kept, the score.</li>
     </ul></div>
   </div>
@@ -55,8 +64,12 @@
 const NONE = "Today: no payoff. The banner stays on the board until the stage submits, then the reveal opens.";
 CD.phone(document.getElementById("play"), { w: 390, h: 844, scene: CD.SCENES.win, label: "Win, playing" });
 CD.phone(document.getElementById("play"), { w: 390, h: 844, scene: CD.SCENES.loss, label: "Loss, playing" });
+CD.phone(document.getElementById("opts"), { w: 390, h: 844, scene: CD.SCENES.win, label: "A · bolts" });
+CD.phone(document.getElementById("opts"), { w: 390, h: 844, scene: CD.SCENES.winCalm, label: "B · no bolts" });
 CD.sheet("w1", { today: "win", scene: "win", at: "moment" });
 CD.sheet("w2", { none: NONE, scene: "win", at: "payoff" });
+CD.sheet("w1b", { today: "win", scene: "winCalm", at: "moment" });
+CD.sheet("w2b", { none: NONE, scene: "winCalm", at: "payoff" });
 CD.sheet("w3", { none: NONE, scene: "win", at: "banked" });
 CD.sheet("l1", { today: "loss", scene: "loss", at: "moment" });
 CD.sheet("l2", { none: NONE, scene: "loss", at: "payoff" });

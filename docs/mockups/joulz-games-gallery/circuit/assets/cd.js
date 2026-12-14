@@ -117,45 +117,70 @@
   }
 
   /* ---------------------------------------------------------------- wires
-     Round 2: each tile is a raised dark panel with a copper wire set into a groove. The path is built in a unit tile
-     (scaled to cw x ch, so a corner is a quarter ellipse on a tall tile) and stroked at real pixel widths. */
+     Round 3 (Joe, 14 Dec 2026): every wire sits inside its own tile. A wire is a list of points in the tile's own frame
+     (origin at its centre, cw x ch): each end EXACTLY at the middle of a tile edge, a straight a line between two, a
+     corner a quarter ellipse round the tile corner the two ends share (radii cw/2 and ch/2, so its tangent at each end is
+     square to that edge), sampled finely, each end leaving its edge square. Every stroke on it uses butt ends, so nothing runs past the edge; the widest
+     stroke is half the narrow side's 0.32, inside every curve's tightest bend (min(cw,ch)^2 / (2 max) > 0.16 min). The
+     gallery script tests every shape at every tile size (CD.wireLines, scripts/joulz-gallery/circuit-gallery.ts). */
+  const CORNER_STEPS = 64;
+  function wireLines(m, cw, ch) {
+    if (ch == null) ch = cw;
+    const hx = cw / 2, hy = ch / 2;
+    const end = (sd) => [DX[sd] * hx, DY[sd] * hy];
+    if (m === CROSS) return [[end(N), end(S)], [end(W), end(E)]];
+    const sides = [N, E, S, W].filter((s) => (m & s) !== 0);
+    if (sides.length !== 2) return [];
+    const [a, b] = sides;
+    const pa = end(a), pb = end(b);
+    if (OPP[a] === b) return [[pa, pb]];
+    const kx = pa[0] + pb[0], ky = pa[1] + pb[1];
+    const ta = Math.atan2((pa[1] - ky) / hy, (pa[0] - kx) / hx), tb = Math.atan2((pb[1] - ky) / hy, (pb[0] - kx) / hx);
+    let dt = tb - ta;
+    while (dt > Math.PI) dt -= 2 * Math.PI;
+    while (dt < -Math.PI) dt += 2 * Math.PI;
+    const arc = [];
+    for (let i = 0; i <= CORNER_STEPS; i++) { const t = ta + (dt * i) / CORNER_STEPS; arc.push([kx + Math.cos(t) * hx, ky + Math.sin(t) * hy]); }
+    // Each end leaves its edge square: the first and last steps run straight along the edge's normal (as long as the
+    // arc's own first step), so a butt end lies flat on the edge and its stroke never tilts past it.
+    const stub = (p, q, sd) => { const d = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] - DX[sd] * d, p[1] - DY[sd] * d]; };
+    const pts = [pa, stub(pa, arc[1], a)].concat(arc.slice(2, -2), [stub(pb, arc[CORNER_STEPS - 1], b), pb]);
+    return pts.length ? [pts] : [];
+  }
+  CD.wireLines = wireLines;
+  /* The wire as a canvas path. rot (a turn in progress) turns it in the tile's own unit square, so the ends stay on the
+     circle inscribed in the tile; the caller clips a turning wire to its tile. */
   function wirePath(c, m, cw, ch, rot) {
     if (ch == null) ch = cw;
-    const h = 0.5;
-    c.save();
-    c.scale(cw, ch);
-    if (rot) c.rotate(rot);
+    const cs = Math.cos(rot || 0), sn = Math.sin(rot || 0);
     c.beginPath();
-    if (m === CROSS) { c.moveTo(0, -h); c.lineTo(0, h); c.moveTo(-h, 0); c.lineTo(h, 0); c.restore(); return; }
-    const sides = [N, E, S, W].filter((s) => (m & s) !== 0);
-    if (sides.length !== 2) { c.restore(); return; }
-    const [a, b] = sides;
-    const pa = [DX[a] * h, DY[a] * h], pb = [DX[b] * h, DY[b] * h];
-    if (OPP[a] === b) { c.moveTo(pa[0], pa[1]); c.lineTo(pb[0], pb[1]); c.restore(); return; }
-    const kx = pa[0] + pb[0], ky = pa[1] + pb[1];
-    const a0 = Math.atan2(pa[1] - ky, pa[0] - kx), a1 = Math.atan2(pb[1] - ky, pb[0] - kx);
-    let da = a1 - a0;
-    while (da > Math.PI) da -= 2 * Math.PI;
-    while (da < -Math.PI) da += 2 * Math.PI;
-    c.arc(kx, ky, h, a0, a0 + da, da < 0);
-    c.restore();
+    for (const pts of wireLines(m, cw, ch)) pts.forEach(([x, y], i) => {
+      let px = x, py = y;
+      if (rot) { const ux = x / cw, uy = y / ch; px = (ux * cs - uy * sn) * cw; py = (ux * sn + uy * cs) * ch; }
+      i ? c.lineTo(px, py) : c.moveTo(px, py);
+    });
   }
+  CD.wirePath = wirePath;
   /* The wire looks. Copper when unpowered (dim, a dull sheen); gold when live; gold cooling to amber as its fuse runs;
      a white flash as a new tile is laid; dark ash when the circuit dies. */
   const COPPER = { edge: "#1C0D05", body: "#5A3520", hi: "rgba(196,132,90,0.38)" };
   /* A wire set into its panel: the groove, the wire's dark edge, its body (with glow when powered), the light on top.
-     A cross draws its second wire over a bridge gap, so it reads as two wires. */
+     A cross draws its second wire over a bridge gap, so it reads as two wires. Every stroke ends square (butt) on the
+     tile's edge; the groove (WIRE_W of the narrow side) is the widest. */
+  const WIRE_W = 0.32;
+  CD.WIRE_W = WIRE_W;
   function cable(c, m, cw, ch, look, rot) {
     const s = Math.min(cw, ch);
     const parts = m === CROSS ? [N | S, E | W] : [m];
+    c.save();
+    c.lineCap = "butt"; c.lineJoin = "round";
     parts.forEach((pm, i) => {
-      c.lineCap = "round";
       if (i === 1) { // the bridge: the groove of the first wire cut where the second jumps it
-        c.save(); c.strokeStyle = "#020203"; c.lineWidth = s * 0.34; c.lineCap = "butt";
+        c.save(); c.strokeStyle = "#020203"; c.lineWidth = s * 0.34;
         c.beginPath(); c.moveTo(-cw * 0.2, 0); c.lineTo(cw * 0.2, 0); c.stroke(); c.restore();
       }
-      // The groove cut into the panel, with a faint lower lip (light from above).
-      c.strokeStyle = "rgba(255,255,255,0.05)"; c.lineWidth = s * 0.32; c.save(); c.translate(0, 1); wirePath(c, pm, cw, ch, rot); c.restore(); c.stroke();
+      // The groove cut into the panel, with a faint rim.
+      c.strokeStyle = "rgba(255,255,255,0.05)"; c.lineWidth = s * WIRE_W; wirePath(c, pm, cw, ch, rot); c.stroke();
       c.strokeStyle = "#020203"; c.lineWidth = s * 0.3; wirePath(c, pm, cw, ch, rot); c.stroke();
       c.strokeStyle = look.edge || "#000"; c.lineWidth = s * (look.w || 0.17); wirePath(c, pm, cw, ch, rot); c.stroke();
       if (look.glow) { c.save(); c.shadowColor = look.glow; c.shadowBlur = look.blur || 14; }
@@ -163,17 +188,56 @@
       if (look.glow) c.restore();
       c.strokeStyle = look.hi; c.lineWidth = s * (look.hiW || 0.04); wirePath(c, pm, cw, ch, rot); c.stroke();
     });
+    c.restore();
   }
-  /* The copper terminals where a wire meets its panel's edge. */
+  CD.cable = cable;
+  /* The copper terminals: a small plate on the middle of each edge the wire meets, flush with the tile's edge, so where
+     the wire starts and ends is unmistakable. */
   function pads(c, m, cw, ch, colour) {
     const s = Math.min(cw, ch);
     c.fillStyle = colour;
     for (const sd of [N, E, S, W]) {
       if (!(m & sd)) continue;
-      const x = DX[sd] * (cw / 2 - 3.5), y = DY[sd] * (ch / 2 - 3.5), w = DX[sd] ? 4 : s * 0.26, hh = DX[sd] ? s * 0.26 : 4;
-      rrect(c, x - w / 2, y - hh / 2, w, hh, 1.5); c.fill();
+      const d = 3, w = DX[sd] ? d : s * WIRE_W, hh = DX[sd] ? s * WIRE_W : d;
+      const x = DX[sd] ? DX[sd] * (cw / 2 - d / 2) : 0, y = DY[sd] ? DY[sd] * (ch / 2 - d / 2) : 0;
+      c.fillRect(x - w / 2, y - hh / 2, w, hh);
     }
   }
+  CD.pads = pads;
+  /* One tile's wire as the board draws it (origin at the tile's centre): the cable, then its terminals; a wire caught
+     mid-turn is clipped to its tile, so even the 0.1 s turn never reaches the next one. */
+  function tileWire(c, m, cw, ch, look, rot) {
+    c.save();
+    if (rot) { c.beginPath(); c.rect(-cw / 2, -ch / 2, cw, ch); c.clip(); }
+    cable(c, m, cw, ch, look, rot);
+    if (!rot) pads(c, m, cw, ch, look.pad);
+    c.restore();
+  }
+  CD.tileWire = tileWire;
+  /* The route preview's dashed light along a tile's wire (butt-ended dashes, so none runs past the edge). */
+  function routeWire(c, m, cw, ch) {
+    c.save(); c.setLineDash([5, 6]); c.lineCap = "butt"; c.lineJoin = "round";
+    c.strokeStyle = GOLD_HI; c.lineWidth = 2.4; wirePath(c, m, cw, ch); c.stroke(); c.restore();
+  }
+  CD.routeWire = routeWire;
+  /* The win's surge: a white-gold light along a tile's wire, a (0..1) its strength. */
+  function surgeWire(c, m, cw, ch, a) {
+    c.save(); c.lineCap = "butt"; c.lineJoin = "round";
+    c.shadowColor = "#FFFFFF"; c.shadowBlur = 22 * a; c.globalAlpha = a;
+    c.strokeStyle = "#FFF8E0"; c.lineWidth = Math.min(cw, ch) * 0.16; wirePath(c, m, cw, ch); c.stroke();
+    c.restore();
+  }
+  CD.surgeWire = surgeWire;
+  /* The reveal's run, one tile of it: fresh gold, overdrive white-hot, loops cyan, with a light along its top. */
+  function runWire(c, m, cell, st) {
+    c.save(); c.lineCap = "butt"; c.lineJoin = "round";
+    const col = !st.fresh ? CYAN : st.od ? "#FFF6D8" : GOLD;
+    c.shadowColor = !st.fresh ? CYAN : st.od ? "#FFFFFF" : GOLD; c.shadowBlur = st.od ? 14 : 9;
+    c.strokeStyle = col; c.lineWidth = cell * (st.od ? 0.15 : 0.13); wirePath(c, m, cell); c.stroke();
+    c.shadowBlur = 0; c.strokeStyle = st.od ? "#FFFFFF" : "rgba(255,250,230,0.7)"; c.lineWidth = cell * 0.04; wirePath(c, m, cell); c.stroke();
+    c.restore();
+  }
+  CD.runWire = runWire;
   /* A raised panel: a drop shadow, a face lit from above, a bevel (light top and left, dark bottom and right). warm
      (0..1) lights the face from the wire inside it; tone "ahead" gives the panel the pulse heads into a gold face. */
   function panel(c, px, py, cw, ch, o) {
@@ -293,8 +357,7 @@
         c.save();
         c.translate(px + cw / 2, py + ch / 2);
         const rot = tn >= 0 && tn < 6 ? (-Math.PI / 2) * Math.pow(1 - tn / 6, 2) : 0;
-        if (!rot) pads(c, m, cw, ch, look.pad);
-        cable(c, m, cw, ch, look, rot);
+        tileWire(c, m, cw, ch, look, rot);
         c.restore();
         // The fuse: a thin ring in the panel's corner, the time left before a live tile is replaced.
         if (sp >= 0 && !(tint && tint.kind)) {
@@ -331,13 +394,11 @@
 
     // The route ahead: the next two tiles' wire as a faint dashed light; a red ring where it would burn out.
     if (!f.ended && !o.noRoute) {
-      c.save(); c.setLineDash([5, 6]); c.lineCap = "round";
       for (let k = 1; k < route.cells.length; k++) {
         const r = route.cells[k];
         c.save(); c.translate(...cellXY(L, r.x, r.y)); c.globalAlpha = k === 1 ? 0.85 : 0.5;
-        c.strokeStyle = GOLD_HI; c.lineWidth = 2.4; wirePath(c, r.from | r.to, cw, ch); c.stroke(); c.restore();
+        routeWire(c, r.from | r.to, cw, ch); c.restore();
       }
-      c.restore();
       if (route.end && (f.p || f.wait > 0)) {
         const e = route.end, k = 0.5 + 0.5 * Math.sin(f.t / 5);
         rrect(c, L.bx + e.x * cw + 5, L.by + e.y * ch + 5, cw - 10, ch - 10, 8);
@@ -668,82 +729,177 @@
     return [["Fresh tiles", tr.fresh], ["Best streak", tr.best], ["Overdrive tiles", tr.odFresh], ["Sparks kept", `${tr.sparks} / ${tr.ofSparks}`]];
   }
 
-  // WIN: still live at the buzzer. The pulse holds; a surge runs back along the live route; then the whole board powers up.
-  SC.win = {
-    period: T_END, still: CD.FINISH_STILLS.payoff,
-    setup(p) { bankCard(p, { kicker: "Still live", rows: rowsOf(D.great), score: D.great.score }); },
-    draw(p, t) {
-      const frames = D.great.moments.win, F = D.great.final, c = p.ctx, L = p.L;
-      if (t < T_MOMENT) {
-        playFrame(p, frames[clamp(frames.length - 31 + Math.floor(t * 30), 0, frames.length - 1)]);
-        p.bank.style.opacity = 0;
-        return;
-      }
-      const k = t - T_MOMENT;
-      const qx = L.bx + F.p.q[0] * L.cw, qy = L.by + F.p.q[1] * L.ch;
-      const power = t >= T_PAYOFF ? easeOut((t - T_PAYOFF) / 1.2) : 0;
-      // Power spreads from the pulse to every wire on the board in the payoff.
-      const tint = power > 0 ? (x, y) => {
-        const d = Math.hypot(L.bx + (x + 0.5) * L.cw - qx, L.by + (y + 0.5) * L.ch - qy) / L.c;
-        const kk = clamp(power * 9 - d, 0, 1);
-        return kk > 0 ? { kind: "power", k: kk } : null;
-      } : null;
-      pcb(c, L, p.dpr);
-      board(c, L, Object.assign({}, F, { od: 0 }), { noRoute: true, noJuice: true, frameLit: Math.min(1, k * 1.5), tint, joinK: 0.85 });
-      // The surge: a white-gold light running back along the route the pulse came by (the trace's last 26 tiles).
-      const steps = D.great.trace.steps, n = 26, front = k * 26;
-      if (t < T_PAYOFF + 0.6) {
-        c.save(); c.lineCap = "round";
-        for (let i = 0; i < n; i++) {
-          const st = steps[steps.length - 1 - i];
-          const cm = F.g[st.y * 6 + st.x];
-          if (F.sp[st.y * 6 + st.x] < 0 || (cm & (st.from | st.to)) !== (st.from | st.to)) continue;
-          const a = clamp(1 - Math.abs(i - front) / 5, 0, 1) * (1 - power);
-          if (a <= 0) continue;
-          c.save(); c.translate(...cellXY(L, st.x, st.y));
-          c.shadowColor = "#FFFFFF"; c.shadowBlur = 22 * a; c.globalAlpha = a;
-          c.strokeStyle = "#FFF8E0"; c.lineWidth = L.c * 0.16; wirePath(c, st.from | st.to, L.cw, L.ch); c.stroke();
-          c.restore();
+  /* The live path at the buzzer, in board pixels: the trace's steps back from the pulse while their tile is still live
+     and still holds that wire, each tile's wire turned to run pulse-ward first. Joins are the points between tiles. */
+  function livePath(L, R) {
+    const F = R.final, steps = R.trace.steps, tiles = [];
+    for (let i = steps.length - 1; i >= 0 && tiles.length < 30; i--) {
+      const st = steps[i], j = st.y * 6 + st.x, m = st.from | st.to;
+      if (F.sp[j] < 0 || F.sp[j] >= 240 || (F.g[j] & m) !== m) break;
+      const [cx, cy] = cellXY(L, st.x, st.y);
+      let pts = wireLines(m, L.cw, L.ch)[0].map(([x, y]) => [cx + x, cy + y]);
+      // Run from the side the pulse left by (st.to) back to the side it came in by (st.from).
+      const toPt = [cx + DX[st.to] * L.cw / 2, cy + DY[st.to] * L.ch / 2];
+      if (Math.hypot(pts[0][0] - toPt[0], pts[0][1] - toPt[1]) > 0.5) pts = pts.slice().reverse();
+      tiles.push(pts);
+    }
+    // The last tile (the pulse's own) starts at the pulse, not at its exit.
+    if (tiles.length && F.p && F.p.q) {
+      const q = [L.bx + F.p.q[0] * L.cw, L.by + F.p.q[1] * L.ch];
+      let best = 0, bd = 1e9;
+      tiles[0].forEach((p, i) => { const d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (d < bd) { bd = d; best = i; } });
+      tiles[0] = [q].concat(tiles[0].slice(best + 1));
+    }
+    const pts = [], joins = [];
+    tiles.forEach((t, i) => { if (i) joins.push(t[0]); t.forEach((p, k) => { if (!(i && k === 0)) pts.push(p); }); });
+    const len = [0];
+    for (let i = 1; i < pts.length; i++) len.push(len[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, len, joins, total: len[len.length - 1] || 0 };
+  }
+  function pathAt(P, d) {
+    d = clamp(d, 0, P.total);
+    let i = 1;
+    while (i < P.len.length - 1 && P.len[i] < d) i++;
+    const a = P.pts[i - 1], b = P.pts[i], seglen = P.len[i] - P.len[i - 1] || 1, k = (d - P.len[i - 1]) / seglen;
+    const tx = (b[0] - a[0]) / seglen, ty = (b[1] - a[1]) / seglen;
+    return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, tx, ty];
+  }
+  /* One bold bolt stroke: a gold glow, a gold-white body, a white core. w is the body's width. */
+  function boldStroke(c, pts, w, a) {
+    if (pts.length < 2) return;
+    c.save(); c.lineCap = "round"; c.lineJoin = "round"; c.globalAlpha = a == null ? 1 : a;
+    const line = () => { c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
+    c.shadowColor = GOLD; c.shadowBlur = 22; c.strokeStyle = "rgba(242,199,92,0.55)"; c.lineWidth = w * 2.2; line(); c.stroke();
+    c.shadowBlur = 12; c.shadowColor = "#FFE9A8"; c.strokeStyle = "#FFE29A"; c.lineWidth = w; line(); c.stroke();
+    c.shadowBlur = 0; c.strokeStyle = "#FFFFFF"; c.lineWidth = Math.max(1.2, w * 0.42); line(); c.stroke();
+    c.restore();
+  }
+  /* A fork: a jagged branch off a join, tapering, with one small sub-fork. */
+  function forkBolt(c, x, y, ang, len, seed, w) {
+    const n = 4, pts = [[x, y]];
+    let px = x, py = y, a = ang;
+    for (let i = 1; i <= n; i++) {
+      a += (hash(seed * 13 + i) - 0.5) * 0.9;
+      px += Math.cos(a) * len / n; py += Math.sin(a) * len / n;
+      pts.push([px, py]);
+    }
+    boldStroke(c, pts, w);
+    const k = 1 + Math.floor(hash(seed + 5) * 2), sa = ang + (hash(seed + 7) < 0.5 ? -0.8 : 0.8);
+    const sub = [pts[k]];
+    let qx = pts[k][0], qy = pts[k][1];
+    for (let i = 1; i <= 3; i++) { qx += Math.cos(sa + (hash(seed * 3 + i) - 0.5) * 0.8) * len * 0.16; qy += Math.sin(sa + (hash(seed * 3 + i) - 0.5) * 0.8) * len * 0.16; sub.push([qx, qy]); }
+    boldStroke(c, sub, w * 0.6);
+  }
+  /* The bolt along the live wire from distance d0 to d1 (0 = the pulse), jagged a little off the wire, re-struck every
+     frame step (seed), forking off at the joins it passes. */
+  function pathBolt(c, P, d0, d1, seed, s, o) {
+    o = o || {};
+    if (d1 - d0 < 2) return;
+    const step = s * 0.22, pts = [];
+    for (let d = d0, i = 0; ; d += step, i++) {
+      const dd = Math.min(d, d1), [x, y, tx, ty] = pathAt(P, dd);
+      const off = dd === d0 || dd === d1 ? 0 : (hash(seed * 97 + i) - 0.5) * s * 0.26;
+      pts.push([x - ty * off, y + tx * off]);
+      if (dd >= d1) break;
+    }
+    boldStroke(c, pts, o.w || s * 0.085, o.a);
+    // Forks at the joins inside [d0, d1].
+    P.joins.forEach((j, i) => {
+      let jd = 0;
+      for (let k = 0; k < P.pts.length; k++) if (P.pts[k] === j || (P.pts[k][0] === j[0] && P.pts[k][1] === j[1])) { jd = P.len[k]; break; }
+      if (jd < d0 + 4 || jd > d1 - 4 || hash(seed * 7 + i * 31) > (o.forkP || 0.55)) return;
+      const [, , tx, ty] = pathAt(P, jd), side = hash(seed + i * 17) < 0.5 ? -1 : 1;
+      const ang = Math.atan2(ty, tx) + side * (0.7 + 0.5 * hash(seed + i * 3));
+      forkBolt(c, j[0], j[1], ang, s * (0.6 + 0.45 * hash(seed * 5 + i)), seed * 11 + i, (o.w || s * 0.085) * 0.7);
+    });
+  }
+
+  /* WIN: still live at the buzzer. The pulse holds; then the whole board powers up. Two finishes for Joe (round 3):
+     A, bolts: a bold gold-white bolt traces back along the lit wire from the pulse, forking off at its joins, and in the
+     payoff the whole live wire crackles with them. B, calm: no bolts at all; the light runs back along the wire, the
+     board turns gold and STILL LIVE carries the win. */
+  function winScene(opt) {
+    const bolts = !!opt.bolts;
+    return {
+      period: T_END, still: CD.FINISH_STILLS.payoff,
+      setup(p) { bankCard(p, { kicker: "Still live", rows: rowsOf(D.great), score: D.great.score }); },
+      draw(p, t) {
+        const frames = D.great.moments.win, F = D.great.final, c = p.ctx, L = p.L;
+        if (t < T_MOMENT) {
+          playFrame(p, frames[clamp(frames.length - 31 + Math.floor(t * 30), 0, frames.length - 1)]);
+          p.bank.style.opacity = 0;
+          return;
+        }
+        const k = t - T_MOMENT;
+        const qx = L.bx + F.p.q[0] * L.cw, qy = L.by + F.p.q[1] * L.ch;
+        const power = t >= T_PAYOFF ? easeOut((t - T_PAYOFF) / 1.2) : 0;
+        const tint = power > 0 ? (x, y) => {
+          const d = Math.hypot(L.bx + (x + 0.5) * L.cw - qx, L.by + (y + 0.5) * L.ch - qy) / L.c;
+          const kk = clamp(power * 9 - d, 0, 1);
+          return kk > 0 ? { kind: "power", k: kk } : null;
+        } : null;
+        pcb(c, L, p.dpr);
+        board(c, L, Object.assign({}, F, { od: 0 }), { noRoute: true, noJuice: true, noPulse: true, frameLit: Math.min(1, k * 1.5), tint, joinK: 0.85 });
+        const P = (p.state.live = p.state.live || livePath(L, D.great));
+        if (!bolts) {
+          // B: the light runs back along the lit wire (the trace's last 26 tiles).
+          const steps = D.great.trace.steps, n = 26, front = k * 26;
+          if (t < T_PAYOFF + 0.6) for (let i = 0; i < n; i++) {
+            const st = steps[steps.length - 1 - i], cm = F.g[st.y * 6 + st.x];
+            if (F.sp[st.y * 6 + st.x] < 0 || (cm & (st.from | st.to)) !== (st.from | st.to)) continue;
+            const a = clamp(1 - Math.abs(i - front) / 5, 0, 1) * (1 - power);
+            if (a <= 0) continue;
+            c.save(); c.translate(...cellXY(L, st.x, st.y)); surgeWire(c, st.from | st.to, L.cw, L.ch, a); c.restore();
+          }
+        } else {
+          // A: the bolt traces back from the pulse along the wire (0.9 s to the end of the live wire), then the whole
+          // live wire crackles, re-struck 12 times a second, until RUN BANKED.
+          const seed = Math.floor(t * 12);
+          const head = P.total * easeOut(k / 0.9);
+          const fade = 1 - seg(t, T_BANK - 0.2, T_BANK + 0.2);
+          if (fade > 0) pathBolt(c, P, 0, head, seed, L.c, { a: fade, forkP: power > 0 ? 0.95 : 0.8, w: L.c * (0.085 + 0.02 * power) });
+        }
+        // Rings out of the pulse, and the pulse held white-hot.
+        for (let j = 0; j < 3; j++) {
+          const rk = seg(k, j * 0.35, j * 0.35 + 1.1);
+          if (rk <= 0 || rk >= 1) continue;
+          c.save(); c.strokeStyle = `rgba(255,236,170,${0.7 * (1 - rk)})`; c.lineWidth = 3 * (1 - rk) + 1;
+          c.beginPath(); c.arc(qx, qy, L.c * (0.3 + 3.2 * rk), 0, Math.PI * 2); c.stroke(); c.restore();
+        }
+        const g = c.createRadialGradient(qx, qy, 0, qx, qy, L.c * 0.7);
+        g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,236,170,0.6)"); g.addColorStop(1, "rgba(242,199,92,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(qx, qy, L.c * 0.7, 0, Math.PI * 2); c.fill();
+        c.save(); c.shadowColor = "#FFFFFF"; c.shadowBlur = 22; c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(qx, qy, L.c * 0.13, 0, Math.PI * 2); c.fill(); c.restore();
+        // The one word by the pulse: on a dark plate, larger in B, where it carries the win.
+        const wa = seg(k, 0.05, 0.3), size = bolts ? 17 : 20;
+        // Above or below the pulse, whichever covers less of the live wire (never off the board).
+        const wx = clamp(qx, L.bx + 80, L.bx + L.bw - 80);
+        const cands = [qy - L.ch * 0.8, qy + L.ch * 0.85].filter((y) => y > L.by + 24 && y < L.by + L.bh - 24);
+        const cover = (y) => P.pts.filter(([x, py]) => Math.abs(x - wx) < 80 && Math.abs(py - y) < 22).length;
+        const wy = cands.sort((a, b) => cover(a) - cover(b))[0];
+        c.save(); c.globalAlpha = wa;
+        if (!bolts) {
+          c.font = `900 ${size}px Archivo, system-ui, sans-serif`; if ("letterSpacing" in c) c.letterSpacing = "2px";
+          const tw = c.measureText("STILL LIVE").width + 28;
+          rrect(c, wx - tw / 2, wy - 18, tw, 36, 18); c.fillStyle = "rgba(6,7,11,0.82)"; c.fill();
+          c.shadowColor = GOLD; c.shadowBlur = 14 * (0.6 + 0.4 * power); c.strokeStyle = GOLD; c.lineWidth = 1.6; c.stroke();
+          c.letterSpacing = "0px";
         }
         c.restore();
-      }
-      // Rings out of the pulse, and the pulse held white-hot.
-      for (let j = 0; j < 3; j++) {
-        const rk = seg(k, j * 0.35, j * 0.35 + 1.1);
-        if (rk <= 0 || rk >= 1) continue;
-        c.save(); c.strokeStyle = `rgba(255,236,170,${0.7 * (1 - rk)})`; c.lineWidth = 3 * (1 - rk) + 1;
-        c.beginPath(); c.arc(qx, qy, L.c * (0.3 + 3.2 * rk), 0, Math.PI * 2); c.stroke(); c.restore();
-      }
-      const g = c.createRadialGradient(qx, qy, 0, qx, qy, L.c * 0.7);
-      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,236,170,0.6)"); g.addColorStop(1, "rgba(242,199,92,0)");
-      c.fillStyle = g; c.beginPath(); c.arc(qx, qy, L.c * 0.7, 0, Math.PI * 2); c.fill();
-      // Arcs from the pulse to the board's four corners in the payoff.
-      if (power > 0) {
-        const corners = [[L.bx, L.by], [L.bx + L.bw, L.by], [L.bx, L.by + L.bh], [L.bx + L.bw, L.by + L.bh]];
-        corners.forEach(([x, y], j) => {
-          if (seg(t - T_PAYOFF, j * 0.12, j * 0.12 + 0.2) <= 0) return;
-          bolt(c, qx, qy, x, y, Math.floor(t * 12) * 4 + j, { n: 14, jag: 0.05, w: 1.6, glow: GOLD, colour: "rgba(255,240,200,0.7)" });
-        });
-        for (let j = 0; j < 22; j++) { // sparks thrown out
-          const a = hash(j * 5 + 2) * Math.PI * 2, s = L.c * (1 + 2.4 * hash(j * 5 + 3)) * easeOut((t - T_PAYOFF) / 1.4);
-          c.fillStyle = `rgba(255,230,160,${1 - power * 0.7})`;
-          c.fillRect(qx + Math.cos(a) * s - 1.5, qy + Math.sin(a) * s - 1.5, 3, 3);
-        }
-      }
-      // The one word, small, by the pulse.
-      const wa = seg(k, 0.05, 0.3);
-      c.save(); c.globalAlpha = wa;
-      CD.text(c, "STILL LIVE", clamp(qx, L.bx + 64, L.bx + L.bw - 64), qy < L.by + L.ch * 1.5 ? qy + L.ch * 0.85 : qy - L.ch * 0.8, 17, { color: GOLD_HI, stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(242,199,92,0.8)", blur: 14, track: 1 });
-      c.restore();
-      hud(c, L, F, { bigScale: 1 + 0.12 * power, bigGlow: 14 + 20 * power, sparkGlow: power > 0 });
-      odPad(c, L, F, { off: true, power: power > 0.5, label: power > 0.5 ? "CIRCUIT HELD" : "BUZZER", sub: power > 0.5 ? "75 s live · no burn-outs" : "the pulse made it to the end", still: true });
-      // RUN BANKED: the board dims under the card.
-      const bk = seg(t, T_BANK, T_BANK + 0.35);
-      if (bk > 0) { c.fillStyle = `rgba(4,5,8,${0.62 * bk})`; c.fillRect(0, 0, L.W, L.A); }
-      p.bank.style.opacity = bk;
-      p.setScore(D.great.score); p.setTime(0);
-    },
-  };
+        c.save(); c.globalAlpha = wa;
+        CD.text(c, "STILL LIVE", wx, wy, size, { color: GOLD_HI, stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(242,199,92,0.8)", blur: 14, track: bolts ? 1 : 2 });
+        c.restore();
+        hud(c, L, F, { bigScale: 1 + 0.12 * power, bigGlow: 14 + 20 * power, sparkGlow: power > 0 });
+        odPad(c, L, F, { off: true, power: power > 0.5, label: power > 0.5 ? "CIRCUIT HELD" : "BUZZER", sub: power > 0.5 ? "75 s live · no burn-outs" : "the pulse made it to the end", still: true });
+        const bk = seg(t, T_BANK, T_BANK + 0.35);
+        if (bk > 0) { c.fillStyle = `rgba(4,5,8,${0.62 * bk})`; c.fillRect(0, 0, L.W, L.A); }
+        p.bank.style.opacity = bk;
+        p.setScore(D.great.score); p.setTime(0);
+      },
+    };
+  }
+  SC.win = winScene({ bolts: true });
+  SC.winCalm = winScene({ bolts: false });
 
   // LOSS: the last spark burns out. The tile blows; then the power dies across the board from it.
   SC.loss = {
@@ -788,8 +944,11 @@
   };
 
   /* ---------------------------------------------------------------- the reveal: the run picture, upgraded */
+  const RP_PAD = 14;
+  CD.RP_PAD = RP_PAD;
   function runPicture(c, size, R) {
-    const cell = (size - 16) / 6, ox = 8, oy = 8, F = R.final, tr = R.trace;
+    // Round 3: a 14 px margin, so the numbered source sockets on the board's edge are never cut by the canvas.
+    const cell = (size - 2 * RP_PAD) / 6, ox = RP_PAD, oy = RP_PAD, F = R.final, tr = R.trace;
     const Lr = { bx: ox, by: oy, c: cell, bw: 6 * cell, bh: 8 * cell };
     rrect(c, ox - 6, oy - 6, Lr.bw + 12, Lr.bh + 12, 12);
     c.fillStyle = "#050508"; c.fill(); c.strokeStyle = "rgba(242,199,92,0.45)"; c.lineWidth = 1.5; c.stroke();
@@ -805,12 +964,7 @@
     // The run, tile by tile in order: fresh gold, overdrive white-hot, loops cyan.
     c.save(); c.lineCap = "round";
     tr.steps.forEach((st) => {
-      c.save(); c.translate(ox + (st.x + 0.5) * cell, oy + (st.y + 0.5) * cell);
-      const col = !st.fresh ? CYAN : st.od ? "#FFF6D8" : GOLD;
-      c.shadowColor = !st.fresh ? CYAN : st.od ? "#FFFFFF" : GOLD; c.shadowBlur = st.od ? 14 : 9;
-      c.strokeStyle = col; c.lineWidth = cell * (st.od ? 0.15 : 0.13); wirePath(c, st.from | st.to, cell); c.stroke();
-      c.shadowBlur = 0; c.strokeStyle = st.od ? "#FFFFFF" : "rgba(255,250,230,0.7)"; c.lineWidth = cell * 0.04; wirePath(c, st.from | st.to, cell); c.stroke();
-      c.restore();
+      c.save(); c.translate(ox + (st.x + 0.5) * cell, oy + (st.y + 0.5) * cell); runWire(c, st.from | st.to, cell, st); c.restore();
     });
     // Which way it ran: a small chevron in every fourth tile, pointing out of the tile.
     const visits = new Map();
@@ -897,8 +1051,8 @@
         const box = p.rvBox.getBoundingClientRect();
         const scale = p.el.getBoundingClientRect().width / p.W || 1;
         const bw = box.width / scale, bh = box.height / scale;
-        const size = Math.floor(Math.min(bw, ((bh - 16) * 6) / 8 + 16));
-        const h = Math.round(((size - 16) * 8) / 6 + 16);
+        const size = Math.floor(Math.min(bw, ((bh - 2 * RP_PAD) * 6) / 8 + 2 * RP_PAD));
+        const h = Math.round(((size - 2 * RP_PAD) * 8) / 6 + 2 * RP_PAD);
         if (p.rvSize !== size) {
           p.rvSize = size;
           p.rvCanvas.width = size * p.dpr; p.rvCanvas.height = h * p.dpr;

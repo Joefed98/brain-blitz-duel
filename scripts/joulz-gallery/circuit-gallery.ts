@@ -2,7 +2,8 @@
  * Circuit Duel's gallery pictures (docs/mockups/joulz-games-gallery/circuit/): every mockup moment photographed from
  * render.html at 375 × 667 and 390 × 844 (device pixel ratio 2), the pages checked, and the contact sheet (TODAY beside
  * the mockup, both sizes, every moment, labelled). Fails on a console or page error, any network request off file://,
- * canvas or page text under 10 px, or any text cut with "…". Not an app check.
+ * canvas or page text under 10 px, any text cut with "…", or (round 3) any wire outside its tile: circuit-wires.ts's
+ * geometry, pixel and pulse tests over every wire shape at every tile size. Not an app check.
  *
  *   bun scripts/joulz-gallery/circuit-gallery.ts [--root=<repo or out dir>] [--check]
  *
@@ -11,6 +12,7 @@
 import { mkdirSync, existsSync, writeFileSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { wireContainment } from "./circuit-wires";
 
 const args = process.argv.slice(2);
 const opt = (n: string) => args.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3);
@@ -27,8 +29,10 @@ const MOMENTS: Moment[] = [
   { name: "01-live", scene: "live", today: "live", label: "Live play" },
   { name: "02-overdrive", scene: "overdrive", today: "overdrive", label: "Overdrive held" },
   { name: "03-burnout", scene: "burnout", today: "burnout", label: "A burn-out" },
-  { name: "04-win-moment", scene: "win", t: "moment", today: "win", label: "WIN: still live at the buzzer" },
-  { name: "05-win-payoff", noToday: true, scene: "win", t: "payoff", today: "win", label: "WIN: the payoff" },
+  { name: "04a-win-moment-bolts", scene: "win", t: "moment", today: "win", label: "WIN, option A (bolts): still live at the buzzer" },
+  { name: "05a-win-payoff-bolts", noToday: true, scene: "win", t: "payoff", today: "win", label: "WIN, option A (bolts): the payoff" },
+  { name: "04b-win-moment-calm", scene: "winCalm", t: "moment", today: "win", label: "WIN, option B (no bolts): still live at the buzzer" },
+  { name: "05b-win-payoff-calm", noToday: true, scene: "winCalm", t: "payoff", today: "win", label: "WIN, option B (no bolts): the payoff" },
   { name: "06-win-banked", noToday: true, scene: "win", t: "banked", today: "win", label: "WIN: run banked" },
   { name: "07-loss-moment", scene: "loss", t: "moment", today: "loss", label: "LOSS: the last spark" },
   { name: "08-loss-payoff", noToday: true, scene: "loss", t: "payoff", today: "loss", label: "LOSS: the payoff" },
@@ -47,6 +51,10 @@ try {
   browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium" });
 }
 const fails: string[] = [];
+
+const wires = await wireContainment(browser, DOCS);
+fails.push(...wires.fails);
+console.log(`wires: ${wires.shapes} shapes × ${wires.sizes} tile sizes, ${wires.samples} stroke samples, ${wires.pixels} outside pixels looked at, ${wires.pulses} pulse positions: ${wires.fails.length ? `${wires.fails.length} FAIL` : "all inside"}`);
 
 function watch(page: import("playwright").Page, what: string) {
   page.on("console", (m) => { if (m.type() === "error") fails.push(`${what}: console error ${m.text()}`); });
@@ -125,7 +133,7 @@ if (!CHECK) {
   .c{display:flex;flex-direction:column;gap:6px} .c span{font:700 13px/18px Archivo;color:#8F9BBF;white-space:nowrap} .c span b{color:#E2C07A}
   .c img{display:block;border-radius:12px;box-shadow:0 0 0 1px #223058}
   .n{display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;box-sizing:border-box;border-radius:12px;box-shadow:0 0 0 1px #223058;font:600 13px/18px Archivo;color:#8F9BBF}</style></head><body><div class="s">
-  <h1>Circuit Duel · today beside the mockup (round 2)</h1><p>Normal, deal 1583049006: the great bot's run (198) and the average bot's (38, three burn-outs), the same runs in both. Mockups only.</p>
+  <h1>Circuit Duel · today beside the mockup (round 3)</h1><p>Normal, deal 1583049006: the great bot's run (198) and the average bot's (38, three burn-outs), the same runs in both. Mockups only.</p>
   ${MOMENTS.map((m) => `<div class="r"><div class="l">${m.label}<small>${m.name}</small></div>${SIZES.flatMap(([w, h], i) => [
     m.noToday
       ? `<div class="c"><span>Today ${w} × ${h}</span><div class="n" style="width:${colW[i * 2]}px;height:${h * K}px">No payoff today: the banner stays until the stage submits, then the reveal opens.</div></div>`
@@ -152,4 +160,4 @@ if (fails.length) {
   console.log(`FAIL (${fails.length})\n${fails.join("\n")}`);
   process.exit(1);
 }
-console.log("OK: no errors, no network, no text under 10 px, nothing cut");
+console.log("OK: no errors, no network, no text under 10 px, nothing cut, every wire inside its tile");
