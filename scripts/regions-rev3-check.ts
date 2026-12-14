@@ -19,7 +19,8 @@
  *     the stroke rule kept), unfinished credit as fillominoRev 2's for the same squares.
  *  6. The pad and the texts: on fillominoRev 3 the pad holds exactly the deal's sizes; on fillominoRev 1 and 2 every
  *     number 1–9 as before; the help says every size is given, and with the pin it reads as before.
- *  7. The era plumbing: the pin is the last of DEAL_PINS and the layer the last of DEAL_LAYERS.
+ *  7. The era plumbing: the pin and the layer come after every era and layer the base (f2d73cc2) dealt, so pinning
+ *     any older era never undoes fillominoRev 3 (other Logic redesign stamps may follow them).
  *
  *   bun scripts/regions-rev3-check.ts [--seeds=12]
  */
@@ -225,9 +226,12 @@ check("the help says every size is given and the pad holds only the puzzle's siz
 });
 
 // 7. The era plumbing.
-check("the pin is the last of DEAL_PINS and the layer the last of DEAL_LAYERS", () => {
-  assert.equal(DEAL_PIN_NAMES[DEAL_PIN_NAMES.length - 1], "preRegionsGiven");
-  assert.equal(DEAL_LAYERS[DEAL_LAYERS.length - 1]!.name, "regionsGiven");
+check("the pin and the layer come after the base's last era (d6PreLevels) and layer (wordStar)", () => {
+  const layers = DEAL_LAYERS.map((l) => l.name);
+  assert.ok(DEAL_PIN_NAMES.indexOf("preRegionsGiven") > DEAL_PIN_NAMES.indexOf("d6PreLevels"));
+  assert.ok(DEAL_PIN_NAMES.indexOf("d6PreLevels") >= 0);
+  assert.ok(layers.indexOf("regionsGiven") > layers.indexOf("wordStar"));
+  assert.ok(layers.indexOf("wordStar") >= 0);
 });
 
 for (const line of report) console.log(`  ${line}`);
