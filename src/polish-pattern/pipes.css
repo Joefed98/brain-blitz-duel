@@ -112,9 +112,11 @@
 /* The Pattern redesign (14 Dec 2026, Joe's signed-off gallery rounds 3 and 4): the round's in-world finishes (pipesFx.ts
    playPipesWin / playPipesLoss, PipesBoard `finish`). The water rush runs out from the source along every pipe (the
    win: the whole network; the loss: as far as the breaks) and stays lit: a bright water core in each pipe's channel. */
-.pipes-board[data-finish] .pipe-surge { animation: none; opacity: 0.92; filter: drop-shadow(0 0 2px rgba(127, 233, 255, 0.9)); }
-.pipes-board[data-finish] .pipe-surge-line { fill: #c8f5ff; } /* design-lint-ignore: water art */
-.pipes-board[data-finish] .pipe-surge-hub { fill: #e8fcff; } /* design-lint-ignore: water art */
+/* Round 3 (matched to the mockup's finish): the front is the lit channel's own cyan (#7fe9ff), a slot 30 % of the tube
+   wide, glowing; the fitting's eye the same cyan, never a white blaze. */
+.pipes-board[data-finish] .pipe-surge { animation: none; opacity: 1; filter: drop-shadow(0 0 2px rgba(127, 233, 255, 0.85)); } /* design-lint-ignore: water art */
+.pipes-board[data-finish] .pipe-surge-line { fill: #7fe9ff; x: 45.95px; width: 8.1px; rx: 0; } /* design-lint-ignore: water art */
+.pipes-board[data-finish] .pipe-surge-hub { fill: #7fe9ff; r: 10px; } /* design-lint-ignore: water art */
 /* The win's sparks rise from the source tile (the kit's win; an empty box the size of the tile). */
 .pipe-finish-spark { position: absolute; inset: 0; display: block; pointer-events: none; }
 
@@ -215,14 +217,38 @@
 .pipes-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; padding: 0 2px; align-items: center; }
 .pipes-actions[data-with-pills] { grid-template-columns: 1fr auto 1fr; gap: 8px; }
 .pipes-actions > .pattern-pills { margin: 0; }
-.pipes-actions > button {
-  background-color: var(--jz-surface-2);
-  color: var(--jz-gold-ink);
-  box-shadow: inset 0 0 0 1px var(--jz-gold);
+/* Round 3 (matched to the mockup's dock, the gallery's `.btn`): two equal navy buttons, 52 px where the screen has
+   room (44 on a short phone), the word in white Archivo 700 16 px; the armed Reset rings gold. */
+.pipes-actions > button,
+[data-puzzle-surface] .pipes-actions > button {
+  height: 52px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  gap: 6px;
+  -webkit-text-fill-color: currentColor;
 }
-.pipes-actions > button:disabled { color: var(--jz-text-3); box-shadow: inset 0 0 0 1px var(--jz-surface-3); }
-.pipes-actions > button[data-armed] { color: var(--jz-gold); box-shadow: inset 0 0 0 2px var(--jz-gold); }
+/* The shared puzzle surface swaps a plain "Reset" for a ↻ glyph (styles.css [data-puzzle-icon]); the mockup writes the word. */
+[data-puzzle-surface] .pipes-actions > button[data-puzzle-icon] { -webkit-text-fill-color: currentColor; }
+[data-puzzle-surface] .pipes-actions > button[data-puzzle-icon]::before { content: none; }
+@media (max-height: 700px) {
+  .pipes-actions > button,
+  [data-puzzle-surface] .pipes-actions > button { height: 44px; }
+}
+.pipes-actions > button:disabled { opacity: 0.45; }
+.pipes-actions > button[data-armed],
+[data-puzzle-surface] .pipes-actions > button[data-armed] { color: var(--jz-gold) !important; box-shadow: inset 0 0 0 2px var(--jz-gold), 0 3px 0 var(--jz-bg-raised); }
 .pipes-reveal-board[data-pipes-tall] { aspect-ratio: var(--pipes-ar); width: min(100%, calc((100cqh - 132px) * var(--pipes-ar))); }
 .pipes-reveal-board[data-pipes-tall] > .pipes-board { aspect-ratio: var(--pipes-ar); }
+
+/* Round 3 (matched to the mockup): no plate behind the board (the gallery draws the board's own dark panel straight on
+   the category gradient); the frame's tray keeps its place and size (the frame measures it) but paints nothing. */
+[data-puzzle-play]:has([data-polish="pipes"]) .game-tray { background: none; box-shadow: none; }

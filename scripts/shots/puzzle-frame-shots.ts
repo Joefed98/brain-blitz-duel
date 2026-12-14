@@ -14,7 +14,9 @@
  *   --3d             turns on the 3D view of the named games (the engine's `window.__DUELZ_3D__`, full tier), for Topsy-Turvy's board;
  *   --play-route     before a finish, plays the deal's first stored board route (`boardSolutions[0]`) on the arrow pad:
  *                    all of it before the win, all but its last tilt before the loss, so the finish has its own board;
- *   --finishes-only  draws only the win and loss frames.
+ *   --finishes-only  draws only the win and loss frames;
+ *   --levels=a,b     the levels drawn (default easy,expert), e.g. --levels=easy,normal,expert;
+ *   --near-loss      a game in NEAR_SOLVERS plays half its solution before its loss, so the loss shows a network.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -32,11 +34,12 @@ const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
 const THREE_D = args.includes("--3d");
 const PLAY_ROUTE = args.includes("--play-route");
+const NEAR_LOSS = args.includes("--near-loss");
 const FINISHES_ONLY = args.includes("--finishes-only") || args.includes("--finishes");
 /** Word, Number, Speed, Attention, Pattern, Logic. */
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
 /** `--finishes`: only the win and loss frames (a busy machine's retry). */
-const LEVELS = args.includes("--finishes") ? ([] as const) : (["easy", "expert"] as const);
+const LEVELS: readonly string[] = args.includes("--finishes") ? [] : (opt("levels")?.split(",") ?? ["easy", "expert"]);
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -186,14 +189,31 @@ async function setUpFinish(game: string, kind: "win" | "loss", page: Page, full:
  * to one move short of its solution on the page (a real solve would hand over to the reveal at once), so the win fired
  * on the board shows across nearly all of it. Every other game's win is fired on the deal as dealt, as before.
  */
-const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>) => Promise<void>> = {
+const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>, share?: number) => Promise<void>> = {
   // Pipeline (the Pattern redesign): each tile tapped clockwise into the stored solution's side-set, but the last.
-  pipes: async (page, puzzle) => {
+  pipes: async (page, puzzle, share = 1) => {
     const tiles = (puzzle["tiles"] as { sides: number }[]) ?? [];
     const solution = (puzzle["solution"] as number[]) ?? [];
     const turn = (m: number) => ((m << 1) | (m >> 3)) & 15;
     const taps: number[] = [];
-    for (let cell = 0; cell < tiles.length; cell++) {
+    // Cells in order of their distance from the source along the solved network (bits N1 E2 S4 W8), so a part-played
+    // board's water reaches as far as it was played.
+    const cols = (puzzle["cols"] as number | undefined) ?? 7;
+    const order: number[] = [];
+    const seen = new Set<number>([(puzzle["source"] as number | undefined) ?? 0]);
+    for (const q = [...seen]; q.length; ) {
+      const c = q.shift()!;
+      order.push(c);
+      const m = solution[c] ?? 0;
+      for (const [bit, dx, dy, back] of [[1, 0, -1, 4], [2, 1, 0, 8], [4, 0, 1, 1], [8, -1, 0, 2]] as const) {
+        const x = (c % cols) + dx, y = Math.floor(c / cols) + dy, n = y * cols + x;
+        if (!(m & bit) || x < 0 || x >= cols || y < 0 || n >= tiles.length || seen.has(n) || !((solution[n] ?? 0) & back)) continue;
+        seen.add(n);
+        q.push(n);
+      }
+    }
+    for (let cell = 0; cell < tiles.length; cell++) if (!seen.has(cell)) order.push(cell);
+    for (const cell of order) {
       let now = tiles[cell]!.sides & 15;
       const want = (solution[cell] ?? now) & 15;
       for (let t = 0; t < 3 && now !== want; t++) {
@@ -201,7 +221,7 @@ const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>)
         now = turn(now);
       }
     }
-    for (const cell of taps.slice(0, -1)) {
+    for (const cell of share < 1 ? taps.slice(0, Math.round(taps.length * share)) : taps.slice(0, -1)) {
       // force: a tile mid-turn never reads as "stable"; the stage takes the tap all the same.
       await page.locator(`[data-pipe-cell="${cell}"]`).click({ timeout: 15_000, force: true });
       await page.waitForTimeout(40);
@@ -240,9 +260,9 @@ for (const game of GAMES) {
           await page.waitForTimeout(650);
         }
       }
-      const near = kind === "win" ? NEAR_SOLVERS[game] : undefined;
+      const near = kind === "win" || NEAR_LOSS ? NEAR_SOLVERS[game] : undefined;
       if (near) {
-        await near(page, puzzle);
+        await near(page, puzzle, kind === "win" ? 1 : 0.5);
         await page.evaluate(([k, t]) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.(k as string, t as string), [kind, game] as const);
         // Mid-way (the water running) and once it has reached every pipe.
         await page.waitForTimeout(550);

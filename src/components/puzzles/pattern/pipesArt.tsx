@@ -149,7 +149,13 @@ const GRADIENTS =
   lin("d", COLLAR, true) +
   '<radialGradient id="h" cx="0.5" cy="0.5" r="0.5" fx="0.34" fy="0.3"><stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#d7dbe2"/><stop offset="0.75" stop-color="#7c8492"/><stop offset="1" stop-color="#30353e"/></radialGradient>' +
   '<radialGradient id="b"><stop offset="0" stop-color="#0d1016"/><stop offset="0.7" stop-color="#1b1f27"/><stop offset="1" stop-color="#59616f"/></radialGradient>' +
-  '<radialGradient id="p" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3"><stop offset="0" stop-color="#ffb3b3"/><stop offset="0.45" stop-color="#ff4a4a"/><stop offset="1" stop-color="#8a0d16"/></radialGradient>';
+  '<radialGradient id="p" cx="0.5" cy="0.5" r="0.5" fx="0.35" fy="0.3"><stop offset="0" stop-color="#ffb3b3"/><stop offset="0.45" stop-color="#ff4a4a"/><stop offset="1" stop-color="#8a0d16"/></radialGradient>' +
+  // Round 3 (matched to the signed-off mockup): the pipework's soft drop shadow (the gallery's `drop`: 3.5 tile units
+  // down, a 3-unit blur, 70 % black), the water's glow (`water`) and the source ring's red glow (`cap`).
+  '<filter id="s" x="-40%" y="-40%" width="180%" height="200%"><feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="#000" flood-opacity="0.7"/></filter>' +
+  '<filter id="g" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.5" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="1.1"/></feComponentTransfer><feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+  '<filter id="r" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6" result="b"/><feComponentTransfer in="b" result="b2"><feFuncA type="linear" slope="1.6"/></feComponentTransfer><feMerge><feMergeNode in="b2"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
+  '<filter id="f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter>';
 
 function armsOf(mask: number) {
   return PIPE_ARMS.filter((arm) => mask & arm.bit);
@@ -170,10 +176,12 @@ function tubesSvg(mask: number, wet: boolean): string {
         `<rect x="${tubeX}" y="${-r}" width="${tubeW}" height="${50 + r}" fill="url(#${steel})" stroke="#14171c" stroke-width="1"/>` +
         `<rect x="${50 - collarW / 2}" y="4" width="${collarW}" height="7.5" rx="1.2" fill="url(#${m ? "d" : "c"})" stroke="#14171c" stroke-width="0.9"/>`;
       // The water channel: a narrow lit slot along the pipe's centre line, a dark edge, the lit water and a bright core.
+      // Round 3 (as the signed-off mockup draws it): a dark navy slot down the tube's centre (10.5 units), a faint cyan
+      // in it and a pale water core; the water's light is the fitting's eye and the bloom round the pipe.
       const water = wet
-        ? `<rect x="${PIPE_SVG.channelX - 1}" y="${-r}" width="${PIPE_SVG.channelW + 2}" height="${50 + r}" fill="#0b3d63"/>` +
-          `<rect x="${PIPE_SVG.channelX}" y="${-r}" width="${PIPE_SVG.channelW}" height="${50 + r}" fill="#45cfff"/>` +
-          `<rect x="48.8" y="${-r}" width="2.4" height="${50 + r}" fill="#e8fcff" fill-opacity="0.8"/>`
+        ? `<rect x="44.75" y="${-r}" width="10.5" height="${50 + r}" fill="#0b3d63"/>` +
+          `<rect x="46.75" y="${-r}" width="6.5" height="${50 + r}" fill="#45cfff" fill-opacity="0.22"/>` +
+          `<rect x="49" y="${-r}" width="2" height="${50 + r}" fill="#e8fcff" fill-opacity="0.85"/>`
         : "";
       return `<g transform="rotate(${arm.turn} 50 50)">${tube}${water}</g>`;
     })
@@ -182,11 +190,11 @@ function tubesSvg(mask: number, wet: boolean): string {
 
 /** The coupler in the middle (today's round joint, turned steel with a bore); the source's is ringed red. */
 function fittingsSvg(source: boolean, eyeWet: boolean): string {
-  const ring = source ? `<circle cx="50" cy="50" r="25.5" fill="none" stroke="#ff3b3b" stroke-width="3.2" stroke-opacity="0.92"/>` : "";
+  const ring = source ? `<circle cx="50" cy="50" r="24" fill="none" stroke="#ff3b3b" stroke-width="3.5" stroke-opacity="0.9" filter="url(#r)"/>` : "";
   return (
     `<circle cx="50" cy="50" r="23" fill="url(#h)" stroke="#14171c" stroke-width="1"/>` +
     `<circle cx="50" cy="50" r="12" fill="url(#b)" stroke="${eyeWet ? "#7fe6ff" : "#9aa2af"}" stroke-opacity="${eyeWet ? 0.9 : 0.6}" stroke-width="1"/>` +
-    (eyeWet ? `<circle cx="50" cy="50" r="6.5" fill="#7fe9ff"/><circle cx="48.5" cy="48.5" r="2.2" fill="#e8fcff"/>` : "") +
+    (eyeWet ? `<circle cx="50" cy="50" r="10" fill="#45cfff" filter="url(#g)"/>` : "") +
     ring
   );
 }
@@ -229,8 +237,8 @@ function valveSvg(mask: number): string {
     })
     .join("");
   return (
-    `<circle cx="${vx}" cy="${vy}" r="${R + 3}" fill="#ff3b3b" fill-opacity="0.22"/>` +
-    `<g class="v">${spokes}<circle cx="${vx}" cy="${vy}" r="${R}" fill="none" stroke="url(#p)" stroke-width="5"/>` +
+    `<circle cx="${vx}" cy="${vy}" r="${R + 3}" fill="#ff3b3b" fill-opacity="0.35" filter="url(#f)"/>` +
+    `<g class="v" filter="url(#s)">${spokes}<circle cx="${vx}" cy="${vy}" r="${R}" fill="none" stroke="url(#p)" stroke-width="5"/>` +
     `<circle cx="${vx}" cy="${vy}" r="${R}" fill="none" stroke="#ffd1d1" stroke-width="1.2" stroke-dasharray="${(R * 1.6).toFixed(1)} ${R * 10}" stroke-opacity="0.8" transform="rotate(200 ${vx} ${vy})"/>` +
     `<circle cx="${vx}" cy="${vy}" r="5" fill="url(#p)" stroke="#5a0810" stroke-width="0.8"/></g>`
   );
@@ -259,7 +267,7 @@ export function pipeArtUrl(mask: number, source: boolean, layer: "dry" | "wet" |
     layer === "valve"
       ? valveSvg(mask)
       : layer === "dry"
-        ? (source ? valveStemSvg(mask) : "") + tubesSvg(mask, false) + fittingsSvg(source, false)
+        ? `<g filter="url(#s)">${(source ? valveStemSvg(mask) : "") + tubesSvg(mask, false) + fittingsSvg(source, false)}</g>`
         : layer === "wet"
           ? tubesSvg(mask, true)
           : fittingsSvg(source, eyeWet);
@@ -347,7 +355,7 @@ export const PipeArt = memo(function PipeArt({
                       <g key={arm.bit} transform={`rotate(${arm.turn} 50 50)`} clipPath={`url(#${defs}-channel)`}>
                         <g className={inflow & arm.bit ? "pipe-ripple pipe-ripple-in" : "pipe-ripple"}>
                           {[-24, -12, 0, 12, 24, 36, 48, 60].map((y) => (
-                            <rect key={y} x="47.5" y={y} width="5" height="5" rx="2.5" className="pipe-ripple-dot" />
+                            <rect key={y} x="49" y={y} width="2" height="4.5" rx="1" className="pipe-ripple-dot" />
                           ))}
                         </g>
                       </g>

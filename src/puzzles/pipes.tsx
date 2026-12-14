@@ -689,7 +689,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "pipes" }: 
             data-armed={resetArmed ? "true" : undefined}
             aria-label={resetArmed ? `Reset: tap again, ${resetTurns.length} turns` : undefined}
           >
-            {resetArmed ? `Reset? +${resetTurns.length}` : <><span aria-hidden="true">↺</span> Reset</>}
+            {resetArmed ? `Reset? +${resetTurns.length}` : "Reset"}
           </Button>
         </div>
       ) : null}
