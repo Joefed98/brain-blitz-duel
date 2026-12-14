@@ -226,7 +226,7 @@
   width: clamp(20px, calc(var(--bal-notch, 44px) * 0.62), 30px) !important;
   height: clamp(20px, calc(var(--bal-notch, 44px) * 0.62), 30px);
   margin-top: 0;
-  translate: 0 -19px;
+  translate: 0 -14px;
   font-size: 17px;
   border-radius: 4px;
 }

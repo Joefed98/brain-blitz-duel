@@ -157,17 +157,21 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   const bellW = big ? spacing : weight;
   // A wider live notch (3 Nov 2026) grows the hung kettlebell with it, keeping its 44 × 52 shape.
   // The Number overhaul: a live beam's bells half as big again, spilling a little past their notch (the button is the notch).
-  const spill = fill ? FILL_SPILL : big ? 1.3 : 1;
-  const bellH = fill ? Math.round(spacing * FILL_SPILL * 72 / 60) : big ? Math.max(72, Math.round(spacing * 52 / 44 * 1.4)) : showControls ? weight : Math.round(weight * 52 / 44);
+  const spill = chains ? 1 : fill ? FILL_SPILL : big ? 1.3 : 1;
+  const bellH = chains ? Math.round(spacing * 72 / 60) : fill ? Math.round(spacing * FILL_SPILL * 72 / 60) : big ? Math.max(72, Math.round(spacing * 52 / 44 * 1.4)) : showControls ? weight : Math.round(weight * 52 / 44);
   // Every other notch hangs lower (fill), so two neighbours' bells never meet.
-  const stagger = fill ? Math.round(bellH * FILL_STAGGER) : 0;
+  const stagger = fill && !chains ? Math.round(bellH * FILL_STAGGER) : 0;
   // fill: the block (tags 32 above the beam, hook, the staggered bells, the balance plaque) centred above the bench.
-  const rod = fill ? (chains ? CHAIN_ROD : FILL_ROD) : 0;
+  // The redesign (gallery round 2): the beam near the top, with room for its tilt, and the chains taking the height left
+  // down to just above the foot, between 40 and 240 px.
+  const chainBeamY = height !== undefined ? 40 + Math.ceil((width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180)) : 0;
+  const chainLen = chains && height !== undefined ? Math.max(40, Math.min(240, height - chainBeamY - (width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180) - bellH - 40)) : 0;
+  const rod = fill ? (chains ? Math.round(chainLen) : FILL_ROD) : 0;
   // The end notches' bells step inward just enough to stay inside the beam's width (their rod still under the tag).
-  const edgeNudge = fill ? Math.max(0, Math.round((BELL_BODY * FILL_SPILL * spacing) / 2 - spacing / 2 - 2)) : 0;
+  const edgeNudge = fill && !chains ? Math.max(0, Math.round((BELL_BODY * FILL_SPILL * spacing) / 2 - spacing / 2 - 2)) : 0;
   const fillBlock = 34 + 20 + rod + stagger + bellH + 18 + 38;
   // The Number overhaul: a live beam sits a little lower on its column, so the wall below it isn't left empty.
-  const beamY = height !== undefined ? (fill ? Math.max(40, Math.round((height - 30 - fillBlock) / 2) + 32) : Math.max(32, Math.round(height * 0.42))) : compact ? 24 : 32;
+  const beamY = chains && height !== undefined ? chainBeamY : height !== undefined ? (fill ? Math.max(40, Math.round((height - 30 - fillBlock) / 2) + 32) : Math.max(32, Math.round(height * 0.42))) : compact ? 24 : 32;
   const H = height ?? (compact ? beamY + 12 + 8 + bellH + 6 : showControls ? 144 : 126);
   // The Number overhaul (15 Nov 2026): a live round's instrument half as big again where the width allows: a thicker
   // beam, column and foot, wider notch tags (the notches' places and widths are unchanged).
@@ -193,7 +197,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   // Less the room the box already has: 3px above a label's top, 6px under a hanging weight.
   const rise = compact ? Math.max(0, Math.ceil(Math.max(0, ...offsets.map((o) => -o))) - 3) : 0;
   const drop = compact ? Math.max(0, Math.ceil(Math.max(0, ...[...onPeg.keys()].map(offset))) - 6) : 0;
-  return <div data-balance-fill={fill ? "" : undefined} className={`balance-instrument relative${fx}${big ? " bal-big" : ""}`} style={{ width, height: H, marginTop: rise || undefined, marginBottom: drop || undefined }}>
+  return <div data-balance-fill={fill ? "" : undefined} className={`balance-instrument relative${fx}${big ? " bal-big" : ""}`} style={{ width, height: H, marginTop: rise || undefined, marginBottom: drop || undefined, ["--bal-notch" as string]: `${spacing}px` }}>
     <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox={`0 0 ${width} ${H}`} aria-hidden="true">
       <ellipse cx={cx} cy={H - 1.5} rx={baseW + 8} ry={big ? 4 : 2.5} fill="#000" opacity="0.4"/>
       {/* The Number overhaul's rendered pieces (public/number/balance): the iron column, the brass foot on its plinth. */}
@@ -233,7 +237,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
         {showControls ? <Button type="button" variant="ghost" onClick={() => { if (available) onPlace?.(peg); else if (!item && selected == null) onEmptyNotch?.(); }}
           aria-label={`Place at distance ${pegDistance(peg, pegs)} on the ${pegIsLeft(peg, pegs) ? 'left' : 'right'}`} aria-disabled={!available}
           className="balance-notch h-11 w-full min-w-0 px-0 font-mono text-sm">
-          <span className={available ? 'bal-notch-label bal-notch-active' : 'bal-notch-label'} style={{ width: labelW }}>{pegDistance(peg, pegs)}</span>
+          <span className={available ? 'bal-notch-label bal-notch-active' : 'bal-notch-label'} style={{ width: labelW, ...(chains ? { rotate: `${tilt}deg`, transition: TILT_EASE } : {}) }}>{pegDistance(peg, pegs)}</span>
         </Button> : <div className="flex h-11 w-full items-center justify-center font-mono text-sm"><span className="bal-notch-label" style={{ width: labelW }}>{pegDistance(peg, pegs)}</span></div>}
         {item && <div key={item.fixed ? 'f' : `t${item.tray}`} data-reveal-mark={!item.fixed && item.tray !== undefined && marks?.has(item.tray) ? "moved" : undefined} data-bell-tray={!item.fixed ? item.tray : undefined} className={`flex flex-col items-center ${showControls && !item.fixed && !kitFx ? 'bal-drop' : ''}`}
           style={{ ...(edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : {}), ["--bal-turn" as string]: turn }}>
@@ -243,9 +247,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
         </div>}
       </div>;
     })}
-    {chains ? (
-      <ForceBars left={forces.left} right={forces.right} top={beamY + 12 + 8 + rod + stagger + bellH + (big ? 18 : 10)} width={Math.min(width, 280)} cx={cx} />
-    ) : torque !== undefined && (
+    {chains ? null : torque !== undefined && (
       <div data-balance-torque="" className="bal-torque" aria-label={`Left ${torque.split(" | ")[0]}, right ${torque.split(" | ")[1]}`}
         style={{ left: cx, top: beamY + 12 + 8 + rod + stagger + bellH + (big ? 18 : 10) }}>
         <span>{torque.split(" | ")[0]}</span><i aria-hidden="true">|</i><span>{torque.split(" | ")[1]}</span>
@@ -254,8 +256,6 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   </div>;
 }
 
-/** The redesign's chains: a little longer than the brass rods, so the weights read as hanging. */
-const CHAIN_ROD = 30;
 /** The redesign's tilt (the gallery's round 2): towards the heavier side, by how much heavier, up to 16°. */
 export const REDESIGN_TILT_MAX = 16;
 export function redesignTilt(left: number, right: number): number {
@@ -397,6 +397,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   useNoTouchScroll(root);
   const arena = useRef<HTMLDivElement | null>(null);
   const arenaHeight = useHeight(arena);
+  // The redesign sizes its bench from the stage: its height less the tray and the frame's figure slot (FIGURE_ROOM), so
+  // the instrument stands tall and the frame still has room for its figure above it.
+  const trayBox = useRef<HTMLDivElement | null>(null);
+  const stageHeight = useHeight(root);
+  const trayHeight = useHeight(trayBox);
 
   // Polish batch W: in a live round the frame's goal line shows the scale; the old pip bar is not drawn.
   const inFrame = useGoalProgress({ done: current, total, text: `Scale ${current + 1} of ${total}` });
@@ -632,6 +637,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
     <div
       ref={root}
       data-polish="balance"
+      data-redesign={inFrame ? "" : undefined}
       data-stage-column="3" className="flex min-h-0 w-full flex-1 flex-col items-center gap-3"
       data-notch-bleed={bleed || undefined}
       style={rootStyle}
@@ -647,9 +653,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       {column ? (
         <>
           {/* Column layout: the bench fills the space above the tray, which sits 12px below it. */}
-          <div ref={arena} data-game-arena="balance" className="relative min-h-[170px] w-full">
+          <div ref={arena} data-game-arena="balance" className="relative min-h-[170px] w-full" style={inFrame && stageHeight > 0 ? { maxHeight: "none", flex: "none", height: Math.max(170, stageHeight - trayHeight - 12 - 150) } : undefined}>
             <div className="bal-panel pointer-events-none absolute inset-x-0 bottom-0 top-3">
-              <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />
+              {inFrame ? null : <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />}
             </div>
             <StageStatus holding={holding} />
             {solveFx && <ScalesLevelFx reduced={reduced} count={total} />}
@@ -679,7 +685,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
             </NumberStage>
           </div>
           {/* The rack stands 16 px clear of the bottom of the screen. */}
-          <div data-game-controls="tray" className="flex w-full shrink-0 flex-col items-center gap-1.5 pb-4">
+          <div ref={trayBox} data-game-controls="tray" className="flex w-full shrink-0 flex-col items-center gap-1.5 pb-4">
             {summary}
             <div key={`nudge-${nudge}`} onClick={tapRack} data-nudge={nudge > 0 ? "" : undefined}
               className="bal-rack relative flex min-h-[80px] w-full flex-wrap items-center justify-center gap-3 px-2 py-1.5">
