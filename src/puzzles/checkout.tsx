@@ -203,6 +203,79 @@ export function BoardArt({ wedges, quad, bare }: { wedges: readonly number[]; qu
   );
 }
 
+/**
+ * The redesign's board (Number gallery round 3, signed off 14 Dec 2026): a classic bristle board drawn on this
+ * viewBox's own hit geometry (so what you see is what a tap scores): cream and black singles, red and green trebles and
+ * doubles, a gold x4 ring where the board has one, the green and red bull, the number ring in black with white numbers
+ * (minus wedges tinted red), thin wire rings and a soft light from above. Rebuilt only when the board changes.
+ */
+export function RedesignBoardArt({ wedges, quad }: { wedges: readonly number[]; quad: boolean }) {
+  const singles: [number, number][] = quad
+    ? [
+        [R_BULL, R_QUAD_IN],
+        [R_QUAD_OUT, R_TREBLE_IN],
+        [R_TREBLE_OUT, R_DOUBLE_IN],
+      ]
+    : [
+        [R_BULL, R_TREBLE_IN],
+        [R_TREBLE_OUT, R_DOUBLE_IN],
+      ];
+  return (
+    <g pointerEvents="none" data-checkout-board-look="redesign">
+      <defs>
+        <radialGradient id="co-r-lit" cx={0.5} cy={0.45} r={0.6}>
+          <stop offset={0} stopColor="#ffffff" stopOpacity={0.18} />
+          <stop offset={1} stopColor="#ffffff" stopOpacity={0} />
+        </radialGradient>
+      </defs>
+      <circle cx={C} cy={C} r={R_NUMBERS + 3} fill="#22e4ff" opacity={0.06} />
+      <circle cx={C} cy={C} r={R_NUMBERS - 0.8} fill="#14110c" stroke="#3b2f1d" strokeWidth={1.6} />
+      {wedges.map((value, w) => {
+        const dark = w % 2 === 0;
+        const face = dark ? "#1b1b1d" : "#efe3c2";
+        const ring = dark ? "#d3343f" : "#1f9b50";
+        return (
+          <g key={w}>
+            {singles.map(([a, b]) => (
+              <path key={a} d={sector(a, b, w)} fill={face} />
+            ))}
+            <path d={sector(R_TREBLE_IN, R_TREBLE_OUT, w)} fill={ring} />
+            <path d={sector(R_DOUBLE_IN, R_DOUBLE_OUT, w)} fill={ring} />
+            {quad ? <path d={sector(R_QUAD_IN, R_QUAD_OUT, w)} fill={dark ? "#b58a2e" : "#e9c46a"} /> : null}
+            {value < 0 ? <path d={sector(R_BULL, R_DOUBLE_OUT, w)} fill="#ff3b5c" opacity={0.32} /> : null}
+          </g>
+        );
+      })}
+      <circle cx={C} cy={C} r={R_BULL} fill="#1f9b50" />
+      <circle cx={C} cy={C} r={R_INNER_BULL} fill="#d3343f" />
+      {[R_TREBLE_IN, R_TREBLE_OUT, R_DOUBLE_IN, R_DOUBLE_OUT, R_BULL, ...(quad ? [R_QUAD_IN, R_QUAD_OUT] : [])].map((r) => (
+        <circle key={r} cx={C} cy={C} r={r} fill="none" stroke="#b9b9b9" strokeWidth={0.45} opacity={0.7} />
+      ))}
+      <circle cx={C} cy={C} r={R_DOUBLE_OUT} fill="url(#co-r-lit)" />
+      {wedges.map((value, wedge) => {
+        const x = C + 89 * Math.cos(angleOf(wedge));
+        const y = C + 89 * Math.sin(angleOf(wedge));
+        return (
+          <text
+            key={wedge}
+            x={x}
+            y={y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={value <= -10 || value >= 100 ? 10 : 11.5}
+            fontWeight={800}
+            fontFamily="var(--jz-font)"
+            fill={value < 0 ? "#ff8a98" : "#f2f2f2"}
+            data-checkout-wedge-number={wedge}
+          >
+            {value < 0 ? `−${-value}` : String(value)}
+          </text>
+        );
+      })}
+    </g>
+  );
+}
+
 /** A steel dart stuck in the board: tip at the spot, flights up and to the right. */
 export function Dart({ x, y, n, fresh, final, flying = false }: { x: number; y: number; n: number; fresh: boolean; final: boolean; flying?: boolean }) {
   const dx = Math.cos((-55 * Math.PI) / 180) * 20.5;
@@ -288,8 +361,12 @@ export function Board({
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const art = useMemo(() => <BoardArt wedges={stage.wedges} quad={quad} bare={bare} />, [wedgeKey, quad, bare]);
+  const redesignLook = onPoint !== undefined;
+  const art = useMemo(
+    () => (redesignLook ? <RedesignBoardArt wedges={stage.wedges} quad={quad} /> : <BoardArt wedges={stage.wedges} quad={quad} bare={bare} />),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [wedgeKey, quad, bare, redesignLook],
+  );
   const list = darts ?? [];
   const last = list[list.length - 1];
   const fromWedge = last && last.wedge !== CHECKOUT_BULL ? last.wedge : 0;
@@ -942,11 +1019,12 @@ function Stage({
       setAim(null);
       setStage(to);
     };
-    const redesignSize = Math.max(200, Math.min(size.width - 20, size.height - 4));
+    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side).
+    const redesignSize = Math.max(200, Math.min(size.width + 4, size.height - 4));
     const call = finish === "win" || (correct && done) ? { text: "Game shot", tone: "win" as const } : bustSeen || finish === "loss" ? { text: "Bust", tone: "loss" as const } : null;
     const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
     return (
-      <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
+      <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
         <PolishStyle id="checkout" css={CHECKOUT_CSS} />
         <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center">
           <NumberStage type="checkout" index={stage} exit={correct && done && finish !== "win" ? "clear" : null} className="items-center justify-center">
