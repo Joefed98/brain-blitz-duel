@@ -239,6 +239,8 @@ export const DEAL_PINS = {
   preRegionsGiven: { texts: true },
   /** towerScatter.ts: Hanoi before towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec 2026). */
   preTowerScatter: { texts: true },
+  /** floodWide.ts: Colour Flood's boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026). */
+  floodPreWide: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

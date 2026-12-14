@@ -83,6 +83,7 @@ import { dealSpeedLevel } from "./speedLevels.server";
 import { generateNonogram, generateNonogramLevel } from "./nonogram.server";
 import { generatePairMatch } from "./pairmatch.server";
 import { generateFlood } from "./flood.server";
+import { dealFloodWide } from "./floodWide.server";
 import { generateRings } from "./rings.server";
 import { generateHover } from "./hover.server";
 import { generateFreekick, generateHomerun, generateRacing } from "./sports.server";
@@ -243,6 +244,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "regionsGiven", deal: dealRegionsGiven },
   // The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi towerRev 2, a scattered start on four posts, nothing on gold.
   { name: "towerScatter", deal: dealTowerScatter },
+  // The Logic redesign (14 Dec 2026, floodWide.ts): Colour Flood's 10-wide boards (floodWideRev 1) at Normal, Hard and Expert.
+  { name: "floodWide", deal: dealFloodWide },
 ];
 
 /**

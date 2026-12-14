@@ -17,6 +17,7 @@ import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
+import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
 
 export interface LeverPictureProps {
@@ -237,7 +238,8 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Colour Flood: the board and its blocked squares. */
   flood: (level) => {
-    const s = settingsOf("flood", level);
+    // The redesign's 10-wide boards (floodWide.ts): Normal, Hard and Expert from their own table; Easy as before.
+    const s = floodWideDealt() && level !== "easy" ? FLOOD_WIDE_LEVELS[level as "normal" | "hard" | "expert"] : settingsOf("flood", level);
     const cols = s?.cols ?? N.flood.cols;
     const rows = s?.rows ?? N.flood.rows;
     return board(cols, rows, s?.blocked ?? 0, "ink", `a ${cols} by ${rows} board in ${s?.colours ?? N.flood.colours} colours`);

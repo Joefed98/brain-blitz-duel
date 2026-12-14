@@ -2034,6 +2034,8 @@ export interface FloodPuzzleData {
   moveSpare?: number;
   colours?: number;
   timeLimitMs?: number;
+  /** The redesign's 10-wide boards (floodWide.ts, 14 Dec 2026): 1 = a 10-wide board from the wide bank. Absent = today's. */
+  floodWideRev?: number;
 }
 
 /* ============================= Sliding Tiles ============================= */

@@ -912,6 +912,10 @@ sudoku.check,Box Six,Box Six Expert: Check pressed with no clash (a clash plays 
 sudoku.combo,Box Six,"Box Six: A digit completes two or more rows, columns or boxes at once (in place of sudoku.line) [logic.md]",,5–40 (per move),recorded sound,sudoku.combo,800,game event,sudoku.combo,
 sudoku.clear,Box Six,"Box Six: A digit or pencil marks cleared (Clear, Backspace, or the same digit tapped again) [logic.md]",,5–40 (per move),recorded sound,sudoku.clear,120,game event,sudoku.clear,
 music.sudoku,Box Six,Box Six round bed: music_logic_1 (logic bed shared with other games),,loop,recorded sound,music_logic_1 (shared),60000,music,music_logic_sudoku,
+flood.potPress,Colour Flood,"A paint drop pressed (a counted move), just before the pour [logic-redesign-flood.md]",,5–40 (per move),recorded sound,flood.potPress,200,game event,flood.potPress,
+flood.wastedMove,Colour Flood,A move that joins nothing (the pool changes colour but takes no square): the tray shakes [logic-redesign-flood.md],,5–40 (per move),recorded sound,flood.wastedMove,200,game event,flood.wastedMove,
+flood.pourWave,Colour Flood,"The win on the board: the last colour pours across the board in a wave and a sheen sweeps it, ""Flooded"" [logic-redesign-flood.md]",,5–40 (per move),recorded sound,flood.pourWave,200,game event,flood.pourWave,
+flood.paintDrain,Colour Flood,"The loss on the board: the dry pools drain, go matte and crack, ringed red, ""Paint ran dry"" [logic-redesign-flood.md]",,5–40 (per move),recorded sound,flood.paintDrain,200,game event,flood.paintDrain,
 flood.spread,Colour Flood,A colour is tapped and the paint spreads [logic.md],,5–40 (per move),recorded sound,flood.spread,220,game event,flood.spread,
 flood.solve,Colour Flood,The board is one colour [logic.md],,0–1,recorded sound,flood.solve,1150,success sting,flood.solve,public/sounds/flood.solve.mp3 (from done.glowSweep.mp3)
 flood.reject,Colour Flood,Colour Flood: The current colour tapped [logic.md],,5–40 (per move),recorded sound,flood.reject,250,fail sting,flood.reject,

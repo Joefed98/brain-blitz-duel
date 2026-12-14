@@ -792,6 +792,13 @@ const ENTRIES = {
   "sudoku.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/sudoku.solve.mp3" },
   "flood.spread": { channel: "effects", frequency: 0, ms: 220, url: null },
   "flood.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/flood.solve.mp3" },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-flood.md): a paint drop pressed, a wasted move (a
+  // colour that joins nothing), the last colour pouring across the board (win) and the dry pools draining (loss).
+  // Library stand-ins until Joe's files.
+  "flood.potPress": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/bubble.thup.mp3", volume: 0.4, gapMs: 40 },
+  "flood.wastedMove": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/beat.missThud.mp3", volume: 0.5 },
+  "flood.pourWave": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
+  "flood.paintDrain": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.lavaBubble.mp3", volume: 0.4 },
   "tower.lift": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/tower.lift.mp3" },
   "tower.drop": { channel: "effects", frequency: 0, ms: 220, url: null },
   "tower.solve": { channel: "effects", frequency: 0, ms: 963, url: "/sounds/tower.solve.mp3" },

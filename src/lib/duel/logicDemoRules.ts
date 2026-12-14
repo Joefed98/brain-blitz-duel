@@ -6,10 +6,13 @@
  *    but intros are Normal's, so a minesRev 2 demo (the old 20-mine Normal) shows the still until one is recorded.
  *  - The six puzzle games (coordinate demos): their boards moved with the new look and levels, so their demos are held
  *    to the new presentation (wordInput.ts LOGIC_OVERHAUL1_PRESENTATION); a demo of a level other than Normal never plays.
+ *  - Colour Flood's 10-wide boards (floodWideRev 1, 14 Dec 2026, floodWide.ts): while they are dealt, a demo recorded on
+ *    the older board (the bundled one included) stops, and the intro shows its still until one is recorded on the new board.
  */
 import { MINES_REV_NORMAL } from "@/lib/arcade/minesweeper";
 import { puzzleLevel } from "@/lib/levels/levels";
 
+import { floodWideDealt, isFloodWide } from "./floodWide";
 import type { PuzzleData } from "./types";
 
 export const LOGIC_OVERHAUL1_GAMES = ["sudoku", "tubes", "tower", "safe", "nonogram", "flood", "minesweeper"] as const;
@@ -18,5 +21,6 @@ export function logicDemoPlays(type: string, puzzle: PuzzleData | null | undefin
   if (!(LOGIC_OVERHAUL1_GAMES as readonly string[]).includes(type)) return true;
   if (!puzzle || puzzleLevel(puzzle) !== "normal") return false;
   if (type === "minesweeper") return puzzle.type === "minesweeper" && puzzle.minesRev === MINES_REV_NORMAL;
+  if (type === "flood" && floodWideDealt() && !isFloodWide(puzzle)) return false;
   return true;
 }

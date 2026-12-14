@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1008 | 1045 |
+| game event | 37 | 0 | 1012 | 1049 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1638 | 1842 |
+| **all** | 203 | 1 | 1642 | 1846 |
 
 ## Silent and placeholder cues
 
@@ -1815,6 +1815,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `flood.potPress` | A paint drop pressed (a counted move), just before the pour [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.potPress` | 200 | game event | `flood.potPress` |
+| `flood.wastedMove` | A move that joins nothing (the pool changes colour but takes no square): the tray shakes [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.wastedMove` | 200 | game event | `flood.wastedMove` |
+| `flood.pourWave` | The win on the board: the last colour pours across the board in a wave and a sheen sweeps it, "Flooded" [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.pourWave` | 200 | game event | `flood.pourWave` |
+| `flood.paintDrain` | The loss on the board: the dry pools drain, go matte and crack, ringed red, "Paint ran dry" [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.paintDrain` | 200 | game event | `flood.paintDrain` |
 | `flood.spread` | A colour is tapped and the paint spreads [logic.md] |  | 5–40 (per move) | recorded sound | `flood.spread` | 220 | game event | `flood.spread` |
 | `flood.solve` | The board is one colour [logic.md] |  | 0–1 | recorded sound | `flood.solve` | 1150 | success sting | `flood.solve` |
 | `flood.reject` | Colour Flood: The current colour tapped [logic.md] |  | 5–40 (per move) | recorded sound | `flood.reject` | 250 | fail sting | `flood.reject` |
@@ -3824,6 +3828,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `sudoku.solve` | effects | `sudoku.solve` | 988 |
 | `flood.spread` | effects | `flood.spread` | 300 |
 | `flood.solve` | effects | `flood.solve` | 988 |
+| `flood.potPress` | effects | `flood.potPress` | 138 |
+| `flood.wastedMove` | effects | `flood.wastedMove` | 108 |
+| `flood.pourWave` | effects | `flood.pourWave` | 1000 |
+| `flood.paintDrain` | effects | `flood.paintDrain` | 528 |
 | `tower.lift` | effects | `tower.lift` | 238 |
 | `tower.drop` | effects | `tower.drop` | 180 |
 | `tower.solve` | effects | `tower.solve` | 963 |

@@ -4,6 +4,7 @@ import { openBandsLine } from "./puzzleBandsText";
 import { logicStandardHelp } from "./standard/logicText";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
+import { floodWideDealt } from "./floodWide";
 import { flowCutsDealt } from "./flow";
 import { wordSearchBonusHelp } from "./wordSearchText";
 import { letterWheelJarHelp } from "./letterWheelText";
@@ -983,7 +984,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Your region grows", detail: "into touching cells of it." },
         { action: "You start", detail: "from the top-left corner." },
         { action: "Moves are limited:", detail: `par + ${FLOOD_STANDARD_SPARE_MOVES} (the counter). Out of moves, the board ends and scores 0.`, helpOnly: true },
-        { action: "Levels:", detail: "Easy is 10 \u00d7 10 in four colours with par + 8 moves; Hard 12 \u00d7 17 in six, par + 4, 60 seconds; Expert 14 \u00d7 24 in six with stones the paint never covers, par + 3, 75 seconds.", helpOnly: true },
+        ...(floodWideDealt()
+          ? [{ action: "Levels:", detail: "Easy is 10 \u00d7 10 in four colours with par + 8 moves; Hard 10 \u00d7 17 in six, par + 5, 60 seconds; Expert 10 \u00d7 24 in six with stones the paint never covers, par + 4, 75 seconds. Where the rows don\u2019t fit, the board scrolls with your flood (drag it to look).", helpOnly: true }]
+          : [{ action: "Levels:", detail: "Easy is 10 \u00d7 10 in four colours with par + 8 moves; Hard 12 \u00d7 17 in six, par + 4, 60 seconds; Expert 14 \u00d7 24 in six with stones the paint never covers, par + 3, 75 seconds.", helpOnly: true }]),
       ],
       score: logicStandardHelp("flood"),
     },
