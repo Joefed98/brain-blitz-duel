@@ -572,8 +572,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const w = Math.floor((bw - (n - 1) * gap) / n);
     const perRow = Math.max(1, Math.floor((bw + gap) / (w + gap)));
     const trayRowCount = Math.ceil(board.tray.length / perRow);
-    // The room is the stage less its fixed rows (the stage pips, Undo / Skip), 8 px clear top and bottom.
-    const room = size.free > 0 ? size.free - 16 : size.height - 64 - 156 - 28;
+    // The room is the stage less its fixed rows (the stage pips, Undo / Skip) and the frame's figure slot (150, as
+    // Ballpark and Counterweight keep), 8 px clear top and bottom.
+    const room = size.free > 0 ? size.free - 16 - 150 : size.height - 64 - 156 - 28;
     const R = n + trayRowCount;
     const hh = Math.round(Math.max(28, Math.min(w * 1.1, (room - (R - 1) * gap - 18) / R)));
     // Round 5: any height left over goes into the gaps between rows (pyramid and tray) and above the tray, which stays
