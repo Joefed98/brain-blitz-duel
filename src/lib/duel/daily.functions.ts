@@ -27,6 +27,9 @@ export const dailyStatusFn = createServerFn({ method: "POST" }).handler(
   async (): Promise<DailyStatus> => {
     const nowMs = Date.now();
     try {
+      // L11: a no-sign-in read, counted per network (over the limit: the same "not available" answer as a failure).
+      const { publicReadAllowed } = await import("./rateLimit.server");
+      if (!(await publicReadAllowed())) throw new Error("public read limit");
       const client = await db();
       const { callerUserId } = await import("./betaRecord.server");
       const { dailyStatus } = await import("./daily.server");

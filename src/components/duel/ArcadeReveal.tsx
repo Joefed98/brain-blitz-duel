@@ -42,7 +42,7 @@ import { GameRunPicture, useHasRunPicture } from "./GameParts";
 import { moonHitsLine } from "@/lib/duel/moonRevealHits";
 import { CardsRevealPicture, CARDS_REVEAL_TYPES } from "./CardsRevealPicture";
 import { hasRunSummary, RunSummary } from "./runSummary";
-import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine } from "@/lib/duel/revealBreakdown";
+import { COST_LINE, PENALTY_LINE, overchargeSplit, realFullClear, statRepeatsPart, summaryText, breakdownRows, foldedLine, namedFoulLine } from "@/lib/duel/revealBreakdown";
 import { bandStdLines, standardPartLabels } from "@/lib/duel/arcadeBandStd";
 
 /** One player in the room for the reveal chart. `reveal` and `score` are null until their result lands. */
@@ -380,7 +380,9 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
   const statTiles = shown && !hasRunSummary(puzzle.type) ? shown.tiles.filter((t) => !statRepeatsPart(t.label, shown.lines, partLabels, t.value) && !retiredStat(puzzle, t.label) && !(hitsLine && t.label === "Hits")).slice(0, 4) : [];
   const tiles = ownPicture ? [] : shown ? [...statTiles, ...costRows] : [];
   const [open, setOpen] = useState(false);
-  const breakdownLines = shown ? (hitsLine ? [...shown.lines, hitsLine] : shown.lines) : [];
+  // Cue Ball: the stored lines don't say what the penalty was; the stored Fouls stat does (games audit G4).
+  const foulLine = shown && puzzle.type === "pool" ? namedFoulLine(shown.lines, myScore, Number(myReveal?.tiles.find((t) => t.label === "Fouls")?.value)) : null;
+  const breakdownLines = shown ? [...shown.lines, ...(hitsLine ? [hitsLine] : []), ...(foulLine ? [foulLine] : [])] : [];
   // The breakdown sheet (answer reveal PR 4, 5 Dec 2026): the folded line in plain words from the sheet's own rows, and
   // "See breakdown" opening the sheet in rooms and practice alike (the inline list that squeezed the stage is gone).
   const sheetRows = summary ? breakdownRows(breakdownLines, myScore) : [];

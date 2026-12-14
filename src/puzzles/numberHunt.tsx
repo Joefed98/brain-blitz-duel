@@ -84,6 +84,31 @@ export function ascendDiscSize(spots: readonly { x: number; y: number }[], w: nu
   return Math.max(ASCEND_DISC_MIN, Math.min(ASCEND_DISC_MAX, Math.floor(closest - ASCEND_DISC_GAP)));
 }
 
+/** The smallest a disc is DRAWN (px) where the dealt places leave no more room: its number is still 13 px. */
+export const ASCEND_DRAW_MIN = 28;
+/** The clear space kept between two drawn discs that sit as close as the deal puts them (px). */
+export const ASCEND_DRAW_GAP = 2;
+
+/**
+ * The size a disc is drawn at (Dec 2026 games audit G19; display only: the dealt places, the 44 px tap area and every
+ * tap's meaning are as before). `ascendDiscSize` never goes under 44, so where the deal puts two centres closer than
+ * 44 px on this board (Hard's and Expert's 30 discs on a short board) their 44 px discs overlapped by up to 13 × 12 px;
+ * the drawn disc now shrinks to the closest pair's room (down to ASCEND_DRAW_MIN) inside its unchanged tap area.
+ */
+export function ascendDrawSize(spots: readonly { x: number; y: number }[], w: number, h: number): number {
+  const hit = ascendDiscSize(spots, w, h);
+  if (w <= 0 || h <= 0 || spots.length < 2) return hit;
+  let closest = Infinity;
+  for (let i = 0; i < spots.length; i++) {
+    for (let j = i + 1; j < spots.length; j++) {
+      const dx = ((spots[i]!.x - spots[j]!.x) / 100) * w;
+      const dy = ((spots[i]!.y - spots[j]!.y) / 100) * h;
+      closest = Math.min(closest, Math.hypot(dx, dy));
+    }
+  }
+  return Math.min(hit, Math.max(ASCEND_DRAW_MIN, Math.floor(closest - ASCEND_DRAW_GAP)));
+}
+
 /**
  * The Speed overhaul (15 Nov 2026; display and sound only): a small bell one second before the discs move, then every
  * disc glides from where it was to its new place (the kit's slide, transform only; each disc's button is at its new
@@ -398,7 +423,9 @@ function AscendBoard({
   // The Speed overhaul (15 Nov 2026; display only): the discs grow into the room the board really has (never more
   // than the closest pair allows, so no two ever touch); each disc's button is the disc, as before.
   const board = useBoardSize(arenaRef);
-  const discSize = ascendDiscSize(spots, board.w, board.h);
+  // The tap area (never under 44 px) and the circle drawn in it, which shrinks where the dealt places leave no room (G19).
+  const hitSize = ascendDiscSize(spots, board.w, board.h);
+  const discSize = ascendDrawSize(spots, board.w, board.h);
   useShuffleCues(arenaRef, spots, elapsed, moveMs, shuffles);
   useEffect(() => registerFxPreview("numhunt", () => fireAscendFinish(arenaRef.current, spotsRef.current)), [arenaRef]);
   return (
@@ -426,8 +453,8 @@ function AscendBoard({
             aria-label={`Circle ${spot.n}`}
             disabled={locked}
             onClick={(e) => onTap(index, e.currentTarget.querySelector(".ascend-disc"))}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+            className="absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: hitSize, height: hitSize }}
           >
             <Circle n={spot.n} done={index < next} wrong={flash === index} size={discSize} />
           </button>

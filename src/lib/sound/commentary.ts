@@ -9,14 +9,18 @@
  * The rules:
  *  - One line a screen, and it yields to the lines already there: Standings' "new leader", Podium's draw, photo finish
  *    and clean sweep, the two-player final's photo finish and clean sweep (the callers chain it as their last `else`).
- *  - The Announcer voice switch (Settings → Sound) silences it, as the sound-effects switch does (the voice bus follows
- *    the effects).
+ *  - Its own Commentator switch (Settings → Sound, beside the Announcer; on by default) silences it, and so does the
+ *    Announcer voice switch and the sound-effects switch (the voice bus follows the effects). Stage 9 PR 6.
+ *  - Its caption (commentaryCaption.ts): every line on Standings and Podium shows one above the footer, naming the player
+ *    the moment is about in their colour (rooms of 3 or more, between rounds only), even before the line is recorded.
  *  - Once per screen however often it re-renders or reloads (a claimed key, kept for the tab's session), never the line
  *    this device played last, and at most one line every COMMENTARY_GAP_MS.
  */
 import { SOUND_MANIFEST } from "../fx/manifest";
 import { soundCue } from "../fx/soundCues";
-import { isAnnouncerOn, queueVoice } from "../sound";
+import { SCORE_CEILING } from "../duel/roundMax";
+import { isCommentatorOn, queueVoice } from "../sound";
+import { captionFor, showCommentaryCaption, type CaptionPart, type CaptionRow } from "./commentaryCaption";
 import { COMMENTARY_LINES, type CommentaryMoment, type CommentaryVoiceId } from "./commentaryLines";
 
 export type { CommentaryMoment } from "./commentaryLines";
@@ -29,6 +33,8 @@ export interface MomentRow {
   position: number;
   previousPosition: number | null;
   total: number;
+  /** This round's score (the standings' rows carry it): another player's perfect round. */
+  roundScore?: number;
 }
 
 const sortedTotals = (rows: readonly { total: number }[]) => rows.map((r) => r.total).sort((a, b) => b - a);
@@ -36,6 +42,8 @@ const sortedTotals = (rows: readonly { total: number }[]) => rows.map((r) => r.t
 /** Standings between rounds (3 or more players): the moment to comment on, or null. */
 export function standingsMoment(rows: readonly MomentRow[], mySlot: number, round: number, totalRounds: number): CommentaryMoment | null {
   if (rows.length < 3 || totalRounds < 3) return null;
+  // Another player's perfect round comes first (stage 9 PR 6): this player's own 200 is the announcer's moment.
+  if (rows.some((r) => r.slot !== mySlot && (r.roundScore ?? 0) >= SCORE_CEILING)) return "standingsPerfect";
   const totals = sortedTotals(rows);
   const gap = totals[0]! - totals[1]!;
   if (round === totalRounds - 1 && gap <= 40) return "standingsFinal";
@@ -56,7 +64,7 @@ export interface RoundScore {
 }
 
 /** A player's rank (1 = best, ties share) among `slots` by their total through `round`. */
-function rankThrough(results: readonly RoundScore[], slots: readonly number[], slot: number, round: number): number {
+export function rankThrough(results: readonly RoundScore[], slots: readonly number[], slot: number, round: number): number {
   const total = (s: number) => results.filter((r) => r.player_slot === s && r.round_number <= round).reduce((n, r) => n + r.score, 0);
   const mine = total(slot);
   return 1 + slots.filter((s) => s !== slot && total(s) > mine).length;
@@ -148,18 +156,20 @@ export function linesOf(moment: CommentaryMoment): readonly CommentaryVoiceId[] 
 }
 
 /**
- * Says the moment's line, if it may be said: not null, the Announcer voice on, the screen's `key` not already claimed
+ * Says the moment's line, if it may be said: not null, the Commentator on, the screen's `key` not already claimed
  * (give a key that names the screen: moment, round and what it shows), at least COMMENTARY_GAP_MS since the last line.
  * Returns the line chosen (announced as the cue `commentary.<moment>` and claimed) or null. It plays only when the line
- * has a file, so today it is silent; the next line waits out the current voice line (queueVoice).
+ * has a file, so today it is silent; the next line waits out the current voice line (queueVoice). `caption` (a
+ * moment's captionFor) shows on the screen's caption panel as the line starts, recorded or not.
  */
 export function sayCommentary(
   moment: CommentaryMoment | null,
   key: string,
   delayMs = 600,
   random: () => number = Math.random,
+  caption: CaptionPart[] | ((moment: CommentaryMoment) => CaptionPart[] | null) | null = null,
 ): CommentaryVoiceId | null {
-  if (!moment || typeof window === "undefined" || !isAnnouncerOn()) return null;
+  if (!moment || typeof window === "undefined" || !isCommentatorOn()) return null;
   const k = `${moment}|${key}`;
   if (claimed(k) || now() - lastAt < COMMENTARY_GAP_MS) return null;
   const lines = linesOf(moment);
@@ -176,6 +186,7 @@ export function sayCommentary(
   }
   soundCue(`commentary.${moment}`);
   if (SOUND_MANIFEST[line].url) queueVoice(line, delayMs);
+  showCommentaryCaption(typeof caption === "function" ? caption(moment) : caption, delayMs, SOUND_MANIFEST[line].ms);
   return line;
 }
 
@@ -190,4 +201,13 @@ export function resetCommentaryMemory(): void {
   } catch {
     /* none */
   }
+}
+
+/**
+ * The caption on the existing "new leader" voice line (stage 9 PR 6): it stays the announcer's line, and the commentator
+ * captions it, under the Commentator switch, as the line starts. Rooms of 3 or more (Standings only).
+ */
+export function captionNewLeader(rows: readonly CaptionRow[], mySlot: number, delayMs = 600): void {
+  if (typeof window === "undefined" || !isCommentatorOn()) return;
+  showCommentaryCaption(captionFor("newLeader", rows, { mySlot }), delayMs, SOUND_MANIFEST["voice.newLeader"].ms);
 }

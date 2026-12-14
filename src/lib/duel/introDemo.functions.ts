@@ -165,6 +165,9 @@ export interface IntroDemoRow {
 export const getIntroDemoFn = createServerFn({ method: "GET" })
   .inputValidator((input: { type: string }) => ({ type: text(record(input)["type"], SHORT_MAX, "type") }))
   .handler(async ({ data }): Promise<IntroDemoRow | null> => {
+    // L11: a no-sign-in read, counted per network; over the limit the intro shows its still (no demo).
+    const { publicReadAllowed } = await import("./rateLimit.server");
+    if (!(await publicReadAllowed())) return null;
     const { createClient } = await import("@supabase/supabase-js");
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_ANON_KEY"] ?? "";
     // A public read with the publishable key (RLS applies), typed on the generated schema.

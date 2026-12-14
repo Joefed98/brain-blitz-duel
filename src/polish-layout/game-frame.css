@@ -40,7 +40,7 @@
 }
 /* The name: Archivo 800 at 110 % stretch, 19px. FrameName (GameFrame.tsx) measures it before the first paint
    and shrinks it to fit its half of the header (never under 13px); this length estimate is only the
-   server-rendered frame's. Past 13px it takes two 15px lines ([data-long]); an ellipsis only past that. */
+   server-rendered frame's. Past 13px it takes two 15px lines ([data-long]), then smaller on two lines, never "…". */
 .game-frame-name {
   display: block;
   overflow: hidden;
@@ -52,17 +52,14 @@
   line-height: 22px;
   letter-spacing: -0.01em;
   color: var(--jz-text);
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A name that doesn't fit on one line at 13px ("Don't Break the Chain") takes two 15px lines instead of an ellipsis. */
+/* A name that doesn't fit on one line at 13px ("Don't Break the Chain") takes two 15px lines instead of an ellipsis, and
+   past that FrameName steps it down to 10px on two lines (never "…", Joe's rule of 4 Dec 2026). */
 .game-frame-name[data-long] {
-  display: -webkit-box;
   font-size: 15px;
   line-height: 17px;
   white-space: normal;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 .game-frame-left:has(.game-frame-name[data-long]) {
   height: 56px;
@@ -90,6 +87,60 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* The intro's context line is FitText (never "…", games audit G2): it shrinks to 10 px, then takes two lines, the left
+   column growing to hold them (the name keeps its 22 px, the line sits under it). */
+.game-frame-context-text.jz-fit {
+  overflow: visible;
+  text-overflow: clip;
+}
+.game-frame-context-text.jz-fit[data-fit-wrap] {
+  line-height: 11px;
+}
+/* Never a word broken (Joe, 11 Dec 2026: "Practi / ce" at 320): the line breaks only between words, not inside one. */
+.game-frame-context-text.jz-fit {
+  overflow-wrap: normal;
+}
+/* The dot (or motif) and the line move as one item; beside the level badge it shrinks exactly as the line did alone. */
+.game-frame-context-main {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 6px;
+}
+/* A header half too narrow to keep the longest category word whole at 10 px beside the badge (a 320 px phone: the half is
+   145 px, the badge 88): the badge moves under the line, left-aligned with the dot, and the line has the whole half. The
+   narrowest half that keeps "Attention," whole at 10 px beside the badge is 168 px, so the rule starts there. The half grows
+   to hold the badge's row (it was a fixed 44 px, which clipped the name above it). */
+.round-intro .game-frame-left {
+  height: auto;
+  min-height: 44px;
+}
+@container (max-width: 168px) {
+  .round-intro .game-frame-context {
+    flex-wrap: wrap;
+    row-gap: 1px;
+  }
+  .round-intro .game-frame-context .intro-level-mark {
+    margin-left: 0;
+  }
+  /* A name on two lines leaves the 60 px header no height for a badge row: the badge stays beside the line as its bars
+     alone, its word (Normal, Hard…) still read aloud, and the line keeps the room it needs. */
+  .round-intro .game-frame-name[data-long] ~ .game-frame-context {
+    flex-wrap: nowrap;
+  }
+  .round-intro .game-frame-name[data-long] ~ .game-frame-context .intro-level-mark {
+    margin-left: var(--jz-space-8);
+  }
+  .round-intro .game-frame-name[data-long] ~ .game-frame-context .jz-level-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* A long context ("Attention, Round 2 of 6") drops the category word where the half is narrow; the dot stays. */
 @container (max-width: 160px) {
@@ -337,6 +388,21 @@
 }
 .game-goal-row[data-fit="tight"] .game-goal-progress {
   font-size: 13px;
+}
+/* Two lines inside the line's own 24 px (12 px / 12 px), the progress beside them: a goal too long even at 15 px is
+   whole, never cut with "…" (games audit G3). */
+.game-goal-row[data-fit="wrap"] {
+  gap: 8px;
+  font-size: 12px;
+  line-height: 12px;
+  white-space: normal;
+}
+.game-goal-row[data-fit="wrap"] .game-goal-text {
+  overflow: visible;
+  text-overflow: clip;
+}
+.game-goal-row[data-fit="wrap"] .game-goal-progress {
+  font-size: 12px;
 }
 
 /* Status chips on a live puzzle round read at 15 px (Spotlight's frame paint; Chip variant="status" is 13 px elsewhere). */

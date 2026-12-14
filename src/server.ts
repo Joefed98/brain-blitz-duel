@@ -1,11 +1,24 @@
 import "./lib/error-capture";
 
-import { SENTRY_DSN } from "./config/betaConfig";
+import { betaValue } from "./lib/beta/betaValues";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
 import { withSecurityHeaders } from "./lib/securityHeaders";
 import { CSP_REPORT_PATH, cspReportOnlyHeaders } from "./lib/security/csp";
+import { installServerCrashReporting, reportServerError } from "./lib/serverCrash.server";
+import { HEALTH_PATH, handleHealth } from "./lib/health.server";
+import { serverTaskOf } from "./lib/serverTask";
+import { answerServerTask } from "./lib/serverTaskAnswer";
+
+// Server crash reporting (L2, Dec 2026): sends only while SENTRY_DSN is set (betaConfig.ts or the build's VITE_SENTRY_DSN).
+installServerCrashReporting();
+
+type Ctx = { waitUntil?: (task: Promise<unknown>) => void } | undefined;
+const waitUntilOf = (ctx: unknown) => {
+  const c = ctx as Ctx;
+  return typeof c?.waitUntil === "function" ? c.waitUntil.bind(c) : null;
+};
 
 type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
@@ -24,7 +37,7 @@ async function getServerEntry(): Promise<ServerEntry> {
 
 // h3 swallows in-handler throws into a normal 500 Response with body
 // {"unhandled":true,"message":"HTTPError"} — try/catch alone never fires for those.
-async function normalizeCatastrophicSsrResponse(response: Response): Promise<Response> {
+async function normalizeCatastrophicSsrResponse(response: Response, request: Request, ctx: unknown): Promise<Response> {
   if (response.status < 500) return response;
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) return response;
@@ -32,7 +45,9 @@ async function normalizeCatastrophicSsrResponse(response: Response): Promise<Res
   const body = await response.clone().text();
   if (!isH3SwallowedErrorBody(body)) return response;
 
-  console.error(consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`));
+  const swallowed = consumeLastCapturedError() ?? new Error(`h3 swallowed SSR error: ${body}`);
+  console.error(swallowed);
+  reportServerError(swallowed, "ssr", { url: request.url, waitUntil: waitUntilOf(ctx) });
   return new Response(renderErrorPage(), {
     status: 500,
     headers: { "content-type": "text/html; charset=utf-8" },
@@ -63,7 +78,7 @@ async function withReportOnly(response: Response, request: Request): Promise<Res
   if (response.headers.has("Content-Security-Policy-Report-Only")) return response;
   const extra = await cspReportOnlyHeaders(request.url, {
     supabaseUrl: process.env["SUPABASE_URL"] ?? import.meta.env["VITE_SUPABASE_URL"],
-    sentryDsn: SENTRY_DSN,
+    sentryDsn: betaValue("SENTRY_DSN"),
   }).catch(() => ({}) as Record<string, string>);
   if (Object.keys(extra).length === 0) return response;
   const headers = new Headers(response.headers);
@@ -85,12 +100,18 @@ async function cspReport(request: Request): Promise<Response> {
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
+      // A Cron Trigger task handed over by its own nitro task (speed fix L1, src/lib/serverTask.ts): only the exact
+      // Request object the task made, never anything from outside.
+      const task = serverTaskOf(request);
+      if (task) return await answerServerTask(task);
       if (new URL(request.url).pathname === CSP_REPORT_PATH) return secured(await cspReport(request), request);
+      if (new URL(request.url).pathname === HEALTH_PATH) return secured(await handleHealth(request), request);
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return secured(await normalizeCatastrophicSsrResponse(response), request);
+      return secured(await normalizeCatastrophicSsrResponse(response, request, ctx), request);
     } catch (error) {
       console.error(error);
+      reportServerError(error, "request", { url: request.url, waitUntil: waitUntilOf(ctx) });
       return secured(
         new Response(renderErrorPage(), {
           status: 500,

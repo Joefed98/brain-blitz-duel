@@ -596,7 +596,8 @@ export function AsyncRun({
         ? standings(rivalRows(board.players), board.results, playedThrough, new Map(), board.tie)
         : null;
     const mine = table?.find((row) => row.slot === rivals.roster.mySlot);
-    pingStrip = pings.length ? <FinishedPingStrip pings={pings} looks={looks} lines={2} /> : null;
+    // A puzzle's strip is one line under the timer bar (game-fx.css; the rooms audit's F5); an arcade's two.
+    pingStrip = pings.length ? <FinishedPingStrip pings={pings} looks={looks} lines={isArcadeScreenType(puzzle?.type) ? 2 : 1} /> : null;
     place = `${ordinal(mine?.position ?? 1)} of ${rivals.roster.players.length}`;
   }
   if (ghost) place = `${ghost.name} ${ghost.score}`;

@@ -105,3 +105,18 @@ export async function readCountedPlaySince(client: Db, userId: string, gameId: s
     .limit(1);
   return { data: !error && (data?.length ?? 0) > 0, error };
 }
+
+/**
+ * Claims a sealed practice deal for one answer (L9, Dec 2026; 20261211130000_practice_deal_once.sql): 'first' the
+ * first grade of the deal, 'same' a repeat of the answer it was graded with, 'other' a different answer. Keys are
+ * SHA-256 hex digests (the sealed token's and the answer's), never the token or the answer.
+ */
+export async function claimPracticeDeal(
+  client: Db,
+  dealKey: string,
+  answerKey: string,
+): Promise<Result<"first" | "same" | "other" | null>> {
+  const { data, error } = await client.rpc("practice_claim_deal", { p_deal_key: dealKey, p_answer_key: answerKey });
+  if (error) return { data: null, error };
+  return { data: data === "first" || data === "same" || data === "other" ? data : null, error: null };
+}
