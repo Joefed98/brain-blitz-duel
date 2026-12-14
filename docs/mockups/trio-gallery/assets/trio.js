@@ -16,15 +16,25 @@
   const isTrio = (a, b, c) => { const x = dig(a), y = dig(b), z = dig(c); for (let d = 0; d < dims; d++) if ((x[d] + y[d] + z[d]) % 3) return false; return true; };
   const trios = (t) => { const o = []; for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if (t[a] != null && t[b] != null && t[c] != null && isTrio(t[a], t[b], t[c])) o.push([a, b, c]); return o; };
   let uid = 0;
-  function mark(shape, colour, fill, mono) {
-    const d = PATHS[shape], c = mono || COLS[colour], id = "cp" + ++uid;
+  /* Round 2 (Joe, 14 Dec): crisp marks. Each mark is drawn in real pixels at its own size (viewBox = the pixel box, an even
+     number, placed on whole pixels), strokes are a fixed pixel width that never scales, the corners are mitred, stripes sit on
+     whole pixels, and there is no blur, glow or shadow on any mark. Solid is a fill with a light keyline, hollow a 3 px line,
+     striped a 3 px line with 2 px bars. */
+  const KEY = (c) => `color-mix(in srgb, ${c} 55%, #fff)`;
+  function mark(shape, colour, fill, mono, px) {
+    const d = PATHS[shape], c = mono || COLS[colour], id = "cp" + ++uid, sc = px / 24;
+    const line = (w, col) => `stroke="${col}" stroke-width="${w}" vector-effect="non-scaling-stroke" stroke-linejoin="miter" stroke-miterlimit="6"`;
+    const g = (inner) => `<g transform="scale(${sc})">${inner}</g>`;
     let inner;
-    if (fill === 0) inner = `<path d="${d}" fill="${c}"/>`;
-    else if (fill === 1) inner = `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>`;
-    else inner = `<defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><g clip-path="url(#${id})">${[5, 9, 13, 17, 21].map((y) => `<line x1="0" x2="24" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2.1"/>`).join("")}</g><path d="${d}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linejoin="round"/>`;
-    return `<svg class="m" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
+    if (fill === 0) inner = g(`<path d="${d}" fill="${c}" ${line(1.5, mono ? c : KEY(c))}/>`);
+    else if (fill === 1) inner = g(`<path d="${d}" fill="none" ${line(3, c)}/>`);
+    else {
+      const bars = [0.2, 0.36, 0.52, 0.68, 0.84].map((f) => `<line x1="0" x2="${px}" y1="${Math.round(f * px)}" y2="${Math.round(f * px)}" stroke="${c}" stroke-width="2" shape-rendering="crispEdges"/>`).join("");
+      inner = `<defs><clipPath id="${id}"><path transform="scale(${sc})" d="${d}"/></clipPath></defs><g clip-path="url(#${id})">${bars}</g>` + g(`<path d="${d}" fill="none" ${line(3, c)}/>`);
+    }
+    return `<svg class="m" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" shape-rendering="geometricPrecision" aria-hidden="true">${inner}</svg>`;
   }
-  const faceOf = (card, mono) => { const [sh, co, nu, fi] = dig(card); return Array.from({ length: nu + 1 }, () => mark(sh, co, fi, mono)).join(""); };
+  const faceOf = (card, mono, px) => { const [sh, co, nu, fi] = dig(card); return Array.from({ length: nu + 1 }, () => mark(sh, co, fi, mono, px)).join(""); };
   const tick = '<svg viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
   /* ---- chrome ---- */
@@ -47,20 +57,29 @@
     const cw = (boardW - 2 * gap) / 3, ch = Math.min(cw * 1.25, (ph - 8 - 3 * gap) / 4); // as tall as the height left allows, up to 1.25 times the width
     const mg = 4, row = cw >= ch * 0.98;
     const ms = row ? Math.min((cw * 0.92 - 2 * mg) / 3, ch * 0.6) : Math.min(cw * 0.5, (ch * 0.88 - 2 * mg) / 3);
-    return { cw: Math.floor(cw), ch: Math.floor(ch), gap, mg, ms: Math.floor(ms), row, pw, ph };
+    const ev = (v) => 2 * Math.floor(v / 2); // whole, even pixels, so marks centre on whole pixels
+    return { cw: ev(cw), ch: ev(ch), gap, mg, ms: ev(ms), row, pw, ph };
   }
   function tableHtml(table, L, f = {}) {
     const cls = (i) => [f.sel?.has(i) && "sel", f.found?.has(i) && "found", f.bad?.has(i) && "bad", f.dim?.has(i) && "dim", f.glow?.has(i) && "glow", f.hint?.has(i) && "hint"].filter(Boolean).join(" ");
     let h = `<div class="tbl" ${f.lock ? "data-lock" : ""} style="--cw:${L.cw}px;--ch:${L.ch}px;--gap:${L.gap}px;--mg:${L.mg}px;--ms:${L.ms}px">`;
     table.forEach((c, i) => {
       if (c == null) { h += '<div class="tc empty"></div>'; return; }
-      h += `<div class="tc ${cls(i)}" style="${L.row ? "flex-direction:row" : ""}">${faceOf(c)}${f.bad?.has(i) ? '<span class="xx">×</span>' : ""}${f.found?.has(i) ? `<span class="ck">${tick}</span>` : ""}</div>`;
+      h += `<div class="tc ${cls(i)}" style="${L.row ? "flex-direction:row" : ""}">${faceOf(c, null, L.ms)}${f.bad?.has(i) ? '<span class="xx">×</span>' : ""}${f.found?.has(i) ? `<span class="ck">${tick}</span>` : ""}</div>`;
     });
     return h + "</div>";
   }
+  // the table sits on whole pixels: when the room left over would split into half pixels, 1 px of padding takes the odd one up
+  function put(html, L) {
+    const play = $("play"); play.style.padding = "0";
+    play.innerHTML = html;
+    const bw = 3 * L.cw + 2 * L.gap, bh = 4 * L.ch + 3 * L.gap;
+    play.style.paddingLeft = (play.clientWidth - bw) % 2 ? "1px" : "0";
+    play.style.paddingTop = (play.clientHeight - bh) % 2 ? "1px" : "0";
+  }
   const center = (i, L) => ({ x: (i % 3) * (L.cw + L.gap) + L.cw / 2, y: Math.floor(i / 3) * (L.ch + L.gap) + L.ch / 2 });
-  const firstMark = (card) => faceOf(card).slice(0, faceOf(card).indexOf("</svg>") + 6);
-  const slotsHtml = (cards, bad) => `<div class="slots">${[0, 1, 2].map((i) => (cards[i] != null ? `<div class="sl ${bad ? "bad" : "on"}">${firstMark(cards[i])}</div>` : '<div class="sl"></div>')).join("")}</div>`;
+  const firstMark = (card, px) => { const f = faceOf(card, null, px); return f.slice(0, f.indexOf("</svg>") + 6); };
+  const slotsHtml = (cards, bad) => `<div class="slots">${[0, 1, 2].map((i) => (cards[i] != null ? `<div class="sl ${bad ? "bad" : "on"}">${firstMark(cards[i], bad ? 24 : 28)}</div>` : '<div class="sl"></div>')).join("")}</div>`;
   const dock = (cards, tx, o = {}) => {
     const d = $("dock"); if (o.lock) d.dataset.lock = "1";
     d.innerHTML = `${slotsHtml(cards, o.bad)}<div class="tx"><b>${tx[0]}</b><span>${tx[1]}</span></div>${o.drain != null ? `<div class="drain" style="width:${o.drain}%"></div>` : ""}`;
@@ -75,21 +94,21 @@
     const i = startFrame(), n = foundTo(i);
     header(timeLeft(i)); figure(n);
     const L = layout(), pick = nextClaim(i), t = steps[i].table;
-    $("play").innerHTML = tableHtml(t, L, { sel: new Set([pick[0]]) });
+    put(tableHtml(t, L, { sel: new Set([pick[0]]) }), L);
     dock([t[pick[0]]], ["Pick three cards", "1 of 3 · a wrong claim locks 3 s"]);
   }
   function select() {
     const i = startFrame() - 1, n = foundTo(i);
     header(timeLeft(i)); figure(n);
     const L = layout(), pick = nextClaim(i), t = steps[i].table;
-    $("play").innerHTML = tableHtml(t, L, { sel: new Set(pick) });
+    put(tableHtml(t, L, { sel: new Set(pick) }), L);
     dock(pick.map((x) => t[x]), ["Three picked", "Tap one to put it back"]);
   }
   function found() {
     let i = steps.findIndex((x, k) => k >= startFrame() && x.outcome === "found"); const n = foundTo(i);
     header(timeLeft(i)); figure(n);
     const L = layout(), pick = steps[i].claim, t = steps[i - 1].table, cs = pick.map((x) => center(x, L));
-    $("play").innerHTML = tableHtml(t, L, { found: new Set(pick) }) + "";
+    put(tableHtml(t, L, { found: new Set(pick) }), L);
     const tb = $("play").firstChild; tb.insertAdjacentHTML("beforeend", `<div class="pop" style="left:${Math.round((cs[0].x + cs[2].x) / 2)}px;top:-30px">Trio! +1</div>`);
     dock(pick.map((x) => t[x]), ["Trio!", `${n} of ${goal}${n >= goal ? " · goal reached" : ""}`]);
     $("dock").querySelector(".tx b").style.color = "var(--jz-gold)";
@@ -99,7 +118,7 @@
     header(timeLeft(i) - 6); figure(n);
     const L = layout(), t = steps[i].table;
     let bad = null; outer: for (let a = 0; a < 12; a++) for (let b = a + 1; b < 12; b++) for (let c = b + 1; c < 12; c++) if (!isTrio(t[a], t[b], t[c]) && (a + b + c) % 4 === 0) { bad = [a, b, c]; break outer; }
-    $("play").innerHTML = tableHtml(t, L, { bad: new Set(bad), lock: true });
+    put(tableHtml(t, L, { bad: new Set(bad), lock: true }), L);
     $("play").firstChild.insertAdjacentHTML("beforeend", `<div class="veil"><i style="width:30%"></i></div>`);
     dock(bad.map((x) => t[x]), ["Not a trio · locked", "Cards marked × did not fit"], { lock: true, bad: true, drain: 70 });
   }
@@ -112,7 +131,7 @@
     header(timeLeft(i)); figure(n, { tone: "gold", bonus: n > goal ? `${n - goal} beyond the goal` : "goal reached" });
     const L = layout(), t = steps[i].table;
     const tr = trios(t)[0] || [];
-    $("play").innerHTML = tableHtml(t, L, { sel: new Set(tr.slice(0, 2)) });
+    put(tableHtml(t, L, { sel: new Set(tr.slice(0, 2)) }), L);
     dock(tr.slice(0, 2).map((x) => t[x]), ["Keep going", "Every trio past the goal scores extra"]);
   }
   function win() {
@@ -121,7 +140,7 @@
     header(timeLeft(i), "Goal reached"); figure(n, { tone: "gold", bonus: n > goal ? `${n - goal} beyond the goal` : "goal reached" });
     const L = layout(), cs = pick.map((x) => center(x, L));
     const others = new Set([...Array(12).keys()].filter((k) => t[k] != null && !pick.includes(k)));
-    $("play").innerHTML = tableHtml(t, L, { found: new Set(pick), glow: others });
+    put(tableHtml(t, L, { found: new Set(pick), glow: others }), L);
     $("play").firstChild.insertAdjacentHTML("beforeend", `<svg class="thread" viewBox="0 0 ${L.cw * 3 + L.gap * 2} ${L.ch * 4 + L.gap * 3}"><defs><filter id="gl"><feGaussianBlur stdDeviation="4"/></filter></defs><path d="M${cs.map((c) => `${c.x} ${c.y}`).join(" L")}" fill="none" stroke="#FFD27A" stroke-width="9" opacity=".55" filter="url(#gl)"/><path d="M${cs.map((c) => `${c.x} ${c.y}`).join(" L")}" fill="none" stroke="#FFF3CC" stroke-width="2.4" stroke-linecap="round"/></svg>`);
     const goalAt = steps.filter((x) => x.outcome === "found")[goal - 1].t;
     dock(pick.map((x) => t[x]), ["Goal of " + goal + " reached at " + (goalAt / 1000).toFixed(1) + " s", `${n} trios · ${wrongTo(i)} wrong ${wrongTo(i) === 1 ? "claim" : "claims"}`]);
@@ -132,7 +151,7 @@
     const tr = trios(t)[0] || [];
     header(0); figure(n, { tone: "red" });
     const L = layout(), dim = new Set([...Array(12).keys()].filter((k) => !tr.includes(k)));
-    $("play").innerHTML = tableHtml(t, L, { hint: new Set(tr), dim });
+    put(tableHtml(t, L, { hint: new Set(tr), dim }), L);
     dock(tr.map((x) => t[x]), ["Time’s up", `${goal - n} short of the goal · this trio was still on the table`], { bad: true });
     $("dock").dataset.lock = "1";
   }
@@ -164,7 +183,7 @@
     header(60, "Colour-blind check"); $("fig").innerHTML = `<div class="row"><span class="k" style="margin:0">One colour: the shape, the fill and the count still tell every card apart</span></div>`;
     $("play").style.alignItems = "stretch";
     const L = { ms: 38 }; let h = `<div class="panel"><div class="legend"><div class="lh">Solid · Hollow · Striped</div>`;
-    [0, 1, 2].forEach((sh) => [0, 1, 2].forEach((fi) => { h += `<div class="tc" style="--cw:104px;--ch:92px;--ms:44px;--mg:4px;height:92px;flex-direction:row;color:#DDE4F5">${mark(sh, 0, fi, "#DDE4F5")}${fi === 0 ? mark(sh, 0, fi, "#DDE4F5") : ""}</div>`; }));
+    [0, 1, 2].forEach((sh) => [0, 1, 2].forEach((fi) => { h += `<div class="tc" style="--cw:104px;--ch:92px;--ms:44px;--mg:4px;height:92px;flex-direction:row;color:#DDE4F5">${mark(sh, 0, fi, "#DDE4F5", 44)}${fi === 0 ? mark(sh, 0, fi, "#DDE4F5", 44) : ""}</div>`; }));
     h += `<div class="lh">Bolt · Wedge · Crest, one or two in a card, up to three</div></div></div>`;
     $("play").innerHTML = h; $("dock").style.display = "none";
   }

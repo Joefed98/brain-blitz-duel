@@ -104,7 +104,7 @@ img{display:block;border-radius:14px;box-shadow:0 0 0 1.5px #223058}
 <h1>${game === "snap" ? "Snap" : "Trio"} <b>·</b> gallery round</h1>
 <p>${game === "snap" ? "Cards are the real deal for seed 10003 (the first half's generateSnap) and the real great-player run; the pictures are the mockup, and today's stage is the first half's real Snap stage, unregistered, drawn in the app's game frame." : "Tables are the real deals for seed 10003 (the first half's generateTrio) and the real kit runs; the pictures are the mockup, and today's stage is the first half's real Trio stage, unregistered, drawn in the app's game frame. Trio has Easy and Normal only, so Normal stands for Expert."} Rules, deal and scoring are unchanged.</p>
 ${body}</body></html>`);
-const sp = await browser.newPage({ viewport: { width: 1860, height: 900 }, deviceScaleFactor: 1 });
+const sp = await browser.newPage({ viewport: { width: 1860, height: 900 }, deviceScaleFactor: game === "trio" ? 2 : 1 }); // Trio's sheet at 2x, so the marks stay crisp
 await sp.goto(`${base}/${dir}/sheet.html`);
 await sp.waitForLoadState("networkidle");
 await sp.waitForTimeout(500);

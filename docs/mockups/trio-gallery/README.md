@@ -29,3 +29,12 @@ only, the same card ids, so no rule or deal change. The `legend` screen shows al
 
 Trio has Easy and Normal only, so Normal stands for Expert. Real first-half behaviour the pictures show: Easy's 27-card deck is
 used up after the fifth claim, so its tables thin out toward the end (drawn as dashed empty slots).
+
+## Round 2 (Joe, 14 Dec 2026): sharper shape icons
+
+Only the marks changed; every screen, size, colour and finish is round 1's. Each bolt, wedge and crest is now drawn in real pixels
+at its own size on whole pixels (cards and marks are even sizes, and the table takes 1 px of padding when the room left over
+would split into half pixels): fixed pixel strokes that never scale (`vector-effect: non-scaling-stroke`), mitred corners, stripes
+on whole pixels, and no blur, glow or shadow on any mark. Solid is a fill with a light keyline, hollow a 3 px line, striped a 3 px
+line with 2 px bars, so the three stay clearly distinct, and the one-colour `legend` screen still tells all nine cards apart. The
+contact sheet is now drawn at 2x. Redraw: `node docs/mockups/trio-gallery/tools/shoot.mjs`.
