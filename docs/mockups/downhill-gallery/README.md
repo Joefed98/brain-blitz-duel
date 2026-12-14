@@ -23,7 +23,7 @@ Everything from round 4 stays but the two finishes' framing, display only.
   timing board read the right way round (both now have a face looking down the hill). He comes under the arch towards
   us at 65 km/h, hockey-stops 13 m past it in a spray of snow, a little to the left so his raised poles stay clear of
   the banner, turns three-quarters to us and throws both arms up in a V with the poles (a new `victory` pose). He is
-  16.1 % / 16.4 % of the width (375 / 390), and **UNDER PAR** sits on its dark plate below him. The netting and the
+  16.4 % / 16.1 % of the width (375 / 390), and **UNDER PAR** sits on its dark plate below him. The netting and the
   crowd now carry on 34 m down the run-out past the arch (300 spectators, were 170), so both sides are lined to the
   lamps; the slope with his tracks and the spray fill the screen to the bottom.
 - **LOSS:** the same rule. The camera behind him comes in closer (4.6 m on tall phones, 5.6 m on the 375×667, was 6.4)
