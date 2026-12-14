@@ -1,5 +1,5 @@
 // title: Mosaic (mockup)
-// Mosaic (nonogram), round 2: today's green glazed tiles and cream wells, the board growing with the level; a filled
+// Mosaic (nonogram), round 2 (round 3: grown to the width): today's green glazed tiles and cream wells, the board growing with the level; a filled
 // tile stands proud and glossy over a flat sunken well (Joe: tell them apart at a glance), a crossed-out well carries a
 // bold brick-red ×, and a line that matches its numbers dims its clue. The
 // solution is a small picture per level that fills in full colour on a win.
@@ -58,12 +58,19 @@ function board(state, t, w, hgt) {
   }
   if (win) for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) mark[y][x] = sol[y][x] ? 1 : 2;
 
-  // sizes: clue fonts fixed, the cell is the largest that fits
-  const clueFs = 15, cw = 14.5, ch = 17;
-  const leftW = maxRC * cw + 10, topH = maxCC * ch + 8;
-  const c = Math.floor(clamp(Math.min((w - 16 - leftW) / cols, (hgt - 16 - topH) / rows), 24, 160));
+  // sizes (round 3, Joe: the board sat small): the row-clue gutter only as wide as its clues, the side margins trimmed
+  // to the frame's own 5 px, and the clue numbers grown with the tiles (15 → 22 px), so the tiles take every pixel of
+  // width a square tile can.
+  const fitFs = (fs) => {
+    const cw = fs * 0.95, ch = fs * 1.13, leftW = maxRC * cw + 8, topH = maxCC * ch + 8;
+    const c = Math.floor(clamp(Math.min((w - 6 - leftW) / cols, (hgt - 12 - topH) / rows), 24, 160));
+    return { fs, cw, ch, leftW, topH, c };
+  };
+  let F = fitFs(15);
+  for (let fs = 22; fs > 15; fs--) { const k = fitFs(fs); if (fs <= k.c * 0.34) { F = k; break; } }
+  const clueFs = F.fs, cw = F.cw, ch = F.ch, leftW = F.leftW, topH = F.topH, c = F.c;
   const gw = cols * c, gh = rows * c;
-  const bw = leftW + gw + 8, bh = topH + gh + 8;
+  const bw = leftW + gw + 6, bh = topH + gh + 8;
   const ox = leftW, oy = topH;
   const defs = s("defs", {},
     s("linearGradient", { id: "well", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#d9d2c1" }), s("stop", { offset: 1, "stop-color": "#ece6d8" })),

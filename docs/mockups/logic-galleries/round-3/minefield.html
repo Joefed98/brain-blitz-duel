@@ -384,14 +384,14 @@ function mineIcon(cx, cy, c, op = 1) {
   );
 }
 // a crater where a mine was hit: the square blown open, a scorched bowl with a jagged rim, the spent mine in it
-function crater(px, py, c, seed) {
-  const r = rng(seed), cx = px + c / 2, cy = py + c / 2;
+function crater(px, py, c, seed, ch = c) {
+  const r = rng(seed), cx = px + c / 2, cy = py + ch / 2;
   const pts = [], cracks = [];
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, rr = c * (i % 2 ? 0.34 : 0.44) * (0.92 + r() * 0.14); pts.push(`${cx + Math.cos(a) * rr},${cy + Math.sin(a) * rr}`); }
   for (let i = 0; i < 4; i++) { const a = r() * Math.PI * 2; cracks.push(`M${cx + Math.cos(a) * c * 0.4} ${cy + Math.sin(a) * c * 0.4}L${cx + Math.cos(a + 0.2) * c * 0.5} ${cy + Math.sin(a + 0.2) * c * 0.5}`); }
   const k = c * 0.08;
   return s("g", {},
-    s("rect", { x: px + 1, y: py + 1, width: c - 2, height: c - 2, rx: 3, fill: "url(#scorch)" }),
+    s("rect", { x: px + 1, y: py + 1, width: c - 2, height: ch - 2, rx: 3, fill: "url(#scorch)" }),
     s("path", { d: cracks.join(""), stroke: "#1a0a0a", "stroke-width": 1.3, "stroke-linecap": "round" }),
     s("polygon", { points: pts.join(" "), fill: "url(#bowl)", stroke: "#ff8a3d", "stroke-width": 1.6, "stroke-linejoin": "round" }),
     // the spent mine: blackened iron with its cross, a last ember
@@ -425,7 +425,10 @@ function board(state, t, w, hgt) {
   }
   const rim = 6;
   const c = cellFor(cols, rows, w, hgt, { pad: 1, max: 60, min: 20, extraW: 2 * rim, extraH: 2 * rim });
-  const bw = cols * c + 2 * rim, bh = rows * c + 2 * rim;
+  // round 3 (Joe): no empty band above Reveal / Flag. A width-limited board takes taller squares, up to 1.25×,
+  // until it reaches 8 px from the controls.
+  const ch = Math.max(c, Math.min(Math.floor(c * 1.25), Math.floor((hgt - 8 - 2 * rim - 3) / rows)));
+  const bw = cols * c + 2 * rim, bh = rows * ch + 2 * rim;
   const ox = rim, oy = rim;
   const defs = s("defs", {},
     s("linearGradient", { id: "cover", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#FFFDF6" }), s("stop", { offset: 0.55, "stop-color": "#EEE9DD" }), s("stop", { offset: 1, "stop-color": "#DCD5C5" })),
@@ -443,19 +446,19 @@ function board(state, t, w, hgt) {
     s("rect", { x: 0, y: 3, width: bw, height: bh - 3, rx: 14, fill: "rgb(0 0 0 / 0.45)" }),
     s("rect", { x: 0, y: 0, width: bw, height: bh - 3, rx: 14, fill: "url(#frame)" }),
     s("rect", { x: 1, y: 1, width: bw - 2, height: bh - 5, rx: 13, fill: "none", stroke: "rgb(190 240 230 / 0.28)" }),
-    s("rect", { x: ox - 1, y: oy - 1, width: cols * c + 2, height: rows * c + 2, rx: 4, fill: "#0C2826" }),
+    s("rect", { x: ox - 1, y: oy - 1, width: cols * c + 2, height: rows * ch + 2, rx: 4, fill: "#0C2826" }),
   );
   for (const [sx, sy] of [[5, 5], [bw - 5, 5], [5, bh - 8], [bw - 5, bh - 8]]) g.append(s("circle", { cx: sx, cy: sy, r: 2.2, fill: "#9FC9C1", stroke: "#0F2A27", "stroke-width": 0.8 }));
   const fs = Math.max(12, c * 0.64);
   const showAt = (x, y) => 0.15 + (Math.hypot(x - cols / 2, y - rows / 2) / Math.hypot(cols / 2, rows / 2)) * 0.6;
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const px = ox + x * c, py = oy + y * c, cx = px + c / 2, cy = py + c / 2;
-    if (isHit(x, y)) { g.append(crater(px, py, c, x * 31 + y)); continue; }
+    const px = ox + x * c, py = oy + y * ch, cx = px + c / 2, cy = py + ch / 2;
+    if (isHit(x, y)) { g.append(crater(px, py, c, x * 31 + y, ch)); continue; }
     if (F.open[y][x]) {
       // revealed: sunk into the slate, shadow along the top, a faint foot
-      g.append(s("rect", { x: px + 1, y: py + 1, width: c - 2, height: c - 2, rx: 3, fill: "url(#open)" }));
+      g.append(s("rect", { x: px + 1, y: py + 1, width: c - 2, height: ch - 2, rx: 3, fill: "url(#open)" }));
       g.append(s("rect", { x: px + 1, y: py + 1, width: c - 2, height: Math.max(2, c * 0.08), rx: 2, fill: "rgb(0 0 0 / 0.45)" }));
-      g.append(s("rect", { x: px + 2, y: py + c - 2.5, width: c - 4, height: 1, fill: "#33406A", opacity: 0.8 }));
+      g.append(s("rect", { x: px + 2, y: py + ch - 2.5, width: c - 4, height: 1, fill: "#33406A", opacity: 0.8 }));
       const v = F.num[y][x];
       if (v > 0) {
         g.append(s("text", { x: cx, y: cy + fs * 0.36 + 1, "font-size": fs, "font-weight": 900, "text-anchor": "middle", fill: "rgb(0 0 0 / 0.7)" }, v));
@@ -464,10 +467,10 @@ function board(state, t, w, hgt) {
       continue;
     }
     // covered: today's cream square, raised, lit from above, a ledge below
-    g.append(s("rect", { x: px + 1, y: py + 1.5, width: c - 2, height: c - 2, rx: 4, fill: "#A9A291" }));
-    g.append(s("rect", { x: px + 1, y: py + 1, width: c - 2, height: c - 3.5, rx: 4, fill: "url(#cover)" }));
+    g.append(s("rect", { x: px + 1, y: py + 1.5, width: c - 2, height: ch - 2, rx: 4, fill: "#A9A291" }));
+    g.append(s("rect", { x: px + 1, y: py + 1, width: c - 2, height: ch - 3.5, rx: 4, fill: "url(#cover)" }));
     g.append(s("rect", { x: px + 2.5, y: py + 2, width: c - 5, height: 1.4, rx: 0.7, fill: "#fff" }));
-    g.append(s("rect", { x: px + 3, y: py + 3, width: c - 6, height: c * 0.36, rx: 3, fill: "#fff", opacity: 0.35 }));
+    g.append(s("rect", { x: px + 3, y: py + 3, width: c - 6, height: ch * 0.36, rx: 3, fill: "#fff", opacity: 0.35 }));
     const flagged = F.flag[y][x] || (wrongFlag && wrongFlag[0] === x && wrongFlag[1] === y);
     const mineShown = loss && F.mine[y][x] && t >= showAt(x, y);
     if (flagged) {
@@ -475,19 +478,19 @@ function board(state, t, w, hgt) {
       g.append(flagIcon(cx, cy - 1, c, gold));
       if (loss && t >= 0.9) {
         if (F.mine[y][x]) g.append(s("circle", { cx, cy: cy - 1, r: c * 0.41, fill: "none", stroke: "#F2C75C", "stroke-width": Math.max(2, c / 13) }));
-        else g.append(s("path", { d: `M${px + c * 0.18} ${py + c * 0.18}L${px + c * 0.82} ${py + c * 0.78}`, stroke: "#c8243c", "stroke-width": Math.max(2.5, c / 11), "stroke-linecap": "round" }));
+        else g.append(s("path", { d: `M${px + c * 0.18} ${py + ch * 0.18}L${px + c * 0.82} ${py + ch * 0.78}`, stroke: "#c8243c", "stroke-width": Math.max(2.5, c / 11), "stroke-linecap": "round" }));
       }
     } else if (mineShown) {
       g.append(mineIcon(cx, cy - 1, c, 0.92));
     }
   }
   // a soft lamp from above across the whole field
-  g.append(s("rect", { x: ox, y: oy, width: cols * c, height: rows * c, fill: "url(#lamp)", "pointer-events": "none" }));
+  g.append(s("rect", { x: ox, y: oy, width: cols * c, height: rows * ch, fill: "url(#lamp)", "pointer-events": "none" }));
   // win: the flags turn gold in a sweep, sparkles across the cleared field
   if (win) {
     const r = rng(77);
     for (let i = 0; i < 26; i++) {
-      const x = ox + 6 + r() * (cols * c - 12), y = oy + 6 + r() * (rows * c - 12), at = r() * 1.1;
+      const x = ox + 6 + r() * (cols * c - 12), y = oy + 6 + r() * (rows * ch - 12), at = r() * 1.1;
       const k = Math.sin(Math.PI * clamp((t - at) / 0.5, 0, 1));
       if (k <= 0 && t < 2) continue;
       const sz = (t >= 2 ? 0.45 : k) * c * 0.28;

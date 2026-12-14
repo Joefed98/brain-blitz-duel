@@ -1,6 +1,8 @@
 // title: Shikaku (mockup)
 // Shikaku, round 2: today's grid of pale squares filling the width (Joe: round 1's felt went too far); each rectangle
 // you draw is laid on it as a card, its size the card's index.
+// Round 3 (Joe: boards sat small): a landscape board is laid the long way up when that gives bigger squares (Easy 10 × 7
+// shows as 7 wide × 10 tall). It is the same puzzle turned 90°: display only, no new stamp.
 // Easy 10 × 7, Normal 10 × 11, Hard 10 × 13, Expert 10 × 15 (instructions.ts). Puzzles are drawn from a seeded
 // rectangle split (uniqueness not checked: mockup boards).
 const LV = { easy: { rows: 7, seed: 11, maxA: 8 }, normal: { rows: 11, seed: 23, maxA: 10 }, hard: { rows: 13, seed: 37, maxA: 12 }, expert: { rows: 15, seed: 41, maxA: 14 } };
@@ -81,11 +83,16 @@ function clue(q, c, ox, oy) {
 
 function table(state, t, w, hgt) {
   const L = LV[state] || LV.normal;
-  const rows = L.rows;
-  const rects = split(rows, L.seed, L.maxA);
+  let rows = L.rows;
   const rim = 6;
-  const c = cellFor(COLS, rows, w, hgt, { pad: 6, extraW: 2 * rim, extraH: 2 * rim });
-  const bw = COLS * c + 2 * rim, bh = rows * c + 2 * rim;
+  const fit = (a, b) => cellFor(a, b, w, hgt, { pad: 6, extraW: 2 * rim, extraH: 2 * rim });
+  const turn = fit(rows, COLS) > fit(COLS, rows);
+  // the same rectangles, turned 90° when that gives bigger squares; the deal's own order kept for what is placed
+  const rects = split(rows, L.seed, L.maxA).map((q) => ({ ...q, k: q.y * COLS + q.x, ...(turn ? { x: q.y, y: q.x, w: q.h, h: q.w, cx: q.cy, cy: q.cx } : {}) }));
+  const cols = turn ? rows : COLS;
+  if (turn) rows = COLS;
+  const c = fit(cols, rows);
+  const bw = cols * c + 2 * rim, bh = rows * c + 2 * rim;
   const ox = rim, oy = rim;
   const defs = s("defs", {},
     s("linearGradient", { id: "sq", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#f7f9fd" }), s("stop", { offset: "1", "stop-color": "#dfe5f0" })),
@@ -101,18 +108,18 @@ function table(state, t, w, hgt) {
     s("rect", { x: 0.75, y: 0.75, width: bw - 1.5, height: bh - 1.5, rx: 9.5, fill: "none", stroke: "color-mix(in srgb, var(--category-logic) 45%, transparent)", "stroke-width": 1.5 }),
   );
   const gap = Math.max(2, Math.round(c * 0.07));
-  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const X = ox + x * c + gap / 2, Y = oy + y * c + gap / 2, S = c - gap;
     g.append(
       s("rect", { x: X, y: Y + 1.2, width: S, height: S, rx: 3, fill: "#8d98b3" }),
       s("rect", { x: X, y: Y, width: S, height: S, rx: 3, fill: "url(#sq)" }),
     );
   }
-  g.append(s("rect", { x: ox, y: oy, width: COLS * c, height: rows * c, fill: "url(#lamp)", "pointer-events": "none" }));
+  g.append(s("rect", { x: ox, y: oy, width: cols * c, height: rows * c, fill: "url(#lamp)", "pointer-events": "none" }));
 
   const win = state === "win", loss = state === "loss";
   const placed = win || loss ? rects.length : Math.round(rects.length * ({ easy: 0.5, normal: 0.45, hard: 0.4, expert: 0.35 }[state] ?? 0.45));
-  const order = rects.map((q, i) => i).sort((a, b) => rects[a].y - rects[b].y || rects[a].x - rects[b].x);
+  const order = rects.map((q, i) => i).sort((a, b) => rects[a].k - rects[b].k);
   const down = new Set(order.slice(0, placed));
   if (loss) for (const k of order.slice(-Math.ceil(rects.length * 0.3))) down.delete(k);
   const wrongOne = loss ? order[Math.floor(order.length * 0.3)] : -1;
