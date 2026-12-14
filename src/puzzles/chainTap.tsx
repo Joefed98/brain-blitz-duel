@@ -268,7 +268,7 @@ function RealChain({ links, total, broken, won }: { links: number; total: number
  */
 function RuleStrip({ cycle, active, compact, highlight = false, reversed = false }: { cycle: ChainRuleItem[]; active: number; compact?: boolean; highlight?: boolean; reversed?: boolean }) {
   const long = cycle.length > 3;
-  const size = compact ? 24 : long ? 28 : 32;
+  const size = compact ? 24 : long ? 30 : 34;
   const arrow = reversed ? "←" : "→";
   return (
     <div data-chain-preview={long ? "five" : "three"} data-chain-reversed={reversed ? "" : undefined} className={`flex shrink-0 items-center justify-center ${long ? "gap-1" : "gap-1.5"} rounded-md transition-colors duration-150 motion-reduce:transition-none ${highlight ? "bg-primary/20 ring-2 ring-primary" : reversed ? "bg-warn/15 ring-2 ring-warn" : "bg-transparent"}`} aria-label={long ? (reversed ? "Link preview, reversed" : "Link preview") : "Repeating rule"}>
@@ -276,10 +276,10 @@ function RuleStrip({ cycle, active, compact, highlight = false, reversed = false
         <span key={`${item.shape}-${item.colour}`} className={`flex items-center ${long ? "gap-1" : "gap-1.5"}`}>
           {reversed && index > 0 && <span className="font-mono text-xs text-warn">{arrow}</span>}
           <span
-            className={`flex items-center justify-center rounded-md border-2 transition-transform ${
-              index === active ? `scale-110 ${reversed ? "border-warn" : "border-primary"}` : "border-transparent opacity-60"
+            className={`chain-rule-slot flex items-center justify-center rounded-full border-2 transition-transform ${
+              index === active ? `is-now ${reversed ? "border-warn" : "border-primary"}` : "border-transparent"
             }`}
-            style={{ width: size + 6, height: size + 6 }}
+            style={{ width: size + 12, height: size + 12 }}
           >
             <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} />
           </span>
@@ -616,22 +616,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
       data-polish="chain"
       data-chain-art=""
       style={CHAIN_ART_STYLE}
-      data-stage-column="1.5" className={`relative flex min-h-0 flex-1 flex-col gap-1.5 rounded-xl pt-3 transition-colors duration-500 ${
-        tier === 2 ? "bg-warn/10" : tier === 1 ? "bg-primary/10" : ""
-      }`}
+      data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col gap-1.5 pt-3"
     >
       <ChainDefs />
-      <RuleStrip cycle={cycle} active={chainCycleIndex(data, links)} highlight={cycleHighlight && !reversed} reversed={reversed} />
-      {(reverseSoon || reversed) && (
-        <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className={`chain-reverse-tag mx-auto shrink-0 rounded-full px-3 py-0.5 text-center font-display text-sm font-black tracking-wide ${reversed ? "is-on" : ""}`}>
-          {reversed ? "Reverse: last to first" : `Reverse after link ${reverseNext ?? CHAIN_REVERSE_AT}`}
-        </p>
-      )}
-      <p data-figure-twin="" className="relative shrink-0 text-center font-mono text-3xl font-bold leading-none tabular-nums">
-        <span key={links} className={`inline-block ${links > 0 ? "animate-scale-in" : ""} text-primary`}>
+      <p data-figure-twin="" className="chain-fig relative shrink-0">
+        <span key={links} className={`chain-fig-num inline-block ${links > 0 ? "animate-scale-in" : ""}`}>
           {links}
         </span>
-        <span className="text-muted-foreground"> / {rules.length}</span>
+        <span className="chain-fig-unit">of {rules.length} links</span>
         {depth ? (
           <span className="absolute inset-y-0 right-1 flex items-center">
             <MilestonePips reached={milestones} />
@@ -658,6 +650,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
           </div>
         )}
       </div>
+      <RuleStrip cycle={cycle} active={chainCycleIndex(data, links)} highlight={cycleHighlight && !reversed} reversed={reversed} />
+      {(reverseSoon || reversed) && (
+        <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className={`chain-reverse-tag mx-auto shrink-0 rounded-full px-3 py-0.5 text-center font-display text-sm font-black tracking-wide ${reversed ? "is-on" : ""}`}>
+          {reversed ? "Reverse: last to first" : `Reverse after link ${reverseNext ?? CHAIN_REVERSE_AT}`}
+        </p>
+      )}
       <div ref={arenaRef} data-play-area data-game-arena="tall" className={`relative min-h-0 w-full flex-1 ${broken ? "animate-shake" : ""}`}>
         <ChainLine nodes={board} path={path} broken={broken} />
         {board.map((node, index) => {
