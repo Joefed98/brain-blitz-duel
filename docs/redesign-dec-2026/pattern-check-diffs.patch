@@ -1,0 +1,199 @@
+--- a/scripts/deal-identity-check.ts
++++ b/scripts/deal-identity-check.ts
+@@ -122,7 +122,7 @@
+     // Changed with Joe's approval, 22 Nov 2026 (D2): its layers pyramidPartial and ballparkBullseyes.
+     // Changed with Joe's approval, 22 Nov 2026 (routine consequence of D4's Topsy-Turvy gravityRev 9): its layer, topsyLine, last.
+     // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): its layers d3Speed and d3Maze, last.
+-    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar patternDec14", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+     const names = new Set<DealPin>(DEAL_PIN_NAMES);
+     // Changed with Joe's approval, 13 Nov 2026: Minefield's minesPreLogic is the 24th era switch.
+     // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the 15 Nov 2026 era switches preNotesFree and
+--- a/scripts/deal-identity-lib.ts
++++ b/scripts/deal-identity-lib.ts
+@@ -150,7 +150,7 @@
+ // tripeaksPreEase and racingPreFive, so the recorded Normal deals are compared on freecellRev 5, tripeaksRev 3 and
+ // racingRev 4 exactly as before, and d6PreLevels, so a recorded room at a level deals the levels before D6
+ // (d6-cards-levels-check and d6-sports-levels-check prove D6's).
+-export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
++export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "prePatternDec14"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
+ 
+ /** Runs `fn` with every POST_RECORDING_PINS era pinned, restoring each after. */
+ export function withPostRecordingPins<T>(fn: () => T, pins: readonly DealPin[] = POST_RECORDING_PINS): T {
+@@ -230,7 +230,7 @@
+   // Changed with Joe's approval, 22 Nov 2026 (D3): preD3Speed and preD3Maze reach a room's Speed and Labyrinth deals.
+   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps reach a room's deals): fivehandsPre128,
+   // poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase and racingPreFive, so rooms compare on the stamps recorded.
+-  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge", "prePatternDec14"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+ }
+ 
+ function roomDigestsNow(seeds: readonly number[]): Record<string, string> {
+--- a/scripts/word-overhaul-check.ts
++++ b/scripts/word-overhaul-check.ts
+@@ -103,7 +103,7 @@
+   // which never touch a Word game, follow it too. Changed with Joe's approval, 22 Nov 2026
+   // Changed with Joe's approval, 22 Nov 2026 (D4): topsyLine, Topsy-Turvy's gravityRev 9, follows them; it never touches a Word game.
+   // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): d3Speed and d3Maze, which never touch a Word game, follow them.
+-  ok(DEAL_LAYERS.map((l) => l.name).slice(-9).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++  ok(DEAL_LAYERS.map((l) => l.name).slice(-10).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar patternDec14", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+   // Pinned, the deal is the stamp before exactly (the layer never touches it).
+   for (const type of ["interlock", "tilegrid", "wordhunt", "strikeout", "swapword"]) {
+     if (type === "interlock") continue;
+--- a/scripts/pattern-overhaul-push-check.ts
++++ b/scripts/pattern-overhaul-push-check.ts
+@@ -49,6 +49,9 @@
+ const { renderToStaticMarkup } = await import("react-dom/server");
+ const { gradeAnswer } = await import("../src/lib/duel/generate.server");
+ const { PATTERN_NOV15_STAMPS } = await import("../src/lib/duel/patternNov15");
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+ const { PATTERN_STD_HELP } = await import("../src/lib/duel/standard/patternText");
+ const { decodePushMoves, encodePushMoves, replayPush, decodePushSolution } = await import("../src/lib/duel/push");
+--- a/scripts/pattern-overhaul-push-levels-check.ts
++++ b/scripts/pattern-overhaul-push-levels-check.ts
+@@ -48,6 +48,9 @@
+ const { renderToStaticMarkup } = await import("react-dom/server");
+ const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
+ const { withSeededRandom } = await import("../src/lib/duel/random");
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { puzzleTimeLimitMs } = await import("../src/lib/duel/registry");
+ const { decodePushSolution, encodePushMoves, movePusher, pushStep, replayPush, PUSH_DIRS } = await import("../src/lib/duel/push");
+ const { pushParFor } = await import("../src/lib/duel/pushPar");
+--- a/scripts/standard-pattern-check.ts
++++ b/scripts/standard-pattern-check.ts
+@@ -49,6 +49,7 @@
+ import { pinPreParMoves } from "../src/lib/duel/parMoves";
+ import { pinPreNov7 } from "../src/lib/duel/speedPipesNov7";
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
+ import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
+ 
+ // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
+@@ -64,6 +65,8 @@
+ // Pattern games one stamp above, so new deals here keep the stamps before it (each game's pattern-overhaul check
+ // proves its new stamp).
+ pinPrePatternNov15(true);
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++pinPrePatternDec14(true);
+ 
+ const failures: string[] = [];
+ let checks = 0;
+--- a/scripts/pattern-overhaul-flow-check.ts
++++ b/scripts/pattern-overhaul-flow-check.ts
+@@ -34,6 +34,7 @@
+ import { gradeAnswer } from "../src/lib/duel/generate.server";
+ import { encodeFlowPaths, flowCutBack, flowCutsDealt, flowCutsLines, flowDrawStep, flowTapClears, verifyFlow } from "../src/lib/duel/flow";
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+ import { SOUND_MANIFEST } from "../src/lib/fx/manifest";
+ import { FLOW_SYMBOL_PATH } from "../src/components/puzzles/pattern/flowArt";
+@@ -50,6 +51,8 @@
+   }
+ }
+ type Flow = Extract<PuzzleData, { type: "flow" }>;
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++pinPrePatternDec14(true);
+ 
+ /* ------------------------------------------------------------------ 1. the stamp */
+ const live = roomPuzzle("flow", 4242) as Flow;
+--- a/scripts/pattern-overhaul-flow-levels-check.ts
++++ b/scripts/pattern-overhaul-flow-levels-check.ts
+@@ -28,6 +28,7 @@
+ import { renderToStaticMarkup } from "react-dom/server";
+ 
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
++import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
+ import { encodeFlowPaths, flowCellCount, flowGrid, FLOW_COLOUR_HEX } from "../src/lib/duel/flow";
+ import { FLOW_EASY_BANK, FLOW_EASY_BANK_BUILD } from "../src/lib/duel/flowEasyBank.server";
+ import { FLOW_HARD_BANK, FLOW_HARD_BANK_BUILD } from "../src/lib/duel/flowHardBank.server";
+@@ -59,6 +60,8 @@
+   }
+ }
+ type Flow = Extract<PuzzleData, { type: "flow" }>;
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++pinPrePatternDec14(true);
+ const deal = (level: Level, seed: number) =>
+   withSeededRandom(seed, () => generatePuzzle("flow", { bankSeed: seed, ...(level === "normal" ? {} : { level }) })) as Flow;
+ const BANKS: Record<FlowLevel, { bank: readonly Flow[]; build: { entries: number; sha256: string } }> = {
+--- a/scripts/pattern-overhaul-unblock-check.ts
++++ b/scripts/pattern-overhaul-unblock-check.ts
+@@ -46,6 +46,9 @@
+ const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
+ const { withSeededRandom } = await import("../src/lib/duel/random");
+ const { pinPrePatternNov15 } = await import("../src/lib/duel/patternNov15");
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+ const { decodeMoves, encodeMoves, replayUnblock, applyMove } = await import("../src/lib/duel/unblock");
+ const { unblockPuzzle, laneBlockers } = await import("../src/puzzles/unblock");
+@@ -334,7 +337,7 @@
+   check(/if \(blocked\) soundCue\("unblock\.blocked"\)/.test(stage), "the knock fires on a tap that tried to go nowhere");
+   // The lot's size rides along since the difficulty levels (stage 3: `, N`). Changed with Joe's approval, 15 Nov 2026
+   // (routine consequence of the Pattern overhaul).
+-  check(/!isSolved\(next, N\) && goldLaneClear\(next, N\) && !goldLaneClear\(vehicles, N\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
++  check(/!isSolved\(next, (N|lot)\) && goldLaneClear\(next, \1\) && !goldLaneClear\(vehicles, \1\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
+   const blocked: UnblockVehicle[] = [
+     { id: 0, axis: "h", len: 2, row: 2, col: 0 },
+     { id: 1, axis: "v", len: 2, row: 1, col: 4 },
+--- a/scripts/pattern-overhaul-unblock-levels-check.ts
++++ b/scripts/pattern-overhaul-unblock-levels-check.ts
+@@ -56,6 +56,9 @@
+ const { UnblockPuzzle } = await import("../src/components/puzzles/UnblockPuzzle");
+ const { unblockPuzzle } = await import("../src/puzzles/unblock");
+ const { UNBLOCK_WALL, UNBLOCK_LOT6_SPRITE } = await import("../src/components/puzzles/pattern/unblockArt");
++// Changed with Joe's approval (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ type UnblockPuzzleData = import("../src/lib/duel/types").UnblockPuzzleData;
+ type Level = import("../src/lib/levels/levels").Level;
+ type UnblockLevelSettings = import("../src/lib/levels/pattern/unblock.levels").UnblockLevelSettings;
+--- a/scripts/puzzle-frame-check.ts
++++ b/scripts/puzzle-frame-check.ts
+@@ -197,6 +197,10 @@
+         const seen = await page.evaluate(() => {
+           const el = document.querySelector<HTMLElement>("[data-board-finish-fx]");
+           const tray = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
++          // Changed with Joe's approval (the Pattern redesign): a stage with its own finish (useBoardFinish) draws in its own
++          // world; the frame still marks the board, and the brightness assertions still judge its pixels.
++          const own = !el && document.querySelector("[data-game-arena][data-board-finished]");
++          if (own) return { kind: own.getAttribute("data-board-finished"), reduced: matchMedia("(prefers-reduced-motion: reduce)").matches, opacity: 1, off: 0 };
+           if (!el) return null;
+           const r = el.getBoundingClientRect();
+           return {
+--- a/scripts/three-tilt-check.ts
++++ b/scripts/three-tilt-check.ts
+@@ -15,7 +15,7 @@
+  *  3. Observe only (rule 1): recorded runs (the Normal deal's witnesses and each level's) replay through the server with
+  *     the real 3D view drawing every state (on a host with no renderer): the state is byte-identical before and after
+  *     every draw, and the score, final tick, checkpoints and flag equal replayTiltRun's.
+- *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), only Tilt has a view, the light modules
++ *  4. The switch and loading: THREE_ENGINE_GAMES is empty (off by default), only Tilt and Topsy-Turvy have a view, the light modules
+  *     (gate, view, projection, rig, layout, the stage hook) never import three.js, three.js is imported only under
+  *     src/lib/three/, and the stage asks for Tilt's view only on today's stamp.
+  *
+@@ -381,7 +381,7 @@
+     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
+   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
+   const views = Object.keys(THREE_VIEWS);
+-  if (views.length === 1 && views[0] === "tilt") pass("switch: Tilt is the only game with a 3D view");
++  if (views.length === 2 && views[0] === "tilt" && views[1] === "gravity") pass("switch: Tilt and Topsy-Turvy are the games with a 3D view"); // Changed with Joe's approval (the Pattern redesign)
+   else fail(`switch: 3D views for ${views.join(", ")}`);
+   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
+   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));
+--- a/scripts/run-checks.ts
++++ b/scripts/run-checks.ts
+@@ -46,6 +46,7 @@
+   // The 3D engine's pilot (14 Dec 2026): eight practice rounds of Tilt in headless Chromium (two played to the end by
+   // the oracle's log), plus starting a dev server; ~4 min on a 4-core machine.
+   "three-tilt-browser-check.ts": 900_000,
++  "pattern-redesign-gravity-browser-check.ts": 900_000,
+   // 74 active games × ~10 s each in headless Chromium (4 viewports each), plus starting a dev server.
+   "bottom-clearance-check.ts": 1_200_000,
+   // 14 screens at two sizes, then 36 room play-header cases (16 Oct 2026), ~3–4 min on a 2-core runner.
