@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 985 | 1022 |
+| game event | 37 | 0 | 987 | 1024 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1612 | 1816 |
+| **all** | 203 | 1 | 1614 | 1818 |
 
 ## Silent and placeholder cues
 
@@ -1962,9 +1962,11 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `shikaku.place` | A rectangle is accepted [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.place` | 180 | UI tap | `shikaku.place` |
-| `shikaku.remove` | A rectangle is tapped away [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.remove` | 200 | game event | `shikaku.remove` |
-| `shikaku.solve` | Every square is covered by a valid rectangle [logic.md] |  | 0–1 | recorded sound | `shikaku.solve` | 1200 | success sting | `shikaku.solve` |
+| `shikaku.cardsGold` | The round is won on the board: every card turns gold [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.cardsGold` | 1100 | game event | `shikaku.cardsGold` |
+| `shikaku.gapsShown` | The buzzer with squares still uncovered [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.gapsShown` | 360 | game event | `shikaku.gapsShown` |
+| `shikaku.place` | A rectangle is accepted [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.place` | 220 | UI tap | `shikaku.place` |
+| `shikaku.remove` | A rectangle is tapped away [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.remove` | 180 | game event | `shikaku.remove` |
+| `shikaku.solve` | Every square is covered by a valid rectangle [logic.md] |  | 0–1 | recorded sound | `shikaku.solve` | 1100 | success sting | `shikaku.solve` |
 | `shikaku.dragStart` | A drag starts on the board (15 Nov 2026, the Logic overhaul) [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.dragStart` | 200 | game event | `shikaku.dragStart` |
 | `shikaku.snap` | The drag's outline grows or shrinks by a square [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.snap` | 200 | game event | `shikaku.snap` |
 | `shikaku.invalid` | A rectangle is refused [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.invalid` | 420 | game event | `shikaku.invalid` |
@@ -3839,6 +3841,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shikaku.dragStart` | effects | `shikaku.dragStart` | 68 |
 | `shikaku.snap` | effects | `shikaku.snap` | 38 |
 | `shikaku.invalid` | effects | `shikaku.invalid` | 138 |
+| `shikaku.cardsGold` | effects | `shikaku.cardsGold` | 988 |
+| `shikaku.gapsShown` | effects | `shikaku.gapsShown` | 388 |
 | `lightup.clash` | effects | `lightup.clash` | 288 |
 | `lightup.wallMet` | effects | `lightup.wallMet` | 138 |
 | `lightup.dark` | effects | `lightup.dark` | 388 |

@@ -844,6 +844,10 @@ const ENTRIES = {
   "shikaku.dragStart": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/shikaku.dragStart.mp3", volume: 0.3 },
   "shikaku.snap": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/shikaku.snap.mp3", volume: 0.3, gapMs: 40 },
   "shikaku.invalid": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.5 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-shikaku.md): the win's cards turning gold and the
+  // buzzer's gaps outlined, each on a library recording until Joe's file arrives.
+  "shikaku.cardsGold": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/pairmatch.cardWave.mp3", volume: 0.5 },
+  "shikaku.gapsShown": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },
   "lightup.clash": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/lightup.clash.mp3", volume: 0.55 },
   "lightup.wallMet": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/lightup.wallMet.mp3", volume: 0.4, gapMs: 60 },
   "lightup.dark": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },

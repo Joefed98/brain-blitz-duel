@@ -1004,9 +1004,11 @@ safe.solve,Safe Cracker,A try satisfies every clue (the same test that submits) 
 safe.wrongTry,Safe Cracker,A try that breaks a clue (the broken clues flash red) [logic.md],,5–40 (per move),recorded sound,safe.wrongTry,520,fail sting,safe.wrongTry,
 safe.drumLock,Safe Cracker,"Safe Cracker: The opening: one click per drum, staggered with the drums locking [logic.md]",,5–40 (per move),recorded sound,safe.drumLock,150,game event,safe.drumLock,
 music.safe,Safe Cracker,Safe Cracker round bed: music_logic_2 (logic bed shared with other games),,loop,recorded sound,music_logic_2 (shared),60000,music,music_logic_safe,
-shikaku.place,Shikaku,A rectangle is accepted [logic.md],,5–40 (per move),recorded sound,shikaku.place,180,UI tap,shikaku.place,
-shikaku.remove,Shikaku,A rectangle is tapped away [logic.md],,5–40 (per move),recorded sound,shikaku.remove,200,game event,shikaku.remove,
-shikaku.solve,Shikaku,Every square is covered by a valid rectangle [logic.md],,0–1,recorded sound,shikaku.solve,1200,success sting,shikaku.solve,public/sounds/shikaku.solve.mp3 (from done.glowSweep.mp3)
+shikaku.cardsGold,Shikaku,The round is won on the board: every card turns gold [logic-redesign-shikaku.md],,5–40 (per move),recorded sound,shikaku.cardsGold,1100,game event,shikaku.cardsGold,
+shikaku.gapsShown,Shikaku,The buzzer with squares still uncovered [logic-redesign-shikaku.md],,5–40 (per move),recorded sound,shikaku.gapsShown,360,game event,shikaku.gapsShown,
+shikaku.place,Shikaku,A rectangle is accepted [logic.md],,5–40 (per move),recorded sound,shikaku.place,220,UI tap,shikaku.place,
+shikaku.remove,Shikaku,A rectangle is tapped away [logic.md],,5–40 (per move),recorded sound,shikaku.remove,180,game event,shikaku.remove,
+shikaku.solve,Shikaku,Every square is covered by a valid rectangle [logic.md],,0–1,recorded sound,shikaku.solve,1100,success sting,shikaku.solve,public/sounds/shikaku.solve.mp3 (from done.glowSweep.mp3)
 shikaku.dragStart,Shikaku,"A drag starts on the board (15 Nov 2026, the Logic overhaul) [logic.md]",,5–40 (per move),recorded sound,shikaku.dragStart,200,game event,shikaku.dragStart,
 shikaku.snap,Shikaku,The drag's outline grows or shrinks by a square [logic.md],,5–40 (per move),recorded sound,shikaku.snap,200,game event,shikaku.snap,
 shikaku.invalid,Shikaku,A rectangle is refused [logic.md],,5–40 (per move),recorded sound,shikaku.invalid,420,game event,shikaku.invalid,

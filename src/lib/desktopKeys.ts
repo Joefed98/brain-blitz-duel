@@ -142,7 +142,7 @@ export const BOARD_KEYS: Partial<Record<PuzzleType, BoardKeySpec>> = {
   pairmatch: { kind: "cursor", targets: "button[data-pair-card]" },
   nonogram: { kind: "cursor", targets: "button[data-nono-index]" },
   tents: { kind: "cursor", targets: "button[data-tent-cell]" },
-  shikaku: { kind: "cursor", targets: ".shikaku-board .logic-glass-cell" },
+  shikaku: { kind: "cursor", targets: ".shikaku-board .shikaku-sq" },
   lightup: { kind: "cursor", targets: ".lightup-cell" },
   blockparty: {
     kind: "cursor",
