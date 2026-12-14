@@ -76,3 +76,106 @@ bands (full credit within 3 %, bullseye 1.5 %) lift Normal's elite a little more
 difficulty, so this is left to Joe: pin the check to today's stamps, or retune Easy's Ballpark. A trial run with
 `pinPreNumberRedesign(true)` on a scratch copy gave unrelated failures in other games (measure, checkout), so that pin
 is **not** proposed until it is understood.
+
+## Retiring Operator and Brimful (equation, measure)
+
+Number goes from 8 live games to 6 (still at least 6, the floor), 83 live games to 81, 21 retired to 23, the star total
+249 to 243. The mirror moves by `supabase/migrations/20261214130000_retire_operator_brimful.sql`, which adds the two ids
+to whatever the mirror holds (so it composes with the Word redesign's Cryptogrid retirement in either order). Counts
+below are for this branch alone; if Cryptogrid merges first, each is one game (three stars) further on. Each diff
+below was run on a scratch copy on 14 Dec 2026 and passes (category-pool, practice-goals 6260 assertions,
+practice-progress, retirement 61 of 61 with its database part); the copies were deleted.
+
+### scripts/category-pool-check.ts (3 failing lines)
+```diff
+-const POOL: Record<string, number> = { word: 9, number: 8, speed: 6, attention: 6, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
++// Changed with Joe's approval, <date>: Operator and Brimful retired (the Number redesign): Number 8 → 6.
++const POOL: Record<string, number> = { word: 9, number: 6, speed: 6, attention: 6, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
+@@
+-if (ACTIVE_PUZZLE_TYPES.length !== 83) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 83`);
++// Changed with Joe's approval, <date>: Operator and Brimful retired (83 → 81).
++if (ACTIVE_PUZZLE_TYPES.length !== 81) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 81`);
+```
+
+### scripts/practice-goals-check.ts (1 failing line)
+The 4 Classic challenges on the two games are hidden (`challengeLive`), 195 → 191.
+```diff
+-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 195 && …, "the 195 Classic ones on live games are live; Hard and Expert wait");
++// Changed with Joe's approval, <date>: the 4 Classic challenges on Operator and Brimful are hidden (195 → 191 live).
++check(PRACTICE_CHALLENGES.filter(challengeLive).length === 191 && …, "the 191 Classic ones on live games are live; Hard and Expert wait");
+```
+
+### scripts/retirement-check.ts (10 failing lines)
+```diff
++const NUMBER_REDESIGN = ["equation", "measure"]; // Changed with Joe's approval, <date>
+-check(retired.length === 21 && [...NINE, ...EARLIER].every(…), `21 retired games, the nine of 13 Nov 2026 among them (${retired.length})`);
++check(retired.length === 23 && [...NINE, ...EARLIER, ...NUMBER_REDESIGN].every(…), `23 retired games, the nine of 13 Nov 2026 among them (${retired.length})`);
+-check(ACTIVE_PUZZLE_TYPES.length === 83 && …, `83 live games (${ACTIVE_PUZZLE_TYPES.length})`);
++check(ACTIVE_PUZZLE_TYPES.length === 81 && …, `81 live games (${ACTIVE_PUZZLE_TYPES.length})`);
+-check(STAR_TOTAL_MAX === … && STAR_TOTAL_MAX === 249, …);
++check(STAR_TOTAL_MAX === … && STAR_TOTAL_MAX === 243, …);
+@@ the migration seeds the mirror (line 122)
+ A merged migration can't be edited, so the seed in 20261117300000 can never list today's 23 again. Proposed: keep the
+ check, but read the mirror the migrations leave (section 5's database part already applies every migration and checks
+ it), i.e. replace the static parse with
+-check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) === STAR_TOTAL_MAX, "the migration seeds the mirror with today's list and total");
++check(seed !== null && seeded.length === 21 && Number(seed[2]) === 249, "the first migration seeded the mirror with the 21 of 13 Nov 2026 and 249 stars");
++// …and in section 5: the mirror after every migration is today's list (the static seed is history since <date>).
++check(q("SELECT array_to_string(retired, ',') FROM public.game_retirement;") === [...retired].sort().join(), "the migrations leave the mirror at today's list");
+@@ section 5, the database
+-=== "21:249", "the mirror holds 21 games and 249 stars"
++=== "23:243", "the mirror holds 23 games and 243 stars"
+-// 248 live stars and one on a retired game (Gradient) …
+-=== "248", "the star total leaves the retired game's star out (248 of 249)"
+-"248 live stars unlock Obsidian, not Diamond"
+-=== "249" && /diamond/ …, "every live star unlocks Diamond"
+-/"stars": 249/ …
+-=== "250", "bring-back: the restored game's star counts again"
++// 242 live stars and one on a retired game (Gradient) …
++=== "242", "the star total leaves the retired game's star out (242 of 243)"
++"242 live stars unlock Obsidian, not Diamond"
++=== "243" && /diamond/ …, "every live star unlocks Diamond"
++/"stars": 243/ …
++=== "244", "bring-back: the restored game's star counts again"
+```
+"a gem already unlocked stays unlocked" fails today only because the lines before it do.
+
+### scripts/sound-review-fixes-check.ts (5 failing lines, a choice for Joe)
+`equation.drop` and `measure.pour / fill / empty / reset` have new-sound recordings (`public/sounds/<slot>.mp3`, listed in
+`newGameSounds.data.ts`) and the check holds that every new sound belongs to a live game. Either:
+(a) remove the five recordings and their entries (nothing plays them now), or
+(b) let the check pass a retired game's slot:
+```diff
+-  check(live(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
++  // Changed with Joe's approval, <date>: retired games keep their recordings (Operator and Brimful, 14 Dec 2026).
++  check(games.has(prefixOf(slot)), `${slot}: not a game's slot`);
+```
+Not done either way until Joe chooses.
+
+### scripts/practice-progress-check.ts (1 failing line)
+```diff
+-    // Changed with Joe's approval, 13 Nov 2026: nine games retired, 83 live games × 3 levels = 249.
+-    check(rules.STAR_TOTAL_MAX === 249 && …, `249 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
++    // Changed with Joe's approval, <date>: Operator and Brimful retired, 81 live games × 3 levels = 243.
++    check(rules.STAR_TOTAL_MAX === 243 && …, `243 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
+```
+
+### scripts/games-moods-check.tsx (1 failing line, a choice for Joe)
+`on the screens' fixed day the game of the day is unchanged`: with 81 live games the game of the week for the screens'
+fixed day (Mon 26 Oct 2026) is the game the day used to pick, so the day moves on to the next lowest (Gemstone). The rule
+the check proves just before it (keep the old pick unless it is the week's game, then the next lowest) still holds on
+every day of the three years it walks. Either accept that the screens' Featured game moves:
+```diff
+-  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES), "on the screens' fixed day the game of the day is unchanged");
++  // Changed with Joe's approval, <date>: retiring Operator and Brimful makes the fixed day's old pick the week's game.
++  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES, gameOfTheWeek(ukWeekKey("2026-10-26"))), "on the screens' fixed day the game of the day follows the rule");
+```
+or keep the screens' Featured game by another fixed day (a change to the screens' clock, which several checks share).
+
+### Found and fixed in the redesign itself (not check changes)
+game-identity-check's "no Game over headline" rule caught a bare "Time’s up" in the loss figures of Exact, Integer
+Pyramid and Counterweight; they now say "At the buzzer, no route shown", "Every stone placed at the buzzer" and
+"Balanced at the buzzer". The two games' identity entries, moment names, motifs, mood places and v5 tile spots are
+removed (those lists hold only live games), and the badge catalogue doc says All-Rounder is 81 games.
+score-row's generated data was stale since the Exact commit (it still showed Elegance 15); regenerated
+(`bun scripts/score-row-build.ts --write`), it reads Finish 150, Speed 30, Par 20.

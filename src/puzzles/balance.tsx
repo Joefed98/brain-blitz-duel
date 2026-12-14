@@ -482,7 +482,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
     const value = hiddenNums ? (l > r ? "Left" : r > l ? "Right" : "Level") : `${l} : ${r}`;
     const label = hiddenNums ? "Heavier side" : "Turning force, left : right";
     if (finish === "win") return { label: "All scales", value: "Balanced", sub: "The beam settles level" };
-    if (finish === "loss") return { label, value, tone: "warn", sub: l === r ? "Time’s up" : `Time’s up: the ${short} side ends short` };
+    if (finish === "loss") return { label, value, tone: "warn", sub: l === r ? "Balanced at the buzzer" : `Time’s up: the ${short} side ends short` };
     if (l === r && l > 0) return { label, value, sub: "Balanced: the beam settles level" };
     return { label, value, sub: hiddenNums ? "Read the tilt" : `The ${short} side is short: add weight or move one out` };
   };

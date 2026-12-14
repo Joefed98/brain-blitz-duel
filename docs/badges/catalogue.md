@@ -8,7 +8,7 @@ badges-check fails if the table below and the code disagree. How the rules are c
 **Retired games (13 Nov 2026, Joe's rule).** Every badge counts active games only: a retired game
 (`RETIRED_TYPES`, `src/lib/duel/catalogue.ts`) counts towards nothing, so its stars, completed challenges, 200s and
 finishes no longer move any badge's progress (`badge_facts`, `20261117300000_retired_games.sql`), and every game count
-is the active games' (All-Rounder 83 games; the category masters, Category Clear and Completionist, when their rules
+is the active games' (All-Rounder 81 games; the category masters, Category Clear and Completionist, when their rules
 arrive, count the active games of the category, so every category stays completable). A badge already earned stays.
 
 ## As approved (verbatim)
@@ -53,7 +53,7 @@ completed challenges (`docs/badges/README.md`).
 | `top-500` | Top 500 | Competitive | Legendary | Be ranked in the Top 500 at any point. | – | now |
 | `first-star` | First Star | Mastery | Common | Earn your first mastery star. | – | now |
 | `flawless` | Flawless | Mastery | Rare | Score 200 in any game. | – | now |
-| `all-rounder` | All-Rounder | Mastery | Rare | Earn at least one star in every game. | 83 games | now |
+| `all-rounder` | All-Rounder | Mastery | Rare | Earn at least one star in every game. | 81 games | now |
 | `logic-master` | Logic Master | Mastery | Epic | Earn all three stars in every Logic game. | – | Arrives with all three stars per game |
 | `word-master` | Word Master | Mastery | Epic | Earn all three stars in every Word game. | – | Arrives with all three stars per game |
 | `number-master` | Number Master | Mastery | Epic | Earn all three stars in every Number game. | – | Arrives with all three stars per game |

@@ -613,7 +613,7 @@ function TargetStage({
       return { label: "On target", value: target, sub: `Made in ${used} ${used === 1 ? "step" : "steps"}` };
     }
     if (finish === "loss" || (isLockedNow && away !== null && away > 0)) {
-      return { label: "Your closest", value: away === null ? "–" : `${away} off`, tone: "warn", sub: route ? "Time’s up. A route that worked is below" : "Time’s up" };
+      return { label: "Your closest", value: away === null ? "–" : `${away} off`, tone: "warn", sub: route ? "Time’s up. A route that worked is below" : "At the buzzer, no route shown" };
     }
     if (closest === null || steps.length === 0)
       return par !== null

@@ -443,7 +443,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     : finish === "win"
       ? { label: "Gold seams", value: `${triples} of ${triples}`, sub: "Every seam gold, the stones lit" }
       : finish === "loss"
-        ? { label: `Gold seams, ${label.toLowerCase()}`, value: `${golds} of ${triples}`, tone: "warn", sub: toGo ? `Time’s up: ${toGo} ${toGo === 1 ? "stone" : "stones"} left` : "Time’s up" }
+        ? { label: `Gold seams, ${label.toLowerCase()}`, value: `${golds} of ${triples}`, tone: "warn", sub: toGo ? `Time’s up: ${toGo} ${toGo === 1 ? "stone" : "stones"} left` : "Every stone placed at the buzzer" }
         : complete
           ? { label, value: "Built", sub: "Every seam gold" }
           : {

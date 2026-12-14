@@ -96,6 +96,10 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "alleyroll",
   "bintoss",
   "bullseye",
+  // Joe's decision (14 Dec 2026, the Number redesign): Operator and Brimful leave the app; stored rounds replay and grade
+  // as before.
+  "equation",
+  "measure",
 ]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
