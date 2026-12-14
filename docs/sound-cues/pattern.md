@@ -53,6 +53,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `iceslide.crack` | Thin ice breaks as the ball leaves it (shards fly) | 520 ms |
 | `iceslide.fall` | The ball reaches a hole and spins down | 400 ms |
 | `iceslide.solve` | The ball arrives at the exit: gold burst, the ice frosts over and shatters into glints, the portals flare | 1,200 ms |
+| `iceslide.exitFlare` | The round's win on the board (the Pattern redesign, 14 Dec 2026): the last slide replays into the gold exit, the ball sinks into it and the exit flares, sparks rising (`iceslide.solve.mp3`, quieter, until its own file) | 900 ms |
+| `iceslide.lastSlide` | The round's loss on the board at the buzzer: the last slide replays along a dotted red line and a dotted red ring marks where it ended (`iceslide.slideLong.mp3`, quieter, until its own file) | 800 ms |
 
 ## Topsy-Turvy (`gravity`)
 

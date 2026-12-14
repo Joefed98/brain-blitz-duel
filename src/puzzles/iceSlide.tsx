@@ -12,6 +12,7 @@ import {
   slideDims,
   slideOutcome,
   slideSearch,
+  type SlideBoard,
 } from "@/lib/duel/slide";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
@@ -32,7 +33,11 @@ import { IceGems } from "@/components/puzzles/depth4/IceGems";
 import { popCount, replayGems } from "@/lib/duel/depth4/iceGems";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { useSolveMoment } from "@/lib/fx/patternFx";
-import { IceArt, IceBoard as Board, IceFallingBall, IceTrail, useIceSlideFx, type IceBallFx } from "@/components/puzzles/pattern/iceSlideBoard";
+import { IceArt, IceBoard as Board, IceFallingBall, IceTrail, iceSprite, useIceSlideFx, type IceBallFx } from "@/components/puzzles/pattern/iceSlideBoard";
+import { iceBoardFinish, type IceFinishPoint } from "@/components/puzzles/pattern/iceSlideFx";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS, BOARD_WIN_MS, type BoardFinishKind } from "@/lib/frame/puzzleFrame";
+import { gameFx } from "@/lib/fx/kit";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { HudPills, type HudPillItem } from "@/components/puzzles/HudPills";
@@ -51,6 +56,40 @@ function gemsPassed(gems: readonly number[], bits: number, cell: number, path: r
     if (at >= 0 && reached >= 0 && at <= reached) out |= 1 << i;
   });
   return out;
+}
+
+/**
+ * The slides still standing (display only: the skate marks and the round's finish on the board): where each started, the
+ * squares it crossed and whether it ended in a hole. The same walk as replaySlide (Undo and Reset take slides back).
+ */
+export function standingSlides(board: SlideBoard, moves: readonly SlideDir[]): { from: number; path: number[]; fell: boolean }[] {
+  let state = { cell: board.start, mask: 0 };
+  const history = [state];
+  const slides: { from: number; path: number[]; fell: boolean }[] = [];
+  for (const dir of moves) {
+    if (dir === "X") {
+      if (history.length > 1) {
+        history.pop();
+        slides.pop();
+      }
+      state = history[history.length - 1]!;
+      continue;
+    }
+    if (dir === "Y") {
+      history.length = 1;
+      slides.length = 0;
+      state = history[0]!;
+      continue;
+    }
+    if (state.cell === board.exit) break;
+    const out = slideOutcome(board, state.cell, state.mask, dir);
+    if (!out.path.length) continue;
+    slides.push({ from: state.cell, path: out.path, fell: out.fell });
+    state = { cell: out.cell, mask: out.mask };
+    history.push(state);
+    if (state.cell === board.exit) break;
+  }
+  return slides;
 }
 
 /** Fixed intro example — never randomised. */
@@ -166,6 +205,65 @@ function Stage({
     onDraftAnswer?.(encodeSlideMoves(moves));
   }, [moves, onDraftAnswer]);
 
+  // The Pattern redesign (14 Dec 2026, Joe's gallery): moves against par is the one big figure (the frame's slot);
+  // while it shows there the Slides / Par pills are left out, so a number is never on screen twice.
+  const marks = useMemo(() => standingSlides(board, moves), [board, moves]);
+  const figureShown = useFrameFigure(
+    data
+      ? {
+          value: slidesShown,
+          label: "Moves",
+          ...(par !== null ? { of: par, unit: "par" } : {}),
+          ...(par !== null && par > 0 && slidesShown > par ? { tone: "warn" as const } : {}),
+        }
+      : null,
+  );
+
+  // The round's finish on the board (the puzzle frame's useBoardFinish; iceSlideFx.ts iceBoardFinish): the win replays
+  // the last slide into the gold exit, which flares; the loss replays the last slide dotted. Display only.
+  const squareRef = useRef<HTMLDivElement>(null);
+  const finishLayer = useRef<HTMLDivElement>(null);
+  const movesRef = useRef(moves);
+  movesRef.current = moves;
+  const playFinish = (kind: BoardFinishKind, reduced: boolean): number => {
+    const ms = reduced ? BOARD_FINISH_REDUCED_MS : kind === "win" ? BOARD_WIN_MS : BOARD_LOSS_MS;
+    const square = squareRef.current;
+    const layer = finishLayer.current;
+    const grid = square?.querySelector(".ice-board-grid");
+    if (!square || !layer || !grid) return ms;
+    const box = layer.getBoundingClientRect();
+    const centre = (cell: number): IceFinishPoint => {
+      const r = (grid.children[cell] as HTMLElement | undefined)?.getBoundingClientRect();
+      return r ? { x: r.left + r.width / 2 - box.left, y: r.top + r.height / 2 - box.top } : { x: 0, y: 0 };
+    };
+    const first = (grid.children[0] as HTMLElement | undefined)?.getBoundingClientRect();
+    const all = standingSlides(board, movesRef.current);
+    const last = all[all.length - 1] ?? null;
+    const restCell = replaySlide(board, movesRef.current).cell;
+    // The win replays a slide only when it ends in the exit; a loss with no slide made rings the ball where it stands.
+    const replayed = last && (kind === "loss" || last.path[last.path.length - 1] === board.exit) ? last : null;
+    const cells = replayed ? [replayed.from, ...replayed.path] : [kind === "win" && restCell !== board.exit ? board.exit : restCell];
+    square.setAttribute("data-ice-finish", kind);
+    const flare = iceBoardFinish(layer, {
+      kind,
+      points: cells.map(centre),
+      exit: centre(board.exit),
+      cell: first?.width ?? 24,
+      fell: Boolean(replayed?.fell),
+      ms,
+      reduced,
+      ballSrc: iceSprite("ball"),
+    });
+    soundCue(kind === "win" ? "iceslide.exitFlare" : "iceslide.lastSlide");
+    // The win's sparks rise from the exit as it flares (the effects kit's payoff; its sound and haptic are the frame's).
+    if (flare && !reduced) setTimeout(() => gameFx("win", flare, { silent: true, noHaptic: true }), Math.round(ms * 0.5));
+    return ms;
+  };
+  useBoardFinish({
+    win: ({ reduced }) => playFinish("win", reduced),
+    loss: ({ reduced }) => playFinish("loss", reduced),
+  });
+
   // A fall flashes the board red and buzzes; the move still counts.
   useEffect(() => {
     if (replay.falls <= fallsSeen.current) {
@@ -251,6 +349,7 @@ function Stage({
       data-stage-column="2"
       data-polish="iceslide"
       data-ice-tall={tall ? "true" : undefined}
+      data-ice-easy={dims.cols < 12 ? "true" : undefined}
       style={tall ? ({ "--ice-ar": `${dims.cols / dims.rows}` } as CSSProperties) : undefined}
       className="flex min-h-0 flex-1 flex-col gap-2"
     >
@@ -268,7 +367,7 @@ function Stage({
         }}
         {...swipe}
       >
-        <div className={`ice-stage-square relative${tall ? "" : " aspect-square"} h-full max-h-full w-full max-w-full`}>
+        <div ref={squareRef} className={`ice-stage-square relative${tall ? "" : " aspect-square"} h-full max-h-full w-full max-w-full`}>
           <Board
             {...(dims.cols !== 12 || dims.rows !== 12 ? { cols: dims.cols, cells: dims.cells } : {})}
             walls={data.walls}
@@ -286,10 +385,12 @@ function Stage({
             nearExit={nearExit}
             nearPulse={nearSpot}
             ballFx={ballFx}
+            marks={animating ? marks.slice(0, -1) : marks}
           >
             <IceTrail cells={fx.trail} cols={dims.cols} rows={dims.rows} fading={fx.trailFading} />
             {gems.length ? <IceGems gems={gems} collected={gemsShown} cols={dims.cols} /> : null}
             {fx.fall ? <IceFallingBall key={fx.fall.key} cell={fx.fall.cell} cols={dims.cols} rows={dims.rows} /> : null}
+            <div ref={finishLayer} className="ice-finish" aria-hidden="true" />
           </Board>
           {visualBall && (
             <span
@@ -316,7 +417,8 @@ function Stage({
       <FramePills
         testId="iceslide"
         items={[
-          ...(par !== null ? parPills("Slides", slidesShown, par) : [{ id: "moves", label: "Moves", value: slidesShown }]),
+          // The redesign: moves against par is the frame's big figure; the pills carry it only where the slot can't show.
+          ...(figureShown ? [] : par !== null ? parPills("Slides", slidesShown, par) : [{ id: "moves", label: "Moves", value: slidesShown }]),
           gems.length ? { id: "gems", label: "Gems", value: `${popCount(gemsShown)} / ${gems.length}` } : null,
           replay.falls > 0 ? { id: "falls", label: replay.falls === 1 ? "Fall" : "Falls", value: replay.falls, tone: "warn" } : null,
         ]}

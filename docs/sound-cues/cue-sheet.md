@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 991 | 1028 |
+| game event | 37 | 0 | 993 | 1030 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1620 | 1824 |
+| **all** | 203 | 1 | 1622 | 1826 |
 
 ## Silent and placeholder cues
 
@@ -1762,6 +1762,8 @@ Grouped by game or screen.
 | `iceslide.crack` | Thin ice breaks as the ball leaves it (shards fly) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.crack` | 520 | game event | `iceslide.crack` |
 | `iceslide.fall` | The ball reaches a hole and spins down [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.fall` | 400 | game event | `iceslide.fall` |
 | `iceslide.solve` | The ball arrives at the exit: gold burst, the ice frosts over and shatters into glints, the portals flare [pattern.md (Skid (iceslide))] |  | 0–1 | recorded sound | `iceslide.solve` | 1200 | success sting | `iceslide.solve` |
+| `iceslide.exitFlare` | The round's win on the board (the Pattern redesign, 14 Dec 2026): the last slide replays into the gold exit, the ball sinks into it and the exit flares, sparks rising (iceslide.solve.mp3, quieter, until its own file) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.exitFlare` | 900 | game event | `iceslide.exitFlare` |
+| `iceslide.lastSlide` | The round's loss on the board at the buzzer: the last slide replays along a dotted red line and a dotted red ring marks where it ended (iceslide.slideLong.mp3, quieter, until its own file) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.lastSlide` | 800 | game event | `iceslide.lastSlide` |
 | `music.iceslide` | Skid round bed: music_pattern_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_2` (shared) | 60000 | music | `music_pattern_iceslide` |
 
 ### Tessellate
@@ -3705,6 +3707,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `iceslide.stop` | effects | `iceslide.stop` | 138 |
 | `iceslide.bump` | effects | `iceslide.bump` | 68 |
 | `iceslide.nearExit` | effects | `iceslide.nearExit` | 288 |
+| `iceslide.exitFlare` | effects | `iceslide.exitFlare` | 1200 |
+| `iceslide.lastSlide` | effects | `iceslide.lastSlide` | 874 |
 | `blockparty.place` | effects | `blockparty.place` | 528 |
 | `blockparty.turn` | effects | `blockparty.turn` | 168 |
 | `blockparty.flip` | effects | `blockparty.flip` | 188 |

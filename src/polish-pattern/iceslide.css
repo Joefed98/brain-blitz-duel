@@ -43,7 +43,11 @@
   border-radius: 8px;
   overflow: hidden;
   isolation: isolate;
-  box-shadow: 0 0 0 3px #2c3b4b, 0 0 0 4px rgba(0, 0, 0, 0.5), 0 12px 26px rgba(0, 0, 0, 0.5);
+  /* The Pattern redesign (14 Dec 2026, Joe's gallery): a frosted frame round the rink, lit from the top left (a bright
+     inner line, the frost, a darker outer edge), then the rink's shadow on the stage. */
+  box-shadow: 0 0 0 1px #eef8ff, 0 0 0 3px #a9c6dc, 0 0 0 4px #56718b, 0 12px 26px rgba(0, 0, 0, 0.5);
+  --ice-portal-one: #ff4fb8;
+  --ice-portal-two: #2fe0c8;
 }
 .ice-art {
   display: block;
@@ -67,7 +71,8 @@
   place-items: center;
   border-radius: 2px;
   background: transparent;
-  box-shadow: inset 0 0 0 1px rgba(232, 246, 255, 0.22);
+  /* The redesign: each ice tile bevelled, its grout a white line over a faint blue groove (the gallery's grid). */
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.5), inset -1px -1px 0 rgba(79, 134, 176, 0.3);
 }
 .ice-tile > * { grid-area: 1 / 1; }
 .ice-piece { position: relative; display: block; width: 100%; height: 100%; }
@@ -241,3 +246,48 @@ span.ice-player.ice-ball { background: none; }
 .ice-fell-mark { display: block; width: 100%; height: 100%; border: 3px solid var(--jz-loss); border-radius: 50%; box-sizing: border-box; pointer-events: none; z-index: 2; }
 .ice-reveal-key { display: flex; justify-content: center; font-size: 13px; color: var(--jz-text-2); }
 .ice-key--fell::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; border-radius: 50%; border: 2px solid var(--jz-loss); }
+
+/* ---------- The Pattern redesign (14 Dec 2026; Joe's signed-off gallery, PR 720) ----------
+   Round 4's sizes: Easy's rink is 84 % of the screen's width (never a small island), centred by the puzzle frame;
+   Normal and Expert keep today's full width (the frosted frame takes the board's drawn edge to 10 px from each side). */
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-easy] > [data-game-arena="board"],
+.game-column [data-polish="iceslide"][data-ice-easy] > [data-game-arena="board"] {
+  height: min(calc((100cqw + 24px) * 0.84 - 8px), calc(100cqh - 160px));
+}
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-easy] .ice-stage-square,
+.game-column [data-polish="iceslide"][data-ice-easy] .ice-stage-square {
+  width: min(calc((100cqw + 24px) * 0.84 - 8px), calc(100cqh - 160px));
+  height: min(calc((100cqw + 24px) * 0.84 - 8px), calc(100cqh - 160px));
+}
+
+/* Skate marks for the slides made: a soft white groove in the ice with a fine blue line in it, under every piece. */
+.ice-marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ice-marks-groove { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.2; filter: blur(1px); }
+.ice-marks-line { stroke: rgba(92, 156, 204, 0.55); stroke-width: 0.045; }
+
+/* The round's finish on the board (iceSlideFx.ts iceBoardFinish): its own layer over the rink. While it plays the ball
+   resting on the board is drawn by the layer (the replayed slide), so the resting one steps aside. */
+.ice-finish { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+[data-ice-finish] .ice-tile .ice-ball,
+[data-ice-finish] .ice-player { opacity: 0; }
+.ice-finish-line { position: absolute; inset: 0; overflow: visible; }
+.ice-finish-line polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+[data-ice-finish-layer="win"] .ice-finish-line polyline { stroke: #ffd970; opacity: 0.7; }
+[data-ice-finish-layer="loss"] .ice-finish-line polyline { stroke: var(--jz-loss); }
+.ice-finish-ball { position: absolute; display: block; }
+.ice-finish-ghost { position: absolute; border-radius: 50%; background: #2f7fe0; opacity: var(--ghost, 0.2); }
+.ice-finish-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 2.5px dashed var(--jz-loss);
+  box-sizing: border-box;
+}
+/* The exit's flare: a ring of gold light that swells out and settles round the plate. */
+.ice-finish-flare {
+  position: absolute;
+  border-radius: 22%;
+  border: 3px solid #ffd970;
+  box-shadow: 0 0 10px 3px rgba(247, 215, 116, 0.85), inset 0 0 8px 2px rgba(247, 215, 116, 0.6);
+  box-sizing: border-box;
+}
+[data-ice-finish="win"] .ice-goal .ice-exit-art { filter: drop-shadow(0 0 6px rgba(255, 214, 110, 0.95)); }

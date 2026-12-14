@@ -19,6 +19,8 @@ const PORTAL_COLOURS = ["var(--ice-portal-one)", "var(--ice-portal-two)"] as con
  * iceslide.py): frosted ice, dark granite blocks, the glossy blue ball, holes, a magenta and a teal portal pair, a navy
  * chevron per direction, thin ice intact and broken, the gold exit. Each image is exactly its cell (100 × 100 points),
  * so it sits on the cell box the slide maths uses and nothing leaves it.
+ * The Pattern redesign (14 Dec 2026, Joe's gallery, PR 720): the same sprites redrawn in code to the gallery's lit rink
+ * (scripts/iceslide-art.ts; re-run it after changing a piece).
  */
 export const ICE_ART_BASE = "/pattern-art/iceslide";
 export const ICE_SPRITES = [
@@ -176,7 +178,31 @@ export interface IceBoardProps {
   ballFx?: IceBallFx | null | undefined;
   /** A new key pulses the exit (one slide away at par; the kit's near miss). */
   nearPulse?: string | null | undefined;
+  /** The Pattern redesign (14 Dec 2026): skate marks on the ice for the slides made (each slide's start and squares). */
+  marks?: ReadonlyArray<{ from: number; path: readonly number[] }> | undefined;
   children?: ReactNode;
+}
+
+/** The skate marks: each slide made a soft white groove with a fine blue line in it, under the pieces (display only). */
+function SkateMarks({ marks, cols, rows }: { marks: ReadonlyArray<{ from: number; path: readonly number[] }>; cols: number; rows: number }) {
+  let d = "";
+  for (const { from, path } of marks) {
+    let previous = from;
+    d += `M${(from % cols) + 0.5} ${Math.floor(from / cols) + 0.5} `;
+    for (const cell of path) {
+      const adjacent =
+        Math.abs((previous % cols) - (cell % cols)) + Math.abs(Math.floor(previous / cols) - Math.floor(cell / cols)) === 1;
+      d += `${adjacent ? "L" : "M"}${(cell % cols) + 0.5} ${Math.floor(cell / cols) + 0.5} `;
+      previous = cell;
+    }
+  }
+  if (!d) return null;
+  return (
+    <svg viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none" className="ice-marks pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <path className="ice-marks-groove" d={d} />
+      <path className="ice-marks-line" d={d} />
+    </svg>
+  );
 }
 
 export function IceBoard({
@@ -200,6 +226,7 @@ export function IceBoard({
   fallen,
   ballFx = null,
   nearPulse = null,
+  marks,
   children,
 }: IceBoardProps) {
   const rows = Math.ceil(cells / cols);
@@ -225,6 +252,7 @@ export function IceBoard({
       style={rows === cols ? { ["--ice-cols" as string]: cols } : { ["--ice-cols" as string]: cols, aspectRatio: `${cols} / ${rows}` }}
     >
       <IceArt name="rink" className="ice-sheet-art" />
+      {marks && marks.length ? <SkateMarks marks={marks} cols={cols} rows={rows} /> : null}
       <div
         className="ice-board-grid puzzle-board grid h-full w-full"
         style={{
@@ -271,6 +299,8 @@ export function IceBoard({
               {bit !== undefined && !brokenHole ? (
                 <span aria-label="Thin ice" className="ice-piece ice-thin-art"><IceArt name="thin" /></span>
               ) : null}
+              {/* The redesign: the exit stays drawn under the ball that reached it (the win sinks the ball into it). */}
+              {isExit && isBall ? <ExitPlate pulse={null} /> : null}
               {piece}
               {fellSet.has(cell) ? <span className="ice-fell-mark" data-reveal-fell={cell} aria-label="You fell here" /> : null}
             </div>

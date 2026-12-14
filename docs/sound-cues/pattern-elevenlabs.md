@@ -97,6 +97,12 @@ crisp and clean, never a cartoon whoosh or a game-show chime.
 - `iceslide.portal` — **keep** (the ball flares through a portal).
 - `iceslide.fall` — **keep** (the ball spins down into a hole).
 - `iceslide.solve` — **keep** (the ice frosts over and shatters at the exit).
+- `iceslide.exitFlare` — the round's win on the board (the redesign, 14 Dec 2026): the last slide replays and the ball
+  sinks into the gold exit, which flares: a bright, cold shimmer swelling into one warm golden bloom, a soft settle at
+  the end; 0.9 s. (Today `iceslide.solve.mp3`, quieter, stands in.)
+- `iceslide.lastSlide` — the buzzer on an unsolved board: the last slide replays along a dotted red line: a faint,
+  hollow ice hiss that slows and fades, a quiet low tick where it stops; never a fail buzzer; 0.8 s. (Today
+  `iceslide.slideLong.mp3`, quieter, stands in.)
 - Undo and Reset: no new sound; they play the shared `move` tick as today.
 <!-- skid:end -->
 

@@ -74,6 +74,28 @@ async function drawFlowLines(page: Page, level: string, every: number): Promise<
   await page.waitForTimeout(300);
 }
 
+/**
+ * Before a finish is drawn, a game may play the round on screen so its own finish has something to show (the Pattern
+ * redesign, 14 Dec 2026). Skid: the win slides the stored route into the exit; the loss makes three slides first.
+ * Games without an entry are drawn on the untouched board, as before.
+ */
+const PLAY_BEFORE_FINISH: Record<string, (page: Page, kind: "win" | "loss", deal: Record<string, unknown>) => Promise<void>> = {
+  iceslide: async (page, kind, deal) => {
+    const route = String(deal["solution"] ?? "").split("");
+    const name: Record<string, string> = { U: "Up", D: "Down", L: "Left", R: "Right" };
+    // The win's grade is held (the harness's stand-in answers after a day), so the round stays on the board for the
+    // finish the tool plays.
+    if (kind === "win") await page.evaluate(() => {
+      const h = (window as unknown as { __harness?: { latencyMs?: number } }).__harness;
+      if (h) h.latencyMs = 86_400_000;
+    });
+    for (const dir of kind === "win" ? route : route.slice(0, 3)) {
+      await page.locator(`[data-game-stage] button[aria-label="${name[dir]}"]`).first().click({ timeout: 10_000 });
+      await page.waitForTimeout(1500);
+    }
+  },
+};
+
 async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown> }> {
   const full = dealFor(game, level) as unknown as Record<string, unknown>;
   const pub = splitPuzzle(full as never).pub;
@@ -140,8 +162,10 @@ async function setUpFinish(game: string, kind: "win" | "loss", page: Page, full:
   await page.waitForTimeout(400);
 }
 
+/** `--finishes` draws only the win and loss frames (the levels are skipped). */
+const FINISHES_ONLY = args.includes("--finishes");
 for (const game of GAMES) {
-  for (const level of LEVELS) {
+  for (const level of FINISHES_ONLY ? [] : LEVELS) {
     for (const [w, h] of SIZES) {
       try {
         const { page, close } = await open(game, level, w, h);
@@ -164,6 +188,7 @@ for (const game of GAMES) {
       const { page, close, full } = await open(game, "normal", w, h);
       if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", kind === "win" ? 1 : 2);
       await setUpFinish(game, kind, page, full);
+      await PLAY_BEFORE_FINISH[game]?.(page, kind, full);
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;

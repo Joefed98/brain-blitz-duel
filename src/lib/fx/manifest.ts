@@ -681,6 +681,10 @@ const ENTRIES = {
   "iceslide.stop": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/iceslide.stop.mp3", volume: 0.55 },
   "iceslide.bump": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/iceslide.bump.mp3", volume: 0.45 },
   "iceslide.nearExit": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/iceslide.nearExit.mp3", volume: 0.5 },
+  // The Pattern redesign (14 Dec 2026): the round's finish on the board, library stand-ins until Joe's files
+  // (docs/sound-cues/pattern-elevenlabs.md): the win's exit flare, the loss's replayed last slide.
+  "iceslide.exitFlare": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/iceslide.solve.mp3", volume: 0.45 },
+  "iceslide.lastSlide": { channel: "effects", frequency: 0, ms: 874, url: "/sounds/iceslide.slideLong.mp3", volume: 0.35 },
   "blockparty.place": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3" },
   "blockparty.turn": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.turn.mp3" },
   "blockparty.flip": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/blockparty.flip.mp3" },
