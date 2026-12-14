@@ -477,12 +477,15 @@ const pullScenes: Scene[] = [
     puzzle: dealt("clayshoot", "normal"),
     act: async (page: Page) => {
       await roundLive(page);
-      await pullPlay(page, 30_000, { untilReload: true });
-      // Mid-reload: the barrels broken open, the fresh shells going in.
-      await page.waitForFunction(() => {
-        const s = (window as unknown as { __clState?: { tick: number; rl?: number } }).__clState;
-        return !!s && (s.rl ?? -1) >= 0 && (s.rl ?? 0) - s.tick <= 22;
-      }, undefined, { timeout: 5_000, polling: "raf" }).catch(() => undefined);
+      // Mid-reload: the barrels broken open, the fresh shells going in. A reload missed by a frame is tried again.
+      for (let tries = 0; tries < 3; tries++) {
+        await pullPlay(page, 30_000, { untilReload: true });
+        const caught = await page.waitForFunction(() => {
+          const s = (window as unknown as { __clState?: { tick: number; rl?: number } }).__clState;
+          return !!s && (s.rl ?? -1) >= 0 && (s.rl ?? 0) - s.tick <= 22 && (s.rl ?? 0) - s.tick >= 8;
+        }, undefined, { timeout: 5_000, polling: "raf" }).then(() => true, () => false);
+        if (caught) break;
+      }
     },
   },
   {
