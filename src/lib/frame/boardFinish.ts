@@ -68,7 +68,10 @@ export function playBoardFinish(kind: BoardFinishKind, type: string): number {
   fx.style.top = `${board.top - r.top}px`;
   fx.style.width = `${board.width}px`;
   fx.style.height = `${board.height}px`;
-  fx.appendChild(document.createElement("i"));
+  // The board's own light (a wash and the sweep, clipped to the board) inside; the glow round it is the box's own.
+  const lit = document.createElement("b");
+  lit.appendChild(document.createElement("i"));
+  fx.appendChild(lit);
   region.appendChild(fx);
   return fallback;
 }

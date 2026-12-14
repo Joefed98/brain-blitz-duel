@@ -138,9 +138,11 @@
 }
 
 /* -------------------------------------------------- 3. the finish on the board (playBoardFinish's default)
- * A win: a light sweeps across the board and its edge lights in the category's colour, and holds. A loss: the board
- * dims a little and its edge pulses twice in the loss red, then holds. Every animation ends visible. Reduced motion:
- * a short fade to the held state. While a finish plays the locked board keeps its full brightness. */
+ * A win (Joe, 14 Dec 2026: unmistakable, never just an outline): a bright glow in the category's colour round the board
+ * pulses once and settles; the board itself lights up, a wash of the colour over its cells with a bright band of light
+ * sweeping across them, then holds a softer glow. A loss: the board dims a little and its edge pulses twice in the loss
+ * red, then holds. Every animation ends visible. Reduced motion: a short fade to the held state, no pulse or sweep.
+ * While a finish plays the locked board keeps its full brightness. */
 [data-round-layout][data-board-finish] [data-game-stage].opacity-30 {
   opacity: 1;
 }
@@ -148,25 +150,47 @@
   position: absolute;
   z-index: 3;
   pointer-events: none;
-  overflow: hidden;
   border-radius: var(--jz-radius-md);
+}
+/* The board's own light, clipped to the board. */
+[data-board-finish-fx] > b {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
 }
 [data-board-finish-fx="win"] {
   box-shadow:
-    inset 0 0 0 3px var(--category-accent),
-    0 0 18px color-mix(in srgb, var(--category-accent) 55%, transparent);
-  animation: board-finish-edge 320ms var(--jz-ease) both;
+    0 0 0 3px var(--category-accent),
+    0 0 28px 6px color-mix(in srgb, var(--category-accent) 70%, transparent);
+  /* Light added to the board under it (and round it), never a coloured film over its pieces. */
+  mix-blend-mode: screen;
+  animation: board-finish-pulse 640ms var(--jz-ease) both;
 }
-[data-board-finish-fx="win"] > i {
+[data-board-finish-fx="win"] > b {
+  background: color-mix(in srgb, var(--category-accent) 34%, transparent);
+  box-shadow: inset 0 0 28px 6px color-mix(in srgb, var(--category-accent) 75%, transparent);
+  animation: board-finish-light 900ms var(--jz-ease) both;
+}
+[data-board-finish-fx="win"] > b > i {
   position: absolute;
-  inset: 0;
-  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--jz-white) 34%, transparent) 50%, transparent 70%);
-  translate: -110% 0;
-  animation: board-finish-sweep 700ms var(--jz-ease) 120ms both;
+  inset: -10% 0;
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    color-mix(in srgb, var(--category-accent) 45%, transparent) 42%,
+    color-mix(in srgb, var(--jz-white) 70%, transparent) 50%,
+    color-mix(in srgb, var(--category-accent) 45%, transparent) 58%,
+    transparent 72%
+  );
+  translate: -120% 0;
+  animation: board-finish-sweep 720ms var(--jz-ease) 100ms both;
 }
-[data-board-finish-fx="loss"] {
+[data-board-finish-fx="loss"] > b {
   background: color-mix(in srgb, var(--jz-bg) 38%, transparent);
   box-shadow: inset 0 0 0 3px var(--jz-loss);
+}
+[data-board-finish-fx="loss"] {
   animation: board-finish-loss 800ms var(--jz-ease) both;
 }
 @keyframes board-finish-edge {
@@ -177,12 +201,43 @@
     opacity: 1;
   }
 }
+/* The glow round the board: in, one bright pulse, then settled. */
+@keyframes board-finish-pulse {
+  0% {
+    opacity: 0;
+    scale: 0.985;
+  }
+  35% {
+    opacity: 1;
+    scale: 1.025;
+    box-shadow:
+      0 0 0 4px var(--category-accent),
+      0 0 44px 14px color-mix(in srgb, var(--category-accent) 85%, transparent);
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+/* The board itself: lit up bright with the sweep, then a softer held light. */
+@keyframes board-finish-light {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+    background-color: color-mix(in srgb, var(--category-accent) 60%, transparent);
+  }
+  100% {
+    opacity: 1;
+  }
+}
 @keyframes board-finish-sweep {
   from {
-    translate: -110% 0;
+    translate: -120% 0;
   }
   to {
-    translate: 110% 0;
+    translate: 120% 0;
   }
 }
 @keyframes board-finish-loss {
@@ -206,18 +261,18 @@
   }
 }
 [data-board-finish-fx][data-reduced],
-[data-board-finish-fx][data-reduced] > i {
+[data-board-finish-fx][data-reduced] > b {
   animation: board-finish-edge 240ms linear both;
 }
-[data-board-finish-fx][data-reduced] > i {
+[data-board-finish-fx][data-reduced] > b > i {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   [data-board-finish-fx],
-  [data-board-finish-fx] > i {
+  [data-board-finish-fx] > b {
     animation: board-finish-edge 240ms linear both;
   }
-  [data-board-finish-fx] > i {
+  [data-board-finish-fx] > b > i {
     display: none;
   }
 }

@@ -14,7 +14,8 @@
  *    - no figure in the slot shows anywhere else on screen (the same figure never twice);
  *    - the screen's colour 70 px above the bottom (just above the home-bar strip) is the category's, not near-black;
  *    - (390×844) the frame's default win and loss play on the board's own box, end lit (never hidden), and under
- *      reduced motion play the short fade to the same held state.
+ *      reduced motion play the short fade to the same held state; the win lights the board's cells (WIN_LIGHT brighter
+ *      on average) and a glow shows just above the board (WIN_GLOW), and the win and the loss never look alike.
  *
  *   bun scripts/puzzle-frame-check.ts [game ids…]
  */
@@ -70,6 +71,9 @@ const SIZES: [number, number][] = [
 /** How far apart the gaps above and below the board group may be (px): the frame centres within 1 px; the rest is how
     this check reads drawn boxes (a control's own padding, a tray's rounding). */
 const CENTRE_SLACK = 8;
+/** How much brighter (mean, 0–255) the win must make the board's cells, and the band just above the board. */
+const WIN_LIGHT = 12;
+const WIN_GLOW = 10;
 
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const games = only.length ? only : GAMES;
@@ -77,6 +81,19 @@ const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync
 if (!CHROMIUM) {
   console.log("FAIL: environment: no Chromium (set PLAYWRIGHT_CHROMIUM)");
   process.exit(1);
+}
+
+/** The mean brightness (0–255) of a part of the page. */
+async function meanLight(page: import("playwright").Page, clip: { x: number; y: number; width: number; height: number }): Promise<number> {
+  const { createCanvas, loadImage } = await import("@napi-rs/canvas");
+  const img = await loadImage(await page.screenshot({ clip }));
+  const c = createCanvas(img.width, img.height);
+  const g = c.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const d = g.getImageData(0, 0, img.width, img.height).data;
+  let sum = 0;
+  for (let i = 0; i < d.length; i += 4) sum += 0.2126 * d[i]! + 0.7152 * d[i + 1]! + 0.0722 * d[i + 2]!;
+  return sum / (d.length / 4);
 }
 
 async function colourAt(page: import("playwright").Page, x: number, y: number): Promise<[number, number, number]> {
@@ -191,7 +208,26 @@ try {
         });
         return { ms, seen };
       };
+      // The win is unmistakable (Joe, 14 Dec 2026): the board itself lights up and a glow shows round it; the loss dims it.
+      const box = await page.evaluate(() => {
+        const t = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
+        return t ? { x: t.left, y: t.top, w: t.width, h: t.height } : null;
+      });
+      const inside = box && { x: box.x + 6, y: box.y + 6, width: box.w - 12, height: box.h - 12 };
+      const band = box && box.y > 30 ? { x: box.x + box.w * 0.25, y: box.y - 22, width: box.w * 0.5, height: 14 } : null;
+      const before = inside ? { board: await meanLight(page, inside), round: band ? await meanLight(page, band) : 0 } : null;
       const win = await fx("win", 1500);
+      if (before && inside) {
+        const lit = await meanLight(page, inside);
+        if (lit - before.board < WIN_LIGHT) failures.push(`${game}: the win lights the board only ${(lit - before.board).toFixed(1)} brighter (want ${WIN_LIGHT}+)`);
+        if (band) {
+          const glow = await meanLight(page, band);
+          if (glow - before.round < WIN_GLOW) failures.push(`${game}: the win's glow round the board is only ${(glow - before.round).toFixed(1)} brighter (want ${WIN_GLOW}+)`);
+        }
+        await fx("loss", 1200);
+        const dimmed = await meanLight(page, inside);
+        if (lit - dimmed < WIN_LIGHT) failures.push(`${game}: the win and the loss look alike on the board (${lit.toFixed(1)} against ${dimmed.toFixed(1)})`);
+      }
       if (win.ms < 0) failures.push(`${game}: no finish hook on the page`);
       else if (!win.seen) failures.push(`${game}: the win drew nothing on the board`);
       else {
@@ -199,6 +235,10 @@ try {
         if (win.seen.off > 1) failures.push(`${game}: the win is ${win.seen.off.toFixed(1)} px off the board's box`);
       }
       await page.emulateMedia({ reducedMotion: "reduce" });
+      const calm = await fx("win", 500);
+      if (!calm.seen || calm.seen.kind !== "win" || !calm.seen.reduced || calm.seen.opacity < 0.99)
+        failures.push(`${game}: the reduced-motion win ended ${calm.seen?.kind ?? "absent"}${calm.seen?.reduced ? "" : " (not reduced)"} at opacity ${calm.seen?.opacity}`);
+      if (calm.ms > 300) failures.push(`${game}: the reduced-motion win runs ${calm.ms} ms`);
       const loss = await fx("loss", 500);
       if (!loss.seen) failures.push(`${game}: the loss drew nothing on the board`);
       else if (loss.seen.kind !== "loss" || !loss.seen.reduced || loss.seen.opacity < 0.99)

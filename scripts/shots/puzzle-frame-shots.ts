@@ -1,12 +1,12 @@
 /**
  * Review frames for the puzzle frame (the game redesign's foundation, 14 Dec 2026): one game per category, each at
- * Easy and Expert at 375×667 and 390×844, and (where the tree has the frame) the default win and loss on the board at
- * 390×844. The same deal (seed 41 at the level) in any tree, so main in a worktree draws TODAY and the branch AFTER:
+ * Easy and Expert at 375×667 and 390×844, and (where the tree has the frame) the default win on the board at both
+ * sizes and the loss at 390×844. The same deal (seed 41 at the level) in any tree, so main in a worktree draws TODAY and the branch AFTER:
  *
  *   bun scripts/shots/puzzle-frame-shots.ts --out=<dir> --tag=today|after [games…]
  *   python3 -I scripts/shots/puzzle-frame-sheet.py <today dir> <after dir> <out dir>
  *
- * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-<win|loss>-390x844-<tag>.png. A tool, not a check.
+ * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A tool, not a check.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -89,21 +89,23 @@ for (const game of GAMES) {
       }
     }
   }
-  // The finishes, on a Normal deal at 390×844: the win 600 ms in (the sweep crossing), the loss once it has pulsed.
-  for (const [kind, at] of [
-    ["win", 600],
-    ["loss", 900],
+  // The finishes, on a Normal deal: the win at 375×667 and 390×844 just after its pulse (the light crossing the board),
+  // the loss at 390×844 once it has pulsed.
+  for (const [kind, at, w, h] of [
+    ["win", 520, 375, 667],
+    ["win", 520, 390, 844],
+    ["loss", 900, 390, 844],
   ] as const) {
     try {
-      const { page, close } = await open(game, "normal", 390, 844);
+      const { page, close } = await open(game, "normal", w, h);
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;
       }, [kind, game] as const);
       if (ms >= 0) {
         await page.waitForTimeout(at);
-        await page.screenshot({ path: `${OUT}/${game}-${kind}-390x844-${TAG}.png` });
-        console.log(`${game} ${kind}`);
+        await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
+        console.log(`${game} ${kind} ${w}x${h}`);
       }
       await close();
     } catch (e) {

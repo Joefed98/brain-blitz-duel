@@ -55,7 +55,7 @@ for category, game, name in GAMES:
             for tag, where in (("today", TODAY), ("after", AFTER)):
                 cells.append((f"{level.title()} {size} {tag.upper()}", frame(f"{where}/{game}-{level}-{size}-{tag}.png")))
         rows.append(cells)
-    rows.append([(f"{k.upper()} on the board, 390x844", frame(f"{AFTER}/{game}-{k}-390x844-after.png")) for k in ("win", "loss")])
+    rows.append([(f"{k.upper()} on the board, {size}", frame(f"{AFTER}/{game}-{k}-{size}-after.png")) for k, size in (("win", "375x667"), ("win", "390x844"), ("loss", "390x844"))])
     cw = max((im.width for r in rows for _, im in r if im), default=195)
     widths = [len(r) * (cw + PAD) + PAD for r in rows]
     heights = [max((im.height for _, im in r if im), default=0) + LABEL + PAD for r in rows]
