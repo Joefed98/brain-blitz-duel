@@ -6,7 +6,7 @@
 //   loss  time out: the balls left go dim
 import { renderSwap } from "./renderSwap.js";
 import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, smooth, toScreen, hud as hudLayer } from "./kit.js";
-import { buildHall, buildBall, buildCue, baseTurn, LAYOUT, TARGET, POCKETS, R, HW, HL, colourOf } from "./cueScene.js";
+import { buildHall, buildBall, buildCue, baseTurn, contactShadowTex, LAYOUT, TARGET, POCKETS, R, RD, HW, HL, colourOf } from "./cueScene.js";
 
 export function cuePage({ state = "aim", flat = false } = {}) {
   // orbit: the aim moment with the camera circling the table (the live version's camera can move)
@@ -21,32 +21,60 @@ export function cuePage({ state = "aim", flat = false } = {}) {
 
   const balls = LAYOUT.map((b) => {
     const m = buildBall(b.n);
-    m.position.set(b.x, R, b.z);
+    m.position.set(b.x, RD, b.z);
     scene.add(m);
-    return Object.assign(m, { home: new THREE.Vector3(b.x, R, b.z) });
+    // a soft contact shadow on the cloth under each ball
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(RD * 3.2, RD * 3.2), new THREE.MeshBasicMaterial({ map: contactShadowTex(), transparent: true, opacity: 0.7, depthWrite: false }));
+    sh.rotation.x = -Math.PI / 2;
+    scene.add(sh);
+    m.shadow = sh;
+    return Object.assign(m, { home: new THREE.Vector3(b.x, RD, b.z) });
   });
   const cueBall = balls[0];
   const obj = balls.find((b) => b.n === 11);
   const last = balls.find((b) => b.n === 14);
   // the win and loss boards: in the win only the 14 is left; in the loss the 11 and 14 stay up
+  // the win's last shot: the cue ball is left below and left of the 14, a cut of about 18° into the top-right corner
+  const P1 = POCKETS[1].clone().setY(RD);
+  if (state === "win") {
+    // round 3: the 14 starts well out from the corner (0.8 m), so its path to the pocket is long enough to read
+    const a = (32 * Math.PI) / 180;
+    const into = new THREE.Vector3(Math.sign(P1.x) * Math.sin(a), 0, Math.sign(P1.z) * Math.cos(a));
+    last.home.copy(P1).addScaledVector(into, -0.8).setY(RD);
+  }
+  const d14 = P1.clone().sub(last.home).setY(0).normalize();
+  const ghost14 = last.home.clone().addScaledVector(d14, -2 * R);
+  const cutA = (18 * Math.PI) / 180;
+  const dCue = new THREE.Vector3(d14.x * Math.cos(cutA) + d14.z * Math.sin(cutA), 0, -d14.x * Math.sin(cutA) + d14.z * Math.cos(cutA));
+  const cueStart14 = ghost14.clone().addScaledVector(dCue, -0.55);
+  // after the hit the cue ball runs off along the tangent line, away from the 14's path
+  const tang = new THREE.Vector3(-d14.z, 0, d14.x);
+  if (tang.dot(dCue) < 0) tang.negate();
+  const winPaths = state === "win" ? [trail(cueStart14, ghost14, 0xffffff, 0.5), trail(last.home, P1, 0xf2c75c, 0.95)] : [];
+  for (const w of winPaths) scene.add(w);
   if (state === "win") {
     obj.visible = false;
-    const fill = new THREE.PointLight(0xfff0d6, 2.2, 2.4, 1.4);
-    fill.position.set(POCKETS[1].x - 0.4, 0.9, POCKETS[1].z + 0.5);
+    cueBall.home.copy(cueStart14);
+    // the 8 waits off to the left, clear of the cue ball's line
+    const eight = balls.find((b) => b.n === 8);
+    if (eight) eight.home.set(-0.32, RD, 0.25);
+    // a warm fill over the corner so the drop reads in the replay
+    const fill = new THREE.PointLight(0xfff0d6, 3.0, 2.6, 1.4);
+    fill.position.set(POCKETS[1].x - 0.35, 0.8, POCKETS[1].z + 0.55);
     scene.add(fill);
   }
 
   // the shot: aim so the object ball runs to the pocket; the ghost ball is where the cue ball meets it
-  const toPocket = TARGET.clone().setY(R).sub(obj.home).normalize();
+  const toPocket = TARGET.clone().setY(RD).sub(obj.home).normalize();
   const ghost = obj.home.clone().addScaledVector(toPocket, -2 * R);
   const aimDir = ghost.clone().sub(cueBall.home).normalize();
   // a soft halo under the cue ball so it reads at a glance
-  const halo = new THREE.Mesh(new THREE.RingGeometry(R * 1.25, R * 2.1, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }));
+  const halo = new THREE.Mesh(new THREE.RingGeometry(RD * 1.2, RD * 2.0, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, depthWrite: false }));
   halo.rotation.x = -Math.PI / 2;
   scene.add(halo);
   const cue = buildCue();
   scene.add(cue);
-  const ghostRing = new THREE.Mesh(new THREE.RingGeometry(R * 0.92, R, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
+  const ghostRing = new THREE.Mesh(new THREE.RingGeometry(RD * 0.9, RD, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, depthWrite: false }));
   ghostRing.rotation.x = -Math.PI / 2;
   ghostRing.position.set(ghost.x, 0.002, ghost.z);
   const aimLine = line(cueBall.home, ghost);
@@ -73,7 +101,7 @@ export function cuePage({ state = "aim", flat = false } = {}) {
   const status = chip("", "", "left:50%;top:52px;transform:translateX(-50%)");
   show(status, false);
   const controls = cueControls(hud);
-  const banked = runBanked(state === "loss" ? 96 : 182, state === "loss" ? "5 of 7 down · time" : "7 of 7 · cleared");
+  const banked = runBanked(state === "loss" ? 96 : 182, state === "loss" ? "time up" : "rack cleared · no fouls");
 
   run((t) => {
     renderer.fit(camera);
@@ -86,25 +114,30 @@ export function cuePage({ state = "aim", flat = false } = {}) {
     } else {
       camera.fov = 40;
       // a 30° tilt from the player's end, so the table reads as 3D (17° read as flat)
-      const h = tall ? 3.75 : 3.3;
-      camera.position.set(0, h, 0.22 + h * Math.tan((30 * Math.PI) / 180));
-      camera.lookAt(0, 0, 0.22);
+      // round 3: a touch closer and the table centred under the chips, so the far rail meets the HUD and the near rail the controls
+      const h = tall ? 3.5 : 3.15;
+      camera.position.set(0, h, 0.3 + h * Math.tan((30 * Math.PI) / 180));
+      camera.lookAt(0, 0, 0.3);
     }
     if (state === "win") {
-      // push in on the last ball as it drops
-      // the replay camera: behind and beside the ball's line, framing the ball and the pocket together all the way in
-      const k = ease(t, 0.15, 1.6);
+      // the replay: the play view while the shot is lined up and struck, then a camera low behind the cue ball's line that
+      // holds the cue ball, the 14's whole path and the pocket together, pushing in a little as the 14 drops
+      const k = ease(t, 1.2, 2.3);
       const p0 = camera.position.clone();
-      const pk = POCKETS[1];
-      const d = pk.clone().sub(last.home).setY(0).normalize();
-      const side = new THREE.Vector3(-d.z, 0, d.x);
-      const o = clamp(t / 2.8, 0, 1);
-      const run = last.home.distanceTo(pk.clone().setY(R)) + 0.55;
-      const at = last.home.clone().addScaledVector(d, -0.55 + run * (1 - Math.pow(1 - o, 1.35))).setY(0);
-      const mid = at.lerp(pk, 0.5);
-      const p1 = mid.clone().addScaledVector(d, -1.15).addScaledVector(side, -0.55).setY(0.85);
-      camera.position.lerpVectors(p0, p1, k);
-      camera.lookAt(lerp(0, mid.x, k), 0, lerp(0.22, mid.z, k));
+      const look0 = new THREE.Vector3(0, 0, 0.3);
+      // first the whole shot, framed so it runs up the screen: the cue ball low, the 14's path up the middle, the pocket
+      // high (placed by a small search over the frustum); then, as the 14 reaches the jaws, a push in low behind its
+      // line for the drop, its gold path still leading back to where it was struck
+      const L0 = cueStart14.clone().lerp(P1, 0.5).setY(0);
+      // behind the shot's line (the 14's way to the pocket), high enough to hold the cue ball, the path and the pocket
+      const p1 = L0.clone().addScaledVector(d14, -1.55).setY(1.75);
+      const push = ease(t, 2.9, 4.2);
+      // the push stays back far enough that the cue ball and the gold path stay in the frame as the 14 drops
+      const p2 = p1.clone().lerp(P1.clone().addScaledVector(d14, -1.45).setY(1.2), push);
+      const L = L0.clone().lerp(ghost14.clone().lerp(P1, 0.55).setY(0), push * 0.7);
+      camera.position.lerpVectors(p0, p2, k);
+      camera.lookAt(look0.lerp(L, k));
+      camera.fov = lerp(40, 44, k);
     }
     if (orbit) {
       const a = 0.35 + t * 0.55;
@@ -121,18 +154,19 @@ export function cuePage({ state = "aim", flat = false } = {}) {
     camera.updateProjectionMatrix();
 
     for (const b of balls) b.position.copy(b.home);
-    const aiming = state === "aim" || (state === "shot" && t < 0.9) || state === "foul" && t < 0.9;
-    aimLine.visible = ghostRing.visible = aiming && state !== "foul";
-    cue.visible = aiming || (state === "shot" && t < 1.1) || (state === "foul" && t < 1.1);
-    const pull = state === "aim" ? 0.06 + 0.03 * Math.sin(t * 2.4) : t < 0.75 ? 0.09 * smooth(t / 0.6) : Math.max(0, 0.09 - (t - 0.75) * 1.4);
+    const aiming = state === "aim" || (state === "shot" && t < 0.9) || (state === "foul" && t < 0.9) || (state === "win" && t < 0.85);
+    aimLine.visible = ghostRing.visible = aiming && state !== "foul" && state !== "win";
+    cue.visible = aiming || (state === "shot" && t < 1.1) || (state === "foul" && t < 1.1) || (state === "win" && t < 1.05);
+    const strikeAt = state === "win" ? 0.6 : 0.75;
+    const pull = state === "aim" ? 0.06 + 0.03 * Math.sin(t * 2.4) : t < strikeAt ? 0.09 * smooth(t / (strikeAt * 0.8)) : Math.max(0, 0.09 - (t - strikeAt) * 1.4);
     let dir = aimDir;
+    if (state === "win") dir = dCue;
     // the foul: aimed thin, the cue ball runs on into the side pocket
-    const foulDir = POCKETS[2].clone().setY(R).sub(cueBall.home).normalize();
+    const foulDir = POCKETS[2].clone().setY(RD).sub(cueBall.home).normalize();
     if (state === "foul") dir = foulDir;
-    cue.position.copy(cueBall.home).addScaledVector(dir, -(R + 0.012 + pull)).setY(R + 0.03);
+    cue.position.copy(cueBall.home).addScaledVector(dir, -(RD + 0.012 + pull)).setY(RD + 0.01);
     cue.lookAt(cueBall.home.clone().addScaledVector(dir, -2).setY(R + 0.18));
-    cue.rotateY(Math.PI);
-    controls.set(state === "aim" ? 0.62 : clamp(t / 0.75, 0, 1) * 0.62, aiming && !orbit);
+    controls.set(state === "aim" ? 0.62 : clamp(t / strikeAt, 0, 1) * 0.62, aiming && !orbit);
 
     show(juice, false);
     if (state === "shot") {
@@ -144,14 +178,14 @@ export function cuePage({ state = "aim", flat = false } = {}) {
       if (t > hit) cueBall.position.copy(ghost).addScaledVector(side, 0.32 * (1 - Math.pow(1 - clamp((t - hit) / 1.2, 0, 1), 2)));
       const o = clamp((t - hit) / 1.0, 0, 1);
       const oe = 1 - Math.pow(1 - o, 1.6);
-      const run = obj.home.distanceTo(TARGET.clone().setY(R));
+      const run = obj.home.distanceTo(TARGET.clone().setY(RD));
       obj.position.copy(obj.home).addScaledVector(toPocket, run * oe);
       obj.rotation.x -= 0;
       roll(obj, toPocket, run * oe);
       roll(cueBall, aimDir, cueBall.home.distanceTo(ghost) * c);
       if (o >= 1) {
         const d = clamp((t - hit - 1.0) / 0.25, 0, 1);
-        obj.position.y = R - d * 0.09;
+        obj.position.y = RD - d * 0.09;
         obj.visible = d < 1;
         if (d > 0) word("POT!", TARGET.clone().setY(0.12), ease(t, hit + 1.0, hit + 1.2) * (1 - ease(t, hit + 2.2, hit + 2.6)));
         if (d >= 1) down.add(11);
@@ -161,13 +195,13 @@ export function cuePage({ state = "aim", flat = false } = {}) {
     }
     if (state === "foul") {
       const c = clamp((t - 0.9) / 1.0, 0, 1);
-      const run = cueBall.home.distanceTo(POCKETS[2].clone().setY(R));
+      const run = cueBall.home.distanceTo(POCKETS[2].clone().setY(RD));
       const e = 1 - Math.pow(1 - c, 1.4);
       cueBall.position.copy(cueBall.home).addScaledVector(foulDir, run * e);
       roll(cueBall, foulDir, run * e);
       if (c >= 1) {
         const d = clamp((t - 1.9) / 0.25, 0, 1);
-        cueBall.position.y = R - d * 0.09;
+        cueBall.position.y = RD - d * 0.09;
         cueBall.visible = d < 1;
       }
       status.innerHTML = "<small>FOUL</small>SCRATCH −5";
@@ -176,28 +210,39 @@ export function cuePage({ state = "aim", flat = false } = {}) {
       frame.setScore(t > 2.0 ? 116 : 121);
     }
     if (state === "win") {
-      // the last stripe drops in slow motion: the roll is stretched to 2.8 s, the drop to 0.8 s
-      const to14 = POCKETS[1].clone().setY(R).sub(last.home).normalize();
-      const run = last.home.distanceTo(POCKETS[1].clone().setY(R));
-      const startAt = last.home.clone().addScaledVector(to14, -0.55);
-      const o = clamp(t / 2.8, 0, 1);
-      const oe = 1 - Math.pow(1 - o, 1.35);
-      last.position.copy(startAt).addScaledVector(to14, (run + 0.55) * oe);
-      roll(last, to14, (run + 0.55) * oe);
-      const d = clamp((t - 2.8) / 0.8, 0, 1);
-      last.position.y = R - d * d * 0.1;
+      // the last shot, read whole: the cue ball runs to the 14 (0.6–0.95 s), then slow motion from the hit: the 14 rolls
+      // its path to the corner over 2.6 s and drops over 0.8 s; the cue ball rolls off along the tangent and stops
+      const hit = 0.95;
+      const c = clamp((t - 0.6) / (hit - 0.6), 0, 1);
+      cueBall.position.copy(cueStart14).lerp(ghost14, c);
+      roll(cueBall, dCue, cueStart14.distanceTo(ghost14) * c);
+      if (t > hit) {
+        const off = 0.1 * (1 - Math.pow(1 - clamp((t - hit) / 2.0, 0, 1), 2));
+        cueBall.position.copy(ghost14).addScaledVector(tang, off);
+        roll(cueBall, tang, off);
+      }
+      const run = last.home.distanceTo(P1);
+      const o = clamp((t - hit) / 2.6, 0, 1);
+      const oe = 1 - Math.pow(1 - o, 1.5);
+      last.position.copy(last.home).addScaledVector(d14, run * oe);
+      roll(last, d14, run * oe);
+      const d = clamp((t - hit - 2.6) / 0.8, 0, 1);
+      last.position.y = RD - d * d * 0.11;
       last.visible = d < 1;
-      cueBall.position.copy(cueBall.home);
+      // the paths: the cue ball's (faint, once struck) and the 14's, drawn behind it as it rolls
+      winPaths[0].visible = t > 0.62;
+      winPaths[0].material.opacity = 0.35 * (1 - ease(t, 4.6, 5.2));
+      winPaths[1].visible = t > hit;
+      setTrail(winPaths[1], oe);
+      winPaths[1].material.opacity = 0.9 * (1 - ease(t, 4.6, 5.2));
       if (d >= 1) down.add(14);
       else down.delete(14);
       markDown();
-      word("CLEARED!", POCKETS[1].clone().setY(0.1), ease(t, 3.2, 3.5) * (1 - ease(t, 5.0, 5.4)));
-      status.innerHTML = "<small>RACK</small>7 OF 7";
-      status.className = "chip gold";
-      show(status, t > 3.4, ease(t, 3.4, 3.7));
-      show(banked, t > 5.2, ease(t, 5.2, 5.6));
-      frame.setScore(Math.round(lerp(152, 182, ease(t, 3.4, 4.8))));
-      setSlowMo(t < 3.6);
+      word("CLEARED!", POCKETS[1].clone().setY(0.12), ease(t, hit + 3.4, hit + 3.7) * (1 - ease(t, 5.6, 6.0)));
+      show(status, false);
+      show(banked, t > 5.6, ease(t, 5.6, 6.0));
+      frame.setScore(Math.round(lerp(152, 182, ease(t, hit + 3.4, hit + 4.6))));
+      setSlowMo(t > hit && t < hit + 3.6);
     }
     if (state === "loss") {
       // time out: your two stripes left go dim and grey; the rest of the table dims a little
@@ -213,8 +258,14 @@ export function cuePage({ state = "aim", flat = false } = {}) {
       show(banked, t > 2.4, ease(t, 2.4, 2.8));
       frame.setTime(0);
     }
+    for (const b of balls) {
+      b.shadow.visible = b.visible;
+      const lift = clamp((RD - b.position.y) / 0.05, 0, 1);
+      b.shadow.position.set(b.position.x + 0.006, 0.0015, b.position.z + 0.004);
+      b.shadow.material.opacity = 0.7 * (1 - lift);
+    }
     halo.position.set(cueBall.position.x, 0.002, cueBall.position.z);
-    halo.visible = cueBall.visible && cueBall.position.y > R * 0.9;
+    halo.visible = cueBall.visible && cueBall.position.y > RD * 0.9 && state !== "win";
     if (state === "aim") frame.setTime(orbit ? 51 : 52 - t);
     renderer.render(scene, camera);
   });
@@ -241,7 +292,7 @@ export function cuePage({ state = "aim", flat = false } = {}) {
 function roll(ball, dir, s) {
   const axis = new THREE.Vector3(dir.z, 0, -dir.x).normalize();
   ball.quaternion.copy(baseTurn(ball.n));
-  ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, s / R));
+  ball.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axis, s / RD));
 }
 
 // the aim line: a thin glowing ribbon on the cloth, from the cue ball to the ghost ball only
@@ -257,6 +308,25 @@ function line(a, b) {
   const mid = a.clone().addScaledVector(d.normalize(), (len + R) / 2 + R / 2);
   m.position.set(mid.x, 0.003, mid.z);
   return m;
+}
+
+// a path on the cloth: a row of small dots from a to b (setTrail shows the first share of them)
+function trail(a, b, colour, opacity) {
+  const n = Math.max(4, Math.round(a.distanceTo(b) / 0.035));
+  const g = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0055, 12), new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false }), n);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+  for (let i = 0; i < n; i++) {
+    const p = a.clone().lerp(b, (i + 0.5) / n).setY(0.0025);
+    m.compose(p, q, new THREE.Vector3(1, 1, 1));
+    g.setMatrixAt(i, m);
+  }
+  g.userData.n = n;
+  g.visible = false;
+  return g;
+}
+function setTrail(g, k) {
+  g.count = Math.round(g.userData.n * clamp(k, 0, 1));
 }
 
 // power (a slim bar) and spin (a ball with the dot), at the bottom over the floor

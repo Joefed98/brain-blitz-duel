@@ -417,17 +417,13 @@ export function buildCourse(scene, renderer, { hole = 3 } = {}) {
   cas.position.set(0, 0, 14.5);
   scene.add(cas);
 
-  // neighbouring holes with tunnels, a pond and a pirate barrel
+  // neighbouring holes with tunnels and a pirate barrel (round 3: the pond is gone)
   const t1 = tunnel("#2fb6ff", "#ffffff");
   t1.position.set(0, 0, 3);
   scene.add(sideHole(-4.7, 7, 14, 0, t1));
   const t2 = tunnel("#ff5c93", "#ffe36b");
   t2.position.set(0, 0, -2);
   scene.add(sideHole(4.7, 10, 14, 0, t2));
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(1.6, 40), new THREE.MeshStandardMaterial({ color: 0x1e74c8, roughness: 0.08, metalness: 0.3, emissive: 0x0a2a5a, emissiveIntensity: 0.6 }));
-  pond.rotation.x = -Math.PI / 2;
-  pond.position.set(-4.6, 0.005, 17.5);
-  scene.add(pond);
   const t3 = tunnel("#4cc24a", "#ffffff");
   t3.position.set(4.6, 0, 18.5);
   t3.rotation.y = Math.PI / 2;

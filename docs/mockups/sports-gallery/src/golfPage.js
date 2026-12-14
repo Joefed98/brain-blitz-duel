@@ -1,4 +1,6 @@
-// Crazy Golf pages: golf.html?s=plan|aim|chip|play|card|win|loss.
+// Crazy Golf pages: golf.html?s=start|aim|chip|map|plan|play|card|win|loss.
+//   start (round 3) hole start: the whole-hole plan on its own for 2 s, then it shrinks into the map button
+//   map   (round 3) the plan opened mid-hole from the map button, over the low view (tap again or outside to close)
 //   plan  today's overhead plan of the whole hole to pick the route, then the camera drops to the low strike view
 //   aim   the low camera behind the ball, the aim preview to the first bounce and the power meter (Putt)
 //   chip  the same with Chip chosen: the arc in the air to where it lands
@@ -7,7 +9,10 @@
 //   win   the ball drops, the flag waves
 //   loss  the stroke limit: the ball stops short and greys out
 import { THREE, Q, makeRenderer, run, gameFrame, chip, show, runBanked, clamp, lerp, ease, smooth, toScreen, hud as hudLayer } from "./kit.js";
-import { chipArc, buildCourse, buildBall, buildPutter, aimMarks, rollAt, pathAt, PATH_LEN, TEE, BOUNCE, CUP, BALL_R } from "./golfScene.js";
+import { chipArc, buildCourse, buildBall, buildPutter, aimMarks, rollAt, pathAt, PATH_LEN, TEE, BOUNCE, CUP, BALL_R, HALF } from "./golfScene.js";
+
+// round 3: where the ball lies when the plan is opened mid-hole (after stroke 1, short of the windmill)
+const MID_S = TEE.distanceTo(BOUNCE) + 1.5;
 
 export function golfPage({ state = "play" } = {}) {
   const renderer = makeRenderer({ exposure: 1.0 });
@@ -46,6 +51,45 @@ export function golfPage({ state = "play" } = {}) {
   show(statusChip, false);
   const banked = runBanked(state === "loss" ? 88 : 131, state === "loss" ? "5 holes · +6" : "5 holes · −3");
   const card = state === "card" ? scoreCard(hud) : null;
+  const map = mapButton(hud);
+  // the plan camera: high behind the tee, framed to fit the whole hole in whatever box it is drawn into
+  const planCam = new THREE.PerspectiveCamera(40, 1, 0.5, 200);
+  const HOLE_BOX = [];
+  for (const x of [-(HALF + 0.35), HALF + 0.35]) for (const z of [-0.7, 19.9]) for (const y of [0, 0.4]) HOLE_BOX.push(new THREE.Vector3(x, y, z));
+  HOLE_BOX.push(new THREE.Vector3(0, 3.2, 9.2)); // the windmill's top sail
+  const fitPlan = (aspect) => {
+    planCam.aspect = aspect;
+    planCam.position.set(0, 17, -3.6);
+    planCam.lookAt(0, 0, 10.0);
+    let lo = 8, hi = 100;
+    for (let i = 0; i < 16; i++) {
+      planCam.fov = (lo + hi) / 2;
+      planCam.updateProjectionMatrix();
+      planCam.updateMatrixWorld();
+      const fits = HOLE_BOX.every((c) => {
+        const v = c.clone().project(planCam);
+        return Math.abs(v.x) <= 0.96 && Math.abs(v.y) <= 0.95;
+      });
+      if (fits) hi = planCam.fov;
+      else lo = planCam.fov;
+    }
+    planCam.fov = hi;
+    planCam.updateProjectionMatrix();
+  };
+  // stroke 1's line on the plan (only drawn on the plan, mid-hole)
+  const trail = new THREE.Group();
+  {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false });
+    for (let s0 = 0.3; s0 < MID_S - 0.2; s0 += 0.32) {
+      const q = pathAt(s0);
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), mat);
+      d.rotation.x = -Math.PI / 2;
+      d.position.set(q.x, 0.01, q.z);
+      trail.add(d);
+    }
+    trail.visible = false;
+    scene.add(trail);
+  }
 
   const STRIKE = 0.9; // the putt leaves the face
   const lossLen = PATH_LEN - 1.55;
@@ -59,13 +103,13 @@ export function golfPage({ state = "play" } = {}) {
 
     // where the ball is on this page's timeline
     let rt; // time since the strike
-    if (state === "aim" || state === "chip" || state === "plan") rt = -1;
+    if (state === "aim" || state === "chip" || state === "plan" || state === "start" || state === "map") rt = -1;
     else if (state === "play") rt = t - STRIKE;
     else if (state === "card") rt = 99;
     else if (state === "win") rt = total - 1.1 + t; // the last metre, then the drop
     else rt = total - 1.4 + t; // loss: the last of the putt
     const r = roll(Math.max(0, rt));
-    const p = rt < 0 ? TEE.clone() : r.p;
+    const p = state === "map" ? pathAt(MID_S) : rt < 0 ? TEE.clone() : r.p;
     let y = BALL_R;
     // the drop: once at the cup the ball sinks out of sight
     const dropT = rt - total;
@@ -85,23 +129,23 @@ export function golfPage({ state = "play" } = {}) {
 
     // the aim preview and putter show only while aiming
     const aiming = rt < 0.05;
-    aim.visible = aiming && mode === "putt";
+    aim.visible = aiming && mode === "putt" && state !== "map";
     arc.visible = aiming && mode === "chip";
     arc.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 6));
-    putter.visible = rt < 0.35;
+    putter.visible = rt < 0.35 && state !== "map";
     putter.scale.setScalar(0.8);
-    const pull = state === "aim" || state === "chip" ? 0.55 + 0.1 * Math.sin(t * 2.2) : state === "plan" ? 0.5 * ease(t, 2.6, 3.4) : clamp(t / 0.75, 0, 1) * 0.68;
+    const pull = state === "start" ? 0.3 * ease(t, 2.8, 3.4) : state === "aim" || state === "chip" ? 0.55 + 0.1 * Math.sin(t * 2.2) : state === "plan" ? 0.5 * ease(t, 2.6, 3.4) : clamp(t / 0.75, 0, 1) * 0.68;
     const back = rt < 0 ? pull * 0.38 : Math.max(-0.05, 0.38 * 0.68 - (rt + 0.0) * 6);
     putter.position.set(TEE.x - aimDir.x * (0.17 + back), 0, TEE.z - aimDir.z * (0.17 + back));
     aim.ring.scale.setScalar(1 + 0.12 * Math.sin(t * 6));
 
     // cameras
-    const low = () => {
+    const low = (q = TEE, dir = null) => {
       camera.fov = camera.aspect < 0.5 ? 58 : 52;
       // behind the ball, turned halfway between the aim and the fairway so the windmill is in view
-      const f = aimDir.clone().lerp(new THREE.Vector3(0, 0, 1), 0.55).normalize();
-      camera.position.set(TEE.x - f.x * 1.9, 0.95, TEE.z - f.z * 1.9);
-      camera.lookAt(TEE.x + f.x * 4.2, 0.0, TEE.z + f.z * 4.2);
+      const f = dir || aimDir.clone().lerp(new THREE.Vector3(0, 0, 1), 0.55).normalize();
+      camera.position.set(q.x - f.x * 1.9, 0.95, q.z - f.z * 1.9);
+      camera.lookAt(q.x + f.x * 4.2, 0.0, q.z + f.z * 4.2);
     };
     const over = (q) => {
       camera.fov = 48;
@@ -110,7 +154,12 @@ export function golfPage({ state = "play" } = {}) {
       camera.position.set(q.x * 0.4, h, q.z - 3.0);
       camera.lookAt(q.x * 0.4, 0, q.z + 1.0);
     };
-    if (state === "aim" || state === "chip") low();
+    if (state === "aim" || state === "chip" || state === "start") low();
+    else if (state === "map") {
+      // mid-hole: the low view behind the ball, lined up on the windmill door
+      const q = pathAt(MID_S);
+      low(q, new THREE.Vector3(0.05, 0, 9.0).sub(q).setY(0).normalize());
+    }
     else if (state === "plan") {
       // today's whole-hole plan from overhead, held, then down to the low camera for the strike
       const tall = camera.aspect < 0.5;
@@ -162,15 +211,18 @@ export function golfPage({ state = "play" } = {}) {
     camera.updateProjectionMatrix();
 
     // HUD
-    const stroke = state === "loss" ? 7 : 2;
+    const stroke = state === "loss" ? 7 : state === "map" ? 2 : state === "card" || state === "win" ? 2 : 1;
     strokeChip.innerHTML = `<small>STROKE</small>${stroke} of 7`;
     strokeChip.className = state === "loss" ? "chip bad" : "chip";
-    const powerK = state === "aim" || state === "chip" || state === "plan" ? pull : state === "play" ? (rt < 0 ? pull : 0.68) : 0;
-    meter.set(powerK, state === "aim" || state === "chip" || (state === "plan" && t > 2.4) || (state === "play" && rt < 0.6));
-    show(tip, state === "aim" || state === "chip" || (state === "play" && rt < 0));
-    show(sw, state === "plan" || state === "aim" || state === "chip" || (state === "play" && rt < 0.3));
+    const powerK = state === "aim" || state === "chip" || state === "plan" || state === "start" ? pull : state === "play" ? (rt < 0 ? pull : 0.68) : 0;
+    // hole start: the plan alone, then the play HUD fades in once it has shrunk into the button
+    const hudK = state === "start" ? ease(t, 2.6, 3.0) : 1;
+    meter.set(powerK, (state === "aim" || state === "chip" || (state === "start" && hudK > 0) || (state === "plan" && t > 2.4) || (state === "play" && rt < 0.6)) && hudK > 0);
+    if (state === "start") meter.el.style.opacity = String(hudK);
+    show(tip, state === "aim" || state === "chip" || (state === "start" && hudK > 0) || (state === "play" && rt < 0), hudK);
+    show(sw, state === "plan" || state === "aim" || state === "chip" || state === "map" || (state === "start" && hudK > 0) || (state === "play" && rt < 0.3), hudK);
     show(holeChip, state !== "card");
-    show(strokeChip, state !== "card");
+    show(strokeChip, state !== "card", state === "start" ? Math.max(0.0001, hudK) : 1);
     show(juice, false);
     if (state === "play") {
       // small juice words on the props as the ball passes them
@@ -206,6 +258,48 @@ export function golfPage({ state = "play" } = {}) {
     if (card) card.step(t);
     if (state !== "loss" && state !== "win") frame.setTime(81 - t);
     renderer.render(scene, camera);
+
+    // round 3: the plan, drawn into the map button, the full screen at hole start, or the open panel
+    const W = renderer.domElement.clientWidth;
+    const H = renderer.domElement.clientHeight;
+    const btn = { x: W - 12 - 44, y: 66, w: 44, h: 44 };
+    const panel = { x: 8, y: 118, w: W - 16, h: H - 118 - 84 };
+    const usesMap = state === "start" || state === "aim" || state === "chip" || state === "map" || state === "play";
+    let rect = null;
+    if (state === "start") {
+      const k = smooth((t - 2.0) / 0.7);
+      const full = { x: 0, y: 0, w: W, h: H };
+      rect = { x: lerp(full.x, btn.x, k), y: lerp(full.y, btn.y, k), w: lerp(full.w, btn.w, k), h: lerp(full.h, btn.h, k) };
+    } else if (state === "map") rect = panel;
+    else if (usesMap) rect = btn;
+    map.set(usesMap ? (state === "map" ? "open" : "closed") : "off", rect, state === "start" ? ease(t, 2.4, 2.8) : 1, state === "start" && t < 2.0);
+    if (rect) {
+      const inset = rect === panel || (state === "start" && t < 2.0) ? 0 : 3;
+      const r2 = { x: rect.x + inset, y: rect.y + inset, w: rect.w - inset * 2, h: rect.h - inset * 2 };
+      fitPlan(r2.w / r2.h);
+      // on the plan the ball wears a bigger, pulsing ring so it is found at a glance
+      const hs = halo.scale.x;
+      halo.scale.setScalar(state === "map" ? 3.4 + 0.5 * Math.sin(t * 5) : 4.2);
+      halo.visible = true;
+      const pv = putter.visible;
+      putter.visible = false;
+      const av = aim.visible;
+      aim.visible = false;
+      const cv = arc.visible;
+      arc.visible = false;
+      trail.visible = state === "map";
+      renderer.setScissorTest(true);
+      renderer.setViewport(r2.x, H - r2.y - r2.h, r2.w, r2.h);
+      renderer.setScissor(r2.x, H - r2.y - r2.h, r2.w, r2.h);
+      renderer.render(scene, planCam);
+      renderer.setScissorTest(false);
+      renderer.setViewport(0, 0, W, H);
+      halo.scale.setScalar(hs);
+      putter.visible = pv;
+      aim.visible = av;
+      arc.visible = cv;
+      trail.visible = false;
+    }
   });
 
   function word(text, at, k = 1) {
@@ -233,6 +327,7 @@ function powerMeter(hud) {
   const fill = el.querySelector(".pm-fill");
   const v = el.querySelector(".pm-v");
   return {
+    el,
     set(k, on) {
       fill.style.height = Math.round(clamp(k, 0, 1) * 204) + "px";
       v.textContent = Math.round(k * 100) + "%";
@@ -290,4 +385,46 @@ function puttChip(hud, mode) {
   el.innerHTML = btn("Putt", mode === "putt") + btn("Chip", mode === "chip");
   hud.appendChild(el);
   return el;
+}
+
+// round 3: the map button (44 px, top right, under the stroke chip). Closed, it is a live mini-map of the hole
+// framed in gold; open, it shows a cross and the plan fills the width over a dimmed low view (tap outside closes).
+function mapButton(hud) {
+  const frame = document.createElement("div");
+  frame.style.cssText = "position:absolute;box-sizing:border-box;pointer-events:none";
+  const btn = document.createElement("div");
+  btn.style.cssText = "position:absolute;right:12px;top:66px;width:44px;height:44px;box-sizing:border-box;border-radius:8px;display:grid;place-items:center";
+  const label = document.createElement("div");
+  label.textContent = "MAP";
+  label.style.cssText = "position:absolute;right:12px;top:113px;width:44px;text-align:center;font:800 10px Archivo;letter-spacing:.08em;color:#fff;text-shadow:0 1px 2px #000";
+  const tipOut = document.createElement("div");
+  tipOut.className = "chip";
+  tipOut.textContent = "TAP OUTSIDE TO CLOSE";
+  tipOut.style.cssText = "left:50%;bottom:62px;transform:translateX(-50%);font-size:11px;padding:4px 9px";
+  hud.append(frame, btn, label, tipOut);
+  return {
+    set(mode, rect, k, alone) {
+      show(btn, mode !== "off" && !alone, k);
+      show(label, mode === "closed" && !alone, k);
+      show(tipOut, mode === "open");
+      if (mode === "open") {
+        btn.style.background = "rgba(9,13,26,.92)";
+        btn.style.border = "2px solid #f2c75c";
+        btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18"><path d="M3 3l12 12M15 3L3 15" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+      } else {
+        btn.style.background = "transparent";
+        btn.style.border = "3px solid #f2c75c";
+        btn.style.boxShadow = "0 2px 8px rgba(0,0,0,.55)";
+        btn.innerHTML = "";
+      }
+      // the open panel: a thin gold edge and everything outside it dimmed
+      const open = mode === "open";
+      show(frame, open || alone, 1);
+      if (open) {
+        Object.assign(frame.style, { left: rect.x + "px", top: rect.y + "px", width: rect.w + "px", height: rect.h + "px", border: "2px solid rgba(242,199,92,.9)", borderRadius: "4px", boxShadow: "0 0 0 9999px rgba(4,6,12,.55), 0 8px 30px rgba(0,0,0,.6)" });
+      } else if (alone) {
+        Object.assign(frame.style, { left: "0px", top: "0px", width: rect.w + "px", height: rect.h + "px", border: "none", boxShadow: "none" });
+      }
+    },
+  };
 }

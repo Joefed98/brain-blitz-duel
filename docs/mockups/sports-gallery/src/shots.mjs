@@ -75,6 +75,26 @@ export const SHOTS = [
   { name: "round-2/cue-win", url: "cue.html?s=win", t: 1.8 },
   { name: "round-2/cue-win-slowmo", url: "cue.html?s=win", strip: [0.6, 1.8, 2.6, 3.0, 3.4, 5.6] },
   { name: "round-2/cue-loss", url: "cue.html?s=loss", t: 3.0 },
+  // Round 3 (Joe's verdict on round 2): screenshots/sports-gallery/round-3/. Apex's rain light; Cue Ball, Curl Champ and
+  // Crazy Golf pushed further. The sheets (TODAY beside round 3) are drawn from these by sheet3.py.
+  { name: "round-3/apex-loss", url: "apex.html?s=loss", t: 5.2 },
+  { name: "round-3/cue-upgrade", url: "cue.html?s=aim", t: 1.0 },
+  { name: "round-3/cue-win", url: "cue.html?s=win", t: 2.4 },
+  { name: "round-3/cue-win-slowmo", url: "cue.html?s=win", strip: [0.4, 1.0, 2.0, 3.0, 3.9, 6.2] },
+  { name: "round-3/cue-loss", url: "cue.html?s=loss", t: 3.0 },
+  { name: "round-3/curl-upgrade", url: "curl.html?s=aim", t: 1.2 },
+  { name: "round-3/curl-slide", url: "curl.html?s=play", t: 0.5 },
+  { name: "round-3/curl-throw", url: "curl.html?s=play", strip: [0.1, 0.5, 0.9, 1.4, 2.2, 4.6] },
+  { name: "round-3/curl-win", url: "curl.html?s=win", t: 2.0 },
+  { name: "round-3/curl-loss", url: "curl.html?s=loss", t: 2.0 },
+  { name: "round-3/golf-start", url: "golf.html?s=start", strip: [0.8, 1.9, 2.2, 2.4, 2.6, 3.4] },
+  { name: "round-3/golf-hole-start", url: "golf.html?s=start", t: 0.8 },
+  { name: "round-3/golf-shrink", url: "golf.html?s=start", t: 2.3 },
+  { name: "round-3/golf-aim", url: "golf.html?s=aim", t: 1.0 },
+  { name: "round-3/golf-map", url: "golf.html?s=map", t: 1.0 },
+  { name: "round-3/golf-chip", url: "golf.html?s=chip", t: 1.0 },
+  { name: "round-3/golf-win", url: "golf.html?s=win", t: 1.3 },
+  { name: "round-3/golf-loss", url: "golf.html?s=loss", t: 2.6 },
   // the gallery's own index, last so every picture it shows exists (checked like every page)
   { name: "index", url: "index.html", t: 0 },
 ];

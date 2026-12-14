@@ -323,129 +323,343 @@ export const HOUSE_STONES = [
   { c: "gold", x: 1.25, z: -0.35 },
 ];
 
-// ------------------------------------------------------------------ Captain Joulz in the delivery slide
+// ------------------------------------------------------------------ Captain Joulz in the delivery
 // After the approved Captain (docs/art/blender/captain-rig): black lacquer suit with gold piping, the gold cape, gold
-// gloves and boots, a black helmet with a cyan visor. Posed low in the slide: the sliding foot under the chest, the
-// trailing leg straight back, the throwing hand on the stone's handle, the other hand on a broom for balance.
+// gloves and boots, a black helmet with a cyan visor. Round 3: a jointed rig posed through the delivery (crouched in
+// the hack, the push-off, the low slide, the follow-through after the release, his hand still reaching for the target),
+// and a cloth cape: a small cloth simulation pinned across his shoulders, draping over his back under gravity and
+// streaming and rippling in the air as he slides, settling as he stops.
 // Local units are metres; +z is down the sheet; the stone's centre sits at local (0, 0, CAPTAIN_REACH).
 export const CAPTAIN_REACH = 0.66;
+
+const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+// the poses: every joint, in local metres
+const POSES = {
+  // crouched in the hack, ready: hips up, the stone in front under the throwing hand, the broom out on the left
+  aim: {
+    hip: V3(0, 0.5, -0.2), chest: V3(0, 0.64, -0.02), neck: V3(0, 0.73, 0.08), head: V3(0, 0.86, 0.2),
+    sHip: V3(-0.08, 0.49, -0.18), sKnee: V3(-0.09, 0.42, 0.14), sAnkle: V3(-0.09, 0.08, 0.04), sToe: V3(-0.09, 0.03, 0.18),
+    tHip: V3(0.08, 0.49, -0.22), tKnee: V3(0.15, 0.24, -0.36), tAnkle: V3(0.17, 0.08, -0.6), tToe: V3(0.17, 0.02, -0.5),
+    rSh: V3(0.16, 0.69, 0.04), rEl: V3(0.13, 0.46, 0.3), rHand: V3(0.0, 0.27, 0.6),
+    lSh: V3(-0.16, 0.69, 0.04), lEl: V3(-0.36, 0.52, 0.1), lHand: V3(-0.5, 0.38, 0.22), pad: V3(-0.66, 0.04, 0.62),
+  },
+  // the slide: low lunge, the sliding foot under the chest, the trailing leg long behind with the toe on the ice
+  slide: {
+    hip: V3(0, 0.4, -0.06), chest: V3(0, 0.56, 0.14), neck: V3(0, 0.65, 0.25), head: V3(0, 0.78, 0.38),
+    sHip: V3(-0.08, 0.4, -0.04), sKnee: V3(-0.09, 0.36, 0.3), sAnkle: V3(-0.09, 0.08, 0.14), sToe: V3(-0.09, 0.03, 0.3),
+    tHip: V3(0.08, 0.4, -0.08), tKnee: V3(0.14, 0.16, -0.48), tAnkle: V3(0.18, 0.07, -0.9), tToe: V3(0.19, 0.02, -1.02),
+    rSh: V3(0.16, 0.6, 0.2), rEl: V3(0.12, 0.42, 0.44), rHand: V3(0.0, 0.27, 0.6),
+    lSh: V3(-0.16, 0.6, 0.2), lEl: V3(-0.4, 0.5, 0.24), lHand: V3(-0.58, 0.34, 0.32), pad: V3(-0.76, 0.04, 0.76),
+  },
+  // after the release: the throwing arm held out towards the target, palm open, chest lifting, eyes down the sheet
+  follow: {
+    hip: V3(0, 0.43, -0.06), chest: V3(0, 0.6, 0.14), neck: V3(0, 0.7, 0.24), head: V3(0, 0.83, 0.36),
+    sHip: V3(-0.08, 0.43, -0.04), sKnee: V3(-0.09, 0.38, 0.3), sAnkle: V3(-0.09, 0.08, 0.14), sToe: V3(-0.09, 0.03, 0.3),
+    tHip: V3(0.08, 0.43, -0.08), tKnee: V3(0.14, 0.17, -0.48), tAnkle: V3(0.18, 0.07, -0.9), tToe: V3(0.19, 0.02, -1.02),
+    rSh: V3(0.16, 0.65, 0.2), rEl: V3(0.12, 0.55, 0.5), rHand: V3(0.04, 0.48, 0.8),
+    lSh: V3(-0.16, 0.65, 0.2), lEl: V3(-0.4, 0.52, 0.22), lHand: V3(-0.6, 0.36, 0.28), pad: V3(-0.78, 0.04, 0.72),
+  },
+};
+
 export function buildCaptain() {
   const g = new THREE.Group();
   const black = new THREE.MeshPhysicalMaterial({ color: 0x0b0d13, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd9b25a, metalness: 1, roughness: 0.28 });
-  const capeM = new THREE.MeshStandardMaterial({ color: 0xd6a744, metalness: 0.55, roughness: 0.42, side: THREE.DoubleSide });
   const visor = new THREE.MeshStandardMaterial({ color: 0x5fe6ff, emissive: 0x2fd8ff, emissiveIntensity: 1.6, roughness: 0.2 });
-  const V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const limb = (a, b, r, mat, piping = true) => {
-    const d = b.clone().sub(a);
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 6, 14), mat);
-    m.position.copy(a).add(b).multiplyScalar(0.5);
-    m.quaternion.setFromUnitVectors(V(0, 1, 0), d.clone().normalize());
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true);
+  const sph = new THREE.SphereGeometry(1, 18, 12);
+  const up = V3(0, 1, 0);
+  const bones = [];
+  // a bone: a cylinder between two joints (with a gold seam down its outside) and a ball at each end
+  const bone = (a, b, r, mat = black, piping = true) => {
+    const m = new THREE.Mesh(cyl, mat);
     m.castShadow = true;
     g.add(m);
-    if (piping) {
-      // a gold seam along the outside of the limb
-      const p = new THREE.Mesh(new THREE.CapsuleGeometry(r * 0.22, d.length() * 0.92, 4, 8), gold);
-      p.position.copy(m.position).add(V(a.x > 0 || b.x > 0 ? r * 0.9 : -r * 0.9, r * 0.35, 0));
-      p.quaternion.copy(m.quaternion);
-      g.add(p);
-    }
-    return m;
+    const p = piping ? new THREE.Mesh(cyl, gold) : null;
+    if (p) g.add(p);
+    const e = [a, b].map((k) => {
+      const s = new THREE.Mesh(sph, mat);
+      s.scale.setScalar(r);
+      s.castShadow = true;
+      g.add(s);
+      return [k, s];
+    });
+    bones.push({ a, b, r, m, p, e });
   };
-  const ball = (c, r, mat) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 14), mat);
-    m.position.copy(c);
+  bone("hip", "chest", 0.135, black, false);
+  bone("chest", "neck", 0.12, black, false);
+  bone("sHip", "sKnee", 0.066);
+  bone("sKnee", "sAnkle", 0.056);
+  bone("tHip", "tKnee", 0.066);
+  bone("tKnee", "tAnkle", 0.056);
+  bone("sAnkle", "sToe", 0.06, gold, false);
+  bone("tAnkle", "tToe", 0.06, gold, false);
+  bone("rSh", "rEl", 0.05);
+  bone("rEl", "rHand", 0.044);
+  bone("lSh", "lEl", 0.05);
+  bone("lEl", "lHand", 0.044);
+  const knob = (r, mat) => {
+    const m = new THREE.Mesh(sph, mat);
+    m.scale.setScalar(r);
     m.castShadow = true;
     g.add(m);
     return m;
   };
-  const J = {
-    hip: V(0, 0.42, -0.06),
-    neck: V(0, 0.64, 0.24),
-    head: V(0, 0.74, 0.38),
-    sKnee: V(-0.07, 0.36, 0.28),
-    sFoot: V(-0.07, 0.06, 0.12),
-    tKnee: V(0.15, 0.13, -0.46),
-    tFoot: V(0.19, 0.06, -0.88),
-    rSh: V(0.14, 0.61, 0.2),
-    rEl: V(0.1, 0.42, 0.44),
-    rHand: V(0.0, 0.27, CAPTAIN_REACH - 0.06),
-    lSh: V(-0.14, 0.61, 0.2),
-    lEl: V(-0.36, 0.46, 0.22),
-    lHand: V(-0.52, 0.31, 0.26),
-  };
-  // torso: chest to hips, a broad capsule with a gold belt
-  limb(J.hip, J.neck, 0.13, black, false);
-  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.018, 8, 24), gold);
-  belt.position.copy(J.hip).lerp(J.neck, 0.18);
-  belt.quaternion.setFromUnitVectors(V(0, 0, 1), J.neck.clone().sub(J.hip).normalize());
+  const gloves = [knob(0.056, gold), knob(0.056, gold)];
+  const pads = [knob(0.075, gold), knob(0.075, gold)];
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.019, 8, 28), gold);
   g.add(belt);
-  // legs, boots
-  limb(J.hip.clone().add(V(-0.07, 0, 0)), J.sKnee, 0.065, black);
-  limb(J.sKnee, J.sFoot, 0.055, black);
-  limb(J.hip.clone().add(V(0.07, 0, 0)), J.tKnee, 0.065, black);
-  limb(J.tKnee, J.tFoot, 0.055, black);
-  for (const [f, dir] of [
-    [J.sFoot, V(0, 0, 0.12)],
-    [J.tFoot, V(0.02, -0.02, -0.1)],
-  ]) {
-    const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.12, 4, 10), gold);
-    boot.position.copy(f).add(dir.clone().multiplyScalar(0.5));
-    boot.quaternion.setFromUnitVectors(V(0, 1, 0), dir.clone().normalize());
-    boot.castShadow = true;
-    g.add(boot);
-  }
-  // arms, gold gloves
-  limb(J.rSh, J.rEl, 0.05, black);
-  limb(J.rEl, J.rHand, 0.045, black);
-  limb(J.lSh, J.lEl, 0.05, black);
-  limb(J.lEl, J.lHand, 0.045, black);
-  ball(J.rHand, 0.055, gold);
-  ball(J.lHand, 0.055, gold);
-  ball(J.rSh, 0.07, gold);
-  ball(J.lSh, 0.07, gold);
-  // the broom: shaft from the hand to a pad on the ice ahead and to the left
-  const padAt = V(-0.72, 0.04, 0.72);
-  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, J.lHand.distanceTo(padAt) + 0.25), new THREE.MeshStandardMaterial({ color: 0x1b1f28, metalness: 0.6, roughness: 0.3 }));
-  sh.position.copy(J.lHand).lerp(padAt, 0.45);
-  sh.quaternion.setFromUnitVectors(V(0, 1, 0), padAt.clone().sub(J.lHand).normalize());
-  g.add(sh);
+  // the broom
+  const broomM = new THREE.MeshStandardMaterial({ color: 0x1b1f28, metalness: 0.6, roughness: 0.3 });
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 10), broomM);
+  g.add(shaft);
   const pad = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.05, 0.1, 2, 0.02), new THREE.MeshStandardMaterial({ color: 0x142454, roughness: 0.7 }));
-  pad.position.copy(padAt);
-  pad.rotation.y = 0.5;
   g.add(pad);
-  // helmet and visor
-  const helmet = ball(J.head, 0.105, black);
-  helmet.scale.set(1, 1.05, 1.08);
-  const vz = new THREE.Mesh(new THREE.SphereGeometry(0.107, 24, 10, -0.9, 1.8, 1.15, 0.55), visor);
-  vz.position.copy(J.head);
-  g.add(vz);
-  const crest = new THREE.Mesh(new THREE.TorusGeometry(0.106, 0.012, 6, 24, Math.PI), gold);
-  crest.position.copy(J.head);
+  // helmet, visor and crest
+  const head = new THREE.Group();
+  const helmet = new THREE.Mesh(sph, black);
+  helmet.scale.set(0.105, 0.11, 0.114);
+  helmet.castShadow = true;
+  const vz = new THREE.Mesh(new THREE.SphereGeometry(0.108, 24, 10, -0.9, 1.8, 1.15, 0.55), visor);
+  const crest = new THREE.Mesh(new THREE.TorusGeometry(0.107, 0.012, 6, 24, Math.PI), gold);
   crest.rotation.y = Math.PI / 2;
-  g.add(crest);
-  // the cape: shoulders to behind the hips, a cloth that waves with the slide
-  const capeGeo = new THREE.PlaneGeometry(0.42, 0.82, 10, 16);
-  const base = capeGeo.attributes.position.array.slice();
-  const cape = new THREE.Mesh(capeGeo, capeM);
-  cape.castShadow = true;
-  g.add(cape);
-  g.capeWave = (t) => {
-    const p = capeGeo.attributes.position.array;
-    for (let i = 0; i < p.length; i += 3) {
-      const u = base[i] / 0.42; // −0.5..0.5 across
-      const v = 0.5 - base[i + 1] / 0.82; // 0 at the shoulders, 1 at the hem
-      const z = 0.16 - v * 0.72; // runs back over the back
-      const y = 0.7 - v * 0.36 - v * v * 0.08 + Math.sin(v * 5 - t * 9 + u * 2) * 0.025 * v;
-      const x = u * (0.3 + v * 0.12) + Math.sin(v * 4 - t * 7) * 0.015 * v;
-      p[i] = x;
-      p[i + 1] = y - u * u * 0.22;
-      p[i + 2] = z;
+  head.add(helmet, vz, crest);
+  g.add(head);
+
+  // ---- the cape: a cloth of COLS × ROWS particles, the top row pinned across the shoulders
+  const COLS = 11;
+  const ROWS = 17;
+  const WIDTH = 0.5;
+  const LEN = 0.9;
+  const capeGeo = new THREE.PlaneGeometry(1, 1, COLS - 1, ROWS - 1);
+  // gold satin outside (a sheen so the folds catch the light), a deeper gold lining
+  const capeOut = new THREE.Mesh(capeGeo, new THREE.MeshPhysicalMaterial({ color: 0xf0bd52, emissive: 0x2a1800, metalness: 0.3, roughness: 0.36, sheen: 1, sheenColor: 0xfff0b0, sheenRoughness: 0.3, side: THREE.FrontSide }));
+  const capeIn = new THREE.Mesh(capeGeo, new THREE.MeshPhysicalMaterial({ color: 0xa8741f, metalness: 0.15, roughness: 0.55, sheen: 0.6, sheenColor: 0xffd27a, side: THREE.BackSide }));
+  capeOut.castShadow = true;
+  capeOut.frustumCulled = capeIn.frustumCulled = false;
+  g.add(capeOut, capeIn);
+  const n = COLS * ROWS;
+  const pos = new Float32Array(n * 3);
+  const prev = new Float32Array(n * 3);
+  // rest layout: a trapezoid, a little wider at the hem
+  const rest = [];
+  const at = (c, r) => r * COLS + c;
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) rest.push([(c / (COLS - 1) - 0.5) * WIDTH * (0.8 + 0.55 * (r / (ROWS - 1))), (-r / (ROWS - 1)) * LEN]);
+  const links = [];
+  const link = (i, j, k) => links.push([i, j, Math.hypot(rest[i][0] - rest[j][0], rest[i][1] - rest[j][1]), k]);
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (c + 1 < COLS) link(at(c, r), at(c + 1, r), 1);
+      if (r + 1 < ROWS) link(at(c, r), at(c, r + 1), 1);
+      if (c + 1 < COLS && r + 1 < ROWS) {
+        link(at(c, r), at(c + 1, r + 1), 0.6);
+        link(at(c + 1, r), at(c, r + 1), 0.6);
+      }
+      // weak bend links: the satin folds and ripples instead of holding flat
+      if (c + 2 < COLS) link(at(c, r), at(c + 2, r), 0.02);
+      if (r + 2 < ROWS) link(at(c, r), at(c, r + 2), 0.03);
     }
+
+  let J = null;
+  const lerpPose = (A, B, k) => {
+    const o = {};
+    for (const key in A) o[key] = A[key].clone().lerp(B[key], k);
+    return o;
+  };
+  const poseAt = (t) => {
+    // crouched in the hack before 0, the push-off to 0.25 s, the slide to the release at 0.9, the follow-through
+    let o;
+    if (t <= 0) o = lerpPose(POSES.aim, POSES.aim, 0);
+    else if (t < 0.3) o = lerpPose(POSES.aim, POSES.slide, smooth(t / 0.3));
+    else if (t < 0.9) o = lerpPose(POSES.slide, POSES.slide, 0);
+    else o = lerpPose(POSES.slide, POSES.follow, smooth(clamp((t - 0.9) / 0.5, 0, 1)));
+    // life: a breath in the hack, the balance arm and broom working, the head steady on the target
+    const breath = t <= 0 ? Math.sin(t * 3.2) * 0.012 : 0;
+    for (const k of ["chest", "neck", "head", "rSh", "lSh", "lEl"]) o[k].y += breath;
+    const sway = t > 0 ? Math.sin(t * 5.5) * 0.025 * clamp(t / 0.4, 0, 1) : Math.sin(t * 2.1) * 0.01;
+    o.lHand.x += sway;
+    o.lHand.y += sway * 0.5;
+    o.lEl.y += sway * 0.4;
+    o.pad.x += sway * 1.6;
+    return o;
+  };
+  // the cloth's pins and the bodies it rests on, from a pose
+  const pinsOf = (P) => {
+    const axis = P.neck.clone().sub(P.hip).normalize();
+    const side = V3(1, 0, 0);
+    const back = axis.clone().cross(side).normalize(); // points up and back off the shoulders
+    const pins = [];
+    for (let c = 0; c < COLS; c++) {
+      const u = c / (COLS - 1);
+      const p = P.lSh.clone().lerp(P.rSh, u).add(V3(0, 0.03, 0));
+      p.addScaledVector(back, 0.05 + 0.05 * Math.sin(Math.PI * u));
+      p.x *= 0.85; // gathered at the shoulders, so it falls in folds
+      pins.push(p);
+    }
+    return pins;
+  };
+  const bodiesOf = (P) => {
+    const b = [];
+    for (let i = 0; i <= 4; i++) b.push([P.hip.clone().lerp(P.neck, i / 4), 0.165]);
+    b.push([P.rSh, 0.09], [P.lSh, 0.09], [P.head, 0.13]);
+    for (const [h, k] of [["tHip", "tKnee"], ["sHip", "sKnee"]]) for (let i = 0; i <= 3; i++) b.push([P[h].clone().lerp(P[k], i / 3), 0.085]);
+    return b;
+  };
+  const resetCloth = (P) => {
+    const pins = pinsOf(P);
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        // hung straight down behind the pins, then let fall
+        const i = at(c, r) * 3;
+        const p = pins[c];
+        pos[i] = p.x * (1 + r * 0.02);
+        pos[i + 1] = p.y + 0.05 - (r / (ROWS - 1)) * LEN * 0.4;
+        pos[i + 2] = p.z - (r / (ROWS - 1)) * LEN * 0.9;
+        // a start in pleats, so the gathered width buckles into folds rather than staying flat
+        pos[i + 1] += (c % 2 ? 1 : -1) * 0.03 * (0.3 + r / (ROWS - 1));
+        prev[i] = pos[i];
+        prev[i + 1] = pos[i + 1];
+        prev[i + 2] = pos[i + 2];
+      }
+  };
+  const DT = 1 / 120;
+  let simT = null;
+  const step = (t, speed) => {
+    const P = poseAt(t);
+    const pins = pinsOf(P);
+    const bodies = bodiesOf(P);
+    // the air moves back past him as fast as he slides (capped, the mockup's clock is quick), with gusting flutter
+    const wind = Math.min(speed, 8) * 0.45;
+    for (let r = 0; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        const i = at(c, r) * 3;
+        if (r === 0) continue;
+        const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+        const vx = (x - prev[i]) / DT, vy = (y - prev[i + 1]) / DT, vz = (z - prev[i + 2]) / DT;
+        const v = r / (ROWS - 1);
+        // flutter: a ripple running back down the cape (the hem moves most) and a slower side to side gust
+        const ripple = Math.sin(t * 17 - r * 1.05 + c * 0.35);
+        const gust = wind * (0.55 * ripple + 0.2 * Math.sin(t * 6.3 + c * 0.9));
+        const drag = 3.2 + 2.5 * v;
+        const ax = drag * (gust * 0.3 - vx);
+        const ay = -9.8 + drag * (gust * (0.6 + 1.2 * v) + wind * 0.22 - vy);
+        const az = drag * (-wind * (1 + 0.25 * ripple) - vz);
+        prev[i] = x;
+        prev[i + 1] = y;
+        prev[i + 2] = z;
+        pos[i] = x + vx * DT * 0.995 + ax * DT * DT;
+        pos[i + 1] = y + vy * DT * 0.995 + ay * DT * DT;
+        pos[i + 2] = z + vz * DT * 0.995 + az * DT * DT;
+      }
+    for (let it = 0; it < 10; it++) {
+      for (let c = 0; c < COLS; c++) {
+        const i = at(c, 0) * 3;
+        pos[i] = pins[c].x;
+        pos[i + 1] = pins[c].y;
+        pos[i + 2] = pins[c].z;
+      }
+      for (const [a, b, L, k] of links) {
+        const ia = a * 3, ib = b * 3;
+        const dx = pos[ib] - pos[ia], dy = pos[ib + 1] - pos[ia + 1], dz = pos[ib + 2] - pos[ia + 2];
+        const d = Math.hypot(dx, dy, dz) || 1e-6;
+        const f = ((d - L) / d) * 0.5 * k;
+        const pa = a < COLS ? 0 : 1, pb = b < COLS ? 0 : 1;
+        const wa = pa / (pa + pb || 1) * 2, wb = pb / (pa + pb || 1) * 2;
+        pos[ia] += dx * f * wa;
+        pos[ia + 1] += dy * f * wa;
+        pos[ia + 2] += dz * f * wa;
+        pos[ib] -= dx * f * wb;
+        pos[ib + 1] -= dy * f * wb;
+        pos[ib + 2] -= dz * f * wb;
+      }
+      for (let i = COLS * 3; i < n * 3; i += 3) {
+        for (const [cpt, rad] of bodies) {
+          const dx = pos[i] - cpt.x, dy = pos[i + 1] - cpt.y, dz = pos[i + 2] - cpt.z;
+          const d = Math.hypot(dx, dy, dz);
+          if (d < rad && d > 1e-6) {
+            const f = rad / d;
+            pos[i] = cpt.x + dx * f;
+            pos[i + 1] = cpt.y + dy * f;
+            pos[i + 2] = cpt.z + dz * f;
+          }
+        }
+        if (pos[i + 1] < 0.012) pos[i + 1] = 0.012;
+      }
+    }
+  };
+  // run the cloth to time t (from a settled start if t went back), with speed(t) his speed down the sheet
+  const simTo = (t, speed) => {
+    if (simT === null || t < simT - 1e-6) {
+      simT = Math.min(-1.6, t - 1.6);
+      resetCloth(poseAt(simT));
+    }
+    while (simT + DT <= t + 1e-9) {
+      simT += DT;
+      step(simT, speed(simT));
+    }
+  };
+
+  const tmp = V3(0, 0, 0);
+  const place = (P) => {
+    for (const bn of bones) {
+      const a = P[bn.a], b = P[bn.b];
+      const d = tmp.copy(b).sub(a);
+      const len = d.length();
+      bn.m.position.copy(a).add(b).multiplyScalar(0.5);
+      bn.m.quaternion.setFromUnitVectors(up, d.normalize());
+      bn.m.scale.set(bn.r, len, bn.r);
+      for (const [k, s] of bn.e) s.position.copy(P[k]);
+      if (bn.p) {
+        bn.p.position.copy(bn.m.position).add(V3(Math.sign(a.x + b.x || 1) * bn.r * 0.92, bn.r * 0.3, 0));
+        bn.p.quaternion.copy(bn.m.quaternion);
+        bn.p.scale.set(bn.r * 0.22, len * 0.9, bn.r * 0.22);
+      }
+    }
+    gloves[0].position.copy(P.rHand);
+    gloves[1].position.copy(P.lHand);
+    pads[0].position.copy(P.rSh);
+    pads[1].position.copy(P.lSh);
+    belt.position.copy(P.hip).lerp(P.chest, 0.15);
+    belt.quaternion.setFromUnitVectors(V3(0, 0, 1), P.chest.clone().sub(P.hip).normalize());
+    shaft.position.copy(P.lHand).lerp(P.pad, 0.45);
+    const sd = P.pad.clone().sub(P.lHand);
+    shaft.scale.set(1, sd.length() + 0.25, 1);
+    shaft.quaternion.setFromUnitVectors(up, sd.normalize());
+    pad.position.copy(P.pad);
+    pad.rotation.y = 0.5;
+    head.position.copy(P.head);
+    head.rotation.x = -0.15;
+  };
+  const speedNow = (t, speed) => speed(t);
+  g.update = (t, speed = () => 0) => {
+    J = poseAt(t);
+    place(J);
+    simTo(t, speed);
+    const p = capeGeo.attributes.position.array;
+    for (let i = 0; i < n * 3; i++) p[i] = pos[i];
     capeGeo.attributes.position.needsUpdate = true;
     capeGeo.computeVertexNormals();
+    // the satin's fine life on top of the cloth: soft folds falling from the gathered shoulders, and in the air a
+    // ripple running down to the hem (the sim carries the drape and the big movement)
+    const nr = capeGeo.attributes.normal.array;
+    const air = Math.min(1, speedNow(t, speed) / 6);
+    for (let r = 1; r < ROWS; r++)
+      for (let c = 0; c < COLS; c++) {
+        const i = at(c, r) * 3;
+        const v = r / (ROWS - 1);
+        const edge = c === 0 || c === COLS - 1 ? 0.4 : 1;
+        const d = edge * (0.022 * Math.sin((c / (COLS - 1)) * Math.PI * 4.5) * (0.35 + v) + air * 0.03 * v * Math.sin(t * 15 - r * 0.85 + c * 0.45));
+        p[i] += nr[i] * d;
+        p[i + 1] += nr[i + 1] * d;
+        p[i + 2] += nr[i + 2] * d;
+      }
+    capeGeo.computeVertexNormals();
+    capeGeo.computeBoundingSphere();
   };
-  g.capeWave(0);
+  // round 2's name for the cape's update, kept for the pages that call it
+  g.capeWave = (t) => g.update(t);
+  g.update(0);
   g.scale.setScalar(1.05);
   return g;
 }

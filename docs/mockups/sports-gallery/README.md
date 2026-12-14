@@ -19,6 +19,23 @@ The art standard for every page:
 - no big banners over play (small juice words only);
 - an in-world WIN finish and an in-world LOSS finish, each ending on a small RUN BANKED pill.
 
+## Round 3 (Joe's verdict on round 2)
+
+Apex is signed off. Cue Ball, Curl Champ and Crazy Golf get one more round, on the same rules: upgrade today's look,
+don't replace it; fill the screen; no figure shown twice (the RUN BANKED pill no longer repeats the score, which the
+header already shows); small juice words only. Pictures are in `screenshots/sports-gallery/round-3/`. Each game's
+`<game>-sheet.png` (`src/sheet3.py`) puts TODAY on the left and the round-3 frames beside it at 390×844 on dark, then
+one shot at 375×667.
+
+| Game | What changed | Pictures |
+|---|---|---|
+| Apex (signed off) | The rain light on the loss, as agreed in round 1: a red lamp under the rear wing that blinks once the car stops on the run-off, with a glow on the car and the gravel. | `apex-sheet`, `apex-loss` |
+| Cue Ball | Balls drawn 15 % bigger (draw only: at the play camera 1 cm is about 2.6 px, so the drawn ball reaches about 1.3 px past the sim's, inside the 2 px bounds rule; the sim's ball size is unchanged). A richer table: woven cloth with a nap and bump, figured mahogany rails with a clear coat and a brass inlay, pearl diamonds, lamp pools with soft shadows, a contact shadow under every ball, a rug and warm spill light round the table. The slow-motion win now reads as the last shot: the play view as it is struck, then a camera behind the shot's line holding the cue ball (its faint path), the 14's gold path and the pocket, then the slow-motion drop. | `cue-sheet`, `cue-upgrade`, `cue-win`, `cue-win-slowmo` (strip), `cue-loss` |
+| Curl Champ | The controls in the play shot, laid out for the throw camera: the power bar down the right with its gold HOUSE zone and mark, In / Out / Throw along the bottom, a small house inset top left, a short dotted aim line. Captain Joulz rebuilt as a jointed figure with a cloth cape (simulated, pinned at the shoulders): it hangs and sways while he waits, streams and ripples as he slides, and settles as he glides to a stop; his pose crouches, lunges and follows through. Kept: the throw camera, the overhead house camera, the gold counting rings, the red "holds shot" rings. | `curl-sheet`, `curl-upgrade`, `curl-slide`, `curl-throw` (strip), `curl-win`, `curl-loss` |
+| Crazy Golf | Joe's camera layout. The low strike view is the main view. A 44 px map button, top right under the stroke chip, is a live mini-map of the hole; tapped, the overhead plan opens across the whole width over a dimmed low view (the button turns to a cross; tap it again or outside to close). At the start of each hole the plan is shown on its own for 2 s, then shrinks into the button. The plan is now framed to fit the whole hole in any box (a camera high behind the tee), and the stray blue pond beside the hole is gone. Mid-hole the plan shows stroke 1's line and a pulsing ring on the ball. Kept: Putt / Chip, the aim preview to the first bounce, the evening light, the flag win and the stroke-limit loss. | `golf-sheet`, `golf-hole-start`, `golf-shrink`, `golf-start` (strip), `golf-aim`, `golf-map`, `golf-chip`, `golf-win`, `golf-loss` |
+
+The stamp list below is unchanged: everything in round 3 is display or layout only.
+
 ## Round 2 (Joe's review of round 1)
 
 The rule for every gallery: start from today's game and upgrade it, keeping each game's identity; fundamental changes
@@ -166,6 +183,16 @@ THREE_NODE_PATH=/tmp/nm node docs/mockups/sports-gallery/src/build.mjs
 
 ```bash
 node docs/mockups/sports-gallery/src/shoot.mjs
+```
+
+Round 3 only, then its sheets:
+
+```bash
+node docs/mockups/sports-gallery/src/shoot.mjs round-3
+```
+
+```bash
+python3 docs/mockups/sports-gallery/src/sheet3.py
 ```
 
 Round 2 only, then the side-by-side pictures:

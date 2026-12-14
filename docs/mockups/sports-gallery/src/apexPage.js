@@ -168,8 +168,13 @@ export function apexPage({ state = "race", controls = "joystick" } = {}) {
       camera.position.lerpVectors(follow, close, hold);
       camera.lookAt(car.position.clone().setY(0.6));
       smoke.update(t, () => null);
-      const blink = Math.floor(t * 2.6) % 2 === 0 && t > 0.8;
-      car.brake.material.color.set(blink ? 0xff2a3c : 0x330810);
+      // the rain light flashes as a stopped car's does: bright, then a low glow (never dark, so it reads in any frame)
+      const on = t > 0.8 ? (Math.floor(t * 2.6) % 2 === 0 ? 1 : 0.32) : 0;
+      car.brake.material.color.set(on ? new THREE.Color(0x5a0a14).lerp(new THREE.Color(0xff3346), on) : new THREE.Color(0x330810));
+      car.rain.bloom.visible = on > 0;
+      car.rain.bloom.material.opacity = on;
+      car.rain.bloom.scale.set(1.3 * (0.6 + 0.4 * on), 1.0 * (0.6 + 0.4 * on), 1);
+      car.rain.light.intensity = 6 * on;
       spd = Math.round(Math.max(0, v0 - dec * t) * 3.6);
       frame.setTime(Math.max(0, 0.6 - t));
       clk.textContent = "1:38.9";

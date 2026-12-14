@@ -481,8 +481,9 @@ export function show(el, on, k = 1) {
 }
 
 // The run's end card: after every in-world WIN or LOSS finish, a small RUN BANKED pill rises (never over play).
+// The score is the header's own figure, so the chip doesn't repeat it (no figure shown twice): RUN BANKED and a short line.
 export function runBanked(score, line = "") {
-  const c = chip(`<span class="rb-k">RUN BANKED</span><span class="rb-v">${score}</span>${line ? `<span class="rb-l">${line}</span>` : ""}`, "rb");
+  const c = chip(`<span class="rb-k">RUN BANKED</span>${line ? `<span class="rb-l">${line}</span>` : ""}`, "rb");
   show(c, false);
   return c;
 }

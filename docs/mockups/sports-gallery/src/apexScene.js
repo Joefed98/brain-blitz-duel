@@ -467,6 +467,25 @@ export function buildApex(scene, renderer, { racingLine = false, crowdUrl = "ass
 }
 
 // ------------------------------------------------------------------ the car
+// a soft round glow for the rain light's bloom
+let _glow;
+function glowTex() {
+  if (_glow) return _glow;
+  const c = document.createElement("canvas");
+  c.width = c.height = 128;
+  const g = c.getContext("2d");
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, "rgba(255,255,255,1)");
+  r.addColorStop(0.18, "rgba(255,255,255,.75)");
+  r.addColorStop(0.5, "rgba(255,255,255,.18)");
+  r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 128, 128);
+  _glow = new THREE.CanvasTexture(c);
+  _glow.colorSpace = THREE.SRGBColorSpace;
+  return _glow;
+}
+
 export function buildCar({ paint = 0xc8102e, accent = 0xe2c07a } = {}) {
   const car = new THREE.Group();
   const body = new THREE.MeshPhysicalMaterial({ color: paint, metalness: 0.35, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
@@ -507,7 +526,18 @@ export function buildCar({ paint = 0xc8102e, accent = 0xe2c07a } = {}) {
   for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.05, 0.65, 0.75), body, s * 0.78, 0.92, -1.95);
   add(new THREE.BoxGeometry(0.08, 0.5, 0.2), carbon, 0, 0.78, -1.9);
   // rain light
-  const brake = add(new THREE.BoxGeometry(0.22, 0.09, 0.05), new THREE.MeshBasicMaterial({ color: 0xff2030, toneMapped: false }), 0, 0.42, -1.65);
+  // the crash structure behind the gearbox carries the rain light, facing back, below the rear wing
+  add(new RoundedBoxGeometry(0.34, 0.24, 0.5, 2, 0.05), carbon, 0, 0.46, -1.82);
+  const brake = add(new THREE.BoxGeometry(0.3, 0.14, 0.04), new THREE.MeshBasicMaterial({ color: 0xff2030, toneMapped: false }), 0, 0.47, -2.08);
+  brake.castShadow = false;
+  // its glow: a soft red bloom round the lamp, and a little red light on the ground behind the car
+  const bloom = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xff2a3c, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
+  bloom.scale.set(1.3, 1.0, 1);
+  bloom.position.set(0, 0.47, -2.16);
+  car.add(bloom);
+  const rainL = new THREE.PointLight(0xff2a3c, 0, 5, 2);
+  rainL.position.set(0, 0.5, -2.4);
+  car.add(rainL);
   // wheels
   const wheels = [];
   for (const [x, z, r, w] of [[0.98, 1.55, 0.34, 0.36], [-0.98, 1.55, 0.34, 0.36], [0.98, -1.35, 0.38, 0.46], [-0.98, -1.35, 0.38, 0.46]]) {
@@ -531,6 +561,8 @@ export function buildCar({ paint = 0xc8102e, accent = 0xe2c07a } = {}) {
   for (const z of [1.55, -1.35]) for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.75, 0.04, 0.06), carbon, s * 0.55, 0.38, z);
   car.wheels = wheels;
   car.brake = brake;
+  car.rain = { lamp: brake, bloom, light: rainL };
+  bloom.visible = false;
   car.paint = body;
   return car;
 }
