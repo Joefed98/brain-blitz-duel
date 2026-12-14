@@ -18,6 +18,7 @@ import { ATTENTION_ELITE, heldToLimits, type D3Players } from "./d3-ladder-lib";
 import { encodeMazeTrail } from "../src/lib/duel/depth/labyrinth";
 import { mazeColsOf, mazeCorridorNeighbours } from "../src/lib/duel/maze";
 import { mazeBestKeyOrder, mazeKeysOf, mazePathBetween } from "../src/lib/duel/mazeKeys";
+import { gateNextOpen, joinGateTimes, mazeGatesOf } from "../src/lib/duel/mazeGates";
 import { mazeLevel, leveled, spotMirrored } from "../src/lib/duel/attentionLevels";
 import type { MazePuzzleData, PuzzleData } from "../src/lib/duel/types";
 
@@ -55,10 +56,19 @@ export function mazeKeysPlay(m: MazePuzzleData, rng: Rng, skill: Skill): Play {
   const steps: Step[] = [];
   let t = thinkMs(rng, 2 + 1.2 * keys.length, skill);
   const lost = lostAt(m);
+  // mazeRev 7: a step into a gate waits for it to stand open, and its round-clock time rides in the answer (none on a
+  // maze without gates, so those plays are exactly as before).
+  const gates = new Map(mazeGatesOf(m).map((g) => [g.cell, g]));
+  const gateTimes: number[] = [];
   const push = (cell: number, ms: number) => {
     t += ms;
+    const gate = gates.get(cell);
+    if (gate && cell !== trail[trail.length - 1]) {
+      t = gateNextOpen(gate, t);
+      gateTimes.push(Math.round(t));
+    }
     trail.push(cell);
-    if (trail.length % 4 === 0) steps.push({ answer: encodeMazeTrail(trail, cols), atMs: t });
+    if (trail.length % 4 === 0) steps.push({ answer: joinGateTimes(encodeMazeTrail(trail, cols), gateTimes), atMs: t });
   };
   for (let i = 1; i < tour.length; i++) {
     const here = tour[i - 1]!;
@@ -75,7 +85,7 @@ export function mazeKeysPlay(m: MazePuzzleData, rng: Rng, skill: Skill): Play {
     }
     push(next, thinkMs(rng, back ? 0.2 : 0.4, skill));
   }
-  steps.push({ answer: encodeMazeTrail(trail, cols), atMs: t });
+  steps.push({ answer: joinGateTimes(encodeMazeTrail(trail, cols), gateTimes), atMs: t });
   return { steps };
 }
 

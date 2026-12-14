@@ -14,6 +14,7 @@ import { encodeMazeTrail, usesMazeDepth } from "../../src/lib/duel/depth/labyrin
 import { joinPairGoldTime, pairGoldTimed } from "../../src/lib/duel/depth/matchmaker";
 import { encodePairFlips, sameCard } from "../../src/lib/duel/pairmatch";
 import { pairPreviewMs } from "../../src/lib/duel/attentionRedesign";
+import { gateNextOpen, joinGateTimes, mazeGatesOf, type MazeGate } from "../../src/lib/duel/mazeGates";
 import { leveled, mazeLevel, pairLevel, scanLevel, spotLevel, tallyLevel } from "../../src/lib/duel/attentionLevels";
 import { joinStages } from "../../src/lib/duel/stagedRounds";
 import { markerState, targetCentre, watchLifeMs } from "../../src/lib/duel/stopWatch";
@@ -585,21 +586,41 @@ function branchWalk(m: MazePuzzleData, from: number, parent: number, max: number
 class MazeTrack {
   readonly path: number[];
   readonly trail: number[];
+  /** mazeRev 7: the round-clock ms of every step into a gate cell (the answer's gate times). */
+  readonly gateTimes: number[] = [];
+  private gates: Map<number, MazeGate>;
   constructor(private m: MazePuzzleData) {
     this.path = [m.start];
     this.trail = [m.start];
+    this.gates = new Map(mazeGatesOf(m).map((g) => [g.cell, g]));
   }
-  push(cell: number): void {
+  /**
+   * A step onto `cell` at round-clock `t`; returns when it was made. Into a gate (mazeRev 7) the player waits for it to
+   * stand open. Mazes without gates return `t` unchanged, so their plays draw and time exactly as before.
+   */
+  private enter(cell: number, t: number): number {
+    const gate = this.gates.get(cell);
+    if (!gate || cell === this.trail[this.trail.length - 1]) return t;
+    const at = gateNextOpen(gate, t);
+    this.gateTimes.push(Math.round(at));
+    return at;
+  }
+  push(cell: number, t = 0): number {
+    const at = this.enter(cell, t);
     this.path.push(cell);
     this.trail.push(cell);
+    return at;
   }
-  pop(): void {
-    if (this.path.length <= 1) return;
+  pop(t = 0): number {
+    if (this.path.length <= 1) return t;
     this.path.pop();
+    const at = this.enter(this.path[this.path.length - 1]!, t);
     this.trail.push(this.path[this.path.length - 1]!);
+    return at;
   }
   answer(): string {
-    return usesMazeDepth(this.m) ? encodeMazeTrail(this.trail, mazeColsOf(this.m)) : encodeMazePath(this.path);
+    const base = usesMazeDepth(this.m) ? encodeMazeTrail(this.trail, mazeColsOf(this.m)) : encodeMazePath(this.path);
+    return this.gates.size ? joinGateTimes(base, this.gateTimes) : base;
   }
 }
 
@@ -703,12 +724,12 @@ const labyrinth: PuzzleKit = {
         // Out along the branch to the star (cells listed from the route outwards), then back to the route.
         for (const cell of b.cells) {
           t += thinkMs(rng, 0.25, skill);
-          track.push(cell);
+          t = track.push(cell, t);
           steps.push({ answer: track.answer(), atMs: t });
         }
         for (let k = 0; k < b.cells.length; k++) {
           t += thinkMs(rng, 0.2, skill);
-          track.pop();
+          t = track.pop(t);
           steps.push({ answer: track.answer(), atMs: t });
         }
       }
@@ -722,17 +743,17 @@ const labyrinth: PuzzleKit = {
         const walk = branchWalk(m, rng.pick(side), here, rng.int(3, lost.depth), rng);
         for (const cell of walk) {
           t += thinkMs(rng, 0.25, skill);
-          track.push(cell);
+          t = track.push(cell, t);
           steps.push({ answer: track.answer(), atMs: t });
         }
         for (let k = 0; k < walk.length; k++) {
           t += thinkMs(rng, 0.2, skill);
-          track.pop();
+          t = track.pop(t);
           steps.push({ answer: track.answer(), atMs: t });
         }
       }
       t += thinkMs(rng, 0.4, skill);
-      track.push(route[i]!);
+      t = track.push(route[i]!, t);
       steps.push({ answer: track.answer(), atMs: t });
     }
     return { steps };

@@ -1611,6 +1611,8 @@ export interface MazePuzzleData {
   timeLimitMs?: number;
   /** D3 (levelRev 2's Hard and Expert, mazeKeys.ts): gold keys to walk over before the exit opens; absent: none. */
   keys?: number[];
+  /** mazeRev 7 (the Attention redesign, mazeGates.ts): rhythm gates on the best route, each with a bypass; absent: none. */
+  gates?: { cell: number; offsetMs: number }[];
 }
 
 /* ============================ Sort the Tubes ============================ */

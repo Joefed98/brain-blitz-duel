@@ -4,6 +4,8 @@
  * puzzleBank.server.ts are several megabytes the first deal pays for, never the first answer). Moved as it was, line
  * for line; generate.server.ts re-exports it, so every caller and check grades exactly as before.
  */
+import { gatedTrailAnswer, usesMazeGates } from "./mazeGates";
+import { mazeColsOf } from "./maze";
 import { puzzleUsesSpeedPar, withSpeedCurve } from "./speedPar";
 import { puzzleScoreRevOf, storedScoreParts } from "./puzzleScoreRev";
 import { PUZZLE_SCORE_REV_BANDS, rev2Applies, rev2Grade, rev2ResultOf } from "./puzzleScoreRev2";
@@ -35,7 +37,10 @@ export function gradeAnswer(
   // On a standard stamp the body is cut to the game's answer cap before any grader reads it (and the whole text
   // to the cap plus the longest timeline decodeTimeline reads), so the standard grader never sees more than the older
   // path does. Every other puzzle reads `sent` exactly as before.
-  const { body: answer, timeline } = std ? standardParts(puzzle, sent) : { body: sent, timeline: null };
+  const { body, timeline } = std ? standardParts(puzzle, sent) : { body: sent, timeline: null };
+  // Labyrinth mazeRev 7 (the redesign's rhythm gates, mazeGates.ts): the trail ends at the first step into a gate its
+  // times don't let through (shut, or later than the receipt); every grader reads that trail. Other puzzles: unchanged.
+  const answer = usesMazeGates(puzzle) ? gatedTrailAnswer(puzzle, body, puzzleTimeLimitMs(puzzle) - (receivedMsRemaining ?? msRemaining), mazeColsOf(puzzle)) : body;
   const graded = withSpeedCurve(puzzleUsesSpeedPar(puzzle), () => {
     if (puzzle.type === "wordsmith") return gradeWordsmith(puzzle, answer, msRemaining);
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);

@@ -5,13 +5,17 @@
  * Normal deal is exactly today's. Server-only (the generators' private halves stay here).
  */
 import type { Level } from "@/lib/levels/levels";
-import { BOMB_LEVELS, MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SCAN_MINUTE_MS, SPOT_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
+import { BOMB_LEVELS, MAZE_LEVELS, MAZE_LEVELS_GATES, PAIR_LEVELS, type MazeLevel, SCAN_LEVELS, SCAN_MINUTE_MS, SPOT_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
 import { SPOT_ENAMEL, lightness } from "./attentionPalette.data";
 import { buildSpotPictureAt, differenceGroups, hideBonus } from "@/puzzles/spotTheDifference";
 import { buildScanGridsAt } from "@/puzzles/symbolScan";
 import { buildTallyAt } from "@/puzzles/countUp";
 import { BOMB_EASY_BANK, BOMB_EXPERT_BANK, BOMB_HARD_BANK } from "./bombLevelsBank.server";
 import { generateMazeLevel } from "./maze.server";
+import { usesMazeGates } from "./mazeGates";
+import { mazeTourSteps } from "./mazeKeys";
+import { GATE_COUNTS } from "./mazeGates.server";
+import { gateLevelMaze } from "./attentionRedesign.server";
 import { generateMazeKeysLevel } from "./mazeKeys.server";
 import { pairSweep } from "./pairSweep";
 import { pairDepthReplay } from "./depth/matchmaker";
@@ -54,12 +58,34 @@ function pairSweepAt200(p: PairPuzzleData, row: PairLevel): boolean {
  * stored `par`, the route's steps), no stars, its clock.
  */
 function dealMazeLevel(p: MazePuzzleData, level: OffNormal): MazePuzzleData {
-  const row = MAZE_LEVELS[level];
+  // mazeRev 7 (the redesign): the bigger Hard and Expert boards, with the level's gates (a board with no room for them
+  // is built again).
+  if (usesMazeGates(p)) {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const built = dealMazeLevelOn(p, level, MAZE_LEVELS_GATES[level]);
+      const gated = gateLevelMaze(built, GATE_COUNTS[level]);
+      if (!gated) continue;
+      // A keyed maze's par: the shortest key walk on the gated board (a bypass can shorten a walk between keys).
+      if (gated.keys?.length) {
+        const row: MazeLevel = MAZE_LEVELS_GATES[level];
+        const par = mazeTourSteps(gated.cells, gated.cols ?? row.cols, gated.start, gated.keys, gated.exit);
+        // The walk stays inside the level's tour bounds on the gated board too.
+        if (par < row.tourMin! || par > row.tourMax!) continue;
+        return { ...gated, par };
+      }
+      return typeof p.par === "number" ? { ...gated, par: parOfParMoves(gated) } : gated;
+    }
+    throw new Error("Maze generator could not place the level's gates");
+  }
+  return dealMazeLevelOn(p, level, MAZE_LEVELS[level]);
+}
+
+function dealMazeLevelOn(p: MazePuzzleData, level: OffNormal, row: MazeLevel): MazePuzzleData {
   const { stars: _stars, ...normal } = p;
   // D3 (levelRev 2's Hard and Expert): gold keys to fetch, the par the shortest walk through them all (mazeKeys.ts).
   const keys = "keys" in row && row.keys ? row.keys : 0;
   if (keys > 0 && "tourMin" in row && "tourMax" in row) {
-    const maze = generateMazeKeysLevel({ ...row, keys, tourMin: row.tourMin, tourMax: row.tourMax, keysByQuarter: "keysByQuarter" in row ? row.keysByQuarter : false });
+    const maze = generateMazeKeysLevel({ ...row, keys, tourMin: row.tourMin!, tourMax: row.tourMax!, keysByQuarter: "keysByQuarter" in row ? row.keysByQuarter : false });
     return { ...normal, cells: maze.cells, start: maze.start, exit: maze.exit, solution: maze.solution!, cols: row.cols, rows: row.rows, timeLimitMs: row.timeLimitMs, keys: maze.keys, par: maze.par };
   }
   const maze = generateMazeLevel(row);

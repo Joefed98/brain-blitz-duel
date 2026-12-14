@@ -264,7 +264,7 @@ function Stage({
   const previewing = previewLeft > 0;
   const wasPreviewing = useRef(previewing);
   useEffect(() => {
-    if (wasPreviewing.current && !previewing) attnSound("pairmatch.flip", { volume: 0.55 });
+    if (wasPreviewing.current && !previewing) attnSound("pairmatch.turnOver", { volume: 0.55 });
     wasPreviewing.current = previewing;
   }, [previewing]);
   const replay = data ? replayPairs(data.cards, flips, pairsOf(data)) : null;

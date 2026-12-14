@@ -35,6 +35,10 @@ export const ATTENTION_SOUND_FALLBACKS = {
   "pairmatch.match": "correct",
   "pairmatch.miss": "wrong",
   "pairmatch.gold": "pairmatch.cardWave",
+  // The Attention redesign (14 Dec 2026, docs/sound-cues/attention-redesign.md).
+  "pairmatch.turnOver": "pairmatch.flip",
+  "maze.gateShut": "maze.bump",
+  "maze.gatePass": "tick",
 } as const satisfies Record<string, SoundId>;
 
 export type AttentionSound = keyof typeof ATTENTION_SOUND_FALLBACKS;
