@@ -72,8 +72,36 @@ const MIN_WIDE_PEG_WIDTH = 32;
 const LIVE_WIDE_PEG_TARGET = 36;
 const LIVE_WIDE_BLEED = 6;
 
-function Disc({ value, fixed, width, height, spill }: { value: number; fixed: boolean; width: number; height: number; spill?: number }) {
+function Disc({ value, fixed, width, height, spill, round = false }: { value: number; fixed: boolean; width: number; height: number; spill?: number; round?: boolean }) {
+  if (round) return <RoundWeight value={value} fixed={fixed} width={width} height={height} />;
   return <IronKettlebell value={value} fixed={fixed} width={width} height={height} {...(spill ? { spill } : {})} />;
+}
+
+/**
+ * The redesign's weight (gallery round 2, Joe 14 Dec 2026; display only): a round green weight with its number, hung by a
+ * silver loop, filling its box's width (the box is the notch's tap target, unchanged). A weight the scale came with
+ * (fixed) is the same disc in slate, so it still reads as one that can't be moved.
+ */
+export function RoundWeight({ value, fixed, width, height }: { value: number; fixed: boolean; width: number; height: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const d = Math.max(20, Math.min(width - 2, height - 10));
+  const r = d / 2, cx = width / 2, cy = height - r - 1;
+  const loop = Math.max(6, r * 0.55);
+  return (
+    <svg data-round-weight="" data-fixed={fixed ? "" : undefined} width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="block shrink-0 overflow-visible" style={{ width, height }}>
+      <defs>
+        <radialGradient id={`rw-${id}`} cx="0.38" cy="0.32" r="0.75">
+          <stop offset="0" stopColor={fixed ? "#c4d0cb" : "#9af0b6"} />
+          <stop offset="0.55" stopColor={fixed ? "#7f938b" : "#47c378"} />
+          <stop offset="1" stopColor={fixed ? "#4b5d56" : "#1f7f49"} />
+        </radialGradient>
+      </defs>
+      <path d={`M${cx - loop} ${cy - r + 3}A${loop} ${loop} 0 0 1 ${cx + loop} ${cy - r + 3}`} fill="none" stroke="#c9d2dc" strokeWidth={Math.max(3, r * 0.16)} strokeLinecap="round" />
+      <circle cx={cx} cy={cy} r={r} fill={`url(#rw-${id})`} stroke={fixed ? "#2f3d38" : "#145233"} strokeWidth="1.5" />
+      <ellipse cx={cx - r * 0.38} cy={cy - r * 0.5} rx={r * 0.32} ry={r * 0.17} fill="#fff" opacity="0.45" />
+      <text x={cx} y={cy} dy="0.36em" textAnchor="middle" fontFamily="var(--jz-font)" fontWeight="900" fontSize={Math.round(r * 1.02)} fill={fixed ? "#16201c" : "#0c2b1a"}>{value}</text>
+    </svg>
+  );
 }
 
 export function BalanceArt() {
@@ -113,10 +141,12 @@ function afterPaint(fn: () => void): void {
   if (typeof window !== "undefined") requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
-export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyNotch, torque, marks, selected, showControls = false, height, compact = false, solving = false, fill = false, kitFx = false, chains = false }: {
+export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyNotch, torque, marks, selected, showControls = false, height, compact = false, solving = false, fill = false, kitFx = false, chains = false, span }: {
   /** The Number redesign (14 Dec 2026, display only): weights on chains, the beam tilting up to 16° by the difference in
       turning force, and the turning force as two bars that meet when level (in place of the "18 | 15" plaque). */
   chains?: boolean;
+  /** chains: the width the beam is drawn across (the mockup's near-full-width beam), round the same notches. */
+  span?: number | undefined;
   /**
    * balanceRev 4's live beam (the Number overhaul's effects): the tilt proportional to how far off the scale is
    * (balanceTiltDeg), a pointer at the pivot for the near-miss tremble and the balanced lock, and the kit's drop in
@@ -199,6 +229,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   const drop = compact ? Math.max(0, Math.ceil(Math.max(0, ...[...onPeg.keys()].map(offset))) - 6) : 0;
   return <div data-balance-fill={fill ? "" : undefined} className={`balance-instrument relative${fx}${big ? " bal-big" : ""}`} style={{ width, height: H, marginTop: rise || undefined, marginBottom: drop || undefined, ["--bal-notch" as string]: `${spacing}px` }}>
     <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox={`0 0 ${width} ${H}`} aria-hidden="true">
+      {chains ? <ChainStand cx={cx} top={beamY} H={H} /> : <>
       <ellipse cx={cx} cy={H - 1.5} rx={baseW + 8} ry={big ? 4 : 2.5} fill="#000" opacity="0.4"/>
       {/* The Number overhaul's rendered pieces (public/number/balance): the iron column, the brass foot on its plinth. */}
       <image href={numberArt("balance", "column")} x={cx - standW - 3} y={top - 2} width={standW * 2 + 6} height={H - baseH - top + 4} preserveAspectRatio="none"/>
@@ -206,9 +237,10 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
       {showControls && solving ? <rect className="bal-post-flash" x={cx - standW - 1} y={top} width={standW * 2 + 2} height={H - baseH - top} rx={standW}
         fill="var(--jz-gold)" stroke="var(--jz-ink-gold)" strokeWidth="2"/> : null}
       <image href={numberArt("balance", "foot")} x={cx - baseW} y={H - baseH - (big ? 8 : 5)} width={baseW * 2} height={baseH + (big ? 8 : 5)} preserveAspectRatio="none"/>
+      </>}
       <g className="bal-tilt" style={{ transform: `rotate(${tilt}deg)`, transformOrigin: `${cx}px ${beamY}px`, transition: TILT_EASE }}>
-        <image className="bal-beam-rect" href={numberArt("balance", "beam")} x="0" y={beamY - barH / 2 - 1} width={width} height={barH + 2} preserveAspectRatio="none"/>
-        {Array.from({ length: pegs - 1 }, (_, i) => i + 1).filter((peg) => peg !== pegs / 2).map((peg) => {
+        {chains ? <ChainBeam width={width} pad={Math.max(6, ((span ?? width) - width) / 2)} beamY={beamY} pegs={pegs} spacing={spacing} /> : <image className="bal-beam-rect" href={numberArt("balance", "beam")} x="0" y={beamY - barH / 2 - 1} width={width} height={barH + 2} preserveAspectRatio="none"/>}
+        {chains ? null : Array.from({ length: pegs - 1 }, (_, i) => i + 1).filter((peg) => peg !== pegs / 2).map((peg) => {
           const x = peg * spacing, h = barH / 2 - 1.5;
           return <g key={peg}>
             <path d={`M${x} ${beamY - h}V${beamY + h}`} stroke="#3E2805" strokeWidth="1.4"/>
@@ -223,7 +255,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
           </g>
         </>}
       </g>
-      <image href={numberArt("balance", "pivot")} x={cx - (big ? 13 : 8)} y={beamY - (big ? 13 : 8)} width={big ? 26 : 16} height={big ? 26 : 16}/>
+      {chains ? <circle cx={cx} cy={beamY} r="11" fill="#2b1a08" stroke="#ecd099" strokeWidth="3.5"/> : <image href={numberArt("balance", "pivot")} x={cx - (big ? 13 : 8)} y={beamY - (big ? 13 : 8)} width={big ? 26 : 16} height={big ? 26 : 16}/>}
       {balanced && !kitFx && <circle cx={cx} cy={beamY} r={big ? 5 : 3.5} fill="var(--jz-gold)" stroke="#3E2805" strokeWidth="1"/>}
     </svg>
     {/* The pivot's pointer (kitFx): gold when balanced; the kit trembles it on a near miss and locks it on a balance. */}
@@ -243,7 +275,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
           style={{ ...(edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : {}), ["--bal-turn" as string]: turn }}>
           {rod > 0 ? <span className={chains ? "bal-rod bal-chain" : "bal-rod"} aria-hidden="true" style={{ height: rod + (peg % 2 === 1 ? stagger : 0) }} /> : null}
           <svg className="bal-hook" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0V3.2a2.1 2.1 0 1 1-2.1 2.1" fill="none" stroke="#D9A940" strokeWidth="1.6" strokeLinecap="round"/></svg>
-          {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill}/></Button>}
+          {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} round={chains} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill} round={chains}/></Button>}
         </div>}
       </div>;
     })}
@@ -254,6 +286,37 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
       </div>
     )}
   </div>;
+}
+
+/** The redesign's beam (gallery round 2): one light brass bar drawn `pad` past the notches each side, a hole at each notch. */
+function ChainBeam({ width, pad, beamY, pegs, spacing }: { width: number; pad: number; beamY: number; pegs: number; spacing: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const h = 20;
+  return <g data-chain-beam="">
+    <defs>
+      <linearGradient id={`cb-${id}`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#f6dfae"/><stop offset="0.45" stopColor="#d8ad6c"/><stop offset="1" stopColor="#8e6634"/>
+      </linearGradient>
+    </defs>
+    <rect className="bal-beam-rect" x={-pad} y={beamY - h / 2} width={width + 2 * pad} height={h} rx={h / 2} fill={`url(#cb-${id})`} stroke="#4a3415" strokeWidth="1.4"/>
+    {Array.from({ length: pegs }, (_, peg) => peg).map((peg) => <circle key={peg} cx={(peg + 0.5) * spacing} cy={beamY + 1} r="3.6" fill="#3a2a12"/>)}
+  </g>;
+}
+
+/** The redesign's stand (gallery round 2): a slim brass post from the pivot down to a low rounded base. */
+function ChainStand({ cx, top, H }: { cx: number; top: number; H: number }) {
+  const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const baseH = 14, baseW = 124, postW = 18;
+  return <g data-chain-stand="">
+    <defs>
+      <linearGradient id={`cs-${id}`} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#9b7440"/><stop offset="0.5" stopColor="#f0d6a0"/><stop offset="1" stopColor="#9b7440"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx={cx} cy={H - 1.5} rx={baseW / 2 + 6} ry="3" fill="#000" opacity="0.4"/>
+    <rect x={cx - postW / 2} y={top} width={postW} height={H - baseH - top} fill={`url(#cs-${id})`} stroke="#5a4020" strokeWidth="1"/>
+    <rect x={cx - baseW / 2} y={H - baseH - 2} width={baseW} height={baseH} rx={baseH / 2} fill={`url(#cs-${id})`} stroke="#5a4020" strokeWidth="1"/>
+  </g>;
 }
 
 /** The redesign's tilt (the gallery's round 2): towards the heavier side, by how much heavier, up to 16°. */
@@ -401,6 +464,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   // the instrument stands tall and the frame still has room for its figure above it.
   const trayBox = useRef<HTMLDivElement | null>(null);
   const stageHeight = useHeight(root);
+  const rootWidth = useWidth(root);
   const trayHeight = useHeight(trayBox);
 
   // Polish batch W: in a live round the frame's goal line shows the scale; the old pip bar is not drawn.
@@ -614,7 +678,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       className={`bal-tray-cup ${inFrame ? "h-[88px] w-[80px]" : "h-14 w-14"} p-0`}
     >
       {/* A live round's cups are a size up (polish batch W, again 3 Nov 2026); intros and demos keep main's. */}
-      <Disc value={scale.tray[i] ?? 0} fixed={false} width={inFrame ? 70 : 44} height={inFrame ? 84 : 52} />
+      {inFrame ? <Disc value={scale.tray[i] ?? 0} fixed={false} width={48} height={56} round /> : <Disc value={scale.tray[i] ?? 0} fixed={false} width={44} height={52} />}
     </Button>
   ));
 
@@ -658,7 +722,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
               {inFrame ? null : <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />}
             </div>
             <StageStatus holding={holding} />
-            {solveFx && <ScalesLevelFx reduced={reduced} count={total} />}
+            {solveFx && !inFrame && <ScalesLevelFx reduced={reduced} count={total} />}
             {levelRow ? <FinishSteps kind="scale" count={total} line={`${total} of ${total} scales level`} /> : null}
             {/* The Number overhaul's stage moment: a balanced scale lifts and slides away (balance.stageClear); out of
                 hangs it greys and slides away; the next scale slides in. */}
@@ -676,6 +740,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
                   fill={inFrame}
                   kitFx={kitOn}
                   chains={inFrame}
+                  span={inFrame ? rootWidth + 2 * bleed - 16 : undefined}
                   torque={torque}
                   onWeightTap={tapWeight}
                   onEmptyNotch={emptyNotch}
