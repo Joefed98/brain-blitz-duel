@@ -175,7 +175,7 @@ export function WordHuntBoard({
               data-golden={cell === golden ? "" : undefined}
               data-fg-lit={lit ? (dark ? "dark" : "lit") : undefined}
               data-wa="tile"
-              data-wa-tone={traced ? "sapphire" : cell === golden ? "gold" : dark ? "dim" : "black"}
+              data-wa-tone={traced ? "sapphire" : cell === golden ? "gold" : "black"}
               onPointerDown={
                 interactive && onPathStart ? (event) => onPathStart(cell, event) : undefined
               }
@@ -514,11 +514,26 @@ export function WordHuntPuzzle({
   }, [finish, tapCell, N, rows]);
 
   // The redesign (14 Dec 2026): the frame's one big figure, tiles lit of the board on wordHuntRev 6 (words found before).
+  // The figure row (Joe's Word gallery, round 3): tiles lit of the board at the left; Words and Points as pills on the
+  // right (Misses joins them from the first miss, so the free allowance is still on screen when it matters).
+  const missesNow = misses.length;
+  const freeNow = wordHuntFreeMissesOf(puzzle).base + wordHuntFreeMissesOf(puzzle).perWord * found.length;
   const figureShown = useFrameFigure(
     litRules
-      ? { label: "Lit", value: lit?.size ?? 0, of: grid.length, unit: "lit", ...(allLit ? { sub: "Board lit" } : {}) }
+      ? {
+          layout: "row",
+          value: lit?.size ?? 0,
+          of: grid.length,
+          unit: "lit",
+          side: [
+            { label: "Words", value: found.length },
+            { label: "Points", value: shownPoints, tone: "gold" as const },
+            ...(sendsMisses && missesNow > 0 ? [{ label: "Misses", value: `${missesNow}/${freeNow}`, ...(missesNow > freeNow ? { tone: "warn" as const } : {}) }] : []),
+          ],
+        }
       : { label: "Words", value: found.length, unit: "words" },
   );
+  const rowFigure = figureShown && litRules;
   // The board's own finishes: a win lights the words found one by one (their traced tiles); at the buzzer the tiles
   // still dark (rev 6), else the tiles no word used, are marked. Display only.
   const tileEl = (cell: number) => gridRef.current?.querySelector(`[data-cell="${cell}"]`) ?? null;
@@ -550,7 +565,7 @@ export function WordHuntPuzzle({
         ];
 
   return (
-    <div data-polish="wordhunt" data-stage-column="2" className="flex min-h-0 flex-1 flex-col gap-2">
+    <div data-polish="wordhunt" data-stage-column="2" data-fg-row={rowFigure ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 font-mono text-base font-semibold uppercase text-foreground">
         <span>
           points <span className="text-primary">{shownPoints}</span>
@@ -588,7 +603,30 @@ export function WordHuntPuzzle({
         </div>
       </div>
 
-      {message ? (
+      {rowFigure ? (
+        // The gallery's bottom row: the word being traced in a black box, its value in gold at the box's end (a refused
+        // word's message in its place), and Submit beside it.
+        <div data-game-controls="actions" data-fg-entry="" className="flex shrink-0 items-center gap-3">
+          <div aria-live="polite" aria-label="Current word" data-fg-word="" data-message={message ? "" : undefined} className="flex min-w-0 flex-1 items-center justify-between rounded-2xl border px-5">
+            {message ? (
+              <FitText as="span" data-live-summary="wordhunt" className="min-w-0 text-warn">{message}</FitText>
+            ) : (
+              <>
+                <FitText as="span" className="min-w-0" data-fg-word-text="">{path.length ? wordOf(path) : ""}</FitText>
+                {path.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="">+{forageWordValue(grid, path, golden).value}</span> : null}
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => void finish()}
+            disabled={locked || path.length === 0}
+            data-wa-btn="gold" data-fg-submit="" className="press tap-target shrink-0 rounded-2xl px-5 font-display font-bold disabled:opacity-60"
+          >
+            Submit
+          </button>
+        </div>
+      ) : message ? (
         <FitText as="p" data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0 text-center font-mono text-xs leading-6 text-warn">{message}</FitText>
       ) : (
         <div data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0">
@@ -596,14 +634,14 @@ export function WordHuntPuzzle({
         </div>
       )}
 
-      <button
+      {rowFigure ? null : <button
         type="button"
         onClick={() => void finish()}
         disabled={locked || path.length === 0}
         data-game-controls="actions" data-wa-btn="gold" className="press tap-target h-11 rounded-xl font-display text-sm font-semibold uppercase tracking-widest disabled:opacity-40"
       >
         Submit
-      </button>
+      </button>}
     </div>
   );
 }
