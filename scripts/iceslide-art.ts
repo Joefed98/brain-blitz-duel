@@ -61,62 +61,24 @@ function rrect(x: Ctx, px: number, py: number, w: number, h: number, r: number) 
 
 /* ------------------------------------------------------------------ the rink */
 function drawRink(x: Ctx, W: number) {
-  const r = rng(2026_12_14);
-  // The ice: pale at the top left, a colder blue toward the far corner.
-  x.fillStyle = lin(x, 0, 0, W * 0.6, W, [[0, "#d9ecf9"], [0.5, "#b2d2ea"], [1, "#84afd4"]]);
+  // Round 3 matched to the gallery (14 Dec 2026): the sheet is the gallery's bare ice (its `ice` gradient, pale at the top
+  // left, a colder blue toward the far corner). The frost on each square, the scratches, the light pool, the sheen and
+  // the cold shade are drawn over it per board, square by square (iceSlideBoard.tsx IceFrost), so they sit on the
+  // board's own squares at every size (8 × 8, 12 × 12, 11 × 13) instead of a 12 × 12 sheet's.
+  x.fillStyle = lin(x, 0, 0, W * 0.6, W, [[0, "#e2f0fa"], [0.5, "#bcd9ee"], [1, "#8fb9da"]]);
   x.fillRect(0, 0, W, W);
-  // Frost: soft white patches and a few fine scratches, as if each square had its own.
-  const cell = W / 12;
-  x.save();
-  x.filter = `blur(${Math.round(cell * 0.12)}px)`;
-  for (let gy = 0; gy < 12; gy++)
-    for (let gx = 0; gx < 12; gx++) {
-      x.globalAlpha = 0.12 + r() * 0.2;
-      x.fillStyle = "#ffffff";
-      x.beginPath();
-      x.ellipse((gx + 0.3 + r() * 0.4) * cell, (gy + 0.3 + r() * 0.4) * cell, cell * (0.25 + r() * 0.2), cell * (0.15 + r() * 0.15), r() * Math.PI, 0, Math.PI * 2);
-      x.fill();
-    }
-  x.restore();
-  x.save();
-  x.strokeStyle = "#ffffff";
-  x.lineWidth = 1.5;
-  for (let i = 0; i < 50; i++) {
-    x.globalAlpha = 0.25 + r() * 0.25;
-    const ax = r() * W, ay = r() * W, a = r() * Math.PI, l = cell * (0.4 + r() * 1.1);
-    x.beginPath();
-    x.moveTo(ax, ay);
-    x.lineTo(ax + Math.cos(a) * l, ay + Math.sin(a) * l);
-    x.stroke();
-  }
-  x.restore();
-  // The light: a cold shade toward the far corner, a broad pool from the top left, a sheen band.
-  x.fillStyle = rad(x, W * 0.4, W * 0.3, W * 0.4, W * 0.3, W * 0.85 * 1.1, [[0.5, "rgba(44,90,128,0)"], [1, "rgba(44,90,128,0.4)"]]);
-  x.fillRect(0, 0, W, W);
-  x.fillStyle = rad(x, W * 0.18, W * 0.08, W * 0.18, W * 0.08, W * 0.75 * 1.2, [[0, "rgba(255,255,255,0.55)"], [0.6, "rgba(255,255,255,0.08)"], [1, "rgba(255,255,255,0)"]]);
-  x.fillRect(0, 0, W, W);
-  x.save();
-  x.globalAlpha = 0.45;
-  x.fillStyle = lin(x, -W * 0.06, 0, W * 0.4, 0, [[0, "rgba(255,255,255,0)"], [0.5, "rgba(255,255,255,0.5)"], [1, "rgba(255,255,255,0)"]]);
-  x.beginPath();
-  x.moveTo(W * 0.22, 0);
-  x.lineTo(W * 0.4, 0);
-  x.lineTo(W * 0.12, W);
-  x.lineTo(-W * 0.06, W);
-  x.closePath();
-  x.fill();
-  x.restore();
 }
 
 /* ------------------------------------------------------------------ the pieces (c = the cell) */
 function drawBlock(x: Ctx, c: number) {
-  const p = c * 0.07, s = c - 2 * p, rx = c * 0.15;
-  // The stone's side, casting a soft shadow down and right onto the ice.
+  const p = c * 0.06, s = c - 2 * p, rx = c * 0.15;
+  // The stone's side, casting the gallery's soft shadow down onto the ice (its feDropShadow: straight down 0.09 of a
+  // square, blurred 0.06, #1b3d5c at 0.42; canvas blur is twice the deviation). Clipped at the square's edge.
   x.save();
-  x.shadowColor = "rgba(27,61,92,0.5)";
-  x.shadowBlur = c * 0.06;
-  x.shadowOffsetX = c * 0.025;
-  x.shadowOffsetY = c * 0.035;
+  x.shadowColor = "rgba(27,61,92,0.42)";
+  x.shadowBlur = c * 0.12;
+  x.shadowOffsetX = 0;
+  x.shadowOffsetY = c * 0.09;
   rrect(x, p, p, s, s, rx);
   x.fillStyle = lin(x, 0, p, 0, p + s, [[0, "#53585f"], [1, "#212429"]]);
   x.fill();
@@ -126,20 +88,9 @@ function drawBlock(x: Ctx, c: number) {
   rrect(x, tx, ty, tw, th, rx * 0.8);
   x.fillStyle = lin(x, tx, ty, tx + tw * 0.6, ty + th, [[0, "#a9aeb6"], [0.5, "#737880"], [1, "#565a62"]]);
   x.fill();
-  // A faint grain on the stone.
-  const r = rng(77);
-  x.save();
-  x.clip();
-  for (let i = 0; i < 40; i++) {
-    x.fillStyle = r() < 0.5 ? "rgba(255,255,255,0.12)" : "rgba(20,22,26,0.14)";
-    x.beginPath();
-    x.arc(tx + r() * tw, ty + r() * th, c * (0.006 + r() * 0.01), 0, Math.PI * 2);
-    x.fill();
-  }
-  x.restore();
   // The lit top edge and a soft specular.
   x.strokeStyle = "rgba(255,255,255,0.7)";
-  x.lineWidth = c * 0.035;
+  x.lineWidth = c * 0.036;
   x.lineCap = "round";
   x.beginPath();
   x.moveTo(p + rx, p + c * 0.05);
@@ -152,7 +103,7 @@ function drawBlock(x: Ctx, c: number) {
 }
 
 function drawBall(x: Ctx, c: number) {
-  const cx = c / 2, cy = c / 2, R = c * 0.34;
+  const cx = c / 2, cy = c / 2, R = c * 0.32;
   // Its shadow on the ice and the ice's blue reflection under it.
   x.fillStyle = "rgba(11,45,92,0.35)";
   x.beginPath();
@@ -381,13 +332,13 @@ function drawExit(x: Ctx, c: number) {
   rrect(x, c * 0.06, c * 0.06, c * 0.88, c * 0.88, c * 0.14);
   x.fill();
   x.restore();
-  rrect(x, c * 0.09, c * 0.09, c * 0.82, c * 0.82, c * 0.13);
-  x.fillStyle = lin(x, c * 0.09, c * 0.09, c * 0.09 + c * 0.82 * 0.4, c * 0.91, [[0, "#fff1c2"], [0.45, "#E2C07A"], [1, "#9a6c22"]]);
+  rrect(x, c * 0.08, c * 0.08, c * 0.84, c * 0.84, c * 0.13);
+  x.fillStyle = lin(x, c * 0.08, c * 0.08, c * 0.08 + c * 0.84 * 0.4, c * 0.92, [[0, "#fff1c2"], [0.45, "#E2C07A"], [1, "#9a6c22"]]);
   x.fill();
   x.strokeStyle = "#7a5414";
-  x.lineWidth = c * 0.02;
+  x.lineWidth = c * 0.03;
   x.stroke();
-  rrect(x, c * 0.15, c * 0.13, c * 0.7, c * 0.09, c * 0.045);
+  rrect(x, c * 0.14, c * 0.12, c * 0.72, c * 0.1, c * 0.05);
   x.fillStyle = "rgba(255,255,255,0.45)";
   x.fill();
   x.strokeStyle = "#4a3006";
@@ -425,13 +376,13 @@ function drawArrow(x: Ctx, c: number, dir: "U" | "D" | "L" | "R") {
   x.translate(c / 2, c / 2);
   x.rotate({ R: 0, D: Math.PI / 2, L: Math.PI, U: -Math.PI / 2 }[dir]);
   x.strokeStyle = "#1f3f66";
-  x.lineWidth = c * 0.09;
+  x.lineWidth = c * 0.08;
   x.lineCap = "round";
   x.lineJoin = "round";
   x.beginPath();
-  x.moveTo(-c * 0.1, -c * 0.2);
+  x.moveTo(-c * 0.12, -c * 0.2);
   x.lineTo(c * 0.12, 0);
-  x.lineTo(-c * 0.1, c * 0.2);
+  x.lineTo(-c * 0.12, c * 0.2);
   x.stroke();
   x.restore();
 }

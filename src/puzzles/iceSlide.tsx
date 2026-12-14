@@ -430,6 +430,7 @@ function Stage({
           type="button"
           disabled={locked || animating || !moves.length}
           onClick={undo}
+          data-ice-dock="undo"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Undo
@@ -438,6 +439,7 @@ function Stage({
           type="button"
           disabled={locked || animating || !moves.length}
           onClick={reset}
+          data-ice-dock="reset"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Reset

@@ -40,15 +40,33 @@
    slide maths uses. Clean even light, no glare, no glow round the board or the pieces. */
 .ice-board.ice-rink {
   background: #16283a;
-  border-radius: 8px;
+  /* Round 3 matched to the gallery (14 Dec 2026): the ice's own corner (the gallery's rx 9); the frosted frame is drawn
+     round it by the board's holder (below), with no shadow on the stage under it (the gallery draws none). */
+  border-radius: 9px;
   overflow: hidden;
   isolation: isolate;
-  /* The Pattern redesign (14 Dec 2026, Joe's gallery): a frosted frame round the rink, lit from the top left (a bright
-     inner line, the frost, a darker outer edge), then the rink's shadow on the stage. */
-  box-shadow: 0 0 0 1px #eef8ff, 0 0 0 3px #a9c6dc, 0 0 0 4px #56718b, 0 12px 26px rgba(0, 0, 0, 0.5);
   --ice-portal-one: #ff4fb8;
   --ice-portal-two: #2fe0c8;
 }
+/* The frosted frame round the rink (the gallery's 6 px rim, rx 14): its `frame` gradient lit from the top left (pale,
+   frost blue, a darker steel at the bottom right) and its bright outer line. Drawn behind the board, outside the square
+   the slide maths and the travelling ball use, so the squares keep their size (Joe's 44 px rule). */
+.ice-stage-square,
+.ice-reveal-board { position: relative; isolation: isolate; }
+.ice-stage-square::before,
+.ice-reveal-board::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: 14px;
+  background: linear-gradient(163deg, #eef8ff 0%, #a9c6dc 50%, #56718b 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+}
+/* No plate under the rink: the frame's tray keeps its place and size (the frame measures it) but paints nothing, as the
+   gallery draws the rink straight on the category's gradient. */
+[data-puzzle-play]:has([data-polish="iceslide"]) .game-tray { background: none; box-shadow: none; }
 .ice-art {
   display: block;
   width: 100%;
@@ -69,10 +87,14 @@
 .ice-tile {
   display: grid;
   place-items: center;
-  border-radius: 2px;
+  border-radius: 0;
   background: transparent;
-  /* The redesign: each ice tile bevelled, its grout a white line over a faint blue groove (the gallery's grid). */
-  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.5), inset -1px -1px 0 rgba(79, 134, 176, 0.3);
+}
+/* The grid (round 3 matched to the gallery): in each 2 px gap between squares a fine blue line (#4f86b0 at 0.3) and,
+   just past it, a white one (0.55), as the gallery's two grid paths; the squares themselves are flat ice, no bevel. */
+.ice-tile,
+.ice-rock {
+  box-shadow: 1px 0 0 rgba(79, 134, 176, 0.3), 0 1px 0 rgba(79, 134, 176, 0.3), -1px 0 0 rgba(255, 255, 255, 0.55), 0 -1px 0 rgba(255, 255, 255, 0.55);
 }
 .ice-tile > * { grid-area: 1 / 1; }
 .ice-piece { position: relative; display: block; width: 100%; height: 100%; }
@@ -190,30 +212,56 @@ span.ice-player.ice-ball { background: none; }
   @keyframes ice-fade-out { from { opacity: 0.6; } to { opacity: 0; } }
 }
 
-/* ---------- The Pattern overhaul (15 Nov 2026): the arrow pad, Undo and Reset in champagne gold on navy ---------- */
-[data-polish="iceslide"] button:is([aria-label="Left"], [aria-label="Up"], [aria-label="Down"], [aria-label="Right"]) {
-  background-color: var(--jz-surface-2);
-  border-color: color-mix(in srgb, var(--jz-gold) 55%, transparent);
-  color: var(--jz-gold-ink);
+/* ---------- The dock (round 3 matched to the gallery, 14 Dec 2026; its `arrowDock` on the kit's `.btn`) ----------
+   Four navy arrow buttons in one row, 46 px, their glyphs white at 18 px; then Undo and Reset as two equal halves, 44 px,
+   each its glyph and its word in the UI font at 15 px. (The Pattern overhaul's champagne-gold pad is replaced.) */
+[data-polish="iceslide"] > [data-game-controls="arrows"] { height: auto; padding: 6px 0 0; }
+[data-polish="iceslide"] > [data-game-controls="arrows"] > div { gap: 10px; }
+[data-polish="iceslide"] > [data-game-controls] button,
+[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls] button[data-puzzle-action] {
+  height: 46px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-weight: 700;
 }
-[data-polish="iceslide"] button:is([aria-label="Left"], [aria-label="Up"], [aria-label="Down"], [aria-label="Right"]):active {
-  background-color: color-mix(in srgb, var(--jz-gold) 18%, var(--jz-surface-2));
+[data-polish="iceslide"] > [data-game-controls="arrows"] button { font-size: 18px; }
+[data-polish="iceslide"] > [data-game-controls="arrows"] button:active { background-color: color-mix(in srgb, var(--jz-white) 8%, var(--jz-navy)) !important; }
+[data-polish="iceslide"] [aria-label="Directional joystick"] { background-color: var(--jz-navy); border-color: var(--jz-navy-edge); }
+[data-polish="iceslide"] [aria-label="Directional joystick"] > span { background-color: var(--jz-text); }
+[data-polish="iceslide"] > [data-game-controls="actions"] { gap: 10px; padding: 0; }
+[data-polish="iceslide"] > [data-game-controls="actions"] button,
+[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls="actions"] button[data-puzzle-action] {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  -webkit-text-fill-color: currentColor;
 }
-[data-polish="iceslide"] [aria-label="Directional joystick"] > span { background-color: var(--jz-gold); }
-[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls] [data-puzzle-action] {
-  background-color: var(--jz-surface-2) !important;
-  box-shadow: inset 0 0 0 1px var(--jz-gold);
+[data-polish="iceslide"] > [data-game-controls] button:disabled { opacity: 0.45; }
+/* The glyphs are drawn, not text (the button's text stays its word): ↶ before Undo, ↺ before Reset. */
+[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls="actions"] button[data-ice-dock]::before,
+[data-polish="iceslide"] > [data-game-controls="actions"] button[data-ice-dock]::before {
+  position: static;
+  inset: auto;
+  display: inline;
+  font-size: 16px;
+  line-height: 1;
+  -webkit-text-fill-color: currentColor;
 }
-[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls] [data-puzzle-icon]::before {
-  -webkit-text-fill-color: var(--jz-gold-ink);
-}
-[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls] [data-puzzle-action]:disabled {
-  box-shadow: inset 0 0 0 1px var(--jz-surface-3);
-}
-[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls] [data-puzzle-action]:disabled [data-puzzle-icon]::before,
-[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls] [data-puzzle-action][data-puzzle-icon]:disabled::before {
-  -webkit-text-fill-color: var(--jz-text-3);
-}
+[data-polish="iceslide"] > [data-game-controls="actions"] button[data-ice-dock="undo"]::before { content: "↶"; }
+[data-puzzle-surface] [data-polish="iceslide"] > [data-game-controls="actions"] button[data-ice-dock="reset"]::before,
+[data-polish="iceslide"] > [data-game-controls="actions"] button[data-ice-dock="reset"]::before { content: "↺"; }
 
 /* ---------- The answer reveal (the Pattern overhaul, 15 Nov 2026) ----------
    Two labelled columns; the reveal's Solution / Yours switch shows one at a time across the whole row. Each rink is the
@@ -268,8 +316,8 @@ span.ice-player.ice-ball { background: none; }
 
 /* Skate marks for the slides made: a soft white groove in the ice with a fine blue line in it, under every piece. */
 .ice-marks path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.ice-marks-groove { stroke: rgba(255, 255, 255, 0.55); stroke-width: 0.2; filter: blur(1px); }
-.ice-marks-line { stroke: rgba(92, 156, 204, 0.55); stroke-width: 0.045; }
+.ice-marks-groove { stroke: rgba(255, 255, 255, 0.6); stroke-width: 0.2; filter: blur(1px); }
+.ice-marks-line { stroke: rgba(92, 156, 204, 0.5); stroke-width: 0.033; }
 
 /* The round's finish on the board (iceSlideFx.ts iceBoardFinish): its own layer over the rink. While it plays the ball
    resting on the board is drawn by the layer (the replayed slide), so the resting one steps aside. */

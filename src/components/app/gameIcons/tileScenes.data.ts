@@ -42,7 +42,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   homerun: "adf86df890",
   hotfloor: "68b6e27c83",
   hover: "7632807a40",
-  iceslide: "f5b0baf546",
+  iceslide: "eed9968597",
   inkbridge: "8bcd9fcb6d",
   junction: "dee9940443",
   kakuro: "7b59b1217f",
