@@ -1,0 +1,45 @@
+# Hundred Metres gallery (mockups only, Dec 2026)
+
+A gallery round before Hundred Metres' second half, to the art standard of the signed-off Sports gallery (draft PR
+#715, `docs/mockups/sports-gallery/`, signed off by Joe on 14 Dec 2026): a broadcast look with lit scenery out to the
+screen's edges, the player big enough to read, the world filling the screen down to the controls, no big banners over
+play, and an in-world WIN and LOSS each ending on a small RUN BANKED pill. **Mockups only**: nothing under `src/` or
+`supabase/` changes; rules, deal and scoring are unchanged (`sprintRev` 1, still unregistered, draft PR #700).
+
+Open `index.html` in a browser (add `?size=375x667` or `?size=390x844`). `sheet.html` is the contact sheet.
+
+- The stadium is drawn on a canvas (`source/scene.js`); Captain Joulz is the real renderer
+  (`src/lib/arcade/hero.renderer.ts`: `heroRunPose`, `heroVictoryPose`, `drawHero`), bundled into the page by
+  `source/captain.ts`. Text over the world (HUD chips, pads, juice words, the video board) is HTML, so the checks read
+  it. The font is Archivo from `public/fonts/` (OFL). Nothing loads from the network.
+- Today's frames (`assets/today/`) are the first half's own pictures (`screenshots/new-games-dec-2026/`, drawn by
+  `bun scripts/shots/sprint-shots.ts`).
+- Build: `python3 docs/mockups/hundredmetres-gallery/source/build.py`. Pictures and checks:
+  `bun scripts/shots/new-games-gallery.mjs --gallery=hundredmetres` loads the page in headless Chromium at both sizes,
+  fails on any error, network request, text under 10 px, "…", text cut or clipped by its box or outside its phone, and
+  writes `screenshots/hundredmetres-gallery/sprint-<nn>-<frame>-<size>.png` and `sheet.png`.
+
+## The pictures
+
+| Picture | What it shows |
+|---|---|
+| `01-today-race` | Today mid-race: a stick figure on one brown lane in a dark navy box, four large pills, two plain buttons. |
+| `02-new-set` | The floodlit night stadium on the broadcast camera, side on: two light towers with bloom and beams, a crowd drawn seat by seat in three tiers, LED boards, eight lanes of tartan with hurdles in every lane, the runner's lane lit. Captain Joulz in lane 6 at about 10 % of the screen's width, on his marks; "SET" a small pill on the track. The two pads (shoe, LEFT / RIGHT) on the near apron, the one to tap first glowing gold, with one small hint line. |
+| `03-new-race` | Racing in rhythm: the crowd streaks past, speed lines behind him, the next hurdle's take-off window a gold glow on his lane, the slim HUD (metres, hurdles, an eight-step beat meter all green), the next pad lit and the pressed one sunk. The race clock is the header's big figure. |
+| `04-new-hurdle` | Over a hurdle: the swipe up's trail on the pad, him in the air, the hurdle's bar gold, "CLEAR" small. |
+| `05-new-stumble` | A stumble: he pitches forward in a puff of tartan, the beat meter's last step red, "STUMBLE" small and red, the pads dim while he finds his feet. |
+| `06-win-1-dip` | **Win**: the dip at the line through the tape, which breaks; flashes go off in the stand; "DIP!" small. |
+| `07-win-2-photo-finish` | The photo finish on the stadium's video board (a slit-camera picture of his dip on the red line, the time, "10 CLEAN HURDLES"), him celebrating in his lane below. |
+| `08-win-3-run-banked` | A small RUN BANKED pill above the pads; the header turns from the time to the score. |
+| `09-loss-1-buzzer` | **Loss** (the buzzer at 82 m): he pulls up, the track ahead dims, his lane shows the gold trail of the metres run in rhythm (what the credit counts) and grey where he was off the beat; "TIME · 18 M SHORT" small and red; the video board shows 82 m and 64 m in rhythm. |
+| `10-loss-2-run-banked` | Then RUN BANKED, the header showing the score. |
+| `11-today-reveal` | Today's reveal: four numbers and the 10 m split bars. |
+| `12-reveal-win` | The reveal as a picture of the run: the score, one line, then "YOUR RACE": the 100 m a lane long, the gold rhythm trail, each hurdle gold (cleared) or red (knocked), stumbles as red ticks, Captain Joulz at the line; then each 10 m as bars (the quickest gold) and three numbers. |
+| `13-reveal-loss` | The same after the buzzer: grey stretches off the beat, two red hurdles, three stumbles, the track past 82 m dimmed, the splits stopping at 80 m. |
+
+## Notes for the second half
+
+- Display only; no stamp. The reveal's picture needs where each stumble and off-beat stretch fell: the server's replay
+  can store them in the breakdown (nothing trusted from the phone).
+- Later, not drawn (as agreed for the first half): ghosts of the other runners in a room's lanes and the 16-lane TV
+  view. The eight lanes are drawn empty for them.
