@@ -6,6 +6,8 @@ import { WHACK_STATUS_HIT, WHACK_STATUS_WRONG } from "@/lib/arcade/whack";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { BonkIcon } from "@/components/puzzles/BonkIcon";
 import { bonkArenaScene, drawBonkFinale, whackArtGame } from "@/lib/arcade/whack.renderer";
+import { drawLawnFinish, lawnHoleAt, lawnLayout, whackLawnArtGame } from "@/lib/arcade/whackLawn.renderer";
+import { gameFx } from "@/lib/fx/kit";
 import { END_OF_RUN_FX_SCORE, playOverlayFx, registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -35,6 +37,9 @@ import {
   WHACK_STATUS_RETIRED,
   WHACK_STATUS_UP,
   whackComboMultiplier,
+  whackColsOf,
+  whackRowsOf,
+  WHACK_REV_LAWN,
 } from "@/lib/arcade/whack";
 import { encodeWhackRun, replayWhackRun, whackDepthDetail } from "@/lib/duel/whack";
 import { WHACK_TIME_MS, type WhackPuzzleData } from "@/lib/duel/types";
@@ -83,6 +88,32 @@ function Banner({ red, flash, small = false }: { red: boolean; flash: boolean; s
   );
 }
 
+/** A hard hat for the lawn's banner (the gallery's). */
+function BannerHat({ colour }: { colour: string }) {
+  return (
+    <svg viewBox="0 0 30 30" aria-hidden="true">
+      <path d="M4 21 Q4 7 15 7 Q26 7 26 21 Z" fill={colour} />
+      <rect x="2" y="20" width="26" height="4" rx="2" fill={colour} />
+      <rect x="13" y="7" width="4" height="13" rx="2" fill="#0006" />
+    </svg>
+  );
+}
+
+/**
+ * whackRev 7's rule banner (the Speed redesign, Joe's gallery #718): pinned over the lawn at a fixed 48 px, a hard hat
+ * either side; the flip turns it to the new colour and says "Now tap red" (or gold) while the sweep runs down the lawn.
+ */
+function LawnBanner({ red, flash }: { red: boolean; flash: boolean }) {
+  const colour = red ? "#FF5A6E" : "#F2C75C";
+  return (
+    <div data-bonk-banner="lawn" data-bonk-rule={red ? "red" : "gold"} className={`bonk-lawn-banner ${red ? "is-red" : "is-gold"}`} data-slam={flash ? "" : undefined} role="status">
+      <BannerHat colour={colour} />
+      <span>{flash ? (red ? "Now tap red" : "Now tap gold") : red ? "Tap red" : "Tap gold"}</span>
+      <BannerHat colour={colour} />
+    </div>
+  );
+}
+
 /** Fixed intro still: gold ticked, red crossed. */
 function IntroExample() {
   return (
@@ -104,6 +135,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const whackGame = whackGameFor(data?.whackRev, data?.bonkLevel);
   // D3's lawns (bonkLevel.cols): the board's burrows across and down, Normal's 4 by default.
   const lawnCols = whackLevelCols(data?.bonkLevel);
+  // whackRev 7 (the Speed redesign): the dusk garden's portrait lawn, filling the arena down to the controls.
+  const lawn = data?.whackRev === WHACK_REV_LAWN;
+  const artGame = lawn ? whackLawnArtGame : whackArtGame;
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
@@ -118,7 +152,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof whackCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
-  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0 });
+  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0, score: 0 });
   // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
   const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
@@ -129,6 +163,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (!node) return;
     const box = node.getBoundingClientRect();
     if (box.width < 1) return;
+    if (lawn) {
+      // whackRev 7: the lawn's own win, the crowned gopher in a gold glow (and the kit's particles).
+      soundCue("whack.finale");
+      playCueSlot("whack.crown");
+      gameFx("win", node, { silent: true });
+      playOverlayFx({ rect: box, ms: 1100, draw: ({ ctx, ms, reduced }) => drawLawnFinish(ctx, true, ms, box.width, box.height, reduced) });
+      return;
+    }
     const lift = Math.round(box.height * 0.22);
     soundCue("whack.finale");
     playOverlayFx({
@@ -138,6 +180,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     });
   };
   useEffect(() => registerFxPreview("whack", fireFinale), []);
+  /** whackRev 7's loss: the hedgehog curls up in the middle burrow under a red glow, before the tally (OWN_END_MS). */
+  const fireLoss = () => {
+    const node = board.current;
+    if (!node) return;
+    const box = node.getBoundingClientRect();
+    if (box.width < 1) return;
+    playCueSlot("whack.curl");
+    playOverlayFx({ rect: box, ms: 900, draw: ({ ctx, ms, reduced }) => drawLawnFinish(ctx, false, ms, box.width, box.height, reduced) });
+  };
 
   const lockedRef = useRef(locked);
   const submitRef = useRef(onSubmit);
@@ -187,7 +238,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let empty = state.current.empty;
     let sunk = 0;
     let flashUntil = 0;
-    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0 };
+    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0, score: -1 };
     // whackRev 3: the combo's multiplier and the diamonds (rising, taken).
     let multiplier = 1;
     let diamondsUp = 0;
@@ -221,6 +272,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           if (state.current.schedule.flips.includes(state.current.tick)) {
             soundCue("whack.whistle");
             soundCue("whack.slam");
+            if (lawn) playCueSlot("whack.sweep");
             flashUntil = time + 600;
           }
           if (whackGame.isOver(state.current)) break;
@@ -236,6 +288,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // A bomb tapped flashes its hole red (it was silent: wrong taps play their own sound).
       if (state.current.bombs > bombs) {
         bombs = state.current.bombs;
+        if (lawn) gameFx("wrong", board.current, { silent: true });
         // The Speed overhaul: a heavy "wrong" of its own; the explosion until its file loads.
         if (!playCueSlot("whack.hedgehog")) soundCue("whack.bomb");
       }
@@ -250,6 +303,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // A tap on an empty hole costs 3 points.
       if (state.current.empty > empty) {
         empty = state.current.empty;
+        if (lawn) gameFx("wrong", board.current, { silent: true });
         soundCue("whack.emptyTap");
       }
       const retired = state.current.status.filter((status) => status === WHACK_STATUS_RETIRED).length;
@@ -257,6 +311,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       sunk = retired;
       if (state.current.wrong > wrong) {
         wrong = state.current.wrong;
+        if (lawn) gameFx("wrong", board.current, { silent: true });
         soundCue("whack.wrongHat");
       }
       const dp = state.current.dp;
@@ -281,6 +336,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         flash: time < flashUntil,
         combo: multiplier,
         diamonds: diamondHits,
+        // whackRev 7's figure row reads the live score (other revisions never show it here).
+        score: lawn ? whackGame.score(state.current) : 0,
       };
       if (
         next.hits !== shown.hits ||
@@ -289,7 +346,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         next.red !== shown.red ||
         next.flash !== shown.flash ||
         next.combo !== shown.combo ||
-        next.diamonds !== shown.diamonds
+        next.diamonds !== shown.diamonds ||
+        next.score !== shown.score
       ) {
         shown = next;
         setHud(next);
@@ -311,7 +369,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         const ctx = node.getContext("2d");
         if (ctx) {
           ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-          whackArtGame.draw(ctx, state.current, { width, height });
+          artGame.draw(ctx, state.current, { width, height });
         }
       }
 
@@ -326,6 +384,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         submitRef.current(encode());
         setRunOver(true);
         if (whackGame.score(state.current) >= END_OF_RUN_FX_SCORE) fireFinale();
+        else if (lawn) fireLoss();
       }
       frameTiming.end();
     };
@@ -341,7 +400,39 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const total = state.current.schedule.total;
 
   return (
-    <div ref={wrap} data-stage-column="2" data-polish="whack" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
+    <div ref={wrap} data-stage-column="2" data-polish="whack" data-bonk-lawn={lawn ? "" : undefined} className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
+      {lawn ? (
+        <>
+          {/* whackRev 7 (the Speed redesign): the one big live figure, the combo beside it, then the pinned banner. */}
+          <div data-bonk-figure="" className="bonk-lawn-figure">
+            <span className="bonk-lawn-points"><b data-bonk-points="">{hud.score}</b> pts</span>
+            <span data-bonk-combo={hud.combo} className={hud.combo > 1 ? "bonk-lawn-combo is-on" : "bonk-lawn-combo"}>Combo ×{hud.combo}</span>
+            <span data-bonk-diamonds="" className="bonk-lawn-diamonds">◆ {hud.diamonds}</span>
+          </div>
+          <LawnBanner red={hud.red} flash={hud.flash} />
+          <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-lawn-slot">
+            <div data-game-arena="board" className="flex min-h-0 flex-1">
+              <div
+                ref={board}
+                className="puzzle-board relative h-full w-full"
+                aria-label={`${gameDisplayName("whack")} lawn`}
+                onPointerDown={(event) => {
+                  event.preventDefault();
+                  if (locked || submitted.current || whackGame.isOver(state.current)) return;
+                  const box = board.current?.getBoundingClientRect();
+                  if (!box || box.width < 1) return;
+                  const layout = lawnLayout(box.width, box.height, whackColsOf(state.current), whackRowsOf(state.current));
+                  const hole = lawnHoleAt(layout, event.clientX - box.left, event.clientY - box.top);
+                  pending.current.push({ t: 0, k: WHACK_INPUT_TAP, a: hole, b: 0, c: 0, d: 0 });
+                }}
+              >
+                <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
+              </div>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
       <Banner red={hud.red} flash={hud.flash} />
       {(data.whackRev ?? 0) >= 3 ? (
         // whackRev 3: the same one line, with the gold combo's multiplier and the diamonds taken.
@@ -387,6 +478,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </div>
       </div>
       </ArcadeArenaSlot>
+        </>
+      )}
       {tally ? (
         <FinishTally
           tone="speed"

@@ -739,6 +739,9 @@ whack.slam,Bonk,Bonk: The rule flip: the banner slamming in [speed-overhaul.md],
 whack.hedgehog,Bonk,Bonk: A hedgehog bonked: a heavy wrong [speed-overhaul.md],,5–40 (per move),recorded sound,whack.hedgehog,320,game event,whack.hedgehog,
 whack.wrongHat,Bonk,Bonk: A wrong-colour hat: a dull clonk [speed-overhaul.md],,5–40 (per move),recorded sound,whack.wrongHat,150,fail sting,whack.wrongHat,
 whack.diamond,Bonk,Bonk: A diamond: a crystalline sparkle [speed-overhaul.md],,5–40 (per move),recorded sound,whack.diamond,420,game event,whack.diamond,
+whack.sweep,Bonk,The rule flip's sweep runs down the lawn in the new hat colour [speed-redesign.md],,5–40 (per move),recorded sound,whack.sweep,200,game event,whack.sweep,
+whack.crown,Bonk,The win: the crowned gopher rises in the middle burrow [speed-redesign.md],,5–40 (per move),recorded sound,whack.crown,200,game event,whack.crown,
+whack.curl,Bonk,The loss: the hedgehog curls into a ball of spines [speed-redesign.md],,5–40 (per move),recorded sound,whack.curl,200,game event,whack.curl,
 music.whack,Bonk,Bonk round bed: music_speed_3 (speed bed shared with other games),,loop,recorded sound,music_speed_3 (shared),60000,music,music_speed_whack,
 chain.linkTone,Don’t Break the Chain,Don't Break the Chain: A link is tapped: a synthesised tone a semitone higher per link [core.md],,10–40,recorded sound,chain.linkTone,110,game event,chain.linkTone,public/sounds/chain.linkTone.mp3 (from chain.linkTone.mp3)
 chain.breakTone,Don’t Break the Chain,Don't Break the Chain: The chain breaks: a falling synthesised sawtooth [core.md],,0–1,recorded sound,chain.breakTone,380,fail sting,chain.breakTone,public/sounds/chain.breakTone.mp3 (from chain.breakTone.mp3)

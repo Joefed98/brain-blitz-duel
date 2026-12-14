@@ -17,7 +17,7 @@
  */
 import { dealPinned, setDealPin } from "./dealEra";
 import { TAP_REV_FLASH_FAST, TAP_REV_PER_ITEM } from "./tapLog";
-import { WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
+import { WHACK_REV_LAWN, WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
 import { CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { CHAIN_DEPTH_REV_D3 } from "./standard/attention";
 import { TEN_DROP_LANE_REV, TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
@@ -44,7 +44,10 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
     const p = puzzle as { whackRev?: number };
     // whackRev 6 (Overcharge, stage 12 O4, 4 Dec 2026): whackRev 5's play with one seeded 8 s window of double hits, at every
     // level (whackPreOvercharge: whackRev 5 as before).
-    return p.whackRev === WHACK_REV_NOTES ? { ...puzzle, whackRev: dealPinned("whackPreOvercharge") ? WHACK_REV_QUICK : WHACK_REV_OC } : puzzle;
+    // whackRev 7 (the Speed redesign, 14 Dec 2026): whackRev 6 on the gallery's portrait lawns (speedPreRedesign: 6).
+    return p.whackRev === WHACK_REV_NOTES
+      ? { ...puzzle, whackRev: dealPinned("whackPreOvercharge") ? WHACK_REV_QUICK : speedPreRedesignPinned() ? WHACK_REV_OC : WHACK_REV_LAWN }
+      : puzzle;
   }
   if (puzzle.type === "chain") {
     const p = puzzle as { chainDepthRev?: number };

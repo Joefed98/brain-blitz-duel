@@ -28,3 +28,11 @@ No new slots: the redesign's moments play the slots the game already has.
 | The reverse sweep, right to left, at the reversal | `chain.reverse` |
 | A wrong tap: the chain snaps | `chain.breakTone` |
 | The win: the chain glows link by link | `chain.finishShine` |
+
+## Bonk
+
+| Cue | Trigger | Length (ms) | Stand-in | Prompt for ElevenLabs |
+|---|---|---|---|---|
+| `whack.sweep` | The rule flip's sweep runs down the lawn in the new hat colour | 248 | `whack.slam.mp3` | A fast whoosh down a garden, a soft swish of grass with a low thump at the end; 0.3 s |
+| `whack.crown` | The win: the crowned gopher rises in the middle burrow | 1000 | `moment.finish.speed.mp3` | A short, cheerful brass fanfare with a sparkle on top, cartoonish; 1 s |
+| `whack.curl` | The loss: the hedgehog curls into a ball of spines | 308 | `whack.hedgehog.mp3` | A comic prickly rustle and a soft "hmph", a hedgehog rolling up; 0.3 s |

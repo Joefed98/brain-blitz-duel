@@ -310,3 +310,37 @@
 [data-arena-slot][data-arena-fill] > [data-game-arena],
 .game-column [data-arena-slot][data-arena-fill] > [data-game-arena] { width: 100cqw; height: 100cqh; flex: none; }
 [data-arena-slot][data-arena-fill]::after { display: none; }
+
+/* ---------------------------------------------------------------- Bonk */
+/* whackRev 7 (14 Dec 2026, Joe's gallery round 3): the live figure and combo, the pinned 48 px rule banner, then the dusk
+   garden's lawn filling the arena down to the controls (whackLawn.renderer.ts draws it; the slot is the arena's box). */
+.bonk-lawn-figure { height: 35.6px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; flex: none; }
+.bonk-lawn-points { font: 700 15px / 20px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
+.bonk-lawn-points b { font: 900 34px / 36px var(--jz-font); font-variant-numeric: tabular-nums; color: var(--jz-text-1); margin-right: 4px; }
+.bonk-lawn-combo { font: 800 17px / 20px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; margin-right: auto; }
+.bonk-lawn-combo.is-on { color: var(--category-speed); }
+.bonk-lawn-diamonds { font: 800 15px / 20px var(--jz-font); color: #9fe6ff; white-space: nowrap; }
+.bonk-lawn-banner {
+  flex: 0 0 48px;
+  height: 48px;
+  margin: 0 10px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  z-index: 3;
+  font: 900 22px / 1 var(--jz-font);
+  font-stretch: 115%;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.bonk-lawn-banner svg { width: 30px; height: 30px; flex: none; }
+.bonk-lawn-banner.is-gold { background: linear-gradient(180deg, #2a2108, #171206); color: #f2c75c; box-shadow: inset 0 -2px 0 #f2c75c, inset 0 2px 0 rgb(242 199 92 / 0.33); }
+.bonk-lawn-banner.is-red { background: linear-gradient(180deg, #3a0d16, #1e070c); color: #ff6b7f; box-shadow: inset 0 -2px 0 #ff5a6e, inset 0 2px 0 rgb(255 90 110 / 0.33); }
+.bonk-lawn-banner[data-slam] { animation: bonk-lawn-slam 500ms cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes bonk-lawn-slam { 0% { transform: scale(1.12); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+.bonk-lawn-slot { flex: 1 1 0; min-height: 0; position: relative; container-type: size; display: flex; }
+.bonk-lawn-slot > [data-game-arena] { width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .bonk-lawn-banner[data-slam] { animation: none; } }

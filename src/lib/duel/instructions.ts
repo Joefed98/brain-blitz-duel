@@ -1816,7 +1816,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Hedgehogs cost 5;", detail: "a wrong-colour hat or an empty burrow costs 3.", helpOnly: true },
         // whackRev 6 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
         { action: "Overcharge:", detail: "once a run, for 8 seconds, every right hit counts twice towards your hits. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy a 3 by 3 lawn, two up at once, up longer; Hard a 5 by 5 lawn, 5 to 7 rule flips, more hedgehogs; Expert a 6 by 6 lawn, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true },
+        // The Speed redesign (14 Dec 2026, whackRev 7): the portrait lawns, Normal 3 by 4.
+        speedPreRedesignPinned()
+          ? { action: "Levels:", detail: "Easy a 3 by 3 lawn, two up at once, up longer; Hard a 5 by 5 lawn, 5 to 7 rule flips, more hedgehogs; Expert a 6 by 6 lawn, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true }
+          : { action: "Levels:", detail: "Normal is a 3 by 4 lawn; Easy 3 by 3, two up at once, up longer; Hard 4 by 5, 5 to 7 rule flips, more hedgehogs; Expert 5 by 6, 7 to 9 rule flips, a hedgehog in five.", helpOnly: true },
         { action: "Combo and diamonds:", detail: "right hits in a row multiply; tap the rare diamond fast." },
         { action: "The gold combo", detail: "grows ×2 from the 6th right hit in a row, ×3 from the 11th, ×4 from the 16th; a wrong hat, a hedgehog or an empty burrow ends it (a gopher left to sink does not).", helpOnly: true },
       ],

@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 986 | 1023 |
+| game event | 37 | 0 | 989 | 1026 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 65 | 68 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1616 | 1820 |
+| **all** | 203 | 1 | 1619 | 1823 |
 
 ## Silent and placeholder cues
 
@@ -1522,6 +1522,9 @@ Grouped by game or screen.
 | `whack.hedgehog` | Bonk: A hedgehog bonked: a heavy wrong [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.hedgehog` | 320 | game event | `whack.hedgehog` |
 | `whack.wrongHat` | Bonk: A wrong-colour hat: a dull clonk [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.wrongHat` | 150 | fail sting | `whack.wrongHat` |
 | `whack.diamond` | Bonk: A diamond: a crystalline sparkle [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.diamond` | 420 | game event | `whack.diamond` |
+| `whack.sweep` | The rule flip's sweep runs down the lawn in the new hat colour [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `whack.sweep` | 200 | game event | `whack.sweep` |
+| `whack.crown` | The win: the crowned gopher rises in the middle burrow [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `whack.crown` | 200 | game event | `whack.crown` |
+| `whack.curl` | The loss: the hedgehog curls into a ball of spines [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `whack.curl` | 200 | game event | `whack.curl` |
 | `music.whack` | Bonk round bed: music_speed_3 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_3` (shared) | 60000 | music | `music_speed_whack` |
 
 ### Don’t Break the Chain
@@ -4527,6 +4530,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reaction.goldBurst` | effects | `reaction.goldBurst` | 363 |
 | `reaction.lightning` | effects | `reaction.lightning` | 1000 |
 | `reaction.freeze` | effects | `reaction.freeze` | 198 |
+| `whack.crown` | effects | `whack.crown` | 1000 |
+| `whack.curl` | effects | `whack.curl` | 308 |
+| `whack.sweep` | effects | `whack.sweep` | 248 |
 | `numhunt.ignite` | effects | `numhunt.ignite` | 363 |
 | `numhunt.lossPulse` | effects | `numhunt.lossPulse` | 857 |
 | `numhunt.note-low` | effects | `numhunt.note-low` | 288 |

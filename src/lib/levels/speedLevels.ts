@@ -1,3 +1,4 @@
+import { speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 /**
  * The Speed games' levels (the Speed overhaul, stage 3, 15 Nov 2026; docs/design/speed-art/README.md "Levels"): each
  * level's settings for Flash, Ascend, Don't Break the Chain, Bonk, Tenfall and Pull!, as plain data. GAME_LEVELS
@@ -273,8 +274,17 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
 /** A Speed game's line for a level (null at Normal, or for any other game). */
 export function speedLevelLine(type: string, level: string): string | null {
   if (level !== "easy" && level !== "hard" && level !== "expert") return null;
+  // whackRev 7 (the Speed redesign, 14 Dec 2026): Bonk's portrait lawns (the pinned stamp keeps the square lawns' lines).
+  if (type === "whack" && !speedPreRedesignPinned()) return WHACK_LAWN_LEVEL_LINES[level];
   return SPEED_LEVEL_LINES[type]?.[level] ?? null;
 }
+
+/** Bonk's level lines on whackRev 7's portrait lawns (3 by 3, 3 by 4 at Normal, 4 by 5, 5 by 6). */
+const WHACK_LAWN_LEVEL_LINES = {
+  easy: "Easy: a 3 by 3 lawn, two up at once, and they stay up longer.",
+  hard: "Hard: a 4 by 5 lawn, 5 to 7 rule flips and more hedgehogs.",
+  expert: "Expert: a 5 by 6 lawn, 7 to 9 rule flips and a hedgehog in five.",
+} as const;
 
 interface HowLine {
   action: string;

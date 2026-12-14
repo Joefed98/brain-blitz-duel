@@ -314,7 +314,104 @@ const tenfallScenes: Scene[] = [
   },
 ];
 
-export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes, tendrop: tenfallScenes };
+// ---------------------------------------------------------------- Bonk
+/**
+ * Plays Bonk live through the arcade probe (window.__arcadeProbe, as the Tenfall driver): taps a risen target of the rule's
+ * colour (and a diamond) once a person could have seen it; `wrongEvery` > 0 also taps a hedgehog now and then. The lawn's
+ * burrows from whackLawn.renderer's own layout (whackRev 7), today's square grid otherwise.
+ */
+/** whackRev 7's layout (the after tree only; today's tree has no lawn). */
+const lawnLayout: ((w: number, h: number, c: number, r: number) => { holes: { x: number; y: number; u: number }[] }) | null = await import(
+  "../../src/lib/arcade/whackLawn.renderer" as string
+).then((m) => m.lawnLayout, () => null);
+async function bonkPlay(page: Page, ms: number, opts: { hedgehog?: boolean; until?: string } = {}) {
+  await page.evaluate(() => {
+    const w = window as unknown as { __arcadeProbe?: (s: object) => void; __bkState?: object };
+    w.__arcadeProbe = (s: object) => { w.__bkState = s; };
+  });
+  const board = page.locator("[data-game-stage] [data-game-arena] .puzzle-board").first();
+  const started = Date.now();
+  const tapped = new Set<string>();
+  while (Date.now() - started < ms) {
+    if (opts.until && (await page.locator(opts.until).count())) return;
+    const s = (await page.evaluate(() => (window as unknown as { __bkState?: unknown }).__bkState)) as
+      | { tick: number; cols?: number; rows?: number; status: number[]; next: number; schedule: { at: number[]; hole: number[]; kind: number[]; flips: number[] }; dp?: { status: number[]; hole: number[]; at: number[] } }
+      | undefined;
+    if (s && s.tick >= 3_590) return; // the buzzer (60 s): the finish follows
+    const box = await board.boundingBox({ timeout: 2_000 }).catch(() => null);
+    if (!s || !box) { await page.waitForTimeout(40); continue; }
+    let rule = 0;
+    for (const f of s.schedule.flips) if (s.tick >= f) rule ^= 1;
+    let pick = -1, key = "";
+    for (let i = 0; i < s.next; i++) {
+      if (s.status[i] !== 0 || s.tick - s.schedule.at[i]! < 14) continue;
+      const k = s.schedule.kind[i]!;
+      if (k === rule || (opts.hedgehog && k === 2)) { pick = s.schedule.hole[i]!; key = `t${i}`; if (k === 2) break; }
+    }
+    if (pick < 0 && s.dp) for (let d = 0; d < s.dp.at.length; d++) if (s.dp.status[d] === 0 && s.tick - s.dp.at[d]! >= 14) { pick = s.dp.hole[d]!; key = `d${d}`; }
+    if (pick < 0 || tapped.has(key)) { await page.waitForTimeout(30); continue; }
+    tapped.add(key);
+    const cols = s.cols ?? 4, rows = s.rows ?? cols;
+    let x: number, y: number;
+    if (s.rows !== undefined && lawnLayout) {
+      const hl = lawnLayout(box.width, box.height, cols, rows).holes[pick]!;
+      x = hl.x; y = hl.y - hl.u * 0.3;
+    } else {
+      x = ((pick % cols) + 0.5) * (box.width / cols); y = (Math.floor(pick / cols) + 0.5) * (box.height / cols);
+    }
+    await page.mouse.click(box.x + x, box.y + y);
+    await page.waitForTimeout(60);
+  }
+}
+const bonkScenes: Scene[] = [
+  ...(["easy", "expert"] as const).map((level) => ({
+    name: level,
+    puzzle: dealt("whack", level),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await bonkPlay(page, 5_000);
+    },
+  })),
+  {
+    name: "flip",
+    puzzle: dealt("whack", "normal"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await bonkPlay(page, 30_000, { until: "[data-bonk-banner][data-slam], [data-bonk-banner].ring-2" });
+      await page.waitForTimeout(AFTER ? 160 : 120);
+    },
+  },
+  {
+    name: "hedgehog",
+    puzzle: dealt("whack", "normal"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await bonkPlay(page, 9_000, { hedgehog: true });
+    },
+  },
+  {
+    name: "win",
+    puzzle: dealt("whack", "easy"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await bonkPlay(page, 64_000);
+      await page.waitForTimeout(AFTER ? 600 : 500);
+    },
+  },
+  {
+    name: "loss",
+    puzzle: dealt("whack", "expert"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await bonkPlay(page, 8_000, { hedgehog: true });
+      // Then nothing to the buzzer: the run ends short of the win.
+      await page.waitForFunction(() => ((window as unknown as { __bkState?: { tick: number } }).__bkState?.tick ?? 0) >= 3_599, undefined, { timeout: 70_000 });
+      await page.waitForTimeout(450);
+    },
+  },
+];
+
+export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes, tendrop: tenfallScenes, whack: bonkScenes };
 
 const GAMES = named.length ? named : Object.keys(SCENES);
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-speed-shots-${TAG}`, buildId: `speed-shots-${TAG}` });

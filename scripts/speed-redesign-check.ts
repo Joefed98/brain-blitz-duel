@@ -21,6 +21,10 @@ import { TD_CHECKPOINT_INTERVAL, TD_INPUT_TAP, TD_INPUT_TAP_TILE, TD_TILE_ID_MAX
 import { inputAt, recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { appendClientCounters, arcadeCounters } from "../src/lib/arcade/diagnostics";
 import { decodeTenDropRun, encodeTenDropRun } from "../src/lib/duel/tenDrop";
+import { WHACK_INPUT_TAP, WHACK_REV_LAWN, WHACK_REV_OC, WHACK_V7_LAWNS, whackGameFor, whackHolesOf, whackRowsOf, whackColsOf } from "../src/lib/arcade/whack";
+import { WHACK_LAWN_DEALS } from "../src/lib/duel/whackLawnDeals.server";
+import { buildLawnDeals, WHACK_LAWN_DEALS_FILE } from "./whack-lawn-deal";
+import { lawnHoleAt, lawnLayout } from "../src/lib/arcade/whackLawn.renderer";
 
 let checks = 0;
 const failures: string[] = [];
@@ -222,6 +226,37 @@ try {
   ok(!took.tiles.some((t) => t.id === tile.id) && took.taps === s8.taps + 1, "Tenfall tenRev 8: a tap naming a tile takes that tile");
   const missed = tenDropGame.step(s8, { t: s8.tick + 1, k: TD_INPUT_TAP_TILE, a: (tile.col + 1) % 4, b: tile.id, c: 0, d: 0 });
   ok(missed.tiles.some((t) => t.id === tile.id) && missed.total === s8.total, "Tenfall tenRev 8: the same id in another lane takes nothing");
+}
+
+// 3d. Bonk whackRev 7: whackRev 6 on the gallery's portrait lawns (3 × 3, 3 × 4, 4 × 5, 5 × 6), from proved deals.
+{
+  const want: Record<string, [number, number]> = { easy: [3, 3], normal: [3, 4], hard: [4, 5], expert: [5, 6] };
+  for (const level of LEVELS) {
+    const ps = Array.from({ length: 6 }, (_, i) => withSeededRandom(i * 13 + 2, () => generatePuzzle("whack", level === "normal" ? {} : { level })) as { seed: number; whackRev?: number; bonkLevel?: never });
+    ok(ps.every((p) => p.whackRev === WHACK_REV_LAWN), `Bonk ${level}: rooms deal whackRev 7 (${ps.map((p) => p.whackRev).join(", ")})`);
+    const st = whackGameFor(ps[0]!.whackRev, ps[0]!.bonkLevel ?? null).init(ps[0]!.seed);
+    const [c, r] = want[level]!;
+    ok(whackColsOf(st) === c && whackRowsOf(st) === r && whackHolesOf(st) === c * r, `Bonk ${level}: a ${c} × ${r} lawn (${whackColsOf(st)} × ${whackRowsOf(st)})`);
+    ok(Math.max(...st.schedule.hole) < c * r && Math.max(...st.schedule.hole) >= c * r - c, `Bonk ${level}: targets rise in every row of the lawn, never past it`);
+    if (level !== "normal") ok(ps.every((p) => (WHACK_LAWN_DEALS as Record<string, readonly number[]>)[level]!.includes(p.seed)), `Bonk ${level}: every level deal plays a proved seed`);
+  }
+  ok(Object.keys(WHACK_V7_LAWNS).length === 4, "Bonk whackRev 7: four lawns");
+  ok(readFileSync(WHACK_LAWN_DEALS_FILE, "utf8") === buildLawnDeals(160), "whackLawnDeals.server.ts rebuilds byte for byte (every listed seed proved at 200)");
+  // A tap past the lawn's last burrow is out of range (never recorded); whackRev 6 keeps its 16.
+  const n7 = whackGameFor(WHACK_REV_LAWN, null), n6 = whackGameFor(WHACK_REV_OC, null);
+  const range = (g: typeof n7) => g.inputRanges.find((x) => x.k === WHACK_INPUT_TAP);
+  ok(JSON.stringify(range(n7)) !== JSON.stringify(range(n6)) && (range(n7) as { a?: number[] } | undefined)?.a?.[1] === 11, `Bonk whackRev 7: Normal's taps name burrows 0–11 (${JSON.stringify(range(n7))})`);
+  // The drawn lawn: every burrow's centre names itself, and every point of the lawn names one burrow, at both review sizes.
+  for (const [lvl, [c, r]] of Object.entries(want))
+    for (const [w, h] of [[375, 476], [390, 640]]) {
+      const lay = lawnLayout(w, h, c, r);
+      ok(lay.holes.every((hl, i) => lawnHoleAt(lay, hl.x, hl.y) === i), `Bonk ${lvl} ${w}×${h}: every burrow's centre names itself`);
+      let good = true;
+      for (let y = 0; y < h; y += 7) for (let x = 0; x < w; x += 7) { const k = lawnHoleAt(lay, x, y); if (!(k >= 0 && k < c * r)) good = false; }
+      ok(good, `Bonk ${lvl} ${w}×${h}: every point names one of the ${c * r} burrows`);
+      // A risen gopher (to 1.34 × its burrow's half width above the mouth) stays inside its row's band.
+      ok(lay.holes.every((hl) => hl.y - hl.u * 1.34 >= hl.top - 0.5), `Bonk ${lvl} ${w}×${h}: a risen gopher stays in its own row`);
+    }
 }
 
 console.log(`\nspeed-redesign-check: ${checks - failures.length} of ${checks} passed`);

@@ -91,3 +91,38 @@ export function tenfallRun(m: { sim: any; engine: any; diag: any; duel: any }, p
     m.diag.arcadeCounters("tendrop", state, tenDropGame.score(state)),
   );
 }
+
+/**
+ * Bonk: a seeded run through the given tree's own sim: taps the rule's colour some ticks after it rises, now and then a
+ * wrong hat, a hedgehog or an empty burrow, sometimes stopping early. Returns the encoded answer.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function bonkRun(m: { sim: any; engine: any; diag: any; duel: any }, puzzle: { seed: number; whackRev?: number; bonkLevel?: unknown }, seed: number): string {
+  const r = prng(seed * 17 + 9);
+  const { whackGameFor, whackCheckpoint, whackRule, whackHolesOf, WHACK_INPUT_TAP, WHACK_CHECKPOINT_INTERVAL } = m.sim;
+  const game = whackGameFor(puzzle.whackRev, puzzle.bonkLevel ?? null);
+  let state = game.init(puzzle.seed);
+  const holes = whackHolesOf(state);
+  const log: unknown[] = [];
+  const cps: unknown[] = [];
+  const delay = 14 + Math.floor(r() * 18);
+  const stopAt = r() < 0.3 ? Math.floor(1_200 + r() * 1_800) : Infinity;
+  while (!game.isOver(state) && state.tick < stopAt) {
+    let cand: unknown = null;
+    const rule = whackRule(state.schedule.flips, state.tick);
+    for (let i = 0; i < state.next && !cand; i++) {
+      if (state.status[i] !== 0 || state.tick - state.schedule.at[i] !== delay) continue;
+      const k = state.schedule.kind[i];
+      if (k === rule || (k !== rule && r() < 0.1)) cand = { t: state.tick + 1, k: WHACK_INPUT_TAP, a: state.schedule.hole[i], b: 0, c: 0, d: 0 };
+    }
+    if (!cand && state.dp) for (let d = 0; d < state.dp.at.length && !cand; d++) if (state.dp.status[d] === 0 && state.tick - state.dp.at[d] === delay + 4) cand = { t: state.tick + 1, k: WHACK_INPUT_TAP, a: state.dp.hole[d], b: 0, c: 0, d: 0 };
+    if (!cand && r() < 0.002) cand = { t: state.tick + 1, k: WHACK_INPUT_TAP, a: Math.floor(r() * holes), b: 0, c: 0, d: 0 };
+    m.engine.recordInput(log, cand, game.inputRanges);
+    state = game.step(state, m.engine.inputAt(log, state.tick + 1));
+    if (state.tick % WHACK_CHECKPOINT_INTERVAL === 0) cps.push(whackCheckpoint(state));
+  }
+  return m.diag.appendClientCounters(
+    m.duel.encodeWhackRun({ seed: puzzle.seed, claimedScore: game.score(state), events: log, endTick: state.tick, checkpoints: cps }),
+    m.diag.arcadeCounters("whack", state, game.score(state)),
+  );
+}
