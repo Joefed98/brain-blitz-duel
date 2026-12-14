@@ -22,7 +22,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   spotdiff: {"goal":"Find six differences in each of two pictures.","how":["Compare the two panels.","Tap a difference in either panel.","Sweet shop first, then the rock pool; 60 seconds for both."]},
   stopwatch: {"goal":"Stop the marker in the gold zone, ten times.","how":["Tap to stop the marker.","Black blind spots hide the marker: keep its rhythm.","Each watch is a little trickier."]},
   countup: {"goal":"Count the shapes each question asks for.","how":["Read the question: a shape, a colour, or both.","Type the total; ENTER goes to the next.","Tray 4 compares: how many more of one colour than another?"]},
-  wordhunt: {"goal":"Find as many words as you can.","how":["Drag or tap through touching letters.","Words are 4+ letters; plurals count.","6+ letters and the gold tile multiply a word’s points."]},
+  wordhunt: {"goal":"Find as many words as you can.","how":["Drag or tap through touching letters.","Words are 4+ letters; plurals count.","Letters are worth their number; the gold tile doubles a word. Light every tile for a bonus."]},
   unblock: {"goal":"Slide the gold car out through the exit.","how":["Drag a car along its own direction.","Clear a path for the gold car.","Par is the fewest moves, shown beside your moves."]},
   blockparty: {"goal":"Fit every piece into the free squares.","how":["Tap a piece to turn it.","Double-tap it to flip it over (it doesn’t turn first).","Drag it onto the board to place or move it."]},
   lightsout: {"goal":"Turn every light off.","how":["Tap a light to flip it and its neighbours.","Plan each press: nearby lights change too.","Par: all off in the fewest presses scores a bonus."]},
