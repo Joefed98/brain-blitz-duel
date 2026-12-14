@@ -1,3 +1,4 @@
+import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
@@ -1019,8 +1020,11 @@ function Stage({
       setAim(null);
       setStage(to);
     };
-    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side).
-    const redesignSize = Math.max(200, Math.min(size.width + 4, size.height - 4));
+    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side), and on a
+    // short phone leaves the frame room for its figure (FIGURE_SLOT_H and a gap each side, a few pixels over), as the
+    // mockup keeps its headline at 375 × 667.
+    const figureRoom = FIGURE_SLOT_H + 2 * FIGURE_GAP + 4;
+    const redesignSize = Math.max(200, Math.min(size.width + 4, size.height - 4 - figureRoom));
     const call = finish === "win" || (correct && done) ? { text: "Game shot", tone: "win" as const } : bustSeen || finish === "loss" ? { text: "Bust", tone: "loss" as const } : null;
     const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
     return (
