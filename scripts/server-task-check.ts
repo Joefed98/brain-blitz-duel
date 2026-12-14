@@ -135,7 +135,8 @@ ok(serverTaskOf(new Request("https://joulz.uk/")) === null, "an ordinary request
   rmSync(dir, { recursive: true, force: true });
 }
 const viteConfig = readFileSync(join(ROOT, "vite.config.ts"), "utf8");
-ok(/compiled\([^)]*\)\s*\{[\s\S]{0,200}pruneServerOutput\(nitro\.options\.output\.serverDir\)/.test(viteConfig), "vite.config.ts prunes the server output in nitro's compiled hook");
+ok(/hook\(\s*"compiled"\s*,[\s\S]{0,200}pruneServerOutput\(nitro\.options\.output\.serverDir\)/.test(viteConfig), "vite.config.ts prunes the server output from a nitro module's compiled hook");
+ok(!/hooks:\s*\{\s*(?:async\s+)?["']?compiled["']?\s*[(:]/.test(viteConfig), "vite.config.ts sets no compiled hook among the nitro options (it would replace the Cloudflare preset's own, which writes .wrangler/deploy/config.json)");
 
 if (failed) {
   console.error(`FAIL server-task-check: ${failed} failed, ${passed} passed`);
