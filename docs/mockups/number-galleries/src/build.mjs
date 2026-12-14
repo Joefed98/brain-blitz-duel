@@ -19,6 +19,7 @@ const ROUNDS = [
   { dir: join(SRC, "round2", "pages"), out: join(OUT, "round-2"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
   { dir: join(SRC, "round3", "pages"), out: join(OUT, "round-3"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
   { dir: join(SRC, "round4", "pages"), out: join(OUT, "round-4"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
+  { dir: join(SRC, "round5", "pages"), out: join(OUT, "round-5"), css: css.replace(/url\("assets\//g, 'url("../assets/') + "\n" + kit2 },
 ];
 const jobs = ROUNDS.flatMap((R) =>
   readdirSync(R.dir)

@@ -4,7 +4,7 @@ Phone mockups of Joe’s agreed plan for the Number category: Exact, Ballpark, I
 and Checkout. Operator and Brimful retire and are skipped. **Mockups only**: nothing under `src/` or `supabase/`
 changes, no stamp is dealt, and this branch is never merged.
 
-Open `index.html` for the whole picture list (round 4 first, then rounds 3, 2 and 1). Every other page is one phone screen:
+Open `index.html` for the whole picture list (round 5 first, then rounds 4, 3, 2 and 1). Every other page is one phone screen:
 
 - `<game>.html?s=easy|normal|hard|expert|…` draws one state; add `&t=<seconds>` to freeze an animation frame.
 - `compare.html?g=<game>` puts today’s Normal frame (cut from the audit sheet on PR 704, in `assets/today/`) beside
@@ -43,6 +43,19 @@ stone, iron, the dartboard). No text under 10 px; nothing is cut with “…”.
 | `checkout.html` | easy, normal, hard, expert, tap, win, loss | Treble and double rings drawn wider than a real board’s for thumbs. Finish ring glows cyan (gold is kept for the x4 ring and the win). |
 
 Score figures in the result strips (+196 and so on) are illustrative, not computed by the game’s scoring.
+
+## Round 5 (Joe’s verdict on round 4)
+
+Integer Pyramid only; the rest of Number stays signed off (round 4 lists which round each game is built from). Round 5’s
+page is `round-5/pyramid.html` (source `src/round5/pages/pyramid.js`, round 4’s page with a new height rule), and its
+sheets are in `screenshots/number-galleries/round-5/`, made by `src/round5/sheets.mjs`, today on the left of round 5.
+
+| Page | States (`?s=`) | What changed from round 4 |
+|---|---|---|
+| `round-5/pyramid.html` | easy, normal, hard, expert, hard-after, expert-after, win, loss | The pyramid and its tray together fill the height between the figure (“N to go”) and Undo / Skip, 8 px clear of each. Stones grow taller where the width allows (up to 1.1 × their width); any height left goes into the gaps between rows and above the tray (the tray’s gap 18 px wider, so it reads as its own shelf), so the group stays centred. Width (bottom row 10 px from each side), stone look, gold seams, the tray matching the bottom row and round 3’s decoy are unchanged. At the finish there is no tray, so the row gaps are capped and the pyramid is centred. |
+
+Sheets: `pyramid-r5-levels-390x844`, `pyramid-r5-levels-375x667` (Easy, Normal, Hard and Expert; Hard and Expert before
+the decoy goes in).
 
 ## Round 4 (Joe’s sign-off of round 3)
 

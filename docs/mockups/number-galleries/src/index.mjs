@@ -13,7 +13,15 @@ const OUT = join(SRC, "..");
 const PICS = "../../../screenshots/number-galleries/";
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-// round 4 first: Integer Pyramid sized to the width
+// round 5 first: Integer Pyramid fills the height
+const R5 = [
+  ["pyramid-r5-levels-390x844", "Integer Pyramid at 390×844: today beside round 5 at Easy, Normal, Hard and Expert. Pyramid and tray fill the height between the figure and Undo / Skip."],
+  ["pyramid-r5-levels-375x667", "Integer Pyramid at 375×667: today beside round 5 at Easy, Normal, Hard and Expert."],
+];
+const body5 = `<div class="grid">${R5.map(([n, cap]) => `<figure class="strip"><a href="${PICS}round-5/${n}.png"><img loading="lazy" src="${PICS}round-5/${n}.png" alt="${n}"></a><figcaption><b>${n}</b>${esc(cap)}</figcaption></figure>`).join("")}</div>
+<p class="pages">Page: <a href="round-5/pyramid.html">round-5/pyramid.html</a></p>`;
+
+// round 4: Integer Pyramid sized to the width
 const R4 = [
   ["pyramid-r4-levels-390x844", "Integer Pyramid at 390×844: today beside round 4 at Easy, Normal, Hard and Expert. The bottom row fills the width with 10 px each side; the tray stones match."],
   ["pyramid-r4-levels-375x667", "Integer Pyramid at 375×667: today beside round 4 at Easy, Normal, Hard and Expert."],
@@ -97,6 +105,9 @@ a { color: #22e4ff; }
 <body>
 <h1>Number galleries (mockups only)</h1>
 <p class="lede">Joe’s agreed plan for the Number category, as phone mockups. Operator and Brimful retire and are skipped. In every game the board sits centred vertically between the header and the controls and grows up and down with the level, one big working figure sits in the same place (under the goal line), and the working shows as you go. Every picture is taken at 375×667 and 390×844 (2×); the 390×844 one is shown. Nothing under <code>src/</code> or <code>supabase/</code> changes.</p>
+<h1 class="round">Round 5 (Integer Pyramid fills the height)</h1>
+<p class="lede">Joe’s verdict on round 4: the pyramid used the width but not the height. Round 5 changes Integer Pyramid only: the pyramid and its tray together fill the height between the figure (“N to go”) and Undo / Skip. Stones grow taller where the width allows; the rest goes into the space between rows and above the tray, so the group stays centred. Width, stone look and the tray matching the bottom row are unchanged.</p>
+${body5}
 <h1 class="round">Round 4 (Number signed off)</h1>
 <p class="lede">Number is signed off: Checkout as in round 3; Exact, Ballpark, Counterweight and Kakuro as in round 2; Integer Pyramid as in round 3 with one change, shown here: its stones grow so the bottom row fills the width (10 px each side) at every level, the tray stones match, and both stay centred between the working figure and Undo / Skip. Stone art, gold seams and the decoy are unchanged.</p>
 ${body4}
