@@ -24,6 +24,29 @@ export interface FrameFigure {
   sub?: string;
   /** "warn" draws the figure in the alert colour (one move left…); "caution" in the warm orange (running low). */
   tone?: "warn" | "caution";
+  /**
+   * "row" (opt-in; the Word galleries, 14 Dec 2026): the figure at the slot's left ("4 / 53 words", no label before it)
+   * and `side` on its right. Without it the figure is centred, as every other game draws it.
+   */
+  layout?: "row";
+  /** With `layout: "row"`: what stands on the right, in order (pills, or one big figure such as "par 11"). */
+  side?: FrameSide[];
+}
+
+/** One item on the right of a row figure. */
+export interface FrameSide {
+  /** "pill" (the default): a dark pill, label then value. "big": the label small, then the value at the figure's size. */
+  kind?: "pill" | "big";
+  label?: string;
+  value: string | number;
+  /** Words after a big value ("strikes left"), in two short lines when they need them. */
+  unit?: string;
+  /** "gold" draws the value in gold; "warn" / "caution" as the figure's tones. */
+  tone?: "gold" | "warn" | "caution";
+  /** Pips before the item: `on` of `of` lit (Strikeout's vowel guesses). */
+  pips?: { on: number; of: number };
+  /** A small picture before the value (a public file's URL, decorative). */
+  icon?: string;
 }
 
 interface FrameApi {
@@ -451,7 +474,44 @@ function FitLine({ className, children, max }: { className: string; children: Re
   );
 }
 
+function SideItem({ item }: { item: FrameSide }) {
+  return (
+    <span className="figure-side-item" data-kind={item.kind ?? "pill"} data-tone={item.tone}>
+      {item.pips ? (
+        <span className="figure-side-pips" aria-label={`${item.pips.on} of ${item.pips.of}`}>
+          {Array.from({ length: item.pips.of }, (_, i) => (
+            <i key={i} data-on={i >= item.pips!.of - item.pips!.on ? "" : undefined} />
+          ))}
+        </span>
+      ) : null}
+      {item.icon ? <img className="figure-side-icon" src={item.icon} alt="" aria-hidden="true" /> : null}
+      {item.label ? <span className="figure-side-label">{item.label}</span> : null}
+      <span className="figure-side-value">{item.value}</span>
+      {item.unit ? <span className="figure-side-unit">{item.unit}</span> : null}
+    </span>
+  );
+}
+
 function OwnFigure({ figure }: { figure: FrameFigure }) {
+  if (figure.layout === "row")
+    return (
+      <div data-figure-own="" data-figure-row="" data-tone={figure.tone}>
+        <div className="figure-line">
+          <span className="figure-value" data-figure-value="">
+            {figure.value}
+          </span>
+          {figure.of !== undefined ? <span className="figure-of">/{figure.of}</span> : null}
+          {figure.unit ? <span className="figure-unit">{figure.unit}</span> : null}
+        </div>
+        {figure.side?.length ? (
+          <div className="figure-side">
+            {figure.side.map((item, i) => (
+              <SideItem key={`${item.label ?? ""}-${i}`} item={item} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
   return (
     <div data-figure-own="" data-tone={figure.tone}>
       <div className="figure-line">
