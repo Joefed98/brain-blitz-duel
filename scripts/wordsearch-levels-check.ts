@@ -41,6 +41,10 @@ import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { dealAt } from "./level-tune";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { countInGridRect, levelEntryProblem, levelWords } from "./word-search-level-bank";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
+// Changed with Joe's approval, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
+// word-redesign-check proves the new ones), so new deals here keep them.
+pinPreWordRedesign(true);
 
 let checks = 0;
 const ok = (cond: unknown, message: string) => {

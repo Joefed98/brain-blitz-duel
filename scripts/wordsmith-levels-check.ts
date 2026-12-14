@@ -27,6 +27,10 @@ import { puzzleLevel } from "../src/lib/levels/levels";
 import { WORDSMITH_LEVEL_ABOUT, type WordsmithLevelSettings } from "../src/lib/levels/word/wordsmith";
 import { measureOpen } from "./word-human-tune"; // Changed with Joe's approval, 21 Nov 2026
 import { MAX_ROUND_CLOCK_MS, Tally, aboutLineOk, dealLevel, kitScore, mean, seedsFrom } from "./word-levels-lib";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
+// Changed with Joe's approval, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
+// word-redesign-check proves the new ones), so new deals here keep them.
+pinPreWordRedesign(true);
 
 const t = new Tally();
 const TYPE = "wordsmith" as const;

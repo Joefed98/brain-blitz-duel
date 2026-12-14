@@ -35,6 +35,7 @@ import { spawnSync } from "node:child_process";
 import { DEAL_LAYERS, generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { pinPreWordStar } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 21 Nov 2026
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign"; // Changed with Joe's approval, 14 Dec 2026
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { answerWords, isEverydayWord, isWord } from "../src/lib/duel/dictionary.server";
 import { checkWordsmithWord } from "../src/lib/duel/wordsmith.server";
@@ -70,9 +71,11 @@ const src = (path: string) => readFileSync(path, "utf8");
 const deal = (type: string, seed: number, pinned = false): PuzzleData => {
   const before = pinPreWordOverhaul(pinned);
   const star = pinPreWordStar(true); // Changed with Joe's approval, 21 Nov 2026
+  const redesign = pinPreWordRedesign(true); // Changed with Joe's approval, 14 Dec 2026
   try {
     return withSeededRandom(seed, () => generatePuzzle(type as never, { bankSeed: seed }));
   } finally {
+    pinPreWordRedesign(redesign); // Changed with Joe's approval, 14 Dec 2026
     pinPreWordStar(star); // Changed with Joe's approval, 21 Nov 2026
     pinPreWordOverhaul(before);
   }
@@ -103,7 +106,7 @@ const SEEDS = Array.from({ length: 24 }, (_, i) => 1000 + i * 37);
   // which never touch a Word game, follow it too. Changed with Joe's approval, 22 Nov 2026
   // Changed with Joe's approval, 22 Nov 2026 (D4): topsyLine, Topsy-Turvy's gravityRev 9, follows them; it never touches a Word game.
   // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): d3Speed and d3Maze, which never touch a Word game, follow them.
-  ok(DEAL_LAYERS.map((l) => l.name).slice(-9).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+  ok(DEAL_LAYERS.map((l) => l.name).slice(-10).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar wordRedesign", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); changed with Joe's approval, 14 Dec 2026 (the Word redesign's layer after wordStar)
   // Pinned, the deal is the stamp before exactly (the layer never touches it).
   for (const type of ["interlock", "tilegrid", "wordhunt", "strikeout", "swapword"]) {
     if (type === "interlock") continue;

@@ -42,6 +42,10 @@ pinPreWordNov7(true);
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Word overhaul): written for the stamps before it,
 // so new deals here keep them (wordOverhaul.ts; word-overhaul-check proves the new stamps).
 pinPreWordOverhaul(true);
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
+// Changed with Joe's approval, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
+// word-redesign-check proves the new ones), so new deals here keep them.
+pinPreWordRedesign(true);
 
 const PRINT = process.argv.includes("--print");
 const GAMES: PuzzleType[] = ["tilegrid", "wordslide", "wordsearch", "letterwheel", "strikeout", "codeword", "swapword"];

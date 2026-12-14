@@ -10,6 +10,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
 import { roundMaxFor } from "../src/lib/duel/roundMax";
 import { WORDHUNT_COLS, wordHuntCols, type WordHuntPuzzleData } from "../src/lib/duel/types";
 import { pinPreDepth } from "../src/lib/duel/wordDepth";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
 import { scoreWordHuntDepth, wordHuntValue, WORDHUNT_REV_DEPTH } from "../src/lib/duel/wordHunt";
 import { isWordHuntMiss, wordFromPath, WORDHUNT_DEPTH_MIN_WORDS } from "../src/lib/duel/wordHunt.server";
 import { WORDHUNT_MISS_MARK } from "../src/lib/duel/scoring";
@@ -104,7 +105,10 @@ export function newStampChecks(ok: Ok): void {
   ok(eliteBest >= 190 && eliteBest <= 200, `the elite kit player's best is ${eliteBest} (190–200)`);
 
   // Texts.
+  // Changed with Joe's approval, 14 Dec 2026: the help as it reads before the Word redesign (word-redesign-check proves rev 6's).
+  const redesign = pinPreWordRedesign(true);
   const help = PUZZLE_INSTRUCTIONS.wordhunt;
+  pinPreWordRedesign(redesign);
   // The text pass (F2, 4 Nov 2026) says "×1.5" in words: "extra for 6-letter words, double for 7 or more, double again through
   // the gold tile", then "Total 200."
   ok(

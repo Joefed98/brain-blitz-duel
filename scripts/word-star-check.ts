@@ -28,6 +28,7 @@ import { WORDSMITH_V4_CURVE, WORDSMITH_V6_CURVE, wordsmithV3Words } from "../src
 import { WORDHUNT_V4_BASE_CURVE, WORDHUNT_V4_BONUS_CURVE, WORDHUNT_V5_BASE_CURVE, WORDHUNT_V5_BONUS_CURVE } from "../src/lib/duel/wordHunt";
 import { ROUNDABOUT_STAR_FULL_BY_S, WORD_STAR_STAMPS, pinPreWordStar, roundaboutStarJarFull, usesWordStar } from "../src/lib/duel/wordStar";
 import { WORD_STANDARD_HELP } from "../src/lib/duel/standard/word";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign"; // Changed with Joe's approval, 14 Dec 2026
 import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
@@ -48,9 +49,12 @@ const digest = (extra: unknown) => createHash("sha256").update(JSON.stringify(ex
 const TYPES: PuzzleType[] = ["wordsmith", "wordhunt", "letterwheel"];
 const deal = (type: PuzzleType, seed: number, level: string, pinned = false): PuzzleData => {
   const before = pinPreWordStar(pinned);
+  // Changed with Joe's approval, 14 Dec 2026: proved in the world before the Word redesign (word-redesign-check proves it).
+  const redesign = pinPreWordRedesign(true);
   try {
     return withSeededRandom(seed, () => generatePuzzle(type, { bankSeed: seed, ...(level !== "normal" ? { level: level as never } : {}) }));
   } finally {
+    pinPreWordRedesign(redesign);
     pinPreWordStar(before);
   }
 };
