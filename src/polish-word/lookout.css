@@ -117,3 +117,5 @@
 [data-polish="wordsearch"][data-ws-row] .lookout-words { gap: 8px 10px; }
 [data-polish="wordsearch"][data-ws-row] [data-ws-title] { display: none; }
 [data-polish="wordsearch"][data-ws-row] .lookout-line { font-size: 19px; gap: 2px 9px; color: var(--jz-cyan); }
+/* Expert in the figure row: a plain line where the counts would be (the gallery's Expert). */
+[data-polish="wordsearch"] .lookout-no-counts { font-size: 13px; font-weight: var(--jz-weight-bold); color: var(--jz-text-2); white-space: nowrap; align-self: center; }

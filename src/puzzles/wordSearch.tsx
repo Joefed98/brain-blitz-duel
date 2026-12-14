@@ -384,7 +384,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
             )
           : <>
               {found.map((entry) => <span key={entry.word} className="lookout-word-chip">{entry.word}</span>)}
-              {Array.from({ length: Math.max(0, total - found.length) }, (_, i) => <span key={`empty-${i}`} className="lookout-word-placeholder" aria-label="Word still to find" />)}
+              {figureShown && (data.wordSearchRev ?? 0) >= 7
+                ? // The gallery's Expert (wordSearchRev 7 deals no counts): one plain line in place of blank chips.
+                  found.length < total ? <span data-ws-no-counts="" className="lookout-no-counts">No counts at Expert: find them all</span> : null
+                : Array.from({ length: Math.max(0, total - found.length) }, (_, i) => <span key={`empty-${i}`} className="lookout-word-placeholder" aria-label="Word still to find" />)}
             </>}
         {hasBonus ? (
           // Rev 3: the hidden bonus word's chip, drawn from the first paint at a fixed size so nothing moves when it fills.
