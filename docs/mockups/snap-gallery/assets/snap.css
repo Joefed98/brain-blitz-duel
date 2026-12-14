@@ -1,0 +1,138 @@
+/* Snap gallery (mockup only). Round-2 Speed frame (speed.css + r2.css): the category gradient behind, an inset board filling
+   down to the controls, one big live figure. Mockup-only colours live here; nothing in src/ reads this file. */
+.snap { --hue: #FF8A3D; --tap: 96px; }
+@media (max-height: 700px) { .snap { --tap: 72px; } .snap .fig-num { font-size: 46px; line-height: 48px; } }
+
+/* ---- the one big live figure: matches caught, then the reaction in ms after each catch ---- */
+.snap .fig { padding: 4px 16px 8px; }
+.snap .fig-col { align-items: center; }
+.snap .fig-row { display: flex; align-items: center; gap: 14px; }
+.snap .fig-num { font: 900 60px/62px "Archivo"; font-stretch: 125%; font-variant-numeric: tabular-nums; }
+.snap .fig-num.red { color: var(--jz-loss); }
+.snap .fig-num.gold { color: var(--jz-gold); }
+.snap .chip {
+  display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 12px 6px; border-radius: 999px;
+  background: rgb(4 6 12 / 0.62); box-shadow: inset 0 0 0 1px rgb(226 192 122 / 0.45);
+}
+.snap .chip b { font: 800 24px/26px "Archivo"; font-stretch: 112%; font-variant-numeric: tabular-nums; color: var(--jz-gold); }
+.snap .chip span { font: 700 13px/16px "Archivo"; color: var(--jz-text-2); }
+.snap .chip.red { box-shadow: inset 0 0 0 1px rgb(255 90 110 / 0.6); }
+.snap .chip.red b { color: var(--jz-loss); }
+.snap .chip.dim b { color: var(--jz-text-3); }
+.snap .tag { font: 600 13px/16px "Archivo"; color: var(--jz-text-2); margin-top: 2px; }
+
+/* ---- the rule rail: the rule change lives here and in the table's tint, never over the cards ---- */
+.snap .rail { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 10px 8px; position: relative; z-index: 2; }
+.snap .rl {
+  flex: 1; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 7px;
+  font: 800 13px/16px "Archivo"; letter-spacing: 0.05em; text-transform: uppercase; position: relative; overflow: hidden;
+  color: var(--jz-text-3); background: rgb(4 6 12 / 0.55); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  transition: none;
+}
+.snap .rl i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 8px var(--c); }
+.snap .rl[data-done] { color: var(--jz-text-2); }
+.snap .rl[data-on] { color: #0A0E1A; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 100%); box-shadow: 0 0 20px color-mix(in srgb, var(--c) 55%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.55); }
+.snap .rl[data-on] i { background: #0A0E1A; box-shadow: none; }
+.snap .rl em { font: 800 11px/13px "Archivo"; letter-spacing: 0.08em; font-style: normal; background: #0A0E1A; color: var(--c); border-radius: 6px; padding: 2px 6px; }
+.snap .rl .glint { position: absolute; top: 0; bottom: 0; width: 46px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.85), transparent); }
+
+/* ---- the table: a lit felt in the rule's own tint, filling the board ---- */
+.snap .stage.board { --tint: #3A1D0B; --glow: #FF8A3D; }
+.snap .tbl { position: absolute; inset: 0; background:
+  radial-gradient(90% 70% at 50% 42%, color-mix(in srgb, var(--glow) 30%, var(--tint)) 0%, var(--tint) 62%, color-mix(in srgb, var(--tint) 55%, #04060C) 100%); }
+.snap .tbl::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1.2px); background-size: 7px 7px; opacity: 0.6; }
+.snap .tbl.fresh { z-index: 1; }
+.snap .edge { position: absolute; inset: 0; border-radius: 18px; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--glow) 45%, transparent), inset 0 0 40px rgb(0 0 0 / 0.45); z-index: 4; pointer-events: none; }
+
+/* ---- the sweep: a light band carrying the new rule's tint across the whole table (frames in the sheet) ---- */
+.snap .sweep { position: absolute; top: 0; bottom: 0; width: 30%; z-index: 3; pointer-events: none;
+  background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--glow) 40%, transparent) 70%, rgb(255 255 255 / 0.55) 98%, transparent 100%); }
+
+/* ---- the deck gauge: sixty pips in three rule stretches ---- */
+.snap .gauge { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; gap: 8px; z-index: 5; }
+.snap .gauge div { flex: 1; display: flex; gap: 2px; }
+.snap .gauge u { flex: 1; height: 9px; border-radius: 2px; background: rgb(255 255 255 / 0.16); }
+.snap .gauge u[data-k="plain"] { background: rgb(255 255 255 / 0.34); }
+.snap .gauge u[data-k="caught"] { background: var(--jz-gold); }
+.snap .gauge u[data-k="miss"] { background: var(--jz-loss); }
+.snap .gauge u[data-k="cur"] { background: #fff; box-shadow: 0 0 8px #fff; }
+
+/* ---- the cards: lit navy lacquer with a gloss, a colour mark and the rank ---- */
+.snap .pile { position: absolute; left: 0; right: 0; z-index: 2; }
+.snap .sc {
+  position: absolute; width: var(--cw); height: var(--ch); border-radius: calc(var(--ch) * 0.085);
+  background: linear-gradient(158deg, #24376E 0%, #142454 48%, #0C1636 100%);
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.35), inset 0 -10px 18px rgb(0 0 0 / 0.35), 0 14px 26px rgb(0 0 0 / 0.55);
+  color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.snap .sc::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(160deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0.04) 34%, transparent 36%); pointer-events: none; }
+.snap .sc .rank { font: 900 calc(var(--ch) * 0.40)/1 "Archivo"; font-stretch: 125%; font-variant-numeric: tabular-nums; position: relative; }
+.snap .sc .mk { width: calc(var(--ch) * 0.26); height: calc(var(--ch) * 0.26); margin-top: calc(var(--ch) * 0.03); color: var(--col); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--col) 60%, transparent)); }
+.snap .sc .mk svg, .snap .sc .idx svg { width: 100%; height: 100%; display: block; }
+.snap .sc .idx { position: absolute; left: calc(var(--ch) * 0.06); top: calc(var(--ch) * 0.05); display: flex; flex-direction: column; align-items: center; gap: 2px; font: 800 calc(var(--ch) * 0.085)/1 "Archivo"; color: var(--jz-text-2); }
+.snap .sc .idx i { width: calc(var(--ch) * 0.075); height: calc(var(--ch) * 0.075); color: var(--col); display: block; }
+.snap .sc .band { position: absolute; left: 7%; right: 7%; bottom: 5%; height: 8%; border-radius: 999px; background: var(--col); opacity: 0; }
+/* what the rule is looking at lights up on the card */
+.snap [data-rule="0"] .sc.cur .rank { text-shadow: 0 0 calc(var(--ch) * 0.1) rgb(255 138 61 / 0.9), 0 0 2px #fff; }
+.snap [data-rule="1"] .sc .band { opacity: 1; box-shadow: 0 0 12px var(--col); }
+.snap [data-rule="1"] .sc .mk { transform: scale(1.18); }
+.snap .sc.prev { filter: brightness(0.7) saturate(0.85); }
+.snap .sc.hit { box-shadow: 0 0 0 3px var(--jz-gold), 0 0 34px rgb(226 192 122 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.4), 0 14px 26px rgb(0 0 0 / 0.5); }
+.snap .sc.frozen { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 40px rgb(255 59 92 / 0.8), inset 0 0 28px rgb(255 59 92 / 0.55), 0 14px 26px rgb(0 0 0 / 0.55); background: linear-gradient(158deg, #5B1A2C 0%, #3A1020 55%, #260A16 100%); }
+.snap .sc.frozen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(135deg, rgb(255 255 255 / 0.28), transparent 40%, rgb(200 230 255 / 0.18) 100%); pointer-events: none; }
+.snap .sc .crack { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.snap .streaks { position: absolute; left: 0; right: 0; z-index: 1; pointer-events: none; }
+.snap .streaks u { position: absolute; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55)); }
+
+.snap .pop { position: absolute; z-index: 6; font: 900 22px/24px "Archivo"; font-stretch: 112%; color: var(--jz-gold); text-shadow: 0 2px 10px rgb(0 0 0 / 0.8); transform: translateX(-50%); white-space: nowrap; }
+.snap .pop.red { color: var(--jz-loss); }
+.snap .sum { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: rgb(4 6 12 / 0.7); font: 800 17px/20px "Archivo"; font-variant-numeric: tabular-nums; color: #22E4FF; white-space: nowrap; }
+.snap .hint { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; font: 700 15px/20px "Archivo"; color: var(--jz-text-2); z-index: 3; text-shadow: 0 1px 6px rgb(0 0 0 / 0.8); }
+.snap .cap { position: absolute; left: 0; right: 0; z-index: 6; text-align: center; }
+.snap .cap b { display: block; font: 900 22px/26px "Archivo"; font-stretch: 112%; color: var(--jz-loss); text-shadow: 0 2px 10px rgb(0 0 0 / 0.8); }
+.snap .cap span { font: 600 14px/18px "Archivo"; color: var(--jz-text-2); }
+
+/* ---- the controls: one big tap pad down to the bottom strip ---- */
+.snap .ctl { padding: 10px 12px 0; display: flex; gap: 10px; }
+.snap .tap { flex: 1; height: var(--tap); border-radius: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(180deg, #FFE7A8 0%, #E2C07A 52%, #B8862E 100%); color: var(--jz-on-gold);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 5px 0 #6E5018, 0 14px 24px rgb(0 0 0 / 0.45); }
+.snap .tap b { font: 900 32px/34px "Archivo"; font-stretch: 125%; letter-spacing: 0.06em; text-transform: uppercase; }
+.snap .tap span { font: 700 13px/16px "Archivo"; }
+.snap .tap[data-off] { background: linear-gradient(180deg, #3B4363, #262D49); color: var(--jz-text-3); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 0 #141A30; }
+.snap .tap[data-pressed] { transform: translateY(3px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 2px 0 #6E5018, 0 8px 14px rgb(0 0 0 / 0.45); }
+.snap .btn2 { flex: 1; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font: 800 16px "Archivo"; color: var(--jz-text); background: var(--jz-navy); box-shadow: inset 0 0 0 1px var(--jz-navy-edge); }
+.snap .btn2.gold { background: linear-gradient(180deg, #FFE7A8, #E2C07A 55%, #B8862E); color: var(--jz-on-gold); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 3px 0 #6E5018; }
+
+/* ---- win: the deck lights up ---- */
+.snap .deck { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; z-index: 2; }
+.snap .deck .row { display: flex; }
+.snap .mini { position: relative; border-radius: 4px; background: linear-gradient(160deg, #24376E, #0C1636); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2); }
+.snap .mini b { font: 900 var(--mf)/1 "Archivo"; font-stretch: 112%; }
+.snap .mini svg { width: var(--ms); height: var(--ms); color: var(--col); display: block; margin-top: 1px; }
+.snap .mini[data-k="plain"] { opacity: 0.55; }
+.snap .mini[data-k="caught"] { background: linear-gradient(160deg, #FFE7A8, #E2C07A 60%, #B8862E); color: #3A2606; box-shadow: 0 0 0 1.5px #FFF3CC, 0 0 14px rgb(226 192 122 / 0.85); }
+.snap .mini[data-k="caught"] svg { color: #3A2606; }
+.snap .mini[data-k="miss"] { box-shadow: 0 0 0 2px var(--jz-loss), 0 0 10px rgb(255 59 92 / 0.7); }
+.snap .deckband { position: absolute; left: 0; width: 46%; z-index: 3; pointer-events: none; background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.26) 70%, transparent); }
+.snap .avg { position: absolute; left: 0; right: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; }
+.snap .avg b { font: 900 64px/66px "Archivo"; font-stretch: 125%; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 0 28px rgb(226 192 122 / 0.9), 0 0 3px #fff; }
+.snap .avg b small { font: 800 22px/24px "Archivo"; color: var(--jz-gold); margin-left: 6px; text-shadow: none; }
+.snap .avg span { font: 700 14px/18px "Archivo"; color: var(--jz-gold); letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* ---- reveal: a picture of the run ---- */
+.snap .rv { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.snap .stats { display: grid; grid-template-columns: 1.3fr 1.3fr 0.9fr 1fr; gap: 6px; }
+.snap .stat { background: rgb(4 6 12 / 0.6); border-radius: 12px; padding: 7px 4px 8px; text-align: center; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); }
+.snap .stat b { display: block; white-space: nowrap; font: 800 17px/22px "Archivo"; font-stretch: 112%; font-variant-numeric: tabular-nums; }
+.snap .stat span { white-space: nowrap; font: 600 12px/14px "Archivo"; color: var(--jz-text-3); }
+.snap .stat.g b { color: var(--jz-gold); }
+.snap .stat.w b { color: var(--jz-loss); }
+.snap .stat.k b { color: var(--jz-win); }
+.snap .chart { flex: 1; min-height: 0; background: rgb(4 6 12 / 0.55); border-radius: 14px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); position: relative; padding: 8px 6px 4px; display: flex; flex-direction: column; }
+.snap .chart h4 { margin: 0 6px 4px; font: 800 13px/16px "Archivo"; color: var(--jz-text-2); letter-spacing: 0.06em; text-transform: uppercase; }
+.snap .chart .cv { flex: 1; min-height: 0; position: relative; }
+.snap .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.snap .parts { display: flex; justify-content: space-between; gap: 6px; font: 700 13px/16px "Archivo"; color: var(--jz-text-2); padding: 0 2px; }
+.snap .parts b { color: var(--jz-gold); font-variant-numeric: tabular-nums; }
+.snap .fastline { font: 600 13px/16px "Archivo"; color: var(--jz-text-3); text-align: center; padding: 0 6px 4px; }
