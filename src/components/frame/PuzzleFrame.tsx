@@ -569,11 +569,17 @@ export function PuzzleFrameHost({
     if (!on || !root || !host) return;
     return attachCentring(root, host, () => ownRef.current, setState);
   }, [on]);
+  // A row figure (the Word gallery's) keeps its slot's room above the board (puzzle-frame.css data-figure-reserve), so the
+  // board is laid out under it and the figure always shows, as the gallery draws it. Opt-in: other figures as before.
+  const reserve = on && figure?.layout === "row";
+  useIsoLayoutEffect(() => {
+    box.current?.parentElement?.toggleAttribute("data-figure-reserve", reserve);
+  }, [reserve]);
   // A figure arriving or leaving can open or close the slot: decide again before the frame is drawn.
   useIsoLayoutEffect(() => {
     const stage = box.current?.parentElement?.querySelector("[data-game-stage]");
     stage?.dispatchEvent(new Event("animationend"));
-  }, [Boolean(figure)]);
+  }, [Boolean(figure), reserve]);
   const api = useMemo<FrameApi>(
     () => ({
       setFigure: (f) => setFigure((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f)),

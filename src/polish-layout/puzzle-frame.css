@@ -387,3 +387,12 @@
     display: none;
   }
 }
+
+/* A row figure's room (the Word gallery): the stage lays its board out under the slot (72 px and its two 8 px gaps), so
+   the slot always has room and the figure always shows. Opt-in through the figure's layout: "row". */
+[data-figure-reserve] [data-game-stage] {
+  box-sizing: border-box;
+  padding-top: 88px;
+}
+/* The Word gallery draws its boards straight on the category gradient, with no tray plate under them. */
+[data-figure-reserve] .game-tray { display: none; }
