@@ -97,6 +97,7 @@ fired here.
 | `strikeout.combo` | Strikeout | An early solve with 3+ letters hidden: they all flip at once (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.45 s |
 | `strikeout.lastStrike` | Strikeout | One strike left: the strike row pulses (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.27 s |
 | `strikeout.solve` | Strikeout | A word solved (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.55 s |
+| `letterwheel.grow` | Roundabout | The docked wheel grows under the thumb (the Word redesign, 14 Dec 2026; stand-in `blockparty.pickup` until Joe's recording). | 0.2 s |
 | `codeword.ripple` | Cryptogrid | A letter ripples into every matching square, ticks rising (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.45 s |
 | `codeword.word` | Cryptogrid | A word completed by the letter glints (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.36 s |
 | `codeword.wrong` | Cryptogrid | Full and wrong: the letters that can't make words flash (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.19 s |

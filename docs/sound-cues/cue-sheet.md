@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 989 | 1026 |
+| game event | 37 | 0 | 990 | 1027 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1616 | 1820 |
+| **all** | 203 | 1 | 1617 | 1821 |
 
 ## Silent and placeholder cues
 
@@ -1308,6 +1308,7 @@ Grouped by game or screen.
 | `letterwheel.repeat` | Roundabout: A harmless repeat: a gentle bump (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.repeat` | 80 | game event | `letterwheel.repeat` |
 | `letterwheel.miss` | Roundabout: A miss: not a word (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.miss` | 190 | fail sting | `letterwheel.miss` |
 | `letterwheel.spin` | Roundabout: Grid done: the wheel spins and the grid lights (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.spin` | 650 | game event | `letterwheel.spin` |
+| `letterwheel.grow` | Roundabout: The docked wheel grows under the thumb (the Word redesign, 14 Dec 2026; stand-in blockparty.pickup until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.grow` | 200 | game event | `letterwheel.grow` |
 | `music.letterwheel` | Roundabout round bed: music_word_1 (word bed shared with other games) |  | loop | recorded sound | `music_word_1` (shared) | 60000 | music | `music_word_letterwheel` |
 
 ### Slider
@@ -3538,6 +3539,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `word.boardWin` | effects | `word.boardWin` | 1000 |
 | `word.boardMiss` | effects | `word.boardMiss` | 160 |
 | `word.boardLoss` | effects | `word.boardLoss` | 108 |
+| `letterwheel.grow` | effects | `letterwheel.grow` | 168 |
 | `wordslide.drumClick` | effects | `wordslide.drumClick` | 201 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |

@@ -595,6 +595,7 @@ letterwheel.jar,Roundabout,"Roundabout: A bonus word drops into the jar: a coin 
 letterwheel.repeat,Roundabout,"Roundabout: A harmless repeat: a gentle bump (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,letterwheel.repeat,80,game event,letterwheel.repeat,
 letterwheel.miss,Roundabout,"Roundabout: A miss: not a word (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,letterwheel.miss,190,fail sting,letterwheel.miss,
 letterwheel.spin,Roundabout,"Roundabout: Grid done: the wheel spins and the grid lights (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,letterwheel.spin,650,game event,letterwheel.spin,
+letterwheel.grow,Roundabout,"Roundabout: The docked wheel grows under the thumb (the Word redesign, 14 Dec 2026; stand-in blockparty.pickup until Joe's recording). [word.md]",,5–40 (per move),recorded sound,letterwheel.grow,200,game event,letterwheel.grow,
 music.letterwheel,Roundabout,Roundabout round bed: music_word_1 (word bed shared with other games),,loop,recorded sound,music_word_1 (shared),60000,music,music_word_letterwheel,
 pz_padlock,Slider,Slider: A row locks as a word [core.md],,5,recorded sound,pz_padlock,450,game event,pz_padlock,
 wordslide.drumClick,Slider,Slider [word-redesign.md],,5–40 (per move),recorded sound,wordslide.drumClick,200,game event,wordslide.drumClick,

@@ -135,14 +135,16 @@ async function midPlay(page: Page, game: string, puzzle: FullPuzzle) {
       const p = puzzle as FullPuzzle & { letters?: string; words?: string[] };
       const letters = p.letters ?? "";
       const words = p.words ?? [];
-      const box = await page.locator("[data-lw-wheel]").first().boundingBox();
       const spell = async (word: string) => {
-        if (!box) return;
         const used: number[] = [];
         for (const ch of word) {
           const i = [...letters].findIndex((l, k) => l === ch && !used.includes(k));
           if (i < 0) return;
           used.push(i);
+          // The redesign: the wheel docks as a puck and grows once touched, so it is measured before every tap.
+          await page.waitForTimeout(200);
+          const box = await page.locator("[data-lw-wheel]").first().boundingBox();
+          if (!box) return;
           const a = -Math.PI / 2 + (2 * Math.PI * i) / letters.length;
           await page.mouse.click(box.x + (box.width * (50 + 36 * Math.cos(a))) / 100, box.y + (box.height * (50 + 36 * Math.sin(a))) / 100);
           await page.waitForTimeout(120);
