@@ -73,25 +73,45 @@
     const spr = sprite(`e${kind}${flash ? 1 : 0}${armour}${Math.round(sz)}`, sz * 1.25, sz * 1.25, P, (c) => { c.scale(s, s); enemyBody(c, kind, flash, armour); });
     blit(ctx, spr, x, y, flash ? "#FFFFFF" : kind === 1 ? "#5CFF7A" : "#F2782F", kind === 2 ? 12 : 10);
   }
-  // Today's hero: white wings, a blue cockpit spine, an orange engine and its shield ring. Drawn at round 1's size.
+  // Round 5: today's hero ship (drawFighter's arrow: a pointed nose, wings swept back to gold tip fins, a blue cockpit,
+  // an orange engine; in play a cream-white hull with a cyan-blue spine), upgraded with light and depth in the same
+  // pixel style: a dark outline, the wings lit from the top left and shaded on the right, a darker trailing edge, a
+  // glinting canopy and a lit engine. Drawn at round 4's size (53 px, 13.5 % of the width).
+  function heroBody(ctx) {
+    // today's outline: a pointed nose, a wide cyan-blue spine, and cream wings tapering to points at their tips
+    const hull = (c) => { c.beginPath(); c.moveTo(0, -25); c.lineTo(5, -11); c.lineTo(8, -8); c.lineTo(25, -2); c.lineTo(25, 3); c.lineTo(8, 12); c.lineTo(6, 13); c.lineTo(-6, 13); c.lineTo(-8, 12); c.lineTo(-25, 3); c.lineTo(-25, -2); c.lineTo(-8, -8); c.lineTo(-5, -11); c.closePath(); };
+    ctx.strokeStyle = "#0E1530"; ctx.lineWidth = 3; ctx.lineJoin = "round"; hull(ctx); ctx.stroke();
+    const g = ctx.createLinearGradient(0, -25, 0, 12); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.55, "#F6F0DC"); g.addColorStop(1, "#C9A868");
+    ctx.fillStyle = g; hull(ctx); ctx.fill();
+    // light from the top left: the left wing's leading edge lit white, the right wing shaded, a warm underside
+    ctx.save(); hull(ctx); ctx.clip();
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.moveTo(-8, -8); ctx.lineTo(-25, -2); ctx.lineTo(-25, 0.5); ctx.lineTo(-8, -4.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(60,70,110,0.30)"; ctx.beginPath(); ctx.moveTo(8, -8); ctx.lineTo(25, -2); ctx.lineTo(25, 3); ctx.lineTo(8, 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "rgba(150,100,40,0.55)"; ctx.beginPath(); ctx.moveTo(-25, 3); ctx.lineTo(-8, 12); ctx.lineTo(8, 12); ctx.lineTo(25, 3); ctx.lineTo(25, 7); ctx.lineTo(-25, 7); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // gold tips
+    for (const d of [-1, 1]) { ctx.fillStyle = "#F2B43A"; ctx.fillRect(d > 0 ? 21 : -25, -2, 4, 5); ctx.fillStyle = "#FFE9A0"; ctx.fillRect(d > 0 ? 21 : -25, -2, 4, 1.5); }
+    // the cyan-blue spine and canopy
+    ctx.fillStyle = "#0E1530"; rr(ctx, -6.5, -17, 13, 29, 4); ctx.fill();
+    const sp = ctx.createLinearGradient(0, -16, 0, 11); sp.addColorStop(0, "#CFFBFF"); sp.addColorStop(0.35, "#4FC8FF"); sp.addColorStop(1, "#2A5FD0");
+    ctx.fillStyle = sp; rr(ctx, -5, -15.5, 10, 26, 3); ctx.fill();
+    ctx.fillStyle = "rgba(14,21,48,0.45)"; ctx.fillRect(1.6, -12, 3.4, 20); // its shaded side
+    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(-3, -13, 2.4, 7); // canopy glint
+    ctx.fillStyle = "#E9FFFF"; ctx.fillRect(-3, -4, 2.4, 2.4);
+    // engine housing
+    ctx.fillStyle = "#3A2A1E"; ctx.fillRect(-5.5, 10, 11, 5); ctx.fillStyle = "#E86A2A"; ctx.fillRect(-4, 11, 8, 3);
+  }
   function player(ctx, x, y, sz, t, shield) {
     const s = sz / 48, P = 2.5;
     if (shield) { glow(ctx, "#36E2F5", 10); ctx.strokeStyle = `rgba(54,226,245,${0.55 + 0.2 * Math.sin(t / 200)})`; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, 32 * s, 0, 7); ctx.stroke(); ctx.setLineDash([]); noGlow(ctx); }
-    // engine fire: stacked pixel rows
+    // the engine's light under the ship, then its fire in stacked pixel rows with a white-hot core
+    const eg = ctx.createRadialGradient(x, y + 16 * s, 0, x, y + 16 * s, 20 * s); eg.addColorStop(0, "rgba(255,170,80,0.55)"); eg.addColorStop(1, "rgba(255,120,40,0)");
+    ctx.fillStyle = eg; ctx.fillRect(x - 20 * s, y - 4 * s, 40 * s, 40 * s);
     const fl = Math.floor(3 + 3 * Math.sin(t / 35));
     glow(ctx, "#FF9A3D", 14);
-    for (let i = 0; i < 4 + fl; i++) { const w = Math.max(1, 5 - i * 0.6); px(ctx, x - w * 1.25 * s, y + (14 + i * 2.5) * s, w * 2.5 * s, 2.5 * s, i < 2 ? "#FFE9A0" : "#FF9A3D"); }
+    for (let i = 0; i < 4 + fl; i++) { const w = Math.max(1, 4.4 - i * 0.55); px(ctx, x - w * 1.25 * s, y + (15 + i * 2.5) * s, w * 2.5 * s, 2.5 * s, i < 1 ? "#FFFFFF" : i < 3 ? "#FFE9A0" : "#FF9A3D"); }
     noGlow(ctx);
-    const spr = sprite(`p${Math.round(sz)}`, sz * 1.1, sz * 1.1, P, (ctx) => {
-      ctx.scale(s, s);
-      const g = ctx.createLinearGradient(0, -8, 0, 16); g.addColorStop(0, "#FFFFFF"); g.addColorStop(1, "#B4C6E6");
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-7, -4); ctx.lineTo(-24, 6); ctx.lineTo(-24, 13); ctx.lineTo(-7, 10); ctx.lineTo(7, 10); ctx.lineTo(24, 13); ctx.lineTo(24, 6); ctx.lineTo(7, -4); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = "#F2A23A"; ctx.fillRect(-24, 10, 7, 4); ctx.fillRect(17, 10, 7, 4);
-      const sp = ctx.createLinearGradient(0, -24, 0, 14); sp.addColorStop(0, "#8FE8FF"); sp.addColorStop(1, "#2A7BD8");
-      ctx.fillStyle = sp; rr(ctx, -6, -24, 12, 38, 3); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(-2.5, -20, 3.5, 12);
-      ctx.fillStyle = "#E86A2A"; ctx.fillRect(-5, 10, 10, 4);
-    });
+    const spr = sprite(`p5${Math.round(sz)}`, sz * 1.15, sz * 1.15, P, (c) => { c.scale(s, s); heroBody(c); });
     blit(ctx, spr, x, y, "#BFFBFF", 12);
   }
   // Today's UFO, a little smaller than round 2: its grey dome and magenta edge, a gold underlight and blinking lights.
@@ -141,10 +161,38 @@
     Retro.space(ctx, W, H, t, { top: "rgba(0,0,0,0)", bottom: "rgba(0,0,0,0)", vy: 60, count: 40, seed: 8, nebula: [] });
   }
 
+  // Round 5 close-up (?closeup=1): today's Wavefront hero ship (cropped from the #704 audit frame, rect [72, 450, 106, 482]) beside round 5's,
+  // both at 4x their size on a 390 px phone (the audit frame is 234 px wide, so its crop is scaled 4 x 390 / 234).
+  if (Retro.q.has("closeup")) {
+    document.title = "Retro redesign: Wavefront hero ship close-up";
+    document.body.style.cssText = "margin:0;background:#05060C";
+    const c = document.createElement("canvas"), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = 780 * dpr; c.height = 420 * dpr; c.style.cssText = "width:780px;height:420px;display:block";
+    document.body.appendChild(c);
+    const x = c.getContext("2d"), img = new Image();
+    img.src = "assets/today/wavefront.png";
+    Promise.all([img.decode(), document.fonts ? document.fonts.load("800 14px Archivo") : 0]).then(() => {
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.fillStyle = "#05060C"; x.fillRect(0, 0, 780, 420);
+      for (const ox of [20, 400]) { x.fillStyle = "#070A1C"; x.fillRect(ox, 44, 360, 356); x.strokeStyle = "rgba(255,255,255,0.12)"; x.lineWidth = 1; x.strokeRect(ox + 0.5, 44.5, 359, 355); }
+      x.fillStyle = "#F5F5F7"; x.font = "800 14px Archivo, sans-serif"; x.textBaseline = "alphabetic";
+      x.fillText("Today", 20, 30); x.fillText("Round 5", 400, 30);
+      x.fillStyle = "#BDBDCC"; x.font = "500 12px Archivo, sans-serif";
+      x.fillText("audit #704, 4×", 74, 30); x.fillText("4×", 466, 30);
+      const [cx0, cy0, cx1, cy1] = [72, 450, 106, 482], k = (4 * 390) / 234, w = (cx1 - cx0) * k, h = (cy1 - cy0) * k;
+      x.imageSmoothingEnabled = false; x.drawImage(img, cx0, cy0, cx1 - cx0, cy1 - cy0, 200 - w / 2, 222 - h / 2, w, h); x.imageSmoothingEnabled = true;
+      x.save(); x.translate(590, 218); x.scale(4, 4); player(x, 0, 0, 390 * 0.135, 1200, true); x.restore();
+      window.__ready = true;
+    });
+    return;
+  }
   Retro.page({
     id: "wavefront", name: "Wavefront", roundS: 90, cycle: CYCLE, restT: 2400,
-    lede: "Round 4: today’s Wavefront, upgraded and kept retro. The same gunmetal-and-orange fighters, orange crate gunships, white hero ship and gridded mothership, back in pixel art as today and lit. From round 1: the hero ship’s size and spacing and the background (deep space, nebula, two star layers; the planet removed in round 4). The UFO is smaller. No WAVE banner over the formation.",
+    lede: "Round 5: today’s Wavefront, upgraded and kept retro. The same gunmetal-and-orange fighters, orange crate gunships, white hero ship and gridded mothership, back in pixel art as today and lit. From round 1: the hero ship’s size and spacing and the background (deep space, nebula, two star layers; the planet removed in round 4). The UFO is smaller. No WAVE banner over the formation.",
     notes: [
+      { h: "Round 5 (Joe’s round-4 notes)", items: [
+        "Centred: the formation’s sway now swings about the middle (round 4 drew it 4 px right of centre at the play frame); the play lane’s margins match, 6 px each side.",
+        "Today’s hero ship, upgraded: today’s outline (a pointed nose, a wide cyan-blue spine, cream wings tapering to gold-tipped points, an orange engine), in pixel art with a dark outline, the left wing lit and the right in shade, a warm underside, a canopy glint and a lit engine with a white-hot core. Same size as round 4 (53 px). Close-up beside today’s: <a href=\"09-wavefront.html?closeup=1\">09-wavefront.html?closeup=1</a>."] },
       { h: "Round 4 (Joe’s round-3 note)", items: [
         "The magenta planet in the bottom left is gone; the deep space, nebula and both star layers stay. Everything else is as round 3."] },
       { h: "Round 3 (Joe’s round-2 notes)", items: [
@@ -207,7 +255,8 @@
       const pY = H - 64, pX = W / 2 + Math.sin(t / 700) * W * 0.28;
       const sz = (W - 12) / COLS;
       if (t < BOSS_AT) {
-        const mx = 6 + Math.sin(t / 1400) * 4, my = 100 + (t / 1000) * 3;
+        const mx = 6 + Math.sin((t - 2400) / 1400) * 4, my = 100 + (t / 1000) * 3; // round 5: centred (sway about the middle)
+        window.__play = { l: mx, r: mx + COLS * sz };
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
           const k = killAt[`${r},${c}`];
           const x = (c + 0.5) * sz + mx, y = my + r * sz * 0.86 + sz / 2;
@@ -219,6 +268,7 @@
         callout(ctx, "WAVE +15", W * 0.7, 120, t - 4700, "#BFFBFF", 11, 900);
       } else {
         const bt = t - BOSS_AT, by = lerp(-80, 150, ease(bt / 1200));
+        window.__play = { l: 6, r: W - 6 };
         const coreOpen = bt > 2400 && bt < 4200;
         boss(ctx, W / 2 + Math.sin(bt / 900) * 20, by, W, t, clamp(1 - bt / 9000, 0, 1), coreOpen);
         // its fire and yours hitting the cannon

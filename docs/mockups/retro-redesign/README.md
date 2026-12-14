@@ -3,6 +3,11 @@
 How the ten Retro arcade games should look after the agreed redesign, before anything is built. Nothing under
 `src/`, `supabase/` or the game scripts changed; `bun.lock` is unchanged.
 
+**Round 5 (Joe's verdict on round 4, 14 Dec 2026):** Hover and Tempo (round 3) and Breaker, Blockzone, Rally and
+Spacewalk (round 4) are **signed off as shown**; their art is unchanged and their sheets say which round Joe signed.
+Rally keeps the corner target pads, part of the agreed new Rally scoring on its new stamp. Pinball, Meteor, Wavefront
+and Fission take small fixes only (see "Round 5 changes"). Pictures in `screenshots/retro-redesign/round-5/`.
+
 **Round 4 (Joe's verdict on round 3, 14 Dec 2026):** every game now reads as today's game, upgraded. **Hover and Tempo
 are signed off as round 3** (their pages are unchanged and labelled so). The other eight take small changes only (see
 "Round 4 changes" below); everything else stays exactly as round 3. Pictures in `screenshots/retro-redesign/round-4/`.
@@ -32,6 +37,35 @@ finish; `?t=<ms>` freezes a frame.
   `assets/OFL-PressStart2P.txt`) for the game art and the HUD chips, as today.
 - Shared kit: `assets/kit.css` and `assets/kit.js` (page loop, compare view, finishes, bursts, juice words, the RUN
   BANKED band).
+
+## Round 5 changes (Joe's notes on round 4)
+
+| Game | Round 5 |
+| --- | --- |
+| Pinball | Both ramp tubes end square in today's dark portals (neon edges keep the tube's width round every bend); the magenta tube drops into the middle of the left orbit lane, above the spinner, and LOCK sits on its bend; today's three short cyan posts back beside the tube mouths |
+| Meteor | The board inset 6 px each side with its frame on both sides (round 4 ran edge to edge with a grid line on the left only, so it read as sitting right); proportions as round 4 |
+| Wavefront | Centred: the formation's sway swings about the middle (round 4's frame caught it 4 px right); today's hero ship again (pointed nose, cyan-blue spine, cream wings with gold tips, orange engine) in pixel art with a dark outline, a lit and a shaded wing, a canopy glint and a white-hot engine core; the same 53 px |
+| Fission | Centred (the right wall mirrors the left); today's gold stepped cannon in pixel art with a dark outline, shade bands and highlights on each step, a darker plinth, a floor shadow and a glowing muzzle that flares on a shot; the same 33 px |
+
+**Centring, every page** (`window.__play`, play-area margins left / right; shots.ts fails beyond 2 px):
+
+| Page | 390 × 844 | 375 × 667 |
+| --- | --- | --- |
+| Hover | 0 / 0 (the world runs edge to edge) | 0 / 0 |
+| Breaker | 3.7 / 3.7 | 3.6 / 3.6 |
+| Pinball | 12.5 / 12.5 (already centred) | 12 / 12 |
+| Blockzone | 10 / 10 | 48 / 47 |
+| Rally | 4 / 4 | 4 / 4 |
+| Tempo | 0 / 0 | 0 / 0 |
+| Meteor | 6 / 6 (fixed) | 6 / 6 (fixed) |
+| Spacewalk | 22 / 22 | 21.2 / 21.2 |
+| Wavefront | 6 / 6 (fixed) | 6 / 6 (fixed) |
+| Fission | 9 / 9 (fixed) | 8.7 / 8.7 (fixed) |
+
+Close-ups (780 × 420, today's crop beside round 5, both at 4×): `09-wavefront.html?closeup=1`,
+`10-fission.html?closeup=1`. Today's crops from the 234 × 506 audit frames: Wavefront (72, 450)–(106, 482), Fission
+(8, 398)–(34, 430); today's audit frame shows the Fission cannon through the green phosphor screen, so it reads pale
+green there.
 
 ## Round 4 changes (Joe's notes on round 3)
 
@@ -128,7 +162,7 @@ Display-only changes need none. These change play or hit boxes, so each needs it
 - Breaker: the smooth paddle angle and the lower paddle line.
 - Pinball: only if the core pays table goals instead of points (as HUD counts, none). Round 3 draws the middle
   bumpers at 21 px against today's 17 px hit radius: either they grow in the same stamp, or they are drawn at 17 px.
-- Rally: placement scoring (corners, pads, target, streak), the bigger targets and, if its hit box grows with it, the
+- Rally: placement scoring (corners, pads, target, streak; the corner target pads signed off in round 4), the bigger targets and, if its hit box grows with it, the
   bigger ball (radius 3 → 12), all in one new rallyRev.
 - **Spacewalk: the docking bays as a scoring rule (new, Joe's round-2 pick): a crossing scores only when the astronaut
   lands inside a bay; landing on the dock between bays doesn't count.** Also the rides, the crossing-time bonus,
@@ -157,13 +191,14 @@ Display only: Blockzone, Tempo, Meteor, all finishes, all lighting.
 
 `bun scripts/retro-redesign/shots.ts [page …]` loads every page in headless Chromium and fails on a page or console
 error, any request that leaves the folder, DOM text under 10 px, "…" or ellipsis cuts, and sideways overflow. It writes
-`screenshots/retro-redesign/round-4/` (the game frames first, then the review pages, which show them):
+`screenshots/retro-redesign/round-5/` (the game frames first, then the review pages, which show them):
 
 - `00-index-review.png`, `NN-<game>-review.png`, `11-finishes-review.png`: each page's review layout.
 - `NN-<game>-today-vs-upgrade.png`: today | upgrade, 390 × 844 each.
 - `NN-<game>-upgrade-375x667.png`, `-390x844.png`: the upgrade alone.
 - `NN-<game>-win.png`, `NN-<game>-loss.png`: the finish moments (390 × 844).
 - `00-run-banked-win.png`, `00-run-banked-loss.png`: the RUN BANKED band.
+- `09-wavefront-closeup.png`, `10-fission-closeup.png`: the hero ship and cannon beside today's (round 5).
 
-Round 1's pictures stay in `screenshots/retro-redesign/` round 2's and round 3's in `screenshots/retro-redesign/round-2/`
-and `round-3/`, for reference.
+Round 1's pictures stay in `screenshots/retro-redesign/` rounds 2–4 in `screenshots/retro-redesign/round-2/`,
+`round-3/` and `round-4/`, for reference.

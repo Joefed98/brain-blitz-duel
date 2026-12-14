@@ -81,32 +81,54 @@
     const glass = ctx.createLinearGradient(0, 0, WW, 0);
     glass.addColorStop(0, "rgba(200,255,220,0.10)"); glass.addColorStop(0.08, "rgba(200,255,220,0.02)"); glass.addColorStop(0.85, "rgba(200,255,220,0)"); glass.addColorStop(1, "rgba(200,255,220,0.07)");
     ctx.fillStyle = glass; ctx.fillRect(0, 0, WW, WH);
-    for (const x of [0, WW - 10]) { const g = ctx.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, "#0E2A1C"); g.addColorStop(1, "#071810"); ctx.fillStyle = g; ctx.fillRect(x, 0, 10, WH); glow(ctx, G, 10); ctx.fillStyle = GD; ctx.fillRect(x === 0 ? 9 : x, 0, 1.5, WH); noGlow(ctx); }
+    for (const x of [0, WW - 10]) { const g = ctx.createLinearGradient(x, 0, x + 10, 0); g.addColorStop(0, "#0E2A1C"); g.addColorStop(1, "#071810"); ctx.fillStyle = g; ctx.fillRect(x, 0, 10, WH); glow(ctx, G, 10); ctx.fillStyle = GD; ctx.fillRect(x === 0 ? 9 : WW - 10.5, 0, 1.5, WH); noGlow(ctx); }
     // today's HUD band: a darker strip under the header text, its cyan-green rule
     ctx.fillStyle = "rgba(2,10,7,0.72)"; ctx.fillRect(0, 0, WW, HUD_H); glow(ctx, "#5CF0D8", 6); ctx.fillStyle = "rgba(92,240,216,0.55)"; ctx.fillRect(0, HUD_H, WW, 1.5); noGlow(ctx);
     // the floor line (today's cyan-green)
     ctx.fillStyle = "#06140D"; ctx.fillRect(0, FLOOR, WW, WH - FLOOR);
     glow(ctx, "#5CF0D8", 12); ctx.fillStyle = "#5CF0D8"; ctx.fillRect(0, FLOOR, WW, 2); noGlow(ctx);
   }
-  // Today's cannon, gold as today: the stepped pixel triangle with a light tip, drawn on a 3 px grid, 33 px wide (8.5 %
-  // of 390), shaded down its edges and lit; it flashes white as it fires.
+  // Today's cannon, gold as today: the stepped pixel triangle on a 3 px grid, 33 px wide (8.5 % of 390), with today's
+  // details (a dark port under the tip, the band across the base with its two rivets, the notched feet). Round 5 lights
+  // it: a dark outline, a white-gold tip, four shade bands across each step (lit left, shaded right), a highlight on
+  // every step's top, a darker gold plinth and a shadow on the floor, and a glowing muzzle that flares white as it fires.
   const CANNON = [1, 1, 1, 3, 3, 3, 5, 5, 7, 7, 9, 9, 11, 11];
   function player(ctx, x, t, firing, alpha = 1) {
     const P = 3, y = FLOOR, top = y - CANNON.length * P, cx = Math.round(x);
-    ctx.save(); ctx.globalAlpha = alpha;
-    glow(ctx, firing ? "#FFFFFF" : "#FFD45A", firing ? 22 : 14);
+    ctx.save(); ctx.globalAlpha *= alpha;
+    // light pool and shadow on the floor
+    const pool = ctx.createRadialGradient(cx, y, 2, cx, y, 40); pool.addColorStop(0, "rgba(255,212,90,0.32)"); pool.addColorStop(1, "rgba(255,212,90,0)");
+    ctx.fillStyle = pool; ctx.fillRect(cx - 42, y - 30, 84, 36);
+    ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(cx - 19, y + 3, 38, 2);
+    // the glow and dark outline round the silhouette
+    glow(ctx, firing ? "#FFFFFF" : "#FFD45A", firing ? 22 : 12);
+    ctx.fillStyle = "#2A1A04";
+    CANNON.forEach((n, row) => ctx.fillRect(cx - (n * P) / 2 - 1, top + row * P - 1, n * P + 2, P + 2));
+    noGlow(ctx);
     CANNON.forEach((n, row) => {
       const ry = top + row * P, x0 = cx - (n * P) / 2;
       for (let i = 0; i < n; i++) {
-        let col = row < 3 ? "#FFF6CC" : row < 8 ? "#FFD45A" : "#F2B232";
-        if (i === 0 && n > 1) col = "#FFF0B0"; // lit left edge
-        if (i === n - 1 && n > 1) col = "#A86E12"; // shaded right edge
-        if (row === 9 && i > 0 && i < n - 1) col = "#7A4E0C"; // today's dark band across the base
-        if (firing && row < 6) col = "#FFFFFF";
+        const u = n > 1 ? i / (n - 1) : 0.3;
+        let col = row < 3 ? "#FFF0B0"
+          : u < 0.15 ? "#FFE68A" : u < 0.45 ? "#FFC93A" : u < 0.75 ? "#E9A82A" : u < 0.95 ? "#B8761A" : "#7A4A0C";
+        if (row === 4 && i === 1) col = "#2A1A04"; // today's dark port under the tip
+        if (row === 9) col = i === 2 || i === n - 3 ? "#FFE68A" : i === 0 ? "#B8761A" : "#5A3A08"; // the base band and its rivets
+        if (row === 13 && (i === 2 || i === n - 3)) col = "#2A1A04"; // the notched feet
+        if (firing && row < 6 && col !== "#2A1A04") col = "#FFFFFF";
         ctx.fillStyle = col; ctx.fillRect(x0 + i * P, ry, P, P);
       }
-      if (row === 0) noGlow(ctx);
+      // a highlight on each step's top edge
+      if (row === 0 || CANNON[row - 1] !== n) { ctx.fillStyle = "rgba(255,251,230,0.75)"; ctx.fillRect(x0, ry, n * P - P, 1); }
     });
+    // the plinth: a darker gold step under it, lit along its top
+    ctx.fillStyle = "#2A1A04"; ctx.fillRect(cx - 18, y - 1, 36, 6);
+    ctx.fillStyle = "#6A440C"; ctx.fillRect(cx - 17, y, 34, 4); ctx.fillStyle = "#C8861E"; ctx.fillRect(cx - 17, y, 34, 1);
+    // the muzzle: a white-hot point with a soft gold glow, pulsing, a white flare as it fires
+    const mr = firing ? 18 : 9 + 2 * Math.sin(t / 160), my = top - 1;
+    const mg = ctx.createRadialGradient(cx, my, 0, cx, my, mr); mg.addColorStop(0, firing ? "rgba(255,255,255,0.95)" : "rgba(255,246,204,0.85)"); mg.addColorStop(0.4, "rgba(255,212,90,0.45)"); mg.addColorStop(1, "rgba(255,212,90,0)");
+    ctx.fillStyle = mg; ctx.fillRect(cx - mr, my - mr, mr * 2, mr * 2);
+    ctx.fillStyle = "#FFFFFF"; ctx.fillRect(cx - 1.5, top, 3, 3);
+    if (firing) { ctx.fillStyle = "#FFFFFF"; for (const [dx, dy] of [[-6, -4], [6, -4], [-4, -8], [4, -8]]) ctx.fillRect(cx + dx - 1, my + dy - 1, 2, 2); }
     ctx.restore();
   }
   // Today's HUD, drawn as today: pixel text on the dark band, WAVE n OF 5 with the gold cannon lives after it,
@@ -120,10 +142,40 @@
     if (power) ptext(ctx, power, WW - 10, 38, 10, "#9FE8FF", "right");
   }
 
+  // Round 5 close-up (?closeup=1): today's Fission cannon (cropped from the #704 audit frame, rect [8, 398, 34, 430]) beside round 5's,
+  // both at 4x their size on a 390 px phone (the audit frame is 234 px wide, so its crop is scaled 4 x 390 / 234).
+  if (Retro.q.has("closeup")) {
+    document.title = "Retro redesign: Fission cannon close-up";
+    document.body.style.cssText = "margin:0;background:#05060C";
+    const c = document.createElement("canvas"), dpr = Math.min(3, window.devicePixelRatio || 1);
+    c.width = 780 * dpr; c.height = 420 * dpr; c.style.cssText = "width:780px;height:420px;display:block";
+    document.body.appendChild(c);
+    const x = c.getContext("2d"), img = new Image();
+    img.src = "assets/today/fission.png";
+    Promise.all([img.decode(), document.fonts ? document.fonts.load("800 14px Archivo") : 0]).then(() => {
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.fillStyle = "#05060C"; x.fillRect(0, 0, 780, 420);
+      for (const ox of [20, 400]) { x.fillStyle = "#04130D"; x.fillRect(ox, 44, 360, 356); x.strokeStyle = "rgba(255,255,255,0.12)"; x.lineWidth = 1; x.strokeRect(ox + 0.5, 44.5, 359, 355); }
+      x.fillStyle = "#F5F5F7"; x.font = "800 14px Archivo, sans-serif"; x.textBaseline = "alphabetic";
+      x.fillText("Today", 20, 30); x.fillText("Round 5", 400, 30);
+      x.fillStyle = "#BDBDCC"; x.font = "500 12px Archivo, sans-serif";
+      x.fillText("audit #704, 4×", 74, 30); x.fillText("4×", 466, 30);
+      const [cx0, cy0, cx1, cy1] = [8, 398, 34, 430], k = (4 * 390) / 234, w = (cx1 - cx0) * k, h = (cy1 - cy0) * k;
+      x.imageSmoothingEnabled = false; x.drawImage(img, cx0, cy0, cx1 - cx0, cy1 - cy0, 200 - w / 2, 222 - h / 2, w, h); x.imageSmoothingEnabled = true;
+      FLOOR = 0; x.save(); x.translate(590, 300); x.scale(4, 4);
+      x.fillStyle = "#06140D"; x.fillRect(-40, 0, 80, 20); glow(x, "#5CF0D8", 12); x.fillStyle = "#5CF0D8"; x.fillRect(-40, 0, 80, 2); noGlow(x);
+      player(x, 0, 1200, false); x.restore();
+      window.__ready = true;
+    });
+    return;
+  }
   Retro.page({
     id: "fission", name: "Fission", roundS: 90, cycle: CYCLE, restT: 3000,
-    lede: "Round 4: today’s Fission, upgraded and kept retro. The same green phosphor chamber, gold pixel cannon, green beam and today’s HUD, the chamber now a reactor behind glass (agreed). Hold the bottom left or bottom right to move, tap higher up to fire (agreed; the zones are labelled and shown faintly). From round 1: the thicker beam, the miss mark and the atoms.",
+    lede: "Round 5: today’s Fission, upgraded and kept retro. The same green phosphor chamber, gold pixel cannon, green beam and today’s HUD, the chamber now a reactor behind glass (agreed). Hold the bottom left or bottom right to move, tap higher up to fire (agreed; the zones are labelled and shown faintly). From round 1: the thicker beam, the miss mark and the atoms.",
     notes: [
+      { h: "Round 5 (Joe’s round-4 notes)", items: [
+        "Centred: the right wall’s bright line now mirrors the left exactly (it sat 1 px nearer the edge); the chamber’s margins match, 9 px each side at 390 × 844.",
+        "The gold cannon, lit: today’s stepped pixel triangle with today’s details (the dark port under the tip, the base band with two rivets, the notched feet), now with a dark outline, four shade bands across each step (lit left, shaded right), a highlight on every step, a darker gold plinth and a shadow on the floor, and a glowing white-hot muzzle that flares as it fires. Same size as round 4 (33 px). Close-up beside today’s: <a href=\"10-fission.html?closeup=1\">10-fission.html?closeup=1</a>."] },
       { h: "Round 4 (Joe’s round-3 notes)", items: [
         "The fire hint is off the play area: TAP TO FIRE, with an arrow pointing up, now sits in the band under the chamber floor between the two HOLD labels (moved to the outer edges), where no atom can ever be. The fire area keeps only its faint dashed outline.",
         "The miss frame is clearer: the play frame (2.7 s) shows a beam running clear of every atom to the ceiling, a larger glowing red ✕ where it hits nothing and MISS beside it. Everything else is as round 3."] },
@@ -216,6 +268,7 @@
     },
     draw(ctx, t, W, H) {
       const s = W / WW, WH = H / s;
+      window.__play = { l: 9 * s, r: (WW - 9) * s }; // the chamber's outer wall lines (round 5: mirrored exactly)
       FLOOR = WH - Math.max(26, WH * 0.05);
       ctx.save(); ctx.scale(s, s);
       chamber(ctx, WH, t);
