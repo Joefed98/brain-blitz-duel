@@ -16,7 +16,8 @@ import type { PuzzleType } from "../src/lib/duel/types";
 const active = Object.entries(PUZZLE_REGISTRY).filter(([, d]) => !d.retired && !d.arcadeRun && d.category !== "arcade");
 // 51 since the four grid puzzles (1 Nov 2026: Fences, Fillomino, Bridges, Kakuro).
 // Changed with Joe's approval, 13 Nov 2026: Blackout, Gradient, Turntable and Bang On retired (Minefield, moved to Logic, is an engine game): 47.
-assert.equal(active.length, 47);
+// Changed with Joe's approval, 14 Dec 2026 (Operator and Brimful retired): 45.
+assert.equal(active.length, 45);
 assert.equal(surfaceState("bg-card ring-2 ring-primary"), "selected");
 assert.equal(surfaceState("bg-primary"), "active");
 assert.equal(surfaceState("text-destructive"), "error");

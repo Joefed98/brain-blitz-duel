@@ -121,9 +121,11 @@ const rev1Numline = <T extends object>(puzzle: T): T => {
 };
 for (const type of TYPES) {
   const def = puzzleDef(type);
-  ok(ACTIVE_PUZZLE_TYPES.includes(type), `${type}: not active`);
+  // Changed with Joe's approval, 14 Dec 2026 (Operator and Brimful retired): Brimful (measure) retired; its stored rounds still replay and grade below.
+  const retired = type === "measure";
+  ok(ACTIVE_PUZZLE_TYPES.includes(type) !== retired, retired ? `${type}: still active` : `${type}: not active`);
   ok(def.category === "number", `${type}: category ${def.category}`);
-  ok(typesInCategory("number").includes(type), `${type}: not in the number room draw`);
+  ok(typesInCategory("number").includes(type) !== retired, retired ? `${type}: still in the number room draw` : `${type}: not in the number room draw`);
   ok(def.timeLimitMs === LIMIT[type], `${type}: time limit ${def.timeLimitMs}`);
   ok(
     INTRO_SCORE[type] === SCORE_LINES[type] && SCORE_LINES[type].length <= 90,

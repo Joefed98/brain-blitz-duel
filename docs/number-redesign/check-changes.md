@@ -182,7 +182,7 @@ removed (those lists hold only live games), and the badge catalogue doc says All
 score-row's generated data was stale since the Exact commit (it still showed Elegance 15); regenerated
 (`bun scripts/score-row-build.ts --write`), it reads Finish 150, Speed 30, Par 20.
 
-## Second set, waiting for Joe's yes (found 14 Dec 2026, after the mockup pass)
+## Second set, applied 14 Dec 2026 (Joe's yes, 23:40)
 
 Three more checks fail only because Operator and Brimful are retired. None is applied; each diff is exactly what would
 change.
