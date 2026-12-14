@@ -19,6 +19,8 @@ import { effectCue, flyFrom, stagger, stepCue, wordFx } from "@/components/puzzl
 
 /** The redesign: the docked wheel's size (px) and the grown wheel's largest. */
 const LW_PUCK = 112;
+/** The docked wheel with the frame's figure row (Joe's Word gallery, final round). */
+const LW_PUCK_ROW = 160;
 const LW_WHEEL_MAX = 300;
 
 /** Stage 2 effects: a note a letter while tracing, rising. */
@@ -442,7 +444,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   useBeforePaint(() => {
     const node = stageRef.current;
     if (!node) return;
-    const measure = () => setWheelPx(Math.max(LW_PUCK + 40, Math.min(LW_WHEEL_MAX, node.clientWidth - 32, node.clientHeight * 0.55)));
+    const measure = () => setWheelPx(Math.max(LW_PUCK_ROW + 40, Math.min(LW_WHEEL_MAX, node.clientWidth - 32, node.clientHeight * 0.55)));
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -453,7 +455,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     if (path.length === 0 && !tracing.current) setGrown(false);
   }, [path.length]);
   // Words found of the crossword's words: the frame's big figure.
-  useFrameFigure(data ? { label: "Words", value: filledCount, of: slotCount } : null);
+  // The figure row (Joe's Word gallery, final round): crossword words filled at the left; the bonus jar's fill as a pill
+  // on the right (Misses joins it from the first miss past none), so the row under the crossword keeps only the trace.
+  const figureShown = useFrameFigure(
+    data
+      ? {
+          layout: "row",
+          value: filledCount,
+          of: slotCount,
+          unit: "words",
+          side: [
+            ...(usesLog && misses > 0 ? [{ label: misses === 1 ? "Miss" : "Misses", value: misses, ...(misses > lwFreeMissesOf(data) ? { tone: "warn" as const } : {}) }] : []),
+            ...(usesJar ? [{ icon: "/word-art/jar-coins.webp", value: `${Math.min(jarDrops, jarSize)}/${jarSize}` }] : []),
+          ],
+        }
+      : null,
+  );
+  // The final round's larger docked wheel (160 px; today's puck 112).
+  const puck = figureShown ? LW_PUCK_ROW : LW_PUCK;
   // The finish on the board: a win lights every word gold one by one; at the buzzer the words not found are marked in
   // the loss colour, word by word (their letters show on the reveal).
   const latestFilled = useRef(filled);
@@ -524,7 +543,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         setBonus((b) => (b.includes(word) ? b : [...b, word]));
         setFlash(`Bonus · ${word}`);
         setTimeout(() => setFlash(null), 900);
-        jarPulse(jarRef.current);
+        // In the figure row the jar is the figure's pill (the row's own jar is hidden), so that pill pulses.
+        jarPulse(figureShown ? (document.querySelector<HTMLElement>(".figure-side-item:has(.figure-side-icon)") ?? jarRef.current) : jarRef.current);
         // Stage 2: the bonus word drops into the jar with a coin plink.
         if (!lockedNow.current) wordFx("drop", null, "letterwheel.jar", { silent: true });
       } else if (v.reason === "Not in this puzzle") {
@@ -565,6 +585,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       data-polish="letterwheel"
       data-word-polish="letterwheel"
       data-lw-docked=""
+      data-lw-row={figureShown ? "" : undefined}
       data-stage-column="1"
       className="relative flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
       // The bigger crosswords (up to 11 × 9) take height from the wheel: 180–240 px instead of 200–240 px.
@@ -618,12 +639,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         <div className="flex items-center justify-self-start">
           <Button type="button" variant="outline" data-wa-btn="navy" className="h-11 w-11 p-0" title="Shuffle letters" aria-label="Shuffle letters" disabled={done || grown} onClick={() => setOrder(previous => shuffleLetterOrder(previous))}><Shuffle className="h-5 w-5" /></Button>
         </div>
-        <div className="relative" style={{ width: LW_PUCK, height: LW_PUCK }}>
+        <div className="relative" style={{ width: puck, height: puck }}>
           <div
             data-game-arena="letterwheel-wheel"
             data-lw-grown={grown ? "" : undefined}
             className="lw-dock absolute bottom-0 left-1/2"
-            style={{ width: wheelPx, height: wheelPx, containerType: "size", "--lw-dock-scale": String(LW_PUCK / wheelPx) } as CSSProperties}
+            style={{ width: wheelPx, height: wheelPx, containerType: "size", "--lw-dock-scale": String(puck / wheelPx) } as CSSProperties}
             onPointerDownCapture={() => {
               if (done) return;
               tracing.current = true;

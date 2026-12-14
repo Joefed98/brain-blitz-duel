@@ -74,3 +74,9 @@
   max-height: none;
 }
 .game-column [data-word-polish="letterwheel"][data-lw-docked] .lw-dock[data-game-arena][data-game-arena] { flex: none; max-height: none; min-height: 0; }
+
+/* The figure row (Joe's Word gallery, final round, 14 Dec 2026): the words found and the jar are the frame's figure, so
+   the trace row keeps only the trace; empty crossword squares are the gallery's light grey tiles. Display only. */
+[data-word-polish="letterwheel"][data-lw-row] [data-lw-count],
+[data-word-polish="letterwheel"][data-lw-row] [data-arena-part="letterwheel-word"] > .absolute.right-2 { display: none; }
+[data-word-polish="letterwheel"][data-lw-row] [data-lw-cell][data-wa="tile"][data-wa-tone="slate"] { --wa-img: url(/word-art/tile-grey.webp); }
