@@ -100,6 +100,37 @@ function drawn(el: Element, skip: (el: Element) => boolean): Box | null {
   return merge(Array.from(el.children).map((c) => drawn(c, skip)));
 }
 
+/** How far an element's outer box shadows reach past its box (down, up), read from the computed style. */
+function shadowReach(el: Element): { down: number; up: number } {
+  const v = getComputedStyle(el).boxShadow;
+  if (!v || v === "none") return { down: 0, up: 0 };
+  let down = 0;
+  let up = 0;
+  for (const part of v.split(/,(?![^(]*\))/)) {
+    if (/\binset\b/.test(part)) continue;
+    const n = (part.replace(/(rgba?|oklab|oklch|color|hsla?)\([^)]*\)/g, "").match(/-?[\d.]+px/g) ?? []).map((x) => parseFloat(x));
+    const [, y = 0, blur = 0, spread = 0] = n;
+    down = Math.max(down, y + blur + spread);
+    up = Math.max(up, blur + spread - y);
+  }
+  return { down, up };
+}
+
+/** The board's drawn box with its outer shadows (a board's drop shadow must not be cut by the play space's clip). */
+function shadowed(arena: Element, box: Box): Box {
+  let { top, bottom } = box;
+  for (const el of [arena, ...Array.from(arena.querySelectorAll("*"))].slice(0, 400)) {
+    const cs = getComputedStyle(el);
+    if (cs.boxShadow === "none" || cs.visibility === "hidden" || cs.display === "none") continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    const { down, up } = shadowReach(el);
+    if (down > 4) bottom = Math.max(bottom, r.bottom + down);
+    if (up > 4) top = Math.min(top, r.top - up);
+  }
+  return { top, bottom };
+}
+
 /** An arena that paints itself (boardBox's own test) or has something shown in flow inside it. */
 function showsAnything(arena: Element): boolean {
   const cs = getComputedStyle(arena);
@@ -197,9 +228,10 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
       for (const c of hide) c.style.visibility = "hidden";
       // A board that shows nothing for a moment (Box Six's square hides itself while it fits) is read where it is laid
       // out: boardBox would fall back to the whole arena.
-      const b = (showsAnything(arenaEl) ? boardBox(arenaEl) : laidOut(arenaEl, (e) => hide.includes(e as HTMLElement))) ?? boardBox(arenaEl);
+      const read = (showsAnything(arenaEl) ? boardBox(arenaEl) : laidOut(arenaEl, (e) => hide.includes(e as HTMLElement))) ?? boardBox(arenaEl);
+      const b = shadowed(arenaEl, read);
       hide.forEach((c, i) => (c.style.visibility = kept[i] ?? ""));
-      return { top: Math.max(r.top + shift, b.top - BOARD_TRAY_PAD) - shift, bottom: b.bottom + BOARD_TRAY_PAD - shift };
+      return { top: Math.max(r.top + shift, Math.min(b.top, read.top - BOARD_TRAY_PAD)) - shift, bottom: Math.max(b.bottom, read.bottom + BOARD_TRAY_PAD) - shift };
     };
     const measure = (skipPills: boolean) => {
       const skip = (el: Element) => skipPills && candidates.includes(el as HTMLElement);

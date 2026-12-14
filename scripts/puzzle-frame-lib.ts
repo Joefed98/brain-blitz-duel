@@ -62,6 +62,20 @@ export function probeFrame(): FrameSeen {
   };
   const group = leaves.filter((el) => !isControl(el) && !overlaid(el)).map((el) => el.getBoundingClientRect()).filter((b) => b.bottom <= firstControl + 1);
   if (tray) group.push(tray);
+  // A board's outer drop shadow is part of what the frame centres (so the play space's clip never cuts it).
+  const arenaEl = column?.querySelector("[data-game-arena]");
+  for (const el of arenaEl ? [arenaEl, ...arenaEl.querySelectorAll("*")].slice(0, 400) : []) {
+    const v = getComputedStyle(el).boxShadow;
+    if (!v || v === "none" || !shown(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1) continue;
+    for (const part of v.split(/,(?![^(]*\))/)) {
+      if (/\binset\b/.test(part)) continue;
+      const [, y = 0, blur = 0, spread = 0] = (part.replace(/(rgba?|oklab|oklch|color|hsla?)\([^)]*\)/g, "").match(/-?[\d.]+px/g) ?? []).map((x) => parseFloat(x));
+      if (y + blur + spread > 4) group.push({ top: r.top, bottom: r.bottom + y + blur + spread } as DOMRect);
+      if (blur + spread - y > 4) group.push({ top: r.top - (blur + spread - y), bottom: r.bottom } as DOMRect);
+    }
+  }
   const groupTopNow = group.length ? Math.min(...group.map((b) => b.top)) : 0;
   const rowFoot = Math.max(-Infinity, ...leaves.filter((el) => !isControl(el) && overlaid(el)).map((el) => el.getBoundingClientRect().bottom).filter((y) => y <= groupTopNow + 1));
   const cs = column ? getComputedStyle(column) : null;
