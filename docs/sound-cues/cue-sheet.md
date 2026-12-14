@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 989 | 1026 |
+| game event | 37 | 0 | 991 | 1028 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 63 | 66 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1617 | 1821 |
+| **all** | 203 | 1 | 1619 | 1823 |
 
 ## Silent and placeholder cues
 
@@ -1461,6 +1461,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `kakuro.clueSets` | Kakuro: a clue is tapped and its digit sets show under the board [number-redesign.md] |  | 5–40 (per move) | recorded sound | `tick` (shared) | 120 | game event | `kakuro.clueSets` |
+| `kakuro.timeUp` | Kakuro: the buzzer, the board shakes and the figure counts the runs that add up [number-redesign.md] |  | 5–40 (per move) | recorded sound | `kakuro.timeUp` | 700 | game event | `kakuro.timeUp` |
 | `kakuro.place` | a digit is entered in a square (not pencil marks, not clearing) [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.place` | 80 | UI tap | `kakuro.place` |
 | `kakuro.run` | a run is full and adds to its clue with no repeat [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.run` | 200 | game event | `kakuro.run` |
 | `kakuro.solve` | every run is right [number.md] |  | 0–1 | recorded sound | `kakuro.solve` | 1200 | success sting | `kakuro.solve` |
@@ -3113,7 +3115,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 |---|---|---|---|
 | `player_joined` | effects | `player_joined` | 508 |
 | `round_start` | effects | `round_start` | 789 |
-| `tick` | effects | `tick`, `numline.sweepTick`, `numline.dragTick`, `symscan.revealGrid` | 55 |
+| `tick` | effects | `tick`, `numline.sweepTick`, `numline.dragTick`, `kakuro.clueSets`, `symscan.revealGrid` | 55 |
 | `countdown_step` | effects | `countdown_step`, `balltrack.countdown` | 480 |
 | `place` | effects | `place`, `numpyramid.swap` | 50 |
 | `move` | effects | `move`, `shared.timelapse.move` | 250 |
@@ -3594,6 +3596,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `numline.marksDrop` | effects | `numline.marksDrop` | 606 |
 | `numpyramid.timeUp` | effects | `numpyramid.timeUp` | 800 |
 | `balance.timeUp` | effects | `balance.timeUp` | 800 |
+| `kakuro.clueSets` | effects | `kakuro.clueSets` | 55 |
+| `kakuro.timeUp` | effects | `kakuro.timeUp` | 800 |
 | `numline.wideMiss` | effects | `numline.wideMiss` | 800 |
 | `numpyramid.place` | effects | `numpyramid.place` | 150 |
 | `numpyramid.solve` | effects | `numpyramid.solve` | 992 |

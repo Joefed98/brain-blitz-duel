@@ -111,3 +111,31 @@
 .cw-bars[data-met] .cw-bar { background: linear-gradient(180deg, #fff1c9, #e2c07a 55%, #a8843e); box-shadow: 0 0 10px #e2c07a99, 0 2px 0 #4a3a16; }
 .cw-bars[data-met] .cw-bar-post { background: var(--jz-gold); }
 @media (prefers-reduced-motion: reduce) { .cw-bar { transition: none; } }
+
+/*
+ * Kakuro (the gallery's round 2): a clue cell is tappable; the tapped clue rings gold and its digit sets show in a row
+ * just under the board (out of its flow, so the board never moves), struck through where your digits rule a set out.
+ */
+[data-number-kakuro] .kakuro-clue[role="button"] { cursor: pointer; }
+[data-number-kakuro] .kakuro-clue[data-kakuro-tapped] { box-shadow: inset 0 0 0 3px var(--jz-gold); }
+[data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets { justify-content: safe center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; gap: 5px; padding-inline: 8px; }
+.kakuro-sets::-webkit-scrollbar { display: none; }
+.kakuro-set { flex: none; padding: 0 6px; border-radius: 6px; background: var(--jz-surface-2); font-family: var(--jz-font); font-size: 13px; font-weight: 800; line-height: 18px; color: var(--jz-text); word-spacing: 2px; white-space: nowrap; }
+.kakuro-set[data-out] { background: transparent; color: var(--jz-text-3); text-decoration: line-through; text-decoration-color: var(--jz-loss); }
+
+/* Kakuro's own finishes (the frame's useBoardFinish): a win turns every square gold, a column of light running down the
+   board; the buzzer dims the board and rings the squares still empty in red. Still under reduced motion. */
+[data-logic-stage="kakuro"][data-kakuro-finish="win"] .kakuro-cell {
+  background: linear-gradient(180deg, #fff3cf, #f2c75c);
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgba(242, 199, 92, 0.45);
+  animation: kakuro-win-light 600ms ease-out both;
+  animation-delay: calc(var(--kakuro-d, 0) * 40ms);
+}
+[data-logic-stage="kakuro"][data-kakuro-finish="win"] .kakuro-cell .kakuro-digit { color: var(--jz-on-gold); }
+@keyframes kakuro-win-light { from { filter: brightness(1); } 40% { filter: brightness(1.35); } to { filter: brightness(1); } }
+[data-logic-stage="kakuro"][data-kakuro-finish="loss"] .kakuro-cell { filter: saturate(0.55) brightness(0.82); }
+[data-logic-stage="kakuro"][data-kakuro-finish="loss"] .kakuro-cell:not(:has(.kakuro-digit)) { box-shadow: inset 0 0 0 2px var(--jz-loss); filter: none; }
+@media (prefers-reduced-motion: reduce) { [data-logic-stage="kakuro"][data-kakuro-finish="win"] .kakuro-cell { animation: none; } }
+[data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets {
+  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}

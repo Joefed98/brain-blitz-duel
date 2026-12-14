@@ -19,6 +19,9 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+import "@/polish-number/redesign.css";
+import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { kakuroSetOut, kakuroSets } from "@/lib/duel/numberRedesign";
 
 const DIGITS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
@@ -47,6 +50,8 @@ export function KakuroBoard({
   tones,
   small = false,
   placed,
+  onClue,
+  tappedRun,
 }: {
   board: Board;
   values: readonly number[];
@@ -57,6 +62,9 @@ export function KakuroBoard({
   small?: boolean;
   /** The cell that just took a digit (it pops in). */
   placed?: number | null | undefined;
+  /** The Number redesign: a clue tapped (its run's index), to see the digit sets that can make it. */
+  onClue?: ((run: number) => void) | undefined;
+  tappedRun?: number | null | undefined;
 }) {
   const { size } = board;
   // D2 (22 Nov 2026): a level's rows down (Hard's 7 by 6); the rows past them are black and not drawn.
@@ -101,7 +109,17 @@ export function KakuroBoard({
         if (!white.has(cell)) {
           const clue = clueAt.get(cell);
           return (
-            <div key={cell} className={`kakuro-black ${clue ? "kakuro-clue" : ""}`} style={place} aria-hidden="true">
+            <div key={cell} className={`kakuro-black ${clue ? "kakuro-clue" : ""}`} style={place} aria-hidden={clue && onClue ? undefined : "true"}
+              data-kakuro-tapped={clue && tappedRun !== null && tappedRun !== undefined && (runOf.get(`${cell}:a`) === tappedRun || runOf.get(`${cell}:d`) === tappedRun) ? "" : undefined}
+              role={clue && onClue ? "button" : undefined}
+              aria-label={clue && onClue ? `Clue ${[clue.right > 0 ? `${clue.right} across` : "", clue.down > 0 ? `${clue.down} down` : ""].filter(Boolean).join(", ")}: show its digit sets` : undefined}
+              onClick={clue && onClue ? (event) => {
+                // The half tapped picks the run: the top-right half is the across sum, the bottom-left the down sum.
+                const r = (event.currentTarget as HTMLElement).getBoundingClientRect();
+                const across = event.clientX - r.left > event.clientY - r.top;
+                const pick = (across && clue.right > 0) || clue.down <= 0 ? runOf.get(`${cell}:a`) : runOf.get(`${cell}:d`);
+                if (pick !== undefined) onClue(pick);
+              } : undefined}>
               {clue ? (
                 <>
                   <span className="kakuro-diag" />
@@ -274,6 +292,49 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   const active = !locked && data !== null;
 
+  // The Number redesign (14 Dec 2026, the gallery's round 2): tap a clue to see the digit sets that can make its run
+  // (those your digits rule out struck through); the frame's figure is what the run you're in still needs.
+  const [tappedRun, setTappedRun] = useState<number | null>(null);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const tapClue = (run: number) => {
+    soundCue("kakuro.clueSets");
+    setTappedRun(tappedRun === run ? null : run);
+  };
+  const tapped = tappedRun !== null ? runs[tappedRun] : undefined;
+  const tappedSets = tapped ? kakuroSets(tapped.sum, tapped.cells.length) : [];
+  const tappedPlaced = tapped ? tapped.cells.map((c) => values[c] ?? 0).filter((d) => d > 0) : [];
+  const selRun = selected !== null && selected !== undefined ? runs.find((r) => r.across && r.cells.includes(selected)) ?? runs.find((r) => r.cells.includes(selected)) : undefined;
+  const figure = (): FrameFigure => {
+    if (finish === "win") return { label: "Every run adds up", value: "Solved", sub: "No digit twice in any run" };
+    if (finish === "loss") return { label: "Runs adding up", value: `${doneRuns} of ${runs.length}`, tone: "warn", sub: "Time’s up: right squares still count" };
+    if (tapped) {
+      const live = tappedSets.filter((set) => !kakuroSetOut(set, tappedPlaced)).length;
+      return { label: `Clue ${tapped.sum} ${tapped.across ? "across" : "down"}, ${tapped.cells.length} squares`, value: `${tappedSets.length} ${tappedSets.length === 1 ? "set" : "sets"}`, sub: live === tappedSets.length ? "Tap the clue again to close" : `${tappedSets.length - live} ruled out by your digits` };
+    }
+    if (selRun) {
+      const got = selRun.cells.map((c) => values[c] ?? 0).filter((d) => d > 0);
+      const left = selRun.cells.length - got.length;
+      return { label: `This ${selRun.across ? "across" : "down"} run`, value: `${selRun.sum - got.reduce((a, b) => a + b, 0)} to go`, sub: `In ${left} ${left === 1 ? "square" : "squares"}, no digit twice` };
+    }
+    return { label: "Squares filled", value: `${filled} of ${board.white.length}`, sub: "Tap a clue to see its digit sets" };
+  };
+  useFrameFigure(inFrame ? figure() : null);
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      setTappedRun(null);
+      requestAnimationFrame(() => gameFx("win", boardBox.current, { silent: true }));
+      return reduced ? 300 : 1200;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      setTappedRun(null);
+      soundCue("kakuro.timeUp");
+      requestAnimationFrame(() => gameFx("wrong", boardBox.current, { silent: true }));
+      return reduced ? 300 : 900;
+    },
+  });
+
   const tapDigit = (digit: number) => {
     if (!active || submitted.current || selected === null || !white.has(selected)) return;
     if (pencilMode) {
@@ -326,7 +387,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const keyClass = `kakuro-key press tap-target rounded-lg font-display font-bold text-foreground disabled:opacity-40 ${inFrame ? "gf-glass" : "border border-border bg-card"}`;
 
   return (
-    <div data-logic-stage="kakuro" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
+    <div data-logic-stage="kakuro" data-kakuro-finish={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic">
         {inFrame ? null : (
@@ -341,13 +402,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             pencil={pencil}
             selected={selected}
             placed={placed}
+            onClue={active && inFrame ? tapClue : undefined}
+            tappedRun={tappedRun}
             onSelect={active ? (cell) => {
               if (cell !== selected) soundCue("kakuro.select");
               setSelected(cell);
             } : undefined}
           />
         </div>
-        <LiveSummary inArena className="logic-status" items={[<SummaryItem key="runs" label="Runs" value={`${doneRuns} / ${runs.length}`} />]} />
+        {tapped && inFrame ? (
+          // The tapped clue's digit sets (the gallery's round 2), in the Runs line's own place and size, so nothing moves:
+          // one line that scrolls sideways when there are many, a set your digits rule out struck through.
+          <div data-kakuro-sets="" className="pl-summary logic-status kakuro-sets" role="list" aria-label={`Digit sets for ${tapped.sum} in ${tapped.cells.length} squares`}>
+            {tappedSets.map((set) => (
+              <span key={set.join("")} role="listitem" className="kakuro-set" data-out={kakuroSetOut(set, tappedPlaced) ? "" : undefined}>{set.join(" ")}</span>
+            ))}
+          </div>
+        ) : (
+          <LiveSummary inArena className="logic-status" items={[<SummaryItem key="runs" label="Runs" value={`${doneRuns} / ${runs.length}`} />]} />
+        )}
       </div>
       <div data-game-controls="numbers" className="kakuro-pad grid shrink-0 grid-cols-6 gap-1.5">
         {DIGITS.slice(0, 5).map((d) => (

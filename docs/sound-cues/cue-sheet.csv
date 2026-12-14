@@ -698,6 +698,8 @@ numpyramid.seam,Integer Pyramid,a sum the player had a hand in comes out right: 
 numpyramid.crack,Integer Pyramid,a sum the player had a hand in comes out wrong: a red crack between the three stones [number.md],,5–40 (per move),recorded sound,numpyramid.crack,250,game event,numpyramid.crack,
 numpyramid.row,Integer Pyramid,a full row of the pyramid right (wired with the effects kit) [number.md],,5–40 (per move),recorded sound,numpyramid.row,300,game event,numpyramid.row,
 music.numpyramid,Integer Pyramid,Integer Pyramid round bed: music_number_2 (number bed shared with other games),,loop,recorded sound,music_number_2 (shared),60000,music,music_number_numpyramid,
+kakuro.clueSets,Kakuro,Kakuro: a clue is tapped and its digit sets show under the board [number-redesign.md],,5–40 (per move),recorded sound,tick (shared),120,game event,kakuro.clueSets,
+kakuro.timeUp,Kakuro,"Kakuro: the buzzer, the board shakes and the figure counts the runs that add up [number-redesign.md]",,5–40 (per move),recorded sound,kakuro.timeUp,700,game event,kakuro.timeUp,
 kakuro.place,Kakuro,"a digit is entered in a square (not pencil marks, not clearing) [number.md]",,5–40 (per move),recorded sound,kakuro.place,80,UI tap,kakuro.place,
 kakuro.run,Kakuro,a run is full and adds to its clue with no repeat [number.md],,5–40 (per move),recorded sound,kakuro.run,200,game event,kakuro.run,
 kakuro.solve,Kakuro,every run is right [number.md],,0–1,recorded sound,kakuro.solve,1200,success sting,kakuro.solve,

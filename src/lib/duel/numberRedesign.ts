@@ -300,3 +300,18 @@ export function npSumsRight(values: readonly (number | null)[], rows: number): n
     }
   return n;
 }
+
+/* ------------------------------------------------------------------ Kakuro: a clue's digit sets */
+
+/** Every set of `n` different digits 1–9 adding to `sum`, smallest first (the sets a run's clue allows). Display only. */
+export function kakuroSets(sum: number, n: number, from = 1): number[][] {
+  if (n === 0) return sum === 0 ? [[]] : [];
+  const out: number[][] = [];
+  for (let d = from; d <= 9 && d <= sum; d++) for (const rest of kakuroSets(sum - d, n - 1, d + 1)) out.push([d, ...rest]);
+  return out;
+}
+
+/** A set the digits already in the run rule out (one of them isn't in it, or a digit is written twice). */
+export function kakuroSetOut(set: readonly number[], placed: readonly number[]): boolean {
+  return placed.some((d) => !set.includes(d)) || new Set(placed).size !== placed.length;
+}

@@ -5,7 +5,7 @@
 import type { Page } from "playwright";
 
 import { applyOperation, solveTarget, TARGET_OPERATORS } from "../../../src/lib/duel/target";
-import type { BalancePuzzleData, NumberPyramidPuzzleData, NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
+import type { BalancePuzzleData, KakuroPuzzleData, NumberPyramidPuzzleData, NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
 import { numlineShare, numlineValue } from "../../../src/lib/duel/numline";
 
 export type DriveKind = "mid" | "win" | "loss";
@@ -182,9 +182,42 @@ async function counterweight(page: Page, puzzle: PuzzleData, kind: DriveKind): P
   }
 }
 
+/** Kakuro: tap a square, then the digit key (both trees share these selectors). */
+async function setDigit(page: Page, cell: number, digit: number): Promise<void> {
+  await page.evaluate((c) => document.querySelector<HTMLElement>(`[data-game-stage] [data-kakuro-cell="${c}"]`)?.click(), cell);
+  await page.waitForTimeout(60);
+  await page.evaluate(([c, d]) => {
+    void c;
+    const key = [...document.querySelectorAll<HTMLButtonElement>("[data-game-stage] .kakuro-key")].find((b) => b.textContent?.trim() === String(d));
+    key?.click();
+  }, [cell, digit] as const);
+  await page.waitForTimeout(140);
+}
+
+async function kakuro(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<void> {
+  if (puzzle.type !== "kakuro") return;
+  const p = puzzle as KakuroPuzzleData;
+  const sol = p.solution ?? [];
+  const cells = p.white.filter((c) => (sol[c] ?? 0) > 0);
+  const take = kind === "win" ? cells.length : kind === "loss" ? Math.max(1, cells.length - 4) : Math.min(3, cells.length);
+  for (const c of cells.slice(0, take)) await setDigit(page, c, sol[c]!);
+  if (kind === "mid") {
+    // The redesign's clue tap: the first clue's across half (top right), to show its digit sets (today: nothing).
+    const at = await page.evaluate(() => {
+      const clue = document.querySelector<HTMLElement>("[data-game-stage] .kakuro-clue[role='button']");
+      if (!clue) return null;
+      const r = clue.getBoundingClientRect();
+      return { x: r.left + r.width * 0.75, y: r.top + r.height * 0.25 };
+    });
+    if (at) await page.mouse.click(at.x, at.y);
+    await page.waitForTimeout(300);
+  }
+}
+
 export const DRIVERS: Record<string, (page: Page, puzzle: PuzzleData, kind: DriveKind) => Promise<void>> = {
   target: exact,
   numline: ballpark,
   numpyramid: pyramid,
   balance: counterweight,
+  kakuro,
 };
