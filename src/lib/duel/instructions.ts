@@ -1,7 +1,8 @@
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
-import { logicStandardHelp } from "./standard/logicText";
+import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
+import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { floodWideDealt } from "./floodWide";
@@ -713,18 +714,34 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // pipesRev 4 (7 Nov 2026, speedPipesNov7.ts): the tiles turned to fit.
       score: pipesPatternHelp(),
     },
-    sudoku: {
-      goal: "Fill the 6 × 6 sudoku grid.",
-      how: [
-        { action: "Tap a cell,", detail: "then a number." },
-        { action: "Use 1–6 once", detail: "in each row, column and box." },
-        { action: "Pencil marks", detail: "are for notes." },
-        { action: "A clash turns red:", detail: "a number repeated in its row, column or box." },
-        { action: "13 to 15 numbers", detail: "are given, and only one grid fits them.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 24 to 26 digits and hides a digit once all six are placed; Hard gives 10 to 12 and needs a pair or pointing step; Expert gives 8 or 9, needs three such steps and shows clashes only when you press Check, 75 seconds.", helpOnly: true },
-      ],
-      score: logicStandardHelp("sudoku"),
-    },
+    // The Logic redesign (14 Dec 2026, killerSudoku.ts): Box Six is Killer Sudoku on sudokuRev 2.
+    sudoku: preKillerPinned()
+      ? {
+          goal: "Fill the 6 × 6 sudoku grid.",
+          how: [
+            { action: "Tap a cell,", detail: "then a number." },
+            { action: "Use 1–6 once", detail: "in each row, column and box." },
+            { action: "Pencil marks", detail: "are for notes." },
+            { action: "A clash turns red:", detail: "a number repeated in its row, column or box." },
+            { action: "13 to 15 numbers", detail: "are given, and only one grid fits them.", helpOnly: true },
+            { action: "Levels:", detail: "Easy gives 24 to 26 digits and hides a digit once all six are placed; Hard gives 10 to 12 and needs a pair or pointing step; Expert gives 8 or 9, needs three such steps and shows clashes only when you press Check, 75 seconds.", helpOnly: true },
+          ],
+          score: logicStandardHelp("sudoku"),
+        }
+      : {
+          goal: "1 to 6 once in every row, column and box; each cage adds to its sum.",
+          how: [
+            { action: "Tap a square,", detail: "then a number." },
+            { action: "Use 1–6 once", detail: "in each row, column and box." },
+            { action: "Each dashed cage", detail: "adds up to the sum on its tab, no digit twice." },
+            { action: "The square’s cage", detail: "turns teal, with its running sum shown.", helpOnly: true },
+            { action: "A clash turns red:", detail: "a digit repeated in a row, column, box or cage; a cage past its sum is outlined red.", helpOnly: true },
+            { action: "Only one grid", detail: "fits the cages and the given digits.", helpOnly: true },
+            { action: "Pencil marks", detail: "are for notes; the pad shows how many of each digit are left.", helpOnly: true },
+            { action: "Levels:", detail: "Easy gives 8 digits and small cages, and hides a digit once all six are placed; Normal gives 3; Hard gives 1 and bigger cages; Expert gives none, cages up to 5 squares, and shows clashes only when you press Check. 120 seconds at every level.", helpOnly: true },
+          ],
+          score: killerSudokuHelp(),
+        },
     flow: {
       goal: "Join every colour pair and fill every square.",
       // The Pattern overhaul (flowRev 3, flow.ts flowCutsLines): drawing over a line cuts it back; a tap on a dot

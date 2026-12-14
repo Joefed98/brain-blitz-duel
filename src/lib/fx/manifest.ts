@@ -918,6 +918,12 @@ const ENTRIES = {
   "fillomino.place": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3", volume: 0.6, gapMs: 60 },
   "fillomino.region": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/fillomino.region.mp3", volume: 0.6 },
   "fillomino.solve": { channel: "effects", frequency: 0, ms: 1188, url: "/sounds/fillomino.solve.mp3" },
+  // Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026, sudokuRev 2): library stand-ins until Joe's recordings
+  // (docs/sound-cues/logic-redesign-sudoku.md).
+  "sudoku.cageDone": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/fillomino.region.mp3", volume: 0.55 },
+  "sudoku.cageOver": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/checkout.wrong.mp3", volume: 0.45 },
+  "sudoku.cagesGold": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.chimeSweep.mp3", volume: 0.5 },
+  "sudoku.cageLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
   "bridges.build": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/bridges.build.mp3", volume: 0.6 },
   "bridges.remove": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/bridges.remove.mp3", volume: 0.5 },
   "bridges.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/bridges.solve.mp3" },

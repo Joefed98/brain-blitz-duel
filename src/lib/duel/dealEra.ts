@@ -241,6 +241,8 @@ export const DEAL_PINS = {
   preTowerScatter: { texts: true },
   /** floodWide.ts: Colour Flood's boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026). */
   floodPreWide: { texts: true },
+  /** killerSudoku.ts: Box Six sudokuRev 1, before it became Killer Sudoku (the Logic redesign, 14 Dec 2026). */
+  preKiller: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

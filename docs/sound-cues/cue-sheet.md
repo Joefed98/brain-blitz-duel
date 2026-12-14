@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1012 | 1049 |
+| game event | 37 | 0 | 1015 | 1052 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 77 | 80 |
+| fail sting | 3 | 0 | 78 | 81 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1642 | 1846 |
+| **all** | 203 | 1 | 1646 | 1850 |
 
 ## Silent and placeholder cues
 
@@ -1801,6 +1801,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `sudoku.cageDone` | A digit completes a cage that adds up to its sum (not the last one, which is the solve) [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cageDone` | 400 | game event | `sudoku.cageDone` |
+| `sudoku.cageOver` | A digit takes a cage over its sum, or fills it to the wrong sum, with no repeat [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cageOver` | 200 | game event | `sudoku.cageOver` |
+| `sudoku.cagesGold` | The round is won on the board [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cagesGold` | 1300 | game event | `sudoku.cagesGold` |
+| `sudoku.cageLost` | The buzzer with the grid unfinished or wrong [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cageLost` | 300 | fail sting | `sudoku.cageLost` |
 | `sudoku.place` | A digit is entered in a cell (not pencil marks, not clearing) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.place` | 170 | UI tap | `sudoku.place` |
 | `sudoku.solve` | The grid is complete and valid [logic.md] |  | 0–1 | recorded sound | `sudoku.solve` | 1200 | success sting | `sudoku.solve` |
 | `sudoku.clash` | A digit makes a row, column or box repeat (the clashing digits turn red) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.clash` | 360 | game event | `sudoku.clash` |
@@ -3921,6 +3925,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `fillomino.place` | effects | `fillomino.place` | 528 |
 | `fillomino.region` | effects | `fillomino.region` | 588 |
 | `fillomino.solve` | effects | `fillomino.solve` | 1188 |
+| `sudoku.cageDone` | effects | `sudoku.cageDone` | 588 |
+| `sudoku.cageOver` | effects | `sudoku.cageOver` | 288 |
+| `sudoku.cagesGold` | effects | `sudoku.cagesGold` | 1000 |
+| `sudoku.cageLost` | effects | `sudoku.cageLost` | 188 |
 | `bridges.build` | effects | `bridges.build` | 238 |
 | `bridges.remove` | effects | `bridges.remove` | 238 |
 | `bridges.solve` | effects | `bridges.solve` | 988 |

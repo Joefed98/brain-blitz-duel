@@ -10,6 +10,8 @@
  * pieces marked on it: the cars, pegs, bombs, holes, crates, balls, numbers, mines, trees, walls or islands.
  */
 import { TOWER_SCATTER_PEGS, towerScatterDealt } from "@/lib/duel/towerScatter";
+import { killerDealt } from "@/lib/duel/killerSudoku";
+import { KILLER_LEVELS } from "@/lib/duel/killerSudokuLevels";
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
@@ -121,7 +123,8 @@ export const NORMAL_NUMBERS = {
   push: { crates: 5 },
   laser: { bombs: 3, maxBombs: 4, shots: 3 },
   gravity: { balls: 6, boards: 3 },
-  sudoku: { givens: 13 },
+  // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026): Normal gives 3 digits (killerSudokuLevels.ts).
+  sudoku: { givens: KILLER_LEVELS.normal.givens },
   // towerRev 2 (the scattered start, towerScatter.ts) deals four posts every time; before it Normal dealt 3 or 4.
   tower: { get pegs() { return towerScatterDealt() ? TOWER_SCATTER_PEGS : 3; }, maxPegs: 4, discs: 9 },
   tubes: { flasks: 10, capacity: 5, colours: 8 },
@@ -202,8 +205,13 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Box Six: the numbers given at the start. */
   sudoku: (level) => {
+    // Killer Sudoku (sudokuRev 2): the level's own givens and cages; pinned to the stamp before, today's numbers.
+    if (killerDealt()) {
+      const k = KILLER_LEVELS[level];
+      return board(6, 6, k.givens, "ink", `${k.givens === 0 ? "No" : k.givens} ${k.givens === 1 ? "digit" : "digits"} given, cages of ${k.sizes[0]} to ${k.sizes[1]}${k.clashes === "check" ? ", clashes on Check" : ""}`);
+    }
     const s = settingsOf("sudoku", level);
-    const givens = low(s?.givens, N.sudoku.givens);
+    const givens = low(s?.givens, 13);
     return board(6, 6, givens, "ink", `${givens} or more numbers given${s?.clashes === "check" ? ", clashes on Check" : ""}`);
   },
   /** Hanoi: the posts and their rings. */

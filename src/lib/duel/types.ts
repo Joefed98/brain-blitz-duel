@@ -1179,8 +1179,15 @@ export interface SudokuPuzzleData {
   type: "sudoku";
   /** Thirty-six cells: the fixed digits, 0 where the player must fill in. */
   givens: number[];
-  /** Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same either way. */
-  sudokuRev?: 1;
+  /**
+   * Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same
+   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums.
+   */
+  sudokuRev?: 1 | 2;
+  /** Killer Sudoku (sudokuRev 2): the cages covering the grid, each with its squares and sum (public). */
+  cages?: { cells: number[]; sum: number }[];
+  /** Killer Sudoku (sudokuRev 2): speed is full when solved within this many seconds (the level's own). */
+  killerFullByS?: number;
   /** A level's own clock (the Logic overhaul's levels; Expert 120 s). Absent = the definition's 90 s. */
   timeLimitMs?: number;
   /** Expert: clashes show only when Check is pressed (display only; the grade is the same). Absent = shown live. */

@@ -81,7 +81,7 @@ export const PRACTICE_STAMPS = {
   "stopwatch": "puzzleScoreRev=3 speedPar=1 tapRev=7",
   "strikeout": "puzzleScoreRev=3 speedPar=1 strikeoutRev=7",
   "stroop": "clashRev=10 puzzleScoreRev=3 speedPar=1",
-  "sudoku": "depthRev=3 puzzleScoreRev=3 speedPar=1 sudokuRev=1",
+  "sudoku": "depthRev=3 puzzleScoreRev=3 speedPar=1 sudokuRev=2",
   "swapword": "puzzleScoreRev=3 speedPar=1 swapwordRev=7",
   "swerve": "puzzleScoreRev=3 speedPar=1",
   "swing": "puzzleScoreRev=3 speedPar=1 swingRev=19",

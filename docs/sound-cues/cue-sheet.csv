@@ -903,6 +903,10 @@ rings.solve,Turntable,The record spins up through two turns with the spokes stro
 music.rings,Turntable,"Turntable round bed (retired, practice): music_pattern_1 (pattern bed shared with other games)",,loop,recorded sound,music_pattern_1 (shared),60000,music,music_pattern_rings,
 lightsout.solve,Blackout,Every light is off [logic.md],,0–1,recorded sound,lightsout.solve,1000,success sting,lightsout.solve,public/sounds/lightsout.solve.mp3 (from done.glowSweep.mp3)
 music.lightsout,Blackout,"Blackout round bed (retired, practice): music_logic_2 (logic bed shared with other games)",,loop,recorded sound,music_logic_2 (shared),60000,music,music_logic_lightsout,
+sudoku.cageDone,Box Six,"A digit completes a cage that adds up to its sum (not the last one, which is the solve) [logic-redesign-sudoku.md]",,5–40 (per move),recorded sound,sudoku.cageDone,400,game event,sudoku.cageDone,
+sudoku.cageOver,Box Six,"A digit takes a cage over its sum, or fills it to the wrong sum, with no repeat [logic-redesign-sudoku.md]",,5–40 (per move),recorded sound,sudoku.cageOver,200,game event,sudoku.cageOver,
+sudoku.cagesGold,Box Six,The round is won on the board [logic-redesign-sudoku.md],,5–40 (per move),recorded sound,sudoku.cagesGold,1300,game event,sudoku.cagesGold,
+sudoku.cageLost,Box Six,The buzzer with the grid unfinished or wrong [logic-redesign-sudoku.md],,5–40 (per move),recorded sound,sudoku.cageLost,300,fail sting,sudoku.cageLost,
 sudoku.place,Box Six,"A digit is entered in a cell (not pencil marks, not clearing) [logic.md]",,5–40 (per move),recorded sound,sudoku.place,170,UI tap,sudoku.place,
 sudoku.solve,Box Six,The grid is complete and valid [logic.md],,0–1,recorded sound,sudoku.solve,1200,success sting,sudoku.solve,public/sounds/sudoku.solve.mp3 (from done.glowSweep.mp3)
 sudoku.clash,Box Six,"A digit makes a row, column or box repeat (the clashing digits turn red) [logic.md]",,5–40 (per move),recorded sound,sudoku.clash,360,game event,sudoku.clash,

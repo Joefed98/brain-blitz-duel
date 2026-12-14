@@ -22,7 +22,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   blockparty: { name: "Tessellate", category: "pattern", timeLimitMs: 60000, revealHeading: "The solution", goal: "Fit every piece into the free squares." },
   lightsout: { name: "Blackout", category: "logic", timeLimitMs: 75000, revealHeading: "The shortest solution", goal: "Turn every light off." },
   pipes: { name: "Pipeline", category: "pattern", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The connected network", goal: "Connect every pipe to the source." },
-  sudoku: { name: "Box Six", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The finished grid", goal: "Fill the 6 × 6 sudoku grid." },
+  sudoku: { name: "Box Six", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The finished grid", goal: "1 to 6 once in every row, column and box; each cage adds to its sum." },
   flow: { name: "Chroma Lines", category: "pattern", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The joined board", goal: "Join every colour pair and fill every square." },
   iceslide: { name: "Skid", category: "pattern", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The shortest route", goal: "Slide the ball to the gold exit." },
   push: { name: "Heave", category: "pattern", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The minimum solution", goal: "Push every crate onto a marked square." },

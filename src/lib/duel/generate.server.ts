@@ -19,6 +19,7 @@ import { dealPipesPlaced } from "./speedPipesNov7";
 import { dealOperatorGaps, generateOperatorLevel, type OperatorLevelSettings } from "./operatorGaps.server";
 import { dealLogic2 } from "./logicOverhaul2";
 import { dealRegionsGiven } from "./regionsSizes";
+import { dealKillerSudoku } from "./killerSudoku.server";
 import { dealWordNov7 } from "./wordNov7";
 import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
@@ -188,7 +189,7 @@ export interface GenerateContext {
  * moves a game's live stamp up for one change and keeps its own code for the older stamps; a check that pins one of
  * them (dealEra.ts) gets the deal from before that change. Only puzzles on today's score revision reach them.
  */
-export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) => PuzzleData }[] = [
+export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, context: GenerateContext) => PuzzleData }[] = [
   // The scoring standard (standard/stamps.ts): the game's live stamp moves up by one.
   { name: "standard", deal: dealStandard },
   // The Speed / Pipeline fix (7 Nov 2026, speedPipesNov7.ts): Pipeline's placed-tile credit.
@@ -246,6 +247,9 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "towerScatter", deal: dealTowerScatter },
   // The Logic redesign (14 Dec 2026, floodWide.ts): Colour Flood's 10-wide boards (floodWideRev 1) at Normal, Hard and Expert.
   { name: "floodWide", deal: dealFloodWide },
+  // The Logic redesign (14 Dec 2026, killerSudoku.server.ts): Box Six sudokuRev 2, Killer Sudoku (cages with sums), its
+  // level's board from the proved bank by the room seed (a layer that reads the deal's level and seed).
+  { name: "killerSudoku", deal: dealKillerSudoku },
 ];
 
 /**
@@ -280,7 +284,7 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
   const stamped = stampNumberDepth({ ...(made as object), speedPar: SPEED_PAR_VERSION, puzzleScoreRev: dealtPuzzleScoreRev() } as unknown as PuzzleData);
   // The layers move stamps up on today's score revision only.
   if (puzzleScoreRevOf(stamped) !== PUZZLE_SCORE_REV_DEALT) return stamped;
-  const layered = DEAL_LAYERS.reduce((puzzle, layer) => layer.deal(puzzle), stamped);
+  const layered = DEAL_LAYERS.reduce((puzzle, layer) => layer.deal(puzzle, context), stamped);
   // Brimful's level boards (measureLevels.server.ts): measureRev 5 and the level's move limits, after today's layers.
   const measured = type === "measure" ? stampMeasureLevel(layered, context.level) : layered;
   // The Attention games' levels (stage 3 of the overhaul) re-deal their board on the level's levers, after every layer;

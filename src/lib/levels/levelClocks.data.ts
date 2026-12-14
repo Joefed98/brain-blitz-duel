@@ -15,7 +15,6 @@ export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, num
   nonogram: { easy: 90000, expert: 100000 },
   numline: { expert: 75000 },
   safe: { hard: 90000, expert: 105000 },
-  sudoku: { expert: 75000 },
   target: { hard: 100000, expert: 120000 },
   tower: { expert: 120000 },
   tripeaks: { easy: 93000, hard: 48000, expert: 35000 },

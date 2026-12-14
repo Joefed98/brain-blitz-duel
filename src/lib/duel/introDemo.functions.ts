@@ -9,6 +9,7 @@ import { BASTION_REV_DEALT, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arc
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { fillominoEverySizeGiven } from "./regionsSizes";
+import { isKillerSudoku } from "./killerSudoku";
 import { SWING_REV_LADDER } from "@/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19: the demo is recorded on it)
 import { INK_REV_D6, INK_REV_HILLS } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
@@ -460,6 +461,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Logic redesign (14 Dec 2026): Hanoi's towerRev 2 starts every ring scattered on four posts, none on gold, so an
   // older demo would show the old start; only a demo recorded on towerRev 2 plays (the intro shows its still until then).
   if (data.type === "tower" && demo && towerScatterDealt() && !towerScatter(demo.puzzle)) return null;
+  // The Logic redesign (14 Dec 2026): Box Six is Killer Sudoku on sudokuRev 2 (cages with sums, a 1–6 pad with counts), so
+  // only a demo recorded on a Killer deal plays; until one is saved, the intro shows its still.
+  if (data.type === "sudoku" && demo && !isKillerSudoku(demo.puzzle)) return null;
   // Depth batch 4 (25 Oct 2026, docs/depth/d4-pattern.md): Gridlock, Tessellate, Pipeline, Chroma Lines, Skid, Heave,
   // Lightbender and Turntable deal new stamps (par, gems, the gold crate, spare mirrors, the 7×7 board). A demo recorded
   // on an older puzzle would show the old rules, so each intro shows its still until a demo is recorded on the new stamp.

@@ -27,7 +27,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   blockparty: {"goal":"Fit every piece into the free squares.","how":["Tap a piece to turn it.","Double-tap it to flip it over (it doesn’t turn first).","Drag it onto the board to place or move it."]},
   lightsout: {"goal":"Turn every light off.","how":["Tap a light to flip it and its neighbours.","Plan each press: nearby lights change too.","Par: all off in the fewest presses scores a bonus."]},
   pipes: {"goal":"Connect every pipe to the source.","how":["Tap a tile to turn it clockwise.","Hold or swipe a tile to turn it anticlockwise (right click on a computer).","Water spills from every open end it reaches: join every opening, no leaks."]},
-  sudoku: {"goal":"Fill the 6 × 6 sudoku grid.","how":["Tap a cell, then a number.","Use 1–6 once in each row, column and box.","Pencil marks are for notes."]},
+  sudoku: {"goal":"1 to 6 once in every row, column and box; each cage adds to its sum.","how":["Tap a square, then a number.","Use 1–6 once in each row, column and box.","Each dashed cage adds up to the sum on its tab, no digit twice."]},
   flow: {"goal":"Join every colour pair and fill every square.","how":["Drag from a dot to its partner.","Draw over a line to cut it back; walls block.","Fill every square with a path."]},
   iceslide: {"goal":"Slide the ball to the gold exit.","how":["Swipe or tap an arrow to slide until something stops you.","Chevron tiles turn you; holes send you back to the start.","Portals carry you across."]},
   push: {"goal":"Push every crate onto a marked square.","how":["Swipe or use the arrows to walk.","Walk into a crate to push it.","Crates can’t be pulled, so plan ahead."]},
