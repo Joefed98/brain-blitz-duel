@@ -1,8 +1,36 @@
-# Night Shift: gallery round 1 (mockups only)
+# Night Shift: gallery rounds 1 and 2 (mockups only)
 
 Night Shift brought up to the arcade art standard set by the Action gallery (draft PR #712). This is Joe's one gallery round after the first half (draft PR #710). The sim, the rules and the proof are unchanged. Nothing here is wired into the app.
 
 Open `index.html` from disk. It needs no network.
+
+## Round 2 (Joe, 14 Dec 02:39)
+
+Joe's note on round 1: the floor now fills the height, but the thief, the guards and the battery are still tiny. He measured the thief at about 4 % of the screen's width.
+
+- **The camera is zoomed in.** Six of the floor's twelve columns fit across the screen.
+  - Tiles are square again: 65 px at 390 × 844 (11 rows in view) and 62.5 px at 375 × 667 (9 rows). That is twice round 1's 32.5 px.
+  - Crates, torch beams, the battery and the exit all scale with the tiles.
+- **The thief reads at 9.2 % of the screen's width.** He is 35.8 px at 390 and 34.4 px at 375, measured arms out.
+  - In round 1 his body was almost black on a dark floor, so only the cyan visor and the gold trim showed, which is the 4 % Joe saw.
+  - He now wears a slate hoodie with a pale rim all round, so the whole figure reads.
+  - Guards are 8.8 % (34.3 px and 33 px), in a lighter jacket with the same rim and a glowing torch.
+- **The camera follows the thief.** It is centred on him and clamped to the floor's edges.
+  - The view is the band between the HUD and the 14 px foot, and the floor is clipped to it, so nothing ever sits under the HUD.
+  - **Spotted:** the camera holds on the spot where you were seen for about 0.2 s, then pans back to you at the start.
+  - **Win:** it stays on the exit.
+  - **Loss:** it pans up to frame the battery you left and the shut exit.
+- **Off-screen markers.** Small chevrons at the edge of the view point to whatever is out of sight:
+  - guards (amber);
+  - the battery (gold);
+  - the exit (red or green);
+  - the thief (cyan), while the camera is away from him.
+- **The finishes are round 1's**, unchanged apart from the camera.
+- **Decision for Joe.** Today you tap a tile to walk there. With a zoomed camera you can only tap tiles in view, so the second half needs one of two things:
+  - the follow camera alone: walk to the view's edge and it scrolls on;
+  - a drag to look ahead.
+
+Round 1, below, still describes the art, the HUD and the finishes. Its notes on the stretched rows and the 9 % player are replaced by the round-2 notes above.
 
 ## What changed from today
 
@@ -57,10 +85,11 @@ Open `index.html` from disk. It needs no network.
   - a network request;
   - HTML text that is cut or ends in an ellipsis;
   - canvas text under 10 px;
-  - a player outside 8–10 % of the screen's width;
-  - a floor that stops more than 16 px above the arena's foot.
+  - a thief outside 8–10 % of the screen's width;
+  - a view that stops more than 16 px above the arena's foot;
+  - a thief outside the view under the HUD. The spotted hold, the win (he has left) and the loss after its pan (a cyan marker points to him) are exempt.
 
-  Last run: 28 frames, 0 problems.
+  Last run (round 2): 28 frames, 0 problems.
 - **Sheet:**
 
   ```bash

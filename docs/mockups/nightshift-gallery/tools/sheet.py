@@ -19,7 +19,7 @@ colw = 2 * 390 + gap
 W = max(pad + len(MOM) * (colw + pad), pad + 6 * (390 + gap) + pad)
 H = pad + 40 + sum(lab + h + pad for _, h in S) + 40 + 2 * sum(lab + h + pad for _, h in S) + pad
 sheet = Image.new("RGB", (W, H), (6, 8, 14)); d = ImageDraw.Draw(sheet)
-y = pad; d.text((pad, y), "NIGHT SHIFT · TODAY beside the new look (left: today, right: new)", fill=(242, 199, 92), font=B); y += 40
+y = pad; d.text((pad, y), "NIGHT SHIFT · ROUND 2 · TODAY beside the new look (left: today, right: round 2)", fill=(242, 199, 92), font=B); y += 40
 for w, h in S:
     for i, (k, name) in enumerate(MOM):
         x = pad + i * (colw + pad)

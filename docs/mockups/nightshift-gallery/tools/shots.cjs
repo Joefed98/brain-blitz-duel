@@ -1,8 +1,10 @@
 /**
  * Night Shift gallery (mockups only): screenshots every frame index.html lists (window.__frames) and each TODAY at its
  * real size, device scale 2, into shots/<id>.png, and fails on a page error, a network request, any HTML text cut
- * off or ending in an ellipsis, canvas text under 10 px, a player under 8 % or over 10 % of the screen's width, or a
- * floor that stops more than 16 px above the arena's foot. A design tool.
+ * off or ending in an ellipsis, canvas text under 10 px, a thief under 8 % or over 10 % of the screen's width, a view
+ * that stops more than 16 px above the arena's foot, or (round 2's follow camera) a thief outside the view under the HUD
+ * on any frame but the spotted hold, the win (he has left by the exit) and the loss once the run is over (the camera
+ * pans up to the battery and the shut exit; a cyan edge marker points to him). A design tool.
  *
  *   NODE_PATH=$(npm root -g) node docs/mockups/nightshift-gallery/tools/shots.cjs [--check]
  */
@@ -77,22 +79,37 @@ const check = process.argv.includes("--check");
     }
     const objs = Object.entries(window.__objects).map(([k, v]) => ({ k, ...v }));
     const fill = window.__fill;
-    return { out, objs, fill };
+    const cam = window.__cam;
+    return { out, objs, fill, cam };
   });
   for (const m of res.out) bad("TEXT " + m);
   const shares = new Set();
   for (const o of res.objs) {
-    shares.add(`${o.screenW}: ${o.w} px = ${(o.share * 100).toFixed(1)} %`);
-    if (o.share < 0.08 || o.share > 0.1) bad(`player ${o.k} ${(o.share * 100).toFixed(1)} %`);
+    shares.add(`${o.k.split(":")[1]} at ${o.screenW}: ${o.w} px = ${(o.share * 100).toFixed(1)} %`);
+    if (o.k.endsWith(":player") && (o.share < 0.08 || o.share > 0.1))
+      bad(`player ${o.k} ${(o.share * 100).toFixed(1)} %`);
   }
   const gaps = new Set();
   for (const [k, v] of Object.entries(res.fill)) {
     gaps.add(
-      `${k.replace(/^ns-.*-(\d+x\d+)$/, "$1")}: floor to ${v.gridBottom} of ${v.arena} (foot ${v.gap} px)`,
+      `${k.replace(/^ns-.*-(\d+x\d+)$/, "$1")}: view ${v.viewTop} to ${v.viewBottom} of ${v.arena} (foot ${v.gap} px), tile ${v.tile} px`,
     );
     if (v.gap > 16) bad(`floor gap ${k} ${v.gap}`);
   }
-  console.log("player:", [...shares].join("; "));
+  for (const [k, v] of Object.entries(res.cam)) {
+    if (/-(spotted|win-\d|loss-[234])-/.test(k)) continue;
+    const y = v.player[1],
+      x = v.player[0],
+      f = res.fill[k];
+    if (
+      x < 0 ||
+      x > Number(k.match(/(\d+)x\d+$/)[1]) ||
+      y < f.viewTop + 10 ||
+      y > f.viewBottom - 10
+    )
+      bad(`thief out of view ${k}: ${Math.round(x)},${Math.round(y)}`);
+  }
+  console.log("sizes:", [...shares].join("; "));
   console.log("floor:", [...gaps].join("; "));
   if (!check) {
     await page.screenshot({ path: path.join(out, "page.png"), fullPage: true, scale: "css" });

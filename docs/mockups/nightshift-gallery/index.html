@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Night Shift: gallery round 1</title>
+    <title>Night Shift: gallery round 2</title>
     <link rel="stylesheet" href="assets/tokens.css" />
     <link rel="stylesheet" href="assets/kit.css" />
     <link rel="stylesheet" href="assets/r3.css" />
@@ -11,37 +11,49 @@
   </head>
   <body>
     <div class="pg ns">
-      <div class="pg-kicker">Night Shift · gallery round 1 · mockups only</div>
-      <h1>Night Shift: gallery round 1</h1>
+      <div class="pg-kicker">Night Shift · gallery round 2 · mockups only</div>
+      <h1>Night Shift: gallery round 2</h1>
       <p class="pg-lede">
-        Night Shift brought up to the arcade art standard set by the Action gallery (draft PR #712):
-        the floor fills the screen from a slim HUD down to the foot, the player is 9 % of the
-        screen’s width, the floor is lit in layers, the torch beams read at a glance, and the run
-        ends in the world, not under a banner. Mockups only: the sim, the rules and the proof are
-        unchanged. Every frame is drawn from the first half’s own sim on the deal today’s pictures
-        use (seed 428011710, Normal), at the same tick as the TODAY beside it.
+        Round 2 (Joe, 14 Dec): round 1’s floor filled the height, but the thief, the guards and the
+        battery were still tiny. The camera is now zoomed in: six tiles across the screen (65 px
+        tiles at 390 wide, 62.5 at 375, twice round 1’s), so crates, torch beams, the battery and
+        the exit are twice the size, and the thief reads at 9 % of the screen’s width. The floor no
+        longer fits, so the camera follows the thief and the floor scrolls under it, always inside
+        the play area below the HUD. Round 1’s finishes are kept. Mockups only: the sim, the rules
+        and the proof are unchanged. Every frame is drawn from the first half’s own sim on the deal
+        today’s pictures use (seed 428011710, Normal), at the same tick as the TODAY beside it.
       </p>
       <div id="rows"></div>
       <div class="notes wide">
         <div class="note">
-          <h3>The floor fills the screen</h3>
+          <h3>A closer camera that follows the thief</h3>
           <ul>
             <li>
               <b>Today:</b> a 32 px grid in a 390 × 720 world, fitted to the width and anchored at
-              the top, so at 390 × 844 a fifth of the screen is empty below it and the HUD takes two
-              text rows above it.
+              the top; round 1 stretched it to fill the height but kept the whole floor on screen,
+              so everything stayed small.
             </li>
             <li>
-              <b>New:</b> the 12 × 19 floor spans the full width and runs from the HUD down to a 14
-              px foot. Tiles are 32.5 × 38.3 px at 390 × 844 and 31.3 × 29.0 at 375 × 667: the rows
-              stretch to the height, and big two-tile slabs on the floor keep the stretch from
-              showing.
+              <b>Zoom:</b> six of the floor’s twelve columns across the screen. Tiles are 65 px at
+              390 × 844 (11 rows show) and 62.5 px at 375 × 667 (9 rows show). The tiles are square
+              again: no stretch.
             </li>
             <li>
-              <b>Player:</b> 9 % of the screen’s width (35 px at 390, 34 at 375), a hooded runner in
-              obsidian with the gold trim ring and a cyan visor facing the way he walks. The guards
-              are drawn a touch smaller. The sprites overlap the tile edges a little; the tile is
-              still the one the sim uses.
+              <b>Camera:</b> centred on the thief and clamped to the floor’s edges, so it never
+              shows past a wall. The view is the band between the HUD and the foot: the floor is
+              clipped to it, so nothing ever sits under the HUD. When you are seen it holds on the
+              spot for a moment, then pans back to you at the start; on a win it stays on the exit;
+              on a loss it pans up to the battery you left and the shut exit.
+            </li>
+            <li>
+              <b>Off-screen markers:</b> small chevrons at the edge of the view point to a guard
+              (amber), the battery (gold), the exit (red or green) and, while the camera is away
+              from him, the thief (cyan).
+            </li>
+            <li>
+              <b>The thief:</b> 9.2 % of the screen’s width (36 px at 390, 34 at 375, arms out), now
+              in a slate hoodie with a pale rim all round, so the whole figure reads, not just the
+              visor. Guards are 8.8 %, in a lighter jacket with the same rim and a glowing torch.
             </li>
           </ul>
         </div>
@@ -88,13 +100,15 @@
           <h3>Build notes</h3>
           <ul>
             <li>
-              <span class="tag disp">Display only</span>All of it: the stretched rows, the art, the
-              HUD and both finishes. The sim’s tiles, beats, beams, freeze and score are untouched;
-              the RUN BANKED card prints the grader’s own parts.
+              <span class="tag disp">Display only</span>All of it: the camera, the art, the HUD and
+              both finishes. The sim’s tiles, beats, beams, freeze and score are untouched; the RUN
+              BANKED card prints the grader’s own parts.
             </li>
             <li>
-              The tap target stays the tile under the finger; taller rows at 390 × 844 make tiles
-              easier to hit.
+              The tap target stays the tile under the finger, now 62 to 65 px wide, so easier to
+              hit. A tap off-screen is impossible, so the second half needs either the follow camera
+              alone (walking a tile at a time to the view’s edge) or a drag to look ahead; a
+              decision for Joe.
             </li>
             <li>
               The darkness and the light holes are one offscreen layer a frame, as in the Action
@@ -188,7 +202,7 @@
         ];
         section(
           "Today beside the new look",
-          "Each moment at 390 × 844 and 375 × 667: TODAY (the first half’s live stage, captured by its own picture tool at the same tick) on the left of each new frame.",
+          "Each moment at 390 × 844 and 375 × 667, the camera following the thief: TODAY (the first half’s live stage, captured by its own picture tool at the same tick) on the left of each new frame.",
         );
         for (const [key, cap, note, trace, T] of MOMENTS) {
           const r = row(cap, note);
@@ -202,7 +216,7 @@
           LOSS = [0.6, 1.6, 2.9, 4.4];
         section(
           "The finish, in the world",
-          "Four moments of each finish, then the RUN BANKED card the Action gallery uses (it comes up only once play is over). Win: the oracle’s perfect run (90 + 60 + 50 = 200), as it steps into the last exit at tick 776. Loss: the rush kit at the buzzer (tick 6300), seen 44 times, still on floor 1. Today’s own finish (its banner over the floor, then the reveal) is on the left.",
+          "Round 1’s finishes, kept, under round 2’s camera. Four moments of each finish, then the RUN BANKED card the Action gallery uses (it comes up only once play is over). Win: the oracle’s perfect run (90 + 60 + 50 = 200), as it steps into the last exit at tick 776. Loss: the rush kit at the buzzer (tick 6300), seen 44 times, still on floor 1. Today’s own finish (its banner over the floor, then the reveal) is on the left.",
         );
         for (const [mode, trace, T, list, cap, tname] of [
           ["win", D.oracle, D.oracle.endTick, WIN, "Win: clean sweep", "clear"],
@@ -213,7 +227,7 @@
               `${cap}, ${w} × ${h}`,
               mode === "win"
                 ? "the door opens and he slips out; the floor’s lights come on from the exit outwards; the torches click off and the guards look round; the three unseen pips light; the card."
-                : "dawn rises through the windows and the dark lifts; the torches click off; the battery is left blinking on its tile and the exit stays shut; the card.",
+                : "dawn rises through the windows and the dark lifts; the camera pans up from him to the battery he left, blinking on its tile, and the exit, still shut (a cyan marker points back to him); the torches click off; the card.",
             );
             today(r, tname, w, h);
             list.forEach((f, i) =>
