@@ -644,23 +644,45 @@ function noteChanges(s: MinesState, view: MinesLiveView, v: MinesViewGeo, now: n
 }
 
 function paintFrameAndBoard(ctx: CanvasRenderingContext2D, s: MinesState, v: MinesViewGeo): void {
-  const grad = ctx.createLinearGradient(0, 0, 0, v.worldH);
+  // The mockup pass (Joe's round 3): the frame holds the board alone; the goal row's band above it stays clear, so the
+  // page's Logic gradient (minesweeperFill, behind the world) shows through under the counters.
+  const top = v.band;
+  const h = v.worldH - top;
+  const grad = ctx.createLinearGradient(0, top, 0, v.worldH);
   grad.addColorStop(0, MINES_ART.frameHi);
   grad.addColorStop(0.5, MINES_ART.frame);
   grad.addColorStop(1, MINES_ART.frameLo);
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  roundRect(ctx, 0, 2, v.worldW, v.worldH - 2, 12);
-  ctx.fill();
+  // A soft shadow under the frame (blurred, so its foot meets the page's gradient below without a hard line).
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.45)";
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 2;
   ctx.fillStyle = grad;
-  roundRect(ctx, 0, 0, v.worldW, v.worldH - 2, 12);
+  roundRect(ctx, 0, top, v.worldW, h - 3, 14);
   ctx.fill();
-  ctx.strokeStyle = "rgba(190,240,230,0.28)";
+  ctx.restore();
+  // The lit edge: bright along the top, fading out down the sides.
+  const edge = ctx.createLinearGradient(0, top, 0, v.worldH);
+  edge.addColorStop(0, "rgba(190,240,230,0.28)");
+  edge.addColorStop(0.6, "rgba(190,240,230,0.12)");
+  edge.addColorStop(1, "rgba(190,240,230,0)");
+  ctx.strokeStyle = edge;
   ctx.lineWidth = 1;
-  roundRect(ctx, 0.5, 0.5, v.worldW - 1, v.worldH - 3, 11.5);
+  roundRect(ctx, 1, top + 1, v.worldW - 2, h - 5, 13);
   ctx.stroke();
   ctx.fillStyle = MINES_ART.bg;
   roundRect(ctx, v.boardX - 1, v.boardY - 1, v.boardW + 2, v.boardH + 2, 4);
   ctx.fill();
+  // Four small rivets in the frame's corners.
+  for (const [rx, ry] of [[5, top + 5], [v.worldW - 5, top + 5], [5, v.worldH - 8], [v.worldW - 5, v.worldH - 8]] as const) {
+    ctx.fillStyle = MINES_ART.screw;
+    ctx.strokeStyle = MINES_ART.frameLo;
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
   for (let cell = 0; cell < v.cells; cell++) {
     const r = minesViewCellRect(cell, v);
     const state = s.open[cell];
@@ -880,6 +902,9 @@ export function drawMinesLive(ctx: CanvasRenderingContext2D, s: MinesState, view
   const v = minesViewGeo(s.rev, view.cellH, view.band);
   noteChanges(s, view, v, now);
   const still = reducedMotion();
+  // The world is see-through outside its frame (the band, the frame's corners): cleared every frame, so nothing drawn
+  // there lingers over the page's gradient behind.
+  ctx.clearRect(0, 0, v.worldW, v.worldH);
   deviceLayer(ctx, `mines-live|${s.seed}|${v.cellH}|${v.band}|${s.open.join("")}`, (c) => paintFrameAndBoard(c, s, v));
   for (const [cell, m] of view.moments) if (!paintMoment(ctx, s, cell, m, v, now, still)) view.moments.delete(cell);
   // A number tapped too early shakes (as on the square board).

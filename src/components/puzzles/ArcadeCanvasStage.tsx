@@ -87,6 +87,8 @@ interface Props<S, C> {
   scene?: (ctx: CanvasRenderingContext2D, view: ArenaSceneView, state: S) => void;
   /** Repaints the scene when this changes (e.g. the level, whose ground the scene meets). */
   sceneKey?: (state: S) => string | number;
+  /** The scene runs under the game header too (ArcadeArenaSlot's `sceneUnderHeader`; Gemstone, Minefield). */
+  sceneUnderHeader?: boolean;
   /** With fitWorld: centre the world vertically in its box instead of top-anchoring it (Tilt; display only). */
   centreWorld?: boolean;
   /** With fitWorld and a scene: the game's slow moving fill beyond the world (arenaFills.renderer.ts; display only). */
@@ -604,6 +606,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         height={props.worldH}
         centre={props.centreWorld}
         ambient={props.ambient}
+        sceneUnderHeader={props.sceneUnderHeader}
         scene={props.scene ? (ctx, view) => propsRef.current.scene?.(ctx, view, state.current) : undefined}
         sceneKey={sceneKey ?? props.sceneKey?.(state.current)}
       >

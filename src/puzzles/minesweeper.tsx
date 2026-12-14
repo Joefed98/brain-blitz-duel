@@ -17,6 +17,7 @@ import {
   MINES_MODE_REVEAL,
   MINES_HIDDEN,
   MINES_FLAG,
+  MINES_HIT_COST,
   MINES_REV_LOGIC,
   MINES_RUN_TICKS,
   minesSafeFor,
@@ -54,6 +55,7 @@ import { useArenaMount } from "@/lib/gameFrame/arena";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { encodeMinesweeperRun, replayMinesweeperRun } from "@/lib/duel/minesweeper";
 import { gameDisplayName } from "@/lib/duel/gameNames";
+import { LEVEL_LABEL, puzzleLevel } from "@/lib/levels/levels";
 import type { MinesweeperPuzzleData } from "@/lib/duel/types";
 import { minesweeperSounds } from "@/lib/fx/cardSounds";
 
@@ -118,16 +120,22 @@ export function minesSendsTap(open: readonly number[] | null, cell: number, mode
 }
 
 /** The counters in the stage's goal row (Joe's round 3: they ride with the goal, not in a row of their own). */
-function goalFigures(s: MinesState | null): { safe: string; left: number; hits: number; cleared: boolean } | null {
+function goalFigures(s: MinesState | null, finished: boolean): { safe: string; left: number; hits: number; cleared: boolean; finished: boolean } | null {
   if (!s) return null;
   const f = minesHudFigures(s);
-  return { safe: f.safe, left: f.minesLeft, hits: s.hits, cleared: f.cleared };
+  return { safe: f.safe, left: f.minesLeft, hits: s.hits, cleared: f.cleared, finished };
 }
 
 const FLAG_ICON = (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" data-mf-icon="">
     <path d="M7 21V3" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" />
     <path d="M7 3l12 4.5L7 12z" fill="currentColor" />
+  </svg>
+);
+const CRATER_MARK = (
+  <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
+    <circle cx="6.5" cy="6.5" r="5.5" className="mf-chip-crater" />
+    <circle cx="6.5" cy="7" r="2.6" className="mf-chip-mine" />
   </svg>
 );
 const REVEAL_ICON = (
@@ -140,6 +148,7 @@ const REVEAL_ICON = (
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: MinesweeperPuzzleData | null = puzzle.type === "minesweeper" ? puzzle : null;
   const rev = data?.minesRev;
+  const level = puzzleLevel(puzzle);
   /** The squares as last drawn (the sound observer sees every frame), for minesSendsTap. */
   const openRef = useRef<readonly number[] | null>(null);
   const stateRef = useRef<MinesState | null>(null);
@@ -169,7 +178,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         openRef.current = s.open;
         stateRef.current = s;
         inner.frame(s, running);
-        const f = goalFigures(s);
+        const f = goalFigures(s, minesLiveFinishOf(s, view) !== null);
         const key = JSON.stringify(f);
         if (key !== figuresKey.current) {
           figuresKey.current = key;
@@ -343,20 +352,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       <ArcadeCanvasStage
         diagKey="minesweeper"
         scene={minesweeperFill}
+        sceneUnderHeader
         label={`${gameDisplayName("minesweeper")}: tap to reveal, long press to flag`}
-        background={MINES_ART.bg}
+        background="transparent"
         fitWorld
         overlay={
           <>
       {arena || geo.band === 0 ? null : (
         <div data-mf-goal="" className="mf-goal" aria-live="polite" style={{ height: `${(geo.band / geo.worldH) * 100}%` }}>
-          <span className="mf-goal-text">Clear the field</span>
-          {figures ? (
+          <span className="mf-goal-text">{figures?.finished ? "Reveal every safe square" : "Clear the field"}</span>
+          {figures && !figures.finished ? (
             <span className="mf-goal-chips">
               <span className="mf-chip" data-mf-chip="safe" data-gold={figures.cleared ? "" : undefined} aria-label={`Safe squares ${figures.safe}`}>
                 <b>{figures.safe}</b>
               </span>
-              {figures.cleared ? null : (
               <span className="mf-chip" data-mf-chip="mines" aria-label={`${figures.left} mines left`}>
                 <svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true">
                   <path d="M2 12.5V1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
@@ -364,16 +373,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
                 </svg>
                 <b>{figures.left}</b> left
               </span>
-              )}
               <span className="mf-chip" data-mf-chip="hits" data-alert={figures.hits > 0 ? "" : undefined} aria-label={`${figures.hits} mines hit`}>
-                <svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true">
-                  <circle cx="6.5" cy="6.5" r="5.5" className="mf-chip-crater" />
-                  <circle cx="6.5" cy="7" r="2.6" className="mf-chip-mine" />
-                </svg>
+                {CRATER_MARK}
                 <b>{figures.hits}</b>
               </span>
             </span>
           ) : null}
+          {/* At the finish each figure is in one place (the mockup): the banner names the mines, only the hits stay. */}
+          {figures?.finished && !figures.cleared && figures.hits > 0 ? (
+            <span className="mf-goal-chips">
+              <span className="mf-chip" data-mf-chip="hits" data-bad="" aria-label={`${figures.hits} mines hit, minus ${MINES_HIT_COST * figures.hits}`}>
+                {CRATER_MARK}
+                <b>{figures.hits}</b> {figures.hits === 1 ? "hit" : "hits"}, −{MINES_HIT_COST * figures.hits}
+              </span>
+            </span>
+          ) : null}
+          <span className="mf-chip" data-mf-chip="level" data-level="">
+            {LEVEL_LABEL[level]}
+          </span>
         </div>
       )}
           </>
