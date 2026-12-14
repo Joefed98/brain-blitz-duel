@@ -304,8 +304,8 @@
     requestAnimationFrame(frame);
   }
 
-  // Round 4: Hover and Tempo were signed off as round 3 (cfg.signedOff); the other eight are round 4.
-  const roundOf = (cfg) => (cfg.signedOff ? "Round 3, signed off" : "Round 4");
+  // Signed-off pages say which round Joe signed (cfg.signedOff: true = round 3, or "Round 4"); the rest are round 5.
+  const roundOf = (cfg) => (cfg.signedOff ? `${cfg.signedOff === true ? "Round 3" : cfg.signedOff}, signed off` : "Round 5");
   const todayOf = (cfg, d) => d.today || cfg.today || `assets/today/${cfg.id}.png`;
 
   /** Review page: today's frame (from the Dec 2026 screenshot audit) beside the upgrade, both at 390 x 844, then the
@@ -316,7 +316,7 @@
     const section = (sec) => `<div class="${sec.kind || ""}"><h3>${sec.h}</h3><ul>${sec.items.map((i) => `<li>${i}</li>`).join("")}</ul></div>`;
     const deck = document.createElement("main");
     deck.className = "deck";
-    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 4, mockup only</span></div>
+    deck.innerHTML = `<div class="deck-top"><h1>${cfg.title || cfg.name}</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 5, mockup only</span></div>
       <p class="lede">${cfg.lede || ""}</p>
       ${dirs
         .map((d) => {

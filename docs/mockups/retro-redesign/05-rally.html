@@ -76,6 +76,8 @@
   }
 
   function draw(ctx, t, W, H, dir, S) {
+    // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+    { const a = proj(dir, W, H, -1, 0), b = proj(dir, W, H, 1, 0); window.__play = { l: a.x, r: b.x }; } // the court's near edge
     dir = "A";
     const ov = S && S.st;
     // the arena: dark, with soft lights (depth), and a floor glow under the court
@@ -199,6 +201,7 @@
 
   const streak = (t) => 4 + Math.floor(t / EX);
   Retro.page({
+  signedOff: "Round 4", // Joe signed this page off as round 4 (14 Dec 2026); unchanged in round 5
     id: "rally", name: "Rally", roundS: 60, cycle: CYCLE, restT: 2900,
     lede: "Round 4: today’s Rally on the agreed 3D neon court, as round 3 with one change: the far-corner scoring zones are now unmistakable targets (a striped pad in a thick glowing frame with its +3 on a plate), lighting when a shot lands in them; the frame shown is a corner shot scoring. The same blue court with its scanlines and white lines, cyan rim, pink pads, today’s gold target and today’s gold bulbs, tilted gently away from you with the far wall standing up. Placement scoring shows on the court itself: the far corners +3, the pink pads +2, the gold target +5, anywhere else +1; POINTS counts them and returns in a row build a streak.",
     notes: [

@@ -122,6 +122,7 @@
   const bayX = (i) => 22 + i * ((WW - 44 - BAY_W) / (BAYS - 1));
 
   Retro.page({
+  signedOff: "Round 4", // Joe signed this page off as round 4 (14 Dec 2026); unchanged in round 5
     id: "spacewalk", name: "Spacewalk", roundS: 60, cycle: CYCLE, restT: 3300,
     lede: "Round 4: the astronaut really rides: it stands on the top freighter’s roof, boots locked on with cyan pads, and is carried sideways with it. Round 3: closer to today’s Spacewalk. Today’s pixel ships, container freighters, magenta rest bands, station deck and scanlines, drawn on today’s 3 px pixel grid and lit a little. The astronaut is redrawn so it reads at once (helmet and gold visor, backpack, arms, legs), and this frame shows it riding a freighter. Agreed: the freighters are rides and each crossing’s time pays a bonus. From round 1: the docking squares at the top, a skill layer: land in one to score the crossing.",
     notes: [
@@ -191,6 +192,8 @@
       };
     },
     draw(ctx, t, W, H, dir, S) {
+      // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+      { const sw = W / WW; window.__play = { l: bayX(0) * sw, r: (bayX(BAYS - 1) + BAY_W) * sw }; } // the docking bays
       const s = W / WW;
       const WH = H / s;
       const deckH = 60, dockH = 104;

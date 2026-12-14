@@ -269,6 +269,8 @@
       },
     },
     draw(ctx, t, W, H) {
+      // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+      window.__play = { l: 0, r: W }; // the world runs edge to edge
       const s = (W / WW) * ZOOM;
       const camX = 40 + (t * SPEED) / 1000;
       const crX = camX + (W * 0.3) / s;

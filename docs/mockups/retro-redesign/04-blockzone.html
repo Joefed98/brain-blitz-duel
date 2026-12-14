@@ -91,6 +91,8 @@
     // the well: square cells, as large as fit the width and the height to the foot, centred
     const top = NEXT_H, c = Math.floor(Math.min(W / COLS, (H - top - FLOOR) / ROWS)), ww = c * COLS, wh = c * ROWS;
     const x0 = Math.round((W - ww) / 2), bot = top + wh;
+    // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+    window.__play = { l: x0, r: x0 + ww }; // the well
     // the well's glass: darker than the backdrop, its own faint grid
     ctx.fillStyle = "rgba(4,10,20,0.62)"; ctx.fillRect(x0, top, ww, wh);
     ctx.strokeStyle = "rgba(120,150,255,0.07)"; ctx.lineWidth = 1;
@@ -123,6 +125,7 @@
   function scanlines(ctx, W, H) { ctx.fillStyle = "rgba(0,0,0,0.12)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1); }
 
   Retro.page({
+  signedOff: "Round 4", // Joe signed this page off as round 4 (14 Dec 2026); unchanged in round 5
     id: "blockzone", name: "Blockzone", roundS: 90, cycle: CYCLE, restT: 3950,
     lede: "Round 4: today’s Blockzone, upgraded and kept retro. Round 4 brings back today’s bricks exactly (today’s 3D gridded block and its colours, unchanged); everything else is round 3: NEXT in a slim row above the well (agreed), square cells, the well as large as fits and centred, ending on a lit floor. Shown: two multi-line clears back to back, four lines then three, with the next piece falling over its ghost.",
     notes: [

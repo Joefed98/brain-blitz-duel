@@ -58,6 +58,8 @@
   }
 
   function draw(ctx, t, W, H, dir, S) {
+    // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+    { const g = geom(dir, W, H); window.__play = { l: g.lane(0, 0).x, r: g.lane(LANES, 0).x }; } // the highway at the line
     const G = geom(dir, W, H);
     const fin = S && S.fin;
     const fv = fin ? fin.gold : fever(t), fk = fin ? 1 : fv ? Math.min(1, (t - FEVER_AT) / 400) * (1 - seg(t, FEVER_END - 300, FEVER_END)) : 0;

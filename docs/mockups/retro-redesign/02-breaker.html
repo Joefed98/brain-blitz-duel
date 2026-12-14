@@ -148,6 +148,7 @@
   }
 
   Retro.page({
+  signedOff: "Round 4", // Joe signed this page off as round 4 (14 Dec 2026); unchanged in round 5
     id: "breaker", name: "Breaker", roundS: 90, cycle: CYCLE, restT: 2600,
     lede: "Round 4: round 3 with two of Joe’s notes: today’s trapezium paddle shape (angled ends), still lit and 3D in round 1’s colours, and today’s gold corner sparkles on the gold bricks. Round 3: today’s rainbow wall, gold and power-up bricks and pale cyan ball kept in pixel art, with one smooth aim arc in place of round 2’s five-line fan and round 1’s paddle (Joe’s pick) made solid and 3D. The gradient behind the bricks stays; the sliding rows have no grey lines; the paddle sits lower for more court.",
     notes: [
@@ -225,6 +226,8 @@
       ctx.save(); ctx.scale(s, s);
       const WH = H / s;
       const wallX = (WW - (COLS * (BW + GAP) - GAP)) / 2, wallY = 66;
+      // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+      window.__play = { l: wallX * s, r: (wallX + COLS * (BW + GAP) - GAP) * s }; // the brick wall
       // side walls: lit rails
       glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(2, 48, 2, WH - 48); ctx.fillRect(WW - 4, 48, 2, WH - 48); noGlow(ctx);
       const padY = WH - 30;

@@ -1,13 +1,14 @@
 /**
- * Retro redesign gallery, round 4 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
- * Chromium, checks it (the game frames first, then the review pages that show them), and writes the screenshots to screenshots/retro-redesign/round-4/: per game today | upgrade
+ * Retro redesign gallery, round 5 (mockups only): loads every page in docs/mockups/retro-redesign/ in headless
+ * Chromium, checks it (the game frames first, then the review pages that show them), and writes the screenshots to screenshots/retro-redesign/round-5/: per game today | upgrade
  * (390 × 844 each), the upgrade alone at 375 × 667 and 390 × 844, and its win and loss finish frames.
  *
  *   bun scripts/retro-redesign/shots.ts [page-substring …]
  *
  * For every page it fails on: a page error or console error, a request that leaves the folder (anything not file:),
  * DOM text under 10 px, text cut with "…" (the character, or text-overflow: ellipsis on an element whose text
- * overflows) and a horizontal overflow of the screen. Canvas text is game art; the pages draw it at 10 px or more
+ * overflows) and a horizontal overflow of the screen. Every play frame (not the finishes) must also report its play area's
+ * outer edges as window.__play = { l, r } (CSS px), and those margins must match: |l - (W - r)| <= 2 at both sizes. Canvas text is game art; the pages draw it at 10 px or more
  * (Retro.ptext clamps it).
  */
 import { chromium, type Page } from "playwright";
@@ -15,7 +16,7 @@ import { mkdirSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 const DIR = resolve("docs/mockups/retro-redesign");
-const OUT = resolve("screenshots/retro-redesign/round-4");
+const OUT = resolve("screenshots/retro-redesign/round-5");
 mkdirSync(OUT, { recursive: true });
 const SIZES: [number, number][] = [[375, 667], [390, 844]];
 const only = process.argv.slice(2);
@@ -23,7 +24,7 @@ const only = process.argv.slice(2);
 const pages = readdirSync(DIR).filter((f) => /^\d\d-.*\.html$/.test(f)).sort();
 const reviewPages = ["index.html", ...pages];
 
-type Kind = "phone" | "compare";
+type Kind = "phone" | "compare" | "closeup";
 type Shot = { file: string; query: string; name: string; kind: Kind };
 // Which frames to photograph: the play moment (frozen with ?t=) and each finish's moment.
 const MOMENTS: Record<string, { play: number; win: number; loss: number }> = {
@@ -49,6 +50,11 @@ for (const f of pages) {
   shots.push({ file: f, query: `phone=1&t=${m.play}`, name: `${id}-upgrade`, kind: "phone" });
   shots.push({ file: f, query: `phone=1&end=win&t=${m.win}`, name: `${id}-win`, kind: "phone" });
   shots.push({ file: f, query: `phone=1&end=loss&t=${m.loss}`, name: `${id}-loss`, kind: "phone" });
+}
+// Close-ups of the hero ship and cannon beside today's (Joe's round-5 ask): 780 × 420.
+for (const id of ["09-wavefront", "10-fission"]) {
+  if (only.length && !only.some((o) => id.includes(o))) continue;
+  shots.push({ file: `${id}.html`, query: "closeup=1", name: `${id}-closeup`, kind: "closeup" });
 }
 // One RUN BANKED frame for a win and one for a loss (every game's band is the same).
 if (!only.length || only.some((o) => "01-hover".includes(o))) {
@@ -80,7 +86,7 @@ async function audit(page: Page) {
 const browser = await chromium.launch();
 let fails = 0;
 for (const s of shots) {
-  const sizes: [number, number][] = s.kind === "compare" ? [[812, 880]] : /-(win|loss)$|run-banked/.test(s.name) ? [[390, 844]] : SIZES;
+  const sizes: [number, number][] = s.kind === "closeup" ? [[780, 420]] : s.kind === "compare" ? [[812, 880]] : /-(win|loss)$|run-banked/.test(s.name) ? [[390, 844]] : SIZES;
   for (const [w, h] of sizes) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     const errs: string[] = [];
@@ -91,7 +97,16 @@ for (const s of shots) {
     await page.waitForFunction(() => (window as unknown as { __ready?: boolean }).__ready === true, null, { timeout: 15000 });
     await page.waitForTimeout(s.kind === "compare" ? 500 : 150);
     const issues = [...errs, ...(await audit(page))];
-    const file = s.kind === "compare" || sizes.length === 1 ? `${s.name}.png` : `${s.name}-${w}x${h}.png`;
+    if (s.kind === "phone" && /-upgrade$/.test(s.name)) {
+      const play = await page.evaluate(() => (window as unknown as { __play?: { l: number; r: number } }).__play);
+      if (!play) issues.push("no window.__play: the page does not report its play area");
+      else {
+        const left = play.l, right = w - play.r;
+        console.log(`     centring ${s.name} ${w}x${h}: left ${left.toFixed(1)} px, right ${right.toFixed(1)} px`);
+        if (Math.abs(left - right) > 2) issues.push(`play area off centre: left ${left.toFixed(1)} px, right ${right.toFixed(1)} px`);
+      }
+    }
+    const file = s.kind !== "phone" || sizes.length === 1 ? `${s.name}.png` : `${s.name}-${w}x${h}.png`;
     await page.screenshot({ path: `${OUT}/${file}` });
     console.log(`${issues.length ? "FAIL" : "ok  "} ${file}${issues.length ? `\n   ${issues.join("\n   ")}` : ""}`);
     fails += issues.length ? 1 : 0;
