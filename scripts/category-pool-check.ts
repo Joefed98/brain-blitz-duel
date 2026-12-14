@@ -26,6 +26,8 @@ import type { PuzzleType } from "../src/lib/duel/types";
 import { REMOVED_PUZZLE_TYPES } from "../src/lib/duel/removedGames";
 
 const MIN_ACTIVE = 6;
+// Changed with Joe's approval, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign): Attention holds 4 until Common Ground and Three Cups land (Joe, 14 Dec 2026).
+const MIN_ACTIVE_EXCEPT: Record<string, number> = { attention: 4 };
 const failures: string[] = [];
 const fail = (message: string) => {
   failures.push(message);
@@ -38,8 +40,9 @@ const counts: string[] = [];
 for (const category of offered) {
   const active = typesInCategory(category);
   counts.push(`${category} ${active.length}`);
-  if (active.length < MIN_ACTIVE)
-    fail(`${category}: ${active.length} active games, the lobby needs at least ${MIN_ACTIVE}`);
+  const least = MIN_ACTIVE_EXCEPT[category] ?? MIN_ACTIVE;
+  if (active.length < least)
+    fail(`${category}: ${active.length} active games, the lobby needs at least ${least}`);
   for (const type of active)
     if (isRetired(type)) fail(`${category}: retired ${type} still counted as active`);
 }
@@ -73,8 +76,12 @@ for (const type of ["fences", "fillomino", "bridges"] as const) expect(type, "lo
 expect("kakuro", "number", false);
 // Bomb Defusal moved from Logic to Attention on 3 Nov 2026 (Joe's decision): Attention 7, Logic 14.
 expect("bomb", "attention", false);
+// Changed with Joe's approval, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign).
+expect("symscan", "attention", true);
+expect("countup", "attention", true);
 // Changed with Joe's approval, 13 Nov 2026: nine games retired (Number, Attention and Pattern lose one, one and two) and Minefield moved to Logic.
-const POOL: Record<string, number> = { word: 9, number: 8, speed: 6, attention: 6, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
+// Changed with Joe's approval, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign): Attention 6 → 4.
+const POOL: Record<string, number> = { word: 9, number: 8, speed: 6, attention: 4, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "homerun", "freekick", "racing", "freecell", "tripeaks", "fivehands", "pyramid", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
@@ -93,7 +100,7 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 if (ACTIVE_ARCADE_GAMES.length !== 32) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 32 (Full House and Muggins practice only since 1 Nov 2026, Golf Solitaire since 3 Nov 2026; Slice, Ringer, Swish and Flightpath retired and Minefield to Logic on 13 Nov 2026)`);
-if (ACTIVE_PUZZLE_TYPES.length !== 83) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 83`);
+if (ACTIVE_PUZZLE_TYPES.length !== 81) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 81`); // Changed with Joe's approval, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign)
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

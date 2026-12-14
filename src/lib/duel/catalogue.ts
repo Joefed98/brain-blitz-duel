@@ -96,6 +96,9 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "alleyroll",
   "bintoss",
   "bullseye",
+  // Joe's decision (14 Dec 2026, the Attention redesign): Eagle Eye and Tally out of the app with the rest.
+  "symscan",
+  "countup",
 ]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */

@@ -121,7 +121,8 @@ check(!/STAR_THRESHOLDS|function starsFor|function starsOf|function starTotal|fu
 check(PRACTICE_CHALLENGES.length === 261, `261 challenges (got ${PRACTICE_CHALLENGES.length})`);
 check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 217, "217 Classic challenges");
 // Changed with Joe's approval, 13 Nov 2026: the 22 Classic challenges on the nine retired games are hidden (217 → 195 live).
-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 195 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 195 Classic ones on live games are live; Hard and Expert wait");
+// Changed with Joe's approval, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign): the three Classic challenges on Eagle Eye and Tally are hidden (195 → 192 live; the request listed 189 in error).
+check(PRACTICE_CHALLENGES.filter(challengeLive).length === 192 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 192 Classic ones on live games are live; Hard and Expert wait");
 check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 30 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 14, "30 Hard and 14 Expert");
 const games = [...new Set(PRACTICE_CHALLENGES.map((c) => c.type))];
 // Changed with Joe's approval, 13 Nov 2026: retired games' challenges are kept hidden, not deleted (Joe's rule, 13 Nov), so the catalogue still covers the
