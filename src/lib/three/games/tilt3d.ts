@@ -29,9 +29,9 @@ import {
   PlaneGeometry,
   LatheGeometry,
   MirroredRepeatWrapping,
+  Float32BufferAttribute,
   DoubleSide,
   Matrix4,
-  NormalBlending,
   ShadowMaterial,
   Vector2,
   LinearSRGBColorSpace,
@@ -222,32 +222,25 @@ function tableTexture(): CanvasTexture | null {
 }
 
 /**
- * The lamp's pool on the table: a warm brightening round the board falling off to a deep shade at the table's far
- * reaches (the 2D table's vignette, stretched over the bigger table). `warm` is the inner glow (additive), else the shade.
+ * The table's plane with the lamp's pool in its vertex colours (one pass, no extra layer: software GL pays per pixel):
+ * a warm brightening round the board falling off to deep shade at the table's far reaches, an ellipse following the
+ * screen's shape (the 2D table's vignette, stretched over the bigger table).
  */
-function poolTexture(warm: boolean): CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const ctx = c.getContext("2d");
-  if (!ctx) return null;
-  const g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  if (warm) {
-    g.addColorStop(0, "rgba(255,196,128,0.24)");
-    g.addColorStop(0.4, "rgba(255,186,120,0.12)");
-    g.addColorStop(0.7, "rgba(255,186,120,0)");
-  } else {
-    g.addColorStop(0, "rgba(0,0,0,0)");
-    g.addColorStop(0.28, "rgba(0,0,0,0.04)");
-    g.addColorStop(0.5, "rgba(0,0,0,0.34)");
-    g.addColorStop(0.78, "rgba(0,0,0,0.74)");
-    g.addColorStop(1, "rgba(0,0,0,0.9)");
+function tableGeometry(): PlaneGeometry {
+  const g = new PlaneGeometry(W * TABLE_SPAN, H * TABLE_SPAN, 48, 48);
+  const pos = g.getAttribute("position");
+  const colours = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    // Distance from the board's centre in screen-shaped units (1 = the world's half-height).
+    const d = Math.hypot(pos.getX(i) / (H * 0.62), pos.getY(i) / (H * 0.78));
+    const shade = d < 0.45 ? 1 : Math.max(0.1, 1 - 0.9 * Math.min(1, (d - 0.45) / 1.05) ** 0.8);
+    const warm = Math.max(0, 1 - d / 0.95) * 0.22;
+    colours[i * 3] = shade * (1 + warm);
+    colours[i * 3 + 1] = shade * (1 + warm * 0.8);
+    colours[i * 3 + 2] = shade * (1 + warm * 0.5);
   }
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
-  const t = new CanvasTexture(c);
-  t.colorSpace = SRGBColorSpace;
-  return t;
+  g.setAttribute("color", new Float32BufferAttribute(colours, 3));
+  return g;
 }
 
 function blobTexture(inner = 4 / 32, alpha = 0.55): CanvasTexture | null {
@@ -395,22 +388,12 @@ class TiltView implements ThreeView<TiltState> {
     // bands above and below the disc at every lean, with the lamp's soft pool baked in round the board (round 3: the
     // screen never feels empty). Unlit, so the pool and the grain read the same on every tier.
     const tex = tableTexture();
-    const table = new Mesh(new PlaneGeometry(W * TABLE_SPAN, H * TABLE_SPAN), new MeshBasicMaterial({ color: tex ? 0xffffff : 0x2b1a10, map: tex, toneMapped: false }));
+    // Anisotropic filtering is cheap on a GPU and dear on software GL (the light tier samples on the CPU).
+    if (tex && host.software) tex.anisotropy = 1;
+    const table = new Mesh(tableGeometry(), new MeshBasicMaterial({ color: tex ? 0xffffff : 0x2b1a10, map: tex, vertexColors: true, toneMapped: false }));
     table.rotation.x = -Math.PI / 2;
     table.position.set(W / 2, -TABLE_DROP, H / 2);
     scene.add(table);
-    for (const warm of [false, true]) {
-      const map = poolTexture(warm);
-      if (!map) continue;
-      // The pool is centred under the board and as wide as the screen's height reaches, so the bands above and below
-      // the disc fall from the lamp's glow into shade.
-      const size = H * (warm ? 1.5 : 2.1);
-      const pool = new Mesh(new PlaneGeometry(size, size), new MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false, blending: warm ? AdditiveBlending : NormalBlending }));
-      pool.rotation.x = -Math.PI / 2;
-      pool.position.set(W / 2, -TABLE_DROP + (warm ? 0.3 : 0.2), H / 2);
-      pool.renderOrder = warm ? -2 : -3;
-      scene.add(pool);
-    }
     // The board's real shadow on the table (full tier: a shadow catcher over the wood, darkening only where the lamp is
     // blocked, so it moves and stretches as the board tips).
     if (host.renderer?.shadowMap.enabled) {
@@ -443,6 +426,7 @@ class TiltView implements ThreeView<TiltState> {
       // multiplier takes back what the lamp's warm light adds, so the lit face reads the 2D disc's own colour
       // (measured on the full tier: 2D (93, 47, 22) at the disc's lower left, 3D within a few levels of it).
       const map = strategyTexture("tilt-disc");
+      if (map && host.software) map.anisotropy = 1;
       // The light tier (software GL) draws the image unlit, exactly the 2D face: the disc is the largest surface, and
       // lighting it per pixel on the CPU cost ~10 fps.
       const mat = host.software
