@@ -866,6 +866,9 @@ const ENTRIES = {
   // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tents.md): the loss on the board (wrong tents ringed,
   // missing ones outlined). A library stand-in until Joe's file.
   "tents.campLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
+  // The mockup pass (14 Dec 2026, logic-redesign-tents.md): Undo and Reset in the dock, on Island Link's recordings.
+  "tents.undoStep": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/bridges.undo.mp3", volume: 0.4 },
+  "tents.resetCamp": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/bridges.reset.mp3", volume: 0.45 },
   // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-nonogram.md): Mosaic's line over its numbers, the
   // win's picture filling in colour and the loss's picture shown faintly. Library stand-ins until Joe's files.
   "nonogram.lineOver": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.45 },

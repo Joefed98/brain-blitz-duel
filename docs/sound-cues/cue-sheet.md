@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1019 | 1056 |
+| game event | 37 | 0 | 1020 | 1057 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 81 | 84 |
+| fail sting | 3 | 0 | 82 | 85 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1653 | 1857 |
+| **all** | 203 | 1 | 1655 | 1859 |
 
 ## Silent and placeholder cues
 
@@ -2013,6 +2013,8 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `tents.campLost` | The buzzer with the camp unfinished: wrong tents ringed red, the missing ones outlined [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.campLost` | 300 | fail sting | `tents.campLost` |
+| `tents.undoStep` | Undo (the mockup pass): the last tap taken back [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.undoStep` | 200 | game event | `tents.undoStep` |
+| `tents.resetCamp` | Reset (the mockup pass): every tent and grass mark cleared [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.resetCamp` | 300 | fail sting | `tents.resetCamp` |
 | `tents.pitch` | A tent is placed [logic.md] |  | 5–40 (per move) | recorded sound | `tents.pitch` | 240 | game event | `tents.pitch` |
 | `tents.grass` | A cell is marked as grass [logic.md] |  | 5–40 (per move) | recorded sound | `tents.grass` | 200 | game event | `tents.grass` |
 | `tents.clear` | A cell is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `tents.clear` | 200 | game event | `tents.clear` |
@@ -3890,6 +3892,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.signMet` | effects | `tents.signMet` | 388 |
 | `tents.lonely` | effects | `tents.lonely` | 188 |
 | `tents.campLost` | effects | `tents.campLost` | 188 |
+| `tents.undoStep` | effects | `tents.undoStep` | 138 |
+| `tents.resetCamp` | effects | `tents.resetCamp` | 388 |
 | `nonogram.lineOver` | effects | `nonogram.lineOver` | 138 |
 | `nonogram.pictureColour` | effects | `nonogram.pictureColour` | 1000 |
 | `nonogram.pictureLost` | effects | `nonogram.pictureLost` | 188 |

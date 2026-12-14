@@ -249,3 +249,103 @@
     animation: camp-out var(--jz-dur-reduced, 120ms) ease-out both !important;
   }
 }
+
+/* ------------------------------------------------------------------ the mockup pass (14 Dec 2026) */
+/* The finish's banner over the field's middle: the win's "Camp’s full" on gold, the buzzer's "Time" in the loss colour. */
+.camp-banner-wrap[data-camp-banner] {
+  position: absolute;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+[data-camp-banner] .camp-banner {
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  animation: camp-banner-in 250ms ease-out both;
+}
+[data-camp-banner] .camp-banner small {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.9;
+}
+[data-camp-banner="win"] .camp-banner {
+  background: linear-gradient(180deg, var(--camp-banner-hi), var(--camp-banner-lo));
+  color: var(--camp-sign-met-ink);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the banner's shadow) */
+  animation-delay: 900ms;
+}
+[data-camp-banner="loss"] .camp-banner {
+  border: 2px solid var(--jz-loss);
+  background: var(--camp-banner-night);
+  color: var(--jz-loss);
+  animation-delay: 600ms;
+}
+[data-camp-banner="loss"] .camp-banner small {
+  color: var(--camp-banner-loss-sub);
+}
+[data-camp-banner] {
+  --camp-sign-met-ink: #2a1d05; /* design-lint-ignore: game art (the win banner's ink) */
+  --camp-banner-hi: #fff3cf; /* design-lint-ignore: game art (the win's banner) */
+  --camp-banner-lo: #e2c07a; /* design-lint-ignore: game art */
+  --camp-banner-night: rgb(20 8 14 / 0.92); /* design-lint-ignore: game art (the loss's banner) */
+  --camp-banner-loss-sub: #ffd0d6; /* design-lint-ignore: game art */
+}
+@keyframes camp-banner-in {
+  0% { opacity: 0; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1); }
+}
+[data-camp-banner][data-reduced] .camp-banner {
+  animation: camp-out var(--jz-dur-reduced, 120ms) ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-camp-banner] .camp-banner {
+    animation: camp-out var(--jz-dur-reduced, 120ms) ease-out both !important;
+  }
+}
+
+/* The dock: Undo · the tent count · Reset, as the mockup's (the kit's secondary buttons). */
+[data-tents-dock] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+}
+[data-tents-dock] .camp-dock-btn {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  height: 50px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  box-shadow: var(--jz-elev-1);
+  color: var(--jz-text);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+[data-tents-dock] .camp-dock-btn:disabled {
+  opacity: 0.45;
+}
+[data-tents-dock] .camp-dock-count {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: center;
+  color: var(--jz-text-2);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}

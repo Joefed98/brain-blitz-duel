@@ -1,5 +1,6 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 import { useStageState } from "@/lib/duel/stageState";
 import {
@@ -18,6 +19,7 @@ import { playCorrect } from "@/lib/sound";
 import { useSolveFx } from "./logicFx";
 import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
+import { useGameKeys } from "@/lib/desktop";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useFrameFigure } from "@/components/frame/PuzzleFrame";
@@ -387,6 +389,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     new Array(size * height).fill(0),
   );
   const [finish, setFinish] = useState<CampFinish | null>(null);
+  /** The mockup pass: the finish's banner, portalled into the frame's region over the field (above the frame's own finish layer). */
+  const [banner, setBanner] = useState<{ host: HTMLElement; left: number; top: number; width: number; height: number } | null>(null);
   const submitted = useRef(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
   const arenaRef = useRef<HTMLDivElement | null>(null);
@@ -420,9 +424,19 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const encoded = encodeTents(tents);
   const solving = useSolveFx("tents", Boolean(data && tentsLayoutValid(data, tents)));
   const inFrame = useInFrame();
-  // The one big figure (the puzzle frame): tents pitched of the trees, shown once. Where the board leaves the slot no
-  // room, the count stays in the pill under the board.
-  const figureShown = useFrameFigure(data ? { label: "Tents", value: tents.length, of: data.trees.length } : null);
+  // The mockup pass: the count sits in the dock between Undo and Reset at every size, so no figure above the board.
+  useFrameFigure(null);
+  /** The boards before each change, for Undo (a Reset is one change, so it can be undone). */
+  const [history, setHistory] = useState<Mark[][]>([]);
+  const actions = useRef<{ undo: () => void; reset: () => void }>({ undo: () => {}, reset: () => {} });
+  // Desktop keys: Z or Backspace = Undo, R = Reset (as Island Link's).
+  useGameKeys((kind, key, event) => {
+    const used = key === "z" || key === "Backspace" || key === "r";
+    if (!used || kind !== "down" || event.repeat) return used;
+    if (key === "r") actions.current.reset();
+    else actions.current.undo();
+    return true;
+  });
 
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -454,6 +468,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const { data: deal, tents: mine, size: w, height: h } = finishRef.current;
       if (!root || !deal || (kind !== "win" && kind !== "loss")) return;
       const reduced = prefersReducedMotion();
+      const host = arena.closest<HTMLElement>("[data-game-region]");
+      const field = root.querySelector<HTMLElement>(".camp-dusk");
+      if (host && field) {
+        const h = host.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        setBanner({ host, left: f.left - h.left, top: f.top - h.top, width: f.width, height: f.height });
+      }
       if (kind === "win") {
         setFinish({ kind: "win", reduced });
         if (!reduced) {
@@ -512,8 +533,28 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     ];
     const lonelyNow = nextMark === 1 && !orthNeighbours(cell, size, height).some((n) => treeCells.has(n));
     fxQueue.current = { cell, next: nextMark, touching, metNow, lonely: lonelyNow };
+    setHistory((h) => [...h.slice(-199), marks]);
     setMarks((current) => current.map((mark, index) => (index === cell ? nextMark : mark)));
   };
+
+  const active = !locked && !submitted.current && !finish;
+  const canUndo = active && history.length > 0;
+  const canReset = active && marks.some((m) => m !== 0);
+  const undo = () => {
+    if (!canUndo) return;
+    soundCue("tents.undoStep");
+    gameFx("tap", document.querySelector("[data-tents-undo]"), { silent: true });
+    setMarks(history[history.length - 1]!);
+    setHistory((h) => h.slice(0, -1));
+  };
+  const reset = () => {
+    if (!canReset) return;
+    soundCue("tents.resetCamp");
+    gameFx("tap", document.querySelector("[data-tents-reset]"), { silent: true });
+    setHistory((h) => [...h.slice(-199), marks]);
+    setMarks(marks.map(() => 0 as Mark));
+  };
+  actions.current = { undo, reset };
 
   return (
     <div data-logic-stage="tents" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
@@ -544,10 +585,45 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             {lonelyTents === 1 ? "A tent has no tree beside it" : `${lonelyTents} tents have no tree beside them`}
           </p>
         ) : null}
-        {inFrame && !figureShown ? (
-          <HudPills testId="tents" className="logic-hud-pills" items={[{ id: "tents", label: "Tents", value: `${tents.length} / ${data.trees.length}` }]} />
-        ) : null}
       </div>
+      {banner && finish
+        ? createPortal(
+            <div
+              className="camp-banner-wrap"
+              data-camp-banner={finish.kind}
+              data-reduced={finish.reduced ? "" : undefined}
+              role="status"
+              style={{ left: banner.left, top: banner.top, width: banner.width, height: banner.height }}
+            >
+              <span className="camp-banner">
+                {finish.kind === "win" ? "Camp’s full" : "Time"}
+                <small>{finish.kind === "win" ? `${tents.length} tents, every tree paired` : "missing tents outlined"}</small>
+              </span>
+            </div>,
+            banner.host,
+          )
+        : null}
+      {inFrame ? (
+        <div data-game-controls="actions" data-tents-dock="" className="camp-dock shrink-0">
+          <button type="button" className="camp-dock-btn" data-tents-undo="" disabled={!canUndo} onClick={undo}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+            </svg>
+            Undo
+          </button>
+          <span className="camp-dock-count" data-testid="tents-count" aria-live="polite">
+            Tents {tents.length} / {data.trees.length}
+          </span>
+          <button type="button" className="camp-dock-btn" data-tents-reset="" disabled={!canReset} onClick={reset}>
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+              <path d="M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Reset
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
