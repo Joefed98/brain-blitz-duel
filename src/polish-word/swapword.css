@@ -26,3 +26,6 @@
 [data-word-polish="swapword"] [data-sw-tile] { --wa-shadow: 0 4px 0 color-mix(in oklab, var(--jz-text-3) 55%, black), 0 6px 4px rgb(0 0 0 / 0.3); }
 [data-word-polish="swapword"] [data-sw-tile][data-wa-tone="gold"] { --wa-shadow: 0 4px 0 color-mix(in oklab, var(--jz-gold) 55%, black), 0 6px 4px rgb(0 0 0 / 0.3); }
 [data-word-polish="swapword"] [data-sw-tile][data-wa-tone="teal"] { --wa-shadow: 0 4px 0 color-mix(in oklab, var(--jz-game-teal) 55%, black), 0 6px 4px rgb(0 0 0 / 0.3); }
+
+/* Joe's Word gallery, round 3: the key under the board in plain 15 px words. */
+[data-sw-key] { font-size: 15px; }

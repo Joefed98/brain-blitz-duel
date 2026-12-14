@@ -306,10 +306,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   useFrameFigure(
     data
       ? {
-          label: "Swaps",
+          // The figure row (Joe's Word gallery, round 3): swaps used of the limit at the left, par big on the right.
+          layout: "row" as const,
           value: swaps.length,
           of: maxSwaps,
-          ...(parOn ? { unit: `par ${data.minSwaps}` } : {}),
+          unit: "swaps",
+          ...(parOn ? { side: [{ kind: "big" as const, label: "par", value: data.minSwaps }] } : {}),
           ...(left <= 3 ? { tone: "warn" as const } : left <= 6 ? { tone: "caution" as const } : {}),
         }
       : null,
@@ -457,10 +459,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
         />
       </div>
       {/* Batch W: the key doubles as the live summary, each colour's count from the marks the board shows. */}
-      <div data-live-summary="swapword" className="flex h-8 w-full shrink-0 items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="bw-lift h-3 w-3 rounded-sm" style={{ background: SW_GOLD }} /><b className="inline-block w-[2ch] text-right text-[13px] tabular-nums text-foreground">{counts ? counts[2] : "\u00a0"}</b>in place</span>
-        <span className="flex items-center gap-1"><span className="bw-lift h-3 w-3 rounded-sm" style={{ background: SW_TEAL }} /><b className="inline-block w-[2ch] text-right text-[13px] tabular-nums text-foreground">{counts ? counts[1] : "\u00a0"}</b>elsewhere</span>
-        <span className="flex items-center gap-1"><span className="bw-lift h-3 w-3 rounded-sm" style={{ background: "var(--puzzle-given)" }} /><b className="inline-block w-[2ch] text-right text-[13px] tabular-nums text-foreground">{counts ? counts[0] : "\u00a0"}</b>neither</span>
+      {/* Joe's Word gallery, round 3: the key in plain 15 px words, coloured squares before each count. */}
+      <div data-live-summary="swapword" data-sw-key="" className="flex h-8 w-full shrink-0 items-center justify-center gap-4 font-bold text-muted-foreground">
+        <span className="flex items-center gap-1"><span data-sw-key-swatch="" className="bw-lift h-3.5 w-3.5 rounded-sm" style={{ background: SW_GOLD }} /><b className="inline-block text-right tabular-nums">{counts ? counts[2] : "\u00a0"}</b>in place</span>
+        <span className="flex items-center gap-1"><span data-sw-key-swatch="" className="bw-lift h-3.5 w-3.5 rounded-sm" style={{ background: SW_TEAL }} /><b className="inline-block text-right tabular-nums">{counts ? counts[1] : "\u00a0"}</b>elsewhere</span>
+        <span className="flex items-center gap-1"><span data-sw-key-swatch="" className="bw-lift h-3.5 w-3.5 rounded-sm" style={{ background: "var(--puzzle-given)" }} /><b className="inline-block text-right tabular-nums">{counts ? counts[0] : "\u00a0"}</b>neither</span>
       </div>
       {drag ? (
         <div
