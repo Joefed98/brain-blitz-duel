@@ -306,6 +306,7 @@ await section("speed against the grader", async () => {
   const { KITS } = await import("./puzzle-fairness/kits");
   const { SKILLS, hashText, makeRng } = await import("./puzzle-fairness/kit");
   const { asPhoneSends } = await import("./standard-lib");
+  const { pairPreviewMs } = await import("../src/lib/duel/attentionRedesign");
   let proved = 0;
   // Lightbender's and Lookout's answers carry their own times (each shot, each word found), so their speed is judged on
   // those, not on the clock the grade is given: their rule tables are proved in practice-goals-check section 3.
@@ -322,9 +323,12 @@ await section("speed against the grader", async () => {
       const steps = asPhoneSends(puzzle, play.steps);
       const last = steps[steps.length - 1];
       if (!last) continue;
-      const at = gradeAnswer(puzzle, last.answer, limit - c.goal.withinS * 1000);
+      // Changed with Joe's approval, 14 Dec 2026 (option a): a stamp whose clock runs through a preview (Matchmaker's
+      // pairRev 5, 3 s) moves the speed part's full-by that much later; the goal's own number stays as the player reads it.
+      const within = c.goal.withinS + pairPreviewMs(puzzle) / 1000;
+      const at = gradeAnswer(puzzle, last.answer, limit - within * 1000);
       if (!at.isCorrect) continue;
-      const late = gradeAnswer(puzzle, last.answer, limit - (c.goal.withinS + 2) * 1000);
+      const late = gradeAnswer(puzzle, last.answer, limit - (within + 2) * 1000);
       const sp = (g: any) => Number(g.extra?.parts?.speed ?? -1);
       check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
       check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);

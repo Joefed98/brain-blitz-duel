@@ -34,7 +34,7 @@ import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { GAME_LEVELS, levelsOf } from "../src/lib/levels/gameLevels";
-import { BOMB_LEVELS, MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS, SCAN_MINUTE_MS } from "../src/lib/levels/attentionLevels.data";
+import { BOMB_LEVELS, MAZE_LEVELS, MAZE_LEVELS_GATES, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS, SCAN_MINUTE_MS } from "../src/lib/levels/attentionLevels.data";
 import { MAX_ROUND_CLOCK_MS, puzzleLevel, type Level } from "../src/lib/levels/levels";
 import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import * as P from "../src/lib/duel/attentionPalette.data";
@@ -60,12 +60,17 @@ import { personBombTries, personMazeSeconds } from "./attention-levels-lib";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData, PuzzleData, PuzzleType, SpotPuzzleData, SymbolScanPuzzleData } from "../src/lib/duel/types";
+import { pinPreAttentionRedesign } from "../src/lib/duel/attentionRedesign";
+
+// Changed with Joe's approval, 14 Dec 2026 (the Attention redesign): this check proves the deals before the redesign.
+pinPreAttentionRedesign(true);
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = Array.from({ length: FULL ? 40 : 10 }, (_, i) => 7_100 + i * 13);
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const;
 const OFF = ["easy", "hard", "expert"] as const;
-const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
+// Changed with Joe's approval, 14 Dec 2026 (the Attention redesign): the registry names mazeRev 7's gated rows.
+const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS_GATES, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
 
 const failures: string[] = [];
 let passes = 0;

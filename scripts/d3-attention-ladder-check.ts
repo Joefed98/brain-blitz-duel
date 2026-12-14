@@ -45,6 +45,10 @@ import { limitsRun } from "./d3-attention-proof";
 import { measure, type D3Game } from "./d3-ladder-lib";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData, PuzzleData, SpotPuzzleData } from "../src/lib/duel/types";
+import { pinPreAttentionRedesign } from "../src/lib/duel/attentionRedesign";
+
+// Changed with Joe's approval, 14 Dec 2026 (the Attention redesign): this check proves the deals before the redesign.
+pinPreAttentionRedesign(true);
 
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const satisfies readonly D3Game[];
 const OFF = ["easy", "hard", "expert"] as const;

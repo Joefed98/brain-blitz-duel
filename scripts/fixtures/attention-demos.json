@@ -430,1081 +430,107 @@
    "game_type": "spotdiff",
    "puzzle": {
     "type": "spotdiff",
-    "top": [
-     {
-      "cell": 0,
-      "kind": "arrow",
-      "colour": "RED"
-     },
-     {
-      "cell": 1,
-      "kind": "triangle",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 2,
-      "kind": "triangle",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 3,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 4,
-      "kind": "star",
-      "colour": "PURPLE"
-     },
-     {
-      "cell": 5,
-      "kind": "arrow",
-      "colour": "PINK"
-     },
-     {
-      "cell": 6,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 7,
-      "kind": "circle",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 8,
-      "kind": "hexagon",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 9,
-      "kind": "star",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 10,
-      "kind": "star",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 11,
-      "kind": "triangle",
-      "colour": "ORANGE",
-      "rot": 90
-     },
-     {
-      "cell": 12,
-      "kind": "triangle",
-      "colour": "RED"
-     },
-     {
-      "cell": 13,
-      "kind": "hexagon",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 14,
-      "kind": "arrow",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 15,
-      "kind": "circle",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 16,
-      "kind": "star",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 17,
-      "kind": "arrow",
-      "colour": "BROWN",
-      "rot": 90
-     },
-     {
-      "cell": 18,
-      "kind": "hexagon",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 19,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 20,
-      "kind": "arrow",
-      "colour": "PINK",
-      "rot": 90
-     },
-     {
-      "cell": 21,
-      "kind": "hexagon",
-      "colour": "PINK"
-     },
-     {
-      "cell": 22,
-      "kind": "star",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 23,
-      "kind": "hexagon",
-      "colour": "RED"
-     },
-     {
-      "cell": 24,
-      "kind": "triangle",
-      "colour": "RED"
-     },
-     {
-      "cell": 25,
-      "kind": "star",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 26,
-      "kind": "triangle",
-      "colour": "BROWN",
-      "rot": 90
-     },
-     {
-      "cell": 27,
-      "kind": "star",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 28,
-      "kind": "hexagon",
-      "colour": "RED"
-     },
-     {
-      "cell": 29,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 30,
-      "kind": "arrow",
-      "colour": "RED",
-      "rot": 90
-     },
-     {
-      "cell": 31,
-      "kind": "square",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 32,
-      "kind": "star",
-      "colour": "RED"
-     },
-     {
-      "cell": 33,
-      "kind": "circle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 34,
-      "kind": "arrow",
-      "colour": "PURPLE"
-     },
-     {
-      "cell": 35,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 36,
-      "kind": "star",
-      "colour": "PINK"
-     },
-     {
-      "cell": 37,
-      "kind": "hexagon",
-      "colour": "RED"
-     },
-     {
-      "cell": 38,
-      "kind": "star",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 39,
-      "kind": "star",
-      "colour": "PINK"
-     },
-     {
-      "cell": 40,
-      "kind": "square",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 41,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 42,
-      "kind": "circle",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 43,
-      "kind": "arrow",
-      "colour": "PINK"
-     },
-     {
-      "cell": 44,
-      "kind": "hexagon",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 45,
-      "kind": "star",
-      "colour": "RED"
-     },
-     {
-      "cell": 46,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 47,
-      "kind": "triangle",
-      "colour": "PINK"
-     }
-    ],
-    "bottom": [
-     {
-      "cell": 0,
-      "kind": "arrow",
-      "colour": "RED"
-     },
-     {
-      "cell": 1,
-      "kind": "triangle",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 2,
-      "kind": "arrow",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 3,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 4,
-      "kind": "star",
-      "colour": "PURPLE"
-     },
-     {
-      "cell": 5,
-      "kind": "arrow",
-      "colour": "PINK"
-     },
-     {
-      "cell": 6,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 7,
-      "kind": "hexagon",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 8,
-      "kind": "hexagon",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 9,
-      "kind": "star",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 10,
-      "kind": "star",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 11,
-      "kind": "triangle",
-      "colour": "ORANGE",
-      "rot": 90
-     },
-     {
-      "cell": 12,
-      "kind": "triangle",
-      "colour": "RED"
-     },
-     {
-      "cell": 13,
-      "kind": "hexagon",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 14,
-      "kind": "arrow",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 15,
-      "kind": "circle",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 16,
-      "kind": "star",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 17,
-      "kind": "arrow",
-      "colour": "BROWN",
-      "rot": 90
-     },
-     {
-      "cell": 18,
-      "kind": "hexagon",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 19,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 20,
-      "kind": "arrow",
-      "colour": "PINK",
-      "rot": 90
-     },
-     {
-      "cell": 21,
-      "kind": "hexagon",
-      "colour": "PINK"
-     },
-     {
-      "cell": 22,
-      "kind": "star",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 23,
-      "kind": "hexagon",
-      "colour": "RED"
-     },
-     {
-      "cell": 24,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 25,
-      "kind": "star",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 26,
-      "kind": "triangle",
-      "colour": "BROWN",
-      "rot": 90
-     },
-     {
-      "cell": 27,
-      "kind": "star",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 28,
-      "kind": "hexagon",
-      "colour": "RED"
-     },
-     {
-      "cell": 29,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 30,
-      "kind": "arrow",
-      "colour": "RED",
-      "rot": 90
-     },
-     {
-      "cell": 31,
-      "kind": "square",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 32,
-      "kind": "star",
-      "colour": "RED"
-     },
-     {
-      "cell": 33,
-      "kind": "circle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 34,
-      "kind": "arrow",
-      "colour": "PURPLE",
-      "flip": true
-     },
-     {
-      "cell": 35,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 36,
-      "kind": "square",
-      "colour": "PINK"
-     },
-     {
-      "cell": 37,
-      "kind": "hexagon",
-      "colour": "RED"
-     },
-     {
-      "cell": 38,
-      "kind": "square",
-      "colour": "ORANGE"
-     },
-     {
-      "cell": 39,
-      "kind": "star",
-      "colour": "PINK"
-     },
-     {
-      "cell": 40,
-      "kind": "square",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 41,
-      "kind": "circle",
-      "colour": "BROWN"
-     },
-     {
-      "cell": 42,
-      "kind": "circle",
-      "colour": "GREEN"
-     },
-     {
-      "cell": 43,
-      "kind": "arrow",
-      "colour": "PINK"
-     },
-     {
-      "cell": 44,
-      "kind": "hexagon",
-      "colour": "BLUE"
-     },
-     {
-      "cell": 45,
-      "kind": "star",
-      "colour": "RED"
-     },
-     {
-      "cell": 46,
-      "kind": "triangle",
-      "colour": "PINK"
-     },
-     {
-      "cell": 47,
-      "kind": "triangle",
-      "colour": "PINK"
-     }
-    ],
+    "top": [],
+    "bottom": [],
     "reef": {
-     "top": [
-      {
-       "cell": 0,
-       "kind": "circle",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 1,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 2,
-       "kind": "arrow",
-       "colour": "RED",
-       "rot": 90
-      },
-      {
-       "cell": 3,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 4,
-       "kind": "circle",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 5,
-       "kind": "triangle",
-       "colour": "PINK",
-       "rot": 90
-      },
-      {
-       "cell": 6,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 7,
-       "kind": "hexagon",
-       "colour": "RED"
-      },
-      {
-       "cell": 8,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 9,
-       "kind": "hexagon",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 10,
-       "kind": "circle",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 11,
-       "kind": "arrow",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 12,
-       "kind": "star",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 13,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 14,
-       "kind": "triangle",
-       "colour": "RED",
-       "rot": 90
-      },
-      {
-       "cell": 15,
-       "kind": "circle",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 16,
-       "kind": "triangle",
-       "colour": "RED",
-       "rot": 90
-      },
-      {
-       "cell": 17,
-       "kind": "circle",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 18,
-       "kind": "hexagon",
-       "colour": "ORANGE"
-      },
-      {
-       "cell": 19,
-       "kind": "arrow",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 20,
-       "kind": "square",
-       "colour": "RED"
-      },
-      {
-       "cell": 21,
-       "kind": "star",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 22,
-       "kind": "square",
-       "colour": "RED"
-      },
-      {
-       "cell": 23,
-       "kind": "triangle",
-       "colour": "PINK"
-      },
-      {
-       "cell": 24,
-       "kind": "hexagon",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 25,
-       "kind": "arrow",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 26,
-       "kind": "triangle",
-       "colour": "ORANGE",
-       "rot": 90
-      },
-      {
-       "cell": 27,
-       "kind": "hexagon",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 28,
-       "kind": "triangle",
-       "colour": "ORANGE",
-       "rot": 90
-      },
-      {
-       "cell": 29,
-       "kind": "arrow",
-       "colour": "GREEN",
-       "rot": 90
-      },
-      {
-       "cell": 30,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 31,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 32,
-       "kind": "arrow",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 33,
-       "kind": "arrow",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 34,
-       "kind": "circle",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 35,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 36,
-       "kind": "hexagon",
-       "colour": "RED"
-      },
-      {
-       "cell": 37,
-       "kind": "square",
-       "colour": "PINK"
-      },
-      {
-       "cell": 38,
-       "kind": "hexagon",
-       "colour": "RED"
-      },
-      {
-       "cell": 39,
-       "kind": "circle",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 40,
-       "kind": "hexagon",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 41,
-       "kind": "circle",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 42,
-       "kind": "hexagon",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 43,
-       "kind": "hexagon",
-       "colour": "PINK"
-      },
-      {
-       "cell": 44,
-       "kind": "triangle",
-       "colour": "PINK"
-      },
-      {
-       "cell": 45,
-       "kind": "triangle",
-       "colour": "PINK"
-      },
-      {
-       "cell": 46,
-       "kind": "square",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 47,
-       "kind": "square",
-       "colour": "BROWN"
-      }
-     ],
-     "bottom": [
-      {
-       "cell": 0,
-       "kind": "circle",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 1,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 2,
-       "kind": "arrow",
-       "colour": "RED",
-       "rot": 90
-      },
-      {
-       "cell": 3,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 4,
-       "kind": "circle",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 5,
-       "kind": "triangle",
-       "colour": "PINK",
-       "rot": 90
-      },
-      {
-       "cell": 6,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 7,
-       "kind": "hexagon",
-       "colour": "RED"
-      },
-      {
-       "cell": 8,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 9,
-       "kind": "hexagon",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 10,
-       "kind": "circle",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 11,
-       "kind": "arrow",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 12,
-       "kind": "star",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 13,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 14,
-       "kind": "arrow",
-       "colour": "RED",
-       "rot": 90
-      },
-      {
-       "cell": 15,
-       "kind": "circle",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 16,
-       "kind": "arrow",
-       "colour": "RED",
-       "rot": 90
-      },
-      {
-       "cell": 17,
-       "kind": "circle",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 18,
-       "kind": "hexagon",
-       "colour": "ORANGE"
-      },
-      {
-       "cell": 19,
-       "kind": "arrow",
-       "colour": "PURPLE",
-       "small": true
-      },
-      {
-       "cell": 20,
-       "kind": "square",
-       "colour": "RED"
-      },
-      {
-       "cell": 21,
-       "kind": "star",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 22,
-       "kind": "square",
-       "colour": "RED"
-      },
-      {
-       "cell": 23,
-       "kind": "triangle",
-       "colour": "PINK"
-      },
-      {
-       "cell": 24,
-       "kind": "hexagon",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 25,
-       "kind": "arrow",
-       "colour": "BROWN"
-      },
-      {
-       "cell": 26,
-       "kind": "triangle",
-       "colour": "ORANGE",
-       "rot": 90
-      },
-      {
-       "cell": 27,
-       "kind": "hexagon",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 28,
-       "kind": "triangle",
-       "colour": "ORANGE",
-       "rot": 90
-      },
-      {
-       "cell": 29,
-       "kind": "triangle",
-       "colour": "GREEN",
-       "rot": 90
-      },
-      {
-       "cell": 30,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 31,
-       "kind": "triangle",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 32,
-       "kind": "arrow",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 33,
-       "kind": "arrow",
-       "colour": "PURPLE",
-       "rot": 90
-      },
-      {
-       "cell": 34,
-       "kind": "circle",
-       "colour": "RED"
-      },
-      {
-       "cell": 35,
-       "kind": "square",
-       "colour": "PURPLE"
-      },
-      {
-       "cell": 36,
-       "kind": "hexagon",
-       "colour": "RED"
-      },
-      {
-       "cell": 37,
-       "kind": "square",
-       "colour": "PINK"
-      },
-      {
-       "cell": 38,
-       "kind": "hexagon",
-       "colour": "RED"
-      },
-      {
-       "cell": 39,
-       "kind": "circle",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 40,
-       "kind": "hexagon",
-       "colour": "GREEN"
-      },
-      {
-       "cell": 41,
-       "kind": "circle",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 42,
-       "kind": "hexagon",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 43,
-       "kind": "hexagon",
-       "colour": "PINK"
-      },
-      {
-       "cell": 44,
-       "kind": "triangle",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 45,
-       "kind": "triangle",
-       "colour": "PINK"
-      },
-      {
-       "cell": 46,
-       "kind": "square",
-       "colour": "BLUE"
-      },
-      {
-       "cell": 47,
-       "kind": "square",
-       "colour": "BROWN"
-      }
-     ]
+     "top": [],
+     "bottom": []
     },
-    "spotRev": 4,
+    "spotRev": 5,
     "timeLimitMs": 60000,
     "speedPar": 1,
-    "puzzleScoreRev": 3
+    "puzzleScoreRev": 3,
+    "painted": [
+     {
+      "scene": "camp",
+      "changes": [
+       "moon",
+       "mushroom",
+       "rabbit",
+       "flap",
+       "kettle",
+       "bat"
+      ]
+     },
+     {
+      "scene": "market",
+      "changes": [
+       "sign",
+       "basket",
+       "moon",
+       "bulb",
+       "apples",
+       "shoot",
+       "barrel"
+      ],
+      "hidden": "bulb"
+     }
+    ]
    },
    "input_log": {
     "actions": [
      {
-      "t": 1654,
+      "t": 1549,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.321,
-        "y": 0.416
+        "x": 0.778,
+        "y": 0.188
        }
       }
      },
      {
-      "t": 2408,
+      "t": 2295,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.917,
-        "y": 0.169
+        "x": 0.855,
+        "y": 0.401
        }
       }
      },
      {
-      "t": 3172,
+      "t": 3081,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.798,
-        "y": 0.416
+        "x": 0.121,
+        "y": 0.43
        }
       }
      },
      {
-      "t": 3956,
+      "t": 3847,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.083,
-        "y": 0.354
+        "x": 0.382,
+        "y": 0.356
        }
       }
      },
      {
-      "t": 4713,
+      "t": 4607,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.56,
-        "y": 0.416
+        "x": 0.618,
+        "y": 0.356
        }
       }
      },
      {
-      "t": 5453,
+      "t": 5382,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.321,
-        "y": 0.169
+        "x": 0.097,
+        "y": 0.197
        }
       }
      },
      {
-      "t": 6212,
+      "t": 6148,
       "action": "tap",
       "args": {
        "at": {
@@ -1514,85 +540,94 @@
       }
      },
      {
-      "t": 7437,
+      "t": 7382,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.56,
-        "y": 0.477
+        "x": 0.737,
+        "y": 0.308
        }
       }
      },
      {
-      "t": 8187,
+      "t": 8184,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.083,
-        "y": 0.292
+        "x": 0.334,
+        "y": 0.43
        }
       }
      },
      {
-      "t": 8937,
+      "t": 8982,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.798,
-        "y": 0.231
+        "x": 0.855,
+        "y": 0.173
        }
       }
      },
      {
-      "t": 9687,
+      "t": 9784,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.679,
-        "y": 0.354
+        "x": 0.472,
+        "y": 0.372
        }
       }
      },
      {
-      "t": 10453,
+      "t": 10583,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.917,
-        "y": 0.416
+        "x": 0.31,
+        "y": 0.18
        }
       }
      },
      {
-      "t": 11186,
+      "t": 11347,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.321,
-        "y": 0.416
+        "x": 0.86,
+        "y": 0.421
        }
       }
      },
      {
-      "t": 11938,
+      "t": 12123,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.44,
-        "y": 0.292
+        "x": 0.589,
+        "y": 0.2
        }
       }
      }
     ],
     "w": 382,
-    "h": 738,
+    "h": 740,
     "verdicts": [],
     "layout": 3,
+    "frame": {
+     "attrs": {
+      "data-category": "attention",
+      "data-puzzle-surface": "spotdiff",
+      "data-puzzle-screen": "",
+      "data-puzzle-play": "",
+      "data-particle-shape": "disc"
+     }
+    },
     "joystick": false,
-    "presentation": "nov15-attention-overhaul"
+    "presentation": "dec14-attention-redesign"
    },
-   "answer": "34,7,38,24,36,2|44,16,14,29,39,34,19\u001etl1:[[0,0,0,\"|\"],[1595,0,1,\"34\"],[800,2,1,\",7\"],[700,4,1,\",38\"],[800,7,1,\",24\"],[800,10,1,\",36\"],[700,13,1,\",2\"],[2000,16,0,\"44\"],[700,18,0,\",16\"],[800,21,0,\",14\"],[700,24,0,\",29\"],[800,27,0,\",39\"],[700,30,0,\",34\"],[800,33,0,\",19\"]]",
-   "msRemaining": 48047,
+   "answer": "35,217,222,167,172,21|135,226,17,189,25,237,51\u001etl1:[[0,0,0,\"|\"],[1495,0,1,\"35\"],[700,2,1,\",217\"],[800,6,1,\",222\"],[800,10,1,\",167\"],[800,14,1,\",172\"],[700,18,1,\",21\"],[2000,22,0,\"135\"],[800,25,0,\",226\"],[800,29,0,\",17\"],[800,32,0,\",189\"],[800,36,0,\",25\"],[800,39,0,\",237\"],[800,43,0,\",51\"]]",
+   "msRemaining": 47867,
    "score": 200,
    "isCorrect": true
   },
@@ -4520,8 +3555,8 @@
      8,
      6,
      10,
-     9,
-     2,
+     11,
+     10,
      14,
      10,
      13,
@@ -4698,7 +3733,7 @@
      12,
      6,
      9,
-     1,
+     5,
      6,
      14,
      9,
@@ -4717,7 +3752,7 @@
      13,
      3,
      10,
-     12,
+     13,
      5,
      5,
      6,
@@ -4750,7 +3785,7 @@
      4,
      1,
      3,
-     9,
+     13,
      2,
      12,
      5,
@@ -4769,7 +3804,7 @@
      15,
      8,
      6,
-     10,
+     11,
      14,
      9,
      5,
@@ -4804,17 +3839,31 @@
     ],
     "start": 0,
     "exit": 436,
-    "mazeRev": 5,
+    "mazeRev": 7,
     "cols": 19,
     "rows": 23,
     "speedPar": 1,
     "puzzleScoreRev": 3,
-    "par": 120
+    "par": 120,
+    "gates": [
+     {
+      "cell": 137,
+      "offsetMs": 229
+     },
+     {
+      "cell": 349,
+      "offsetMs": 1562
+     },
+     {
+      "cell": 392,
+      "offsetMs": 2896
+     }
+    ]
    },
    "input_log": {
     "actions": [
      {
-      "t": 1613,
+      "t": 1461,
       "action": "tap",
       "args": {
        "at": {
@@ -4824,7 +3873,7 @@
       }
      },
      {
-      "t": 1776,
+      "t": 1645,
       "action": "tap",
       "args": {
        "at": {
@@ -4834,7 +3883,7 @@
       }
      },
      {
-      "t": 1943,
+      "t": 1825,
       "action": "tap",
       "args": {
        "at": {
@@ -4844,7 +3893,7 @@
       }
      },
      {
-      "t": 2094,
+      "t": 2010,
       "action": "tap",
       "args": {
        "at": {
@@ -4854,7 +3903,7 @@
       }
      },
      {
-      "t": 2260,
+      "t": 2176,
       "action": "tap",
       "args": {
        "at": {
@@ -4864,7 +3913,7 @@
       }
      },
      {
-      "t": 2409,
+      "t": 2358,
       "action": "tap",
       "args": {
        "at": {
@@ -4874,7 +3923,7 @@
       }
      },
      {
-      "t": 2560,
+      "t": 2545,
       "action": "tap",
       "args": {
        "at": {
@@ -4884,7 +3933,7 @@
       }
      },
      {
-      "t": 2727,
+      "t": 2728,
       "action": "tap",
       "args": {
        "at": {
@@ -4894,7 +3943,7 @@
       }
      },
      {
-      "t": 2877,
+      "t": 2911,
       "action": "tap",
       "args": {
        "at": {
@@ -4904,7 +3953,7 @@
       }
      },
      {
-      "t": 3044,
+      "t": 3076,
       "action": "tap",
       "args": {
        "at": {
@@ -4914,7 +3963,7 @@
       }
      },
      {
-      "t": 3193,
+      "t": 3274,
       "action": "tap",
       "args": {
        "at": {
@@ -4924,7 +3973,7 @@
       }
      },
      {
-      "t": 3360,
+      "t": 3459,
       "action": "tap",
       "args": {
        "at": {
@@ -4934,7 +3983,7 @@
       }
      },
      {
-      "t": 3509,
+      "t": 3640,
       "action": "tap",
       "args": {
        "at": {
@@ -4944,7 +3993,7 @@
       }
      },
      {
-      "t": 3660,
+      "t": 3825,
       "action": "tap",
       "args": {
        "at": {
@@ -4954,7 +4003,7 @@
       }
      },
      {
-      "t": 3812,
+      "t": 3996,
       "action": "tap",
       "args": {
        "at": {
@@ -4964,7 +4013,7 @@
       }
      },
      {
-      "t": 3977,
+      "t": 4175,
       "action": "tap",
       "args": {
        "at": {
@@ -4974,7 +4023,7 @@
       }
      },
      {
-      "t": 4144,
+      "t": 4375,
       "action": "tap",
       "args": {
        "at": {
@@ -4984,7 +4033,7 @@
       }
      },
      {
-      "t": 4293,
+      "t": 4561,
       "action": "tap",
       "args": {
        "at": {
@@ -4994,31 +4043,11 @@
       }
      },
      {
-      "t": 4444,
+      "t": 4724,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.581,
-        "y": 0.949
-       }
-      }
-     },
-     {
-      "t": 4592,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.581,
-        "y": 0.949
-       }
-      }
-     },
-     {
-      "t": 4744,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.743,
         "y": 0.949
        }
       }
@@ -5028,13 +4057,33 @@
       "action": "tap",
       "args": {
        "at": {
+        "x": 0.581,
+        "y": 0.949
+       }
+      }
+     },
+     {
+      "t": 5075,
+      "action": "tap",
+      "args": {
+       "at": {
         "x": 0.743,
         "y": 0.949
        }
       }
      },
      {
-      "t": 5066,
+      "t": 5257,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.743,
+        "y": 0.949
+       }
+      }
+     },
+     {
+      "t": 5443,
       "action": "tap",
       "args": {
        "at": {
@@ -5044,7 +4093,7 @@
       }
      },
      {
-      "t": 5226,
+      "t": 5625,
       "action": "tap",
       "args": {
        "at": {
@@ -5054,7 +4103,7 @@
       }
      },
      {
-      "t": 5379,
+      "t": 8115,
       "action": "tap",
       "args": {
        "at": {
@@ -5064,7 +4113,7 @@
       }
      },
      {
-      "t": 5544,
+      "t": 8294,
       "action": "tap",
       "args": {
        "at": {
@@ -5074,7 +4123,7 @@
       }
      },
      {
-      "t": 5710,
+      "t": 8476,
       "action": "tap",
       "args": {
        "at": {
@@ -5084,7 +4133,7 @@
       }
      },
      {
-      "t": 5860,
+      "t": 8658,
       "action": "tap",
       "args": {
        "at": {
@@ -5094,7 +4143,7 @@
       }
      },
      {
-      "t": 6009,
+      "t": 8857,
       "action": "tap",
       "args": {
        "at": {
@@ -5104,7 +4153,7 @@
       }
      },
      {
-      "t": 6160,
+      "t": 9042,
       "action": "tap",
       "args": {
        "at": {
@@ -5114,7 +4163,7 @@
       }
      },
      {
-      "t": 6309,
+      "t": 9209,
       "action": "tap",
       "args": {
        "at": {
@@ -5124,7 +4173,7 @@
       }
      },
      {
-      "t": 6460,
+      "t": 9375,
       "action": "tap",
       "args": {
        "at": {
@@ -5134,7 +4183,7 @@
       }
      },
      {
-      "t": 6609,
+      "t": 9557,
       "action": "tap",
       "args": {
        "at": {
@@ -5144,7 +4193,7 @@
       }
      },
      {
-      "t": 6777,
+      "t": 9723,
       "action": "tap",
       "args": {
        "at": {
@@ -5154,7 +4203,7 @@
       }
      },
      {
-      "t": 6943,
+      "t": 9910,
       "action": "tap",
       "args": {
        "at": {
@@ -5164,7 +4213,7 @@
       }
      },
      {
-      "t": 7093,
+      "t": 10109,
       "action": "tap",
       "args": {
        "at": {
@@ -5174,7 +4223,7 @@
       }
      },
      {
-      "t": 7249,
+      "t": 10275,
       "action": "tap",
       "args": {
        "at": {
@@ -5184,7 +4233,7 @@
       }
      },
      {
-      "t": 7412,
+      "t": 10457,
       "action": "tap",
       "args": {
        "at": {
@@ -5194,7 +4243,7 @@
       }
      },
      {
-      "t": 7577,
+      "t": 10627,
       "action": "tap",
       "args": {
        "at": {
@@ -5204,7 +4253,7 @@
       }
      },
      {
-      "t": 7746,
+      "t": 10812,
       "action": "tap",
       "args": {
        "at": {
@@ -5214,7 +4263,7 @@
       }
      },
      {
-      "t": 7910,
+      "t": 10993,
       "action": "tap",
       "args": {
        "at": {
@@ -5224,7 +4273,7 @@
       }
      },
      {
-      "t": 8059,
+      "t": 11174,
       "action": "tap",
       "args": {
        "at": {
@@ -5234,7 +4283,7 @@
       }
      },
      {
-      "t": 8225,
+      "t": 11340,
       "action": "tap",
       "args": {
        "at": {
@@ -5244,7 +4293,7 @@
       }
      },
      {
-      "t": 8376,
+      "t": 11512,
       "action": "tap",
       "args": {
        "at": {
@@ -5254,7 +4303,7 @@
       }
      },
      {
-      "t": 8542,
+      "t": 11674,
       "action": "tap",
       "args": {
        "at": {
@@ -5264,7 +4313,7 @@
       }
      },
      {
-      "t": 8711,
+      "t": 11860,
       "action": "tap",
       "args": {
        "at": {
@@ -5274,7 +4323,7 @@
       }
      },
      {
-      "t": 8860,
+      "t": 12040,
       "action": "tap",
       "args": {
        "at": {
@@ -5284,7 +4333,7 @@
       }
      },
      {
-      "t": 9009,
+      "t": 12210,
       "action": "tap",
       "args": {
        "at": {
@@ -5294,7 +4343,7 @@
       }
      },
      {
-      "t": 9160,
+      "t": 12377,
       "action": "tap",
       "args": {
        "at": {
@@ -5304,7 +4353,7 @@
       }
      },
      {
-      "t": 9309,
+      "t": 12557,
       "action": "tap",
       "args": {
        "at": {
@@ -5314,7 +4363,7 @@
       }
      },
      {
-      "t": 9460,
+      "t": 12759,
       "action": "tap",
       "args": {
        "at": {
@@ -5324,7 +4373,7 @@
       }
      },
      {
-      "t": 9627,
+      "t": 12924,
       "action": "tap",
       "args": {
        "at": {
@@ -5334,7 +4383,7 @@
       }
      },
      {
-      "t": 9776,
+      "t": 14912,
       "action": "tap",
       "args": {
        "at": {
@@ -5344,7 +4393,7 @@
       }
      },
      {
-      "t": 9944,
+      "t": 15118,
       "action": "tap",
       "args": {
        "at": {
@@ -5354,7 +4403,7 @@
       }
      },
      {
-      "t": 10094,
+      "t": 15296,
       "action": "tap",
       "args": {
        "at": {
@@ -5364,7 +4413,7 @@
       }
      },
      {
-      "t": 10244,
+      "t": 15495,
       "action": "tap",
       "args": {
        "at": {
@@ -5374,7 +4423,7 @@
       }
      },
      {
-      "t": 10412,
+      "t": 15675,
       "action": "tap",
       "args": {
        "at": {
@@ -5384,7 +4433,7 @@
       }
      },
      {
-      "t": 10578,
+      "t": 15874,
       "action": "tap",
       "args": {
        "at": {
@@ -5394,7 +4443,7 @@
       }
      },
      {
-      "t": 10743,
+      "t": 16043,
       "action": "tap",
       "args": {
        "at": {
@@ -5404,7 +4453,7 @@
       }
      },
      {
-      "t": 10893,
+      "t": 16210,
       "action": "tap",
       "args": {
        "at": {
@@ -5414,7 +4463,7 @@
       }
      },
      {
-      "t": 11059,
+      "t": 16374,
       "action": "tap",
       "args": {
        "at": {
@@ -5424,7 +4473,7 @@
       }
      },
      {
-      "t": 11209,
+      "t": 16559,
       "action": "tap",
       "args": {
        "at": {
@@ -5434,7 +4483,7 @@
       }
      },
      {
-      "t": 11361,
+      "t": 16724,
       "action": "tap",
       "args": {
        "at": {
@@ -5444,7 +4493,7 @@
       }
      },
      {
-      "t": 11526,
+      "t": 16893,
       "action": "tap",
       "args": {
        "at": {
@@ -5454,7 +4503,7 @@
       }
      },
      {
-      "t": 11678,
+      "t": 17080,
       "action": "tap",
       "args": {
        "at": {
@@ -5464,7 +4513,7 @@
       }
      },
      {
-      "t": 11844,
+      "t": 17274,
       "action": "tap",
       "args": {
        "at": {
@@ -5474,7 +4523,7 @@
       }
      },
      {
-      "t": 11993,
+      "t": 17440,
       "action": "tap",
       "args": {
        "at": {
@@ -5484,7 +4533,7 @@
       }
      },
      {
-      "t": 12159,
+      "t": 17611,
       "action": "tap",
       "args": {
        "at": {
@@ -5494,7 +4543,7 @@
       }
      },
      {
-      "t": 12309,
+      "t": 17807,
       "action": "tap",
       "args": {
        "at": {
@@ -5504,7 +4553,7 @@
       }
      },
      {
-      "t": 12459,
+      "t": 17974,
       "action": "tap",
       "args": {
        "at": {
@@ -5514,7 +4563,7 @@
       }
      },
      {
-      "t": 12612,
+      "t": 18143,
       "action": "tap",
       "args": {
        "at": {
@@ -5524,7 +4573,7 @@
       }
      },
      {
-      "t": 12778,
+      "t": 18307,
       "action": "tap",
       "args": {
        "at": {
@@ -5534,7 +4583,7 @@
       }
      },
      {
-      "t": 12943,
+      "t": 18513,
       "action": "tap",
       "args": {
        "at": {
@@ -5544,7 +4593,7 @@
       }
      },
      {
-      "t": 13116,
+      "t": 18709,
       "action": "tap",
       "args": {
        "at": {
@@ -5554,7 +4603,7 @@
       }
      },
      {
-      "t": 13276,
+      "t": 18894,
       "action": "tap",
       "args": {
        "at": {
@@ -5564,7 +4613,7 @@
       }
      },
      {
-      "t": 13444,
+      "t": 19077,
       "action": "tap",
       "args": {
        "at": {
@@ -5574,7 +4623,7 @@
       }
      },
      {
-      "t": 13610,
+      "t": 19258,
       "action": "tap",
       "args": {
        "at": {
@@ -5584,7 +4633,7 @@
       }
      },
      {
-      "t": 13760,
+      "t": 19424,
       "action": "tap",
       "args": {
        "at": {
@@ -5594,7 +4643,7 @@
       }
      },
      {
-      "t": 13910,
+      "t": 19595,
       "action": "tap",
       "args": {
        "at": {
@@ -5604,7 +4653,7 @@
       }
      },
      {
-      "t": 14059,
+      "t": 19774,
       "action": "tap",
       "args": {
        "at": {
@@ -5614,7 +4663,7 @@
       }
      },
      {
-      "t": 14211,
+      "t": 19960,
       "action": "tap",
       "args": {
        "at": {
@@ -5624,7 +4673,7 @@
       }
      },
      {
-      "t": 14381,
+      "t": 20124,
       "action": "tap",
       "args": {
        "at": {
@@ -5634,7 +4683,7 @@
       }
      },
      {
-      "t": 14543,
+      "t": 20294,
       "action": "tap",
       "args": {
        "at": {
@@ -5644,7 +4693,7 @@
       }
      },
      {
-      "t": 14693,
+      "t": 20476,
       "action": "tap",
       "args": {
        "at": {
@@ -5654,7 +4703,7 @@
       }
      },
      {
-      "t": 14844,
+      "t": 20660,
       "action": "tap",
       "args": {
        "at": {
@@ -5664,7 +4713,7 @@
       }
      },
      {
-      "t": 15013,
+      "t": 20843,
       "action": "tap",
       "args": {
        "at": {
@@ -5674,7 +4723,7 @@
       }
      },
      {
-      "t": 15176,
+      "t": 21009,
       "action": "tap",
       "args": {
        "at": {
@@ -5684,7 +4733,7 @@
       }
      },
      {
-      "t": 15343,
+      "t": 21175,
       "action": "tap",
       "args": {
        "at": {
@@ -5694,7 +4743,7 @@
       }
      },
      {
-      "t": 15493,
+      "t": 21357,
       "action": "tap",
       "args": {
        "at": {
@@ -5704,7 +4753,7 @@
       }
      },
      {
-      "t": 15643,
+      "t": 21542,
       "action": "tap",
       "args": {
        "at": {
@@ -5714,7 +4763,7 @@
       }
      },
      {
-      "t": 15794,
+      "t": 21710,
       "action": "tap",
       "args": {
        "at": {
@@ -5724,7 +4773,7 @@
       }
      },
      {
-      "t": 15976,
+      "t": 21891,
       "action": "tap",
       "args": {
        "at": {
@@ -5734,7 +4783,7 @@
       }
      },
      {
-      "t": 16158,
+      "t": 22073,
       "action": "tap",
       "args": {
        "at": {
@@ -5744,7 +4793,7 @@
       }
      },
      {
-      "t": 16312,
+      "t": 22241,
       "action": "tap",
       "args": {
        "at": {
@@ -5754,7 +4803,7 @@
       }
      },
      {
-      "t": 16477,
+      "t": 22408,
       "action": "tap",
       "args": {
        "at": {
@@ -5764,7 +4813,7 @@
       }
      },
      {
-      "t": 16642,
+      "t": 22592,
       "action": "tap",
       "args": {
        "at": {
@@ -5774,7 +4823,7 @@
       }
      },
      {
-      "t": 16794,
+      "t": 22796,
       "action": "tap",
       "args": {
        "at": {
@@ -5784,7 +4833,7 @@
       }
      },
      {
-      "t": 16961,
+      "t": 22974,
       "action": "tap",
       "args": {
        "at": {
@@ -5794,7 +4843,7 @@
       }
      },
      {
-      "t": 17126,
+      "t": 23141,
       "action": "tap",
       "args": {
        "at": {
@@ -5804,7 +4853,7 @@
       }
      },
      {
-      "t": 17275,
+      "t": 23324,
       "action": "tap",
       "args": {
        "at": {
@@ -5814,7 +4863,7 @@
       }
      },
      {
-      "t": 17442,
+      "t": 23495,
       "action": "tap",
       "args": {
        "at": {
@@ -5824,7 +4873,7 @@
       }
      },
      {
-      "t": 17593,
+      "t": 23706,
       "action": "tap",
       "args": {
        "at": {
@@ -5834,7 +4883,7 @@
       }
      },
      {
-      "t": 17742,
+      "t": 23893,
       "action": "tap",
       "args": {
        "at": {
@@ -5844,7 +4893,7 @@
       }
      },
      {
-      "t": 17892,
+      "t": 24096,
       "action": "tap",
       "args": {
        "at": {
@@ -5854,7 +4903,7 @@
       }
      },
      {
-      "t": 18042,
+      "t": 24294,
       "action": "tap",
       "args": {
        "at": {
@@ -5864,7 +4913,7 @@
       }
      },
      {
-      "t": 18192,
+      "t": 24508,
       "action": "tap",
       "args": {
        "at": {
@@ -5874,7 +4923,7 @@
       }
      },
      {
-      "t": 18343,
+      "t": 24676,
       "action": "tap",
       "args": {
        "at": {
@@ -5884,7 +4933,7 @@
       }
      },
      {
-      "t": 18493,
+      "t": 24860,
       "action": "tap",
       "args": {
        "at": {
@@ -5894,7 +4943,7 @@
       }
      },
      {
-      "t": 18701,
+      "t": 25041,
       "action": "tap",
       "args": {
        "at": {
@@ -5904,7 +4953,7 @@
       }
      },
      {
-      "t": 18876,
+      "t": 25213,
       "action": "tap",
       "args": {
        "at": {
@@ -5914,7 +4963,7 @@
       }
      },
      {
-      "t": 19042,
+      "t": 25396,
       "action": "tap",
       "args": {
        "at": {
@@ -5924,7 +4973,7 @@
       }
      },
      {
-      "t": 19194,
+      "t": 25574,
       "action": "tap",
       "args": {
        "at": {
@@ -5934,7 +4983,7 @@
       }
      },
      {
-      "t": 19342,
+      "t": 25758,
       "action": "tap",
       "args": {
        "at": {
@@ -5944,7 +4993,7 @@
       }
      },
      {
-      "t": 19492,
+      "t": 25922,
       "action": "tap",
       "args": {
        "at": {
@@ -5954,7 +5003,7 @@
       }
      },
      {
-      "t": 19643,
+      "t": 26092,
       "action": "tap",
       "args": {
        "at": {
@@ -5964,7 +5013,7 @@
       }
      },
      {
-      "t": 19791,
+      "t": 26274,
       "action": "tap",
       "args": {
        "at": {
@@ -5974,7 +5023,7 @@
       }
      },
      {
-      "t": 19944,
+      "t": 26458,
       "action": "tap",
       "args": {
        "at": {
@@ -5984,7 +5033,7 @@
       }
      },
      {
-      "t": 20094,
+      "t": 26624,
       "action": "tap",
       "args": {
        "at": {
@@ -5994,25 +5043,44 @@
       }
      },
      {
-      "t": 20242,
+      "t": 26813,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.743,
+        "y": 0.949
+       }
+      }
+     },
+     {
+      "t": 26996,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.581,
         "y": 0.949
        }
       }
      }
     ],
     "w": 382,
-    "h": 738,
+    "h": 740,
     "verdicts": [],
     "layout": 3,
+    "frame": {
+     "attrs": {
+      "data-category": "attention",
+      "data-puzzle-surface": "maze",
+      "data-puzzle-screen": "",
+      "data-puzzle-play": "",
+      "data-particle-shape": "disc"
+     }
+    },
     "joystick": false,
-    "presentation": "nov15-attention-overhaul"
+    "presentation": "dec14-attention-redesign"
    },
-   "answer": "tRRRDLDLULDDDDRURURDDRRDDLDLLDLLDRRDLDLDRRDDRRDDRDRDRURULLURRRULLULLURRUURDRDLDRRDDDLDRRDDRUUURDDRURRRDDLLDLULDLDRRRRRURD\u001etl1:[[0,0,0,\"t\"],[1598,1,0,\"R\"],[100,2,0,\"R\"],[201,3,0,\"R\"],[99,4,0,\"D\"],[200,5,0,\"L\"],[200,6,0,\"D\"],[100,7,0,\"L\"],[200,8,0,\"U\"],[100,9,0,\"L\"],[200,10,0,\"D\"],[100,11,0,\"D\"],[200,12,0,\"D\"],[200,13,0,\"D\"],[100,14,0,\"R\"],[200,15,0,\"U\"],[100,16,0,\"R\"],[200,17,0,\"U\"],[100,18,0,\"R\"],[200,19,0,\"D\"],[100,20,0,\"D\"],[200,21,0,\"R\"],[100,22,0,\"R\"],[200,23,0,\"D\"],[200,24,0,\"D\"],[100,25,0,\"L\"],[200,26,0,\"D\"],[200,27,0,\"L\"],[100,28,0,\"L\"],[200,29,0,\"D\"],[100,30,0,\"L\"],[200,31,0,\"L\"],[100,32,0,\"D\"],[200,33,0,\"R\"],[100,34,0,\"R\"],[200,35,0,\"D\"],[100,36,0,\"L\"],[200,37,0,\"D\"],[200,38,0,\"L\"],[100,39,0,\"D\"],[200,40,0,\"R\"],[200,41,0,\"R\"],[100,42,0,\"D\"],[200,43,0,\"D\"],[100,44,0,\"R\"],[200,45,0,\"R\"],[200,46,0,\"D\"],[100,47,0,\"D\"],[200,48,0,\"R\"],[100,49,0,\"D\"],[200,50,0,\"R\"],[100,51,0,\"D\"],[200,52,0,\"R\"],[100,53,0,\"U\"],[200,54,0,\"R\"],[100,55,0,\"U\"],[200,56,0,\"L\"],[200,57,0,\"L\"],[100,58,0,\"U\"],[200,59,0,\"R\"],[100,60,0,\"R\"],[200,61,0,\"R\"],[200,62,0,\"U\"],[100,63,0,\"L\"],[200,64,0,\"L\"],[100,65,0,\"U\"],[200,66,0,\"L\"],[100,67,0,\"L\"],[200,68,0,\"U\"],[200,69,0,\"R\"],[100,70,0,\"R\"],[200,71,0,\"U\"],[100,72,0,\"U\"],[201,73,0,\"R\"],[199,74,0,\"D\"],[100,75,0,\"R\"],[200,76,0,\"D\"],[200,77,0,\"L\"],[100,78,0,\"D\"],[200,79,0,\"R\"],[100,80,0,\"R\"],[200,81,0,\"D\"],[100,82,0,\"D\"],[200,83,0,\"D\"],[100,84,0,\"L\"],[200,85,0,\"D\"],[200,86,0,\"R\"],[100,87,0,\"R\"],[200,88,0,\"D\"],[100,89,0,\"D\"],[200,90,0,\"R\"],[100,91,0,\"U\"],[200,92,0,\"U\"],[200,93,0,\"U\"],[200,94,0,\"R\"],[100,95,0,\"D\"],[200,96,0,\"D\"],[100,97,0,\"R\"],[200,98,0,\"U\"],[200,99,0,\"R\"],[100,100,0,\"R\"],[200,101,0,\"R\"],[100,102,0,\"D\"],[200,103,0,\"D\"],[100,104,0,\"L\"],[200,105,0,\"L\"],[100,106,0,\"D\"],[200,107,0,\"L\"],[100,108,0,\"U\"],[300,109,0,\"L\"],[100,110,0,\"D\"],[200,111,0,\"L\"],[100,112,0,\"D\"],[200,113,0,\"R\"],[100,114,0,\"R\"],[200,115,0,\"R\"],[100,116,0,\"R\"],[200,117,0,\"R\"],[100,118,0,\"U\"],[200,119,0,\"R\"],[100,120,0,\"D\"]]",
-   "msRemaining": 39597,
+   "answer": "tRRRDLDLULDDDDRURURDDRRDDLDLLDLLDRRDLDLDRRDDRRDDRDRDRURULLURRRULLULLURRUURDRDLDRRDDDLDRRDDRUUURDDRURRRDDLLDLULDLDRRRRRURD@8115,14912,21543\u001etl1:[[0,0,0,\"t\"],[1394,1,0,\"R\"],[199,2,0,\"R\"],[200,3,0,\"R\"],[200,4,0,\"D\"],[100,5,0,\"L\"],[200,6,0,\"D\"],[201,7,0,\"L\"],[200,8,0,\"U\"],[199,9,0,\"L\"],[101,10,0,\"D\"],[199,11,0,\"D\"],[200,12,0,\"D\"],[200,13,0,\"D\"],[201,14,0,\"R\"],[101,15,0,\"U\"],[198,16,0,\"R\"],[200,17,0,\"U\"],[200,18,0,\"R\"],[200,19,0,\"D\"],[100,20,0,\"D\"],[200,21,0,\"R\"],[201,22,0,\"R\"],[200,23,0,\"D\"],[199,24,0,\"D\"],[2500,25,0,\"L@8115\"],[100,26,5,\"D\"],[201,27,5,\"L\"],[199,28,5,\"L\"],[214,29,5,\"D\"],[186,30,5,\"L\"],[200,31,5,\"L\"],[100,32,5,\"D\"],[200,33,5,\"R\"],[200,34,5,\"R\"],[200,35,5,\"D\"],[200,36,5,\"L\"],[100,37,5,\"D\"],[201,38,5,\"L\"],[199,39,5,\"D\"],[200,40,5,\"R\"],[100,41,5,\"R\"],[201,42,5,\"D\"],[199,43,5,\"D\"],[200,44,5,\"R\"],[100,45,5,\"R\"],[200,46,5,\"D\"],[201,47,5,\"D\"],[199,48,5,\"R\"],[100,49,5,\"D\"],[200,50,5,\"R\"],[200,51,5,\"D\"],[201,52,5,\"R\"],[1999,53,0,\"U@8115,14912\"],[203,54,11,\"R\"],[97,55,11,\"U\"],[200,56,11,\"L\"],[201,57,11,\"L\"],[199,58,11,\"U\"],[200,59,11,\"R\"],[200,60,11,\"R\"],[100,61,11,\"R\"],[200,62,11,\"U\"],[200,63,11,\"L\"],[101,64,11,\"L\"],[199,65,11,\"U\"],[200,66,11,\"L\"],[200,67,11,\"L\"],[200,68,11,\"U\"],[200,69,11,\"R\"],[100,70,11,\"R\"],[200,71,11,\"U\"],[200,72,11,\"U\"],[202,73,11,\"R\"],[198,74,11,\"D\"],[100,75,11,\"R\"],[200,76,11,\"D\"],[200,77,11,\"L\"],[200,78,11,\"D\"],[105,79,11,\"R\"],[195,80,11,\"R\"],[200,81,11,\"D\"],[200,82,11,\"D\"],[100,83,11,\"D\"],[202,84,11,\"L\"],[198,85,11,\"D\"],[200,86,11,\"R\"],[200,87,11,\"R\"],[100,88,11,\"D\"],[201,89,11,\"D\"],[200,90,0,\"R@8115,14912,21543\"],[199,91,17,\"U\"],[100,92,17,\"U\"],[200,93,17,\"U\"],[200,94,17,\"R\"],[200,95,17,\"D\"],[100,96,17,\"D\"],[200,97,17,\"R\"],[200,98,17,\"U\"],[200,99,17,\"R\"],[200,100,17,\"R\"],[100,101,17,\"R\"],[300,102,17,\"D\"],[102,103,17,\"D\"],[198,104,17,\"L\"],[200,105,17,\"L\"],[301,106,17,\"D\"],[99,107,17,\"L\"],[200,108,17,\"U\"],[200,109,17,\"L\"],[200,110,17,\"D\"],[200,111,17,\"L\"],[100,112,17,\"D\"],[200,113,17,\"R\"],[200,114,17,\"R\"],[100,115,17,\"R\"],[200,116,17,\"R\"],[200,117,17,\"R\"],[200,118,17,\"U\"],[201,119,17,\"R\"],[101,120,17,\"D\"]]",
+   "msRemaining": 32994,
    "score": 200,
    "isCorrect": true
   },
@@ -6078,67 +5146,67 @@
    "input_log": {
     "actions": [
      {
-      "t": 1744,
+      "t": 2647,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.731
+        "y": 0.72
        }
       }
      },
      {
-      "t": 2461,
+      "t": 3346,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.421,
-        "y": 0.854
+        "x": 0.666,
+        "y": 0.407
        }
       }
      },
      {
-      "t": 3178,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.5,
-        "y": 0.617
-       }
-      }
-     },
-     {
-      "t": 3879,
+      "t": 4078,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.788
+        "y": 0.635
        }
       }
      },
      {
-      "t": 4594,
+      "t": 4796,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.502
+        "y": 0.763
        }
       }
      },
      {
-      "t": 5311,
+      "t": 5546,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.445
+        "y": 0.55
        }
       }
      },
      {
-      "t": 6017,
+      "t": 6279,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.5,
+        "y": 0.508
+       }
+      }
+     },
+     {
+      "t": 7026,
       "action": "tap",
       "args": {
        "at": {
@@ -6149,14 +5217,23 @@
      }
     ],
     "w": 382,
-    "h": 738,
+    "h": 740,
     "verdicts": [],
     "layout": 3,
+    "frame": {
+     "attrs": {
+      "data-category": "attention",
+      "data-puzzle-surface": "bomb",
+      "data-puzzle-screen": "",
+      "data-puzzle-play": "",
+      "data-particle-shape": "disc"
+     }
+    },
     "joystick": false,
-    "presentation": "nov15-attention-overhaul"
+    "presentation": "dec14-attention-redesign"
    },
-   "answer": "w5,bA,w3,w6,w1,w0\u001etl1:[[0,0,0,\"\"],[1697,0,0,\"w5\"],[700,2,0,\",bA\"],[700,5,0,\",w3\"],[700,8,0,\",w6\"],[700,11,0,\",w1\"],[800,14,0,\",w0\"]]",
-   "msRemaining": 83980,
+   "answer": "w5,bA,w3,w6,w1,w0\u001etl1:[[0,0,0,\"\"],[2594,0,0,\"w5\"],[701,2,0,\",bA\"],[700,5,0,\",w3\"],[700,8,0,\",w6\"],[800,11,0,\",w1\"],[700,14,0,\",w0\"]]",
+   "msRemaining": 82971,
    "score": 200,
    "isCorrect": true
   },
@@ -6286,7 +5363,7 @@
       "colour": "YELLOW"
      }
     ],
-    "pairRev": 4,
+    "pairRev": 5,
     "gold": {
      "shape": "circle",
      "colour": "YELLOW"
@@ -6297,305 +5374,324 @@
    "input_log": {
     "actions": [
      {
-      "t": 1721,
+      "t": 4928,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.114,
-        "y": 0.309
+        "x": 0.118,
+        "y": 0.202
        }
       }
      },
      {
-      "t": 2021,
+      "t": 5244,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.693,
-        "y": 0.681
+        "x": 0.691,
+        "y": 0.591
        }
       }
      },
      {
-      "t": 2512,
+      "t": 5808,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.307,
-        "y": 0.309
+        "x": 0.309,
+        "y": 0.202
        }
       }
      },
      {
-      "t": 2820,
+      "t": 6144,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.693,
-        "y": 0.557
+        "x": 0.691,
+        "y": 0.461
        }
       }
      },
      {
-      "t": 3312,
+      "t": 6678,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.309
+        "y": 0.202
        }
       }
      },
      {
-      "t": 3614,
+      "t": 6993,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.307,
-        "y": 0.929
+        "x": 0.309,
+        "y": 0.851
        }
       }
      },
      {
-      "t": 4121,
+      "t": 7543,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.693,
-        "y": 0.309
+        "x": 0.691,
+        "y": 0.202
        }
       }
      },
      {
-      "t": 4423,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.5,
-        "y": 0.433
-       }
-      }
-     },
-     {
-      "t": 4910,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.886,
-        "y": 0.309
-       }
-      }
-     },
-     {
-      "t": 5209,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.114,
-        "y": 0.805
-       }
-      }
-     },
-     {
-      "t": 5686,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.114,
-        "y": 0.433
-       }
-      }
-     },
-     {
-      "t": 5986,
+      "t": 7915,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.557
+        "y": 0.332
        }
       }
      },
      {
-      "t": 6486,
+      "t": 8446,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.307,
-        "y": 0.433
+        "x": 0.882,
+        "y": 0.202
        }
       }
      },
      {
-      "t": 6785,
+      "t": 8792,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.886,
-        "y": 0.681
+        "x": 0.118,
+        "y": 0.721
        }
       }
      },
      {
-      "t": 7286,
+      "t": 9331,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.693,
-        "y": 0.433
+        "x": 0.118,
+        "y": 0.332
        }
       }
      },
      {
-      "t": 7585,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.5,
-        "y": 0.929
-       }
-      }
-     },
-     {
-      "t": 8070,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.886,
-        "y": 0.433
-       }
-      }
-     },
-     {
-      "t": 8372,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.307,
-        "y": 0.557
-       }
-      }
-     },
-     {
-      "t": 8871,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.114,
-        "y": 0.557
-       }
-      }
-     },
-     {
-      "t": 9152,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.114,
-        "y": 0.929
-       }
-      }
-     },
-     {
-      "t": 9636,
-      "action": "tap",
-      "args": {
-       "at": {
-        "x": 0.886,
-        "y": 0.557
-       }
-      }
-     },
-     {
-      "t": 9919,
+      "t": 9642,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.805
+        "y": 0.461
        }
       }
      },
      {
-      "t": 10415,
+      "t": 10185,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.114,
-        "y": 0.681
+        "x": 0.309,
+        "y": 0.332
        }
       }
      },
      {
-      "t": 10708,
+      "t": 10530,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.307,
-        "y": 0.681
+        "x": 0.882,
+        "y": 0.591
        }
       }
      },
      {
-      "t": 11186,
+      "t": 11047,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.691,
+        "y": 0.332
+       }
+      }
+     },
+     {
+      "t": 11360,
       "action": "tap",
       "args": {
        "at": {
         "x": 0.5,
-        "y": 0.681
+        "y": 0.851
        }
       }
      },
      {
-      "t": 11487,
+      "t": 11918,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.886,
-        "y": 0.929
+        "x": 0.882,
+        "y": 0.332
        }
       }
      },
      {
-      "t": 11986,
+      "t": 12248,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.307,
-        "y": 0.805
+        "x": 0.309,
+        "y": 0.461
        }
       }
      },
      {
-      "t": 12286,
+      "t": 12796,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.693,
-        "y": 0.805
+        "x": 0.118,
+        "y": 0.461
        }
       }
      },
      {
-      "t": 12770,
+      "t": 13146,
       "action": "tap",
       "args": {
        "at": {
-        "x": 0.886,
-        "y": 0.805
+        "x": 0.118,
+        "y": 0.851
+       }
+      }
+     },
+     {
+      "t": 13694,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.882,
+        "y": 0.461
+       }
+      }
+     },
+     {
+      "t": 14043,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.5,
+        "y": 0.721
+       }
+      }
+     },
+     {
+      "t": 14593,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.118,
+        "y": 0.591
+       }
+      }
+     },
+     {
+      "t": 14961,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.309,
+        "y": 0.591
+       }
+      }
+     },
+     {
+      "t": 15509,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.5,
+        "y": 0.591
+       }
+      }
+     },
+     {
+      "t": 15850,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.882,
+        "y": 0.851
+       }
+      }
+     },
+     {
+      "t": 16416,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.309,
+        "y": 0.721
+       }
+      }
+     },
+     {
+      "t": 16760,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.691,
+        "y": 0.721
+       }
+      }
+     },
+     {
+      "t": 17323,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.882,
+        "y": 0.721
+       }
+      }
+     },
+     {
+      "t": 17642,
+      "action": "tap",
+      "args": {
+       "at": {
+        "x": 0.691,
+        "y": 0.851
        }
       }
      }
     ],
     "w": 382,
-    "h": 738,
+    "h": 740,
     "verdicts": [],
     "layout": 3,
+    "frame": {
+     "attrs": {
+      "data-category": "attention",
+      "data-puzzle-surface": "pairmatch",
+      "data-puzzle-screen": "",
+      "data-puzzle-play": "",
+      "data-particle-shape": "disc"
+     }
+    },
     "joystick": false,
-    "presentation": "nov15-attention-overhaul"
+    "presentation": "dec14-attention-redesign"
    },
-   "answer": "0,18,1,13,2,26,3,7,4,20,5,12,6,19,8,27,9,11,10,25,14,22,15,16,17,29,21,23,24,28@7586\u001etl1:[[0,0,0,\"\"],[1696,0,0,\"0\"],[299,1,0,\",18\"],[501,4,0,\",1\"],[299,6,0,\",13\"],[500,9,0,\",2\"],[300,11,0,\",26\"],[501,14,0,\",3\"],[300,16,0,\",7\"],[499,18,0,\",4\"],[300,20,0,\",20\"],[400,23,0,\",5\"],[300,25,0,\",12\"],[501,28,0,\",6\"],[299,30,0,\",19\"],[500,33,0,\",8\"],[300,35,0,\",27@7586\"],[500,38,5,\",9\"],[300,40,5,\",11\"],[501,43,5,\",10\"],[299,46,5,\",25\"],[500,49,5,\",14\"],[300,52,5,\",22\"],[501,55,5,\",15\"],[300,58,5,\",16\"],[399,61,5,\",17\"],[301,64,5,\",29\"],[500,67,5,\",21\"],[299,70,5,\",23\"],[500,73,5,\",24\"],[300,76,5,\",28\"]]",
-   "msRemaining": 76930,
+   "answer": "0,18,1,13,2,26,3,7,4,20,5,12,6,19,8,27,9,11,10,25,14,22,15,16,17,29,21,23,24,28@11361\u001etl1:[[0,0,0,\"\"],[4893,0,0,\"0\"],[300,1,0,\",18\"],[600,4,0,\",1\"],[300,6,0,\",13\"],[506,9,0,\",2\"],[294,11,0,\",26\"],[600,14,0,\",3\"],[400,16,0,\",7\"],[500,18,0,\",4\"],[300,20,0,\",20\"],[600,23,0,\",5\"],[300,25,0,\",12\"],[504,28,0,\",6\"],[396,30,0,\",19\"],[500,33,0,\",8\"],[300,35,0,\",27@11361\"],[600,38,6,\",9\"],[300,40,6,\",11\"],[500,43,6,\",10\"],[400,46,6,\",25\"],[504,49,6,\",14\"],[396,52,6,\",22\"],[505,55,6,\",15\"],[395,58,6,\",16\"],[601,61,6,\",17\"],[299,64,6,\",29\"],[600,67,6,\",21\"],[300,70,6,\",23\"],[600,73,6,\",24\"],[300,76,6,\",28\"]]",
+   "msRemaining": 72332,
    "score": 200,
    "isCorrect": true
   }

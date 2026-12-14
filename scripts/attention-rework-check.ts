@@ -27,6 +27,7 @@ import {
   ATTENTION_REWORK_PRESENTATION,
   ATTENTION_OVERHAUL_PRESENTATION,
   SPEED_POLISH_PRESENTATION,
+  puzzlePresentation,
 } from "../src/components/puzzles/wordInput";
 import {
   ATTENTION_REWORK_TIME_MS,
@@ -382,7 +383,8 @@ for (const type of ["symscan", "spotdiff", "countup"]) {
     `${type}: a rework demo still plays`,
   );
   ok(
-    puzzleInputDemoCompatible(type, { presentation: ATTENTION_OVERHAUL_PRESENTATION }),
+    // Changed with Joe's approval, 14 Dec 2026: Double Take's demo is on the redesign's presentation.
+    puzzleInputDemoCompatible(type, { presentation: puzzlePresentation(type) }),
     `${type}: an overhaul demo is rejected`,
   );
 }

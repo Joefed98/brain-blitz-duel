@@ -50,6 +50,31 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
       await page.getByRole("button", { name: /^Submit$/ }).click();
       await pause(1400);
     }
+  } else if (p.type === "spotdiff" && p.painted) {
+    // spotRev 5 (the Attention redesign): the painted panels take a tap at a point; each difference is tapped at the
+    // middle of its tap area, mapped through the panel's own fit (doubleTakePaintedStage.tsx panelFit).
+    const { PAINT_W, PAINT_PLAY_H, PAINT_Y0, PAINT_Y1, PAINT_CELL, PAINT_COLS } = await import("../src/lib/duel/doubleTakePainted");
+    for (const scene of [0, 1]) {
+      const diffs = (p.differences ?? []).filter((d) => (d.scene ?? 0) === scene).map((d) => d.cells);
+      if (p.bonus && (p.bonus.scene ?? 0) === scene) diffs.push(p.bonus.cells);
+      for (const cells of diffs) {
+        const xs = cells.map((c) => (c % PAINT_COLS) * PAINT_CELL + PAINT_CELL / 2);
+        const ys = cells.map((c) => Math.floor(c / PAINT_COLS) * PAINT_CELL + PAINT_CELL / 2);
+        const wx = xs.reduce((a, b) => a + b, 0) / xs.length;
+        const wy = ys.reduce((a, b) => a + b, 0) / ys.length;
+        const panel = page.locator('[data-game-stage] [data-dt-paint-panel=""]').first();
+        const box = await panel.boundingBox();
+        if (!box) throw new Error("no painted panel");
+        const sc = box.width / PAINT_W;
+        const visH = box.height / sc;
+        const y0 = Math.max(PAINT_Y0, Math.min(PAINT_Y1 - visH, PAINT_PLAY_H / 2 - visH / 2));
+        await panel.click({ position: { x: wx * sc, y: (wy - y0) * sc } });
+        await pause(700);
+      }
+      if (scene === 0) await tapRole(page, /Next picture/);
+      else await page.getByRole("button", { name: /Done/ }).first().click({ timeout: 1500 }).catch(() => undefined);
+      await pause(900);
+    }
   } else if (p.type === "spotdiff") {
     for (const scene of [0, 1]) {
       const cells = (p.differences ?? []).filter((d) => (d.scene ?? 0) === scene).map((d) => d.cells[0]!);
@@ -77,6 +102,9 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
     for (let i = 1; i < route.length; i++) {
       const d = route[i]! - route[i - 1]!;
       const name = d === -cols ? "Up" : d === cols ? "Down" : d === -1 ? "Left" : "Right";
+      // mazeRev 7: a step into a gate waits for it to open (the gates are drawn in the puzzle's order).
+      const gate = (p.gates ?? []).findIndex((g) => g.cell === route[i]);
+      if (gate >= 0) await page.locator('[data-game-stage] [data-maze-gate="open"]').and(page.locator("[data-maze-gate]").nth(gate)).waitFor({ timeout: 10_000 });
       await page.getByRole("button", { name, exact: true }).click();
       await pause(110);
     }
@@ -92,6 +120,9 @@ async function play(page: Page, game: DemoGame, p: PuzzleData): Promise<void> {
     const { sameCard } = await import("../src/lib/duel/pairmatch");
     const done = new Set<number>();
     const cards = page.locator("[data-game-stage] [data-pair-card]");
+    // pairRev 5: the cards show face up for the preview first; taps wait for them to turn.
+    const { pairPreviewMs } = await import("../src/lib/duel/attentionRedesign");
+    await pause(pairPreviewMs(p) + 400);
     for (let i = 0; i < p.cards.length; i++) {
       if (done.has(i)) continue;
       const j = p.cards.findIndex((c, k) => k !== i && sameCard(c, p.cards[i]));

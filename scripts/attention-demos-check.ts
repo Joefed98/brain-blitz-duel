@@ -16,7 +16,7 @@
 import { readFileSync } from "node:fs";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { isPuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
-import { ATTENTION_OVERHAUL_PRESENTATION, ATTENTION_REWORK_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+import { ATTENTION_OVERHAUL_PRESENTATION, ATTENTION_REDESIGN_DEMOS, ATTENTION_REDESIGN_PRESENTATION, ATTENTION_REWORK_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
 import { attentionDemoPlays } from "../src/lib/duel/attentionDemoRules";
 import { puzzleLevel } from "../src/lib/levels/levels";
 import type { PuzzleData } from "../src/lib/duel/types";
@@ -46,7 +46,9 @@ for (const game of DEMO_GAMES) {
   ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal(game)), `${game}: the puzzle is the intro example deal's public half exactly`);
   ok(puzzleLevel(row.puzzle) === "normal" && !("level" in row.puzzle), `${game}: recorded on Normal`);
   ok(isPuzzleDemoLog(row.input_log), `${game}: the touches are a demo log the app saves`);
-  ok(row.input_log.presentation === ATTENTION_OVERHAUL_PRESENTATION && puzzlePresentation(game) === ATTENTION_OVERHAUL_PRESENTATION, `${game}: on the overhaul's presentation`);
+  // Changed with Joe's approval, 14 Dec 2026: the four redesigned games are on the redesign's presentation.
+  const want = ATTENTION_REDESIGN_DEMOS.has(game) ? ATTENTION_REDESIGN_PRESENTATION : ATTENTION_OVERHAUL_PRESENTATION;
+  ok(row.input_log.presentation === want && puzzlePresentation(game) === want, `${game}: on its presentation`);
   ok(puzzleInputDemoCompatible(game, row.input_log), `${game}: the phone plays the touches`);
   ok(!puzzleInputDemoCompatible(game, { ...row.input_log, presentation: ATTENTION_REWORK_PRESENTATION }), `${game}: an older presentation still plays`);
   ok(row.input_log.actions.length > 0, `${game}: no touches`);

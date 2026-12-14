@@ -50,6 +50,8 @@ const { generatePuzzle } = await import("../src/lib/duel/generate.server");
 const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
 const { withSeededRandom } = await import("../src/lib/duel/random");
 const O = await import("../src/lib/duel/attentionOverhaul");
+const { SPOT_REV_PAINTED } = await import("../src/lib/duel/doubleTakePainted");
+const { PAIR_REV_PREVIEW } = await import("../src/lib/duel/attentionRedesign");
 const P = await import("../src/lib/duel/attentionPalette.data");
 const { countUpStageTruth } = await import("../src/lib/duel/attentionRev");
 const { replayPairs, encodePairFlips } = await import("../src/lib/duel/pairmatch");
@@ -90,9 +92,11 @@ const L = P.lightness;
   const spot = deal("spotdiff", 1);
   const count = deal("countup", 1);
   const pair = deal("pairmatch", 1);
-  check(spot.spotRev === O.SPOT_REV_NEXT, `Double Take deals spotRev ${spot.spotRev}, not ${O.SPOT_REV_NEXT}`);
+  // Changed with Joe's approval, 14 Dec 2026 (the Attention redesign): rooms deal spotRev 5, the painted scenes.
+  check(spot.spotRev === SPOT_REV_PAINTED, `Double Take deals spotRev ${spot.spotRev}, not ${SPOT_REV_PAINTED}`);
   check(count.countRev === O.COUNT_REV_MARKS, `Tally deals countRev ${count.countRev}, not ${O.COUNT_REV_MARKS}`);
-  check(pair.pairRev === O.PAIR_REV_CLEAR, `Matchmaker deals pairRev ${pair.pairRev}, not ${O.PAIR_REV_CLEAR}`);
+  // Changed with Joe's approval, 14 Dec 2026 (the Attention redesign): rooms deal pairRev 5, the 3 s preview.
+  check(pair.pairRev === PAIR_REV_PREVIEW, `Matchmaker deals pairRev ${pair.pairRev}, not ${PAIR_REV_PREVIEW}`);
   check(deal("spotdiff", 1, true).spotRev === O.SPOT_REV_STANDARD, "pinned: Double Take not spotRev 3");
   check(deal("countup", 1, true).countRev === O.COUNT_REV_NOTES, "pinned: Tally not countRev 6");
   check(deal("pairmatch", 1, true).pairRev === O.PAIR_REV_STANDARD, "pinned: Matchmaker not pairRev 3");
@@ -349,7 +353,10 @@ for (const type of ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch
       return joinPairGoldTime(encodePairFlips(flips), 5_000);
     },
   };
+  const { isPlayable } = await import("../src/lib/duel/catalogue");
   for (const [type, answer] of Object.entries(perfect)) {
+    // Changed with Joe's approval, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign): a retired game's challenges are never live, so its perfect runs are not asked to meet them.
+    if (!isPlayable(type)) continue;
     for (const seed of [11, 12, 13]) {
       const p = deal(type, seed);
       const limit = (p.timeLimitMs as number | undefined) ?? 90_000;
