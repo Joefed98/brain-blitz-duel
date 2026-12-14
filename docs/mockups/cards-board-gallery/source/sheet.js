@@ -12,9 +12,34 @@ const SHEETS = {
     [["02-new-play", "Normal 72 · play"], ["03-level-easy-56", "Easy 56"], ["04-level-expert-88", "Expert 88"], ["06-win-1-last-pair-burst", "Win · last pair bursts"], ["08-loss-1-stuck-missed-pair", "Loss · missed pair"]], ["02-new-play", "375 × 667 · Normal"]],
 };
 const TODAY_SHOT = { freecell: "01-today-play", summit: "01-today-play", fivehands: "01-today-pick", mahjong: "01-today-play" };
-const game = new URLSearchParams(location.search).get("game") || "freecell";
+const Q = new URLSearchParams(location.search);
+const game = Q.get("game") || "freecell";
+const ROUND = Q.get("round") || "3";
 const [name, note, shots, small] = SHEETS[game];
-const DIR = "../../../screenshots/cards-board-gallery/round-3/";
+const DIR = `../../../screenshots/cards-board-gallery/round-${ROUND}/`;
+if (ROUND === "4") {
+  /* Round 4, Mahjong only: TODAY on the left and round 4 beside it, one row at 390 × 844 and one at 375 × 667. */
+  document.title = "Mahjong · round 4 sheet";
+  document.body.classList.add("sheetpage");
+  const page = el(document.body, "sheet");
+  el(page, "sh1", {}, "Mahjong Solitaire · Cards & Board round 4");
+  el(page, "shn", {}, "Round 4: Normal (72) is fitted to the stack's real outline and keeps its wings in play, so its tiles grow and the stack reaches the felt's edges on 390 × 844. Easy, Expert, the win burst and the missed-pair loss as round 3.");
+  const R4 = [["02-new-play", "Round 4 · Normal 72"], ["03-level-easy-56", "Easy 56 (as round 3)"], ["04-level-expert-88", "Expert 88 (as round 3)"], ["06-win-1-last-pair-burst", "Win · last pair bursts"], ["08-loss-1-stuck-missed-pair", "Loss · missed pair"]];
+  for (const [size, w, h] of [["390x844", 234, 506], ["375x667", 234, 416]]) {
+    el(page, "shsz", {}, size.replace("x", " × "));
+    const row = el(page, "shrow");
+    const cell = (file, label, today) => {
+      const c = el(row, "shcell" + (today ? " today" : ""));
+      el(c, "shl", {}, label);
+      const i = document.createElement("img");
+      i.src = DIR + `mahjong-${file}-${size}.png`; i.style.width = w + "px"; i.style.height = h + "px";
+      c.appendChild(i);
+    };
+    cell("01-today-play", "TODAY", true);
+    el(row, "shsep");
+    for (const [f, l] of R4) cell(f, l);
+  }
+} else {
 document.title = `${name} · round 3 sheet`;
 document.body.classList.add("sheetpage");
 const page = el(document.body, "sheet");
@@ -34,4 +59,5 @@ el(row, "shsep");
 for (const [f, l] of shots) shot(`${f}-390x844`, l, 234, 506);
 el(row, "shsep");
 shot(`${small[0]}-375x667`, small[1], 225, 400);
+}
 }

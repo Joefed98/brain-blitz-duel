@@ -20,6 +20,7 @@ const MJ_TURTLE = {
   expert: [...shell(), ...layer(1, [2, 4, 6, 8], span(2, 12)), ...layer(2, [3, 5, 7], span(2, 12)), ...layer(3, [4, 6], [5, 7, 9]), ...layer(4, [5], [5, 7, 9]), ...layer(5, [5], [7])],
 };
 const MJ_NORMAL = MJ_TURTLE.normal;
+const R3_NORMAL = { "375x667": 46, "390x844": 57 };
 function rng(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
 function faces(n, seed) {
   const f = [];
@@ -45,11 +46,19 @@ function mjTable(phone, o) {
   const layers = Math.max(...slots.map((s) => s.z));
   // The biggest face that fits: width (cols + depth + lifts) and height (rows + depth + lifts).
   const kx = cols + 6 / 56 + (layers * 5) / 56, ky = rows * (74 / 56) + 6 / 56 + (layers * 6) / 56;
-  const fit = Math.min((T.w - 8) / kx, (T.h - 6) / ky);
+  // Round 4, Normal only: fit the stack's real outline (each tile's body and depth, upper layers lifted up and left),
+  // not a box that reserves every layer's lift on every side. The upper layers sit inside the shell, so the stack
+  // grows to the felt's edges (2 px each side). Easy and Expert keep round 3's box fit.
+  const tight = slots === MJ_NORMAL;
+  const ex = slots.map((t) => ({ l: t.x / 2 - (t.z * 5) / 56, t: (t.y / 2) * (74 / 56) - (t.z * 6) / 56 }));
+  const minL = Math.min(...ex.map((e) => e.l)), maxR = Math.max(...ex.map((e) => e.l + 62 / 56));
+  const minT = Math.min(...ex.map((e) => e.t)), maxB = Math.max(...ex.map((e) => e.t + 80 / 56));
+  const fit = tight ? Math.min((T.w - 4) / (maxR - minL), (T.h - 4) / (maxB - minT)) : Math.min((T.w - 8) / kx, (T.h - 6) / ky);
   const fw = Math.floor(Math.min(fit, o.maxFace ?? fit)), fh = (fw * 74) / 56;
   const lx = (fw * 5) / 56, ly = (fw * 6) / 56;
   const bw = fw * kx, bh = fw * ky;
-  const ox = (T.w - bw) / 2 + layers * lx, oy = (T.h - bh) / 2 + layers * ly;
+  const ox = tight ? (T.w - (maxR - minL) * fw) / 2 - minL * fw : (T.w - bw) / 2 + layers * lx;
+  const oy = tight ? (T.h - (maxB - minT) * fw) / 2 - minT * fw : (T.h - bh) / 2 + layers * ly;
   const F = faces(slots.length, o.seed ?? 9);
   (o.faceSet || []).forEach(([i, f]) => (F[i] = f));
   const live = slots.map((s, i) => ({ ...s, i, f: F[i] })).filter((s) => !(o.gone || []).includes(s.i) && (!o.keep || o.keep.includes(s.i)));
@@ -68,7 +77,7 @@ function mjTable(phone, o) {
   return { T, f: T.felt, fw, fh, at, live, freePairs };
 }
 const goneWhere = (L, f) => L.map((s, i) => (f(s) ? i : -1)).filter((i) => i >= 0);
-const GONE_PLAY = goneWhere(MJ_NORMAL, (s) => s.z === 4 || (s.z === 3) || (s.z === 0 && (s.x === 0 || s.x === 10)) || (s.z === 0 && s.y === 0) || (s.z === 1 && s.y === 2 && (s.x === 2 || s.x === 8)));
+const GONE_PLAY = goneWhere(MJ_NORMAL, (s) => s.z === 4 || (s.z === 3) || (s.z === 2 && s.y === 5 && (s.x === 3 || s.x === 7)) || (s.z === 0 && s.y === 0) || (s.z === 1 && s.y === 2 && (s.x === 2 || s.x === 8)));
 const mjFrames = [
   { id: "today-play", tag: "Today", today: true, cap: `Today: tiles about ${TODAY.mj} px wide on the jade mat; the layers read mainly from shading.`,
     draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/mahjong-${SIZE}-play2.png`; p.appendChild(i); } },
@@ -77,7 +86,7 @@ const mjFrames = [
       p.querySelector(".plqrow .plq:nth-child(2) .plqv").textContent = String(L.freePairs);
       const cap = p.closest(".fig").querySelector(".cap");
       const d = Math.round((L.fw / TODAY.mj - 1) * 100);
-      cap.textContent = `New, Normal: the phone-sized Turtle, 72 tiles: a stepped shell with a wing tile out at full width on each side and a single top tile (taken here). Tiles ${L.fw} px wide (today about ${TODAY.mj} px, ${d >= 0 ? "+" : ""}${d} %), filling the felt down to the buttons. Free tiles lit, blocked tiles dimmed, thicker edges and a longer shadow per layer.`;
+      cap.textContent = `New, Normal: the phone-sized Turtle, 72 tiles: a stepped shell with a wing tile out at full width on each side and a single top tile (taken here). Tiles ${L.fw} px wide (round 3: ${R3_NORMAL[SIZE]} px; today about ${TODAY.mj} px, ${d >= 0 ? "+" : ""}${d} %): round 4 fits Normal to the stack's real outline, so it reaches the felt's edges, wings kept on in play. Free tiles lit, blocked tiles dimmed, thicker edges and a longer shadow per layer.`;
     } },
   { id: "level-easy-56", tag: "New · Easy", cap: "", draw: (p) => mjLevel(p, "easy", 56, "Easy: 56 tiles, the same eight-row Turtle, four layers high.") },
   { id: "level-expert-88", tag: "New · Expert", cap: "", draw: (p) => mjLevel(p, "expert", 88, "Expert: 88 tiles, the same eight-row Turtle stacked higher in the middle (six layers).") },

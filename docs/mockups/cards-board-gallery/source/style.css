@@ -157,3 +157,4 @@ body.sheetpage { background: #07070A; }
 .shl { font: 800 12px/16px var(--jz-font); letter-spacing: 0.04em; color: #F2C75C; max-width: 234px; }
 .shcell.today .shl { color: #F5F5F7; }
 .shsep { width: 2px; align-self: stretch; background: rgba(255,255,255,0.12); margin: 22px 4px 0; }
+.shsz { font: 900 14px/18px var(--jz-font); color: #BDBDCC; margin: 18px 0 8px; letter-spacing: 0.06em; }

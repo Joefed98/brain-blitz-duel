@@ -44,3 +44,19 @@ Free Cell and Summit are signed off. Frames in `screenshots/cards-board-gallery/
   and on RUN BANKED the marquee's Score replaces the header's figure; the multiplier is explained there only. The win
   keeps every card face up and lights each row in turn with its hand name and points, then the picked column, then RUN
   BANKED. Hand names on the rows, the glowing columns before the pick and no column score before the tap are kept.
+
+## Round 4 (Joe's review of round 3; Mahjong only)
+
+Free Cell, Summit and Five Hands are signed off as shown in round 3 and unchanged. Frames in
+`screenshots/cards-board-gallery/round-4/`, sheet `sheet-mahjong.png` (TODAY on the left, round 4 beside it, a row at
+390 × 844 and a row at 375 × 667; `bun scripts/shots/cards-board-gallery-sheets.mjs --round=4`).
+
+- Normal (72) is sized to the stack's real outline (each tile's body and depth, the upper layers lifted up and left,
+  2 px from each felt edge) rather than a box reserving every layer's lift on every side, and the play frame keeps its
+  wing tiles on (round 3 had taken them off, so the stack there was only the five-wide shell). On 390 × 844 its tiles
+  grow from 57 to 61 px (+7 %) and the stack spans 98 % of the felt's width.
+- On 375 × 667 the eight rows bind on height: Normal's tiles grow from 46 to 48 px and the stack spans 80 % of the
+  felt's width, with nothing cut off. Filling the width there would need about 59 px tiles, which the eight rows can't
+  fit above the buttons (today's board at that size is height-bound too, at about 47 px).
+- Easy, Expert, the tile art, the win burst and the missed-pair loss are as round 3 (the Normal frames' tiles are the new
+  size). Still needs a new `mahjongRev`.
