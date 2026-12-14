@@ -79,7 +79,7 @@ export const PRACTICE_STAMPS = {
   "spotdiff": "puzzleScoreRev=3 speedPar=1 spotRev=4",
   "steady": "puzzleScoreRev=3 speedPar=1",
   "stopwatch": "puzzleScoreRev=3 speedPar=1 tapRev=7",
-  "strikeout": "puzzleScoreRev=3 speedPar=1 strikeoutRev=7",
+  "strikeout": "puzzleScoreRev=3 speedPar=1 strikeoutRev=8",
   "stroop": "clashRev=10 puzzleScoreRev=3 speedPar=1",
   "sudoku": "depthRev=3 puzzleScoreRev=3 speedPar=1 sudokuRev=1",
   "swapword": "puzzleScoreRev=3 speedPar=1 swapwordRev=7",
@@ -103,5 +103,5 @@ export const PRACTICE_STAMPS = {
   "wordhunt": "puzzleScoreRev=3 speedPar=1 wordHuntRev=5",
   "wordsearch": "puzzleScoreRev=3 speedPar=1 wordSearchRev=6",
   "wordslide": "puzzleScoreRev=3 speedPar=1 wordSlideRev=6",
-  "wordsmith": "puzzleScoreRev=3 speedPar=1 wordsmithRev=6",
+  "wordsmith": "puzzleScoreRev=3 speedPar=1 wordsmithRev=7",
 } as const;
