@@ -3,7 +3,7 @@
  * Easy and Expert at 375×667 and 390×844, and (where the tree has the frame) the default win on the board at both
  * sizes and the loss at 390×844. The same deal (seed 41 at the level) in any tree, so main in a worktree draws TODAY and the branch AFTER:
  *
- *   bun scripts/shots/puzzle-frame-shots.ts --out=<dir> --tag=today|after [games…]
+ *   bun scripts/shots/puzzle-frame-shots.ts --out=<dir> --tag=today|after [--finishes] [games…]
  *   python3 -I scripts/shots/puzzle-frame-sheet.py <today dir> <after dir> <out dir>
  *
  * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A tool, not a check.
@@ -24,7 +24,8 @@ const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
 /** Word, Number, Speed, Attention, Pattern, Logic. */
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
-const LEVELS = ["easy", "expert"] as const;
+/** `--finishes`: only the win and loss frames (a busy machine's retry). */
+const LEVELS = args.includes("--finishes") ? ([] as const) : (["easy", "expert"] as const);
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -96,9 +97,10 @@ const PLAY_BEFORE_FINISH: Record<string, (page: Page, kind: "win" | "loss", deal
   },
 };
 
-async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown> }> {
+async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown>; priv: unknown }> {
   const full = dealFor(game, level) as unknown as Record<string, unknown>;
-  const pub = splitPuzzle(full as never).pub;
+  const split = splitPuzzle(full as never);
+  const pub = split.pub;
   const { context, page } = await openThemeScreen(
     browser,
     server.origin,
@@ -132,7 +134,7 @@ async function open(game: string, level: string, w: number, h: number): Promise<
       );
     },
   );
-  return { page, close: () => context.close(), full };
+  return { page, close: () => context.close(), full, priv: split.priv };
 }
 
 /**
@@ -185,10 +187,18 @@ for (const game of GAMES) {
     ["loss", 900, 390, 844],
   ] as const) {
     try {
-      const { page, close, full } = await open(game, "normal", w, h);
+      const { page, close, full, priv } = await open(game, "normal", w, h);
       if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", kind === "win" ? 1 : 2);
       await setUpFinish(game, kind, page, full);
       await PLAY_BEFORE_FINISH[game]?.(page, kind, full);
+      // A stage that sets its own board up for a finish (development only, `__duelzFinishSetup`: Tessellate fills its
+      // board from the deal's solution for the win, all but its last pieces for the loss) gets the deal's private half.
+      const setUp = await page.evaluate(([k, p]) => {
+        const setup = (window as unknown as { __duelzFinishSetup?: (kind: string, priv: unknown) => void }).__duelzFinishSetup;
+        setup?.(k as string, p);
+        return Boolean(setup);
+      }, [kind, priv] as const);
+      if (setUp) await page.waitForTimeout(400);
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;

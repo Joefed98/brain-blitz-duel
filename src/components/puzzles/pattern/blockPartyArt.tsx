@@ -200,11 +200,14 @@ export function BlockPiecesArt({
   placements,
   colourFor,
   wave,
+  falls,
 }: {
   placements: BlockPlacement[];
   colourFor: (piece: number) => string;
   /** Completion: delay (ms) per piece for the lock-tight pulse, timed to the shine passing over it. */
   wave?: Map<number, number> | null | undefined;
+  /** The redesign's win finish: the pieces that come down again, each with its delay (ms). */
+  falls?: Map<number, number> | null | undefined;
 }) {
   const n = useContext(BlockColsContext);
   return (
@@ -215,6 +218,7 @@ export function BlockPiecesArt({
           placement={placement}
           colour={colourFor(placement.piece)}
           delay={wave?.get(placement.piece)}
+          fall={falls?.get(placement.piece)}
         />
       ))}
     </svg>
@@ -224,11 +228,14 @@ export function BlockPiecesArt({
 function PlacedPiece({
   placement,
   delay,
+  fall,
 }: {
   placement: BlockPlacement;
   /** The piece's colour (the sprite carries it; kept for callers). */
   colour?: string | undefined;
   delay?: number | undefined;
+  /** The redesign's win finish: this piece comes down again after this many ms (bp-finish-fall). */
+  fall?: number | undefined;
 }) {
   const n = useContext(BlockColsContext);
   const cells = useMemo(() => placement.cells.map((cell) => rowCol(cell, n)), [placement.cells, n]);
@@ -239,7 +246,11 @@ function PlacedPiece({
   // The outer group is the piece's own element for the effects kit (pick-up, drop, a refused move: stage 2); the
   // inner one carries the completion pulse, so the two never fight over one transform.
   return (
-    <g className="bp-piece" data-bp-piece={placement.piece}>
+    <g
+      className={fall !== undefined ? "bp-piece bp-piece-fall" : "bp-piece"}
+      data-bp-piece={placement.piece}
+      style={fall !== undefined ? { animationDelay: `${fall}ms` } : undefined}
+    >
       <g
         className={delay !== undefined ? "bp-piece-lock" : undefined}
         style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined}
@@ -267,11 +278,17 @@ export function bpRimDelay(cells: readonly Pt[], n: number = N): number {
  * The drop's flash (stage 2): the squares the piece just covered light once, as one shape inside the piece's outline,
  * so it sits on the piece itself and nowhere else. Opacity only; keyed by the drop, so each drop flashes once.
  */
-export function BlockDropFlash({ cells }: { cells: number[] }) {
+export function BlockDropFlash({ cells, delayMs }: { cells: number[]; /** Starts this many ms late (the win finish's drops). */ delayMs?: number | undefined }) {
   const n = useContext(BlockColsContext);
   const outline = useMemo(() => pieceOutline(cells.map((cell) => rowCol(cell, n)), GAP), [cells, n]);
   return (
-    <svg className="bp-drop-flash" viewBox={`0 0 ${n * U} ${n * U}`} aria-hidden="true" data-bp-flash={cells.join(",")}>
+    <svg
+      className="bp-drop-flash"
+      viewBox={`0 0 ${n * U} ${n * U}`}
+      aria-hidden="true"
+      data-bp-flash={cells.join(",")}
+      style={delayMs ? { animationDelay: `${delayMs}ms` } : undefined}
+    >
       <path d={outline} />
     </svg>
   );
@@ -294,12 +311,12 @@ export function sweepDelay(cells: readonly number[], n: number = N): number {
  * of light sweeping left to right across the board, clipped to it. Transform and opacity only; drawn only for the
  * solve moment (useSolveMoment), when the stage has stopped taking moves.
  */
-export function BlockSweepFx({ blockers }: { blockers: number[] }) {
+export function BlockSweepFx({ blockers, atMs = 0 }: { blockers: number[]; /** Starts this many ms late (the redesign's win finish, after its drops). */ atMs?: number }) {
   const n = useContext(BlockColsContext);
   const step = 100 / n;
   return (
     <div className="bp-sweep" aria-hidden="true" data-bp-sweep="">
-      <span className="bp-sweep-band" />
+      <span className="bp-sweep-band" style={atMs ? { animationDelay: `${atMs}ms` } : undefined} />
       {/* Each stud glints as the light reaches it (its column's share of the crossing, as the pieces' pulse). */}
       {blockers.map((peg) => (
         <span
@@ -311,8 +328,43 @@ export function BlockSweepFx({ blockers }: { blockers: number[] }) {
             top: `${Math.floor(peg / n) * step + step * 0.2}%`,
             width: `${step * 0.6}%`,
             height: `${step * 0.6}%`,
-            animationDelay: `${sweepDelay([peg], n)}ms`,
+            animationDelay: `${atMs + sweepDelay([peg], n)}ms`,
           }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The Pattern redesign's win finish (14 Dec 2026, gallery round 3; display only): the last pieces placed come down
+ * again one by one and lock in, each with the drop's flash (BlockDropFlash, delayed to its landing). The pieces' own
+ * fall is the CSS bp-finish-fall on their own groups (PlacedPiece `fall`).
+ */
+export function BlockFinishFlashes({ drops }: { drops: { cells: number[]; atMs: number }[] }) {
+  return (
+    <>
+      {drops.map((drop) => (
+        <BlockDropFlash key={drop.cells.join(",")} cells={drop.cells} delayMs={drop.atMs} />
+      ))}
+    </>
+  );
+}
+
+/**
+ * The Pattern redesign's loss finish (14 Dec 2026, gallery round 3; display only): the free squares no piece reached
+ * glow red where they lie, pulsing once and staying lit (every animation ends visible).
+ */
+export function BlockGapsFx({ gaps }: { gaps: number[] }) {
+  const n = useContext(BlockColsContext);
+  const step = 100 / n;
+  return (
+    <div className="bp-gaps" aria-hidden="true" data-bp-gaps={gaps.join(",")}>
+      {gaps.map((cell) => (
+        <span
+          key={cell}
+          className="bp-gap"
+          style={{ left: `${(cell % n) * step}%`, top: `${Math.floor(cell / n) * step}%`, width: `${step}%`, height: `${step}%` }}
         />
       ))}
     </div>

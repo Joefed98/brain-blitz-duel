@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 993 | 1030 |
+| game event | 37 | 0 | 995 | 1032 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1622 | 1826 |
+| **all** | 203 | 1 | 1624 | 1828 |
 
 ## Silent and placeholder cues
 
@@ -1778,6 +1778,8 @@ Grouped by game or screen.
 | `blockparty.undo` | Undo (blockRev 4): the last move given back [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.undo` | 200 | game event | `blockparty.undo` |
 | `blockparty.reset` | Reset (blockRev 4): every piece back to the tray [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.reset` | 300 | fail sting | `blockparty.reset` |
 | `blockparty.solve` | All squares covered: rings leave the pegs, then a shine sweeps outwards [pattern.md (Tessellate (blockparty))] |  | 0–1 | recorded sound | `blockparty.solve` | 1100 | success sting | `blockparty.solve` |
+| `blockparty.lockIn` | The win finish (Pattern redesign, 14 Dec 2026): each of the last pieces placed comes down again and locks in, one by one (block.place.mp3 until its own file); then the light sweeps the board with gold sparks, on the stage 12 slot blockparty.finish (stage12-elevenlabs.md) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.lockIn` | 180 | game event | `blockparty.lockIn` |
+| `blockparty.gapsLeft` | The loss finish (the buzzer with squares uncovered): the empty squares glow red, the shelf's pieces grey out (blockparty.illegal.mp3 until its own file) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.gapsLeft` | 800 | game event | `blockparty.gapsLeft` |
 | `music.blockparty` | Tessellate round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blockparty` |
 
 ### Topsy-Turvy
@@ -3717,6 +3719,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `blockparty.illegal` | effects | `blockparty.illegal` | 338 |
 | `blockparty.undo` | effects | `blockparty.undo` | 168 |
 | `blockparty.reset` | effects | `blockparty.reset` | 323 |
+| `blockparty.lockIn` | effects | `blockparty.lockIn` | 528 |
+| `blockparty.gapsLeft` | effects | `blockparty.gapsLeft` | 338 |
 | `gravity.tilt` | effects | `gravity.tilt` | 2561 |
 | `gravity.stop` | effects | `gravity.stop` | 88 |
 | `gravity.combo` | effects | `gravity.combo` | 409 |

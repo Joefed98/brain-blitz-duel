@@ -39,6 +39,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `blockparty.undo` | Undo (blockRev 4): the last move given back | short |
 | `blockparty.reset` | Reset (blockRev 4): every piece back to the tray | short |
 | `blockparty.solve` | All squares covered: rings leave the pegs, then a shine sweeps outwards | ~1,100 ms |
+| `blockparty.lockIn` | The win finish (Pattern redesign, 14 Dec 2026): each of the last pieces placed comes down again and locks in, one by one (`block.place.mp3` until its own file); then the light sweeps the board with gold sparks, on the stage 12 slot `blockparty.finish` (stage12-elevenlabs.md) | 180 ms a piece, 110 ms apart; sweep 480 ms |
+| `blockparty.gapsLeft` | The loss finish (the buzzer with squares uncovered): the empty squares glow red, the shelf's pieces grey out (`blockparty.illegal.mp3` until its own file) | 800 ms |
 
 ## Skid (`iceslide`)
 

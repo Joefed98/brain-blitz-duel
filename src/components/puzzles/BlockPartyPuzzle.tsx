@@ -4,6 +4,8 @@ import {
   BlockArtDefs,
   BlockBoardArt,
   BlockDropFlash,
+  BlockFinishFlashes,
+  BlockGapsFx,
   BlockPiecesArt,
   BlockSweepFx,
   BlockColsContext,
@@ -42,6 +44,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { Button } from "@/design/components/Button";
 import { useGameKeys } from "@/lib/desktop";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 
 /** One distinct fill per piece, shared by the tray and board. */
 const PIECE_COLOURS = [
@@ -128,6 +132,7 @@ export function BlockBoard({
   boardRef,
   flash,
   celebrate,
+  finish,
   cols = N,
 }: {
   blockers: number[];
@@ -141,11 +146,18 @@ export function BlockBoard({
   flash?: { cells: number[]; n: number } | null | undefined;
   /** Stage only: the completion shine is running. */
   celebrate?: boolean;
+  /** Stage only (the Pattern redesign, 14 Dec 2026): the round's in-world finish on the board. */
+  finish?: BlockFinish | null | undefined;
 }) {
   const wave = useMemo(() => {
     if (!celebrate) return null;
     return new Map(placements.map((placement) => [placement.piece, sweepDelay(placement.cells, cols)]));
   }, [celebrate, placements, cols]);
+  // The redesign's win finish: each re-dropped piece's fall starts a stagger before it lands.
+  const falls = useMemo(
+    () => (finish?.kind === "win" ? new Map(finish.drops.map((d) => [d.piece, d.atMs - BP_FINISH_FALL_MS])) : null),
+    [finish],
+  );
   return (
     <BlockColsContext.Provider value={cols}>
     <BlockArtDefs>
@@ -156,14 +168,60 @@ export function BlockBoard({
         style={size ? { width: size, height: size } : undefined}
       >
         <BlockBoardArt blockers={blockers} />
-        <BlockPiecesArt placements={placements} colourFor={pieceColour} wave={wave} />
+        <BlockPiecesArt placements={placements} colourFor={pieceColour} wave={wave} falls={falls} />
         {flash ? <BlockDropFlash key={flash.n} cells={flash.cells} /> : null}
         {celebrate && <BlockSweepFx blockers={blockers} />}
+        {finish?.kind === "win" ? (
+          <>
+            <BlockFinishFlashes drops={finish.drops} />
+            <BlockSweepFx key={`win-${finish.n}`} blockers={blockers} atMs={finish.sweepAt} />
+          </>
+        ) : null}
+        {finish?.kind === "loss" ? <BlockGapsFx key={`loss-${finish.n}`} gaps={finish.gaps} /> : null}
         {children}
       </div>
     </BlockArtDefs>
     </BlockColsContext.Provider>
   );
+}
+
+/**
+ * The round's in-world finish on the board (the Pattern redesign, 14 Dec 2026; gallery round 3; display only): a win
+ * brings the last pieces placed down again one by one, each locking in with a flash, then a light sweeps the board; a
+ * loss lights the free squares no piece reached in red and greys the pieces still on the shelf.
+ */
+export type BlockFinish =
+  | { kind: "win"; n: number; drops: { piece: number; cells: number[]; atMs: number }[]; sweepAt: number }
+  | { kind: "loss"; n: number; gaps: number[] };
+
+/** The redesign's board frame (px each side), the shelf's least height and its lit front lip (px). */
+export const BP_RIM = 8;
+export const BP_SHELF_MIN = 96;
+export const BP_SHELF_LIP = 10;
+/** How far the frame reads the board past its box: the tray padding above (10) and the frame's shadow below (20). */
+export const BP_FRAME_REACH = 30;
+
+/** The win's re-drops: how many of the last pieces, their stagger and fall (ms). */
+export const BP_FINISH_DROPS = 3;
+export const BP_FINISH_STAGGER_MS = 110;
+export const BP_FINISH_FALL_MS = 180;
+/** The light's crossing (bp-shine's length) and the loss's glow (bp-gap-glow's length), ms. */
+export const BP_FINISH_SWEEP_MS = 480;
+export const BP_FINISH_LOSS_MS = 800;
+
+/** When each re-drop lands and when the sweep starts, for `count` pieces (pure, for the check). */
+export function blockWinPlan(count: number): { landAt: number[]; sweepAt: number; total: number } {
+  const m = Math.max(0, Math.min(BP_FINISH_DROPS, count));
+  const landAt = Array.from({ length: m }, (_, k) => k * BP_FINISH_STAGGER_MS + BP_FINISH_FALL_MS);
+  const sweepAt = m ? landAt[m - 1]! : 0;
+  return { landAt, sweepAt, total: sweepAt + BP_FINISH_SWEEP_MS };
+}
+
+/** The free squares no placed piece covers (pure, for the check). */
+export function blockGaps(cells: number, blockers: readonly number[], placements: readonly BlockPlacement[]): number[] {
+  const taken = new Set<number>(blockers);
+  for (const p of placements) for (const c of p.cells) taken.add(c);
+  return Array.from({ length: cells }, (_, i) => i).filter((i) => !taken.has(i));
 }
 
 interface DragItem {
@@ -213,6 +271,16 @@ export function BlockPartyPuzzle({
   const readSizes = useRef<(() => void) | null>(null);
   const [placed, setPlaced] = useState<BlockPlacement[]>([]);
   const [history, setHistory] = useState<BlockPlacement[][]>([]);
+  // The redesign's big figure (14 Dec 2026; display only, nothing is graded from it): legal drops against par, the
+  // tray's piece count (each piece placed once). Undo gives a drop back; Reset and taking a piece off count nothing.
+  const [moves, setMoves] = useState(0);
+  const movesRef = useRef(0);
+  movesRef.current = moves;
+  const [moveHistory, setMoveHistory] = useState<number[]>([]);
+  const [finish, setFinish] = useState<BlockFinish | null>(null);
+  // Inside a round's layout the frame plays the win on the board (useBoardFinish below), so the solve moment's own
+  // shine is left to it; elsewhere (an intro demo) the solve moment shines as before.
+  const [framed, setFramed] = useState(false);
   const [illegal, setIllegal] = useState(0);
   const [pose, setPose] = useState<Record<number, { rot: number; flip: boolean }>>({});
   // A single tap's turn, held back for the double-tap window: the pose the piece shows until then.
@@ -295,11 +363,14 @@ export function BlockPartyPuzzle({
     if (remaining <= 600) lockIn(placedRef.current);
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
-  /** A new board: Undo can give it back (blockRev 4). */
-  const commit = useCallback((next: BlockPlacement[]) => {
+  /** A new board: Undo can give it back (blockRev 4). `drop`: a legal drop, one move on the figure. */
+  const commit = useCallback((next: BlockPlacement[], drop = false) => {
     const before = placedRef.current;
+    const beforeMoves = movesRef.current;
     setHistory((current) => [...current, before]);
+    setMoveHistory((current) => [...current, beforeMoves]);
     setPlaced(next);
+    if (drop) setMoves(beforeMoves + 1);
   }, []);
 
   /** Where the piece would land if dropped with the pointer here (`over`: the pointer is over the board). */
@@ -481,7 +552,7 @@ export function BlockPartyPuzzle({
         ...placed.filter((entry) => entry.piece !== info.item.piece),
         { piece: info.item.piece, cells },
       ];
-      commit(next);
+      commit(next, true);
       setDrop((current) => ({ piece: info.item.piece, cells, n: (current?.n ?? 0) + 1 }));
       soundCue("blockparty.place");
       if (next.reduce((sum, entry) => sum + entry.cells.length, 0) >= geo.free) {
@@ -496,9 +567,11 @@ export function BlockPartyPuzzle({
     if (locked || history.length === 0) return;
     setPlaced(history[history.length - 1]!);
     setHistory((current) => current.slice(0, -1));
+    setMoves(moveHistory[moveHistory.length - 1] ?? 0);
+    setMoveHistory((current) => current.slice(0, -1));
     setDrop(null);
     soundCue("blockparty.undo");
-  }, [locked, history]);
+  }, [locked, history, moveHistory]);
   /** Reset (blockRev 4): every piece back to the tray; Undo brings the board back. */
   const reset = useCallback(() => {
     if (locked || placedRef.current.length === 0) return;
@@ -515,6 +588,70 @@ export function BlockPartyPuzzle({
     else undo();
     return true;
   }, overhaul);
+
+  // The redesign's one big figure: moves against par (the tray's pieces). Over par it takes the alert colour.
+  const par = geo.pieces.length;
+  const figureShown = useFrameFigure({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > par ? { tone: "warn" as const } : {}) });
+
+  useLayoutEffect(() => {
+    setFramed(Boolean(layoutRef.current?.closest('[data-round-layout][data-frame="puzzle"]')));
+  }, []);
+  // Development only (scripts/shots/puzzle-frame-shots.ts): the finish frames set the board up from the deal's private
+  // half: the solution for the win, all but its last three pieces for the loss.
+  useEffect(() => {
+    if (!import.meta.env?.DEV || typeof window === "undefined") return;
+    const w = window as unknown as { __duelzFinishSetup?: (kind: string, priv: { solution?: BlockPlacement[] } | null) => void };
+    w.__duelzFinishSetup = (kind, priv) => {
+      const sol = priv?.solution ?? [];
+      const next = kind === "win" ? sol : sol.slice(0, Math.max(0, sol.length - 3));
+      setPlaced(next);
+      setMoves(next.length);
+    };
+    return () => {
+      delete w.__duelzFinishSetup;
+    };
+  }, []);
+  // A new board on the same screen starts with no finish on it.
+  const boardKey = `${n}:${puzzle.blockers.join(",")}`;
+  useEffect(() => setFinish(null), [boardKey]);
+
+  /*
+   * The round's in-world finishes (the Pattern redesign, 14 Dec 2026; gallery round 3), played by the frame from the
+   * verdict and the buzzer. Display only: the clock never stops and nothing here touches a move. Each returns how long
+   * it runs; under reduced motion one short fade to the finished state.
+   */
+  const finishCount = useRef(0);
+  const placedOrderRef = useRef(placed);
+  placedOrderRef.current = placed;
+  useBoardFinish({
+    win: ({ reduced }) => {
+      const list = placedOrderRef.current;
+      const last = reduced ? [] : list.slice(-BP_FINISH_DROPS);
+      const plan = blockWinPlan(last.length);
+      setFinish({
+        kind: "win",
+        n: ++finishCount.current,
+        drops: last.map((p, k) => ({ piece: p.piece, cells: p.cells, atMs: plan.landAt[k]! })),
+        sweepAt: plan.sweepAt,
+      });
+      const board = boardRef.current;
+      // Each comes down from just above its squares (bp-finish-fall, on its own group) and locks in with a flash.
+      last.forEach((_, k) => {
+        window.setTimeout(() => soundCue("blockparty.lockIn"), plan.landAt[k]!);
+      });
+      window.setTimeout(() => {
+        soundCue("blockparty.finish");
+        gameFx("win", board?.querySelector("[data-bp-burst]") ?? null, { silent: true, noHaptic: true });
+      }, plan.sweepAt);
+      return reduced ? BOARD_FINISH_REDUCED_MS : plan.total;
+    },
+    loss: ({ reduced }) => {
+      const gaps = blockGaps(geo.cells, puzzle.blockers, placedOrderRef.current);
+      setFinish({ kind: "loss", n: ++finishCount.current, gaps });
+      soundCue("blockparty.gapsLeft");
+      return reduced ? BOARD_FINISH_REDUCED_MS : BP_FINISH_LOSS_MS;
+    },
+  });
 
   const inTray = geo.pieces.map((_, piece) => piece).filter(
     (piece) => !placed.some((entry) => entry.piece === piece),
@@ -587,7 +724,7 @@ export function BlockPartyPuzzle({
   const trayCellCapacity = Math.max(
     1,
     Math.min(
-      (traySize.height - 20 - Math.max(0, trayRows.length - 1) * 4) / trayHeightUnits,
+      (traySize.height - 20 - (inFrame ? BP_SHELF_LIP : 0) - Math.max(0, trayRows.length - 1) * 4) / trayHeightUnits,
       (traySize.width - 20 - 8) / trayWidthUnits,
       // The tray's three columns are equal: the widest piece fits its own column, never over a neighbour
       // (Pattern overhaul; display only).
@@ -596,12 +733,29 @@ export function BlockPartyPuzzle({
   );
   // The board and the tray settle against each other (see useBeforePaint above); in the frame the HUD
   // row (16px + an 8px gap) is not drawn, so its 24px leave the reserve, which keeps the same balance.
-  const boardSize = Math.min(layoutSize.width, Math.max(0, layoutSize.height - traySize.height - actionsH - (inFrame ? 4 : 28)));
+  // The redesign (14 Dec 2026, gallery round 4): the board sits in a cream frame (BP_RIM each side). In the live frame
+  // Normal and above fill the screen less 10 px each side (the column is 12 px in, so 2 px past it each way, centred)
+  // and Easy takes 84 % of the screen; the board comes first and the shelf takes what is left (at least BP_SHELF_MIN).
+  // Elsewhere (an intro demo) the board keeps today's size and balance against the tray, and today's look.
+  const fill = inFrame ? (puzzle.level === "easy" ? Math.round(0.84 * (layoutSize.width + 24)) : layoutSize.width + 4) : layoutSize.width;
+  const tall = inFrame
+    ? layoutSize.height - actionsH - BP_SHELF_MIN - 8
+    : layoutSize.height - traySize.height - actionsH - 28;
+  const frameSize = Math.max(0, Math.min(fill, tall));
+  // Outside a live round (an intro demo) the board is exactly today's: no frame, so recorded touches land as before.
+  const rim = inFrame ? BP_RIM : 0;
+  // The shelf leaves the frame's figure slot its room above the board where it can keep at least its least height (a
+  // tall phone; the column's spare height then sits above the board, where the frame centres it); on a short one it
+  // takes all that is left and the figure stands between Undo and Reset. Pure CSS (a max-height against the column),
+  // so a late change of the screen's height (a home-screen app's insets) resizes the shelf in the same layout pass.
+  // (The frame measures the board with its tray padding above and its drop shadow below: BP_FRAME_REACH.)
+  const slotReserve = Math.ceil(frameSize + actionsH + 16 + BP_FRAME_REACH + FIGURE_SLOT_H + 2 * FIGURE_GAP);
+  const boardSize = Math.max(0, frameSize - 2 * rim);
   const boardCell = boardSize / n;
   const trayCell = Math.min(boardCell * 0.92, trayCellCapacity);
 
   return (
-    <div ref={layoutRef} data-stage-column="2" data-polish="blockparty" className="block-party-stage flex min-h-0 flex-1 flex-col gap-2">
+    <div ref={layoutRef} data-stage-column="2" data-polish="blockparty" data-bp-look={inFrame ? "dec14" : undefined} className="block-party-stage flex min-h-0 flex-1 flex-col gap-2">
       {inFrame ? null : (
         <div className="flex shrink-0 items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
           <span>
@@ -612,6 +766,7 @@ export function BlockPartyPuzzle({
       )}
 
       <div data-game-arena="fixed" className="flex shrink-0 justify-center">
+        <div data-bp-frame="" className="bp-frame" style={{ width: frameSize, height: frameSize, padding: rim }}>
         <BlockBoard
           blockers={puzzle.blockers}
           placements={placed}
@@ -619,8 +774,11 @@ export function BlockPartyPuzzle({
           size={boardSize}
           cols={n}
           flash={drop}
-          celebrate={celebrating}
+          celebrate={celebrating && !framed}
+          finish={finish}
         >
+          {/* Where the win's sparks start (the kit's win on an element of no size of its own: the board's box). */}
+          <span data-bp-burst="" aria-hidden="true" className="bp-burst" />
           {ghost && draggedPiece !== undefined && (
             <>
               {ghost.cells.map((cell) => (
@@ -666,6 +824,7 @@ export function BlockPartyPuzzle({
             ));
           })}
         </BlockBoard>
+        </div>
       </div>
 
       {/* Tray: every remaining piece, at a reduced scale. While a tray piece is under the finger or gliding home
@@ -674,6 +833,8 @@ export function BlockPartyPuzzle({
         ref={trayRef}
         data-game-controls="tray"
         data-bp-carrying={trayCarrying ? "" : undefined}
+        data-bp-finish={finish?.kind}
+        style={inFrame ? { maxHeight: `calc(100% - ${slotReserve}px)` } : undefined}
         className={`block-party-tray grid min-h-0 flex-1 ${trayCols === 4 ? "grid-cols-4" : "grid-cols-3"} content-center items-center gap-x-1 gap-y-1 ${trayCarrying ? "overflow-visible" : "overflow-hidden"} rounded-xl px-2.5 py-2.5`}
       >
         {inTray.length === 0 ? (
@@ -698,6 +859,7 @@ export function BlockPartyPuzzle({
               >
                 <div
                   data-bp-move=""
+                  data-bp-dragging={dragInfo ? "" : undefined}
                   style={
                     dragInfo
                       ? {
@@ -734,6 +896,14 @@ export function BlockPartyPuzzle({
           <Button variant="secondary" size={44} onClick={undo} disabled={locked || history.length === 0} data-testid="blockparty-undo">
             Undo
           </Button>
+          {/* Where the frame has no room for the big figure (a short phone), it stands between Undo and Reset (live
+              rounds only: an intro demo keeps today's buttons, so its recorded touches land as before). */}
+          {figureShown || !inFrame ? null : (
+            <span className="bp-figure" data-figure-twin="" data-tone={moves > par ? "warn" : undefined} aria-label={`Moves ${moves} of par ${par}`}>
+              <b>{moves}</b>
+              <span>/ {par} par</span>
+            </span>
+          )}
           <Button variant="secondary" size={44} onClick={reset} disabled={locked || placed.length === 0} data-testid="blockparty-reset">
             Reset
           </Button>

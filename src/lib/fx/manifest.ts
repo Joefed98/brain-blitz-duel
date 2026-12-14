@@ -695,6 +695,10 @@ const ENTRIES = {
   "blockparty.illegal": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/blockparty.illegal.mp3", volume: 0.8 },
   "blockparty.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
   "blockparty.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  // The Pattern redesign (14 Dec 2026, docs/sound-cues/pattern.md): the win finish's pieces locking in one by one and the
+  // loss finish's gaps lighting red; library stand-ins until their own files.
+  "blockparty.lockIn": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3", volume: 0.55 },
+  "blockparty.gapsLeft": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/blockparty.illegal.mp3", volume: 0.5 },
   // ---- tessellate:end
   // ---- topsy:start (the Pattern overhaul, 15 Nov 2026): library stand-ins until Joe's files
   // (docs/sound-cues/pattern-elevenlabs.md); each url becomes /sounds/<slot>.mp3 when its file lands. gravity.tilt is
