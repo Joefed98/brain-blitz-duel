@@ -1,5 +1,9 @@
 # Logic galleries (mockups only, December 2026)
 
+**Signed off by Joe, 14 Dec 2026.** All fourteen games are approved as drawn: round 3 for Lamplighter, Loopline,
+Minefield, Shikaku and Mosaic, and round 2 for the other nine. Mosaic keeps square tiles. This draft PR stays open as
+the build reference.
+
 These are phone mockups of Joe’s agreed picks for the fourteen Logic games. **Mockups only**: nothing under `src/` or
 `supabase/` changes, `bun.lock` is untouched, no stamp is dealt, and this branch is never merged.
 
@@ -41,9 +45,8 @@ Shikaku and Mosaic were centred in round 2 too. They read as high because they w
 
 **For Joe:**
 
-- Mosaic’s Easy (5×5) and Normal (8×8) boards are square and already as wide as the screen. With square tiles they
-  can’t get taller: they fill about 56% of the height at 390×844 and 75% at 375×667, centred. Filling the rest would
-  need tiles about 1.4× taller than wide. That is your call.
+- Mosaic’s Easy (5×5) and Normal (8×8) boards are square and already as wide as the screen: they fill about 56% of
+  the height at 390×844 and 75% at 375×667, centred. **Joe’s decision: Mosaic keeps square tiles** (no taller tiles).
 - Lamplighter’s Easy board (9×6) is likewise limited by the width: small, but centred.
 - Loopline’s and Minefield’s squares are now slightly taller than wide.
 
