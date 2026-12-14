@@ -1,0 +1,448 @@
+/* Real tokens from src/design/tokens.css (dark theme), copied so the pages stand alone. */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-line: #223058;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-metal: linear-gradient(165deg, #fbedc4 0%, #e6c67e 34%, #d2ac5e 68%, #eed79c 100%);
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-navy: #142454;
+  --jz-navy-edge: #2f4a94;
+  --jz-silver: #c9d3ea;
+  --group-sports: #4cc24a;
+  --screen-edge: #070709;
+  --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --good: #57e08a;
+  --warn: #ffb547;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--screen-edge);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+}
+#scene {
+  position: fixed;
+  left: 0;
+  top: 52px;
+  width: 100vw;
+  height: calc(100vh - 52px);
+  display: block;
+}
+body.full #scene {
+  top: 0;
+  height: 100vh;
+}
+/* The arcade play header as captured from main (Dec 2026) */
+.gf {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 52px;
+  z-index: 5;
+  background: #07070a;
+}
+.gf-l {
+  position: absolute;
+  left: 14px;
+  top: 7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--group-sports);
+}
+.gf-bar {
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--jz-red);
+}
+.gf-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--jz-text-3);
+}
+.gf-r {
+  position: absolute;
+  right: 12px;
+  top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gf-r b {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--jz-gold);
+  min-width: 56px;
+  text-align: right;
+  border-bottom: 2px solid #2a3a6a;
+  line-height: 30px;
+  font-variant-numeric: tabular-nums;
+}
+.gf-menu {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--jz-text-3);
+}
+.gf-clock {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--jz-surface-2);
+  overflow: hidden;
+}
+.gf-clock i {
+  display: block;
+  height: 100%;
+  background: var(--group-sports);
+  border-radius: 3px;
+}
+.gf-clock i.low {
+  background: var(--jz-red);
+}
+/* HUD */
+#hud {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 52px;
+  bottom: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+body.full #hud {
+  top: 0;
+}
+.chip {
+  position: absolute;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgb(4 6 12 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  color: var(--jz-text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: none;
+  backdrop-filter: blur(6px);
+}
+.chip small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+  margin-right: 5px;
+}
+.chip.good small,
+.chip.gold small {
+  color: rgb(4 6 12 / 0.72);
+}
+.chip.good {
+  color: #0b2414;
+  background: var(--good);
+  border-color: transparent;
+}
+.chip.bad {
+  color: #fff;
+  background: #d8314c;
+  border-color: transparent;
+}
+.chip.gold {
+  color: var(--jz-on-gold);
+  background: var(--jz-gold-metal);
+  border-color: transparent;
+}
+.juice {
+  position: absolute;
+  font-weight: 900;
+  font-style: italic;
+  font-size: 20px;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.45), 0 0 14px rgb(255 200 90 / 0.55);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.rb {
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px;
+  background: rgb(9 13 26 / 0.86);
+  border: 1px solid rgb(226 192 122 / 0.55);
+}
+.rb-k {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--jz-gold);
+}
+.rb-v {
+  font-size: 20px;
+}
+.rb-l {
+  font-size: 12px;
+  color: var(--jz-text-2);
+  font-weight: 700;
+}
+/* controls */
+.ctl-btn {
+  position: absolute;
+  height: 48px;
+  min-width: 48px;
+  padding: 0 16px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 15px;
+  background: rgb(16 26 51 / 0.82);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  color: var(--jz-text);
+}
+.note {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  padding: 10px 12px;
+  border-radius: var(--jz-radius-md);
+  background: rgb(9 13 26 / 0.9);
+  border: 1px solid var(--jz-line);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--jz-text-2);
+  font-weight: 600;
+}
+.note b {
+  color: var(--jz-text);
+}
+.note .t {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--jz-gold);
+  letter-spacing: 0.06em;
+  margin-bottom: 3px;
+}
+/* Downhill: the slim strip under the header (gates, gold, speed; tilt stays an option) */
+.dh-strip {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 8px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.dh-strip > span {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(4 6 12 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  font-weight: 800;
+  font-size: 14px;
+}
+.dh-strip > span.sp {
+  flex: 1;
+  background: none;
+  border: none;
+  padding: 0;
+}
+.dh-strip small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+  letter-spacing: 0.06em;
+}
+.dh-strip b.au {
+  color: var(--jz-gold);
+}
+.dh-strip .tilt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--jz-text-2);
+}
+.dh-lean {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 30px;
+  height: 14px;
+}
+.dh-lean i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 6px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.35);
+}
+.dh-lean b {
+  position: absolute;
+  top: 0;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--jz-gold-metal);
+  box-shadow: 0 0 10px rgb(242 199 92 / 0.7);
+}
+.chip.hint {
+  background: rgb(4 6 12 / 0.55);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.juice.au {
+  color: #ffe08a;
+}
+.juice.dim {
+  color: #c9d3ea;
+  font-size: 16px;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.5);
+}
+.juice.bad {
+  color: #ff5c74;
+  font-size: 26px;
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.5), 0 0 16px rgb(255 59 92 / 0.5);
+}
+/* the reveal: the picture of the run over the parts */
+body.reveal {
+  background: #07070a;
+}
+body.reveal #hud {
+  display: none;
+}
+.rv {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px 18px;
+  gap: 10px;
+  pointer-events: none;
+}
+.rv-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.rv-name {
+  font-weight: 900;
+  font-size: 20px;
+}
+.rv-sub {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+}
+.rv-score {
+  font-weight: 900;
+  font-size: 56px;
+  line-height: 1;
+  color: var(--jz-gold);
+  font-variant-numeric: tabular-nums;
+}
+.rv-pic {
+  flex: 1;
+  min-height: 200px;
+  border-radius: 14px;
+  border: 1px solid rgb(226 192 122 / 0.35);
+}
+.rv-cap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+}
+.rv-cap .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  background: var(--good);
+}
+.rv-cap .dot.au {
+  background: var(--jz-gold);
+}
+.rv-parts {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--jz-line);
+}
+.rv-parts div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--jz-line);
+  font-size: 15px;
+  font-weight: 700;
+}
+.rv-parts b {
+  font-variant-numeric: tabular-nums;
+}
+.rv-parts em {
+  font-style: normal;
+  color: var(--jz-text-3);
+  font-weight: 600;
+}
+.rv-acts {
+  display: flex;
+  gap: 10px;
+}
+.rv-btn {
+  flex: 1;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--jz-surface);
+  border: 1px solid var(--jz-line);
+  font-weight: 800;
+  font-size: 15px;
+}
+.rv-btn.au {
+  background: var(--jz-gold-metal);
+  color: var(--jz-on-gold);
+  border-color: transparent;
+}
