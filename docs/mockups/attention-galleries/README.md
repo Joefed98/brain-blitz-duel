@@ -56,3 +56,28 @@ Each `<game>-<state>-<size>.png` is today on the left and round 2 on the right, 
 - **Matchmaker**: `matchmaker-easy`, `-normal`, `-expert`, `-win`, `-loss`, `-backs`; `matchmaker-gallery.png`
 - **Three Cups**: `three-cups-easy`, `-normal`, `-expert`, `-win`, `-loss`; `three-cups-gallery.png`
 - **Common Ground**: `common-ground-easy`, `-normal`, `-expert`, `-win`, `-loss`; `common-ground-gallery.png`
+
+## Round 3 (Joe's verdict on round 2)
+
+Signed off as round 2 left them: **Matchmaker** (card back A, today's lattice with the bolt) and **Common Ground**.
+Round 3 changes the other four, on round 2's look.
+
+`node docs/mockups/attention-galleries/shots-r3.mjs [game …]` draws them into `screenshots/attention-galleries/round-3/`
+(today's frames as in round 2).
+
+| Game | Round 3 | Decisions for Joe |
+| --- | --- | --- |
+| Double Take | An in-world win: when the last difference is found every find rings gold in turn, then the rings fade and the picture comes alive in both panels. Harbour: the lighthouse lamp flares and its beam sweeps, windows light one by one, the pier lanterns flare with gold reflections, the boat's cabin lamp glows, stars twinkle. Market: the string lights chase, lanterns glow and sway, the stalls light, the cat's eyes catch the light. Camp: the fire roars with sparks, the lantern and tent glow, the owl's eyes shine, fireflies swarm. `?at=<ms>` freezes the clock for frames. Everything else as round 2. | None. |
+| Labyrinth (B, gates) | Every gate drawn on the maze: two stone gateposts in the hedge, a lantern on each. Open: the lanterns burn gold and throw a warm pool over the gravel and the stone sill. Shut: an iron grille (a beam with spear-topped bars) slides out of the left post across the gap, the lanterns sink to embers and the gravel falls into shadow. A thin arc round the right post runs down to the next change; a gate you have walked through keeps a gold sill. The timings pill stays small. `?demo=cycle&p=<ms into the beat>` shows one gate's cycle with the trail waiting at it. | Whether the countdown arc stays. |
+| Bomb Defusal | The clue icons about 20 % bigger: the page works out round 2's icon scale and sizes the cards for 1.2 × it (Easy 2 columns, Normal 3 instead of 4, Expert 3), on a viewBox trimmed to the icons. The How to play key (the header's "?", or `?state=key`) is a sheet over the game with every icon and what it means: cut, don't cut, this one then that one, A first, B last, leave the switch, move the switch then B, one wrong move, done. Everything else as round 2. | On a 375×667 phone the bigger cards leave a shorter case (its top panel and margins tighten so the seven wires keep about 20 px each, round 2 had about 26): bigger clues or more room for the wires. |
+| Three Cups | The camera comes closer: the purple felt table now runs from behind the cups right down to the controls (round 2 left about 40 % empty below it), the cups stand taller (seen a little lower) and sit low on the table, with a stitched gold mat round them. Expert's five still fit the width. The spotlight, the silver cups and the charge are kept. | None. |
+
+### Pictures (`screenshots/attention-galleries/round-3/`)
+
+Each `<game>-sheet.png` is TODAY's Easy, Normal and Expert on the left and round 3 beside them (390×844, dark), and
+each `<game>-375x667.png` is today's Normal beside round 3's Normal at 375×667.
+
+- **Double Take**: `double-take-sheet.png` (Easy, Normal, Expert, Win), `double-take-375x667.png`, `double-take-win-frames.png` (the win coming alive, five frames each for the harbour, market and camp)
+- **Labyrinth**: `labyrinth-sheet.png` (Easy, Normal, Expert, gates open, waiting at a shut gate), `labyrinth-375x667.png`, `labyrinth-gates-frames.png` (one gate shutting and opening with the trail waiting, six frames and the same close up)
+- **Bomb Defusal**: `bomb-sheet.png` (Easy, Normal, Expert, How to play key), `bomb-375x667.png`, `bomb-key.png` (the key beside the Normal bomb)
+- **Three Cups**: `three-cups-sheet.png` (Easy, Normal, Expert, Win, Loss), `three-cups-375x667.png`
