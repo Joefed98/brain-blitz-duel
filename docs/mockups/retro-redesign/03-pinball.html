@@ -139,14 +139,17 @@
 
   Retro.page({
     id: "pinball", name: "Pinball", roundS: 90, cycle: CYCLE, restT: 4200,
-    lede: "Round 3: round 2’s layout and HUD kept, with today’s more 3D table parts put back: the bevelled star bumpers, the hatched purple and gold slingshots, the orange drop targets, the J-O-U-L-Z lanes on teal guide rails and the chrome spinner. The core reads as goals you can see (ramps, targets, J-O-U-L-Z); points stay as the tally.",
+    lede: "Round 4: round 3 with the spinner moved to exactly where today’s table has it, across today’s left orbit lane level with JACKPOT. Round 3: round 2’s layout and HUD kept, with today’s more 3D table parts put back: the bevelled star bumpers, the hatched purple and gold slingshots, the orange drop targets, the J-O-U-L-Z lanes on teal guide rails and the chrome spinner. The core reads as goals you can see (ramps, targets, J-O-U-L-Z); points stay as the tally.",
     notes: [
+      { h: "Round 4 (Joe’s note on round 3)", items: [
+        "The spinner is where today’s table has it: across today’s left orbit lane, between the outer wall and the orbit’s inner wall, at today’s height (420 of the table’s 820, level with JACKPOT), with its gold arrow insert just under it. Round 3 had it high up by the ramp’s top.",
+        "Everything else is exactly round 3."] },
       { h: "Changed from round 2 (Joe’s notes)", items: [
         "Today’s targets and look, which are more 3D: every part is drawn as today’s renderer draws it, with a contact shadow, a bevel edge, a lit body and a specular line.",
         "The three middle bumpers: today’s star bumpers (a bevelled pink skirt, a dark domed cap with a rim light, the magenta star), a little bigger (21 px radius, today 17), flashing white-pink on a hit.",
         "The two gold and purple slingshots: today’s purple plastic with pink hatching and a lit inner triangle, under a bevelled gold rail with chrome posts; they flash on a hit.",
         "J-O-U-L-Z shown on the table: five lanes between bevelled teal guide rails with chrome caps, today’s green triangle inserts with a pool of light when lit, the made letters gold.",
-        "The spinner is back: today’s brushed-chrome bar across the left orbit lane, still turning after the shot through it and lit gold (with its arrow insert) while it scores.",
+        "The spinner is back: today’s brushed-chrome bar across the left orbit lane (round 4: at today’s place), still turning after the shot through it and lit gold (with its arrow insert) while it scores.",
         "The drop targets: today’s orange capsules with a rust edge and a peach glint; a dropped one leaves its slot and lights the insert under it.",
         "Kept as round 2: the layout, the HUD (RAMPS, TARGETS, J-O-U-L-Z, the points tally), the gold flippers and the ball passing over LOCK."] },
       { h: "Kept from today", items: [
@@ -249,9 +252,13 @@
         ptext(ctx, "JOULZ"[i], x * s, Y(0.138) * s, 13, lit ? "#FFD45A" : "rgba(75,255,122,0.62)", "center", lit ? 10 : 0);
         ctx.restore();
       }
-      // the spinner across the left orbit lane, still turning after the shot through it at 3.5 s; lit gold after it
-      spinner(ctx, 20, 52, Y(0.205), t, L(t, 3500) && t < 7000);
-      tri(ctx, 30, Y(0.232), 5, "#FFD84A", L(t, 3500) && t < 7000);
+      // the spinner exactly where today's table has it (round 4, Joe's note; pinball4.ts P4_SPINNER_Y = 420 of 820,
+      // 0.512 of the table): across today's left orbit lane, between the outer wall (x 14) and the orbit's inner wall
+      // (x 44), 4 px in from each as today (sx0 = wall + 4, sx1 = inner − 4); its arrow insert 38 world px below it at
+      // the lane's middle (SPIN_INSERT_Y). Still turning after the shot through it at 3.5 s, lit gold after it.
+      const SPIN_Y = Y(420 / 820), SPIN_INSERT = Y(458 / 820);
+      spinner(ctx, 18, 40, SPIN_Y, t, L(t, 3500) && t < 7000);
+      tri(ctx, 29, SPIN_INSERT, 5, "#FFD84A", L(t, 3500) && t < 7000);
       // the ramps: the teal tube on the left, the magenta tube over the top to the LOCK and down the right
       tube(ctx, [[66, Y(0.42)], [62, Y(0.3)], [76, Y(0.19)], [100, Y(0.14)]], "rgba(18,70,70,0.92)", "#2FE0C8", 22);
       tube(ctx, [[40, Y(0.47)], [40, Y(0.33)], [74, Y(0.255)], [190, Y(0.25)], [300, Y(0.235)], [326, Y(0.27)], [330, Y(0.42)]], "rgba(70,24,90,0.78)", "#E04FD8", 18);

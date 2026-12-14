@@ -40,8 +40,13 @@
       if (isGold) {
         // today's gold bar, in pixel rows
         [["#FFF1B8", 6, -4], ["#FFD45A", 8, -2], ["#F2B93C", 9, 0], ["#E0A42A", 10, 2]].forEach(([c, hw, dy]) => px(ctx, cx - hw, cy + dy, hw * 2, 2, c));
-        const sp = 0.5 + 0.5 * Math.sin(t / 260 + x);
-        ctx.globalAlpha = sp; px(ctx, x + w - 8, y + 4, 2, 2, "#FFFFFF"); px(ctx, x + w - 10, y + 6, 6, 0.01, "#FFF"); ctx.globalAlpha = 1;
+        // today's gold corner pieces: a pixel sparkle (a 2 × 6 cross) in the top-left and bottom-right corners,
+        // twinkling gently in turn (round 4, Joe's note)
+        for (const [sx, sy, ph] of [[6, 4, 0], [w - 7, h - 7, Math.PI]]) {
+          ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t / 260 + ph);
+          px(ctx, x + sx, y + sy - 2, 2, 6, "#FFF3B0"); px(ctx, x + sx - 2, y + sy, 6, 2, "#FFF3B0");
+        }
+        ctx.globalAlpha = 1;
       } else if (kind === "fire") {
         glow(ctx, "#FF8A3D", 8); px(ctx, cx - 2, cy - 4, 10, 8, "#FF8A3D"); px(ctx, cx + 2, cy - 2, 6, 4, "#FFE08A"); noGlow(ctx);
         px(ctx, cx - 12, cy - 1, 8, 2, "#FF4F6E");
@@ -65,9 +70,11 @@
   }
 
 
-  // Round 1's paddle (Joe's pick), now solid and 3D: a top face catching the light, a front face shaded in stepped
-  // pixel bands (white to blue), rounded end caps with the magenta lights, a dark lower lip, the cyan glow under it and
-  // its shadow on the court. `dim` fades its lights (the loss), `hot` flashes it white on contact.
+  // Round 4 (Joe's note): today's trapezium paddle (angled ends, the bottom wider than the top, as retroPaddle draws
+  // it), kept lit and 3D in round 1's colours: a pale top face, a front face shaded in stepped pixel bands (white to
+  // blue), the angled ends in a darker blue with a magenta light running up each slope, a dark lower lip, the cyan glow
+  // and underline, and its shadow on the court. Each 2 px row steps in 2 px at each end, so the ends are true 45°
+  // pixel slopes. `dim` fades its lights (the loss), `hot` flashes it white on contact.
   function paddle(ctx, cx, y, t, dim = 0, hot = 0) {
     const x = Math.round(cx - PADW / 2); y = Math.round(y);
     const mix = (c) => (dim ? shadeTo(c, dim) : c);
@@ -76,28 +83,27 @@
     const sg = ctx.createRadialGradient(cx, y + PADH + 8, 0, cx, y + PADH + 8, PADW * 0.75);
     sg.addColorStop(0, "rgba(54,226,245,0.4)"); sg.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = sg; ctx.fillRect(cx - PADW, y, PADW * 2, 34); ctx.restore();
-    ctx.globalAlpha = 0.6; px(ctx, x + 6, y + PADH + 4, PADW - 12, 4, "#02030A"); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.6; px(ctx, x + 4, y + PADH + 4, PADW - 8, 4, "#02030A"); ctx.globalAlpha = 1;
+    // rows from the top face (r = -3 … -1, seen a little from above) down the front face (r = 0 … 5); inset per row
+    const ROWS = [["#AFC2EA", -3], ["#D3E0FA", -2], ["#EEF4FF", -1], ["#FFFFFF", 0], ["#B9CCF2", 1], ["#93ABE0", 2], ["#7590CF", 3], ["#5B78BA", 4], ["#4562A2", 5]];
+    const inset = (r) => (5 - r) * 2; // 16 px in at the top face's back row, 0 at the bottom
     glow(ctx, hot ? "#FFFFFF" : "#36E2F5", (hot ? 24 : 14) * (1 - dim));
-    // the top face, seen a little from above: pale, narrower at the back (rows -6 … -1)
-    px(ctx, x + 8, y - 6, PADW - 16, 2, mix("#AFC2EA")); px(ctx, x + 5, y - 4, PADW - 10, 2, mix("#D3E0FA")); px(ctx, x + 3, y - 2, PADW - 6, 2, mix("#EEF4FF"));
-    // the front edge's bright line, then the front face darkening downward in pixel bands
-    const FRONT = ["#FFFFFF", "#B9CCF2", "#93ABE0", "#7590CF", "#5B78BA", "#4562A2"];
-    FRONT.forEach((c, i) => { const inset = i === 5 ? 3 : i === 0 ? 1 : 0; px(ctx, x + inset, y + i * 2, PADW - inset * 2, 2, mix(c)); });
+    for (const [c, r] of ROWS) { const i = inset(r); px(ctx, x + i, y + r * 2, PADW - i * 2, 2, mix(hot && r >= 0 ? "#FFFFFF" : c)); }
     noGlow(ctx);
-    // the lower lip in shadow
-    px(ctx, x + 3, y + PADH, PADW - 6, 2, mix("#25356A"));
-    // a specular glint across the front's upper band
-    px(ctx, x + 12, y + 2, 24, 2, mix("#E8F0FF")); px(ctx, x + 40, y + 2, 8, 2, mix("#E8F0FF"));
-    // rounded end caps, darker, each carrying a magenta light
-    for (const [ex, dir] of [[x, 1], [x + PADW - 9, -1]]) {
-      px(ctx, ex + 3, y - 4, 4, 2, mix("#5A6CA8")); px(ctx, ex + 1, y - 2, 8, 2, mix("#4A5C98"));
-      px(ctx, ex, y, 9, PADH, mix("#33447E")); px(ctx, ex + 2, y + PADH, 5, 2, mix("#1E2A58"));
-      px(ctx, dir > 0 ? ex + 7 : ex, y, 2, PADH, mix("#24326A"));
-      ctx.globalAlpha = 1 - dim * 0.9; glow(ctx, "#FF4FD8", 8);
-      px(ctx, ex + 2, y + 2, 5, PADH - 4, "#FF4FD8"); px(ctx, ex + 2, y + 2, 2, 2, "#FFC4F2"); noGlow(ctx); ctx.globalAlpha = 1;
+    // the angled ends: a 6 px darker band along each slope, with the magenta light running up it
+    for (const [c, r] of ROWS) {
+      const i = inset(r), shadeC = r < 0 ? "#5A6CA8" : r < 3 ? "#3E5090" : "#2C3B74";
+      px(ctx, x + i, y + r * 2, 6, 2, mix(shadeC)); px(ctx, x + PADW - i - 6, y + r * 2, 6, 2, mix(shadeC));
     }
+    ctx.globalAlpha = 1 - dim * 0.9; glow(ctx, "#FF4FD8", 8);
+    for (let r = 0; r <= 4; r++) { const i = inset(r); px(ctx, x + i + 2, y + r * 2, 2, 2, r === 0 ? "#FFC4F2" : "#FF4FD8"); px(ctx, x + PADW - i - 4, y + r * 2, 2, 2, r === 0 ? "#FFC4F2" : "#FF4FD8"); }
+    noGlow(ctx); ctx.globalAlpha = 1;
+    // the lower lip in shadow
+    px(ctx, x + 2, y + PADH, PADW - 4, 2, mix("#25356A"));
+    // a specular glint across the front's upper band
+    px(ctx, x + 20, y + 2, 22, 2, mix("#E8F0FF")); px(ctx, x + 46, y + 2, 8, 2, mix("#E8F0FF"));
     // the cyan underline
-    ctx.globalAlpha = 1 - dim * 0.85; px(ctx, x + 12, y + PADH - 2, PADW - 24, 2, "#36E2F5"); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1 - dim * 0.85; px(ctx, x + 14, y + PADH - 2, PADW - 28, 2, "#36E2F5"); ctx.globalAlpha = 1;
   }
   function shadeTo(hex, k) {
     const n = parseInt(hex.slice(1), 16);
@@ -143,18 +149,23 @@
 
   Retro.page({
     id: "breaker", name: "Breaker", roundS: 90, cycle: CYCLE, restT: 2600,
-    lede: "Round 3: today’s rainbow wall, gold and power-up bricks and pale cyan ball kept in pixel art, with one smooth aim arc in place of round 2’s five-line fan and round 1’s paddle (Joe’s pick) made solid and 3D. The gradient behind the bricks stays; the sliding rows have no grey lines; the paddle sits lower for more court.",
+    lede: "Round 4: round 3 with two of Joe’s notes: today’s trapezium paddle shape (angled ends), still lit and 3D in round 1’s colours, and today’s gold corner sparkles on the gold bricks. Round 3: today’s rainbow wall, gold and power-up bricks and pale cyan ball kept in pixel art, with one smooth aim arc in place of round 2’s five-line fan and round 1’s paddle (Joe’s pick) made solid and 3D. The gradient behind the bricks stays; the sliding rows have no grey lines; the paddle sits lower for more court.",
     notes: [
+      { h: "Round 4 (Joe’s notes on round 3)", items: [
+        "The paddle is today’s trapezium again: the angled ends (a true pixel slope, 2 px in per 2 px row), the bottom wider than the top, in place of round 3’s rounder capsule. It stays lit and 3D in round 1’s colours: pale top face, white-to-blue front bands, darker blue slopes with the magenta light running up each, the cyan glow and underline.",
+        "Gold bricks keep today’s gold corner pieces: a pixel sparkle in the top-left and bottom-right corners, twinkling in turn.",
+        "Everything else is exactly round 3."] },
       { h: "Round 3 (Joe’s notes on round 2)", items: [
         "One smooth aim arc: a faint dotted arc from 60° left to 60° right, centred where the ball meets the paddle, with a lit mark and a short lead-out showing the angle the ball leaves at. It brightens as the ball comes in and fades while it is far away. The five-line fan is gone.",
         "Pixel art kept: bricks have hard 2 px bevels (light top and left, shade bottom and right) and a pixel glint; the gold bar, power-up icons, ball, trail and shards are whole pixel blocks. Only the glow round them is soft.",
-        "The paddle is solid and 3D: a pale top face seen a little from above, a bright front edge, a front face darkening in pixel bands, rounded darker end caps with the magenta lights, a lower lip in shadow, its cyan light and shadow on the court."] },
+        "The paddle is solid and 3D: a pale top face seen a little from above, a bright front edge, a front face darkening in pixel bands, darker ends with the magenta lights, a lower lip in shadow, its cyan light and shadow on the court."] },
       { h: "Kept from today", items: [
         "The row colours (red, orange, yellow, green, teal, sky, lavender) and the flat brick with its light top strip.",
-        "Gold bricks (dark face, gold border, gold bar) and power-up bricks (dark face, white icon).",
+        "Gold bricks (dark face, gold border, gold bar, gold corner sparkles) and power-up bricks (dark face, white icon).",
+        "The paddle’s trapezium shape (angled ends).",
         "The pale cyan ball, the cyan rails, the pixel-font HUD (BRICKS, GOLD)."] },
       { h: "From round 1 (Joe’s picks)", items: [
-        "The paddle (white to blue, cyan glow, cyan underline, magenta end lights), now 3D.",
+        "The paddle’s colours (white to blue, cyan glow, cyan underline, magenta end lights), now 3D on today’s trapezium.",
         "The gradient behind the bricks: navy to near black, drifting bokeh lights and a perspective floor grid lit from under the paddle."] },
       { h: "Upgraded", items: [
         "Sliding rows: no grey lines; a short light edge on the leading side shows the slide.",
@@ -164,7 +175,7 @@
       { h: "Art standard", items: ["Paddle 84 world px: 78 px on 390 wide (20 %). Ball 12 px with a trail (today about 7 px)."] },
       { kind: "stamp", h: "Needs a stamp", items: [
         "The smooth angle and the lower paddle line change the physics: a new brkRev. Unchanged from round 2.",
-        "The aim arc, the 3D paddle, the pixel art and the bigger ball drawing are display only (the paddle’s top face is drawn above its hit box, nothing below it); a bigger ball hit box would be part of the same stamp."] },
+        "The aim arc, the 3D paddle, the pixel art and the bigger ball drawing are display only (the trapezium spans the same 84 px hit box at its base; its top face is drawn above the box, nothing below it); a bigger ball hit box would be part of the same stamp."] },
     ],
     score: (t) => 88 + Math.floor(t / 300),
     timeLeft: (t) => 0.58 - t / 90000,
