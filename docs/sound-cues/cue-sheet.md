@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 992 | 1029 |
+| game event | 37 | 0 | 995 | 1032 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1620 | 1824 |
+| **all** | 203 | 1 | 1623 | 1827 |
 
 ## Silent and placeholder cues
 
@@ -1887,6 +1887,9 @@ Grouped by game or screen.
 | `fences.loopWrong` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fences.loopWrong` | 200 | game event | `fences.loopWrong` |
 | `fences.undo` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fences.undo` | 200 | game event | `fences.undo` |
 | `fences.reset` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fences.reset` | 300 | fail sting | `fences.reset` |
+| `fences.branchMade` | A line drawn makes a branch (three or four lines at one stud) [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.branchMade` | 260 | game event | `fences.branchMade` |
+| `fences.loopCurrent` | The round is won on the board [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.loopCurrent` | 1100 | game event | `fences.loopCurrent` |
+| `fences.endsSpark` | The buzzer with the loop still open [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.endsSpark` | 900 | game event | `fences.endsSpark` |
 | `music.fences` | Loopline round bed: music_logic_2 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_logic_fences` |
 
 ### Minefield
@@ -3863,6 +3866,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `fences.loopWrong` | effects | `fences.loopWrong` | 388 |
 | `fences.undo` | effects | `fences.undo` | 108 |
 | `fences.reset` | effects | `fences.reset` | 388 |
+| `fences.branchMade` | effects | `fences.branchMade` | 378 |
+| `fences.loopCurrent` | effects | `fences.loopCurrent` | 781 |
+| `fences.endsSpark` | effects | `fences.endsSpark` | 108 |
 | `fillomino.stroke` | effects | `fillomino.stroke` | 68 |
 | `fillomino.over` | effects | `fillomino.over` | 138 |
 | `fillomino.erase` | effects | `fillomino.erase` | 522 |

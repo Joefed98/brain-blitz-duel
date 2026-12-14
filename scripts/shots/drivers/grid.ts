@@ -34,11 +34,20 @@ const fences: Driver = {
   solve: async ({ page, puzzle }) => {
     const size = puzzle.size as number;
     const [a, b] = edgeDots(size, (puzzle.solution as number[]).at(-1)!);
-    const xy = (d: number) => [FPAD + (d % (size + 1)) * FU, FPAD + Math.floor(d / (size + 1)) * FU];
+    // The live board's squares may stand taller than wide and its margin is slimmer (the Logic redesign, 14 Dec 2026):
+    // read both from the board's own viewBox.
+    const sel = "[data-logic-stage='fences'] svg";
+    const vb = await page.locator(sel).first().evaluate((el) => (el.getAttribute("viewBox") ?? "").split(/\s+/).map(Number));
+    const vbW = vb[2] || size * FU + 2 * FPAD;
+    const vbH = vb[3] || vbW;
+    const pad = (vbW - size * FU) / 2;
+    const uh = (vbH - 2 * pad) / size;
+    const xy = (d: number) => [pad + (d % (size + 1)) * FU, pad + Math.floor(d / (size + 1)) * uh];
     const [ax, ay] = xy(a);
     const [bx, by] = xy(b);
-    const at = await svgPoint(page, "[data-logic-stage='fences'] svg", size * FU + 2 * FPAD, (ax! + bx!) / 2, (ay! + by!) / 2);
-    await page.mouse.click(at.x, at.y);
+    const box = await page.locator(sel).first().boundingBox();
+    if (!box) throw new Error(`no box for ${sel}`);
+    await page.mouse.click(box.x + (((ax! + bx!) / 2) / vbW) * box.width, box.y + (((ay! + by!) / 2) / vbH) * box.height);
   },
   solveShotsMs: [120, 450, 850],
 };

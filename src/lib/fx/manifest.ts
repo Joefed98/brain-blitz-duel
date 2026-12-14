@@ -866,6 +866,11 @@ const ENTRIES = {
   "fences.loopWrong": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.loopWrong.mp3", volume: 0.5 },
   "fences.undo": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/fences.undo.mp3", volume: 0.4 },
   "fences.reset": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.reset.mp3", volume: 0.45 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-fences.md): a branch drawn, the win's current
+  // running round the loop and the buzzer's broken ends sparking, each on a library recording until Joe's file arrives.
+  "fences.branchMade": { channel: "effects", frequency: 0, ms: 378, url: "/sounds/sfx_meter_crackle_2.mp3", volume: 0.45, gapMs: 120 },
+  "fences.loopCurrent": { channel: "effects", frequency: 0, ms: 781, url: "/sounds/shared.overchargeStart.mp3", volume: 0.55 },
+  "fences.endsSpark": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/burst.fizzle.mp3", volume: 0.55 },
   "fillomino.stroke": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/fillomino.stroke.mp3", volume: 0.35, gapMs: 30 },
   "fillomino.over": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/fillomino.over.mp3", volume: 0.5, gapMs: 120 },
   "fillomino.erase": { channel: "effects", frequency: 0, ms: 522, url: "/sounds/ui.clear.mp3", volume: 0.4, gapMs: 60 },
