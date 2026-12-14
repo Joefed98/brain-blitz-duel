@@ -573,14 +573,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const gap = tall ? 5 : 8;
     const bw = size.width - (tall ? 8 : 20);
     const w = Math.floor((bw - (n - 1) * gap) / n);
-    // The tray in as few rows as it can take: a tall pyramid's tray (Expert deals up to 17) goes in two rows of narrower
-    // stones (never under 30 px, a stone's touch) rather than three, so the stones keep their height.
-    const pyramidPerRow = Math.max(1, Math.floor((bw + gap) / (w + gap)));
-    const twoRows = Math.ceil(board.tray.length / 2);
-    const twoRowW = Math.floor((bw - (twoRows - 1) * gap) / twoRows);
-    const narrowTray = tall && Math.ceil(board.tray.length / pyramidPerRow) > 2 && twoRowW >= 30;
-    const perRow = narrowTray ? twoRows : pyramidPerRow;
-    const trayW = narrowTray ? twoRowW : w;
+    const perRow = Math.max(1, Math.floor((bw + gap) / (w + gap)));
+    const trayW = w;
     const trayRowCount = Math.ceil(board.tray.length / perRow);
     // Rows a tall pyramid stacks sit 4 px apart (across, the stones keep `gap`).
     const rowGap = tall ? 4 : gap;
