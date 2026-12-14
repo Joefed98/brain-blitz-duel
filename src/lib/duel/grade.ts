@@ -239,7 +239,7 @@ import {
   FLOW_PAIRS,
   CHAIN_TIME_MS,
   CHAIN_TIME_REV,
-  unblockCols,
+  unblockLot,
   type PuzzleData,
 } from "./types";
 
@@ -679,8 +679,9 @@ function gradeUnderRev(
     case "unblock": {
       // The phone sends its slides; every one is replayed on the stored layout.
       const played = decodeMoves(answer);
-      // The lot's size (the difficulty levels: Easy's 6×6; absent = 7, every older deal).
-      const lot = unblockCols(puzzle);
+      // The lot (the difficulty levels: Easy's 6×6; absent = 7×7, every older deal; unblockRev 5's tall lots their
+      // rows and exit row).
+      const lot = unblockLot(puzzle);
       const replay = replayUnblock(puzzle.vehicles, played, lot);
       const min = puzzle.minMoves ?? 0;
       isCorrect = replay.solved;

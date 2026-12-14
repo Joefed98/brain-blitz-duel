@@ -634,6 +634,10 @@ const ENTRIES = {
   "unblock.laneClear": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/gem.glint.mp3", volume: 0.6 },
   // 15 Nov 2026: the drive-out's recording through the cue (one sound); NEW_GAME_SOUNDS on swaps in unblock.solve.mp3.
   "unblock.solve": { channel: "effects", frequency: 0, ms: 2470, url: "/sounds/pz_car_escape.mp3" },
+  // The Pattern redesign (14 Dec 2026, unblockRev 5's lit lot): the win's gate lamps going green, and the loss's hazard
+  // lights blinking on the gold car. Library stand-ins until recorded (docs/sound-cues/pattern.md).
+  "unblock.gateOpen": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3" },
+  "unblock.hazard": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/alert.newHazard.mp3", volume: 0.6 },
   "push.step": { channel: "effects", frequency: 0, ms: 120, url: null },
   "push.push": { channel: "effects", frequency: 0, ms: 120, url: null },
   "push.home": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/push.home.mp3", volume: 0.88 },

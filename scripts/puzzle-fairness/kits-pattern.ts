@@ -5,7 +5,7 @@
  * the runner grades it through gradeAnswer.
  */
 import type { PuzzleData, BlockPlacement, MirrorPlacement, MirrorKind } from "../../src/lib/duel/types";
-import { BLOCK_COLS, LASER_CELLS, LASER_MAX_FIRES, unblockCols } from "../../src/lib/duel/types";
+import { BLOCK_COLS, LASER_CELLS, LASER_MAX_FIRES, unblockLot } from "../../src/lib/duel/types";
 import { applyMove, decodeMoves, encodeMoves, isSolved as unblockSolved, position, slideRange, type UnblockMove } from "../../src/lib/duel/unblock";
 import { tilesLayout, tilesMovable, tilesSlide, tilesSolved, TILES_UNDO } from "../../src/lib/duel/tiles";
 import { RING_TAPS, RING_UNDO, freshOffsets, ringsApply, ringsSolved } from "../../src/lib/duel/rings";
@@ -172,8 +172,8 @@ function moveKit<S, M>(
 type Vehicles = Of<"unblock">["vehicles"];
 function unblockGame(p: PuzzleData): MoveGame<Vehicles, UnblockMove> {
   const q = p as Of<"unblock">;
-  // The lot's size (the difficulty levels: Easy's 6×6; absent = 7).
-  const n = unblockCols(q);
+  // The lot (the difficulty levels: Easy's 6×6; absent = 7×7; unblockRev 5's tall lots their rows and exit row).
+  const n = unblockLot(q);
   return {
     start: q.vehicles.map((v) => ({ ...v })),
     solution: decodeMoves(q.solution ?? ""),

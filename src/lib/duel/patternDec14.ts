@@ -23,7 +23,9 @@ export interface PatternDec14Stamp {
 }
 
 export const PATTERN_DEC14_STAMPS: Partial<Record<PuzzleType, PatternDec14Stamp>> = {
-  // ---- Gridlock (unblock)
+  // ---- Gridlock (unblock): Hard on a 7×8 lot and Expert on a 7×9 lot, the exit on the middle row (proved banks,
+  // unblockTallBank.server.ts); Easy and Normal deal the same boards as unblockRev 4.
+  unblock: { key: "unblockRev", from: 4, to: 5 },
   // ---- Chroma Lines (flow)
   // Bridges and one-way squares from Normal up (flow.ts flowSquares; dealt by flowSquares.server.ts).
   flow: { key: "flowRev", from: 3, to: 4 },

@@ -12,7 +12,7 @@ import { patternLevelFullByS } from "./plLevelSpeed";
 import { BLOCK_STD, FLOW_STD, ICE_STD, LASER_STD, PATTERN_STD, PUSH_STD, SHARE_CREDIT, SHARE_EARLY, TOPSY_STD, patternFullByS, type PatternStdType } from "./patternRules";
 import type { PuzzleData, UnblockVehicle, PuzzleType } from "../types";
 import { PAR_MOVES_STD, PAR_STRICT_FULL_BY_S, PAR_STRICT_ZERO_AT, usesParMoves, usesParStrict } from "../parMoves";
-import { UNBLOCK_COLS, unblockCols } from "../types";
+import { UNBLOCK_COLS, lotOf, unblockLot, type UnblockLotArg } from "../types";
 import { applyMove, decodeMoves, isSolved as unblockSolved, vehicleCells } from "../unblock";
 import { blockGeometry, blockIllegalDrops, decodePlacements, verifyPlacements } from "../blockParty";
 import { usesPatternNov15 } from "../patternNov15";
@@ -127,9 +127,10 @@ function memo<K extends object, V>(store: WeakMap<K, V>, key: K, make: () => V):
  * cars standing where it has to go to leave the cells it must free, taking its way out (up or down, left or right)
  * with the fewest cars in it. Counted once each; the gold car itself is never counted.
  */
-export function gridlockChain(vehicles: readonly UnblockVehicle[], N: number = UNBLOCK_COLS): number {
+export function gridlockChain(vehicles: readonly UnblockVehicle[], lot: UnblockLotArg = UNBLOCK_COLS): number {
   const gold = vehicles.find((v) => v.id === 0);
   if (!gold) return 0;
+  const { cols: N, rows } = lotOf(lot);
   const at = new Map<number, UnblockVehicle>();
   for (const v of vehicles) for (const c of vehicleCells(v, N)) at.set(c, v);
   const chain = new Set<number>();
@@ -163,7 +164,7 @@ export function gridlockChain(vehicles: readonly UnblockVehicle[], N: number = U
     const backTo = lo - v.len;
     if (backTo >= 0) ways.push(Array.from({ length: start - backTo }, (_, i) => cellAt(backTo + i)));
     const onTo = hi + v.len;
-    if (onTo <= N - 1) ways.push(Array.from({ length: onTo - end }, (_, i) => cellAt(end + 1 + i)));
+    if (onTo <= (v.axis === "v" ? rows : N) - 1) ways.push(Array.from({ length: onTo - end }, (_, i) => cellAt(end + 1 + i)));
     if (!ways.length) continue;
     const cars = (cells: number[]) => new Set(cells.map((c) => at.get(c)).filter((o): o is UnblockVehicle => !!o && o.id !== 0 && o.id !== v.id).map((o) => o.id)).size;
     const best = ways.reduce((a, b) => (cars(b) < cars(a) ? b : a));
@@ -178,8 +179,8 @@ export function gridlockChain(vehicles: readonly UnblockVehicle[], N: number = U
  * back). A solve clears the whole chain.
  */
 function gridlockCleared(puzzle: Of<"unblock">, answer: string): { cleared: number; total: number } {
-  // The lot's size (the difficulty levels: Easy's 6×6; absent = 7).
-  const N = unblockCols(puzzle);
+  // The lot (the difficulty levels: Easy's 6×6; absent = 7×7; unblockRev 5's tall lots their rows and exit row).
+  const N = unblockLot(puzzle);
   const total = gridlockChain(puzzle.vehicles, N);
   let state = puzzle.vehicles.map((v) => ({ ...v }));
   const history = [state];

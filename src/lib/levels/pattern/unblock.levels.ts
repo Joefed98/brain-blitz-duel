@@ -51,3 +51,24 @@ export const LEVELS_UNBLOCK: GameLevels<UnblockLevelSettings> = {
     expert: { settings: { cols: 7, minMoves: [40, 48], cars: [13, 15], timeLimitMs: 75_000, speedFullByS: 38 }, oneSolution: OPEN },
   },
 };
+
+/**
+ * The Pattern redesign (14 Dec 2026, unblockRev 5, gallery #720 round 4): Hard and Expert on taller lots, 7 columns
+ * by 8 rows (Hard) and 9 rows (Expert), the exit on the middle row (the gallery's gold car's row). The move range,
+ * clock and speed line stay the level's own (LEVELS_UNBLOCK above, which still builds the unblockRev 4 banks). Each
+ * board starts from the level's 7×7 board with the added rows above it parked full (3 sideways cars a row), then a
+ * seeded walk reshapes it while it stays in range; the car count grows with the lot. At most 16 cars move (a row packed
+ * with sideways cars never does and is left out of a layout's number), so the base-8 layout number stays exact. Built
+ * by scripts/unblock-tall-bank.ts into src/lib/duel/unblockTallBank.server.ts.
+ */
+export type UnblockTallSettings = UnblockLevelSettings & {
+  /** The lot's rows (columns are `cols`). */
+  rows: number;
+  /** The exit's row, the gold car's (0-based). */
+  exit: number;
+};
+
+export const UNBLOCK_TALL_LEVELS: Record<"hard" | "expert", UnblockTallSettings> = {
+  hard: { ...LEVELS_UNBLOCK.levels.hard!.settings, rows: 8, exit: 3, cars: [16, 18] },
+  expert: { ...LEVELS_UNBLOCK.levels.expert!.settings, rows: 9, exit: 4, cars: [19, 21] },
+};

@@ -26,6 +26,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `unblock.blocked` | A drag pushed into the car or wall in the way: the car shakes and stays (a plain tap keeps the shake's quiet `wrong`; since 15 Nov 2026, `arc_wood_knock.mp3` until its own file) | 320 ms shake |
 | `unblock.laneClear` | A move leaves nothing between the gold car and the exit, short of the solve (since 15 Nov 2026, `gem.glint.mp3` until its own file) | — |
 | `unblock.solve` | The solving drop: the gold car revs back and drives out through the exit with speed streaks | `pz_car_escape.mp3` (2.47 s, since 15 Nov 2026); placeholder `unblock.solve.mp3` with NEW_GAME_SOUNDS on |
+| `unblock.gateOpen` | The lit lot's win (unblockRev 5, the Pattern redesign of 14 Dec 2026): the gate's two lamps go green and the exit lane lights gold as the gold car drives out; a soft electric click and a rising two-note chime | 600 ms (stand-in: `arc_latch.mp3` until recorded) |
+| `unblock.hazard` | The lit lot's loss at the buzzer: the cars still in the gold car's row ringed red, the rest dimmed, the gold car's hazard lights blinking three times; a dry indicator tick-tock | 800 ms (stand-in: `alert.newHazard.mp3` until recorded) |
 
 ## Tessellate (`blockparty`)
 

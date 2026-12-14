@@ -198,3 +198,98 @@
   opacity: 0;
   will-change: transform, opacity;
 }
+
+/* ---- The Pattern redesign (14 Dec 2026, unblockRev 5; gallery #720 rounds 3–4): the lit lot ------------------------ */
+/* Today's car shapes in round 2's clean light on today's grey frame (unblockLit.tsx). The lot's box is its own shape
+   (`aspect-ratio` inline: Hard's 7×8 and Expert's 7×9 lots are taller than wide); the grid's inset is the frame's. */
+.unblock-lot[data-look="lit"] { aspect-ratio: auto; border-radius: 12px; overflow: hidden; }
+.unblock-lit-lot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.unblock-lit-car { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.unblock-car:has(.unblock-lit-car--gold) { z-index: 2; }
+.unblock-lot[data-look="lit"] .unblock-car.is-lifted .unblock-lit-car { filter: drop-shadow(0 8px 7px rgba(0, 0, 0, 0.55)); }
+/* Arena: its own shape's height (its height over its width is --ub-ar) up to the column's less the frame's figure room,
+   the lot as large as fits inside it, centred (the frame then centres the board between the figure and the controls);
+   Easy's small lot at 84 % of the width, as the gallery draws it. */
+.game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+  flex: 0 0 auto;
+  height: min(calc(100cqw * var(--ub-ar, 1)), calc(100cqh - 92px));
+  /* A tall lot takes the height the frame's square cap would leave unused (as Tally's and Chain's board fill). */
+  --arena-max: none;
+  max-height: none;
+  container-type: size;
+}
+/* The play screen's own unblock heights (polish-layout, three [data-puzzle-play] deep) are for the square sprite lot. */
+[data-puzzle-play][data-puzzle-play][data-puzzle-play] .game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+  height: min(calc(100cqw * var(--ub-ar, 1)), calc(100cqh - 96px));
+}
+.game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"] > .unblock-lot { width: min(100cqw, calc(100cqh / var(--ub-ar, 1))); }
+.game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"][data-unblock-cols="6"] > .unblock-lot { width: min(84cqw, calc(100cqh / var(--ub-ar, 1))); }
+.unblock-reveal-board .unblock-lot[data-look="lit"] { width: 100%; }
+/* Before the reveal's fit measures (a bare render), a tall lit lot's board keeps to the space's height. */
+.unblock-reveal-board:has(.unblock-lot[data-look="lit"][data-unblock-rows]) { width: min(100cqw, calc(100cqh * 0.78), 380px); }
+
+/* The gold car: its sheen crosses the body every 4 s and a glint sparks on the roof's corner (transform and opacity
+   only). Reduced motion, reduced effects and Battery saver: still. */
+.unblock-lit-sheen { transform: translateX(-80px) skewX(-20deg); animation: unblock-lit-sheen 4s linear infinite; }
+@keyframes unblock-lit-sheen {
+  0% { transform: translateX(-80px) skewX(-20deg); }
+  55%, 100% { transform: translateX(260px) skewX(-20deg); }
+}
+.unblock-lit-glint { opacity: 0; transform: scale(0.2); transform-box: fill-box; transform-origin: center; animation: unblock-lit-glint 4s ease-in-out infinite; }
+@keyframes unblock-lit-glint {
+  0%, 50% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  60% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  72%, 100% { opacity: 0; transform: scale(0.2) rotate(90deg); }
+}
+.unblock-lit-hazard { opacity: 0; }
+.unblock-lit-gatelamp { opacity: 0; transition: opacity 120ms ease-out; }
+.unblock-lit-lane { opacity: 0; }
+
+/* A win: the gate lamps go green and the exit lane lights gold as the gold car drives out (the lane stays lit). */
+.unblock-lot[data-finish="win"] .unblock-lit-gatelamp { opacity: 1; }
+.unblock-lot[data-finish="win"] .unblock-lit-lane { animation: unblock-lit-lane 520ms ease-out 80ms both; }
+@keyframes unblock-lit-lane {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* A loss: the cars still in the gold car's row ringed red where they stand, the rest dimmed, the gold car's hazards
+   blinking (three blinks, then left on). */
+.unblock-lot[data-finish="loss"] .unblock-car:not(.unblock-car--gold):not([data-in-row]) .unblock-lit-car {
+  filter: saturate(0.3) brightness(0.6);
+  transition: filter 220ms ease-out;
+}
+.unblock-lot[data-finish="loss"] .unblock-car[data-in-row]::after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 20%;
+  border: 3px solid #ff3b5c; /* design-lint-ignore: game art, the gallery's loss red */
+  background: rgba(255, 59, 92, 0.05);
+  box-shadow: 0 0 8px rgba(255, 59, 92, 0.85);
+  pointer-events: none;
+  animation: unblock-lit-ring 800ms ease-out both;
+}
+@keyframes unblock-lit-ring {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  55% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+.unblock-lot[data-finish="loss"] .unblock-lit-hazard { animation: unblock-lit-hazard 800ms steps(1, end) both; }
+@keyframes unblock-lit-hazard {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  30% { opacity: 0; }
+  45% { opacity: 1; }
+  60% { opacity: 0; }
+  75%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unblock-lit-sheen, .unblock-lit-glint { animation: none; }
+  .unblock-lot[data-finish="win"] .unblock-lit-lane { animation: none; opacity: 1; transition: opacity 240ms ease-out; }
+  .unblock-lot[data-finish="loss"] .unblock-car[data-in-row]::after { animation: none; opacity: 1; }
+  .unblock-lot[data-finish="loss"] .unblock-lit-hazard { animation: none; opacity: 1; transition: opacity 240ms ease-out; }
+}
+[data-battery-saver] .unblock-lit-sheen,
+[data-battery-saver] .unblock-lit-glint { animation: none; }

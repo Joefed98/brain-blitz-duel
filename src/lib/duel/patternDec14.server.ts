@@ -5,9 +5,11 @@
  */
 import { addFlowSquares } from "./flowSquares.server";
 import type { PuzzleData, PuzzleType } from "./types";
+import { withTallLot } from "./unblock.server";
 
 export const PATTERN_DEC14_VARY: Partial<Record<PuzzleType, (puzzle: PuzzleData) => PuzzleData>> = {
-  // ---- Gridlock (unblock)
+  // ---- Gridlock (unblock): a Hard or Expert board moves to its tall lot (unblock.server.ts withTallLot).
+  unblock: withTallLot,
   // ---- Chroma Lines (flow)
   flow: (p) => (p.type === "flow" ? addFlowSquares(p) : p),
   // ---- Heave (push)

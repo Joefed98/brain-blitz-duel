@@ -15,7 +15,7 @@
  */
 import { gridlockChain } from "../src/lib/duel/standard/pattern.server";
 import { applyMove, encodeMoves, isSolved, position, slideRange, type UnblockMove } from "../src/lib/duel/unblock";
-import { unblockCols, type UnblockPuzzleData, type UnblockVehicle } from "../src/lib/duel/types";
+import { unblockLot, type UnblockLotArg, type UnblockPuzzleData, type UnblockVehicle } from "../src/lib/duel/types";
 import type { Step } from "./puzzle-fairness/kit";
 
 /** Layouts a person can try in the head before giving up on a board. */
@@ -29,7 +29,7 @@ const CHAIN_WEIGHT = Number(process.env["UB_W"] ?? 4);
 
 const keyOf = (vs: readonly UnblockVehicle[]) => vs.map((v) => (v.axis === "h" ? v.col : v.row)).join("");
 
-function legal(vs: UnblockVehicle[], n: number): UnblockMove[] {
+function legal(vs: UnblockVehicle[], n: UnblockLotArg): UnblockMove[] {
   const out: UnblockMove[] = [];
   for (const v of vs) {
     const { min, max } = slideRange(vs, v.id, n);
@@ -88,7 +88,7 @@ export interface MentalSolve {
 
 /** The best-first search a person does in the head: fewest cars in the way first, shorter lines next. */
 export function mentalSolve(puzzle: UnblockPuzzleData, budget = MENTAL_BUDGET): MentalSolve {
-  const n = unblockCols(puzzle);
+  const n = unblockLot(puzzle);
   type Node = { vs: UnblockVehicle[]; g: number; parent: Node | null; move: UnblockMove | null };
   const start: Node = { vs: puzzle.vehicles.map((v) => ({ ...v })), g: 0, parent: null, move: null };
   const seen = new Set<string>([keyOf(start.vs)]);
