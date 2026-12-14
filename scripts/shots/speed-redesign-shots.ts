@@ -264,7 +264,12 @@ async function tenfallOvershoot(page: Page) {
     if (s && s.resets > 0) return;
     const t = s?.tiles.filter((x) => x.y > 20 * 256).sort((a, b) => b.y - a.y)[0];
     const box = await board.boundingBox();
-    if (t && box) await page.mouse.click(box.x + ((t.col + 0.5) / 4) * box.width, box.y + (Math.min(t.y / 256 + 24, 500) / 520) * box.height);
+    if (t && box) {
+      const lane = await board.evaluate((el) => el.closest("[data-td-lane]") !== null);
+      const tileH = 64 * (box.width / 360);
+      const y = lane ? ((t.y / 256 + 64) / 584) * (box.height + tileH) - tileH / 2 : (Math.min(t.y / 256 + 24, 500) / 520) * box.height;
+      await page.mouse.click(box.x + ((t.col + 0.5) / 4) * box.width, box.y + y);
+    }
     await page.waitForTimeout(t ? 140 : 60);
   }
 }

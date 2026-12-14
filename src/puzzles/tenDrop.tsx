@@ -28,6 +28,9 @@ import {
   TD_COL_W,
   TD_H,
   TD_INPUT_TAP,
+  TD_INPUT_TAP_TILE,
+  TD_TILE_ID_MAX,
+  TEN_DROP_LANE_REV,
   TD_LOG_APPLIED,
   TD_LOG_CLEAR,
   TD_LOG_EMPTY,
@@ -43,7 +46,7 @@ import { TENDROP_TIME_MS, type TenDropPuzzleData } from "@/lib/duel/types";
 import { playCorrect, playRejectWrong, playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
-import { drawTenDropLive, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
+import { drawTenDropLive, tdLaneTileAt, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
 import "@/polish-layout/batch-w-tendrop.css";
 import "@/polish-layout/polish-nov3-number.css";
 import { useGameKeys } from "@/lib/desktop";
@@ -212,6 +215,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const scoreRev = data?.tenRev;
   // The Speed overhaul's levels: the level's stages ride on the puzzle (absent: today's ten).
   const levelStages = data?.tenLevel?.stages ?? null;
+  // tenRev 8 (the Speed redesign): the lanes fill the box down to the controls and taps name their tile.
+  const lane = (scoreRev ?? 0) >= TEN_DROP_LANE_REV;
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const board = useRef<HTMLDivElement | null>(null);
@@ -376,7 +381,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           node.height = Math.round(height * ratio);
         }
         const ctx = node.getContext("2d");
-        if (ctx) drawTenDropLive(ctx, s, { width, height }, ratio, time);
+        if (ctx) drawTenDropLive(ctx, s, { width, height }, ratio, time, lane);
       }
 
       frameTiming.rendered();
@@ -405,36 +410,52 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   if (!data) return null;
 
+  const boardEl = (
+    <div
+      ref={board}
+      data-play-area
+      data-game-arena="canvas" className="td-board relative min-h-0 w-full flex-1"
+      style={{ touchAction: "none" }}
+      aria-label={`${gameDisplayName("tendrop")} board`}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        if (locked || submitted.current || tenDropGame.isOver(state.current)) return;
+        const box = board.current?.getBoundingClientRect();
+        if (!box) return;
+        if (lane) {
+          // tenRev 8: the tile drawn under the finger, by id (none: a tap on the empty board).
+          const hit = tdLaneTileAt(state.current, { width: box.width, height: box.height }, event.clientX - box.left, event.clientY - box.top);
+          const col = Math.min(3, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * 4)));
+          pending.current.push({ t: 0, k: TD_INPUT_TAP_TILE, a: hit ? hit.col : col, b: hit ? hit.id : TD_TILE_ID_MAX, c: 0, d: 0 });
+          return;
+        }
+        const { scaleX, scaleY } = tdView({ width: box.width, height: box.height });
+        const wx = (event.clientX - box.left) / scaleX;
+        const wy = (event.clientY - box.top) / scaleY;
+        if (wx < 0 || wx > TD_W || wy < 0 || wy > TD_H) return;
+        const col = Math.min(3, Math.max(0, Math.floor(wx / TD_COL_W)));
+        pending.current.push({ t: 0, k: TD_INPUT_TAP, a: col, b: Math.round(wy), c: 0, d: 0 });
+      }}
+    >
+      <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
+      <TenBurst cleared={hud.cleared} />
+      {overs > 0 && hud.flash === "red" ? <div key={overs} data-td-over="" className="td-over-flash" aria-hidden="true" /> : null}
+    </div>
+  );
+
   return (
     <div ref={wrap} data-polish="tendrop" data-solve={solveFx ? "1" : undefined} data-stage-column="0" className="relative flex min-h-0 w-full flex-1 flex-col select-none" style={GAME_ROOT_STYLE}>
       <PolishStyle id="tendrop" css={TD_CSS} />
       <Hud target={hud.target} total={hud.total} cleared={hud.cleared} flash={hud.flash} targets={targetCount} />
-      {/* The world at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; tdView maps through this box). */}
-      <ArcadeArenaSlot width={TD_W} height={TD_H} scene={tenDropArenaScene}>
-      <div
-        ref={board}
-        data-play-area
-        data-game-arena="canvas" className="td-board relative min-h-0 w-full flex-1"
-        style={{ touchAction: "none" }}
-        aria-label={`${gameDisplayName("tendrop")} board`}
-        onPointerDown={(event) => {
-          event.preventDefault();
-          if (locked || submitted.current || tenDropGame.isOver(state.current)) return;
-          const box = board.current?.getBoundingClientRect();
-          if (!box) return;
-          const { scaleX, scaleY } = tdView({ width: box.width, height: box.height });
-          const wx = (event.clientX - box.left) / scaleX;
-          const wy = (event.clientY - box.top) / scaleY;
-          if (wx < 0 || wx > TD_W || wy < 0 || wy > TD_H) return;
-          const col = Math.min(3, Math.max(0, Math.floor(wx / TD_COL_W)));
-          pending.current.push({ t: 0, k: TD_INPUT_TAP, a: col, b: Math.round(wy), c: 0, d: 0 });
-        }}
-      >
-        <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
-        <TenBurst cleared={hud.cleared} />
-        {overs > 0 && hud.flash === "red" ? <div key={overs} data-td-over="" className="td-over-flash" aria-hidden="true" /> : null}
-      </div>
-      </ArcadeArenaSlot>
+      {lane ? (
+        // tenRev 8: the board fills the play screen's box, full width and down to the controls.
+        <div data-td-lane="" data-arena-slot="" data-arena-fill="" className="td-lane">{boardEl}</div>
+      ) : (
+        /* The world at its own aspect, largest fit, top-anchored (15 Oct 2026, display only; tdView maps through this box). */
+        <ArcadeArenaSlot width={TD_W} height={TD_H} scene={tenDropArenaScene}>
+          {boardEl}
+        </ArcadeArenaSlot>
+      )}
       {tally ? (
         <FinishTally
           tone="speed"

@@ -51,3 +51,43 @@ export function ascendTaps(puzzle: { spots: { n: number }[] }, seed: number): { 
   }
   return taps;
 }
+
+
+/**
+ * Tenfall: a seeded run through the given tree's own sim (taps by height, as every client before tenRev 8 sends them):
+ * near-greedy taps on real tiles some of the time, the odd tap on empty board. Returns the encoded answer.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function tenfallRun(m: { sim: any; engine: any; diag: any; duel: any }, puzzle: { seed: number; tenRev?: number; tenLevel?: { stages: unknown[] } }, seed: number): string {
+  const r = prng(seed * 13 + 5);
+  const { tenDropInit, tenDropGame, tenDropCheckpoint, TD_INPUT_TAP, TD_CHECKPOINT_INTERVAL } = m.sim;
+  let state = tenDropInit(puzzle.seed, puzzle.tenRev, puzzle.tenLevel?.stages ?? null);
+  const log: unknown[] = [];
+  const cps: unknown[] = [];
+  const stopAt = r() < 0.4 ? Math.floor(2_000 + r() * 3_000) : Infinity;
+  while (!tenDropGame.isOver(state) && state.tick < stopAt) {
+    let cand: unknown = null;
+    const target = state.plan.targets[state.stage];
+    if (state.tick % 12 === 0 && state.tiles.length) {
+      // The lowest tile on the board that helps (a digit that fits, ×2 that fits); now and then a slip on any tile.
+      const seen = [...state.tiles].filter((t: { y: number }) => t.y > 0).sort((x: { y: number }, y: { y: number }) => y.y - x.y);
+      const helps = (t: { tile: number }) => {
+        const kind = t.tile >> 4;
+        const v = t.tile & 15;
+        return (kind === 0 && state.total + v <= target) || (kind === 1 && state.total > 0 && state.total * 2 <= target);
+      };
+      const slip = r() < 0.12;
+      const t = slip ? seen[Math.floor(r() * seen.length)] : seen.find(helps);
+      if (t) cand = { t: state.tick + 1, k: TD_INPUT_TAP, a: t.col, b: Math.max(0, Math.floor(t.y / 256) + 30), c: 0, d: 0 };
+    } else if (r() < 0.003) {
+      cand = { t: state.tick + 1, k: TD_INPUT_TAP, a: Math.floor(r() * 4), b: Math.floor(r() * 520), c: 0, d: 0 };
+    }
+    m.engine.recordInput(log, cand, tenDropGame.inputRanges);
+    state = tenDropGame.step(state, m.engine.inputAt(log, state.tick + 1));
+    if (state.tick % TD_CHECKPOINT_INTERVAL === 0) cps.push(tenDropCheckpoint(state));
+  }
+  return m.diag.appendClientCounters(
+    m.duel.encodeTenDropRun({ seed: puzzle.seed, claimedScore: tenDropGame.score(state), events: log, endTick: state.tick, checkpoints: cps }),
+    m.diag.arcadeCounters("tendrop", state, tenDropGame.score(state)),
+  );
+}

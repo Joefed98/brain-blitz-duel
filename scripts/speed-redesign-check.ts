@@ -17,6 +17,10 @@ import { encodeNumberTaps } from "../src/lib/duel/tapLog";
 import { ASCEND_DISC_MIN, ascendDiscSize, ascendDrawSize } from "../src/puzzles/numberHunt";
 import type { NumberHuntPuzzleData, ReactionPuzzleData } from "../src/lib/duel/types";
 import { ascendTaps, flashTaps, type LegacyEntry } from "./speed-redesign-lib";
+import { TD_CHECKPOINT_INTERVAL, TD_INPUT_TAP, TD_INPUT_TAP_TILE, TD_TILE_ID_MAX, TEN_DROP_LANE_REV, TEN_DROP_REACH_REV, TD_CONFIG, tenDropCheckpoint, tenDropGame, tenDropInit, type TenDropState } from "../src/lib/arcade/tenDrop";
+import { inputAt, recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { appendClientCounters, arcadeCounters } from "../src/lib/arcade/diagnostics";
+import { decodeTenDropRun, encodeTenDropRun } from "../src/lib/duel/tenDrop";
 
 let checks = 0;
 const failures: string[] = [];
@@ -27,7 +31,8 @@ function ok(cond: unknown, label: string) {
     console.log(`FAIL ${label}`);
   }
 }
-const stable = (v: unknown) => JSON.stringify(v);
+// The stored extra, less the replay's own timing (`replayMs`, how long this machine took; deal-identity leaves it out too).
+const stable = (v: unknown) => JSON.stringify(v, (k, x) => (k === "replayMs" ? undefined : x));
 
 const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/speed-redesign-legacy.json.gz", import.meta.url))).toString()) as { entries: LegacyEntry[] };
 const LEVELS = ["easy", "normal", "hard", "expert"] as const;
@@ -147,6 +152,76 @@ try {
     }
     ok(same === 20, `Ascend ${level}: layoutRev 1 scores as before (${same} of 20 runs)`);
   }
+}
+
+// 3c. Tenfall tenRev 8: tenRev 7's play, with taps that name their tile (the lanes drawn down to the controls).
+{
+  for (const level of LEVELS) {
+    const revs = Array.from({ length: 6 }, (_, i) => (withSeededRandom(i * 13 + 2, () => generatePuzzle("tendrop", level === "normal" ? {} : { level })) as { tenRev?: number }).tenRev);
+    ok(revs.every((r) => r === TEN_DROP_LANE_REV), `Tenfall ${level}: rooms deal tenRev 8 (${revs.join(", ")})`);
+  }
+  type TdPuzzle = { seed: number; tenRev?: number; tenLevel?: { stages: never[] } };
+  const recorded = fixture.entries.filter((e) => e.game === "tendrop" && (e.puzzle as TdPuzzle).tenRev === TEN_DROP_REACH_REV);
+  ok(recorded.length >= 32, `Tenfall: ${recorded.length} recorded tenRev 7 runs to play on tenRev 8`);
+  // The same taps by height on tenRev 8 play and score exactly as on tenRev 7.
+  let sameY = 0;
+  let sameId = 0;
+  let idTaps = 0;
+  for (const e of recorded) {
+    const p7 = e.puzzle as TdPuzzle;
+    const p8 = { ...p7, tenRev: TEN_DROP_LANE_REV };
+    if (gradeAnswer(p8 as never, e.answer, e.msRemaining).score === e.score) sameY++;
+    // Each tap by height turned into a tap naming the tile it hit (or no tile): the run the tenRev 8 phone sends.
+    const events = decodeTenDropRun(e.answer).events;
+    let state: TenDropState = tenDropInit(p8.seed, p8.tenRev, p8.tenLevel?.stages ?? null);
+    const byTile: ArcadeInputEvent[] = [];
+    const cps: ReturnType<typeof tenDropCheckpoint>[] = [];
+    const at = new Map(events.map((ev) => [ev.t, ev]));
+    while (!tenDropGame.isOver(state) && state.tick < (decodeTenDropRun(e.answer).endTick || Infinity)) {
+      const ev = at.get(state.tick + 1) ?? null;
+      let cand: ArcadeInputEvent | null = null;
+      if (ev && ev.k === TD_INPUT_TAP) {
+        // The tile the tap by height lands on, as the sim judges it after the tick's fall (none: an empty tap).
+        const fallen = tenDropGame.step(state, null);
+        const ty = Math.max(0, Math.min(TD_CONFIG.worldH, ev.b)) * 256;
+        const slack = TD_CONFIG.tapSlack * 256;
+        let hit: { id: number; y: number } | null = null;
+        for (const t of fallen.tiles) if (t.col === ev.a && ty >= t.y - slack && ty <= t.y + TD_CONFIG.tileH * 256 + slack && (!hit || t.y > hit.y)) hit = t;
+        // A tile that spawns on this very tick is in the sim's list before the tap: the step's own order decides.
+        cand = { t: state.tick + 1, k: TD_INPUT_TAP_TILE, a: ev.a, b: hit ? hit.id : TD_TILE_ID_MAX, c: 0, d: 0 };
+        idTaps++;
+      } else if (ev) cand = ev;
+      recordInput(byTile, cand, tenDropGame.inputRanges);
+      state = tenDropGame.step(state, inputAt(byTile, state.tick + 1));
+      if (state.tick % TD_CHECKPOINT_INTERVAL === 0) cps.push(tenDropCheckpoint(state));
+    }
+    const answer = appendClientCounters(
+      encodeTenDropRun({ seed: p8.seed, claimedScore: tenDropGame.score(state), events: byTile, endTick: state.tick, checkpoints: cps }),
+      arcadeCounters("tendrop", state, tenDropGame.score(state)),
+    );
+    if (gradeAnswer(p8 as never, answer, e.msRemaining).score === e.score) sameId++;
+  }
+  ok(sameY === recorded.length, `Tenfall tenRev 8: taps by height play as on tenRev 7 (${sameY} of ${recorded.length} identical)`);
+  ok(idTaps > 0 && sameId === recorded.length, `Tenfall tenRev 8: the same runs with each tap naming its tile score the same (${sameId} of ${recorded.length}, ${idTaps} taps)`);
+  // A tap naming a tile is nothing on tenRev 7 (no client before tenRev 8 sends one).
+  const seven = tenDropInit(5, TEN_DROP_REACH_REV, null);
+  let a = seven;
+  let b = seven;
+  for (let t = 0; t < 300; t++) {
+    const tile = a.tiles[0];
+    a = tenDropGame.step(a, tile ? { t: t + 1, k: TD_INPUT_TAP_TILE, a: tile.col, b: tile.id, c: 0, d: 0 } : null);
+    b = tenDropGame.step(b, null);
+  }
+  ok(JSON.stringify(a) === JSON.stringify(b), "Tenfall tenRev 7: a tap naming a tile changes nothing");
+  // On tenRev 8 it takes the named tile; a tile that isn't there is an empty tap.
+  let s8 = tenDropInit(5, TEN_DROP_LANE_REV, null);
+  // A digit (a ×2, ÷ or − on an empty total can be refused and stay).
+  while (!s8.tiles.some((t) => t.y > 0 && t.tile >> 4 === 0)) s8 = tenDropGame.step(s8, null);
+  const tile = s8.tiles.find((t) => t.y > 0 && t.tile >> 4 === 0)!;
+  const took = tenDropGame.step(s8, { t: s8.tick + 1, k: TD_INPUT_TAP_TILE, a: tile.col, b: tile.id, c: 0, d: 0 });
+  ok(!took.tiles.some((t) => t.id === tile.id) && took.taps === s8.taps + 1, "Tenfall tenRev 8: a tap naming a tile takes that tile");
+  const missed = tenDropGame.step(s8, { t: s8.tick + 1, k: TD_INPUT_TAP_TILE, a: (tile.col + 1) % 4, b: tile.id, c: 0, d: 0 });
+  ok(missed.tiles.some((t) => t.id === tile.id) && missed.total === s8.total, "Tenfall tenRev 8: the same id in another lane takes nothing");
 }
 
 console.log(`\nspeed-redesign-check: ${checks - failures.length} of ${checks} passed`);

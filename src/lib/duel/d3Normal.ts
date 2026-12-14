@@ -20,7 +20,8 @@ import { TAP_REV_FLASH_FAST, TAP_REV_PER_ITEM } from "./tapLog";
 import { WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
 import { CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { CHAIN_DEPTH_REV_D3 } from "./standard/attention";
-import { TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
+import { TEN_DROP_LANE_REV, TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
+import { speedPreRedesignPinned } from "./speedRedesign";
 
 /** Checks written for the stamps before D3's Normal stamps deal them; returns the previous setting. */
 export function pinPreD3Speed(on: boolean): boolean {
@@ -51,7 +52,9 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
   }
   if (puzzle.type === "tendrop") {
     const p = puzzle as { tenRev?: number };
-    return p.tenRev === TEN_DROP_RESET_REV ? { ...puzzle, tenRev: TEN_DROP_REACH_REV } : puzzle;
+    // The Speed redesign (14 Dec 2026): tenRev 8, tenRev 7's play with taps naming their tile (the lanes drawn down to
+    // the controls); with speedPreRedesign pinned, tenRev 7 as before.
+    return p.tenRev === TEN_DROP_RESET_REV ? { ...puzzle, tenRev: speedPreRedesignPinned() ? TEN_DROP_REACH_REV : TEN_DROP_LANE_REV } : puzzle;
   }
   if (puzzle.type === "clayshoot") {
     const p = puzzle as { clayRev?: number };

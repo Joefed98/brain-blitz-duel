@@ -62,7 +62,13 @@ async function play(page: Page, until: (cleared: number, taps: number) => boolea
     if (step.kind === "tap") {
       const box = await board.boundingBox();
       if (!box) throw new Error("Tenfall: no board");
-      await page.mouse.click(box.x + (step.x / W) * box.width, box.y + (step.y / H) * box.height);
+      // tenRev 8 (the Speed redesign) draws the lanes down to the controls: a world height maps onto the box's
+      // whole height (tdLaneMap in tenDrop.renderer.ts), the tile at its own shape.
+      const lane = await board.evaluate((el) => el.closest("[data-td-lane]") !== null);
+      const tileH = TILE_H * (box.width / W);
+      const top = step.y - TILE_H / 2 - 6;
+      const y = lane ? ((top + TILE_H) / (H + TILE_H)) * (box.height + tileH) - tileH + tileH / 2 : (step.y / H) * box.height;
+      await page.mouse.click(box.x + (step.x / W) * box.width, box.y + y);
       taps++;
     } else await page.waitForTimeout(30);
   }

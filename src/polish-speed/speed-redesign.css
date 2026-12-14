@@ -305,3 +305,8 @@
   [data-polish="tendrop"] .td-score[data-flash="red"] .td-total { animation: none; }
   .td-over-flash { animation: none; opacity: 0.6; }
 }
+/* tenRev 8's lanes (14 Dec 2026, Joe): the board fills the arena slot, full width and down to the controls (no empty
+   band); the tiles keep their shape (tdLaneMap in tenDrop.renderer.ts). */
+[data-arena-slot][data-arena-fill] > [data-game-arena],
+.game-column [data-arena-slot][data-arena-fill] > [data-game-arena] { width: 100cqw; height: 100cqh; flex: none; }
+[data-arena-slot][data-arena-fill]::after { display: none; }
