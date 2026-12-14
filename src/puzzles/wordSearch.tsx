@@ -211,7 +211,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const done = locked || submitted.current || (allFound && !runsOn);
   // Batch W (display only): the found count moves to the frame's goal line in a live round; intros keep theirs.
   // The redesign: words found as the frame's one big figure; the goal line then keeps only its bar (no number twice).
-  const figureShown = useFrameFigure(data ? { label: "Words", value: found.length, of: total, unit: "words" } : null);
+  // The figure row (Joe's Word gallery, round 3): words found of the six at the left, the category as a pill on the right.
+  const figureShown = useFrameFigure(data ? { layout: "row", value: found.length, of: total, unit: "words", side: [{ value: data.category }] } : null);
   const inFrame = useGoalProgress({ done: found.length, total, text: figureShown ? "" : `${found.length} of ${total} found` });
   const pointer = useGridPointer({
     cols: size,
@@ -344,8 +345,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // Stored rounds before rev 1 carry no lengths and keep their blank chips.
   const slots = wsChipSlots(data.wordLengths, found.map((f) => f.word));
   return (
-    <div ref={stageRef} data-polish="wordsearch" data-stage-column="2" className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
-      <div className="flex shrink-0 flex-col items-center">
+    <div ref={stageRef} data-polish="wordsearch" data-stage-column="2" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
+      <div data-ws-title="" className="flex shrink-0 flex-col items-center">
         <p className="font-display text-2xl font-bold leading-tight text-foreground">{data.category}</p>
         {inFrame ? null : (
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">

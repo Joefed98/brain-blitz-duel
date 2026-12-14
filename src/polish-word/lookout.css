@@ -78,3 +78,42 @@
 }
 [data-polish="wordsearch"] .lookout-line [data-ws-line-word="bonus"] { color: var(--jz-gold); }
 [data-polish="wordsearch"] [data-ws-line-cell="used"] { opacity: 0.55; }
+
+/*
+ * Joe's Word gallery, round 3 (14 Dec 2026): the loop round a found word a thin, see-through gold line (the letters under
+ * it stay readable, in the gold ledge's ink); the word chips are round pills: found words gold on a gold-tinted pill, a
+ * word still to find just its letter count, the bonus a gold star and "?"; the category is the frame's pill, so no title
+ * stands over the board; the line the unused squares spell is the category's cyan at the gallery's 19 px. Display only.
+ */
+[data-polish="wordsearch"] .lookout-loop:not(.lookout-loop-missed) {
+  stroke-width: 0.045;
+  stroke-opacity: 0.75;
+  fill: color-mix(in srgb, var(--jz-gold) 9%, transparent);
+}
+[data-polish="wordsearch"] [data-ws-found][data-wa][data-wa][data-wa][data-wa] { color: color-mix(in srgb, var(--jz-gold-ledge) 80%, var(--jz-navy)) !important; }
+[data-polish="wordsearch"][data-ws-row] .lookout-word-chip,
+[data-polish="wordsearch"][data-ws-row] .lookout-word-placeholder,
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip {
+  height: 28px;
+  min-height: 28px;
+  min-width: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--jz-surface-2);
+  font-family: var(--jz-font);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+[data-polish="wordsearch"][data-ws-row] .lookout-word-chip { background: color-mix(in srgb, var(--jz-gold) 22%, var(--jz-surface)); color: var(--jz-gold); }
+[data-polish="wordsearch"][data-ws-row] [data-ws-chip="open"] > :first-child { display: none; }
+[data-polish="wordsearch"][data-ws-row] [data-ws-chip="open"] > :last-child { background: none; padding: 0; font-family: var(--jz-font); font-size: 15px; font-weight: 800; color: var(--jz-text-2); }
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip .lookout-bonus-star,
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip .lookout-bonus-text { font-size: 15px; opacity: 1; color: var(--jz-gold); }
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip[data-found] { background: color-mix(in srgb, var(--jz-gold) 22%, var(--jz-surface)); }
+[data-polish="wordsearch"][data-ws-row] .lookout-words { gap: 8px 10px; }
+[data-polish="wordsearch"][data-ws-row] [data-ws-title] { display: none; }
+[data-polish="wordsearch"][data-ws-row] .lookout-line { font-size: 19px; gap: 2px 9px; color: var(--jz-cyan); }
