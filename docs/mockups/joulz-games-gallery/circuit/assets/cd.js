@@ -52,20 +52,27 @@
   };
 
   /* ---------------------------------------------------------------- layout
-     The world fills the arena down to the controls: HUD strip, the 6 x 8 board edge to edge (8 px margins, square
-     tiles), and the OVERDRIVE pad taking every pixel from the board down to the home bar's clearance. */
+     Round 2 (Joe, 14 Dec 2026): the board takes every pixel between the HUD and the OVERDRIVE strip. The width is the
+     limit for a square tile (6 across, 8 px margins), so the extra height goes into TALLER tiles (cw x ch, ch >= cw):
+     the board stays 6 x 8, full width, and runs down to 14 px above a slim OVERDRIVE strip (room for a source socket on its bottom edge); nothing is left over. Should
+     a screen ever give less height than width, the tiles stay square and the board centres (cs = min). */
   CD.layout = function (Wd, H) {
     const A = H - 60;
     const tall = H >= 800;
     const home = tall ? 34 : 0;
     const hudH = tall ? 58 : 48;
     const m = 8;
-    const c = (Wd - 2 * m) / 6;
+    const odH = tall ? 52 : 44;
+    const odB = A - (home ? home + 8 : 12);
+    const odY = odB - odH;
     const by = hudH + 4;
-    const bh = 8 * c;
-    const odY = by + bh + 10;
-    const odB = A - (home ? home + 8 : 14);
-    return { W: Wd, A, tall, home, hudH, m, c, bx: m, by, bw: 6 * c, bh, od: { x: m, y: odY, w: Wd - 2 * m, h: odB - odY } };
+    const cw = (Wd - 2 * m) / 6;
+    let ch = (odY - 14 - by) / 8; // 14 px: room for a source socket on the bottom edge
+    let bx = m, bw = 6 * cw;
+    let cwUse = cw;
+    if (ch < cw) { cwUse = ch; bw = 6 * ch; bx = (Wd - bw) / 2; }
+    const bh = 8 * ch;
+    return { W: Wd, A, tall, home, hudH, m, cw: cwUse, ch, c: Math.min(cwUse, ch), bx, by, bw, bh, od: { x: m, y: odY, w: Wd - 2 * m, h: odH } };
   };
 
   /* ---------------------------------------------------------------- the backdrop: a PCB that runs to every edge */
@@ -109,49 +116,106 @@
     c.drawImage(img, 0, 0, L.W, L.A);
   }
 
-  /* ---------------------------------------------------------------- wires */
-  function wirePath(c, m, cell) {
-    const h = cell / 2;
+  /* ---------------------------------------------------------------- wires
+     Round 2: each tile is a raised dark panel with a copper wire set into a groove. The path is built in a unit tile
+     (scaled to cw x ch, so a corner is a quarter ellipse on a tall tile) and stroked at real pixel widths. */
+  function wirePath(c, m, cw, ch, rot) {
+    if (ch == null) ch = cw;
+    const h = 0.5;
+    c.save();
+    c.scale(cw, ch);
+    if (rot) c.rotate(rot);
     c.beginPath();
-    if (m === CROSS) { c.moveTo(0, -h); c.lineTo(0, h); c.moveTo(-h, 0); c.lineTo(h, 0); return; }
+    if (m === CROSS) { c.moveTo(0, -h); c.lineTo(0, h); c.moveTo(-h, 0); c.lineTo(h, 0); c.restore(); return; }
     const sides = [N, E, S, W].filter((s) => (m & s) !== 0);
-    if (sides.length !== 2) return;
+    if (sides.length !== 2) { c.restore(); return; }
     const [a, b] = sides;
     const pa = [DX[a] * h, DY[a] * h], pb = [DX[b] * h, DY[b] * h];
-    if (OPP[a] === b) { c.moveTo(pa[0], pa[1]); c.lineTo(pb[0], pb[1]); return; }
+    if (OPP[a] === b) { c.moveTo(pa[0], pa[1]); c.lineTo(pb[0], pb[1]); c.restore(); return; }
     const kx = pa[0] + pb[0], ky = pa[1] + pb[1];
     const a0 = Math.atan2(pa[1] - ky, pa[0] - kx), a1 = Math.atan2(pb[1] - ky, pb[0] - kx);
     let da = a1 - a0;
     while (da > Math.PI) da -= 2 * Math.PI;
     while (da < -Math.PI) da += 2 * Math.PI;
     c.arc(kx, ky, h, a0, a0 + da, da < 0);
+    c.restore();
   }
-  /* A wire drawn as a cable in its etched channel: channel, body, light along its top. A cross draws its second wire
-     with a bridge gap, so it reads as two wires. */
-  function cable(c, m, cell, look) {
+  /* The wire looks. Copper when unpowered (dim, a dull sheen); gold when live; gold cooling to amber as its fuse runs;
+     a white flash as a new tile is laid; dark ash when the circuit dies. */
+  const COPPER = { edge: "#1C0D05", body: "#5A3520", hi: "rgba(196,132,90,0.38)" };
+  /* A wire set into its panel: the groove, the wire's dark edge, its body (with glow when powered), the light on top.
+     A cross draws its second wire over a bridge gap, so it reads as two wires. */
+  function cable(c, m, cw, ch, look, rot) {
+    const s = Math.min(cw, ch);
     const parts = m === CROSS ? [N | S, E | W] : [m];
     parts.forEach((pm, i) => {
-      if (i === 1) { // the bridge: a dark gap where the second wire jumps the first
-        c.save(); c.strokeStyle = INK; c.lineWidth = cell * 0.3; c.lineCap = "butt";
-        c.beginPath(); c.moveTo(-cell * 0.2, 0); c.lineTo(cell * 0.2, 0); c.stroke(); c.restore();
-      }
       c.lineCap = "round";
-      if (!look.noChannel) { c.strokeStyle = "#030305"; c.lineWidth = cell * 0.27; wirePath(c, pm, cell); c.stroke(); }
+      if (i === 1) { // the bridge: the groove of the first wire cut where the second jumps it
+        c.save(); c.strokeStyle = "#020203"; c.lineWidth = s * 0.34; c.lineCap = "butt";
+        c.beginPath(); c.moveTo(-cw * 0.2, 0); c.lineTo(cw * 0.2, 0); c.stroke(); c.restore();
+      }
+      // The groove cut into the panel, with a faint lower lip (light from above).
+      c.strokeStyle = "rgba(255,255,255,0.05)"; c.lineWidth = s * 0.32; c.save(); c.translate(0, 1); wirePath(c, pm, cw, ch, rot); c.restore(); c.stroke();
+      c.strokeStyle = "#020203"; c.lineWidth = s * 0.3; wirePath(c, pm, cw, ch, rot); c.stroke();
+      c.strokeStyle = look.edge || "#000"; c.lineWidth = s * (look.w || 0.17); wirePath(c, pm, cw, ch, rot); c.stroke();
       if (look.glow) { c.save(); c.shadowColor = look.glow; c.shadowBlur = look.blur || 14; }
-      c.strokeStyle = look.body; c.lineWidth = cell * (look.w || 0.15); wirePath(c, pm, cell); c.stroke();
+      c.strokeStyle = look.body; c.lineWidth = s * ((look.w || 0.17) - 0.04); wirePath(c, pm, cw, ch, rot); c.stroke();
       if (look.glow) c.restore();
-      c.strokeStyle = look.hi; c.lineWidth = cell * (look.hiW || 0.045); wirePath(c, pm, cell); c.stroke();
+      c.strokeStyle = look.hi; c.lineWidth = s * (look.hiW || 0.04); wirePath(c, pm, cw, ch, rot); c.stroke();
     });
   }
-  /* The solder pads where a wire meets its tile's edge. */
-  function pads(c, m, cell, colour) {
-    const h = cell / 2 - 3;
+  /* The copper terminals where a wire meets its panel's edge. */
+  function pads(c, m, cw, ch, colour) {
+    const s = Math.min(cw, ch);
     c.fillStyle = colour;
-    for (const s of [N, E, S, W]) {
-      if (!(m & s)) continue;
-      const x = DX[s] * h, y = DY[s] * h, w = DX[s] ? 4 : cell * 0.24, hh = DX[s] ? cell * 0.24 : 4;
+    for (const sd of [N, E, S, W]) {
+      if (!(m & sd)) continue;
+      const x = DX[sd] * (cw / 2 - 3.5), y = DY[sd] * (ch / 2 - 3.5), w = DX[sd] ? 4 : s * 0.26, hh = DX[sd] ? s * 0.26 : 4;
       rrect(c, x - w / 2, y - hh / 2, w, hh, 1.5); c.fill();
     }
+  }
+  /* A raised panel: a drop shadow, a face lit from above, a bevel (light top and left, dark bottom and right). warm
+     (0..1) lights the face from the wire inside it; tone "ahead" gives the panel the pulse heads into a gold face. */
+  function panel(c, px, py, cw, ch, o) {
+    o = o || {};
+    const x = px + 2.5, y = py + 2.5, w = cw - 5, h = ch - 5, r = 8;
+    c.save();
+    rrect(c, x, y + 2, w, h, r); c.fillStyle = "rgba(0,0,0,0.65)"; c.fill();
+    rrect(c, x, y, w, h, r);
+    const g = c.createLinearGradient(0, y, 0, y + h);
+    if (o.ahead) { g.addColorStop(0, "#3A3018"); g.addColorStop(1, "#1E180B"); }
+    else if (o.dead) { g.addColorStop(0, "#14141A"); g.addColorStop(1, "#0B0B10"); }
+    else { g.addColorStop(0, "#242736"); g.addColorStop(0.55, "#191B27"); g.addColorStop(1, "#11121A"); }
+    c.fillStyle = g; c.fill();
+    if (o.warm > 0) {
+      const rg = c.createRadialGradient(x + w / 2, y + h / 2, 0, x + w / 2, y + h / 2, Math.max(w, h) * 0.7);
+      rg.addColorStop(0, `rgba(242,199,92,${0.2 * o.warm})`); rg.addColorStop(1, "rgba(242,199,92,0)");
+      c.fillStyle = rg; c.fill();
+    }
+    // Bevel: a light top-left edge, a dark bottom-right edge.
+    c.lineWidth = 1.2;
+    c.strokeStyle = o.ahead ? "rgba(255,226,150,0.35)" : "rgba(255,255,255,0.13)";
+    c.beginPath(); c.moveTo(x + 1, y + h - r); c.lineTo(x + 1, y + r); c.arcTo(x + 1, y + 1, x + r, y + 1, r - 1); c.lineTo(x + w - r, y + 1); c.stroke();
+    c.strokeStyle = "rgba(0,0,0,0.55)";
+    c.beginPath(); c.moveTo(x + w - 1, y + r); c.lineTo(x + w - 1, y + h - r); c.arcTo(x + w - 1, y + h - 1, x + w - r, y + h - 1, r - 1); c.lineTo(x + r, y + h - 1); c.stroke();
+    c.restore();
+  }
+  /* A small spark where two live tiles join: a white-gold star with two short arcs, flickering. */
+  function joinSpark(c, x, y, s, seed, k) {
+    const fl = 0.6 + 0.4 * hash(seed);
+    const r = s * 0.11 * fl * (k == null ? 1 : k);
+    c.save();
+    const g = c.createRadialGradient(x, y, 0, x, y, r * 2.6);
+    g.addColorStop(0, "rgba(255,255,255,0.95)"); g.addColorStop(0.35, "rgba(255,226,150,0.55)"); g.addColorStop(1, "rgba(242,199,92,0)");
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 2.6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#FFFFFF";
+    c.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + hash(seed + 3) * 0.6, rr = i % 2 ? r * 0.35 : r * 1.25;
+      i ? c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : c.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    c.closePath(); c.fill();
+    c.restore();
   }
 
   /* ---------------------------------------------------------------- lightning */
@@ -174,16 +238,37 @@
     c.restore();
   }
 
+
   /* ---------------------------------------------------------------- the board */
-  function cellXY(L, x, y) { return [L.bx + (x + 0.5) * L.c, L.by + (y + 0.5) * L.c]; }
+  function cellXY(L, x, y) { return [L.bx + (x + 0.5) * L.cw, L.by + (y + 0.5) * L.ch]; }
+  CD.cellXY = cellXY;
+  /* The look of one wire from its state (sp: ticks since the pulse used it, -1 never; ld: ticks since laid). */
+  function wireLook(f, sp, ld, tint) {
+    if (tint && tint.kind === "dead") {
+      return { edge: "#0A0706", body: mix("5A3520", "141010", tint.k), hi: tint.ember ? `rgba(255,110,60,${0.7 * tint.ember})` : `rgba(214,150,104,${0.45 * (1 - tint.k) + 0.04})`, pad: "#1A1412", warm: 0 };
+    }
+    if (tint && tint.kind === "power") {
+      return { edge: mix("2A1408", "6B4A10", tint.k), body: mix("5A3520", "F2C75C", tint.k), hi: mix("D69668", "FFF6D8", tint.k), glow: tint.k > 0.3 ? GOLD : null, blur: 14 * tint.k, pad: mix("4A2A16", "C99A2E", tint.k), warm: tint.k };
+    }
+    if (sp >= 0) {
+      // Live: glowing gold, cooling to amber as its fuse runs down (4 s), flickering before the tile is replaced.
+      const a = clamp(sp / 240, 0, 1);
+      const late = a > 0.72 && Math.floor(f.t / 6) % 2 === 1;
+      const body = a < 0.3 ? mix("FFF0C4", "F2C75C", a / 0.3) : mix("F2C75C", "D69A3A", (a - 0.3) / 0.7);
+      return { edge: "#5A3A08", body: late ? "#A8742C" : body, hi: late ? "rgba(255,200,140,0.5)" : "rgba(255,252,236,0.95)", glow: late ? null : GOLD, blur: 20 * (1 - a) + 6, pad: "#C99A2E", warm: late ? 0.2 : 1 - 0.6 * a };
+    }
+    const fresh = ld >= 0 && ld < 24 ? 1 - ld / 24 : 0;
+    if (fresh) return { edge: mix("2A1408", "8A8070", fresh), body: mix("5A3520", "FFFFFF", fresh), hi: "#FFFFFF", glow: "#FFFFFF", blur: 14 * fresh, pad: "#6A4028", warm: 0.4 * fresh };
+    return Object.assign({ pad: "#4A2A16", warm: 0 }, COPPER);
+  }
 
   function board(c, L, f, o) {
     o = o || {};
-    const cell = L.c;
-    // The frame: dark, bevelled, gold-lit while overdrive is held (or by a finish).
+    const cw = L.cw, ch = L.ch, s = L.c;
+    // The tray the panels sit in: dark, recessed, gold-lit while overdrive is held (or by a finish).
     const lit = o.frameLit != null ? o.frameLit : f.od ? 1 : 0;
     rrect(c, L.bx - 5, L.by - 5, L.bw + 10, L.bh + 10, 13);
-    c.fillStyle = "#0A0B10"; c.fill();
+    c.fillStyle = "#050508"; c.fill();
     c.save();
     if (lit > 0) { c.shadowColor = o.frameColour || GOLD; c.shadowBlur = 18 * lit; }
     c.strokeStyle = lit > 0 ? `rgba(242,199,92,${0.35 + 0.5 * lit})` : "#262836";
@@ -193,83 +278,77 @@
 
     const route = f.route || { cells: [], end: null };
     const ahead = route.cells[0] || (!f.p && !f.ended ? { x: f.src.x, y: f.src.y } : null);
+    const looks = [];
     for (let y = 0; y < 8; y++)
       for (let x = 0; x < 6; x++) {
         const i = y * 6 + x;
         const m = f.g[i];
-        const px = L.bx + x * cell, py = L.by + y * cell;
+        const px = L.bx + x * cw, py = L.by + y * ch;
         const isAhead = ahead && ahead.x === x && ahead.y === y && !f.ended;
-        // The tile: a raised dark plate with a lit top edge.
-        rrect(c, px + 2, py + 2, cell - 4, cell - 4, 9);
-        const tg = c.createLinearGradient(0, py, 0, py + cell);
-        tg.addColorStop(0, isAhead ? "#2A2414" : "#181A25"); tg.addColorStop(1, isAhead ? "#1B170C" : "#0F1018");
-        c.fillStyle = tg; c.fill();
-        c.strokeStyle = "rgba(255,255,255,0.05)"; c.lineWidth = 1; c.stroke();
         const sp = f.sp[i], ld = f.ld[i], tn = f.tn[i];
-        c.save();
-        c.translate(px + cell / 2, py + cell / 2);
-        if (tn >= 0 && tn < 6) c.rotate((-Math.PI / 2) * Math.pow(1 - tn / 6, 2));
         const tint = o.tint ? o.tint(x, y, i) : null;
-        if (tint && tint.kind === "dead") {
-          pads(c, m, cell, "#1C1A18");
-          cable(c, m, cell, { body: mix("5D6276", "2C2D36", tint.k), hi: tint.ember ? `rgba(255,110,80,${0.55 * tint.ember})` : `rgba(163,169,192,${0.5 * (1 - tint.k) + 0.06})` });
-        } else if (tint && tint.kind === "power") {
-          pads(c, m, cell, "#6B5320");
-          cable(c, m, cell, { body: mix("5D6276", "F2C75C", tint.k), hi: mix("A3A9C0", "FFF6D8", tint.k), glow: tint.k > 0.3 ? GOLD : null, blur: 12 * tint.k });
-        } else if (sp >= 0) {
-          // Used wire: hot gold that cools as its fuse runs down (4 s), then flickers before the tile is replaced.
-          const a = clamp(sp / 240, 0, 1);
-          const late = a > 0.72 && Math.floor(f.t / 6) % 2 === 1;
-          pads(c, m, cell, "#5A4418");
-          const body = a < 0.35 ? mix("FFE9A8", "F2C75C", a / 0.35) : mix("F2C75C", "8A6420", (a - 0.35) / 0.65);
-          cable(c, m, cell, { body: late ? GOLD_DIM : body, hi: late ? "#A0802E" : "rgba(255,250,230,0.85)", glow: late ? null : GOLD, blur: 18 * (1 - a) + 4 });
-        } else {
-          pads(c, m, cell, "#2B2A25");
-          const fresh = ld >= 0 && ld < 24 ? 1 - ld / 24 : 0;
-          cable(c, m, cell, { body: fresh ? mix("5D6276", "F5F2EA", fresh) : STEEL, hi: fresh ? "#FFFFFF" : STEEL_HI, glow: fresh ? "#FFFFFF" : null, blur: 12 * fresh });
-        }
+        const look = wireLook(f, sp, ld, tint);
+        looks[i] = look;
+        panel(c, px, py, cw, ch, { ahead: isAhead, warm: look.warm, dead: tint && tint.kind === "dead" && tint.k > 0.5 });
+        c.save();
+        c.translate(px + cw / 2, py + ch / 2);
+        const rot = tn >= 0 && tn < 6 ? (-Math.PI / 2) * Math.pow(1 - tn / 6, 2) : 0;
+        if (!rot) pads(c, m, cw, ch, look.pad);
+        cable(c, m, cw, ch, look, rot);
         c.restore();
-        // The fuse: a thin ring in the tile's corner, the time left before a used tile is replaced.
+        // The fuse: a thin ring in the panel's corner, the time left before a live tile is replaced.
         if (sp >= 0 && !(tint && tint.kind)) {
           const a = clamp(sp / 240, 0, 1);
           c.save();
-          c.strokeStyle = a > 0.72 ? "rgba(255,59,92,0.85)" : "rgba(242,199,92,0.7)";
+          c.strokeStyle = a > 0.72 ? "rgba(255,59,92,0.9)" : "rgba(242,199,92,0.75)";
           c.lineWidth = 2; c.lineCap = "round";
-          c.beginPath(); c.arc(px + cell - 11, py + 11, 4.5, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - a)); c.stroke();
+          c.beginPath(); c.arc(px + cw - 12, py + 12, 4.5, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - a)); c.stroke();
           c.restore();
         }
         if (isAhead) {
-          // The tile the pulse heads into: gold corner brackets (turn it now).
+          // The panel the pulse heads into: gold corner brackets (turn it now).
           c.save(); c.strokeStyle = GOLD; c.lineWidth = 2.5; c.shadowColor = GOLD; c.shadowBlur = 8;
-          const q = 5, r = cell * 0.24;
+          const q = 5, r = s * 0.24;
           for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
-            const cx = px + q + sx * (cell - 2 * q), cy = py + q + sy * (cell - 2 * q), ux = sx ? -1 : 1, uy = sy ? -1 : 1;
+            const cx = px + q + sx * (cw - 2 * q), cy = py + q + sy * (ch - 2 * q), ux = sx ? -1 : 1, uy = sy ? -1 : 1;
             c.beginPath(); c.moveTo(cx, cy + uy * r); c.lineTo(cx, cy); c.lineTo(cx + ux * r, cy); c.stroke();
           }
           c.restore();
         }
       }
 
+    // A spark where two live tiles join (both powered, their wires meeting at the shared edge).
+    if (!o.noJoins) {
+      for (let y = 0; y < 8; y++)
+        for (let x = 0; x < 6; x++) {
+          const i = y * 6 + x, m = f.g[i];
+          const on = (j) => (o.tint ? (looks[j].glow && looks[j].warm > 0.5) : f.sp[j] >= 0 && f.sp[j] < 230);
+          if (!on(i)) continue;
+          if (x < 5 && (m & E) && (f.g[i + 1] & W) && on(i + 1)) joinSpark(c, L.bx + (x + 1) * cw, L.by + (y + 0.5) * ch, s, i * 7 + Math.floor(f.t / 3), o.joinK);
+          if (y < 7 && (m & S) && (f.g[i + 6] & N) && on(i + 6)) joinSpark(c, L.bx + (x + 0.5) * cw, L.by + (y + 1) * ch, s, i * 11 + Math.floor(f.t / 3), o.joinK);
+        }
+    }
+
     // The route ahead: the next two tiles' wire as a faint dashed light; a red ring where it would burn out.
     if (!f.ended && !o.noRoute) {
       c.save(); c.setLineDash([5, 6]); c.lineCap = "round";
       for (let k = 1; k < route.cells.length; k++) {
         const r = route.cells[k];
-        c.save(); c.translate(...cellXY(L, r.x, r.y)); c.globalAlpha = k === 1 ? 0.75 : 0.4;
-        c.strokeStyle = GOLD_HI; c.lineWidth = 2.2; wirePath(c, r.from | r.to, cell); c.stroke(); c.restore();
+        c.save(); c.translate(...cellXY(L, r.x, r.y)); c.globalAlpha = k === 1 ? 0.85 : 0.5;
+        c.strokeStyle = GOLD_HI; c.lineWidth = 2.4; wirePath(c, r.from | r.to, cw, ch); c.stroke(); c.restore();
       }
       c.restore();
       if (route.end && (f.p || f.wait > 0)) {
         const e = route.end, k = 0.5 + 0.5 * Math.sin(f.t / 5);
-        rrect(c, L.bx + e.x * cell + 5, L.by + e.y * cell + 5, cell - 10, cell - 10, 8);
-        c.strokeStyle = `rgba(255,59,92,${0.45 + 0.4 * k})`; c.lineWidth = 2; c.stroke();
+        rrect(c, L.bx + e.x * cw + 5, L.by + e.y * ch + 5, cw - 10, ch - 10, 8);
+        c.strokeStyle = `rgba(255,59,92,${0.5 + 0.4 * k})`; c.lineWidth = 2.2; c.stroke();
       }
     }
 
     // The waiting source: a gold socket on the board's edge, its countdown as a ring and a number.
     if (!f.p && !f.ended && !o.noSource) {
       const [cx, cy] = cellXY(L, f.src.x, f.src.y);
-      const sx = cx + DX[f.src.side] * (cell / 2), sy = cy + DY[f.src.side] * (cell / 2);
+      const sx = cx + DX[f.src.side] * (cw / 2), sy = cy + DY[f.src.side] * (ch / 2);
       const total = f.burn ? 120 : 156, k = 1 - clamp(f.wait / total, 0, 1), pul = 0.5 + 0.5 * Math.sin(f.t / 4);
       c.save();
       c.fillStyle = "#0A0B10"; c.beginPath(); c.arc(sx, sy, 13, 0, Math.PI * 2); c.fill();
@@ -283,10 +362,10 @@
       CD.text(c, (f.wait / 60).toFixed(1), sx + inward[0] * 30 + (inward[0] ? 0 : 26), sy + inward[1] * 30, 13, { color: GOLD_HI, stroke: INK, strokeW: 4, weight: 900 });
     }
 
-    // The pulse: a white-hot spark with live arcs; in overdrive bigger, whiter, with a crackle along its wire.
+    // The pulse: a white-hot spark with live arcs; in overdrive bigger, whiter, with more arcs.
     if (f.p && f.p.q && !o.noPulse) {
-      const qx = L.bx + f.p.q[0] * cell, qy = L.by + f.p.q[1] * cell;
-      const od = f.od === 1, R = cell * (od ? 0.5 : 0.4);
+      const qx = L.bx + f.p.q[0] * cw, qy = L.by + f.p.q[1] * ch;
+      const od = f.od === 1, R = s * (od ? 0.5 : 0.4);
       const g = c.createRadialGradient(qx, qy, 0, qx, qy, R);
       g.addColorStop(0, od ? "rgba(255,255,255,0.95)" : "rgba(255,246,214,0.9)");
       g.addColorStop(0.25, od ? "rgba(255,236,170,0.6)" : "rgba(242,199,92,0.45)");
@@ -294,23 +373,23 @@
       c.fillStyle = g; c.beginPath(); c.arc(qx, qy, R, 0, Math.PI * 2); c.fill();
       const arcs = od ? 5 : 3;
       for (let j = 0; j < arcs; j++) {
-        const a = hash(f.t * 13 + j) * Math.PI * 2, d = cell * (od ? 0.42 : 0.3) * (0.7 + 0.5 * hash(f.t * 17 + j));
+        const a = hash(f.t * 13 + j) * Math.PI * 2, d = s * (od ? 0.42 : 0.3) * (0.7 + 0.5 * hash(f.t * 17 + j));
         bolt(c, qx, qy, qx + Math.cos(a) * d, qy + Math.sin(a) * d, f.t * 7 + j, { n: 4, jag: 0.35, w: od ? 1.6 : 1.2 });
       }
       c.save(); c.shadowColor = od ? "#FFFFFF" : GOLD; c.shadowBlur = od ? 26 : 16;
-      c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(qx, qy, cell * (od ? 0.14 : 0.115), 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(qx, qy, s * (od ? 0.14 : 0.115), 0, Math.PI * 2); c.fill();
       c.restore();
-      c.fillStyle = od ? "#FFF6D8" : GOLD; c.beginPath(); c.arc(qx, qy, cell * 0.06, 0, Math.PI * 2); c.fill();
+      c.fillStyle = od ? "#FFF6D8" : GOLD; c.beginPath(); c.arc(qx, qy, s * 0.06, 0, Math.PI * 2); c.fill();
       // Juice: +1 on each fresh tile, and every 8 in a row a small streak word, both by the pulse.
       if (f.fAge >= 0 && f.fAge < 26 && !o.noJuice) {
         const k = f.fAge / 26;
         c.save(); c.globalAlpha = 1 - k;
-        CD.text(c, "+1", qx + cell * 0.42, qy - cell * 0.3 - 14 * k, 14, { color: GOLD_HI, stroke: INK, strokeW: 4, weight: 900 });
+        CD.text(c, "+1", qx + s * 0.42, qy - s * 0.3 - 14 * k, 14, { color: GOLD_HI, stroke: INK, strokeW: 4, weight: 900 });
         c.restore();
       }
       if (f.streak > 0 && f.streak % 8 === 0 && f.fAge >= 0 && f.fAge < 50 && !o.noJuice) {
         c.save(); c.globalAlpha = 1 - f.fAge / 50;
-        CD.text(c, "STREAK " + f.streak, qx, qy + cell * 0.62 + 8, 14, { color: CYAN, stroke: INK, strokeW: 4, weight: 900 });
+        CD.text(c, "STREAK " + f.streak, clamp(qx, L.bx + 50, L.bx + L.bw - 50), qy + s * 0.62 + 8, 14, { color: CYAN, stroke: INK, strokeW: 4, weight: 900 });
         c.restore();
       }
     }
@@ -320,14 +399,14 @@
   /* ---------------------------------------------------------------- the burn-out, drawn on its own tile */
   function burnFx(c, L, bx, by, age, o) {
     o = o || {};
-    const cell = L.c, px = L.bx + bx * cell, py = L.by + by * cell, cx = px + cell / 2, cy = py + cell / 2;
+    const cell = L.c, px = L.bx + bx * L.cw, py = L.by + by * L.ch, cx = px + L.cw / 2, cy = py + L.ch / 2;
     if (age < 0) return;
     const fl = clamp(1 - age / 45, 0, 1);
     if (fl > 0) {
-      rrect(c, px + 2, py + 2, cell - 4, cell - 4, 9);
+      rrect(c, px + 2.5, py + 2.5, L.cw - 5, L.ch - 5, 8);
       c.save(); c.shadowColor = RED; c.shadowBlur = 24 * fl; c.fillStyle = `rgba(255,59,92,${0.62 * fl + 0.12})`; c.fill(); c.restore();
     } else {
-      rrect(c, px + 2, py + 2, cell - 4, cell - 4, 9);
+      rrect(c, px + 2.5, py + 2.5, L.cw - 5, L.ch - 5, 8);
       c.fillStyle = "rgba(255,59,92,0.12)"; c.fill();
     }
     // Scorch cracks out from the centre (they stay while the banner of smoke rises).
@@ -361,7 +440,7 @@
     if (o.word && age < (o.wordFor || 70)) {
       const k = age / (o.wordFor || 70);
       c.save(); c.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2;
-      const wy = by === 0 ? cy + cell * 0.78 : cy - cell * 0.72;
+      const wy = by === 0 ? cy + L.ch * 0.78 : cy - L.ch * 0.72;
       const wx = clamp(cx, L.bx + 60, L.bx + L.bw - 60);
       CD.text(c, o.word, wx, wy - 6 * k, 15, { color: "#FF6A7E", stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(255,59,92,0.6)", blur: 10 });
       c.restore();
@@ -418,78 +497,66 @@
   }
   CD.hud = hud;
 
-  /* ---------------------------------------------------------------- the OVERDRIVE pad: every pixel down to the controls' edge */
+
+  /* ---------------------------------------------------------------- the OVERDRIVE strip (round 2: slim, one row)
+     The words on the left, the speed on the right, the speed meter as a thin line along the strip's foot. */
   function odPad(c, L, f, o) {
     o = o || {};
-    const b = L.od, on = f.od === 1 && !o.off, tallPad = b.h > 100;
+    const b = L.od, on = f.od === 1 && !o.off;
     const speed = f.speed / 1000;
+    const gold = on || o.power;
     c.save();
-    rrect(c, b.x, b.y, b.w, b.h, 16);
+    rrect(c, b.x, b.y, b.w, b.h, 12);
     if (o.dead) {
       c.fillStyle = "#0C0B0A"; c.fill(); c.strokeStyle = "#2A2420"; c.lineWidth = 2; c.stroke();
-    } else if (on || o.power) {
+    } else if (gold) {
       const g = c.createLinearGradient(0, b.y, 0, b.y + b.h);
-      g.addColorStop(0, "#FBEDC4"); g.addColorStop(0.45, "#E6C67E"); g.addColorStop(1, "#C29A4C");
-      c.fillStyle = g; c.shadowColor = GOLD; c.shadowBlur = 26; c.fill(); c.shadowBlur = 0;
+      g.addColorStop(0, "#FBEDC4"); g.addColorStop(0.5, "#E6C67E"); g.addColorStop(1, "#C29A4C");
+      c.fillStyle = g; c.shadowColor = GOLD; c.shadowBlur = 22; c.fill(); c.shadowBlur = 0;
       c.strokeStyle = "#FFF4D0"; c.lineWidth = 2; c.stroke();
     } else {
       const g = c.createLinearGradient(0, b.y, 0, b.y + b.h);
       g.addColorStop(0, "#1D180C"); g.addColorStop(1, "#0F0C06");
       c.fillStyle = g; c.fill();
       c.strokeStyle = "rgba(242,199,92,0.85)"; c.lineWidth = 2; c.stroke();
-      c.strokeStyle = "rgba(255,240,200,0.08)"; c.lineWidth = 1; rrect(c, b.x + 4, b.y + 4, b.w - 8, b.h - 8, 12); c.stroke();
     }
     c.restore();
-    // The speed meter: segments along the pad's foot, lit to the pulse's speed (max 3.8 tiles a second in overdrive).
-    // Overdrive crackle across the pressed pad, behind its words.
+    // Crackle across the pressed strip, behind its words.
     if (on && !o.still) {
-      c.save(); rrect(c, b.x, b.y, b.w, b.h, 16); c.clip();
-      for (let j = 0; j < 3; j++) {
-        const y1 = b.y + b.h * (0.15 + 0.7 * hash(f.t * 5 + j)), y2 = b.y + b.h * (0.15 + 0.7 * hash(f.t * 5 + j + 9));
-        bolt(c, b.x + 6, y1, b.x + b.w - 6, y2, f.t * 3 + j, { n: 10, jag: 0.06, w: 1.2, glow: "#FFFFFF", colour: "rgba(255,255,255,0.45)", blur: 6 });
+      c.save(); rrect(c, b.x, b.y, b.w, b.h, 12); c.clip();
+      for (let j = 0; j < 2; j++) {
+        const y1 = b.y + b.h * (0.2 + 0.6 * hash(f.t * 5 + j)), y2 = b.y + b.h * (0.2 + 0.6 * hash(f.t * 5 + j + 9));
+        bolt(c, b.x + 6, y1, b.x + b.w - 6, y2, f.t * 3 + j, { n: 12, jag: 0.04, w: 1.1, glow: "#FFFFFF", colour: "rgba(255,255,255,0.45)", blur: 6 });
       }
       c.restore();
     }
-    // The power rail (tall pads): chevrons running along at the pulse's speed, so the pad shows what holding it does.
-    if (tallPad) {
-      const n = 11, cw = (b.w - 60) / n, ry = b.y + b.h * 0.6, run = o.dead ? -1 : (f.t * speed * (on ? 1.9 : 1)) / 6;
-      for (let i = 0; i < n; i++) {
-        const x = b.x + 30 + i * cw + cw / 2, k = o.dead ? 0 : o.power ? 1 : 0.25 + 0.75 * Math.max(0, Math.cos(((i - run) % n) / n * Math.PI * 2));
-        c.save(); c.translate(x, ry);
-        c.strokeStyle = on || o.power ? `rgba(58,44,8,${0.3 + 0.6 * k})` : o.dead ? "#2A2420" : `rgba(242,199,92,${0.18 + 0.7 * k})`;
-        if (!(on || o.power) && !o.dead && k > 0.6) { c.shadowColor = GOLD; c.shadowBlur = 8; }
-        c.lineWidth = 3.5; c.lineCap = "round"; c.lineJoin = "round";
-        c.beginPath(); c.moveTo(-5, -8); c.lineTo(4, 0); c.lineTo(-5, 8); c.stroke();
-        c.restore();
-      }
-    }
-    const segs = 24, mx = b.x + 18, mw = b.w - 36, my = tallPad ? b.y + b.h - 30 : b.y + b.h - 7, mh = tallPad ? 10 : 3;
+    // The speed meter: a thin segmented line along the foot, lit to the pulse's speed (3.8 tiles a second at most).
+    const segs = 30, mx = b.x + 14, mw = b.w - 28, my = b.y + b.h - 8, mh = 3;
     const lit = o.dead ? 0 : o.power ? segs : Math.round(segs * clamp(speed / 3.8, 0, 1));
     for (let i = 0; i < segs; i++) {
-      const x = mx + (i * mw) / segs, w = mw / segs - (tallPad ? 3 : 2);
-      c.fillStyle = o.power ? "#FFFFFF" : i < lit ? (on ? (i > segs * 0.6 ? "#FFFFFF" : "#3A2C08") : GOLD) : on ? "rgba(58,44,8,0.25)" : "#272317";
-      rrect(c, x, my, w, mh, tallPad ? 2 : 1.5); c.fill();
+      const x = mx + (i * mw) / segs, w = mw / segs - 2;
+      c.fillStyle = o.power ? "#FFFFFF" : i < lit ? (on ? (i > segs * 0.6 ? "#FFFFFF" : "#3A2C08") : GOLD) : gold ? "rgba(58,44,8,0.25)" : o.dead ? "#1A1714" : "#2E2918";
+      rrect(c, x, my, w, mh, 1.5); c.fill();
     }
-    // Words: the action, then the speed.
-    const ink = on || o.power ? "#1A1405" : o.dead ? "#4A4440" : GOLD;
-    const sub = on || o.power ? "#3A2C08" : o.dead ? "#4A4440" : "#9A9AAB";
-    const label = o.label || (on ? "OVERDRIVE  1.9×" : "HOLD FOR OVERDRIVE");
-    const line2 = o.sub || `${speed.toFixed(1)} tiles a second`;
-    if (tallPad) {
-      CD.text(c, label, b.x + b.w / 2, b.y + b.h * 0.27, 22, { color: ink, weight: 900, track: 1 });
-      CD.text(c, line2, b.x + b.w / 2, b.y + b.h * 0.27 + 26, 14, { color: sub, weight: 800 });
-      // Grip ridges each side for the thumb.
-      c.save(); c.strokeStyle = on || o.power ? "rgba(58,44,8,0.35)" : "rgba(242,199,92,0.22)"; c.lineWidth = 2; c.lineCap = "round";
-      for (let i = 0; i < 4; i++) {
-        const yy = b.y + 22 + i * 9;
-        c.beginPath(); c.moveTo(b.x + 18, yy); c.lineTo(b.x + 40, yy); c.stroke();
-        c.beginPath(); c.moveTo(b.x + b.w - 40, yy); c.lineTo(b.x + b.w - 18, yy); c.stroke();
-      }
-      c.restore();
-    } else {
-      CD.text(c, label, b.x + b.w / 2, b.y + b.h / 2 - 10, 17, { color: ink, weight: 900, track: 1 });
-      if (line2) CD.text(c, line2, b.x + b.w / 2, b.y + b.h / 2 + 9, 12, { color: sub, weight: 800 });
-    }
+    // Words: a bolt and the action on the left, the speed on the right.
+    const ink = gold ? "#1A1405" : o.dead ? "#4A4440" : GOLD;
+    const sub = gold ? "#3A2C08" : o.dead ? "#5A5450" : "#A9A9B8";
+    const label = o.label || (on ? "OVERDRIVE 1.9×" : "HOLD FOR OVERDRIVE");
+    const line2 = o.sub || `${speed.toFixed(1)} tiles/s`;
+    const ty = b.y + (b.h - 6) / 2;
+    const bh = L.tall ? 20 : 17;
+    boltShape(c, b.x + 14, ty - bh / 2, bh);
+    c.save(); c.fillStyle = ink; if (!gold && !o.dead) { c.shadowColor = GOLD; c.shadowBlur = 8; } c.fill(); c.restore();
+    const lx = b.x + 14 + bh * 0.62 + 8;
+    const big = L.tall ? 17 : 16;
+    CD.text(c, label, lx, ty, big, { color: ink, weight: 900, track: 1, align: "left" });
+    c.save(); c.font = `900 ${big}px Archivo, system-ui, sans-serif`; if ("letterSpacing" in c) c.letterSpacing = "1px";
+    const lw = c.measureText(label).width; c.restore();
+    let ss = L.tall ? 14 : 13;
+    c.save();
+    for (; ss > 11; ss--) { c.font = `800 ${ss}px Archivo, system-ui, sans-serif`; if (lx + lw + 14 + c.measureText(line2).width <= b.x + b.w - 14) break; }
+    c.restore();
+    CD.text(c, line2, b.x + b.w - 14, ty, ss, { color: sub, weight: 800, align: "right" });
   }
   CD.odPad = odPad;
 
@@ -613,15 +680,16 @@
         return;
       }
       const k = t - T_MOMENT;
-      const qx = L.bx + F.p.q[0] * L.c, qy = L.by + F.p.q[1] * L.c;
+      const qx = L.bx + F.p.q[0] * L.cw, qy = L.by + F.p.q[1] * L.ch;
       const power = t >= T_PAYOFF ? easeOut((t - T_PAYOFF) / 1.2) : 0;
       // Power spreads from the pulse to every wire on the board in the payoff.
       const tint = power > 0 ? (x, y) => {
-        const d = Math.hypot(L.bx + (x + 0.5) * L.c - qx, L.by + (y + 0.5) * L.c - qy) / L.c;
-        return { kind: "power", k: clamp(power * 9 - d, 0, 1) };
+        const d = Math.hypot(L.bx + (x + 0.5) * L.cw - qx, L.by + (y + 0.5) * L.ch - qy) / L.c;
+        const kk = clamp(power * 9 - d, 0, 1);
+        return kk > 0 ? { kind: "power", k: kk } : null;
       } : null;
       pcb(c, L, p.dpr);
-      board(c, L, Object.assign({}, F, { od: 0 }), { noRoute: true, noJuice: true, frameLit: Math.min(1, k * 1.5), tint });
+      board(c, L, Object.assign({}, F, { od: 0 }), { noRoute: true, noJuice: true, frameLit: Math.min(1, k * 1.5), tint, joinK: 0.85 });
       // The surge: a white-gold light running back along the route the pulse came by (the trace's last 26 tiles).
       const steps = D.great.trace.steps, n = 26, front = k * 26;
       if (t < T_PAYOFF + 0.6) {
@@ -634,7 +702,7 @@
           if (a <= 0) continue;
           c.save(); c.translate(...cellXY(L, st.x, st.y));
           c.shadowColor = "#FFFFFF"; c.shadowBlur = 22 * a; c.globalAlpha = a;
-          c.strokeStyle = "#FFF8E0"; c.lineWidth = L.c * 0.16; wirePath(c, st.from | st.to, L.c); c.stroke();
+          c.strokeStyle = "#FFF8E0"; c.lineWidth = L.c * 0.16; wirePath(c, st.from | st.to, L.cw, L.ch); c.stroke();
           c.restore();
         }
         c.restore();
@@ -665,7 +733,7 @@
       // The one word, small, by the pulse.
       const wa = seg(k, 0.05, 0.3);
       c.save(); c.globalAlpha = wa;
-      CD.text(c, "STILL LIVE", clamp(qx, L.bx + 64, L.bx + L.bw - 64), qy < L.by + L.c * 1.5 ? qy + L.c * 0.85 : qy - L.c * 0.8, 17, { color: GOLD_HI, stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(242,199,92,0.8)", blur: 14, track: 1 });
+      CD.text(c, "STILL LIVE", clamp(qx, L.bx + 64, L.bx + L.bw - 64), qy < L.by + L.ch * 1.5 ? qy + L.ch * 0.85 : qy - L.ch * 0.8, 17, { color: GOLD_HI, stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(242,199,92,0.8)", blur: 14, track: 1 });
       c.restore();
       hud(c, L, F, { bigScale: 1 + 0.12 * power, bigGlow: 14 + 20 * power, sparkGlow: power > 0 });
       odPad(c, L, F, { off: true, power: power > 0.5, label: power > 0.5 ? "CIRCUIT HELD" : "BUZZER", sub: power > 0.5 ? "75 s live · no burn-outs" : "the pulse made it to the end", still: true });
@@ -693,9 +761,10 @@
       const cut = t >= T_PAYOFF ? easeOut((t - T_PAYOFF) / 1.3) : 0;
       const [bxp, byp] = cellXY(L, B.x, B.y);
       const tint = cut > 0 ? (x, y) => {
-        const d = Math.hypot(L.bx + (x + 0.5) * L.c - bxp, L.by + (y + 0.5) * L.c - byp) / L.c;
+        const d = Math.hypot(L.bx + (x + 0.5) * L.cw - bxp, L.by + (y + 0.5) * L.ch - byp) / L.c;
         const kk = clamp(cut * 10 - d, 0, 1);
-        return { kind: "dead", k: kk, ember: kk > 0 && kk < 1 ? 1 : hash(x * 7 + y * 13 + Math.floor(t * 6)) < 0.12 ? 0.6 : 0 };
+        if (kk <= 0) return null;
+        return { kind: "dead", k: kk, ember: kk < 1 ? 1 : hash(x * 7 + y * 13 + Math.floor(t * 6)) < 0.12 ? 0.6 : 0 };
       } : null;
       pcb(c, L, p.dpr);
       if (cut > 0) { c.fillStyle = `rgba(0,0,0,${0.35 * cut})`; c.fillRect(0, 0, L.W, L.A); }
@@ -723,13 +792,14 @@
     const cell = (size - 16) / 6, ox = 8, oy = 8, F = R.final, tr = R.trace;
     const Lr = { bx: ox, by: oy, c: cell, bw: 6 * cell, bh: 8 * cell };
     rrect(c, ox - 6, oy - 6, Lr.bw + 12, Lr.bh + 12, 12);
-    c.fillStyle = "#0A0B10"; c.fill(); c.strokeStyle = "rgba(242,199,92,0.45)"; c.lineWidth = 1.5; c.stroke();
+    c.fillStyle = "#050508"; c.fill(); c.strokeStyle = "rgba(242,199,92,0.45)"; c.lineWidth = 1.5; c.stroke();
+    // Round 2: the same raised panels and copper wire as play, the copper dimmed so the run reads on top.
     for (let y = 0; y < 8; y++)
       for (let x = 0; x < 6; x++) {
         const px = ox + x * cell, py = oy + y * cell;
-        rrect(c, px + 2, py + 2, cell - 4, cell - 4, 8); c.fillStyle = "#12131B"; c.fill();
+        panel(c, px, py, cell, cell, {});
         c.save(); c.translate(px + cell / 2, py + cell / 2);
-        cable(c, F.g[y * 6 + x], cell, { body: "#343746", hi: "rgba(255,255,255,0.08)", hiW: 0.03, w: 0.12 });
+        cable(c, F.g[y * 6 + x], cell, cell, { edge: "#1E0F06", body: "#5A3420", hi: "rgba(214,150,104,0.3)", hiW: 0.03, w: 0.15 });
         c.restore();
       }
     // The run, tile by tile in order: fresh gold, overdrive white-hot, loops cyan.
@@ -738,8 +808,8 @@
       c.save(); c.translate(ox + (st.x + 0.5) * cell, oy + (st.y + 0.5) * cell);
       const col = !st.fresh ? CYAN : st.od ? "#FFF6D8" : GOLD;
       c.shadowColor = !st.fresh ? CYAN : st.od ? "#FFFFFF" : GOLD; c.shadowBlur = st.od ? 14 : 9;
-      c.strokeStyle = col; c.lineWidth = cell * (st.od ? 0.15 : 0.12); wirePath(c, st.from | st.to, cell); c.stroke();
-      c.shadowBlur = 0; c.strokeStyle = st.od ? "#FFFFFF" : "rgba(255,250,230,0.55)"; c.lineWidth = cell * 0.035; wirePath(c, st.from | st.to, cell); c.stroke();
+      c.strokeStyle = col; c.lineWidth = cell * (st.od ? 0.15 : 0.13); wirePath(c, st.from | st.to, cell); c.stroke();
+      c.shadowBlur = 0; c.strokeStyle = st.od ? "#FFFFFF" : "rgba(255,250,230,0.7)"; c.lineWidth = cell * 0.04; wirePath(c, st.from | st.to, cell); c.stroke();
       c.restore();
     });
     // Which way it ran: a small chevron in every fourth tile, pointing out of the tile.
@@ -778,6 +848,14 @@
       c.shadowColor = GOLD; c.shadowBlur = 12; c.fillStyle = GOLD; c.beginPath(); c.arc(sx, sy, 8.5, 0, Math.PI * 2); c.fill(); c.restore();
       CD.text(c, String(i + 1), sx, sy + 0.5, 12, { color: "#1A1405", weight: 900 });
     });
+    // The wire still live at the end sparks where its tiles join, as in play.
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 6; x++) {
+        const i = y * 6 + x, m = F.g[i], on = (j) => F.sp[j] >= 0 && F.sp[j] < 230;
+        if (!on(i)) continue;
+        if (x < 5 && (m & E) && (F.g[i + 1] & W) && on(i + 1)) joinSpark(c, ox + (x + 1) * cell, oy + (y + 0.5) * cell, cell, i * 7, 0.8);
+        if (y < 7 && (m & S) && (F.g[i + 6] & N) && on(i + 6)) joinSpark(c, ox + (x + 0.5) * cell, oy + (y + 1) * cell, cell, i * 11, 0.8);
+      }
     // Still live at the buzzer: the pulse where the run ended.
     if (F.ended === 1 && F.p && F.p.q) {
       const qx = ox + F.p.q[0] * cell, qy = oy + F.p.q[1] * cell;

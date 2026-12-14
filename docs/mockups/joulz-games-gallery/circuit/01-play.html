@@ -12,19 +12,19 @@
   <div class="pg-kicker">Joulz games gallery · Circuit Duel · mockups only</div>
   <nav class="pg-nav"><a href="../index.html">All three games</a><a href="index.html">Circuit Duel</a><a href="01-play.html" aria-current="page">Live play</a><a href="02-finishes.html">Win and loss</a><a href="03-reveal.html">Reveal</a></nav>
   <h1>Circuit Duel · live play</h1>
-  <p class="kick">Today on the left (the real stage, <b>circuitRev 1</b>, Normal, deal 1583049006), the mockup beside it, at 390 × 844 and 375 × 667. Both draw the <b>same run on the same board</b>: the mockup's data is that run replayed through the real sim. <b>The board and the OVERDRIVE pad use the full height</b>: the board runs edge to edge under a slim HUD, and the pad takes everything from the board down to the home bar.</p>
+  <p class="kick">Today on the left (the real stage, <b>circuitRev 1</b>, Normal, deal 1583049006), the mockup beside it, at 390 × 844 and 375 × 667. Both draw the <b>same run on the same board</b>: the mockup's data is that run replayed through the real sim. <b>Round 2 (Joe, 14 Dec 2026):</b> every tile is a raised dark panel with a copper wire set into it, dim until the current reaches it, then glowing gold, with a small spark where two live tiles join; the board grows to every pixel between the HUD and a slim OVERDRIVE strip.</p>
 
   <h2>Live play: the pulse running, the tile ahead marked</h2>
   <div id="s-live"></div>
   <div class="notes">
     <div class="note"><h3>What changed</h3><ul>
-      <li><b>No dead space.</b> Today the stage scales one fixed 384 × 640 world to fit: on 390 × 844 about 150 px of black is left under the bar, on 375 × 667 the world is shrunk to 92 % with black bands either side. Now the HUD sits right under the game header, the board is 6 tiles edge to edge (8 px margins, square tiles of 62 px on 390 and 60 px on 375, were 61 and 55), and the pad takes every pixel down to the home bar.</li>
+      <li><b>No dead space.</b> Today the stage scales one fixed 384 × 640 world to fit: on 390 × 844 about 150 px of black is left under the bar, on 375 × 667 the world is shrunk to 92 % with black bands either side. Now the HUD sits right under the game header and the 6 × 8 board takes every pixel down to 14 px above the OVERDRIVE strip. The width sets the tile's width (6 across, 8 px margins), so the extra height goes into <b>taller tiles</b>: 62 × 77 px on 390 × 844 (round 1: 62 × 62), 60 × 61 px on 375 × 667 (round 1: 60 × 60). Nothing is left over.</li>
       <li><b>One big figure: fresh tiles</b> (38 px). It is the Wire run, the part worth 120 of 200, and the number every tap changes; the score is in the game header. Sparks (three bolts) and the streak are small.</li>
-      <li><b>Items read at a glance:</b> wires are cables in etched channels with solder pads, used wire glows gold and cools as its fuse runs down (a small ring in the tile's corner, red in the last 30 %), the tile ahead has gold corner brackets, the next two tiles a dashed light, and a red ring marks where the route would burn out.</li>
+      <li><b>The live path at a glance:</b> each tile is a raised dark panel (lit top edge, shadow under it) with a copper wire set into a groove. Copper stays dim until the pulse has run through it; then the wire glows gold and lights its panel from inside, cooling to amber as its fuse runs down (a small ring in the panel's corner, red in the last 30 %). Where two live tiles join, a small spark flickers. A newly laid tile flashes white. The panel the pulse heads into has a gold face and corner brackets, the next two tiles a dashed light, a red ring marks where the route would burn out.</li>
       <li><b>The pulse</b> is a white-hot spark with live arcs; +1 by it on each fresh tile, a small cyan STREAK word every 8.</li>
     </ul></div>
     <div class="note"><h3>Build notes</h3><ul>
-      <li><span class="tag disp">Display only</span>The sim, its 6 × 8 board, timings and scoring are unchanged. The board is drawn larger than today's world and the pad moves outside it, so the stage maps taps to cells and to the pad through the new layout (today the stage scales one fixed world).</li>
+      <li><span class="tag disp">Display only</span>The sim, its 6 × 8 board, timings and scoring are unchanged. The board is drawn larger than today's world and the strip moves outside it, so the stage maps taps to cells and to the strip through the new layout (today the stage scales one fixed world).</li>
       <li>The PCB backdrop runs to every edge, as the action gallery's fills do.</li>
     </ul></div>
   </div>
@@ -33,7 +33,7 @@
   <div id="s-od"></div>
   <div class="notes">
     <div class="note"><h3>What changed</h3><ul>
-      <li>The pressed pad turns to gold metal, says <b>OVERDRIVE 1.9×</b> and the speed, with crackle behind the words. On the 390 phone's taller pad a rail of chevrons runs at the pulse's speed and the meter fills to it.</li>
+      <li><b>A slim strip, not a panel</b> (52 px on 390 × 844, 44 px on 375 × 667; round 1: 171 and 52). Pressed, it turns to gold metal and says <b>OVERDRIVE 1.9×</b> on the left, the speed on the right, with crackle behind the words; the speed meter is a thin line along its foot.</li>
       <li>The board's frame lights gold, the pulse grows whiter with more arcs.</li>
     </ul></div>
   </div>

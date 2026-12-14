@@ -1,4 +1,4 @@
-# Circuit Duel (`circuit`): gallery round 1 (mockups only)
+# Circuit Duel (`circuit`): gallery rounds 1 and 2 (mockups only)
 
 Mockups of Circuit Duel (draft PR #701, `circuitRev 1`) brought to the bar Joe signed off for the Retro and Action
 redesigns (#711, #712). Nothing here is built into the app: open `index.html` in a browser (it works from `file://`,
@@ -36,7 +36,72 @@ Scripts (in `scripts/joulz-gallery/`):
 - `circuit-gallery.ts [--root=<dir>] [--check]`: the mockup PNGs and the sheet; fails on a console or page error, a
   network request, text under 10 px or text cut with "…" (it passes).
 
-## What changed, against the rules
+## Round 2 (Joe's notes, 14 Dec 2026)
+
+Round 1's pages, pictures and sheet are redrawn in place; the TODAY frames are unchanged. Everything below is display and
+layout only: no new stamp.
+
+### 1. Wire look: raised panels with copper wire
+
+Today's thin grey pipes read like a diagram. Now every tile is a **raised dark panel** (a face lit from above, a light top
+and left bevel, a dark bottom and right one, a shadow under it, 2.5 px gaps to the tray) with a **copper wire set into a
+groove** (the groove's dark cut and lower lip, the wire's dark edge, its body, the light along its top; copper terminals
+where it meets the panel's edge; a cross still bridges).
+
+- **Copper is dim** (a dull brown with a faint sheen) until the pulse has run through it.
+- **Live wire glows gold** and lights its panel from inside, so the live path is the one bright line on the board.
+- **A small spark** (a white star in a gold glow, flickering) sits where two live tiles join: their wires meet at the
+  shared edge and both are still live.
+- **Spent wire** cools from gold to amber as its 4 s fuse runs down and flickers in its last 30 %; the corner fuse ring
+  turns red then. A spent tile's join sparks go out a moment before the tile is replaced.
+- **A newly laid tile** flashes white, then settles to copper.
+- **The tile ahead** has a gold-faced panel and gold corner brackets; the **route preview** is a dashed light over the
+  next two tiles; the red ring still marks where the route would burn out.
+- **Burn-outs** blow their panel red (flare, cracks, sparks, smoke); **overdrive** lights the tray's frame gold and
+  whitens the pulse. All read on the new panels.
+- Applied everywhere the board appears: live play, overdrive, burn-outs, both finishes and the reveal's run picture
+  (the same panels and dim copper, the run lit over it, sparks at the joins of the wire still live at the end).
+
+### 2. Space: the board takes the height, overdrive is a slim strip
+
+The board keeps its 6 × 8 grid. The width is the limit for a tile (6 across with 8 px margins), so square tiles could not
+grow; the extra height goes into **taller tiles**. The board runs full width from 4 px under the HUD to 14 px above the
+strip (room for a source socket on the bottom edge); **nothing is left over** (if a screen ever gave less height than width, the code keeps square tiles and centres
+the board). A corner wire on a tall tile is a quarter ellipse, and the pulse's position is scaled the same way, so it
+stays on its wire.
+
+| | 390 × 844 round 1 | 390 × 844 round 2 | 375 × 667 round 1 | 375 × 667 round 2 |
+| --- | --- | --- | --- | --- |
+| Tile (w × h) | 62.3 × 62.3 | 62.3 × 76.8 | 59.8 × 59.8 | 59.8 × 60.6 |
+| Board (w × h) | 374 × 499 | 374 × 614 | 359 × 479 | 359 × 485 |
+| OVERDRIVE (h) | 171 (a pad) | 52 (a strip) | 52 | 44 |
+
+The **OVERDRIVE strip** is one row: a bolt and HOLD FOR OVERDRIVE (17 / 16 px) on the left, the speed ("1.5 tiles/s")
+on the right, the speed meter a 3 px segmented line along its foot. Pressed it is gold metal with crackle (OVERDRIVE
+1.9×); the finishes use it for CIRCUIT HELD and NO POWER. The round 1 chevron rail is gone with the tall pad.
+
+### 3. Finishes, redrawn
+
+The same beats as round 1, in the new look and layout:
+
+- **WIN, CIRCUIT HELD:** STILL LIVE by the pulse held white-hot, rings out of it, the light running back along the live
+  route; then power spreads from the pulse, turning every copper wire gold with sparks at every join and arcs to the
+  board's corners; the strip turns gold (CIRCUIT HELD · 75 s live · no burn-outs); then RUN BANKED.
+- **LOSS, the last spark:** LAST SPARK by the blown panel; then the power dies across the board from it, the copper
+  going to dark ash wire by wire with embers, the word turning to CIRCUIT DEAD, the strip dark (NO POWER); then RUN
+  BANKED.
+
+`circuit-gallery.ts --check` passes: no console or page errors, no network, no text under 10 px, nothing cut with "…".
+
+### Open questions for Joe (round 2)
+
+1. **Taller tiles** on 390 × 844 (62 × 77): happy with the panels being taller than wide, or would you rather square
+   tiles (62 × 62) with the board centred and the spare 120 px given to the HUD or a gap?
+2. **Copper tone:** dim enough to keep the gold path the obvious one, or darker still?
+3. **Join sparks:** on every live join (as drawn), or only the newest few by the pulse?
+4. **The strip's speed text** ("1.5 tiles/s"): keep, or the label alone?
+
+## Round 1: what changed, against the rules
 
 1. **The world fills the screen down to the controls.** Today the stage scales its fixed 384 × 640 world to fit: on
    390 × 844 about 150 px of black is left under the OVERDRIVE bar; on 375 × 667 the world shrinks to 92 % with bands
@@ -73,14 +138,14 @@ Scripts (in `scripts/joulz-gallery/`):
 8. **The look is kept:** black and gold, electricity. The same board, tiles, gold live wire, gold pulse, gold pad and
    lightning bolts for sparks as today, upgraded (materials, light, arcs), not re-skinned.
 
-## What would need a new stamp
+## Round 1: what would need a new stamp
 
 Nothing. Every change is display, layout or input mapping: the sim, its board, timings, sources, scoring and deal are
 unchanged. The board drawn larger and the pad moved outside the 384 × 640 world mean the stage maps taps to cells and
 to the pad through the new layout, and the finishes hold the submit while they play (about 3 s, as the action games'
 end cards). New sound slots for Joe: `circuit.stillLive`, `circuit.powerUp`, `circuit.lastSpark`, `circuit.powerDown`.
 
-## Open questions for Joe
+## Round 1: open questions for Joe
 
 1. **The tall pad.** On 390 × 844 the OVERDRIVE pad is 171 px tall (it takes all the height the square board leaves).
    Keep it that tall with the speed rail, or give some of it to a taller HUD or a larger gap?

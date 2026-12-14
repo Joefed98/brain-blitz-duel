@@ -125,7 +125,7 @@ if (!CHECK) {
   .c{display:flex;flex-direction:column;gap:6px} .c span{font:700 13px/18px Archivo;color:#8F9BBF;white-space:nowrap} .c span b{color:#E2C07A}
   .c img{display:block;border-radius:12px;box-shadow:0 0 0 1px #223058}
   .n{display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;box-sizing:border-box;border-radius:12px;box-shadow:0 0 0 1px #223058;font:600 13px/18px Archivo;color:#8F9BBF}</style></head><body><div class="s">
-  <h1>Circuit Duel · today beside the mockup</h1><p>Normal, deal 1583049006: the great bot's run (198) and the average bot's (38, three burn-outs), the same runs in both. Mockups only.</p>
+  <h1>Circuit Duel · today beside the mockup (round 2)</h1><p>Normal, deal 1583049006: the great bot's run (198) and the average bot's (38, three burn-outs), the same runs in both. Mockups only.</p>
   ${MOMENTS.map((m) => `<div class="r"><div class="l">${m.label}<small>${m.name}</small></div>${SIZES.flatMap(([w, h], i) => [
     m.noToday
       ? `<div class="c"><span>Today ${w} × ${h}</span><div class="n" style="width:${colW[i * 2]}px;height:${h * K}px">No payoff today: the banner stays until the stage submits, then the reveal opens.</div></div>`
