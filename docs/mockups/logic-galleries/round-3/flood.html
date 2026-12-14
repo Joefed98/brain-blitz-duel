@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colour Flood (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* Logic galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page stands
+   alone; game art inside the board uses its own lit, physical materials (card, glass, stone, wood, neon). */
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-logic: #2ed3b7;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --info-h: 34px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  /* Today's puzzle background (src/polish-layout/game-frame.css, [data-puzzle-play] > .screen-background), Logic accent:
+     the teal category gradient behind every board. */
+  --category-accent: var(--category-logic);
+  --jz-navy: #142454;
+  --stage-top: color-mix(in srgb, var(--category-accent) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-accent) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-accent) 10%, var(--jz-bg));
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-accent) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%);
+  background-attachment: fixed;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, then the level chip */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--category-logic); background: color-mix(in srgb, var(--category-logic) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+.chip.new { color: var(--jz-on-gold); background: var(--jz-gold); font-weight: 800; }
+
+/* info row: the game's counters, always the same height in a game so the board's centre never moves between levels */
+.info { height: var(--info-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
+
+/* the stage: the board sits centred vertically between the info row and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+
+/* the finish strip that replaces the dock when a round ends (the in-world finish plays on the board above it) */
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+/* a banner laid over the board for the in-world finish */
+.banner { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 14px; font-weight: 900; font-size: 24px; letter-spacing: 0.5px; white-space: nowrap; text-align: center; pointer-events: none; }
+.banner small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; opacity: 0.9; }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-logic); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+
+/* round 3: today | upgrade pictures and the gallery sheet */
+body.pic, body.sheet { background: var(--jz-bg); overflow: visible; height: auto; }
+html:has(body.pic), html:has(body.sheet) { overflow: visible; height: auto; }
+.pr { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.pr .side, .sh .cell { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pr .tag, .sh .lab { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-text-2); white-space: nowrap; }
+.pr .tag b, .sh .lab b { color: var(--jz-gold); }
+.ph { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 0 0 2px var(--jz-line); background: #000; flex: none; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.ph iframe { border: 0; display: block; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+.sh { padding: 20px 24px; display: inline-flex; flex-direction: column; gap: 6px; }
+.sh h2 { font-size: 26px; font-weight: 800; }
+.sh h2 span { font-size: 15px; color: var(--jz-text-3); font-weight: 700; }
+.sh .sz { font-size: 13px; font-weight: 700; color: var(--jz-text-3); letter-spacing: 0.1em; margin-top: 10px; }
+.sh .row2 { display: flex; gap: 14px; align-items: flex-start; }
+.sh .div { width: 2px; align-self: stretch; background: var(--jz-gold); opacity: 0.6; margin: 0 6px; border-radius: 2px; }
+.sh .lab.t { color: var(--jz-text-3); }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Logic galleries: the shared frame. Every page calls page(render) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+// progress of time t through the window [a, b], eased
+const span = (t, a, b) => ease((t - a) / (b - a));
+
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.15 ? "var(--jz-timer-3)" : "var(--jz-loss)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Logic, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.info) app.append(h("div", { class: "info" }, ...[].concat(p.info)));
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) stage.append(b);
+  }
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// Undo and Reset as a pair of secondary buttons with drawn icons
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+const undoReset = (extra = []) => h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), ...extra, h("div", { class: "btn" }, ICON.reset(), "Reset"));
+
+// page(render) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// No small cap by default, so boards grow to fill the width (Joe). The largest square cell for a cols × rows board in a w × h box, between min and max, with `pad` round the board.
+function cellFor(cols, rows, w, h, { pad = 12, min = 20, max = 160, extraW = 0, extraH = 0 } = {}) {
+  return Math.floor(clamp(Math.min((w - 2 * pad - extraW) / cols, (h - 2 * pad - extraH) / rows), min, max));
+}
+
+// one svg board of a given size
+const svgBoard = (w, hgt, ...kids) => s("svg", { class: "board", width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// title: Colour Flood (mockup)
+// Colour Flood, round 2: today's six wet paints and glossy pots, with the mockup's pills. Every square is a glossy pill
+// with a wet shine; pills of one colour that touch are joined by a liquid neck, so today's patches still read as
+// patches; your flood is one merged pool from the top-left with a white rim, and the squares the last move took in
+// show the paint flowing into them through the necks. Cells never drop under 34 px: the board is 10 wide at every
+// level and grows taller (Easy 10 × 10, Normal 10 × 14, Hard 10 × 17, Expert 10 × 24 with stones); where the rows
+// don't fit, the board is a window that follows the flood's edge, with a rail at the side.
+const LV = {
+  easy: { rows: 10, colours: 4, seed: 5, moves: 3, par: 11, spare: 8 },
+  normal: { rows: 14, colours: 5, seed: 9, moves: 4, par: 15, spare: 6 },
+  hard: { rows: 17, colours: 6, seed: 14, moves: 5, par: 18, spare: 4 },
+  expert: { rows: 24, colours: 6, seed: 21, moves: 6, par: 22, spare: 3, stones: true },
+};
+const COLS = 10;
+// today's paints (--flood-a … --flood-f): magenta, blue, mint, yellow, orange, violet
+const PAINT = [
+  { base: "#E0508F", hi: "#ff9cc4", lo: "#9e2a5f", name: "Magenta" },
+  { base: "#3D7BFF", hi: "#9cbcff", lo: "#1f4fbf", name: "Blue" },
+  { base: "#5EE6C8", hi: "#c4fff1", lo: "#239a82", name: "Mint" },
+  { base: "#FFE14D", hi: "#fff6b8", lo: "#c9a312", name: "Yellow" },
+  { base: "#FF8A1F", hi: "#ffc68f", lo: "#bd5a06", name: "Orange" },
+  { base: "#9C5BFF", hi: "#d2b4ff", lo: "#6a2fd0", name: "Violet" },
+];
+const STONE = -1;
+
+function deal(L) {
+  const r = rng(L.seed);
+  const g = Array.from({ length: L.rows }, () => new Array(COLS).fill(0));
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < COLS; x++) {
+    const k = r();
+    // clumpy paint: often copy the left or upper neighbour
+    if (x > 0 && k < 0.2) g[y][x] = g[y][x - 1];
+    else if (y > 0 && k < 0.36) g[y][x] = g[y - 1][x];
+    else g[y][x] = Math.floor(r() * L.colours);
+  }
+  if (L.stones) for (let i = 0; i < 9; i++) {
+    const x = 1 + Math.floor(r() * (COLS - 2)), y = 3 + Math.floor(r() * (L.rows - 4));
+    g[y][x] = STONE;
+  }
+  return g;
+}
+function region(g) {
+  const rows = g.length, c0 = g[0][0];
+  const inR = Array.from({ length: rows }, () => new Array(COLS).fill(false));
+  const st = [[0, 0]]; inR[0][0] = true;
+  while (st.length) {
+    const [x, y] = st.pop();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= COLS || ny >= rows || inR[ny][nx] || g[ny][nx] !== c0) continue;
+      inR[ny][nx] = true; st.push([nx, ny]);
+    }
+  }
+  return inR;
+}
+function paint(g, col) {
+  const inR = region(g);
+  for (let y = 0; y < g.length; y++) for (let x = 0; x < COLS; x++) if (inR[y][x]) g[y][x] = col;
+}
+// greedy moves: the colour that grows the pool most
+function play(g, n, colours) {
+  for (let i = 0; i < n; i++) {
+    let best = -1, bestN = -1;
+    for (let c = 0; c < colours; c++) {
+      if (c === g[0][0]) continue;
+      const t = g.map((r) => r.slice()); paint(t, c);
+      const k = region(t).flat().filter(Boolean).length;
+      if (k > bestN) { bestN = k; best = c; }
+    }
+    paint(g, best);
+  }
+  return g;
+}
+
+function stoneCell(x, y, c) {
+  return s("g", {},
+    s("rect", { x: x + 2, y: y + 2, width: c - 4, height: c - 4, rx: 7, fill: "#5b6170" }),
+    s("path", { d: `M${x + 4} ${y + c * 0.45} Q${x + c / 2} ${y + 3} ${x + c - 4} ${y + c * 0.4}`, stroke: "#8a90a0", "stroke-width": 2, fill: "none" }),
+    s("rect", { x: x + 2, y: y + c * 0.62, width: c - 4, height: c * 0.36, rx: 6, fill: "#3d424e" }),
+  );
+}
+// dried paint keeps its own hue, sunk halfway into the tray's dark
+const grey = (hex, k) => {
+  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255, T = [17, 24, 48];
+  return `rgb(${[r, g, b].map((v, i) => Math.round(v + (T[i] - v) * k)).join(" ")})`;
+};
+
+function board(state, t, w, hgt) {
+  const level = LEVELS.includes(state) ? state : "normal";
+  const L = LV[level];
+  const win = state === "win", loss = state === "loss";
+  const nMoves = win ? 5 : loss ? 6 : L.moves;
+  const g = play(deal(L), nMoves, L.colours);
+  const before = region(play(deal(L), nMoves - 1, L.colours));
+  const rows = L.rows;
+  const rail = 14;
+  const c = Math.max(34, Math.min(44, Math.floor((w - 16 - rail) / COLS), Math.floor((hgt - 16) / rows)));
+  const vis = Math.min(rows, Math.floor((hgt - 12) / c));
+  const windowed = vis < rows;
+  const inR = region(g);
+  let maxRow = 0;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) if (inR[y][x]) maxRow = Math.max(maxRow, y);
+  let top = windowed ? clamp(maxRow - Math.floor(vis * 0.35), 0, rows - vis) : 0;
+  // a win: the last pour runs from the corner to the far side, every pill one colour
+  const final = win ? 2 : -1;
+  const wave = win ? clamp((t - 0.1) / 1.0, 0, 1.05) : 0;
+  const waveAt = (x, y) => (x + y) / (COLS + rows);
+  if (win && windowed) top = Math.round(lerp(top, rows - vis, wave));
+  const bw = COLS * c + (windowed ? rail : 0) + 8, bh = vis * c + 8;
+  const ox = 4, oy = 4;
+  const colAt = (x, y) => {
+    if (g[y][x] === STONE) return STONE;
+    if (win && waveAt(x, y) <= wave) return final;
+    return g[y][x];
+  };
+  const pooled = (x, y) => x >= 0 && y >= 0 && x < COLS && y < rows && (win ? colAt(x, y) === final : inR[y][x]);
+  const fresh = (x, y) => !win && !loss && inR[y][x] && !before[y][x];
+  const dry = (x, y) => loss && !inR[y][x] && g[y][x] !== STONE;
+  const defs = s("defs", {},
+    s("clipPath", { id: "win" }, s("rect", { x: ox, y: oy, width: COLS * c, height: vis * c, rx: 10 })),
+    ...PAINT.map((P, k) => s("linearGradient", { id: "pl" + k, x1: 0, y1: 0, x2: 0, y2: 1 },
+      s("stop", { offset: 0, "stop-color": P.hi }), s("stop", { offset: 0.38, "stop-color": P.base }), s("stop", { offset: 1, "stop-color": P.lo }))),
+  );
+  const svg = svgBoard(bw, bh, defs,
+    s("rect", { x: 0, y: 0, width: COLS * c + 8, height: bh, rx: 13, fill: "#0b1022", stroke: "#24345e", "stroke-width": 1.5 }),
+  );
+  const cells = s("g", { "clip-path": "url(#win)" });
+  svg.append(cells);
+  cells.append(s("rect", { x: ox, y: oy, width: COLS * c, height: vis * c, fill: "#111830" }));
+  const gp = c * 0.07, pr = c * 0.3, nk = c * 0.44;
+  const necks = s("g", {}), pills = s("g", {}), shine = s("g", {}), flow = s("g", {});
+  cells.append(necks, pills, shine, flow);
+  for (let y = Math.max(0, top - 1); y < Math.min(rows, top + vis + 1); y++) for (let x = 0; x < COLS; x++) {
+    const col = colAt(x, y);
+    const px = ox + x * c, py = oy + (y - top) * c;
+    if (col === STONE) { pills.append(stoneCell(px, py, c)); continue; }
+    const P = PAINT[col];
+    const isDry = dry(x, y);
+    // touching squares of one paint join into one glossy patch (the flood is one patch too, of the start's colour)
+    const same = (xx, yy) => xx >= 0 && yy >= 0 && xx < COLS && yy < rows && colAt(xx, yy) === col && pooled(xx, yy) === pooled(x, y) && dry(xx, yy) === isDry;
+    const up = same(x, y - 1), dn = same(x, y + 1), lf = same(x - 1, y), rt = same(x + 1, y);
+    const x0 = px + (lf ? -0.5 : gp), y0 = py + (up ? -0.5 : gp), x1 = px + c + (rt ? 0.5 : -gp), y1 = py + c + (dn ? 0.5 : -gp);
+    const tl = !up && !lf ? pr : 0, tr = !up && !rt ? pr : 0, br = !dn && !rt ? pr : 0, bl = !dn && !lf ? pr : 0;
+    const base = isDry ? grey(P.base, 0.55) : P.base;
+    pills.append(s("path", { d: `M${x0 + tl} ${y0}H${x1 - tr}${tr ? `A${tr} ${tr} 0 0 1 ${x1} ${y0 + tr}` : ""}V${y1 - br}${br ? `A${br} ${br} 0 0 1 ${x1 - br} ${y1}` : ""}H${x0 + bl}${bl ? `A${bl} ${bl} 0 0 1 ${x0} ${y1 - bl}` : ""}V${y0 + tl}${tl ? `A${tl} ${tl} 0 0 1 ${x0 + tl} ${y0}` : ""}Z`, fill: base }));
+    if (!isDry) {
+      // wet paint: a bright lip along a patch's top, a deep shade along its foot, a glint at its top-left corner
+      const ins = (open) => (open ? c * 0.2 : 0);
+      if (!up) shine.append(s("rect", { x: px + ins(!lf), y: py + gp + 2, width: c - ins(!lf) - ins(!rt), height: c * 0.17, rx: c * 0.085, fill: P.hi, opacity: 0.85 }));
+      if (!dn) shine.append(s("rect", { x: px + ins(!lf), y: py + c - gp - c * 0.15 - 1, width: c - ins(!lf) - ins(!rt), height: c * 0.15, rx: c * 0.075, fill: P.lo, opacity: 0.85 }));
+      if (!up && !lf) shine.append(s("ellipse", { cx: px + c * 0.34, cy: py + c * 0.36, rx: c * 0.1, ry: c * 0.06, fill: "#fff", opacity: 0.9, transform: `rotate(-35 ${px + c * 0.34} ${py + c * 0.36})` }));
+    } else {
+      // dried paint: matte, with a hairline crack
+      shine.append(s("path", { d: `M${px + c * 0.3} ${py + c * 0.28}l${c * 0.14} ${c * 0.16}l${-c * 0.06} ${c * 0.12}l${c * 0.16} ${c * 0.18}`, stroke: "#000", "stroke-opacity": 0.35, "stroke-width": 1.4, fill: "none", "stroke-linejoin": "round" }));
+    }
+    // the last pour: paint flowing in from the old pool to the squares it took
+    if (fresh(x, y) && y >= top && y < top + vis) {
+      for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]]) {
+        const ax = x + dx, ay = y + dy;
+        if (ax < 0 || ay < 0 || ax >= COLS || ay >= rows || !before[ay][ax]) continue;
+        const sx = px + c / 2 + dx * c * 0.5, sy = py + c / 2 + dy * c * 0.5;
+        flow.append(s("path", { d: `M${sx} ${sy}L${px + c / 2 - dx * c * 0.05} ${py + c / 2 - dy * c * 0.05}`, stroke: P.hi, "stroke-width": c * 0.14, "stroke-linecap": "round", opacity: 0.9 }));
+        flow.append(s("circle", { cx: px + c / 2 - dx * c * 0.12, cy: py + c / 2 - dy * c * 0.12, r: c * 0.1, fill: P.hi }));
+        break;
+      }
+    }
+  }
+  // the flood's white rim
+  if (!(win && wave >= 1)) {
+    const rim = [];
+    for (let y = top; y < top + vis; y++) for (let x = 0; x < COLS; x++) {
+      if (!pooled(x, y)) continue;
+      const px = ox + x * c, py = oy + (y - top) * c;
+      if (!pooled(x, y - 1)) rim.push(`M${px} ${py}h${c}`);
+      if (!pooled(x, y + 1)) rim.push(`M${px} ${py + c}h${c}`);
+      if (!pooled(x - 1, y)) rim.push(`M${px} ${py}v${c}`);
+      if (!pooled(x + 1, y)) rim.push(`M${px + c} ${py}v${c}`);
+    }
+    cells.append(s("path", { d: rim.join(""), stroke: "#fff", "stroke-width": 2.5, "stroke-linecap": "round", fill: "none", opacity: 0.9 }));
+  }
+  if (top === 0) cells.append(s("circle", { cx: ox + c * 0.5, cy: oy + c * 0.5, r: c * 0.16, fill: "none", stroke: "#fff", "stroke-width": 2, opacity: 0.9 }));
+  // a win: a crisp sheen band sweeps across the finished pool
+  if (win && t >= 1.1) {
+    const k = span(t, 1.1, 1.6), W = COLS * c, H = vis * c;
+    const x0 = ox + W * (0.3 + k * 0.35);
+    cells.append(s("path", { d: `M${x0} ${oy}h${W * 0.14}l${-W * 0.28} ${H}h${-W * 0.14}Z`, fill: "#fff", opacity: 0.2 }));
+  }
+  // a loss: the dry patches ringed red
+  if (loss) {
+    const red = [];
+    for (let y = top; y < top + vis; y++) for (let x = 0; x < COLS; x++) {
+      if (!dry(x, y)) continue;
+      const px = ox + x * c, py = oy + (y - top) * c;
+      const out = (xx, yy) => xx < 0 || yy < 0 || xx >= COLS || yy >= rows || !dry(xx, yy);
+      if (out(x, y - 1)) red.push(`M${px} ${py}h${c}`);
+      if (out(x, y + 1)) red.push(`M${px} ${py + c}h${c}`);
+      if (out(x - 1, y)) red.push(`M${px} ${py}v${c}`);
+      if (out(x + 1, y)) red.push(`M${px + c} ${py}v${c}`);
+    }
+    cells.append(s("path", { d: red.join(""), stroke: "var(--jz-loss)", "stroke-width": 3, fill: "none", opacity: span(t, 0.1, 0.5) }));
+  }
+  if (windowed) {
+    const rx = COLS * c + 8 + 3, rh = bh - 8;
+    svg.append(
+      s("rect", { x: rx, y: 4, width: 8, height: rh, rx: 4, fill: "#16203d" }),
+      s("rect", { x: rx, y: 4 + (top / rows) * rh, width: 8, height: (vis / rows) * rh, rx: 4, fill: "var(--jz-text-2)" }),
+    );
+    if (top + vis < rows) svg.append(s("rect", { x: ox, y: oy + vis * c - 18, width: COLS * c, height: 18, fill: "url(#fadeDown)" }));
+    defs.append(s("linearGradient", { id: "fadeDown", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#04060c", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#04060c", "stop-opacity": 0.75 })));
+  }
+  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, svg);
+  if (win && t >= 1.15) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.15, 1.4) } }, "Flooded"));
+  if (loss && t >= 0.8) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.8, 1.1) } }, "Paint ran dry"));
+  return { el: wrap, cur: g[0][0], level };
+}
+
+// today's glossy paint pot: a wet ball of paint with a highlight; the colour you're on sits back
+function pot(col, cur) {
+  const P = PAINT[col], id = "pot" + col;
+  const svg = s("svg", { width: 34, height: 34, viewBox: "0 0 34 34" },
+    s("defs", {}, s("radialGradient", { id, cx: "38%", cy: "32%", r: "70%" }, s("stop", { offset: 0, "stop-color": P.hi }), s("stop", { offset: 0.45, "stop-color": P.base }), s("stop", { offset: 1, "stop-color": P.lo }))),
+    s("ellipse", { cx: 17, cy: 30, rx: 11, ry: 3, fill: "#000", opacity: 0.35 }),
+    s("circle", { cx: 17, cy: 16, r: 13, fill: `url(#${id})` }),
+    s("ellipse", { cx: 12.5, cy: 10.5, rx: 5, ry: 3, fill: "#fff", opacity: 0.75, transform: "rotate(-30 12.5 10.5)" }),
+  );
+  return h("div", { class: "btn", style: { height: "52px", padding: "0", opacity: col === cur ? 0.35 : 1 } }, svg);
+}
+
+page((state, t) => {
+  const level = LEVELS.includes(state) ? state : "normal";
+  const L = LV[level];
+  const used = state === "win" ? L.par - 2 : state === "loss" ? L.par + L.spare : L.moves;
+  let cur = 0;
+  return {
+    name: "Colour Flood",
+    level,
+    goal: "Flood the whole board with one colour",
+    timer: state === "loss" ? 0.3 : state === "win" ? 0.45 : 0.68,
+    board: (w, hh) => { const b = board(state, t, w, hh); cur = b.cur; return b.el; },
+    dock: () => state === "win" ? result(true, "Under par", `${used} moves, par ${L.par}`, "+192")
+      : state === "loss" ? result(false, "Out of moves", `All ${L.par + L.spare} used`, "+64")
+      : h("div", { class: "row", "data-pots": "", style: { height: "52px" } }),
+    after: () => {
+      const row = document.querySelector("[data-pots]");
+      if (!row) return;
+      row.append(h("div", { style: { flex: "0 0 74px", display: "flex", flexDirection: "column", justifyContent: "center", lineHeight: "1" } },
+        h("span", { style: { fontSize: "13px", fontWeight: 600, color: "var(--jz-text-3)" } }, "Moves"),
+        h("span", { style: { fontSize: "22px", fontWeight: 800, fontStretch: "115%", marginTop: "3px" } }, `${used}`, h("span", { style: { fontSize: "15px", color: "var(--jz-text-3)" } }, ` / ${L.par + L.spare}`)),
+        h("span", { style: { fontSize: "12px", fontWeight: 600, color: "var(--jz-gold)", marginTop: "3px" } }, `par ${L.par}`)));
+      for (let k = 0; k < L.colours; k++) row.append(pot(k, cur));
+    },
+  };
+});
+
+})();</script>
+</body>
+</html>
