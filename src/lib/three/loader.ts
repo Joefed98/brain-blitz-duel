@@ -1,10 +1,12 @@
 /**
  * The 3D engine's model loader (14 Dec 2026; display only): one GLTFLoader, each .glb fetched once per visit. The
  * pipeline (scripts/three-art) writes KHR_mesh_quantization and WebP textures, which GLTFLoader reads natively, so no
- * decoder (Draco, meshopt) is ever downloaded. Props are the file's top-level meshes, by name.
+ * decoder (Draco, meshopt) is ever downloaded. Props are the file's top-level nodes, by name: one geometry each, with a
+ * group per material when it has several.
  */
 import { Float32BufferAttribute, type BufferGeometry, type Material, type Mesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export interface Prop {
   geometry: BufferGeometry;
@@ -22,17 +24,27 @@ export function loadProps(url: string): Promise<PropSet> {
   if (!p) {
     loader ??= new GLTFLoader();
     p = loader.loadAsync(url).then((gltf) => {
+      // A prop is one node: a mesh, or (several materials) a group of one mesh a primitive, merged here into one
+      // geometry with a group per material, so a prop is always one geometry and its material list.
       const out = new Map<string, Prop>();
-      gltf.scene.traverse((o) => {
-        const mesh = o as Mesh;
-        if (!mesh.isMesh) return;
-        // A node carries the quantization's scale; bake it into the geometry so each prop is in its own unit frame.
-        mesh.updateMatrixWorld(true);
-        const geometry = toFloat(mesh.geometry.clone());
-        geometry.applyMatrix4(mesh.matrixWorld);
+      gltf.scene.updateMatrixWorld(true);
+      for (const node of gltf.scene.children) {
+        const parts: Mesh[] = [];
+        node.traverse((o) => {
+          if ((o as Mesh).isMesh) parts.push(o as Mesh);
+        });
+        if (parts.length === 0) continue;
+        const geoms = parts.map((mesh) => {
+          const g = toFloat(mesh.geometry.clone());
+          g.applyMatrix4(mesh.matrixWorld);
+          return g;
+        });
+        const geometry = geoms.length === 1 ? geoms[0]! : mergeGeometries(geoms, true);
+        if (!geometry) continue;
         geometry.computeBoundingBox();
-        out.set(mesh.name || mesh.geometry.name, { geometry, material: mesh.material });
-      });
+        const mats = parts.map((m) => m.material as Material);
+        out.set(node.name, { geometry, material: mats.length === 1 ? mats[0]! : mats });
+      }
       return out;
     });
     p.catch(() => loads.delete(url));

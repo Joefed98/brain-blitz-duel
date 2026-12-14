@@ -4,11 +4,14 @@
  *  1. Projection: project → unproject round-trips exactly (on the plane and at heights) under the lean rig at every
  *     roll, and a top-down pose with no lean draws the ground plane 1:1 like the 2D world.
  *  2. The bounds rule (CLAUDE.md rule 3): for every maze of 30 Normal deals and 10 deals at each level, at the 2D
- *     renderer's zoom shrunk only as far as the lean needs (tiltFitZoom), with the disc turned and the camera rolled
- *     both ways, every piece that collides (walls, shut gates, pits, keys, ice and both marbles) is drawn, once
- *     projected onto a 375- and a 390-px-wide arena, within 2 px of the sim's collision bound projected the same way
- *     (marbles, walls, gates, pits and ice both ways; keys never outside their catch square). The props' sizes come
- *     from the .glb's own bounds (TILT_3D_BOUNDS), and the manifest is re-read from public/3d/tilt/tilt.glb here.
+ *     renderer's zoom shrunk only as far as the angled camera needs (tiltFitZoom), with the disc turned and the board
+ *     tipped both ways and level, every piece that collides (walls, shut gates with their keyhole plates, pits, keys,
+ *     ice and both marbles) is drawn, once projected through the 20° camera onto a 375- and a 390-px-wide arena,
+ *     within 2 px of the sim's collision bound projected the same way (each bound a prism the piece's drawn height
+ *     tall; marbles, walls, gates, pits and ice both ways; keys at most 2 px outside). Sizes (Joe, 14 Dec 2026): the
+ *     marble, the key and the cup are drawn on screen at least as big as the 2D renderer draws them, wherever on the
+ *     disc they stand. The props' sizes come from the .glb's own bounds (TILT_3D_BOUNDS), and the manifest is re-read
+ *     from public/3d/tilt/tilt.glb here.
  *  3. Observe only (rule 1): recorded runs (the Normal deal's witnesses and each level's) replay through the server with
  *     the real 3D view drawing every state (on a host with no renderer): the state is byte-identical before and after
  *     every draw, and the score, final tick, checkpoints and flag equal replayTiltRun's.
@@ -33,8 +36,8 @@ import { leanRig, rigMemory } from "../src/lib/three/rig";
 import { applyToThreeCamera, type ThreeHost } from "../src/lib/three/host";
 import type { PropSet } from "../src/lib/three/loader";
 import { TILT_3D_BOUNDS, TILT_3D_BYTES } from "../src/lib/three/games/tilt3d.data";
-import { KEY_PROP_REACH, collidingPieces, mazeOf, type Piece } from "../src/lib/three/games/tilt3dLayout";
-import { TILT_LEAN_DEG, TILT_MAX_ROLL_DEG, boardToScene, tiltFitZoom, tiltViewOn } from "../src/lib/three/games/tilt3d";
+import { KEY_PROP_REACH, TILT3D, collidingPieces, cupPiece, keyPieces, marblePiece, mazeOf, type Piece } from "../src/lib/three/games/tilt3dLayout";
+import { TILT_LEAN_DEG, TILT_TIP_MAX_DEG, boardToScene, tiltFitZoom, tiltPose, tiltViewOn } from "../src/lib/three/games/tilt3d";
 
 let failures = 0;
 const fail = (msg: string) => {
@@ -46,14 +49,16 @@ const W = TILT_X_W;
 const H = TILT_X_H;
 
 // ------------------------------------------------------------------------------------------------- 1. projection
+/** The engine's lean rig at Tilt's angle, rolled (the projection test covers rolled cameras too). */
+const MAX_ROLL = 1.6;
 function pose(roll: number) {
   const mem = rigMemory();
   mem.v["roll"] = roll;
-  return leanRig(mem, W, H, roll / TILT_MAX_ROLL_DEG, 0, { leanDeg: TILT_LEAN_DEG, maxRollDeg: TILT_MAX_ROLL_DEG });
+  return leanRig(mem, W, H, roll / MAX_ROLL, 0, { leanDeg: TILT_LEAN_DEG, maxRollDeg: MAX_ROLL });
 }
 {
   let worst = 0;
-  for (const roll of [-TILT_MAX_ROLL_DEG, -0.7, 0, 0.9, TILT_MAX_ROLL_DEG]) {
+  for (const roll of [-MAX_ROLL, -0.7, 0, 0.9, MAX_ROLL]) {
     const cam = cameraMatrices(pose(roll), W, H);
     for (let i = 0; i < 400; i++) {
       const h = (i % 5) * 4;
@@ -67,7 +72,7 @@ function pose(roll: number) {
       worst = Math.max(worst, Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]));
     }
   }
-  if (worst < 1e-6) pass(`projection: unproject(project(p)) = p on 2,000 points at heights 0–16 and rolls ±${TILT_MAX_ROLL_DEG}° (worst ${worst.toExponential(1)} px)`);
+  if (worst < 1e-6) pass(`projection: unproject(project(p)) = p on 2,000 points at heights 0–16, a ${TILT_LEAN_DEG}° lean and rolls ±${MAX_ROLL}° (worst ${worst.toExponential(1)} px)`);
   else fail(`projection round trip off by ${worst} px`);
   const flat = cameraMatrices(topDownPose(W, H), W, H);
   let off = 0;
@@ -142,10 +147,10 @@ function glbBounds(path: string): Record<string, { min: number[]; max: number[] 
 }
 
 type Box = { left: number; top: number; right: number; bottom: number };
-function boxOf(cam: CameraMatrices, pts: Vec3[], rot: number, zoom: number, css: number): Box {
+function boxOf(cam: CameraMatrices, pts: Vec3[], rot: number, zoom: number, css: number, tip = 0): Box {
   let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
   for (const p of pts) {
-    const s = project(cam, boardToScene(p, rot, zoom));
+    const s = project(cam, boardToScene(p, rot, zoom, tip));
     left = Math.min(left, s.x * css);
     right = Math.max(right, s.x * css);
     top = Math.min(top, s.y * css);
@@ -162,6 +167,14 @@ function drawnCorners(p: Piece): Vec3[] {
     const lx = x * p.scale[0], ly = y * p.scale[1], lz = z * p.scale[2];
     // three.js's rotation about y by θ: x' = x cosθ + z sinθ, z' = −x sinθ + z cosθ.
     out.push([p.at[0] + lx * c + lz * s, p.at[1] + ly, p.at[2] - lx * s + lz * c]);
+  }
+  if (p.plate) {
+    // A gate's keyhole plate: a disc of radius `plate` in the bar's own plane, centred on its middle at its top.
+    const horizontal = p.scale[0] > p.scale[2];
+    const r = p.plate, w = TILT3D.gateW / 2;
+    for (const a of [-r, r]) for (const y of [TILT3D.gateH - r, TILT3D.gateH + r]) for (const b of [-w, w]) {
+      out.push(horizontal ? [p.at[0] + a, y, p.at[2] + b] : [p.at[0] + b, y, p.at[2] + a]);
+    }
   }
   return out;
 }
@@ -185,6 +198,7 @@ function deals(): { seed: number; raw: string; level: TiltLevel | null }[] {
 }
 const DEALS = deals();
 const gameOf = (level: TiltLevel | null) => (level ? tiltLevelGameV13(level) : tiltGameFor(TILT_REV_THREE));
+const CAM = cameraMatrices(tiltPose(), W, H);
 
 {
   let pieces = 0, frames = 0;
@@ -203,14 +217,15 @@ const gameOf = (level: TiltLevel | null) => (level ? tiltLevelGameV13(level) : t
         const at: TiltState = { ...start, level, keysGot: 0 };
         for (const rotK of [0, 1, 2, 3, 5]) {
           const rot = (rotK / 6) * Math.PI * 2 + 0.17;
-          for (const roll of [-TILT_MAX_ROLL_DEG, TILT_MAX_ROLL_DEG]) {
-            const cam = cameraMatrices(pose(roll), W, H);
+          for (const tipDeg of [-TILT_TIP_MAX_DEG, 0, TILT_TIP_MAX_DEG]) {
+            const tip = (tipDeg * Math.PI) / 180;
+            const cam = CAM;
             frames++;
             for (const p of collidingPieces(at, rot)) {
               pieces++;
               const drawn = drawnCorners(p);
-              const a = boxOf(cam, drawn, rot, zoom, css);
-              const b = boxOf(cam, collisionCorners(p, drawn), rot, zoom, css);
+              const a = boxOf(cam, drawn, rot, zoom, css, tip);
+              const b = boxOf(cam, collisionCorners(p, drawn), rot, zoom, css, tip);
               const out = Math.max(a.right - b.right, b.left - a.left, a.bottom - b.bottom, b.top - a.top);
               const short = Math.max(b.right - a.right, a.left - b.left, b.bottom - a.bottom, a.top - b.top);
               const d2 = p.prop === "key" ? out : Math.max(out, short);
@@ -224,7 +239,68 @@ const gameOf = (level: TiltLevel | null) => (level ? tiltLevelGameV13(level) : t
   }
   const line = Object.entries(worst).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(", ");
   if (outside.length) for (const o of outside) fail(`bounds: ${o}`);
-  else pass(`bounds: ${pieces.toLocaleString("en-GB")} pieces in ${frames.toLocaleString("en-GB")} views (${DEALS.length} deals, every maze, 5 turns × 2 rolls, 375 and 390 px) drawn within 2 px of their collision bounds (worst CSS px: ${line})`);
+  else pass(`bounds: ${pieces.toLocaleString("en-GB")} pieces in ${frames.toLocaleString("en-GB")} views (${DEALS.length} deals, every maze, 5 turns × 3 tips, the ${TILT_LEAN_DEG}° camera, 375 and 390 px) drawn within 2 px of their collision bounds (worst CSS px: ${line})`);
+}
+
+// The sizes rule (Joe, 14 Dec 2026): the marble, the key and the cup at least as big on screen as the 2D renderer draws
+// them (the 2D world scale is its fill zoom), wherever on the disc they stand and however the disc turns and tips.
+{
+  const FPX = 256;
+  let checked = 0;
+  const least: Record<string, number> = { marble: Infinity, key: Infinity, cup: Infinity };
+  const short: string[] = [];
+  const width = (a: Vec3, b: Vec3) => Math.abs(project(CAM, b).x - project(CAM, a).x);
+  for (const css of [375 / W, 390 / W]) {
+    for (const d of DEALS.slice(0, 12).concat(DEALS.slice(30))) {
+      const start = gameOf(d.level).init(d.seed);
+      for (let level = 0; level < start.list.length; level++) {
+        const m = start.list[level]!;
+        const R = discRadiusX(m, true);
+        const z3 = tiltFitZoom(R), z2 = tiltFillZoom(R);
+        const cs = m.cs / FPX;
+        const at: TiltState = { ...start, level, keysGot: 0 };
+        for (const rotK of [0, 2, 4]) {
+          const rot = (rotK / 6) * Math.PI * 2 + 0.17;
+          for (const tipDeg of [-TILT_TIP_MAX_DEG, TILT_TIP_MAX_DEG]) {
+            const tip = (tipDeg * Math.PI) / 180;
+            const ratio = (name: string, drawn: number, twoD: number) => {
+              checked++;
+              const k = drawn / twoD;
+              least[name] = Math.min(least[name]!, k);
+              if (k < 1 - 1e-9 && short.length < 6) short.push(`${name} on seed ${d.seed} maze ${level + 1}: ${(drawn * css).toFixed(2)} px vs 2D ${(twoD * css).toFixed(2)}`);
+            };
+            // Marbles: every cell centre (and the corners of the maze), its drawn radius across the screen.
+            for (let c = 0; c < m.n * m.n; c += 3) {
+              const x = ((c % m.n) + 0.5) * m.cs, y = (Math.trunc(c / m.n) + 0.5) * m.cs;
+              const p = marblePiece(m, x, y, "blue");
+              const centre = boardToScene(p.at, rot, z3, tip);
+              const g = p.scale[0] * z3;
+              ratio("marble", width([centre[0] - g, centre[1], centre[2]], [centre[0] + g, centre[1], centre[2]]), 2 * (m.br / FPX) * z2);
+            }
+            // Keys: the shank's length on screen (tilt.py's key: x −0.99 … 0.84) against the 2D key's 1.66 × size.
+            for (const p of keyPieces(m, at, rot)) {
+              // three.js's turn about y by θ = −turn: a point u along the shank lands at (u cos θ, −u sin θ).
+              const th = -p.turn;
+              const along = (u: number): Vec3 => [p.at[0] + Math.cos(th) * u * p.scale[0], p.at[1], p.at[2] - Math.sin(th) * u * p.scale[0]];
+              const a = project(CAM, boardToScene(along(-0.99), rot, z3, tip)), b = project(CAM, boardToScene(along(0.84), rot, z3, tip));
+              ratio("key", Math.hypot(b.x - a.x, b.y - a.y), 1.66 * 0.54 * cs * z2);
+            }
+            // Cups: the brass lip's width across the screen against the 2D cup's outer ring (r + 2.5).
+            const cups = [cupPiece(m, m.exit, m.exitDir, "blue")];
+            if ((m.exit2 ?? -1) >= 0) cups.push(cupPiece(m, m.exit2!, m.exitDir2!, "amber"));
+            for (const p of cups) {
+              const centre = boardToScene(p.at, rot, z3, tip);
+              const g = p.scale[0] * z3;
+              ratio("cup", width([centre[0] - g, centre[1], centre[2]], [centre[0] + g, centre[1], centre[2]]), (2 * p.scale[0] * z2) / TILT3D.cupGrow);
+            }
+          }
+        }
+      }
+    }
+  }
+  const line = Object.entries(least).map(([k, v]) => `${k} ×${v.toFixed(3)}`).join(", ");
+  if (short.length) for (const o of short) fail(`sizes: ${o}`);
+  else pass(`sizes: ${checked.toLocaleString("en-GB")} marbles, keys and cups drawn at least the 2D renderer's size on screen at the ${TILT_LEAN_DEG}° camera, every turn and tip (smallest drawn ÷ 2D: ${line})`);
 }
 
 // ---------------------------------------------------------------------------------------------- 3. observe only

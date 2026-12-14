@@ -3268,11 +3268,15 @@ outside the repo.
   `tilt`. three.js loads only with a game's own 3D chunk (`THREE_VIEWS` in `gate.ts`, a dynamic import; RoundIntro
   preloads it): **never import `three` outside `src/lib/three/`**, and keep the light modules (gate, view, projection,
   rig, layouts, the stage hook) free of it (three-tilt-check). Pilot: Tilt on tiltRev 13 (`tilt3d.ts`, placement in the
-  three-free `tilt3dLayout.ts`; walls and gates 2.6 world px for the bounds rule). Checks: three-tilt-check (~5 s:
-  projection, bounds ≤ 2 CSS px at 375 / 390, the .glb's bounds, 60 recorded runs observed with no state change and the
-  server's scores) and three-tilt-browser-check (headless Chromium, ~4 min: the same run ends on the identical state 3D
-  on and off, identical tap payloads, nothing loaded with the switch off, the four fallbacks); `arcade-perf.ts --3d` and
-  `capture.ts --3d` measure and draw it. Pictures `screenshots/three-engine-dec-2026/`.
+  three-free `tilt3dLayout.ts`; walls and gates 2.6 world px for the bounds rule; Joe's look round of 14 Dec 2026: a 20°
+  camera, the board tipping up to 6°, walls and gates with height and soft shadows, glass marbles, recessed cups, the 2D
+  walnut image, antialiasing on the full tier). Checks: three-tilt-check (~5 s: projection, bounds ≤ 2 CSS px at 375 /
+  390 through the 20° camera at every tip, the marble, key and cup at least the 2D size, the .glb's bounds, 60 recorded
+  runs observed with no state change and the server's scores) and three-tilt-browser-check (headless Chromium, ~4 min:
+  the same run ends on the identical state 3D on and off, identical tap payloads, nothing loaded with the switch off,
+  the four fallbacks); `arcade-perf.ts --3d` (`--3d-full` for the full tier) measures it. **Pictures are always of the
+  full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
+  input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

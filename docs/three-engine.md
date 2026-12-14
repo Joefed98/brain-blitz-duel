@@ -46,10 +46,12 @@ Every frame the stage asks `threeConditionsHold()`; the view also goes away on a
 ### Software GL
 
 Headless Chromium (and a few broken drivers) run WebGL in software (SwiftShader, llvmpipe): every pixel is shaded on
-the CPU. The host spots it from the renderer's name and draws the **light tier**: Lambert materials in place of the
-lit ones (`liteMaterials`) and a drawing buffer at 0.7 of the pixel ratio (`SOFTWARE_RATIO`). A phone's GPU gets the
-full lit look. Screenshots ask for the full tier on software GL with `window.__DUELZ_3D_FULL__` (dev builds only;
-`capture.ts --3d` sets it).
+the CPU. The host asks a throwaway canvas for the renderer's name before it makes its own context and, on software
+GL, draws the **light tier**: Lambert materials in place of the lit ones (`liteMaterials`), no antialiasing, no shadow
+map (blob shadows instead) and a drawing buffer at 0.7 of the pixel ratio (`SOFTWARE_RATIO`). A phone's GPU gets the
+**full tier**: antialiasing, soft PCF shadows from the key light (`applyLighting`'s `shadow`), physical materials.
+Pictures are always of the full tier: `window.__DUELZ_3D_FULL__` asks for it on software GL (dev builds only;
+`scripts/shots/three-tilt-shots.ts` and `capture.ts --3d` set it, `arcade-perf.ts --3d-full` measures it).
 
 ## Loading
 
@@ -95,13 +97,18 @@ cup, key).
 
 **three-tilt-check** (~5 s, no browser):
 
-1. Projection: `unproject(project(p)) = p` (2,000 points, heights 0–16, rolls ±1.6°); a top-down pose with no lean draws
+1. Projection: `unproject(project(p)) = p` (2,000 points, heights 0–16, the 20° lean, rolls ±1.6°); a top-down pose with no lean draws
    the ground 1:1 like the 2D world; three.js's camera, set from `projection.ts`, projects identically.
-2. Bounds (rule 3): every colliding piece (walls, shut gates, pits, keys, ice, marbles) of 60 deals' mazes (Normal and
-   each level), turned and rolled, drawn within 2 CSS px of its collision bound projected the same way at 375 and 390 px
-   (757,600 pieces; worst: walls and gates 1.79, ice 1.38, marbles and pits 0.00; keys stay inside their catch square).
+2. Bounds (rule 3): every colliding piece (walls, shut gates with their keyhole plates, pits, keys, ice, marbles) of
+   60 deals' mazes (Normal and each level), turned five ways and tipped both ways and level, projected through the 20°
+   camera, drawn within 2 CSS px of its collision bound (a prism the piece's drawn height tall) projected the same way
+   at 375 and 390 px (1,136,400 pieces; worst: walls 1.83, gates 1.81, keys 1.70, ice 1.40, marbles 1.04, pits 0.00).
    The manifest's prop bounds are re-read from the .glb. Walls and gates are 2.6 world px wide (the 2D strips are 3):
    at Easy's zoom a 3 px strip reached 2.05 CSS px.
+   Sizes (Joe, 14 Dec 2026): the marble, the key and the cup are drawn at least the 2D renderer's size on screen at
+   every place, turn and tip (120,384 measured; smallest drawn ÷ 2D: marble 1.018, key 1.005, cup 1.013). The marble is
+   drawn 6 % over the sim's radius, the key 10 % over the 2D key's length and the cup's lip 5 % past the 2D cup's ring,
+   since the far side of a leaned disc draws ~3 % small.
 3. Observe only (rule 1): 60 recorded runs replay through the server with the real 3D view drawing ~45,000 states; no
    state changes and every score, tick, state and flag equals `replayTiltRun`'s.
 4. The switch is off, Tilt is the only 3D game, the light modules never import three.js, and the stage asks for the 3D
@@ -119,20 +126,47 @@ cup, key).
 
 ## The pilot's look
 
-The Strategy gallery's signed-off Tilt (#714): the round walnut disc on its brass ring and dial over the walnut table,
-gold-topped brass walls, clearer ice, glass marbles in their colours, brass-lipped cups with the marble's colour, keys
-upright on the screen, shut gates taller and in their key's bronze, the board's soft drop shadow, and the lean camera:
-6.5° back with up to 1.6° of roll as the disc is pushed. On a fall the marble rolls to the pit's centre and sinks out of
-sight (pits cut through the disc with a stencil), then comes back at its start over the sim's own hold.
+The Strategy gallery's signed-off Tilt (#714), made to read as 3D in Joe's look round (14 Dec 2026, 12:45):
+
+- **Camera**: fixed on the disc's centre, leaned 20° back from straight down (`TILT_LEAN_DEG`; Joe asked 15–25°), no
+  roll. The disc is fitted to the world's width at the 2D fill zoom, shrunk only as far as the perspective needs.
+- **The board tips** with the turn: up to 6° about the screen's vertical (`TILT_TIP_MAX_DEG`), eased over ~0.18 s,
+  toward the side it is turning down (display only; the bounds and sizes checks cover every tip).
+- **Wood**: today's 2D walnut image (`/strategy/tilt-disc.webp`) on the lit face, with a colour multiplier
+  (`DISC_TINT`) that takes back the lamp's warm light, so the face reads the 2D colour: at the same spot of the same
+  frame 2D (93, 47, 22), 3D within a few levels. The lacquer shine is the 2D renderer's own gloss image, screen-fixed
+  over the face, plus a clear coat.
+- **Walls** 10 tall in warm brass under a bright gold top, **shut gates** 14 tall in their key's gold with dark bands and
+  a keyhole plate standing on top in the gate's own plane (never wider than the bar), all casting **soft shadows** from
+  the lamp (upper left) on the face.
+- **Glass marbles**: a deep-coloured body under a mirror clear coat reflecting the room (RoomEnvironment) and the lamp.
+- **Cups** are recessed: the disc is cut by a stencil over the bowl's opening, the bowl sinks below the face, its glass
+  deepened in the marble's colour round a dark well floor, a brass lip round it; a marble home sits in it.
+- **Keys** the 2D key's size with its warm glow on the face; **clearer ice** (faint, the walnut showing through); pits
+  cut through the disc, and on a fall the marble rolls to the pit's centre and sinks out of sight, then comes back at
+  its start over the sim's own hold.
+- Antialiasing on (full tier).
 
 Not in 3D yet: the 2D knock nudge, the finished maze's spin-away, the quick-star ring and the edge arrows.
 
-Pictures (375 × 667 and 390 × 844, 2D beside 3D, and the pit drop): `screenshots/three-engine-dec-2026/`.
+### Same tick, same deal (the Par question)
+
+The first round's pictures showed Par 16 s in 2D and Par 14 s in 3D. Both were the same deal (the practice intro
+example); the 3D frame was simply taken about two seconds of sim time later, because the capture took its "play" frame
+on wall-clock time and the 3D page loads more first. The gold lock bar was there too, but a 2.6-px bar in the walls'
+own gold under a near-overhead camera read as one more wall. Pictures now come from
+`bun scripts/shots/three-tilt-shots.ts`, which steps Playwright's virtual clock frame by frame to an exact sim tick
+(240 by default) with one recorded input log (`scripts/fixtures/three-tilt-shots-input.json`), so 2D and 3D show the
+same state; and the gate stands 14 tall in its key's gold with its keyhole plate.
+
+Pictures (375 × 667 and 390 × 844, 2D beside 3D at tick 240, the contact sheet, and a frame strip of a turn, the marble
+rolling and the drop): `screenshots/three-engine-dec-2026/`.
 
 ## Frame rate
 
-`bun scripts/arcade-perf.ts tilt [--3d] [--effects=full] --rates=1,4 --size=390x844` (headless Chromium, software GL,
-DPR 1), on the session's container: see the PR for the figures. A phone's GPU draws the full tier; only Joe's device
+`bun scripts/arcade-perf.ts tilt [--3d | --3d-full] [--effects=full] --rates=1,4 --size=390x844` (headless Chromium,
+software GL, DPR 1), on the session's container: see the PR for the figures. `--3d-full` measures the full tier
+(antialiasing, shadows, physical materials) shaded on the CPU, a worst case no phone runs. A phone's GPU draws the full tier; only Joe's device
 testing can say what it does there.
 
 ## Adding a game

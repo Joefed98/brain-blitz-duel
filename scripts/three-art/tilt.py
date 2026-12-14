@@ -6,13 +6,13 @@ glass marbles, brass-lipped cups, keys, and pits the marble drops into.
 Every prop is modelled in its own unit frame (glTF's y up, the disc's face at y = 0) and sized to the sim at run time
 by src/lib/three/games/tilt3d.ts, so one file serves every maze:
 
-  disc    the walnut face, radius 1, its top at y = 0 (a Cycles bake of a procedural walnut: rings, figure and pores)
+  disc    the lacquered face, radius 1, its top at y = 0 (its walnut is today's 2D image, laid on at run time)
   ring    the brass ring round it (a torus, major radius 1)
   wall    a wall strip: x, z −0.5 … 0.5, y 0 … 1 (stretched along its cell edge); its top a lit gold
   ice     a clear ice plate: x, z −0.5 … 0.5, y 0 … 1 (a cell's square, a thin slab)
   pit     an open box below the face: x, z −0.5 … 0.5, y −1 … 0, faces inward (a black hole's walls and floor)
   marble  a glass sphere of radius 1 (tinted blue or amber at run time)
-  cup     a brass lip and a glass floor, radius 1 (tinted with its marble's colour)
+  cup     a brass lip round a glass bowl sunk below the face, radius 1 (the bowl tinted with its marble's colour)
   key     a small key, inside x, z −1 … 1 (tinted with its gate's colour)
 
 Usage (Blender as a Python module, outside the project):
@@ -21,7 +21,6 @@ Usage (Blender as a Python module, outside the project):
 Writes public/3d/tilt/tilt.glb and src/lib/three/games/tilt3d.data.ts (common.py: quantized, deterministic).
 """
 import math
-import os
 import sys
 import tempfile
 from pathlib import Path
@@ -32,11 +31,14 @@ import bmesh  # noqa: E402 (bmesh needs bpy loaded first)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import assign, export_glb, fresh_scene, hexc, principled, quantize_glb, write_outputs  # noqa: E402
 
-TEX = 512
 
 
-def mesh_object(name, bm):
+def mesh_object(name, bm, slots=2):
     me = bpy.data.meshes.new(name)
+    # Empty material slots first: with none, to_mesh clamps every face's material index to 0 (a prop's second
+    # material, the wall's top or the cup's bowl, was lost). assign() fills the slots, keeping the indices.
+    for _ in range(slots):
+        me.materials.append(None)
     bm.to_mesh(me)
     bm.free()
     ob = bpy.data.objects.new(name, me)
@@ -50,55 +52,6 @@ def smooth(ob):
 
 
 # ------------------------------------------------------------------------------------------------------ textures
-
-
-def _value_noise(n, cells, seed):
-    """Smooth value noise on an n x n grid from a fixed seed (numpy, bit for bit the same every run)."""
-    import numpy as np
-
-    rng = np.random.default_rng(seed)
-    g = rng.random((cells + 1, cells + 1))
-    t = np.linspace(0.0, cells, n, endpoint=False)
-    i = t.astype(np.int64)
-    f = t - i
-    f = f * f * (3 - 2 * f)
-    a = g[i][:, i]
-    b = g[i][:, i + 1]
-    c = g[i + 1][:, i]
-    d = g[i + 1][:, i + 1]
-    fx = f[None, :]
-    fy = f[:, None]
-    return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy
-
-
-def bake_walnut(path):
-    """The walnut face: rings round a heart off the centre, wavy figure, fine pores; today's 2D lacquer colours.
-
-    Worked out in numpy (not a Cycles bake, whose float noise made --check differ), so the PNG is the same every run."""
-    import numpy as np
-
-    n = TEX
-    y, x = np.mgrid[0:n, 0:n] / n * 2.0 - 1.0
-    warp = 0.32 * (_value_noise(n, 4, 7) - 0.5) + 0.12 * (_value_noise(n, 9, 11) - 0.5)
-    r = np.hypot((x + 0.9), (y - 0.2) * 1.3) + warp
-    rings = 0.5 + 0.5 * np.sin(r * 7.5 * 2 * np.pi)
-    figure = _value_noise(n, 6, 13)
-    pores = _value_noise(n, 128, 3) * 0.5 + _value_noise(n, 256, 5) * 0.5
-    fac = rings * 0.3 + figure * 0.4 + pores * 0.3
-    # Today's 2D walnut (tiltArt.renderer.ts: WALNUT_GRAIN #3A2213, WALNUT_DISC #4E2C18, WALNUT_DISC_LIT #7A4A2B), a
-    # touch redder and calmer, as the 2D disc reads under its lamp.
-    stops = [(0.2, "#3E1F13"), (0.5, "#56291A"), (0.85, "#6A3522")]
-    cols = np.array([[int(h[i : i + 2], 16) for i in (1, 3, 5)] for _, h in stops], dtype=np.float64)
-    pos = np.array([p for p, _ in stops])
-    rgb = np.stack([np.interp(fac, pos, cols[:, k]) for k in range(3)], axis=-1)
-    px = np.round(rgb).clip(0, 255).astype(np.uint8)
-    img = bpy.data.images.new("walnut", n, n, alpha=False, float_buffer=False)
-    rgba = np.concatenate([px, np.full((n, n, 1), 255, np.uint8)], axis=-1)[::-1]
-    img.pixels.foreach_set((rgba.reshape(-1) / 255.0).astype(np.float32))
-    img.filepath_raw = path
-    img.file_format = "PNG"
-    img.save()
-    bpy.data.images.remove(img)
 
 
 # ------------------------------------------------------------------------------------------------------ props
@@ -163,7 +116,7 @@ def box(name, z0, z1, inward=False, open_top=False):
 
 
 def marble(mat):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=1.0)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0)
     ob = bpy.context.active_object
     ob.name = "marble"
     ob.data.name = "marble"
@@ -173,23 +126,32 @@ def marble(mat):
 
 
 def cup(brass, glass):
-    """A brass lip (a lathe of a rounded profile) round a glass floor just above the face."""
+    """A real recessed cup: a brass lip (a lathe of a rounded profile) round a glass bowl sunk below the face.
+
+    The bowl is a hemisphere-like lathe opening at radius 0.8 down to y = -0.55 (faces inward); the view cuts the disc's
+    face over it with a stencil, as the pits are, so the bowl reads as a hole in the board."""
     bm = bmesh.new()
     segs = 48
-    profile = [(0.80, 0.02), (0.84, 0.14), (0.92, 0.20), (1.0, 0.14), (1.0, 0.0)]
-    rings = []
-    for k in range(segs):
-        a = 2 * math.pi * k / segs
-        rings.append([bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for r, z in profile])
-    for k in range(segs):
-        a, b = rings[k], rings[(k + 1) % segs]
-        for i in range(len(profile) - 1):
-            f = bm.faces.new((a[i], b[i], b[i + 1], a[i + 1]))
-            f.material_index = 0
-    floor = [bm.verts.new((0.8 * math.cos(2 * math.pi * k / segs), 0.8 * math.sin(2 * math.pi * k / segs), 0.02)) for k in range(segs)]
-    f = bm.faces.new(floor)
-    f.material_index = 1
-    bmesh.ops.triangulate(bm, faces=[f])
+    lip = [(0.80, 0.0), (0.80, 0.06), (0.86, 0.16), (0.94, 0.19), (1.0, 0.12), (1.0, 0.0)]
+    bowl = [(0.80, 0.0), (0.78, -0.12), (0.70, -0.30), (0.52, -0.46), (0.28, -0.54), (0.0, -0.56)]
+
+    def lathe(profile, index, inward):
+        rings = []
+        for k in range(segs):
+            a = 2 * math.pi * k / segs
+            rings.append([bm.verts.new((r * math.cos(a), r * math.sin(a), z)) for r, z in profile])
+        made = []
+        for k in range(segs):
+            a, b = rings[k], rings[(k + 1) % segs]
+            for i in range(len(profile) - 1):
+                f = bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]) if inward else (a[i], b[i], b[i + 1], a[i + 1]))
+                f.material_index = index
+                made.append(f)
+        return made
+
+    lathe(lip, 0, False)
+    lathe(bowl, 1, True)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
     bm.normal_update()
     ob = mesh_object("cup", bm)
     smooth(ob)
@@ -221,25 +183,21 @@ def key(mat):
 
 def main():
     fresh_scene()
-    with tempfile.TemporaryDirectory() as tmp:
-        walnut_png = os.path.join(tmp, "walnut.png")
-        bake_walnut(walnut_png)
-        walnut_img = bpy.data.images.load(walnut_png)
-        walnut_img.name = "walnut"
-        walnut = principled("walnut", (1, 1, 1, 1), roughness=0.38)
-        nt = walnut.node_tree
-        tex = nt.nodes.new("ShaderNodeTexImage")
-        tex.image = walnut_img
-        nt.links.new(tex.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    if True:
+        # The face's walnut is today's 2D one (public/strategy/tilt-disc.webp, the Strategy overhaul's Cycles render),
+        # laid on at run time, so the 3D wood is the 2D wood; here the disc only carries its lacquer.
+        walnut = principled("walnut", "#FFFFFF", roughness=0.42, coat=1.0)
         brass = principled("brass", "#D8B25A", metallic=1.0, roughness=0.32)
-        wall = principled("wall", "#D8B25A", metallic=0.7, roughness=0.42)
-        wall_top = principled("wall-top", "#F8E6AE", metallic=1.0, roughness=0.22)
-        ice = principled("ice", "#D6F0FF", roughness=0.05, alpha=0.16)
-        ice_top = principled("ice-top", "#FFFFFF", roughness=0.03, alpha=0.1)
+        # The 2D strips' gold (TOY_BRASS over TOY_BRASS_DARK): warm brass sides under a bright gold top.
+        wall = principled("wall", "#B98A2E", metallic=0.85, roughness=0.36)
+        wall_top = principled("wall-top", "#FFD66E", metallic=1.0, roughness=0.2)
+        # Clear ice (Joe: clearer): a faint cold tint, the walnut showing through.
+        ice = principled("ice", "#C4DDF0", roughness=0.05, alpha=0.17)
+        ice_top = principled("ice-top", "#EEF8FF", roughness=0.03, alpha=0.11)
         pit = principled("pit", "#0B0603", roughness=0.9)
         pit_floor = principled("pit-floor", "#000000", roughness=1.0)
         glass = principled("marble", "#FFFFFF", roughness=0.06, coat=1.0)
-        cup_glass = principled("cup-glass", "#FFFFFF", roughness=0.12, alpha=0.85)
+        cup_glass = principled("cup-glass", "#FFFFFF", roughness=0.1)
         key_mat = principled("key", "#FFFFFF", metallic=0.7, roughness=0.3)
 
         obs = [disc(walnut), ring(brass)]

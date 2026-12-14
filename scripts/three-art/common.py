@@ -69,9 +69,14 @@ def principled(name, colour, metallic=0.0, roughness=0.5, alpha=1.0, coat=0.0):
 
 
 def assign(ob, *mats):
-    ob.data.materials.clear()
-    for m in mats:
-        ob.data.materials.append(m)
+    """Puts `mats` in the object's material slots in order (faces keep their material index)."""
+    slots = ob.data.materials
+    while len(slots) < len(mats):
+        slots.append(None)
+    for i, m in enumerate(mats):
+        slots[i] = m
+    while len(slots) > len(mats):
+        slots.pop()
 
 
 def export_glb(path, objects):

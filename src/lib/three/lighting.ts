@@ -28,7 +28,13 @@ export const LIGHTING: Readonly<Record<LightingPreset, PresetSpec>> = {
 };
 
 /** Adds a preset's lights and environment to `scene`; returns a function that removes and frees them. */
-export function applyLighting(renderer: WebGLRenderer, scene: Scene, preset: LightingPreset, span = 1000): () => void {
+export function applyLighting(
+  renderer: WebGLRenderer,
+  scene: Scene,
+  preset: LightingPreset,
+  span = 1000,
+  shadow?: { centre: [number, number, number]; half: number; mapSize?: number; radius?: number },
+): () => void {
   const spec = LIGHTING[preset];
   const pmrem = new PMREMGenerator(renderer);
   const room = new RoomEnvironment();
@@ -39,11 +45,30 @@ export function applyLighting(renderer: WebGLRenderer, scene: Scene, preset: Lig
   scene.environmentIntensity = spec.env;
   const key = new DirectionalLight(new Color(spec.key.colour), spec.key.intensity);
   key.position.set(spec.key.dir[0] * span, spec.key.dir[1] * span, spec.key.dir[2] * span);
+  if (shadow && renderer.shadowMap.enabled) {
+    // Soft shadows from the key light over a square of `half` round `centre` (the renderer's PCF soft map).
+    key.target.position.set(...shadow.centre);
+    key.position.add(key.target.position);
+    key.castShadow = true;
+    const cam = key.shadow.camera;
+    cam.left = -shadow.half;
+    cam.right = shadow.half;
+    cam.top = shadow.half;
+    cam.bottom = -shadow.half;
+    cam.near = span * 0.5;
+    cam.far = span * 1.8;
+    key.shadow.mapSize.set(shadow.mapSize ?? 2048, shadow.mapSize ?? 2048);
+    key.shadow.radius = shadow.radius ?? 4;
+    key.shadow.bias = -0.0004;
+    key.shadow.normalBias = 0.4;
+    key.target.updateMatrixWorld();
+  }
   const fill = new HemisphereLight(new Color(spec.fill.sky), new Color(spec.fill.ground), spec.fill.intensity);
   const amb = new AmbientLight(0xffffff, spec.ambient);
   scene.add(key, key.target, fill, amb);
   return () => {
     scene.remove(key, key.target, fill, amb);
+    key.shadow.map?.dispose();
     key.dispose();
     fill.dispose();
     amb.dispose();

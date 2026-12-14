@@ -3,7 +3,7 @@
  * the world box, a scene and a camera whose matrices are copied from projection.ts (never computed by three.js), so
  * what is drawn and what the checks project are the same numbers.
  */
-import { NeutralToneMapping, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
+import { NeutralToneMapping, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer } from "three";
 import type { CameraMatrices } from "./projection";
 
 export interface ThreeHost {
@@ -49,23 +49,46 @@ export function applyToThreeCamera(camera: PerspectiveCamera, cam: CameraMatrice
   camera.matrixWorld.decompose(camera.position, camera.quaternion, camera.scale);
 }
 
-/** A host on `canvas`, or null when WebGL won't start. `onLost` fires once if the context is lost. */
+let softwareProbe: boolean | null = null;
+/** Whether this browser's WebGL is software, asked once on a throwaway canvas (before the real context is made). */
+function probeSoftware(): boolean {
+  if (softwareProbe !== null) return softwareProbe;
+  softwareProbe = false;
+  try {
+    const c = document.createElement("canvas");
+    const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
+    if (gl) {
+      softwareProbe = isSoftwareGl(gl);
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    }
+  } catch {
+    softwareProbe = false;
+  }
+  return softwareProbe;
+}
+
+/**
+ * A host on `canvas`, or null when WebGL won't start. `onLost` fires once if the context is lost. The full tier (a
+ * GPU, or a capture that asks for it) draws antialiased with soft (PCF, blurred by each light's radius) shadows; the light tier (software GL) neither.
+ */
 export function createHost(canvas: HTMLCanvasElement, onLost: () => void): ThreeHost | null {
+  // Screenshots (dev builds only) may ask for the full tier on software GL, to show what a phone's GPU draws.
+  const fullAsked = import.meta.env.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ === true;
+  const software = !fullAsked && probeSoftware();
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
+    renderer = new WebGLRenderer({ canvas, antialias: !software, alpha: false, stencil: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
   } catch {
     return null;
   }
+  renderer.shadowMap.enabled = !software;
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
   const scene = new Scene();
   const camera = new PerspectiveCamera();
   let lost = false;
-  // Screenshots (dev builds only) may ask for the full tier on software GL, to show what a phone's GPU draws.
-  const fullAsked = import.meta.env.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ === true;
-  const software = !fullAsked && isSoftwareGl(renderer.getContext());
   const lose = (e: Event) => {
     e.preventDefault();
     if (lost) return;
