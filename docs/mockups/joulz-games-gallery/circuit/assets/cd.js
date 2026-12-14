@@ -1,0 +1,861 @@
+/* Circuit Duel gallery mockups: the shared kit and every scene. Plain script (no modules), so the pages open from
+   file://. It draws the real game: assets/data.js is deal 1583049006 (Normal) replayed through the real sim
+   (scripts/joulz-gallery/circuit-data.ts), the same runs TODAY shows, so every mockup has TODAY's board at that moment.
+   One clock drives every phone; window.__freeze(t) draws every phone at time t (the PNGs), and Reduce Motion shows
+   each scene's still. Game art is drawn in code (no images). */
+(function () {
+  "use strict";
+  const CD = (window.CD = window.CD || {});
+  const D = window.CIRCUIT_DATA;
+  CD.D = D;
+  const phones = [];
+  let frozen = null;
+  const t0 = performance.now();
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---------------------------------------------------------------- helpers */
+  const N = 1, E = 2, S = 4, W = 8, CROSS = 15;
+  const DX = { 1: 0, 2: 1, 4: 0, 8: -1 }, DY = { 1: -1, 2: 0, 4: 1, 8: 0 }, OPP = { 1: 4, 2: 8, 4: 1, 8: 2 };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const easeOut = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+  CD.seg = seg;
+  function hash(n) { let x = (n | 0) * 374761393 + 668265263; x = (x ^ (x >>> 13)) * 1274126177; x ^= x >>> 16; return ((x >>> 0) % 100000) / 100000; }
+  function rrect(c, x, y, w, h, r) {
+    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  function mix(a, b, k) {
+    const pa = a.match(/\w\w/g).map((h) => parseInt(h, 16)), pb = b.match(/\w\w/g).map((h) => parseInt(h, 16));
+    return "rgb(" + pa.map((v, i) => Math.round(lerp(v, pb[i], k))).join(",") + ")";
+  }
+  const GOLD = "#F2C75C", GOLD_HI = "#FFE9A8", GOLD_DEEP = "#C99A2E", GOLD_DIM = "#7A5A1C", CYAN = "#4FE3FF", RED = "#FF3B5C";
+  const STEEL = "#5D6276", STEEL_HI = "#A3A9C0", INK = "#06070B";
+
+  /* Every piece of canvas text goes through CD.text, so the gallery script can read every size and string. */
+  window.__canvasText = window.__canvasText || new Map();
+  CD.text = function (c, s, x, y, size, o) {
+    o = o || {};
+    c.save();
+    c.font = `${o.weight || 800} ${size}px Archivo, system-ui, sans-serif`;
+    if ("letterSpacing" in c && o.track) c.letterSpacing = o.track + "px";
+    c.textAlign = o.align || "center";
+    c.textBaseline = o.base || "middle";
+    if (o.shadow) { c.shadowColor = o.shadow; c.shadowBlur = o.blur == null ? 12 : o.blur; }
+    if (o.stroke) { c.lineWidth = o.strokeW || 4; c.strokeStyle = o.stroke; c.lineJoin = "round"; c.strokeText(s, x, y); }
+    c.fillStyle = o.color || "#EEF2FF";
+    c.fillText(s, x, y);
+    c.restore();
+    const k = s + "@" + Math.round(size);
+    if (!window.__canvasText.has(k)) window.__canvasText.set(k, { s, size });
+  };
+
+  /* ---------------------------------------------------------------- layout
+     The world fills the arena down to the controls: HUD strip, the 6 x 8 board edge to edge (8 px margins, square
+     tiles), and the OVERDRIVE pad taking every pixel from the board down to the home bar's clearance. */
+  CD.layout = function (Wd, H) {
+    const A = H - 60;
+    const tall = H >= 800;
+    const home = tall ? 34 : 0;
+    const hudH = tall ? 58 : 48;
+    const m = 8;
+    const c = (Wd - 2 * m) / 6;
+    const by = hudH + 4;
+    const bh = 8 * c;
+    const odY = by + bh + 10;
+    const odB = A - (home ? home + 8 : 14);
+    return { W: Wd, A, tall, home, hudH, m, c, bx: m, by, bw: 6 * c, bh, od: { x: m, y: odY, w: Wd - 2 * m, h: odB - odY } };
+  };
+
+  /* ---------------------------------------------------------------- the backdrop: a PCB that runs to every edge */
+  const pcbCache = new Map();
+  function pcb(c, L, dpr) {
+    const key = L.W + "x" + L.A + "@" + dpr;
+    let img = pcbCache.get(key);
+    if (!img) {
+      img = document.createElement("canvas");
+      img.width = Math.round(L.W * dpr); img.height = Math.round(L.A * dpr);
+      const g = img.getContext("2d");
+      g.scale(dpr, dpr);
+      const bg = g.createLinearGradient(0, 0, 0, L.A);
+      bg.addColorStop(0, "#0A0B11"); bg.addColorStop(0.5, "#07080C"); bg.addColorStop(1, "#0A0906");
+      g.fillStyle = bg; g.fillRect(0, 0, L.W, L.A);
+      // Etched traces on a 12 px grid: straight runs with 45 degree bends and vias, a hash of their index.
+      g.lineCap = "round"; g.lineJoin = "round";
+      for (let i = 0; i < 70; i++) {
+        let x = Math.round(hash(i * 11 + 1) * L.W / 12) * 12, y = Math.round(hash(i * 11 + 2) * L.A / 12) * 12;
+        const horiz = hash(i * 11 + 3) < 0.5;
+        g.strokeStyle = `rgba(226,192,122,${0.06 + 0.05 * hash(i * 11 + 4)})`;
+        g.lineWidth = hash(i * 11 + 5) < 0.3 ? 2.5 : 1.5;
+        g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 3; k++) {
+          const len = 24 + Math.round(hash(i * 11 + 6 + k) * 6) * 12;
+          if ((k % 2 === 0) === horiz) x += len * (hash(i * 7 + k) < 0.5 ? -1 : 1); else y += len * (hash(i * 5 + k) < 0.5 ? -1 : 1);
+          g.lineTo(x, y);
+          if (k < 2) { const d = 12 * (hash(i * 3 + k) < 0.5 ? -1 : 1); x += d; y += d; g.lineTo(x, y); }
+        }
+        g.stroke();
+        g.fillStyle = "rgba(226,192,122,0.16)";
+        g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#07080C";
+        g.beginPath(); g.arc(x, y, 1.1, 0, Math.PI * 2); g.fill();
+      }
+      const v = g.createRadialGradient(L.W / 2, L.A * 0.45, L.A * 0.2, L.W / 2, L.A * 0.45, L.A * 0.75);
+      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.45)");
+      g.fillStyle = v; g.fillRect(0, 0, L.W, L.A);
+      pcbCache.set(key, img);
+    }
+    c.drawImage(img, 0, 0, L.W, L.A);
+  }
+
+  /* ---------------------------------------------------------------- wires */
+  function wirePath(c, m, cell) {
+    const h = cell / 2;
+    c.beginPath();
+    if (m === CROSS) { c.moveTo(0, -h); c.lineTo(0, h); c.moveTo(-h, 0); c.lineTo(h, 0); return; }
+    const sides = [N, E, S, W].filter((s) => (m & s) !== 0);
+    if (sides.length !== 2) return;
+    const [a, b] = sides;
+    const pa = [DX[a] * h, DY[a] * h], pb = [DX[b] * h, DY[b] * h];
+    if (OPP[a] === b) { c.moveTo(pa[0], pa[1]); c.lineTo(pb[0], pb[1]); return; }
+    const kx = pa[0] + pb[0], ky = pa[1] + pb[1];
+    const a0 = Math.atan2(pa[1] - ky, pa[0] - kx), a1 = Math.atan2(pb[1] - ky, pb[0] - kx);
+    let da = a1 - a0;
+    while (da > Math.PI) da -= 2 * Math.PI;
+    while (da < -Math.PI) da += 2 * Math.PI;
+    c.arc(kx, ky, h, a0, a0 + da, da < 0);
+  }
+  /* A wire drawn as a cable in its etched channel: channel, body, light along its top. A cross draws its second wire
+     with a bridge gap, so it reads as two wires. */
+  function cable(c, m, cell, look) {
+    const parts = m === CROSS ? [N | S, E | W] : [m];
+    parts.forEach((pm, i) => {
+      if (i === 1) { // the bridge: a dark gap where the second wire jumps the first
+        c.save(); c.strokeStyle = INK; c.lineWidth = cell * 0.3; c.lineCap = "butt";
+        c.beginPath(); c.moveTo(-cell * 0.2, 0); c.lineTo(cell * 0.2, 0); c.stroke(); c.restore();
+      }
+      c.lineCap = "round";
+      if (!look.noChannel) { c.strokeStyle = "#030305"; c.lineWidth = cell * 0.27; wirePath(c, pm, cell); c.stroke(); }
+      if (look.glow) { c.save(); c.shadowColor = look.glow; c.shadowBlur = look.blur || 14; }
+      c.strokeStyle = look.body; c.lineWidth = cell * (look.w || 0.15); wirePath(c, pm, cell); c.stroke();
+      if (look.glow) c.restore();
+      c.strokeStyle = look.hi; c.lineWidth = cell * (look.hiW || 0.045); wirePath(c, pm, cell); c.stroke();
+    });
+  }
+  /* The solder pads where a wire meets its tile's edge. */
+  function pads(c, m, cell, colour) {
+    const h = cell / 2 - 3;
+    c.fillStyle = colour;
+    for (const s of [N, E, S, W]) {
+      if (!(m & s)) continue;
+      const x = DX[s] * h, y = DY[s] * h, w = DX[s] ? 4 : cell * 0.24, hh = DX[s] ? cell * 0.24 : 4;
+      rrect(c, x - w / 2, y - hh / 2, w, hh, 1.5); c.fill();
+    }
+  }
+
+  /* ---------------------------------------------------------------- lightning */
+  function bolt(c, x1, y1, x2, y2, seed, o) {
+    o = o || {};
+    const n = o.n || 7, jag = o.jag == null ? 0.22 : o.jag;
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    const pts = [[x1, y1]];
+    for (let i = 1; i < n; i++) {
+      const k = i / n, off = (hash(seed * 31 + i) - 0.5) * 2 * jag * len * Math.sin(Math.PI * k);
+      pts.push([x1 + dx * k + nx * off, y1 + dy * k + ny * off]);
+    }
+    pts.push([x2, y2]);
+    c.save();
+    c.lineCap = "round"; c.lineJoin = "round";
+    c.shadowColor = o.glow || GOLD; c.shadowBlur = o.blur || 10;
+    c.strokeStyle = o.colour || "rgba(255,240,200,0.9)"; c.lineWidth = o.w || 1.6;
+    c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke();
+    c.shadowBlur = 0; c.strokeStyle = "rgba(255,255,255,0.95)"; c.lineWidth = (o.w || 1.6) * 0.45; c.stroke();
+    c.restore();
+  }
+
+  /* ---------------------------------------------------------------- the board */
+  function cellXY(L, x, y) { return [L.bx + (x + 0.5) * L.c, L.by + (y + 0.5) * L.c]; }
+
+  function board(c, L, f, o) {
+    o = o || {};
+    const cell = L.c;
+    // The frame: dark, bevelled, gold-lit while overdrive is held (or by a finish).
+    const lit = o.frameLit != null ? o.frameLit : f.od ? 1 : 0;
+    rrect(c, L.bx - 5, L.by - 5, L.bw + 10, L.bh + 10, 13);
+    c.fillStyle = "#0A0B10"; c.fill();
+    c.save();
+    if (lit > 0) { c.shadowColor = o.frameColour || GOLD; c.shadowBlur = 18 * lit; }
+    c.strokeStyle = lit > 0 ? `rgba(242,199,92,${0.35 + 0.5 * lit})` : "#262836";
+    if (o.frameColour && lit > 0) c.strokeStyle = o.frameColour;
+    c.lineWidth = 2; c.stroke();
+    c.restore();
+
+    const route = f.route || { cells: [], end: null };
+    const ahead = route.cells[0] || (!f.p && !f.ended ? { x: f.src.x, y: f.src.y } : null);
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 6; x++) {
+        const i = y * 6 + x;
+        const m = f.g[i];
+        const px = L.bx + x * cell, py = L.by + y * cell;
+        const isAhead = ahead && ahead.x === x && ahead.y === y && !f.ended;
+        // The tile: a raised dark plate with a lit top edge.
+        rrect(c, px + 2, py + 2, cell - 4, cell - 4, 9);
+        const tg = c.createLinearGradient(0, py, 0, py + cell);
+        tg.addColorStop(0, isAhead ? "#2A2414" : "#181A25"); tg.addColorStop(1, isAhead ? "#1B170C" : "#0F1018");
+        c.fillStyle = tg; c.fill();
+        c.strokeStyle = "rgba(255,255,255,0.05)"; c.lineWidth = 1; c.stroke();
+        const sp = f.sp[i], ld = f.ld[i], tn = f.tn[i];
+        c.save();
+        c.translate(px + cell / 2, py + cell / 2);
+        if (tn >= 0 && tn < 6) c.rotate((-Math.PI / 2) * Math.pow(1 - tn / 6, 2));
+        const tint = o.tint ? o.tint(x, y, i) : null;
+        if (tint && tint.kind === "dead") {
+          pads(c, m, cell, "#1C1A18");
+          cable(c, m, cell, { body: mix("5D6276", "2C2D36", tint.k), hi: tint.ember ? `rgba(255,110,80,${0.55 * tint.ember})` : `rgba(163,169,192,${0.5 * (1 - tint.k) + 0.06})` });
+        } else if (tint && tint.kind === "power") {
+          pads(c, m, cell, "#6B5320");
+          cable(c, m, cell, { body: mix("5D6276", "F2C75C", tint.k), hi: mix("A3A9C0", "FFF6D8", tint.k), glow: tint.k > 0.3 ? GOLD : null, blur: 12 * tint.k });
+        } else if (sp >= 0) {
+          // Used wire: hot gold that cools as its fuse runs down (4 s), then flickers before the tile is replaced.
+          const a = clamp(sp / 240, 0, 1);
+          const late = a > 0.72 && Math.floor(f.t / 6) % 2 === 1;
+          pads(c, m, cell, "#5A4418");
+          const body = a < 0.35 ? mix("FFE9A8", "F2C75C", a / 0.35) : mix("F2C75C", "8A6420", (a - 0.35) / 0.65);
+          cable(c, m, cell, { body: late ? GOLD_DIM : body, hi: late ? "#A0802E" : "rgba(255,250,230,0.85)", glow: late ? null : GOLD, blur: 18 * (1 - a) + 4 });
+        } else {
+          pads(c, m, cell, "#2B2A25");
+          const fresh = ld >= 0 && ld < 24 ? 1 - ld / 24 : 0;
+          cable(c, m, cell, { body: fresh ? mix("5D6276", "F5F2EA", fresh) : STEEL, hi: fresh ? "#FFFFFF" : STEEL_HI, glow: fresh ? "#FFFFFF" : null, blur: 12 * fresh });
+        }
+        c.restore();
+        // The fuse: a thin ring in the tile's corner, the time left before a used tile is replaced.
+        if (sp >= 0 && !(tint && tint.kind)) {
+          const a = clamp(sp / 240, 0, 1);
+          c.save();
+          c.strokeStyle = a > 0.72 ? "rgba(255,59,92,0.85)" : "rgba(242,199,92,0.7)";
+          c.lineWidth = 2; c.lineCap = "round";
+          c.beginPath(); c.arc(px + cell - 11, py + 11, 4.5, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * (1 - a)); c.stroke();
+          c.restore();
+        }
+        if (isAhead) {
+          // The tile the pulse heads into: gold corner brackets (turn it now).
+          c.save(); c.strokeStyle = GOLD; c.lineWidth = 2.5; c.shadowColor = GOLD; c.shadowBlur = 8;
+          const q = 5, r = cell * 0.24;
+          for (const [sx, sy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+            const cx = px + q + sx * (cell - 2 * q), cy = py + q + sy * (cell - 2 * q), ux = sx ? -1 : 1, uy = sy ? -1 : 1;
+            c.beginPath(); c.moveTo(cx, cy + uy * r); c.lineTo(cx, cy); c.lineTo(cx + ux * r, cy); c.stroke();
+          }
+          c.restore();
+        }
+      }
+
+    // The route ahead: the next two tiles' wire as a faint dashed light; a red ring where it would burn out.
+    if (!f.ended && !o.noRoute) {
+      c.save(); c.setLineDash([5, 6]); c.lineCap = "round";
+      for (let k = 1; k < route.cells.length; k++) {
+        const r = route.cells[k];
+        c.save(); c.translate(...cellXY(L, r.x, r.y)); c.globalAlpha = k === 1 ? 0.75 : 0.4;
+        c.strokeStyle = GOLD_HI; c.lineWidth = 2.2; wirePath(c, r.from | r.to, cell); c.stroke(); c.restore();
+      }
+      c.restore();
+      if (route.end && (f.p || f.wait > 0)) {
+        const e = route.end, k = 0.5 + 0.5 * Math.sin(f.t / 5);
+        rrect(c, L.bx + e.x * cell + 5, L.by + e.y * cell + 5, cell - 10, cell - 10, 8);
+        c.strokeStyle = `rgba(255,59,92,${0.45 + 0.4 * k})`; c.lineWidth = 2; c.stroke();
+      }
+    }
+
+    // The waiting source: a gold socket on the board's edge, its countdown as a ring and a number.
+    if (!f.p && !f.ended && !o.noSource) {
+      const [cx, cy] = cellXY(L, f.src.x, f.src.y);
+      const sx = cx + DX[f.src.side] * (cell / 2), sy = cy + DY[f.src.side] * (cell / 2);
+      const total = f.burn ? 120 : 156, k = 1 - clamp(f.wait / total, 0, 1), pul = 0.5 + 0.5 * Math.sin(f.t / 4);
+      c.save();
+      c.fillStyle = "#0A0B10"; c.beginPath(); c.arc(sx, sy, 13, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "rgba(242,199,92,0.25)"; c.lineWidth = 3; c.beginPath(); c.arc(sx, sy, 11, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = GOLD; c.shadowColor = GOLD; c.shadowBlur = 10;
+      c.beginPath(); c.arc(sx, sy, 11, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * k); c.stroke();
+      c.fillStyle = GOLD_HI; c.shadowBlur = 16 + 8 * pul;
+      c.beginPath(); c.arc(sx, sy, 5 + 1.5 * pul, 0, Math.PI * 2); c.fill();
+      c.restore();
+      const inward = [-DX[f.src.side], -DY[f.src.side]];
+      CD.text(c, (f.wait / 60).toFixed(1), sx + inward[0] * 30 + (inward[0] ? 0 : 26), sy + inward[1] * 30, 13, { color: GOLD_HI, stroke: INK, strokeW: 4, weight: 900 });
+    }
+
+    // The pulse: a white-hot spark with live arcs; in overdrive bigger, whiter, with a crackle along its wire.
+    if (f.p && f.p.q && !o.noPulse) {
+      const qx = L.bx + f.p.q[0] * cell, qy = L.by + f.p.q[1] * cell;
+      const od = f.od === 1, R = cell * (od ? 0.5 : 0.4);
+      const g = c.createRadialGradient(qx, qy, 0, qx, qy, R);
+      g.addColorStop(0, od ? "rgba(255,255,255,0.95)" : "rgba(255,246,214,0.9)");
+      g.addColorStop(0.25, od ? "rgba(255,236,170,0.6)" : "rgba(242,199,92,0.45)");
+      g.addColorStop(1, "rgba(242,199,92,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(qx, qy, R, 0, Math.PI * 2); c.fill();
+      const arcs = od ? 5 : 3;
+      for (let j = 0; j < arcs; j++) {
+        const a = hash(f.t * 13 + j) * Math.PI * 2, d = cell * (od ? 0.42 : 0.3) * (0.7 + 0.5 * hash(f.t * 17 + j));
+        bolt(c, qx, qy, qx + Math.cos(a) * d, qy + Math.sin(a) * d, f.t * 7 + j, { n: 4, jag: 0.35, w: od ? 1.6 : 1.2 });
+      }
+      c.save(); c.shadowColor = od ? "#FFFFFF" : GOLD; c.shadowBlur = od ? 26 : 16;
+      c.fillStyle = "#FFFFFF"; c.beginPath(); c.arc(qx, qy, cell * (od ? 0.14 : 0.115), 0, Math.PI * 2); c.fill();
+      c.restore();
+      c.fillStyle = od ? "#FFF6D8" : GOLD; c.beginPath(); c.arc(qx, qy, cell * 0.06, 0, Math.PI * 2); c.fill();
+      // Juice: +1 on each fresh tile, and every 8 in a row a small streak word, both by the pulse.
+      if (f.fAge >= 0 && f.fAge < 26 && !o.noJuice) {
+        const k = f.fAge / 26;
+        c.save(); c.globalAlpha = 1 - k;
+        CD.text(c, "+1", qx + cell * 0.42, qy - cell * 0.3 - 14 * k, 14, { color: GOLD_HI, stroke: INK, strokeW: 4, weight: 900 });
+        c.restore();
+      }
+      if (f.streak > 0 && f.streak % 8 === 0 && f.fAge >= 0 && f.fAge < 50 && !o.noJuice) {
+        c.save(); c.globalAlpha = 1 - f.fAge / 50;
+        CD.text(c, "STREAK " + f.streak, qx, qy + cell * 0.62 + 8, 14, { color: CYAN, stroke: INK, strokeW: 4, weight: 900 });
+        c.restore();
+      }
+    }
+  }
+  CD.board = board;
+
+  /* ---------------------------------------------------------------- the burn-out, drawn on its own tile */
+  function burnFx(c, L, bx, by, age, o) {
+    o = o || {};
+    const cell = L.c, px = L.bx + bx * cell, py = L.by + by * cell, cx = px + cell / 2, cy = py + cell / 2;
+    if (age < 0) return;
+    const fl = clamp(1 - age / 45, 0, 1);
+    if (fl > 0) {
+      rrect(c, px + 2, py + 2, cell - 4, cell - 4, 9);
+      c.save(); c.shadowColor = RED; c.shadowBlur = 24 * fl; c.fillStyle = `rgba(255,59,92,${0.62 * fl + 0.12})`; c.fill(); c.restore();
+    } else {
+      rrect(c, px + 2, py + 2, cell - 4, cell - 4, 9);
+      c.fillStyle = "rgba(255,59,92,0.12)"; c.fill();
+    }
+    // Scorch cracks out from the centre (they stay while the banner of smoke rises).
+    c.save(); c.strokeStyle = `rgba(20,8,8,${0.75})`; c.lineWidth = 1.6; c.lineCap = "round";
+    for (let j = 0; j < 6; j++) {
+      const a = (j / 6) * Math.PI * 2 + hash(bx * 9 + by + j) * 0.8, r1 = cell * 0.12, r2 = cell * (0.3 + 0.12 * hash(j + 5));
+      c.beginPath(); c.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+      c.lineTo(cx + Math.cos(a + 0.2) * (r1 + r2) / 2, cy + Math.sin(a + 0.2) * (r1 + r2) / 2);
+      c.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); c.stroke();
+    }
+    c.restore();
+    // Sparks thrown out of the tile (falling), then smoke rising.
+    const t = age / 60;
+    for (let j = 0; j < 16; j++) {
+      const a = hash(j * 3 + 1) * Math.PI * 2, sp = cell * (1.2 + 1.6 * hash(j * 3 + 2));
+      const x = cx + Math.cos(a) * sp * t, y = cy + Math.sin(a) * sp * t + 140 * t * t;
+      const life = 0.5 + 0.6 * hash(j * 3 + 3);
+      if (t > life) continue;
+      c.fillStyle = j % 3 ? `rgba(255,200,120,${1 - t / life})` : `rgba(255,90,90,${1 - t / life})`;
+      c.fillRect(x - 1.5, y - 1.5, 3, 3);
+    }
+    for (let j = 0; j < 5; j++) {
+      const k = seg(age, 6 + j * 6, 90 + j * 6);
+      if (k <= 0 || k >= 1) continue;
+      const x = cx + (hash(j + 40) - 0.5) * cell * 0.6 + Math.sin(k * 4 + j) * 6, y = cy - k * cell * 1.1;
+      const r = cell * (0.14 + 0.3 * k);
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(70,68,80,${0.42 * (1 - k)})`); g.addColorStop(1, "rgba(70,68,80,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    }
+    if (o.word && age < (o.wordFor || 70)) {
+      const k = age / (o.wordFor || 70);
+      c.save(); c.globalAlpha = k < 0.8 ? 1 : (1 - k) / 0.2;
+      const wy = by === 0 ? cy + cell * 0.78 : cy - cell * 0.72;
+      const wx = clamp(cx, L.bx + 60, L.bx + L.bw - 60);
+      CD.text(c, o.word, wx, wy - 6 * k, 15, { color: "#FF6A7E", stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(255,59,92,0.6)", blur: 10 });
+      c.restore();
+    }
+  }
+  CD.burnFx = burnFx;
+
+  /* ---------------------------------------------------------------- the HUD: one big figure (fresh tiles) */
+  function boltShape(c, x, y, h) {
+    const w = h * 0.62;
+    c.beginPath();
+    c.moveTo(x + w * 0.62, y); c.lineTo(x + w * 0.08, y + h * 0.56); c.lineTo(x + w * 0.46, y + h * 0.56);
+    c.lineTo(x + w * 0.3, y + h); c.lineTo(x + w * 0.94, y + h * 0.4); c.lineTo(x + w * 0.54, y + h * 0.4); c.closePath();
+  }
+  function hud(c, L, f, o) {
+    o = o || {};
+    const H = L.hudH;
+    const g = c.createLinearGradient(0, 0, 0, H + 6);
+    g.addColorStop(0, "rgba(4,5,8,0.92)"); g.addColorStop(1, "rgba(4,5,8,0)");
+    c.fillStyle = g; c.fillRect(0, 0, L.W, H + 6);
+    // Sparks: three bolts, the lost ones dark (a fresh loss cracks red).
+    const bh = L.tall ? 24 : 20, total = o.ofSparks || 3;
+    for (let i = 0; i < total; i++) {
+      const x = 14 + i * (bh * 0.62 + 7), y = (H - bh) / 2 - (L.tall ? 3 : 2);
+      const alive = i < f.sparks;
+      const justLost = !alive && i === f.sparks && o.lostAge != null && o.lostAge < 50;
+      boltShape(c, x, y, bh);
+      c.save();
+      if (alive) {
+        const bg = c.createLinearGradient(x, y, x, y + bh);
+        bg.addColorStop(0, "#FFF0C4"); bg.addColorStop(0.5, GOLD); bg.addColorStop(1, GOLD_DEEP);
+        c.fillStyle = bg; c.shadowColor = GOLD; c.shadowBlur = o.sparkGlow ? 18 : 8; c.fill();
+      } else if (justLost) {
+        const k = o.lostAge / 50;
+        c.fillStyle = `rgba(255,59,92,${0.9 * (1 - k) + 0.1})`; c.shadowColor = RED; c.shadowBlur = 16 * (1 - k); c.fill();
+        c.strokeStyle = INK; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x + 2, y + bh * 0.3); c.lineTo(x + bh * 0.4, y + bh * 0.55); c.lineTo(x + bh * 0.2, y + bh * 0.75); c.stroke();
+      } else {
+        c.strokeStyle = "#3A3E52"; c.lineWidth = 1.4; c.stroke();
+        c.fillStyle = "#13141C"; c.fill();
+      }
+      c.restore();
+    }
+    // Fresh tiles: the big figure, centred.
+    const big = L.tall ? 38 : 31, cy = L.tall ? 23 : 19;
+    const pop = f.fAge >= 0 && f.fAge < 12 ? 1 + 0.08 * (1 - f.fAge / 12) : 1;
+    const scale = (o.bigScale || 1) * pop;
+    c.save(); c.translate(L.W / 2, cy); c.scale(scale, scale);
+    CD.text(c, String(f.fresh), 0, 1, big, { color: o.bigColour || "#FFE29A", weight: 900, shadow: "rgba(242,199,92,0.55)", blur: o.bigGlow || 14 });
+    c.restore();
+    CD.text(c, "FRESH TILES", L.W / 2, H - (L.tall ? 9 : 7), L.tall ? 12 : 11, { color: "#9AA3C2", weight: 800, track: 1 });
+    // Streak: small, right.
+    CD.text(c, "×" + f.streak, L.W - 14, L.tall ? 22 : 18, L.tall ? 22 : 19, { color: f.streak >= 8 ? CYAN : "#EEF2FF", weight: 900, align: "right" });
+    CD.text(c, "STREAK", L.W - 14, H - (L.tall ? 9 : 7), L.tall ? 12 : 11, { color: "#9AA3C2", weight: 800, align: "right", track: 1 });
+  }
+  CD.hud = hud;
+
+  /* ---------------------------------------------------------------- the OVERDRIVE pad: every pixel down to the controls' edge */
+  function odPad(c, L, f, o) {
+    o = o || {};
+    const b = L.od, on = f.od === 1 && !o.off, tallPad = b.h > 100;
+    const speed = f.speed / 1000;
+    c.save();
+    rrect(c, b.x, b.y, b.w, b.h, 16);
+    if (o.dead) {
+      c.fillStyle = "#0C0B0A"; c.fill(); c.strokeStyle = "#2A2420"; c.lineWidth = 2; c.stroke();
+    } else if (on || o.power) {
+      const g = c.createLinearGradient(0, b.y, 0, b.y + b.h);
+      g.addColorStop(0, "#FBEDC4"); g.addColorStop(0.45, "#E6C67E"); g.addColorStop(1, "#C29A4C");
+      c.fillStyle = g; c.shadowColor = GOLD; c.shadowBlur = 26; c.fill(); c.shadowBlur = 0;
+      c.strokeStyle = "#FFF4D0"; c.lineWidth = 2; c.stroke();
+    } else {
+      const g = c.createLinearGradient(0, b.y, 0, b.y + b.h);
+      g.addColorStop(0, "#1D180C"); g.addColorStop(1, "#0F0C06");
+      c.fillStyle = g; c.fill();
+      c.strokeStyle = "rgba(242,199,92,0.85)"; c.lineWidth = 2; c.stroke();
+      c.strokeStyle = "rgba(255,240,200,0.08)"; c.lineWidth = 1; rrect(c, b.x + 4, b.y + 4, b.w - 8, b.h - 8, 12); c.stroke();
+    }
+    c.restore();
+    // The speed meter: segments along the pad's foot, lit to the pulse's speed (max 3.8 tiles a second in overdrive).
+    // Overdrive crackle across the pressed pad, behind its words.
+    if (on && !o.still) {
+      c.save(); rrect(c, b.x, b.y, b.w, b.h, 16); c.clip();
+      for (let j = 0; j < 3; j++) {
+        const y1 = b.y + b.h * (0.15 + 0.7 * hash(f.t * 5 + j)), y2 = b.y + b.h * (0.15 + 0.7 * hash(f.t * 5 + j + 9));
+        bolt(c, b.x + 6, y1, b.x + b.w - 6, y2, f.t * 3 + j, { n: 10, jag: 0.06, w: 1.2, glow: "#FFFFFF", colour: "rgba(255,255,255,0.45)", blur: 6 });
+      }
+      c.restore();
+    }
+    // The power rail (tall pads): chevrons running along at the pulse's speed, so the pad shows what holding it does.
+    if (tallPad) {
+      const n = 11, cw = (b.w - 60) / n, ry = b.y + b.h * 0.6, run = o.dead ? -1 : (f.t * speed * (on ? 1.9 : 1)) / 6;
+      for (let i = 0; i < n; i++) {
+        const x = b.x + 30 + i * cw + cw / 2, k = o.dead ? 0 : o.power ? 1 : 0.25 + 0.75 * Math.max(0, Math.cos(((i - run) % n) / n * Math.PI * 2));
+        c.save(); c.translate(x, ry);
+        c.strokeStyle = on || o.power ? `rgba(58,44,8,${0.3 + 0.6 * k})` : o.dead ? "#2A2420" : `rgba(242,199,92,${0.18 + 0.7 * k})`;
+        if (!(on || o.power) && !o.dead && k > 0.6) { c.shadowColor = GOLD; c.shadowBlur = 8; }
+        c.lineWidth = 3.5; c.lineCap = "round"; c.lineJoin = "round";
+        c.beginPath(); c.moveTo(-5, -8); c.lineTo(4, 0); c.lineTo(-5, 8); c.stroke();
+        c.restore();
+      }
+    }
+    const segs = 24, mx = b.x + 18, mw = b.w - 36, my = tallPad ? b.y + b.h - 30 : b.y + b.h - 7, mh = tallPad ? 10 : 3;
+    const lit = o.dead ? 0 : o.power ? segs : Math.round(segs * clamp(speed / 3.8, 0, 1));
+    for (let i = 0; i < segs; i++) {
+      const x = mx + (i * mw) / segs, w = mw / segs - (tallPad ? 3 : 2);
+      c.fillStyle = o.power ? "#FFFFFF" : i < lit ? (on ? (i > segs * 0.6 ? "#FFFFFF" : "#3A2C08") : GOLD) : on ? "rgba(58,44,8,0.25)" : "#272317";
+      rrect(c, x, my, w, mh, tallPad ? 2 : 1.5); c.fill();
+    }
+    // Words: the action, then the speed.
+    const ink = on || o.power ? "#1A1405" : o.dead ? "#4A4440" : GOLD;
+    const sub = on || o.power ? "#3A2C08" : o.dead ? "#4A4440" : "#9A9AAB";
+    const label = o.label || (on ? "OVERDRIVE  1.9×" : "HOLD FOR OVERDRIVE");
+    const line2 = o.sub || `${speed.toFixed(1)} tiles a second`;
+    if (tallPad) {
+      CD.text(c, label, b.x + b.w / 2, b.y + b.h * 0.27, 22, { color: ink, weight: 900, track: 1 });
+      CD.text(c, line2, b.x + b.w / 2, b.y + b.h * 0.27 + 26, 14, { color: sub, weight: 800 });
+      // Grip ridges each side for the thumb.
+      c.save(); c.strokeStyle = on || o.power ? "rgba(58,44,8,0.35)" : "rgba(242,199,92,0.22)"; c.lineWidth = 2; c.lineCap = "round";
+      for (let i = 0; i < 4; i++) {
+        const yy = b.y + 22 + i * 9;
+        c.beginPath(); c.moveTo(b.x + 18, yy); c.lineTo(b.x + 40, yy); c.stroke();
+        c.beginPath(); c.moveTo(b.x + b.w - 40, yy); c.lineTo(b.x + b.w - 18, yy); c.stroke();
+      }
+      c.restore();
+    } else {
+      CD.text(c, label, b.x + b.w / 2, b.y + b.h / 2 - 10, 17, { color: ink, weight: 900, track: 1 });
+      if (line2) CD.text(c, line2, b.x + b.w / 2, b.y + b.h / 2 + 9, 12, { color: sub, weight: 800 });
+    }
+  }
+  CD.odPad = odPad;
+
+  /* ---------------------------------------------------------------- the round's score as the header shows it */
+  CD.scoreOf = function (f) {
+    const lost = 3 - f.sparks;
+    return Math.min(120, f.fresh) + Math.min(30, f.odF) + Math.min(30, Math.floor((30 * f.best) / 24)) + (lost === 0 ? 20 : lost === 1 ? 10 : 0);
+  };
+
+  /* ---------------------------------------------------------------- a phone */
+  CD.phone = function (mount, spec) {
+    const Wd = spec.w, H = spec.h;
+    const wrap = document.createElement("div");
+    wrap.className = "dev";
+    if (spec.label !== false) wrap.innerHTML = `<div class="dev-label"><b class="mk">${spec.label || "Mockup"}</b>${Wd} × ${H}</div>`;
+    const ph = document.createElement("div");
+    ph.className = "ph";
+    ph.style.width = Wd + "px"; ph.style.height = H + "px";
+    ph.dataset.size = Wd + "x" + H;
+    if (spec.id) ph.id = spec.id;
+    wrap.appendChild(ph);
+    mount.appendChild(wrap);
+    const head = spec.header === false ? 0 : 60;
+    if (head) {
+      ph.insertAdjacentHTML("beforeend",
+        `<div class="gf"><div class="gf-l"><div class="gf-name">Circuit Duel</div><div class="gf-sub"><span class="gf-dot"></span>${spec.sub || "Joulz · Round 6 of 6"}</div></div>` +
+        `<svg class="gf-ring" viewBox="0 0 48 48" aria-hidden="true"><circle class="trk" cx="24" cy="24" r="20"/><circle class="run" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="40" data-ring/></svg>` +
+        `<div class="gf-score"><small>Score</small><b data-score>0</b></div></div>`);
+    }
+    const cv = document.createElement("canvas");
+    cv.className = "world";
+    const AH = H - head;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(Wd * dpr); cv.height = Math.round(AH * dpr);
+    cv.style.width = Wd + "px"; cv.style.height = AH + "px"; cv.style.top = head + "px";
+    ph.appendChild(cv);
+    const ovl = document.createElement("div");
+    ovl.className = "ovl"; ovl.style.top = head + "px"; ovl.style.height = AH + "px";
+    ph.appendChild(ovl);
+    const p = { el: ph, ovl, ctx: cv.getContext("2d"), cv, dpr, W: Wd, H: AH, fullH: H, L: CD.layout(Wd, H), spec, state: {} };
+    p.ring = ph.querySelector("[data-ring]");
+    p.scoreEl = ph.querySelector("[data-score]");
+    p.setScore = (v) => { if (p.scoreEl) p.scoreEl.textContent = String(v); };
+    p.setTime = (k) => { if (p.ring) p.ring.setAttribute("stroke-dashoffset", String(125.66 * (1 - clamp(k, 0, 1)))); };
+    if (spec.scene.setup) spec.scene.setup(p);
+    phones.push(p);
+    return p;
+  };
+
+  function drawAll(t) {
+    for (const p of phones) {
+      p.ctx.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+      p.ctx.clearRect(0, 0, p.W, p.H);
+      const sc = p.spec.scene;
+      sc.draw(p, sc.period ? t % sc.period : t);
+    }
+  }
+  CD.now = () => (frozen != null ? frozen : (performance.now() - t0) / 1000);
+  window.__freeze = function (t) { frozen = t; drawAll(t); return true; };
+  window.__thaw = function () { frozen = null; };
+  window.__phones = phones;
+  CD.start = function (still) {
+    if (reduce) frozen = still == null ? 1 : still;
+    function loop() { drawAll(CD.now()); if (frozen == null) requestAnimationFrame(loop); }
+    const go = () => { drawAll(CD.now()); requestAnimationFrame(loop); };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go); else go();
+  };
+
+  /* ---------------------------------------------------------------- the scenes */
+  const timeLeft = (f) => Math.max(0, (4500 - f.t) / 4680);
+  function playFrame(p, f, o) {
+    o = o || {};
+    const c = p.ctx, L = p.L;
+    pcb(c, L, p.dpr);
+    board(c, L, f, o.board);
+    if (f.burn && f.burn.age < 120) burnFx(c, L, f.burn.x, f.burn.y, f.burn.age, { word: "BURNT OUT" });
+    hud(c, L, f, Object.assign({ lostAge: f.burn ? f.burn.age : null }, o.hud));
+    odPad(c, L, f, o.pad);
+    // A burn-out's thin red edge (no banner).
+    if (f.burn && f.burn.age < 24) {
+      c.save(); c.strokeStyle = `rgba(255,59,92,${0.55 * (1 - f.burn.age / 24)})`; c.lineWidth = 4; c.strokeRect(2, 2, L.W - 4, L.A - 4); c.restore();
+    }
+    p.setScore(CD.scoreOf(f));
+    p.setTime(timeLeft(f));
+  }
+  function framesScene(frames, still) {
+    return { period: frames.length / 30, still, draw(p, t) { playFrame(p, frames[clamp(Math.floor(t * 30), 0, frames.length - 1)]); } };
+  }
+  const SC = (CD.SCENES = {});
+  SC.live = framesScene(D.great.moments.live, 0.65);
+  SC.overdrive = framesScene(D.great.moments.overdrive, 0.62);
+  // The burn-out: from just before it (tick 846) to the next source counting down.
+  SC.burnout = framesScene(D.average.moments.burnout.filter((f) => f.t >= 846), 0.45);
+
+  /* The finishes: the last second of play, then the moment (0 s), the payoff, then RUN BANKED, as #712's. */
+  const LEAD = 1.0, MOMENT = 1.4, PAYOFF = 1.7, BANK = 2.4;
+  const T_MOMENT = LEAD, T_PAYOFF = LEAD + MOMENT, T_BANK = LEAD + MOMENT + PAYOFF, T_END = T_BANK + BANK;
+  CD.FINISH_STILLS = { moment: T_MOMENT + 0.55, payoff: T_PAYOFF + 1.05, banked: T_BANK + 1.2 };
+
+  function bankCard(p, o) {
+    p.ovl.insertAdjacentHTML("beforeend",
+      `<div class="bank" data-bank style="opacity:0"><div class="bank-k">Circuit Duel · ${o.kicker}</div><div class="bank-t">Run banked</div>` +
+      o.rows.map(([k, v]) => `<div class="bank-r"><span>${k}</span><b>${v}</b></div>`).join("") +
+      `<div class="bank-s"><span>Score</span><b>${o.score}</b></div></div>`);
+    p.bank = p.ovl.querySelector("[data-bank]");
+  }
+  function rowsOf(R) {
+    const tr = R.trace;
+    return [["Fresh tiles", tr.fresh], ["Best streak", tr.best], ["Overdrive tiles", tr.odFresh], ["Sparks kept", `${tr.sparks} / ${tr.ofSparks}`]];
+  }
+
+  // WIN: still live at the buzzer. The pulse holds; a surge runs back along the live route; then the whole board powers up.
+  SC.win = {
+    period: T_END, still: CD.FINISH_STILLS.payoff,
+    setup(p) { bankCard(p, { kicker: "Still live", rows: rowsOf(D.great), score: D.great.score }); },
+    draw(p, t) {
+      const frames = D.great.moments.win, F = D.great.final, c = p.ctx, L = p.L;
+      if (t < T_MOMENT) {
+        playFrame(p, frames[clamp(frames.length - 31 + Math.floor(t * 30), 0, frames.length - 1)]);
+        p.bank.style.opacity = 0;
+        return;
+      }
+      const k = t - T_MOMENT;
+      const qx = L.bx + F.p.q[0] * L.c, qy = L.by + F.p.q[1] * L.c;
+      const power = t >= T_PAYOFF ? easeOut((t - T_PAYOFF) / 1.2) : 0;
+      // Power spreads from the pulse to every wire on the board in the payoff.
+      const tint = power > 0 ? (x, y) => {
+        const d = Math.hypot(L.bx + (x + 0.5) * L.c - qx, L.by + (y + 0.5) * L.c - qy) / L.c;
+        return { kind: "power", k: clamp(power * 9 - d, 0, 1) };
+      } : null;
+      pcb(c, L, p.dpr);
+      board(c, L, Object.assign({}, F, { od: 0 }), { noRoute: true, noJuice: true, frameLit: Math.min(1, k * 1.5), tint });
+      // The surge: a white-gold light running back along the route the pulse came by (the trace's last 26 tiles).
+      const steps = D.great.trace.steps, n = 26, front = k * 26;
+      if (t < T_PAYOFF + 0.6) {
+        c.save(); c.lineCap = "round";
+        for (let i = 0; i < n; i++) {
+          const st = steps[steps.length - 1 - i];
+          const cm = F.g[st.y * 6 + st.x];
+          if (F.sp[st.y * 6 + st.x] < 0 || (cm & (st.from | st.to)) !== (st.from | st.to)) continue;
+          const a = clamp(1 - Math.abs(i - front) / 5, 0, 1) * (1 - power);
+          if (a <= 0) continue;
+          c.save(); c.translate(...cellXY(L, st.x, st.y));
+          c.shadowColor = "#FFFFFF"; c.shadowBlur = 22 * a; c.globalAlpha = a;
+          c.strokeStyle = "#FFF8E0"; c.lineWidth = L.c * 0.16; wirePath(c, st.from | st.to, L.c); c.stroke();
+          c.restore();
+        }
+        c.restore();
+      }
+      // Rings out of the pulse, and the pulse held white-hot.
+      for (let j = 0; j < 3; j++) {
+        const rk = seg(k, j * 0.35, j * 0.35 + 1.1);
+        if (rk <= 0 || rk >= 1) continue;
+        c.save(); c.strokeStyle = `rgba(255,236,170,${0.7 * (1 - rk)})`; c.lineWidth = 3 * (1 - rk) + 1;
+        c.beginPath(); c.arc(qx, qy, L.c * (0.3 + 3.2 * rk), 0, Math.PI * 2); c.stroke(); c.restore();
+      }
+      const g = c.createRadialGradient(qx, qy, 0, qx, qy, L.c * 0.7);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.3, "rgba(255,236,170,0.6)"); g.addColorStop(1, "rgba(242,199,92,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(qx, qy, L.c * 0.7, 0, Math.PI * 2); c.fill();
+      // Arcs from the pulse to the board's four corners in the payoff.
+      if (power > 0) {
+        const corners = [[L.bx, L.by], [L.bx + L.bw, L.by], [L.bx, L.by + L.bh], [L.bx + L.bw, L.by + L.bh]];
+        corners.forEach(([x, y], j) => {
+          if (seg(t - T_PAYOFF, j * 0.12, j * 0.12 + 0.2) <= 0) return;
+          bolt(c, qx, qy, x, y, Math.floor(t * 12) * 4 + j, { n: 14, jag: 0.05, w: 1.6, glow: GOLD, colour: "rgba(255,240,200,0.7)" });
+        });
+        for (let j = 0; j < 22; j++) { // sparks thrown out
+          const a = hash(j * 5 + 2) * Math.PI * 2, s = L.c * (1 + 2.4 * hash(j * 5 + 3)) * easeOut((t - T_PAYOFF) / 1.4);
+          c.fillStyle = `rgba(255,230,160,${1 - power * 0.7})`;
+          c.fillRect(qx + Math.cos(a) * s - 1.5, qy + Math.sin(a) * s - 1.5, 3, 3);
+        }
+      }
+      // The one word, small, by the pulse.
+      const wa = seg(k, 0.05, 0.3);
+      c.save(); c.globalAlpha = wa;
+      CD.text(c, "STILL LIVE", clamp(qx, L.bx + 64, L.bx + L.bw - 64), qy < L.by + L.c * 1.5 ? qy + L.c * 0.85 : qy - L.c * 0.8, 17, { color: GOLD_HI, stroke: INK, strokeW: 5, weight: 900, shadow: "rgba(242,199,92,0.8)", blur: 14, track: 1 });
+      c.restore();
+      hud(c, L, F, { bigScale: 1 + 0.12 * power, bigGlow: 14 + 20 * power, sparkGlow: power > 0 });
+      odPad(c, L, F, { off: true, power: power > 0.5, label: power > 0.5 ? "CIRCUIT HELD" : "BUZZER", sub: power > 0.5 ? "75 s live · no burn-outs" : "the pulse made it to the end", still: true });
+      // RUN BANKED: the board dims under the card.
+      const bk = seg(t, T_BANK, T_BANK + 0.35);
+      if (bk > 0) { c.fillStyle = `rgba(4,5,8,${0.62 * bk})`; c.fillRect(0, 0, L.W, L.A); }
+      p.bank.style.opacity = bk;
+      p.setScore(D.great.score); p.setTime(0);
+    },
+  };
+
+  // LOSS: the last spark burns out. The tile blows; then the power dies across the board from it.
+  SC.loss = {
+    period: T_END, still: CD.FINISH_STILLS.payoff,
+    setup(p) { bankCard(p, { kicker: "Circuit dead", rows: rowsOf(D.average), score: D.average.score }); },
+    draw(p, t) {
+      const frames = D.average.moments.loss, F = D.average.final, c = p.ctx, L = p.L;
+      const B = D.average.trace.burns[D.average.trace.burns.length - 1];
+      if (t < T_MOMENT) {
+        playFrame(p, frames[clamp(frames.length - 31 + Math.floor(t * 30), 0, frames.length - 1)]);
+        p.bank.style.opacity = 0;
+        return;
+      }
+      const k = t - T_MOMENT, age = k * 60;
+      const cut = t >= T_PAYOFF ? easeOut((t - T_PAYOFF) / 1.3) : 0;
+      const [bxp, byp] = cellXY(L, B.x, B.y);
+      const tint = cut > 0 ? (x, y) => {
+        const d = Math.hypot(L.bx + (x + 0.5) * L.c - bxp, L.by + (y + 0.5) * L.c - byp) / L.c;
+        const kk = clamp(cut * 10 - d, 0, 1);
+        return { kind: "dead", k: kk, ember: kk > 0 && kk < 1 ? 1 : hash(x * 7 + y * 13 + Math.floor(t * 6)) < 0.12 ? 0.6 : 0 };
+      } : null;
+      pcb(c, L, p.dpr);
+      if (cut > 0) { c.fillStyle = `rgba(0,0,0,${0.35 * cut})`; c.fillRect(0, 0, L.W, L.A); }
+      board(c, L, Object.assign({}, F, { burn: null }), { noRoute: true, noJuice: true, noSource: true, tint, frameLit: 1 - cut, frameColour: "rgba(255,59,92,0.8)" });
+      burnFx(c, L, B.x, B.y, age, { word: cut > 0.15 ? "CIRCUIT DEAD" : "LAST SPARK", wordFor: 999 });
+      // A burst at the blown tile.
+      const bk0 = seg(k, 0, 0.5);
+      if (bk0 > 0 && bk0 < 1) {
+        const g = c.createRadialGradient(bxp, byp, 0, bxp, byp, L.c * (0.6 + 1.6 * bk0));
+        g.addColorStop(0, `rgba(255,220,200,${0.9 * (1 - bk0)})`); g.addColorStop(0.4, `rgba(255,59,92,${0.6 * (1 - bk0)})`); g.addColorStop(1, "rgba(255,59,92,0)");
+        c.fillStyle = g; c.beginPath(); c.arc(bxp, byp, L.c * (0.6 + 1.6 * bk0), 0, Math.PI * 2); c.fill();
+      }
+      hud(c, L, F, { lostAge: Math.min(age, 49), bigColour: cut > 0.5 ? "#C9B07A" : undefined });
+      odPad(c, L, F, { off: true, dead: cut > 0.4, label: cut > 0.4 ? "NO POWER" : undefined, sub: cut > 0.4 ? "the last spark burnt out" : undefined, still: true });
+      c.save(); c.strokeStyle = `rgba(255,59,92,${0.6 * (1 - seg(k, 0.2, 1.4)) + 0.15 * (1 - cut)})`; c.lineWidth = 4; c.strokeRect(2, 2, L.W - 4, L.A - 4); c.restore();
+      const bk = seg(t, T_BANK, T_BANK + 0.35);
+      if (bk > 0) { c.fillStyle = `rgba(4,5,8,${0.62 * bk})`; c.fillRect(0, 0, L.W, L.A); }
+      p.bank.style.opacity = bk;
+      p.setScore(D.average.score); p.setTime(Math.max(0, (4500 - F.t) / 4680));
+    },
+  };
+
+  /* ---------------------------------------------------------------- the reveal: the run picture, upgraded */
+  function runPicture(c, size, R) {
+    const cell = (size - 16) / 6, ox = 8, oy = 8, F = R.final, tr = R.trace;
+    const Lr = { bx: ox, by: oy, c: cell, bw: 6 * cell, bh: 8 * cell };
+    rrect(c, ox - 6, oy - 6, Lr.bw + 12, Lr.bh + 12, 12);
+    c.fillStyle = "#0A0B10"; c.fill(); c.strokeStyle = "rgba(242,199,92,0.45)"; c.lineWidth = 1.5; c.stroke();
+    for (let y = 0; y < 8; y++)
+      for (let x = 0; x < 6; x++) {
+        const px = ox + x * cell, py = oy + y * cell;
+        rrect(c, px + 2, py + 2, cell - 4, cell - 4, 8); c.fillStyle = "#12131B"; c.fill();
+        c.save(); c.translate(px + cell / 2, py + cell / 2);
+        cable(c, F.g[y * 6 + x], cell, { body: "#343746", hi: "rgba(255,255,255,0.08)", hiW: 0.03, w: 0.12 });
+        c.restore();
+      }
+    // The run, tile by tile in order: fresh gold, overdrive white-hot, loops cyan.
+    c.save(); c.lineCap = "round";
+    tr.steps.forEach((st) => {
+      c.save(); c.translate(ox + (st.x + 0.5) * cell, oy + (st.y + 0.5) * cell);
+      const col = !st.fresh ? CYAN : st.od ? "#FFF6D8" : GOLD;
+      c.shadowColor = !st.fresh ? CYAN : st.od ? "#FFFFFF" : GOLD; c.shadowBlur = st.od ? 14 : 9;
+      c.strokeStyle = col; c.lineWidth = cell * (st.od ? 0.15 : 0.12); wirePath(c, st.from | st.to, cell); c.stroke();
+      c.shadowBlur = 0; c.strokeStyle = st.od ? "#FFFFFF" : "rgba(255,250,230,0.55)"; c.lineWidth = cell * 0.035; wirePath(c, st.from | st.to, cell); c.stroke();
+      c.restore();
+    });
+    // Which way it ran: a small chevron in every fourth tile, pointing out of the tile.
+    const visits = new Map();
+    tr.steps.forEach((st) => visits.set(st.y * 6 + st.x, (visits.get(st.y * 6 + st.x) || 0) + 1));
+    tr.steps.forEach((st, i) => {
+      if (i % 3 !== 1 || visits.get(st.y * 6 + st.x) > 1) return;
+      const cx = ox + (st.x + 0.5) * cell, cy = oy + (st.y + 0.5) * cell;
+      let mx = cx, my = cy;
+      if (OPP[st.from] !== st.to && st.from !== 15) { // a corner: the arc's midpoint
+        const kx = cx + (DX[st.from] + DX[st.to]) * cell / 2, ky = cy + (DY[st.from] + DY[st.to]) * cell / 2;
+        const ang = Math.atan2(cy - ky, cx - kx); mx = kx + Math.cos(ang) * cell / 2; my = ky + Math.sin(ang) * cell / 2;
+      }
+      const dx = DX[st.to] - DX[st.from], dy = DY[st.to] - DY[st.from], a = Math.atan2(dy, dx);
+      c.save(); c.translate(mx, my); c.rotate(a);
+      c.strokeStyle = "#1A1405"; c.lineWidth = 2.2; c.lineJoin = "round";
+      c.beginPath(); c.moveTo(-3, -4); c.lineTo(2, 0); c.lineTo(-3, 4); c.stroke();
+      c.restore();
+    });
+    c.restore();
+    // Each burn-out: its tile red with a cross.
+    tr.burns.forEach((b) => {
+      const px = ox + b.x * cell, py = oy + b.y * cell;
+      rrect(c, px + 3, py + 3, cell - 6, cell - 6, 8);
+      c.save(); c.shadowColor = RED; c.shadowBlur = 12; c.strokeStyle = RED; c.lineWidth = 2.5; c.stroke(); c.restore();
+      c.fillStyle = "rgba(255,59,92,0.18)"; c.fill();
+      const cx = px + cell / 2, cy = py + cell / 2, r = cell * 0.16;
+      c.fillStyle = RED; c.beginPath(); c.arc(cx, cy, r + 4, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = "#FFFFFF"; c.lineWidth = 2.4; c.lineCap = "round";
+      c.beginPath(); c.moveTo(cx - r * 0.6, cy - r * 0.6); c.lineTo(cx + r * 0.6, cy + r * 0.6); c.moveTo(cx + r * 0.6, cy - r * 0.6); c.lineTo(cx - r * 0.6, cy + r * 0.6); c.stroke();
+    });
+    // Each source, numbered in order, on the board's edge.
+    tr.sources.forEach((s, i) => {
+      const sx = ox + (s.x + 0.5) * cell + DX[s.side] * (cell / 2), sy = oy + (s.y + 0.5) * cell + DY[s.side] * (cell / 2);
+      c.save(); c.fillStyle = "#0A0B10"; c.beginPath(); c.arc(sx, sy, 11, 0, Math.PI * 2); c.fill();
+      c.shadowColor = GOLD; c.shadowBlur = 12; c.fillStyle = GOLD; c.beginPath(); c.arc(sx, sy, 8.5, 0, Math.PI * 2); c.fill(); c.restore();
+      CD.text(c, String(i + 1), sx, sy + 0.5, 12, { color: "#1A1405", weight: 900 });
+    });
+    // Still live at the buzzer: the pulse where the run ended.
+    if (F.ended === 1 && F.p && F.p.q) {
+      const qx = ox + F.p.q[0] * cell, qy = oy + F.p.q[1] * cell;
+      const g = c.createRadialGradient(qx, qy, 0, qx, qy, cell * 0.45);
+      g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,236,170,0.55)"); g.addColorStop(1, "rgba(242,199,92,0)");
+      c.fillStyle = g; c.beginPath(); c.arc(qx, qy, cell * 0.45, 0, Math.PI * 2); c.fill();
+    }
+  }
+  CD.runPicture = runPicture;
+
+  function revealScene(R) {
+    return {
+      setup(p) {
+        const tr = R.trace, tall = p.fullH >= 800;
+        const key = [`<span><i class="s"></i>Source</span>`, `<span><i class="f"></i>Fresh wire</span>`];
+        if (tr.odFresh) key.push(`<span><i class="o"></i>Overdrive</span>`);
+        if (tr.loops) key.push(`<span><i class="l"></i>Loop</span>`);
+        if (tr.burns.length) key.push(`<span><i class="b"></i>Burn-out</span>`);
+        p.el.insertAdjacentHTML("beforeend",
+          `<div class="rv" style="padding-bottom:${tall ? 42 : 14}px">` +
+          `<div class="rv-head"><h3>Your run</h3><div class="sc"><b>${R.score}</b><span>points</span></div></div>` +
+          `<div class="rv-stats">` +
+          `<div class="rv-stat main"><b>${tr.fresh}</b><span>Fresh tiles</span></div>` +
+          `<div class="rv-stat"><b>${tr.best}</b><span>Best streak</span></div>` +
+          `<div class="rv-stat"><b>${tr.odFresh}</b><span>Overdrive</span></div>` +
+          `<div class="rv-stat"><b>${tr.sparks}/${tr.ofSparks}</b><span>Sparks kept</span></div></div>` +
+          `<div class="rv-board" style="margin:${tall ? 12 : 8}px 0"><canvas></canvas></div>` +
+          `<div class="rv-key">${key.join("")}</div>` +
+          (tall ? `<div class="rv-parts" style="margin-top:12px">${R.parts.map((q) => `<span>${q.label} · ${q.detail}</span><b>${q.points} / ${q.max}</b>`).join("")}</div>` +
+            `<div class="rv-acts"><span class="q">Back</span><span class="g">Play again</span></div>` : "") +
+          `</div>`);
+        p.cv.style.display = "none";
+        p.rvCanvas = p.el.querySelector(".rv-board canvas");
+        p.rvBox = p.el.querySelector(".rv-board");
+      },
+      period: 1,
+      still: 0,
+      draw(p) {
+        const box = p.rvBox.getBoundingClientRect();
+        const scale = p.el.getBoundingClientRect().width / p.W || 1;
+        const bw = box.width / scale, bh = box.height / scale;
+        const size = Math.floor(Math.min(bw, ((bh - 16) * 6) / 8 + 16));
+        const h = Math.round(((size - 16) * 8) / 6 + 16);
+        if (p.rvSize !== size) {
+          p.rvSize = size;
+          p.rvCanvas.width = size * p.dpr; p.rvCanvas.height = h * p.dpr;
+          p.rvCanvas.style.width = size + "px"; p.rvCanvas.style.height = h + "px";
+          const c = p.rvCanvas.getContext("2d");
+          c.setTransform(p.dpr, 0, 0, p.dpr, 0, 0);
+          runPicture(c, size, R);
+        }
+      },
+    };
+  }
+  SC.revealWin = revealScene(D.great);
+  SC.revealLoss = revealScene(D.average);
+})();
+
+/* The picture sheet: TODAY (the real stage, today/) beside the mockup, at 390 x 844 and at 375 x 667. A finish moment
+   (`at`) holds its phones at that moment, so each sheet shows its own beat; the page's last sheet of a finish plays. */
+(function () {
+  const CD = window.CD;
+  CD.sheet = function (mountId, o) {
+    const host = document.getElementById(mountId);
+    const sheet = document.createElement("div");
+    sheet.className = "sheet";
+    host.appendChild(sheet);
+    for (const [w, h] of [[390, 844], [375, 667]]) {
+      const t = document.createElement("div");
+      t.className = "dev";
+      t.innerHTML = `<div class="dev-label"><b>Today</b>${w} × ${h}${o.todayNote ? " · " + o.todayNote : ""}</div>` +
+        `<div class="today" style="width:${w}px;height:${h}px">` +
+        (o.today ? `<img src="today/today-${o.today}-${w}.png" alt="Today, ${w} by ${h}" width="${w}" height="${h}">` : `<div class="none">${o.none}</div>`) + `</div>`;
+      sheet.appendChild(t);
+      const scene = o.at == null ? CD.SCENES[o.scene] : Object.assign({}, CD.SCENES[o.scene], {
+        period: 0, draw: (p) => CD.SCENES[o.scene].draw(p, CD.FINISH_STILLS[o.at]),
+      });
+      CD.phone(sheet, { w, h, scene, label: "Mockup", header: !/^reveal/.test(o.scene) });
+    }
+  };
+})();

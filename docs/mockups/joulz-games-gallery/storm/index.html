@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Storm · gallery round</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/storm.css">
+<style>
+  .thumb { width: 136px; height: 294px; overflow: hidden; border-radius: 10px; position: relative; flex-shrink: 0; }
+  .thumb > div { transform: scale(0.3487); transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+  .index-grid .pair .thumb img { width: 136px; height: 294px; display: block; border-radius: 0; }
+  .index-grid .pair { gap: 8px; }
+  .cap { font: 600 12px/16px var(--jz-font); color: var(--jz-text-3); display: flex; gap: 8px; margin-bottom: 4px; }
+  .cap span { width: 136px; }
+</style></head>
+<body>
+<h1>The Storm · gallery round (mockups only)</h1>
+<p class="lede">The Storm (<code>storm</code>, <code>stormRev</code> 1, draft PR #703) upgraded to the bar of the Retro and Action redesign
+galleries (#711, #712). Nothing here is built: every page works from disk, draws its phones live at 390 × 844 and 375 × 667, and shows
+TODAY (the real stage from the game branch) beside each. Reduce Motion shows a still; <code>?t=&lt;s&gt;</code> or
+<code>window.__freeze(t)</code> draws every phone at time t. Notes, the rules item by item and open questions: <code>README.md</code>.</p>
+<div class="index-grid">
+  <a href="01-play.html"><div class="cap"><span>Today</span><span>Mockup</span></div><div class="pair"><div class="thumb"><img src="today/closing-ring-390x844.webp" alt=""></div><div class="thumb"><div id="t1"></div></div></div><b>Play</b><span>The start, a lane warning, the strike with a close call, a closing ring, STORM 5's twin lanes</span></a>
+  <a href="02-finishes.html"><div class="cap"><span>Today</span><span>Mockup</span></div><div class="pair"><div class="thumb"><img src="today/win-390x844.webp" alt=""></div><div class="thumb"><div id="t2"></div></div></div><b>Finishes</b><span>Win (outlasted the storm) and loss (struck down): the moment, the payoff, RUN BANKED</span></a>
+  <a href="03-reveal.html"><div class="cap"><span>Today</span><span>Mockup</span></div><div class="pair"><div class="thumb"><img src="today/reveal-win-390x844.webp" alt=""></div><div class="thumb"><div id="t3"></div></div></div><b>Reveal</b><span>The run picture kept and upgraded: storm-coloured path, a timeline of the run, the score on the meter</span></a>
+</div>
+<script src="assets/storm.js"></script>
+<script>
+  SG.phone(document.getElementById("t1"), { w: 390, h: 844, moment: "closing-ring" });
+  SG.phone(document.getElementById("t2"), { w: 390, h: 844, moment: "win-payoff" });
+  SG.phone(document.getElementById("t3"), { w: 390, h: 844, moment: "reveal-win" });
+  document.fonts.ready.then(() => SG.start());
+</script></body></html>

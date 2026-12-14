@@ -1,0 +1,93 @@
+# Circuit Duel (`circuit`): gallery round 1 (mockups only)
+
+Mockups of Circuit Duel (draft PR #701, `circuitRev 1`) brought to the bar Joe signed off for the Retro and Action
+redesigns (#711, #712). Nothing here is built into the app: open `index.html` in a browser (it works from `file://`,
+nothing loads from the network). Every page shows **TODAY beside the mockup** at 390 × 844 and 375 × 667.
+
+**Both sides show the same run on the same board.** TODAY is the real stage (`CircuitStage`, Normal, deal
+`CIRCUIT_DEALS.normal[11]` = 1583049006) playing the great bot's run (198, no burn-outs) and the average bot's (38, three
+burn-outs). The mockups draw `assets/data.js`: those two runs replayed through the real sim (`replayCircuitRun`,
+`circuitTraceOf`), every 2 ticks round each moment. So the board, the pulse, the route ahead and every count in a mockup
+are TODAY's at that moment; only the look and layout change.
+
+| Page | What it shows |
+| --- | --- |
+| `01-play.html` | Live play (tick 2,400, 61 fresh tiles), overdrive held (tick 300) and the first burn-out (tick 858) |
+| `02-finishes.html` | The WIN (still live at the buzzer) and the LOSS (the last spark burnt out): moment, payoff, RUN BANKED, and both playing whole |
+| `03-reveal.html` | The reveal's run picture for the win run and the loss run |
+| `render.html` | One phone filling the window (`?s=<scene>&w=&h=&t=`), for the pictures |
+
+Shared drawing is `assets/cd.js` (the board, HUD, pad, finishes, run picture; game art in code, no images) and
+`assets/cd.css` (chrome on `--jz-*` tokens, `assets/tokens.css` copied from #712 with Archivo). `window.__freeze(t)` draws
+every phone at time t; Reduce Motion shows each scene's still.
+
+Pictures: `screenshots/joulz-games-gallery/circuit/<nn-moment>-<375|390>.png` (device pixel ratio 2) and the contact
+sheet `screenshots/joulz-games-gallery/circuit-sheet.png` (every moment, TODAY beside the mockup, both sizes). TODAY's
+frames are `today/today-<moment>-<375|390>.png`.
+
+Scripts (in `scripts/joulz-gallery/`):
+
+- `circuit-today.ts`: TODAY from the real stage through `scripts/shots/circuit-harness.tsx` (needs the game branch, a
+  Vite dev server it starts itself). It extends `scripts/shots/circuit-shots.ts`: more moments, and overdrive pressed on
+  the OVERDRIVE bar's own touch area on the bot's exact ticks (the stage sends the bar's state each tick, so a bot's
+  overdrive events in the dev audit log were undone at once and the "great" run burnt out; with the presses on the bar,
+  the run on screen is the run the server scores, 61 fresh tiles at 40 s as in the sim).
+- `circuit-data.ts`: writes `assets/data.js` from the same runs.
+- `circuit-gallery.ts [--root=<dir>] [--check]`: the mockup PNGs and the sheet; fails on a console or page error, a
+  network request, text under 10 px or text cut with "…" (it passes).
+
+## What changed, against the rules
+
+1. **The world fills the screen down to the controls.** Today the stage scales its fixed 384 × 640 world to fit: on
+   390 × 844 about 150 px of black is left under the OVERDRIVE bar; on 375 × 667 the world shrinks to 92 % with bands
+   either side. Now: the game header, a slim HUD strip (58 / 48 px), the 6 × 8 board edge to edge (8 px margins, square
+   tiles of 62 / 60 px, were 61 / 55), and the OVERDRIVE pad takes every pixel from 10 px under the board to the home
+   bar's clearance (171 px tall on 390 × 844, 52 px on 375 × 667). On the tall pad a rail of chevrons runs at the pulse's
+   speed and a meter fills to it, so the space shows what holding it does. The PCB backdrop runs to every edge.
+2. **Clear item readability.** Wires are cables in etched channels with solder pads at the tile edges; crosses bridge.
+   Used wire glows hot gold and cools as its fuse runs down, with a small fuse ring in the tile's corner (red in the
+   last 30 %) so the replacement is never a surprise. The tile ahead has gold corner brackets, the next two tiles a
+   dashed light, a red ring marks where the route would burn out, the pulse is a white-hot spark with arcs, a new tile
+   flashes white as it is laid, the waiting source is a gold socket with its countdown as a ring.
+3. **A slim HUD with ONE big main figure: fresh tiles** (38 px; sparks as three bolts and the streak small). Why fresh
+   tiles over the score: it is the Wire run, 120 of the 200, the number each tap moves and the one the reveal leads with;
+   the score is already in the game header (shown once), and the other three parts only settle at the end.
+4. **No big banners over play.** Today's 300 × 64 BURNT OUT · 2 LEFT and CIRCUIT DEAD boxes and the 260 × 56 STILL LIVE
+   AT THE BUZZER box over the board are gone. A burn-out is now the tile itself (red flare, cracks, sparks, smoke), a
+   small red BURNT OUT by it, the lost bolt cracking in the HUD and a thin red edge. Small juice words only: +1, STREAK
+   16, BURNT OUT, STILL LIVE, LAST SPARK, CIRCUIT DEAD (15–17 px, by the action).
+5. **A designed in-world WIN and LOSS before RUN BANKED** (#712's three beats).
+   - WIN, still live at the buzzer: the pulse holds white-hot, rings roll out, a light runs back along the lit route, the
+     frame lights gold, STILL LIVE by it. Payoff: power spreads from the pulse to every wire on the board, arcs jump to
+     the corners, the fresh-tiles figure grows, the pad turns gold (CIRCUIT HELD · 75 s live · no burn-outs). Then the
+     board dims under RUN BANKED: fresh tiles, best streak, overdrive tiles, sparks kept, score.
+   - LOSS, the last spark burnt out: the tile blows (red burst, cracks, sparks, smoke), the last bolt cracks, LAST SPARK
+     by it. Payoff: the power dies across the board from that tile, wire by wire to dark with a few embers, the word
+     becomes CIRCUIT DEAD and the pad goes dark (NO POWER). Then RUN BANKED on the dark board.
+6. **The reveal's run picture is kept** and brought to the bar: the board full width (366 / 351 px, today capped at 300),
+   four big numbers above it with fresh tiles the main one, the run in the game's own art on the final board (fresh gold,
+   overdrive white-hot, loops cyan), sources numbered 1, 2, 3 in order, a small arrow showing the way it ran in tiles it
+   crossed once, each burn-out a red tile with a cross, the pulse where a live run ended; the stored score top right; on
+   390 × 844 the four parts and practice's Back and Play again, on 375 × 667 the parts fold away so nothing scrolls.
+7. **No text cut with "…"**: checked by `circuit-gallery.ts` on every picture and page (and nothing under 10 px).
+8. **The look is kept:** black and gold, electricity. The same board, tiles, gold live wire, gold pulse, gold pad and
+   lightning bolts for sparks as today, upgraded (materials, light, arcs), not re-skinned.
+
+## What would need a new stamp
+
+Nothing. Every change is display, layout or input mapping: the sim, its board, timings, sources, scoring and deal are
+unchanged. The board drawn larger and the pad moved outside the 384 × 640 world mean the stage maps taps to cells and
+to the pad through the new layout, and the finishes hold the submit while they play (about 3 s, as the action games'
+end cards). New sound slots for Joe: `circuit.stillLive`, `circuit.powerUp`, `circuit.lastSpark`, `circuit.powerDown`.
+
+## Open questions for Joe
+
+1. **The tall pad.** On 390 × 844 the OVERDRIVE pad is 171 px tall (it takes all the height the square board leaves).
+   Keep it that tall with the speed rail, or give some of it to a taller HUD or a larger gap?
+2. **The main figure** is fresh tiles. Or would you rather the score be the big figure (and leave the header without it)?
+3. **The header score** counts live (sparks kept included until one is lost). Keep, or show it only at the end?
+4. **The fuse ring** on used tiles (the time until a tile is replaced): helpful, or one thing too many?
+5. **The finishes' words:** STILL LIVE / CIRCUIT HELD for the win, LAST SPARK / CIRCUIT DEAD / NO POWER for the loss.
+6. **The reveal's arrows** show the run's direction only where it crossed a tile once (a full run loops over most of
+   the board). Worth keeping?
+7. The game's category and colour (from #701) are still open: the mockups use gold and "Joulz · Round 6 of 6".

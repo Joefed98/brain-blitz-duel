@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit Duel gallery – win and loss finishes</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/cd.css">
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Joulz games gallery · Circuit Duel · mockups only</div>
+  <nav class="pg-nav"><a href="../index.html">All three games</a><a href="index.html">Circuit Duel</a><a href="01-play.html">Live play</a><a href="02-finishes.html" aria-current="page">Win and loss</a><a href="03-reveal.html">Reveal</a></nav>
+  <h1>Circuit Duel · the WIN and the LOSS</h1>
+  <p class="kick">An in-world finish for each end of a run, then RUN BANKED, as the action gallery's finishes (#712). <b>WIN</b> = the pulse still live at the buzzer (the great bot's run, 198). <b>LOSS</b> = the last spark burnt out (the average bot's run, 38, its third burn-out at 25.4 s). Each beat is held below; the first row plays both whole.</p>
+
+  <h2>Both finishes, playing (390 × 844)</h2>
+  <div class="sheet" id="play"></div>
+
+  <h2>WIN · the moment: still live at the buzzer</h2>
+  <div id="w1"></div>
+  <h2>WIN · the payoff: the whole board powers up</h2>
+  <div id="w2"></div>
+  <h2>WIN · run banked</h2>
+  <div id="w3"></div>
+  <div class="notes">
+    <div class="note"><h3>The win</h3><ul>
+      <li><b>Moment:</b> the clock runs out with the pulse in a tile. It holds there white-hot, rings roll out of it, a light runs back along the route it lit, the board's frame lights gold, and one small word by it: STILL LIVE. Today a 260 × 56 box says STILL LIVE AT THE BUZZER over the board.</li>
+      <li><b>Payoff:</b> power spreads from the pulse to every wire on the board, arcs jump to the board's corners, sparks fly, the fresh-tiles figure grows and the three sparks glow. The pad turns gold: CIRCUIT HELD, 75 s live, no burn-outs.</li>
+      <li><b>Run banked:</b> the board dims under #712's card: fresh tiles, best streak, overdrive tiles, sparks kept, the score.</li>
+    </ul></div>
+  </div>
+
+  <h2>LOSS · the moment: the last spark</h2>
+  <div id="l1"></div>
+  <h2>LOSS · the payoff: the power dies</h2>
+  <div id="l2"></div>
+  <h2>LOSS · run banked</h2>
+  <div id="l3"></div>
+  <div class="notes">
+    <div class="note"><h3>The loss</h3><ul>
+      <li><b>Moment:</b> the pulse runs into the dead end and the tile blows: a red burst, cracks, sparks and smoke, the last bolt in the HUD cracks red, a small LAST SPARK by the tile and a red edge. Today a 300 × 64 box says CIRCUIT DEAD over the board.</li>
+      <li><b>Payoff:</b> the power dies across the board from the blown tile, wire by wire to dark, with a few embers; the word turns to CIRCUIT DEAD; the pad goes dark (NO POWER). No white-out, no shake.</li>
+      <li><b>Run banked</b> on the dark board, the same card.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>The sim already ends on the buzzer (ended 1) and on the last spark (ended 2); the finish plays from that state and the stage holds its submit while it plays (about 3 s, then the card), as the action games' end cards do.</li>
+      <li>Sound slots for Joe: circuit.stillLive (the surge), circuit.powerUp (the board lighting), circuit.lastSpark (the tile blowing), circuit.powerDown (the dark spreading).</li>
+    </ul></div>
+  </div>
+</div>
+<script src="assets/data.js"></script>
+<script src="assets/cd.js"></script>
+<script>
+const NONE = "Today: no payoff. The banner stays on the board until the stage submits, then the reveal opens.";
+CD.phone(document.getElementById("play"), { w: 390, h: 844, scene: CD.SCENES.win, label: "Win, playing" });
+CD.phone(document.getElementById("play"), { w: 390, h: 844, scene: CD.SCENES.loss, label: "Loss, playing" });
+CD.sheet("w1", { today: "win", scene: "win", at: "moment" });
+CD.sheet("w2", { none: NONE, scene: "win", at: "payoff" });
+CD.sheet("w3", { none: NONE, scene: "win", at: "banked" });
+CD.sheet("l1", { today: "loss", scene: "loss", at: "moment" });
+CD.sheet("l2", { none: NONE, scene: "loss", at: "payoff" });
+CD.sheet("l3", { none: NONE, scene: "loss", at: "banked" });
+CD.start(CD.FINISH_STILLS.payoff);
+</script>
+</body>
+</html>
