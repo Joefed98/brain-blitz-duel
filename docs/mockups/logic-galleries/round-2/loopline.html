@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Loopline (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* Logic galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page stands
+   alone; game art inside the board uses its own lit, physical materials (card, glass, stone, wood, neon). */
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-logic: #2ed3b7;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --info-h: 34px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  /* Today's puzzle background (src/polish-layout/game-frame.css, [data-puzzle-play] > .screen-background), Logic accent:
+     the teal category gradient behind every board. */
+  --category-accent: var(--category-logic);
+  --jz-navy: #142454;
+  --stage-top: color-mix(in srgb, var(--category-accent) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-accent) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-accent) 10%, var(--jz-bg));
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-accent) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%);
+  background-attachment: fixed;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, then the level chip */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--category-logic); background: color-mix(in srgb, var(--category-logic) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+.chip.new { color: var(--jz-on-gold); background: var(--jz-gold); font-weight: 800; }
+
+/* info row: the game's counters, always the same height in a game so the board's centre never moves between levels */
+.info { height: var(--info-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
+
+/* the stage: the board sits centred vertically between the info row and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+
+/* the finish strip that replaces the dock when a round ends (the in-world finish plays on the board above it) */
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+/* a banner laid over the board for the in-world finish */
+.banner { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 14px; font-weight: 900; font-size: 24px; letter-spacing: 0.5px; white-space: nowrap; text-align: center; pointer-events: none; }
+.banner small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; opacity: 0.9; }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-logic); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+
+/* round 2: today | upgrade pictures and the gallery sheet */
+body.pic, body.sheet { background: var(--jz-bg); overflow: visible; height: auto; }
+html:has(body.pic), html:has(body.sheet) { overflow: visible; height: auto; }
+.pr { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.pr .side, .sh .cell { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pr .tag, .sh .lab { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-text-2); white-space: nowrap; }
+.pr .tag b, .sh .lab b { color: var(--jz-gold); }
+.ph { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 0 0 2px var(--jz-line); background: #000; flex: none; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.ph iframe { border: 0; display: block; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+.sh { padding: 20px 24px; display: inline-flex; flex-direction: column; gap: 6px; }
+.sh h2 { font-size: 26px; font-weight: 800; }
+.sh h2 span { font-size: 15px; color: var(--jz-text-3); font-weight: 700; }
+.sh .sz { font-size: 13px; font-weight: 700; color: var(--jz-text-3); letter-spacing: 0.1em; margin-top: 10px; }
+.sh .row2 { display: flex; gap: 14px; align-items: flex-start; }
+.sh .div { width: 2px; align-self: stretch; background: var(--jz-gold); opacity: 0.6; margin: 0 6px; border-radius: 2px; }
+.sh .lab.t { color: var(--jz-text-3); }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Logic galleries: the shared frame. Every page calls page(render) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+// progress of time t through the window [a, b], eased
+const span = (t, a, b) => ease((t - a) / (b - a));
+
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.15 ? "var(--jz-timer-3)" : "var(--jz-loss)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Logic, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.info) app.append(h("div", { class: "info" }, ...[].concat(p.info)));
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) stage.append(b);
+  }
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// Undo and Reset as a pair of secondary buttons with drawn icons
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+const undoReset = (extra = []) => h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), ...extra, h("div", { class: "btn" }, ICON.reset(), "Reset"));
+
+// page(render) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Round 2: no small cap by default, so boards grow to fill the width (Joe). The largest square cell for a cols × rows board in a w × h box, between min and max, with `pad` round the board.
+function cellFor(cols, rows, w, h, { pad = 12, min = 20, max = 160, extraW = 0, extraH = 0 } = {}) {
+  return Math.floor(clamp(Math.min((w - 2 * pad - extraW) / cols, (h - 2 * pad - extraH) / rows), min, max));
+}
+
+// one svg board of a given size
+const svgBoard = (w, hgt, ...kids) => s("svg", { class: "board", width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// title: Loopline (mockup)
+// Loopline as a neon wire on a dark board: metal studs at the grid points, one glowing loop drawn along the edges, each
+// number how many of its four sides the loop uses (gold when met, red when over). Easy 5 × 5, Normal 6 × 6, Hard
+// 7 × 7, Expert 8 × 8 (instructions.ts). Loops are drawn from a seeded hole-free region (uniqueness not checked).
+const LV = { easy: { n: 5, seed: 4, frac: 0.5, show: 0.62 }, normal: { n: 6, seed: 9, frac: 0.5, show: 0.55 }, hard: { n: 7, seed: 15, frac: 0.48, show: 0.5 }, expert: { n: 8, seed: 21, frac: 0.47, show: 0.46 } };
+const NEON = "#2ed3b7";
+
+function deal(n, seed, frac, show) {
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const r = rng(seed * 313 + attempt);
+    const inn = Array.from({ length: n }, () => new Array(n).fill(false));
+    const get = (x, y) => x >= 0 && y >= 0 && x < n && y < n && inn[y][x];
+    const ok = () => {
+      for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++) {
+        const a = inn[y][x], b = inn[y][x + 1], c = inn[y + 1][x], d = inn[y + 1][x + 1];
+        if ((a && d && !b && !c) || (b && c && !a && !d)) return false;
+      }
+      // every outside square reaches the board's edge (no holes)
+      const seen = Array.from({ length: n + 2 }, () => new Array(n + 2).fill(false));
+      const st = [[0, 0]]; seen[0][0] = true;
+      while (st.length) {
+        const [x, y] = st.pop();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx > n + 1 || ny > n + 1 || seen[ny][nx] || get(nx - 1, ny - 1)) continue;
+          seen[ny][nx] = true; st.push([nx, ny]);
+        }
+      }
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!inn[y][x] && !seen[y + 1][x + 1]) return false;
+      return true;
+    };
+    const sx = Math.floor(n / 2), sy = Math.floor(n / 2);
+    inn[sy][sx] = true;
+    let cnt = 1;
+    const target = Math.round(n * n * frac);
+    for (let tries = 0; tries < 6000 && cnt < target; tries++) {
+      const x = Math.floor(r() * n), y = Math.floor(r() * n);
+      if (inn[y][x] || !(get(x - 1, y) || get(x + 1, y) || get(x, y - 1) || get(x, y + 1))) continue;
+      inn[y][x] = true;
+      if (ok()) cnt++; else inn[y][x] = false;
+    }
+    if (cnt < target) continue;
+    // edges: h[y][x] is the top edge of square (x, y) (y up to n); v[y][x] the left edge (x up to n)
+    const edges = [];
+    for (let y = 0; y <= n; y++) for (let x = 0; x < n; x++) if (get(x, y - 1) !== get(x, y)) edges.push({ a: [x, y], b: [x + 1, y] });
+    for (let y = 0; y < n; y++) for (let x = 0; x <= n; x++) if (get(x - 1, y) !== get(x, y)) edges.push({ a: [x, y], b: [x, y + 1] });
+    // trace the loop's order from its first edge
+    const key = (p) => p[0] + "," + p[1];
+    const byV = new Map();
+    edges.forEach((e, i) => { for (const p of [e.a, e.b]) { const k = key(p); byV.set(k, [...(byV.get(k) || []), i]); } });
+    const order = [edges[0].a];
+    let cur = edges[0].b, used = new Set([0]);
+    order.push(cur);
+    while (used.size < edges.length) {
+      const nxt = byV.get(key(cur)).find((i) => !used.has(i));
+      if (nxt == null) break;
+      used.add(nxt);
+      const e = edges[nxt];
+      cur = key(e.a) === key(cur) ? e.b : e.a;
+      order.push(cur);
+    }
+    const clue = Array.from({ length: n }, (_, y) => Array.from({ length: n }, (_, x) => [get(x, y - 1), get(x, y + 1), get(x - 1, y), get(x + 1, y)].filter((v) => v !== get(x, y)).length));
+    const shown = Array.from({ length: n }, () => Array.from({ length: n }, () => r() < show));
+    return { inn, order, clue, shown };
+  }
+  throw new Error("no loop");
+}
+
+function board(state, t, w, hgt) {
+  const level = LEVELS.includes(state) ? state : "normal";
+  const L = LV[level];
+  const n = L.n;
+  const { order, clue, shown } = deal(n, L.seed, L.frac, L.show);
+  const rim = 12;
+  const c = cellFor(n, n, w, hgt, { pad: 8, max: { 5: 56, 6: 52, 7: 48, 8: 43 }[n], min: 34, extraW: 2 * rim, extraH: 2 * rim });
+  const bw = n * c + 2 * rim;
+  const P = (p) => [rim + p[0] * c, rim + p[1] * c];
+  const win = state === "win", loss = state === "loss";
+  const E = order.length - 1;
+
+  // which loop edges are drawn: a run of the loop mid-solve, all of it on a win, all but a gap on a loss
+  let drawn;
+  if (win) drawn = [[0, E]];
+  else if (loss) { const g0 = Math.floor(E * 0.55); drawn = [[0, g0], [g0 + 3, E - 1]]; }
+  else drawn = [[0, Math.round(E * ({ easy: 0.55, normal: 0.5, hard: 0.45, expert: 0.4 }[level]))]];
+  const segs = [];
+  for (const [a, b] of drawn) for (let i = a; i < b; i++) segs.push([order[i], order[i + 1]]);
+  // one wrong edge on Normal, to show a number gone red
+  const wrong = [];
+  const counts = Array.from({ length: n }, () => new Array(n).fill(0));
+  const addCount = (p, q) => {
+    if (p[1] === q[1]) { const x = Math.min(p[0], q[0]); if (p[1] > 0) counts[p[1] - 1][x]++; if (p[1] < n) counts[p[1]][x]++; }
+    else { const y = Math.min(p[1], q[1]); if (p[0] > 0) counts[y][p[0] - 1]++; if (p[0] < n) counts[y][p[0]]++; }
+  };
+  segs.forEach(([p, q]) => addCount(p, q));
+  if (level === "normal" && !win && !loss) {
+    // find a shown clue already met with a free side, and draw one edge too many there
+    outer: for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      if (!shown[y][x] || counts[y][x] !== clue[y][x] || clue[y][x] === 0 || clue[y][x] > 2) continue;
+      const sides = [[[x, y], [x + 1, y]], [[x, y + 1], [x + 1, y + 1]], [[x, y], [x, y + 1]], [[x + 1, y], [x + 1, y + 1]]];
+      for (const [p, q] of sides) {
+        const k = (a, b) => a + "|" + b;
+        const has = segs.some(([a, b]) => (k(a, b) === k(p, q)) || k(b, a) === k(p, q));
+        if (!has) { wrong.push([p, q]); addCount(p, q); break outer; }
+      }
+    }
+  }
+
+  const g = svgBoard(bw, bw,
+    s("defs", {},
+      s("linearGradient", { id: "panel", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#0d1428" }), s("stop", { offset: "1", "stop-color": "#060913" })),
+      s("radialGradient", { id: "stud", cx: "35%", cy: "30%", r: "70%" }, s("stop", { offset: "0", "stop-color": "#e8eef8" }), s("stop", { offset: "1", "stop-color": "#59627a" })),
+    ),
+    s("rect", { x: 0, y: 0, width: bw, height: bw, rx: 14, fill: "#1a2136" }),
+    s("rect", { x: 3, y: 3, width: bw - 6, height: bw - 6, rx: 12, fill: "url(#panel)" }),
+    s("rect", { x: 3.5, y: 3.5, width: bw - 7, height: bw - 7, rx: 12, fill: "none", stroke: "rgb(255 255 255 / 0.06)" }),
+  );
+  // faint guide lines between the studs
+  for (let i = 0; i <= n; i++) {
+    g.append(s("line", { x1: rim + i * c, y1: rim, x2: rim + i * c, y2: rim + n * c, stroke: "rgb(120 150 220 / 0.08)", "stroke-width": 1 }));
+    g.append(s("line", { x1: rim, y1: rim + i * c, x2: rim + n * c, y2: rim + i * c, stroke: "rgb(120 150 220 / 0.08)", "stroke-width": 1 }));
+  }
+  // the numbers
+  const fs = Math.max(16, Math.min(c * 0.48, 28));
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (!shown[y][x]) continue;
+    const v = clue[y][x], got = counts[y][x];
+    const over = got > v, met = got === v;
+    let col = "#dfe7fb";
+    if (win) col = "var(--jz-gold)";
+    else if (over) col = "var(--jz-loss)";
+    else if (loss && !met) col = "var(--jz-loss)";
+    else if (met && (v > 0 || got > 0)) col = "var(--jz-gold)";
+    g.append(s("text", { x: rim + (x + 0.5) * c, y: rim + (y + 0.5) * c + fs * 0.36, "font-size": fs, "font-weight": 800, "text-anchor": "middle", fill: col }, v));
+    if (over) g.append(s("circle", { cx: rim + (x + 0.5) * c, cy: rim + (y + 0.5) * c, r: c * 0.3, fill: "none", stroke: "var(--jz-loss)", "stroke-width": 2 }));
+  }
+  // ✕ marks on a few sides the player ruled out
+  if (!win) {
+    const r = rng(L.seed + 5);
+    const onLoop = new Set(); for (let i = 0; i < E; i++) onLoop.add([order[i], order[i + 1]].map((p) => p.join(",")).sort().join("|"));
+    for (let k = 0; k < n * 1.3; k++) {
+      const horiz = r() < 0.5, x = Math.floor(r() * (horiz ? n : n + 1)), y = Math.floor(r() * (horiz ? n + 1 : n));
+      const p = [x, y], q = horiz ? [x + 1, y] : [x, y + 1];
+      if (onLoop.has([p, q].map((v) => v.join(",")).sort().join("|"))) continue;
+      const [ax, ay] = P(p), [bx, by] = P(q), mx = (ax + bx) / 2, my = (ay + by) / 2, a = c * 0.07;
+      g.append(s("path", { d: `M${mx - a} ${my - a}l${2 * a} ${2 * a}m0 ${-2 * a}l${-2 * a} ${2 * a}`, stroke: "#6c7898", "stroke-width": 1.8, "stroke-linecap": "round" }));
+    }
+  }
+  // the wire: a wide soft-edged sleeve, the neon tube and a white-hot core (all crisp strokes, no blur)
+  const wire = (pts, col, alpha = 1) => {
+    const d = pts.map((p, i) => (i ? "L" : "M") + P(p).join(" ")).join("");
+    return s("g", { opacity: alpha },
+      s("path", { d, fill: "none", stroke: col, "stroke-opacity": 0.22, "stroke-width": c * 0.24, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      s("path", { d, fill: "none", stroke: col, "stroke-width": c * 0.11, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+      s("path", { d, fill: "none", stroke: "#f2fffc", "stroke-width": Math.max(1.6, c * 0.035), "stroke-linecap": "round", "stroke-linejoin": "round" }),
+    );
+  };
+  for (const [a, b] of drawn) g.append(wire(order.slice(a, b + 1), win && t > 1.3 ? "var(--jz-gold)" : NEON));
+  wrong.forEach(([p, q]) => g.append(wire([p, q], "var(--jz-loss)")));
+
+  // win: a pulse of current runs once round the loop, then the loop holds lit in gold
+  if (win && t <= 1.3) {
+    const d = order.map((p, i) => (i ? "L" : "M") + P(p).join(" ")).join("") + "Z";
+    const Ltot = E * c, pos = span(t, 0, 1.2) * Ltot, seg = c * 1.6;
+    g.append(s("path", { d, fill: "none", stroke: "var(--jz-gold)", "stroke-width": c * 0.11, "stroke-linecap": "round", "stroke-dasharray": `${pos} ${Ltot}` }));
+    g.append(s("path", { d, fill: "none", stroke: "#ffffff", "stroke-width": c * 0.16, "stroke-linecap": "round", "stroke-dasharray": `${seg} ${Ltot}`, "stroke-dashoffset": -(pos - seg) }));
+  }
+  // studs over the wire
+  for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) g.append(s("circle", { cx: rim + x * c, cy: rim + y * c, r: Math.max(2.4, c * 0.055), fill: "url(#stud)" }));
+
+  // loss: the two broken ends spark red
+  if (loss) {
+    const ends = [order[drawn[0][1]], order[drawn[1][0]]];
+    const k = 0.6 + 0.4 * Math.abs(Math.sin(t * 9));
+    for (const e of ends) {
+      const [cx, cy] = P(e);
+      const sp = s("g", { opacity: t < 0.1 ? 0 : k });
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2 + 0.3, r1 = c * 0.12, r2 = c * (i % 2 ? 0.26 : 0.36);
+        sp.append(s("line", { x1: cx + Math.cos(a) * r1, y1: cy + Math.sin(a) * r1, x2: cx + Math.cos(a) * r2, y2: cy + Math.sin(a) * r2, stroke: i % 2 ? "#ffd0d6" : "var(--jz-loss)", "stroke-width": 2.2, "stroke-linecap": "round" }));
+      }
+      sp.append(s("circle", { cx, cy, r: c * 0.1, fill: "var(--jz-loss)", stroke: "#fff", "stroke-width": 1.5 }));
+      g.append(sp);
+    }
+  }
+
+  let met = 0, total = 0;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (shown[y][x] && clue[y][x] > 0) { total++; if (counts[y][x] === clue[y][x]) met++; }
+  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bw + "px" } }, g);
+  if (win && t >= 1.4) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.4, 1.7) } }, "Loop closed", h("small", {}, "every number met")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "the loop is still open")));
+  return { el: wrap, met, total };
+}
+
+page((state, t) => {
+  const level = LEVELS.includes(state) ? state : "normal";
+  let info = { met: 0, total: 0 };
+  return {
+    name: "Loopline",
+    level,
+    goal: "Draw one loop round the numbers",
+    timer: state === "loss" ? 0 : state === "win" ? 0.4 : 0.63,
+    board: (w, hh) => { const b = board(state, t, w, hh); info = b; return b.el; },
+    dock: () => state === "win" ? result(true, "Loop closed", "Every number met, 44 s left", "+188")
+      : state === "loss" ? result(false, "Out of time", "The loop is still open", "+58")
+      : undoReset([h("div", { class: "btn quiet", "data-counter": "" })]),
+    after: () => { const el = document.querySelector("[data-counter]"); if (el) el.textContent = `Met ${info.met} / ${info.total}`; },
+  };
+});
+
+})();</script>
+</body>
+</html>
