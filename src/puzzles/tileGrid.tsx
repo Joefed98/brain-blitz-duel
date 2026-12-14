@@ -26,6 +26,8 @@ import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
+import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { effectCue, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
 
 /** Stage 2 effects: a run becoming a word plays a chord that grows with it (3 letters to 7). */
@@ -40,6 +42,8 @@ import { overhaulReveal } from "@/lib/duel/wordOverhaul";
 import { HudPills } from "@/components/puzzles/HudPills";
 
 const GAP = 2;
+/** The oak tray's padding top and bottom together (the redesign; interlock.css's 6 px each side, border-box). */
+const OAK_PAD_Y = 12;
 const TRAY_TILE = 44; // eight per row at 360px, with no overlapping targets
 /**
  * Levels (D1, Joe 21 Nov 2026): a tray of more than 16 tiles (Hard's 19, Expert's 23) takes three rows of 40 px tiles,
@@ -217,6 +221,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   // A valid grid on Done: its words light up one after another (display only).
   useWordFinish(finished, () => {
+    // The redesign: on the puzzle frame the board's own finish lights the words one by one (useWordBoardFinish).
+    if (frameFinishes()) return;
     wordCue("tilegrid.finish");
     const words = runs.filter((run) => run.word.length >= 2);
     const gap = Math.min(240, 560 / Math.max(1, words.length - 1));
@@ -231,6 +237,32 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     // Stage 2: then the bonus counts up on the words pill.
     setTimeout(() => wordFx("countUp", document.querySelector('[data-hud-pills="tilegrid"] [data-hud-pill="words"]'), "tilegrid.bonus", { inGame: false }), Math.min(900, words.length * gap + 300));
     return playFinish(steps);
+  });
+
+  // The redesign (Joe's Word gallery, 14 Dec 2026): the words built are the frame's big figure, the tiles placed under
+  // it (Expert, whose words light only on Done: the tiles placed). The answer's own word count stays on the server.
+  const wordsBuilt = runs.filter((run) => run.word.length >= 3 && verdicts[run.word] === true).length;
+  useFrameFigure(
+    data
+      ? data.lightsOnDone && !finished
+        ? { label: "Placed", value: placedCount(cells), of: tileGridTiles(data), unit: "tiles" }
+        : { label: "Words", value: wordsBuilt, unit: "built", sub: `${placedCount(cells)} of ${tileGridTiles(data)} tiles placed` }
+      : null,
+  );
+  // The finish on the board: a win lights the finished crossword's words one by one (the squares no word uses fade
+  // back); at the buzzer the runs that aren't words and the tiles never placed are marked in the loss colour.
+  const latestRuns = useRef(runs);
+  latestRuns.current = runs;
+  const latestVerdicts = useRef(verdicts);
+  latestVerdicts.current = verdicts;
+  const cellEl = (cell: number) => boardSpace.current?.querySelector(`[data-tg-cell="${cell}"]`);
+  useWordBoardFinish({
+    win: () => latestRuns.current.filter((run) => run.word.length >= 2).map((run) => run.cells.map(cellEl)),
+    loss: () => {
+      const bad = latestRuns.current.filter((run) => run.word.length >= 3 && latestVerdicts.current[run.word] !== true).map((run) => run.cells.map(cellEl));
+      const left = Array.from(boardSpace.current?.parentElement?.querySelectorAll("[data-game-controls='tray'] [data-wa]") ?? []);
+      return left.length ? [...bad, left] : bad;
+    },
   });
 
   // Desktop keys: a letter selects (or deselects) the first tray tile with it, as tapping it does; Enter = Done.
@@ -354,6 +386,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       </div>
       <div ref={boardSpace} data-game-arena="board" data-word-first="" className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
       <div
+        data-tg-finished={finished ? "" : undefined}
         className="grid shrink-0 rounded-xl border-2 border-border bg-card p-1"
         style={{ gridTemplateColumns: `repeat(${tileGridSize(data)}, ${cellSize}px)`, gap: GAP }}
         aria-label={`${gameDisplayName("tilegrid")} board`}
@@ -394,7 +427,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       <div onClick={(event) => {
         if (selected === null || event.target !== event.currentTarget || placed.indexOf(selected) < 0) return;
         returnToTray(selected);
-      }} data-game-controls="tray" data-word-controls-first="" className="interlock-tray grid w-full shrink-0 grid-cols-8 justify-items-center" style={bigTray ? { height: trayRows * TRAY_TILE_BIG + (trayRows - 1) * TRAY_ROW_GAP, gridAutoRows: TRAY_TILE_BIG } : undefined}>
+      }} data-game-controls="tray" data-word-controls-first="" data-oak-tray="" className="interlock-tray grid w-full shrink-0 grid-cols-8 justify-items-center" style={bigTray ? { height: trayRows * TRAY_TILE_BIG + (trayRows - 1) * TRAY_ROW_GAP + OAK_PAD_Y, gridAutoRows: TRAY_TILE_BIG } : undefined}>
         {inTray.map((tile) => (
           <span
             key={tile}
