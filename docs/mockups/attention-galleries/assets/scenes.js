@@ -484,5 +484,92 @@
     },
   };
 
+  // ---------------------------------------------------------------- round 3: the win comes alive
+  // alive(ctx, t, p): drawn over a painted scene in world units once every difference is found. t is seconds since the
+  // scene woke, p how far its lights have come up (0 → 1). Everything is the scene's own light: lamps, fire, beams.
+  const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+  function twinkle(ctx, seed, n, yMax, t, p) {
+    const r = AG.rng(seed);
+    for (let i = 0; i < n; i++) {
+      const x = r() * 400, y = Y0 + r() * (yMax - Y0), ph = r() * 6, sp = 2 + r() * 3;
+      const a = p * (0.4 + 0.6 * (0.5 + 0.5 * Math.sin(t * sp + ph)));
+      sparkle(ctx, x, y, 2 + r() * 2.5, `rgba(255,245,220,${a.toFixed(3)})`);
+    }
+  }
+  HARBOUR.alive = function (ctx, t, p) {
+    const lx = 52, ly = 52;
+    // the lighthouse lamp flares, then its beam sweeps out over the sea and back across the town
+    light(ctx, lx, ly, 34 + 40 * p, "rgba(255,236,170,1)", p);
+    const ang = -0.55 + Math.sin(t * 1.6) * 0.5 + 0.35;
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = p;
+    ctx.translate(lx, ly); ctx.rotate(ang);
+    const bg = ctx.createLinearGradient(0, 0, 380, 0);
+    bg.addColorStop(0, "rgba(255,240,190,0.85)"); bg.addColorStop(0.5, "rgba(255,230,160,0.35)"); bg.addColorStop(1, "rgba(255,230,160,0)");
+    poly(ctx, [0, -3, 400, -46, 400, 46, 0, 3], bg);
+    ctx.restore();
+    // every window lights up warm, a beat apart; the pier lanterns flare and lay long gold reflections on the water
+    [[304, 118], [322, 110], [329, 110], [345, 102], [338, 104], [364, 106], [372, 106], [386, 100]].forEach(([x, y], i) => {
+      const a = ease(p * 2.2 - i * 0.12);
+      ctx.fillStyle = `rgba(255,236,170,${a})`; ctx.fillRect(x - 2, y - 2.5, 4, 5);
+      light(ctx, x, y, 16, "rgba(255,200,110,0.8)", a);
+    });
+    [[284, 172], [314, 168], [344, 164], [374, 160]].forEach(([x, y], i) => {
+      const a = ease(p * 2 - i * 0.15) * (0.85 + 0.15 * Math.sin(t * 7 + i));
+      light(ctx, x, y - 2, 30, "rgba(255,200,100,0.9)", a);
+      ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha = a * 0.55;
+      for (let k = 0; k < 7; k++) { ctx.fillStyle = "rgba(255,200,110,0.6)"; ctx.fillRect(x - 3 + Math.sin(t * 3 + k) * 2, y + 30 + k * 9, 6, 1.6); }
+      ctx.restore();
+    });
+    // the boat's cabin lamp and a shimmer that runs along the glitter path
+    light(ctx, 190, 150, 22, "rgba(255,200,120,0.9)", ease(p * 1.6 - 0.3));
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < 24; i++) { const y = 150 + ((i * 13 + t * 40) % 170); ctx.fillStyle = `rgba(255,220,160,${0.35 * p})`; ctx.fillRect(282 + Math.sin(i * 1.7) * (y - 140) * 0.3, y, 10, 1.4); }
+    ctx.restore();
+    twinkle(ctx, 41, 18, 70, t, p);
+  };
+  MARKET.alive = function (ctx, t, p) {
+    // the string lights chase along the wire, the lanterns sway and glow, the stalls' backs and the sign light up
+    const cols = ["#FFD27A", "#FF7A70", "#7AF0C8", "#FFD27A", "#C69BFF", "#FF7A70", "#FFD27A", "#7AF0C8", "#FFD27A", "#FF7A70", "#C69BFF", "#FFD27A"];
+    cols.forEach((c, i) => {
+      const u = (i + 0.5) / cols.length, x = -10 + u * 420;
+      const y = (1 - u) * (1 - u) * 28 + 2 * (1 - u) * u * 70 + u * u * 26 + 4;
+      const chase = 0.55 + 0.45 * Math.sin(t * 6 - i * 0.9);
+      light(ctx, x, y, 26, c, p * chase);
+      ell(ctx, x, y, 2.6, 3.4, `rgba(255,255,255,${0.5 * p * chase})`);
+    });
+    [[214, 92], [330, 92], [24, 66]].forEach(([x, y], i) => light(ctx, x + Math.sin(t * 2 + i) * 2, y, 60, "rgba(255,160,80,0.75)", ease(p * 1.8 - i * 0.2)));
+    [[70, 140], [190, 140], [310, 140]].forEach(([x, y], i) => light(ctx, x, y, 70, "rgba(255,210,140,0.5)", ease(p * 1.6 - 0.2 - i * 0.15)));
+    light(ctx, 300, 128, 26, "rgba(120,220,255,0.9)", ease(p * 1.5 - 0.4));
+    light(ctx, 76, 182, 6, "rgba(160,255,140,1)", p); light(ctx, 72, 182, 6, "rgba(160,255,140,1)", p); // the cat's eyes catch the light
+    // a little confetti of sparks over the street
+    const r = AG.rng(9);
+    for (let i = 0; i < 26; i++) { const x = r() * 400, y = 40 + ((r() * 160 + t * (30 + r() * 30)) % 180); sparkle(ctx, x, y, 2.4, `rgba(255,${200 + r() * 55},${150 + r() * 80},${0.8 * p})`); }
+  };
+  CAMP.alive = function (ctx, t, p) {
+    // the fire roars up, throwing sparks; the lantern and the tent glow; fireflies rise in a swarm; the owl's eyes shine
+    const fx = 232, fy = 196, h = 22 + 30 * ease(p) + Math.sin(t * 9) * 3;
+    [[fx, fy, 16, h, "rgba(255,90,30,0.95)"], [fx - 2, fy - 1, 10, h * 0.78, "rgba(255,170,50,0.95)"], [fx + 1, fy - 1, 6, h * 0.5, "rgba(255,245,190,1)"]].forEach(([x, y, w, hh, c]) => {
+      ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * 0.6 + Math.sin(t * 8) * 2, y - hh * 0.6, x + Math.sin(t * 5) * 3, y - hh);
+      ctx.quadraticCurveTo(x + w * 0.6, y - hh * 0.6, x + w, y); ctx.closePath(); ctx.fillStyle = c; ctx.globalAlpha = p; ctx.fill(); ctx.globalAlpha = 1;
+    });
+    light(ctx, fx, fy - 14, 140, "rgba(255,140,50,0.65)", p);
+    const r = AG.rng(13);
+    for (let i = 0; i < 22; i++) {
+      const life = (t * (0.6 + r() * 0.6) + r()) % 1, x = fx + (r() - 0.5) * 24 + Math.sin(life * 9 + i) * 10, y = fy - 20 - life * 150;
+      ell(ctx, x, y, 1.3, 1.3, `rgba(255,${180 + r() * 60},90,${(1 - life) * p})`);
+    }
+    light(ctx, 112.5, 114, 60, "rgba(255,210,110,0.8)", ease(p * 1.6 - 0.2));
+    light(ctx, 152, 176, 70, "rgba(255,200,110,0.8)", ease(p * 1.6 - 0.3));
+    light(ctx, 68.5, 90, 10, "rgba(255,220,90,1)", p); light(ctx, 75.5, 90, 10, "rgba(255,220,90,1)", p);
+    const q = AG.rng(17);
+    for (let i = 0; i < 34; i++) {
+      const bx = q() * 400, by = 60 + q() * 150, ph = q() * 6;
+      const x = bx + Math.sin(t * 1.3 + ph) * 14, y = by - ((t * 12 + ph * 10) % 40);
+      const a = p * (0.5 + 0.5 * Math.sin(t * 5 + ph));
+      ell(ctx, x, y, 1.4, 1.4, `rgba(232,255,138,${a})`); light(ctx, x, y, 12, "rgba(210,255,120,0.75)", a);
+    }
+    twinkle(ctx, 23, 16, 60, t, p);
+  };
+
   window.SCENES = { harbour: HARBOUR, market: MARKET, camp: CAMP, Y0, Y1 };
 })();
