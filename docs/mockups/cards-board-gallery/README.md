@@ -1,5 +1,9 @@
 # Cards & Board redesign gallery (mockups only, Dec 2026)
 
+**Signed off by Joe, 14 Dec 2026.** Build reference: Free Cell, Summit and Five Hands as shown in round 3
+(`screenshots/cards-board-gallery/round-3/`); Mahjong as shown in round 4 (`screenshots/cards-board-gallery/round-4/`:
+Normal fitted to the stack's real outline; Easy, Expert and the finishes as round 3).
+
 Open `index.html` in a browser (add `?size=375x667` or `?size=390x844`). Each game page shows today's live screen
 beside the redesign, then an in-world win and loss finish, each before RUN BANKED. Nothing under `src/` or
 `supabase/` changed.
