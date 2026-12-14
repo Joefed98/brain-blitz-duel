@@ -252,3 +252,39 @@
   .chain-real .chain-real-link { animation: none !important; }
   .chain-sweep span { animation: none; left: 22%; }
 }
+
+/* ---------------------------------------------------------------- Tenfall */
+/* The scoreboard (14 Dec 2026, Joe's gallery): "38 → 60" big on the plank, the targets' pegs beside it, in the plank's
+   fixed 56 px band (arcade-play-check's ABOVE_PX.tendrop). An overshoot turns the plank red with the 0 glowing white. */
+[data-polish="tendrop"] .td-hud-v3.td-score { justify-content: space-between; gap: 10px; padding: 0 12px; transition: background-color 120ms; }
+.td-score-board { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.td-score-num { font: 900 38px / 44px var(--jz-font); font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center; }
+[data-polish="tendrop"] .td-score .td-total { color: #fff4de; }
+.td-score-arrow { font: 900 24px / 1 var(--jz-font); color: rgb(255 244 222 / 0.55); }
+[data-polish="tendrop"] .td-score .td-score-target { color: #f7cf63; }
+[data-polish="tendrop"] .td-score .td-score-target[data-hit="1"] { color: #fff; text-shadow: 0 0 12px #f7cf63, 0 0 24px #f2b63c; }
+[data-polish="tendrop"] .td-score[data-near] .td-score-target { text-shadow: 0 0 10px rgb(247 207 99 / 0.7); }
+.td-score-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.td-score-side .td-pegs { display: flex; gap: 3px; }
+.td-score-side .td-peg { width: 9px; height: 9px; }
+.td-score-count { font: 700 11px / 13px var(--jz-font); color: rgb(255 244 222 / 0.78); white-space: nowrap; }
+/* The overshoot: the plank flashes red, the 0 glows white (three quick blinks in the reset's 24 ticks). */
+[data-polish="tendrop"] .td-score[data-flash="red"] { background: linear-gradient(180deg, #ff2e45, #b81a2e); animation: td-over 400ms steps(1, end) both; }
+[data-polish="tendrop"] .td-score[data-flash="red"] .td-total { color: #fff; text-shadow: 0 0 10px #fff, 0 0 24px #ffd0d8; animation: td-shake 240ms ease-out; }
+[data-polish="tendrop"] .td-score[data-flash="red"] .td-score-arrow,
+[data-polish="tendrop"] .td-score[data-flash="red"] .td-score-target { color: #ffe3e8; }
+@keyframes td-over { 0%, 50% { filter: none; } 25%, 75% { filter: brightness(1.35); } }
+.td-over-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: rgb(255 46 69 / 0.38);
+  box-shadow: inset 0 0 0 5px rgb(255 227 232 / 0.8);
+  animation: td-over-fade 400ms ease-out both;
+}
+@keyframes td-over-fade { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-polish="tendrop"] .td-score[data-flash="red"],
+  [data-polish="tendrop"] .td-score[data-flash="red"] .td-total { animation: none; }
+  .td-over-flash { animation: none; opacity: 0.6; }
+}

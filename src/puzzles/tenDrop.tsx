@@ -2,7 +2,7 @@ import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
-import { countUpText } from "@/lib/fx/kit";
+import { countUpText, gameFx } from "@/lib/fx/kit";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
 import { arcadeFeedback } from "@/lib/fx/arcade";
@@ -46,7 +46,6 @@ import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPo
 import { drawTenDropLive, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
 import "@/polish-layout/batch-w-tendrop.css";
 import "@/polish-layout/polish-nov3-number.css";
-import { HudPills } from "@/components/puzzles/HudPills";
 import { useGameKeys } from "@/lib/desktop";
 import { tenDropKeyTap } from "@/lib/gameFrame/stageKeys";
 
@@ -144,43 +143,26 @@ function Hud({ target, total, cleared, flash, targets = TD_TARGETS }: { target: 
     wasNear.current = near;
   }, [near]);
   return (
-    <div className="td-hud td-hud-v3" data-near={near ? "" : undefined}>
-      <HudPills
-        testId="tendrop"
-        className="td-pills"
-        items={[
-          {
-            id: "total",
-            label: "Total",
-            value: (
-              <span className="td-total" data-flash={flash === "red" ? "red" : undefined} aria-label={`Running total ${total}`}>
-                <span key={total} ref={totalRef} className="td-bump">{total}</span>
-              </span>
-            ),
-          },
-          {
-            id: "target",
-            label: "Target",
-            tone: "gold",
-            value: (
-              <span className="td-target" data-hit={flash === "gold" ? "1" : undefined} aria-label={`Target ${target}`}>
-                <span key={target} className="td-bump">{target}</span>
-              </span>
-            ),
-          },
-          {
-            id: "cleared",
-            label: (
-              <span className="td-pegs" aria-hidden="true">
-                {Array.from({ length: targets }, (_, i) => (
-                  <span key={i} className="td-peg" data-on={i < cleared ? "1" : undefined} data-new={i === cleared - 1 ? "1" : undefined} />
-                ))}
-              </span>
-            ),
-            value: <span aria-label={`Targets cleared ${cleared} of ${targets}`}>{cleared}/{targets}</span>,
-          },
-        ]}
-      />
+    <div className="td-hud td-hud-v3 td-score" data-near={near ? "" : undefined} data-flash={flash || undefined}>
+      {/* The Speed redesign (14 Dec 2026, Joe's gallery): one big scoreboard, the running total → the target, in the
+          plank's fixed 56 px band; an overshoot flashes the 0 red, a hit lights the target gold. */}
+      <span className="td-score-board" role="group" aria-label={`Running total ${total}, target ${target}`}>
+        <span className="td-total td-score-num" data-flash={flash === "red" ? "red" : undefined}>
+          <span key={total} ref={totalRef} className="td-bump">{total}</span>
+        </span>
+        <span className="td-score-arrow" aria-hidden="true">→</span>
+        <span className="td-target td-score-num td-score-target" data-hit={flash === "gold" ? "1" : undefined}>
+          <span key={target} className="td-bump">{target}</span>
+        </span>
+      </span>
+      <span className="td-score-side" aria-label={`Targets cleared ${cleared} of ${targets}`}>
+        <span className="td-pegs" aria-hidden="true">
+          {Array.from({ length: targets }, (_, i) => (
+            <span key={i} className="td-peg" data-on={i < cleared ? "1" : undefined} data-new={i === cleared - 1 ? "1" : undefined} />
+          ))}
+        </span>
+        <span className="td-score-count" aria-hidden="true">Target {Math.min(cleared + 1, targets)} of {targets}</span>
+      </span>
     </div>
   );
 }
@@ -248,6 +230,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   useGameKeys((kind, key) => { const tap = tenDropKeyTap(key, state.current.tiles); if (tap && kind === "down" && !locked && !submitted.current && !tenDropGame.isOver(state.current)) pending.current.push(tap); return tap !== null || ["1", "2", "3", "4"].includes(key); });
   const [hud, setHud] = useState({ target: 0, total: 0, cleared: 0, tick: 0, flash: "" as "" | "red" | "gold" });
   const [dev, setDev] = useState<string | null>(null);
+  // Overshoots so far: each one flashes the board red once (the Speed redesign's overshoot).
+  const [overs, setOvers] = useState(0);
   useNoTouchScroll(wrap);
 
   const lockedRef = useRef(locked);
@@ -322,6 +306,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const s = state.current;
       if (s.cleared > seenCleared) {
         seenCleared = s.cleared;
+        // The Speed redesign: every target hit, the board's particles.
+        if (s.cleared >= tdTargetsOf(s)) gameFx("win", board.current, { silent: true });
         // The Speed overhaul (15 Nov 2026): total and target collide in a "TEN!" burst (the renderer's pop).
         soundCue("tendrop.tenBurst");
       }
@@ -334,6 +320,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         seenResets = s.resets;
         // The total shatters to 0.
         soundCue("tendrop.shatter");
+        // The Speed redesign: the overshoot's small shake on the scoreboard (calm under reduced motion).
+        gameFx("wrong", wrap.current?.querySelector(".td-score"), { silent: true });
+        setOvers(s.resets);
       }
       if (s.refused > seenRefused) {
         seenRefused = s.refused;
@@ -443,6 +432,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       >
         <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
         <TenBurst cleared={hud.cleared} />
+        {overs > 0 && hud.flash === "red" ? <div key={overs} data-td-over="" className="td-over-flash" aria-hidden="true" /> : null}
       </div>
       </ArcadeArenaSlot>
       {tally ? (

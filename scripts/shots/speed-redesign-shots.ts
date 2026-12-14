@@ -13,6 +13,7 @@ import type { Browser, Page } from "playwright";
 
 import { chainBoardIndex, chainRequiredAt, chainRules, chainTapVerdict, replayChain } from "../../src/lib/duel/chain";
 import { generatePuzzle } from "../../src/lib/duel/generate.server";
+import { driver as tendropDriver } from "./drivers/tendrop";
 import { withSeededRandom } from "../../src/lib/duel/random";
 import { splitPuzzle } from "../../src/lib/duel/secrets";
 import { startSafeAreaServer } from "../safe-area-server";
@@ -219,9 +220,9 @@ const chainScenes: Scene[] = [
     puzzle: dealt("chain", "normal"),
     act: async (page: Page, full: Full) => {
       await roundLive(page);
-      // Up to the reversal (link 21 on Normal), caught mid-sweep.
-      await playChain(page, chainPath(full), 21);
-      await page.waitForTimeout(AFTER ? 420 : 300);
+      // Up to the reversal (after link 20 on Normal), caught mid-sweep.
+      await playChain(page, chainPath(full), 20);
+      await page.waitForTimeout(80);
     },
   },
   {
@@ -240,13 +241,75 @@ const chainScenes: Scene[] = [
       await roundLive(page);
       const path = chainPath(full);
       await playChain(page, path, 8);
+      // Easy forgives one wrong tap (its spare link): the second breaks the chain.
       await pressCharm(page, chainWrong(full, path, 8));
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(250);
+      await pressCharm(page, chainWrong(full, path, 8));
+      await page.waitForTimeout(450);
     },
   },
 ];
 
-export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes };
+// ---------------------------------------------------------------- Tenfall
+/** Taps the lowest tile on the board until the total goes past the target (a reset), through the arcade probe. */
+async function tenfallOvershoot(page: Page) {
+  await page.evaluate(() => {
+    (window as unknown as { __arcadeProbe?: (s: object) => void; __tdState?: object }).__arcadeProbe = (s: object) => {
+      (window as unknown as { __tdState?: object }).__tdState = s;
+    };
+  });
+  const board = page.locator("[data-game-stage] [data-play-area]").first();
+  for (let i = 0; i < 80; i++) {
+    const s = await page.evaluate(() => (window as unknown as { __tdState?: { resets: number; tiles: { col: number; y: number }[] } }).__tdState);
+    if (s && s.resets > 0) return;
+    const t = s?.tiles.filter((x) => x.y > 20 * 256).sort((a, b) => b.y - a.y)[0];
+    const box = await board.boundingBox();
+    if (t && box) await page.mouse.click(box.x + ((t.col + 0.5) / 4) * box.width, box.y + (Math.min(t.y / 256 + 24, 500) / 520) * box.height);
+    await page.waitForTimeout(t ? 140 : 60);
+  }
+}
+const tenfallScenes: Scene[] = [
+  ...(["easy", "expert"] as const).map((level) => ({
+    name: level,
+    puzzle: dealt("tendrop", level),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      await tendropDriver.partial!({ page, puzzle: full } as never).catch(() => undefined);
+      await page.waitForTimeout(300);
+    },
+  })),
+  {
+    name: "overshoot",
+    puzzle: dealt("tendrop", "normal"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await tenfallOvershoot(page);
+      await page.waitForTimeout(90);
+    },
+  },
+  {
+    name: "win",
+    puzzle: dealt("tendrop", "normal"),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      await tendropDriver.solve!({ page, puzzle: full } as never);
+      await page.waitForTimeout(350);
+    },
+  },
+  {
+    name: "loss",
+    puzzle: dealt("tendrop", "normal"),
+    act: async (page: Page, full: Full) => {
+      await roundLive(page);
+      await tendropDriver.partial!({ page, puzzle: full } as never).catch(() => undefined);
+      // The buzzer at 90 s: the targets' tally.
+      await page.locator("[data-finish-targets]").waitFor({ timeout: 100_000 });
+      await page.waitForTimeout(700);
+    },
+  },
+];
+
+export const SCENES: Record<string, Scene[]> = { reaction: flashScenes, numhunt: ascendScenes, chain: chainScenes, tendrop: tenfallScenes };
 
 const GAMES = named.length ? named : Object.keys(SCENES);
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-speed-shots-${TAG}`, buildId: `speed-shots-${TAG}` });
