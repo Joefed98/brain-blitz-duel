@@ -11,7 +11,7 @@ import { Shuffle } from "lucide-react";
 import { shuffleLetterOrder } from "./letterShuffle";
 import { playFinish, useWordFinish, wordCue, WORD_FINISH_SCORE, type FinishStep } from "./wordFinish";
 import { FinishWordWall, useFamilyFinish } from "./familyFinish";
-import { comboWindow, effectCue, flyFrom, stepCue, wordFx } from "./wordFx";
+import { comboWindow, effectCue, flyFrom, stagger, stepCue, wordFx } from "./wordFx";
 import { cueHasFile } from "@/lib/sound";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
 import { useStageState } from "@/lib/duel/stageState";
@@ -184,7 +184,9 @@ export function WordsmithPuzzle({
         const after = nucleusAfter(letters, [...playedRef.current, verdict.word]);
         const ring = ringRef.current;
         if (!before.recharged && after.recharged) {
-          wordFx("match", ring?.querySelector(".wordsmith-ring"), "wordsmith.recharge");
+          // Every disc pops back to full, one after another round the ring (never the kit's "match": it fades its target).
+          effectCue("wordsmith.recharge");
+          stagger(letters.length, 45, (i) => wordFx("tap", ring?.querySelector(`[data-wordsmith-tile="${i}"] .wordsmith-ring-letter`), null));
         } else {
           after.charges.forEach((left, i) => {
             if (left === 0 && (before.charges[i] ?? 0) > 0) wordFx("drop", ring?.querySelector(`[data-wordsmith-tile="${i}"] .wordsmith-ring-letter`), "wordsmith.dark");
