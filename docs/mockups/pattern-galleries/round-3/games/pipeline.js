@@ -1,4 +1,5 @@
-/* Pattern galleries round 2: Pipeline. Today's game (connect every pipe to the red valve; every tile joins the
+/* Pattern galleries round 3: Pipeline (round 2's, with a small valve beside the pipe and in-world finishes).
+   Round 2: Pipeline. Today's game (connect every pipe to the red valve; every tile joins the
    network) with today's grey steel pipes and fittings, lit as real metal, and round 1's water: a glowing core that
    flows outward from the valve through every pipe joined. Boards are illustrative, not proved by the game's solver. */
 (function () {
@@ -169,21 +170,83 @@
     return { under, over };
   }
 
-  function valve(api, cell, spin, anims) {
-    const c = cell / 2, R = cell * 0.31;
-    const g = S("g", { class: "svgfx" });
-    g.append(S("circle", { cx: c, cy: c, r: R + cell * 0.05, fill: "#ff3b3b", opacity: 0.45, filter: api.ref("bloom") }));
+  /* The valve: a small red handwheel on a stem in a corner of the source tile (the one corner its pipes never cross),
+     with a red ring round the source's fitting, so the pipes under it always read. */
+  function valve(api, cell, conn, spin, anims) {
+    const c = cell / 2, R = cell * 0.155;
+    // The corner furthest from the openings (ties: top right).
+    const corners = [[1, -1], [-1, -1], [1, 1], [-1, 1]];
+    const score = ([sx, sy]) => conn.filter((d) => (d === "E" && sx > 0) || (d === "W" && sx < 0) || (d === "S" && sy > 0) || (d === "N" && sy < 0)).length;
+    const [sx, sy] = corners.slice().sort((a, b) => score(a) - score(b))[0];
+    const vx = c + sx * cell * 0.3, vy = c + sy * cell * 0.3;
+    const g = S("g");
+    // The source's fitting ringed red.
+    g.append(S("circle", { cx: c, cy: c, r: cell * 0.27 * 0.82 + cell * 0.02, fill: "none", stroke: "#ff3b3b", "stroke-width": Math.max(1.5, cell * 0.035), opacity: 0.9, filter: api.ref("cap") }));
+    // The stem from the fitting to the wheel's hub.
+    g.append(S("line", { x1: c + sx * cell * 0.17, y1: c + sy * cell * 0.17, x2: vx, y2: vy, stroke: "#2b3038", "stroke-width": cell * 0.07, "stroke-linecap": "round" }));
+    g.append(S("line", { x1: c + sx * cell * 0.17, y1: c + sy * cell * 0.17, x2: vx, y2: vy, stroke: "#b9c0cb", "stroke-width": cell * 0.03, "stroke-linecap": "round" }));
+    const w = S("g", { class: "svgfx", filter: api.ref("drop") });
+    w.append(S("circle", { cx: vx, cy: vy, r: R + cell * 0.03, fill: "#ff3b3b", opacity: 0.35, filter: api.ref("bloom") }));
     for (let k = 0; k < 4; k++) {
       const a = (k * Math.PI) / 2 + Math.PI / 4;
-      g.append(S("line", { x1: c, y1: c, x2: c + Math.cos(a) * R, y2: c + Math.sin(a) * R, stroke: "#b5121e", "stroke-width": cell * 0.07, "stroke-linecap": "round" }));
-      g.append(S("line", { x1: c, y1: c, x2: c + Math.cos(a) * R, y2: c + Math.sin(a) * R, stroke: "#ff8a8a", "stroke-width": cell * 0.025, "stroke-linecap": "round", transform: at(-0.6, -0.8) }));
+      w.append(S("line", { x1: vx, y1: vy, x2: vx + Math.cos(a) * R, y2: vy + Math.sin(a) * R, stroke: "#b5121e", "stroke-width": cell * 0.04, "stroke-linecap": "round" }));
     }
-    g.append(S("circle", { cx: c, cy: c, r: R, fill: "none", stroke: api.ref("wheel"), "stroke-width": cell * 0.085 }));
-    g.append(S("circle", { cx: c, cy: c, r: R, fill: "none", stroke: "#ffd1d1", "stroke-width": cell * 0.02, "stroke-dasharray": `${R * 1.6} ${R * 10}`, transform: `rotate(200 ${c} ${c})`, opacity: 0.8 }));
-    g.append(S("circle", { cx: c, cy: c, r: cell * 0.1, fill: api.ref("wheel"), stroke: "#5a0810", "stroke-width": 1 }));
-    g.append(S("circle", { cx: c - cell * 0.03, cy: c - cell * 0.03, r: cell * 0.03, fill: "#fff", opacity: 0.85 }));
-    if (spin) anims.push(() => g.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 4000, iterations: Infinity }));
+    w.append(S("circle", { cx: vx, cy: vy, r: R, fill: "none", stroke: api.ref("wheel"), "stroke-width": cell * 0.05 }));
+    w.append(S("circle", { cx: vx, cy: vy, r: R, fill: "none", stroke: "#ffd1d1", "stroke-width": cell * 0.012, "stroke-dasharray": `${R * 1.6} ${R * 10}`, transform: `rotate(200 ${vx} ${vy})`, opacity: 0.8 }));
+    w.append(S("circle", { cx: vx, cy: vy, r: cell * 0.05, fill: api.ref("wheel"), stroke: "#5a0810", "stroke-width": 0.8 }));
+    g.append(w);
+    // The finish opens it: a quarter-and-a-bit turn before the water starts.
+    if (spin) anims.push(() => w.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(160deg)", offset: 0.06 }, { transform: "rotate(160deg)" }], { duration: 4000, iterations: Infinity, easing: "ease-out" }));
     return g;
+  }
+
+  const LOOP = { duration: 4000, iterations: Infinity };
+  /* The water of the finish, advancing: in each joined tile it runs in along the arm it came from, through the fitting,
+     then out along every other arm (each arm from t to t + h of the 4 s loop); once an arm is full, bright pulses run
+     along it in the direction of the flow. Returns { under, over, ends } (ends: when each opening fills). */
+  function waterFlow(api, cell, conn, from, tIn, h, anims) {
+    const c = cell / 2, tw = cell * 0.27;
+    const under = S("g"), over = S("g"), ends = {};
+    const fade = (el, a, b, to = 1) => { el.style.opacity = 0; anims.push(() => el.animate([{ opacity: 0 }, { opacity: 0, offset: a }, { opacity: to, offset: b }, { opacity: to }], LOOP)); };
+    const tMid = from ? tIn : tIn - h;
+    for (const d of conn) {
+      const horiz = d === "E" || d === "W";
+      const end = { N: [c, 0], S: [c, cell], E: [cell, c], W: [0, c] }[d];
+      const inArm = d === from;
+      const [a, b] = inArm ? [tIn - h, tIn] : [tMid, tMid + h];
+      ends[d] = b;
+      // In the flow's direction: an entry arm from the edge to the centre, an exit from the centre out.
+      const [x1, y1, x2, y2] = inArm ? [end[0], end[1], c, c] : [c, c, end[0], end[1]];
+      const L = c + 1;
+      // (The animated group holds the filtered line: an animated child inside a filtered group paints black in Chrome.)
+      const gw2 = tw * 1.5, gx = Math.min(x1, x2) - gw2 / 2, gy = Math.min(y1, y2) - gw2 / 2;
+      const glow = S("g", {}, S("rect", { x: gx, y: gy, width: Math.abs(x2 - x1) + gw2, height: Math.abs(y2 - y1) + gw2, rx: gw2 / 2, fill: "#1fa8ff", filter: api.ref("bloom") }));
+      fade(glow, a, b, 0.6); under.append(glow);
+      const x = horiz ? (d === "E" ? c : 0) : c - tw / 2, y = horiz ? c - tw / 2 : (d === "S" ? c : 0);
+      const w = horiz ? c : tw, hh = horiz ? tw : c;
+      const tint = S("g");
+      tint.append(S("rect", { x, y, width: w, height: hh, fill: "#2aa8ff", opacity: 0.34, "mix-blend-mode": "color" }));
+      tint.append(S("rect", { x, y, width: w, height: hh, fill: api.ref(horiz ? "sheenH" : "sheenV") }));
+      tint.append(S("line", { x1, y1, x2, y2, stroke: "#0b3d63", "stroke-width": tw * 0.3 + 2 }));
+      fade(tint, a, b); over.append(tint);
+      // The water front: the lit channel drawn along the arm as it fills.
+      for (const [stroke, sw, op, f] of [["#7fe9ff", tw * 0.3, 1, true], ["#e8fcff", tw * 0.09, 0.8, false]]) {
+        const ln = S("line", { x1, y1, x2, y2, stroke, "stroke-width": sw, opacity: op, "stroke-dasharray": `${L} ${L}`, "stroke-dashoffset": L, filter: f ? api.ref("water") : null });
+        anims.push(() => ln.animate([{ strokeDashoffset: L + "px" }, { strokeDashoffset: L + "px", offset: a }, { strokeDashoffset: "0px", offset: b }, { strokeDashoffset: "0px" }], LOOP));
+        over.append(ln);
+      }
+      // The flow: pulses running along the full arm.
+      const per = cell * 0.25;
+      const pulse = S("line", { x1, y1, x2, y2, stroke: "#ffffff", "stroke-width": tw * 0.16, "stroke-linecap": "round", "stroke-dasharray": `${per * 0.3} ${per * 0.7}` });
+      anims.push(() => pulse.animate([{ strokeDashoffset: "0px" }, { strokeDashoffset: -per * 12 + "px" }], { ...LOOP, easing: "linear" }));
+      const pw = S("g", {}, pulse);
+      fade(pw, b, Math.min(0.985, b + 0.03), 0.75);
+      over.append(pw);
+    }
+    const dot = S("circle", { cx: c, cy: c, r: tw * 0.82 * 0.45, fill: "#7fe9ff", filter: api.ref("water") });
+    fade(dot, tMid - 0.01, tMid + 0.01);
+    over.append(dot);
+    return { under, over, ends };
   }
 
   function plBoard(L, cell, rim, state) {
@@ -208,50 +271,65 @@
     const glowLayer = S("g"), wetLayer = S("g"), pipeLayer = S("g"), topLayer = S("g");
     b.append(glowLayer, pipeLayer, wetLayer, topLayer);
     const maxD = Math.max(1, ...[...view.joined.values()].map((j) => j.depth));
+    const finish = state === "win" || state === "loss";
+    // The finish's pace: the water reaches depth k at T(k); each arm takes h of the loop.
+    const span = state === "win" ? 0.6 : 0.45, T = (k) => 0.06 + span * (k / maxD), h = span / maxD / 2;
+    const endAt = new Map();
     for (const [k, conn] of view.tiles) {
       const [x, y] = k.split(",").map(Number);
       const j = view.joined.get(k);
-      pipeLayer.append(S("g", { transform: at(x * cell, y * cell) }, pipes(api, cell, conn, !!j)));
+      pipeLayer.append(S("g", { transform: at(x * cell, y * cell) }, pipes(api, cell, conn, !!j && !finish)));
       if (!j) continue;
-      const wt = water(api, cell, conn, state === "win");
-      const gw = S("g", { transform: at(x * cell, y * cell) }, wt.under), w = S("g", { transform: at(x * cell, y * cell) }, wt.over);
-      if (state === "win" || state === "loss") {
-        // The finish: the water spreads out from the valve, a ring of tiles at a time.
-        const t0 = 0.04 + 0.5 * (j.depth / maxD);
-        for (const el2 of [gw, w]) anims.push(() => el2.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: t0 }, { opacity: 1, offset: Math.min(0.97, t0 + 0.05) }, { opacity: 1, offset: 1 }],
-          { duration: 4000, iterations: Infinity }));
-      }
-      glowLayer.append(gw);
-      wetLayer.append(w);
+      const wt = finish ? waterFlow(api, cell, conn, j.from, j.from ? T(j.depth) : T(0) + h, h, anims) : water(api, cell, conn, false);
+      if (finish) endAt.set(k, wt.ends);
+      glowLayer.append(S("g", { transform: at(x * cell, y * cell) }, wt.under));
+      wetLayer.append(S("g", { transform: at(x * cell, y * cell) }, wt.over));
     }
-    // Open ends: today's red caps, lit.
+    // Open ends: today's red caps, lit. In the loss the water stops there and drips out.
     for (const [x, y, d] of view.open) {
       const c = cell / 2, end = { N: [c, cell * 0.06], S: [c, cell * 0.94], E: [cell * 0.94, c], W: [cell * 0.06, c] }[d];
       const cap = S("g", { transform: at(x * cell, y * cell) });
-      cap.append(S("circle", { cx: end[0], cy: end[1], r: cell * 0.085, fill: "#ff3b4e", filter: api.ref("cap") }));
-      cap.append(S("circle", { cx: end[0] - cell * 0.02, cy: end[1] - cell * 0.025, r: cell * 0.03, fill: "#ffd6da" }));
       if (state === "loss") {
-        cap.style.opacity = 0;
-        anims.push(() => cap.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1, offset: 0.6 }, { opacity: 1, offset: 1 }], { duration: 4000, iterations: Infinity }));
-        // The flow stops at the break: drips fall from the open end and pool.
-        for (let k2 = 0; k2 < 2; k2++) {
-          const drop = S("ellipse", { cx: end[0], cy: end[1] + cell * 0.08, rx: cell * 0.035, ry: cell * 0.05, fill: "#4fdcff", filter: api.ref("water") });
-          anims.push(() => drop.animate([{ transform: "translateY(0)", opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translateY(${cell * 0.28}px)`, opacity: 0.9, offset: 0.8 }, { transform: `translateY(${cell * 0.28}px)`, opacity: 0 }],
-            { duration: 1200, delay: k2 * 600, iterations: Infinity }));
-          cap.append(drop);
+        const t = Math.min(0.9, endAt.get(x + "," + y)?.[d] ?? 0.5);
+        // Drips: three fall from the open end after the water reaches it, and a puddle spreads under it.
+        const [ox, oy] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[d];
+        // Water spills out of the open end and falls (down the screen), pooling on the plate below it.
+        const px = end[0] + ox * cell * 0.05, py = end[1] + (oy > 0 ? -cell * 0.02 : cell * 0.04);
+        const fx = ox * cell * 0.06, fy = cell * (oy > 0 ? 0.2 : 0.3);
+        const pool = S("ellipse", { cx: px + fx, cy: py + fy + cell * 0.03, rx: cell * 0.22, ry: cell * 0.075, fill: "#3fc8ff", opacity: 0, filter: api.ref("water") });
+        anims.push(() => pool.animate([{ opacity: 0, transform: "scale(0.2)" }, { opacity: 0, transform: "scale(0.2)", offset: t + 0.04 }, { opacity: 0.8, transform: "scale(1)", offset: Math.min(0.99, t + 0.3) }, { opacity: 0.8, transform: "scale(1)" }], LOOP));
+        pool.setAttribute("class", "svgfx");
+        cap.append(pool);
+        const kf = [{ opacity: 0, transform: "translate(0px, 0px)" }];
+        for (let i = 0; i < 3; i++) {
+          const s0 = t + 0.02 + i * 0.12;
+          if (s0 + 0.1 > 0.99) break;
+          kf.push({ opacity: 0, transform: "translate(0px, 0px)", offset: s0 }, { opacity: 1, transform: "translate(0px, 0px)", offset: s0 + 0.015 },
+            { opacity: 0.9, transform: `translate(${fx}px, ${fy}px)`, offset: s0 + 0.08 }, { opacity: 0, transform: `translate(${fx}px, ${fy}px)`, offset: s0 + 0.1 });
         }
+        kf.push({ opacity: 0, transform: "translate(0px, 0px)" });
+        const drop = S("ellipse", { cx: px, cy: py, rx: cell * 0.055, ry: cell * 0.075, fill: "#6fe2ff", opacity: 0, filter: api.ref("water") });
+        anims.push(() => drop.animate(kf, LOOP));
+        cap.append(drop);
+        const lit = S("g");
+        lit.style.opacity = 0;
+        anims.push(() => lit.animate([{ opacity: 0 }, { opacity: 0, offset: t }, { opacity: 1, offset: t + 0.02 }, { opacity: 1 }], LOOP));
+        lit.append(S("circle", { cx: end[0], cy: end[1], r: cell * 0.085, fill: "#ff3b4e", filter: api.ref("cap") }));
+        lit.append(S("circle", { cx: end[0] - cell * 0.02, cy: end[1] - cell * 0.025, r: cell * 0.03, fill: "#ffd6da" }));
+        cap.prepend(lit);
+      } else {
+        cap.append(S("circle", { cx: end[0], cy: end[1], r: cell * 0.085, fill: "#ff3b4e", filter: api.ref("cap") }));
+        cap.append(S("circle", { cx: end[0] - cell * 0.02, cy: end[1] - cell * 0.025, r: cell * 0.03, fill: "#ffd6da" }));
       }
       topLayer.append(cap);
     }
-    // The valve sits on its tile's fitting.
+    // The valve beside the source's fitting.
     const [sx, sy] = net.src;
-    topLayer.append(S("g", { transform: at(sx * cell, sy * cell) }, valve(api, cell, state === "win", anims)));
+    topLayer.append(S("g", { transform: at(sx * cell, sy * cell) }, valve(api, cell, view.tiles.get(sx + "," + sy), finish, anims)));
     const el = H("div", "");
     el.style.width = W + rim * 2 + "px"; el.style.height = Hh + rim * 2 + "px"; el.style.position = "relative";
     el.append(root);
     requestAnimationFrame(() => anims.forEach((f) => f()));
-    const dry = L.cols * L.rows - view.joined.size;
-    el.dataset.dry = dry;
     return el;
   }
 
@@ -268,12 +346,13 @@
   GAMES.pipeline = {
     name: "Pipeline", endLevel: "expert",
     text: {
-      joe: "the best of the eight, but the new pipes look a little cartoony next to today's. Iterate: more real metal (today's grey steel and fittings, lit), keep the water flow finish.",
-      pick: `<b>Round 2:</b> today's game exactly (the red valve on the board, every pipe joined to it, today's 5×5, 7×7 and 8×11) with today's pieces made real: dark plates lit from above, grey steel runs shaded as cylinders, a turned collar where each run meets the next tile and a round coupler with a bore in the middle (today's joint). Joined pipes stay steel: tinted blue with a cool sheen and a narrow lit water channel inside, a soft glow behind (as today); open ends keep today's red caps. The finish is round 1's: the water spreads from the valve through every pipe. Presentation only.`,
+      joe: "the big red valve wheel covers too much of the pipe under it. Make it smaller or set it beside the pipe so the pipe's shape always reads. Win: water visibly flows along the whole route; loss: the flow stops at the break, no text.",
+      pick: `<b>Round 3:</b> round 2's steel pipes and plates, with the valve made small and set beside the pipe: a little red handwheel on a stem in the source tile's free corner, and a red ring round the source's fitting, so every pipe's shape reads, the source's too. The finishes are in the pipes, no words: on a win the valve turns and the water runs out from the source along every arm, tile by tile, to the last ends of the network, then pulses flow through the whole of it; on a loss the water runs as far as the breaks and stops there, the red caps light and it drips out and pools. Presentation only.`,
       stamp: false,
-      notes: { easy: "5×5, par 17 turns (today's)", normal: "7×7, par 50", expert: "8×11, par 110: the board fills the width at both sizes",
-        win: "The valve turns; water spreads out ring by ring through every pipe", loss: "Time: the water stops at the open ends, red caps light and it drips" },
+      notes: { easy: "5×5, par 17 turns (today's)", normal: "7×7, par 50", expert: "8×11, par 110: the board fills the width",
+        win: "The valve turns, the water runs from the source to every end, then flows", loss: "Time: the water runs to the breaks, stops and drips there" },
     },
+    frames: { win: [0.03, 0.2, 0.4, 0.85], loss: [0.03, 0.25, 0.58, 0.9] },
     build(level, state, size) {
       const L = PL[level];
       const f = fit(size.W, size.H, L.cols, L.rows);
@@ -284,12 +363,6 @@
         time: state === "win" ? 9 : state === "loss" ? 0 : L.time, total: 75,
         board: (cell) => (el = plBoard(L, cell, f.rim, state)),
         dock: (dock) => { const row = buttons(dock, ["↶ Undo", "Reset"]); row.querySelectorAll(".btn").forEach((b) => (b.style.height = f.bh + "px")); },
-        juice: state === "win" ? { kind: "win", text: "All flowing", x: (c, b) => parseFloat(b.style.width) / 2, y: (c, b) => parseFloat(b.style.height) / 2, delay: "0.3s" }
-          : state === "loss" ? { kind: "loss", text: "Time", still: true, x: (c, b) => parseFloat(b.style.width) / 2, y: (c, b) => parseFloat(b.style.height) / 2 } : null,
-        after: (phone, board) => {
-      { const j = board.querySelector(".juice"); if (j) Object.assign(j.style, { background: "rgb(6 8 14 / 0.82)", padding: "6px 14px", borderRadius: "999px", boxShadow: "0 0 0 1px rgb(255 255 255 / 0.12)" }); }
-          if (state === "loss") { const j = board.querySelector(".juice"); if (j) j.textContent = `Time · ${board.dataset.dry} dry`; }
-        },
       };
     },
   };

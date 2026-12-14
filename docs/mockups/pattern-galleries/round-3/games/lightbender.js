@@ -1,4 +1,5 @@
-/* Pattern galleries round 2: Lightbender. Today's game upgraded: the same 10×10 purple board with brick walls, silver
+/* Pattern galleries round 3: Lightbender (round 2's board; round 3: the win lights the six gems in turn, the loss shows
+   the beam's end in the world, no pills). Round 2: Lightbender. Today's game upgraded: the same 10×10 purple board with brick walls, silver
    gems, bombs and the emitter on the left; the same mirror / splitter picker, FIRE and shots left. New: lit tiles and
    bricks with depth, gems that light when the beam passes through them, a brighter beam (a white core in a crisp cyan
    glow, drawn live through the mirrors placed), and the "Beam ends here" loss. Mockup only: boards are illustrative,
@@ -82,6 +83,26 @@
     return { pts, visited, end: "loop", at: [x, y] };
   }
 
+  /* How far along the beam (0..1 of its length) each square's centre lies, for squares on the beam (else -1). */
+  function along(tr, cells) {
+    const segs = [];
+    let total = 0;
+    for (let k = 1; k < tr.pts.length; k++) {
+      const a = tr.pts[k - 1], b = tr.pts[k], len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+      segs.push([a, b, total, len]); total += len;
+    }
+    return cells.map(([x, y]) => {
+      for (const [a, b, at0, len] of segs) {
+        const onX = a[1] === b[1] && y === a[1] && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0]);
+        const onY = a[0] === b[0] && x === a[0] && y >= Math.min(a[1], b[1]) && y <= Math.max(a[1], b[1]);
+        if (onX || onY) return (at0 + Math.abs(x - a[0]) + Math.abs(y - a[1])) / total;
+      }
+      return -1;
+    });
+  }
+  // The finishes' timing (fractions of the 4 s loop): the beam draws out from B0 to B1 (the loss's shorter beam to LB1).
+  const B0 = 0.04, B1 = 0.6, LB1 = 0.34;
+
   const L = {
     easy: { ...level(5, 3), placed: 1, time: 52, shots: 5, mirrorsLeft: 7 },
     normal: { ...level(41, 4), placed: 2, time: 44, shots: 3, mirrorsLeft: 11 },
@@ -100,6 +121,12 @@
     tries.sort((a, b) => a.rank - b.rank);
     d.loss = tries.length ? tries[0].ms : d.mirrors.slice(0, -1);
   })();
+
+  // The win's frames: the first gem lit, then the third, the fifth, and all six (the Expert route passes all six).
+  const WIN_GEMS = along(trace(L.expert, L.expert.mirrors), L.expert.gems).sort((a, b) => a - b);
+  if (WIN_GEMS.some((f) => f < 0)) console.warn("lightbender: the Expert route misses a gem");
+  const lightAt = (f) => B0 + f * (B1 - B0);
+  const WIN_FRAMES = [lightAt(WIN_GEMS[0]) + 0.02, lightAt(WIN_GEMS[2]) + 0.02, lightAt(WIN_GEMS[4]) + 0.02, 0.8].map((f) => Math.round(f * 1000) / 1000);
 
   function board(d, cell, state) {
     const rim = 8, W = N * cell, Hh = N * cell;
@@ -130,9 +157,11 @@
     // Tiles: today's purple squares, raised a little and lit from the top; the squares on the beam glow faintly.
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const c = x + "," + y, g = 1.2;
-      b.append(S("rect", { x: x * cell + g, y: y * cell + g, width: cell - 2 * g, height: cell - 2 * g, rx: cell * 0.1, fill: api.ref(onBeam.has(c) && state !== "loss" ? "tileLit" : "tile") }));
+      b.append(S("rect", { x: x * cell + g, y: y * cell + g, width: cell - 2 * g, height: cell - 2 * g, rx: cell * 0.1, fill: api.ref(onBeam.has(c) && state !== "loss" && state !== "win" ? "tileLit" : "tile") }));
       b.append(S("rect", { x: x * cell + g + 1, y: y * cell + g, width: cell - 2 * g - 2, height: 1.2, rx: 0.6, fill: "#fff", opacity: 0.18 }));
     }
+    const tilesLit = S("g");
+    b.append(tilesLit);
     // Brick walls: each square a stack of lit bricks with mortar, a cap on top and a shadow at the foot.
     for (const c of d.bricks) {
       const [x, y] = c.split(",").map(Number);
@@ -174,10 +203,29 @@
     const mid = S("path", { d: beamD, stroke: "#5FF0FF", "stroke-width": cell * 0.16, fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round", filter: api.ref("glow"), opacity: 0.95 });
     const core = S("path", { d: beamD, stroke: "#FFFFFF", "stroke-width": Math.max(2, cell * 0.07), fill: "none", "stroke-linejoin": "round", "stroke-linecap": "round" });
     b.append(outer, mid, core);
-    if (state === "win") requestAnimationFrame(() => {
-      const len = core.getTotalLength();
-      for (const p of [outer, mid, core]) { p.style.strokeDasharray = `${len} ${len}`; p.style.setProperty("--len", len); p.style.animation = "lb-beam 4s linear infinite"; }
-    });
+    // Finishes: WAAPI loops of 4 s (PG.freezeAt pauses them), started once the board is in the page.
+    const anims = [];
+    const loop = (el, kf) => anims.push(() => el.animate(kf, { duration: 4000, iterations: Infinity }));
+    const fin = state === "win" || state === "loss";
+    const b1 = state === "win" ? B1 : LB1;
+    const reach = (f) => B0 + f * (b1 - B0); // when the beam's head reaches a point f along it
+    if (fin) for (const p of [outer, mid, core]) {
+      p.setAttribute("pathLength", 1);
+      p.setAttribute("stroke-dasharray", "1 2");
+      loop(p, [{ strokeDashoffset: 1, offset: 0 }, { strokeDashoffset: 1, offset: B0 }, { strokeDashoffset: 0, offset: b1 }, { strokeDashoffset: 0, offset: 0.96 }, { strokeDashoffset: 1, offset: 1 }]);
+    }
+
+    // On the win the squares light up behind the beam's head as it passes.
+    if (state === "win") {
+      const cells = tr.visited.map((c) => c.split(",").map(Number));
+      along(tr, cells).forEach((f, k) => {
+        if (f < 0) return;
+        const [x, y] = cells[k], t = reach(f), g2 = 1.2;
+        const lit = S("rect", { x: x * cell + g2, y: y * cell + g2, width: cell - 2 * g2, height: cell - 2 * g2, rx: cell * 0.1, fill: api.ref("tileLit") });
+        tilesLit.append(lit);
+        loop(lit, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: t }, { opacity: 1, offset: t + 0.01 }, { opacity: 1, offset: 0.96 }, { opacity: 0, offset: 1 }]);
+      });
+    }
 
     // Mirrors placed: silver plates on brass turntables.
     api.rad("base", [[0, "#f6dfa6"], [0.6, "#a7782e"], [1, "#4f350c"]], 0.4, 0.35, 0.7);
@@ -195,6 +243,7 @@
 
     // Gems: today's silver gems; on the beam they light white-cyan, in order along it on the win.
     const order = d.gems.map((g) => tr.visited.indexOf(g + ""));
+    const gemAt = along(tr, d.gems);
     const gemShape = (r) => Array.from({ length: 12 }, (_, k) => { const a = (k / 12) * Math.PI * 2 - Math.PI / 2, rr = k % 2 ? r * 0.78 : r; return `${k ? "L" : "M"} ${(Math.cos(a) * rr).toFixed(2)} ${(Math.sin(a) * rr).toFixed(2)}`; }).join(" ") + " Z";
     d.gems.forEach((gm, i) => {
       const g = S("g", { transform: at(gm[0] * cell + cell / 2, gm[1] * cell + cell / 2) });
@@ -203,14 +252,21 @@
       on.append(S("circle", { r: cell * 0.44, fill: "#5FF0FF", opacity: 0.35, filter: api.ref("lit") }));
       on.append(S("path", { d: gemShape(cell * 0.34), fill: api.ref("gemOn"), stroke: "#fff", "stroke-width": 1 }));
       on.append(S("path", { d: `M ${-cell * 0.12} ${-cell * 0.14} L 0 ${-cell * 0.26} L ${cell * 0.1} ${-cell * 0.12} Z`, fill: "#fff", opacity: 0.85 }));
-      if (state === "win") {
-        const f = order[i] / Math.max(1, tr.visited.length);
-        on.style.opacity = 0;
-        on.style.animation = "lb-light 4s ease-out infinite";
-        on.style.animationDelay = `${(0.24 + f * 1.36 - 0.4).toFixed(2)}s`;
-        g.append(on);
+      if (fin && order[i] >= 0) {
+        // The gem lights the moment the beam's head reaches it, with a white flash.
+        const t = reach(gemAt[i]);
+        const flash = S("circle", { r: cell * 0.5, fill: "#ffffff", filter: api.ref("lit"), class: "svgfx" });
+        g.append(on, flash);
+        loop(on, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: t }, { opacity: 1, offset: t + 0.015 }, { opacity: 1, offset: 0.96 }, { opacity: 0, offset: 1 }]);
+        loop(flash, [{ opacity: 0, transform: "scale(0.4)", offset: 0 }, { opacity: 0, transform: "scale(0.4)", offset: t }, { opacity: 0.9, transform: "scale(1)", offset: t + 0.015 },
+          { opacity: 0, transform: "scale(1.5)", offset: t + 0.08 }, { opacity: 0, transform: "scale(1.5)", offset: 1 }]);
       } else if (order[i] >= 0) g.append(on);
-      else if (state === "loss") g.append(S("circle", { r: cell * 0.44, fill: "none", stroke: "#FF5A6E", "stroke-width": 2, "stroke-dasharray": "4 3" }));
+      else if (state === "loss") {
+        // The gems the beam never reached: ringed red once it has stopped.
+        const miss = S("circle", { r: cell * 0.44, fill: "none", stroke: "#FF5A6E", "stroke-width": 2, "stroke-dasharray": "4 3" });
+        g.append(miss);
+        loop(miss, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: LB1 + 0.1 }, { opacity: 1, offset: LB1 + 0.16 }, { opacity: 1, offset: 0.96 }, { opacity: 0, offset: 1 }]);
+      }
       b.append(g);
     });
 
@@ -218,13 +274,30 @@
     const end = tr.pts[tr.pts.length - 1];
     const ex = end[0] * cell + cell / 2, ey = end[1] * cell + cell / 2;
     if (state === "loss") {
+      // The beam's end, in the world: it strikes the wall in a burst of sparks, then sputters there under a red glow.
       const g = S("g", { transform: at(ex, ey) });
-      const star = S("path", { d: Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * Math.PI * 2, rr = k % 2 ? cell * 0.1 : cell * 0.3; return `${k ? "L" : "M"} ${Math.cos(a) * rr} ${Math.sin(a) * rr}`; }).join(" ") + " Z", fill: "#FFFFFF", filter: api.ref("glow"), class: "svgfx" });
-      star.style.animation = "lb-spark 0.6s ease-in-out infinite";
-      const ring = S("circle", { r: cell * 0.46, fill: "none", stroke: "#FF3B5C", "stroke-width": 3 });
-      ring.style.animation = "pulse 1.1s ease-in-out infinite";
-      g.append(star, ring);
+      const glowR = S("circle", { r: cell * 0.5, fill: "#FF3B5C", filter: api.ref("lit"), class: "svgfx" });
+      const star = S("path", { d: Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * Math.PI * 2, rr = k % 2 ? cell * 0.1 : cell * 0.34; return `${k ? "L" : "M"} ${(Math.cos(a) * rr).toFixed(2)} ${(Math.sin(a) * rr).toFixed(2)}`; }).join(" ") + " Z", fill: "#FFFFFF", filter: api.ref("glow"), class: "svgfx" });
+      const ring = S("circle", { r: cell * 0.46, fill: "none", stroke: "#FF3B5C", "stroke-width": 3, class: "svgfx" });
+      const sparks = S("g", { class: "svgfx" });
+      for (let k = 0; k < 7; k++) {
+        const a = (k / 7) * Math.PI * 2 + 0.3, r1 = cell * 0.3, r2 = cell * 0.62;
+        sparks.append(S("line", { x1: Math.cos(a) * r1, y1: Math.sin(a) * r1, x2: Math.cos(a) * r2, y2: Math.sin(a) * r2, stroke: k % 2 ? "#FFD27A" : "#ffffff", "stroke-width": 2, "stroke-linecap": "round" }));
+      }
+      g.append(glowR, sparks, star, ring);
       b.append(g);
+      const T = LB1;
+      loop(sparks, [{ opacity: 0, transform: "scale(0.5)", offset: 0 }, { opacity: 0, transform: "scale(0.5)", offset: T }, { opacity: 1, transform: "scale(1)", offset: T + 0.02 },
+        { opacity: 0, transform: "scale(1.6)", offset: T + 0.12 }, { opacity: 0, transform: "scale(1.6)", offset: 1 }]);
+      const st = [{ opacity: 0, transform: "scale(0.6) rotate(0deg)", offset: 0 }, { opacity: 0, transform: "scale(0.6) rotate(0deg)", offset: T }, { opacity: 1, transform: "scale(1.3) rotate(10deg)", offset: T + 0.02 }];
+      for (let k = 0, t = T + 0.1; t < 0.92; k++, t += 0.09) st.push({ opacity: k % 2 ? 1 : 0.55, transform: `scale(${k % 2 ? 1.1 : 0.75}) rotate(${k % 2 ? 20 : 0}deg)`, offset: t });
+      st.push({ opacity: 0.6, transform: "scale(0.8) rotate(0deg)", offset: 0.96 }, { opacity: 0, transform: "scale(0.6) rotate(0deg)", offset: 1 });
+      loop(star, st);
+      loop(glowR, [{ opacity: 0, offset: 0 }, { opacity: 0, offset: T }, { opacity: 0.7, offset: T + 0.03 }, { opacity: 0.35, offset: T + 0.15 }, { opacity: 0.35, offset: 0.96 }, { opacity: 0, offset: 1 }]);
+      const rk = [{ opacity: 0, transform: "scale(0.9)", offset: 0 }, { opacity: 0, transform: "scale(0.9)", offset: T + 0.04 }];
+      for (const a of [T + 0.1, T + 0.3, T + 0.5]) rk.push({ opacity: 1, transform: "scale(1.1)", offset: a }, { opacity: 0.35, transform: "scale(0.92)", offset: a + 0.1 });
+      rk.push({ opacity: 0, transform: "scale(0.9)", offset: 1 });
+      loop(ring, rk);
     } else if (state !== "win" && tr.end !== "edge") {
       b.append(S("circle", { cx: ex, cy: ey, r: cell * 0.12, fill: "#FFFFFF", filter: api.ref("glow") }));
     }
@@ -232,6 +305,7 @@
     const el = H("div", "");
     el.style.cssText = `width:${W + rim * 2}px;height:${Hh + rim * 2}px;position:relative`;
     el.append(root);
+    requestAnimationFrame(() => anims.forEach((f) => f()));
     return { el, tr, end: [ex + rim, ey + rim], lit: order.filter((o) => o >= 0).length };
   }
 
@@ -254,31 +328,27 @@
 
   GAMES.lightbender = {
     name: "Lightbender", endLevel: "expert",
+    frames: { win: WIN_FRAMES, loss: [0.2, 0.37, 0.56, 0.85] },
     text: {
-      joe: "today's purple and brick palette and full-width board; add the brighter beam and the \"Beam ends here\" loss.",
-      pick: `<b>Upgrade of today's:</b> the same 10×10 purple board (full width), brick walls, silver gems, bombs, the emitter in the left column, and the mirror / splitter picker, FIRE and shots left in the dock. New: tiles and bricks lit with depth (a light top edge, mortar, a shadow at the foot); gems light white-cyan when the beam passes through; the beam is <b>brighter and crisp</b>: a solid white core inside a cyan glow, drawn live through the mirrors placed so you see where it goes before you FIRE. The big figure counts mirrors placed against par, so the Mirrors / Par chips go; Gems n/6 is shown by the gems themselves. Look only, no new stamp.`,
+      joe: "as round 2, plus: the win frames show the beam lighting all six gems in turn; the loss shows where the beam ends in the world, no \"Beam ends here\" pill. No pills anywhere.",
+      pick: `<b>Round 2's board, unchanged:</b> today's 10×10 purple board, brick walls, silver gems, bombs, the emitter in the left column, the bright beam (white core in a cyan glow) drawn live through the mirrors placed, and the mirror / splitter picker, FIRE and shots left in the dock. <b>Round 3:</b> centred between the figure and the controls, finishes in the world, no pills. <b>Win:</b> FIRE, the beam draws out through the mirrors and each of the six gems flashes and lights as the beam reaches it, until all six are lit. <b>Loss:</b> the last shot with one mirror the wrong way: the beam strikes a wall in a burst of sparks and sputters there under a red glow; the gems it never reached are ringed red. Look only, no new stamp.`,
       stamp: false,
       notes: {
         easy: "10×10 (today's), par 3: one mirror placed, the beam shown live",
         normal: "10×10, par 4: two mirrors placed",
         expert: "10×10, par 5: three placed, two shots left",
-        win: "FIRE: the beam draws out and each gem lights as it reaches it",
-        loss: "Last shot, one mirror the wrong way: \"Beam ends here\" at the wall, the gems it missed ringed",
+        win: "FIRE: the beam draws out and the six gems light one by one",
+        loss: "Last shot, one mirror the wrong way: sparks where the beam hits the wall, the missed gems ringed red",
       },
     },
     build(level, state) {
       const d = L[level];
       const moves = state === "win" ? d.mirrors.length : state === "loss" ? d.loss.length + 1 : d.placed;
-      let res = null;
       return {
         cols: N, rows: N, rim: 8, dockH: 6 + 44 + 8 + 52 + 12, moves, par: d.mirrors.length, unit: "mirrors",
         time: state === "win" ? 14 : state === "loss" ? 0 : d.time, total: 60,
-        board: (cell) => { res = board(d, cell, state); return res.el; },
+        board: (cell) => board(d, cell, state).el,
         dock: (dk) => dock(dk, d, state),
-        juice: state === "win" ? { kind: "win", text: "All six lit", x: (c, b) => parseFloat(b.style.width) / 2, y: () => -14 }
-          : state === "loss" ? { kind: "loss", text: "Beam ends here", still: true,
-            x: (c, b) => Math.max(78, Math.min(parseFloat(b.style.width) - 78, res.end[0])),
-            y: (c) => res.end[1] + (res.end[1] > c * 2.5 ? -c * 0.85 : c * 0.85) } : null,
       };
     },
   };

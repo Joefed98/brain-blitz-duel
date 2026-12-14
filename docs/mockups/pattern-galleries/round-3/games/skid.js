@@ -1,4 +1,6 @@
-/* Pattern galleries round 2: Skid. Today's board and objects (ice, grey stone blocks, boxes, gems, pits, one-way
+/* Pattern galleries round 3: Skid. Round 2's lit rink with today's cracked thin-ice squares (cleaned up) in place of
+   round 2's crates, and today's teleports as glowing portal rings in matching pairs; no pills on the finishes.
+   Round 2: today's board and objects (ice, grey stone blocks, thin ice, pits, one-way
    tiles, the gold exit; 8×8, 12×12, 11×13) at today's size, lit better: a cold light from the top left, bevelled
    stones casting shadows on the ice, a glossy ball with its reflection. Mockup only: boards are illustrative, not
    proved by the game's solver. */
@@ -25,8 +27,8 @@
     return n ? { to: [x, y], path } : null;
   }
 
-  /* A board like today's: stones at today's density, a route of `par` slides, then gems on the route and pits,
-     boxes and one-way tiles off it. */
+  /* A board like today's: stones at today's density, a route of `par` slides, then pits, thin ice, one-way tiles and
+     portal pairs off it. */
   function skidLevel(cols, rows, seed, par, o) {
     for (let s = seed; s < seed + 4000; s++) {
       const r = rng(s);
@@ -51,24 +53,34 @@
       const on = new Set([stops[0] + "", ...segs.flat().map((p) => p + "")]);
       const free = shuffle([...Array(cols * rows).keys()].map((i) => [i % cols, (i / cols) | 0])
         .filter((p) => !rocks.has(p + "") && !on.has(p + "")), r);
-      if (free.length < o.pits + o.boxes + o.oneway) continue;
-      const pits = free.splice(0, o.pits), boxes = free.splice(0, o.boxes);
+      if (free.length < o.pits + o.thin + o.oneway) continue;
+      const pits = free.splice(0, o.pits), thin = free.splice(0, o.thin);
       const oneway = free.splice(0, o.oneway).map((p, i) => ({ p, dir: i % 2 ? "L" : "R" }));
+      // Portal pairs (today's teleports), off the route: each pair's second end the free square furthest from its first.
+      const portals = [];
+      for (let k = 0; k < o.portals && free.length >= 2; k++) {
+        const a = free.shift();
+        const near = (p) => portals.some((q) => Math.abs(q.p[0] - p[0]) + Math.abs(q.p[1] - p[1]) < 3);
+        const pool = free.filter((p) => !near(p) && Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]) > 3);
+        if (!pool.length) break;
+        const b2 = pool.sort((u, v) => Math.hypot(v[0] - a[0], v[1] - a[1]) - Math.hypot(u[0] - a[0], u[1] - a[1]))[Math.min(2, pool.length - 1)];
+        free.splice(free.indexOf(b2), 1);
+        portals.push({ p: a, pair: k }, { p: b2, pair: k });
+      }
       // Gems on the route's middle squares, spread along it (never a stop).
       const stopKeys = new Set(stops.map((p) => p + ""));
       const route = segs.map((seg, i) => seg.filter((p) => !stopKeys.has(p + "")).map((p) => ({ p, seg: i }))).flat();
       if (route.length < o.gems * 2) continue;
-      const gems = [];
-      for (let g = 0; g < o.gems; g++) gems.push({ ...route[Math.floor(((g + 0.5) / o.gems) * route.length)], kind: g % 3 === 0 ? "green" : "pink" });
-      return { cols, rows, rocks, stops, segs, moves, par, goal, pits, boxes, oneway, gems };
+      // (Round 2 put gems on the route; today's par-moves boards have none. The check is kept so the boards stay the same.)
+      return { cols, rows, rocks, stops, segs, moves, par, goal, pits, thin, oneway, portals };
     }
     throw new Error("skid level");
   }
 
   const SK = {
-    easy: { ...skidLevel(8, 8, 3, 5, { density: 0.2, pits: 0, boxes: 0, oneway: 0, gems: 0 }), moves: 2, time: 58 },
-    normal: { ...skidLevel(12, 12, 21, 9, { density: 0.27, pits: 5, boxes: 4, oneway: 1, gems: 3 }), moves: 4, time: 52 },
-    expert: { ...skidLevel(11, 13, 57, 12, { density: 0.26, pits: 8, boxes: 5, oneway: 2, gems: 4 }), moves: 6, time: 44 },
+    easy: { ...skidLevel(8, 8, 3, 5, { density: 0.2, pits: 0, thin: 0, oneway: 0, gems: 0, portals: 0 }), moves: 2, time: 58 },
+    normal: { ...skidLevel(12, 12, 21, 9, { density: 0.27, pits: 5, thin: 4, oneway: 1, gems: 3, portals: 1 }), moves: 4, time: 52 },
+    expert: { ...skidLevel(11, 13, 57, 12, { density: 0.26, pits: 8, thin: 5, oneway: 2, gems: 4, portals: 2 }), moves: 6, time: 44 },
   };
 
   function skBoard(d, cell, state, rim) {
@@ -84,14 +96,18 @@
     api.rad("ball", [[0, "#d6efff"], [0.35, "#4d9cf0"], [0.8, "#1556b8"], [1, "#0a2f73"]], 0.36, 0.3, 0.72);
     api.lin("gold", [[0, "#fff1c2"], [0.45, "#E2C07A"], [1, "#9a6c22"]], 0, 0, 0.4, 1);
     api.rad("pit", [[0, "#02060c"], [0.65, "#0b1a28"], [1, "#2f5674"]], 0.5, 0.42, 0.55);
-    api.lin("box", [[0, "#5d8fc4"], [0.5, "#30639c"], [1, "#1c3f6c"]], 0, 0, 0.3, 1);
+    api.lin("thin", [[0, "#5f8cb8"], [0.45, "#3f6e9c"], [1, "#2c5784"]], 0, 0, 0.5, 1);
+    api.rad("thinLight", [[0, "#ffffff", 0.32], [0.7, "#ffffff", 0], [1, "#ffffff", 0]], 0.2, 0.15, 0.8);
+    const PORTAL = [["#ff4fb8", "#ffd0ec", "#a3156f", "#4a0634"], ["#2fe0c8", "#c8fff6", "#0f8f80", "#053d37"]];
+    PORTAL.forEach(([mid, hi, lo, deep], k) => {
+      api.rad("ring" + k, [[0, deep], [0.5, deep], [0.62, lo], [0.78, mid], [0.88, hi], [1, lo]], 0.5, 0.5, 0.5, 0.42, 0.38);
+      api.rad("well" + k, [[0, "#000000"], [0.55, deep], [1, mid]], 0.5, 0.5, 0.5);
+    });
     api.lin("plate", [[0, "#ffffff"], [1, "#cfe2f0"]]);
-    api.lin("gemgreen", [[0, "#c9ffe3"], [0.5, "#27c77e"], [1, "#0a5b38"]], 0, 0, 0.4, 1);
-    api.lin("gempink", [[0, "#ffd6ee"], [0.5, "#ff4fa8"], [1, "#8a0f4f"]], 0, 0, 0.4, 1);
     api.shadow("stoneS", cell * 0.09, cell * 0.06, 0.42, "#1b3d5c");
     api.shadow("objS", cell * 0.06, cell * 0.05, 0.38, "#1b3d5c");
     api.glow("goldGlow", cell * 0.12, 1.6);
-    api.glow("gemGlow", cell * 0.08, 1.2);
+    api.glow("portalGlow", cell * 0.1, 1.8);
     api.blur("soft", Math.max(1, cell * 0.04));
     const root = api.root;
 
@@ -167,27 +183,47 @@
       g.append(S("ellipse", { cx: p + s * 0.3, cy: p + s * 0.28, rx: s * 0.16, ry: s * 0.07, fill: "#fff", opacity: 0.3 }));
       b.append(g);
     }
-    // Boxes: frosted crates.
-    for (const p of d.boxes) {
-      const g = S("g", { transform: at(p[0] * cell, p[1] * cell), filter: api.ref("objS") });
-      const q = cell * 0.1, s = cell - 2 * q;
-      g.append(S("rect", { x: q, y: q, width: s, height: s, rx: cell * 0.08, fill: api.ref("box"), stroke: "#132d52", "stroke-width": Math.max(1.2, cell * 0.04) }));
-      g.append(S("rect", { x: q + cell * 0.1, y: q + cell * 0.1, width: s - cell * 0.2, height: s - cell * 0.2, fill: "none", stroke: "#cfe6fa", "stroke-width": 1, opacity: 0.55 }));
-      g.append(S("path", { d: `M ${q + cell * 0.1} ${q + cell * 0.1} L ${q + s - cell * 0.1} ${q + s - cell * 0.1}`, stroke: "#e6f3ff", "stroke-width": Math.max(1.4, cell * 0.05), "stroke-linecap": "round", opacity: 0.85 }));
-      g.append(S("rect", { x: q + 2, y: q + 1.5, width: s - 4, height: 1.6, fill: "#fff", opacity: 0.5 }));
+    // Thin ice: today's cracked squares (a darker steel-blue pane with a white star of cracks), cleaned up and lit:
+    // a light pool from the top left, a bright top edge, each crack a white line over a dark groove.
+    d.thin.forEach((p, i) => {
+      const q = cell * 0.03, s2 = cell - 2 * q;
+      const g = S("g", { transform: at(p[0] * cell, p[1] * cell) });
+      g.append(S("rect", { x: q, y: q, width: s2, height: s2, rx: cell * 0.05, fill: api.ref("thin"), stroke: "#1d3f63", "stroke-width": 1 }));
+      g.append(S("rect", { x: q, y: q, width: s2, height: s2, rx: cell * 0.05, fill: api.ref("thinLight") }));
+      g.append(S("path", { d: `M ${q + cell * 0.06} ${q + 1} H ${q + s2 - cell * 0.06}`, stroke: "#dff1ff", "stroke-opacity": 0.6, "stroke-width": 1, "stroke-linecap": "round" }));
+      // The crack: a centre a little off the middle, six branches to near the edges, two of them forking.
+      const r2 = rng(97 + i * 13 + d.cols);
+      const cx = cell * (0.46 + r2() * 0.08), cy = cell * (0.42 + r2() * 0.1), rot = (r2() - 0.5) * 50;
+      const parts = [];
+      [-105, -62, -10, 40, 105, 168, 205].forEach((a0, k) => {
+        const a1 = ((a0 + rot + (r2() - 0.5) * 24) * Math.PI) / 180, len = cell * (k === 2 || k === 5 ? 0.42 : 0.24 + r2() * 0.14);
+        const mx = cx + Math.cos(a1) * len * 0.5 + Math.cos(a1 + 1.4) * cell * 0.03, my = cy + Math.sin(a1) * len * 0.5 + Math.sin(a1 + 1.4) * cell * 0.03;
+        const ex = cx + Math.cos(a1) * len, ey = cy + Math.sin(a1) * len;
+        parts.push(`M ${cx.toFixed(2)} ${cy.toFixed(2)} Q ${mx.toFixed(2)} ${my.toFixed(2)} ${ex.toFixed(2)} ${ey.toFixed(2)}`);
+        if (k === 2 || k === 5) {
+          const a2 = a1 + 0.55, fx = cx + Math.cos(a1) * len * 0.55, fy = cy + Math.sin(a1) * len * 0.55;
+          parts.push(`M ${fx.toFixed(2)} ${fy.toFixed(2)} L ${(fx + Math.cos(a2) * len * 0.4).toFixed(2)} ${(fy + Math.sin(a2) * len * 0.4).toFixed(2)}`);
+        }
+      });
+      const dd = parts.join(" "), sw = Math.max(1.2, cell * 0.04);
+      g.append(S("path", { d: dd, stroke: "#163452", "stroke-width": sw + 1.2, "stroke-opacity": 0.55, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", transform: "translate(0.6 0.9)" }));
+      g.append(S("path", { d: dd, stroke: "#f4fbff", "stroke-width": sw, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      g.append(S("circle", { cx, cy, r: sw * 0.75, fill: "#ffffff" }));
       b.append(g);
-    }
-    // Gems still to collect (those on slides not yet made).
-    for (const gm of d.gems) {
-      if (gm.seg < done && state !== "win") continue;
-      if (state === "win" && gm.seg < d.par - 1) continue;
-      const [cx, cy] = centre(gm.p), rr = cell * 0.36;
-      const g = S("g", { transform: at(cx, cy), filter: api.ref("gemGlow") });
-      g.append(S("ellipse", { cx: 0, cy: rr * 0.95, rx: rr * 0.8, ry: rr * 0.22, fill: gm.kind === "green" ? "#27c77e" : "#ff4fa8", opacity: 0.25 }));
-      const pts = Array.from({ length: 6 }, (_, k) => { const a = (k / 6) * Math.PI * 2 - Math.PI / 2; return [Math.cos(a) * rr, Math.sin(a) * rr]; });
-      g.append(S("path", { d: "M " + pts.map((v) => v.map((n) => n.toFixed(2)).join(" ")).join(" L ") + " Z", fill: api.ref("gem" + gm.kind), stroke: "#fff", "stroke-opacity": 0.6, "stroke-width": 1 }));
-      g.append(S("path", { d: `M 0 ${-rr} L 0 ${rr} M ${pts[1][0]} ${pts[1][1]} L ${pts[4][0]} ${pts[4][1]} M ${pts[2][0]} ${pts[2][1]} L ${pts[5][0]} ${pts[5][1]}`, stroke: "#fff", "stroke-opacity": 0.35, "stroke-width": 0.8 }));
-      g.append(S("circle", { cx: -rr * 0.3, cy: -rr * 0.35, r: rr * 0.16, fill: "#fff", opacity: 0.9 }));
+    });
+    // Teleports: glowing portal rings, each pair its own colour (pink, teal), the pair's two ends drawn the same.
+    for (const { p, pair } of d.portals) {
+      const [cx, cy] = centre(p), R = cell * 0.4;
+      const col = pair === 0 ? "#ff4fb8" : "#2fe0c8";
+      const g = S("g", { transform: at(cx, cy) });
+      g.append(S("circle", { r: R * 1.05, fill: col, opacity: 0.4, filter: api.ref("soft") }));
+      g.append(S("circle", { r: R, fill: api.ref("ring" + pair), filter: api.ref("portalGlow") }));
+      g.append(S("circle", { r: R * 0.56, fill: api.ref("well" + pair), stroke: "#000", "stroke-opacity": 0.5, "stroke-width": 1 }));
+      // A swirl inside the well, and a lit inner rim.
+      g.append(S("path", { d: `M ${R * 0.36} 0 A ${R * 0.36} ${R * 0.36} 0 0 1 ${-R * 0.18} ${R * 0.31} M ${-R * 0.36} 0 A ${R * 0.36} ${R * 0.36} 0 0 1 ${R * 0.18} ${-R * 0.31}`, stroke: col, "stroke-width": Math.max(1.2, cell * 0.04), fill: "none", "stroke-linecap": "round", opacity: 0.9 }));
+      g.append(S("circle", { r: R * 0.13, fill: "#fff", opacity: 0.85, filter: api.ref("soft") }));
+      g.append(S("circle", { r: R * 0.58, fill: "none", stroke: "#fff", "stroke-opacity": 0.55, "stroke-width": 1 }));
+      g.append(S("path", { d: `M ${-R * 0.72} ${-R * 0.42} A ${R * 0.84} ${R * 0.84} 0 0 1 ${R * 0.1} ${-R * 0.83}`, stroke: "#fff", "stroke-width": Math.max(1.2, cell * 0.035), "stroke-linecap": "round", fill: "none", opacity: 0.75 }));
       b.append(g);
     }
 
@@ -203,7 +239,6 @@
       g.append(inner);
       return { g, inner };
     };
-    let juiceAt = null;
     if (state === "win") {
       const from = d.stops[d.par - 1];
       const p = ball(from);
@@ -217,7 +252,6 @@
       const flare = S("circle", { cx: gx, cy: gy, r: cell * 0.55, fill: "none", stroke: "#F7D774", "stroke-width": 4, class: "svgfx", filter: api.ref("goldGlow") });
       flare.style.animation = "sk-flare 4s ease-out infinite";
       b.append(flare);
-      juiceAt = [gx, gy];
     } else if (state === "loss") {
       // Time: the last slide replays, past the line it needed, ghosts behind it, the line it took dotted.
       const from = d.stops[d.par - 3];
@@ -241,11 +275,10 @@
       b.append(p.g);
       const ring = S("circle", { cx: tx, cy: ty, r: cell * 0.46, fill: "none", stroke: "#E0304F", "stroke-width": 2.5, "stroke-dasharray": "4 4" });
       b.append(ring);
-      juiceAt = [(fx + tx) / 2, (fy + ty) / 2];
     } else {
       b.append(ball(d.stops[d.moves]).g);
     }
-    return { el: wrap(api, W + rim * 2, Hh + rim * 2), rim, juiceAt };
+    return { el: wrap(api, W + rim * 2, Hh + rim * 2), rim };
   }
 
   function arrowDock(dock, undoHtml) {
@@ -268,14 +301,15 @@
   window.PG.GAMES.skid = {
     name: "Skid", endLevel: "expert",
     text: {
-      joe: "today's board and objects (grey stone blocks, boxes, gems on ice, same board size), lit better. Keep the dotted “last slide” loss line.",
-      pick: "<b>Today's rink, lit.</b> The same 8×8, 12×12 and 11×13 boards and the same pieces (ice tiles, grey stone blocks, boxes, gems, pits, one-way tiles, the gold exit on the edge). New is the light: a cold pool from the top left with a sheen across the ice and a shade toward the far corner, bevelled stones that cast shadows, a glossy ball with its reflection, a gold exit lit from inside, faint skate marks for the slides made. Moves and par only in the big figure; the arrow pad and Undo / Reset in the dock. Presentation only, no new stamp.",
+      joe: "the cracked-ice squares look worse than today's: go back to today's cracked-ice look, cleaned up. Make the teleports look clearly like teleports (glowing portal rings, a matching pair in the same colour).",
+      pick: "<b>Round 3:</b> round 2's lit rink, stones, holes, one-way plates, ball and gold exit, with today's thin ice back: a darker steel-blue square with a white star of cracks, now drawn cleanly (each crack a white line over a dark groove, a light pool from the top left, a bright top edge). Teleports are glowing portal rings with a dark swirling well, each pair in its own colour (pink, teal), both ends drawn the same, on Normal (one pair) and Expert (two). The finishes are in the world, no words: the ball's last slide into the gold exit, which flares; on a loss the last slide replays, dotted, past the line it needed. Presentation only, no new stamp.",
       stamp: false,
       notes: {
-        easy: "8×8, stones only, as today", normal: "12×12: stones, boxes, gems, pits, a one-way tile", expert: "11×13: the most pieces; the figure row a little lower to keep today's width on 375×667",
+        easy: "8×8, stones only, as today", normal: "12×12: stones, thin ice, holes, a one-way plate, a pink portal pair", expert: "11×13: the most pieces, a pink and a teal portal pair; the figure row a little lower on 375×667",
         win: "The last slide into the gold exit, which flares", loss: "Time: the last slide replays past the line it needed, dotted, with its ghosts",
       },
     },
+    frames: { win: [0.1, 0.27, 0.56, 0.78], loss: [0.1, 0.28, 0.5, 0.75] },
     build(level, state, size) {
       const d = SK[level];
       const moves = state === "win" ? d.par : state === "loss" ? d.par + 3 : d.moves;
@@ -290,11 +324,6 @@
         time: state === "win" ? 17 : state === "loss" ? 0 : d.time, total: 60,
         board: (cell) => { res = skBoard(d, cell, state, rim); return res.el; },
         dock: (dock) => arrowDock(dock, "↶ Undo"),
-        juice: state === "win" || state === "loss" ? {
-          kind: state, text: `<span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:16px;background:rgb(12 8 24 / 0.82);box-shadow:0 0 0 1px rgb(255 255 255 / 0.14)">${state === "win" ? "Out!" : "Last slide"}</span>`, still: state === "loss",
-          x: (c, b) => Math.max(64, Math.min(parseFloat(b.style.width) - 64, res.juiceAt[0] + res.rim)),
-          y: (c) => Math.max(16, res.juiceAt[1] + res.rim - c * 0.75),
-        } : null,
       };
     },
   };

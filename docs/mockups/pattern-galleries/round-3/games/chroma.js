@@ -1,4 +1,5 @@
-/* Pattern galleries round 2: Chroma Lines. Today's board (dark cells, grey blocked squares, 6×6 / 9×9 / 9×13) and
+/* Pattern galleries round 3: Chroma Lines (round 2's board; round 3 drops the pills: the win and loss are in the
+   board). Round 2: Chroma Lines. Today's board (dark cells, grey blocked squares, 6×6 / 9×9 / 9×13) and
    today's glossy balls, joined with round 1's rings (the end ball sits in a ring of its colour) and round 1's two new
    squares, the bridge and the one-way. Boards are illustrative, not proved by the game's solver. */
 (function () {
@@ -195,7 +196,7 @@
     const shown = d.lines.map((ln, li) => {
       const k = rank.get(li);
       if (state === "win") return ln.length;
-      if (state === "loss") return k < n - 2 ? ln.length : k === n - 2 ? Math.ceil(ln.length * 0.5) : 1;
+      if (state === "loss") return k < n - 3 ? ln.length : k === n - 3 ? Math.ceil(ln.length * 0.6) : k === n - 2 ? Math.ceil(ln.length * 0.35) : 1;
       return k < done ? ln.length : k === done ? Math.ceil(ln.length * 0.55) : 1;
     });
     const centre = (p) => [p[0] * cell + cell / 2, p[1] * cell + cell / 2];
@@ -206,8 +207,23 @@
       if (bridgeKeys.has(key(p))) return;
       fills.append(S("rect", { x: p[0] * cell + gap, y: p[1] * cell + gap, width: cell - 2 * gap, height: cell - 2 * gap, rx: rr, fill: INKS[li % INKS.length], opacity: 0.16 }));
     }));
+    if (state === "loss") {
+      // The squares left empty when time ran out dim to a faint red, so the gap reads in the board itself.
+      const empty = S("g");
+      d.lines.forEach((ln, li) => ln.slice(Math.max(1, shown[li]), ln.length - 1).forEach((p) => {
+        if (bridgeKeys.has(key(p))) return;
+        empty.append(S("rect", { x: p[0] * cell + gap, y: p[1] * cell + gap, width: cell - 2 * gap, height: cell - 2 * gap, rx: rr, fill: "#FF3B5C" }));
+      }));
+      fills.append(empty);
+      anims.push(() => empty.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: 0.14 }, { opacity: 0.3, offset: 0.24 }, { opacity: 0.3, offset: 0.94 }, { opacity: 0, offset: 1 }], { duration: 4000, iterations: Infinity }));
+    }
     const under = S("g"), decks = S("g"), over = S("g"), balls = S("g");
     b.append(under, decks, over, balls);
+    // Win: each line lights in turn (longest first), then the whole board holds lit.
+    const lightUp = (li, top) => {
+      const t0 = 0.06 + 0.5 * (rank.get(li) / n);
+      return [{ opacity: 0, offset: 0 }, { opacity: 0, offset: t0 }, { opacity: top, offset: t0 + 0.05 }, { opacity: top, offset: 0.94 }, { opacity: 0, offset: 1 }];
+    };
     const drawLine = (ln, li, count, layer) => {
       const pts = ln.slice(0, count);
       if (pts.length < 2) return;
@@ -216,9 +232,7 @@
       const g = S("g");
       if (state === "win") {
         const glow = S("path", { d: dd, stroke: ink, "stroke-width": cell * 0.5, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", filter: api.ref("lineGlow") });
-        const t0 = 0.08 + 0.5 * (rank.get(li) / n);
-        anims.push(() => glow.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: t0 }, { opacity: 0.85, offset: Math.min(0.96, t0 + 0.06) }, { opacity: 0.85, offset: 0.92 }, { opacity: 0, offset: 1 }],
-          { duration: 4000, iterations: Infinity }));
+        anims.push(() => glow.animate(lightUp(li, 0.85), { duration: 4000, iterations: Infinity }));
         g.append(glow);
       }
       g.append(S("path", { d: dd, stroke: "#000", "stroke-opacity": 0.5, "stroke-width": cell * 0.34, fill: "none", "stroke-linecap": "round", "stroke-linejoin": "round", transform: at(0, cell * 0.05) }));
@@ -242,7 +256,13 @@
         const [cx, cy] = centre(p);
         if (isEnd) {
           balls.append(S("circle", { cx, cy, r: cell * 0.4, fill: "#06080d", opacity: 0.55 }));
-          balls.append(S("circle", { cx, cy, r: cell * 0.4, fill: "none", stroke: ink, "stroke-width": cell * 0.07, filter: complete ? api.ref("ringGlow") : null }));
+          balls.append(S("circle", { cx, cy, r: cell * 0.4, fill: "none", stroke: ink, "stroke-width": cell * 0.07, filter: complete && state !== "win" ? api.ref("ringGlow") : null }));
+        }
+        if (state === "win") {
+          // Both ends flare in the line's colour as it lights.
+          const fl = S("circle", { cx, cy, r: cell * 0.46, fill: ink, "fill-opacity": 0.25, stroke: ink, "stroke-width": cell * 0.08, filter: api.ref("ringGlow") });
+          anims.push(() => fl.animate(lightUp(li, 1), { duration: 4000, iterations: Infinity }));
+          balls.append(fl);
         }
         const rb = cell * (isEnd ? 0.27 : 0.33);
         const g = S("g", { filter: api.ref("ball") });
@@ -251,8 +271,13 @@
         g.append(mark(li, cx, cy + rb * 0.12, rb * 0.95));
         balls.append(g);
         if (state === "loss" && !complete) {
-          const pr = S("circle", { cx, cy, r: cell * 0.46, fill: "none", stroke: "#FF5A6E", "stroke-width": Math.max(2, cell * 0.06), class: "svgfx" });
-          pr.style.animation = "pulse-scale 0.9s ease-in-out infinite";
+          // Time: the ends of every line not joined pulse red, three beats after the clock runs out.
+          const pr = S("circle", { cx, cy, r: cell * 0.48, fill: "#FF5A6E", "fill-opacity": 0.3, stroke: "#FF5A6E", "stroke-width": Math.max(3, cell * 0.1), filter: api.ref("ringGlow"), class: "svgfx" });
+          const kf = [{ opacity: 0, transform: "scale(0.8)", offset: 0 }, { opacity: 0, transform: "scale(0.8)", offset: 0.14 }];
+          for (const a of [0.2, 0.45, 0.7]) kf.push({ opacity: 1, transform: "scale(1.1)", offset: a }, { opacity: 0.45, transform: "scale(0.94)", offset: a + 0.12 });
+          kf.push({ opacity: 1, transform: "scale(1.06)", offset: 0.94 }, { opacity: 0, transform: "scale(0.8)", offset: 1 });
+          kf.forEach((k) => (k.easing = "ease-in-out")); // per keyframe (an effect easing would bend the whole 4 s)
+          anims.push(() => pr.animate(kf, { duration: 4000, iterations: Infinity }));
           balls.append(pr);
         }
       }
@@ -285,12 +310,13 @@
 
   GAMES.chroma = {
     name: "Chroma Lines", endLevel: "expert",
+    frames: { win: [0.14, 0.32, 0.5, 0.8], loss: [0.06, 0.2, 0.33, 0.7] },
     text: {
-      joe: "a hybrid between today's glossy balls and the mockup's rings. Board fills the width (no 5x5 with dead space below). Bridges and one-way squares as mocked.",
-      pick: `<b>Round 2:</b> today's board at today's sizes (6×6, 9×9, 9×13, with today's grey blocked squares), lit: each cell a bevelled dark tile. <b>The hybrid:</b> today's glossy balls (with their small marks) at both ends; the end ball sits in a ring of its colour, round 1's ring, so a line runs from the plain ball to the ringed one. Squares a line fills glow faintly in its colour. <b>Bridge</b> (steel deck, one line over, one under) and <b>one-way</b> (engraved chevrons, lit in the line's colour when used right) as mocked, from Normal up. On Expert at 375×667, Undo and Reset sit beside the figure so the 9×13 board keeps today's width. <span class="stamp">new stamp</span> (bridges and one-ways).`,
+      joe: "as round 2. Round 3 for every game: board centred, real in-world win and loss, no pills.",
+      pick: `<b>Round 2's board, unchanged:</b> today's sizes (6×6, 9×9, 9×13, grey blocked squares), bevelled dark tiles, today's glossy balls with the end ball in a ring of its colour, bridges and one-way squares from Normal up. <b>Round 3:</b> the board sits centred between the figure and the controls, and the finishes are in the board itself, no pills. <b>Win:</b> the lines light one by one, longest first, each glowing in its colour with both its ends flaring, until the whole board is lit. <b>Loss:</b> when time runs out the squares left empty turn faint red and the ends of every line not joined pulse red. On Expert at 375×667, Undo and Reset sit beside the figure so the 9×13 board keeps today's width. <span class="stamp">new stamp</span> (bridges and one-ways).`,
       stamp: true,
       notes: { easy: "6×6, 5 pairs, no new squares", normal: "9×9, 12 pairs: a bridge, two one-ways, 4 blocked", expert: "9×13, 14 pairs: two bridges, two one-ways, 7 blocked",
-        win: "Every line glows in turn and every ring lights", loss: "Time: the ends of the lines not joined pulse red" },
+        win: "The lines light one by one until every line glows", loss: "Time: empty squares turn faint red, the open lines' ends pulse" },
     },
     build(level, state, size) {
       const d = CL[level];
@@ -305,11 +331,7 @@
           const row = buttons(dock, ["↶ Undo", "Reset"]);
           row.querySelectorAll(".btn").forEach((b) => (b.style.height = f.bh + "px"));
         },
-        juice: state === "win" ? { kind: "win", text: "All joined", x: (c, b) => parseFloat(b.style.width) / 2, y: (c, b) => parseFloat(b.style.height) / 2, delay: "0.3s" }
-          : state === "loss" ? { kind: "loss", text: "Time", still: true, x: (c, b) => parseFloat(b.style.width) / 2, y: (c, b) => parseFloat(b.style.height) / 2 } : null,
         after: (phone, board) => {
-      { const j = board.querySelector(".juice"); if (j) Object.assign(j.style, { background: "rgb(6 8 14 / 0.82)", padding: "6px 14px", borderRadius: "999px", boxShadow: "0 0 0 1px rgb(255 255 255 / 0.12)" }); }
-          if (state === "loss") { const j = board.querySelector(".juice"); if (j) j.textContent = `Time · ${board.dataset.open} open`; }
           if (!f.compact) return;
           // Undo and Reset either side of the figure.
           const fig = phone.querySelector(".fig");
