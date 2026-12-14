@@ -663,6 +663,7 @@ checkout.switch,Checkout,another board's tab is chosen [number.md],,5–40 (per 
 checkout.bigFinish,Checkout,"a board checks out on a big finish that pays: the crowd's ""oh!"" [number.md]",,5–40 (per move),recorded sound,checkout.bigFinish,600,game event,checkout.bigFinish,
 checkout.wrong,Checkout,a Throw that doesn't check out (the score bar shakes) [number.md],,5–40 (per move),recorded sound,checkout.wrong,300,fail sting,checkout.wrong,
 music.checkout,Checkout,Checkout round bed: music_number_2 (number bed shared with other games),,loop,recorded sound,music_number_2 (shared),60000,music,music_number_checkout,
+balance.timeUp,Counterweight,"Counterweight: the buzzer, the beam shudders and the figure names the short side [number-redesign.md]",,5–40 (per move),recorded sound,balance.timeUp,700,game event,balance.timeUp,
 balance.select,Counterweight,a weight is selected [number.md],,5–40 (per move),recorded sound,balance.select,140,UI tap,balance.select,
 balance.drop,Counterweight,a weight is hung on a notch [number.md],,5–40 (per move),recorded sound,balance.drop,230,game event,balance.drop,
 balance.lift,Counterweight,double-tap returns a weight to the tray [number.md],,5–40 (per move),recorded sound,balance.lift,260,UI tap,balance.lift,

@@ -26,7 +26,7 @@ const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
 const GAMES = named.length ? named : Object.keys(DRIVERS);
 /** How long after the winning move each game's win is photographed (its finish is still on the board). */
-const WIN_AT: Record<string, number> = { target: 650, numline: 520, numpyramid: 250 };
+const WIN_AT: Record<string, number> = { target: 650, numline: 520, numpyramid: 250, balance: 300 };
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],

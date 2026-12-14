@@ -91,3 +91,23 @@
 @media (prefers-reduced-motion: reduce) { :is(#np-redesign, [data-np-redesign]) .np-art .np-seam { animation: none; } }
 /* The pyramid keeps its full height (the stage box would shrink and let the tray ride over the bottom row). */
 :is(#np-redesign, [data-np-redesign]) .nov-stage { flex: none; }
+
+/*
+ * Counterweight (the gallery's round 2 and Joe's brief): every weight hangs straight down from its notch on a chain, the
+ * beam tilts up to 16°, and the turning force shows as two bars growing from each end towards the post, meeting (gold)
+ * when the scale is level. Display only.
+ */
+.bal-rod.bal-chain {
+  width: 5px;
+  background: repeating-linear-gradient(180deg, #d7deea 0 5px, #1b2340 5px 6px, #9aa6bd 6px 9px, #1b2340 9px 10px);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #1b2340;
+}
+.cw-bars { position: absolute; height: 16px; pointer-events: none; }
+.cw-bar { position: absolute; top: 2px; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #7fe3ff, #22a9c9); box-shadow: 0 2px 0 #0b2a3a; transition: width 260ms ease-out; }
+.cw-bar-left { right: 50%; margin-right: 3px; }
+.cw-bar-right { left: 50%; margin-left: 3px; }
+.cw-bar-post { position: absolute; left: calc(50% - 2px); top: -3px; width: 4px; height: 22px; border-radius: 2px; background: var(--jz-text-2); }
+.cw-bars[data-met] .cw-bar { background: linear-gradient(180deg, #fff1c9, #e2c07a 55%, #a8843e); box-shadow: 0 0 10px #e2c07a99, 0 2px 0 #4a3a16; }
+.cw-bars[data-met] .cw-bar-post { background: var(--jz-gold); }
+@media (prefers-reduced-motion: reduce) { .cw-bar { transition: none; } }

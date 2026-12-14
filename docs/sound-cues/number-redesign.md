@@ -12,3 +12,4 @@ trimmed and levelled to the library on the way in (docs/sound-cues/levels-nov-20
 | numline.marksDrop | Ballpark: a line's fifth number is placed (or the buzzer), and the marks drop onto their true spots | 600 ms | checkout.thud | Five small brass weights sliding down a glass tube in quick succession, each settling with a soft click. |
 | numline.wideMiss | Ballpark: a dropped mark lands 20 % or more from its spot (the mark shakes) | 500 ms | moment.stage.fail | A low, soft wooden knock with a short buzz; a gentle no. |
 | numpyramid.timeUp | Integer Pyramid: the buzzer, the pyramid shakes and the figure counts its gold seams | 700 ms | moment.stage.fail | A heavy stone block settling with a low grind, then a quiet dust patter. |
+| balance.timeUp | Counterweight: the buzzer, the beam shudders and the figure names the short side | 700 ms | moment.stage.fail | A brass beam knocking against its stop with a low, damped clang. |

@@ -63,7 +63,14 @@ const pause = (page: Page, ms: number) => page.waitForTimeout(ms);
 /** A finger's tap at an element's centre: down, a short hold, up, then the pace before the next move. */
 async function tap(page: Page, loc: ReturnType<Page["locator"]>, after = 380) {
   await loc.scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(() => undefined);
-  const box = await loc.boundingBox();
+  // The puzzle frame centres the board group before each paint and a merge slides tiles in: tap where it has settled.
+  let box = await loc.boundingBox();
+  for (let i = 0; i < 20 && box; i++) {
+    await pause(page, 40);
+    const again = await loc.boundingBox();
+    if (again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5) break;
+    box = again;
+  }
   if (!box) throw new Error("no box to tap");
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -74,12 +81,18 @@ async function tap(page: Page, loc: ReturnType<Page["locator"]>, after = 380) {
   await pause(page, after);
 }
 
+/** A control's own value: the Number redesign's Exact tiles carry badges beside the number (its `.exr-face`). */
+async function faceText(t: ReturnType<Page["locator"]>): Promise<string> {
+  const face = t.locator(".exr-face");
+  return ((await face.count()) > 0 ? await face.first().innerText() : await t.innerText()).trim();
+}
+
 async function tapText(page: Page, scope: ReturnType<Page["locator"]>, value: string | number, after?: number) {
   const want = String(value);
   const n = await scope.count();
   for (let i = 0; i < n; i++) {
     const t = scope.nth(i);
-    if ((await t.innerText()).trim() === want) return tap(page, t, after);
+    if ((await faceText(t)) === want) return tap(page, t, after);
   }
   throw new Error(`no control "${want}"`);
 }
@@ -92,7 +105,7 @@ async function exactBot(page: Page, puzzle: Full) {
   for (const s of puzzle.solution as { a: number; b: number; operator: string }[]) {
     // A merge leaves its result picked: a step that starts from it goes straight to the operator.
     const picked = stage(page).locator('[data-game-controls="numbers"] button[aria-pressed="true"]');
-    const startsPicked = (await picked.count()) > 0 && (await picked.first().innerText()).trim() === String(s.a);
+    const startsPicked = (await picked.count()) > 0 && (await faceText(picked.first())) === String(s.a);
     if (!startsPicked) await tapText(page, tiles(), s.a, 300);
     const label = s.operator === "-" ? "−" : s.operator;
     await tap(page, stage(page).locator('[data-game-controls="operators"] button', { hasText: label }).first(), 300);
@@ -103,7 +116,7 @@ async function exactBot(page: Page, puzzle: Full) {
     let done = false;
     for (let i = 0; i < n && !done; i++) {
       const t = all.nth(i);
-      if ((await t.innerText()).trim() !== String(s.b)) continue;
+      if ((await faceText(t)) !== String(s.b)) continue;
       const picked = (await t.getAttribute("aria-pressed")) === "true" || (await t.getAttribute("data-selected")) != null;
       if (!skipped && picked) {
         skipped = true;
@@ -112,7 +125,10 @@ async function exactBot(page: Page, puzzle: Full) {
       await tap(page, t, 420);
       done = true;
     }
-    if (!done) throw new Error(`Exact: no second tile ${s.b}`);
+    if (!done) {
+      const seen = await Promise.all(Array.from({ length: n }, (_, i) => faceText(all.nth(i))));
+      throw new Error(`Exact: no second tile ${s.b} (enabled: ${seen.join(", ")}; steps ${JSON.stringify(puzzle.solution)})`);
+    }
     // The step merges; hitting the target locks the answer at once (no Lock tap: Lock ends the round). The merge
     // slides the result in: wait for it before the next step's first tap.
     await pause(page, 700);
@@ -156,9 +172,33 @@ async function ballparkBot(page: Page, puzzle: Full) {
   const SIDE = 22;
   let k = 0;
   for (const [si, s] of (puzzle.stages as { lo: number; hi: number }[]).entries()) {
-    if (si > 0) await pause(page, 900);
+    // The redesign's ruler drops the true marks for RULER_DROP_HOLD_MS (1.5 s) before the next line.
+    if (si > 0) await pause(page, (await page.locator("[data-game-stage] [data-ruler]").count()) ? 2600 : 900);
     for (const v of puzzle.values[si]) {
       const share = numlineShare(s, numlineValue(v));
+      // The Number redesign's Ballpark (ballparkRev 1): a tall vertical ruler, 0 at the bottom of its glass.
+      const ruler = await page.evaluate((sh) => {
+        const glass = document.querySelector<SVGRectElement>("[data-game-stage] [data-ruler] rect[fill='url(#bpr-glass)']");
+        if (!glass) return null;
+        const r = glass.getBoundingClientRect();
+        const top = r.top + 8;
+        const bot = r.bottom - 8;
+        return { x: r.left + r.width / 2, y: bot - sh * (bot - top) };
+      }, share);
+      if (ruler) {
+        const from = ruler.y + (k++ % 2 ? -36 : 36);
+        await page.mouse.move(ruler.x, from);
+        await page.mouse.down();
+        for (let i = 1; i <= 6; i++) {
+          await page.mouse.move(ruler.x, from + ((ruler.y - from) * i) / 6);
+          await pause(page, 25);
+        }
+        await pause(page, 60);
+        await page.mouse.up();
+        await pause(page, 160);
+        await tap(page, stage(page).getByRole("button", { name: /^place$/i }), 260);
+        continue;
+      }
       const arena = stage(page).locator('[data-game-arena="board"]').first();
       const box = await arena.boundingBox();
       if (!box) throw new Error("Ballpark: no arena");

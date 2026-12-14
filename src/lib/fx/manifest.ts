@@ -541,6 +541,7 @@ const ENTRIES = {
   "target.routeShown": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
   "numline.marksDrop": { channel: "effects", frequency: 0, ms: 606, url: "/sounds/checkout.thud.mp3", volume: 0.5 },
   "numpyramid.timeUp": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
+  "balance.timeUp": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
   "numline.wideMiss": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.5, gapMs: 400 },
   "numpyramid.place": { channel: "effects", frequency: 0, ms: 210, url: null },
   "numpyramid.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },

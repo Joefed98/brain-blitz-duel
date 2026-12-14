@@ -191,6 +191,10 @@ export const EXACT_CSS = `
 export const EXACT_REDESIGN_CSS = `
 [data-redesign] .exr-board, .game-column [data-redesign] .exr-board[data-game-arena] { background: none; border: 0; box-shadow: none; border-radius: 0; }
 [data-redesign] .exr-board { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 3svh, 28px); width: 100%; padding: 4px 0; }
+/* The board box grows to the column (centred) and the puzzle frame translates it to centre the group: it must not take taps
+   meant for the sign keys under it. */
+[data-redesign] .exr-board[data-game-arena] { pointer-events: none; }
+[data-redesign] .exr-board[data-game-arena] > * { pointer-events: auto; }
 [data-redesign] .exr-target { position: relative; width: min(62%, 260px); height: clamp(78px, 12.5svh, 106px); padding: 5px; border-radius: 14px;
   background: linear-gradient(170deg, #f3dc9e, #c99c4a 40%, #8d6526 72%, #e1bf78); box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: box-shadow 300ms ease-out; }
 [data-redesign] .exr-glass { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px;

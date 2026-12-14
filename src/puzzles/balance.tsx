@@ -47,6 +47,9 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/batch-w-balance.css";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+import "@/polish-number/redesign.css";
+import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { gameFx as kitFx2 } from "@/lib/fx/kit";
 
 const PEG_GAP = 0;
 const MIN_PEG_WIDTH = 44;
@@ -110,7 +113,10 @@ function afterPaint(fn: () => void): void {
   if (typeof window !== "undefined") requestAnimationFrame(() => requestAnimationFrame(fn));
 }
 
-export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyNotch, torque, marks, selected, showControls = false, height, compact = false, solving = false, fill = false, kitFx = false }: {
+export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyNotch, torque, marks, selected, showControls = false, height, compact = false, solving = false, fill = false, kitFx = false, chains = false }: {
+  /** The Number redesign (14 Dec 2026, display only): weights on chains, the beam tilting up to 16° by the difference in
+      turning force, and the turning force as two bars that meet when level (in place of the "18 | 15" plaque). */
+  chains?: boolean;
   /**
    * balanceRev 4's live beam (the Number overhaul's effects): the tilt proportional to how far off the scale is
    * (balanceTiltDeg), a pointer at the pivot for the near-miss tremble and the balanced lock, and the kit's drop in
@@ -142,7 +148,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
 }) {
   const balanced = scaleSolved(scale, placement);
   const forces = balanceTorque(scale, placement);
-  const tilt = kitFx ? (balanced ? 0 : balanceTiltDeg(forces.left, forces.right)) : visibleTilt(scale, placement);
+  const tilt = chains ? (balanced ? 0 : redesignTilt(forces.left, forces.right)) : kitFx ? (balanced ? 0 : balanceTiltDeg(forces.left, forces.right)) : visibleTilt(scale, placement);
   const pegs = scalePegs(scale);
   const width = spacing * pegs;
   const big = height !== undefined;
@@ -156,7 +162,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   // Every other notch hangs lower (fill), so two neighbours' bells never meet.
   const stagger = fill ? Math.round(bellH * FILL_STAGGER) : 0;
   // fill: the block (tags 32 above the beam, hook, the staggered bells, the balance plaque) centred above the bench.
-  const rod = fill ? FILL_ROD : 0;
+  const rod = fill ? (chains ? CHAIN_ROD : FILL_ROD) : 0;
   // The end notches' bells step inward just enough to stay inside the beam's width (their rod still under the tag).
   const edgeNudge = fill ? Math.max(0, Math.round((BELL_BODY * FILL_SPILL * spacing) / 2 - spacing / 2 - 2)) : 0;
   const fillBlock = 34 + 20 + rod + stagger + bellH + 18 + 38;
@@ -231,19 +237,49 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
         </Button> : <div className="flex h-11 w-full items-center justify-center font-mono text-sm"><span className="bal-notch-label" style={{ width: labelW }}>{pegDistance(peg, pegs)}</span></div>}
         {item && <div key={item.fixed ? 'f' : `t${item.tray}`} data-reveal-mark={!item.fixed && item.tray !== undefined && marks?.has(item.tray) ? "moved" : undefined} data-bell-tray={!item.fixed ? item.tray : undefined} className={`flex flex-col items-center ${showControls && !item.fixed && !kitFx ? 'bal-drop' : ''}`}
           style={{ ...(edgeNudge && (peg === 0 || peg === pegs - 1) ? { translate: `${peg === 0 ? edgeNudge : -edgeNudge}px 0` } : {}), ["--bal-turn" as string]: turn }}>
-          {rod > 0 ? <span className="bal-rod" aria-hidden="true" style={{ height: rod + (peg % 2 === 1 ? stagger : 0) }} /> : null}
+          {rod > 0 ? <span className={chains ? "bal-rod bal-chain" : "bal-rod"} aria-hidden="true" style={{ height: rod + (peg % 2 === 1 ? stagger : 0) }} /> : null}
           <svg className="bal-hook" width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 0V3.2a2.1 2.1 0 1 1-2.1 2.1" fill="none" stroke="#D9A940" strokeWidth="1.6" strokeLinecap="round"/></svg>
           {item.fixed ? <Disc value={item.w} fixed width={bellW} height={bellH} spill={spill} /> : <Button variant="ghost" style={big ? { height: bellH } : undefined} className={`min-w-0 p-0 ${big ? '' : 'h-11'} w-full hover:bg-transparent ${item.tray === selected ? 'ring-2 ring-primary' : ''}`} onClick={() => { if (item.tray !== undefined) onWeightTap?.(item.tray); }} aria-label={`Select weight ${item.w}`}><Disc value={item.w} fixed={false} width={bellW} height={bellH} spill={spill}/></Button>}
         </div>}
       </div>;
     })}
-    {torque !== undefined && (
+    {chains ? (
+      <ForceBars left={forces.left} right={forces.right} top={beamY + 12 + 8 + rod + stagger + bellH + (big ? 18 : 10)} width={Math.min(width, 280)} cx={cx} />
+    ) : torque !== undefined && (
       <div data-balance-torque="" className="bal-torque" aria-label={`Left ${torque.split(" | ")[0]}, right ${torque.split(" | ")[1]}`}
         style={{ left: cx, top: beamY + 12 + 8 + rod + stagger + bellH + (big ? 18 : 10) }}>
         <span>{torque.split(" | ")[0]}</span><i aria-hidden="true">|</i><span>{torque.split(" | ")[1]}</span>
       </div>
     )}
   </div>;
+}
+
+/** The redesign's chains: a little longer than the brass rods, so the weights read as hanging. */
+const CHAIN_ROD = 30;
+/** The redesign's tilt (the gallery's round 2): towards the heavier side, by how much heavier, up to 16°. */
+export const REDESIGN_TILT_MAX = 16;
+export function redesignTilt(left: number, right: number): number {
+  const diff = right - left;
+  if (diff === 0) return 0;
+  const share = Math.max(-1, Math.min(1, diff / Math.max(3, Math.max(left, right) * 0.25)));
+  return Math.sign(share) * Math.max(3, Math.abs(share) * REDESIGN_TILT_MAX);
+}
+
+/**
+ * The turning force as two bars that meet (Joe's brief): each side's bar grows from its end towards the post by its share
+ * of the larger force; level, both reach the post and meet, gold. Display only.
+ */
+export function ForceBars({ left, right, top, width, cx }: { left: number; right: number; top: number; width: number; cx: number }) {
+  const max = Math.max(1, left, right);
+  const half = width / 2 - 6;
+  const met = left === right && left > 0;
+  return (
+    <div data-force-bars="" data-met={met ? "" : undefined} className="cw-bars" style={{ left: cx - width / 2, top, width }} role="img" aria-label={`Turning force, left ${left}, right ${right}`}>
+      <span className="cw-bar cw-bar-left" style={{ width: Math.round((half * left) / max) }} />
+      <span className="cw-bar cw-bar-right" style={{ width: Math.round((half * right) / max) }} />
+      <span className="cw-bar-post" aria-hidden="true" />
+    </div>
+  );
 }
 
 /** An element's width, kept up to date (the reveal's beam fits its panel). */
@@ -432,6 +468,39 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
     onSubmit(encoded);
   }, [now, phaseStartedAt, limitMs, locked, data, encoded, onSubmit, solved, allDone, total]);
 
+  // The Number redesign (14 Dec 2026): the frame's one figure is the turning force each side; the beam settles level and
+  // gold on the win, and at the buzzer the figure says which side ended short.
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const cur = scales[current];
+  const curPlacement = cur ? placements[current] ?? cur.tray.map(() => null) : null;
+  const forceNow = cur && curPlacement ? balanceTorque(cur, curPlacement) : null;
+  const hiddenNums = data ? balanceHidden(data) : false;
+  const forceFigure = (): FrameFigure | null => {
+    if (!forceNow) return null;
+    const { left: l, right: r } = forceNow;
+    const short = l < r ? "left" : "right";
+    const value = hiddenNums ? (l > r ? "Left" : r > l ? "Right" : "Level") : `${l} : ${r}`;
+    const label = hiddenNums ? "Heavier side" : "Turning force, left : right";
+    if (finish === "win") return { label: "All scales", value: "Balanced", sub: "The beam settles level" };
+    if (finish === "loss") return { label, value, tone: "warn", sub: l === r ? "Time’s up" : `Time’s up: the ${short} side ends short` };
+    if (l === r && l > 0) return { label, value, sub: "Balanced: the beam settles level" };
+    return { label, value, sub: hiddenNums ? "Read the tilt" : `The ${short} side is short: add weight or move one out` };
+  };
+  useFrameFigure(inFrame ? forceFigure() : null);
+  useBoardFinish({
+    win: ({ reduced: still }) => {
+      setFinish("win");
+      requestAnimationFrame(() => kitFx2("win", root.current?.querySelector(".balance-instrument") ?? null, { silent: true }));
+      return still ? 300 : 1200;
+    },
+    loss: ({ reduced: still }) => {
+      setFinish("loss");
+      soundCue("balance.timeUp");
+      requestAnimationFrame(() => kitFx2("wrong", root.current?.querySelector(".balance-instrument") ?? null, { silent: true }));
+      return still ? 300 : 900;
+    },
+  });
+
   if (!data) return null;
   const scale = scales[current];
   if (!scale) return null;
@@ -600,6 +669,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
                   height={beamHeight}
                   fill={inFrame}
                   kitFx={kitOn}
+                  chains={inFrame}
                   torque={torque}
                   onWeightTap={tapWeight}
                   onEmptyNotch={emptyNotch}

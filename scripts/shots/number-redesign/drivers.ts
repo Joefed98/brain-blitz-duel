@@ -5,7 +5,7 @@
 import type { Page } from "playwright";
 
 import { applyOperation, solveTarget, TARGET_OPERATORS } from "../../../src/lib/duel/target";
-import type { NumberPyramidPuzzleData, NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
+import type { BalancePuzzleData, NumberPyramidPuzzleData, NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
 import { numlineShare, numlineValue } from "../../../src/lib/duel/numline";
 
 export type DriveKind = "mid" | "win" | "loss";
@@ -161,8 +161,30 @@ async function pyramid(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise
   }
 }
 
+/** Counterweight: tap tray cup `tray`, then the notch `peg` (by its index among the notch buttons, both trees). */
+async function hangWeight(page: Page, tray: number, peg: number): Promise<void> {
+  await page.evaluate((t) => document.querySelector<HTMLButtonElement>(`[data-game-stage] [data-tray-cup="${t}"]`)?.click(), tray);
+  await page.waitForTimeout(150);
+  await page.evaluate((g) => [...document.querySelectorAll<HTMLButtonElement>("[data-game-stage] .balance-notch")][g]?.click(), peg);
+  await page.waitForTimeout(300);
+}
+
+async function counterweight(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<void> {
+  if (puzzle.type !== "balance") return;
+  const p = puzzle as BalancePuzzleData;
+  const scales = kind === "win" ? p.scales.length : 1;
+  for (let i = 0; i < scales; i++) {
+    const sol = p.solutions![i]!;
+    // The loss leaves the last weight off (the beam tips); mid hangs one.
+    const n = kind === "win" ? sol.length : kind === "loss" ? Math.max(1, sol.length - 1) : 1;
+    for (let t = 0; t < n; t++) await hangWeight(page, t, sol[t]!);
+    if (kind === "win" && i < scales - 1) await page.waitForTimeout(1500);
+  }
+}
+
 export const DRIVERS: Record<string, (page: Page, puzzle: PuzzleData, kind: DriveKind) => Promise<void>> = {
   target: exact,
   numline: ballpark,
   numpyramid: pyramid,
+  balance: counterweight,
 };
