@@ -1020,11 +1020,13 @@ function Stage({
       setAim(null);
       setStage(to);
     };
-    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side), and on a
-    // short phone leaves the frame room for its figure (FIGURE_SLOT_H and a gap each side, a few pixels over), as the
-    // mockup keeps its headline at 375 × 667.
+    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side). Where the
+    // height is what limits it (a short phone), it also leaves the frame room for its figure (FIGURE_SLOT_H and a gap
+    // each side, a few pixels over), as the mockup keeps its headline at 375 × 667; a width-limited board leaves the
+    // frame that room already.
     const figureRoom = FIGURE_SLOT_H + 2 * FIGURE_GAP + 4;
-    const redesignSize = Math.max(200, Math.min(size.width + 4, size.height - 4 - figureRoom));
+    const heightLimited = size.height - 4 < size.width + 4;
+    const redesignSize = Math.max(200, Math.min(size.width + 4, size.height - 4 - (heightLimited ? figureRoom : 0)));
     const call = finish === "win" || (correct && done) ? { text: "Game shot", tone: "win" as const } : bustSeen || finish === "loss" ? { text: "Bust", tone: "loss" as const } : null;
     const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
     return (
