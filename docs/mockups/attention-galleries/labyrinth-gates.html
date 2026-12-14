@@ -11,7 +11,7 @@
   .lg-canvas { display: block; touch-action: none; cursor: crosshair; }
   .lg-sq { width: 44px; padding: 0; }
   .lg-beat { gap: 8px; }
-  .lg-beat i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #A8743F 55%, #4A2E15 55%); }
+  .lg-beat i { display: inline-block; width: 22px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #FFD27A 55%, #3A3C44 55%); }
 </style>
 </head>
 <body>
@@ -112,10 +112,12 @@
   const stat = document.createElement("canvas");
   MAZE.paintStatic(AG.canvas(stat, W, H), m, o);
 
-  // Round 2 (Joe): no red disc or green tick. Each gate is a timber garden gate in the hedge gap: its two leaves slide
-  // out of the hedge to shut and back in to open, so the hedge itself shows the rhythm. A gate you have walked through
-  // keeps a soft warm glow on the gravel. The leaves start sliding 0.3 s before the gate shuts (still passable), and
-  // slide back in over the first 0.2 s of the open phase.
+  // Round 3 (Joe): every gate drawn on the maze itself, clearly lit when open and clearly barred when shut.
+  // Each gate is a pair of stone gateposts set into the hedge, a lantern on each. OPEN: the lanterns burn gold and
+  // throw a warm pool of light over the gravel and the stone sill. SHUT: an iron grille (a beam with spear-topped
+  // bars) slides out of the left post across the gap and the lanterns sink to embers. The grille starts sliding
+  // 0.3 s before the gate shuts (still passable) and slides back over the first 0.2 s of the open phase. A thin arc
+  // round the right post runs down the time to the next change. A gate you have walked through keeps a gold sill.
   const SLIDE_SHUT = 300, SLIDE_OPEN = 200;
   function closure(k, t) {
     const p = (t + OFFSETS[k]) % BEAT;
@@ -125,47 +127,84 @@
     return 1;
   }
   const passed = (k) => trail.some((c, i) => i && edgeKey(trail[i - 1], c) === edgeKey(gates[k].a, gates[k].b));
-  function drawGate(k, now) {
+  function gateXY(k) {
     const g = gates[k];
     const [ax, ay] = MAZE.centre(m, cell, g.a), [bx, by] = MAZE.centre(m, cell, g.b);
-    const mx = o.ox + (ax + bx) / 2, my = o.oy + (ay + by) / 2;
-    const horiz = ay === by; // cells side by side: the gate stands across a vertical line
+    return { x: o.ox + (ax + bx) / 2, y: o.oy + (ay + by) / 2, horiz: ay === by };
+  }
+  function stonePost(px, T) {
+    const s = T * 1.45;
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 4; ctx.shadowOffsetY = 1.5;
+    const g = ctx.createLinearGradient(px - s / 2, -s / 2, px + s / 2, s / 2);
+    g.addColorStop(0, "#C9C1B2"); g.addColorStop(0.5, "#8F887C"); g.addColorStop(1, "#57524B");
+    AG.rrect(ctx, px - s / 2, -s / 2, s, s, s * 0.18); ctx.fillStyle = g; ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = "rgba(40,36,32,0.6)"; ctx.lineWidth = 0.8;
+    AG.rrect(ctx, px - s / 2 + 1.5, -s / 2 + 1.5, s - 3, s - 3, s * 0.12); ctx.stroke();
+    return s;
+  }
+  function drawGate(k, now) {
+    const { x: mx, y: my, horiz } = gateXY(k);
     const c = Math.max(0, Math.min(1, closure(k, now)));
+    const isOpen = gateOpen(k, now);
+    const lit = 1 - c; // lanterns follow the grille
     const shake = refused && refused.k === k && now - refused.at < 450 ? Math.sin((now - refused.at) / 25) * 1.5 : 0;
     const done = passed(k);
-    if (done) AG.glow(ctx, mx, my, cell * 1.25, "rgba(255,206,120,1)", 0.6);
+    const gap = cell, half = gap / 2, T = Math.max(6, cell * 0.4);
+    // shut: a cold shadow pooled on the gravel; open: a warm pool of lantern light
+    if (c > 0.02) AG.glow(ctx, mx, my, cell * 0.95, "rgba(18,10,40,1)", 0.5 * c);
+    if (lit > 0.02) { AG.glow(ctx, mx, my, cell * 1.35, "rgba(255,196,96,1)", 0.85 * lit); AG.glow(ctx, mx, my, cell * 0.6, "rgba(255,240,190,1)", 0.6 * lit); }
     ctx.save();
     ctx.translate(mx, my);
     if (horiz) ctx.rotate(Math.PI / 2); // draw every gate along x
-    ctx.translate(shake, 0);
-    const gap = cell, half = gap / 2, T = Math.max(4, cell * 0.26);
-    // the two leaves: timber boards with a cross-brace and a dark iron hinge strap, sliding in from each post
-    for (const side of [-1, 1]) {
-      const len = half * c;
-      if (len < 0.5) continue;
-      const x0 = side < 0 ? -half : half - len;
+    // the stone sill across the gap
+    ctx.fillStyle = done ? "rgba(242,199,92,0.9)" : `rgba(${Math.round(150 + 90 * lit)},${Math.round(140 + 60 * lit)},${Math.round(120 + 10 * lit)},0.75)`;
+    AG.rrect(ctx, -half, -T * 0.22, gap, T * 0.44, T * 0.2); ctx.fill();
+    // the iron grille sliding out of the left post
+    ctx.save(); ctx.translate(shake, 0);
+    const len = gap * c;
+    if (len > 0.5) {
+      const x0 = -half, x1 = -half + len;
       ctx.save();
-      ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
-      const wood = ctx.createLinearGradient(0, -T / 2, 0, T / 2);
-      wood.addColorStop(0, "#A8743F"); wood.addColorStop(0.45, "#7A4F27"); wood.addColorStop(1, "#4A2E15");
-      AG.rrect(ctx, x0, -T / 2, len, T, 1.5); ctx.fillStyle = wood; ctx.fill();
+      ctx.shadowColor = "rgba(0,0,0,0.7)"; ctx.shadowBlur = 5; ctx.shadowOffsetY = 2;
+      const iron = ctx.createLinearGradient(0, -T, 0, T);
+      iron.addColorStop(0, "#6E717A"); iron.addColorStop(0.5, "#33353C"); iron.addColorStop(1, "#16171B");
+      ctx.fillStyle = iron;
+      AG.rrect(ctx, x0, -T * 0.26, len, T * 0.52, 1.2); ctx.fill();
+      // bars across the beam, spear-topped
+      const step = gap / 6;
+      for (let x = x0 + step * 0.5; x < x1 - 0.5; x += step) {
+        AG.rrect(ctx, x - T * 0.13, -T * 0.95, T * 0.26, T * 1.9, 1); ctx.fill();
+      }
       ctx.restore();
-      ctx.save(); AG.rrect(ctx, x0, -T / 2, len, T, 1.5); ctx.clip();
-      ctx.strokeStyle = "rgba(40,22,8,0.55)"; ctx.lineWidth = 1;
-      for (let x = x0 + gap * 0.16; x < x0 + len; x += gap * 0.16) { ctx.beginPath(); ctx.moveTo(x, -T / 2); ctx.lineTo(x, T / 2); ctx.stroke(); }
-      ctx.strokeStyle = "rgba(255,220,170,0.35)"; ctx.beginPath(); ctx.moveTo(x0, -T / 2 + 0.8); ctx.lineTo(x0 + len, -T / 2 + 0.8); ctx.stroke();
-      ctx.fillStyle = "#2A2A30"; ctx.fillRect(x0, -T * 0.12, len, T * 0.24);
-      ctx.restore();
+      ctx.fillStyle = "#B9BCC6";
+      for (let x = x0 + step * 0.5; x < x1 - 0.5; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, -T * 1.25); ctx.lineTo(x - T * 0.2, -T * 0.9); ctx.lineTo(x + T * 0.2, -T * 0.9); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x, T * 1.25); ctx.lineTo(x - T * 0.2, T * 0.9); ctx.lineTo(x + T * 0.2, T * 0.9); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(255,255,255,0.28)"; ctx.fillRect(x0, -T * 0.24, len, 0.9);
     }
-    // the meeting edge catches a little light once both leaves are home
-    if (c >= 1) { ctx.fillStyle = "rgba(255,230,190,0.35)"; ctx.fillRect(-0.6, -T / 2, 1.2, T); }
-    // trimmed hedge ends either side of the gap, with an iron cap on each gatepost
+    ctx.restore();
+    // gateposts and their lanterns
     for (const side of [-1, 1]) {
       const px = side * half;
-      ctx.fillStyle = "#1E3A1C"; ctx.beginPath(); ctx.arc(px, 0, T * 0.62, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = done ? "#E2B866" : "#3C3B40"; ctx.beginPath(); ctx.arc(px, 0, T * 0.38, 0, Math.PI * 2); ctx.fill(); // a passed gate's caps turn brass
-      ctx.fillStyle = "rgba(255,240,210,0.5)"; ctx.beginPath(); ctx.arc(px - T * 0.12, -T * 0.12, T * 0.13, 0, Math.PI * 2); ctx.fill();
+      const s = stonePost(px, T);
+      const r = s * 0.26;
+      if (lit > 0.02) {
+        const gl = ctx.createRadialGradient(px, 0, 0, px, 0, s * 1.2);
+        gl.addColorStop(0, `rgba(255,236,170,${0.95 * lit})`); gl.addColorStop(0.35, `rgba(255,190,90,${0.5 * lit})`); gl.addColorStop(1, "rgba(255,170,60,0)");
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, 0, s * 1.2, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#1A1714"; ctx.beginPath(); ctx.arc(px, 0, r * 1.35, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = lit > 0.5 ? "#FFE9A8" : `rgb(${Math.round(120 + 135 * lit)},${Math.round(50 + 150 * lit)},${Math.round(25 + 100 * lit)})`;
+      ctx.beginPath(); ctx.arc(px, 0, r, 0, Math.PI * 2); ctx.fill();
     }
+    // the time to the next change, round the right post
+    const left = phaseLeft(k, now), s = T * 1.45;
+    ctx.lineWidth = 2; ctx.lineCap = "round";
+    ctx.strokeStyle = isOpen ? "rgba(255,222,140,0.9)" : "rgba(214,120,70,0.85)";
+    ctx.beginPath(); ctx.arc(half, 0, s * 0.85, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * left); ctx.stroke();
     ctx.restore();
   }
 
@@ -253,6 +292,13 @@
     // a moment when this gate is in the state we want to show
     for (let ms = (k + 1) * 6000; ms < 40000; ms += 50) if (gateOpen(k, ms) === wantOpen && phaseLeft(k, ms) > 0.3 && phaseLeft(k, ms) < 0.6 && (wantOpen ? closure(k, ms) === 0 : true)) { clockMs = ms; break; }
     trail = best.slice(0, upTo + (wantOpen ? 6 : 1));
+  } else if (demo === "cycle") {
+    // frames of one gate: the trail waits at gate 1 while it shuts and opens again (?p = ms into the gate's beat)
+    const k = 1, g = gates[k];
+    const p = +(P.get("p") || 0);
+    clockMs = 24000 - OFFSETS[k] + p;
+    const through = P.get("through") === "1";
+    trail = best.slice(0, best.indexOf(g.a) + (through ? 3 : 1));
   } else if (demo === "win") {
     clockMs = 31400;
     trail = best.slice();
@@ -269,7 +315,7 @@
   figure();
   f.setTimer(Math.max(0, 1 - clockMs / (ROUND_S * 1000)), ROUND_S);
   requestAnimationFrame(frame);
-  window.__gates = { seed: window.__gatesSeed, par, detours: gates.map((g) => g.detour), beat: BEAT, open: OPEN, best, cols: COLS, cell, ox: o.ox, oy: o.oy, trailLen: () => trail.length, ended: () => ended };
+  window.__gates = { gateXY: (k) => { const q = gateXY(k); const r = cv.getBoundingClientRect(); return { x: r.left + q.x, y: r.top + q.y }; }, seed: window.__gatesSeed, par, detours: gates.map((g) => g.detour), beat: BEAT, open: OPEN, best, cols: COLS, cell, ox: o.ox, oy: o.oy, trailLen: () => trail.length, ended: () => ended };
   AG.ready(demo === "win" ? 0 : 50);
 })();
 </script>
