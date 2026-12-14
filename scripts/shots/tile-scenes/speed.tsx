@@ -1,6 +1,6 @@
 /** Speed games' tile scenes (scene.ts has the rules). */
 import type { ClayState } from "@/lib/arcade/clayShoot";
-import { drawClay, drawShatter } from "@/lib/arcade/clayShootArt.renderer";
+import { drawRangeClay, drawShatter } from "@/lib/arcade/clayShootArt.renderer";
 import { WHACK_COLS, WHACK_GAP_PX } from "@/lib/arcade/whack";
 import { drawTarget, paintMeadow } from "@/lib/arcade/whack.renderer";
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
@@ -73,7 +73,7 @@ export const SPEED_SCENES: SceneSet = {
   clayshoot: canvasScene((c, k) => {
     at(c, 0, 0, 2.2, () => {
       drawShatter(c, clayAt(17, 17, false, 1), 0, 6, true);
-      drawClay(c, 31, 33, true, 1, 0, Math.max(1, Math.ceil(k * 2.2)), true);
+      drawRangeClay(c, 31, 33, false);
     });
   }),
 

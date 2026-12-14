@@ -663,15 +663,18 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     for (let y = 8; y < T; y += 32) c.fillRect(0, y, T, 14);
     stars(c, 23, 30, ["#4E7638", "#1E3318"], 0.6, 0.8);
   }, { fade: 0.2 }),
-  // Pull!: the blue sky to the horizon, the tree line and the mown grass.
+  // Pull! (clayRev 13's range, the Speed redesign): the bright blue sky to the haze, blue hills, the tree line and the
+  // striped lawn.
   clayshoot: bg((c) => {
-    vgrad(c, [[0, "#1C4774"], [0.5, "#3A78AE"], [0.85, "#79AFD8"], [1, "#B4D3E7"]], 0, 78);
-    cloud(c, 86, 14, 30, "#FFE9B0", 0.5);
-    c.fillStyle = "#22432F";
+    vgrad(c, [[0, "#2A5CA8"], [0.45, "#4F82C6"], [0.8, "#8DB2DC"], [1, "#D3E0EA"]], 0, 78);
+    cloud(c, 86, 14, 30, "#FFFFFF", 0.45);
+    c.fillStyle = "#8FA4C0";
+    c.fillRect(0, 70, T, 6);
+    c.fillStyle = "#2F5A2C";
     c.fillRect(0, 74, T, 6);
-    vgrad(c, [[0, "#557E3C"], [1, "#2A4723"]], 80, T);
-    c.fillStyle = "rgba(255,255,255,0.05)";
-    for (let x = 0; x < T; x += 20) c.fillRect(x, 80, 10, T);
+    vgrad(c, [[0, "#4A8C3A"], [1, "#5EAE4A"]], 80, T);
+    c.fillStyle = "rgba(255,255,220,0.07)";
+    for (let y = 84, h = 4; y < T; y += h * 2, h += 3) c.fillRect(0, y, T, h);
   }, { fade: 0.3, spot: 0.2 }),
 };
 
