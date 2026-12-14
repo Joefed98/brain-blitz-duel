@@ -3274,6 +3274,33 @@ outside the repo.
     Stars, the four levels as pips, the level line in words, How to play, Challenges, and one gold Play, sticky at the
     foot. Posters are not in the offline download (`keepPublicFile`); with no signal the tile shows. game-page-poster-check.
   - *10.10*: these docs. Each PR's frames are in `screenshots/stage10-*-dec-2026/`.
+- **The 3D engine** (14 Dec 2026, Joe's agreement; display only, no stamps; `docs/three-engine.md`): one shared way to draw
+  arcade games in 3D. Blender makes the models (`scripts/three-art/<game>.py` on `common.py`, bpy from PyPI in a venv
+  outside the repo; `--check` rebuilds byte for byte) into `public/3d/<game>/<game>.glb` (KHR_mesh_quantization, WebP
+  textures, no decoder) and `src/lib/three/games/<game>3d.data.ts` (URL with hash, bytes, each prop's bounds); three.js
+  (`three` 0.187.0, the one approved bun.lock change) draws them through `src/lib/three/` (host, lighting presets,
+  loader, camera rigs, `projection.ts`'s project / unproject both ways). The arcade stage's `view3d` prop
+  (`useArenaThreeView`) lays the 3D canvas under its 2D one and keeps its sim loop, input log and pointer mapping
+  unchanged; the 2D renderer draws instead under reduced motion, Battery saver, the low-end step-down, no WebGL, a
+  lost context or a throw. Software GL (headless Chromium) draws the light tier (Lambert, 0.7 ratio). **Off by
+  default**: `THREE_ENGINE_GAMES` (`src/config/threeConfig.ts`, empty), or on one device localStorage `duelz-3d:v1` =
+  `tilt`, or for one visit the link flag `?3d=tilt` (development builds only; production only for
+  `THREE_URL_FLAG_GAMES`, empty; Joe's phone test is `bash scripts/phone-test-3d.sh`, the laptop's dev server over
+  Wi-Fi from WSL, steps in the doc). three.js loads only with a game's own 3D chunk (`THREE_VIEWS` in `gate.ts`, a dynamic import; RoundIntro
+  preloads it): **never import `three` outside `src/lib/three/`**, and keep the light modules (gate, view, projection,
+  rig, layouts, the stage hook) free of it (three-tilt-check). Pilot: Tilt on tiltRev 13 (`tilt3d.ts`, placement in the
+  three-free `tilt3dLayout.ts`; walls and gates 2.6–3.4 world px by maze, `wallWidthFor`, for the bounds rule; Joe's
+  look rounds of 14 Dec 2026: a 35° camera (Joe's pick), the board tipping up to 12°,
+  taller walls and gates with real shadows, a raised brass rim, black pits with a lit brass lip, bright gold keys with a
+  dark edge raised to face the camera, a lit walnut
+  table with the board's shadow filling the bands, glass marbles, recessed cups, the 2D walnut image, antialiasing on
+  the full tier). Checks: three-tilt-check (~10 s: projection, bounds ≤ 2 CSS px at 375 / 390 through the 35°
+  camera at every tip, the marble, key and cup at least the 2D size, the .glb's bounds, 60 recorded
+  runs observed with no state change and the server's scores) and three-tilt-browser-check (headless Chromium, ~4 min:
+  the same run ends on the identical state 3D on and off, identical tap payloads, nothing loaded with the switch off,
+  the four fallbacks); `arcade-perf.ts --3d` (`--3d-full` for the full tier) measures it. **Pictures are always of the
+  full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
+  input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 - **Journeys fixes** (11 Dec 2026, `docs/audit-dec-2026/journeys-and-bugs.md` B2–B17; presentation, words and device storage
   only, no game's rules, scoring, deal or stamp, no stored data): a failure is no longer told as something else.
   `LoadFailed` (`src/components/app/LoadFailed.tsx`: Captain Joulz, a title, one line, Try again, Back home; never an
