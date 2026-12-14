@@ -121,7 +121,8 @@ function shadowed(arena: Element, box: Box): Box {
   let { top, bottom } = box;
   for (const el of [arena, ...Array.from(arena.querySelectorAll("*"))].slice(0, 400)) {
     const cs = getComputedStyle(el);
-    if (cs.boxShadow === "none" || cs.visibility === "hidden" || cs.display === "none") continue;
+    // Hidden pieces too: a board that hides itself while it fits (Box Six) has the same shadow once it shows.
+    if (cs.boxShadow === "none" || cs.display === "none") continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     const { down, up } = shadowReach(el);
