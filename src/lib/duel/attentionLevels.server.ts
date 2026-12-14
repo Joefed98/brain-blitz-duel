@@ -12,6 +12,8 @@ import { buildScanGridsAt } from "@/puzzles/symbolScan";
 import { buildTallyAt } from "@/puzzles/countUp";
 import { BOMB_EASY_BANK, BOMB_EXPERT_BANK, BOMB_HARD_BANK } from "./bombLevelsBank.server";
 import { generateMazeLevel } from "./maze.server";
+import { usesPaintedSpot } from "./doubleTakePainted";
+import { dealPaintedSpot } from "./doubleTakePainted.server";
 import { usesMazeGates } from "./mazeGates";
 import { mazeTourSteps } from "./mazeKeys";
 import { GATE_COUNTS } from "./mazeGates.server";
@@ -115,6 +117,16 @@ function subtleColours(top: SpotShape[], bottom: SpotShape[]): SpotShape[] {
  */
 function dealSpotLevel(p: SpotPuzzleData, level: OffNormal): SpotPuzzleData {
   const row = SPOT_LEVELS[level];
+  // spotRev 5 (the Attention redesign): the level's count on two painted scenes; Easy leans to the larger changes,
+  // Hard and Expert to the smaller.
+  if (usesPaintedSpot(p))
+    return dealPaintedSpot(p, {
+      perPicture: row.differences,
+      hidden: row.hidden,
+      lean: level === "easy" ? "large" : "small",
+      mirror: "mirror" in row && !!row.mirror,
+      timeLimitMs: row.timeLimitMs,
+    });
   const picture = () => {
     for (let attempt = 0; attempt < 50; attempt++) {
       const pic = buildSpotPictureAt({ cols: row.cols, rows: row.rows, differences: row.differences, kinds: row.kinds });

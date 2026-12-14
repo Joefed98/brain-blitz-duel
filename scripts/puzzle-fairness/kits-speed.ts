@@ -10,6 +10,7 @@
 import { chainLongCycles, chainRequiredAt, chainReversedAt, chainBoardIndex, chainRules, chainTimeLimitMs, chainWindowMs, encodeChainAnswer, type ChainTap } from "../../src/lib/duel/chain";
 import { encodeMazePath, mazeColsOf, mazeCorridorNeighbours } from "../../src/lib/duel/maze";
 import { mazeKeyTour, mazeKeysOf } from "../../src/lib/duel/mazeKeys";
+import { PAINT_COLS, PAINT_ROWS, usesPaintedSpot } from "../../src/lib/duel/doubleTakePainted";
 import { encodeMazeTrail, usesMazeDepth } from "../../src/lib/duel/depth/labyrinth";
 import { joinPairGoldTime, pairGoldTimed } from "../../src/lib/duel/depth/matchmaker";
 import { encodePairFlips, sameCard } from "../../src/lib/duel/pairmatch";
@@ -430,12 +431,17 @@ function doubleTakeTwo(d: SpotPuzzleData, rng: Rng, skill: Skill): Play {
     // Levels (the Attention overhaul, stage 3): a bigger grid takes longer to search, and Hard's subtler colour changes
     // longer again; Normal pictures keep today's figures exactly.
     const lv = leveled(d) ? spotLevel(d) : null;
-    const cellsScale = lv ? (lv.cols * lv.rows) / 48 : 1;
-    const base = (scene.theme === "reef" ? 3.5 : 3) * cellsScale;
+    // spotRev 5's painted scenes: one 20 × 13 tap grid; a level's search is longer as its changes get smaller (Easy
+    // leans to the larger ones, Hard and Expert to the smaller), and Expert's mirror is the ladder player's own.
+    const painted = usesPaintedSpot(d);
+    const paintScale = !lv ? 1 : lv.differences <= 4 ? 0.85 : lv.differences >= 9 ? 1.6 : 1.15;
+    const cellsScale = painted ? paintScale : lv ? (lv.cols * lv.rows) / 48 : 1;
+    const base = (scene.theme === "reef" && !painted ? 3.5 : 3) * cellsScale;
     if (si > 0) t += thinkMs(rng, 1.2, skill); // the next picture slides in
     const diffs = rng.shuffle((d.differences ?? []).filter((x) => (x.scene ?? 0) === si));
     const cells = new Set(diffs.flatMap((x) => x.cells));
-    const others = scene.top.map((s) => s.cell).filter((c) => !cells.has(c));
+    const grid = painted ? Array.from({ length: PAINT_COLS * PAINT_ROWS }, (_, i) => i) : scene.top.map((s) => s.cell);
+    const others = grid.filter((c) => !cells.has(c));
     // spotRev 2: the hidden seventh difference, if it is in this picture, is spotted with a chance that grows with
     // skill (none for a careless player), at 4 s more search, and only counts if tapped before the sixth.
     const bonus = d.bonus && (d.bonus.scene ?? 0) === si ? d.bonus : null;
@@ -449,7 +455,7 @@ function doubleTakeTwo(d: SpotPuzzleData, rng: Rng, skill: Skill): Play {
         steps.push({ answer: enc(), atMs: t });
       }
       // A level's harder changes take longer to spot: Hard's subtler colours, and a turned piece (Expert deals more).
-      t += thinkMs(rng, base * (lv?.subtleColours && diff.kind === "colour" ? 1.4 : 1) * (lv && diff.kind === "turn" ? 1.5 : 1), skill);
+      t += thinkMs(rng, base * (!painted && lv?.subtleColours && diff.kind === "colour" ? 1.4 : 1) * (!painted && lv && diff.kind === "turn" ? 1.5 : 1), skill);
       taps[si]!.push(rng.pick(diff.cells));
       steps.push({ answer: enc(), atMs: t });
       if (di === hiddenAt && bonus) {
@@ -468,7 +474,7 @@ const doubleTake: PuzzleKit = {
   nothing: () => "",
   spam(p, rng, limitMs) {
     const d = p as SpotPuzzleData;
-    const cells = d.top.length;
+    const cells = usesPaintedSpot(d) ? PAINT_COLS * PAINT_ROWS : d.top.length;
     if (usesSpotRev1(d)) {
       // ~3 taps a second: the whole of picture 1 (which finds all six and moves on), then picture 2.
       const order = (n: number) => rng.shuffle(Array.from({ length: n }, (_, i) => i));

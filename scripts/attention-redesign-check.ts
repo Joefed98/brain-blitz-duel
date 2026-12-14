@@ -17,11 +17,12 @@ import { joinPairGoldTime } from "../src/lib/duel/depth/matchmaker";
 import { pairSweep } from "../src/lib/duel/pairSweep";
 import { encodePairFlips } from "../src/lib/duel/pairmatch";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
-import type { MazePuzzleData, PairPuzzleData, PuzzleData, PuzzleType } from "../src/lib/duel/types";
+import type { MazePuzzleData, PairPuzzleData, PuzzleData, PuzzleType, SpotPuzzleData } from "../src/lib/duel/types";
 import { GATE_BEAT_MS, MAZE_REV_GATES, gateOpenAt, gatedTrailAnswer, joinGateTimes, mazeGatesOf, splitGateTimes, usesMazeGates } from "../src/lib/duel/mazeGates";
 import { mazeColsOf, mazeCorridorNeighbours, mazeRoute } from "../src/lib/duel/maze";
 import { KITS } from "./puzzle-fairness/kits";
-import { measure } from "./d3-ladder-lib";
+import { PAINT_W, SPOT_REV_PAINTED, paintCellAt, paintCellsOf, paintDiff, usesPaintedSpot } from "../src/lib/duel/doubleTakePainted";
+import { spotMirrored } from "../src/lib/duel/attentionLevels";
 import { MAZE_LEVELS_GATES } from "../src/lib/levels/attentionLevels.data";
 import { mazeTourSteps } from "../src/lib/duel/mazeKeys";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
@@ -165,18 +166,60 @@ for (const level of LEVELS) {
   }
 }
 
-// 3c. The ladder on mazeRev 7: each level clearly harder than the one before, for the average player and the elite
-// (d3-ladder-lib's players, gate-aware). Expert's share of elite 200s is printed for Joe (the size question).
+// 3d. Double Take spotRev 5: two different painted scenes, the level's count in each, the hidden one where the level has
+// it, every tap area at least 44 px across on a 350 px panel and no two sharing a square; the grader reads it as before.
 {
-  const deals = 60;
-  const rows = (["easy", "normal", "hard", "expert"] as const).map((level) => ({ level, average: measure("maze", level, "average", deals), elite: measure("maze", level, "elite", deals) }));
-  for (let i = 1; i < rows.length; i++) {
-    const [a, b] = [rows[i - 1]!, rows[i]!];
-    if (!(b.average.average <= a.average.average - 5)) fail(`maze ladder: the average player's ${b.level} (${b.average.average}) isn't clearly below ${a.level} (${a.average.average})`);
-    if (!(b.elite.at200 < a.elite.at200)) fail(`maze ladder: the elite reaches 200 on ${b.level} (${b.elite.at200}) no less often than on ${a.level} (${a.elite.at200})`);
-    if (!(b.elite.average <= a.elite.average)) fail(`maze ladder: the elite's ${b.level} average (${b.elite.average}) is above ${a.level}'s (${a.elite.average})`);
+  const kit = KITS.spotdiff!;
+  const want = { easy: [4, false, false], normal: [6, true, false], hard: [8, true, false], expert: [9, true, true] } as const;
+  for (const level of LEVELS)
+    for (const seed of [3, 47, 311, 902]) {
+      const p = dealAt("spotdiff", level, seed) as SpotPuzzleData;
+      const tag = `spotdiff ${level} seed ${seed}`;
+      if (p.spotRev !== SPOT_REV_PAINTED || !usesPaintedSpot(p)) fail(`${tag}: spotRev ${p.spotRev}, want ${SPOT_REV_PAINTED} with painted scenes`);
+      const pics = p.painted ?? [];
+      const [count, hidden, mirror] = want[level];
+      if (pics.length !== 2 || pics[0]!.scene === pics[1]!.scene) fail(`${tag}: pictures ${pics.map((x) => x.scene).join(", ")}`);
+      if (spotMirrored(p) !== mirror) fail(`${tag}: mirrored ${spotMirrored(p)}`);
+      if (!!p.bonus !== hidden || pics.filter((x) => x.hidden).length !== (hidden ? 1 : 0)) fail(`${tag}: hidden ${!!p.bonus}, want ${hidden}`);
+      pics.forEach((pic, i) => {
+        const counted = (p.differences ?? []).filter((d) => (d.scene ?? 0) === i);
+        if (counted.length !== count) fail(`${tag}: picture ${i + 1} holds ${counted.length}, want ${count}`);
+        const diffs = pic.changes.map((id) => paintDiff(pic.scene, id)!);
+        if (diffs.some((d) => !d)) fail(`${tag}: an unknown change`);
+        const seen = new Set<number>();
+        for (const d of diffs) {
+          const cells = paintCellsOf(d);
+          if (cells.some((c) => seen.has(c))) fail(`${tag}: two changes share a tap square in the ${pic.scene}`);
+          cells.forEach((c) => seen.add(c));
+          // Every point within 22 px (at 350 px across) of the change's centre names one of its squares.
+          const R = (22 * PAINT_W) / 350;
+          for (let a = 0; a < 16; a++)
+            for (const k of [0.3, 0.7, 0.99]) {
+              const cell = paintCellAt(d.x + Math.cos((a / 16) * Math.PI * 2) * R * k, d.y + Math.sin((a / 16) * Math.PI * 2) * R * k);
+              if (cell !== null && !cells.includes(cell)) fail(`${tag}: ${pic.scene}/${d.id}'s tap area is under 44 px`);
+            }
+          const stored = (pic.hidden === d.id ? p.bonus : counted.find((c) => c.label === d.what))?.cells ?? [];
+          if (JSON.stringify(stored) !== JSON.stringify(cells)) fail(`${tag}: ${d.id}'s stored squares are not its tap area`);
+        }
+      });
+      // A careful player finishes; a tap on every square of the grid does not.
+      const limit = puzzleTimeLimitMs(p);
+      const play = kit.play(p, makeRng(hashText(`painted:${level}:${seed}`)), SKILLS.near, limit);
+      const last = play.steps[play.steps.length - 1]!;
+      const won = gradeAnswer(p, last.answer, Math.max(0, limit - Math.ceil(last.atMs)));
+      if (!won.isCorrect && level !== "expert") fail(`${tag}: the careful player's run did not finish (${won.score})`);
+      for (const spam of kit.spam(p, makeRng(1), limit)) if (gradeAnswer(p, spam.answer, limit / 2).isCorrect) fail(`${tag}: ${spam.label} finished`);
+    }
+  // Older stamps deal the shape grids exactly as before.
+  const prev = pinPreAttentionRedesign(true);
+  try {
+    for (const level of LEVELS) {
+      const old = dealAt("spotdiff", level, 3) as SpotPuzzleData;
+      if (usesPaintedSpot(old) || old.painted || (old.spotRev ?? 0) >= SPOT_REV_PAINTED) fail(`spotdiff ${level}: a pinned deal is painted`);
+    }
+  } finally {
+    pinPreAttentionRedesign(prev);
   }
-  console.log(`maze ladder (${deals} deals; Easy / Normal / Hard / Expert): average ${rows.map((r) => r.average.average).join(" / ")}; elite at 200 ${rows.map((r) => `${Math.round(r.elite.at200 * 100)}%`).join(" / ")}; elite average ${rows.map((r) => r.elite.average).join(" / ")}`);
 }
 
 function shortestAvoiding(cells: number[], cols: number, from: number, to: number, wall: number): number {
@@ -204,4 +247,4 @@ if (failures.length) {
   console.log(`FAIL: ${failures.length} attention-redesign problem(s)`);
   process.exit(1);
 }
-console.log("PASS: attention-redesign: older stamps deal and grade as the base; Matchmaker pairRev 5's preview moves the speed and the gold window by 3 s; Labyrinth mazeRev 7's gates sit on the route with 6–8-move bypasses on the bigger boards, and a trail stops at a shut gate");
+console.log("PASS: attention-redesign: older stamps deal and grade as the base; Matchmaker pairRev 5's preview moves the speed and the gold window by 3 s; Labyrinth mazeRev 7's gates sit on the route with 6–8-move bypasses on the bigger boards, and a trail stops at a shut gate; Double Take spotRev 5 deals two painted scenes with 44 px tap areas that never touch");

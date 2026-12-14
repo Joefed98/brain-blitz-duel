@@ -267,6 +267,8 @@ export interface SpotPuzzleData {
   bonus?: SpotDifference;
   /** D3 (levelRev 2's Expert): 1 = each picture's lower panel is drawn as the upper one's mirror image; absent: not. */
   mirror?: 1;
+  /** spotRev 5 (doubleTakePainted.ts): the two painted scenes and the changes drawn in each lower panel. */
+  painted?: import("./doubleTakePainted").PaintedPicture[];
 }
 
 export interface ReactionPuzzleData {
