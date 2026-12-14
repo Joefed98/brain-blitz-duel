@@ -28,15 +28,26 @@ function routeLoad(routes: string[]): { files: number; raw: number; gzip: number
   const manifestFile = readdirSync(serverDir).find((f) => f.startsWith("_tanstack-start-manifest"));
   if (!manifestFile) throw new Error(`no TanStack Start manifest in ${serverDir}: run bun run build first`);
   const manifestSrc = readFileSync(join(serverDir, manifestFile), "utf8");
+  // Two manifest shapes: the older pretty-printed one (`"/": {` keys on their own lines, assets in double quotes) and
+  // the minified one the build writes since Dec 2026 (`"/":{filePath:…` on one line, assets in backticks, the root's
+  // preloads one comma-joined string). Each route block runs to the next route's key.
+  const keyAt = (id: string, from = 0): number => {
+    for (const form of [`${id}: {`, `${id}:{`]) {
+      const at = manifestSrc.indexOf(form, from);
+      if (at >= 0) return at;
+    }
+    return -1;
+  };
   const routeBlock = (id: string): string => {
-    const at = manifestSrc.indexOf(`${id}: {`);
+    const at = keyAt(id);
     if (at < 0) throw new Error(`route ${id} not in the manifest`);
     const next = manifestSrc.indexOf("\n\t\"/", at + 1);
     const nextRoot = manifestSrc.indexOf("\n\t__", at + 1);
-    const ends = [next, nextRoot].filter((n) => n > at);
+    const nextMin = manifestSrc.slice(at + 1).search(/[,{](?:"\/[^"]*"|__\w+__):\{filePath/);
+    const ends = [next, nextRoot, nextMin >= 0 ? at + 1 + nextMin : -1].filter((n) => n > at);
     return manifestSrc.slice(at, ends.length ? Math.min(...ends) : undefined);
   };
-  const assetsIn = (block: string) => [...block.matchAll(/"(\/assets\/[^"]+)"/g)].map((m) => m[1]!);
+  const assetsIn = (block: string) => [...block.matchAll(/(\/assets\/[^"`',\s\]]+)/g)].map((m) => m[1]!);
   const wanted = new Set<string>(routes.flatMap((r) => assetsIn(routeBlock(r))));
   // The app stylesheet the root links (styles.css?url), found in the server's router chunk.
   const ssrDir = join(serverDir, "_ssr");
