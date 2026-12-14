@@ -348,7 +348,7 @@ export function WordHuntPuzzle({
         // board's bonus with a gold sweep across it.
         const before = forageLit(foundRef.current.map((entry) => entry.path));
         const fresh = cells.filter((cell) => !before.has(cell));
-        fresh.forEach((cell, i) => window.setTimeout(() => wordFx("match", gridRef.current?.querySelector(`[data-cell="${cell}"]`), i === 0 ? "wordhunt.light" : null, { silent: i > 0 }), i * 40));
+        fresh.forEach((cell, i) => window.setTimeout(() => wordFx("tap", gridRef.current?.querySelector(`[data-cell="${cell}"]`), i === 0 ? "wordhunt.light" : null, { silent: i > 0 }), i * 40));
         if (fresh.length > 0 && before.size + fresh.length >= grid.length) {
           window.setTimeout(() => {
             wordFx("win", gridRef.current, "wordhunt.boardlit");
