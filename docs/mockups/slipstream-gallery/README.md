@@ -11,6 +11,29 @@ sprint is mocked up two ways side by side (A: press and hold anywhere in the low
 red-line sprint, its legs gauge and the fade are dropped. A slim energy bar stays, and a small gesture hint shows the
 first time only.
 
+**Round 3 (Joe, 14 Dec): the look, pushed the way Downhill's round 3 was.** The camera, the swipe to cover, the swoop
+and the finishes are kept. Sprint A (press and hold anywhere in the lower half, energy draining) is the pick; Sprint B
+(fast taps) is dropped from the gallery. The sprint keeps the cover frame's camera distance (round 2 pulled back to
+20 m), so the riders keep their size. What is new:
+- **Captain Joulz on the bike:** a black suit with a gold rim light (a fresnel edge glow, as Downhill's Captain), gold
+  helmet, gloves and shoes, a glowing cyan visor, a tri-spoke front wheel and a gold-rimmed disc, and a gold cape with
+  the bolt pinned at his shoulders, lying along his back and streaming off it behind the saddle at speed. Nobody else
+  in the pack has gold, a cape or a visor.
+- **Rivals:** five team kits, each its own colours, name and number plate (ROSSO, AZUR, VERDE, NOVA, BLANC), helmets,
+  and real bikes: a disc rear wheel with the team's mark, a 24-spoke or tri-spoke front wheel, chainring, chain,
+  cranks and pedals turning.
+- **Track:** varnished boards (fine grain, a clear coat that mirrors the roof's lights, `MeshPhysicalMaterial`
+  clearcoat on a hall reflection map), the banking shading darker as it climbs so it reads as a slope, and the black,
+  red and blue lines as crisp painted strips of their own.
+- **Crowd:** five stepped concrete tiers with real figures near the rail (bodies, heads, arms; about one in six standing
+  with arms up), waving flags on poles and 900 twinkling phone lights further up.
+- **Infield:** a polished resin floor with a warm-up lane and a gold JOULZ, six team pods (mat, light pool, named back
+  wall, canopy, two bikes, two coaches with a board, a rider on rollers) and a big two-sided screen showing the lap and
+  the order.
+- **Speed:** a radial motion blur on the boards at pace (kept off the rider and the upper screen), wind streaks in each
+  draft, a bell-lap moment (the bell swings and rings, DING, the lap board turns to a gold 1, BELL LAP) and a lit finish
+  line (a white band glowing on the boards, a gantry with lamps, the FINISH sign, the photo-finish post).
+
 `slipstream.html?s=<state>` is one phone screen per state (`&t=<seconds>` freezes it). It uses three.js 0.170 and the
 shared kit (`src/kit.js`, the Sports gallery's), bundled and inlined into the page by `src/build.mjs`; the font comes
 from `assets/`. Nothing loads from the network. The velodrome is today's geometry (`src/lib/arcade/slipstreamView.ts`:
@@ -19,8 +42,9 @@ three.js (`src/slipstreamScene.js`).
 
 Pictures are in `screenshots/slipstream-gallery/` at 375×667 and 390×844 (2×). Frame strips (`*-strip.png`) show a
 mechanic as five or six frames, with each frame's time under it. `today/` holds today's first-half screens (from #709).
-**The contact sheet is `screenshots/slipstream-gallery/slipstream-sheet.png`**. TODAY is on the left of every row, with
-the mockup's still and strip beside it, 390×844 first, then 375×667. The sprint's row puts version A beside version B.
+**The contact sheet is `screenshots/slipstream-gallery/slipstream-sheet.png`**: TODAY on the left of every row, then
+round 2's still (from `round2/`, the round-2 pictures as they were), then round 3's still and strip; 390×844 first, then
+375×667. The bell lap is new in round 3, so its row has no round-2 picture.
 
 ## The art standard, as met here
 
@@ -69,7 +93,7 @@ the mockup's still and strip beside it, 390×844 first, then 375×667. The sprin
 | `slipstream-4-cover`, `slipstream-5-cover-frames` (strip) | **Cover the attack.** #4 kicks in the outside lane (#4 KICKS). A gold ring on the track behind his wheel closes as the window runs out. A sideways swipe inside it (right here, to his side; left or right picks the side) swings you onto his wheel: ON HIS WHEEL, in his slipstream. First time: "SWIPE TO HIS SIDE BEFORE THE RING CLOSES". |
 | `slipstream-6-miss-frames` (strip) | The same attack with no swipe. The ring closes (GONE) and he rides clear. |
 | `slipstream-7-sprint-a`, `slipstream-8-sprint-a-frames` (strip) | **Sprint A: press and hold anywhere in the lower half.** The lower half is outlined the first time (HOLD ANYWHERE HERE, "HOLD BELOW TO SPRINT · ENERGY DRAINS"). Holding: speed rises, the energy bar drains. Let go: the sprint stops. |
-| `slipstream-9-sprint-b`, `slipstream-10-sprint-b-frames` (strip) | **Sprint B: fast alternate taps.** Tap left, right, left, right anywhere; the tap rate sets the speed (TAP RATE pips), and the energy bar drains. First time: "TAP LEFT, RIGHT, FAST · ENERGY DRAINS". SPIN IT UP, then FULL GAS. |
+| `slipstream-9-bell`, `slipstream-10-bell-frames` (strip) | **The bell lap** (round 3). The leader crosses the line: the bell swings and rings (DING), the lap board turns to a gold 1, the big screen and the scoreboard read BELL LAP, and the hint says ONE LAP TO GO · CHOOSE YOUR JUMP. |
 | `slipstream-12-win`, `slipstream-13-win-frames` (strip) | **Win.** The camera ahead of you looking back at the line, then your arms up, then RUN BANKED. |
 | `slipstream-14-loss`, `slipstream-15-loss-frames` (strip) | **Loss.** 4TH, the lights dimming, then RUN BANKED. |
 | `slipstream-16-reveal` | The reveal: the picture of the race over the parts. |
@@ -95,26 +119,19 @@ None is built. If Joe picks them:
   It replaces today's SWING OUT tap, so the input count is the same.
 - No new part: covering pays through Slipstream (seconds in his draft) and Rivals beaten.
 
-**The sprint**
-- **A, hold anywhere below:** today's sprint rule exactly; only the input moves from a button to a press-and-hold in
-  the lower half (press and release logged on their ticks). Energy drains while held, as today.
-- **B, fast alternate taps:**
-  - Each tap is logged on its tick with its side. Only a tap on the other side from the last counts.
-  - The rate is the number of counted taps in the last 30 ticks (an integer); speed rises toward a per-level table of
-    rate → target speed, and energy drains with the rate.
-  - The phone can't tap faster than the sim samples (one tap a tick at most), and the top of the table sits at a rate a
-    human holds (for example 8 taps in 30 ticks), so the bots and the oracle are held to it under the human limits.
-  - No new part: both pay through Rivals beaten and Speed.
+**The sprint (A, Joe's pick)**
+- Hold anywhere below: today's sprint rule exactly; only the input moves from a button to a press-and-hold in the
+  lower half (press and release logged on their ticks). Energy drains while held, as today.
+- No new part: it pays through Rivals beaten and Speed. (B, fast taps, is dropped.)
 
-**The deal, for all three**
-- The oracle plans swoops, covers and (for B) the release, and plays every dealt seed to exactly 200 through the
+**The deal, for all three mechanics**
+- The oracle plans swoops, covers and the sprint's release, and plays every dealt seed to exactly 200 through the
   server replay. Seeds it can't are dropped and the deal file is rebuilt (`--check` byte for byte), as today.
 - slipstream-check gains the new rules:
   - no climb on a straight;
   - the dive window;
   - a cover only inside its window;
   - the cover swipe's side and window;
-  - B's tap rate (alternate sides only, the rate cap);
   - the rivals identical whatever the player does;
   - the readability of the dive zone and the cover ring under the human limits (0.25 s react, 0.15 s
     move).

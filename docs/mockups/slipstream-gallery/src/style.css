@@ -330,6 +330,10 @@ body.full #hud {
   font-size: 12px;
   letter-spacing: 0.06em;
 }
+/* a small juice word beside a thing in the world (the bell's DING) */
+.juice.small {
+  font-size: 14px;
+}
 .juice.au {
   color: #ffe08a;
 }
@@ -486,34 +490,6 @@ body.reveal #hud {
   letter-spacing: 0.08em;
   color: #ffe08a;
   text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
-}
-/* sprint B: the tap rate as five small pips, low in the middle (the rate sets the speed) */
-.ss-cad {
-  position: absolute;
-  left: 50%;
-  bottom: 22px;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 12px;
-  background: rgb(4 6 12 / 0.5);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--jz-text-2);
-  white-space: nowrap;
-}
-.ss-cad i {
-  width: 12px;
-  height: 6px;
-  border-radius: 3px;
-  background: rgb(255 255 255 / 0.2);
-}
-.ss-cad i.on {
-  background: #3fd7f2;
-  box-shadow: 0 0 6px rgb(63 215 242 / 0.8);
 }
 .ss-cover {
   position: absolute;

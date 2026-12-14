@@ -1,19 +1,20 @@
 {
-  "title": "Slipstream gallery: TODAY (left) beside each mockup",
+  "title": "Slipstream gallery round 3: TODAY, round 2, round 3",
+  "prevLabel": "ROUND 2",
+  "newLabel": "ROUND 3",
   "shots": "screenshots/slipstream-gallery",
   "out": "slipstream-sheet.png",
   "height": 400,
   "sizes": ["390x844", "375x667"],
   "rows": [
-    { "label": "Play: in #3's slipstream, the draft drawn", "today": "today/slipstream-{size}-play.png", "mock": ["slipstream-1-play-{size}.png"] },
-    { "label": "Swoop off the banking: swipe up in the bend, swipe down leaving it", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-2-swoop-{size}.png", "slipstream-3-swoop-frames-{size}-strip.png"] },
-    { "label": "Cover the attack: swipe sideways inside the window", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-4-cover-{size}.png", "slipstream-5-cover-frames-{size}-strip.png"] },
-    { "label": "Cover missed: the window closes, he's gone", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-6-miss-frames-{size}-strip.png"] },
-    { "label": "Sprint: A (hold anywhere below) | B (fast alternate taps), side by side", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-7-sprint-a-{size}.png", "slipstream-9-sprint-b-{size}.png"] },
-    { "label": "Sprint A: press and hold anywhere in the lower half, let go to stop", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-8-sprint-a-frames-{size}-strip.png"] },
-    { "label": "Sprint B: tap left, right, fast; the rate sets the speed", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-10-sprint-b-frames-{size}-strip.png"] },
-    { "label": "WIN finish, then RUN BANKED", "today": "today/slipstream-{size}-end.png", "mock": ["slipstream-12-win-{size}.png", "slipstream-13-win-frames-{size}-strip.png"] },
-    { "label": "LOSS finish, then RUN BANKED", "today": "today/slipstream-{size}-end.png", "mock": ["slipstream-14-loss-{size}.png", "slipstream-15-loss-frames-{size}-strip.png"] },
-    { "label": "Reveal: a picture of the race", "today": "today/slipstream-{size}-reveal.png", "mock": ["slipstream-16-reveal-{size}.png"] }
+    { "label": "Play: in #3's slipstream, the draft and wind drawn", "today": "today/slipstream-{size}-play.png", "prev": ["round2/slipstream-1-play-{size}.png"], "mock": ["slipstream-1-play-{size}.png"] },
+    { "label": "Swoop off the banking: swipe up in the bend, swipe down leaving it", "today": "today/slipstream-{size}-move.png", "prev": ["round2/slipstream-2-swoop-{size}.png"], "mock": ["slipstream-2-swoop-{size}.png", "slipstream-3-swoop-frames-{size}-strip.png"] },
+    { "label": "Cover the attack: swipe sideways inside the window", "today": "today/slipstream-{size}-move.png", "prev": ["round2/slipstream-4-cover-{size}.png"], "mock": ["slipstream-4-cover-{size}.png", "slipstream-5-cover-frames-{size}-strip.png"] },
+    { "label": "Cover missed: the window closes, he's gone", "today": "today/slipstream-{size}-move.png", "prev": ["round2/slipstream-6-miss-frames-{size}-strip.png"], "mock": ["slipstream-6-miss-frames-{size}-strip.png"] },
+    { "label": "Sprint (A, the pick): press and hold anywhere in the lower half, the camera as close as the cover", "today": "today/slipstream-{size}-move.png", "prev": ["round2/slipstream-7-sprint-a-{size}.png"], "mock": ["slipstream-7-sprint-a-{size}.png", "slipstream-8-sprint-a-frames-{size}-strip.png"] },
+    { "label": "Bell lap: the bell, the lap board to 1, one lap to go", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-9-bell-{size}.png", "slipstream-10-bell-frames-{size}-strip.png"] },
+    { "label": "WIN finish under the lit line, then RUN BANKED", "today": "today/slipstream-{size}-end.png", "prev": ["round2/slipstream-12-win-{size}.png"], "mock": ["slipstream-12-win-{size}.png", "slipstream-13-win-frames-{size}-strip.png"] },
+    { "label": "LOSS finish, then RUN BANKED", "today": "today/slipstream-{size}-end.png", "prev": ["round2/slipstream-14-loss-{size}.png"], "mock": ["slipstream-14-loss-{size}.png", "slipstream-15-loss-frames-{size}-strip.png"] },
+    { "label": "Reveal: a picture of the race", "today": "today/slipstream-{size}-reveal.png", "prev": ["round2/slipstream-16-reveal-{size}.png"], "mock": ["slipstream-16-reveal-{size}.png"] }
   ]
 }
