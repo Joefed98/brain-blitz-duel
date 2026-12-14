@@ -40,3 +40,31 @@
 [data-word-polish="strikeout"] [data-so-stack] { gap: min(12px, 1.6cqh); }
 [data-word-polish="strikeout"] [data-so-row-state="ahead"] { filter: brightness(0.72) saturate(0.85); }
 [data-word-polish="strikeout"] [data-so-row-state="current"] { margin-block: 2px; }
+
+/*
+ * Joe's Word gallery, round 3 (14 Dec 2026): with the frame's figure row the stack stands alone, sized and spaced as the
+ * gallery draws it: 6 px between tiles, about 28 px between words; the words still to come grey glazed tiles (no
+ * filter), the word you are on cream with wells for its hidden letters, solved words gold; each word's first tile
+ * carries a small gold dog-ear (the letter you were given). Display only.
+ */
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-stack] { gap: min(28px, 3.4cqh); }
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-row] > div { gap: 6px; }
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="ahead"] { filter: none; }
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="ahead"] [data-wa][data-wa][data-wa] {
+  --wa-img: url(/word-art/tile-grey.webp);
+  --wa-ink: var(--jz-navy);
+}
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="current"] [data-wa="well"][data-wa][data-wa] {
+  --wa-img: url(/word-art/tile-grey.webp);
+}
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-tile$="-0"]::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: color-mix(in srgb, var(--jz-gold-ledge) 85%, var(--jz-navy));
+  pointer-events: none;
+}

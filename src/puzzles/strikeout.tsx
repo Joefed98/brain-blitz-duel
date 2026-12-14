@@ -597,9 +597,31 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
   // the words to come a step darker with their first letters.
   const redesign = usesWordRedesign(data, "strikeout");
   const strikesLeft = Math.max(0, rules.maxStrikes - (view?.strikes ?? 0));
-  useFrameFigure(
+  // The figure row (Joe's Word gallery, round 3): words solved of five at the left; on the right the vowel guesses
+  // left as pips, then the strikes left big (orange at 4, red at 2).
+  const figVowels = (() => {
+    if (!data) return 0;
+    const fresh = (view?.word ?? 0) === cur;
+    const tried = new Set(actions.filter((a) => a.word === cur).flatMap((a) => (a.kind === "guess" && SO2_VOWELS.includes(a.letter) ? [a.letter] : [])));
+    return Math.max(0, Math.min(rules.maxVowels - tried.size, fresh ? (view?.vowelsLeft ?? rules.maxVowels) : rules.maxVowels));
+  })();
+  const figureShown = useFrameFigure(
     data && redesign
-      ? { label: "Strikes", value: strikesLeft, unit: "left", ...(strikesLeft <= 2 ? { tone: "warn" as const } : strikesLeft <= 4 ? { tone: "caution" as const } : {}) }
+      ? {
+          layout: "row",
+          value: view?.done ? SO2_WORDS : (view?.word ?? 0),
+          of: SO2_WORDS,
+          unit: "words",
+          side: [
+            {
+              kind: "big",
+              pips: { on: figVowels, of: rules.maxVowels },
+              value: strikesLeft,
+              unit: "strikes left",
+              ...(strikesLeft <= 2 ? { tone: "warn" as const } : strikesLeft <= 4 ? { tone: "caution" as const } : {}),
+            },
+          ],
+        }
       : null,
   );
   // The finish on the board: a win lights the five words gold one by one; at the buzzer the words not solved are marked
@@ -704,9 +726,12 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
       data-stage-column="1"
       data-word-polish="strikeout"
       data-strikeout-rev={rev}
+      data-so-figure-row={figureShown ? "" : undefined}
       className="flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
       style={{ ...NO_SCROLL_STYLE, touchAction: "manipulation" }}
     >
+      {figureShown ? null : (
+      <>
       <div className="flex h-8 w-full shrink-0 items-center justify-center" data-figure-twin={redesign ? "" : undefined}>
         <Strikes used={strikes} max={rules.maxStrikes} markerRef={strikeRef} art />
       </div>
@@ -721,15 +746,17 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
         ) : null}
         <VowelsLeft left={vowelsLeft} max={rules.maxVowels} />
       </div>
+      </>
+      )}
       <div data-game-arena="strikeout" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         {redesign ? (
-          <div ref={board} data-so-stack="" className="flex h-full w-full flex-col items-center justify-center" style={{ ["--so-stack-tile" as string]: `min(46px, calc((100cqw - ${8 + (SO2_MAX_TILES - 1) * 4}px) / ${SO2_MAX_TILES} / 1.12))`, ["--so-stack-h" as string]: "min(60px, calc((100cqh - 40px) / 5.4))" }}>
+          <div ref={board} data-so-stack="" className="flex h-full w-full flex-col items-center justify-center" style={{ ["--so-stack-tile" as string]: `min(${figureShown ? 37 : 46}px, calc((100cqw - ${8 + (SO2_MAX_TILES - 1) * 6}px) / ${SO2_MAX_TILES} / 1.12))`, ["--so-stack-h" as string]: figureShown ? "min(52px, calc((100cqh - 120px) / 5.3))" : "min(60px, calc((100cqh - 40px) / 5.4))" }}>
             {(view?.rows ?? words).map((_, w) => {
               const isCur = !view?.done && w === cur;
               const solvedRow = w < solvedCount;
               const rowText = solvedRow ? (view?.rows[w] ?? "") : isCur ? "" : (words[w] ?? "");
               return (
-                <div key={w} data-so-row={w} data-so-row-state={solvedRow ? "solved" : isCur ? "current" : "ahead"} data-so-solved={solvedRow ? w : undefined}>
+                <div key={w} data-so-row={w} data-so-row-state={solvedRow ? "solved" : isCur ? "current" : "ahead"}>
                   {isCur ? (
                     <Row
                       letters={letters}
@@ -737,7 +764,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
                       selected={isSolving}
                       rowIndex={w}
                       tile="calc(var(--so-stack-tile) * 1.12)"
-                      tileH="calc(var(--so-stack-h) * 1.12)"
+                      tileH={figureShown ? "calc(var(--so-stack-h) * 1.3)" : "calc(var(--so-stack-h) * 1.12)"}
                       fontScale={0.62}
                       onTap={done ? undefined : toggleSolve}
                       art
@@ -789,7 +816,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
           <span className="text-primary">Type the missing letters, then Solve</span>
         ) : pendingSolve ? (
           <span>Checking…</span>
-        ) : mine.length > 0 ? (
+        ) : figureShown ? null : mine.length > 0 ? (
           // Batch W: the live summary once this word has a guess (what the board and keypad already show).
           <HudPills
             testId="strikeout"
