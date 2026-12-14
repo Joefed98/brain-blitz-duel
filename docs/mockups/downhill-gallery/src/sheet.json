@@ -1,16 +1,87 @@
 {
-  "title": "Downhill gallery: TODAY (left) beside each mockup",
+  "title": "Downhill gallery round 3: TODAY, round 2, round 3",
   "shots": "screenshots/downhill-gallery",
   "out": "downhill-sheet.png",
   "height": 400,
-  "sizes": ["390x844", "375x667"],
+  "sizes": [
+    "390x844",
+    "375x667"
+  ],
   "rows": [
-    { "label": "Play: bigger Captain, lean as today's drag", "today": "today/downhill-{size}-play.png", "mock": ["downhill-1-play-{size}.png", "downhill-3-lean-{size}-strip.png"] },
-    { "label": "Gold flag", "today": "today/downhill-{size}-gold.png", "mock": ["downhill-2-gold-{size}.png"] },
-    { "label": "Pole push: swipe down on the beat; none mid-carve", "today": "today/downhill-{size}-play.png", "mock": ["downhill-4-push-{size}.png", "downhill-5-push-frames-{size}-strip.png"] },
-    { "label": "Tuck: hold still; slide to lean ends it", "today": "today/downhill-{size}-play.png", "mock": ["downhill-6-tuck-{size}.png", "downhill-7-tuck-frames-{size}-strip.png"] },
-    { "label": "WIN finish, then RUN BANKED", "today": "today/downhill-{size}-end.png", "mock": ["downhill-8-win-{size}.png", "downhill-9-win-frames-{size}-strip.png"] },
-    { "label": "LOSS finish (the buzzer), then RUN BANKED", "today": "today/downhill-{size}-end.png", "mock": ["downhill-10-loss-{size}.png", "downhill-11-loss-frames-{size}-strip.png"] },
-    { "label": "Reveal: a picture of the run", "today": "today/downhill-{size}-reveal.png", "mock": ["downhill-12-reveal-{size}.png"] }
+    {
+      "label": "Play: bigger Captain, lean as today's drag",
+      "today": "today/downhill-{size}-play.png",
+      "mock": [
+        "downhill-1-play-{size}.png",
+        "downhill-3-lean-{size}-strip.png"
+      ],
+      "round2": [
+        "round2/downhill-1-play-{size}.png"
+      ]
+    },
+    {
+      "label": "Gold flag",
+      "today": "today/downhill-{size}-gold.png",
+      "mock": [
+        "downhill-2-gold-{size}.png"
+      ],
+      "round2": [
+        "round2/downhill-2-gold-{size}.png"
+      ]
+    },
+    {
+      "label": "Pole push: swipe down on the beat; none mid-carve",
+      "today": "today/downhill-{size}-play.png",
+      "mock": [
+        "downhill-4-push-{size}.png",
+        "downhill-5-push-frames-{size}-strip.png"
+      ],
+      "round2": [
+        "round2/downhill-4-push-{size}.png"
+      ]
+    },
+    {
+      "label": "Tuck: hold still; slide to lean ends it",
+      "today": "today/downhill-{size}-play.png",
+      "mock": [
+        "downhill-6-tuck-{size}.png",
+        "downhill-7-tuck-frames-{size}-strip.png"
+      ],
+      "round2": [
+        "round2/downhill-6-tuck-{size}.png"
+      ]
+    },
+    {
+      "label": "WIN finish, then RUN BANKED",
+      "today": "today/downhill-{size}-end.png",
+      "mock": [
+        "downhill-8-win-{size}.png",
+        "downhill-9-win-frames-{size}-strip.png"
+      ],
+      "round2": [
+        "round2/downhill-8-win-{size}.png"
+      ]
+    },
+    {
+      "label": "LOSS finish (the buzzer), then RUN BANKED",
+      "today": "today/downhill-{size}-end.png",
+      "mock": [
+        "downhill-10-loss-{size}.png",
+        "downhill-11-loss-frames-{size}-strip.png"
+      ],
+      "round2": [
+        "round2/downhill-10-loss-{size}.png"
+      ]
+    },
+    {
+      "label": "Reveal: a picture of the run",
+      "today": "today/downhill-{size}-reveal.png",
+      "mock": [
+        "downhill-12-reveal-{size}.png"
+      ],
+      "round2": [
+        "round2/downhill-12-reveal-{size}.png"
+      ]
+    }
   ]
 }

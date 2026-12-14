@@ -11,8 +11,47 @@ from `assets/`. Nothing loads from the network.
 
 Pictures are in `screenshots/downhill-gallery/` at 375×667 and 390×844 (2×). Frame strips (`*-strip.png`) show a
 mechanic as five or six frames with each frame's time under it. `today/` holds today's first-half screens (from #707).
-**The contact sheet is `screenshots/downhill-gallery/downhill-sheet.png`**: TODAY on the left of every row, the mockup
-(still and strip) beside it, 390×844 first, then 375×667.
+**The contact sheet is `screenshots/downhill-gallery/downhill-sheet.png`**: TODAY on the left of every row, round 2's
+still next, then round 3 (still and strip), 390×844 first, then 375×667.
+
+## Round 3: the world pushed further (look only)
+
+Joe, 14 Dec 02:56: "Could we have pushed the downhill graphics a little more?" Round 2 was signed off; round 3 keeps its
+camera, its controls (drag to lean, swipe down to push, hold still to tuck) and its WIN and LOSS finishes exactly, and
+changes only the world around them. No HUD, banner or button was added. Round 2's pictures are kept in
+`screenshots/downhill-gallery/round2/`; the sheet shows TODAY, round 2 and round 3 side by side.
+
+- **Snow:** a groomed corduroy piste (a colour and a normal map, `corduroyMaps`), sparkle glints that catch the low
+  sun (`sparkleSnow`, a seeded facet per cell, within 46 m), two fresh ski tracks carved behind the Captain from his
+  own path (`skiTracks`, a blue groove with a warm lip), fainter old tracks, and spray on every carve and pole plant.
+- **Depth:** a lit mountain range rendered in Blender (below), a low warm sun on the left with its glow in the sky,
+  and rows of snow-laden pines (four Blender-rendered cards, near rows, mid rows and a valley of 1,400 beyond the
+  finish) fading into a lilac haze.
+- **Course:** slalom gates with two poles a side and a numbered cloth panel between them, orange safety netting on
+  posts along both edges, about 170 spectators behind the net over the last 46 m, and a lit finish arch (gold LED tube,
+  glow, timing board, a warm light on the line).
+- **Speed:** a radial blur and the trees smearing past while tucking (a short pulse on a full push); a slight bloom.
+- **Captain Joulz:** a gold rim light on his suit and cape (`rimLight`). His size is unchanged from round 2 (the
+  camera is unchanged), so he is still above the 8–10 % band: 13.0 % / 13.7 % in play (375 / 390 wide).
+- **Shadows:** only the Captain, the gates, the arch and the lamps cast them. Under a sun this low the trees, the
+  net and its posts printed long slivers and a dotted lattice right across the piste.
+
+### The Blender route
+
+`blender/downhill_world.py` renders the range and the pines with Blender's Python module (bpy 5.3, Cycles on the
+CPU with denoising, no Blender app needed): `range` makes `assets/dh-range.png` (3200×800, three layers of ridged
+noise with horns, snow by slope, haze by distance, the same low sun), `pines` makes `assets/dh-pine-0..3.png` (256×512,
+four snow-laden pines from a 16° orthographic camera). `--fast` previews at low samples. three.js loads them as
+textures: the range on a plane 720 m out, the pines on instanced cards with alpha test. This is the planned Blender +
+three.js route in miniature: offline renders for what is far or repeated, live 3D for everything the player touches.
+
+```bash
+python downhill_world.py range
+```
+
+```bash
+python downhill_world.py pines
+```
 
 ## The art standard, as met here
 
@@ -25,9 +64,11 @@ mechanic as five or six frames with each frame's time under it. `today/` holds t
   | Gold flag | 12.7 % | 14.0 % |
   | Pole push | 10.4 % | 11.4 % |
   | Tuck | 8.8 % | 9.8 % |
-  | Loss | 13.1 % | 14.3 % |
+  | Loss | 19.8 % | 21.7 % |
 
-  The camera comes in on the push and the tuck, where he stands straight or folds up and so reads narrower.
+  The camera comes in on the push and the tuck, where he stands straight or folds up and so reads narrower. Measured
+  again in round 3 at each still's own moment (`&t=`); play, gold, push and tuck are unchanged. Loss reads wider because
+  it is now measured at the still's moment, with his poles spread; he is drawn exactly as in round 2.
 - **The world fills the screen** under the 52 px header down to the bottom: the night piste, floodlights, fir trees,
   the ridges and a moon. There are no controls on screen to stop at (every control is a gesture).
 - **A lit, layered background**: snow under floodlight pools, trees and fences at the sides, ridges and sky behind.

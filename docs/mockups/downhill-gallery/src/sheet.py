@@ -1,5 +1,5 @@
 # The gallery's contact sheet: one row per moment, TODAY (the first-half screen as it is) on the left in its own
-# column, the mockup's still and frame strip beside it, both phone sizes. Reads the shots from the gallery's
+# column, then round 2's still (a row's "round2", kept in round2/) and round 3's still and frame strip, both phone sizes. Reads the shots from the gallery's
 # screenshots folder and a row list from sheet.json beside this script.
 #
 #   python3 docs/mockups/downhill-gallery/src/sheet.py
@@ -27,22 +27,35 @@ for size in spec["sizes"]:
     for row in spec["rows"]:
         today = load(row["today"], size)
         mocks = [load(m, size) for m in row["mock"]]
-        rows.append((f'{row["label"]} · {size.replace("x", "×")}', today, mocks))
+        prev = [load(m, size) for m in row.get("round2", [])]
+        rows.append((f'{row["label"]} · {size.replace("x", "×")}', today, prev, mocks))
 
 todayW = max(r[1].width for r in rows)
-width = PAD * 2 + todayW + GAP * 3 + max(sum(m.width for m in r[2]) + GAP * (len(r[2]) - 1) for r in rows)
+prevW = max((sum(m.width for m in r[2]) + GAP * (len(r[2]) - 1) for r in rows if r[2]), default=0)
+midX = PAD + todayW + GAP * 3
+newX = midX + (prevW + GAP * 3 if prevW else 0)
+width = newX + max(sum(m.width for m in r[3]) + GAP * (len(r[3]) - 1) for r in rows) + PAD
 height = PAD + 70 + len(rows) * (H + LAB + GAP * 2) + PAD
 sheet = Image.new("RGB", (width, height), BG)
 d = ImageDraw.Draw(sheet)
 d.text((PAD, PAD), spec["title"], fill=GOLD, font=F_T)
 y = PAD + 70
-for label, today, mocks in rows:
+for label, today, prev, mocks in rows:
     d.text((PAD, y), "TODAY", fill=DIM, font=F_L)
-    d.text((PAD + todayW + GAP * 3, y), label, fill=GOLD, font=F_R)
+    if prevW:
+        d.text((midX, y), "ROUND 2", fill=DIM, font=F_L)
+        d.text((newX, y), "ROUND 3 · " + label, fill=GOLD, font=F_R)
+    else:
+        d.text((newX, y), label, fill=GOLD, font=F_R)
     y += LAB + 4
     sheet.paste(today, (PAD, y))
-    x = PAD + todayW + GAP * 3
-    d.line([(x - GAP * 1.5, y), (x - GAP * 1.5, y + H)], fill=(40, 48, 80), width=2)
+    for lx in ([midX, newX] if prevW else [newX]):
+        d.line([(lx - GAP * 1.5, y), (lx - GAP * 1.5, y + H)], fill=(40, 48, 80), width=2)
+    x = midX
+    for m in prev:
+        sheet.paste(m, (x, y))
+        x += m.width + GAP
+    x = newX
     for m in mocks:
         sheet.paste(m, (x, y))
         x += m.width + GAP

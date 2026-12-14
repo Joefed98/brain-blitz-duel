@@ -29,7 +29,29 @@ import {
   lineX,
   lineHeading,
   lineCarve,
+  SUN_DIR,
+  skiTracks,
 } from "./downhillScene.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
+
+// Speed blur while tucking: a radial blur that leaves the middle (him) sharp and smears the sides (the trees and the
+// netting rushing past)
+const SpeedBlur = {
+  uniforms: { tDiffuse: { value: null }, uAmt: { value: 0 }, uC: { value: new THREE.Vector2(0.5, 0.42) } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uAmt; uniform vec2 uC; varying vec2 vUv;
+    void main(){
+      vec2 d = vUv - uC;
+      float m = smoothstep(0.16, 0.55, length(d * vec2(1.6, 1.0))) * uAmt;
+      vec4 c = vec4(0.0);
+      for (int i = 0; i < 14; i++) { float k = float(i) / 13.0; c += texture2D(tDiffuse, vUv - d * k * 0.12 * m); }
+      gl_FragColor = c / 14.0;
+    }`,
+};
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 // Flags this run takes: his line bends to them (the others he leaves)
@@ -102,10 +124,21 @@ export function downhillPage({ state = "play" } = {}) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 1400);
   const world = buildMountain(scene);
+  const tracks = skiTracks(scene);
+  // post: bloom for the sun, the sparkle, the arch and the lamps; the speed blur; then tone mapping and colour
+  const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.38, 0.45, 1.05);
+  composer.addPass(bloom);
+  const blur = new ShaderPass(SpeedBlur);
+  composer.addPass(blur);
+  composer.addPass(new OutputPass());
   const cap = buildCaptain();
   scene.add(cap);
   const spray = sprayFx(scene);
   const streaks = streaksFx(scene);
+  const puffs = sprayFx(scene, { count: 90, seed: 13 });
   const confetti = state === "win" ? confettiFx(scene) : null;
 
   const score = { play: 46, gold: 58, push: 71, tuck: 88, win: 194, loss: 109, reveal: 194 }[state] ?? 46;
@@ -250,56 +283,62 @@ export function downhillPage({ state = "play" } = {}) {
   let camPos = null;
   run((t) => {
     renderer.fit(camera);
-    let s, x, h, carve, speedK, pose, lean, poseOpts = {};
+
     let fov = 58;
-    let v = V0;
     // ------------------------------------------------ where he is
-    if (state === "push") {
-      // flat glide down the middle, pushes add speed; at 2.2 s he sets up the next turn
-      const pushes = [[0.5, 1], [1.95, 0.5]];
-      v = V0 - 1.0;
-      s = sStart + v * t;
-      for (const [tp, k] of pushes) if (t > tp) {
-        const d = Math.min(t - tp, 0.6);
-        s += k * 2.2 * d * d;
-        v += k * 2.2 * 2 * d;
+    const where = (t) => {
+      let s, x, h, carve, v = V0;
+      const poseOpts = {};
+      if (state === "push") {
+        // flat glide down the middle, pushes add speed; at 2.2 s he sets up the next turn
+        const pushes = [[0.5, 1], [1.95, 0.5]];
+        v = V0 - 1.0;
+        s = sStart + v * t;
+        for (const [tp, k] of pushes) if (t > tp) {
+          const d = Math.min(t - tp, 0.6);
+          s += k * 2.2 * d * d;
+          v += k * 2.2 * 2 * d;
+        }
+        const turn = ease(t, 2.2, 3.2);
+        x = lerp(0.2, -1.8, turn * turn);
+        h = -0.5 * ease(t, 2.2, 3.0);
+        carve = -0.9 * ease(t, 2.3, 2.7);
+      } else if (state === "tuck") {
+        const tk = ease(t, 0.15, 0.6) * (1 - ease(t, 2.35, 2.7));
+        v = V0 + 3.2 * clamp(t - 0.3, 0, 2.1) * (t < 2.4 ? 1 : 1) - (t > 2.5 ? 0.8 * (t - 2.5) : 0);
+        s = sStart + V0 * t + 1.6 * clamp(t - 0.3, 0, 2.1) ** 2;
+        x = 0.3 + lerp(0, 1.2, ease(t, 2.45, 3.2));
+        h = 0.25 * ease(t, 2.45, 3.0);
+        carve = 0.55 * ease(t, 2.45, 2.8);
+        poseOpts.tuck = tk;
+      } else if (state === "win") {
+        // the last of the course, under the arch at 1.2 s, then the hockey stop
+        const tf = 1.2;
+        if (t < tf) s = sStart + 18 * t;
+        else s = FINISH_S + 0.4 * 18 * (1 - Math.exp(-(t - tf) / 0.4)) * 2.8;
+        x = runX(Math.min(s, FINISH_S - 0.1)) * (1 - ease(s, FINISH_S - 14, FINISH_S));
+        h = 0;
+        carve = 0;
+        v = t < tf ? 18 : 18 * Math.exp(-(t - tf) / 0.35);
+      } else if (state === "loss") {
+        // the buzzer at 0.4 s: he stands up and snowploughs to a stop
+        const tb = 0.4;
+        if (t < tb) s = sStart + V0 * t;
+        else s = sStart + V0 * tb + V0 * 0.9 * (1 - Math.exp(-(t - tb) / 0.9));
+        x = runX(Math.min(s, sStart + 8)) ;
+        h = runHeading(Math.min(s, sStart + 6)) * (1 - ease(t, tb, 1.6));
+        carve = runCarve(sStart) * (1 - ease(t, tb, 1.0));
+        v = t < tb ? V0 : V0 * Math.exp(-(t - tb) / 0.9);
+      } else {
+        s = sStart + V0 * t;
+        x = runX(s);
+        h = runHeading(s);
+        carve = runCarve(s);
       }
-      const turn = ease(t, 2.2, 3.2);
-      x = lerp(0.2, -1.8, turn * turn);
-      h = -0.5 * ease(t, 2.2, 3.0);
-      carve = -0.9 * ease(t, 2.3, 2.7);
-    } else if (state === "tuck") {
-      const tk = ease(t, 0.15, 0.6) * (1 - ease(t, 2.35, 2.7));
-      v = V0 + 3.2 * clamp(t - 0.3, 0, 2.1) * (t < 2.4 ? 1 : 1) - (t > 2.5 ? 0.8 * (t - 2.5) : 0);
-      s = sStart + V0 * t + 1.6 * clamp(t - 0.3, 0, 2.1) ** 2;
-      x = 0.3 + lerp(0, 1.2, ease(t, 2.45, 3.2));
-      h = 0.25 * ease(t, 2.45, 3.0);
-      carve = 0.55 * ease(t, 2.45, 2.8);
-      poseOpts.tuck = tk;
-    } else if (state === "win") {
-      // the last of the course, under the arch at 1.2 s, then the hockey stop
-      const tf = 1.2;
-      if (t < tf) s = sStart + 18 * t;
-      else s = FINISH_S + 0.4 * 18 * (1 - Math.exp(-(t - tf) / 0.4)) * 2.8;
-      x = runX(Math.min(s, FINISH_S - 0.1)) * (1 - ease(s, FINISH_S - 14, FINISH_S));
-      h = 0;
-      carve = 0;
-      v = t < tf ? 18 : 18 * Math.exp(-(t - tf) / 0.35);
-    } else if (state === "loss") {
-      // the buzzer at 0.4 s: he stands up and snowploughs to a stop
-      const tb = 0.4;
-      if (t < tb) s = sStart + V0 * t;
-      else s = sStart + V0 * tb + V0 * 0.9 * (1 - Math.exp(-(t - tb) / 0.9));
-      x = runX(Math.min(s, sStart + 8)) ;
-      h = runHeading(Math.min(s, sStart + 6)) * (1 - ease(t, tb, 1.6));
-      carve = runCarve(sStart) * (1 - ease(t, tb, 1.0));
-      v = t < tb ? V0 : V0 * Math.exp(-(t - tb) / 0.9);
-    } else {
-      s = sStart + V0 * t;
-      x = runX(s);
-      h = runHeading(s);
-      carve = runCarve(s);
-    }
+      return { s, x, h, carve, v, poseOpts };
+    };
+    let { s, x, h, carve, v, poseOpts } = where(t);
+    let speedK, pose, lean;
     if (reveal) {
       s = FINISH_S + 3;
       x = 0;
@@ -349,6 +388,27 @@ export function downhillPage({ state = "play" } = {}) {
     cap.rotation.x = -Math.atan(SLOPE) * 0.6;
     cap.position.copy(P(x, s, 0));
 
+    // ------------------------------------------------ his fresh tracks: the last few seconds of his path
+    if (!reveal) {
+      const pts = [];
+      for (let k = 60; k >= 0; k--) {
+        const tt = t - k * 0.05;
+        const w = where(tt);
+        if (state === "win" && tt > 1.2 && w.s > FINISH_S + 3) continue;
+        pts.push([w.x, w.s - 0.75]);
+      }
+      tracks.update(pts);
+    } else tracks.update([]);
+    // a puff of snow at each pole plant
+    puffs.update(t, (tb) => {
+      if (state !== "push") return null;
+      const tp = [0.5, 1.96].find((p) => tb >= p && tb < p + 0.16);
+      if (tp === undefined) return null;
+      const w = where(tp);
+      const side = Math.floor(tb * 97) % 2 ? 1 : -1;
+      const at = P(w.x + side * 0.45, w.s + 0.45, 0.05);
+      return { x: at.x, y: at.y, z: at.z, side: side * 0.3, k: tp > 1.5 ? 0.6 : 1 };
+    });
     // ------------------------------------------------ spray off the ski tails
     const sprayAmt = state === "win" ? (t > 1.2 ? 1.0 - ease(t, 1.7, 2.2) : 0) : state === "loss" ? (t > 0.45 ? 0.55 * (1 - ease(t, 1.6, 2.6)) : 0) : Math.abs(carve) * 0.8;
     spray.update(t, (tb) => {
@@ -392,11 +452,12 @@ export function downhillPage({ state = "play" } = {}) {
     camera.lookAt(look);
     camera.updateProjectionMatrix();
     world.ridges.position.set(camera.position.x, camera.position.y, camera.position.z);
-    world.moon.position.copy(P(x + 6, s - 14, 26));
-    world.moon.target.position.copy(P(x, s, 0));
+    world.sun.target.position.copy(P(x, s + 6, 0));
+    world.sun.position.copy(world.sun.target.position).addScaledVector(SUN_DIR, 60);
     world.warm.position.copy(P(x + 2, s + 3, 6));
-    scene.fog.far = reveal ? 2000 : 115;
-    scene.fog.near = reveal ? 1000 : 34;
+    scene.fog.far = reveal ? 2000 : 260;
+    scene.fog.near = reveal ? 1000 : 60;
+    blur.uniforms.uAmt.value = state === "tuck" ? ease(t, 0.5, 1.2) * (1 - ease(t, 2.35, 2.75)) : state === "push" ? 0.3 * Math.max(0, 1 - Math.abs(t - 0.85) / 0.45) : 0;
 
     // gates glow as he passes (pass line gold for a moment)
     for (const g of world.gates) {
@@ -509,6 +570,9 @@ export function downhillPage({ state = "play" } = {}) {
       if (t > 1.2) world.finish.userData.setBoard("CAPTAIN JOULZ · PAR 0:27.0", "0:25.6");
       else world.finish.userData.setBoard("CAPTAIN JOULZ", `0:${(24.4 + t).toFixed(1)}`, "#eef2ff");
       confetti.update(Math.max(0, t - 1.25), P(0, FINISH_S, 4.6));
+      // the arch's strip flares gold as he crosses
+      world.finish.userData.glowMat.opacity = 0.35 + 0.5 * bulbsOn;
+      world.finish.userData.archLight.intensity = 40 + 60 * bulbsOn;
       if (t > 2.3 && t < 3.6) sayAt("UNDER PAR", { x: W / 2, y: H * 0.24 }, ease(t, 2.3, 2.5) * (1 - ease(t, 3.2, 3.6)), "au");
       show(banked, t > 3.4, ease(t, 3.4, 3.8));
     }
@@ -526,14 +590,21 @@ export function downhillPage({ state = "play" } = {}) {
         l.head.material = l.head.material.clone();
         l.head.material.color.setScalar(lerp(0.18, 1, kk));
       });
-      world.warm.intensity = 30 * (1 - 0.8 * ease(t, 0.6, 2.4));
+      world.warm.intensity = 12 * (1 - 0.8 * ease(t, 0.6, 2.4));
+      // the sun drops behind the ridge as the lights go out
+      world.sun.intensity = 2.6 * (1 - 0.7 * ease(t, 0.6, 2.6));
+      world.sky.material.uniforms.uDim.value = 1 - 0.45 * ease(t, 0.6, 2.6);
+      world.range.material.color.setScalar(1 - 0.45 * ease(t, 0.6, 2.6));
       renderer.toneMappingExposure = 1.05 * (1 - 0.3 * ease(t, 0.6, 2.6));
       world.finish.userData.setBoard("CAPTAIN JOULZ", "TIME", "#ff3b5c");
       if (t > 0.4 && t < 2.8) sayAt("TIME", { x: W / 2, y: H * 0.3 }, ease(t, 0.4, 0.55) * (1 - ease(t, 2.4, 2.8)), "bad");
       show(banked, t > 3.0, ease(t, 3.0, 3.4));
     }
 
-    renderer.render(scene, camera);
+    const sz = renderer.getSize(new THREE.Vector2());
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(sz.x, sz.y);
+    composer.render();
     if (reveal) {
       // the picture of the run sits in its card: the canvas is laid over the card's box
       const box = revealDom.querySelector(".rv-pic").getBoundingClientRect();
