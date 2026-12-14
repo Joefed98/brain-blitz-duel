@@ -53,18 +53,20 @@ round 2's still (from `round2/`, the round-2 pictures as they were), then round 
 
   | Moment (still) | 375×667 | 390×844 |
   |---|---|---|
-  | Race (play, 1.4 s) | 9.1 % | 9.4 % |
-  | Swoop, the dive (3.95 s) | 8.8 % | 9.5 % |
+  | Race (play, 1.4 s) | 9.2 % | 9.5 % |
+  | Swoop, the dive (3.95 s) | 8.8 % | 9.4 % |
   | Cover (1.1 s) | 9.2 % | 9.5 % |
-  | Missed cover (1.4 s) | 9.1 % | 9.4 % |
-  | Sprint A (1.3 s) | 9.6 % | 10.4 % |
-  | Sprint B (1.8 s) | 9.7 % | 10.4 % |
+  | Missed cover (1.4 s) | 9.2 % | 9.5 % |
+  | Sprint A (1.3 s) | 12.7 % | 13.7 % |
+  | Bell lap (1.3 s) | 10.6 % | 11.3 % |
   | Win (2.6 s) | 8.6 % | 9.8 % |
-  | Loss (2.2 s) | 8.8 % | 9.9 % |
+  | Loss (2.2 s) | 8.9 % | 9.9 % |
 
-  Sprint A and Sprint B at 390×844 are 0.4 points over the band (the sprint camera is the same for both). In the strips a few frames sit outside it: the swoop's first frame
-  (0.3 s, high on the banking) 10.4 % / 11.1 %, the win's 1.0 s frame 9.7 % / 11.1 % and its last frame (3.8 s, RUN
-  BANKED, arms up) 13.5 % / 15.4 %.
+  Round 3: the sprint now keeps the cover frame's camera distance (round 2 drew it from 20 m: 9.6 % / 10.4 %). He
+  is drawn the same size as in the cover frame, but the sprint and the bell are in the last bend, where the camera
+  trailing round the curve sees his bike three-quarter on, so its length adds to the width measured: Sprint A
+  12.7 % / 13.7 %, the bell 10.6 % / 11.3 %. A longer distance barely helps on the bend (22 m: 10.9 %), and a camera
+  straight behind him leaves the boards. Round 2's strip figures are in its own pictures under `round2/`.
 
   The camera pulls back a little on the banking and in the sprints, where the bike leans or rocks and so reads wider.
 - **The world fills the screen** under the 52 px header, down to the controls and behind them. The two controls are
@@ -72,7 +74,7 @@ round 2's still (from `round2/`, the round-2 pictures as they were), then round 
 - **A lit, layered background:** the wooden track with its lines, the fence boards, the stands' crowd (drawn seat by
   seat), the wall's lamps, the roof's light rows and team banners, and the hanging four-sided scoreboard.
 - **No big banners over play.** There are small juice words only (IN #3'S SLIPSTREAM, PERFECT SWOOP, #4 KICKS, ON HIS
-  WHEEL, SPIN IT UP, FULL GAS), kept inside the screen.
+  WHEEL, SPRINT, DING, BELL LAP), kept inside the screen.
 - **A slim HUD:** one strip of pills (place, lap, speed) and a slim energy bar under it. No buttons. A small gesture
   hint (one line, with the finger drawn) shows the first time each gesture is needed, and never again.
 - **Designed in-world finishes before RUN BANKED.**
