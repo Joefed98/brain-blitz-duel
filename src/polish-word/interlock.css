@@ -70,3 +70,6 @@
   letter-spacing: 0.02em;
   text-transform: none;
 }
+/* A tray of more than 16 tiles (Hard, Expert) keeps its eight-column grid of three rows, so it never spills past its
+   oak (the figure row's centred wrap is for Normal's and Easy's two rows). */
+[data-polish="tilegrid"][data-tg-row] .interlock-tray[style] { display: grid; }
