@@ -9,7 +9,7 @@
  *     stumble's moment ignores steps; a swipe in the take-off window clears a hurdle, anywhere else is mistimed, and a
  *     hurdle reached without one is knocked; inputs before GO count for nothing; the phone's live walk agrees with the
  *     server's walk at every moment.
- *  3b. The dip at the line: a swipe down within the last 3 m takes up to 0.05 s off the race time (all of it within
+ *  3b. The dip at the line: a swipe down within the last 3 m takes up to 0.5 s off the race time (all of it within
  *     1 m, falling evenly to 0 at 3 m); a dip earlier than that, or a second dip, earns nothing and costs speed like a
  *     stumble (not counted as one); the dip counts only through the race time; mashing one pad still scores 0.
  *  4. The grade: a perfect run is 200 on every seed at every level; nothing scores 0; random tapping and mashing stay
@@ -161,8 +161,8 @@ const steady = (gap: number, from = SPRINT_GO_MS + 200, until = SPRINT_TIME_MS) 
 /* 3b. The dip at the line. */
 {
   ok(
-    sprintDipSaving(0) === SPRINT_DIP_MAX_MS && sprintDipSaving(SPRINT_DIP_BEST_MM) === SPRINT_DIP_MAX_MS && sprintDipSaving(2_000) === 25 && sprintDipSaving(2_500) === 12 && sprintDipSaving(SPRINT_DIP_ZONE_MM) === 0 && sprintDipSaving(SPRINT_DIP_ZONE_MM + 1) === 0,
-    `the timing curve: 50 ms within 1 m, falling evenly to 0 at 3 m (${[0, 1000, 1500, 2000, 2500, 3000].map(sprintDipSaving).join(", ")})`,
+    sprintDipSaving(0) === SPRINT_DIP_MAX_MS && sprintDipSaving(SPRINT_DIP_BEST_MM) === SPRINT_DIP_MAX_MS && sprintDipSaving(2_000) === 250 && sprintDipSaving(2_500) === 125 && sprintDipSaving(SPRINT_DIP_ZONE_MM) === 0 && sprintDipSaving(SPRINT_DIP_ZONE_MM + 1) === 0,
+    `the timing curve: 500 ms within 1 m, falling evenly to 0 at 3 m (${[0, 1000, 1500, 2000, 2500, 3000].map(sprintDipSaving).join(", ")})`,
   );
   let falls = true;
   for (let mm = 0; mm < 4_000; mm += 50) if (sprintDipSaving(mm + 50) > sprintDipSaving(mm)) falls = false;
@@ -184,7 +184,7 @@ const steady = (gap: number, from = SPRINT_GO_MS + 200, until = SPRINT_TIME_MS) 
     );
   }
   const best = replaySprint(flat, withDips(at(500)));
-  ok(best.dip?.savedMs === SPRINT_DIP_MAX_MS, "a dip in the last metre takes the whole 0.05 s");
+  ok(best.dip?.savedMs === SPRINT_DIP_MAX_MS, "a dip in the last metre takes the whole 0.5 s");
   const early = replaySprint(flat, withDips(at(5_000)));
   ok(early.dip === null && early.badDips === 1 && early.stumbles === 0 && early.outcomes.includes("badDip"), "a dip 5 m out is a bad dip: no saving, not a stumble");
   ok((early.raceMs ?? 1e9) > base.raceMs! + 100, `a dip too early costs speed (${base.raceMs} → ${early.raceMs} ms)`);

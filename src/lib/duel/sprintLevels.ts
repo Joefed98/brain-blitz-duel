@@ -30,10 +30,10 @@ export interface SprintLevel {
 }
 
 export const SPRINT_LEVELS: Readonly<Record<SprintLevelName, SprintLevel>> = {
-  easy: { name: "easy", hurdles: 5, hurdleJitterMm: 0, zoneFarMm: 3_000, zoneNearMm: 400, rhythmTolPct: 50, speedFullMs: 12_500, speedZeroMs: 22_000 },
-  normal: { name: "normal", hurdles: 10, hurdleJitterMm: 300, zoneFarMm: 2_400, zoneNearMm: 600, rhythmTolPct: 40, speedFullMs: 11_500, speedZeroMs: 20_000 },
-  hard: { name: "hard", hurdles: 10, hurdleJitterMm: 600, zoneFarMm: 2_000, zoneNearMm: 700, rhythmTolPct: 30, speedFullMs: 11_300, speedZeroMs: 18_000 },
-  expert: { name: "expert", hurdles: 10, hurdleJitterMm: 1_500, zoneFarMm: 1_700, zoneNearMm: 800, rhythmTolPct: 25, speedFullMs: 11_200, speedZeroMs: 16_000 },
+  easy: { name: "easy", hurdles: 5, hurdleJitterMm: 0, zoneFarMm: 3_000, zoneNearMm: 400, rhythmTolPct: 50, speedFullMs: 12_000, speedZeroMs: 22_000 },
+  normal: { name: "normal", hurdles: 10, hurdleJitterMm: 300, zoneFarMm: 2_400, zoneNearMm: 600, rhythmTolPct: 40, speedFullMs: 11_000, speedZeroMs: 20_000 },
+  hard: { name: "hard", hurdles: 10, hurdleJitterMm: 600, zoneFarMm: 2_000, zoneNearMm: 700, rhythmTolPct: 30, speedFullMs: 10_800, speedZeroMs: 18_000 },
+  expert: { name: "expert", hurdles: 10, hurdleJitterMm: 1_500, zoneFarMm: 1_700, zoneNearMm: 800, rhythmTolPct: 25, speedFullMs: 10_700, speedZeroMs: 16_000 },
 };
 
 /** A stored level name (absent = Normal) as the level's row. */

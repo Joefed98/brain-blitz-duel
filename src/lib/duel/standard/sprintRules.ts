@@ -33,7 +33,7 @@ export function sprintUnfinishedCredit(rhythmMm: number): number {
 }
 
 /** The help's SCORE lines, in plain words from the numbers above. */
-export function sprintScoreLines(speedFullMs = 11_500): string[] {
+export function sprintScoreLines(speedFullMs = 11_000): string[] {
   return [
     "Finish: cross the line for 150.",
     `Speed: up to ${SPRINT_SPEED_MAX}, full for a time of ${(speedFullMs / 1000).toFixed(1)} s or quicker.`,

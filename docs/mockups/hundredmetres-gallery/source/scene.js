@@ -252,9 +252,9 @@ function stadium(ctx, o) {
     }
     ctx.stroke();
   }
-  // The gold rhythm trail on the runner's lane (the loss and the reveal's picture), and the dimmed track ahead.
+  // The rhythm trail on the runner's lane (the loss; green in rhythm, grey off the beat, as the reveal's key), and the dimmed track ahead.
   if (o.trail) for (const [a, b, good] of o.trail) {
-    ctx.fillStyle = good ? "rgba(242,199,92,0.75)" : "rgba(150,160,190,0.45)";
+    ctx.fillStyle = good ? "rgba(61,220,132,0.75)" : "rgba(143,155,191,0.5)";
     band(a, b, my.y + my.h * 0.62, my.y + my.h * 0.84);
     ctx.fill();
   }

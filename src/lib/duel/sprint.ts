@@ -67,7 +67,7 @@ export const SPRINT_AIR_MS = 320;
 /** The dip at the line: the zone it counts in, where it is worth the whole saving, and the saving (ms). */
 export const SPRINT_DIP_ZONE_MM = 3_000;
 export const SPRINT_DIP_BEST_MM = 1_000;
-export const SPRINT_DIP_MAX_MS = 50;
+export const SPRINT_DIP_MAX_MS = 500;
 export const SPRINT_JUMP_MISS_KEEP = 70;
 export const SPRINT_KNOCK_KEEP = 35;
 /** The most inputs the server reads. */

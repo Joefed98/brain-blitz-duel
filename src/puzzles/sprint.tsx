@@ -51,6 +51,8 @@ const VIEW_H = 150;
 const GROUND_Y = 118;
 
 const fmtTime = (ms: number) => (ms / 1000).toFixed(2);
+/** A dip's saving: "0.5" for a whole tenth, else hundredths ("0.25"). */
+const fmtDip = (ms: number) => (ms % 100 === 0 ? (ms / 1000).toFixed(1) : (ms / 100 / 10).toFixed(2));
 
 /** The runner and the track around it at one moment (display only). */
 export function SprintTrack({ puzzle, posMm, airborne, stumbling, steps, hurdles }: { puzzle: SprintPuzzleData; posMm: number; airborne: boolean; stumbling: boolean; steps: number; hurdles: readonly (boolean | null)[] }) {
@@ -234,7 +236,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
         ) : null}
         {replay.dip && replay.dip.savedMs > 0 ? (
           <div className="sprint-juice" data-sprint-dip="">
-            DIP −{fmtTime(replay.dip.savedMs)} s
+            DIP −{fmtDip(replay.dip.savedMs)} s
           </div>
         ) : null}
       </div>
@@ -274,7 +276,7 @@ function SprintIntroExample() {
     zoneFarMm: 2_400,
     zoneNearMm: 600,
     rhythmTolPct: 40,
-    speedFullMs: 11_500,
+    speedFullMs: 11_000,
     speedZeroMs: 20_000,
   };
   return (
@@ -309,7 +311,7 @@ function sprintRevealFigures(puzzle: SprintPuzzleData, myAnswer: string | null, 
 
 /** The reveal's dip line: the time it took off, or that it came early or not at all. */
 function sprintDipItem(savedMs: number | null, badDips: number) {
-  if (savedMs !== null && savedMs > 0) return { id: "dip", label: "Dip", value: `−${fmtTime(savedMs)} s`, tone: "good" as const };
+  if (savedMs !== null && savedMs > 0) return { id: "dip", label: "Dip", value: `−${fmtDip(savedMs)} s`, tone: "good" as const };
   if (badDips > 0) return { id: "dip", label: "Dip", value: "Too early", tone: "warn" as const };
   if (savedMs === 0) return { id: "dip", label: "Dip", value: "Too far out" };
   return { id: "dip", label: "Dip", value: "None" };
