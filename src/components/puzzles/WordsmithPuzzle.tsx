@@ -187,7 +187,7 @@ export function WordsmithPuzzle({
           wordFx("match", ring?.querySelector(".wordsmith-ring"), "wordsmith.recharge");
         } else {
           after.charges.forEach((left, i) => {
-            if (left === 0 && (before.charges[i] ?? 0) > 0) wordFx("drop", ring?.querySelector(`[data-wordsmith-tile="${i}"]`), "wordsmith.dark");
+            if (left === 0 && (before.charges[i] ?? 0) > 0) wordFx("drop", ring?.querySelector(`[data-wordsmith-tile="${i}"] .wordsmith-ring-letter`), "wordsmith.dark");
           });
         }
       }
@@ -222,7 +222,7 @@ export function WordsmithPuzzle({
     if (locked || busy) return;
     // Charge: a dark disc can't be used; a tap on one shakes it (the mistake shake, none under reduced motion).
     if (charge && index !== WORDSMITH_CENTRE_INDEX && (charge.charges[index] ?? 0) <= 0 && !selectedRef.current.includes(index)) {
-      wordFx("wrong", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"]`), "wordsmith.empty");
+      wordFx("wrong", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"] .wordsmith-ring-letter`), "wordsmith.empty");
       setMessage("That letter is out of charge");
       return;
     }
@@ -276,7 +276,7 @@ export function WordsmithPuzzle({
       const at = left.findIndex((i) => (letters[i] ?? "").toUpperCase() === ch);
       if (at < 0) return null;
       const [i] = left.splice(at, 1);
-      return ring?.querySelector(`[data-wordsmith-tile="${i}"]`) ?? null;
+      return ring?.querySelector(`[data-wordsmith-tile="${i}"] .wordsmith-ring-letter`) ?? null;
     });
   };
   useWordBoardFinish({
@@ -284,7 +284,7 @@ export function WordsmithPuzzle({
     loss: () => {
       const ring = ringRef.current;
       const live = chargeOn ? nucleusAfter(letters, playedRef.current).charges : letters.map(() => 1);
-      return letters.map((_, i) => i).filter((i) => i !== WORDSMITH_CENTRE_INDEX && (live[i] ?? 0) > 0).map((i) => [ring?.querySelector(`[data-wordsmith-tile="${i}"]`) ?? null]);
+      return letters.map((_, i) => i).filter((i) => i !== WORDSMITH_CENTRE_INDEX && (live[i] ?? 0) > 0).map((i) => [ring?.querySelector(`[data-wordsmith-tile="${i}"] .wordsmith-ring-letter`) ?? null]);
     },
   });
 
