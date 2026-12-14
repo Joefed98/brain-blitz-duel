@@ -1,0 +1,135 @@
+/**
+ * The Number redesign (14 Dec 2026; Joe's gallery, draft #717, `docs/mockups/number-galleries/`): the rule and scoring
+ * changes the gallery agreed, each on a new stamp. Every older stamp deals, grades and draws exactly as before.
+ *
+ *   - Exact `exactParRev 1` (EXACT_REV_PAR): the elegance bonus becomes a fewest-steps par bonus. Each target stores its
+ *     par (`par`, or `pars` on a round of targets in a row): the fewest steps any exact answer needs. A finish is 150 +
+ *     speed (up to EXACT_PAR_SPEED, full by the game's own time) + par (EXACT_PAR_BONUS at par or fewer, falling evenly
+ *     to 0 at twice par; averaged over the targets).
+ *
+ * Checks written for the stamps before pin new deals to them with `pinPreNumberRedesign(true)`. Shared by phone and
+ * server, pure.
+ */
+import { dealPinned, setDealPin } from "./dealEra";
+import { applyOperation, decodeSteps, replayTargetSteps, solveTarget, TARGET_OPERATORS } from "./target";
+import type { TargetStep } from "./types";
+
+/** Exact: the fewest-steps par bonus in place of elegance. */
+export const EXACT_REV_PAR = 1;
+/** Exact's par bonus at par or fewer steps (0 at twice par). */
+export const EXACT_PAR_BONUS = 20;
+/** Exact's speed part on the par stamp (150 + 30 + 20 = 200). */
+export const EXACT_PAR_SPEED = 30;
+
+/** Checks written for the stamps before the Number redesign deal them; returns the previous setting. */
+export function pinPreNumberRedesign(on: boolean): boolean {
+  return setDealPin("preNumberRedesign", on);
+}
+
+export function preNumberRedesignPinned(): boolean {
+  return dealPinned("preNumberRedesign");
+}
+
+/* ------------------------------------------------------------------ Exact */
+
+type ExactStamped = { type?: string; exactParRev?: number; par?: number; pars?: number[] };
+
+/** Exact dealt on the par stamp. */
+export function exactParDealt(puzzle: unknown): boolean {
+  const p = puzzle as ExactStamped | null;
+  return !!p && p.type === "target" && (p.exactParRev ?? 0) >= EXACT_REV_PAR;
+}
+
+/** Target `i`'s par (the fewest steps), or null when the puzzle carries none. */
+export function exactParOf(puzzle: unknown, i = 0): number | null {
+  if (!exactParDealt(puzzle)) return null;
+  const p = puzzle as ExactStamped;
+  const par = Array.isArray(p.pars) ? p.pars[i] : i === 0 ? p.par : undefined;
+  return typeof par === "number" && par > 0 ? par : null;
+}
+
+function subsets(n: number, k: number): number[][] {
+  const out: number[][] = [];
+  const pick: number[] = [];
+  const rec = (start: number) => {
+    if (pick.length === k) return void out.push([...pick]);
+    for (let i = start; i < n; i++) {
+      pick.push(i);
+      rec(i + 1);
+      pick.pop();
+    }
+  };
+  rec(0);
+  return out;
+}
+
+/**
+ * A route to the target in the fewest steps (each step joins two numbers, so k numbers take k − 1 steps), or null when
+ * none reaches it. The deal's par and the loss's "a route that worked" both come from here.
+ */
+export function exactFewestRoute(tiles: readonly number[], target: number): TargetStep[] | null {
+  const fewest = exactFewestSteps(tiles, target);
+  if (!Number.isFinite(fewest) || fewest < 1) return null;
+  // Only the subsets of the fewest steps' size can hold such a route.
+  for (let k = fewest + 1; k <= fewest + 1; k++) {
+    for (const subset of subsets(tiles.length, k)) {
+      const route = solveTarget(subset.map((i) => tiles[i]!), target);
+      if (route && route.length === k - 1) return route;
+    }
+  }
+  return null;
+}
+
+/**
+ * The fewest steps any exact answer needs (Infinity when none), by the values each subset of the rack makes using all
+ * of its numbers (a subset of k numbers is k − 1 steps): the smallest subset whose values hold the target. Fast enough
+ * for every deal (an Expert round of three racks in a few milliseconds).
+ */
+export function exactFewestSteps(tiles: readonly number[], target: number): number {
+  const n = tiles.length;
+  const vals: Set<number>[] = new Array(1 << n);
+  const bySize: number[][] = Array.from({ length: n + 1 }, () => []);
+  for (let m = 1; m < 1 << n; m++) bySize[popcount(m)]!.push(m);
+  for (let i = 0; i < n; i++) {
+    vals[1 << i] = new Set([tiles[i]!]);
+    if (tiles[i] === target) return 0;
+  }
+  for (let k = 2; k <= n; k++) {
+    for (const m of bySize[k]!) {
+      const out = new Set<number>();
+      // Each split of m into two halves once (the lower half holds m's lowest number).
+      const low = m & -m;
+      for (let a = (m - 1) & m; a > 0; a = (a - 1) & m) {
+        if (!(a & low)) continue;
+        const b = m ^ a;
+        for (const x of vals[a]!) for (const y of vals[b]!) {
+          for (const op of TARGET_OPERATORS) {
+            const r1 = applyOperation(x, y, op);
+            if (r1 !== null) out.add(r1);
+            if (op === "-" || op === "÷") {
+              const r2 = applyOperation(y, x, op);
+              if (r2 !== null) out.add(r2);
+            }
+          }
+        }
+      }
+      vals[m] = out;
+    }
+    if (bySize[k]!.some((m) => vals[m]!.has(target))) return k - 1;
+  }
+  return Infinity;
+}
+
+function popcount(m: number): number {
+  let c = 0;
+  for (; m; m &= m - 1) c++;
+  return c;
+}
+
+/** The steps an answer took to hit its target exactly (the first step that made it), or null when it never did. */
+export function exactStepsToHit(tiles: number[], target: number, answer: string): number | null {
+  const replay = replayTargetSteps(tiles, target, decodeSteps(answer));
+  if (replay.distance !== 0) return null;
+  const at = replay.steps.findIndex((s) => s.result === target);
+  return at >= 0 ? at + 1 : replay.steps.length;
+}

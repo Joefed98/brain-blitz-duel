@@ -1,0 +1,11 @@
+# Sound cues: the Number redesign (14 Dec 2026)
+
+The Number redesign (Joe's gallery, draft #717; `src/lib/duel/numberRedesign.ts`) adds these moments. Each slot is in
+`src/lib/fx/manifest.ts` playing a library stand-in until Joe's file arrives: **name the file exactly as the slot**
+(`target.chainLit.mp3`), put it in `public/sounds/` and point the slot's `url` at it. Lengths are targets; effects are
+trimmed and levelled to the library on the way in (docs/sound-cues/levels-nov-2026.md).
+
+| Cue | Trigger | Length | Stand-in | Line to record |
+|---|---|---|---|---|
+| target.chainLit | Exact: the target is hit and the chain of steps lights gold, pill by pill | 700 ms | balance.stageClear | Brass plates lighting one after another: a rising run of three bright brass pings ending on a warm chord. |
+| target.routeShown | Exact: the buzzer, your closest ringed and a route that worked shown in cyan | 800 ms | moment.stage.fail | A soft falling two-note glass chime, then a quiet shimmer as the route appears; kind, not harsh. |

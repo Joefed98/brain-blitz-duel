@@ -672,6 +672,8 @@ balance.fail,Counterweight,out of hangs: the scale greys and slides away: the st
 balance.pickup,Counterweight,balanceRev 4: one tap picks a hung kettlebell up off its notch [number.md],,5–40 (per move),recorded sound,balance.pickup,150,game event,balance.pickup,
 balance.nudge,Counterweight,"a free notch tapped with no weight picked: the tray nudges, ""Pick a weight first"" [number.md]",,5–40 (per move),recorded sound,balance.nudge,300,game event,balance.nudge,
 music.balance,Counterweight,Counterweight round bed: music_number_2 (number bed shared with other games),,loop,recorded sound,music_number_2 (shared),60000,music,music_number_balance,
+target.chainLit,Exact,"Exact: the target is hit and the chain of steps lights gold, pill by pill [number-redesign.md]",,5–40 (per move),recorded sound,target.chainLit,700,game event,target.chainLit,
+target.routeShown,Exact,"Exact: the buzzer, your closest ringed and a route that worked shown in cyan [number-redesign.md]",,5–40 (per move),recorded sound,target.routeShown,800,game event,target.routeShown,
 target.select,Exact,a tile becomes selected (lift) [number.md],,5–40 (per move),recorded sound,target.select,150,UI tap,target.select,
 target.combine,Exact,"a valid combine (pop, sink, history line) [number.md]",,5–40 (per move),recorded sound,target.combine,240,game event,target.combine,
 target.solve,Exact,"exact hit: flight, pulse, rings [number.md]",,0–1,recorded sound,target.solve,1150,success sting,target.solve,public/sounds/target.solve.mp3 (from done.goldPulse.mp3)

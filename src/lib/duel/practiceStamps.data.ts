@@ -86,7 +86,7 @@ export const PRACTICE_STAMPS = {
   "swerve": "puzzleScoreRev=3 speedPar=1",
   "swing": "puzzleScoreRev=3 speedPar=1 swingRev=19",
   "symscan": "puzzleScoreRev=3 scanRev=5 speedPar=1",
-  "target": "depthRev=4 puzzleScoreRev=3 speedPar=1",
+  "target": "depthRev=4 exactParRev=1 puzzleScoreRev=3 speedPar=1",
   "tendrop": "puzzleScoreRev=3 speedPar=1 tenRev=7",
   "tents": "depthRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
   "tilegrid": "puzzleScoreRev=3 speedPar=1 tileGridRev=4",

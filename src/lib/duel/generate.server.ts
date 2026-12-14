@@ -35,6 +35,7 @@ import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
 import { dealLogicOverhaul1 } from "./logicOverhaul1";
 import { dealNumberOverhaul } from "./numberOverhaul";
+import { dealNumberRedesign } from "./numberRedesign.server";
 import { topsyPlainRoutes } from "./topsy.server";
 import { withTopsyV8Limits } from "./topsy";
 import { varyTallyTray } from "@/puzzles/countUp";
@@ -237,6 +238,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.
   { name: "wordStar", deal: dealWordStar },
+  // The Number redesign (14 Dec 2026, numberRedesign.ts): Exact's par bonus and the other Number games' agreed changes.
+  { name: "numberRedesign", deal: dealNumberRedesign },
 ];
 
 /**

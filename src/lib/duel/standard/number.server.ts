@@ -57,6 +57,7 @@ import {
   isStdBullseye,
 } from "./number";
 import { STANDARD_FINISH, cleanPoints, earlyPoints, parPoints, speedPoints } from "./shape";
+import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, exactParDealt, exactParOf, exactStepsToHit } from "../numberRedesign";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { storedFullByS } from "./levelSpeed";
 
@@ -152,6 +153,20 @@ export function exactBuildShare(puzzle: TargetNumberPuzzleData, answer: string):
 }
 
 /**
+ * The Number redesign's Exact finish (numberRedesign.ts, exactParRev 1): speed up to EXACT_PAR_SPEED and the par bonus,
+ * EXACT_PAR_BONUS at par or fewer steps falling evenly to 0 at twice par, averaged over the targets.
+ */
+function exactParFinish(p: TargetNumberPuzzleData, parts: readonly string[], msLeft: number, limitMs: number) {
+  const rounds = targetRoundsOf(p);
+  const steps = rounds.map((r, i) => exactStepsToHit(r.tiles, r.target, parts[i] ?? ""));
+  const pars = rounds.map((_, i) => exactParOf(p, i));
+  const bonus = steps.reduce<number>((sum, used, i) => sum + (used === null || pars[i] === null ? 0 : parPoints(EXACT_PAR_BONUS, used, pars[i]!)), 0) / rounds.length;
+  const fullByS = storedFullByS(p) ?? NUMBER_STANDARD.target!.fullByS;
+  const speed = speedPoints(EXACT_PAR_SPEED, msLeft, limitMs, fullByS * 1000);
+  return { finished: true as const, speed, bonus, measure: "par", facts: { ...(rounds.length > 1 ? { targets: rounds.length } : {}), steps, pars } };
+}
+
+/**
  * D2 (22 Nov 2026, targetRounds.ts): a round of targets in a row. A finish is 150 + speed (the round's own "full by" time)
  * + elegance averaged over the targets (each target's 15, less 5 a number past its fewest); unfinished is 130 × (the
  * targets hit + the share of the current one) ÷ the targets, the current one's share the better of the solution built
@@ -161,6 +176,7 @@ function gradeTargetRounds(p: TargetNumberPuzzleData, answer: string, isCorrect:
   const rounds = targetRoundsOf(p);
   const parts = splitTargetRounds(answer, rounds.length);
   const done = targetRoundsDone(p, answer);
+  if (isCorrect && exactParDealt(p)) return exactParFinish(p, parts, msLeft, limitMs);
   if (isCorrect) {
     const used = rounds.map((_, i) => exactTilesUsed(targetRoundPuzzle(p, i), parts[i] ?? ""));
     const min = rounds.map((r) => exactMinTiles(r.tiles, r.target));
@@ -176,6 +192,7 @@ const exact: StandardGame = {
   grade({ puzzle, answer, graded, msLeft, limitMs }) {
     const p = puzzle as TargetNumberPuzzleData;
     if (usesTargetRounds(p)) return gradeTargetRounds(p, answer, graded.isCorrect, msLeft, limitMs);
+    if (graded.isCorrect && exactParDealt(p)) return exactParFinish(p, [answer], msLeft, limitMs);
     if (graded.isCorrect) {
       const used = exactTilesUsed(p, answer);
       const min = exactMinTiles(p.tiles, p.target);

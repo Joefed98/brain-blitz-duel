@@ -28,6 +28,7 @@ import {
   tdV7GoldFull,
 } from "../../arcade/tenDrop";
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
+import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
 import { roundMaxFor } from "../roundMax";
 import type { PuzzleType } from "../types";
 import {
@@ -73,8 +74,10 @@ export function standardNumberHelp(type: PuzzleType): string {
     case "target":
       return scoreList([
         finish("make the target exactly"),
-        speed(type),
-        { label: "Elegance", how: `use only ${EXACT_ELEGANT_TILES} of the 6 numbers for all of it; all 6 scores ${EXACT_STD_ELEGANCE - EXACT_STD_ELEGANCE_PER}`, max: EXACT_STD_ELEGANCE },
+        // The Number redesign (14 Dec 2026, exactParRev 1): a fewest-steps par bonus in place of elegance.
+        ...(preNumberRedesignPinned()
+          ? [speed(type), { label: "Elegance", how: `use only ${EXACT_ELEGANT_TILES} of the 6 numbers for all of it; all 6 scores ${EXACT_STD_ELEGANCE - EXACT_STD_ELEGANCE_PER}`, max: EXACT_STD_ELEGANCE }]
+          : [speedLine(EXACT_PAR_SPEED, g!.fullByS), { label: "Par", how: "make it in par steps or fewer (the fewest it can be made in) for all of it, nothing at twice par", max: EXACT_PAR_BONUS }]),
         // Partial-credit fixes (7 Nov 2026, depthRev 4): the solution built so far counts too.
         partialCreditDealt()
           ? { label: "Not exact", how: `the share of a solution you built (each step that joins two numbers it needs; steps that don’t take it down), or how close your best number came (about ${Math.round(exactCloseCredit(1))} one away), whichever is more`, max: STANDARD_UNFINISHED_CAP }
@@ -162,6 +165,7 @@ export function standardNumberHelp(type: PuzzleType): string {
 export function standardNumberIntro(type: PuzzleType): string {
   switch (type) {
     case "target":
+      if (!preNumberRedesignPinned()) return "Make the target; partway counts. Bonuses for speed and the fewest steps. Up to {max}.";
       return partialCreditDealt()
         ? "Make the target; partway counts. Bonuses for speed and fewer numbers. Up to {max}."
         : "Make the target; bonuses for speed and using fewer numbers. Up to {max}.";

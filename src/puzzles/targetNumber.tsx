@@ -1,9 +1,9 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
-import { Undo2, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Undo2 } from "lucide-react";
 import { playWrong } from "@/lib/sound";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 
 import { useGameKeys } from "@/lib/desktop";
@@ -25,7 +25,6 @@ import {
 } from "@/lib/duel/types";
 
 import { useStageState } from "@/lib/duel/stageState";
-import { HudPills } from "@/components/puzzles/HudPills";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-layout/batch-w-target.css";
 import { EXACT_ELEGANT_TILES, usesNumberDepth } from "@/lib/duel/numberDepth";
@@ -38,8 +37,16 @@ import { joinTargetRounds, splitTargetRounds, targetRoundPuzzle, targetRoundsOf,
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
+import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { EXACT_PAR_BONUS, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
+import { parPoints } from "@/lib/duel/standard/shape";
+
+/** A made number's step badge (① for the first step's result). */
+const CIRCLED = ["", "\u2460", "\u2461", "\u2462", "\u2463", "\u2464", "\u2465", "\u2466", "\u2467", "\u2468", "\u2469"];
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
+// The Number redesign (14 Dec 2026): shared rules for the six redesigned stages.
+import "@/polish-number/redesign.css";
 
 /* -------------------------------------------------------------------------- */
 /*  Target Number — reach a three-digit target from six tiles.                 */
@@ -175,6 +182,87 @@ export const EXACT_CSS = `
 }
 `;
 
+/**
+ * The Number redesign (14 Dec 2026, the gallery's round 2, draft #717): the lit target behind brass, brass tiles that
+ * leave once used (the rest re-centre), each made number carrying its step's badge, and the chain of steps as one row
+ * of pills with a dotted circle for every step par still allows. Display only. Game art inside the board (brass, the
+ * green glass) takes its own materials; chrome reads the tokens.
+ */
+export const EXACT_REDESIGN_CSS = `
+[data-redesign] .exr-board, .game-column [data-redesign] .exr-board[data-game-arena] { background: none; border: 0; box-shadow: none; border-radius: 0; }
+[data-redesign] .exr-board { display: flex; flex-direction: column; align-items: center; gap: clamp(14px, 3svh, 28px); width: 100%; padding: 4px 0; }
+[data-redesign] .exr-target { position: relative; width: min(62%, 260px); height: clamp(78px, 12.5svh, 106px); padding: 5px; border-radius: 14px;
+  background: linear-gradient(170deg, #f3dc9e, #c99c4a 40%, #8d6526 72%, #e1bf78); box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: box-shadow 300ms ease-out; }
+[data-redesign] .exr-glass { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px;
+  background: radial-gradient(90% 120% at 50% 30%, #123826, #06140d 70%); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); transition: background 400ms ease-out; }
+[data-redesign] .exr-target-label { font-family: var(--jz-font); font-size: 13px; line-height: 15px; font-weight: 700; color: #9fe8bd; }
+[data-redesign] .exr-target-number { font-family: var(--jz-font); font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; font-size: clamp(38px, 6.4svh, 52px); line-height: 1.02;
+  color: #d6ffe5; text-shadow: 0 0 14px #3ddc84, 0 0 32px rgba(61,220,132,.4); transition: color 400ms ease-out, text-shadow 400ms ease-out; }
+[data-redesign] .exr-target[data-lit="gold"] { box-shadow: 0 0 0 2px #f5dc9c, 0 0 30px rgba(226,192,122,.6), 0 6px 18px rgba(0,0,0,.5); }
+[data-redesign] .exr-target[data-lit="gold"] .exr-glass { background: radial-gradient(90% 120% at 50% 30%, #3c2e10, #140e04 70%); }
+[data-redesign] .exr-target[data-lit="gold"] .exr-target-label { color: #f5dc9c; }
+[data-redesign] .exr-target[data-lit="gold"] .exr-target-number { color: #fff3cf; text-shadow: 0 0 14px #e2c07a, 0 0 36px rgba(226,192,122,.55); }
+
+[data-redesign] .exr-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; width: 100%; min-height: calc(2 * clamp(54px, 9.2svh, 78px) + 12px); }
+[data-redesign] .exr-tile { position: relative; flex: 0 0 calc((100% - 24px) / 3); height: clamp(54px, 9.2svh, 78px); display: grid; place-items: center; border-radius: 12px;
+  font-family: var(--jz-font); font-weight: 800; font-stretch: 115%; font-variant-numeric: tabular-nums; font-size: clamp(28px, 4.2svh, 34px); color: #2b1d06;
+  background: linear-gradient(172deg, #fbe7ad 0%, #e3bd69 40%, #c1913f 72%, #edd08b 100%);
+  box-shadow: inset 0 1px 0 #fff6d6, inset 0 -3px 0 #8f6626, 0 4px 0 #5e4217, 0 6px 12px rgba(0,0,0,.45); transition: translate 140ms ease-out, filter 200ms ease-out; }
+[data-redesign] .exr-tile:disabled { opacity: 1; }
+[data-redesign] .exr-tile[data-state="selected"] { translate: 0 -2px; outline: 3px solid var(--jz-cyan); outline-offset: 2px; }
+[data-redesign] .exr-tile[data-closest] { outline: 3px solid var(--jz-loss); outline-offset: 2px; }
+[data-redesign][data-finish="win"] .exr-tile:not([data-hit]) { filter: saturate(.4) brightness(.62); }
+[data-redesign][data-locked="true"]:not([data-finish]) .exr-tile:not([data-hit]) { filter: saturate(.6) brightness(.8); }
+[data-redesign] .exr-badge { position: absolute; top: -7px; left: -7px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 13px; font-weight: 800; font-stretch: 100%; background: #0b1430; color: var(--jz-gold); box-shadow: 0 0 0 2px var(--jz-gold); }
+[data-redesign] .exr-opb { position: absolute; top: -9px; right: -9px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 17px; font-weight: 900; font-stretch: 100%; background: var(--jz-cyan); color: #04060c; }
+[data-redesign] .exr-tag { position: absolute; bottom: -20px; left: 50%; translate: -50% 0; font-size: 12px; line-height: 14px; font-weight: 800; font-stretch: 100%; color: #ffb3bd; white-space: nowrap; }
+
+[data-redesign] .exr-chain-box { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 42px; }
+[data-redesign] .exr-chain { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 8px; }
+[data-redesign] .exr-pill { height: 34px; border-radius: 17px; padding: 0 12px 0 4px; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+  background: color-mix(in srgb, var(--jz-bg) 55%, transparent); font-family: var(--jz-font); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--jz-text); }
+[data-redesign] .exr-pill[data-new] { animation: exr-pill-in 220ms cubic-bezier(.2,.9,.3,1) both; }
+@keyframes exr-pill-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+[data-redesign] .exr-n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; background: #0b1430; color: var(--jz-gold); box-shadow: inset 0 0 0 2px var(--jz-gold); }
+[data-redesign] .exr-op { color: var(--jz-cyan); font-weight: 900; }
+[data-redesign] .exr-ref { color: var(--jz-gold); font-weight: 800; }
+[data-redesign] .exr-pill[data-kind="lit"] { background: linear-gradient(90deg, #6a5016, #3a2c0c); box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 14px rgba(226,192,122,.4); }
+[data-redesign] .exr-pill[data-kind="lit"] { animation: exr-lit 320ms calc(var(--i, 0) * 110ms) ease-out both; }
+@keyframes exr-lit { from { background: color-mix(in srgb, var(--jz-bg) 55%, transparent); box-shadow: none; scale: 1; } 55% { scale: 1.08; } to { scale: 1; } }
+[data-redesign] .exr-pill[data-kind="lit"] .exr-n { background: var(--jz-gold); color: var(--jz-on-gold); box-shadow: none; }
+[data-redesign] .exr-pill[data-kind="lit"] .exr-op { color: #fff3cf; }
+[data-redesign] .exr-pill[data-kind="route"] { background: color-mix(in srgb, #082636 80%, transparent); box-shadow: inset 0 0 0 1.5px rgba(34,228,255,.6); }
+[data-redesign] .exr-pill[data-kind="route"] .exr-n { color: var(--jz-cyan); box-shadow: inset 0 0 0 2px var(--jz-cyan); }
+[data-redesign] .exr-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--jz-font); font-size: 12px; font-weight: 800; color: #c9d4ea; border: 2px dotted #9fb0d2; }
+[data-redesign] .exr-cap { font-family: var(--jz-font); font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-2); white-space: nowrap; }
+[data-redesign] .exr-reset { min-height: 32px; padding: 0 12px; border-radius: 16px; font-family: var(--jz-font); font-size: 13px; font-weight: 700; color: var(--jz-text-2); background: transparent; }
+
+[data-redesign] .exr-dock { display: flex; gap: 8px; align-items: stretch; }
+[data-redesign] .exr-key { flex: 0 0 46px; height: 48px; display: grid; place-items: center; border-radius: 12px; font-family: var(--jz-font); font-size: 24px; font-weight: 800;
+  color: var(--jz-text); background: var(--jz-navy); box-shadow: 0 3px 0 rgba(0,0,0,.45); }
+[data-redesign] .exr-key[data-on="true"] { color: var(--jz-cyan); box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 3px 0 rgba(0,0,0,.45); background: var(--jz-navy); }
+[data-redesign] .exr-key:disabled { opacity: .5; }
+[data-redesign] .exr-key svg { width: 22px; height: 22px; }
+[data-redesign] .exr-key, [data-redesign] .exr-key:disabled { border: 0; outline: 0; }
+[data-redesign] .exr-lock, [data-redesign] .exr-lock:disabled { flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0 10px; white-space: nowrap; border-radius: 12px;
+  font-family: var(--jz-font); font-size: 16px; font-weight: 800; color: var(--jz-text); background: var(--jz-navy); box-shadow: 0 3px 0 rgba(0,0,0,.45); opacity: 1; }
+[data-redesign] .exr-lock[data-ready] { color: var(--jz-on-gold); background: var(--jz-gold); box-shadow: 0 4px 0 var(--jz-gold-ledge); }
+[data-redesign] .exr-lock:disabled:not([data-ready]) { color: var(--jz-text-2); }
+.exr-ghost-host { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.exr-ghost-host .exact-ghost.exr-ghost { position: fixed; z-index: 60; width: 96px; height: 56px; margin: -28px 0 0 -48px; display: flex; align-items: center; justify-content: center; border-radius: 12px; pointer-events: none;
+  font-family: var(--jz-font); font-size: 28px; font-weight: 800; color: #2b1d06; background: linear-gradient(172deg, #fbe7ad, #e3bd69 40%, #c1913f 72%, #edd08b); box-shadow: 0 0 22px rgba(226,192,122,.6);
+  animation: exact-fly 480ms cubic-bezier(.5,0,.3,1) both; }
+@media (prefers-reduced-motion: reduce) { .exr-ghost-host { display: none; } }
+[data-redesign] .exr-ghost { width: 96px; height: 56px; color: #2b1d06; background: linear-gradient(172deg, #fbe7ad, #e3bd69 40%, #c1913f 72%, #edd08b); }
+@media (max-width: 380px) { [data-redesign] .exr-key { flex-basis: 42px; } [data-redesign] .exr-dock { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) {
+  [data-redesign] .exr-pill[data-new], [data-redesign] .exr-pill[data-kind="lit"] { animation: none; }
+  [data-redesign] :is(.exr-tile, .exr-target, .exr-glass, .exr-target-number) { transition: none; }
+}
+`;
+
 /** Faint bullseye behind the target number (static, built once). */
 export const EXACT_RINGS = (
   <svg className="exact-rings" viewBox="0 0 100 100" aria-hidden="true">
@@ -187,24 +275,27 @@ export const EXACT_RINGS = (
 
 function IntroExample() {
   const tiles = [75, 4, 6, 2, 10, 3];
-  // The Number overhaul (15 Nov 2026): the intro's still shows the round's own rendered plate and tiles.
+  // The Number redesign (14 Dec 2026): the intro's still is the round's own lit target and brass tiles.
   return (
-    <div data-polish="target" className="flex w-full flex-col items-center gap-3">
+    <div data-polish="target" data-redesign="" className="flex w-full flex-col items-center gap-3">
       <PolishStyle id="target" css={EXACT_CSS} />
-      <div className="exact-plaque">
-        <p className="exact-label">Target</p>
-        <p className="exact-number" style={{ fontSize: 48 }}>462</p>
+      <PolishStyle id="target-redesign" css={EXACT_REDESIGN_CSS} />
+      <div className="exr-target" style={{ height: 84 }}>
+        <div className="exr-glass">
+          <span className="exr-target-label">Target</span>
+          <span className="exr-target-number" style={{ fontSize: 40 }}>462</span>
+        </div>
       </div>
-      <div className="grid w-full max-w-[280px] grid-cols-3 gap-2">
+      <div className="exr-tiles" style={{ maxWidth: 280, minHeight: 0, gap: 8 }}>
         {tiles.map((tile, index) => (
-          <div key={`${tile}-${index}`} className="exact-tile" data-large={isLarge(tile) ? "true" : undefined} style={{ height: 52, fontSize: 24 }}>
+          <div key={`${tile}-${index}`} className="exr-tile" style={{ height: 48, fontSize: 24, flexBasis: "calc((100% - 16px) / 3)" }}>
             {tile}
           </div>
         ))}
       </div>
       <p className="text-center text-sm font-semibold text-foreground">75 × 6 = 450 · 450 + 10 = 460 · 460 + 2 = 462</p>
       <p className="text-center text-xs text-muted-foreground">
-        Hitting it scores 150, with more for speed and for using fewer numbers. Not exact: what you built towards it, or about 120 one away.
+        Hitting it scores 150, with more for speed and for making it in par steps. Not exact: what you built towards it, or about 120 one away.
       </p>
     </div>
   );
@@ -216,11 +307,15 @@ interface Tile {
   active: boolean;
   /** depthRev 1: how many starting numbers fed this one (1 for a starting number; absent on older saved state). */
   uses?: number;
+  /** The Number redesign (display only): the step that made this number (1 for the first), absent on a starting number. */
+  made?: number;
 }
 
 interface HistoryEntry {
   step: TargetStep;
   before: Tile[];
+  /** The Number redesign (display only): the step badges of the two numbers joined (0 for a starting number). */
+  refs?: [number, number];
 }
 
 function Stage(props: PuzzleStageProps) {
@@ -272,6 +367,7 @@ function TargetRoundsStage(props: PuzzleStageProps) {
         depth={usesNumberDepth(puzzle)}
         onDraftAnswer={draft}
         onSubmit={submit}
+        roundIndex={k}
       />
     </div>
   );
@@ -296,7 +392,8 @@ function TargetStage({
   onDraftAnswer,
   stateKey,
   depth = false,
-}: PuzzleStageProps & { tiles: number[]; target: number; depth?: boolean }) {
+  roundIndex,
+}: PuzzleStageProps & { tiles: number[]; target: number; depth?: boolean; roundIndex?: number }) {
   const column = useGameColumnLayout();
   // The board belongs to the round (stageState.ts), so a re-mount, or in a room a reload, keeps it.
   const roundKey = stateKey ?? "target";
@@ -379,6 +476,7 @@ function TargetStage({
     if (selectedId === null) {
       setSelectedId(tile.id);
       soundCue("target.select");
+      afterPaint(() => gameFx("pickUp", rootRef.current?.querySelector(`[data-tile-id="${tile.id}"] .exact-face`), { silent: true }));
       return;
     }
     if (tile.id === selectedId) {
@@ -398,10 +496,10 @@ function TargetStage({
 
     const step: TargetStep = { a: first.value, b: tile.value, operator, result };
     const before = pool.map((entry) => ({ ...entry }));
-    const nextHistory = [...history, { step, before }];
+    const nextHistory: HistoryEntry[] = [...history, { step, before, refs: [first.made ?? 0, tile.made ?? 0] }];
     setPool((current) =>
       current.map((entry) => {
-        if (entry.id === first.id) return { ...entry, value: result, active: true, uses: (first.uses ?? 1) + (tile.uses ?? 1) };
+        if (entry.id === first.id) return { ...entry, value: result, active: true, uses: (first.uses ?? 1) + (tile.uses ?? 1), made: nextHistory.length };
         if (entry.id === tile.id) return { ...entry, active: false };
         return entry;
       }),
@@ -431,10 +529,11 @@ function TargetStage({
     if (result === target) {
       send(nextHistory.map((h) => h.step), false);
       // Display only, measured after the submit: the result tile's flight into the target.
-      const root = rootRef.current?.getBoundingClientRect();
+      // The Number redesign draws the flight on the page (fixed), so its origin is the viewport's.
+      const root = { left: 0, top: 0 };
       const goal = targetRef.current?.getBoundingClientRect();
       const from = rootRef.current?.querySelector<HTMLElement>(`[data-tile-id="${first.id}"]`)?.getBoundingClientRect();
-      if (root && goal && from) {
+      if (goal && from) {
         const x = from.left + from.width / 2 - root.left;
         const y = from.top + from.height / 2 - root.top;
         setFlight({ x, y, dx: goal.left + goal.width / 2 - root.left - x, dy: goal.top + goal.height / 2 - root.top - y, value: result });
@@ -494,67 +593,74 @@ function TargetStage({
     return true;
   });
 
-  return (
-    <div ref={rootRef} data-polish="target" data-stage-column="2" data-locked={isLockedNow ? "true" : undefined} className={`relative flex min-h-0 flex-1 flex-col gap-2 ${column ? "" : "justify-between"}`}>
-      <PolishStyle id="target" css={EXACT_CSS} />
-      <div data-game-arena="fixed" className="exact-board">
-        <div className="exact-plaque" data-solved={flight ? "true" : undefined}>
-          {EXACT_RINGS}
-          <p className="exact-label">Target</p>
-          <p ref={targetRef} className="exact-number">
-            {target}
-          </p>
-          {solving && (
-            <>
-              <span className="exact-burst" aria-hidden="true" />
-              <span className="exact-burst" aria-hidden="true" />
-            </>
-          )}
-        </div>
+  // The Number redesign (14 Dec 2026, the gallery's round 2): the frame's one figure is how far off the closest number
+  // is; the board finishes in its own world (the chain lights gold on a hit, a route that worked at the buzzer).
+  const par = exactParOf(puzzle, roundIndex ?? 0);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const [route, setRoute] = useState<TargetStep[] | null>(null);
+  const figureFor = (): FrameFigure | null => {
+    const lead = par !== null ? `Par ${par} · ` : "";
+    if (finish === "win") {
+      const used = steps.length;
+      if (par !== null) {
+        const bonus = Math.round(parPoints(EXACT_PAR_BONUS, used, par));
+        return { label: "Par bonus", value: `+${bonus}`, sub: used <= par ? "Made in par: the chain lights up" : `Made in ${used} steps, par ${par}` };
+      }
+      return { label: "On target", value: target, sub: `Made in ${used} ${used === 1 ? "step" : "steps"}` };
+    }
+    if (finish === "loss" || (isLockedNow && away !== null && away > 0)) {
+      return { label: "Your closest", value: away === null ? "–" : `${away} off`, tone: "warn", sub: route ? "Time’s up. A route that worked is below" : "Time’s up" };
+    }
+    if (closest === null || steps.length === 0)
+      return par !== null
+        ? { label: "Par", value: par, unit: par === 1 ? "step" : "steps", sub: "Pick a number, a sign, then a number" }
+        : { label: "Numbers", value: pool.filter((t) => t.active).length, sub: "Pick a number, a sign, then a number" };
+    if (away === 0) return { label: "Closest so far", value: "On target", sub: `${lead}Made in ${steps.length}` };
+    return { label: "Closest so far", value: `${away} ${closest > target ? "over" : "to go"}`, sub: `${lead}Pick a number, a sign, then a number` };
+  };
+  useFrameFigure(figureFor());
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      soundCue("target.chainLit");
+      afterPaint(() => {
+        gameFx("win", rootRef.current?.querySelector(".exr-target"), { silent: true });
+      });
+      return reduced ? 300 : 700 + steps.length * 110;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      setRoute(exactFewestRoute(startTiles, target));
+      soundCue("target.routeShown");
+      afterPaint(() => {
+        const near = rootRef.current?.querySelector("[data-closest]");
+        if (near) gameFx("wrong", near, { silent: true });
+      });
+      return reduced ? 300 : 1100;
+    },
+  });
 
-        <div ref={historyRef} data-scrollable className="target-history exact-history">
-          {/* The steps card (polish batch W): painted only round the lines it holds, so no half-empty panel. */}
-          <div className="exact-history-card">
-          {steps.length === 0 ? (
-            <p className="exact-history-empty">No steps yet</p>
-          ) : (
-            steps.map((step, index) => (
-              <p
-                key={`${index}-${step.result}`}
-                data-new={index === steps.length - 1 && combine ? "true" : undefined}
-                className="exact-line"
-              >
-                {formatStep(step).replace(/ = [^=]*$/, " = ")}
-                <b>{step.result}</b>
-              </p>
-            ))
-          )}
+  const shown = pool.filter((tile) => tile.active || tile.id === hitId);
+  const closestId = finish === "loss" && closest !== null ? pool.find((t) => t.active && t.value === closest)?.id ?? null : null;
+  const chain = finish === "loss" && route ? route : null;
+  const ref = (badge: number, value: number) => (badge > 0 ? <span className="exr-ref" aria-label={`step ${badge}`}>{CIRCLED[badge] ?? badge}</span> : <span>{value}</span>);
+
+  return (
+    <div ref={rootRef} data-polish="target" data-redesign="" data-stage-column="2" data-locked={isLockedNow ? "true" : undefined} data-finish={finish ?? undefined} className={`relative flex min-h-0 flex-1 flex-col gap-2 ${column ? "" : "justify-between"}`}>
+      <PolishStyle id="target" css={EXACT_CSS} />
+      <PolishStyle id="target-redesign" css={EXACT_REDESIGN_CSS} />
+      <div data-game-arena="fixed" className="exr-board">
+        <div className="exr-target" data-lit={finish === "win" || flight ? "gold" : undefined}>
+          <div className="exr-glass">
+            <span className="exr-target-label">Target</span>
+            <span ref={targetRef} className="exr-target-number">{target}</span>
           </div>
         </div>
-        {/* The live status (puzzle polish, 3 Nov 2026): one label-and-value pill per figure, never dots in one pill. */}
-        <HudPills
-          testId="target"
-          items={[
-            { id: "left", label: depth ? "Left" : "Numbers left", value: pool.filter((t) => t.active).length },
-            !depth && { id: "steps", label: "Steps", value: steps.length },
-            // depthRev 1: the distance stays on the Lock button, so the line has room for the elegance bonus.
-            closest !== null && (away === 0
-              ? { id: "closest", value: "On target", tone: "good" as const }
-              : { id: "closest", label: "Closest", value: closest }),
-            !depth && closest !== null && away !== null && away > 0 && { id: "away", label: "Away", value: away },
-            depth && (onTarget
-              ? (elegant ? { id: "elegant", value: "✦ Elegant", tone: "gold" as const } : { id: "used", label: "Used", value: onTarget.uses ?? 1 })
-              : { id: "elegant", label: "✦ Elegant", value: `${EXACT_ELEGANT_TILES} numbers`, tone: "gold" as const }),
-          ]}
-        />
-      </div>
 
-      <div key={shake} data-game-controls="numbers" className={shake > 0 ? "animate-shake" : ""}>
-        <div className="exact-tiles">
-          {pool.map((tile) => {
+        <div key={shake} data-game-controls="numbers" className="exr-tiles">
+          {shown.map((tile) => {
             const state: TileState = !tile.active ? "consumed" : selectedId === tile.id ? "selected" : "idle";
             const popped = combine !== null && combine.id === tile.id;
-            const sunk = combine !== null && combine.consumed === tile.id;
             return (
               <button
                 key={tile.id}
@@ -563,22 +669,54 @@ function TargetStage({
                 data-state={state}
                 data-large={isLarge(tile.value) ? "true" : undefined}
                 data-hit={hitId === tile.id ? "true" : undefined}
+                data-closest={closestId === tile.id ? "" : undefined}
                 aria-pressed={state === "selected"}
                 disabled={isLockedNow || !tile.active}
                 onClick={() => tapTile(tile)}
-                className="press exact-tile"
+                className="press exr-tile"
               >
-                <span key={popped ? `pop-${combine.n}` : sunk ? `sink-${combine.n}` : "face"} className="exact-face" data-pop={popped ? "true" : undefined}>
+                <span key={popped ? `pop-${combine.n}` : "face"} className="exact-face exr-face" data-pop={popped ? "true" : undefined}>
                   {tile.value}
                 </span>
-                {popped && <span key={`ring-${combine.n}`} className="exact-ring" aria-hidden="true" />}
+                {tile.made && finish !== "loss" ? <span className="exr-badge" aria-hidden="true">{CIRCLED[tile.made] ?? tile.made}</span> : null}
+                {state === "selected" && operator ? <span className="exr-opb" aria-hidden="true">{operator === "-" ? "−" : operator}</span> : null}
+                {closestId === tile.id ? <span className="exr-tag">your closest</span> : null}
               </button>
             );
           })}
         </div>
+
+        <div className="exr-chain-box" data-chain={chain ? "route" : finish === "win" ? "lit" : "mine"}>
+          {chain ? <p className="exr-cap">A route that worked</p> : null}
+          <div className="exr-chain" aria-label="Your steps">
+            {chain
+              ? chain.map((step, i) => (
+                  <span key={i} className="exr-pill" data-kind="route" aria-label={formatStep(step)}>
+                    <span className="exr-n">{i + 1}</span>
+                    <span>{step.a}</span><span className="exr-op">{step.operator === "-" ? "−" : step.operator}</span><span>{step.b}</span>
+                  </span>
+                ))
+              : history.map((h, i) => (
+                  <span key={i} className="exr-pill" style={{ "--i": i } as CSSProperties} data-kind={finish === "win" ? "lit" : undefined} data-new={i === history.length - 1 && combine ? "" : undefined} aria-label={formatStep(h.step)}>
+                    <span className="exr-n">{i + 1}</span>
+                    {ref(h.refs?.[0] ?? 0, h.step.a)}<span className="exr-op">{h.step.operator === "-" ? "−" : h.step.operator}</span>{ref(h.refs?.[1] ?? 0, h.step.b)}
+                  </span>
+                ))}
+            {!chain && finish !== "win" && par !== null
+              ? Array.from({ length: Math.max(0, par - history.length) }, (_, i) => <span key={`dot-${i}`} className="exr-dot" aria-hidden="true">{history.length + i + 1}</span>)
+              : null}
+            {!chain && history.length === 0 && par === null ? <span className="exr-cap">No steps yet</span> : null}
+          </div>
+          {!chain && !isLockedNow && history.length > 0 ? (
+            <button type="button" data-nr-quiet="" className="exr-reset" onClick={reset} aria-label="Reset">Start again</button>
+          ) : null}
+        </div>
       </div>
 
-      <div data-game-controls="operators" className="exact-ops">
+      <div data-game-controls="operators" className="exr-dock">
+        <button type="button" aria-label="Undo" title="Undo" onClick={undo} disabled={isLockedNow || history.length === 0} data-nr-key="" className="press exr-key">
+          <Undo2 aria-hidden="true" />
+        </button>
         {TARGET_OPERATORS.map((op) => (
           <button
             key={op}
@@ -592,24 +730,11 @@ function TargetStage({
             }}
             data-on={operator === op ? "true" : undefined}
             aria-pressed={operator === op}
-            className="press exact-op"
+            data-nr-key="" className="press exr-key exact-op"
           >
             <span className="exact-op-face">{op === "-" ? "−" : op}</span>
           </button>
         ))}
-      </div>
-
-      <div data-game-controls="actions" className="flex items-center justify-between gap-3">
-        <div className="flex gap-2">
-          <Button type="button" variant="outline" aria-label="Undo" title="Undo" onClick={undo}
-            disabled={isLockedNow || history.length === 0} className="puzzle-secondary-control">
-            <Undo2 aria-hidden="true" />
-          </Button>
-          <Button type="button" variant="outline" aria-label="Reset" title="Reset" onClick={reset}
-            disabled={isLockedNow || history.length === 0} className="puzzle-secondary-control">
-            <RotateCcw aria-hidden="true" />
-          </Button>
-        </div>
         <button
           type="button"
           onClick={() => { if (steps.length > 0) send(steps); }}
@@ -619,32 +744,23 @@ function TargetStage({
           data-exact-lock=""
           // The Number overhaul (15 Nov 2026): navy until there's a step to lock, champagne gold once there is.
           data-ready={exactLockReady(steps.length) ? "" : undefined}
-          className="press tap-target exact-lock"
+          data-nr-key="" className="press tap-target exact-lock exr-lock"
         >
-          {/* Puzzle polish (3 Nov 2026): "Lock in 150 (564 away)": the number that would be locked and its distance. */}
-          {steps.length > 0 && closest !== null && away !== null
-            ? away > 0 ? `Lock in ${closest} (${away} away)` : `Lock in ${closest}`
-            : "Lock"}
+          Lock in
         </button>
       </div>
 
-      {solving && flight && (
-        <div
-          className="exact-ghost"
-          aria-hidden="true"
-          style={{ left: flight.x, top: flight.y, "--dx": `${flight.dx}px`, "--dy": `${flight.dy}px` } as CSSProperties}
-        >
-          {flight.value}
-        </div>
-      )}
-
-      {isLockedNow && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <p className={`animate-stamp-in rounded-xl border-2 border-primary px-6 py-2 font-display text-2xl font-bold uppercase tracking-[0.2em] text-primary ${flight ? "exact-stamp-late" : ""}`}>
-            Locked
-          </p>
-        </div>
-      )}
+      {/* The hit's flight into the target, drawn on the page (fixed) so the frame never measures it as part of the board. */}
+      {solving && flight && typeof document !== "undefined"
+        ? createPortal(
+            <div data-polish="target" data-redesign="" className="exr-ghost-host" aria-hidden="true">
+              <div className="exact-ghost exr-ghost" style={{ left: flight.x, top: flight.y, "--dx": `${flight.dx}px`, "--dy": `${flight.dy}px` } as CSSProperties}>
+                {flight.value}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
@@ -678,13 +794,19 @@ function Reveal(props: PuzzleRevealProps) {
         {rounds.map((_, i) => (
           <section key={i} className="exact-reveal" data-exact-round={i}>
             <p className="exact-rv-caption">Target {i + 1} of {rounds.length}</p>
-            <TargetReveal {...props} puzzle={targetRoundPuzzle(props.puzzle as TargetNumberPuzzleData, i)} myAnswer={parts[i] ?? ""} myCorrect={false} />
+            <TargetReveal {...props} puzzle={withRoundPar(props.puzzle as TargetNumberPuzzleData, i)} myAnswer={parts[i] ?? ""} myCorrect={false} />
           </section>
         ))}
       </div>
     );
   }
   return <TargetReveal {...props} puzzle={props.puzzle} />;
+}
+
+/** Target `i` of a round as its own puzzle, carrying its par (the Number redesign) for the reveal's facts. */
+function withRoundPar(puzzle: TargetNumberPuzzleData, i: number): TargetNumberPuzzleData {
+  const par = exactParOf(puzzle, i);
+  return { ...targetRoundPuzzle(puzzle, i), ...(par !== null ? { exactParRev: puzzle.exactParRev, par } : {}) };
 }
 
 const EXACT_REVEAL_CSS = `
@@ -757,6 +879,7 @@ function TargetReveal({
   // depthRev 1: the hit's numbers, for the elegance fact.
   const depth = usesNumberDepth(puzzle);
   const used = depth && away === 0 ? exactTilesUsedPhone(puzzle.tiles, puzzle.target, myAnswer ?? "") : null;
+  const par = exactParOf(puzzle);
   const way = puzzle.solution ?? [];
   const canSwitch = way.length > 0;
   const [side, setSide] = useState<RevealSide>(hit ? "yours" : "solution");
@@ -791,7 +914,9 @@ function TargetReveal({
       </div>
       <RevealFacts facts={[
         { label: "Your steps", value: madeSteps },
-        used !== null ? { label: "Numbers used", value: used, ...(used <= EXACT_ELEGANT_TILES ? { tone: "good" as const } : {}) } : null,
+        // The Number redesign (exactParRev 1): the par the steps were measured against, in place of numbers used.
+        par !== null ? { label: "Par", value: par, ...(hit && madeSteps <= par ? { tone: "good" as const } : {}) } : null,
+        par === null && used !== null ? { label: "Numbers used", value: used, ...(used <= EXACT_ELEGANT_TILES ? { tone: "good" as const } : {}) } : null,
       ]} />
     </div>
   );

@@ -215,6 +215,12 @@ export interface TargetNumberPuzzleData {
   timeLimitMs?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance. */
+  exactParRev?: number;
+  /** exactParRev 1, one target: its par, the fewest steps any exact answer needs (public). */
+  par?: number;
+  /** exactParRev 1, a round of targets in a row: each target's par, in play order (public). */
+  pars?: number[];
 }
 
 export type SpotShapeKind = "circle" | "square" | "triangle" | "star" | "hexagon" | "arrow";

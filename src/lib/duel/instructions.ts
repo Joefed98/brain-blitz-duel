@@ -27,6 +27,7 @@ import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
 import { operatorGapsDealt } from "./operatorGaps";
 import { preNumberOverhaulPinned } from "./numberOverhaul";
+import { preNumberRedesignPinned } from "./numberRedesign";
 import { prePatternNov15Pinned } from "./patternNov15";
 import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
@@ -475,7 +476,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap two numbers,", detail: "then + − × or ÷." },
         { action: "Use each number", detail: "once at most." },
         { action: "Every step", detail: "must be a whole number." },
-        { action: "Elegance bonus:", detail: "hit the target with 5 numbers, not all 6." },
+        // The Number redesign (14 Dec 2026, exactParRev 1): the par bonus in place of elegance.
+        preNumberRedesignPinned()
+          ? { action: "Elegance bonus:", detail: "hit the target with 5 numbers, not all 6." }
+          : { action: "Par bonus:", detail: "hit the target in the fewest steps it can be made in." },
         { action: "Levels:", detail: "Easy is a two-digit target that two or three numbers make; Hard is two targets in a row in 100 s, the second needing all six; Expert three targets in a row in 120 s, the last from small numbers using all six.", helpOnly: true },
         { action: "Tap the chosen sign again", detail: "to drop it. Undo takes a step back; Reset starts again.", helpOnly: true },
         { action: "Lock in", detail: "your closest number once you have made a step; it turns gold when it can be used.", helpOnly: true },

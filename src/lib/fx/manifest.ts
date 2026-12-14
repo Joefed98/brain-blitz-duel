@@ -536,6 +536,9 @@ const ENTRIES = {
   "target.undo": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.6 },
   "target.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3" },
   "target.lock": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.counterLock.mp3", volume: 0.79 },
+  // The Number redesign (14 Dec 2026, docs/sound-cues/number-redesign.md): stand-ins until Joe's files arrive.
+  "target.chainLit": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/balance.stageClear.mp3", volume: 0.7 },
+  "target.routeShown": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
   "numpyramid.place": { channel: "effects", frequency: 0, ms: 210, url: null },
   "numpyramid.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },
   "equation.drop": { channel: "effects", frequency: 0, ms: 200, url: null },

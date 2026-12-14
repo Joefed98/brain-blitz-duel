@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 984 | 1021 |
+| game event | 37 | 0 | 986 | 1023 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1611 | 1815 |
+| **all** | 203 | 1 | 1613 | 1817 |
 
 ## Silent and placeholder cues
 
@@ -1425,6 +1425,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `target.chainLit` | Exact: the target is hit and the chain of steps lights gold, pill by pill [number-redesign.md] |  | 5–40 (per move) | recorded sound | `target.chainLit` | 700 | game event | `target.chainLit` |
+| `target.routeShown` | Exact: the buzzer, your closest ringed and a route that worked shown in cyan [number-redesign.md] |  | 5–40 (per move) | recorded sound | `target.routeShown` | 800 | game event | `target.routeShown` |
 | `target.select` | a tile becomes selected (lift) [number.md] |  | 5–40 (per move) | recorded sound | `target.select` | 150 | UI tap | `target.select` |
 | `target.combine` | a valid combine (pop, sink, history line) [number.md] |  | 5–40 (per move) | recorded sound | `target.combine` | 240 | game event | `target.combine` |
 | `target.solve` | exact hit: flight, pulse, rings [number.md] |  | 0–1 | recorded sound | `target.solve` | 1150 | success sting | `target.solve` |
@@ -3583,6 +3585,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `target.undo` | effects | `target.undo` | 323 |
 | `target.reset` | effects | `target.reset` | 323 |
 | `target.lock` | effects | `target.lock` | 486 |
+| `target.chainLit` | effects | `target.chainLit` | 475 |
+| `target.routeShown` | effects | `target.routeShown` | 800 |
 | `numpyramid.place` | effects | `numpyramid.place` | 150 |
 | `numpyramid.solve` | effects | `numpyramid.solve` | 992 |
 | `equation.drop` | effects | `equation.drop` | 120 |
