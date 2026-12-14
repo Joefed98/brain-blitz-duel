@@ -827,6 +827,13 @@ const ENTRIES = {
   "tubes.allGlow": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
   "tubes.cloudOver": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.lavaBubble.mp3", volume: 0.4 },
   "safe.wrongTry": { channel: "effects", frequency: 0, ms: 400, url: null },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-safe.md): a try going in (the wheel's quarter turn),
+  // a clue checked off after a wrong try, the door swinging open on the gold (win) and the lamps going red (loss).
+  // Library stand-ins until Joe's files.
+  "safe.tryIn": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3", volume: 0.6 },
+  "safe.clueTick": { channel: "effects", frequency: 0, ms: 88, url: "/sounds/checkout.tick.mp3", volume: 0.45, gapMs: 40 },
+  "safe.goldOpen": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
+  "safe.lockOut": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.45 },
   "nonogram.paint": { channel: "effects", frequency: 0, ms: 90, url: null, gapMs: 40 },
   // Stage 2 (the effects): a completed line's chime (pitched up for several at once).
   "sudoku.line": { channel: "effects", frequency: 0, ms: 500, url: null },

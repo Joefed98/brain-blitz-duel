@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1001 | 1038 |
+| game event | 37 | 0 | 1005 | 1042 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1630 | 1834 |
+| **all** | 203 | 1 | 1634 | 1838 |
 
 ## Silent and placeholder cues
 
@@ -1965,6 +1965,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `safe.tryIn` | Try pressed: the spoked wheel turns a quarter and the bolts test the code [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `arc_latch` (shared) | 200 | game event | `safe.tryIn` |
+| `safe.clueTick` | After a wrong try, each clue it held is checked off on the card in turn (rises a little each time) [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `safe.clueTick` | 200 | game event | `safe.clueTick` |
+| `safe.goldOpen` | The win on the board: the pins draw back, the door swings open and the gold inside lights [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `safe.goldOpen` | 200 | game event | `safe.goldOpen` |
+| `safe.lockOut` | The loss on the board: the lamps go red one by one and the drums roll to the code [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `safe.lockOut` | 200 | game event | `safe.lockOut` |
 | `safe.click` | A dial turns one step (each repeat while held fires again) [logic.md] |  | 5–40 (per move) | recorded sound | `safe.click` | 130 | game event | `safe.click` |
 | `safe.solve` | A try satisfies every clue (the same test that submits) [logic.md] |  | 0–1 | recorded sound | `safe.solve` | 2200 | success sting | `safe.solve` |
 | `safe.wrongTry` | A try that breaks a clue (the broken clues flash red) [logic.md] |  | 5–40 (per move) | recorded sound | `safe.wrongTry` | 520 | fail sting | `safe.wrongTry` |
@@ -3166,7 +3170,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -3843,6 +3847,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tubes.allGlow` | effects | `tubes.allGlow` | 1000 |
 | `tubes.cloudOver` | effects | `tubes.cloudOver` | 528 |
 | `safe.wrongTry` | effects | `safe.wrongTry` | 400 |
+| `safe.tryIn` | effects | `safe.tryIn` | 100 |
+| `safe.clueTick` | effects | `safe.clueTick` | 88 |
+| `safe.goldOpen` | effects | `safe.goldOpen` | 1000 |
+| `safe.lockOut` | effects | `safe.lockOut` | 800 |
 | `nonogram.paint` | effects | `nonogram.paint` | 120 |
 | `sudoku.line` | effects | `sudoku.line` | 480 |
 | `nonogram.line` | effects | `nonogram.line` | 400 |
