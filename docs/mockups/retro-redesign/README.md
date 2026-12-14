@@ -3,6 +3,10 @@
 How the ten Retro arcade games should look after the agreed redesign, before anything is built. Nothing under
 `src/`, `supabase/` or the game scripts changed; `bun.lock` is unchanged.
 
+**Round 4 (Joe's verdict on round 3, 14 Dec 2026):** every game now reads as today's game, upgraded. **Hover and Tempo
+are signed off as round 3** (their pages are unchanged and labelled so). The other eight take small changes only (see
+"Round 4 changes" below); everything else stays exactly as round 3. Pictures in `screenshots/retro-redesign/round-4/`.
+
 **Round 3 (Joe's review of round 2):** keep the retro feel in every Retro game: retro colours, and pixel art wherever
 today uses pixel art; lean on today's look and upgrade it, don't replace it. Joe's per-game notes are applied (see
 "Round 3 changes" below). The finishes page is now built from each game's own -win / -loss screenshot, so every frame
@@ -138,7 +142,7 @@ Display only: Blockzone, Tempo, Meteor, all finishes, all lighting.
 
 `bun scripts/retro-redesign/shots.ts [page …]` loads every page in headless Chromium and fails on a page or console
 error, any request that leaves the folder, DOM text under 10 px, "…" or ellipsis cuts, and sideways overflow. It writes
-`screenshots/retro-redesign/round-3/` (the game frames first, then the review pages, which show them):
+`screenshots/retro-redesign/round-4/` (the game frames first, then the review pages, which show them):
 
 - `00-index-review.png`, `NN-<game>-review.png`, `11-finishes-review.png`: each page's review layout.
 - `NN-<game>-today-vs-upgrade.png`: today | upgrade, 390 × 844 each.
@@ -146,5 +150,5 @@ error, any request that leaves the folder, DOM text under 10 px, "…" or ellips
 - `NN-<game>-win.png`, `NN-<game>-loss.png`: the finish moments (390 × 844).
 - `00-run-banked-win.png`, `00-run-banked-loss.png`: the RUN BANKED band.
 
-Round 1's pictures stay in `screenshots/retro-redesign/` and round 2's in `screenshots/retro-redesign/round-2/`, for
-reference.
+Round 1's pictures stay in `screenshots/retro-redesign/` round 2's and round 3's in `screenshots/retro-redesign/round-2/`
+and `round-3/`, for reference.
