@@ -441,18 +441,13 @@ function drawLaneLight(ctx: CanvasRenderingContext2D, size: CanvasSize): void {
       shade.addColorStop(1, "rgba(20,8,2,0.32)");
       g.fillStyle = shade;
       g.fillRect(0, 0, size.width, size.height);
+      // The seams between the planks: a dark joint with a pale lit edge.
       for (let col = 1; col < 4; col++) {
         const x = col * cw;
-        g.fillStyle = "rgba(42,20,6,0.9)";
-        g.fillRect(x - 2, 0, 4, size.height);
-        const inlay = g.createLinearGradient(0, 0, 0, size.height);
-        inlay.addColorStop(0, "#FFF3CC");
-        inlay.addColorStop(0.5, "#E2B456");
-        inlay.addColorStop(1, "#A8843E");
-        g.fillStyle = inlay;
-        g.globalAlpha = 0.85;
-        g.fillRect(x - 1, 0, 2, size.height);
-        g.globalAlpha = 1;
+        g.fillStyle = "rgba(70,36,12,0.85)";
+        g.fillRect(x - 1.5, 0, 2, size.height);
+        g.fillStyle = "rgba(255,226,180,0.55)";
+        g.fillRect(x + 0.5, 0, 1, size.height);
       }
     }
     layer = c ?? null;
@@ -462,6 +457,56 @@ function drawLaneLight(ctx: CanvasRenderingContext2D, size: CanvasSize): void {
   if (layer) ctx.drawImage(layer as CanvasImageSource, 0, 0, size.width, size.height);
 }
 const LANE_LIGHT = new Map<string, ArtCanvas | null>();
+
+/** tenRev 8's planks (the gallery's wood): warm tan, lighter at each plank's middle, wavy vertical grain and a knot or two. */
+function plankBoard(size: CanvasSize): ArtCanvas | null {
+  const key = `${Math.round(size.width)}x${Math.round(size.height)}`;
+  const hit = PLANKS.get(key);
+  if (hit !== undefined) return hit;
+  const c = artCanvas(Math.max(1, Math.round(size.width * 2)), Math.max(1, Math.round(size.height * 2)));
+  const g = c && artContext(c);
+  if (g && c) {
+    g.scale(2, 2);
+    const cw = size.width / 4;
+    for (let col = 0; col < 4; col++) {
+      const x0 = col * cw;
+      const face = g.createLinearGradient(x0, 0, x0 + cw, 0);
+      face.addColorStop(0, "#BE7436");
+      face.addColorStop(0.5, "#DE9A58");
+      face.addColorStop(1, "#C27838");
+      g.fillStyle = face;
+      g.fillRect(x0, 0, cw, size.height);
+      // Grain: long wavy strokes running down the plank.
+      g.lineWidth = 1.1;
+      for (let k = 0; k < 9; k++) {
+        const gx = x0 + cw * (0.08 + 0.1 * k) + ((col * 7 + k * 3) % 5) - 2;
+        g.strokeStyle = k % 3 === 0 ? "rgba(120,62,22,0.3)" : "rgba(150,82,32,0.2)";
+        g.beginPath();
+        g.moveTo(gx, 0);
+        for (let y = 0; y <= size.height; y += 8) g.lineTo(gx + 2.2 * Math.sin(y / (18 + k * 2) + col * 1.7 + k), y);
+        g.stroke();
+      }
+      // A knot or two.
+      for (let n = 0; n < (col % 2 ? 1 : 2); n++) {
+        const kx = x0 + cw * (0.3 + 0.4 * ((col * 37 + n * 61) % 100) / 100);
+        const ky = size.height * (0.18 + 0.6 * ((col * 53 + n * 29) % 100) / 100);
+        g.fillStyle = "rgba(110,56,20,0.45)";
+        g.beginPath();
+        g.ellipse(kx, ky, 4, 9, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "rgba(110,56,20,0.35)";
+        g.beginPath();
+        g.ellipse(kx, ky, 7, 15, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+  }
+  const out = c ?? null;
+  if (PLANKS.size > 8) PLANKS.clear();
+  PLANKS.set(key, out);
+  return out;
+}
+const PLANKS = new Map<string, ArtCanvas | null>();
 
 /**
  * tenRev 8's lane (the Speed redesign, 14 Dec 2026): the board fills its whole box, tiles keep their own shape (sized by
@@ -502,7 +547,8 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
   ctx.save();
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, size.width, size.height);
-  const bg = boardCanvas(size.width, size.height, ratio);
+  // tenRev 8 (Joe's gallery #718 round 3): warm vertical planks, one a lane; older stamps keep the rendered board.
+  const bg = laneMap ? plankBoard(size) : boardCanvas(size.width, size.height, ratio);
   if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, size.width, size.height);
   else {
     ctx.fillStyle = TOY_OAK;
