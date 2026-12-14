@@ -26,7 +26,7 @@ const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
 const GAMES = named.length ? named : Object.keys(DRIVERS);
 /** How long after the winning move each game's win is photographed (its finish is still on the board). */
-const WIN_AT: Record<string, number> = { target: 650, numline: 520, numpyramid: 250, balance: 300, kakuro: 300 };
+const WIN_AT: Record<string, number> = { target: 650, numline: 520, numpyramid: 250, balance: 300, kakuro: 300, checkout: 300 };
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -105,6 +105,7 @@ for (const game of GAMES) {
           await finish(page, kind, game);
           await page.waitForTimeout(1200);
         }
+        if (process.env["SHOT_PROBE"]) console.log(await page.evaluate((q) => q.split(",").map((sel) => { const e = document.querySelector<HTMLElement>(sel); if (!e) return sel + " none"; const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return `${sel} ${Math.round(r.width)}x${Math.round(r.height)} @${Math.round(r.top)} bg=${cs.backgroundImage.slice(0, 40)} ${cs.backgroundColor} mw=${cs.maxWidth} mh=${cs.maxHeight}`; }).join("\n"), process.env["SHOT_PROBE"]));
         await page.screenshot({ path: `${OUT}/${game}-${state}-${w}x${h}-${TAG}.png` });
         await close();
         console.log(`${game} ${state} ${w}x${h}`);

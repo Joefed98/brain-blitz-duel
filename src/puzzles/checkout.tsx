@@ -1,5 +1,5 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { NumberStage, numberArt } from "@/components/puzzles/number/overhaul";
@@ -49,6 +49,9 @@ import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import "@/polish-layout/batch-w-checkout.css";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { HudPills } from "@/components/puzzles/HudPills";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import "@/polish-number/redesign.css";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 
@@ -121,6 +124,40 @@ export function dartSpot(dart: CheckoutDart, quad: boolean, nth: number): { x: n
             : 60;
   const a = angleOf(dart.wedge) + ((nth % 3) - 1) * 0.07;
   return { x: C + band * Math.cos(a), y: C + band * Math.sin(a) };
+}
+
+/**
+ * The Number redesign (14 Dec 2026, the gallery's round 3): one tap on the board is one dart. Where a touch lands, in
+ * the board's 200-unit viewBox: its wedge from the angle and its ring from the distance, each scoring ring taking a few
+ * units more either side for a thumb (the treble and double bands reach 3 and 4 units past their wires, never into each
+ * other); outside the doubles is a miss (null). Input mapping only: the dart is the same {wedge, ring} the ring buttons
+ * made, so the answer and its grade are unchanged.
+ */
+export const CHECKOUT_THUMB = { treble: 3, doubleIn: 3, doubleOut: 4, quad: 2, bull: 1 } as const;
+export function checkoutHitAt(x: number, y: number, quad: boolean): CheckoutDart | null {
+  const r = Math.hypot(x - C, y - C);
+  if (r <= R_INNER_BULL + CHECKOUT_THUMB.bull) return { wedge: CHECKOUT_BULL, ring: 2 };
+  if (r <= R_BULL + CHECKOUT_THUMB.bull) return { wedge: CHECKOUT_BULL, ring: 1 };
+  if (r > R_DOUBLE_OUT + CHECKOUT_THUMB.doubleOut) return null;
+  const deg = (Math.atan2(y - C, x - C) * 180) / Math.PI + 90;
+  const wedge = ((Math.round(deg / 18) % 20) + 20) % 20;
+  const ring =
+    r >= R_DOUBLE_IN - CHECKOUT_THUMB.doubleIn
+      ? 2
+      : r >= R_TREBLE_IN - CHECKOUT_THUMB.treble && r <= R_TREBLE_OUT + CHECKOUT_THUMB.treble
+        ? 3
+        : quad && r >= R_QUAD_IN - CHECKOUT_THUMB.quad && r <= R_QUAD_OUT + CHECKOUT_THUMB.quad
+          ? 4
+          : 1;
+  return { wedge, ring };
+}
+
+/** A dart's band in the viewBox (the bull's whole disc, a single's span between the rings). */
+function ringBand(dart: CheckoutDart, quad: boolean): [number, number] {
+  if (dart.ring === 2) return [R_DOUBLE_IN, R_DOUBLE_OUT];
+  if (dart.ring === 3) return [R_TREBLE_IN, R_TREBLE_OUT];
+  if (dart.ring === 4) return [R_QUAD_IN, R_QUAD_OUT];
+  return quad ? [R_QUAD_OUT, R_TREBLE_IN] : [R_TREBLE_OUT, R_DOUBLE_IN];
 }
 
 /* ------------------------------------------------------------------ art -- */
@@ -218,6 +255,10 @@ export function Board({
   busted = false,
   flight = false,
   onLand,
+  onPoint,
+  aim = null,
+  glow = null,
+  call = null,
 }: {
   stage: Pick<CheckoutStageData, "wedges" | "quad">;
   selected?: number | null;
@@ -236,6 +277,14 @@ export function Board({
   flight?: boolean;
   /** Called when the fresh dart lands (at once under reduced motion). */
   onLand?: (() => void) | undefined;
+  /** The redesign: a touch on the board in viewBox units (one tap is one dart; no wedge targets are drawn). */
+  onPoint?: ((kind: "down" | "move" | "up" | "cancel", x: number, y: number) => void) | undefined;
+  /** The redesign: the dart a held touch would throw, ringed with its call-out ("D20 = 40"), or a miss. */
+  aim?: { dart: CheckoutDart | null; x: number; y: number; text: string } | null;
+  /** The redesign: the ring to finish on glows cyan (2 doubles, 3 trebles), or the whole board's edge ("any"). */
+  glow?: number | "any" | null;
+  /** The redesign: the board's call over it, "Game shot" or "Bust". */
+  call?: { text: string; tone: "win" | "loss" } | null;
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
@@ -280,6 +329,25 @@ export function Board({
       : selected === CHECKOUT_BULL
         ? `M ${C - R_BULL} ${C} A ${R_BULL} ${R_BULL} 0 1 0 ${C + R_BULL} ${C} A ${R_BULL} ${R_BULL} 0 1 0 ${C - R_BULL} ${C} Z`
         : sector(R_BULL, R_NUMBERS, selected);
+  const local = (event: ReactPointerEvent<SVGSVGElement>): [number, number] => {
+    const r = event.currentTarget.getBoundingClientRect();
+    return [((event.clientX - r.left) / r.width) * 200, ((event.clientY - r.top) / r.height) * 200];
+  };
+  const pointer = onPoint
+    ? {
+        onPointerDown: (event: ReactPointerEvent<SVGSVGElement>) => {
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+          onPoint("down", ...local(event));
+        },
+        onPointerMove: (event: ReactPointerEvent<SVGSVGElement>) => {
+          if (event.buttons || event.pointerType === "touch") onPoint("move", ...local(event));
+        },
+        onPointerUp: (event: ReactPointerEvent<SVGSVGElement>) => onPoint("up", ...local(event)),
+        onPointerCancel: (event: ReactPointerEvent<SVGSVGElement>) => onPoint("cancel", ...local(event)),
+      }
+    : {};
+  const glowBand = typeof glow === "number" ? finishBand(glow) : null;
+  const aimBand = aim?.dart ? ringBand(aim.dart, quad) : null;
   return (
     <svg
       ref={svgRef}
@@ -288,10 +356,21 @@ export function Board({
       height={size}
       role="group"
       aria-label="Dartboard"
-      style={{ display: "block", touchAction: "manipulation" }}
+      data-checkout-tap={onPoint ? "" : undefined}
+      style={{ display: "block", touchAction: onPoint ? "none" : "manipulation", overflow: "visible" }}
+      {...pointer}
     >
       {BOARD_DEFS}
       {art}
+      {glowBand ? (
+        <g pointerEvents="none" data-checkout-glow={glow}>
+          <circle className="co-glow" cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#7ff3ff" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />
+          <circle cx={C} cy={C} r={glowBand[1] + 0.6} fill="none" stroke="#22e4ff" strokeWidth={1.1} />
+          <circle cx={C} cy={C} r={glowBand[0] - 0.6} fill="none" stroke="#22e4ff" strokeWidth={1.1} />
+        </g>
+      ) : glow === "any" ? (
+        <circle className="co-glow" pointerEvents="none" data-checkout-glow="any" cx={C} cy={C} r={R_DOUBLE_OUT + 1.5} fill="none" stroke="#22e4ff" strokeWidth={2} strokeOpacity={0.7} />
+      ) : null}
       {selPath ? (
         <g key={selected} className="co-sel" pointerEvents="none">
           <clipPath id="co-selclip">
@@ -362,6 +441,33 @@ export function Board({
             data-puzzle-cell="bull"
             onClick={() => onWedge(CHECKOUT_BULL)}
           />
+        </g>
+      ) : null}
+      {aim ? (
+        <g pointerEvents="none" data-checkout-aim={aim.dart ? `${aim.dart.wedge}:${aim.dart.ring}` : "miss"}>
+          {aimBand && aim.dart ? (
+            aim.dart.wedge === CHECKOUT_BULL ? (
+              <circle cx={C} cy={C} r={aim.dart.ring === 2 ? R_INNER_BULL : R_BULL} fill="#22e4ff" fillOpacity={0.4} stroke="#fff" strokeWidth={1.4} />
+            ) : (
+              <path d={sector(aimBand[0], aimBand[1], aim.dart.wedge)} fill="#22e4ff" fillOpacity={0.4} stroke="#fff" strokeWidth={1.4} />
+            )
+          ) : null}
+          <circle cx={aim.x} cy={aim.y} r={9} fill="none" stroke="#22e4ff" strokeWidth={1} strokeOpacity={0.85} />
+          <circle cx={aim.x} cy={aim.y} r={3.5} fill="#22e4ff" fillOpacity={0.7} />
+          <g transform={`translate(${Math.max(30, Math.min(170, aim.x)).toFixed(1)} ${Math.max(14, aim.y - 30).toFixed(1)})`}>
+            <rect x={-29} y={-9} width={58} height={18} rx={5} fill="#04060C" stroke="#22e4ff" strokeWidth={0.8} />
+            <text x={0} y={0.5} textAnchor="middle" dominantBaseline="central" fontSize={9.5} fontWeight={800} fontFamily="var(--jz-font)" fill="#EEF2FF">
+              {aim.text}
+            </text>
+          </g>
+        </g>
+      ) : null}
+      {call ? (
+        <g pointerEvents="none" data-checkout-call={call.tone} className="co-call">
+          <rect x={46} y={86} width={108} height={28} rx={14} fill="#04060C" stroke={call.tone === "win" ? "var(--jz-gold)" : "var(--jz-loss)"} strokeWidth={1.2} />
+          <text x={C} y={100.5} textAnchor="middle" dominantBaseline="central" fontSize={15} fontWeight={900} fontFamily="var(--jz-font)" fill={call.tone === "win" ? "var(--jz-gold)" : "var(--jz-loss)"}>
+            {call.text}
+          </text>
         </g>
       ) : null}
     </svg>
@@ -620,9 +726,48 @@ function Stage({
     const used = key === "z" || key === "Backspace" || key === "Enter";
     if (!used || kind !== "down" || event.repeat) return used;
     if (busy || done || !darts.length) return true;
-    if (key === "Enter") throwDarts();
+    if (key === "Enter") throwDarts(darts);
     else undo();
     return true;
+  });
+
+  // The Number redesign (14 Dec 2026, the gallery's round 3): inside the game frame one tap on the board is one dart,
+  // the board fills the width, the ring to finish on glows cyan, the darts show as a row, and the board calls
+  // "Game shot" or "Bust". The frame's one figure is what is left to score.
+  const redesign = useInFrame();
+  const [aim, setAim] = useState<{ dart: CheckoutDart | null; x: number; y: number; text: string } | null>(null);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const figure = ((): FrameFigure | null => {
+    if (!data) return null;
+    const cur = data.stages[stage]!;
+    const list = solved[stage] ? decodeCheckoutDarts(solved[stage]!, cur.maxDarts) : (inPlay[stage] ?? []);
+    const leftNow = checkoutRemaining(cur, list);
+    const label = `Board ${stage + 1} of ${boardCount}`;
+    const rule = cur.anyRing ? "any dart can finish" : cur.finish === 3 ? "finish on the glowing treble ring" : "finish on the glowing double ring";
+    if (finish === "win") return { label: "Boards checked out", value: `${boardCount} of ${boardCount}`, sub: "Every board finished" };
+    const out = solved.filter(Boolean).length;
+    if (finish === "loss") return { label: "Boards checked out", value: `${out} of ${boardCount}`, tone: "warn", sub: `Time’s up: ${leftNow} still to score on board ${stage + 1}` };
+    if (busted === stage) return { label: "The board starts again", value: `${cur.maxDarts} darts`, tone: "warn", sub: "Same board, from the start" };
+    if (solved[stage]) return { label, value: "Checked out", sub: "On to the next board" };
+    const dartsLeft = cur.maxDarts - list.length;
+    return { label: `${label}, to score`, value: String(leftNow), sub: cur.exactDarts ? `In exactly ${dartsLeft} ${dartsLeft === 1 ? "dart" : "darts"}, ${rule}` : `${dartsLeft} ${dartsLeft === 1 ? "dart" : "darts"} left, ${rule}` };
+  })();
+  useFrameFigure(redesign ? figure : null);
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      setAim(null);
+      soundCue("checkout.gameShot");
+      requestAnimationFrame(() => gameFx("win", box.current?.querySelector("[data-checkout-tap]") ?? null, { silent: true }));
+      return reduced ? 300 : 1200;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      setAim(null);
+      soundCue("checkout.timeUp");
+      requestAnimationFrame(() => gameFx("wrong", box.current?.querySelector("[data-checkout-tap]") ?? null, { silent: true }));
+      return reduced ? 300 : 1000;
+    },
   });
 
   if (!data) return null;
@@ -656,13 +801,13 @@ function Stage({
       setNudge(false);
     }, 1400);
   };
-  const addDart = (ring: number) => {
+  const addDart = (ring: number, tapped?: CheckoutDart) => {
     if (busy || done || full) return;
-    if (selected === null) {
+    if (!tapped && selected === null) {
       showNudge();
       return;
     }
-    const dart = { wedge: selected, ring };
+    const dart = tapped ?? { wedge: selected!, ring };
     if (!checkoutDartAllowed(current, dart)) return;
     const next = [...darts, dart];
     setLanded(`${stage}:${next.length}`);
@@ -685,6 +830,8 @@ function Stage({
       }, CHECKOUT_BUST_MS + CHECKOUT_FLIGHT_MS);
       return;
     }
+    // The redesign: no Throw button. Darts that check out are thrown at once ("Game shot").
+    if (redesign && checkoutValid(current, next, bustRule)) throwDarts(next);
   };
   /** The flying dart has landed (display only): the thud, then the count-down, or the bust. */
   const onLand = () => {
@@ -716,8 +863,9 @@ function Stage({
     soundCue("checkout.wrong");
     setTimeout(() => setShake(false), 320);
   };
-  const throwDarts = () => {
-    if (busy || done || !darts.length) return;
+  const throwDarts = (list: readonly CheckoutDart[] = darts) => {
+    if (busy || done || !list.length) return;
+    const darts = list;
     if (!checkoutValid(current, darts, bustRule)) {
       reject();
       return;
@@ -758,6 +906,92 @@ function Stage({
     "h-11 flex-1 rounded-xl border text-sm disabled:opacity-40";
   const fresh = landed === `${stage}:${darts.length}` && !done ? darts.length - 1 : -1;
   const lit = finale && done ? "final" : correct && done ? "stage" : null;
+
+  if (redesign) {
+    const aimText = (dart: CheckoutDart | null) => {
+      if (!dart) return "Miss";
+      const value = checkoutDartValue(current, dart);
+      return `${checkoutDartLabel(current, dart)} = ${value < 0 ? `−${-value}` : value}`;
+    };
+    const point = (kind: "down" | "move" | "up" | "cancel", x: number, y: number) => {
+      if (busy || done || full || finish) {
+        setAim(null);
+        return;
+      }
+      if (kind === "cancel") {
+        setAim(null);
+        return;
+      }
+      const dart = checkoutHitAt(x, y, current.quad === true);
+      const usable = dart && checkoutDartAllowed(current, dart) ? dart : null;
+      if (kind === "up") {
+        setAim(null);
+        if (usable) addDart(usable.ring, usable);
+        return;
+      }
+      if (kind === "down" || aim?.text !== aimText(usable)) {
+        if (usable) soundCue("checkout.aim");
+        setAim({ dart: usable, x, y, text: aimText(usable) });
+      } else setAim({ ...aim, x, y });
+    };
+    const others = Array.from({ length: boardCount }, (_, k) => k + 1).map((k) => (stage + k) % boardCount).filter((i) => i !== stage && !solved[i]);
+    const nextBoard = () => {
+      const to = others[0];
+      if (to === undefined || busy) return;
+      soundCue("checkout.switch");
+      setAim(null);
+      setStage(to);
+    };
+    const redesignSize = Math.max(200, Math.min(size.width - 20, size.height - 4));
+    const call = finish === "win" || (correct && done) ? { text: "Game shot", tone: "win" as const } : bustSeen || finish === "loss" ? { text: "Bust", tone: "loss" as const } : null;
+    const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
+    return (
+      <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
+        <PolishStyle id="checkout" css={CHECKOUT_CSS} />
+        <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center">
+          <NumberStage type="checkout" index={stage} exit={correct && done && finish !== "win" ? "clear" : null} className="items-center justify-center">
+            <Board
+              stage={current}
+              darts={darts}
+              fresh={fresh}
+              lit={lit}
+              busted={bustSeen || finish === "loss"}
+              finish={current.finish}
+              flight
+              onLand={onLand}
+              onPoint={point}
+              aim={aim}
+              glow={glow}
+              call={call}
+              size={redesignSize}
+            />
+          </NumberStage>
+        </div>
+        <div ref={scoreRef} data-checkout-darts data-checkout-bust={bustSeen ? "" : undefined} className={`co-dart-row flex w-full shrink-0 justify-center gap-2 ${shake ? "animate-shake" : ""}`}>
+          {Array.from({ length: current.maxDarts }, (_, k) => {
+            const d = darts[k];
+            if (!d) return <span key={k} className="co-chip" data-empty="">Dart {k + 1}</span>;
+            const v = checkoutDartValue(current, d);
+            const last = k === darts.length - 1;
+            return (
+              <span key={k} className="co-chip" data-fin={done && last ? "" : undefined} data-out={bustSeen ? "" : undefined} data-fresh={k === fresh ? "" : undefined}>
+                {checkoutDartLabel(current, d)} <small>{v < 0 ? `−${-v}` : v}</small>
+              </span>
+            );
+          })}
+          <span ref={leftRef} hidden data-checkout-left>{left}</span>
+        </div>
+        <div data-game-controls="actions" className="flex w-full shrink-0 gap-2">
+          <button type="button" data-nr-key="" className="co-undo h-12 flex-1 rounded-xl" disabled={busy || done || !darts.length} onClick={undo}>
+            Undo dart
+          </button>
+          <button type="button" data-nr-key="" className="co-next h-12 flex-1 rounded-xl" disabled={busy || others.length === 0} onClick={nextBoard}>
+            Next board
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -904,7 +1138,7 @@ function Stage({
           type="button"
           className={`${control} co-throw`}
           disabled={busy || done || !darts.length}
-          onClick={throwDarts}
+          onClick={() => throwDarts(darts)}
         >
           Throw
         </button>

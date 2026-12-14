@@ -7,6 +7,8 @@ import type { Page } from "playwright";
 import { applyOperation, solveTarget, TARGET_OPERATORS } from "../../../src/lib/duel/target";
 import type { BalancePuzzleData, KakuroPuzzleData, NumberPyramidPuzzleData, NumlinePuzzleData, PuzzleData, TargetStep } from "../../../src/lib/duel/types";
 import { numlineShare, numlineValue } from "../../../src/lib/duel/numline";
+import { checkoutBustFreeOrder, decodeCheckoutDarts, searchCheckout, CHECKOUT_BULL, type CheckoutDart } from "../../../src/lib/duel/checkout";
+import type { CheckoutPuzzleData } from "../../../src/lib/duel/types";
 
 export type DriveKind = "mid" | "win" | "loss";
 
@@ -214,10 +216,65 @@ async function kakuro(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<
   }
 }
 
+/** Checkout: a dart's spot in the board's 200-unit viewBox (the middle of its ring band in its wedge). */
+function coSpot(d: CheckoutDart, quad: boolean): { x: number; y: number } {
+  if (d.wedge === CHECKOUT_BULL) return d.ring === 2 ? { x: 100, y: 100 } : { x: 100, y: 89.75 };
+  const r = d.ring === 2 ? 74 : d.ring === 3 ? 46.5 : d.ring === 4 ? 23.5 : quad ? 36 : 60;
+  const a = ((-90 + d.wedge * 18) * Math.PI) / 180;
+  return { x: 100 + r * Math.cos(a), y: 100 + r * Math.sin(a) };
+}
+
+/** One dart: the redesign's board takes a tap where the dart lands; today's a wedge, a ring button, then Throw later. */
+async function coDart(page: Page, d: CheckoutDart, quad: boolean, hold = false): Promise<void> {
+  const at = await page.evaluate(([sx, sy]) => {
+    const svg = document.querySelector<SVGSVGElement>("[data-game-stage] svg[aria-label='Dartboard']");
+    if (!svg) return null;
+    const r = svg.getBoundingClientRect();
+    return { x: r.left + (sx! / 200) * r.width, y: r.top + (sy! / 200) * r.height, tap: svg.hasAttribute("data-checkout-tap") };
+  }, [coSpot(d, quad).x, coSpot(d, quad).y] as const);
+  if (!at) return;
+  if (at.tap) {
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.waitForTimeout(90);
+    if (!hold) await page.mouse.up();
+    await page.waitForTimeout(hold ? 200 : 650);
+    return;
+  }
+  const cell = d.wedge === CHECKOUT_BULL ? "bull" : `w${d.wedge}`;
+  await page.evaluate((c) => document.querySelector<SVGElement>(`[data-game-stage] [data-checkout-hits] [data-puzzle-cell="${c}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true })), cell);
+  await page.waitForTimeout(120);
+  if (hold) return;
+  const label = d.wedge === CHECKOUT_BULL ? (d.ring === 2 ? "Bull 50" : "25") : (["", "Single", "Double", "Treble", "×4"][d.ring] ?? "");
+  await page.evaluate((l) => [...document.querySelectorAll<HTMLButtonElement>("[data-game-stage] [data-game-controls='rings'] button")].find((b) => b.textContent?.trim() === l)?.click(), label);
+  await page.waitForTimeout(650);
+}
+
+async function checkout(page: Page, puzzle: PuzzleData, kind: DriveKind): Promise<void> {
+  if (puzzle.type !== "checkout") return;
+  const p = puzzle as CheckoutPuzzleData;
+  const boards = kind === "win" ? p.stages.length : 1;
+  for (let i = 0; i < boards; i++) {
+    const st = p.stages[i]!;
+    const stored = p.routes?.[i] ? decodeCheckoutDarts(p.routes[i]!, st.maxDarts) : [];
+    const route = checkoutBustFreeOrder(st, stored.length ? stored : (searchCheckout(st).route ?? []));
+    const quad = st.quad === true;
+    const take = kind === "win" ? route.length : 1;
+    for (const d of route.slice(0, take)) await coDart(page, d, quad);
+    if (kind === "win") {
+      // Today's Throw (the redesign throws a checkout at once).
+      await page.evaluate(() => [...document.querySelectorAll<HTMLButtonElement>("[data-game-stage] button")].find((b) => b.textContent?.trim() === "Throw")?.click());
+      if (i < boards - 1) await page.waitForTimeout(1400);
+    }
+    if (kind === "mid") await coDart(page, route[1] ?? route[0]!, quad, true);
+  }
+}
+
 export const DRIVERS: Record<string, (page: Page, puzzle: PuzzleData, kind: DriveKind) => Promise<void>> = {
   target: exact,
   numline: ballpark,
   numpyramid: pyramid,
   balance: counterweight,
   kakuro,
+  checkout,
 };

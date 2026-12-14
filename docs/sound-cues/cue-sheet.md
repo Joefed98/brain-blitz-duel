@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 991 | 1028 |
+| game event | 37 | 0 | 993 | 1030 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 63 | 66 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1619 | 1823 |
+| **all** | 203 | 1 | 1621 | 1825 |
 
 ## Silent and placeholder cues
 
@@ -1391,6 +1391,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `checkout.gameShot` | Checkout: the last board checks out, “Game shot” over the board and the finish ring lit gold [number-redesign.md] |  | 5–40 (per move) | recorded sound | `checkout.gameShot` | 900 | game event | `checkout.gameShot` |
+| `checkout.timeUp` | Checkout: the buzzer, “Bust” over the board, the darts drop out and the board dims [number-redesign.md] |  | 5–40 (per move) | recorded sound | `checkout.timeUp` | 700 | game event | `checkout.timeUp` |
 | `checkout.aim` | a wedge or bull is selected [number.md] |  | 5–40 (per move) | recorded sound | `checkout.aim` | 140 | UI tap | `checkout.aim` |
 | `checkout.thud` | a ring button adds a dart [number.md] |  | 5–40 (per move) | recorded sound | `checkout.thud` | 230 | game event | `checkout.thud` |
 | `checkout.tick` | the remaining score changes (dart or Undo) [number.md] |  | 5–40 (per move) | recorded sound | `checkout.tick` | 220 | game event | `checkout.tick` |
@@ -1461,7 +1463,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `kakuro.clueSets` | Kakuro: a clue is tapped and its digit sets show under the board [number-redesign.md] |  | 5–40 (per move) | recorded sound | `tick` (shared) | 120 | game event | `kakuro.clueSets` |
+| `kakuro.clueSets` | Kakuro: a clue is tapped and its digit sets show in the Runs line [number-redesign.md] |  | 5–40 (per move) | recorded sound | `tick` (shared) | 120 | game event | `kakuro.clueSets` |
 | `kakuro.timeUp` | Kakuro: the buzzer, the board shakes and the figure counts the runs that add up [number-redesign.md] |  | 5–40 (per move) | recorded sound | `kakuro.timeUp` | 700 | game event | `kakuro.timeUp` |
 | `kakuro.place` | a digit is entered in a square (not pencil marks, not clearing) [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.place` | 80 | UI tap | `kakuro.place` |
 | `kakuro.run` | a run is full and adds to its clue with no repeat [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.run` | 200 | game event | `kakuro.run` |
@@ -3596,6 +3598,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `numline.marksDrop` | effects | `numline.marksDrop` | 606 |
 | `numpyramid.timeUp` | effects | `numpyramid.timeUp` | 800 |
 | `balance.timeUp` | effects | `balance.timeUp` | 800 |
+| `checkout.gameShot` | effects | `checkout.gameShot` | 388 |
+| `checkout.timeUp` | effects | `checkout.timeUp` | 800 |
 | `kakuro.clueSets` | effects | `kakuro.clueSets` | 55 |
 | `kakuro.timeUp` | effects | `kakuro.timeUp` | 800 |
 | `numline.wideMiss` | effects | `numline.wideMiss` | 800 |

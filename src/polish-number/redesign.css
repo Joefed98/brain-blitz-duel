@@ -139,3 +139,32 @@
 [data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets {
   mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
 }
+
+/*
+ * Checkout (the gallery's round 3): the board on the game's own gradient (no stall behind it), filling the width less
+ * 10 px a side; the ring to finish on glows cyan (gold is kept for the win); the darts thrown as one row of chips, the
+ * finishing one gold; Undo dart and Next board as navy keys.
+ */
+[data-checkout-root][data-co-redesign] .co-arena.co-arena-redesign { background: none; box-shadow: none; overflow: visible; }
+[data-checkout-root][data-co-redesign] .co-glow { animation: co-glow 1.6s ease-in-out infinite alternate; }
+@keyframes co-glow { from { stroke-opacity: 0.16; } to { stroke-opacity: 0.34; } }
+[data-checkout-root][data-co-redesign] .co-call { animation: co-call-in 260ms cubic-bezier(.2, .9, .3, 1.2) both; transform-box: fill-box; transform-origin: center; }
+@keyframes co-call-in { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+[data-checkout-root][data-co-redesign] .co-chip {
+  min-width: 72px; height: 40px; padding: 0 10px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--jz-surface-2); color: var(--jz-text);
+  font-family: var(--jz-font); font-size: 17px; font-weight: 800; white-space: nowrap;
+}
+[data-checkout-root][data-co-redesign] .co-chip small { font-size: 13px; font-weight: 700; color: var(--jz-text-3); }
+[data-checkout-root][data-co-redesign] .co-chip[data-empty] { background: transparent; box-shadow: inset 0 0 0 2px var(--jz-line); color: var(--jz-text-3); font-size: 15px; }
+[data-checkout-root][data-co-redesign] .co-chip[data-fresh] { animation: co-tick 220ms cubic-bezier(.2, .8, .3, 1) both; }
+[data-checkout-root][data-co-redesign] .co-chip[data-out] { opacity: 0.5; text-decoration: line-through; text-decoration-color: var(--jz-loss); }
+[data-checkout-root][data-co-redesign] .co-chip[data-fin] { background: color-mix(in srgb, var(--jz-gold) 18%, var(--jz-bg)); box-shadow: inset 0 0 0 2px var(--jz-gold); color: var(--jz-gold); }
+[data-checkout-root][data-co-redesign] .co-chip[data-fin] small { color: var(--jz-gold); }
+[data-checkout-root][data-co-redesign] :is(.co-undo, .co-next) { background: var(--jz-surface-2); color: var(--jz-text); font-family: var(--jz-font); font-size: 16px; font-weight: 800; }
+[data-checkout-root][data-co-redesign] :is(.co-undo, .co-next):disabled { opacity: 0.45; }
+[data-checkout-root][data-co-redesign][data-finish="loss"] [data-checkout-tap] { filter: saturate(0.6) brightness(0.85); }
+@media (prefers-reduced-motion: reduce) {
+  [data-checkout-root][data-co-redesign] :is(.co-glow, .co-call, .co-chip[data-fresh]) { animation: none; }
+}

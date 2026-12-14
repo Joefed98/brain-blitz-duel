@@ -77,10 +77,10 @@ export const WORD_BATCH_PRESENTATION = "oct14-word-batch";
  */
 /**
  * The Number redesign (14 Dec 2026, the gallery in draft #717): Exact's brass tiles and chain, Ballpark's tall ruler,
- * Integer Pyramid's stones and Counterweight's chains moved every touch target, so a demo recorded before plays only on
+ * Integer Pyramid's stones, Counterweight's chains and Checkout's tap-to-throw board moved every touch target, so a demo recorded before plays only on
  * this presentation (scripts/number-demos-record.ts); older saved demos stop until recorded on it.
  */
-export const NUMBER_REDESIGN_DEMOS = new Set(["target", "numline", "numpyramid", "balance"]);
+export const NUMBER_REDESIGN_DEMOS = new Set(["target", "numline", "numpyramid", "balance", "checkout"]);
 export const NUMBER_REDESIGN_PRESENTATION = "dec14-number-redesign";
 export const NUMBER_DEPTH_DEMOS = new Set(["target", "checkout"]);
 export const NUMBER_DEPTH_PRESENTATION = "oct25-number-depth";
