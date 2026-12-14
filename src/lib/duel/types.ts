@@ -422,6 +422,8 @@ export interface NumberHuntPuzzleData {
   descending?: boolean;
   /** A level's full-speed time in seconds (absent: the standard's 40 s). */
   fullByS?: number;
+  /** The Speed redesign (14 Dec 2026, speedRedesign.ts): 1 = no two discs ever overlap, proved in the deal. */
+  layoutRev?: number;
 }
 
 export type PuzzleData =
