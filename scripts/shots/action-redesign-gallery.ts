@@ -10,6 +10,7 @@
  *                                                           the 375 × 667 phone once, and each page's detail panels
  *   bun scripts/shots/action-redesign-gallery.ts --round=4  round 4 (Iron Wall, Roofbound and their finishes), as round 3;
  *                                                           a page with no sheet (the finishes) gets a picture a phone
+ *   bun scripts/shots/action-redesign-gallery.ts --round=5  round 5 (Iron Wall and Roofbound fixes), as round 4
  *
  * The check fails on: a console error or page error, any request that is not a local file (nothing may load from
  * the network), any text under 10 px (DOM or canvas: every canvas string goes through AR.text, which logs it), any
@@ -25,7 +26,7 @@ import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2);
 const roundArg = args.find((a) => a.startsWith("--round="))?.slice(8);
-const round = roundArg === "4" ? 4 : roundArg === "3" ? 3 : roundArg === "2" ? 2 : 1;
+const round = roundArg === "5" ? 5 : roundArg === "4" ? 4 : roundArg === "3" ? 3 : roundArg === "2" ? 2 : 1;
 const ROOT = resolve(import.meta.dir, "../..");
 const SUB = round === 1 ? "" : `round-${round}`;
 const DIR = join(ROOT, "docs/mockups/action-redesign", SUB);
@@ -74,7 +75,13 @@ const PAGES_4: Shot[] = [
   { page: "07-finishes", times: [{ t: 2.4, tag: "moment" }, { t: 3.9, tag: "payoff" }, { t: 6.8, tag: "run-banked" }] },
   { page: "index", times: [] },
 ];
-const PAGES = round === 4 ? PAGES_4 : round === 3 ? PAGES_3 : round === 2 ? PAGES_2 : PAGES_1;
+/* Round 5: Iron Wall (Normal and Hard) and Roofbound (run, lava on a side wall), with the Captain close-up. */
+const PAGES_5: Shot[] = [
+  { page: "02-iron-wall", times: [{ t: 1.2, tag: "aim" }], small: 1.2 },
+  { page: "05-roofbound", times: [{ t: 0.6, tag: "run" }, { t: 2.8, tag: "lava-on-side-wall" }], small: 0.6, extras: [".tk"] },
+  { page: "index", times: [] },
+];
+const PAGES = round === 5 ? PAGES_5 : round === 4 ? PAGES_4 : round === 3 ? PAGES_3 : round === 2 ? PAGES_2 : PAGES_1;
 const EXEMPT = round === 3 ? /^(grap|moon)-/ : /^$/;
 
 const problems: string[] = [];

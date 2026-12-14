@@ -137,3 +137,23 @@ Pictures: `bun scripts/shots/action-redesign-gallery.ts --round=4` writes them t
 - Still owed from round 2: Roofbound's corridor and four walls (a new flipRev, side swipes, proved courses and bands);
   Iron Wall needs none. The signed-off games keep their round-2 notes (Orbit's SET CHECKPOINT removal, Grappler's no
   dark runs, Moon Climb's vines, High Rise's gold on any landing).
+
+## Round 5 (`round-5/`)
+
+Joe's verdict on round 4: Orbit, Grappler, Moon Climb and High Rise stay signed off; two games get small fixes,
+everything else exactly as round 4 (round 4's finishes stand). Open `round-5/index.html`. New files in
+`round-5/assets/`: `iron5.js` (the far town, added to round 4's house list) and `cap5.js` (`AR.captainBackLit`).
+
+| Page | What it shows |
+| --- | --- |
+| `02-iron-wall.html` | The ruined town carried on up both sides of the road past the last tank's depth (1,240) to about 9,000, filling the middle distance that was empty sand: each far row reaches the screen's edge, the plots grow a little with distance so the rows keep their rhythm, and the blocks draw smaller and hazier (towards the sand colour) towards the horizon. Every block's nearest wall stays at least 232 px out (the road's half width is 192), as today's scenery band. SHELLS and RELOAD sit lower: 16 px above the home bar's 34 px on 390 × 844, 16 px above the bottom on 375 × 667. Normal and Hard sheets |
+| `05-roofbound.html` | Captain Joulz from behind in his real lit look from the approved art (`public/art/captain-joulz-*.svg`): obsidian suit with metal sheen and gold piping, gold shoulder rings, collar and belt, polished gold boots and gloves, the gold cape with a sheen band, notched hem and embossed bolt, the ridged helmet with the cyan visor glowing at both sides and a gold neck guard, and a warm rim light from the lava below and either side. The same jointed figure, size, anchor and run cycle as round 4. Sheets for run and lava on a side wall, and a close-up of round 4's Captain beside round 5's |
+
+Pictures: `bun scripts/shots/action-redesign-gallery.ts --round=5` writes them to `screenshots/action-redesign/round-5/`
+(run `--only=index` last).
+
+### What would need a new stamp (round 5)
+
+- Nothing new: both changes are display only (the town is scenery off the road, the panel is the HUD's place, and the
+  Captain is drawn on round 4's figure with his hit box and run unchanged). Roofbound's corridor and four walls still
+  need their round-2 stamp.

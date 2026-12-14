@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 5 – Iron Wall</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="../round-3/assets/r3.css">
+<style>
+.ipanel { position: absolute; display: grid; grid-template-columns: 74px 1fr; row-gap: 8px; align-items: center; z-index: 4; }
+.ipanel span { font: 800 13px/16px var(--jz-font); letter-spacing: .04em; text-transform: uppercase; color: var(--jz-text-2); }
+.shells { display: flex; gap: 5px; }
+.shells i { width: 13px; height: 20px; border-radius: 6px 6px 2px 2px; background: var(--jz-gold); }
+.shells i.used { background: var(--jz-surface-2); }
+.rl { position: relative; height: 10px; border-radius: 5px; background: var(--jz-surface-2); overflow: hidden; }
+.rl .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--jz-timer-1); }
+.rl .z { position: absolute; top: 0; bottom: 0; width: 9%; left: 58%; background: color-mix(in srgb, var(--jz-timer-1) 55%, var(--jz-text)); opacity: 0; }
+.rl .n { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--jz-text); opacity: 0; }
+.pill b.ok { color: var(--jz-timer-1); }
+.pill b.low { color: var(--jz-timer-5); }
+.tk { margin: 0 0 18px; background: var(--jz-bg); border-radius: 18px; box-shadow: 0 0 0 1px var(--jz-line); padding: 14px; width: max-content; }
+.tk figcaption { font: 600 13px/18px var(--jz-font); color: var(--jz-text-3); margin-top: 8px; max-width: 940px; }
+.tk figcaption b { color: var(--jz-text-2); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 5 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="02-iron-wall.html" aria-current="page">Iron Wall</a><a href="05-roofbound.html">Roofbound</a><a href="../round-4/index.html">Round 4</a><a href="../round-3/index.html">Round 3 (Orbit, Grappler, Moon Climb signed off)</a>
+  </nav>
+  <h1>Iron Wall</h1>
+  <p class="kick3"><b>Round 5:</b> round 4 with two small fixes. The ruined town now fills both sides of the road most of the way back to the horizon, smaller with distance; and the SHELLS and RELOAD panel sits lower, near the foot of the screen and clear of the home bar. Everything else is round 4’s.</p>
+  <div id="sheets"></div>
+  <figure class="tk"><canvas id="tanks" width="1920" height="560" style="width:960px;height:280px"></canvas>
+    <figcaption><b>Round 3’s tank art, kept (unchanged since round 4): the three tanks at 3×,</b> scout, medium and heavy, each on today’s hull and turret rectangles (dashed) and its weak-spot rectangle at Hard’s 120 % (Normal’s is twice as big). Left two exposed (drawn here with round 3’s bright marking; in play round 4’s subtler mark), the heavy’s shut.</figcaption></figure>
+  <div class="notes wide">
+    <div class="note"><h3>Round 5</h3><ul>
+      <li><b>The town to the horizon:</b> round 4’s rows carry on up both sides of the road past the last tank’s depth (1,240), out to about 9,000, filling the middle distance that was empty sand. Each far row reaches the screen’s edge; the plots grow a little with distance so the rows keep their rhythm, but every block still draws smaller the further back it is.</li>
+      <li><b>The panel lower:</b> SHELLS and RELOAD now end 16 px above the home bar’s 34 px on 390 × 844 (16 px above the bottom on 375 × 667), about 50 px lower than round 4 on the tall phone.</li>
+    </ul></div>
+    <div class="note"><h3>Unchanged from round 4</h3><ul>
+      <li>Today’s lanes (three at Normal, four from Hard), horizon, projection and the wall; the tanks; round 3’s fuller home turret; the subtle weak-spot mark; the near town, side streets and rubble; round 2’s small shells; the HUD pills.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>All of it. The town stays off the road: every block’s nearest wall is at least 232 px out from the centre line, against the road’s 192, as in today’s scenery band; nothing is in a lane or near a hit rectangle.</li>
+      <li>The far town is a few hundred small blocks; like today’s scenery it would be painted once per screen size, never per frame.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../round-3/assets/r3.js"></script>
+<script src="../round-3/assets/iron3.js"></script>
+<script src="../round-4/assets/iron4.js"></script>
+<script src="assets/iron5.js"></script>
+<script>
+(function () {
+  const I = AR.iron3, I4 = AR.iron4;
+  const period = 7.2;
+  const FIRE = [1.35, 5.2], FLY = 0.4, ENEMY = 3.0;
+  const HP = [1, 2, 4];
+  function plan(mode) {
+    if (mode === "normal") return { lanes: I.LANES3, weakPct: 240, base: 4, tanks: [
+      { kind: 1, laneX: -128, z0: 220, v: 30, open: () => true, target: 0 },
+      { kind: 2, laneX: 128, z0: 420, v: 30, open: (t) => t > 3.8, target: 1, fires: true },
+      { kind: 0, laneX: 0, z0: 640, v: 50, open: (t) => (t % 1.5) < 1.4 },
+      { kind: 1, laneX: 0, z0: 1050, v: 40, open: (t) => (t % 1.5) > 0.2 },
+      { kind: 0, laneX: -128, z0: 880, v: 45, open: () => false },
+      { kind: 2, laneX: -128, z0: 1250, v: 30, open: () => true },
+    ] };
+    return { lanes: I.LANES4, weakPct: 120, base: 3, tanks: [
+      { kind: 1, laneX: -144, z0: 200, v: 30, open: () => true, target: 0 },
+      { kind: 2, laneX: 48, z0: 400, v: 30, open: (t) => t > 3.8, target: 1, fires: true },
+      { kind: 0, laneX: 144, z0: 560, v: 46, open: (t) => (t % 1.5) < 1.4 },
+      { kind: 2, laneX: -48, z0: 760, v: 30, open: (t) => (t % 1.5) > 0.3 },
+      { kind: 1, laneX: 144, z0: 980, v: 40, open: () => false },
+      { kind: 0, laneX: -144, z0: 900, v: 44, open: () => true },
+      { kind: 1, laneX: 48, z0: 1150, v: 38, open: () => true },
+      { kind: 0, laneX: -48, z0: 1250, v: 40, open: () => true },
+    ] };
+  }
+  function stateAt(P, t) {
+    return P.tanks.map((k) => {
+      const hitT = k.target === 0 ? FIRE[0] + FLY : k.target === 1 ? FIRE[1] + FLY : 99;
+      const dead = k.target === 0 && t >= hitT;
+      const z = k.z0 - k.v * (dead ? hitT : t);
+      const hp = HP[k.kind] - (k.target === 1 && t >= hitT ? 2 : 0) - (dead ? 2 : 0);
+      return { kind: k.kind, laneX: k.laneX, z, open: k.open(t), hp: Math.max(0, hp), hpMax: HP[k.kind], burn: dead ? AR.seg(t, hitT, hitT + 0.6) : 0,
+        recoil: k.fires && t > ENEMY ? Math.max(0, 1 - (t - ENEMY) / 0.4) : 0, weakPct: P.weakPct, t, moving: !dead };
+    });
+  }
+  const lerpP = (a, b, k) => ({ X: AR.lerp(a.X, b.X, k), Y: AR.lerp(a.Y, b.Y, k) });
+  function make(mount, w, h, mode, id) {
+    const P = plan(mode);
+    AR.r3phone(mount, {
+      w, h, label: mode === "normal" ? "Round 5 · Normal" : "Round 5 · Hard", game: "Iron Wall", sub: "Round 3 of 6", score: 96, period, id,
+      timeLeft: (t) => 0.55 - t / period * 0.1,
+      setup(p) {
+        const v = I.view(w, p.H);
+        p.v = v;
+        const L = v.ox + 16, R = w - v.ox - 16;
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:10px">${AR.pill("Wave", "3/5")}${AR.pill("Drones", "<i data-d>1</i>/3")}<span class="sp"></span>${AR.pill("Base", `<i data-b>${P.base}</i>/${P.base}`)}</div>` +
+          `<div class="ipanel" style="left:${L}px;width:${R - L}px;bottom:${(h >= 800 ? 34 : 0) + 16}px"><span>Shells</span><div class="shells">${"<i></i>".repeat(5)}</div>` +
+          `<span>Reload</span><div class="rl"><i class="f" data-rf></i><i class="z" data-rz></i><i class="n" data-rn></i></div></div>`);
+        p.sh = [...p.ovl.querySelectorAll(".shells i")];
+        p.rf = p.ovl.querySelector("[data-rf]"); p.rn = p.ovl.querySelector("[data-rn]"); p.rz = p.ovl.querySelector("[data-rz]");
+        p.b = p.ovl.querySelector("[data-b]"); p.d = p.ovl.querySelector("[data-d]");
+        p.b.parentElement.classList.add("ok");
+      },
+      draw(p, t) {
+        const ctx = p.ctx, v = p.v;
+        I4.subtle(true);
+        const hitWall = AR.seg(t, ENEMY + 0.25, ENEMY + 0.85);
+        ctx.save();
+        if (hitWall > 0 && hitWall < 1) ctx.translate(Math.sin(t * 90) * 4 * (1 - hitWall), Math.cos(t * 70) * 3 * (1 - hitWall));
+        ctx.translate(v.ox, 0); ctx.scale(v.sc, v.sc);
+        I.sky(ctx, v, t);
+        // the drone crossing the sky
+        const dx = AR.lerp(v.x0 - 30, v.x1 + 30, (t / period));
+        I.drone(ctx, dx, 128 + Math.sin(t * 2) * 4, t);
+        I.ranges(ctx, v);
+        I.ground(ctx, v, P.lanes, t);
+        I4.streets(ctx, v);
+        const T = stateAt(P, t);
+        const items = I.sceneryItems(v, t).concat(I4.townItems(v, t));
+        const rects = [];
+        T.forEach((k, i) => items.push({ z: k.z, f: (c) => {
+          const r0 = I.rects(k.kind, k.laneX, k.z, k.weakPct);
+          if (k.moving) I.dust(c, r0, t + i * 0.3, 1);
+          rects[i] = I.tank(c, Object.assign({}, k, { aimed: false }));
+          if (k.burn > 0) I.smoke(c, r0.cx, r0.turret[1], r0.s * 1.4, t * 1.4 + i, 0.85, true);
+        } }));
+        items.sort((a, b) => b.z - a.z).forEach((o) => o.f(ctx));
+        // aim: onto A's weak spot, fire; then onto B's, whose vent opens; fire
+        const ra = rects[0], rb = rects[1];
+        const wc = (r) => ({ X: (r.weak[0] + r.weak[2]) / 2, Y: (r.weak[1] + r.weak[3]) / 2 });
+        const A = wc(ra), B = wc(rb), start = { X: 250, Y: 330 };
+        let aim;
+        if (t < 1.0) aim = lerpP(start, A, AR.ease(t / 1.0));
+        else if (t < 2.2) aim = A;
+        else if (t < 4.0) aim = lerpP(A, { X: B.X - 30, Y: B.Y + 20 }, AR.ease((t - 2.2) / 1.6));
+        else if (t < 4.8) aim = lerpP({ X: B.X - 30, Y: B.Y + 20 }, B, AR.ease((t - 4.0) / 0.8));
+        else aim = B;
+        const onA = t > 0.95 && t < 1.8, onB = t > 4.75 && T[1].open;
+        // enemy fire: the heavy's flash, its round striking the parapet
+        I.muzzle(ctx, rb, AR.seg(t, ENEMY, ENEMY + 0.7), t);
+        const es = AR.seg(t, ENEMY, ENEMY + 0.25);
+        if (es > 0 && es < 1) {
+          const m = { X: rb.cx, Y: rb.turret[3] + rb.th * 0.5 };
+          ctx.save(); ctx.strokeStyle = "rgba(255,220,150,.9)"; ctx.lineWidth = 3; ctx.shadowColor = "#FFD27A"; ctx.shadowBlur = 8;
+          ctx.beginPath(); ctx.moveTo(AR.lerp(m.X, 250, es * 0.7), AR.lerp(m.Y, 606, es * 0.7)); ctx.lineTo(AR.lerp(m.X, 250, es), AR.lerp(m.Y, 606, es)); ctx.stroke(); ctx.restore();
+        }
+        // our shots
+        const ang = Math.atan2(aim.Y - 620, aim.X - 195);
+        const muzzle = { X: 195 + Math.cos(ang) * 124, Y: 600 + Math.sin(ang) * 124 };
+        FIRE.forEach((ft, n) => {
+          const tgt = n === 0 ? A : B;
+          I.shell(ctx, muzzle, tgt, (t - ft) / FLY);
+          I.impact(ctx, tgt.X, tgt.Y, (n === 0 ? ra : rb).s * 1.6, (t - ft - FLY) / 1.0, n === 0);
+          const k = AR.seg(t, ft + FLY, ft + FLY + 1.2);
+          AR.pop(ctx, n === 0 ? "WEAK SPOT ×2" : "WEAK ×2", tgt.X + (tgt.X > 195 ? -64 : 70), tgt.Y - 26, k, { size: 14 });
+        });
+        I.wall(ctx, v, t);
+        if (hitWall > 0 && hitWall < 1) I.impact(ctx, 250, 604, 1, hitWall, true);
+        const recoil = Math.max(...FIRE.map((f) => (t > f && t < f + 0.3 ? 1 - (t - f) / 0.3 : 0)));
+        I.gun(ctx, aim.X, aim.Y, t, recoil, recoil > 0.5 ? (recoil - 0.5) * 2 : 0);
+        I.panel(ctx, v);
+        // the thumb, 100 px under the crosshair
+        ctx.save(); ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(242,244,248,.4)"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(aim.X, aim.Y + 76); ctx.lineTo(aim.X, aim.Y + 28); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = "rgba(242,244,248,.12)"; ctx.beginPath(); ctx.ellipse(aim.X, aim.Y + 100, 22, 26, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(242,244,248,.35)"; ctx.stroke(); ctx.restore();
+        I.crosshair(ctx, aim.X, aim.Y, onA || onB, t);
+        if (hitWall > 0 && hitWall < 1) AR.pop(ctx, "BASE HIT", 250, 560, hitWall, { size: 15, color: "#FF8A7A", glow: "rgba(255,90,80,.6)" });
+        ctx.restore();
+        I4.subtle(false);
+        AR.obj(p, "tank", ra.hw * v.sc);
+        // panel and pills
+        const used = (t >= FIRE[0] ? 1 : 0) + (t >= FIRE[1] ? 1 : 0) - (t >= 3.2 ? 1 : 0);
+        p.sh.forEach((e, i) => e.classList.toggle("used", i >= 5 - used));
+        const rl = AR.seg(t, 2.2, 3.2);
+        p.rf.style.width = (rl > 0 && rl < 1 ? rl * 100 : 100) + "%";
+        p.rz.style.opacity = rl > 0 && rl < 1 ? 1 : 0; p.rn.style.opacity = rl > 0 && rl < 1 ? 1 : 0;
+        p.rn.style.left = (rl * 100) + "%";
+        const base = P.base - (t > ENEMY + 0.25 ? 1 : 0);
+        p.b.textContent = base;
+        p.b.parentElement.classList.toggle("ok", base === P.base); p.b.parentElement.classList.toggle("low", base < P.base);
+        p.scoreEl.textContent = 96 + (t >= FIRE[0] + FLY ? 4 : 0) + (t >= FIRE[1] + FLY ? 4 : 0);
+      },
+    });
+  }
+  const s1 = AR.r3sheet("sheets", { id: "sheet-normal", name: "Iron Wall", arena: "../round-3/assets/today/iron-normal-390x844.webp", todayNote: "Normal · today’s renderer" });
+  make(s1, 390, 844, "normal", "iron-390");
+  make(s1, 375, 667, "normal", "iron-375");
+  const s2 = AR.r3sheet("sheets", { id: "sheet-hard", name: "Iron Wall", arena: "../round-3/assets/today/iron-hard-390x844.webp", todayNote: "Hard · today’s renderer" });
+  make(s2, 390, 844, "hard", "iron-hard-390");
+  // the close-up panel
+  const tc = document.getElementById("tanks").getContext("2d");
+  function tanks(t) {
+    tc.setTransform(2, 0, 0, 2, 0, 0);
+    const g = tc.createLinearGradient(0, 0, 0, 280); g.addColorStop(0, "#C89462"); g.addColorStop(1, "#8E6440");
+    tc.fillStyle = g; tc.fillRect(0, 0, 960, 280);
+    tc.fillStyle = "#5A5652"; tc.fillRect(0, 214, 960, 66);
+    [0, 1, 2].forEach((kind, i) => {
+      const k = 3, px = [130, 420, 770][i], py = 228;
+      tc.save(); tc.translate(px - 195 * k, py - 600 * k); tc.scale(k, k);
+      const r = I.tank(tc, { kind, laneX: 0, z: 0, weakPct: 120, open: kind < 2, hp: [1, 2, 3][kind], hpMax: [1, 2, 4][kind], t, moving: true });
+      tc.setLineDash([2, 2]); tc.lineWidth = 0.5; tc.strokeStyle = "rgba(255,255,255,.75)";
+      for (const q of [r.hull, r.turret]) tc.strokeRect(q[0], q[1], q[2] - q[0], q[3] - q[1]);
+      tc.strokeStyle = "rgba(34,228,255,.9)"; tc.strokeRect(r.weak[0], r.weak[1], r.weak[2] - r.weak[0], r.weak[3] - r.weak[1]);
+      tc.restore();
+      AR.text(tc, ["Scout", "Medium", "Heavy"][kind], px, 262, 15, { weight: 700, color: "#F2F4F8" });
+    });
+  }
+  const loop = () => { tanks(AR.now()); requestAnimationFrame(loop); };
+  const fr = window.__freeze; window.__freeze = (t) => { fr(t); tanks(t); return true; };
+  AR.start(1.2); loop();
+})();
+</script>
+</body>
+</html>

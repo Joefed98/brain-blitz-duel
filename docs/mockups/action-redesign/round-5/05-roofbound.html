@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign round 5 – Roofbound</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="../round-3/assets/r3.css">
+<style>
+.tk { margin: 0 0 18px; background: var(--jz-bg); border-radius: 18px; box-shadow: 0 0 0 1px var(--jz-line); padding: 14px; width: max-content; }
+.tk figcaption { font: 600 13px/18px var(--jz-font); color: var(--jz-text-3); margin-top: 8px; max-width: 860px; }
+.tk figcaption b { color: var(--jz-text-2); }
+.wall-ind { display: inline-block; width: 22px; height: 22px; position: relative; vertical-align: middle; }
+.wall-ind i { position: absolute; background: color-mix(in srgb, var(--jz-text) 22%, transparent); border-radius: 2px; }
+.wall-ind i.on { background: var(--jz-gold); box-shadow: 0 0 6px var(--jz-gold); }
+.wall-ind i[data-w="0"] { left: 4px; right: 4px; bottom: 0; height: 4px; }
+.wall-ind i[data-w="2"] { left: 4px; right: 4px; top: 0; height: 4px; }
+.wall-ind i[data-w="1"] { top: 4px; bottom: 4px; right: 0; width: 4px; }
+.wall-ind i[data-w="3"] { top: 4px; bottom: 4px; left: 0; width: 4px; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 5 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="02-iron-wall.html">Iron Wall</a><a href="05-roofbound.html" aria-current="page">Roofbound</a><a href="../round-4/index.html">Round 4</a><a href="../round-3/index.html">Round 3 (Orbit, Grappler, Moon Climb signed off)</a>
+  </nav>
+  <h1>Roofbound</h1>
+  <p class="kick3"><b>Round 5:</b> round 4 with Captain Joulz redrawn in his real lit look: the obsidian suit with metal sheen and gold piping, the visor, gold trim, polished gold boots, gloves and cape, and a warm rim light from the lava. Same size and place; the cave, camera and run are round 4’s.</p>
+  <div id="sheets"></div>
+  <figure class="tk"><canvas id="cap" width="1720" height="1000" style="width:860px;height:500px"></canvas>
+    <figcaption><b>Close-up, the same pose and size:</b> round 4’s Captain (left) and round 5’s (right), at about 1.4× their in-play size on 390 × 844, running.</figcaption></figure>
+  <div class="notes wide">
+    <div class="note"><h3>The Captain, lit</h3><ul>
+      <li><b>From the approved art</b> (public/art/captain-joulz-*.svg): an obsidian suit with a cool metal sheen down each limb and gold piping, gold shoulder rings, collar and belt; polished gold boots with their bands and a white streak of polish; gold gloves with their dark palm plates.</li>
+      <li><b>The cape:</b> polished gold with a sheen band that shifts as it flutters, folds, the notched hem and the embossed bolt.</li>
+      <li><b>The helmet:</b> obsidian with a specular glint and cyan ridge lines; the visor wraps round to glow at both sides, so it shows even from behind; a gold neck guard.</li>
+      <li><b>Lava light:</b> a warm rim from below and from the gutters either side, laid on the figure itself, plus a warm glow round his outline.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>The same jointed figure, size, anchor and run cycle as round 4: his hit box, his place in the run and the hazards are unchanged.</li>
+      <li>He is drawn on a small off-screen canvas each frame and then placed; the gradients cost a little more than round 4’s flat fills. Still to try on an iPhone 11.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="../round-3/assets/r3.js"></script>
+<script src="../round-4/assets/roof4.js"></script>
+<script src="assets/cap5.js"></script>
+<script>
+(function () {
+  const R = AR.roof4;
+  const sheet = AR.r3sheet("sheets", { id: "sheet", name: "Roofbound", today: "../../../design/game-reviews/img/action/flip-mid.webp", todayNote: "capture, 15 Nov" });
+  for (const [w, h] of [[390, 844], [375, 667]]) {
+    AR.r3phone(sheet, {
+      w, h, label: "Round 5", game: "Roofbound", sub: "Round 4 of 6", score: 96, period: R.PERIOD, id: "roof-" + w,
+      timeLeft: (t) => 0.55 - t / R.PERIOD * 0.05,
+      setup(p) {
+        const ind = `<span class="wall-ind" aria-label="Wall">${[0, 1, 2, 3].map((i) => `<i data-w="${i}"></i>`).join("")}</span>`;
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:10px">${AR.pill("Wall", ind)}<span class="sp"></span>${AR.pill("Flow", "×<i data-fl>9</i>", "big")}</div>`);
+        p.fl = p.ovl.querySelector("[data-fl]"); p.walls = [...p.ovl.querySelectorAll(".wall-ind i")];
+      },
+      draw(p, t) {
+        const ctx = p.ctx;
+        const sc = R.scene(p, t);
+        const hr = R.hero(p, t, sc, { draw: (c, q, S2, rotS) => AR.captainBackLit(c, q.x, q.y, S2, t * 14, { t, rot: -rotS }) });
+        AR.obj(p, "captain", hr.S * 0.36);
+        const st = sc.st;
+        if (!st.moving && st.since < 0.75 && t > 1) {
+          const lbl = st.wall === 0 ? "PERFECT" : "WALL RUN";
+          AR.pop(ctx, lbl, Math.min(p.W - 60, hr.q.x + hr.S * 0.5), hr.q.y - hr.S * 0.8, AR.seg(st.since, 0, 0.75), { size: 15 });
+        }
+        const fade = AR.seg(t, R.PERIOD - 0.3, R.PERIOD) + (1 - AR.seg(t, 0, 0.2));
+        if (fade > 0) { ctx.fillStyle = `rgba(6,4,4,${Math.min(1, fade)})`; ctx.fillRect(0, 0, p.W, p.H); }
+        const landed = R.MOVES.filter((m) => t > m.at + R.MOVE_T).length;
+        p.walls.forEach((el, i) => el.classList.toggle("on", i === (st.moving ? st.to : st.wall)));
+        p.fl.textContent = 9 + landed;
+        p.scoreEl.textContent = 96 + landed * 7;
+      },
+    });
+  }
+  // the close-up: round 4's Captain beside round 5's
+  const cc = document.getElementById("cap").getContext("2d");
+  function cap(t) {
+    cc.setTransform(2, 0, 0, 2, 0, 0);
+    const g = cc.createLinearGradient(0, 0, 0, 500); g.addColorStop(0, "#2A100A"); g.addColorStop(0.7, "#4A1A0C"); g.addColorStop(1, "#8A3410");
+    cc.fillStyle = g; cc.fillRect(0, 0, 860, 500);
+    const lg = cc.createLinearGradient(0, 440, 0, 500); lg.addColorStop(0, "rgba(255,140,50,0)"); lg.addColorStop(1, "rgba(255,140,50,.45)");
+    cc.fillStyle = lg; cc.fillRect(0, 440, 860, 60);
+    const S2 = 420;
+    cc.save(); cc.shadowColor = "rgba(255,120,40,.85)"; cc.shadowBlur = S2 * 0.09;
+    AR.captainBack(cc, 230, 470, S2, t * 4, { t }); cc.restore();
+    AR.captainBackLit(cc, 630, 470, S2, t * 4, { t });
+    AR.text(cc, "Round 4", 230, 30, 15, { weight: 700, color: "#F2F4F8" });
+    AR.text(cc, "Round 5", 630, 30, 15, { weight: 700, color: "#F2F4F8" });
+  }
+  const loop = () => { cap(AR.now()); requestAnimationFrame(loop); };
+  const fr = window.__freeze; window.__freeze = (t) => { fr(t); cap(t); return true; };
+  AR.start(3.0); loop();
+})();
+</script>
+</body>
+</html>
