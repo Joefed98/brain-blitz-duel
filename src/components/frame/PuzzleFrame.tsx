@@ -187,6 +187,9 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
   let last = "";
   /** The placement applied (shift and the slot's room), once the board has first been placed. */
   let placed: { shift: number; room: boolean } | null = null;
+  // The play space the placement was made for: a change of the space itself (the viewport or insets settling, the
+  // controls' height) re-places at once; only a change in what the board shows waits for a second reading.
+  let placedSpace = "";
   /** A different placement read once, applied only if the next frame reads it too (boardBox can misread a board for
       one update while its cells settle; a real change, a resize or a new board, reads the same again). */
   let pending: { shift: number; room: boolean; ripe: boolean } | null = null;
@@ -292,7 +295,8 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     const want = { shift: plan.shift, room: plan.slot };
     // While a home-screen app's round is still held hidden (PhoneShell's geometry hold) nothing is seen: place at once.
     const held = region.closest("[data-geometry-hold]") !== null;
-    if (!held && placed && (Math.abs(want.shift - placed.shift) > 2 || want.room !== placed.room)) {
+    const space = `${Math.round(r.top)},${Math.round(r.bottom)},${Math.round(spaceTop)},${Math.round(bottomLimit)}`;
+    if (!held && placed && space === placedSpace && (Math.abs(want.shift - placed.shift) > 2 || want.room !== placed.room)) {
       // A new placement is read once, then again on a later frame (`ripe`, set by the frame callback) before it applies.
       if (!pending || Math.abs(pending.shift - want.shift) > 2 || pending.room !== want.room) {
         pending = { ...want, ripe: false };
@@ -314,6 +318,7 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     // The placement, for the geometry hold's reading (a hold ends only once the board has stopped moving).
     region.setAttribute("data-frame-placed", `${want.shift}${want.room ? "r" : ""}`);
     placed = want;
+    placedSpace = space;
     apply(plan.shift, group, slot, slot === "default" ? candidates : []);
   };
   const apply = (nextShift: number, group: HTMLElement[], slot: FrameState["slot"], mirrored: HTMLElement[]) => {
