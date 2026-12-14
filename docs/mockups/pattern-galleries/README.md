@@ -17,6 +17,32 @@ Gradient and Turntable are retired and left out.
 - **Boards are illustrative**, generated or hand-made for the pictures, not proved by the games' solvers.
 
 
+## Round 4 (Joe's verdict on round 3): size and position only
+
+`round-4/index.html`. Every look, finish and control is exactly round 3's (the files are round 3's; only the sizing in
+`round-4/assets/kit4.js` and Heave's close-up are new). Round 3 shrank the Easy and Normal boards to Expert's square
+size; round 4 puts the width back:
+
+- **Normal and Expert fill the width:** 10 px each side (today has 12), so every board is at least as large as today's:
+  368–370 px at 390×844 (today 366) and 353–355 px at 375×667 (today 351). The one exception is Pipeline Expert at
+  375×667: its 8×11 board is limited by the height, so it is 351 px, the same as today's.
+- **Easy is 84 % of the width** (326–328 px at 390×844, 314–315 px at 375×667), so it is never a small island.
+  Round 3's Easy boards were 231 (Pipeline), 246 (Chroma Lines) and 268 px (Skid) at 390×844.
+- **Every board is centred** between the header and the controls: measured from the figure to the board's drawn edge
+  and from the board to the first visible button, the two gaps are within 6 px in every game and state. **Heave** sits 113 px below the figure and 119 px above its arrows at 390×844 (33 / 39 at
+  375×667), at today's 9×9.
+- **Heave's pushers close up:** the top of Heave's sheet and `heave-pushers.png` show three crops: today's app sprite
+  (the worker, `public/pattern-art/push/worker-u.webp`, copied in), option 1 (today's worker redrawn, as in round 3)
+  and option 2 (Captain Joulz). Each is drawn at 96 px squares pushing a crate toward its mark. Joe picks one.
+- The finishes are unchanged; the sheets still show their frames, now on the slightly larger boards.
+
+Pictures: `screenshots/pattern-galleries/round-4/<game>.png` (one sheet per game: today | round 4 at Easy, Normal and
+Expert on 390×844, the win and loss frames, today | round 4 at Normal on 375×667; Heave's opens with the pusher
+close-up) and `heave-pushers.png`. Redraw with `node docs/mockups/pattern-galleries/round-4/shots.mjs`. It fails on a
+Normal or Expert board narrower than today's, an Easy board under 80 % of the width, and everything round 3's script
+checked.
+
+
 ## Round 3 (Joe's verdict on round 2)
 
 `round-3/index.html` (serve this folder; `round-3/index.html?game=heave` for one game). Built on round 2's look,
