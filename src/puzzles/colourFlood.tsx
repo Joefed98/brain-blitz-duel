@@ -482,7 +482,7 @@ function PaintBoard({
   );
 }
 
-/** Today's glossy paint pot, drawn as a wet drop with a highlight (the colour you're on sits back). */
+/** Today's glossy paint pot: a wet ball of paint with a highlight (the mockup's pot; the colour you're on sits back). */
 function PaintDrop({ colour, uid }: { colour: number; uid: string }) {
   const k = colour % 6;
   const id = `${uid}-${k}`;
@@ -495,9 +495,9 @@ function PaintDrop({ colour, uid }: { colour: number; uid: string }) {
           <stop offset="1" style={{ stopColor: `var(--fw-lo-${k})` }} />
         </radialGradient>
       </defs>
-      <ellipse className="fw-drop-shadow" cx="17" cy="30.5" rx="10" ry="2.6" />
-      <path d="M17 3C17 3 6 14.5 6 20.5a11 11 0 0 0 22 0C28 14.5 17 3 17 3Z" fill={`url(#${id})`} />
-      <ellipse className="fw-glint" cx="12.6" cy="17.5" rx="2.6" ry="4.2" transform="rotate(25 12.6 17.5)" />
+      <ellipse className="fw-drop-shadow" cx="17" cy="30" rx="11" ry="3" />
+      <circle cx="17" cy="16" r="13" fill={`url(#${id})`} />
+      <ellipse className="fw-pot-glint" cx="12.5" cy="10.5" rx="5" ry="3" transform="rotate(-30 12.5 10.5)" />
     </svg>
   );
 }
@@ -562,18 +562,8 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, moves.length, pool]);
 
-  // The one big figure (the puzzle frame): moves against the limit, par under it, shown once.
-  const figureShown = useFrameFigure(
-    replay && data
-      ? {
-          label: "Moves",
-          value: replay.moves,
-          ...(moveLimit !== null ? { of: moveLimit } : {}),
-          ...(data.par ? { sub: `par ${data.par}` } : {}),
-          ...(replay.outOfMoves || (moveLimit !== null && replay.moves >= moveLimit - 1 && !replay.solved) ? { tone: "warn" as const } : {}),
-        }
-      : null,
-  );
+  // The mockup pass: the moves sit in the dock beside the pots at every size (the mockup's dock), so no figure above.
+  const figureShown = useFrameFigure(null);
 
   useBoardFinish({
     win: ({ reduced }) => {
