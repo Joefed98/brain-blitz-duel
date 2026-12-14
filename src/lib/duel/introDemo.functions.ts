@@ -7,6 +7,7 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_DEALT, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
+import { fillominoEverySizeGiven } from "./regionsSizes";
 import { SWING_REV_LADDER } from "@/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19: the demo is recorded on it)
 import { INK_REV_D6, INK_REV_HILLS } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
@@ -452,6 +453,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // differently, so only a demo recorded on those stamps plays (their presentation, LOGIC2_PRESENTATION, stops the rest).
   if (data.type === "trail" && demo && !trailUndoEach(demo.puzzle)) return null;
   if (data.type === "fillomino" && demo && !fillominoStrokes(demo.puzzle)) return null;
+  // The Logic redesign (14 Dec 2026): Regions' fillominoRev 3 gives every size and its pad holds only the deal's sizes (a
+  // new key row), so only a demo recorded on fillominoRev 3 plays; until one is saved, the intro shows its still.
+  if (data.type === "fillomino" && demo && !fillominoEverySizeGiven(demo.puzzle)) return null;
   // Depth batch 4 (25 Oct 2026, docs/depth/d4-pattern.md): Gridlock, Tessellate, Pipeline, Chroma Lines, Skid, Heave,
   // Lightbender and Turntable deal new stamps (par, gems, the gold crate, spare mirrors, the 7×7 board). A demo recorded
   // on an older puzzle would show the old rules, so each intro shows its still until a demo is recorded on the new stamp.

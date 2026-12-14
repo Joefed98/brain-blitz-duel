@@ -18,6 +18,7 @@ import { dealD3Maze } from "./d3Attention";
 import { dealPipesPlaced } from "./speedPipesNov7";
 import { dealOperatorGaps, generateOperatorLevel, type OperatorLevelSettings } from "./operatorGaps.server";
 import { dealLogic2 } from "./logicOverhaul2";
+import { dealRegionsGiven } from "./regionsSizes";
 import { dealWordNov7 } from "./wordNov7";
 import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
@@ -237,6 +238,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.
   { name: "wordStar", deal: dealWordStar },
+  // The Logic redesign (14 Dec 2026, regionsSizes.ts): Regions fillominoRev 3, every region size given at least once.
+  { name: "regionsGiven", deal: dealRegionsGiven },
 ];
 
 /**

@@ -31,6 +31,7 @@ import { prePatternNov15Pinned } from "./patternNov15";
 import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
+import { preRegionsGivenPinned } from "./regionsSizes";
 import { blockPatternHelp } from "./standard/patternText"; // tessellate (Pattern overhaul)
 import { standardNumberHelp } from "./standard/numberText";
 import {
@@ -2161,8 +2162,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         // The puzzle batch of 3 Nov 2026: number first (pick a number, then tap or drag squares).
         { action: "Pick a number,", detail: "then tap or drag squares to fill them." },
         { action: "Tap it again", detail: "to clear a square, or use the eraser." },
-        { action: "Each region of N", detail: "is N squares, all numbered N." },
+        { action: "Each region of N", detail: preRegionsGivenPinned() ? "is N squares, all numbered N." : "is N squares, all numbered N. Every size is given at least once." },
         { action: "Same-size regions", detail: "never touch side by side." },
+        // The Logic redesign (14 Dec 2026, fillominoRev 3): the pad holds only the sizes in the puzzle.
+        ...(preRegionsGivenPinned() ? [] : [{ action: "The pad", detail: "holds only the sizes this puzzle uses, the ones in the Sizes row.", helpOnly: true }]),
         { action: "Every number has its own colour;", detail: "a region of the right size is edged in gold. Gold means the size is right, not that the region is correct.", helpOnly: true },
         { action: "A region past its number", detail: "turns red.", helpOnly: true },
         { action: "Undo", detail: "takes back a whole stroke; Reset clears the board.", helpOnly: true },

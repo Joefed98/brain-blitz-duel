@@ -895,6 +895,10 @@ const ENTRIES = {
   "fillomino.undo": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.4 },
   "fillomino.reset": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fillomino.reset.mp3", volume: 0.45 },
   "fillomino.pick": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/fillomino.pick.mp3", volume: 0.35 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-fillomino.md): the win's gold edges lighting in turn
+  // and the buzzer's wrong-size regions ringed red, each on a library recording until Joe's file arrives.
+  "fillomino.goldSweep": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.chimeSweep.mp3", volume: 0.5 },
+  "fillomino.wrongSize": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/checkout.wrong.mp3", volume: 0.45 },
   "bridges.double": { channel: "effects", frequency: 0, ms: 434, url: "/sounds/bridges.double.mp3", volume: 0.65 },
   "bridges.islandMet": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/bridges.islandMet.mp3", volume: 0.5 },
   "bridges.snapBack": { channel: "effects", frequency: 0, ms: 522, url: "/sounds/move.slide.mp3", volume: 0.35 },
