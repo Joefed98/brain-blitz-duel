@@ -55,6 +55,7 @@ import { roomPuzzle } from "./puzzle-fairness/run";
 import { gradeEntry, type Rev3Game } from "./scoring-rev3-record";
 import { NUMBER_DEPTH_FIXTURE, NUMBER_DEPTH_GAMES as GAMES } from "./number-depth-record";
 import { gradeRev1Entry, NUMBER_DEPTH_REV1_FIXTURE, type Rev1Game } from "./number-depth-rev1-record";
+import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
 
 // Written for the depth stamps (depthRev 1, the feature games' 2): new deals keep them, not the scoring standard's
 // (standard/stamps.ts; scripts/standard-number-check.ts proves those).
@@ -62,6 +63,9 @@ pinPreStandard(true);
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Number overhaul): its stamps (numberOverhaul.ts,
 // e.g. Checkout checkoutRev 3) are proved by the number-overhaul checks; this check deals the depth stamps before them.
 pinPreNumberOverhaul(true);
+// Changed with Joe's approval, 14 Dec 2026 (routine consequence of the Number redesign): its stamps are proved by
+// number-redesign-check; this check deals the depth stamps before them.
+pinPreNumberRedesign(true);
 
 const failures: string[] = [];
 let passes = 0;

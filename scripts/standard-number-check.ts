@@ -56,6 +56,7 @@ import { pinPreLogic2 } from "../src/lib/duel/logicOverhaul2";
 import { pinPreSpeedOverhaul } from "../src/lib/duel/speedOverhaul";
 import { pinPrePyramidPartial } from "../src/lib/duel/pyramidPartial"; // Changed with Joe's approval, 22 Nov 2026
 import { pinPreBallparkBullseyes } from "../src/lib/duel/ballparkBullseyes"; // Changed with Joe's approval, 22 Nov 2026
+import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Changed with Joe's approval, 14 Dec 2026
 // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): this check proves the stamps
 // before it (Tenfall tenRev 5, Pull! clayRev 9), so it deals them (speedOverhaul.ts).
 pinPreSpeedOverhaul(true);
@@ -72,6 +73,7 @@ pinPrePyramidPartial(true); // Changed with Joe's approval, 22 Nov 2026
 // Changed with Joe's approval, 22 Nov 2026 (routine consequence of D2's Ballpark depthRev 3): written for Ballpark
 // depthRev 2, so new deals keep it (number-ballpark-bulls-check proves depthRev 3). Changed with Joe's approval, 22 Nov 2026
 pinPreBallparkBullseyes(true); // Changed with Joe's approval, 22 Nov 2026
+pinPreNumberRedesign(true); // Changed with Joe's approval, 14 Dec 2026 (routine consequence of the Number redesign's stamps)
 
 let checks = 0;
 const failures: string[] = [];

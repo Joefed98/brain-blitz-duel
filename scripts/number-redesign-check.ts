@@ -16,7 +16,7 @@ import { encodeSteps } from "../src/lib/duel/target";
 import { joinTargetRounds, targetRoundsOf, usesTargetRounds } from "../src/lib/duel/targetRounds";
 import { parPoints } from "../src/lib/duel/standard/shape";
 import type { NumlinePuzzleData, PuzzleData, PuzzleType, TargetNumberPuzzleData } from "../src/lib/duel/types";
-import { BALLPARK_REV_WIDE, BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, ballparkItemValue } from "../src/lib/duel/numberRedesign";
+import { BALLPARK_REV_WIDE, BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_EASY_FULL, BALLPARK_WIDE_EASY_ZERO, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, ballparkBands, ballparkItemValue } from "../src/lib/duel/numberRedesign";
 import { encodeNumline, numlineShare, numlineValue, NUMLINE_SCALE } from "../src/lib/duel/numline";
 import { gapBand, rulerTruth, spreadLabels } from "../src/puzzles/numlineRuler";
 import { NP_REV_DECOY, npIsOneOver, npSumsRight } from "../src/lib/duel/numberRedesign";
@@ -100,6 +100,19 @@ if (want("target")) {
 /* ------------------------------------------------------------------ 3. Ballpark ballparkRev 1 */
 if (want("numline")) {
   ok(BALLPARK_WIDE_FULL === 0.03 && BALLPARK_WIDE_ZERO === 0.2 && BALLPARK_WIDE_BULLSEYE === 0.015, "Ballpark: full within 3 %, nothing at 20 %, bullseye within 1.5 %");
+  // Joe, 14 Dec 2026: Easy's wide bands are 4 % and 25 % on ballparkRev 1 (bullseye unchanged); every other level keeps 3 % and 20 %.
+  ok(BALLPARK_WIDE_EASY_FULL === 0.04 && BALLPARK_WIDE_EASY_ZERO === 0.25, "Ballpark Easy: full within 4 %, nothing at 25 %");
+  {
+    const today = { full: 0.01, zero: 0.1, bullseye: 0.005 };
+    const wide = { type: "numline", ballparkRev: BALLPARK_REV_WIDE };
+    const e = ballparkBands({ ...wide, level: "easy" }, today);
+    ok(e.full === 0.04 && e.zero === 0.25 && e.bullseye === BALLPARK_WIDE_BULLSEYE, "Ballpark Easy deal: 4 % / 25 %, bullseye 1.5 %");
+    for (const level of [undefined, "hard", "expert"]) {
+      const b = ballparkBands(level ? { ...wide, level } : wide, today);
+      ok(b.full === BALLPARK_WIDE_FULL && b.zero === BALLPARK_WIDE_ZERO && b.bullseye === BALLPARK_WIDE_BULLSEYE, `Ballpark ${level ?? "normal"} deal: 3 % / 20 %`);
+    }
+    ok(ballparkBands({ type: "numline", level: "easy" }, today) === today, "Ballpark Easy before ballparkRev 1: today's bands");
+  }
   let items = 0;
   let read = 0;
   for (const level of ["easy", "normal", "hard", "expert"] as const) {

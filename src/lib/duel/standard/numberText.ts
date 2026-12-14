@@ -28,7 +28,7 @@ import {
   tdV7GoldFull,
 } from "../../arcade/tenDrop";
 import { EXACT_ELEGANT_TILES } from "../numberDepth";
-import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
+import { BALLPARK_WIDE_BULLSEYE, BALLPARK_WIDE_EASY_FULL, BALLPARK_WIDE_EASY_ZERO, BALLPARK_WIDE_FULL, BALLPARK_WIDE_ZERO, EXACT_PAR_BONUS, EXACT_PAR_SPEED, preNumberRedesignPinned } from "../numberRedesign";
 import { roundMaxFor } from "../roundMax";
 import type { PuzzleType } from "../types";
 import {
@@ -136,7 +136,7 @@ export function standardNumberHelp(type: PuzzleType): string {
       const wide = !preNumberRedesignPinned();
       return scoreList([
         // The Number redesign (ballparkRev 1): the wider bands.
-        { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(wide ? BALLPARK_WIDE_FULL : BALLPARK_STD_FULL)} of the line’s length, nothing at ${pct(wide ? BALLPARK_WIDE_ZERO : BALLPARK_STD_ZERO)} away`, max: STANDARD_FINISH },
+        { label: "Accuracy", how: `place all 15 numbers; each scores in full within ${pct(wide ? BALLPARK_WIDE_FULL : BALLPARK_STD_FULL)} of the line’s length, nothing at ${pct(wide ? BALLPARK_WIDE_ZERO : BALLPARK_STD_ZERO)} away${wide ? ` (${pct(BALLPARK_WIDE_EASY_FULL)} and ${pct(BALLPARK_WIDE_EASY_ZERO)} on Easy)` : ""}`, max: STANDARD_FINISH },
         { label: "Speed", how: `place them all within ${g!.fullByS} s for all of it, falling to 0 at the buzzer, times your accuracy`, max: g!.speed },
         // depthRev 3 (ballparkBullseyes.ts, D2): 2½ a bullseye (3 on Hard and Expert); earlier rounds 2.
         {

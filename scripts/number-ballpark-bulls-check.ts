@@ -36,6 +36,8 @@ import type { Level } from "../src/lib/levels/levels";
 import { KITS } from "./puzzle-fairness/kits";
 import { hashText, makeRng } from "./puzzle-fairness/kit";
 import { BALLPARK_LEGACY_LEVELS, BALLPARK_LEGACY_SEEDS, ballparkOff, ballparkTruths, keyOf, type BallparkLegacyFixture } from "./number-ballpark-bulls-record";
+import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Changed with Joe's approval, 14 Dec 2026
+pinPreNumberRedesign(true); // (routine consequence of the Number redesign: this check proves the bullseyes stamp)
 
 let failures = 0;
 let passes = 0;

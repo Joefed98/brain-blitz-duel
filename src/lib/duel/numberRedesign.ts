@@ -10,6 +10,7 @@
  * Checks written for the stamps before pin new deals to them with `pinPreNumberRedesign(true)`. Shared by phone and
  * server, pure.
  */
+import { puzzleLevel } from "@/lib/levels/levels";
 import { dealPinned, setDealPin } from "./dealEra";
 import { applyOperation, decodeSteps, replayTargetSteps, solveTarget, TARGET_OPERATORS } from "./target";
 import type { TargetStep } from "./types";
@@ -150,8 +151,19 @@ export function ballparkWideDealt(puzzle: unknown): boolean {
 }
 
 /** The accuracy bands a Ballpark round is judged on: today's (2 %, 15 %, 1 %) or the redesign's. */
+/**
+ * Easy on ballparkRev 1 (Joe, 14 Dec 2026): wider still, full credit within 4 % and nothing at 25 % (the bullseye is
+ * unchanged), so Easy's elite reaches 200 at least as often as Normal's (number-levels-ladder-check). Read from the
+ * deal's own `level`, so a stored round grades by the level it was dealt at.
+ */
+export const BALLPARK_WIDE_EASY_FULL = 0.04;
+export const BALLPARK_WIDE_EASY_ZERO = 0.25;
+
 export function ballparkBands(puzzle: unknown, today: { full: number; zero: number; bullseye: number }): { full: number; zero: number; bullseye: number } {
-  return ballparkWideDealt(puzzle) ? { full: BALLPARK_WIDE_FULL, zero: BALLPARK_WIDE_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE } : today;
+  if (!ballparkWideDealt(puzzle)) return today;
+  return puzzleLevel(puzzle) === "easy"
+    ? { full: BALLPARK_WIDE_EASY_FULL, zero: BALLPARK_WIDE_EASY_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE }
+    : { full: BALLPARK_WIDE_FULL, zero: BALLPARK_WIDE_ZERO, bullseye: BALLPARK_WIDE_BULLSEYE };
 }
 
 /**

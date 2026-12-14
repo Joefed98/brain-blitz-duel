@@ -1,10 +1,12 @@
 # Check lines the Number redesign needs changed (for Joe's yes first)
 
-**Not applied.** CLAUDE.md: never loosen or delete an assertion; any changed check line (count checks included) goes to
-Joe exactly as a diff for his yes first. These are the routine consequences of the redesign's new stamps
-(`src/lib/duel/numberRedesign.ts`) and the two retirements: checks written for today's stamps pin new deals to them with
-`pinPreNumberRedesign(true)`, as every earlier batch did, and the counts move. No assertion is loosened or deleted.
-Until these are applied the checks named below fail on this branch for exactly these reasons.
+**Applied, 14 Dec 2026 (Joe's yes, 21:40).** Every diff below is in, with `<date>` = 14 Dec 2026, and Joe's choices:
+sound-review-fixes-check option (b), retired games keep their recordings; games-moods-check the first diff (the screens'
+Featured game moves); number-levels-ladder-check not pinned: instead Ballpark Easy is judged on wider bands on the
+ballparkRev 1 stamp (full within 4 %, nothing at 25 %, bullseye 1.5 % unchanged; `BALLPARK_WIDE_EASY_FULL` /
+`BALLPARK_WIDE_EASY_ZERO` in `src/lib/duel/numberRedesign.ts`, proved in number-redesign-check), so Easy's elite reaches
+200 at least as often as Normal's. The intro demos for Exact, Ballpark, Integer Pyramid and Checkout stay stopped until the
+puzzle frame session fixes the intro box layout. The text below is the proposal as Joe saw it.
 
 Each diff is against the branch's base (#729's head, f2d73cc2). `<date>` is the day Joe says yes.
 

@@ -60,7 +60,8 @@ for (const slot of Object.keys(NEW_GAME_SOUND_FILES)) {
   if (!NEW_GAME_SOUNDS) check(e.url === (LIVE_RECORDING[slot] ?? null), `${slot}: with NEW_GAME_SOUNDS off the manifest must keep its entry (${LIVE_RECORDING[slot] ?? "url null"}; has ${e.url})`);
   check(e.channel === "effects" && e.frequency === 0, `${slot}: an effects slot that never beeps`);
   check(Boolean(e.loop) === NEW_GAME_SOUND_FILES[slot]!.loop, `${slot}: the recording's loop flag must match the slot's`);
-  check(live(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
+  // Changed with Joe's approval, 14 Dec 2026: retired games keep their recordings (Operator and Brimful, 14 Dec 2026).
+  check(games.has(prefixOf(slot)), `${slot}: not a game's slot`);
 }
 // No manifest URL names a new file unless the switch is on (one file per recording, the slot's own).
 for (const [id, e] of Object.entries(manifest))
