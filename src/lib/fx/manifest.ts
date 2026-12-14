@@ -880,6 +880,10 @@ const ENTRIES = {
   "bridges.build": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/bridges.build.mp3", volume: 0.6 },
   "bridges.remove": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/bridges.remove.mp3", volume: 0.5 },
   "bridges.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/bridges.solve.mp3" },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-bridges.md): the win's gold cars driving over the
+  // bridges and the buzzer's short islands ringed red, each on a library recording until Joe's file arrives.
+  "bridges.carsCross": { channel: "effects", frequency: 0, ms: 2470, url: "/sounds/pz_car_escape.mp3", volume: 0.5 },
+  "bridges.islandsShort": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.4 },
   "kakuro.place": { channel: "effects", frequency: 0, ms: 98, url: "/sounds/kakuro.place.mp3", volume: 0.6 },
   "kakuro.run": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/kakuro.run.mp3", volume: 0.5 },
   "kakuro.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },

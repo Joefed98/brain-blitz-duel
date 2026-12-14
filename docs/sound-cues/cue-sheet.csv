@@ -938,6 +938,8 @@ bridges.islandMet,Island Link, [grid.md],,5–40 (per move),recorded sound,bridg
 bridges.snapBack,Island Link, [grid.md],,5–40 (per move),recorded sound,bridges.snapBack,200,game event,bridges.snapBack,
 bridges.undo,Island Link, [grid.md],,5–40 (per move),recorded sound,bridges.undo,200,game event,bridges.undo,
 bridges.reset,Island Link, [grid.md],,5–40 (per move),recorded sound,bridges.reset,300,fail sting,bridges.reset,
+bridges.carsCross,Island Link,The round is won on the board [logic-redesign-bridges.md],,5–40 (per move),recorded sound,bridges.carsCross,400,game event,bridges.carsCross,
+bridges.islandsShort,Island Link,The buzzer with islands still short [logic-redesign-bridges.md],,5–40 (per move),recorded sound,bridges.islandsShort,840,game event,bridges.islandsShort,
 music.bridges,Island Link,Island Link round bed: music_logic_3 (logic bed shared with other games),,loop,recorded sound,music_logic_3 (shared),60000,music,music_logic_bridges,
 lightup.lightsOut,Lamplighter,The buzzer with the board unsolved: the dark squares are ringed red [logic-redesign-lightup.md],,5–40 (per move),recorded sound,lightup.lightsOut,200,game event,lightup.lightsOut,
 lightup.lamp,Lamplighter,A lamp is placed [logic.md],,5–40 (per move),recorded sound,lightup.lamp,40,game event,lightup.lamp,

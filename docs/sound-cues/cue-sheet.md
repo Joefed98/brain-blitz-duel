@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 987 | 1024 |
+| game event | 37 | 0 | 989 | 1026 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1614 | 1818 |
+| **all** | 203 | 1 | 1616 | 1820 |
 
 ## Silent and placeholder cues
 
@@ -1856,6 +1856,8 @@ Grouped by game or screen.
 | `bridges.snapBack` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.snapBack` | 200 | game event | `bridges.snapBack` |
 | `bridges.undo` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.undo` | 200 | game event | `bridges.undo` |
 | `bridges.reset` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.reset` | 300 | fail sting | `bridges.reset` |
+| `bridges.carsCross` | The round is won on the board [logic-redesign-bridges.md] |  | 5–40 (per move) | recorded sound | `bridges.carsCross` | 400 | game event | `bridges.carsCross` |
+| `bridges.islandsShort` | The buzzer with islands still short [logic-redesign-bridges.md] |  | 5–40 (per move) | recorded sound | `bridges.islandsShort` | 840 | game event | `bridges.islandsShort` |
 | `music.bridges` | Island Link round bed: music_logic_3 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_logic_bridges` |
 
 ### Lamplighter
@@ -3873,6 +3875,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `bridges.build` | effects | `bridges.build` | 238 |
 | `bridges.remove` | effects | `bridges.remove` | 238 |
 | `bridges.solve` | effects | `bridges.solve` | 988 |
+| `bridges.carsCross` | effects | `bridges.carsCross` | 2470 |
+| `bridges.islandsShort` | effects | `bridges.islandsShort` | 388 |
 | `kakuro.place` | effects | `kakuro.place` | 98 |
 | `kakuro.run` | effects | `kakuro.run` | 338 |
 | `kakuro.solve` | effects | `kakuro.solve` | 992 |
