@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Round 4: Strategy redesign round 4 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<style>
+  .scroll { overflow-x: auto; padding-bottom: 12px; }
+  .sheet { display: inline-flex; flex-direction: column; gap: 28px; padding: 28px; background: #070709; border-radius: 20px; }
+  .sheet .line { display: flex; gap: 24px; align-items: flex-start; }
+  .sheet figure { margin: 0; }
+  .sheet figcaption { max-width: 390px; }
+  .sheet .lab { display: inline-block; font: 800 13px/1 Archivo, sans-serif; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; margin-bottom: 10px; }
+  .sheet .lab.today { background: #1d1d24; color: #BDBDCC; }
+  .sheet .lab.r4 { background: rgba(242,199,92,.16); color: #F2C75C; }
+  .sheet .split { width: 1px; align-self: stretch; background: rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html" aria-current="page">Round 4</a><a href="sheet-tilt.html">Tilt</a><a href="sheet-rainbow.html">Rainbow Bridge</a><a href="../round-3/index.html">Round 3</a></nav>
+<h1>Strategy redesign, round 4</h1>
+<p class="lede">Joe’s verdict on round 3: Gemstone and Coral Pop are signed off as shown (unchanged here: see <a href="../round-3/index.html">round 3</a>). Round 4 is two games only. Mockups only: nothing here is built.</p>
+<table>
+<tr><th>Game</th><th>Joe’s note</th><th>Round 4</th></tr>
+<tr><td><b><a href="sheet-tilt.html">Tilt</a></b></td><td>A bigger disc, as wide as the screen allows with margins kept; the pad smaller and lower</td><td>The disc is fitted to the screen’s width less 6 px each side, on a slimmer brass ring and dial (the ring and its notches took the width before). The maze is 363 px across at 390 wide (was 350) and 349 px at 375 (was 337): the width is the limit, so this is close to the most it can grow. The pad is smaller (80 px at 390 × 844, 63 px at 375 × 667, was 128 and 123) and sits low, its caption 16 px above the bottom; the disc and its callout strip are centred in all the space above it. The ice, marble, walls and finishes are round 3’s.</td></tr>
+<tr><td><b><a href="sheet-rainbow.html">Rainbow Bridge</a></b></td><td>The birds read worse than round 2: today’s bird as a clear, simple side view, head first</td><td>Today’s white bird with its dark outline and yellow beak, turned side on and flying head first to the right: a white teardrop body, a round head with an eye, a short forked tail, and one big wing that beats from up through level to down (the far wing a grey hint on the up-beat). It fits round 3’s box (about 60 × 38 px), so the hit size is unchanged. The pot, Captain Joulz, the sky and the miss are round 3’s.</td></tr>
+</table>
+<h2>What needs a new stamp</h2>
+<table>
+<tr><th>Game</th><th>Change</th><th>Stamp?</th></tr>
+<tr><td><b>Tilt</b></td><td>Lean steering, a re-proved looser par, and the 45 % marble if its collision radius grows (unchanged from round 3)</td><td><span class="tag stamp">New tiltRev</span></td></tr>
+<tr><td><b>Tilt</b></td><td>The bigger disc on screen, the slimmer ring, the smaller lower pad</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>The side-view birds, drawn in the same box as before</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>The bigger pot (its mouth unchanged), as round 3</td><td><span class="tag">Display only</span></td></tr>
+<tr><td><b>Rainbow Bridge</b></td><td>A level with a taller world</td><td><span class="tag stamp">New inkRev, re-proved deals</span></td></tr>
+</table>
+<p>The round 4 screens are in <code>screens/</code>; today’s pictures are round 2’s captures of the live game. Nothing loads from the network.</p>
+</main>
+</body>
+</html>

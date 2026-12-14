@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tilt: Strategy redesign round 4 (mockups only)</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/gallery.css">
+<style>
+  .scroll { overflow-x: auto; padding-bottom: 12px; }
+  .sheet { display: inline-flex; flex-direction: column; gap: 28px; padding: 28px; background: #070709; border-radius: 20px; }
+  .sheet .line { display: flex; gap: 24px; align-items: flex-start; }
+  .sheet figure { margin: 0; }
+  .sheet figcaption { max-width: 390px; }
+  .sheet .lab { display: inline-block; font: 800 13px/1 Archivo, sans-serif; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; margin-bottom: 10px; }
+  .sheet .lab.today { background: #1d1d24; color: #BDBDCC; }
+  .sheet .lab.r4 { background: rgba(242,199,92,.16); color: #F2C75C; }
+  .sheet .split { width: 1px; align-self: stretch; background: rgba(255,255,255,.12); }
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html">Round 4</a><a href="sheet-tilt.html" aria-current="page">Tilt</a><a href="sheet-rainbow.html">Rainbow Bridge</a><a href="../round-3/index.html">Round 3</a></nav>
+<h1>Tilt: today and round 4</h1>
+<p class="lede">The disc as wide as the screen allows (6 px margins; a slimmer brass ring), a smaller pad low on the screen; the ice, marble, walls and finishes as round 3. Today on the left; round 4’s play, win and loss beside it, at 390 × 844 and at 375 × 667. Live versions below.</p>
+<div class="scroll"><div class="sheet" id="sheet">
+<div class="line"><figure><div class="lab today">TODAY</div><div class="phone"><img src="../round-2/assets/today-shots/tilt-390x844.webp" width="390" height="844" alt="Today’s Tilt at 390 × 844" style="width:390px;height:844px"></div><figcaption><b>Today</b>, 390 × 844</figcaption></figure>
+<div class="split"></div>
+<figure><div class="lab r4">ROUND 4</div><div class="phone"><iframe src="screens/tilt.html?t=3" width="390" height="844" title="Tilt, round 4: Play, 390 × 844" style="width:390px;height:844px"></iframe></div><figcaption><b>Play</b>, 390 × 844</figcaption></figure>
+<figure><div class="lab r4">ROUND 4</div><div class="phone"><iframe src="screens/tilt.html?finish=win&t=2.63" width="390" height="844" title="Tilt, round 4: Win, 390 × 844" style="width:390px;height:844px"></iframe></div><figcaption><b>Win</b>, 390 × 844</figcaption></figure>
+<figure><div class="lab r4">ROUND 4</div><div class="phone"><iframe src="screens/tilt.html?finish=lose&t=4.33" width="390" height="844" title="Tilt, round 4: Loss, 390 × 844" style="width:390px;height:844px"></iframe></div><figcaption><b>Loss</b>, 390 × 844</figcaption></figure></div>
+<div class="line"><figure><div class="lab today">TODAY</div><div class="phone"><img src="../round-2/assets/today-shots/tilt-375x667.webp" width="375" height="667" alt="Today’s Tilt at 375 × 667" style="width:375px;height:667px"></div><figcaption><b>Today</b>, 375 × 667</figcaption></figure>
+<div class="split"></div>
+<figure><div class="lab r4">ROUND 4</div><div class="phone"><iframe src="screens/tilt.html?t=3" width="375" height="667" title="Tilt, round 4: Play, 375 × 667" style="width:375px;height:667px"></iframe></div><figcaption><b>Play</b>, 375 × 667</figcaption></figure>
+<figure><div class="lab r4">ROUND 4</div><div class="phone"><iframe src="screens/tilt.html?finish=win&t=2.63" width="375" height="667" title="Tilt, round 4: Win, 375 × 667" style="width:375px;height:667px"></iframe></div><figcaption><b>Win</b>, 375 × 667</figcaption></figure>
+<figure><div class="lab r4">ROUND 4</div><div class="phone"><iframe src="screens/tilt.html?finish=lose&t=4.33" width="375" height="667" title="Tilt, round 4: Loss, 375 × 667" style="width:375px;height:667px"></iframe></div><figcaption><b>Loss</b>, 375 × 667</figcaption></figure></div>
+</div></div>
+<h2>Live, animated</h2>
+<div class="row">
+<figure><div class="phone"><iframe src="screens/tilt.html" width="390" height="844" title="Tilt live: Play" style="width:390px;height:844px"></iframe></div><figcaption><b>Play</b>, 390 × 844, animated</figcaption></figure>
+<figure><div class="phone"><iframe src="screens/tilt.html?finish=win" width="390" height="844" title="Tilt live: Win" style="width:390px;height:844px"></iframe></div><figcaption><b>Win</b>, 390 × 844, animated</figcaption></figure>
+<figure><div class="phone"><iframe src="screens/tilt.html?finish=lose" width="390" height="844" title="Tilt live: Loss" style="width:390px;height:844px"></iframe></div><figcaption><b>Loss</b>, 390 × 844, animated</figcaption></figure>
+</div>
+</main>
+</body>
+</html>

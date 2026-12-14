@@ -2,12 +2,13 @@
  * Strategy redesign gallery (mockups only, docs/mockups/strategy-redesign/): checks every page and draws the review
  * pictures. Not a CI check and nothing in src/ uses it.
  *
- *   bun scripts/shots/strategy-redesign-shots.ts [--round=2|--round=3] [--check-only] [--no-anim]
+ *   bun scripts/shots/strategy-redesign-shots.ts [--round=2|--round=3|--round=4] [--check-only] [--no-anim]
  *
  * --round=2 checks and draws round 2 (docs/mockups/strategy-redesign/round-2/, pictures to
  * screenshots/strategy-redesign/round-2/, with today's captures copied in as today-*).
  * --round=3 checks and draws round 3 (round-3/, pictures to screenshots/strategy-redesign/round-3/), including one
  * picture sheet a game (sheet-<game>.webp: today beside round 3 at 390×844, plus a 375×667 shot, on dark).
+ * --round=4 the same for round 4 (Tilt and Rainbow Bridge only; sheets with today, play, win and loss at both sizes).
  *
  * Every gallery page and every screen loads in headless Chromium at 375×667 and 390×844 (each iframe too) and fails on
  * a page error, a console error, any request that isn't a local file, text under 10 px, or text cut with "…".
@@ -22,8 +23,8 @@ import { tmpdir } from "node:os";
 
 const ROOT = resolve(import.meta.dir, "../..");
 const args = new Set(process.argv.slice(2));
-const R2 = args.has("--round=2"), R3 = args.has("--round=3");
-const ROUND = R3 ? "round-3" : R2 ? "round-2" : "";
+const R2 = args.has("--round=2"), R3 = args.has("--round=3"), R4 = args.has("--round=4");
+const ROUND = R4 ? "round-4" : R3 ? "round-3" : R2 ? "round-2" : "";
 const DIR = join(ROOT, "docs/mockups/strategy-redesign", ROUND);
 const OUT = join(ROOT, "screenshots/strategy-redesign", ROUND);
 const TMP = join(tmpdir(), "strategy-redesign-frames" + (ROUND ? "-" + ROUND : ""));
@@ -220,8 +221,24 @@ const CLIPS3: [string, string, number, number, number][] = [
   ["rainbow-birds", "screens/rainbow.html", 0.3, 3.3, 12],
 ];
 const SHEETS3 = ["tilt", "gemstone", "coralpop", "rainbow"];
-const PAGES = R3 ? PAGES3 : R2 ? PAGES2 : PAGES1, SCREENS = R3 ? SCREENS3 : R2 ? SCREENS2 : SCREENS1;
-const STILLS = R3 ? STILLS3 : R2 ? STILLS2 : STILLS1, CLIPS = R3 ? CLIPS3 : R2 ? CLIPS2 : CLIPS1;
+/* round 4: Tilt and Rainbow Bridge only */
+const PAGES4 = ["index.html", "sheet-tilt.html", "sheet-rainbow.html"];
+const SCREENS4 = ["tilt.html", "tilt.html?finish=win", "tilt.html?finish=lose", "rainbow.html", "rainbow.html?finish=win", "rainbow.html?finish=lose"].map((s) => "screens/" + s);
+const STILLS4: Still[] = [
+  { name: "tilt-play", src: "screens/tilt.html", t: 3 },
+  { name: "tilt-win-ring", src: "screens/tilt.html?finish=win", t: (d) => +d.rollEnd! + 0.6 },
+  { name: "tilt-lose-pit", src: "screens/tilt.html?finish=lose", t: (d) => +d.rollEnd! + 1.0 },
+  { name: "rainbow-play", src: "screens/rainbow.html", t: 1.6 },
+  { name: "rainbow-win-pot", src: "screens/rainbow.html?finish=win", t: (d) => +d.potAt! + 0.35 },
+  { name: "rainbow-lose-splash", src: "screens/rainbow.html?finish=lose", t: (d) => +d.splashAt! + 0.45 },
+];
+const CLIPS4: [string, string, number, number, number][] = [
+  ["tilt-lean", "screens/tilt.html", 2, 8, 12],
+  ["rainbow-birds", "screens/rainbow.html", 0.3, 3.3, 12],
+];
+const SHEETS4 = ["tilt", "rainbow"];
+const PAGES = R4 ? PAGES4 : R3 ? PAGES3 : R2 ? PAGES2 : PAGES1, SCREENS = R4 ? SCREENS4 : R3 ? SCREENS3 : R2 ? SCREENS2 : SCREENS1;
+const STILLS = R4 ? STILLS4 : R3 ? STILLS3 : R2 ? STILLS2 : STILLS1, CLIPS = R4 ? CLIPS4 : R3 ? CLIPS3 : R2 ? CLIPS2 : CLIPS1;
 /* ready, and (pages that load art) the art in */
 const ready = () => document.documentElement.dataset.ready === "1" && (!document.documentElement.dataset.needsArt || document.documentElement.dataset.art === "1");
 
@@ -269,10 +286,10 @@ if (!args.has("--check-only")) {
     }
     await page.close();
   }
-  if (R3) {
+  if (R3 || R4) {
     /* the picture sheets: the #sheet element of each sheet page, every phone frozen by its own ?t= */
     const page = await browser.newPage({ viewport: { width: 2300, height: 1200 }, deviceScaleFactor: 2 });
-    for (const g of SHEETS3) {
+    for (const g of R4 ? SHEETS4 : SHEETS3) {
       await page.goto(url(`sheet-${g}.html`), { waitUntil: "load" });
       await page.addStyleTag({ content: "main{max-width:none!important;width:max-content} .scroll{overflow:visible!important}" });
       for (const f of page.frames()) if (f.url().includes("/screens/")) await f.waitForFunction(ready, null, { timeout: 20000 });
@@ -282,7 +299,7 @@ if (!args.has("--check-only")) {
     await page.close();
   }
   execFileSync("python3", ["-I", join(ROOT, "scripts/shots/strategy-redesign-webp.py"), TMP, OUT], { stdio: "inherit" });
-  if (R2 || R3) for (const f of readdirSync(join(ROOT, "docs/mockups/strategy-redesign/round-2/assets/today-shots"))) copyFileSync(join(ROOT, "docs/mockups/strategy-redesign/round-2/assets/today-shots", f), join(OUT, "today-" + f));
+  if (R2 || R3 || R4) for (const f of readdirSync(join(ROOT, "docs/mockups/strategy-redesign/round-2/assets/today-shots")).filter((f) => !R4 || /^(tilt|rainbow)-/.test(f))) copyFileSync(join(ROOT, "docs/mockups/strategy-redesign/round-2/assets/today-shots", f), join(OUT, "today-" + f));
 }
 await browser.close();
 const juiceFaults = [...new Set(frameProblems)];

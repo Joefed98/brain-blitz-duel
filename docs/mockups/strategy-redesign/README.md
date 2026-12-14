@@ -57,6 +57,24 @@ Today's art in `round-2/assets/today/` is exported from the game's own renderers
 and `finish=win|lose`, plus `coralpop.html?step=1|2|3` and `rainbow.html?zoom=out`. Pictures:
 `bun scripts/shots/strategy-redesign-shots.ts --round=2` (the same checks) to `screenshots/strategy-redesign/round-2/`.
 
+## Round 4 (Joe's verdict on round 3)
+
+Gemstone and Coral Pop are signed off as round 3 shows them and are unchanged. Round 4 is Tilt and Rainbow Bridge only:
+open `round-4/index.html`; each has a picture sheet (`round-4/sheet-<game>.html`): today, then round 4's play, win and
+loss, at 390 × 844 and at 375 × 667.
+
+- **Tilt:** the disc fitted to the screen's width less 6 px each side, on a slimmer brass ring and dial; the maze is 363 px
+  across at 390 wide (round 3: 350) and 349 px at 375 (337). The width is the limit, so this is close to the most it can
+  grow. The pad is smaller (80 px at 390 × 844, 63 px at 375 × 667; round 3: 128 and 123) and low, its caption 16 px
+  above the bottom; the disc is centred in the space above it. Ice, marble, walls and finishes as round 3.
+- **Rainbow Bridge:** today's white bird (dark outline, yellow beak) as a clear side view flying head first: a white
+  body, round head and eye, a short forked tail and one wing beating up, level and down. It fits round 3's box, so the
+  hit size is unchanged. Everything else as round 3.
+
+Pictures: `screenshots/strategy-redesign/round-4/` (`bun scripts/shots/strategy-redesign-shots.ts --round=4`).
+Stamps: unchanged from round 3 (Tilt's new `tiltRev`; Rainbow Bridge's taller world would need a new `inkRev`); round
+4's changes are display only.
+
 ## Round 3 (Joe's verdict on round 2)
 
 Gemstone and Coral Pop are signed off with small fixes; Tilt and Rainbow Bridge get one more round. Open
