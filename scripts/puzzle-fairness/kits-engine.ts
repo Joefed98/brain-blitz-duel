@@ -36,7 +36,7 @@ import {
 } from "../../src/lib/arcade/whack";
 import { encodeWhackRun } from "../../src/lib/duel/whack";
 import {
-  clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
+  clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W, CLAY_INPUT_RELOAD, clayBarrelOf,
   type ClayState,
 } from "../../src/lib/arcade/clayShoot";
 import { encodeClayRun } from "../../src/lib/duel/clayShoot";
@@ -499,7 +499,8 @@ function whackDrive(p: PuzzleData, pick: Pick<WhackState> | null): Driven<WhackS
   // revision plays the same board.
   // Changed with Joe's approval, 22 Nov 2026 (D3): whackRev 5 (the wider quick window) plays its own game too.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): the kit plays whackRev 6 (whackRev 5 with one Overcharge window) on its own game too.
-  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
+  // Changed with Joe's approval, 14 Dec 2026: whackRev 7 (the Speed redesign's lawn) is its own game too.
+  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6 || p.whackRev === 7) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
 }
 const whackTap = (hole: number): Ev => ({ k: WHACK_INPUT_TAP, a: hole, b: 0, c: 0 });
 
@@ -647,6 +648,14 @@ const clayKit: PuzzleKit = {
     const run = clayDrive(p, (s, t) => {
       if (pending && pending.tick <= t) { const ev = pending.ev; pending = null; return ev; }
       if (pending || t < nextFree) return null;
+      // Changed with Joe's approval, 14 Dec 2026: clayRev 13's double barrel. With both shells spent, the swipe down to
+      // reload after a reaction; no shot while it reloads.
+      const barrel = clayBarrelOf(s);
+      if (barrel && barrel.rl >= 0) return null;
+      if (barrel && barrel.sh <= 0) {
+        pending = { tick: t + ticks(react(rng, skill)), ev: { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 } };
+        return null;
+      }
       // The clay that leaves soonest among those in flight (oldest launch first).
       let target = -1;
       for (let i = 0; i < s.status.length; i++) if (s.status[i] === CLAY_FLYING) { target = i; break; }

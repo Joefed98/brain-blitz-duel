@@ -37,7 +37,7 @@ import { encodeMahjongRun, replayMahjongRun } from "../src/lib/duel/mahjong";
 import { encodePyramidRun, encodeTripeaksRun, replayPyramidRun, replayTripeaksRun } from "../src/lib/duel/cards";
 import { decodeClayRun, encodeClayRun, replayClayRun } from "../src/lib/duel/clayShoot";
 import { decodeWhackRun, encodeWhackRun, replayWhackRun } from "../src/lib/duel/whack";
-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Changed with Joe's approval, 14 Dec 2026: setDealPin
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { engineScoreLines } from "../src/lib/duel/engineBreakdown";
@@ -53,6 +53,8 @@ import { Human } from "./arcade-skill-bands/human";
 import { KITS_ENGINE } from "./puzzle-fairness/kits-engine";
 import { SKILLS, hashText, makeRng } from "./puzzle-fairness/kit";
 import { playBonk } from "./d3-speed-players";
+// Changed with Joe's approval, 14 Dec 2026 (the Speed redesign): O4 proves the stamps before the redesign.
+setDealPin("speedPreRedesign", true);
 
 let checks = 0;
 const failures: string[] = [];

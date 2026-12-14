@@ -581,7 +581,10 @@ function playScreen() {
   const slotStyle = slot ? getComputedStyle(slot) : null; // Changed with Joe's approval, 29 Nov 2026
   const cutK = arena ? arena.getBoundingClientRect().height / (Number(slotStyle?.getPropertyValue("--arena-h").trim()) || Infinity) : 0; // Changed with Joe's approval, 29 Nov 2026
   const cut = { top: Number(slotStyle?.getPropertyValue("--arena-crop").trim() || 0) * cutK, bottom: Number(slotStyle?.getPropertyValue("--arena-crop-b").trim() || 0) * cutK }; // Changed with Joe's approval, 29 Nov 2026
+  // A lane that fills its slot (data-arena-fill: the Speed redesign's tenRev 8 and whackRev 7) is measured as filling it.
+  const fill = slot?.hasAttribute("data-arena-fill") ?? false;
   return {
+    fill,
     cut, // Changed with Joe's approval, 29 Nov 2026
     arenaPanel: arenaBox ? { x: arenaBox.x, y: arenaBox.y, w: arenaBox.width, h: arenaBox.height } : null,
     timers: document.querySelectorAll("[role='timer']").length,
@@ -697,7 +700,10 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     if (m.turned && !inArena) problems.push(`${at}: the world is turned outside the arena`);
     // A turned world's on-screen box has the world's aspect swapped (the rotor's 90°).
     const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
-    if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
+    // Changed with Joe's approval, 14 Dec 2026 (the Speed redesign's lanes, tenRev 8 and whackRev 7)
+    if (m.fill) {
+      if (Math.abs(arena.w - slot.w) > 0.5 || Math.abs(arena.h - slot.h) > 0.5) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its slot ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`);
+    } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (centred || m.turned) {
@@ -706,7 +712,7 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     } else if (Math.abs(seen.y - slot.y) > 0.5) problems.push(`${at}: arena not top-anchored in its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
     if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
-    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
+    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game) && !m.fill) { // Changed with Joe's approval, 14 Dec 2026 (a filled lane has no scene)
       const sc = m.scene;
       if (!sc || !sc.box) problems.push(`${at}: no arena scene canvas`);
       else {
