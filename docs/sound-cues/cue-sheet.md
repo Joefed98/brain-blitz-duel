@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 995 | 1032 |
+| game event | 37 | 0 | 997 | 1034 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1623 | 1827 |
+| **all** | 203 | 1 | 1625 | 1829 |
 
 ## Silent and placeholder cues
 
@@ -1998,6 +1998,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `trail.goldCrown` | The round is won on the board [logic-redesign-trail.md] |  | 5–40 (per move) | recorded sound | `trail.goldCrown` | 900 | game event | `trail.goldCrown` |
+| `trail.pathBreak` | The buzzer before the path reaches the end [logic-redesign-trail.md] |  | 5–40 (per move) | recorded sound | `trail.pathBreak` | 840 | game event | `trail.pathBreak` |
 | `trail.step` | the path gains a step [number.md] |  | 5–40 (per move) | recorded sound | `trail.step` | 200 | game event | `trail.step` |
 | `trail.solve` | the trail is complete [number.md] |  | 0–1 | recorded sound | `trail.solve` | 1150 | success sting | `trail.solve` |
 | `trail.fixed` | the path reaches a fixed number on its own step (15 Nov 2026, the Logic overhaul) [number.md] |  | 5–40 (per move) | recorded sound | `trail.fixed` | 700 | game event | `trail.fixed` |
@@ -3861,6 +3863,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `trail.refused` | effects | `trail.refused` | 138 |
 | `trail.undo` | effects | `trail.undo` | 213 |
 | `trail.reset` | effects | `trail.reset` | 388 |
+| `trail.goldCrown` | effects | `trail.goldCrown` | 795 |
+| `trail.pathBreak` | effects | `trail.pathBreak` | 108 |
 | `fences.numberMet` | effects | `fences.numberMet` | 188 |
 | `fences.over` | effects | `fences.over` | 800 |
 | `fences.loopWrong` | effects | `fences.loopWrong` | 388 |

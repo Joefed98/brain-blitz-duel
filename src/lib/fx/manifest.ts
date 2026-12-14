@@ -861,6 +861,8 @@ const ENTRIES = {
   "trail.refused": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/trail.refused.mp3", volume: 0.45, gapMs: 120 },
   "trail.undo": { channel: "effects", frequency: 0, ms: 213, url: "/sounds/trail.undo.mp3", volume: 0.4, gapMs: 60 },
   "trail.reset": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/trail.reset.mp3", volume: 0.45 },
+  "trail.goldCrown": { channel: "effects", frequency: 0, ms: 795, url: "/sounds/brand.chime.mp3", volume: 0.5 },
+  "trail.pathBreak": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/burst.fizzle.mp3", volume: 0.5 },
   "fences.numberMet": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/fences.numberMet.mp3", volume: 0.35, gapMs: 60 },
   "fences.over": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.outofmoves.mp3", volume: 0.45, gapMs: 120 },
   "fences.loopWrong": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.loopWrong.mp3", volume: 0.5 },

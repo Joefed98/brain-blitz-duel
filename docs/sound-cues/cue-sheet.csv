@@ -1030,6 +1030,8 @@ tents.touch,Tents and Trees,"A tent is pitched touching another (15 Nov 2026, th
 tents.lonely,Tents and Trees,A tent is pitched with no tree beside it [logic.md],,5–40 (per move),recorded sound,tents.lonely,200,game event,tents.lonely,
 tents.signMet,Tents and Trees,A row's or column's count is met [logic.md],,5–40 (per move),recorded sound,tents.signMet,200,game event,tents.signMet,
 music.tents,Tents and Trees,Tents and Trees round bed: music_logic_1 (logic bed shared with other games),,loop,recorded sound,music_logic_1 (shared),60000,music,music_logic_tents,
+trail.goldCrown,Trail,The round is won on the board [logic-redesign-trail.md],,5–40 (per move),recorded sound,trail.goldCrown,900,game event,trail.goldCrown,
+trail.pathBreak,Trail,The buzzer before the path reaches the end [logic-redesign-trail.md],,5–40 (per move),recorded sound,trail.pathBreak,840,game event,trail.pathBreak,
 trail.step,Trail,the path gains a step [number.md],,5–40 (per move),recorded sound,trail.step,200,game event,trail.step,
 trail.solve,Trail,the trail is complete [number.md],,0–1,recorded sound,trail.solve,1150,success sting,trail.solve,public/sounds/trail.solve.mp3 (from done.glowSweep.mp3)
 trail.fixed,Trail,"the path reaches a fixed number on its own step (15 Nov 2026, the Logic overhaul) [number.md]",,5–40 (per move),recorded sound,trail.fixed,700,game event,trail.fixed,
