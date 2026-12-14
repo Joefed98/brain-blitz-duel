@@ -406,6 +406,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap letters,", detail: "then Enter. 4+ letters a word." },
         { action: "Use each tile once.", detail: "No plurals." },
         { action: "Shuffle", detail: "is free; the centre stays put." },
+        // The Word redesign (14 Dec 2026, wordsmithRev 7): Charge.
+        ...(preWordRedesignPinned()
+          ? []
+          : [
+              { action: "Charge:", detail: "each outer letter has 3 uses, then goes dark. The centre never runs out." },
+              { action: "The every-tile word", detail: "is always free, and the first one recharges every letter to 3.", helpOnly: true },
+            ]),
         { action: "Every-tile word:", detail: `the word using every tile adds ${WORDSMITH_V3_PANGRAM_BONUS}. There’s always one.`, helpOnly: true },
         { action: "Tap a selected letter again", detail: "to remove it. Clear empties the word; Enter checks it.", helpOnly: true },
         { action: "No plurals", detail: "or -s verb forms (FINDS, BOXES); words like GLASS are fine.", helpOnly: true },

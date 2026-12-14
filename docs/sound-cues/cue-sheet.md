@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 990 | 1027 |
+| game event | 37 | 0 | 993 | 1030 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1617 | 1821 |
+| **all** | 203 | 1 | 1620 | 1824 |
 
 ## Silent and placeholder cues
 
@@ -1288,6 +1288,9 @@ Grouped by game or screen.
 | `wordsmith.combo` | Nucleus: Three words inside 10 s: a quick bright run (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.combo` | 510 | game event | `wordsmith.combo` |
 | `wordsmith.pangram` | Nucleus: The pangram: the ring spins once in gold, a big rolled chord (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.pangram` | 620 | game event | `wordsmith.pangram` |
 | `wordsmith.invalid` | Nucleus: Not a word: a soft buzz as the letters shake back (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.invalid` | 190 | game event | `wordsmith.invalid` |
+| `wordsmith.recharge` | Nucleus: The first every-tile word recharges every outer letter to 3 (the Word redesign's Charge, wordsmithRev 7; stand-in shared.celebrate.logoCharge until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.recharge` | 1500 | game event | `wordsmith.recharge` |
+| `wordsmith.dark` | Nucleus: A letter's last charge is spent and its disc goes dark (wordsmithRev 7; stand-in burst.fizzle). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.dark` | 100 | game event | `wordsmith.dark` |
+| `wordsmith.empty` | Nucleus: A tap on a dark disc: it shakes, out of charge (wordsmithRev 7; stand-in arc_fair_thud). [word.md] |  | 5–40 (per move) | recorded sound | `arc_fair_thud` (shared) | 200 | game event | `wordsmith.empty` |
 | `music.wordsmith` | Nucleus round bed: music_word_1 (word bed shared with other games) |  | loop | recorded sound | `music_word_1` (shared) | 60000 | music | `music_word_wordsmith` |
 
 ### Roundabout
@@ -3149,7 +3152,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
-| `arc_fair_thud` | effects | `bullseye.thud`, `word.boardMiss` | 160 |
+| `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
@@ -3541,6 +3544,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `word.boardLoss` | effects | `word.boardLoss` | 108 |
 | `letterwheel.grow` | effects | `letterwheel.grow` | 168 |
 | `wordslide.drumClick` | effects | `wordslide.drumClick` | 201 |
+| `wordsmith.recharge` | effects | `wordsmith.recharge` | 1480 |
+| `wordsmith.dark` | effects | `wordsmith.dark` | 108 |
+| `wordsmith.empty` | effects | `wordsmith.empty` | 160 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |

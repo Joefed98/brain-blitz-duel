@@ -16,6 +16,9 @@ import { cueHasFile } from "@/lib/sound";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
 import { useStageState } from "@/lib/duel/stageState";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
+import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
+import { nucleusAfter, WORDSMITH_REV_CHARGE } from "@/lib/duel/wordRedesign";
 import "@/polish-layout/batch-w-wordsmith.css";
 import "@/polish-layout/polish-nov3-word.css";
 import "@/polish-word/nucleus.css";
@@ -96,23 +99,33 @@ export function WordsmithPuzzle({
   // Word depth (wordsmithRev 3): the pangram badge, the phone's display of a public rule (the server scores it).
   const pangramRule = (puzzle.wordsmithRev ?? 0) >= WORDSMITH_REV_DEPTH;
   const pangramFound = found.some((entry) => entry.word.length >= letters.length);
+  // The Word redesign's Charge (wordsmithRev 7): the outer letters' charges, replayed from the words in the order played
+  // (found is newest first). The server replays the same list with the same rule (wordRedesign.ts nucleusSpend).
+  const chargeOn = (puzzle.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
+  const played = chargeOn ? [...found].reverse().map((entry) => entry.word) : found.map((entry) => entry.word);
+  const charge = chargeOn ? nucleusAfter(letters, played) : null;
+  const playedRef = useRef<string[]>(played);
+  playedRef.current = played;
 
   const lockIn = useCallback(() => {
     if (submitted.current) return;
     submitted.current = true;
     setRunEnded(true);
-    onSubmit(foundRef.current.map((entry) => entry.word).join(","));
-  }, [onSubmit]);
+    // wordsmithRev 7: the words in the order played, as the server replays the charges.
+    onSubmit((chargeOn ? [...foundRef.current].reverse() : foundRef.current).map((entry) => entry.word).join(","));
+  }, [onSubmit, chargeOn]);
 
   // Every change goes to the room as a draft, so a reveal that arrives before this stage locks in
   // (a backgrounded phone, a stalled clock) still sends the answer as it stands, never "".
   useEffect(() => {
-    onDraftAnswer?.(found.map((entry) => entry.word).join(","));
-  }, [found, onDraftAnswer]);
+    onDraftAnswer?.((chargeOn ? [...found].reverse() : found).map((entry) => entry.word).join(","));
+  }, [found, onDraftAnswer, chargeOn]);
 
   // A run worth 120+ on this phone's count: the atom spins up, outer tiles orbiting the centre (display only).
   const ownFinish = runEnded && scoreWordsmith(points, puzzle.wordsmithRev, found.some((entry) => entry.word.length >= puzzle.letters.length), wordsmithFullAt(puzzle)) >= WORD_FINISH_SCORE;
   useWordFinish(ownFinish, () => {
+    // The redesign (14 Dec 2026): on the puzzle frame the board's own finish plays instead (useWordBoardFinish below).
+    if (frameFinishes()) return;
     wordCue("wordsmith.finish");
     const ring = ringRef.current?.querySelector(".wordsmith-ring");
     const spin = "cubic-bezier(.5,0,.2,1)";
@@ -156,10 +169,8 @@ export function WordsmithPuzzle({
     }
     if (!checkWord) return;
     setBusy(true);
-    const verdict = await checkWord(
-      candidate,
-      found.map((entry) => entry.word),
-    );
+    const before = charge;
+    const verdict = await checkWord(candidate, playedRef.current);
     setBusy(false);
     if (verdict.valid) {
       setFound((current) => [{ word: verdict.word, points: verdict.points, ...(verdict.bonus ? { bonus: true } : {}) }, ...current]);
@@ -168,6 +179,18 @@ export function WordsmithPuzzle({
       setMessage(null);
       setAcceptedWord(verdict.bonus ? `Bonus · ${verdict.word}` : verdict.word);
       rightMoveFlash(wordBoxRef.current);
+      if (chargeOn && before) {
+        // Charge: the discs this word ran dry go dark with a soft thud; the first every-tile word recharges the ring.
+        const after = nucleusAfter(letters, [...playedRef.current, verdict.word]);
+        const ring = ringRef.current;
+        if (!before.recharged && after.recharged) {
+          wordFx("match", ring?.querySelector(".wordsmith-ring"), "wordsmith.recharge");
+        } else {
+          after.charges.forEach((left, i) => {
+            if (left === 0 && (before.charges[i] ?? 0) > 0) wordFx("drop", ring?.querySelector(`[data-wordsmith-tile="${i}"]`), "wordsmith.dark");
+          });
+        }
+      }
       // Stage 2 effects: the word lifts from the strip and flies to the list (the HUD's chip), its note rising with
       // its length; three words inside 10 s is a combo on the counter; the pangram spins the ring once in gold.
       const from = wordBoxRef.current?.getBoundingClientRect();
@@ -197,6 +220,12 @@ export function WordsmithPuzzle({
 
   const tapTile = (index: number) => {
     if (locked || busy) return;
+    // Charge: a dark disc can't be used; a tap on one shakes it (the mistake shake, none under reduced motion).
+    if (charge && index !== WORDSMITH_CENTRE_INDEX && (charge.charges[index] ?? 0) <= 0 && !selectedRef.current.includes(index)) {
+      wordFx("wrong", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"]`), "wordsmith.empty");
+      setMessage("That letter is out of charge");
+      return;
+    }
     setMessage(null);
     const adding = !selectedRef.current.includes(index);
     selectedRef.current = toggleWordsmithTile(selectedRef.current, index);
@@ -236,6 +265,29 @@ export function WordsmithPuzzle({
     return false;
   });
 
+  // The redesign (14 Dec 2026): the words found as the frame's one big figure.
+  const figureShown = useFrameFigure({ label: "Words", value: counted, ...(typeof puzzle.wordCount === "number" ? { of: puzzle.wordCount } : {}), unit: "words" });
+  // The board's own finishes: a win lights the longest words' discs one word at a time; at the buzzer the discs still
+  // holding charge (what was left to spend) are marked. Display only.
+  const discsOf = (word: string) => {
+    const ring = ringRef.current;
+    const left = letters.map((_, i) => i);
+    return [...word].map((ch) => {
+      const at = left.findIndex((i) => (letters[i] ?? "").toUpperCase() === ch);
+      if (at < 0) return null;
+      const [i] = left.splice(at, 1);
+      return ring?.querySelector(`[data-wordsmith-tile="${i}"]`) ?? null;
+    });
+  };
+  useWordBoardFinish({
+    win: () => [...foundRef.current].sort((a, b) => b.word.length - a.word.length).slice(0, 6).map((entry) => discsOf(entry.word)),
+    loss: () => {
+      const ring = ringRef.current;
+      const live = chargeOn ? nucleusAfter(letters, playedRef.current).charges : letters.map(() => 1);
+      return letters.map((_, i) => i).filter((i) => i !== WORDSMITH_CENTRE_INDEX && (live[i] ?? 0) > 0).map((i) => [ring?.querySelector(`[data-wordsmith-tile="${i}"]`) ?? null]);
+    },
+  });
+
   // Batch W live summary (display only): what the status line shows when no message is up.
   const longest = found.reduce((best, entry) => Math.max(best, entry.word.length), 0);
   // Puzzle polish (3 Nov 2026): the summary as separate pills, never one line with dots in it.
@@ -256,6 +308,11 @@ export function WordsmithPuzzle({
       <div className="relative flex items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
         <span>
           points <span className="text-primary">{points}</span>
+          {charge ? (
+            <span data-ws-recharge={charge.recharged ? "used" : "ready"} className="ml-3">
+              recharge <span className="text-primary">{charge.recharged ? "used" : "1"}</span>
+            </span>
+          ) : null}
         </span>
         {/* The accepted word shows in the HUD's empty middle, never over the board. */}
         <div className="word-moment-float inset-y-0 flex items-center" style={{ left: "28%", right: "28%" }}>
@@ -268,7 +325,7 @@ export function WordsmithPuzzle({
           className="press rounded-full border border-border bg-card px-3 py-1.5 font-mono text-xs uppercase tracking-widest text-foreground"
         >
           {/* The combo plays on this label, never on the button's own box (the kit's rule). */}
-          <span ref={counterRef} className="inline-block">Words {counted} / {puzzle.wordCount ?? "?"}</span>
+          <span ref={counterRef} className="inline-block">{figureShown ? "Words" : `Words ${counted} / ${puzzle.wordCount ?? "?"}`}</span>
         </button>
         {listOpen && (
           <>
@@ -308,7 +365,7 @@ export function WordsmithPuzzle({
         ) : null}
         <div className="word-confirmation-board-space word-board-centre">
           <div ref={ringRef} className="word-confirmation-board">
-            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || busy} onTap={tapTile} />
+            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || busy} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
           </div>
           {wall ? (
             <FinishWordWall

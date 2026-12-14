@@ -98,6 +98,9 @@ fired here.
 | `strikeout.lastStrike` | Strikeout | One strike left: the strike row pulses (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.27 s |
 | `strikeout.solve` | Strikeout | A word solved (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.55 s |
 | `letterwheel.grow` | Roundabout | The docked wheel grows under the thumb (the Word redesign, 14 Dec 2026; stand-in `blockparty.pickup` until Joe's recording). | 0.2 s |
+| `wordsmith.recharge` | Nucleus | The first every-tile word recharges every outer letter to 3 (the Word redesign's Charge, wordsmithRev 7; stand-in `shared.celebrate.logoCharge` until Joe's recording). | 1.5 s |
+| `wordsmith.dark` | Nucleus | A letter's last charge is spent and its disc goes dark (wordsmithRev 7; stand-in `burst.fizzle`). | 0.1 s |
+| `wordsmith.empty` | Nucleus | A tap on a dark disc: it shakes, out of charge (wordsmithRev 7; stand-in `arc_fair_thud`). | 0.2 s |
 | `codeword.ripple` | Cryptogrid | A letter ripples into every matching square, ticks rising (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.45 s |
 | `codeword.word` | Cryptogrid | A word completed by the letter glints (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.36 s |
 | `codeword.wrong` | Cryptogrid | Full and wrong: the letters that can't make words flash (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). | 0.19 s |
