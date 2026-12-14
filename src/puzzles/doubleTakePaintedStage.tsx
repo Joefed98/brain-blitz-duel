@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
-import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useRevealViews } from "@/components/duel/revealContext";
 import { gameFx } from "@/lib/fx/kit";
@@ -330,12 +330,16 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
   useBoardFinish(
     data
       ? {
-          win: ({ reduced }) => {
+          win: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
             setFinish({ kind: "win", at: performance.now() });
             if (!reduced) gameFx("win", boardRef.current, { silent: true });
             return reduced ? 240 : 1800;
           },
-          loss: ({ reduced }) => {
+          loss: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
             setFinish({ kind: "loss", at: performance.now() });
             attnSound("spotdiff.miss", { volume: 0.4 });
             return reduced ? 240 : 900;

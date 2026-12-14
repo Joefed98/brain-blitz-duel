@@ -39,6 +39,9 @@ export const ATTENTION_SOUND_FALLBACKS = {
   "pairmatch.turnOver": "pairmatch.flip",
   "maze.gateShut": "maze.bump",
   "maze.gatePass": "tick",
+  "bomb.clueDone": "tick",
+  "bomb.caseSafe": "bomb.solve",
+  "bomb.blast": "pz_bomb_explode",
 } as const satisfies Record<string, SoundId>;
 
 export type AttentionSound = keyof typeof ATTENTION_SOUND_FALLBACKS;
@@ -50,4 +53,46 @@ export type AttentionSound = keyof typeof ATTENTION_SOUND_FALLBACKS;
 export function attnSound(slot: AttentionSound, { rate = 1, volume = 0.7 }: { rate?: number; volume?: number } = {}): void {
   if (demoHushed()) return;
   playSlotOr(slot as SoundId, ATTENTION_SOUND_FALLBACKS[slot] as SoundId, volume, rate, true);
+}
+
+/**
+ * The frame's board light under an Attention game's own finish (the Attention redesign, 14 Dec 2026): Joe's frame rule
+ * is that a win lights the board with a glow round it and a loss dims it under a red edge. A game's own finish
+ * (useBoardFinish) replaces the frame's default, so the redesigned games lay the same layer (puzzle-frame.css's
+ * `[data-board-finish-fx]`) over the board as well as playing their own moment. Display only.
+ */
+export function lightBoardFinish(ctx: { kind: "win" | "loss"; reduced: boolean; board: { left: number; top: number; width: number; height: number } | null }): void {
+  if (typeof document === "undefined" || !ctx.board) return;
+  const region = document.querySelector<HTMLElement>("[data-round-layout] [data-game-region]");
+  if (!region) return;
+  const r = region.getBoundingClientRect();
+  region.querySelector("[data-board-finish-fx]")?.remove();
+  const fx = document.createElement("div");
+  fx.setAttribute("data-board-finish-fx", ctx.kind);
+  fx.setAttribute("aria-hidden", "true");
+  if (ctx.reduced) fx.setAttribute("data-reduced", "");
+  fx.style.left = `${ctx.board.left - r.left}px`;
+  fx.style.top = `${ctx.board.top - r.top}px`;
+  fx.style.width = `${ctx.board.width}px`;
+  fx.style.height = `${ctx.board.height}px`;
+  const lit = document.createElement("b");
+  lit.appendChild(document.createElement("i"));
+  fx.appendChild(lit);
+  region.appendChild(fx);
+  // The game's own finish may re-lay the board (its figure or pills change, and the frame re-centres it): the layer
+  // follows the tray once that has settled.
+  const follow = (left: number) => {
+    if (!fx.isConnected) return;
+    const tray = region.querySelector<HTMLElement>("[data-game-tray][data-placed]");
+    if (tray) {
+      const b = tray.getBoundingClientRect();
+      const rr = region.getBoundingClientRect();
+      fx.style.left = `${b.left - rr.left}px`;
+      fx.style.top = `${b.top - rr.top}px`;
+      fx.style.width = `${b.width}px`;
+      fx.style.height = `${b.height}px`;
+    }
+    if (left > 0) requestAnimationFrame(() => follow(left - 1));
+  };
+  requestAnimationFrame(() => follow(150));
 }

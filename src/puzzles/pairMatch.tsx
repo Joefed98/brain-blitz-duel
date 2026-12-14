@@ -33,7 +33,7 @@ import { pairClear } from "@/lib/duel/attentionOverhaul";
 import { leveled, pairCardsOf, pairFlipBackMs, pairGoldWindowMs, pairLevelCols, pairsOf } from "@/lib/duel/attentionLevels";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
-import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 import { FxCountUp } from "@/components/fx/GameFx";
 
@@ -333,11 +333,15 @@ function Stage({
   useBoardFinish(
     lattice
       ? {
-          win: ({ reduced }) => {
+          win: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
             setFinish("win");
             return reduced ? 240 : 900;
           },
-          loss: ({ reduced }) => {
+          loss: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
             setFinish("loss");
             attnSound("pairmatch.miss", { volume: 0.4 });
             return reduced ? 240 : 800;

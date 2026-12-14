@@ -92,7 +92,7 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
 }
 /* The finish stays on the board: a lit gold hedge on a win, a cool edge on a loss (no fade-out to hide). */
 [data-maze-finish="win"] .maze-board {
-  box-shadow: 0 0 0 2px var(--jz-gold), 0 0 22px color-mix(in srgb, var(--jz-gold) 55%, transparent), 0 6px 14px rgb(0 0 0 / 0.45);
+  box-shadow: 0 0 0 2px var(--jz-gold), 0 0 36px 8px color-mix(in srgb, var(--jz-gold) 60%, transparent), 0 6px 14px rgb(0 0 0 / 0.45);
   transition: box-shadow 400ms ease-out;
 }
 [data-maze-finish="loss"] .maze-board {
@@ -175,4 +175,126 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
 }
 .dt-rv-paint-list li[data-got] {
   color: var(--jz-text);
+}
+
+/* ------------------------------------------------------------------ Bomb Defusal (the case and the icon cards) */
+/* The clue cards: dark tiles, the icon on each; a done card's rim turns cyan with a tick in its corner. */
+.bomb-icon-cards {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.bomb-icon-card {
+  position: relative;
+  aspect-ratio: 96 / 52;
+  border-radius: var(--jz-radius-sm);
+  background: linear-gradient(180deg, var(--jz-surface-2), var(--jz-surface));
+  box-shadow: inset 0 0 0 1px var(--jz-line), 0 2px 6px rgb(0 0 0 / 0.4);
+  transition: box-shadow var(--jz-fast) ease-out;
+}
+.bomb-icon-card svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bomb-icon-card[data-done] {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 2px 6px rgb(0 0 0 / 0.4);
+}
+.bomb-icon-card[data-done]::after {
+  content: "✓";
+  position: absolute;
+  top: 2px;
+  right: 5px;
+  font: 800 12px/1 Archivo, sans-serif;
+  color: var(--jz-cyan);
+}
+.bomb-icon-card[data-step]::before {
+  content: attr(data-step);
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font: 800 12px/1 Archivo, sans-serif;
+  color: var(--jz-bg);
+  background: var(--jz-gold);
+}
+
+/* The case's tap areas: invisible buttons over each wire band and key (focus rings show for a keyboard). */
+.bomb-case-hit {
+  position: absolute;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.bomb-case-hit:disabled {
+  cursor: default;
+}
+.bomb-case-hit:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: -2px;
+}
+/* The case going off: one small shake (none under reduced motion). */
+@keyframes bomb-case-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-6px, 2px);
+  }
+  40% {
+    transform: translate(5px, -2px);
+  }
+  60% {
+    transform: translate(-3px, 1px);
+  }
+  80% {
+    transform: translate(2px, 0);
+  }
+}
+.bomb-case-wrap[data-bomb-status="dead"] {
+  animation: bomb-case-shake 420ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bomb-case-wrap[data-bomb-status="dead"] {
+    animation: none;
+  }
+}
+
+/* The How to play key in the "?" help: each card beside its meaning. */
+.bomb-help-key ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.bomb-help-key li {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.bomb-help-key li b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--jz-white);
+}
+.bomb-help-key li span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--jz-text-2);
+}
+.bomb-help-lead {
+  font-size: 14px;
+  color: var(--jz-text-2);
+  margin-top: 4px;
 }

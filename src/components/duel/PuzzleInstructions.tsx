@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/design/components";
@@ -19,6 +19,9 @@ import { levelNote } from "@/lib/levels/levelNotes";
 import { ScoreChips } from "@/components/moments/ScoreRow";
 import { parseScoreParts } from "@/components/moments/scoreRowParse";
 import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
+
+/** Bomb Defusal's clue key (the Attention redesign): the icon cards' art loads only when its help opens. */
+const BombHelpKey = lazy(() => import("@/puzzles/bombClueIcons").then((m) => ({ default: m.BombHelpKey })));
 
 const LEVEL_NAME = { easy: "Easy", hard: "Hard", expert: "Expert" } as const;
 
@@ -255,6 +258,11 @@ export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProp
         <div data-help-scroll data-scrollable className="help-sheet-scroll min-h-0 flex-1 px-4 pb-4 pt-3">
           <PuzzleInstructions type={type} overlay level={level} />
           {type === "lightup" && <HelpExample type={type} />}
+          {type === "bomb" && (
+            <Suspense fallback={null}>
+              <BombHelpKey />
+            </Suspense>
+          )}
           <p className="mt-4 text-center font-mono text-xs uppercase text-muted-foreground">
             Tap outside or × to close
           </p>

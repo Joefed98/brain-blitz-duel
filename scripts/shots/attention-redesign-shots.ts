@@ -3,7 +3,9 @@
  * Expert at 375×667 and 390×844, and its win and loss on the board at both sizes. The same deal (seed 41 at the level)
  * in any tree, so the base in a worktree draws TODAY and the branch AFTER:
  *
- *   bun scripts/shots/attention-redesign-shots.ts --out=<dir> --tag=today|after [--wait=<ms>] [games…]
+ *   bun scripts/shots/attention-redesign-shots.ts --out=<dir> --tag=today|after [--wait=<ms>] [--3d] [games…]
+ *
+ * `--3d` turns the games' 3D views on (the engine's check switch, `__DUELZ_3D__`) at the full tier, on SwiftShader.
  *   python3 -I scripts/shots/attention-redesign-sheet.py <today dir> <after dir> <out dir> [games…]
  *
  * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A tool, not a check.
@@ -22,6 +24,7 @@ const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slic
 const OUT = opt("out") ?? ".shots/puzzle-frame";
 const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
+const THREE_D = args.includes("--3d");
 const GAMES = named.length ? named : ["pairmatch", "maze", "spotdiff", "bomb"];
 /** How long after the stage shows before the frame (Matchmaker's preview is 3 s). */
 const WAIT = Number(opt("wait") ?? 3800);
@@ -37,7 +40,7 @@ if (!CHROMIUM) throw new Error("no Chromium");
 const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-attn-shots-${TAG}`, buildId: `attn-shots-${TAG}` });
 fixThemeClock();
 const { chromium } = await import("playwright");
-const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
+const browser: Browser = await chromium.launch({ executablePath: CHROMIUM, ...(THREE_D ? { args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] } : {}) });
 
 async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void> }> {
   const pub = splitPuzzle(withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never }))).pub;
@@ -59,7 +62,8 @@ async function open(game: string, level: string, w: number, h: number): Promise<
     { name: `${w}x${h}`, w, h, scale: 2 },
     async (ctx) => {
       await ctx.addInitScript(
-        ([g, p]) => {
+        ([g, p, three]) => {
+          if (three) Object.assign(window, { __DUELZ_3D__: [g], __DUELZ_3D_FULL__: true });
           let held: { puzzles?: Record<string, unknown> } | undefined;
           Object.defineProperty(window, "__harness", {
             configurable: true,
@@ -70,7 +74,7 @@ async function open(game: string, level: string, w: number, h: number): Promise<
             },
           });
         },
-        [game, pub] as const,
+        [game, pub, THREE_D] as const,
       );
     },
   );

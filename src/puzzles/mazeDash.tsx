@@ -11,7 +11,7 @@ import { registerFxPreview } from "@/components/puzzles/speedFx";
 import { ArrowPad, gridCellAt } from "@/components/puzzles/GridDrag";
 import { attentionArt } from "@/components/puzzles/attention/attentionArt";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
-import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 
 import {
@@ -601,13 +601,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
   useBoardFinish(
     gated
       ? {
-          win: ({ reduced }) => {
+          win: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
             setFinish("win");
             trace.current(path);
             if (!reduced) gameFx("win", arenaRef.current?.querySelector("[data-maze-board]"), { silent: true });
             return reduced ? 240 : 1100;
           },
-          loss: ({ reduced }) => {
+          loss: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
             setFinish("loss");
             setLossRoute(keys.length ? mazeKeyTour(cells, cols, start, keys, exit) : mazeRoute(cells, start, exit, cols));
             return reduced ? 240 : 800;
