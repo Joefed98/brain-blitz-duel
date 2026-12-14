@@ -33,6 +33,21 @@ finish; `?t=<ms>` freezes a frame.
 - Shared kit: `assets/kit.css` and `assets/kit.js` (page loop, compare view, finishes, bursts, juice words, the RUN
   BANKED band).
 
+## Round 4 changes (Joe's notes on round 3)
+
+| Game | Round 4 |
+| --- | --- |
+| Hover | Signed off as round 3, unchanged |
+| Breaker | Today's trapezium paddle (angled ends, the same 84 px), lit and 3D in round 1's colours; gold bricks keep today's twinkling corner pieces |
+| Pinball | The spinner at today's place: the left orbit lane, level with JACKPOT |
+| Blockzone | Today's 3D gridded bricks and colours, unchanged (`drawBfSquare`, `BF_COLOURS`); the rest as round 3 |
+| Rally | The far corners as target pads (pulsing frame, stripes, a +3 CORNER plate) that light gold with rings on a hit; the play frame shows a corner shot scoring |
+| Tempo | Signed off as round 3, unchanged |
+| Meteor | Today's proportions against the cell: head 0.9, stars 0.8, wormholes 0.76, rocks one cell (or 2 × 2); the gold star a little bigger at 1.25 |
+| Spacewalk | The play frame rides a freighter: the astronaut stands on its roof, carried sideways, boots lit, with speed streaks |
+| Wavefront | The magenta planet removed; deep space, nebula and star layers kept |
+| Fission | TAP TO FIRE moved under the chamber floor, off the play area; the play frame's miss beam runs clear to the ceiling with a bigger red x |
+
 ## Round 3 changes (Joe's notes on round 2)
 
 | Game | Round 3 |

@@ -67,8 +67,12 @@
 
   Retro.page({
     id: "meteor", name: "Meteor", roundS: 60, cycle: CYCLE, restT: 3300,
-    lede: "Round 3: back to today’s Meteor, upgraded. The whole board is on screen again (no zoom), 15 columns across the width and as many rows as the phone holds, down to its foot. Today’s purple-to-teal field, grid, girder speed lanes, dotted wormholes, round comet segments and scanlines, in pixel art, lit a little. From round 2 it keeps the gold stars, the comet’s colours and the rocks, drawn in pixels.",
+    lede: "Round 4: round 3’s look with today’s proportions. Every object sits on the grid at today’s size against its cell (the gold star a little bigger, as agreed); nothing is oversized. Round 3: back to today’s Meteor, upgraded. The whole board is on screen again (no zoom), 15 columns across the width and as many rows as the phone holds, down to its foot. Today’s purple-to-teal field, grid, girder speed lanes, dotted wormholes, round comet segments and scanlines, in pixel art, lit a little. From round 2 it keeps the gold stars, the comet’s colours and the rocks, drawn in pixels.",
     notes: [
+      { h: "Round 4 (Joe’s notes on round 3)", items: [
+        "Today’s proportions against the cell: the comet’s head 0.9 of a cell with its glow to 1.25 cells, segments tapering from 0.9 to 0.5 of a cell, plain stars 0.8, wormholes a cell across, rocks one cell or a 2 × 2 boulder filling its block, the rock warning ring 1.6 cells.",
+        "Only the gold star is bigger than today: 1.25 cells with its timer ring at 1.6 (round 3: 1.9 and 2.3) and a smaller ×2.",
+        "Everything else as round 3."] },
       { h: "Round 3 (Joe’s notes on round 2)", items: [
         "Not zoomed: the whole board is visible, as today; the camera, the edge arrow and the nebula layer are gone.",
         "Pixel art and the retro feel back: today’s field colours, one-pixel grid, girder lanes, dotted wormholes, round tail segments and scanlines.",
@@ -80,7 +84,7 @@
         "The board fills the screen: 15 columns across the whole width (cells 26 px on 390, 25 on 375) and rows down to the foot, so there is no empty band under it.",
         "The comet: a white-hot pixel head with a glow and round segments cooling from gold to violet, embers shed along the tail.",
         "Plain stars: cyan pixel stars with a soft glow. Rocks land after a red dashed pixel ring."] },
-      { h: "Art standard", items: ["The head is about a cell and its glow 2 cells (13 % of the width with the glow); the gold star 1.9 cells with its ring 2.3."] },
+      { h: "Art standard", items: ["The head is 0.9 of a cell and its glow 2.5 cells (17 % of the width with the glow, as today’s ratio on a 15-column board); the gold star 1.25 cells with its ring 1.6."] },
       { kind: "stamp", h: "Stamps", items: ["Display only: the art observes the sim; the field, steps and rules are unchanged. The board’s rows follow the phone’s height on this page only to show the fill; the game keeps its world and scales it to fit (no stamp)."] },
     ],
     finish: {
@@ -107,7 +111,7 @@
           S.hide = t > hitT;
           S.extra = (c, cs2, X, Y) => {
             const rx = X(rk[0]), ry = Y(rk[1]);
-            rock(c, rx, ry, cs2 * 0.8, 6);
+            rock(c, rx, ry, cs2 * 0.5, 6);
             if (t > hitT) {
               const age = t - hitT;
               for (let i = 0; i < 8; i++) { const [sx, sy] = posAt(S.f - 0.6 - i * 0.9); const r2 = rng(i + 4), a = r2() * Math.PI * 2, sp = cs2 * (1 + r2() * 2), k = age / 1000; c.globalAlpha = clamp(1 - age / 1800, 0, 1); glow(c, TAIL[i], 8); pix(c, X(sx) + Math.cos(a) * sp * k, Y(sy) + Math.sin(a) * sp * k + cs2 * 3 * k * k, cs2 * (0.42 - i * 0.03), 2, (nx, ny) => Math.hypot(nx, ny) <= 1 ? TAIL[i] : null); noGlow(c); }
@@ -164,7 +168,7 @@
       // wormholes: today's dotted pixel rings, teal and magenta, turning
       for (const [wx, wy, col] of [[8, Math.round(rows * 0.78), "#3DFFE0"], [2, Math.round(rows * 0.36), "#FF4FD8"], [9, Math.round(rows * 0.2), "#3DFFE0"]]) {
         const cx = X(wx), cy = Y(wy);
-        ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.42, 0, 7); ctx.fill();
+        ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.38, 0, 7); ctx.fill();
         for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2 + t / 700; ctx.globalAlpha = 0.45 + 0.55 * ((k % 3) === 0 ? 1 : 0.5); ctx.fillStyle = col; ctx.fillRect(Math.round(cx + Math.cos(a) * cs * 0.48) - 1, Math.round(cy + Math.sin(a) * cs * 0.48) - 1, 3, 3); }
         ctx.globalAlpha = 1;
       }
@@ -172,33 +176,34 @@
       { const cx = X(7), cy = Y(Math.round(rows * 0.64)), pr = 0.4 + 0.6 * Retro.pulse(t, 300);
         ctx.fillStyle = `rgba(255,59,92,${0.12 + 0.2 * pr})`; ctx.beginPath(); ctx.arc(cx, cy, cs * 0.75, 0, 7); ctx.fill();
         for (let k = 0; k < 16; k++) if (k % 2 === 0) { const a = (k / 16) * Math.PI * 2; ctx.fillStyle = "#FF3B5C"; ctx.fillRect(Math.round(cx + Math.cos(a) * cs * 0.8) - 2, Math.round(cy + Math.sin(a) * cs * 0.8) - 2, 4, 4); } }
-      // landed rocks: round 2's rocks, in pixels, 1.4 to 2 cells across
-      for (const [rx, ry, rr2, sd] of [[8, Math.round(rows * 0.3), 0.85, 1], [1, Math.round(rows * 0.5) - 1, 0.7, 2], [12, Math.round(rows * 0.82), 0.95, 3], [6, 1, 0.55, 4]]) rock(ctx, X(rx), Y(ry), cs * rr2, sd);
+      // landed rocks: round 2's rocks, in pixels, at today's sizes on the grid (round 4): a 2 × 2 boulder filling its
+      // block (centred on the block's middle corner), the rest one cell each, as today's rocks fill their squares
+      for (const [rx, ry, rr2, sd] of [[8.5, Math.round(rows * 0.3) + 0.5, 1, 1], [1, Math.round(rows * 0.5) - 1, 0.5, 2], [12.5, Math.round(rows * 0.82) + 0.5, 1, 3], [6, 1, 0.5, 4], [3, Math.round(rows * 0.9), 0.5, 5]]) rock(ctx, X(rx), Y(ry), cs * rr2, sd);
       // plain stars: round 2's cyan stars, in pixels, with a soft glow
       for (const i of STARS) {
         if (i >= path.length || headIdx(t) >= i) continue;
         const [sx, sy] = path[i], cx = X(sx), cy = Y(sy);
-        const h = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 0.8); h.addColorStop(0, "rgba(124,244,255,0.35)"); h.addColorStop(1, "rgba(124,244,255,0)"); ctx.fillStyle = h; ctx.fillRect(cx - cs, cy - cs, cs * 2, cs * 2);
-        pix(ctx, cx, cy, cs * 0.5, 2, (nx, ny) => inStar(nx, ny, 0.95) ? (inStar(nx, ny, 0.5) ? "#FFFFFF" : "#7CF4FF") : null);
+        const h = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 0.65); h.addColorStop(0, "rgba(124,244,255,0.35)"); h.addColorStop(1, "rgba(124,244,255,0)"); ctx.fillStyle = h; ctx.fillRect(cx - cs, cy - cs, cs * 2, cs * 2);
+        pix(ctx, cx, cy, cs * 0.42, 2, (nx, ny) => inStar(nx, ny, 0.95) ? (inStar(nx, ny, 0.5) ? "#FFFFFF" : "#7CF4FF") : null);
       }
-      // the gold star: bigger (1.6 cells), gold, pulsing, ringed by its worth running down, ×2 beside it, in pixels
+      // the gold star: a little bigger than a plain star (1.25 cells; round 3 drew it 1.9), gold, pulsing, ringed by its worth running down, ×2 beside it, in pixels
       if (headIdx(t) < GOLD) {
         const [gx, gy] = path[GOLD], cx = X(gx), cy = Y(gy);
         const life = clamp(1 - (t - GOLD_SPAWN) / GOLD_LIFE, 0, 1), p = 1 + 0.12 * Math.sin(t / 130);
-        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 1.5); halo.addColorStop(0, "rgba(255,212,90,0.5)"); halo.addColorStop(1, "rgba(255,212,90,0)");
-        ctx.fillStyle = halo; ctx.fillRect(cx - cs * 1.6, cy - cs * 1.6, cs * 3.2, cs * 3.2);
-        const R1 = cs * 1.15;
-        for (let k = 0; k < 28; k++) { const a = -Math.PI / 2 + (k / 28) * Math.PI * 2; ctx.fillStyle = k / 28 < life ? "#FFD45A" : "rgba(255,212,90,0.22)"; ctx.fillRect(Math.round(cx + Math.cos(a) * R1) - 2, Math.round(cy + Math.sin(a) * R1) - 2, 4, 4); }
-        glow(ctx, "#FFD45A", 16);
-        pix(ctx, cx, cy, cs * 0.95 * p, 3, (nx, ny) => inStar(nx, ny, 1) ? (inStar(nx + 0.12, ny + 0.12, 0.45) ? "#FFF6CF" : ny < -0.1 || nx < -0.2 ? "#FFE27A" : "#F2B530") : null);
+        const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, cs * 1.05); halo.addColorStop(0, "rgba(255,212,90,0.5)"); halo.addColorStop(1, "rgba(255,212,90,0)");
+        ctx.fillStyle = halo; ctx.fillRect(cx - cs * 1.1, cy - cs * 1.1, cs * 2.2, cs * 2.2);
+        const R1 = cs * 0.78;
+        for (let k = 0; k < 22; k++) { const a = -Math.PI / 2 + (k / 22) * Math.PI * 2; ctx.fillStyle = k / 22 < life ? "#FFD45A" : "rgba(255,212,90,0.22)"; ctx.fillRect(Math.round(cx + Math.cos(a) * R1) - 1, Math.round(cy + Math.sin(a) * R1) - 1, 3, 3); }
+        glow(ctx, "#FFD45A", 12);
+        pix(ctx, cx, cy, cs * 0.62 * p, 2, (nx, ny) => inStar(nx, ny, 1) ? (inStar(nx + 0.12, ny + 0.12, 0.45) ? "#FFF6CF" : ny < -0.1 || nx < -0.2 ? "#FFE27A" : "#F2B530") : null);
         noGlow(ctx);
-        ptext(ctx, "×2", cx + R1 + 4, cy - R1 + 2, 12, "#FFD45A", "left", 8, "#05060C");
+        ptext(ctx, "×2", cx + R1 + 3, cy - R1 + 1, 10, "#FFD45A", "left", 8, "#05060C");
       }
       if (S && S.extra) S.extra(ctx, cs, X, Y);
       // the comet: today's round segments, in round 2's tail colours (gold cooling to violet), then a white-gold head
       if (!(S && S.hide)) {
         for (let i = LEN - 1; i >= 1; i--) {
-          const [ax, ay] = posAt(f - i), r = cs * (0.44 - i * 0.018);
+          const [ax, ay] = posAt(f - i), r = cs * (0.44 - (i - 1) * 0.021);
           ctx.globalAlpha = 1 - i * 0.045;
           glow(ctx, TAIL[i], 10);
           pix(ctx, X(ax), Y(ay), r, 2, (nx, ny) => { const d = Math.hypot(nx, ny); return d > 1 ? null : d < 0.45 && nx < 0.1 && ny < 0.1 ? "rgba(255,255,255,0.55)" : TAIL[i]; });
@@ -207,8 +212,8 @@
         { const er = rng(Math.floor(f)); for (let i = 0; i < 12; i++) { const [sx, sy] = posAt(f - 1 - er() * (LEN - 2)); const k = ((t / 600) + er()) % 1; ctx.globalAlpha = 1 - k; ctx.fillStyle = er() > 0.5 ? "#FFE48A" : "#FF9A3D"; ctx.fillRect(Math.round(X(sx) + (er() - 0.5) * cs * 1.4 * k), Math.round(Y(sy) + (er() - 0.5) * cs * 1.4 * k), 2, 2); } ctx.globalAlpha = 1; }
         const HX = X(hx), HY = Y(hy);
         const hg = ctx.createRadialGradient(HX, HY, 0, HX, HY, cs * 1.1); hg.addColorStop(0, "rgba(255,228,138,0.6)"); hg.addColorStop(1, "rgba(255,228,138,0)"); ctx.fillStyle = hg; ctx.fillRect(HX - cs * 1.2, HY - cs * 1.2, cs * 2.4, cs * 2.4);
-        glow(ctx, "#FFE48A", 18);
-        pix(ctx, HX, HY, cs * 0.55, 2, (nx, ny) => { const d = Math.hypot(nx, ny); return d > 1 ? null : d < 0.5 ? "#FFFFFF" : d < 0.8 ? "#FFF1B8" : "#FFC93D"; });
+        glow(ctx, "#FFE48A", 14);
+        pix(ctx, HX, HY, cs * 0.46, 2, (nx, ny) => { const d = Math.hypot(nx, ny); return d > 1 ? null : d < 0.5 ? "#FFFFFF" : d < 0.8 ? "#FFF1B8" : "#FFC93D"; });
         noGlow(ctx);
       }
       // eats

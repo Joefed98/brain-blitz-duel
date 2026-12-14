@@ -24,7 +24,7 @@
     { k: "t", v: -140, len: 76, gap: 200, col: "#5AA8F0" },
   ];
   // The walk: a hop (180 ms) to each row at these times (ms), from x = 195.
-  const HOPS = [300, 800, 1300, 1800, 2300, 3700, 4400, 5100, 5800, 6400, 7000, 7600, 8150]; // rides row 5's freighter from 2.5 s to 3.7 s
+  const HOPS = [300, 650, 1000, 1350, 1700, 2050, 2400, 2900, 4300, 5300, 6300, 7200, 8150]; // round 4: rides row 8's freighter (the top one, under the rest band) from 3.1 s to 4.3 s, standing on its roof
   const CYCLE = 9800, DOCK_AT = 8150 + 180;
   // where the astronaut is: integrate the rides between hops
   const track = [];
@@ -123,12 +123,15 @@
 
   Retro.page({
     id: "spacewalk", name: "Spacewalk", roundS: 60, cycle: CYCLE, restT: 3300,
-    lede: "Round 3: closer to today’s Spacewalk. Today’s pixel ships, container freighters, magenta rest bands, station deck and scanlines, drawn on today’s 3 px pixel grid and lit a little. The astronaut is redrawn so it reads at once (helmet and gold visor, backpack, arms, legs), and this frame shows it riding a freighter. Agreed: the freighters are rides and each crossing’s time pays a bonus. From round 1: the docking squares at the top, a skill layer: land in one to score the crossing.",
+    lede: "Round 4: the astronaut really rides: it stands on the top freighter’s roof, boots locked on with cyan pads, and is carried sideways with it. Round 3: closer to today’s Spacewalk. Today’s pixel ships, container freighters, magenta rest bands, station deck and scanlines, drawn on today’s 3 px pixel grid and lit a little. The astronaut is redrawn so it reads at once (helmet and gold visor, backpack, arms, legs), and this frame shows it riding a freighter. Agreed: the freighters are rides and each crossing’s time pays a bonus. From round 1: the docking squares at the top, a skill layer: land in one to score the crossing.",
     notes: [
+      { h: "Round 4 (Joe’s notes on round 3)", items: [
+        "Riding, clearly: the astronaut stands on the freighter’s roof (boots on its deck, cyan magnetic-boot pads lit under them, a shadow on the containers) and is carried sideways with it; speed streaks trail off its back and chevrons run along the freighter its way. Round 3 drew it over the containers’ middle, so it read as floating.",
+        "The long ride is now on the top freighter lane, under the rest band, so the astronaut stands clear of the lane above; the walk’s other hops are a little quicker. Everything else as round 3."] },
       { h: "Round 3 (Joe’s notes on round 2)", items: [
         "Closer to today: the ships are today’s square pixel sprites again (segments, cockpit, exhaust nubs), not round 2’s glossy capsules; the freighters are square pixel containers; scanlines are back.",
         "The astronaut redrawn (it read as a rocket or a zombie): a round white helmet with a gold visor and its glint, a grey backpack behind the shoulders, a chest panel with three lights, arms with grey gloves, two legs and boots, a dark outline. 13 × 16 sprite pixels at 3 px: 39 × 48 px, 10 % of the width.",
-        "The play frame shows the astronaut riding a freighter: it stands on the roof and is carried sideways, speed streaks trailing off its back.",
+        "The play frame shows the astronaut riding a freighter (round 4 makes it clear, below).",
         "TIME shows a real time: the round’s clock in m:ss, counting down with the bar (0:33 here). The crossing’s own time pays at the dock as FAST +n."] },
       { h: "Kept from today", items: ["The space backdrop with its purple nebula and ringed planet, the pixel ships, the container freighters with their white cab, the magenta-edged rest bands, the tiled station deck, the white astronaut, the pixel-font HUD."] },
       { h: "Agreed changes", items: [
@@ -242,15 +245,27 @@
       const ay = (() => { const r0 = Math.floor(a.row), k = a.row - r0; return lerp(rowY(r0), rowY(Math.min(ROWS + 1, r0 + 1)), k); })();
       if (S && S.extra) S.extra(ctx, rowY, laneH);
       if (S && S.ast) { const q = S.ast; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.scale(q.sc, q.sc); ctx.globalAlpha = q.a; astronaut(ctx, 0, 0, 0); ctx.restore(); ctx.globalAlpha = 1; }
-      else {
-        const L = LANES[Math.round(a.row)], riding = a.hop === 0 && L && L.k === "r";
-        if (riding && !docked) { // riding: the freighter carries you, so speed streaks trail off the astronaut's back
+      // Round 4: riding means standing on the freighter's roof, boots on its deck, carried sideways with it (round 3
+      // drew the astronaut over the containers' middle, so it read as floating). Easing on over the hop's last 60 %.
+      let standY = ay;
+      if (!(S && S.ast)) {
+        const r0 = Math.round(a.row), L = LANES[r0], onFreighter = L && L.k === "r" && !docked;
+        const bh = Math.round((laneH * 0.7) / P) * P, roof = rowY(r0) - bh / 2;
+        const k = onFreighter ? (a.hop === 0 ? 1 : clamp((a.row - (r0 - 1)) / 0.4 - 1.5, 0, 1)) : 0;
+        standY = lerp(ay, roof + P - 8 * P, k);
+        if (onFreighter && a.hop === 0) {
           const dir = Math.sign(L.v), bx = clamp(a.x, 22, WW - 22);
-          for (let i = 0; i < 4; i++) { const k = ((t / 260 + i * 0.25) % 1); ctx.globalAlpha = 1 - k; px(ctx, bx - dir * (24 + k * 26) - (dir < 0 ? 0 : 12), ay - 14 + i * 8, 12, 2, "#BFFBFF"); }
+          // its shadow on the roof and the magnetic boots' lock: two cyan pads glowing under the boots
+          ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(Math.round(bx - 5 * P), Math.round(roof + 2 * P), 10 * P, 2 * P);
+          glow(ctx, "#36E2F5", 10); px(ctx, bx - 5 * P, roof + P, 4 * P, P, "#7CF4FF"); px(ctx, bx + P, roof + P, 4 * P, P, "#7CF4FF"); noGlow(ctx);
+          // speed streaks off the astronaut's back, and the freighter's direction under its feet
+          for (let i = 0; i < 4; i++) { const q = ((t / 260 + i * 0.25) % 1); ctx.globalAlpha = 1 - q; px(ctx, bx - dir * (24 + q * 26) - (dir < 0 ? 0 : 12), standY - 16 + i * 8, 12, 2, "#BFFBFF"); }
+          ctx.globalAlpha = 1;
+          for (let i = 0; i < 3; i++) { const q = ((t / 300 + i / 3) % 1); ctx.globalAlpha = 0.9 * (1 - q); ptext(ctx, dir < 0 ? "<" : ">", bx + dir * (30 + q * 30), roof + bh / 2 + 1, 10, "#BFFBFF", "center", 0); }
           ctx.globalAlpha = 1;
         }
       }
-      if (!(S && S.ast) && (!docked || (t - DOCK_AT) < 1400 || (S && S.keep))) astronaut(ctx, docked ? bayX(inBay) + BAY_W / 2 : clamp(a.x, 22, WW - 22), docked ? dockY + dockH / 2 - 30 : ay, a.hop);
+      if (!(S && S.ast) && (!docked || (t - DOCK_AT) < 1400 || (S && S.keep))) astronaut(ctx, docked ? bayX(inBay) + BAY_W / 2 : clamp(a.x, 22, WW - 22), docked ? dockY + dockH / 2 - 30 : standY, a.hop);
       ctx.restore();
       // the retro screen: faint scanlines, as today
       ctx.fillStyle = "rgba(0,0,0,0.14)"; for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
