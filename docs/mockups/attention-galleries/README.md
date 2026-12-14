@@ -1,5 +1,9 @@
 # Attention galleries (mockups only)
 
+**Signed off by Joe, 14 Dec 2026.** Final: Double Take, Labyrinth (option B gates as drawn), Bomb Defusal (bigger clue
+cards and the How to play key) and Three Cups as in round 3; Matchmaker (card back A) and Common Ground as in round 2.
+This folder is the build reference.
+
 Design mockups for six Attention games, drawn to Joe's rules: the board centred between the header and the controls and
 growing with the level, one big live figure in the same place on every game (the band under the header), an in-world
 win and loss for each, no text cut with "…", and lit, layered art. Nothing under `src/` or `supabase/` changes.
