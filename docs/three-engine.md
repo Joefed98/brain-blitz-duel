@@ -147,8 +147,8 @@ Round 3 (Joe, 14 Dec 2026: "still reads as shaded 2D, not a 3D table"):
 - **The rim** is a raised brass ring (a lathe per maze, `rimGeometry`): 8 px proud of the face, 10 px wide, a rounded
   flat top carrying the 48 dial notches, and its side running down the board's 9 px thickness.
 - **The table** fills the bands above and below the disc: the 2D walnut table's painter, mirrored out to 3.2 worlds
-  across, sunk 44 px under the face, with the lamp's soft pool baked over it (a warm glow round the board falling off to
-  deep shade) and, on the full tier, the board's real shadow from the lamp (a shadow catcher; the light tier keeps a
+  across, sunk 44 px under the face, with the lamp's soft pool in its vertex colours (a warm glow round the board
+  falling off to deep shade; one layer, which software GL pays for per pixel) and, on the full tier, the board's real shadow from the lamp (a shadow catcher; the light tier keeps a
   soft blob).
 - **Wood**: today's 2D walnut image (`/strategy/tilt-disc.webp`) on the lit face, with a colour multiplier
   (`DISC_TINT`) that takes back the lamp's warm light, so the face reads the 2D colour: at the same spot of the same
