@@ -4,7 +4,7 @@
 //    assets/today/crowns-<level>-<WxH>.png;
 //  - checks every mockup state alone at both sizes: no console or page error, no request off the local server, no text
 //    under 10 px, nothing cut with "…", nothing past the screen's edge; the board centred between the info row and the
-//    controls (within 16 px) at every level, with its centre in the same place at every level (it grows up and down);
+//    controls (within 16 px) at every level, with its centre in the same place at every level (it grows up and down), and every level's board fills the width with 12 px side margins;
 //    every square at least 44 px (Expert's whole-board view is listed as a note: 10 columns can't be 44 px wide on
 //    these phones, which is what the close-up is for);
 //  - draws today | mockup pairs (2×) as screenshots/crowns-gallery/crowns-<state>-<WxH>.png and the contact sheet
@@ -89,6 +89,8 @@ const inspect = (st) => {
   const above = r.top - stage.top, below = stage.bottom - r.bottom;
   info.cell = +board.dataset.cellPx;
   info.centre = Math.round((r.top + r.bottom) / 2);
+  info.left = Math.round(r.left * 10) / 10;
+  info.right = Math.round((innerWidth - r.right) * 10) / 10;
   info.fill = `board ${Math.round(r.width)}×${Math.round(r.height)}, squares ${info.cell} px, ${Math.round(above)} above / ${Math.round(below)} below`;
   if (Math.abs(above - below) / 2 > 16) bad.push(`board not centred: ${Math.round(above)} px above, ${Math.round(below)} px below`);
   // every tap target (a square) at least 44 px, measured on screen
@@ -132,7 +134,8 @@ for (const [w, hh] of SIZES) {
   // the board grows up and down round one centre: the same centre at every level, Easy the smallest
   const cs = LEVELS.map((l) => centres[l].centre);
   if (Math.max(...cs) - Math.min(...cs) > 2) problems.push(`${w}x${hh}: the board's centre moves between levels (${cs.join(", ")})`);
-  if (!(centres.easy.cell * 5 < centres.normal.cell * 7 && centres.normal.cell * 7 < centres.hard.cell * 9)) problems.push(`${w}x${hh}: boards don't grow with the level`);
+  // every level fills the width with 12 px side margins (Joe, 14 Dec 2026)
+  for (const l of LEVELS) if (Math.abs(centres[l].left - 12) > 0.5 || Math.abs(centres[l].right - 12) > 0.5) problems.push(`${w}x${hh}: ${l}'s board isn't 12 px from each side (${centres[l].left} / ${centres[l].right})`);
   notes.push(`${w}x${hh}: close-up squares ${JSON.stringify(zoomCell)} px`);
 }
 if (!CHECK) {
@@ -141,9 +144,9 @@ if (!CHECK) {
   for (const e of errs) problems.push(`sheet: ${e}`);
   await sheet.locator(".sh").screenshot({ path: join(OUT, "crowns-gallery.png") });
   made.push("crowns-gallery.png");
-  // frame strips of the finish on the board (390×844): the win lights the crowns row by row; the loss shows the clash, then the solution faintly
+  // frame strips of the finish on the board (390×844): the win lights the crowns row by row, then every crown flashes gold and a glow sweeps across; the loss shows the clash, then the solution faintly
   const strip = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
-  for (const [st, times] of [["win", [0.2, 0.5, 0.8, 1.1, 1.4, 99]], ["loss", [0.1, 0.3, 0.6, 99]]]) {
+  for (const [st, times] of [["win", [0.4, 0.8, 1.2, 1.4, 1.7, 99]], ["loss", [0.1, 0.3, 0.6, 99]]]) {
     const shots = [];
     for (const tt of times) {
       const errs = await open(strip, `crowns.html?s=${st}&t=${tt}`);

@@ -71,9 +71,8 @@ Add `--check` to the last command to run its checks without drawing pictures.
   a win and red on a loss. No figure is shown twice: time left and points appear only in the finish strip.
 - **The board is centred.** It sits between the info row and the controls, and its centre is in the same place at every
   level.
-  - It grows up and down with the level. Squares are capped at 62 px on Easy (5×5, a 324 px board) and 48 px on Normal
-    (7×7, 350 px), so an Easy board is smaller but stays centred.
-  - Hard (9×9) and Expert (10×10) fill the width.
+  - Every level fills the width, 12 px from each side (Joe's review, 14 Dec 2026): a 351 px board at 375×667 and 366 px
+    at 390×844. Easy's squares are 68–71 px, Normal's 48–50, so there's no empty band at Easy or Normal.
   - Every row above and below the board is the same at every level.
 - **Regions are lit tiles**: a clear colour face, a ledge and a light across the top, in ten colours that are each clear
   on their own.
@@ -84,19 +83,23 @@ Add `--check` to the last command to run its checks without drawing pictures.
   - A mark is a small, faint ink ×, 20% of the square.
   - A tap cycles a square: empty → × → crown → empty. That is the first half's input, unchanged.
 - **Every tap target is 44 px or more**, with one exception. Nine or ten columns can't be 44 px wide on a 375 or 390 px
-  phone: Hard's squares on the whole board are 39–40 px and Expert's 35–36 px.
+  phone: Hard's squares on the whole board are 37–39 px and Expert's 34–35 px.
   - So Hard and Expert have a whole board | close-up switch: two 44 px buttons at the right of the figure row.
-  - The close-up shows a 6×6 window at 58–61 px a square. Its edges fade where the board runs on.
+  - The close-up shows a 6×6 window at 56–59 px a square. Its edges fade where the board runs on.
   - Easy, Normal and the controls are 44 px or more everywhere.
 - **The win plays on the board.** The light runs down the board row by row. As it reaches a row, that row's crowns
-  flare: a gold ring round the square, a halo, the crown swelling a little and the tiles warming. A "Solved" strip then
-  replaces the controls.
+  flare: a gold ring round the square, a halo and the crown swelling a little.
+  - Then the payoff, once the last row is lit: every crown flashes gold at once (a burst behind it, eight short rays, the
+    crown white-gold for an instant) and a band of gold light sweeps across the board, left to right, and is gone.
+  - The board keeps a gold rim from the flash on. Nothing is washed over the regions at any point, so the board ends
+    in its full colour, never paler.
+  - A "Solved" strip then replaces the controls.
 - **The loss plays on the board too.** At the buzzer, the clash shows first: the wrong crown turns red, with red rings
   and red links to every crown it touches. Then the solution's missing crowns appear faintly as dashed outlines. An "Out
   of time" strip replaces the controls.
 - **No banner is laid over play**, and no text is cut with "…". The shooter fails on text under 10 px, an ellipsis,
   text wider than its box, anything drawn past the screen's edge, an off-centre board, a board whose centre moves
-  between levels, and a tap target under 44 px (other than the whole-board squares above). It also fails if the figure
+  between levels, a board not 12 px from each side, and a tap target under 44 px (other than the whole-board squares above). It also fails if the figure
   runs under the close-up switch.
 
 ## For Joe
