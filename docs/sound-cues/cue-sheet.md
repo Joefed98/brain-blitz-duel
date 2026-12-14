@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 989 | 1026 |
+| game event | 37 | 0 | 992 | 1029 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1617 | 1821 |
+| **all** | 203 | 1 | 1620 | 1824 |
 
 ## Silent and placeholder cues
 
@@ -1899,6 +1899,9 @@ Grouped by game or screen.
 | `minesweeper.hit` | Minefield: A mine is hit (without its file: shared.celebrate.zap, as before) [batch6-sports-cards.md] |  | 0–5 | recorded sound | `minesweeper.hit` | 474 | game event | `minesweeper.hit` |
 | `minesweeper.clear` | Minefield: Every safe square open (without its file: shared.celebrate.chime, as before) [batch6-sports-cards.md] |  | 0–1 | recorded sound | `minesweeper.clear` | 998 | game event | `minesweeper.clear` |
 | `minesweeper.unflag` | Minefield: A flag is lifted [batch6-sports-cards.md] |  | 0–10 | recorded sound | `minesweeper.unflag` | 350 | game event | `minesweeper.unflag` |
+| `minesweeper.flagGold` | Minefield: on the win, each mine's flag turning gold, one after another (the rate rising a little each) [logic-redesign-minesweeper.md] |  | 5–40 (per move) | recorded sound | `minesweeper.flagGold` | 200 | game event | `minesweeper.flagGold` |
+| `minesweeper.minesShown` | Minefield: at the buzzer, the moment every mine starts to appear [logic-redesign-minesweeper.md] |  | 5–40 (per move) | recorded sound | `minesweeper.minesShown` | 200 | game event | `minesweeper.minesShown` |
+| `minesweeper.flagsJudged` | Minefield: at the buzzer, the flags judged (gold rings on mines, strikes on safe squares) [logic-redesign-minesweeper.md] |  | 5–40 (per move) | recorded sound | `minesweeper.flagsJudged` | 200 | game event | `minesweeper.flagsJudged` |
 | `minesweeper.cascadeTick` | Minefield: a cascade opens; up to 8 ticks, 45 ms apart, rising in pitch [minefield.md] |  | 5–40 (per move) | recorded sound | `minesweeper.cascadeTick` | 200 | game event | `minesweeper.cascadeTick` |
 | `minesweeper.defuse` | Minefield: each mine still hidden at the clear, one by one [minefield.md] |  | 0–1 | recorded sound | `minesweeper.defuse` | 1000 | success sting | `minesweeper.defuse` |
 | `minesweeper.tapNumber` | Minefield: a number tapped before its flags add up [minefield.md] |  | 5–40 (per move) | recorded sound | `minesweeper.tapNumber` | 80 | UI tap | `minesweeper.tapNumber` |
@@ -4407,6 +4410,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `minesweeper.defuse` | effects | `minesweeper.defuse` | 150 |
 | `minesweeper.tapNumber` | effects | `minesweeper.tapNumber` | 100 |
 | `minesweeper.unflag` | effects | `minesweeper.unflag` | 350 |
+| `minesweeper.flagGold` | effects | `minesweeper.flagGold` | 600 |
+| `minesweeper.minesShown` | effects | `minesweeper.minesShown` | 606 |
+| `minesweeper.flagsJudged` | effects | `minesweeper.flagsJudged` | 600 |
 | `mahjong.select` | effects | `mahjong.select` | 200 |
 | `mahjong.invalid` | effects | `mahjong.invalid` | 300 |
 | `freecell.pick` | effects | `freecell.pick` | 334 |

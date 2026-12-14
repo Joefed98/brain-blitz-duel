@@ -1588,6 +1588,11 @@ const ENTRIES = {
   "minesweeper.defuse": { channel: "effects", frequency: 0, ms: 150, url: null },
   "minesweeper.tapNumber": { channel: "effects", frequency: 0, ms: 100, url: null, gapMs: 60 },
   "minesweeper.unflag": { channel: "effects", frequency: 0, ms: 350, url: "/sounds/mines_unflag.mp3" },
+  // The Logic redesign (14 Dec 2026): the finish on the board. Stand-ins from the library until Joe's ElevenLabs files
+  // (docs/sound-cues/logic-redesign-minesweeper.md).
+  "minesweeper.flagGold": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.45 },
+  "minesweeper.minesShown": { channel: "effects", frequency: 0, ms: 606, url: "/sounds/checkout.thud.mp3", volume: 0.6 },
+  "minesweeper.flagsJudged": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.35, rate: 0.8 },
   "mahjong.select": { channel: "effects", frequency: 0, ms: 200, url: "/sounds/mahjong_select.mp3" },
   "mahjong.invalid": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/mahjong_invalid.mp3" },
   "freecell.pick": { channel: "effects", frequency: 0, ms: 334, url: "/sounds/cards_pick.mp3" },
