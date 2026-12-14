@@ -268,7 +268,18 @@ export function WordsmithPuzzle({
   });
 
   // The redesign (14 Dec 2026): the words found as the frame's one big figure.
-  const figureShown = useFrameFigure({ label: "Words", value: counted, ...(typeof puzzle.wordCount === "number" ? { of: puzzle.wordCount } : {}), unit: "words" });
+  // The figure row (Joe's Word gallery, round 3): words found of the board's words at the left; Recharge (Charge only)
+  // and Points as pills on the right, so the HUD row above the ring is gone while the frame shows it.
+  const figureShown = useFrameFigure({
+    layout: "row",
+    value: counted,
+    ...(typeof puzzle.wordCount === "number" ? { of: puzzle.wordCount } : {}),
+    unit: "words",
+    side: [
+      ...(charge ? [{ label: "Recharge", value: charge.recharged ? "used" : 1, tone: "gold" as const }] : []),
+      { label: "Points", value: points, tone: "gold" as const },
+    ],
+  });
   // The board's own finishes: a win lights the longest words' discs one word at a time; at the buzzer the discs still
   // holding charge (what was left to spend) are marked. Display only.
   const discsOf = (word: string) => {
@@ -306,8 +317,8 @@ export function WordsmithPuzzle({
       : [{ id: "hint", label: "Tap tiles to build a word" }];
 
   return (
-    <div data-stage-column="2" data-word-polish="wordsmith" className="flex min-h-0 flex-1 flex-col gap-2">
-      <div className="relative flex items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
+    <div data-stage-column="2" data-word-polish="wordsmith" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-2">
+      <div data-ws-hud="" className="relative flex items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
         <span>
           points <span className="text-primary">{points}</span>
           {charge ? (
@@ -356,7 +367,7 @@ export function WordsmithPuzzle({
       </div>
 
       <div data-game-arena="word" data-word-first="" className="relative flex min-h-0 flex-1 flex-col items-center">
-        {pangramRule ? (
+        {pangramRule && !figureShown ? (
           // Its own reserved row above the ring (3 Nov 2026: laid over the corner it overlapped the plate), the same
           // fixed size open or found, so nothing moves when it lights.
           <div data-pangram-badge={pangramFound ? "found" : "open"} aria-label={pangramFound ? `Pangram found, plus ${WORDSMITH_V3_PANGRAM_BONUS}` : `Pangram: the word using every tile adds ${WORDSMITH_V3_PANGRAM_BONUS}`}
@@ -380,9 +391,9 @@ export function WordsmithPuzzle({
       </div>
       <div key={shake} ref={wordBoxRef} aria-live="polite" aria-label="Current word" data-bw-well={word ? undefined : ""}
         data-game-controls="input" data-word-controls-first="" className={`flex h-11 shrink-0 items-center justify-center rounded-lg border bg-card px-2 text-center font-mono text-xl uppercase text-foreground ${message ? "border-warn animate-shake" : "border-border"}`}>
-        {word || " "}
+        {figureShown && message ? <span data-ws-message="" className="text-warn">{message}</span> : word || " "}
       </div>
-      {message ? (
+      {figureShown ? null : message ? (
         <FitText as="p" data-game-controls="status" data-live-summary="wordsmith" className="h-6 shrink-0 text-center font-mono text-xs leading-6 text-warn">{message}</FitText>
       ) : (
         <div data-game-controls="status" data-live-summary="wordsmith" className="h-6 shrink-0">

@@ -24,14 +24,14 @@
 [data-word-polish="wordsmith"] [data-pangram-badge="found"] { box-shadow: 0 2px 4px rgb(0 0 0 / 0.4); background: var(--jz-gold); color: var(--jz-on-gold); }
 
 /*
- * The Word redesign's Charge (14 Dec 2026, wordsmithRev 7): three pips just outside each outer disc (lit gold while the
+ * The Word redesign's Charge (14 Dec 2026, wordsmithRev 7): three pips inside each outer disc, towards the centre (lit gold while the
  * charge is there), ∞ under the sapphire centre, and a spent disc dark. Display only: the server replays the charges.
  */
 [data-word-polish="wordsmith"] .wordsmith-ring-pips {
   position: absolute;
   z-index: 3;
   display: flex;
-  gap: 3px;
+  gap: 4px;
   transform: translate(-50%, -50%);
   pointer-events: none;
   color: var(--jz-text-2);
@@ -42,8 +42,8 @@
 }
 [data-word-polish="wordsmith"] .wordsmith-ring-pips i {
   display: block;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--jz-text-3) 45%, transparent);
   transition: background-color var(--jz-fast) ease;
@@ -54,3 +54,35 @@
 @media (prefers-reduced-motion: reduce) {
   [data-word-polish="wordsmith"] .wordsmith-ring-pips i { transition: none; }
 }
+
+/*
+ * The figure row (Joe's Word gallery, round 3, 14 Dec 2026): while the frame shows words, Recharge and Points, the HUD
+ * row above the ring keeps only the accepted word's float; the word box and the buttons are the gallery's 52 px pieces,
+ * a refused word's message shown in the box itself. Display only.
+ */
+[data-word-polish="wordsmith"][data-ws-row] [data-ws-hud] { height: 0; }
+[data-word-polish="wordsmith"][data-ws-row] [data-ws-hud] > :not(.word-moment-float) { display: none; }
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="input"] {
+  height: 52px;
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--jz-text) 12%, transparent);
+  background: var(--jz-bg);
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: 0.12em;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-ws-message] {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] {
+  grid-template-columns: 52px 1fr 1fr;
+  gap: 10px;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] > * {
+  height: 52px;
+  font-size: 17px;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] > :first-child { width: 52px; }
