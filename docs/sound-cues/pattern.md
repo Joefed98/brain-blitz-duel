@@ -102,6 +102,11 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `flow.connect` | A pair is joined and a pulse runs along it (not on the solving join; the only sound for a join since the Pattern overhaul) | 460 ms |
 | `flow.nearMiss` | The board first reaches one pair short, or every pair joined with squares still empty (a soft hint) | 600 ms |
 | `flow.solve` | Each path pulses end to end in its colour, then the board glows | 1,150 ms |
+| `flow.bridge` | flowRev 4: a line steps onto a bridge's deck (stand-in `maze.step`) | 40 ms |
+| `flow.oneway` | flowRev 4: a line passes a one-way square the way it points, and the plate lights (stand-in `checkout.tick`) | 90 ms |
+| `flow.undo` | flowRev 4: Undo takes the last line back (stand-in `blockparty.undo`) | 170 ms |
+| `flow.reset` | flowRev 4: Reset clears every line (stand-in `moment.undo.swipe`) | 320 ms |
+| `flow.lossEnds` | flowRev 4, the buzzer: the open ends of the lines not joined pulse red (stand-in `maze.deadEnd`) | 440 ms |
 
 ## Pipeline (`pipes`)
 

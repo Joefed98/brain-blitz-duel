@@ -4,7 +4,7 @@ import { openBandsLine } from "./puzzleBandsText";
 import { logicStandardHelp } from "./standard/logicText";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
-import { flowCutsDealt } from "./flow";
+import { flowCutsDealt, flowSquaresDealt } from "./flow";
 import { wordSearchBonusHelp } from "./wordSearchText";
 import { letterWheelJarHelp } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchHelp, strikeoutDepthHelp } from "./depth/stretchShapes";
@@ -727,7 +727,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Join every colour pair and fill every square.",
       // The Pattern overhaul (flowRev 3, flow.ts flowCutsLines): drawing over a line cuts it back; a tap on a dot
       // leaves its line alone.
-      how: flowCutsDealt()
+      how: flowSquaresDealt()
+        ? [
+            // The Pattern redesign (flowRev 4, flow.ts flowSquares): bridges and one-way squares from Normal up.
+            { action: "Drag from a dot", detail: "to its partner; draw over a line to cut it back." },
+            { action: "Fill every square", detail: "with a path; walls block." },
+            { action: "A bridge", detail: "takes two lines straight over: one across, one up and down." },
+            { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." },
+            { action: "Drag from a loose end", detail: "to carry on (a tap leaves it as it is); Undo takes the last line back, Reset clears the board.", helpOnly: true },
+            { action: "Each bead", detail: "has its own symbol, so close colours are easy to tell apart.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 6 × 6 with 5 or 6 pairs and no bridges or arrows; Normal 9 × 9 with a bridge and two one-way squares; Hard 9 × 11 and Expert 9 × 13 (70 seconds), each with two bridges and two one-way squares.", helpOnly: true },
+          ]
+        : flowCutsDealt()
         ? [
             { action: "Drag from a dot", detail: "to its partner." },
             { action: "Draw over a line", detail: "to cut it back; walls block." },

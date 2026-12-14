@@ -4,7 +4,7 @@
  * draft answer or the submission. Every tube runs through measured cell
  * centres, so it stays inside the cells the grader counts.
  */
-import { useEffect, useId, useLayoutEffect, useRef, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 
 import { gameFx, gameFxVariant } from "@/lib/fx/kit";
 
@@ -177,9 +177,15 @@ export function FlowTubes({
   live = false,
   solved = false,
   solveFx = false,
+  under,
+  between,
 }: {
   tubes: FlowTube[];
   width: number;
+  /** flowRev 4: the tubes drawn under the bridge decks (each crosses a bridge up and down). */
+  under?: ReadonlySet<number> | undefined;
+  /** flowRev 4: drawn between the tubes under and the rest (the bridge decks). */
+  between?: ReactNode | undefined;
   live?: boolean;
   /** Every pair joined and every square filled (the solving join plays the solve, not a join light). */
   solved?: boolean;
@@ -202,9 +208,11 @@ export function FlowTubes({
       </defs>
       <g ref={ghosts} data-flow-ghosts="" />
       <g ref={root}>
-        {tubes.map((tube, index) => {
+        {(under ? [...tubes.keys()].sort((x, y) => Number(!under.has(x)) - Number(!under.has(y))) : [...tubes.keys()]).flatMap((index, k, order) => {
+          const tube = tubes[index]!;
+          const deck = under && between && k === order.findIndex((i) => !under.has(i)) ? [<g key="decks" data-flow-decks="">{between}</g>] : [];
           const n = tube.points.length;
-          if (n < 2) return null;
+          if (n < 2) return deck;
           const layers = tubeLayers(tube.colour, width, tube.joined);
           const bodyD = n > 2 ? pathData(tube.points.slice(0, n - 1)) : null;
           const p = tube.points[n - 2]!;
@@ -215,7 +223,8 @@ export function FlowTubes({
           const clipShift = `${uid}-s${index}`;
           const shift = 0;
           const body = tubeBody(tube.colour);
-          return (
+          return [
+            ...deck,
             <g key={index} className="flow-tube" data-flow-tube={index}>
               <defs>
                 <clipPath id={clip}>
@@ -249,9 +258,10 @@ export function FlowTubes({
                   </g>
                 </g>
               ) : null}
-            </g>
-          );
+            </g>,
+          ];
         })}
+        {under && between && [...tubes.keys()].every((i) => under.has(i)) ? <g data-flow-decks="">{between}</g> : null}
       </g>
       <g ref={fxTop} data-flow-fx="" />
     </g>

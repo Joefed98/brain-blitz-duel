@@ -38,8 +38,44 @@ fixThemeClock();
 const { chromium } = await import("playwright");
 const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
 
+/**
+ * The deal drawn: seed 41 at the level. Chroma Lines' Normal is drawn by the bank seed too (its live deal, flowRev 4,
+ * comes from the bank; without one a check-only fallback board is generated), added 14 Dec 2026 for the redesign.
+ */
+function dealFor(game: string, level: string) {
+  const bank = game === "flow" && level === "normal" ? { bankSeed: 41 } : {};
+  return withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never, ...bank } as never));
+}
+
+/**
+ * Chroma Lines (14 Dec 2026): its finishes need lines on the board, so the win frame draws every solution line with the
+ * pointer first (the last one a square short) and the loss frame every other line (its own win and loss then play on them).
+ */
+async function drawFlowLines(page: Page, level: string, every: number): Promise<void> {
+  const full = dealFor("flow", level) as { solution?: number[][] };
+  const lines = (full.solution ?? []).filter((_, i) => i % every === 0);
+  // The last line stops one square short, so the board isn't really solved (the round stays on screen for the frame).
+  if (lines.length) lines[lines.length - 1] = lines[lines.length - 1]!.slice(0, -1);
+  for (const path of lines) {
+    const at = async (cell: number) => {
+      const box = await page.locator(`[data-flow-cell="${cell}"]`).first().boundingBox();
+      return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
+    };
+    const first = await at(path[0]!);
+    if (!first) return;
+    await page.mouse.move(first.x, first.y);
+    await page.mouse.down();
+    for (const cell of path.slice(1)) {
+      const p = await at(cell);
+      if (p) await page.mouse.move(p.x, p.y, { steps: 3 });
+    }
+    await page.mouse.up();
+  }
+  await page.waitForTimeout(300);
+}
+
 async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void> }> {
-  const pub = splitPuzzle(withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never }))).pub;
+  const pub = splitPuzzle(dealFor(game, level)).pub;
   const { context, page } = await openThemeScreen(
     browser,
     server.origin,
@@ -98,6 +134,7 @@ for (const game of GAMES) {
   ] as const) {
     try {
       const { page, close } = await open(game, "normal", w, h);
+      if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", kind === "win" ? 1 : 2);
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;

@@ -28,7 +28,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   lightsout: {"goal":"Turn every light off.","how":["Tap a light to flip it and its neighbours.","Plan each press: nearby lights change too.","Par: all off in the fewest presses scores a bonus."]},
   pipes: {"goal":"Connect every pipe to the source.","how":["Tap a tile to turn it clockwise.","Hold or swipe a tile to turn it anticlockwise (right click on a computer).","Water spills from every open end it reaches: join every opening, no leaks."]},
   sudoku: {"goal":"Fill the 6 × 6 sudoku grid.","how":["Tap a cell, then a number.","Use 1–6 once in each row, column and box.","Pencil marks are for notes."]},
-  flow: {"goal":"Join every colour pair and fill every square.","how":["Drag from a dot to its partner.","Draw over a line to cut it back; walls block.","Fill every square with a path."]},
+  flow: {"goal":"Join every colour pair and fill every square.","how":["Drag from a dot to its partner; draw over a line to cut it back.","Fill every square with a path; walls block.","A bridge takes two lines straight over: one across, one up and down."]},
   iceslide: {"goal":"Slide the ball to the gold exit.","how":["Swipe or tap an arrow to slide until something stops you.","Chevron tiles turn you; holes send you back to the start.","Portals carry you across."]},
   push: {"goal":"Push every crate onto a marked square.","how":["Swipe or use the arrows to walk.","Walk into a crate to push it.","Crates can’t be pulled, so plan ahead."]},
   laser: {"goal":"Light all six gems with one beam.","how":["Drag mirrors and the splitter onto the grid.","Tap a piece to turn it.","Tap FIRE: three shots; avoid bombs."]},

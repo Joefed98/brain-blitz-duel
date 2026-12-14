@@ -25,6 +25,8 @@ export interface PatternDec14Stamp {
 export const PATTERN_DEC14_STAMPS: Partial<Record<PuzzleType, PatternDec14Stamp>> = {
   // ---- Gridlock (unblock)
   // ---- Chroma Lines (flow)
+  // Bridges and one-way squares from Normal up (flow.ts flowSquares; dealt by flowSquares.server.ts).
+  flow: { key: "flowRev", from: 3, to: 4 },
   // ---- Heave (push): Undo costs a move (the log keeps each Undo as a `Z`; moves = pushes left + undos).
   push: { key: "pushRev", from: 3, to: 4 },
   // ---- end of table

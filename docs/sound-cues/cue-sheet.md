@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 985 | 1022 |
+| game event | 37 | 0 | 989 | 1026 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 75 | 78 |
+| fail sting | 3 | 0 | 76 | 79 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1613 | 1817 |
+| **all** | 203 | 1 | 1618 | 1822 |
 
 ## Silent and placeholder cues
 
@@ -1681,6 +1681,11 @@ Grouped by game or screen.
 | `flow.connect` | A pair is joined and a pulse runs along it (not on the solving join; the only sound for a join since the Pattern overhaul) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.connect` | 460 | game event | `flow.connect` |
 | `flow.nearMiss` | The board first reaches one pair short, or every pair joined with squares still empty (a soft hint) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.nearMiss` | 600 | game event | `flow.nearMiss` |
 | `flow.solve` | Each path pulses end to end in its colour, then the board glows [pattern.md (Chroma Lines (flow))] |  | 0–1 | recorded sound | `flow.solve` | 1150 | success sting | `flow.solve` |
+| `flow.bridge` | flowRev 4: a line steps onto a bridge's deck (stand-in maze.step) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.bridge` | 40 | game event | `flow.bridge` |
+| `flow.oneway` | flowRev 4: a line passes a one-way square the way it points, and the plate lights (stand-in checkout.tick) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.oneway` | 90 | game event | `flow.oneway` |
+| `flow.undo` | flowRev 4: Undo takes the last line back (stand-in blockparty.undo) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.undo` | 170 | game event | `flow.undo` |
+| `flow.reset` | flowRev 4: Reset clears every line (stand-in moment.undo.swipe) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.reset` | 320 | fail sting | `flow.reset` |
+| `flow.lossEnds` | flowRev 4, the buzzer: the open ends of the lines not joined pulse red (stand-in maze.deadEnd) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.lossEnds` | 440 | game event | `flow.lossEnds` |
 | `music.flow` | Chroma Lines round bed: music_logic_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_pattern_flow` |
 
 ### Gradient
@@ -3632,6 +3637,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `flow.draw` | effects | `flow.draw` | 140 |
 | `flow.cut` | effects | `flow.cut` | 180 |
 | `flow.nearMiss` | effects | `flow.nearMiss` | 668 |
+| `flow.bridge` | effects | `flow.bridge` | 38 |
+| `flow.oneway` | effects | `flow.oneway` | 88 |
+| `flow.undo` | effects | `flow.undo` | 168 |
+| `flow.reset` | effects | `flow.reset` | 323 |
+| `flow.lossEnds` | effects | `flow.lossEnds` | 438 |
 | `countup.mark` | effects | `countup.mark` | 68 |
 | `countup.unmark` | effects | `countup.unmark` | 48 |
 | `countup.key` | effects | `countup.key` | 48 |

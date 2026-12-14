@@ -24,7 +24,7 @@ import { isTopsy, replayTopsyPuzzle, topsyLevelSettings } from "../topsy";
 import { TOPSY_NORMAL_FULL_BY_S, usesTopsyLine } from "../topsyLine";
 import { JUMBLED_MOVABLE, jumbledInPlace, replayGradientAnswer } from "../jumbled";
 import { decodeRingTaps, freshOffsets, replayRings, ringColour, ringsApply } from "../rings";
-import { decodeFlowPaths, flowCellCount, flowGrid, verifyFlow } from "../flow";
+import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "../flow";
 import { decodeSides, pipesDims, rotateMask, tileOpenings } from "../logic";
 import { usesPipesPlaced } from "../speedPipesNov7";
 import { gradePipesBoard } from "../logic.server";
@@ -519,7 +519,7 @@ function flowPaths(puzzle: Of<"flow">, answer: string): number[][] {
 /** Pairs joined along their solution route, less pairs joined off it (today's rule: random lines earn about 0). */
 function flowNet(puzzle: Of<"flow">, answer: string): number {
   const paths = flowPaths(puzzle, answer);
-  const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle));
+  const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle), flowSquares(puzzle));
   const { onRoute } = flowRouteCounts(puzzle.solution, paths, verdict.joined);
   return Math.max(0, 2 * onRoute - verdict.pairsJoined);
 }
@@ -534,7 +534,7 @@ export function flowRedraws(puzzle: Of<"flow">, drafts: readonly TimedDraft[] | 
   let redraws = 0;
   for (const d of drafts) {
     const paths = flowPaths(puzzle, d.draft);
-    const joined = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle)).joined;
+    const joined = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], flowGrid(puzzle), flowSquares(puzzle)).joined;
     puzzle.pairs.forEach((_, i) => {
       const key = (paths[i] ?? []).join(",");
       if (done[i] !== null && key !== done[i]) {

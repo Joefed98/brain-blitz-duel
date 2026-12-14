@@ -209,3 +209,148 @@
   opacity: 0.85;
   pointer-events: none;
 }
+
+/* ======================================================================================================================
+   The Pattern redesign (flowRev 4, 14 Dec 2026; gallery #720 rounds 2–4). Game art inside the board, presentation only:
+   bevelled dark squares, today's grey blocked squares lit, today's glossy balls with the end ball in a ring of its
+   colour, the bridge's steel deck and the one-way's engraved plate, and the finishes' end states.
+   ==================================================================================================================== */
+.flow-board[data-flow-redesign] {
+  background: linear-gradient(180deg, #10131b, #07090f); /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 6px 18px rgba(0, 0, 0, 0.45);
+  padding: 3px;
+}
+.flow-board[data-flow-redesign] .flow-cell,
+.flow-board[data-flow-redesign] .flow-cell[data-puzzle-cell] {
+  border-radius: 12% !important;
+  border-color: transparent !important;
+  background-color: #12161f; /* design-lint-ignore: game art */
+  background-image: linear-gradient(180deg, #232a3c, #12161f); /* design-lint-ignore: game art */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.5);
+  transition: background-color 240ms ease-out;
+}
+.flow-board[data-flow-redesign] .flow-wall,
+.flow-board[data-flow-redesign] .flow-wall[data-puzzle-cell] {
+  border-radius: 12% !important;
+  background-color: #5a6273 !important; /* design-lint-ignore: game art */
+  background-image:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #8790a2, #5a6273 45%, #2f3440) !important; /* design-lint-ignore: game art */
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+}
+/* Today's glossy ball: a lit sphere in the line's colour, today's colour-blind mark on it. */
+.flow-board[data-flow-redesign] .flow-dot {
+  background-image: radial-gradient(
+    circle at 35% 30%,
+    #ffffff 0, /* design-lint-ignore: game art */
+    color-mix(in oklab, var(--dot) 55%, #ffffff) 18%, /* design-lint-ignore: game art */
+    var(--dot) 60%,
+    color-mix(in oklab, var(--dot) 45%, #000000) 100% /* design-lint-ignore: game art */
+  );
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+  width: 66% !important;
+  height: 66% !important;
+}
+/* The end ball sits smaller in a ring of its colour (round 1's ring), so a line's way reads: start ball → ringed end. */
+.flow-board[data-flow-redesign] .flow-dot[data-flow-end="end"] {
+  width: 54% !important;
+  height: 54% !important;
+}
+.flow-board[data-flow-redesign] .flow-dot[data-flow-end="end"]::before {
+  content: "";
+  position: absolute;
+  inset: -27%;
+  z-index: -1;
+  border-radius: 999px;
+  border: max(2px, 0.13em) solid var(--dot);
+  background: transparent;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+/* The flare is the finish's moment only (Joe: no glow on lines or dots in play). */
+.flow-board[data-flow-redesign] .flow-dot[data-flow-flare]::before {
+  box-shadow: 0 0 6px 1px var(--dot);
+}
+.flow-board[data-flow-redesign] .flow-dot[data-flow-flare] {
+  box-shadow: 0 0 10px 3px var(--dot), 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* One-way: an engraved navy plate with a double chevron; lit in its line's colour once crossed the right way. */
+.flow-oneway {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  pointer-events: none;
+}
+.flow-cell:has(> .flow-oneway) {
+  position: relative;
+}
+.flow-oneway-plate {
+  fill: #1d2540; /* design-lint-ignore: game art */
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 0.8;
+}
+.flow-oneway-chevron {
+  fill: none;
+  stroke: #a9b8db; /* design-lint-ignore: game art */
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  transition: stroke 200ms ease-out;
+}
+.flow-oneway[data-lit] .flow-oneway-chevron {
+  stroke: var(--flow-oneway-lit, #ffffff); /* design-lint-ignore: game art */
+  opacity: 1;
+}
+.flow-oneway[data-lit] {
+  z-index: 3;
+}
+
+/* Bridge: a raised steel deck over its square; the tube across rides on it, the one up and down runs under it. */
+.flow-deck {
+  fill: #b9c1d1; /* design-lint-ignore: game art */
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+}
+.flow-deck-shadow {
+  fill: rgba(0, 0, 0, 0.55);
+}
+.flow-deck-slot {
+  fill: #05070d; /* design-lint-ignore: game art */
+}
+.flow-deck-rail {
+  stroke: #ffffff;
+  stroke-opacity: 0.7;
+  stroke-width: 1.6;
+}
+
+/* The loss: squares left empty turn faintly red; the open ends' red rings (flowFinish.ts). */
+.flow-board[data-flow-redesign] .flow-cell[data-flow-loss-empty] {
+  background-color: #12161f !important; /* design-lint-ignore: game art */
+  background-image: linear-gradient(180deg, rgba(255, 59, 92, 0.16), rgba(255, 59, 92, 0.08)), linear-gradient(180deg, #232a3c, #12161f) !important; /* design-lint-ignore: game art */
+}
+.flow-loss-ring {
+  fill: rgba(255, 90, 110, 0.3);
+  stroke: #ff5a6e; /* design-lint-ignore: game art */
+  stroke-width: 3;
+}
+
+/* Undo and Reset under the board, and the count when the frame's figure isn't shown (a computer's panel). */
+[data-flow-actions] .flow-action {
+  font-weight: 700;
+  font-size: 15px;
+}
+.flow-lines-line {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+}
+/* Easy is 84 % of the width (round 4), never a small island; Normal and Expert fill it. */
+.game-column [data-polish="flow"][data-stage-column][data-flow-level="easy"] > [data-game-arena="board"] {
+  width: min(84cqw, calc(100cqh - 48px));
+  height: min(84cqw, calc(100cqh - 48px));
+  margin-inline: auto;
+}

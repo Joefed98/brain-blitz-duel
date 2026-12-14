@@ -27,7 +27,7 @@ import { replayGems } from "./depth4/iceGems";
 import { gemMinMoves } from "./depth4/gems.server";
 import { activeLightPresses, decodePresses, decodeSides, lightsAllOff, lightsOnCount, pipesDims, replayLights } from "./logic";
 import { gradePipesBoard, gradeSudokuGrid } from "./logic.server";
-import { decodeFlowPaths, flowCellCount, flowGrid, verifyFlow } from "./flow";
+import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "./flow";
 import { countedSlides, decodeSlideMoves, replaySlide, slideBoard, slideDistance } from "./slide";
 import { cratesOnTargets, decodePushMoves, replayPush } from "./push";
 import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
@@ -789,7 +789,7 @@ function gradeUnderRev(
       // Levels (16 Nov 2026): the board's own grid (9 × 9 for every puzzle without `cols` / `rows`).
       const grid = flowGrid(puzzle);
       const paths = decodeFlowPaths(answer, puzzle.pairs.length || FLOW_PAIRS, flowCellCount(grid));
-      const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], grid);
+      const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], grid, flowSquares(puzzle));
       isCorrect = verdict.solved;
       correctCount = verdict.pairsJoined;
       // Rev 1: an unfinished board earns only pairs joined along their (unique) solution route.

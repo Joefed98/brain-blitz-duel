@@ -3,11 +3,13 @@
  * new stamp, its game's entry here re-deals what the stamp changes (a taller lot, new squares). One entry per game,
  * each between its own comment lines. A game with no entry keeps the stamped puzzle as it is.
  */
+import { addFlowSquares } from "./flowSquares.server";
 import type { PuzzleData, PuzzleType } from "./types";
 
 export const PATTERN_DEC14_VARY: Partial<Record<PuzzleType, (puzzle: PuzzleData) => PuzzleData>> = {
   // ---- Gridlock (unblock)
   // ---- Chroma Lines (flow)
+  flow: (p) => (p.type === "flow" ? addFlowSquares(p) : p),
   // ---- Heave (push)
   // ---- end of table
 };

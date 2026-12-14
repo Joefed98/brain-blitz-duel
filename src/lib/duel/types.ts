@@ -1227,7 +1227,7 @@ export type FlowColour =
 
 export interface FlowPair {
   colour: FlowColour;
-  /** The two dot cells; either end may be drawn from. */
+  /** The two dot cells; either end may be drawn from (flowRev 4: `a` is the line's start, `b` its end). */
   a: number;
   b: number;
 }
@@ -1250,8 +1250,24 @@ export interface FlowPuzzleData {
   rows?: number;
   /** The level's own clock (Expert 90 s); absent = the game's 75 s. */
   timeLimitMs?: number;
+  /**
+   * The Pattern redesign (flowRev 4, 14 Dec 2026, flow.ts `flowSquares`): bridge squares, the only squares two lines
+   * may share (one across, one up and down, both straight through). Absent on every older stamp and on Easy.
+   */
+  bridges?: number[];
+  /**
+   * flowRev 4: one-way squares; a line runs straight through one the way its arrows point (lines run from the pair's
+   * `a`, its start dot, to its `b`, its end dot). Absent on every older stamp and on Easy.
+   */
+  oneways?: FlowOneWay[];
   /** Server-side only: the cell path of each pair, in pair order. */
   solution?: number[][];
+}
+
+/** flowRev 4: a one-way square and the way its arrows point. */
+export interface FlowOneWay {
+  cell: number;
+  dir: "N" | "E" | "S" | "W";
 }
 
 /* -------------------------------------------------------------------------- */

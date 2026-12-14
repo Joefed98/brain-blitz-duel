@@ -2,13 +2,36 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills } from "@/components/puzzles/pattern/framePills";
-import { useCallback, useEffect, useMemo, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
 import { gridCellCentre, useGridMetrics, useGridPointer } from "@/components/puzzles/GridDrag";
 import { HudPills } from "@/components/puzzles/HudPills";
-import { FLOW_COLOUR_HEX as GLYPH_COLOURS, decodeFlowPaths, encodeFlowPaths, flowCellCount, flowCutsLines, flowDrawStep, flowGrid, flowTapClears, flowFilledCells, verifyFlow } from "@/lib/duel/flow";
+import {
+  FLOW_COLOUR_HEX as GLYPH_COLOURS,
+  NO_FLOW_SQUARES,
+  decodeFlowPaths,
+  encodeFlowPaths,
+  flowCellCount,
+  flowCutsLines,
+  flowDirStep,
+  flowDrawStep,
+  flowFillTotal,
+  flowGrid,
+  flowLaneAt,
+  flowSquares,
+  flowTapClears,
+  flowFilledCells,
+  flowUsesSquares,
+  verifyFlow,
+  type FlowDir,
+  type FlowSquares,
+} from "@/lib/duel/flow";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { Button } from "@/components/ui/button";
+import { useGameKeys } from "@/lib/desktop";
+import { playFlowLoss, playFlowWin } from "@/components/puzzles/pattern/flowFinish";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   FLOW_CELLS,
@@ -45,7 +68,13 @@ export function FlowBoard({
   live = false,
   solved = false,
   marks = null,
+  squares = NO_FLOW_SQUARES,
+  redesign = false,
 }: {
+  /** flowRev 4: the board's bridges and one-ways (flow.ts flowSquares). */
+  squares?: FlowSquares;
+  /** flowRev 4's look (the Pattern redesign, gallery #720): glossy balls, the end ball in a ring of its colour. */
+  redesign?: boolean;
   pairs: FlowPair[];
   paths: number[][];
   walls?: readonly number[];
@@ -69,11 +98,27 @@ export function FlowBoard({
 
   // The old look (Joe's pick of 20 Nov 2026, earlier E1.3): each filled square takes a soft tint of its line's colour.
   const filled = new Map<number, string>();
+  const bridgeSet = new Set(squares.bridges);
   paths.forEach((path, index) => {
     const colour = pairs[index]?.colour;
     if (!colour) return;
-    for (const cell of path) filled.set(cell, GLYPH_COLOURS[colour]);
+    for (const cell of path) if (!bridgeSet.has(cell)) filled.set(cell, GLYPH_COLOURS[colour]);
   });
+  // flowRev 4: a one-way square lights in its line's colour once a line runs through it the way it points.
+  const onewayLit = new Map<number, string>();
+  for (const o of squares.oneways) {
+    const d = flowDirStep(o.dir, cols);
+    paths.forEach((path, index) => {
+      const at = path.indexOf(o.cell);
+      const colour = pairs[index]?.colour;
+      if (at <= 0 || at >= path.length - 1 || !colour) return;
+      const fwd = path[0] === pairs[index]!.b ? -1 : 1;
+      if (path[at + fwd] === o.cell + d && path[at - fwd] === o.cell - d) onewayLit.set(o.cell, GLYPH_COLOURS[colour]);
+    });
+  }
+  // The tubes that cross a bridge up and down run under its deck; the rest ride over.
+  const underBridge = new Set<number>();
+  if (bridgeSet.size) paths.forEach((path, index) => path.forEach((cell, i) => { if (bridgeSet.has(cell) && flowLaneAt(path, i) === "V") underBridge.add(index); }));
   const stroke = metrics ? Math.max(3, metrics.cellW * 0.4) : 0;
   // Presentation only: which pairs are joined end to end, for the tube caps,
   // the join pulse and the completion effect.
@@ -88,6 +133,7 @@ export function FlowBoard({
 
   return (
     <div
+      data-flow-redesign={redesign ? "" : undefined}
       className={`flow-board relative mx-auto ${square ? "aspect-square " : ""}h-full max-h-full w-full max-w-full select-none`}
       style={square ? undefined : { aspectRatio: `${cols} / ${rows}` }}
       data-flow-grid={square ? undefined : `${cols}x${rows}`}
@@ -114,13 +160,18 @@ export function FlowBoard({
               <div key={cell} className="flow-wall rounded-[3px]" aria-label="Wall" />
             );
           }
+          const oneway = squares.oneways.find((o) => o.cell === cell);
           return (
             <div
               key={cell}
+              data-flow-cell={redesign ? cell : undefined}
+              data-flow-bridge={bridgeSet.has(cell) ? "" : undefined}
+              aria-label={bridgeSet.has(cell) ? "Bridge" : oneway ? `One way, ${DIR_WORD[oneway.dir]}` : undefined}
               data-flow-empty={marks?.empty.has(cell) ? "" : undefined}
               className="flow-cell flex items-center justify-center rounded-[3px] border border-border bg-card"
               style={tint ? { backgroundColor: `${tint}22`, borderColor: `${tint}55` } : undefined}
             >
+              {oneway ? <OneWayPlate dir={oneway.dir} lit={onewayLit.get(cell) ?? null} /> : null}
               {/* The dot is a child of its own cell, so it is always dead centre,
                   and it sits above the path layer. */}
               {dot && (
@@ -128,6 +179,7 @@ export function FlowBoard({
                   className={`flow-dot relative block rounded-full ${joined[pairs.indexOf(dot)] ? "flow-dot-joined" : ""}`}
                   data-flow-pair={pairs.indexOf(dot)}
                   data-flow-missed={marks?.missed.has(cell) ? "" : undefined}
+                  data-flow-end={redesign ? (dot.b === cell ? "end" : "start") : undefined}
                   data-flow-colour={dot.colour}
                   style={{
                     width: "64%",
@@ -165,11 +217,45 @@ export function FlowBoard({
             width={stroke}
             live={live}
             solved={solved}
-            solveFx={solveFx}
+            solveFx={redesign ? false : solveFx}
+            under={bridgeSet.size ? underBridge : undefined}
+            between={bridgeSet.size ? squares.bridges.map((b) => <BridgeDeck key={b} centre={gridCellCentre(metrics, b, cols)} size={metrics.cellW} />) : undefined}
           />
         </svg>
       )}
     </div>
+  );
+}
+
+const DIR_WORD: Record<FlowDir, string> = { N: "up", E: "right", S: "down", W: "left" };
+const DIR_TURN: Record<FlowDir, number> = { E: 0, S: 90, W: 180, N: 270 };
+
+/** flowRev 4: a one-way square, an engraved plate with a double chevron; lit in the line's colour once crossed its way. */
+function OneWayPlate({ dir, lit }: { dir: FlowDir; lit: string | null }) {
+  return (
+    <svg className="flow-oneway" data-flow-oneway={dir} data-lit={lit ? "" : undefined} viewBox="0 0 20 20" aria-hidden="true">
+      <rect className="flow-oneway-plate" x="1.5" y="1.5" width="17" height="17" rx="2.6" />
+      <g transform={`rotate(${DIR_TURN[dir]} 10 10)`} style={lit ? ({ ["--flow-oneway-lit" as string]: lit } as CSSProperties) : undefined}>
+        <path className="flow-oneway-chevron" d="M6 6.4 L9.2 10 L6 13.6 M10 6.4 L13.2 10 L10 13.6" />
+      </g>
+    </svg>
+  );
+}
+
+/** flowRev 4: a bridge, a raised steel deck over its square (the tube across rides on it, the one up and down runs under). */
+function BridgeDeck({ centre, size }: { centre: { x: number; y: number }; size: number }) {
+  const s = size;
+  const x = centre.x - s / 2;
+  const y = centre.y - s / 2;
+  return (
+    <g className="flow-bridge-deck" data-flow-deck="" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
+      <rect className="flow-deck-shadow" x={s * 0.12} y={s * 0.16} width={s * 0.8} height={s * 0.8} rx={s * 0.14} />
+      <rect className="flow-deck" x={s * 0.1} y={s * 0.1} width={s * 0.8} height={s * 0.8} rx={s * 0.14} />
+      <rect className="flow-deck-slot" x={s * 0.36} y={s * 0.06} width={s * 0.28} height={s * 0.1} rx={1.5} />
+      <rect className="flow-deck-slot" x={s * 0.36} y={s * 0.84} width={s * 0.28} height={s * 0.1} rx={1.5} />
+      <line className="flow-deck-rail" x1={s * 0.16} y1={s * 0.2} x2={s * 0.84} y2={s * 0.2} />
+      <line className="flow-deck-rail" x1={s * 0.16} y1={s * 0.8} x2={s * 0.84} y2={s * 0.8} />
+    </g>
   );
 }
 
@@ -191,7 +277,8 @@ export function flowRevealView(puzzle: FlowPuzzleData, answer: string, extra: Re
   const grid = flowGrid(puzzle);
   const cellCount = flowCellCount(grid);
   const paths = decodeFlowPaths(answer, puzzle.pairs.length || FLOW_MAX_PAIRS, cellCount);
-  const verdict = verifyFlow(puzzle.pairs, paths, walls, grid);
+  const squares = flowSquares(puzzle);
+  const verdict = verifyFlow(puzzle.pairs, paths, walls, grid, squares);
   const solution = puzzle.solution ?? [];
   const key = (cells: readonly number[]) => [...cells].sort((a, b) => a - b).join(",");
   const states: FlowPairState[] = puzzle.pairs.map((_, i) =>
@@ -223,7 +310,7 @@ export function flowRevealView(puzzle: FlowPuzzleData, answer: string, extra: Re
     pairsJoined: num("pairsJoined") ?? verdict.pairsJoined,
     filled: num("filled") ?? verdict.filled,
     redraws: num("redraws"),
-    squares: cellCount - walls.length,
+    squares: flowFillTotal(grid, walls, squares),
   };
 }
 
@@ -254,7 +341,7 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
-        Join each pair of dots with a path. Paths can’t cross, and every square must be filled.
+        Join each pair of dots with a path. Paths can’t cross, except over a bridge, and every square must be filled.
       </p>
       <div style={{ width: 148 }}>
         <FlowBoard pairs={pairs} paths={paths} walls={walls} cols={4} cells={16} />
@@ -288,9 +375,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   /** flowRev 3: drawing over another line cuts it back, and a still tap on a dot leaves its line alone. */
   const cuts = flowCutsLines(puzzle);
   const tapClears = flowTapClears(puzzle);
-  const verdict = useMemo(() => verifyFlow(pairs, paths, walls, grid), [pairs, paths, walls, grid]);
-  const filled = flowFilledCells(paths);
+  /** flowRev 4 (the Pattern redesign): bridges, one-ways, the lines-vs-par figure, Undo and Reset, the board's finishes. */
+  const squares = useMemo(() => flowSquares(puzzle), [puzzle]);
+  const redesign = flowUsesSquares(puzzle);
+  const verdict = useMemo(() => verifyFlow(pairs, paths, walls, grid, squares), [pairs, paths, walls, grid, squares]);
+  const filled = flowFilledCells(paths, squares);
+  const fillTotal = flowFillTotal(grid, walls, squares);
   const inFrame = useFrameProgress(verdict.pairsJoined, pairs.length, "pairs");
+  // Lines drawn: every stroke that changed the board (display only; the server grades the paths). Par is one a pair.
+  const [lines, setLines] = useStageState<number>(stateKey, "flowLines", () => 0);
+  const [history, setHistory] = useState<number[][][]>([]);
+  const strokeStart = useRef<number[][] | null>(null);
+  const par = pairs.length;
+  const figureShown = useFrameFigure(redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null);
+  const finishState = useRef({ paths, verdict });
+  finishState.current = { paths, verdict };
+  useBoardFinish(
+    redesign
+      ? {
+          win: (ctx) => playFlowWin(arena.current, ctx.reduced),
+          loss: (ctx) => playFlowLoss(arena.current, ctx.reduced, pairs, finishState.current.paths, finishState.current.verdict.joined, walls, squares, cellCount),
+        }
+      : {},
+  );
 
   useEffect(() => {
     onDraftAnswer?.(encodeFlowPaths(paths));
@@ -305,7 +412,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
 
   // A near miss (presentation only): the first time the board is one pair short, or every pair is joined with
   // squares still empty, a soft hint sounds; it sounds again only after the board has left that state.
-  const nearMiss = !verdict.solved && pairs.length > 1 && (verdict.pairsJoined === pairs.length - 1 || (verdict.pairsJoined === pairs.length && filled < cellCount - walls.length));
+  const nearMiss = !verdict.solved && pairs.length > 1 && (verdict.pairsJoined === pairs.length - 1 || (verdict.pairsJoined === pairs.length && filled < fillTotal));
   const wasNear = useRef(false);
   const arena = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -337,6 +444,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
         // sliding on must never re-start the path from the dot it finished on.
         if (holding.current) return;
         holding.current = true;
+        strokeStart.current = paths;
         // A dot starts its own path afresh, but only once the finger drags off it (pattern review fixes,
         // 15 Nov 2026): a touch alone leaves a finished pair as it is; a still tap clears it on release.
         const pair = dotPair(cell);
@@ -360,9 +468,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       const from = restartFrom.current;
       let grewTo = 0;
       let cutLine = false;
+      let onBridge = false;
+      let litOneWay = false;
       setPaths((current) => {
-        const step = flowDrawStep(current, active, cell, pairs, walls, from, cuts, grid);
-        if (step.rejected) puzzleReject();
+        const step = flowDrawStep(current, active, cell, pairs, walls, from, cuts, grid, squares);
+        if (step.rejected) {
+          puzzleReject();
+          // A refused step on the redesign's board: a small shake of the line's own dot (none under reduced motion).
+          if (redesign) arena.current?.querySelectorAll(`.flow-dot[data-flow-pair="${active}"]`).forEach((dot, i) => gameFx("wrong", dot, { silent: true, noHaptic: i > 0 }));
+        }
         if (!step.moved) return current;
         moved.current = true;
         restartFrom.current = null;
@@ -371,15 +485,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
         const after = step.paths[active]?.length ?? 0;
         if (after > before && !step.completed) grewTo = after;
         if (step.cut !== null) cutLine = true;
+        if (after > before && squares.bridges.includes(cell)) onBridge = true;
+        if (after > before && after >= 3) {
+          const prevCell = step.paths[active]![after - 2]!;
+          if (squares.oneways.some((o) => o.cell === prevCell)) litOneWay = true;
+        }
         return step.paths;
       });
+      if (onBridge) soundCue("flow.bridge");
+      if (litOneWay) soundCue("flow.oneway");
       // The line growing: a soft liquid tone, a little higher with every square (the join itself is `flow.connect`,
       // one sound, from the board).
       // A fluid slide: the pitch rises smoothly and levels off (at most half again), so a long line never squeaks.
       if (grewTo) soundCue("flow.draw", 1 + 0.5 * (1 - Math.exp(-(grewTo - 2) / 12)));
       if (cutLine) soundCue("flow.cut");
     },
-    [cuts, dotPair, grid, locked, pairs, paths, setPaths, walls],
+    [cuts, dotPair, grid, locked, pairs, paths, redesign, setPaths, squares, walls],
   );
 
   /**
@@ -389,13 +510,47 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   const release = useCallback(() => {
     const pair = startedOnDot.current;
     const wasStill = !moved.current;
+    // A stroke that changed the board is one line drawn, and one step Undo can take back.
+    const before = strokeStart.current;
+    strokeStart.current = null;
+    if (redesign && before && !wasStill && !submitted.current) {
+      setHistory((h) => [...h, before]);
+      setLines((n) => n + 1);
+    }
     drawing.current = null;
     startedOnDot.current = null;
     restartFrom.current = null;
     holding.current = false;
     if (!tapClears || pair === null || !wasStill || locked || submitted.current) return;
     setPaths((current) => current.map((path, index) => (index === pair ? [] : path)));
-  }, [tapClears, locked, setPaths]);
+  }, [tapClears, locked, setPaths, redesign, setLines]);
+
+  const busy = locked || submitted.current;
+  const canUndo = redesign && !busy && history.length > 0;
+  const canReset = redesign && !busy && paths.some((path) => path.length > 0);
+  const undo = () => {
+    if (!canUndo) return;
+    soundCue("flow.undo");
+    drawing.current = null;
+    setPaths(history[history.length - 1]!);
+    setHistory((h) => h.slice(0, -1));
+  };
+  const reset = () => {
+    if (!canReset) return;
+    soundCue("flow.reset");
+    drawing.current = null;
+    setHistory((h) => [...h, paths]);
+    setPaths(pairs.map(() => []));
+  };
+  // Desktop keys (flowRev 4): Z or Backspace = Undo, R = Reset.
+  useGameKeys((kind, key, event) => {
+    if (!redesign) return false;
+    const used = key === "z" || key === "Backspace" || key === "r";
+    if (!used || kind !== "down" || event.repeat) return used;
+    if (key === "r") reset();
+    else undo();
+    return true;
+  });
 
   if (puzzle.type !== "flow") return null;
 
@@ -406,9 +561,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       className="flex min-h-0 flex-1 flex-col gap-3"
       // Levels (16 Nov 2026): a board taller than wide (Expert's 9 × 12) sizes its arena by its own aspect (flow.css).
       data-flow-grid={grid.cols === grid.rows ? undefined : `${grid.cols}x${grid.rows}`}
+      data-flow-level={redesign && grid.cols === 6 ? "easy" : undefined}
       style={grid.cols === grid.rows ? undefined : ({ ["--flow-tall" as string]: String(grid.rows / grid.cols) } as CSSProperties)}
     >
-      {inFrame ? null : (
+      {inFrame || redesign ? null : (
         <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
           cells filled <span className="text-primary">{filled}</span> / {cellCount - walls.length} ·{" "}
           {verdict.pairsJoined} / {pairs.length} pairs
@@ -425,15 +581,36 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
           onRelease={release}
           live
           solved={verdict.solved}
+          squares={squares}
+          redesign={redesign}
         />
       </div>
-      <FramePills
-        testId="flow"
-        items={[
-          { id: "pairs", label: "Pairs", value: `${verdict.pairsJoined} / ${pairs.length}` },
-          { id: "filled", label: "Filled", value: `${filled} / ${cellCount - walls.length}` },
-        ]}
-      />
+      {redesign ? (
+        // The figure (lines against par) is the frame's; outside it (a computer's panel) a quiet line keeps the count.
+        <>
+          {figureShown ? null : (
+            <p className="flow-lines-line" data-figure-twin="">
+              Lines {lines} / {par} par
+            </p>
+          )}
+          <div data-game-controls="actions" data-flow-actions="" className="flex shrink-0 gap-3 px-3">
+            <Button variant="outline" type="button" disabled={!canUndo} onClick={undo} className="flow-action h-11 flex-1">
+              Undo
+            </Button>
+            <Button variant="outline" type="button" disabled={!canReset} onClick={reset} className="flow-action h-11 flex-1">
+              Reset
+            </Button>
+          </div>
+        </>
+      ) : (
+        <FramePills
+          testId="flow"
+          items={[
+            { id: "pairs", label: "Pairs", value: `${verdict.pairsJoined} / ${pairs.length}` },
+            { id: "filled", label: "Filled", value: `${filled} / ${cellCount - walls.length}` },
+          ]}
+        />
+      )}
     </div>
   );
 }
@@ -464,6 +641,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   const solution = puzzle.solution ?? puzzle.pairs.map(() => []);
   const walls = puzzle.walls ?? [];
   const grid = flowGrid(puzzle);
+  const squares = flowSquares(puzzle);
+  const redesign = flowUsesSquares(puzzle);
   const square = grid.cols === grid.rows;
   const boardBox = square ? "aspect-square" : "";
   const boardStyle = {
@@ -487,14 +666,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
       <div className="flow-reveal-boards flex min-h-0 w-full flex-1 items-start justify-center gap-3">
         <div ref={shown === "solution" ? colRef : undefined} hidden={hosted && shown !== "solution"} className="flow-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-flow-solution="">
           <div ref={shown === "solution" ? boardRef : undefined} className={`flow-reveal-board ${boardBox}`.trim()} style={boardStyle}>
-            <FlowBoard pairs={puzzle.pairs} paths={solution} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} />
+            <FlowBoard pairs={puzzle.pairs} paths={solution} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} squares={squares} redesign={redesign} />
           </div>
           <span className={`flow-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
           <span className="flow-reveal-caption">The one way to join all {total} pairs and fill every square</span>
         </div>
         <div ref={shown === "yours" ? colRef : undefined} hidden={hosted && shown !== "yours"} className="flow-reveal-col flex min-w-0 flex-1 flex-col items-center gap-1" data-flow-yours="">
           <div ref={shown === "yours" ? boardRef : undefined} className={`flow-reveal-board flow-reveal-board-yours ${boardBox}`.trim()} style={boardStyle}>
-            <FlowBoard pairs={puzzle.pairs} paths={view.paths} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} marks={myCorrect ? null : view.marks} />
+            <FlowBoard pairs={puzzle.pairs} paths={view.paths} walls={walls} cols={grid.cols} cells={grid.cols * grid.rows} marks={myCorrect ? null : view.marks} squares={squares} redesign={redesign} />
           </div>
           <span className={`flow-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
           <span className="flow-reveal-caption" data-flow-result="">{result}</span>

@@ -593,6 +593,12 @@ const ENTRIES = {
   "flow.draw": { channel: "effects", frequency: 0, ms: 140, url: "/sounds/arc_sea_bubble.mp3", volume: 0.45, gapMs: 40 },
   "flow.cut": { channel: "effects", frequency: 0, ms: 180, url: "/sounds/arc_sea_pop.mp3", volume: 0.5 },
   "flow.nearMiss": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/flow.nearMiss.mp3", volume: 0.5 },
+  // The Pattern redesign (flowRev 4, 14 Dec 2026; docs/sound-cues/pattern.md): library stand-ins until recordings land.
+  "flow.bridge": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/maze.step.mp3", volume: 0.6, gapMs: 60 },
+  "flow.oneway": { channel: "effects", frequency: 0, ms: 88, url: "/sounds/checkout.tick.mp3", volume: 0.6, gapMs: 60 },
+  "flow.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "flow.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  "flow.lossEnds": { channel: "effects", frequency: 0, ms: 438, url: "/sounds/maze.deadEnd.mp3", volume: 0.6 },
   // The Attention overhaul (15 Nov 2026; docs/sound-cues/attention-elevenlabs.md): Tally's tap-to-mark (countRev 7).
   // Silent until Joe's recordings land as public/sounds/<slot>.mp3 and the url is set here.
   "countup.mark": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/countup.mark.mp3" },
