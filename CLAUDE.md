@@ -60,6 +60,25 @@ outside the repo.
   Checks that play every slot call the checks-only `loadAllSounds()` after `unlockAudio()`. `bun
   scripts/perf-budget.ts` reports the first-screen download (1,519 KB / 419 KB gzip, was 4,651 / 1,397) and the first
   tap's decoded sound (≈9 MB, was ≈107).
+- **Speed fixes F1 and F2** (Dec 2026, `docs/audit-dec-2026/speed-and-smoothness.md`; loading and drawing only, no
+  stamps): the Games tab and a game's page no longer load the practice round's code: its screens come from
+  `src/components/practice/practiceRound.tsx` (`loadPracticeRound`, awaited with the deal; Suspense falls back to the
+  "Making a puzzle" screen), a game page warms them when idle, and its "?" help is lazy. A game page's goal and how-to
+  lines come from `src/components/games/gameGuide.data.ts`, written by `bun scripts/game-guide.ts` (**re-run it after
+  changing a game's instructions or a Speed level's lines**; game-guide-check fails until then, and also fails if the
+  catalogue's modules import the help text, bandParts or the practice round again). `signature.ts` reads the band specs
+  through `bandSpecsRef.ts`. The catalogue's tile names are fitted in one batch (all tiles' writes, then reads, per step;
+  settled fits cached by name and width), the same results as before.
+- **Speed fixes, PR 2** (Dec 2026, the same audit; loading, drawing and network timing only, no stamps). *L1*: a Cron
+  Trigger task that needs the app's code hands its work to the app bundle (`src/lib/serverTask.ts`: the task makes a
+  Request, the app answers only that exact object, `serverTaskAnswer.ts`), so the tournaments tick no longer builds a
+  second copy of the generator; and nitro's `compiled` hook removes server chunks the entry can't reach
+  (`src/lib/build/pruneServerOutput.ts`; Cloudflare uploads every `.mjs`). **A new task must not import the generator,
+  the puzzle bank, the dictionary or the registry** (server-task-check). *F7*: the commentator's lines are their own sound group, `commentary`, loaded by a room after its moments, never by a game's start. The celebrations and moments (every `moment.*`, `rated.*`, `show.*`, `brand.*` and `shared.*` slot but the shared UI, help and lane sounds) are the `moments` group (Joe, 11 Dec 2026), except those that can play before a first round's intro (`playsBeforeAnyRound`: sign-up, the brand sounds, the tab pages, settings, the lobby, Prepare to Duel, the rated VS screen, a Daily result reopened from Home), which stay in core (36 slots, pinned in sound-moments-check): never at the first tap (68 files, was 129), at once when a game's intro opens or a room is entered, else `MOMENTS_AFTER_CORE_MS` (1.5 s) after the first tap's core set; the intro's Ready waits for them, so a session's first reveal, tier sting or celebration is never silent (sound-moments-check). *F8/F11*: the
+  first offline download waits for 8 s on the Games list with no game page open, takes `/assets/` files from the
+  browser's cache, and the worker enables navigation preload. *F10*: a practice word or move check asks the rate limit
+  alongside the check. *F12*: the first tap's sound fetches start after the next paint; the Daily route's round and
+  results screens load lazily. *F16*: Press Start 2P is self-hosted (`gameArtFonts.css`), no Google Fonts stylesheet.
 - **`src/lib/data/` — the typed data layer** (9 Nov 2026, architecture audit B2): every Supabase table read and write
   and every RPC is a typed function in one module per area (`rooms`, `players`, `results`, `async`, `challenges`,
   `chat`, `practice`, `beta`, `limits` `.server.ts`; the phone's RLS reads in `roomReads.ts` / `chatReads.ts`; never `*.client.ts`, which the server build refuses),
@@ -3255,6 +3274,28 @@ outside the repo.
     Stars, the four levels as pips, the level line in words, How to play, Challenges, and one gold Play, sticky at the
     foot. Posters are not in the offline download (`keepPublicFile`); with no signal the tile shows. game-page-poster-check.
   - *10.10*: these docs. Each PR's frames are in `screenshots/stage10-*-dec-2026/`.
+- **Journeys fixes** (11 Dec 2026, `docs/audit-dec-2026/journeys-and-bugs.md` B2–B17; presentation, words and device storage
+  only, no game's rules, scoring, deal or stamp, no stored data): a failure is no longer told as something else.
+  `LoadFailed` (`src/components/app/LoadFailed.tsx`: Captain Joulz, a title, one line, Try again, Back home; never an
+  error's text) is the one "it didn't load" screen: the Daily's first call, a room link's preview, a one-game and a
+  friend-challenge link's lookup (`limited` on the server's refused-lookup answer, `OneGameInfo` / `ChallengeInfo`),
+  Badges (`BadgesState.failed`) and the Daily archive; a practice deal that fails with a connection says "Couldn’t get a
+  {game} game" with Try again (`noticeRetry`), never "not saved for offline play". `plainFailure`
+  (`src/lib/net/failureText.ts`) shows only a server's own whole sentence, so Create a room never shows "Invariant
+  failed". The app's own Back is `backOrHome` (`src/lib/nav/appBack.ts`: the router's own `canGoBack`, else the page's
+  fallback, replacing it) on every page that used `window.history.length`; Back during a practice round ends the round.
+  The beta terms are asked at the tap (`useTermsFirst`, `TermsScreen`'s `onDecline` "Not now"), after a room or challenge
+  link is known to be usable; `TermsGate` is no longer used by the link pages. A mistyped sign-in code says "That code
+  didn’t work" (Supabase sends `otp_expired` for both); the sign-in warning no longer promises bests stay on the phone;
+  rating boards, Compete's board link and You's "Rated wins" wait for `useRatedPlayOpen()` (rated play off: "Rated play
+  isn’t open yet"); the Daily archive says "Coming with Joulz Plus" while `PLUS_FOR_EVERYONE` is off; the Daily plays a
+  round in one tab (`runLease.ts`, `RunLeaseGate`: a lease in local storage renewed every 2 s, 20 s to run out, "Play
+  here instead"); sign-up keeps its step, email, name, colour and birthday in the tab's session storage
+  (`signUpDraft.ts`, 30 minutes, cleared on leaving; the browser's Back inside sign-up is unchanged); the worker's offline
+  page reloads on `online` and Practice's own never links to itself. journeys-fixes-check (~2 s, happy-dom); screens
+  `scripts/screens/journeys-fixes.ts` (the harness reads `__harnessLookupFails`, `__harnessDealFails`,
+  `__harnessBadgesFail`); pictures `bun scripts/shots/journeys-fixes-shots.ts --tag=before|after`
+  (`screenshots/fixes-dec-2026/journeys/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).
@@ -3369,6 +3410,13 @@ outside the repo.
   the daily, async rooms and a friend challenge; it fails on CI without the PostgreSQL binaries. Add a flow there when a
   server function changes, and extend the stand-in (never loosen it) when the server code needs a new query shape.
   `recordInputType` (`inputType.server.ts`) logs `[input-type]` and returns its failures (never fails a submission).
+- **A check's limit really ends it** (13 Dec 2026, Joe's laptop run: arcade-play-desktop-check@2/2 sat 5,896 s under a
+  1,500 s limit): run-checks runs each check through `runLimited` (`scripts/run-checks-process.ts`): its own process group,
+  `JOULZ_CHECK_RUN=<token>` in the environment of everything it starts, and on timeout the group plus every process
+  carrying the token (a detached Chromium, a dev server) is killed and the result returned within 5 s without waiting for
+  the pipes; a check that exits but leaves a process holding its output is not held to its limit. (Killing only the
+  wrapper used to leave Chromium holding the pipes, so `close` never came.) Linux/WSL scan of /proc.
+  run-checks-kill-check (~4 s, no browser) proves it.
 - Run all (Actions does this; locally only if Joe asks): `bun scripts/run-checks.ts`
   (each `scripts/*-check.ts(x)` in its own `bun` process; 300 s limit, `snip-check.ts` 1,800 s; `--include-optional` adds the deep Orbit
   belt check; `--full` runs full depth; `--json=<path>` saves results; extra args filter

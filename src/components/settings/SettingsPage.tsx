@@ -38,7 +38,7 @@ import { setPreferredScheme, usePreferredScheme } from "@/lib/gameControls";
 import { betaValue } from "@/lib/beta/betaValues";
 import { feedbackBase, feedbackUrl } from "@/lib/beta/feedback";
 import { setHapticsOn, useHapticsOn, useHapticsSupported } from "@/lib/haptics";
-import { isMuted, isMusicMuted, onSoundSettingsChange, setAnnouncerOn, setMusicMuted, setMuted } from "@/lib/sound";
+import { isMuted, isMusicMuted, onSoundSettingsChange, setAnnouncerOn, setCommentatorOn, setMusicMuted, setMuted } from "@/lib/sound";
 import { readSoundSettings } from "@/lib/soundSettings";
 
 export interface SettingsActions {
@@ -142,6 +142,14 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
             <SwitchRow label="Music" on={!sound.musicMuted} onChange={(on) => setMusicMuted(!on)} />
             {/* The announcer's line on a round result (src/lib/fx/announcer.ts): on by default, off whenever sound is off. */}
             <SwitchRow label="Announcer voice" on={sound.announcer && !sound.muted} onChange={setAnnouncerOn} data="announcer" disabled={sound.muted} />
+            {/* The commentator between rounds (stage 9 PR 6, lib/sound/commentary.ts): on by default, off with the announcer. */}
+            <SwitchRow
+              label="Commentator"
+              on={sound.commentator && sound.announcer && !sound.muted}
+              onChange={setCommentatorOn}
+              data="commentator"
+              disabled={sound.muted || !sound.announcer}
+            />
             <VolumeSliders />
           </Panel>
         </Group>
@@ -329,9 +337,9 @@ function SwitchRow({
 
 /** The sound settings, kept current (the same source as the header's MuteToggle). */
 function useSoundSettings() {
-  const [settings, setSettings] = useState({ muted: false, musicMuted: false, announcer: true });
+  const [settings, setSettings] = useState({ muted: false, musicMuted: false, announcer: true, commentator: true });
   useEffect(() => {
-    const read = () => setSettings({ muted: isMuted(), musicMuted: isMusicMuted(), announcer: readSoundSettings().announcer });
+    const read = () => setSettings({ muted: isMuted(), musicMuted: isMusicMuted(), announcer: readSoundSettings().announcer, commentator: readSoundSettings().commentator });
     read();
     return onSoundSettingsChange(read);
   }, []);

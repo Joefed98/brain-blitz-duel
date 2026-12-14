@@ -1274,6 +1274,112 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     );
   });
 
+  // B1 (journeys audit, Dec 2026): a 15–16-letter guest name or username plays the Daily and a challenge link.
+  // L15 (load and safety audit, Joe's decision of 11 Dec 2026): the Daily's place line counts accounts only; a guest
+  // sees where their own score would sit and is counted for nobody else.
+  await section("daily accounts only", async () => {
+    const [g1, g2, acc] = [uid(71), uid(72), uid(73)];
+    q(`INSERT INTO auth.users (id) VALUES ('${g1}'), ('${g2}'), ('${acc}')`);
+    q(`INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number)
+         VALUES ('${acc}', 'DailyAccount', 'dailyaccount', 5, '1990-01-01', 99073)`);
+    const toks = { g1: userToken(g1), g2: userToken(g2), acc: userToken(acc) };
+    let room = "";
+    for (const [key, name] of [["g1", "Guest One"], ["g2", "Guest Two"], ["acc", "DailyAccount"]] as const) {
+      const started = await call(daily.dailyStartFn, { kind: "arcade", displayName: name }, toks[key]);
+      if (!started.ok) return check(false, `daily accounts only: ${key} starts (${JSON.stringify(started).slice(0, 120)})`);
+      room = started.roomId;
+      if (!(await playAsync(room, toks[key], `daily accounts only ${key}`))) return;
+    }
+    // Distinct totals: the first guest above the account, the second below.
+    q(`UPDATE public.async_attempts SET total_score = CASE user_id WHEN '${g1}' THEN 300 WHEN '${acc}' THEN 200 ELSE 100 END
+        WHERE room_id = '${room}' AND user_id IN ('${g1}', '${g2}', '${acc}')`);
+    const line = async (key: keyof typeof toks) =>
+      (await call(daily.dailyBoardFn, { kind: "arcade", day: "today" }, toks[key])) as { me: { rank: number | null } | null; rows: unknown[] };
+    const accLine = await line("acc");
+    check(accLine.me?.rank === 1, `daily accounts only: a guest's score above an account's takes no place on its line (${JSON.stringify(accLine.me)})`);
+    const g2Line = await line("g2");
+    check(g2Line.me?.rank === 2, `daily accounts only: a guest sees where their own score sits among the accounts (${JSON.stringify(g2Line.me)})`);
+    const g1Line = await line("g1");
+    check(g1Line.me?.rank === 1 && g1Line.rows.length <= 1, `daily accounts only: the higher guest sees its own place, and only its own row (${JSON.stringify(g1Line.me)})`);
+  });
+
+  await section("long names", async () => {
+    const { GUEST_NAME_MAX } = await import("../src/lib/names/username");
+    const { NAME_TOO_LONG_MESSAGE } = await import("../src/lib/duel/asyncRoom.server");
+    const bound = q(
+      `SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'async_attempts_display_name_check'`,
+    );
+    check(
+      new RegExp(`<= ${GUEST_NAME_MAX}\\)`).test(bound),
+      `long names: the attempts table takes GUEST_NAME_MAX (${GUEST_NAME_MAX}) code points (${bound})`,
+    );
+    q(`INSERT INTO auth.users (id) VALUES ('${uid(41)}'), ('${uid(42)}'), ('${uid(43)}')`);
+    const longName = "Radiant Starry61"; // 16, as generatedGuestName() makes
+    const eve = userToken(uid(41));
+    const daily16 = await call(daily.dailyStartFn, { kind: "puzzle", displayName: longName }, eve);
+    check(daily16.ok === true, `long names: a 16-letter guest name starts the Daily (${JSON.stringify(daily16).slice(0, 160)})`);
+    check(
+      q(`SELECT display_name FROM public.async_attempts WHERE user_id = '${uid(41)}'`) === longName,
+      "long names: the Daily stores the whole 16-letter name",
+    );
+    if (oneGame) {
+      const fay = userToken(uid(42));
+      const link = await call(challenge.startChallengeFn, { code: (oneGame as { code: string }).code, displayName: "Abcdefghijk02753" }, fay);
+      check(link.ok === true, `long names: a 16-letter name starts a challenge link (${JSON.stringify(link).slice(0, 160)})`);
+    }
+    // A database still on the old 14 check: the refusal is the name's, said plainly, never "Can't reach us".
+    q(`ALTER TABLE public.async_attempts DROP CONSTRAINT async_attempts_display_name_check;
+       ALTER TABLE public.async_attempts ADD CONSTRAINT async_attempts_display_name_check CHECK (char_length(display_name) BETWEEN 1 AND 14) NOT VALID`);
+    try {
+      const gus = await call(daily.dailyStartFn, { kind: "puzzle", displayName: longName }, userToken(uid(43)));
+      check(
+        gus.ok === false && gus.message === NAME_TOO_LONG_MESSAGE,
+        `long names: an older table's refusal says the name is too long (${JSON.stringify(gus).slice(0, 160)})`,
+      );
+    } finally {
+      q(`ALTER TABLE public.async_attempts DROP CONSTRAINT async_attempts_display_name_check;
+         ALTER TABLE public.async_attempts ADD CONSTRAINT async_attempts_display_name_check CHECK (char_length(display_name) BETWEEN 1 AND ${GUEST_NAME_MAX})`);
+    }
+  });
+
+  // L6 (load and safety audit, Dec 2026): a ban follows the banned player's network to a fresh guest, for guests only.
+  await section("banned network", async () => {
+    const { BANNED_MESSAGE, NETWORK_BANNED_MESSAGE } = await import("../src/lib/safety/reports");
+    const [banned, fresh, other, account] = [uid(51), uid(52), uid(53), uid(54)];
+    q(`INSERT INTO auth.users (id) VALUES ('${banned}'), ('${fresh}'), ('${other}'), ('${account}')`);
+    q(`INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number)
+         VALUES ('${account}', 'NetAccount', 'netaccount', 3, '1990-01-01', 99051)`);
+    q(`INSERT INTO moderation.player_state (user_id, banned_until) VALUES ('${banned}', now() + interval '30 days')`);
+    const homeNet = { "cf-connecting-ip": "203.0.113.7" };
+    const elsewhere = { "cf-connecting-ip": "198.51.100.9" };
+    await rejects(call(duel.createRoomFn, { displayName: "Banned" }, userToken(banned), homeNet), new RegExp(BANNED_MESSAGE.slice(0, 30)));
+    const noted = q(`SELECT count(*) || ',' || bool_and(until <= now() + interval '7 days 1 minute') FROM moderation.banned_networks WHERE user_id = '${banned}'`);
+    check(noted === "1,true", `banned network: the banned player's network key is noted, for 7 days at most (${noted})`);
+    check(
+      q(`SELECT network_key::text FROM moderation.banned_networks WHERE user_id = '${banned}'`) === q(`SELECT public.network_key('203.0.113.7')::text`),
+      "banned network: the key is the new-guest limit's hashed key, never the address",
+    );
+    check(
+      await rejects(call(duel.createRoomFn, { displayName: "Fresh" }, userToken(fresh), homeNet), new RegExp(NETWORK_BANNED_MESSAGE.slice(0, 30))),
+      "banned network: a fresh guest on that network can't make a room",
+    );
+    const joinRefused = await call(duel.joinRoomFn, { roomCode: "ABCD", displayName: "Fresh" }, userToken(fresh), homeNet);
+    check(joinRefused.ok === false && joinRefused.message === NETWORK_BANNED_MESSAGE, "banned network: nor join one");
+    if (oneGame) {
+      const link = await call(challenge.startChallengeFn, { code: (oneGame as { code: string }).code, displayName: "Fresh" }, userToken(fresh), homeNet);
+      check(link.ok === false && link.message === NETWORK_BANNED_MESSAGE, "banned network: nor play a challenge");
+    }
+    const away = await call(duel.createRoomFn, { displayName: "Other" }, userToken(other), elsewhere);
+    check(!!away?.roomCode, "banned network: a guest on another network is unaffected");
+    check(
+      q(`SELECT public.moderation_network_banned('${account}', public.network_key('203.0.113.7'))`) === "f",
+      "banned network: an account on that network is never refused by it",
+    );
+    q(`SELECT moderation.unban('${banned}')`);
+    const after = await call(duel.createRoomFn, { displayName: "Fresh" }, userToken(fresh), homeNet);
+    check(!!after?.roomCode, "banned network: an unban lifts it at once");
+  });
+
   // Changed with Joe's approval, 4 Dec 2026 (stage 8 PR 8: one-game challenges).
   await section("one-game link", async () => {
     if (!oneGame) return check(false, "one-game link: no challenge was made from the room round");
@@ -1328,6 +1434,114 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     check(late.ok === true && late.created === true, `one-game: a closed Daily round becomes a challenge (${JSON.stringify(late).slice(0, 160)})`);
     const notFound = await call(challenge.oneGameInfoFn, { code: q(`SELECT code FROM public.challenges WHERE room_id = '${friendRoom}'`) }, tok.cy);
     check(notFound.found === false, "one-game: a friend challenge's code isn't a one-game link");
+  });
+
+  // L9 (load and safety audit, Dec 2026): a practice deal is graded with one answer; a retry of that answer still works.
+  await section("practice deal once", async () => {
+    const practice = await import("../src/lib/duel/practice.functions");
+    const dealt = await call(practice.practiceGenerateFn, { type: "tilegrid" }, tok.dee);
+    const first = await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.dee);
+    check(typeof first.score === "number", "practice once: the first answer is graded");
+    const retry = await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.dee);
+    check(retry.score === first.score, "practice once: the same answer again (a retry) is graded as before");
+    check(
+      await rejects(
+        call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "AAAA", msRemaining: 59_000 }, tok.dee),
+        new RegExp(practice.PRACTICE_GRADED.slice(0, 20)),
+      ),
+      "practice once: a different answer on a graded deal is refused (no second try with the solution in hand)",
+    );
+    const queuedOther = await call(practice.practiceGradeQueuedFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "AAAA", msRemaining: 59_000 }, tok.dee);
+    check(queuedOther.status === "rejected" && queuedOther.reason === "graded", "practice once: nor down the offline queue");
+    const queuedSame = await call(practice.practiceGradeQueuedFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.dee);
+    check(queuedSame.status === "graded" && queuedSame.score === first.score, "practice once: an offline run sent again is graded as before");
+    const other = await call(practice.practiceGradeFn, { puzzle: dealt.puzzle, sealed: dealt.sealed, answer: "", msRemaining: 1_000 }, tok.ali);
+    check(other.score === first.score, "practice once: the deal's own answer from another device is still the same grade");
+    check(
+      q(`SELECT count(*) FROM public.practice_graded_deals`) !== "0" &&
+        q(`SELECT bool_and(char_length(deal_key) = 64 AND char_length(answer_key) = 64) FROM public.practice_graded_deals`) === "t",
+      "practice once: only digests are kept, never the token or the answer",
+    );
+    const fresh = await call(practice.practiceGenerateFn, { type: "tilegrid" }, tok.dee);
+    const again = await call(practice.practiceGradeFn, { puzzle: fresh.puzzle, sealed: fresh.sealed, answer: "AAAA", msRemaining: 1_000 }, tok.dee);
+    check(typeof again.score === "number", "practice once: a new deal is graded with any answer");
+  });
+
+  // L11 (load and safety audit, Dec 2026): reads that need no sign-in are counted per network, an IPv6 network is its
+  // /64, and reports are counted per network as well as per account.
+  await section("network limits", async () => {
+    const limits = await import("../src/lib/duel/rateLimit.server");
+    const economyFns = await import("../src/lib/economy/economy.functions");
+    const fill = async (address: string, limit: { bucket: string; max: number }) =>
+      q(`INSERT INTO public.rate_limit_hits (user_id, bucket, window_start, hits)
+           VALUES ('${await limits.addressKey(address)}', '${limit.bucket}', now(), ${limit.max})
+           ON CONFLICT (user_id, bucket) DO UPDATE SET window_start = now(), hits = ${limit.max}`);
+    const from = (address: string) => ({ "cf-connecting-ip": address });
+    const asked = (p: Promise<unknown>) => p.then((r) => ({ ok: true as const, r }), (e: Error) => ({ ok: false as const, message: e.message }));
+
+    const fine = await asked(callServerFn(economyFns.getCatalogue, undefined, undefined, from("2001:db8:77:1::5")));
+    check(fine.ok && Array.isArray(fine.r) && fine.r.length > 0, "network limits: the catalogue is read within the limit");
+    await fill("2001:db8:77:1::5", limits.IP_PUBLIC_READ_LIMIT);
+    const sameNet = await asked(callServerFn(economyFns.getCatalogue, undefined, undefined, from("2001:db8:77:1:aaaa:bbbb:cccc:dddd")));
+    check(
+      !sameNet.ok && sameNet.message === limits.PUBLIC_READ_BUSY,
+      `network limits: another address in the same IPv6 /64 is the same network, refused with a retryable message (${JSON.stringify(sameNet).slice(0, 120)})`,
+    );
+    const nextNet = await asked(callServerFn(economyFns.getCatalogue, undefined, undefined, from("2001:db8:77:2::5")));
+    check(nextNet.ok, "network limits: the next /64 is counted on its own");
+    const status = await callServerFn(challenge.challengeStatusFn, undefined, undefined, from("2001:db8:77:1::9"));
+    check(status.available === false, "network limits: over the limit a status read answers 'not available', as on a failure");
+    const noAddress = await asked(call(economyFns.getCatalogue, undefined, undefined));
+    check(noAddress.ok, "network limits: a call with no address isn't counted (fails open)");
+
+    // Reports: the account's own limit and the network's.
+    const messageId = q(`SELECT id FROM public.room_messages WHERE duel_id = '${roomId}' LIMIT 1`);
+    const before = q(`SELECT count(*) FROM public.room_reports WHERE message_id = '${messageId}'`);
+    await fill("198.51.100.77", limits.IP_REPORT_LIMIT);
+    const busy = await callServerFn(chat.reportMessageFn, { roomId, messageId }, tok.bo, from("198.51.100.77"));
+    check(
+      busy.ok === false && q(`SELECT count(*) FROM public.room_reports WHERE message_id = '${messageId}'`) === before,
+      "network limits: a network past its report limit files nothing, whichever account reports",
+    );
+    q(`DELETE FROM public.rate_limit_hits WHERE bucket IN ('${limits.IP_PUBLIC_READ_LIMIT.bucket}', '${limits.IP_REPORT_LIMIT.bucket}')`);
+  });
+
+  // L12 (load and safety audit, Dec 2026): a failing database or sign-in server is said as retryable, never as final.
+  await section("honest errors", async () => {
+    const { DB_ERROR_MESSAGE } = await import("../src/lib/duel/dbError");
+    const { AUTH_UNAVAILABLE_MESSAGE, authUnavailable } = await import("../src/integrations/supabase/auth-middleware");
+    check(
+      authUnavailable({ name: "AuthRetryableFetchError", status: 0 }) && authUnavailable({ name: "AuthApiError", status: 503 }) &&
+        authUnavailable({ name: "AuthApiError", status: 429 }) && !authUnavailable({ name: "AuthApiError", status: 401 }) &&
+        !authUnavailable({ name: "AuthInvalidJwtError", status: 400 }),
+      "honest errors: a failing sign-in server is unavailable; a bad token stays invalid",
+    );
+    const saved = process.env["SUPABASE_URL"];
+    process.env["SUPABASE_URL"] = "http://127.0.0.1:9"; // nothing listens: the sign-in check can't be made
+    try {
+      check(
+        await rejects(call(duel.setPlayerLookFn, { roomId, colour: 2 }, tok.ali), new RegExp(AUTH_UNAVAILABLE_MESSAGE.slice(0, 20))),
+        "honest errors: an unreachable sign-in server answers 'try again', never 'Invalid token'",
+      );
+    } finally {
+      process.env["SUPABASE_URL"] = saved;
+    }
+    q(`REVOKE SELECT ON public.duel_players FROM service_role`);
+    try {
+      check(
+        await rejects(call(duel.setPlayerLookFn, { roomId, colour: 2 }, tok.ali), new RegExp(DB_ERROR_MESSAGE.slice(0, 20))),
+        "honest errors: a failed read of the room's players is retryable, never 'You are not part of this room'",
+      );
+      const chatted = await call(chat.sendRoomMessageFn, { roomId, text: "hello" }, tok.ali).then(
+        (r: { message?: string }) => r.message ?? "",
+        (e: Error) => e.message,
+      );
+      check(chatted === DB_ERROR_MESSAGE, `honest errors: nor "You're not in this room" from chat (${chatted})`);
+    } finally {
+      q(`GRANT SELECT ON public.duel_players TO service_role`);
+    }
+    const back = await call(duel.setPlayerLookFn, { roomId, colour: 2 }, tok.ali).then(() => "ok", (e: Error) => e.message);
+    check(!/part of this room|try again|another go/i.test(back), `honest errors: the room works again once the database answers (${back})`);
   });
 
   /* --------------------------------------------- recordInputType's failures */

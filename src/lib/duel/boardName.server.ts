@@ -8,7 +8,7 @@
  * lower-to-upper case changes) against the whole list, and the whole name run together against
  * the few stems no ordinary name contains.
  */
-import { PROFANITY_WORDS } from "./profanity.server";
+import { BLOCKED_WORDS } from "./profanity.server";
 
 /** Stems refused anywhere in a name. */
 const ANYWHERE = [
@@ -29,6 +29,30 @@ const ANYWHERE = [
   "twat",
   "slut",
   "spastic",
+  // L3 (Dec 2026). Never a stem an ordinary name holds ("nazi" is in Nazir, "rapist" in therapist, "pedo" in
+  // torpedo, "kike" in Kikelomo): those are whole words only, on profanity.server.ts's list.
+  "hitler",
+  "paedo",
+  "pedophil",
+  "killyourself",
+  "killurself",
+  "neckyourself",
+  "hangyourself",
+  "whitepower",
+  "siegheil",
+  "blowjob",
+  "handjob",
+  "rimjob",
+  "cumshot",
+  "dildo",
+  "jizz",
+  "tranny",
+  "wetback",
+  "raghead",
+  "towelhead",
+  "golliwog",
+  "jigaboo",
+  "nignog",
 ];
 
 function fold(text: string): string {
@@ -43,10 +67,10 @@ function fold(text: string): string {
     .replace(/[^a-z]/g, "");
 }
 
-const WORDS = new Set(PROFANITY_WORDS.map(fold));
+const WORDS = new Set(BLOCKED_WORDS.map(fold));
 
 /** Place names and words that hold a stem by accident (the Scunthorpe problem). */
-const HARMLESS = ["scunthorpe", "penistone", "shitake", "cockburn"];
+const HARMLESS = ["scunthorpe", "penistone", "shitake", "cockburn", "skillyourself", "skillurself", "skilyourself", "skilurself"];
 
 /** The words of a name: split at anything but letters (leet digits kept inside words) and at case changes. */
 function wordsOf(name: string): string[] {
@@ -59,6 +83,26 @@ function wordsOf(name: string): string[] {
 
 export const NAME_REFUSED_MESSAGE =
   "That name can’t go on the board. Pick another.";
+
+/**
+ * Spelt backwards (L3, Dec 2026: "kcuf"). Read on text already folded to lower-case letters, so the caller reverses
+ * every form it checks. Two tests, kept narrow so an ordinary word that is a list word backwards still passes:
+ * a whole word reversed against the word list less the few whose reverse is an ordinary word or name ("gals",
+ * "Esra", "Lana", "Izan", "Gow"), and the joined text reversed against the stems of six or more letters.
+ */
+const NOT_REVERSED = new Set(["arse", "slag", "anal", "nazi", "wog", "cum", "tits", "ass", "dick", "kys", "mong", "spic", "poof"]);
+const REVERSED_WORDS = new Set([...WORDS].filter((w) => !NOT_REVERSED.has(w)));
+const REVERSED_STEMS = ANYWHERE.filter((stem) => stem.length >= 6);
+
+const reverse = (text: string): string => Array.from(text).reverse().join("");
+
+/** True when a name or chat word is a refused word or stem spelt backwards. */
+export function offensiveReversed(text: string): boolean {
+  const words = wordsOf(text);
+  if (words.some((word) => REVERSED_WORDS.has(reverse(word)))) return true;
+  const back = reverse(fold(text));
+  return REVERSED_STEMS.some((stem) => back.includes(stem));
+}
 
 /** True when a leaderboard name is refused. */
 export function offensiveName(name: string): boolean {

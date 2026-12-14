@@ -266,6 +266,29 @@ export function breakdownRows(lines: readonly string[], score: number | null): B
   return rows;
 }
 
+/**
+ * Cue Ball's fouls named in its breakdown (Dec 2026 games audit G4; display only): the stored lines carry the parts and the
+ * total but not what took the points off, so the list read "Penalties −90". The stored "Fouls" stat has the count; the
+ * parts' sum less the stored score is what they cost, so when the two agree (a whole number of points a foul, the score
+ * not lifted to the 1 for playing) the list gets one named cost line: "Cost: Fouls: 9 fouls → −90". Anything else
+ * returns null and the list is unchanged. Never regrades: it reads stored strings only.
+ */
+export function namedFoulLine(lines: readonly string[], score: number | null, fouls: number): string | null {
+  if (score === null || !Number.isInteger(fouls) || fouls < 1) return null;
+  if (lines.some((l) => COST_LINE.test(l) || PENALTY_LINE.test(l))) return null;
+  let partSum = 0;
+  let parts = 0;
+  for (const line of lines) {
+    const std = STD_PART.exec(line);
+    if (!std) continue;
+    parts++;
+    partSum += num(std[3]!);
+  }
+  const cost = partSum - score;
+  if (parts < 2 || score <= 1 || cost <= 0 || cost % fouls !== 0) return null;
+  return `Cost: Fouls: ${fouls} ${fouls === 1 ? "foul" : "fouls"} → −${cost}`;
+}
+
 /** One row as one line of plain words: "Distance: 412 ft: 110 of 130 points", "3 of 25 clays: 2 points". */
 export function rowText(row: BreakdownRow): string {
   const figure =

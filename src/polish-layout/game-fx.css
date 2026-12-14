@@ -1022,7 +1022,10 @@
 [data-frame="puzzle"] > .game-frame-header {
   position: relative;
 }
-[data-frame="puzzle"] > .game-frame-header > [data-header-left]:has(> [data-finished-ping]) {
+/* `.game-frame-left` here (the rooms audit's F5, Dec 2026): header-line.css keeps the left column `position: relative` at the
+   same specificity and loads later, so the strip was laid out in that ~120 px column (five wrapped lines over the timer
+   bar and the goal) instead of across the header as this rule means. */
+[data-frame="puzzle"] > .game-frame-header > .game-frame-left[data-header-left]:has(> [data-finished-ping]) {
   position: static;
 }
 [data-frame="puzzle"] > .game-frame-header [data-header-left] > [data-finished-ping] {

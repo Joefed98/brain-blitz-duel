@@ -104,6 +104,156 @@ function withBreaks(node: ReactNode): ReactNode {
   return node;
 }
 
+/**
+ * Fitting every card name at once (speed fix F2, Dec 2026, docs/audit-dec-2026/speed-and-smoothness.md): each name used
+ * to fit itself in its own layout effect, writing a step's size and then reading its layout, step after step, so the
+ * Games catalogue's ~100 tiles forced several hundred layouts in one task (1.1 s on a slow phone). Names asked for in
+ * the same task are now fitted together: at each step every pending name takes the step's size (writes), then every
+ * pending name is measured (reads), so a whole catalogue costs a layout or two a step. Each name ends on exactly the
+ * step it would have reached alone (the tiles' sizes don't depend on their names), so what is drawn is unchanged.
+ */
+const fitQueue = new Map<HTMLElement, boolean>();
+let fitScheduled = false;
+
+/**
+ * A fitted name's step and hyphens, remembered by its text and its row's width once the fonts are in (the same name in
+ * a row of the same width always fits the same way), so a page drawn again (the Games tab revisited, Back from a game's
+ * page, Shelves to All) sets each name at once with no measuring.
+ */
+interface Fitted {
+  lines: 1 | 2;
+  scale: number;
+  stretch: number | undefined;
+  hyphens: boolean[];
+}
+const fittedNames = new Map<string, Fitted>();
+/**
+ * Names measured at least once. A fresh name's first fit can land a step away from where it settles (a name at the edge
+ * of its row lays out a hair differently on its first layout), and every name is fitted again once the fonts are ready,
+ * which is where it ends. Only those settled answers are remembered, and given to fresh names: each name ends exactly
+ * where it always did.
+ */
+const measuredNames = new WeakSet<HTMLElement>();
+const fitKey = (el: HTMLElement): string | null => {
+  // The exact width (rows a fraction of a pixel apart can fit a borderline name differently) and the tile's width
+  // (the name is set in its container units); never the name's own box, which follows its step.
+  const parent = el.parentElement;
+  const row = parent?.getBoundingClientRect().width ?? 0;
+  if (!parent || row <= 0) return null;
+  // The name is sized in container units of its tile (9.2cqw), so the tile's width too.
+  const tile = el.closest(".jz-tile")?.getBoundingClientRect().width ?? 0;
+  return `${el.textContent ?? ""}|${row}|${tile}`;
+};
+const fontsLoaded = () => typeof document !== "undefined" && document.fonts?.status === "loaded";
+
+function applyStep(el: HTMLElement, lines: number, scale: number, stretch: number | undefined): HTMLElement[] {
+  el.dataset["lines"] = String(lines);
+  el.style.setProperty("--tile-name-scale", String(scale));
+  if (stretch) el.style.setProperty("--tile-name-stretch", `${stretch}%`);
+  else el.style.removeProperty("--tile-name-stretch");
+  const hys = [...el.querySelectorAll<HTMLElement>(".jz-tile-hy")];
+  for (const hy of hys) delete hy.dataset["on"];
+  return hys;
+}
+
+function requestFit(el: HTMLElement, oneWord: boolean): void {
+  fitQueue.set(el, oneWord);
+  if (fitScheduled) return;
+  fitScheduled = true;
+  // After this commit's layout effects (every tile of the page has asked by then), before the frame is painted.
+  queueMicrotask(flushFits);
+}
+
+function flushFits(): void {
+  fitScheduled = false;
+  const jobs = [...fitQueue];
+  fitQueue.clear();
+  fitNames(jobs);
+}
+
+/** Whether the name fits on `lines` at its current step (reads only). */
+function nameFits(el: HTMLElement, lines: number): boolean {
+  if (lines === 1) {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    // One line means one: a word wrapped at its break point is as wide as its longer half, so the width alone
+    // passed a name drawn on two lines (Tessellate and Roundabout on the 104 px tiles, 4 Dec 2026).
+    const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
+    const oneLine = tops.every((top) => Math.abs(top - tops[0]!) < 2);
+    return oneLine && range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5;
+  }
+  const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 0;
+  return el.scrollWidth <= el.clientWidth + 0.5 && (lineHeight === 0 || el.scrollHeight <= lineHeight * lines + 1);
+}
+
+/** A long word broken over two lines shows a hyphen at the end of the first: whether this marker's word broke (reads only). */
+function hyphenBroke(hy: HTMLElement): boolean {
+  const next = hy.nextSibling?.nextSibling;
+  if (!next || next.nodeType !== Node.TEXT_NODE || !next.textContent) return false;
+  const range = document.createRange();
+  range.setStart(next, 0);
+  range.setEnd(next, 1);
+  return range.getBoundingClientRect().top > hy.getBoundingClientRect().top + 2;
+}
+
+function fitNames(jobs: [HTMLElement, boolean][]): void {
+  // Writes first, as each name used to: the first step on every name before anything is measured (a name at the edge
+  // of its row can lay out a hair differently when measured first and resized after).
+  const [firstLines, firstScale, firstStretch] = TILE_NAME_STEPS[0]!;
+  for (const [el] of jobs) applyStep(el, firstLines, firstScale, firstStretch);
+  // Reads: which names are on screen, and their rows' widths.
+  const live = jobs.filter(([el]) => el.isConnected && el.getBoundingClientRect().width > 0).map(([el, oneWord]) => ({ el, oneWord, key: fitKey(el) }));
+  // Names fitted before at this width: set at once (writes only).
+  const remember = fontsLoaded();
+  let pending: [HTMLElement, boolean][] = [];
+  const keys = new Map<HTMLElement, string | null>();
+  for (const { el, oneWord, key } of live) {
+    const known = remember && key ? fittedNames.get(key) : undefined;
+    if (!known) {
+      pending.push([el, oneWord]);
+      keys.set(el, key);
+      continue;
+    }
+    const hys = applyStep(el, known.lines, known.scale, known.stretch);
+    hys.forEach((hy, i) => {
+      if (known.hyphens[i]) hy.dataset["on"] = "";
+    });
+  }
+  const settled = new Set(pending.filter(([el]) => measuredNames.has(el)).map(([el]) => el));
+  for (const [el] of pending) measuredNames.add(el);
+  const settle = (el: HTMLElement, lines: 1 | 2, scale: number, stretch: number | undefined) => {
+    const key = keys.get(el);
+    if (!remember || !key || !settled.has(el)) return;
+    const hyphens = [...el.querySelectorAll<HTMLElement>(".jz-tile-hy")].map((hy) => hy.dataset["on"] !== undefined);
+    fittedNames.set(key, { lines, scale, stretch, hyphens });
+  };
+  let last: (typeof TILE_NAME_STEPS)[number] | null = null;
+  for (const step of TILE_NAME_STEPS) {
+    const [lines, scale, stretch, wordOnly] = step;
+    if (pending.length === 0) return;
+    const group = pending.filter(([, oneWord]) => !wordOnly || oneWord);
+    if (group.length === 0) continue;
+    last = step;
+    // Writes: the step's size on every name, its hyphen markers off.
+    const markers = group.map(([el]) => applyStep(el, lines, scale, stretch));
+    // The markers, in each name's own order (a marker shown moves the words after it): the k-th of every name read,
+    // then shown.
+    const most = Math.max(0, ...markers.map((hys) => hys.length));
+    for (let k = 0; k < most; k++) {
+      const broke = markers.map((hys) => (hys[k] ? hyphenBroke(hys[k]!) : false));
+      markers.forEach((hys, i) => {
+        if (broke[i]) hys[k]!.dataset["on"] = "";
+      });
+    }
+    // Reads: which names now fit; those stop here.
+    const fitted = new Set(group.filter(([el]) => nameFits(el, lines)).map(([el]) => el));
+    for (const el of fitted) settle(el, lines, scale, stretch);
+    pending = pending.filter(([el]) => !fitted.has(el));
+  }
+  // A name that fits no step keeps the last one it took.
+  if (last) for (const [el] of pending) settle(el, last[0], last[1], last[2]);
+}
+
 /** The card's name in the tile's bottom row: Archivo at its widest and heaviest, in capitals, fitted (TILE_NAME_STEPS). */
 function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
   const plain = nameText(text);
@@ -111,44 +261,8 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
   useIsoLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fits = (lines: number) => {
-      if (lines === 1) {
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        // One line means one: a word wrapped at its break point is as wide as its longer half, so the width alone
-        // passed a name drawn on two lines (Tessellate and Roundabout on the 104 px tiles, 4 Dec 2026).
-        const tops = [...range.getClientRects()].filter((r) => r.width > 0).map((r) => r.top);
-        const oneLine = tops.every((top) => Math.abs(top - tops[0]!) < 2);
-        return oneLine && range.getBoundingClientRect().width <= el.getBoundingClientRect().width + 0.5;
-      }
-      const lineHeight = parseFloat(getComputedStyle(el).lineHeight) || 0;
-      return el.scrollWidth <= el.clientWidth + 0.5 && (lineHeight === 0 || el.scrollHeight <= lineHeight * lines + 1);
-    };
-    // A long word broken over two lines shows a hyphen at the end of the first (the marker is drawn, never text).
-    const hyphens = () => {
-      for (const hy of el.querySelectorAll<HTMLElement>(".jz-tile-hy")) {
-        delete hy.dataset["on"];
-        const next = hy.nextSibling?.nextSibling;
-        if (!next || next.nodeType !== Node.TEXT_NODE || !next.textContent) continue;
-        const range = document.createRange();
-        range.setStart(next, 0);
-        range.setEnd(next, 1);
-        if (range.getBoundingClientRect().top > hy.getBoundingClientRect().top + 2) hy.dataset["on"] = "";
-      }
-    };
-    const fit = () => {
-      if (!el.isConnected || el.getBoundingClientRect().width <= 0) return;
-      const oneWord = !/\s/.test(plain.trim());
-      for (const [lines, scale, stretch, wordOnly] of TILE_NAME_STEPS) {
-        if (wordOnly && !oneWord) continue;
-        el.dataset["lines"] = String(lines);
-        el.style.setProperty("--tile-name-scale", String(scale));
-        if (stretch) el.style.setProperty("--tile-name-stretch", `${stretch}%`);
-        else el.style.removeProperty("--tile-name-stretch");
-        hyphens();
-        if (fits(lines)) return;
-      }
-    };
+    const oneWord = !/\s/.test(plain.trim());
+    const fit = () => requestFit(el, oneWord);
     fit();
     let frame = 0;
     let width = el.parentElement?.clientWidth ?? 0;
@@ -166,6 +280,7 @@ function TileName({ text, type }: { text: ReactNode; type: PuzzleType }) {
       live = false;
       cancelAnimationFrame(frame);
       resize.disconnect();
+      fitQueue.delete(el);
     };
   }, [plain]);
   return (
