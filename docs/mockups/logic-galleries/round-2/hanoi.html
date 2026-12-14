@@ -375,8 +375,8 @@ function tower(level, st, t, opts, w, hgt) {
     g.append(ring(lifted.d, px(lifted.from), ly));
   }
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, g);
-  if (opts.win && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: `${(postTop / bh) * 100}%`, background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.2, 1.5) } }, "Tower complete", h("small", {}, `${n} rings on gold in ${D.par} moves, par`)));
-  if (opts.loss && t >= 0.7) wrap.append(h("div", { class: "banner", style: { top: `${(postTop / bh) * 100 + 4}%`, background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.7, 1) } }, "6 moves from done", h("small", { style: { color: "#ffd0d6" } }, "Time ran out")));
+  if (opts.win && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: `${(postTop / bh) * 100}%`, background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.2, 1.5) } }, "Tower complete"));
+  if (opts.loss && t >= 0.7) wrap.append(h("div", { class: "banner", style: { top: `${(postTop / bh) * 100 + 4}%`, background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.7, 1) } }, "Time's up"));
   return wrap;
 }
 // a small gold star over the gold post: the goal
@@ -409,8 +409,8 @@ page((state, t) => {
     timer: state === "loss" ? 0 : state === "win" ? 0.38 : 0.7,
     info: [h("span", { class: "chip" }, "Moves ", h("b", {}, moves)), h("span", { class: "chip gold" }, "Par ", h("b", {}, D.par)), h("span", { class: "chip" }, "Home ", h("b", {}, `${onGold} / ${n}`))],
     board: (w, hh) => tower(level, st, t, opts, w, hh),
-    dock: () => state === "win" ? result(true, "Tower complete", `${D.par} moves, par`, "+193")
-      : state === "loss" ? result(false, "Out of time", "6 moves from done", "+104")
+    dock: () => state === "win" ? result(true, "On par", "every ring home on gold", "+193")
+      : state === "loss" ? result(false, "6 moves from done", "rings off gold shown dim", "+104")
       : undoReset(),
   };
 });

@@ -53,7 +53,7 @@ function clueLine(text, size, broke) {
   const mark = broke
     ? s("svg", { width: 12, height: 12, viewBox: "0 0 12 12" }, s("path", { d: "M2 2l8 8m0-8l-8 8", stroke: "#d2203c", "stroke-width": 2.4, "stroke-linecap": "round" }))
     : null;
-  return h("div", { class: "clue" + (broke ? " broke" : ""), style: { fontSize: size + "px", lineHeight: size + 8 + "px" } }, h("span", { class: "tick" }, mark), h("span", { class: "txt", style: { display: "inline-flex", alignItems: "center", gap: "4px" } }, ...parts));
+  return h("div", { class: "clue" + (broke ? " broke" : ""), style: { fontSize: size + "px", lineHeight: Math.round(size * 1.3) + "px" } }, h("span", { class: "tick" }, mark), h("span", { class: "txt", style: { display: "inline-flex", alignItems: "center", gap: "4px" } }, ...parts));
 }
 
 function wheel(d, ang) {
@@ -72,7 +72,7 @@ function wheel(d, ang) {
   );
 }
 
-function vault(state, t, w, hgt) {
+function vault(state, t, w, hgt, csIn) {
   if (!document.getElementById("sc-css")) document.head.append(h("style", { id: "sc-css" }, CSS));
   const level = LEVELS.includes(state) ? state : "normal";
   const L = LV[level];
@@ -83,13 +83,18 @@ function vault(state, t, w, hgt) {
   const doorInner = bw - 20 - 18 - 16;
   const gap = n >= 6 ? 5 : 8;
   const dw = Math.floor(Math.min(70, (doorInner - (n - 1) * gap) / n));
-  // heights: the clue card from its lines; the drum from what's left
-  const cs = clamp(Math.min(hgt / 44, 15), 12, 15);
-  const cardH = 22 + L.clues.length * (cs + 8);
-  const rest = hgt - 24 - cardH - 10 - 20 - 18 - 40;
-  const dh = Math.floor(clamp(Math.min(dw * 1.5, rest - 2 * 22), 56, 112));
+  // Round 2 (Joe): the door keeps its size; the clue card grows up into all the height left, so the clues are bigger.
   const ar = 20;
-  const doorH = 18 + 40 + ar * 2 + dh + 20 + 14;
+  const total = Math.min(hgt - 16, 640);
+  const nl = L.clues.length;
+  // the clue size from the card's height (a line about 1.35 × the size), at most 24 px; where that falls under 15 px
+  // (Expert's nine clues on a short phone) the drums give up height first, down to 56 px. vault() is called again
+  // smaller if a line is too wide (csIn).
+  const sizeFor = (dhh) => { const doorHH = 18 + 40 + ar * 2 + dhh + 20 + 14; const ch = Math.max(120, total - (doorHH + 20) - 10); return [doorHH, ch, (ch - 28) / nl / 1.35]; };
+  let dh = Math.floor(clamp(dw * 1.5, 56, 104));
+  let [doorH, cardH, csH] = sizeFor(dh);
+  if (csH < 15) { dh = Math.max(56, Math.floor(dh - (15 - csH) * nl * 1.35)); [doorH, cardH, csH] = sizeFor(dh); }
+  const cs = csIn ?? Math.floor(clamp(csH, 12, 24));
   const val = (k) => (win ? L.code[k] : loss ? (t >= 1 ? L.code[k] : L.set[k]) : L.set[k]);
   const max = level === "hard" || level === "expert" ? 15 : 9;
   const fs = Math.max(16, Math.min(dw * 0.52, dh * 0.34, 34));
@@ -131,11 +136,11 @@ function vault(state, t, w, hgt) {
   const inside = h("div", { class: "inside" }, ...Array.from({ length: 9 }, () => h("div", { class: "bar" })));
   if (win) inside.style.boxShadow = `inset 0 0 ${40 * span(t, 1.1, 1.6)}px rgb(255 214 120 / 0.55)`;
   const frame = h("div", { class: "frame" }, inside, door);
-  const card = h("div", { class: "clues", style: { padding: "10px 12px" } },
+  const card = h("div", { class: "clues", style: { padding: "14px 14px", height: cardH + "px", display: "flex", flexDirection: "column", justifyContent: "space-evenly" } },
     ...L.clues.map((c, i) => clueLine(c, cs, (tried || (loss && t >= 0.5)) && L.broke.concat(loss && !L.broke.length ? [0] : []).includes(i))));
   const wrap = h("div", { class: "board vault", style: { width: bw + "px" } }, card, frame);
-  if (win && t >= 1.6) wrap.append(h("div", { class: "banner", style: { top: "62%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.6, 1.9) } }, "Cracked", h("small", {}, "3 8 1 6, on the second try")));
-  if (loss && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: "calc(100% - 14px)", fontSize: "21px", padding: "7px 16px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 1.2, 1.5) } }, "Locked out", h("small", { style: { color: "#ffd0d6" } }, `the code was ${L.code.join(" ")}`)));
+  if (win && t >= 1.6) wrap.append(h("div", { class: "banner", style: { top: `calc(100% - ${doorH / 2 + 14}px)`, background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.6, 1.9) } }, "Cracked"));
+  if (loss && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: "calc(100% - 14px)", fontSize: "21px", padding: "7px 16px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 1.2, 1.5) } }, "Locked out"));
   return wrap;
 }
 
@@ -147,9 +152,19 @@ page((state, t) => {
     level,
     goal: `Find the ${["", "", "", "three", "four", "five", "six"][L.code.length]}-dial code that fits every clue`,
     timer: state === "loss" ? 0.2 : state === "win" ? 0.52 : 0.64,
-    board: (w, hh) => vault(state, t, w, hh),
-    dock: () => state === "win" ? result(true, "Door open", "3 8 1 6, on the second try", "+196")
-      : state === "loss" ? result(false, "Locked out", "no tries left; the code shown", "+40")
+    // draw, then step the clue size down until every line fits the card's width
+    board: (w, hh, stage) => {
+      let b = vault(state, t, w, hh), cs = parseFloat(b.querySelector(".clue").style.fontSize);
+      for (;;) {
+        stage.append(b);
+        const over = [...b.querySelectorAll(".clue")].some((c) => c.scrollWidth > c.clientWidth + 0.5 || c.getBoundingClientRect().right > c.parentElement.getBoundingClientRect().right - 10);
+        b.remove();
+        if (!over || cs <= 12) return b;
+        cs -= 1; b = vault(state, t, w, hh, cs);
+      }
+    },
+    dock: () => state === "win" ? result(true, "Door open", "on the second try", "+196")
+      : state === "loss" ? result(false, "Out of tries", "the code is on the dials", "+40")
       : h("div", { class: "row" }, h("div", { class: "btn gold", style: { fontSize: "19px", fontWeight: 900, letterSpacing: "1px" } }, "TRY")),
   };
 });

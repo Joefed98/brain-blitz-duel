@@ -160,8 +160,8 @@ function rack(state, t, w, hgt) {
     y = py + plank + gapS;
   });
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, g);
-  if (state === "win" && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.2, 1.5) } }, "All sorted", h("small", {}, `${L.colours} flasks corked`)));
-  if (state === "loss" && t >= 1) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 1, 1.3) } }, "Out of pours", h("small", { style: { color: "#ffd0d6" } }, `${fl.filter((f) => new Set(f).size > 1).length} flasks unsorted`)));
+  if (state === "win" && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.2, 1.5) } }, "All sorted"));
+  if (state === "loss" && t >= 1) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 1, 1.3) } }, "Out of pours"));
   return wrap;
 }
 
@@ -179,8 +179,8 @@ page((state, t) => {
       h("span", { class: "chip gold" }, "Par ", h("b", {}, L.par)),
     ],
     board: (w, hh) => rack(state, t, w, hh),
-    dock: () => state === "win" ? result(true, "Every flask one colour", `${used} pours, par ${L.par}`, "+188")
-      : state === "loss" ? result(false, "Out of pours", `${deal(L, "loss").filter((f) => new Set(f).size > 1).length} flasks left unsorted`, "+64")
+    dock: () => state === "win" ? result(true, `${used - L.par} over par`, "every flask corked, one colour", "+188")
+      : state === "loss" ? result(false, `${deal(L, "loss").filter((f) => new Set(f).size > 1).length} flasks unsorted`, "each marked in red", "+64")
       : undoReset(),
   };
 });
