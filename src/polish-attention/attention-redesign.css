@@ -1,0 +1,85 @@
+/*
+ * The Attention redesign (14 Dec 2026, Joe's signed-off gallery #719). Board art for Matchmaker, Labyrinth, Double Take
+ * and Bomb Defusal on their redesign stamps; every older stamp keeps attention-overhaul.css exactly.
+ */
+
+/* ------------------------------------------------------------------ Matchmaker (pairRev 5) */
+.pairmatch-board-lattice {
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+}
+[data-pair-lattice] .pairmatch-card {
+  perspective: 700px;
+  width: 100%;
+  height: 100%;
+}
+[data-pair-lattice] .pairmatch-flipper {
+  transition-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1.15);
+}
+/* Card back A: today's lattice and ring with the bolt (the svg inside), lacquered, standing on its own edge. */
+html body [data-pair-lattice] .pairmatch-face.pairmatch-face.pairmatch-card-back {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--jz-radius-sm);
+  background: #1a0820;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 3px 0 #12051a, 0 6px 12px rgb(0 0 0 / 0.45);
+}
+.pairmatch-back-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pairmatch-back-emblem {
+  position: relative;
+  width: 52%;
+  max-height: 62%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+}
+/* The face: today's dark card, lacquered and lit from the top left. */
+html body [data-pair-lattice] .pairmatch-face-front.pairmatch-face-front.pairmatch-face-front {
+  border: 0;
+  border-radius: var(--jz-radius-sm);
+  background: radial-gradient(130% 100% at 25% 8%, #3a3442, #221e2a 55%, #141218);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 -3px 0 rgb(0 0 0 / 0.4), 0 3px 0 #0a090e, 0 6px 12px rgb(0 0 0 / 0.45);
+}
+html body [data-pair-lattice] .pairmatch-face-front.pairmatch-face-front.pairmatch-face-front.is-matched {
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 10px rgb(226 192 122 / 0.5), 0 3px 0 #0a090e;
+}
+[data-pair-lattice] .pairmatch-symbol {
+  width: 66%;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.55));
+}
+/* The loss: every pair never matched turns up together, ringed in cyan. */
+html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-face-front.pairmatch-face-front {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 3px 0 #0a090e, 0 6px 12px rgb(0 0 0 / 0.45);
+}
+/* The win: a wave of light runs across the grid from the top left. */
+@keyframes pairmatch-wave {
+  0% {
+    filter: brightness(1);
+    transform: translateY(0);
+  }
+  35% {
+    filter: brightness(1.45) drop-shadow(0 0 14px rgb(226 192 122 / 0.95));
+    transform: translateY(-6px);
+  }
+  100% {
+    filter: brightness(1.08) drop-shadow(0 0 6px rgb(226 192 122 / 0.6));
+    transform: translateY(0);
+  }
+}
+[data-pair-lattice] [data-pair-wave] {
+  animation: pairmatch-wave 700ms ease-out both;
+  animation-delay: var(--pair-wave-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pair-lattice] [data-pair-wave] {
+    animation: none;
+    filter: brightness(1.08);
+  }
+}

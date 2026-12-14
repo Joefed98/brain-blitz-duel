@@ -344,12 +344,15 @@ export const GoalLineContext = createContext<((progress: GoalProgress | null) =>
  * nothing of its own); false outside a live round (intros, demos, reveals keep their own bar).
  * Published before the first paint, so the line never fills in late.
  */
-export function useGoalProgress(progress: GoalProgress): boolean {
+export function useGoalProgress(progress: GoalProgress | null): boolean {
   const publish = useContext(GoalLineContext);
-  const { done, total, text } = progress;
+  // null: nothing published (a stage whose own frame figure already says it, so no figure shows twice).
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const text = progress?.text ?? null;
   useIsoLayoutEffect(() => {
     if (!publish) return;
-    publish({ done, total, text });
+    publish(text === null ? null : { done, total, text });
   }, [publish, done, total, text]);
   useIsoLayoutEffect(() => (publish ? () => publish(null) : undefined), [publish]);
   return Boolean(publish);

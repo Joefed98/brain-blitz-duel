@@ -13,6 +13,7 @@ import { mazeKeyTour, mazeKeysOf } from "../../src/lib/duel/mazeKeys";
 import { encodeMazeTrail, usesMazeDepth } from "../../src/lib/duel/depth/labyrinth";
 import { joinPairGoldTime, pairGoldTimed } from "../../src/lib/duel/depth/matchmaker";
 import { encodePairFlips, sameCard } from "../../src/lib/duel/pairmatch";
+import { pairPreviewMs } from "../../src/lib/duel/attentionRedesign";
 import { leveled, mazeLevel, pairLevel, scanLevel, spotLevel, tallyLevel } from "../../src/lib/duel/attentionLevels";
 import { joinStages } from "../../src/lib/duel/stagedRounds";
 import { markerState, targetCentre, watchLifeMs } from "../../src/lib/duel/stopWatch";
@@ -799,8 +800,9 @@ const matchmaker: PuzzleKit = {
     const matched = new Set<number>();
     const flips: number[] = [];
     const steps: Step[] = [];
-    // BASE 0.8 s per flip: look over the board, recall, tap.
-    let t = 0;
+    // BASE 0.8 s per flip: look over the board, recall, tap. pairRev 5 (the redesign): no tap before the face-up
+    // preview ends (the round clock runs through it); what the preview shows is not counted as remembered.
+    let t = pairPreviewMs(pd);
     const see = (i: number) => {
       if (rng.chance(memory)) known.add(i);
     };
