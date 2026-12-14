@@ -242,11 +242,16 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   // The redesign (Joe's Word gallery, 14 Dec 2026): the words built are the frame's big figure, the tiles placed under
   // it (Expert, whose words light only on Done: the tiles placed). The answer's own word count stays on the server.
   const wordsBuilt = runs.filter((run) => run.word.length >= 3 && verdicts[run.word] === true).length;
-  useFrameFigure(
+  // The figure row (Joe's Word gallery, round 3): words built at the left (the answer's word count stays on the server,
+  // so no "of"), tiles placed as a pill on the right. Expert, whose words light only on Done, counts them from Done on.
+  const figureShown = useFrameFigure(
     data
-      ? data.lightsOnDone && !finished
-        ? { label: "Placed", value: placedCount(cells), of: tileGridTiles(data), unit: "tiles" }
-        : { label: "Words", value: wordsBuilt, unit: "built", sub: `${placedCount(cells)} of ${tileGridTiles(data)} tiles placed` }
+      ? {
+          layout: "row",
+          value: data.lightsOnDone && !finished ? 0 : wordsBuilt,
+          unit: "words",
+          side: [{ label: "Placed", value: `${placedCount(cells)}/${tileGridTiles(data)}` }],
+        }
       : null,
   );
   // The finish on the board: a win lights the finished crossword's words one by one (the squares no word uses fade
@@ -380,7 +385,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   };
 
   return (
-    <div data-polish="tilegrid" data-word-polish="tilegrid" data-stage-column="1" className="flex min-h-0 flex-1 flex-col items-center gap-1">
+    <div data-polish="tilegrid" data-word-polish="tilegrid" data-tg-row={figureShown ? "" : undefined} data-stage-column="1" className="flex min-h-0 flex-1 flex-col items-center gap-1">
       <div className="word-moment-float top-0">
         <FoundWordMoment value={accepted} />
       </div>
@@ -427,7 +432,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       <div onClick={(event) => {
         if (selected === null || event.target !== event.currentTarget || placed.indexOf(selected) < 0) return;
         returnToTray(selected);
-      }} data-game-controls="tray" data-word-controls-first="" data-oak-tray="" className="interlock-tray grid w-full shrink-0 grid-cols-8 justify-items-center" style={bigTray ? { height: trayRows * TRAY_TILE_BIG + (trayRows - 1) * TRAY_ROW_GAP + OAK_PAD_Y, gridAutoRows: TRAY_TILE_BIG } : undefined}>
+      }} data-game-controls="tray" data-word-controls-first="" data-oak-tray="" data-tg-folded={finished && inTray.length === 0 ? "" : undefined} className="interlock-tray grid w-full shrink-0 grid-cols-8 justify-items-center" style={bigTray ? { height: trayRows * TRAY_TILE_BIG + (trayRows - 1) * TRAY_ROW_GAP + OAK_PAD_Y, gridAutoRows: TRAY_TILE_BIG } : undefined}>
         {inTray.map((tile) => (
           <span
             key={tile}
