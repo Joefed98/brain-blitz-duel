@@ -9,3 +9,5 @@ wall keeps the shared reject sound (with a small shake on the wall).
 | Cue | Trigger | Stand-in file | Prompt for ElevenLabs |
 |---|---|---|---|
 | `lightup.lightsOut` | The buzzer with the board unsolved: the dark squares are ringed red | `lightup.dark.mp3` | Two old bulbs flickering out together, a soft low electrical fizz falling to silence, 0.6 s |
+| `lightup.undoMark` | Undo in the dock (the mockup pass): the last tap taken back | `fences.undo.mp3` | A small brass bulb lifted out of a socket, a dry soft click, 0.1 s |
+| `lightup.resetRoom` | Reset in the dock: every lamp and dot taken off | `fences.reset.mp3` | A row of old bulb switches flicked off quickly, soft dry clicks, 0.4 s |

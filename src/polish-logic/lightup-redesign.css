@@ -17,7 +17,8 @@
 
 /* ------------------------------------------------------------------ the room and the seams */
 [data-lu-room][data-lu-room][data-lu-room] {
-  padding: 4px;
+  position: relative;
+  padding: 6px;
   border-radius: 10px;
   background: linear-gradient(180deg, #1e1a14, #110f0b) !important; /* design-lint-ignore: game art (the wood room) */
   box-shadow: 0 0 0 1.5px #3a3124, 0 10px 24px rgb(0 0 0 / 0.45) !important; /* design-lint-ignore: game art */
@@ -244,39 +245,96 @@
   }
 }
 
-/* ------------------------------------------------------------------ the key beside the counts under the board */
-[data-logic-stage="lightup"] .lu-foot {
+/* ------------------------------------------------------------------ the room as large as the arena allows */
+/* The mockup's board runs to 8 px from the screen's sides (4 px past the arena's own margin each side); --board-aspect
+   is rows ÷ columns, 12 px of rim; above it the key row (24 px + 8), under it the hint's held line (26 px, 6 px margin, + 8), and the rim again (12 px) across. */
+.lu-fit {
+  flex: none;
+  width: min(calc(100cqw + 8px), calc((100cqh - 86px) / var(--board-aspect, 1) + 12px));
+}
+/* No plate behind the room (the mockup's room stands on the screen's gradient); the tray keeps its box for the frame. */
+[data-puzzle-surface="lightup"] [data-game-tray][data-placed] {
+  background: none;
+  box-shadow: none;
+}
+/* The win: the room's rim turns gold. */
+[data-lu-room][data-lu-room][data-lu-room][data-lu-room-finish="win"] {
+  box-shadow: 0 0 0 3px #f2c75c, 0 10px 24px rgb(0 0 0 / 0.45) !important; /* design-lint-ignore: game art (the gold rim) */
+  transition: box-shadow 300ms ease-out 400ms;
+}
+
+/* The finish banners on the room's top edge (the mockup's "All lit" and "Lights out"). */
+.lu-banner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  padding: 8px 16px;
+  border-radius: 14px;
+  font-family: var(--jz-font, inherit);
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: lu-banner-in 260ms ease-out 560ms both;
+}
+.lu-banner[data-lu-banner="win"] {
+  background: linear-gradient(180deg, #FFF3CF, #E2C07A); /* design-lint-ignore: game art (the mockup's gold plate) */
+  color: #2A1D05; /* design-lint-ignore: game art */
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art */
+}
+.lu-banner[data-lu-banner="loss"] {
+  background: rgb(20 8 14 / 0.94); /* design-lint-ignore: game art (the mockup's dark plate) */
+  color: var(--jz-loss);
+  border: 2px solid var(--jz-loss);
+  animation-delay: 420ms;
+}
+@keyframes lu-banner-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lu-banner { animation: lu-banner-in 120ms ease-out both; }
+}
+
+/* ------------------------------------------------------------------ the key row above the board */
+[data-logic-stage="lightup"] .lu-key {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  margin-top: 6px;
-}
-[data-logic-stage="lightup"] .lu-foot > .logic-hud-pills {
-  margin: 0;
-}
-[data-logic-stage="lightup"] .lu-key {
-  display: flex;
-  align-items: center;
   gap: 8px;
+  height: 24px;
 }
-[data-logic-stage="lightup"] .lu-key-item {
+[data-logic-stage="lightup"] .lu-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 20px;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 12px;
+  background: var(--jz-surface);
   color: var(--jz-text-2);
+  font-family: var(--jz-font, inherit);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
   white-space: nowrap;
+}
+[data-logic-stage="lightup"] .lu-chip > b {
+  color: var(--jz-text);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 [data-logic-stage="lightup"] .lu-swatch {
   display: block;
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   flex: none;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 [data-logic-stage="lightup"] .lu-swatch[data-kind="wall"] {
   background: #24272d; /* design-lint-ignore: game art (the key shows the board's own pieces) */
@@ -285,7 +343,7 @@
 }
 [data-logic-stage="lightup"] .lu-swatch[data-kind="floor"] {
   background: #0c0d0f; /* design-lint-ignore: game art */
-  box-shadow: inset 0 0 0 1px #6a7078; /* design-lint-ignore: game art */
+  box-shadow: inset 0 0 0 1.5px #0c0d0f, inset 0 0 0 2.5px #6a7078; /* design-lint-ignore: game art */
 }
 [data-logic-stage="lightup"] .lu-swatch[data-kind="lit"] {
   background: #ffe496; /* design-lint-ignore: game art */

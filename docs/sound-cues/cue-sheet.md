@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1016 | 1053 |
+| game event | 37 | 0 | 1017 | 1054 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 79 | 82 |
+| fail sting | 3 | 0 | 80 | 83 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1648 | 1852 |
+| **all** | 203 | 1 | 1650 | 1854 |
 
 ## Silent and placeholder cues
 
@@ -1875,6 +1875,8 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `lightup.lightsOut` | The buzzer with the board unsolved: the dark squares are ringed red [logic-redesign-lightup.md] |  | 5–40 (per move) | recorded sound | `lightup.lightsOut` | 200 | game event | `lightup.lightsOut` |
+| `lightup.undoMark` | Undo in the dock (the mockup pass): the last tap taken back [logic-redesign-lightup.md] |  | 5–40 (per move) | recorded sound | `lightup.undoMark` | 200 | game event | `lightup.undoMark` |
+| `lightup.resetRoom` | Reset in the dock: every lamp and dot taken off [logic-redesign-lightup.md] |  | 5–40 (per move) | recorded sound | `lightup.resetRoom` | 300 | fail sting | `lightup.resetRoom` |
 | `lightup.lamp` | A lamp is placed [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.lamp` | 40 | game event | `lightup.lamp` |
 | `lightup.dot` | A square is marked with a dot [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.dot` | 200 | game event | `lightup.dot` |
 | `lightup.clear` | A square is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.clear` | 200 | game event | `lightup.clear` |
@@ -3895,6 +3897,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `shikaku.gapsShown` | effects | `shikaku.gapsShown` | 388 |
 | `shikaku.undoCard` | effects | `shikaku.undoCard` | 108 |
 | `shikaku.resetTable` | effects | `shikaku.resetTable` | 388 |
+| `lightup.undoMark` | effects | `lightup.undoMark` | 108 |
+| `lightup.resetRoom` | effects | `lightup.resetRoom` | 388 |
 | `lightup.clash` | effects | `lightup.clash` | 288 |
 | `lightup.wallMet` | effects | `lightup.wallMet` | 138 |
 | `lightup.dark` | effects | `lightup.dark` | 388 |

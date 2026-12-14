@@ -952,6 +952,8 @@ bridges.carsCross,Island Link,The round is won on the board [logic-redesign-brid
 bridges.islandsShort,Island Link,The buzzer with islands still short [logic-redesign-bridges.md],,5–40 (per move),recorded sound,bridges.islandsShort,840,game event,bridges.islandsShort,
 music.bridges,Island Link,Island Link round bed: music_logic_3 (logic bed shared with other games),,loop,recorded sound,music_logic_3 (shared),60000,music,music_logic_bridges,
 lightup.lightsOut,Lamplighter,The buzzer with the board unsolved: the dark squares are ringed red [logic-redesign-lightup.md],,5–40 (per move),recorded sound,lightup.lightsOut,200,game event,lightup.lightsOut,
+lightup.undoMark,Lamplighter,Undo in the dock (the mockup pass): the last tap taken back [logic-redesign-lightup.md],,5–40 (per move),recorded sound,lightup.undoMark,200,game event,lightup.undoMark,
+lightup.resetRoom,Lamplighter,Reset in the dock: every lamp and dot taken off [logic-redesign-lightup.md],,5–40 (per move),recorded sound,lightup.resetRoom,300,fail sting,lightup.resetRoom,
 lightup.lamp,Lamplighter,A lamp is placed [logic.md],,5–40 (per move),recorded sound,lightup.lamp,40,game event,lightup.lamp,
 lightup.dot,Lamplighter,A square is marked with a dot [logic.md],,5–40 (per move),recorded sound,lightup.dot,200,game event,lightup.dot,
 lightup.clear,Lamplighter,A square is cleared [logic.md],,5–40 (per move),recorded sound,lightup.clear,200,game event,lightup.clear,

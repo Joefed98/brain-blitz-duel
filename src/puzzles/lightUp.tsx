@@ -28,7 +28,7 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import "@/polish-logic/lightup-redesign.css";
-import { HudPills } from "@/components/puzzles/HudPills";
+import { LogicDock } from "@/components/puzzles/LogicDock";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -292,23 +292,29 @@ export function LightUpExample() {
   );
 }
 
-/** The three states named beside the counts at every level (the redesign, 14 Dec 2026): a swatch of each, as drawn. */
-function LightKey() {
+/**
+ * The three states named above the board at every level, each a chip with a swatch as drawn, then the squares still
+ * dark (the gallery's info row; the redesign, 14 Dec 2026).
+ */
+function LightKey({ dark }: { dark: number }) {
   return (
-    <span className="lu-key" aria-hidden="true">
-      <span className="lu-key-item">
+    <div className="lu-key" data-lu-key="">
+      <span className="lu-chip" aria-hidden="true">
         <i className="lu-swatch" data-kind="wall" />
         Wall
       </span>
-      <span className="lu-key-item">
+      <span className="lu-chip" aria-hidden="true">
         <i className="lu-swatch" data-kind="floor" />
         Floor
       </span>
-      <span className="lu-key-item">
+      <span className="lu-chip" aria-hidden="true">
         <i className="lu-swatch" data-kind="lit" />
         Lit
       </span>
-    </span>
+      <span className="lu-chip" data-lu-dark={dark}>
+        Dark <b>{dark}</b>
+      </span>
+    </div>
   );
 }
 
@@ -327,6 +333,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const [spread, setSpread] = useState<{ cell: number; key: number } | null>(null);
   // The last tap, keyed: its small effect plays once the board has drawn it.
   const [act, setAct] = useState<{ cell: number; next: Mark; key: number } | null>(null);
+  /** The board's finish, for the banner over the room (the gallery's "All lit" and "Lights out"). */
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  /** The marks before each change (a tap, a reset), newest last; device memory only. */
+  const [history, setHistory] = useState<Mark[][]>([]);
   const submitted = useRef(false);
   const pressed = useRef(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
@@ -392,6 +402,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const root = boardRef.current?.querySelector<HTMLElement>("[data-logic2='lightup']");
       if (!root) return 0;
       root.setAttribute("data-lu-finish", "win");
+      setFinish("win");
       if (reduced) root.setAttribute("data-lu-reduced", "");
       else {
         const lamps = [...root.querySelectorAll<HTMLElement>("[data-bulb]")];
@@ -403,6 +414,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const root = boardRef.current?.querySelector<HTMLElement>("[data-logic2='lightup']");
       if (!root) return 0;
       root.setAttribute("data-lu-finish", "loss");
+      setFinish("loss");
       if (reduced) root.setAttribute("data-lu-reduced", "");
       soundCue("lightup.lightsOut");
       return reduced ? BOARD_FINISH_REDUCED_MS : LIGHTUP_LOSS_MS;
@@ -443,6 +455,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             soundCue(next === 1 ? "lightup.lamp" : next === 2 ? "lightup.dot" : "lightup.clear");
             setSpread((current) => (next === 1 ? { cell, key: (current?.key ?? 0) + 1 } : null));
             setAct((current) => ({ cell, next, key: (current?.key ?? 0) + 1 }));
+            setHistory((h) => [...h, marks]);
             setMarks((current) => current.map((m, i) => (i === cell ? (((m + 1) % 3) as Mark) : m)));
           }
         : undefined,
@@ -459,24 +472,60 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   if (!data || !liveStatus) return null;
   const status = liveStatus;
   const darkLeft = status.whites - status.lit.size;
+  // Undo and Reset (the gallery's dock): each puts the marks back as taps would (Undo the board before the last change,
+  // Reset every lamp and dot taken off), so the drafts and the answer are what the same taps send.
+  const live = !locked && !submitted.current;
+  const canUndo = live && history.length > 0;
+  const canReset = live && marks.some((m) => m !== 0);
+  const undo = () => {
+    if (!canUndo) return;
+    soundCue("lightup.undoMark");
+    const back = history[history.length - 1]!;
+    const changed = back.findIndex((m, i) => m !== marks[i]);
+    if (changed >= 0) {
+      setSpread(null);
+      setAct((current) => ({ cell: changed, next: back[changed]!, key: (current?.key ?? 0) + 1 }));
+    }
+    setHistory((h) => h.slice(0, -1));
+    setMarks(back);
+  };
+  const reset = () => {
+    if (!canReset) return;
+    soundCue("lightup.resetRoom");
+    gameFx("tap", boardRef.current?.querySelector("[data-logic2='lightup']"), { silent: true });
+    setSpread(null);
+    setHistory((h) => [...h, marks]);
+    setMarks(new Array(size * height).fill(0) as Mark[]);
+  };
 
   return (
     <div data-logic-stage="lightup" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic" className="px-3">
+        {inFrame ? <LightKey dark={darkLeft} /> : null}
         {inFrame ? null : (
           <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
             lit <span className="text-primary">{status.lit.size}</span> / {status.whites}
           </p>
         )}
         <div
-          className={`${height === size ? "logic-square" : "logic-board-tall"} logic-lamp-frame`}
+          className={`${inFrame ? "lu-fit" : height === size ? "logic-square" : "logic-board-tall"} logic-lamp-frame`}
           data-lu-room=""
-          style={height === size ? undefined : ({ "--board-aspect": height / size } as CSSProperties)}
+          data-lu-room-finish={finish ?? undefined}
+          style={({ "--board-aspect": height / size } as CSSProperties)}
         >
           <div ref={boardRef} className="contents">
             <Board board={data} marks={marks} pointer={pointer} spread={spread} />
           </div>
+          {finish === "win" ? (
+            <span className="lu-banner" data-lu-banner="win" aria-hidden="true">
+              All lit
+            </span>
+          ) : finish === "loss" ? (
+            <span className="lu-banner" data-lu-banner="loss" aria-hidden="true">
+              Lights out
+            </span>
+          ) : null}
         </div>
         {/* The hint's line is kept from the start (hidden until it shows), so the board never moves when it appears. */}
         {darkLeft > 0 && darkLeft <= LIGHTUP_DARK_HINT && bulbs.length > 0 ? (
@@ -493,20 +542,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             0 squares dark
           </p>
         )}
-        {inFrame ? (
-          <div className="lu-foot">
-            <LightKey />
-            <HudPills
-              testId="lightup"
-              className="logic-hud-pills"
-              items={[
-                { id: "lamps", label: "Lamps", value: bulbs.length },
-                { id: "dots", label: "Dots", value: marks.filter((mark) => mark === 2).length },
-              ]}
-            />
-          </div>
-        ) : null}
       </div>
+      {inFrame ? <LogicDock game="lightup" canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} /> : null}
     </div>
   );
 }
