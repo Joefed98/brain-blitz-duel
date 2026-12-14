@@ -210,7 +210,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
 
   const done = locked || submitted.current || (allFound && !runsOn);
   // Batch W (display only): the found count moves to the frame's goal line in a live round; intros keep theirs.
-  const inFrame = useGoalProgress({ done: found.length, total, text: `${found.length} of ${total} found` });
+  // The redesign: words found as the frame's one big figure; the goal line then keeps only its bar (no number twice).
+  const figureShown = useFrameFigure(data ? { label: "Words", value: found.length, of: total, unit: "words" } : null);
+  const inFrame = useGoalProgress({ done: found.length, total, text: figureShown ? "" : `${found.length} of ${total} found` });
   const pointer = useGridPointer({
     cols: size,
     rows,
@@ -328,8 +330,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     window.setTimeout(() => wordFx("combo", stageRef.current?.querySelector("[data-ws-line-text]"), "wordsearch.linebonus", { count: 1, silent: true }), cellsOfLine.length * step + 200);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lineOn]);
-  // The redesign: words found as the frame's one big figure.
-  useFrameFigure(data ? { label: "Words", value: found.length, of: total, unit: "words" } : null);
   // The board's own finishes: a win lights the found words (then the bonus) one by one; at the buzzer the words still to
   // find are marked on their chips (where they are stays private until the reveal). Display only.
   const cellEl = (cell: number) => stageRef.current?.querySelector(`[data-ws-cell="${cell}"]`) ?? null;
