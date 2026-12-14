@@ -8,6 +8,20 @@ Redraw: `node docs/mockups/speed-galleries/tools/shoot.mjs` (round 1) and
 `node docs/mockups/speed-galleries/tools/shoot.mjs --round=2`, then `python3 docs/mockups/speed-galleries/tools/sheets.py`
 (round 2's comparisons and galleries). The shoot fails on any text under 10 px or cut with "…".
 
+## Round 3 (`round-3/`, Joe's verdict on round 2)
+
+Flash is signed off. The other five, on today's look as in round 2. Every screen is drawn at 390×844 (`<game>-<screen>-390x844.png`), and each game's
+first screen also at 375×667. Redraw with `node docs/mockups/speed-galleries/tools/shoot.mjs --round=3`, then
+`python3 docs/mockups/speed-galleries/tools/sheets3.py`.
+
+- `sheet-<game>.png`: one picture sheet per game, today's Normal frame on the LEFT, then every round 3 frame at 390×844, then the 375×667 shot.
+
+- **Ascend**: `loss`, `normal`, `win`; at 375×667: `normal`
+- **Don't Break the Chain**: `loss`, `normal`, `reverse-1`, `reverse-2`, `reverse-3`, `reverse-4`, `win`; at 375×667: `normal`
+- **Bonk**: `flip-1`, `flip-2`, `flip-3`, `flip-4`, `loss`, `normal`, `win`; at 375×667: `normal`
+- **Tenfall**: `loss`, `normal`, `over-1`, `over-2`, `over-3`, `win`; at 375×667: `normal`
+- **Pull!**: `bird`, `loss`, `normal`, `reload`, `win`; at 375×667: `normal`
+
 ## Round 2 (`round-2/`, Joe's review of round 1)
 
 Each game starts from today's game and upgrades it, on Speed's category gradient. Today's frames are enlarged crops of the

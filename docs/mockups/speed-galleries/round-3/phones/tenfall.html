@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenfall round 3</title>
+<link rel="stylesheet" href="../../assets/tokens.css"><link rel="stylesheet" href="../../assets/speed.css"><link rel="stylesheet" href="../../assets/r2.css">
+<script src="../../assets/kit.js"></script>
+<style>
+  .fig { flex-direction: column; gap: 6px; padding: 6px 12px 10px; }
+  .board { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 6px 12px; border-radius: 16px; background: var(--jz-surface); }
+  .board .fig-num { font-size: 56px; line-height: 60px; min-width: 2ch; text-align: center; }
+  .board .arrow { font: 900 34px/1 "Archivo"; color: var(--jz-text-3); }
+  .board .tgt { color: var(--category-speed); }
+  .board.over { background: #E5303F; }
+  .board.over .fig-num.tot { color: #fff; text-shadow: 0 0 18px #fff; }
+  .board.over .arrow, .board.over .tgt { color: #FFE3E8; }
+  .board.past { box-shadow: inset 0 0 0 3px #FF5A6E; }
+  .board.past .fig-num.tot { color: #FF8A99; }
+  .board.flash { background: #FF2E45; box-shadow: 0 0 0 4px #FFE3E8, 0 0 36px 10px #FF5A6E; }
+  .board.flash .fig-num.tot { color: #fff; font-size: 64px; text-shadow: 0 0 10px #fff, 0 0 28px #fff; }
+  .board.flash .arrow, .board.flash .tgt { color: #FFE3E8; }
+  .tpips { display: flex; gap: 5px; align-items: center; }
+  .tpips i { width: 16px; height: 6px; border-radius: 3px; background: var(--jz-surface-2); }
+  .tpips i.on { background: var(--jz-gold); }
+  .tpips i.miss { background: #FF5A6E; }
+  .tpips span { font: 600 13px/16px "Archivo"; color: var(--jz-text-3); margin-left: 6px; white-space: nowrap; }
+  .plate { background: rgb(4 6 12 / 0.82); border-radius: 16px; padding: 8px 18px 10px; display: flex; flex-direction: column; align-items: center; }
+</style></head>
+<body class="phone r2">
+<header class="gf"></header>
+<div class="fig"><div class="board" id="bd"><span class="fig-num tot" id="tot">38</span><span class="arrow">→</span><span class="fig-num tgt" id="tgt">60</span></div>
+  <div class="tpips" id="tp"></div></div>
+<main class="stage board"></main>
+<div class="bottom-strip"></div>
+<script>
+// Round 3: as round 2 (today's wooden plank lanes, lit; the "38 → 60" scoreboard), plus the overshoot as frames
+// (s=over&f=1..3): the tap that goes past 60, the 0 flashing hard, then play on from 0.
+const s = K.s || "play", lv = "normal", f = Number(K.q.get("f") || 2);
+const T = s === "play" ? { easy: ["7", "12"], normal: ["38", "60"], expert: ["96", "125"] }[lv] : { over: [f === 1 ? "77" : "0", "60"], win: ["60", "60"], loss: ["54", "60"] }[s];
+document.getElementById("tot").textContent = T[0]; document.getElementById("tgt").textContent = T[1];
+if (s === "over") document.getElementById("bd").classList.add(f === 1 ? "past" : f === 2 ? "flash" : "x");
+if (s === "win") { document.getElementById("tot").style.color = "var(--jz-gold)"; document.getElementById("tgt").style.display = "none";
+  const a = document.querySelector(".board .arrow"); a.textContent = "✓"; a.style.color = "var(--jz-win)"; }
+if (s === "loss") document.getElementById("tgt").style.opacity = "0.35";
+const done = s === "play" ? { easy: 2, normal: 3, expert: 6 }[lv] : { over: 3, win: 10, loss: 7 }[s];
+document.getElementById("tp").innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < done ? "on" : s === "loss" && i === 7 ? "miss" : ""}"></i>`).join("") +
+  (s === "win" ? "" : `<span>${s === "loss" ? "Target 8 missed" : `Target ${done + 1} of 10`}</span>`);
+K.header({ name: "Tenfall", sub: `Speed · ${{ easy: "Easy", normal: "Normal", expert: "Expert" }[lv]}`, score: { win: "602", loss: "441" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.1, loss: 0 }[s] ?? 0.58 });
+
+function tile(x, y, sz, label, kind, op = 1) {
+  const f = { n: ["#FFF6E3", "#E9D6B4", "#2A1A08"], x2: ["#7FB2FF", "#3E6FD6", "#fff"], m: ["#FF8A99", "#C92E44", "#fff"] }[kind];
+  return `<g opacity="${op}"><rect x="${x - sz / 2}" y="${y - sz / 2 + 4}" width="${sz}" height="${sz}" rx="${sz * 0.2}" fill="#000" opacity="0.35"/>
+    <rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" rx="${sz * 0.2}" fill="${f[1]}"/>
+    <rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz * 0.9}" rx="${sz * 0.2}" fill="${f[0]}"/>
+    <text x="${x}" y="${y - sz * 0.04}" dy="0.36em" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="${sz * (label.length > 2 ? 0.4 : 0.5)}" fill="${f[2]}">${label}</text></g>`;
+}
+
+K.stage((w, h) => {
+  const cw = w / 4, sz = Math.min(cw * 0.72, 74);
+  let o = `<defs>
+    <linearGradient id="plank" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8A4B1F"/><stop offset="0.12" stop-color="#B8692C"/><stop offset="0.5" stop-color="#C97B37"/><stop offset="0.88" stop-color="#B8692C"/><stop offset="1" stop-color="#7A3F18"/></linearGradient>
+    <linearGradient id="lamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFD9A0" stop-opacity="0.32"/><stop offset="0.45" stop-color="#FFD9A0" stop-opacity="0"/><stop offset="0.8" stop-color="#000" stop-opacity="0.1"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></linearGradient>
+    <radialGradient id="pool" cx="50%" cy="0%" r="70%"><stop offset="0" stop-color="#FFE7B8" stop-opacity="0.35"/><stop offset="1" stop-color="#FFE7B8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="inlay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CC"/><stop offset="0.5" stop-color="#E2B456"/><stop offset="1" stop-color="#A8843E"/></linearGradient>
+    <filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
+  const G = K.rng(12);
+  for (let c = 0; c < 4; c++) {
+    const x0 = c * cw;
+    o += `<rect x="${x0}" width="${cw}" height="${h}" fill="url(#plank)"/>`;
+    // grain: long wavy lines and a knot or two
+    for (let g = 0; g < 9; g++) { const gx = x0 + 6 + G() * (cw - 12), amp = 2 + G() * 4; let d = `M${gx} 0`;
+      for (let y = 0; y <= h; y += 40) d += ` Q${gx + amp * (y % 80 ? 1 : -1)} ${y + 20} ${gx + (G() - 0.5) * 2} ${y + 40}`;
+      o += `<path d="${d}" stroke="#6A3414" stroke-width="${0.6 + G() * 1.1}" fill="none" opacity="${0.18 + G() * 0.22}"/>`; }
+    const ky = h * (0.15 + G() * 0.7), kx = x0 + cw * (0.25 + G() * 0.5);
+    o += `<ellipse cx="${kx}" cy="${ky}" rx="5" ry="11" fill="#5A2A10" opacity="0.45"/><ellipse cx="${kx}" cy="${ky}" rx="10" ry="20" fill="none" stroke="#6A3414" stroke-width="1" opacity="0.3"/>`;
+    // lacquer sheen down the middle of each plank
+    o += `<rect x="${x0 + cw * 0.38}" width="${cw * 0.12}" height="${h}" fill="#FFE7C4" opacity="0.08"/>`;
+  }
+  // gold inlays between the lanes, and the lamps' warm pools from above
+  for (let c = 1; c < 4; c++) o += `<rect x="${c * cw - 2}" width="4" height="${h}" fill="#3A1A08"/><rect x="${c * cw - 1}" width="2" height="${h}" fill="url(#inlay)" opacity="0.8"/>`;
+  o += `<rect width="${w}" height="${h}" fill="url(#lamp)"/>`;
+  for (let c = 0; c < 4; c++) o += `<ellipse cx="${(c + 0.5) * cw}" cy="0" rx="${cw * 0.7}" ry="${h * 0.35}" fill="url(#pool)"/>`;
+  // the tap line: a lit brass rail at the foot of the lanes
+  o += `<rect y="${h - 46}" width="${w}" height="46" fill="#3A1A08" opacity="0.35"/><rect y="${h - 48}" width="${w}" height="3" fill="url(#inlay)"/><rect y="${h - 52}" width="${w}" height="10" fill="#FFC56B" opacity="0.25" filter="url(#bl)"/>`;
+  const falling = {
+    easy: [[0, 0.16, "3", "n"], [2, 0.5, "2", "n"], [3, 0.3, "4", "n"], [1, 0.78, "1", "n"]],
+    expert: [[0, 0.1, "×2", "x2"], [1, 0.36, "17", "n"], [2, 0.2, "−2", "m"], [3, 0.55, "23", "n"], [0, 0.66, "9", "n"], [2, 0.84, "×2", "x2"], [1, 0.9, "14", "n"]],
+    play: [[0, 0.12, "7", "n"], [1, 0.46, "×2", "x2"], [2, 0.28, "9", "n"], [3, 0.7, "−2", "m"], [0, 0.62, "4", "n"], [2, 0.86, "12", "n"]],
+    over: [[0, 0.2 + (f - 1) * 0.08, "5", "n"], [1, 0.12 + (f - 1) * 0.08, "8", "n"], [3, 0.42 + (f - 1) * 0.08, "×2", "x2"], [0, 0.94 - (f === 3 ? 0.8 : 0), "3", "n"]],
+    win: [], loss: [[0, 0.3, "6", "n", 0.3], [2, 0.74, "11", "n", 0.3], [3, 0.2, "×2", "x2", 0.3]],
+  };
+  const fall = s === "play" ? (lv === "normal" ? falling.play : falling[lv]) : falling[s];
+  for (const [c, t, l, k, op] of fall) o += tile(cw * (c + 0.5), sz / 2 + 8 + t * (h - sz - 30), sz, l, k, op ?? 1);
+  if (s === "play" && lv === "normal") { // a tap landing: the 9 just added
+    const x = cw * 2.5, y = sz / 2 + 8 + 0.28 * (h - sz - 30);
+    o += `<circle cx="${x}" cy="${y}" r="${sz * 0.75}" fill="none" stroke="#F2C75C" stroke-width="3" opacity="0.8"/><circle cx="${x}" cy="${y}" r="${sz * 0.95}" fill="none" stroke="#F2C75C" stroke-width="2" opacity="0.35"/>`;
+  }
+  if (s === "over" && f === 1) {          // the tap: 52 + 25 goes past 60
+    const x = cw * 2.5, y = h * 0.4; o += tile(x, y, sz * 1.1, "25", "n") + `<circle cx="${x}" cy="${y}" r="${sz}" fill="none" stroke="#FF5A6E" stroke-width="4"/>`;
+  }
+  if (s === "over" && f === 2) {          // the flash: the whole board blinks red as the total drops to 0
+    o += `<rect width="${w}" height="${h}" fill="#FF2E45" opacity="0.42"/><rect x="3" y="3" width="${w - 6}" height="${h - 6}" rx="16" fill="none" stroke="#FFE3E8" stroke-width="6" opacity="0.8"/>`;
+    const x = cw * 2.5, y = h * 0.4; o += tile(x, y, sz * 1.1, "25", "n", 0.5);
+  }
+  if (s === "win") {
+    const x = w / 2, y = h * 0.4, R = Math.min(w * 0.42, 170);
+    o += `<circle cx="${x}" cy="${y}" r="${R}" fill="#F2C75C" opacity="0.3" filter="url(#bl)"/>`;
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, r1 = R * 0.35, r2 = R * (0.8 + (i % 3) * 0.12);
+      o += `<path d="M${x + r1 * Math.cos(a)} ${y + r1 * Math.sin(a)} L${x + r2 * Math.cos(a)} ${y + r2 * Math.sin(a)}" stroke="#FFE7A8" stroke-width="${3 + (i % 2) * 2}" stroke-linecap="round"/>`; }
+    for (let i = 0; i < 10; i++) { const a = i * 0.63 + 0.2, r = R * (0.5 + (i % 4) * 0.15), sz2 = sz * (0.22 + (i % 3) * 0.06);
+      o += `<rect x="${x + r * Math.cos(a) - sz2 / 2}" y="${y + r * Math.sin(a) - sz2 / 2}" width="${sz2}" height="${sz2}" rx="4" fill="#FFF6E3" transform="rotate(${i * 37} ${x + r * Math.cos(a)} ${y + r * Math.sin(a)})"/>`; }
+  }
+  return o;
+}, (w, h) => s === "over" && f === 1 ? `<div class="ov" style="top:${h * 0.4 - 96}px"><span class="pill" style="background:#E5303F;color:#fff;font-size:15px;line-height:20px">+25: 77, past 60</span></div>`
+  : s === "over" && f === 2 ? `<div class="ov" style="top:${h * 0.6}px"><div class="plate"><div class="ov-mid" style="color:#FF8A99">Over</div><div class="ov-line">The 25 took you past: back to 0</div></div></div>`
+  : s === "over" ? `<div class="ov" style="top:12px"><span class="pill">Back to 0: build 60 again</span></div>`
+  : s === "win" ? `<div class="ov" style="top:${h * 0.72}px"><div class="plate"><div class="ov-mid" style="color:var(--jz-gold)">Every target hit</div><div class="ov-line" style="color:var(--jz-text-2)">The last one bursts</div></div></div>`
+  : s === "loss" ? `<div class="ov" style="top:${h * 0.5}px"><div class="plate"><div class="ov-mid" style="color:#FF8A99">6 short</div><div class="ov-line" style="color:var(--jz-text-2)">Time ran out before the target</div></div></div>` : "");
+K.ready();
+</script>
+</body></html>

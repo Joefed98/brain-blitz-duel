@@ -1,7 +1,8 @@
 // Speed galleries: draws every phone screen at 375x667 and 390x844 (@2x) into screenshots/speed-galleries/,
 // and each gallery page (1440 wide, 1x) into screenshots/speed-galleries/gallery-<game>.png.
-// Run from the repo root:  node docs/mockups/speed-galleries/tools/shoot.mjs [--round=2] [game ...]
-// Round 2 reads assets/screens2.js and round-2/phones/, and writes to screenshots/speed-galleries/round-2/.
+// Run from the repo root:  node docs/mockups/speed-galleries/tools/shoot.mjs [--round=2|3] [game ...]
+// Round N (2, 3) reads assets/screens<N>.js and round-<N>/phones/, and writes to screenshots/speed-galleries/round-<N>/.
+// Round 3 draws every screen at 390x844, and at 375x667 only the screens marked small.
 // It also fails on any visible text under 10 px or any text that ends in "…".
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -12,13 +13,14 @@ const { chromium } = require("playwright");
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "../../../..");
-const round2 = process.argv.includes("--round=2");
-const out = path.join(root, "screenshots/speed-galleries", round2 ? "round-2" : "");
+const roundArg = process.argv.find((a) => a.startsWith("--round="));
+const round = roundArg ? Number(roundArg.slice(8)) : 1, round2 = round > 1;
+const out = path.join(root, "screenshots/speed-galleries", round2 ? `round-${round}` : "");
 fs.mkdirSync(out, { recursive: true });
 const GAMES = round2
-  ? new Function(fs.readFileSync(path.join(here, "../assets/screens2.js"), "utf8") + "; return GAMES2;")()
+  ? new Function(fs.readFileSync(path.join(here, `../assets/screens${round}.js`), "utf8") + `; return GAMES${round};`)()
   : new Function(fs.readFileSync(path.join(here, "../assets/screens.js"), "utf8") + "; return GAMES;")();
-const phones = path.join(here, "..", round2 ? "round-2/phones" : "phones");
+const phones = path.join(here, "..", round2 ? `round-${round}/phones` : "phones");
 const SCREENS = Object.fromEntries(Object.entries(GAMES).map(([k, v]) => [k, v.screens]));
 
 const want = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -29,6 +31,8 @@ for (const size of [[375, 667], [390, 844]]) {
   const page = await browser.newPage({ viewport: { width: size[0], height: size[1] }, deviceScaleFactor: 2 });
   for (const g of games) {
     for (const sc of SCREENS[g]) {
+      // round 3 draws every screen at 390x844 and only the ones marked small at 375x667
+      if (round >= 3 && size[0] === 375 && !sc.small) continue;
       const url = pathToFileURL(path.join(phones, `${g}.html`)).href + "?" + sc.q;
       await page.goto(url);
       await page.waitForSelector("body[data-ready]");
