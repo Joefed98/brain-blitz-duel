@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1017 | 1054 |
+| game event | 37 | 0 | 1019 | 1056 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 80 | 83 |
+| fail sting | 3 | 0 | 81 | 84 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1650 | 1854 |
+| **all** | 203 | 1 | 1653 | 1857 |
 
 ## Silent and placeholder cues
 
@@ -1929,6 +1929,9 @@ Grouped by game or screen.
 | `nonogram.lineOver` | A row or column now holds more than its numbers allow: its clue turns red with a small shake [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.lineOver` | 200 | game event | `nonogram.lineOver` |
 | `nonogram.pictureColour` | The win: the picture fills in full colour across the board, corner to corner, with sparks [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.pictureColour` | 200 | game event | `nonogram.pictureColour` |
 | `nonogram.pictureLost` | The buzzer with the picture unfinished: wrong tiles ringed red, the picture shown faintly [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.pictureLost` | 300 | fail sting | `nonogram.pictureLost` |
+| `nonogram.modeSwitch` | The dock's Fill / Cross switch picks the other mark [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.modeSwitch` | 200 | game event | `nonogram.modeSwitch` |
+| `nonogram.undoStroke` | Undo takes back the last stroke (a tap or a drag) [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.undoStroke` | 200 | game event | `nonogram.undoStroke` |
+| `nonogram.resetBoard` | Reset clears every tile and × from the board [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.resetBoard` | 300 | fail sting | `nonogram.resetBoard` |
 | `nonogram.fill` | A cell is filled [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.fill` | 170 | game event | `nonogram.fill` |
 | `nonogram.mark` | A cell is marked empty (×) [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.mark` | 140 | UI tap | `nonogram.mark` |
 | `nonogram.clear` | A cell is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.clear` | 200 | game event | `nonogram.clear` |
@@ -3890,6 +3893,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `nonogram.lineOver` | effects | `nonogram.lineOver` | 138 |
 | `nonogram.pictureColour` | effects | `nonogram.pictureColour` | 1000 |
 | `nonogram.pictureLost` | effects | `nonogram.pictureLost` | 188 |
+| `nonogram.modeSwitch` | effects | `nonogram.modeSwitch` | 78 |
+| `nonogram.undoStroke` | effects | `nonogram.undoStroke` | 108 |
+| `nonogram.resetBoard` | effects | `nonogram.resetBoard` | 388 |
 | `shikaku.dragStart` | effects | `shikaku.dragStart` | 68 |
 | `shikaku.snap` | effects | `shikaku.snap` | 38 |
 | `shikaku.invalid` | effects | `shikaku.invalid` | 138 |

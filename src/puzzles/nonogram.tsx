@@ -23,6 +23,7 @@ import { gameFx } from "@/lib/fx/kit";
 import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { prefersReducedMotion } from "@/lib/motion";
 import { mosaicClueKey, mosaicColours } from "./mosaicPicture";
+import { LOGIC_DOCK_CLASS, ResetIcon, UndoIcon } from "@/components/puzzles/LogicDock";
 import "@/polish-layout/polish-nov3-logic.css";
 import "@/polish-logic/mosaic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -438,6 +439,12 @@ function Stage({
   const paintValue = useRef<NonoMarks[number]>(1);
   const paintRun = useRef(0);
   const painted = useRef(new Set<number>());
+  // The dock (the redesign, round 3): Fill or Cross picks what a first tap gives (input mapping only: Fill is today's tap,
+  // empty → tile → × → empty; Cross starts a well at ×, × → empty, a tile → ×; a drag paints what its first square became,
+  // as today), and Undo takes back the last stroke and Reset clears the board, each to a board taps alone can make. The
+  // history is this device's memory of the round only.
+  const [mode, setMode] = useState<"fill" | "cross">("fill");
+  const [history, setHistory] = useState<NonoMarks[]>([]);
 
   useEffect(() => {
     onDraftAnswer?.(encodeNonoCells(marks));
@@ -644,7 +651,9 @@ function Stage({
 
   const tap = (index: number) => {
     if (locked || submitted.current) return;
-    const next = (((marks[index] ?? 0) + 1) % 3) as NonoMarks[number];
+    const current = marks[index] ?? 0;
+    const next = (mode === "cross" ? (current === 2 ? 0 : 2) : (current + 1) % 3) as NonoMarks[number];
+    setHistory((h) => [...h, marks].slice(-200));
     // The first square decides what a drag paints: fill, × or clear.
     paintValue.current = next;
     paintRun.current = 0;
@@ -665,6 +674,28 @@ function Stage({
     setTapped((current) => ({ index, key: (current?.key ?? 0) + 1 }));
     setMarks((current) => current.map((mark, at) => (at === index ? value : mark)) as NonoMarks);
   };
+
+  const undo = () => {
+    if (locked || submitted.current || !history.length) return;
+    const previous = history[history.length - 1]!;
+    setHistory(history.slice(0, -1));
+    soundCue("nonogram.undoStroke");
+    gameFx("tap", boardRef.current, { silent: true });
+    setMarks(previous);
+  };
+  const reset = () => {
+    if (locked || submitted.current || !marks.some((m) => m !== 0)) return;
+    setHistory((h) => [...h, marks].slice(-200));
+    soundCue("nonogram.resetBoard");
+    gameFx("tap", boardRef.current, { silent: true });
+    setMarks(marks.map(() => 0) as NonoMarks);
+  };
+  const pickMode = (next: "fill" | "cross") => {
+    if (next === mode) return;
+    setMode(next);
+    soundCue("nonogram.modeSwitch");
+  };
+  const busy = locked || submitted.current;
 
   if (live) {
     return (
@@ -692,11 +723,39 @@ function Stage({
               />
             ) : null}
             {finish && (finish.kind === "loss" || finish.paint.some(Boolean)) ? (
-              <span className="mz-caption" data-mz-caption={finish.kind}>
-                {finish.kind === "win" ? "In full colour" : finish.linesOnly ? "Lines over their numbers" : "The picture, shown faintly"}
+              <span
+                className="mz-caption"
+                data-mz-caption={finish.kind}
+                style={layout ? { top: layout.topH + (layout.height - layout.topH - MZ_LIP) / 2 } : undefined}
+              >
+                {finish.kind === "win" ? "Picture made!" : "Time"}
+                <small>{finish.kind === "win" ? "In full colour" : finish.linesOnly ? "Lines over their numbers" : "The picture, shown faintly"}</small>
               </span>
             ) : null}
           </div>
+        </div>
+        <div data-game-controls="actions" data-logic-dock="nonogram" className={`${LOGIC_DOCK_CLASS} mz-dock`}>
+          <button type="button" className="ldock-btn mz-mode" aria-pressed={mode === "fill"} data-on={mode === "fill" ? "" : undefined} disabled={busy} onClick={() => pickMode("fill")}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" className="mz-mode-icon mz-mode-fill">
+              <rect x="2" y="4" width="18" height="17" rx="3" className="mz-mi-edge" />
+              <rect x="2" y="2" width="18" height="17" rx="3" className="mz-mi-glaze" />
+              <rect x="4" y="3.5" width="14" height="5" rx="2" className="mz-mi-gloss" />
+            </svg>
+            Fill
+          </button>
+          <button type="button" className="ldock-btn mz-mode" aria-pressed={mode === "cross"} data-on={mode === "cross" ? "" : undefined} disabled={busy} onClick={() => pickMode("cross")}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 22 22" className="mz-mode-icon mz-mode-cross">
+              <rect x="2" y="2" width="18" height="18" rx="3" className="mz-mi-well" />
+              <path d="M7 7l8 8M15 7l-8 8" className="mz-mi-x" />
+            </svg>
+            Cross
+          </button>
+          <button type="button" className="ldock-btn mz-icon-btn" aria-label="Undo" disabled={busy || !history.length} onClick={undo}>
+            <UndoIcon />
+          </button>
+          <button type="button" className="ldock-btn mz-icon-btn" aria-label="Reset" disabled={busy || !marks.some((m) => m !== 0)} onClick={reset}>
+            <ResetIcon />
+          </button>
         </div>
       </div>
     );

@@ -58,7 +58,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   measure: "buttons",
   minesweeper: "buttons",
   minigolf: "buttons",
-  nonogram: "none",
+  nonogram: "buttons",
   numhunt: "none",
   numline: "buttons",
   numpyramid: "none",

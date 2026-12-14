@@ -60,6 +60,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   shikaku: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   lightup: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  nonogram: { mode: "keep", hints: [], note: "Fill / Cross, Undo and Reset have no key (mouse only)" },
   fillomino: { mode: "keep", hints: [{ match: /^eraser$/i, key: "0" }], note: "1–9 are the labels on their buttons: no hint" },
   flood: { mode: "keep", hints: [{ row: "colours", key: "", nth: true }] },
   minesweeper: { mode: "keep", hints: [{ match: /reveal|flag/i, key: "F" }], note: "F switches between Reveal and Flag" },

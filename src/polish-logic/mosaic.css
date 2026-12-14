@@ -271,30 +271,47 @@
   from { opacity: 0; transform: scale(1.4); }
 }
 
-/* The finish's one quiet line, over the board's middle. */
+/* The finish's banner, centred on the grid (round 3's `.banner`): a title and a small line under it. */
 .mz-caption {
   position: absolute;
   left: 50%;
   top: 55%;
   transform: translate(-50%, -50%);
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--jz-bg) 88%, transparent);
-  color: var(--jz-text);
+  padding: 10px 18px;
+  border-radius: 14px;
   font-family: var(--jz-font, inherit);
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  line-height: 1.1;
+  text-align: center;
   white-space: nowrap;
-  box-shadow: 0 6px 18px color-mix(in srgb, black 40%, transparent);
   pointer-events: none;
-  animation: mz-caption-in 360ms ease-out 700ms both;
+  /* Over the frame's finish layer (z-index 3), so the loss's dimming never greys the banner. */
+  z-index: 5;
+  animation: mz-caption-in 300ms ease-out 700ms both;
+}
+.mz-caption small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  opacity: 0.9;
 }
 .mz-caption[data-mz-caption="win"] {
-  color: var(--jz-gold);
-  box-shadow: inset 0 0 0 1.5px var(--jz-gold), 0 6px 18px color-mix(in srgb, black 40%, transparent);
+  background: linear-gradient(180deg, #fff3cf, #e2c07a); /* design-lint-ignore: game art (the win's gold plate, round 3) */
+  color: #2a1d05; /* design-lint-ignore: game art (ink on the gold plate) */
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the plate's shadow) */
 }
 .mz-caption[data-mz-caption="loss"] {
-  box-shadow: inset 0 0 0 1.5px var(--jz-loss), 0 6px 18px color-mix(in srgb, black 40%, transparent);
+  background: rgb(20 8 14 / 0.92); /* design-lint-ignore: game art (the loss plate, round 3) */
+  color: var(--jz-loss);
+  border: 2px solid var(--jz-loss);
+  animation-delay: 500ms;
+}
+.mz-caption[data-mz-caption="loss"] small {
+  color: #ffd0d6; /* design-lint-ignore: game art (the loss plate's small line) */
 }
 @keyframes mz-caption-in {
   from { opacity: 0; transform: translate(-50%, calc(-50% + 6px)); }
@@ -323,4 +340,42 @@
 [data-mz-reduced] :is(.mz-ghost, .mz-caption),
 [data-mz-reduced] .mz-cell[data-wrong]::after {
   animation: none;
+}
+
+/* ------------------------------------------------------------------ round 3's dock and banner (the mockup pass) */
+/* The tray behind the board is drawn by the board itself (.mz-tray), so the frame's plate stays placed but unseen. */
+[data-puzzle-surface="nonogram"] [data-game-tray][data-placed] {
+  background: none;
+  box-shadow: none;
+}
+/* Fill / Cross: the mark each first tap gives, the one picked lit like the kit's `.btn.on`. */
+.mz-dock .mz-mode[data-on] {
+  background: var(--jz-surface-3) !important;
+  outline: 2px solid var(--jz-cyan);
+  outline-offset: -2px;
+}
+.mz-dock .mz-icon-btn {
+  flex: 0 0 52px !important;
+  padding: 0 !important;
+}
+.mz-mode-icon {
+  flex: none;
+}
+.mz-mi-edge {
+  fill: #0f6b55; /* design-lint-ignore: game art (the tile's hard side, the button's icon of a tile) */
+}
+.mz-mi-glaze {
+  fill: #2fbf98; /* design-lint-ignore: game art (today's green glaze) */
+}
+.mz-mi-gloss {
+  fill: rgb(255 255 255 / 0.45); /* design-lint-ignore: game art (the tile's gloss) */
+}
+.mz-mi-well {
+  fill: #f4ecd8; /* design-lint-ignore: game art (a cream well) */
+}
+.mz-mi-x {
+  fill: none;
+  stroke: #b23a2e; /* design-lint-ignore: game art (the brick-red ×) */
+  stroke-width: 3;
+  stroke-linecap: round;
 }
