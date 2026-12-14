@@ -134,31 +134,27 @@
     for (let i = 0; i < seg2; i++) px(ctx, bx + i * (bw / seg2) + 1, by, bw / seg2 - 2, 5, i / seg2 < hp ? "#36E2F5" : "rgba(54,226,245,0.18)");
   }
 
-  // Round 1's background (Joe's pick): far stars and a nebula, the rose planet, near stars.
+  // Round 1's background (Joe's pick): far stars and a nebula, near stars. Round 4: the rose planet removed.
   function backdrop(ctx, t, W, H) {
-    // layer 1: far stars and nebula; layer 2: near stars and the planet
+    // layer 1: far stars and nebula; layer 2: near stars
     Retro.space(ctx, W, H, t, { top: "#07051E", bottom: "#02030A", vy: 10, count: 120, seed: 4, nebula: [[0.8, 0.2, 0.7, "rgba(178,107,255,0.22)"], [0.2, 0.5, 0.6, "rgba(54,226,245,0.10)"]] });
-    const pr = W * 0.25, px = W * 0.1, py = H - pr * 0.75;
-    const pg = ctx.createRadialGradient(px + pr * 0.4, py - pr * 0.5, pr * 0.1, px, py, pr);
-    pg.addColorStop(0, "#FF8FB0"); pg.addColorStop(0.45, "#8A2E7A"); pg.addColorStop(1, "#1A0B2E");
-    glow(ctx, "#FF4FD8", 40); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill(); noGlow(ctx);
-    ctx.strokeStyle = "rgba(255,180,220,0.2)"; ctx.lineWidth = 2; for (let i = 1; i < 5; i++) { ctx.beginPath(); ctx.arc(px, py, pr * (0.3 + i * 0.15), -1.2, -0.2); ctx.stroke(); }
     Retro.space(ctx, W, H, t, { top: "rgba(0,0,0,0)", bottom: "rgba(0,0,0,0)", vy: 60, count: 40, seed: 8, nebula: [] });
   }
 
   Retro.page({
     id: "wavefront", name: "Wavefront", roundS: 90, cycle: CYCLE, restT: 2400,
-    lede: "Round 3: today’s Wavefront, upgraded and kept retro. The same gunmetal-and-orange fighters, orange crate gunships, white hero ship and gridded mothership, back in pixel art as today and lit. From round 1: the hero ship’s size and spacing and the background (nebula, two star layers, a planet). The UFO is smaller. No WAVE banner over the formation.",
+    lede: "Round 4: today’s Wavefront, upgraded and kept retro. The same gunmetal-and-orange fighters, orange crate gunships, white hero ship and gridded mothership, back in pixel art as today and lit. From round 1: the hero ship’s size and spacing and the background (deep space, nebula, two star layers; the planet removed in round 4). The UFO is smaller. No WAVE banner over the formation.",
     notes: [
+      { h: "Round 4 (Joe’s round-3 note)", items: [
+        "The magenta planet in the bottom left is gone; the deep space, nebula and both star layers stay. Everything else is as round 3."] },
       { h: "Round 3 (Joe’s round-2 notes)", items: [
         "Closer to today: every ship, the UFO and the mothership are pixel art again (round 2 drew them smooth), drawn on a coarse pixel grid with hard edges, then lit with a glow. Bolts and engine fire are whole pixels.",
         "The purple UFO is smaller (34 px wide, was 52), with a smaller gold halo.",
-        "The planet is smaller and sits lower on the left, so the formation and the hero ship lead.",
         "Kept: the bigger ships, the mothership’s core opening gold for the win, the hero ship’s explosion for the loss."] },
       { h: "Kept from today", items: ["The fighters (gunmetal wings with orange trim, a cyan or green core, twin cannons, engine fire), the crate gunships (orange grid, gold window, three cannons), the hero’s white wings, blue spine and orange engine with its shield ring, the mothership’s gridded gunmetal panel with a cyan edge and notched keel, the pixel-font HUD, pixel-art ships."] },
       { h: "From round 1 (Joe’s picks)", items: [
         "The hero ship’s size and spacing: 53 px (13.5 % of the width), 64 px above the foot, today about 30 px.",
-        "The background: deep space with a violet nebula, far and near star layers moving at different speeds, a rose planet low on the left (smaller in round 3)."] },
+        "The background: deep space with a violet nebula, far and near star layers moving at different speeds (round 1’s rose planet removed in round 4)."] },
       { h: "Upgraded", items: [
         "Lighting: each ship glows in its trim, tops catch light, engines flicker with a blue-hot core.",
         "No WAVE n banner over the formation (today’s WAVE 4 / GUNSHIP DOWN!): the wave is a HUD chip; a cleared wave is a small +15 beside the last ship.",
