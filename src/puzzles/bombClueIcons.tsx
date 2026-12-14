@@ -202,9 +202,13 @@ export function ClueCard({ clue, text, ctx, done, step }: { clue: BombClue; text
 }
 
 /** The cards in a grid sized by the space: two columns on a narrow phone, three or four wider. */
-export function ClueCards({ cards, ctx, actions, steps, cols }: { cards: { clue: BombClue; text: string }[]; ctx: Ctx; actions: readonly BombAction[]; steps?: Map<number, number>; cols: number }) {
+export function ClueCards({ cards, ctx, actions, steps, cols, cardH }: { cards: { clue: BombClue; text: string }[]; ctx: Ctx; actions: readonly BombAction[]; steps?: Map<number, number>; cols: number; cardH?: number }) {
   return (
-    <div className="bomb-icon-cards" data-bomb-icon-cards="" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+    <div
+      className="bomb-icon-cards"
+      data-bomb-icon-cards=""
+      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, ...(cardH ? { ["--bomb-card-h" as string]: `${cardH}px` } : {}) }}
+    >
       {cards.map(({ clue, text }, i) => (
         <ClueCard key={i} clue={clue} text={text} ctx={ctx} done={!steps && bombClueDone(clue, ctx.wires, actions)} step={steps?.get(i) ?? null} />
       ))}

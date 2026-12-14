@@ -1,7 +1,8 @@
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useOwnClock } from "@/lib/gameFrame/frameTimer";
 import { bombClueCards, bombClueDone } from "@/lib/duel/bombClues";
 import { CaseBoard, CaseReveal } from "./bombCaseStage";
 import { BEAT_CLEAR_MS, FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
@@ -10,7 +11,7 @@ import { perfectMomentName } from "@/lib/words/moments";
 import { capSprite, wireSprite } from "@/components/puzzles/attention/attentionArt";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
-import { useLevelGoal } from "@/components/duel/GameFrame";
+import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
 import { leveled } from "@/lib/duel/attentionLevels";
 import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
@@ -38,7 +39,6 @@ import { playLock } from "@/lib/sound";
 import { useGameKeys } from "@/lib/desktop";
 
 import { soundCue } from "./logicFx";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import "@/polish-layout/polish-nov3-speedatt.css";
 import "@/polish-attention/attention-redesign.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -335,8 +335,14 @@ function Stage({
   const defused = verdict === true && submitted.current && !blown;
   // The Attention redesign (14 Dec 2026): a bomb whose every rule has an icon card is played on the drawn case.
   const cards = useMemo(() => (isBomb ? bombClueCards(puzzle.rules) : null), [isBomb, puzzle]);
+  // The case's display shows the round's clock, so the header's timer steps aside (Joe, 14 Dec 2026).
+  useOwnClock(!!cards);
+  // The gallery's figure (round 3): the steps made of the bomb's steps, the one big number under the header.
   const [blastAt, setBlastAt] = useState<number | null>(null);
   const [caseWon, setCaseWon] = useState(false);
+  const figureShown = useFrameFigure(
+    cards ? { value: actions.length, label: "steps", of: stepTotal, ...(caseWon ? { tone: "gold" as const } : blastAt !== null ? { tone: "warn" as const } : {}) } : null,
+  );
   const goOff = () => {
     setBlastAt((at) => {
       if (at !== null) return at;
@@ -393,7 +399,11 @@ function Stage({
     onSubmit(encodeBombActions(latestActions.current));
   });
   const latestActions = useRef<BombAction[]>([]);
-  const inFrame = useFrameProgress(Math.min(actions.length, stepTotal), stepTotal, "steps");
+  // The count shows once: in the figure where its slot is open, else on the goal line as before.
+  const goalCount = useGoalProgress(
+    figureShown ? null : { done: Math.min(actions.length, stepTotal), total: stepTotal, text: `${Math.min(actions.length, stepTotal)} / ${stepTotal} steps` },
+  );
+  const inFrame = figureShown || goalCount;
   // A level's panel (stage 3): the goal line says its own number of steps.
   useLevelGoal("bomb", isBomb && leveled(puzzle) ? `Defuse the bomb in ${stepTotal} steps` : null);
 

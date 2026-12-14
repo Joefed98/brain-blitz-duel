@@ -38,6 +38,7 @@ import { createPortal } from "react-dom";
 import { arcadeGroupOf } from "@/lib/duel/arcadeGroups";
 import { ArenaMount, useArenaLayout, useArenaMount, cabinetFits, cabinetLeftOn, ARENA_PANEL_LEFT_W, ARENA_PANEL_W } from "@/lib/gameFrame/arena";
 import { TimerLookContext, useGameTimer } from "@/lib/gameFrame/headerStyle";
+import { useFrameTimerHidden } from "@/lib/gameFrame/frameTimer";
 import { BannerSlot } from "@/components/app/PageAside";
 import { useLayoutMode } from "@/lib/layoutMode";
 import { useHomeBeneath, useNavPlacement, useNavScroll } from "@/components/nav/navigation";
@@ -237,6 +238,8 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   // headerStyle.ts), and the arena (lib/gameFrame/arena.ts): in the arena the header is not drawn; its name, timer,
   // score and menu go to the side panel once (no doubled timer).
   const gameTimer = useGameTimer();
+  // A stage that shows the round's clock in its own art (Bomb Defusal's case) hides the header's timer (lib/gameFrame/frameTimer.ts).
+  const ownClock = useFrameTimerHidden();
   const inArena = arenaMount.arena && Boolean(frame);
   const avatars = true;
   const nameNode =
@@ -280,7 +283,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
         <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
-      <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} className="game-frame-timer">
+      <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} data-own-clock={ownClock ? "" : undefined} className="game-frame-timer">
         <TimerLookContext.Provider value={{ kind: gameTimer, place: "header" }}>{timer}</TimerLookContext.Provider>
       </div>
       <div data-header-right className="game-frame-right">

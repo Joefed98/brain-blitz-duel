@@ -6,7 +6,7 @@
  * unchanged.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { BombCase, caseGeometry, type CaseStatus } from "./bombCase";
+import { BombCase, caseGeometry, caseMinHeight, caseTopMinHeight, type CaseStatus } from "./bombCase";
 import { ClueCards } from "./bombClueIcons";
 import type { BombClue } from "@/lib/duel/bombClues";
 import {
@@ -46,9 +46,56 @@ export interface CaseBoardProps {
   onAction: (action: BombAction) => void;
 }
 
-/** How many card columns fit: four on a phone, more when wide (each card at least 76 px). */
-function cardCols(width: number, count: number): number {
-  return Math.max(3, Math.min(count, Math.floor((width + CARD_GAP) / (76 + CARD_GAP))));
+/**
+ * The clue cards and the case as the signed-off gallery (round 3) sizes them, under Joe's 44 px wire bands
+ * (14 Dec 2026). The cards: round 2's columns (3 for a short bomb, 4 for eight cards, 3 for nine), each icon 1.2 ×
+ * round 2's scale, a column fewer while a card would be too narrow for it. Then the first plan that fits, in the
+ * gallery's order of what matters: the top deck with the figure's slot, the side deck with it, the top deck without
+ * it, the side deck without it; in each the icons shrink just enough (more to a row, never under 0.7 of the card's
+ * drawing, so the numbers on them stay 11 px or more).
+ */
+export function casePlan(
+  width: number,
+  height: number,
+  count: number,
+  wires: number,
+): { cols: number; cardH: number; rowsH: number; caseH: number } {
+  const r2Cols = count <= 5 ? 3 : count <= 8 ? 4 : 3;
+  const r2Rows = Math.ceil(count / r2Cols);
+  const r2H = Math.round((height > 560 ? 68 : 58) * (r2Rows > 2 ? 0.86 : 1));
+  const r2Scale = Math.min((width - CARD_GAP * (r2Cols - 1)) / r2Cols / 96, r2H / 60);
+  const top = r2Scale * 1.2;
+  let firstCols = r2Cols;
+  while (firstCols > 2 && (width - CARD_GAP * (firstCols - 1)) / firstCols < 96 * top) firstCols--;
+  const rowsFor = (sc: number, c: number) => {
+    const rows = Math.ceil(count / c);
+    return rows * (Math.ceil(52 * sc) + 4) + (rows - 1) * CARD_GAP;
+  };
+  const fit = (room: number, need: number) => {
+    let scale = top;
+    let cols = firstCols;
+    while (scale > 0.7 && room - rowsFor(scale, cols) - 8 < need) {
+      scale = Math.max(0.7, scale - 0.02);
+      cols = Math.max(cols, Math.min(count, Math.floor((width + CARD_GAP) / (96 * scale + CARD_GAP))));
+    }
+    const rowsH = rowsFor(scale, cols);
+    return room - rowsH - 8 >= need ? { cols, cardH: Math.ceil(52 * scale) + 4, rowsH, caseRoom: room - rowsH - 8 } : null;
+  };
+  const slot = FIGURE_SLOT_H + 2 * FIGURE_GAP;
+  const topMin = caseTopMinHeight(wires);
+  const sideMin = caseMinHeight(wires);
+  const want = Math.max(topMin, Math.min(Math.round(width * 1.08), 470));
+  for (const [room, need, cap] of [
+    [height - slot, topMin, want],
+    [height - slot, sideMin, sideMin],
+    [height, topMin, want],
+  ] as const) {
+    const f = fit(room, need);
+    if (f) return { cols: f.cols, cardH: f.cardH, rowsH: f.rowsH, caseH: Math.floor(Math.min(cap, f.caseRoom)) };
+  }
+  const f = fit(height, sideMin);
+  const last = f ?? { cols: Math.min(count, Math.floor((width + CARD_GAP) / (67 + CARD_GAP))), cardH: 41, rowsH: rowsFor(0.7, 5), caseRoom: 0 };
+  return { cols: last.cols, cardH: last.cardH, rowsH: last.rowsH, caseH: Math.max(sideMin, Math.floor(Math.min(sideMin, last.caseRoom))) };
 }
 
 export function CaseBoard(props: CaseBoardProps) {
@@ -61,11 +108,11 @@ export function CaseBoard(props: CaseBoardProps) {
     const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
     const read = () => {
       const r = region.getBoundingClientRect();
-      const controls =
-        region.querySelector<HTMLElement>("[data-game-controls]")?.getBoundingClientRect().height ??
-        56;
+      // The play space as the frame measures it: from the region's top to the controls, less the tray's padding.
+      const controlsTop =
+        region.querySelector<HTMLElement>("[data-game-controls]")?.getBoundingClientRect().top ?? r.bottom - 56;
       const w = el.getBoundingClientRect().width;
-      const h = r.height - controls - 2 * BOARD_TRAY_PAD - 16;
+      const h = controlsTop - r.top - 2 * BOARD_TRAY_PAD - 6;
       setBox((prev) =>
         prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h },
       );
@@ -78,19 +125,8 @@ export function CaseBoard(props: CaseBoardProps) {
   }, []);
 
   const width = Math.max(280, Math.floor(box?.w ?? 360));
-  const cols = cardCols(width, cards.length);
-  const cardW = (width - (cols - 1) * CARD_GAP) / cols;
-  const cardsH =
-    Math.ceil(cards.length / cols) * ((cardW * 52) / 96) +
-    (Math.ceil(cards.length / cols) - 1) * CARD_GAP;
-  const roomH = Math.max(300, box?.h ?? 560) - cardsH - 8;
-  // The figure's slot keeps its room where the case still has its comfortable height under it.
-  const withSlot = roomH - FIGURE_SLOT_H - 2 * FIGURE_GAP;
-  const want = Math.min(Math.round(width * 1.08), 470);
-  const caseH = Math.max(
-    280,
-    Math.floor(withSlot >= Math.min(want, 360) ? Math.min(want, withSlot) : Math.min(want, roomH)),
-  );
+  const n = wires.length;
+  const { cols, cardH, caseH } = casePlan(width, Math.max(300, box?.h ?? 560), cards.length, n);
   const geo = caseGeometry(width, caseH, wires.length);
 
   // The blast: a frame loop for its length only; still under reduced motion (the smoke drawn settled).
@@ -112,11 +148,10 @@ export function CaseBoard(props: CaseBoardProps) {
         ? BLAST_MS
         : Math.min(BLAST_MS, performance.now() - props.blastAt);
 
-  const band = (geo.wireBot - geo.wireTop) / wires.length;
   const keyBox = Math.max(44, geo.kz * 2 + 6);
   return (
     <div ref={space} className="bomb-case-board" data-bomb-case-board="" style={{ width: "100%" }}>
-      <ClueCards cards={cards} ctx={{ wires, buttons }} actions={actions} cols={cols} />
+      <ClueCards cards={cards} ctx={{ wires, buttons }} actions={actions} cols={cols} cardH={cardH} />
       <div
         className="bomb-case-wrap"
         data-bomb-status={props.status}
@@ -148,8 +183,8 @@ export function CaseBoard(props: CaseBoardProps) {
               style={{
                 left: geo.tl - 26,
                 width: geo.tr - geo.tl + 52,
-                top: geo.wireTop + band * index,
-                height: band,
+                top: geo.band(index).top,
+                height: geo.band(index).height,
               }}
             />
           );

@@ -57,7 +57,11 @@ export interface Geo {
   H: number;
   pad: number;
   inner: { x: number; y: number; w: number; h: number };
+  /** The top deck's height ("top" layout), 0 in the "side" layout. */
   topH: number;
+  /** Where the display, LED, switch and keys sit: a deck across the top, or a column on the right on short screens. */
+  layout: "top" | "side";
+  deck: { x: number; y: number; w: number; h: number };
   wireTop: number;
   wireBot: number;
   tl: number;
@@ -65,46 +69,116 @@ export interface Geo {
   kz: number;
   keys: Record<"A" | "B", { x: number; y: number }>;
   disp: { x: number; y: number; w: number; h: number };
+  led: { x: number; y: number };
+  sw: { x: number; y: number };
   wireY: (i: number) => number;
+  /** Each wire's tap band: at least CASE_BAND_MIN tall, CASE_BAND_GAP apart. */
+  band: (i: number) => { top: number; height: number };
 }
 
-export function caseGeometry(W: number, H: number, n: number): Geo {
+/** A wire's tap band (Joe, 14 Dec 2026): at least 44 px tall, with a gap between bands. */
+export const CASE_BAND_MIN = 44;
+export const CASE_BAND_GAP = 4;
+const PITCH = CASE_BAND_MIN + CASE_BAND_GAP;
+
+/** The top layout's parts for this size (the gallery's look: the display, LED, switch and keys across the top). */
+function topLayout(W: number, H: number) {
   const pad = 10;
   const rim = 14;
-  const inner = {
-    x: pad + rim,
-    y: pad + rim + 6,
-    w: W - 2 * (pad + rim),
-    h: H - 2 * (pad + rim) - 10,
-  };
+  const inner = { x: pad + rim, y: pad + rim + 6, w: W - 2 * (pad + rim), h: H - 2 * (pad + rim) - 10 };
   const compact = H < 330;
   const topH = compact ? 60 : Math.max(72, Math.min(96, inner.h * 0.24));
   const wm = compact ? 9 : 18;
-  const wireTop = inner.y + topH + wm;
-  const wireBot = inner.y + inner.h - wm;
-  const kz = Math.min(compact ? 20 : 23, inner.w * 0.07);
+  return { pad, rim, inner, topH, wm, compact };
+}
+
+/** The least case height that gives every wire a full band, in the side layout (the shortest the case can be). */
+export function caseMinHeight(n: number): number {
+  return n * PITCH + 2 * 4 + 2 * (SIDE_PAD + SIDE_RIM) + 4;
+}
+const SIDE_PAD = 4;
+const SIDE_RIM = 6;
+
+/** The least case height whose top layout still gives every wire a full band. */
+export function caseTopMinHeight(n: number): number {
+  for (let H = 300; H < 2000; H += 2) {
+    const t = topLayout(360, H);
+    if (t.inner.h - t.topH - 2 * t.wm >= n * PITCH) return H;
+  }
+  return 2000;
+}
+
+export function caseGeometry(W: number, H: number, n: number): Geo {
+  const t = topLayout(W, H);
+  const side = t.inner.h - t.topH - 2 * t.wm < n * PITCH;
+  const kz = 22;
+  if (!side) {
+    const { pad, inner, topH, wm, compact } = t;
+    const wireTop = inner.y + topH + wm;
+    const wireBot = inner.y + inner.h - wm;
+    const keys = {
+      A: { x: inner.x + inner.w - 22 - kz * 3.3, y: inner.y + topH / 2 },
+      B: { x: inner.x + inner.w - 18 - kz, y: inner.y + topH / 2 },
+    };
+    const disp = { x: inner.x + 14, y: inner.y + (compact ? 10 : 14), w: Math.min(150, inner.w * 0.34), h: topH - (compact ? 20 : 28) };
+    const lx = (disp.x + disp.w + keys.A.x - kz) / 2;
+    const ly = inner.y + topH / 2 - 10;
+    const pitch = (wireBot - wireTop) / n;
+    return {
+      W,
+      H,
+      pad,
+      inner,
+      topH,
+      layout: "top",
+      deck: { x: inner.x + 6, y: inner.y + 6, w: inner.w - 12, h: topH - 6 },
+      wireTop,
+      wireBot,
+      tl: inner.x + 30,
+      tr: inner.x + inner.w - 30,
+      kz,
+      keys,
+      disp,
+      led: { x: lx, y: ly },
+      sw: { x: lx, y: ly + 26 },
+      wireY: (i) => wireTop + pitch * (i + 0.5),
+      band: (i) => ({ top: wireTop + pitch * i + CASE_BAND_GAP / 2, height: pitch - CASE_BAND_GAP }),
+    };
+  }
+  // The side layout: the wires take the case's whole height; the display, LED, switch and keys stand in a column.
+  const pad = SIDE_PAD;
+  const rim = SIDE_RIM;
+  const inner = { x: pad + rim, y: pad + rim + 2, w: W - 2 * (pad + rim), h: H - 2 * (pad + rim) - 4 };
+  const dw = 92;
+  const deck = { x: inner.x + inner.w - dw - 4, y: inner.y + 4, w: dw, h: inner.h - 8 };
+  const wireTop = inner.y + 4;
+  const wireBot = inner.y + inner.h - 4;
+  const pitch = (wireBot - wireTop) / n;
+  const cx = deck.x + dw / 2;
+  const disp = { x: deck.x + 8, y: deck.y + 10, w: dw - 16, h: 40 };
+  const keys = {
+    A: { x: cx, y: deck.y + deck.h - 14 - kz * 3 - 8 },
+    B: { x: cx, y: deck.y + deck.h - 14 - kz },
+  };
   return {
     W,
     H,
     pad,
     inner,
-    topH,
+    topH: 0,
+    layout: "side",
+    deck,
     wireTop,
     wireBot,
     tl: inner.x + 30,
-    tr: inner.x + inner.w - 30,
+    tr: deck.x - 24,
     kz,
-    keys: {
-      A: { x: inner.x + inner.w - 22 - kz * 3.3, y: inner.y + topH / 2 },
-      B: { x: inner.x + inner.w - 18 - kz, y: inner.y + topH / 2 },
-    },
-    disp: {
-      x: inner.x + 14,
-      y: inner.y + (compact ? 10 : 14),
-      w: Math.min(150, inner.w * 0.38),
-      h: topH - (compact ? 20 : 28),
-    },
-    wireY: (i) => wireTop + ((wireBot - wireTop) * (i + 0.5)) / n,
+    keys,
+    disp,
+    led: { x: cx, y: disp.y + disp.h + 22 },
+    sw: { x: cx, y: disp.y + disp.h + 50 },
+    wireY: (i) => wireTop + pitch * (i + 0.5),
+    band: (i) => ({ top: wireTop + pitch * i + CASE_BAND_GAP / 2, height: pitch - CASE_BAND_GAP }),
   };
 }
 
@@ -114,10 +188,12 @@ export function caseHit(g: Geo, n: number, x: number, y: number): BombAction | n
     const k = g.keys[label];
     if (Math.hypot(k.x - x, k.y - y) < Math.max(26, g.kz + 4)) return `b${label}`;
   }
-  if (x < g.tl - 26 || x > g.tr + 26 || y < g.wireTop - 6 || y > g.wireBot + 6) return null;
-  const band = (g.wireBot - g.wireTop) / n;
-  const i = Math.floor((y - g.wireTop) / band);
-  return i >= 0 && i < n ? `w${i}` : null;
+  if (x < g.tl - 26 || x > g.tr + 26) return null;
+  for (let i = 0; i < n; i++) {
+    const b = g.band(i);
+    if (y >= b.top && y < b.top + b.height) return `w${i}`;
+  }
+  return null;
 }
 
 /** mulberry32: a fixed scatter for the brushing and the traces. */
@@ -255,6 +331,24 @@ function screw(ctx: C, x: number, y: number, r: number, turn: number): void {
   ctx.restore();
 }
 
+/** The yellow and black hazard band on its recessed plate along the case's top rim. */
+function hazardBand(ctx: CanvasRenderingContext2D, pad: number, W: number): void {
+  R(ctx, pad + 28, pad + 2, W - 2 * pad - 56, 11, 3, "#101218");
+  ctx.save();
+  rrect(ctx, pad + 30, pad + 3.5, W - 2 * pad - 60, 8, 2);
+  ctx.clip();
+  for (let x = pad + 20; x < W; x += 16) {
+    ctx.fillStyle = "#F2C230";
+    ctx.beginPath();
+    ctx.moveTo(x, pad + 11.5);
+    ctx.lineTo(x + 8, pad + 3.5);
+    ctx.lineTo(x + 16, pad + 3.5);
+    ctx.lineTo(x + 8, pad + 11.5);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function drawBombCase(ctx: C, p: CaseProps): Geo {
   const W = p.width;
   const H = p.height;
@@ -263,6 +357,8 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
   const { pad, inner, topH, wireTop, wireBot, tl, tr, kz, disp } = g;
   ctx.clearRect(0, 0, W, H);
   const body = p.layer !== "overlay";
+  // The 3D case has no printed band of its own: the overlay lays it on the rim's top, as the 2D case draws it.
+  if (!body) hazardBand(ctx, pad, W);
   if (body) {
     // drop shadow
     ctx.save();
@@ -337,21 +433,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
       ctx.stroke();
       ctx.restore();
     });
-    // hazard band on a recessed plate
-    R(ctx, pad + 28, pad + 2, W - 2 * pad - 56, 11, 3, "#101218");
-    ctx.save();
-    rrect(ctx, pad + 30, pad + 3.5, W - 2 * pad - 60, 8, 2);
-    ctx.clip();
-    for (let x = pad + 20; x < W; x += 16) {
-      ctx.fillStyle = "#F2C230";
-      ctx.beginPath();
-      ctx.moveTo(x, pad + 11.5);
-      ctx.lineTo(x + 8, pad + 3.5);
-      ctx.lineTo(x + 16, pad + 3.5);
-      ctx.lineTo(x + 8, pad + 11.5);
-      ctx.fill();
-    }
-    ctx.restore();
+    hazardBand(ctx, pad, W);
     [
       [pad + 16, pad + 16],
       [W - pad - 16, pad + 16],
@@ -373,7 +455,9 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
       ]),
     );
     // circuit board
-    const pcb = { x: inner.x + 8, y: wireTop - 12, w: inner.w - 16, h: wireBot - wireTop + 24 };
+    const pcbTop = Math.max(inner.y + 4, wireTop - 12);
+    const pcbBot = Math.min(inner.y + inner.h - 4, wireBot + 12);
+    const pcb = { x: inner.x + 8, y: pcbTop, w: (g.layout === "side" ? g.deck.x - 6 : inner.x + inner.w - 8) - (inner.x + 8), h: pcbBot - pcbTop };
     R(
       ctx,
       pcb.x,
@@ -557,19 +641,20 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
   });
   // top deck
   if (body) {
+    const dk = g.deck;
     R(
       ctx,
-      inner.x + 6,
-      inner.y + 6,
-      inner.w - 12,
-      topH - 6,
+      dk.x,
+      dk.y,
+      dk.w,
+      dk.h,
       10,
-      lin(ctx, 0, inner.y, 0, inner.y + topH, [
+      lin(ctx, 0, dk.y, 0, dk.y + Math.min(dk.h, 96), [
         [0, "#3A4052"],
         [1, "#262A36"],
       ]),
     );
-    R(ctx, inner.x + 6, inner.y + 6, inner.w - 12, 3, 2, "rgba(255,255,255,0.18)");
+    R(ctx, dk.x, dk.y, dk.w, 3, 2, "rgba(255,255,255,0.18)");
     // display
     R(
       ctx,
@@ -634,8 +719,8 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
       0.22,
     );
   // status LED and the switch under it
-  const lx = (disp.x + disp.w + g.keys.A.x - kz) / 2;
-  const ly = inner.y + topH / 2 - 10;
+  const lx = g.led.x;
+  const ly = g.led.y;
   if (body) {
     ctx.fillStyle = "#0A0B10";
     ctx.beginPath();
@@ -650,7 +735,7 @@ export function drawBombCase(ctx: C, p: CaseProps): Geo {
   ctx.fill();
   ctx.shadowBlur = 0;
   if (!dead) glow(ctx, lx, ly, 30, green ? "rgba(70,227,138,0.7)" : "rgba(255,59,59,0.7)", 0.7);
-  const sy = ly + 26;
+  const sy = g.sw.y;
   if (body) {
     R(ctx, lx - 20, sy - 6, 40, 12, 6, "#0B0F1C");
     const sd = p.switchPosition === "LEFT" ? -13 : p.switchPosition === "RIGHT" ? 13 : 0;
