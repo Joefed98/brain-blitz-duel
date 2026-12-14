@@ -49,40 +49,51 @@
   const cv = document.createElement("canvas"); cv.className = "tc-canvas";
   f.board.appendChild(cv);
   const ctx = AG.canvas(cv, W, H);
-  // round 2: the camera moves in. Cups are as wide as the row allows (Expert's five fill the width), the table a
-  // close-up slab of felt in the lower part of the slot, and the category's purple shows above it (no dark room).
-  const SP = 1.08;
-  const cupW = Math.min(150, (W - 10) / (N * SP - SP + 1.12));
-  const cupH = cupW * 1.08;
-  // the table hugs the cups and the whole group sits centred in the slot (room above for a lift)
-  const baseY = H / 2 + cupH * 0.55, tableTop = baseY - cupH * 1.25, tableBot = Math.min(H - 18, baseY + cupH * 0.95);
+  // round 3 (Joe): the camera comes closer still. The felt table now runs from behind the cups right down to the
+  // controls (round 2 left about 40 % empty under it), seen from a little lower so the cups stand taller. Cups are as
+  // wide as the row allows (Expert's five still fit the width); the back edge sits high enough to leave room for a lift.
+  const SP = 1.06, CUP_H = 1.24;
+  const cupW = Math.min(160, (W - 8) / (N * SP - SP + 1.1));
+  const cupH = cupW * CUP_H;
+  const baseY = Math.round(Math.max(cupH * 1.9 + 24, H - cupH * 0.42 - 64));
+  const tableTop = Math.round(Math.max(cupH * 0.9, Math.min(H * 0.34, baseY - cupH * 1.9))), tableBot = H - 16;
   const slotX = (i) => W / 2 + (i - (N - 1) / 2) * cupW * SP;
 
   const lin = (x0, y0, x1, y1, st) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
 
   function room() {
-    // today's table is a purple strip under pale cups: here it is a purple felt slab seen close, a lacquered plum
-    // rim with a gold edge, under a spotlight; above it, the screen's own purple gradient
+    // today's table is a purple strip under pale cups: here a purple felt table seen close, from behind the cups down
+    // to the controls, a lacquered plum rim with a gold edge at the front, under a spotlight; above it the screen's
+    // own purple gradient
     const tb = tableBot;
+    const shape = () => { ctx.beginPath(); ctx.moveTo(W * 0.08, tableTop); ctx.lineTo(W * 0.92, tableTop); ctx.lineTo(W * 1.06, tb); ctx.lineTo(-W * 0.06, tb); ctx.closePath(); };
     ctx.save();
     ctx.shadowColor = "rgba(8,2,18,0.6)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
-    ctx.beginPath(); ctx.moveTo(W * 0.06, tableTop); ctx.lineTo(W * 0.94, tableTop); ctx.lineTo(W, tb); ctx.lineTo(0, tb); ctx.closePath();
-    ctx.fillStyle = lin(0, tableTop, 0, tb, [[0, "#3E2462"], [1, "#2A1446"]]); ctx.fill();
+    shape(); ctx.fillStyle = lin(0, tableTop, 0, tb, [[0, "#3A2160"], [0.45, "#43286C"], [1, "#2A1446"]]); ctx.fill();
     ctx.restore();
     ctx.save();
-    ctx.beginPath(); ctx.moveTo(W * 0.06, tableTop); ctx.lineTo(W * 0.94, tableTop); ctx.lineTo(W, tb); ctx.lineTo(0, tb); ctx.closePath(); ctx.clip();
+    shape(); ctx.clip();
     const rr = AG.rng(5);
-    for (let i = 0; i < 1400; i++) { ctx.fillStyle = `rgba(${rr() > 0.5 ? "255,255,255" : "0,0,0"},0.05)`; ctx.fillRect(rr() * W, tableTop + rr() * (tb - tableTop), 1.2, 1.2); }
-    const back = lin(0, tableTop, 0, tableTop + 30, [[0, "rgba(0,0,0,0.35)"], [1, "rgba(0,0,0,0)"]]); ctx.fillStyle = back; ctx.fillRect(0, tableTop, W, 30);
-    const pool = ctx.createRadialGradient(W / 2, baseY, 0, W / 2, baseY, W * 0.7);
-    pool.addColorStop(0, "rgba(255,226,190,0.3)"); pool.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.scale(1, 0.45); ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(W / 2, baseY / 0.45, W * 0.7, 0, 7); ctx.fill();
+    for (let i = 0; i < 2600; i++) { ctx.fillStyle = `rgba(${rr() > 0.5 ? "255,255,255" : "0,0,0"},0.05)`; ctx.fillRect(rr() * W, tableTop + rr() * (tb - tableTop), 1.2, 1.2); }
+    const back = lin(0, tableTop, 0, tableTop + 40, [[0, "rgba(0,0,0,0.4)"], [1, "rgba(0,0,0,0)"]]); ctx.fillStyle = back; ctx.fillRect(0, tableTop, W, 40);
+    // the spotlight's pool on the felt, centred under the cups
+    const pool = ctx.createRadialGradient(W / 2, baseY, 0, W / 2, baseY, W * 0.75);
+    pool.addColorStop(0, "rgba(255,226,190,0.34)"); pool.addColorStop(0.6, "rgba(255,210,170,0.08)"); pool.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save(); ctx.scale(1, 0.5); ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(W / 2, baseY / 0.5, W * 0.75, 0, 7); ctx.fill(); ctx.restore();
+    // a stitched gold inlay on the felt round the cups (the dealer's mat), in perspective
+    const iy = baseY + cupW * 0.02, iw = Math.min(W * 0.47, (slotX(N - 1) - slotX(0)) / 2 + cupW * 0.95), ih = cupW * 0.36 + 10;
+    ctx.strokeStyle = "rgba(226,192,122,0.18)"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(W / 2, iy, iw + 5, ih + 4, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(226,192,122,0.4)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.ellipse(W / 2, iy, iw, ih, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    // the near felt falls into shadow towards the rim
+    const near = lin(0, tb - (tb - baseY) * 0.6, 0, tb, [[0, "rgba(10,2,24,0)"], [1, "rgba(10,2,24,0.45)"]]); ctx.fillStyle = near; ctx.fillRect(0, baseY, W, tb - baseY);
     ctx.restore();
-    ctx.fillStyle = "rgba(255,220,240,0.25)"; ctx.fillRect(W * 0.06, tableTop, W * 0.88, 1.5);
+    ctx.fillStyle = "rgba(255,220,240,0.25)"; ctx.fillRect(W * 0.08, tableTop, W * 0.84, 1.5);
     // the near rim
-    ctx.fillStyle = lin(0, tb, 0, tb + 18, [[0, "#5A2A55"], [0.3, "#3A1638"], [1, "#1A0818"]]);
-    AG.rrect(ctx, 0, tb, W, Math.min(18, H - tb), 4); ctx.fill();
-    ctx.fillStyle = "#E2C07A"; ctx.globalAlpha = 0.7; ctx.fillRect(0, tb, W, 1.5); ctx.globalAlpha = 1;
+    ctx.fillStyle = lin(0, tb, 0, H, [[0, "#5A2A55"], [0.3, "#3A1638"], [1, "#1A0818"]]);
+    AG.rrect(ctx, 0, tb, W, H - tb, 4); ctx.fill();
+    ctx.fillStyle = "#E2C07A"; ctx.globalAlpha = 0.75; ctx.fillRect(0, tb, W, 1.5); ctx.globalAlpha = 1;
     // a soft spotlight cone from above, over the purple
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     const cone = lin(0, 0, 0, baseY, [[0, "rgba(255,236,220,0.10)"], [1, "rgba(255,236,220,0.02)"]]);
@@ -110,7 +121,7 @@
 
   /** A pale silver cup (today's white cups, lit as metal), mouth down, its rim resting at (x, y) unless lifted. */
   function cup(x, y, w, lift = 0, o = {}) {
-    const h = w * 1.08, top = w * 0.62;
+    const h = w * CUP_H, top = w * 0.62;
     // shadow on the felt stays on the table
     ctx.save(); ctx.filter = "blur(6px)";
     ctx.fillStyle = `rgba(0,0,0,${0.55 - Math.min(0.35, lift / 200)})`;
