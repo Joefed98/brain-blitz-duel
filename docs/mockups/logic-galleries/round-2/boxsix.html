@@ -333,8 +333,8 @@ function tile(x, y, c, fill) {
 function pad6(counts, sel, hideDone) {
   return h("div", { class: "row" }, [1, 2, 3, 4, 5, 6].map((d) => {
     const done = counts[d] >= 6;
-    return h("div", { class: "btn sm" + (d === sel ? " on" : "") + (done && !hideDone ? " dim" : ""), style: done && hideDone ? { visibility: "hidden" } : { flexDirection: "column", gap: "0px" } },
-      h("span", { style: { lineHeight: "22px" } }, d), h("span", { style: { fontSize: "11px", lineHeight: "12px", fontWeight: 600, color: "var(--jz-text-3)" } }, `${6 - counts[d]} left`));
+    return h("div", { class: "btn sm" + (d === sel ? " on" : "") + (done && !hideDone ? " dim" : ""), style: done && hideDone ? { visibility: "hidden" } : { flexDirection: "column", gap: "1px", height: "56px", fontSize: "23px" } },
+      h("span", { style: { lineHeight: "25px" } }, d), h("span", { style: { fontSize: "11px", lineHeight: "12px", fontWeight: 600, color: "var(--jz-text-3)" } }, `${6 - counts[d]} left`));
   }));
 }
 const LV = {
@@ -435,11 +435,11 @@ function killer(state, level, t, w, hgt) {
     const k = cg.own[y * 6 + x];
     const hot = k === selCage;
     const done = win && t >= cageAt(k);
-    const col = done ? "#a8843e" : hot ? "#0f9e88" : "#5d6a88";
-    const sw = hot || done ? 2.2 : 1.6;
+    const col = done ? "#a8843e" : hot ? "#0f9e88" : "#46506c";
+    const sw = hot || done ? 2.4 : 1.8;
     const x0 = X(x), x1 = X(x) + c, y0 = Y(y), y1 = Y(y) + c;
     const ext = (side, diag) => (!side ? d : diag ? -d : 0);
-    const line = (ax, ay, bx, by) => g.append(s("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: col, "stroke-width": sw, "stroke-dasharray": "4 3", "stroke-linecap": "butt" }));
+    const line = (ax, ay, bx, by) => g.append(s("line", { x1: ax, y1: ay, x2: bx, y2: by, stroke: col, "stroke-width": sw, "stroke-dasharray": "5 3", "stroke-linecap": "butt" }));
     const L = same(y, x, y, x - 1), R = same(y, x, y, x + 1), U = same(y, x, y - 1, x), D = same(y, x, y + 1, x);
     if (!U) line(x0 + ext(L, same(y, x, y - 1, x - 1)), y0 + d, x1 - ext(R, same(y, x, y - 1, x + 1)), y0 + d);
     if (!D) line(x0 + ext(L, same(y, x, y + 1, x - 1)), y1 - d, x1 - ext(R, same(y, x, y + 1, x + 1)), y1 - d);
@@ -460,14 +460,15 @@ function killer(state, level, t, w, hgt) {
       g.append(s("text", { x: cx, y: cy + fs * 0.36, "font-size": fs, "font-weight": 700, "text-anchor": "middle", fill: "#1b1f2e", opacity: 0.28 * span(t, 0.4, 0.8) }, v));
     }
   }
-  const sf = Math.max(11, Math.min(14, c * 0.21));
+  const sf = Math.max(12, Math.min(16, c * 0.25));
   cg.list.forEach((q, k) => {
     const i = q.cells[0], x = i % 6, y = Math.floor(i / 6);
     const done = win && t >= cageAt(k);
     const bad = loss && t >= 0.6 && q.cells.some((n) => wrong.has(n));
     const label = String(q.sum);
-    const lw = label.length * sf * 0.62 + 6 + (done ? sf : 0);
+    const lw = label.length * sf * 0.62 + 7 + (done ? sf : 0);
     const lx = X(x) + d - 2, ly = Y(y) + d - 2;
+    g.append(s("rect", { x: lx + 0.5, y: ly + 1.5, width: lw, height: sf + 4, rx: 4, fill: "rgb(40 30 10 / 0.18)" }));
     g.append(s("rect", { x: lx, y: ly, width: lw, height: sf + 4, rx: 4, fill: done ? "#e2c07a" : bad ? "var(--jz-loss)" : k === selCage ? "#0f9e88" : "#f5efe0" }));
     g.append(s("text", { x: lx + 3, y: ly + sf * 0.95, "font-size": sf, "font-weight": 800, fill: done ? "#2a1d05" : bad || k === selCage ? "#fff" : "#3b4663" }, label));
     if (done) g.append(tick(lx + 3 + label.length * sf * 0.62 + 1, ly + sf * 0.55, sf * 0.8, "#2a1d05"));
@@ -475,7 +476,7 @@ function killer(state, level, t, w, hgt) {
   if (sel >= 0) g.append(s("rect", { x: X(sel % 6) + 1, y: Y(Math.floor(sel / 6)) + 1, width: c - 2, height: c - 2, rx: 4, fill: "none", stroke: "#12b39a", "stroke-width": 3 }));
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, g);
   if (win && t >= 1.55) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.55, 1.85) } }, "Solved", h("small", {}, `all ${nC} cages add up`)));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "2 wrong, 2 cages broken")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Out of time", h("small", { style: { color: "#ffd0d6" } }, "the answer shown faintly")));
   return wrap;
 }
 
@@ -494,14 +495,14 @@ page((state, t) => {
     name: "Box Six",
     sub: "Logic, Killer",
     level,
-    goal: "Fill 1 to 6 once a row, column and box; each cage adds to its sum",
+    goal: "1 to 6 once in every row, column and box; each cage adds to its sum",
     timer: state === "loss" ? 0 : state === "win" ? 0.4 : 0.66,
-    info: fin
-      ? [h("span", { class: "chip" }, "Filled ", h("b", {}, `${state === "win" ? 36 : given.size + mine.size} / 36`)), h("span", { class: "chip" }, "Cages ", h("b", {}, `${state === "win" ? cg.list.length : cg.list.length - 2} / ${cg.list.length}`))]
+    // in play the chips; at the finish the banner and the result strip carry the figures, each once
+    info: fin ? null
       : [h("span", { class: "chip" }, "Filled ", h("b", {}, `${given.size + mine.size} / 36`)), h("span", { class: "chip gold" }, "This cage ", h("b", {}, `${inSum} of ${q.sum}`), h("span", { style: { marginLeft: "-5px" } }, `, ${q.cells.length} squares`))],
     board: (w, hh) => killer(state, level, t, w, hh),
-    dock: () => state === "win" ? result(true, "Solved", `every cage adds up, 36 s left`, "+190")
-      : state === "loss" ? result(false, "Out of time", "2 wrong, 2 cages broken", "+78")
+    dock: () => state === "win" ? result(true, "Solved", "no mistakes, 36 s left", "+190")
+      : state === "loss" ? result(false, "Not solved", "2 wrong squares, 2 cages broken", "+78")
       : [pad6(counts, 0, level === "easy"), h("div", { class: "row" }, h("div", { class: "btn" }, "Pencil"), level === "expert" ? h("div", { class: "btn" }, "Check") : null, h("div", { class: "btn" }, "Clear"))],
   };
 });
