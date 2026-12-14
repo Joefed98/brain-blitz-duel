@@ -118,7 +118,7 @@ function board(B, state, t, w, hgt) {
   const { id, regs, giv } = d;
   const win = state === "win", loss = state === "loss";
   const rim = 8;
-  const c = cellFor(n, n, w, hgt, { pad: 6, max: { 6: 50, 7: 47, 8: 45 }[n], min: 34, extraW: 2 * rim, extraH: 2 * rim });
+  const c = cellFor(n, n, w, hgt, { pad: 4, min: 34, extraW: 2 * rim, extraH: 2 * rim });
   const bw = n * c + 2 * rim;
   const g = svgBoard(bw, bw,
     s("defs", {},
@@ -144,21 +144,20 @@ function board(B, state, t, w, hgt) {
     }
     groups.push({ v, mem, right: mem.length === v, over: mem.length > v });
   }
-  const fs = Math.max(15, Math.min(c * 0.5, 28));
+  const fs = Math.max(15, Math.min(c * 0.48, 30));
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const v = val[y][x];
     const X = rim + x * c, Y = rim + y * c, gp = 2;
     const bright = win ? span(t, 0.1 + (y / n) * 0.8, 0.4 + (y / n) * 0.8) : 0;
     // the tile: a ledge under it, the face, a light across the top
-    const face = bad[y][x] ? "#ffb3bf" : v ? TINT[v] : "#e7e1d2";
+    const face = bad[y][x] ? "#ffb3bf" : v ? TINT[v] : "#f1ead8";
     g.append(s("rect", { x: X + gp, y: Y + gp + 2, width: c - 2 * gp, height: c - 2 * gp, rx: 6, fill: "rgb(0 0 0 / 0.45)" }));
-    g.append(s("rect", { x: X + gp, y: Y + gp, width: c - 2 * gp, height: c - 2 * gp, rx: 6, fill: face, opacity: v ? 1 : 0.82 }));
+    g.append(s("rect", { x: X + gp, y: Y + gp, width: c - 2 * gp, height: c - 2 * gp, rx: 6, fill: face }));
     if (bright > 0) g.append(s("rect", { x: X + gp, y: Y + gp, width: c - 2 * gp, height: c - 2 * gp, rx: 6, fill: "#fff6d6", opacity: 0.35 * bright }));
     g.append(s("rect", { x: X + gp + 1, y: Y + gp + 1, width: c - 2 * gp - 2, height: (c - 2 * gp) * 0.42, rx: 5, fill: "url(#sheen)" }));
     if (v) g.append(s("text", { x: X + c / 2, y: Y + c / 2 + fs * 0.36, "font-size": fs, "font-weight": giv[y][x] ? 900 : 700, "text-anchor": "middle", fill: bad[y][x] ? "#b0122e" : giv[y][x] ? "#14182a" : INK[v] }, v));
     // a loss shows the answer faintly in squares left empty
     else if (loss && t > 0.4) g.append(s("text", { x: X + c / 2, y: Y + c / 2 + fs * 0.36, "font-size": fs, "font-weight": 700, "text-anchor": "middle", fill: INK[regs[id[y][x]].size], opacity: 0.35 * span(t, 0.4, 0.8) }, regs[id[y][x]].size));
-    if (giv[y][x]) g.append(s("rect", { x: X + gp + 2.5, y: Y + gp + 2.5, width: c - 2 * gp - 5, height: c - 2 * gp - 5, rx: 4, fill: "none", stroke: "rgb(20 24 42 / 0.35)", "stroke-width": 1.2 }));
   }
   // edges of groups: gold round right-size ones (all of them on a win, in a sweep), red round an oversize one
   const edgeLines = (mem, col, wdt, op = 1) => {
@@ -182,8 +181,8 @@ function board(B, state, t, w, hgt) {
     }
   });
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bw + "px" } }, g);
-  if (win && t >= 1.3) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.3, 1.6) } }, "Every region set", h("small", {}, `${regs.length} regions, gold seams`)));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "answers shown faintly")));
+  if (win && t >= 1.3) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.3, 1.6) } }, "Every region set"));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "answers shown faintly")));
   return wrap;
 }
 
@@ -191,12 +190,9 @@ page((state, t) => {
   const B = build(state);
   const sizes = B.d.sizes;
   const sel = B.partial >= 0 && B.partial != null ? B.d.regs[B.partial].size : sizes[Math.min(2, sizes.length - 1)];
-  // info row: the new stamp's promise, each size with a tick for "given at least once"
+  // info row: the new stamp's promise (the pad below already shows the sizes, so they aren't listed twice)
   const info = [
-    h("span", { class: "chip new" }, "New: every size given"),
-    h("span", { class: "chip", style: { gap: "3px", padding: "0 7px" } },
-      ...sizes.map((k) => h("span", { style: { width: "19px", height: "19px", borderRadius: "5px", background: TINT[k], color: "#14182a", fontWeight: 800, fontSize: "13px", display: "grid", placeItems: "center" } }, String(k))),
-      tick(0, 0, 14, "var(--jz-win)")),
+    h("span", { class: "chip new" }, "New: every size given once or more"),
   ];
   const pad = () => h("div", { class: "row" },
     ...sizes.map((k) => h("div", { class: "btn sm" + (k === sel && !["win", "loss"].includes(state) ? " on" : ""), style: { borderBottom: `4px solid ${TINT[k]}` } }, String(k))),
@@ -209,7 +205,7 @@ page((state, t) => {
     timer: state === "loss" ? 0 : state === "win" ? 0.36 : 0.6,
     info,
     board: (w, hh) => board(B, state, t, w, hh),
-    dock: () => state === "win" ? [result(true, "Every region set", "Sizes all right, 39 s left", "+182")]
+    dock: () => state === "win" ? [result(true, "Solved", "39 s left", "+182")]
       : state === "loss" ? [result(false, "Out of time", "One region one square too big", "+71")]
       : [pad(), undoReset()],
   };

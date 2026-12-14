@@ -1,6 +1,7 @@
 // title: Mosaic (mockup)
-// Mosaic (nonogram) as ceramic tiles: the board grows with the level instead of the cells shrinking; filled tiles are
-// glazed ink, a crossed-out tile carries a bold brick-red ×, and a line that matches its numbers dims its clue. The
+// Mosaic (nonogram), round 2: today's green glazed tiles and cream wells, the board growing with the level; a filled
+// tile stands proud and glossy over a flat sunken well (Joe: tell them apart at a glance), a crossed-out well carries a
+// bold brick-red ×, and a line that matches its numbers dims its clue. The
 // solution is a small picture per level that fills in full colour on a win.
 // Easy 5 × 5, Normal 8 × 8, Hard 9 wide × 11, Expert 9 wide × 14 (instructions.ts and the audit's cell counts).
 const PIC = {
@@ -60,18 +61,20 @@ function board(state, t, w, hgt) {
   // sizes: clue fonts fixed, the cell is the largest that fits
   const clueFs = 15, cw = 14.5, ch = 17;
   const leftW = maxRC * cw + 10, topH = maxCC * ch + 8;
-  const c = Math.floor(clamp(Math.min((w - 16 - leftW) / cols, (hgt - 16 - topH) / rows), 24, 58));
+  const c = Math.floor(clamp(Math.min((w - 16 - leftW) / cols, (hgt - 16 - topH) / rows), 24, 160));
   const gw = cols * c, gh = rows * c;
   const bw = leftW + gw + 8, bh = topH + gh + 8;
   const ox = leftW, oy = topH;
   const defs = s("defs", {},
-    s("linearGradient", { id: "tile", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#fbf7ee" }), s("stop", { offset: 1, "stop-color": "#e8dfcc" })),
-    s("linearGradient", { id: "ink", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#36406a" }), s("stop", { offset: 1, "stop-color": "#151a30" })),
+    s("linearGradient", { id: "well", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#d9d2c1" }), s("stop", { offset: 1, "stop-color": "#ece6d8" })),
+    s("linearGradient", { id: "wellShade", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#000", "stop-opacity": 0.28 }), s("stop", { offset: 1, "stop-color": "#000", "stop-opacity": 0 })),
+    s("linearGradient", { id: "glaze", x1: 0, y1: 0, x2: 0.4, y2: 1 }, s("stop", { offset: 0, "stop-color": "#6fe3c2" }), s("stop", { offset: 0.55, "stop-color": "#2fbf98" }), s("stop", { offset: 1, "stop-color": "#1a9677" })),
+    s("linearGradient", { id: "gloss", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.6 }), s("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 })),
   );
   const svg = svgBoard(bw, bh, defs);
   // the frame the tiles sit in
-  svg.append(s("rect", { x: ox - 5, y: oy - 5, width: gw + 10, height: gh + 10, rx: 9, fill: "#6b4a2c", stroke: "#3b2614", "stroke-width": 1.5 }));
-  svg.append(s("rect", { x: ox - 1, y: oy - 1, width: gw + 2, height: gh + 2, rx: 4, fill: "#2d2219" }));
+  svg.append(s("rect", { x: ox - 5, y: oy - 5, width: gw + 10, height: gh + 10, rx: 9, fill: "#a99f8a", stroke: "color-mix(in srgb, var(--category-logic) 50%, #1b2438)", "stroke-width": 1.5 }));
+  svg.append(s("rect", { x: ox - 1, y: oy - 1, width: gw + 2, height: gh + 2, rx: 4, fill: "#b8ae98" }));
 
   const rowMet = sol.map((row, y) => eq(runs(mark[y].map((m) => m === 1)), rowClues[y]));
   const colMet = [...Array(cols)].map((_, x) => eq(runs(mark.map((row) => row[x] === 1)), colClues[x]));
@@ -82,25 +85,32 @@ function board(state, t, w, hgt) {
   for (let y = 0; y < rows; y += 2) svg.insertBefore(s("rect", { x: 2, y: oy + y * c, width: leftW - 8, height: c, rx: 4, fill: "rgb(255 255 255 / 0.04)" }), svg.firstChild.nextSibling);
 
   const sweepAt = (x, y) => 0.1 + ((x + y) / (cols + rows)) * 0.9;
+  // round 2 (Joe: filled and empty were hard to tell apart): an empty square is a flat, sunken cream well; a filled one
+  // is today's green glazed tile standing proud of it, glossy, with a hard shadow. Different in colour, height and shine.
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const px = ox + x * c, py = oy + y * c, m = mark[y][x];
-    const g = 1.2;
+    const g = Math.max(1.5, c * 0.04);
     const colourOn = win && t >= sweepAt(x, y) && sol[y][x];
+    // the well (always there, under a tile)
+    const wellFade = win && !sol[y][x] ? span(t, sweepAt(x, y), sweepAt(x, y) + 0.3) : 0;
+    svg.append(s("rect", { x: px + g, y: py + g, width: c - 2 * g, height: c - 2 * g, rx: 3, fill: "url(#well)" }));
+    svg.append(s("rect", { x: px + g, y: py + g, width: c - 2 * g, height: Math.max(3, c * 0.12), rx: 3, fill: "url(#wellShade)" }));
+    if (wellFade) svg.append(s("rect", { x: px + g, y: py + g, width: c - 2 * g, height: c - 2 * g, rx: 3, fill: "#20283c", opacity: wellFade * 0.85 }));
     if (m === 1) {
       const col = colourOn ? PAL[P.rows[y][x]] : null;
-      svg.append(s("rect", { x: px + g, y: py + g, width: c - 2 * g, height: c - 2 * g, rx: 3, fill: col || "url(#ink)" }));
-      svg.append(s("rect", { x: px + g + 2, y: py + g + 2, width: c - 2 * g - 4, height: (c - 2 * g) * 0.32, rx: 2, fill: "#fff", opacity: col ? 0.35 : 0.14 }));
-    } else {
-      const fade = win ? 1 - span(t, sweepAt(x, y), sweepAt(x, y) + 0.3) * 0.75 : 1;
-      svg.append(s("rect", { x: px + g, y: py + g, width: c - 2 * g, height: c - 2 * g, rx: 3, fill: win ? "#2a2f45" : "url(#tile)", opacity: win ? 1 : 1 }));
-      if (!win) svg.append(s("rect", { x: px + g, y: py + c - g - 3, width: c - 2 * g, height: 3, rx: 1.5, fill: "#cbbd9d" }));
-      if (m === 2 && !win) {
-        const k = c * 0.27;
-        svg.append(s("path", { d: `M${px + c / 2 - k} ${py + c / 2 - k}L${px + c / 2 + k} ${py + c / 2 + k}M${px + c / 2 + k} ${py + c / 2 - k}L${px + c / 2 - k} ${py + c / 2 + k}`, stroke: "#b23a2e", "stroke-width": Math.max(3, c * 0.11), "stroke-linecap": "round", opacity: fade }));
-      }
-      // loss: the true picture shows faintly where tiles are missing
-      if (loss && sol[y][x]) svg.append(s("rect", { x: px + c * 0.18, y: py + c * 0.18, width: c * 0.64, height: c * 0.64, rx: 3, fill: PAL[P.rows[y][x]], opacity: 0.45 * span(t, 0.1, 0.6) }));
+      const i = c * 0.07; // the tile is a little smaller than its well and stands up out of it
+      const tx = px + g + i * 0.5, ty = py + g + i * 0.2, ts = c - 2 * g - i;
+      svg.append(s("rect", { x: tx + 1, y: ty + 3, width: ts, height: ts, rx: 4, fill: "rgb(0 0 0 / 0.45)" }));
+      svg.append(s("rect", { x: tx, y: ty + 2, width: ts, height: ts, rx: 4, fill: col ? "rgb(0 0 0 / 0.35)" : "#0f6b55" }));
+      svg.append(s("rect", { x: tx, y: ty, width: ts, height: ts, rx: 4, fill: col || "url(#glaze)" }));
+      svg.append(s("rect", { x: tx + 2, y: ty + 1.5, width: ts - 4, height: ts * 0.34, rx: 3, fill: "url(#gloss)" }));
+      svg.append(s("circle", { cx: tx + ts * 0.25, cy: ty + ts * 0.22, r: Math.max(1.5, ts * 0.06), fill: "#fff", opacity: 0.7 }));
+    } else if (m === 2 && !win) {
+      const k = c * 0.24;
+      svg.append(s("path", { d: `M${px + c / 2 - k} ${py + c / 2 - k}L${px + c / 2 + k} ${py + c / 2 + k}M${px + c / 2 + k} ${py + c / 2 - k}L${px + c / 2 - k} ${py + c / 2 + k}`, stroke: "#b23a2e", "stroke-width": Math.max(3, c * 0.1), "stroke-linecap": "round" }));
     }
+    // loss: the true picture shows faintly where tiles are missing
+    if (loss && m !== 1 && sol[y][x]) svg.append(s("rect", { x: px + c * 0.2, y: py + c * 0.2, width: c * 0.6, height: c * 0.6, rx: 3, fill: PAL[P.rows[y][x]], opacity: 0.5 * span(t, 0.1, 0.6) }));
   }
   // the guide lines every five tiles
   for (let x = 5; x < cols; x += 5) svg.append(s("path", { d: `M${ox + x * c} ${oy}v${gh}`, stroke: "#c0503a", "stroke-width": 2 }));
@@ -112,8 +122,8 @@ function board(state, t, w, hgt) {
   }
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, svg);
   const bannerTop = oy + gh / 2 + "px";
-  if (win && t >= 1.15) wrap.append(h("div", { class: "banner", style: { top: bannerTop, background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.15, 1.4) } }, P.name + "!", h("small", {}, "Every line matches")));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: bannerTop, background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "2 wrong tiles, the picture shown faintly")));
+  if (win && t >= 1.15) wrap.append(h("div", { class: "banner", style: { top: bannerTop, background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.15, 1.4) } }, P.name + "!", h("small", {}, "In full colour")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: bannerTop, background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "The picture, shown faintly")));
   const met = rowMet.filter(Boolean).length + colMet.filter(Boolean).length;
   return { el: wrap, met, lines: rows + cols, c };
 }
@@ -121,7 +131,7 @@ function board(state, t, w, hgt) {
 // the dock's Fill / Cross switch: icons of the two marks themselves
 function markBtn(kind, on) {
   const icon = kind === "fill"
-    ? s("svg", { width: 22, height: 22, viewBox: "0 0 22 22" }, s("rect", { x: 2, y: 2, width: 18, height: 18, rx: 3, fill: "#2b3460", stroke: "#8fa2e0", "stroke-width": 1.5 }))
+    ? s("svg", { width: 22, height: 22, viewBox: "0 0 22 22" }, s("rect", { x: 2, y: 4, width: 18, height: 17, rx: 3, fill: "#0f6b55" }), s("rect", { x: 2, y: 2, width: 18, height: 17, rx: 3, fill: "#2fbf98" }), s("rect", { x: 4, y: 3.5, width: 14, height: 5, rx: 2, fill: "#fff", opacity: 0.4 }))
     : s("svg", { width: 22, height: 22, viewBox: "0 0 22 22" }, s("rect", { x: 2, y: 2, width: 18, height: 18, rx: 3, fill: "#f4ecd8" }), s("path", { d: "M7 7l8 8M15 7l-8 8", stroke: "#b23a2e", "stroke-width": 3, "stroke-linecap": "round" }));
   return h("div", { class: "btn" + (on ? " on" : "") }, icon, kind === "fill" ? "Fill" : "Cross");
 }
@@ -135,7 +145,7 @@ page((state, t) => {
     goal: "Fill tiles so every line matches its numbers",
     timer: state === "loss" ? 0 : state === "win" ? 0.38 : 0.64,
     board: (w, hh) => { const b = board(state, t, w, hh); info = b; return b.el; },
-    dock: () => state === "win" ? result(true, `${PIC[level].name}, in full colour`, "Every line matches, 31 s left", "+188")
+    dock: () => state === "win" ? result(true, "Every line matches", "31 s left", "+188")
       : state === "loss" ? result(false, "Out of time", "2 wrong tiles, 4 lines short", "+58")
       : [h("div", { class: "row" }, markBtn("fill", state !== "cross"), markBtn("cross", state === "cross"), h("div", { class: "btn sm", style: { flex: "0 0 52px" } }, ICON.undo()), h("div", { class: "btn sm", style: { flex: "0 0 52px" } }, ICON.reset()))],
     info: [h("span", { class: "chip", "data-met": "" }, "Lines")],

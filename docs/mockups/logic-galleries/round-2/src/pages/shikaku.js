@@ -1,5 +1,6 @@
 // title: Shikaku (mockup)
-// Shikaku as cards on a felt table: every rectangle you draw is laid as a playing card, its size the card's index.
+// Shikaku, round 2: today's grid of pale squares filling the width (Joe: round 1's felt went too far); each rectangle
+// you draw is laid on it as a card, its size the card's index.
 // Easy 10 × 7, Normal 10 × 11, Hard 10 × 13, Expert 10 × 15 (instructions.ts). Puzzles are drawn from a seeded
 // rectangle split (uniqueness not checked: mockup boards).
 const LV = { easy: { rows: 7, seed: 11, maxA: 8 }, normal: { rows: 11, seed: 23, maxA: 10 }, hard: { rows: 13, seed: 37, maxA: 12 }, expert: { rows: 15, seed: 41, maxA: 14 } };
@@ -57,9 +58,8 @@ function card(q, c, ox, oy, { lift = 0, gold = 0, wrong = false, alpha = 1 } = {
     s("rect", { x: x + 1.5, y: y + 3 + lift * 0.6, width: w, height: hh, rx: 6, fill: "rgb(0 0 0 / 0.38)" }),
     s("rect", { x, y, width: w, height: hh, rx: 6, fill: gold > 0.5 ? "url(#cardGold)" : "url(#cardFace)", stroke: "#d9cba8", "stroke-width": 1 }),
     s("rect", { x: x + 3.5, y: y + 3.5, width: w - 7, height: hh - 7, rx: 3.5, fill: "none", stroke: trim, "stroke-width": 1.6, opacity: 0.9 }),
-    // the index top-left (cards two squares or more each way): the card's size and a diamond pip
-    q.w > 1 && q.h > 1 && s("text", { x: x + 7, y: y + 6 + idx * 0.85, "font-size": idx, "font-weight": 800, fill: trim }, q.a),
-    q.w > 1 && q.h > 1 && pip(x + 7 + idx * 0.32, y + 10 + idx * 1.35, idx * 0.3, trim),
+    // a diamond pip top-left (cards two squares or more each way); the size shows once, large, where its number sat
+    q.w > 1 && q.h > 1 && pip(x + 7 + idx * 0.32, y + 6 + idx * 0.6, idx * 0.32, trim),
     // the size, large, where its number sat
     s("text", { x: ox + (q.cx + 0.5) * c, y: oy + (q.cy + 0.5) * c - lift + big * 0.35, "font-size": big, "font-weight": 800, "text-anchor": "middle", fill: trim }, q.a),
     // a soft light across the face
@@ -72,62 +72,61 @@ function card(q, c, ox, oy, { lift = 0, gold = 0, wrong = false, alpha = 1 } = {
   return out;
 }
 
-// an unplaced number: a poker chip on the felt
-function chip(q, c, ox, oy, hint) {
-  const cx = ox + (q.cx + 0.5) * c, cy = oy + (q.cy + 0.5) * c, r = c * 0.4;
-  const fs = Math.max(12, Math.min(c * 0.44, 18));
-  return s("g", {},
-    s("circle", { cx, cy: cy + 1.5, r, fill: "rgb(0 0 0 / 0.4)" }),
-    s("circle", { cx, cy, r, fill: hint ? "#e9fff8" : "#f4ecd8", stroke: hint ? "var(--category-logic)" : "#8a1f2f", "stroke-width": r * 0.28, "stroke-dasharray": `${r * 0.42} ${r * 0.36}` }),
-    s("circle", { cx, cy, r: r * 0.68, fill: "none", stroke: "rgb(0 0 0 / 0.15)", "stroke-width": 1 }),
-    s("text", { x: cx, y: cy + fs * 0.36, "font-size": fs, "font-weight": 800, "text-anchor": "middle", fill: "#1b1b24" }, q.a),
-  );
+// an unplaced number: today's dark numeral on its square, a little raised
+function clue(q, c, ox, oy) {
+  const cx = ox + (q.cx + 0.5) * c, cy = oy + (q.cy + 0.5) * c;
+  const fs = Math.max(13, Math.min(c * 0.5, 22));
+  return s("text", { x: cx, y: cy + fs * 0.36, "font-size": fs, "font-weight": 800, "text-anchor": "middle", fill: "#14213f" }, q.a);
 }
 
 function table(state, t, w, hgt) {
   const L = LV[state] || LV.normal;
   const rows = L.rows;
   const rects = split(rows, L.seed, L.maxA);
-  const rail = 10;
-  const c = cellFor(COLS, rows, w, hgt, { pad: 8, max: 46, min: 26, extraW: 2 * rail, extraH: 2 * rail });
-  const bw = COLS * c + 2 * rail, bh = rows * c + 2 * rail;
-  const ox = rail, oy = rail;
+  const rim = 6;
+  const c = cellFor(COLS, rows, w, hgt, { pad: 6, extraW: 2 * rim, extraH: 2 * rim });
+  const bw = COLS * c + 2 * rim, bh = rows * c + 2 * rim;
+  const ox = rim, oy = rim;
   const defs = s("defs", {},
-    s("radialGradient", { id: "felt", cx: "50%", cy: "40%", r: "75%" }, s("stop", { offset: "0", "stop-color": "#1f7a58" }), s("stop", { offset: "1", "stop-color": "#0c3a2b" })),
-    s("linearGradient", { id: "rail", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#7a4a26" }), s("stop", { offset: "1", "stop-color": "#3d2311" })),
+    s("linearGradient", { id: "sq", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#f7f9fd" }), s("stop", { offset: "1", "stop-color": "#dfe5f0" })),
+    s("linearGradient", { id: "frameG", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#1d2f5c" }), s("stop", { offset: "1", "stop-color": "#0b1430" })),
+    s("radialGradient", { id: "lamp", cx: "50%", cy: "0%", r: "90%" }, s("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": 0.16 }), s("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": 0 })),
     s("linearGradient", { id: "cardFace", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#fffaf0" }), s("stop", { offset: "1", "stop-color": "#efe5cd" })),
     s("linearGradient", { id: "cardGold", x1: 0, y1: 0, x2: 1, y2: 1 }, s("stop", { offset: "0", "stop-color": "#fff3cf" }), s("stop", { offset: "0.5", "stop-color": "#f4d98e" }), s("stop", { offset: "1", "stop-color": "#e2c07a" })),
     s("linearGradient", { id: "cardSheen", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#fff", "stop-opacity": 0.55 }), s("stop", { offset: "1", "stop-color": "#fff", "stop-opacity": 0 })),
-    s("pattern", { id: "weave", width: 4, height: 4, patternUnits: "userSpaceOnUse" }, s("path", { d: "M0 4L4 0", stroke: "rgb(255 255 255 / 0.035)", "stroke-width": 1 })),
   );
+  // today's grid: pale squares on a dark frame, each square lit from above with a soft ledge
   const g = svgBoard(bw, bh, defs,
-    s("rect", { x: 0, y: 0, width: bw, height: bh, rx: 14, fill: "url(#rail)" }),
-    s("rect", { x: 1.5, y: 1.5, width: bw - 3, height: bh - 3, rx: 13, fill: "none", stroke: "rgb(255 220 170 / 0.25)" }),
-    s("rect", { x: ox, y: oy, width: COLS * c, height: rows * c, rx: 6, fill: "url(#felt)" }),
-    s("rect", { x: ox, y: oy, width: COLS * c, height: rows * c, rx: 6, fill: "url(#weave)" }),
+    s("rect", { x: 0, y: 0, width: bw, height: bh, rx: 10, fill: "url(#frameG)" }),
+    s("rect", { x: 0.75, y: 0.75, width: bw - 1.5, height: bh - 1.5, rx: 9.5, fill: "none", stroke: "color-mix(in srgb, var(--category-logic) 45%, transparent)", "stroke-width": 1.5 }),
   );
-  // stitched grid: a dot at every inner crossing
-  for (let y = 1; y < rows; y++) for (let x = 1; x < COLS; x++) g.append(s("circle", { cx: ox + x * c, cy: oy + y * c, r: 1.3, fill: "rgb(255 255 255 / 0.22)" }));
+  const gap = Math.max(2, Math.round(c * 0.07));
+  for (let y = 0; y < rows; y++) for (let x = 0; x < COLS; x++) {
+    const X = ox + x * c + gap / 2, Y = oy + y * c + gap / 2, S = c - gap;
+    g.append(
+      s("rect", { x: X, y: Y + 1.2, width: S, height: S, rx: 3, fill: "#8d98b3" }),
+      s("rect", { x: X, y: Y, width: S, height: S, rx: 3, fill: "url(#sq)" }),
+    );
+  }
+  g.append(s("rect", { x: ox, y: oy, width: COLS * c, height: rows * c, fill: "url(#lamp)", "pointer-events": "none" }));
 
   const win = state === "win", loss = state === "loss";
-  // how many cards are down in each state (a level frame is mid-solve)
   const placed = win || loss ? rects.length : Math.round(rects.length * ({ easy: 0.5, normal: 0.45, hard: 0.4, expert: 0.35 }[state] ?? 0.45));
   const order = rects.map((q, i) => i).sort((a, b) => rects[a].y - rects[b].y || rects[a].x - rects[b].x);
   const down = new Set(order.slice(0, placed));
   if (loss) for (const k of order.slice(-Math.ceil(rects.length * 0.3))) down.delete(k);
   const wrongOne = loss ? order[Math.floor(order.length * 0.3)] : -1;
 
-  rects.forEach((q, i) => { if (!down.has(i)) g.append(chip(q, c, ox, oy, false)); });
+  rects.forEach((q, i) => { if (!down.has(i)) g.append(clue(q, c, ox, oy)); });
 
   if (loss) {
-    // time's up: the missing cards appear as dashed outlines with their size, then the wrong one is marked
+    // the buzzer: the uncovered rectangles outlined in red over the squares, the wrong card marked
     const k = span(t, 0.2, 0.9);
     rects.forEach((q, i) => {
       if (down.has(i)) return;
-      g.append(s("rect", { x: ox + q.x * c + 2, y: oy + q.y * c + 2, width: q.w * c - 4, height: q.h * c - 4, rx: 6, fill: "rgb(255 90 110 / 0.10)", stroke: "var(--jz-loss)", "stroke-width": 2, "stroke-dasharray": "6 4", opacity: k }));
+      g.append(s("rect", { x: ox + q.x * c + 2, y: oy + q.y * c + 2, width: q.w * c - 4, height: q.h * c - 4, rx: 5, fill: "rgb(255 90 110 / 0.16)", stroke: "var(--jz-loss)", "stroke-width": 2.2, "stroke-dasharray": "6 4", opacity: k }));
     });
   }
-  // dealt cards; on a win they lift one after another in reading order and turn gold, a ripple across the table
   order.forEach((i, n) => {
     if (!down.has(i)) return;
     const q = rects[i];
@@ -138,18 +137,17 @@ function table(state, t, w, hgt) {
     } else g.append(card(q, c, ox, oy, { wrong: i === wrongOne && t > 0.6 }));
   });
 
-  // a card being drawn: the drag's outline, green because its size matches the one number inside
   if (!win && !loss) {
     const q = rects[order[placed]];
     if (q) {
-      g.append(s("rect", { x: ox + q.x * c + 1.5, y: oy + q.y * c + 1.5, width: q.w * c - 3, height: q.h * c - 3, rx: 6, fill: "rgb(22 195 91 / 0.18)", stroke: "#3ee080", "stroke-width": 2.5 }));
-      g.append(s("circle", { cx: ox + (q.x + q.w) * c - 2, cy: oy + (q.y + q.h) * c - 2, r: 9, fill: "rgb(255 255 255 / 0.85)", stroke: "#3ee080", "stroke-width": 2 }));
+      g.append(s("rect", { x: ox + q.x * c + 1.5, y: oy + q.y * c + 1.5, width: q.w * c - 3, height: q.h * c - 3, rx: 6, fill: "rgb(22 195 91 / 0.22)", stroke: "#16a356", "stroke-width": 2.5 }));
+      g.append(s("circle", { cx: ox + (q.x + q.w) * c - 2, cy: oy + (q.y + q.h) * c - 2, r: 9, fill: "#fff", stroke: "#16a356", "stroke-width": 2.5 }));
     }
   }
 
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, g);
-  if (win && t >= 1) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1, 1.3) } }, "Table cleared", h("small", {}, `${rects.length} cards, every square covered`)));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, `${rects.length - down.size} cards short`)));
+  if (win && t >= 1) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1, 1.3) } }, "Grid cleared"));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "The gaps, outlined")));
   return { el: wrap, total: rects.length, placed: down.size };
 }
 
@@ -163,9 +161,9 @@ page((state, t) => {
     goal: "Cut the grid into rectangles, one number each",
     timer: state === "loss" ? 0 : state === "win" ? 0.41 : 0.66,
     board: (w, hh) => { const b = table(state, t, w, hh); info = b; return b.el; },
-    dock: () => state === "win" ? result(true, "Every square covered", `${n} cards, 38 s left`, "+186")
-      : state === "loss" ? result(false, "Out of time", `${Math.ceil(n * 0.3)} cards short, the gaps outlined`, "+72")
+    dock: () => state === "win" ? result(true, "Every square covered", "38 s left", "+186")
+      : state === "loss" ? result(false, "Out of time", `${Math.ceil(n * 0.3)} rectangles short`, "+72")
       : undoReset([h("div", { class: "btn quiet", "data-counter": "" })]),
-    after: () => { const el = document.querySelector("[data-counter]"); if (el) el.textContent = `Cards ${info.placed} / ${info.total}`; },
+    after: () => { const el = document.querySelector("[data-counter]"); if (el) el.textContent = `Rectangles ${info.placed} / ${info.total}`; },
   };
 });
