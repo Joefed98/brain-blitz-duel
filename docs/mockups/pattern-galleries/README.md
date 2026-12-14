@@ -19,6 +19,9 @@ Gradient and Turntable are retired and left out.
 
 ## Round 4 (Joe's verdict on round 3): size and position only
 
+**Signed off by Joe, 14 Dec 2026.** All eight games are approved as shown in round 4; this PR stays a draft as the build
+reference. **Heave's pusher: Option 1, today's worker redrawn** (not Captain Joulz).
+
 `round-4/index.html`. Every look, finish and control is exactly round 3's (the files are round 3's; only the sizing in
 `round-4/assets/kit4.js` and Heave's close-up are new). Round 3 shrank the Easy and Normal boards to Expert's square
 size; round 4 puts the width back:
