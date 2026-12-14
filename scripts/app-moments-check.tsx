@@ -196,10 +196,12 @@ const { setBatterySaver } = await import("../src/lib/battery");
 /* 5. Phone panel and the finished strip. */
 {
   const gfx = read("src/polish-layout/game-fx.css");
-  check(/\[data-round-layout\]\[data-phone-status\] \.game-goal-text,\s*\[data-round-layout\]\[data-phone-status\] \[data-goal-progress\],\s*\[data-round-layout\]\[data-phone-status\] \[data-game-stage\] \[data-hud-pills\]\[data-phone-mirrored\] \{\s*visibility: hidden;/.test(gfx), "the board's own figures are hidden only while the phone panel shows them (pills under the board stay)");
-  const panel = read("src/components/duel/ArenaGamePanel.tsx");
-  check(/export const PHONE_STATUS_MIN_PX = 72;/.test(panel) && /const shown = room >= PHONE_STATUS_MIN_PX;/.test(panel), "the panel shows only where there is room");
-  check(/plate\.closest\("\[data-arena\]"\)/.test(panel), "never in the arena (the side panel has it)");
+  // The phone panel became the puzzle frame's figure slot (14 Dec 2026, polish-layout/puzzle-frame.css): the board's own
+  // figures are hidden only while the slot shows them, the slot shows only where the board leaves room, never in the arena.
+  const frameCss = read("src/polish-layout/puzzle-frame.css");
+  check(/\[data-round-layout\]\[data-figure-slot="default"\] \[data-goal-progress\],\s*\[data-round-layout\]\[data-figure-slot="default"\] \[data-game-stage\] \[data-hud-pills\]\[data-phone-mirrored\],\s*\[data-round-layout\]\[data-figure-slot="own"\] \[data-figure-twin\] \{\s*visibility: hidden;/.test(frameCss), "the board's own figures are hidden only while the figure slot shows them");
+  check(/const slot = hasFigure && space - height >= FIGURE_SLOT_H \+ 2 \* FIGURE_GAP;/.test(read("src/lib/frame/puzzleFrame.ts")), "the slot shows only where there is room");
+  check(/layoutMode !== "desktop" && !arenaMount\.arena/.test(read("src/components/duel/PhoneShell.tsx")), "never in the arena (the side panel has it)");
   check(/\[data-frame="puzzle"\] > \.game-frame-header \[data-header-left\] > \[data-finished-ping\] \{\s*inset: auto 12px auto 12px;\s*top: calc\(100% \+ 2px\);/.test(gfx), "a puzzle's finished strip sits under the header (below the timer bar)");
   check(/\[data-frame="arcade"\] > \.game-frame-header \[data-header-left\] > \[data-finished-ping\] \{\s*bottom: 10px;/.test(gfx), "an arcade's strip ends above the bar");
   check(/\[data-frame="arcade"\] > \.game-frame-header \[data-header-left\]:has\(> \[data-finished-ping\]\) > :not\(\[data-finished-ping\]\) \{\s*visibility: hidden;/.test(gfx), "the lines under an arcade's strip are hidden while it shows");

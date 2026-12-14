@@ -1,0 +1,223 @@
+/* ------------------------------------------------------------------ the puzzle frame (game redesign foundation, 14 Dec 2026)
+ * The shared frame of every puzzle's live round on a phone or tablet (components/frame/PuzzleFrame.tsx, rules in
+ * lib/frame/puzzleFrame.ts), from Joe's six signed-off galleries: one big figure in one place at the top of the play
+ * space, the board centred between it and the controls (moved by `translate` alone, so no board is ever smaller), the
+ * category's gradient all the way down, and the round's finish played on the board. Presentation only. */
+
+/* -------------------------------------------------- 1. the background: the category's colour to the screen's foot
+ * Before: a third of the colour at the top fading to a tenth over near-black, so the lower third read as black. Now the
+ * colour holds (a fifth over the navy) down to 160 px above the bottom, then eases over 110 px into the old dark foot,
+ * which only the home-bar strip keeps (its last 50 px meet --screen-edge as on every screen, each row within 2 of the
+ * next: bottom-clearance-check). The vignette is softer. */
+[data-puzzle-play] {
+  --stage-mid: color-mix(in srgb, var(--category-accent) 26%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-accent) 20%, var(--jz-navy));
+}
+[data-puzzle-play] > .screen-background {
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-accent) 16%, transparent), transparent 70%),
+    linear-gradient(
+      180deg,
+      var(--stage-top) 0%,
+      var(--stage-mid) 45%,
+      var(--stage-foot) calc(100% - 160px),
+      var(--frame-deep) calc(100% - 50px),
+      var(--frame-deep) 100%
+    );
+}
+[data-puzzle-play] > .screen-background::after {
+  background:
+    linear-gradient(to bottom, var(--screen-edge) env(safe-area-inset-top, 0px), transparent) top / 100% calc(env(safe-area-inset-top, 0px) + 80px) no-repeat,
+    linear-gradient(to top, var(--screen-edge), transparent) bottom / 100% calc(env(safe-area-inset-bottom, 0px) + 16px) no-repeat,
+    radial-gradient(140% 90% at 50% 50%, transparent 70%, color-mix(in srgb, var(--jz-bg) 18%, transparent) 100%);
+}
+
+/* -------------------------------------------------- 2. the one big figure
+ * 72 px at the top of the play space, 12 px in from each side, under the goal line; shown only when the board leaves
+ * room for it (planCentre). Nothing in it takes a touch. */
+.figure-slot {
+  position: absolute;
+  /* Under a row the stage lays over its column's top, where there is one (PuzzleFrame's --figure-top). */
+  top: var(--figure-top, 0px);
+  left: 12px;
+  right: 12px;
+  height: 72px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.figure-slot[hidden] {
+  display: none;
+}
+[data-figure-own] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 100%;
+}
+[data-figure-own] .figure-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+[data-figure-own] .figure-value {
+  font-size: var(--jz-size-moment);
+  line-height: 52px;
+  font-weight: var(--jz-weight-black);
+  letter-spacing: -0.02em;
+}
+[data-figure-own][data-tone="warn"] .figure-value {
+  color: var(--jz-loss);
+}
+[data-figure-own] .figure-of {
+  font-size: var(--jz-size-title);
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-2);
+}
+.figure-slot :is(.figure-label, .figure-unit, .figure-sub, .figure-cell-label) {
+  min-width: 0;
+  white-space: nowrap;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-2);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.figure-slot :is(.figure-label, .figure-unit, .figure-sub, .figure-cell-label)[data-two-lines] {
+  white-space: normal;
+}
+[data-figure-own] .figure-sub {
+  max-width: 100%;
+  color: var(--jz-text-3);
+}
+/* The default: the goal's progress big, the board's status figures beside it. */
+[data-figure-default] {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  max-width: 100%;
+}
+[data-figure-default] .figure-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
+[data-figure-default] dt {
+  display: flex;
+  max-width: 100%;
+}
+[data-figure-default] dd {
+  margin: 0;
+  font-size: var(--jz-size-title);
+  line-height: 30px;
+  font-weight: var(--jz-weight-black);
+  white-space: nowrap;
+}
+[data-figure-default] .figure-cell[data-main] dd {
+  font-size: var(--jz-size-display);
+  line-height: 38px;
+}
+[data-figure-default] .figure-cell[data-tone="warn"] dd {
+  color: var(--jz-loss);
+}
+/* Never twice on screen: what the slot shows is hidden where it was (its place kept, so nothing moves). */
+[data-round-layout][data-figure-slot="default"] [data-goal-progress],
+[data-round-layout][data-figure-slot="default"] [data-game-stage] [data-hud-pills][data-phone-mirrored],
+[data-round-layout][data-figure-slot="own"] [data-figure-twin] {
+  visibility: hidden;
+}
+
+/* -------------------------------------------------- 3. the finish on the board (playBoardFinish's default)
+ * A win: a light sweeps across the board and its edge lights in the category's colour, and holds. A loss: the board
+ * dims a little and its edge pulses twice in the loss red, then holds. Every animation ends visible. Reduced motion:
+ * a short fade to the held state. While a finish plays the locked board keeps its full brightness. */
+[data-round-layout][data-board-finish] [data-game-stage].opacity-30 {
+  opacity: 1;
+}
+[data-board-finish-fx] {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+}
+[data-board-finish-fx="win"] {
+  box-shadow:
+    inset 0 0 0 3px var(--category-accent),
+    0 0 18px color-mix(in srgb, var(--category-accent) 55%, transparent);
+  animation: board-finish-edge 320ms var(--jz-ease) both;
+}
+[data-board-finish-fx="win"] > i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--jz-white) 34%, transparent) 50%, transparent 70%);
+  translate: -110% 0;
+  animation: board-finish-sweep 700ms var(--jz-ease) 120ms both;
+}
+[data-board-finish-fx="loss"] {
+  background: color-mix(in srgb, var(--jz-bg) 38%, transparent);
+  box-shadow: inset 0 0 0 3px var(--jz-loss);
+  animation: board-finish-loss 800ms var(--jz-ease) both;
+}
+@keyframes board-finish-edge {
+  from {
+    opacity: 0.2;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes board-finish-sweep {
+  from {
+    translate: -110% 0;
+  }
+  to {
+    translate: 110% 0;
+  }
+}
+@keyframes board-finish-loss {
+  0% {
+    opacity: 0.2;
+  }
+  25% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.45;
+  }
+  70% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+[data-board-finish-fx][data-reduced],
+[data-board-finish-fx][data-reduced] > i {
+  animation: board-finish-edge 240ms linear both;
+}
+[data-board-finish-fx][data-reduced] > i {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-board-finish-fx],
+  [data-board-finish-fx] > i {
+    animation: board-finish-edge 240ms linear both;
+  }
+  [data-board-finish-fx] > i {
+    display: none;
+  }
+}

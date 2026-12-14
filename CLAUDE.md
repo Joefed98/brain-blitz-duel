@@ -3296,6 +3296,26 @@ outside the repo.
   `scripts/screens/journeys-fixes.ts` (the harness reads `__harnessLookupFails`, `__harnessDealFails`,
   `__harnessBadgesFail`); pictures `bun scripts/shots/journeys-fixes-shots.ts --tag=before|after`
   (`screenshots/fixes-dec-2026/journeys/`).
+- **The puzzle frame** (14 Dec 2026, the game redesign's foundation, Joe's six signed-off galleries in
+  `docs/mockups/*-galleries/`; presentation only, no stamps; DESIGN.md section 9): GameLayout wraps every puzzle's live
+  round on a phone or tablet in `PuzzleFrameHost` (`src/components/frame/PuzzleFrame.tsx`, rules
+  `src/lib/frame/puzzleFrame.ts`, look `src/polish-layout/puzzle-frame.css`), in place of the phone status panel: one
+  big figure slot at the play space's top (`useFrameFigure`; the default carries the goal progress and the status
+  pills, hidden where they were so no figure shows twice), the board group centred between it and the controls before
+  every paint (`planCentre`, `translate` only: no board smaller; the tray follows on `duelz-board-moved`; the slot's room
+  is kept wherever the board leaves it, even before a figure arrives; once placed, a new placement is applied only when a
+  second frame reads it too, and PhoneShell's geometry hold waits for it), the category's gradient to the foot, and the
+  finish on the board
+  (`useBoardFinish`; `src/lib/frame/boardFinish.ts` `playBoardFinish`: the win from useSignatureVerdict on a finished
+  puzzle, the loss from `playTimeoutFinish` before the tally; a room passes `sequence: false`, so its tally plays at
+  once over the loss, the room's reveal being server-timed). **The six category sessions build on these hooks; don't
+  add a second slot or finish path.** phone-gap-check now proves the centred board (Joe's rule replaces the board at the
+  bottom); puzzle-frame-check (headless Chromium, ~4 min) proves centring, the slot's one place and size, no figure
+  twice, the colour to the foot and the finishes with reduced motion (both read through `scripts/puzzle-frame-lib.ts`).
+  `bun scripts/shots/live-board-sizes.ts` compares every live board's size with another tree's on the check harness,
+  where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
+  `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
+  (`screenshots/redesign-dec-2026/puzzle-frame/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

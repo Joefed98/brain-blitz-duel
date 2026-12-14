@@ -82,6 +82,8 @@
 @import "./polish-layout/settings.css";
 @import "./polish-layout/minigolf-reveal.css";
 @import "./polish-layout/game-fx.css";
+/* The puzzle frame (game redesign foundation, 14 Dec 2026): after game-fx.css, so its background and slot win. */
+@import "./polish-layout/puzzle-frame.css";
 @import "./lib/feel/feel.css";
 @import "./polish-layout/moments.css";
 @import "./polish-layout/live-standings.css";

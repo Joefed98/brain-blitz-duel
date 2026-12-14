@@ -228,8 +228,11 @@ export function useBoardTray(region: { current: HTMLElement | null }, tray: { cu
     stage?.addEventListener("animationend", later);
     stage?.addEventListener("transitionend", later);
     window.addEventListener("resize", later);
+    // The puzzle frame moved the board (components/frame/PuzzleFrame.tsx): follow it before the frame is drawn.
+    host.addEventListener("duelz-board-moved", place);
     return () => {
       cancelAnimationFrame(frame);
+      host.removeEventListener("duelz-board-moved", place);
       resize.disconnect();
       mutations.disconnect();
       stage?.removeEventListener("animationend", later);
