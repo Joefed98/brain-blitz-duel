@@ -3,6 +3,10 @@
 How the ten Retro arcade games should look after the agreed redesign, before anything is built. Nothing under
 `src/`, `supabase/` or the game scripts changed; `bun.lock` is unchanged.
 
+**Signed off by Joe, 14 Dec 2026.** All ten Retro games are approved as shown in round 5 (Hover and Tempo as round 3;
+Breaker, Blockzone, Rally and Spacewalk as round 4; Pinball, Meteor, Wavefront and Fission as round 5). Rally keeps the
+corner target pads, on a new stamp. This gallery and draft PR #711 are the build reference.
+
 **Round 5 (Joe's verdict on round 4, 14 Dec 2026):** Hover and Tempo (round 3) and Breaker, Blockzone, Rally and
 Spacewalk (round 4) are **signed off as shown**; their art is unchanged and their sheets say which round Joe signed.
 Rally keeps the corner target pads, part of the agreed new Rally scoring on its new stamp. Pinball, Meteor, Wavefront
