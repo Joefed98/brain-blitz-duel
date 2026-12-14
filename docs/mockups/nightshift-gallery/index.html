@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Shift: gallery round 1</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<link rel="stylesheet" href="assets/r3.css">
+<link rel="stylesheet" href="assets/nightshift.css">
+</head>
+<body>
+<div class="pg ns">
+  <div class="pg-kicker">Night Shift · gallery round 1 · mockups only</div>
+  <h1>Night Shift: gallery round 1</h1>
+  <p class="pg-lede">Night Shift brought up to the arcade art standard set by the Action gallery (draft PR #712): the floor fills the screen from a slim HUD down to the foot, the player is 9 % of the screen’s width, the floor is lit in layers, the torch beams read at a glance, and the run ends in the world, not under a banner. Mockups only: the sim, the rules and the proof are unchanged. Every frame is drawn from the first half’s own sim on the deal today’s pictures use (seed 428011710, Normal), at the same tick as the TODAY beside it.</p>
+  <div id="rows"></div>
+  <div class="notes wide">
+    <div class="note"><h3>The floor fills the screen</h3><ul>
+      <li><b>Today:</b> a 32 px grid in a 390 × 720 world, fitted to the width and anchored at the top, so at 390 × 844 a fifth of the screen is empty below it and the HUD takes two text rows above it.</li>
+      <li><b>New:</b> the 12 × 19 floor spans the full width and runs from the HUD down to a 14 px foot. Tiles are 32.5 × 38.3 px at 390 × 844 and 31.3 × 29.0 at 375 × 667: the rows stretch to the height, and big two-tile slabs on the floor keep the stretch from showing.</li>
+      <li><b>Player:</b> 9 % of the screen’s width (35 px at 390, 34 at 375), a hooded runner in obsidian with the gold trim ring and a cyan visor facing the way he walks. The guards are drawn a touch smaller. The sprites overlap the tile edges a little; the tile is still the one the sim uses.</li>
+    </ul></div>
+    <div class="note"><h3>Light, and the torch beams</h3><ul>
+      <li><b>Layers:</b> slab floor with seams and scuffs, cast shadows from every wall and crate, walls with a lit top and a dark front face, crates with a lit lid, moonlight falling through the top windows, then darkness over everything with holes for the lights, then a vignette.</li>
+      <li><b>Beams:</b> warm amber, drawn only on the tiles the sim lights (<code>nsLitTiles</code>), with a fine hatch and an edge line round them, so what you see is exactly what can see you, even where the glow is faint. Amber is used for nothing else; the moonlight is cool blue.</li>
+      <li><b>Exit and battery:</b> the exit is a door with EXIT on it, red and shut until you hold the battery, then green with the leaves sliding open. The battery pulses gold on its tile and rides on your back once taken.</li>
+    </ul></div>
+    <div class="note"><h3>A slim HUD, no banners</h3><ul>
+      <li>One row of pills on the building’s roof edge, above the floor: Floor 1/3, the battery cell (empty or gold), and Unseen with a pip for each floor cleared unseen (Seen ×n in the loss colour once you’ve been seen). The score and the clock stay in the header, as in every arcade game.</li>
+      <li>Today’s SPOTTED and ALL CLEAR banners are gone. Being seen shows in the world: a “!” over the guard, a red line from his torch to where you stood, your ghost there, a dotted line back to the start hatch, a cold ring while you’re held for three beats, and a thin red pulse round the floor. A small “Spotted” pop rises from the guard.</li>
+    </ul></div>
+    <div class="note"><h3>Build notes</h3><ul>
+      <li><span class="tag disp">Display only</span>All of it: the stretched rows, the art, the HUD and both finishes. The sim’s tiles, beats, beams, freeze and score are untouched; the RUN BANKED card prints the grader’s own parts.</li>
+      <li>The tap target stays the tile under the finger; taller rows at 390 × 844 make tiles easier to hit.</li>
+      <li>The darkness and the light holes are one offscreen layer a frame, as in the Action gallery; it needs trying on an iPhone 11 with three guards.</li>
+    </ul></div>
+  </div>
+</div>
+<script src="assets/kit.js"></script>
+<script src="assets/r3.js"></script>
+<script src="assets/data.js"></script>
+<script src="assets/nightshift.js"></script>
+<script>
+(function () {
+  const D = window.NSDATA;
+  const SIZES = [[390, 844], [375, 667]];
+  const rows = document.getElementById("rows");
+  window.__frames = [];
+  function section(title, text) {
+    rows.insertAdjacentHTML("beforeend", `<div class="nssec"><h2>${title}</h2><p>${text}</p></div>`);
+  }
+  function row(cap, note) {
+    const r = document.createElement("div");
+    rows.insertAdjacentHTML("beforeend", `<div class="rowcap">${cap}${note ? ` <span>${note}</span>` : ""}</div>`);
+    r.className = "nsrow"; rows.appendChild(r);
+    return r;
+  }
+  function today(r, name, w, h, label, tag) {
+    r.insertAdjacentHTML("beforeend", `<div class="dev"><div class="dev-label"><b>${label || "Today"}</b>${w} × ${h}</div>` +
+      `<div class="today3" id="today-${name}${tag ? "-" + tag : ""}-${w}x${h}" style="width:${w}px;height:${h}px"><img src="assets/today/${name}-${w}x${h}.webp" alt="Night Shift today: ${name}"></div></div>`);
+  }
+  function phone(r, id, w, h, label, trace, T, fx, period) {
+    window.__frames.push({ id, w, h });
+    return AR.r3phone(r, {
+      w, h, label, game: "Night Shift", sub: "Round 3 of 6", id, roundS: 105, period,
+      timeLeft: (t) => (fx && fx.live ? NS.timeLeft(fx.live(t).T) : NS.timeLeft(T)),
+      setup: NS.hud,
+      draw(p, t) {
+        let tt = T, f = fx;
+        if (fx && fx.live) { const L = fx.live(t); tt = L.T; f = L.fx; }
+        const st = NS.draw(p, trace, tt, t, f);
+        NS.setHud(p, st, trace, f);
+      },
+    });
+  }
+  const MOMENTS = [
+    ["start", "The start", "floor 1, tick 0: the drop hatch, two guards on their routes, the battery and the shut exit.", D.oracle, 0],
+    ["sneak", "Sneaking past a torch", "the oracle’s run, floor 1, tick 136.", D.oracle, 136],
+    ["spotted", "Spotted", "the rush kit walks straight in and is seen at tick 112; this is tick 120, held at the start.", D.rush, 120],
+    ["battery", "Battery in hand", "floor 2, tick 448: the exit is open.", D.oracle, 448],
+    ["floor3", "Floor 3", "tick 530, just in: three guards on Normal.", D.oracle, 530],
+    ["floor3-mid", "Floor 3, mid-floor", "tick 680.", D.oracle, 680],
+  ];
+  section("Today beside the new look", "Each moment at 390 × 844 and 375 × 667: TODAY (the first half’s live stage, captured by its own picture tool at the same tick) on the left of each new frame.");
+  for (const [key, cap, note, trace, T] of MOMENTS) {
+    const r = row(cap, note);
+    for (const [w, h] of SIZES) {
+      today(r, key, w, h);
+      phone(r, `ns-${key}-${w}x${h}`, w, h, "New", trace, T);
+      if (w === 390) r.insertAdjacentHTML("beforeend", `<div class="gapx"></div>`);
+    }
+  }
+  const WIN = [0.5, 1.5, 2.9, 4.4], LOSS = [0.6, 1.6, 2.9, 4.4];
+  section("The finish, in the world", "Four moments of each finish, then the RUN BANKED card the Action gallery uses (it comes up only once play is over). Win: the oracle’s perfect run (90 + 60 + 50 = 200), as it steps into the last exit at tick 776. Loss: the rush kit at the buzzer (tick 6300), seen 44 times, still on floor 1. Today’s own finish (its banner over the floor, then the reveal) is on the left.");
+  for (const [mode, trace, T, list, cap, tname] of [["win", D.oracle, D.oracle.endTick, WIN, "Win: clean sweep", "clear"], ["loss", D.rush, D.rush.endTick, LOSS, "Loss: time’s up", "timeup"]]) {
+    for (const [w, h] of SIZES) {
+      const r = row(`${cap}, ${w} × ${h}`, mode === "win" ? "the door opens and he slips out; the floor’s lights come on from the exit outwards; the torches click off and the guards look round; the three unseen pips light; the card." : "dawn rises through the windows and the dark lifts; the torches click off; the battery is left blinking on its tile and the exit stays shut; the card.");
+      today(r, tname, w, h);
+      list.forEach((f, i) => phone(r, `ns-${mode}-${i + 1}-${w}x${h}`, w, h, `${mode === "win" ? "Win" : "Loss"} ${i + 1}/4`, trace, T, mode === "win" ? { win: f } : { loss: f }));
+      today(r, "reveal", w, h, "Today, the reveal", mode);
+    }
+  }
+  section("Live", "The whole oracle run (three floors unseen, 12.9 s) and its finish, then the rush kit’s last 2.5 seconds and the time-up finish, looping.");
+  const RUN = D.oracle.endTick / 60, TAIL = 2.5;
+  const r = row("Live loops", "390 × 844 and 375 × 667.");
+  for (const [w, h] of SIZES) {
+    const live = (t) => (t < RUN ? { T: Math.round(t * 60), fx: null } : { T: D.oracle.endTick, fx: { win: t - RUN } });
+    const p = phone(r, `ns-live-win-${w}x${h}`, w, h, "Live: win", D.oracle, 0, { live: (t) => live(t == null ? 0 : t) }, RUN + NS.PERIOD);
+    const live2 = (t) => (t < TAIL ? { T: Math.round(D.rush.endTick - (TAIL - t) * 60), fx: null } : { T: D.rush.endTick, fx: { loss: t - TAIL } });
+    phone(r, `ns-live-loss-${w}x${h}`, w, h, "Live: loss", D.rush, 0, { live: (t) => live2(t == null ? 0 : t) }, TAIL + NS.PERIOD);
+  }
+  window.__frames = window.__frames.filter((f) => !f.id.startsWith("ns-live"));
+  AR.start(1.0);
+})();
+</script>
+</body>
+</html>
