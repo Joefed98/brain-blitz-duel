@@ -1,0 +1,44 @@
+/* Round 2 on top of round 1's gallery.css. */
+.phone.r2 { --category-accent: var(--category-pattern); background: var(--jz-bg); isolation: isolate;
+  --stage-top: color-mix(in srgb, var(--category-accent) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-accent) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-accent) 10%, var(--jz-bg)); }
+/* Today's puzzle background (src/polish-layout/game-frame.css, [data-puzzle-play] > .screen-background). */
+.phone.r2 > .screen-background { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-accent) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%); }
+.phone.r2 .hdr .sub { color: var(--jz-text-2); }
+.phone.r2 .fig.low { gap: 12px; }
+.phone.r2 .fig.low .n { font-size: 34px; }
+.phone.r2 .fig.low .par .p { font-size: 18px; }
+.phone.r2 .fig.low .bar { height: 28px; }
+.phone.r2 .dock { padding: 6px 12px 12px; gap: 8px; }
+
+/* Today | upgrade pairs. */
+.pair { display: flex; gap: 20px; align-items: flex-start; }
+.pair .side { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pair .tag { font: 700 14px "Archivo"; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-text-2); white-space: nowrap; }
+.pair .tag b { color: var(--jz-gold); }
+.today { position: relative; overflow: hidden; border-radius: 28px; box-shadow: 0 0 0 2px var(--jz-line); background: var(--jz-bg); flex: none; }
+.today img { display: block; width: 100%; height: 100%; object-fit: fill; image-rendering: auto; }
+.solo .today, .solo .phone { border-radius: 0; }
+body.pic { background: var(--jz-bg); padding: 16px; display: inline-block; }
+body.pic .pair { gap: 16px; }
+
+/* Gallery rows: today's three on the left, a divider, the upgrade's five. */
+.r2row { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; padding: 4px 2px 14px; }
+.r2row .div { width: 2px; align-self: stretch; background: var(--jz-gold); opacity: 0.6; margin: 0 6px; border-radius: 2px; }
+.r2row .cell .lab.t { color: var(--jz-text-3); }
+.r2row .zoom { zoom: 0.5; }
+body.sheet { background: var(--jz-bg); padding: 20px 24px; display: inline-block; }
+body.sheet h2 { font: 800 26px "Archivo"; margin: 0 0 4px; color: var(--jz-text); }
+body.sheet .sz { font: 700 13px "Archivo"; color: var(--jz-text-3); letter-spacing: 0.1em; text-transform: uppercase; margin: 10px 0 6px; }
+.gal .r2 .note, .r2row .note { max-width: 200px; }
+/* Round 3 sheet: pairs (today | round 3), frame strips. */
+.r3sheet { display: block; }
+.r3row { display: flex; gap: 18px; align-items: flex-start; padding: 4px 2px 12px; }
+.r3pair { display: flex; gap: 8px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,0.03); box-shadow: inset 0 0 0 1px var(--jz-line); }
+.r3row .zoom { zoom: 0.5; }
+.r3row .cell .lab { font: 700 12px "Archivo"; color: var(--jz-text); margin: 0 0 6px 4px; letter-spacing: 0.02em; }
+.r3row .cell.t .lab { color: var(--jz-text-3); }
+.r3row.frames { gap: 10px; }
