@@ -66,6 +66,7 @@ import { generateIceSlide } from "./slide.server";
 import { generatePush } from "./push.server";
 import { generateLaser } from "./laser.server";
 import { generateTower } from "./tower.server";
+import { dealTowerScatter } from "./towerScatter.server";
 import { levelSettings, towerSettingsFor, type SudokuLevel, type SafeLevel, type NonoLevel, type FloodLevel, type TubesLevel } from "./logicLevels";
 import { dealFloodLevel, dealSafeLevel, dealSudokuLevel, dealTubesLevel } from "./logicLevelBanks.server";
 import { generateMaze } from "./maze.server";
@@ -240,6 +241,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "wordStar", deal: dealWordStar },
   // The Logic redesign (14 Dec 2026, regionsSizes.ts): Regions fillominoRev 3, every region size given at least once.
   { name: "regionsGiven", deal: dealRegionsGiven },
+  // The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi towerRev 2, a scattered start on four posts, nothing on gold.
+  { name: "towerScatter", deal: dealTowerScatter },
 ];
 
 /**

@@ -116,6 +116,7 @@ import {
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
 import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from "@/lib/arcade/arcadeStandard";
 import { scoreList } from "./scoreList";
+import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
 function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: string[] = []): string {
@@ -818,19 +819,34 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // laserRev 4 (the Pattern overhaul): its own speed time and the levels’ times; older stamps keep the standard’s.
       score: prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
     },
-    tower: {
-      goal: "Move the whole tower onto the gold post.",
-      how: [
-        { action: "Tap a post", detail: "to lift its top ring." },
-        { action: "Tap another post", detail: "to drop it there." },
-        { action: "Never put a ring", detail: "on a smaller one." },
-        { action: "Perfect solve:", detail: "the fewest moves (par) scores a bonus." },
-        { action: "Colour shows size.", detail: "Each puzzle has 3 or 4 posts.", helpOnly: true },
-        { action: "A wrong post", detail: "bounces the ring back; it stays lifted for another try.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 7 rings on 4 posts; Hard 10 rings on 3 posts, 90 seconds; Expert 12 rings on 3 posts, 120 seconds; Normal 3 or 4 posts. Run out of time and the reveal says how many moves you were from done.", helpOnly: true },
-      ],
-      score: logicStandardHelp("tower"),
-    },
+    // towerRev 2 (the Logic redesign, 14 Dec 2026, towerScatter.ts): the rings start scattered, none on gold, 4 posts.
+    tower: towerScatterDealt()
+      ? {
+          goal: "Move every ring onto the gold post.",
+          how: [
+            { action: "The rings start scattered", detail: "over the three plain posts; none is on gold." },
+            { action: "Tap a post", detail: "to lift its top ring, then tap another to drop it." },
+            { action: "Never put a ring", detail: "on a smaller one." },
+            { action: "Par", detail: "is the fewest moves this start can be done in; meet it for a bonus." },
+            { action: "Colour shows size.", detail: "Every puzzle has 4 posts.", helpOnly: true },
+            { action: "A wrong post", detail: "bounces the ring back; it stays lifted for another try.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 7 rings; Normal 9; Hard 10; Expert 12 rings, 120 seconds. Run out of time and the reveal says how many moves you were from done.", helpOnly: true },
+          ],
+          score: logicStandardHelp("tower"),
+        }
+      : {
+          goal: "Move the whole tower onto the gold post.",
+          how: [
+            { action: "Tap a post", detail: "to lift its top ring." },
+            { action: "Tap another post", detail: "to drop it there." },
+            { action: "Never put a ring", detail: "on a smaller one." },
+            { action: "Perfect solve:", detail: "the fewest moves (par) scores a bonus." },
+            { action: "Colour shows size.", detail: "Each puzzle has 3 or 4 posts.", helpOnly: true },
+            { action: "A wrong post", detail: "bounces the ring back; it stays lifted for another try.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 7 rings on 4 posts; Hard 10 rings on 3 posts, 90 seconds; Expert 12 rings on 3 posts, 120 seconds; Normal 3 or 4 posts. Run out of time and the reveal says how many moves you were from done.", helpOnly: true },
+          ],
+          score: logicStandardHelp("tower"),
+        },
     maze: {
       goal: "Draw a path from the start to the exit.",
       how: [

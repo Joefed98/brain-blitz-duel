@@ -1,3 +1,4 @@
+import { towerScatter, towerScatterDealt } from "./towerScatter";
 import type { Database } from "@/integrations/supabase/types";
 import { record, text } from "@/lib/validate";
 import { SHORT_MAX } from "./inputLimits";
@@ -456,6 +457,9 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Logic redesign (14 Dec 2026): Regions' fillominoRev 3 gives every size and its pad holds only the deal's sizes (a
   // new key row), so only a demo recorded on fillominoRev 3 plays; until one is saved, the intro shows its still.
   if (data.type === "fillomino" && demo && !fillominoEverySizeGiven(demo.puzzle)) return null;
+  // The Logic redesign (14 Dec 2026): Hanoi's towerRev 2 starts every ring scattered on four posts, none on gold, so an
+  // older demo would show the old start; only a demo recorded on towerRev 2 plays (the intro shows its still until then).
+  if (data.type === "tower" && demo && towerScatterDealt() && !towerScatter(demo.puzzle)) return null;
   // Depth batch 4 (25 Oct 2026, docs/depth/d4-pattern.md): Gridlock, Tessellate, Pipeline, Chroma Lines, Skid, Heave,
   // Lightbender and Turntable deal new stamps (par, gems, the gold crate, spare mirrors, the 7×7 board). A demo recorded
   // on an older puzzle would show the old rules, so each intro shows its still until a demo is recorded on the new stamp.

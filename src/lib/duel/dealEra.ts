@@ -237,6 +237,8 @@ export const DEAL_PINS = {
   d6PreLevels: { texts: false },
   /** regionsSizes.ts: Regions fillominoRev 2, before every region size was given (the Logic redesign, 14 Dec 2026). */
   preRegionsGiven: { texts: true },
+  /** towerScatter.ts: Hanoi before towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec 2026). */
+  preTowerScatter: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

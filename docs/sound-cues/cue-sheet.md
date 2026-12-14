@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 1006 | 1043 |
+| game event | 37 | 0 | 1008 | 1045 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1636 | 1840 |
+| **all** | 203 | 1 | 1638 | 1842 |
 
 ## Silent and placeholder cues
 
@@ -1833,6 +1833,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tower.goldRipple` | The win on the board: the tower on the gold post turns gold ring by ring from the bottom up, each settling, with sparks [logic-redesign-tower.md] |  | 5–40 (per move) | recorded sound | `tower.goldRipple` | 200 | game event | `tower.goldRipple` |
+| `tower.ringsDim` | The loss on the board (the buzzer): every ring off the gold post dims and the gold post shows how many are missing [logic-redesign-tower.md] |  | 5–40 (per move) | recorded sound | `tower.ringsDim` | 200 | game event | `tower.ringsDim` |
 | `tower.lift` | A ring is lifted off a post [logic.md] |  | 5–40 (per move) | recorded sound | `tower.lift` | 80 | UI tap | `tower.lift` |
 | `tower.drop` | A ring lands on a post (legal move) [logic.md] |  | 5–40 (per move) | recorded sound | `tower.drop` | 220 | game event | `tower.drop` |
 | `tower.solve` | Every ring is on the gold post [logic.md] |  | 0–1 | recorded sound | `tower.solve` | 1170 | success sting | `tower.solve` |
@@ -3848,6 +3850,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tubes.outOfPours` | effects | `tubes.outOfPours` | 800 |
 | `tubes.allGlow` | effects | `tubes.allGlow` | 1000 |
 | `tubes.cloudOver` | effects | `tubes.cloudOver` | 528 |
+| `tower.goldRipple` | effects | `tower.goldRipple` | 1000 |
+| `tower.ringsDim` | effects | `tower.ringsDim` | 606 |
 | `safe.wrongTry` | effects | `safe.wrongTry` | 400 |
 | `safe.tryIn` | effects | `safe.tryIn` | 100 |
 | `safe.clueTick` | effects | `safe.clueTick` | 88 |

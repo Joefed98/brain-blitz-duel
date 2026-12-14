@@ -32,7 +32,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   iceslide: {"goal":"Slide the ball to the gold exit.","how":["Swipe or tap an arrow to slide until something stops you.","Chevron tiles turn you; holes send you back to the start.","Portals carry you across."]},
   push: {"goal":"Push every crate onto a marked square.","how":["Swipe or use the arrows to walk.","Walk into a crate to push it.","Crates can’t be pulled, so plan ahead."]},
   laser: {"goal":"Light all six gems with one beam.","how":["Drag mirrors and the splitter onto the grid.","Tap a piece to turn it.","Tap FIRE: three shots; avoid bombs."]},
-  tower: {"goal":"Move the whole tower onto the gold post.","how":["Tap a post to lift its top ring.","Tap another post to drop it there.","Never put a ring on a smaller one."]},
+  tower: {"goal":"Move every ring onto the gold post.","how":["The rings start scattered over the three plain posts; none is on gold.","Tap a post to lift its top ring, then tap another to drop it.","Never put a ring on a smaller one."]},
   maze: {"goal":"Draw a path from the start to the exit.","how":["Drag through the passages.","Walls block your way.","Reach the exit to finish."]},
   tubes: {"goal":"Sort the potions so each flask is one colour.","how":["Tap a flask to lift its top layers.","Tap another to pour onto the same colour.","Undo or Reset if you get stuck."]},
   safe: {"goal":"Find the four-digit code that fits every clue.","how":["Use the arrows to set each dial.","Tap TRY to test it: three tries.","Only one code fits every clue."]},

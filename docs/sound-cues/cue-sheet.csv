@@ -920,6 +920,8 @@ flood.nearPar,Colour Flood,Colour Flood: The moves counter first turns gold near
 flood.outOfMoves,Colour Flood,Colour Flood: The last allowed move used up [logic.md],,5–40 (per move),recorded sound,flood.outOfMoves,600,game event,flood.outOfMoves,
 music.flood,Colour Flood,Colour Flood round bed: music_logic_2 (logic bed shared with other games),,loop,recorded sound,music_logic_2 (shared),60000,music,music_logic_flood,
 music.dig,Dig,"Dig round bed (retired, practice): music_logic_1 (logic bed shared with other games)",,loop,recorded sound,music_logic_1 (shared),60000,music,music_logic_dig,
+tower.goldRipple,Hanoi,"The win on the board: the tower on the gold post turns gold ring by ring from the bottom up, each settling, with sparks [logic-redesign-tower.md]",,5–40 (per move),recorded sound,tower.goldRipple,200,game event,tower.goldRipple,
+tower.ringsDim,Hanoi,The loss on the board (the buzzer): every ring off the gold post dims and the gold post shows how many are missing [logic-redesign-tower.md],,5–40 (per move),recorded sound,tower.ringsDim,200,game event,tower.ringsDim,
 tower.lift,Hanoi,A ring is lifted off a post [logic.md],,5–40 (per move),recorded sound,tower.lift,80,UI tap,tower.lift,
 tower.drop,Hanoi,A ring lands on a post (legal move) [logic.md],,5–40 (per move),recorded sound,tower.drop,220,game event,tower.drop,
 tower.solve,Hanoi,Every ring is on the gold post [logic.md],,0–1,recorded sound,tower.solve,1170,success sting,tower.solve,public/sounds/tower.solve.mp3 (from done.rising.mp3)

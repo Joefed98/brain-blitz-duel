@@ -9,6 +9,7 @@
  * Each picture is the board's own shape (columns × rows of squares, or posts, flasks, dials) with the level's counted
  * pieces marked on it: the cars, pegs, bombs, holes, crates, balls, numbers, mines, trees, walls or islands.
  */
+import { TOWER_SCATTER_PEGS, towerScatterDealt } from "@/lib/duel/towerScatter";
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
@@ -120,7 +121,8 @@ export const NORMAL_NUMBERS = {
   laser: { bombs: 3, maxBombs: 4, shots: 3 },
   gravity: { balls: 6, boards: 3 },
   sudoku: { givens: 13 },
-  tower: { pegs: 3, maxPegs: 4, discs: 9 },
+  // towerRev 2 (the scattered start, towerScatter.ts) deals four posts every time; before it Normal dealt 3 or 4.
+  tower: { get pegs() { return towerScatterDealt() ? TOWER_SCATTER_PEGS : 3; }, maxPegs: 4, discs: 9 },
   tubes: { flasks: 10, capacity: 5, colours: 8 },
   safe: { dials: SAFE_DIALS, tries: SAFE_TRIES },
   nonogram: { cols: 8, rows: 8 },
@@ -206,8 +208,10 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   /** Hanoi: the posts and their rings. */
   tower: (level) => {
     const s = settingsOf("tower", level);
-    const pegs = s?.pegs ?? N.tower.pegs;
-    const most = s?.pegs ?? N.tower.maxPegs;
+    // towerRev 2 (the scattered start, towerScatter.ts): four posts at every level.
+    const scatter = towerScatterDealt();
+    const pegs = scatter ? TOWER_SCATTER_PEGS : (s?.pegs ?? N.tower.pegs);
+    const most = scatter ? TOWER_SCATTER_PEGS : (s?.pegs ?? N.tower.maxPegs);
     const discs = s?.discs ?? N.tower.discs;
     return row(pegs, Math.ceil(discs / pegs), `${pegs === most ? pegs : `${pegs} or ${most}`} posts, ${discs} rings`);
   },

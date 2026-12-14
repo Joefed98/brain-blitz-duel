@@ -53,6 +53,8 @@ import { decodePushMoves, movePusher, pushStep } from "./push";
 import { decodeTileMoves, TILES_RESET, TILES_UNDO, tilesLayout, tilesSlide, tilesSolved, type TilesLayout } from "./tiles";
 import { decodePresses } from "./logic";
 import { decodeTowerMoves, towerCanMove, towerPegsFrom, type TowerPegs } from "./tower";
+import { towerScatter } from "./towerScatter";
+import { SCATTER_GRADE_BUDGET, SCATTER_MAX_DISCS, SCATTER_SEARCH_BUDGET, scatterDistance, scatterNearest, scatterPath } from "./towerScatterSolve";
 import { decodeActionLog } from "./actionLog";
 import { replayLaserActions } from "./laserLog";
 import { verifyLaser } from "./laser";
@@ -166,6 +168,8 @@ export function rev3Progress(input: ProgressInput): number | null {
     case "lightsout":
       return lightsProgress(decodePresses(answer), puzzle.solution ?? [], puzzle.minPresses ?? 0);
     case "tower":
+      // towerRev 2 (the scattered start on four posts, towerScatter.ts): the same share on its own exact distances.
+      if (towerScatter(puzzle)) return towerScatterProgress(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, decodeTowerMoves(answer), puzzle.minMoves);
       return towerProgress(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, decodeTowerMoves(answer), puzzle.minMoves);
     case "laser":
       return laserProgress(puzzle, answer, input.latestMs);
@@ -995,6 +999,29 @@ function towerProgress(start: number[][], targetPeg: number, discs: number, move
     if ((pegs[targetPeg] ?? []).length === discs) break;
   }
   return solverShare(minMoves, closer, count, MOVE_WASTE_WEIGHT.tower);
+}
+
+/**
+ * Hanoi towerRev 2 (towerScatter.ts): the solver-distance share as towerProgress counts it (the nearest spread stood on,
+ * net of wasted moves), on the scattered start's exact distances (towerScatterSolve.ts: a table up to ten rings, a
+ * bounded exact search for twelve; a search that runs out of budget counts its spread as no nearer, so credit can only
+ * come out lower, never higher).
+ */
+function towerScatterProgress(start: number[][], targetPeg: number, discs: number, moves: { from: number; to: number }[], minMoves: number): number {
+  if (start.length !== 4 || !Number.isInteger(targetPeg) || targetPeg < 0 || targetPeg > 3) return 0;
+  if (!Number.isInteger(discs) || discs < 1 || discs > SCATTER_MAX_DISCS || !(minMoves > 0)) return 0;
+  const path = scatterPath(start, targetPeg, discs, moves);
+  // The share is (2 × gained − moves) ÷ par, so only a spread nearer than par less half the moves can earn anything.
+  const nearest = scatterNearest(path, discs, minMoves, { left: SCATTER_GRADE_BUDGET }, minMoves - (path.length - 1) / 2);
+  return solverShare(minMoves, Math.max(0, minMoves - nearest), path.length - 1, MOVE_WASTE_WEIGHT.tower);
+}
+
+/** Hanoi towerRev 2: the fewest moves left from where a move list leaves the board (null past the search budget). */
+export function towerScatterMovesLeft(start: number[][], targetPeg: number, discs: number, moves: { from: number; to: number }[]): number | null {
+  if (start.length !== 4 || !Number.isInteger(targetPeg) || targetPeg < 0 || targetPeg > 3) return null;
+  if (!Number.isInteger(discs) || discs < 1 || discs > SCATTER_MAX_DISCS) return null;
+  const path = scatterPath(start, targetPeg, discs, moves);
+  return scatterDistance(path[path.length - 1]!, discs, { left: SCATTER_SEARCH_BUDGET });
 }
 
 /** Lightbender: the most gems any layout the player stood on lights without a bomb. */

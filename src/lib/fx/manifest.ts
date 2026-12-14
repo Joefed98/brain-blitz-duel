@@ -826,6 +826,10 @@ const ENTRIES = {
   // corked and lit (win) and the mixed flasks clouding over (loss). Library stand-ins until Joe's files.
   "tubes.allGlow": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
   "tubes.cloudOver": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.lavaBubble.mp3", volume: 0.4 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tower.md): Hanoi's own finishes, the tower on gold
+  // turning gold in a ripple (win) and the rings off gold dimming (loss). Library stand-ins until Joe's files.
+  "tower.goldRipple": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.goldPulse.mp3", volume: 0.5 },
+  "tower.ringsDim": { channel: "effects", frequency: 0, ms: 606, url: "/sounds/checkout.thud.mp3", volume: 0.45 },
   "safe.wrongTry": { channel: "effects", frequency: 0, ms: 400, url: null },
   // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-safe.md): a try going in (the wheel's quarter turn),
   // a clue checked off after a wrong try, the door swinging open on the gold (win) and the lamps going red (loss).

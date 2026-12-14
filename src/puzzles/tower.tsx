@@ -20,6 +20,11 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { animateArc } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
+import { towerScatter, towerScatterDealt } from "@/lib/duel/towerScatter";
+import { scatterCode, scatterFramePeg, scatterRoute } from "@/lib/duel/towerScatterSolve";
+import "@/polish-logic/tower-redesign.css";
 import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
@@ -50,7 +55,11 @@ export function Pegs({
   compact,
   discHeight,
   dropped,
+  finish,
 }: {
+  /** The board's own finish (the redesign, 14 Dec 2026): "win" turns the tower on gold gold in a ripple; "loss" dims every
+   *  ring off gold and the gold post shows how many are missing. */
+  finish?: "win" | "loss" | null | undefined;
   pegs: TowerPegs;
   discs: number;
   targetPeg: number;
@@ -67,16 +76,25 @@ export function Pegs({
     lifted === null || lifted === undefined ? null : (pegs[lifted]?.at(-1) ?? null);
   const ringH = discHeight ?? (compact ? "5px" : "10px");
   const gap = compact ? 2 : 4;
+  // The redesign's live board (not the reveal's small one): the landing slot of the lifted ring on every post that
+  // takes it, a ring count missing from gold on the loss.
+  const live = !compact && Boolean(onPeg);
+  const missing = discs - (pegs[targetPeg]?.length ?? 0);
 
   return (
     <div
       className={`logic-hanoi flex h-full w-full items-end justify-center ${compact ? "gap-1.5" : "gap-3 px-2"}`}
+      data-tower-finish={finish ?? undefined}
       style={{ "--hanoi-ring": ringH, "--hanoi-gap": `${gap}px` } as CSSProperties}
     >
+      {/* One wooden plank under every post (the redesign; display only, behind the posts' buttons). */}
+      {live ? <span aria-hidden="true" className="tower-plank" /> : null}
       {Array.from({ length: Math.max(3, pegs.length) }, (_, peg) => {
         const stack = pegs[peg] ?? [];
         const isLifted = lifted === peg;
         const target = peg === targetPeg;
+        // The lifted ring may land here: its slot is outlined on top of the stack.
+        const slot = live && lifted !== null && lifted !== undefined && liftedDisc !== null && !isLifted && towerCanMove(pegs, lifted, peg);
         return (
           <button
             key={peg}
@@ -85,7 +103,9 @@ export function Pegs({
             onClick={() => onPeg?.(peg)}
             aria-label={`Post ${peg + 1}`}
             className={`relative flex h-full flex-1 flex-col items-center justify-end ${target ? "logic-hanoi-target" : ""}`}
+            data-tower-post={peg}
           >
+            {live && target ? <span aria-hidden="true" className="tower-gold-light" /> : null}
             {/* The lifted ring hovers above its post. */}
             <div
               className="relative flex w-full flex-col items-center justify-end"
@@ -94,6 +114,17 @@ export function Pegs({
               {/* The post spans this fixed box below the lift row, so an empty post stands as tall as the others (it
                   used to take its height from the empty stack column and showed as a short stub in the reveal). */}
               <div aria-hidden="true" data-hanoi-post="" className="logic-hanoi-post absolute bottom-0 rounded-t-full" style={{ top: `calc(var(--hanoi-ring) + ${compact ? 6 : 12}px)`, height: "auto" }} />
+              {/* The goal: a small gold star over the gold post's tip; on the loss, the rings still missing from gold. */}
+              {live && target ? (
+                <span aria-hidden="true" className="tower-gold-star" style={{ top: `calc(var(--hanoi-ring) + 12px)` }}>
+                  <svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 1.5l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.5l-5.2 2.9 1.2-5.8-4.4-4 5.9-.7z" /></svg>
+                </span>
+              ) : null}
+              {live && target && finish === "loss" && missing > 0 ? (
+                <span className="tower-missing" data-tower-missing={missing} style={{ top: `calc(var(--hanoi-ring) + 34px)` }}>
+                  {missing} to go
+                </span>
+              ) : null}
               <div className="flex w-full shrink-0 items-center justify-center" style={{ height: `calc(var(--hanoi-ring) + ${compact ? 6 : 12}px)` }}>
                 {isLifted && liftedDisc !== null && (
                   <div
@@ -109,6 +140,14 @@ export function Pegs({
               </div>
 
               <div className="relative flex min-h-0 w-full flex-1 flex-col items-center justify-end" style={{ gap: "var(--hanoi-gap)" }}>
+                {slot ? (
+                  <div
+                    aria-hidden="true"
+                    className="tower-slot shrink-0"
+                    data-tower-slot={peg}
+                    style={{ height: "var(--hanoi-ring)", width: `${30 + (liftedDisc! / discs) * 65}%` }}
+                  />
+                ) : null}
                 {target && <span aria-hidden="true" className="logic-hanoi-sparkle" style={{ bottom: `calc(${stack.length} * (var(--hanoi-ring) + var(--hanoi-gap)))` }}><i /><i /><i /></span>}
                 {/* The stack is bottom-to-top from index 0, so the column is drawn
                     in reverse: the smallest disc is the topmost element. */}
@@ -120,11 +159,13 @@ export function Pegs({
                       key={landed ? `${size}-${dropped?.key}` : size}
                       className={`hanoi-disc logic-hanoi-ring relative z-10 shrink-0 ${shake === peg ? "animate-shake" : ""} ${landed ? "logic-hanoi-drop" : ""} ${landed && dropped?.glint ? "logic-hanoi-glint" : ""}`}
                       data-shade={discShade(size, discs)}
+                      data-ring={size}
+                      data-tower-home={target ? "" : undefined}
                       style={{
                         height: "var(--hanoi-ring)",
                         width: `${30 + (size / discs) * 65}%`,
                         backgroundColor: discColour(size, discs),
-                        opacity: hide ? 0.25 : 1,
+                        opacity: hide ? 0.25 : undefined,
                         "--logic-i": stack.length - 1 - index,
                       } as CSSProperties}
                     />
@@ -142,7 +183,9 @@ export function Pegs({
 
 /** Fixed intro example — never randomised. */
 function IntroExample() {
-  const pegs: TowerPegs = [[9, 8, 6], [7, 4, 2], [5, 3], [1]];
+  // towerRev 2 (the scattered start): every ring on the three plain posts, none on gold.
+  const scatter = towerScatterDealt();
+  const pegs: TowerPegs = scatter ? [[9, 6, 3], [8, 5, 2], [7, 4, 1], []] : [[9, 8, 6], [7, 4, 2], [5, 3], [1]];
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
@@ -152,11 +195,17 @@ function IntroExample() {
         <Pegs pegs={pegs} discs={9} targetPeg={3} compact />
       </div>
       <p className="text-xs text-muted-foreground">
-        Nine rings on 3 or 4 posts – the line below says which. Fewest moves earn a bonus. You have 90 seconds.
+        {scatter
+          ? "Nine rings start scattered on 4 posts, none on gold. Par is the fewest moves; meet it for a bonus. You have 90 seconds."
+          : "Nine rings on 3 or 4 posts – the line below says which. Fewest moves earn a bonus. You have 90 seconds."}
       </p>
     </div>
   );
 }
+
+/** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
+export const TOWER_WIN_MS = 1_300;
+export const TOWER_LOSS_MS = 1_000;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: PuzzleStageProps) {
   const isTower = puzzle.type === "tower";
@@ -188,6 +237,51 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   );
   const solving = useSolveFx("tower", isTower && replay.solved);
   const inFrame = useFrameProgress(replay.pegs[targetPeg]?.length ?? 0, discs, "on gold");
+  const par = isTower && usesDepth(puzzle) && puzzle.minMoves > 0 ? puzzle.minMoves : 0;
+  // The one big figure (the puzzle frame): moves against par ("Moves 12 / 33 par"), shown once; its twin in the summary
+  // only where the slot has no room for it.
+  const figureShown = useFrameFigure(
+    isTower ? (par ? { label: "Moves", value: replay.moves, of: par, unit: "par", ...(replay.moves > par ? { tone: "warn" as const } : {}) } : { label: "Moves", value: replay.moves }) : null,
+  );
+  /** The board's own finish (the redesign): "win" turns the tower on gold gold in a ripple; "loss" dims the rest. */
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      soundCue("tower.goldRipple");
+      if (!reduced) {
+        // Sparks off each ring on gold in turn, bottom to top, as the ripple passes it.
+        const rings = [...(stageRef.current?.querySelectorAll<HTMLElement>("[data-tower-home]") ?? [])].reverse();
+        rings.slice(0, 12).forEach((el, k) => gameFx("combo", el, { silent: true, count: 2 + (k % 3), delayMs: 90 + k * 70 }));
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : TOWER_WIN_MS;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      soundCue("tower.ringsDim");
+      return reduced ? BOARD_FINISH_REDUCED_MS : TOWER_LOSS_MS;
+    },
+  });
+
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a shortest route worked out on the phone
+  // from the public half (the stored route stays on the server), put on the board without sending it.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !isTower || !towerScatter(puzzle)) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    const solve = () => {
+      const route = scatterRoute(scatterCode(start, targetPeg, discs), discs);
+      if (!route) return;
+      const real = (f: number) => [0, 1, 2, 3].find((p) => scatterFramePeg(p, targetPeg) === f)!;
+      submitted.current = true;
+      setLifted(null);
+      setMoves(route.map((m) => ({ from: real(m.from), to: real(m.to) })));
+    };
+    w.__duelzSolveForShots = solve;
+    return () => {
+      if (w.__duelzSolveForShots === solve) delete w.__duelzSolveForShots;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isTower, start, targetPeg, discs]);
 
   useEffect(() => {
     onDraftAnswer?.(encodeTowerMoves(moves));
@@ -200,9 +294,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     onSubmit(encodeTowerMoves(moves));
   }, [replay.solved, moves, locked, onSubmit]);
 
-  const reject = (_peg: number) => {
-    // The lifted ring bounces back up (the kit's "wrong" on the ring itself) and stays lifted.
+  const reject = (peg: number) => {
+    // The lifted ring bounces back up (the kit's "wrong" on the ring itself) and stays lifted; the smaller ring that
+    // refused it gives a small shake too (both a short fade under reduced motion).
     gameFx("wrong", stageRef.current?.querySelector(".hanoi-lifted"), { silent: true });
+    gameFx("wrong", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .logic-hanoi-ring:not(.hanoi-lifted)`), { silent: true, noHaptic: true });
     playWrong();
     soundCue("tower.illegal");
   };
@@ -213,11 +309,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
       if (!(replay.pegs[peg] ?? []).length) return;
       soundCue("tower.lift");
       setLifted(peg);
+      // A small lift on the post's top ring as it rises (the kit's pickUp; its own sound is the lift above).
+      gameFx("pickUp", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .logic-hanoi-ring`), { silent: true });
       return;
     }
     if (lifted === peg) {
-      // The lifted ring lowered back onto its own post.
+      // The lifted ring lowered back onto its own post (a light tap on the post).
       soundCue("tower.lower");
+      gameFx("tap", stageRef.current?.querySelector(`[data-tower-post="${peg}"] .logic-hanoi-ring:not(.hanoi-lifted)`), { silent: true });
       setLifted(null);
       return;
     }
@@ -274,7 +373,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   if (!isTower) return null;
 
   return (
-    <div ref={stageRef} data-logic-stage="tower" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div ref={stageRef} data-logic-stage="tower" data-tower-look="" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic">
         {inFrame ? null : (
@@ -291,21 +390,28 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             shake={shake}
             onPeg={tapPeg}
             dropped={dropped}
+            finish={finish}
             discHeight={
-              // Batch P: in the frame the tray gives the tower more room, so the rings (and posts) grow. Slimmer since
-              // Joe's phone notes (27 Oct 2026): 0.6 of the room a ring has, at most 22 px (was 0.86 and 34 px).
+              // The redesign (14 Dec 2026): one ring height for every level, sized from the tallest tower (twelve rings),
+              // so each level's board is its own height round the same centre and grows with the rings.
               inFrame
-                ? `clamp(10px, calc(((100cqh - 112px) / ${discs + 1} - 4px) * 0.6), 22px)`
+                ? `clamp(12px, calc((100cqh - 120px) / 14 - 5px), 26px)`
                 : `clamp(9px, calc(((100cqh - 92px) / ${discs + 1} - 4px) * 0.55), 16px)`
             }
           />
+          {finish ? (
+            <span className={`tower-banner tower-banner-${finish}`} data-tower-banner={finish}>
+              {finish === "win" ? "Tower complete" : "Time’s up"}
+            </span>
+          ) : null}
         </div>
         <LiveSummary
           inArena
           className="logic-status"
           items={[
             // depthRev 1: the par line (the fewest moves earns the perfect-solve bonus).
-            puzzle.type === "tower" && usesDepth(puzzle) && puzzle.minMoves > 0 ? (
+            // The frame's big figure shows moves against par; its twin here only where the slot has no room.
+            figureShown ? null : puzzle.type === "tower" && usesDepth(puzzle) && puzzle.minMoves > 0 ? (
               <ParMeter key="moves" label="Moves" moves={replay.moves} par={puzzle.minMoves} />
             ) : (
               <SummaryItem key="moves" label="Moves" value={replay.moves} />
