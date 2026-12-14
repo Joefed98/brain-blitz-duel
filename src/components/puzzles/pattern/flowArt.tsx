@@ -121,6 +121,9 @@ export interface TubeLayer {
   shift?: number;
   /** The neon halo under the line (a blurred copy, the board's filter; live round only, batch-p.css). */
   halo?: boolean;
+  /** An offset of its own (the gallery's drop shadow down, its highlight up and left), over `shift`. */
+  dx?: number;
+  dy?: number;
 }
 
 /**
@@ -135,6 +138,29 @@ export function tubeLayers(colour: string, width: number, joined = true): TubeLa
     { stroke: shadeHex(colour, 0.6), width: Math.max(1, width * 0.3), opacity: 0.55 },
   ];
 }
+
+/**
+ * flowRev 4's tube (the Pattern redesign, gallery #720 round 3, `drawLine`): `width` is the tube's rim, 0.3 of a square.
+ * A soft shadow under it (0.34, black at half, 0.05 down), the rim (the colour darkened 30 %), the body in the line's
+ * colour (0.22) and a thin white highlight (0.06) up and to the left. No glow in play: the halo is kept (hidden by
+ * flow.css on this board) only for the win's light, which copies it.
+ */
+export function galleryTubeLayers(colour: string, width: number): TubeLayer[] {
+  const k = width / 0.3;
+  return [
+    { stroke: colour, width: k * 0.4, opacity: 0.85, halo: true },
+    { stroke: "#000000", width: k * 0.34, opacity: 0.5, dy: k * 0.05 },
+    { stroke: shadeHex(colour, -0.3), width },
+    { stroke: colour, width: k * 0.22 },
+    { stroke: "#ffffff", width: k * 0.06, opacity: 0.5, dx: -k * 0.03, dy: -k * 0.045 },
+  ];
+}
+
+const layerMove = (layer: TubeLayer): string | undefined => {
+  const dx = layer.dx ?? layer.shift ?? 0;
+  const dy = layer.dy ?? layer.shift ?? 0;
+  return dx || dy ? `translate(${dx.toFixed(2)} ${dy.toFixed(2)})` : undefined;
+};
 
 function pathData(points: readonly { x: number; y: number }[]): string {
   return points.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("");
@@ -179,9 +205,12 @@ export function FlowTubes({
   solveFx = false,
   under,
   between,
+  gallery = false,
 }: {
   tubes: FlowTube[];
   width: number;
+  /** flowRev 4's look (galleryTubeLayers): `width` is then the tube's rim. */
+  gallery?: boolean;
   /** flowRev 4: the tubes drawn under the bridge decks (each crosses a bridge up and down). */
   under?: ReadonlySet<number> | undefined;
   /** flowRev 4: drawn between the tubes under and the rest (the bridge decks). */
@@ -196,7 +225,7 @@ export function FlowTubes({
   const root = useRef<SVGGElement | null>(null);
   const ghosts = useRef<SVGGElement | null>(null);
   const fxTop = useRef<SVGGElement | null>(null);
-  useFlowTubeFx({ tubes, width, live, solved, solveFx, root, ghosts, fxTop });
+  useFlowTubeFx({ tubes, width, live, solved, solveFx, root, ghosts, fxTop, gallery });
   const neon = `${uid}-neon`;
   return (
     <g fill="none" strokeLinecap="round" strokeLinejoin="round">
@@ -213,7 +242,7 @@ export function FlowTubes({
           const deck = under && between && k === order.findIndex((i) => !under.has(i)) ? [<g key="decks" data-flow-decks="">{between}</g>] : [];
           const n = tube.points.length;
           if (n < 2) return deck;
-          const layers = tubeLayers(tube.colour, width, tube.joined);
+          const layers = gallery ? galleryTubeLayers(tube.colour, width) : tubeLayers(tube.colour, width, tube.joined);
           const bodyD = n > 2 ? pathData(tube.points.slice(0, n - 1)) : null;
           const p = tube.points[n - 2]!;
           const q = tube.points[n - 1]!;
@@ -239,7 +268,7 @@ export function FlowTubes({
                 <path key={`halo${li}`} d={pathData(tube.points)} className="flow-halo" filter={`url(#${neon})`} stroke={layer.stroke} strokeOpacity={layer.opacity} strokeWidth={layer.width} />
               ))}
               {layers.filter((layer) => !layer.halo).map((layer, li) => {
-                const move = layer.shift ? `translate(${layer.shift.toFixed(2)} ${layer.shift.toFixed(2)})` : undefined;
+                const move = layerMove(layer);
                 return (
                   <g key={li}>
                     {bodyD ? <path d={bodyD} stroke={layer.stroke} strokeOpacity={layer.opacity} strokeWidth={layer.width} transform={move} /> : null}
@@ -280,7 +309,8 @@ function tubeCopy(points: readonly Pt[], layers: readonly TubeLayer[]): SVGGElem
     path.setAttribute("stroke", layer.stroke);
     path.setAttribute("stroke-width", String(layer.width));
     if (layer.opacity !== undefined) path.setAttribute("stroke-opacity", String(layer.opacity));
-    if (layer.shift) path.setAttribute("transform", `translate(${layer.shift} ${layer.shift})`);
+    const move = layerMove(layer);
+    if (move) path.setAttribute("transform", move);
     g.appendChild(path);
   }
   return g;
@@ -325,9 +355,11 @@ function useFlowTubeFx({
   root,
   ghosts,
   fxTop,
+  gallery = false,
 }: {
   tubes: FlowTube[];
   width: number;
+  gallery?: boolean;
   live: boolean;
   solved: boolean;
   solveFx: boolean;
@@ -359,7 +391,7 @@ function useFlowTubeFx({
         const tail = was.slice(from);
         const layer = ghosts.current;
         if (layer && tail.length >= 2) {
-          const ghost = tubeCopy(tail, tubeLayers(old.colour, width).filter((l) => !l.halo));
+          const ghost = tubeCopy(tail, (gallery ? galleryTubeLayers(old.colour, width) : tubeLayers(old.colour, width)).filter((l) => !l.halo));
           ghost.setAttribute("data-flow-retract", "");
           const at = tail[0]!;
           ghost.style.transformBox = "view-box";

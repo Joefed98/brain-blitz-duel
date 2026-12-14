@@ -78,7 +78,7 @@ export const PATTERN_SCENES: SceneSet = {
     </Box>
   )),
 
-  // Chroma Lines: two pairs joined by their tubes, a third pair's dots waiting.
+  // Chroma Lines: two pairs joined by their tubes, a third pair's dots waiting, in the redesign's look (flowRev 4, 14 Dec 2026).
   flow: domScene(() => (
     <Box x={4} y={4} size={TILE - 8} attrs={{ "data-polish": "flow" }}>
       <FlowBoard
@@ -90,6 +90,7 @@ export const PATTERN_SCENES: SceneSet = {
           { colour: "ORANGE", a: 5, b: 14 },
         ]}
         paths={[[0, 4, 8, 12], [1, 2, 3, 7, 11], [5]]}
+        redesign
       />
     </Box>
   )),

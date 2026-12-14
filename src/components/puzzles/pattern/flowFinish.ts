@@ -43,6 +43,8 @@ export function playFlowWin(board: HTMLElement | null, reduced: boolean): number
   if (!board || typeof document === "undefined") return 0;
   const layer = fxLayer(board);
   if (!layer) return 0;
+  // The glow lies under the lines (the gallery's win: each line lit from beneath), in the layer drawn before them.
+  const under = board.querySelector<SVGGElement>("[data-flow-ghosts]") ?? layer;
   clearFinish(board);
   const tubes = [...board.querySelectorAll<SVGGElement>("[data-flow-tube]")]
     .map((g) => ({ g, halo: g.querySelector<SVGPathElement>("path.flow-halo"), index: Number(g.getAttribute("data-flow-tube")) }))
@@ -59,7 +61,7 @@ export function playFlowWin(board: HTMLElement | null, reduced: boolean): number
     glow.setAttribute("filter", t.halo!.getAttribute("filter") ?? "");
     glow.setAttribute("data-flow-finish", "win");
     glow.style.opacity = "0";
-    layer.appendChild(glow);
+    under.appendChild(glow);
     const delay = reduced ? 0 : Math.round(k * step);
     const ms = reduced ? BOARD_FINISH_REDUCED_MS : 260;
     play(glow, [{ opacity: 0 }, { opacity: 0.85 }], { duration: ms, delay, easing: "ease-out" });
@@ -74,7 +76,17 @@ export function playFlowWin(board: HTMLElement | null, reduced: boolean): number
     });
   });
   if (!reduced) {
-    window.setTimeout(() => gameFx("win", board, { silent: true, noHaptic: true }), FLOW_FINISH_MS.winLit - 200);
+    // The kit's win particles from the board's centre; the kit's scale-and-fade lands on an empty layer over the board,
+    // so the lit board itself never dims (the gallery's win keeps every line lit).
+    window.setTimeout(() => {
+      const host = board.querySelector<HTMLElement>(".flow-board") ?? board;
+      const spot = document.createElement("div");
+      spot.setAttribute("data-flow-finish", "win");
+      spot.setAttribute("aria-hidden", "true");
+      spot.style.cssText = "position:absolute;inset:0;pointer-events:none";
+      host.appendChild(spot);
+      gameFx("win", spot, { silent: true, noHaptic: true });
+    }, FLOW_FINISH_MS.winLit - 200);
   }
   return reduced ? BOARD_FINISH_REDUCED_MS : FLOW_FINISH_MS.winLit + FLOW_FINISH_MS.winHold;
 }

@@ -17,6 +17,8 @@
  *   --finishes-only  draws only the win and loss frames;
  *   --levels=a,b     the levels drawn (default easy,expert), e.g. --levels=easy,normal,expert;
  *   --near-loss      a game in NEAR_SOLVERS plays half its solution before its loss, so the loss shows a network.
+ *   --normal         also draws a Normal mid-play frame at both sizes (<game>-normal-<w>x<h>-<tag>.png; Chroma Lines with
+ *                    every other solution line drawn), and --normal-only draws only those (14 Dec 2026, round 3).
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -36,6 +38,8 @@ const THREE_D = args.includes("--3d");
 const PLAY_ROUTE = args.includes("--play-route");
 const NEAR_LOSS = args.includes("--near-loss");
 const FINISHES_ONLY = args.includes("--finishes-only") || args.includes("--finishes");
+const NORMAL_ONLY = args.includes("--normal-only");
+const NORMAL_MID = NORMAL_ONLY || args.includes("--normal");
 /** Word, Number, Speed, Attention, Pattern, Logic. */
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
 /** `--finishes`: only the win and loss frames (a busy machine's retry). */
@@ -234,6 +238,18 @@ const NEAR_SOLVERS: Record<string, (page: Page, puzzle: Record<string, unknown>,
 };
 
 for (const game of GAMES) {
+  for (const [w, h] of NORMAL_MID ? SIZES : []) {
+    try {
+      const { page, close } = await open(game, "normal", w, h);
+      if (game === "flow" && (await page.locator("[data-flow-cell]").count()) > 0) await drawFlowLines(page, "normal", 2);
+      await page.screenshot({ path: `${OUT}/${game}-normal-${w}x${h}-${TAG}.png` });
+      await close();
+      console.log(`${game} normal ${w}x${h}`);
+    } catch (e) {
+      console.log(`${game} normal ${w}x${h}: ${String((e as Error).message).split("\n")[0]}`);
+    }
+  }
+  if (NORMAL_ONLY) continue;
   for (const level of FINISHES_ONLY ? [] : LEVELS) {
     for (const [w, h] of SIZES) {
       try {

@@ -1,8 +1,8 @@
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
+import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills } from "@/components/puzzles/pattern/framePills";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
@@ -104,7 +104,7 @@ export function FlowBoard({
     if (!colour) return;
     for (const cell of path) if (!bridgeSet.has(cell)) filled.set(cell, GLYPH_COLOURS[colour]);
   });
-  // flowRev 4: a one-way square lights in its line's colour once a line runs through it the way it points.
+  // flowRev 4: a one-way square lights once a line runs through it the way it points.
   const onewayLit = new Map<number, string>();
   for (const o of squares.oneways) {
     const d = flowDirStep(o.dir, cols);
@@ -119,7 +119,10 @@ export function FlowBoard({
   // The tubes that cross a bridge up and down run under its deck; the rest ride over.
   const underBridge = new Set<number>();
   if (bridgeSet.size) paths.forEach((path, index) => path.forEach((cell, i) => { if (bridgeSet.has(cell) && flowLaneAt(path, i) === "V") underBridge.add(index); }));
-  const stroke = metrics ? Math.max(3, metrics.cellW * 0.4) : 0;
+  // flowRev 4 (gallery round 3): the live board's squares stand 3 px apart (a reveal keeps today's 2 px, so its squares
+  // keep their size) and the tube's rim is 0.3 of a square's pitch.
+  const gap = redesign && live ? 3 : 2;
+  const stroke = metrics ? (redesign ? Math.max(3, (metrics.cellW + gap) * 0.3) : Math.max(3, metrics.cellW * 0.4)) : 0;
   // Presentation only: which pairs are joined end to end, for the tube caps,
   // the join pulse and the completion effect.
   const joined = pairs.map((pair, index) => {
@@ -144,7 +147,7 @@ export function FlowBoard({
         style={{
           gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
           gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-          gap: 2,
+          gap,
           ...pointer.handlers.style,
         }}
         onPointerDown={pointer.handlers.onPointerDown}
@@ -169,7 +172,7 @@ export function FlowBoard({
               aria-label={bridgeSet.has(cell) ? "Bridge" : oneway ? `One way, ${DIR_WORD[oneway.dir]}` : undefined}
               data-flow-empty={marks?.empty.has(cell) ? "" : undefined}
               className="flow-cell flex items-center justify-center rounded-[3px] border border-border bg-card"
-              style={tint ? { backgroundColor: `${tint}22`, borderColor: `${tint}55` } : undefined}
+              style={tint ? (redesign ? ({ ["--flow-tint" as string]: `${tint}29` } as CSSProperties) : { backgroundColor: `${tint}22`, borderColor: `${tint}55` }) : undefined}
             >
               {oneway ? <OneWayPlate dir={oneway.dir} lit={onewayLit.get(cell) ?? null} /> : null}
               {/* The dot is a child of its own cell, so it is always dead centre,
@@ -218,8 +221,9 @@ export function FlowBoard({
             live={live}
             solved={solved}
             solveFx={redesign ? false : solveFx}
+            gallery={redesign}
             under={bridgeSet.size ? underBridge : undefined}
-            between={bridgeSet.size ? squares.bridges.map((b) => <BridgeDeck key={b} centre={gridCellCentre(metrics, b, cols)} size={metrics.cellW} />) : undefined}
+            between={bridgeSet.size ? squares.bridges.map((b) => <BridgeDeck key={b} centre={gridCellCentre(metrics, b, cols)} size={metrics.cellW + gap} />) : undefined}
           />
         </svg>
       )}
@@ -230,11 +234,23 @@ export function FlowBoard({
 const DIR_WORD: Record<FlowDir, string> = { N: "up", E: "right", S: "down", W: "left" };
 const DIR_TURN: Record<FlowDir, number> = { E: 0, S: 90, W: 180, N: 270 };
 
-/** flowRev 4: a one-way square, an engraved plate with a double chevron; lit in the line's colour once crossed its way. */
+/**
+ * flowRev 4: a one-way square, an engraved plate with a double chevron; once a line crosses it its way, the plate gives
+ * way and the chevrons light white over the line (the gallery's).
+ */
 function OneWayPlate({ dir, lit }: { dir: FlowDir; lit: string | null }) {
+  // The gallery's plate: a navy gradient, sunk (a dark inner edge at the top left).
+  const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   return (
     <svg className="flow-oneway" data-flow-oneway={dir} data-lit={lit ? "" : undefined} viewBox="0 0 20 20" aria-hidden="true">
-      <rect className="flow-oneway-plate" x="1.5" y="1.5" width="17" height="17" rx="2.6" />
+      <defs>
+        <linearGradient id={`${id}-plate`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#2c3757" />
+          <stop offset="1" stopColor="#151b31" />
+        </linearGradient>
+      </defs>
+      <rect className="flow-oneway-plate" x="1.5" y="1.5" width="17" height="17" rx="2.6" fill={`url(#${id}-plate)`} />
+      <rect className="flow-oneway-sunk" x="2.1" y="2.1" width="15.8" height="15.8" rx="2.2" />
       <g transform={`rotate(${DIR_TURN[dir]} 10 10)`} style={lit ? ({ ["--flow-oneway-lit" as string]: lit } as CSSProperties) : undefined}>
         <path className="flow-oneway-chevron" d="M6 6.4 L9.2 10 L6 13.6 M10 6.4 L13.2 10 L10 13.6" />
       </g>
@@ -247,10 +263,19 @@ function BridgeDeck({ centre, size }: { centre: { x: number; y: number }; size: 
   const s = size;
   const x = centre.x - s / 2;
   const y = centre.y - s / 2;
+  // The gallery's steel: light at the top to a deep blue-grey at the foot.
+  const id = useId().replace(/[^A-Za-z0-9_-]/g, "");
   return (
     <g className="flow-bridge-deck" data-flow-deck="" transform={`translate(${x.toFixed(1)} ${y.toFixed(1)})`}>
-      <rect className="flow-deck-shadow" x={s * 0.12} y={s * 0.16} width={s * 0.8} height={s * 0.8} rx={s * 0.14} />
-      <rect className="flow-deck" x={s * 0.1} y={s * 0.1} width={s * 0.8} height={s * 0.8} rx={s * 0.14} />
+      <defs>
+        <linearGradient id={`${id}-deck`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#eef2f8" />
+          <stop offset="0.5" stopColor="#a7b0c3" />
+          <stop offset="1" stopColor="#59637a" />
+        </linearGradient>
+      </defs>
+      <rect className="flow-deck-shadow" x={s * 0.13} y={s * 0.15} width={s * 0.8} height={s * 0.8} rx={s * 0.14} />
+      <rect className="flow-deck" x={s * 0.1} y={s * 0.1} width={s * 0.8} height={s * 0.8} rx={s * 0.14} fill={`url(#${id}-deck)`} />
       <rect className="flow-deck-slot" x={s * 0.36} y={s * 0.06} width={s * 0.28} height={s * 0.1} rx={1.5} />
       <rect className="flow-deck-slot" x={s * 0.36} y={s * 0.84} width={s * 0.28} height={s * 0.1} rx={1.5} />
       <line className="flow-deck-rail" x1={s * 0.16} y1={s * 0.2} x2={s * 0.84} y2={s * 0.2} />
@@ -381,7 +406,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   const verdict = useMemo(() => verifyFlow(pairs, paths, walls, grid, squares), [pairs, paths, walls, grid, squares]);
   const filled = flowFilledCells(paths, squares);
   const fillTotal = flowFillTotal(grid, walls, squares);
-  const inFrame = useFrameProgress(verdict.pairsJoined, pairs.length, "pairs");
+  // The goal line's "n / N pairs" is the older stamps' (flowRev 4's HUD is the gallery's: the figure alone).
+  const inFrame = useInFrame();
   // Lines drawn: every stroke that changed the board (display only; the server grades the paths). Par is one a pair.
   const [lines, setLines] = useStageState<number>(stateKey, "flowLines", () => 0);
   const [history, setHistory] = useState<number[][][]>([]);
@@ -562,8 +588,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       // Levels (16 Nov 2026): a board taller than wide (Expert's 9 × 12) sizes its arena by its own aspect (flow.css).
       data-flow-grid={grid.cols === grid.rows ? undefined : `${grid.cols}x${grid.rows}`}
       data-flow-level={redesign && grid.cols === 6 ? "easy" : undefined}
+      data-flow-redesign={redesign ? "" : undefined}
       style={grid.cols === grid.rows ? undefined : ({ ["--flow-tall" as string]: String(grid.rows / grid.cols) } as CSSProperties)}
     >
+      {redesign ? null : <FlowGoalProgress done={verdict.pairsJoined} total={pairs.length} />}
       {inFrame || redesign ? null : (
         <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
           cells filled <span className="text-primary">{filled}</span> / {cellCount - walls.length} ·{" "}
@@ -586,22 +614,27 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
         />
       </div>
       {redesign ? (
-        // The figure (lines against par) is the frame's; outside it (a computer's panel) a quiet line keeps the count.
-        <>
+        // The figure (lines against par) is the frame's; where the slot has no room for it (Expert on a short phone) or
+        // outside the frame (a computer's panel) the count sits between Undo and Reset, as the gallery's compact row.
+        <div
+          data-game-controls="actions"
+          data-flow-actions=""
+          data-flow-compact={figureShown ? undefined : ""}
+          className="flex shrink-0 items-center gap-3 px-3"
+        >
+          <Button variant="outline" type="button" disabled={!canUndo} onClick={undo} className="flow-action h-11 flex-1" data-flow-dock="undo">
+            Undo
+          </Button>
           {figureShown ? null : (
             <p className="flow-lines-line" data-figure-twin="">
-              Lines {lines} / {par} par
+              <span className="flow-lines-k">Lines</span> <b className="flow-lines-n">{lines}</b>{" "}
+              <span className="flow-lines-k">/ {par} par</span>
             </p>
           )}
-          <div data-game-controls="actions" data-flow-actions="" className="flex shrink-0 gap-3 px-3">
-            <Button variant="outline" type="button" disabled={!canUndo} onClick={undo} className="flow-action h-11 flex-1">
-              Undo
-            </Button>
-            <Button variant="outline" type="button" disabled={!canReset} onClick={reset} className="flow-action h-11 flex-1">
-              Reset
-            </Button>
-          </div>
-        </>
+          <Button variant="outline" type="button" disabled={!canReset} onClick={reset} className="flow-action h-11 flex-1" data-flow-dock="reset">
+            Reset
+          </Button>
+        </div>
       ) : (
         <FramePills
           testId="flow"
@@ -613,6 +646,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       )}
     </div>
   );
+}
+
+/** The goal line's pair count, published only on the stamps before flowRev 4 (their HUD). */
+function FlowGoalProgress({ done, total }: { done: number; total: number }) {
+  useFrameProgress(done, total, "pairs");
+  return null;
 }
 
 /** The reveal's two views on the template's control (the polish plan's G4). */
