@@ -67,7 +67,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   pipes: "def1b9cfc8",
   pokersquares: "7dbb164210",
   pool: "a4ccf2b999",
-  push: "25e7ed815e",
+  push: "e4da6c21b6",
   pyramid: "14b53628f5",
   racing: "cffe9576fa",
   rally: "f9910a98dc",

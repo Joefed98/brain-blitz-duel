@@ -398,6 +398,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
           disabled={locked || !moves.length || (undoCosts && !log?.kept.length)}
           onClick={undoMove}
           aria-label={undoCosts ? "Undo, costs a move" : undefined}
+          data-push-dock={undoCosts ? "undo" : undefined}
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Undo
@@ -411,6 +412,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
           type="button"
           disabled={locked || !moves.length || (undoCosts && !log?.kept.length)}
           onClick={resetMoves}
+          aria-label={undoCosts ? "Reset" : undefined}
+          data-push-dock={undoCosts ? "reset" : undefined}
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Reset

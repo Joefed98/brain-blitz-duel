@@ -105,6 +105,17 @@ export const RoomFloor = memo(function RoomFloor({
           <stop offset="0" stopColor="#6a6f7c" />
           <stop offset="1" stopColor="#363a45" />
         </radialGradient>
+        {/* The gallery's gold glow (kit.js glow: the ring blurred a tenth of a square, at 1.5× strength, under the ring). */}
+        <filter id={`${id}-glow`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur in="SourceGraphic" stdDeviation={U * 0.1} result="b" />
+          <feComponentTransfer in="b" result="b2">
+            <feFuncA type="linear" slope="1.5" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode in="b2" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
         <radialGradient id={`${id}-goldMark`} cx="0.4" cy="0.35" r="0.7">
           <stop offset="0" stopColor="#fbe7a8" />
           <stop offset="1" stopColor="#b8862c" />
@@ -134,8 +145,7 @@ export const RoomFloor = memo(function RoomFloor({
         const gold = cell === goldTarget;
         return (
           <g key={`t${cell}`} className={gold ? "push-marking push-marking-gold" : "push-marking"} data-push-mark={cell}>
-            <circle cx={cx} cy={cy} r={U * 0.34} fill="none" stroke="#E2C07A" strokeWidth="3.2" opacity="0.3" />
-            <circle cx={cx} cy={cy} r={U * 0.34} fill="none" stroke={gold ? "#F7D774" : "#E2C07A"} strokeWidth="1.4" />
+            <circle cx={cx} cy={cy} r={U * 0.34} fill="none" stroke={gold ? "#F7D774" : "#E2C07A"} strokeWidth="1.4" filter={ref("glow")} />
             <rect
               x={cx - U * 0.17}
               y={cy - U * 0.17}
@@ -197,9 +207,12 @@ export const RoomCrate = memo(function RoomCrate({ home, gold = false }: { home:
               </>
             )}
           </linearGradient>
+          {/* The gallery's soft crate shadow (kit.js shadow: down 0.07 of a square, blurred 0.05, warm brown at half). */}
+          <filter id={`${id}-shadow`} x="-40%" y="-40%" width="180%" height="200%">
+            <feDropShadow dx="0" dy={U * 0.07} stdDeviation={U * 0.05} floodColor="#3b2412" floodOpacity="0.5" />
+          </filter>
         </defs>
-        {/* Its shadow on the floor, down and to the right. */}
-        <rect x={p + 1.2} y={top + 1.6} width={s} height={s} rx="1.6" fill="#3b2412" opacity="0.35" />
+        <g filter={`url(#${id}-shadow)`}>
         <rect x={p} y={top} width={s} height={s} rx="1.6" fill={`url(#${id}-wood)`} stroke={gold ? "#6b4a0c" : "#5a3410"} strokeWidth="1" />
         <rect x={p + U * 0.08} y={p + U * 0.02} width={s - U * 0.16} height={s - U * 0.16} fill="none" stroke={gold ? "#7a5612" : "#6b3e14"} strokeWidth="0.7" opacity="0.8" />
         <path d={`M ${p + U * 0.1} ${p + U * 0.04} L ${p + s - U * 0.1} ${p + s - U * 0.18}`} stroke={gold ? "#7a5612" : "#6b3e14"} strokeWidth={U * 0.06} strokeLinecap="round" />
@@ -212,6 +225,7 @@ export const RoomCrate = memo(function RoomCrate({ home, gold = false }: { home:
           <rect key={i} x={ax} y={ay} width={corner} height={corner} rx="0.6" fill="#9aa3b6" stroke="#3d4456" strokeWidth="0.5" />
         ))}
         <rect x={p + 1.5} y={top + 1} width={s - 3} height="1" fill="#fff" opacity="0.45" />
+        </g>
       </svg>
       {home ? <span className="push-room-ring" aria-hidden="true" /> : null}
     </span>

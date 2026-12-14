@@ -109,10 +109,10 @@ export const PATTERN_SCENES: SceneSet = {
     </Box>
   )),
 
-  // Heave: the hard-hat worker pushing a crate towards its hatched mark.
+  // Heave: the hard-hat worker pushing a crate towards its mark, in the redesign's lit room (pushRev 4, 14 Dec 2026).
   push: domScene(() => (
     <Box x={4} y={4} size={TILE - 8} attrs={{ "data-polish": "push" }}>
-      <WarehouseBoard cols={3} cells={9} walls={[0, 1, 2]} targets={[5]} crates={[4]} pusher={3} facing="R" />
+      <WarehouseBoard cols={3} cells={9} walls={[0, 1, 2]} targets={[5]} crates={[4]} pusher={3} facing="R" look="room" />
     </Box>
   )),
 

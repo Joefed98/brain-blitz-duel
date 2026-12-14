@@ -293,10 +293,12 @@
 .game-column [data-polish="push"] .push-crop {
   position: relative;
   flex: none;
-  width: min(100cqw, 100cqh);
+  /* The gallery's 10 px sides (round 4), so the squares reach 44 px on a 375 px phone (2 px past the column each side;
+     the arena centres it). */
+  width: min(calc(100cqw + 4px), 100cqh);
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 0;
   background: #7a2f1e; /* design-lint-ignore: game art, the room's brick */
 }
 .game-column [data-polish="push"] .push-crop > .push-board[data-push-look="room"] {
@@ -307,16 +309,62 @@
   margin: -6.25%;
   border-radius: 0;
 }
-[data-puzzle-play][data-puzzle-play] .push-crop::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 14px rgba(40, 10, 2, 0.45); /* design-lint-ignore: game art, the room's edge shade */
-  pointer-events: none;
-}
+/* Round 3 (14 Dec 2026, matched to the gallery): the room's edge is its own brick, square cut, with no shade laid over
+   it (the gallery draws none). */
 .push-board[data-push-look="room"] { background: #7a2f1e; }
-[data-puzzle-play][data-puzzle-play] .push-board[data-push-look="room"]::after { box-shadow: inset 0 0 14px rgba(40, 10, 2, 0.45); }
+[data-puzzle-play][data-puzzle-play] .push-board[data-push-look="room"]::after { box-shadow: none; }
+
+/* No plate behind the room (the gallery draws the room straight on the category gradient): the frame's tray keeps its
+   place and size (the frame measures it) but paints nothing under Heave's room. */
+[data-puzzle-play]:has([data-polish="push"][data-push-look="room"]) .game-tray { background: none; box-shadow: none; }
+
+/* The dock (round 3, the gallery's `.btn`): four navy arrow buttons in one row, 46 px, then Undo and Reset as two equal
+   halves, 44 px, each a glyph and its word in the UI font, the Undo's "+1 move" chip in gold. */
+[data-polish="push"][data-push-look="room"] > [data-game-controls="arrows"] { height: auto; padding: 6px 0 0; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls="arrows"] > div { gap: 10px; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls] button,
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls] button[data-puzzle-action] {
+  height: 46px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-weight: 700;
+}
+[data-polish="push"][data-push-look="room"] > [data-game-controls="arrows"] button { font-size: 18px; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] { gap: 10px; padding: 0; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button,
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-puzzle-action] {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="push"][data-push-look="room"] > [data-game-controls] button:disabled { opacity: 0.45; }
+/* The glyphs are drawn, not text (the button's text stays its word): ↶ before Undo, ↺ before Reset. */
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock]::before,
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock]::before {
+  position: static;
+  inset: auto;
+  display: inline;
+  font-size: 16px;
+  line-height: 1;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock="undo"]::before { content: "↶"; }
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock="reset"]::before,
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock="reset"]::before { content: "↺"; }
+[data-polish="push"][data-push-look="room"] .push-undo-cost { margin-left: 2px; font-size: 12px; padding: 2px 7px; vertical-align: 0; }
 
 /* The pieces: each drawing fills its own cell. */
 .push-room-svg,
