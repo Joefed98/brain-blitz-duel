@@ -462,6 +462,6 @@ html,body{margin:0;height:100%;background:#07070A;color:#F5F5F7;font-family:Arch
 main{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);text-align:center}
 h1{margin:0;font-size:26px;font-weight:800}p{margin:0;max-width:300px;font-size:15px;line-height:1.4;color:#BDBDCC}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:14px;background:linear-gradient(180deg,#F7D77E,#E2B23F);color:#151006;font-weight:800;font-size:16px;text-decoration:none}
-</style></head><body><main data-offline-page>${lines}</main><script>addEventListener("online",function(){location.reload()})</script></body></html>`;
+</style></head><body><main data-offline-page>${lines}</main><script>addEventListener("online",function(){fetch("/sw.js",{cache:"no-store"}).then(function(r){if(r.ok)location.reload()}).catch(function(){})})</script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }
