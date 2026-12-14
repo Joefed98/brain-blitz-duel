@@ -30,24 +30,47 @@
     return [PATH[0][1], PATH[0][2]];
   }
   // Today's tube ramps (a dark tube with a neon outline and a grid inside), lit and with a shadow on the table.
+  // Round 5 (Joe: the tunnels were misaligned at their ends): square (butt) ends, both neon edges mitred at every bend
+  // so they keep the tube's width, and today's square portal (pinball4.renderer tunnelPortal) across each end, so
+  // the edges, the body and the mouth meet in one clean line, square to the lane the tube feeds.
   function tube(ctx, pts, fill, edge, w) {
     const path = () => { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); };
-    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; return [-dy / d, dx / d]; };
+    // one offset point per vertex: the segment's normal at the ends, the mitre (bisector) at a bend
+    const side = (o) => pts.map((p, i) => {
+      const n1 = i > 0 ? nrm(pts[i - 1], p) : null, n2 = i < pts.length - 1 ? nrm(p, pts[i + 1]) : null;
+      let [nx, ny] = n1 && n2 ? [n1[0] + n2[0], n1[1] + n2[1]] : n1 || n2;
+      const len = Math.hypot(nx, ny) || 1; nx /= len; ny /= len;
+      const k = (w / 2) / Math.max(0.5, nx * (n1 || n2)[0] + ny * (n1 || n2)[1]);
+      return [p[0] + nx * k * o, p[1] + ny * k * o];
+    });
+    ctx.save(); ctx.lineCap = "butt"; ctx.lineJoin = "miter"; ctx.miterLimit = 4;
     ctx.save(); ctx.translate(4, 6); ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = w + 4; path(); ctx.stroke(); ctx.restore();
     ctx.strokeStyle = fill; ctx.lineWidth = w; path(); ctx.stroke();
     ctx.setLineDash([2, 5]); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = w - 6; path(); ctx.stroke(); ctx.setLineDash([]);
     glow(ctx, edge, 10); ctx.strokeStyle = edge; ctx.lineWidth = 1.6;
-    for (const o of [-1, 1]) {
-      ctx.beginPath();
-      pts.forEach(([x, y], i) => {
-        const [nx, ny] = pts[Math.min(i + 1, pts.length - 1)], [px, py] = pts[Math.max(i - 1, 0)];
-        const dx = nx - px, dy = ny - py, d = Math.hypot(dx, dy) || 1;
-        const ox = (-dy / d) * (w / 2) * o, oy = (dx / d) * (w / 2) * o;
-        i ? ctx.lineTo(x + ox, y + oy) : ctx.moveTo(x + ox, y + oy);
-      });
-      ctx.stroke();
-    }
+    for (const o of [-1, 1]) { ctx.beginPath(); side(o).forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke(); }
     noGlow(ctx);
+    portal(ctx, pts[0], pts[1], edge, w); portal(ctx, pts[pts.length - 1], pts[pts.length - 2], edge, w);
+    ctx.restore();
+  }
+  // Today's square tunnel portal: a dark mouth across the tube's end, framed in the tube's colour, its lit lip on the
+  // end line itself (local +y runs into the tube).
+  function portal(ctx, at, into, edge, w) {
+    const hw = w / 2 + 1;
+    ctx.save(); ctx.translate(at[0], at[1]); ctx.rotate(Math.atan2(into[1] - at[1], into[0] - at[0]) - Math.PI / 2);
+    const g = ctx.createLinearGradient(0, 0, 0, 11); g.addColorStop(0, "rgba(4,2,10,0.95)"); g.addColorStop(1, "rgba(16,7,30,0.55)");
+    ctx.fillStyle = g; ctx.fillRect(-hw, 0, hw * 2, 11);
+    glow(ctx, edge, 8); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.strokeRect(-hw, 0, hw * 2, 11);
+    ctx.fillStyle = edge; ctx.fillRect(-hw - 0.5, -1, hw * 2 + 1, 2); noGlow(ctx);
+    ctx.restore();
+  }
+  // Today's three short cyan posts beside the ramp mouths (pinball4.ts P4_RAMPS posts: one right of the left mouth,
+  // one each side of the right mouth), drawn as today's lit guide rails with a chrome cap, ending level with the mouth.
+  function mouthPost(ctx, x, y0, y1) {
+    capsule(ctx, x, y0, x, y1, 2.6, "rgba(0,0,0,0.5)", 1.5, 2.5); capsule(ctx, x, y0, x, y1, 2.6, "#0E7F72");
+    glow(ctx, "#3DFFE0", 6); capsule(ctx, x, y0, x, y1, 1.7, "#3DFFE0", -0.4, 0); noGlow(ctx);
+    capsule(ctx, x, y0, x, y1, 0.5, "rgba(236,255,251,0.9)", -0.8, 0); chromePost(ctx, x, y0, 3.4);
   }
   function tri(ctx, x, y, sz, col, lit, a = 0) {
     ctx.save(); ctx.translate(x, y); ctx.rotate(a);
@@ -139,8 +162,13 @@
 
   Retro.page({
     id: "pinball", name: "Pinball", roundS: 90, cycle: CYCLE, restT: 4200,
-    lede: "Round 4: round 3 with the spinner moved to exactly where today’s table has it, across today’s left orbit lane level with JACKPOT. Round 3: round 2’s layout and HUD kept, with today’s more 3D table parts put back: the bevelled star bumpers, the hatched purple and gold slingshots, the orange drop targets, the J-O-U-L-Z lanes on teal guide rails and the chrome spinner. The core reads as goals you can see (ramps, targets, J-O-U-L-Z); points stay as the tally.",
+    lede: "Round 5: round 4 with the tunnels lined up at their ends and today’s three short cyan posts back beside the ramp mouths. Round 4: round 3 with the spinner moved to exactly where today’s table has it, across today’s left orbit lane level with JACKPOT. Round 3: round 2’s layout and HUD kept, with today’s more 3D table parts put back: the bevelled star bumpers, the hatched purple and gold slingshots, the orange drop targets, the J-O-U-L-Z lanes on teal guide rails and the chrome spinner. The core reads as goals you can see (ramps, targets, J-O-U-L-Z); points stay as the tally.",
     notes: [
+      { h: "Round 5 (Joe’s notes on round 4)", items: [
+        "The tunnels (ramp tubes) line up at their ends: each tube now ends square in today’s portal (a dark mouth framed in the tube’s colour), its two neon edges mitred at every bend so they keep the tube’s width and meet the portal exactly. Each mouth’s last stretch runs straight, so the portal sits level, facing down the table.",
+        "The magenta ramp’s far end drops straight into the left orbit at the lane’s middle (between the outer wall and the orbit’s inner wall), just above the spinner, as today’s right ramp does; the LOCK hole sits on the tube’s bend.",
+        "Today’s three short cyan posts are back beside the ramp mouths (one right of the teal mouth, one each side of the magenta mouth, as today’s P4_RAMPS posts), drawn as today’s lit guide rails with chrome caps.",
+        "The table is centred: its outer rim sits 12.5 px in from each side at 390 × 844. Everything else is exactly round 4."] },
       { h: "Round 4 (Joe’s note on round 3)", items: [
         "The spinner is where today’s table has it: across today’s left orbit lane, between the outer wall and the orbit’s inner wall, at today’s height (420 of the table’s 820, level with JACKPOT), with its gold arrow insert just under it. Round 3 had it high up by the ramp’s top.",
         "Everything else is exactly round 3."] },
@@ -212,6 +240,8 @@
     base(ctx, t, W, H, dir, S) {
       const s = W / 390, TH = H / s;
       const Y = (f) => 40 + f * (TH - 40);
+      // the play area's horizontal extent (the outer rim's outer edge, CSS px), for the gallery's centring check
+      window.__play = { l: 14 * s - 1.5, r: 376 * s + 1.5 };
       ctx.save(); ctx.scale(s, s);
       // the cabinet and the playfield print: today's purple sunburst, now turning slowly and lit from the centre
       const bg = ctx.createLinearGradient(0, 0, 0, TH); bg.addColorStop(0, "#1A0D3E"); bg.addColorStop(1, "#0E0828");
@@ -260,17 +290,22 @@
       spinner(ctx, 18, 40, SPIN_Y, t, L(t, 3500) && t < 7000);
       tri(ctx, 29, SPIN_INSERT, 5, "#FFD84A", L(t, 3500) && t < 7000);
       // the ramps: the teal tube on the left, the magenta tube over the top to the LOCK and down the right
-      tube(ctx, [[66, Y(0.42)], [62, Y(0.3)], [76, Y(0.19)], [100, Y(0.14)]], "rgba(18,70,70,0.92)", "#2FE0C8", 22);
-      tube(ctx, [[40, Y(0.47)], [40, Y(0.33)], [74, Y(0.255)], [190, Y(0.25)], [300, Y(0.235)], [326, Y(0.27)], [330, Y(0.42)]], "rgba(70,24,90,0.78)", "#E04FD8", 18);
+      // Round 5: each mouth's last stretch runs straight up from its mouth (the portal level, facing down the table);
+      // the magenta ramp's far end drops straight into the left orbit at the lane's middle (x 29, between the outer
+      // wall at 14 and the orbit's inner wall at 44), as today's right ramp does, just above the spinner.
+      const MOUTH = Y(0.42);
+      tube(ctx, [[72, MOUTH], [72, Y(0.36)], [66, Y(0.29)], [70, Y(0.21)], [84, Y(0.163)], [104, Y(0.135)]], "rgba(18,70,70,0.92)", "#2FE0C8", 22);
+      tube(ctx, [[316, MOUTH], [316, Y(0.33)], [308, Y(0.272)], [292, Y(0.25)], [190, Y(0.252)], [72, Y(0.258)], [44, Y(0.29)], [29, Y(0.33)], [29, Y(0.462)]], "rgba(70,24,90,0.78)", "#E04FD8", 18);
+      for (const x of [92, 293, 339]) mouthPost(ctx, x, MOUTH - 30, MOUTH + 2);
       // ramp arrows: three lamps at each ramp mouth, one lit per ramp made
       const made = L(t, EV.ramp) ? 3 : 2;
       for (let i = 0; i < 3; i++) tri(ctx, 70, Y(0.5) + i * 16, 6, "#FF5CF0", i < made, 0);
       ctx.save(); ctx.scale(1 / s, 1 / s); ptext(ctx, `${made}/3`, 70 * s, Y(0.6) * s, 10, "#FF9AF2", "center"); ctx.restore();
       // the LOCK hole (gold ring) and its lane arrows
-      glow(ctx, "#FFD45A", 10); ctx.strokeStyle = "#FFD45A"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(312, Y(0.235), 11, 0, Math.PI * 2); ctx.stroke(); noGlow(ctx);
-      ctx.fillStyle = "#0A0618"; ctx.beginPath(); ctx.arc(312, Y(0.235), 9, 0, Math.PI * 2); ctx.fill();
+      glow(ctx, "#FFD45A", 10); ctx.strokeStyle = "#FFD45A"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(300, Y(0.258), 11, 0, Math.PI * 2); ctx.stroke(); noGlow(ctx);
+      ctx.fillStyle = "#0A0618"; ctx.beginPath(); ctx.arc(300, Y(0.258), 9, 0, Math.PI * 2); ctx.fill();
       ctx.save(); ctx.scale(1 / s, 1 / s);
-      ptext(ctx, "LOCK", 300 * s, Y(0.195) * s, 10, "#FFD45A", "center", 6);
+      ptext(ctx, "LOCK", 300 * s, Y(0.214) * s, 10, "#FFD45A", "center", 6);
       ptext(ctx, "LOCK", 104 * s, Y(0.44) * s, 10, "#FFD45A", "center");
       ptext(ctx, "LOCK", 282 * s, Y(0.44) * s, 10, "#FFD45A", "center");
       ctx.restore();

@@ -15,6 +15,9 @@
   // Round 3: the whole board on screen, as today. 15 columns across the width (cells 26 px on 390, 25 on 375); the
   // rows fill the height under the chip row, so the board runs to the screen's foot on every phone.
   const COLS = 15, STEP = 150, LEN = 11, TOP = 36;
+  // Round 5 (Joe: the board sat a little to the right): the board is inset by the same margin on both sides and centred.
+  const MARGIN = 6;
+  const boardOf = (W) => { const BW = W - 2 * MARGIN; return { M: MARGIN, BW, cs: BW / COLS }; };
   const WP0 = [[2, 24], [11, 24], [11, 18], [4, 18], [4, 12], [12, 12], [12, 6], [5, 6], [5, 2], [9, 2]];
   let path = [], ROWS = 0;
   let build = (rows) => {
@@ -67,8 +70,11 @@
 
   Retro.page({
     id: "meteor", name: "Meteor", roundS: 60, cycle: CYCLE, restT: 3300,
-    lede: "Round 4: round 3’s look with today’s proportions. Every object sits on the grid at today’s size against its cell (the gold star a little bigger, as agreed); nothing is oversized. Round 3: back to today’s Meteor, upgraded. The whole board is on screen again (no zoom), 15 columns across the width and as many rows as the phone holds, down to its foot. Today’s purple-to-teal field, grid, girder speed lanes, dotted wormholes, round comet segments and scanlines, in pixel art, lit a little. From round 2 it keeps the gold stars, the comet’s colours and the rocks, drawn in pixels.",
+    lede: "Round 5: round 4 with the board centred in the screen, an equal margin left and right. Round 4: round 3’s look with today’s proportions. Every object sits on the grid at today’s size against its cell (the gold star a little bigger, as agreed); nothing is oversized. Round 3: back to today’s Meteor, upgraded. The whole board is on screen again (no zoom), 15 columns across the width and as many rows as the phone holds, down to its foot. Today’s purple-to-teal field, grid, girder speed lanes, dotted wormholes, round comet segments and scanlines, in pixel art, lit a little. From round 2 it keeps the gold stars, the comet’s colours and the rocks, drawn in pixels.",
     notes: [
+      { h: "Round 5 (Joe’s note on round 4)", items: [
+        "The board is centred: it was drawn edge to edge, with a grid line on its left edge and none on its right, so it read as sitting a little to the right. It now sits 6 px in from each side, with the same darker margin and the same lit frame on both sides; the 15 columns share the width left (24.5 px cells at 390, 23.5 at 375).",
+        "Every object keeps round 4’s proportions to its cell. Everything else is exactly round 4."] },
       { h: "Round 4 (Joe’s notes on round 3)", items: [
         "Today’s proportions against the cell: the comet’s head 0.9 of a cell with its glow to 1.25 cells, segments tapering from 0.9 to 0.5 of a cell, plain stars 0.8, wormholes a cell across, rocks one cell or a 2 × 2 boulder filling its block, the rock warning ring 1.6 cells.",
         "Only the gold star is bigger than today: 1.25 cells with its timer ring at 1.6 (round 3: 1.9 and 2.3) and a smaller ×2.",
@@ -95,7 +101,7 @@
       // Win: the comet's last run goes faster and faster and streaks out over the field's edge, its tail stretching
       // after it. Loss: it turns into a rock and shatters, the tail breaking into its colours.
       draw(ctx, t, W, H, win, S) {
-        const cs = W / COLS; build(Math.floor((H - TOP - 2) / cs));
+        const { M, BW, cs } = boardOf(W); build(Math.floor((H - TOP - 2) / cs));
         const last = path.length - 1;
         if (win) {
           // the last run along the top row speeds up and leaves the board over its right edge
@@ -103,7 +109,7 @@
           S.f = f0 + 7 * k + 9 * Math.pow(k, 3);
           this.draw(ctx, 6000, W, H, "A", S);
           const ey = TOP + (path[last][1] + 0.5) * cs;
-          if (t > 1000) { Retro.flash(ctx, W, H, t - 1000, "#FFE48A", 400); Retro.rings(ctx, W - 4, ey, t - 1000, "#FFE48A", 3, 140); burst(ctx, W - 4, ey, (t - 1000) / 700, "#FFE48A", 18, 80, 3); }
+          if (t > 1000) { Retro.flash(ctx, W, H, t - 1000, "#FFE48A", 400); Retro.rings(ctx, M + BW - 4, ey, t - 1000, "#FFE48A", 3, 140); burst(ctx, M + BW - 4, ey, (t - 1000) / 700, "#FFE48A", 18, 80, 3); }
         } else {
           // the comet runs into a rock and shatters, the tail breaking into its colours
           const f0 = LEN + 9, hitT = 360, rk = path[f0 + 3];
@@ -133,11 +139,13 @@
       return { l: [{ label: "STARS", value: `${14 + eaten}`, tone: "accent" }, { label: "GOLD", value: headIdx(t) >= GOLD ? "3" : "2", tone: "gold" }], r: [{ label: "COMBO", value: `×${2 + (eaten % 4)}` }] };
     },
     draw(ctx, t, W, H, dir, S) {
-      const cs = W / COLS, rows = Math.floor((H - TOP - 2) / cs);
+      const { M, BW, cs } = boardOf(W), rows = Math.floor((H - TOP - 2) / cs);
+      // the play area's horizontal extent (the board frame's outer edge, CSS px), for the gallery's centring check
+      window.__play = { l: M, r: M + BW };
       build(rows);
       const f = S && S.f != null ? S.f : stepAt(t);
       const [hx, hy] = posAt(f);
-      const X = (c) => (c + 0.5) * cs, Y = (r) => TOP + (r + 0.5) * cs;
+      const X = (c) => M + (c + 0.5) * cs, Y = (r) => TOP + (r + 0.5) * cs;
       // layer 1: today's purple-to-teal field, lit (a brighter violet bloom top left, teal glow at the foot)
       const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#0B0620"); g.addColorStop(0.45, "#1A0E3A"); g.addColorStop(0.8, "#0B2430"); g.addColorStop(1, "#06141A");
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
@@ -148,8 +156,8 @@
       { const r = rng(5); for (let i = 0; i < 120; i++) { const x = Math.floor(r() * W / 2) * 2, y = Math.floor(r() * H / 2) * 2, d = r(); ctx.globalAlpha = (0.3 + 0.6 * d) * (0.6 + 0.4 * Math.sin(t / 500 + i)); ctx.fillStyle = i % 7 ? "#FFFFFF" : "#B9A8FF"; ctx.fillRect(x, y, d > 0.85 ? 2 : 1, d > 0.85 ? 2 : 1); } ctx.globalAlpha = 1; }
       // layer 3: the board's grid, one pixel lines, as today
       ctx.fillStyle = "rgba(150,130,255,0.10)";
-      for (let c = 0; c <= COLS; c++) ctx.fillRect(Math.round(c * cs), TOP, 1, rows * cs);
-      for (let r = 0; r <= rows; r++) ctx.fillRect(0, Math.round(TOP + r * cs), W, 1);
+      for (let c = 1; c < COLS; c++) ctx.fillRect(Math.round(M + c * cs), TOP, 1, rows * cs);
+      for (let r = 0; r <= rows; r++) ctx.fillRect(M, Math.round(TOP + r * cs), BW, 1);
       // today's girder speed lanes (two down, one across), lit and with chevrons running along them
       const lane = (x, y, w, h, vert) => {
         ctx.fillStyle = "rgba(70,60,170,0.30)"; ctx.fillRect(x, y, w, h);
@@ -160,11 +168,13 @@
         for (let k = m; k < L; k += cs * 2) { for (let q = 0; q < 4; q++) { if (vert) { ctx.fillRect(Math.round(x + w / 2 - 4 + q), Math.round(y + k + q), 2, 2); ctx.fillRect(Math.round(x + w / 2 + 2 - q), Math.round(y + k + q), 2, 2); } else { ctx.fillRect(Math.round(x + k + q), Math.round(y + h / 2 - 4 + q), 2, 2); ctx.fillRect(Math.round(x + k + q), Math.round(y + h / 2 + 2 - q), 2, 2); } } }
       };
       const laneRow = Math.round(rows * 0.56);
-      lane(Math.round(4 * cs + 4), TOP, Math.round(cs - 8), rows * cs, true);
-      lane(Math.round(10 * cs + 4), TOP, Math.round(cs - 8), rows * cs, true);
-      lane(0, Math.round(TOP + laneRow * cs + 4), W, Math.round(cs - 8), false);
+      lane(Math.round(M + 4 * cs + 4), TOP, Math.round(cs - 8), rows * cs, true);
+      lane(Math.round(M + 10 * cs + 4), TOP, Math.round(cs - 8), rows * cs, true);
+      lane(M, Math.round(TOP + laneRow * cs + 4), BW, Math.round(cs - 8), false);
       // the board's edge: today's thin frame, a little lit
-      glow(ctx, "#8E6BFF", 8); ctx.strokeStyle = "#8E6BFF"; ctx.lineWidth = 2; ctx.strokeRect(1, TOP + 1, W - 2, rows * cs - 2); noGlow(ctx);
+      // the margins either side of the board, a shade darker than the field, so the board reads as set in the screen
+      ctx.fillStyle = "rgba(4,2,14,0.55)"; ctx.fillRect(0, TOP, M, rows * cs); ctx.fillRect(M + BW, TOP, W - M - BW, rows * cs);
+      glow(ctx, "#8E6BFF", 8); ctx.strokeStyle = "#8E6BFF"; ctx.lineWidth = 2; ctx.strokeRect(M + 1, TOP + 1, BW - 2, rows * cs - 2); noGlow(ctx);
       // wormholes: today's dotted pixel rings, teal and magenta, turning
       for (const [wx, wy, col] of [[8, Math.round(rows * 0.78), "#3DFFE0"], [2, Math.round(rows * 0.36), "#FF4FD8"], [9, Math.round(rows * 0.2), "#3DFFE0"]]) {
         const cx = X(wx), cy = Y(wy);
