@@ -163,46 +163,20 @@
   flex: 0 0 auto;
   border-radius: 14px;
   background: linear-gradient(180deg, #fff8ea 0%, #efe3cc 10%, #cdbb98 90%, #a8946e 100%);
+  /* The gallery's board shadow (dy 8, a soft 10 px blur at 55 %) and the frame's fine white inner line. */
   box-shadow:
-    0 8px 12px rgba(0, 0, 0, 0.55),
-    inset 0 0 0 1.5px rgba(255, 255, 255, 0.7),
-    inset 0 -2px 0 rgba(90, 60, 16, 0.35);
+    0 8px 20px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
 }
-/* The board inside: the grooves between the squares warm sand, sunk a touch under the frame. */
+/* The board inside: the sand groove and the cream tiles are the lit art's own (blockPartyArt LitBoard), sunk by its
+   inner shadow, lit by its lamp. */
 [data-bp-look][data-bp-look] .bp-frame .bp-board.bp-board {
   border-radius: 6px;
-  box-shadow: 0 0 0 1px rgba(90, 60, 16, 0.35);
+  box-shadow: none;
 }
 [data-bp-look] .bp-frame .bp-slab { fill: #d8ccb6; }
 [data-bp-look] .bp-frame .bp-board-art { z-index: -2; }
-/* The squares warmed to cream (multiply, under the pieces) ... */
-[data-bp-look][data-bp-look] .bp-frame .bp-board.bp-board::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: inherit;
-  background: #f6e7c8;
-  mix-blend-mode: multiply;
-  opacity: 0.55;
-}
-/* ... and lit by a warm lamp from the top left, the edges sunk (over the squares, under the pieces). */
-[data-bp-look][data-bp-look] .bp-frame .bp-board.bp-board::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  z-index: -1;
-  background: radial-gradient(90% 90% at 25% 0%, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 70%);
-  box-shadow: inset 0 2px 4px rgba(60, 40, 10, 0.35), inset 0 0 0 1px rgba(90, 60, 16, 0.25);
-  mix-blend-mode: normal;
-}
-/* The placed pieces' contact shadow: warm and close, as on a cream board. */
-[data-bp-look][data-bp-look] .bp-frame .bp-pieces-art {
-  filter: drop-shadow(1px 3px 2px rgba(58, 42, 16, 0.5));
-}
+/* The placed pieces' contact shadow is each piece's own (the lit art's piece filter, warm and close on the cream). */
 /* Where a lifted piece will land: its squares dashed in brass on a faint shade (an illegal spot keeps the warn tint). */
 [data-bp-look] .bp-frame .bp-ghost:not(.bp-ghost--blocked) {
   border: 1.5px dashed rgba(122, 100, 64, 0.8);
@@ -210,9 +184,10 @@
   border-radius: 16%;
   transform: scale(0.84);
 }
-/* The piece under the finger lifts higher off the shelf: a deeper, softer shadow. */
+/* The piece under the finger lifts above the board with the gallery's deeper shadow (dy a quarter of a square, a soft
+   blur), in the shelf's own px (the wrapper scales it up to the board's square). */
 [data-bp-look][data-bp-look] [data-bp-dragging] svg {
-  filter: drop-shadow(4px 16px 10px rgba(20, 12, 4, 0.55));
+  filter: drop-shadow(0 calc(var(--bp-shelf-cell, 30px) * 0.24) calc(var(--bp-shelf-cell, 30px) * 0.28) rgba(42, 28, 8, 0.5));
 }
 /* The column's spare height (the shelf held under its max-height, BlockPartyPuzzle) goes above the board, never below
    the buttons; a column that overflows keeps its top (safe). */
@@ -230,6 +205,12 @@
     inset 0 2px 0 rgba(255, 255, 255, 0.1),
     inset 0 -10px 18px rgba(0, 0, 0, 0.45),
     0 6px 14px rgba(0, 0, 0, 0.45);
+}
+/* The gallery's shelf padding (10 px round, 18 px over the lip) and equal slots with no gap. */
+[data-bp-look][data-bp-look] .block-party-tray.bp-shelf {
+  padding: 10px 10px 18px;
+  row-gap: 6px;
+  column-gap: 0;
 }
 [data-bp-look] .block-party-tray::after {
   content: "";
@@ -278,7 +259,7 @@
   position: absolute;
   box-sizing: border-box;
   border-radius: 16%;
-  transform: scale(0.82);
+  transform: scale(0.86);
   border: 2.5px solid #e8243f;
   background: rgba(255, 59, 92, 0.2);
   box-shadow: 0 0 8px rgba(255, 59, 92, 0.7), inset 0 0 6px rgba(255, 59, 92, 0.45);
@@ -303,4 +284,102 @@
   @keyframes bp-gap-still { 0% { opacity: 0; } 100% { opacity: 1; } }
   [data-bp-look] .block-party-tray[data-bp-finish="loss"] [data-bp-tray-piece] { animation-duration: 240ms; animation-delay: 0ms; }
   .bp-piece-fall { animation: none; }
+}
+
+/* Undo and Reset as the gallery draws them (round 3): navy buttons with a fine edge, the icon then the word in white,
+   a dark ledge under each; disabled ones dimmed. Display only (the same buttons, labels and handlers). */
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-action],
+[data-bp-look] .bp-actions .jz-btn {
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  -webkit-text-fill-color: var(--jz-text);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 1px var(--jz-navy-edge),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 var(--jz-bg-raised);
+}
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-icon]::before {
+  position: static;
+  inset: auto;
+  display: inline-block;
+  margin-right: -2px;
+  font-size: 17px;
+  line-height: 1;
+  -webkit-text-fill-color: var(--jz-text);
+}
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-icon="reset"]::before { content: "↺"; }
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-action]:disabled,
+[data-bp-look] .bp-actions .jz-btn:disabled { opacity: 0.45; }
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-action]:disabled::before { -webkit-text-fill-color: var(--jz-text); }
+/* The win's light across the board, as the gallery's: a white band, laid out inside the board's own box (a band laid
+   past it would be read by the frame's centring as part of the board and move the board for the finish). */
+[data-bp-look] .bp-sweep-band {
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(106deg, transparent 0%, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0) 82%, transparent 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-bp-look] .bp-sweep-band { background: rgba(255, 246, 214, 0.22); }
+}
+
+/* The older Tessellate polish (batch-p.css) and the shared puzzle surface (styles.css) draw over the live board and
+   tray; the lit look draws its own, so in it: no tinted wash or deep vignette over the board, no extra shadows on the
+   pieces (each lit piece has its own), the lifted piece fully opaque with the gallery's lift shadow, and the landing
+   squares dashed in brass (red where the piece can't go), not in the category colour. */
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .bp-board::after { content: none; }
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .bp-board { box-shadow: none; }
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .bp-pieces-art,
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .block-party-tray svg { filter: none; }
+[data-puzzle-play][data-puzzle-play] [data-bp-look] [data-bp-dragging] svg {
+  filter: drop-shadow(0 calc(var(--bp-shelf-cell, 30px) * 0.24) calc(var(--bp-shelf-cell, 30px) * 0.28) rgba(42, 28, 8, 0.5));
+}
+[data-puzzle-surface] [data-bp-look] [data-puzzle-ghost] { opacity: 1; }
+[data-puzzle-surface] [data-bp-look] .bp-frame .bp-ghost:not(.bp-ghost--blocked)[data-puzzle-drop] {
+  border-color: rgba(122, 100, 64, 0.8) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+[data-puzzle-surface] [data-bp-look] .bp-frame .bp-ghost.bp-ghost--blocked[data-puzzle-drop] {
+  border: 1.5px dashed rgba(232, 36, 63, 0.75) !important;
+  background-color: rgba(255, 59, 92, 0.08) !important;
+  border-radius: 16%;
+  transform: scale(0.84);
+}
+
+/* The win's held state, once the light has crossed: the board stays softly lit and a warm brass glow stands round the
+   frame (Joe's frame rule: a win is unmistakable; the frame's own finish holds a glow the same way). The glow is a
+   filter, never a box shadow, so the frame's centring never reads it as part of the board. Ends visible. */
+.bp-win-hold {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(90% 90% at 30% 20%, rgba(255, 252, 240, 0.32), rgba(255, 246, 214, 0.16));
+  mix-blend-mode: screen;
+  animation: bp-win-hold 360ms ease-out both;
+}
+@keyframes bp-win-hold {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+[data-bp-look] .bp-frame[data-bp-finish="win"] {
+  animation: bp-frame-glow 360ms ease-out var(--bp-hold-at, 0ms) both;
+}
+@keyframes bp-frame-glow {
+  0% { filter: drop-shadow(0 0 0 rgba(255, 230, 160, 0)) drop-shadow(0 0 0 rgba(242, 199, 92, 0)) drop-shadow(0 0 0 rgba(242, 199, 92, 0)); }
+  100% { filter: drop-shadow(0 0 6px rgba(255, 230, 160, 1)) drop-shadow(0 0 14px rgba(242, 199, 92, 1)) drop-shadow(0 0 22px rgba(242, 199, 92, 0.9)); }
+}
+/* ... and its pieces and studs a touch brighter, their colours kept (no pastel wash). */
+[data-bp-look] .bp-frame[data-bp-finish="win"] :is(.bp-pieces-art, .bp-board-art) {
+  animation: bp-board-bright 360ms ease-out var(--bp-hold-at, 0ms) both;
+}
+@keyframes bp-board-bright {
+  0% { filter: brightness(1); }
+  100% { filter: brightness(1.16) saturate(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-bp-look] .bp-frame[data-bp-finish="win"] :is(.bp-pieces-art, .bp-board-art) { animation-duration: 240ms; animation-delay: 0ms; }
+  .bp-win-hold { animation-duration: 240ms; animation-delay: 0ms !important; }
+  [data-bp-look] .bp-frame[data-bp-finish="win"] { animation-duration: 240ms; animation-delay: 0ms; }
 }

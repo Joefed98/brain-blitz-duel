@@ -9,6 +9,7 @@ import {
   BlockPiecesArt,
   BlockSweepFx,
   BlockColsContext,
+  BlockLitContext,
   PieceArt,
   sweepDelay,
 } from "@/components/puzzles/pattern/blockPartyArt";
@@ -134,6 +135,7 @@ export function BlockBoard({
   celebrate,
   finish,
   cols = N,
+  lit,
 }: {
   blockers: number[];
   placements: BlockPlacement[];
@@ -148,6 +150,8 @@ export function BlockBoard({
   celebrate?: boolean;
   /** Stage only (the Pattern redesign, 14 Dec 2026): the round's in-world finish on the board. */
   finish?: BlockFinish | null | undefined;
+  /** Stage only (the Pattern redesign's lit look, 14 Dec 2026): the gallery's vector board and blocks, a square `cell` px. */
+  lit?: { cell: number } | null | undefined;
 }) {
   const wave = useMemo(() => {
     if (!celebrate) return null;
@@ -159,6 +163,7 @@ export function BlockBoard({
     [finish],
   );
   return (
+    <BlockLitContext.Provider value={lit ?? null}>
     <BlockColsContext.Provider value={cols}>
     <BlockArtDefs>
       <div
@@ -175,6 +180,8 @@ export function BlockBoard({
           <>
             <BlockFinishFlashes drops={finish.drops} />
             <BlockSweepFx key={`win-${finish.n}`} blockers={blockers} atMs={finish.sweepAt} />
+            {/* After the light has crossed, the finished board stays lit (Joe's frame rule: a win is unmistakable). */}
+            <span key={`hold-${finish.n}`} className="bp-win-hold" aria-hidden="true" style={{ animationDelay: `${finish.sweepAt + BP_FINISH_SWEEP_MS - 120}ms` }} />
           </>
         ) : null}
         {finish?.kind === "loss" ? <BlockGapsFx key={`loss-${finish.n}`} gaps={finish.gaps} /> : null}
@@ -182,6 +189,7 @@ export function BlockBoard({
       </div>
     </BlockArtDefs>
     </BlockColsContext.Provider>
+    </BlockLitContext.Provider>
   );
 }
 
@@ -195,7 +203,7 @@ export type BlockFinish =
   | { kind: "loss"; n: number; gaps: number[] };
 
 /** The redesign's board frame (px each side), the shelf's least height and its lit front lip (px). */
-export const BP_RIM = 8;
+export const BP_RIM = 10;
 export const BP_SHELF_MIN = 96;
 export const BP_SHELF_LIP = 10;
 /** How far the frame reads the board past its box: the tray padding above (10) and the frame's shadow below (20). */
@@ -704,7 +712,30 @@ export function BlockPartyPuzzle({
   // remaining height and uses the largest piece scale that keeps every piece visible.
   // Stage 3 (levels): Expert's eleven pieces sit four to a row, so the tray needs three rows, not four, and leaves the
   // board its height on a phone; every other board keeps three to a row.
-  const trayCols = geo.pieces.length > 9 ? 4 : 3;
+  // The redesign's shelf (gallery round 3, `tsTray`): one square size for every piece on it, as big as the best number
+  // of slots a row (two to five) allows, up to 60 % of a board square. Rows take their tallest piece's height and the
+  // slots are equal, so the widest piece fits its own slot.
+  const shelfFit = (perRow: number, boardSquare: number) => {
+    const sizes = inTray.map((piece) => offsetsSize(shownOffsetsFor(piece)));
+    let heightUnits = 0;
+    for (let index = 0; index < sizes.length; index += perRow)
+      heightUnits += Math.max(1, ...sizes.slice(index, index + perRow).map((size) => size.rows));
+    const rowsN = Math.max(1, Math.ceil(sizes.length / perRow));
+    const widest = Math.max(1, ...sizes.map((size) => size.cols));
+    const cell = Math.min(
+      boardSquare * 0.6,
+      (traySize.height - 28 - (rowsN - 1) * 6) / Math.max(1, heightUnits),
+      ((traySize.width - 20) / perRow - 8) / widest,
+    );
+    return { perRow, rowsN, cell: Math.max(1, Math.floor(cell)) };
+  };
+  const shelfFor = (boardSquare: number) =>
+    [2, 3, 4, 5]
+      .filter((perRow) => perRow === 2 || perRow <= inTray.length)
+      .map((perRow) => shelfFit(perRow, boardSquare))
+      .reduce((best, next) => (next.cell > best.cell ? next : best));
+  const shelfPick = inFrame ? shelfFor(Number.POSITIVE_INFINITY) : null;
+  const trayCols = shelfPick ? Math.min(Math.max(1, inTray.length), shelfPick.perRow) : geo.pieces.length > 9 ? 4 : 3;
   const trayRows = useMemo(() => {
     const rows: number[][] = [];
     for (let index = 0; index < inTray.length; index += trayCols)
@@ -752,10 +783,11 @@ export function BlockPartyPuzzle({
   const slotReserve = Math.ceil(frameSize + actionsH + 16 + BP_FRAME_REACH + FIGURE_SLOT_H + 2 * FIGURE_GAP);
   const boardSize = Math.max(0, frameSize - 2 * rim);
   const boardCell = boardSize / n;
-  const trayCell = Math.min(boardCell * 0.92, trayCellCapacity);
+  const shelf = shelfPick ? { ...shelfPick, cell: Math.max(1, Math.min(shelfPick.cell, Math.floor(boardCell * 0.6))) } : null;
+  const trayCell = shelf ? shelf.cell : Math.min(boardCell * 0.92, trayCellCapacity);
 
   return (
-    <div ref={layoutRef} data-stage-column="2" data-polish="blockparty" data-bp-look={inFrame ? "dec14" : undefined} className="block-party-stage flex min-h-0 flex-1 flex-col gap-2">
+    <div ref={layoutRef} data-stage-column="2" data-polish="blockparty" data-bp-look={inFrame ? "dec14" : undefined} className="block-party-stage flex min-h-0 flex-1 flex-col gap-2" style={inFrame ? ({ "--bp-shelf-cell": `${trayCell}px` } as React.CSSProperties) : undefined}>
       {inFrame ? null : (
         <div className="flex shrink-0 items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
           <span>
@@ -766,7 +798,7 @@ export function BlockPartyPuzzle({
       )}
 
       <div data-game-arena="fixed" className="flex shrink-0 justify-center">
-        <div data-bp-frame="" className="bp-frame" style={{ width: frameSize, height: frameSize, padding: rim }}>
+        <div data-bp-frame="" className="bp-frame" style={{ width: frameSize, height: frameSize, padding: rim, ...(finish?.kind === "win" ? { "--bp-hold-at": `${finish.sweepAt + BP_FINISH_SWEEP_MS - 120}ms` } : {}) } as React.CSSProperties} data-bp-finish={inFrame ? finish?.kind : undefined}>
         <BlockBoard
           blockers={puzzle.blockers}
           placements={placed}
@@ -776,6 +808,7 @@ export function BlockPartyPuzzle({
           flash={drop}
           celebrate={celebrating && !framed}
           finish={finish}
+          lit={inFrame ? { cell: boardCell } : null}
         >
           {/* Where the win's sparks start (the kit's win on an element of no size of its own: the board's box). */}
           <span data-bp-burst="" aria-hidden="true" className="bp-burst" />
@@ -834,14 +867,27 @@ export function BlockPartyPuzzle({
         data-game-controls="tray"
         data-bp-carrying={trayCarrying ? "" : undefined}
         data-bp-finish={finish?.kind}
-        style={inFrame ? { maxHeight: `calc(100% - ${slotReserve}px)` } : undefined}
-        className={`block-party-tray grid min-h-0 flex-1 ${trayCols === 4 ? "grid-cols-4" : "grid-cols-3"} content-center items-center gap-x-1 gap-y-1 ${trayCarrying ? "overflow-visible" : "overflow-hidden"} rounded-xl px-2.5 py-2.5`}
+        style={
+          shelf
+            ? {
+                maxHeight: `calc(100% - ${slotReserve}px)`,
+                // The shelf takes its whole share whatever the pieces' size (its pieces are sized from it, so a shelf
+                // sized by its pieces would shrink round after round).
+                height: `max(${BP_SHELF_MIN}px, calc(100% - ${slotReserve}px))`,
+                minHeight: BP_SHELF_MIN,
+                // The gallery's shelf: equal slots, the pieces centred in them (BlockPartyPuzzle shelfFor).
+                gridTemplateColumns: `repeat(${trayCols}, minmax(0, 1fr))`,
+              }
+            : undefined
+        }
+        className={`block-party-tray grid min-h-0 flex-1 ${shelf ? "bp-shelf justify-items-center" : trayCols === 4 ? "grid-cols-4" : "grid-cols-3"} content-center items-center gap-x-1 gap-y-1 ${trayCarrying ? "overflow-visible" : "overflow-hidden"} rounded-xl px-2.5 py-2.5`}
       >
-        {inTray.length === 0 ? (
+        {inTray.length === 0 && shelf ? null : inTray.length === 0 ? (
           <p className={`${trayCols === 4 ? "col-span-4" : "col-span-3"} text-center font-mono text-xs uppercase tracking-widest text-primary`}>
             board full
           </p>
         ) : (
+          <BlockLitContext.Provider value={shelf ? { cell: trayCell, shelf: true } : null}>
           <BlockArtDefs>
           {inTray.map((piece) => {
             const dragging = drag.drag?.item.piece === piece && drag.drag.item.from === "tray";
@@ -888,6 +934,7 @@ export function BlockPartyPuzzle({
             );
           })}
           </BlockArtDefs>
+          </BlockLitContext.Provider>
         )}
       </div>
 

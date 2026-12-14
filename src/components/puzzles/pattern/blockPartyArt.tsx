@@ -18,6 +18,8 @@ interface ArtIds {
   rim: string;
   face: string;
   shine: string;
+  /** The lit look's gradient and filter ids start with this (BlockLitContext). */
+  lit: string;
 }
 const IdsContext = createContext<ArtIds | null>(null);
 
@@ -86,7 +88,8 @@ export function pieceOutline(cells: Pt[], inset: number, radius = RADIUS): strin
 /** Shared gradients for one board or tray; ids are unique per render. */
 export function BlockArtDefs({ children }: { children: React.ReactNode }) {
   const base = cleanId(useId());
-  const ids = useMemo(() => ({ rim: `${base}-rim`, face: `${base}-face`, shine: `${base}-shine` }), [base]);
+  const ids = useMemo(() => ({ rim: `${base}-rim`, face: `${base}-face`, shine: `${base}-shine`, lit: `${base}-lit` }), [base]);
+  const lit = useContext(BlockLitContext);
   return (
     <IdsContext.Provider value={ids}>
       <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
@@ -107,6 +110,7 @@ export function BlockArtDefs({ children }: { children: React.ReactNode }) {
             <stop offset="0.5" stopColor="var(--primary)" stopOpacity="0.55" />
             <stop offset="1" stopColor="var(--primary)" stopOpacity="0" />
           </radialGradient>
+          {lit ? <LitDefs id={ids.lit} cell={lit.cell} shelf={lit.shelf} /> : null}
         </defs>
       </svg>
       {children}
@@ -152,6 +156,9 @@ export const PieceArt = memo(function PieceArt({
   /** Drawn in the tray: the tray's render of the same block (stage 2). */
   tray?: boolean | undefined;
 }) {
+  const lit = useContext(BlockLitContext);
+  const ids = useContext(IdsContext);
+  if (lit && ids) return <LitPiece cells={cells} piece={piece} id={ids.lit} cell={lit.cell} />;
   const href = tray ? trayBlockSprite(piece) : blockSprite(piece);
   return (
     <>
@@ -171,8 +178,11 @@ const rowCol = (cell: number, n: number = N): Pt => [Math.floor(cell / n), cell 
 /** The static pegboard (look A): the dark slab, a satin recess in every square and a brass stud on each peg. */
 export const BlockBoardArt = memo(function BlockBoardArt({ blockers }: { blockers: number[] }) {
   const n = useContext(BlockColsContext);
+  const lit = useContext(BlockLitContext);
+  const ids = useContext(IdsContext);
   const pegs = new Set(blockers);
   const S = n * U;
+  if (lit && ids) return <LitBoard blockers={blockers} n={n} id={ids.lit} cell={lit.cell} />;
   return (
     <svg className="bp-board-art" viewBox={`0 0 ${S} ${S}`} aria-hidden="true">
       <rect className="bp-slab" x="0" y="0" width={S} height={S} rx="22" />
@@ -370,3 +380,157 @@ export function BlockGapsFx({ gaps }: { gaps: number[] }) {
     </div>
   );
 }
+
+/* ---- The Pattern redesign's lit look (14 Dec 2026; gallery round 3, signed off in round 4) ----------------------
+   Drawn as the gallery draws it (docs/mockups/pattern-galleries/round-3/games/tessellate.js): cream tiles in a sunk
+   sand groove under a warm lamp, polished brass studs, and today's lacquered blocks (a bevel darkening to the bottom
+   right, a lit face, a thin specular along the top, a sparkle in the top-left corner) in today's eleven colours.
+   Vector, in the board's art units (U a square), so every block is exactly its square's box. Live stage only (the stage
+   provides BlockLitContext); reveals, intros and tiles keep the sprites. Display only. */
+
+/** The lit look is on, with a board square's size in CSS px (the gallery gives its hairlines in px). */
+export const BlockLitContext = createContext<{ cell: number; shelf?: boolean } | null>(null);
+
+/** Today's eleven lacquers, by sprite colour: the lit face, the body, the bevel in shade, the deepest edge (gallery GLOSS). */
+const LACQUER: Record<(typeof BLOCK_SPRITE_COLOURS)[number], readonly [string, string, string, string]> = {
+  red: ["#ff8c87", "#ff635f", "#d84242", "#8e2222"],
+  blue: ["#8cc2ff", "#66aaff", "#4276db", "#22468c"],
+  green: ["#8dffbc", "#4fe68d", "#2fb46a", "#17663a"],
+  purple: ["#f2b0ff", "#db85ff", "#985cdb", "#55308a"],
+  orange: ["#ffc78a", "#ffa751", "#da7736", "#86421a"],
+  yellow: ["#fff58a", "#f7e223", "#d2b506", "#7c6a02"],
+  white: ["#ffffff", "#f6f5f0", "#c5c4bc", "#7d7c74"],
+  cyan: ["#9ffdff", "#3fe9f0", "#28b6cd", "#11697a"],
+  pink: ["#ffb5f7", "#ff84f2", "#d75bb7", "#86306e"],
+  slate: ["#c9d0e0", "#9fa7bb", "#6c768e", "#3b4256"],
+  brown: ["#d79c66", "#ac7241", "#754c25", "#43290f"],
+};
+const lacquerName = (piece: number) => BLOCK_SPRITE_COLOURS[piece] ?? BLOCK_SPRITE_COLOURS[BLOCK_SPRITE_COLOURS.length - 1]!;
+
+/** Art units for `px` CSS px on a board whose square is `cell` px. */
+const px = (cell: number, value: number) => (value * U) / Math.max(1, cell);
+
+function LitDefs({ id, cell, shelf }: { id: string; cell: number; shelf?: boolean | undefined }) {
+  return (
+    <>
+      <linearGradient id={`${id}-tile`} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="#fbf6ec" />
+        <stop offset="1" stopColor="#e6dccb" />
+      </linearGradient>
+      <radialGradient id={`${id}-lamp`} cx="0.25" cy="0" r="0.9">
+        <stop offset="0" stopColor="#fff" stopOpacity="0.35" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+      </radialGradient>
+      <radialGradient id={`${id}-brass`} cx="0.38" cy="0.32" r="0.7">
+        <stop offset="0" stopColor="#fff3c4" />
+        <stop offset="0.35" stopColor="#e2b552" />
+        <stop offset="0.75" stopColor="#a7741f" />
+        <stop offset="1" stopColor="#6b4710" />
+      </radialGradient>
+      <filter id={`${id}-soft`} x="-60%" y="-60%" width="220%" height="220%">
+        <feGaussianBlur stdDeviation={U * 0.04} />
+      </filter>
+      {/* The groove sunk under the frame: an inner shadow from the top. */}
+      <filter id={`${id}-sunk`} x="-10%" y="-10%" width="120%" height="120%">
+        <feOffset in="SourceAlpha" dy={px(cell, 2)} result="o" />
+        <feGaussianBlur in="o" stdDeviation={px(cell, 2.5)} result="ob" />
+        <feComposite in="SourceAlpha" in2="ob" operator="out" result="inv" />
+        <feFlood floodColor="#000" floodOpacity="0.35" />
+        <feComposite in2="inv" operator="in" result="sh" />
+        <feMerge>
+          <feMergeNode in="SourceGraphic" />
+          <feMergeNode in="sh" />
+        </feMerge>
+      </filter>
+      {/* Each piece's soft contact shadow: warm on the cream board, darker on the navy shelf. */}
+      <filter id={`${id}-piece`} x="-40%" y="-40%" width="180%" height="200%">
+        {shelf ? (
+          <feDropShadow dx="0" dy={px(cell, 3)} stdDeviation={px(cell, 2)} floodColor="#000" floodOpacity="0.6" />
+        ) : (
+          <feDropShadow dx="0" dy={U * 0.05} stdDeviation={U * 0.04} floodColor="#3a2a10" floodOpacity="0.45" />
+        )}
+      </filter>
+      {Object.entries(LACQUER).map(([name, c]) => (
+        <g key={name}>
+          <linearGradient id={`${id}-b-${name}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor={c[1]} />
+            <stop offset="0.55" stopColor={c[2]} />
+            <stop offset="1" stopColor={c[3]} />
+          </linearGradient>
+          <linearGradient id={`${id}-f-${name}`} x1="0" y1="0" x2="0.35" y2="1">
+            <stop offset="0" stopColor={c[0]} />
+            <stop offset="0.35" stopColor={c[1]} />
+            <stop offset="1" stopColor={c[2]} />
+          </linearGradient>
+        </g>
+      ))}
+    </>
+  );
+}
+
+/** The cream-and-brass board: the sand groove, a raised cream tile on every square, the lamp, a brass stud on each peg. */
+const LitBoard = memo(function LitBoard({ blockers, n, id, cell }: { blockers: number[]; n: number; id: string; cell: number }) {
+  const S = n * U;
+  const k = (v: number) => px(cell, v);
+  return (
+    <svg className="bp-board-art" viewBox={`0 0 ${S} ${S}`} aria-hidden="true" data-bp-lit="">
+      <rect x="0" y="0" width={S} height={S} rx={k(6)} fill="#d8ccb6" filter={`url(#${id}-sunk)`} />
+      {Array.from({ length: n * n }, (_, cell) => {
+        const x = (cell % n) * U;
+        const y = Math.floor(cell / n) * U;
+        return (
+          <g key={cell} className="bp-tile">
+            <rect x={x + k(1.2)} y={y + k(1.2)} width={U - k(2.4)} height={U - k(2.4)} rx={U * 0.1} fill={`url(#${id}-tile)`} />
+            <path
+              d={`M ${x + k(2.5)} ${y + U - k(3)} V ${y + k(2.5)} H ${x + U - k(3)}`}
+              stroke="#fff"
+              strokeOpacity="0.85"
+              strokeWidth={k(1.2)}
+              fill="none"
+            />
+          </g>
+        );
+      })}
+      <rect x="0" y="0" width={S} height={S} rx={k(6)} fill={`url(#${id}-lamp)`} />
+      {blockers.map((peg) => {
+        const cx = (peg % n) * U + U / 2;
+        const cy = Math.floor(peg / n) * U + U / 2;
+        return (
+          <g key={peg} className="bp-stud" transform={`translate(${cx} ${cy})`}>
+            <ellipse cx={U * 0.04} cy={U * 0.1} rx={U * 0.2} ry={U * 0.12} fill="#5a3d10" opacity="0.45" filter={`url(#${id}-soft)`} />
+            <circle r={U * 0.19} fill={`url(#${id}-brass)`} />
+            <circle r={U * 0.19} fill="none" stroke="#5b3c08" strokeOpacity="0.6" strokeWidth={k(1)} />
+            <ellipse cx={-U * 0.06} cy={-U * 0.07} rx={U * 0.07} ry={U * 0.045} fill="#fffbe6" opacity="0.95" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
+
+/** One piece in today's lacquer: a rounded block per square, a little apart from its neighbours, lit from the top left. */
+const LitPiece = memo(function LitPiece({ cells, piece, id, cell }: { cells: Pt[]; piece: number; id: string; cell: number }) {
+  const name = lacquerName(piece);
+  const m = U * 0.05;
+  const rr = U * 0.2;
+  const s = U - 2 * m;
+  const b = U * 0.075;
+  return (
+    <g filter={`url(#${id}-piece)`} data-bp-lit-piece="">
+      {cells.map(([r, c]) => {
+        const x = c * U + m;
+        const y = r * U + m;
+        return (
+          <g key={`${r},${c}`} className="bp-block">
+            <rect x={x} y={y} width={s} height={s} rx={rr} fill={`url(#${id}-b-${name})`} />
+            <rect x={x + b * 0.55} y={y + b * 0.45} width={s - b * 1.35} height={s - b * 1.45} rx={rr * 0.8} fill={`url(#${id}-f-${name})`} />
+            <path d={`M ${x + rr * 0.75} ${y + b * 0.55} H ${x + s - rr * 0.9}`} stroke="#fff" strokeWidth={U * 0.032} strokeLinecap="round" opacity="0.85" />
+            <path d={`M ${x + b * 0.6} ${y + rr * 0.85} V ${y + s * 0.55}`} stroke="#fff" strokeWidth={U * 0.022} strokeLinecap="round" opacity="0.45" />
+            <ellipse cx={x + rr * 0.62} cy={y + rr * 0.58} rx={U * 0.045} ry={U * 0.035} fill="#fff" opacity="0.95" />
+            <path d={`M ${x + rr} ${y + s - b * 0.3} H ${x + s - rr}`} stroke="#fff" strokeWidth={px(cell, 1)} strokeLinecap="round" opacity="0.22" />
+          </g>
+        );
+      })}
+    </g>
+  );
+});

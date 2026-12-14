@@ -12,7 +12,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   beat: "e66ba8e436",
   bintoss: "44e1e3e30f",
   blockfall: "3026eb6099",
-  blockparty: "2859d8eeeb",
+  blockparty: "904c311bd8",
   bomb: "0aafb82ee0",
   breaker: "6342a0fafd",
   bridges: "7b7d02c42a",

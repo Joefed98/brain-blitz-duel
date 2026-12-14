@@ -60,11 +60,13 @@ export const PATTERN_SCENES: SceneSet = {
     </Box>
   )),
 
-  // Tessellate: the pegboard with three bevelled pieces in and an L-shaped gap left to fill.
+  // Tessellate: the pegboard with three bevelled pieces in and an L-shaped gap left to fill, in the live round's lit look
+  // (the Pattern redesign's cream board, brass stud and lacquered blocks).
   blockparty: domScene(() => (
     <Box x={4} y={4} size={TILE - 8} attrs={{ "data-polish": "blockparty" }}>
       <BlockBoard
         cols={4}
+        lit={{ cell: (TILE - 8) / 4 }}
         blockers={[5]}
         placements={[
           { piece: 0, cells: [0, 1, 4] },

@@ -55,10 +55,13 @@ const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
 
 /**
  * The deal drawn: seed 41 at the level. Chroma Lines' Normal is drawn by the bank seed too (its live deal, flowRev 4,
- * comes from the bank; without one a check-only fallback board is generated), added 14 Dec 2026 for the redesign.
+ * comes from the bank; without one a check-only fallback board is generated), added 14 Dec 2026 for the redesign. So
+ * is Tessellate's.
  */
 function dealFor(game: string, level: string) {
-  const bank = game === "flow" && level === "normal" ? { bankSeed: 41 } : {};
+  // Tessellate's live Normal is a bank board too (blockRev 4 on the 7×7 board; without a bank seed the pre-depth 6×6
+  // board is drawn), added 14 Dec 2026 for the redesign's round 3.
+  const bank = (game === "flow" || game === "blockparty") && level === "normal" ? { bankSeed: 41 } : {};
   return withSeededRandom(41, () => generatePuzzle(game as never, { level: level as never, ...bank } as never));
 }
 
