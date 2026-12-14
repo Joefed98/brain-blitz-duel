@@ -347,13 +347,39 @@ function deal(n, target, seed) {
   return best;
 }
 
-// the wave marks on the water: short crisp arcs, never blurred
-function sea(w, hgt, c) {
-  const g = s("g", {});
+// Round 2 sea: deep water lit from above, pale shallows round each island with a crisp foam line, crisp wave crests in
+// two tones and a few glints; the crests drift slowly (an SVG animation, and with t for frame strips), never blurred.
+function sea(w, hgt, c, t, isles) {
+  const g = s("g", { "clip-path": "url(#seaClip)" });
+  g.append(s("rect", { x: 0, y: 0, width: w, height: hgt, fill: "url(#deep)" }));
+  // light from above: broad crisp bands of slightly lighter water, slanting, kept inside the sea
+  for (let k = 0; k < 3; k++) {
+    const x0 = w * (0.12 + k * 0.32), sl = w * 0.14, bw2 = c * 0.8;
+    g.append(s("path", { d: `M${x0} 0L${Math.min(w, x0 + bw2)} 0L${Math.max(0, x0 + bw2 - sl)} ${hgt}L${Math.max(0, x0 - sl)} ${hgt}Z`, fill: "rgb(140 210 255 / 0.06)" }));
+  }
+  // shallows round each island
+  for (const q of isles) {
+    g.append(s("circle", { cx: q.cx, cy: q.cy, r: c * 0.72, fill: "url(#shallow)" }));
+    g.append(s("circle", { cx: q.cx, cy: q.cy, r: c * 0.5, fill: "none", stroke: "rgb(220 250 255 / 0.55)", "stroke-width": 1.3, "stroke-dasharray": `${c * 0.16} ${c * 0.07}` }));
+  }
+  const sway = c * 0.18, drift = Math.sin(t * 0.9) * sway;
+  const waves = s("g", { transform: `translate(${drift} 0)` });
   const r = rng(77);
-  for (let y = c * 0.3; y < hgt; y += c * 0.55) for (let x = (y / c) % 2 ? c * 0.2 : c * 0.55; x < w; x += c * 0.7) {
-    const jx = x + (r() - 0.5) * c * 0.3, jy = y + (r() - 0.5) * c * 0.15, a = c * 0.13;
-    g.append(s("path", { d: `M${jx - a} ${jy}q${a / 2} ${-a * 0.55} ${a} 0t${a} 0`, fill: "none", stroke: "rgb(160 220 255 / 0.22)", "stroke-width": 1.4, "stroke-linecap": "round" }));
+  for (let y = c * 0.28; y < hgt; y += c * 0.5) for (let x = (y / c) % 2 ? c * 0.55 : c * 0.85; x < w - c * 0.55; x += c * 0.7) {
+    const jx = x + (r() - 0.5) * c * 0.3, jy = y + (r() - 0.5) * c * 0.15, a = c * 0.12;
+    const deep = jy / hgt;
+    waves.append(s("path", { d: `M${jx - a} ${jy}q${a / 2} ${-a * 0.6} ${a} 0t${a} 0`, fill: "none", stroke: deep < 0.5 ? "rgb(190 235 255 / 0.42)" : "rgb(150 210 255 / 0.3)", "stroke-width": 1.5, "stroke-linecap": "round" }));
+    waves.append(s("path", { d: `M${jx - a} ${jy + 2}q${a / 2} ${-a * 0.6} ${a} 0t${a} 0`, fill: "none", stroke: "rgb(0 25 60 / 0.35)", "stroke-width": 1.2, "stroke-linecap": "round" }));
+  }
+  waves.append(s("animateTransform", { attributeName: "transform", type: "translate", values: `${drift} 0;${sway} 0;${-sway} 0;${drift} 0`, dur: "9s", repeatCount: "indefinite" }));
+  g.append(waves);
+  // glints where the light catches the swell
+  const gl = rng(5);
+  for (let k = 0; k < 9; k++) {
+    const x = gl() * w, y = gl() * hgt * 0.8, a = c * (0.07 + gl() * 0.05);
+    const star = s("path", { d: `M${x} ${y - a}L${x + a * 0.25} ${y}L${x} ${y + a}L${x - a * 0.25} ${y}ZM${x - a} ${y}L${x} ${y + a * 0.25}L${x + a} ${y}L${x} ${y - a * 0.25}Z`, fill: "rgb(235 250 255 / 0.8)" });
+    star.append(s("animate", { attributeName: "opacity", values: "0.9;0.15;0.9", dur: `${3 + k * 0.7}s`, repeatCount: "indefinite" }));
+    g.append(star);
   }
   return g;
 }
@@ -386,9 +412,11 @@ function car(x, y, ang, L) {
   const W = L * 0.56;
   const k = L / 20;
   return s("g", { transform: `translate(${x} ${y}) rotate(${(ang * 180) / Math.PI})` },
-    s("rect", { x: -L / 2 + 1, y: -W / 2 + 2, width: L, height: W, rx: W * 0.35, fill: "rgb(0 0 0 / 0.4)" }),
+    s("path", { d: `M${L / 2} ${-W * 0.3}L${L * 1.05} ${-W * 0.62}L${L * 1.05} ${W * 0.62}L${L / 2} ${W * 0.3}Z`, fill: "rgb(255 244 200 / 0.3)" }),
+    s("rect", { x: -L / 2 + 1, y: -W / 2 + 3, width: L, height: W, rx: W * 0.35, fill: "rgb(0 0 0 / 0.5)" }),
     ...[[-0.3, -1], [0.3, -1], [-0.3, 1], [0.3, 1]].map(([fx, fy]) => s("rect", { x: fx * L - L * 0.1, y: fy * W * 0.5 - (fy < 0 ? W * 0.12 : 0), width: L * 0.2, height: W * 0.12, rx: 1, fill: "#14141c" })),
-    s("rect", { x: -L / 2, y: -W / 2, width: L, height: W, rx: W * 0.35, fill: "url(#carGold)", stroke: "#7a5414", "stroke-width": 0.8 }),
+    s("rect", { x: -L / 2, y: -W / 2, width: L, height: W, rx: W * 0.35, fill: "url(#carGold)", stroke: "#3a2406", "stroke-width": 1.4 }),
+    ...[-1, 1].map((sd) => s("circle", { cx: L * 0.46, cy: sd * W * 0.3, r: W * 0.09, fill: "#fffbe6" })),
     s("rect", { x: L * 0.12, y: -W * 0.36, width: L * 0.16, height: W * 0.72, rx: 1.5, fill: "#1d2a44" }),
     s("rect", { x: -L * 0.36, y: -W * 0.32, width: L * 0.12, height: W * 0.64, rx: 1.5, fill: "#1d2a44" }),
     s("path", { d: "M1.6 -5 L-2.2 0.6 L0.2 0.6 L-1.6 5 L2.6 -1.2 L0.2 -1.2 Z", transform: `translate(${-L * 0.08} 0) rotate(90) scale(${k * 1.25})`, fill: "#1a1203", stroke: "#fff6d8", "stroke-width": 0.5 }),
@@ -422,7 +450,7 @@ function board(state, t, w, hgt) {
   const L = LV[level];
   const { isl, br } = deal(L.n, L.isl, L.seed);
   const n = L.n, rim = 8;
-  const c = cellFor(n, n, w, hgt, { pad: 8, max: { 6: 48, 7: 47, 8: 45 }[n], min: 30, extraW: 2 * rim, extraH: 2 * rim });
+  const c = cellFor(n, n, w, hgt, { pad: 6, min: 30, extraW: 2 * rim, extraH: 2 * rim });
   const bw = n * c + 2 * rim;
   const X = (q) => rim + (q.x + 0.5) * c, Y = (q) => rim + (q.y + 0.5) * c;
   const win = state === "win", loss = state === "loss";
@@ -443,7 +471,9 @@ function board(state, t, w, hgt) {
   const left = isl.map((q, i) => q.need - br.reduce((t2, e, j) => t2 + (e.a === i || e.b === i ? built[j] : 0), 0));
 
   const defs = s("defs", {},
-    s("linearGradient", { id: "water", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#1667a8" }), s("stop", { offset: "1", "stop-color": "#0b3a6e" })),
+    s("radialGradient", { id: "deep", cx: "45%", cy: "20%", r: "95%" }, s("stop", { offset: "0", "stop-color": "#1f86c6" }), s("stop", { offset: "0.55", "stop-color": "#11589a" }), s("stop", { offset: "1", "stop-color": "#082c5a" })),
+    s("radialGradient", { id: "shallow" }, s("stop", { offset: "0.45", "stop-color": "#5fd6dc", "stop-opacity": 0.6 }), s("stop", { offset: "1", "stop-color": "#3ab0d0", "stop-opacity": 0 })),
+    s("clipPath", { id: "seaClip" }, s("rect", { x: 0, y: 0, width: n * c, height: n * c, rx: 9 })),
     s("radialGradient", { id: "sand", cx: "40%", cy: "35%", r: "70%" }, s("stop", { offset: "0", "stop-color": "#fbecc4" }), s("stop", { offset: "1", "stop-color": "#d9b77a" })),
     s("radialGradient", { id: "sandGold", cx: "40%", cy: "35%", r: "70%" }, s("stop", { offset: "0", "stop-color": "#fff1c2" }), s("stop", { offset: "1", "stop-color": "#e2b850" })),
     s("linearGradient", { id: "deckH", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#d29a5c" }), s("stop", { offset: "1", "stop-color": "#93592b" })),
@@ -453,9 +483,9 @@ function board(state, t, w, hgt) {
   );
   const g = svgBoard(bw, bw, defs,
     s("rect", { x: 0, y: 0, width: bw, height: bw, rx: 14, fill: "#0a2a50" }),
-    s("rect", { x: rim / 2, y: rim / 2, width: bw - rim, height: bw - rim, rx: 11, fill: "url(#water)" }),
+    s("rect", { x: rim / 2, y: rim / 2, width: bw - rim, height: bw - rim, rx: 11, fill: "#0b3a6e" }),
   );
-  g.append(s("g", { transform: `translate(${rim} ${rim})` }, sea(n * c, n * c, c)));
+  g.append(s("g", { transform: `translate(${rim} ${rim})` }, sea(n * c, n * c, c, t, isl.map((q) => ({ cx: (q.x + 0.5) * c, cy: (q.y + 0.5) * c })))));
 
   // bridges: built ones as planks, single or double; a loss shows the missing ones dashed
   br.forEach((e, j) => {
@@ -483,21 +513,29 @@ function board(state, t, w, hgt) {
     const walk = (i) => { seen.add(i); tour.push(i); for (const j of adj[i]) if (!seen.has(j)) { walk(j); tour.push(i); } };
     walk(0);
     const T = tour.length - 1;
+    // at the final frame each car sits mid-way across one of the longest bridges; earlier frames drive them there
+    const legLen = (i) => Math.abs(isl[tour[i]].x - isl[tour[i + 1]].x) + Math.abs(isl[tour[i]].y - isl[tour[i + 1]].y);
+    const picks = [];
+    for (const i of [...Array(T).keys()].sort((a, b) => legLen(b) - legLen(a))) {
+      const key = [tour[i], tour[i + 1]].sort().join("-");
+      if (picks.some((p) => p.key === key)) continue;
+      picks.push({ i, key });
+      if (picks.length === 3) break;
+    }
     const tt = Math.min(t, 2.4);
-    for (let k = 0; k < 3; k++) {
-      const pos = ((k * T) / 3 + tt * 3.2) % T;
+    for (const { i } of picks) {
+      const pos = (((i + 0.5 + (tt - 2.4) * 1.1) % T) + T) % T;
       const i0 = Math.floor(pos), f = pos - i0;
       const a = isl[tour[i0]], b = isl[tour[i0 + 1]];
       const ang = Math.atan2(Y(b) - Y(a), X(b) - X(a));
-      const lane = 0;
-      const x = lerp(X(a), X(b), f) - Math.sin(ang) * lane, y = lerp(Y(a), Y(b), f) + Math.cos(ang) * lane;
-      g.append(car(x, y, ang, c * 0.82));
+      const x = lerp(X(a), X(b), f), y = lerp(Y(a), Y(b), f);
+      g.append(car(x, y, ang, c * 1.06));
     }
   }
 
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bw + "px" } }, g);
-  if (win && t >= 1.6) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.6, 1.9) } }, "All islands linked", h("small", {}, "the gold cars are crossing")));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "50%", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, `${left.filter((v) => v > 0).length} islands still short`)));
+  if (win && t >= 1.6) wrap.append(h("div", { class: "banner", style: { top: "-34px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.6, 1.9) } }, "Roads open", h("small", {}, "the gold cars are crossing")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "-34px", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, `${left.filter((v) => v > 0).length} islands still short`)));
   return { el: wrap, done: left.filter((v) => v === 0).length, total: isl.length };
 }
 

@@ -427,7 +427,7 @@ function board(state, t, w, hgt) {
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, svg);
   const mid = oy + (rows * c) / 2 + "px";
   if (win && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: mid, left: ox + (COLS * c) / 2 + "px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.2, 1.45) } }, "Camp’s full", h("small", {}, `${pairs.length} tents, every tree paired`)));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: mid, left: ox + (COLS * c) / 2 + "px", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "Missing tents outlined, one with no tree")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: mid, left: ox + (COLS * c) / 2 + "px", background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "missing tents outlined")));
   return { el: wrap, have: rowHave.reduce((a, b) => a + b, 0), total: pairs.length };
 }
 

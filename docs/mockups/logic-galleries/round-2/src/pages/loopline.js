@@ -72,7 +72,7 @@ function board(state, t, w, hgt) {
   const n = L.n;
   const { order, clue, shown } = deal(n, L.seed, L.frac, L.show);
   const rim = 12;
-  const c = cellFor(n, n, w, hgt, { pad: 8, max: { 5: 56, 6: 52, 7: 48, 8: 43 }[n], min: 34, extraW: 2 * rim, extraH: 2 * rim });
+  const c = cellFor(n, n, w, hgt, { pad: 6, min: 34, extraW: 2 * rim, extraH: 2 * rim });
   const bw = n * c + 2 * rim;
   const P = (p) => [rim + p[0] * c, rim + p[1] * c];
   const win = state === "win", loss = state === "loss";
@@ -187,8 +187,8 @@ function board(state, t, w, hgt) {
   let met = 0, total = 0;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (shown[y][x] && clue[y][x] > 0) { total++; if (counts[y][x] === clue[y][x]) met++; }
   const wrap = h("div", { class: "board", style: { width: bw + "px", height: bw + "px" } }, g);
-  if (win && t >= 1.4) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.4, 1.7) } }, "Loop closed", h("small", {}, "every number met")));
-  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "0px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "the loop is still open")));
+  if (win && t >= 1.4) wrap.append(h("div", { class: "banner", style: { top: "-34px", background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.4, 1.7) } }, "Loop closed", h("small", {}, "every number met")));
+  if (loss && t >= 0.9) wrap.append(h("div", { class: "banner", style: { top: "-34px", background: "rgb(20 8 14 / 0.94)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.9, 1.2) } }, "Time", h("small", { style: { color: "#ffd0d6" } }, "the loop is still open")));
   return { el: wrap, met, total };
 }
 
@@ -201,8 +201,8 @@ page((state, t) => {
     goal: "Draw one loop round the numbers",
     timer: state === "loss" ? 0 : state === "win" ? 0.4 : 0.63,
     board: (w, hh) => { const b = board(state, t, w, hh); info = b; return b.el; },
-    dock: () => state === "win" ? result(true, "Loop closed", "Every number met, 44 s left", "+188")
-      : state === "loss" ? result(false, "Out of time", "The loop is still open", "+58")
+    dock: () => state === "win" ? result(true, "Solved", "44 s left", "+188")
+      : state === "loss" ? result(false, "Out of time", "Open ends spark red", "+58")
       : undoReset([h("div", { class: "btn quiet", "data-counter": "" })]),
     after: () => { const el = document.querySelector("[data-counter]"); if (el) el.textContent = `Met ${info.met} / ${info.total}`; },
   };
