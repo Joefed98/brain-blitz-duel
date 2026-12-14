@@ -17,6 +17,49 @@ Gradient and Turntable are retired and left out.
 - **Boards are illustrative**, generated or hand-made for the pictures, not proved by the games' solvers.
 
 
+## Round 3 (Joe's verdict on round 2)
+
+`round-3/index.html` (serve this folder; `round-3/index.html?game=heave` for one game). Built on round 2's look,
+except where Joe asked for today's. What changed for every game:
+
+- **Boards centred and growing with the level.** Each game now uses one square size at every level, set by its Expert
+  board (`round-3/assets/kit3.js`). Easy is smaller and Expert the largest, and each sits centred between the header and
+  the controls (the gap above and below are within 6 px at both sizes). This trades round 2's "every level fills the width" for
+  Joe's "grows up and down": Easy and Normal can now be narrower than today's, and Expert is still at least today's
+  width. Heave (9×9), Lightbender (10×10) and Topsy-Turvy (9×9) keep one grid at every level, as today does, so their
+  boards stay one size, centred.
+- **In-world finishes, no pills.** The small "Out!", "All lit" pills are gone (the kit ignores them and no game draws
+  its own). Each finish is a 4 s loop shown as four frames in the pictures.
+
+| Game | Round 3 | Win (frames) | Loss (frames) | New stamp |
+|---|---|---|---|---|
+| Gridlock | Today's car shapes (toy bodies, roofs, windows, lights, ribbed vans) in round 2's clean light; a deep metallic gold car with a sheen and glint | The gate lights green and the gold car drives out through it | The cars in its row outlined red, the rest dimmed, its hazards blinking | Yes (Expert 7×9, as round 2) |
+| Tessellate | Today's glossy separate blocks on round 2's cream-and-brass board and big tray | The last pieces drop in one by one, then a light sweep | The empty squares glow red, shelf pieces greyed | No |
+| Pipeline | Round 2's steel; the valve is a small handwheel in the source tile's free corner, so the pipe's shape always reads | Water spreads out from the source through the whole network | The water stops at the break: cap lit, drips, a puddle | No |
+| Chroma Lines | As round 2 | The lines light one by one, both ends flaring | The open ends pulse, empty squares faintly red | Yes (bridges, one-way squares) |
+| Skid | Today's cracked ice, cleaned up; teleports as glowing portal rings, each pair its own colour | The slide into the gold exit, which flares | The dotted last slide replays | No |
+| Heave | Round 2's board with **two pushers for Joe to choose**: today's worker (hard hat, hi-vis vest) and Captain Joulz (gold cape, masked head) | The crates settle onto their marks one by one and glow home | The cornered crate crossed in red, its ring pulsing | Yes (Undo costs a move) |
+| Lightbender | As round 2 | The beam lights all six gems in turn | The beam sparks against a wall; the missed gems ringed | No |
+| Topsy-Turvy | Today's dark board, grey blocks, ring holes and glossy balls as a real 3D slab that leans back and tips toward the swipe; balls roll (a turning band) and slide. Swipe only on screen, arrows under Settings › Controls | The balls roll and drop into their holes, the rings flare | The board settles and the balls left out get red rings | No (input only) |
+
+**New stamps after round 3:** the same as after round 2: Gridlock (Expert 7×9 lot), Chroma Lines (bridges and
+one-way squares) and Heave (Undo costs a move). Topsy-Turvy's swipe is input only.
+
+Pictures: `screenshots/pattern-galleries/round-3/<game>.png`, one sheet per game (device scale 2, dark): today | round 3
+at Easy, Normal and Expert on 390×844, the win and loss as four frames each, and today | round 3 at Normal on 375×667.
+Heave's sheet shows the levels and finishes twice, once per pusher. Redraw with
+`node docs/mockups/pattern-galleries/round-3/shots.mjs` while this folder is served. It first checks every phone at both
+sizes at three points of its loops. It fails on a page error, a console warning, an outside request, text under 10 px,
+text cut with "…", or anything drawn past the screen's edge.
+
+Notes for Joe:
+- **Skid's portals:** round 2 drew today's teleports as gems; they are now portal rings (Normal one pink pair, Expert a
+  pink and a teal pair, Easy none, as today).
+- **Tessellate Expert:** the lifted piece pokes a third of a square above the board frame, as in round 2.
+- **Topsy-Turvy:** the mockup plays (swipe or arrow keys, Undo, Reset) at `round-3/index.html?solo=1&game=topsy&state=normal`.
+- Boards, pars and counts are still illustrative, not proved by the solvers.
+
+
 ## Round 2 (Joe's review of round 1)
 
 `round-2/index.html` (serve this folder; `round-2/index.html?game=heave` for one game). Each game now **starts from

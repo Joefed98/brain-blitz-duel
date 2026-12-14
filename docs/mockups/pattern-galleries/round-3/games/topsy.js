@@ -393,7 +393,7 @@
 
   GAMES.topsy = {
     name: "Topsy-Turvy", endLevel: "expert",
-    frames: { win: [0.2, 0.5, 0.64, 0.84], loss: [0.16, 0.3, 0.54, 0.74] },
+    frames: { win: [0.16, 0.52, 0.6, 0.84], loss: [0.14, 0.26, 0.54, 0.74] },
     text: {
       joe: "the agreed 3D tipping board with rolling balls (round 2 is still flat). Swipe-only with arrows as an option under Controls stays as round 2.",
       pick: `<b>Round 3:</b> today's 9×9 dark board, raised grey blocks, coloured ring holes and glossy balls, now a real slab in 3D. It leans back on its front edge (the near edge is today's full width), shows its front face and casts a shadow, and <b>tips toward each swipe</b>: the balls roll, a turning band on each, and drop into their holes. Today's ring legend and "Board n of N" stay above, and the whole board is centred between the figure and the dock. The big figure counts tilts against par. <b>Swipe only</b>, as round 2: no arrow pad; arrows stay an option under Settings › Controls, arrow keys on a computer. Finishes are in the world, no text. Input only, no new stamp.`,
