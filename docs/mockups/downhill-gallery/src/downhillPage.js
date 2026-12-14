@@ -434,9 +434,10 @@ export function downhillPage({ state = "play" } = {}) {
     if (state === "win") {
       // swing round to the side as he stops under the arch
       const k = ease(t, 1.25, 2.6);
-      const side = P(x - 4.2, s + 3.2, 1.9);
+      // pulled back (round 4) so he stands whole under the arch at about his play-view size
+      const side = P(x - 10.5, s + 17.5, 4.4);
       cp = cp.lerp(side, k);
-      look = look.lerp(P(x + 1, s - 0.5, 1.1), k);
+      look = look.lerp(P(x + 2.2, s - 2.4, 1.6), k); // a little towards the arch, so it stays in the picture
     }
     if (state === "loss") {
       const k = ease(t, 1.0, 2.8);
@@ -493,6 +494,7 @@ export function downhillPage({ state = "play" } = {}) {
     const W = innerWidth;
     const H = innerHeight;
     const capHead = toScreen(P(x, s, 1.8), camera);
+    const capFoot = toScreen(P(x, s, 0), camera);
 
     if (state === "play" || state === "gold") {
       // lean: today's sideways drag, drawn as the finger and the bar
@@ -573,7 +575,8 @@ export function downhillPage({ state = "play" } = {}) {
       // the arch's strip flares gold as he crosses
       world.finish.userData.glowMat.opacity = 0.35 + 0.5 * bulbsOn;
       world.finish.userData.archLight.intensity = 40 + 60 * bulbsOn;
-      if (t > 2.3 && t < 3.6) sayAt("UNDER PAR", { x: W / 2, y: H * 0.24 }, ease(t, 2.3, 2.5) * (1 - ease(t, 3.2, 3.6)), "au");
+      // on a dark plate in the open snow under him, clear of the trees and the netting
+      if (t > 2.3 && t < 3.6) sayAt("UNDER PAR", { x: W / 2, y: Math.min(H - 120, capFoot.y + 54) }, ease(t, 2.3, 2.5) * (1 - ease(t, 3.2, 3.6)), "au plate");
       show(banked, t > 3.4, ease(t, 3.4, 3.8));
     }
 
@@ -597,7 +600,9 @@ export function downhillPage({ state = "play" } = {}) {
       world.range.material.color.setScalar(1 - 0.45 * ease(t, 0.6, 2.6));
       renderer.toneMappingExposure = 1.05 * (1 - 0.3 * ease(t, 0.6, 2.6));
       world.finish.userData.setBoard("CAPTAIN JOULZ", "TIME", "#ff3b5c");
-      if (t > 0.4 && t < 2.8) sayAt("TIME", { x: W / 2, y: H * 0.3 }, ease(t, 0.4, 0.55) * (1 - ease(t, 2.4, 2.8)), "bad");
+      // above the arch, never over its FINISH banner
+      const archTop = toScreen(P(0, FINISH_S, 10.4), camera).y;
+      if (t > 0.4 && t < 2.8) sayAt("TIME", { x: W / 2, y: clamp(archTop - 78, 96, H * 0.3) }, ease(t, 0.4, 0.55) * (1 - ease(t, 2.4, 2.8)), "bad");
       show(banked, t > 3.0, ease(t, 3.0, 3.4));
     }
 

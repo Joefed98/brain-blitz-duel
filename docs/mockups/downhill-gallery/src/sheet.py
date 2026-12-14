@@ -1,5 +1,5 @@
 # The gallery's contact sheet: one row per moment, TODAY (the first-half screen as it is) on the left in its own
-# column, then round 2's still (a row's "round2", kept in round2/) and round 3's still and frame strip, both phone sizes. Reads the shots from the gallery's
+# column, then the previous round's still (a row's "prev", e.g. round3/) and this round's still and frame strip, both phone sizes. Reads the shots from the gallery's
 # screenshots folder and a row list from sheet.json beside this script.
 #
 #   python3 docs/mockups/downhill-gallery/src/sheet.py
@@ -27,7 +27,7 @@ for size in spec["sizes"]:
     for row in spec["rows"]:
         today = load(row["today"], size)
         mocks = [load(m, size) for m in row["mock"]]
-        prev = [load(m, size) for m in row.get("round2", [])]
+        prev = [load(m, size) for m in row.get("prev", [])]
         rows.append((f'{row["label"]} · {size.replace("x", "×")}', today, prev, mocks))
 
 todayW = max(r[1].width for r in rows)
@@ -43,8 +43,8 @@ y = PAD + 70
 for label, today, prev, mocks in rows:
     d.text((PAD, y), "TODAY", fill=DIM, font=F_L)
     if prevW:
-        d.text((midX, y), "ROUND 2", fill=DIM, font=F_L)
-        d.text((newX, y), "ROUND 3 · " + label, fill=GOLD, font=F_R)
+        d.text((midX, y), spec.get("prevLabel", "BEFORE"), fill=DIM, font=F_L)
+        d.text((newX, y), spec.get("newLabel", "NOW") + " · " + label, fill=GOLD, font=F_R)
     else:
         d.text((newX, y), label, fill=GOLD, font=F_R)
     y += LAB + 4

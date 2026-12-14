@@ -338,6 +338,14 @@ body.full #hud {
   font-size: 16px;
   text-shadow: 0 2px 0 rgb(0 0 0 / 0.5);
 }
+.juice.plate {
+  font-size: 24px;
+  padding: 6px 16px 7px;
+  border-radius: 10px;
+  background: rgb(7 7 10 / 0.72);
+  box-shadow: 0 0 0 1px rgb(242 199 92 / 0.55);
+  text-shadow: 0 0 12px rgb(255 200 90 / 0.5);
+}
 .juice.bad {
   color: #ff5c74;
   font-size: 26px;

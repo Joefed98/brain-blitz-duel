@@ -11,8 +11,20 @@ from `assets/`. Nothing loads from the network.
 
 Pictures are in `screenshots/downhill-gallery/` at 375×667 and 390×844 (2×). Frame strips (`*-strip.png`) show a
 mechanic as five or six frames with each frame's time under it. `today/` holds today's first-half screens (from #707).
-**The contact sheet is `screenshots/downhill-gallery/downhill-sheet.png`**: TODAY on the left of every row, round 2's
-still next, then round 3 (still and strip), 390×844 first, then 375×667.
+**The contact sheet is `screenshots/downhill-gallery/downhill-sheet.png`**: TODAY on the left of every row, round 3's
+still next, then round 4 (still and strip), 390×844 first, then 375×667.
+
+## Round 4: the finishes framed (look only)
+
+Everything from round 3 stays. Two fixes, both display only:
+
+- **WIN:** the camera that swings to the side as he stops pulls back (about 21 m, was about 6), so Captain Joulz stands
+  whole at about his play-view size (14.7 % / 16.1 % of the width with his poles, 375 / 390; play is 12.4 % / 13.7 %).
+  **UNDER PAR** sits on a dark plate in the open snow just under him, clear of the trees and the netting.
+- **LOSS:** **TIME** sits above the arch, placed from the arch's top on screen, so it never covers the FINISH banner.
+
+Round 3's pictures are kept in `screenshots/downhill-gallery/round3/` (round 2's in `round2/`); the sheet shows TODAY,
+round 3 and round 4.
 
 ## Round 3: the world pushed further (look only)
 
