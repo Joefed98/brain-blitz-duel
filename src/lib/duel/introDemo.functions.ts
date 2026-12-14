@@ -120,6 +120,7 @@ export const ACTION_DEMO_REVS = {
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)
 import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";
 import { minigolfDemoPlays } from "./minigolfDemoRule";
+import { PATTERN_DEC14_STAMPS } from "./patternDec14";
 import { clashPlays3, CLASH_REV_DEPTH } from "@/lib/arcade/colourClash";
 
 /**
@@ -198,7 +199,9 @@ export const getIntroDemoFn = createServerFn({ method: "GET" })
  */
 export function pickIntroDemo(type: string, live: IntroDemoRow | null, bundled: IntroDemoRow | null): IntroDemoRow | null {
   if (live && (!isPuzzleDemoLog(live.input_log) || puzzleInputDemoCompatible(type, live.input_log))) return live;
-  return bundled ?? live;
+  // A bundled demo is held to the same stamp rules as a live one (the Pattern redesign, 14 Dec 2026: Gridlock's and
+  // Chroma Lines' bundled demos were recorded on the stamps before it, so they stop until re-recorded).
+  return (bundled ? acceptIntroDemo(type, bundled) : null) ?? live;
 }
 
 /** The saved demo for `type` if its stamp still plays today's game, else null (the rules below, one a game). */
@@ -240,6 +243,10 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): Chroma Lines flowRev 3 cuts a crossed line and a tap on a dot no longer clears
   // it, so only a demo recorded on flowRev 3 plays; until then the intro shows its still.
   if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < 3) return null;
+  // The Pattern redesign (14 Dec 2026, Joe): Chroma Lines flowRev 4 adds bridges and one-way squares to the board, so a
+  // demo recorded before it (the bundled flowRev 3 one included) stays stopped and the intro shows its still until one
+  // is recorded on flowRev 4.
+  if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < PATTERN_DEC14_STAMPS.flow!.to) return null;
   // The Pattern overhaul (15 Nov 2026): pipesRev 5 turns tiles both ways and shows leaks live, so a demo recorded
   // before it (clockwise taps, no spills) stays stopped until one is recorded on pipesRev 5; the intro shows its still.
   if (data.type === "pipes" && demo?.puzzle.type === "pipes" && (demo.puzzle.pipesRev ?? 0) < 5) return null;
@@ -253,6 +260,10 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // counts the Undo as a move) and Lightbender's laserRev 4 undoes turns and moves too, so only a demo recorded on each
   // new stamp plays; until a live one is saved, the bundled demo plays (bundledDemos/).
   if (data.type === "unblock" && demo?.puzzle.type === "unblock" && (demo.puzzle.unblockRev ?? 0) < 4) return null;
+  // The Pattern redesign (14 Dec 2026, Joe): Gridlock's unblockRev 5 deals the lit lot (and taller lots at Hard and
+  // Expert), so a demo recorded before it (the bundled unblockRev 4 one included) stays stopped and the intro shows its
+  // still until one is recorded on unblockRev 5.
+  if (data.type === "unblock" && demo?.puzzle.type === "unblock" && (demo.puzzle.unblockRev ?? 0) < PATTERN_DEC14_STAMPS.unblock!.to) return null;
   if (data.type === "laser" && demo?.puzzle.type === "laser" && (demo.puzzle.laserRev ?? 0) < 4) return null;
   if (data.type === "tiles" && demo?.puzzle.type === "tiles" && (demo.puzzle.tilesRev ?? 0) < 4) return null;
   // Operator's gaps (puzzle polish, 3 Nov 2026, gapsRev 1): number and mixed gaps on a new screen, so a signs-only demo
