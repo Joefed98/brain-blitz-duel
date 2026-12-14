@@ -73,6 +73,9 @@ Add `--check` to the last command to run its checks without drawing pictures.
   level.
   - Every level fills the width, 12 px from each side (Joe's review, 14 Dec 2026): a 351 px board at 375×667 and 366 px
     at 390×844. Easy's squares are 68–71 px, Normal's 48–50, so there's no empty band at Easy or Normal.
+  - It uses the height too (round 3): the squares grow taller than they are wide, up to 1.5 times, so the board stands
+    13–14 px clear of the figure row and the controls at 375×667 (351×421) and 43–45 px at 390×844 (366×541), with the
+    Logic gradient round it. At 390×844 Normal's squares are 50×75 px, Easy's 71×106.
   - Every row above and below the board is the same at every level.
 - **Regions are lit tiles**: a clear colour face, a ledge and a light across the top, in ten colours that are each clear
   on their own.
@@ -99,7 +102,7 @@ Add `--check` to the last command to run its checks without drawing pictures.
   of time" strip replaces the controls.
 - **No banner is laid over play**, and no text is cut with "…". The shooter fails on text under 10 px, an ellipsis,
   text wider than its box, anything drawn past the screen's edge, an off-centre board, a board whose centre moves
-  between levels, a board not 12 px from each side, and a tap target under 44 px (other than the whole-board squares above). It also fails if the figure
+  between levels, a board not 12 px from each side, a band of more than 60 px above or below the board, and a tap target under 44 px (other than the whole-board squares above). It also fails if the figure
   runs under the close-up switch.
 
 ## For Joe

@@ -4,7 +4,7 @@
 //    assets/today/crowns-<level>-<WxH>.png;
 //  - checks every mockup state alone at both sizes: no console or page error, no request off the local server, no text
 //    under 10 px, nothing cut with "…", nothing past the screen's edge; the board centred between the info row and the
-//    controls (within 16 px) at every level, with its centre in the same place at every level (it grows up and down), and every level's board fills the width with 12 px side margins;
+//    controls (within 16 px) at every level, with its centre in the same place at every level (it grows up and down), and every level's board fills the width with 12 px side margins and uses the height (at most 60 px clear above and below);
 //    every square at least 44 px (Expert's whole-board view is listed as a note: 10 columns can't be 44 px wide on
 //    these phones, which is what the close-up is for);
 //  - draws today | mockup pairs (2×) as screenshots/crowns-gallery/crowns-<state>-<WxH>.png and the contact sheet
@@ -92,6 +92,9 @@ const inspect = (st) => {
   info.left = Math.round(r.left * 10) / 10;
   info.right = Math.round((innerWidth - r.right) * 10) / 10;
   info.fill = `board ${Math.round(r.width)}×${Math.round(r.height)}, squares ${info.cell} px, ${Math.round(above)} above / ${Math.round(below)} below`;
+  // round 3: the board uses the height too, standing at most 60 px clear of the stage's top and bottom
+  if (Math.max(above, below) > 60) bad.push(`board leaves a band of ${Math.round(Math.max(above, below))} px above or below`);
+  info.fill += `, squares ${info.cell}×${board.dataset.cellH} px`;
   if (Math.abs(above - below) / 2 > 16) bad.push(`board not centred: ${Math.round(above)} px above, ${Math.round(below)} px below`);
   // every tap target (a square) at least 44 px, measured on screen
   const cells = [...document.querySelectorAll("[data-cell], .zb, .btn")].map((c) => c.getBoundingClientRect());
@@ -151,7 +154,8 @@ if (!CHECK) {
     for (const tt of times) {
       const errs = await open(strip, `crowns.html?s=${st}&t=${tt}`);
       for (const e of errs) problems.push(`${st} strip t=${tt}: ${e}`);
-      shots.push({ t: tt, png: (await strip.screenshot({ clip: { x: 0, y: 150, width: 390, height: 560 } })).toString("base64") });
+      const b = await strip.locator("#app div.board").boundingBox();
+      shots.push({ t: tt, png: (await strip.screenshot({ clip: { x: 0, y: Math.max(0, b.y - 16), width: 390, height: b.height + 32 } })).toString("base64") });
     }
     const page = await (await browser.newContext({ viewport: { width: 410 * shots.length + 20, height: 620 }, deviceScaleFactor: 1 })).newPage();
     await page.setContent(`<body style="margin:0;background:#04060c;font:700 16px system-ui;color:#b5c6dd;display:flex;gap:10px;padding:10px">${shots.map((x) => `<div style="text-align:center"><img width="400" src="data:image/png;base64,${x.png}"><div>${x.t === 99 ? "end" : x.t + " s"}</div></div>`).join("")}</body>`);

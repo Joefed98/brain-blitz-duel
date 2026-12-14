@@ -77,13 +77,17 @@ function crown(x, y, size, { fill = "url(#gold)", ink = "#3a2604", glow = 0, gho
 
 function drawBoard(w, hgt) {
   const view = zoom ? { r0: 2, c0: 0, n: 6 } : { r0: 0, c0: 0, n: N };
-  // Every level fills the width (12 px side margins, Joe 14 Dec 2026): the squares are whole pixels and the rim takes the rest,
-  // so the board's edge sits exactly 12 px in; it stays centred between the figure and the controls.
+  // Every level fills the width (12 px side margins, Joe 14 Dec 2026), and the board uses the height between the figure
+  // and the controls too (round 3): the squares grow taller, up to 1.5 times their width, so the board stands up to 12 px
+  // from the stage's top and bottom, centred, with the Logic gradient round it. Whole pixels; the rim takes the rest.
   const MARGIN = 12;
-  const c = cellFor(view.n, view.n, w, hgt, { pad: MARGIN, min: 20, max: 200, extraW: 10, extraH: 10 });
-  const bw = Math.min(w - 2 * MARGIN, hgt - 8);
-  const rim = (bw - view.n * c) / 2;
-  const g = svgBoard(bw, bw,
+  const bw = w - 2 * MARGIN;
+  const cw = Math.floor((bw - 10) / view.n);
+  const rim = (bw - view.n * cw) / 2;
+  const ch = Math.floor(Math.min((hgt - 2 * MARGIN - 2 * rim) / view.n, cw * 1.5));
+  const c = Math.min(cw, ch); // the size crowns, marks and rings are drawn at
+  const bh = view.n * ch + 2 * rim;
+  const g = svgBoard(bw, bh,
     s("defs", {},
       s("linearGradient", { id: "tray", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#2a3a66" }), s("stop", { offset: 1, "stop-color": "#121b36" })),
       s("linearGradient", { id: "sheen", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.55 }), s("stop", { offset: 1, "stop-color": "#fff", "stop-opacity": 0 })),
@@ -93,12 +97,12 @@ function drawBoard(w, hgt) {
       s("radialGradient", { id: "burst" }, s("stop", { offset: 0, "stop-color": "#fff8d6", "stop-opacity": 1 }), s("stop", { offset: 0.55, "stop-color": "#ffd66b", "stop-opacity": 0.7 }), s("stop", { offset: 1, "stop-color": "#ffb400", "stop-opacity": 0 })),
       s("radialGradient", { id: "halo" }, s("stop", { offset: 0, "stop-color": "#fff3c2", "stop-opacity": 0.95 }), s("stop", { offset: 1, "stop-color": "#ffd66b", "stop-opacity": 0 })),
     ),
-    s("rect", { x: 0, y: 0, width: bw, height: bw, rx: 12, fill: "url(#tray)" }),
-    s("rect", { x: 0.5, y: 0.5, width: bw - 1, height: bw - 1, rx: 12, fill: "none", stroke: "rgb(255 255 255 / 0.14)" }),
+    s("rect", { x: 0, y: 0, width: bw, height: bh, rx: 12, fill: "url(#tray)" }),
+    s("rect", { x: 0.5, y: 0.5, width: bw - 1, height: bh - 1, rx: 12, fill: "none", stroke: "rgb(255 255 255 / 0.14)" }),
   );
   const inView = (r, col) => r >= view.r0 && r < view.r0 + view.n && col >= view.c0 && col < view.c0 + view.n;
-  const X = (col) => rim + (col - view.c0) * c;
-  const Y = (r) => rim + (r - view.r0) * c;
+  const X = (col) => rim + (col - view.c0) * cw;
+  const Y = (r) => rim + (r - view.r0) * ch;
   // The win: rows light in turn, then the payoff once the last row is lit (P): every crown flashes gold together and a band of
   // light sweeps across the board. Nothing is washed over the regions at the end, so the board never ends paler.
   const rowGlow = (r) => (win ? span(t, 0.15 + r * 0.14, 0.4 + r * 0.14) : 0);
@@ -111,9 +115,9 @@ function drawBoard(w, hgt) {
     const reg = B.regions[at(r, col)];
     const x = X(col), y = Y(r);
     const tile = s("g", { "data-cell": at(r, col) });
-    tile.append(s("rect", { x, y, width: c, height: c, fill: DEEP[reg % 10] }));
-    tile.append(s("rect", { x: x + 1.5, y: y + 1.5, width: c - 3, height: c - 4.5, rx: 3, fill: FACE[reg % 10] }));
-    tile.append(s("rect", { x: x + 2.5, y: y + 2.5, width: c - 5, height: (c - 5) * 0.42, rx: 2.5, fill: "url(#sheen)" }));
+    tile.append(s("rect", { x, y, width: cw, height: ch, fill: DEEP[reg % 10] }));
+    tile.append(s("rect", { x: x + 1.5, y: y + 1.5, width: cw - 3, height: ch - 4.5, rx: 3, fill: FACE[reg % 10] }));
+    tile.append(s("rect", { x: x + 2.5, y: y + 2.5, width: cw - 5, height: (ch - 5) * 0.42, rx: 2.5, fill: "url(#sheen)" }));
         g.append(tile);
   }
   // region edges: thick dark walls where two regions meet, so the shapes read without colour
@@ -122,14 +126,14 @@ function drawBoard(w, hgt) {
   for (let r = 0; r < N; r++) for (let col = 0; col < N; col++) {
     if (!inView(r, col)) continue;
     const reg = B.regions[at(r, col)];
-    if (col + 1 < N && inView(r, col + 1) && B.regions[at(r, col + 1)] !== reg) walls.push(`M${X(col + 1)} ${Y(r)}V${Y(r) + c}`);
-    if (r + 1 < N && inView(r + 1, col) && B.regions[at(r + 1, col)] !== reg) walls.push(`M${X(col)} ${Y(r + 1)}H${X(col) + c}`);
+    if (col + 1 < N && inView(r, col + 1) && B.regions[at(r, col + 1)] !== reg) walls.push(`M${X(col + 1)} ${Y(r)}V${Y(r) + ch}`);
+    if (r + 1 < N && inView(r + 1, col) && B.regions[at(r + 1, col)] !== reg) walls.push(`M${X(col)} ${Y(r + 1)}H${X(col) + cw}`);
   }
   g.append(s("path", { d: walls.join(""), stroke: "#0a1022", "stroke-width": wallW, "stroke-linecap": "square", fill: "none" }));
-  g.append(s("rect", { x: rim - 1, y: rim - 1, width: view.n * c + 2, height: view.n * c + 2, fill: "none", stroke: "#0a1022", "stroke-width": wallW }));
+  g.append(s("rect", { x: rim - 1, y: rim - 1, width: view.n * cw + 2, height: view.n * ch + 2, fill: "none", stroke: "#0a1022", "stroke-width": wallW }));
   // the clash: a red link between the two touching crowns
   if (loss && S.wrong >= 0) {
-    const p = (q) => [X(q % N) + c / 2, Y(Math.floor(q / N)) + c / 2];
+    const p = (q) => [X(q % N) + cw / 2, Y(Math.floor(q / N)) + ch / 2];
     for (const mate of [...SOL].filter((q) => S.cell[q] === 1 && near(q, S.wrong))) {
       const [x1, y1] = p(S.wrong), [x2, y2] = p(mate);
       g.append(s("line", { x1, y1, x2, y2, stroke: "var(--jz-loss)", "stroke-width": Math.max(4, c * 0.1), "stroke-linecap": "round", opacity: span(t, 0.05, 0.3) }));
@@ -139,7 +143,7 @@ function drawBoard(w, hgt) {
   for (let r = 0; r < N; r++) for (let col = 0; col < N; col++) {
     if (!inView(r, col)) continue;
     const q = at(r, col);
-    const cx = X(col) + c / 2, cy = Y(r) + c / 2;
+    const cx = X(col) + cw / 2, cy = Y(r) + ch / 2;
     const v = S.cell[q];
     if (v === 2) {
       const m = c * 0.1;
@@ -150,7 +154,7 @@ function drawBoard(w, hgt) {
       if (isWrong || clashMate) g.append(s("circle", { cx, cy, r: c * 0.44, fill: "none", stroke: "var(--jz-loss)", "stroke-width": Math.max(3, c * 0.07), opacity: span(t, 0.05, 0.3) }));
       // the win: as the light reaches a row, its crowns flare (a halo, a gold ring round the square, the crown swelling a little)
       const lit = win ? rowGlow(r) : 0;
-      if (lit > 0) g.append(s("rect", { x: X(col) + 2, y: Y(r) + 2, width: c - 4, height: c - 4, rx: 4, fill: "none", stroke: "#ffd66b", "stroke-width": Math.max(3, c * 0.08), opacity: lit }));
+      if (lit > 0) g.append(s("rect", { x: X(col) + 2, y: Y(r) + 2, width: cw - 4, height: ch - 4, rx: 4, fill: "none", stroke: "#ffd66b", "stroke-width": Math.max(3, c * 0.08), opacity: lit }));
       // the payoff flash: a gold burst behind every crown at once, rays out, the crown bright white-gold for an instant
       if (flash > 0.01) {
         g.append(s("circle", { cx, cy, r: c * (0.5 + 0.35 * flash), fill: "url(#burst)", opacity: flash }));
@@ -173,15 +177,15 @@ function drawBoard(w, hgt) {
   // gold rim from the flash on, its finished look
   if (win && sweep > 0 && sweep < 1) {
     const x0 = -bw + sweep * 3 * bw;
-    g.querySelector("defs").append(s("linearGradient", { id: "sweep", gradientUnits: "userSpaceOnUse", x1: x0, y1: 0, x2: x0 + bw, y2: bw * 0.5 },
+    g.querySelector("defs").append(s("linearGradient", { id: "sweep", gradientUnits: "userSpaceOnUse", x1: x0, y1: 0, x2: x0 + bw, y2: bh * 0.5 },
       s("stop", { offset: 0.3, "stop-color": "#ffe9a6", "stop-opacity": 0 }),
       s("stop", { offset: 0.5, "stop-color": "#fff4cf", "stop-opacity": 0.8 }),
       s("stop", { offset: 0.7, "stop-color": "#ffe9a6", "stop-opacity": 0 })));
-    g.append(s("rect", { x: rim, y: rim, width: view.n * c, height: view.n * c, fill: "url(#sweep)", style: "mix-blend-mode: screen" }));
+    g.append(s("rect", { x: rim, y: rim, width: view.n * cw, height: view.n * ch, fill: "url(#sweep)", style: "mix-blend-mode: screen" }));
   }
   if (win) {
     const rimLit = span(t, P, P + 0.3);
-    if (rimLit > 0) g.append(s("rect", { x: 2, y: 2, width: bw - 4, height: bw - 4, rx: 11, fill: "none", stroke: "url(#gold)", "stroke-width": 4, opacity: rimLit }));
+    if (rimLit > 0) g.append(s("rect", { x: 2, y: 2, width: bw - 4, height: bh - 4, rx: 11, fill: "none", stroke: "url(#gold)", "stroke-width": 4, opacity: rimLit }));
   }
   // the close-up's edges: the board runs on past the window
   if (zoom) {
@@ -191,9 +195,9 @@ function drawBoard(w, hgt) {
       s("linearGradient", { id: "fade-r", x1: 0, y1: 0, x2: 1, y2: 0 }, s("stop", { offset: 0, "stop-color": "#121b36", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#121b36", "stop-opacity": 0.85 })),
       s("linearGradient", { id: "fade-t", x1: 0, y1: 1, x2: 0, y2: 0 }, s("stop", { offset: 0, "stop-color": "#121b36", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#121b36", "stop-opacity": 0.85 })),
     );
-    g.append(fade(rim, rim, view.n * c, c * 0.35, "t"), fade(rim, bw - rim - c * 0.35, view.n * c, c * 0.35, "b"), fade(bw - rim - c * 0.35, rim, c * 0.35, view.n * c, "r"));
+    g.append(fade(rim, rim, view.n * cw, ch * 0.35, "t"), fade(rim, bh - rim - ch * 0.35, view.n * cw, ch * 0.35, "b"), fade(bw - rim - cw * 0.35, rim, cw * 0.35, view.n * ch, "r"));
   }
-  const wrap = h("div", { class: "board", "data-cell-px": String(c), style: { width: bw + "px", height: bw + "px", filter: grey ? "grayscale(1)" : undefined } }, g);
+  const wrap = h("div", { class: "board", "data-cell-px": String(c), "data-cell-h": String(ch), style: { width: bw + "px", height: bh + "px", filter: grey ? "grayscale(1)" : undefined } }, g);
   return wrap;
 }
 
