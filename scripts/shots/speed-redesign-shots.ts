@@ -438,13 +438,13 @@ async function pullPlay(page: Page, ms: number, opts: { shoot?: boolean; untilRe
         fire("pointerup", gx, gy + 30);
         return;
       }
-      if (!shoot || (s.rl ?? -1) >= 0 || s.tick - last < 12) return;
+      if (!shoot || (s.rl ?? -1) >= 0 || s.tick - last < 8) return;
       for (let i = 0; i < s.status.length; i++) {
         if (s.status[i] !== 1 || s.y[i]! / 256 > H * 0.78) continue;
         last = s.tick;
-        const lead = 2;
-        const wx = (s.x[i]! + s.schedule.vx[i]! * lead) / 256;
-        const wy = (s.y[i]! + s.vy[i]! * lead) / 256;
+        // A tap is applied on the next tick: aim where the clay will be then.
+        const wx = (s.x[i]! + s.schedule.vx[i]!) / 256;
+        const wy = (s.y[i]! + s.vy[i]!) / 256;
         const x = box.left + (wx * box.width) / 360, y = box.top + (wy * box.height) / H;
         fire("pointerdown", x, y);
         fire("pointerup", x, y);
@@ -492,6 +492,17 @@ const pullScenes: Scene[] = [
       await roundLive(page);
       await pullPlay(page, 66_000);
       await page.waitForTimeout(AFTER ? 700 : 600);
+    },
+  },
+  {
+    // A strong run's end, held until every end-of-run moment has finished (the 150+ finale, or the tally's count).
+    name: "finale",
+    afterOnly: true,
+    puzzle: dealt("clayshoot", "easy"),
+    act: async (page: Page) => {
+      await roundLive(page);
+      await pullPlay(page, 66_000);
+      await page.waitForTimeout(3_200);
     },
   },
   {
