@@ -147,19 +147,22 @@ export function litForage(puzzle: WordHuntPuzzleData): WordHuntPuzzleData {
   const level = levelSettings(puzzle);
   // Hard and Expert (5+ and 7+ letter words) deal the taller 6×7 board.
   const tall = level !== null && level.minLength >= 5;
+  // A redrawn board keeps everything the deal stamped (score revision, speedPar, the level's clock and misses) and
+  // takes only the board: its letters, words, points, par and golden tile.
   const keep = (made: WordHuntPuzzleData): WordHuntPuzzleData => ({
-    ...made,
-    ...(puzzle.wordHuntRev !== undefined ? { wordHuntRev: puzzle.wordHuntRev } : {}),
-    ...(puzzle.timeLimitMs !== undefined ? { timeLimitMs: puzzle.timeLimitMs } : {}),
-    ...(puzzle.freeMisses !== undefined ? { freeMisses: puzzle.freeMisses } : {}),
-    ...(puzzle.freeMissesPerWord !== undefined ? { freeMissesPerWord: puzzle.freeMissesPerWord } : {}),
+    ...puzzle,
+    grid: made.grid,
+    ...(made.words !== undefined ? { words: made.words } : {}),
+    ...(made.totalPoints !== undefined ? { totalPoints: made.totalPoints } : {}),
+    ...(made.par !== undefined ? { par: made.par } : {}),
+    ...(made.golden !== undefined ? { golden: made.golden } : {}),
   });
   const draw = (): WordHuntPuzzleData => {
     if (!level) return keep(generateWordHuntDepth());
     const rows = tall ? WORDHUNT_ROWS_TALL : 6;
     const scale = (n: number) => Math.round((n * rows) / 6);
     const made = generateWordHuntDepthBand(scale(level.words.min), scale(level.words.max), level.seeds, rows);
-    return keep({ ...forageAtMinLength(made, level.minLength), ...(level.fullAt ? { baseFullAt: level.fullAt[0], extraFullAt: level.fullAt[1] } : {}) });
+    return keep(forageAtMinLength(made, level.minLength));
   };
   let board: WordHuntPuzzleData = tall ? draw() : puzzle;
   for (let attempt = 0; ; attempt++) {
