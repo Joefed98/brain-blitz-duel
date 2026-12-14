@@ -289,3 +289,43 @@ html[data-reduced-effects] .topsy-ball.is-home { transition: none; }
   .topsy-gold-ring { animation: none; opacity: 1; box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold), 0 0 14px 5px var(--jz-gold); }
   .topsy-gold-burst { display: none; }
 }
+
+/* ---- The Pattern redesign (14 Dec 2026, Joe's signed-off gallery round 3, topsy.js). The 2D board (and the
+   fallback under the 3D board: reduced motion, Battery saver, the low-end step-down, no WebGL) in the gallery's lit
+   look: a steel frame lit from above, dark rounded squares each with a faint lit top edge, today's mid-grey blocks
+   raised with a lit top and a darker front lip and a drop shadow. Display only. */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-tilt {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 14%),
+    linear-gradient(180deg, #323c5c, #1a2033);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+    0 14px 22px -8px rgba(0, 0, 0, 0.75);
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-well { background: #090c16; }
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-floor {
+  border-radius: 14%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 8%),
+    linear-gradient(180deg, #1d2438, #121726);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-block {
+  border-radius: 12%;
+  background: linear-gradient(180deg, #c3c8d3, #8d94a3 78%, #5f6575 79%, #363b48);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 4px 5px -1px rgba(0, 0, 0, 0.55);
+}
+
+/* ---- The 3D board (topsyThree.tsx): a transparent canvas over the live board's box. While it draws, the 2D art under
+   it is hidden (it stays in the page, so its measures and labels are unchanged); the rest of the time it is the 2D. */
+.topsy-board-box { position: relative; flex: 0 0 auto; }
+.topsy-3d-canvas { position: absolute; left: 0; top: 0; width: 100%; height: var(--topsy-3d-h); pointer-events: none; opacity: 0; }
+/* The leaned slab is drawn shorter than the square: while the 3D view draws, the box is only the slab's drawn height
+   (topsy3dLayout.ts topsyFit), so the ring row and the controls sit by the board; the 2D board under it is clipped. */
+.topsy-board-box[data-topsy-3d] { overflow: hidden; }
+.topsy-board-box[data-topsy-3d] .topsy-3d-canvas { opacity: 1; }
+.topsy-board-box[data-topsy-3d] .topsy-tilt { opacity: 0; }
+.topsy-board-box[data-topsy-3d] [data-topsy-board] { pointer-events: none; }

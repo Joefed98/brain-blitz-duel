@@ -23,11 +23,11 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 77 | 80 |
+| fail sting | 3 | 0 | 78 | 81 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 204 | 1 | 1629 | 1834 |
+| **all** | 204 | 1 | 1630 | 1835 |
 
 ## Silent and placeholder cues
 
@@ -1800,6 +1800,7 @@ Grouped by game or screen.
 | `gravity.boardClear` | A board cleared, short of the round's solve: the next board comes (since 15 Nov 2026, in place of the generic correct; ui.counterLock.mp3 until its own file) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.boardClear` | 486 | game event | `gravity.boardClear` |
 | `gravity.outOfTilts` | The tilt that used the board's last one: a closing clunk (since 15 Nov 2026, silent before; checkout.thud.mp3 until its own file) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.outOfTilts` | 606 | game event | `gravity.outOfTilts` |
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another [pattern.md (Topsy-Turvy (gravity))] |  | 0–1 | recorded sound | `gravity.solve` | 1150 | success sting | `gravity.solve` |
+| `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.missed` | 600 | fail sting | `gravity.missed` |
 | `music.gravity` | Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_gravity` |
 
 ### Turntable
@@ -3737,6 +3738,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `gravity.combo` | effects | `gravity.combo` | 409 |
 | `gravity.boardClear` | effects | `gravity.boardClear` | 486 |
 | `gravity.outOfTilts` | effects | `gravity.outOfTilts` | 588 |
+| `gravity.missed` | effects | `gravity.missed` | 588 |
 | `gravity.lock` | effects | `gravity.lock` | 201 |
 | `gravity.solve` | effects | `gravity.solve` | 1000 |
 | `rings.solve` | effects | `rings.solve` | 1080 |

@@ -7,7 +7,9 @@
 import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { ArrowPad, gridCellCentre, useGridMetrics, usePrefersReducedMotion } from "@/components/puzzles/GridDrag";
+import { ArrowPad, gridCellCentre, useGridMetrics, usePrefersReducedMotion, useSwipe } from "@/components/puzzles/GridDrag";
+import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useTopsyThree } from "@/components/puzzles/pattern/topsyThree";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { useGameFxOnce } from "@/components/fx/GameFx";
@@ -16,6 +18,9 @@ import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { decodeGravityTilts, encodeGravityTilts } from "@/lib/duel/gravity";
 import { useStageState } from "@/lib/duel/stageState";
+import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS } from "@/lib/frame/puzzleFrame";
+import { puzzleLevel } from "@/lib/levels/levels";
+import { TOPSY_LOSS_RING_MS, TOPSY_WIN_FLARE_MS, restSquare, topsyFit, topsyFrame, type Topsy3dFrame } from "@/lib/three/games/topsy3dLayout";
 import {
   TOPSY_HOME,
   TOPSY_SIZE,
@@ -88,6 +93,8 @@ export interface TopsyBoardProps {
 
 /** Stage 12 F3: the finale waits for the last ball's roll, at most this long (ms). */
 export const TOPSY_FINALE_WAIT_MS = 320;
+/** The finale's whole length (ms): the gold rings and pockets are done by ~0.95 s (topsy.css). */
+export const TOPSY_FINALE_MS = 950;
 
 /** Roll time per square: every ball rolls at the same constant speed, so balls in a line keep their spacing. */
 const ROLL_MS_PER_CELL = 45;
@@ -408,6 +415,23 @@ const TOPSY_HEAD_PX = 32;
 const BOARD_HOLD_MS = 900;
 const BOARD_HOLD_REDUCED_MS = 500;
 
+/**
+ * The live board's square (the Pattern redesign, round 4 of the gallery, 14 Dec 2026): on a phone, Normal and Expert
+ * fill the screen's width less 10 px each side and Easy is 84 % of it, centred; always within the height left under
+ * the ring row. On a computer or tablet column, the column's width (84 % on Easy).
+ */
+export function topsyBoardSize(width: number, height: number, level: string, screenW: number): number {
+  const phone = screenW > 0 && screenW - width <= 48;
+  const across = phone ? screenW : width;
+  const want = level === "easy" ? Math.round(0.84 * across) : phone ? across - 20 : across;
+  return Math.max(0, Math.floor(Math.min(want, height)));
+}
+
+/** Two ball lists that put every ball on the same square. */
+function sameBalls(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((v, i) => v === b[i]);
+}
+
 function currentBoardState(puzzle: GravityPuzzleData & { boards: TopsyBoardData[] }, replay: TopsyReplay, index: number): TopsyState {
   const result = replay.boards[index];
   return result ? result.state : topsyStart(puzzle.boards[index]!);
@@ -463,6 +487,81 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const limitHere = limits[shown] ?? 0;
   const over = replay.over;
 
+  // ---- The 3D board (the Pattern redesign, 14 Dec 2026; display only, topsyThree.tsx): what it draws is this frame,
+  // kept in step with the board shown. A roll is the same rule as the 2D board's (squares × ROLL_MS_PER_CELL, linear).
+  const frame3d = useRef<Topsy3dFrame>(topsyFrame(shown, board, state.balls));
+  const three = useTopsyThree(true, frame3d);
+  useLayoutEffect(() => {
+    const f = frame3d.current;
+    const now = performance.now();
+    if (f.key !== shown || f.board !== board) {
+      frame3d.current = { ...topsyFrame(shown, board, state.balls), finish: f.finish };
+    } else if (!sameBalls(f.balls, state.balls)) {
+      let busy = f.busyUntil;
+      const motions = state.balls.map((cell, i) => {
+        const from = restSquare(board, f.balls, i);
+        const to = restSquare(board, state.balls, i);
+        if (from === to) return f.motions[i] ?? null;
+        const squares = Math.abs((from % TOPSY_SIZE) - (to % TOPSY_SIZE)) + Math.abs(Math.floor(from / TOPSY_SIZE) - Math.floor(to / TOPSY_SIZE));
+        const ms = Math.max(ROLL_MIN_MS, squares * ROLL_MS_PER_CELL);
+        busy = Math.max(busy, now + ms + 200);
+        return { from, to, startMs: now, ms, sinks: cell === TOPSY_HOME && f.balls[i] !== TOPSY_HOME };
+      });
+      frame3d.current = { ...f, balls: state.balls, motions, busyUntil: busy };
+    } else return;
+    three.kick();
+  }, [shown, board, state.balls]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The round's in-world finishes (the puzzle frame's useBoardFinish; gallery round 3). Win: the last balls roll and
+  // drop into their holes and the holes' rings flare; the board's ring row takes the kit's win, silent (gravity.solve
+  // has played). Loss, at the buzzer: the board settles flat and the balls left out get red rings (`gravity.missed`).
+  // The 3D board plays its own (the flare, the settle); the 2D board takes the frame's default on its box (the board
+  // lit, or dimmed under a red edge), with the ring row's win and the red rings added here as the frame marks the
+  // layout (`data-board-finish`). Both end in their finished state; reduced motion: a short fade to it.
+  const [lossShown, setLossShown] = useState(false);
+  const headRef = useRef<HTMLDivElement | null>(null);
+  const finish3d = (kind: "win" | "loss", isReduced: boolean, ms: number) => {
+    const now = performance.now();
+    frame3d.current = { ...frame3d.current, finish: { kind, startMs: now, reduced: isReduced }, busyUntil: Math.max(frame3d.current.busyUntil, now + ms) };
+    three.kick();
+  };
+  const finishWin = () => gameFx("win", headRef.current, { silent: true });
+  const finishLoss = () => {
+    stopTopsyRumble();
+    for (const t of soundTimers.current) clearTimeout(t);
+    setLossShown(true);
+    soundCue("gravity.missed");
+  };
+  useBoardFinish(
+    three.shown
+      ? {
+          win: ({ reduced: isReduced }) => {
+            finish3d("win", isReduced, TOPSY_WIN_FLARE_MS);
+            finishWin();
+            return isReduced ? BOARD_FINISH_REDUCED_MS : TOPSY_FINALE_MS;
+          },
+          loss: ({ reduced: isReduced }) => {
+            finishLoss();
+            finish3d("loss", isReduced, TOPSY_LOSS_RING_MS);
+            return isReduced ? BOARD_FINISH_REDUCED_MS : Math.max(BOARD_LOSS_MS, TOPSY_LOSS_RING_MS);
+          },
+        }
+      : {},
+  );
+  const finishRef = useRef({ win: finishWin, loss: finishLoss });
+  finishRef.current = { win: finishWin, loss: finishLoss };
+  useEffect(() => {
+    if (three.shown) return;
+    const layout = boardSpaceRef.current?.closest("[data-round-layout]");
+    if (!layout) return;
+    const watch = new MutationObserver(() => {
+      const kind = layout.getAttribute("data-board-finish");
+      if (kind === "win" || kind === "loss") finishRef.current[kind]();
+    });
+    watch.observe(layout, { attributes: true, attributeFilter: ["data-board-finish"] });
+    return () => watch.disconnect();
+  }, [three.shown]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Sounds (the Pattern overhaul, 15 Nov 2026): every sound of a tilt is timed from the press, on the board's own roll
   // (topsyTiltSounds): the rumble while balls move, a click as each stops, a pip as each drops home (a combo for two or
   // more), the board-cleared sound, the closing clunk when the board runs out of tilts. Stars (older stamps) tick here.
@@ -512,6 +611,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     return true;
   });
 
+  // The 3D board's tip toward a tilt (display only): held while the balls roll, a nod for a tilt that moves nothing.
+  const tip3d = (dir: GravityDir, rollMs: number, small: boolean) => {
+    const now = performance.now();
+    frame3d.current = { ...frame3d.current, tip: { dir, startMs: now, rollMs, small }, busyUntil: Math.max(frame3d.current.busyUntil, now + Math.max(rollMs, 90) + 220) };
+    three.kick();
+  };
+
   const press = (dir: GravityDir) => {
     if (blocked) return;
     const index = replay.current;
@@ -520,6 +626,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     const out = topsyTilt(playing, new Set(playing.walls), currentBoardState(data, replay, index), dir);
     const tray = boardSpaceRef.current?.querySelector("[data-topsy-tilt]");
     // A tilt that moves nothing: a small lean and nothing else (no sound, no draft; the server never counted it).
+    // The 3D board nods the same way (display only).
+    tip3d(dir, out.moved ? Math.max(0, ...out.paths.filter((path) => path.length > 1).map(rollTimeMs)) : 0, !out.moved);
     if (!out.moved) {
       leanTopsyTray(tray, dir, { small: true });
       return;
@@ -542,18 +650,39 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     setTilts(next);
   };
 
+  // A swipe anywhere on the board (Joe, 14 Dec 2026) sends exactly the tilt its arrow sends: the same press.
+  const swipe = useSwipe((dir) => press(dir), { disabled: blocked });
+
   const starsHere = board.stars.filter((_, i) => state.starMask & (1 << i)).length;
   const noStars = usesParMoves(data);
   const tiltText = limitHere ? `${tiltsHere} / ${limitHere}` : `${tiltsHere}`;
   const outOfTilts = Boolean(boardResult?.outOfTilts);
   const par = shownPar(data);
   const boardPar = topsyBoardPar(data, shown);
+  // One big figure (the puzzle frame; gallery round 4): moves against par, tilts counting as moves. The board's own
+  // tilts against its par where the stamp has one (gravityRev 8), else the round's; the pills it repeats then hide.
+  const figurePar = boardPar ?? par;
+  const figureMoves = boardPar !== null ? tiltsHere : replay.tilts;
+  const figureShown = useFrameFigure(
+    figurePar !== null ? { value: figureMoves, label: "Moves", of: figurePar, unit: "par", ...(figureMoves > figurePar ? { tone: "warn" as const } : {}) } : null,
+  );
+  const level = puzzleLevel(data);
+  const boardSize = boardSpace
+    ? topsyBoardSize(boardSpace.width, boardSpace.height - TOPSY_HEAD_PX, level, typeof document !== "undefined" ? document.documentElement.clientWidth : 0)
+    : 0;
 
   return (
     <div data-stage-column="2" data-polish="gravity" data-topsy="" className="flex min-h-0 flex-1 flex-col gap-2">
-      <div ref={boardSpaceRef} data-game-arena="board" className="topsy-arena flex min-h-0 flex-1 flex-col items-center justify-center">
+      <div
+        ref={boardSpaceRef}
+        data-game-arena="board"
+        data-topsy-swipe=""
+        className="topsy-arena flex min-h-0 flex-1 flex-col items-center justify-center"
+        style={{ touchAction: "none" }}
+        {...swipe}
+      >
         {/* The ring row sits just above the board (its 24 px row + 8 px gap come off the board's square). */}
-        <div className="topsy-head" data-topsy-head="">
+        <div ref={headRef} className="topsy-head" data-topsy-head="">
           <TopsyRings state={state} />
           {inFrame ? null : (
             <span className="topsy-head-count">
@@ -562,15 +691,25 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
           )}
         </div>
         {boardSpace ? (
-          <TopsyBoardView
-            key={shown}
-            board={board}
-            state={state}
-            live
-            cleared={solving || Boolean(boardResult?.cleared)}
-            finale={solving}
-            size={Math.max(0, Math.floor(Math.min(boardSpace.width, boardSpace.height - TOPSY_HEAD_PX)))}
-          />
+          <div
+            className="topsy-board-box"
+            data-topsy-box=""
+            data-topsy-3d={three.shown ? "" : undefined}
+            style={{ width: boardSize, height: three.shown ? topsyFit(boardSize).height : boardSize, ["--topsy-3d-h" as string]: `${three.canvas ? topsyFit(boardSize).height : 0}px` }}
+          >
+            <TopsyBoardView
+              key={shown}
+              board={board}
+              state={state}
+              live
+              cleared={solving || Boolean(boardResult?.cleared)}
+              finale={solving}
+              missed={lossShown}
+              size={boardSize}
+            />
+            {/* The 3D board (topsyThree.tsx): a transparent canvas over the board's box, taking no touches. */}
+            {three.canvas ? <canvas ref={three.canvas} className="topsy-3d-canvas" data-topsy-3d-canvas="" aria-hidden="true" /> : null}
+          </div>
         ) : null}
         {outOfTilts ? <OutOfTiltsBanner /> : null}
       </div>
@@ -582,13 +721,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
         items={boardPar !== null
           ? [
               // gravityRev 8 (the Pattern overhaul): the board's own tilts (undone ones given back) against its par.
-              ...parPills("Tilts", tiltsHere, boardPar),
+              ...(figureShown ? [] : parPills("Tilts", tiltsHere, boardPar)),
               { id: "home", label: "Home", value: `${replay.home} / ${totalBalls}` },
               limitHere ? { id: "left", label: "Left", value: Math.max(0, limitHere - tiltsHere), limit: limitHere, ...(limitHere - tiltsHere <= 3 ? { tone: "warn" as const } : {}) } : null,
             ]
           : par !== null
           ? [
-              ...parPills("Tilts", replay.tilts, par),
+              ...(figureShown ? [] : parPills("Tilts", replay.tilts, par)),
               { id: "home", label: "Home", value: `${replay.home} / ${totalBalls}` },
               limitHere ? { id: "left", label: "Left", value: Math.max(0, limitHere - tiltsHere), limit: limitHere, ...(limitHere - tiltsHere <= 5 ? { tone: "warn" as const } : {}) } : null,
             ]

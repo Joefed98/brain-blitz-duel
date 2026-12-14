@@ -62,6 +62,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 
 ## Topsy-Turvy (`gravity`)
 
+A swipe on the board (the Pattern redesign, 14 Dec 2026) is the same tilt as its arrow and plays the same sounds.
+
 | Cue | Trigger | Length |
 |---|---|---|
 | `gravity.tilt` | A tilt that moves a ball: the balls' rolling rumble, looped for exactly as long as any ball moves (since the Pattern overhaul, 15 Nov 2026; `arc_marble_roll.mp3` until its own file). A tilt that moves nothing is silent (a small lean only) | the roll (45 ms a square) |
@@ -71,6 +73,7 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `gravity.boardClear` | A board cleared, short of the round's solve: the next board comes (since 15 Nov 2026, in place of the generic `correct`; `ui.counterLock.mp3` until its own file) | 486 ms |
 | `gravity.outOfTilts` | The tilt that used the board's last one: a closing clunk (since 15 Nov 2026, silent before; `checkout.thud.mp3` until its own file) | 606 ms |
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another | ~1,150 ms |
+| `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) | ~600 ms |
 
 ## Gradient (`tiles`)
 

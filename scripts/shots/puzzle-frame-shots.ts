@@ -9,6 +9,12 @@
  * Frames are <out>/<game>-<level>-<w>x<h>-<tag>.png and <game>-win-<w>x<h>-<tag>.png, <game>-loss-390x844-<tag>.png. A game in
  * NEAR_SOLVERS is played to one move short of its solution before its win is fired, with a mid-way frame
  * <game>-win-mid-<w>x<h>-<tag>.png. A tool, not a check.
+ *
+ * Options (the Pattern redesign, 14 Dec 2026; off by default, so the frames are as before without them):
+ *   --3d             turns on the 3D view of the named games (the engine's `window.__DUELZ_3D__`, full tier), for Topsy-Turvy's board;
+ *   --play-route     before a finish, plays the deal's first stored board route (`boardSolutions[0]`) on the arrow pad:
+ *                    all of it before the win, all but its last tilt before the loss, so the finish has its own board;
+ *   --finishes-only  draws only the win and loss frames.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -24,6 +30,9 @@ const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slic
 const OUT = opt("out") ?? ".shots/puzzle-frame";
 const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
+const THREE_D = args.includes("--3d");
+const PLAY_ROUTE = args.includes("--play-route");
+const FINISHES_ONLY = args.includes("--finishes-only") || args.includes("--finishes");
 /** Word, Number, Speed, Attention, Pattern, Logic. */
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
 /** `--finishes`: only the win and loss frames (a busy machine's retry). */
@@ -99,10 +108,11 @@ const PLAY_BEFORE_FINISH: Record<string, (page: Page, kind: "win" | "loss", deal
   },
 };
 
-async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown>; priv: unknown; puzzle: Record<string, unknown> }> {
+async function open(game: string, level: string, w: number, h: number): Promise<{ page: Page; close: () => Promise<void>; full: Record<string, unknown>; priv: unknown; puzzle: Record<string, unknown>; route: string }> {
   const full = dealFor(game, level) as unknown as Record<string, unknown>;
   const split = splitPuzzle(full as never);
   const pub = split.pub;
+  const route = ((full as unknown as { boardSolutions?: string[] }).boardSolutions ?? [])[0] ?? "";
   const { context, page } = await openThemeScreen(
     browser,
     server.origin,
@@ -113,13 +123,17 @@ async function open(game: string, level: string, w: number, h: number): Promise<
       plain: true,
       go: async (p) => {
         await p.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
-        await p.locator("[data-game-stage]").waitFor({ timeout: 30_000 });
+        await p.locator("[data-game-stage]").waitFor({ timeout: THREE_D ? 90_000 : 30_000 });
         await p.locator("[data-game-tray][data-placed]").waitFor({ state: "attached", timeout: 30_000 }).catch(() => undefined);
+        // --3d: the 3D view loads three.js with the game; wait for it to draw (60 s at most).
+        if (THREE_D) await p.locator("[data-topsy-3d], [data-three-view][style*='visible']").first().waitFor({ state: "attached", timeout: 60_000 }).catch(() => undefined);
         await p.waitForTimeout(1800);
       },
     },
     { name: `${w}x${h}`, w, h, scale: 2 },
     async (ctx) => {
+      // The full tier (what a phone's GPU draws), as capture.ts --3d asks for it on software GL (dev builds only).
+      if (THREE_D) await ctx.addInitScript((ids) => Object.assign(window, { __DUELZ_3D__: ids, __DUELZ_3D_FULL__: true }), named);
       await ctx.addInitScript(
         ([g, p]) => {
           let held: { puzzles?: Record<string, unknown> } | undefined;
@@ -136,7 +150,7 @@ async function open(game: string, level: string, w: number, h: number): Promise<
       );
     },
   );
-  return { page, close: () => context.close(), full, priv: split.priv, puzzle: full };
+  return { page, close: () => context.close(), full, priv: split.priv, puzzle: full, route };
 }
 
 /**
@@ -166,8 +180,6 @@ async function setUpFinish(game: string, kind: "win" | "loss", page: Page, full:
   await page.waitForTimeout(400);
 }
 
-/** `--finishes` draws only the win and loss frames (the levels are skipped). */
-const FINISHES_ONLY = args.includes("--finishes");
 
 /**
  * Games whose own win runs through the board they show (the water through Pipeline's network): the tool plays the deal
@@ -219,7 +231,15 @@ for (const game of GAMES) {
     ["loss", 900, 390, 844],
   ] as const) {
     try {
-      const { page, close, full, priv, puzzle } = await open(game, "normal", w, h);
+      const { page, close, full, priv, puzzle, route } = await open(game, "normal", w, h);
+      if (PLAY_ROUTE && route) {
+        const dirs = (kind === "win" ? route : route.slice(0, -1)).split("");
+        const names: Record<string, string> = { U: "Up", D: "Down", L: "Left", R: "Right" };
+        for (const d of dirs) {
+          await page.getByRole("button", { name: names[d] ?? d, exact: true }).first().click({ timeout: 10_000 });
+          await page.waitForTimeout(650);
+        }
+      }
       const near = kind === "win" ? NEAR_SOLVERS[game] : undefined;
       if (near) {
         await near(page, puzzle);

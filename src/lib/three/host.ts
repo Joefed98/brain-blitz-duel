@@ -71,16 +71,18 @@ function probeSoftware(): boolean {
  * A host on `canvas`, or null when WebGL won't start. `onLost` fires once if the context is lost. The full tier (a
  * GPU, or a capture that asks for it) draws antialiased with soft (PCF, blurred by each light's radius) shadows; the light tier (software GL) neither.
  */
-export function createHost(canvas: HTMLCanvasElement, onLost: () => void): ThreeHost | null {
+export function createHost(canvas: HTMLCanvasElement, onLost: () => void, opts: { alpha?: boolean } = {}): ThreeHost | null {
   // Screenshots (dev builds only) may ask for the full tier on software GL, to show what a phone's GPU draws.
   const fullAsked = import.meta.env.DEV && typeof window !== "undefined" && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ === true;
   const software = !fullAsked && probeSoftware();
   let renderer: WebGLRenderer;
   try {
-    renderer = new WebGLRenderer({ canvas, antialias: !software, alpha: false, stencil: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
+    renderer = new WebGLRenderer({ canvas, antialias: !software, alpha: opts.alpha ?? false, stencil: true, powerPreference: "high-performance", preserveDrawingBuffer: false });
   } catch {
     return null;
   }
+  // A view laid over a page (Topsy-Turvy's board, a DOM puzzle) clears to transparent, so the page shows round it.
+  if (opts.alpha) renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = PCFShadowMap;
   renderer.outputColorSpace = SRGBColorSpace;

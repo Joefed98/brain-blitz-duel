@@ -719,6 +719,8 @@ const ENTRIES = {
   "gravity.combo": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/gravity.combo.mp3" },
   "gravity.boardClear": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.counterLock.mp3", volume: 0.79 },
   "gravity.outOfTilts": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/gravity.outOfTilts.mp3", volume: 0.8 },
+  // The Pattern redesign (14 Dec 2026): the buzzer's in-world loss, the balls left out ringed red (the out-of-tilts recording until its own file).
+  "gravity.missed": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/gravity.outOfTilts.mp3", volume: 0.6 },
   // ---- topsy:end
   "gravity.lock": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3" },
   "gravity.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/gravity.solve.mp3" },
