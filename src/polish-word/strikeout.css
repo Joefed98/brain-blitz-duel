@@ -33,3 +33,10 @@
 [data-word-reveal="strikeout"] .so-tile.so-tile.so-tile[data-so-look="missed"] { background-image: url(/word-art/tile-dim.webp) !important; color: color-mix(in srgb, var(--jz-red) 80%, var(--jz-navy)) !important; }
 [data-word-reveal="strikeout"] [aria-label$=" strikes"] > span { border: 0 !important; background: url(/word-art/pip-gold.webp) center / 100% 100% no-repeat !important; color: transparent !important; }
 [data-word-reveal="strikeout"] [aria-label$=" strikes"] > span.bg-destructive { background-image: url(/word-art/pip-red.webp) !important; color: var(--jz-navy) !important; }
+
+/* The redesign (Joe's Word gallery, 14 Dec 2026; strikeoutRev 8): the five words stacked, filling and centred between
+   the header and the keyboard: solved words gold, the word you are on a little larger (taller and 12 % wider), the
+   words still to come a step darker with their first letters. Display only. */
+[data-word-polish="strikeout"] [data-so-stack] { gap: min(12px, 1.6cqh); }
+[data-word-polish="strikeout"] [data-so-row-state="ahead"] { filter: brightness(0.72) saturate(0.85); }
+[data-word-polish="strikeout"] [data-so-row-state="current"] { margin-block: 2px; }

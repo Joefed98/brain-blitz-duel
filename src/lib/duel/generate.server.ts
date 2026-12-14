@@ -24,6 +24,7 @@ import { dealPatternNov15 } from "./patternNov15";
 import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
+import { dealWordRedesign } from "./wordRedesign.server";
 import { dealAttentionOverhaul } from "./attentionOverhaul";
 import { dealSpeedOverhaul } from "./speedOverhaul";
 import { dealPyramidPartial } from "./pyramidPartial";
@@ -237,6 +238,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.
   { name: "wordStar", deal: dealWordStar },
+  // The Word redesign (14 Dec 2026, wordRedesign.ts): Joe's Word galleries; Strikeout strikeoutRev 8 (first letters).
+  { name: "wordRedesign", deal: dealWordRedesign },
 ];
 
 /**
