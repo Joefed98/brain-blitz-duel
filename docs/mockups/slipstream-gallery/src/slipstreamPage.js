@@ -1,13 +1,13 @@
-// Slipstream pages: slipstream.html?s=play|swoop|cover|miss|sprintA|sprintB|fade|win|loss|reveal.
+// Slipstream pages: slipstream.html?s=play|swoop|cover|miss|sprintA|sprintB|win|loss|reveal. No buttons: every control
+// is a gesture, and each gesture's small hint shows the first time only.
 //   play     the chase camera behind your bike in the pack, riding in #3's slipstream (the draft lit cyan)
 //   swoop    SWOOP OFF THE BANKING: in the bend a swipe UP climbs the banking; ride high; as you leave the bend a
 //            swipe DOWN dives for a burst. The gold chevrons on the banking light while the dive is perfect
-//   cover    COVER THE ATTACK: #4 kicks in the outside lane; a gold window closes behind his wheel; a tap on SWING OUT
-//            inside it puts you on his wheel, in his slipstream
+//   cover    COVER THE ATTACK: #4 kicks in the outside lane; a gold window closes behind his wheel; a sideways swipe
+//            inside it (right here: his side) swings you onto his wheel, in his slipstream
 //   miss     the same attack, the window closes untouched: GONE, he rides clear
-//   sprintA  sprint (a), today's: hold SPRINT, energy drains, speed rises
-//   sprintB  sprint (b), the red line: holding heats the legs (the gauge); release in the gold for a clean burst
-//   fade     sprint (b) held into the red: the legs go, you fade and a rival comes back past
+//   sprintA  sprint (a): press and hold anywhere in the lower half, energy drains, speed rises; let go to stop
+//   sprintB  sprint (b): fast alternate taps (left, right); the tap rate sets the speed, energy drains
 //   win      first over the line: arms up, the hanging board 1ST, the roof lights gold, confetti, RUN BANKED
 //   loss     fourth over the line: the winner's arms up ahead, you sit up head down, the board 4TH, RUN BANKED
 //   reveal   the answer reveal: a picture of the race (the oval from above, your line cyan where you drafted, gold where
@@ -71,6 +71,18 @@ function fingerLayer(hud) {
   };
 }
 
+// sprint B's taps: left, right, left... the gap closing from 0.32 s to 0.14 s, stopping at 2.5 s
+const TAPS = (() => {
+  const out = [];
+  let t = 0.45;
+  for (let i = 0; t < 2.5; i++) {
+    out.push({ t, side: i % 2 });
+    t += lerp(0.32, 0.14, ease(t, 0.45, 1.4));
+  }
+  return out;
+})();
+const tapRate = (t) => ease(t, 0.45, 1.4) * (1 - ease(t, 2.5, 2.9)); // 0..1, about 3 to 7 taps a second
+
 // distance along the track from a speed curve v(t), integrated once on a fine table
 function distance(v, tMax = 8) {
   const dt = 1 / 240;
@@ -123,21 +135,20 @@ function racePlan(state) {
       v: (t) => (cover ? lerp(C, v4(t), ease(t, 1.15, 1.8)) : C),
     };
     P.rivals = [rv(flat(y0 + 9.5), IN), rv(flat(y0 + 6.6), IN), rv(flat(y0 + 2.5), IN), rv(s4, OUT, (t) => (t > 0.7 && t < 2.6 ? "sprint" : "race")), rv(flat(y0 - 26), IN)];
-  } else if (state === "sprintA" || state === "sprintB" || state === "fade") {
+  } else if (state === "sprintA" || state === "sprintB") {
     const y0 = 2 * LS + BEND + 34; // in bend 2, 41 m before the line
     let vY;
-    if (state === "sprintA") vY = (t) => 16 + 4.2 * ease(t, 0.4, 1.5);
-    else if (state === "sprintB") vY = (t) => 16 + 2.4 * ease(t, 0.4, 1.5) + 4.6 * ease(t, 1.55, 1.75) * (1 - 0.4 * ease(t, 2.1, 3.2));
-    else vY = (t) => 16 + 2.6 * ease(t, 0.4, 1.6) - 5.2 * ease(t, 1.95, 2.7);
+    if (state === "sprintA") vY = (t) => 16 + 4.2 * ease(t, 0.4, 1.5) * (1 - 0.6 * ease(t, 2.2, 2.9)); // let go at 2.2 s
+    else vY = (t) => 16 + 4.4 * tapRate(t);
     const yS = distance(vY);
-    P.you = { s: (t) => y0 + yS(t), e: () => IN, mode: (t) => (state === "fade" && t > 2.2 ? "up" : t > 0.4 ? "sprint" : "race"), v: vY, modeK: (t) => (state === "fade" && t > 2.2 ? 0.35 : 1) };
+    P.you = { s: (t) => y0 + yS(t), e: () => IN, mode: (t) => (t > 0.4 && t < (state === "sprintA" ? 2.4 : 2.7) ? "sprint" : "race"), v: vY };
     const s1 = distance((t) => 16 + 1.8 * ease(t, 0.2, 1.0));
     const s2 = distance((t) => 16 + 1.2 * ease(t, 0.2, 1.0));
     P.rivals = [
       rv((t) => y0 + 3.2 + s1(t), (t) => lerp(IN, OUT, ease(t, 0.3, 0.9)), () => "sprint"),
       rv((t) => y0 + 6.4 + s2(t), IN, () => "sprint"),
-      // behind the camera, so no rider sits between it and you; in the fade one comes by high on the outside
-      state === "fade" ? rv(flat(y0 - 23, 18.6), OUT + 1.2, () => "sprint") : rv(flat(y0 - 30, 16.2), IN, () => "sprint"),
+      // behind the camera, so no rider sits between it and you
+      rv(flat(y0 - 30, 16.2), IN, () => "sprint"),
       rv(flat(y0 - 34, 15.8), OUT),
       rv(flat(y0 + 9, 16.6), IN, () => "sprint"),
     ];
@@ -265,7 +276,7 @@ export function slipstreamPage({ state = "play" } = {}) {
   const confR = rng(5);
   const confSeed = Array.from({ length: 220 }, () => [confR() * 2 - 1, confR() * 2 - 1, confR(), confR()]);
 
-  const score = { play: 38, swoop: 52, cover: 61, miss: 47, sprintA: 118, sprintB: 126, fade: 104, win: 192, loss: 121, reveal: 192 }[state] ?? 38;
+  const score = { play: 38, swoop: 52, cover: 61, miss: 47, sprintA: 118, sprintB: 124, win: 192, loss: 121, reveal: 192 }[state] ?? 38;
   const frame = reveal ? null : gameFrame({ name: "Slipstream", icon: "flag", timer: 40, total: 75, score });
   const hud = hudLayer();
   const strip = reveal ? null : document.createElement("div");
@@ -289,19 +300,18 @@ export function slipstreamPage({ state = "play" } = {}) {
     i.style.width = `${clamp(en, 0, 1) * 100}%`;
     i.classList.toggle("low", en < 0.2);
   };
-  const btnL = reveal ? null : chip("SWING OUT", "ss-btn l");
-  const btnR = reveal ? null : chip("SPRINT", "ss-btn r");
-  for (const b of [btnL, btnR]) if (b) b.classList.remove("chip");
-  const heat = state === "sprintB" || state === "fade" ? document.createElement("div") : null;
-  let heatLab = null;
-  if (heat) {
-    heat.className = "ss-heat";
-    heat.innerHTML = "<b></b>";
-    hud.appendChild(heat);
-    heatLab = document.createElement("div");
-    heatLab.className = "ss-heat-l";
-    heatLab.textContent = "LEGS";
-    hud.appendChild(heatLab);
+  // no buttons: sprint A's first-time hint outlines the lower half; sprint B shows its tap rate as five pips
+  const zone = state === "sprintA" ? document.createElement("div") : null;
+  if (zone) {
+    zone.className = "ss-zone";
+    zone.textContent = "HOLD ANYWHERE HERE";
+    hud.appendChild(zone);
+  }
+  const cad = state === "sprintB" ? document.createElement("div") : null;
+  if (cad) {
+    cad.className = "ss-cad";
+    cad.innerHTML = "TAP RATE <i></i><i></i><i></i><i></i><i></i>";
+    hud.appendChild(cad);
   }
   const coverEl = state === "cover" || state === "miss" ? document.createElement("div") : null;
   if (coverEl) {
@@ -321,6 +331,7 @@ export function slipstreamPage({ state = "play" } = {}) {
     show(juice, k > 0.01, k);
   };
   const finger = reveal ? null : fingerLayer(hud);
+  const finger2 = state === "sprintB" ? fingerLayer(hud) : null; // sprint B's second thumb
   const hint = reveal ? null : chip("", "hint", "left:50%;top:62px;transform:translateX(-50%);font-size:12px");
   const banked = reveal ? null : runBanked(score, state === "loss" ? "4th of 6 · 2 rivals beaten" : "1st of 6 · 5 rivals beaten");
 
@@ -368,7 +379,7 @@ export function slipstreamPage({ state = "play" } = {}) {
   // the scoreboard and the roof's lights by state
   if (state === "play" || state === "swoop") hall.setBoard([["LAP 2 / 3", 70], ["1  2  3  YOU", 34, "#b5c6dd"]]);
   else if (state === "cover" || state === "miss") hall.setBoard([["LAP 2 / 3", 70], ["#4 ATTACKS", 40, "#ffd36a"]]);
-  else if (state.startsWith("sprint") || state === "fade") hall.setBoard([["BELL LAP", 70, "#ffd36a"], ["200 M", 40, "#b5c6dd"]]);
+  else if (state.startsWith("sprint")) hall.setBoard([["BELL LAP", 70, "#ffd36a"], ["200 M", 40, "#b5c6dd"]]);
   else if (state === "win") hall.setBoard([["1ST", 120, "#ffd36a"], ["YOU", 48]], "#ffd36a");
   else if (state === "loss") hall.setBoard([["4TH", 120, "#8fb0ff"], ["1 RED · 2 BLUE · 3 GREEN", 30, "#b5c6dd"]], "#2f6bff");
 
@@ -412,9 +423,9 @@ export function slipstreamPage({ state = "play" } = {}) {
 
     // ---------------------------------------------------- the camera: behind your bike, a third of the banking's roll
     // further back on taller phones and in the sprints (the bike rocks): you stay 8-10 % of the screen wide
-    const sprinting = state.startsWith("sprint") || state === "fade";
+    const sprinting = state.startsWith("sprint");
     const bankK = clamp((frameAt(sY, eY).bank - 0.227) / 0.506, 0, 1) * clamp(eY / 4, 0.4, 1); // banked and high: he reads wider
-    let back = +(Q.get("back") || (state === "fade" ? 17.5 : sprinting ? 20 : 12.5) * (1 + 0.2 * bankK) * Math.sqrt(0.61 / Math.max(0.3, camera.aspect)));
+    let back = +(Q.get("back") || (sprinting ? 20 : 12.5) * (1 + 0.2 * bankK) * Math.sqrt(0.61 / Math.max(0.3, camera.aspect)));
     let up = +(Q.get("up") || 3.0);
     let lookAhead = 22;
     const eCam = lerp(IN, eY, 0.95);
@@ -439,8 +450,7 @@ export function slipstreamPage({ state = "play" } = {}) {
     }
     let fov = 58;
     if (state === "swoop") fov += 6 * ease(t, 3.95, 4.2) * (1 - ease(t, 4.8, 5.8));
-    if (state === "sprintB") fov += 6 * ease(t, 1.55, 1.8) * (1 - ease(t, 2.4, 3.2));
-    if (state.startsWith("sprint") || state === "fade") fov += 3 * ease(t, 0.4, 1.2);
+    if (state.startsWith("sprint")) fov += 3 * ease(t, 0.4, 1.2);
     camera.fov = camera.aspect < 0.5 ? fov + 4 : fov;
     const roll = frameAt(sY - back, eCam).normal;
     camera.up.copy(Y.clone().lerp(roll, 1 / 3).normalize());
@@ -486,8 +496,7 @@ export function slipstreamPage({ state = "play" } = {}) {
     finger && finger.set({ on: false });
     show(hint, false);
     if (banked) show(banked, false);
-    if (btnL) btnL.className = "ss-btn l";
-    if (btnR) btnR.className = "ss-btn r";
+    finger2 && finger2.set({ on: false });
     if (coverEl) show(coverEl, false);
     winRing.visible = false;
     const head = toScreen(trackPoint(sY, eY, 1.9), camera);
@@ -546,47 +555,50 @@ export function slipstreamPage({ state = "play" } = {}) {
         coverEl.querySelector(".arc").setAttribute("stroke-dasharray", `${(left * 176).toFixed(1)} 400`);
         coverEl.querySelector("span").textContent = "SWING OUT";
         show(coverEl, true);
-        btnL.className = "ss-btn l au";
       }
       if (state === "cover") {
-        // the tap on SWING OUT inside the window
-        const bx = 14 + (W / 2 - 22) / 2, by = H - 52 - 16 - 23 + 52;
-        if (t > 0.9 && t < 1.6) finger.set({ x: bx, y: by - 52, press: t > 1.08 && t < 1.25 ? 1 : 0.3, label: t > 0.95 && t < 1.4 ? "TAP" : "" });
-        if (t > 1.15 && t < 1.4) btnL.className = "ss-btn l on";
+        // a sideways swipe inside the window: right, towards his side (left would pick a rival on the left)
+        const k = clamp((t - 1.05) / 0.12, 0, 1);
+        const fx = W * 0.38, fy = H * 0.72;
+        if (t > 0.9 && t < 1.6) finger.set({ x: fx + 110 * k, y: fy, press: t > 0.95 && t < 1.3 ? 1 : 0.3, trail: k > 0 && t < 1.4 ? [110 * k + 0.1, 0] : null, label: t > 0.95 && t < 1.45 ? "SWIPE → SWING OUT" : "" });
         if (t > 1.7 && t < 3.6) sayAt("ON HIS WHEEL", { x: head.x, y: head.y - 58 }, ease(t, 1.7, 1.9) * (1 - ease(t, 3.2, 3.6)), "cy");
         place = t > 1.6 ? "3RD" : "4TH";
       } else {
         if (t > 1.65 && t < 3.4) sayAt("GONE", { x: W / 2, y: H * 0.32 }, ease(t, 1.65, 1.8) * (1 - ease(t, 3.0, 3.4)), "bad");
         place = "4TH";
       }
-      hint.textContent = "SWING OUT BEFORE THE RING CLOSES";
+      hint.textContent = "SWIPE TO HIS SIDE BEFORE THE RING CLOSES";
       show(hint, t > 0.75 && t < 1.7, 1);
     }
 
-    if (state === "sprintA" || state === "sprintB" || state === "fade") {
+    if (state === "sprintA" || state === "sprintB") {
       lap = "3/3";
-      const hold = state === "sprintA" ? t > 0.4 : state === "sprintB" ? t > 0.4 && t < 1.55 : t > 0.4 && t < 2.6;
-      const bx = W - 14 - (W / 2 - 22) / 2, by = H - 16 - 23 - 52;
-      if (t > 0.25) finger.set({ x: bx, y: by, press: hold ? 1 : 0.3, ring: hold ? clamp((t - 0.4) / 0.4, 0, 1) : 0, label: t > 0.3 && t < 1.1 ? "HOLD" : state === "sprintB" && t > 1.5 && t < 2.0 ? "RELEASE" : "" });
-      btnR.className = "ss-btn r " + (hold ? (state === "fade" && t > 1.95 ? "bad" : "on") : state === "sprintB" && t > 1.55 && t < 2.3 ? "au" : "");
-      const drain = state === "sprintA" ? ease(t, 0.4, 2.6) : state === "sprintB" ? ease(t, 0.4, 1.55) * 0.55 : ease(t, 0.4, 2.6) * 0.8;
-      en = 0.46 - 0.4 * drain;
       const passed = rs.filter((r) => r.s < sY - 0.6).length;
-      const ahead = 5 - passed;
-      place = ["1ST", "2ND", "3RD", "4TH", "5TH", "6TH"][clamp(ahead, 0, 5)];
-      if (heat) {
-        // the legs: heat climbs while held, cools once let go; gold 66-86 %, red above
-        const hv = state === "sprintB" ? (t < 1.55 ? ease(t, 0.4, 1.6) * 0.8 : 0.78 * (1 - ease(t, 1.55, 2.6))) : Math.min(1, ease(t, 0.4, 2.3) * 1.04);
-        heat.querySelector("b").style.top = `${(1 - hv) * 100}%`;
-        show(heatLab, true);
-        if (state === "sprintB" && t > 1.6 && t < 2.9) sayAt("CLEAN BURST", { x: head.x, y: head.y - 60 }, ease(t, 1.6, 1.75) * (1 - ease(t, 2.5, 2.9)), "au");
-        if (state === "fade" && t > 1.95 && t < 3.4) sayAt("LEGS GONE · FADE", { x: W / 2, y: head.y - 60 }, ease(t, 1.95, 2.1) * (1 - ease(t, 3.0, 3.4)), "bad");
-        hint.textContent = state === "sprintB" && t < 1.6 ? "LET GO IN THE GOLD" : state === "fade" ? "HELD INTO THE RED" : "LET GO IN THE GOLD";
-        show(hint, t > 0.5 && t < 2.6, 1);
+      place = ["1ST", "2ND", "3RD", "4TH", "5TH", "6TH"][clamp(5 - passed, 0, 5)];
+      if (state === "sprintA") {
+        // press and hold anywhere in the lower half; let go to stop. The zone is the first-time hint only
+        const hold = t > 0.4 && t < 2.2;
+        if (t > 0.25) finger.set({ x: W * 0.36, y: H * 0.8, press: hold ? 1 : 0.3, ring: hold ? clamp((t - 0.4) / 0.4, 0, 1) : 0, label: t > 1.1 && t < 1.7 ? "HOLD" : t > 2.15 && t < 2.7 ? "LET GO · STOP" : "" });
+        show(zone, t < 1.1, 1 - ease(t, 0.7, 1.1));
+        en = 0.46 - 0.36 * ease(t, 0.4, 2.2);
+        if (t > 0.6 && t < 2.3) sayAt("SPRINT", { x: head.x, y: head.y - 58 }, ease(t, 0.6, 0.75) * (1 - ease(t, 2.0, 2.3)), "au");
+        hint.textContent = "HOLD BELOW TO SPRINT · ENERGY DRAINS";
+        show(hint, t < 1.1, 1 - ease(t, 0.8, 1.1));
       } else {
-        if (t > 0.6 && t < 2.4) sayAt("SPRINT", { x: head.x, y: head.y - 58 }, ease(t, 0.6, 0.75) * (1 - ease(t, 2.0, 2.4)), "au");
-        hint.textContent = "HOLD TO SPRINT · ENERGY DRAINS";
-        show(hint, t > 0.4 && t < 2.6, 1);
+        // alternate taps, left thumb and right thumb: the faster the taps, the faster you go; energy drains with the rate
+        const last = (side) => TAPS.filter((p) => p.side === side && p.t <= t).pop();
+        for (const [f, side, x] of [[finger, 0, W * 0.27], [finger2, 1, W * 0.73]]) {
+          const p = last(side);
+          const age = p ? t - p.t : 9;
+          if (t > 0.3 && t < 2.9) f.set({ x, y: H * 0.78, press: age < 0.08 ? 1 : 0.25, ring: age < 0.12 ? 1 - age / 0.12 : 0, label: t > 0.35 && t < 1.2 ? (side ? "RIGHT" : "LEFT") : "" });
+        }
+        const r = tapRate(t);
+        cad.querySelectorAll("i").forEach((el, i) => el.classList.toggle("on", r > i / 5 + 0.05));
+        show(cad, t > 0.35 && t < 2.9);
+        en = 0.46 - 0.34 * ease(t, 0.45, 2.6) * (0.4 + 0.6 * r);
+        if (t > 0.9 && t < 2.6) sayAt(r > 0.85 ? "FULL GAS" : "SPIN IT UP", { x: head.x, y: head.y - 58 }, ease(t, 0.9, 1.05) * (1 - ease(t, 2.3, 2.6)), r > 0.85 ? "au" : "cy");
+        hint.textContent = "TAP LEFT, RIGHT, FAST · ENERGY DRAINS";
+        show(hint, t < 1.2, 1 - ease(t, 0.9, 1.2));
       }
     }
 
@@ -606,7 +618,7 @@ export function slipstreamPage({ state = "play" } = {}) {
     }
     setHud(place, lap, kmh, en);
     frame && frame.setScore(score);
-    frame && frame.setTime(state === "win" || state === "loss" ? 0 : state.startsWith("sprint") || state === "fade" ? 12 - t : 40 - t);
+    frame && frame.setTime(state === "win" || state === "loss" ? 0 : state.startsWith("sprint") ? 12 - t : 40 - t);
 
     renderer.render(scene, camera);
   });

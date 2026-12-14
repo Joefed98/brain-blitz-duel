@@ -5,6 +5,12 @@ One gallery round for Slipstream, on the same rules as the Sports redesign galle
 untouched, no stamp is dealt, and this branch is never merged. The game itself is on its own first-half branch
 (draft PR #709). None of the mechanics below are built until Joe has picked from this gallery.
 
+**Round 2 (Joe, 14 Dec 02:55):** the swoop and the finishes are signed off. There are no buttons now: SWING OUT and
+SPRINT are gone and every control is a gesture. Covering an attack is a sideways swipe inside the window, and the
+sprint is mocked up two ways side by side (A: press and hold anywhere in the lower half; B: fast alternate taps). The
+red-line sprint, its legs gauge and the fade are dropped. A slim energy bar stays, and a small gesture hint shows the
+first time only.
+
 `slipstream.html?s=<state>` is one phone screen per state (`&t=<seconds>` freezes it). It uses three.js 0.170 and the
 shared kit (`src/kit.js`, the Sports gallery's), bundled and inlined into the page by `src/build.mjs`; the font comes
 from `assets/`. Nothing loads from the network. The velodrome is today's geometry (`src/lib/arcade/slipstreamView.ts`:
@@ -28,24 +34,23 @@ the mockup's still and strip beside it, 390×844 first, then 375×667. The sprin
   | Cover (1.1 s) | 9.2 % | 9.5 % |
   | Missed cover (1.4 s) | 9.1 % | 9.4 % |
   | Sprint A (1.3 s) | 9.6 % | 10.4 % |
-  | Sprint B (1.45 s) | 8.6 % | 9.4 % |
-  | Fade (2.1 s) | 8.3 % | 9.0 % |
+  | Sprint B (1.8 s) | 9.7 % | 10.4 % |
   | Win (2.6 s) | 8.6 % | 9.8 % |
   | Loss (2.2 s) | 8.8 % | 9.9 % |
 
-  Sprint A at 390×844 is 0.4 points over the band. In the strips a few frames sit outside it: the swoop's first frame
+  Sprint A and Sprint B at 390×844 are 0.4 points over the band (the sprint camera is the same for both). In the strips a few frames sit outside it: the swoop's first frame
   (0.3 s, high on the banking) 10.4 % / 11.1 %, the win's 1.0 s frame 9.7 % / 11.1 % and its last frame (3.8 s, RUN
   BANKED, arms up) 13.5 % / 15.4 %.
 
   The camera pulls back a little on the banking and in the sprints, where the bike leans or rocks and so reads wider.
 - **The world fills the screen** under the 52 px header, down to the controls and behind them. The two controls are
-  slim and see-through.
+  are gestures, so nothing covers the track but the first-time hints.
 - **A lit, layered background:** the wooden track with its lines, the fence boards, the stands' crowd (drawn seat by
   seat), the wall's lamps, the roof's light rows and team banners, and the hanging four-sided scoreboard.
 - **No big banners over play.** There are small juice words only (IN #3'S SLIPSTREAM, PERFECT SWOOP, #4 KICKS, ON HIS
-  WHEEL, CLEAN BURST), kept inside the screen.
-- **A slim HUD:** one strip of pills (place, lap, speed), a slim energy bar under it, and SWING OUT and SPRINT as slim
-  controls at the bottom (today's big buttons, slimmed down).
+  WHEEL, SPIN IT UP, FULL GAS), kept inside the screen.
+- **A slim HUD:** one strip of pills (place, lap, speed) and a slim energy bar under it. No buttons. A small gesture
+  hint (one line, with the finger drawn) shows the first time each gesture is needed, and never again.
 - **Designed in-world finishes before RUN BANKED.**
   - WIN: first over the line, arms up, the scoreboard 1ST, the roof's lights gold, confetti.
   - LOSS: fourth over the line, the winner's arms up ahead, you sit up head down, the scoreboard 4TH, the lights dim
@@ -61,11 +66,10 @@ the mockup's still and strip beside it, 390×844 first, then 375×667. The sprin
 |---|---|
 | `slipstream-1-play` | The chase camera behind your bike in the pack. You are in #3's slipstream: the cyan draft behind his wheel is lit, with air flowing back through it. |
 | `slipstream-2-swoop`, `slipstream-3-swoop-frames` (strip) | **Swoop off the banking.** In the bend, a swipe UP climbs the banking. You ride high, a little slower. Gold chevrons are painted high on the banking at the bend's exit and glow brightest at the perfect moment. A swipe DOWN as you leave the bend dives for a burst: PERFECT SWOOP, then a pass (+ SLINGSHOT). |
-| `slipstream-4-cover`, `slipstream-5-cover-frames` (strip) | **Cover the attack.** #4 kicks in the outside lane (#4 KICKS). A gold ring on the track behind his wheel closes as the window runs out, and SWING OUT lights gold. A tap inside it swings you onto his wheel: ON HIS WHEEL, in his slipstream. |
-| `slipstream-6-miss-frames` (strip) | The same attack with no tap. The ring closes (GONE) and he rides clear. |
-| `slipstream-7-sprint-a`, `slipstream-8-sprint-a-frames` (strip) | **Sprint, version A (today's):** hold SPRINT. Your energy drains, your speed rises, and you pass riders. |
-| `slipstream-9-sprint-b`, `slipstream-10-sprint-b-frames` (strip) | **Sprint, version B (the red line):** holding SPRINT builds speed and heats your legs (the LEGS gauge beside the button: blue, then the gold zone, then red). Let go in the gold for a CLEAN BURST. |
-| `slipstream-11-fade-frames` (strip) | Version B held into the red: LEGS GONE · FADE. You sit up and the riders ahead ride away. |
+| `slipstream-4-cover`, `slipstream-5-cover-frames` (strip) | **Cover the attack.** #4 kicks in the outside lane (#4 KICKS). A gold ring on the track behind his wheel closes as the window runs out. A sideways swipe inside it (right here, to his side; left or right picks the side) swings you onto his wheel: ON HIS WHEEL, in his slipstream. First time: "SWIPE TO HIS SIDE BEFORE THE RING CLOSES". |
+| `slipstream-6-miss-frames` (strip) | The same attack with no swipe. The ring closes (GONE) and he rides clear. |
+| `slipstream-7-sprint-a`, `slipstream-8-sprint-a-frames` (strip) | **Sprint A: press and hold anywhere in the lower half.** The lower half is outlined the first time (HOLD ANYWHERE HERE, "HOLD BELOW TO SPRINT · ENERGY DRAINS"). Holding: speed rises, the energy bar drains. Let go: the sprint stops. |
+| `slipstream-9-sprint-b`, `slipstream-10-sprint-b-frames` (strip) | **Sprint B: fast alternate taps.** Tap left, right, left, right anywhere; the tap rate sets the speed (TAP RATE pips), and the energy bar drains. First time: "TAP LEFT, RIGHT, FAST · ENERGY DRAINS". SPIN IT UP, then FULL GAS. |
 | `slipstream-12-win`, `slipstream-13-win-frames` (strip) | **Win.** The camera ahead of you looking back at the line, then your arms up, then RUN BANKED. |
 | `slipstream-14-loss`, `slipstream-15-loss-frames` (strip) | **Loss.** 4TH, the lights dimming, then RUN BANKED. |
 | `slipstream-16-reveal` | The reveal: the picture of the race over the parts. |
@@ -86,17 +90,21 @@ None is built. If Joe picks them:
   never react to you.
 - The window runs from the kick's tick for a per-level number of ticks. Each level's window is longer than the human
   limits' 0.4 s (24 ticks) plus the reach.
-- A SWING OUT tap inside the window puts you on his wheel in his lane, so it is the existing input with a timing rule.
+- A sideways swipe inside the window puts you on his wheel. The swipe is logged on its tick with its side (left or
+  right); a swipe to the attacker's side covers, one to the other side or outside the window is only a lane change.
+  It replaces today's SWING OUT tap, so the input count is the same.
 - No new part: covering pays through Slipstream (seconds in his draft) and Rivals beaten.
 
 **The sprint**
-- **A, today's:** unchanged, with no new rule.
-- **B, the red line:**
-  - Heat is an integer that rises each tick SPRINT is held and cools after release.
-  - Letting go with the heat in the gold zone (per-level data, for example 660–860 of 1,000) gives a burst for a set
-    number of ticks.
-  - Past 1,000 the legs go, and your top speed is cut for a set number of ticks.
-  - No new part: it pays through Rivals beaten and Speed.
+- **A, hold anywhere below:** today's sprint rule exactly; only the input moves from a button to a press-and-hold in
+  the lower half (press and release logged on their ticks). Energy drains while held, as today.
+- **B, fast alternate taps:**
+  - Each tap is logged on its tick with its side. Only a tap on the other side from the last counts.
+  - The rate is the number of counted taps in the last 30 ticks (an integer); speed rises toward a per-level table of
+    rate → target speed, and energy drains with the rate.
+  - The phone can't tap faster than the sim samples (one tap a tick at most), and the top of the table sits at a rate a
+    human holds (for example 8 taps in 30 ticks), so the bots and the oracle are held to it under the human limits.
+  - No new part: both pay through Rivals beaten and Speed.
 
 **The deal, for all three**
 - The oracle plans swoops, covers and (for B) the release, and plays every dealt seed to exactly 200 through the
@@ -105,9 +113,10 @@ None is built. If Joe picks them:
   - no climb on a straight;
   - the dive window;
   - a cover only inside its window;
-  - B's gold zone and fade;
+  - the cover swipe's side and window;
+  - B's tap rate (alternate sides only, the rate cap);
   - the rivals identical whatever the player does;
-  - the readability of the dive zone, the cover ring and the legs gauge under the human limits (0.25 s react, 0.15 s
+  - the readability of the dive zone and the cover ring under the human limits (0.25 s react, 0.15 s
     move).
 - The bots get the new timings under those limits. Their figures are reported for each level without tuning.
 - The game is not dealt yet, so this can stay `slipstreamRev 1` (there are no older runs to replay).

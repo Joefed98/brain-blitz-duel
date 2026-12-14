@@ -7,12 +7,11 @@
   "rows": [
     { "label": "Play: in #3's slipstream, the draft drawn", "today": "today/slipstream-{size}-play.png", "mock": ["slipstream-1-play-{size}.png"] },
     { "label": "Swoop off the banking: swipe up in the bend, swipe down leaving it", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-2-swoop-{size}.png", "slipstream-3-swoop-frames-{size}-strip.png"] },
-    { "label": "Cover the attack: tap SWING OUT inside the window", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-4-cover-{size}.png", "slipstream-5-cover-frames-{size}-strip.png"] },
+    { "label": "Cover the attack: swipe sideways inside the window", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-4-cover-{size}.png", "slipstream-5-cover-frames-{size}-strip.png"] },
     { "label": "Cover missed: the window closes, he's gone", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-6-miss-frames-{size}-strip.png"] },
-    { "label": "Sprint: A (today's hold) | B (the red line), side by side", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-7-sprint-a-{size}.png", "slipstream-9-sprint-b-{size}.png"] },
-    { "label": "Sprint A: hold, energy drains", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-8-sprint-a-frames-{size}-strip.png"] },
-    { "label": "Sprint B: let go in the gold, a clean burst", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-10-sprint-b-frames-{size}-strip.png"] },
-    { "label": "Sprint B: held into the red, you fade", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-11-fade-frames-{size}-strip.png"] },
+    { "label": "Sprint: A (hold anywhere below) | B (fast alternate taps), side by side", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-7-sprint-a-{size}.png", "slipstream-9-sprint-b-{size}.png"] },
+    { "label": "Sprint A: press and hold anywhere in the lower half, let go to stop", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-8-sprint-a-frames-{size}-strip.png"] },
+    { "label": "Sprint B: tap left, right, fast; the rate sets the speed", "today": "today/slipstream-{size}-move.png", "mock": ["slipstream-10-sprint-b-frames-{size}-strip.png"] },
     { "label": "WIN finish, then RUN BANKED", "today": "today/slipstream-{size}-end.png", "mock": ["slipstream-12-win-{size}.png", "slipstream-13-win-frames-{size}-strip.png"] },
     { "label": "LOSS finish, then RUN BANKED", "today": "today/slipstream-{size}-end.png", "mock": ["slipstream-14-loss-{size}.png", "slipstream-15-loss-frames-{size}-strip.png"] },
     { "label": "Reveal: a picture of the race", "today": "today/slipstream-{size}-reveal.png", "mock": ["slipstream-16-reveal-{size}.png"] }

@@ -446,7 +446,7 @@ body.reveal #hud {
   color: var(--jz-on-gold);
   border-color: transparent;
 }
-/* Slipstream: the slim energy bar, the two slim controls, the legs gauge (sprint B) and the cover window */
+/* Slipstream: the slim energy bar and the cover window (no buttons: every control is a gesture) */
 .ss-energy {
   position: absolute;
   left: 14px;
@@ -468,83 +468,52 @@ body.reveal #hud {
 .ss-energy i.low {
   background: linear-gradient(90deg, #ff3b5c, #ff8a5c);
 }
-.ss-btn {
+/* sprint A's first-time hint: the lower half outlined, where a press anywhere sprints */
+.ss-zone {
   position: absolute;
-  bottom: 16px;
-  height: 46px;
-  width: calc(50% - 22px);
+  left: 10px;
+  right: 10px;
+  top: 50%;
+  bottom: 14px;
+  border: 2px dashed rgb(255 224 138 / 0.75);
+  border-radius: 18px;
+  background: rgb(242 199 92 / 0.07);
   display: grid;
-  place-items: center;
-  border-radius: 14px;
+  place-items: end center;
+  padding-bottom: 14px;
+  font-size: 12px;
   font-weight: 900;
-  font-size: 14px;
   letter-spacing: 0.08em;
-  color: #fff;
-  background: rgb(4 6 12 / 0.55);
-  border: 1.5px solid rgb(255 255 255 / 0.28);
-  backdrop-filter: blur(6px);
+  color: #ffe08a;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
 }
-.ss-btn.l {
-  left: 14px;
-}
-.ss-btn.r {
-  right: 14px;
-}
-.ss-btn.on {
-  background: rgb(63 215 242 / 0.32);
-  border-color: #3fd7f2;
-  box-shadow: 0 0 18px rgb(63 215 242 / 0.5);
-}
-.ss-btn.au {
-  background: rgb(242 199 92 / 0.3);
-  border-color: var(--jz-gold);
-  box-shadow: 0 0 18px rgb(242 199 92 / 0.55);
-}
-.ss-btn.bad {
-  background: rgb(216 49 76 / 0.4);
-  border-color: #ff5c74;
-}
-.ss-heat {
+/* sprint B: the tap rate as five small pips, low in the middle (the rate sets the speed) */
+.ss-cad {
   position: absolute;
-  right: 18px;
-  bottom: 74px;
-  width: 16px;
-  height: 140px;
-  border-radius: 8px;
-  border: 1.5px solid rgb(255 255 255 / 0.4);
-  background: linear-gradient(0deg, #2f6bff 0%, #3fd7f2 50%, #f2c75c 66%, #f2c75c 86%, #ff3b5c 86%, #ff3b5c 100%);
-  opacity: 0.95;
-}
-.ss-heat::after {
-  content: "";
-  position: absolute;
-  left: -4px;
-  right: -4px;
-  top: 14%;
-  height: 20%;
-  border: 2px solid #ffe08a;
-  border-radius: 5px;
-}
-.ss-heat b {
-  position: absolute;
-  left: -9px;
-  width: 30px;
-  height: 4px;
-  margin-top: -2px;
-  border-radius: 2px;
-  background: #fff;
-  box-shadow: 0 0 8px rgb(255 255 255 / 0.9);
-}
-.ss-heat-l {
-  position: absolute;
-  right: 6px;
-  bottom: 218px;
-  width: 40px;
-  text-align: center;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgb(4 6 12 / 0.5);
   font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: var(--jz-text-2);
+  white-space: nowrap;
+}
+.ss-cad i {
+  width: 12px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.2);
+}
+.ss-cad i.on {
+  background: #3fd7f2;
+  box-shadow: 0 0 6px rgb(63 215 242 / 0.8);
 }
 .ss-cover {
   position: absolute;
