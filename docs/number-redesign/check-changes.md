@@ -181,3 +181,44 @@ Pyramid and Counterweight; they now say "At the buzzer, no route shown", "Every 
 removed (those lists hold only live games), and the badge catalogue doc says All-Rounder is 81 games.
 score-row's generated data was stale since the Exact commit (it still showed Elegance 15); regenerated
 (`bun scripts/score-row-build.ts --write`), it reads Finish 150, Speed 30, Par 20.
+
+## Second set, waiting for Joe's yes (found 14 Dec 2026, after the mockup pass)
+
+Three more checks fail only because Operator and Brimful are retired. None is applied; each diff is exactly what would
+change.
+
+### scripts/number-batch-check.ts (2 failing lines, both for Brimful)
+`measure: not active` and `measure: not in the number room draw`. Brimful is retired, so the per-game loop asks the
+opposite for it (every other assertion in the loop, the stored-round, proof and score ones, is kept for Brimful):
+```diff
+ for (const type of TYPES) {
+   const def = puzzleDef(type);
+-  ok(ACTIVE_PUZZLE_TYPES.includes(type), `${type}: not active`);
++  // Changed with Joe's approval, <date>: Brimful (measure) retired; its stored rounds still replay and grade below.
++  const retired = type === "measure";
++  ok(ACTIVE_PUZZLE_TYPES.includes(type) !== retired, retired ? `${type}: still active` : `${type}: not active`);
+   ok(def.category === "number", `${type}: category ${def.category}`);
+-  ok(typesInCategory("number").includes(type), `${type}: not in the number room draw`);
++  ok(typesInCategory("number").includes(type) !== retired, retired ? `${type}: still in the number room draw` : `${type}: not in the number room draw`);
+```
+
+### scripts/puzzle-finish-check.ts (1 failing line)
+```diff
+-ok(allPuzzleTypes.length === 51, `51 active puzzle-category games (${allPuzzleTypes.length})`);
++// Changed with Joe's approval, <date>: Operator and Brimful retired: 49.
++ok(allPuzzleTypes.length === 49, `49 active puzzle-category games (${allPuzzleTypes.length})`);
+```
+
+### scripts/puzzle-surface-check.tsx (1 failing line)
+```diff
+ // Changed with Joe's approval, 13 Nov 2026: Blackout, Gradient, Turntable and Bang On retired (Minefield, moved to Logic, is an engine game): 47.
+-assert.equal(active.length, 47);
++// Changed with Joe's approval, <date>: Operator and Brimful retired: 45.
++assert.equal(active.length, 45);
+```
+
+### Intro demos
+Counterweight's demo (recorded in the live round) no longer replays in the intro box since the mockup pass moved its beam
+under the frame's figure slot, the same reason as Exact, Ballpark, Integer Pyramid and Checkout. It is taken out of
+`scripts/fixtures/number-demos.json`, so number-demos-check shows it as pending with the other four; the server's stop
+rule (balanceRev 5) keeps any older saved demo from playing. All five wait for the puzzle-frame session's intro box.
