@@ -201,6 +201,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const { dealWordOverhaul } = await import("./wordOverhaul.server");
     // …and the D1 refit's (21 Nov 2026, wordStar.ts: wordsmithRev 6), as rooms deal it.
     const { dealWordStar } = await import("./wordStar");
+    const { dealWordRedesign } = await import("./wordRedesign.server");
     // The six banked types store their example, so it needs no live solve.
     const { bankedIntroExample } = await import("./puzzleBank.server");
     // Skid, Chroma Lines and Tessellate (puzzle polish, 3 Nov 2026): their live boards come from the depth banks, which
@@ -210,7 +211,7 @@ export const practiceGenerateFn = createServerFn({ method: "POST" })
     const liveFromBank = LIVE_INTRO_EXAMPLE_TYPES.has(type);
     const made = liveFromBank
       ? withSeededRandom(INTRO_EXAMPLE_SEED, () => generatePuzzle(type, { bankSeed: INTRO_EXAMPLE_SEED }))
-      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordStar(dealWordOverhaul(generateWordsmithExample())) : generatePuzzle(type, { unblockRow }));
+      : bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, { unblockRow }));
     const { pub, priv } = splitPuzzle(made);
     return { puzzle: pub as PuzzleData, sealed: await sealDeal(pub as PuzzleData, priv as Loose, { __example: INTRO_EXAMPLE_ID, __dealtAt: Date.now() }) };
   });
