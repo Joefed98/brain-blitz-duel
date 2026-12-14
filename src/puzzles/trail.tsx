@@ -28,6 +28,7 @@ import "@/polish-logic/trail-redesign.css";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useStageGoal } from "@/components/duel/GameFrame";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 
 const NO_TOUCH: CSSProperties = {
@@ -383,15 +384,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const timer = window.setTimeout(() => setRun(false), TRAIL_RUN_MS + 500);
     return () => window.clearTimeout(timer);
   }, [run]);
-  // The squares to fill (26 on Normal's ten numbers; a level's own count otherwise, logicLevels.ts).
-  const toFill = data ? trToFill(data.givens) : 26;
   const total = data ? data.givens.length : 36;
   const dragLength = data ? trDragPath(data.givens, path).length : 1;
   // The one big figure (the puzzle frame): the path's length of the whole board, shown once; its twin under the board
   // only where the slot has no room for it.
   const framed = useInFrame();
+  // The squares to fill (26 on Normal's ten numbers; a level's own count otherwise, logicLevels.ts).
+  const toFill = data ? trToFill(data.givens) : 26;
   const placedTiles = data ? slots.filter((c, i) => c >= 0 && !data.givens.includes(i + 1)).length : 0;
   const figureShown = useFrameFigure(data ? { label: "Path", value: complete ? total : dragLength, of: total } : null);
+  // The goal line names the level's own last number (1 to 25 on Easy, 49 on Hard and Expert; Normal's 36 as before).
+  useStageGoal("trail", data ? `Join 1 to ${total} through every square` : null);
 
   // The board's own finish (the Logic redesign, 14 Dec 2026): a win crowns the last stone with sparks off the path (the
   // glow has run on the completion); at the buzzer the break, where the path stops, rings red with sparks, and the right
@@ -457,7 +460,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (!data) return null;
   const busy = locked || complete;
-  const nextNumber = Math.min(data.givens.length, dragLength + 1);
   // The board's own size (a level's 5 × 5 or 7 × 7; Normal's 6 × 6).
   const side = trSide(data.givens.length);
   // Count, two gaps, top inset and 44px controls; no tray. Keep 36px squares.
@@ -465,7 +467,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   // The Logic overhaul (15 Nov 2026): up to 90 px a square where there is room, and on a narrow phone the squares
   // grow up to a third taller into the space above the controls (the board is otherwise width-bound).
   const cell = Math.max(44, Math.min(90, Math.floor((fit - (side - 1) * GAP) / side)));
-  const cellH = Math.max(cell, Math.min(Math.round(cell * 4 / 3), Math.floor((space.h - 84 - (side - 1) * GAP) / side)));
+  // Square stones, as the signed-off mockup draws them (the mockup pass, 14 Dec 2026; display only: taps map from the
+  // same cell sizes). The Logic overhaul's squares a third taller on a narrow phone are gone.
+  const cellH = cell;
 
   const refuse = (c: number) => {
     if (lastRefused.current === c) return;
@@ -580,7 +584,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       )}
       <div
         ref={grid}
-        data-game-arena="fixed" className="shrink-0"
+        data-game-arena="fixed" className="relative shrink-0"
         style={NO_TOUCH}
         onPointerDown={down}
         onPointerMove={move}
@@ -589,12 +593,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         onPointerLeave={cancel}
       >
         <Grid size={side} givens={data.givens} path={slots} cell={cell} cellH={cellH} endCell={trDragPath(data.givens, path).at(-1)} glow={run} finish={lost && !complete ? "loss" : complete ? "win" : null} route={lost && !complete ? route : null} />
+        {complete ? (
+          <div className="trl-banner" aria-hidden="true">
+            Trail complete
+          </div>
+        ) : null}
       </div>
       {column && <div className="tr-spacer" aria-hidden />}
       {framed ? (
         <LiveSummary
           testId="trail"
-          parts={complete ? ["Trail complete"] : [`Next ${nextNumber}`, `${toFill - placedTiles} to go`, figureShown ? null : `Path ${dragLength} / ${total}`]}
+          parts={complete ? [] : [`Next ${Math.min(data.givens.length, dragLength + 1)}`, `${toFill - placedTiles} to go`, figureShown ? null : `Path ${dragLength} / ${total}`]}
         />
       ) : null}
       <div data-game-controls="actions" data-logic2-actions="" className="flex shrink-0 gap-3 px-2" style={{ width: side * cell + (side - 1) * GAP }}>
@@ -602,20 +611,38 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           type="button"
           disabled={busy || slots.every((c, i) => c < 0 || data.givens.includes(i + 1))}
           onClick={undo}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-foreground disabled:opacity-40"
+          className="trl-action h-11 flex-1"
         >
+          <UndoIcon />
           Undo
         </Button>
         <Button variant="outline"
           type="button"
           disabled={busy || slots.every((c, i) => c < 0 || data.givens.includes(i + 1))}
           onClick={reset}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
+          className="trl-action h-11 flex-1"
         >
+          <ResetIcon />
           Reset
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Undo and Reset's drawn icons (the gallery's kit; their own svg keeps the surface adapter from swapping the label). */
+function UndoIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8" />
+    </svg>
+  );
+}
+function ResetIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
+    </svg>
   );
 }
 

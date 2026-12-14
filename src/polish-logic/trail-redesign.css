@@ -310,3 +310,63 @@
     animation-delay: 0ms;
   }
 }
+
+/* ------------------------------------------------------------------ the mockup pass (14 Dec 2026, round 3) */
+/* The board stands on the page as the mockup draws it: no plate behind it. */
+[data-game-region]:has([data-polish="trail"]) .game-tray {
+  background: none;
+  box-shadow: none;
+}
+/* Undo and Reset as the gallery draws them: navy buttons on a dark ledge, an icon and a word. */
+[data-puzzle-surface] [data-polish="trail"] [data-logic2-actions] button.trl-action,
+[data-polish="trail"] [data-logic2-actions] button.trl-action {
+  height: 50px;
+  gap: 7px;
+  border: 0 !important;
+  border-radius: var(--jz-radius-md) !important;
+  background: var(--jz-surface-2) !important;
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08) !important; /* design-lint-ignore: a lit top edge */
+  color: var(--jz-text) !important;
+  font-family: var(--jz-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  text-transform: none;
+}
+[data-polish="trail"] [data-logic2-actions] button.trl-action:disabled {
+  opacity: 0.45;
+}
+/* The win's banner on the board's top edge (the gallery's "Trail complete"), once the glow has run. */
+.trl-banner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  padding: 8px 18px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-gold) 30%, var(--jz-white)), var(--jz-gold));
+  color: var(--jz-on-gold);
+  box-shadow: 0 8px 24px var(--trl-shade);
+  font-family: var(--jz-font);
+  font-size: var(--jz-size-title);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: trl-banner 300ms ease-out 700ms both;
+}
+@keyframes trl-banner {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trl-banner {
+    animation: trl-banner-fade 120ms ease-out both;
+  }
+}
+@keyframes trl-banner-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
