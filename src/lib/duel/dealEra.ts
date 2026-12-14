@@ -235,6 +235,8 @@ export const DEAL_PINS = {
    * fiveHandsRev 3's levels on any seed, …). Checks written for the levels before pin it.
    */
   d6PreLevels: { texts: false },
+  /** patternDec14.ts: the Pattern games before the Pattern redesign (14 Dec 2026, gallery #720). */
+  prePatternDec14: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
