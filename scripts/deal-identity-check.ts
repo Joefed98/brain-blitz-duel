@@ -181,7 +181,8 @@ tasks.push({
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): pinballPreOvercharge, rallyPreOvercharge, beatPreOvercharge, crossPreOvercharge, 96.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoPreOvercharge, bastionPreOvercharge, orbitPreOvercharge, bubblePreOvercharge, balltrackPreOvercharge, 101.
     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongPreOvercharge, tripeaksPreOvercharge, pyramidPreOvercharge, clayPreOvercharge, whackPreOvercharge, 106.
-    ok(names.size === 106, `106 era switches (${names.size})`);
+    // Changed with Joe's approval, 14 Dec 2026 (the Speed redesign's era switch speedPreRedesign), 107.
+    ok(names.size === 107, `107 era switches (${names.size})`);
   },
 });
 

@@ -2,6 +2,10 @@ import { buildReaction } from "../src/puzzles/reaction";
 import { buildStopWatch, markerState, targetCentre } from "../src/puzzles/stopWatch";
 import { scoreStopWatch } from "../src/lib/duel/scoring";
 import { REACTION_DECOY_MS, REACTION_FLASH_MS, REACTION_MAX_FLASHES, REACTION_MIN_FLASHES, REACTION_ROUND_MS } from "../src/lib/duel/types";
+import { setDealPin } from "../src/lib/duel/dealEra";
+
+// Changed with Joe's approval, 14 Dec 2026 (the Speed redesign's Flash tapRev 9): this check proves the deals before it.
+setDealPin("speedPreRedesign", true);
 
 let reactionRounds = 0;
 for (let run = 0; run < 1_000; run++) {

@@ -35,6 +35,10 @@ import { buildDeals, D3_SPEED_DEALS_FILE } from "./d3-speed-deal";
 import { D3_SPEED_LEGACY, type LegacyCase } from "./d3-speed-legacy-record";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 
+// Changed with Joe's approval, 14 Dec 2026 (the Speed redesign's Flash tapRev 9): this check proves the deals before it
+// (speed-redesign-ladder-check measures tapRev 9's levels).
+setDealPin("speedPreRedesign", true);
+
 let passes = 0;
 const failures: string[] = [];
 const ok = (cond: unknown, label: string) => {

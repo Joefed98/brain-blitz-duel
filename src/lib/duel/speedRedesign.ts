@@ -34,6 +34,11 @@ export const FLASH_V9_PLAIN: readonly ReactionDecoyColour[] = ["teal", "red", "b
 export const FLASH_V9_GOLD_LIKE: readonly ReactionDecoyColour[] = ["amber", "word"];
 
 /** Flash tapRev 9's Normal timing: more traps before each gold, closer together and shorter. */
+/**
+ * The most of a level's traps that may be gold-like on tapRev 9 (a level's own share above it is held to it): amber and
+ * the word GOLD are harder to refuse than tapRev 8's border and gold-word traps were.
+ */
+export const FLASH_V9_GOLD_LIKE_MAX = 0.6;
 export const FLASH_V9_NORMAL = {
   /** Traps before each gold, fewest and most (tapRev 8: 1 to 3). */
   decoys: [2, 3] as const,
@@ -45,6 +50,8 @@ export const FLASH_V9_NORMAL = {
   trapMs: 450,
   /** The share of traps that look like gold (amber, the word). */
   goldLike: 0.3,
+  /** False starts forgiven (stamped as `flashFree`; tapRev 8's Normal: none), so more, quicker traps stay fair. */
+  free: 1 as number,
 };
 
 /** The one rule the stage keeps on screen. */

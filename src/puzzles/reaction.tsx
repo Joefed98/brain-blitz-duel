@@ -10,7 +10,7 @@ import { playCueSlot } from "@/lib/sound";
 
 import { serverNow } from "@/lib/duel/clock";
 import { pick, randInt, shuffled } from "@/lib/duel/random";
-import { FLASH_ONE_RULE, FLASH_V9_GOLD_LIKE, FLASH_V9_NORMAL, FLASH_V9_PLAIN, TAP_REV_FLASH_GALLERY, speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
+import { FLASH_ONE_RULE, FLASH_V9_GOLD_LIKE, FLASH_V9_NORMAL, FLASH_V9_GOLD_LIKE_MAX, FLASH_V9_PLAIN, TAP_REV_FLASH_GALLERY, speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 import {
   FLASH_FASTEST_MS,
   TAP_LOG_MAX,
@@ -199,7 +199,7 @@ function buildReactionV9(level?: FlashLevel): ReactionPuzzleData {
     flashes = Array.from({ length: flashCount }, (_, index) => 6_000 + index * 7_000);
     at = flashes.flatMap((f) => [f - 2_400, f - 1_200]);
   }
-  const goldLike = level ? level.goldLike : FLASH_V9_NORMAL.goldLike;
+  const goldLike = level ? Math.min(level.goldLike, FLASH_V9_GOLD_LIKE_MAX) : FLASH_V9_NORMAL.goldLike;
   // The first trap is always a plain colour; a level with no gold-like share deals plain colours only.
   const decoys = at.map((t, i) => ({
     at: t,
@@ -213,7 +213,7 @@ function buildReactionV9(level?: FlashLevel): ReactionPuzzleData {
     ...(windowMs !== REACTION_FLASH_MS ? { flashMs: windowMs } : {}),
     ...(trapMs !== REACTION_DECOY_MS ? { trapMs } : {}),
     ...(level?.curve ? { flashCurve: level.curve.map(([ms, pts]) => [ms, pts] as [number, number]) } : {}),
-    ...(level?.free ? { flashFree: level.free } : {}),
+    ...((level ? level.free : FLASH_V9_NORMAL.free) ? { flashFree: level ? level.free : FLASH_V9_NORMAL.free } : {}),
   };
 }
 
