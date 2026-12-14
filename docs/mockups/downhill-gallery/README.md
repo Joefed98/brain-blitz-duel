@@ -11,8 +11,27 @@ from `assets/`. Nothing loads from the network.
 
 Pictures are in `screenshots/downhill-gallery/` at 375×667 and 390×844 (2×). Frame strips (`*-strip.png`) show a
 mechanic as five or six frames with each frame's time under it. `today/` holds today's first-half screens (from #707).
-**The contact sheet is `screenshots/downhill-gallery/downhill-sheet.png`**: TODAY on the left of every row, round 3's
-still next, then round 4 (still and strip), 390×844 first, then 375×667.
+**The contact sheet is `screenshots/downhill-gallery/downhill-sheet.png`**: TODAY on the left of every row, round 4's
+still next, then round 5 (still and strip), 390×844 first, then 375×667.
+
+## Round 5: the finishes framed whole (look only)
+
+Everything from round 4 stays but the two finishes' framing, display only.
+
+- **WIN:** one camera on the slope below the finish, 8 m up, looking back up the hill. The arch is whole and centred
+  (the lens is set from the screen's shape so the arch and its feet just fit the width), and its FINISH banner and
+  timing board read the right way round (both now have a face looking down the hill). He comes under the arch towards
+  us at 65 km/h, hockey-stops 13 m past it in a spray of snow, a little to the left so his raised poles stay clear of
+  the banner, turns three-quarters to us and throws both arms up in a V with the poles (a new `victory` pose). He is
+  16.1 % / 16.4 % of the width (375 / 390), and **UNDER PAR** sits on its dark plate below him. The netting and the
+  crowd now carry on 34 m down the run-out past the arch (300 spectators, were 170), so both sides are lined to the
+  lamps; the slope with his tracks and the spray fill the screen to the bottom.
+- **LOSS:** the same rule. The camera behind him comes in closer (4.6 m on tall phones, 5.6 m on the 375×667, was 6.4)
+  and aims higher, so he sits low in the picture over his tracks, with no bare band under him, and the arch is whole
+  under the lit range. TIME stays above the arch, clear of the banner.
+
+Round 4's pictures are kept in `screenshots/downhill-gallery/round4/` (round 3's in `round3/`, round 2's in
+`round2/`); the sheet shows TODAY, round 4 and round 5.
 
 ## Round 4: the finishes framed (look only)
 
@@ -101,7 +120,7 @@ python downhill_world.py pines
 | `downhill-2-gold` | Passing a gold flag: its glow and GOLD +3. |
 | `downhill-4-push`, `downhill-5-push-frames` (strip) | **Pole push.** While the skis run flat a ring closes on the snow round his boots on the skier's rhythm. A quick swipe DOWN as it meets the gold ring plants the poles: PERFECT PUSH (full push). The strip shows a perfect push, a late one (LATE · HALF PUSH) and a swipe once the carve has started (CARVING · NO PUSH: no ring, nothing happens). |
 | `downhill-6-tuck`, `downhill-7-tuck-frames` (strip) | **Tuck.** A finger held down and still (no lean) folds him into a tuck after a short hold ring: more speed (speed streaks, a wider view), and the turn preview on the snow shows the tucked arc (gold, wide) beside the standing one (faint, tight). Sliding the finger leans and ends the tuck. |
-| `downhill-8-win`, `downhill-9-win-frames` (strip) | **Win.** Through the arch, the hockey stop, confetti, UNDER PAR, RUN BANKED. |
+| `downhill-8-win`, `downhill-9-win-frames` (strip) | **Win** (round 5). From below the finish, looking back up: through the arch towards us, the hockey stop 13 m past it in a spray, arms up in a V, confetti, UNDER PAR, RUN BANKED. |
 | `downhill-10-loss`, `downhill-11-loss-frames` (strip) | **Loss.** The buzzer: TIME, the lights going out, the snowplough stop, RUN BANKED. |
 | `downhill-12-reveal` | The reveal: the picture of the run over the parts. |
 

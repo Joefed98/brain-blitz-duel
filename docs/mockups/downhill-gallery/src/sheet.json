@@ -1,5 +1,5 @@
 {
-  "title": "Downhill gallery round 4: TODAY, round 3, round 4",
+  "title": "Downhill gallery round 5: TODAY, round 4, round 5",
   "shots": "screenshots/downhill-gallery",
   "out": "downhill-sheet.png",
   "height": 400,
@@ -16,7 +16,7 @@
         "downhill-3-lean-{size}-strip.png"
       ],
       "prev": [
-        "round3/downhill-1-play-{size}.png"
+        "round4/downhill-1-play-{size}.png"
       ]
     },
     {
@@ -26,7 +26,7 @@
         "downhill-2-gold-{size}.png"
       ],
       "prev": [
-        "round3/downhill-2-gold-{size}.png"
+        "round4/downhill-2-gold-{size}.png"
       ]
     },
     {
@@ -37,7 +37,7 @@
         "downhill-5-push-frames-{size}-strip.png"
       ],
       "prev": [
-        "round3/downhill-4-push-{size}.png"
+        "round4/downhill-4-push-{size}.png"
       ]
     },
     {
@@ -48,29 +48,29 @@
         "downhill-7-tuck-frames-{size}-strip.png"
       ],
       "prev": [
-        "round3/downhill-6-tuck-{size}.png"
+        "round4/downhill-6-tuck-{size}.png"
       ]
     },
     {
-      "label": "WIN finish, then RUN BANKED",
+      "label": "WIN: under the arch (whole, centred), stopped past it, arms up, then RUN BANKED",
       "today": "today/downhill-{size}-end.png",
       "mock": [
         "downhill-8-win-{size}.png",
         "downhill-9-win-frames-{size}-strip.png"
       ],
       "prev": [
-        "round3/downhill-8-win-{size}.png"
+        "round4/downhill-8-win-{size}.png"
       ]
     },
     {
-      "label": "LOSS finish (the buzzer), then RUN BANKED",
+      "label": "LOSS (the buzzer): the arch whole ahead, then RUN BANKED",
       "today": "today/downhill-{size}-end.png",
       "mock": [
         "downhill-10-loss-{size}.png",
         "downhill-11-loss-frames-{size}-strip.png"
       ],
       "prev": [
-        "round3/downhill-10-loss-{size}.png"
+        "round4/downhill-10-loss-{size}.png"
       ]
     },
     {
@@ -80,10 +80,10 @@
         "downhill-12-reveal-{size}.png"
       ],
       "prev": [
-        "round3/downhill-12-reveal-{size}.png"
+        "round4/downhill-12-reveal-{size}.png"
       ]
     }
   ],
-  "prevLabel": "ROUND 3",
-  "newLabel": "ROUND 4"
+  "prevLabel": "ROUND 4",
+  "newLabel": "ROUND 5"
 }

@@ -38,6 +38,11 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
+// round 5's win: he stops WIN_STOP m past the arch, WIN_SIDE m to the side, and the camera stands WIN_CAM_D m below him
+const WIN_STOP = +(Q.get("stop") || 13);
+const WIN_SIDE = +(Q.get("side") || 2.0);
+const WIN_CAM_D = 6;
+
 // Speed blur while tucking: a radial blur that leaves the middle (him) sharp and smears the sides (the trees and the
 // netting rushing past)
 const SpeedBlur = {
@@ -312,14 +317,16 @@ export function downhillPage({ state = "play" } = {}) {
         carve = 0.55 * ease(t, 2.45, 2.8);
         poseOpts.tuck = tk;
       } else if (state === "win") {
-        // the last of the course, under the arch at 1.2 s, then the hockey stop
+        // round 5: the last of the course, under the arch at 1.2 s, then a hockey stop WIN_STOP m past it, drifting a
+        // little to his left so his raised poles stay clear of the banner
         const tf = 1.2;
-        if (t < tf) s = sStart + 18 * t;
-        else s = FINISH_S + 0.4 * 18 * (1 - Math.exp(-(t - tf) / 0.4)) * 2.8;
-        x = runX(Math.min(s, FINISH_S - 0.1)) * (1 - ease(s, FINISH_S - 14, FINISH_S));
+        const tau = WIN_STOP / 18;
+        if (t < tf) s = FINISH_S - 18 * (tf - t);
+        else s = FINISH_S + WIN_STOP * (1 - Math.exp(-(t - tf) / tau));
+        x = runX(Math.min(s, FINISH_S - 0.1)) * (1 - ease(s, FINISH_S - 14, FINISH_S)) + WIN_SIDE * ease(s, FINISH_S, FINISH_S + WIN_STOP);
         h = 0;
         carve = 0;
-        v = t < tf ? 18 : 18 * Math.exp(-(t - tf) / 0.35);
+        v = t < tf ? 18 : 18 * Math.exp(-(t - tf) / tau);
       } else if (state === "loss") {
         // the buzzer at 0.4 s: he stands up and snowploughs to a stop
         const tb = 0.4;
@@ -367,14 +374,16 @@ export function downhillPage({ state = "play" } = {}) {
       }
     }
     if (state === "win" && t > 1.2) {
-      const k = ease(t, 1.2, 1.55);
-      yaw = lerp(0, Math.PI / 2, k);
-      lean = -0.75 * k * (1 - ease(t, 2.2, 3.0) * 0.6);
+      // the hockey stop (skis across the hill, leaning into it), then he turns three-quarters to us
+      const k = ease(t, 1.25, 1.6);
+      yaw = lerp(0, Math.PI / 2, k) - (Math.PI / 4) * ease(t, 2.0, 2.5);
+      lean = -0.75 * k * (1 - ease(t, 1.9, 2.4));
       w = { stand: 1 };
     }
-    if (state === "win" && t > 2.4) {
-      // arms up with the poles once stopped
-      w = { stand: 1 - ease(t, 2.4, 2.8) * 0.4, plant: ease(t, 2.4, 2.8) * 0.4 };
+    if (state === "win" && t > 2.0) {
+      // arms up in a V with the poles raised once stopped
+      const k = ease(t, 2.0, 2.4);
+      w = { stand: 1 - k, victory: Math.max(0.001, k) };
     }
     if (state === "loss" && t > 0.4) {
       plough = 0.32 * ease(t, 0.45, 0.9);
@@ -394,7 +403,6 @@ export function downhillPage({ state = "play" } = {}) {
       for (let k = 60; k >= 0; k--) {
         const tt = t - k * 0.05;
         const w = where(tt);
-        if (state === "win" && tt > 1.2 && w.s > FINISH_S + 3) continue;
         pts.push([w.x, w.s - 0.75]);
       }
       tracks.update(pts);
@@ -410,7 +418,7 @@ export function downhillPage({ state = "play" } = {}) {
       return { x: at.x, y: at.y, z: at.z, side: side * 0.3, k: tp > 1.5 ? 0.6 : 1 };
     });
     // ------------------------------------------------ spray off the ski tails
-    const sprayAmt = state === "win" ? (t > 1.2 ? 1.0 - ease(t, 1.7, 2.2) : 0) : state === "loss" ? (t > 0.45 ? 0.55 * (1 - ease(t, 1.6, 2.6)) : 0) : Math.abs(carve) * 0.8;
+    const sprayAmt = state === "win" ? (t > 1.2 ? 1.0 - ease(t, 2.0, 2.7) : 0) : state === "loss" ? (t > 0.45 ? 0.55 * (1 - ease(t, 1.6, 2.6)) : 0) : Math.abs(carve) * 0.8;
     spray.update(t, (tb) => {
       if (tb < 0) return null;
       const big = state === "win" ? 2.2 : 1;
@@ -432,17 +440,20 @@ export function downhillPage({ state = "play" } = {}) {
     let cp = P(x - Math.sin(hc) * back * 0.9, s - back, up);
     let look = P(x + Math.sin(hc) * 7, s + 17, 0);
     if (state === "win") {
-      // swing round to the side as he stops under the arch
-      const k = ease(t, 1.25, 2.6);
-      // pulled back (round 4) so he stands whole under the arch at about his play-view size
-      const side = P(x - 10.5, s + 17.5, 4.4);
-      cp = cp.lerp(side, k);
-      look = look.lerp(P(x + 2.2, s - 2.4, 1.6), k); // a little towards the arch, so it stays in the picture
+      // round 5: one camera on the slope below the finish, looking back up the hill: the arch whole and centred, the
+      // crowd behind the netting either side, the lamps and the slope filling the screen to the bottom. He comes
+      // under the arch towards us and stops just past it, big in the picture.
+      cp = P(+(Q.get("cx") || 0), FINISH_S + WIN_STOP + +(Q.get("cd") || WIN_CAM_D), +(Q.get("ch") || 8));
+      look = P(0, FINISH_S, +(Q.get("lh") || (camera.aspect < 0.55 ? -2 : 0)));
+      // the lens set so the arch (22 m across with its feet) just fits the screen's width on every phone
+      camera.fov = +(Q.get("fov") || (2 * Math.atan(0.6 / camera.aspect) * 180) / Math.PI);
     }
     if (state === "loss") {
       const k = ease(t, 1.0, 2.8);
-      cp = cp.lerp(P(x - 0.6, s - 6.4, 3.4), k);
-      look = look.lerp(P(x, s + 14, 0.5), k);
+      cp = cp.lerp(P(x - 0.6, s - +(Q.get("lb") || (camera.aspect < 0.55 ? 4.6 : 5.6)), +(Q.get("lu") || 2.8)), k);
+      // round 5: aimed a little higher (more on taller phones) so he sits low in the picture, no bare band under him,
+      // with the arch whole and the lit range above it
+      look = look.lerp(P(x, s + 14, +(Q.get("llh") || (camera.aspect < 0.55 ? 3.8 : 2.4))), k);
     }
     if (reveal) {
       camera.fov = 46;

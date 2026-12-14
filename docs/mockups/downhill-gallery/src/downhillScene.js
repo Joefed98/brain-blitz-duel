@@ -526,7 +526,7 @@ function buildCrowd(scene) {
   const body = new THREE.CapsuleGeometry(0.24, 0.62, 4, 8);
   const headG = new THREE.SphereGeometry(0.15, 10, 8);
   const hatG = new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  const N = 170;
+  const N = 300; // round 5: the crowd carries on down the run-out past the arch
   const jackets = [0xd8314c, 0x2f6fe0, 0xf2c75c, 0x1f2433, 0xf4f4f4, 0x22a06b, 0xff7a1a, 0x7b4ad8];
   const mats = { body: new THREE.MeshStandardMaterial({ roughness: 0.7 }), head: new THREE.MeshStandardMaterial({ color: 0xe6b99a, roughness: 0.6 }), hat: new THREE.MeshStandardMaterial({ roughness: 0.8 }) };
   const ib = new THREE.InstancedMesh(body, mats.body, N);
@@ -536,7 +536,7 @@ function buildCrowd(scene) {
   const col = new THREE.Color();
   const flags = new THREE.Group();
   let n = 0;
-  for (let s = FINISH_S - 46; s < FINISH_S + 6 && n < N; s += 0.62) {
+  for (let s = FINISH_S - 46; s < FINISH_S + 34 && n < N; s += 0.62) {
     for (const side of [-1, 1]) {
       for (let row = 0; row < 3 && n < N; row++) {
         if (R() < 0.3) continue;
@@ -720,6 +720,12 @@ function buildFinish(scene, lights) {
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(PISTE_HALF * 2 - 0.2, 1.6), new THREE.MeshStandardMaterial({ map: bannerTex, emissive: 0xffffff, emissiveMap: bannerTex, emissiveIntensity: 0.55, side: THREE.DoubleSide }));
   banner.position.copy(base).add(new THREE.Vector3(0, 5.0, 0));
   grp.add(banner);
+  // round 5: the same banner facing down the hill, so it reads the right way round from below the arch
+  banner.material.side = THREE.FrontSide;
+  const bannerBack = banner.clone();
+  bannerBack.rotation.y = Math.PI;
+  bannerBack.position.z -= 0.04;
+  grp.add(bannerBack);
   // cables from the arch to the banner's corners
   const cableMat = new THREE.MeshBasicMaterial({ color: 0x0b0e18 });
   for (const side of [-1, 1]) {
@@ -762,6 +768,10 @@ function buildFinish(scene, lights) {
   const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.35), new THREE.MeshBasicMaterial({ map: boardTex }));
   boardMesh.position.copy(base).add(new THREE.Vector3(0, 7.0, 0.1));
   grp.add(boardMesh);
+  const boardBack = boardMesh.clone();
+  boardBack.rotation.y = Math.PI;
+  boardBack.position.z = boardMesh.position.z - 0.2;
+  grp.add(boardBack);
   const setBoard = (top, big, col = "#f2c75c") => {
     const g = board.getContext("2d");
     g.fillStyle = "#070a14";
@@ -809,6 +819,14 @@ const POSES = {
     rHip: V(0.12, 0.93, 0.04), rKnee: V(0.13, 0.54, -0.12), rAnk: V(0.13, 0.12, 0),
     lSh: V(-0.21, 1.43, -0.12), lEl: V(-0.35, 1.3, -0.4), lHand: V(-0.38, 1.22, -0.68), lBasket: V(-0.42, 0.0, -0.42),
     rSh: V(0.21, 1.43, -0.12), rEl: V(0.35, 1.3, -0.4), rHand: V(0.38, 1.22, -0.68), rBasket: V(0.42, 0.0, -0.42),
+  },
+  // round 5: the win, both arms up in a V with the poles raised
+  victory: {
+    hip: V(0, 0.94, 0.04), chest: V(0, 1.33, -0.02), neck: V(0, 1.5, -0.03), head: V(0, 1.66, -0.02),
+    lHip: V(-0.12, 0.92, 0.04), lKnee: V(-0.14, 0.53, -0.1), lAnk: V(-0.13, 0.12, 0),
+    rHip: V(0.12, 0.92, 0.04), rKnee: V(0.14, 0.53, -0.1), rAnk: V(0.13, 0.12, 0),
+    lSh: V(-0.21, 1.43, -0.02), lEl: V(-0.4, 1.68, -0.04), lHand: V(-0.56, 1.95, -0.05), lBasket: V(-1.0, 3.02, 0.1),
+    rSh: V(0.21, 1.43, -0.02), rEl: V(0.4, 1.68, -0.04), rHand: V(0.56, 1.95, -0.05), rBasket: V(1.0, 3.02, 0.1),
   },
   drive: {
     hip: V(0, 0.84, 0.1), chest: V(0, 1.12, -0.24), neck: V(0, 1.24, -0.38), head: V(0, 1.36, -0.48),
