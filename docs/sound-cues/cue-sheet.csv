@@ -939,6 +939,7 @@ bridges.snapBack,Island Link, [grid.md],,5–40 (per move),recorded sound,bridge
 bridges.undo,Island Link, [grid.md],,5–40 (per move),recorded sound,bridges.undo,200,game event,bridges.undo,
 bridges.reset,Island Link, [grid.md],,5–40 (per move),recorded sound,bridges.reset,300,fail sting,bridges.reset,
 music.bridges,Island Link,Island Link round bed: music_logic_3 (logic bed shared with other games),,loop,recorded sound,music_logic_3 (shared),60000,music,music_logic_bridges,
+lightup.lightsOut,Lamplighter,The buzzer with the board unsolved: the dark squares are ringed red [logic-redesign-lightup.md],,5–40 (per move),recorded sound,lightup.lightsOut,200,game event,lightup.lightsOut,
 lightup.lamp,Lamplighter,A lamp is placed [logic.md],,5–40 (per move),recorded sound,lightup.lamp,40,game event,lightup.lamp,
 lightup.dot,Lamplighter,A square is marked with a dot [logic.md],,5–40 (per move),recorded sound,lightup.dot,200,game event,lightup.dot,
 lightup.clear,Lamplighter,A square is cleared [logic.md],,5–40 (per move),recorded sound,lightup.clear,200,game event,lightup.clear,

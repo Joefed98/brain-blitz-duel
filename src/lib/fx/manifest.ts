@@ -847,6 +847,9 @@ const ENTRIES = {
   "lightup.clash": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/lightup.clash.mp3", volume: 0.55 },
   "lightup.wallMet": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/lightup.wallMet.mp3", volume: 0.4, gapMs: 60 },
   "lightup.dark": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-lightup.md): the loss on the board (the dark squares
+  // ringed). A library stand-in until Joe's file.
+  "lightup.lightsOut": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.45 },
   "trail.fixed": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/trail.fixed.mp3", volume: 0.6 },
   "trail.refused": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/trail.refused.mp3", volume: 0.45, gapMs: 120 },
   "trail.undo": { channel: "effects", frequency: 0, ms: 213, url: "/sounds/trail.undo.mp3", volume: 0.4, gapMs: 60 },
