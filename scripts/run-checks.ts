@@ -57,6 +57,7 @@ const TIMEOUT_OVERRIDES: Record<string, number> = {
   "standard-live-check.ts": 600_000,
   // Offline practice (31 Oct 2026): a production build, then offline play, the queue and a worker update, ~5 min.
   "offline-check.ts": 900_000,
+  "answer-board-size-check.ts": 1_800_000, // Changed with Joe's approval, 14 Dec 2026: 204 answer reveals in Chromium take ~14 min on a 4-core machine.
 };
 const OPTIONAL_CHECKS = new Set(["orbit-outside-belt-deep-check.ts", "puzzle-bank-rebuild-check.ts", "puzzle-bands-depth-check.ts"]);
 
