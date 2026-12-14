@@ -1,6 +1,8 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+import { playBoardFinish } from "@/lib/frame/boardFinish";
 import {
+  boardWinHoldUntil,
   finishHoldUntil,
   perfectBurst,
   perfectMomentLabel,
@@ -31,6 +33,8 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
     const solvedAt = recentSignatureSubmit(verdict.type);
     // Stage 12 F2: a stage whose finish waits for the verdict hears it now (only a verdict from this phone's submit).
     if (!verdict.arcade && solvedAt !== null) announceFinishVerdict({ type: verdict.type, isCorrect: verdict.correct });
+    // The puzzle frame (14 Dec 2026): a finished puzzle's board lights in the world before the beat and the reveal.
+    if (!verdict.arcade && verdict.correct && solvedAt !== null) playBoardFinish("win", verdict.type);
     // Stage 12's shared finish: a puzzle round that earns no beat (a time-out, or a run below the beat's threshold) has
     // its finish instead, on every run; at the buzzer it has usually played already (one a round).
     if (!tier && !verdict.arcade && solvedAt !== null) {
@@ -61,7 +65,7 @@ export function useSignatureVerdict(key: string | null, verdict: SignatureVerdic
 export function useSignatureHold(key: string | null, verdict: SignatureVerdict | null): number | null {
   const hold = useRef<{ key: string; until: number | null } | null>(null);
   if (!key || !verdict) return null;
-  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) ?? finishHoldUntil(verdict) };
+  if (hold.current?.key !== key) hold.current = { key, until: signatureHoldUntil(verdict) ?? finishHoldUntil(verdict) ?? boardWinHoldUntil(verdict) };
   return hold.current.until;
 }
 
