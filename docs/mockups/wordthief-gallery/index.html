@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Word Thief: gallery round 1</title>
+<link rel="stylesheet" href="assets/kit.css">
+<link rel="stylesheet" href="assets/kit2.css">
+<link rel="stylesheet" href="assets/kit3.css">
+<link rel="stylesheet" href="assets/wordthief.css">
+</head>
+<body>
+<script src="assets/kit.js"></script>
+<script src="assets/kit2.js"></script>
+<script src="assets/wordthief.js"></script>
+<script>
+(function () {
+  const { h } = K;
+  const page = {
+    crumb: "Word Thief",
+    title: "Word Thief: gallery round 1",
+    lede: "Word Thief brought in line with the signed-off Word gallery (draft PR #716): the rendered lit tiles, the board centred between the header and the controls, the Word blue all the way down, one big progress figure, and a finish designed on the board. Mockups only; the sims and rules are unchanged. Every frame is the real deal today’s pictures were taken from (seed 77, Normal) at the same moment, so each sits beside its TODAY.",
+    notes: [
+      "<b>One big figure:</b> points of the goal (12 at Normal), top left as in every Word game; it turns gold once the goal is reached. Today’s four chips (Points, Words, Letters, Free tries) become the figure, a small Tries chip at its right, and the feed’s pips over the pool (one a letter, the next one breathing), which replace the Letters count.",
+      "<b>The empty middle used:</b> your words sit in a lacquer well on top, as lit tiles with their points; the pool sits on the turned tray under them, up to seven tiles a row, as large as the width allows (52 px at most, 43 px at 390 wide, 41 px at 375). The two are one board, centred in the space between the figure and the controls.",
+      "<b>Growing:</b> the word picked to grow lifts with a gold ring. The word being spelled sits in the well over the buttons: letters taken from your word are teal, pool letters plain; letters already used dim where they came from. The hint line above the well says what is happening (banked, growing, refused) in place of today’s two lines in the middle.",
+      "<b>The finish, on the board:</b> a win lights the words you banked gold one by one and the figure turns gold (“Goal reached”). A loss closes the pool and drops the best words the letters held into the board, letter by letter, in the loss colour (“Time: 7 of 12”). No banner over the board; the figure stays where it always is.",
+    ],
+    sections: [
+      { title: "Today beside the new look", text: "Each moment at 390 × 844 and 375 × 667. TODAY is the first half’s live stage (practice, the real server word check), captured by its own picture tool; “mid-round” and “goal reached” were captured the same way for this round, tapping the good kit’s moves. Under each new frame: the tile sizes and the space above and below the board.", rows: WT.compare() },
+      { title: "The finish", text: "Four moments of each, at both sizes, with today’s reveal (today has no finish on the board) on the left. Win: 6 words, 13 of 12, at the buzzer. Loss: 4 words, 7 of 12; the best words the letters held were TENSION, TOOLKIT and BARREL (the grader’s own list for this deal).", rows: WT.finishRows() },
+      K.finishLive("wordthief", WT.finish),
+    ],
+    footer: "Build notes: display only. The feed pips read the deal’s own timings; the teal from-your-word tint and the dimmed used letters are the stage’s existing selection, drawn differently. The missed words in the loss are <code>extra.couldHave</code>, which the grader already returns. The server’s dripped feed (second half) changes nothing here: the pips show letters arrived, and the next one only as an empty pip.",
+  };
+  K.render(page);
+  for (const g of document.querySelectorAll(".pair")) if (g.children.length === 5) g.classList.add("five");
+  const a = document.querySelector("nav.crumbs a");
+  if (a) { a.textContent = "Mockups"; a.removeAttribute("href"); }
+})();
+</script>
+</body>
+</html>
