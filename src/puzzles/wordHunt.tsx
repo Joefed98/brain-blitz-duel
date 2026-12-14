@@ -139,7 +139,7 @@ function RevealOverhaul({ puzzle, myAnswer, myExtra }: PuzzleRevealProps) {
       {/* G2 (21 Nov 2026): the board at the stage's width (was min(84vw, 320px)). */}
       <div className="flex flex-col items-center gap-1" style={{ width: stageWidth(420) }}>
         {best ? <RevealLabel>Your best word: {best}</RevealLabel> : null}
-        <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit} />
+        <WordHuntBoard grid={puzzle.grid} path={path} golden={puzzle.golden} lit={lit} values={false} />
       </div>
       {yours.length > 0 ? (
         <div className="flex w-full flex-col items-center gap-1.5">

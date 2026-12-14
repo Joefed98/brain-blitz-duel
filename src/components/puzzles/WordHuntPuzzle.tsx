@@ -74,6 +74,7 @@ export function WordHuntBoard({
   golden,
   finish,
   lit,
+  values = true,
 }: {
   grid: string[];
   path?: number[];
@@ -90,6 +91,8 @@ export function WordHuntBoard({
    * stays dark until a word passes through it. Absent: today's board.
    */
   lit?: ReadonlySet<number> | null;
+  /** The letter values in each tile's corner (the live board; the reveal's small board lists them in its chips). */
+  values?: boolean;
 }) {
   const N = wordHuntCols(grid);
   const rows = wordHuntRows(grid);
@@ -188,7 +191,7 @@ export function WordHuntBoard({
               }}
             >
               {letter === "QU" ? "Qu" : letter}
-              {lit ? <span data-fg-value="" aria-hidden="true">{forageTileValue(letter)}</span> : null}
+              {lit && values ? <span data-fg-value="" aria-hidden="true">{forageTileValue(letter)}</span> : null}
             </div>
           );
         })}
