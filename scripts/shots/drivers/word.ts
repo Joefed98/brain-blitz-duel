@@ -378,7 +378,7 @@ async function solve(page: Page, game: string, puzzle: FullPuzzle) {
           await submit();
           // The server's view moves on to the next word before the next Solve.
           await page.waitForFunction(
-            (next) => document.querySelectorAll(`[data-so-solved="${next}"]`).length > 0,
+            (next) => document.querySelectorAll(`[data-so-solved="${next}"], [data-so-row="${next}"][data-so-row-state="solved"]`).length > 0,
             w,
             { timeout: 30_000 },
           );

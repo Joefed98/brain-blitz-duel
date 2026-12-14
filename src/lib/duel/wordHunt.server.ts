@@ -443,6 +443,8 @@ export function gradeWordHunt(
         tiles: puzzle.grid.length,
         allLit,
         goldWords: accepted.filter((_, i) => values[i]!.gold).map((entry) => entry.word),
+        // Words of six letters or more (display and Practice's Long haul challenge only; the score doesn't read it).
+        longWords: accepted.filter((entry) => entry.word.length >= 6).length,
         wordsPart: parts.wordsPart,
         litPart: parts.litPart,
       },
