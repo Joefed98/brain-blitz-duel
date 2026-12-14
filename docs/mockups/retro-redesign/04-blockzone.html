@@ -13,8 +13,9 @@
 (() => {
   const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
   const COLS = 10, ROWS = 20, NEXT_H = 40, CYCLE = 8000;
-  // Today's piece colours (cyan, orange, purple, green, red, magenta, white).
-  const COL = { I: "#3AD6E6", O: "#F2A12E", T: "#A46BE8", S: "#7CDC3A", Z: "#E8344F", J: "#E040B8", L: "#E4E8F4", X: "#5B6690" };
+  // Today's piece colours, `BF_COLOURS` in blockfall.renderer.ts (bar magenta, square lime, tee amber, step right
+  // cyan, step left coral, hook left violet, hook right pearl white).
+  const COL = { I: "#FF4FD8", O: "#A6FF3A", T: "#FFB02E", S: "#36E2F5", Z: "#FF5A5A", J: "#A57CFF", L: "#FFFFFF", X: "#5B6690" };
   // the stack: letters are cells, "." empty
   const START = [
     "..........", "..........", "..........", "..........", "..........", "..........",
@@ -39,29 +40,32 @@
   const g1 = collapse(place(grid0, 9, 16, 4, "I"), [16, 17, 18, 19]); // after the first clear: rows 12–15 now 16–19
   const g2 = collapse(place(g1, 9, 16, 4, "I"), [17, 18, 19]);
 
-  // Round 3's block: a hybrid leaning on today's 3D gridded block. Today's square cell with its pixel bevel (a light
-  // top and left edge, a dark bottom and right edge) and the raised inner square with its one-pixel glint, kept
-  // square-cornered and drawn on whole pixels; from round 1 a soft gloss over the top third and a slightly richer body.
+  // Round 4 (Joe): today's block, unchanged: `drawBfSquare` from src/lib/arcade/blockfall.renderer.ts ported as it is
+  // (a soft halo of the block's own colour in its cell, the solid rim-colour face deepening to its core colour, the
+  // light top-left and shaded bottom-right bevel, the neon rim, a gloss streak with its hot spot and the lit gem centre).
   function mix(hex, to, k) { const n = parseInt(hex.slice(1), 16), m = parseInt(to.slice(1), 16); const f = (sh) => Math.round(((n >> sh) & 255) * (1 - k) + ((m >> sh) & 255) * k); return `rgb(${f(16)},${f(8)},${f(0)})`; }
+  const CORE = { "#FF4FD8": "#4A0B40", "#A6FF3A": "#2A4A08", "#FFB02E": "#4E3006", "#36E2F5": "#08343D", "#FF5A5A": "#4E0E0E", "#A57CFF": "#25135A", "#FFFFFF": "#6C7896" };
   function cell(ctx, x, y, w, h, col, a = 1) {
-    ctx.globalAlpha = a;
-    x = Math.round(x) + 1; y = Math.round(y) + 1; w = Math.round(w) - 2; h = Math.round(h) - 2;
-    const b = Math.max(2, Math.round(w * 0.12));
-    ctx.fillStyle = mix(col, "#000000", 0.35); ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = mix(col, "#FFFFFF", 0.45); ctx.fillRect(x, y, w, b);
-    ctx.fillStyle = mix(col, "#FFFFFF", 0.22); ctx.fillRect(x, y + b, b, h - b);
-    ctx.fillStyle = mix(col, "#000000", 0.5); ctx.fillRect(x + b, y + h - b, w - b, b);
-    ctx.fillStyle = mix(col, "#000000", 0.32); ctx.fillRect(x + w - b, y + b, b, h - 2 * b);
-    const fg = ctx.createLinearGradient(0, y + b, 0, y + h - b); fg.addColorStop(0, mix(col, "#FFFFFF", 0.08)); fg.addColorStop(1, mix(col, "#000000", 0.12));
-    ctx.fillStyle = fg; ctx.fillRect(x + b, y + b, w - 2 * b, h - 2 * b);
-    // the raised inner square, as today's
-    const i = Math.round(w * 0.3), iw = w - 2 * i;
-    ctx.fillStyle = mix(col, "#000000", 0.28); ctx.fillRect(x + i, y + i, iw, iw);
-    ctx.fillStyle = mix(col, "#FFFFFF", 0.2); ctx.fillRect(x + i, y + i, iw - 1, iw - 1);
-    ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillRect(x + i + 1, y + i + 1, 2, 2);
-    // round 1's gloss, kept subtle
-    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.fillRect(x + b, y + b, w - 2 * b, Math.round((h - 2 * b) * 0.32));
-    ctx.globalAlpha = 1;
+    const size = Math.min(w, h), rim = col, core = CORE[col.toUpperCase()] || mix(col, "#000000", 0.72);
+    const inset = Math.max(1, Math.round(size * 0.05)), x0 = x + inset, y0 = y + inset, ww = size - 2 * inset;
+    const bev = Math.max(2, Math.round(size * 0.16));
+    ctx.save();
+    ctx.globalAlpha = a * 0.35; ctx.fillStyle = rim; ctx.fillRect(x, y, size, size);
+    ctx.globalAlpha = a; ctx.fillStyle = rim; ctx.fillRect(x0, y0, ww, ww);
+    ctx.globalAlpha = a * 0.35; ctx.fillStyle = core; ctx.fillRect(x0, y0 + Math.round(ww * 0.55), ww, ww - Math.round(ww * 0.55));
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath();
+    ctx.moveTo(x0, y0); ctx.lineTo(x0 + ww, y0); ctx.lineTo(x0 + ww - bev, y0 + bev); ctx.lineTo(x0 + bev, y0 + bev); ctx.lineTo(x0 + bev, y0 + ww - bev); ctx.lineTo(x0, y0 + ww); ctx.closePath();
+    ctx.globalAlpha = a * 0.32; ctx.fill();
+    ctx.fillStyle = "#000814"; ctx.beginPath();
+    ctx.moveTo(x0 + ww, y0); ctx.lineTo(x0 + ww, y0 + ww); ctx.lineTo(x0, y0 + ww); ctx.lineTo(x0 + bev, y0 + ww - bev); ctx.lineTo(x0 + ww - bev, y0 + ww - bev); ctx.lineTo(x0 + ww - bev, y0 + bev); ctx.closePath();
+    ctx.globalAlpha = a * 0.5; ctx.fill();
+    ctx.globalAlpha = a; ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1, size * 0.06);
+    ctx.strokeRect(x0 + ctx.lineWidth / 2, y0 + ctx.lineWidth / 2, ww - ctx.lineWidth, ww - ctx.lineWidth);
+    ctx.globalAlpha = a * 0.45; ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x0 + bev, y0 + bev, ww - 2 * bev, Math.max(1, Math.round(size * 0.1)));
+    ctx.globalAlpha = a * 0.95; const g = Math.max(1.5, size * 0.14); ctx.fillRect(x0 + bev + 1, y0 + bev + 1, g, Math.max(1, g * 0.6));
+    ctx.globalAlpha = a * 0.5; ctx.fillStyle = mix(rim, "#FFFFFF", 0.45);
+    const m = Math.round(ww * 0.3); ctx.fillRect(Math.round(x0 + (ww - m) / 2), Math.round(y0 + (ww - m) / 2), m, m);
+    ctx.restore();
   }
   // Today's ghost: dark cells in the piece's colour, outlined.
   function ghost(ctx, x, y, s, col) {
@@ -120,15 +124,17 @@
 
   Retro.page({
     id: "blockzone", name: "Blockzone", roundS: 90, cycle: CYCLE, restT: 3950,
-    lede: "Round 3: today’s Blockzone, upgraded and kept retro. The same teal-navy well, cyan frame, grid floor and piece colours; NEXT in a slim row above the well (agreed); square cells, the well as large as fits and centred, ending on a lit floor. Blocks are a hybrid leaning on today’s 3D gridded block. Shown: two multi-line clears back to back, four lines then three, with the next piece falling over its ghost.",
+    lede: "Round 4: today’s Blockzone, upgraded and kept retro. Round 4 brings back today’s bricks exactly (today’s 3D gridded block and its colours, unchanged); everything else is round 3: NEXT in a slim row above the well (agreed), square cells, the well as large as fits and centred, ending on a lit floor. Shown: two multi-line clears back to back, four lines then three, with the next piece falling over its ghost.",
     notes: [
-      { h: "Changed from round 2 (Joe’s notes)", items: [
+      { h: "Changed in round 4 (Joe’s note)", items: [
+        "Today’s bricks, unchanged: today’s `drawBfSquare` ported as it is (a soft halo of the block’s colour in its cell, the solid face deepening to its core colour, the lit top-left and shaded bottom-right bevel, the neon rim, the gloss streak with its hot spot and the lit gem centre) in today’s colours (bar magenta, square lime, tee amber, steps cyan and coral, hooks violet and pearl white). Round 3’s hybrid block is gone."] },
+      { h: "From round 3 (Joe’s notes on round 2), kept", items: [
         "Square cells on every phone: the well is as large as fits the width and the height to the foot, centred. On 390 × 844 it is nearly full width (cells about 37 px); on 375 × 667 it is narrower and centred (cells about 28 px), with today’s grid floor either side. This settles round 2’s open point (non-square cells): no longer needed.",
         "The bottom of the well no longer looks cut off: the cyan frame runs under row 20 and a lit sill sits under it, clear of the screen’s foot.",
         "NEXT is clear of the LINES chip: today’s three framed preview boxes (the first pink-framed, as today) sit in the left of the row, the LINES and MULTI chips on the right.",
         "A falling piece and its ghost show through every moment: the next piece spawns as the rows clear and falls over today’s ghost (dark cells in its colour, outlined).",
-        "Blocks: a hybrid leaning on today’s 3D gridded block: today’s square cell with its pixel bevel (light top and left, dark bottom and right) and raised inner square with a one-pixel glint, on whole pixels; from round 1 only a soft gloss and a slightly richer body."] },
-      { h: "Kept from today", items: ["The teal-navy well, cyan frame, perspective grid floor and scanlines; the piece colours; the ghost; the pixel-font HUD (LINES, MULTI-CLEARS)."] },
+        ] },
+      { h: "Kept from today", items: ["The teal-navy well, cyan frame, perspective grid floor and scanlines; the bricks and piece colours; the ghost; the pixel-font HUD (LINES, MULTI-CLEARS)."] },
       { h: "Upgraded", items: [
         "NEXT: the three previews in one 40 px row above the well (agreed); the counts sit in the same row on the right.",
         "Back to back: the cleared rows flash white and a light sweeps them; small words beside the rows (4 LINES, BACK-TO-BACK!), never across the well.",

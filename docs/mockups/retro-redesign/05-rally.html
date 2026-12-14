@@ -17,9 +17,9 @@
   // cu / cv: where the juice word sits, off the zone it names (round 3: "CORNER" no longer covers the corner).
   const SHOTS = [
     { u: 0.5, v: 0.97, word: "PAD +2", col: "#FF4FD8", pts: 2, cu: 0.42, cv: 0.8 },
-    { u: -0.8, v: 0.9, word: "CORNER +3", col: "#36E2F5", pts: 3, cu: -0.2, cv: 0.72 },
+    { u: -0.64, v: 0.79, word: "CORNER +3", col: "#36E2F5", pts: 3, cu: -0.15, cv: 0.66 },
     { u: 0.0, v: 0.86, word: "TARGET +5", col: "#FFD45A", pts: 5, cu: 0, cv: 0.7 },
-    { u: 0.8, v: 0.9, word: "CORNER +3", col: "#36E2F5", pts: 3, cu: 0.2, cv: 0.72 },
+    { u: 0.64, v: 0.79, word: "CORNER +3", col: "#36E2F5", pts: 3, cu: 0.15, cv: 0.66 },
     { u: -0.15, v: 0.72, word: "+1", col: "#FFFFFF", pts: 1, cu: -0.15, cv: 0.62 },
   ];
   const RIVAL_BACK = [0.3, -0.4, 0.55, -0.2, 0.1]; // where the rival's returns come to you
@@ -123,19 +123,42 @@
     // scoring zones: far corners ×3, the wall pads ×2, the gold target ×5
     const st = ov || ballState(t);
     const lit = (z) => st.phase === 0 && st.landAge > 0 && st.landAge < 600 && z;
-    for (const [u0, u1, which] of [[-1, -0.6, 0], [0.6, 1, 3]]) {
-      quad(ctx, dir, W, H, u0, 0.8, u1, 1);
-      const on = lit(st.sh === SHOTS[which]);
-      ctx.fillStyle = on ? "rgba(54,226,245,0.45)" : "rgba(54,226,245,0.12)"; ctx.fill();
-      ctx.strokeStyle = "rgba(54,226,245,0.7)"; ctx.lineWidth = 1.5; ctx.stroke();
-      // the corner's points painted on the court, like a line marking
-      const c = proj(dir, W, H, (u0 + u1) / 2, 0.9);
-      ptext(ctx, "+3", c.x, c.y - 2, 16, on ? "#FFFFFF" : "#BFFBFF", "center", 6);
-      ptext(ctx, "PTS", c.x, c.y + 14, 10, "rgba(191,251,255,0.8)", "center");
+    // Round 4 (Joe: "I can't see the corner points"): each far corner is a target pad, unmistakable at a glance: a solid
+    // striped pad (today's court blue turned Retro cyan), a thick glowing frame with corner brackets and a pulsing edge,
+    // and its value on a plate, +3, big. A shot that lands in it lights the whole pad white-cyan, rings run out from the
+    // spot and the plate flips to gold for a moment.
+    for (const [u0, u1, which] of [[-1, -0.56, 1], [0.56, 1, 3]]) {
+      const v0 = 0.76, v1 = 1, hitAge = st.phase === 0 && st.sh === SHOTS[which] ? st.landAge : -1;
+      const on = hitAge > 0 && hitAge < 900, k = on ? 1 - hitAge / 900 : 0;
+      // the pad: alternate stripes across the court, like a painted target zone
+      for (let i = 0; i < 6; i++) {
+        quad(ctx, dir, W, H, u0, lerp(v0, v1, i / 6), u1, lerp(v0, v1, (i + 1) / 6));
+        ctx.fillStyle = i % 2 ? "rgba(54,226,245,0.30)" : "rgba(20,120,160,0.55)"; ctx.fill();
+      }
+      if (on) { quad(ctx, dir, W, H, u0, v0, u1, v1); ctx.fillStyle = `rgba(210,255,255,${0.55 * k})`; ctx.fill(); }
+      // the frame: thick, glowing, pulsing while it waits
+      const pulse = Retro.pulse(t, 1100);
+      glow(ctx, "#36E2F5", on ? 26 : 10 + 8 * pulse);
+      ctx.strokeStyle = on ? "#FFFFFF" : "#36E2F5"; ctx.lineWidth = 4; quad(ctx, dir, W, H, u0, v0, u1, v1); ctx.stroke(); noGlow(ctx);
+      ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      quad(ctx, dir, W, H, u0 + 0.05, v0 + 0.035, u1 - 0.05, v1 - 0.03); ctx.stroke(); ctx.setLineDash([]);
+      // corner brackets at the pad's inner corners (the ones on open court)
+      const cu = u0 < 0 ? u1 : u0, sgn = u0 < 0 ? -1 : 1, br = proj(dir, W, H, cu, v0);
+      ctx.fillStyle = on ? "#FFFFFF" : "#BFFBFF";
+      ctx.fillRect(Math.round(br.x) - (sgn < 0 ? 12 : 0), Math.round(br.y) - 2, 12, 4);
+      ctx.fillRect(Math.round(br.x) - 2, Math.round(br.y) - 12, 4, 12);
+      if (on) { const lp = proj(dir, W, H, SHOTS[which].u, SHOTS[which].v); Retro.rings(ctx, lp.x, lp.y, hitAge, "#BFFBFF", 3, 90); }
+      // the value plate
+      const c = proj(dir, W, H, (u0 + u1) / 2, v0 + (v1 - v0) * 0.62), pw = 54, ph = 30;
+      glow(ctx, on ? "#FFD45A" : "#36E2F5", on ? 22 : 8);
+      rr(ctx, c.x - pw / 2, c.y - ph / 2, pw, ph, 4); ctx.fillStyle = on ? "#FFD45A" : "#04202E"; ctx.fill(); noGlow(ctx);
+      ctx.strokeStyle = on ? "#FFFFFF" : "#36E2F5"; ctx.lineWidth = 2; rr(ctx, c.x - pw / 2, c.y - ph / 2, pw, ph, 4); ctx.stroke();
+      ptext(ctx, "+3", c.x, c.y + 1, 18, on ? "#1A1204" : "#FFFFFF", "center");
+      ptext(ctx, "CORNER", c.x, c.y + ph / 2 + 10, 10, on ? "#FFFFFF" : "#BFFBFF", "center", 4);
     }
     PADS.forEach((u, i) => {
       const a = proj(dir, W, H, u - 0.16, 1), b = proj(dir, W, H, u + 0.16, 1);
-      const on = lit(st.sh === SHOTS[1] && i === 1);
+      const on = lit(st.sh === SHOTS[0] && i === 1); // the pad shot (SHOTS[0]) lands on the right pad
       glow(ctx, "#FF4FD8", on ? 26 : 12);
       rr(ctx, a.x, a.y - wallH * 0.78, b.x - a.x, wallH * 0.6, 3); ctx.fillStyle = on ? "#FFB8F0" : "#E040C8"; ctx.fill(); noGlow(ctx);
       ptext(ctx, "+2", (a.x + b.x) / 2, a.y - wallH * 0.48, 10, "#FFFFFF", "center");
@@ -177,15 +200,19 @@
   const streak = (t) => 4 + Math.floor(t / EX);
   Retro.page({
     id: "rally", name: "Rally", roundS: 60, cycle: CYCLE, restT: 2900,
-    lede: "Round 3: today’s Rally on the agreed 3D neon court, now filling the width. The same blue court with its scanlines and white lines, cyan rim, pink pads, today’s gold target and today’s gold bulbs, tilted gently away from you with the far wall standing up. Placement scoring shows on the court itself: the far corners +3, the pink pads +2, the gold target +5, anywhere else +1; POINTS counts them and returns in a row build a streak.",
+    lede: "Round 4: today’s Rally on the agreed 3D neon court, as round 3 with one change: the far-corner scoring zones are now unmistakable targets (a striped pad in a thick glowing frame with its +3 on a plate), lighting when a shot lands in them; the frame shown is a corner shot scoring. The same blue court with its scanlines and white lines, cyan rim, pink pads, today’s gold target and today’s gold bulbs, tilted gently away from you with the far wall standing up. Placement scoring shows on the court itself: the far corners +3, the pink pads +2, the gold target +5, anywhere else +1; POINTS counts them and returns in a row build a streak.",
     notes: [
-      { h: "Joe’s round-2 notes, done", items: [
+      { h: "Changed in round 4 (Joe: “I can’t see the corner points”)", items: [
+        "Each far corner is a target pad: alternating cyan stripes in a 4 px glowing frame that pulses while it waits, a dashed inner line, corner brackets on the open-court side, and its value on a plate, +3, big (18 px) with CORNER under it. Each pad is larger than round 3’s zone (the outer 22 % of the width, the last quarter of the court).",
+        "A shot landing in a pad lights the whole pad white-cyan, rings run out from the spot, the frame turns white and the plate flips to gold for 0.9 s; “CORNER +3” shows on open court beside it. The play frame is that moment.",
+        "Fixed in passing: round 3 lit the left corner on the pad shot; each zone now lights only for its own shot."] },
+      { h: "From round 3 (Joe’s round-2 notes), kept", items: [
         "The court fills the width: the near edge runs edge to edge and a gentler tilt keeps the far end at 87 %; the strips beside it are side walls with today’s gold bulbs, not dark wedges.",
         "A bigger ball: radius 12 px near the paddle (round 2: 9, today 3), today’s warm white-hot ball with an orange rim, drawn in 2 px steps.",
         "PLACE is now POINTS in the HUD.",
         "“CORNER +3” and every landing word sit off the zone they name (below it, on open court).",
         "Today’s gold target (gold rings, dark gaps, a gold bull), bigger and pulsing, with +5 above it.",
-        "The corner points are painted on the court: +3 PTS in each far corner, +2 on each pad, +5 over the target."] },
+        "The points are on the court: +3 on each corner pad, +2 on each pad, +5 over the target."] },
       { h: "Kept from today", items: ["The blue court, scanlines and white lines, the cyan rim, the pink pads on the far wall, the gold target, the gold bulbs, the pixel-font HUD (GOLD, POINTS, STREAK)."] },
       { h: "Agreed change", items: ["The 3D neon court: the court tilted away like a lit table, the ball’s shadow on it, the far wall with the pads standing up. No rival paddle (today’s wall is kept)."] },
       { h: "From round 1 (Joe’s pick)", items: ["The paddle: a lit capsule, white on top fading to cyan, with a glow."] },

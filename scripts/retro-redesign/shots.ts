@@ -31,7 +31,7 @@ const MOMENTS: Record<string, { play: number; win: number; loss: number }> = {
   "02-breaker": { play: 2600, win: 1200, loss: 1100 },
   "03-pinball": { play: 4200, win: 1500, loss: 1500 },
   "04-blockzone": { play: 3600, win: 900, loss: 1400 },
-  "05-rally": { play: 2900, win: 950, loss: 1100 },
+  "05-rally": { play: 2760, win: 950, loss: 1100 },
   "06-tempo": { play: 5200, win: 700, loss: 1500 },
   "07-meteor": { play: 3300, win: 1250, loss: 1100 },
   "08-spacewalk": { play: 3300, win: 1300, loss: 1300 },
