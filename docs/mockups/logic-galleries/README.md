@@ -13,6 +13,40 @@ Open `index.html` for the whole picture list. Every other page is one phone scre
 The pictures are in `screenshots/logic-galleries/`, each taken at 375×667 and 390×844 (2×). Files ending
 `-strip.png` are frame strips, with each frame’s time printed under it.
 
+## Round 3 (Joe’s review of round 2)
+
+**Signed off as round 2 drew them, and not changed:** Colour Flood, Tents and Trees, Island Link, Regions, Trail,
+Polypotions, Safe Cracker, Hanoi and Box Six (Killer Sudoku).
+
+Round 3 lives in `round-3/`. It started as an exact copy of round 2, and only five pages changed. The pages open the
+same way as round 2’s (`<game>.html?s=…`, `pair.html`, `sheet.html`).
+
+The pictures are in `screenshots/logic-galleries/round-3/`, for the five changed games only. Each game has today
+beside round 3 at Easy, Normal and Expert, plus a win and a loss, at both sizes, plus `<game>-gallery.png`.
+
+| Game | Round 3 | New stamp? |
+|---|---|---|
+| Lamplighter | Back on today’s dark floor: unlit squares stay near-black with today’s faint outline. Where a lamp reaches, the light is crisp and bright, so lit and unlit can’t be confused. Walls are raised charcoal blocks with a white edge and a shadow. Round 2’s wood, gold bulbs and finishes are kept. | No |
+| Loopline | The neon wire is kept. The board grows into the free space: squares up to 1.3× taller than wide and minimal side padding. It fills about 72% of the height at 390×844 and 93% at 375×667 (round 2: 55% and 71%). | No |
+| Minefield | The board reaches down to about 8 px above Reveal / Flag at every level, with squares up to 1.25× taller than wide. Reveal and Flag are unchanged. | No |
+| Shikaku | A landscape board is turned the long way up when that gives bigger squares. Only Easy turns: 10×7 shows as 7 wide × 10 tall, the same puzzle turned 90° (display only). Easy now fills 78% of the height at 390×844 (round 2: 39%). | No |
+| Mosaic | The tiles are as big as the width allows: a row-clue gutter only as wide as its clues, trimmed margins, and clue numbers up to 22 px. | No |
+
+**Centring.** `round-3/src/shoot.mjs` now also measures where each board’s drawing sits between the header rows and
+the controls. It fails any board at Easy, Normal or Expert with more than 16 px more room below than above (sitting
+high). All fourteen Easy boards pass, so none sits high. Safe Cracker’s Easy at 390×844 sits 20 px low; it is
+signed off, so it is listed as a note and left alone.
+
+Shikaku and Mosaic were centred in round 2 too. They read as high because they were small next to today’s low board.
+
+**For Joe:**
+
+- Mosaic’s Easy (5×5) and Normal (8×8) boards are square and already as wide as the screen. With square tiles they
+  can’t get taller: they fill about 56% of the height at 390×844 and 75% at 375×667, centred. Filling the rest would
+  need tiles about 1.4× taller than wide. That is your call.
+- Lamplighter’s Easy board (9×6) is likewise limited by the width: small, but centred.
+- Loopline’s and Minefield’s squares are now slightly taller than wide.
+
 ## Round 2 (Joe’s review of round 1)
 
 Round 2 lives in `round-2/`, next to round 1, which is left as it was. The rules Joe added for every game:
