@@ -25,6 +25,8 @@ const OUT = opt("out") ?? ".shots/puzzle-frame";
 const TAG = opt("tag") ?? "after";
 const named = args.filter((a) => !a.startsWith("--"));
 const THREE_D = args.includes("--3d");
+// `--only=win|loss|levels` draws only those frames (a redraw of one moment).
+const ONLY = opt("only");
 const GAMES = named.length ? named : ["pairmatch", "maze", "spotdiff", "bomb"];
 /** How long after the stage shows before the frame (Matchmaker's preview is 3 s). */
 const WAIT = Number(opt("wait") ?? 3800);
@@ -163,7 +165,7 @@ async function drive(page: Page, game: string, level: string, all = false): Prom
 }
 
 for (const game of GAMES) {
-  for (const level of LEVELS) {
+  for (const level of ONLY && ONLY !== "levels" ? [] : LEVELS) {
     for (const [w, h] of SIZES) {
       try {
         const { page, close } = await open(game, level, w, h);
@@ -184,6 +186,7 @@ for (const game of GAMES) {
     ["loss", 900, 375, 667],
     ["loss", 900, 390, 844],
   ] as const) {
+    if (ONLY && ONLY !== kind) continue;
     try {
       const { page, close } = await open(game, "normal", w, h);
       if (MIDPLAY && kind === "win") {
@@ -193,18 +196,19 @@ for (const game of GAMES) {
         // the trail to the exit.
         if (game === "maze")
           await page.evaluate((t) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.("win", t), game);
-        await page.waitForTimeout(game === "spotdiff" ? 4300 : game === "maze" ? 900 : 1500);
+        await page.waitForTimeout(game === "spotdiff" ? 700 : game === "maze" ? 900 : game === "pairmatch" ? 600 : 1500);
         await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
         console.log(`${game} ${kind} ${w}x${h} (solved)`);
         await close();
         continue;
       }
+      // --midplay: the loss a few moves in, as the gallery's (a route or finds on the board when the time runs out).
+      if (MIDPLAY && kind === "loss") await drive(page, game, "normal", false);
       const ms = await page.evaluate(([k, t]) => {
         const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
         return play ? play(k as string, t as string) : -1;
       }, [kind, game] as const);
       if (ms >= 0) {
-        // --midplay: Double Take's win when the picture has come alive, the gallery's moment (?at=4300).
         await page.waitForTimeout(at);
         await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
         console.log(`${game} ${kind} ${w}x${h}`);
