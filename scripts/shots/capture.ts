@@ -6,7 +6,7 @@
  *   bun scripts/shots/capture.ts [games…] [--category=<id>] [--all] [--sizes=375x667,390x844]
  *       [--url=<origin>] [--out=<dir>, default .shots/ (gitignored)] [--tag=after] [--phases=intro,play,solve,reveal]
  *       [--video=<dir>] (each run also recorded as WebM under <dir>/<game>/)
- *       [--dpr=1] [--hold=2000] [--reduced-motion] [--3d] (3D views on, drawn at the full tier; the 3D engine)
+ *       [--dpr=1] [--hold=2000] [--untouched] [--reduced-motion] [--3d] (3D views on, drawn at the full tier; the 3D engine)
  *   bun scripts/shots/sheets.ts --in=<dir> --out=<dir>      (before/after contact sheets)
  *
  * Method (the October snapshots, #9): Playwright drives the pre-installed Chromium
@@ -475,7 +475,8 @@ async function captureOne(
       if (PHASES.has("intro")) await run.page.screenshot({ path: file("intro") });
       await ready(run);
       entry["gapsStart"] = await run.page.evaluate(measurePlay);
-      if (driver?.partial) await driver.partial(ctx(run.page));
+      // --untouched: the board as dealt (a level deal the driver's honest inputs don't know).
+      if (driver?.partial && !flag("untouched")) await driver.partial(ctx(run.page));
       await run.page.waitForTimeout(500);
       entry["gapsPlay"] = await run.page.evaluate(measurePlay);
       if (driver?.board) entry["board"] = await run.page.evaluate(measureBoard, driver.board);
