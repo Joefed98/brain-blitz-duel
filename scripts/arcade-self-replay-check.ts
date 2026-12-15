@@ -245,6 +245,7 @@ import { BULLSEYE_REV_BAND, BULLSEYE_REV_TUNED, bullseyeInitFor } from "@/lib/ar
 import { BT_REV_D6 } from "@/lib/arcade/ballTrack";
 import { BT_V8_DEAL } from "@/lib/duel/ballTrackDealV8.server";
 import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
+import { strategySeed } from "../src/lib/duel/strategyDeals.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
@@ -1440,6 +1441,8 @@ const GAMES: Game[] = [
   { key: "rally/overcharge", game: rallyGameFor(15), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 15) },
   { key: "beat/overcharge", game: beatGameFor(14), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 14), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
   { key: "cross/overcharge", game: crossGameFor(15), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 15) },
+  { key: "bubble/arc", game: bubbleGameFor(14), seedFor: n => strategySeed("bubble", null, n), checkpoint: bubCheckpoint, mode: "events", rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, 14) },
+  { key: "ink/sky", game: inkBridgeGameFor(17), seedFor: n => strategySeed("inkbridge", null, n), checkpoint: inkCheckpoint, mode: "events", rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 17) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

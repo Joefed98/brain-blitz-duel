@@ -1,3 +1,4 @@
+import skyLayouts from "./inkSky.json";
 import { speedBonusCurve } from "../duel/speedPar";
 /**
  * Ink Bridge — a ten-level drawing puzzle. Each level a ball waits at a spout
@@ -149,6 +150,8 @@ export const INK_REV_BIG = 14;
 export const INK_REV_HILLS = 15;
 /** inkRev 16 (D6, 27 Nov 2026): inkRev 15's world at every level, each part on the level's own figures (INK_D6_FIGURES, below). */
 export const INK_REV_D6 = 16;
+export const INK_REV_SKY = 17;
+export const INK_SKY_H = 730;
 /**
  * inkRev 15's birds: fewer and bigger (Joe's review: the rows of small birds cluttered the sky): each bird box 14 px
  * thick (inkRev 14: 10) and no inkRev 13 extra birds, every level still proved drawable with them.
@@ -253,11 +256,11 @@ export const INK_V14_SHAMROCK_R = 12;
 export const INK_V14_BIRD_H_FP = 10 * 256;
 /** inkRev 10, 11, 12, 13 and 14: the taller world and its features (x200). */
 export function inkX(rev?: number | null): boolean {
-  return rev === INK_REV_EXPAND || rev === INK_REV_SPREAD || rev === INK_REV_STD || rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6;
+  return rev === INK_REV_EXPAND || rev === INK_REV_SPREAD || rev === INK_REV_STD || rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6 || rev === INK_REV_SKY;
 }
 /** inkRev 13 and 14: clovers, ink par, more birds, failed drops that never end the run, the standard's parts (INK_V13_STD). */
 export function inkClover(rev?: number | null): boolean {
-  return rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6;
+  return rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6 || rev === INK_REV_SKY;
 }
 export const INK_TALL_H = 674;
 /** How much lower every inkRev 10 pot sits (the extra sky): INK_TALL_H − INK_WORLD_H. */
@@ -278,7 +281,7 @@ export const INK_CLOUD_KICK = 5 * 256;
 export const INK_FEATURE_MAX = 50;
 /** The world height a round is drawn and played in. */
 export function inkWorldHFor(rev?: number | null): number {
-  return inkX(rev) ? INK_TALL_H : INK_WORLD_H;
+  return rev === INK_REV_SKY ? INK_SKY_H : inkX(rev) ? INK_TALL_H : INK_WORLD_H;
 }
 export function inkWorldH(state: { worldH?: number }): number {
   return state.worldH ?? INK_WORLD_H;
@@ -1572,7 +1575,7 @@ function buildLevelsRev3(
     // Every round under inkRev 3 draws white birds, never the old red blocks.
     const counts: readonly number[] = BIRD_COUNTS;
     // inkRev 14: thicker birds (drawn bigger, to the same box).
-    const h = rev === INK_REV_HILLS ? INK_V15_BIRD_H_FP : rev === INK_REV_BIG ? INK_V14_BIRD_H_FP : INK_BIRD_H_FP;
+    const h = rev === INK_REV_SKY || rev === INK_REV_HILLS ? INK_V15_BIRD_H_FP : rev === INK_REV_BIG ? INK_V14_BIRD_H_FP : INK_BIRD_H_FP;
     const gravity = live ? INK_LIVE_GRAVITY : GRAVITY;
     const extra = moreBirds?.[i] ?? 0;
     let count = counts[sourceLevel]! + extra;
@@ -2819,7 +2822,7 @@ function windOn(lvl: InkLevel, path: readonly Pt[], draw: Draw): InkWind | null 
  * inkRev 10 and 11: the tall levels, every one of 1–8 carrying its features (the kinds drawn from their own seeded
  * stream). inkRev 11 draws the same stream with no wind kinds, so its cloud levels are inkRev 10's cloud levels.
  */
-function buildLevelsRev10(seed: number, spec: InkFeatureSpec = INK_SPEC_10): { list: InkLevel[]; rng: number } {
+function buildLevelsRev10(seed: number, spec: InkFeatureSpec = INK_SPEC_10, drop = INK_TALL_DROP): { list: InkLevel[]; rng: number } {
   let frng = (seed ^ 0x9c10d5) | 0;
   const draw: Draw = (bound) => {
     const r = rngBelow(frng, Math.max(1, bound));
@@ -2842,7 +2845,7 @@ function buildLevelsRev10(seed: number, spec: InkFeatureSpec = INK_SPEC_10): { l
   const v13 = Boolean(spec.clovers);
   const built = buildLevelsRev3(
     seed,
-    INK_TALL_DROP,
+    drop,
     spec.rev,
     (lvl, level) => {
       // Stage 3 (Easy, no live levels): a level past the features is a plain level with its easy line alone.
@@ -2866,7 +2869,7 @@ function buildLevelsRev10(seed: number, spec: InkFeatureSpec = INK_SPEC_10): { l
       return v13 ? withInkPar({ ...lvl, liveHand: [hand] }, level) : { ...lvl, liveHand: [hand] };
     },
     // inkRev 15: fewer, bigger birds (no extra birds; INK_V15_BIRD_H_FP).
-    v13 && spec.rev !== INK_REV_HILLS ? INK_V13_EXTRA_BIRDS : undefined,
+    v13 && spec.rev !== INK_REV_HILLS && spec.rev !== INK_REV_SKY ? INK_V13_EXTRA_BIRDS : undefined,
   );
   // inkRev 13: a level kept from the open fallback layout (no layout passed) still carries its ink par.
   return v13 ? { ...built, list: built.list.map((l, i) => (l.inkPar === undefined ? withInkPar(l, i) : l)) } : built;
@@ -3061,14 +3064,24 @@ export function inkStarCheck(seed: number): { stars: number; proved: number; off
   return { stars, proved, offRoute };
 }
 
-function buildLevels(seed: number, rev?: number): { list: InkLevel[]; rng: number } {
+function buildLevels(seed: number, rev?: number, usePacked = true): { list: InkLevel[]; rng: number } {
   if (rev === INK_REV_EXPAND) return buildLevelsRev10(seed);
   if (rev === INK_REV_SPREAD || rev === INK_REV_STD) return buildLevelsRev10(seed, INK_SPEC_11);
   if (rev === INK_REV_CLOVER) return buildLevelsRev10(seed, INK_SPEC_13);
-  if (rev === INK_REV_HILLS) {
+  // Only public geometry, never the oracle's strokes. No search on the live thread.
+  if (usePacked && rev === INK_REV_SKY) {
+    const layout = (skyLayouts as Record<string, {rng:number; list:Omit<InkLevel,"ref"|"refT0">[]}>)[`${levelDiff ?? "normal"}:${seed}`];
+    if (layout) return { rng: layout.rng, list: layout.list.map(l => ({ ...l, ref: [], refT0: 0 })) };
+  }
+  if (rev === INK_REV_HILLS || rev === INK_REV_SKY) {
     // inkRev 15: inkRev 14's build (sizes and proofs) with the run's pot placements in force.
-    const built = withPotPlan(seed, () => withSizes(INK_V14_BALL_R, INK_V14_SHAMROCK_R, () => buildLevelsRev10(seed, INK_SPEC_15)));
-    return { ...built, list: built.list.map((l) => ({ ...l, ballR: INK_V14_BALL_R, cloverR: INK_V14_SHAMROCK_R })) };
+    const sky = rev === INK_REV_SKY;
+    // Leave room between the rim caps on the narrower Hard and Expert pots.
+    const ballR = !sky ? INK_V14_BALL_R : levelDiff === "expert" ? 12 : levelDiff === "hard" ? 14 : 17;
+    const spec = sky ? { ...INK_SPEC_15, rev: INK_REV_SKY } : INK_SPEC_15;
+    const built = withPotPlan(seed, () => withSizes(ballR, INK_V14_SHAMROCK_R, () =>
+      buildLevelsRev10(seed, spec, sky ? INK_SKY_H - INK_WORLD_H : INK_TALL_DROP)));
+    return { ...built, list: built.list.map(l => ({ ...l, ballR, cloverR: INK_V14_SHAMROCK_R })) };
   }
   if (rev === INK_REV_BIG) {
     // inkRev 14: built and proved with the bigger coin and clover; every level carries their sizes for play and art.
@@ -3303,7 +3316,7 @@ function init(seed: number): InkState {
 
 function initWith(seed: number, rev?: number, diff?: InkDiff | null): InkState {
   // Stage 3: a level's run is built under its own rules (inkRev 15 only); Normal's key and build are as before.
-  const d = rev === INK_REV_HILLS && diff ? diff : null;
+  const d = (rev === INK_REV_HILLS || rev === INK_REV_SKY) && diff ? diff : null;
   const key = `${rev ?? 0}:${seed | 0}${d ? `:${d}` : ""}`;
   let plan = cache.get(key);
   if (!plan) {
@@ -3342,7 +3355,7 @@ function initWith(seed: number, rev?: number, diff?: InkDiff | null): InkState {
     liveLifts: 0,
     preInkUsed: 0,
     ...(rev === INK_REV4 ? { stars: 0, starGot: 0 } : {}),
-    ...(inkX(rev) ? { stars: 0, starGot: 0, worldH: INK_TALL_H, tricks: 0, cloudHit: 0, cloudTick: -100, cloudIdx: -1, silver: 0, silverGot: 0, shamrocks: 0, shamrockGot: 0 } : {}),
+    ...(inkX(rev) ? { stars: 0, starGot: 0, worldH: inkWorldHFor(rev), tricks: 0, cloudHit: 0, cloudTick: -100, cloudIdx: -1, silver: 0, silverGot: 0, shamrocks: 0, shamrockGot: 0 } : {}),
     ...(inkClover(rev) ? { inkPar: 0, parLevels: 0, lastInk: -1 } : {}),
     ...(d ? { diff: d } : {}),
   };
@@ -3353,11 +3366,19 @@ function initWith(seed: number, rev?: number, diff?: InkDiff | null): InkState {
  * init is a cache hit (inkRev 13's levels take about a second to build and prove here, more on a phone).
  */
 export function prepareInkLevels(seed: number, rev?: number | null, level?: unknown): void {
-  const d = rev === INK_REV_HILLS && isInkDiff(level) ? level : null;
+  const d = (rev === INK_REV_HILLS || rev === INK_REV_SKY) && isInkDiff(level) ? level : null;
   const key = `${rev ?? 0}:${seed | 0}${d ? `:${d}` : ""}`;
   if (cache.has(key)) return;
   if (cache.size > 16) cache.clear();
   cache.set(key, withLevelDiff(d, () => buildLevels(seed, rev ?? undefined)));
+}
+
+/** Offline packer only. Populate the normal plan cache with the oracle paths omitted from the shipped layout. */
+export function prepareSkyOracle(seed: number, level: unknown): void {
+  const d = isInkDiff(level) ? level : null;
+  const key = `${INK_REV_SKY}:${seed | 0}${d ? `:${d}` : ""}`;
+  if (cache.size > 16) cache.clear();
+  cache.set(key, withLevelDiff(d, () => buildLevels(seed, INK_REV_SKY, false)));
 }
 
 function isOver(state: InkState): boolean {
@@ -3878,6 +3899,14 @@ export const inkBridgeInkRev3Game: ArcadeGame<InkState, ArcadeInputEvent | null>
 export const inkBridgeInkRev4Game: ArcadeGame<InkState, ArcadeInputEvent | null> = { ...inkBridgeGame, init: (seed) => initWith(seed, INK_REV4) };
 export function inkBridgeGameFor(rev?: number | null, level?: unknown): ArcadeGame<InkState, ArcadeInputEvent | null> {
   // D6: inkRev 16 plays inkRev 15's world at every level, scored on the level's D6 figures.
+  if (rev === INK_REV_SKY) {
+    const diff = isInkDiff(level) ? level : null;
+    return {
+      ...inkBridgeHillsGame,
+      inputRanges: [inputRange(INK_INPUT_STROKE, [0, INK_WORLD_W], [0, INK_SKY_H], [0, 1]), ...INK_INPUT_RANGES.slice(1)],
+      init: seed => ({ ...initWith(seed, INK_REV_SKY, diff), band: BAND_STRICT_MARK, acted: 0, std: 1, d6: 1 }),
+    };
+  }
   if (rev === INK_REV_D6) return inkBridgeD6Game(isInkDiff(level) ? level : null);
   // Stage 3: a level other than Normal on inkRev 15 (the stored puzzle's `level`); anything else is Normal.
   if (rev === INK_REV_HILLS && isInkDiff(level)) return inkBridgeLevelGame(level);
@@ -4200,7 +4229,7 @@ export const INK_V14_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_BIG };
 export const INK_V15_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_HILLS };
 /** The standard spec a clover revision (13 or 14) scores on. */
 export function inkStdSpecFor(rev?: number | null): StdSpec {
-  return rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
+  return rev === INK_REV_SKY ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
 }
 
 /** inkRev 14: inkRev 13's rules and parts with the bigger coin, clovers and birds (INK_V14_*). */
@@ -4254,6 +4283,7 @@ export const INK_D6_FIGURES: Readonly<Record<InkDiff | "normal", InkD6Figures>> 
 /** inkRev 16's standard: inkRev 15's parts exactly. */
 export const INK_V16_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_D6 };
 
+export const INK_V17_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_SKY };
 const d6Games = new Map<InkDiff | "normal", ArcadeGame<InkState, ArcadeInputEvent | null>>();
 /** inkRev 16's game at a level (null: Normal): inkRev 15's, its state marked to score on the D6 figures. */
 export function inkBridgeD6Game(diff: InkDiff | null): ArcadeGame<InkState, ArcadeInputEvent | null> {

@@ -8,7 +8,7 @@ import { BASTION_REV_DEALT, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arc
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { SWING_REV_LADDER } from "@/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19: the demo is recorded on it)
-import { INK_REV_D6, INK_REV_HILLS } from "@/lib/arcade/inkBridge";
+import { INK_REV_SKY } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_NOTES, WHACK_REV_OC } from "@/lib/arcade/whack";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
@@ -31,7 +31,7 @@ import { CURLING_REV } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
-import { BUB_REV_FAST, BUB_REV_OC } from "@/lib/arcade/bubble";
+import { BUB_REV_ARC } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
 import { TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
 import { SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
@@ -277,7 +277,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // on inkRev 13 plays (the still shows until then). inkRev 14 (3 Nov 2026) draws a bigger coin, clovers and birds on other
   // levels: only a demo recorded on inkRev 14 plays.
   // D6: inkRev 16 is inkRev 15's world and play (only the scoring moved), so an inkRev 15 demo still shows the round.
-  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_HILLS && demo.puzzle.inkRev !== INK_REV_D6) return null;
+  // The taller world changes the drop. Keep the still until a 17 demo exists.
+  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_SKY) return null;
   // clayRev 5 (14 Oct 2026) flies 14–16 birds and clayRev 6 (16 Oct 2026, taller worlds batch 2) flies them under a
   // taller sky: an older demo would show the old sky, so only a demo recorded on today's clayRev plays.
   // Depth to 200 (25 Oct 2026): clayRev 9 adds doubles and the hit streak, Bonk's whackRev 3 the gold combo and
@@ -396,8 +397,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Expansion E6 (25 Oct 2026): Coral Pop's deeper reef (bubbleRev 8) replaces the tall tank's field; a demo stays stopped until one is recorded on it.
   // Phone notes (27 Oct 2026): bubbleRev 10's mine blasts two rings, so the demo stays stopped until one is recorded on it.
   // Arcade scoring standard (29 Oct 2026): bubbleRev 11's mine pops only the 4 nearest bubbles; stopped until recorded on it.
-  // bubbleRev 13 (Overcharge, stage 12 O3) plays bubbleRev 12 with one seeded window of double bubbles: a demo on 12 or 13 plays.
-  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_FAST && demo.puzzle.bubbleRev !== BUB_REV_OC) return null;
+  // The new danger line can end the old demo early. Keep the still until a 14 demo exists.
+  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_ARC) return null;
   // Depth to 200 (25 Oct 2026): Mixed Signals' clashRev 8 deals "don't sort" and gold words and a streak; a demo
   // recorded on an older revision shows none of them, so it stays stopped until one is recorded on clashRev 8.
   if (data.type === "stroop" && demo?.puzzle.type === "stroop" && demo.puzzle.clashRev !== CLASH_REV_DEPTH) return null;

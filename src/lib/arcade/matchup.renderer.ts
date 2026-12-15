@@ -1,11 +1,9 @@
+import { banked, progress, strategyStats } from "./strategyFrame.renderer";
 /**
  * Matchup art pass and swap tween. Render only: reads MatchupState and never
  * mutates it. Gems sit on the sim's cell centres at the sim's symbol radius;
- * each colour keeps its own cut so shapes stay distinguishable. 3 Nov 2026 polish
- * (display only, matchupRev 12): HUD pills (the 0–200 score, goals, "Next drops"
- * over the next strip; ice, treasure and big lines in the goals panel) and the
- * board drawn SIX_ZOOM larger into the space the raw "pts" counter held (taps
- * mapped back through matchupCellAtShown).
+ * each colour keeps its own cut so shapes stay distinguishable. The six-goal board uses
+ * gemLayout for both drawing and input at the mounted size.
  */
 import { pearlCutPoints } from "./matchupPearl.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -13,14 +11,14 @@ import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
 import { strategyArtVersion } from "./strategyArt";
 import type { CanvasSize } from "./engine";
 import { arcadeFx } from "./arcadeFx.renderer";
-import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
-import { MATCHUP_FX, STRATEGY_TEXT_BAND, fxSpecAt } from "./arcadeFxGames.renderer";
+import { finishPlaqueAge } from "./finishPlaque.renderer";
+import { MATCHUP_FX, fxSpecAt } from "./arcadeFxGames.renderer";
 import type { SoundId } from "@/lib/fx/manifest";
 import {
   matchupGame, matchupIndex, matchupShowHint, matchupTransform, matchupCellAt, matchupStdScore,
   MATCHUP_BOARD_W, MATCHUP_BOARD_X, MATCHUP_BOARD_Y, MATCHUP_BOMB, MATCHUP_CELL_PX,
   MATCHUP_CLEAR_MS, MATCHUP_COLOURS, MATCHUP_CROSS, MATCHUP_DETONATE_MS, MATCHUP_DROP_MS, MATCHUP_GOLD,
-  MATCHUP_NEXT_H, MATCHUP_NEXT_Y, MATCHUP_QUEUE_LEN, MATCHUP_ROWS, MATCHUP_SHAPES, MATCHUP_SIZE, MATCHUP_STAR,
+  MATCHUP_NEXT_H, MATCHUP_NEXT_Y, MATCHUP_QUEUE_LEN, MATCHUP_ROWS, MATCHUP_SIZE, MATCHUP_STAR,
   MATCHUP_SYMBOL_PCT, MATCHUP_TEXT, MATCHUP_JACKPOT, MATCHUP_WORLD_H, MATCHUP_WORLD_W, matchupIsJackpot, matchupPending, matchupStepTiming,
   matchupHintSwap, matchupRowsOf, matchupWorldH, MATCHUP_TREASURE, MATCHUP_V9_PANEL_Y, matchupTreasuresOf, MATCHUP_V11_GOAL_LEVELS, matchupGoalsMet, MATCHUP_V12_GOALS,
   matchupGemColour, matchupGemShape, matchupKindOfColour, matchupGoalsOf,
@@ -30,7 +28,6 @@ import { artHash, reducedMotion } from "./art.renderer";
 import { sceneBelow, sceneFill, sceneSides, type ArenaSceneView } from "./arenaScene.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { successHud } from "./success.renderer";
-import { drawHudPill, drawHudPillRow, HUD_PILL_FONT, HUD_PILL_GAP } from "./hudPill.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 
 /** Nine frames at 60 Hz, independent of simulation ticks. */
@@ -53,58 +50,53 @@ function useLayout(state: MatchupState): void {
   SIX = Boolean(state.six);
 }
 
-/*
- * matchupRev 12's look (3 Nov 2026 polish, display only; the sim, its cells and the 390 × 720 world are unchanged):
- * the big raw "pts" counter at the world's top became a row of HUD pills (drawSixHud: the 0–200 score), which freed
- * the top 60 px, so everything below it (the next strip, the board, its tray and the goals panel, with the backdrop
- * and the shared effects layer) is drawn SIX_ZOOM larger about (SIX_ZOOM_CX, SIX_ZOOM_CY): the next strip's top lands
- * at SIX_TOP and the panel's bottom stays inside the world. Taps go back through the same zoom (matchupCellAtShown),
- * so a tap on a drawn gem picks that gem's cell.
- */
-const SIX_HUD_Y = 4;
-const SIX_PANEL_H = 74;
-const SIX_TOP = 36;
-export const SIX_ZOOM = 1.055;
-const SIX_ZOOM_CX = MATCHUP_WORLD_W / 2;
-const SIX_ZOOM_CY = (SIX_TOP - MATCHUP_NEXT_Y * SIX_ZOOM) / (1 - SIX_ZOOM);
-
-/** The canvas point the rev-12 zoom is about, for this canvas size and world height. */
-function sixPivot(size: CanvasSize, worldH: number): { x: number; y: number } {
-  const { scale, offsetX, offsetY } = matchupTransform(size, worldH);
-  return { x: offsetX + SIX_ZOOM_CX * scale, y: offsetY + SIX_ZOOM_CY * scale };
+/** One layout for the board, moving pieces, callouts, keyboard cursor and inverse pointer mapping. */
+export function gemLayout({ width, height }: CanvasSize) {
+  const unit = Math.min(1, width / 320, height / 540);
+  const head = 52 * unit,
+    strip = 34 * unit,
+    goals = (height > 690 ? 74 : 64) * unit;
+  const spare = height - head - strip - goals;
+  const w = Math.floor(Math.min((width - (width < 340 ? 4 : 8) * unit) / MATCHUP_SIZE, spare / 10));
+  const h = Math.floor(Math.min(spare / 10, w * 1.25));
+  return {
+    x: Math.round((width - w * MATCHUP_SIZE) / 2),
+    y: head + Math.floor((spare - h * 10) / 2),
+    w,
+    h,
+    strip,
+    goals,
+  };
 }
-
-/** Runs `draw` zoomed (matchupRev 12) or as is. */
 function withSixZoom(ctx: CanvasRenderingContext2D, size: CanvasSize, draw: () => void): void {
-  if (!SIX) {
-    draw();
-    return;
-  }
-  const p = sixPivot(size, L.worldH);
+  if (!SIX) return draw();
+  const { scale, offsetX, offsetY } = matchupTransform(size, L.worldH);
+  const { x, y, w, h } = gemLayout(size);
   ctx.save();
-  ctx.translate(p.x, p.y);
-  ctx.scale(SIX_ZOOM, SIX_ZOOM);
-  ctx.translate(-p.x, -p.y);
+  ctx.translate(x, y);
+  ctx.scale(w / (MATCHUP_CELL_PX * scale), h / (MATCHUP_CELL_PX * scale));
+  ctx.translate(-offsetX - MATCHUP_BOARD_X * scale, -offsetY - MATCHUP_BOARD_Y * scale);
+  gemAspect.set(ctx, w / h);
   try {
     draw();
   } finally {
+    gemAspect.delete(ctx);
     ctx.restore();
   }
 }
-
-/** A world point as drawn (matchupRev 12's zoom applied; unchanged on earlier revisions). Display only. */
-export function matchupShownPoint(six: boolean, x: number, y: number): { x: number; y: number } {
-  return six ? { x: SIX_ZOOM_CX + (x - SIX_ZOOM_CX) * SIX_ZOOM, y: SIX_ZOOM_CY + (y - SIX_ZOOM_CY) * SIX_ZOOM } : { x, y };
-}
-
-/**
- * The board cell under a canvas point as the board is drawn: matchupCellAt after undoing matchupRev 12's display zoom,
- * so a tap maps to the cell whose gem is drawn under it (the sim receives the same swap for the same gems).
- */
-export function matchupCellAtShown(size: CanvasSize, x: number, y: number, rows: number, worldH: number, six: boolean): { row: number; col: number } | null {
+export function matchupCellAtShown(
+  size: CanvasSize,
+  x: number,
+  y: number,
+  rows: number,
+  worldH: number,
+  six: boolean,
+): { row: number; col: number } | null {
   if (!six) return matchupCellAt(size, x, y, rows, worldH);
-  const p = sixPivot(size, worldH);
-  return matchupCellAt(size, p.x + (x - p.x) / SIX_ZOOM, p.y + (y - p.y) / SIX_ZOOM, rows, worldH);
+  const g = gemLayout(size);
+  const row = Math.floor((y - g.y) / g.h),
+    col = Math.floor((x - g.x) / g.w);
+  return row >= 0 && row < rows && col >= 0 && col < MATCHUP_SIZE ? { row, col } : null;
 }
 const SPECIAL_WHITE = "#FFFFFF";
 const BOMB_OUTLINE = "#D5D7DF";
@@ -482,17 +474,19 @@ export function drawMatchupGem(ctx: CanvasRenderingContext2D, kind: number, cx: 
  if (!stamp) { const canvas = artCanvas(Math.ceil(radius * 4 + 4), Math.ceil(radius * 4 + 4)); const native = canvas && artContext(canvas);
   if (canvas && native) { native.scale(2, 2); paintMatchupGem(native as CanvasRenderingContext2D, kind, radius + 1, radius + 1, radius, 0); stamp = canvas; if(gemSprites.size>=64){const oldest=gemSprites.keys().next().value;if(oldest!==undefined)gemSprites.delete(oldest);}gemSprites.set(key, stamp); }
  }
- if (stamp) ctx.drawImage(stamp, cx-radius-1, cy-radius-1, stamp.width/2, stamp.height/2);
+ const aspect=gemAspect.get(ctx)??1;
+ if (stamp) ctx.drawImage(stamp, cx-radius-1, cy-(radius+1)*aspect, stamp.width/2, stamp.height/2*aspect);
  else paintMatchupGem(ctx, kind, cx, cy, radius, time);
 }
-const boardLayers = new WeakMap<CanvasRenderingContext2D, { canvas: ArtCanvas; cells: number[]; k: number; rows: number; v: number }>();
+const gemAspect = new WeakMap<CanvasRenderingContext2D, number>();
+const boardLayers = new WeakMap<CanvasRenderingContext2D, { canvas: ArtCanvas; cells: number[]; aspect:number; k: number; rows: number; v: number }>();
 
 /* ================================ Board =============================== */
 
 /** Gemstone's effects spec for a state: on matchupRev 12, every word in the strip between the board and its goals. */
 function matchupFxFor(state: MatchupState) {
   const spec = fxSpecAt(MATCHUP_FX, matchupWorldH(state));
-  return state.six ? { ...spec, textBand: STRATEGY_TEXT_BAND.matchup } : spec;
+  return state.six ? { ...spec, textBand: MATCHUP_BOARD_Y + L.boardH + 15 } : spec;
 }
 
 const centre = (index: number) => ({
@@ -764,14 +758,15 @@ function drawSettled(ctx: CanvasRenderingContext2D, cells: readonly number[], ti
   // The settled board is a 2× layer; in reduced effects (lib/fx/lowEnd.ts, slow devices only) it is
   // painted at the canvas's own scale instead, so it is copied 1:1 rather than resampled every frame.
   // Stage 12 N3 (5 Dec 2026, "sharper gems"): with full effects the layer is painted at the canvas's own scale too (up
-  // to 3×, a phone's world scale × SIX_ZOOM × its pixel ratio), so it is copied 1:1 rather than stretched from 2×.
+  // to 3×, a phone's board scale × its pixel ratio), so it is copied 1:1 rather than stretched from 2×.
   const t=typeof ctx.getTransform==="function"?ctx.getTransform():null;
   const k=t?Math.round(Math.max(0.25,Math.min(arcadeReducedEffects()?2:3,Math.hypot(t.a,t.b)))*1000)/1000:2;
   let layer=boardLayers.get(ctx);
   const v=strategyArtVersion();
-  if (!layer||layer.k!==k||layer.rows!==L.rows||layer.v!==v) { const canvas=artCanvas(Math.round(MATCHUP_BOARD_W*k),Math.round(L.boardH*k)); layer=undefined; if(canvas){layer={canvas,cells:[],k,rows:L.rows,v};boardLayers.set(ctx,layer);} }
+  const aspect=gemAspect.get(ctx)??1;
+  if (!layer||layer.aspect!==aspect||layer.k!==k||layer.rows!==L.rows||layer.v!==v) { const canvas=artCanvas(Math.round(MATCHUP_BOARD_W*k),Math.round(L.boardH*k)); layer=undefined; if(canvas){layer={canvas,cells:[],k,rows:L.rows,v,aspect};boardLayers.set(ctx,layer);} }
   const native=layer&&artContext(layer.canvas);
-  if(layer&&native){const c=native as CanvasRenderingContext2D;c.save();c.scale(layer.canvas.width/MATCHUP_BOARD_W,layer.canvas.height/L.boardH);
+  if(layer&&native){const c=native as CanvasRenderingContext2D;gemAspect.set(c,aspect);c.save();c.scale(layer.canvas.width/MATCHUP_BOARD_W,layer.canvas.height/L.boardH);
    for(let i=0;i<cells.length;i++){if(layer.cells[i]===cells[i])continue;const x=(i%MATCHUP_SIZE)*MATCHUP_CELL_PX,y=Math.floor(i/MATCHUP_SIZE)*MATCHUP_CELL_PX;
     c.clearRect(x,y,MATCHUP_CELL_PX,MATCHUP_CELL_PX);paintSocket(c,x,y,(Math.floor(i/MATCHUP_SIZE)+i%MATCHUP_SIZE)%2);
     drawMatchupGem(c,cells[i]??0,x+MATCHUP_CELL_PX/2,y+MATCHUP_CELL_PX/2,RADIUS,time);layer.cells[i]=cells[i]??0;
@@ -1035,11 +1030,6 @@ function drawIce(ctx: CanvasRenderingContext2D, ice: readonly number[] | undefin
 
 /** The goals panel under the board: the level, each goal colour's gems still to collect, ice left and treasure found. */
 function drawGoalsPanel(ctx: CanvasRenderingContext2D, state: MatchupState, time: number): void {
-  // matchupRev 12: six goals at once, one a colour, in a row of six (its own layout).
-  if (state.six) {
-    drawSixGoalsPanel(ctx, state, time);
-    return;
-  }
   const x = MATCHUP_BOARD_X - 5, y = MATCHUP_V9_PANEL_Y, w = MATCHUP_BOARD_W + 10, h = 84;
   ctx.save();
   ctx.beginPath();
@@ -1092,67 +1082,37 @@ function drawGoalsPanel(ctx: CanvasRenderingContext2D, state: MatchupState, time
   ctx.restore();
 }
 
-/**
- * matchupRev 12's goals panel (a 360 × SIX_PANEL_H tray under the board; 3 Nov 2026 polish, display only): a row of the
- * shared HUD pills, "Goals n/6" (gold once all are met), "Ice" (frozen cells left), "Treasure n/6" and "Big lines n",
- * then the six goals side by side, each a gem, the gems of that colour still to clear (a tick once met) and a progress
- * bar in the gem's colour.
- */
-function drawSixGoalsPanel(ctx: CanvasRenderingContext2D, state: MatchupState, time: number): void {
-  // The arena's side panel lists this panel's figures instead (hudPlacement.ts; P4, desktop size PR 1): with the HUD
-  // out of the world, nothing of the panel is drawn, so the board's foot can be given back (hudBands.ts).
-  if (!hudInWorld()) {
-    noteSixGoals(state);
-    return;
-  }
-  const x = MATCHUP_BOARD_X - 5, y = MATCHUP_V9_PANEL_Y, w = MATCHUP_BOARD_W + 10, h = SIX_PANEL_H;
+/** One icon per active goal. Rev 12 stored the kind directly, later levels use colour indices. */
+function drawSixGoalsPanel(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize) {
+  if (!hudInWorld()) return noteSixGoals(state);
+  const g = gemLayout(size),
+    count = matchupGoalsOf(state);
+  const width = (g.w * MATCHUP_SIZE + 6) / count;
+  const y = g.y + 10 * g.h + g.strip;
   ctx.save();
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 12);
-  const tray = ctx.createLinearGradient(0, y, 0, y + h);
-  tray.addColorStop(0, "rgba(10,8,16,0.78)");
-  tray.addColorStop(1, "rgba(60,48,84,0.5)");
-  ctx.fillStyle = tray;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(245,184,46,0.35)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  const iceLeft = (state.ice ?? []).reduce((n, v) => n + (v ? 1 : 0), 0);
-  const ph = 26;
-  drawHudPillRow(ctx, x + 8, y + 6, [
-    { label: "Ice", value: String(iceLeft), opts: { h: ph } },
-    { label: "Treasure", value: `${state.treasures ?? 0}/${matchupTreasuresOf(state)}`, opts: { h: ph } },
-    { label: "Big lines", value: String(state.bigLines ?? 0), opts: { h: ph } },
-  ], x + w - 8);
+  ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  // The six goals, one a colour, in colour order.
-  const need = state.goalNeed ?? [];
-  const left = state.goalLeft ?? [];
-  // matchupRev 13: the level's goals (5 on Easy, 7 on Expert), one a colour.
-  const goals = matchupGoalsOf(state);
-  const cellW = (w - 16) / goals;
-  const drawGoal = (colour: number) => {
-    const kind = matchupKindOfColour(colour);
-    const cx = x + 8 + cellW * colour + cellW / 2;
-    const n = need[colour] ?? 0;
-    const l = left[colour] ?? 0;
-    const done = n > 0 && l === 0;
-    ctx.globalAlpha = done ? 0.55 : 1;
-    drawMatchupGem(ctx, kind, cx - (goals > 6 ? 10 : 12), y + 47, goals > 6 ? 10 : 11, time);
-    ctx.globalAlpha = 1;
-    ctx.textAlign = "left";
-    ctx.font = `800 15px ${HUD_PILL_FONT}`;
-    ctx.fillStyle = done ? "#7CF5A4" : MATCHUP_TEXT;
-    ctx.fillText(done ? "✓" : `${l}`, cx + (goals > 6 ? 2 : 1), y + 48);
-    const bw = cellW - 12;
-    ctx.fillStyle = "rgba(0,0,0,0.45)";
-    ctx.fillRect(cx - bw / 2, y + 63, bw, 3);
-    ctx.fillStyle = done ? "#7CF5A4" : (matchupGemColour(kind) ?? MATCHUP_GOLD);
-    ctx.fillRect(cx - bw / 2, y + 63, n > 0 ? (bw * (n - l)) / n : 0, 3);
-  };
-  // matchupRev 13 draws its level's goals (5 on Easy, 7 on Expert); matchupRev 12 its six.
-  if (state.ice2) for (let colour = 0; colour < goals; colour++) drawGoal(colour);
-  else for (let kind = 0; kind < MATCHUP_V12_GOALS; kind++) drawGoal(kind);
+  function drawGoal(i: number, kind: number) {
+    const x = g.x + i * width,
+      cx = x + (width - 6) / 2;
+    const left = state.goalLeft?.[i] ?? 0,
+      done = !left;
+    ctx.fillStyle = "rgba(18,22,36,.9)";
+    ctx.strokeStyle = done ? MATCHUP_GOLD : "rgba(255,255,255,.15)";
+    ctx.beginPath();
+    ctx.roundRect(x + 0.5, y, width - 7, g.goals, 10);
+    ctx.fill();
+    ctx.stroke();
+    drawMatchupGem(ctx, kind, cx, y + g.goals * 0.34, Math.min(14, width * 0.36, g.goals * 0.23), state.tick / 60);
+    ctx.fillStyle = done ? MATCHUP_GOLD : MATCHUP_TEXT;
+    ctx.font = `800 ${Math.min(17, g.goals * 0.28)}px Archivo,sans-serif`;
+    ctx.fillText(done ? "✓" : String(left), cx, y + g.goals * 0.76);
+  }
+  if (state.ice2) {
+    for (let colour = 0; colour < count; colour++) drawGoal(colour, matchupKindOfColour(colour));
+  } else {
+    for (let kind = 0; kind < MATCHUP_V12_GOALS; kind++) drawGoal(kind, kind);
+  }
   ctx.restore();
 }
 
@@ -1176,24 +1136,6 @@ function noteSixGoals(state: MatchupState): void {
 }
 
 /**
- * matchupRev 12's top HUD (3 Nov 2026 polish, display only), drawn unzoomed over the world's top strip: the round's
- * running score on the 0–200 scale (matchupStdScore, the sim's own standard parts; the reveal's figure at the end) as
- * the main pill, top left, then "Goals n/6" (gold once all six are met), and on the right a "Next drops ↓" pill naming
- * the strip of small gems under it (the next gem to drop into each column).
- */
-function drawSixHud(ctx: CanvasRenderingContext2D, state: MatchupState): void {
-  ctx.save();
-  let x = 8;
-  successHud(ctx, "matchup", state.tick, 12, SIX_HUD_Y, () => {
-    x += drawHudPill(ctx, 8, SIX_HUD_Y, "Score", String(matchupStdScore(state))) + HUD_PILL_GAP;
-  });
-  const met = matchupGoalsMet(state);
-  drawHudPill(ctx, x, SIX_HUD_Y, "Goals", `${met}/${MATCHUP_V12_GOALS}`, { gold: met >= MATCHUP_V12_GOALS });
-  drawHudPill(ctx, MATCHUP_WORLD_W - 8, SIX_HUD_Y + 2, "Next drops", "↓", { align: "right", h: 24 });
-  ctx.restore();
-}
-
-/**
  * Banners for a goal met and a treasure collected (memory per canvas, keyed by the sim's counters; render only).
  * A deep cascade's multiplier already has the shared layer's "CASCADE ×n" banner.
  */
@@ -1205,6 +1147,8 @@ function drawBanners(ctx: CanvasRenderingContext2D, state: MatchupState): void {
     m = { tick: state.tick, levels: state.levels ?? 0, treasures: state.treasures ?? 0, mult: state.swaps, banners: [] };
     bannerMemories.set(ctx, m);
   }
+  if (state.six && state.lastScoreTick === state.tick && state.lastSteps === 2 && state.tick !== m.tick)
+    m.banners.push({text:"Cascade ×2",tick:state.tick,gold:true});
   if ((state.levels ?? 0) > m.levels) m.banners.push({ text: "GOAL!", tick: state.tick, gold: false });
   if ((state.treasures ?? 0) > m.treasures) m.banners.push({ text: "TREASURE!", tick: state.tick, gold: true });
   m.levels = state.levels ?? 0;
@@ -1217,7 +1161,8 @@ function drawBanners(ctx: CanvasRenderingContext2D, state: MatchupState): void {
   m.banners.forEach((b, i) => {
     const p = (state.tick - b.tick) / life;
     // The Strategy overhaul (15 Nov 2026): in the strip between the board and the goals panel, never over the gems.
-    const cy = MATCHUP_BOARD_Y + L.boardH + 9 - i * 0 - (still ? 0 : p * 2);
+    const centreY = state.six ? MATCHUP_BOARD_Y + L.boardH + 15 : MATCHUP_BOARD_Y + L.boardH + 9;
+    const cy = centreY - (still ? 0 : p * 2);
     ctx.save();
     ctx.globalAlpha = Math.min(1, (1 - p) * 3) * (i === m.banners.length - 1 ? 1 : 0);
     ctx.font = "800 16px Archivo, ui-sans-serif, sans-serif";
@@ -1293,19 +1238,23 @@ function drawScene(ctx: CanvasRenderingContext2D, state: MatchupState, size: Can
   // matchupRev 9: the shared layer spans the taller world (fxSpecAt, as the other taller worlds do).
   // matchupRev 12 (3 Nov 2026 polish): the world and its effects drawn zoomed, then the HUD pills on top, unzoomed.
   useLayout(state);
+  if (SIX) { ctx.fillStyle="#180F32"; ctx.fillRect(0,0,size.width,size.height); }
   withSixZoom(ctx, size, () => arcadeFx(ctx, matchupFxFor(state), state, () => drawSceneWorld(ctx, state, size, options), size));
   drawSixHudOver(ctx, state, size);
 }
 
 /** matchupRev 12's HUD pills over the zoomed world, in unzoomed world units (nothing on earlier revisions). */
 function drawSixHudOver(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
-  if (!state.six) return;
-  const { scale, offsetX, offsetY } = matchupTransform(size, L.worldH);
-  ctx.save();
-  ctx.translate(offsetX, offsetY);
-  ctx.scale(scale, scale);
-  drawSixHud(ctx, state);
-  ctx.restore();
+  if (state.six) {
+    drawSixGoalsPanel(ctx, state, size);
+    if (!hudInWorld()) return;
+    strategyStats(ctx, size.width, [
+      ["Score", String(matchupStdScore(state))],
+      ["Ice", String(state.ice?.filter(Boolean).length ?? 0)],
+      ["Treasure", `${state.treasures ?? 0} / ${matchupTreasuresOf(state)}`],
+      ["Big lines", String(state.bigLines ?? 0)],
+    ]);
+  }
 }
 
 function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize, options: SceneOptions = {}): void {
@@ -1319,7 +1268,7 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
   ctx.translate(offsetX, offsetY);
   ctx.scale(scale, scale);
   drawBackdrop(ctx);
-  drawNextStrip(ctx, state, time);
+  if (!state.six) drawNextStrip(ctx, state, time);
   drawFrame(ctx);
   const animationMs = options.animationMs;
   const animating = animationMs != null && state.lastAnimation.length > 0;
@@ -1330,7 +1279,7 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
   // matchupRev 9: frozen cells over the gems, and the goals panel under the board.
   if (state.goals) {
     drawIce(ctx, state.ice, Boolean(state.ice2));
-    drawGoalsPanel(ctx, state, time);
+    if (!state.six) drawGoalsPanel(ctx, state, time);
   }
 
   if (!animating && !options.cells && !matchupPending(state) && matchupShowHint(state)) {
@@ -1363,8 +1312,8 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
     ctx.fillText("pts", 12 + w + 5, 37);
   });
   if (!options.cells) {
-    drawClearBursts(ctx, state);
-    drawStrategyGemFx(ctx, state);
+    if (!state.six) drawClearBursts(ctx, state);
+    drawStrategyGemFx(ctx, state, size);
   }
   if (state.goals && !options.cells) drawBanners(ctx, state);
   ctx.restore();
@@ -1392,29 +1341,59 @@ export function matchupGoalsTicked(met: number, ms: number, still: boolean): num
   return Math.min(met, Math.floor((ms - MATCHUP_GOAL_TICK_FROM_MS) / MATCHUP_GOAL_TICK_STEP_MS) + 1);
 }
 
-/**
- * The finish (the arcade finishes audit: "the goal chips under the board tick for 1 s"): the goals' tally lifted onto the
- * board on the family plaque, the goals met counting with their ticks, the gems cleared and treasures home under it
- * (display only; the stage holds FINISH_PLAQUE_MS).
- */
+/** Gold radiates out from the centre on completion. Ice sweeps across a timed-out board. */
 function drawMatchupFinish(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
   const met = matchupGoalsMet(state);
   const goals = matchupGoalsOf(state);
   const still = reducedMotion();
   const ms = finishPlaqueAge(ctx, state.tick, "matchup");
-  drawFinishPlaque(
+  const won = met >= goals;
+  withSixZoom(ctx, size, () => {
+    const { scale, offsetX, offsetY } = matchupTransform(size, L.worldH);
+    ctx.translate(offsetX, offsetY);
+    ctx.scale(scale, scale);
+    const ice: number[] = [];
+    for (let i = 0; i < state.cells.length; i++) {
+      const { x, y } = centre(i),
+        r = Math.floor(i / MATCHUP_SIZE),
+        col = i % MATCHUP_SIZE;
+      const delay = won ? Math.hypot(r - 4.5, col - 3) * 95 : (0.62 * col + 0.78 * r) * 72;
+      const k = still ? 1 : progress((ms - delay) / 230);
+      if (!k) continue;
+      if (won) {
+        paintSocket(ctx, x - 25, y - 25, (r + col) % 2);
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        ctx.filter = "sepia(1) saturate(3) brightness(1.25)";
+        drawMatchupGem(ctx, state.cells[i]!, x, y, RADIUS * (1 - k * k));
+        ctx.restore();
+        ctx.fillStyle = MATCHUP_GOLD;
+        if (!still)
+          for (let j = 0; j < 5; j++) {
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(j * 1.26) * 22 * k, y + Math.sin(j * 1.26) * 22 * k, 2 * (1 - k), 0, 7);
+            ctx.fill();
+          }
+      } else {
+        ice[i] = 2;
+        ctx.fillStyle = `rgba(224,250,255,${Math.sin(k * Math.PI) * 0.8})`;
+        ctx.fillRect(x - 25, y - 25, 50, 50);
+      }
+    }
+    if (!won) drawIce(ctx, ice, true);
+    else if (!still) {
+      ctx.fillStyle = MATCHUP_GOLD;
+      for (let i = 0; i < 55; i++)
+        ctx.fillRect(MATCHUP_BOARD_X + ((i * 131) % 350), MATCHUP_BOARD_Y + ((i * 179 + ms * 0.32) % L.boardH), 3, 6);
+    }
+  });
+  banked(
     ctx,
-    size.width,
-    size.height,
+    size,
     ms,
-    {
-      ...(met >= goals ? { headline: "EVERY GOAL MET!" } : { count: { value: met, after: ` / ${goals} GOALS`, shown: matchupGoalsTicked(met, ms, still) }, line: "MET" }),
-      chips: [
-        { label: "Gems cleared", value: state.gemsCleared ?? 0 },
-        { label: "Treasure", value: state.treasures ?? 0, suffix: ` / ${matchupTreasuresOf(state)}` },
-      ],
-    },
-    { still, cy: size.height * 0.42 },
+    won,
+    won ? "Every goal met" : `Time up, ${met} of ${goals} goals`,
+    `${state.gemsCleared ?? 0} gems cleared · ${state.treasures ?? 0} treasures`,
   );
 }
 
@@ -1472,6 +1451,7 @@ export function drawMatchupSwap(
   // The two sliding gems are part of the world, so the shared layer's effects (a refused swap's
   // miss puff, Polish 1) paint over them, as over every other gem.
   useLayout(scene);
+  if (SIX) { ctx.fillStyle="#180F32"; ctx.fillRect(0,0,size.width,size.height); }
   withSixZoom(ctx, size, () => arcadeFx(ctx, matchupFxFor(state), scene, () => {
     drawSceneWorld(ctx, scene, size, options);
     const { scale, offsetX, offsetY } = matchupTransform(size, L.worldH);
@@ -1586,7 +1566,7 @@ function drawTreasureTrail(ctx: CanvasRenderingContext2D, state: MatchupState, t
  * cell broken cracks first (white fault lines over the ice), then shatters into falling shards. Read from the sim's
  * cells and ice each tick, compared with the previous tick's (memory per canvas).
  */
-function drawStrategyGemFx(ctx: CanvasRenderingContext2D, state: MatchupState): void {
+function drawStrategyGemFx(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
   if (!state.six) return;
   const m = fxMemory(ctx, "gem-strategy", state.tick, () => ({ tick: -1, cells: [] as number[], ice: [] as number[], sparks: [] as { tick: number; from: number; kind: number }[], cracks: [] as { tick: number; cell: number; step?: "crack" | "shatter" }[] }));
   if (state.tick !== m.tick) {
@@ -1619,11 +1599,12 @@ function drawStrategyGemFx(ctx: CanvasRenderingContext2D, state: MatchupState): 
   m.sparks = m.sparks.filter((sp) => state.tick - sp.tick < SPARK_T);
   m.cracks = m.cracks.filter((c) => state.tick - c.tick < CRACK_T);
   if (sparkFx !== "reduced") {
-    const px = MATCHUP_BOARD_X - 5, pw = MATCHUP_BOARD_W + 10, cellW = (pw - 16) / matchupGoalsOf(state);
+    const g = gemLayout(size);
+    const cellW = (g.w * MATCHUP_SIZE + 6) / matchupGoalsOf(state);
     for (const sp of m.sparks) {
       const u = (state.tick - sp.tick) / SPARK_T;
       const a = centre(sp.from);
-      const b = { x: px + 8 + cellW * sp.kind + cellW / 2 - 12, y: MATCHUP_V9_PANEL_Y + 47 };
+      const b = { x: MATCHUP_BOARD_X + ((sp.kind + .5) * cellW - 3) * MATCHUP_CELL_PX / g.w, y: MATCHUP_BOARD_Y + L.boardH + (g.strip + g.goals * .34) * MATCHUP_CELL_PX / g.h };
       const e = u * u * (3 - 2 * u);
       const x = a.x + (b.x - a.x) * e;
       const y = a.y + (b.y - a.y) * e - Math.sin(e * Math.PI) * 30;

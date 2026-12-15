@@ -1,3 +1,7 @@
+import { banked, progress } from "./strategyFrame.renderer";
+import { hudInWorld, noteHud } from "./hudPlacement";
+import { INK_REV_SKY, INK_SKY_H } from "./inkBridge";
+import { island, skyBackdrop, sideBird, skyPot } from "./inkSky.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { strategyImage } from "./strategyArt";
@@ -46,13 +50,13 @@ function birdFrame(c: CanvasRenderingContext2D, f: number): void {
   c.fillStyle = 'rgba(38,49,63,0.16)'; c.beginPath(); c.ellipse(16, 9.2, 3.6, 2.2, 0, 0, Math.PI * 2); c.fill();
 }
 /** A flock filling the obstacle box exactly, flapping in place. */
-function drawBirds(c: CanvasRenderingContext2D, b: { x0: number; x1: number; y: number }, h: number, tick: number, scared?: (i: number, cx: number, cy: number, w: number) => number): void {
+function drawBirds(c: CanvasRenderingContext2D, b: { x0: number; x1: number; y: number }, h: number, tick: number, scared?: (i: number, cx: number, cy: number, w: number) => number, side=false): void {
   const len = b.x1 - b.x0;
   // inkRev 14's thicker birds (10 px) keep the cell's shape: one bird every 24 px of the box (18 px at 6.5 px and below).
   // inkRev 15 (the Strategy overhaul, 14 px birds): bigger birds, one every 36 px or so, filling the box exactly
   // (what is drawn is what collides), each flapping on its own beat so the flock reads loose, not as a row.
   if (h > 12) {
-    const n15 = Math.max(1, Math.round(len / 36)), w15 = len / n15;
+    const n15 = Math.max(1, Math.round(len / (side?29:36))), w15 = len / n15;
     for (let i = 0; i < n15; i++) {
       // The Strategy overhaul, stage 2: a bird the coin passed close to beats its wings fast for a moment and lifts
       // a pixel (inside the arcade bounds rule), shedding a feather (scared: 0 calm, up to 1 just passed).
@@ -60,6 +64,13 @@ function drawBirds(c: CanvasRenderingContext2D, b: { x0: number; x1: number; y: 
       const f = Math.floor((tick + ((i * 11 + Math.round(b.x0)) % 13)) / (fright > 0 ? 3 : 8)) % 4;
       const lift = fright * 1.5;
       if (fright > 0.2) { c.fillStyle = `rgba(255,255,255,${0.7 * fright})`; c.beginPath(); c.ellipse(b.x0 + i * w15 + w15 * 0.5 + (1 - fright) * 6, b.y + h + (1 - fright) * 10, 2.2, 1, 0.6, 0, Math.PI * 2); c.fill(); }
+      if(side){
+        const frame=reducedMotion()?1:f;
+        const bird=sprite(`side-bird-${frame}`,34,22,m=>sideBird(m,frame));
+        if(bird)c.drawImage(bird,b.x0+i*w15,b.y-lift,w15,h);
+        else { c.save();c.translate(b.x0+i*w15,b.y);c.scale(w15/34,h/22);sideBird(c,frame);c.restore(); }
+        continue;
+      }
       const img = sprite(`bird${f}`, 64, 26, (m) => { m.scale(2, 2); birdFrame(m, f); });
       if (img) c.drawImage(img, b.x0 + i * w15, b.y - lift, w15, h);
       else { c.save(); c.translate(b.x0 + i * w15, b.y); c.scale(w15 / 32, h / 13); birdFrame(c, f); c.restore(); }
@@ -365,7 +376,7 @@ const sizedKey = (key: string, H: number) => (H === INK_WORLD_H ? key : `${key}$
  * every player (from the level reached alone): 0 on level 1, 1 on level 10.
  */
 export function inkSunset(state: { rev?: number | undefined; level: number }): number {
-  return state.rev === INK_REV_HILLS ? Math.max(0, Math.min(1, state.level / (INK_LEVELS - 1))) : 0;
+  return state.rev === INK_REV_HILLS || state.rev === INK_REV_SKY ? Math.max(0, Math.min(1, state.level / (INK_LEVELS - 1))) : 0;
 }
 /** The sunset wash over the sky (world y 0…H), at strength k (0–1): navy above, rose, then peach at the horizon. */
 export function inkSunsetWash(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, H: number, k: number): void {
@@ -413,13 +424,74 @@ export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, s
  * Stage 12 F5 (5 Dec 2026): an inkRev 13+ run that ends short of every level ends on the Strategy family's plaque (a
  * run of every level keeps ALL 10 LEVELS! and the Captain's cheer).
  */
-export const inkShowsFinish = (state: InkState): boolean => state.ended !== 0 && inkClover(state.rev) && state.levels < state.list.length;
+export const inkShowsFinish = (state: InkState): boolean => state.ended !== 0 && inkClover(state.rev) && (state.rev===INK_REV_SKY || state.levels < state.list.length);
+
+// Presentation only, after the simulation has judged the miss.
+function skyMiss(c: CanvasRenderingContext2D, x: number, y: number, radius: number, k: number) {
+  const dir = x < 195 ? 1 : -1,
+    edge = x + dir * 68;
+  const t = progress(k / 0.72);
+  if (t < 1) drawCoin(c, edge + dir * 45 * t, y + 42 + (INK_SKY_H - y - 62) * t - 230 * t * (1 - t), radius);
+  else
+    for (let i = 0; i < 18; i++) {
+      const p = progress((k - 0.72) / 0.28);
+      c.fillStyle = "#B4B8E9";
+      c.beginPath();
+      c.arc(
+        edge + dir * 45 + Math.sin(i * 7) * p * 70,
+        INK_SKY_H - 20 - p * (80 + i * 4) + 90 * p * p,
+        8 * (1 - p),
+        0,
+        7,
+      );
+      c.fill();
+    }
+  if (t >= 1) {
+    c.strokeStyle = "rgba(126,132,199,.6)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(edge + dir * 45, INK_SKY_H - 20, 80 * k, 12 * k, 0, 0, 7);
+    c.stroke();
+  }
+}
 
 /** The finish (the arcade finishes audit: a poor run "cut just after LEVEL 7!"): the levels counting up, the coins
  *  potted in a row under them and the run's par levels, trick shots and clovers (display only; the stage holds
  *  FINISH_PLAQUE_MS). */
 function drawInkFinish(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize): void {
   const n = state.levels;
+  if (state.rev === INK_REV_SKY) {
+    const won = n === INK_LEVELS,
+      ms = finishPlaqueAge(c, state.endedTick, "inkbridge");
+    const lvl = state.list[Math.min(state.level, INK_LEVELS - 1)]!;
+    const k = reducedMotion() ? 1 : progress(ms / 980);
+    const scale = Math.min(size.width / INK_WORLD_W, size.height / INK_SKY_H);
+    const x = inkBucketX(lvl, state.tick),
+      y = lvl.bucketY;
+    c.save();
+    c.translate((size.width - 390 * scale) / 2, (size.height - INK_SKY_H * scale) / 2);
+    c.scale(scale, scale);
+    if (won) {
+      drawGlow(c, "gold", "255,214,80", x, y, 95, 120, 0.7);
+      if (!reducedMotion())
+        for (let i = 0; i < 24; i++) {
+          const t = progress((k - (i % 6) * 0.065) * 1.4);
+          drawCoin(c, x + Math.sin(i * 7) * t * 90, y - 4 * t * (1 - t) * (100 + i * 5), 6);
+        }
+    } else if (!reducedMotion()) {
+      skyMiss(c, x, y, lvl.ballR ?? 10, k);
+    }
+    c.restore();
+    banked(
+      c,
+      size,
+      ms,
+      won,
+      won ? "All ten levels complete" : `Time up on level ${state.level + 1}`,
+      `${n} potted · ${state.parLevels ?? 0} under par · ${state.tricks ?? 0} trick shots`,
+    );
+    return;
+  }
   drawFinishPlaque(
     c,
     size.width,
@@ -574,16 +646,19 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   c.save();c.fillStyle=SKY;c.fillRect(0,0,size.width,size.height);
   c.translate((size.width-INK_WORLD_W*scale)/2,(size.height-H*scale)/2);c.scale(scale,scale);
   sunsetNow = inkSunset(state);
-  drawInkBackdrop(c,H);
+  const sky=state.rev===INK_REV_SKY;
+  if(sky)stamp(c,`sky-${sunsetNow>.5}`,INK_WORLD_W,H,0,0,m=>skyBackdrop(m,INK_WORLD_W,H,sunsetNow));
+  else drawInkBackdrop(c,H);
   // Background only, below the pot opening and every level block; touchable art paints above it.
-  const bx=inkBucketX(lvl,state.tick), base=lvl.bucketY+INK_BUCKET_H;
-  drawInkGround(c,base,bx,H);
+  const bx=inkBucketX(lvl,state.tick), base=lvl.bucketY+(sky?(lvl.potW??INK_BUCKET_W)*.7:INK_BUCKET_H);
+  if(!sky) drawInkGround(c,base,bx,H);
   const lx=Math.min(INK_WORLD_W-24,Math.max(2,bx+40));
   // Captain Joulz stands just clear of the pot (Joe, 15 Nov: about 70 px tall), on its right, or on its left where the
   // pot is near the right edge; the old figure keeps its place.
   const potHalfW=(lvl.potW??INK_BUCKET_W)/2,capW=INK_CAPTAIN_H*0.5,capRight=bx+potHalfW+6+capW/2<=INK_WORLD_W-capW/2-2;
   const capX=capRight?bx+potHalfW+6+capW/2:bx-potHalfW-6-capW/2;
   // Polish A2: his soft shadow on the grass.
+  if(sky) island(c,(bx+capX)/2,base+5,Math.max(164,potHalfW*2+84));
   const shadowX=strategyImage("inkbridge-captain-ready")?capX:lx+11,shadowR=strategyImage("inkbridge-captain-ready")?17:11;
   c.fillStyle='rgba(20,60,25,0.28)';c.beginPath();c.ellipse(shadowX,base+2.5,shadowR,3,0,0,Math.PI*2);c.fill();
   // The Strategy overhaul (stage 2, Joe: Captain Joulz by the pot): the 3D Captain (PR #423's model, rendered by
@@ -591,9 +666,15 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   // revision. The old figure is drawn only until his images have loaded (and in checks, where there is no Image).
   const cheering=state.flashKind===1&&state.tick-state.flashTick>=0&&state.tick-state.flashTick<INK_CAPTAIN_CHEER_TICKS;
   const captain=strategyImage(cheering?"inkbridge-captain-win":"inkbridge-captain-ready");
-  if(captain){const h=INK_CAPTAIN_H,w=h*captain.naturalWidth/captain.naturalHeight;c.save();if(!capRight){c.translate(capX*2,0);c.scale(-1,1);}c.drawImage(captain,capX-w/2,base+2-h,w,h);c.restore();}
+  if(captain){const h=INK_CAPTAIN_H,w=h*captain.naturalWidth/captain.naturalHeight;c.save();if(sky && !reducedMotion() && (state.flashKind===2 && state.tick-state.flashTick<35 || state.ended && state.levels<INK_LEVELS)){
+    c.translate(capX,base);c.rotate(capRight?-.22:.22);c.translate(-capX,-base);
+  }if(!capRight){c.translate(capX*2,0);c.scale(-1,1);}c.drawImage(captain,capX-w/2,base+2-h,w,h);c.restore();}
   else stamp(c,"leprechaun",22,30,lx,base-27,leprechaun);
-  countryStamp(c,'inkcloud',48,26,lvl.spoutX-24,19,inkCloud);
+  if(sky){
+    const brass=c.createLinearGradient(lvl.spoutX-18,0,lvl.spoutX+18,0);
+    brass.addColorStop(0,"#8A6420");brass.addColorStop(.45,"#F2C75C");brass.addColorStop(1,"#855412");
+    c.fillStyle=brass;c.fillRect(lvl.spoutX-16,16,32,19);c.fillRect(lvl.spoutX-20,32,40,8);
+  }else countryStamp(c,'inkcloud',48,26,lvl.spoutX-24,19,inkCloud);
   // The Strategy overhaul, stage 2 (display only; the kit's variants, strategyFx.ts): memory of this drop for the coin's
   // wobble on release, the birds it passes close to, and a miss falling away.
   const fxm=fxMemory(c,"ink-strategy",state.tick,()=>({tick:-1,dropping:0,release:-1000,passes:new Map<string,number>()}));
@@ -609,7 +690,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
         if(state.dropping&&Math.hypot(state.ball.x/FP-cx,state.ball.y/FP-cy)<w/2+26)fxm.passes.set(key,state.tick);
         const at=fxm.passes.get(key);const age=at===undefined?99:state.tick-at;
         return age<40?(1-age/40)*fxAmount(birdFx):0;
-      });
+      },state.rev===INK_REV_SKY);
       continue;
     }
     // Fully fill all 4px of every hazard, never an inset silhouette.
@@ -619,7 +700,8 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   // inkRev 10: this level's wind zone (behind everything it pushes) and bounce clouds (drawn to their capsules).
   if(lvl.wind)drawWind(c,lvl.wind,state.tick);
   if(lvl.clouds)drawBounceClouds(c,lvl.clouds,state);
-  drawPot(c,inkBucketX(lvl,state.tick),lvl.bucketY,state.flashKind===1&&state.tick-state.flashTick<20,lvl.potW??INK_BUCKET_W);
+  if(sky)skyPot(c,bx,lvl.bucketY,lvl.potW??INK_BUCKET_W);
+  else drawPot(c,inkBucketX(lvl,state.tick),lvl.bucketY,state.flashKind===1&&state.tick-state.flashTick<20,lvl.potW??INK_BUCKET_W);
   // The Strategy overhaul, stage 2 (display only): a potted coin sends a small burst of rainbow coins up out of the pot
   // for half a second (fixed arcs, the same every time), then they fall back in.
   if(state.flashKind===1&&state.tick-state.flashTick>=0&&state.tick-state.flashTick<30&&!reducedMotion()&&!arcadeReducedEffects()){
@@ -643,6 +725,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
     for(let i=1;i<trail.length;i++){const a=trail[i-1],b=trail[i];if(!a||!b)continue;c.globalAlpha=i/trail.length*0.35;c.beginPath();c.moveTo(a.x/FP,a.y/FP);c.lineTo(b.x/FP,b.y/FP);c.stroke();}c.globalAlpha=1;
   }
   const ballR=lvl.ballR??BALL_R;
+  if(!sky || !state.ended){
   drawGlow(c,'gold','255,214,80',state.ball.x/FP,state.ball.y/FP,ballR*2.4,ballR*2.4,0.7);
   {
     const bx0=state.ball.x/FP,by0=state.ball.y/FP,coinFx=strategyFx("drop"),amt=fxAmount(coinFx),age=state.tick-fxm.release;
@@ -653,6 +736,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
     const wob=state.dropping&&age>=0&&age<14?Math.sin(age*1.5)*0.35*amt*(1-age/14):falling?state.tick*0.25*amt:0;
     if(wob){c.save();c.translate(bx0,by0);c.rotate(wob);c.translate(-bx0,-by0);drawCoin(c,bx0,by0,ballR);c.restore();}
     else drawCoin(c,bx0,by0,ballR);
+  }
   }
   // Live levels while dropping: faded, non-solid draft strokes (clipped off any birds) and a
   // no-draw ring where the next draft point would be rejected.
@@ -670,7 +754,9 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   const caughtLevel=state.list[Math.max(0,state.level-1)]??lvl;
   successFrame(c,{id:'inkbridge',tick:state.tick,count:state.levels,misses:state.fails,eventTick:state.flashKind===1?state.flashTick:0,colour:GOLD,width:INK_WORLD_W,height:H,point:{x:inkBucketX(caughtLevel,state.flashTick),y:caughtLevel.bucketY,shape:'spark'}});
   const age=state.tick-state.flashTick;
-  if(state.flashKind===2&&state.failedBall&&age<20) {
+  if(sky && !state.ended && state.flashKind===2 && state.failedBall && age<36 && !reducedMotion() && !inkFailedOnBlock(state)){
+    skyMiss(c,bx,lvl.bucketY,ballR,progress(age/36));
+  }else if(state.flashKind===2&&state.failedBall&&age<20) {
     c.globalAlpha=1-age/20;drawCoin(c,state.failedBall.x/FP,state.failedBall.y/FP,ballR);
     if(inkFailedOnBlock(state)){c.fillStyle=RED;c.globalAlpha=(1-age/20)*0.7;c.beginPath();c.arc(state.failedBall.x/FP,state.failedBall.y/FP,ballR,0,Math.PI*2);c.fill();}c.globalAlpha=1;
   }
@@ -687,6 +773,32 @@ function drawInkHud(c: CanvasRenderingContext2D, state: InkState, lvl: InkState[
   const X = 6, Y = 6, budget = inkBudgetNow(state);
   const remaining = Math.max(0, Math.min(1, state.ink / (budget * FP)));
   const levelValue = `${Math.min(state.level + 1, INK_LEVELS)} / ${INK_LEVELS}`;
+  if(state.rev===INK_REV_SKY){
+    const par=lvl.inkPar??budget;
+    const used=Math.ceil((budget*FP-state.ink)/FP);
+    const gold=used>0 && used<=par && (!state.penDown||state.dropping);
+    const width=drawHudPill(c,6,2,"Level",levelValue,{h:30});
+    if(!hudInWorld()){noteHud({label:"Ink",value:inkInkText(used,par)});return;}
+    const x=width+12,left=x+40,w=390-left-57,mark=left+w*par/budget;
+    c.save();c.fillStyle="rgba(16,21,35,.91)";c.strokeStyle=gold?GOLD:"rgba(255,255,255,.18)";
+    c.beginPath();c.roundRect(x,2,384-x,32,16);c.fill();c.stroke();
+    c.textAlign="left";c.fillStyle="#CFD6E4";c.font="600 13px Archivo,sans-serif";c.fillText("Ink",x+11,22);
+    c.fillStyle="#354057";c.beginPath();c.roundRect(left,8,w,9,5);c.fill();
+    c.save();c.clip();
+    c.fillStyle=gold?GOLD:rainbow(c,left,8,left+w,8,0,w);
+    c.fillRect(left,8,w*Math.min(used,par)/budget,9);
+    if(used>par){c.fillStyle=RED;c.fillRect(mark,8,w*(used-par)/budget,9);}
+    c.restore();
+    c.fillStyle="#fff";c.fillRect(mark-1,5,2,15);c.textAlign="center";c.font="800 12px Archivo,sans-serif";
+    c.fillText("PAR",Math.max(left+12,Math.min(left+w-12,mark)),31);
+    c.fillStyle=gold?GOLD:"#fff";c.font="800 15px Archivo,sans-serif";c.fillText(String(used),360,23);
+    if(inkLiveNow(state)){
+      const capped=!state.dropping&&state.preInkUsed>=(INK_LIVE_PRE_CAP-2)*FP;
+      drawHudPill(c,lvl.spoutX<195?330:55,40,"",capped?"Line limit":"LIVE",{align:"center",alert:capped});
+      if(!state.dropping)c.fillRect(left+w*INK_LIVE_PRE_CAP/budget,7,2,12);
+    }
+    c.restore();return;
+  }
   const levelW = hudPillWidth(c, 'Level', levelValue);
   successHud(c, 'inkbridge', state.tick, X + levelW / 2, Y + HUD_PILL_H / 2, () => drawHudPill(c, X, Y, 'Level', levelValue));
   let x = X + levelW + HUD_PILL_GAP;
@@ -754,6 +866,12 @@ export const inkBridgeArtGameFor=(rev?:number|null,level?:unknown)=>({...inkBrid
  * clover and a few flowers only: no pot, coin, birds, blocks or rainbow, and nothing moves.
  */
 export function inkArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, groundY: number, H = INK_WORLD_H, sunset = 0): void {
+  if(H===INK_SKY_H){
+    ctx.save();ctx.translate(view.left,0);
+    skyBackdrop(ctx,view.right-view.left,H,sunset);
+    ctx.fillStyle=sunset>.5?"#F2C49A":"#F6F0EA";ctx.fillRect(0,H,view.right-view.left,Math.max(0,view.bottom-H));
+    ctx.restore();return;
+  }
   const dy = H - INK_WORLD_H;
   for (const side of sceneSides(view)) {
     const left = side.x < 0;

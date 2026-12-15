@@ -29,7 +29,7 @@ import {
   BUB_GOLD,
   BUB_INPUT_SHOT,
   BUB_REV_FAST,
-  BUB_REV_OC,
+  BUB_REV_OC, BUB_REV_ARC,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -87,7 +87,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
   // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
-  const fastShots = data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC;
+  const fastShots = data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC || data?.bubbleRev === BUB_REV_ARC;
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);

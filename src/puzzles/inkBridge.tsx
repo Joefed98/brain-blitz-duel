@@ -17,7 +17,7 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_D6,
+  INK_REV_D6, INK_REV_SKY,
   INK_LEVEL_SETS,
   isInkDiff,
 } from "@/lib/arcade/inkBridge";
@@ -113,7 +113,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         fitWorld
         scene={(ctx, view, state) => {
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));
-          inkBridgeExtras(ctx, view);
+          if (state.rev !== INK_REV_SKY) inkBridgeExtras(ctx, view);
         }}
         sceneKey={(state) => inkSceneGround(state) + 10_000 * inkWorldH(state) + 10_000_000 * Math.round(inkSunset(state) * 9)}
         seed={data?.seed ?? 1}
@@ -233,7 +233,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 /** Stage 3: the first live level (0-based) of the stored puzzle's level (today's 8 on Normal and every older round). */
 function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
   const level = (puzzle as { level?: unknown }).level;
-  return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
+  return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || puzzle.inkRev === INK_REV_SKY) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
 }
 
 /** The seed is generated on the server; every run is replayed there for scoring. */
