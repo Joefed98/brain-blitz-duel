@@ -360,11 +360,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           <>
       {arena || geo.band === 0 ? null : (
         <div data-mf-goal="" className="mf-goal" aria-live="polite" style={{ height: `${(geo.band / geo.worldH) * 100}%` }}>
-          <span className="mf-goal-text">{figures?.finished ? "Reveal every safe square" : "Clear the field"}</span>
           {figures && !figures.finished ? (
             <span className="mf-goal-chips">
               <span className="mf-chip" data-mf-chip="safe" data-gold={figures.cleared ? "" : undefined} aria-label={`Safe squares ${figures.safe}`}>
-                <b>{figures.safe}</b>
+                Safe <b>{figures.safe}</b>
               </span>
               <span className="mf-chip" data-mf-chip="mines" aria-label={`${figures.left} mines left`}>
                 <svg width="12" height="13" viewBox="0 0 12 13" aria-hidden="true">
@@ -375,7 +374,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
               </span>
               <span className="mf-chip" data-mf-chip="hits" data-alert={figures.hits > 0 ? "" : undefined} aria-label={`${figures.hits} mines hit`}>
                 {CRATER_MARK}
-                <b>{figures.hits}</b>
+                <b>{figures.hits}</b> hits
               </span>
             </span>
           ) : null}

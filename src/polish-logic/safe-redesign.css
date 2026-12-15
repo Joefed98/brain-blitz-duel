@@ -17,8 +17,8 @@
  */
 
 [data-safe-look] {
-  --sc-paper-top: #fbf5e6; /* design-lint-ignore: game art (the clue card's paper) */
-  --sc-paper-foot: #efe3c6; /* design-lint-ignore: game art */
+  --sc-paper-top: #fff1cf; /* design-lint-ignore: game art (the clue card's paper) */
+  --sc-paper-foot: #eed7a7; /* design-lint-ignore: game art */
   --sc-paper-edge: #d8c79f; /* design-lint-ignore: game art */
   --sc-ink: #23201a; /* design-lint-ignore: game art (the card's ink) */
   --sc-ink-broken: #b3122b; /* design-lint-ignore: game art (a broken clue's red ink) */
@@ -74,7 +74,7 @@
 }
 
 /* ------------------------------------------------------------------ the clue card */
-:is(#safe-look, [data-safe-look]) .logic-safe-card.sc-card {
+:is(#safe-look, [data-safe-look]) .logic-safe-card.sc-card[data-sc-card] {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -139,7 +139,7 @@
 :is(#safe-look, [data-safe-look]) .sc-clue .sc-clue-text > span:not(.sc-mark) {
   white-space: nowrap;
 }
-:is(#safe-look, [data-safe-look]) .sc-mark {
+.sc-mark {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -498,4 +498,23 @@
   background: transparent !important;
   box-shadow: none !important;
   color: var(--jz-on-gold) !important;
+}
+
+[data-safe-look] .sc-vault:has([data-dials="6"]) {
+  border-radius: 14px;
+  box-shadow: inset 0 2px 2px rgb(255 255 255 / 48%), inset 0 -4px 6px var(--sc-shade), 0 6px 14px var(--sc-shade);
+}
+[data-safe-look] .sc-door:has([data-dials="6"])::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  pointer-events: none;
+  border-radius: inherit;
+  background: linear-gradient(119deg, transparent 16%, rgb(255 255 255 / 12%) 27%, transparent 40%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / 50%), inset 0 -2px 2px var(--sc-shade);
+}
+
+/* The vault's labelled lamps already carry tries left, including for screen readers. */
+[data-frame="puzzle"]:has([data-game-stage] [data-safe-look]) > [data-goal-line] {
+  display: none;
 }

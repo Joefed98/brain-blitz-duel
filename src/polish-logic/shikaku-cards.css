@@ -42,10 +42,10 @@
 /* --board-aspect is the drawn rows ÷ columns; 12 px of rim each way, 28 px for the summary line when it shows. The
    mockup's board runs to 8 px from the screen's sides (4 px past the arena's own margin each side). */
 .shk-fit {
-  width: min(calc(100cqw + 8px), calc((100cqh - 12px) / var(--board-aspect, 1) + 12px));
+  width: min(calc(100cqw + 16px), calc((100cqh - 12px) / var(--board-aspect, 1) + 12px));
 }
 .shk-fit[data-shk-summary] {
-  width: min(calc(100cqw + 8px), calc((100cqh - 40px) / var(--board-aspect, 1) + 12px));
+  width: min(calc(100cqw + 16px), calc((100cqh - 40px) / var(--board-aspect, 1) + 12px));
 }
 /* The mockup's soft lamp from above, over the squares and under the cards and numbers (they stack above it). */
 .shk-table::after {

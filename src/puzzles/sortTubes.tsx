@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -28,7 +29,7 @@ import {
   type TubeToken,
 } from "@/lib/duel/tubes";
 import { limitText, tubesPourLimit, tubesRefundsUndo, tubesSendsUndo } from "@/lib/duel/moveLimits";
-import { TUBES_COLOURS, TUBES_COUNT, TUBES_TIME_MS, type PuzzleData, type TubesPuzzleData } from "@/lib/duel/types";
+import { TUBES_COUNT, TUBES_TIME_MS, type PuzzleData, type TubesPuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { playCorrect, playWrong } from "@/lib/sound";
 
@@ -36,10 +37,10 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { animatePour, animateRefusedPour, POUR_MS } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import "@/polish-logic/tubes-redesign.css";
-import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
+import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -82,6 +83,7 @@ export function Tubes({
   shake,
   onTube,
   compact,
+  example,
   layerHeight,
   poured,
   justCorked,
@@ -97,6 +99,7 @@ export function Tubes({
   shake?: number | null;
   onTube?: ((tube: number) => void) | undefined;
   compact?: boolean;
+  example?: boolean;
   /** Reveal: CSS length for one compact layer (sized from its box). */
   layerHeight?: string;
   /** The flask that was just poured into, and how many layers arrived. */
@@ -108,7 +111,7 @@ export function Tubes({
   // A level's board (the Logic overhaul's levels): 6, 10 or 12 flasks of 4–7 layers; today's 10 of 5 in two rows of five.
   const capacity = tubesCapacity(tubes);
   // The live rack (the mockup pass, 14 Dec 2026): six flasks or fewer stand on one shelf; the reveal keeps two rows of three.
-  const across = tubes.length <= 6 ? (compact ? 3 : tubes.length) : tubes.length <= 10 ? 5 : 6;
+  const across = tubes.length <= 6 ? (compact && !example ? 3 : tubes.length) : tubes.length <= 10 ? 5 : 6;
   const rows = Math.ceil(tubes.length / across);
   let corkOrder = 0;
   return (
@@ -150,7 +153,7 @@ export function Tubes({
               isLifted ? "border-primary" : sorted ? "border-primary/60" : ""
             }`}
               style={{
-                ...(compact ? { maxWidth: layerHeight ? 36 : 26 } : {}),
+                ...(compact ? { maxWidth: example ? 48 : layerHeight ? 36 : 26 } : {}),
                 "--logic-i": order,
                 "--logic-wobble": `${(index * 0.53) % 2.4}s`,
                 "--flask-n": index,
@@ -227,8 +230,8 @@ function IntroExample() {
   const tubes: TubeState = [[0, 1, 0], [1, 1], [0], []];
   return (
     <div className="flex flex-col items-center gap-3">
-      <div style={{ width: 150, height: 120 }}>
-        <Tubes tubes={tubes} lifted={2} compact />
+      <div style={{ width: "min(66vw, 260px)", height: 144 }}>
+        <Tubes tubes={tubes} lifted={2} compact example layerHeight="25px" />
       </div>
       <p className="text-xs text-muted-foreground">
         Flask 3’s top layer is lifted – pour it into the empty flask or onto a matching colour. Each flask holds five layers; a full one-colour flask gets a cork. Undo gives its pour back. You have 90 seconds.
@@ -335,22 +338,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
     return () => timers.forEach((t) => window.clearTimeout(t));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solving]);
-  const inFrame = useFrameProgress(replay.sorted, isTubes ? tubesColourCount(start) : TUBES_COLOURS, "corked");
-  // The one big figure (the puzzle frame): pours used of the allowance (the number the round is played against), shown
-  // once; its twin in the summary only where the slot has no room for it.
-  const figureShown = useFrameFigure(
-    isTubes
-      ? pourLimit !== null
-        ? {
-            label: "Pours",
-            value: Math.min(replay.moves, pourLimit),
-            of: pourLimit,
-            // The par beside the pours, as the signed-off mockup's chips (display only).
-            ...(usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? { sub: `Par ${puzzle.par}` } : {}),
-            ...(replay.outOfPours || replay.moves >= pourLimit - 2 ? { tone: "warn" as const } : {}),
-          }
-        : { label: "Moves", value: replay.moves }
-      : null,
+  const inFrame = useInFrame();
+  const par = isTubes && usesDepth(puzzle) ? puzzle.par : null;
+  const figureShown = useLogicCounter(
+    `Pours ${replay.moves}${pourLimit === null ? "" : `/${pourLimit}`}${par ? ` · Par ${par}` : ""}`,
   );
 
   // The board's own finish (the redesign, 14 Dec 2026): a win corks and lights every flask in turn, with sparks off
@@ -594,7 +585,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
           className="logic-status"
           items={[
             // depthRev 1: the par line (sorting in the fewest pours earns the par bonus); the limit stays beside it.
-            // With the big figure showing pours (and par under it), the summary shows nothing (never a figure twice).
             figureShown ? null : puzzle.type === "tubes" && usesDepth(puzzle) && (puzzle.par ?? 0) > 0 ? (
               <ParMeter key="pours" label="Pours" moves={replay.moves} par={puzzle.par!} limit={pourLimit} out={replay.outOfPours} />
             ) : pourLimit !== null ? (

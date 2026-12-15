@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 /**
  * Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026; `sudokuRev 2`, src/lib/duel/killerSudoku.ts): the 6 × 6 grid
  * with 2 × 3 boxes, dashed cages with their sums on tabs, lit tiles. Display and input only; the rules, the deal and the
@@ -21,8 +22,6 @@ import {
 import { directionOf, useGameKeys } from "@/lib/desktop";
 import { gameFx } from "@/lib/fx/kit";
 import { prefersReducedMotion } from "@/lib/motion";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
-import { HudPills } from "@/components/puzzles/HudPills";
 
 import { soundCue, useSolveFx } from "./logicFx";
 import { RevealFacts } from "./logicReveal";
@@ -302,7 +301,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
   const solved = killerSolved(grid, givens, cages);
   const solving = useSolveFx("sudoku", solved);
   const filled = grid.filter((v) => v).length;
-  useFrameProgress(filled, SUDOKU_CELLS, "filled");
+  useLogicCounter(`Filled ${filled}/${SUDOKU_CELLS}`);
   // Expert (`clashes: "check"`) shows clashes and broken cages only for a moment after Check.
   const onCheck = puzzle.clashes === "check";
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
@@ -477,20 +476,11 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
     <div data-logic-stage="sudoku" data-killer="" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div ref={arenaRef} data-game-arena="logic">
-        <HudPills
-          testId="killer"
-          className="killer-hud"
-          items={[
-            cageNow >= 0 && !finish
-              ? {
-                  id: "cage",
-                  label: "This cage",
-                  value: `${cageState?.total ?? 0} of ${cageSum}, ${cageLeft === 1 ? "1 square left" : `${cageLeft} squares left`}`,
-                  tone: showMistakes && cageState?.broken ? "warn" : "gold",
-                }
-              : null,
-          ]}
-        />
+        <div className="killer-cage-count" data-hud-pill="cage" aria-live="polite" data-broken={showMistakes && cageState?.broken ? "" : undefined}>
+          {cageNow >= 0 && !finish
+            ? `This cage ${cageState?.total ?? 0} of ${cageSum}, ${cageLeft} ${cageLeft === 1 ? "square" : "squares"} left`
+            : null}
+        </div>
         <div className="logic-square-bare logic-sudoku-frame killer-frame">
           <KillerBoard
             values={grid}

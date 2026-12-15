@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solvedMovesText } from "@/lib/duel/scoring";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -25,7 +26,7 @@ import { gameFx } from "@/lib/fx/kit";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { FLOOD_WIDE_COLS, floodWideDealt, isFloodWide } from "@/lib/duel/floodWide";
 import "@/polish-logic/flood-redesign.css";
@@ -544,7 +545,7 @@ function lookaheadRoute(start: number[], cols: number, colours: number, cap: num
 /**
  * The live round on a 10-wide board (the Logic redesign, 14 Dec 2026): the liquid paint board, sized in the space the
  * frame leaves it (34 px squares or more; a window with a rail where the rows don't fit), the paint drops, the frame's
- * one big figure (moves against the limit, par under it) and the board's own win and loss.
+ * one counter with moves, limit and par and the board's own win and loss.
  */
 function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "flood" }: PuzzleStageProps) {
   const data = puzzle.type === "flood" ? puzzle : null;
@@ -577,8 +578,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, moves.length, pool]);
 
-  // The mockup pass: the moves sit in the dock beside the pots at every size (the mockup's dock), so no figure above.
-  const figureShown = useFrameFigure(null);
+  const figureShown = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` · Par ${data.par}` : ""}`);
 
   useBoardFinish({
     win: ({ reduced }) => {

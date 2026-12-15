@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
@@ -25,7 +26,7 @@ import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import "@/polish-logic/lightup-redesign.css";
 import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
@@ -292,32 +293,6 @@ export function LightUpExample() {
   );
 }
 
-/**
- * The three states named above the board at every level, each a chip with a swatch as drawn, then the squares still
- * dark (the gallery's info row; the redesign, 14 Dec 2026).
- */
-function LightKey({ dark }: { dark: number }) {
-  return (
-    <div className="lu-key" data-lu-key="">
-      <span className="lu-chip" aria-hidden="true">
-        <i className="lu-swatch" data-kind="wall" />
-        Wall
-      </span>
-      <span className="lu-chip" aria-hidden="true">
-        <i className="lu-swatch" data-kind="floor" />
-        Floor
-      </span>
-      <span className="lu-chip" aria-hidden="true">
-        <i className="lu-swatch" data-kind="lit" />
-        Lit
-      </span>
-      <span className="lu-chip" data-lu-dark={dark}>
-        Dark <b>{dark}</b>
-      </span>
-    </div>
-  );
-}
-
 /** How long the board's own win and loss run (ms; the redesign, 14 Dec 2026). */
 export const LIGHTUP_WIN_MS = 1_000;
 export const LIGHTUP_LOSS_MS = 800;
@@ -466,12 +441,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   const liveStatus = data ? lightUpStatus(data, bulbs) : null;
   const inFrame = useInFrame();
-  // The one big figure (the puzzle frame): squares lit of the floor squares, shown once. Where the board leaves the slot
-  // no room, the count takes the hint's held line under the board instead.
-  const figureShown = useFrameFigure(liveStatus ? { label: "Lit", value: liveStatus.lit.size, of: liveStatus.whites, unit: "squares" } : null);
+  useLogicCounter(finish === "win" ? "All lit" : finish === "loss" ? "Lights out" : `Lit ${liveStatus?.lit.size ?? 0}/${liveStatus?.whites ?? 0}`);
   if (!data || !liveStatus) return null;
   const status = liveStatus;
-  const darkLeft = status.whites - status.lit.size;
   // Undo and Reset (the gallery's dock): each puts the marks back as taps would (Undo the board before the last change,
   // Reset every lamp and dot taken off), so the drafts and the answer are what the same taps send.
   const live = !locked && !submitted.current;
@@ -502,7 +474,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     <div data-logic-stage="lightup" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic" className="px-3">
-        {inFrame ? <LightKey dark={darkLeft} /> : null}
+
         {inFrame ? null : (
           <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
             lit <span className="text-primary">{status.lit.size}</span> / {status.whites}
@@ -517,31 +489,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           <div ref={boardRef} className="contents">
             <Board board={data} marks={marks} pointer={pointer} spread={spread} />
           </div>
-          {finish === "win" ? (
-            <span className="lu-banner" data-lu-banner="win" aria-hidden="true">
-              All lit
-            </span>
-          ) : finish === "loss" ? (
-            <span className="lu-banner" data-lu-banner="loss" aria-hidden="true">
-              Lights out
-            </span>
-          ) : null}
         </div>
-        {/* The hint's line is kept from the start (hidden until it shows), so the board never moves when it appears. */}
-        {darkLeft > 0 && darkLeft <= LIGHTUP_DARK_HINT && bulbs.length > 0 ? (
-          <p className="logic2-hint" role="status" data-lightup-dark={darkLeft}>
-            {darkLeft === 1 ? "1 square dark" : `${darkLeft} squares dark`}
-          </p>
-        ) : inFrame && !figureShown ? (
-          // No room for the big figure: the count takes the hint's held line (the same place, so nothing moves).
-          <p className="logic2-hint" data-lightup-lit="">
-            Lit {status.lit.size} / {status.whites}
-          </p>
-        ) : (
-          <p className="logic2-hint" aria-hidden="true" data-hint-hidden="">
-            0 squares dark
-          </p>
-        )}
       </div>
       {inFrame ? (
         <div data-game-controls="actions" data-logic-dock="lightup" className={LOGIC_DOCK_CLASS}>

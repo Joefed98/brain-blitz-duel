@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -32,7 +33,7 @@ import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 /** The four jewel panes, by main's fill index (the Logic overhaul, 15 Nov 2026). */
 export const SHIKAKU_JEWELS = ["sapphire", "emerald", "amber", "ruby"] as const;
 import { LiveSummary, SummaryItem } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -394,8 +395,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const solving = useSolveFx("shikaku", solved);
   const cells = size * height;
   const coveredNow = shikakuCovered(rects, clues, size);
-  // The one big figure: squares covered of the board (shown once; its twin below the board only when the slot can't show).
-  const figureShown = useFrameFigure({ label: "Covered", value: coveredNow, of: cells, unit: "squares" });
+  const figureShown = useLogicCounter(`Covered ${coveredNow}/${cells}`);
   // The finish on the board: a win turns every card gold in a ripple with a burst of sparks; at the buzzer the squares
   // still uncovered are outlined in red dashes. Both stay drawn until the round's screen goes.
   useBoardFinish({
@@ -552,7 +552,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         )}
       </div>
       <div data-game-controls="actions" data-logic-dock="shikaku" className={LOGIC_DOCK_CLASS}>
-        <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} middle={`Rectangles ${rects.length} / ${clues.length}`} />
+        <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} />
       </div>
     </div>
   );

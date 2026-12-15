@@ -77,13 +77,13 @@
 }
 
 /* ------------------------------------------------------------------ the rods */
-:is(#tower-look, [data-tower-look]) .logic-hanoi .logic-hanoi-post.logic-hanoi-post {
-  width: clamp(7px, calc(var(--hanoi-ring) * 0.42), 11px);
+:is(#tower-look, [data-tower-look]) .logic-hanoi[style] [data-hanoi-post].logic-hanoi-post.logic-hanoi-post {
+  width: clamp(6px, calc(var(--hanoi-ring) * 0.26), 9px);
   border-radius: 999px 999px 2px 2px;
   background: linear-gradient(90deg, var(--tower-wood-dark), var(--tower-wood-lit) 45%, var(--tower-wood-dark));
   box-shadow: 2px 0 4px var(--tower-shade);
 }
-:is(#tower-look, [data-tower-look]) .logic-hanoi-target .logic-hanoi-post.logic-hanoi-post {
+:is(#tower-look, [data-tower-look]) .logic-hanoi[style] .logic-hanoi-target [data-hanoi-post].logic-hanoi-post.logic-hanoi-post {
   background: linear-gradient(90deg, var(--tower-gold-dark), var(--tower-gold-lit) 45%, var(--tower-gold-dark));
   box-shadow: 2px 0 4px var(--tower-shade), 0 0 8px var(--tower-gold-light);
 }
@@ -240,4 +240,10 @@
 }
 :is(#tower-look, [data-tower-look]) [data-game-controls] .tower-action.tower-action:disabled {
   opacity: 0.45;
+}
+
+:is(#tower-look, [data-tower-look]) .logic-hanoi .logic-hanoi-ring.logic-hanoi-ring {
+  border-radius: 999px;
+  filter: brightness(1.16) saturate(1.12);
+  box-shadow: inset 0 3px 3px rgb(255 255 255 / 35%), inset 0 -4px 5px var(--tower-shade), 0 2px 3px var(--tower-shade);
 }

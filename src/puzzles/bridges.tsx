@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -25,7 +26,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { prefersReducedMotion } from "@/lib/motion";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -558,9 +559,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   /** The board's own finish (the redesign, 14 Dec 2026). */
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [still, setStill] = useState(false);
-  // The one big figure (the puzzle frame): islands done of the total, shown once; its twin in the summary only when the
-  // slot has no room for it.
-  const figureShown = useFrameFigure(data ? { label: "Done", value: done, of: islands.length, unit: "islands" } : null);
+  const figureShown = useLogicCounter(finish === "win" ? "Roads open" : finish === "loss" ? `Time · ${islands.length - done} still short` : `Islands ${done}/${islands.length}`);
   // The Logic overhaul's effects (15 Nov 2026, the effects kit): an island newly met pops (with a few sparks since the
   // redesign) as its sand turns gold.
   useEffect(() => {
@@ -843,7 +842,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     : {};
 
   if (!data) return null;
-  const short = islands.length - done;
 
   return (
     <div data-logic-stage="bridges" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
@@ -868,12 +866,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             finish={finish}
             still={still}
           />
-          {finish ? (
-            <div className="bri-banner" data-kind={finish} aria-hidden="true">
-              {finish === "win" ? "Roads open" : "Time"}
-              <small>{finish === "win" ? "the gold cars are crossing" : short === 1 ? "1 island still short" : `${short} islands still short`}</small>
-            </div>
-          ) : null}
         </div>
         {figureShown ? null : (
           <LiveSummary inArena className="logic-status" items={[<SummaryItem key="islands" label="Islands" value={`${done} / ${islands.length}`} />]} />

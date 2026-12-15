@@ -168,3 +168,6 @@
   width: 22px;
   height: 22px;
 }
+
+[data-minefield] .mf-goal { justify-content: center; }
+[data-minefield] .mf-chip, [data-minefield] .mf-chip b { font-size: 14px; font-weight: 700; }

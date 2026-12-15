@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -13,7 +14,7 @@ const STEP_SCALE = [0, 2, 4, 5, 7, 9, 11];
 export function trailStepRate(step: number): number {
   return 2 ** (STEP_SCALE[(Math.max(1, step) - 1) % STEP_SCALE.length]! / 12);
 }
-import { trCanStep, trComplete, trCorrectPrefix, trCorrectTiles, trCountSolutions, trDecode, trDragPath, trEncode, trSide, trTapPath, trToFill, trUndoPlayer, trSlots, TR_SIZE } from "@/lib/duel/trail";
+import { trCanStep, trComplete, trCorrectPrefix, trCorrectTiles, trCountSolutions, trDecode, trDragPath, trEncode, trSide, trTapPath, trUndoPlayer, trSlots, TR_SIZE } from "@/lib/duel/trail";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import { TRAIL_TIME_MS, type TrailPuzzleData } from "@/lib/duel/types";
@@ -23,9 +24,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
-import { LiveSummary } from "@/components/puzzles/batchW/LiveSummary";
 import "@/polish-logic/trail-redesign.css";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { useStageGoal } from "@/components/duel/GameFrame";
@@ -37,7 +37,7 @@ const NO_TOUCH: CSSProperties = {
   userSelect: "none",
   WebkitUserSelect: "none",
 };
-const GAP = 4;
+const GAP = 3;
 
 /* The play column's spacers (the board centred between the count and the controls). The look is the Logic redesign's,
    src/polish-logic/trail-redesign.css. */
@@ -390,9 +390,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   // only where the slot has no room for it.
   const framed = useInFrame();
   // The squares to fill (26 on Normal's ten numbers; a level's own count otherwise, logicLevels.ts).
-  const toFill = data ? trToFill(data.givens) : 26;
-  const placedTiles = data ? slots.filter((c, i) => c >= 0 && !data.givens.includes(i + 1)).length : 0;
-  const figureShown = useFrameFigure(data ? { label: "Path", value: complete ? total : dragLength, of: total } : null);
+  useLogicCounter(complete ? "Trail complete" : `Path ${dragLength}/${total}`);
   // The goal line names the level's own last number (1 to 25 on Easy, 49 on Hard and Expert; Normal's 36 as before).
   useStageGoal("trail", data ? `Join 1 to ${total} through every square` : null);
 
@@ -463,7 +461,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   // The board's own size (a level's 5 × 5 or 7 × 7; Normal's 6 × 6).
   const side = trSide(data.givens.length);
   // Count, two gaps, top inset and 44px controls; no tray. Keep 36px squares.
-  const fit = Math.min(space.w - 8, space.h - 84);
+  const fit = Math.min(space.w - 4, space.h - 72);
   // The Logic overhaul (15 Nov 2026): up to 90 px a square where there is room, and on a narrow phone the squares
   // grow up to a third taller into the space above the controls (the board is otherwise width-bound).
   const cell = Math.max(44, Math.min(90, Math.floor((fit - (side - 1) * GAP) / side)));
@@ -593,19 +591,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         onPointerLeave={cancel}
       >
         <Grid size={side} givens={data.givens} path={slots} cell={cell} cellH={cellH} endCell={trDragPath(data.givens, path).at(-1)} glow={run} finish={lost && !complete ? "loss" : complete ? "win" : null} route={lost && !complete ? route : null} />
-        {complete ? (
-          <div className="trl-banner" aria-hidden="true">
-            Trail complete
-          </div>
-        ) : null}
       </div>
       {column && <div className="tr-spacer" aria-hidden />}
-      {framed ? (
-        <LiveSummary
-          testId="trail"
-          parts={complete ? [] : [`Next ${Math.min(data.givens.length, dragLength + 1)}`, `${toFill - placedTiles} to go`, figureShown ? null : `Path ${dragLength} / ${total}`]}
-        />
-      ) : null}
       <div data-game-controls="actions" data-logic2-actions="" className="flex shrink-0 gap-3 px-2" style={{ width: side * cell + (side - 1) * GAP }}>
         <Button variant="outline"
           type="button"

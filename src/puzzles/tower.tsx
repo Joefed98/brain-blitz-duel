@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
@@ -21,12 +22,12 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { animateArc } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
 import { MovePicture, MoveStrip, RevealFacts } from "./logicReveal";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { towerScatter, towerScatterDealt } from "@/lib/duel/towerScatter";
 import { scatterCode, scatterFramePeg, scatterRoute } from "@/lib/duel/towerScatterSolve";
 import "@/polish-logic/tower-redesign.css";
-import { LiveSummary, SummaryItem, useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
+import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { ParMeter } from "@/components/puzzles/depth/ParMeter";
 import { usesDepth } from "@/lib/duel/logicDepth";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -127,7 +128,7 @@ export function Pegs({
                     data-shade={discShade(liftedDisc, discs)}
                     style={{
                       height: "var(--hanoi-ring)",
-                      width: `${30 + (liftedDisc / discs) * 65}%`,
+                      width: `${42 + (liftedDisc / discs) * 56}%`,
                       backgroundColor: discColour(liftedDisc, discs),
                     }}
                   />
@@ -140,7 +141,7 @@ export function Pegs({
                     aria-hidden="true"
                     className="tower-slot shrink-0"
                     data-tower-slot={peg}
-                    style={{ height: "var(--hanoi-ring)", width: `${30 + (liftedDisc! / discs) * 65}%` }}
+                    style={{ height: "var(--hanoi-ring)", width: `${42 + (liftedDisc! / discs) * 56}%` }}
                   />
                 ) : null}
                 {target && <span aria-hidden="true" className="logic-hanoi-sparkle" style={{ bottom: `calc(${stack.length} * (var(--hanoi-ring) + var(--hanoi-gap)))` }}><i /><i /><i /></span>}
@@ -158,7 +159,7 @@ export function Pegs({
                       data-tower-home={target ? "" : undefined}
                       style={{
                         height: "var(--hanoi-ring)",
-                        width: `${30 + (size / discs) * 65}%`,
+                        width: `${(compact ? 30 : 42) + (size / discs) * (compact ? 65 : 56)}%`,
                         backgroundColor: discColour(size, discs),
                         opacity: hide ? 0.25 : undefined,
                         "--logic-i": stack.length - 1 - index,
@@ -233,14 +234,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   const historyFull = moves.length >= TOWER_MOVE_MAX;
   const canEdit = !locked && !replay.solved && moves.length > 0;
   const solving = useSolveFx("tower", isTower && replay.solved);
-  const inFrame = useFrameProgress(replay.pegs[targetPeg]?.length ?? 0, discs, "on gold");
+  const inFrame = useInFrame();
   // The loss banner's small line: how many rings are still off the gold post.
   const offGold = discs - (replay.pegs[targetPeg]?.length ?? 0);
   const par = isTower && usesDepth(puzzle) && puzzle.minMoves > 0 ? puzzle.minMoves : 0;
-  // The one big figure (the puzzle frame): moves against par ("Moves 12 / 33 par"), shown once; its twin in the summary
-  // only where the slot has no room for it.
-  const figureShown = useFrameFigure(
-    isTower ? (par ? { label: "Moves", value: replay.moves, of: par, unit: "par", ...(replay.moves > par ? { tone: "warn" as const } : {}) } : { label: "Moves", value: replay.moves }) : null,
+  const figureShown = useLogicCounter(
+    `Moves ${replay.moves}${par ? ` · Par ${par}` : ""} · On gold ${replay.pegs[targetPeg]?.length ?? 0}/${discs}`,
   );
   /** The board's own finish (the redesign): "win" turns the tower on gold gold in a ripple; "loss" dims the rest. */
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
@@ -392,10 +391,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             dropped={dropped}
             finish={finish}
             discHeight={
-              // The redesign (14 Dec 2026): one ring height for every level, sized from the tallest tower (twelve rings),
-              // so each level's board is its own height round the same centre and grows with the rings.
+              // Leave one clear lift row above the tallest possible stack.
               inFrame
-                ? `clamp(12px, calc((100cqh - 120px) / 14 - 5px), 26px)`
+                ? `clamp(12px, calc((100cqh - 58px) / ${discs + 1} - 5px), 32px)`
                 : `clamp(9px, calc(((100cqh - 92px) / ${discs + 1} - 4px) * 0.55), 16px)`
             }
           />
@@ -419,7 +417,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
           className="logic-status"
           items={[
             // depthRev 1: the par line (the fewest moves earns the perfect-solve bonus).
-            // The frame's big figure shows moves against par; its twin here only where the slot has no room.
             figureShown ? null : puzzle.type === "tower" && usesDepth(puzzle) && puzzle.minMoves > 0 ? (
               <ParMeter key="moves" label="Moves" moves={replay.moves} par={puzzle.minMoves} />
             ) : (

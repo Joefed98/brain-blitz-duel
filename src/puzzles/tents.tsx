@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
@@ -22,7 +23,6 @@ import { gameFx } from "@/lib/fx/kit";
 import { useGameKeys } from "@/lib/desktop";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-logic/tents-redesign.css";
 import { HudPills } from "@/components/puzzles/HudPills";
@@ -424,8 +424,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const encoded = encodeTents(tents);
   const solving = useSolveFx("tents", Boolean(data && tentsLayoutValid(data, tents)));
   const inFrame = useInFrame();
-  // The mockup pass: the count sits in the dock between Undo and Reset at every size, so no figure above the board.
-  useFrameFigure(null);
+  useLogicCounter(`Tents ${tents.length}/${data?.trees.length ?? 0}`);
   /** The boards before each change, for Undo (a Reset is one change, so it can be undone). */
   const [history, setHistory] = useState<Mark[][]>([]);
   const actions = useRef<{ undo: () => void; reset: () => void }>({ undo: () => {}, reset: () => {} });
@@ -604,18 +603,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           )
         : null}
       {inFrame ? (
-        <div data-game-controls="actions" data-tents-dock="" className="camp-dock shrink-0">
-          <button type="button" className="camp-dock-btn" data-tents-undo="" disabled={!canUndo} onClick={undo}>
+        <div data-game-controls="actions" data-tents-dock="" data-logic-dock="tents" className="ldock camp-dock shrink-0">
+          <button type="button" className="camp-dock-btn ldock-btn" data-tents-undo="" disabled={!canUndo} onClick={undo}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
               <path d="M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
             </svg>
             Undo
           </button>
-          <span className="camp-dock-count" data-testid="tents-count" aria-live="polite">
-            Tents {tents.length} / {data.trees.length}
-          </span>
-          <button type="button" className="camp-dock-btn" data-tents-reset="" disabled={!canReset} onClick={reset}>
+          <button type="button" className="camp-dock-btn ldock-btn" data-tents-reset="" disabled={!canReset} onClick={reset}>
             <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
               <path d="M20 4v5h-5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />

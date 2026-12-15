@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -30,7 +31,7 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -547,14 +548,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const lineSet = new Set(fencesLines(encoded, size));
   const met = clues.filter((n, cell) => n >= 0 && cellLineCount(size, cell, lineSet) === n).length;
   const numbered = clues.filter((n) => n >= 0).length;
-  // The one big figure (the puzzle frame): numbers met of the total, shown once; its twin sits between Undo and Reset only
-  // when the slot can't show it.
-  const figureShown = useFrameFigure(data ? { label: "Met", value: met, of: numbered, unit: "numbers" } : null);
 
   /** The change just made, for its small effect (a wire lighting along, a ✕ popping in). */
   const [fresh, setFresh] = useState<FencesFresh | null>(null);
   /** The board's own finish (the redesign, 14 Dec 2026). */
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const figureShown = useLogicCounter(finish === "win" ? "Loop closed" : finish === "loss" ? "Time · Loop still open" : `Numbers met ${met}/${numbered}`);
   const [still, setStill] = useState(false);
 
   /** The small effect for a change: lines lit and ✕ popped, lines and ✕ taken away lifting off (drawn by script). */
@@ -699,7 +698,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       return reduced ? BOARD_FINISH_REDUCED_MS : FENCES_LOSS_MS;
     },
   });
-
 
   const active = !locked && data !== null;
 
@@ -854,17 +852,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             style={box ? { width: box.width, height: box.height } : undefined}
           >
             {board}
-            {finish === "win" ? (
-              <span className="ll-banner" data-ll-banner="win" aria-hidden="true">
-                Loop closed
-                <small>every number met</small>
-              </span>
-            ) : finish === "loss" ? (
-              <span className="ll-banner" data-ll-banner="loss" aria-hidden="true">
-                Time
-                <small>the loop is still open</small>
-              </span>
-            ) : null}
           </div>
         </div>
       ) : (

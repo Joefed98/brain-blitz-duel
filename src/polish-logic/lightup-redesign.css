@@ -250,7 +250,7 @@
    is rows ÷ columns, 12 px of rim; above it the key row (24 px + 8), under it the hint's held line (26 px, 6 px margin, + 8), and the rim again (12 px) across. */
 .lu-fit {
   flex: none;
-  width: min(calc(100cqw + 8px), calc((100cqh - 86px) / var(--board-aspect, 1) + 12px));
+  width: min(calc(100cqw + 8px), calc((100cqh - 14px) / var(--board-aspect, 1) + 12px));
 }
 /* No plate behind the room (the mockup's room stands on the screen's gradient); the tray keeps its box for the frame. */
 [data-puzzle-surface="lightup"] [data-game-tray][data-placed] {

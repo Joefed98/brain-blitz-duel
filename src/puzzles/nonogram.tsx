@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
@@ -20,7 +21,7 @@ import { soundCue, useSolveFx } from "./logicFx";
 import { RevealFacts } from "./logicReveal";
 import { lightCells } from "./logicMotion";
 import { gameFx } from "@/lib/fx/kit";
-import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { prefersReducedMotion } from "@/lib/motion";
 import { mosaicClueKey, mosaicColours } from "./mosaicPicture";
 import { LOGIC_DOCK_CLASS, ResetIcon, UndoIcon } from "@/components/puzzles/LogicDock";
@@ -481,7 +482,7 @@ function Stage({
   // The one big figure (the puzzle frame): lines matched of all the lines, shown once, from the goal line's progress
   // (the frame's slot draws it; phone-gap-check holds the slot to the goal's progress).
   const live = useInFrame();
-  useFrameProgress(linesDone, W + H, "lines");
+  useLogicCounter(`Lines matched ${linesDone}/${W + H}`);
 
   // The live board grows into the free space (the redesign): measured before paint, and again when the space changes.
   const arenaRef = useRef<HTMLDivElement>(null);

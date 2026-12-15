@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -25,7 +26,7 @@ import { LogicReveal, extraCount } from "./logic2Reveal";
 import { fillominoStrokes } from "@/lib/duel/logicOverhaul2";
 
 import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { fillominoEverySizeGiven, fillominoPadSizes } from "@/lib/duel/regionsSizes";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -325,9 +326,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const blanks = givens.filter((g) => !g).length;
   const filled = givens.reduce((n, g, c) => n + (!g && values[c] ? 1 : 0), 0);
   const inFrame = useInFrame();
-  // The one big figure (the puzzle frame): squares filled of the blanks, shown once; its twin under the board only where
-  // the slot has no room.
-  const figureShown = useFrameFigure(data ? { label: "Filled", value: filled, of: blanks } : null);
+  const figureShown = useLogicCounter(`Filled ${filled}/${blanks}`);
   const cellEl = (c: number) => boardRef.current?.querySelector<HTMLElement>(`[data-fm-cell="${c}"]`) ?? null;
 
   // The Logic redesign's feel (14 Dec 2026, the effects kit), after each change: a region newly the right size pops its
@@ -555,16 +554,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     <div data-logic-stage="fillomino" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic" className="fm-arena px-3">
-        {everySize ? (
-          <div data-fillomino-sizes="" className="fm-sizes" aria-label={`Sizes given: ${pad.join(", ")}`}>
-            <span className="fm-sizes-label">Sizes given</span>
-            {pad.map((n) => (
-              <span key={n} className="fm-size-chip" data-size={n} aria-hidden="true">
-                {n}
-              </span>
-            ))}
-          </div>
-        ) : null}
         {inFrame ? null : (
           <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
             filled <span className="text-primary">{filled}</span> / {blanks}

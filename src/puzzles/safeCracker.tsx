@@ -21,7 +21,7 @@ import { usesDepth } from "@/lib/duel/logicDepth";
 import { usesStandard } from "@/lib/duel/standard/stamps";
 import "@/polish-depth-d6/depth-d6.css";
 import "@/polish-logic/safe-redesign.css";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { batterySaverOn, canvasRatio } from "@/lib/battery";
@@ -117,9 +117,9 @@ function IntroExample() {
         <Dial digit={4} compact gold />
         <Dial digit={8} compact gold />
       </div>
-      <div className="text-center text-xs text-muted-foreground">
-        <p>① is even</p>
-        <p>② is double ①</p>
+      <div className="text-center text-base font-semibold text-foreground">
+        <p><ClueText text="① is even" /></p>
+        <p><ClueText text="② is double ①" /></p>
       </div>
     </div>
   );
@@ -149,13 +149,6 @@ const CLUE_MIN = 15;
 const CLUE_MAX = 24;
 /** The gap between the card and the vault (px). */
 const BOARD_GAP = 10;
-/**
- * Room the board leaves above itself for the frame's big figure (px): the slot (72) and its gaps (16), the tray's pad (20),
- * less the arena's own 12 px top padding, and a little to spare (as Loopline's).
- */
-const SAFE_FIGURE_ROOM = 120;
-/** The clean-crack line's room under the vault (shown there only when the frame's slot has no room for it). */
-const CLEAN_ROOM = 22;
 /** The board's own finishes: how long each runs before the shared tally and the reveal (ms). */
 export const SAFE_WIN_MS = 1_400;
 export const SAFE_LOSS_MS = 1_300;
@@ -174,11 +167,11 @@ export interface SafeVaultPlan {
  * The live vault's sizes for an arena `w` × `h` px (pure, so a check can prove it): every drum in ONE row, as wide as the
  * door allows (the Expert strip shrinks with the door and never leaves the screen), the door its drums' height, and the
  * clue card all the height left, its clues 15–24 px; where that would fall under 15 px the drums give height first (down to
- * 56 px), and the figure's room above is given up before either.
+ * 56 px), with all remaining space reserved for clues.
  */
 export function safeVaultPlan(w: number, h: number, dials: number, clues: number): SafeVaultPlan {
   const width = Math.max(240, Math.floor(Math.min(w, 430)));
-  h -= CLEAN_ROOM;
+
   const doorW = width - DOOR_LEFT - DOOR_RIGHT;
   const gap = dials >= 6 ? 4 : dials === 5 ? 6 : 8;
   const side = dials >= 6 ? DRUM_SIDE + 2 : DRUM_SIDE;
@@ -190,12 +183,8 @@ export function safeVaultPlan(w: number, h: number, dials: number, clues: number
     return { vaultH, cardH, size: (cardH - CARD_PAD) / Math.max(1, clues) / CLUE_LINE };
   };
   let dh = Math.round(Math.min(104, Math.max(56, drumW * 1.5)));
-  let room = h - SAFE_FIGURE_ROOM;
+  const room = h;
   let s = sizeFor(dh, room);
-  if (s.size < CLUE_MIN) {
-    room = h;
-    s = sizeFor(dh, room);
-  }
   if (s.size < CLUE_MIN) {
     dh = Math.max(56, Math.floor(dh - (CLUE_MIN - s.size) * clues * CLUE_LINE));
     s = sizeFor(dh, room);
@@ -224,7 +213,7 @@ function ClueText({ text }: { text: string }) {
             {dial + 1}
           </span>
         ) : (
-          <span key={i}>{part.trim()}</span>
+          <span key={i}>{part}</span>
         );
       })}
     </>
@@ -506,18 +495,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
         ? { on: false, text: "Clean crack is first try only" }
         : null;
 
-  // The one big figure (the puzzle frame): the tries left, shown once (the lamps show which, never the number).
-  const figureShown = useFrameFigure(
-    isSafe && live
-      ? {
-          label: "Tries left",
-          value: triesLeft,
-          of: shape.tries,
-          ...(cleanLine ? { sub: cleanLine.text } : {}),
-          ...(triesLeft === 1 && tries.length > 0 ? { tone: "warn" as const } : {}),
-        }
-      : null,
-  );
 
   // ------------------------------------------------------------------ the live vault's layout, 3D layer and finishes
   const arenaRef = useRef<HTMLDivElement>(null);
@@ -647,13 +624,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
       }
     };
   }, [want3d]);
-  // The clean-crack line sits in a strip along the vault's foot when the frame's slot has no room for it (the plan keeps
-  // CLEAN_ROOM for it). The strip's room is kept for the whole round on a depth deal, shown or not, so the vault never
-  // changes height as the line or the slot comes and goes (a height that followed the slot fed back into the frame's
-  // decision to show it).
-  const stripRoom = isSafe && usesDepth(puzzle);
-  const strip = stripRoom && !figureShown;
-  const vaultH = plan.vaultH + (stripRoom ? CLEAN_ROOM : 0);
+  const vaultH = plan.vaultH;
   const perspective = Math.round(safeVaultPerspective(vaultH));
   const wheelD = 30;
   const layout: SafeVaultLayout = useMemo(
@@ -820,15 +791,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
                 ))}
               </div>
             </div>
-            {strip && cleanLine ? (
-              <p
-                className="sc-clean"
-                data-clean-crack={cleanLine.on ? "on" : "off"}
-                style={{ height: CLEAN_ROOM, visibility: finish ? "hidden" : undefined }}
-              >
-                Tries left {triesLeft} · {cleanLine.text.charAt(0).toLowerCase() + cleanLine.text.slice(1)}
-              </p>
-            ) : null}
             {finish === "win" ? <span className="sc-pill" data-sc-pill="win" style={{ opacity: span(t, [1_000, 1_250]) }}>Cracked</span> : null}
             {finish === "loss" ? <span className="sc-pill" data-sc-pill="loss" style={{ opacity: span(t, [700, 950]) }}>Locked out</span> : null}
           </div>
@@ -865,7 +827,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
                   className="safe-clue-text logic-safe-clue text-center leading-[1.45]"
                 >
                   {broken.has(index) ? <span className="logic-safe-broken-mark" aria-label="Broken by your last try: ">✕ </span> : null}
-                  {clue.text}
+                  <ClueText text={clue.text} />
                 </p>
               ))}
           </div>
@@ -975,7 +937,7 @@ function Reveal({ puzzle, myAnswer, myCorrect }: PuzzleRevealProps) {
         <ul data-safe-clues="" className="logic-safe-clue-list">
           {puzzle.clues.map((clue, index) => (
             <li key={clue.text} data-broken={last && broken.has(index) ? "" : undefined}>
-              <span aria-hidden="true">{last && broken.has(index) ? "✕" : "✓"}</span> {clue.text}
+              <span aria-hidden="true">{last && broken.has(index) ? "✕" : "✓"}</span> <ClueText text={clue.text} />
             </li>
           ))}
         </ul>
