@@ -83,12 +83,17 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
   const moves = [{ at: -1, to: s.side, kind: "side" }];
   if (s.side === 2) moves[0]!.kind = "flip";
   if (!s.side) moves.pop();
-  if (s.flipT)
+  if (s.flipT) {
+    // In the sim the boots remain in contact for four ticks at either end.
+    // Interpolate the airborne part only between those two contact ticks.
+    const airborne = WALL_MOVE - 8;
+    const progress = Math.max(0, Math.min(1, (WALL_MOVE - s.flipT - 4) / airborne));
     moves.push({
-      at: t - (WALL_MOVE - s.flipT) / 60,
+      at: t - (progress * WALL_MOVE) / 60,
       to: c.target,
       kind: Math.abs(s.side - c.target) === 2 ? "flip" : "side",
     });
+  }
   const haz = [];
   for (const gate of c.gates.slice(Math.max(0, s.cursor - 1), s.cursor + 4)) {
     for (let wall = 0; wall < 4; wall++)
@@ -119,7 +124,7 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
     draw: (c, q, size, rot) => {
       c.save();
       c.beginPath();
-      c.rect(q.x - size * 0.31 - 2, q.y - size - 2, size * 0.62 + 4, size + 4);
+      c.rect(q.x - size * 0.31, q.y - size, size * 0.62, size);
       c.clip();
       art.captainBackLit(c, q.x, q.y, size, t * 14, { t, rot: -rot });
       c.restore();
@@ -152,33 +157,77 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
   ctx.restore();
 }
 
+/**
+ * Shared horizontal camera for the full crane track and the landing test.
+ * One scale and origin per drop. Preserve the ratios of narrow and wide
+ * pieces, and keep both ends of the 390 px track visible on thin towers.
+ */
+export function riseView(s: SkylineState, W: number, H: number) {
+  const support = s.blocks[s.placed]!;
+  const track = 390 * 256;
+  const k = Math.min(W / track, Math.round(W * 0.13) / support.w);
+  const centre = support.x + support.w / 2;
+  const origin = Math.min(W - track * k, Math.max(0, W / 2 - centre * k));
+  const fh = Math.max(11, Math.round((H - 40) * 0.021));
+  const top = 40 + Math.round((H - 40) * 0.4);
+  const project = (x: number) => origin + x * k;
+  return { project, k, fh, top, centre: project(centre) };
+}
+
 const drops = new WeakMap<Context, { count: number; tick: number }>();
 export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }: Size) {
   if (s.missed || s.tick >= SKYLINE_RUN_TICKS) return finishAction(ctx, s, W, H, "rise", !s.missed);
-  const r = art.rise2,
-    t = reducedMotion() ? 0 : s.tick / 60,
-    fh = Math.max(11, Math.round((H - 40) * 0.021));
-  const k = W / (390 * 256),
-    top = Math.max(H * 0.43, H - 54 - s.placed * fh);
+  const r = art.rise2;
+  const t = reducedMotion() ? 0 : s.tick / 60;
+  const { project, k, top, fh, centre } = riseView(s, W, H);
   ctx.save();
-  r.sky(ctx, W, H, t);
-  r.city(ctx, W, H, s.placed * fh, t);
-  for (let i = s.placed; i >= 0; i--) {
-    const y = top + (s.placed - i) * fh;
-    if (y > H) break;
-    const b = s.blocks[i]!;
-    r.block(ctx, b.x * k, y, b.w * k, fh, {
+  ctx.translate(0, 40);
+  r.sky(ctx, W, H - 40, t);
+  r.city(ctx, W, H - 40, s.placed * fh, t);
+  ctx.restore();
+  ctx.save();
+  // Only the top slab can receive a drop. Below its exact footprint,
+  // the facade spreads toward the camera like the gallery's plinth.
+  // Continue it under the starting slab without awarding extra floors.
+  const bottom = Math.min(H, 40 + (H - 40) * 0.93 + s.placed * fh);
+  ctx.beginPath();
+  ctx.rect(0, top, W, bottom - top);
+  ctx.clip();
+  const cap = s.blocks[s.placed]!.w * k;
+  for (let depth = 0; top + depth * fh < bottom; depth++) {
+    const i = s.placed - depth;
+    const b = s.blocks[Math.max(i, 0)]!;
+    const centreOffset = project(b.x + b.w / 2) - centre;
+    const spread = depth * W * 0.0072;
+    const width = cap + spread;
+    const mid = centre + Math.max(-spread * 0.24, Math.min(spread * 0.24, centreOffset));
+    if (!depth) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(mid - width / 2, top, width, fh);
+      ctx.clip();
+    }
+    r.block(ctx, mid - width / 2, top + depth * fh, width, fh, {
       gold: i > 0 && skylineKindAt(s, i - 1) === 1,
-      seed: i + 1,
+      seed: i + 101,
       sheen: t * 0.6,
     });
+    if (!depth) ctx.restore();
   }
-  const x = s.x * k,
+  ctx.restore();
+  const x = project(s.x),
     w = s.w * k,
     y = top - fh * 7,
     gold = skylineKindAt(s, s.placed) === 1;
   r.crane(ctx, W, 56, x + w / 2, t, { x: x + w / 2, y: y + fh, w: w * 0.75 });
+  // Even the final sliver must not spill a window or a bevel beyond
+  // the projected hit edges.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, fh);
+  ctx.clip();
   r.block(ctx, x, y, w, fh, { seed: s.placed + 2, gold, glow: gold, sheen: t * 0.7 });
+  ctx.restore();
   ctx.fillStyle = "rgba(6,8,18,.94)";
   ctx.fillRect(0, 0, W, 40);
   ctx.textAlign = "left";
@@ -207,11 +256,11 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
   }
   if (!reducedMotion() && s.placed && s.tick - drop.tick < 60) {
     const placed = s.blocks[s.placed]!;
-    const mid = k * (placed.x + placed.w / 2);
+    const mid = project(placed.x + placed.w / 2);
     const side =
       mid > W / 2
-        ? Math.max(55, placed.x * k - 55)
-        : Math.min(W - 55, (placed.x + placed.w) * k + 55);
+        ? Math.max(55, project(placed.x) - 55)
+        : Math.min(W - 55, project(placed.x + placed.w) + 55);
     const age = (s.tick - drop.tick) / 60;
     const perfect = s.lastPerfect && Math.abs(s.lastPerfect - drop.tick) < 6;
     if (s.lastKind === 1) art.pop(ctx, "GOLD", side, top - 18, age, { size: 15 });

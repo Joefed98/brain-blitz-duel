@@ -45,6 +45,7 @@ import {
   SWING_GEM_R,
   SWING_LEDGE_CRUMBLE,
   SWING_LEDGE_THICK,
+  SWING_V18_RADIUS,
   SWING_REV_EXPAND,
   SWING_REV_ASSAULT,
   SWING_REV_REWORK,
@@ -1706,15 +1707,100 @@ export function swingJungleSceneKey(scene: SwingJungleScene): number {
  * geometry, the hero larger (filling the 10 px body radius) and brighter on a visible vine, the Action HUD's chips.
  * Same course, rules and timings as the cave it replaced; nothing here writes the state.
  */
-// The simulation camera remains part of the old checkpoint. Frame each
-// new catch or platform independently, with a safety margin on long arcs.
-const heldViews=new WeakMap<CanvasRenderingContext2D,{tick:number;grab:number;section:number;x:number}>();
-function heldView(ctx:CanvasRenderingContext2D,s:SwingState,w:number){
- const prev=heldViews.get(ctx);
- let x=prev && prev.tick<=s.tick && prev.grab===s.grabTick && prev.section===s.sec ? prev.x : s.x/FP-w*.26;
- x=Math.min(s.x/FP-34,Math.max(x,s.x/FP-w+42));
- heldViews.set(ctx,{tick:s.tick,grab:s.grabTick,section:s.sec??0,x});
- return x;
+// A platform pair stays fixed through a landing. Long airborne stretches
+// can span several screens. Reframe only as necessary to keep the next grip
+// visible, using the original ledges and hook positions.
+const heldViews = new WeakMap<
+  CanvasRenderingContext2D,
+  { tick: number; section: number; x: number }
+>();
+export const GRAP_VIEW_W = 420;
+function heldView(ctx: CanvasRenderingContext2D, s: SwingState, w: number) {
+  const prev = heldViews.get(ctx);
+  const section = s.sec ?? 0;
+  const stretch = s.sections?.[section];
+  const start = stretch?.from == null ? undefined : s.ledges?.[stretch.from];
+  const end = stretch?.to == null ? undefined : s.ledges?.[stretch.to];
+  const hero = s.x / FP;
+  let x = prev && prev.tick <= s.tick && prev.section === section ? prev.x : hero - w * 0.18;
+  if (start && end && end.x - start.x <= (w - 68) * FP) {
+    x = (start.x + end.x) / (2 * FP) - w / 2;
+  } else if (end && end.x / FP - hero < w - 78) {
+    x = end.x / FP - w + 40;
+  } else if (hero - x > w * 0.48 && s.grabTick === s.tick) {
+    x = hero - w * 0.2;
+  }
+  x = Math.min(hero - 28, Math.max(x, hero - w + (start && end ? 28 : 110)));
+  heldViews.set(ctx, { tick: s.tick, section, x });
+  return x;
+}
+
+// A taller scale through the swing band while retaining the canopy and
+// river at their world edges. Apply to contacts, deck tops and the hero.
+export function grapHeight(y: number) {
+  if (y <= 90 || y >= 740) return y;
+  if (y < 270) return 90 + (y - 90) * 0.2;
+  if (y <= 690) return 126 + (y - 270) * 1.38;
+  return 705.6 + (y - 690) * 0.688;
+}
+
+// Cache complete poses, trimming only transparent padding. Keep all ink,
+// including the raised hand and boots, inside the projected body.
+const captains = new Map<
+  string,
+  { canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number }
+>();
+export function drawGrapCaptain(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  held: boolean,
+  t: number,
+) {
+  const frame = Math.floor(t * 24) % 24;
+  const key = (held ? "hang" : "jump") + frame;
+  let sprite = captains.get(key);
+  if (!sprite) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 160;
+    const c = canvas.getContext("2d")!;
+    const phase = (frame * Math.PI) / 12;
+    brushes.captain(c, 80, 128, 88, brushes.pose(held ? "hang" : "jump", phase), {
+      t: phase / 9,
+      wind: 0.35,
+    });
+    const data = c.getImageData(0, 0, 160, 160).data;
+    let left = 160,
+      top = 160,
+      right = 0,
+      bottom = 0;
+    for (let i = 3; i < data.length; i += 4)
+      if (data[i]) {
+        const u = (i >> 2) % 160,
+          v = Math.floor(i / 640);
+        left = Math.min(left, u);
+        right = Math.max(right, u);
+        top = Math.min(top, v);
+        bottom = Math.max(bottom, v);
+      }
+    sprite = { canvas, left, top, width: right - left + 1, height: bottom - top + 1 };
+    captains.set(key, sprite);
+  }
+  const r = SWING_V18_RADIUS / FP;
+  const top = grapHeight(y - r),
+    height = grapHeight(y + r) - top;
+  const width = 2 * r - 2; // One world pixel of side clearance in either pose.
+  ctx.drawImage(
+    sprite.canvas,
+    sprite.left,
+    sprite.top,
+    sprite.width,
+    sprite.height,
+    x - width / 2,
+    top,
+    width,
+    height,
+  );
 }
 const jungleLayers = new WeakMap<CanvasRenderingContext2D, { canvas: HTMLCanvasElement; x: number }>();
 function jungleLayer(ctx: CanvasRenderingContext2D, W:number,H:number,cam:number,t:number){
@@ -1731,7 +1817,9 @@ function jungleLayer(ctx: CanvasRenderingContext2D, W:number,H:number,cam:number
   brushes.grap.motes(ctx,W,H,t);
 }
 function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
-  const W = state.dark===2 ? Math.round(swingWorldH(state)*size.width/size.height) : swingWorldW(state);
+  const live = state.dark === 2;
+  const W = live ? GRAP_VIEW_W : swingWorldW(state);
+  const sy = live ? grapHeight : (y:number)=>y;
   const H = swingWorldH(state);
   const still = reducedMotion();
   const lite = arcadeReducedEffects();
@@ -1739,8 +1827,11 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const scale = Math.min(size.width / W, size.height / H);
   ctx.save();
   ctx.clearRect(0, 0, size.width, size.height);
-  ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
-  ctx.scale(scale, scale);
+  if (live) ctx.scale(size.width / W, size.height / H);
+  else {
+    ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
+    ctx.scale(scale, scale);
+  }
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
@@ -1753,7 +1844,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const depth = swingJungleDepthStep(state, W) / SWING_DEPTH_STEPS;
   if(state.dark===2 && !lite) { jungleLayer(ctx,W,H,cam,t); }
   else drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
-  drawJungleCanopy(ctx, state, first, last, sx, W, t, lite, depth);
+  drawJungleCanopy(ctx, live ? { ...state, camX: cam * FP } : state, first, last, sx, W, t, lite, depth);
   drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
   // Stage 2: the pterodactyl's shadow sweeping across as the chase starts (behind everything that collides).
   drawPteroShadow(ctx, state, W, H, still);
@@ -1765,14 +1856,14 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     if (x1 < -10 || x0 > W + 10) continue;
     const roofFrom = Math.min(lerpAt(state.ceil, sq.x0), lerpAt(state.ceil, sq.x1), sq.top) / FP - 2;
     const floorTo = Math.min(H, Math.max(lerpAt(state.floor, sq.x0), lerpAt(state.floor, sq.x1)) / FP + 4);
-    drawJungleSqueeze(ctx, x0, x1, roofFrom, sq.top / FP, true, sq.x0);
-    drawJungleSqueeze(ctx, x0, x1, sq.bottom / FP, floorTo, false, sq.x0);
+    drawJungleSqueeze(ctx, x0, x1, roofFrom, sy(sq.top / FP), true, sq.x0);
+    drawJungleSqueeze(ctx, x0, x1, sy(sq.bottom / FP), floorTo, false, sq.x0);
   }
   // Speed gates.
   (state.gates ?? []).forEach((g, i) => {
     const x = sx(g.x);
     if (x < -30 || x > W + 30) return;
-    drawJungleGate(ctx, g, x, ((state.gatesLit ?? 0) & (1 << i)) !== 0, i, state.tick, still, lite);
+    drawJungleGate(ctx, live ? { ...g, y0: sy(g.y0/FP)*FP, y1: sy(g.y1/FP)*FP } : g, x, ((state.gatesLit ?? 0) & (1 << i)) !== 0, i, state.tick, still, lite);
   });
   // Tree platforms: the stretch in play's start carries the arrow, the last the flag, those reached gold.
   const k = Math.min(state.sec ?? 0, state.sections!.length - 1);
@@ -1783,6 +1874,12 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     const half = l.half / FP;
     if (x < -half - 40 || x > W + half + 40) return;
     const kind = i === state.ledges!.length - 1 ? 2 : i === cur.from ? 0 : 1;
+    if (live) {
+      const top=sy(l.top/FP);
+      const thickness=sy((l.top+SWING_LEDGE_THICK)/FP)-top;
+      brushes.grap3.platform(ctx,x,top,lerpAt(state.floor,l.x)/FP,{W:2*half/.17,thickness},reached(i));
+      return;
+    }
     drawJunglePlatform(ctx, l, x, lerpAt(state.floor, l.x) / FP, kind, reached(i), state.tick, still);
     if (kind === 0) {
       const par = swingSectionPar(state, l.section);
@@ -1800,21 +1897,29 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   if (state.slide && state.dark!==2) drawJungleVinePaths(ctx, state, sx, W);
   if(state.dark===2) for(const sl of state.sliders??[]){
     const a=swingAnchorAt(state,sl.i,state.tick);
-    if(sx(a.x)>-100&&sx(a.x)<W+100) brushes.grap3.track(ctx,sx(sl.x-sl.amp),sx(sl.x+sl.amp),a.y/FP,sx(a.x));
+    if(sx(a.x)>-100&&sx(a.x)<W+100) brushes.grap3.track(ctx,sx(sl.x-sl.amp),sx(sl.x+sl.amp),sy(a.y/FP),sx(a.x));
   }
-  drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
+  if (live) {
+    state.anchors.forEach((_,i)=>{
+      const a=swingAnchorAt(state,i,state.tick);
+      const x=sx(a.x);
+      if(x < -24 || x > W+24)return;
+      const held=i===state.rope;
+      brushes.grap3.vine(ctx,x,lerpAt(state.ceil,a.x)/FP,x,sy(a.y/FP)-(held?0:6),held?0:.8,t,held);
+    });
+  } else drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
 
   const anchor = state.anchors[state.rope];
-  if (anchor) successFrame(ctx, { id: "swing", tick: state.tick, count: Math.max(0, state.rope), eventTick: state.grabTick, colour: SWING_GOLD, width: W, height: H, point: { x: sx(swingAnchorAt(state, state.rope, state.tick).x), y: anchor.y / FP, shape: "spark" } });
+  if (anchor) successFrame(ctx, { id: "swing", tick: state.tick, count: Math.max(0, state.rope), eventTick: state.grabTick, colour: SWING_GOLD, width: W, height: H, point: { x: sx(swingAnchorAt(state, state.rope, state.tick).x), y: sy(anchor.y / FP), shape: "spark" } });
 
   // The pterodactyl, its beak on the catch line.
   if ((state.chaseX ?? 0) !== 0) {
     const x = sx((state.chaseX ?? 0) + SWING_CHASE_REACH) - 34;
-    if (x > -50 && x < W + 50) drawPterodactyl(ctx, x, (state.chaseY ?? 0) / FP, still ? 0 : Math.floor(state.tick / 5));
+    if (x > -50 && x < W + 50) drawPterodactyl(ctx, x, sy((state.chaseY ?? 0) / FP), still ? 0 : Math.floor(state.tick / 5));
   }
 
   const fx = sx(state.x);
-  const fy = state.y / FP;
+  const fy = sy(state.y / FP);
   // swingRev 18: the figure drawn 1.4× about the body's centre (its body is 14 px; 10 on every earlier revision).
   const heroK = state.big ? GRAPPLER_V18_SCALE : 1;
   let armX = -0.6;
@@ -1822,7 +1927,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   if (state.rope >= 0) {
     const a = swingAnchorAt(state, state.rope, state.tick);
     const ax = sx(a.x);
-    const ay = a.y / FP;
+    const ay = sy(a.y / FP);
     // swingRev 18: the hands 1.4× further from the body's centre, the vine thicker.
     drawJungleRope(ctx, ax, ay, fx, fy - 4 * heroK, state.big ? SWING_V18_ROPE_W : SWING_JUNGLE_ROPE_W, swingGrabFlex(state.tick - state.grabTick, still));
     const d = Math.hypot(ax - fx, ay - fy) || 1;
@@ -1869,7 +1974,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   if (ghosts.length) {
     for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) {
       const gx = sx(g.gx);
-      const gy = g.gy / FP;
+      const gy = sy(g.gy / FP);
       drawGhostFigure(ctx, g, { x: gx - 14 * heroK, y: gy - 18 * heroK, w: 28 * heroK, h: 34 * heroK }, (c) => {
         c.translate(gx, gy);
         if (heroK !== 1) c.scale(heroK, heroK);
@@ -1883,10 +1988,10 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const blink = (state.respawn ?? 0) > 0 && !still && Math.floor(state.tick / 4) % 2 === 1;
   if (blink) ctx.globalAlpha = 0.35;
   ctx.save();
-  const radius=state.big?14:10;
-  ctx.beginPath();ctx.rect(fx-radius-2,fy-radius-2,radius*2+4,radius*2+4);ctx.clip();
-  if(state.dark===2) brushes.captain(ctx,fx,fy+16,32,brushes.pose(anchor?"hang":"jump",t*8),{t,wind:.35});
+  if (live) drawGrapCaptain(ctx,fx,state.y/FP,!!anchor,t);
   else {
+    const radius=state.big?14:10;
+    ctx.beginPath();ctx.rect(fx-radius-2,fy-radius-2,radius*2+4,radius*2+4);ctx.clip();
     ctx.translate(fx, fy);
     if (heroK !== 1) ctx.scale(heroK, heroK);
     drawHero(ctx, hero);
@@ -1904,8 +2009,11 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     ctx.restore();
   }
   ctx.save();
-  ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
-  ctx.scale(scale, scale);
+  if (live) ctx.scale(size.width / W, size.height / H);
+  else {
+    ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
+    ctx.scale(scale, scale);
+  }
   if (state.ended === 0 && (state.chaseX ?? 0) !== 0) {
     const chase = state.chaseX ?? 0;
     const behind = Math.max(0, Math.trunc((state.x - chase - SWING_CHASE_REACH) / (40 * FP)));
@@ -1931,7 +2039,10 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
       }
     }
   }
-  drawSwingActionHud(ctx, state, W, still, lite);
+  if(live){
+    ctx.scale(W/size.width,H/size.height);
+    drawSwingActionHud(ctx,state,size.width,still,lite);
+  } else drawSwingActionHud(ctx, state, W, still, lite);
   // Stage 2: the end, "COURSE CLEARED!" (or "TIME") and the stretches tallying.
   if (state.ended !== 0) drawSwingEnd(ctx, state, W, H, still);
   ctx.restore();

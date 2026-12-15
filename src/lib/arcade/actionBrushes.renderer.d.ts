@@ -15,6 +15,14 @@ export const brushes: {
   fin: Record<"moon" | "grap" | "rise", Finish>;
   fin4: { roof: Finish };
   moon: {
+    lantern(
+      ctx: Context,
+      x: number,
+      y: number,
+      t: number,
+      scale: number,
+      registered?: boolean,
+    ): void;
     vines: Patch;
     ice: Patch;
     ninja(
@@ -47,7 +55,27 @@ export const brushes: {
     back(ctx: Context, w: number, h: number, cam: number, t: number): void;
     motes(ctx: Context, w: number, h: number, t: number): void;
   };
-  grap3: { track(ctx: Context, x0: number, x1: number, y: number, ax: number): void };
+  grap3: {
+    platform(
+      ctx: Context,
+      x: number,
+      top: number,
+      floor: number,
+      layout: { W: number; thickness: number },
+      lit: boolean,
+    ): void;
+    vine(
+      ctx: Context,
+      x: number,
+      y: number,
+      rx: number,
+      ry: number,
+      glow: number,
+      t: number,
+      held: boolean,
+    ): void;
+    track(ctx: Context, x0: number, x1: number, y: number, ax: number): void;
+  };
   roof4: {
     scene(
       frame: Frame,

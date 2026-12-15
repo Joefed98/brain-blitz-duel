@@ -1778,14 +1778,21 @@ function drawHud(ctx: CanvasRenderingContext2D, s: NinjaState): void {
 }
 
 /** Where the ninja is drawn this frame (world px): the sim's own x and height. */
+function viewCamera(s: NinjaState) {
+  // The gallery puts the wall contact just below the centre. Keep the
+  // real floor in sight at take-off and the live positions in one frame.
+  if (s.rev !== 7) return ninjaCamera(s);
+  const centre = (s.y >> 8) + Math.round(0.64 * NINJA_WORLD_H) - EYE;
+  return Math.max(centre, NINJA_WORLD_H - 24 - EYE);
+}
 export function ninjaDrawPoint(s: NinjaState): { x: number; y: number } {
-  return { x: s.x, y: ninjaScreenY(ninjaCamera(s), s.y >> 8) };
+  return { x: s.x, y: ninjaScreenY(viewCamera(s), s.y >> 8) };
 }
 
 export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): void {
   const W = NINJA_WORLD_W;
   const H = NINJA_WORLD_H;
-  const cam = ninjaCamera(s);
+  const cam = viewCamera(s);
   const t = s.tick;
   const moon = isMoonState(s) ? (s as MoonState) : null;
   const night = moon ? moonNight(s) : 0;
@@ -1809,8 +1816,17 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     if (p.hi < lo) continue;
     if (p.lo > hi) break;
     if (s.rev === 7) {
+      const top = ninjaScreenY(cam, p.hi), bottom = ninjaScreenY(cam, p.lo);
       const paint = p.kind === SURF_MOSS ? brushes.moon.vines : brushes.moon.ice;
-      paint(ctx, {xL:NINJA_WALL_L,xR:NINJA_WALL_R}, p.wall ? 1 : -1, ninjaScreenY(cam,p.hi), ninjaScreenY(cam,p.lo), reducedMotion()?0:t/60, s.wall === p.wall && s.mode === MODE_CLING && p.lo <= (s.y >> 8) && (s.y >> 8) <= p.hi);
+      const held = s.wall === p.wall && s.mode === MODE_CLING && p.lo <= (s.y >> 8) && (s.y >> 8) <= p.hi;
+      // Keep leaf tips and frost on the live surface. The patch test uses
+      // the centre height, including both endpoints.
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0,top,W,bottom-top+1);
+      ctx.clip();
+      paint(ctx,{xL:NINJA_WALL_L,xR:NINJA_WALL_R},p.wall?1:-1,top,bottom,reducedMotion()?0:t/60,held);
+      ctx.restore();
     } else drawPatch(ctx, p.wall, p.kind, ninjaScreenY(cam, p.hi), ninjaScreenY(cam, p.lo), t, moon ? moonPlace(night).y : null);
   }
   // Each shuriken's seeded path, faint and dotted, under everything else in the gap.
@@ -1846,7 +1862,8 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
       if (moon.gotSky[i]) return;
       const p = moonSkyAt(l, t);
       if (!p || p.y < lo || p.y > hi) return;
-      drawSkyLantern(ctx, p.x, ninjaScreenY(cam, p.y), t);
+      if (s.rev === 7) brushes.moon.lantern(ctx, p.x, ninjaScreenY(cam,p.y), reducedMotion()?0:t/60, 1.1,true);
+      else drawSkyLantern(ctx, p.x, ninjaScreenY(cam, p.y), t);
     });
   }
   tower.lanterns.forEach((l, i) => {
@@ -1887,7 +1904,8 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   const body = ninjaBodyFor(s.rev);
   if (moon && moon.mode === MODE_RIDE) {
     const sw = moonLanternSway(MOON_RIDE - moon.ride);
-    drawSkyLantern(ctx, at.x, at.y - moonRideHang(s.rev), t, true, sw.angle, sw.flare);
+    if (s.rev === 7) brushes.moon.lantern(ctx,at.x,at.y - moonRideHang(s.rev),reducedMotion()?0:t/60,1.1,true);
+    else drawSkyLantern(ctx, at.x, at.y - moonRideHang(s.rev), t, true, sw.angle, sw.flare);
   }
   // Stage 3 PR 4: the other players' ghosts, under the ninja (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();

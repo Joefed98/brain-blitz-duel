@@ -442,9 +442,9 @@ const AR = {};
     ctx.beginPath(); ctx.moveTo(x + dir * 6, y - 2); ctx.lineTo(x + dir * 40, y - 1); ctx.lineTo(x + dir * 46, y + 2); ctx.lineTo(x + dir * 6, y + 2); ctx.fill();
     ctx.restore();
   };
-  M.lantern = function (ctx, x, y, t, s) {
+  M.lantern = function (ctx, x, y, t, s, registered = false) {
     s = s || 1;
-    ctx.save(); ctx.translate(x, y + Math.sin(t * 2 + x) * 3);
+    ctx.save(); ctx.translate(x, registered ? y : y + Math.sin(t * 2 + x) * 3);
     ctx.shadowColor = "rgba(255,170,70,.9)"; ctx.shadowBlur = 16;
     const g = ctx.createLinearGradient(0, -9 * s, 0, 9 * s);
     g.addColorStop(0, "#FFB25A"); g.addColorStop(1, "#E0602C");
@@ -1596,16 +1596,16 @@ const AR = {};
 
   /* Platforms at today's scale: a plank ledge on a post into the water, a lantern on it. */
   G3.platform = function (ctx, x, top, H, L, lit) {
-    const w = L.W * 0.17;
+    const w = L.W * 0.17, h = L.thickness ?? 8.5;
     const pg = ctx.createLinearGradient(x - 6, 0, x + 6, 0);
     pg.addColorStop(0, "#2E1D11"); pg.addColorStop(0.4, "#6A4A2C"); pg.addColorStop(1, "#24170D");
     ctx.fillStyle = pg; ctx.fillRect(x - 7, top, 14, H - top);
     // bands of moss and rope up the post
     for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? "rgba(90,150,90,.22)" : "rgba(200,170,110,.25)"; ctx.fillRect(x - 7, top + 18 + k * 34, 14, 3); }
-    ctx.fillStyle = "#7C5631"; ctx.fillRect(x - w / 2, top, w, 7);
+    ctx.fillStyle = "#7C5631"; ctx.fillRect(x - w / 2, top, w, h-1.5);
     ctx.fillStyle = "#C4945D"; ctx.fillRect(x - w / 2, top, w, 2);
-    ctx.fillStyle = "#3F7A34"; ctx.fillRect(x - w / 2, top + 6, w, 2.5);
-    for (let k = -2; k <= 2; k++) { ctx.fillStyle = "rgba(40,24,12,.5)"; ctx.fillRect(x + k * w * 0.18, top + 1.5, 1, 5); }
+    ctx.fillStyle = "#3F7A34"; ctx.fillRect(x - w / 2, top + h-2.5, w, 2.5);
+    for (let k = -2; k <= 2; k++) { ctx.fillStyle = "rgba(40,24,12,.5)"; ctx.fillRect(x + k * w * 0.18, top + 1.5, 1, h-3.5); }
     // a lantern so the target reads in the dark
     const lx = x + w * 0.38, ly = top - 9;
     ctx.fillStyle = "#3B2616"; ctx.fillRect(lx - 0.75, ly + 3, 1.5, 6);
