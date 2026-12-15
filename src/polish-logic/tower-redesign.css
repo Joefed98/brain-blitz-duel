@@ -151,24 +151,10 @@
 :is(#tower-look, [data-tower-look]) [data-tower-finish="win"] .tower-gold-light {
   filter: brightness(1.8) saturate(1.2);
 }
-/* Loss: every ring off gold dims; the gold post shows how many are still missing. */
+/* Loss: every ring off gold dims (the banner says how many are still off it). */
 :is(#tower-look, [data-tower-look]) [data-tower-finish="loss"] .logic-hanoi-ring.logic-hanoi-ring:not([data-tower-home]) {
   opacity: 0.38;
   filter: grayscale(0.55) brightness(0.75);
-}
-:is(#tower-look, [data-tower-look]) .tower-missing {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 4;
-  white-space: nowrap;
-  padding: 3px 9px;
-  border-radius: 999px;
-  font: 800 13px / 16px var(--jz-font);
-  color: var(--jz-gold);
-  background: var(--tower-banner-dark);
-  box-shadow: 0 0 0 1.5px var(--jz-gold), 0 4px 10px var(--tower-shade);
-  animation: tower-fade-in 360ms var(--jz-ease-out) 200ms 1 both;
 }
 @keyframes tower-fade-in {
   from { opacity: 0; }
@@ -201,10 +187,57 @@
   background: var(--tower-banner-dark);
   box-shadow: 0 0 0 2px var(--jz-loss), 0 8px 24px var(--tower-shade);
   animation-delay: 300ms;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+:is(#tower-look, [data-tower-look]) .tower-banner-loss b {
+  font-weight: 900;
+  line-height: 1.05;
+}
+:is(#tower-look, [data-tower-look]) .tower-banner-loss small {
+  font-size: var(--jz-size-label);
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :is(#tower-look, [data-tower-look]) [data-tower-finish="win"] .logic-hanoi-ring.logic-hanoi-ring[data-tower-home] {
     animation: none;
   }
+}
+
+/* The frame's tray plate draws nothing here: the posts stand on the gradient, as in the mockup. */
+[data-game-region]:has([data-tower-look]) .game-tray.game-tray {
+  background: none;
+  box-shadow: none;
+}
+
+/* Undo and Reset: the mockup's wide navy buttons, labelled, with their icons. */
+:is(#tower-look, [data-tower-look]) .tower-actions {
+  --puzzle-surface: var(--jz-surface-2);
+  --category-accent: var(--jz-text);
+  --puzzle-action-radius: var(--jz-radius-md);
+}
+:is(#tower-look, [data-tower-look]) [data-game-controls] .tower-action.tower-action {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0 !important;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 4px 0 var(--jz-ledge-2); /* design-lint-ignore: the kit's button highlight */
+  color: var(--jz-text) !important;
+  font-family: var(--jz-font, inherit);
+  font-size: var(--jz-size-body);
+  font-weight: 700;
+  white-space: nowrap;
+}
+:is(#tower-look, [data-tower-look]) [data-game-controls] .tower-action.tower-action:disabled {
+  opacity: 0.45;
 }

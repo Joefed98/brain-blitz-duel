@@ -58,7 +58,7 @@ export function Pegs({
   finish,
 }: {
   /** The board's own finish (the redesign, 14 Dec 2026): "win" turns the tower on gold gold in a ripple; "loss" dims every
-   *  ring off gold and the gold post shows how many are missing. */
+   *  ring off gold (the banner over the board says how many are still off it). */
   finish?: "win" | "loss" | null | undefined;
   pegs: TowerPegs;
   discs: number;
@@ -77,9 +77,8 @@ export function Pegs({
   const ringH = discHeight ?? (compact ? "5px" : "10px");
   const gap = compact ? 2 : 4;
   // The redesign's live board (not the reveal's small one): the landing slot of the lifted ring on every post that
-  // takes it, a ring count missing from gold on the loss.
+  // takes it.
   const live = !compact && Boolean(onPeg);
-  const missing = discs - (pegs[targetPeg]?.length ?? 0);
 
   return (
     <div
@@ -114,15 +113,10 @@ export function Pegs({
               {/* The post spans this fixed box below the lift row, so an empty post stands as tall as the others (it
                   used to take its height from the empty stack column and showed as a short stub in the reveal). */}
               <div aria-hidden="true" data-hanoi-post="" className="logic-hanoi-post absolute bottom-0 rounded-t-full" style={{ top: `calc(var(--hanoi-ring) + ${compact ? 6 : 12}px)`, height: "auto" }} />
-              {/* The goal: a small gold star over the gold post's tip; on the loss, the rings still missing from gold. */}
+              {/* The goal: a small gold star over the gold post's tip. */}
               {live && target ? (
                 <span aria-hidden="true" className="tower-gold-star" style={{ top: `calc(var(--hanoi-ring) + 12px)` }}>
                   <svg viewBox="0 0 20 20" width="16" height="16"><path d="M10 1.5l2.5 5.4 5.9.7-4.4 4 1.2 5.8L10 14.5l-5.2 2.9 1.2-5.8-4.4-4 5.9-.7z" /></svg>
-                </span>
-              ) : null}
-              {live && target && finish === "loss" && missing > 0 ? (
-                <span className="tower-missing" data-tower-missing={missing} style={{ top: `calc(var(--hanoi-ring) + 34px)` }}>
-                  {missing} to go
                 </span>
               ) : null}
               <div className="flex w-full shrink-0 items-center justify-center" style={{ height: `calc(var(--hanoi-ring) + ${compact ? 6 : 12}px)` }}>
@@ -237,6 +231,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   );
   const solving = useSolveFx("tower", isTower && replay.solved);
   const inFrame = useFrameProgress(replay.pegs[targetPeg]?.length ?? 0, discs, "on gold");
+  // The loss banner's small line: how many rings are still off the gold post.
+  const offGold = discs - (replay.pegs[targetPeg]?.length ?? 0);
   const par = isTower && usesDepth(puzzle) && puzzle.minMoves > 0 ? puzzle.minMoves : 0;
   // The one big figure (the puzzle frame): moves against par ("Moves 12 / 33 par"), shown once; its twin in the summary
   // only where the slot has no room for it.
@@ -400,8 +396,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             }
           />
           {finish ? (
-            <span className={`tower-banner tower-banner-${finish}`} data-tower-banner={finish}>
-              {finish === "win" ? "Tower complete" : "Time’s up"}
+            <span role="status" className={`tower-banner tower-banner-${finish}`} data-tower-banner={finish}>
+              {finish === "win" ? (
+                "Tower complete"
+              ) : (
+                <>
+                  <b>Time</b>
+                  <small>
+                    {offGold} {offGold === 1 ? "ring" : "rings"} still off gold
+                  </small>
+                </>
+              )}
             </span>
           ) : null}
         </div>
@@ -420,21 +425,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
         />
       </div>
 
-      <div data-game-controls="actions" className="flex shrink-0 justify-center gap-3 px-2">
+      <div data-game-controls="actions" className="tower-actions flex shrink-0 gap-2 px-3">
         <button
           type="button"
           disabled={locked || !moves.length}
           onClick={undo}
-          className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
+          className="tower-action press"
         >
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 14 4 9l5-5" />
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+          </svg>
           Undo
         </button>
         <button
           type="button"
           disabled={locked || !moves.length}
           onClick={reset}
-          className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
+          className="tower-action press"
         >
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
           Reset
         </button>
       </div>
