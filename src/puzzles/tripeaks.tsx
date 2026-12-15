@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, TP_REV, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
+import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, TP_REV_TABLE, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, tpButtonHit, tpCardBox, tpHit, tpNewView, tpOverDiscard, TP_BG, TP_WORLD_H, TP_WORLD_W, tripeaksArtGame } from "@/lib/arcade/cards/tripeaks.renderer";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
@@ -22,7 +22,7 @@ import { preloadRealArt } from "@/lib/arcade/cards/realArt.renderer";
 if (typeof window !== "undefined") preloadRealArt(["cards", "felt"]);
 
 function IntroExample() {
-  return <CardStill width={TP_WORLD_W} height={TP_WORLD_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV).init(0), size)} caption="Play a card one higher or lower than the discard; tap the stock when stuck." />;
+  return <CardStill width={TP_WORLD_W} height={TP_WORLD_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV_TABLE).init(0), size)} caption="Play a card one higher or lower than the discard; tap the stock when stuck." />;
 }
 
 const TAP_SLOP = 10;
@@ -149,7 +149,7 @@ export const tripeaksPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: TRIPEAKS_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "tripeaks", seed: 0, tripeaksRev: TP_REV }) satisfies TripeaksPuzzleData,
+  generate: () => ({ type: "tripeaks", seed: 0, tripeaksRev: TP_REV_TABLE }) satisfies TripeaksPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

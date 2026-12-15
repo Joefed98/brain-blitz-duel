@@ -54,6 +54,10 @@ export const TP_REV_EASE = 4;
  * peak card cleared counts twice towards Cards cleared.
  */
 export const TP_REV_OC = 5;
+export const TP_REV_TABLE = 6;
+const TABLE_CARDS = 120;
+const TABLE_RUN = 30;
+const TABLE_PAR = 25;
 export const TP_V4_RUN_FULL = 6;
 export const TP_V4_PAR_SLACK = 8;
 export const TP_V4_SPEED_FULL_S = 25;
@@ -120,6 +124,15 @@ export const TP_STD_SPEC_V3: StdSpec = {
 
 /** tripeaksRev 4's spec (what rooms deal: the help, LIVE_BANDS, the reveal); a level's spec on rev 4 sets its own figures. */
 export function tpSpecV4(runFull: number, parSlack: number, speedFullS: number, hintCost = 0, rev = TP_REV_EASE): StdSpec {
+  if (rev === TP_REV_TABLE) return {
+    field: "tripeaksRev", rev,
+    parts: [
+      { key: "core", label: "Cards", max: TABLE_CARDS, of: TP_CARDS, item: "card", how: "clear the 28 peak cards, cards in Overcharge count twice" },
+      { key: "run", label: "Longest run", max: TABLE_RUN, of: 10, item: "card", how: "3 per card in the longest run, full at 10" },
+      { key: "par", label: "Stock par", max: TABLE_PAR, of: 1, how: "clear at or below stock par for all of it, nothing at the whole stock" },
+      { key: "speed", label: "Speed", max: TP_V3_SPEED_MAX, of: 1, how: `clear all 28 within ${speedFullS} s for all of it, falling to 0 at the buzzer` },
+    ],
+  };
   return {
     field: "tripeaksRev",
     rev,
@@ -311,6 +324,12 @@ function tpPartsV4(state: TpState, spec: StdSpec, runFull: number, parSlack: num
   const par = state.stockPar ?? TP_STOCK_TURNS;
   const hints = state.hints ?? 0;
   const cost = hintCost * hints;
+  if (spec.rev === TP_REV_TABLE) return [
+    stdPart(spec, "core", Math.max(0, stdLine(TABLE_CARDS, state.clearedCount + ocExtraOf(state), TP_CARDS) - cost), `${state.clearedCount} / ${TP_CARDS} cleared${tpOcText(state)}`),
+    stdPart(spec, "run", stdLine(TABLE_RUN, state.bestRun, 10), `best run ${state.bestRun}`),
+    stdPart(spec, "par", done ? stdSpeedInt(TABLE_PAR, state.turns, par, TP_STOCK_TURNS) : 0, done ? `${state.turns} stock cards, par ${par}` : "not cleared"),
+    stdPart(spec, "speed", done ? stdSpeedInt(TP_V3_SPEED_MAX, state.finishTick, speedFullS * 60, runTicks) : 0, done ? `cleared in ${(state.finishTick / 60).toFixed(1)} s` : "not cleared"),
+  ];
   const slackPar = Math.min(TP_STOCK_TURNS, par + parSlack);
   const parPts = !done ? 0 : state.turns <= slackPar ? TP_V2_PAR_MAX : stdSpeedInt(TP_V2_PAR_MAX, state.turns, slackPar, TP_STOCK_TURNS);
   return [
@@ -328,7 +347,7 @@ export function tripeaksStdParts(state: TpState): StdPart[] | null {
   if (!state || !state.std) return null;
   if (state.lv) return tpLevelParts(state);
   const done = state.ended === 1;
-  if ((state.rev ?? 1) >= TP_REV_EASE) return tpPartsV4(state, state.oc ? TP_OC_STD_SPEC : TP_STD_SPEC, TP_V4_RUN_FULL, TP_V4_PAR_SLACK, TP_V4_SPEED_FULL_S, TP_RUN_TICKS);
+  if ((state.rev ?? 1) >= TP_REV_EASE) return tpPartsV4(state, state.rev === TP_REV_TABLE ? TP_TABLE_SPEC : state.oc ? TP_OC_STD_SPEC : TP_STD_SPEC, TP_V4_RUN_FULL, TP_V4_PAR_SLACK, TP_V4_SPEED_FULL_S, TP_RUN_TICKS);
   if ((state.rev ?? 1) >= TP_REV_SHARE) {
     const par = state.stockPar ?? TP_STOCK_TURNS;
     return [
@@ -441,6 +460,7 @@ export const tripeaksGameV4: ArcadeGame<TpState, ArcadeInputEvent | null> = {
 
 export function tripeaksGameFor(rev?: number | null): ArcadeGame<TpState, ArcadeInputEvent | null> {
   const r = rev ?? 1;
+  if (r === TP_REV_TABLE) return tripeaksOcGame(null, r);
   if (r === TP_REV_OC) return tripeaksOcGame(null);
   return r >= TP_REV_EASE ? tripeaksGameV4 : r >= TP_REV_SHARE ? tripeaksGameV3 : r >= TP_REV_PAR ? tripeaksGameV2 : tripeaksGame;
 }
@@ -521,6 +541,7 @@ function tpLevelName(lv: number | undefined): TpLevelName | null {
 }
 /** A level's rules on a revision (rev 4: D6's; earlier: the levels before). */
 export function tpLevelRulesFor(rev: number | null | undefined, level: TpLevelName): TpLevelRules {
+  if (rev === TP_REV_TABLE) return { ...TP_LEVEL_RULES_V4[level], runFull: 10, parSlack: 0 };
   return (rev ?? 0) >= TP_REV_EASE ? TP_LEVEL_RULES_V4[level] : TP_LEVEL_RULES[level];
 }
 export function tpLevelRulesOf(state: Pick<TpState, "lv"> & { rev?: number }): TpLevelRules | null {
@@ -645,7 +666,7 @@ function stepLevel(state: TpState, input: ArcadeInputEvent | null): TpState {
 /** A level's spec (the help and the reveal); `rev` 4 is D6's levels. */
 export function tpLevelSpec(level: TpLevelName, rev: number | null = TP_REV_SHARE): StdSpec {
   const r = tpLevelRulesFor(rev, level);
-  if ((rev ?? 0) >= TP_REV_EASE) return tpSpecV4(r.runFull!, r.parSlack!, r.speedFullS, r.hintCost, rev === TP_REV_OC ? TP_REV_OC : TP_REV_EASE);
+  if ((rev ?? 0) >= TP_REV_EASE) return tpSpecV4(r.runFull!, r.parSlack!, r.speedFullS, r.hintCost, rev === TP_REV_TABLE ? rev : rev === TP_REV_OC ? TP_REV_OC : TP_REV_EASE);
   return {
     ...TP_STD_SPEC_V3,
     parts: TP_STD_SPEC_V3.parts.map((p) =>
@@ -660,7 +681,7 @@ export function tpLevelSpec(level: TpLevelName, rev: number | null = TP_REV_SHAR
 
 function tpLevelParts(state: TpState): StdPart[] {
   const r = tpLevelRulesOf(state)!;
-  if ((state.rev ?? 0) >= TP_REV_EASE) return tpPartsV4(state, tpLevelSpec(tpLevelName(state.lv)!, state.oc ? TP_REV_OC : TP_REV_EASE), r.runFull!, r.parSlack!, r.speedFullS, r.seconds! * 60, r.hintCost);
+  if ((state.rev ?? 0) >= TP_REV_EASE) return tpPartsV4(state, tpLevelSpec(tpLevelName(state.lv)!, state.rev === TP_REV_TABLE ? state.rev : state.oc ? TP_REV_OC : TP_REV_EASE), r.runFull!, r.parSlack!, r.speedFullS, r.seconds! * 60, r.hintCost);
   const spec = tpLevelSpec(tpLevelName(state.lv)!);
   const done = state.ended === 1;
   const par = state.stockPar ?? TP_STOCK_TURNS;
@@ -707,13 +728,15 @@ export function tripeaksLevelGame(level: TpLevelName, rev: number | null = TP_RE
 }
 
 export function tripeaksGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<TpState, ArcadeInputEvent | null> {
-  if (rev === TP_REV_OC) return tripeaksOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null);
+  if (rev === TP_REV_OC || rev === TP_REV_TABLE) return tripeaksOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null, rev);
   return level === "easy" || level === "hard" || level === "expert" ? tripeaksLevelGame(level, rev ?? null) : tripeaksGameFor(rev);
 }
 
 /* ================= Overcharge (tripeaksRev 5, stage 12 O4, 4 Dec 2026) ================= */
 
 /** tripeaksRev 5 Normal's parts (LIVE_BANDS, the standard's entry): tripeaksRev 4's, under its own stamp. */
+export const TP_TABLE_CURVE = bandCurve([0, TP_CARDS], [0, TABLE_CARDS]);
+export const TP_TABLE_SPEC = tpSpecV4(10, 0, TP_V4_SPEED_FULL_S, 0, TP_REV_TABLE);
 export const TP_OC_STD_SPEC: StdSpec = tpSpecV4(TP_V4_RUN_FULL, TP_V4_PAR_SLACK, TP_V4_SPEED_FULL_S, 0, TP_REV_OC);
 
 const TP_OC_GAMES = new Map<string, ArcadeGame<TpState, ArcadeInputEvent | null>>();
@@ -721,10 +744,15 @@ const TP_OC_GAMES = new Map<string, ArcadeGame<TpState, ArcadeInputEvent | null>
  * tripeaksRev 5's game: tripeaksRev 4 (Normal or a level) exactly, plus the seed's window; the cards first cleared inside
  * it count once more (`withOverchargeHigh`: Easy's Undo puts cards back, so one undone and cleared again never counts twice).
  */
-export function tripeaksOcGame(level: TpLevelName | null): ArcadeGame<TpState, ArcadeInputEvent | null> {
-  const key = level ?? "normal";
+export function tripeaksOcGame(level: TpLevelName | null, rev = TP_REV_OC): ArcadeGame<TpState, ArcadeInputEvent | null> {
+  const key = `${level}:${rev}`;
   let g = TP_OC_GAMES.get(key);
-  if (!g) TP_OC_GAMES.set(key, (g = withOverchargeHigh(level ? tripeaksLevelGame(level, TP_REV_EASE) : tripeaksGameV4, (s) => s.clearedCount)));
+  if (!g) {
+    const base = level ? tripeaksLevelGame(level, TP_REV_EASE) : tripeaksGameV4;
+    const game = rev === TP_REV_TABLE ? { ...base, init: (seed: number) => ({ ...base.init(seed), rev }) } : base;
+    g = withOverchargeHigh(game, (s) => s.clearedCount);
+    TP_OC_GAMES.set(key, g);
+  }
   return g;
 }
 

@@ -1558,14 +1558,14 @@ export const MINESWEEPER_FX: ArcadeFxSpec<MinesState> = {
 
 const mahjongPoint = (s: MahjongState) => {
   if (s.lastA < 0) return null;
-  const a = mahjongSlotRect(s.lastA, mahjongLayoutOf(s.face));
-  const b = mahjongSlotRect(s.lastB, mahjongLayoutOf(s.face));
+  const a = mahjongSlotRect(s.lastA, mahjongLayoutOf(s.face, s.rev));
+  const b = mahjongSlotRect(s.lastB, mahjongLayoutOf(s.face, s.rev));
   return { x: (a.x + b.x + a.w) / 2, y: (a.y + b.y + a.h) / 2 };
 };
 
 const mahjongSlotCentre = (s: MahjongState, slot: number): { x: number; y: number } | null => {
   if (slot < 0) return null;
-  const r = mahjongSlotRect(slot, mahjongLayoutOf(s.face));
+  const r = mahjongSlotRect(slot, mahjongLayoutOf(s.face, s.rev));
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 };
 

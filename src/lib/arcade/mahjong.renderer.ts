@@ -24,7 +24,7 @@ import {
   MAHJONG_RUN_TICKS,
   mahjongFree,
   mahjongGameAt,
-  MAHJONG_REV_OC,
+  MAHJONG_REV_OC, MAHJONG_REV_TURTLE,
   mahjongGameFor,
   mahjongHintPair,
   mahjongLayoutOf,
@@ -364,7 +364,7 @@ const expertOrder = orderOf(MAHJONG_LAYOUT_136);
 
 /** Hit the frontmost visible face, including the selected tile painted above the cached stack. */
 export function mahjongTableHit(state: MahjongState, x: number, y: number): number {
-  if (mahjongLayoutOf(state.face) !== MAHJONG_LAYOUT_136) return mahjongSlotAt(state.face, x, y);
+  if (mahjongLayoutOf(state.face, state.rev) !== MAHJONG_LAYOUT_136) return mahjongSlotAt(state.face, x, y, mahjongLayoutOf(state.face, state.rev));
   const contains = (slot: number, lift: number) => {
     const b = expertRects[slot]!;
     const dx = x - b.x + lift * 0.6;
@@ -435,7 +435,7 @@ function paintBoard(ctx: CanvasRenderingContext2D, s: MahjongState, skip: Readon
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = "rgba(255,255,255,0.7)";
     ctx.stroke();
-    if (mahjongFree(s.face, slot)) {
+    if (mahjongFree(s.face, slot, mahjongLayoutOf(s.face, s.rev))) {
       ctx.shadowColor = "rgba(255,220,140,0.75)";
       ctx.shadowBlur = 9;
       ctx.strokeStyle = "rgba(255,236,180,0.9)";
@@ -451,16 +451,16 @@ function paintBoard(ctx: CanvasRenderingContext2D, s: MahjongState, skip: Readon
 /** Moves left on the board, cached per board (the HUD's MOVES chip; 0 means only a Shuffle helps). */
 let movesKey: readonly number[] | null = null;
 let movesCount = 0;
-export function mahjongMovesShown(face: readonly number[]): number {
+export function mahjongMovesShown(face: readonly number[], rev?: number): number {
   if (face !== movesKey) {
     movesKey = face;
-    movesCount = mahjongMoves(face).length;
+    movesCount = mahjongMoves(face, mahjongLayoutOf(face, rev)).length;
   }
   return movesCount;
 }
 
 function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
-  const moves = mahjongMovesShown(s.face);
+  const moves = mahjongMovesShown(s.face, s.rev);
   tableStats(ctx, MAHJONG_WORLD_W, [
     ["PAIRS", `${s.pairs}/${s.face.length / 2}`],
     ["FREE PAIRS", String(moves)],
@@ -470,7 +470,7 @@ function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
 
 /** The board, the HUD and the moving effects, under the shared success layer (MAHJONG_FX). */
 export function drawMahjong(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize, view?: MahjongView): void {
-  LAY = mahjongLayoutOf(s.face);
+  LAY = mahjongLayoutOf(s.face, s.rev);
   arcadeFx(ctx, MAHJONG_FX, s, () => drawMahjongWorld(ctx, s, view), size);
   // The live stage's view alone: reveals, replays and stills draw the table without the plaque (stage 12 F6).
   if (view && mahjongShowsFinish(s)) drawMahjongFinish(ctx, s, size);
@@ -513,7 +513,7 @@ function noticeMahjong(s: MahjongState, view: MahjongView): void {
   // A second tile that doesn't match: both shake once.
   if (s.misses > seen.misses) fx.start("wrong", 300, [seen.sel, s.sel].filter((x) => x >= 0));
   // A blocked tile: the tiles keeping it blocked flash.
-  if (s.blocked > seen.blocked && s.lastBlocked >= 0) fx.start("blockers", 520, mahjongBlockers(s.face, s.lastBlocked));
+  if (s.blocked > seen.blocked && s.lastBlocked >= 0) fx.start("blockers", 520, mahjongBlockers(s.face, s.lastBlocked, mahjongLayoutOf(s.face, s.rev)));
   if (s.shuffles > seen.shuffles) fx.start("spin", 620);
   if (mahjongCleared(s) && !seen.cleared) fx.start("shower", 1400, before[s.lastA]);
   const left = (s.face.length / 2 - s.pairs) * 2;
@@ -572,7 +572,7 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
       const lifted = t === s.sel ? 3 : 0;
       const sx = wrong && wrong.data.includes(t) ? shakeX(wrong.k, 4) : 0;
       paintOneTile(ctx, s.face[t]!, r.x + sx - lifted * 0.6, r.y - lifted, r.w, r.h, 1.3);
-      if (!mahjongFree(s.face, t)) {
+      if (!mahjongFree(s.face, t, mahjongLayoutOf(s.face, s.rev))) {
         ctx.fillStyle = "rgba(22, 18, 10, 0.46)";
         roundRect(ctx, r.x + sx - lifted * 0.6, r.y - lifted, r.w, r.h, Math.max(3, r.w * 0.1));
         ctx.fill();
@@ -629,7 +629,7 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
   }
   if (fx) drawMahjongFx(ctx, fx);
   if (mahjongShowsFinish(s)) {
-    const pair = mahjongHintPair(s.face);
+    const pair = mahjongHintPair(s.face, 3000, mahjongLayoutOf(s.face, s.rev));
     ctx.fillStyle = "rgba(6,22,14,0.58)";
     ctx.fillRect(0, 38, MAHJONG_WORLD_W, MAHJONG_WORLD_H - 38);
     if (pair) for (const slot of pair) {
@@ -701,7 +701,7 @@ function drawMahjongFx(ctx: CanvasRenderingContext2D, fx: FxTimeline): void {
 const MAHJONG_ART_GAME: ArcadeGame<MahjongState, ArcadeInputEvent | null> = { ...mahjongGameFor(1), draw: drawMahjong };
 const MAHJONG_ART_GAME_V2: ArcadeGame<MahjongState, ArcadeInputEvent | null> = { ...mahjongGameFor(2), draw: drawMahjong };
 export function mahjongArtGameFor(rev?: number | null, view?: MahjongView, level?: string | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  const base = level ? levelArtGame(rev, level) : rev === MAHJONG_REV_OC ? mahjongOcArtGame() : (rev ?? 1) >= 2 ? MAHJONG_ART_GAME_V2 : MAHJONG_ART_GAME;
+  const base = rev === MAHJONG_REV_TURTLE ? levelArtGame(rev, level ?? "normal") : level ? levelArtGame(rev, level) : rev === MAHJONG_REV_OC ? mahjongOcArtGame() : (rev ?? 1) >= 2 ? MAHJONG_ART_GAME_V2 : MAHJONG_ART_GAME;
   return view ? { ...base, draw: (ctx, s, size) => drawMahjong(ctx, s, size, view) } : base;
 }
 
@@ -718,7 +718,7 @@ const LEVEL_ART = new Map<string, ArcadeGame<MahjongState, ArcadeInputEvent | nu
 function levelArtGame(rev: number | null | undefined, level: string): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
   // Keyed by revision too (D6: a mahjongRev 3 level deal plays other rules than a rev 2 one).
   // mahjongRev 4 (Overcharge): its own game object, rev 3's play with the window.
-  const key = `${level}:${rev === MAHJONG_REV_OC ? MAHJONG_REV_OC : (rev ?? 0) >= 3 ? 3 : 2}`;
+  const key = `${level}:${rev === MAHJONG_REV_TURTLE ? rev : rev === MAHJONG_REV_OC ? MAHJONG_REV_OC : (rev ?? 0) >= 3 ? 3 : 2}`;
   let g = LEVEL_ART.get(key);
   if (!g) LEVEL_ART.set(key, (g = { ...mahjongGameAt(rev, level), draw: drawMahjong }));
   return g;
@@ -740,7 +740,7 @@ export function mahjongHintShown(s: MahjongState, view?: MahjongView): { pair: [
   const quiet = Math.max(s.lastPairTick, s.lastShuffleTick, s.lastUndoTick ?? 0, s.lastResetTick ?? 0, s.hintTick ?? 0);
   const idle = s.lv === MAHJONG_LV_EASY && s.tick - quiet >= IDLE_HINT_TICKS;
   if (!(asked < HINT_TICKS) && !idle) return null;
-  if (hintMemo?.face !== s.face) hintMemo = { face: s.face, pair: mahjongHintPair(s.face) };
+  if (hintMemo?.face !== s.face) hintMemo = { face: s.face, pair: mahjongHintPair(s.face, 3000, mahjongLayoutOf(s.face, s.rev)) };
   if (!hintMemo.pair) return null;
   const pulse = 0.55 + 0.35 * Math.sin((s.tick / 60) * Math.PI * 1.4);
   return { pair: hintMemo.pair, glow: asked < HINT_TICKS ? Math.min(1, (HINT_TICKS - asked) / 30) * pulse : pulse };

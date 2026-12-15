@@ -17,7 +17,7 @@ import {
   MAHJONG_INPUT_SHUFFLE,
   MAHJONG_INPUT_TAP,
   MAHJONG_PAIRS,
-  MAHJONG_REV_DEALT,
+  MAHJONG_REV_TURTLE,
   MAHJONG_REV_UNDO,
   MAHJONG_RUN_TICKS,
   MAHJONG_SHUFFLE_COST,
@@ -278,7 +278,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{mahjongLine(result)}</p>
-      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same stack for everyone · {mahjongMovesShown(result.state.face)} moves left</p>
+      <p className="shrink-0 text-center font-mono text-base text-muted-foreground">Same stack for everyone · {mahjongMovesShown(result.state.face, result.state.rev)} moves left</p>
     </div>
   );
 }
@@ -290,7 +290,7 @@ export const mahjongPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (MAHJONG_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_DEALT }) satisfies MahjongPuzzleData,
+  generate: () => ({ type: "mahjong", seed: 1, mahjongRev: MAHJONG_REV_TURTLE }) satisfies MahjongPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

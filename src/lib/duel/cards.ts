@@ -36,6 +36,7 @@ const fcRun4 = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: fre
 const fcRun5 = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellGameFor(5), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL });
 /** freecellRev 6 (D6: rev 5's play, par full within an eighth over par): the same wire format. */
 const fcRun6 = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellGameFor(6), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL });
+const fcRun7 = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellGameFor(7), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL });
 const tpRun = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksGameFor(1), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 /** tripeaksRev 2 (the stock par in the state, its own part): the same play and wire format. */
 const tpRun2 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksGameFor(2), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
@@ -45,6 +46,7 @@ const tpRun3 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tri
 const tpRun4 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksGameFor(4), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 /** tripeaksRev 5 (Overcharge, stage 12 O4): rev 4's play with the seed's window; the same wire format. */
 const tpRun5 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksOcGame(null), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
+const tpRun6 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksOcGame(null, 6), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 const psRun = makeArcadeRun<PsState, PsCheckpoint>({ tag: "pokersquares", game: pokerSquaresGameFor(1), checkpoint: psCheckpoint, keys: PS_CHECKPOINT_KEYS, interval: PS_CHECKPOINT_INTERVAL });
 /** pokerSquaresRev 2 (Full House: the core full at the elite median); the same play and wire format. */
 const psRun2 = makeArcadeRun<PsState, PsCheckpoint>({ tag: "pokersquares", game: pokerSquaresGameFor(2), checkpoint: psCheckpoint, keys: PS_CHECKPOINT_KEYS, interval: PS_CHECKPOINT_INTERVAL });
@@ -93,9 +95,9 @@ const fcLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<FcState, FcC
 /** A level deal's run: freecellRev 6's are D6's levels (23 Nov 2026), any earlier stamp the levels before them. */
 function fcLevelRun(level: FcLevelName, rev: number | null | undefined) {
   const v6 = (rev ?? 0) >= 6;
-  const key = `${level}:${v6 ? 6 : 5}`;
+  const key = `${level}:${rev === 7 ? 7 : v6 ? 6 : 5}`;
   let r = fcLevelRuns.get(key);
-  if (!r) fcLevelRuns.set(key, (r = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellLevelGame(level, v6 ? 6 : 5), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL })));
+  if (!r) fcLevelRuns.set(key, (r = makeArcadeRun<FcState, FcCheckpoint>({ tag: "freecell", game: freecellLevelGame(level, rev === 7 ? 7 : v6 ? 6 : 5), checkpoint: fcCheckpoint, keys: FC_CHECKPOINT_KEYS, interval: FC_CHECKPOINT_INTERVAL })));
   return r;
 }
 
@@ -116,7 +118,7 @@ export interface FreecellResult extends FlatReplay<FcState, FcCheckpoint> {
 /** The single place a FreeCell score is worked out (no stamp: freecellRev 1; a level deal on its level's game). */
 export function replayFreecellRun(seed: number, raw: string, rev?: number | null, level?: string | null): FreecellResult {
   const v = rev ?? 1;
-  const r = (isLevelName(level) ? fcLevelRun(level, rev) : v >= 6 ? fcRun6 : v >= 5 ? fcRun5 : v >= 4 ? fcRun4 : v >= 3 ? fcRun3 : v >= 2 ? fcRun2 : fcRun).replay(seed, raw);
+  const r = (isLevelName(level) ? fcLevelRun(level, rev) : v === 7 ? fcRun7 : v >= 6 ? fcRun6 : v >= 5 ? fcRun5 : v >= 4 ? fcRun4 : v >= 3 ? fcRun3 : v >= 2 ? fcRun2 : fcRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, home: fcHomeCount(s), sorted: fcSortedCards(s.cols), moves: s.moves, par: s.par, finished: s.ended === 1, finishSeconds: s.finishTick / 60,
@@ -144,16 +146,16 @@ const tpLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<TpState, TpC
 function tpLevelRun(level: LevelName, rev: number | null | undefined) {
   const v4 = (rev ?? 0) >= 4;
   // tripeaksRev 5 (Overcharge): its own run, rev 4's level game with the seed's window.
-  const oc = rev === TP_REV_OC;
-  const key = `${level}:${oc ? 5 : v4 ? 4 : 3}`;
+  const oc = rev === TP_REV_OC || rev === 6;
+  const key = `${level}:${oc ? rev : v4 ? 4 : 3}`;
   let r = tpLevelRuns.get(key);
-  if (!r) tpLevelRuns.set(key, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: oc ? tripeaksOcGame(level) : tripeaksLevelGame(level, v4 ? 4 : 3), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
+  if (!r) tpLevelRuns.set(key, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: oc ? tripeaksOcGame(level, rev) : tripeaksLevelGame(level, v4 ? 4 : 3), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
   return r;
 }
 
 /** The single place a Summit score is worked out (no stamp: tripeaksRev 1; a level deal on its level's game). */
 export function replayTripeaksRun(seed: number, raw: string, rev?: number | null, level?: string | null): TripeaksResult {
-  const r = (isLevelName(level) ? tpLevelRun(level, rev) : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
+  const r = (isLevelName(level) ? tpLevelRun(level, rev) : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, cleared: s.clearedCount, peaks: s.peaks, bestRun: s.bestRun, finished: s.ended === 1, finishSeconds: s.finishTick / 60, stockLeft: s.stock.length - s.stockPos,
