@@ -325,15 +325,15 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The timer above the board": null } },
-    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The timer above the board": { detail: "counts up to 10 s, then the numbers move and it starts again from 0." } } },
+    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null } },
+    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds. Red means 3 seconds or less." } } },
     expert: {
       goal: "Tap all 40 numbers from largest to smallest in 55 s.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },
         "All the numbers": { detail: "move every 8 seconds." },
-        "The timer above the board": { detail: "counts up to 8 s, then the numbers move and it starts again from 0." },
+        "The edge ring": { detail: "empties over 8 seconds. Red means 3 seconds or less." },
       },
     },
   },
@@ -342,6 +342,7 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
       goal: "Tap 24 charms, following the cycle.",
       how: {
         "Tap the five charms": { action: "Tap the four charms" },
+        "The lit charm": { detail: "is next. Your first wrong tap is forgiven. A second ends the chain." },
         "After link 20,": null,
         "Reverse:": null,
         "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed; one wrong tap is forgiven." },

@@ -145,7 +145,9 @@ function useShuffleCues(arenaRef: RefObject<HTMLDivElement | null>, spots: reado
         const now = next.get(n)!;
         if (!was || (Math.abs(was.left - now.left) < 1 && Math.abs(was.top - now.top) < 1)) continue;
         moved = true;
-        gameFx("slide", b, { from: { x: was.left - now.left, y: was.top - now.top }, silent: true });
+        // Moving hit targets cross and obscure one another. On the gallery deal
+        // the edge ring resets and the discs arrive together at their legal positions.
+        if (!root.hasAttribute("data-ascend-v1")) gameFx("slide", b, { from: { x: was.left - now.left, y: was.top - now.top }, silent: true });
       }
       if (moved) playCueSlot("numhunt.shuffle");
     }
@@ -156,7 +158,7 @@ function useShuffleCues(arenaRef: RefObject<HTMLDivElement | null>, spots: reado
 
 function useBoardSize(ref: RefObject<HTMLDivElement | null>): { w: number; h: number } {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => setSize((prev) => (prev.w === el.clientWidth && prev.h === el.clientHeight ? prev : { w: el.clientWidth, h: el.clientHeight }));
@@ -534,7 +536,7 @@ function MoveTimer({ elapsed, moveMs = NUMHUNT_MOVE_MS }: { elapsed: number; mov
  * clock and sent raw, finished or not; the server checks each one against the
  * layout on screen at that moment. What the phone shows comes from the same replay.
  */
-function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const layouts = puzzle.type === "numhunt" ? puzzle.layouts : [];
   const key = layouts.flat().map((s) => `${s.x}:${s.y}`).join("|");
   const taps = useRef<NumberTap[]>([]);
@@ -613,7 +615,8 @@ function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAns
     const log = taps.current;
     if (log.length >= TAP_LOG_MAX) return;
     // Whole ms on the round clock, never earlier than the tap before.
-    const stamp = Math.max(0, Math.round(serverNow() - phaseStartedAt), log[log.length - 1]?.t ?? 0);
+    const stamp = Math.max(0, Math.round(roundNow() - phaseStartedAt), log[log.length - 1]?.t ?? 0);
+    if (stamp > puzzleTimeLimitMs(puzzle)) return;
     const candidate = [...log, { n: spot.n, t: stamp }];
     const after = replayAscend(puzzle, candidate);
     const outcome = after.outcomes[after.outcomes.length - 1];

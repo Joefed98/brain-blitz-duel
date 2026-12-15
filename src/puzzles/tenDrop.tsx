@@ -46,7 +46,7 @@ import { TENDROP_TIME_MS, type TenDropPuzzleData } from "@/lib/duel/types";
 import { playCorrect, playRejectWrong, playWrong } from "@/lib/sound";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
-import { drawTenDropLive, tdLaneTileAt, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
+import { drawTenDropLive, tdLaneKeyTarget, tdLaneTileAt, tenDropArenaScene } from "@/lib/arcade/tenDrop.renderer";
 import "@/polish-layout/batch-w-tendrop.css";
 import "@/polish-layout/polish-nov3-number.css";
 import { useGameKeys } from "@/lib/desktop";
@@ -208,6 +208,10 @@ const LOG_NAMES: Record<number, string> = {
   [TD_LOG_EMPTY]: "miss",
 };
 
+// Each group addresses a row from the bottom, left to right. Even the slowest
+// deal fits eight rows (three spawns minimum between tiles in one lane).
+const LANE_KEYS = "1234qwerasdfzxcv5678tyuighjkbnm,";
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: TenDropPuzzleData | null = puzzle.type === "tendrop" ? puzzle : null;
   const seed = data?.seed ?? 1;
@@ -232,7 +236,23 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
   const [runOver, setRunOver] = useState(false);
-  useGameKeys((kind, key) => { const tap = tenDropKeyTap(key, state.current.tiles); if (tap && kind === "down" && !locked && !submitted.current && !tenDropGame.isOver(state.current)) pending.current.push(tap); return tap !== null || ["1", "2", "3", "4"].includes(key); });
+  const queueTile = (col: number, hit: { col: number; id: number } | null) => {
+    pending.current.push({ t: 0, k: TD_INPUT_TAP_TILE, a: hit?.col ?? col, b: hit?.id ?? TD_TILE_ID_MAX, c: 0, d: 0 });
+  };
+  useGameKeys((kind, key, event) => {
+    const index = key.length === 1 ? LANE_KEYS.indexOf(key) : -1;
+    if (index < 0 || (!lane && index >= 4)) return false;
+    if (kind !== "down" || event.repeat || locked || submitted.current || tenDropGame.isOver(state.current)) return true;
+    if (lane) {
+      const box = board.current?.getBoundingClientRect();
+      const col = index % 4;
+      if (box?.width && box.height) queueTile(col, tdLaneKeyTarget(state.current, box, col, Math.floor(index / 4)));
+    } else {
+      const tap = tenDropKeyTap(key, state.current.tiles);
+      if (tap) pending.current.push(tap);
+    }
+    return true;
+  });
   const [hud, setHud] = useState({ target: 0, total: 0, cleared: 0, tick: 0, flash: "" as "" | "red" | "gold" });
   const [dev, setDev] = useState<string | null>(null);
   // Overshoots so far: each one flashes the board red once (the Speed redesign's overshoot).
@@ -426,7 +446,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           // tenRev 8: the tile drawn under the finger, by id (none: a tap on the empty board).
           const hit = tdLaneTileAt(state.current, { width: box.width, height: box.height }, event.clientX - box.left, event.clientY - box.top);
           const col = Math.min(3, Math.max(0, Math.floor(((event.clientX - box.left) / box.width) * 4)));
-          pending.current.push({ t: 0, k: TD_INPUT_TAP_TILE, a: hit ? hit.col : col, b: hit ? hit.id : TD_TILE_ID_MAX, c: 0, d: 0 });
+          queueTile(col, hit);
           return;
         }
         const { scaleX, scaleY } = tdView({ width: box.width, height: box.height });

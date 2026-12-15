@@ -24,7 +24,7 @@
 .flash9-stage[data-flash-cue="hit"] .flash9-rays { opacity: 1; }
 .flash9-stage[data-flash-cue="gold"] .flash9-rays { animation: flash9-burst 140ms ease-out both; }
 .flash9-stage[data-flash-cue="hit"] .flash9-rays { opacity: 0.92; }
-@keyframes flash9-burst { from { transform: scale(0.9); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes flash9-burst { from { transform: scale(1.08); } to { transform: none; } }
 /* Traps: a full screen in another colour (amber the nearest), or the word GOLD on the black. */
 .flash9-stage[data-flash-decoy-kind="amber"] .flash9-rays {
   opacity: 1;
@@ -130,7 +130,7 @@
 @keyframes flash9-finish-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .flash9-stage .flash9-rays,
+  .flash9-stage[data-flash-cue="gold"] .flash9-rays,
   .flash9-readout,
   .flash9-bolt,
   .flash9-stage[data-flash-finish] .flash9-finish { animation: none; }
@@ -308,9 +308,15 @@
 }
 /* tenRev 8's lanes (14 Dec 2026, Joe): the board fills the arena slot, full width and down to the controls (no empty
    band); the tiles keep their shape (tdLaneMap in tenDrop.renderer.ts). */
-[data-arena-slot][data-arena-fill] > [data-game-arena],
-.game-column [data-arena-slot][data-arena-fill] > [data-game-arena] { width: 100cqw; height: 100cqh; flex: none; }
-[data-arena-slot][data-arena-fill]::after { display: none; }
+/* Desktop aspect sizing expects --arena-w/h. These two variable-aspect slots
+   have no fixed world ratio, so their overrides must win in either CSS order. */
+:is([data-td-lane], [data-bonk-lawn-slot])[data-arena-slot][data-arena-fill] > [data-game-arena],
+.game-column :is([data-td-lane], [data-bonk-lawn-slot])[data-arena-slot][data-arena-fill] > [data-game-arena] {
+  width: 100cqw;
+  height: 100cqh;
+  flex: none;
+}
+:is([data-td-lane], [data-bonk-lawn-slot])[data-arena-fill]::after { display: none; }
 
 /* ---------------------------------------------------------------- Bonk */
 /* whackRev 7 (14 Dec 2026, Joe's gallery round 3): the live figure and combo, the pinned 48 px rule banner, then the dusk

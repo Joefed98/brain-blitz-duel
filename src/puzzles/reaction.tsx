@@ -554,6 +554,7 @@ function FlashGalleryArena({
   falseStarts,
   flashes,
   decoys,
+  trapMs,
   taps,
   outcomes,
   runKey,
@@ -568,6 +569,7 @@ function FlashGalleryArena({
   falseStarts: number;
   flashes: readonly number[];
   decoys: readonly { at: number; color: ReactionDecoyColour }[];
+  trapMs: number;
   taps: readonly number[];
   outcomes: readonly string[];
   runKey: string;
@@ -578,12 +580,12 @@ function FlashGalleryArena({
   useEffect(() => setTimedOut(false), [runKey]);
   const hits = times.filter((v): v is number => v !== null && v < REACTION_MISS_MS);
   const average = hits.length ? Math.round(hits.reduce((a, b) => a + b, 0) / hits.length) : null;
-  const finish: FlashFinish = done ? (falseStarts > 0 ? "loss" : "win") : timedOut ? "loss" : null;
-  const early = flashEarly(taps, outcomes, flashes, decoys);
+  const finish: FlashFinish = done ? (falseStarts > 0 || !hits.length ? "loss" : "win") : timedOut ? "loss" : null;
+  const early = flashEarly(taps, outcomes, flashes, decoys, trapMs);
   // The frame's one big figure: the running average (no flash count before the end), then the golds caught.
   useFrameFigure(
     finish === "win"
-      ? { value: hits.length, label: "Golds", of: times.length, unit: "golds" }
+      ? { value: hits.length, of: times.length, unit: "golds" }
       : { value: average ?? "—", unit: "ms avg" },
   );
   useBoardFinish({
@@ -615,7 +617,7 @@ function FlashGalleryArena({
       gameFx("wrong", arenaRef.current, { silent: true });
     }
   }, [finish, runKey]);
-  const cue = finish ? "finish" : live ? "gold" : lastShown && !lastShown.bad ? "hit" : decoyKind ? "trap" : "idle";
+  const cue = finish ? "finish" : live ? "gold" : decoyKind ? "trap" : lastShown && !lastShown.bad ? "hit" : "idle";
   const trap = !live && !finish ? decoyKind : null;
   return (
     <div data-polish="reaction" data-flash-v9="" data-stage-column="3" className="flash9 relative flex min-h-0 flex-1 flex-col">
@@ -667,7 +669,7 @@ function FlashGalleryArena({
           </span>
         ) : finish === "loss" ? (
           <span className="flash9-finish" data-flash-finish-figure="">
-            <span className="flash9-finish-title">{early ? "Too early" : "Time"}</span>
+            <span className="flash9-finish-title">{early ? "False start" : "No golds hit"}</span>
             {early?.ms !== undefined ? (
               <>
                 <span className="flash9-big">{early.ms}</span>
@@ -680,7 +682,7 @@ function FlashGalleryArena({
             )}
             {early ? <span className="flash9-finish-note">The screen froze on your false start</span> : null}
           </span>
-        ) : lastShown ? (
+        ) : lastShown && !live && (!trap || (lastShown.bad && trap !== "word")) ? (
           <span key={lastShown.text} data-flash-speed={lastShown.bad ? undefined : lastShown.speed} className="flash9-readout" data-bad={lastShown.bad ? "" : undefined}>
             {lastShown.bad ? (
               <span className="flash9-false">{lastShown.text}</span>
@@ -711,6 +713,7 @@ export function flashEarly(
   outcomes: readonly string[],
   flashes: readonly number[],
   decoys: readonly { at: number; color: ReactionDecoyColour }[],
+  trapMs: number,
 ): { ms?: number; where: string } | null {
   const falses = taps.filter((_, i) => outcomes[i] === "false");
   if (!falses.length) return null;
@@ -721,7 +724,7 @@ export function flashEarly(
   }
   if (best !== null) return { ms: best, where: "" };
   const last = falses[falses.length - 1]!;
-  const trap = decoys.find((d) => last >= d.at && last < d.at + 1_000);
+  const trap = decoys.find((d) => last >= d.at && last < d.at + trapMs);
   const where = !trap ? "On the dark screen" : trap.color === "word" ? "On the word GOLD" : trap.color === "amber" ? "On the amber screen" : `On the ${trap.color} screen`;
   return { where };
 }
@@ -755,14 +758,14 @@ function SparkLine({ times, best }: { times: readonly (number | null)[]; best: n
  * Tap-log rounds (`tapRev`): every tap is logged on the round clock and sent
  * raw; what the phone shows comes from the same replay the server scores with.
  */
-function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const flashes = puzzle.type === "reaction" ? puzzle.flashes : [];
   const decoys = puzzle.type === "reaction" ? puzzle.decoys : [];
   const key = `${phaseStartedAt}:${flashes.join(",")}`;
   const taps = useRef<number[]>([]);
   const [logLength, setLogLength] = useState(0);
   const [lastShown, setLastShown] = useState<{ text: string; until: number; bad: boolean; speed?: "gold" | "fast" | "slow"; combo?: number } | null>(null);
-  const [t, setT] = useState(() => serverNow() - phaseStartedAt);
+  const [t, setT] = useState(() => roundNow() - phaseStartedAt);
   const submitted = useRef("");
   const shownMisses = useRef(0);
   const fastRun = useRef(0);
@@ -778,24 +781,26 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   useEffect(() => {
     let raf = 0;
     const frame = () => {
-      setT(serverNow() - phaseStartedAt);
+      setT(roundNow() - phaseStartedAt);
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [phaseStartedAt]);
+  }, [phaseStartedAt, roundNow]);
 
   const lastTap = taps.current[taps.current.length - 1] ?? 0;
   const replay = useMemo(
-    () => replayFlash({ flashes }, taps.current, Math.max(t, lastTap)),
-    [flashes, logLength, t, lastTap], // eslint-disable-line react-hooks/exhaustive-deps
+    () => puzzle.type === "reaction" ? replayFlash(puzzle, taps.current, Math.max(t, lastTap)) : null,
+    [puzzle, logLength, t, lastTap], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const missedCount = replay.missed.filter(Boolean).length;
+  // The grader caps even an in-window reaction at the miss value (longer Easy/Normal windows).
+  const missedCount = replay?.times.filter((v) => v !== null && v >= REACTION_MISS_MS).length ?? 0;
 
-  // A gold flash with no tap in 1.5 s shows the miss.
+  // Settle misses at this deal’s window.
   useEffect(() => {
     if (missedCount <= shownMisses.current) return;
     shownMisses.current = missedCount;
+    fastRun.current = 0;
     setLastShown({ text: "Missed", until: t + 900, bad: true });
   }, [missedCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -806,42 +811,43 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   // "Done": the last flash settled (the count is never shown before).
   const doneKey = useRef("");
   useEffect(() => {
-    if (!replay.done || doneKey.current === key || flashes.length === 0) return;
+    if (!replay?.done || !replay.times.some((v) => v !== null && v < REACTION_MISS_MS) || doneKey.current === key || flashes.length === 0) return;
     doneKey.current = key;
     // tapRev 9 (the Speed redesign): the in-world finish plays its own sound in place of the Done moment.
     if (tapRevOf(puzzle) >= TAP_REV_FLASH_GALLERY) return;
     playCueSlot("reaction.done");
     gameFx("win", document.querySelector("[data-flash-done]"), { silent: true, noHaptic: true });
-  }, [replay.done, key, flashes.length]);
+  }, [replay?.done, key, flashes.length]);
 
   useEffect(() => {
-    if (flashes.length === 0 || locked || submitted.current === key || !replay.done) return;
+    if (flashes.length === 0 || locked || submitted.current === key || !replay?.done) return;
     submitted.current = key;
     const values = replay.times as number[];
     onSubmit(encodeTapTimes(taps.current), { reactionAvgMs: reactionAverage(values, replay.falseStarts, flashes.length) });
-  }, [replay.done, locked, key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [replay?.done, locked, key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (puzzle.type !== "reaction") return null;
+  if (puzzle.type !== "reaction" || !replay) return null;
 
   const liveIndex = flashes.findIndex((f, i) => replay.times[i] === null && t >= f && t < f + flashWindowMs(puzzle));
   const decoy = decoys.find((d) => t >= d.at && t < d.at + flashTrapMs(puzzle)) ?? null;
   const steadyLine = usesFlashDepth(puzzle) && flashes.length ? flashSteadyLine(replay.times, Math.max(0, replay.falseStarts - flashFreeOf(puzzle))) : null;
 
   const handleTap = () => {
-    if (locked || replay.done) return;
+    if (locked || replay.done || submitted.current === key) return;
     const log = taps.current;
     // Whole ms on the round clock, never earlier than the tap before.
-    const stamp = Math.max(Math.round(serverNow() - phaseStartedAt), log[log.length - 1] ?? 0);
-    if (stamp < 0 || log.length >= TAP_LOG_MAX) return;
+    const stamp = Math.max(Math.round(roundNow() - phaseStartedAt), log[log.length - 1] ?? -1);
+    if (stamp < 0 || stamp >= REACTION_ROUND_MS || log.length >= TAP_LOG_MAX) return;
     // Nothing counts once every flash is tapped or missed.
-    const before = replayFlash({ flashes }, log, stamp);
+    const before = replayFlash(puzzle, log, stamp);
     if (before.done) return;
-    const next = replayFlash({ flashes }, [...log, stamp], stamp);
+    const next = replayFlash(puzzle, [...log, stamp], stamp);
     taps.current = [...log, stamp];
     setLogLength(taps.current.length);
     const outcome = next.outcomes[next.outcomes.length - 1];
     if (outcome === "hit") {
       const ms = next.times.find((v, i) => v !== null && before.times[i] === null) ?? 0;
+      if (ms >= REACTION_MISS_MS) return;
       // The Speed overhaul (15 Nov 2026): a crisp snap on the tap itself (within the frame), the time popping up
       // coloured by speed, and three fast hits in a row a climbing combo.
       playCueSlot("reaction.hit");
@@ -870,6 +876,7 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
         falseStarts={Math.max(0, replay.falseStarts - flashFreeOf(puzzle))}
         flashes={flashes}
         decoys={decoys}
+        trapMs={flashTrapMs(puzzle)}
         taps={taps.current}
         outcomes={replay.outcomes}
         runKey={key}
@@ -889,11 +896,11 @@ function LoggedStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
       onTap={handleTap}
       inactive={locked || replay.done}
       runKey={key}
-      // The live replay shows each reaction as tapped; the end-of-run score uses the credited ones (tapRev 4's decoy cut).
+      // The stamped replay already includes the decoy cut.
       summary={steadyLine ? steadyLine.text : flashes.length ? flashSummary(replay.times) : ""}
       steady={steadyLine?.steady ?? null}
       times={replay.times}
-      fxScore={replay.done ? localFlashScore(replayFlash({ flashes, decoys, tapRev: puzzle.type === "reaction" ? (puzzle.tapRev ?? 0) : 0 }, taps.current, Math.max(t, lastTap)).times, replay.falseStarts, flashes.length, tapRevOf(puzzle), flashCurveOf(puzzle), flashFreeOf(puzzle)) : null}
+      fxScore={replay.done ? localFlashScore(replay.times, replay.falseStarts, flashes.length, tapRevOf(puzzle), flashCurveOf(puzzle), flashFreeOf(puzzle)) : null}
     />
   );
 }

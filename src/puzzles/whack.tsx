@@ -6,6 +6,7 @@ import { WHACK_STATUS_HIT, WHACK_STATUS_WRONG } from "@/lib/arcade/whack";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
 import { BonkIcon } from "@/components/puzzles/BonkIcon";
 import { bonkArenaScene, drawBonkFinale, whackArtGame } from "@/lib/arcade/whack.renderer";
+import { useGameKeys } from "@/lib/desktop";
 import { drawLawnFinish, lawnHoleAt, lawnLayout, whackLawnArtGame } from "@/lib/arcade/whackLawn.renderer";
 import { gameFx } from "@/lib/fx/kit";
 import { END_OF_RUN_FX_SCORE, playOverlayFx, registerFxPreview, soundCue } from "@/components/puzzles/speedFx";
@@ -156,6 +157,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
   const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
+
+  // The older square board keeps its shared grid mapping. The lawn has 3–6
+  // perspective rows, so name the same row-major hole as lawnHoleAt.
+  useGameKeys((kind, key, event) => {
+    const rows = ["12345", "qwert", "asdfg", "zxcvb", "67890", "yuiop"];
+    const row = rows.findIndex((keys) => key.length === 1 && keys.includes(key));
+    if (row < 0 || row >= whackRowsOf(state.current)) return false;
+    const col = rows[row]!.indexOf(key);
+    const cols = whackColsOf(state.current);
+    if (col >= cols) return false;
+    if (kind === "down" && !event.repeat && !locked && !submitted.current && !whackGame.isOver(state.current)) {
+      pending.current.push({ t: 0, k: WHACK_INPUT_TAP, a: row * cols + col, b: 0, c: 0, d: 0 });
+    }
+    return true;
+  }, lawn);
 
   /** End-of-run finale over the board (presentation only; never delays the submit). */
   const fireFinale = () => {

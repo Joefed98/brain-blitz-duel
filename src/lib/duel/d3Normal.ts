@@ -51,7 +51,10 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
   }
   if (puzzle.type === "chain") {
     const p = puzzle as { chainDepthRev?: number };
-    return p.chainDepthRev === CHAIN_DEPTH_REV_D3 - 1 ? { ...puzzle, chainDepthRev: CHAIN_DEPTH_REV_D3 } : puzzle;
+    if (p.chainDepthRev !== CHAIN_DEPTH_REV_D3 - 1) return puzzle;
+    const chain = { ...puzzle, chainDepthRev: CHAIN_DEPTH_REV_D3 };
+    // Keep the finish-bonus stamp independent of the live clock used to record taps.
+    return speedPreRedesignPinned() ? chain : { ...chain, chainClockRev: 1 };
   }
   if (puzzle.type === "tendrop") {
     const p = puzzle as { tenRev?: number };

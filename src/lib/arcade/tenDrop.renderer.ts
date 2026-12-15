@@ -534,6 +534,20 @@ export function tdLaneTileAt(s: TenDropState, size: CanvasSize, x: number, y: nu
   return best && { id: best.id, col: best.col };
 }
 
+/** Bottom first. Probe the top of each hit area through the pointer resolver, so a clipped
+ * or obscured tile is selectable only when a finger could still reach it. */
+export function tdLaneKeyTarget(s: TenDropState, size: CanvasSize, col: number, rank: number) {
+  const map = tdLaneMap(size);
+  const x = (col + 0.5) * TD_COL_W * map.sx;
+  const column = s.tiles.filter((tile) => tile.col === col).sort((a, b) => b.y - a.y);
+  for (const tile of column) {
+    const y = Math.max(0, map.y(tile.y / 256) - 8 * map.sx);
+    if (y >= size.height || tdLaneTileAt(s, size, x, y)?.id !== tile.id) continue;
+    if (rank-- === 0) return tile;
+  }
+  return null;
+}
+
 export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false): void {
   const reduced = reducedMotion();
   const view = tdView(size);

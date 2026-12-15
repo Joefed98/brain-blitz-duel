@@ -9,8 +9,8 @@ import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { SWING_REV_LADDER } from "@/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19: the demo is recorded on it)
 import { INK_REV_D6, INK_REV_HILLS } from "@/lib/arcade/inkBridge";
-import { CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
-import { WHACK_REV_NOTES, WHACK_REV_OC } from "@/lib/arcade/whack";
+import { CLAY_REV_BARREL } from "@/lib/arcade/clayShoot";
+import { WHACK_REV_LAWN } from "@/lib/arcade/whack";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
@@ -33,10 +33,11 @@ import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } fro
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { BUB_REV_FAST, BUB_REV_OC } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
-import { TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
+import { TEN_DROP_LANE_REV } from "@/lib/arcade/tenDrop";
 import { SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
 import { PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
+import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
 import { chainDemoCompatible } from "./chain";
 import { pairUsesDepth } from "./depth/matchmaker";
 import { STRIKEOUT_REV4 } from "./strikeout";
@@ -278,18 +279,18 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // levels: only a demo recorded on inkRev 14 plays.
   // D6: inkRev 16 is inkRev 15's world and play (only the scoring moved), so an inkRev 15 demo still shows the round.
   if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_HILLS && demo.puzzle.inkRev !== INK_REV_D6) return null;
-  // clayRev 5 (14 Oct 2026) flies 14–16 birds and clayRev 6 (16 Oct 2026, taller worlds batch 2) flies them under a
-  // taller sky: an older demo would show the old sky, so only a demo recorded on today's clayRev plays.
-  // Depth to 200 (25 Oct 2026): clayRev 9 adds doubles and the hit streak, Bonk's whackRev 3 the gold combo and
-  // diamonds; an older demo shows none of them, so each stays stopped (the intro shows its still) until re-recorded.
-  // The Speed overhaul (15 Nov 2026): Pull! clayRev 10 (the wider quick-hit window) scores a run differently, so only a
-  // demo recorded on clayRev 10 plays (scripts/fixtures/speed-demos.json, speed-demos-check).
-  // clayRev 12 (Overcharge, stage 12 O4) plays clayRev 11 (clayRev 10's play) with one seeded window: a demo on 10 or 12 plays.
-  if (data.type === "clayshoot" && demo?.puzzle.type === "clayshoot" && demo.puzzle.clayRev !== CLAY_REV_WIDE && demo.puzzle.clayRev !== CLAY_REV_OC) return null;
-  // Joe's phone notes (27 Oct 2026): whackRev 4 keeps the diamond up longer, so only a demo recorded on it plays.
-  // whackRev 6 (Overcharge, stage 12 O4) plays whackRev 5 (whackRev 4's play) with one seeded window: a demo on 4 or 6 plays.
-  if (data.type === "whack" && demo?.puzzle.type === "whack" && demo.puzzle.whackRev !== WHACK_REV_NOTES && demo.puzzle.whackRev !== WHACK_REV_OC) return null;
-  if (data.type === "chain" && demo?.puzzle.type === "chain" && !chainDemoCompatible(demo.puzzle)) return null;
+  // Speed gallery. Old logs remain replayable with their stored rules, but would teach
+  // different controls, timings or layouts in a new intro. Fall back to the still.
+  if (demo && ["reaction", "numhunt", "chain", "whack", "tendrop", "clayshoot"].includes(type)) {
+    const p = demo.puzzle;
+    if (p.type !== type || puzzleLevel(p) !== NORMAL) return null;
+    if (p.type === "reaction" && p.tapRev !== TAP_REV_FLASH_GALLERY) return null;
+    if (p.type === "numhunt" && p.layoutRev !== ASCEND_LAYOUT_REV) return null;
+    if (p.type === "chain" && (p.chainClockRev !== 1 || !chainDemoCompatible(p))) return null;
+    if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_BARREL) return null;
+    if (p.type === "whack" && p.whackRev !== WHACK_REV_LAWN) return null;
+    if (p.type === "tendrop" && p.tenRev !== TEN_DROP_LANE_REV) return null;
+  }
   // Depth to 200 (25 Oct 2026): Matchmaker's pairRev 1 deals a gold pair and shows the streak; an older demo has
   // neither, so it stays stopped (the intro shows its still) until one is recorded on pairRev 1.
   if (data.type === "pairmatch" && demo?.puzzle.type === "pairmatch" && !pairUsesDepth(demo.puzzle)) return null;
@@ -439,11 +440,6 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // fruits and a vertical camera. An older demo shows the old one-apple levels, so the intro shows its still until a demo
   // is recorded on snipRev 11.
   if (data.type === "snip" && demo?.puzzle.type === "snip" && demo.puzzle.snipRev !== SNIP_REV_EXPAND) return null;
-  // Tenfall tenRev 4 (25 Oct 2026, depth to 200): gold tiles. An older demo shows no gold tile under the gold-tile
-  // help, so Tenfall's intro shows its still until a demo is recorded on tenRev 4.
-  // The Speed overhaul (15 Nov 2026): tenRev 6 charges resets on a finished run too, so only a demo recorded on tenRev 6
-  // plays (its score and HUD are the dealt stamp's).
-  if (data.type === "tendrop" && demo?.puzzle.type === "tendrop" && demo.puzzle.tenRev !== TEN_DROP_RESET_REV) return null;
   // Logic depth to 200 (depthRev 1, 25 Oct 2026): Mosaic, Tents and Trees, Shikaku and Lamplighter deal bigger boards, and
   // Blackout, Hanoi, Polypotions and Safe Cracker show their par line or clean crack: an older demo would show the old
   // board or no feature, so these stay stopped (the intro shows its still) until one is recorded on depthRev 1.

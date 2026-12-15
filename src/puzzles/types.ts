@@ -49,6 +49,8 @@ export interface PuzzleStageProps {
   stateKey?: string;
   /** Server-synced timestamp the puzzle phase started on both phones. */
   phaseStartedAt: number;
+  /** Read the same clock as phaseStartedAt between renders. Local for practice and recorded demos. */
+  roundNow?: () => number;
   now: number;
   locked: boolean;
   onSubmit: (answer: string, meta?: SubmitMeta) => void;

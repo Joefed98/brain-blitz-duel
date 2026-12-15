@@ -1103,6 +1103,7 @@ function PracticeScreen() {
             stateKey={stateKey}
             puzzle={puzzle}
             phaseStartedAt={startedAt}
+            roundNow={Date.now}
             now={now}
             locked={false}
             onSubmit={(answer, meta) => void grade(answer, meta)}

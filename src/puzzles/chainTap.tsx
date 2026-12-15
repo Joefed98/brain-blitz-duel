@@ -1,3 +1,5 @@
+import { useGoalText } from "@/components/duel/GameFrame";
+import { serverNow } from "@/lib/duel/clock";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -21,6 +23,7 @@ import {
   chainReversedAt,
   chainReverseStarts,
   chainTapVerdict,
+  chainTimeLimitMs,
   chainWindowMs,
   chainWindowShrinksAfter,
   chainWindowTier,
@@ -407,11 +410,20 @@ function MilestonePips({ reached, compact = false }: { reached: readonly ChainMi
   );
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateKey = "chain" }: PuzzleStageProps) {
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundNow = serverNow, stateKey = "chain" }: PuzzleStageProps) {
   const data: ChainPuzzleData | null = puzzle.type === "chain" ? puzzle : null;
   const [taps, setTaps] = useStageState<ChainTap[]>(stateKey, "chainTaps2", () => []);
   const [ended, setEnded] = useStageState<ChainBreak | null>(stateKey, "chainEnded", () => null);
-  const [clock, setClock] = useState(() => Date.now() - phaseStartedAt);
+  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms, following the cycle` : null);
+  const calibrated = data?.chainClockRev === 1;
+  // A foreground clock correction must never rewind the drain or reorder a restored log (including spare taps).
+  const latest = useRef(taps.at(-1)?.t ?? 0);
+  const elapsed = useCallback(() => {
+    if (!calibrated) return Date.now() - phaseStartedAt;
+    latest.current = Math.max(latest.current, Math.round(roundNow() - phaseStartedAt));
+    return latest.current;
+  }, [calibrated, phaseStartedAt, roundNow]);
+  const [clock, setClock] = useState(elapsed);
   const [pulse, setPulse] = useState<number | null>(null);
   const [faster, setFaster] = useState(false);
   const [reverseFlash, setReverseFlash] = useState(false);
@@ -467,12 +479,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     if (!replay || ended || locked) return;
     let frame = 0;
     const loop = () => {
-      const t = Date.now() - phaseStartedAt;
+      const t = elapsed();
       setClock(t);
       if (replay.lastT !== null) {
         const windowMs = chainWindowMs(replay.links + 1, data ?? undefined);
         const left = windowMs - (t - replay.lastT);
-        if (left <= 0) {
+        if (calibrated ? left < 0 : left <= 0) {
           finish("momentum", taps);
           return;
         }
@@ -486,7 +498,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [replay?.lastT, replay?.links, ended, locked, phaseStartedAt, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [replay?.lastT, replay?.links, ended, locked, calibrated, elapsed, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stage 12 F2: the tally of links on a run that made some and didn't finish. Joe's rule (5 Dec 2026): a full chain
   // keeps its own shine, untouched; a break plays its own moment (the strip, the shake, the tone) first, the tally after.
@@ -550,8 +562,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
   };
 
   const tap = (nodeId: number, charm?: Element | null) => {
-    if (over) return;
-    const t = Math.max(0, Math.round(Date.now() - phaseStartedAt));
+    if (over || submitted.current) return;
+    const t = Math.max(0, Math.round(elapsed()));
+    if (calibrated && t > chainTimeLimitMs(data)) return;
     const next = { node: nodeId, t };
     const verdict = chainTapVerdict(data, replay, next);
     const nextTaps = [...taps, next];
@@ -683,7 +696,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
                 height: box,
                 left: `calc(${node.x}% - ${box / 2}px)`,
                 top: `calc(${node.y}% - ${box / 2}px)`,
-                transition: "left 150ms ease-out, top 150ms ease-out, transform 150ms ease-out, opacity 150ms",
+                transition: calibrated ? "transform 150ms ease-out, opacity 150ms" : "left 150ms ease-out, top 150ms ease-out, transform 150ms ease-out, opacity 150ms",
               }}
             >
               {ringed && <MomentumRing left={left} size={box} warn={left * windowMs <= CHAIN_WARN_MS} />}

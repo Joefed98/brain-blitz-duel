@@ -1,3 +1,4 @@
+import { useGameKeys } from "@/lib/desktop";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -84,7 +85,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 preloadSpeedArt(speedArtFor("pull"));
 
 /** clayRev 13's line under the clay count (Joe's gallery #718 round 4): what the level throws. */
-const CLAY_LEVEL_LINE: Record<string, string> = { easy: "Singles", normal: "Pairs", hard: "Pairs and birds", expert: "Crossing pairs, birds, gold" };
+const CLAY_LEVEL_LINE: Record<string, string> = { easy: "Singles then pairs", normal: "Singles then pairs", hard: "Pairs and birds", expert: "Triples and birds" };
 
 const GAME_ROOT_STYLE = { ...NO_SCROLL_STYLE, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" } as const;
 
@@ -507,17 +508,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   }, [seed, data, game]);
 
   useEffect(() => registerFxPreview("clayshoot", () => fireClayFinale(board.current)), []);
-  // clayRev 13 on a computer: R reloads (the swipe down on the gun on a phone).
-  useEffect(() => {
-    if (!barrel) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "r" && event.key !== "R") return;
-      if (locked || submitted.current || game.isOver(state.current)) return;
+  // Use the same typing, demo and held-key guards as the other desktop actions.
+  useGameKeys((kind, key, event) => {
+    if (key !== "r") return false;
+    if (kind === "down" && !event.repeat && !locked && !submitted.current && !game.isOver(state.current)) {
       pending.current.push({ t: 0, k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0, d: 0 });
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [barrel, locked, game]);
+    }
+    return true;
+  }, barrel);
   // Stage 12 F2: every run ends on its sky of shots: a gold shard where each clay was hit, a hollow ring where one got
   // away, counted, with Double stamped when a double was shot.
   // Joe's rule (5 Dec 2026): a run strong enough for Pull!'s own final burst (120+) keeps it untouched.
@@ -634,8 +632,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         <FinishTally
           tone="speed"
           picture={<ShotSky state={state.current} />}
-          head={`${hud.hits} ${hud.hits === 1 ? "clay" : "clays"}`}
-          sub={`of ${clayTotal}`}
+          head={hud.hits ? `${hud.hits} ${hud.hits === 1 ? "clay" : "clays"}` : "No clays hit"}
+          sub={hud.hits ? `of ${clayTotal}` : `0 of ${clayTotal}`}
           moment={hud.doubles > 0 ? perfectMomentName("clayshoot") : null}
         />
       ) : null}
@@ -689,7 +687,9 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "clayshoot") return null;
   const result = replayClayRun(puzzle.seed, myAnswer ?? "", puzzle.clayRev, puzzle.pullLevel);
-  const groupCount = puzzle.pullLevel?.groups.length ?? CLAY_DOUBLES;
+  const groups = puzzle.pullLevel?.groups;
+  const groupCount = groups?.length ?? CLAY_DOUBLES;
+  const groupLabel = groups?.includes(3) ? (groups.includes(2) ? "Groups" : "Triples") : "Doubles";
   // The Speed overhaul (Joe, 15 Nov 2026; display only): every clay in launch order (orange or gold filled when
   // hit, hollow when it got away), then the figures that explain the score.
   const s = result.state;
@@ -699,15 +699,15 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
     <div className="flex w-full flex-col items-center gap-3">
       <RevealPanel title="Every clay" testId="clayshoot">
         <RevealPips testId="clayshoot" label={`${result.hits} of ${result.total} clays hit`} pips={pips} groups={groupCount} />
-        <RevealCaption>Filled: hit · hollow: got away · the last 14 fly in pairs</RevealCaption>
+        <RevealCaption>{result.hits} of {result.total} hit · Filled for hits, hollow for misses</RevealCaption>
       </RevealPanel>
       <RevealNumbers
         testId="clayshoot"
         items={[
           // Only what the stored breakdown above doesn't already say.
-          s.dp ? { id: "streak", label: "Best streak", value: s.dp.best, tone: "gold" as const } : null,
-          doubles !== null ? { id: "doubles", label: "Doubles", value: `${doubles}/${groupCount}` } : null,
-          { id: "birds", label: "Birds hit", value: result.birdHits, ...(result.birdHits ? { tone: "warn" as const } : { tone: "good" as const }) },
+          s.dp ? { id: "streak", label: "Best streak", value: s.dp.best, ...(s.dp.best > 0 ? { tone: "gold" as const } : {}) } : null,
+          doubles !== null ? { id: "doubles", label: groupLabel, value: `${doubles}/${groupCount}` } : null,
+          { id: "birds", label: "Birds hit", value: result.birdHits, ...(result.birdHits ? { tone: "warn" as const } : result.hits ? { tone: "good" as const } : {}) },
         ]}
       />
     </div>
