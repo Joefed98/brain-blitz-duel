@@ -331,7 +331,12 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
     label(ctx, "DOCKED", mx, 124, "#ffd45a", "center", 14);
     if (s.fastPar !== undefined) {
       const pending = crossFastAward(s.fastPool ?? 0, elapsed, s.fastPar);
-      label(ctx, win ? `FAST +${s.fast}` : `${pending} PENDING`, mx, 144, "#7cf4ff", "center");
+      // The estimate can fall as the clock runs past par. Only dock five banks it.
+      ctx.save();
+      ctx.translate(mx, 144);
+      if (!win) ctx.scale(0.8, 1);
+      label(ctx, win ? `FAST +${s.fast}` : `FAST EST. ${pending}`, 0, 0, "#7cf4ff", "center");
+      ctx.restore();
     } else if (s.lastFast) label(ctx, `FAST +${s.lastFast}`, mx, 144, "#7cf4ff", "center");
   };
   if (docked && !ended) dockLabel();
