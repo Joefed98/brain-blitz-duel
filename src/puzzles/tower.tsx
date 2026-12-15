@@ -425,7 +425,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
         />
       </div>
 
-      <div data-game-controls="actions" className="tower-actions flex shrink-0 gap-2 px-3">
+      <div data-game-controls="actions" className="tower-actions flex shrink-0 gap-3 px-3">
         <button
           type="button"
           disabled={locked || !moves.length}

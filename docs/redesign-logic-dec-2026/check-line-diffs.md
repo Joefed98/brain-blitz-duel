@@ -180,11 +180,12 @@ The same change in each: `pinPreKiller(true)` (from `src/lib/duel/killerSudoku`)
 |---|---|---|
 | depth-topup-check | "sudoku (fresh seeds): near-perfect median 150–165 (148)" | around its sudoku deals |
 | standard-logic-check | 3 sudoku lines, e.g. "half done with a wrong digit left: got 58, want 60" | beside section 3's flood pin |
-| logic-1-levels-check | the Box Six section | as Hanoi's in section 2 |
+| logic-1-levels-check | the Box Six section (it stops with a TypeError at line 370: the classic pad's keys aren't on a Killer board) | as Hanoi's in section 2 |
 | logic-overhaul-1-check | 2 of 238, e.g. "completing row 1 plays sudoku.line" | around its sudoku deals |
 | logic-demos-check | "sudoku: the puzzle is exactly today's intro example deal" | as Flood's pin in section 3 |
 | presentation-geometry-check | line 136 expects `.sudoku-grid` | wrap the sudoku loop at ~line 128 |
 | puzzle-input-tuning-check | line 123, the same cause | the same |
+| logic-1-steps-check | 3 sudoku lines, e.g. "Hard (180.5) is at least 5 below Normal (177.6) for the great bot": its bots play the classic board; the Killer levels' step-up is measured by the person-style solver in killer-sudoku-check | around its sudoku bands |
 | celebrations-check | "off, reveal150: the screen's markup differs from today's" | `scripts/theme-screens.ts:33`: `withSeededRandom(41, () => generatePuzzle("sudoku", {}, { pins: ["preKiller"] }))` (keeps celebrations-off.json and the theme / no-wrap screens; the alternative is re-recording them) |
 
 ## 5. deal-identity-check (all four new stamps)
@@ -221,3 +222,9 @@ Its fixture (recorded on main) holds the live deals of Regions, Hanoi, Colour Fl
   `data-mf-world` attribute instead of the fixed aspect.
 - **presentation-geometry-check**: the Reveal / Flag toggle row is pinned at 52 px; the mockup's big toggle is 60 px.
   Proposed: the minesweeper row 52 → 60 (16 in a room), with the matching bottom.css rule.
+
+## 8. Fixtures that need re-recording (Joe's yes)
+
+- **celebrations-off.json** (celebrations-check, "off, standings" and "off, final2"): the only difference is the Box Six
+  tile's content hash in the icon's URL (`/tiles/sudoku.webp?v=…`), because the tile is now drawn as Killer Sudoku. The
+  same kind of re-record was done for earlier tile re-exports. "off, reveal150" is section 4's pin.

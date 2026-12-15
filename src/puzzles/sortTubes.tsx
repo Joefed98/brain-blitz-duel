@@ -583,7 +583,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
       </div>
 
       {/* Taller than before and raised off the bottom edge (14 Oct 2026), so neither is cut off. */}
-      <div data-game-controls="actions" className="tubes-actions flex shrink-0 gap-2 px-3">
+      <div data-game-controls="actions" className="tubes-actions flex shrink-0 gap-3 px-3">
         <button type="button" disabled={locked || replay.depth === 0} onClick={undo} className="tubes-action press">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 14 4 9l5-5" />

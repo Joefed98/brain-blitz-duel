@@ -27,7 +27,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   iceslide: { name: "Skid", category: "pattern", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The shortest route", goal: "Slide the ball to the gold exit." },
   push: { name: "Heave", category: "pattern", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The minimum solution", goal: "Push every crate onto a marked square." },
   laser: { name: "Lightbender", category: "pattern", timeLimitMs: 60000, revealMs: 8000, revealHeading: "The mirror placement", goal: "Light all six gems with one beam." },
-  tower: { name: "Hanoi", category: "logic", timeLimitMs: 90000, revealMs: 5000, revealHeading: "Your tower", goal: "Move the whole tower onto the gold post." },
+  tower: { name: "Hanoi", category: "logic", timeLimitMs: 90000, revealMs: 5000, revealHeading: "Your tower", goal: "Move every ring onto the gold post." },
   maze: { name: "Labyrinth", category: "attention", timeLimitMs: 60000, revealMs: 5000, revealHeading: "The route", goal: "Draw a path from the start to the exit." },
   tubes: { name: "Polypotions", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "Your flasks", goal: "Sort the potions so each flask is one colour." },
   safe: { name: "Safe Cracker", category: "logic", timeLimitMs: 75000, revealMs: 8000, revealHeading: "The combination", goal: "Find the four-digit code that fits every clue." },
