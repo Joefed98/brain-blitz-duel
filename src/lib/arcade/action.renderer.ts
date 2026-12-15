@@ -158,12 +158,9 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
   actionFoot(ctx, W, H, (c) => c.drawImage(cave, 0, 0, W, end));
   art.roof4.hero(p, t, scene, {
     draw: (c, q, size, rot) => {
-      c.save();
-      c.beginPath();
-      c.rect(q.x - size * 0.31, q.y - size, size * 0.62, size);
-      c.clip();
+      // The lit brush rotates the complete figure about its soles. An
+      // upright screen-space crop here cuts through the leaning helmet.
       art.captainBackLit(c, q.x, q.y, size, t * 14, { t, rot: -rot });
-      c.restore();
     },
   });
   if (c.hit >= 0 && s.tick - c.gates[c.hit]!.at < 18) {
@@ -174,12 +171,13 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
   const landing = c.gates.find((g) => g.at >= c.lastLanding && g.at - c.lastLanding <= 9);
   if (!reducedMotion() && !s.flipT && c.lastLanding > 0) {
     const perfect = landing && landing.open === s.side;
+    // Keep the 18 px rise between WALL and FLOW, clear of the route and helmet.
     if (perfect || s.side)
       art.pop(
         ctx,
         perfect ? "PERFECT" : "WALL RUN",
         W / 2,
-        H * 0.52,
+        38,
         (s.tick - c.lastLanding) / 28,
         { size: 16 },
       );

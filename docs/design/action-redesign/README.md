@@ -1,3 +1,9 @@
+# Action review · Roofbound follow-up
+
+[Crossing review and bounds](roofbound-crossings.md) · [Before and after](crossings.webp) · [Both viewports](roof-route.webp) · [Uninterrupted recording](roof-route.mp4)
+
+The corrected full-width compositions remain in production. The uniform-fit study below is archived. The following Round 4 comparisons and measurements predate the Roofbound crop and feedback fix.
+
 # Action review · Round 4
 
 The references are the approved upgrades on gallery commit a62526873. Captures use headless Chromium through a local shim for /usr/bin/chromium.
@@ -33,15 +39,7 @@ The captures use the browser's measured content area with a 52 px header and 16 
 
 ## Roofbound route
 
-[Four consecutive gates, before input, during the transfer and after landing](roof-route.webp). These are frames from one continuous revision 15 Normal run on seed 8. The view rolls to put the runner's surface underfoot. Names in the table refer to the fixed course. The mint chevrons sit on the open face in the camera's current orientation. All three other faces carry the actual gate's spikes or lava. The first column shows each route 36 ticks before the gate, 13 ticks before input. Each transfer lands four ticks before contact. No saves were used.
-
-| Gate ticks | Open | Blocked | Approach on screen | Input tick | Landed |
-|---|---|---|---|---|---|
-| 100–112 | Left | Floor, right, ceiling | Left | 77 · swipe left | 96 |
-| 161–173 | Right | Floor, ceiling, left | Above | 138 · tap | 157 |
-| 222–234 | Ceiling | Floor, right, left | Right | 199 · swipe right | 218 |
-| 283–295 | Floor | Right, ceiling, left | Above | 260 · tap | 279 |
-
+[Updated consecutive gates, exact input and touchdown ticks, and the new contact probe](roofbound-crossings.md)
 
 ## Ordinary play and feedback
 

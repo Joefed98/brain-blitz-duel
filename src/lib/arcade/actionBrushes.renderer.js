@@ -524,9 +524,10 @@ const AR = {};
     line(ctx, pts, w * 0.16, "rgba(150,170,230,.45)");
     ctx.restore();
   }
+  const bootWidth = 0.128;
   function boot(ctx, kx, ky, fx, fy, back) {
     const bx = kx + (fx - kx) * 0.45, by = ky + (fy - ky) * 0.45;
-    line(ctx, [bx, by, fx, fy], 0.128, INK);
+    line(ctx, [bx, by, fx, fy], bootWidth, INK);
     line(ctx, [bx, by, fx, fy], 0.104, lin(ctx, fx - 0.06, by, fx + 0.06, fy, back ? GOLD.map(([o, c], i) => [o, i === 0 ? "#D8BF86" : c]) : GOLD));
     // the band round the boot top and a sole
     const mx = bx + (fx - bx) * 0.3, my = by + (fy - by) * 0.3;
@@ -555,7 +556,8 @@ const AR = {};
     // legs
     for (const side of [-1, 1]) {
       const lift = Math.max(0, side * s);
-      const fx = side * 0.075, fy = -0.03 - lift * 0.12, kx = side * 0.08, ky = -0.25 - lift * 0.05;
+      // The rounded stroke ends half a boot width below its centre.
+      const fx = side * 0.075, fy = -bootWidth / 2 - lift * 0.12, kx = side * 0.08, ky = -0.25 - lift * 0.05;
       limb(ctx, [side * 0.06, -0.47, kx, ky, fx, fy], 0.088, lift > 0.3);
       boot(ctx, kx, ky, fx, fy, lift > 0.3);
     }
