@@ -25,6 +25,7 @@ import {
   PlaneGeometry,
   Quaternion,
   RingGeometry,
+  ShadowMaterial,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -57,6 +58,12 @@ import {
 /** The ball colours, in ball order: the same list as topsyBoard.tsx TOPSY_COLOURS (topsy-3d-check proves it). */
 export const TOPSY_3D_COLOURS = ["#F5C542", "#2FD4C4", "#A97BFF", "#FF5FA2", "#4F8BFF", "#FF8A3D", "#8BE04A", "#E8ECF2"] as const;
 const LOSS_RED = "#FF4D5E";
+/** The face's shade (unlit: the painted squares exactly the gallery's dark navy, not washed grey by the lights). */
+const FACE_SHADE = "#ffffff";
+/** The blocks' grey under the lights (the gallery's #c3c8d3 → #8d94a3 tops). */
+const BLOCK_GREY = "#868d9b";
+/** How far the loss dims the board (the gallery's veil, 0.32 of near black). */
+const LOSS_DIM = 0.32;
 
 function canvas(w: number, h = w): { c: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null {
   if (typeof document === "undefined") return null;
@@ -121,6 +128,22 @@ function faceTexture(): CanvasTexture | null {
   return texture(c);
 }
 
+/** The slab's sides (the gallery's front face: lit steel at the top edge, darkening to near black at its foot). */
+function sideTexture(): CanvasTexture | null {
+  const k = canvas(16, 128);
+  if (!k) return null;
+  const { c, ctx } = k;
+  const g = ctx.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, "#3a4566");
+  g.addColorStop(0.4, "#252d46");
+  g.addColorStop(1, "#0d111d");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 16, 128);
+  ctx.fillStyle = "rgba(255,255,255,0.18)";
+  ctx.fillRect(0, 0, 16, 3);
+  return texture(c);
+}
+
 function markPath(ctx: CanvasRenderingContext2D, index: number, x: number, y: number, size: number): void {
   const p = new Path2D(TOPSY_MARK_PATHS[index % TOPSY_MARK_PATHS.length]!);
   ctx.save();
@@ -145,16 +168,21 @@ function holeTexture(index: number): CanvasTexture | null {
   ctx.beginPath();
   ctx.arc(64, 64, 50, 0, Math.PI * 2);
   ctx.fill();
+  // The gallery's dashed ring in the ball's colour, glowing (drawn twice: the soft glow, then the crisp dashes).
   ctx.strokeStyle = col;
-  ctx.lineWidth = 7;
   ctx.setLineDash([17, 9]);
+  ctx.shadowColor = col;
+  ctx.shadowBlur = 10;
+  ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.arc(64, 64, 55, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.stroke();
   ctx.setLineDash([]);
-  ctx.globalAlpha = 0.6;
+  ctx.globalAlpha = 0.55;
   ctx.fillStyle = col;
-  markPath(ctx, index, 64, 64, 54);
+  markPath(ctx, index, 64, 64, 36);
   return texture(c);
 }
 
@@ -225,6 +253,9 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
   private built: { key: number; S: number; board: unknown } | null = null;
   private balls: BallParts[] = [];
   private flares: Mesh[] = [];
+  /** The face and blocks, dimmed by the loss (their base colours kept in `dimBase`). */
+  private dimmed: Mesh[] = [];
+  private dimBase = new Map<Mesh, Color>();
   private owned: Material[] = [];
   private disposeLights: () => void;
 
@@ -246,6 +277,8 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
     this.board.clear();
     this.balls = [];
     this.flares = [];
+    this.dimmed = [];
+    this.dimBase.clear();
   }
 
   private own<T extends Material>(m: T): T {
@@ -263,17 +296,29 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
     const thick = cell * TOPSY_SLAB_THICK;
 
     // The slab: its sides (the frame's steel), its face (the squares), and a soft shadow on the page under it.
-    const sides = new Mesh(new BoxGeometry(S, thick, S), this.own(new MeshStandardMaterial({ color: new Color("#28304a"), roughness: 0.45, metalness: 0.35 })));
+    // The front and sides carry the gallery's front face (sideTexture); top and bottom the frame's steel.
+    const steel = this.own(new MeshStandardMaterial({ color: new Color("#28304a"), roughness: 0.45, metalness: 0.35 }));
+    const skirt = this.own(new MeshStandardMaterial({ map: sideTexture(), roughness: 0.5, metalness: 0.2 }));
+    const sides = new Mesh(new BoxGeometry(S, thick, S), [skirt, skirt, steel, steel, skirt, skirt]);
     sides.position.y = -thick / 2 - 0.2;
     sides.receiveShadow = true;
     this.board.add(sides);
-    const face = new Mesh(new PlaneGeometry(S, S), this.own(new MeshStandardMaterial({ map: faceTexture(), roughness: 0.62, metalness: 0.05 })));
+    // The face as the gallery draws it: dark squares on the darker well, in their own painted light (so the key light
+    // doesn't wash the squares grey).
+    const face = new Mesh(new PlaneGeometry(S, S), this.own(new MeshBasicMaterial({ map: faceTexture(), color: new Color(FACE_SHADE), toneMapped: false })));
     face.rotation.x = -Math.PI / 2;
-    face.receiveShadow = true;
     this.board.add(face);
+    // The face is drawn in its own (painted) light, so the key light's shadows fall on a catcher just over it.
+    const catcher = new Mesh(new PlaneGeometry(S, S), this.own(new ShadowMaterial({ opacity: 0.45 })));
+    catcher.rotation.x = -Math.PI / 2;
+    catcher.position.y = 0.1;
+    catcher.receiveShadow = true;
+    this.board.add(catcher);
+    this.dimmed = [face];
     const under = new Mesh(new PlaneGeometry(S * 1.12, S * 1.12), this.own(new MeshBasicMaterial({ map: blobTexture(0.6), transparent: true, depthWrite: false })));
     under.rotation.x = -Math.PI / 2;
-    under.position.y = -thick - 6;
+    // The page's shadow peeks out under the near edge, as the gallery's floor shadow.
+    under.position.set(0, -thick - 6, S * 0.06);
     this.board.add(under);
 
     // Holes: flat on the face, the flare ring over each (lit on the win).
@@ -295,7 +340,8 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
     // Blocks: today's mid-grey blocks, raised, lit from above.
     if (frame.board.walls.length) {
       const geo = new RoundedBoxGeometry(cell - 3, cell * TOPSY_BLOCK_H, cell - 3, 2, cell * 0.12);
-      const blocks = new InstancedMesh(geo, this.own(new MeshStandardMaterial({ color: new Color("#9fa6b4"), roughness: 0.45, metalness: 0.08 })), frame.board.walls.length);
+      // The gallery's grey: a lit top (#c3c8d3 → #8d94a3) over darker sides, so the blocks read raised, not white.
+      const blocks = new InstancedMesh(geo, this.own(new MeshStandardMaterial({ color: new Color(BLOCK_GREY), roughness: 0.5, metalness: 0.08 })), frame.board.walls.length);
       frame.board.walls.forEach((square, i) => {
         const [x, z] = g.centre(square);
         dummy.position.set(x, (cell * TOPSY_BLOCK_H) / 2, z);
@@ -305,6 +351,7 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
       blocks.castShadow = true;
       blocks.receiveShadow = true;
       this.board.add(blocks);
+      this.dimmed.push(blocks);
     }
 
     // Balls: a glossy sphere (its band turns as it rolls), its mark facing the camera, its shadow, its loss ring.
@@ -324,9 +371,13 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
       const shadow = new Mesh(new PlaneGeometry(r * 2.6, r * 2.6), this.own(new MeshBasicMaterial({ map: blobTexture(0.55), transparent: true, depthWrite: false })));
       shadow.rotation.x = -Math.PI / 2;
       shadow.position.set(r * 0.25, 0.4, r * 0.25);
-      const loss = new Mesh(new RingGeometry(r * 1.12, r * 1.34, 40), this.own(new MeshBasicMaterial({ color: new Color(LOSS_RED), transparent: true, opacity: 0, depthWrite: false, side: DoubleSide })));
+      // The loss ring (the gallery's red halo round the square): a crisp ring with a soft glow round it.
+      const loss = new Mesh(new RingGeometry(r * 1.16, r * 1.42, 40), this.own(new MeshBasicMaterial({ color: new Color(LOSS_RED), transparent: true, opacity: 0, depthWrite: false, side: DoubleSide })));
       loss.rotation.x = -Math.PI / 2;
       loss.position.y = 0.7;
+      const glow = new Mesh(new RingGeometry(r * 0.95, r * 1.7, 40), this.own(new MeshBasicMaterial({ color: new Color(LOSS_RED), transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, side: DoubleSide })));
+      glow.position.z = -0.2;
+      loss.add(glow);
       root.add(shadow, loss, spin, mark);
       this.board.add(root);
       this.balls.push({ root, spin, mark, shadow, loss, base: spin.quaternion.clone(), rollStart: -1 });
@@ -376,8 +427,18 @@ class TopsyView implements ThreeView<Topsy3dFrame> {
       b.mark.position.y += b.spin.position.y;
       const out = frame.balls[i] !== TOPSY_HOME;
       (b.loss.material as MeshBasicMaterial).opacity = out ? fin.loss : 0;
+      const halo = b.loss.children[0] as Mesh | undefined;
+      if (halo) (halo.material as MeshBasicMaterial).opacity = out ? 0.4 * fin.loss : 0;
       b.loss.scale.setScalar(out ? 0.8 + 0.2 * fin.loss : 1);
     });
+    // The loss dims the board (face and blocks) under the red rings, as the gallery's veil.
+    for (const m of this.dimmed) {
+      const mat = m.material as MeshStandardMaterial;
+      if (!mat.color) continue;
+      let base = this.dimBase.get(m);
+      if (!base) this.dimBase.set(m, (base = mat.color.clone()));
+      mat.color.copy(base).multiplyScalar(1 - LOSS_DIM * fin.loss);
+    }
     this.flares.forEach((f, i) => {
       const home = frame.balls[i] === TOPSY_HOME;
       (f.material as MeshBasicMaterial).opacity = home ? fin.win : 0;

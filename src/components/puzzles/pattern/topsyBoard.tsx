@@ -224,7 +224,8 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
   const rollMs = useRollDurations(board, state.balls);
   const metrics = useGridMetrics(gridRef, TOPSY_SIZE, TOPSY_SIZE);
   const walls = useMemo(() => new Set(board.walls), [board.walls]);
-  const ballSize = metrics ? Math.max(6, Math.min(metrics.cellW, metrics.cellH) * 0.8) : 0;
+  // The gallery's ball (round 3): 72 % of a square across (r = 0.36 of a square).
+  const ballSize = metrics ? Math.max(6, Math.min(metrics.cellW, metrics.cellH) * TOPSY_BALL_SHARE) : 0;
 
   // A ball arriving home (live board only): it drops into its cup as its roll ends. A board that mounts with balls
   // already home (a reload, the next board, a still board) plays nothing.
@@ -251,6 +252,7 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
       className={`gravity-board grav-tray topsy-tray relative shrink-0${cleared ? " is-solving" : ""}`}
       data-topsy-board=""
       data-topsy-finale={finale && live ? "" : undefined}
+      data-topsy-loss={missed && live ? "" : undefined}
       style={{
         width: size ?? "100%",
         height: size ?? "auto",
@@ -264,8 +266,12 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
       <div className="topsy-measure" data-topsy-measure="" aria-hidden="true">
         <div ref={gridRef} className="topsy-grid grid h-full w-full" style={gridStyle} />
       </div>
+      {/* The slab (the gallery's round 3): the live board leans back on its front edge (topsy.css `[data-topsy-slab]`);
+          still boards (intro, reveal) lie flat. Only the art leans: the measure box above never moves. */}
+      <div className="topsy-slab" data-topsy-slab={live ? "lean" : undefined}>
       <div className="topsy-flip" data-topsy-flip="">
         <div className="topsy-tilt" data-topsy-tilt="">
+          {live ? <span className="topsy-front" aria-hidden="true" /> : null}
           <div className="grav-well">
             <div className="puzzle-board grav-grid topsy-grid grid h-full w-full" style={gridStyle}>
               {Array.from({ length: TOPSY_SIZE * TOPSY_SIZE }, (_, cell) => {
@@ -318,6 +324,8 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
                         ["--ball" as string]: TOPSY_COLOURS[index],
                         ["--order" as string]: index,
                         ["--roll-ms" as string]: `${rollMs[index]}ms`,
+                        // Where the ball's white band sits (the gallery's turning band, each ball its own phase).
+                        ["--band" as string]: `${TOPSY_BAND_AT[index % TOPSY_BAND_AT.length]}%`,
                       }}
                     >
                       <BallMark index={index} />
@@ -327,6 +335,7 @@ export function TopsyBoardView({ board, state, size, live = false, cleared = fal
               : null}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -434,6 +443,29 @@ export function topsyBoardSize(width: number, height: number, level: string, scr
   return Math.max(0, Math.floor(Math.min(want, height)));
 }
 
+/** Each ball's band across its face (%, display only: the gallery's per-ball band phase). */
+const TOPSY_BAND_AT = [50, 34, 64, 42, 58, 30, 70, 46] as const;
+
+/** A ball's size as a share of a square (the gallery's round 3: r = 0.36 of a square, lifted toward the eye on its
+    leaned slab, so it is drawn about 0.78 of a square across). */
+export const TOPSY_BALL_SHARE = 0.78;
+
+/**
+ * The live 2D board's slab (the gallery's round 3, topsy.js): it leans back TOPSY_SLAB_REST_DEG on its front edge
+ * under a 1000 px perspective seen from 20 % down the board, its near edge the board's full width, a 14 px front face
+ * hanging under it and a soft shadow on the page. Display only (topsy.css `[data-topsy-slab="lean"]`).
+ */
+export const TOPSY_SLAB_REST_DEG = 20;
+export const TOPSY_SLAB_PERSP_PX = 1000;
+export const TOPSY_SLAB_ORIGIN_Y = 0.2;
+export const TOPSY_SLAB_SKIRT_PX = 14;
+
+/** How far down the leaned slab's far edge is drawn on a board of `side` px (the gallery's `farEdge`). */
+export function topsySlabTop(side: number): number {
+  const a = (TOPSY_SLAB_REST_DEG * Math.PI) / 180, oy = side * TOPSY_SLAB_ORIGIN_Y;
+  return oy + ((side - side * Math.cos(a) - oy) * TOPSY_SLAB_PERSP_PX) / (TOPSY_SLAB_PERSP_PX + side * Math.sin(a));
+}
+
 /** Two ball lists that put every ball on the same square. */
 function sameBalls(a: readonly number[], b: readonly number[]): boolean {
   return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -532,7 +564,11 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     frame3d.current = { ...frame3d.current, finish: { kind, startMs: now, reduced: isReduced }, busyUntil: Math.max(frame3d.current.busyUntil, now + ms) };
     three.kick();
   };
-  const finishWin = () => gameFx("win", headRef.current, { silent: true });
+  const finishWin = () => {
+    gameFx("win", headRef.current, { silent: true });
+    // Every hole with its ball home flares in the ball's colour and stays lit (topsy.css `[data-topsy-flare]`).
+    boardSpaceRef.current?.querySelector("[data-topsy-board]")?.setAttribute("data-topsy-flare", "");
+  };
   const finishLoss = () => {
     stopTopsyRumble();
     for (const t of soundTimers.current) clearTimeout(t);
@@ -678,6 +714,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     ? topsyBoardSize(boardSpace.width, boardSpace.height - TOPSY_HEAD_PX, level, typeof document !== "undefined" ? document.documentElement.clientWidth : 0)
     : 0;
 
+  const slabTop = topsySlabTop(boardSize);
+
   return (
     <div data-stage-column="2" data-polish="gravity" data-topsy="" className="flex min-h-0 flex-1 flex-col gap-2">
       <div
@@ -702,7 +740,15 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             className="topsy-board-box"
             data-topsy-box=""
             data-topsy-3d={three.shown ? "" : undefined}
-            style={{ width: boardSize, height: three.shown ? topsyFit(boardSize).height : boardSize, ["--topsy-3d-h" as string]: `${three.canvas ? topsyFit(boardSize).height : 0}px` }}
+            data-topsy-lean={three.shown ? undefined : ""}
+            style={{
+              width: boardSize,
+              // The 2D slab is drawn shorter than its square (leaned back), so the box is only its seen height and the
+              // ring row and the controls sit by it, as the gallery's; the 3D view's box is its own fit.
+              height: three.shown ? topsyFit(boardSize).height : Math.round(boardSize - slabTop + TOPSY_SLAB_SKIRT_PX),
+              ["--topsy-3d-h" as string]: `${three.canvas ? topsyFit(boardSize).height : 0}px`,
+              ["--topsy-slab-top" as string]: `${slabTop}px`,
+            }}
           >
             <TopsyBoardView
               key={shown}
@@ -714,6 +760,14 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
               missed={lossShown}
               size={boardSize}
             />
+            {/* The first board's one-time swipe hint (the gallery's Easy): a finger trail across the board until the first tilt. */}
+            {level === "easy" && shown === 0 && replay.tilts === 0 && !three.shown ? (
+              <svg className="topsy-swipe-hint" data-topsy-swipe-hint="" viewBox="0 0 120 44" aria-hidden="true">
+                <path d="M 10 30 Q 60 8 104 22" fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" />
+                <path d="M 96 14 L 108 23 L 95 30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="10" cy="30" r="8" fill="currentColor" opacity="0.5" />
+              </svg>
+            ) : null}
             {/* The 3D board (topsyThree.tsx): a transparent canvas over the board's box, taking no touches. */}
             {three.canvas ? <canvas ref={three.canvas} className="topsy-3d-canvas" data-topsy-3d-canvas="" aria-hidden="true" /> : null}
           </div>
@@ -753,6 +807,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             variant="outline"
             disabled={blocked || tiltsHere === 0}
             onClick={undo}
+            data-topsy-dock="undo"
             className="h-11 min-w-11 rounded-xl px-4 font-mono text-xs uppercase tracking-widest text-muted-foreground"
           >
             Undo
@@ -762,11 +817,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             variant="outline"
             disabled={blocked || tiltsHere === 0}
             onClick={reset}
+            data-topsy-dock="reset"
             className="h-11 min-w-11 rounded-xl px-4 font-mono text-xs uppercase tracking-widest text-muted-foreground"
           >
             Reset
           </Button>
         </div>
+        <p className="topsy-hint" data-topsy-hint="">Swipe the board to tip it, or use the arrows</p>
       </div>
     </div>
   );

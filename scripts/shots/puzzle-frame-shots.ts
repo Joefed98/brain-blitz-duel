@@ -23,6 +23,7 @@
  *   --finish-at=<ms> takes the win and loss frames this long after the finish starts (instead of 520 and 900 ms);
  *   --mid            also draws a Normal frame mid-play where the game has a MID_PLAY entry (Lightbender: the first two
  *                    pieces of the stored solution placed and one shot fired), at both sizes.
+ *   --mid-tilt       each level frame is taken mid-tilt, 160 ms into the deal's first stored route tilt (Topsy-Turvy).
  */
 import { existsSync, mkdirSync } from "node:fs";
 import type { Browser, Page } from "playwright";
@@ -51,6 +52,8 @@ const NORMAL_MID = NORMAL_ONLY || MID || args.includes("--normal");
 const GAMES = named.length ? named : ["wordsearch", "numpyramid", "numhunt", "maze", "flow", "sudoku"];
 /** `--finishes`: only the win and loss frames (a busy machine's retry). */
 const LEVELS: readonly string[] = args.includes("--finishes") ? [] : (opt("levels")?.split(",") ?? ["easy", "expert"]);
+/** `--mid-tilt`: each level frame is taken mid-tilt, 160 ms after the deal's first stored route tilt is pressed (Topsy-Turvy). */
+const MID_TILT = args.includes("--mid-tilt");
 const SIZES: [number, number][] = [
   [375, 667],
   [390, 844],
@@ -281,8 +284,14 @@ for (const game of GAMES) {
   for (const level of FINISHES_ONLY ? [] : LEVELS) {
     for (const [w, h] of SIZES) {
       try {
-        const { page, close } = await open(game, level, w, h);
+        const { page, close, route } = await open(game, level, w, h);
         await page.screenshot({ path: `${OUT}/${game}-${level}-${w}x${h}-${TAG}.png` });
+        if (MID_TILT && route) {
+          const name: Record<string, string> = { U: "Up", D: "Down", L: "Left", R: "Right" };
+          await page.locator(`[data-game-stage] button[aria-label="${name[route[0]!]}"]`).first().click({ timeout: 10_000 });
+          await page.waitForTimeout(160);
+          await page.screenshot({ path: `${OUT}/${game}-${level}-mid-${w}x${h}-${TAG}.png` });
+        }
         await close();
         console.log(`${game} ${level} ${w}x${h}`);
       } catch (e) {

@@ -38,7 +38,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   freecell: "8226f23e6f",
   freekick: "cda61a3971",
   golfsol: "85de19a36e",
-  gravity: "aa3f3e73c3",
+  gravity: "65a24e3cd3",
   homerun: "adf86df890",
   hotfloor: "68b6e27c83",
   hover: "7632807a40",

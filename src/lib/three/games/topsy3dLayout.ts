@@ -19,19 +19,19 @@ import type { GravityDir } from "@/lib/duel/types";
 import { cameraMatrices, project, topDownPose, type CameraMatrices, type CameraPose, type Vec3 } from "../projection";
 
 /** The camera's lean back from straight down (degrees): the gallery's slab leans back ~20° under a strong perspective. */
-export const TOPSY_LEAN_DEG = 28;
+export const TOPSY_LEAN_DEG = 20;
 /** The camera's vertical field of view (degrees). */
-export const TOPSY_FOV_DEG = 30;
+export const TOPSY_FOV_DEG = 22;
 /** How far the board tips toward a tilt (degrees), and a third of it for a tilt that moves nothing. */
-export const TOPSY_TIP_DEG = 5;
+export const TOPSY_TIP_DEG = 7;
 export const TOPSY_NUDGE_TIP_DEG = 2;
 /** The 2D board's tray inset round the grid (topsy.css `.topsy-measure` inset 1.6 %). */
 export const TOPSY_GRID_INSET = 0.016;
 /** The slab's thickness and the blocks' height, as shares of a square. */
-export const TOPSY_SLAB_THICK = 0.55;
-export const TOPSY_BLOCK_H = 0.42;
+export const TOPSY_SLAB_THICK = 1.1;
+export const TOPSY_BLOCK_H = 0.5;
 /** A ball's radius as a share of a square (the 2D ball is 80 % of a square across). */
-export const TOPSY_BALL_R = 0.4;
+export const TOPSY_BALL_R = 0.36;
 /** A ball home sinks into its hole over this long after its roll ends (ms; the 2D drop's 90 ms + the kit's land). */
 export const TOPSY_SINK_MS = 180;
 /** The finishes' lengths (ms): the win's flare and the loss's settle and red rings. */
