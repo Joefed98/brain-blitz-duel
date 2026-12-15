@@ -37,9 +37,9 @@ import { SAFE_DOOR_OPEN_DEG, SAFE_VAULT_FOV, type SafeVaultLayout, type SafeVaul
 
 /** The vault's own colours (game art, DESIGN.md section 9; never page chrome). */
 const ART = {
-  steel: "#AEB5C0", // design-lint-ignore: 3D game art (the door's steel)
-  plate: "#9AA1AD", // design-lint-ignore: 3D game art (the door's brushed plate)
-  frame: "#1A1E27", // design-lint-ignore: 3D game art (the vault's frame)
+  steel: "#B9BBBF", // design-lint-ignore: 3D game art (the door's steel)
+  plate: "#A8AAAF", // design-lint-ignore: 3D game art (the door's brushed plate)
+  frame: "#16171B", // design-lint-ignore: 3D game art (the vault's frame)
   inside: "#2A1D08", // design-lint-ignore: 3D game art (the vault's inside, warm dark)
   gold: "#E2C07A", // design-lint-ignore: 3D game art (the gold bars)
   goldGlow: "#FFD27A", // design-lint-ignore: 3D game art (the gold's own light)
@@ -53,6 +53,8 @@ const ART = {
 
 /** How far the door's steel stands proud of the frame and how thick it is (px). */
 const DOOR_T = 18;
+/** The software tier's metals, as a share of their colour (Lambert has no metal). */
+const SOFTWARE_METAL_DIM = 0.8;
 const FRAME_DROP = 4;
 /** Where the locking pins sit down the door's right edge (share of its height). */
 const PIN_AT = [0.18, 0.4, 0.62, 0.84] as const;
@@ -207,12 +209,13 @@ class SafeVault implements SafeVaultView {
     this.content.add(this.door);
     if (this.host.software) {
       // Lambert has no metal: a metal's full colour as plain diffuse reads washed out, so the software tier draws metals
-      // a third darker (the Lambert copies share each material's colour; each material is dimmed once).
+      // a little darker (the Lambert copies share each material's colour; each material is dimmed once). The mockup pass
+      // (14 Dec 2026): a fifth, not a third, so the door reads as the signed-off mockup's light brushed steel.
       this.content.traverse((o) => {
         const m = (o as Mesh).material as MeshStandardMaterial | undefined;
         if (!m || !(m as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial || m.userData["dimmed"]) return;
         m.userData["dimmed"] = 1;
-        if (m.metalness >= 0.5) m.color.multiplyScalar(0.64);
+        if (m.metalness >= 0.5) m.color.multiplyScalar(SOFTWARE_METAL_DIM);
       });
       liteMaterials(this.content);
     }

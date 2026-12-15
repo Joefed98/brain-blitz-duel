@@ -473,3 +473,26 @@
     animation: none;
   }
 }
+
+/* ------------------------------------------------------------------ the mockup pass (14 Dec 2026) */
+/* The frame's plate behind the board stays in place (the board's box for the frame) but draws nothing: the mockup's card
+   and vault stand on the category's gradient alone. */
+[data-game-region]:has([data-safe-look]) .game-tray.game-tray {
+  background: none;
+  box-shadow: none;
+}
+/* TRY: the shared gold button, its label as the mockup's (19 px, black weight, spaced capitals). */
+:is(#safe-look, [data-safe-look]) .jz-btn.sc-try {
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+/* The shared puzzle surface paints every action's own box (styles.css, !important); the gold button draws its face and
+   ledge on its pseudo-elements inside the cut, so its box stays clear and the cut corners show the gradient behind. */
+/* (logic-overhaul-1.css paints the old Try's box gold with a ledge shadow too.) */
+:is(#safe-look, [data-safe-look]) > .jz-btn.sc-try.sc-try {
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--jz-on-gold) !important;
+}

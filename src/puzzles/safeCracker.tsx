@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 
 import { useSwipe } from "@/components/puzzles/GridDrag";
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
+import { Button } from "@/design/components";
 import { DIAL_MARKS, brokenClues, clueHolds, dialsCorrect, decodeSafeTries, encodeSafeDraft, encodeSafeTries, safeShapeOf, safeSolutions } from "@/lib/duel/safe";
 import { puzzleScoreRevOf } from "@/lib/duel/puzzleScoreRev";
 import { useStageState } from "@/lib/duel/stageState";
@@ -833,15 +834,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "safe" }: P
         </div>
       </div>
 
-      <button
-        type="button"
+      {/* The mockup's TRY: the one gold button, angled cuts, full width (the mockup pass, 14 Dec 2026). */}
+      <Button
+        variant="gold"
+        size={50}
+        block
         disabled={locked || triesLeft === 0}
         onClick={tryIt}
         data-game-controls="actions"
-        className="h-12 shrink-0 rounded-xl bg-primary font-display text-base font-bold uppercase tracking-widest text-primary-foreground disabled:opacity-40"
+        className="sc-try shrink-0"
       >
         Try
-      </button>
+      </Button>
     </div>
   );
 
