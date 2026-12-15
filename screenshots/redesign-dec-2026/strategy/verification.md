@@ -2,7 +2,15 @@
 
 Run scripts with `bun scripts/<name>.ts` followed by any indicated arguments. Self-replay ran with `--part=1/4` through `--part=4/4`. TypeScript used the local binary. All previous assertions and recordings remain intact. Only the two explicitly requested entries were appended to the general self-replay list. The two new rows have an independent replay check. [Review the exact proposals](check-proposals.md) separately.
 
-## Independent review
+## Expert review rerun at 6ca77de00
+
+[All 13 failures, source lines, before and after text and reasons](check-proposals.md) · [Deal-by-deal replay and timing](experts/README.md)
+
+The documentation pass reran all thirteen failing checks in the table below. It also reran `strategy-visual-check`, `strategy-historical-demos-check` and `strategy-intro-replay-check`. All three passed. In a separate archive of the original PR base, `overcharge-o3-check bubble` and `strategy-demos-check` both passed. All 11 candidate regenerations matched. All 36 Expert proofs, the five additional bridge timing studies, 23 reef delay sweeps and 44 viewport captures completed. A read-only comparison verified all 37 proposed blocks against 47 original lines in 14 files. TypeScript parsed the proposed snippets in context in memory. They have not been installed, type-checked as replacements or run as altered checks.
+
+The other results below come from the previous passes. The prior report missed the BANK source mismatch. The latest result below supersedes that count.
+
+## Previous independent review
 
 [Input audit, release windows and Expert deal study](input-review.md) · [Corrected BANK captures](intros/coral-bank.png) · [Reduced-motion sizing](intros/README.md#reduced-motion-sizing-investigation)
 
@@ -41,7 +49,7 @@ All thirteen failed on their original assertions. No edits or replacements. The 
 | `ink-x200-check` | FAIL | One LIVE_BANDS revision 16 expectation out of 581. |
 | `overcharge-o3-check bubble` | FAIL | Eight failures out of 101. Four historical deal comparisons, two live registry checks and two old demo playback requirements. |
 | `strategy-demos-check` | FAIL | Seven failures out of 55. Two signatures, the current Rainbow Bridge example and its replay grade and flag, and two live gate predicates. The historical demo check reproduces the original deals. |
-| `strategy-overhaul-check` | FAIL | One failure out of 222. Coral Pop room revision 13. The existing Gemstone spark assertion passes unchanged. |
+| `strategy-overhaul-check` | FAIL | Two failures out of 222 on the latest rerun. Coral Pop room revision 13 and the BANK source expression at line 207. The existing Gemstone spark assertion passes unchanged. |
 | `strategy-redesign-check` | FAIL | The 41 base logs and 64 earlier Easy reefs pass. The assertion at line 81 asks the default deal to be 14. It stops there. The independent check verifies both generations. |
 
 ## Existing passes

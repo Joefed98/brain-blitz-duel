@@ -1,4 +1,6 @@
-# Strategy review · Normal intros and approved art
+# Strategy review · Expert additions and compatibility
+
+[Expert candidates and exclusions](experts/README.md) · [All 13 failures and proposed changes](check-proposals.md) · [375 × 667 comparison](investigations.md#short-screen-review)
 
 [Input fidelity, timing and Expert variety](input-review.md) · [New eight-second playback captures, stills and replay proof](intros/README.md) · [Current verification](verification.md)
 

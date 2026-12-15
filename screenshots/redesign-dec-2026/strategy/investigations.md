@@ -15,6 +15,26 @@ The unchanged Normal revision 15 fixture in `scripts/fixtures/gemstone-overcharg
 | Big lines | 5 | 2 | 10 |
 | Total | | | 200 |
 
+## Short-screen review
+
+[Native-size 375 × 667 comparison](short-screen.jpg) · [Approved BANK treatment](intros/coral-bank.png) · [New Expert sheets at both sizes](experts/README.md)
+
+The central layout question is how much **playable width** a fixed-height slot can preserve. The backdrop already spans the viewport. These measurements use the approved gallery and current fitted view, excluding the experimental layouts below. The comparison reuses the original Chromium captures. The separate BANK sheet shows the final label correction, which did not change any camera or object dimensions.
+
+| At 375 × 667 | Signed gallery | Fitted build | Difference |
+|---|---:|---:|---:|
+| Gemstone cell width | 44 px | 43 px | −1 px |
+| Coral Pop reef width | 357.1 px | 315.3 px | −41.8 px (−11.7%) |
+| Coral Pop bubble diameter | 36.4 px | 31.5 px | −4.9 px (−13.5%) |
+| Rainbow Bridge playable width | 375 px | 290 px | −85 px (−22.7%) |
+| Rainbow Bridge opening coin | 32.6 px | 25.7 px | −6.9 px (−21.2%) |
+| Rainbow Bridge zoomed sunset coin | 36.0 px | 25.7 px | −10.3 px (−28.6%) |
+
+* **Gemstone** retains the approved seven-column composition, integer grid, real goal counts and finishes. No layout intervention requested.
+* **Coral Pop** fits 646 world units into 599 CSS px. The 340-unit reef leaves about 30 px of water per side. The mock uses width-based spacing and a disc slightly larger than its pitch. The build keeps wall contact, the grey roof, bank trajectories, danger line, launcher, aim arc and seabed together. Alternating row lengths and the actual Expert starting depth differ from the illustrated reef. Matching the gallery's pitch at the same world height would take about 679 px, exceeding the slot by 80 px. Matching the full illustrated disc would take more. BANK remains above Fast with the approved contrast.
+* **Rainbow Bridge** fits 730 world units into 543 CSS px. About 42.5 px per side are scenery. The 52 × 32 birds appear about 38.7 × 23.8 px. The Captain, pot and island shrink together with the coin. The horizontal dock keeps genuine retry controls. The gallery zooms and stages the path, whereas the fitted camera preserves both walls and the actual stroke throughout a drop. Full width would need about 702 px of height, 159 px beyond the slot. The sky and clouds fill the edges, including at sunset.
+* **Shared decision** Keep the current cameras pending the arcade-wide review. Neither earlier experiment is approved. Removing all controls alone would still leave less vertical space than either illustrated layout requires. Avoid independently scaling the artwork, hiding playable space or changing the input map. The [intro still sizing issue](intros/README.md#reduced-motion-sizing-investigation) is separate from in-game width.
+
 ## Screen fit
 
 [Coral Pop triplets](coral-layout.jpg) · [Rainbow Bridge triplets](rainbow-layout.jpg) · [Roof progression](coral-roof.jpg)
@@ -65,7 +85,7 @@ The study applies one scale k to both axes. The capture script maps the wall end
 
 ## Historical demo investigation
 
-The earlier archive proposal below was declined. The current implementation keeps acceptIntroDemo intact and adds only [current-stamp recordings](intros/README.md). No archive viewer was built.
+See the [current compatibility recommendation and exact check proposals](check-proposals.md#demonstration-compatibility-evidence). The earlier archive proposal below was declined. The current implementation keeps acceptIntroDemo intact and adds only [current-stamp recordings](intros/README.md). No archive viewer was built.
 
 ### Earlier proposal
 
