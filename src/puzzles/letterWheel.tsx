@@ -12,7 +12,7 @@ import { shuffleLetterOrder } from "@/components/puzzles/letterShuffle";
 import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/FoundWordMoment";
 import { fx } from "@/lib/fx";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 import { effectCue, flyFrom, stagger, stepCue, wordFx } from "@/components/puzzles/wordFx";
@@ -457,6 +457,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // Words found of the crossword's words: the frame's big figure.
   // The figure row (Joe's Word gallery, final round): crossword words filled at the left; the bonus jar's fill as a pill
   // on the right (Misses joins it from the first miss past none), so the row under the crossword keeps only the trace.
+  const frameOn = usePuzzleFrameOn();
   const figureShown = useFrameFigure(
     data
       ? {
@@ -599,7 +600,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       // The Word overhaul (Joe, 15 Nov 2026): a bigger wheel than today's (180–224 px, up to 290 px on tall screens).
       style={{ "--lw-wheel": "max(clamp(180px, calc(100cqh - 400px), 224px), min(290px, calc(100cqw - 24px), calc(100cqh - 450px)))" } as CSSProperties}
     >
-      <div data-arena-part="letterwheel-board" data-word-first="" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
+      <div data-arena-part="letterwheel-board" data-word-first=""
+        // In the puzzle frame the crossword is the board the frame centres and lays the figure slot above (the wheel's
+        // dock, the stage's other arena, sits in the controls row); elsewhere it is drawn as before.
+        data-game-arena={frameOn ? "board" : undefined}
+        className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         <div
           style={{
             width: `min(420px, 100cqw, calc(100cqh * ${(sideways ? data.rows : data.cols) / (sideways ? data.cols : data.rows)}))`,
