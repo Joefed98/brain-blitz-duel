@@ -1,5 +1,9 @@
 # Game header gallery · December 2026
 
+**[Round 2 · Recommended hybrid and compact alternative](round-2/README.md)**
+
+## Round 1
+
 **I recommend Rail.** It keeps the score and menu on the right and puts a thicker timer just above the board. At 375 px, the last tenth of the puzzle timer still shows 34 px of red. The room keeps all six dots and the flag on a separate line under the full game name.
 
 ![At 375 px, compare Today, Rail, Dial and Crown. Each group shows Box Six, Apex and Rainbow Bridge from top to bottom.](headers.png)
