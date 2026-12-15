@@ -31,16 +31,15 @@ import {
   breakerGameFor,
   BRK_BG,
   BRK_CHECKPOINT_INTERVAL,
-  BRK_GOLD,
   BRK_RUN_TICKS,
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_OVERCHARGE,
+  BRK_REV_SMOOTH,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
-import { decodeBreakerRun, encodeBreakerRun, replayBreakerRun } from "@/lib/duel/breaker";
+import { encodeBreakerRun, replayBreakerRun } from "@/lib/duel/breaker";
 import type { BreakerPuzzleData } from "@/lib/duel/types";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
@@ -58,7 +57,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  */
 function IntroExample() {
   // brkRev 14 (Overcharge) draws brkRev 13's world exactly, and the window opens after a quarter of the run.
-  const game = breakerArtGameFor(BRK_REV_OVERCHARGE);
+  const game = breakerArtGameFor(BRK_REV_SMOOTH);
   const start = game.init(7);
   return (
     <ArtStill
@@ -417,7 +416,7 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_OVERCHARGE }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_SMOOTH }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

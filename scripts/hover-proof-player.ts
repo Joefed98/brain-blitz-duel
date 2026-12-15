@@ -82,7 +82,7 @@ function timeline(s: HoverState, ticks: number): number[] {
   let g = s.gates;
   for (let k = 1; k <= ticks; k++) {
     d += hoverScrollOf(s, g);
-    while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R)) g++;
+    while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R))) g++;
     out.push(d);
   }
   return out;
@@ -99,7 +99,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
   const knownPillar = (p: { x0: number }) => p.x0 < known;
   // The horizon: while the saucer's front stays in known space (nothing unseen can be hit before it).
   let H = 0;
-  while (H < 219 && dist[H + 1]! + HOVER_DISC_X + HOVER_DISC_R < known) H++;
+  while (H < 219 && dist[H + 1]! + HOVER_DISC_X + (s.discR ?? HOVER_DISC_R) < known) H++;
   H = Math.max(1, H);
   type Band = { ranges: [number, number][]; tight: [number, number] | null; centre: number | null };
   const bands: (Band | null)[] = new Array(220).fill(null);
@@ -108,13 +108,13 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
     for (const p of s.pillars) {
       if (!knownPillar(p)) continue;
       const left = p.x0 - d;
-      if (!(left + HOVER_PILLAR_W > HOVER_DISC_X - HOVER_DISC_R && left < HOVER_DISC_X + HOVER_DISC_R)) continue;
-      const ranges: [number, number][] = [[hoverGapTop(p, t0 + k) + HOVER_DISC_R, hoverGapTop(p, t0 + k) + p.gapH - HOVER_DISC_R]];
-      if (p.gap2Top !== undefined) ranges.push([p.gap2Top + HOVER_DISC_R, p.gap2Top + (p.gap2H ?? 0) - HOVER_DISC_R]);
+      if (!(left + HOVER_PILLAR_W > HOVER_DISC_X - (s.discR ?? HOVER_DISC_R) && left < HOVER_DISC_X + (s.discR ?? HOVER_DISC_R))) continue;
+      const ranges: [number, number][] = [[hoverGapTop(p, t0 + k) + (s.discR ?? HOVER_DISC_R), hoverGapTop(p, t0 + k) + p.gapH - (s.discR ?? HOVER_DISC_R)]];
+      if (p.gap2Top !== undefined) ranges.push([p.gap2Top + (s.discR ?? HOVER_DISC_R), p.gap2Top + (p.gap2H ?? 0) - (s.discR ?? HOVER_DISC_R)]);
       let tight: [number, number] | null = null;
       let centre: number | null = null;
       if (p.tightTop !== undefined) {
-        tight = [p.tightTop + HOVER_DISC_R, p.tightTop + (p.tightH ?? 0) - HOVER_DISC_R];
+        tight = [p.tightTop + (s.discR ?? HOVER_DISC_R), p.tightTop + (p.tightH ?? 0) - (s.discR ?? HOVER_DISC_R)];
         if (left <= HOVER_DISC_X && HOVER_DISC_X <= left + HOVER_PILLAR_W) centre = hoverCentreY(p);
       }
       bands[k] = { ranges, tight, centre };
@@ -128,7 +128,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
     let k = 0;
     while (k < 219 && dist[k]! < mid) k++;
     if (k > H && k - APEX_TICKS - 2 <= H) {
-      const end = p.x0 + HOVER_PILLAR_W + HOVER_DISC_R - HOVER_DISC_X;
+      const end = p.x0 + HOVER_PILLAR_W + (s.discR ?? HOVER_DISC_R) - HOVER_DISC_X;
       while (k < 218 && dist[k]! < end) k++;
       H = Math.max(H, k);
     }
@@ -140,7 +140,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
   const items: Item[] = [];
   const add = (x0: number, y: (t: number) => number, w: number) => {
     if (x0 - HOVER_STAR_R >= known) return;
-    const reach = HOVER_DISC_R + HOVER_STAR_R;
+    const reach = (s.discR ?? HOVER_DISC_R) + HOVER_STAR_R;
     let from = -1;
     let to = -1;
     for (let k = 1; k <= H; k++)
@@ -163,7 +163,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
   items.sort((a, b) => a.x0 - b.x0);
   // Terminal aim: the middle of the first known gap beyond the horizon (else mid-height: an unseen gap).
   let aim = bottom >> 1;
-  const nextAny = s.pillars.find((p) => p.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R) > dist[H]!);
+  const nextAny = s.pillars.find((p) => p.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R)) > dist[H]!);
   const next = nextAny && knownPillar(nextAny) ? nextAny : undefined;
   if (next) {
     aim = (next.tightTop ?? hoverGapTop(next, t0 + H)) + ((next.tightTop !== undefined ? next.tightH! : next.gapH) >> 1);
@@ -187,7 +187,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
     const reachOf = (it: Item, k: number, y: number) => {
       const dx = it.x0 - dist[k]! - HOVER_DISC_X;
       const dy = it.y(t0 + k) - y;
-      const rr = HOVER_DISC_R + it.r - 64;
+      const rr = (s.discR ?? HOVER_DISC_R) + it.r - 64;
       return dx * dx + dy * dy <= rr * rr;
     };
     for (let k = 1; k <= H; k++) {
@@ -198,7 +198,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
         for (const tap of n.since >= PROOF_TAP_GAP ? [false, true] : [false]) {
           const v = tap ? HOVER_IMPULSE : clampV(n.v + HOVER_GRAVITY);
           const y = n.y + v;
-          if (y - HOVER_DISC_R <= 512 || y + HOVER_DISC_R >= bottom - 512) continue;
+          if (y - (s.discR ?? HOVER_DISC_R) <= 512 || y + (s.discR ?? HOVER_DISC_R) >= bottom - 512) continue;
           if (b) {
             const allowed = mode.tight && b.tight ? [b.tight] : b.ranges;
             if (!allowed.some(([lo, hi]) => y >= lo + 128 && y <= hi - 128)) continue;
@@ -256,19 +256,19 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
     let nextIn = H;
     if (next) {
       let k = H;
-      const enter = next.x0 - (HOVER_DISC_X + HOVER_DISC_R);
+      const enter = next.x0 - (HOVER_DISC_X + (s.discR ?? HOVER_DISC_R));
       let d = dist[H]!;
       let g = s.gates;
-      while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R)) g++;
+      while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R))) g++;
       while (d < enter && k < H + 200) {
         d += hoverScrollOf(s, g);
         k++;
       }
       nextIn = k;
       const gt = hoverGapTop(next, t0 + k);
-      if (next.tightTop !== undefined) nextGaps.push([next.tightTop + HOVER_DISC_R, next.tightTop + (next.tightH ?? 0) - HOVER_DISC_R]);
-      nextGaps.push([gt + HOVER_DISC_R, gt + next.gapH - HOVER_DISC_R]);
-      if (next.gap2Top !== undefined) nextGaps.push([next.gap2Top + HOVER_DISC_R, next.gap2Top + (next.gap2H ?? 0) - HOVER_DISC_R]);
+      if (next.tightTop !== undefined) nextGaps.push([next.tightTop + (s.discR ?? HOVER_DISC_R), next.tightTop + (next.tightH ?? 0) - (s.discR ?? HOVER_DISC_R)]);
+      nextGaps.push([gt + (s.discR ?? HOVER_DISC_R), gt + next.gapH - (s.discR ?? HOVER_DISC_R)]);
+      if (next.gap2Top !== undefined) nextGaps.push([next.gap2Top + (s.discR ?? HOVER_DISC_R), next.gap2Top + (next.gap2H ?? 0) - (s.discR ?? HOVER_DISC_R)]);
     }
     const apexTap = (() => {
       if (!next || next.tightTop === undefined) return -1;
@@ -278,7 +278,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
       let g = s.gates;
       while (d < mid && k < H + 260) {
         d += hoverScrollOf(s, g);
-        while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R)) g++;
+        while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R))) g++;
         k++;
       }
       return k - APEX_TICKS;
@@ -306,7 +306,7 @@ export function planProof(s: HoverState, lastTap: number, known: number, beamWid
         yd = Math.min(bottom, yd + vd);
         const tap = su >= PROOF_TAP_GAP;
         vu = tap ? HOVER_IMPULSE : clampV(vu + HOVER_GRAVITY);
-        yu = Math.max(HOVER_DISC_R, yu + vu);
+        yu = Math.max((s.discR ?? HOVER_DISC_R), yu + vu);
         su = tap ? 1 : su + 1;
       }
       let cover = 0;
@@ -358,7 +358,7 @@ export function hoverProofTaps(game: ArcadeGame<HoverState>, init: HoverState, b
   while (!game.isOver(s) && s.tick < game.runTicks) {
     const t = s.tick + 1;
     const seenTick = Math.max(0, s.tick - PROOF_LAG);
-    const known = distAt[seenTick]! + HOVER_WORLD_W * FP;
+    const known = distAt[seenTick]! + (s.discR ? 367 : HOVER_WORLD_W) * FP;
     let count = 0;
     while (count < xs.length && xs[count]! < known) count++;
     if (s.tick - planned >= REPLAN || failed || count !== knownCount) {

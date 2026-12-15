@@ -1,3 +1,4 @@
+import { retroDeal } from "../src/lib/duel/retroDeals.server";
 /**
  * Self-replay proof for every arcade-engine game: all 22 active arcade games and practice-only Pinball
  * (each on the revision live rooms stamp today, plus the legacy rules stored
@@ -1440,6 +1441,9 @@ const GAMES: Game[] = [
   { key: "rally/overcharge", game: rallyGameFor(15), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 15) },
   { key: "beat/overcharge", game: beatGameFor(14), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 14), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
   { key: "cross/overcharge", game: crossGameFor(15), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 15) },
+  { key: "hover/zoom", game: hoverGameFor(14), checkpoint: hoverCheckpoint, mode: "taps", rate: 60, encode: encodeHoverRun, replay: (seed: number, raw: string) => replayHoverRun(seed, raw, 14), seedFor: (n: number) => retroDeal("hover", "normal", n) },
+  { key: "breaker/smooth", game: breakerGameFor(15), checkpoint: brkCheckpoint, mode: "events", rate: 950, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 15), seedFor: (n: number) => retroDeal("breaker", "normal", n) },
+  { key: "blockfall/chain", game: blockfallGameFor(5), checkpoint: bfCheckpoint, mode: "events", rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 5), seedFor: (n: number) => BLOCKFALL_DEAL_V2[n % BLOCKFALL_DEAL_V2.length]! },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

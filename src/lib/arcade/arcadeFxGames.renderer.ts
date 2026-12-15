@@ -22,7 +22,7 @@ import { FIVEHANDS_FX } from "./cards/fiveHands.renderer";
 import { PYRAMID_FX } from "./cards/pyramid.renderer";
 import { GOLFSOL_FX } from "./cards/golfSol.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
-import { BLOCKFALL_FX } from "./blockfall.renderer";
+import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
@@ -441,6 +441,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     {
       kind: "final",
       count: (s) => (s.totalGates > 0 && s.gates >= s.totalGates ? 1 : 0),
+      label: () => null,
       at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }),
       textOnly: true,
       bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true },
@@ -584,7 +585,7 @@ export const BREAKER_FX: ArcadeFxSpec<BrkState> = {
       ...BREAKER_TEXT,
     },
     { kind: "clear", count: brkRowsCleared, at: lowestClearedRow, label: () => "ROW CLEAR!", ...BREAKER_TEXT, bulbs: BREAKER_CHASE },
-    { kind: "final", count: (s) => (s.cleared ? 1 : 0), label: () => "WALL CLEARED!", ...BREAKER_TEXT, bulbs: { ...BREAKER_CHASE, strong: true } },
+    { kind: "final", count: (s) => (s.cleared ? 1 : 0), label: () => null, ...BREAKER_TEXT, bulbs: { ...BREAKER_CHASE, strong: true } },
   ],
   // The last ball out: where it left the bottom of the court.
   misses: [{ count: (s) => s.losses, at: (s, before) => breakerLostAt(s, before) }],
@@ -734,7 +735,7 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
       kind: "final",
       count: (s) => (s.queue.length > 0 && s.eaten >= s.queue.length ? 1 : 0),
       at: snakeHead,
-      label: () => "ALL EATEN!",
+      label: () => null,
     },
   ],
   misses: [{ count: (s) => (s.dead ? 1 : 0), at: snakeHead }],
@@ -1906,6 +1907,7 @@ export const PINBALL_FX: ArcadeFxSpec<PinState> = {
  * still draw in the world's own px (ARCADE_FX_SPECS). The box checks (room-practice-parity) read this first.
  */
 export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { width: number; height: number }>> = {
+  blockfall: BF_VIEW,
   bintoss: { width: 430, height: 792 },
   bullseye: { width: 390, height: 800 },
   minigolf: { width: 390, height: 720 },

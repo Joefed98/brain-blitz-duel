@@ -1,6 +1,7 @@
-import { fxPuff, fxRing, fxSparks, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
+import { chips, finishProgress, bank, fragments } from "./retroRound.renderer";
+import { fxPuff, fxRing, fxSparks, retroFx, retroPayoffBanner } from "./retroFx.renderer";
 import { snakeRockGraze } from "./retroMoments";
-import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
+import { successFrame } from "./success.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { snakeFxFor } from "./arcadeFxGames.renderer";
 /** Eat and Grow's cached Retro Arcade meteor. Presentation only. */
@@ -15,7 +16,7 @@ import { reducedMotion } from "./art.renderer";
 import { artCanvas, artContext, type ArtCanvas } from "./cache.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
-import { retroClock, retroHud, retroScreen, retroText, RETRO_BLACK, RETRO_RED, RETRO_WHITE, type RetroHudItem } from "./retro.renderer";
+import { retroClock, retroScreen, retroText, RETRO_RED, RETRO_WHITE, type RetroHudItem } from "./retro.renderer";
 import { arcadeReducedEffects } from "../fx/lowEnd";
 import { FX_PARTICLE_LIMIT } from "../fx/limits";
 import { addPop, backdrop, blob, drawPops, glow, linear, pixelStars } from "./polishA1.renderer";
@@ -33,11 +34,12 @@ const COMET_HEAD = { core: "#FFFFFF", body: "#FFF1C2", rim: "#FFD35C", halo: "#F
 export const COMET_TAIL_EVERY = 5;
 /** Each tail: its colours from just behind the head to the tip (the segments blend between them). */
 export const COMET_TAILS: readonly (readonly string[])[] = [
-  ["#FFD45E", "#FFB940", "#FF9A30", "#F2742A", "#C95224", "#8C3A1E"], // gold to ember (the mockup)
+  ["#FFD45E", "#FFB940", "#FF9A30", "#F2742A", "#C95224", "#8C3A1E"], // gold to ember
   ["#A8F0FF", "#6FD8FF", "#45B6F5", "#3488D8", "#2A62AE", "#1F4078"], // ice blue
   ["#FFB0EC", "#FF7FD9", "#F05AC4", "#C8429F", "#952F7A", "#5E2052"], // pink
   ["#D9C2FF", "#B497FF", "#9273F5", "#7158D2", "#5140A2", "#332A6C"], // violet
   ["#B4FFE6", "#7AF5D0", "#4ADBB4", "#33B094", "#277F6E", "#1A524A"], // mint
+  ["#FFE48A", "#FF9A3D", "#FF4FA0", "#B26BFF", "#7468E8", "#4C4BB5"], // gold to violet
 ];
 /** The tail a run of this many stars wears. */
 export function cometTail(eaten: number): number {
@@ -45,15 +47,15 @@ export function cometTail(eaten: number): number {
 }
 const HOT = "#FFF4D2";
 const SMOKE = "#85818B";
-/** Polish A1: the asteroids' orange shades, lit top left. */
-const ROCK_LIT = "#FFB060";
-const ROCK_MID = "#F07A2C";
-const ROCK_BASE = "#C2561E";
-const ROCK_DARK = "#8A3614";
-const ROCK_SPECK = "#FFD08A";
+/** Polish A1: the asteroids' sandstone shades, lit top left. */
+const ROCK_LIT = "#D2B7A0";
+const ROCK_MID = "#A88871";
+const ROCK_BASE = "#7A5C49";
+const ROCK_DARK = "#4A3428";
+const ROCK_SPECK = "#FFE0BF";
 /** Polish A1: the stars' white-gold glow. */
 export const STAR_GLOW = "#FFE9A8";
-const PELLET = "#FFD84A";
+const PELLET = "#75F6FF";
 const SPRITE_RATIO = 2;
 const EAT_MS = 260;
 const DEATH_MS = 650;
@@ -99,7 +101,7 @@ export function stamp(kind: "bead" | "head" | "star" | "rock" | "bigrock" | "mid
 export function paintStamp(c: CanvasRenderingContext2D, kind: "bead" | "head" | "star" | "rock", level: number, dir: number, tail: number, ratio: number): void {
   const middle = SNAKE_CELL / 2;
   if (kind === "rock") {
-    // A landed asteroid (Polish A1: shaded orange, lit from the top left, no tail): a pixel boulder
+    // A landed asteroid (Polish A1: shaded sandstone, lit from the top left, no tail): a pixel boulder
     // filling the cell (the head's whole collision square).
     for (let y = 0; y < SNAKE_CELL; y += 2) {
       for (let x = 0; x < SNAKE_CELL; x += 2) {
@@ -263,7 +265,7 @@ function drawCometGlow(ctx: CanvasRenderingContext2D, state: SnakeState, tail: n
 }
 
 /**
- * snakeRev 10's 2 × 2 rock: the asteroid's look (shaded orange, lit from the top left, craters) as one
+ * snakeRev 10's 2 × 2 rock: the asteroid's look (shaded sandstone, lit from the top left, craters) as one
  * lumpy boulder filling its whole 48 px block, the head's collision area for all four squares.
  */
 export function paintBigRock(c: CanvasRenderingContext2D): void {
@@ -394,12 +396,30 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
   glow(ctx, STAR_GLOW, pellet.x, pellet.y, 12, 12, motion ? 0.5 + 0.18 * Math.sin(now / 380) : 0.55);
   blit(ctx, stamp("star"), pellet.x, pellet.y, PELLET);
   drawRocks(ctx, state, motion);
+  const end = state.dead || state.tick >= SNAKE_RUN_TICKS;
+  const progress = finishProgress(key,"snake",state.tick,end);
   const headCell = state.body[0];
   if (headCell !== undefined) {
     const head = point(headCell);
     const tail = cometTail(state.eaten);
     // snakeRev 15: a forgiven crash holds the comet still, blinking on the sim's tick.
     const stunned = snakeStunned(state);
+    ctx.save();
+    if(progress!==null){
+      if(state.dead){
+        fragments(ctx,head.x,head.y,progress,ACCENT);
+        ctx.globalAlpha=1-progress;
+      } else {
+        const d=direction(state.dir);
+        const reach=d.x>0?W-head.x:d.x<0?head.x:d.y>0?SNAKE_WORLD_H-head.y:head.y;
+        const dist=(reach+60)*progress*progress;
+        for(let j=1;j<=14;j++){
+          ctx.fillStyle=j>6?"#FF5B98":"#FFD55B";
+          ctx.fillRect(head.x+d.x*(dist-j*7)-2,head.y+d.y*(dist-j*7)-2,4,4);
+        }
+        ctx.translate(d.x*dist,d.y*dist);
+      }
+    }
     drawCometGlow(ctx, state, tail, point);
     for (let i = state.body.length - 1; i >= 0; i--) {
       const cell = state.body[i];
@@ -407,11 +427,12 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
       const p = point(cell);
       // The segments shrink, fade and darken from the head to the tip (no line between them).
       const level = Math.max(0, Math.min(COMET_LEVELS - 1, Math.round(((i - 1) / Math.max(1, state.body.length - 2)) * (COMET_LEVELS - 1))));
-      ctx.globalAlpha = state.dead && motion ? 1 - 0.35 * Math.min(1, deathAge / DEATH_MS) : stunned ? (Math.floor(state.tick / 8) % 2 === 0 ? 0.35 : 1) : 1;
+      ctx.globalAlpha = progress!==null ? state.dead ? 1-progress : i===0 ? 1 : Math.max(0,1-2*progress) : stunned ? (Math.floor(state.tick / 8) % 2 === 0 ? 0.35 : 1) : 1;
       if (i === 0) glow(ctx, COMET_HEAD.halo, p.x, p.y, 18, 18, state.dead ? 0.3 : 0.65);
       blit(ctx, stamp(i === 0 ? "head" : "bead", i === 0 ? 0 : level, state.dir, i === 0 ? 0 : tail), p.x, p.y);
     }
     ctx.globalAlpha = 1;
+    ctx.restore();
     if (age >= 0 && age < EAT_MS) {
       if (motion && memo.eatCell >= 0) {
         const start = point(memo.eatCell), d = direction(state.dir), k = Math.min(1, age / 150);
@@ -463,29 +484,11 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
     const left = Math.ceil(((state.stunTo ?? 0) - state.tick) / 30);
     retroPayoffBanner(ctx, W, SNAKE_WORLD_H * 0.42, "SAVED!", `GO IN ${left}`, 1600, GOLD);
   }
-  retroHud(ctx, W, { text: `STARS ${snakeCoreStars(state)}` }, [first, second], {
-    // No per-frame text blur on Meteor (snake-renderer-check).
-    glow: 0,
-    wrapMain: (draw) => successHud(ctx, "snake", state.tick, 12, 8, draw),
-  });
-  // Stage 12 F4: every run that doesn't eat every star banks it under the Retro marquee, the stars and the comet's
-  // length counting up (after a crash's beat); a run that eats them all keeps ALL EATEN! (the success layer).
-  // Display only.
-  const allEaten = state.queue.length > 0 && state.eaten >= state.queue.length;
-  retroRunBanked(
-    ctx,
-    key,
-    "snake",
-    !allEaten && (state.dead || state.tick >= SNAKE_RUN_TICKS),
-    state.tick,
-    W,
-    SNAKE_WORLD_H,
-    [
-      { label: "STARS", value: snakeCoreStars(state) },
-      { label: "LENGTH", value: state.body.length },
-    ],
-    { accent: "#3DFFE0", y: SNAKE_WORLD_H * 0.45, delayMs: state.dead ? 200 : 0, noBlur: true },
-  );
+  const alert = second && (second.text.includes("INCOMING")||second.text.includes("SHOWER"));
+  chips(ctx,W,[["STARS",snakeCoreStars(state),RETRO_WHITE],["GOLD",state.goldsEaten??0,GOLD]],
+    alert?[["",second!.text,RETRO_RED]]:[["COMBO","×"+(first?.text.startsWith("COMBO")?state.combo:1),RETRO_WHITE]]);
+  bank(ctx,key,"snake",state.tick,end,W,SNAKE_WORLD_H,state.dead?"":"ORBIT COMPLETE",
+    [{label:"STARS",value:snakeCoreStars(state)},{label:"GOLD",value:state.goldsEaten??0}],"#3DFFE0");
 }
 
 /**
@@ -871,19 +874,19 @@ function drawFeatures(ctx: CanvasRenderingContext2D, state: SnakeState, motion: 
     const blink = motion && left < 0.3 ? (Math.floor(state.tick / 6) % 2 ? 0.45 : 1) : 1;
     glow(ctx, GOLD, p.x, p.y, 12, 12, (0.4 + 0.5 * left) * blink);
     ctx.globalAlpha = (0.45 + 0.55 * left) * blink;
-    // A gold pixel diamond filling the cell behind the star, so it never reads as an ordinary star.
-    ctx.fillStyle = "#E39A10";
-    for (let d = 0; d < 10; d += 2) ctx.fillRect(Math.round(p.x) - 10 + d, Math.round(p.y) - 1 - d, 20 - 2 * d, 2 + 2 * d);
-    ctx.fillStyle = GOLD;
-    for (let d = 2; d < 10; d += 2) ctx.fillRect(Math.round(p.x) - 10 + d, Math.round(p.y) - 1 - d + 2, 20 - 2 * d, 2 * d - 2);
-    const sprite = stamp("star");
-    if (sprite) ctx.drawImage(sprite, Math.round(p.x - SNAKE_CELL / 2), Math.round(p.y - SNAKE_CELL / 2), SNAKE_CELL, SNAKE_CELL);
-    ctx.fillStyle = GOLD;
-    const dots = 16;
-    for (let i = 0; i < Math.ceil(dots * left); i++) {
-      const a = -Math.PI / 2 + (i / dots) * Math.PI * 2;
-      ctx.fillRect(Math.round(p.x + Math.cos(a) * 10) - 1, Math.round(p.y + Math.sin(a) * 10) - 1, 2, 2);
+    for(let y=-13;y<=13;y+=2) for(let x=-13;x<=13;x+=2) {
+      const a=Math.atan2(x,-y);
+      const angle=Math.abs(Math.atan2(Math.sin(5*a),Math.cos(5*a)))/5;
+      if(Math.hypot(x,y)*(Math.cos(angle)+1.9*Math.sin(angle))>14) continue;
+      ctx.fillStyle=x+y<-3?"#FFF9C2":y>4?"#F49A26":GOLD;
+      ctx.fillRect(p.x+x-1,p.y+y-1,2,2);
     }
+    ctx.fillStyle = GOLD;
+    for (let i=0;i<Math.ceil(28*left);i++) {
+      const a=-Math.PI/2+i*Math.PI/14;
+      ctx.fillRect(Math.round(p.x+Math.cos(a)*18)-1,Math.round(p.y+Math.sin(a)*18)-1,2,2);
+    }
+    retroText(ctx,"×2",p.x>snakeWorldWOf(state)-48?p.x-41:p.x+16,Math.max(44,p.y-21),12,GOLD);
     ctx.globalAlpha = 1;
   }
 }

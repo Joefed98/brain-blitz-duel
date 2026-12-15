@@ -1,3 +1,4 @@
+import { chips, finishProgress, bank } from "./retroRound.renderer";
 /**
  * Blockzone's (Blockfall's) art and layout (display only; the sim is blockfall.ts). The world is 414 × 744 on every
  * revision. blockfallRev 1: HUD chips across the top, the 10 × 20 well in the middle (29 px squares), the next three
@@ -14,7 +15,7 @@
 import { worldContinuedScene } from "./worldContinued.renderer";
 import type { Level } from "@/lib/levels/levels";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
-import { fxFlash, fxSparks, fxStreak, retroEndAge, retroFx, retroRunBanked } from "./retroFx.renderer";
+import { fxFlash, fxSparks, fxStreak, retroFx } from "./retroFx.renderer";
 import { reducedMotion } from "./art.renderer";
 import { bfNearTop } from "./retroMoments";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -23,10 +24,27 @@ import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { retroHud, retroMix, retroTextFloor, RETRO_FONT, RETRO_WHITE, withRetroTextFloor } from "./retro.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import {
-  BF_H, BF_HIDDEN, BF_PREVIEW, BF_W, BF_ZONE_MULTI_MAX, BF_ZONE_PIECES_MAX, BLOCKFALL_REV_ZONE, bfCells, bfCoreFullFor, bfCoreFullOf, bfPreviewsOf, bfGhostY, bfGravityFor, bfLevelFor,
-  bfMultiPoints, blockfallGame, blockfallGameFor, type BfState,
+  BF_H,
+  BF_HIDDEN,
+  BF_PREVIEW,
+  BF_W,
+  BF_ZONE_MULTI_MAX,
+  BF_ZONE_PIECES_MAX,
+  BLOCKFALL_REV_ZONE,
+  bfCells,
+  bfCoreFullOf,
+  bfPreviewsOf,
+  bfGhostY,
+  bfGravityFor,
+  bfLevelFor,
+  bfMultiPoints,
+  blockfallGame,
+  blockfallGameFor,
+  type BfState,
 } from "./blockfall";
 
+export const BF_VIEW = { width: 390, height: 790 };
+const wide = { cell:37, bx:10, by:42, bw:370, bh:740, nextX:0, sideW:0, pads:false };
 export const BF_WORLD_W = 414;
 export const BF_WORLD_H = 744;
 export const BF_BG = "#050B16";
@@ -259,22 +277,27 @@ export const BLOCKFALL_FX: ArcadeFxSpec<BfState> = {
       kind: "pop",
       count: (s) => s.lines,
       at: (s) => {
-        const L = bfLayout(s.rev);
+        const L = s.backToBack !== undefined ? wide : bfLayout(s.rev);
         return { x: L.bx + L.bw / 2, y: L.by + ((s.cleared[0] ?? BF_HIDDEN + BF_H - 1) - BF_HIDDEN) * L.cell };
       },
       label: (_s, _c, delta) => (delta >= 2 ? `${delta} LINES!` : "+1"),
       textScale: 1,
     },
-    { kind: "combo", count: (s) => s.triples + s.quads, label: (s) => (s.cleared.length >= 4 ? "FOUR AT ONCE!" : "THREE AT ONCE!"), neon: true },
+    { kind: "combo", count: (s) => s.backToBack ?? (s.triples + s.quads), label: (s) => (s.backToBack ? "BACK-TO-BACK!" : s.cleared.length >= 4 ? "FOUR AT ONCE!" : "THREE AT ONCE!"), neon: true },
     { kind: "final", count: (s) => (s.lines >= bfCoreFullOf(s) ? 1 : 0), label: () => "FULL LINES!" },
   ],
-  misses: [{ count: (s) => (s.ended === 2 ? 1 : 0), at: (s) => ({ x: bfLayout(s.rev).bx + bfLayout(s.rev).bw / 2, y: bfLayout(s.rev).by + 30 }) }],
+  misses: [{ count: (s) => (s.ended === 2 ? 1 : 0), at: (s) => {
+    const layout = s.backToBack === undefined ? bfLayout(s.rev) : wide;
+    return { x: layout.bx + layout.bw / 2, y: layout.by + 30 };
+  } }],
 };
 
+const wideFx = {...BLOCKFALL_FX,...BF_VIEW};
 export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {
   // The on-screen text floor for this world (the Retro overhaul, retroScale.ts).
-  withRetroTextFloor(BF_WORLD_W, BF_WORLD_H, () =>
-    arcadeFx(ctx, BLOCKFALL_FX, state, () => {
+  const fx = state.backToBack === undefined ? BLOCKFALL_FX : wideFx;
+  withRetroTextFloor(fx.width, fx.height, () =>
+    arcadeFx(ctx, fx, state, () => {
       drawBlockfallWorld(ctx, state, size, view);
       drawBlockfallFinish(ctx, state, size);
     }, size),
@@ -287,51 +310,52 @@ export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, siz
  * `blockfall.linesCount` already plays, now drawn).
  */
 function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize): void {
-  const age = retroEndAge(ctx, "blockfall-lock", state.ended !== 0, state.tick);
-  if (age === null) return;
-  const W = BF_WORLD_W;
-  const H = BF_WORLD_H;
-  const L = bfLayout(state.rev);
+  const k = finishProgress(ctx,"blockfall",state.tick,!!state.ended);
+  if(k===null) return;
+  const {width:W,height:H}=state.backToBack===undefined?BLOCKFALL_FX:BF_VIEW;
+  const L=state.backToBack===undefined?bfLayout(state.rev):wide;
   ctx.save();
-  ctx.scale(size.width / W, size.height / H);
-  // (From 30 ms, so a still picture of the ended run, drawn once, shows no sweep.)
-  const sweep = (age - 30) / 450;
-  if (!reducedMotion() && sweep > 0 && sweep < 1 && typeof ctx.createLinearGradient === "function") {
-    const y = L.by + L.bh * sweep;
-    const g = ctx.createLinearGradient(0, y - 40, 0, y + 6);
-    g.addColorStop(0, "rgba(160,236,248,0)");
-    g.addColorStop(1, "rgba(220,250,255,0.55)");
-    ctx.fillStyle = g;
-    ctx.globalCompositeOperation = "lighter";
-    ctx.fillRect(L.bx, Math.max(L.by, y - 40), L.bw, Math.min(46, y - L.by + 6));
-    ctx.globalCompositeOperation = "source-over";
+  ctx.scale(size.width/W,size.height/H);
+  const won=state.ended===1;
+  for(let row=0;row<BF_H;row++){
+    const age=k*24-row;
+    if(age<=0) continue;
+    const y=L.by+row*L.cell;
+    if(!won){
+      ctx.fillStyle="rgba(67,72,83,.78)";
+      ctx.fillRect(L.bx,y,L.bw,L.cell);
+    }
+    for(let col=0;col<BF_W;col++){
+      const x=L.bx+col*L.cell;
+      if(!state.board[(row+BF_HIDDEN)*BF_W+col]) continue;
+      if(won){
+        ctx.fillStyle="rgba(255,240,150,.7)";
+        ctx.fillRect(x+3,y+3,L.cell-6,3);
+        ctx.fillRect(x+5,y,3,10);
+      } else {
+        ctx.fillStyle="#9499A5"; ctx.fillRect(x+1,y+1,L.cell-2,L.cell-2);
+        ctx.fillStyle="#525561"; ctx.fillRect(x+4,y+5,L.cell-5,L.cell-6);
+      }
+    }
+    if(age<4){
+      ctx.fillStyle=won?"rgba(255,233,141,.48)":"rgba(255,94,115,.43)";
+      ctx.fillRect(L.bx,y,L.bw,L.cell);
+    }
   }
-  retroRunBanked(
-    ctx,
-    ctx,
-    "blockfall",
-    true,
-    state.tick,
-    W,
-    H,
-    [
-      { label: "LINES", value: state.lines },
-      { label: "PIECES", value: state.pieces },
-    ],
-    { accent: "#36E2F5", y: L.by + L.bh * 0.42, delayMs: state.ended === 2 ? 350 : 250 },
-  );
+  bank(ctx,ctx,"blockfall",state.tick,true,W,H,won?"TIME! STACK HELD":"",
+    [{label:"LINES",value:state.lines},{label:"MULTI-CLEARS",value:state.doubles+state.triples+state.quads}],"#36E2F5");
   ctx.restore();
 }
 
 function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize, view?: BfView): void {
-  const W = BF_WORLD_W;
-  const H = BF_WORLD_H;
+  const redesign = state.backToBack !== undefined;
+  const {width:W,height:H} = redesign ? BF_VIEW : BLOCKFALL_FX;
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   paintCabinetBackdrop(ctx, W, H);
 
   // HUD.
-  const L = bfLayout(state.rev);
+  const L = redesign ? wide : bfLayout(state.rev);
   const zone = state.rev === BLOCKFALL_REV_ZONE;
   const level = bfLevelFor(state.tick, state.rev);
   const full = bfCoreFullOf(state);
@@ -340,7 +364,24 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   // right, in place of the three chips; "MULTI" is now "MULTI-CLEARS" (the count of 2-, 3- and 4-line clears).
   const hot = "#F2C75C";
   const multiClears = state.doubles + state.triples + state.quads;
-  retroHud(
+  if (redesign) {
+    const n=bfPreviewsOf(state);
+    const step=n>3?23:36;
+    const edge=58+step*n;
+    if(hudInWorld()){
+      ctx.fillStyle=RETRO_WHITE;ctx.font="12px "+RETRO_FONT;ctx.textBaseline="middle";
+      ctx.textAlign="left";ctx.fillText("NEXT",7,21);
+      for(let i=0;i<n;i++){
+        const x=56+i*step;
+        ctx.fillStyle="#081A30";ctx.fillRect(x,5,step-4,32);
+        ctx.strokeStyle=i?"#38687B":"#FF50BD";ctx.lineWidth=i?1:2;
+        ctx.strokeRect(x,5,step-4,32);
+        const shape=state.queue[i];
+        if(shape!==undefined) drawBfMini(ctx,shape,x+(step-4)/2,21,n>3?4:7);
+      }
+    }
+    chips(ctx,W-edge,[],[["LINES",state.lines,RETRO_WHITE],["MULTI",multiClears,hot]],edge,8);
+  } else retroHud(
     ctx,
     W,
     { text: `LINES ${state.lines}`, colour: state.lines >= full ? hot : RETRO_WHITE },
@@ -426,7 +467,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   const dropBelow = dropRows ? state.cleared[dropRows - 1]! : -1;
   const dropping = dropRows > 0 && dropAge >= 0 && dropAge < 6 && !reducedMotion();
   for (let y = BF_HIDDEN; y < BF_HIDDEN + BF_H; y++) {
-    const lift = dropping && y <= dropBelow ? Math.round(dropRows * cell * (1 - dropAge / 6) * 0.5) : 0;
+    const lift = !redesign && dropping && y <= dropBelow ? Math.round(dropRows * cell * (1 - dropAge / 6) * 0.5) : 0;
     for (let x = 0; x < BF_W; x++) {
       const v = state.board[y * BF_W + x]!;
       if (v) drawBfSquare(ctx, v - 1, bx + x * cell, Math.max(by, by + (y - BF_HIDDEN) * cell - lift), cell);
@@ -474,6 +515,11 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   ctx.lineWidth = 2;
   ctx.strokeRect(bx - 1, by - 1, L.bw + 2, L.bh + 2);
 
+  if(redesign){
+    ctx.fillStyle="#8AFEFF";ctx.fillRect(bx,by+L.bh+2,L.bw,2);
+    ctx.restore();
+    return;
+  }
   // Next three, top right.
   ctx.font = `${retroTextFloor()}px ${RETRO_FONT}`;
   ctx.textAlign = "center";

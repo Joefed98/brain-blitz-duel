@@ -139,6 +139,7 @@ export interface HoverState extends BandFields {
   /** hoverRev 13 (Overcharge, stage 12 O1): the run's seeded window and the barriers it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
+  discR?: number;
   /** hoverRev 11 (the Retro overhaul, stage 3): 1 = the run starts shielded. Stage 3's level settings on a level's run. */
   grace?: number;
   lv?: HoverLv;
@@ -233,8 +234,8 @@ export function pillarX(pillar: HoverPillar, distance: number): number {
 }
 
 /** Scrolled distance at which the nth pillar counts as passed. */
-function passedAt(pillar: HoverPillar): number {
-  return pillar.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R);
+function passedAt(pillar: HoverPillar, radius = HOVER_DISC_R): number {
+  return pillar.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - radius);
 }
 
 /** The whole course, long enough for the fastest possible run. */
@@ -525,6 +526,7 @@ export function hoverCheckpoint(state: HoverState): HoverCheckpoint {
   if (state.xp) extra.push(state.xp, state.tight ?? 0, state.tightOn ?? -1, state.chainsDone ?? 0, state.chainHits?.length ?? 0, state.pickupsTaken?.length ?? 0, state.shield ?? 0, state.invuln ?? 0, state.shieldBreaks ?? 0, state.ctrOn ?? -1, state.ctrDev ?? 0, state.ctrPts ?? 0);
   // hoverRev 13 (Overcharge, stage 12 O1) folds its window and extra in last.
   if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
+  if (state.discR) extra.push(state.discR);
   for (const value of [...Object.values(snapshot), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -623,6 +625,10 @@ export const hoverRev2Game: ArcadeGame<HoverState> = { ...hoverGame, init: initR
 
 /** The game for a stored round: its hoverRev picks the rules (absent = original). */
 export function hoverGameFor(rev?: number | null, level?: Level | null): ArcadeGame<HoverState> {
+  if (rev === HOVER_REV_ZOOM) {
+    const base = hoverOverchargeFor(level);
+    return { ...base, init: seed => ({ ...base.init(seed), discR: HOVER_ZOOM_R }) };
+  }
   if (rev === HOVER_REV_OVERCHARGE) return hoverOverchargeFor(level);
   if (rev === HOVER_REV_FIT) return hoverFitFor(level);
   if (rev === HOVER_REV_SHIELD) return hoverShieldFor(level);
@@ -728,7 +734,7 @@ export const hoverTallGame: ArcadeGame<HoverState> = { ...hoverTunecGame, init: 
 
 /** The world height (px) a stored round's hoverRev plays in. */
 export function hoverWorldHFor(rev?: number | null): number {
-  if (rev === HOVER_REV_EXPAND || rev === HOVER_REV_STANDARD || rev === HOVER_REV_SHIELD || rev === HOVER_REV_FIT || rev === HOVER_REV_OVERCHARGE) return HOVER_EXPAND_H;
+  if (rev === HOVER_REV_EXPAND || rev === HOVER_REV_STANDARD || rev === HOVER_REV_SHIELD || rev === HOVER_REV_FIT || rev === HOVER_REV_OVERCHARGE || rev === HOVER_REV_ZOOM) return HOVER_EXPAND_H;
   return rev === HOVER_REV_TALL || rev === HOVER_REV_TARGET || rev === HOVER_REV_STRICT || rev === HOVER_REV_PARKED ? HOVER_TALL_H : HOVER_WORLD_H;
 }
 
@@ -1268,29 +1274,29 @@ function initExpand(seed: number): HoverState {
 }
 
 /** True when the disc (centre y) sits wholly inside a gap. */
-const insideGap = (y: number, top: number, h: number) =>
-  y - HOVER_DISC_R >= top && y + HOVER_DISC_R <= top + h;
+const insideGap = (y: number, top: number, h: number, radius: number) =>
+  y - radius >= top && y + radius <= top + h;
 
 /** True when the disc overlaps a barrier's columns at this distance. */
-function overlaps(pillar: HoverPillar, distance: number): boolean {
+function overlaps(pillar: HoverPillar, distance: number, radius: number): boolean {
   const left = pillarX(pillar, distance);
-  return left + HOVER_PILLAR_W > HOVER_DISC_X - HOVER_DISC_R && left < HOVER_DISC_X + HOVER_DISC_R;
+  return left + HOVER_PILLAR_W > HOVER_DISC_X - radius && left < HOVER_DISC_X + radius;
 }
 
 /** hoverRev 9 collision: overlapping, and inside none of the barrier's gaps (a tight gate counts as one). */
-function hitsExpand(pillar: HoverPillar, distance: number, y: number, tick: number): boolean {
-  if (!overlaps(pillar, distance)) return false;
-  if (insideGap(y, hoverGapTop(pillar, tick), pillar.gapH)) return false;
-  if (pillar.gap2Top !== undefined && insideGap(y, pillar.gap2Top, pillar.gap2H ?? 0)) return false;
-  if (pillar.tightTop !== undefined && insideGap(y, pillar.tightTop, pillar.tightH ?? 0))
+function hitsExpand(pillar: HoverPillar, distance: number, y: number, tick: number, radius: number): boolean {
+  if (!overlaps(pillar, distance, radius)) return false;
+  if (insideGap(y, hoverGapTop(pillar, tick), pillar.gapH, radius)) return false;
+  if (pillar.gap2Top !== undefined && insideGap(y, pillar.gap2Top, pillar.gap2H ?? 0, radius)) return false;
+  if (pillar.tightTop !== undefined && insideGap(y, pillar.tightTop, pillar.tightH ?? 0, radius))
     return false;
   return true;
 }
 
 /** True when the disc touches a round object (radius r) at world x0, height oy. */
-function touches(x0: number, oy: number, r: number, distance: number, y: number): boolean {
+function touches(x0: number, oy: number, r: number, distance: number, y: number, radius: number): boolean {
   const dx = x0 - distance - HOVER_DISC_X;
-  const reach = HOVER_DISC_R + r;
+  const reach = radius + r;
   if (dx > reach || dx < -reach) return false;
   const dy = oy - y;
   return dx * dx + dy * dy <= reach * reach;
@@ -1299,6 +1305,7 @@ function touches(x0: number, oy: number, r: number, distance: number, y: number)
 function stepExpand(state: HoverState, tapped: boolean): HoverState {
   if (isOver(state)) return state;
   // A level (stage 3 of the Retro overhaul) scrolls at its own pace; Normal's is hoverScroll exactly.
+  const radius = state.discR ?? HOVER_DISC_R;
   const scroll = hoverScrollOf(state, state.gates);
   let vy = clampInt(
     tapped ? HOVER_IMPULSE : state.vy + HOVER_GRAVITY,
@@ -1309,16 +1316,16 @@ function stepExpand(state: HoverState, tapped: boolean): HoverState {
   const tick = state.tick + 1;
   const distance = state.distance + scroll;
   let gates = state.gates;
-  while (gates < state.pillars.length && distance > passedAt(state.pillars[gates]!)) gates += 1;
+  while (gates < state.pillars.length && distance > passedAt(state.pillars[gates]!, radius)) gates += 1;
 
   let invuln = Math.max(0, (state.invuln ?? 0) - 1);
   let shield = state.shield ?? 0;
   let shieldBreaks = state.shieldBreaks ?? 0;
   const bottom = hoverBottom(state);
-  const ceiling = y - HOVER_DISC_R <= 0;
-  const floor = y + HOVER_DISC_R >= bottom;
+  const ceiling = y - radius <= 0;
+  const floor = y + radius >= bottom;
   let crashed =
-    ceiling || floor || state.pillars.some((pillar) => hitsExpand(pillar, distance, y, tick));
+    ceiling || floor || state.pillars.some((pillar) => hitsExpand(pillar, distance, y, tick, radius));
   if (crashed && (invuln > 0 || shield)) {
     // The shield takes the crash: it breaks and the saucer flies on, untouchable for a moment.
     if (invuln === 0) {
@@ -1328,10 +1335,10 @@ function stepExpand(state: HoverState, tapped: boolean): HoverState {
       invuln = HOVER_SHIELD_INVULN;
     }
     if (floor) {
-      y = bottom - HOVER_DISC_R - 256;
+      y = bottom - radius - 256;
       vy = HOVER_IMPULSE;
     } else if (ceiling) {
-      y = HOVER_DISC_R + 256;
+      y = radius + 256;
       vy = 0;
     }
     crashed = false;
@@ -1369,10 +1376,10 @@ function stepExpand(state: HoverState, tapped: boolean): HoverState {
   if (
     !crashed &&
     ahead?.tightTop !== undefined &&
-    overlaps(ahead, distance) &&
+    overlaps(ahead, distance, radius) &&
     tightOn !== -2 - gates
   ) {
-    tightOn = invuln === 0 && insideGap(y, ahead.tightTop, ahead.tightH ?? 0) ? gates : -2 - gates;
+    tightOn = invuln === 0 && insideGap(y, ahead.tightTop, ahead.tightH ?? 0, radius) ? gates : -2 - gates;
   }
   // The centre line: measured on every tick the saucer's centre is within the barrier's columns (the gate's depth).
   if (!crashed && ahead?.tightTop !== undefined && tightOn === gates) {
@@ -1394,7 +1401,7 @@ function stepExpand(state: HoverState, tapped: boolean): HoverState {
     state.pillars.forEach((pillar, index) => {
       const starY = hoverStarY(pillar, tick);
       if (starY === null || starsTaken.includes(index)) return;
-      if (touches(pillar.x0 + (HOVER_PILLAR_W >> 1), starY, HOVER_STAR_R, distance, y)) {
+      if (touches(pillar.x0 + (HOVER_PILLAR_W >> 1), starY, HOVER_STAR_R, distance, y, radius)) {
         starsTaken = [...starsTaken, index];
         stars += 1;
       }
@@ -1402,7 +1409,7 @@ function stepExpand(state: HoverState, tapped: boolean): HoverState {
     (state.chains ?? []).forEach((chain, c) => {
       chain.stars.forEach((star, j) => {
         const id = c * 8 + j;
-        if (chainHits.includes(id) || !touches(star.x0, star.y, HOVER_STAR_R, distance, y)) return;
+        if (chainHits.includes(id) || !touches(star.x0, star.y, HOVER_STAR_R, distance, y, radius)) return;
         chainHits = [...chainHits, id];
         if (chain.stars.every((_, k) => chainHits.includes(c * 8 + k))) chainsDone += 1;
       });
@@ -1411,7 +1418,7 @@ function stepExpand(state: HoverState, tapped: boolean): HoverState {
       if (
         shield ||
         pickupsTaken.includes(k) ||
-        !touches(pickup.x0, pickup.y, HOVER_SHIELD_R, distance, y)
+        !touches(pickup.x0, pickup.y, HOVER_SHIELD_R, distance, y, radius)
       )
         return;
       pickupsTaken = [...pickupsTaken, k];
@@ -1843,3 +1850,6 @@ function hoverOverchargeFor(level?: Level | null): ArcadeGame<HoverState> {
   }
   return game;
 }
+
+export const HOVER_REV_ZOOM = 14;
+export const HOVER_ZOOM_R = 3456; // 13.5 world pixels
