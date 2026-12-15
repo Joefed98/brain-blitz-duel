@@ -52,6 +52,7 @@ import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { GATE_BEAT_MS, GATE_OPEN_MS, gateOpenAt, gatedTrailAnswer, joinGateTimes, mazeGatesOf, usesMazeGates } from "@/lib/duel/mazeGates";
 import { mazeKeyTour } from "@/lib/duel/mazeKeys";
 import { serverNow } from "@/lib/duel/clock";
@@ -179,7 +180,10 @@ export function MazeBoard({
   exitShown = true,
   overlay,
   hedge = false,
+  maxWidth,
 }: {
+  /** mazeRev 7: the board's widest, where the arena gives the figure's slot its height (no bands beside it). */
+  maxWidth?: number | undefined;
   /** mazeRev 7 (the redesign): the hedge maze on gravel and the glowing trail. */
   hedge?: boolean;
   /** Expert (stage 3 of the Attention overhaul): false until the trail's head is near the exit (display only). */
@@ -222,7 +226,7 @@ export function MazeBoard({
       ref={box}
       className="maze-board relative mx-auto aspect-square h-full max-h-full w-full max-w-full touch-none select-none rounded-lg bg-card p-1"
       data-maze-board=""
-      style={k === 1 && rows === cols ? { touchAction: "none" } : { touchAction: "none", aspectRatio: `${cols} / ${rows * k}` }}
+      style={{ ...(k === 1 && rows === cols ? { touchAction: "none" } : { touchAction: "none", aspectRatio: `${cols} / ${rows * k}` }), ...(maxWidth !== undefined ? { maxWidth } : {}) }}
       onPointerDown={(event) => {
         if (!onCell) return;
         event.preventDefault();
@@ -264,7 +268,7 @@ export function MazeBoard({
         {/* Start pad and exit tile: clear ends, drawn on the floor under the route. */}
         <rect x={(start % cols) + 0.08} y={Math.floor(start / cols) * k + 0.08} width={0.84} height={k - 0.16} rx={0.16} fill="var(--maze-start-floor)" stroke="var(--maze-start)" strokeWidth={0.05} />
         {exitShown && <rect className="maze-exit-glow" x={(exit % cols) + 0.08} y={Math.floor(exit / cols) * k + 0.08} width={0.84} height={k - 0.16} rx={0.16} fill="var(--maze-exit-floor)" stroke={GOLD} strokeWidth={0.05} />}
-        {ghost && ghost.length > 1 && (
+        {ghost && ghost.length > 1 && !hedge && (
           <polyline
             points={ghost.map(centre).join(" ")}
             fill="none"
@@ -278,11 +282,19 @@ export function MazeBoard({
         )}
         {path.length > 1 && (
           // The trail as a polished gold thread: a darker gold edge, the gold, and a bright core along its crown.
-          <g data-maze-trail="">
+          <g data-maze-trail="" opacity={hedge && ghost && ghost.length > 1 ? 0.45 : undefined}>
             {hedge ? <polyline points={path.map(centre).join(" ")} fill="none" stroke={GOLD} strokeWidth={0.62} strokeLinecap="round" strokeLinejoin="round" opacity={0.28} className="maze-trail-glow" /> : null}
             <polyline points={path.map(centre).join(" ")} fill="none" stroke="var(--maze-trail-edge, #7A5410)" strokeWidth={0.34} strokeLinecap="round" strokeLinejoin="round" />
             <polyline points={path.map(centre).join(" ")} fill="none" stroke={GOLD} strokeWidth={0.26} strokeLinecap="round" strokeLinejoin="round" />
             <polyline points={path.map(centre).join(" ")} fill="none" stroke="var(--maze-trail-core, #FFF0C2)" strokeWidth={0.07} strokeLinecap="round" strokeLinejoin="round" transform="translate(-0.025 -0.035)" opacity={0.85} />
+          </g>
+        )}
+        {hedge && ghost && ghost.length > 1 && (
+          // mazeRev 7's loss (the gallery's round 3): the best route drawn over the trail as a glowing cyan line.
+          <g data-maze-route="loss">
+            <polyline points={ghost.map(centre).join(" ")} fill="none" stroke="var(--jz-cyan)" strokeWidth={0.62} strokeLinecap="round" strokeLinejoin="round" opacity={0.3} />
+            <polyline points={ghost.map(centre).join(" ")} fill="none" stroke="var(--jz-cyan)" strokeWidth={0.22} strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points={ghost.map(centre).join(" ")} fill="none" stroke="var(--maze-route-core, #E8FDFF)" strokeWidth={0.07} strokeLinecap="round" strokeLinejoin="round" opacity={0.8} />
           </g>
         )}
         <circle
@@ -433,20 +445,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
   // into it with taller cells, measured before the first paint so nothing moves (display only).
   const framed = useContext(GoalLineContext) !== null;
   const [k, setK] = useState(1);
+  // mazeRev 7 (Joe, 15 Dec 2026): moves and par show as the frame's big figure on every phone, 375×667 included. Where
+  // the maze would fill the arena and leave the figure's slot no room, the arena gives up the slot's height (the cells
+  // a little less tall first, the board narrower only past that). capRef keeps the uncapped height stable.
+  const [cap, setCap] = useState<number | null>(null);
+  const capRef = useRef<number | null>(null);
+
   useBeforePaint(() => {
     const arena = arenaRef.current;
     if (!framed || !arena) return;
     const read = () => {
       const w = arena.clientWidth;
-      const h = arena.clientHeight;
-      if (w < 1 || h < 1) return;
-      setK(Math.round(Math.min(1.32, Math.max(1, h / w)) * 1000) / 1000);
+      const measured = arena.clientHeight;
+      if (w < 1 || measured < 1) return;
+      // The slot's height and its gaps, and the tray's drawn edge, which the frame's measure counts.
+      const need = FIGURE_SLOT_H + 2 * FIGURE_GAP + 12;
+      const h = capRef.current !== null ? capRef.current + need : measured;
+      // Only where the arena, not the maze's own shape (k at most 1.32), limits the board's height.
+      const next = gated && h / w < 1.31 ? Math.round(h - need) : null;
+      capRef.current = next;
+      setCap((prev) => (prev === next ? prev : next));
+      const room = next ?? measured;
+      setK(Math.round(Math.min(1.32, Math.max(1, room / w)) * 1000) / 1000);
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(arena);
     return () => observer.disconnect();
-  }, [framed]);
+  }, [framed, gated]);
   const trace = useRef<(route: number[]) => void>(() => undefined);
   trace.current = (route) => {
     const board = arenaRef.current?.querySelector("[data-maze-board]");
@@ -686,9 +712,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
         }
       />}
 
-      <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center">
+      <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center" style={cap !== null ? { maxHeight: cap } : undefined}>
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
-        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
+        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} maxWidth={cap !== null ? cap / k : undefined} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
           <>
             {gated ? <MazeGatesLayer gates={gates} cells={cells} cols={cols} k={(k * cols) / rows} clockMs={clockMs} passed={passed} /> : null}
             {keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : null}
