@@ -453,14 +453,17 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   for (let c = 0; c < FC_COLS; c++) {
     const x = fcColX(c);
     const col = state.cols[c]!;
-    if (col.length === 0) tableSlot(ctx, x, FC_COL_Y, FC_COL_W, FC_COL_H);
+    // Paint through the half-gaps already included by fcHit.
+    const left = x - COL_GAP / 2;
+    const width = FC_COL_W + COL_GAP;
+    if (col.length === 0) tableSlot(ctx, left, FC_COL_Y, width, FC_COL_H);
     const step = fcColStep(col.length);
     for (let i = 0; i < col.length; i++) {
       if (dragging && dragging.pile === c && i >= dragging.index) break;
       const up = held(c, i);
       const glow = up ? 0.8 : Math.max(hintGlow(c, i), state.lastTo === c && i >= col.length - state.lastCount ? fresh * 0.8 : 0);
       const wx = wobbleX(c, i);
-      cards.card(col[i]!, col[i]!, x + wx, FC_COL_Y + i * step - (up ? 3 : 0), FC_COL_W, FC_COL_H, { glow, lift: up ? 1 : 0 }, wx !== 0);
+      cards.card(col[i]!, col[i]!, left + wx, FC_COL_Y + i * step - (up ? 2 : 0), width, FC_COL_H, { glow, lift: up ? 1 : 0 }, wx !== 0);
     }
   }
 

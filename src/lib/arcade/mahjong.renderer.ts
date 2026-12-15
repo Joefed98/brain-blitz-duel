@@ -350,7 +350,9 @@ const ORDERS = new Map<MahjongLayout, readonly number[]>();
 /** The layout being drawn (set at the top of each frame from the board's length; the difficulty levels' 56 and 88). */
 let LAY: MahjongLayout = MAHJONG_LAYOUT;
 function rect(slot: number): { x: number; y: number; w: number; h: number } {
-  return mahjongSlotRect(slot, LAY);
+  const box = mahjongSlotRect(slot, LAY);
+  // Leave a one-unit seam on the wide tiles. The denser stacks already need the full face.
+  return box.w === 56 ? { ...box, x: box.x + 0.5, w: box.w - 1 } : box;
 }
 function order(): readonly number[] {
   let o = ORDERS.get(LAY);

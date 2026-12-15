@@ -169,19 +169,29 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   tableStats(ctx, W, [["CLEARED", `${state.clearedCount}/${TP_CARDS}`], ["STOCK", String(left)],
     state.stockPar === undefined ? ["PEAKS", `${state.peaks}/3`] : ["PAR", String(state.stockPar)]]);
 
+  // Show the full stock tap and discard drop regions, including their existing padding.
+  tableSlot(ctx, TP_STOCK_X - 14, TP_PILE_Y - 14, TP_PILE_W + 28, TP_PILE_H + 28);
+  tableSlot(ctx, TP_DISCARD_X - 20, TP_PILE_Y - 30, TP_PILE_W + 40, TP_PILE_H + 50);
+  const edge = 1.5;
+  const pileW = TP_PILE_W + edge * 2;
+  const pileH = TP_PILE_H + edge * 2;
+  const pileY = TP_PILE_Y - edge;
+  const stockX = TP_STOCK_X - edge;
+  const discardX = TP_DISCARD_X - edge;
+
   // Labels over the pair.
   ctx.fillStyle = "rgba(246,235,208,0.75)";
   ctx.font = `700 14px ${CARD_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(`STOCK ${left}`, TP_STOCK_X + TP_PILE_W / 2, TP_PILE_Y - 14);
+  ctx.fillText(`STOCK ${left}`, TP_STOCK_X + TP_PILE_W / 2, TP_PILE_Y - 23);
   ctx.fillText("DISCARD", TP_DISCARD_X + TP_PILE_W / 2, TP_PILE_Y - 14);
 
   // The stock: up to three backs; the next card is noted at the stock so a turn slides it from there.
   if (left > 0) {
-    for (let k = Math.min(3, left) - 1; k >= 0; k--) cards.card(-100 - k, -1, TP_STOCK_X + k * 3, TP_PILE_Y - k * 3, TP_PILE_W, TP_PILE_H, { down: true, glow: k === 0 && view?.pressed === TP_STOCK_PILE ? 1 : 0, lift: k === 0 && view?.pressed === TP_STOCK_PILE ? 0.6 : 0 });
-    view?.motion?.seed(state.stock[state.stockPos]!, TP_STOCK_X, TP_PILE_Y, true);
-  } else tableSlot(ctx, TP_STOCK_X, TP_PILE_Y, TP_PILE_W, TP_PILE_H, -1, "EMPTY");
+    for (let k = Math.min(3, left) - 1; k >= 0; k--) cards.card(-100 - k, -1, stockX + k * 2, pileY - k * 2, pileW, pileH, { down: true, glow: k === 0 && view?.pressed === TP_STOCK_PILE ? 1 : 0, lift: k === 0 && view?.pressed === TP_STOCK_PILE ? 0.6 : 0 });
+    view?.motion?.seed(state.stock[state.stockPos]!, stockX, pileY, true);
+  } else tableSlot(ctx, stockX, pileY, pileW, pileH, -1, "EMPTY");
 
   // The discard: the card under the top stays drawn while the new top slides in.
   const d = view?.discard;
@@ -203,7 +213,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
     d.under = d.top;
     d.top = state.top;
   }
-  if (d && d.under >= 0 && d.under !== state.top) cards.card(d.under, d.under, TP_DISCARD_X, TP_PILE_Y, TP_PILE_W, TP_PILE_H);
+  if (d && d.under >= 0 && d.under !== state.top) cards.card(d.under, d.under, discardX, pileY, pileW, pileH);
   const fresh = state.lastTick > 0 ? Math.max(0, 1 - (state.tick - state.lastTick) / 16) : 0;
 
   const drag = view?.drag ?? null;
@@ -216,7 +226,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
       const light = view?.fx?.at(`light${peak}`);
       const waiting = peak > 0 && !light && view?.fx?.at("light0");
       const lit = !waiting && (!light || light.k >= (ROW_Y0 + 3 * ROW_STEP - b.y) / (4 * ROW_STEP));
-      drawRealCard(ctx, state.tab[i]!, b.x, b.y, TP_CARD_W, TP_CARD_H, lit ? { glow: 1 } : { dim: 0.58 });
+      drawRealCard(ctx, state.tab[i]!, b.x - edge, b.y - edge, TP_CARD_W + 2 * edge, TP_CARD_H + 2 * edge, lit ? { glow: 1 } : { dim: 0.58 });
       continue;
     }
     if (state.cleared[i] || (drag && drag.index === i)) continue;
@@ -235,14 +245,14 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
       nx = (dx / d) * push;
       ny = (dy / d) * push;
     }
-    cards.card(state.tab[i]!, state.tab[i]!, b.x + nx, b.y - (up ? 3 : 0) + ny, TP_CARD_W, TP_CARD_H, {
+    cards.card(state.tab[i]!, state.tab[i]!, b.x - edge + nx, b.y - edge + ny, TP_CARD_W + 2 * edge, TP_CARD_H + 2 * edge, {
       down: !free,
       dim: tripeaksShowsFinish(state) ? 0.58 : 0,
       glow: up ? 1 : Math.max(playable ? 0.7 : 0, hint && hint.move === i ? hint.glow : 0),
       lift: up ? 1 : 0,
     }, nx !== 0 || ny !== 0);
   }
-  cards.card(state.top, state.top, TP_DISCARD_X, TP_PILE_Y, TP_PILE_W, TP_PILE_H, { glow: fresh * 0.9 });
+  cards.card(state.top, state.top, discardX, pileY, pileW, pileH, { glow: fresh * 0.9 });
   cards.flush();
   if (view?.fx) drawTripeaksFx(ctx, state, view.fx);
 
