@@ -1,9 +1,8 @@
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
-import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
+import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
-import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { pairPreviewMs } from "@/lib/duel/attentionRedesign";
 import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-attention/attention-redesign.css";
@@ -300,25 +299,19 @@ function Stage({
     onSubmit(timedGold ? joinPairGoldTime(encodePairFlips(flips), goldMs) : encodePairFlips(flips));
   }, [now, phaseStartedAt, locked, data, flips, goldMs, timedGold, onSubmit]);
 
-  // Polish batch S: the pairs count goes to the frame's goal line on a live round; the line above the
-  // dock keeps the flips (display only).
   const total = pairsOf(data);
-  // A level's board (stage 3): the goal line says its own count of pairs.
-  useLevelGoal("pairmatch", data && leveled(data) ? `Find all ${total} pairs` : null);
-  // pairRev 5: the frame's figure says the pairs left, so the goal line carries no second count.
-  const framed = useGoalProgress(pairPreviewMs(data) > 0 ? null : { done: replay?.pairs ?? 0, total, text: `${replay?.pairs ?? 0} of ${total} pairs` });
-
-  // pairRev 5: the one big figure (pairs left), the grid filling the play space, and the in-world win and loss.
   const lattice = previewMs > 0;
   const pairsLeft = total - (replay?.pairs ?? 0);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  useFrameFigure(
-    lattice && data
-      ? previewing
-        ? { value: total, label: "pairs left", sub: `Remember them: the cards turn in ${Math.max(1, Math.ceil(previewLeft / 1000))} s` }
-        : { value: pairsLeft, label: "pairs left", ...(finish === "win" ? { tone: "gold" as const } : finish === "loss" ? { tone: "warn" as const } : {}) }
-      : null,
+  const counter = previewing
+    ? `Preview · ${Math.ceil(previewLeft / 1000)} s`
+    : `Pairs left ${pairsLeft}`;
+  useGoalText(lattice ? counter : null);
+  useLevelGoal("pairmatch", !lattice && data && leveled(data) ? `Find all ${total} pairs` : null);
+  const framed = useGoalProgress(
+    lattice ? null : { done: replay?.pairs ?? 0, total, text: `${replay?.pairs ?? 0} of ${total} pairs` },
   );
+
   const space = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
   useLayoutEffect(() => {
@@ -422,12 +415,12 @@ function Stage({
   if (lattice) {
     const rows = Math.ceil(data.cards.length / cols);
     const gap = cols >= 7 ? 3 : 6;
-    // The board fills the space under the figure's slot down to the controls (the frame keeps the slot's room above it).
+    // The count fits on the goal line. Leave only the card edges and the gap above the statistics.
     const availW = (fit?.w ?? 340) - 8;
-    const availH = Math.max(120, (fit?.h ?? 500) - FIGURE_SLOT_H - 2 * FIGURE_GAP - 24);
+    const availH = Math.max(120, (fit?.h ?? 500) - 16);
     let cw = (availW - gap * (cols - 1)) / cols;
     let ch = (availH - gap * (rows - 1)) / rows;
-    ch = Math.min(ch, cw * 1.5);
+    ch = Math.min(ch, cw * 1.82);
     cw = Math.min(cw, ch * 1.12);
     const size = { w: Math.floor(cw), h: Math.floor(ch), gap };
     const leftCards = finish === "loss" ? new Set(data.cards.map((_, i) => i).filter((i) => !matched.has(i))) : undefined;
@@ -454,6 +447,7 @@ function Stage({
           </div>
         </div>
         <div data-game-controls="status" className="pairmatch-hud flex w-full shrink-0 justify-center">
+          <span className="sr-only" role="status">{counter}</span>
           <HudPills
             testId="pairmatch"
             items={[

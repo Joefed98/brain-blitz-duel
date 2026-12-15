@@ -7,7 +7,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBoardFinish } from "@/components/frame/PuzzleFrame";
-import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
+import { useGoalProgress, useGoalText } from "@/components/duel/GameFrame";
 import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useRevealViews } from "@/components/duel/revealContext";
@@ -300,14 +300,11 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
   const limitMs = data?.timeLimitMs ?? 60_000;
 
   // One count leaves the full board height for the painted scenes.
-  useLevelGoal(
-    "spotdiff",
-    data ? `Spot differences · Picture ${scene + 1} of ${pictures.length}` : null,
-  );
+  useGoalText(data ? `Picture ${scene + 1}/${pictures.length}` : null);
   const goalCount = useGoalProgress({
     done: foundDiffs.length,
     total,
-    text: `${foundDiffs.length} / ${total} found`,
+    text: `${foundDiffs.length}/${total} found`,
   });
 
   useEffect(() => {
@@ -339,7 +336,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     const controls = region.querySelector<HTMLElement>("[data-dt-paint-controls]");
     const read = () => {
       const w = el.clientWidth;
-      const h = region.clientHeight - (controls?.offsetHeight ?? 52) - 18;
+      const h = region.clientHeight - (controls?.offsetHeight ?? 52) - 14;
       setBox((prev) => (prev?.w === w && prev.h === h ? prev : { w, h }));
     };
     read();
@@ -476,6 +473,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
         </div>
       </div>
       <div data-game-controls="actions" data-dt-paint-controls="" className="dt-paint-controls">
+        <span className="sr-only" role="status">Picture {scene + 1}, {foundDiffs.length} of {total} found</span>
         {goalCount ? null : (
           <span className="dt-paint-chip" data-dt-found={foundDiffs.length}>
             Found {foundDiffs.length} of {total}

@@ -18,7 +18,7 @@ import {
   type WireColour,
 } from "@/lib/duel/bomb";
 import { attnSound } from "@/components/puzzles/attention/attentionFx";
-import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { BOARD_TRAY_PAD } from "@/lib/frame/puzzleFrame";
 
 const BLAST_MS = 2600;
 const CARD_GAP = 6;
@@ -46,14 +46,8 @@ export interface CaseBoardProps {
   onAction: (action: BombAction) => void;
 }
 
-/**
- * The clue cards and the case as the signed-off gallery (round 3) sizes them, under Joe's 44 px wire bands
- * (14 Dec 2026). The cards: round 2's columns (3 for a short bomb, 4 for eight cards, 3 for nine), each icon 1.2 ×
- * round 2's scale, a column fewer while a card would be too narrow for it. Then the first plan that fits, in the
- * gallery's order of what matters: the top deck with the figure's slot, then without the slot, then the side deck with
- * it, the side deck without it; in each the icons shrink just enough (more to a row, never under 0.7 of the card's
- * drawing, so the numbers on them stay 11 px or more).
- */
+/** The goal line carries the step count. Share the remaining height between
+ * the clue rows and the case, protecting the 44 px wire targets first. */
 export function casePlan(
   width: number,
   height: number,
@@ -73,32 +67,28 @@ export function casePlan(
   };
   const fit = (room: number, need: number) => {
     let scale = top;
-    let cols = Math.min(firstCols, count);
+    let cols = Math.max(1, Math.min(firstCols, count));
     while (scale > 0.7 && room - rowsFor(scale, cols) - 8 < need) {
       scale = Math.max(0.7, scale - 0.02);
       cols = Math.max(cols, Math.min(count, Math.floor((width + CARD_GAP) / (96 * scale + CARD_GAP))));
     }
-    const rowsH = rowsFor(scale, cols);
-    return room - rowsH - 8 >= need ? { cols, cardH: Math.ceil(52 * scale) + 4, rowsH, caseRoom: room - rowsH - 8 } : null;
+    const rows = Math.ceil(count / cols);
+    const initial = Math.ceil(52 * scale) + 4;
+    const available = Math.floor((room - need - 8 - (rows - 1) * CARD_GAP) / rows);
+    if (available < initial) return null;
+    // Grow the clues until their drawings fill the width. All remaining
+    // height goes to the case and its wire bands.
+    const cardW = (width - CARD_GAP * (cols - 1)) / cols;
+    const cardH = Math.min(available, Math.max(initial, Math.ceil((cardW * 52) / 96) + 6));
+    const rowsH = rows * cardH + (rows - 1) * CARD_GAP;
+    const caseH = Math.floor(Math.min(Math.max(need, width * 1.45), room - rowsH - 8));
+    return { cols, cardH, rowsH, caseH };
   };
-  const slot = FIGURE_SLOT_H + 2 * FIGURE_GAP;
-  const topMin = caseTopMinHeight(wires);
   const sideMin = caseMinHeight(wires);
-  const want = Math.max(topMin, Math.min(Math.round(width * 1.08), 470));
-  for (const [room, need, cap] of [
-    [height - slot, topMin, want],
-    // Keep the horizontal deck when the steps can move into the goal line.
-    [height, topMin, want],
-    [height - slot, sideMin, sideMin],
-  ] as const) {
-    const f = fit(room, need);
-    // Use the inline step count when a separate figure would force small icons.
-    if (f && room < height && f.cardH < 54) continue;
-    if (f) return { cols: f.cols, cardH: f.cardH, rowsH: f.rowsH, caseH: Math.floor(Math.min(cap, f.caseRoom)) };
-  }
-  const f = fit(height, sideMin);
-  const last = f ?? { cols: Math.min(count, Math.floor((width + CARD_GAP) / (67 + CARD_GAP))), cardH: 41, rowsH: rowsFor(0.7, 5), caseRoom: 0 };
-  return { cols: last.cols, cardH: last.cardH, rowsH: last.rowsH, caseH: Math.max(sideMin, Math.floor(Math.min(sideMin, last.caseRoom))) };
+  const plan = fit(height, caseTopMinHeight(wires)) ?? fit(height, sideMin);
+  if (plan) return plan;
+  const cols = Math.max(1, Math.min(count, Math.floor((width + CARD_GAP) / (67 + CARD_GAP))));
+  return { cols, cardH: 41, rowsH: rowsFor(0.7, cols), caseH: sideMin };
 }
 
 export function CaseBoard(props: CaseBoardProps) {
@@ -114,7 +104,7 @@ export function CaseBoard(props: CaseBoardProps) {
       // The play space as the frame measures it: from the region's top to the controls, less the tray's padding.
       const controls = region.querySelector<HTMLElement>("[data-game-controls]");
       const w = el.getBoundingClientRect().width;
-      const h = r.height - (controls?.offsetHeight ?? 52) - 2 * BOARD_TRAY_PAD - 8;
+      const h = r.height - (controls?.offsetHeight ?? 52) - 2 * BOARD_TRAY_PAD - 4;
       setBox((prev) =>
         prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h },
       );

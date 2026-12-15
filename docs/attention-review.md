@@ -1,6 +1,6 @@
 # Attention review for draft #732
 
-Visual pass on accepted head `1a31e1de7`. Each comparison pairs approved #719 with the running game at 390×844 and 375×667. It covers Easy, Expert, win and loss. The player screens links retain the accepted head’s earlier intro, help and result evidence. The gallery harness can hold a verdict or trigger a finish for composition. The input runs below are separate.
+Each gallery compares the signed-off #719 mockup, the reviewed build at `14dff36ca` and the revision for visual review. Both phone sizes include Easy, Expert, win and loss. The player screens links retain the earlier instruction and result evidence.
 
 | Game | Design comparison | Player screens |
 |---|---|---|
@@ -9,22 +9,27 @@ Visual pass on accepted head `1a31e1de7`. Each comparison pairs approved #719 wi
 | Double Take | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/spotdiff.jpg) | [Painted differences and result](../screenshots/redesign-dec-2026/attention/review/spotdiff-screens.jpg) |
 | Bomb Defusal | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/bomb.jpg) | [Clue key and result](../screenshots/redesign-dec-2026/attention/review/bomb-screens.jpg) |
 
-## Final visual pass
+## Layout and typography review
 
-The four design comparisons use seed 41 and the existing shared header. The build columns show fresh Chromium captures. The win and loss rows use the Normal board with the gallery finish hooks. In particular the Bomb Defusal loss previews the timeout message after two steps. No shared frame, background, scoring, timing, retirement or replay changes are part of this pass.
+The before and revised columns show seed 41. Reassembling the original screenshots reproduced all four reviewed JPEGs byte for byte. The revised captures use Chromium at the same viewport sizes. Win and loss use Normal deals and the gallery finish hooks. The separate gameplay runs below cover grading and storage.
 
-| Live measurement | 390×844 | 375×667 |
+The stage publishes its count on the existing goal line. The label and value use one centred 24 px line. Double Take uses two centred 20 px counts. Only the four redesigned boards select the local typography. The header, frame implementation and shared backdrop are unchanged.
+
+| Measurement in CSS pixels | 390×844 before → revised | 375×667 before → revised |
 |---|---:|---:|
-| Matchmaker Expert, all 56 cards | 48×70 px each | 46×48 px each |
-| Last card bottom / statistics top | 768 / 794 px | 591 / 617 px |
-| Labyrinth board | 366×529 px | 351×352 px |
-| Double Take, each picture | 366×332 px | 351×243 px |
-| Bomb Defusal Expert, each wire | 338×44 px | 233×44 px |
+| Matchmaker Expert card, all 56 visible | 48×70 → 48×83 | 46×48 → 46×61 |
+| Last card bottom / statistics top | 768 / 794 → 782 / 794 | 591 / 617 → 605 / 617 |
+| Labyrinth board | 366×529 → 366×631 | 351×352 → 351×454 |
+| Double Take picture, each | 366×332 → 366×336 | 351×243 → 351×247 |
+| Double Take first picture top | 98 → 90 | 99 → 91 |
+| Bomb Defusal Easy clue height | 75 → 104 | 61 → 65 |
+| Bomb Defusal Expert clue height | 61 → 68 | 49 → 52 |
 
-- All 32 frames passed. Checked the viewport bounds of controls, cards, statistics, pictures and boards, the space between artwork and controls, and pairwise intersections of interactive targets across the four states and two viewports. Every measured button and touch surface was at least 44 px in both dimensions.
-- Double Take uses a single progress count. Both canvases retain uniform scaling. Checked the 44 px touch squares against the cells of every other difference that can appear alongside them at both new sizes.
-- Bomb Defusal uses the horizontal timer at both Easy sizes and for seven-wire cases at 390×844. At 375×667 the seven-wire layout keeps the side timer. The horizontal version needs at least 442 px for the case alone, leaving too little room for two clue rows. Checked 400 deals across four levels at both sizes. No wire band fell below 44 px.
-- Merge Captain owns the shared frame backdrop and the retirement migration collision described below.
+- Checked all four levels, plus win and loss, at both sizes for each game. The 48 captures passed counter centring, text width, board and control bounds, and interactive overlap checks. Measured buttons and touch surfaces were at least 44 px in both dimensions.
+- Labyrinth fits the SVG view box to the inner touch grid. The denominator is keyed par. Double Take keeps a 6 px gap and uniform scale. Both canvas heights matched their visible bounds. Checked the 44 px squares against other possible differences at both sizes.
+- Bomb Defusal version 3 icon rules identify buttons by letter. Red A and blue B are presentation colours across clues, controls, accessible names and reveal. Older colour-dependent text rules retain the dealt colours. Puzzle data, answers and grading stay unchanged.
+- The timer is horizontal at both Easy sizes and for seven wires at 390×844. A 375×667 seven-wire case needs the side timer to preserve readable cards and 44 px wire bands. Checked 400 deals at both sizes.
+- Merge Captain retains the shared backdrop and retirement migration decisions below. This draft is awaiting visual review.
 
 ## Reproduce the storage regression
 
@@ -60,7 +65,7 @@ Chromium emulated the two phone viewports. The local harness fed player answers 
 | Double Take | Touch, 12 differences, no misses, hidden bonus missed | 180 |
 | Bomb Defusal | Touch and independent keyboard run, six correct wires | 200 |
 
-Expert captures used reduced motion. Checked instructions and hints while the clock was active. Keyboard input marked a mirrored Double Take difference and early Done stayed disabled. A pixel comparison found visible changes for all 36 painted differences, including the previously invisible market moon, fish and camp lantern. Each changed region's centre mapped to its intended cell. See the final visual pass above for updated dimensions.
+Expert captures used reduced motion. Checked instructions and hints while the clock was active. Keyboard input marked a mirrored Double Take difference and early Done stayed disabled. A pixel comparison found visible changes for all 36 painted differences, including the previously invisible market moon, fish and camp lantern. Each changed region's centre mapped to its intended cell. See the layout and typography review above for updated dimensions.
 
 These runs cover browser input, local persistence and rendered reveals. Physical devices, hosted database writes and the full laptop suite were outside this pass.
 

@@ -3,7 +3,7 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-speedatt.css";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { memo, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { GoalLineContext, useGoalProgress } from "@/components/duel/GameFrame";
+import { GoalLineContext, useGoalText } from "@/components/duel/GameFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 import { registerFxPreview } from "@/components/puzzles/speedFx";
@@ -51,8 +51,7 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
-import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import {
   GATE_BEAT_MS,
   GATE_OPEN_MS,
@@ -481,21 +480,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
     if (!framed || !arena) return;
     const region = arena.closest<HTMLElement>("[data-game-stage]");
     const pad = region?.querySelector<HTMLElement>("[data-maze-pad]");
+    const drawing = gated ? arena.querySelector<SVGSVGElement>("[data-maze-board] > svg") : null;
     const read = () => {
       const w = arena.clientWidth;
       if (w < 1 || arena.clientHeight < 1) return;
-      const room = gated && region && pad
-        ? region.clientHeight - pad.offsetHeight - FIGURE_SLOT_H - 2 * FIGURE_GAP - 38
-        : arena.clientHeight;
-      if (room < 1) return;
-      setCap(gated ? room : null);
-      setK(Math.round(Math.min(gated ? 1.48 : 1.32, Math.max(1, room / w)) * 1000) / 1000);
+      if (gated && region && pad && drawing) {
+        // Leave space for the pad, dock inset and board shadow. Match the
+        // actual inner SVG to the touch grid, including after a resize.
+        const room = region.clientHeight - pad.offsetHeight - 28;
+        if (room > 0) setCap(Math.min(room, w * 1.75));
+        if (drawing.clientWidth && drawing.clientHeight) {
+          setK(drawing.clientHeight / drawing.clientWidth);
+        }
+      } else {
+        setCap(null);
+        setK(Math.round(Math.min(1.32, Math.max(1, arena.clientHeight / w)) * 1000) / 1000);
+      }
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(arena);
     if (region) observer.observe(region);
     if (pad) observer.observe(pad);
+    if (drawing) observer.observe(drawing);
     return () => observer.disconnect();
   }, [framed, gated]);
   const trace = useRef<(route: number[]) => void>(() => undefined);
@@ -668,15 +675,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
   // mazeRev 7: moves and par as the frame's one figure; the win traces the route to the exit with a burst, the loss
   // draws the best route over the player's.
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  const finishTone = finish;
-  const figureShown = useFrameFigure(gated && par !== null ? { value: walked, label: "moves", of: par, unit: "par", ...(finishTone === "win" ? { tone: "gold" as const } : walked > par || finishTone === "loss" ? { tone: "warn" as const } : {}) } : null);
-  // Keep the fallback outside the arena. A row above the maze would itself
-  // consume the space the frame needs to show the large moves figure.
-  const goalCount = useGoalProgress(
-    gated && !figureShown && par !== null
-      ? { done: Math.min(walked, par), total: par, text: `${walked} moves / ${par} par` }
-      : null,
-  );
+  const counter = gated && par !== null ? `Moves ${walked}/${par}` : null;
+  useGoalText(counter);
   const [lossRoute, setLossRoute] = useState<number[] | null>(null);
   useBoardFinish(
     gated
@@ -730,7 +730,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
   return (
     <div data-stage-column="1" data-polish="maze" data-maze-gated={gated ? "" : undefined} data-maze-finish={finish ?? undefined} className="flex min-h-0 flex-1 flex-col gap-1">
-      {gated && (figureShown || goalCount) ? null : <HudPills
+      {counter && framed ? null : <HudPills
         testId="maze"
         items={
           par !== null
@@ -748,7 +748,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
       <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center" style={cap !== null ? { maxHeight: cap } : undefined}>
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
-        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} maxWidth={cap !== null ? cap / k : undefined} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
+        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} maxWidth={cap ?? undefined} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
           <>
             {gated ? <MazeGatesLayer gates={gates} cells={cells} cols={cols} k={(k * cols) / rows} clockMs={clockMs} passed={passed} /> : null}
             {keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : null}
@@ -760,6 +760,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
         {gated ? (
           <p className="maze-gate-chip" data-maze-gate-chip="">
+            <span className="sr-only" role="status">{walked} moves, par {par}</span>
             <span aria-hidden="true" className="maze-gate-chip-dot" />
             Gates open {(GATE_OPEN_MS / 1000).toFixed(1)} s, shut {((GATE_BEAT_MS - GATE_OPEN_MS) / 1000).toFixed(1)} s
             {keys.length ? <span className="maze-gate-chip-keys"> · keys {keysTaken.length}/{keys.length}</span> : null}

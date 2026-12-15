@@ -1,7 +1,7 @@
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useOwnClock } from "@/lib/gameFrame/frameTimer";
 import { bombClueCards, bombClueDone } from "@/lib/duel/bombClues";
 import { CaseBoard, CaseReveal } from "./bombCaseStage";
@@ -11,7 +11,7 @@ import { perfectMomentName } from "@/lib/words/moments";
 import { capSprite, wireSprite } from "@/components/puzzles/attention/attentionArt";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
-import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
+import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { leveled } from "@/lib/duel/attentionLevels";
 import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
@@ -309,6 +309,16 @@ function IntroExample() {
   );
 }
 
+// Only the parsed icon rules use buttons solely by letter. Older text
+// rules can depend on the actual colour, so they keep the dealt caps.
+function displayButtons(puzzle: BombPuzzleData, icons: boolean): BombButton[] {
+  if (!icons || puzzle.bombVersion !== 3) return puzzle.buttons;
+  return puzzle.buttons.map((button) => ({
+    ...button,
+    colour: button.label === "A" ? "RED" : "BLUE",
+  }));
+}
+
 function Stage({
   puzzle,
   phaseStartedAt,
@@ -337,12 +347,14 @@ function Stage({
   const cards = useMemo(() => (isBomb ? bombClueCards(puzzle.rules) : null), [isBomb, puzzle]);
   // The case's display shows the round's clock, so the header's timer steps aside (Joe, 14 Dec 2026).
   useOwnClock(!!cards);
-  // The gallery's figure (round 3): the steps made of the bomb's steps, the one big number under the header.
+  const buttons = useMemo(
+    () => (isBomb ? displayButtons(puzzle, !!cards) : []),
+    [isBomb, puzzle, cards],
+  );
   const [blastAt, setBlastAt] = useState<number | null>(null);
   const [caseWon, setCaseWon] = useState(false);
-  const figureShown = useFrameFigure(
-    cards ? { value: actions.length, label: "steps", of: stepTotal, ...(caseWon ? { tone: "gold" as const } : blastAt !== null ? { tone: "warn" as const } : {}) } : null,
-  );
+  const counter = `Steps ${actions.length}/${stepTotal}`;
+  useGoalText(cards ? counter : null);
   const goOff = () => {
     setBlastAt((at) => {
       if (at !== null) return at;
@@ -399,13 +411,10 @@ function Stage({
     onSubmit(encodeBombActions(latestActions.current));
   });
   const latestActions = useRef<BombAction[]>([]);
-  // The count shows once: in the figure where its slot is open, else on the goal line as before.
-  const goalCount = useGoalProgress(
-    figureShown ? null : { done: Math.min(actions.length, stepTotal), total: stepTotal, text: `${Math.min(actions.length, stepTotal)} / ${stepTotal} steps` },
+  const inFrame = useGoalProgress(
+    cards ? null : { done: Math.min(actions.length, stepTotal), total: stepTotal, text: `${Math.min(actions.length, stepTotal)} / ${stepTotal} steps` },
   );
-  const inFrame = figureShown || goalCount;
-  // A level's panel (stage 3): the goal line says its own number of steps.
-  useLevelGoal("bomb", isBomb && leveled(puzzle) ? `Defuse the bomb in ${stepTotal} steps` : null);
+  useLevelGoal("bomb", !cards && isBomb && leveled(puzzle) ? `Defuse the bomb in ${stepTotal} steps` : null);
 
   useEffect(() => {
     onDraftAnswer?.(encodeBombActions(actions));
@@ -489,7 +498,7 @@ function Stage({
           <CaseBoard
             cards={cards}
             wires={puzzle.wires}
-            buttons={puzzle.buttons}
+            buttons={buttons}
             switchPosition={puzzle.switchPosition}
             actions={actions}
             cut={cutWires}
@@ -536,14 +545,15 @@ function Stage({
       {finale ? <FinishStamp text={resets.current === 0 ? (perfectMomentName("bomb") ?? "Defused") : "Defused"} sub={`${actions.length} steps`} /> : null}
 
       <div data-game-controls="actions" className="flex shrink-0 items-center justify-between">
+        {cards && <span className="sr-only" role="status">{counter}</span>}
         {cards && (blown || blastAt !== null) ? (
           <strong role="status" className="bomb-loss-reason">
             {blown
               ? `Wrong action at step ${actions.length}`
               : frozenAt === null
-                ? `Time ran out · ${actions.length} of ${stepTotal} steps`
+                ? "Time ran out"
                 : actions.length < stepTotal
-                  ? `Incomplete · ${actions.length} of ${stepTotal} steps`
+                  ? "Incomplete sequence"
                   : "Incorrect sequence"}
           </strong>
         ) : (
@@ -667,6 +677,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: PuzzleRevealProps) {
   if (puzzle.type !== "bomb") return null;
+  const cards = bombClueCards(puzzle.rules);
+  const buttons = displayButtons(puzzle, !!cards);
   const required = decodeBombActions(puzzle.required ?? puzzle.sequence ?? "");
   const constraints = decodeBombConstraints(puzzle.constraints ?? "");
   const shown = decodeBombActions(puzzle.sequence ?? "");
@@ -693,10 +705,10 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: Puz
               : `${replay.correctPrefix} of ${required.length} steps right`}
         </span>
       </p>
-      {bombClueCards(puzzle.rules) && shown.length ? (
+      {cards && shown.length ? (
         <CaseReveal
           wires={puzzle.wires}
-          buttons={puzzle.buttons}
+          buttons={buttons}
           switchPosition={puzzle.switchPosition}
           order={shown}
           defused={myCorrect && replay.defused}
@@ -714,8 +726,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: Puz
           return (
             <li key={index} className="bomb-rv-step" data-step-state={state}>
               <span className="bomb-rv-num">{index + 1}</span>
-              <StepPicture action={shown[index]} wires={puzzle.wires} buttons={puzzle.buttons} />
-              <StepPicture action={mine[index]} wires={puzzle.wires} buttons={puzzle.buttons} mine />
+              <StepPicture action={shown[index]} wires={puzzle.wires} buttons={buttons} />
+              <StepPicture action={mine[index]} wires={puzzle.wires} buttons={buttons} mine />
             </li>
           );
         })}
