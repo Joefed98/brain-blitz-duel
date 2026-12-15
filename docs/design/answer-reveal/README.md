@@ -1,5 +1,7 @@
 # Joulz · Answer reveal
 
+**[Round 2 · Refined Game first](round-2/README.md)** · [Tall comparison](round-2/comparison-390x844.png) · [Compact comparison](round-2/comparison-375x667.png)
+
 **Recommend B, Game first.** Start with Box Six. The player entered 1 in the top-left square. Today, finding the error means comparing two small grids. B shows the 1 crossed out above the correct 3 on one full-width grid. The same idea works for two swapped stones in Integer Pyramid and the distance between each marker and its target in Ballpark.
 
 | Side by side · Today / A / B / C | Tall phone | Compact phone |
