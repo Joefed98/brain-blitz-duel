@@ -51,7 +51,7 @@
 [data-word-polish="strikeout"][data-so-figure-row] [data-so-row] > div { gap: 6px; }
 [data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="ahead"] { filter: none; }
 [data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="ahead"] [data-wa][data-wa][data-wa] {
-  --wa-img: url(/word-art/tile-grey.webp);
+  --wa-img: url(/word-art/tile-dim.webp);
   --wa-ink: var(--jz-navy);
 }
 [data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="current"] [data-wa="well"][data-wa][data-wa] {
