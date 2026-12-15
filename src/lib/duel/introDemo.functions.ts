@@ -21,7 +21,7 @@ import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_FIT, HOVER_REV_OVERCHARGE, HOVER_REV_SHIELD } from "@/lib/arcade/hover";
 import { RALLY_REV_LADDER, RALLY_REV_LIVES, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
 import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
-import { BURST_REV_RETRO } from "@/lib/arcade/burst";
+import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
 import { BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE } from "@/lib/arcade/blockfall";
@@ -70,8 +70,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
-  // burstRev 16 changes the cannon bounds. Only a recording on this stamp fits.
-  burst: [BURST_REV_RETRO],
+  // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
+  burst: [BURST_REV_RETRO, BURST_REV_DIRECTIONAL],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.

@@ -174,6 +174,8 @@ export const DEAL_PINS = {
   hoverPreOvercharge: { texts: false },
   /** Restore the burstRev 15 deal and seed selection before the gallery redesign. */
   burstPreRedesign: { texts: false },
+  /** Restore the original snap-compatible Fission input contract. */
+  burstPreDirectional: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
   /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */

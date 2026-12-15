@@ -40,7 +40,7 @@ import { TILT_DEAL_LEVELS_V13 } from "./tiltDealLevelsV13.server";
 import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
-import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO } from "@/lib/arcade/burst";
+import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
 import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE } from "@/lib/arcade/pinball";
@@ -724,7 +724,7 @@ export function generateBurst(level?: Level): BurstPuzzleData {
   if (dealPinned("preRetro")) return { type: "burst", seed: arcadeSeed(), burstRev: BURST_REV_AIM };
   if (dealPinned("burstPreSmall")) return { type: "burst", seed: arcadeSeed(), burstRev: BURST_REV_BIG };
   if (!dealPinned("preRetro") && !dealPinned("burstPreOvercharge") && !dealPinned("burstPreRedesign"))
-    return { type: "burst", seed: retroDeal("burst", level, arcadeSeed()), burstRev: BURST_REV_RETRO };
+    return { type: "burst", seed: retroDeal("burst", level, arcadeSeed()), burstRev: dealPinned("burstPreDirectional") ? BURST_REV_RETRO : BURST_REV_DIRECTIONAL };
   // burstRev 15 (Overcharge, stage 12 O1, 3 Dec 2026): burstRev 14's play on the same proved deals, with one seeded 8 s
   // window of double atoms (burstPreOvercharge: burstRev 14 as rooms dealt it before).
   return { type: "burst", seed: burstDealSeedV14(arcadeSeed(), level), burstRev: dealPinned("burstPreOvercharge") ? BURST_REV_SMALL : BURST_REV_OVERCHARGE };

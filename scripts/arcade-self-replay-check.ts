@@ -109,6 +109,7 @@ import { juncCheckpoint, junctionGame, junctionGameFor, JUNC_REV } from "@/lib/a
 import { encodeJunctionRun, replayJunctionRun } from "@/lib/duel/junction";
 import { inkBridgeGame, inkCheckpoint } from "@/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
+import { burstEdge } from "@/lib/arcade/burst";
 import { burstCheckpoint, burstGame, burstGameFor, BURST_REV } from "@/lib/arcade/burst";
 import { encodeBurstRun, replayBurstRun } from "@/lib/duel/burst";
 import { orbitCheckpoint, orbitGame } from "@/lib/arcade/orbit";
@@ -267,6 +268,8 @@ const rand = (n: number) => {
 const between = (lo: number, hi: number) => lo + rand(hi - lo + 1);
 
 interface Game {
+  /** A stateful input grammar needs legal edges instead of independent field samples. */
+  edge?: (state: any) => ArcadeInputEvent | null;
   key: string;
   game: any;
   checkpoint: (s: any) => any;
@@ -1444,6 +1447,12 @@ const GAMES: Game[] = [
   { key: "wavefront/retro", game: wavefrontGameFor(18), checkpoint: wavCheckpoint, mode: "events", rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 18) },
   { key: "cross/retro", game: crossGameFor(16), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 16) },
   { key: "cross/fast", game: crossGameFor(17), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 17) },
+  {
+    key: "burst/directional", game: burstGameFor(17), checkpoint: burstCheckpoint,
+    mode: "events", rate: 120, encode: encodeBurstRun,
+    edge: (state) => rand(3) === 0 ? burstEdge(state, state.heldDir, true) : burstEdge(state, ([-1, 0, 1] as const)[rand(3)]!, false),
+    replay: (seed, raw) => replayBurstRun(seed, raw, 17),
+  },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
@@ -1566,6 +1575,9 @@ for (const index of selected) {
         if (wants) swerve.push({ tick: t, dir: rand(2) ? 1 : -1 });
         const last = swerve[swerve.length - 1];
         input = (last && last.tick === t ? last.dir : 0) as SwerveInput;
+      } else if (spec.edge) {
+        if (wants) recordInput(events, spec.edge(state), ranges);
+        input = inputAt(events, t);
       } else {
         if (wants) recordInput(events, candidate(ranges, t), ranges);
         input = inputAt(events, t);

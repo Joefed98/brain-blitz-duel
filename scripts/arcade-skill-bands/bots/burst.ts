@@ -26,6 +26,7 @@
  * the bots play every earlier revision exactly as before.
  */
 import {
+  burstEdge,
   burstFloorY,
   BURST_INPUT_FIRE,
   BURST_INPUT_MOVE,
@@ -242,7 +243,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     tracked = next;
 
     // The player's read of each noticed atom's path, from the late view to `horizon` ticks past now.
-    const reads: { tr: Tracked; pts: { x: number; y: number }[]; r: number }[] = [];
+    const reads: { tr: Tracked; pts: { x: number; y: number; c: number | undefined }[]; r: number }[] = [];
     seen.balls.forEach((b, i) => {
       const tr = tracked[i]!;
       if (t < tr.noticeAt) return;
@@ -453,6 +454,11 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
 
     const ev = plan.take(t);
     if (!ev) return null;
+    // The stage dispatches only effective direction changes on revision 17.
+    if (s.heldDir !== undefined) {
+      if (ev.k === BURST_INPUT_FIRE) return burstEdge(s, s.heldDir, true);
+      return burstEdge(s, ev.a === -1 ? 0 : ev.a === 0 ? -1 : 1, false);
+    }
     // A stop is the figure's position on the tick it goes out, as the phone sends it.
     if (ev.k === BURST_INPUT_MOVE && ev.a === -1) return { ...ev, a: Math.round(s.x / FP) };
     return ev;
