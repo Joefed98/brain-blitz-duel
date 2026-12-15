@@ -96,6 +96,16 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "alleyroll",
   "bintoss",
   "bullseye",
+  // Consolidated redesign. Keep engines, assets and stored runs available for replay.
+  "symscan",
+  "countup",
+  "equation",
+  "measure",
+  "codeword",
+  "homerun",
+  "freekick",
+  "balltrack",
+  "pyramid",
 ]);
 
 /** Slack added to every arcade phase beyond its run; never shown to players. */
