@@ -19,6 +19,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { ACTIVE_PUZZLE_TYPES, puzzleInfo } from "../src/lib/duel/catalogue";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, partOf, room, type ThemeScreen, type ThemeViewport } from "./theme-screens";
+import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+// Compared with boards recorded on main: Colour Flood's board shape changed on floodWideRev 1 (14 Dec 2026, proved by
+// flood-wide-check), so its deal is pinned to the boards before it. Changed with Joe's approval, 15 Dec 2026.
+pinFloodPreWide(true);
 
 const FIXTURE = "scripts/fixtures/answer-board-sizes-main.json";
 const args = process.argv.slice(2);

@@ -15,6 +15,10 @@
  */
 import type { PuzzleType } from "../src/lib/duel/types";
 import { average, bestTenth, finishRate, LOGIC_1_GAMES, runsFor, TUNE_LEVELS } from "./logic-1-tune";
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 export const SEEDS = 20;
 export const EASY_STEP = 1;

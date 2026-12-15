@@ -29,6 +29,10 @@ import { gameLevelSettings, levelsOf } from "../src/lib/levels/gameLevels";
 import type { Level } from "../src/lib/levels/levels";
 import { LEVER_NUMBERS, LEVER_PICTURES, NORMAL_NUMBERS, type LeverNumbers } from "../src/lib/levels/pictures/pattern-logic";
 import { LOGIC_GAMES, PATTERN_GAMES } from "./pattern-logic-human";
+// Written for Colour Flood's level boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026), which the
+// level registry's flood rows still describe: pinned to them. flood-wide-check proves the live picture draws the wide boards. Changed with Joe's approval, 15 Dec 2026.
+import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+pinFloodPreWide(true);
 
 let passes = 0;
 const failures: string[] = [];

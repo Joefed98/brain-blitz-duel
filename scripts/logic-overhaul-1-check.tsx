@@ -16,6 +16,10 @@
  */
 import { Window } from "happy-dom";
 import { existsSync, readFileSync } from "node:fs";
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
 const g = globalThis as Record<string, unknown>;

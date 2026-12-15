@@ -30,7 +30,7 @@ import { CHALLENGE_CODE, challengeFixture, type ChallengeScreenData } from "./ch
 
 // Changed with Joe's approval, 22 Nov 2026 (P2 hook 4): the full Box Six and Gemstone rounds are kept beside their public halves, so a room reveal
 // screen is answered with the round's real puzzle (roomNow's `revealed`).
-const PUZZLE_FULL = withSeededRandom(41, () => generatePuzzle("sudoku")) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
+const PUZZLE_FULL = withSeededRandom(41, () => generatePuzzle("sudoku", {}, { pins: ["preKiller"] })) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026; the classic board pinned (sudokuRev 1), 15 Dec 2026
 export const PUZZLE = splitPuzzle(PUZZLE_FULL).pub as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
 const ARCADE_FULL = withSeededRandom(41, () => generatePuzzle("matchup")) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
 const ARCADE = splitPuzzle(ARCADE_FULL).pub as PuzzleData; // Changed with Joe's approval, 22 Nov 2026

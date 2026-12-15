@@ -33,6 +33,10 @@ import { pinPreStandard } from "../src/lib/duel/standard/stamps";
 import { pinPreNov7 } from "../src/lib/duel/speedPipesNov7";
 import { pinPreWordOverhaul } from "../src/lib/duel/wordOverhaul";
 import { pinPreWordStar } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 21 Nov 2026
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 // Written for the top-up's stamps (Swapword swapwordRev 5): new deals stay on the stamps before Joe's phone notes (27 Oct 2026) here;
 // phone-notes-check proves the stamps rooms deal now.

@@ -35,10 +35,18 @@ import { TIMELINE_MARK } from "../src/lib/duel/standard/timeline";
 import { roomPuzzle } from "./puzzle-fairness/run";
 import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
 import { pinPreNotesFree } from "../src/lib/duel/notesFree";
+import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
 // Blackout, Hanoi and Polypotions one stamp above, so new deals here keep the standard's (partial-credit-check proves the new stamps).
 pinPrePartialCredit(true);
+// Written for Colour Flood's standard boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026; proved by
+// flood-wide-check): new deals are pinned to them. Changed with Joe's approval, 15 Dec 2026.
+pinFloodPreWide(true);
 
 const PRINT = process.argv.includes("--print");
 const started = performance.now();

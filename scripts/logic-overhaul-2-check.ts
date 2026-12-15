@@ -25,6 +25,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
 import { pinPreLogic2, TRAIL_REV_UNDO_EACH, FILLOMINO_REV_STROKE } from "../src/lib/duel/logicOverhaul2";
+import { pinPreRegionsGiven } from "../src/lib/duel/regionsSizes"; // Changed with Joe's approval, 15 Dec 2026 (the Logic redesign)
 import { trEncode, trSlots, trCountSolutions } from "../src/lib/duel/trail";
 import { encodeFillomino } from "../src/lib/duel/fillomino";
 import { encodeTents } from "../src/lib/duel/tents";
@@ -70,7 +71,11 @@ const deal = <T extends PuzzleData>(type: PuzzleType, seed: number) => generateP
 {
   for (const seed of [11, 22, 33]) {
     ok((deal<TrailPuzzleData>("trail", seed) as { depthRev?: number }).depthRev === TRAIL_REV_UNDO_EACH, `trail seed ${seed}: depthRev 3`);
+    // Changed for the Logic redesign, 14 Dec 2026 (Joe's design, new stamp fillominoRev 3; regions-rev3-check proves it; Changed with Joe's approval, 15 Dec 2026):
+    // written for fillominoRev 2, so this deal pins it.
+    pinPreRegionsGiven(true);
     ok(deal<FillominoPuzzleData>("fillomino", seed).fillominoRev === FILLOMINO_REV_STROKE, `fillomino seed ${seed}: fillominoRev 2`);
+    pinPreRegionsGiven(false);
   }
   const liveTrailHelp = PUZZLE_INSTRUCTIONS.trail.score;
   const liveRegionsHelp = PUZZLE_INSTRUCTIONS.fillomino.score;

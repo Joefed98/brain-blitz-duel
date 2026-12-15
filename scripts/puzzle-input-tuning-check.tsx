@@ -11,6 +11,10 @@ import { extendWordHuntPath, wordHuntInnerCell, toggleWordsmithTile, puzzleInput
 import { shuffleLetterOrder } from "../src/components/puzzles/letterShuffle";
 import { applyPuzzleSurfaces } from "../src/components/puzzles/usePuzzleSurfaces";
 import { WORDSMITH_SIZES, type PuzzleType } from "../src/lib/duel/types";
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 // No browser or pretend layout engine: input arithmetic and SSR/DOM structure only.
 assert.deepEqual(toggleWordsmithTile([0, 1, 4, 7], 1), [0, 4, 7]);

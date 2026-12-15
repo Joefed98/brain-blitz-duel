@@ -12,6 +12,10 @@ import { CLAY_TALL_H, CLAY_W } from "../src/lib/arcade/clayShoot";
 import { CLASH_TALL_H, CLASH_WORLD_W } from "../src/lib/arcade/colourClash";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 /** Arena scenes (15 Oct 2026): each scene game's stage file and what fills its box beyond the world. */
 const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {

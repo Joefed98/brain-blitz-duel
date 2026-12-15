@@ -22,7 +22,15 @@ import { DEMO_LENGTH_TICKS, DEMO_START_TICK, runSeed } from "../src/lib/arcade/i
 import { logicDemoPlays } from "../src/lib/duel/logicDemoRules";
 import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
 import type { PuzzleData } from "../src/lib/duel/types";
+// Written for Colour Flood's board before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026): its demos and
+// intro example are pinned to that board. flood-wide-check proves the live rule stops the older demo. Changed with Joe's approval, 15 Dec 2026.
+import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+pinFloodPreWide(true);
 import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+import { pinPreKiller } from "../src/lib/duel/killerSudoku";
+pinPreKiller(true);
 
 const failures: string[] = [];
 let passes = 0;

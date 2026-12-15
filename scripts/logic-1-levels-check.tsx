@@ -53,6 +53,7 @@ const { createRoot } = await import("react-dom/client");
 const { act } = React;
 const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
 const { withSeededRandom } = await import("../src/lib/duel/random");
+const { pinPreTowerScatter } = await import("../src/lib/duel/towerScatter");
 const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
 const { gameLevelSettings, levelsOf } = await import("../src/lib/levels/gameLevels");
 const { puzzleLevel } = await import("../src/lib/levels/levels");
@@ -67,6 +68,14 @@ const { countNonoSolutions, nonoDimsOf, nonoLogicSolve } = await import("../src/
 const { FLOOD_BLOCKED, floodPlayable, replayFlood } = await import("../src/lib/duel/flood");
 const { floodLevelMinimum } = await import("../src/lib/duel/floodLevels.server");
 const { FLOOD_LEVEL_BANK } = await import("../src/lib/duel/logicLevelBanks.server");
+// Written for Colour Flood's level boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026; proved by
+// flood-wide-check): new deals are pinned to them. Changed with Joe's approval, 15 Dec 2026.
+const { pinFloodPreWide } = await import("../src/lib/duel/floodWide");
+pinFloodPreWide(true);
+// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
+// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
+const { pinPreKiller } = await import("../src/lib/duel/killerSudoku");
+pinPreKiller(true);
 const { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL } = await import("../src/lib/arcade/minesweeper"); // Changed with Joe's approval, 22 Nov 2026
 const { miniSudokuPuzzle } = await import("../src/puzzles/miniSudoku");
 const { sortTubesPuzzle } = await import("../src/puzzles/sortTubes");
@@ -157,6 +166,9 @@ for (const level of LEVELS) {
 }
 
 /* ------------------------------------------------------------------ 4. Hanoi */
+// Written for towerRev 1 (the levels stamp): towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec
+// 2026) is proved by tower-scatter-check, so this section deals the stamps before it. Changed with Joe's approval, 15 Dec 2026.
+const preTowerScatter = pinPreTowerScatter(true);
 for (const level of LEVELS) {
   const lv = settings<{ pegs: number; discs: number; minMoves: [number, number]; timeMs: number }>("tower", level);
   for (let n = 0; n < N; n++) {
@@ -194,6 +206,7 @@ for (const level of LEVELS) {
   }
   ok(posts.size === 2, "tower normal: today's 3 or 4 posts at random");
 }
+pinPreTowerScatter(preTowerScatter);
 
 /* ------------------------------------------------------------------ 5. Safe Cracker */
 for (const level of LEVELS) {
