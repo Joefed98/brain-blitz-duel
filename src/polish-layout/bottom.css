@@ -109,6 +109,11 @@ html:has([data-arcade-play]) {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+/* Only the three responsive Retro stamps request data-arena-fill.
+   Free the cosmetic gutter but keep the device's actual safe inset. */
+[data-arcade-play] > [data-game-column]:has([data-arena-fill]) {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
 /* The slot's square corners: the world meets the screen's edge. */
 [data-arcade-play] [data-arena-slot] :is([data-game-arena], canvas) {
   border-radius: 0;

@@ -39,7 +39,7 @@ export function label(
   c.restore();
 }
 export function chip(c: C, x: number, title: string, value: string) {
-  const w = title === "CROSSINGS" ? 145 : title === "GUNSHIP" ? 150 : 114;
+  const w = title === "CROSSINGS" ? 163 : title === "GUNSHIP" ? 150 : 114;
   rr(c, x, 10, w, 24, 6);
   c.fillStyle = "#080c20ed";
   c.fill();
@@ -62,8 +62,8 @@ export function space(c: C, h: number, t: number, purple = false) {
   c.fillStyle = sky;
   c.fillRect(0, 0, 390, h);
   for (const [x, y, color] of [
-    [312, h * 0.2, "#b26bff3a"],
-    [75, h * 0.55, purple ? "#963cbe50" : "#36e2f51a"],
+    [312, h * 0.2, purple ? "#b26bff3a" : "#493a9614"],
+    [75, h * 0.55, purple ? "#963cbe50" : "#36e2f509"],
   ] as const) {
     const mist = c.createRadialGradient(x, y, 0, x, y, 275);
     mist.addColorStop(0, color);
@@ -84,12 +84,13 @@ export function space(c: C, h: number, t: number, purple = false) {
     );
   }
   c.globalAlpha = 1;
-  const x = purple ? 330 : 310,
-    y = h * (purple ? 0.28 : 0.65),
-    r = purple ? 56 : 102;
+  if (!purple) return;
+  const x = 330,
+    y = h * 0.28,
+    r = 56;
   const p = c.createRadialGradient(x - r * 0.4, y - r * 0.4, 4, x, y, r);
-  p.addColorStop(0, purple ? "#6A78D8" : "#273c72");
-  p.addColorStop(1, purple ? "#1C2460" : "#080722");
+  p.addColorStop(0, "#6A78D8");
+  p.addColorStop(1, "#1C2460");
   c.fillStyle = p;
   c.beginPath();
   c.arc(x, y, r, 0, 7);
@@ -164,4 +165,41 @@ export function charge(c: C, s: OcFields & { tick: number }, h: number) {
   glow(c, "#ffd45a", 14);
   c.strokeRect(1, 1, 388, h - 2);
   c.restore();
+}
+
+// A camera with a single monotone projection for hulls, particles and projectiles.
+// Keep occupied intervals at native scale, distributing the height change across
+// gaps. If the screen is crowded, retain at least a quarter of each gap and
+// project both edges of each sprite through the same fallback as its contacts.
+export function verticalCamera(
+  top: number,
+  bottom: number,
+  targetTop: number,
+  targetBottom: number,
+  spans: [number, number][],
+) {
+  const occupied: [number, number][] = [];
+  for (const [a, b] of spans.sort((a, b) => a[0] - b[0])) {
+    const lo = Math.max(top, a),
+      hi = Math.min(bottom, b);
+    if (hi <= lo) continue;
+    const prev = occupied.at(-1);
+    if (prev && prev[1] >= lo) prev[1] = Math.max(prev[1], hi);
+    else occupied.push([lo, hi]);
+  }
+  const solid = occupied.reduce((sum, [a, b]) => sum + b - a, 0);
+  const free = bottom - top - solid,
+    height = targetBottom - targetTop;
+  const gapScale = free > 0 ? Math.max(0.25, (height - solid) / free) : 1;
+  const hullScale = solid > 0 ? Math.max(0, (height - free * gapScale) / solid) : 1;
+  return (v: number) => {
+    if (v <= top) return targetTop + v - top;
+    if (v >= bottom) return targetBottom + v - bottom;
+    let inside = 0;
+    for (const [a, b] of occupied) {
+      if (v <= a) break;
+      inside += Math.min(v, b) - a;
+    }
+    return targetTop + inside * hullScale + (v - top - inside) * gapScale;
+  };
 }

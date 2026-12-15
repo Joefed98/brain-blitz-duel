@@ -1,5 +1,6 @@
 // Sprite artwork adapted from the signed gallery, 10 (6bcf68e7).
 import {
+  verticalCamera,
   type C,
   charge,
   glow,
@@ -110,8 +111,7 @@ function chamber(ctx: C, FLOOR: number, WH: number, t: number) {
   ctx.fillRect(0, HUD_H, WW, 1.5);
   noGlow(ctx);
   // the floor line (today's cyan-green)
-  ctx.fillStyle = "#06140D";
-  ctx.fillRect(0, FLOOR, WW, WH - FLOOR);
+  // The hold zones continue over the same glass below the contact line.
   glow(ctx, "#5CF0D8", 12);
   ctx.fillStyle = "#5CF0D8";
   ctx.fillRect(0, FLOOR, WW, 2);
@@ -176,11 +176,11 @@ function player(ctx: C, FLOOR: number, x: number, t: number, firing: boolean, al
   });
   // the plinth: a darker gold step under it, lit along its top
   ctx.fillStyle = "#2A1A04";
-  ctx.fillRect(cx - 18, y - 1, 36, 6);
+  ctx.fillRect(cx - 18, y - 4, 36, 6);
   ctx.fillStyle = "#6A440C";
-  ctx.fillRect(cx - 17, y, 34, 4);
+  ctx.fillRect(cx - 17, y - 3, 34, 4);
   ctx.fillStyle = "#C8861E";
-  ctx.fillRect(cx - 17, y, 34, 1);
+  ctx.fillRect(cx - 17, y - 3, 34, 1);
   // the muzzle: a white-hot point with a soft gold glow, pulsing, a white flare as it fires
   const mr = firing ? 18 : 9 + 2 * Math.sin(t / 160),
     my = top - 1;
@@ -209,12 +209,20 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
   const scale = size.width / 390,
     h = size.height / scale,
     t = clock(s.tick),
-    floor = h - 3;
+    floor = h - Math.max(32, h * 0.05);
   ctx.scale(scale, scale);
   chamber(ctx, floor, h, t);
   const ceil = burstCeilingOf(s);
   // Keep the floor and the lowest 100 px (all cannon contacts) at native scale.
-  const y = (v: number) => (v >= 550 ? floor - 650 + v : 55 + ((v - ceil) * (floor - 155)) / (550 - ceil));
+  const spans: [number, number][] = s.balls.map((b) => {
+    const r = burstRadius(s, b.size);
+    return [b.y / 256 - r, b.y / 256 + r];
+  });
+  if ((s.gn ?? -1) >= 0) {
+    const cy = (s.gy ?? 0) / 256;
+    spans.push([cy - BURST_GOLD_R, cy + BURST_GOLD_R]);
+  }
+  const y = verticalCamera(ceil, 550, 55, floor - 100, spans);
   const x = s.x / 256,
     win = !!s.done,
     ended = !!s.ended;
@@ -248,12 +256,12 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
     ctx.restore();
   }
   for (const b of s.balls) {
-    const bx = b.x / 256, by = b.y / 256;
+    const bx = b.x / 256,
+      by = b.y / 256;
     drawAtom(bx, by, burstRadius(s, b.size), BURST_COLOURS[b.size]!);
     if (s.carriers?.some((a) => a.id === b.id)) label(ctx, "+", bx, y(by), "white", "center");
   }
-  if ((s.gn ?? -1) >= 0)
-    drawAtom((s.gx ?? 0) / 256, (s.gy ?? 0) / 256, BURST_GOLD_R, "#ffd45a");
+  if ((s.gn ?? -1) >= 0) drawAtom((s.gx ?? 0) / 256, (s.gy ?? 0) / 256, BURST_GOLD_R, "#ffd45a");
   for (const i of s.icons)
     label(
       ctx,
@@ -308,7 +316,18 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
         const px = s.popX / 256,
           py = y(s.popY / 256);
         sparks(ctx, px, py, k, "#6bff9a", 96);
-        sparks(ctx, px, py, k * 0.75, "#ffd45a", 108);
+        ctx.save();
+        glow(ctx, "#ffd45a", 14);
+        ctx.globalAlpha = 1 - k * k;
+        for (const radius of [136, 180]) {
+          ctx.strokeStyle = radius === 136 ? "#fff2ab" : "#ffd45a";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(px, py, 8 + radius * Math.sqrt(k), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        sparks(ctx, px, py, k * 0.75, "#ffd45a", 152);
         glow(ctx, G, 18);
         ctx.fillStyle = G;
         ctx.fillRect(0, floor - 1, WW, 3);
@@ -316,14 +335,14 @@ export function drawReactor(ctx: C, s: BurstState, size: { width: number; height
         for (const d of [-1, 1])
           atom(ctx, { r: 9 * (1 - k) + 1, col: "#6bff9a" }, px + d * k * 65, py - k * 45, t);
       } else {
-        ctx.fillStyle = "rgba(255,42,52," + 0.34 * (1 - k) + ")";
+        ctx.fillStyle = "rgba(255,42,52," + 0.48 * (1 - k) + ")";
         ctx.fillRect(0, 0, 390, h);
         ctx.save();
         ctx.translate(x, floor - 18);
         ctx.rotate(k * 2);
         player(ctx, 18, 0, t, false, 1 - k);
         ctx.restore();
-        sparks(ctx, x, floor - 24, k, "#ff435a");
+        sparks(ctx, x, floor - 24, k, "#ff435a", 110);
         sparks(ctx, x, floor - 24, k * 0.85, "#ffd45a", 105);
       }
     },

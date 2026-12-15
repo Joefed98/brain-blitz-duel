@@ -1,5 +1,6 @@
 // Sprite artwork adapted from the signed gallery, 09 (6bcf68e7).
 import {
+  verticalCamera,
   type C,
   charge,
   glow,
@@ -296,17 +297,17 @@ function player(ctx: C, x: number, y: number, sz: number, t: number, shield: boo
   eg.addColorStop(1, "rgba(255,120,40,0)");
   ctx.fillStyle = eg;
   ctx.fillRect(x - 20 * s, y - 4 * s, 40 * s, 40 * s);
-  const fl = Math.floor(3 + 3 * Math.sin(t / 35));
+  const fl = Math.floor(5 + 2 * Math.sin(t / 35));
   glow(ctx, "#FF9A3D", 14);
   for (let i = 0; i < 4 + fl; i++) {
-    const w = Math.max(1, 4.4 - i * 0.55);
+    const w = Math.max(1, 5.4 - i * 0.56);
     px(
       ctx,
       x - w * 1.25 * s,
       y + (15 + i * 2.5) * s,
       w * 2.5 * s,
       2.5 * s,
-      i < 1 ? "#FFFFFF" : i < 3 ? "#FFE9A0" : "#FF9A3D",
+      i < 3 ? "#FFFFFF" : i < 5 ? "#FFE9A0" : "#FF9A3D",
     );
   }
   noGlow(ctx);
@@ -429,6 +430,22 @@ function boss(ctx: C, x: number, y: number, W: number, t: number, hp: number, co
       i / seg2 < hp ? "#36E2F5" : "rgba(54,226,245,0.18)",
     );
 }
+// Protect the whole six-row manifest as ships leave. A kill must not
+// recenter the remaining fleet. Keep the contact strip at the foot 1:1.
+export function fleetCamera(s: WavState, h: number) {
+  const spans: [number, number][] = [[52, 72]];
+  if (s.boss) spans.push([WAV_BOSS_Y, WAV_BOSS_Y + (s.boss.flagship ? 114 : 48)]);
+  else
+    for (let row = 0; row < 6; row++) {
+      const top = s.fy + row * 56 - 8;
+      spans.push([top, top + 44]);
+    }
+  for (const d of s.divers ?? []) {
+    const cy = wavDiverCentre(d).y;
+    spans.push([cy - 22, cy + 22]);
+  }
+  return verticalCamera(40, 680, 40, h - 120, spans);
+}
 export function drawFleet(ctx: C, s: WavState, size: { width: number; height: number }) {
   ctx.save();
   const scale = size.width / 390,
@@ -436,14 +453,12 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     t = clock(s.tick);
   ctx.scale(scale, scale);
   space(ctx, h, t);
-  // Single projection for every moving object, including bolt lengths and hull heights.
-  ctx.save();
-  ctx.scale(1, h / 800);
-  const y = (v: number) => v;
+  const y = fleetCamera(s, h);
   const shipY = y(wavShipY(s)),
     win = !!s.bossKilled,
     ended = !!s.ended;
   const b = s.boss;
+  ctx.save();
   for (let i = 0; i < s.shapes.length; i++) {
     const code = s.shapes[i];
     if (!code) continue;
@@ -451,7 +466,13 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     const box = wavShapeBox(s, i),
       at = d ? wavDiverCentre(d) : { x: box.x + 14, y: box.y + 14 };
     const armor = code === WAV_ARMOUR_CODE;
-    enemy(ctx, armor ? 2 : Math.trunc((code - 1) / 3), at.x, y(at.y), 42, t, false, armor ? 2 : 0);
+    const top = y(at.y - 22),
+      bottom = y(at.y + 22);
+    ctx.save();
+    ctx.translate(at.x, (top + bottom) / 2);
+    ctx.scale(1, (bottom - top) / 44);
+    enemy(ctx, armor ? 2 : Math.trunc((code - 1) / 3), 0, 0, 42, t, false, armor ? 2 : 0);
+    ctx.restore();
     const carried = s.carry?.[i] ?? -1;
     if (carried >= 0) label(ctx, ["P", "S", "+"][carried] ?? "+", at.x, y(at.y), "#fff", "center");
   }
@@ -463,8 +484,12 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
   }
   for (const group of [s.bolts, s.reds]) {
     const col = group === s.bolts ? "#7cf4ff" : "#ff4f6e";
+    ctx.fillStyle = col;
     glow(ctx, col, 9);
-    for (const bolt of group) px(ctx, bolt.x / 256 - 2, y(bolt.y / 256), 4, 12, col);
+    for (const bolt of group) {
+      const top = bolt.y / 256;
+      ctx.fillRect(bolt.x / 256 - 2, y(top), 4, y(top + 12) - y(top));
+    }
     noGlow(ctx);
   }
   for (const e of s.bursts)
@@ -491,7 +516,7 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     ctx.fillStyle = fraction === 1 ? "#ffd45a" : "#36e2f5";
     ctx.fillRect(s.shipX - 24, shipY + 34, 48 * fraction, 4);
   }
-  if (!ended || win) player(ctx, s.shipX, shipY + 6, 49, t, !!s.shield);
+  if (!ended || win) player(ctx, s.shipX, shipY + 5, 49, t, !!s.shield);
   ctx.restore();
   chip(
     ctx,
@@ -515,15 +540,56 @@ export function drawFleet(ctx: C, s: WavState, size: { width: number; height: nu
     ],
     (k) => {
       ctx.save();
-      ctx.scale(1, h / 800);
+
       if (win) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1.5 - k * 2);
         boss(ctx, bx, by, 334, t, 0, true);
         ctx.restore();
-        sparks(ctx, bx, by, k, "#ffd45a", 130);
+        const light = Math.sin(Math.PI * Math.sqrt(k));
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = light;
+        const flash = ctx.createRadialGradient(bx, by, 3, bx, by, 172);
+        flash.addColorStop(0, "#ffffef");
+        flash.addColorStop(0.19, "#ffbc5288");
+        flash.addColorStop(0.55, "#ff782536");
+        flash.addColorStop(1, "#ff481100");
+        ctx.fillStyle = flash;
+        ctx.fillRect(bx - 172, by - 172, 344, 344);
+        ctx.fillStyle = "rgba(255,247,230,0.20)";
+        ctx.fillRect(0, 0, 390, h);
+        glow(ctx, "#ffd45a", 16);
+        for (const radius of [88, 142, 192]) {
+          ctx.beginPath();
+          ctx.arc(bx, by, radius * Math.sqrt(k), 0, Math.PI * 2);
+          ctx.strokeStyle = "#ffda6e";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+        ctx.fillStyle = "#fffced";
+        ctx.beginPath();
+        ctx.arc(bx, by, 16 * light, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        sparks(ctx, bx, by, k, "#ffd45a", 156);
         for (const side of [-1, 1]) sparks(ctx, bx + side * 105, by, k - 0.18, "#ff6736");
       } else {
+        const red = ctx.createLinearGradient(0, 0, 0, h);
+        red.addColorStop(0, "#860b2666");
+        red.addColorStop(0.65, "#91133277");
+        red.addColorStop(1, "#47071988");
+        ctx.fillStyle = red;
+        ctx.fillRect(0, 0, 390, h);
+        const ember = ctx.createRadialGradient(s.shipX, shipY, 1, s.shipX, shipY, 115);
+        ember.addColorStop(0, "#fff2a7");
+        ember.addColorStop(0.16, "#ff6736aa");
+        ember.addColorStop(1, "#fa142800");
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        ctx.fillStyle = ember;
+        ctx.fillRect(s.shipX - 115, shipY - 115, 230, 230);
+        ctx.restore();
         for (let i = 0; i < 18; i++) {
           const a = i * 2.4,
             r = k * (60 + i * 6);

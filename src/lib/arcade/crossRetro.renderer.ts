@@ -15,6 +15,7 @@ import {
   label,
 } from "./retroOrbit.renderer";
 import {
+  CROSS_DOCKS,
   crossColumnCentreFp,
   crossCourse,
   crossLivesOf,
@@ -329,7 +330,7 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
       px(ctx, x - dir * (26 + ((t / 8 + i * 16) % 36)), y + 6 + i * 6, 12, 2, "#bffbff");
     px(ctx, x - 10, y + 24, 20, 3, "#7cf4ff");
   }
-  chip(ctx, 10, "CROSSINGS", String(s.crossings));
+  chip(ctx, 10, "CROSSINGS", `${s.crossings}/${CROSS_DOCKS}`);
   const left = Math.ceil((CROSS_RUN_TICKS - s.tick) / 60);
   chip(ctx, 195, "TIME", Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"));
   pips(ctx, s.lives, crossLivesOf(s));

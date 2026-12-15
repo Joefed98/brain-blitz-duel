@@ -160,17 +160,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onDraftAnswer={onDraftAnswer}
     />
     {data?.burstRev === BURST_REV_RETRO && (
-      <div data-game-controls="pad" style={{marginTop:0}} className="relative z-10 grid h-11 shrink-0 bg-[#03140c] touch-none select-none grid-cols-2 font-['Press_Start_2P',ui-monospace,monospace] text-xs text-[#94ffba]">
+      <div data-game-controls="pad" style={{marginTop:-44,paddingInline:0}} className="relative z-10 grid h-11 shrink-0 bg-transparent touch-none select-none grid-cols-2 font-['Press_Start_2P',ui-monospace,monospace] text-xs text-[#94ffba]">
         {/* Keep the labels below the cannon. Extend each button's touch surface into the chamber
             so the bottom 18% accepts a hold while another finger taps the glass above it. */}
         {([-1, 1] as const).map(dir => (
           <ArcadeControlButton variant="ghost" key={dir} type="button" aria-label={dir < 0 ? "Move left" : "Move right"} disabled={locked}
-            className={`relative flex h-full w-full items-center rounded-none bg-transparent text-xs text-[#94ffba] hover:bg-transparent hover:text-[#94ffba] border-dashed border-[#4be88a88] px-3 before:absolute before:inset-x-0 before:bottom-full before:h-[max(0px,calc(18cqh-44px))] before:border-t before:border-dashed before:border-[#4be88a88] before:bg-linear-to-b before:from-[#4be88a19] before:to-[#4be88a06] active:bg-[#4be88a26] ${dir < 0 ? "justify-start border-r before:border-r" : "justify-end"}`}
+            className={`relative flex h-full w-full items-end pb-2 rounded-none bg-transparent text-xs text-[#94ffba] hover:bg-transparent hover:text-[#94ffba] border-dashed border-[#4be88a88] px-3 before:absolute before:inset-x-0 before:bottom-full before:h-[max(0px,calc(18cqh-44px))] before:border-t before:border-dashed before:border-[#4be88a88] before:bg-linear-to-b before:from-[#4be88a19] before:to-[#4be88a06] active:bg-[#4be88a26] ${dir < 0 ? "justify-start border-r before:border-r" : "justify-end"}`}
             onPressStart={holdStart(dir)} onPressEnd={holdEnd}>
             {dir < 0 ? "◀ HOLD" : "HOLD ▶"}
           </ArcadeControlButton>
         ))}
-        <span className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#4be88a] bg-[#03140c] px-2 py-1">▲ TAP TO FIRE</span>
+        <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#4be88a] bg-[#03140c] px-2 py-1">▲ TAP TO FIRE</span>
       </div>
     )}
     {/* Two large arrows (76 px tall, half the width each); the arcade play screen puts their bottom 16 px above the visible bottom (15 Oct 2026). */}
