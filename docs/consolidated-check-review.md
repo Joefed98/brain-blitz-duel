@@ -1,6 +1,6 @@
 # Joulz consolidated check review
 
-All changes here are proposals for Joe. No test, expected value, oracle or fixture in this document has been changed in the checkout. Each decision is separate. The excerpts use the integration checkpoint `185d9153785e783b74e2f069723d9ac4640406de` unless a source PR is specified. Recheck shared lines against the final category handovers before applying any approval.
+All changes here are proposals for Joe. No test, expected value, oracle or fixture in this document has been changed in the checkout. Each decision is separate. The excerpts use the integration checkpoint `9b6cfe21f4a22e7f76092ed8de63882e1e848219` unless a source PR is specified. Recheck shared lines against the final category handovers before applying any approval.
 
 | Decision | What it preserves |
 | --- | --- |
