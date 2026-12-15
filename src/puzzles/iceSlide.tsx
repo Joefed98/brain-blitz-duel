@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -36,7 +37,7 @@ import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 import { IceArt, IceBoard as Board, IceFallingBall, IceTrail, iceSprite, useIceSlideFx, type IceBallFx } from "@/components/puzzles/pattern/iceSlideBoard";
 import { iceBoardFinish, type IceFinishPoint } from "@/components/puzzles/pattern/iceSlideFx";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS, BOARD_WIN_MS, type BoardFinishKind } from "@/lib/frame/puzzleFrame";
 import { gameFx } from "@/lib/fx/kit";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
@@ -209,14 +210,12 @@ function Stage({
     if (!fixed || !animating) onDraftAnswer?.(encodeSlideMoves(moves));
   }, [moves, onDraftAnswer, fixed, animating]);
 
-  // The Pattern redesign (14 Dec 2026, Joe's gallery): moves against par is the one big figure (the frame's slot);
-  // while it shows there the Slides / Par pills are left out, so a number is never on screen twice.
   const marks = useMemo(() => standingSlides(board, moves), [board, moves]);
-  const figureShown = useFrameFigure(
+  const { counter, figureShown } = usePatternCounter(
     data
       ? {
           value: slidesShown,
-          label: "Moves",
+          label: "Slides",
           ...(par !== null ? { of: par, unit: "par" } : {}),
           ...(par !== null && par > 0 && slidesShown > par ? { tone: "warn" as const } : {}),
         }
@@ -361,6 +360,7 @@ function Stage({
       style={{ ...(tall ? { "--ice-ar": `${dims.cols / dims.rows}` } : {}), "--ice-cap": `${dims.cols * 44 + 2 * (dims.cols - 1)}px` } as CSSProperties}
       className="flex min-h-0 flex-1 flex-col gap-2"
     >
+      {counter}
       {inFrame ? null : (
         <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
           moves <span className="text-primary">{slidesShown}</span>

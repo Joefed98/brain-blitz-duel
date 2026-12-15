@@ -252,3 +252,6 @@
 /* Round 3 (matched to the mockup): no plate behind the board (the gallery draws the board's own dark panel straight on
    the category gradient); the frame's tray keeps its place and size (the frame measures it) but paints nothing. */
 [data-puzzle-play]:has([data-polish="pipes"]) .game-tray { background: none; box-shadow: none; }
+[data-round-layout]:has(.pattern-counter) .game-column [data-polish="pipes"] .pipes-play-board[data-pipes-small] {
+  --pipes-w: calc(100cqw + 4px);
+}

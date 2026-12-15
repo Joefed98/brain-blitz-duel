@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useFrameProgress, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
@@ -28,7 +29,7 @@ import {
   type FlowDir,
   type FlowSquares,
 } from "@/lib/duel/flow";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { playFlowLoss, playFlowWin } from "@/components/puzzles/pattern/flowFinish";
@@ -413,7 +414,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   const [history, setHistory] = useState<number[][][]>([]);
   const strokeStart = useRef<number[][] | null>(null);
   const par = pairs.length;
-  const figureShown = useFrameFigure(redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null);
+  const { counter, figureShown } = usePatternCounter(redesign ? { label: "Lines", value: lines, of: par, unit: "par", ...(lines > par ? { tone: "warn" as const } : {}) } : null);
   const finishState = useRef({ paths, verdict });
   finishState.current = { paths, verdict };
   useBoardFinish(
@@ -432,9 +433,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
   useEffect(() => {
     if (locked || submitted.current || !verdict.solved) return;
     submitted.current = true;
+    // A solve can lock input before pointer-up. Count the last stroke here
+    // only if release hasn't already counted it. Submission stays immediate.
+    if (redesign && strokeStart.current && moved.current) {
+      strokeStart.current = null;
+      setLines((n) => n + 1);
+    }
     // One sound for the solve: the board's own `flow.solve` (FlowBoard), no extra generic `correct`.
     onSubmit(encodeFlowPaths(paths));
-  }, [verdict.solved, paths, locked, onSubmit]);
+  }, [verdict.solved, paths, locked, onSubmit, redesign, setLines]);
 
   // A near miss (presentation only): the first time the board is one pair short, or every pair is joined with
   // squares still empty, a soft hint sounds; it sounds again only after the board has left that state.
@@ -591,6 +598,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "flow" }: P
       data-flow-redesign={redesign ? "" : undefined}
       style={grid.cols === grid.rows ? undefined : ({ ["--flow-tall" as string]: String(grid.rows / grid.cols) } as CSSProperties)}
     >
+      {counter}
       {redesign ? null : <FlowGoalProgress done={verdict.pairsJoined} total={pairs.length} />}
       {inFrame || redesign ? null : (
         <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">

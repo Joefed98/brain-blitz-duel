@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useGameKeys } from "@/lib/desktop";
 
@@ -7,7 +8,7 @@ import {
   usePrefersReducedMotion,
 } from "@/components/puzzles/GridDrag";
 import { UnblockCarArt, UnblockExitFx, UnblockLot, useUnblockShape, type UnblockLook } from "@/components/puzzles/pattern/unblockArt";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+
 import { usesPatternDec14 } from "@/lib/duel/patternDec14";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
@@ -380,10 +381,8 @@ export function UnblockPuzzle({
   // as the server counts them; older stamps count every slide played.
   const moveCount = usesPatternNov15(puzzle, "unblock") ? history.length : moves.filter((move) => move.id >= 0).length;
 
-  // The puzzle frame's one big figure: moves against par (red once over it). Where it shows, the pills under the board
-  // (its twin) are not drawn.
   const par = (puzzle.unblockRev ?? 0) >= 1 && (puzzle.par ?? 0) > 0 ? puzzle.par! : null;
-  const figureShown = useFrameFigure(
+  const { counter, figureShown } = usePatternCounter(
     par !== null
       ? { value: moveCount, label: "Moves", of: par, unit: "par", ...(moveCount > par ? { tone: "warn" as const } : {}) }
       : { value: moveCount, label: "Moves" },
@@ -445,6 +444,7 @@ export function UnblockPuzzle({
 
   return (
     <div data-stage-column="3" data-polish="unblock" data-unblock-lit={lit ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-3">
+      {counter}
       {inFrame ? null : (
         <div className="flex items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
           <span>

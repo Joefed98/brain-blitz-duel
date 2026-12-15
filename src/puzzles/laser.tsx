@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -66,7 +67,7 @@ import {
 } from "@/components/puzzles/pattern/laserFx";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { LaserFinishLayer, LaserFinishTiles, laserBeamPoints, laserFinishMs, useLaserFinishFx, type LaserFinish } from "@/components/puzzles/pattern/laserFinish";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useSolveMoment } from "@/lib/fx/patternFx";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
@@ -520,7 +521,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   // The near miss's moment: two soft pulses on the dark gem (a piece, so allowed over the board) and on the pill.
   useEffect(() => {
     if (!nearMiss) return;
-    const pill = typeof document === "undefined" ? null : document.querySelector('[data-hud-pills="laser"] [data-hud-pill="gems"]');
+    const pill = typeof document === "undefined" ? null : document.querySelector('.pattern-lit, [data-hud-pills="laser"] [data-hud-pill="gems"]');
     laserNearMissFx(laserCellArt(gridRef.current?.parentElement, nearMiss.gem), pill);
   }, [nearMiss]);
 
@@ -813,9 +814,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const mirrorsPlaced = placed.filter((piece) => !isSplitter(piece.kind)).length;
   const elegantPar = puzzle.type === "laser" && (puzzle.laserRev ?? 0) >= 1 ? (puzzle.par ?? 0) : 0;
   const splitterPlaced = placed.filter((piece) => isSplitter(piece.kind)).length;
-  // The one big figure (the Pattern redesign): mirrors against par (red once over it), and the near miss's "1 gem dark"
-  // under it for its moment. It stands in for the pills, which show only where the frame has no room.
-  const figureShown = useFrameFigure(
+  const { counter, figureShown } = usePatternCounter(
     isLaser
       ? {
           value: mirrorsPlaced,
@@ -833,6 +832,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
 
   return (
     <div data-stage-column="2" data-polish="laser" className="flex min-h-0 flex-1 flex-col gap-2">
+      {counter}
       {inFrame ? null : (
         <p className="shrink-0 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
           mirrors <span className="text-primary">{mirrorsPlaced}</span> / {total}
@@ -864,7 +864,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
         />
       </div>
 
-      {figureShown ? null : <FramePills
+      {figureShown ? (
+        <div className="pattern-lit" role="status" data-lit={gemsShown === gems.length ? "all" : undefined}>
+          {nearMiss ? "1 gem dark" : `Gems ${gemsShown} / ${gems.length}`}
+        </div>
+      ) : <FramePills
         testId="laser"
         items={elegantPar > 0
           ? [

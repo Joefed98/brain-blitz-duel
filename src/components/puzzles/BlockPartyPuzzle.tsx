@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -41,12 +42,12 @@ import {
   type BlockPlacement,
 } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { Button } from "@/design/components/Button";
 import { useGameKeys } from "@/lib/desktop";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
-import { BOARD_FINISH_REDUCED_MS, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
 
 /** One distinct fill per piece, shared by the tray and board. */
 const PIECE_COLOURS = [
@@ -327,7 +328,7 @@ export function BlockPartyPuzzle({
 
   const covered = placed.reduce((sum, entry) => sum + entry.cells.length, 0);
   const celebrating = useSolveMoment(covered >= geo.free, "blockparty.solve");
-  const inFrame = useFrameProgress(covered, geo.free, "covered");
+  const inFrame = useInFrame();
   const [turned, setTurned] = useState<{ piece: number; kind: "turn" | "flip"; n: number } | null>(
     null,
   );
@@ -597,9 +598,9 @@ export function BlockPartyPuzzle({
     return true;
   }, overhaul);
 
-  // The redesign's one big figure: moves against par (the tray's pieces). Over par it takes the alert colour.
+  // One placement per piece is par.
   const par = geo.pieces.length;
-  const figureShown = useFrameFigure({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > par ? { tone: "warn" as const } : {}) });
+  const { counter, figureShown } = usePatternCounter({ value: moves, label: "Moves", of: par, unit: "par", ...(moves > par ? { tone: "warn" as const } : {}) });
 
   useLayoutEffect(() => {
     setFramed(Boolean(layoutRef.current?.closest('[data-round-layout][data-frame="puzzle"]')));
@@ -708,34 +709,25 @@ export function BlockPartyPuzzle({
     if (settlePasses.current <= 8) readSizes.current?.();
   });
 
-  // The centred board uses 85% of the stage width; the tray receives all
-  // remaining height and uses the largest piece scale that keeps every piece visible.
-  // Stage 3 (levels): Expert's eleven pieces sit four to a row, so the tray needs three rows, not four, and leaves the
-  // board its height on a phone; every other board keeps three to a row.
-  // The redesign's shelf (gallery round 3, `tsTray`): one square size for every piece on it, as big as the best number
-  // of slots a row (two to five) allows, up to 60 % of a board square. Rows take their tallest piece's height and the
-  // slots are equal, so the widest piece fits its own slot.
-  const shelfFit = (perRow: number, boardSquare: number) => {
-    const sizes = inTray.map((piece) => offsetsSize(shownOffsetsFor(piece)));
-    let heightUnits = 0;
-    for (let index = 0; index < sizes.length; index += perRow)
-      heightUnits += Math.max(1, ...sizes.slice(index, index + perRow).map((size) => size.rows));
-    const rowsN = Math.max(1, Math.ceil(sizes.length / perRow));
-    const widest = Math.max(1, ...sizes.map((size) => size.cols));
-    const cell = Math.min(
-      boardSquare * 0.6,
-      (traySize.height - 28 - (rowsN - 1) * 6) / Math.max(1, heightUnits),
-      ((traySize.width - 20) / perRow - 8) / widest,
-    );
-    return { perRow, rowsN, cell: Math.max(1, Math.floor(cell)) };
+  // Fit whole touch slots, not just the occupied squares. Re-evaluate when
+  // pieces leave the tray, keeping the board fixed throughout a round.
+  const sizes = inTray.map((piece) => offsetsSize(shownOffsetsFor(piece)));
+  const widest = Math.max(1, ...sizes.map((size) => size.cols));
+  const tallest = Math.max(1, ...sizes.map((size) => size.rows));
+  const shelfFit = (perRow: number) => {
+    const rowsN = Math.max(1, Math.ceil(inTray.length / perRow));
+    const width = (traySize.width - 14) / perRow;
+    const height = (traySize.height - 20) / rowsN;
+    const cell = Math.min((width - 5) / widest, (height - 4) / tallest);
+    return { perRow, rowsN, cell, target: Math.min(width, height) };
   };
-  const shelfFor = (boardSquare: number) =>
-    [2, 3, 4, 5]
-      .filter((perRow) => perRow === 2 || perRow <= inTray.length)
-      .map((perRow) => shelfFit(perRow, boardSquare))
-      .reduce((best, next) => (next.cell > best.cell ? next : best));
-  const shelfPick = inFrame ? shelfFor(Number.POSITIVE_INFINITY) : null;
-  const trayCols = shelfPick ? Math.min(Math.max(1, inTray.length), shelfPick.perRow) : geo.pieces.length > 9 ? 4 : 3;
+  const shelfPick = inFrame
+    ? [1, 2, 3, 4, 5, 6, 7]
+        .filter((n) => n <= Math.max(1, inTray.length))
+        .map(shelfFit)
+        .sort((a, b) => Math.min(44, b.target) - Math.min(44, a.target) || b.cell - a.cell || b.target - a.target)[0]
+    : null;
+  const trayCols = shelfPick?.perRow ?? (geo.pieces.length > 9 ? 4 : 3);
   const trayRows = useMemo(() => {
     const rows: number[][] = [];
     for (let index = 0; index < inTray.length; index += trayCols)
@@ -764,30 +756,21 @@ export function BlockPartyPuzzle({
   );
   // The board and the tray settle against each other (see useBeforePaint above); in the frame the HUD
   // row (16px + an 8px gap) is not drawn, so its 24px leave the reserve, which keeps the same balance.
-  // The redesign (14 Dec 2026, gallery round 4): the board sits in a cream frame (BP_RIM each side). In the live frame
-  // Normal and above fill the screen less 10 px each side (the column is 12 px in, so 2 px past it each way, centred)
-  // and Easy takes 84 % of the screen; the board comes first and the shelf takes what is left (at least BP_SHELF_MIN).
-  // Elsewhere (an intro demo) the board keeps today's size and balance against the tray, and today's look.
-  const fill = inFrame ? (puzzle.level === "easy" ? Math.round(0.84 * (layoutSize.width + 24)) : layoutSize.width + 4) : layoutSize.width;
+  const shelfMin = geo.pieces.length > 9 ? 146 : 112;
+  const fill = inFrame ? layoutSize.width + 4 : layoutSize.width;
   const tall = inFrame
-    ? layoutSize.height - actionsH - BP_SHELF_MIN - 8
+    ? layoutSize.height - actionsH - shelfMin - 12
     : layoutSize.height - traySize.height - actionsH - 28;
   const frameSize = Math.max(0, Math.min(fill, tall));
-  // Outside a live round (an intro demo) the board is exactly today's: no frame, so recorded touches land as before.
   const rim = inFrame ? BP_RIM : 0;
-  // The shelf leaves the frame's figure slot its room above the board where it can keep at least its least height (a
-  // tall phone; the column's spare height then sits above the board, where the frame centres it); on a short one it
-  // takes all that is left and the figure stands between Undo and Reset. Pure CSS (a max-height against the column),
-  // so a late change of the screen's height (a home-screen app's insets) resizes the shelf in the same layout pass.
-  // (The frame measures the board with its tray padding above and its drop shadow below: BP_FRAME_REACH.)
-  const slotReserve = Math.ceil(frameSize + actionsH + 16 + BP_FRAME_REACH + FIGURE_SLOT_H + 2 * FIGURE_GAP);
   const boardSize = Math.max(0, frameSize - 2 * rim);
   const boardCell = boardSize / n;
-  const shelf = shelfPick ? { ...shelfPick, cell: Math.max(1, Math.min(shelfPick.cell, Math.floor(boardCell * 0.6))) } : null;
+  const shelf = shelfPick ? { ...shelfPick, cell: Math.max(1, Math.min(shelfPick.cell, boardCell * 0.78)) } : null;
   const trayCell = shelf ? shelf.cell : Math.min(boardCell * 0.92, trayCellCapacity);
 
   return (
     <div ref={layoutRef} data-stage-column="2" data-polish="blockparty" data-bp-look={inFrame ? "dec14" : undefined} className="block-party-stage flex min-h-0 flex-1 flex-col gap-2" style={inFrame ? ({ "--bp-shelf-cell": `${trayCell}px` } as React.CSSProperties) : undefined}>
+      {counter}
       {inFrame ? null : (
         <div className="flex shrink-0 items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
           <span>
@@ -870,19 +853,19 @@ export function BlockPartyPuzzle({
         style={
           shelf
             ? {
-                maxHeight: `calc(100% - ${slotReserve}px)`,
-                // The shelf takes its whole share whatever the pieces' size (its pieces are sized from it, so a shelf
-                // sized by its pieces would shrink round after round).
-                height: `max(${BP_SHELF_MIN}px, calc(100% - ${slotReserve}px))`,
-                minHeight: BP_SHELF_MIN,
-                // The gallery's shelf: equal slots, the pieces centred in them (BlockPartyPuzzle shelfFor).
+                // Keep the board in place even on the last drop (empty grid).
+                flex: "1 1 0",
+                minHeight: shelfMin,
+                gridTemplateRows: `repeat(${shelf.rowsN}, minmax(0, 1fr))`,
                 gridTemplateColumns: `repeat(${trayCols}, minmax(0, 1fr))`,
               }
             : undefined
         }
         className={`block-party-tray grid min-h-0 flex-1 ${shelf ? "bp-shelf justify-items-center" : trayCols === 4 ? "grid-cols-4" : "grid-cols-3"} content-center items-center gap-x-1 gap-y-1 ${trayCarrying ? "overflow-visible" : "overflow-hidden"} rounded-xl px-2.5 py-2.5`}
       >
-        {inTray.length === 0 && shelf ? null : inTray.length === 0 ? (
+        {inTray.length === 0 && shelf ? (
+          <span className="sr-only">All pieces placed</span>
+        ) : inTray.length === 0 ? (
           <p className={`${trayCols === 4 ? "col-span-4" : "col-span-3"} text-center font-mono text-xs uppercase tracking-widest text-primary`}>
             board full
           </p>
@@ -894,13 +877,27 @@ export function BlockPartyPuzzle({
             const dragInfo = dragging ? drag.drag : null;
             const offsets = shownOffsetsFor(piece);
             const { rows, cols } = offsetsSize(offsets);
+            const pieceCell = shelf
+              ? Math.max(1, Math.min(trayCell * 1.35, boardCell * 0.78, ((traySize.width - 14) / trayCols - 5) / cols, ((traySize.height - 20) / shelf.rowsN - 4) / rows))
+              : trayCell;
             return (
               <div
                 key={piece}
                 data-bp-tray-piece={piece}
                 className="relative flex min-h-0 items-center justify-center"
                 // A piece gliding home after a refused drop stays above its neighbours on the way (stage 2).
-                style={{ minWidth: cols * trayCell, minHeight: rows * trayCell, zIndex: returning === piece ? 30 : undefined }}
+                style={{ minWidth: cols * pieceCell, minHeight: rows * pieceCell, zIndex: returning === piece ? 30 : undefined }}
+                onPointerDown={shelf ? (event) => {
+                  // A direct hit keeps its exact grab cell. In a gap, choose
+                  // the nearest occupied cell of this piece, never a neighbour.
+                  if (event.defaultPrevented) return;
+                  const box = event.currentTarget.getBoundingClientRect();
+                  const x = (event.clientX - box.left - box.width / 2) / pieceCell + (cols - 1) / 2;
+                  const y = (event.clientY - box.top - box.height / 2) / pieceCell + (rows - 1) / 2;
+                  const distance = ([r, c]: [number, number]) => (r - y) ** 2 + (c - x) ** 2;
+                  const [grabR, grabC] = offsets.reduce((a, b) => distance(a) <= distance(b) ? a : b);
+                  drag.start({ piece, from: "tray", grabR, grabC })(event);
+                } : undefined}
                 aria-label={`Piece ${piece + 1}`}
               >
                 <div
@@ -912,7 +909,7 @@ export function BlockPartyPuzzle({
                           ...liftStyle(dragInfo.dx, dragInfo.dy, reduced),
                           boxShadow: undefined,
                           // The rise under the finger is the kit's pick-up on the lift wrapper below (stage 2).
-                          transform: `translate3d(${dragInfo.dx}px, ${dragInfo.dy}px, 0) scale(${boardCell / trayCell})`,
+                          transform: `translate3d(${dragInfo.dx}px, ${dragInfo.dy}px, 0) scale(${boardCell / pieceCell})`,
                         }
                       : { touchAction: "none" }
                   }
@@ -923,7 +920,7 @@ export function BlockPartyPuzzle({
                     turn={turned?.piece === piece ? turned.kind : undefined}
                     offsets={offsets}
                     piece={piece}
-                    cell={trayCell}
+                    cell={pieceCell}
                     onCellPointerDown={(event, grabR, grabC) =>
                       drag.start({ piece, from: "tray", grabR, grabC })(event)
                     }

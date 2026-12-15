@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 /**
  * Topsy-Turvy gravityRev 3 (the remodel; topsy.ts, docs/depth/d5-remodels.md): the board, the ring row,
  * the live stage, the reveal and the intro still. The tray, blocks, felt and shaded balls keep the polished
@@ -8,9 +9,9 @@ import { shownPar, usesParMoves } from "@/lib/duel/parMoves";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { ArrowPad, gridCellCentre, useGridMetrics, usePrefersReducedMotion, useSwipe } from "@/components/puzzles/GridDrag";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useTopsyThree } from "@/components/puzzles/pattern/topsyThree";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { useGameFxOnce } from "@/components/fx/GameFx";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
@@ -643,7 +644,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   }, [now, phaseStartedAt, locked, data.timeLimitMs, tilts, onSubmit]);
 
   const solving = useSolveMoment(replay.solved, "gravity.solve");
-  const inFrame = useFrameProgress(Math.min(shown + 1, boardCount), boardCount, "", `Board ${Math.min(shown + 1, boardCount)} of ${boardCount}`);
+  const inFrame = useInFrame();
 
   const blocked = locked || submitted.current || full || over || holding || boardDone;
   const undo = () => !blocked && tiltsHere > 0 && setTilts((current) => [...current, "X"]);
@@ -705,13 +706,15 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const outOfTilts = Boolean(boardResult?.outOfTilts);
   const par = shownPar(data);
   const boardPar = topsyBoardPar(data, shown);
-  // One big figure (the puzzle frame; gallery round 4): moves against par, tilts counting as moves. The board's own
-  // tilts against its par where the stamp has one (gravityRev 8), else the round's; the pills it repeats then hide.
+  // Use the board par when present and the round total on older stamps.
   const figurePar = boardPar ?? par;
   const figureMoves = boardPar !== null ? tiltsHere : replay.tilts;
-  const figureShown = useFrameFigure(
-    figurePar !== null ? { value: figureMoves, label: "Moves", of: figurePar, unit: "par", ...(figureMoves > figurePar ? { tone: "warn" as const } : {}) } : null,
+  const { counter, figureShown } = usePatternCounter(
+    figurePar !== null ? { value: figureMoves, label: "Tilts", of: figurePar, unit: "par", ...(figureMoves > figurePar ? { tone: "warn" as const } : {}) } : null,
   );
+  const progressPill = figureShown
+    ? { id: "board", label: "Board", value: `${Math.min(shown + 1, boardCount)} / ${boardCount}` }
+    : { id: "home", label: "Home", value: `${replay.home} / ${totalBalls}` };
   const level = puzzleLevel(data);
   const boardSize = boardSpace
     ? topsyBoardSize(boardSpace.width, boardSpace.height - TOPSY_HEAD_PX, level, typeof document !== "undefined" ? document.documentElement.clientWidth : 0)
@@ -721,6 +724,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
 
   return (
     <div data-stage-column="2" data-polish="gravity" data-topsy="" className="flex min-h-0 flex-1 flex-col gap-2">
+      {counter}
       <div
         ref={boardSpaceRef}
         data-game-arena="board"
@@ -777,29 +781,26 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
         ) : null}
         {outOfTilts ? <OutOfTiltsBanner /> : null}
       </div>
-      {/* Puzzle polish (3 Nov 2026): the summary as pills. On a stamp that shows its par (parMoves.ts `shownPar`):
-          "Moves n" (every tilt made on every board, as the server counts them), "Par p", the balls home and the
-          board's tilts left (red from five; the move-limit counter, `limit`). */}
       <FramePills
         testId="gravity"
         items={boardPar !== null
           ? [
               // gravityRev 8 (the Pattern overhaul): the board's own tilts (undone ones given back) against its par.
               ...(figureShown ? [] : parPills("Tilts", tiltsHere, boardPar)),
-              { id: "home", label: "Home", value: `${replay.home} / ${totalBalls}` },
-              limitHere ? { id: "left", label: "Left", value: Math.max(0, limitHere - tiltsHere), limit: limitHere, ...(limitHere - tiltsHere <= 3 ? { tone: "warn" as const } : {}) } : null,
+              progressPill,
+              limitHere ? { id: "left", label: "Tilts left", value: Math.max(0, limitHere - tiltsHere), limit: limitHere, ...(limitHere - tiltsHere <= 3 ? { tone: "warn" as const } : {}) } : null,
             ]
           : par !== null
           ? [
               ...(figureShown ? [] : parPills("Tilts", replay.tilts, par)),
-              { id: "home", label: "Home", value: `${replay.home} / ${totalBalls}` },
-              limitHere ? { id: "left", label: "Left", value: Math.max(0, limitHere - tiltsHere), limit: limitHere, ...(limitHere - tiltsHere <= 5 ? { tone: "warn" as const } : {}) } : null,
+              progressPill,
+              limitHere ? { id: "left", label: "Tilts left", value: Math.max(0, limitHere - tiltsHere), limit: limitHere, ...(limitHere - tiltsHere <= 5 ? { tone: "warn" as const } : {}) } : null,
             ]
           : [
               { id: "tilts", label: "Tilts", value: tiltText, ...(limitHere ? { limit: limitHere } : {}), ...(outOfTilts ? { tone: "warn" as const } : {}) },
               // gravityRev 6 (the puzzle batch of 3 Nov 2026, parMoves.ts): no stars, so no star count.
               noStars ? null : { id: "stars", label: "Stars", value: `${starsHere} / ${TOPSY_STARS}` },
-              { id: "home", label: "Home", value: `${replay.home} / ${totalBalls}` },
+              progressPill,
             ]}
       />
       <div data-game-controls="pad" className="flex shrink-0 flex-col items-center gap-3">
@@ -826,7 +827,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             Reset
           </Button>
         </div>
-        <p className="topsy-hint" data-topsy-hint="">Swipe the board to tip it, or use the arrows</p>
+        {!inFrame && <p className="topsy-hint" data-topsy-hint="">Swipe the board to tip it, or use the arrows</p>}
       </div>
     </div>
   );

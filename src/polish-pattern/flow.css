@@ -495,3 +495,8 @@
 .game-column [data-polish="flow"][data-stage-column][data-flow-redesign][data-flow-grid] {
   row-gap: 12px;
 }
+[data-round-layout]:has(.pattern-counter) .game-column [data-polish="flow"][data-stage-column][data-flow-level="easy"] > [data-game-arena="board"] {
+  width: min(calc(100cqw + 2px), calc(100cqh - 64px));
+  height: min(calc(100cqw + 2px), calc(100cqh - 64px));
+  margin-inline: -1px;
+}

@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
@@ -6,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { ArrowPad, useSwipe } from "@/components/puzzles/GridDrag";
 import { WarehouseBoard, pushRoomSettleEnd } from "@/components/puzzles/pattern/pushArt";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS, BOARD_WIN_MS } from "@/lib/frame/puzzleFrame";
 import { gameFx } from "@/lib/fx/kit";
 import { prefersReducedMotion } from "@/lib/motion";
@@ -193,7 +194,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   // pushRev 1 (depth batch 4): the gold crate and its gold mark.
   const gold = puzzle.type === "push" && (puzzle.pushRev ?? 0) >= 1 ? puzzle.gold : undefined;
   const goldHome = gold ? replay.state.crates[gold.crate] === gold.target : false;
-  const inFrame = useFrameProgress(replay.cratesOnTargets, targets.length, "home");
+  const inFrame = useFrameProgress(replay.cratesOnTargets, targets.length, "home",
+    goldHome ? `${replay.cratesOnTargets} / ${targets.length} home · Gold crate on its mark` : undefined,
+  );
   // The Pattern overhaul (15 Nov 2026, display only): par, the fewest pushes, looked up from the dealt layout.
   const par = useMemo(() => (puzzle.type === "push" ? pushParFor(puzzle) : null), [puzzle]);
   // Stage 3 (display only, no stamp): the stuck hint on the levels that have it (Easy, Normal): a crate on a square
@@ -289,7 +292,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     const node = arenaRef.current?.querySelectorAll("[data-push-crate] > .push-piece-inner")[index];
     if (node) gameFx("wrong", node, { silent: true, noHaptic: true });
   };
-  const figureShown = useFrameFigure(
+  const { counter, figureShown } = usePatternCounter(
     undoCosts && par ? { value: counted, label: "Moves", of: par, unit: "par", ...(counted > par ? { tone: "warn" as const } : {}) } : null,
   );
   const [finish, setFinish] = useState<{ kind: "win" | "loss"; reduced: boolean; step: number } | null>(null);
@@ -362,6 +365,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
       data-push-level={undoCosts ? puzzleLevel(puzzle) : undefined}
       className="flex min-h-0 flex-1 flex-col gap-2"
     >
+      {counter}
       {inFrame ? null : (
         <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
           pushes <span className="text-primary">{replay.pushes}</span>
@@ -405,7 +409,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
             : []),
           // The Pattern overhaul (15 Nov 2026): Pushes and Par (red once over par), as the other Pattern games show.
           ...(undoCosts ? [] : par ? parPills("Pushes", replay.pushes, par, "pushes") : [{ id: "pushes", label: "Pushes", value: replay.pushes }]),
-          gold ? { id: "gold", label: "Gold crate", value: goldHome ? "on its mark" : "not yet", ...(goldHome ? { tone: "good" as const } : {}) } : null,
+          !inFrame && gold && goldHome ? { id: "gold", label: "Gold crate", value: "on its mark", tone: "good" } : null,
         ]}
       />
         <ArrowPad modeSwitch={false} onPress={step} disabled={locked || full || replay.solved} />

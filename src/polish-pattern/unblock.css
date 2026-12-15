@@ -374,3 +374,6 @@
   100% { opacity: 0; }
 }
 /* Reduced motion: no streaks (the lit look's reduced-motion block above). */
+[data-round-layout]:has(.pattern-counter) .game-column [data-polish="unblock"][data-unblock-lit] > [data-game-arena][data-unblock-cols="6"] > .unblock-lot {
+  width: min(100cqw, calc(100cqh / var(--ub-ar, 1)));
+}

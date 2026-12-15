@@ -1,3 +1,4 @@
+import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 import { pipelineDepths } from "@/components/puzzles/pipelineFlow";
 import { PIPE_ARMS, PipeArt, PipeDefs, PipeSurge } from "@/components/puzzles/pattern/pipesArt";
 import {
@@ -18,7 +19,7 @@ import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import { soundCue as soundCueAt } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/design/components";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
@@ -485,10 +486,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "pipes" }: 
   const state = useMemo(() => pipesState(tiles, source, dims.cols), [tiles, source, dims.cols]);
   const solveFx = useSolveMoment(state.solved && tiles.length > 0, "pipes.solve");
   const inFrame = useFrameProgress(state.connected.size, dims.cells, "connected");
-  // The Pattern redesign (14 Dec 2026): one big figure, turns against par (red once over it), in the frame's slot; the
-  // Turns / Par pills under the board only where the slot has no room.
   const turnsUsed = taps.length;
-  const figureShown = useFrameFigure(
+  const { counter, figureShown } = usePatternCounter(
     parTurns > 0 ? { value: turnsUsed, label: "Turns", of: parTurns, unit: "par", ...(turnsUsed > parTurns ? { tone: "warn" as const } : {}) } : null,
   );
   const pillsShown = parTurns > 0 && !figureShown;
@@ -644,6 +643,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "pipes" }: 
 
   return (
     <div data-stage-column="3" data-polish="pipes" className="flex min-h-0 flex-1 flex-col gap-3">
+      {counter}
       {inFrame ? null : (
         <p className="text-center font-mono text-xs uppercase tracking-widest text-muted-foreground">
           connected <span className="text-primary">{state.connected.size}</span> / {dims.cells}
