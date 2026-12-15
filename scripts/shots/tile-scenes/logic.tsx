@@ -7,7 +7,7 @@ import { Board as FloodBoard } from "@/puzzles/colourFlood";
 import { Grid as DigGrid } from "@/puzzles/dig";
 import { Board as LampBoard } from "@/puzzles/lightUp";
 import { LightsGrid } from "@/puzzles/lightsOut";
-import { SudokuGrid } from "@/puzzles/miniSudoku";
+import { EXAMPLE_CAGES as KILLER_CAGES, KillerBoard } from "@/puzzles/killerSudoku";
 import { Board as NonoBoard } from "@/puzzles/nonogram";
 import { Dial } from "@/puzzles/safeCracker";
 import { Board as ShikakuBoard } from "@/puzzles/shikaku";
@@ -123,13 +123,16 @@ export const LOGIC_SCENES: SceneSet = {
     );
   }),
 
-  // Box Six: the corner of the grid, a 2 × 3 box in its thick frame with big digits, one picked in gold.
+  // Box Six (Killer Sudoku since sudokuRev 2): the top-left corner of the intro's example board, dashed cages with
+  // their sums on tabs and lit digits, one square picked.
   sudoku: domScene(() => {
-    const values = [1, 2, 3, 0, 5, 0, 4, 5, 6, 0, 0, 3, 0, 3, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0];
-    const tones = values.map((_, cell) => (cell === 7 ? "entry" : "given")) as never;
+    const solution = [1, 2, 3, 4, 5, 6, 4, 5, 6, 1, 2, 3, 2, 3, 1, 5, 6, 4, 5, 6, 4, 2, 3, 1, 3, 1, 2, 6, 4, 5, 6, 4, 5, 3, 1, 2];
+    const shown = new Set([0, 1, 2, 7, 13, 14]);
+    const values = solution.map((v, c) => (shown.has(c) ? v : 0));
+    const tones = values.map((_, c) => (c === 0 || c === 13 ? "given" : "entry")) as never;
     return (
-      <Piece x={-2} y={-2} scale={1} w={180} h={180}>
-        <SudokuGrid values={values} tones={tones} selected={7} />
+      <Piece x={4} y={4} scale={0.58} w={168} h={168}>
+        <KillerBoard values={values} tones={tones} cages={KILLER_CAGES} selected={8} small />
       </Piece>
     );
   }),
