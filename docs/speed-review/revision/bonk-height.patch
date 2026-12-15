@@ -1,0 +1,16 @@
+--- a/scripts/arcade-play-check.ts
++++ b/scripts/arcade-play-check.ts
+@@ -487,3 +487,3 @@
+ // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
+-const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
++const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 22 + 8 + 48 + 8, clayshoot: 26, balltrack: 36 };
+ /** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
+--- a/scripts/presentation-geometry-check.tsx
++++ b/scripts/presentation-geometry-check.tsx
+@@ -316,4 +316,4 @@
+   tendrop: 56,
+-  // Bonk: the rule box (10px padding each side, 36px text at line-height 1.1, 2px border each side) and the 20px hit line, 8px gaps.
+-  whack: (10 + 36 * 1.1 + 10 + 4) + 8 + 20 + 8,
++  // Bonk: the 22px combo row and 48px rule banner, with two 8px gaps.
++  whack: 22 + 8 + 48 + 8,
+   // Pull!: the 12px hit line and 6px pips, 4px gaps.

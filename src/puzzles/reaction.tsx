@@ -53,7 +53,7 @@ import type { PuzzleData } from "@/lib/duel/types";
 import type { FlashLevel } from "@/lib/levels/speedLevels";
 import { AFTER_BEAT_FINISH_MS, BEAT_CLEAR_MS, FinishTally, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 
 const DECOY_COLOURS = REACTION_PLAIN_DECOYS;
@@ -242,16 +242,16 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-center text-sm text-muted-foreground">
-        The screen stays dark. It turns fully gold five to eight times – tap the instant it does.
+        Tap as soon as the whole screen turns gold.
       </p>
       <div className="flex items-center gap-2">
         <span className="flex h-16 w-20 items-center justify-center rounded-xl border border-border bg-card font-mono text-xs text-muted-foreground">
           Wait…
         </span>
-        <span className="flash-decoy-amber flex h-16 w-20 items-center justify-center rounded-xl font-display text-xs font-bold text-primary-foreground">
+        <span className="flash-sample-amber flex h-16 w-20 items-center justify-center rounded-xl font-display text-xs font-bold text-primary-foreground">
           Don’t tap
         </span>
-        <span className="flex h-16 w-20 items-center justify-center rounded-xl bg-primary font-display text-sm font-bold text-primary-foreground">
+        <span className="flash-sample-gold flex h-16 w-20 items-center justify-center rounded-xl bg-primary font-display text-sm font-bold text-primary-foreground">
           Gold
         </span>
       </div>
@@ -582,12 +582,6 @@ function FlashGalleryArena({
   const average = hits.length ? Math.round(hits.reduce((a, b) => a + b, 0) / hits.length) : null;
   const finish: FlashFinish = done ? (falseStarts > 0 || !hits.length ? "loss" : "win") : timedOut ? "loss" : null;
   const early = flashEarly(taps, outcomes, flashes, decoys, trapMs);
-  // The frame's one big figure: the running average (no flash count before the end), then the golds caught.
-  useFrameFigure(
-    finish === "win"
-      ? { value: hits.length, of: times.length, unit: "golds" }
-      : { value: average ?? "—", unit: "ms avg" },
-  );
   useBoardFinish({
     // The lightning (or the freeze) is the finish: no shared tally drawn after it.
     replacesTally: true,
@@ -621,6 +615,7 @@ function FlashGalleryArena({
   const trap = !live && !finish ? decoyKind : null;
   return (
     <div data-polish="reaction" data-flash-v9="" data-stage-column="3" className="flash9 relative flex min-h-0 flex-1 flex-col">
+      <p className="speed-count">{finish ? `Golds ${hits.length}/${times.length}` : `Average ${average ?? "—"} ms`}</p>
       <span aria-hidden="true" className="flash9-pips" data-hidden={finish ? "" : undefined}>
         {times.map((v, i) => (
           <i key={i} data-on={v !== null && v < REACTION_MISS_MS ? "" : undefined} data-miss={v !== null && v >= REACTION_MISS_MS ? "" : undefined} />
@@ -695,7 +690,6 @@ function FlashGalleryArena({
           </span>
         ) : null}
         </span>
-        {!finish ? <span className="flash9-rule">{FLASH_ONE_RULE}</span> : null}
       </button>
     </div>
   );
@@ -971,10 +965,12 @@ function Reveal({ puzzle, myAnswer, myReactionAvgMs, myExtra }: PuzzleRevealProp
   return (
     <>
       <div className="flash-reveal-avg flex w-full flex-col items-center gap-1 rounded-2xl bg-card px-4 py-3">
+        {hits.length ? <>
         <p className="text-sm uppercase tracking-[0.2em] text-muted-foreground">Your average</p>
         <p className="font-mono text-4xl font-bold tabular-nums text-primary">{avg !== null ? <FxCountUp value={avg} /> : "—"} ms</p>
         {/* The figures in one plain line for a screen reader (the big number counts up in its own span). */}
         <p className="sr-only" data-flash-reveal-summary="">{`${avg !== null ? `Average ${avg} ms. ` : ""}False starts: ${falseStarts}.`}</p>
+        </> : <p className="font-display text-xl font-bold">No valid reactions</p>}
       </div>
       {times.length === 0 ? (
         <p className="font-display text-2xl font-bold text-warn">No attempts</p>

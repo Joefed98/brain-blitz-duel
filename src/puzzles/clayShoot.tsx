@@ -1,3 +1,4 @@
+import { SpeedFoot } from "@/polish-speed/SpeedFoot";
 import { useGameKeys } from "@/lib/desktop";
 import { auditEventAt } from "@/lib/arcade/auditInput";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
@@ -83,9 +84,6 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 // The Speed overhaul's Blender sprites start loading with the game's chunk (during the round intro).
 preloadSpeedArt(speedArtFor("pull"));
-
-/** clayRev 13's line under the clay count (Joe's gallery #718 round 4): what the level throws. */
-const CLAY_LEVEL_LINE: Record<string, string> = { easy: "Singles then pairs", normal: "Singles then pairs", hard: "Pairs and birds", expert: "Triples and birds" };
 
 const GAME_ROOT_STYLE = { ...NO_SCROLL_STYLE, touchAction: "none", userSelect: "none", WebkitUserSelect: "none" } as const;
 
@@ -192,7 +190,7 @@ function IntroExample() {
   const y = 100 - 320 * p * (1 - p);
   const shot = t >= 40;
   return (
-    <svg viewBox="0 0 200 110" width={200} height={110} aria-hidden="true" className="rounded-lg">
+    <svg viewBox="0 0 200 110" width={300} height={165} aria-hidden="true" className="rounded-lg">
       <defs>
         <linearGradient id="clay-intro-sky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#1C4774" />
@@ -439,7 +437,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (b.dry > seenDry) {
           // A shot with both barrels spent: the hammer clicks on an empty chamber; the gun shakes a little.
           if (!playCueSlot("clayshoot.dry")) playTick();
-          gameFx("wrong", board.current?.querySelector("[data-clay-gun]"), { silent: true });
+          gameFx("wrong", (wrap.current?.closest("[data-arcade-play]") ?? wrap.current)?.querySelector("[data-clay-gun]"), { silent: true });
         }
         seenDry = b.dry;
         if (reloadFrom >= 0 && seenGun.reloadFrom < 0) playCueSlot("clayshoot.reload");
@@ -603,13 +601,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           <>
             {/* The one big live figure, on the sky (the gallery's round 4). */}
             <div data-clay-figure="" className="clay-figure">
-              <div className="clay-figure-row">
-                <span className="clay-figure-num">{hud.hits}</span>
-                <span className="clay-figure-unit">of {clayTotal} clays</span>
-              </div>
-              <span className="clay-figure-level">{CLAY_LEVEL_LINE[puzzleLevel(data)] ?? ""}</span>
+              <span className="speed-count">Clays {hud.hits}/{clayTotal}</span>
             </div>
-            <ClayGun width={gun.w} height={gun.h} open={gun.reloadFrom >= 0} kick={gun.kick} />
             <div data-clay-shells={gun.sh} className="clay-shells">
               {Array.from({ length: CLAY_SHELLS }, (_, i) => <ClayShell key={i} full={i < gun.sh && gun.reloadFrom < 0} />)}
               <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
@@ -628,6 +621,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         ) : null}
       </div>
       </ArcadeArenaSlot>
+      {barrel && <SpeedFoot><div className="range-foreground" aria-hidden="true">
+        <ClayGun width={gun.w} height={gun.h} open={gun.reloadFrom >= 0} kick={gun.kick} />
+      </div></SpeedFoot>}
       {tally ? (
         <FinishTally
           tone="speed"

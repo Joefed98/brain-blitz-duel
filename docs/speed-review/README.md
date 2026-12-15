@@ -1,5 +1,7 @@
 # Speed redesign review · draft #734
 
+[Latest three-way visual review and Ascend revision](revision/README.md)
+
 Base `86f2923d3`. The reference frames come from [gallery #718](https://github.com/Joefed98/brain-blitz-duel/pull/718), rounds 2 (Flash), 3 (Ascend, Chain, Bonk, Tenfall) and 4 (Pull!). Each sheet pairs the gallery with Chromium Practice at 390×844 and 375×667, then shows the intro and the reveal rendered with a stored answer at both sizes. Open the image at full size to inspect the text. Reference and build are different runs. The live app keeps its own header, goal, timer, score and level counts. The gallery has no corresponding intro or stored-result frames.
 
 [Flash](flash.jpg) · [Ascend](ascend.jpg) · [Don't Break the Chain](chain.jpg) · [Bonk](bonk.jpg) · [Tenfall](tenfall.jpg) · [Pull!](pull.jpg)

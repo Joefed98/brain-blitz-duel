@@ -1,3 +1,4 @@
+import { SpeedFoot } from "@/polish-speed/SpeedFoot";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
@@ -149,7 +150,7 @@ function Hud({ target, total, cleared, flash, targets = TD_TARGETS }: { target: 
     <div className="td-hud td-hud-v3 td-score" data-near={near ? "" : undefined} data-flash={flash || undefined}>
       {/* The Speed redesign (14 Dec 2026, Joe's gallery): one big scoreboard, the running total → the target, in the
           plank's fixed 56 px band; an overshoot flashes the 0 red, a hit lights the target gold. */}
-      <span className="td-score-board" role="group" aria-label={`Running total ${total}, target ${target}`}>
+      <span className="td-score-board" data-wide-total={total >= 100 || target >= 100 ? "" : undefined} role="group" aria-label={`Running total ${total}, target ${target}`}>
         <span className="td-total td-score-num" data-flash={flash === "red" ? "red" : undefined}>
           <span key={total} ref={totalRef} className="td-bump">{total}</span>
         </span>
@@ -190,7 +191,7 @@ function IntroExample() {
         {EXAMPLE.map((label, i) => (
           <div
             key={label + i}
-            className={`td-intro-tile flex h-11 w-12 items-center justify-center rounded-lg font-mono text-lg font-bold transition-opacity ${i < step ? "opacity-20" : ""}`}
+            className={`td-intro-tile flex h-16 w-16 items-center justify-center rounded-lg font-mono text-lg font-bold transition-opacity ${i < step ? "opacity-20" : ""}`}
           >
             {label}
           </div>
@@ -476,6 +477,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           {boardEl}
         </ArcadeArenaSlot>
       )}
+      {lane && <SpeedFoot><div aria-hidden="true" className="td-wood-foot" /></SpeedFoot>}
       {tally ? (
         <FinishTally
           tone="speed"

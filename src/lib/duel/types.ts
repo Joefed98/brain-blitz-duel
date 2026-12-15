@@ -424,6 +424,8 @@ export interface NumberHuntPuzzleData {
   fullByS?: number;
   /** The Speed redesign (14 Dec 2026, speedRedesign.ts): 1 = no two discs ever overlap, proved in the deal. */
   layoutRev?: number;
+  /** Ascend 1 hides the next number during play. Absent on assisted deals. */
+  ascendRev?: number;
 }
 
 export type PuzzleData =

@@ -120,7 +120,7 @@ function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-2">
       <Banner red={false} flash={false} small />
-      <div className="bonk-example grid h-[120px] w-[120px] grid-cols-2 gap-1">
+      <div className="bonk-example grid h-[158px] w-[158px] grid-cols-2 gap-1">
         <div className="bonk-burrow"><BonkIcon/></div><div className="bonk-burrow"/>
         <div className="bonk-burrow"><BonkIcon hedgehog/></div><div className="bonk-burrow"><BonkIcon red/></div>
       </div>
@@ -153,7 +153,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const checkpoints = useRef<ReturnType<typeof whackCheckpoint>[]>([]);
   const pending = useRef<ArcadeInputEvent[]>([]);
   const submitted = useRef(false);
-  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0, score: 0 });
+  const [hud, setHud] = useState({ hits: 0, wrong: 0, next: 0, red: false, flash: false, combo: 1, diamonds: 0 });
   // Stage 12 F2: the run's end (the sim's own end, or the room's lock) shows the hit tally on every run.
   const [runOver, setRunOver] = useState(false);
   useNoTouchScroll(wrap);
@@ -254,7 +254,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     let empty = state.current.empty;
     let sunk = 0;
     let flashUntil = 0;
-    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0, score: -1 };
+    let shown = { hits: -1, wrong: -1, next: -1, red: false, flash: false, combo: 1, diamonds: 0 };
     // whackRev 3: the combo's multiplier and the diamonds (rising, taken).
     let multiplier = 1;
     let diamondsUp = 0;
@@ -352,8 +352,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         flash: time < flashUntil,
         combo: multiplier,
         diamonds: diamondHits,
-        // whackRev 7's figure row reads the live score (other revisions never show it here).
-        score: lawn ? whackGame.score(state.current) : 0,
       };
       if (
         next.hits !== shown.hits ||
@@ -362,8 +360,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         next.red !== shown.red ||
         next.flash !== shown.flash ||
         next.combo !== shown.combo ||
-        next.diamonds !== shown.diamonds ||
-        next.score !== shown.score
+        next.diamonds !== shown.diamonds
       ) {
         shown = next;
         setHud(next);
@@ -419,9 +416,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <div ref={wrap} data-stage-column="2" data-polish="whack" data-bonk-lawn={lawn ? "" : undefined} className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={NO_SCROLL_STYLE}>
       {lawn ? (
         <>
-          {/* whackRev 7 (the Speed redesign): the one big live figure, the combo beside it, then the pinned banner. */}
           <div data-bonk-figure="" className="bonk-lawn-figure">
-            <span className="bonk-lawn-points"><b data-bonk-points="">{hud.score}</b> pts</span>
             <span data-bonk-combo={hud.combo} className={hud.combo > 1 ? "bonk-lawn-combo is-on" : "bonk-lawn-combo"}>Combo ×{hud.combo}</span>
             <span data-bonk-diamonds="" className="bonk-lawn-diamonds">◆ {hud.diamonds}</span>
           </div>

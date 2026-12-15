@@ -53,7 +53,7 @@ export const PRACTICE_STAMPS = {
   "minigolf": "golfRev=4 puzzleScoreRev=3 speedPar=1",
   "muggins": "mugginsRev=1 puzzleScoreRev=3 speedPar=1",
   "nonogram": "depthRev=2 notesRev=1 puzzleScoreRev=3 speedPar=1",
-  "numhunt": "layoutRev=1 puzzleScoreRev=3 speedPar=1 tapRev=6",
+  "numhunt": "ascendRev=1 layoutRev=1 puzzleScoreRev=3 speedPar=1 tapRev=6",
   "numline": "depthRev=3 numlineRev=2 puzzleScoreRev=3 speedPar=1",
   "numpyramid": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "orbit": "orbitRev=18 puzzleScoreRev=3 speedPar=1",

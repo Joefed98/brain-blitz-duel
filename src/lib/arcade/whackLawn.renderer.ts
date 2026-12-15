@@ -274,13 +274,7 @@ function drawSweep(ctx: CanvasRenderingContext2D, state: WhackState, w: number, 
     g.addColorStop(0, `rgba(${rgb},0.25)`); g.addColorStop(0.7, `rgba(${rgb},0.9)`); g.addColorStop(0.93, `rgba(${light},1)`); g.addColorStop(1, `rgba(${light},0)`);
     ctx.fillStyle = g; ctx.fillRect(0, cY - bh / 2, w, bh);
     for (let i = 0; i < 6; i++) { ctx.fillStyle = `rgba(255,255,255,${0.35 - i * 0.05})`; ctx.fillRect(0, cY + bh / 2 - 6 - i * 10, w, 2); }
-    // The new rule, riding the band.
-    const size = Math.max(18, Math.min(30, w * 0.075));
-    ctx.font = `900 ${size}px Archivo, system-ui, sans-serif`;
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.lineWidth = 4; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(20,6,10,0.85)";
-    const words = red ? "Now tap red" : "Now tap gold";
-    ctx.strokeText(words, w / 2, cY); ctx.fillStyle = "#fff"; ctx.fillText(words, w / 2, cY);
+    // The pinned banner owns the instruction. Keep the colour sweep clear of type.
   } else {
     // Then (or at once, under reduced motion) the lawn's edge glows the new colour, fading out.
     const fade = calm ? 0.85 : Math.max(0, 1 - (age - WHACK_FLIP_SWEEP_TICKS) / (WHACK_FLIP_RIM_TICKS - WHACK_FLIP_SWEEP_TICKS));

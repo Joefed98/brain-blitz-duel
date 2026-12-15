@@ -249,7 +249,7 @@ function IntroExample() {
       <p className="text-center text-sm text-muted-foreground">
         Tap the numbers in order, smallest to largest, as fast as you can.
       </p>
-      <div className="relative h-40 w-56">
+      <div className="relative h-44 w-64 speed-felt">
         {EXAMPLE_SPOTS.map((spot, index) => (
           <span
             key={index}
@@ -407,10 +407,12 @@ function AscendBoard({
   run = null,
   moveMs = NUMHUNT_MOVE_MS,
   shuffles = 3,
+  independent = false,
   gallery = false,
   finish = null,
 }: {
   /** The Speed redesign (layoutRev 1): the ring timer round the board's edge, the figure in the frame, the finishes. */
+  independent?: boolean;
   gallery?: boolean;
   finish?: "win" | "loss" | null;
   spots: HuntSpot[];
@@ -438,12 +440,17 @@ function AscendBoard({
   // The tap area (never under 44 px) and the circle drawn in it, which shrinks where the dealt places leave no room (G19).
   const hitSize = ascendDiscSize(spots, board.w, board.h);
   const discSize = ascendDrawSize(spots, board.w, board.h);
+  // A keyboard or screen reader must not walk the solution by following DOM order.
+  // Keep the original index for dispatch, identity, stacking and the finish.
+  const display = spots.map((spot, index) => ({ spot, index }));
+  if (independent) display.sort((a, b) => a.spot.y - b.spot.y || a.spot.x - b.spot.x);
   useShuffleCues(arenaRef, spots, elapsed, moveMs, shuffles);
   useEffect(() => registerFxPreview("numhunt", () => fireAscendFinish(arenaRef.current, spotsRef.current)), [arenaRef]);
   return (
-    <div data-polish="numhunt" data-stage-column="3" className="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-polish="numhunt" data-independent={independent ? "" : undefined} data-stage-column="3" className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Puzzle polish (3 Nov 2026): the HUD as separate pills ("Next 7", "In a row 3", "Errors 0"), the move timer
           centred under them; the old one-line label was cut off ("NEX…") beside the chips. Display only. */}
+      {independent && <p className="speed-count">{finish === "loss" && spots[next] ? `Missed ${spots[next].n}` : `Found ${next}/${spots.length}`}</p>}
       {gallery ? null : (
       <div data-ascend-hud="" className="flex flex-col items-center gap-2">
         <HudPills
@@ -469,7 +476,7 @@ function AscendBoard({
         className={`ascend-board relative min-h-[320px] flex-1 rounded-2xl border border-border bg-muted/10 ${pulse && !gallery ? "animate-pulse" : ""}`}
       >
         {gallery && moveMs > 0 && shuffles > 0 && !finish ? <EdgeRing elapsed={elapsed} moveMs={moveMs} shuffles={shuffles} /> : null}
-        {spots.map((spot, index) => (
+        {display.map(({ spot, index }) => (
           <button
             key={index}
             type="button"
@@ -478,7 +485,7 @@ function AscendBoard({
             onClick={(e) => onTap(index, e.currentTarget.querySelector(".ascend-disc"))}
             data-unfound={finish === "loss" && index >= next ? "" : undefined}
             className="absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: hitSize, height: hitSize, ["--ign-i" as string]: index }}
+            style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: hitSize, height: hitSize, order: independent ? index : undefined, ["--ign-i" as string]: index }}
           >
             <Circle n={spot.n} done={index < next} wrong={flash === index} size={discSize} />
           </button>
@@ -578,9 +585,10 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
   useEffect(() => setFinish(null), [key]);
   const total = puzzle.type === "numhunt" ? puzzle.spots.length : 0;
   const reached = replay?.reached ?? 0;
-  const nextN = puzzle.type === "numhunt" ? (layouts[0] ?? puzzle.spots)[Math.min(reached, total - 1)]?.n : undefined;
-  const ownFigure = useFrameFigure(
-    !gallery
+  const nextN = puzzle.type === "numhunt" && !puzzle.ascendRev ? (layouts[0] ?? puzzle.spots)[Math.min(reached, total - 1)]?.n : undefined;
+  const independent = puzzle.type === "numhunt" && puzzle.ascendRev === 1;
+  useFrameFigure(
+    !gallery || independent
       ? null
       : finish === "win"
         ? { label: "All", value: total, sub: `Lit in order, ${layouts[0]?.[0]?.n ?? ""} to ${layouts[0]?.[total - 1]?.n ?? ""}` }
@@ -588,7 +596,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
           ? { label: "Not found", value: total - reached, tone: "warn", sub: "Time ran out" }
           : { label: "Next", value: nextN ?? "", sub: `${reached} of ${total} found` },
   );
-  void ownFigure;
+
   // The board's finishes: the frame's own layer plays (the board lit on a win, dimmed under a red edge on a loss;
   // puzzle-frame-check), and Ascend's own moment plays with it on the board: the numbers ignite in order on the win
   // (set as the last disc lands), the ones not found pulse red on the frame's loss.
@@ -655,6 +663,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
       run={ascendStandard(puzzle) ? currentRun(replay.outcomes) : null}
       moveMs={puzzle.type === "numhunt" ? ascendMoveMs(puzzle) : NUMHUNT_MOVE_MS}
       shuffles={Math.max(0, layouts.length - 1)}
+      independent={independent}
       gallery={gallery}
       finish={finish}
     />
@@ -883,6 +892,7 @@ export function buildNumberHunt(level?: AscendLevel): NumberHuntPuzzleData {
       layouts,
       tapRev: dealtTapRev("numhunt"),
       layoutRev: ASCEND_LAYOUT_REV,
+      ascendRev: 1,
       ...(level
         ? {
             moveMs: level.moveMs,

@@ -33,7 +33,7 @@ import {
   type ChainTap,
 } from "@/lib/duel/chain";
 import { useStageState } from "@/lib/duel/stageState";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { CHAIN_MILESTONE_POINTS, CHAIN_MILESTONES, chainDepthRevOf, chainMilestones, chainUsesDepth as chainDepthStamp, type ChainMilestone } from "@/lib/duel/depth/chain";
 import { chainStandard } from "@/lib/duel/standard/attention";
 import {
@@ -132,10 +132,17 @@ export function NodeGlyph({ shape, size, colour, grow = 1, bare = false }: { sha
   if (bare) {
     const px = Math.round(inner * grow * 1.12);
     return (
-      <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" className="chain-charm chain-bare" data-charm-bare={shape} style={colour ? { color: colour } : undefined}>
+      <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" className="chain-charm chain-bare" data-charm-bare={shape} style={{ color: colour === GLYPH_COLOURS.GREEN ? "#71efab" : colour }}>
+        <g stroke="rgba(0,20,30,.58)" strokeWidth="1">
         {shape === "circle" && <circle cx="12" cy="12" r="10.5" fill="currentColor" />}
         {shape === "square" && <rect x="2" y="2" width="20" height="20" rx="3.5" fill="currentColor" />}
         {shape === "triangle" && <path d="M12 1.5 23 21.5H1Z" strokeLinejoin="round" fill="currentColor" />}
+        </g>
+        <g fill="url(#chainz-enamel)">
+          {shape === "circle" && <circle cx="12" cy="12" r="10" />}
+          {shape === "square" && <rect x="2.5" y="2.5" width="19" height="19" rx="3" />}
+          {shape === "triangle" && <path d="M12 2.5 22 21H2Z" />}
+        </g>
         {shape === "circle" && <ellipse cx="9" cy="7.5" rx="4.4" ry="2.6" fill="rgb(255 255 255 / 0.35)" transform="rotate(-25 9 7.5)" />}
         {shape === "square" && <rect x="5" y="4.5" width="9" height="3.6" rx="1.8" fill="rgb(255 255 255 / 0.3)" />}
         {shape === "triangle" && <ellipse cx="10.5" cy="12.5" rx="1.8" ry="3.4" fill="rgb(255 255 255 / 0.3)" transform="rotate(28 10.5 12.5)" />}
@@ -271,10 +278,12 @@ function RealChain({ links, total, broken, won }: { links: number; total: number
  */
 function RuleStrip({ cycle, active, compact, highlight = false, reversed = false }: { cycle: ChainRuleItem[]; active: number; compact?: boolean; highlight?: boolean; reversed?: boolean }) {
   const long = cycle.length > 3;
-  const size = compact ? 24 : long ? 30 : 34;
+  const size = compact ? 32 : long ? 36 : 40;
+  // Fit the full Expert sequence, including the six arrows, on narrow phones.
+  const slot = cycle.length >= 6 ? "min(36px, 9vw)" : "min(48px, 12vw)";
   const arrow = reversed ? "←" : "→";
   return (
-    <div data-chain-preview={long ? "five" : "three"} data-chain-reversed={reversed ? "" : undefined} className={`flex shrink-0 items-center justify-center ${long ? "gap-1" : "gap-1.5"} rounded-md transition-colors duration-150 motion-reduce:transition-none ${highlight ? "bg-primary/20 ring-2 ring-primary" : reversed ? "bg-warn/15 ring-2 ring-warn" : "bg-transparent"}`} aria-label={long ? (reversed ? "Link preview, reversed" : "Link preview") : "Repeating rule"}>
+    <div data-chain-preview={long ? "five" : "three"} data-long-cycle={cycle.length >= 6 ? "" : undefined} data-chain-reversed={reversed ? "" : undefined} className={`flex shrink-0 items-center justify-center ${long ? "gap-1" : "gap-1.5"} rounded-md transition-colors duration-150 motion-reduce:transition-none ${highlight ? "bg-primary/20 ring-2 ring-primary" : reversed ? "bg-warn/15 ring-2 ring-warn" : "bg-transparent"}`} aria-label={long ? (reversed ? "Link preview, reversed" : "Link preview") : "Repeating rule"}>
       {cycle.map((item, index) => (
         <span key={`${item.shape}-${item.colour}`} className={`flex items-center ${long ? "gap-1" : "gap-1.5"}`}>
           {reversed && index > 0 && <span className="font-mono text-xs text-warn">{arrow}</span>}
@@ -282,9 +291,9 @@ function RuleStrip({ cycle, active, compact, highlight = false, reversed = false
             className={`chain-rule-slot flex items-center justify-center rounded-full border-2 transition-transform ${
               index === active ? `is-now ${reversed ? "border-warn" : "border-primary"}` : "border-transparent"
             }`}
-            style={{ width: size + 12, height: size + 12 }}
+            style={{ width: slot, height: slot }}
           >
-            <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} />
+            <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} bare />
           </span>
           {!reversed && (!long || index < cycle.length - 1) && <span className="font-mono text-xs text-muted-foreground">{arrow}</span>}
         </span>
@@ -329,22 +338,22 @@ function IntroExample() {
     <div className="flex w-full flex-col items-center gap-2">
       <ChainDefs />
       <RuleStrip cycle={EXAMPLE_CYCLE} active={2} compact />
-      <div className="relative h-20 w-full max-w-[240px]">
+      <div className="speed-felt relative h-28 w-full max-w-[280px]">
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="15" y1="60" x2="45" y2="35" stroke={GLYPH_COLOURS.GOLD} strokeWidth="3" strokeLinecap="round" />
         </svg>
         <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(15% - 20px)", top: "calc(60% - 20px)" }}>
-          <NodeGlyph shape="circle" colour={GLYPH_COLOURS.RED} size={32} />
+          <NodeGlyph shape="circle" colour={GLYPH_COLOURS.RED} size={36} bare />
         </span>
         <span className="absolute flex size-12 items-center justify-center" style={{ left: "calc(45% - 24px)", top: "calc(35% - 24px)" }}>
           <MomentumRing left={0.6} size={48} />
-          <NodeGlyph shape="square" colour={GLYPH_COLOURS.BLUE} size={32} />
+          <NodeGlyph shape="square" colour={GLYPH_COLOURS.BLUE} size={36} bare />
         </span>
         <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(75% - 20px)", top: "calc(62% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.GREEN} size={32} />
+          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.GREEN} size={36} bare />
         </span>
         <span className="absolute flex size-10 items-center justify-center opacity-80" style={{ left: "calc(90% - 20px)", top: "calc(22% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.YELLOW} size={32} />
+          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.YELLOW} size={36} bare />
         </span>
       </div>
       <p className="text-center font-mono text-[11px] text-muted-foreground">
@@ -366,14 +375,14 @@ export function ChainLine({ nodes, path, broken }: { nodes: ChainNode[]; path: n
       style={broken ? { transform: "translateY(60%) rotate(6deg)", opacity: 0, transitionDelay: "250ms" } : undefined}
       aria-hidden="true"
     >
-      <g style={{ filter: `drop-shadow(0 0 4px ${colour})` }}>
+      <g opacity={0.64}>
         {points.slice(1).map((to, index) => {
           const from = points[index]!;
           const line = { x1: `${from.x}%`, y1: `${from.y}%`, x2: `${to.x}%`, y2: `${to.y}%`, strokeLinecap: "round" as const };
           return (
             <g key={index}>
-              <line {...line} stroke={broken ? colour : "var(--chain-link-dark)"} strokeWidth={6} style={{ transition: "stroke 120ms" }} />
-              <line {...line} stroke={colour} strokeWidth={4} strokeDasharray="7 4" style={{ transition: "stroke 120ms" }} />
+              <line {...line} stroke={broken ? colour : "var(--chain-link-dark)"} strokeWidth={4} style={{ transition: "stroke 120ms" }} />
+              <line {...line} stroke={colour} strokeWidth={2.5} strokeDasharray="7 4" style={{ transition: "stroke 120ms" }} />
               {!broken && <line {...line} stroke="#FFF1C2" strokeOpacity={0.75} strokeWidth={1.2} strokeDasharray="5 6" strokeDashoffset={-1} />}
             </g>
           );
@@ -504,21 +513,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
   // keeps its own shine, untouched; a break plays its own moment (the strip, the shake, the tone) first, the tally after.
   const runOver = Boolean(ended) || locked;
   const fullChain = ended === "complete";
+  const totalLinks = data ? chainRules(data).length : 0;
   const brokeOff = ended === "wrong" || ended === "momentum";
   const finale = useFamilyFinish(runOver && !fullChain && (replay?.links ?? 0) > 0, "chain", brokeOff ? AFTER_FINISH_MS : RUN_FINISH_MS, true, brokeOff ? BREAK_HOLD_MS : 0);
 
-  // The Speed redesign (gallery #718): the frame's one big figure is the links made; the chain under it shows them.
-  const totalLinks = data ? chainRules(data).length : 0;
-  const madeLinks = replay?.links ?? 0;
-  useFrameFigure(
-    !data
-      ? null
-      : fullChain
-        ? { value: totalLinks, unit: "links, unbroken" }
-        : brokeOff
-          ? { value: madeLinks, unit: "links, then it snapped", tone: "warn" }
-          : { value: madeLinks, unit: `of ${totalLinks} links` },
-  );
   useBoardFinish({
     // The win: the chain glows link by link along the strip (RealChain), the board keeping the frame's light.
     win: ({ reduced }) => (reduced ? 240 : Math.min(1_600, 400 + totalLinks * CHAIN_GLOW_STEP_MS)),
@@ -632,16 +630,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
       data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col gap-1.5 pt-3"
     >
       <ChainDefs />
-      <p data-figure-twin="" className="chain-fig relative shrink-0">
-        <span key={links} className={`chain-fig-num inline-block ${links > 0 ? "animate-scale-in" : ""}`}>
-          {links}
-        </span>
-        <span className="chain-fig-unit">of {rules.length} links</span>
-        {depth ? (
-          <span className="absolute inset-y-0 right-1 flex items-center">
-            <MilestonePips reached={milestones} />
-          </span>
-        ) : null}
+      <p className="speed-count relative">
+        Links {links}/{rules.length}
+        {depth && <span className="absolute inset-y-0 right-1 flex items-center"><MilestonePips reached={milestones} /></span>}
       </p>
       {/* The Speed overhaul (15 Nov 2026): "Chain broken" sits on the chain strip at the top, never over the board
           while the round still runs. Display only. */}
@@ -649,7 +640,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
         <RealChain links={links} total={rules.length} broken={broken} won={ended === "complete"} />
         {sweep ? (
           <div key={sweep} data-chain-reverse-flash="" data-chain-sweep="" className="chain-sweep" aria-hidden="true">
-            <span>← REVERSE</span>
+            <span />
           </div>
         ) : null}
         {broken && (

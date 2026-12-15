@@ -40,18 +40,6 @@
   color: var(--jz-gold);
   letter-spacing: 0.02em;
 }
-.flash9-rule {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  transform: translateX(-50%);
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgb(0 0 0 / 0.55);
-  color: var(--jz-white);
-  font: 700 12px / 16px var(--jz-font);
-  white-space: nowrap;
-}
 .flash9-pips {
   /* Joe's gallery #718 round 2: the flashes' pips sit under the figure, above the board. */
   display: flex;
@@ -319,13 +307,7 @@
 :is([data-td-lane], [data-bonk-lawn-slot])[data-arena-fill]::after { display: none; }
 
 /* ---------------------------------------------------------------- Bonk */
-/* whackRev 7 (14 Dec 2026, Joe's gallery round 3): the live figure and combo, the pinned 48 px rule banner, then the dusk
-   garden's lawn filling the arena down to the controls (whackLawn.renderer.ts draws it; the slot is the arena's box). */
-/* Joe's gallery #718 round 3: "86 pts" centred big, "Combo ×3" beside it (the row keeps its 35.6 px band; the
-   number's glyphs rise into the gap above it). */
 .bonk-lawn-figure { height: 35.6px; display: flex; align-items: flex-end; justify-content: center; gap: 14px; padding: 0 14px; flex: none; }
-.bonk-lawn-points { font: 800 20px / 22px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
-.bonk-lawn-points b { font: 900 46px / 36px var(--jz-font); font-stretch: 125%; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--jz-text-1); margin-right: 6px; }
 .bonk-lawn-combo { font: 800 17px / 22px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
 .bonk-lawn-combo.is-on { color: var(--category-speed); }
 .bonk-lawn-diamonds { font: 800 15px / 20px var(--jz-font); color: #9fe6ff; white-space: nowrap; }
@@ -358,10 +340,6 @@
 /* clayRev 13 (14 Dec 2026, Joe's gallery round 4): the count big on the sky, the double-barrelled gun low in the frame, the
    two shells bottom left, the swipe-down cue (both barrels spent) and the 0.6 s reload ring on the gun. */
 .clay-figure { position: absolute; top: 4px; left: 16px; right: 16px; display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: 2; }
-.clay-figure-row { display: flex; align-items: flex-end; gap: 8px; }
-.clay-figure-num { font: 900 52px / 54px var(--jz-font); font-stretch: 125%; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
-.clay-figure-unit { font: 800 20px / 22px var(--jz-font); color: #fff; white-space: nowrap; padding-bottom: 8px; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
-.clay-figure-level { font: 700 13px / 16px var(--jz-font); color: #fff; white-space: nowrap; min-height: 16px; text-shadow: 0 1px 2px rgb(4 10 30 / 0.7), 0 0 14px rgb(4 10 30 / 0.45); }
 .clay-gun { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .clay-gun.is-kick { animation: clay-kick 180ms ease-out both; }
 @keyframes clay-kick { 0% { transform: translateY(6px) scale(1.01); } 100% { transform: none; } }
@@ -383,10 +361,6 @@
   .clay-reload-cue .clay-reload-ring { animation: none; stroke-dashoffset: 0; }
 }
 
-/* Chain, Joe's gallery #718 round 3: the figure on top ("12 of 40 links"), then the chain, then the sequence row. */
-[data-polish="chain"] .chain-fig { display: flex; align-items: flex-end; justify-content: center; gap: 8px; }
-[data-polish="chain"] .chain-fig-num { font: 900 52px / 54px var(--jz-font); font-stretch: 125%; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--jz-text-1); }
-[data-polish="chain"] .chain-fig-unit { font: 800 20px / 22px var(--jz-font); color: var(--jz-text-2); padding-bottom: 8px; white-space: nowrap; }
 [data-polish="chain"] .chain-rule-slot.is-now { border-color: var(--jz-gold); box-shadow: 0 0 0 1px rgb(242 199 92 / 0.35); }
 [data-polish="chain"] .chain-rule-slot:not(.is-now) { opacity: 0.9; }
 
@@ -410,3 +384,74 @@
 [data-polish="tendrop"] .td-score .td-total { color: #fff; }
 [data-polish="tendrop"] .td-score .td-score-target { color: var(--category-speed); }
 [data-polish="tendrop"] .td-score .td-score-arrow { color: rgb(255 255 255 / 0.5); }
+
+/* These boards carry their own compact readout in the play column. */
+[data-frame="puzzle"]:has([data-game-stage] :is([data-independent], [data-flash-v9], [data-chain-art])) > .game-goal-line { display: none; }
+[data-frame="puzzle"] [data-flash-v9],
+[data-frame="puzzle"] [data-polish="numhunt"][data-independent]:has([data-ascend-v1]),
+[data-frame="puzzle"] [data-polish="chain"][data-chain-art] { padding-top: 0; gap: 4px; }
+.speed-count {
+  flex: none;
+  margin: 0;
+  text-align: center;
+  font: 850 clamp(21px, 6vw, 26px)/36px var(--jz-font);
+  font-variant-numeric: tabular-nums;
+  color: #fff9ee;
+  text-shadow: 0 2px 4px #160d254d;
+}
+.flash9-center { inset: 0; }
+.flash9-pips { margin-bottom: 4px; }
+.flash9-stage[data-flash-cue="gold"] .flash9-rays, .flash-sample-gold {
+  background: repeating-conic-gradient(at 50% 50%, #fffaab55 0deg 7.5deg, transparent 7.5deg 15deg),
+    radial-gradient(ellipse closest-side, #ffffec, #ffdc43 72%, #efac10 150%);
+}
+.flash-sample-amber { background: repeating-conic-gradient(#ffffff30 0deg 7.5deg, transparent 7.5deg 15deg), radial-gradient(#ffe0ae,#ff8a32); }
+[data-puzzle-play] [data-independent] .ascend-board[data-ascend-art],
+[data-puzzle-play] [data-polish="chain"][data-chain-art] > [data-play-area][data-play-area],
+.speed-felt {
+  background: radial-gradient(ellipse at 50% 38%, #32ad59, #187e40 80%, #126537);
+  box-shadow: inset 0 0 0 4px #09472499, inset 0 0 16px 5px #042c1b88, 0 2px 4px #0005;
+  border-radius: 16px;
+}
+[data-puzzle-play] [data-independent] [data-ascend-art] .ascend-disc[data-disc="todo"] {
+  background: radial-gradient(circle at 40% 26%,#fff,#fffaf0 66%,#e2cfaa);
+  box-shadow: 0 1px 3px #0b3614, 0 0 9px #fffacc99;
+  border: 0;
+  color: #20221f;
+}
+[data-chain-strip] .chain-real { height: 26px; overflow: hidden; }
+[data-chain-strip] .chain-sweep { inset: 0; opacity: .55; }
+[data-chain-art] [data-chain-preview] .chain-rule-slot { flex: none; }
+[data-puzzle-play] [data-polish="chain"] [data-play-area] button .chain-bare,
+[data-chain-art] [data-chain-preview] svg.chain-bare { filter: drop-shadow(0 2px 1px #09291766); }
+[data-polish="chain"] [data-chain-preview] { margin: 0 auto; }
+[data-chain-art] .chain-links { pointer-events: none; }
+[data-bonk-lawn] .bonk-lawn-figure { height: 22px; align-items: center; gap: 22px; }
+[data-bonk-lawn] .bonk-lawn-figure > span { font-size: 15px; line-height: 20px; }
+[data-polish="tendrop"] .td-score .td-score-num { font-size: clamp(38px,12vw,46px); min-width: 1ch; }
+[data-polish="tendrop"] .td-score .td-total { color: white; text-shadow: none; }
+[data-polish="tendrop"] .td-score .td-score-target:not([data-hit]) { color: #ff9037; }
+[data-polish="tendrop"] .td-score .td-score-arrow { color: #fff; }
+[data-polish="tendrop"] .td-score [data-wide-total] .td-score-num { font-size: clamp(29px,9.8vw,42px); }
+[data-polish="tendrop"] .td-score-side .td-score-count { font: 750 13px/16px var(--jz-font); color: #fff4df; }
+[data-polish="tendrop"] .td-score-side .td-peg { width: 7px; }
+[data-polish="tendrop"] .td-score-board { gap: 6px; }
+/* tdLaneMap maps the last legal top edge to the board foot. Paint the
+   clearance there and let the inactive wood continue into the safe inset. */
+[data-td-lane] { position: relative; }
+[data-td-lane]::before {
+  content: ""; position: absolute; inset: auto 0 0; height: 3px; z-index: 2; pointer-events: none;
+  background: linear-gradient(90deg,#ffb536,#fff3af 50%,#ffb536);
+  box-shadow: 0 0 8px 3px #ffae29, 0 -4px 18px #ffcf53;
+}
+[data-arcade-play] > .td-wood-foot {
+  position: absolute; bottom: 0; left: 0; z-index: 1; width: 100%; height: 16px; pointer-events: none;
+  background: linear-gradient(#ffb44266, transparent 50%), repeating-linear-gradient(90deg,#4f240e,#733c17 12%,#45210e 24%,#341809 25%);
+}
+.range-foreground { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.range-foreground .clay-gun { inset: auto auto 0 50%; translate: -50% 0; max-width: none; }
+[data-polish="tendrop"] .td-wood-foot { display: none; }
+.clay-figure .speed-count { text-shadow: 0 2px 6px #122e6d; }
+[data-chain-art] [data-long-cycle], [data-chain-art] [data-long-cycle] > span { gap: 2px; }
+[data-chain-art] [data-long-cycle] .font-mono { font-size: 13px; }
+[data-chain-art] [data-chain-preview] .chain-bare { max-width: 94%; max-height: 94%; }

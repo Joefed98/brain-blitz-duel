@@ -79,7 +79,7 @@ const FONT_PROBE = `700 24px 'Archivo'`;
 const LOOKS = {
   digit: ["#FBF5E8", "#ECE2CC", "#A98E62", "#1B2644"],
   op: ["#6FA2E8", "#3E7FD6", "#24569E", "#FFFFFF"],
-  minus: ["#4F7FCB", "#2A5FB0", "#1A3D78", "#FFFFFF"],
+  minus: ["#ff94a0", "#ed426a", "#a11d42", "#FFFFFF"],
   refused: ["#F2B3A6", "#DB8576", "#A8402F", "#4A120A"],
   /** tenRev 4's gold digit: a bright gilded face, a deep gold rim and a star (tileSprite). */
   gold: ["#FFF3C2", TD_GOLD, "#8A5A08", "#3A2200"],
@@ -224,7 +224,7 @@ export function tileSprite(label: string, look: Look, w: number, h: number, rati
   if (!canvas || !c) return null;
   c.scale(ratio, ratio);
   const [faceTop, faceLow, edge, ink] = LOOKS[look];
-  const face = artReady ? speedArtImage(TILE_ART[look]) : null;
+  const face = artReady && look !== "minus" ? speedArtImage(TILE_ART[look]) : null;
   if (face) {
     c.drawImage(face, 0, 0, w + 4, h + 4);
     const op = look === "op" || look === "minus";
@@ -430,7 +430,7 @@ function drawLaneLight(ctx: CanvasRenderingContext2D, size: CanvasSize): void {
       const cw = size.width / 4;
       for (let col = 0; col < 4; col++) {
         const pool = g.createRadialGradient((col + 0.5) * cw, 0, 0, (col + 0.5) * cw, 0, size.height * 0.55);
-        pool.addColorStop(0, "rgba(255,231,184,0.34)");
+        pool.addColorStop(0, "rgba(255,231,184,0.17)");
         pool.addColorStop(1, "rgba(255,231,184,0)");
         g.fillStyle = pool;
         g.fillRect(col * cw, 0, cw, size.height);
@@ -471,15 +471,15 @@ function plankBoard(size: CanvasSize): ArtCanvas | null {
     for (let col = 0; col < 4; col++) {
       const x0 = col * cw;
       const face = g.createLinearGradient(x0, 0, x0 + cw, 0);
-      face.addColorStop(0, "#BE7436");
-      face.addColorStop(0.5, "#DE9A58");
-      face.addColorStop(1, "#C27838");
+      face.addColorStop(0, "#9e5727");
+      face.addColorStop(0.5, "#cf8847");
+      face.addColorStop(1, "#a35521");
       g.fillStyle = face;
       g.fillRect(x0, 0, cw, size.height);
       // Grain: long wavy strokes running down the plank.
       g.lineWidth = 1.1;
-      for (let k = 0; k < 9; k++) {
-        const gx = x0 + cw * (0.08 + 0.1 * k) + ((col * 7 + k * 3) % 5) - 2;
+      for (let k = 0; k < 18; k++) {
+        const gx = x0 + cw * (0.04 + 0.052 * k) + ((col * 7 + k * 3) % 5) - 2;
         g.strokeStyle = k % 3 === 0 ? "rgba(120,62,22,0.3)" : "rgba(150,82,32,0.2)";
         g.beginPath();
         g.moveTo(gx, 0);
@@ -612,7 +612,16 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
     const x = (t.col * TD_COL_W + TILE_X + dx) * sx;
     const y = Y(t.y / 256);
     const sprite = tileSprite(tdLabel(t.tile), lookOf(t.tile, refused, t.gold), w, h, ratio, fontReady);
-    if (sprite) ctx.drawImage(sprite as CanvasImageSource, x - 2, y - 2, w + 4, h + 4);
+    if (sprite) {
+      if (lane) {
+        ctx.save();
+        ctx.shadowColor = "rgba(51,20,4,.6)";
+        ctx.shadowOffsetY = 3 * ratio;
+        ctx.shadowBlur = 4 * ratio;
+      }
+      ctx.drawImage(sprite as CanvasImageSource, x - 2, y - 2, w + 4, h + 4);
+      if (lane) ctx.restore();
+    }
     if (!solving) continue;
     // Completion: the remaining tiles shimmer, lane by lane (a static gold rim when reduced).
     ctx.save();

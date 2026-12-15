@@ -310,15 +310,21 @@ export const CLAY_RANGE_HORIZON = 0.787;
  * day: a clear blue sky deepening overhead with soft white clouds and the sun's glow upper right, blue hills, the tree
  * line, a post-and-rail fence, the trap house on the left, and a long mown lawn from the horizon to the bottom.
  */
-export function paintRange(c: Ctx2D, worldH: number): void {
+export function paintRange(c: Ctx2D, worldH: number, view?: ArenaSceneView): void {
+  // Paint the same world-space cloud banks, hills, fence and grass on both
+  // canvases. Extending the bounds must never move the play objects.
+  const left = Math.min(0, view?.left ?? 0);
+  const right = Math.max(W, view?.right ?? W);
+  const bottom = Math.max(worldH, view?.bottom ?? worldH);
+  const span = right - left;
   const hz = Math.round(worldH * CLAY_RANGE_HORIZON);
   const sky = c.createLinearGradient(0, 0, 0, hz);
-  sky.addColorStop(0, "#2A5CA8");
-  sky.addColorStop(0.45, "#4F82C6");
+  sky.addColorStop(0, "#234f9b");
+  sky.addColorStop(0.45, "#437ac7");
   sky.addColorStop(0.8, "#8DB2DC");
   sky.addColorStop(1, "#D3E0EA");
   c.fillStyle = sky;
-  c.fillRect(0, 0, W, hz + 2);
+  c.fillRect(left, 0, span, hz + 2);
   // The sun's wide glow, upper right.
   const sx = W * 0.85;
   const sy = worldH * 0.12;
@@ -327,13 +333,13 @@ export function paintRange(c: Ctx2D, worldH: number): void {
   glow.addColorStop(0.3, "rgba(240,244,240,0.28)");
   glow.addColorStop(1, "rgba(230,240,250,0)");
   c.fillStyle = glow;
-  c.fillRect(0, 0, W, hz);
+  c.fillRect(left, 0, span, hz);
   // Soft clouds: long low banks of stacked translucent ellipses.
   const cloud = (cx: number, cy: number, w: number, h: number) => {
     for (let k = 0; k < 9; k++) {
       const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, "rgba(255,255,255,0.42)");
-      g.addColorStop(0.6, "rgba(250,252,255,0.22)");
+      g.addColorStop(0, "rgba(255,255,255,0.52)");
+      g.addColorStop(0.6, "rgba(250,252,255,0.32)");
       g.addColorStop(1, "rgba(250,252,255,0)");
       c.save();
       c.translate(cx + (hash(k, cx | 0) - 0.5) * w * 0.8, cy + (hash(k, cy | 0) - 0.5) * h * 0.5);
@@ -350,41 +356,41 @@ export function paintRange(c: Ctx2D, worldH: number): void {
   cloud(W * 0.12, worldH * 0.53, W * 0.45, 22);
   cloud(W * 0.68, worldH * 0.68, W * 0.55, 26);
   // Blue hills, then the tree line along the horizon.
-  c.fillStyle = "#8FA4C0";
+  c.fillStyle = "#627fa5";
   c.beginPath();
-  c.moveTo(0, hz);
-  for (let x = 0; x <= W; x += 3) c.lineTo(x, hz - 16 - 9 * Math.abs(Math.sin(x / 31 + 0.6)) - 4 * Math.sin(x / 13));
-  c.lineTo(W, hz);
+  c.moveTo(left, hz);
+  for (let x = Math.floor(left / 3) * 3; x <= right + 3; x += 3) c.lineTo(x, hz - 16 - 9 * Math.abs(Math.sin(x / 31 + 0.6)) - 4 * Math.sin(x / 13));
+  c.lineTo(right, hz);
   c.closePath();
   c.fill();
   c.fillStyle = "#2F5A2C";
   c.beginPath();
-  c.moveTo(0, hz + 2);
-  for (let x = 0; x <= W; x += 2) c.lineTo(x, hz - 4 - 5 * Math.abs(Math.sin(x / 6.5 + hash(x | 0, 3))));
-  c.lineTo(W, hz + 2);
+  c.moveTo(left, hz + 2);
+  for (let x = Math.floor(left / 2) * 2; x <= right + 2; x += 2) c.lineTo(x, hz - 4 - 5 * Math.abs(Math.sin(x / 6.5 + hash(x | 0, 3))));
+  c.lineTo(right, hz + 2);
   c.closePath();
   c.fill();
   // The lawn: lighter towards the eye, mown bands widening with nearness.
   const lawn = c.createLinearGradient(0, hz, 0, worldH);
-  lawn.addColorStop(0, "#4A8C3A");
-  lawn.addColorStop(1, "#5EAE4A");
+  lawn.addColorStop(0, "#316521");
+  lawn.addColorStop(1, "#478328");
   c.fillStyle = lawn;
-  c.fillRect(0, hz, W, worldH - hz);
+  c.fillRect(left, hz, span, bottom - hz);
   let y = hz;
-  for (let band = 0; y < worldH; band++) {
+  for (let band = 0; y < bottom; band++) {
     const h = 3 + band * 3.2;
     if (band % 2) {
       c.fillStyle = "rgba(255,255,220,0.07)";
-      c.fillRect(0, y, W, h);
+      c.fillRect(left, y, span, h);
     }
     y += h;
   }
   // Post-and-rail fence just in front of the tree line.
   const fy = hz + 10;
   c.fillStyle = "#7A4E26";
-  c.fillRect(0, fy, W, 2);
-  c.fillRect(0, fy + 8, W, 2);
-  for (let x = 8; x < W; x += 34) {
+  c.fillRect(left, fy, span, 2);
+  c.fillRect(left, fy + 8, span, 2);
+  for (let x = 8 + 34 * Math.floor(left / 34); x < right + 3; x += 34) {
     c.fillStyle = "#6B4220";
     c.fillRect(x - 1.5, fy - 4, 3, 21);
     c.fillStyle = "rgba(255,225,180,0.35)";
@@ -1212,17 +1218,7 @@ export function drawClayFinalBurst(c: CanvasRenderingContext2D, ms: number, widt
  * and the lawn on below it, so the scene has no seam at the world's edges.
  */
 export function clay3dArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const H = view.worldH;
-  const horizon = H * CLAY_RANGE_HORIZON;
-  for (const side of sceneSides(view)) {
-    sceneFill(ctx, side, 0, horizon, [[0, "#2A5CA8"], [0.45, "#4F82C6"], [0.8, "#8DB2DC"], [1, "#D3E0EA"]]);
-    const field = { x: side.x, y: horizon, w: side.w, h: side.y + side.h - horizon };
-    if (field.h > 0) sceneFill(ctx, field, horizon, H, [[0, "#4A8C3A"], [1, "#5EAE4A"]]);
-  }
-  const below = sceneBelow(view);
-  if (below) {
-    sceneFill(ctx, below, H, view.bottom, [[0, "#5EAE4A"], [1, "#62B44E"]]);
-  }
+  paintRange(ctx, view.worldH, view);
 }
 
 export function clayArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
