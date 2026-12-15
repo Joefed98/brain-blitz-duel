@@ -324,7 +324,7 @@ function ChallengeScreen() {
             onClick={home}
             className="press tap-target -ml-2 flex items-center gap-1 px-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground"
           >
-            <Icon name="back" size={18} className="-m-px" /> Play
+            <Icon name="back" size={18} className="-m-px" /> Back
           </button>
         }
       />
@@ -369,7 +369,7 @@ function ChallengeScreen() {
     return (
       <PhoneShell skin="play">
         <div data-challenge-screen="create" className="flex flex-1 flex-col gap-4">
-          <Header label="Play" onBack={home} />
+          <Header label="Back" onBack={home} />
           <div>
             <h1 className="whitespace-nowrap font-display text-2xl font-bold uppercase">
               Challenge a friend
@@ -440,7 +440,7 @@ function ChallengeScreen() {
     <PhoneShell skin="play">
       <div data-challenge-screen="landing" className="flex flex-1 flex-col gap-4">
         <Header
-          label="Play"
+          label="Back"
           onBack={home}
           right={
             info.found ? (
