@@ -223,7 +223,7 @@ under the frame's figure slot, the same reason as Exact, Ballpark, Integer Pyram
 `scripts/fixtures/number-demos.json`, so number-demos-check shows it as pending with the other four; the server's stop
 rule (balanceRev 5) keeps any older saved demo from playing. All five wait for the puzzle-frame session's intro box.
 
-## Third set, waiting for Joe's yes (found 14 Dec 2026, once the second set's count passed)
+## Third set, applied 15 Dec 2026 (Joe's yes, 01:25; found 14 Dec 2026, once the second set's count passed)
 
 ### scripts/puzzle-surface-check.tsx (1 more failing line, hidden behind the 47 → 45 count until it passed)
 Each active puzzle is drawn in 8 phases and sizes; 45 puzzles give 360 (was 47 × 8 = 376):
