@@ -54,6 +54,8 @@ interface FrameApi {
   setFinish: (handlers: BoardFinishHandlers | null) => void;
   /** The slot is showing the game's own figure (so its twin on the board is hidden). */
   ownShown: boolean;
+  /** The frame is on (a phone's or tablet's live puzzle round). */
+  on: boolean;
 }
 
 const FrameApiContext = createContext<FrameApi | null>(null);
@@ -75,6 +77,11 @@ export function useFrameFigure(figure: FrameFigure | null): boolean {
   }, [api, key]); // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => (api ? () => api.setFigure(null) : undefined), [api]);
   return Boolean(api && figure && api.ownShown);
+}
+
+/** True while the puzzle frame is on round this stage (a phone's or tablet's live round; never a demo or reveal). */
+export function usePuzzleFrameOn(): boolean {
+  return Boolean(useContext(FrameApiContext)?.on);
 }
 
 /**
@@ -587,8 +594,9 @@ export function PuzzleFrameHost({
         if (type) setBoardFinishHandlers(type, h);
       },
       ownShown: state.slot === "own",
+      on,
     }),
-    [type, state.slot],
+    [type, state.slot, on],
   );
   const defaults = useDefaultFigures(layout, on && state.slot === "default");
   return (
