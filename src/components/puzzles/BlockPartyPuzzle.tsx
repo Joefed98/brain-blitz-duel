@@ -564,7 +564,7 @@ export function BlockPartyPuzzle({
       setDrop((current) => ({ piece: info.item.piece, cells, n: (current?.n ?? 0) + 1 }));
       soundCue("blockparty.place");
       if (next.reduce((sum, entry) => sum + entry.cells.length, 0) >= geo.free) {
-        setTimeout(() => lockIn(next), 200);
+        lockIn(next);
       }
       return true;
     },

@@ -345,3 +345,29 @@ span.ice-player.ice-ball { background: none; }
   box-sizing: border-box;
 }
 [data-ice-finish="win"] .ice-goal .ice-exit-art { filter: drop-shadow(0 0 6px rgba(255, 214, 110, 0.95)); }
+
+/* Reach the gallery's 10px side margins. Keep the 44px cell cap on Easy
+   and size Expert from the height actually left by the pad and actions. */
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-clock] > [data-game-arena="board"] {
+  --arena-max: calc(100cqw + 4px);
+  margin-inline: -2px;
+}
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-clock]:not([data-ice-tall]) > [data-game-arena="board"],
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-clock]:not([data-ice-tall]) .ice-stage-square {
+  height: min(calc(100cqw + 4px), var(--ice-cap), calc(100cqh - 160px));
+}
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-clock]:not([data-ice-tall]) .ice-stage-square {
+  width: min(calc(100cqw + 4px), var(--ice-cap), calc(100cqh - 160px));
+  aspect-ratio: 1;
+}
+[data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-clock][data-ice-tall] > [data-game-arena="board"] {
+  max-height: calc(min(calc(100cqw + 4px), var(--ice-cap)) / var(--ice-ar));
+}
+@media (max-height: 700px) {
+  [data-puzzle-play][data-puzzle-play] .game-column [data-polish="iceslide"][data-ice-clock][data-ice-tall] {
+    row-gap: 4px;
+  }
+  [data-puzzle-play] [data-polish="iceslide"][data-ice-tall] > [data-game-controls="arrows"] {
+    padding-top: 0;
+  }
+}

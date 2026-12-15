@@ -489,3 +489,9 @@
   height: min(calc(84cqw + 20px), calc(100cqh - 48px));
   margin-inline: auto;
 }
+
+/* The tallest deals can consume all the spare height at 375×667. Keep
+   the last playable row clear of Undo and Reset when the arena flexes. */
+.game-column [data-polish="flow"][data-stage-column][data-flow-redesign][data-flow-grid] {
+  row-gap: 12px;
+}

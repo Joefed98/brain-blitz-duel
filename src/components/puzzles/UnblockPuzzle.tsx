@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useGameKeys } from "@/lib/desktop";
 
 import {
-  gridCellSize,
   liftStyle,
   useDragSnap,
   usePrefersReducedMotion,
@@ -282,8 +281,10 @@ export function UnblockPuzzle({
 
   const wantedPosition = useCallback((vehicle: UnblockVehicle, dx: number, dy: number) => {
     // Measured live, so a resized or scaled board still steps by whole cells.
-    const size = gridCellSize(boardRef.current, N, lot.rows);
-    const cellPx = vehicle.axis === "h" ? (size?.cellW ?? 52) : (size?.cellH ?? 52);
+    // DragSnap deltas are client pixels. The demo scales the entire stage, so
+    // use the drawn grid here too (there is no gap or padding between bays).
+    const rect = boardRef.current?.getBoundingClientRect();
+    const cellPx = rect ? (vehicle.axis === "h" ? rect.width / N : rect.height / lot.rows) : 52;
     const delta = Math.round((vehicle.axis === "h" ? dx : dy) / (cellPx || 52));
     return position(vehicle) + delta;
   }, [N, lot.rows]);
@@ -340,7 +341,7 @@ export function UnblockPuzzle({
         if (lit) setFinish("win");
         // The drive-out's one sound is `unblock.solve` (useSolveMoment, the next render): its slot plays pz_car_escape
         // and stands in for the generic sounds of that moment (15 Nov 2026, Joe).
-        setTimeout(() => lockIn(nextMoves), 420);
+        lockIn(nextMoves);
       }
       return true;
     },

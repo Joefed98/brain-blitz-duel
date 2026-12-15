@@ -5,21 +5,20 @@
  * or refused for an older stamp or presentation; a live row recorded on today's stamp still wins, so a re-record through
  * the Save button replaces a bundled demo without a code change. Stored rows are never touched.
  *
- * Recorded on: Tessellate blockRev 4, Pipeline pipesRev 5, Chroma Lines flowRev 3, Skid slideRev 5, Topsy-Turvy
- * gravityRev 8, Gridlock unblockRev 4, Lightbender laserRev 4 (pattern-overhaul-demos-check proves each against today's
- * deal and rules; pattern-demos-check grades each run through practice's grader, scripts/fixtures/pattern-demos.json).
+ * patternDec14/ holds current public deals and touches mapped to their stage geometry.
+ * The original files remain alongside this module for historical fixture comparisons.
  */
 import type { IntroDemoRow } from "../introDemo.functions";
 
 import { LOGIC_1_BUNDLED_DEMOS } from "./logic1";
 
 import blockparty from "./blockparty.json";
-import flow from "./flow.json";
-import gravity from "./gravity.json";
-import iceslide from "./iceslide.json";
+import flow from "./patternDec14/flow.json";
+import gravity from "./patternDec14/gravity.json";
+import iceslide from "./patternDec14/iceslide.json";
 import laser from "./laser.json";
 import pipes from "./pipes.json";
-import unblock from "./unblock.json";
+import unblock from "./patternDec14/unblock.json";
 
 /** The Pattern overhaul's bundled demos. */
 export const PATTERN_BUNDLED_INTRO_DEMOS: Readonly<Record<string, IntroDemoRow>> = {

@@ -810,7 +810,7 @@ function gradeUnderRev(
       // The phone sends its slides; they are replayed on the stored layout,
       // thin ice breaking exactly as it did on the phone.
       const board = slideBoard(puzzle);
-      const replay = replaySlide(board, decodeSlideMoves(answer));
+      const replay = replaySlide(board, decodeSlideMoves(answer, puzzle.patternTimingRev));
       const min = puzzle.minMoves ?? 0;
       const away = replay.solved ? null : slideDistance(board, replay);
       // Credit follows the closest state the ball ever reached.
@@ -835,7 +835,7 @@ function gradeUnderRev(
       // slideRev 1 (depth batch 4): the gems collected; the slides they need are not wasted moves, so a finish is
       // measured against the fewest slides that collect those gems (gemRouteLength), not the bare minimum.
       const gems = isDepth4(puzzle) ? (puzzle.gems ?? []) : [];
-      const gemReplay = gems.length ? replayGems(board, gems, decodeSlideMoves(answer)) : null;
+      const gemReplay = gems.length ? replayGems(board, gems, decodeSlideMoves(answer, puzzle.patternTimingRev)) : null;
       const gemMin = gemReplay && replay.solved && gemReplay.collected > 0 ? gemMinMoves(puzzle, gems.filter((_g, i) => gemReplay.mask & (1 << i))) : null;
       score = scoreIceSlide(replay.solved, counted, gemMin ?? min, ms, progress, timeLimitMs);
       extraDetail = {
@@ -1085,7 +1085,7 @@ function gradeUnderRev(
     case "gravity": {
       // gravityRev 3 (the remodel, topsy.ts): three boards, six balls with holes, stars; scored to 200 here.
       if (isTopsy(puzzle)) {
-        const replay = replayTopsyPuzzle(puzzle, decodeGravityTilts(answer));
+        const replay = replayTopsyPuzzle(puzzle, decodeGravityTilts(answer, puzzle.patternTimingRev));
         // The elite stretch's efficiency: the boards' all-stars minimums ÷ the tilts made (server-only minimums).
         const graded = scoreTopsy(replay, ms, timeLimitMs, topsyTotalBalls(puzzle), (puzzle.boardStarMins ?? []).reduce((n, m) => n + m, 0) || undefined);
         isCorrect = replay.solved;
@@ -1109,7 +1109,7 @@ function gradeUnderRev(
       const tiltLimit = gravityTiltLimit(puzzle);
       // The boards the player stood on, start first (gravityRev 2: a dead board keeps the best before it).
       const gravityBoards = [puzzle.starts];
-      const replay = replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, decodeGravityTilts(answer), tiltLimit, (b) => gravityBoards.push(b));
+      const replay = replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, decodeGravityTilts(answer, puzzle.patternTimingRev), tiltLimit, (b) => gravityBoards.push(b));
       isCorrect = replay.solved;
       correctCount = replay.tilts;
       const lockedAtStart = scoreRev1() ? replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, []).locked : 0;

@@ -1365,6 +1365,8 @@ export interface SlidePuzzleData {
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "iceslide";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   /**
    * Difficulty levels (16 Nov 2026, src/lib/levels/pattern/iceslide.levels.ts): a level board's own width and height in
    * squares (Easy 8 × 8, Expert 11 × 13). Absent on every 12 × 12 board (Normal and Hard).
@@ -1430,6 +1432,8 @@ export interface PushStats {
 
 export interface PushPuzzleData {
   type: "push";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   walls: number[];
   /** Starting crate cells. */
   crates: number[];
@@ -1842,6 +1846,8 @@ export interface GravityPuzzleData {
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "gravity";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   /** Dark blocks the balls cannot enter. */
   walls: number[];
   /** Start square per ball: gold, teal, purple, pink. */

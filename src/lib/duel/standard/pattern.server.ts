@@ -326,7 +326,7 @@ function slideDist(puzzle: Of<"iceslide">, state: SlideState): number | null {
 function skidClosed(puzzle: Of<"iceslide">, answer: string): { closed: number; total: number } {
   const board = memo(SLIDE_BOARDS, puzzle, () => slideBoard(puzzle));
   const total = slideDist(puzzle, { cell: puzzle.start, mask: 0 }) ?? 0;
-  const replay = replaySlide(board, decodeSlideMoves(answer));
+  const replay = replaySlide(board, decodeSlideMoves(answer, puzzle.patternTimingRev));
   if (replay.solved) return { closed: total, total };
   let best = total;
   for (const s of replay.visited) {
@@ -345,7 +345,7 @@ const skid: StandardGame = {
       // slides still standing; the unfinished waste rule still counts every slide played (undoing never earns credit).
       const overhaul = usesSkidOverhaul(p, "iceslide");
       if (input.graded.isCorrect) {
-        const slides = countedSlides(replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer)), overhaul);
+        const slides = countedSlides(replaySlide(memo(SLIDE_BOARDS, p, () => slideBoard(p)), decodeSlideMoves(input.answer, p.patternTimingRev)), overhaul);
         return { finished: true, speed: skidSpeed(input), bonus: parMovesPar(p, slides, p.minMoves ?? 0), measure: "par", facts: { slides, parSlides: p.minMoves ?? 0 } };
       }
       const { closed, total } = skidClosed(p, input.answer);
@@ -353,7 +353,7 @@ const skid: StandardGame = {
       return { finished: false, credit: shareCredit(ctx, closed, total) * w, facts: { routeClosed: closed, route: total, waste: w } };
     }
     const gems = p.gems ?? [];
-    const got = gems.length ? replayGems(memo(SLIDE_BOARDS, p, () => slideBoard(p)), gems, decodeSlideMoves(input.answer)).collected : 0;
+    const got = gems.length ? replayGems(memo(SLIDE_BOARDS, p, () => slideBoard(p)), gems, decodeSlideMoves(input.answer, p.patternTimingRev)).collected : 0;
     const gemPoints = gems.length ? (ICE_STD.gems * got) / gems.length : 0;
     if (input.graded.isCorrect) return { finished: true, speed: speed("iceslide", input), bonus: gemPoints, measure: "gems" };
     const { closed, total } = skidClosed(p, input.answer);
@@ -369,7 +369,7 @@ const topsy: StandardGame = {
   grade(input, ctx) {
     const p = input.puzzle as Of<"gravity">;
     if (!isTopsy(p)) return { finished: false, credit: 0 };
-    const replay = replayTopsyPuzzle(p, decodeGravityTilts(input.answer));
+    const replay = replayTopsyPuzzle(p, decodeGravityTilts(input.answer, p.patternTimingRev));
     const totalStars = p.boards.reduce((n, b) => n + b.stars.length, 0);
     const balls = p.boards.reduce((n, b) => n + b.starts.length, 0);
     const starPts = (stars: number) => (totalStars > 0 ? (TOPSY_STD.stars * stars) / totalStars : 0);
@@ -391,7 +391,7 @@ const topsy: StandardGame = {
     const w = waste(replay.tilts, reachedMins);
     return { finished: false, credit: shareCredit(ctx, replay.home, balls) * w + starPts(replay.clearedStars), facts: { waste: w } };
   },
-  parts: (puzzle, draft) => (isTopsy(puzzle) ? replayTopsyPuzzle(puzzle, decodeGravityTilts(draft)).home : 0),
+  parts: (puzzle, draft) => (isTopsy(puzzle) ? replayTopsyPuzzle(puzzle, decodeGravityTilts(draft, puzzle.patternTimingRev)).home : 0),
 };
 
 /* ------------------------------------------------------------------ Gradient (tiles) */

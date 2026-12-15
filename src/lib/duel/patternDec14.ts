@@ -51,9 +51,15 @@ function stampOf(puzzle: unknown, key: string): number | null {
 /** The new stamp over today's live one (any other stamp, or with the pin, unchanged). */
 export function dealPatternDec14<T extends { type: string }>(puzzle: T, vary?: (puzzle: T) => T): T {
   if (dealPinned("prePatternDec14")) return puzzle;
+  // Keep the scoring stamps (especially Normal's gravityRev 9 speed line) independent
+  // of the input clock. Historical deals and their old log limits have no timing stamp.
+  if ((puzzle.type === "iceslide" && stampOf(puzzle, "slideRev") === 5) ||
+      (puzzle.type === "gravity" && [8, 9].includes(stampOf(puzzle, "gravityRev") ?? 0))) {
+    return { ...puzzle, patternTimingRev: 1 };
+  }
   const st = PATTERN_DEC14_STAMPS[puzzle.type as PuzzleType];
   if (!st || stampOf(puzzle, st.key) !== st.from) return puzzle;
-  const stamped = { ...puzzle, [st.key]: st.to } as T;
+  const stamped = { ...puzzle, [st.key]: st.to, ...(puzzle.type === "push" ? { patternTimingRev: 1 } : {}) } as T;
   return vary ? vary(stamped) : stamped;
 }
 

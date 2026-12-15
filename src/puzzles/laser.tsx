@@ -438,6 +438,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const shotsGiven = laserShotsOf(isLaser ? puzzle : null);
   const [selected, setSelected] = useState<MirrorKind>("/");
 
+  // Practice starts on the device clock. Room starts include the synchronised offset.
+  const actionNow = stateKey.startsWith("practice-") ? Date.now : serverNow;
   const [placed, setPlaced] = useStageState<MirrorPlacement[]>(stateKey, "mirrors", () => []);
   const [history, setHistory] = useStageState<number[]>(stateKey, "history", () => []);
   const [fires, setFires] = useStageState<number>(stateKey, "fires", () => 0);
@@ -455,9 +457,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
   const [log, setLog] = useStageState<LoggedAction[]>(stateKey, "alog", () => []);
   const record = useCallback(
     (action: string) => {
-      if (logged) setLog((current) => appendAction(current, action, serverNow() - phaseStartedAt));
+      if (logged) setLog((current) => appendAction(current, action, actionNow() - phaseStartedAt));
     },
-    [logged, setLog, phaseStartedAt],
+    [logged, setLog, phaseStartedAt, actionNow],
   );
   const [shot, setShot] = useState<{ trace: BeamTrace; step: number; done: boolean } | null>(null);
   const [ghost, setGhost] = useState<number | null>(null);
@@ -643,7 +645,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     const verdict = verifyLaser({ source, dir, gems, bombs, blocks, mirrors: total, splitterPieces: splitterTotal, splitters, directionalGems }, placed);
     const attempt = fires + 1;
     setFires(attempt);
-    const firedLog = logged ? appendAction(log, laserAction.fire(), serverNow() - phaseStartedAt) : log;
+    const firedLog = logged ? appendAction(log, laserAction.fire(), actionNow() - phaseStartedAt) : log;
     if (logged) setLog(firedLog);
     clearTimers();
     setNearMiss(null);
@@ -730,6 +732,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "laser", ph
     log,
     setLog,
     phaseStartedAt,
+    actionNow,
     overhaul,
   ]);
 

@@ -32,6 +32,7 @@ import { pushParFor } from "@/lib/duel/pushPar";
 import { pushCornerSquares, pushDeadSquares, stuckCrates } from "@/lib/duel/pushStuck";
 import { stuckHintOn } from "@/lib/duel/pushLevels";
 import { useGameKeys } from "@/lib/desktop";
+import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   PUSH_CELLS,
@@ -113,11 +114,27 @@ function Board({
 function IntroExample() {
   // The Pattern redesign (pushRev 4, dealt unless a check pins the stamps before): the lit room, and Undo costs a move.
   const redesign = !prePatternDec14Pinned();
+  // A playable example. Right twice puts the first crate home, then Down
+  // puts the second one home. The worker must have room behind each crate.
+  if (redesign) return (
+    <div style={{ width: 264, maxWidth: "100%" }}>
+      <Board
+        cols={6}
+        cells={36}
+        walls={[0, 1, 2, 3, 4, 5, 6, 11, 12, 17, 18, 23, 24, 29, 30, 31, 32, 33, 34, 35]}
+        targets={[16, 27]}
+        crates={[14, 21]}
+        pusher={13}
+        look="room"
+        facing="R"
+      />
+    </div>
+  );
   return (
     <div className="flex flex-col items-center gap-4">
       <p className="text-sm text-muted-foreground">
         Push every crate onto a marked square. You can only push – never pull – and only one crate at a time.
-        {redesign ? " Undo costs a move." : " Undo gives the push back."}
+        Undo gives the push back.
       </p>
       <div className="flex items-center gap-2">
         <div style={{ width: 116 }}>
@@ -128,14 +145,13 @@ function IntroExample() {
             targets={[10]}
             crates={[9]}
             pusher={5}
-            look={redesign ? "room" : "warehouse"}
-            facing={redesign ? "R" : undefined}
+            look="warehouse"
           />
         </div>
         <span className="text-lg text-primary">▶</span>
       </div>
       <p className="text-xs text-muted-foreground">
-        {redesign ? "The fewest moves (par, shown as you play) earn a bonus." : "The fewest pushes (par, shown as you play) earn a bonus."} You have 120
+        The fewest pushes (par, shown as you play) earn a bonus. You have 120
         seconds.
       </p>
     </div>
@@ -155,6 +171,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   // The Pattern redesign (pushRev 4): Undo is kept in the log as a `Z` and costs a move (older stamps: a move list).
   const undoCosts = pushUndoCosts(puzzle);
   const [moves, setMoves] = useStageState<SlideDir[]>(stateKey, "pushMoves", () => []);
+  const full = puzzle.type === "push" && puzzle.patternTimingRev === 1 && moves.length >= PATTERN_ACTION_LIMIT;
   const submitted = useRef(false);
   // Stage 2 (display only): a new key dims the gold mark (a push took the gold crate off it).
   const [goldOff, setGoldOff] = useState(0);
@@ -196,14 +213,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   }, [moves, onDraftAnswer]);
 
   useEffect(() => {
-    if (locked || submitted.current || !replay.solved) return;
+    if (locked || submitted.current || (!replay.solved && !full)) return;
     submitted.current = true;
-    playCorrect();
+    if (replay.solved) playCorrect();
     onSubmit(encodePushMoves(moves));
-  }, [replay.solved, moves, locked, onSubmit]);
+  }, [replay.solved, full, moves, locked, onSubmit]);
 
   const step = (dir: SlideDir) => {
-    if (locked || submitted.current || replay.solved) return;
+    if (locked || submitted.current || full || replay.solved) return;
     const result = movePusher(replay.state, dir, new Set(walls));
     if (!result.moved) return puzzleReject();
     const home = cratesOnTargets(result.state.crates, targets);
@@ -225,7 +242,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
     setMoves((current) => [...current, dir]);
   };
 
-  const swipe = useSwipe(step, { disabled: locked || replay.solved });
+  const swipe = useSwipe(step, { disabled: locked || full || replay.solved });
 
   const undo = () => setMoves((current) => current.slice(0, -1));
   // pushRev 4: an Undo puts the last step back and is logged, costing a move (the "+1 move" chip pops).
@@ -257,7 +274,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
   useGameKeys((kind, key, event) => {
     const used = key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
-    if (locked || !moves.length) return true;
+    if (locked || full || replay.solved || !moves.length) return true;
     if (undoCosts && !log?.kept.length) return true;
     if (key === "r") resetMoves();
     else undoMove();
@@ -391,11 +408,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
           gold ? { id: "gold", label: "Gold crate", value: goldHome ? "on its mark" : "not yet", ...(goldHome ? { tone: "good" as const } : {}) } : null,
         ]}
       />
-        <ArrowPad modeSwitch={false} onPress={step} disabled={locked || replay.solved} />
+        <ArrowPad modeSwitch={false} onPress={step} disabled={locked || full || replay.solved} />
       <div data-game-controls="actions" className="flex shrink-0 justify-center gap-3 px-2">
         <button
           type="button"
-          disabled={locked || !moves.length || (undoCosts && !log?.kept.length)}
+          disabled={locked || full || replay.solved || !moves.length || (undoCosts && !log?.kept.length)}
           onClick={undoMove}
           aria-label={undoCosts ? "Undo, costs a move" : undefined}
           data-push-dock={undoCosts ? "undo" : undefined}
@@ -410,7 +427,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "push" }: P
         </button>
         <button
           type="button"
-          disabled={locked || !moves.length || (undoCosts && !log?.kept.length)}
+          disabled={locked || full || replay.solved || !moves.length || (undoCosts && !log?.kept.length)}
           onClick={resetMoves}
           aria-label={undoCosts ? "Reset" : undefined}
           data-push-dock={undoCosts ? "reset" : undefined}

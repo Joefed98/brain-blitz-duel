@@ -15,6 +15,7 @@ import {
   type SlideBoard,
 } from "@/lib/duel/slide";
 import { useGameKeys } from "@/lib/desktop";
+import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   SLIDE_TIME_MS,
@@ -139,6 +140,8 @@ function Stage({
   const dims = slideDims(data);
   const tall = dims.rows !== dims.cols;
   const [moves, setMoves] = useStageState<SlideDir[]>(stateKey, "slideMoves", () => []);
+  const fixed = data?.patternTimingRev === 1;
+  const full = fixed && moves.length >= PATTERN_ACTION_LIMIT;
   const submitted = useRef(false);
   const [flash, setFlash] = useState(false);
   const fallsSeen = useRef(0);
@@ -159,7 +162,7 @@ function Stage({
   const gems = useMemo(() => (data && (data.slideRev ?? 0) >= 1 ? (data.gems ?? []) : []), [data]);
   const gemReplay = useMemo(() => replayGems(board, gems, moves), [board, gems, moves]);
   const gemsBefore = gemReplay.history[gemReplay.history.length - 2] ?? 0;
-  const gemsShown = animating && visualBall
+  const gemsShown = !fixed && animating && visualBall
     ? gemsBefore | gemsPassed(gems, gemReplay.mask & ~gemsBefore, visualBall.cell, slidePath.current)
     : gemReplay.mask;
   const gemsLit = useRef(0);
@@ -202,8 +205,9 @@ function Stage({
   }, [nearSpot]);
 
   useEffect(() => {
-    onDraftAnswer?.(encodeSlideMoves(moves));
-  }, [moves, onDraftAnswer]);
+    // A timeout during a slide must grade the last resting position.
+    if (!fixed || !animating) onDraftAnswer?.(encodeSlideMoves(moves));
+  }, [moves, onDraftAnswer, fixed, animating]);
 
   // The Pattern redesign (14 Dec 2026, Joe's gallery): moves against par is the one big figure (the frame's slot);
   // while it shows there the Slides / Par pills are left out, so a number is never on screen twice.
@@ -279,14 +283,14 @@ function Stage({
   }, [replay.falls]);
 
   useEffect(() => {
-    if (locked || submitted.current || !replay.solved || animating) return;
+    if (locked || submitted.current || (!replay.solved && !full) || animating) return;
     submitted.current = true;
-    playCorrect();
+    if (replay.solved) playCorrect();
     onSubmit(encodeSlideMoves(moves));
-  }, [replay.solved, moves, locked, animating, onSubmit]);
+  }, [replay.solved, full, moves, locked, animating, onSubmit]);
 
   const slide = (dir: SlideDir) => {
-    if (locked || submitted.current || replay.solved || animating) return;
+    if (locked || submitted.current || replay.solved || animating || full || slideTimers.current.length) return;
     const outcome = slideOutcome(board, replay.cell, replay.mask, dir);
     if (!outcome.path.length) {
       // Straight into a wall or the edge: nothing moves and nothing counts; a tiny bump says so (a dull tap, and the
@@ -304,8 +308,9 @@ function Stage({
     let previous = replay.cell;
     for (const cell of outcome.path) {
       const jump = board.portals.get(previous) === cell;
-      slideTimers.current.push(setTimeout(() => setVisualBall({ cell, jump }), elapsed));
-      elapsed += jump ? 32 : reducedMotion ? 45 : 100;
+      // Calm mode holds the starting ball until the same landing deadline.
+      if (!fixed || !reducedMotion) slideTimers.current.push(setTimeout(() => setVisualBall({ cell, jump }), elapsed));
+      elapsed += jump ? 32 : reducedMotion && !fixed ? 45 : 100;
       previous = cell;
     }
     const stops = !outcome.fell && outcome.cell !== board.exit;
@@ -314,14 +319,15 @@ function Stage({
       if (stops) soundCue("iceslide.stop");
       // ...and its art settles (the kit's drop) as it comes to rest in its cell.
       if (stops) setBallFx({ kind: "settle", key: ++ballFxKey.current });
+      if (fixed) setMoves((current) => [...current, dir]);
       setVisualBall(null);
       setAnimating(false);
       slideTimers.current = [];
     }, elapsed));
-    setMoves((current) => [...current, dir]);
+    if (!fixed) setMoves((current) => [...current, dir]);
   };
 
-  const swipe = useSwipe(slide, { disabled: locked || replay.solved || animating });
+  const swipe = useSwipe(slide, { disabled: locked || full || replay.solved || animating });
 
   const undo = () => {
     setBallFx(null);
@@ -336,7 +342,7 @@ function Stage({
   useGameKeys((kind, key, event) => {
     const used = key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
-    if (locked || animating || !moves.length) return true;
+    if (locked || full || replay.solved || animating || !moves.length) return true;
     if (key === "r") reset();
     else undo();
     return true;
@@ -348,6 +354,7 @@ function Stage({
     <div
       data-stage-column="2"
       data-polish="iceslide"
+      data-ice-clock={fixed ? "fixed" : undefined}
       data-ice-tall={tall ? "true" : undefined}
       data-ice-easy={dims.cols < 12 ? "true" : undefined}
       // The square's 44 px cap (Joe, 14 Dec 2026): the rink grows toward 44 px squares, never past them.
@@ -386,7 +393,7 @@ function Stage({
             nearExit={nearExit}
             nearPulse={nearSpot}
             ballFx={ballFx}
-            marks={animating ? marks.slice(0, -1) : marks}
+            marks={animating && !fixed ? marks.slice(0, -1) : marks}
           >
             <IceTrail cells={fx.trail} cols={dims.cols} rows={dims.rows} fading={fx.trailFading} />
             {gems.length ? <IceGems gems={gems} collected={gemsShown} cols={dims.cols} /> : null}
@@ -424,11 +431,11 @@ function Stage({
           replay.falls > 0 ? { id: "falls", label: replay.falls === 1 ? "Fall" : "Falls", value: replay.falls, tone: "warn" } : null,
         ]}
       />
-      <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || replay.solved || animating} />
+      <ArrowPad modeSwitch={false} onPress={slide} disabled={locked || full || replay.solved || animating} />
       <div data-game-controls="actions" className="flex shrink-0 justify-center gap-3 px-2">
         <button
           type="button"
-          disabled={locked || animating || !moves.length}
+          disabled={locked || full || replay.solved || animating || !moves.length}
           onClick={undo}
           data-ice-dock="undo"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
@@ -437,7 +444,7 @@ function Stage({
         </button>
         <button
           type="button"
-          disabled={locked || animating || !moves.length}
+          disabled={locked || full || replay.solved || animating || !moves.length}
           onClick={reset}
           data-ice-dock="reset"
           className="h-11 rounded-xl border border-border px-5 font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
@@ -491,7 +498,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "iceslide") return null;
   // How far along the shortest way to the exit the ball was left (the reveal's "From the exit", as a share).
   const board = slideBoard(puzzle);
-  const mine = replaySlide(board, decodeSlideMoves(answer));
+  const mine = replaySlide(board, decodeSlideMoves(answer, puzzle.patternTimingRev));
   if (mine.solved) return { text: "100% of the way" };
   const from = slideSearch(board)?.min ?? 0;
   const left = slideSearch(board, { cell: mine.cell, mask: mine.mask })?.min ?? from;
@@ -526,7 +533,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myMsRemaining, myExtra, onWin }: 
     : (slideSearch(board)?.route ?? []);
   const bestReplay = replaySlide(board, best);
   const route = [puzzle.start, ...bestReplay.paths.flat()];
-  const mine = replaySlide(board, decodeSlideMoves(myAnswer ?? ""));
+  const mine = replaySlide(board, decodeSlideMoves(myAnswer ?? "", puzzle.patternTimingRev));
   const overhaul = usesPatternNov15(puzzle, "iceslide");
   const par = puzzle.minMoves ?? best.length;
   // The figures the score was built from, as the server stored them (the phone's replay only where none was stored).

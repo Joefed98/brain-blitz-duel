@@ -1,5 +1,5 @@
 /**
- * pattern-demos-save (15 Nov 2026): saves the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json)
+ * pattern-demos-save (15 Nov 2026): saves the current Pattern demos (December rows over the original November set)
  * through a running dev server, exactly as the reveal's "Save as intro demo" button does. Never prompts.
  *
  *   DEMOS_URL=http://127.0.0.1:5173 INTRO_DEMO_KEY=… bun scripts/pattern-demos-save.ts [--dry] [--games=a,b]
@@ -160,7 +160,9 @@ export async function main(argv: string[], env: Record<string, string | undefine
     console.log(`FAIL: ${!url ? "DEMOS_URL (or --url=)" : "INTRO_DEMO_KEY (or --key=)"} is missing`);
     return 2;
   }
-  const all = loadPatternDemos();
+  // Keep the archived rows available to replay checks. Only the save command overlays the new deals.
+  const current = loadPatternDemos("scripts/fixtures/pattern-dec14-demos.json");
+  const all = loadPatternDemos().map((demo) => current.find((row) => row.game === demo.game) ?? demo);
   const unknown = games.filter((g) => !all.some((d) => d.game === g));
   if (unknown.length) {
     for (const g of unknown) console.log(`FAIL ${g}: not in scripts/fixtures/pattern-demos.json`);

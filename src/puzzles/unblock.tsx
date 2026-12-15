@@ -3,6 +3,7 @@ import { solvedMovesText } from "@/lib/duel/scoring";
 import { useEffect, useRef, useState } from "react";
 
 import { gameFx } from "@/lib/fx/kit";
+import { usePrefersReducedMotion } from "@/components/puzzles/GridDrag";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
@@ -208,7 +209,11 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const keysRef = useRef<HTMLDivElement>(null);
   // Solution and Yours on the template's views control (the polish plan's G4, 27 Nov 2026), one board at a time at the
   // stage's size.
-  const view = useRevealViews(UNBLOCK_REVEAL_VIEWS);
+  // Follow a successful drive-out with the player's own solved lot. Don't run
+  // the par route behind it while the Solution tab is hidden.
+  const won = myCorrect && myAnswer && puzzle.type === "unblock" && unblockLook(puzzle) === "lit";
+  const view = useRevealViews(UNBLOCK_REVEAL_VIEWS, { initial: won ? "yours" : "solution" });
+  const reduced = usePrefersReducedMotion();
   // Outside the template (a replay, a bare render) there is no control: both boards are drawn, as before G4.
   const hosted = useRevealHosted();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -231,22 +236,25 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
     return () => window.cancelAnimationFrame(frame);
   }, [myCorrect]);
 
+  const visible = !hosted || view === "solution";
   // The reveal plays the stored shortest solution back (about three seconds, after a short pause on the start).
   useEffect(() => {
-    if (solution.length === 0) return;
     setStep(0);
+    if (!visible || reduced || solution.length === 0) return;
     const gap = Math.max(220, Math.round(3000 / solution.length));
+    let played = 0;
     let id: ReturnType<typeof setInterval> | null = null;
     const wait = setTimeout(() => {
       id = setInterval(() => {
-        setStep((current) => (current >= solution.length ? current : current + 1));
+        setStep((current) => Math.min(solution.length, current + 1));
+        if (++played >= solution.length && id !== null) clearInterval(id);
       }, gap);
     }, 600);
     return () => {
       clearTimeout(wait);
       if (id !== null) clearInterval(id);
     };
-  }, [solution.length]);
+  }, [solution.length, visible, reduced]);
 
   if (puzzle.type !== "unblock") return null;
 
@@ -271,7 +279,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   };
   const chips = solution.length > 0 && start.length > 0 ? routeChips(start, solution, lot) : null;
   const available = chips !== null;
-  const shown = available ? (playOut(solution.slice(0, step)) ?? start) : start;
+  const frame = reduced ? solution.length : step;
+  const shown = available ? (playOut(solution.slice(0, frame)) ?? start) : start;
   // The player's board as the grader left it (Undo -1:0 and Reset -2:0 replayed as replayUnblock does).
   const replay = start.length > 0 && myAnswer !== null ? safeReplay(start, myAnswer, lot) : null;
   const overhaul = usesPatternNov15(puzzle, "unblock");
@@ -291,7 +300,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
 
   const solutionBoard = (
     <div className="unblock-reveal-space">
-      <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={step} style={fitStyle}>
+      <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={frame} style={fitStyle}>
         <UnblockBoard vehicles={shown} cols={n} rows={lot.rows} exit={lot.exit} look={look} />
       </div>
     </div>
@@ -313,7 +322,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
           <div hidden={hosted && view !== "solution"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-solution="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
             {solutionBoard}
-            <RouteStrip chips={chips!} step={step} lit={look === "lit"} />
+            <RouteStrip chips={chips!} step={frame} lit={look === "lit"} />
           </div>
           <div hidden={hosted && view !== "yours"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-yours="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
@@ -328,7 +337,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
       ) : available ? (
         <>
           {solutionBoard}
-          <RouteStrip chips={chips!} step={step} lit={look === "lit"} />
+          <RouteStrip chips={chips!} step={frame} lit={look === "lit"} />
         </>
       ) : yoursBoard ? (
         yoursBoard

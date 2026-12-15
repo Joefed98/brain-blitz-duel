@@ -17,6 +17,7 @@ import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { decodeGravityTilts, encodeGravityTilts } from "@/lib/duel/gravity";
+import { PATTERN_ACTION_LIMIT } from "@/lib/duel/patternTiming";
 import { useStageState } from "@/lib/duel/stageState";
 import { BOARD_FINISH_REDUCED_MS, BOARD_LOSS_MS } from "@/lib/frame/puzzleFrame";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -497,11 +498,12 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   // A cleared board's tray flips away at the end of its hold and the next one turns in (display only: the hold, and
   // the input it blocks, are the same with or without the flip; flipTopsyTrayAway / flipTopsyTrayIn).
   const flipIn = useRef(false);
+  const hold = reduced && !data.patternTimingRev ? BOARD_HOLD_REDUCED_MS : BOARD_HOLD_MS;
   const clearedShown = Boolean(replay.boards[shown]?.cleared);
   useEffect(() => {
     const target = Math.min(current, boardCount - 1);
     if (shown >= target) return;
-    const hold = reduced ? BOARD_HOLD_REDUCED_MS : BOARD_HOLD_MS;
+
     const away = clearedShown ? setTimeout(() => flipTopsyTrayAway(boardSpaceRef.current?.querySelector("[data-topsy-flip]")), hold - TOPSY_FLIP_OUT_MS) : null;
     const timer = setTimeout(() => {
       flipIn.current = clearedShown;
@@ -511,7 +513,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
       clearTimeout(timer);
       if (away) clearTimeout(away);
     };
-  }, [current, shown, reduced, clearedShown]);
+  }, [current, shown, hold, clearedShown, boardCount]);
   useLayoutEffect(() => {
     if (!flipIn.current) return;
     flipIn.current = false;
@@ -626,12 +628,13 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
     onDraftAnswer?.(encodeGravityTilts(tilts));
   }, [tilts, onDraftAnswer]);
 
+  const full = data.patternTimingRev === 1 && tilts.length >= PATTERN_ACTION_LIMIT;
   // The round goes in when every board is done (cleared or out of tilts), or just before the buzzer.
   useEffect(() => {
-    if (locked || submitted.current || !over) return;
+    if (locked || submitted.current || (!over && !full)) return;
     submitted.current = true;
     onSubmit(encodeGravityTilts(tilts));
-  }, [over, tilts, locked, onSubmit]);
+  }, [over, full, tilts, locked, onSubmit]);
   useEffect(() => {
     if (locked || submitted.current) return;
     if (now < phaseStartedAt + (data.timeLimitMs ?? 120_000) - 400) return;
@@ -642,7 +645,7 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   const solving = useSolveMoment(replay.solved, "gravity.solve");
   const inFrame = useFrameProgress(Math.min(shown + 1, boardCount), boardCount, "", `Board ${Math.min(shown + 1, boardCount)} of ${boardCount}`);
 
-  const blocked = locked || submitted.current || over || holding || boardDone;
+  const blocked = locked || submitted.current || full || over || holding || boardDone;
   const undo = () => !blocked && tiltsHere > 0 && setTilts((current) => [...current, "X"]);
   const reset = () => !blocked && tiltsHere > 0 && setTilts((current) => [...current, "Y"]);
 
@@ -853,7 +856,7 @@ export interface TopsyRevealBoard {
  * it holds them, so the figures shown are the server's; the replay supplies the boards themselves.
  */
 export function topsyRevealBoards(data: GravityPuzzleData & { boards: TopsyBoardData[] }, answer: string, extra?: Record<string, unknown> | null): TopsyRevealBoard[] {
-  const replay = replayTopsyPuzzle(data, decodeGravityTilts(answer));
+  const replay = replayTopsyPuzzle(data, decodeGravityTilts(answer, data.patternTimingRev));
   const stored = Array.isArray(extra?.["boardTilts"]) ? (extra!["boardTilts"] as unknown[]) : null;
   return data.boards.map((board, i) => {
     const result = replay.boards[i];

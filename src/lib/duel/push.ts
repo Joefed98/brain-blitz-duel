@@ -4,6 +4,7 @@
  * solutions live here.
  */
 
+import { PATTERN_ACTION_LIMIT } from "./patternTiming";
 import { PUSH_COLS as N, type SlideDir } from "./types";
 
 export const PUSH_DIRS: SlideDir[] = ["U", "D", "L", "R"];
@@ -158,12 +159,12 @@ export type PushLogStep = SlideDir | typeof PUSH_UNDO | typeof PUSH_RESET;
 /** The log's cap (each Undo is an entry, so twice the move list's 400). */
 export const PUSH_LOG_MAX = 800;
 
-export function decodePushLog(raw: string): PushLogStep[] {
+export function decodePushLog(raw: string, timingRev?: number): PushLogStep[] {
   return String(raw ?? "")
     .toUpperCase()
     .split("")
     .filter((char): char is PushLogStep => char === PUSH_UNDO || char === PUSH_RESET || (PUSH_DIRS as string[]).includes(char))
-    .slice(0, PUSH_LOG_MAX);
+    .slice(0, timingRev === 1 ? PATTERN_ACTION_LIMIT : PUSH_LOG_MAX);
 }
 
 export function encodePushLog(log: readonly PushLogStep[]): string {

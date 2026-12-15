@@ -15,8 +15,8 @@ export function pushUndoCosts(puzzle: unknown): boolean {
 type Layout = Pick<PushPuzzleData, "walls" | "targets" | "pusher" | "crates">;
 
 /** The stored answer replayed on the stored layout, by the puzzle's stamp. */
-export function replayPushAnswer(puzzle: Layout & { type?: string }, answer: string): PushLogReplay {
-  if (pushUndoCosts(puzzle)) return replayPushLog(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushLog(answer));
+export function replayPushAnswer(puzzle: Layout & { type?: string; patternTimingRev?: number }, answer: string): PushLogReplay {
+  if (pushUndoCosts(puzzle)) return replayPushLog(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, decodePushLog(answer, puzzle.patternTimingRev));
   const moves = decodePushMoves(answer);
   const replay = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, moves);
   const kept = replayPushLog(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, moves).kept;
