@@ -1,5 +1,7 @@
 # Expert deal review
 
+[Test-only bank and readiness assessment](readiness.md)
+
 **Recommendation** Keep the four proposed Rainbow Bridge additions and five Coral Pop additions together for player review. Set indices 10008 and 10158 aside. That gives 12 and 22 deals respectively, with the original 8 and 17 retained. No production bank, mapping or recording changed.
 
 All 36 deals, including both exclusions, scored **200 unflagged** through the local server replay functions. The complete final states matched direct simulation. The additional deals came from consecutive seed searches and were regenerated individually. Their input events and public layouts matched the earlier search exactly. All opening reefs and all ten-level sequences are distinct within each game.
