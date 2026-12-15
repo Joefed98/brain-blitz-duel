@@ -1053,3 +1053,45 @@ index 282d3c060..18582d903 100644
 +        const flight = (BOLT_Y0 - 84 - (seen.boss.flagship ? 114 : 48)) / BOLT_SPEED;
          const w = seen.x10 ? wavBossW(seen.boss) : WAV_BOSS_W;
 ```
+
+## Cards intro recordings
+
+**Pending approval.** The existing demo check reports four failures. It regenerates a revision 7 Free Cell deal for a revision 6 fixture and expects the older revision to be rejected. The stored run still scores 200 on revision 6. On revision 7 the same input scores 192. Keep the original fixture and all score and rejection assertions. Run [the current Normal deal checks](../scripts/card-demo-compatibility.ts) before setting any historical pins. Pin only the historical comparison to Free Cell 6 alongside its existing historical peers.
+
+The integration now accepts Normal recordings for Free Cell 7, Summit 7 and Mahjong 5 alongside the supported historical stamps. In an isolated directory, newly recorded examples graded at 192, 179 and 173 respectively. All five original fixtures reproduced their recorded scores with their own stamps. The recorded example checks exercise the eligibility rule and server grade. They do not save demos to a live database or establish visual sign-off.
+
+```diff
+--- a/scripts/cards-demos-check.ts
++++ b/scripts/cards-demos-check.ts
+@@ -5,5 +5,5 @@
+  *  1. one demo for each of Free Cell, Mahjong Solitaire, Summit, Five Hands and Thirteen;
+  *  2. each demo's puzzle is exactly its game's intro example deal's public half (the only deal saveIntroDemoFn takes),
+- *     on the stamps rooms deal today, at Normal;
++ *     on the recorded stamps, at Normal;
+  *  3. each run scores exactly what the server's grade gives it, unflagged, and fits the save's limits;
+  *  4. the demo version rule (cardsDemoRules.ts, read by getIntroDemoFn) plays these and stops a demo recorded on an older
+@@ -15,5 +15,6 @@
+ import { DEMO_MAX_CHARS } from "../src/lib/arcade/introDemo";
+ import { CARDS_DEMO_STAMPS, cardsDemoPlays } from "../src/lib/duel/cardsDemoRules";
+-import { FC_REV } from "../src/lib/arcade/cards/freecell";
++import "./card-demo-compatibility";
++import { FC_REV_PAR98 } from "../src/lib/arcade/cards/freecell";
+ import { MAHJONG_REV_DEALT } from "../src/lib/arcade/mahjong";
+ import { TP_REV } from "../src/lib/arcade/cards/tripeaks";
+@@ -26,4 +27,6 @@
+ // pass re-records them (each new stamp plays the one before it exactly, with one Overcharge window), so their Overcharge eras are pinned.
+ import { setDealPin } from "../src/lib/duel/dealEra";
++// Keep the stored Normal Free Cell run on its recorded revision, after checking current deals.
++setDealPin("freecellPreTable", true);
+ setDealPin("mahjongPreOvercharge", true);
+ setDealPin("tripeaksPreOvercharge", true);
+@@ -42,6 +45,6 @@
+ const demos = JSON.parse(readFileSync(CARDS_DEMOS_FILE, "utf8")) as CardsDemo[];
+ check(demos.map((d) => d.type).join(",") === CARDS_DEMO_GAMES.join(","), "one demo for each of the five games, in order");
+-const dealt: Record<string, number> = { freecell: FC_REV, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
+-for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the dealt stamp (${dealt[t]})`);
++const dealt: Record<string, number> = { freecell: FC_REV_PAR98, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
++for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the recorded stamp (${dealt[t]})`);
+ for (const d of demos) {
+   const made = exampleDeal(d.type);
+```

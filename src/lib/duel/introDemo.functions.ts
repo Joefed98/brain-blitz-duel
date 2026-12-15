@@ -223,7 +223,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
 
   // The fixed-splitter demo cannot replay the new movable-piece example.
   if (data.type === "laser" && demo?.puzzle.type === "laser" && demo.puzzle.splitterPieces !== 1) return null;
-  // The Cards & Board overhaul (15 Nov 2026): only a demo recorded on today's stamps, at Normal, plays (cardsDemoRules.ts).
+  // The Cards & Board overhaul (15 Nov 2026): play supported Normal recordings on their own stamps (cardsDemoRules.ts).
   if (demo && !cardsDemoPlays(data.type, demo.puzzle)) return null;
   // Old Ball Track queues and release timings cannot replay the current run.
   if (data.type === "balltrack" && demo?.puzzle.type === "balltrack" && demo.puzzle.course.balls.length !== (btIsV7Play(demo.puzzle.btRev) ? BT_V7_BALLS : BT_BALLS)) return null;
