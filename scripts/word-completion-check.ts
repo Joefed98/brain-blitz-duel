@@ -1,5 +1,6 @@
 /** Targeted Word release regressions. Run with bun scripts/word-completion-check.ts. */
 import assert from "node:assert/strict";
+import { publicDigestOf, wordIntroExample } from "./word-demos-lib";
 import { dealFor, legacyAnswers, REDESIGN_LEVELS } from "./word-redesign-record";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { gradeRoomAnswer, roomReceiptMsRemaining } from "../src/lib/duel/roomGrade.server";
@@ -14,7 +15,7 @@ import { forageLit } from "../src/lib/duel/wordRedesign";
 import { strikeoutEarlySolvePoints } from "../src/lib/duel/standard/word";
 import type { PuzzleData } from "../src/lib/duel/types";
 
-process.env.PRACTICE_SEAL_KEY ??= "local-word-completion-check";
+process.env["PRACTICE_SEAL_KEY"] ??= "local-word-completion-check";
 
 const receipt = (nowMs: number) => ({ phase: "puzzle" as const, phaseStartedAt: new Date(0).toISOString(), nowMs });
 const stored = (p: PuzzleData, raw: string) => {
@@ -68,6 +69,13 @@ for (const level of REDESIGN_LEVELS) {
   assert.deepEqual(mergePuzzle(old.pub, old.priv), lookout);
 }
 
+// The intro example itself stays fixed. Only its public projection changes.
+const intro = wordIntroExample("wordsearch");
+assert(intro.type === "wordsearch");
+const { placements, bonus, ...earlyPublic } = intro;
+assert.equal(publicDigestOf(earlyPublic), 1118754946);
+assert.equal(publicDigestOf(splitPuzzle(intro).pub), 757860308);
+
 const hunt = dealFor("wordhunt", "normal", 1);
 assert(hunt.type === "wordhunt");
 const cover = forageCover(hunt.grid)!;
@@ -81,6 +89,7 @@ assert.deepEqual(row.extra.paths, cover.map(x => x.path));
 assert.deepEqual(row.extra.goldWords, ["UNBUCKLES"]);
 assert(stored(hunt, raw + ",!0-1-2-3".repeat(40)).score < row.score);
 
+let twoBlankRows = 0;
 const histogram: Record<number, number> = {};
 for (let seed = 1; seed <= 250; seed++) {
   const p = dealFor("strikeout", "easy", seed);
@@ -90,7 +99,9 @@ for (let seed = 1; seed <= 250; seed++) {
   histogram[old.score] = (histogram[old.score] ?? 0) + 1;
   assert.equal(gradeRoomAnswer(p, receipt(0), answer, 120000).graded.score, 200);
   const blanks = p.givens!.map(x => x.split("_").length - 1);
+  twoBlankRows += blanks.filter(n => n === 2).length;
   assert.equal(strikeoutEarlySolvePoints(blanks.map(n => Math.min(n, 3) - 1), p), 0);
 }
+assert.equal(twoBlankRows, 251);
 assert.deepEqual(histogram, { 184: 1, 188: 11, 192: 48, 196: 118, 200: 72 });
 console.log("Word completion passed. Easy Strikeout rev 8", histogram, "rev 9 full scores 250/250");
