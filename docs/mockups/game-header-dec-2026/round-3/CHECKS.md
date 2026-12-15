@@ -1,5 +1,9 @@
 # Check review · Hybrid A
 
+**[Signed direction · Hybrid A with red countdown](../final/README.md)** · [Proposed check replacements](../final/CHECKS.md)
+
+Earlier recommendations below are historical. The animated comparison’s red Option B supersedes the white and gold stills. Settings and check changes remain open.
+
 [Gallery](README.md) · [Implementation plan](PLAN.md)
 
 **No check changes are approved or included.** This is a source audit of the current main revision `546142874`, the foundations head `f2d73cc27` and the relevant Pattern variant. These are expected impacts, not results from running a hypothetical build.

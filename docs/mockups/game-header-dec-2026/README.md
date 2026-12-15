@@ -1,5 +1,9 @@
 # Game header gallery · December 2026
 
+**[Signed direction · Hybrid A with red countdown](final/README.md)** · [Proposed check replacements](final/CHECKS.md)
+
+Earlier recommendations below are historical. The animated comparison’s red Option B supersedes the white and gold stills. Settings and check changes remain open.
+
 **[Round 3 · Hybrid A countdown, rollout plan and check review](round-3/README.md)**
 
 **[Round 2 · Full and compact motif timers](round-2/README.md)**

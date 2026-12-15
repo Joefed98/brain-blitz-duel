@@ -1,5 +1,9 @@
 # Hybrid A · Catalogue rollout assessment
 
+**[Signed direction · Hybrid A with red countdown](../final/README.md)** · [Proposed check replacements](../final/CHECKS.md)
+
+Earlier recommendations below are historical. The animated comparison’s red Option B supersedes the white and gold stills. Settings and check changes remain open.
+
 [Gallery](README.md) · [Verbatim check review](CHECKS.md)
 
 **Use one shared live header for the catalogue.** Keep the existing single timer mount on larger layouts. Standardise the timer presentation there too before retiring the device preference. White digits are the recommended treatment. This document proposes an order of work only.

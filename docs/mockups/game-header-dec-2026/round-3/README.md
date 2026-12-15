@@ -1,5 +1,9 @@
 # Hybrid A · The last ten seconds
 
+**[Signed direction · Hybrid A with red countdown](../final/README.md)** · [Proposed check replacements](../final/CHECKS.md)
+
+Earlier recommendations below are historical. The animated comparison’s red Option B supersedes the white and gold stills. Settings and check changes remain open.
+
 **Choose A, white digits.** White separates the seconds on the left from the gold score on the right. It also has higher contrast on the dark header, 18.1∶1 versus 11.6∶1 for gold. Both options keep the same 46 px ring, 28 px game motif, Rail typography, gold score, menu and 52 px footprint. A and B here refer only to digit colour.
 
 [Full screens](#full-screens) · [Implementation plan](PLAN.md) · [Existing checks and exact lines](CHECKS.md) · [Round 2](../round-2/README.md)
