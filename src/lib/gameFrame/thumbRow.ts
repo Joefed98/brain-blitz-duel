@@ -85,7 +85,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   symscan: "buttons",
   target: "none",
   tendrop: "none",
-  tents: "none",
+  tents: "buttons",
   tilegrid: "buttons",
   tilt: "none",
   tower: "buttons",

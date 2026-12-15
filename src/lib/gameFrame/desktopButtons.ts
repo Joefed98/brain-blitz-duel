@@ -67,6 +67,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   safe: { mode: "keep", hints: [ENTER(/^try$/i)], note: "the ▲ ▼ buttons act on one drum: ← → pick it, ↑ ↓ turn it" },
   sudoku: { mode: "keep", hints: [{ match: /^pencil$/i, key: "P" }, BACK(/^clear$/i)], note: "1–6 are the labels on their buttons: no hint" },
   tower: { mode: "keep", hints: [Z, R] },
+  tents: { mode: "keep", hints: [Z, R] },
   trail: { mode: "keep", hints: [Z, R] },
   tubes: { mode: "keep", hints: [Z, R] },
   checkout: { mode: "keep", hints: [Z, ENTER(/^throw$/i)] },
