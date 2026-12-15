@@ -41,7 +41,8 @@ import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE } from "@/lib/arcade/burst";
-import { BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
+import { retroDeal } from "./retroDeals.server";
+import { BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { breakerLevelDealSeed } from "./breakerLevelDeals.server";
 import { PIN_REV_TARGET, PIN_REV_STRICT, PIN_REV_EXPAND, PIN_REV_LONG, PIN_REV_STD, PIN_REV_SAVE, PIN_REV_LADDER, PIN_REV_OVERCHARGE } from "@/lib/arcade/pinball";
 import { pinballLevelDealSeed } from "./pinballLevelDeals.server";
@@ -87,7 +88,7 @@ import { PY_REV, PY_REV_OC, PY_REV_ROWS, PY_REV_SHARE, PY_REV_UNDO_OUT } from "@
 import { GS_REV } from "@/lib/arcade/cards/golfSol";
 import { GS_DEALS } from "@/lib/arcade/cards/golfSolDeals.data";
 import { MG_REV } from "@/lib/arcade/cards/muggins";
-import { BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_CHAIN, BLOCKFALL_REV_ZONE, BLOCKFALL_REV_LEVELS, BLOCKFALL_REV_OVERCHARGE } from "@/lib/arcade/blockfall";
 import { blockfallDealSeedV2 } from "./blockfallDealV2.server";
 import { blockfallLevelDealSeed } from "./blockfallLevelDeals.server";
 import type { BlockfallPuzzleData, FiveHandsPuzzleData, GolfSolPuzzleData, MugginsPuzzleData, PyramidPuzzleData, FreecellPuzzleData, PokerSquaresPuzzleData, TripeaksPuzzleData } from "./types";
@@ -247,8 +248,9 @@ export function generateBlockfall(level?: Level): BlockfallPuzzleData {
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026; docs/arcade-standard/blockfall.md "blockfallRev 4"): the same
   // seeds and play at every level, plus one seeded 8 s window of double lines (blockfallPreOvercharge: 2 and 3 as before).
   const oc = !dealPinned("blockfallPreOvercharge");
-  if (level && level !== "normal" && !dealPinned("blockfallPreLevels")) return { type: "blockfall", seed: blockfallLevelDealSeed(room, level), blockfallRev: oc ? BLOCKFALL_REV_OVERCHARGE : BLOCKFALL_REV_LEVELS };
-  return { type: "blockfall", seed: blockfallDealSeedV2(room), blockfallRev: oc && !(level && level !== "normal") ? BLOCKFALL_REV_OVERCHARGE : BLOCKFALL_REV_ZONE };
+  const live = dealPinned("blockfallPreChain") ? BLOCKFALL_REV_OVERCHARGE : BLOCKFALL_REV_CHAIN;
+  if (level && level !== "normal" && !dealPinned("blockfallPreLevels")) return { type: "blockfall", seed: blockfallLevelDealSeed(room, level), blockfallRev: oc ? live : BLOCKFALL_REV_LEVELS };
+  return { type: "blockfall", seed: blockfallDealSeedV2(room), blockfallRev: oc && !(level && level !== "normal") ? live : BLOCKFALL_REV_ZONE };
 }
 
 /**
@@ -383,6 +385,7 @@ export function generateBreaker(level?: Level): BreakerPuzzleData {
   // 200 there (breakerLevelDeals.server.ts; the deal stamps `level`). breakerPreLadder: brkRev 12 as before.
   // brkRev 14 (Overcharge, 29 Nov 2026; docs/arcade-standard/breaker.md "brkRev 14"): brkRev 13's play and deals exactly,
   // plus one seeded 8 s window of double bricks (breakerPreOvercharge: brkRev 13 as before).
+  if (!dealPinned("breakerPreOvercharge") && !dealPinned("breakerPreSmooth")) return { type: "breaker", seed: retroDeal("breaker", level, arcadeSeed()), brkRev: BRK_REV_SMOOTH };
   const seed = breakerLevelDealSeed(level, arcadeSeed());
   return { type: "breaker", seed, brkRev: dealPinned("breakerPreOvercharge") ? BRK_REV_LADDER : BRK_REV_OVERCHARGE };
 }

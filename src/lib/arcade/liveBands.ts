@@ -24,10 +24,10 @@ import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./
 import { BINTOSS_REV_STRICT, BINTOSS_REV_STD, BINTOSS_STD_SPEC, BINTOSS_V9_BAND_CURVE } from "./binToss";
 import { stdHelp, type StdSpec } from "./arcadeStandard";
 import { SNIP_REV_EXPAND, SNIP_REV_STRICT, SNIP_V11_BAND_CURVE } from "./snip";
-import { HOVER_REV_OVERCHARGE, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
 import { SKYLINE_REV_STRICT, SKYLINE_STD_SPEC_V14, SKYLINE_V12_BAND_CURVE } from "./skyline";
+import { HOVER_REV_ZOOM, HOVER_REV_STRICT, HOVER_V12_BAND_CURVE } from "./hover";
 import { JUNC_REV_BAND, JUNC_BAND_CURVE } from "./junction";
-import { BRK_REV_OVERCHARGE, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
+import { BRK_REV_SMOOTH, BRK_REV_STRICT, BRK_V13_BAND_CURVE } from "./breaker";
 import { TILT_REV_THREE, TILT_REV_STRICT, TILT_V13_BAND_CURVE } from "./tilt";
 import { ORBIT_REV_STRICT, ORBIT_REV_OC } from "./orbit";
 import { ORBIT_V14_BAND_CURVE } from "./orbitRev3";
@@ -47,7 +47,7 @@ import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/fre
 import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
-import { BLOCKFALL_REV_OVERCHARGE, BF_ZONE_STD_SPEC_OC, BF_V2_BAND_CURVE } from "./blockfall";
+import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
@@ -133,7 +133,7 @@ export const LIVE_BANDS = {
   // hoverRev 10 (the arcade scoring standard): the core, barriers on one straight line to 120; the features add 80 (the help says so).
   // hoverRev 12 (D5, 23 Nov 2026): the same five parts on fitted lines; the core full at HOVER_V12_FIT.coreAt barriers.
   // hoverRev 13 (Overcharge, stage 12 O1, 3 Dec 2026): hoverRev 12's play and lines, one seeded 8 s window of double barriers.
-  hover: { field: "hoverRev", rev: HOVER_REV_OVERCHARGE, curve: HOVER_V12_BAND_CURVE, strictRev: HOVER_REV_STRICT },
+  hover: { field: "hoverRev", rev: HOVER_REV_ZOOM, curve: HOVER_V12_BAND_CURVE, strictRev: HOVER_REV_STRICT },
   // skylineRev 9 (the arcade scoring standard): floors on a straight line to 140, then perfect drops, the streak and gold.
   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
   // skylineRev 12 (22–23 Nov 2026, D5): skylineRev 11's play on Normal; floors full at 45 (140), perfect drops at 24, the
@@ -145,7 +145,7 @@ export const LIVE_BANDS = {
   // brkRev 12 (the Retro overhaul, 15 Nov 2026): the 9-row wall, its core on the board's 81 bricks.
   // brkRev 13 (D5's ladder, 23 Nov 2026): brkRev 12's play, the core full at 79 of the 81 bricks, gold 15 each, speed full by 80 s.
   // brkRev 14 (Overcharge, 29 Nov 2026): brkRev 13's play and lines, with one seeded 8 s window where bricks count twice.
-  breaker: { field: "brkRev", rev: BRK_REV_OVERCHARGE, curve: BRK_V13_BAND_CURVE, strictRev: BRK_REV_STRICT },
+  breaker: { field: "brkRev", rev: BRK_REV_SMOOTH, curve: BRK_V13_BAND_CURVE, strictRev: BRK_REV_STRICT },
   // tiltRev 10 (the arcade scoring standard): the core's straight line (35 a maze, to 140); finish, speed and gold stars add up to 60 (the help says so).
   // tiltRev 11 (3 Nov 2026): no gold stars; the core's straight line (35 a maze, to 140, up to 20 of a maze for
   // progress); par 24, a clean run 12 and speed 24 add up to 60 more (the help says so).
@@ -232,7 +232,7 @@ export const LIVE_BANDS = {
   // Blockzone (blockfallRev 2, 3 Nov 2026): 90 s, no hold, its own parts (lines, pieces, multi-line clears, low stack).
   // blockfallRev 4 (Overcharge, stage 12 O1, 3 Dec 2026): Blockzone's play and lines at every level, with one seeded 8 s
   // window where lines count twice.
-  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_OVERCHARGE, curve: BF_V2_BAND_CURVE, std: BF_ZONE_STD_SPEC_OC, born: true },
+  blockfall: { field: "blockfallRev", rev: BLOCKFALL_REV_CHAIN, curve: BF_V2_BAND_CURVE, std: BF_CHAIN_SPEC, born: true },
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_DEALT, curve: AR_V2_BAND_CURVE, std: AR2_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence

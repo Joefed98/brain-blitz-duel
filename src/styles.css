@@ -1838,6 +1838,18 @@ body.game-lock {
   min-height: 0;
   max-height: none;
 }
+/* These cabinets project the playfield into a portrait slot. Keep the existing
+   uniform fit on tablets, in rotated layouts and in the desktop panel. */
+@container (max-aspect-ratio: 2/3) and (min-aspect-ratio: 5/11) {
+  [data-arcade-play] [data-arena-slot]:has(> [data-retro-view])::after {
+    width: 100cqw;
+  }
+  [data-arcade-play] [data-arena-slot] > [data-game-arena][data-retro-view] {
+    width: 100cqw;
+    height: 100cqh;
+    border-radius: 0;
+  }
+}
 [data-arena-slot]::after {
   content: "";
   flex: 1 1 0;
