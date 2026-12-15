@@ -4,8 +4,8 @@
  * right) and the eight columns of large cards spreading down the rest of the table (3 Nov 2026). The phone's hit tests (fcHit, fcDropPile) read the same layout.
  * freecellRev 2 adds two small buttons in the HUD row's gaps (Undo left of HOME, Reset right of it; fcButtonHit) and
  * the refused move's toast under the free cells ("Need a free cell to move 2 cards", fcNoteText, 1.6 s).
- * The Cards & Board overhaul (15 Nov 2026, display and input mapping only): real cards (realArt.renderer.ts) 50 × 74,
- * as wide as eight columns allow on the 414-wide table, the columns down to a thumb row of labelled Undo and Reset
+ * The Cards & Board overhaul (15 Nov 2026, display and input mapping only): real cards (realArt.renderer.ts) with 50 × 74 top slots,
+ * overlapping columns on the 414-wide table, the columns down to a thumb row of labelled Undo and Reset
  * buttons (Reset asks first, confirmBoxes); on the live stage every card slides to its new place (CardMotion).
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
@@ -19,7 +19,7 @@ import { drawCardButton, drawResetConfirm, inButton, type CardButtonBox } from "
 import { CardLayer, CardMotion, drawTableFelt, drawRealCard } from "./realArt.renderer";
 import { drawStamp, FxTimeline, shakeX } from "./cardsFx.renderer";
 import {
-  FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_PILE_CELL, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
+  FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
   fcHintButtonOn, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
 import { fcHintMove } from "./freecellSolver";
 import { cardOf, rankOf, suitOf } from "./cards";
@@ -40,16 +40,29 @@ export const FC_BIG_H = FC_COL_H;
 export const FC_CELL_Y = 44;
 /** The home piles share the top row with the free cells. */
 export const FC_HOME_Y = FC_CELL_Y;
-export const FC_COL_Y = FC_CELL_Y + FC_BIG_H + 14;
+export const FC_COL_Y = FC_CELL_Y + 68 + 8;
 /** The thumb row: Undo left, Reset right (the overhaul; the HUD row's small round icons until then). */
 export const FC_BTN_ROW_Y = FC_WORLD_H - 56;
 export const FC_BTN_ROW_H = 46;
-export const FC_COL_BOTTOM = FC_BTN_ROW_Y - 10;
+export const FC_COL_BOTTOM = FC_BTN_ROW_Y - 16;
 const COL_GAP = (FC_WORLD_W - FC_COLS * FC_COL_W) / (FC_COLS + 1);
-/** The most a column's cards step down: nearly the whole card shows (its index, its suit and most of its body). */
-const STEP_MAX = 72;
+/** The top slots keep the original grid. The tableau fans across the same table. */
+interface FcLayout {
+  w: number;
+  h: number;
+  top: number;
+  dealt: number;
+  row: FcTopRow;
+}
 
-/** Free cell `i`'s x: the top row's first four places, over columns 0–3. */
+export function fcLayout(state: FcState, canvasWidth = FC_WORLD_W): FcLayout {
+  // Compensate for height-limited stages without changing the world or thumb row.
+  const w = Math.max(63, Math.min(74, 63 + (390 - canvasWidth) * 0.15));
+  const row = fcTopRow(state.cells.length, Math.round(46 + Math.max(0, Math.min(9, (390 - canvasWidth) * 0.12))));
+  const top = FC_CELL_Y + row.h + 8;
+  return { row, w, h: Math.round(w * 1.47), top, dealt: Math.ceil(fcCardsOf(state) / FC_COLS) };
+}
+
 export function fcBigX(i: number): number {
   return fcColX(i);
 }
@@ -59,11 +72,7 @@ export function fcHomeX(s: number): number {
   return fcColX(FC_CELLS + s);
 }
 
-/**
- * The top row for `n` free cells (the difficulty levels, 15 Nov 2026): four cells keep the columns' grid exactly as
- * before; Easy's five and Expert's three spread the cells and the four home piles evenly across the table, the places
- * as large as nine (or seven) allow.
- */
+/** Keep a clear seam between free cells and homes when the two groups fan. */
 export interface FcTopRow {
   w: number;
   h: number;
@@ -71,75 +80,76 @@ export interface FcTopRow {
   homeX: (s: number) => number;
 }
 const TOP_ROWS = new Map<number, FcTopRow>();
-export function fcTopRow(n: number): FcTopRow {
-  let row = TOP_ROWS.get(n);
+export function fcTopRow(n: number, w = FC_BIG_W): FcTopRow {
+  const key = n * 100 + w;
+  let row = TOP_ROWS.get(key);
   if (!row) {
-    if (n === FC_CELLS) row = { w: FC_BIG_W, h: FC_BIG_H, cellX: fcBigX, homeX: fcHomeX };
-    else {
-      const slots = n + 4;
-      const w = Math.min(FC_BIG_W, Math.floor((FC_WORLD_W - (slots + 1) * 4) / slots));
-      const gap = (FC_WORLD_W - slots * w) / (slots + 1);
-      const x = (k: number) => gap + k * (w + gap);
-      row = { w, h: Math.round((w * FC_BIG_H) / FC_BIG_W), cellX: (i) => x(i), homeX: (s) => x(n + s) };
-    }
-    TOP_ROWS.set(n, row);
+    const pitch = (FC_WORLD_W - 14 - 5 - 2 * w) / (n + 2);
+    row = {
+      w, h: Math.round(w * FC_BIG_H / FC_BIG_W),
+      cellX: (i) => 7 + i * pitch,
+      homeX: (s) => FC_WORLD_W - 7 - w - (3 - s) * pitch,
+    };
+    TOP_ROWS.set(key, row);
   }
   return row;
 }
 
-export function fcColX(c: number): number {
-  return COL_GAP + c * (FC_COL_W + COL_GAP);
+export function fcColX(c: number, w = FC_COL_W): number {
+  const margin = w === FC_COL_W ? COL_GAP : 7;
+  return margin + c * (FC_WORLD_W - 2 * margin - w) / (FC_COLS - 1);
 }
 
-/** How far a column of `n` cards steps each card down so it fits above the table's bottom. */
-export function fcColStep(n: number): number {
-  if (n <= 1) return STEP_MAX;
-  return Math.min(STEP_MAX, (FC_COL_BOTTOM - FC_COL_Y - FC_COL_H) / (n - 1));
+/** Keep the deal's pitch until an individual column grows beyond its initial capacity. */
+export function fcColStep(n: number, layout: Pick<FcLayout, "h" | "top" | "dealt"> = { h: 93, top: FC_COL_Y, dealt: 5 }): number {
+  return (FC_COL_BOTTOM - layout.top - layout.h) / (Math.max(n, layout.dealt) - 1);
+}
+
+function columnBox(layout: FcLayout, pile: number, index: number, count: number) {
+  return { x: fcColX(pile, layout.w), y: layout.top + index * fcColStep(count, layout), w: layout.w, h: layout.h };
 }
 
 /** The card under a point: its pile and index (cells index 0), or null. */
-export function fcHit(state: FcState, x: number, y: number): { pile: number; index: number } | null {
-  const row = fcTopRow(state.cells.length);
-  for (let i = 0; i < state.cells.length; i++) {
+export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(state)): { pile: number; index: number } | null {
+  const row = layout.row;
+  for (let i = state.cells.length - 1; i >= 0; i--) {
     const cx = row.cellX(i);
     if (x >= cx && x <= cx + row.w && y >= FC_CELL_Y && y <= FC_CELL_Y + row.h && state.cells[i] !== NO_CARD) return { pile: fcCellPile(i), index: 0 };
   }
-  for (let c = 0; c < FC_COLS; c++) {
-    const cx = fcColX(c);
-    if (x < cx - COL_GAP / 2 || x > cx + FC_COL_W + COL_GAP / 2) continue;
-    const col = state.cols[c]!;
-    const step = fcColStep(col.length);
-    for (let i = col.length - 1; i >= 0; i--) {
-      const top = FC_COL_Y + i * step;
-      if (y >= top && y <= top + FC_COL_H) return { pile: c, index: i };
+  // Rightmost and lowest cards paint last. Test their visible portions first.
+  for (let c = FC_COLS - 1; c >= 0; c--) {
+    const n = state.cols[c]!.length;
+    const x0 = fcColX(c, layout.w);
+    if (x < x0 || x >= x0 + layout.w) continue;
+    if (!n && y >= layout.top && y < layout.top + layout.h) return null;
+    for (let i = n - 1; i >= 0; i--) {
+      const b = columnBox(layout, c, i, n);
+      if (y >= b.y && y < b.y + b.h) return { pile: c, index: i };
     }
   }
   return null;
 }
 
-/** The pile under a drop point (the top row's places, free cells left and home right; columns by their whole strip), or -1. */
-export function fcDropPile(x: number, y: number, cells = FC_CELLS): number {
-  if (y >= FC_CELL_Y - 10 && y < FC_COL_Y - 6) {
-    if (cells !== FC_CELLS) {
-      const row = fcTopRow(cells);
-      const half = (row.homeX(0) - row.cellX(cells - 1) - row.w) / 2;
-      for (let i = 0; i < cells; i++) if (x >= row.cellX(i) - half && x <= row.cellX(i) + row.w + half) return fcCellPile(i);
-      for (let k = 0; k < 4; k++) if (x >= row.homeX(k) - half && x <= row.homeX(k) + row.w + half) return FC_PILE_HOME;
-      return -1;
-    }
-    for (let k = 0; k < FC_COLS; k++) {
-      const cx = fcColX(k);
-      if (x >= cx - COL_GAP / 2 && x <= cx + FC_COL_W + COL_GAP / 2) return k < FC_CELLS ? FC_PILE_CELL + k : FC_PILE_HOME;
-    }
-    return -1;
+/** Drop on a visible card or empty slot first, then the nearest column in bare felt. */
+export function fcDropPile(state: FcState, x: number, y: number, layout = fcLayout(state)): number {
+  const cells = state.cells.length;
+  const row = layout.row;
+  if (y >= FC_CELL_Y && y <= FC_CELL_Y + row.h) {
+    const occupied = fcHit(state, x, y, layout);
+    if (occupied) return occupied.pile;
+    for (let i = cells - 1; i >= 0; i--) if (x >= row.cellX(i) && x <= row.cellX(i) + row.w) return fcCellPile(i);
+    for (let k = 0; k < 4; k++) if (x >= row.homeX(k) && x <= row.homeX(k) + row.w) return FC_PILE_HOME;
   }
-  if (y >= FC_COL_Y - 6) {
-    for (let c = 0; c < FC_COLS; c++) {
-      const cx = fcColX(c);
-      if (x >= cx - COL_GAP / 2 && x <= cx + FC_COL_W + COL_GAP / 2) return c;
-    }
+  if (y < layout.top || y > FC_COL_BOTTOM || x < 0 || x > FC_WORLD_W) return -1;
+  const hit = fcHit(state, x, y, layout);
+  if (hit) return hit.pile;
+  const w = layout.w;
+  for (let c = FC_COLS - 1; c >= 0; c--) {
+    const b = columnBox(layout, c, 0, 0);
+    if (!state.cols[c]!.length && x >= b.x && x < b.x + b.w && y < b.y + b.h) return c;
   }
-  return -1;
+  const pitch = fcColX(1, w) - fcColX(0, w);
+  return Math.max(0, Math.min(FC_COLS - 1, Math.round((x - fcColX(0, w) - w / 2) / pitch)));
 }
 
 /* ---- freecellRev 2's Undo and Reset: labelled buttons in a thumb row under the columns (the overhaul) ---- */
@@ -169,6 +179,7 @@ export function fcButtonHit(x: number, y: number, state?: Pick<FcState, "lv"> & 
 
 /** The phone's drag and press (display only): the pressed card glows, a dragged run follows the finger. */
 export interface FcView {
+  layout?: FcLayout;
   pressed: { pile: number; index: number } | null;
   drag: { pile: number; index: number; x: number; y: number; ox: number; oy: number } | null;
   /** The button held down (its input kind), 0 for none. */
@@ -249,17 +260,17 @@ function drawNote(ctx: CanvasRenderingContext2D, text: string, alpha: number): v
 }
 
 /** The same capacity query used by a drag. A timeout need not have a blocked run. */
-function drawShortfall(ctx: CanvasRenderingContext2D, state: FcState): void {
+function drawShortfall(ctx: CanvasRenderingContext2D, state: FcState, layout: FcLayout): void {
   for (const [from, col] of state.cols.entries()) {
     for (let i = fcRunStart(col); i < col.length - 1; i++) {
       for (const [to, dest] of state.cols.entries()) {
         if (!dest.length) continue;
         const short = fcCapacityShort(state, from, i, to);
         if (!short) continue;
-        const a = fcCardBox(state, from, i);
-        const b = fcCardBox(state, to, dest.length - 1);
+        const a = fcCardBox(state, from, i, layout);
+        const b = fcCardBox(state, to, dest.length - 1, layout);
         for (let j = i; j < col.length; j++) {
-          const box = fcCardBox(state, from, j);
+          const box = fcCardBox(state, from, j, layout);
           drawRealCard(ctx, col[j]!, box.x, box.y, box.w, box.h, { glow: 1 });
         }
         drawRealCard(ctx, dest[dest.length - 1]!, b.x, b.y, b.w, b.h, { glow: 1 });
@@ -295,14 +306,14 @@ function placeOutline(ctx: CanvasRenderingContext2D, x: number, y: number, kind:
 }
 
 /** Where a pile's card sits now (for the drag's offset and the move glow). */
-export function fcCardBox(state: FcState, pile: number, index: number): { x: number; y: number; w: number; h: number } {
+export function fcCardBox(state: FcState, pile: number, index: number, layout = fcLayout(state)): { x: number; y: number; w: number; h: number } {
   const cell = fcCellIndex(pile, state.cells.length);
   if (cell >= 0) {
-    const row = fcTopRow(state.cells.length);
+    const row = layout.row;
     return { x: row.cellX(cell), y: FC_CELL_Y, w: row.w, h: row.h };
   }
   const col = state.cols[pile] ?? [];
-  return { x: fcColX(pile), y: FC_COL_Y + index * fcColStep(col.length), w: FC_COL_W, h: FC_COL_H };
+  return columnBox(layout, pile, index, col.length);
 }
 
 /* ---- freecellRev 3: the auto moves fly home (display only; FcState.fly) ---- */
@@ -322,7 +333,7 @@ export interface FcFlight {
  * The auto moves still in the air at this tick, and each suit's home top as drawn (the card under the first one still
  * to land). Nothing flies once the run is over (the clock stops, so a flight would hang).
  */
-export function fcFlights(state: FcState): { flights: FcFlight[]; homeShown: number[] } {
+export function fcFlights(state: FcState, layout = fcLayout(state)): { flights: FcFlight[]; homeShown: number[] } {
   const homeShown = state.home.slice();
   const flights: FcFlight[] = [];
   const fly = state.fly;
@@ -338,9 +349,9 @@ export function fcFlights(state: FcState): { flights: FcFlight[]; homeShown: num
     if (t >= 1) continue;
     const s = suitOf(card);
     homeShown[s] = Math.min(homeShown[s]!, rankOf(card) - 1);
-    const row = fcTopRow(state.cells.length);
+    const row = layout.row;
     const cell = fcCellIndex(pile, state.cells.length);
-    const from = cell >= 0 ? { x: row.cellX(cell), y: FC_CELL_Y } : { x: fcColX(pile), y: FC_COL_Y + index * fcColStep(index + 1) };
+    const from = cell >= 0 ? { x: row.cellX(cell), y: FC_CELL_Y } : columnBox(layout, pile, index, index + 1);
     const to = { x: row.homeX(s), y: FC_HOME_Y };
     const e = t <= 0 ? 0 : 1 - (1 - t) * (1 - t);
     flights.push({ card, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
@@ -397,6 +408,8 @@ function drawFreecellFinish(ctx: CanvasRenderingContext2D, state: FcState, size:
 function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize, view?: FcView): void {
   const W = FC_WORLD_W;
   const H = FC_WORLD_H;
+  const layout = fcLayout(state, ctx.canvas?.clientWidth || W);
+  if (view) view.layout = layout;
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   drawTableFelt(ctx, W, H, FC_BTN_ROW_Y - 8);
@@ -408,11 +421,16 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   // HUD chips.
   const home = fcHomeCount(state);
   const all = fcCardsOf(state);
-  const row = fcTopRow(state.cells.length);
+  const row = layout.row;
   tableStats(ctx, W, [["MOVES", String(state.moves)], ["HOME", `${home}/${all}`], ["PAR", String(state.par)]]);
   if (state.hist) drawButtons(ctx, state, view);
 
-  // The top row: the four free cells, then the four home piles, every place outlined.
+  // A long drag or a flight must not paint over the HUD or buttons.
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 38, W, FC_BTN_ROW_Y - 8 - 38);
+  ctx.clip();
+  // Free cells, then the four home piles.
   const dragging = view?.drag ?? null;
   const pressed = view?.pressed ?? null;
   const held = (pile: number, index: number) => (pressed && pressed.pile === pile && index >= pressed.index) || (dragging && dragging.pile === pile && index >= dragging.index);
@@ -425,7 +443,7 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   }
   // Home piles with faint suit symbols (rev 3: the top as drawn waits for the cards still flying there). The whole pile
   // is drawn, bottom up, so a card arriving or undone out of it has a place to slide from.
-  const { flights, homeShown } = fcFlights(state);
+  const { flights, homeShown } = fcFlights(state, layout);
   for (let s = 0; s < 4; s++) {
     const x = row.homeX(s);
     placeOutline(ctx, x, FC_HOME_Y, "home", row);
@@ -446,24 +464,33 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
     if (card === NO_CARD || (dragging && dragging.pile === pile)) continue;
     const up = held(pile, 0);
     const wx = wobbleX(pile, 0);
-    cards.card(card, card, row.cellX(i) + wx, FC_CELL_Y - (up ? 3 : 0), row.w, row.h, { lift: up ? 1 : 0, glow: up ? 0.8 : Math.max(hintGlow(pile, 0), state.lastTo === pile ? fresh * 0.8 : 0) }, wx !== 0);
+    cards.card(card, card, row.cellX(i) + wx, FC_CELL_Y - (up ? 2 : 0), row.w, row.h, { lift: up ? 1 : 0, glow: up ? 0.8 : Math.max(hintGlow(pile, 0), state.lastTo === pile ? fresh * 0.8 : 0) }, wx !== 0);
   }
 
+  // On short deals a subtle lane connects the separated cards of each pile.
+  if (fcColStep(layout.dealt, layout) > layout.h + 4) {
+    ctx.save();
+    ctx.fillStyle = "rgba(0,0,0,0.12)";
+    for (let c = 0; c < FC_COLS; c++) {
+      const n = state.cols[c]!.length;
+      if (n < 2) continue;
+      const last = columnBox(layout, c, n - 1, n);
+      ctx.fillRect(last.x + 9, layout.top + 10, layout.w - 18, last.y - layout.top + layout.h - 20);
+    }
+    ctx.restore();
+  }
   // The columns.
   for (let c = 0; c < FC_COLS; c++) {
-    const x = fcColX(c);
     const col = state.cols[c]!;
-    // Paint through the half-gaps already included by fcHit.
-    const left = x - COL_GAP / 2;
-    const width = FC_COL_W + COL_GAP;
-    if (col.length === 0) tableSlot(ctx, left, FC_COL_Y, width, FC_COL_H);
-    const step = fcColStep(col.length);
+    const slot = columnBox(layout, c, 0, col.length);
+    if (col.length === 0) tableSlot(ctx, slot.x, slot.y, slot.w, slot.h);
     for (let i = 0; i < col.length; i++) {
       if (dragging && dragging.pile === c && i >= dragging.index) break;
       const up = held(c, i);
       const glow = up ? 0.8 : Math.max(hintGlow(c, i), state.lastTo === c && i >= col.length - state.lastCount ? fresh * 0.8 : 0);
       const wx = wobbleX(c, i);
-      cards.card(col[i]!, col[i]!, left + wx, FC_COL_Y + i * step - (up ? 2 : 0), width, FC_COL_H, { glow, lift: up ? 1 : 0 }, wx !== 0);
+      const box = columnBox(layout, c, i, col.length);
+      cards.card(col[i]!, col[i]!, box.x + wx, box.y - (up ? 2 : 0), box.w, box.h, { glow, lift: up ? 1 : 0 }, wx !== 0);
     }
   }
 
@@ -474,7 +501,7 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   }
   cards.flush();
   // The hint's destination: a soft gold outline where the move would go (display only).
-  if (hint) drawHintTarget(ctx, state, hint.move[2], hint.glow, row);
+  if (hint) drawHintTarget(ctx, state, hint.move[2], hint.glow, row, layout);
 
   // Two or more cards home in one go: "×n" stamped over the home row.
   const combo = view?.fx?.at<number>("combo");
@@ -487,8 +514,8 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   if (dragging) {
     const run = dragging.pile < FC_COLS ? state.cols[dragging.pile]!.slice(dragging.index) : [state.cells[fcCellIndex(dragging.pile, state.cells.length)]!];
     const big = dragging.pile >= FC_COLS;
-    const w = big ? row.w : FC_COL_W;
-    const h = big ? row.h : FC_COL_H;
+    const w = big ? row.w : layout.w;
+    const h = big ? row.h : layout.h;
     const lifted = new CardLayer(ctx, view?.motion ?? null);
     run.forEach((card, k) => {
       if (card === NO_CARD) return;
@@ -496,10 +523,11 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
     });
   }
 
+  ctx.restore();
   if (state.ended === 2 && home < all) {
     ctx.fillStyle = "rgba(6,22,14,0.58)";
     ctx.fillRect(0, 0, W, H);
-    drawShortfall(ctx, state);
+    drawShortfall(ctx, state, layout);
   } else if (state.ended === 0) {
     const text = fcNoteText(state);
     const age = state.tick - (state.noteTick ?? 0);
@@ -603,13 +631,13 @@ export function fcHintShown(state: FcState, view?: FcView): { move: readonly [nu
   return { move, glow: asked < HINT_TICKS ? Math.min(1, (HINT_TICKS - asked) / 30) * pulse : pulse };
 }
 
-function drawHintTarget(ctx: CanvasRenderingContext2D, state: FcState, to: number, glow: number, row: FcTopRow): void {
+function drawHintTarget(ctx: CanvasRenderingContext2D, state: FcState, to: number, glow: number, row: FcTopRow, layout: FcLayout): void {
   let box: { x: number; y: number; w: number; h: number };
   if (to === FC_PILE_HOME) box = { x: row.homeX(0), y: FC_HOME_Y, w: row.homeX(3) + row.w - row.homeX(0), h: row.h };
   else if (to < FC_COLS) {
     const col = state.cols[to]!;
-    box = { x: fcColX(to), y: FC_COL_Y + Math.max(0, col.length - 1) * fcColStep(col.length), w: FC_COL_W, h: FC_COL_H };
-  } else box = fcCardBox(state, to, 0);
+    box = columnBox(layout, to, Math.max(0, col.length - 1), col.length);
+  } else box = fcCardBox(state, to, 0, layout);
   ctx.save();
   roundRect(ctx, box.x - 3, box.y - 3, box.w + 6, box.h + 6, 7);
   ctx.strokeStyle = `rgba(233,196,106,${(0.9 * glow).toFixed(3)})`;

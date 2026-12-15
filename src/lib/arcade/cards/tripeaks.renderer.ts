@@ -24,23 +24,14 @@ export const TP_WORLD_W = 414;
 export const TP_WORLD_H = 772;
 export const TP_BG = "#0E2A57";
 
-/*
- * Layout (30 Oct 2026 legibility pass): the bottom row's ten face-up cards side by side, never overlapping (so the card
- * is as wide as a tenth of the world allows), the peaks taller (taller cards, more space between rows), and a smaller
- * stock and discard panel at the bottom, within thumb reach.
- */
-/*
- * The polish plan (Joe, 20 Nov 2026, section 5: "the peaks and the stock a fifth larger into the empty lower third"):
- * cards 65 × 96 (were 54 × 80) on the same ten-across grid, so the bottom row overlaps a little more and each card's
- * left side stays clear to tap; the rows 79 apart (were 66); the stock and discard 115 × 170 (were 96 × 142), lower.
- */
-export const TP_CARD_W = 65;
-export const TP_CARD_H = 96;
-const MARGIN = 4;
-const UNIT = (TP_WORLD_W - 2 * MARGIN - TP_CARD_W) / 9;
-const ROW_Y0 = 54;
-const ROW_STEP = 79;
-export const TP_FLAME_Y = ROW_Y0 + 3 * ROW_STEP + TP_CARD_H + 30;
+/** Fan all four rows between the wood rail and the run line. The piles stay fixed. */
+export const TP_CARD_W = 98;
+export const TP_CARD_H = 144;
+const MARGIN = 7;
+const ROW_Y0 = 47;
+export const TP_FLAME_Y = 417;
+const PEAK_BOTTOM = TP_FLAME_Y - 19;
+const PEAK_HEIGHT = PEAK_BOTTOM - ROW_Y0;
 export const TP_PANEL_Y = TP_FLAME_Y + 30;
 export const TP_PILE_W = 115;
 export const TP_PILE_H = 170;
@@ -49,7 +40,7 @@ export const TP_STOCK_X = TP_WORLD_W / 2 - 20 - TP_PILE_W;
 export const TP_DISCARD_X = TP_WORLD_W / 2 + 20;
 
 /** A peak card's box. */
-export function tpCardBox(i: number): { x: number; y: number } {
+export function tpCardBox(i: number, w = TP_CARD_W) {
   let row: number;
   let u: number;
   if (i < 3) {
@@ -66,15 +57,17 @@ export function tpCardBox(i: number): { x: number; y: number } {
     row = 3;
     u = i - 18;
   }
-  return { x: MARGIN + u * UNIT, y: ROW_Y0 + row * ROW_STEP };
+  const h = Math.round(w * 1.47);
+  const pitch = (TP_WORLD_W - 2 * MARGIN - w) / 9;
+  return { x: MARGIN + u * pitch, y: ROW_Y0 + row * (PEAK_HEIGHT - h) / 3, w, h, row };
 }
 
 /** What a tap at a point hits: a peak card's index, TP_STOCK_PILE, or -1 (covered cards are under the ones drawn over them). */
-export function tpHit(state: TpState, x: number, y: number): number {
+export function tpHit(state: TpState, x: number, y: number, width = TP_CARD_W): number {
   for (let i = TP_CARDS - 1; i >= 0; i--) {
     if (state.cleared[i]) continue;
-    const b = tpCardBox(i);
-    if (x >= b.x && x <= b.x + TP_CARD_W && y >= b.y && y <= b.y + TP_CARD_H) return i;
+    const b = tpCardBox(i, width);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return i;
   }
   if (x >= TP_STOCK_X - 14 && x <= TP_STOCK_X + TP_PILE_W + 14 && y >= TP_PILE_Y - 14 && y <= TP_PILE_Y + TP_PILE_H + 14) return TP_STOCK_PILE;
   return -1;
@@ -86,6 +79,7 @@ export function tpOverDiscard(x: number, y: number): boolean {
 }
 
 export interface TpView {
+  peakWidth?: number;
   pressed: number;
   drag: { index: number; x: number; y: number; ox: number; oy: number } | null;
   /** The live stage's card motion; none on reveals and replays. */
@@ -172,6 +166,9 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   // Show the full stock tap and discard drop regions, including their existing padding.
   tableSlot(ctx, TP_STOCK_X - 14, TP_PILE_Y - 14, TP_PILE_W + 28, TP_PILE_H + 28);
   tableSlot(ctx, TP_DISCARD_X - 20, TP_PILE_Y - 30, TP_PILE_W + 40, TP_PILE_H + 50);
+  const canvasWidth = ctx.canvas?.clientWidth || W;
+  const width = TP_CARD_W + Math.max(0, Math.min(7, (390 - canvasWidth) / 10));
+  if (view) view.peakWidth = width;
   const edge = 1.5;
   const pileW = TP_PILE_W + edge * 2;
   const pileH = TP_PILE_H + edge * 2;
@@ -219,18 +216,22 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   const drag = view?.drag ?? null;
   const hint = tpHintShown(state, view);
   if (hint && hint.move === TP_STOCK_PILE) drawHintRing(ctx, TP_STOCK_X - 4, TP_PILE_Y - 10, TP_PILE_W + 14, TP_PILE_H + 14, hint.glow);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 38, W, BTN_Y - 8 - 38);
+  ctx.clip();
   for (let i = 0; i < TP_CARDS; i++) {
     if (state.ended === 1) {
-      const b = tpCardBox(i);
-      const peak = Math.min(2, Math.floor((b.x + TP_CARD_W / 2) * 3 / W));
+      const b = tpCardBox(i, width);
+      const peak = Math.min(2, Math.floor((b.x + b.w / 2) * 3 / W));
       const light = view?.fx?.at(`light${peak}`);
       const waiting = peak > 0 && !light && view?.fx?.at("light0");
-      const lit = !waiting && (!light || light.k >= (ROW_Y0 + 3 * ROW_STEP - b.y) / (4 * ROW_STEP));
-      drawRealCard(ctx, state.tab[i]!, b.x - edge, b.y - edge, TP_CARD_W + 2 * edge, TP_CARD_H + 2 * edge, lit ? { glow: 1 } : { dim: 0.58 });
+      const lit = !waiting && (!light || light.k >= (3 - b.row) / 4);
+      drawRealCard(ctx, state.tab[i]!, b.x, b.y, b.w, b.h, lit ? { glow: 1 } : { dim: 0.58 });
       continue;
     }
     if (state.cleared[i] || (drag && drag.index === i)) continue;
-    const b = tpCardBox(i);
+    const b = tpCardBox(i, width);
     const free = tpFree(state, i);
     const playable = state.ended === 0 && tpPlayable(state, i) && tpGlows(state);
     const up = view?.pressed === i;
@@ -245,7 +246,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
       nx = (dx / d) * push;
       ny = (dy / d) * push;
     }
-    cards.card(state.tab[i]!, state.tab[i]!, b.x - edge + nx, b.y - edge + ny, TP_CARD_W + 2 * edge, TP_CARD_H + 2 * edge, {
+    cards.card(state.tab[i]!, state.tab[i]!, b.x + nx, b.y + ny, b.w, b.h, {
       down: !free,
       dim: tripeaksShowsFinish(state) ? 0.58 : 0,
       glow: up ? 1 : Math.max(playable ? 0.7 : 0, hint && hint.move === i ? hint.glow : 0),
@@ -254,7 +255,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   }
   cards.card(state.top, state.top, discardX, pileY, pileW, pileH, { glow: fresh * 0.9 });
   cards.flush();
-  if (view?.fx) drawTripeaksFx(ctx, state, view.fx);
+  if (view?.fx) drawTripeaksFx(ctx, state, view.fx, width);
 
   ctx.save();
   ctx.fillStyle = "#ffe7a6";
@@ -282,12 +283,13 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
     ctx.fillText(`${stuck[0]} ${stuck[1]}`, W / 2, TP_PILE_Y + TP_PILE_H + 26);
   }
 
-  if (state.lv) drawLevelButtons(ctx, state, view);
-
   if (drag) {
+    const b = tpCardBox(drag.index, width);
     const lifted = new CardLayer(ctx, view?.motion ?? null);
-    lifted.card(state.tab[drag.index]!, state.tab[drag.index]!, drag.x - drag.ox, drag.y - drag.oy - 4, TP_CARD_W, TP_CARD_H, { glow: 1, lift: 1 }, true);
+    lifted.card(state.tab[drag.index]!, state.tab[drag.index]!, drag.x - drag.ox, drag.y - drag.oy - 4, b.w, b.h, { glow: 1, lift: 1 }, true);
   }
+  ctx.restore();
+  if (state.lv) drawLevelButtons(ctx, state, view);
   ctx.restore();
 }
 
@@ -308,7 +310,7 @@ function noticeTripeaks(state: TpState, view?: TpView): void {
 }
 
 /** The same run gain and break cues, beside the slim count. */
-function drawTripeaksFx(ctx: CanvasRenderingContext2D, state: TpState, fx: FxTimeline): void {
+function drawTripeaksFx(ctx: CanvasRenderingContext2D, state: TpState, fx: FxTimeline, width: number): void {
   const gain = fx.at("rung");
   const broken = fx.at<number>("crumble");
   const cue = gain ?? broken;
@@ -323,19 +325,19 @@ function drawTripeaksFx(ctx: CanvasRenderingContext2D, state: TpState, fx: FxTim
   }
   const peak = fx.at<{ index: number; card: number }>("peak");
   if (peak) {
-    const b = tpCardBox(peak.data.index);
+    const b = tpCardBox(peak.data.index, width);
     const p = arcPoint(b.x, b.y, b.x, b.y - 70, peak.k, 0);
     ctx.save();
     ctx.globalAlpha = 1 - peak.k;
-    drawRealCard(ctx, peak.data.card, p.x, p.y, TP_CARD_W, TP_CARD_H, { glow: 1 });
+    drawRealCard(ctx, peak.data.card, p.x, p.y, b.w, b.h, { glow: 1 });
     ctx.restore();
-    drawSparks(ctx, b.x + TP_CARD_W / 2, b.y + TP_CARD_H / 2, peak.k, 46, 12);
+    drawSparks(ctx, b.x + b.w / 2, b.y + b.h / 2, peak.k, 46, 12);
   }
   for (let p = 0; p < 3; p++) {
     const light = fx.at(`light${p}`);
     if (!light) continue;
-    const top = tpCardBox(p);
-    drawSparks(ctx, top.x + TP_CARD_W / 2, top.y + 6, light.k, 30, 8);
+    const top = tpCardBox(p, width);
+    drawSparks(ctx, top.x + top.w / 2, top.y + 6, light.k, 30, 8);
   }
 }
 

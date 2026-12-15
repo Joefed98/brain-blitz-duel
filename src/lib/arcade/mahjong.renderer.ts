@@ -29,6 +29,8 @@ import {
   mahjongHintPair,
   mahjongLayoutOf,
   MAHJONG_LAYOUT,
+  MAHJONG_LAYOUT_136,
+  mahjongSlotAt,
   MAHJONG_LV_EASY,
   type MahjongLayout,
   mahjongMoves,
@@ -349,12 +351,42 @@ function orderOf(lay: MahjongLayout): readonly number[] {
 const ORDERS = new Map<MahjongLayout, readonly number[]>();
 /** The layout being drawn (set at the top of each frame from the board's length; the difficulty levels' 56 and 88). */
 let LAY: MahjongLayout = MAHJONG_LAYOUT;
+// Keep all eight columns and nine rows. Overlap ivory edges, without changing slot ids
+// or the sim's side and cover relationships. Reserve the last six units for the bevel.
+const expertRects = MAHJONG_LAYOUT_136.slots.map(({ x2, y2, z }) => {
+  const w = 54;
+  const h = 71;
+  const pitchX = (MAHJONG_WORLD_W - 20 - w) / 7;
+  const pitchY = (MAHJONG_WORLD_H - 60 - h) / 8;
+  return { x: 7 + x2 * pitchX / 2 - z * 5, y: 46 + y2 * pitchY / 2 - z * 6, w, h };
+});
+const expertOrder = orderOf(MAHJONG_LAYOUT_136);
+
+/** Hit the frontmost visible face, including the selected tile painted above the cached stack. */
+export function mahjongTableHit(state: MahjongState, x: number, y: number): number {
+  if (mahjongLayoutOf(state.face) !== MAHJONG_LAYOUT_136) return mahjongSlotAt(state.face, x, y);
+  const contains = (slot: number, lift: number) => {
+    const b = expertRects[slot]!;
+    const dx = x - b.x + lift * 0.6;
+    const dy = y - b.y + lift;
+    return state.face[slot]! >= 0 && dx >= 0 && dy >= 0 && dx < b.w + 6 && dy < b.h + 6;
+  };
+  if (state.sel >= 0 && contains(state.sel, 3)) return state.sel;
+  for (let i = expertOrder.length - 1; i >= 0; i--) {
+    const slot = expertOrder[i]!;
+    if (slot !== state.sel && contains(slot, 0)) return slot;
+  }
+  return -1;
+}
+
 function rect(slot: number): { x: number; y: number; w: number; h: number } {
+  if (LAY === MAHJONG_LAYOUT_136) return expertRects[slot]!;
   const box = mahjongSlotRect(slot, LAY);
   // Leave a one-unit seam on the wide tiles. The denser stacks already need the full face.
   return box.w === 56 ? { ...box, x: box.x + 0.5, w: box.w - 1 } : box;
 }
 function order(): readonly number[] {
+  if (LAY === MAHJONG_LAYOUT_136) return expertOrder;
   let o = ORDERS.get(LAY);
   if (!o) ORDERS.set(LAY, (o = orderOf(LAY)));
   return o;

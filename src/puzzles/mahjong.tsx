@@ -7,7 +7,6 @@ import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 import { mahjongFill } from "@/lib/arcade/arenaFills.renderer";
 import {
   mahjongCheckpoint,
-  mahjongSlotAt,
   MAHJONG_BUTTON_HINT,
   MAHJONG_BUTTON_RESET,
   MAHJONG_LEVEL_RULES, mahjongLevelRulesFor,
@@ -26,7 +25,7 @@ import {
   MAHJONG_WORLD_W,
   type MahjongState,
 } from "@/lib/arcade/mahjong";
-import { MAHJONG_ART, mahjongArtGameFor, mahjongNewView, mahjongMovesShown, paintMahjongFace, paintMahjongTable, paintMahjongTile } from "@/lib/arcade/mahjong.renderer";
+import { mahjongTableHit, MAHJONG_ART, mahjongArtGameFor, mahjongNewView, mahjongMovesShown, paintMahjongFace, paintMahjongTable, paintMahjongTile } from "@/lib/arcade/mahjong.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { encodeMahjongRun, replayMahjongRun } from "@/lib/duel/mahjong";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -110,7 +109,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (kind !== "down") return null;
     const state = shown.current;
     if (!state) return null;
-    const slot = mahjongSlotAt(state.face, x, y);
+    const slot = mahjongTableHit(state, x, y);
     return slot < 0 ? null : { k: MAHJONG_INPUT_TAP, a: slot, b: 0, c: 0 };
   };
 

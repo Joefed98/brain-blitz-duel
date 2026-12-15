@@ -82,7 +82,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
     }
     if (kind === "down") {
-      const hit = fcHit(state, x, y);
+      const hit = fcHit(state, x, y, view.layout);
       start.current = hit ? { x, y, pile: hit.pile, index: hit.index, moved: false } : null;
       view.pressed = hit;
       return null;
@@ -93,7 +93,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (!s.moved && Math.hypot(x - s.x, y - s.y) > TAP_SLOP) {
         s.moved = true;
         freecellPick();
-        const box = fcCardBox(state, s.pile, s.index);
+        const box = fcCardBox(state, s.pile, s.index, view.layout);
         view.drag = { pile: s.pile, index: s.index, x, y, ox: s.x - box.x, oy: s.y - box.y };
       }
       if (view.drag) {
@@ -108,7 +108,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     // The move sent (stage 2: a refused one wobbles back from here; display only).
     view.lastTry = { pile: s.pile, index: s.index };
     if (!s.moved) return { k: FC_INPUT_TAP, a: s.pile, b: s.index, c: 0 };
-    const dest = fcDropPile(x, y, state.cells.length);
+    const dest = fcDropPile(state, x, y, view.layout);
     if (dest < 0 || dest === s.pile) return null;
     return { k: FC_INPUT_MOVE, a: s.pile, b: s.index, c: dest };
   };

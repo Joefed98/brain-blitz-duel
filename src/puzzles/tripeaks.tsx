@@ -60,7 +60,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }
     }
     if (kind === "down") {
-      const hit = tpHit(state, x, y);
+      const hit = tpHit(state, x, y, view.peakWidth);
       start.current = hit >= 0 ? { x, y, hit, moved: false } : null;
       view.pressed = hit;
       return null;
@@ -70,7 +70,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     if (kind === "move") {
       if (!s.moved && s.hit !== TP_STOCK_PILE && Math.hypot(x - s.x, y - s.y) > TAP_SLOP) {
         s.moved = true;
-        const b = tpCardBox(s.hit);
+        const b = tpCardBox(s.hit, view.peakWidth);
         view.drag = { index: s.hit, x, y, ox: s.x - b.x, oy: s.y - b.y };
       }
       if (view.drag) {
