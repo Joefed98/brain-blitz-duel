@@ -164,6 +164,8 @@
   box-shadow:
     0 0 0 3px var(--category-accent),
     0 0 28px 6px color-mix(in srgb, var(--category-accent) 70%, transparent);
+  /* Light added round the board's edge, never a coloured film. */
+  mix-blend-mode: screen;
   animation: board-finish-pulse 640ms var(--jz-ease) both;
 }
 [data-board-finish-fx="loss"] {
