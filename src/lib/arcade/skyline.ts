@@ -1416,8 +1416,8 @@ function skylineTargets(key: keyof SkylineV12Lines): string {
     if (points.every((p, i) => p === points[0]! * (i + 1))) {
       return `${levels} give ${points[0]} points for a trim or ${points[1]} for a perfect`;
     }
-    return `${levels} awards ${points[0]} points for the first trim or ${points[1]} for a first perfect. Count 1 unit per trim and 2 per perfect. The totals for 1 to ${2 * n} units are ${points.join(", ")}`;
-  }).join(key === "gold" ? ". " : ", ");
+    return `${levels} awards ${points[0]} points for the first trim or ${points[1]} for a first perfect (1 unit per trim, 2 per perfect, with totals for 1 to ${2 * n} units of ${points.join(", ")})`;
+  }).join(key === "gold" ? " · " : ", ");
 }
 
 export const SKYLINE_STD_SPEC_V14: StdSpec = {
@@ -1425,7 +1425,7 @@ export const SKYLINE_STD_SPEC_V14: StdSpec = {
   rev: 14,
   parts: SKYLINE_STD_SPEC_V13.parts.map((p) => {
     switch (p.key) {
-      case "core": return { ...p, how: `floors count twice in Overcharge. Full points at ${skylineTargets("floors")}` };
+      case "core": return { ...p, how: `floors count twice in Overcharge, with full points at ${skylineTargets("floors")}` };
       case "perfects": return { ...p, how: `full points at ${skylineTargets("perfects")}` };
       case "streak": return { ...p, how: `your longest perfect streak earns full points at ${skylineTargets("streak")}` };
       case "gold": return { ...p, how: skylineTargets("gold") };

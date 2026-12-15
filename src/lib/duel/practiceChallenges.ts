@@ -203,6 +203,54 @@ export function challengeTarget(goal: ChallengeGoal): number {
 }
 
 /**
+ * Keep the original Classic progress units when the table revisions change the
+ * scoring lines. Only the server replay supplies these fields. A missing metric
+ * never earns progress. Earlier revisions still read their own reveal lines.
+ */
+function tableProgress(label: string, extra: Record<string, unknown>): number | null {
+  const count = (key: string) => {
+    const n = extra[key];
+    return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+  };
+  // The old integer falloff awards full credit at the boundary and floors partial credit.
+  const falling = (max: number, n: number, full: number, zero: number) =>
+    n <= full ? max : n >= zero ? 0 : Math.floor((max * (zero - n)) / (zero - full));
+  const finished = extra["finished"] === true;
+  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7) {
+    if (label === "Peak tops") return Math.min(3, count("peaks") ?? 0) * 10;
+    if (label === "Longest run") return Math.floor((10 * Math.min(6, count("bestRun") ?? 0)) / 6);
+    if (label === "Stock par") {
+      const turns = count("stockTurns");
+      const par = count("stockPar");
+      return finished && turns !== null && par !== null && turns <= 23 && par <= 23
+        ? falling(20, turns, Math.min(23, par + 8), 23)
+        : 0;
+    }
+  }
+  if (extra["freecellRev"] === 7) {
+    if (label === "Cards") {
+      const home = count("home");
+      const sorted = count("sorted");
+      if (home === 40 && finished) return 105;
+      if (home === null || sorted === null || home >= 40 || sorted > 40 - home) return 0;
+      return Math.floor((105 * (2 * home + sorted)) / 80);
+    }
+    if (label === "Par moves") {
+      const moves = count("moves");
+      const par = count("par");
+      return finished && moves !== null && par !== null && par > 0 ? falling(50, 8 * moves, 9 * par, 12 * par) : 0;
+    }
+    if (label === "Speed") {
+      const seconds = extra["finishSeconds"];
+      return finished && typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
+        ? falling(45, Math.round(seconds * 60), 32 * 60, 120 * 60)
+        : 0;
+    }
+  }
+  return null;
+}
+
+/**
  * What one graded run gives a challenge: the part's or bonus's points, the run's score, the bar's measure, or for a
  * yes / no check 1 when it holds. Read only from the stored score and extra (the server's own grade); a run with no
  * such part reads 0. A check's value counts towards its target only on a run that meets every condition but the bar's
@@ -211,6 +259,8 @@ export function challengeTarget(goal: ChallengeGoal): number {
 export function challengeValueOf(goal: ChallengeGoal, score: number, extra: Record<string, unknown> | null | undefined, run?: Partial<GradedRun>): number {
   if (goal.kind === "score") return Number.isFinite(score) ? Math.max(0, score) : 0;
   if (goal.kind === "part") {
+    const progress = extra && tableProgress(goal.label, extra);
+    if (progress != null) return progress;
     const p = partLine(extra, goal.label);
     return p ? p.points : 0;
   }

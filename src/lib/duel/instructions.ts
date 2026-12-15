@@ -1828,7 +1828,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // wavRev 13 (Nov 2026, the scoring audit): the life that ends the run is free; lives take at most half the ships' points.
       // wavRev 16 (D5, 23 Nov 2026): the saucers full at 4 of the 5, the cannons and weak points at 5 of the 6 (Normal).
       score: listFromSpec(WAV_RETRO_STD, {
-        core: "ships, armour hits, waves and boss damage count. Destroy the mothership to fill the core",
+        core: "ships, armour hits, waves and boss damage count, with full credit for destroying the mothership",
         boss: "destroy the boss",
         speed: "destroy it within 20 s of its arrival for all of it, nothing after 40 s",
         saucers: `${30 / WAV_V16_SAUCERS_FULL} for each saucer shot down, and for every saucer still to come when you destroy the boss: ${WAV_V16_SAUCERS_FULL} of the ${WAV_X_SAUCERS} fill it`,
