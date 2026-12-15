@@ -191,12 +191,15 @@ for (const game of GAMES) {
       const { page, close } = await open(game, "normal", w, h);
       if (MIDPLAY && kind === "win") {
         // The real win: the round solved through the stage, then its own finish once the verdict lands.
+        // Matchmaker: the grade is held so the reveal waits, and the board stays solved, every card face up (the
+        // gallery's moment); its own win then plays on it.
+        if (game === "pairmatch") await page.evaluate(() => Object.assign((window as unknown as { __harness: object }).__harness, { latencyMs: 600_000 }));
         await drive(page, game, "normal", true);
         // Labyrinth stops one step short of the exit (a solve moves straight on to the reveal): its own win then traces
         // the trail to the exit.
-        if (game === "maze")
+        if (game === "maze" || game === "pairmatch")
           await page.evaluate((t) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.("win", t), game);
-        await page.waitForTimeout(game === "spotdiff" ? 700 : game === "maze" ? 900 : game === "pairmatch" ? 600 : 1500);
+        await page.waitForTimeout(game === "spotdiff" ? 700 : game === "maze" ? 900 : game === "pairmatch" ? 900 : 1500);
         await page.screenshot({ path: `${OUT}/${game}-${kind}-${w}x${h}-${TAG}.png` });
         console.log(`${game} ${kind} ${w}x${h} (solved)`);
         await close();
