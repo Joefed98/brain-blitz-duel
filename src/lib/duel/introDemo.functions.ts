@@ -13,12 +13,12 @@ import { WHACK_REV_NOTES, WHACK_REV_OC } from "@/lib/arcade/whack";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
-import { CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE } from "@/lib/arcade/cross";
+import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_FIT, HOVER_REV_OVERCHARGE, HOVER_REV_SHIELD } from "@/lib/arcade/hover";
 import { RALLY_REV_LADDER, RALLY_REV_LIVES, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
-import { WAV_REV_OVERCHARGE, WAV_REV_WIDE } from "@/lib/arcade/wavefront";
-import { BURST_REV_OVERCHARGE, BURST_REV_SMALL } from "@/lib/arcade/burst";
+import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
+import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
 import { BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE } from "@/lib/arcade/blockfall";
@@ -60,16 +60,19 @@ export const SAME_PLAY_DEMO_REVS = {
   // wavRev 15 (stage 3) has larger hit cells, so only a demo recorded on wavRev 15 played. wavRev 16 (D5, 22 Nov 2026) spreads
   // the formation wider, so only a demo recorded on wavRev 16 plays.
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
-  wavefront: [WAV_REV_WIDE, WAV_REV_OVERCHARGE],
+  // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
+  wavefront: [WAV_REV_RETRO],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
-  burst: [BURST_REV_SMALL, BURST_REV_OVERCHARGE],
+  // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
+  burst: [BURST_REV_RETRO, BURST_REV_DIRECTIONAL],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
-  cross: [CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE],
+  // Identical inputs, traffic and docking rules. Only the Fast award differs.
+  cross: [CROSS_REV_RETRO, CROSS_REV_FAST],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).

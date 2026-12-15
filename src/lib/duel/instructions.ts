@@ -159,10 +159,9 @@ import {
   WAV_X_SHIELD_TICKS,
   WAV_X_SPREAD_VOLLEYS,
   WAV_R11_CARRIERS,
-  WAV_STD_CORE_FULL,
   WAV_STD_LIFE_COST,
   WAVEFRONT_STD,
-  WAVEFRONT_STD_KEEP, WAVEFRONT_STD_WIDE, WAV_V14_HEAVY_HITS, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL } from "@/lib/arcade/wavefront";
+  WAVEFRONT_STD_KEEP, WAV_RETRO_STD, WAV_V14_HEAVY_HITS, WAV_V16_SAUCERS_FULL, WAV_V16_WEAK_FULL } from "@/lib/arcade/wavefront";
 import {
   INK_CLOUD_LEVELS,
   INK_V13_CLOVERS,
@@ -285,19 +284,7 @@ import {
   ORBIT_FUEL_MAX,
   ORBIT_GRACE_HOLD_TICKS,
 } from "@/lib/arcade/orbitRev3";
-import {
-  CROSS_V9_SKILL_PAY,
-  CROSS_X_BONUS_MAX,
-  CROSS_X_CLOSE_MAX,
-  CROSS_X_CLOSE_POINTS,
-  CROSS_X_COIN_POINTS,
-  CROSS_FLOW_STD,
-  CROSS_KEEP_STD,
-  CROSS_V11_FLOW_EACH,
-  CROSS_V11_FLOW_MAX,
-  CROSS_V11_HIT_COST,
-  CROSS_V11_STOP_TICKS,
-} from "@/lib/arcade/cross";
+import { CROSS_FAST_STD } from "@/lib/arcade/cross";
 import {
   SWING_V15_CORE,
   SWING_V15_GATES,
@@ -1218,32 +1205,24 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["A crash ends the run"], total: 200 }),
     },
     cross: {
-      goal: "Spacewalk across the space traffic as many times as you can.",
+      goal: "Dock five times before time runs out.",
       how: [
-        { action: "Swipe to hop.", detail: "Up goes forward; down and sideways step." },
-        { action: "Keep moving:", detail: "cross again and again without waiting on the deck or the docking platform for a no-stop streak." },
-        { action: "Reach the docking platform:", detail: "after a hit you restart there." },
-        { action: "Cargo freighters from crossing 2,", detail: "comets from 3, drifting debris from 4.", helpOnly: true },
-        { action: "Freighters are long and slow with small gaps:", detail: "time the gap or walk along to it. The small comets are narrow and very fast.", helpOnly: true },
-        { action: "Comets race along the glowing plasma lanes;", detail: "debris blocks part of a lane.", helpOnly: true },
-        { action: "Three lives.", detail: `A hit sends you back to the start of this crossing, or to the docking platform once you’ve reached it in that crossing. Each hit but your last costs ${CROSS_V11_HIT_COST} points; the third just ends the run.`, helpOnly: true },
-        { action: "No-stop streak:", detail: `a crossing with no hit where you never stand on the start deck or the docking platform for more than ${CROSS_V11_STOP_TICKS / 60} s at a time is a no-stop crossing (stepping along the deck still counts as standing there; the second’s wait at the start of a crossing doesn’t). Each one straight after another adds ${CROSS_V11_FLOW_EACH}, up to ${CROSS_V11_FLOW_MAX}; a stop or a hit ends the run of them.`, helpOnly: true },
-        { action: "Close calls:", detail: `hop into a lane just as a ship has passed your spot (within a tenth of a second) for 1 point, once a lane each crossing, up to 10 a run.`, helpOnly: true },
-        { action: "Busier each crossing:", detail: "the first has half the traffic, the next ones more, full traffic by crossing 4 and busier still after it. The first two always leave wide gaps; later traffic is tighter and faster.", helpOnly: true },
-        { action: "After each crossing", detail: "you get a second on the deck before the next one.", helpOnly: true },
-        { action: "Only the astronaut counts:", detail: "traffic has to touch the figure itself (its arms’ reach), not the space around it.", helpOnly: true },
-        // crossRev 15 (stage 12 O2, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every row you cross and every crossing you make counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/cross.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy starts with half Normal’s ships and gives four lives; Hard has two thirds more ships from the start; Expert twice Normal’s ships from the start and two lives.", helpOnly: true },
+        { action: "Swipe up to hop.", detail: "Dodge the ships and land in a lit bay." },
+        { action: "Ride freighters and debris.", detail: "They carry you sideways. Swipe to step off." },
+        { action: "Keep moving.", detail: "Link clean crossings. Fast pays only if you dock five times." },
+        { action: "Swipe down to go back", detail: "or sideways to line up with a bay. You can only jump onto the dock inside a bay.", helpOnly: true },
+        { action: "A hit sends you back", detail: "to the upper purple deck if you reached it, otherwise to the start.", helpOnly: true },
+        { action: "Fast docks", detail: "Each trip builds up to 4 pending points. Dock within 8 seconds for 4, then one less per started second. Forced waits are free.", helpOnly: true },
+        { action: "Beat the par", detail: "Finish all five to collect Fast. When PAR reaches zero, each started second costs 1 pending Fast point. Par includes four transfers and pauses on respawn.", helpOnly: true },
+        { action: "No-stop streak", detail: "Avoid hits and keep each pause to 1.5 seconds or less. The automatic wait between crossings is free.", helpOnly: true },
+        { action: "Overcharge", detail: "For 8 seconds each row and crossing counts twice.", helpOnly: true },
+        { action: "Levels", detail: "Higher levels pack the ships closer together. Easy gives four lives, Normal and Hard three, Expert two.", helpOnly: true },
       ],
-      // crossRev 11 (3 Nov 2026): rows and crossings on a straight line to 150, the no-stop streak 40, close calls 10; a hit costs 15.
-      // crossRev 12 (Nov 2026, the scoring audit): the hit that ends the run is free; hits take at most half the rows' points.
-      score: listFromSpec(CROSS_KEEP_STD, {
-        core: "about 2 for each row crossed, and about 4 more for each full crossing",
-        streak: `${CROSS_V11_FLOW_EACH} for each crossing without stopping, straight after another`,
-        close: "1 for each close call",
-      }, [`Each hit costs ${CROSS_V11_HIT_COST}, but the last one just ends the run`, "Hits never take more than half your rows and crossings points"]),
+      score: listFromSpec(CROSS_FAST_STD, {
+        core: "each row counts once and each dock adds two more units",
+        streak: "10 for each no-stop crossing straight after another",
+        fast: "up to 4 per trip, paid only at dock five, minus 1 per started second past par",
+      }, ["Each hit costs 15 on Normal, but the last one just ends the run", "Hits never take more than half your rows and crossings points"]),
     },
     dual: {
       goal: "Keep both runners alive.",
@@ -1834,8 +1813,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Red bolts and divers cost a life:", detail: `you have 3. Each life but your last costs ${WAV_STD_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
         { action: "The run lasts 90 seconds.", detail: "Each new wave flies in from the top 2 seconds after you clear one. Don’t let a formation reach your line.", helpOnly: true },
         { action: "From wave 3, ships peel off and dive at you,", detail: "then fly back to their place. Shoot them on the way; one that rams you costs a life.", helpOnly: true },
-        { action: "Each wave flies its own shape:", detail: `a grid, then a triangle, a circle, a pentagon and an octagon – ${WAV_X_SHAPES} ships each, with six escorts under the shapes. Waves 3 and 4 come down more slowly.`, helpOnly: true },
-        { action: "From wave 2, a grey armoured ship", detail: "sits in the middle of the shape and takes 6–12 hits – every hit counts.", helpOnly: true },
+        { action: "Each wave fills six columns", detail: `with ${WAV_X_SHAPES} ships. Waves 3 and 4 come down more slowly.`, helpOnly: true },
+        { action: "From wave 2, an armoured ship", detail: "flies with the fleet and takes 6–12 hits – every hit counts.", helpOnly: true },
         { action: "Power-ups:", detail: `in every wave ${WAV_R11_CARRIERS} ships carry one (they glow green or cyan), the same ships for everyone in a room; shoot one down and its power-up falls from where it was. Spread (green): ${WAV_X_SPREAD_VOLLEYS} volleys with two extra bolts angled out. Shield (cyan): absorbs the next hit (${WAV_X_SHIELD_TICKS / 60} s).`, helpOnly: true },
         { action: "A saucer flies over every 15 seconds:", detail: "shoot it down for points; it drops the purple laser (5 shots that pierce up to 3 enemies).", helpOnly: true },
         { action: "After wave 3 a gunship flies in; after wave 5, the boss.", detail: `The boss comes only once wave 5 is destroyed. Each has two cannons (${WAV_X_CANNON_HP} hits each; a destroyed one stops firing) and a core that opens for half of every ${WAV_X_CORE_PERIOD / 60} s: a hit on the open core counts ${WAV_X_CORE_DAMAGE}. The boss’s bar shows its ${WAV_BOSS_HP} hit points; destroying it ends the run – the sooner after it arrives, the more it scores.`, helpOnly: true },
@@ -1848,11 +1827,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // wavRev 12 (the arcade scoring standard, docs/arcade-standard/wavefront.md): the core and fixed parts, 200 in all.
       // wavRev 13 (Nov 2026, the scoring audit): the life that ends the run is free; lives take at most half the ships' points.
       // wavRev 16 (D5, 23 Nov 2026): the saucers full at 4 of the 5, the cannons and weak points at 5 of the 6 (Normal).
-      score: listFromSpec(WAVEFRONT_STD_WIDE, {
-        core: "about half a point for each ship shot, armour hit and gunship hit, and about 8 for each wave cleared (the gunship counts as one)",
+      score: listFromSpec(WAV_RETRO_STD, {
+        core: "ships, armour hits, waves and boss damage count. Destroy the mothership to fill the core",
         boss: "destroy the boss",
         speed: "destroy it within 20 s of its arrival for all of it, nothing after 40 s",
-        saucers: `${20 / WAV_V16_SAUCERS_FULL} for each saucer shot down, and for every saucer still to come when you destroy the boss: ${WAV_V16_SAUCERS_FULL} of the ${WAV_X_SAUCERS} fill it`,
+        saucers: `${30 / WAV_V16_SAUCERS_FULL} for each saucer shot down, and for every saucer still to come when you destroy the boss: ${WAV_V16_SAUCERS_FULL} of the ${WAV_X_SAUCERS} fill it`,
         weak: `${10 / WAV_V16_WEAK_FULL} for each cannon destroyed and each boss whose open core you hit: ${WAV_V16_WEAK_FULL} of the 6 fill it`,
       }, [`Each life lost costs ${WAV_STD_LIFE_COST}, but losing the last just ends the run`, "Lives never take more than half your ships, hits and waves points", "Power-ups score nothing"]),
     },
@@ -1956,14 +1935,14 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
     burst: {
       goal: "Split the atoms. Don’t get hit.",
       how: [
-        { action: "◀ ▶ to move,", detail: "tap the arena to shoot up." },
+        { action: "Hold bottom left or right to move,", detail: "tap higher up to fire." },
         { action: `${BURST_V10_WAVES} waves:`, detail: "clear each fast for a bonus." },
         { action: "Golden atoms:", detail: `${BURST_V14_GOLD_FULL} pay ${BURST_V10_GOLDEN_MAX}, but they hurt too.` },
         { action: "An atom touching you (golden ones too)", detail: `costs a life (3 lives). Each life but your last costs ${BURST_V10_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
-        { action: "Hold ◀ or ▶ to walk; tap anywhere on the arena to fire straight up.", detail: `There is no FIRE button: every tap on the arena is a shot. A shot that reaches the top without hitting anything is wasted: you get one free for each atom you pop (at least ${BURST_V11_FREE_MISSES}), then each costs ${BURST_V11_MISS_COST}.`, helpOnly: true },
+        { action: "Hold either bottom corner to walk. Tap above the dashed line to fire.", detail: `A red × marks a beam that reaches the top without a hit. You get one free miss for each atom you pop (at least ${BURST_V11_FREE_MISSES}), then each costs ${BURST_V11_MISS_COST}.`, helpOnly: true },
         { action: "Big atoms split into smaller ones;", detail: "the smallest pop.", helpOnly: true },
         { action: `${BURST_V10_WAVES} waves, ${BURST_V10_ATOMS} atoms:`, detail: `counting every piece the splits make. Clear all ${BURST_V10_WAVES} waves and the run is complete.`, helpOnly: true },
-        { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus. The counter (CLEAR +${BURST_V10_CLEAR_PER_WAVE}) shows what the wave on screen still earns.`, helpOnly: true },
+        { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus.`, helpOnly: true },
         { action: `${BURST_V10_GOLDENS} golden atoms:`, detail: `one with each wave, a second or two after it appears, at its own spot (the same for everyone in the room). It bounces like the other atoms and fades after about 5 seconds. A shot that reaches one scores ${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)}, and ${BURST_V14_GOLD_FULL} fill the ${BURST_V10_GOLDEN_MAX}-point bonus. It hurts like any atom: touching it costs a life.`, helpOnly: true },
         { action: "Power-ups ride on atoms:", detail: "an atom showing a small icon drops that power-up when you split it (the same atoms for everyone). Walk under it to catch it. DOUBLE fires two beams a shot for 8 s; BURST fires three quick short shots a tap for 8 s; FREEZE stops every atom for 3 s. Frozen atoms still hurt if you walk into one. They score nothing themselves.", helpOnly: true },
         // burstRev 15 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.
@@ -2457,7 +2436,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pool: { goal: "Pot your seven, then the black.", how: "Drag to aim; pull back the cue to shoot." },
   curling: { goal: "Beat the red stones to the button.", how: "Drag the gold target to aim." },
   blockfall: { goal: "Clear as many lines as you can.", how: "Drag to move, tap to turn." },
-  cross: { goal: "Cross the space traffic again and again.", how: "Swipe up to go forward." },
+  cross: { goal: "Dock five times before time runs out.", how: "Swipe up to go forward." },
   ricochet: { goal: "Climb the temple as high as you can.", how: "Tap to leap to the other wall." },
   shikaku: { how: "Drag corner to corner." },
   lightup: { how: "A bulb lights its row and column." },
