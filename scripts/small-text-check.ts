@@ -1,8 +1,7 @@
 /**
  * small-text-check (look fix G18, Dec 2026; games audit G18): no visible text on the screens the audit named is under
- * 11 px: Lookout's and Lamplighter's intro pictures (the letters, "Before" and "After"), the "Demo" label and Polypotions'
- * reveal line. (Matchmaker's "Best streak" fact label is left at the FitText floor, 10 px: at 11 it takes two lines, which
- * makes the answer board smaller, and answer-board-size-check forbids that.) Draws each screen at 375x667 and 390x844 and reads every drawn text
+ * 11 px: Lookout's and Lamplighter's intro pictures (the letters, "Before" and "After"), the "Demo" label, Polypotions'
+ * reveal line and Matchmaker's "Best streak". Draws each screen at 375x667 and 390x844 and reads every drawn text
  * node's computed size (`sr-only` text, dev lines, a player's badge initial and Matchmaker's gold-card star, which is the board's art, left out). Pass `--scan` to
  * print every smaller text on the screen instead of judging. Canvas art (a demo's own picture) is not text nodes.
  *
@@ -46,11 +45,24 @@ const revealOf = (type: string, score: number): ThemeScreen => ({
   waitMs: 1200,
   plain: true,
 });
+const potionsReveal = (): ThemeScreen => {
+  const screen = revealOf("tubes", 13);
+  return {
+    ...screen,
+    room: () => {
+      const fixture = screen.room!();
+      const player = fixture.results.find((row) => row.player_slot === 1)!;
+      Object.assign(player, { is_correct: false, extra: { progress: 10, parts: { kind: "partial", base: 13 } } });
+      return fixture;
+    },
+  };
+};
 const DRAWS: Draw[] = [
   { name: "Lookout intro", type: "wordsearch", intro: true },
   { name: "Lamplighter intro", type: "lightup", intro: true },
   { name: "Tessellate intro (a demo)", type: "blockparty", intro: true },
-  { name: "Polypotions reveal (unfinished)", type: "tubes", screen: (t) => revealOf(t, 13) },
+  { name: "Polypotions reveal (unfinished)", type: "tubes", screen: potionsReveal },
+  { name: "Matchmaker reveal", type: "pairmatch", screen: (t) => revealOf(t, 92) },
   { name: "Lookout reveal", type: "wordsearch", screen: (t) => revealOf(t, 92) },
 ];
 
@@ -105,6 +117,8 @@ try {
         const { context, page } = draw.intro ? await openIntro(draw.type as PuzzleType, viewport) : await openThemeScreen(browser, server.origin, draw.screen!(draw.type), viewport);
         try {
           await page.waitForTimeout(draw.name.includes("intro") ? 1500 : 800);
+          if (draw.type === "tubes") await page.getByText("13 for progress · 10 % of the way").waitFor();
+          if (draw.type === "pairmatch") await page.getByText("Best streak", { exact: true }).waitFor();
           if (shots) await page.screenshot({ path: `${shots}/${draw.type}-${draw.name.includes("intro") ? "intro" : "reveal"}-${viewport.name}.png` });
           const found = await page.evaluate((min) => {
             const out: { text: string; px: number }[] = [];

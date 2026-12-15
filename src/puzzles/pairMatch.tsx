@@ -372,7 +372,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
         items={[
           { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
-          depth ? { id: "streak", label: "Best streak", value: <FxCountUp value={depth.bestStreak} /> } : null,
+          depth ? { id: "streak", label: "Best streak", minLabelPx: 11, value: <FxCountUp value={depth.bestStreak} /> } : null,
           depth ? { id: "gold", label: "Gold", value: goldText, tone: depth.goldTry !== null ? "good" : undefined } : null,
         ]}
       />

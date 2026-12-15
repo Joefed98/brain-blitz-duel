@@ -7,6 +7,7 @@
  *   bun scripts/foul-line-check.ts
  */
 import { breakdownRows, namedFoulLine, rowText } from "../src/lib/duel/revealBreakdown";
+import { poolFoulReasons, type PoolFoulEvent } from "../src/lib/arcade/poolRunEvents";
 
 let passes = 0;
 const failures: string[] = [];
@@ -32,6 +33,18 @@ check(cost?.kind === "adjust" && cost.points === -90 && cost.detail === "9 fouls
 check(rowText(cost!) === "Fouls: 9 fouls: −90 points", `the row reads "${rowText(cost!)}"`);
 const sum = rows.filter((r) => r.kind === "part" || r.kind === "adjust").reduce((a, r) => a + (r.points ?? 0), 0);
 check(sum === 80 && rows[rows.length - 1]!.kind === "total" && rows[rows.length - 1]!.points === 80, `the rows add up to the score (${sum})`);
+
+const events: PoolFoulEvent[] = [
+  ...Array.from({ length: 7 }, (_, tick) => ({ x: 0, y: 0, tick, kind: "no-ball" as const })),
+  { x: 0, y: 0, tick: 7, kind: "wrong-first" },
+  { x: 0, y: 0, tick: 8, kind: "their-ball-potted" },
+];
+const reasons = poolFoulReasons(events, 9);
+check(reasons === "no ball hit (7), wrong ball hit first (1), opponent’s ball potted (1)", "foul reasons are grouped by type");
+const detailed = namedFoulLine(lines, 80, 9, reasons);
+const detailedCost = breakdownRows([...lines, detailed!], 80).find((row) => row.name === "Fouls");
+check(detailedCost?.detail === reasons && detailedCost?.points === -90, "the reasons explain the stored deduction");
+check(poolFoulReasons(events, 8) === null, "a log that cannot account for the stored fouls gives no reasons");
 
 // One foul is singular; a level's own cost (5 on Easy) is the stored gap over the count.
 check(namedFoulLine(["A: x → 100 of 140", "B: y → 20 of 20", "Total → 115 of 200"], 115, 1) === "Cost: Fouls: 1 foul → −5", "one foul, Easy's 5");
