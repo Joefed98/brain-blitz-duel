@@ -1,3 +1,4 @@
+import { moonControlProof } from "./moon-control-proof";
 // On f2d73cc27 the --record path captured two unmodified runs per game and
 // level. Exclusive creation prevents replacing the fixture on later stamps.
 import { skylineGameFor, SKYLINE_KIND_GOLD, skylineStdParts } from "../src/lib/arcade/skyline";
@@ -11,7 +12,6 @@ import {
   MODE_CLING,
   MODE_FLIGHT,
   ninjaBodyFor,
-  moonDeal,
   moonGameFor,
   moonCheckpoint,
   NINJA_CHECKPOINT_INTERVAL,
@@ -85,14 +85,7 @@ for (const level of levels) {
     }
     proof(flip, encodeFlipEvents(flip, moves).raw);
     const mg = moonGameFor(7, lv);
-    const events = moonDeal(seed, 7, lv).witness.map(({ t, a }) => ({
-      t,
-      k: 1,
-      a,
-      b: 0,
-      c: 0,
-      d: 0,
-    }));
+    const events = moonControlProof(seed, lv);
     const byTick = new Map(events.map((e) => [e.t, e]));
     let s = mg.init(seed);
     const checkpoints = [];

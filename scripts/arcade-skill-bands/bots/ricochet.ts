@@ -9,6 +9,7 @@
  * timing error, and the odd slip (a stray tap in the air). Flawless (perfect) has no error at all: its plan is the
  * best of the plans it weighs.
  */
+import { moonControlProof } from "../../moon-control-proof";
 import {
   MODE_CLING,
   MODE_FLIGHT,
@@ -145,10 +146,11 @@ const moonBot: SkillBot = ({ game, seed, human, rev }) => {
   // Flawless plays the witness of the stamp's own tower (ricoRev 4's is dealt and proved with the bigger body).
   // (The difficulty levels: the level's own tower, read from the game's state.)
   const lvl = (game.init(seed) as MoonState).lvl ?? null;
+  if (level === "perfect" && rev === 7) return { events: moonControlProof(seed, lvl) };
   if (level === "perfect") return { events: moonDeal(seed, rev ?? MOON_REV, lvl).witness.map((e) => ({ t: e.t, k: NINJA_INPUT_TAP, a: e.a, b: 0, c: 0, d: 0 })) };
   // Human limits (the levels' tuning, scripts/action-levels-bands.ts; off unless the Human carries `limits`): a double
   // jump comes no sooner than MOVE_TICKS (0.15 s) into its leap (the reaction floor is the Human's own, raised there).
-  const limited = Boolean((human as { limits?: boolean }).limits);
+  const limited = Boolean(human.limits);
   const itemTry = ITEM_TRY[level] ?? 0.5;
   const weight = ITEM_WEIGHT[level] ?? 1;
   let leapAt = -1;

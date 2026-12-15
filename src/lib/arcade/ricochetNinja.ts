@@ -1601,7 +1601,6 @@ export let moonHumanFailure = "";
  */
 export function moonWitnessHuman(tower: MoonState["tower"], events: readonly MoonEvent[], rev: number, level: MoonLevel | null = null): boolean {
   moonHumanFailure = "";
-  const b = ninjaBodyFor(rev);
   const sorted = [...events].sort((p, q) => p.t - q.t);
   for (let i = 1; i < sorted.length; i++) {
     if (sorted[i]!.t - sorted[i - 1]!.t < MOON_HUMAN_MOVE_TICKS) {
@@ -1630,7 +1629,13 @@ export function moonWitnessHuman(tower: MoonState["tower"], events: readonly Moo
     xs[s.tick] = s.x;
     ys[s.tick] = s.y >> 8;
   }
-  const end = s.tick;
+  return moonRouteVisible(tower, sorted, rev, xs, ys, s.tick);
+}
+
+/** Same reaction test for the frozen generator trace and offline proofs with live controls.
+ * Coordinates come from the respective replay, decisions are ordered gesture starts. */
+export function moonRouteVisible(tower: MoonState["tower"], sorted: readonly MoonEvent[], rev: number, xs: Int16Array, ys: Int32Array, end: number): boolean {
+  const b = ninjaBodyFor(rev);
   const N2 = MOON_HUMAN_NEAR * MOON_HUMAN_NEAR;
   const inView = (v: number, lo: number, hi: number) => {
     const cam = moonViewCam(ys[v]!);

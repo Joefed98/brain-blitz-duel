@@ -1394,4 +1394,42 @@ export function skylineOverchargeGameFor(level?: string | null): ArcadeGame<Skyl
   return game;
 }
 
-export const SKYLINE_STD_SPEC_V14: StdSpec = { ...SKYLINE_STD_SPEC_V13, rev: 14, parts: SKYLINE_STD_SPEC_V13.parts.map(p => p.key === "gold" ? { ...p, how: "5 for landing a gold block and 5 more for a perfect, full at 2 perfect golds" } : p) };
+// The help lists every difficulty. Group equal thresholds from the same
+// lines used by skylineStdParts. Round once on the accumulated gold units.
+const skylineHelpLevels = [
+  ["Easy", SKYLINE_V12_LEVEL_RULES.easy.lines],
+  ["Normal", SKYLINE_V12_LINES],
+  ["Hard", SKYLINE_V12_LEVEL_RULES.hard.lines],
+  ["Expert", SKYLINE_V12_LEVEL_RULES.expert.lines],
+] as const;
+
+function skylineTargets(key: keyof SkylineV12Lines): string {
+  const groups = new Map<number, string[]>();
+  for (const [name, lines] of skylineHelpLevels) {
+    const target = lines[key];
+    groups.set(target, [...(groups.get(target) ?? []), name]);
+  }
+  return [...groups].map(([n, names]) => {
+    const levels = names.join(", ").replace(/, ([^,]+)$/, " and $1");
+    if (key !== "gold") return `${n} on ${levels}`;
+    const points = Array.from({ length: 2 * n }, (_, i) => stdLine(SKYLINE_V9_GOLD_MAX, i + 1, 2 * n));
+    if (points.every((p, i) => p === points[0]! * (i + 1))) {
+      return `${levels} give ${points[0]} points for a trim or ${points[1]} for a perfect`;
+    }
+    return `${levels} awards ${points[0]} points for the first trim or ${points[1]} for a first perfect. Count 1 unit per trim and 2 per perfect. The totals for 1 to ${2 * n} units are ${points.join(", ")}`;
+  }).join(key === "gold" ? ". " : ", ");
+}
+
+export const SKYLINE_STD_SPEC_V14: StdSpec = {
+  ...SKYLINE_STD_SPEC_V13,
+  rev: 14,
+  parts: SKYLINE_STD_SPEC_V13.parts.map((p) => {
+    switch (p.key) {
+      case "core": return { ...p, how: `floors count twice in Overcharge. Full points at ${skylineTargets("floors")}` };
+      case "perfects": return { ...p, how: `full points at ${skylineTargets("perfects")}` };
+      case "streak": return { ...p, how: `your longest perfect streak earns full points at ${skylineTargets("streak")}` };
+      case "gold": return { ...p, how: skylineTargets("gold") };
+      default: return p;
+    }
+  }),
+};
