@@ -1842,7 +1842,8 @@ export const checkWordFn = createServerFn({ method: "POST" })
       const priv = (await privatePuzzles(client, room.id))[data.roundNumber - 1];
       const puzzle = mergePuzzle(pub, priv);
       if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
-      const { checkWordSearchPath, wsRowsOf } = await import("./wordSearch");
+      const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
+      if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
       const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
       return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
     }

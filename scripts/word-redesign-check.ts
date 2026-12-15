@@ -72,7 +72,7 @@ for (const type of REDESIGN_TYPES)
         ok(g.score >= 0 && g.score <= 200, `${tag}: a grade inside 0–200 (${g.score})`);
       }
       if (type === "strikeout") {
-        ok(p.strikeoutRev === STRIKEOUT_REV_FIRST, `${tag}: strikeoutRev ${STRIKEOUT_REV_FIRST}`);
+        ok(p.strikeoutRev === (level === "easy" ? 9 : STRIKEOUT_REV_FIRST), `${tag}: strikeoutRev ${level === "easy" ? 9 : STRIKEOUT_REV_FIRST}`);
         (p.words as string[]).forEach((w, i) => {
           const pattern = (p.givens as string[])[i] ?? "";
           ok([...w].every((ch, j) => ch !== w[0] || pattern[j] === ch), `${tag}: word ${i + 1} shows every copy of its first letter`);
@@ -162,7 +162,7 @@ for (const level of REDESIGN_LEVELS)
       const old = pinnedDeal("strikeout", level, seed);
       const words = p.words as string[];
       const givens = p.givens as string[];
-      ok(p.strikeoutRev === STRIKEOUT_REV_FIRST && stable(words) === stable(old.words), `strikeout ${tag}: rev ${STRIKEOUT_REV_FIRST}, rev 7's words`);
+      ok(p.strikeoutRev === (level === "easy" ? 9 : STRIKEOUT_REV_FIRST) && stable(words) === stable(old.words), `strikeout ${tag}: rev ${level === "easy" ? 9 : STRIKEOUT_REV_FIRST}, rev 7's words`);
       ok(words.every((w, i) => givens[i] === withFirstLetter(w, (old.givens as string[])[i]!)), `strikeout ${tag}: rev 7's pattern with every copy of the first letter shown`);
       const settings = level === "normal" ? null : STRIKEOUT_LEVEL_SETTINGS[level as "easy" | "hard" | "expert"];
       const extraFor = settings ? strikeoutLevelExtra(settings) : null;

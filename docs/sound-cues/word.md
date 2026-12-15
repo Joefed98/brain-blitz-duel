@@ -100,7 +100,7 @@ fired here.
 | `letterwheel.grow` | Roundabout | The docked wheel grows under the thumb (the Word redesign, 14 Dec 2026; stand-in `blockparty.pickup` until Joe's recording). | 0.2 s |
 | `wordsmith.recharge` | Nucleus | The first every-tile word recharges every outer letter to 3 (the Word redesign's Charge, wordsmithRev 7; stand-in `shared.celebrate.logoCharge` until Joe's recording). | 1.5 s |
 | `wordsmith.dark` | Nucleus | A letter's last charge is spent and its disc goes dark (wordsmithRev 7; stand-in `burst.fizzle`). | 0.1 s |
-| `wordsmith.empty` | Nucleus | A tap on a dark disc: it shakes, out of charge (wordsmithRev 7; stand-in `arc_fair_thud`). | 0.2 s |
+| `wordsmith.empty` | Nucleus | A submitted word fails the charge check (wordsmithRev 7; stand-in `arc_fair_thud`). | 0.2 s |
 | `wordhunt.light` | Forage | A word lights tiles for the first time (the Word redesign, wordHuntRev 6; stand-in `sfx_spark_chime`). | 0.25 s |
 | `wordhunt.boardlit` | Forage | The last dark tile lights: the board's bonus, a gold sweep (wordHuntRev 6; stand-in `moment.finish.word-a`). | 1 s |
 | `wordsearch.lineon` | Lookout | Every listed word found: the unused letters light up in reading order and the line shows (the Word redesign, wordSearchRev 7; stand-in `shared.celebrate.logoCharge`). | 1.5 s |

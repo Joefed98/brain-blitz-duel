@@ -185,7 +185,7 @@ export function Wheel({
   const end = (e?: { clientX: number; clientY: number; type?: string }) => {
     if (!down.current) return;
     down.current = false;
-    if (dragging.current && (e?.type === "pointercancel" || (e && outside(e.clientX, e.clientY)))) onCancel?.();
+    if (e?.type === "pointercancel" || (dragging.current && e && outside(e.clientX, e.clientY))) onCancel?.();
     else if (dragging.current) onRelease?.();
     else if (startIndex.current !== null) onTap?.(startIndex.current);
     live.current = [];
@@ -339,6 +339,10 @@ export function letterWheelVerdictSound(
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }: PuzzleStageProps) {
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
+  useEffect(() => {
+    lockedNow.current = locked;
+    return () => { lockedNow.current = true; };
+  }, [locked]);
   const data: LetterWheelPuzzleData | null = puzzle.type === "letterwheel" ? puzzle : null;
   const key = stateKey ?? "letterwheel";
   const [filled, setFilled] = useStageState<(string | undefined)[]>(key, "lwFilled", () => []);
@@ -440,11 +444,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // small puck in the controls row while you read; touch it and it grows under your thumb to trace, then docks again.
   // The wheel hit-tests in its own drawn box, so every letter is where its disc is drawn at any size. Display only.
   const [grown, setGrown] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [wheelPx, setWheelPx] = useState(LW_WHEEL_MAX);
   useBeforePaint(() => {
     const node = stageRef.current;
     if (!node) return;
-    const measure = () => setWheelPx(Math.max(LW_PUCK_ROW + 40, Math.min(LW_WHEEL_MAX, node.clientWidth - 32, node.clientHeight * 0.55)));
+    const measure = () => {
+      setCompact(node.clientHeight < 540);
+      setWheelPx(Math.max(LW_PUCK_ROW + 40, Math.min(LW_WHEEL_MAX, node.clientWidth - 32, node.clientHeight * 0.55)));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(node);
@@ -472,8 +480,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         }
       : null,
   );
-  // The final round's larger docked wheel (160 px; today's puck 112).
-  const puck = figureShown ? LW_PUCK_ROW : LW_PUCK;
+  // Keep the smaller dock on short phones so the crossword retains its height.
+  const puck = figureShown && !compact ? LW_PUCK_ROW : LW_PUCK;
   // The finish on the board: a win lights every word gold one by one; at the buzzer the words not found are marked in
   // the loss colour, word by word (their letters show on the reveal).
   const latestFilled = useRef(filled);
@@ -502,6 +510,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   const clear = () => setPath([]);
 
   const release = () => {
+    if (submitted.current || lockedNow.current) return;
     const word = path.map((i) => wheel[i]).join("");
     setPath([]);
     if (word.length >= 3 && checkWord && usesLog && log.length < LW_MAX_TRACES) setLog((l) => [...l, word]);
@@ -513,6 +522,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       return;
     }
     void checkWord(word, words).then((v) => {
+      if (submitted.current || lockedNow.current) return;
       // Game review fix (15 Nov 2026): the checks are silent in FeedbackStage (silentWordChecks); each trace plays its
       // one sound here (letterWheelVerdictSound): a bonus word is a positive sound, never `wrong`.
       const sound = letterWheelVerdictSound(v, usesJar, bonus.includes(v.word.toUpperCase()));
@@ -617,7 +627,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       </div>
       {/* While the wheel is grown, a soft shade over the lower crossword (display only). */}
       <div aria-hidden="true" data-lw-shade={grown ? "" : undefined} className="lw-shade pointer-events-none absolute inset-x-0 bottom-0" />
-      <div data-arena-part="letterwheel-word" className="relative flex h-8 w-full shrink-0 items-center justify-center px-2 font-mono text-lg font-bold tracking-widest text-primary" aria-live="polite">
+      <div data-game-controls="status" data-arena-part="letterwheel-word" className="relative flex h-8 w-full shrink-0 items-center justify-center px-2 font-mono text-lg font-bold tracking-widest text-primary" aria-live="polite">
         <span data-lw-count="" className="absolute inset-y-0 left-2 flex items-center gap-1">
           <span data-figure-twin="">
             <HudPills testId="letterwheel" items={[{ id: "words", label: "Words", value: `${filledCount} / ${slotCount}`, tone: "gold" }]} />

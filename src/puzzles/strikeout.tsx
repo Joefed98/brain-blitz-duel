@@ -4,7 +4,7 @@ import { Delete } from "lucide-react";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useStageState } from "@/lib/duel/stageState";
 import { usesStandard } from "@/lib/duel/standard/stamps";
-import { STD_STRIKEOUT, strikeoutEarlySolvePoints } from "@/lib/duel/standard/word";
+import { strikeoutEarlyThreshold, strikeoutEarlySolvePoints } from "@/lib/duel/standard/word";
 import { SO2_VOWELS, SO2_WORDS, SO_LEN, SO_MAX_STRIKES, SO_ROWS, SO4_RULES, STRIKEOUT_REV2, STRIKEOUT_REV5, decodeStrikeout, decodeStrikeout2, encodeStrikeout, encodeStrikeout2, replayStrikeout, replayStrikeout2, so2GivenLetters, so2Rules, strikeoutRevOf, type So2Action, type SoAction, type SoView, so2RulesFor } from "@/lib/duel/strikeout";
 import { STRIKEOUT_TIME_MS, type StrikeoutPuzzleData } from "@/lib/duel/types";
 import { completeFx, fx } from "@/lib/fx";
@@ -158,6 +158,7 @@ function StageRev1({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateK
   };
 
   const sync = useMoveSync(checkMoves, "strikeout", (next, sentMoves) => {
+    if (locked || submitted.current) return;
     const before = view;
     if (next.last === "notword") {
       // No effect on the board: take the refused attempt back out of the list.
@@ -492,6 +493,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
   };
 
   const sync = useMoveSync(checkMoves, "strikeout", (next, sentMoves) => {
+    if (locked || submitted.current) return;
     const before = view;
     setView(next);
     if ((next.word ?? 0) !== (before?.word ?? 0)) {
@@ -525,7 +527,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
         const w = before?.word ?? 0;
         const hidden = [...(before?.rows[w] ?? words[w] ?? "")].filter((ch) => ch === "_").length;
         if (hidden > 0) {
-          const counts = !standard || hidden >= STD_STRIKEOUT.earlyHidden;
+          const counts = !standard || hidden >= strikeoutEarlyThreshold(data, w);
           setEarly((list) => {
             const out = [...list];
             while (out.length < w) out.push(0);
@@ -533,8 +535,8 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
             return out;
           });
           if (counts) popEarly(earlyRef.current);
-          // Stage 2: an early solve with 3+ letters still hidden is a combo (they all flip at once).
-          if (hidden >= 3) wordFx("combo", earlyRef.current, "strikeout.combo", { count: hidden });
+          // Stage 2: an early solve at the stamped threshold is a combo (they all flip at once).
+          if (hidden >= strikeoutEarlyThreshold(data, w)) wordFx("combo", earlyRef.current, "strikeout.combo", { count: hidden });
         }
       }
       setAccepted((a) => ({ word: solvedWord, points: 30, serial: (a?.serial ?? 0) + 1 }));
@@ -739,7 +741,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
         <WordDots solved={solvedCount} current={view?.word ?? 0} />
         {rev >= STRIKEOUT_REV5 ? (
           standard ? (
-            <EarlyPill hidden={strikeoutEarlySolvePoints(early)} pillRef={earlyRef} points />
+            <EarlyPill hidden={strikeoutEarlySolvePoints(early, data)} pillRef={earlyRef} points />
           ) : (
             <EarlyPill hidden={early.reduce((a, b) => a + (b ?? 0), 0)} pillRef={earlyRef} />
           )
@@ -809,7 +811,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
         </div>
         )}
       </div>
-      <div className="relative flex h-8 w-full shrink-0 items-center justify-center px-2 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground" aria-live="polite">
+      <div data-game-controls="status" className="relative flex h-8 w-full shrink-0 items-center justify-center px-2 text-center font-mono text-xs uppercase tracking-widest text-muted-foreground" aria-live="polite">
         {note ? (
           <span className="text-destructive">{note}</span>
         ) : isSolving ? (

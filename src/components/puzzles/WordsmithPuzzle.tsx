@@ -85,6 +85,12 @@ export function WordsmithPuzzle({
   const wordBoxRef = useRef<HTMLDivElement | null>(null);
   const selectedRef = useRef<number[]>([]);
   const submitted = useRef(false);
+  const closed = useRef(locked);
+  closed.current = locked || submitted.current;
+  useEffect(() => {
+    closed.current = locked || submitted.current;
+    return () => { closed.current = true; };
+  }, [locked]);
   const foundRef = useRef<Found[]>([]);
   foundRef.current = found;
   const counterRef = useRef<HTMLSpanElement | null>(null);
@@ -109,7 +115,7 @@ export function WordsmithPuzzle({
 
   const lockIn = useCallback(() => {
     if (submitted.current) return;
-    submitted.current = true;
+    closed.current = submitted.current = true;
     setRunEnded(true);
     // wordsmithRev 7: the words in the order played, as the server replays the charges.
     onSubmit((chargeOn ? [...foundRef.current].reverse() : foundRef.current).map((entry) => entry.word).join(","));
@@ -149,17 +155,16 @@ export function WordsmithPuzzle({
   // Joe's rule (5 Dec 2026): a 120+ run keeps its own spin and the beat, untouched; the wall fills the other runs.
   const wall = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordsmith", WORDSMITH_WALL_MS);
 
-  // The round always runs the full clock; the found words go in just before
-  // the clock stops so nothing is lost to the timeout.
+  // The stage and the draft fallback use the same deadline.
   useEffect(() => {
     if (locked) return;
     // Levels (the Word overhaul, stage 3): a level's own clock rides on the puzzle; Normal's is WORDSMITH_TIME_MS.
     const remaining = phaseStartedAt + (puzzle.timeLimitMs ?? WORDSMITH_TIME_MS) - now;
-    if (remaining <= 600) lockIn();
+    if (remaining <= 0) lockIn();
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
   const trySubmit = async (indices = selectedRef.current) => {
-    if (locked || busy) return;
+    if (closed.current || busy) return;
     const candidate = indices.map((index) => letters[index] ?? "").join("").trim().toUpperCase();
     if (candidate.length < wordsmithMinLength(puzzle)) {
       setMessage(`${wordsmithMinLength(puzzle)} letters or more`);
@@ -170,8 +175,13 @@ export function WordsmithPuzzle({
     if (!checkWord) return;
     setBusy(true);
     const before = charge;
-    const verdict = await checkWord(candidate, playedRef.current);
+    const verdict = await checkWord(candidate, playedRef.current).catch(() => null);
+    if (closed.current) return;
     setBusy(false);
+    if (!verdict) {
+      setMessage("Try again");
+      return;
+    }
     if (verdict.valid) {
       setFound((current) => [{ word: verdict.word, points: verdict.points, ...(verdict.bonus ? { bonus: true } : {}) }, ...current]);
       selectedRef.current = [];
@@ -216,18 +226,14 @@ export function WordsmithPuzzle({
     } else {
       setMessage(verdict.reason ?? "Not a word");
       setShake((n) => n + 1);
-      wordFx("wrong", null, "wordsmith.invalid");
+      if (verdict.reason === "Out of charge") wordFx("wrong", null, "wordsmith.empty");
+      else wordFx("wrong", null, "wordsmith.invalid");
     }
   };
 
   const tapTile = (index: number) => {
-    if (locked || busy) return;
-    // Charge: a dark disc can't be used; a tap on one shakes it (the mistake shake, none under reduced motion).
-    if (charge && index !== WORDSMITH_CENTRE_INDEX && (charge.charges[index] ?? 0) <= 0 && !selectedRef.current.includes(index)) {
-      wordFx("wrong", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"] .wordsmith-ring-letter`), "wordsmith.empty");
-      setMessage("That letter is out of charge");
-      return;
-    }
+    if (closed.current || busy) return;
+    // A dark disc can still complete a free every-tile word. The live check enforces ordinary spending.
     setMessage(null);
     const adding = !selectedRef.current.includes(index);
     selectedRef.current = toggleWordsmithTile(selectedRef.current, index);
@@ -236,13 +242,17 @@ export function WordsmithPuzzle({
     if (adding) wordFx("tap", ringRef.current?.querySelector(`[data-wordsmith-tile="${index}"] .wordsmith-ring-letter`), "wordsmith.letter");
   };
 
-  // Desktop keys: typing a letter taps the first unused tile with it, Backspace taps the last tile again
+  // Desktop keys: typing a letter prefers the fullest unused matching tile, Backspace taps the last tile again
   // (taking it off), Esc clears, Enter enters the word.
   useGameKeys((kind, key, event) => {
     if (/^[a-z]$/.test(key)) {
-      if (kind === "down" && !locked && !busy) {
+      if (kind === "down" && !closed.current && !busy) {
         const letter = key.toUpperCase();
-        const index = letters.findIndex((l, i) => (l ?? "").toUpperCase() === letter && !selectedRef.current.includes(i));
+        // Match nucleusTilesFor: centre first, then fullest, with stable index ties.
+        const available = (i: number) => !charge ? 0 : i === WORDSMITH_CENTRE_INDEX ? Infinity : charge.charges[i] ?? 0;
+        const index = letters.map((_, i) => i)
+          .filter((i) => letters[i]?.toUpperCase() === letter && !selectedRef.current.includes(i))
+          .sort((a, b) => available(b) - available(a))[0] ?? -1;
         if (index >= 0) tapTile(index);
       }
       return true;
@@ -253,7 +263,7 @@ export function WordsmithPuzzle({
       return true;
     }
     if (key === "Escape") {
-      if (kind === "down" && !locked && !busy) {
+      if (kind === "down" && !closed.current && !busy) {
         selectedRef.current = [];
         setSelectedTiles([]);
         setMessage(null);
@@ -378,7 +388,7 @@ export function WordsmithPuzzle({
         ) : null}
         <div className="word-confirmation-board-space word-board-centre">
           <div ref={ringRef} className="word-confirmation-board">
-            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || busy} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
+            <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || runEnded || busy} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
           </div>
           {wall ? (
             <FinishWordWall
@@ -402,7 +412,7 @@ export function WordsmithPuzzle({
       )}
 
       <div data-game-controls="actions" className={`${column ? "" : "mt-auto "}grid shrink-0 grid-cols-[44px_1fr_1fr] gap-2`}>
-        <Button type="button" variant="outline" data-wa-btn="navy" className="h-11 w-11 p-0" aria-label="Shuffle letters" title="Shuffle letters" disabled={locked || busy} onClick={() => {
+        <Button type="button" variant="outline" data-wa-btn="navy" className="h-11 w-11 p-0" aria-label="Shuffle letters" title="Shuffle letters" disabled={locked || runEnded || busy} onClick={() => {
           setOrder(current => shuffleLetterOrder(current, WORDSMITH_CENTRE_INDEX));
           wordFx("slide", null, "wordsmith.shuffle");
         }}><Shuffle className="h-5 w-5" /></Button>
@@ -410,8 +420,8 @@ export function WordsmithPuzzle({
           selectedRef.current = [];
           setSelectedTiles([]);
           setMessage(null);
-        }} disabled={locked || busy || word.length === 0} data-wa-btn="navy" className="h-11" >Clear</Button>
-        <Button type="button" onClick={() => void trySubmit()} disabled={locked || busy || word.length === 0}
+        }} disabled={locked || runEnded || busy || word.length === 0} data-wa-btn="navy" className="h-11" >Clear</Button>
+        <Button type="button" onClick={() => void trySubmit()} disabled={locked || runEnded || busy || word.length === 0}
           data-wa-btn="gold" className="h-11">Enter</Button>
       </div>
     </div>

@@ -113,7 +113,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   kakuro: ["solution"],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
-  wordsearch: ["placements", "bonus"],
+  wordsearch: ["placements", "bonus", "line"],
   letterwheel: ["words", "bonus"],
   // The hidden words, the letter code and the solved board; live checks replay moves server-side.
   strikeout: ["words"],

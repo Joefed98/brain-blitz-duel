@@ -5,7 +5,7 @@ import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { devDiagnosticsOn } from "@/lib/arcade/diagnostics";
 import { useStageState } from "@/lib/duel/stageState";
 import { WORDSEARCH_TIME_MS, type WordSearchPlacement, type WordSearchPuzzleData } from "@/lib/duel/types";
-import { wsChipSlots, wsDecode, wsEncode, wsGrade, wsHasBonus, wsRowsOf, wsSnapLine, wsSplitBonus, WS_SIZE, WS_WORDS } from "@/lib/duel/wordSearch";
+import { LOOKOUT_HINT, wsChipSlots, wsDecode, wsEncode, wsGrade, wsHasBonus, wsRowsOf, wsSnapLine, wsSplitBonus, WS_SIZE, WS_WORDS } from "@/lib/duel/wordSearch";
 import { fx } from "@/lib/fx";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
@@ -169,6 +169,10 @@ export function wordSearchVerdictSound(verdict: { valid: boolean; reason?: strin
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }: PuzzleStageProps) {
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
+  useEffect(() => {
+    lockedNow.current = locked;
+    return () => { lockedNow.current = true; };
+  }, [locked]);
   const data: WordSearchPuzzleData | null = puzzle.type === "wordsearch" ? puzzle : null;
   const key = stateKey ?? "wordsearch";
   const [selections, setSelections] = useStageState<number[][]>(key, "wsSelections", () => []);
@@ -234,10 +238,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       start.current = null;
       current.current = [];
       setLine([]);
-      if (path.length < 2 || !checkWord) return;
+      if (submitted.current || lockedNow.current || path.length < 2 || !checkWord) return;
       setSelections((s) => [...s, path]);
       const already = [...found.map((f) => f.word), ...(bonus ? [bonus.word] : [])];
       void checkWord("", already, path).then((verdict) => {
+        if (submitted.current || lockedNow.current) return;
         // Game review fix (15 Nov 2026): the checks are silent in FeedbackStage (silentWordChecks), so each drag plays
         // exactly one sound here: one `correct` for a word or the bonus (was two for the bonus), one `wrong` for a
         // drag that is not a word, and nothing for re-dragging a word already found (was `wrong`).
@@ -307,14 +312,31 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   });
 
   // The Word redesign (wordSearchRev 7): once every listed word is found, the squares no word used spell the line.
-  const lineRule = !!data && (data.wordSearchRev ?? 0) >= LOOKOUT_REV_LINE && !!data.line;
-  const lineOn = lineRule && allFound;
+  const [hint, setHint] = useStageState<WordSearchPuzzleData["line"]>(key, "wsHint", () => data?.line);
+  const needsHint = (data?.wordSearchRev ?? 0) >= LOOKOUT_REV_LINE && allFound && !bonus && !hint && !done;
+  const proof = wsEncode(found.map((f) => f.cells));
+  const check = useRef(checkWord);
+  check.current = checkWord;
+  useEffect(() => {
+    if (!needsHint || !check.current) return;
+    let cancelled = false;
+    let retry: number | undefined;
+    const request = async (attempt: number) => {
+      const result = await check.current?.(LOOKOUT_HINT, proof.split(",")).catch(() => null);
+      if (cancelled || submitted.current || lockedNow.current) return;
+      if (result?.valid && result.line) setHint(result.line);
+      else if (attempt < 2) retry = window.setTimeout(() => void request(attempt + 1), 800);
+    };
+    void request(0);
+    return () => { cancelled = true; window.clearTimeout(retry); };
+  }, [needsHint, proof, setHint]);
+  const lineOn = !!hint && allFound;
   const cellsOfLine = lineOn && data ? lookoutLineCells(size * rows, found.map((f) => f.cells)) : [];
-  const lineWords = lineOn && data?.line ? lookoutLineWords(data.grid, cellsOfLine, data.line.lengths) : [];
+  const lineWords = lineOn && data && hint ? lookoutLineWords(data.grid, cellsOfLine, hint.lengths) : [];
   const bonusCellsOfLine = (() => {
-    if (!lineOn || !data?.line) return [] as number[];
-    const at = data.line.lengths.slice(0, data.line.bonusAt).reduce((a, b) => a + b, 0);
-    return cellsOfLine.slice(at, at + (data.line.lengths[data.line.bonusAt] ?? 0));
+    if (!lineOn || !hint) return [] as number[];
+    const at = hint.lengths.slice(0, hint.bonusAt).reduce((a, b) => a + b, 0);
+    return cellsOfLine.slice(at, at + (hint.lengths[hint.bonusAt] ?? 0));
   })();
   // The line lights square by square in reading order (no movement under reduced motion), with its own cue.
   const litOnce = useRef(false);
@@ -345,7 +367,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // Stored rounds before rev 1 carry no lengths and keep their blank chips.
   const slots = wsChipSlots(data.wordLengths, found.map((f) => f.word));
   return (
-    <div ref={stageRef} data-polish="wordsearch" data-stage-column="2" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
+    <div ref={stageRef} onPointerCancelCapture={() => {
+      // GridPointer also releases on cancellation. Discard the interrupted line before that callback.
+      start.current = null;
+      current.current = [];
+      setLine([]);
+    }} data-polish="wordsearch" data-stage-column="2" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
       <div data-ws-title="" className="flex shrink-0 flex-col items-center">
         <p className="font-display text-2xl font-bold leading-tight text-foreground">{data.category}</p>
         {inFrame ? null : (
@@ -364,7 +391,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         // The line the unused squares spell, word by word, the bonus word gold (it still scores only once traced).
         <p data-ws-line-text="" className="lookout-line shrink-0 text-center">
           {lineWords.map((w, i) => (
-            <span key={i} data-ws-line-word={i === data.line?.bonusAt ? "bonus" : "word"}>{w}</span>
+            <span key={i} data-ws-line-word={i === hint?.bonusAt ? "bonus" : "word"}>{w}</span>
           ))}
         </p>
       ) : null}

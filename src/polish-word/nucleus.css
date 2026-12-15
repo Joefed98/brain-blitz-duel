@@ -49,8 +49,8 @@
   transition: background-color var(--jz-fast) ease;
 }
 [data-word-polish="wordsmith"] .wordsmith-ring-pips i[data-on] { background: var(--jz-gold); }
-[data-word-polish="wordsmith"] [data-ws-dark] { filter: grayscale(1) brightness(0.42); }
-[data-word-polish="wordsmith"] [data-ws-dark] .wordsmith-ring-letter { opacity: 0.7; }
+[data-word-polish="wordsmith"] [data-ws-dark][data-wa="disc"][data-wa-tone="dim"][aria-pressed="false"] { filter: grayscale(1) brightness(0.54) !important; }
+[data-word-polish="wordsmith"] [data-ws-dark] .wordsmith-ring-letter { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
   [data-word-polish="wordsmith"] .wordsmith-ring-pips i { transition: none; }
 }

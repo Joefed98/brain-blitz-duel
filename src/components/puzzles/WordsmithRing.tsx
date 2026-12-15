@@ -36,7 +36,7 @@ export function WordsmithRing({ letters, selected = [], disabled = true, onTap, 
       return [pips, <Button key={index} type="button" variant="ghost" disabled={disabled}
         data-wordsmith-tile={index} aria-pressed={used}
         data-wa="disc" data-wa-tone={centre ? "sapphire" : used ? "gold" : dark ? "dim" : "black"}
-        data-ws-dark={dark ? "" : undefined}
+        data-ws-dark={dark && !used ? "" : undefined}
         data-wa-ring={centre && used ? "" : undefined}
         aria-label={centre ? `Centre letter ${letter}` : `Letter ${letter}, tile ${index + 1}${left !== null ? `, ${left} ${left === 1 ? "charge" : "charges"} left` : ""}`}
         onClick={() => onTap?.(index)}

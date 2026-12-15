@@ -129,8 +129,8 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   useBeforePaint(() => {
     const space = boardSpace.current;
     if (!space) return;
-    // The Word overhaul: the size the space allows (a 44 px floor clipped the board on short screens), at least 30 px.
-    const measure = () => setCellSize(Math.max(30, Math.floor(Math.min(
+    // The Word overhaul: the size the space allows (a 44 px floor clipped the board on short screens), allow nine rows on short screens.
+    const measure = () => setCellSize(Math.max(22, Math.floor(Math.min(
       (space.clientWidth - 12 - GAP * (tileGridSize(data) - 1)) / tileGridSize(data),
       (space.clientHeight - 12 - GAP * (tileGridSize(data) - 1)) / tileGridSize(data),
     ))));
@@ -158,6 +158,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   if (openingWords.current === null) openingWords.current = new Set(runs.map((run) => run.word));
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
+  useEffect(() => {
+    lockedNow.current = locked;
+    return () => { lockedNow.current = true; };
+  }, [locked]);
 
   // Live word feedback: each new run of three or more is checked on the server once.
   const pending = useRef(new Set<string>());
@@ -169,6 +173,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       pending.current.add(word);
       const verdict = await checkWord(word, []).catch(() => ({ valid: false }));
       pending.current.delete(word);
+      if (lockedNow.current || submitted.current) return false;
       setVerdicts((v) => ({ ...v, [word]: verdict.valid }));
       if (verdict.valid && !data?.lightsOnDone) setAccepted(previous => ({ word, points: "points" in verdict && typeof verdict.points === "number" ? verdict.points : 0, serial: (previous?.serial ?? 0) + 1 }));
       // A word the player built: the shared "correct" and its small burst, like the other word games.
@@ -201,7 +206,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + TG_TIME_MS - 400) return;
+    if (now < phaseStartedAt + (data.timeLimitMs ?? TG_TIME_MS)) return;
     submitted.current = true;
     onSubmit(encoded);
   }, [now, phaseStartedAt, locked, data, encoded, onSubmit]);
@@ -285,7 +290,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   });
 
   if (!data) return null;
-  const frozen = locked || submitted.current;
+  const frozen = locked || submitted.current || checking;
   const inTray = tray.map((_, i) => i).filter((i) => !placed.includes(i));
   /** Done needs every tray tile on the board; a shorter grid stays a draft, sent at the time-out. */
   const allPlaced = placedCount(cells) === tileGridTiles(data);
@@ -350,7 +355,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     window.addEventListener("pointercancel", up);
   };
   const dropAt = (tile: number, hit: Element | null) => {
-    if (frozen) return;
+    if (frozen || lockedNow.current || submitted.current) return;
     const cellEl = hit?.closest?.("[data-tg-cell]");
     if (cellEl) {
       const at = Number(cellEl.getAttribute("data-tg-cell"));
@@ -365,7 +370,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     if (frozen || checking || placedCount(cells) !== tileGridTiles(data)) return;
     setChecking(true);
     const results = await Promise.all(runs.map(async (run) => (run.word.length >= 3 ? verify(run.word) : false)));
+    if (lockedNow.current || submitted.current) return;
     setChecking(false);
+    if (placedRef.current !== placed) return;
     const bad = new Set<number>();
     runs.forEach((run, i) => {
       if (!results[i]) run.cells.forEach((c) => bad.add(c));
@@ -386,9 +393,6 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   return (
     <div data-polish="tilegrid" data-word-polish="tilegrid" data-tg-row={figureShown ? "" : undefined} data-stage-column="1" className="flex min-h-0 flex-1 flex-col items-center gap-1">
-      <div className="word-moment-float top-0">
-        <FoundWordMoment value={accepted} />
-      </div>
       <div ref={boardSpace} data-game-arena="board" data-word-first="" className="relative flex min-h-0 w-full flex-1 items-center justify-center overflow-hidden">
       <div
         data-tg-finished={finished ? "" : undefined}
@@ -430,7 +434,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       </div>
       </div>
       <div onClick={(event) => {
-        if (selected === null || event.target !== event.currentTarget || placed.indexOf(selected) < 0) return;
+        if (frozen || selected === null || event.target !== event.currentTarget || placed.indexOf(selected) < 0) return;
         returnToTray(selected);
       }} data-game-controls="tray" data-word-controls-first="" data-oak-tray="" data-tg-folded={finished && inTray.length === 0 ? "" : undefined} className="interlock-tray grid w-full shrink-0 grid-cols-8 justify-items-center" style={bigTray ? { height: trayRows * TRAY_TILE_BIG + (trayRows - 1) * TRAY_ROW_GAP + OAK_PAD_Y, gridAutoRows: TRAY_TILE_BIG } : undefined}>
         {inTray.map((tile) => (
@@ -454,6 +458,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         ))}
       </div>
       <div data-game-controls="actions" className="flex w-full shrink-0 items-center gap-2">
+        <div className="word-moment-float top-0">
+          <FoundWordMoment value={accepted} />
+        </div>
         {/* Batch W live summary (display only): tiles placed and tiles in words, from what the board shows. */}
         {/* The Word overhaul: separate pills that fit at 375 px (the one line was cut off at 390 px). */}
         <div data-tg-hint="" data-live-summary="tilegrid" className="min-w-0 flex-1">

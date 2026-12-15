@@ -5,6 +5,7 @@
  * - Strikeout `strikeoutRev 8` (STRIKEOUT_REV_FIRST): every word shows its first letter (every copy of it in the word)
  *   on top of the starting letters its level gives, so the player sees the whole job from the start. The rules, the
  *   strikes and the scoring are rev 7's; a given vowel's key is simply used, as any starting letter's.
+ *   Easy rev 9 keeps the same boards. A row that starts with fewer than three blanks earns the early bonus with all of them hidden.
  *
  * - Nucleus `wordsmithRev 7` (WORDSMITH_REV_CHARGE), Charge: every outer letter holds 3 charges and each word spends one
  *   from every outer letter it uses (a repeated letter's discs are separate; a word takes from the fuller first); the
@@ -22,7 +23,7 @@
  * - Lookout `wordSearchRev 7` (LOOKOUT_REV_LINE): every square no listed word uses is part of a line that reads in
  *   reading order, with the bonus word written across inside it (lookoutLine.server.ts); once every listed word is found
  *   the phone lights those squares and shows the line, the bonus word gold. The line's word lengths and the bonus's
- *   place in it ride on the puzzle (`line`). Expert shows no letter-count chips (no `wordLengths`). Scoring is rev 6's.
+ *   place in it stay private until the listed paths are verified. Expert shows no letter-count chips (no `wordLengths`). Scoring is rev 6's.
  *
  * New deals get these stamps only on top of the stamp dealt before (so a check pinning an earlier world keeps what it
  * pinned). Checks written for the stamps before pin them with `pinPreWordRedesign(true)` (deal pin `preWordRedesign`).
@@ -32,6 +33,7 @@ import { dealPinned, setDealPin } from "./dealEra";
 import type { PuzzleData, PuzzleType } from "./types";
 
 export const STRIKEOUT_REV_FIRST = 8;
+export const STRIKEOUT_REV_EASY = 9;
 export const WORDSMITH_REV_CHARGE = 7;
 export const WORDHUNT_REV_LIT = 6;
 export const LOOKOUT_REV_LINE = 7;

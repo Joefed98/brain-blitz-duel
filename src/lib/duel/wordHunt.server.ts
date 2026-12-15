@@ -439,6 +439,7 @@ export function gradeWordHunt(
         misses,
         missCutPct,
         value,
+        paths: accepted.map((entry) => entry.path),
         lit: lit.size,
         tiles: puzzle.grid.length,
         allLit,

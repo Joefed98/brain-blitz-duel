@@ -24,6 +24,7 @@ import { dealPatternNov15 } from "./patternNov15";
 import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
+import { STRIKEOUT_REV_FIRST, STRIKEOUT_REV_EASY } from "./wordRedesign";
 import { dealWordRedesign } from "./wordRedesign.server";
 import { dealAttentionOverhaul } from "./attentionOverhaul";
 import { dealSpeedOverhaul } from "./speedOverhaul";
@@ -275,6 +276,10 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
   // The layers move stamps up on today's score revision only.
   if (puzzleScoreRevOf(stamped) !== PUZZLE_SCORE_REV_DEALT) return stamped;
   const layered = DEAL_LAYERS.reduce((puzzle, layer) => layer.deal(puzzle), stamped);
+  // Only new Easy deals change. Earlier eras and all the rev 8 letters stay intact.
+  if (layered.type === "strikeout" && layered.strikeoutRev === STRIKEOUT_REV_FIRST && context.level === "easy") {
+    return { ...layered, strikeoutRev: STRIKEOUT_REV_EASY };
+  }
   // Brimful's level boards (measureLevels.server.ts): measureRev 5 and the level's move limits, after today's layers.
   const measured = type === "measure" ? stampMeasureLevel(layered, context.level) : layered;
   // The Attention games' levels (stage 3 of the overhaul) re-deal their board on the level's levers, after every layer;

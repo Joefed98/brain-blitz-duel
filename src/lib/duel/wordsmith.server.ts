@@ -207,10 +207,11 @@ export function gradeWordsmith(
   // wordsmithRev 2: 150 only with a word that uses every tile.
   const allLetters = accepted.some((entry) => entry.word.length >= puzzle.letters.length);
 
+  const score = scoreWordsmith(points, puzzle.wordsmithRev, allLetters, wordsmithFullAt(puzzle));
   return {
     answer: accepted.map((entry) => entry.word).join(","),
-    isCorrect: points >= par,
-    score: scoreWordsmith(points, puzzle.wordsmithRev, allLetters, wordsmithFullAt(puzzle)),
+    isCorrect: points >= par || (charge && score === 200),
+    score,
     reactionAvgMs: null,
     correctCount: accepted.length,
     errors: null,

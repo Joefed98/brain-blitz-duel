@@ -1104,7 +1104,7 @@ function PracticeScreen() {
             puzzle={puzzle}
             phaseStartedAt={startedAt}
             now={now}
-            locked={false}
+            locked={roundEnded && puzzleDef(puzzle.type).category === "word"}
             onSubmit={(answer, meta) => void grade(answer, meta)}
             onDraftAnswer={(answer) => {
               draftAnswer.current = answer;

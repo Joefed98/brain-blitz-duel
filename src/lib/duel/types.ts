@@ -3169,7 +3169,7 @@ export interface WordSearchPuzzleData {
   speedFullByS?: number;
   /**
    * The Word redesign (wordSearchRev 7): the line the unused squares spell, as its word lengths in reading order and
-   * the index of the bonus word among them (public; the letters are on the board, lit once every listed word is found).
+   * the index of the bonus word among them (private until every listed path is verified).
    */
   line?: { lengths: number[]; bonusAt: number };
 }

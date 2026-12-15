@@ -37,16 +37,16 @@
    whose rounded corners showed through as curved marks), the same pale squares to the end; the tray's tiles centred in
    their rows; once the grid is finished the empty tray folds away, so no empty strip is left under the board. */
 [data-polish="tilegrid"] [data-game-arena] > .grid[data-tg-finished],
-[data-polish="tilegrid"][data-tg-row] [data-game-arena] > .grid {
+[data-figure-reserve] [data-polish="tilegrid"] [data-game-arena] > .grid {
   background: none;
   box-shadow: none;
 }
-[data-polish="tilegrid"][data-tg-row] .interlock-tray {
+[data-polish="tilegrid"] .interlock-tray {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-content: center;
-  gap: 8px 10px;
+  gap: 4px 0;
 }
 [data-polish="tilegrid"] .interlock-tray[data-tg-folded] {
   height: 0 !important;
@@ -72,4 +72,6 @@
 }
 /* A tray of more than 16 tiles (Hard, Expert) keeps its eight-column grid of three rows, so it never spills past its
    oak (the figure row's centred wrap is for Normal's and Easy's two rows). */
-[data-polish="tilegrid"][data-tg-row] .interlock-tray[style] { display: grid; }
+[data-polish="tilegrid"] .interlock-tray[style] { display: grid; }
+[data-polish="tilegrid"] .interlock-tray:not([style]) { height: 108px; }
+[data-polish="tilegrid"] .interlock-tray:not([style]) > [data-wa] { max-width: 12.5%; min-width: 0; }

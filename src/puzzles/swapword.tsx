@@ -221,7 +221,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   const latestSwaps = useRef(swaps);
   latestSwaps.current = swaps;
   const sync = useMoveSync(checkMoves, "swapword", (view, sentMoves) => {
-    if (sentMoves !== encodeSwapword(latestSwaps.current)) return;
+    if (locked || submitted.current || sentMoves !== encodeSwapword(latestSwaps.current)) return;
     setMarks((prev) => {
       const newlyPlaced = view.marks.filter((m, t) => m === 2 && prev?.[t] !== 2).length;
       if (newlyPlaced > 0 && !view.solved) {
