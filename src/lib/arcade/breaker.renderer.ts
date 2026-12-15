@@ -253,7 +253,7 @@ export function paintBrick(ctx: CanvasRenderingContext2D, colour: string, power:
 
 function draw(ctx: CanvasRenderingContext2D, state: BrkState, size: CanvasSize): void {
   if(state.smooth) return portrait(ctx,size,brkWorldW(state),height=>
-    arcadeFx(ctx,{...breakerFxFor(state),height},state,()=>drawWorld(ctx,state,ctx,height)));
+    arcadeFx(ctx,{...breakerFxFor(state),height},state,()=>drawWorld(ctx,state,ctx,height,size.width/brkWorldW(state))));
   retroScreen(ctx, size, brkWorldW(state), brkWorldH(state), "stretch", (c) => arcadeFx(c, breakerFxFor(state), state, () => drawWorld(c, state, ctx)));
 }
 
@@ -291,7 +291,21 @@ export function breakerView(state: BrkState, height: number) {
   return { pad: target, y };
 }
 
-function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRenderingContext2D, height=brkWorldH(state)): void {
+// Keep the original sprite wherever it fits. At a projection join the two
+// edges can have different slopes, so constrain them independently.
+export function flightBox(y: (v: number) => number, v: number, radius: number, scale: number) {
+  const centre = y(v);
+  const slack = 1.95 / scale;
+  const edge = (d: number) => {
+    const actual = y(v + d);
+    return Math.max(actual - slack, Math.min(actual + slack, centre + d));
+  };
+  const top = edge(-radius);
+  const bottom = edge(radius);
+  return { centre: (top + bottom) / 2, stretch: (bottom - top) / (2 * radius) };
+}
+
+function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRenderingContext2D, height=brkWorldH(state), scale=1): void {
   const now = typeof performance === "undefined" ? 0 : performance.now();
   const bloom = retroBloom();
   // brkRev 6: the taller court's height and paddle line (the original 620 / 548 otherwise).
@@ -404,8 +418,15 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
 
   for (const capsule of state.capsules) {
     const colour = powerColour(capsule.kind);
-    const cx = px(capsule.x);
-    const cy = screenY(px(capsule.y));
+    let cx = px(capsule.x);
+    let cy = screenY(px(capsule.y));
+    if (state.smooth) {
+      const box = flightBox(screenY, px(capsule.y), BRK_CAPSULE_H / 2, scale);
+      ctx.save();
+      ctx.translate(cx, box.centre);
+      ctx.scale(1, box.stretch);
+      cx = cy = 0;
+    }
     pixelRect(ctx, cx - BRK_CAPSULE_W / 2, cy - BRK_CAPSULE_H / 2, BRK_CAPSULE_W, BRK_CAPSULE_H, colour, bloom);
     if (capsule.kind === BRK_POWER_FIRE) {
       // Fireball capsule: a dark-red body under the burning ball.
@@ -414,6 +435,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
     // A highlight along the pill's top edge (the lit-material pass), then its icon.
     pixelRect(ctx, cx - BRK_CAPSULE_W / 2 + 2, cy - BRK_CAPSULE_H / 2, BRK_CAPSULE_W - 4, 1, "rgba(255,255,255,0.55)");
     drawCapsuleIcon(ctx, capsule.kind, cx, cy);
+    if (state.smooth) ctx.restore();
   }
 
   const changed=state.bricks.findIndex((hp,i)=>hp<(m.bricks[i]??hp));
@@ -430,7 +452,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
   const fx = breakerEffects(ctx, state, m.bricks, BRK_PADDLE_Y);
   const dipped = fx.latest("paddle", 6);
   const dip = dipped && !fx.still ? Math.round(2 * (1 - dipped.age)) : 0;
-  if (state.smooth) drawSmoothPad(ctx,state,BRK_PADDLE_Y,dim,ended);
+  if (state.smooth) drawSmoothPad(ctx,state,BRK_PADDLE_Y,dim,ended,scale);
   else if (!drawArtSprite(ctx, "retro", "paddle", state.paddleX - brkPaddleWOf(state) / 2, BRK_PADDLE_Y + dip, brkPaddleWOf(state), BRK_PADDLE_H)) retroPaddle(ctx, state.paddleX - brkPaddleWOf(state) / 2, BRK_PADDLE_Y + dip, brkPaddleWOf(state), BRK_PADDLE_H, PADDLE, "#5A4510", bloom);
   drawBreakerEffects(ctx, fx, state, BRK_PADDLE_Y);
 
@@ -441,7 +463,16 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
     const colour = state.pause > 0 ? "rgba(255,216,74,0.45)" : burning ? FIRE : ball.spam === 1 ? PADDLE : "#BFF6FF";
     if (state.pause === 0) drawRetroTrail(ctx, retroTrail(key, state.tick, `b${i}`, bx, by, 6), BRK_BALL_R, colour);
     if (state.pause === 0) glow(ctx, burning ? FIRE : ball.spam === 1 ? PADDLE : "#9FEFFF", bx, by, BRK_BALL_R + 9, BRK_BALL_R + 9, 0.5);
-    retroBall(ctx, bx, by, BRK_BALL_R, colour, state.pause > 0 ? colour : RETRO_WHITE);
+    const core = state.pause > 0 ? colour : RETRO_WHITE;
+    if (state.smooth) {
+      // Round pixel blocks locally, never the projected centre.
+      const box = flightBox(screenY, px(ball.y), BRK_BALL_R, scale);
+      ctx.save();
+      ctx.translate(bx, box.centre);
+      ctx.scale(1, box.stretch);
+      retroBall(ctx, 0, 0, BRK_BALL_R, colour, core);
+      ctx.restore();
+    } else retroBall(ctx, bx, by, BRK_BALL_R, colour, core);
   });
 
   m.bricks = state.bricks.slice();
@@ -751,6 +782,7 @@ function drawSmoothPad(
   y: number,
   dim: number,
   ended: boolean,
+  scale: number,
 ) {
   const w = brkPaddleWOf(s),
     x = s.paddleX,
@@ -772,9 +804,15 @@ function drawSmoothPad(
     c.restore();
   }
   c.save();
+  // Preserve the highlight inside the two-CSS-pixel allowance on wider displays.
   pool(c, x, y + 10, w * 0.86, "rgba(54,226,245,.36)");
   c.globalAlpha = 1 - dim * 0.8;
   light(c, "#36E2F5", 12 * (1 - dim));
+  c.translate(left, y);
+  const extra = Math.min(2, 1.95 / scale);
+  c.translate(0, -extra);
+  c.scale(1, (BRK_PADDLE_H + extra + Math.min(1, extra)) / 15);
+  c.translate(-Math.round(left), 2 - Math.round(y));
   ["#C1D4F6", "#FFFFFF", "#B9CCF2", "#93ABE0", "#7590CF", "#5B78BA", "#4562A2"].forEach(
     (col, j) => {
       const inset = 12 - j * 2,

@@ -771,7 +771,7 @@ function drawBorder(ctx: CanvasRenderingContext2D, rows: number, cols: number = 
  *    (drawBorder), so nothing on the bottom edge changes but the game's own content.
  */
 function draw(ctx: CanvasRenderingContext2D, state: SnakeState, size: CanvasSize): void {
-  if(state.oc)return portrait(ctx,size,468,h=>arcadeFx(ctx,{...snakeFxFor(state),height:h},state,()=>drawOrbit(ctx,state,h)));
+  if(state.oc)return portrait(ctx,size,468,h=>arcadeFx(ctx,{...snakeFxFor(state),height:h},state,()=>drawOrbit(ctx,state,h,size.width/468)));
   const rows = snakeRowsOf(state);
   const worldH = snakeWorldHFor(rows);
   const worldW = snakeWorldWOf(state);
@@ -932,7 +932,28 @@ export function meteorView(height: number) {
   const dy = (height - 52) / 34;
   return { dy, r: Math.min(12, dy / 2) + 1.6 };
 }
-function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) {
+// Keep round pieces round whenever both projected half-pitches admit one radius.
+// Only unusually large boards need different horizontal and vertical radii.
+export function meteorFace(radius: number, dy: number, scale: number) {
+  const slack = 1.95 / scale;
+  const half = dy / 2;
+  const low = Math.max(12, half) - slack;
+  const high = Math.min(12, half) + slack;
+  const r = Math.min(high, Math.max(low, radius));
+  return low <= high ? { rx: r, ry: r } : { rx: 12, ry: half };
+}
+
+export function meteorTips(r: number, gold: boolean, dy: number, scale: number) {
+  const tip = r + (gold ? 0.2 : 0);
+  const fit = (v: number, half: number) =>
+    Math.max(half - 1.95 / scale, Math.min(half + 1.95 / scale, v + 0.5)) - 0.5;
+  const side = fit(tip * Math.cos(Math.PI / 10), 12) / Math.cos(Math.PI / 10);
+  const up = fit(tip, dy / 2);
+  const down = fit(tip * Math.cos(Math.PI / 5), dy / 2) / Math.cos(Math.PI / 5);
+  return { side, up, down };
+}
+
+function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number, scale: number) {
   const W = 468,
     M = 6,
     TOP = 44,
@@ -1029,7 +1050,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) 
   ctx.lineWidth = 3;
   ctx.strokeRect(M - 1, TOP - 1, BW + 2, dy * rows + 2);
   ctx.restore();
-  function orbit(cell: number, colour: string, radius: number, left = 1) {
+  function orbit(cell: number, colour: string, radius: number, left = 1, warp = false) {
     const { x, y } = point(cell);
     ctx.save();
     light(ctx, colour, 6);
@@ -1037,21 +1058,29 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) 
     ctx.lineWidth = 3;
     ctx.setLineDash([3, 4]);
     ctx.beginPath();
-    ctx.arc(x, y, radius, -Math.PI / 2, Math.PI * (2 * left - 0.5));
+    if (warp) {
+      const { rx, ry } = meteorFace(radius + 1.5, dy, scale);
+      ctx.ellipse(x, y, rx - 1.5, ry - 1.5, 0, 0, 2 * Math.PI);
+    } else ctx.arc(x, y, radius, -Math.PI / 2, Math.PI * (2 * left - 0.5));
     ctx.stroke();
     ctx.restore();
   }
-  state.warps?.forEach((cell, i) => orbit(cell, WARP_COLOURS[i % WARP_COLOURS.length]!, r - 1.5));
+  state.warps?.forEach((cell, i) => orbit(cell, WARP_COLOURS[i % WARP_COLOURS.length]!, r - 1.5, 1, true));
   function star(cell: number, gold: boolean) {
     const { x, y } = point(cell);
     const color = gold ? "#FFB400" : "#59F8FF";
     pool(ctx, x, y, 34, gold ? "#FFAF0099" : "#13DDFB66");
+    ctx.save();
     light(ctx, color, 10);
+    // Include the stroke. The lower and side points of a five-point star
+    // fall short of its circumcircle. Bound the actual tips on each axis.
+    ctx.lineJoin = "round";
+    const { side, up, down } = meteorTips(r, gold, dy, scale);
     ctx.beginPath();
     for (let i = 0; i < 10; i++) {
       const a = (i * Math.PI) / 5 - Math.PI / 2,
-        d = (r + (gold ? 0.2 : 0)) * (i % 2 ? 0.49 : 1);
-      ctx.lineTo(x + d * Math.cos(a), y + d * Math.sin(a));
+        d = i % 2 ? 0.49 : 1;
+      ctx.lineTo(x + side * d * Math.cos(a), y + (Math.sin(a) < 0 ? up : down) * d * Math.sin(a));
     }
     ctx.closePath();
     ctx.fillStyle = gold ? "#FFF171" : "#DAFFFF";
@@ -1059,7 +1088,7 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) 
     ctx.lineWidth = 1;
     ctx.strokeStyle = color;
     ctx.stroke();
-    unlight(ctx);
+    ctx.restore();
     if (gold) {
       orbit(cell, color, r + 6, Math.min(1, ((state.goldEnd ?? 0) - state.tick) / (state.goldLife ?? SNAKE_GOLD_LIFE)));
       retroText(ctx, "×2", x > W / 2 ? x - 32 : x + 32, y + 4, 11, GOLD, "center");
@@ -1071,12 +1100,12 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) 
   for (const cell of state.rocks ?? []) {
     const { x, y } = point(cell),
       [w, h] = shapeOf(state, cell);
-    const tile = (nx: number, ny: number) => {
+    const tile = (nx: number, ny: number, tip: boolean) => {
       const seed = cell;
       const a = Math.atan2(ny, nx),
         d = Math.hypot(nx, ny),
         q = 0.98 + 0.06 * Math.sin(a * 3 + seed) + 0.05 * Math.sin(a * 5 + seed * 2);
-      if (d > Math.max(0.935, q)) return null;
+      if (!tip && d > Math.max(0.935, q)) return null;
       for (const [cx, cy, cr] of [
         [0.25, 0.2, 0.22],
         [-0.3, -0.1, 0.16],
@@ -1091,10 +1120,13 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) 
       ny = h * Math.round(dy / 2);
     for (let i = 0; i < nx; i++)
       for (let j = 0; j < ny; j++) {
-        const c = tile((2 * i + 1) / nx - 1, (2 * j + 1) / ny - 1);
+        // A missing border tile on a large display can leave a two-cell
+        // rock more than two CSS pixels short. Keep its four axial tips.
+        const tip = Math.abs(2 * i + 1 - nx) <= 1 || Math.abs(2 * j + 1 - ny) <= 1;
+        const c = tile((2 * i + 1) / nx - 1, (2 * j + 1) / ny - 1, tip);
         if (!c) continue;
         ctx.fillStyle = c;
-        ctx.fillRect(x - 12 + i * 2, y - dy / 2 + (j * h * dy) / ny, 2, (h * dy) / ny + 0.25);
+        ctx.fillRect(x - 12 + i * 2, y - dy / 2 + (j * h * dy) / ny, 2, (h * dy) / ny + (j + 1 === ny ? 0 : 0.25));
       }
   }
   for (const cell of [state.rockWarn ?? -1, ...(state.showerWarn ?? [])]) {
@@ -1130,7 +1162,9 @@ function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) 
     face.addColorStop(1, i ? colour : "#FF9900");
     ctx.fillStyle = face;
     ctx.beginPath();
-    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    const { rx, ry } = meteorFace(radius, dy, scale);
+    if (rx === ry) ctx.arc(x, y, rx, 0, 2 * Math.PI);
+    else ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
     ctx.fill();
     unlight(ctx);
   }

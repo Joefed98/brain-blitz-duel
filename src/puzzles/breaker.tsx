@@ -286,7 +286,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }
     const ctx = node.getContext("2d");
     if (!ctx) return null;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (state.current.smooth) ctx.setTransform(node.width / width, 0, 0, node.height / height, 0, 0);
+    else ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     return { width, height };
   };
 
