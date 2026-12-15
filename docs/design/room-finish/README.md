@@ -1,5 +1,7 @@
 # Joulz · Who moved, who won?
 
+**[Open the final polish · Round 2 comparisons and revised trophy timing](polish/README.md)**
+
 **[Open Round 2 · Refined standings, round results and winner storyboard](round-2/README.md)**
 
 ## Round 1
