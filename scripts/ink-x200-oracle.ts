@@ -13,12 +13,14 @@
  * Used by scripts/ink-x200-check.ts (a sample of seeds) and `bun scripts/ink-x200-oracle.ts [from] [count]`
  * (the full proof over seed indices 0–259, the 60 tuning and 200 fresh seeds of the skill-band tool).
  */
+import { InkInputQueue } from "../src/lib/arcade/inkInputQueue";
 import { inputAt, recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
   inkBridgeGameFor,
   inkCheckpoint,
   inkFeatureRaw,
   inkPhoneLine,
+  inkLiveNow,
   INK_INPUT_LIFT,
   INK_INPUT_RELEASE,
   INK_INPUT_STROKE,
@@ -47,19 +49,36 @@ function levelInputs(lines: readonly number[][], rel: number, live: readonly { s
     const pts = inkPhoneLine(st);
     for (let j = 0; j < pts.length; j += 2) t = put(t, { k: INK_INPUT_STROKE, a: pts[j]!, b: pts[j + 1]!, c: j === 0 ? 1 : 0, d: 0 }) + 1;
   }
-  const r = put(Math.max(t, rel), { k: INK_INPUT_RELEASE, a: 1, b: 0, c: 0, d: 0 });
-  let presses = 1;
+  const r = put(Math.max(t, rel), { k: INK_INPUT_RELEASE, a: 0, b: 0, c: 0, d: 0 });
   for (const lv of live) {
     const pts = inkPhoneLine(lv.pts);
     let tt = r + lv.start;
     for (let j = 0; j < pts.length; j += 2) tt = put(tt, { k: INK_INPUT_STROKE, a: pts[j]!, b: pts[j + 1]!, c: j === 0 ? 1 : 0, d: 0 }) + 1;
-    put(tt, { k: INK_INPUT_LIFT, a: ++presses, b: 0, c: 0, d: 0 });
+    put(tt, { k: INK_INPUT_LIFT, a: 0, b: 0, c: 0, d: 0 });
   }
   return at;
 }
 
+/** Send a scheduled point or button through the same queue as the stage, one tick at a time. */
+export function proofInput(queue: InkInputQueue, s: InkState, ev: Ev, next?: Ev) {
+  const live = inkLiveNow(s) && s.dropping === 1;
+  if (ev.k === INK_INPUT_RELEASE) queue.press(ev.k);
+  if (ev.k === INK_INPUT_STROKE) {
+    const end = next?.k !== INK_INPUT_STROKE || next.c === 1;
+    queue.pointer(ev.c ? "down" : end ? "up" : "move", ev.a, ev.b, live);
+    if (ev.c && end) queue.pointer("up", ev.a, ev.b, live);
+  }
+  // LIFT is emitted by the preceding live pointer-up, sharing the RELEASE counter.
+  const payload = queue.next(live);
+  if (payload?.k !== ev.k) throw new Error(`Unsendable proof input at tick ${s.tick + 1}`);
+  return payload;
+}
+
 /** Plays one level from state `s` with the given release; returns the state when the level ends (or the run does). */
-function playLevel(game: ReturnType<typeof inkBridgeGameFor>, s0: InkState, lines: readonly number[][], rel: number, live: readonly { start: number; pts: number[] }[], log?: ArcadeInputEvent[]): InkState {
+function playLevel(game: ReturnType<typeof inkBridgeGameFor>, s0: InkState, committed: InkInputQueue, lines: readonly number[][], rel: number, live: readonly { start: number; pts: number[] }[], log?: ArcadeInputEvent[]): InkState {
+  // Trial releases branch from the same run counter. Only the selected play advances it.
+  const queue = log ? committed : new InkInputQueue();
+  queue.presses = committed.presses;
   const at = levelInputs(lines, rel, live, s0.tick + 1);
   let s = s0;
   const level = s.level;
@@ -68,7 +87,10 @@ function playLevel(game: ReturnType<typeof inkBridgeGameFor>, s0: InkState, line
   while (!game.isOver(s) && s.level === level && s.fails === fails && s.tick < game.runTicks) {
     const t = s.tick + 1;
     const ev = at.get(t);
-    if (ev) recordInput(log ?? local, { ...ev, t }, game.inputRanges);
+    if (ev) {
+      const payload = proofInput(queue, s, ev, at.get(t + 1));
+      recordInput(log ?? local, { ...payload, d: 0, t }, game.inputRanges);
+    }
     s = game.step(s, inputAt(log ?? local, t));
   }
   return s;
@@ -91,6 +113,7 @@ export function inkOracleRun(seed: number, rev: number = INK_REV_EXPAND, level: 
   const game = inkBridgeGameFor(rev, level);
   let s = game.init(seed) as InkState;
   const events: ArcadeInputEvent[] = [];
+  const queue = new InkInputQueue();
   while (!game.isOver(s) && s.tick < game.runTicks) {
     const lvl = s.list[s.level]!;
     // inkRev 13: the bonus line only where it takes something (a cloud's trick shot or a clover), else the easy line;
@@ -108,11 +131,11 @@ export function inkOracleRun(seed: number, rev: number = INK_REV_EXPAND, level: 
     if (lvl.slideAmp) {
       const span = lvl.slidePeriod + 2;
       let found = -1;
-      for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (want(playLevel(game, s, lines, r, live))) found = r;
-      if (found < 0) for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (playLevel(game, s, lines, r, live).levels > s.levels) found = r;
+      for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (want(playLevel(game, s, queue, lines, r, live))) found = r;
+      if (found < 0) for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (playLevel(game, s, queue, lines, r, live).levels > s.levels) found = r;
       if (found >= 0) rel = found;
     }
-    const next = playLevel(game, s, lines, rel, live, events);
+    const next = playLevel(game, s, queue, lines, rel, live, events);
     if (next.level === s.level && next.levels === s.levels && !game.isOver(next) && next.fails === s.fails) break;
     s = next;
   }
@@ -127,7 +150,9 @@ export function inkOracleRun(seed: number, rev: number = INK_REV_EXPAND, level: 
     if (r.tick % 300 === 0) checkpoints.push(inkCheckpoint(r));
   }
   const raw = encodeInkBridgeRun({ seed, claimedScore: score, events, inputs: [], taps: [], endTick: r.tick, checkpoints } as never);
-  const replayed = replayInkBridgeRun(seed, raw, rev, level).score;
+  const replay = replayInkBridgeRun(seed, raw, rev, level);
+  if (replay.flagged) throw new Error(`Flagged oracle replay for seed ${seed}`);
+  const replayed = replay.score;
   return { events, state: s, score, replayed, raw: inkFeatureRaw(s), levels: s.levels, endedSeconds: (s.endedTick || s.tick) / 60 };
 }
 
