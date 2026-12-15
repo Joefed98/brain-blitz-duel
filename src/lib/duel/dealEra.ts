@@ -237,6 +237,8 @@ export const DEAL_PINS = {
   d6PreLevels: { texts: false },
   swingPreLight: { texts: false },
   ricoPreVines: { texts: false },
+  /** The original vine controls and atomic tower proofs (ricoRev 7). */
+  ricoPreGestures: { texts: false },
   skylinePreGold: { texts: false },
   flipPreCorridor: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;

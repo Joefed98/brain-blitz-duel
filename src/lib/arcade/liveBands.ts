@@ -48,7 +48,7 @@ import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_OVERCHARGE, BF_ZONE_STD_SPEC_OC, BF_V2_BAND_CURVE } from "./blockfall";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
-import { MOON_VINE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
+import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
 import { MG_REV, MG_STD_SPEC, MG_V1_BAND_CURVE } from "./cards/muggins";
@@ -215,7 +215,7 @@ export const LIVE_BANDS = {
   // Ricochet (1 Nov 2026): the ninja wall-climb, born on the arcade scoring standard at ricoRev 2 (the old shaft never had a band revision).
   // Moon Climb (ricoRev 3, 3 Nov 2026): its own parts (height, flow, lantern rides, scrolls); ricoRev 4 (15 Nov 2026) the bigger ninja, ricoRev 5 (22 Nov 2026) the 30 × 60 one, the same parts.
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play and lines, one seeded 8 s window of double metres.
-  ricochet: { field: "ricoRev", rev: 7, curve: MOON_V5_BAND_CURVE, std: MOON_VINE_STD_SPEC, born: true },
+  ricochet: { field: "ricoRev", rev: 8, curve: MOON_V5_BAND_CURVE, std: MOON_GESTURE_STD_SPEC, born: true },
   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the arcade scoring standard.
   // pyramidRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): pyramidRev 4's play and lines, one seeded 8 s window of double cards.
   pyramid: { field: "pyramidRev", rev: PY_REV_OC, curve: PY_V2_BAND_CURVE, std: PY_OC_STD_SPEC, born: true },

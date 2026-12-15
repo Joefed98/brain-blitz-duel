@@ -15,6 +15,9 @@ import {
   MODE_FLIGHT,
   MODE_RIDE,
   MOON_FLOW_STEP,
+  MOON_GESTURE_REV,
+  MOON_TAP_TICKS,
+  moonInput,
   MOON_REV,
   moonDeal,
   NINJA_INPUT_TAP,
@@ -146,6 +149,8 @@ const moonBot: SkillBot = ({ game, seed, human, rev }) => {
   // Flawless plays the witness of the stamp's own tower (ricoRev 4's is dealt and proved with the bigger body).
   // (The difficulty levels: the level's own tower, read from the game's state.)
   const lvl = (game.init(seed) as MoonState).lvl ?? null;
+  const gestures = rev === MOON_GESTURE_REV;
+  if (level === "perfect" && gestures) return { events: moonDeal(seed, rev, lvl).witness.map(moonInput) };
   if (level === "perfect" && rev === 7) return { events: moonControlProof(seed, lvl) };
   if (level === "perfect") return { events: moonDeal(seed, rev ?? MOON_REV, lvl).witness.map((e) => ({ t: e.t, k: NINJA_INPUT_TAP, a: e.a, b: 0, c: 0, d: 0 })) };
   // Human limits (the levels' tuning, scripts/action-levels-bands.ts; off unless the Human carries `limits`): a double
@@ -179,7 +184,9 @@ const moonBot: SkillBot = ({ game, seed, human, rev }) => {
     let flew = false;
     let after = -1;
     for (let k = t; k < t + w + 26 + 12 + 4 && !game.isOver(s); k++) {
-      s = game.step(s, k === la ? { ...TAP, t: k, a } : k === da ? { ...TAP, t: k } : null) as MoonState;
+      const press = k === la || k === da;
+      const up = gestures && (k === la + MOON_TAP_TICKS || (da >= 0 && k === da + MOON_TAP_TICKS));
+      s = game.step(s, press || up ? { ...TAP, t: k, a: k === la || k === la + MOON_TAP_TICKS ? a : 0, b: gestures ? (up ? -1 : 1) : 0 } : null) as MoonState;
       if (s.hits > s0.hits) return { v: -2000 - (k - t), s, hit: true };
       if (s.mode === MODE_FLIGHT) flew = true;
       if (flew && (s.mode === MODE_CLING || s.mode === MODE_RIDE) && after < 0) after = k;
@@ -195,9 +202,11 @@ const moonBot: SkillBot = ({ game, seed, human, rev }) => {
     return best;
   };
 
+  let release = -1, direction = 0;
   const { events } = driveEvents(
     game as never,
     (state: MoonState, t: number) => {
+      if (gestures && t <= release) return t === release ? { ...TAP, a: direction, b: -1 } : null;
       const resting = state.mode === MODE_CLING || state.mode === MODE_RIDE;
       if (resting && lastMode !== state.mode) {
         landedAt = t;
@@ -238,6 +247,11 @@ const moonBot: SkillBot = ({ game, seed, human, rev }) => {
         if (djAt >= 0 && djAt <= leapAt) djAt = leapAt + 1;
         if (limited && djAt >= 0 && djAt < leapAt + MOVE_TICKS) djAt = leapAt + MOVE_TICKS;
         if (djAt < 0 && human.slip(0.5)) djAt = leapAt + human.int(3, 20);
+      }
+      if (gestures && ((t === leapAt && resting) || (t === djAt && state.mode === MODE_FLIGHT))) {
+        release = t + MOON_TAP_TICKS;
+        direction = resting ? leapA : 0;
+        return { ...TAP, a: direction, b: 1 };
       }
       if (t === leapAt && resting) return { ...TAP, a: leapA };
       if (t === djAt && state.mode === MODE_FLIGHT) return TAP;

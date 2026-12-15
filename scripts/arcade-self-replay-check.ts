@@ -1444,6 +1444,7 @@ const GAMES: Game[] = [
   ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `ricochet/action-${lv}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonGameFor(7, lv), checkpoint: moonCheckpoint, mode: "events" as const, rate: 30, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 7, lv) })),
   ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `skyline/action-${lv}`, game: skylineGameFor(14, lv), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 14, lv) })),
   ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `flip/action-${level}`, game: flipGameFor(15, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 15, level) })),
+  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `ricochet/gestures-${lv}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonGameFor(8, lv), checkpoint: moonCheckpoint, mode: "events" as const, rate: 30, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 8, lv) })),
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

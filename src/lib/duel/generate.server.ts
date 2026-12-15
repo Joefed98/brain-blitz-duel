@@ -372,7 +372,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "snake") return generateSnake(context.level);
   if (type === "cross") return generateCross(context.level);
   if (type === "dual") return generateDual();
-  if (type === "ricochet") return generateRicochet();
+  if (type === "ricochet") return generateRicochet(context.level);
   if (type === "breaker") return generateBreaker(context.level);
   if (type === "pinball") return generatePinball(context.level);
   if (type === "minesweeper") return generateMinesweeper(context.level);

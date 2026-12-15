@@ -67,7 +67,7 @@ export const PRACTICE_STAMPS = {
   "racing": "puzzleScoreRev=3 racingRev=5 speedPar=1",
   "rally": "puzzleScoreRev=3 rallyRev=15 speedPar=1",
   "reaction": "puzzleScoreRev=3 speedPar=1 tapRev=8",
-  "ricochet": "puzzleScoreRev=3 ricoRev=7 speedPar=1",
+  "ricochet": "puzzleScoreRev=3 ricoRev=8 speedPar=1",
   "rings": "puzzleScoreRev=3 ringsRev=4 speedPar=1",
   "rooftop": "puzzleScoreRev=3 speedPar=1",
   "safe": "depthRev=3 puzzleScoreRev=3 speedPar=1",

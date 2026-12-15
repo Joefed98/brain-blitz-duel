@@ -52,8 +52,10 @@ import {
   moonCheckpoint,
   moonDeal,
   moonGameFor,
+  moonHasVines,
+  moonInput,
+  MOON_GESTURE_REV,
   MODE_RIDE,
-  MOON_MID_REV,
   MOON_SCROLLS,
   MOON_SKY,
   type MoonState,
@@ -313,14 +315,13 @@ export function ninjaIntroState(): NinjaState {
   return { ...s, hitTick: -999, pickTick: -999 };
 }
 
-/** Moon Climb's intro still (the live ricoRev 5, the 30 × 60 ninja): seed 0's tower, its witness riding the first sky lantern. */
+/** Moon Climb's intro still: seed 0's tower, its witness riding the first sky lantern. */
 export function moonIntroState(): MoonState {
-  const moonGame = moonGameFor(7);
-  const at = new Map(moonDeal(0, 7).witness.map((e) => [e.t, e.a]));
+  const moonGame = moonGameFor(MOON_GESTURE_REV);
+  const at = new Map(moonDeal(0, MOON_GESTURE_REV).witness.map((e) => [e.t, moonInput(e)]));
   let s = moonGame.init(0);
   while (!(s.mode === MODE_RIDE && s.ride < 80) && !s.ended) {
-    const a = at.get(s.tick + 1);
-    s = moonGame.step(s, a === undefined ? null : { t: s.tick + 1, k: NINJA_INPUT_TAP, a, b: 0, c: 0, d: 0 });
+    s = moonGame.step(s, at.get(s.tick + 1) ?? null);
   }
   return { ...s, hitTick: -999, pickTick: -999, grabTick: -999, flowTick: -999 };
 }
@@ -339,7 +340,7 @@ function IntroExample() {
 function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: RicoPuzzleData | null = puzzle.type === "ricochet" ? puzzle : null;
   const moon = isMoonRev(data?.ricoRev);
-  const vines = data?.ricoRev === 7;
+  const vines = moonHasVines(data?.ricoRev);
   return (
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.ricochet.read}
@@ -351,9 +352,9 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       }
       background={NINJA_BG}
       fitWorld
-      fillSlot={data?.ricoRev === 7}
-      overlay={data?.ricoRev === 7 ? <ActionEdge /> : null}
-      renderAtCanvasSize={data?.ricoRev === 7}
+      fillSlot={vines}
+      overlay={vines ? <ActionEdge /> : null}
+      renderAtCanvasSize={vines}
       scene={ninjaScene}
       seed={data?.seed ?? 1}
       enabled={data !== null}
@@ -381,7 +382,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
         return true;
       }}
       // Stage 12 F5 (5 Dec 2026): Moon Climb holds its submit while the finish plaque plays (display only).
-      {...(moon ? { endHoldMs: () => data?.ricoRev===7 ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
+      {...(moon ? { endHoldMs: () => vines ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -519,14 +520,17 @@ function Reveal(props: PuzzleRevealProps) {
   return isNinjaRev(rev) ? <NinjaReveal {...props} /> : <RicoV1Reveal {...props} />;
 }
 
-/** The seed is generated on the server; every run is replayed there for scoring. Rooms and practice deal ricoRev 5 (Moon Climb, the 30 × 60 ninja). */
+/** The seed is generated on the server; every run is replayed there for scoring. The standalone example uses the same gesture-proved generation. */
 export const ricochetPuzzle: PuzzleDefinition = {
   key: "ricochet",
   name: gameDisplayName("ricochet"),
   category: "arcade",
   timeLimitMs: (NINJA_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "ricochet", seed: 1, ricoRev: MOON_MID_REV }) satisfies RicoPuzzleData,
+  generate: () => {
+    moonDeal(1, MOON_GESTURE_REV);
+    return { type: "ricochet", seed: 1, ricoRev: MOON_GESTURE_REV } satisfies RicoPuzzleData;
+  },
   check: () => false,
   revealHeading: "Your climb",
   IntroExample,

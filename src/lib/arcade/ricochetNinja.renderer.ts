@@ -69,6 +69,7 @@ import {
   moonSkyAt,
   moonFullM,
   moonGameFor,
+  moonHasVines,
   moonKnockPx,
   moonSkyCount,
   type MoonLevel,
@@ -1801,7 +1802,7 @@ function drawHud(ctx: CanvasRenderingContext2D, s: NinjaState): void {
 function viewCamera(s: NinjaState) {
   // The gallery puts the wall contact just below the centre. Keep the
   // real floor in sight at take-off and the live positions in one frame.
-  if (s.rev !== 7) return ninjaCamera(s);
+  if (!moonHasVines(s.rev)) return ninjaCamera(s);
   const centre = (s.y >> 8) + Math.round(0.64 * NINJA_WORLD_H) - EYE;
   return Math.max(centre, NINJA_WORLD_H - 24 - EYE);
 }
@@ -1818,17 +1819,17 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   const night = moon ? moonNight(s) : 0;
   if (moon) {
     deviceLayer(ctx, "moon-sky-v3", paintMoonSky);
-    if (s.rev === 7) drawVineMoon(ctx, night);
+    if (moonHasVines(s.rev)) drawVineMoon(ctx, night);
     else drawMoonNight(ctx, night, t);
     deviceLayer(ctx, "moon-ridge-v3", paintMoonRidge);
   } else deviceLayer(ctx, "ninja-sky", paintSky);
-  if (s.rev === 7) {
+  if (moonHasVines(s.rev)) {
     brushes.moon.walls(ctx, { W, H, wall: NINJA_WALL_L }, cam, t);
   } else {
     drawWall(ctx, 0, cam);
     drawWall(ctx, 1, cam);
   }
-  if (moon && s.rev !== 7) {
+  if (moon && !moonHasVines(s.rev)) {
     const mp = moonPlace(night);
     wallRake(ctx, 0, mp.y, 1 - night);
     wallRake(ctx, 1, mp.y, 1 - night);
@@ -1840,7 +1841,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   for (const p of tower.patches) {
     if (p.hi < lo) continue;
     if (p.lo > hi) break;
-    if (s.rev === 7) {
+    if (moonHasVines(s.rev)) {
       const top = ninjaScreenY(cam, p.hi), bottom = ninjaScreenY(cam, p.lo);
       const paint = p.kind === SURF_MOSS ? brushes.moon.vines : brushes.moon.ice;
       const held = s.wall === p.wall && s.mode === MODE_CLING && p.lo <= (s.y >> 8) && (s.y >> 8) <= p.hi;
@@ -1887,7 +1888,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
       if (moon.gotSky[i]) return;
       const p = moonSkyAt(l, t);
       if (!p || p.y < lo || p.y > hi) return;
-      if (s.rev === 7) brushes.moon.lantern(ctx, p.x, ninjaScreenY(cam,p.y), reducedMotion()?0:t/60, 1.1,true);
+      if (moonHasVines(s.rev)) brushes.moon.lantern(ctx, p.x, ninjaScreenY(cam,p.y), reducedMotion()?0:t/60, 1.1,true);
       else drawSkyLantern(ctx, p.x, ninjaScreenY(cam, p.y), t);
     });
   }
@@ -1929,7 +1930,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   const body = ninjaBodyFor(s.rev);
   if (moon && moon.mode === MODE_RIDE) {
     const sw = moonLanternSway(MOON_RIDE - moon.ride);
-    if (s.rev === 7) brushes.moon.lantern(ctx,at.x,at.y - moonRideHang(s.rev),reducedMotion()?0:t/60,1.1,true);
+    if (moonHasVines(s.rev)) brushes.moon.lantern(ctx,at.x,at.y - moonRideHang(s.rev),reducedMotion()?0:t/60,1.1,true);
     else drawSkyLantern(ctx, at.x, at.y - moonRideHang(s.rev), t, true, sw.angle, sw.flare);
   }
   // Stage 3 PR 4: the other players' ghosts, under the ninja (none unless a room's live stage set a source).
@@ -1955,14 +1956,14 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   ctx.beginPath();
   ctx.rect(at.x-body.hw,at.y-body.hh,body.hw*2,body.hh*2);
   ctx.clip();
-  if (s.rev === 7) {
+  if (moonHasVines(s.rev)) {
     const vine = s.mode === MODE_CLING && !onLedge && ninjaSurface(tower.patches,s.wall,s.y>>8) === SURF_MOSS;
     const name = vine ? (moon?.pressTick ? "climb" : "slide") : s.mode === MODE_FLIGHT ? "jump" : s.mode === MODE_STUN ? "fall" : "cling";
     brushes.moon.ninja(ctx,{x:at.x-body.hw,y:at.y-body.hh,w:2*body.hw,h:2*body.hh},brushes.pose(name,reducedMotion()?0:t/6),face,t/60,{showBox:false});
   } else drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));
   ctx.restore();
   ctx.globalAlpha = 1;
-  if (s.rev === 7 && moon && !onLedge && s.mode === MODE_CLING) {
+  if (moonHasVines(s.rev) && moon && !onLedge && s.mode === MODE_CLING) {
     const surf = ninjaSurface(tower.patches, s.wall, s.y >> 8);
     const age = s.tick - s.landTick;
     if (s.landTick && surf && !reducedMotion()) {
@@ -1986,7 +1987,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     ctx.fillStyle = `rgba(224,40,58,${0.22 * (1 - (t - s.hitTick) / 12)})`;
     ctx.fillRect(0, 0, W, H);
   }
-  if (moon?.rev === 7) {
+  if (moon && moonHasVines(moon.rev)) {
     actionPill(ctx,10,8,"HEIGHT",ninjaMetres(s)+" m");
     actionPill(ctx,W-10,8,"FLOW","×"+moon.streak,true,true);
   } else drawHud(ctx, s);
@@ -2041,8 +2042,8 @@ export const NINJA_FX: ArcadeFxSpec<NinjaState> = {
 };
 
 export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize): void {
-  if(state.rev===7 && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
-  if (state.rev === 7) actionFoot(ctx, size.width, size.height, (c, end) => {
+  if(moonHasVines(state.rev) && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
+  if (moonHasVines(state.rev)) actionFoot(ctx, size.width, size.height, (c, end) => {
     const cam = viewCamera(state);
     const H = end * NINJA_WORLD_H / size.height;
     c.scale(size.width / NINJA_WORLD_W, size.height / NINJA_WORLD_H);
