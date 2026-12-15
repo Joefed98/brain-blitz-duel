@@ -4,7 +4,7 @@
  * puzzleBank.server.ts are several megabytes the first deal pays for, never the first answer). Moved as it was, line
  * for line; generate.server.ts re-exports it, so every caller and check grades exactly as before.
  */
-import { gatedTrailAnswer, usesMazeGates } from "./mazeGates";
+import { canonicalGateAnswer, gatedTrailAnswer, usesMazeGates } from "./mazeGates";
 import { mazeColsOf } from "./maze";
 import { puzzleUsesSpeedPar, withSpeedCurve } from "./speedPar";
 import { puzzleScoreRevOf, storedScoreParts } from "./puzzleScoreRev";
@@ -46,6 +46,10 @@ export function gradeAnswer(
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
     return gradeSubmission(puzzle, answer, msRemaining, extra, receivedMsRemaining);
   });
+  // Keep the original scoring input (including the standard timeline comparison).
+  // Only the stored answer needs the validated times for a later replay.
+  if (usesMazeGates(puzzle))
+    graded.answer = canonicalGateAnswer(puzzle, body, answer, mazeColsOf(puzzle));
   let todayGrade: Graded | null = null;
   const today = () => (todayGrade ??= gradeToday(puzzle, answer, graded, receivedMsRemaining));
   const depthOrToday = () => gradeDepth200({ puzzle, answer, graded, today, receivedMsRemaining }) ?? today();

@@ -8,7 +8,7 @@
  *  - SpotMirrorNote: Double Take's Expert note on the divider, "Mirror image", so the mirrored lower panel is announced.
  */
 
-/** Labyrinth's keys in the board's SVG: a key at each cell (faint once taken) and a lock on the exit until all are taken. */
+/** Labyrinth's keys in the board's SVG: a key at each cell (ringed once taken) and a lock on the exit until all are taken. */
 export function MazeKeysLayer({ keys, taken, exit, cols, k = 1 }: { keys: readonly number[]; taken: readonly number[]; exit: number; cols: number; k?: number }) {
   const cx = (cell: number) => (cell % cols) + 0.5;
   const cy = (cell: number) => (Math.floor(cell / cols) + 0.5) * k;
@@ -20,17 +20,48 @@ export function MazeKeysLayer({ keys, taken, exit, cols, k = 1 }: { keys: readon
         const x = cx(cell);
         const y = cy(cell);
         return (
-          <g key={cell} data-maze-key={got ? "taken" : "open"} opacity={got ? 0.3 : 1}>
-            <circle cx={x - 0.13} cy={y} r={0.14} fill="none" stroke="var(--primary)" strokeWidth={0.07} />
-            <rect x={x} y={y - 0.035} width={0.3} height={0.07} fill="var(--primary)" />
-            <rect x={x + 0.2} y={y} width={0.06} height={0.12} fill="var(--primary)" />
+          <g
+            key={cell}
+            data-maze-key={got ? "taken" : "open"}
+            transform={`translate(${x} ${y}) scale(1.25) translate(${-x} ${-y})`}
+          >
+            <circle
+              cx={x}
+              cy={y}
+              r={0.36}
+              fill="var(--jz-bg)"
+              stroke={got ? "var(--jz-gold)" : "none"}
+              strokeWidth={0.045}
+            />
+            <circle
+              cx={x - 0.13}
+              cy={y}
+              r={0.14}
+              fill="none"
+              stroke="var(--jz-gold)"
+              strokeWidth={0.07}
+            />
+            <rect x={x} y={y - 0.035} width={0.3} height={0.07} fill="var(--jz-gold)" />
+            <rect x={x + 0.2} y={y} width={0.06} height={0.12} fill="var(--jz-gold)" />
           </g>
         );
       })}
       {locked ? (
         <g data-maze-lock="">
-          <rect x={cx(exit) - 0.17} y={cy(exit) - 0.04} width={0.34} height={0.26} rx={0.04} fill="var(--primary)" />
-          <path d={`M ${cx(exit) - 0.1} ${cy(exit) - 0.04} v -0.08 a 0.1 0.1 0 0 1 0.2 0 v 0.08`} fill="none" stroke="var(--primary)" strokeWidth={0.06} />
+          <rect
+            x={cx(exit) - 0.17}
+            y={cy(exit) - 0.04}
+            width={0.34}
+            height={0.26}
+            rx={0.04}
+            fill="var(--jz-gold)"
+          />
+          <path
+            d={`M ${cx(exit) - 0.1} ${cy(exit) - 0.04} v -0.08 a 0.1 0.1 0 0 1 0.2 0 v 0.08`}
+            fill="none"
+            stroke="var(--jz-gold)"
+            strokeWidth={0.06}
+          />
         </g>
       ) : null}
     </g>

@@ -11,6 +11,8 @@
  * the order they were made in; a step into a gate with no time, a later time than the receipt, an earlier time than the
  * step before, or a time the gate was shut, ends the trail there, as a wall does.
  */
+import { decodeMazeTrail, encodeMazeTrail } from "./depth/labyrinth";
+import { mazeKeysOf, mazeKeysWalk } from "./mazeKeys";
 import type { MazePuzzleData } from "./types";
 
 /** Labyrinth: the rhythm gates, the bigger Hard and Expert mazes. */
@@ -111,4 +113,26 @@ export function gatedTrailAnswer(puzzle: MazePuzzleData, answer: string, latestM
     cell = next;
   }
   return out;
+}
+
+/** Keep only entries on the legal walk. A wall, the trail cap or a completed exit may
+ * stop the walk before the last timestamp that passed the clock check. */
+export function canonicalGateAnswer(
+  puzzle: MazePuzzleData & { gates: MazeGate[] },
+  body: string,
+  trail: string,
+  cols: number,
+): string {
+  const decoded = decodeMazeTrail(trail, puzzle.start, cols, puzzle.cells.length);
+  const walk = mazeKeysWalk(
+    puzzle.cells,
+    puzzle.start,
+    puzzle.exit,
+    decoded,
+    cols,
+    mazeKeysOf(puzzle),
+  );
+  const gates = new Set(puzzle.gates.map((gate) => gate.cell));
+  const entries = walk.slice(1).filter((cell) => gates.has(cell)).length;
+  return joinGateTimes(encodeMazeTrail(walk, cols), splitGateTimes(body).times.slice(0, entries));
 }

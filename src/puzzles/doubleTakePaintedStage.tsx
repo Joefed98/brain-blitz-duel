@@ -146,6 +146,7 @@ export function ScenePanel({
   label: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const set = useMemo(() => new Set(changes), [changes]);
   useLayoutEffect(() => {
     const c = ref.current;
@@ -199,16 +200,61 @@ export function ScenePanel({
     <div
       className="dt-paint-panel"
       data-dt-paint-panel={mirrored ? "mirrored" : ""}
+      tabIndex={onTap ? 0 : undefined}
+      role={onTap ? "group" : undefined}
+      aria-label={
+        onTap
+          ? `${label}. Move with the arrow keys and press Space to mark a difference.`
+          : undefined
+      }
+      onBlur={() => setCursor(null)}
+      onKeyDown={(event) => {
+        if (!onTap) return;
+        const { key } = event;
+        const point = cursor ?? { x: fit.w / 2, y: fit.h / 2 };
+        if (key === " " || key === "Enter") {
+          event.preventDefault();
+          event.stopPropagation();
+          setCursor(point);
+          if (!event.repeat) onTap(point.x, point.y, event.currentTarget);
+        } else if (key.startsWith("Arrow")) {
+          event.preventDefault();
+          setCursor({
+            x: Math.max(
+              1,
+              Math.min(
+                fit.w - 1,
+                point.x + (key === "ArrowRight" ? 10 : key === "ArrowLeft" ? -10 : 0),
+              ),
+            ),
+            y: Math.max(
+              1,
+              Math.min(
+                fit.h - 1,
+                point.y + (key === "ArrowDown" ? 10 : key === "ArrowUp" ? -10 : 0),
+              ),
+            ),
+          });
+        }
+      }}
       style={{ width: fit.w, height: fit.h }}
       onPointerDown={
         onTap
           ? (e) => {
+              setCursor(null);
               const r = e.currentTarget.getBoundingClientRect();
               onTap(e.clientX - r.left, e.clientY - r.top, e.currentTarget);
             }
           : undefined
       }
     >
+      {cursor ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white ring-2 ring-black"
+          style={{ left: cursor.x, top: cursor.y }}
+        />
+      ) : null}
       <canvas ref={ref} role="img" aria-label={label} style={{ width: fit.w, height: fit.h, display: "block" }} />
     </div>
   );
@@ -364,6 +410,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     onSubmit(answer);
   };
   useGameKeys((kind, pressed, event) => {
+    if ((event.target as HTMLElement | null)?.closest?.("[data-dt-paint-panel]")) return false;
     if (!data || (pressed !== "Enter" && pressed !== "n")) return false;
     if (kind === "down" && !event.repeat && !locked) {
       if (!lastScene) skip();
@@ -378,7 +425,21 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     if (locked || finish) return;
     const wx = (panel === 1 && mirrored ? fit.w - px : px) / fit.s;
     const wy = py / fit.s + fit.y0;
-    const cell = paintCellAt(wx, wy);
+    // At a cropped edge the grid can leave less than 44 CSS px of a
+    // difference visible to touch. Shift its minimum target inside the panel,
+    // keeping the server's existing cell IDs and every direct hit.
+    const raw = paintCellAt(wx, wy);
+    const targets = info.hidden ? [...info.counted, info.hidden] : info.counted;
+    const centre = (v: number, size: number) => Math.max(22, Math.min(size - 22, v));
+    const near =
+      raw !== null && known.has(raw)
+        ? undefined
+        : targets.find(
+            (d) =>
+              Math.abs(wx * fit.s - centre(d.x * fit.s, fit.w)) <= 22 &&
+              Math.abs(py - centre((d.y - fit.y0) * fit.s, fit.h)) <= 22,
+          );
+    const cell = near ? paintCellAt(near.x, near.y) : raw;
     if (cell === null || sceneTaps.includes(cell)) return;
     const hitDiff = info.counted.find((d) => cellsOf(d).includes(cell));
     const hitHidden = info.hidden && cellsOf(info.hidden).includes(cell) ? info.hidden : null;

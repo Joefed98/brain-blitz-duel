@@ -32,6 +32,7 @@ import { pairSprite } from "@/components/puzzles/attention/attentionArt";
 import { pairClear } from "@/lib/duel/attentionOverhaul";
 import { leveled, pairCardsOf, pairFlipBackMs, pairGoldWindowMs, pairLevelCols, pairsOf } from "@/lib/duel/attentionLevels";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
+import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
@@ -182,6 +183,14 @@ export function Board({
             data-pair-wave={wave?.has(index) ? "" : undefined}
             style={wave?.has(index) ? ({ "--pair-wave-delay": `${wave.get(index)}ms` } as CSSProperties) : undefined}
             aria-label={open ? `${golden ? "gold " : ""}${card.colour} ${card.shape}` : "Face-down card"}
+            onClick={
+              onCard
+                ? (event) => {
+                    // Pointer presses already flipped on down. Native keyboard and assistive clicks have no pointer count.
+                    if (event.detail === 0) onCard(index, event.currentTarget);
+                  }
+                : undefined
+            }
             onPointerDown={onCard ? (event) => onCard(index, event.currentTarget) : undefined}
             className={`pairmatch-card relative ${cardSize ? "" : "aspect-square"} rounded-lg border-0 bg-transparent p-0 [-webkit-tap-highlight-color:transparent]`}
           >
@@ -410,14 +419,14 @@ function Stage({
 
   if (lattice) {
     const rows = Math.ceil(data.cards.length / cols);
-    const gap = cols >= 7 ? 5 : 7;
+    const gap = cols >= 7 ? 3 : 6;
     // The board fills the space under the figure's slot down to the controls (the frame keeps the slot's room above it).
     const availW = (fit?.w ?? 340) - 8;
     const availH = Math.max(120, (fit?.h ?? 500) - FIGURE_SLOT_H - 2 * FIGURE_GAP - 2 * BOARD_TRAY_PAD - 16);
     let cw = (availW - gap * (cols - 1)) / cols;
     let ch = (availH - gap * (rows - 1)) / rows;
     ch = Math.min(ch, cw * 1.4);
-    cw = Math.min(cw, ch);
+    cw = Math.min(cw, ch * 1.12);
     const size = { w: Math.floor(cw), h: Math.floor(ch), gap };
     const leftCards = finish === "loss" ? new Set(data.cards.map((_, i) => i).filter((i) => !matched.has(i))) : undefined;
     const wave = finish === "win" && !prefersReducedMotion() ? new Map(data.cards.map((_, i) => [i, ((i % cols) + Math.floor(i / cols)) * 45])) : undefined;
@@ -448,7 +457,19 @@ function Stage({
             items={[
               { id: "misses", label: "Misses", value: Math.max(0, replay.tries - replay.pairs) },
               depth && depth.bestStreak > 0 && { id: "streak", label: "Streak", value: <span data-pair-streak={depth.multiplier}>{depth.streak}</span>, ...(depth.streak >= 2 ? { tone: "gold" as const } : {}) },
-              depth && depth.goldTry !== null && { id: "gold", label: "Gold", value: <span data-pair-gold-found="">+{pairGoldPoints(depth.goldTry, depth.goldMs, goldWindowMs + previewMs)}</span>, tone: "gold" },
+              depth &&
+                depth.goldTry !== null && {
+                  id: "gold",
+                  label: "Gold",
+                  value: (
+                    <span data-pair-gold-found="">
+                      {pairGoldPoints(depth.goldTry, depth.goldMs, goldWindowMs + previewMs)
+                        ? "In time"
+                        : "Found"}
+                    </span>
+                  ),
+                  tone: "gold",
+                },
               depth && depth.goldTry === null && timedGold && now - phaseStartedAt < goldWindowMs + previewMs && !previewing && {
                 id: "gold",
                 label: "Gold",
@@ -534,13 +555,30 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   const depth = pairUsesDepth(puzzle) ? pairDepthReplay(puzzle, decodePairFlips(myAnswer ?? "", pairCardsOf(puzzle)), splitPairGoldTime(myAnswer).goldMs) : null;
   const elapsed =
     myMsRemaining === undefined ? null : Math.round((timeLimitMs - myMsRemaining) / 100) / 10;
-  // The scoring standard (pairRev 3): the streak and gold points as the server stored them (none shown before they arrive).
-  const stored = (key: string) => (typeof myExtra?.[key] === "number" ? `, +${myExtra[key] as number}` : "");
+  // The grader rounds gold and streak together. Its raw facts also drive
+  // challenges, so use the awarded total, including on older saved results.
+  const parts = storedScoreParts(myExtra);
+  const misses = myExtra?.["memoryMisses"] ?? myExtra?.["missesMade"];
+  const reduction =
+    typeof misses === "number" && typeof myExtra?.["extrasKept"] === "number"
+      ? ` · ${misses} ${myExtra["memoryMisses"] !== undefined ? "memory " : ""}${misses === 1 ? "miss" : "misses"} cut extras by ${100 - myExtra["extrasKept"]}%`
+      : "";
+  const awarded =
+    parts?.kind === "finish" && parts.efficiency !== undefined
+      ? `Gold and streak +${parts.efficiency}${reduction}`
+      : "";
   const everything = new Set(Array.from({ length: puzzle.cards.length }, (_, index) => index));
 
   const matched = new Set(replay.matched);
   const clear = pairClear(puzzle);
-  const goldText = depth ? (depth.goldTry !== null && depth.goldMs !== null ? `${(depth.goldMs / 1000).toFixed(1)} s` : depth.goldTry !== null ? `Try ${depth.goldTry}` : "–") : null;
+  const matchMs = typeof myExtra?.["goldMs"] === "number" ? myExtra["goldMs"] : depth?.goldMs;
+  const goldText = depth
+    ? depth.goldTry !== null && matchMs != null
+      ? `${(matchMs / 1000).toFixed(1)} s`
+      : depth.goldTry !== null
+        ? `Try ${depth.goldTry}`
+        : "–"
+    : null;
   // The Attention overhaul's reveal (15 Nov 2026): the whole board face up and large, the pairs you matched bright with a
   // gold edge and the ones you didn't dimmed, then the numbers that explain the score as tiles.
   return (
@@ -559,16 +597,25 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
         items={[
           { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
-          depth ? { id: "streak", label: "Best streak", value: <FxCountUp value={depth.bestStreak} /> } : null,
+          depth
+            ? {
+                id: "streak",
+                label: "Best streak",
+                minLabelPx: 11,
+                value: <FxCountUp value={depth.bestStreak} />,
+              }
+            : null,
           depth ? { id: "gold", label: "Gold", value: goldText, tone: depth.goldTry !== null ? "good" : undefined } : null,
         ]}
       />
       {depth ? (
         <p data-pair-reveal-bonus="" className="text-center text-sm font-semibold text-muted-foreground">
           {pairStandard(puzzle)
-            ? `Gold pair ${depth.goldTry !== null && depth.goldMs !== null ? `matched at ${(depth.goldMs / 1000).toFixed(1)} s${stored("goldPoints")}` : "not found"}${typeof myExtra?.["streakPoints"] === "number" && (myExtra["streakPoints"] as number) > 0 ? ` · streak +${myExtra["streakPoints"] as number}` : ""}`
+            ? awarded
             : `Streak bonus +${depth.streakBonus} · gold ${depth.goldTry !== null ? `+${depth.goldBonus}` : "not found"}`}
-          {elapsed !== null && myCorrect ? ` · finished in ${elapsed.toFixed(1)} s` : ""}
+          {elapsed !== null && myCorrect && (!pairStandard(puzzle) || awarded)
+            ? ` · finished in ${elapsed.toFixed(1)} s`
+            : ""}
         </p>
       ) : null}
     </div>

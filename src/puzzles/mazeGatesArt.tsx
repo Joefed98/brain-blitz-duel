@@ -7,14 +7,21 @@
  * only (the timing is mazeGates.ts's, the same rule the server reads).
  */
 import { MAZE_E, MAZE_N, MAZE_S, MAZE_W } from "@/lib/duel/maze";
-import { GATE_BEAT_MS, GATE_OPEN_MS, GATE_WARN_MS, gatePhase, type MazeGate } from "@/lib/duel/mazeGates";
+import {
+  GATE_BEAT_MS,
+  GATE_OPEN_MS,
+  GATE_WARN_MS,
+  gateOpenAt,
+  gatePhase,
+  type MazeGate,
+} from "@/lib/duel/mazeGates";
 
 /** How far the grille stands across the gap at round-clock `ms` (0 open, 1 shut). */
 export function grilleShare(gate: MazeGate, ms: number): number {
   const p = gatePhase(gate, ms);
   if (p >= GATE_OPEN_MS) return 1;
   const left = GATE_OPEN_MS - p;
-  return left < GATE_WARN_MS ? 1 - left / GATE_WARN_MS : 0;
+  return left < GATE_WARN_MS ? 0.25 * (1 - left / GATE_WARN_MS) : 0;
 }
 
 export function MazeGatesLayer({
@@ -54,7 +61,7 @@ export function MazeGatesLayer({
         // The way through: up and down when the cell opens north and south (or only one of them), else across.
         const vertical = (mask & MAZE_N && mask & MAZE_S) || (!(mask & MAZE_E && mask & MAZE_W) && (mask & MAZE_N || mask & MAZE_S));
         const share = grilleShare(gate, clockMs);
-        const open = share === 0;
+        const open = gateOpenAt(gate, clockMs);
         const phase = gatePhase(gate, clockMs);
         const toChange = phase < GATE_OPEN_MS ? (GATE_OPEN_MS - phase) / GATE_OPEN_MS : (GATE_BEAT_MS - phase) / (GATE_BEAT_MS - GATE_OPEN_MS);
         const cx = col + 0.5;

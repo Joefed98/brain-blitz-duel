@@ -133,8 +133,15 @@ const HARBOUR: Painter = {
     stars(ctx, 11, 70, 60, (x, y) => y > 40);
     if (!d.has("star")) sparkle(ctx, 352, 22, 5, "#FFF3C8");
     // clouds lit from below
-    ([[90, 60, 60, 8], [250, 40, 80, 9], [330, 76, 50, 6], [40, 20, 46, 6]] as const).forEach(([x, y, rx, ry]) => {
-    if (d.has("cloud") && x === 250) return;
+    (
+      [
+        [90, 60, 60, 8],
+        [250, 40, 30, 9],
+        [330, 76, 50, 6],
+        [40, 20, 46, 6],
+      ] as const
+    ).forEach(([x, y, rx, ry]) => {
+      if (d.has("cloud") && x === 250) return;
       ell(ctx, x, y, rx, ry, "rgba(70,30,80,0.55)");
       ell(ctx, x, y + ry * 0.45, rx * 0.86, ry * 0.45, "rgba(255,150,120,0.45)");
     });
@@ -183,7 +190,12 @@ const HARBOUR: Painter = {
     // lighthouse
     const lx = 52;
     poly(ctx, [lx - 13, 150, lx - 8, 62, lx + 8, 62, lx + 13, 150], grad(ctx, 62, 150, [[0, "#F4E9E0"], [1, "#CDB9B6"]]));
-    const bands: [number, number][] = d.has("stripe") ? [[78, 90]] : [[78, 90], [104, 116]];
+    const bands: [number, number][] = d.has("stripe")
+      ? [[110, 122]]
+      : [
+          [84, 96],
+          [110, 122],
+        ];
     bands.concat([[130, 142]]).forEach(([a, b]) => {
       const wA = 8 + ((a - 62) / 88) * 5, wB = 8 + ((b - 62) / 88) * 5;
       poly(ctx, [lx - wA, a, lx + wA, a, lx + wB, b, lx - wB, b], "#C93A45");
@@ -274,8 +286,20 @@ const MARKET: Painter = {
     ctx.fillStyle = grad(ctx, Y0, 140, [[0, "#060A22"], [0.6, "#121A44"], [1, "#2A2050"]]);
     ctx.fillRect(-20, Y0, 440, 240);
     stars(ctx, 21, 90, 70);
-    ell(ctx, 352, 4, 13, 13, radial(ctx, 348, 0, 14, [[0, "#FFF8E6"], [1, "#E8DDB8"]]));
-    light(ctx, 352, 4, 60, "rgba(200,210,255,0.25)");
+    if (!d.has("moon")) {
+      ell(
+        ctx,
+        352,
+        17,
+        11,
+        11,
+        radial(ctx, 348, 13, 14, [
+          [0, "#FFF8E6"],
+          [1, "#E8DDB8"],
+        ]),
+      );
+      light(ctx, 352, 17, 42, "rgba(200,210,255,0.25)");
+    }
     // rooftops behind
     const roofs = [[0, 72, 70], [60, 58, 54], [110, 80, 60], [166, 50, 70], [230, 66, 58], [284, 46, 62], [340, 62, 80]] as const;
     roofs.forEach(([x, y, w], i) => {
@@ -340,13 +364,19 @@ const MARKET: Painter = {
       const x = 48 + (i % 8) * 11 + ro() * 2, y = 156 - Math.floor(i / 8) * 7;
       ell(ctx, x, y, 5, 5, radial(ctx, x - 1.5, y - 1.5, 5, [[0, "#FFC26A"], [1, "#E07A1E"]]));
     }
-    for (let i = 0; i < 14; i++) {
-      const x = 166 + (i % 7) * 12 + ro() * 2, y = 156 - Math.floor(i / 7) * 7;
+    // A shallow crate on the front of the stall, centred on the apples' tap cells.
+    ctx.fillStyle = "#36212B";
+    rrect(ctx, 161, 166, 50, 26, 4);
+    ctx.fill();
+    for (let i = 0; i < 8; i++) {
+      const x = 168 + (i % 4) * 11 + ro() * 2,
+        y = 184 - Math.floor(i / 4) * 10;
       const yellow = d.has("apples");
       ell(ctx, x, y, 5.2, 5, radial(ctx, x - 1.5, y - 1.5, 5, yellow ? [[0, "#FFF08A"], [1, "#D9B21E"]] : [[0, "#FF8A80"], [1, "#B8222C"]]));
       ctx.fillStyle = "#3A2418"; ctx.fillRect(x - 0.5, y - 6, 1, 2.5);
     }
     for (let i = 0; i < 5; i++) {
+      if (i === 4 && d.has("fishgone")) continue;
       const x = 284 + i * 16, y = 152;
       ell(ctx, x, y, 7, 3.4, "#9FB6C8");
       poly(ctx, [x + 6, y, x + 11, y - 3, x + 11, y + 3], "#7E95A8");
@@ -457,8 +487,10 @@ const CAMP: Painter = {
     }
     // hanging lantern on the branch
     ctx.fillStyle = "#0A1210"; ctx.fillRect(112, 97, 1, 12);
-    rrect(ctx, 107, 108, 11, 13, 2); ctx.fillStyle = "#FFD27A"; ctx.fill();
-    light(ctx, 112.5, 114, 34, "rgba(255,200,100,0.6)");
+    rrect(ctx, 107, 108, 11, 13, 2);
+    ctx.fillStyle = d.has("lanternout") ? "#362832" : "#FFD27A";
+    ctx.fill();
+    if (!d.has("lanternout")) light(ctx, 112.5, 114, 34, "rgba(255,200,100,0.6)");
     // tent
     poly(ctx, [100, 196, 152, 120, 204, 196], grad(ctx, 120, 196, [[0, "#E8833A"], [1, "#9E4A1E"]]));
     poly(ctx, [152, 120, 204, 196, 176, 196], "rgba(60,20,10,0.35)");
@@ -526,6 +558,7 @@ const CAMP: Painter = {
     ctx.fillStyle = "rgba(255,160,90,0.4)"; ctx.fillRect(203, 222, 2, 20);
   }
   if (d.has("bat")) {
+      light(ctx, 34, 42, 25, "rgba(155,185,255,0.7)");
     poly(ctx, [34, 42, 24, 36, 28, 44, 20, 46, 34, 46, 48, 46, 40, 44, 44, 36], "#0A0E1C");
     ell(ctx, 34, 43, 3, 3, "#0A0E1C");
   }

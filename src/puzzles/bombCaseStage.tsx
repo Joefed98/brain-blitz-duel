@@ -88,6 +88,11 @@ export function casePlan(
   for (const [room, need, cap] of [
     [height - slot, topMin, want],
     [height - slot, sideMin, sideMin],
+    // On short screens keep the side deck when it gives the clues
+    // their full scale. The wire bands still have their full 44 px each.
+    ...(height - rowsFor(top, firstCols) - 8 >= sideMin
+      ? [[height, sideMin, sideMin] as const]
+      : []),
     [height, topMin, want],
   ] as const) {
     const f = fit(room, need);
