@@ -119,3 +119,10 @@
 [data-polish="wordsearch"][data-ws-row] .lookout-line { font-size: 19px; gap: 2px 9px; color: var(--jz-cyan); }
 /* Expert in the figure row: a plain line where the counts would be (the gallery's Expert). */
 [data-polish="wordsearch"] .lookout-no-counts { font-size: 13px; font-weight: var(--jz-weight-bold); color: var(--jz-text-2); white-space: nowrap; align-self: center; }
+.game-column [data-polish="wordsearch"][data-stage-column] > [data-game-arena="board"] {
+  width: calc(100% + 12px);
+  height: 142cqw;
+  max-height: 142cqw;
+}
+[data-polish="wordsearch"] [data-ws-cell] { aspect-ratio: auto; }
+[data-polish="wordsearch"] [data-game-controls="actions"]:empty { display: none; }

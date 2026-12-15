@@ -75,3 +75,15 @@
 [data-polish="tilegrid"] .interlock-tray[style] { display: grid; }
 [data-polish="tilegrid"] .interlock-tray:not([style]) { height: 108px; }
 [data-polish="tilegrid"] .interlock-tray:not([style]) > [data-wa] { max-width: 12.5%; min-width: 0; }
+
+[data-polish="tilegrid"] [data-oak-tray].interlock-tray {
+  border: 2px solid var(--jz-oak-2);
+  background:
+    repeating-linear-gradient(94deg, transparent 0 4px, rgb(0 0 0 / 0.09) 5px, transparent 7px 13px),
+    repeating-radial-gradient(ellipse 18% 260% at 24% 90%, transparent 0 5px, rgb(255 255 255 / 0.08) 7px, transparent 9px 13px),
+    linear-gradient(175deg, var(--jz-oak-1), var(--jz-oak-2) 65%, var(--jz-oak-3));
+  box-shadow: inset 0 2px 3px var(--jz-oak-1), inset 0 -5px 8px var(--jz-oak-3), 0 5px 9px rgb(0 0 0 / 0.35);
+}
+[data-polish="tilegrid"] .interlock-tray:not([style]) { height: clamp(108px, 15vh, 126px); }
+[data-polish="tilegrid"] [data-oak-tray][data-tg-folded] { border: none; }
+.game-column [data-polish="tilegrid"][data-word-polish] > [data-game-arena="board"] { height: 118cqw; max-height: 118cqw; }

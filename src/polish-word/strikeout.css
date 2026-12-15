@@ -68,3 +68,8 @@
   background: color-mix(in srgb, var(--jz-gold-ledge) 85%, var(--jz-navy));
   pointer-events: none;
 }
+
+[data-word-polish="strikeout"][data-so-figure-row] [data-game-arena] { --arena-max: 450px; }
+[data-puzzle-play][data-puzzle-surface="strikeout"] [data-figure-row] .figure-side-value { color: var(--jz-loss); }
+[data-puzzle-play][data-puzzle-surface="strikeout"] [data-figure-row] .figure-side-pips { margin-right: 6px; }
+[data-word-polish="strikeout"] [data-so-tile] { position: relative; }

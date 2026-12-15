@@ -60,3 +60,26 @@
 }
 [data-polish="wordhunt"] [data-fg-word] { height: 52px; }
 [data-polish="wordhunt"] [data-fg-submit] { height: 52px; font-size: 17px; }
+[data-polish="wordhunt"][data-fg-row] > [data-game-arena] {
+  --arena-max: 142cqw;
+  width: calc(100% + 10px);
+  align-self: center;
+  height: min(142cqw, calc(100cqh - 104px));
+}
+[data-polish="wordhunt"][data-fg-row] .word-confirmation-board-space { align-items: center; }
+[data-polish="wordhunt"][data-fg-row] .word-confirmation-board {
+  width: min(100%, 100cqh - 8px);
+  height: min(100cqh - 8px, 118cqw);
+}
+[data-polish="wordhunt"][data-fg-row] .word-confirmation-board:has([data-wordhunt-rows]) {
+  width: min(100%, 94cqh - 8px);
+  height: min(100cqh - 8px, 135cqw);
+}
+[data-polish="wordhunt"][data-fg-row] [data-wordhunt-board] { height: 100%; }
+[data-polish="wordhunt"][data-fg-row] [data-fg-value] {
+  right: 10%;
+  bottom: 10%;
+  font-size: clamp(11px, 3.5cqw, 14px);
+  opacity: 1;
+}
+[data-figure-reserve] [data-polish="wordhunt"][data-fg-row] { padding-top: 20px; }

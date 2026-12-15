@@ -31,7 +31,7 @@ import "@/polish-word/forage.css";
 import { wordHuntFreeMissesOf, wordHuntMissKeptPct } from "@/lib/duel/scoring";
 import { goldWave, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE } from "./wordFinish";
 import { useFamilyFinish } from "./familyFinish";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
 import { forageLit, forageTileValue, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "@/lib/duel/wordRedesign";
 
@@ -554,7 +554,7 @@ export function WordHuntPuzzle({
         }
       : { label: "Words", value: found.length, unit: "words" },
   );
-  const rowFigure = figureShown && litRules;
+  const rowFigure = usePuzzleFrameOn() && litRules;
   // The board's own finishes: a win lights the words found one by one (their traced tiles); at the buzzer the tiles
   // still dark (rev 6), else the tiles no word used, are marked. Display only.
   const tileEl = (cell: number) => gridRef.current?.querySelector(`[data-cell="${cell}"]`) ?? null;
@@ -581,7 +581,6 @@ export function WordHuntPuzzle({
           { id: "points", label: "Pts", value: valueOf(best), tone: "gold" },
         ]
       : [
-          { id: "hint", label: "Drag through touching letters" },
           { id: "min", label: "Min", value: `${wordHuntMinLength(puzzle)}+` },
         ];
 

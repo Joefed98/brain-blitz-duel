@@ -16,7 +16,7 @@ import { cueHasFile } from "@/lib/sound";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_V3_PANGRAM_BONUS } from "@/lib/duel/scoring";
 import { useStageState } from "@/lib/duel/stageState";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
 import { nucleusAfter, WORDSMITH_REV_CHARGE } from "@/lib/duel/wordRedesign";
 import "@/polish-layout/batch-w-wordsmith.css";
@@ -217,11 +217,23 @@ export function WordsmithPuzzle({
           effectCue(PANGRAM_CUE);
           effectCue("wordsmith.pangram");
         }
-        // The letters turn against the ring, so they stay upright as it spins (as the end-of-run spin does).
-        const timing = { duration: 900, easing: "cubic-bezier(.5,0,.2,1)" };
+        // Orbit the discs and their charge dots together. Rotating the entire square makes
+        // its measured corners push the frame counter off compact screens mid-spin.
         const ring = ringRef.current?.querySelector(".wordsmith-ring");
-        ring?.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], timing);
-        ring?.querySelectorAll(".wordsmith-ring-letter").forEach((el) => el.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(-360deg)" }], timing));
+        if (ring && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          ring.querySelectorAll<HTMLElement>("[data-wordsmith-tile], [data-ws-pips]").forEach((el) => {
+            const x = parseFloat(el.style.left) - 50;
+            const y = parseFloat(el.style.top) - 50;
+            if ((x === 0 && y === 0) || el.dataset.wsPips === "centre") return;
+            const orbit = Array.from({ length: 49 }, (_, i) => {
+              const angle = i * Math.PI / 24;
+              const dx = x * (Math.cos(angle) - 1) - y * Math.sin(angle);
+              const dy = x * Math.sin(angle) + y * (Math.cos(angle) - 1);
+              return { translate: `${dx}cqw ${dy}cqw` };
+            });
+            el.animate(orbit, { duration: 900, easing: "cubic-bezier(.5,0,.2,1)" });
+          });
+        }
       }
     } else {
       setMessage(verdict.reason ?? "Not a word");
@@ -280,7 +292,8 @@ export function WordsmithPuzzle({
   // The redesign (14 Dec 2026): the words found as the frame's one big figure.
   // The figure row (Joe's Word gallery, round 3): words found of the board's words at the left; Recharge (Charge only)
   // and Points as pills on the right, so the HUD row above the ring is gone while the frame shows it.
-  const figureShown = useFrameFigure({
+  const figureShown = usePuzzleFrameOn();
+  useFrameFigure({
     layout: "row",
     value: counted,
     ...(typeof puzzle.wordCount === "number" ? { of: puzzle.wordCount } : {}),
@@ -324,7 +337,7 @@ export function WordsmithPuzzle({
           { id: "words", label: found.length === 1 ? "Word" : "Words", value: found.length },
           { id: "longest", label: "Longest", value: longest, tone: "gold" },
         ]
-      : [{ id: "hint", label: "Tap tiles to build a word" }];
+      : [];
 
   return (
     <div data-stage-column="2" data-word-polish="wordsmith" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-2">
@@ -339,7 +352,7 @@ export function WordsmithPuzzle({
         </span>
         {/* The accepted word shows in the HUD's empty middle, never over the board. */}
         <div className="word-moment-float inset-y-0 flex items-center" style={{ left: "28%", right: "28%" }}>
-          <AcceptedWordChip word={acceptedWord} hidden={listOpen} />
+          {!figureShown && <AcceptedWordChip word={acceptedWord} hidden={listOpen} />}
         </div>
         <button
           type="button"
@@ -401,6 +414,11 @@ export function WordsmithPuzzle({
       </div>
       <div key={shake} ref={wordBoxRef} aria-live="polite" aria-label="Current word" data-bw-well={word ? undefined : ""}
         data-game-controls="input" data-word-controls-first="" className={`flex h-11 shrink-0 items-center justify-center rounded-lg border bg-card px-2 text-center font-mono text-xl uppercase text-foreground ${message ? "border-warn animate-shake" : "border-border"}`}>
+        {figureShown && (
+          <div className="word-moment-float inset-0 flex items-center">
+            <AcceptedWordChip word={acceptedWord} hidden={!!word || !!message} />
+          </div>
+        )}
         {figureShown && message ? <span data-ws-message="" className="text-warn">{message}</span> : word || " "}
       </div>
       {figureShown ? null : message ? (

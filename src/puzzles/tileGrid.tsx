@@ -124,16 +124,21 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const submitted = useRef(false);
   const boardSpace = useRef<HTMLDivElement | null>(null);
   const [cellSize, setCellSize] = useState(40);
+  const [cellHeight, setCellHeight] = useState(40);
   const [finished, setFinished] = useState(false);
 
   useBeforePaint(() => {
     const space = boardSpace.current;
     if (!space) return;
     // The Word overhaul: the size the space allows (a 44 px floor clipped the board on short screens), allow nine rows on short screens.
-    const measure = () => setCellSize(Math.max(22, Math.floor(Math.min(
-      (space.clientWidth - 12 - GAP * (tileGridSize(data) - 1)) / tileGridSize(data),
-      (space.clientHeight - 12 - GAP * (tileGridSize(data) - 1)) / tileGridSize(data),
-    ))));
+    const measure = () => {
+      const n = tileGridSize(data);
+      const inset = 12 + GAP * (n - 1);
+      const height = (space.clientHeight - inset) / n;
+      const width = Math.min((space.clientWidth - inset) / n, height * 1.12);
+      setCellSize(Math.max(22, Math.floor(width)));
+      setCellHeight(Math.max(22, Math.floor(Math.min(height, width * 1.15))));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(space);
@@ -425,7 +430,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
                     : "bg-primary text-primary-foreground"
                   : selected !== null ? "bg-primary/15" : "bg-background/40"
               } ${selected === tile && tile !== null ? "ring-2 ring-primary shadow-[0_0_16px_var(--primary)]" : ""}`}
-              style={{ height: cellSize }}
+              style={{ height: cellHeight }}
             >
               {letter}
             </span>

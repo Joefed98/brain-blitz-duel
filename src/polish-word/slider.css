@@ -10,17 +10,18 @@
   box-shadow: 0 10px 22px rgb(0 0 0 / 0.45);
 }
 [data-polish="wordslide"] .slide-lock {
-  background: url(/word-art/well.webp) center / 100% 100% no-repeat;
+  background: none;
+  border-radius: 50%;
   border: 0;
 }
 [data-polish="wordslide"] .slide-lock-art {
   display: block;
-  width: 26px;
-  height: 32px;
+  width: 28px;
+  height: 34px;
   background: url(/word-art/padlock-open.webp) center / contain no-repeat;
 }
 [data-polish="wordslide"] .slide-lock[data-slide-lock-shut] .slide-lock-art { background-image: url(/word-art/padlock-shut.webp); }
-[data-polish="wordslide"] .slide-lock:disabled .slide-lock-art { opacity: 0.7; }
+[data-polish="wordslide"] .slide-lock:disabled .slide-lock-art { opacity: 0.9; }
 
 /* Four rows locked: the last row's tiles swap. The open row is marked by a fine dashed line; the picked tile lifts. */
 [data-polish="wordslide"] [data-slide-swap] {
@@ -34,14 +35,15 @@
 }
 
 /* The redesign (Joe's Word gallery, 14 Dec 2026): every row is a cryptex drum: a dark cylinder lit from the front, held
-   in brass rings at each end, the next letters round it turning away past the rings; a row reading a word clicks gold,
-   rings and all. Drawn behind the row's tiles; the tiles, their size and the swipe areas are unchanged. Display only. */
-[data-polish="wordslide"] .puzzle-board[data-cryptex] { background: none; box-shadow: none; }
+   in brass rings at each end, the letters contained inside each reel; a row reading a word clicks gold,
+   rings and all. Drawn behind the row’s tiles. Display only. */
+[data-polish="wordslide"] .puzzle-board[data-cryptex] { background: none; box-shadow: none; overflow: clip; overflow-clip-margin: 5px; }
 [data-polish="wordslide"] [data-cryptex] > [data-cell] { position: relative; z-index: 1; }
 [data-polish="wordslide"] .slide-drum {
   position: relative;
   z-index: 0;
-  margin-inline: -7px;
+  margin-inline: -10px;
+  overflow: hidden;
   border-radius: 8px;
   background: linear-gradient(180deg, var(--jz-drum-edge) 0%, var(--jz-drum-face) 40%, var(--jz-drum-face) 60%, var(--jz-drum-edge) 100%);
   box-shadow: 0 6px 10px rgb(0 0 0 / 0.45);
@@ -54,24 +56,13 @@
   z-index: 2;
   top: -1px;
   bottom: -1px;
-  width: 8px;
+  width: 11px;
+  box-shadow: inset 0 3px 3px rgb(255 255 255 / 0.4), inset 0 -5px 6px rgb(0 0 0 / 0.55);
   border-radius: 3px;
   background: linear-gradient(90deg, var(--jz-brass-3) 0%, var(--jz-brass-1) 34%, var(--jz-gold) 50%, var(--jz-brass-2) 70%, var(--jz-brass-3) 100%);
 }
 [data-polish="wordslide"] .slide-drum::before { left: -1px; }
 [data-polish="wordslide"] .slide-drum::after { right: -1px; }
-[data-polish="wordslide"] .slide-drum-ghost {
-  position: absolute;
-  top: 50%;
-  translate: 0 -50%;
-  font-family: var(--jz-font);
-  font-weight: var(--jz-weight-bold);
-  font-size: 18px;
-  color: var(--jz-text-3);
-  opacity: 0.55;
-}
-[data-polish="wordslide"] .slide-drum-ghost[data-end="left"] { left: -11px; transform: perspective(40px) rotateY(-50deg); }
-[data-polish="wordslide"] .slide-drum-ghost[data-end="right"] { right: -11px; transform: perspective(40px) rotateY(50deg); }
 [data-polish="wordslide"] .slide-drum:is([data-drum-state="word"], [data-drum-state="locked"])::before,
 [data-polish="wordslide"] .slide-drum:is([data-drum-state="word"], [data-drum-state="locked"])::after {
   background: linear-gradient(90deg, var(--jz-brass-2) 0%, var(--jz-gold) 50%, var(--jz-brass-2) 100%);

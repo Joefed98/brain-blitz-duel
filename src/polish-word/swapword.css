@@ -29,3 +29,9 @@
 
 /* Joe's Word gallery, round 3: the key under the board in plain 15 px words. */
 [data-sw-key] { font-size: 15px; }
+[data-word-polish="swapword"] [data-game-arena] { --arena-max: 124cqw; }
+[data-word-polish="swapword"] [data-sw-key] { color: var(--jz-text); }
+[data-word-polish="swapword"] [data-sw-key] > :last-child [data-sw-key-swatch] {
+  background: var(--jz-text-2) !important;
+  border: 1px solid var(--jz-text);
+}

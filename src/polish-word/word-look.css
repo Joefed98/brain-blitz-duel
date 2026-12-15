@@ -138,3 +138,44 @@
   color: var(--jz-on-gold);
 }
 [data-word-drop] > li[data-word-longest] > span { color: var(--jz-on-gold) !important; }
+
+/* Active Word deals only. The intro, help, timer, header and other categories keep their own layout. */
+[data-puzzle-play]:is([data-puzzle-surface="wordhunt"], [data-puzzle-surface="wordsearch"],
+  [data-puzzle-surface="wordsmith"], [data-puzzle-surface="letterwheel"], [data-puzzle-surface="strikeout"],
+  [data-puzzle-surface="tilegrid"], [data-puzzle-surface="swapword"], [data-puzzle-surface="wordslide"]) {
+  & [data-goal-line] { display: none; }
+  /* A fractional transition on translate gives the board observer a stale position on the next frame. */
+  @media (prefers-reduced-motion: reduce) {
+    & [data-stage-column] > :not([data-game-controls]) { transition-property: none; }
+  }
+  & [data-figure-row] {
+    justify-content: center;
+    align-items: center;
+    gap: clamp(8px, 4vw, 20px);
+    font-variant-numeric: tabular-nums;
+    & .figure-line, & .figure-side-item { align-items: center; gap: 4px; }
+    & :is(.figure-value, .figure-of, .figure-unit, .figure-side-label, .figure-side-value, .figure-side-unit) {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 22px;
+      letter-spacing: 0;
+      font-stretch: normal;
+      white-space: nowrap;
+      max-width: none;
+    }
+    & :is(.figure-unit, .figure-of, .figure-side-label, .figure-side-unit) { color: var(--jz-text-2); }
+    & .figure-of { margin-left: -3px; }
+    & .figure-side-item[data-kind="big"] { padding-left: 16px; border-left: 1px solid var(--jz-text-3); }
+    & .figure-side-item[data-kind="pill"] {
+      height: 30px;
+      padding-inline: 7px;
+      & > span { font-size: 14px; }
+    }
+    & .figure-side:has(:nth-child(3)) { flex-wrap: wrap; justify-content: center; flex-shrink: 1; gap: 3px; }
+  }
+  & [data-game-controls="actions"] [data-wa-btn="gold"]:disabled {
+    opacity: 0.9;
+    filter: saturate(0.25);
+    -webkit-text-fill-color: var(--jz-navy);
+  }
+}

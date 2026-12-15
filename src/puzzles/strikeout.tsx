@@ -752,7 +752,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
       )}
       <div data-game-arena="strikeout" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         {redesign ? (
-          <div ref={board} data-so-stack="" className="flex h-full w-full flex-col items-center justify-center" style={{ ["--so-stack-tile" as string]: `min(${figureShown ? 37 : 46}px, calc((100cqw - ${8 + (SO2_MAX_TILES - 1) * 6}px) / ${SO2_MAX_TILES} / 1.12))`, ["--so-stack-h" as string]: figureShown ? "min(52px, calc((100cqh - 4 * min(28px, 3.4cqh)) / 5.4))" : "min(60px, calc((100cqh - 40px) / 5.4))" }}>
+          <div ref={board} data-so-stack="" className="flex h-full w-full flex-col items-center justify-center" style={{ ["--so-stack-tile" as string]: `min(${figureShown ? 37 : 46}px, calc((100cqw - ${8 + (SO2_MAX_TILES - 1) * 6}px) / ${SO2_MAX_TILES} / 1.12))`, ["--so-stack-h" as string]: figureShown ? "min(64px, calc((100cqh - 4 * min(28px, 3.4cqh)) / 5.4))" : "min(60px, calc((100cqh - 40px) / 5.4))" }}>
             {(view?.rows ?? words).map((_, w) => {
               const isCur = !view?.done && w === cur;
               const solvedRow = w < solvedCount;
@@ -815,7 +815,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
         {note ? (
           <span className="text-destructive">{note}</span>
         ) : isSolving ? (
-          <span className="text-primary">Type the missing letters, then Solve</span>
+          <span className="text-primary">{typed.length} / {holes.length}</span>
         ) : pendingSolve ? (
           <span>Checking…</span>
         ) : figureShown ? null : mine.length > 0 ? (
@@ -828,9 +828,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
               { id: "togo", label: "To go", value: holes.length },
             ]}
           />
-        ) : (
-          <span>Tap a letter or Solve to guess the word</span>
-        )}
+        ) : null}
         <div className="pointer-events-none absolute inset-0">
           <FoundWordMoment value={accepted} />
         </div>

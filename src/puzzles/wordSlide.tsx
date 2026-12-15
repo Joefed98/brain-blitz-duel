@@ -40,7 +40,7 @@ import { FoundWordMoment, type AcceptedWordMoment } from "@/components/puzzles/F
 import { prefersReducedMotion } from "@/lib/motion";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { goldFlip, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { effectCue, wordFx } from "@/components/puzzles/wordFx";
@@ -70,6 +70,7 @@ export function Board({
   cell,
   good,
   rowGap = GAP,
+  tileHeight = cell,
   boardRef,
   onPointerDown,
   locked,
@@ -82,6 +83,7 @@ export function Board({
   cell: CellSize;
   good: Set<number>;
   rowGap?: number;
+  tileHeight?: CellSize;
   boardRef?: React.RefObject<HTMLDivElement | null>;
   onPointerDown?: (event: React.PointerEvent) => void;
   locked?: Set<number>;
@@ -112,12 +114,7 @@ export function Board({
           data-drum-state={locked?.has(row) || shut ? "locked" : good.has(row) ? "word" : undefined}
           className="slide-drum"
           style={{ gridRow: row + 1, gridColumn: "1 / -1", marginBlock: -Math.max(0, (rowGap - 6) / 2) }}
-        >
-          {/* The next letters round the drum, turning away at each end (the row's wrap: its last letter comes round on the
-              left, its first on the right). */}
-          <span className="slide-drum-ghost" data-end="left">{grid[row * slideGridSide(grid) + slideGridSide(grid) - 1]}</span>
-          <span className="slide-drum-ghost" data-end="right">{grid[row * slideGridSide(grid)]}</span>
-        </span>
+        />
       ))}
       {grid.map((letter, i) => {
         const row = Math.floor(i / slideGridSide(grid));
@@ -136,7 +133,7 @@ export function Board({
             data-wa="tile"
             data-wa-tone={waTone}
              className={`word-letter-tile flex items-center justify-center rounded-lg border-2 font-display font-bold text-foreground ${tone}`}
-            style={{ height: cell, fontSize: cellFont(cell, 0.5), gridRow: row + 1, gridColumn: (i % slideGridSide(grid)) + 1 }}
+            style={{ height: tileHeight, fontSize: cellFont(cell, 0.5), gridRow: row + 1, gridColumn: (i % slideGridSide(grid)) + 1 }}
           >
             {letter}
           </span>
@@ -163,7 +160,7 @@ export function Board({
               onClick={() => onLock(row)}
               data-slide-lock-shut={drawnShut ? "" : undefined}
               className={`slide-lock flex w-11 shrink-0 items-center justify-center rounded-lg ${drawnShut ? "text-primary" : "text-foreground"} disabled:opacity-60`}
-              style={{ height: cell }}
+              style={{ height: tileHeight }}
             >
               {/* The padlocks are rendered pieces (public/word-art), the icon only for assistive tech's sake. */}
               <span aria-hidden="true" className="slide-lock-art" />
@@ -213,6 +210,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   const submitted = useRef(false);
   const [finished, setFinished] = useState(false);
   const [cell, setCell] = useState(CELL);
+  const [tileHeight, setTileHeight] = useState(CELL);
   const [rowGap, setRowGap] = useState(GAP);
   const board = useRef<HTMLDivElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -241,8 +239,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       const tile = cellFor(node.clientWidth, size);
       setCell(tile);
       // Spend spare vertical space on the cylinder rims. Keep the grid and locks aligned.
-      const spare = node.clientHeight - size * tile - 148;
-      setRowGap(Math.max(GAP, Math.min(20, Math.floor(spare / (size - 1)))));
+      const available = node.clientHeight - (node.clientHeight < 550 ? 122 : 108);
+      const gap = Math.max(GAP, Math.min(20, Math.floor((available - size * tile) / (size - 1))));
+      setRowGap(gap);
+      setTileHeight(Math.max(tile, Math.min(Math.round(tile * 1.28), Math.floor((available - gap * (size - 1)) / size))));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -341,7 +341,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
     const shift = lastShift.current;
     lastShift.current = null;
     if (!shift || !board.current || prefersReducedMotion()) return;
-    const offset = -(cell + (shift.axis === "c" ? rowGap : GAP)) * shift.dir;
+    const offset = -(shift.axis === "c" ? tileHeight + rowGap : cell + GAP) * shift.dir;
     for (let k = 0; k < wordSlideSize(data); k++) {
       if (shift.axis === "c" && lockedRows.has(k)) continue;
       const index = shift.axis === "r" ? shift.index * wordSlideSize(data) + k : k * wordSlideSize(data) + shift.index;
@@ -392,14 +392,18 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   });
 
   // The redesign: moves are the frame's big figure, par beside it at the same size (Joe's Word gallery). Display only.
-  const figureShown = useFrameFigure(
+  const frameOn = usePuzzleFrameOn();
+  useFrameFigure(
     // The figure row (Joe's Word gallery, round 3): moves at the left, par big on the right (red once past it).
     data && replay
       ? {
           layout: "row",
           value: replay.moves,
           unit: "moves",
-          ...(parOn ? { side: [{ kind: "big" as const, label: "par", value: sliderParLine(data).full }] } : {}),
+          side: [
+            ...(parOn ? [{ kind: "big" as const, label: "par", value: sliderParLine(data).full }] : []),
+            { kind: "big" as const, label: "Words", value: `${goodNow}/${rowWords.length}` },
+          ],
           ...(parOn && !withinPar ? { tone: "warn" as const } : {}),
         }
       : null,
@@ -522,18 +526,18 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
   return (
     <div ref={root} data-polish="wordslide" data-word-polish="wordslide" data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3" style={NO_SCROLL_STYLE}>
       {onPar ? <FinishStamp text="On par" sub={`${replay.moves} moves`} /> : null}
-      <Board grid={replay.grid} cell={cell} rowGap={rowGap} good={good} boardRef={board} onPointerDown={onPointerDown} locked={lockedRows} shut={finished} swapRow={frozen ? null : swapRow} picked={picked} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
-      <div data-game-controls="status" data-word-controls-first="" className="relative flex h-8 shrink-0 items-center justify-center">
+      <Board grid={replay.grid} cell={cell} tileHeight={tileHeight} rowGap={rowGap} good={good} boardRef={board} onPointerDown={onPointerDown} locked={lockedRows} shut={finished} swapRow={frozen ? null : swapRow} picked={picked} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
+      <div data-game-controls="status" data-word-controls-first="" style={{ display: frameOn ? "none" : undefined }} className="relative flex h-8 shrink-0 items-center justify-center">
         {/* Live summary (display only) as separate pills (3 Nov 2026): rows reading as words, rows locked, moves and,
             on wordSlideRev 1+, the par: gold while the moves are within it, red once past. */}
         <HudPills
           testId="wordslide"
           items={[
             // Joe's Word gallery, round 3: with the frame's figure row nothing stands under the drums.
-            figureShown ? null : { id: "words", label: "Words", value: `${good.size} / ${wsRows(wordSlideSize(data)).length}` },
-            figureShown ? null : { id: "locked", label: "Locked", value: lockedRows.size },
-            figureShown ? null : { id: "moves", label: "Moves", value: replay.moves },
-            parOn && !figureShown ? { id: "par", label: "Par", value: data ? sliderParLine(data).full : undefined, tone: withinPar ? "gold" : "warn" } : null,
+            frameOn ? null : { id: "words", label: "Words", value: `${good.size} / ${wsRows(wordSlideSize(data)).length}` },
+            frameOn ? null : { id: "locked", label: "Locked", value: lockedRows.size },
+            frameOn ? null : { id: "moves", label: "Moves", value: replay.moves },
+            parOn && !frameOn ? { id: "par", label: "Par", value: data ? sliderParLine(data).full : undefined, tone: withinPar ? "gold" : "warn" } : null,
           ]}
         />
       </div>

@@ -27,7 +27,7 @@ import "@/polish-word/lookout.css";
 import { Button } from "@/components/ui/button";
 import { overhaulReveal, usesWordOverhaul } from "@/lib/duel/wordOverhaul";
 import { RevealChips, RevealNumbers, type RevealChip, dropEndsMs, stageWidth } from "@/components/puzzles/WordReveal";
-import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
 import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import { prefersReducedMotion } from "@/lib/motion";
 import { LOOKOUT_REV_LINE, lookoutLineCells, lookoutLineWords } from "@/lib/duel/wordRedesign";
@@ -114,7 +114,7 @@ export function Grid({
           </div>
         );
       })}
-      <svg viewBox={`0 0 ${size} ${rows}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <svg preserveAspectRatio="none" viewBox={`0 0 ${size} ${rows}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
         {foundPaths.map((path, i) => {
           const a = path[0], b = path.at(-1);
           if (a === undefined || b === undefined) return null;
@@ -216,8 +216,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
   // Batch W (display only): the found count moves to the frame's goal line in a live round; intros keep theirs.
   // The redesign: words found as the frame's one big figure; the goal line then keeps only its bar (no number twice).
   // The figure row (Joe's Word gallery, round 3): words found of the six at the left, the category as a pill on the right.
-  const figureShown = useFrameFigure(data ? { layout: "row", value: found.length, of: total, unit: "words", side: [{ value: data.category }] } : null);
-  const inFrame = useGoalProgress({ done: found.length, total, text: figureShown ? "" : `${found.length} of ${total} found` });
+  const frameOn = usePuzzleFrameOn();
+  useFrameFigure(data ? { layout: "row", value: found.length, of: total, unit: "words", side: [{ value: data.category }] } : null);
+  const inFrame = useGoalProgress({ done: found.length, total, text: frameOn ? "" : `${found.length} of ${total} found` });
   const pointer = useGridPointer({
     cols: size,
     rows,
@@ -372,7 +373,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       start.current = null;
       current.current = [];
       setLine([]);
-    }} data-polish="wordsearch" data-stage-column="2" data-ws-row={figureShown ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
+    }} data-polish="wordsearch" data-stage-column="2" data-ws-row={frameOn ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
       <div data-ws-title="" className="flex shrink-0 flex-col items-center">
         <p className="font-display text-2xl font-bold leading-tight text-foreground">{data.category}</p>
         {inFrame ? null : (
@@ -382,7 +383,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         )}
       </div>
       <div data-game-arena="board" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
-        <div style={rows === size ? { width: "min(100cqw, 100cqh)", aspectRatio: "1 / 1" } : { width: `min(100cqw, calc(100cqh * ${size} / ${rows}))`, aspectRatio: `${size} / ${rows}` }}>
+        <div style={{ width: `min(100cqw, calc((100cqh - 26px) * ${size} / ${rows}))`, height: `min(100cqh - 26px, calc(120cqw * ${rows} / ${size}))` }}>
           <Grid grid={data.grid} size={size} {...(rows === size ? {} : { rows })} gold={gold} foundPaths={[...found.map((f) => f.cells), ...(bonus ? [bonus.cells] : [])]} live={new Set(line)} bad={new Set(bad)} pointer={pointer}
             {...(lineOn ? { lineCells: new Set(cellsOfLine), lineBonus: new Set(bonusCellsOfLine) } : {})} />
         </div>
@@ -411,9 +412,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
             )
           : <>
               {found.map((entry) => <span key={entry.word} className="lookout-word-chip">{entry.word}</span>)}
-              {figureShown && (data.wordSearchRev ?? 0) >= 7
-                ? // The gallery's Expert (wordSearchRev 7 deals no counts): one plain line in place of blank chips.
-                  found.length < total ? <span data-ws-no-counts="" className="lookout-no-counts">No counts at Expert: find them all</span> : null
+              {frameOn && (data.wordSearchRev ?? 0) >= 7
+                ? null
                 : Array.from({ length: Math.max(0, total - found.length) }, (_, i) => <span key={`empty-${i}`} className="lookout-word-placeholder" aria-label="Word still to find" />)}
             </>}
         {hasBonus ? (
@@ -434,7 +434,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         <div data-game-controls="actions" className="flex h-11 w-full shrink-0 items-center justify-center gap-3">
           {allFound ? (
             <>
-              <span className="text-sm font-semibold text-muted-foreground">{lineOn ? "Trace the gold word for the bonus" : `All ${total} found · bonus still hidden`}</span>
+              <span className="text-sm font-semibold text-muted-foreground">{lineOn ? "Bonus unlocked" : `All ${total} found · bonus still hidden`}</span>
               <Button type="button" data-ws-done="" data-wa-btn="gold" className="h-11 w-28 font-bold uppercase tracking-widest" disabled={done} onClick={finish}>
                 Done
               </Button>

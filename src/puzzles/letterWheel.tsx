@@ -480,8 +480,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         }
       : null,
   );
-  // Keep the smaller dock on short phones so the crossword retains its height.
-  const puck = figureShown && !compact ? LW_PUCK_ROW : LW_PUCK;
+  // Measure independently of the counter visibility. Keep the smaller dock on short phones so the crossword retains its height.
+  const puck = frameOn && !compact ? 144 : LW_PUCK;
   // The finish on the board: a win lights every word gold one by one; at the buzzer the words not found are marked in
   // the loss colour, word by word (their letters show on the reveal).
   const latestFilled = useRef(filled);
@@ -617,8 +617,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         <div
           style={{
-            width: `min(420px, 100cqw, calc(100cqh * ${(sideways ? data.rows : data.cols) / (sideways ? data.cols : data.rows)}))`,
-            aspectRatio: sideways ? `${data.rows} / ${data.cols}` : `${data.cols} / ${data.rows}`,
+            width: `min(420px, 100cqw, calc(110cqh * ${(sideways ? data.rows : data.cols) / (sideways ? data.cols : data.rows)}))`,
+            height: `min(100cqh - 8px, calc(118cqw * ${(sideways ? data.cols : data.rows) / (sideways ? data.rows : data.cols)}))`,
             containerType: "size",
           }}
         >
@@ -695,9 +695,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
               </>
             ) : null}
           </div>
-        </div>
-        <div className="flex items-center gap-2 justify-self-end">
-          <span className="lw-hint" style={grown ? { visibility: "hidden" } : undefined}>Touch to spell</span>
         </div>
       </div>
     </div>

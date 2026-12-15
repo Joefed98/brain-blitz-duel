@@ -96,7 +96,7 @@ export function Board({
       className="grid shrink-0"
       style={{
         width: size,
-        height: size,
+        height: onPointerDown ? "min(100cqh, 119cqw, 510px)" : size,
         gridTemplateColumns: `repeat(${lattice.cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${lattice.rows}, minmax(0, 1fr))`,
         gap: `calc(${size} / 60)`,
