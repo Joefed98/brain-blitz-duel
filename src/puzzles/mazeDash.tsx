@@ -654,7 +654,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
             const { reduced } = fin;
             setFinish("win");
             trace.current(path);
-            if (!reduced) gameFx("win", arenaRef.current?.querySelector("[data-maze-board]"), { silent: true });
+            // The kit's win (its scale and gold burst) on the ball, not the board: a board scaled past its box would
+            // close the frame's figure slot mid-finish, and the gold moves / par figure stays up as in the gallery.
+            if (!reduced) gameFx("win", arenaRef.current?.querySelector("[data-maze-ball] circle:nth-of-type(2)"), { silent: true });
             return reduced ? 240 : 1100;
           },
           loss: (fin) => {
