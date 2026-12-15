@@ -69,8 +69,10 @@ const FULL = process.env["CHECKS_FULL"] === "1";
 const SEEDS = Array.from({ length: FULL ? 40 : 10 }, (_, i) => 7_100 + i * 13);
 const GAMES = ["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"] as const;
 const OFF = ["easy", "hard", "expert"] as const;
-// Changed with Joe's approval, 14 Dec 2026 (the Attention redesign): the registry names mazeRev 7's gated rows.
-const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS_GATES, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
+// Changed with Joe's approval, 15 Dec 2026: the pinned deal's rows (mazeRev 6's) for the clocks; the registry names
+// mazeRev 7's gated rows, compared through REGISTRY_ROWS.
+const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
+const REGISTRY_ROWS = { ...ROWS, maze: MAZE_LEVELS_GATES } as const;
 
 const failures: string[] = [];
 let passes = 0;
@@ -88,7 +90,7 @@ for (const type of GAMES) {
   check(levelsOf(type).join(",") === "easy,normal,hard,expert", `${type}: offers ${levelsOf(type).join(",")}`);
   for (const level of OFF) {
     const entry = GAME_LEVELS[type]?.levels[level];
-    check(JSON.stringify(entry?.settings) === JSON.stringify(ROWS[type][level]), `${type} ${level}: the registry's settings are not the data's row`);
+    check(JSON.stringify(entry?.settings) === JSON.stringify(REGISTRY_ROWS[type][level]), `${type} ${level}: the registry's settings are not the data's row`);
     check((entry?.oneSolution as { proof?: string } | undefined)?.proof === "scripts/attention-levels-check.ts", `${type} ${level}: the proof isn't this check`);
   }
   for (const seed of SEEDS.slice(0, 3)) {
