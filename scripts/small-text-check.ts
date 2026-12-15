@@ -33,6 +33,8 @@ const MIN_PX = 11;
 interface Draw {
   name: string;
   screen?: (type: string) => ThemeScreen;
+  expectedText?: string;
+  shotName?: string;
   /** A practice round's intro on the game's own example deal (the bundled demo playing where it has one). */
   intro?: boolean;
   type: string;
@@ -45,7 +47,7 @@ const revealOf = (type: string, score: number): ThemeScreen => ({
   waitMs: 1200,
   plain: true,
 });
-const potionsReveal = (): ThemeScreen => {
+const potionsPartialReveal = (): ThemeScreen => {
   const screen = revealOf("tubes", 13);
   return {
     ...screen,
@@ -61,8 +63,15 @@ const DRAWS: Draw[] = [
   { name: "Lookout intro", type: "wordsearch", intro: true },
   { name: "Lamplighter intro", type: "lightup", intro: true },
   { name: "Tessellate intro (a demo)", type: "blockparty", intro: true },
-  { name: "Polypotions reveal (unfinished)", type: "tubes", screen: potionsReveal },
-  { name: "Matchmaker reveal", type: "pairmatch", screen: (t) => revealOf(t, 92) },
+  { name: "Polypotions reveal (unfinished)", type: "tubes", screen: (t) => revealOf(t, 13) },
+  {
+    name: "Polypotions reveal (partial progress)",
+    type: "tubes",
+    screen: potionsPartialReveal,
+    expectedText: "13 for progress · 10 % of the way",
+    shotName: "tubes-partial-reveal",
+  },
+  { name: "Matchmaker reveal", type: "pairmatch", screen: (t) => revealOf(t, 92), expectedText: "Best streak" },
   { name: "Lookout reveal", type: "wordsearch", screen: (t) => revealOf(t, 92) },
 ];
 
@@ -117,9 +126,11 @@ try {
         const { context, page } = draw.intro ? await openIntro(draw.type as PuzzleType, viewport) : await openThemeScreen(browser, server.origin, draw.screen!(draw.type), viewport);
         try {
           await page.waitForTimeout(draw.name.includes("intro") ? 1500 : 800);
-          if (draw.type === "tubes") await page.getByText("13 for progress · 10 % of the way").waitFor();
-          if (draw.type === "pairmatch") await page.getByText("Best streak", { exact: true }).waitFor();
-          if (shots) await page.screenshot({ path: `${shots}/${draw.type}-${draw.name.includes("intro") ? "intro" : "reveal"}-${viewport.name}.png` });
+          if (draw.expectedText) await page.getByText(draw.expectedText, { exact: true }).waitFor();
+          if (shots) {
+            const shotName = draw.shotName ?? `${draw.type}-${draw.name.includes("intro") ? "intro" : "reveal"}`;
+            await page.screenshot({ path: `${shots}/${shotName}-${viewport.name}.png` });
+          }
           const found = await page.evaluate((min) => {
             const out: { text: string; px: number }[] = [];
             let count = 0;
