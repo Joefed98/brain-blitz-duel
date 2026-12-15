@@ -17,7 +17,7 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_D6, INK_REV_SKY, INK_REV_RIBBON, inkSkyWorld,
+  INK_REV_D6, INK_REV_RIBBON, inkSkyWorld,
   INK_LEVEL_SETS,
   isInkDiff,
 } from "@/lib/arcade/inkBridge";
@@ -54,11 +54,12 @@ const LIVE_HINT_KEY = "duelz-inkbridge-live-hint";
 /**
  * Polish A2 (display only): the four buttons as a dock: dark glass for Undo, Reset and Drop again
  * (the toolkit's glass piece look, `.gf-glass`, over a dark fill, inline so the row's markup that
- * play-control-clearance-check reads stays as it was), gold for Release. Sizes, places and names unchanged.
+ * play-control-clearance-check reads stays as it was), gold for Release. The row retains its button height and labels.
  */
 const DOCK_BACKING: React.CSSProperties = {
-  background: "linear-gradient(180deg, rgba(10,22,18,0.38), rgba(6,14,12,0.55))",
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 20px rgba(0,0,0,0.35)",
+  background: "linear-gradient(180deg, rgba(255,245,214,.56), rgba(45,43,54,.40))",
+  border: "1px solid rgba(255,255,255,.56)",
+  boxShadow: "inset 0 1px 7px rgba(255,243,195,.54), 0 3px 12px rgba(32,27,45,.25)",
   backdropFilter: "blur(6px)",
   WebkitBackdropFilter: "blur(6px)",
 };
@@ -195,8 +196,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           </>
         }
       />
-      <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative", visibility: ended ? "hidden" : "visible" }}>
-        {/* Polish A2: the dock's backing, drawn round the row without changing its size or place. */}
+      <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative", marginInline: 12, visibility: ended ? "hidden" : "visible" }}>
+        {/* The backing surrounds the inset row without taking height from the playfield. */}
         <span aria-hidden="true" className="pointer-events-none absolute -inset-x-1 -inset-y-1 rounded-2xl" style={DOCK_BACKING} />
         {/* DROP AGAIN only while a drop is under way (it ends that drop as a miss); the row keeps its 48 px height. */}
         {([ [INK_INPUT_UNDO, "UNDO"], [INK_INPUT_RESET, "RESET"], [INK_INPUT_RELEASE, "RELEASE"], [INK_INPUT_DROP_AGAIN, "DROP AGAIN"] ] as const).filter(([k]) => k !== INK_INPUT_DROP_AGAIN || dropping).map(([k, label]) => (

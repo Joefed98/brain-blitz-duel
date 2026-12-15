@@ -49,10 +49,20 @@ function frames(game: keyof typeof games, level: string | null) {
     sunset = s,
     prev = s;
   const start = s;
+  const roof: Record<string, typeof s> = { roof0: start };
   if (level) return { pub, start };
   while (!sim.isOver(s as never) && s.tick < sim.runTicks) {
     prev = s;
     s = sim.step(s as never, at.get(s.tick + 1) ?? null);
+    if (
+      "descents" in s &&
+      [3, 6, 9].includes(s.descents) &&
+      !s.flightColour &&
+      !roof["roof" + s.descents]
+    ) {
+      roof["roof" + s.descents] = s;
+      console.log("roof", s.descents, s.tick);
+    }
     if ("dropping" in s && s.level === 6 && s.dropping && s.dropTicks === 28) sunset = s;
     if (
       game === "inkbridge"
@@ -85,7 +95,7 @@ function frames(game: keyof typeof games, level: string | null) {
     s = sim.step(s as never, input);
   }
   if (game === "inkbridge" && sunset === start) throw Error("no sunset");
-  return { pub, start, sunset, mid, prev, win, loss: s };
+  return { pub, start, sunset, mid, prev, win, loss: s, roof };
 }
 
 const server = await startSafeAreaServer({
@@ -96,6 +106,7 @@ fixThemeClock();
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM });
 try {
   for (const game of Object.keys(games) as (keyof typeof games)[]) {
+    if (!process.argv[3] && game === "matchup") continue;
     if (process.argv[3] && process.argv[3] !== game) continue;
     const name = games[game];
     const normal = frames(game, null);
@@ -147,10 +158,24 @@ try {
         w,
         await page.locator("[data-game-arena] canvas").first().boundingBox(),
       );
-      for (const phase of ["easy", "expert", "mid", "win", "loss", "banked", "sunset"] as const) {
+      for (const phase of [
+        "easy",
+        "expert",
+        "mid",
+        "win",
+        "loss",
+        "banked",
+        "sunset",
+        "roof0",
+        "roof3",
+        "roof6",
+        "roof9",
+      ] as const) {
         if (phase === "sunset" && game !== "inkbridge") continue;
-        const state =
-          phase === "easy" || phase === "expert"
+        if (phase.startsWith("roof") && game !== "bubble") continue;
+        const state = phase.startsWith("roof")
+          ? normal.roof![phase]
+          : phase === "easy" || phase === "expert"
             ? frames(game, phase).start
             : normal[phase === "banked" ? "win" : phase];
         // Capture the real retry dock during a drop. Let the mounted practice
@@ -165,75 +190,184 @@ try {
           });
         }
         const file = out + "/" + game + w + "-" + phase;
-        await page.evaluate(
-          async ({ state, prev, game, phase }) => {
-            const src = document.querySelector<HTMLCanvasElement>("[data-game-arena] canvas")!;
-            const b = src.getBoundingClientRect();
-            const canvas = document.createElement("canvas");
-            document.getElementById("review")?.remove();
-            canvas.id = "review";
-            canvas.width = Math.round(b.width);
-            canvas.height = Math.round(b.height);
-            canvas.style.cssText = `position:fixed;z-index:1000;left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px`;
-            src.style.visibility = "hidden";
-            src.parentElement!.appendChild(canvas);
-            const id = game === "inkbridge" ? "inkBridge" : game;
-            const art = await import("/src/lib/arcade/" + id + ".renderer.ts");
-            const fx = await import("/src/lib/arcade/arcadeFx.renderer.ts");
-            if (game === "inkbridge") {
-              const scene = document.querySelector<HTMLCanvasElement>("[data-arena-scene]")!;
-              const rect = scene.getBoundingClientRect(),
-                k = b.width / 390,
-                r = scene.width / rect.width;
-              const x = b.x - rect.x,
-                y = b.y - rect.y;
-              const ctx = scene.getContext("2d")!;
-              const view = {
-                worldW: 390,
-                worldH: 730,
-                left: -x / k,
-                right: (rect.width - x) / k,
-                top: -y / k,
-                bottom: (rect.height - y) / k,
-                scale: k,
-                boxTop: 0,
-              };
-              ctx.save();
-              ctx.setTransform(k * r, 0, 0, k * r, x * r, y * r);
-              ctx.beginPath();
-              ctx.rect(view.left, 0, view.right - view.left, view.bottom);
-              ctx.clip();
-              art.inkArenaScene(ctx, view, art.inkSceneGround(state), 730, art.inkSunset(state));
-              ctx.restore();
-              document.querySelector<HTMLElement>("[data-game-controls=tools]")!.style.visibility =
-                art.inkRunClosed(state) ? "hidden" : "visible";
-            }
-            let time = 100000;
-            const restore = fx.setArcadeFxClock(() => time);
-            const draw = art.drawMatchupArt ?? art.drawBubbleArt ?? art.drawInkBridgeArt;
-            const c = canvas.getContext("2d")!,
-              size = { width: canvas.width, height: canvas.height };
-            if (game === "bubble" && (phase === "win" || phase === "banked")) draw(c, prev, size);
-            draw(c, state, size);
-            time = Math.max(time, fx.arcadeFxMomentUntil(game));
-            time +=
-              phase === "banked"
-                ? 1450
-                : phase === "loss"
-                  ? game === "matchup"
-                    ? 510
-                    : 770
-                  : game === "bubble"
-                    ? 700
-                    : 570;
-            draw(c, state, size);
-            if (game === "bubble" && phase === "mid")
-              art.drawBubbleAimTrail(c, size, { vx: 460, vy: -1465, fast: 2 }, state);
-            restore();
-          },
-          { state, prev: normal.prev, game, phase },
-        );
-        await page.screenshot({ path: file + "-build.png" });
+        const compare =
+          phase === "easy" ||
+          phase === "expert" ||
+          phase === (game === "inkbridge" ? "sunset" : "mid");
+        for (const study of compare && game !== "matchup" ? [false, true] : [false]) {
+          await page.evaluate(
+            async ({ state, prev, game, phase, study }) => {
+              const src = document.querySelector<HTMLCanvasElement>("[data-game-arena] canvas")!;
+              const b = src.getBoundingClientRect();
+              const dock = document.querySelector<HTMLElement>("[data-game-controls=tools]");
+              const oldDock = dock?.style.cssText;
+              if (study) {
+                // Isolated layout study. Uniform scale. No production slot or sim changes.
+                const short = innerHeight === 667;
+                const reef = game === "bubble";
+                const vw = reef ? 344 : 390,
+                  vh = reef ? 628 : 730;
+                const scale = reef
+                  ? Math.min(innerWidth / vw, (innerHeight - 56) / vh)
+                  : short
+                    ? 320 / 390
+                    : 1;
+                // Match CSS and backing-store pixels. The painter centres any
+                // fractional spare pixel without scaling the axes independently.
+                b.width = Math.ceil(vw * scale);
+                b.height = Math.ceil(vh * scale);
+                b.x = !reef && short ? 0 : (innerWidth - b.width) / 2;
+                b.y = 52;
+                if (!reef && dock) {
+                  dock.style.cssText += ";position:fixed;z-index:1002;margin:0;";
+                  if (short)
+                    dock.style.cssText +=
+                      "left:323px;top:560px;width:420px;transform-origin:top left;transform:rotate(-90deg)";
+                  else dock.style.cssText += "left:12px;top:790px;width:366px;";
+                }
+              }
+              const canvas = document.createElement("canvas");
+              document.getElementById("review")?.remove();
+              canvas.id = "review";
+              canvas.width = Math.round(b.width);
+              canvas.height = Math.round(b.height);
+              canvas.style.cssText = `position:fixed;pointer-events:none;z-index:1000;left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px`;
+              src.style.visibility = "hidden";
+              (study
+                ? document.querySelector("[data-arcade-play]")!
+                : src.parentElement!
+              ).appendChild(canvas);
+              const id = game === "inkbridge" ? "inkBridge" : game;
+              const art = await import("/src/lib/arcade/" + id + ".renderer.ts");
+              const fx = await import("/src/lib/arcade/arcadeFx.renderer.ts");
+              const savedView = game === "bubble" ? { ...art.LAGOON_VIEW } : null;
+              if (study && game === "bubble")
+                Object.assign(art.LAGOON_VIEW, { y: 28, height: 628 });
+              if (game === "inkbridge" || game === "bubble") {
+                const scene = document.querySelector<HTMLCanvasElement>("[data-arena-scene]")!;
+                const rect = scene.getBoundingClientRect(),
+                  k = b.width / (game === "bubble" ? 344 : 390),
+                  r = scene.width / rect.width;
+                const x = b.x - rect.x,
+                  y = b.y - rect.y;
+                const ctx = scene.getContext("2d")!;
+                const view = {
+                  worldW: b.width / k,
+                  worldH: b.height / k,
+                  left: -x / k,
+                  right: (rect.width - x) / k,
+                  top: -y / k,
+                  bottom: (rect.height - y) / k,
+                  scale: k,
+                  boxTop: 0,
+                };
+                ctx.save();
+                ctx.setTransform(k * r, 0, 0, k * r, x * r, y * r);
+                ctx.beginPath();
+                ctx.rect(view.left, 0, view.right - view.left, view.bottom);
+                ctx.clip();
+                if (game === "inkbridge")
+                  art.inkArenaScene(
+                    ctx,
+                    view,
+                    art.inkSceneGround(state),
+                    730,
+                    art.inkSunset(state),
+                  );
+                else {
+                  art.lagoonScene(ctx, view);
+                  if (state.cleared)
+                    art.lagoonCelebration(ctx, view, phase === "banked" ? 1450 : 700, false);
+                }
+                ctx.restore();
+                if (game === "inkbridge")
+                  dock!.style.visibility = art.inkRunClosed(state) ? "hidden" : "visible";
+              }
+              let time = 100000;
+              const restore = fx.setArcadeFxClock(() => time);
+              const draw = art.drawMatchupArt ?? art.drawBubbleArt ?? art.drawInkBridgeArt;
+              const c = canvas.getContext("2d")!,
+                size = { width: canvas.width, height: canvas.height };
+              if (game === "bubble" && (phase === "win" || phase === "banked")) draw(c, prev, size);
+              draw(c, state, size);
+              time = Math.max(time, fx.arcadeFxMomentUntil(game));
+              time +=
+                phase === "banked"
+                  ? 1450
+                  : phase === "loss"
+                    ? game === "matchup"
+                      ? 510
+                      : 770
+                    : game === "bubble"
+                      ? 700
+                      : 570;
+              draw(c, state, size);
+              if (game === "bubble" && phase === "mid")
+                art.drawBubbleAimTrail(c, size, { vx: 460, vy: -1465, fast: 2 }, state);
+              restore();
+              if (study) {
+                const reef = game === "bubble";
+                const tr = reef
+                  ? art.lagoonTransform(size)
+                  : { k: Math.min(size.width / 390, size.height / 730), x: 0, y: 0 };
+                if (!reef) {
+                  tr.x = (size.width - 390 * tr.k) / 2;
+                  tr.y = (size.height - 730 * tr.k) / 2;
+                }
+                // Use the actual canvas rect, including subpixel CSS placement.
+                const target = canvas.getBoundingClientRect();
+                const map = (x: number, y: number) => [
+                  ((x * tr.k + tr.x) * target.width) / size.width + target.x,
+                  ((y * tr.k + tr.y) * target.height) / size.height + target.y,
+                ];
+                const inverse = (x: number, y: number) => [
+                  (((x - target.x) * size.width) / target.width - tr.x) / tr.k,
+                  (((y - target.y) * size.height) / target.height - tr.y) / tr.k,
+                ];
+                for (const [x, y] of reef
+                  ? [
+                      [25, 72],
+                      [365, 72],
+                      [195, 622],
+                      [25, 528],
+                      [365, 528],
+                      [195, 653],
+                    ]
+                  : [
+                      [0, 0],
+                      [390, 0],
+                      [0, 730],
+                      [390, 730],
+                      [195, 365],
+                    ]) {
+                  const [a, b] = map(x, y),
+                    [j, k] = inverse(a, b);
+                  if (
+                    Math.abs(j - x) + Math.abs(k - y) > 1e-6 ||
+                    a < -0.01 ||
+                    b < 51.99 ||
+                    a > innerWidth + 0.01 ||
+                    b > innerHeight + 0.01
+                  )
+                    throw Error("layout mapping");
+                }
+                if (reef) Object.assign(art.LAGOON_VIEW, savedView);
+                if (dock) dock.dataset.restoreDock = oldDock ?? "";
+              }
+            },
+            { state, prev: normal.prev, game, phase, study },
+          );
+          await page.screenshot({ path: file + (study ? "-study.png" : "-build.png") });
+          if (study)
+            await page.evaluate(() => {
+              const dock = document.querySelector<HTMLElement>("[data-restore-dock]");
+              if (dock) {
+                dock.style.cssText = dock.dataset.restoreDock!;
+                delete dock.dataset.restoreDock;
+              }
+            });
+        }
+        if (phase.startsWith("roof")) continue;
         const finish =
           phase === "win" || phase === "banked" ? "win" : phase === "loss" ? "lose" : "";
         const url =

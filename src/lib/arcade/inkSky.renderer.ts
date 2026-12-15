@@ -6,7 +6,13 @@ function randomSource() {
   let seed = 77;
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
-export function skyBackdrop(g: CanvasRenderingContext2D, W: number, H: number, sunset: number) {
+export function skyBackdrop(
+  g: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  sunset: number,
+  bottom = H,
+) {
   const sky = g.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, sunset > 0.5 ? "#2a2f6e" : "#3d7fd6");
   sky.addColorStop(0.45, sunset > 0.5 ? "#c4607a" : "#7cb8f0");
@@ -71,11 +77,16 @@ export function skyBackdrop(g: CanvasRenderingContext2D, W: number, H: number, s
             : `rgba(255,255,255,${0.7 + band * 0.12})`,
       );
   }
-  const base = g.createLinearGradient(0, H * 0.92, 0, H);
-  base.addColorStop(0, sunset > 0.5 ? "rgba(246,210,176,0)" : "rgba(255,255,255,0)");
-  base.addColorStop(1, sunset > 0.5 ? "#f2c49a" : "#f6f0ea");
-  g.fillStyle = base;
-  g.fillRect(0, H * 0.92, W, H * 0.08);
+  // Overlapping puffs continue under the dock, through the safe inset.
+  if (bottom > H) {
+    g.fillStyle = sunset > 0.5 ? "#f9d6bc" : "#ebf1fa";
+    g.fillRect(0, H, W, bottom - H);
+    for (let y = H; y < bottom + 46; y += 43) {
+      for (let x = -20; x < W + 62; x += 58) {
+        puff(x + rr() * 23, y + rr() * 24, 53 + rr() * 26, sunset > 0.5 ? "#f8d5b6" : "#ffffff");
+      }
+    }
+  }
 }
 export function island(g: CanvasRenderingContext2D, ix: number, iy: number, iw: number) {
   const rr = randomSource();
@@ -249,8 +260,12 @@ export function sideBird(ctx: CanvasRenderingContext2D, frame: number) {
     }
   ctx.restore();
 }
+// Only the decorative belly below the rim varies. Easy retains the full 110-unit mouth.
+export function skyPotDepth(w: number) {
+  return Math.min(60, w * 0.7);
+}
 export function skyPot(ctx: CanvasRenderingContext2D, x: number, rim: number, w: number) {
-  const h = w * 0.7 * 1.25,
+  const h = skyPotDepth(w) * 1.25,
     bw = w * 1.25,
     y = rim + h * 0.58;
   ctx.save();

@@ -932,17 +932,140 @@ const WAKE_LEN = 18;
 // trajectory is x 25..365, from the ceiling at 72 to the launcher at 622.
 export const LAGOON_VIEW = {width:344,height:646,x:23,y:26};
 
-export function lagoonScene(ctx:CanvasRenderingContext2D, view:import("./arenaScene.renderer").ArenaSceneView) {
-  const w=view.right-view.left, h=view.bottom;
+export function lagoonScene(
+  ctx: CanvasRenderingContext2D,
+  view: import("./arenaScene.renderer").ArenaSceneView,
+) {
+  const w = view.right - view.left,
+    h = view.bottom;
   ctx.save();
-  ctx.translate(view.left,0);
-  paintReef(ctx,w,h,5,.95);
-  const tint=ctx.createLinearGradient(0,0,0,h);
-  tint.addColorStop(0,"rgba(52,205,241,.48)");
-  tint.addColorStop(.48,"rgba(17,138,200,.16)");
-  tint.addColorStop(1,"rgba(0,42,125,0)");
-  ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);
-  bubbleRays(ctx,w,h,0);
+  ctx.translate(view.left, 0);
+  paintReef(ctx, w, h, 5, 0.95);
+  // Keep the foreground corals above a darker column of water.
+  const depth = ctx.createLinearGradient(0, 0, 0, h);
+  depth.addColorStop(0, "rgba(2,18,47,.55)");
+  depth.addColorStop(0.58, "rgba(4,20,44,.30)");
+  depth.addColorStop(0.83, "rgba(3,14,33,.34)");
+  depth.addColorStop(0.94, "rgba(3,14,33,0)");
+  ctx.fillStyle = depth;
+  ctx.fillRect(0, 0, w, h);
+  ctx.save();
+  ctx.globalAlpha = 0.32;
+  bubbleRays(ctx, w, h, 0);
+  ctx.restore();
+  for (const side of [1, -1]) {
+    ctx.save();
+    if (side < 0) {
+      ctx.translate(w, 0);
+      ctx.scale(-1, 1);
+    }
+    for (const [x, height] of [
+      [11, 76],
+      [17, 51],
+      [w * 0.25, 42],
+    ] as const) {
+      seaKelp(ctx, x, h - 24, height, 2.6, x * 0.1);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Behind the launcher, on the layer that actually contains the seabed. The
+// animation is allowed to fade out past the world without a canvas seam.
+export function lagoonCelebration(
+  ctx: CanvasRenderingContext2D,
+  view: import("./arenaScene.renderer").ArenaSceneView,
+  ms: number,
+  still: boolean,
+) {
+  const w = view.right - view.left,
+    h = view.bottom;
+  const u = still ? 1 : progress(ms / 950);
+  ctx.save();
+  ctx.translate(view.left, 0);
+  function glow(x: number, y: number, r: number, hue: string, strength: number) {
+    const light = ctx.createRadialGradient(x, y, 0, x, y, r);
+    light.addColorStop(0, `rgba(${hue},${strength})`);
+    light.addColorStop(1, `rgba(${hue},0)`);
+    ctx.fillStyle = light;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  const bloom = progress(u * 2);
+  glow(w / 2, 178, Math.min(h, w * 1.5), "85,213,237", 0.27 * bloom);
+  glow(w / 2, 178, w * 0.58, "255,210,111", 0.42 * bloom);
+  const colours = ["255,97,160", "255,187,76", "87,234,210", "163,130,255", "255,223,108"];
+  colours.forEach((colour, i) => {
+    const x = (w * (i + 0.5)) / 5,
+      k = progress((u - 0.18 - i * 0.095) * 3);
+    glow(x, h - 19, w * 0.38, colour, 0.62 * k);
+    glow(x, h - 22, 54, "255,248,197", 0.8 * k);
+  });
+  if (!still)
+    for (let i = 0; i < 38; i++) {
+      const age = ms / 1150 - (i % 11) * 0.051 - 0.18;
+      if (age < 0 || age >= 1) continue;
+      ctx.fillStyle = `rgba(255,236,171,${1 - age})`;
+      ctx.beginPath();
+      ctx.arc(
+        (w * ((i * 37) % 101)) / 101 + 6 * Math.sin(i + age * 5),
+        h - 24 - age * (94 + (i % 7) * 24),
+        1 + (i % 3),
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  ctx.restore();
+}
+
+function greyCeiling(ctx: CanvasRenderingContext2D, ceiling: number) {
+  const x = BUB_WALL,
+    w = BUB_WORLD_W - x * 2;
+  const stone = ctx.createLinearGradient(0, 26, 0, ceiling);
+  stone.addColorStop(0, "#1C2028");
+  stone.addColorStop(0.74, "#2A2F38");
+  stone.addColorStop(1, "#3A414D");
+  ctx.save();
+  ctx.fillStyle = stone;
+  ctx.fillRect(x, 0, w, ceiling);
+  ctx.beginPath();
+  ctx.rect(x, 0, w, ceiling);
+  ctx.clip();
+  // Strata move with the slab. The lit edge ends on the contact plane.
+  for (let y = ceiling - 17; y > 0; y -= BUB_ROW_H) {
+    ctx.fillStyle = "rgba(163,175,182,.05)";
+    for (let i = 0; i < 8; i++) {
+      ctx.beginPath();
+      ctx.ellipse(
+        x + ((i * 83 + Math.round((ceiling - y) * 0.7)) % w),
+        y + (i % 3) * 3,
+        10 + (i % 4) * 4,
+        2,
+        0.08,
+        0,
+        Math.PI * 2,
+      );
+      ctx.fill();
+    }
+  }
+  const lip = ctx.createLinearGradient(0, ceiling - 12, 0, ceiling);
+  lip.addColorStop(0, "rgba(98,130,162,0)");
+  lip.addColorStop(1, "rgba(126,183,218,.38)");
+  ctx.fillStyle = lip;
+  ctx.fillRect(x, ceiling - 12, w, 12);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = "rgba(183,218,240,.65)";
+  ctx.beginPath();
+  ctx.moveTo(x, ceiling - 1);
+  for (let i = 0; i < BUB_COLS; i++)
+    ctx.quadraticCurveTo(
+      x + (i + 0.5) * BUB_R * 2,
+      ceiling - (i % 2 ? 2.8 : 0.5),
+      x + (i + 1) * BUB_R * 2,
+      ceiling - 1,
+    );
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -993,20 +1116,6 @@ function drawBubbleFinish(ctx: CanvasRenderingContext2D, state: BubState, size: 
     if(state.worldH===BUB_LAGOON_H) lagoonCamera(ctx,size);
     else ctx.scale(size.width / BUB_WORLD_W, size.height / bubWorldH(state));
     if (state.cleared) {
-      const wash = ctx.createLinearGradient(0,60,0,660);
-      wash.addColorStop(0,"rgba(164,248,255,.48)");wash.addColorStop(.52,"rgba(40,176,235,.26)");wash.addColorStop(1,"rgba(243,195,75,.12)");
-      ctx.fillStyle=wash;ctx.fillRect(0,70,390,610);
-      for(let i=0;i<3;i++){
-        const sun=ctx.createRadialGradient(60+i*134,82,4,60+i*134,82,220);
-        sun.addColorStop(0,"rgba(255,254,197,.84)");sun.addColorStop(1,"rgba(250,252,190,0)");
-        ctx.fillStyle=sun;ctx.fillRect(0,70,390,260);
-      }
-      const wave = ctx.createLinearGradient(0, 1050 * k - 315, 0, 1050 * k);
-      wave.addColorStop(0, "rgba(14,244,213,0)");
-      wave.addColorStop(0.5, "rgba(255,235,140,.92)");
-      wave.addColorStop(1, "rgba(83,186,245,0)");
-      ctx.fillStyle = wave;
-      ctx.fillRect(0, 64, BUB_WORLD_W, 666);
       if (before && k < 1) {
         before.grid.forEach((colour, i) => {
           if (!colour || colour === BUB_CHEST) return;
@@ -1135,11 +1244,7 @@ function drawBubbleArtWorld(ctx: CanvasRenderingContext2D, state: BubState, size
   // Rock ledge from the top down to the sim ceiling line: shaded stone, a lit lip, pebbles and barnacles.
   const ceiling = Y(BUB_TOP + (state.danger && state.cleared ? 0 : state.descents * BUB_ROW_H));
   if(state.worldH===BUB_LAGOON_H){
-    const edge=ctx.createLinearGradient(0,ceiling-40,0,ceiling);
-    edge.addColorStop(0,"rgba(9,37,67,0)");
-    edge.addColorStop(1,"rgba(9,37,67,.55)");
-    ctx.fillStyle=edge;ctx.fillRect(BUB_WALL,ceiling-40,size.width-2*BUB_WALL,40);
-    ctx.fillStyle="rgba(205,245,255,.7)";ctx.fillRect(BUB_WALL,ceiling-2,size.width-2*BUB_WALL,2);
+    greyCeiling(ctx, ceiling);
   }else{
     const bumps = 14;
     const lip: [number, number][] = [];
@@ -1651,6 +1756,7 @@ export function drawBubbleAimTrail(
     if (reach !== undefined && reach > 0 && bounces > reach) break;
     if (reach === 0 && travelled >= BUB_SHORT_TRAIL_PX) break;
     travelled += stepLen;
+    if (lagoon && y <= bubCellY(0, state.descents)) break;
     if(state.danger && (y<BUB_TOP || travelled<32))continue;
     if (travelled >= next) {
       next += 11;
@@ -1763,7 +1869,7 @@ function openChest(ctx: CanvasRenderingContext2D, x: number, y: number, z: numbe
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     const bm = ctx.createLinearGradient(0, -h * 0.2, 0, -z * 2.6);
-    bm.addColorStop(0, `rgba(255,220,120,${0.55 * glow})`);
+    bm.addColorStop(0, `rgba(255,226,141,${0.74 * glow})`);
     bm.addColorStop(1, "rgba(255,220,120,0)");
     ctx.fillStyle = bm;
     ctx.beginPath();

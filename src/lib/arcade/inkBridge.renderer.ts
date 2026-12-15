@@ -1,7 +1,7 @@
 import { banked, progress } from "./strategyFrame.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
 import { INK_REV_RIBBON, INK_RIBBON_HALF, INK_RIBBON_BIRD_W, INK_RIBBON_BIRD_H, inkSkyWorld, INK_SKY_H } from "./inkBridge";
-import { island, skyBackdrop, sideBird, skyPot, flightBird, cloudBank } from "./inkSky.renderer";
+import { island, skyBackdrop, sideBird, skyPot, skyPotDepth, flightBird, cloudBank } from "./inkSky.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { strategyImage } from "./strategyArt";
@@ -705,12 +705,13 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   if(!panorama && sky)stamp(c,`sky-${sunsetNow>.5}`,INK_WORLD_W,H,0,0,m=>skyBackdrop(m,INK_WORLD_W,H,sunsetNow));
   else if(!sky)drawInkBackdrop(c,H);
   // Background only, below the pot opening and every level block; touchable art paints above it.
-  const bx=inkBucketX(lvl,state.tick), base=lvl.bucketY+(sky?(lvl.potW??INK_BUCKET_W)*.7:INK_BUCKET_H);
+  const bx=inkBucketX(lvl,state.tick), base=lvl.bucketY+(sky?skyPotDepth(lvl.potW??INK_BUCKET_W):INK_BUCKET_H);
   if(!sky) drawInkGround(c,base,bx,H);
   const lx=Math.min(INK_WORLD_W-24,Math.max(2,bx+40));
   // Captain Joulz stands just clear of the pot (Joe, 15 Nov: about 70 px tall), on its right, or on its left where the
   // pot is near the right edge; the old figure keeps its place.
-  const potHalfW=(lvl.potW??INK_BUCKET_W)/2,capW=sky?48:INK_CAPTAIN_H*0.5,capRight=bx+potHalfW+6+capW/2<=INK_WORLD_W-capW/2-2;
+  const captainHeight = sky ? ((lvl.potW ?? 0) > 90 ? 110 : 92) : INK_CAPTAIN_H;
+  const potHalfW=(lvl.potW??INK_BUCKET_W)/2,capW=sky?Math.ceil(captainHeight/2):INK_CAPTAIN_H*0.5,capRight=bx+potHalfW+6+capW/2<=INK_WORLD_W-capW/2-2;
   const capX=capRight?bx+potHalfW+6+capW/2:bx-potHalfW-6-capW/2;
   // Polish A2: his soft shadow on the grass.
   if(sky){const w=Math.max(180,potHalfW*2+102);island(c,Math.max(w/2,Math.min(INK_WORLD_W-w/2,(bx+capX)/2)),base+5,w);}
@@ -721,7 +722,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   // revision. The old figure is drawn only until his images have loaded (and in checks, where there is no Image).
   const cheering=(sky && state.levels===INK_LEVELS)||state.flashKind===1&&state.tick-state.flashTick>=0&&state.tick-state.flashTick<INK_CAPTAIN_CHEER_TICKS;
   const captain=strategyImage(cheering?"inkbridge-captain-win":"inkbridge-captain-ready");
-  if(captain){const h=sky?87:INK_CAPTAIN_H,w=h*captain.naturalWidth/captain.naturalHeight;c.save();if(sky && !reducedMotion() && (state.flashKind===2 && state.tick-state.flashTick<35 || state.ended && state.levels<INK_LEVELS)){
+  if(captain){const h=captainHeight,w=h*captain.naturalWidth/captain.naturalHeight;c.save();if(sky && !reducedMotion() && (state.flashKind===2 && state.tick-state.flashTick<35 || state.ended && state.levels<INK_LEVELS)){
     c.translate(capX,base);c.rotate(capRight?-.22:.22);c.translate(-capX,-base);
   }if(!capRight){c.translate(capX*2,0);c.scale(-1,1);}const jump=sky&&cheering&&!reducedMotion()?Math.abs(Math.sin((state.ended?finishPlaqueAge(c,state.endedTick,"inkbridge")/140:state.tick/8)))*12:0;
   c.drawImage(captain,capX-w/2,base+2-h-jump,w,h);c.restore();}
@@ -925,9 +926,8 @@ export const inkBridgeArtGameFor=(rev?:number|null,level?:unknown)=>({...inkBrid
 export function inkArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView, groundY: number, H = INK_WORLD_H, sunset = 0): void {
   if(H===INK_SKY_H){
     ctx.save();ctx.translate(view.left,0);
-    skyBackdrop(ctx,view.right-view.left,H,sunset);
+    skyBackdrop(ctx,view.right-view.left,H,sunset,view.bottom);
     cloudBank(ctx,view.right-view.left,H,sunset>.5);
-    ctx.fillStyle=sunset>.5?"#F2C49A":"#F6F0EA";ctx.fillRect(0,H,view.right-view.left,Math.max(0,view.bottom-H));
     ctx.restore();return;
   }
   const dy = H - INK_WORLD_H;

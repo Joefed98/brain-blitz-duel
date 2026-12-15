@@ -41,7 +41,7 @@ import {
   bubbleWorldHFor,
   type BubState,
 } from "@/lib/arcade/bubble";
-import { LAGOON_VIEW, lagoonScene, bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
+import { LAGOON_VIEW, lagoonCelebration, lagoonScene, bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { bubbleSounds } from "@/lib/fx/gameSounds";
 import { decodeBubbleRun, encodeBubbleRun, replayBubbleRun } from "@/lib/duel/bubble";
@@ -239,6 +239,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (hold <= 0) finish();
         else if (deadAt.current === null) {
           deadAt.current = time;
+          if (lagoon && state.current.cleared) forceRedraw((n) => n + 1);
           if (state.current.dead) playWrong();
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= hold) {
@@ -291,7 +292,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={lagoon?LAGOON_VIEW.width:BUB_WORLD_W} height={lagoon?LAGOON_VIEW.height:BUB_WORLD_H} scene={lagoon?lagoonScene:bubbleFill}>
+    <ArcadeArenaSlot
+      width={lagoon ? LAGOON_VIEW.width : BUB_WORLD_W}
+      height={lagoon ? LAGOON_VIEW.height : BUB_WORLD_H}
+      scene={lagoon ? lagoonScene : bubbleFill}
+      ambient={
+        lagoon && state.current.cleared
+          ? {
+              region: "all",
+              draw: (ctx, view, now, still) =>
+                lagoonCelebration(ctx, view, now - (deadAt.current ?? now), still),
+            }
+          : undefined
+      }
+    >
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"

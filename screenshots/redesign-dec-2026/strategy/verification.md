@@ -1,4 +1,4 @@
-# Verification for the second pass
+# Verification for the third pass
 
 Run scripts with `bun scripts/<name>.ts` followed by any indicated arguments. Self-replay ran with `--part=1/4` through `--part=4/4`. TypeScript used the local binary. The existing checks and recorded demos are unchanged since the first draft. [Review the exact proposals](check-proposals.md) separately.
 
@@ -13,7 +13,7 @@ Run scripts with `bun scripts/<name>.ts` followed by any indicated arguments. Se
 | `ink-v13-check` | FAIL | One LIVE_BANDS revision 16 expectation out of 80. |
 | `ink-v14-check` | FAIL | Two revision 16 expectations out of 51 for the unpinned generator and live band. |
 | `ink-x200-check` | FAIL | One LIVE_BANDS revision 16 expectation out of 581. |
-| `overcharge-o3-check bubble` | FAIL | Eight failures out of 100. Four historical deal comparisons, two live registry checks and two old demo playback requirements. |
+| `overcharge-o3-check bubble` | FAIL | Eight failures out of 101. Four historical deal comparisons, two live registry checks and two old demo playback requirements. |
 | `strategy-demos-check` | FAIL | Seven failures out of 55. Two signatures, the current Rainbow Bridge example and its replay grade and flag, and two live gate predicates. The historical check above reproduces the original deals. |
 | `strategy-overhaul-check` | FAIL | One failure out of 222. Coral Pop room revision 13. The existing Gemstone spark assertion passes unchanged. |
 | `strategy-redesign-check` | FAIL | The 41 base logs and 64 earlier Easy reefs pass. The assertion at line 81 asks the default deal to be 14. It stops there. The independent check verifies both generations. |
@@ -41,8 +41,8 @@ Run scripts with `bun scripts/<name>.ts` followed by any indicated arguments. Se
 | `tsc --noEmit -p tsconfig.json` | PASS | TypeScript project. |
 
 
-A separate direct run of the original `inkOracleRun` after `prepareSkyOracle(seed, null, 18)` completed all ten levels on Normal bank indices 0, 7 and 19. Each returned 200 locally and 200 in replay. Seeds were 301794028, 2014399686 and 1787895559. This is additional evidence for the proposal to extend oracle coverage. The existing historical oracle was left in place.
+In the previous pass, a separate direct run of the original `inkOracleRun` after `prepareSkyOracle(seed, null, 18)` completed all ten levels on Normal bank indices 0, 7 and 19. Each returned 200 locally and 200 in replay. Seeds were 301794028, 2014399686 and 1787895559. This is additional evidence for the proposal to extend oracle coverage. The existing historical oracle was left in place.
 
-The proposed historical pins, live-stamp updates and additional self-replay entries are documentation only. The old playback requirements at `scripts/overcharge-o3-check.ts` lines 303 and 304 have no replacement proposed. The current geometry cannot safely play those two logs as current demonstrations.
+The proposed historical pins, live-stamp updates and additional self-replay entries are documentation only. The old playback requirements at `scripts/overcharge-o3-check.ts` lines 303 and 304 have no replacement proposed. The [version-aware playback proposal](investigations.md#demo-playback-proposal-awaiting-review) explains the distinction between historical support and current selection. Neither the proposal nor a check edit is applied.
 
-The actual self-replay command passed all four groups. A separate in-memory Bun.Transpiler syntax probe of the proposal also reported nine duplicate import declarations in the unchanged self-replay source at lines 148–151, including WAV_REV_BAND. The unmodified source gives the same diagnostics under that probe. All 46 source line references were compared with the checkout and the TypeScript parser accepted all 15 proposed files. The proposals were not applied or run as checks.
+The actual self-replay command passed all four groups. The previous pass’s separate in-memory Bun.Transpiler syntax probe of the proposal also reported nine duplicate import declarations in the unchanged self-replay source at lines 148–151, including WAV_REV_BAND. The unmodified source gives the same diagnostics under that probe. All 46 source line references were compared with the checkout and the TypeScript parser accepted all 15 proposed files. The proposals were not applied or run as checks.
