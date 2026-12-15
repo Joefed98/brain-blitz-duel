@@ -290,7 +290,11 @@ if __name__ == "__main__":
     for name in os.listdir(out):
         if name.endswith(".svg"):
             os.remove(os.path.join(out, name))
+    # Archive retired sources for historical art and future adaptations. Only live SVGs feed the app.
+    archive = os.path.join(HERE, "retired")
+    os.makedirs(archive, exist_ok=True)
+    retired = {'measure', 'pyramid', 'equation', 'countup', 'homerun', 'freekick', 'symscan', 'codeword', 'balltrack'}
     for key, parts in sorted(M.items()):
-        with open(os.path.join(out, f"{key}.svg"), "w") as fh:
+        with open(os.path.join(archive if key in retired else out, f"{key}.svg"), "w") as fh:
             fh.write(svg(parts))
-    print(f"{len(M)} motifs")
+    print(f"{len(M.keys() - retired)} live motifs")

@@ -139,11 +139,19 @@ export const WORD_OVERHAUL_PRESENTATION = "nov15-word-overhaul";
  */
 export const ATTENTION_OVERHAUL_DEMOS = new Set(["symscan", "spotdiff", "countup", "maze", "bomb", "pairmatch"]);
 export const ATTENTION_OVERHAUL_PRESENTATION = "nov15-attention-overhaul";
+/**
+ * The Attention redesign (14 Dec 2026, Joe's gallery draft #719): Double Take's painted panels, Labyrinth's growing hedge
+ * maze, Bomb Defusal's case and clue cards and Matchmaker's filled grid move every touch target, so their coordinate
+ * demos stop (the intro shows its still) until recorded on this presentation.
+ */
+export const ATTENTION_REDESIGN_DEMOS = new Set(["spotdiff", "maze", "bomb", "pairmatch"]);
+export const ATTENTION_REDESIGN_PRESENTATION = "dec14-attention-redesign";
 export function puzzlePresentation(type: string): string {
   if (LOGIC_OVERHAUL1_DEMOS.has(type)) return LOGIC_OVERHAUL1_PRESENTATION;
   if (LOGIC2_DEMOS.has(type)) return LOGIC2_PRESENTATION;
   if (type === "blockparty") return BLOCKPARTY_NOV15_PRESENTATION; // tessellate (Pattern overhaul)
   if (WORD_OVERHAUL_DEMOS.has(type)) return WORD_OVERHAUL_PRESENTATION;
+  if (ATTENTION_REDESIGN_DEMOS.has(type)) return ATTENTION_REDESIGN_PRESENTATION;
   if (ATTENTION_OVERHAUL_DEMOS.has(type)) return ATTENTION_OVERHAUL_PRESENTATION;
   if (ROUNDABOUT_DEPTH_DEMOS.has(type)) return ROUNDABOUT_DEPTH_PRESENTATION;
   if (FORAGE_DEPTH_DEMOS.has(type)) return FORAGE_DEPTH_PRESENTATION;

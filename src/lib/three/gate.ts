@@ -50,6 +50,8 @@ function urlFlagList(): readonly string[] | null {
  */
 export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<never>>>> = {
   tilt: () => import("@/lib/three/games/tilt3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Bomb Defusal's case (the Attention redesign, 14 Dec 2026): a puzzle, drawn by BombCase (src/puzzles/bombCase.tsx).
+  bomb: () => import("@/lib/three/games/bomb3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

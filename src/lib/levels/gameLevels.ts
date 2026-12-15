@@ -32,7 +32,7 @@ import { PATTERN_LEVELS } from "./pattern";
 /** The Logic overhaul's level proof (session 1): every level board of its seven games. */
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
-import { BOMB_LEVELS, MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
+import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";

@@ -1,7 +1,11 @@
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
-import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
+import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { pairPreviewMs } from "@/lib/duel/attentionRedesign";
+import { prefersReducedMotion } from "@/lib/motion";
+import "@/polish-attention/attention-redesign.css";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { firePairWave } from "@/components/puzzles/pairMatchFx";
@@ -27,8 +31,9 @@ import { pairSprite } from "@/components/puzzles/attention/attentionArt";
 import { pairClear } from "@/lib/duel/attentionOverhaul";
 import { leveled, pairCardsOf, pairFlipBackMs, pairGoldWindowMs, pairLevelCols, pairsOf } from "@/lib/duel/attentionLevels";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
+import { storedScoreParts } from "@/lib/duel/puzzleScoreRev";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
-import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 import { FxCountUp } from "@/components/fx/GameFx";
 
@@ -68,6 +73,54 @@ export function CardFace({ card, size, clear = false }: { card: PairCard; size: 
   );
 }
 
+/**
+ * Card back A (the redesign, Joe's pick in #719): today's pink card and diamond lattice, lacquered, the pink ring at the
+ * centre with the gold bolt inside. The lattice fills any card shape; the emblem keeps its proportions. Board art.
+ */
+const LATTICE_FILL = (
+  <svg className="pairmatch-back-fill" viewBox="0 0 100 140" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="pm-rose" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#D266AE" /> {/* design-lint-ignore: card back art */}
+        <stop offset=".5" stopColor="#A33E85" /> {/* design-lint-ignore: card back art */}
+        <stop offset="1" stopColor="#6A1D55" /> {/* design-lint-ignore: card back art */}
+      </linearGradient>
+      <pattern id="pm-lattice" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <path d="M0 0H14M0 0V14" stroke="#FFC4EC" strokeOpacity=".5" strokeWidth="1.3" />
+        <path d="M0 1.2H14M1.2 0V14" stroke="#4A1038" strokeOpacity=".35" strokeWidth="1" />
+      </pattern>
+      <radialGradient id="pm-sheen" cx="28%" cy="12%" r="85%">
+        <stop offset="0" stopColor="#fff" stopOpacity=".22" />
+        <stop offset=".5" stopColor="#fff" stopOpacity="0" />
+      </radialGradient>
+      <linearGradient id="pm-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#FBEDC4" />
+        <stop offset=".5" stopColor="#E6C67E" />
+        <stop offset="1" stopColor="#9C7634" />
+      </linearGradient>
+    </defs>
+    <rect width="100" height="140" fill="url(#pm-rose)" />
+    <rect width="100" height="140" fill="url(#pm-lattice)" />
+    <rect x="5" y="5" width="90" height="130" rx="6" fill="none" stroke="#FFC4EC" strokeOpacity=".7" strokeWidth="1.5" />
+    <rect width="100" height="140" fill="url(#pm-sheen)" />
+  </svg>
+);
+const LATTICE_EMBLEM = (
+  <svg className="pairmatch-back-emblem" viewBox="0 0 60 60" aria-hidden="true">
+    <circle cx="30" cy="30" r="23" fill="#1A0820" stroke="#FF6BD6" strokeWidth="3" />
+    <circle cx="30" cy="30" r="18" fill="none" stroke="#FF6BD6" strokeOpacity=".35" strokeWidth="1" />
+    <path transform="translate(20 13) scale(.85)" d="M14 1 2 19h8l-3 14L22 13h-8l4-12z" fill="url(#pm-gold)" stroke="#5A3A10" strokeWidth=".6" />
+  </svg>
+);
+function LatticeBack() {
+  return (
+    <>
+      {LATTICE_FILL}
+      {LATTICE_EMBLEM}
+    </>
+  );
+}
+
 /** pairRev 4's board: five columns (30 cards in six rows). */
 export const PAIR_CLEAR_COLS = 5;
 
@@ -82,6 +135,10 @@ export function Board({
   compact = false,
   gold,
   clear = false,
+  lattice = false,
+  cardSize,
+  left,
+  wave,
 }: {
   cards: PairCard[];
   faceUp: Set<number>;
@@ -94,11 +151,24 @@ export function Board({
   gold?: PairCard | undefined;
   /** pairRev 4: the rendered symbols on the clear palette. */
   clear?: boolean;
+  /** pairRev 5 (the redesign): card back A (today's pink lattice and ring, the bolt inside) and the lit dark face. */
+  lattice?: boolean;
+  /** pairRev 5: each card's size (px), so the grid fills the play space down to the controls. */
+  cardSize?: { w: number; h: number; gap: number } | undefined;
+  /** The loss: the cards whose pairs were never matched, turned up together with a cyan edge. */
+  left?: ReadonlySet<number> | undefined;
+  /** The win: each card's delay in the wave of light (ms). */
+  wave?: ReadonlyMap<number, number> | undefined;
 }) {
   return (
     <div
-      className={`grid w-full ${compact ? "gap-1" : "gap-2"}`}
-      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+      className={`grid ${cardSize ? "" : "w-full"} ${compact ? "gap-1" : "gap-2"}`}
+      data-pair-lattice={lattice ? "" : undefined}
+      style={
+        cardSize
+          ? { gridTemplateColumns: `repeat(${cols}, ${cardSize.w}px)`, gridAutoRows: `${cardSize.h}px`, gap: cardSize.gap }
+          : { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }
+      }
     >
       {cards.map((card, index) => {
         const open = faceUp.has(index) || matched.has(index);
@@ -108,9 +178,20 @@ export function Board({
             key={index}
             type="button"
             data-pair-card=""
+            data-pair-left={left?.has(index) ? "" : undefined}
+            data-pair-wave={wave?.has(index) ? "" : undefined}
+            style={wave?.has(index) ? ({ "--pair-wave-delay": `${wave.get(index)}ms` } as CSSProperties) : undefined}
             aria-label={open ? `${golden ? "gold " : ""}${card.colour} ${card.shape}` : "Face-down card"}
+            onClick={
+              onCard
+                ? (event) => {
+                    // Pointer presses already flipped on down. Native keyboard and assistive clicks have no pointer count.
+                    if (event.detail === 0) onCard(index, event.currentTarget);
+                  }
+                : undefined
+            }
             onPointerDown={onCard ? (event) => onCard(index, event.currentTarget) : undefined}
-            className="pairmatch-card relative aspect-square rounded-lg border-0 bg-transparent p-0 [-webkit-tap-highlight-color:transparent]"
+            className={`pairmatch-card relative ${cardSize ? "" : "aspect-square"} rounded-lg border-0 bg-transparent p-0 [-webkit-tap-highlight-color:transparent]`}
           >
             {/* Two-sided card turned in 3D over the same PAIR_FLIP_MS as before (display only). */}
             <span
@@ -118,7 +199,7 @@ export function Board({
               style={{ transitionDuration: `${PAIR_FLIP_MS}ms` }}
               aria-hidden="true"
             >
-              <span className="pairmatch-face pairmatch-card-back rounded-lg border-2 border-border" />
+              <span className="pairmatch-face pairmatch-card-back rounded-lg border-2 border-border">{lattice ? <LatticeBack /> : null}</span>
               <span
                 data-pair-gold={golden && open ? "" : undefined}
                 className={`pairmatch-face pairmatch-face-front flex items-center justify-center rounded-lg border-2 ${
@@ -185,6 +266,15 @@ function Stage({
   const streak = useRef(0);
   useEffect(() => registerFxPreview("pairmatch", () => firePairWave(boardRef.current, 6)), []);
 
+  // pairRev 5 (the redesign): the board shows face up for the round clock's first 3 s, then turns; taps wait for it.
+  const previewMs = pairPreviewMs(data);
+  const previewLeft = previewMs > 0 ? previewMs - (now - phaseStartedAt) : 0;
+  const previewing = previewLeft > 0;
+  const wasPreviewing = useRef(previewing);
+  useEffect(() => {
+    if (wasPreviewing.current && !previewing) attnSound("pairmatch.turnOver", { volume: 0.55 });
+    wasPreviewing.current = previewing;
+  }, [previewing]);
   const replay = data ? replayPairs(data.cards, flips, pairsOf(data)) : null;
   const matched = new Set(replay?.matched ?? []);
   // pairRev 1 (Depth to 200): the streak multiplier and the gold pair, walked from the same flips as the server.
@@ -209,12 +299,60 @@ function Stage({
     onSubmit(timedGold ? joinPairGoldTime(encodePairFlips(flips), goldMs) : encodePairFlips(flips));
   }, [now, phaseStartedAt, locked, data, flips, goldMs, timedGold, onSubmit]);
 
-  // Polish batch S: the pairs count goes to the frame's goal line on a live round; the line above the
-  // dock keeps the flips (display only).
   const total = pairsOf(data);
-  // A level's board (stage 3): the goal line says its own count of pairs.
-  useLevelGoal("pairmatch", data && leveled(data) ? `Find all ${total} pairs` : null);
-  const framed = useGoalProgress({ done: replay?.pairs ?? 0, total, text: `${replay?.pairs ?? 0} of ${total} pairs` });
+  const lattice = previewMs > 0;
+  const pairsLeft = total - (replay?.pairs ?? 0);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const counter = previewing
+    ? `Preview · ${Math.ceil(previewLeft / 1000)} s`
+    : `Pairs left ${pairsLeft}`;
+  useGoalText(lattice ? counter : null);
+  useLevelGoal("pairmatch", !lattice && data && leveled(data) ? `Find all ${total} pairs` : null);
+  const framed = useGoalProgress(
+    lattice ? null : { done: replay?.pairs ?? 0, total, text: `${replay?.pairs ?? 0} of ${total} pairs` },
+  );
+
+  const space = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ w: number; h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = space.current;
+    if (!lattice || !el) return;
+    // The play space: the stage's own box (its column only grows as tall as what it holds), less the controls row.
+    const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
+    const hud = region.querySelector<HTMLElement>(".pairmatch-hud");
+    const read = () => {
+      const r = region.getBoundingClientRect();
+      const controls = hud?.getBoundingClientRect().height ?? 26;
+      const w = el.getBoundingClientRect().width;
+      const h = r.height - controls - 16;
+      setFit((prev) => (prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h }));
+    };
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(region);
+    if (hud) ro.observe(hud);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [lattice]);
+  useBoardFinish(
+    lattice
+      ? {
+          win: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
+            setFinish("win");
+            return reduced ? 240 : 900;
+          },
+          loss: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
+            setFinish("loss");
+            attnSound("pairmatch.miss", { volume: 0.4 });
+            return reduced ? 240 : 800;
+          },
+        }
+      : {},
+  );
 
   if (!data || !replay) return null;
 
@@ -222,7 +360,7 @@ function Stage({
   const levelCols = pairLevelCols(data);
   const cols = levelCols ?? (clear ? PAIR_CLEAR_COLS : 6);
   const tap = (index: number, card?: Element | null) => {
-    if (locked || submitted.current) return;
+    if (locked || submitted.current || previewing) return;
     if (matched.has(index)) return;
     // pairRev 4: a third card while a miss shows turns the miss back at once and starts a new try with this card.
     const showing = open.length >= 2 && clear ? [] : open;
@@ -273,6 +411,72 @@ function Stage({
     wrongMoveFlash(card ?? null, false);
     timer.current = setTimeout(() => setOpen([]), pairFlipBackMs(data));
   };
+
+  if (lattice) {
+    const rows = Math.ceil(data.cards.length / cols);
+    const gap = cols >= 7 ? 3 : 6;
+    // The count fits on the goal line. Leave only the card edges and the gap above the statistics.
+    const availW = (fit?.w ?? 340) - 8;
+    const availH = Math.max(120, (fit?.h ?? 500) - 16);
+    let cw = (availW - gap * (cols - 1)) / cols;
+    let ch = (availH - gap * (rows - 1)) / rows;
+    ch = Math.min(ch, cw * 1.82);
+    cw = Math.min(cw, ch * 1.12);
+    const size = { w: Math.floor(cw), h: Math.floor(ch), gap };
+    const leftCards = finish === "loss" ? new Set(data.cards.map((_, i) => i).filter((i) => !matched.has(i))) : undefined;
+    const wave = finish === "win" && !prefersReducedMotion() ? new Map(data.cards.map((_, i) => [i, ((i % cols) + Math.floor(i / cols)) * 45])) : undefined;
+    return (
+      <div data-polish="pairmatch" data-stage-column="3" data-pair-redesign="" className="flex min-h-0 flex-1 flex-col items-center gap-2">
+        <div ref={space} data-arena-part="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
+          <div ref={boardRef} data-game-arena="fixed" data-pair-clear="" data-pair-cols={cols} data-pair-finish={finish ?? undefined} className="pairmatch-board-lattice">
+            <Board
+              cards={data.cards}
+              faceUp={previewing ? new Set(data.cards.map((_, i) => i)) : leftCards ? new Set([...open, ...leftCards]) : new Set(open)}
+              matched={matched}
+              cols={cols}
+              glyph={Math.round(Math.min(size.w, size.h) * 0.66)}
+              compact
+              clear
+              lattice
+              cardSize={size}
+              left={leftCards}
+              wave={wave}
+              gold={depth ? data.gold : undefined}
+              onCard={tap}
+            />
+          </div>
+        </div>
+        <div data-game-controls="status" className="pairmatch-hud flex w-full shrink-0 justify-center">
+          <span className="sr-only" role="status">{counter}</span>
+          <HudPills
+            testId="pairmatch"
+            items={[
+              { id: "misses", label: "Misses", value: Math.max(0, replay.tries - replay.pairs) },
+              depth && depth.bestStreak > 0 && { id: "streak", label: "Streak", value: <span data-pair-streak={depth.multiplier}>{depth.streak}</span>, ...(depth.streak >= 2 ? { tone: "gold" as const } : {}) },
+              depth &&
+                depth.goldTry !== null && {
+                  id: "gold",
+                  label: "Gold",
+                  value: (
+                    <span data-pair-gold-found="">
+                      {pairGoldPoints(depth.goldTry, depth.goldMs, goldWindowMs + previewMs)
+                        ? "In time"
+                        : "Found"}
+                    </span>
+                  ),
+                  tone: "gold",
+                },
+              depth && depth.goldTry === null && timedGold && now - phaseStartedAt < goldWindowMs + previewMs && !previewing && {
+                id: "gold",
+                label: "Gold",
+                value: <span data-pair-gold-window="">{Math.max(0, Math.ceil((goldWindowMs + previewMs - (now - phaseStartedAt)) / 1000))}s</span>,
+              },
+            ]}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div data-polish="pairmatch" data-stage-column="3" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3">
@@ -347,13 +551,30 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   const depth = pairUsesDepth(puzzle) ? pairDepthReplay(puzzle, decodePairFlips(myAnswer ?? "", pairCardsOf(puzzle)), splitPairGoldTime(myAnswer).goldMs) : null;
   const elapsed =
     myMsRemaining === undefined ? null : Math.round((timeLimitMs - myMsRemaining) / 100) / 10;
-  // The scoring standard (pairRev 3): the streak and gold points as the server stored them (none shown before they arrive).
-  const stored = (key: string) => (typeof myExtra?.[key] === "number" ? `, +${myExtra[key] as number}` : "");
+  // The grader rounds gold and streak together. Its raw facts also drive
+  // challenges, so use the awarded total, including on older saved results.
+  const parts = storedScoreParts(myExtra);
+  const misses = myExtra?.["memoryMisses"] ?? myExtra?.["missesMade"];
+  const reduction =
+    typeof misses === "number" && typeof myExtra?.["extrasKept"] === "number"
+      ? ` · ${misses} ${myExtra["memoryMisses"] !== undefined ? "memory " : ""}${misses === 1 ? "miss" : "misses"} cut extras by ${100 - myExtra["extrasKept"]}%`
+      : "";
+  const awarded =
+    parts?.kind === "finish" && parts.efficiency !== undefined
+      ? `Gold and streak +${parts.efficiency}${reduction}`
+      : "";
   const everything = new Set(Array.from({ length: puzzle.cards.length }, (_, index) => index));
 
   const matched = new Set(replay.matched);
   const clear = pairClear(puzzle);
-  const goldText = depth ? (depth.goldTry !== null && depth.goldMs !== null ? `${(depth.goldMs / 1000).toFixed(1)} s` : depth.goldTry !== null ? `Try ${depth.goldTry}` : "–") : null;
+  const matchMs = typeof myExtra?.["goldMs"] === "number" ? myExtra["goldMs"] : depth?.goldMs;
+  const goldText = depth
+    ? depth.goldTry !== null && matchMs != null
+      ? `${(matchMs / 1000).toFixed(1)} s`
+      : depth.goldTry !== null
+        ? `Try ${depth.goldTry}`
+        : "–"
+    : null;
   // The Attention overhaul's reveal (15 Nov 2026): the whole board face up and large, the pairs you matched bright with a
   // gold edge and the ones you didn't dimmed, then the numbers that explain the score as tiles.
   return (
@@ -372,16 +593,25 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
         items={[
           { id: "pairs", label: "Pairs", value: <><FxCountUp value={replay.pairs} silent /> of {pairsOf(puzzle)}</>, tone: replay.solved ? "good" : undefined },
           { id: "flips", label: "Flips", value: replay.flips },
-          depth ? { id: "streak", label: "Best streak", minLabelPx: 11, value: <FxCountUp value={depth.bestStreak} /> } : null,
+          depth
+            ? {
+                id: "streak",
+                label: "Best streak",
+                minLabelPx: 11,
+                value: <FxCountUp value={depth.bestStreak} />,
+              }
+            : null,
           depth ? { id: "gold", label: "Gold", value: goldText, tone: depth.goldTry !== null ? "good" : undefined } : null,
         ]}
       />
       {depth ? (
         <p data-pair-reveal-bonus="" className="text-center text-sm font-semibold text-muted-foreground">
           {pairStandard(puzzle)
-            ? `Gold pair ${depth.goldTry !== null && depth.goldMs !== null ? `matched at ${(depth.goldMs / 1000).toFixed(1)} s${stored("goldPoints")}` : "not found"}${typeof myExtra?.["streakPoints"] === "number" && (myExtra["streakPoints"] as number) > 0 ? ` · streak +${myExtra["streakPoints"] as number}` : ""}`
+            ? awarded
             : `Streak bonus +${depth.streakBonus} · gold ${depth.goldTry !== null ? `+${depth.goldBonus}` : "not found"}`}
-          {elapsed !== null && myCorrect ? ` · finished in ${elapsed.toFixed(1)} s` : ""}
+          {elapsed !== null && myCorrect && (!pairStandard(puzzle) || awarded)
+            ? ` · finished in ${elapsed.toFixed(1)} s`
+            : ""}
         </p>
       ) : null}
     </div>

@@ -239,6 +239,8 @@ export const DEAL_PINS = {
   tripeaksPreTable: { texts: true },
   tripeaksPreStock: { texts: true },
   mahjongPreTurtle: { texts: true },
+  /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
+  preAttentionRedesign: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

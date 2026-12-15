@@ -166,6 +166,11 @@
   align-items: center;
   justify-content: center;
 }
+/* A stage showing the round's clock itself (Bomb Defusal's case, frameTimer.ts): the header's timer steps aside, its
+   48 px kept so nothing in the header moves. */
+.game-frame-timer[data-own-clock] > * {
+  visibility: hidden;
+}
 .game-timer {
   position: relative;
   display: flex;

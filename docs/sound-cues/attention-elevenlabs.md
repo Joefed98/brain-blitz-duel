@@ -74,3 +74,17 @@ library sound named in `src/components/puzzles/attention/attentionFx.ts` (ATTENT
 the effects kit's shared sounds instead of a file of their own, as the kit asks: two finds within 2 s in Double Take
 and each match in a Matchmaker streak (the kit's rising combo tone), and the reveals' count-ups (the kit's ticks).
 `bomb.instant` is wired with the levels (stage 3, Expert).
+
+## The Attention redesign (14 Dec 2026)
+
+New moments of the redesign (Joe's gallery, draft #719), each a manifest slot with a stand-in until its file lands;
+the full table is `docs/sound-cues/attention-redesign.md`.
+
+| Action | Slot | Prompt for ElevenLabs |
+|---|---|---|
+| Matchmaker: the 3 s preview ends, every card turns face down | `pairmatch.turnOver` | A soft ripple of thin cards turning over on felt, quick, left to right. 0.3 s |
+| Labyrinth: a step into a shut gate | `maze.gateShut` | A small iron grille rattling against stone, short, muted, no ring. 0.15 s |
+| Labyrinth: the trail passes an open gate | `maze.gatePass` | A warm low whoosh as a lantern flares, with a faint latch click. 0.2 s |
+| Bomb Defusal: a clue card's steps are all made | `bomb.clueDone` | A small dry relay click with a soft high blip, like a panel light coming on. 0.16 s |
+| Bomb Defusal: the defuse lands, the case's display turns green | `bomb.caseSafe` | A relay clunk, then a rising two-note electronic all-clear and a hum dying away. 0.7 s |
+| Bomb Defusal: the case goes off | `bomb.blast` | A muffled close explosion with a sharp crack, then crackling debris and a low rumble. 1.4 s |

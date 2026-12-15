@@ -38,7 +38,9 @@ export function RevealStats({ items, game }: { items: (RevealStat | null | false
       {shown.map((s) => (
         <div key={s.id} className="reveal-fact attn-rv-stat" data-attn-stat={s.id} data-tone={s.tone}>
           <b className="reveal-fact-value attn-rv-stat-value">{s.value}</b>
-          <FitText min={s.minLabelPx ?? 10} className="reveal-fact-label attn-rv-stat-label">{s.label}</FitText>
+          <FitText min={s.minLabelPx ?? 10} className="reveal-fact-label attn-rv-stat-label">
+            {s.label}
+          </FitText>
         </div>
       ))}
     </div>

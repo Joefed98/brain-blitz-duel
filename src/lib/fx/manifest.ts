@@ -618,6 +618,14 @@ const ENTRIES = {
   "pairmatch.match": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/pairmatch.match.mp3" },
   "pairmatch.miss": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/pairmatch.miss.mp3" },
   "pairmatch.gold": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/pairmatch.gold.mp3" },
+  // The Attention redesign (14 Dec 2026, docs/sound-cues/attention-redesign.md): silent slots until Joe's recordings;
+  // attentionFx.ts plays the library stand-in named beside each.
+  "pairmatch.turnOver": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "maze.gateShut": { channel: "effects", frequency: 0, ms: 150, url: null },
+  "maze.gatePass": { channel: "effects", frequency: 0, ms: 200, url: null },
+  "bomb.clueDone": { channel: "effects", frequency: 0, ms: 160, url: null },
+  "bomb.caseSafe": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "bomb.blast": { channel: "effects", frequency: 0, ms: 1400, url: null },
   "flow.connect": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/flow.connect.mp3", volume: 0.79 },
   "flow.solve": { channel: "effects", frequency: 0, ms: 1188, url: "/sounds/flow.solve.mp3" },
   "unblock.slide": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/move.slide.mp3" },

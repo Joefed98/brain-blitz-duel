@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 37 | 0 | 984 | 1021 |
+| game event | 43 | 0 | 984 | 1027 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 203 | 1 | 1611 | 1815 |
+| **all** | 209 | 1 | 1611 | 1821 |
 
 ## Silent and placeholder cues
 
@@ -216,6 +216,9 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `bomb.clueDone` | Bomb Defusal: a clue card's steps are all made on the case; its tick lands (stand-in: tick) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 160 | game event | `bomb.clueDone` |
+| `bomb.caseSafe` | Bomb Defusal: the defuse lands: the case's display freezes green and the LED turns green (stand-in: bomb.solve) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 700 | game event | `bomb.caseSafe` |
+| `bomb.blast` | Bomb Defusal: the case goes off (a wrong defuse or the buzzer): the flash, then smoke (stand-in: pz_bomb_explode) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `bomb.blast` |
 | `bomb.signature` | Bomb Defusal: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `bomb.signature` |
 | `bomb.finish` | Bomb Defusal: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `bomb.finish` |
 
@@ -237,6 +240,8 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `maze.gateShut` | Labyrinth: mazeRev 7: a step into a shut gate is stopped by its grille (stand-in: maze.bump) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 150 | game event | `maze.gateShut` |
+| `maze.gatePass` | Labyrinth: mazeRev 7: the trail passes through an open gate; its lanterns flare (stand-in: tick) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `maze.gatePass` |
 | `maze.signature` | Labyrinth: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `maze.signature` |
 | `maze.finish` | Labyrinth: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `maze.finish` |
 
@@ -244,6 +249,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `pairmatch.turnOver` | Matchmaker: pairRev 5: the 3 s preview ends and every card turns face down (stand-in: pairmatch.flip) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 300 | game event | `pairmatch.turnOver` |
 | `pairmatch.signature` | Matchmaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pairmatch.signature` |
 | `pairmatch.finish` | Matchmaker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pairmatch.finish` |
 

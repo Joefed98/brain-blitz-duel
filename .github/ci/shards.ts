@@ -680,6 +680,10 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   f: [
+    // The Attention redesign's ladders (14 Dec 2026): the maze's part plays 480 mazes, ~4 min locally; the other two ~10 s.
+    "attention-redesign-ladder-check.ts@1/3",
+    "attention-redesign-ladder-check.ts@2/3",
+    "attention-redesign-ladder-check.ts@3/3",
     "logic-levels-check.ts@3/4",
     // From g's catch-all (7 Nov 2026 rebalance; ~10 s on run 42372376743).
     "pool-check.ts",

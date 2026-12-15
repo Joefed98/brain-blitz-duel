@@ -1,6 +1,6 @@
 # Joulz consolidated release manifest
 
-**Integration draft. No release SHA has been frozen.** The integration branch is `codex/consolidated-release-dec15`. Its assembled parent is `9b6cfe21f4a22e7f76092ed8de63882e1e848219` over `main` at `5461428745cd8846e753b1e1748d70b82425c7b1`. The nine retirements, shared puzzle frame correction and Score Attack policy are central draft changes on top of that parent. The head column records observations from remote PR refs. Only #742 has been explicitly handed over as final in this checkpoint. Re-fetch all heads before freezing.
+**Integration draft. No release SHA has been frozen.** The integration branch is `codex/consolidated-release-dec15`. Its assembled parent is `9b6cfe21f4a22e7f76092ed8de63882e1e848219` over `main` at `5461428745cd8846e753b1e1748d70b82425c7b1`. The nine retirements, shared puzzle frame correction and Score Attack policy are central draft changes on top of that parent. The head column records observations from remote PR refs. Joe approved #732 and #742 at the recorded heads. The other five puzzle heads are provisional. Re-fetch all heads before freezing.
 
 | PR | Work | Observed head SHA | State | Remaining dependency or constraint |
 |---|---|---|---|---|
@@ -9,7 +9,7 @@
 | #729 | Foundations | `f2d73cc271d1d49b6712a3d84892215f53ae250d` | Included | Keep dependency pins and the original lockfile. |
 | #730 | Logic | `9fa2607c83f84a486ffaf0ad9ef96becd06316f4` | Awaiting final handover | Deal version and identity. |
 | #731 | Pattern | `e3ea9982f21dec948d32d1cda51e16342000ff12` | Awaiting final handover | Figure slot and demo compatibility. |
-| #732 | Attention | `14dff36caeb6a18f97cdedc6fed0b11972988c3f` | Awaiting final handover | Retire Eagle Eye and Tally. Four-game rotation. |
+| #732 | Attention | `e93f3f4f870e86279d485350659b308e8354eccd` | Included, visual handover approved | Four live games. Check changes held for separate approval. |
 | #733 | Number | `f6a5898b1f03458f649a6573bc17a545af4467d2` | Awaiting final handover | Retire Operator and Brimful. Check recorded taps. |
 | #734 | Speed | `22264e54b6a13dce1bf065c82b5e037775424690` | Awaiting final handover | Shared renderer and Three.js gate. |
 | #735 | Word | `caa21f49e8af2035903f2c4031fd0db7d4f8e70d` | Awaiting final handover | Retire Cryptogrid. Preserve previous era combinations. |
@@ -39,7 +39,7 @@ One central migration, `20261216090000_consolidated_retirements.sql`, replaces t
 
 ## Totals and scheduling
 
-104 registered games, 30 retired, 74 live (46 puzzles and 28 arcade), 222 available stars, 174 live Classic challenges and 65 offline-eligible games. The pre-release counts were 83 live games, 249 stars and 195 live challenges. Retirement of the five puzzles hides nine Classic challenges and the four arcade retirements hide twelve more. Confirm all numbers again after the six handovers.
+104 registered games, 30 retired, 74 live (46 puzzles and 28 arcade), 222 available stars, 174 live Classic challenges and 65 offline-eligible games. The pre-release counts were 83 live games, 249 stars and 195 live challenges. Retirement of the five puzzles hides nine Classic challenges and the four arcade retirements hide twelve more. Confirm all numbers again after the five remaining handovers.
 
 Each Score Attack uses distinct games. Attention, Cards & Board and Strategy have four (800 points). Word, Number, Speed, Pattern, Logic, Retro, Sports and Action have five (1,000 points). Sports can include Pull! through its secondary listing. Preserve the original length of already dealt rooms. Daily Puzzle continues to use six categories. Daily Arcade uses three distinct games.
 
@@ -47,7 +47,7 @@ Daily standings, entry fees, prizes and finish Joules remain unchanged. The curr
 
 ## Remaining release gates
 
-1. Receive final source handovers for #730–735. Respect category ownership. Update the head table and compare each against the actual integrated tree.
+1. Receive final source handovers for #730, #731 and #733–735. Respect category ownership. Update the head table and compare each against the actual integrated tree.
 2. Reconcile deal generation context, historical revision combinations, server graders and bands, replay ordering, demo adapters, the Retro bank split, practice signatures and shared CSS. Run the corresponding historical proofs. Do not substitute the offline prototypes.
 3. Review [the exact check proposals](consolidated-check-review.md). Keep all original fixtures and checks intact until approved. Confirm the practice goal semantics for Summit and Free Cell. Reverify the full offline flow using a live puzzle after approval. Resolve genuine failures before requesting the laptop run.
 4. Verify the final branch with a frozen install, TypeScript, build, migrations, targeted server and browser checks. Compare the current remote base and all source heads. Only then prepare a single immutable candidate for the planning adviser. Joe approves release and performs Ubuntu and Cloudflare deployment.
@@ -59,7 +59,7 @@ All fourteen unfinished new games and their supporting infrastructure, including
 ## Central puzzle frame ownership
 [Open the comparison gallery](../screenshots/shared-puzzle-frame/README.md). All 36 paired comparisons passed across six source snapshots, two phone sizes and three visual states. Measured boxes and sampled centre hit targets were unchanged. Finish effects were triggered through the development hook. These checks precede the final category handovers.
 
-Commit `045fd704c029bf7b97f6d02cfb7c7e6a3f661496` changes only `src/polish-layout/game-frame.css`. Keep the transparent `.game-tray` and its measured, non-interactive box for board finishes. Retain the category branches’ own art, borders, shadows, controls, timer changes and feedback. Keep the shared correction when bringing in each source head. Do not reintroduce the older low-tray shadow. Recheck the same boards after final integration.
+Commit `045fd704c029bf7b97f6d02cfb7c7e6a3f661496` changes only `src/polish-layout/game-frame.css`. Joe accepted the central correction. Keep the transparent `.game-tray` and its measured, non-interactive box for board finishes. Retain the category branches’ own art, borders, shadows, controls, timer changes and feedback. Keep the shared correction when bringing in each source head. Do not reintroduce the older low-tray shadow. Recheck the same boards after final integration.
 
 ## Targeted evidence and blockers
 
@@ -69,3 +69,9 @@ Commit `045fd704c029bf7b97f6d02cfb7c7e6a3f661496` changes only `src/polish-layou
 - On #740, both previously timed-out foundation probes passed individually, including the original frame and Three.js Tilt checks.
 - Unchanged retirement, category pool, practice progress and two Summit stamp checks still use earlier expectations. Practice goals also encounters a missing Summit scoring line. Resolve how stored part goals map to live Summit and Free Cell scores before calling all 174 challenges achievable.
 - The proposed separate Retro bank dispatcher matched 60,090 selectors in isolation. The final combined writer and self-replays remain outstanding.
+
+## Attention handover
+
+- Retain the approved counters, Labyrinth par, Double Take navigation, keyboard and touch handling, and the Matchmaker reveal minimum label size. Keep all four Cards pins alongside preAttentionRedesign. The single nine-game migration supersedes #732’s unpublished version and the conflicting Word migration.
+- Active lists use 74 score rows, identities and motifs. Archived SVGs live in docs/design/game-motifs/retired. Tile art remains available for historical use. Four distinct games yield 800 points in Score Attack. The Cup uses three distinct games drawn from those four.
+- All existing checks, test helpers and fixtures stay at the integration baseline pending review. The new redesign proof passes its 48 historical deals and 3,426 grades. Its live Labyrinth player lacks gate timestamps on the baseline helper. Matchmaker’s preview also shifts the existing speed probe by three seconds. Keep the approved timeout status pending the identity wording decision.

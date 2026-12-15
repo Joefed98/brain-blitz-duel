@@ -3,7 +3,7 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-speedatt.css";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { memo, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { GoalLineContext } from "@/components/duel/GameFrame";
+import { GoalLineContext, useGoalProgress, useGoalText } from "@/components/duel/GameFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 import { registerFxPreview } from "@/components/puzzles/speedFx";
@@ -11,7 +11,7 @@ import { registerFxPreview } from "@/components/puzzles/speedFx";
 import { ArrowPad, gridCellAt } from "@/components/puzzles/GridDrag";
 import { attentionArt } from "@/components/puzzles/attention/attentionArt";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
-import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 
 import {
@@ -51,6 +51,21 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import { BEAT_CLEAR_MS, FinishStamp, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
 import { perfectMomentName } from "@/lib/words/moments";
 import type { PuzzleData } from "@/lib/duel/types";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import {
+  GATE_BEAT_MS,
+  GATE_OPEN_MS,
+  gateMsToChange,
+  gateOpenAt,
+  splitGateTimes,
+  joinGateTimes,
+  mazeGatesOf,
+  usesMazeGates,
+} from "@/lib/duel/mazeGates";
+import { mazeKeyTour } from "@/lib/duel/mazeKeys";
+import { serverNow } from "@/lib/duel/clock";
+import { MazeGatesLayer } from "./mazeGatesArt";
+import "@/polish-attention/attention-redesign.css";
 
 const GOLD = "var(--primary)";
 
@@ -72,7 +87,7 @@ type Wall = { x1: number; y1: number; x2: number; y2: number };
  * (pattern, deterministic), then every wall three times for depth — a drop shadow,
  * the stone body and a thin lit top edge. Walls sit on the same grid lines as before.
  */
-const MazeWalls = memo(function MazeWalls({ cells, cols, rows, k = 1 }: { cells: number[]; cols: number; rows: number; k?: number }) {
+const MazeWalls = memo(function MazeWalls({ cells, cols, rows, k = 1, hedge = false }: { cells: number[]; cols: number; rows: number; k?: number; hedge?: boolean }) {
   const id = useId().replace(/:/g, "");
   const walls: Wall[] = [];
   cells.forEach((mask, cell) => {
@@ -86,6 +101,51 @@ const MazeWalls = memo(function MazeWalls({ cells, cols, rows, k = 1 }: { cells:
       walls.push({ x1: col + 1, y1: row * k, x2: col + 1, y2: (row + 1) * k });
   });
   const d = walls.map((w) => `M${w.x1} ${w.y1}L${w.x2} ${w.y2}`).join("");
+  // mazeRev 7 (the Attention redesign, Joe's gallery #719): a hedge maze on raked gravel, lit from the top left: a soft
+  // shadow, the dark body, the lit crown and a scatter of leaves along each hedge (board art).
+  if (hedge)
+    return (
+      <g data-maze-hedge="">
+        <defs>
+          {/* The gallery's raked gravel (round 2): a warm sand gradient with a fine grain of light and dark specks. */}
+          <linearGradient id={`maze-sand-${id}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#C9B48A" />
+            <stop offset="1" stopColor="#A8946C" />
+          </linearGradient>
+          <pattern id={`maze-gravel-${id}`} width="1" height={k} patternUnits="userSpaceOnUse">
+            <circle cx="0.32" cy={0.15 * k} r="0.040" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.07" cy={0.54 * k} r="0.031" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.06" cy={0.51 * k} r="0.021" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.43" cy={0.07 * k} r="0.023" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.42" cy={0.83 * k} r="0.024" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.22" cy={0.63 * k} r="0.048" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.58" cy={0.40 * k} r="0.049" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.05" cy={0.86 * k} r="0.029" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.14" cy={0.12 * k} r="0.029" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.82" cy={0.18 * k} r="0.037" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.64" cy={0.37 * k} r="0.036" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.06" cy={0.06 * k} r="0.026" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.68" cy={0.43 * k} r="0.029" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.59" cy={0.45 * k} r="0.029" fill="rgba(255,246,220,0.35)" />
+            <circle cx="0.79" cy={0.70 * k} r="0.027" fill="rgba(90,70,40,0.35)" />
+            <circle cx="0.57" cy={0.53 * k} r="0.046" fill="rgba(255,246,220,0.35)" />
+          </pattern>
+        </defs>
+        <rect width={cols} height={rows * k} fill={`url(#maze-sand-${id})`} />
+        <rect width={cols} height={rows * k} fill={`url(#maze-gravel-${id})`} />
+        {/* The gallery's hedge (maze.js paintStatic): a blurred shadow down and right, the dark body, two lit layers
+            towards the top left, then leaves in four greens scattered along every run. */}
+        <path d={d} transform="translate(0.15 0.2)" stroke="rgba(20,30,10,0.55)" strokeWidth={0.4} strokeLinecap="round" fill="none" />
+        <path d={d} stroke="#123E21" strokeWidth={0.39} strokeLinecap="round" fill="none" />
+        <path d={d} transform="translate(-0.027 -0.04)" stroke="#28753A" strokeWidth={0.31} strokeLinecap="round" fill="none" />
+        <path d={d} transform="translate(-0.054 -0.075)" stroke="#509A43" strokeWidth={0.18} strokeLinecap="round" fill="none" />
+        {/* Broken highlights and shadow pockets follow the wall runs. */}
+        <path d={d} stroke="#174B26" strokeWidth={0.12} strokeLinecap="round" strokeDasharray=".08 .13 .04 .25 .03 .11" fill="none" transform="translate(.075 .068)" />
+        <path d={d} stroke="#84C954" strokeWidth={0.12} strokeLinecap="round" strokeDasharray=".06 .25 .03 .16 .12 .28" fill="none" transform="translate(-.093 -.108)" />
+        <path d={d} stroke="#236031" strokeWidth={0.105} strokeLinecap="round" strokeDasharray=".04 .33 .12 .24 .03 .12" fill="none" transform="translate(.02 -.065)" />
+        <path d={d} stroke="#C0DD74" strokeWidth={0.072} strokeLinecap="round" strokeDasharray=".015 .39 .06 .17 .02 .29" fill="none" transform="translate(-.12 -.125)" />
+      </g>
+    );
   return (
     <g>
       <defs>
@@ -121,6 +181,7 @@ export function MazeBoard({
   exit,
   path,
   ghost,
+  reveal = false,
   onCell,
   onRelease,
   k = 1,
@@ -128,7 +189,13 @@ export function MazeBoard({
   taken,
   exitShown = true,
   overlay,
+  hedge = false,
+  maxWidth,
 }: {
+  /** mazeRev 7: the board's widest, where the arena gives the figure's slot its height (no bands beside it). */
+  maxWidth?: number | undefined;
+  /** mazeRev 7 (the redesign): the hedge maze on gravel and the glowing trail. */
+  hedge?: boolean;
   /** Expert (stage 3 of the Attention overhaul): false until the trail's head is near the exit (display only). */
   exitShown?: boolean;
   /** D3 (levelRev 2's Hard and Expert): the keys layer, drawn in the board's SVG under the ball (attentionLevelArt.tsx). */
@@ -149,6 +216,7 @@ export function MazeBoard({
   path: number[];
   /** A second, grey route drawn underneath — the solution, on the reveal. */
   ghost?: number[] | undefined;
+  reveal?: boolean;
   onCell?: ((cell: number) => void) | undefined;
   onRelease?: (() => void) | undefined;
 }) {
@@ -169,7 +237,7 @@ export function MazeBoard({
       ref={box}
       className="maze-board relative mx-auto aspect-square h-full max-h-full w-full max-w-full touch-none select-none rounded-lg bg-card p-1"
       data-maze-board=""
-      style={k === 1 && rows === cols ? { touchAction: "none" } : { touchAction: "none", aspectRatio: `${cols} / ${rows * k}` }}
+      style={{ ...(k === 1 && rows === cols ? { touchAction: "none" } : { touchAction: "none", aspectRatio: `${cols} / ${rows * k}` }), ...(maxWidth !== undefined ? { maxWidth } : {}) }}
       onPointerDown={(event) => {
         if (!onCell) return;
         event.preventDefault();
@@ -207,11 +275,11 @@ export function MazeBoard({
             <stop offset="1" stopColor="#C98A12" />
           </linearGradient>
         </defs>
-        <MazeWalls cells={cells} cols={cols} rows={rows} k={k} />
+        <MazeWalls cells={cells} cols={cols} rows={rows} k={k} hedge={hedge} />
         {/* Start pad and exit tile: clear ends, drawn on the floor under the route. */}
         <rect x={(start % cols) + 0.08} y={Math.floor(start / cols) * k + 0.08} width={0.84} height={k - 0.16} rx={0.16} fill="var(--maze-start-floor)" stroke="var(--maze-start)" strokeWidth={0.05} />
         {exitShown && <rect className="maze-exit-glow" x={(exit % cols) + 0.08} y={Math.floor(exit / cols) * k + 0.08} width={0.84} height={k - 0.16} rx={0.16} fill="var(--maze-exit-floor)" stroke={GOLD} strokeWidth={0.05} />}
-        {ghost && ghost.length > 1 && (
+        {ghost && ghost.length > 1 && !hedge && (
           <polyline
             points={ghost.map(centre).join(" ")}
             fill="none"
@@ -225,10 +293,25 @@ export function MazeBoard({
         )}
         {path.length > 1 && (
           // The trail as a polished gold thread: a darker gold edge, the gold, and a bright core along its crown.
-          <g data-maze-trail="">
-            <polyline points={path.map(centre).join(" ")} fill="none" stroke="var(--maze-trail-edge, #7A5410)" strokeWidth={0.34} strokeLinecap="round" strokeLinejoin="round" />
+          <g
+            data-maze-trail=""
+            opacity={!reveal && hedge && ghost && ghost.length > 1 ? 0.45 : undefined}
+          >
+            {hedge ? <polyline points={path.map(centre).join(" ")} fill="none" stroke="#FFDC42" strokeWidth={0.72} strokeLinecap="round" strokeLinejoin="round" opacity={0.82} className="maze-trail-glow" /> : null}
+            <polyline points={path.map(centre).join(" ")} fill="none" stroke={hedge ? "#ED9414" : "var(--maze-trail-edge, #7A5410)"} strokeWidth={0.34} strokeLinecap="round" strokeLinejoin="round" />
             <polyline points={path.map(centre).join(" ")} fill="none" stroke={GOLD} strokeWidth={0.26} strokeLinecap="round" strokeLinejoin="round" />
-            <polyline points={path.map(centre).join(" ")} fill="none" stroke="var(--maze-trail-core, #FFF0C2)" strokeWidth={0.07} strokeLinecap="round" strokeLinejoin="round" transform="translate(-0.025 -0.035)" opacity={0.85} />
+            <polyline points={path.map(centre).join(" ")} fill="none" stroke={hedge ? "#FFFFDF" : "var(--maze-trail-core, #FFF0C2)"} strokeWidth={hedge ? 0.145 : 0.07} strokeLinecap="round" strokeLinejoin="round" transform="translate(-0.025 -0.035)" opacity={0.85} />
+          </g>
+        )}
+        {hedge && ghost && ghost.length > 1 && (
+          // mazeRev 7's loss (the gallery's round 3): the best route drawn over the trail as a glowing cyan line.
+          <g
+            data-maze-route={reveal ? "solution" : "loss"}
+            strokeDasharray={reveal ? "0.32 0.48" : undefined}
+          >
+            <polyline points={ghost.map(centre).join(" ")} fill="none" stroke="var(--jz-cyan)" strokeWidth={0.62} strokeLinecap="round" strokeLinejoin="round" opacity={0.3} />
+            <polyline points={ghost.map(centre).join(" ")} fill="none" stroke="var(--jz-cyan)" strokeWidth={0.22} strokeLinecap="round" strokeLinejoin="round" />
+            <polyline points={ghost.map(centre).join(" ")} fill="none" stroke="var(--maze-route-core, #E8FDFF)" strokeWidth={0.07} strokeLinecap="round" strokeLinejoin="round" opacity={0.8} />
           </g>
         )}
         <circle
@@ -336,7 +419,7 @@ function IntroExample() {
   );
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: PuzzleStageProps) {
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", phaseStartedAt }: PuzzleStageProps) {
   const isMaze = puzzle.type === "maze";
   const cells = isMaze ? puzzle.cells : [];
   const start = isMaze ? puzzle.start : 0;
@@ -359,24 +442,69 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
   const taken = useMemo(() => takenIdx.map((i) => stars![i]!), [takenIdx, stars]);
   const submitted = useRef(false);
   const arenaRef = useRef<HTMLDivElement>(null);
+  // mazeRev 7 (the redesign, mazeGates.ts): rhythm gates on the route. A step into a shut gate is stopped; every step
+  // into a gate is sent with its round-clock time, the same rule the server reads.
+  const gates = useMemo(() => (isMaze ? mazeGatesOf(puzzle) : []), [isMaze, puzzle]);
+  const gated = gates.length > 0;
+  const [gateTimes, setGateTimes] = useStageState<number[]>(stateKey, "mazeGateTimes", () => []);
+  const trailRef = useRef(trail);
+  trailRef.current = trail;
+  const timesRef = useRef(gateTimes);
+  timesRef.current = gateTimes;
+  const roundClock = () => Math.max(0, Math.round(serverNow() - phaseStartedAt));
+  const [clockMs, setClockMs] = useState(() => (gated ? roundClock() : 0));
+  useEffect(() => {
+    if (!gated || locked) return;
+    // Wake at each boundary even when it falls between countdown ticks.
+    let id: number;
+    const tick = () => {
+      const now = roundClock();
+      setClockMs(now);
+      id = window.setTimeout(
+        tick,
+        Math.min(100, ...gates.map((gate) => gateMsToChange(gate, now))),
+      );
+    };
+    tick();
+    return () => window.clearTimeout(id);
+  }, [gated, gates, locked, phaseStartedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   // Polish batch S: on a live round the arena takes the spare height (batch-s.css) and the maze grows
   // into it with taller cells, measured before the first paint so nothing moves (display only).
   const framed = useContext(GoalLineContext) !== null;
   const [k, setK] = useState(1);
+  // Measure the available space independently of the previous board size so
+  // switching between tall and short screens never keeps the old height cap.
+  const [cap, setCap] = useState<number | null>(null);
   useBeforePaint(() => {
     const arena = arenaRef.current;
     if (!framed || !arena) return;
+    const region = arena.closest<HTMLElement>("[data-game-stage]");
+    const pad = region?.querySelector<HTMLElement>("[data-maze-pad]");
+    const drawing = gated ? arena.querySelector<SVGSVGElement>("[data-maze-board] > svg") : null;
     const read = () => {
       const w = arena.clientWidth;
-      const h = arena.clientHeight;
-      if (w < 1 || h < 1) return;
-      setK(Math.round(Math.min(1.32, Math.max(1, h / w)) * 1000) / 1000);
+      if (w < 1 || arena.clientHeight < 1) return;
+      if (gated && region && pad && drawing) {
+        // Leave space for the pad, dock inset and board shadow. Match the
+        // actual inner SVG to the touch grid, including after a resize.
+        const room = region.clientHeight - pad.offsetHeight - 28;
+        if (room > 0) setCap(Math.min(room, w * 1.75));
+        if (drawing.clientWidth && drawing.clientHeight) {
+          setK(drawing.clientHeight / drawing.clientWidth);
+        }
+      } else {
+        setCap(null);
+        setK(Math.round(Math.min(1.32, Math.max(1, arena.clientHeight / w)) * 1000) / 1000);
+      }
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(arena);
+    if (region) observer.observe(region);
+    if (pad) observer.observe(pad);
+    if (drawing) observer.observe(drawing);
     return () => observer.disconnect();
-  }, [framed]);
+  }, [framed, gated]);
   const trace = useRef<(route: number[]) => void>(() => undefined);
   trace.current = (route) => {
     const board = arenaRef.current?.querySelector("[data-maze-board]");
@@ -422,7 +550,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
     if (head !== exit && head !== start && open(head) === 1) attnSound("maze.deadEnd", { volume: 0.55 });
   }, [path.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const answerNow = depth ? encodeMazeTrail(trail, cols) : encodeMazePath(path);
+  const answerNow = depth ? (gated ? joinGateTimes(encodeMazeTrail(trail, cols), gateTimes) : encodeMazeTrail(trail, cols)) : encodeMazePath(path);
+  const gateCells = useMemo(() => new Set(gates.map((g) => g.cell)), [gates]);
+  const passed = useMemo(() => new Set(path.filter((c) => gateCells.has(c))), [path, gateCells]);
   useEffect(() => {
     onDraftAnswer?.(answerNow);
   }, [answerNow, onDraftAnswer]);
@@ -439,8 +569,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
     if (locked || submitted.current || !solved) return;
     submitted.current = true;
     playCorrect();
-    // Finish effect: a glowing line traces the route (display only, never awaited).
-    trace.current(path);
+    // Finish effect: a glowing line traces the route (display only, never awaited). mazeRev 7's board finish traces it.
+    if (!gated) trace.current(path);
     onSubmit(answerNow);
   }, [solved, path, locked, onSubmit, answerNow]);
 
@@ -467,6 +597,39 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
     // A fast drag that jumped squares along a straight line fills them in, one step each (attention review fixes,
     // 15 Nov 2026), stopping at the first wall; anything else is the single (refused) step it always was.
     const lastOf = (route: number[]) => route[route.length - 1] ?? start;
+    if (depth && gated) {
+      // mazeRev 7: as below, and a gate stops the trail while it is shut; each step into one keeps its time.
+      const at = Math.max(roundClock(), timesRef.current[timesRef.current.length - 1] ?? 0);
+      const byCell = new Map(gates.map((g) => [g.cell, g]));
+      const current = trailRef.current;
+      const steps = mazeStraightFill(lastOf(mazeTrailRoute(current)), cell, cols) ?? [cell];
+      let next = current;
+      const times = [...timesRef.current];
+      for (const target of steps) {
+        const last = lastOf(mazeTrailRoute(next));
+        if (target === last || next.length > LAB_TRAIL_MAX) break;
+        if (!mazeOpen(cells, last, target, cols)) {
+          bump();
+          break;
+        }
+        const gate = byCell.get(target);
+        if (gate) {
+          if (!gateOpenAt(gate, at)) {
+            gateShut();
+            break;
+          }
+          times.push(at);
+          attnSound("maze.gatePass", { volume: 0.5 });
+        }
+        next = [...next, target];
+      }
+      if (next === current) return;
+      trailRef.current = next;
+      timesRef.current = times;
+      setTrail(next);
+      setGateTimes(times);
+      return;
+    }
     if (depth) {
       // Every step is kept, backtracks included (the server counts the stars from the trail).
       setTrail((current) => {
@@ -500,6 +663,45 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
     });
   };
 
+  /** mazeRev 7: a step into a shut gate rattles its grille: a muted sound and the ball's small shake (none under reduced motion). */
+  const gateShut = () => {
+    const now = performance.now();
+    if (now - lastBump.current < 300) return;
+    lastBump.current = now;
+    attnSound("maze.gateShut", { volume: 0.6 });
+    gameFx("wrong", arenaRef.current?.querySelector("[data-maze-ball] circle:nth-of-type(2)"), { silent: true });
+  };
+
+  // Par is a target. Count every accepted move, including moves beyond par.
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const showPar = gated && par !== null;
+  useGoalText(showPar ? `Moves ${walked}` : null);
+  useGoalProgress(showPar ? { done: walked, total: par, text: `Par ${par}` } : null);
+  const [lossRoute, setLossRoute] = useState<number[] | null>(null);
+  useBoardFinish(
+    gated
+      ? {
+          win: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
+            setFinish("win");
+            trace.current(path);
+            // The kit's win (its scale and gold burst) on the ball, not the board: a board scaled past its box would
+            // close the frame's figure slot mid-finish, and the gold moves / par figure stays up as in the gallery.
+            if (!reduced) gameFx("win", arenaRef.current?.querySelector("[data-maze-ball] circle:nth-of-type(2)"), { silent: true });
+            return reduced ? 240 : 1100;
+          },
+          loss: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
+            setFinish("loss");
+            setLossRoute(keys.length ? mazeKeyTour(cells, cols, start, keys, exit) : mazeRoute(cells, start, exit, cols));
+            return reduced ? 240 : 800;
+          },
+        }
+      : {},
+  );
+
   /** The arrows drive the very same route as the finger does. */
   const step = (dir: "U" | "D" | "L" | "R") => {
     const last = path[path.length - 1] ?? start;
@@ -527,8 +729,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
   if (!isMaze) return null;
 
   return (
-    <div data-stage-column="1" data-polish="maze" className="flex min-h-0 flex-1 flex-col gap-1">
-      <HudPills
+    <div data-stage-column="1" data-polish="maze" data-maze-gated={gated ? "" : undefined} data-maze-finish={finish ?? undefined} className="flex min-h-0 flex-1 flex-col gap-1">
+      {showPar && framed ? null : <HudPills
         testId="maze"
         items={
           par !== null
@@ -542,22 +744,57 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze" }: P
                 stars ? { id: "stars", label: "Stars", value: <span data-maze-stars="">{taken.length}/{LAB_STARS}</span>, tone: "gold" } : null,
               ]
         }
-      />
+      />}
 
-      <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center">
+      <div ref={arenaRef} data-game-arena="board" className="relative flex min-h-0 flex-1 items-center justify-center" style={cap !== null ? { maxHeight: cap } : undefined}>
         {/* mazeRev 1: the same board box as before (taller-than-square by k), split into 23 rows. */}
-        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} overlay={keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : undefined} />
+        <MazeBoard cells={cells} cols={cols} start={start} exit={exit} path={path} onCell={touch} k={(k * cols) / rows} stars={stars} taken={taken} exitShown={!isMaze || solved || mazeExitShown(puzzle, path[path.length - 1] ?? start, cols)} hedge={gated} maxWidth={cap ?? undefined} ghost={lossRoute ?? undefined} overlay={keys.length || gated ? (
+          <>
+            {gated ? <MazeGatesLayer gates={gates} cells={cells} cols={cols} k={(k * cols) / rows} clockMs={clockMs} passed={passed} /> : null}
+            {keys.length ? <MazeKeysLayer keys={keys} taken={keysTaken} exit={exit} cols={cols} k={(k * cols) / rows} /> : null}
+          </>
+        ) : undefined} />
         {onPar ? <FinishStamp text={perfectMomentName("maze") ?? "On par"} sub={`${walked} steps`} /> : null}
       </div>
 
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
-        <ArrowPad
-          onPress={step}
-          disabled={locked || solved}
-          repeatMs={240}
-          expanded
-          menuSwitch
-        />
+        {gated ? (
+          finish === "loss" ? (
+            <p className="maze-gate-chip maze-timeout" role="status">Time’s up</p>
+          ) : (
+            <p className="maze-gate-chip" data-maze-gate-chip="">
+              <span className="sr-only" role="status">{walked} moves, par {par}</span>
+              <span aria-hidden="true" className="maze-gate-chip-dot" />
+              Gates open {(GATE_OPEN_MS / 1000).toFixed(1)} s, shut {((GATE_BEAT_MS - GATE_OPEN_MS) / 1000).toFixed(1)} s
+              {keys.length ? <span className="maze-gate-chip-keys"> · keys {keysTaken.length}/{keys.length}</span> : null}
+            </p>
+          )
+        ) : null}
+        {gated ? (
+          // The gallery's row (round 2): Undo beside the arrows. Undo is the step back along the trail, exactly the
+          // move the finger or the opposite arrow makes (input only).
+          <div className="maze-pad-row">
+            <button
+              type="button"
+              className="maze-undo"
+              data-maze-undo=""
+              aria-label="Undo"
+              disabled={locked || solved || path.length < 2}
+              onClick={() => {
+                const back = path[path.length - 2];
+                if (back !== undefined) touch(back);
+              }}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h11a5 5 0 0 1 0 10h-4" />
+              </svg>
+            </button>
+            <ArrowPad onPress={step} disabled={locked || solved} repeatMs={240} menuSwitch arrowGlyphs />
+          </div>
+        ) : (
+          <ArrowPad onPress={step} disabled={locked || solved} repeatMs={240} expanded menuSwitch />
+        )}
       </div>
     </div>
   );
@@ -588,7 +825,12 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
   const rows = Math.ceil(puzzle.cells.length / cols) || cols;
   // D3: a keyed maze's walk goes on through the exit until every key is taken (mazeKeys.ts).
   const revealKeys = mazeKeysOf(puzzle);
-  const revealTrail = decodeMazeTrail(myAnswer ?? "", puzzle.start, cols, puzzle.cells.length);
+  // The stored trail already passed the server's receipt check. Historical trails
+  // lack times and must not be truncated again against the reveal clock.
+  const revealAnswer = usesMazeGates(puzzle)
+    ? splitGateTimes(myAnswer ?? "").trail
+    : (myAnswer ?? "");
+  const revealTrail = decodeMazeTrail(revealAnswer, puzzle.start, cols, puzzle.cells.length);
   const walk = depth ? (revealKeys.length ? mazeKeysWalk(puzzle.cells, puzzle.start, puzzle.exit, revealTrail, cols, revealKeys) : mazeTrailWalk(puzzle.cells, puzzle.start, puzzle.exit, revealTrail, cols)) : null;
   const mine = walk ? mazeTrailRoute(walk) : decodeMazePath(myAnswer ?? "");
   const verdict = verifyMazePath(
@@ -608,7 +850,12 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
     myMsRemaining === undefined ? null : Math.round((timeLimitMs - myMsRemaining) / 100) / 10;
 
   const walked = walk ? Math.max(0, walk.length - 1) : Math.max(0, mine.length - 1);
-  const shortest = Math.max(0, (puzzle.solution ?? []).length - 1);
+  const best = revealKeys.length
+    ? mazeKeyTour(puzzle.cells, cols, puzzle.start, revealKeys, puzzle.exit)
+    : (puzzle.solution ?? []);
+  const shortest = shownPar(puzzle) ?? Math.max(0, best.length - 1);
+  const accepted = usesMazeGates(puzzle) && walk ? walk : mine;
+  const collected = mazeKeysTaken(walk ?? mine, revealKeys).map((i) => revealKeys[i]!);
   // The Attention overhaul's reveal (15 Nov 2026): the maze large, your trail in gold over the shortest route (dashed),
   // and the numbers that explain the score as tiles: how far you got, the steps you walked (backtracks count) and par.
   return (
@@ -618,27 +865,73 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, myExt
           cells={puzzle.cells}
           start={puzzle.start}
           exit={puzzle.exit}
-          path={mine.length > 1 ? mine : []}
-          ghost={puzzle.solution ?? []}
+          path={accepted.length > 1 ? accepted : []}
+          reveal
+          ghost={best}
           cols={cols}
           k={cols / rows}
           stars={stars}
           taken={taken}
+          hedge={usesMazeGates(puzzle)}
+          overlay={
+            <>
+              {usesMazeGates(puzzle) ? (
+                <MazeGatesLayer
+                  gates={puzzle.gates}
+                  cells={puzzle.cells}
+                  cols={cols}
+                  k={cols / rows}
+                  clockMs={0}
+                  passed={new Set(accepted)}
+                />
+              ) : null}
+              {revealKeys.length ? (
+                <MazeKeysLayer
+                  keys={revealKeys}
+                  taken={collected}
+                  exit={puzzle.exit}
+                  cols={cols}
+                  k={cols / rows}
+                />
+              ) : null}
+            </>
+          }
         />
       </div>
       <RevealLegend
         items={[
           { mark: "trail", label: "Your trail" },
-          { mark: "route", label: "Shortest route" },
+          { mark: "route", label: revealKeys.length ? "Route via all keys" : "Shortest route" },
         ]}
       />
       <RevealStats
         game="maze"
         items={[
-          { id: "far", label: myCorrect ? "Reached" : "How far", value: myCorrect ? "Exit" : `${Math.round(verdict.progress * 100)} %`, tone: myCorrect ? "good" : undefined },
+          revealKeys.length
+            ? { id: "keys", label: "Keys", value: `${collected.length} / ${revealKeys.length}` }
+            : {
+                id: "far",
+                label: myCorrect ? "Reached" : "How far",
+                value: myCorrect ? "Exit" : `${Math.round(verdict.progress * 100)} %`,
+                tone: myCorrect ? "good" : undefined,
+              },
           // mazeRev 4: the steps taken against par (the stored figures on a finish).
-          { id: "steps", label: "Steps walked", value: parMoves && myCorrect && typeof myExtra?.["steps"] === "number" ? (myExtra["steps"] as number) : walked },
-          { id: "par", label: parMoves ? "Par" : "Shortest", value: parMoves && myCorrect && typeof myExtra?.["parSteps"] === "number" ? (myExtra["parSteps"] as number) : shortest },
+          {
+            id: "steps",
+            label: "Steps walked",
+            value:
+              parMoves && typeof myExtra?.["steps"] === "number"
+                ? (myExtra["steps"] as number)
+                : walked,
+          },
+          {
+            id: "par",
+            label: parMoves ? "Par" : "Shortest",
+            value:
+              parMoves && typeof myExtra?.["parSteps"] === "number"
+                ? (myExtra["parSteps"] as number)
+                : shortest,
+          },
           // The scoring standard (mazeRev 3): stars count finished or not.
           taken ? { id: "stars", label: "Stars", value: `${taken.length} of ${LAB_STARS}${(myCorrect || mazeStandard(puzzle)) && starBonus > 0 ? ` +${starBonus}` : ""}` } : null,
         ]}
