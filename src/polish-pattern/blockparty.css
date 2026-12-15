@@ -363,23 +363,29 @@
   0% { opacity: 0; }
   100% { opacity: 1; }
 }
-[data-bp-look] .bp-frame[data-bp-finish="win"] {
+/* The glow is drawn on its own layer and faded in by opacity (only transform and opacity animate); a box shadow on a
+   pseudo-element never changes the frame's own box, so the frame's centring reads the board alone. */
+[data-bp-look] .bp-frame[data-bp-finish="win"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 6px rgba(255, 230, 160, 1),
+    0 0 14px rgba(242, 199, 92, 1),
+    0 0 22px rgba(242, 199, 92, 0.9);
   animation: bp-frame-glow 360ms ease-out var(--bp-hold-at, 0ms) both;
 }
 @keyframes bp-frame-glow {
-  0% { filter: drop-shadow(0 0 0 rgba(255, 230, 160, 0)) drop-shadow(0 0 0 rgba(242, 199, 92, 0)) drop-shadow(0 0 0 rgba(242, 199, 92, 0)); }
-  100% { filter: drop-shadow(0 0 6px rgba(255, 230, 160, 1)) drop-shadow(0 0 14px rgba(242, 199, 92, 1)) drop-shadow(0 0 22px rgba(242, 199, 92, 0.9)); }
+  0% { opacity: 0; }
+  100% { opacity: 1; }
 }
-/* ... and its pieces and studs a touch brighter, their colours kept (no pastel wash). */
+/* ... and its pieces and studs a touch brighter, their colours kept (no pastel wash): held from the win, never animated. */
 [data-bp-look] .bp-frame[data-bp-finish="win"] :is(.bp-pieces-art, .bp-board-art) {
-  animation: bp-board-bright 360ms ease-out var(--bp-hold-at, 0ms) both;
-}
-@keyframes bp-board-bright {
-  0% { filter: brightness(1); }
-  100% { filter: brightness(1.16) saturate(1.08); }
+  filter: brightness(1.16) saturate(1.08);
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-bp-look] .bp-frame[data-bp-finish="win"] :is(.bp-pieces-art, .bp-board-art) { animation-duration: 240ms; animation-delay: 0ms; }
   .bp-win-hold { animation-duration: 240ms; animation-delay: 0ms !important; }
-  [data-bp-look] .bp-frame[data-bp-finish="win"] { animation-duration: 240ms; animation-delay: 0ms; }
+  [data-bp-look] .bp-frame[data-bp-finish="win"]::after { animation-duration: 240ms; animation-delay: 0ms; }
 }
