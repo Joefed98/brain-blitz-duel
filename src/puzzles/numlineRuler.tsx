@@ -12,6 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue } from "@/components/puzzles/numberPolish";
+import { BOARD_TRAY_PAD, FIGURE_SLOT_H, FIGURE_GAP } from "@/lib/frame/puzzleFrame";
 import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/design/components/Button";
 import { gameFx } from "@/lib/fx/kit";
@@ -22,6 +23,8 @@ import { useStageState } from "@/lib/duel/stageState";
 import { useReducedMotion } from "@/lib/motion";
 import { puzzleLevel } from "@/lib/levels/levels";
 import {
+  BALLPARK_LINE_MS,
+  ballparkError,
   encodeNumline,
   numlineHiddenEnd,
   numlineShare,
@@ -48,26 +51,26 @@ const ROOT_STYLE: CSSProperties = {
 /** The ruler's height as a share of the board's room, by level (the gallery: 66 % on Easy to the whole on Expert). */
 export const RULER_FRAC = { easy: 0.7, normal: 0.82, hard: 0.9, expert: 1 } as const;
 /** How long a finished line stays to show its marks dropping onto their true spots, before the next comes in. */
-export const RULER_DROP_HOLD_MS = 1500;
+export const RULER_DROP_HOLD_MS = BALLPARK_LINE_MS;
 /** The drop itself. */
 const DROP_MS = 650;
 /** Room above and below the ruler for its end labels. */
-const END_ROOM = 38;
+const END_ROOM = 35;
 /** Height kept free of the ruler for the frame's figure slot (FIGURE_SLOT_H and its gaps) on every level. */
-const FIGURE_ROOM = 150;
+const FIGURE_ROOM = FIGURE_SLOT_H + 2 * (FIGURE_GAP + BOARD_TRAY_PAD) + 26;
 
 /** A gap's band on the round's stamp: bullseye, full credit, part credit or nothing. */
 export type GapBand = "bull" | "full" | "part" | "none";
 export function gapBand(error: number, bands: { full: number; zero: number; bullseye: number }): GapBand {
-  if (error <= bands.bullseye + 1e-12) return "bull";
-  if (error <= bands.full + 1e-12) return "full";
+  if (error <= bands.bullseye) return "bull";
+  if (error <= bands.full) return "full";
   if (error < bands.zero) return "part";
   return "none";
 }
 export function gapText(error: number, band: GapBand): string {
   if (band === "bull") return "bullseye";
   const p = error * 100;
-  return `${p < 10 ? p.toFixed(1) : Math.round(p)} % off`;
+  return `${p.toFixed(1)} % off`;
 }
 /** The true share of an item on its line, from the item's own text (null when it can't be read). */
 export function rulerTruth(stage: Pick<NumlineStageData, "lo" | "hi">, text: string): number | null {
@@ -127,7 +130,7 @@ const BAND_COLOUR: Record<GapBand, string> = {
 interface LineView {
   stage: number;
   dropped: boolean;
-  /** When the drop started (performance.now), for the animation. */
+  /** When the drop started (Date.now), for the animation. */
   at: number;
 }
 
@@ -141,7 +144,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const [placements, setPlacements] = useStageState<number[]>(stateKey, "numlinePlacements", () => []);
   const [marker, setMarker] = useStageState<number | null>(stateKey, "numlineMarker", () => null);
   const [dragging, setDragging] = useState(false);
-  const [view, setView] = useState<LineView | null>(null);
+  const [view, setView] = useStageState<LineView | null>(stateKey, "rulerView", () => null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [now, setNow] = useState(0);
   const submitted = useRef(false);
@@ -165,19 +168,20 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     return () => ro.disconnect();
   }, []);
 
-  // A finished line holds while its marks drop, then the next line comes in (display only; the clock runs on).
+  // Persist the start across a remount. Changing motion must never restart or shorten a live hold.
+  const hold = data.numberClockRev || !reduced ? RULER_DROP_HOLD_MS : 900;
   useEffect(() => {
     if (!view || !view.dropped || finish || placements.length >= NUMLINE_TOTAL) return;
-    const timer = window.setTimeout(() => setView(null), reduced ? 900 : RULER_DROP_HOLD_MS);
+    const timer = window.setTimeout(() => setView(null), Math.max(0, view.at + hold - Date.now()));
     return () => window.clearTimeout(timer);
-  }, [view, finish, reduced, placements.length]);
+  }, [view, finish, hold, placements.length, setView]);
   // The drop's frames.
   useEffect(() => {
     if (!view?.dropped || reduced) return;
     let raf = 0;
     const tick = () => {
-      setNow(performance.now());
-      if (performance.now() - view.at < DROP_MS + 50) raf = requestAnimationFrame(tick);
+      setNow(Date.now());
+      if (Date.now() - view.at < DROP_MS + 50) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -197,7 +201,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const marks = placedHere.map((p, i) => {
     const you = p / NUMLINE_SCALE;
     const truth = rulerTruth(stage, stage.items[i] ?? "");
-    const error = truth === null ? null : Math.abs(you - truth);
+    const error = truth === null ? null : ballparkError(you, truth, data.numberClockRev);
     const band = error === null ? null : gapBand(error, bands);
     return { you, truth, error, band, text: stage.items[i] ?? "" };
   });
@@ -240,7 +244,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const up = () => setDragging(false);
 
   const dropLine = (s: number) => {
-    setView({ stage: s, dropped: true, at: performance.now() });
+    setView({ stage: s, dropped: true, at: Date.now() });
     soundCue("numline.marksDrop");
     // After the drop lands: a bullseye's chime, a wide miss's thud and shake (drawn by CSS on data-band="none").
     window.setTimeout(() => {
@@ -248,7 +252,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
       const st = data.stages[s]!;
       const got = rows.map((p, i) => {
         const t = rulerTruth(st, st.items[i] ?? "");
-        return t === null ? null : gapBand(Math.abs(p / NUMLINE_SCALE - t), bands);
+        return t === null ? null : gapBand(ballparkError(p / NUMLINE_SCALE, t, data.numberClockRev), bands);
       });
       if (got.includes("none")) soundCue("numline.wideMiss");
       else if (got.includes("bull")) soundCue("numline.bullseye");
@@ -258,7 +262,8 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   placementsRef.current = placements;
 
   const place = () => {
-    if (busy || marker === null) return;
+    if (busy || submitted.current || marker === null) return;
+    setDragging(false);
     const next = [...placements, marker];
     setPlacements(next);
     setMarker(null);
@@ -302,14 +307,14 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   useBoardFinish({
     win: ({ reduced: still }) => {
       setFinish("win");
-      if (!view) setView({ stage: NUMLINE_STAGES - 1, dropped: true, at: performance.now() });
+      if (!view) setView({ stage: NUMLINE_STAGES - 1, dropped: true, at: Date.now() });
       soundCue("numline.solve");
       requestAnimationFrame(() => gameFx("win", box.current?.querySelector("[data-ruler]") ?? null, { silent: true }));
       return still ? 300 : 1700;
     },
     loss: ({ reduced: still }) => {
       setFinish("loss");
-      setView({ stage: stageIndex, dropped: true, at: performance.now() });
+      setView({ stage: shownStage, dropped: true, at: Date.now() });
       soundCue("numline.marksDrop");
       return still ? 300 : DROP_MS + 900;
     },
@@ -322,10 +327,10 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     const yu = yOf(m.you);
     return m.truth === null ? yu : yu + (yOf(m.truth) - yu) * ease;
   });
+  const ticks = numlineTicks(stage);
   const labelYs = spreadLabels(markYs, top + 6, bot - 6, 28);
   const leftRoom = rx - 14;
   const labelSize = (text: string) => Math.max(11, Math.min(16, Math.floor(leftRoom / Math.max(1, text.length * 0.62))));
-  const ticks = numlineTicks(stage);
   const hidden = numlineHiddenEnd(stage, placedHere.length);
   const minor = stage.marks ?? 0;
   const markerShare = marker === null ? null : marker / NUMLINE_SCALE;
@@ -412,13 +417,12 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
         </svg>
         <span className="bpr-end" style={{ left: rx + tw / 2, top: top - 24 }}>{endLabel(1)}</span>
         <span className="bpr-end" style={{ left: rx + tw / 2, top: bot + 24 }}>{endLabel(0)}</span>
-        {ticks
-          .filter((s) => s > 0 && s < 1)
-          .map((s) => (
-            <span key={`tl${s}`} className="bpr-tag" data-side="left" style={{ right: W - rx + 8, top: yOf(s), fontSize: 15, color: "var(--jz-text-2)" }}>
-              {endLabel(s)}
-            </span>
-          ))}
+        {/* Zero stays at its true height inside the ruler, clear of clustered item labels. */}
+        {ticks.filter((s) => s > 0 && s < 1).map((s) => (
+          <span key={`tl${s}`} className="bpr-tag" style={{ left: rx + 38, top: yOf(s), fontSize: 15, color: "var(--jz-bg)" }}>
+            {endLabel(s)}
+          </span>
+        ))}
         {marks.map((m, i) => (
           <span key={`l${i}`} className="bpr-tag" data-side="left" style={{ right: W - rx + 8, top: labelYs[i], fontSize: labelSize(m.text) }}>
             {m.text}

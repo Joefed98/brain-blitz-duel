@@ -32,6 +32,7 @@ import { KITS } from "./puzzle-fairness/kits";
 import { SKILLS, hashText, makeRng, type Play, type Skill, type Step } from "./puzzle-fairness/kit";
 import { asPhoneSends, gradeSteps } from "./standard-lib";
 import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
+import { TARGET_ROUND_SEP } from "../src/lib/duel/targetRounds";
 import { decodeSteps } from "../src/lib/duel/target";
 import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
 
@@ -83,8 +84,9 @@ function changed(prev: string, next: string): number {
  */
 export function tapsFor(type: PuzzleType, prev: string, next: string): number {
   if (type === "target") {
-    const before = decodeSteps(prev).length;
-    const after = decodeSteps(next).length;
+    const count = (answer: string) => answer.split(TARGET_ROUND_SEP).reduce((n, rack) => n + decodeSteps(rack).length, 0);
+    const before = count(prev);
+    const after = count(next);
     return after >= before ? 3 * (after - before) : before - after;
   }
   if (type === "checkout") return prev === next ? 2 : 3;

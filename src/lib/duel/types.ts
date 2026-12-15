@@ -193,6 +193,8 @@ export interface TargetStep {
 }
 
 export interface TargetNumberPuzzleData {
+  /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
+  numberClockRev?: number;
   type: "target";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
@@ -2642,6 +2644,8 @@ export interface BalanceScale {
 }
 
 export interface BalancePuzzleData {
+  /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
+  numberClockRev?: number;
   type: "balance";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
@@ -2969,6 +2973,8 @@ export interface NumlinePuzzleData {
   values?: NumlineValue[][];
   /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %. */
   ballparkRev?: number;
+  /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
+  numberClockRev?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
 }

@@ -49,6 +49,15 @@ export function exactParOf(puzzle: unknown, i = 0): number | null {
   return typeof par === "number" && par > 0 ? par : null;
 }
 
+/** A used intermediate still earns closeness credit. Untouched rack numbers never do. */
+export function closestExactResult(steps: readonly TargetStep[], target: number): number | null {
+  let best: number | null = null;
+  for (const { result } of steps) {
+    if (best === null || Math.abs(result - target) < Math.abs(best - target)) best = result;
+  }
+  return best;
+}
+
 function subsets(n: number, k: number): number[][] {
   const out: number[][] = [];
   const pick: number[] = [];

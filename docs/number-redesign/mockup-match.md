@@ -1,3 +1,5 @@
+> **Final comparisons** · See [completion and release review](completion.md). The six linked sheets now cover nine pairs at each size. The original notes and four-state reproduction steps below describe the earlier review at e13615991.
+
 # The Number build beside its signed-off mockups (Joe's rule, 14 Dec 2026)
 
 Every game is checked against the round it is built from in the Number gallery (draft #717): Integer Pyramid round 5,

@@ -60,7 +60,7 @@ import {
   isStdBullseye,
 } from "./number";
 import { STANDARD_FINISH, cleanPoints, earlyPoints, parPoints, speedPoints } from "./shape";
-import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, ballparkBands, exactParDealt, exactParOf, exactStepsToHit } from "../numberRedesign";
+import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, closestExactResult, ballparkBands, exactParDealt, exactParOf, exactStepsToHit } from "../numberRedesign";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { storedFullByS } from "./levelSpeed";
 
@@ -110,12 +110,8 @@ function subsets(n: number, k: number): number[][] {
 /** The closest any number the player made (any step's result, over every prefix of the steps) came to the target. */
 export function exactBestDistance(puzzle: TargetNumberPuzzleData, answer: string): number | null {
   const replay = replayTargetSteps(puzzle.tiles, puzzle.target, decodeSteps(answer));
-  let best: number | null = null;
-  for (const step of replay.steps) {
-    const d = Math.abs(step.result - puzzle.target);
-    if (best === null || d < best) best = d;
-  }
-  return best;
+  const best = closestExactResult(replay.steps, puzzle.target);
+  return best === null ? null : Math.abs(best - puzzle.target);
 }
 
 const neededCache = new Map<string, number>();
@@ -469,7 +465,7 @@ const ballpark: StandardGame = {
   parts: (_puzzle, draft) => decodeNumline(draft).length,
   grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
     const p = puzzle as NumlinePuzzleData;
-    const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev);
+    const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev, p.numberClockRev);
     const total = Math.max(1, results.length);
     // The Number redesign (ballparkRev 1): wider bands, full within 3 %, nothing at 20 %, a bullseye within 1.5 %.
     const bands = ballparkBands(p, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
@@ -480,7 +476,11 @@ const ballpark: StandardGame = {
     const bullPts = Math.min(BALLPARK_STD_BULL_MAX, ballparkBullPoints(p) * bulls);
     // A wild number (25 % or more of the line off) costs 1, finished or not, as today (numlineRev 2's −1 item).
     const wild = results.filter((r) => r.placed && r.error !== null && r.error >= BALLPARK_STD_WILD).length;
-    const facts = { accuracy: Math.round(average * 1000) / 1000, bullseyes: bulls, wild };
+    const facts = {
+      accuracy: Math.round(average * 1000) / 1000, bullseyes: bulls, wild,
+      // Override the legacy tape's 1% count only on the new clock.
+      ...(p.numberClockRev ? { withinFull: acc.filter((a) => a === 1).length } : {}),
+    };
     if (graded.isCorrect) {
       // Finished (every number placed): up to 150 by average accuracy; the speed points scale with it too. It never
       // scores below the same answer's unfinished credit: 150·A + speed·A + bullseyes − wild against 120·A + early

@@ -241,7 +241,7 @@ function IntroExample() {
   const givens = [12, null, 7, 2, 3, 4];
   const values = [12, phase === 2 ? 5 : null, 7, 2, 3, 4];
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div data-np-redesign="" className="flex flex-col items-center gap-2">
       <Pyramid rows={3} givens={givens} values={values} cellW={40} cellH={32} />
       <div className="relative flex gap-2" style={{ height: 32 }}>
         {[5, 8].map((v) => (
@@ -593,7 +593,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const shown = finish ? n : R;
     const spare = Math.max(0, room - shown * hh - (shown - 1) * rowGap - (finish ? 0 : shelf));
     const gy = Math.round(finish ? Math.min(24, rowGap + spare / Math.max(1, n - 1)) : rowGap + spare / Math.max(1, R - 1));
-    const fs = Math.round(Math.max(15, Math.min(40, w * 0.36, hh * 0.5)));
+    const fs = Math.round(Math.max(15, Math.min(40, w * 0.39, hh * 0.55)));
     const looseList = board.tray.map((_, t) => t).filter((t) => !placedTray.has(t));
     const trayRowsNow: number[][] = [];
     for (let i = 0; i < looseList.length; i += perRow) trayRowsNow.push(looseList.slice(i, i + perRow));

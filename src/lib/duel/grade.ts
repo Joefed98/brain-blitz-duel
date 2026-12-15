@@ -2825,7 +2825,7 @@ function gradeUnderRev(
     case "numline": {
       // Placements are measured against the stored exact values; the client sends positions only.
       // numlineRev 2: the tighter item curve (and the 90 s clock stored on the puzzle).
-      const results = gradeNumlineItems(puzzle.stages, puzzle.values ?? [], answer, puzzle.numlineRev);
+      const results = gradeNumlineItems(puzzle.stages, puzzle.values ?? [], answer, puzzle.numlineRev, puzzle.numberClockRev);
       const placed = results.filter((r) => r.placed).length;
       // Finished = every number placed; accuracy decides the score.
       isCorrect = placed === results.length;

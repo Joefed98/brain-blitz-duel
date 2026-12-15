@@ -1,3 +1,24 @@
+# Final review of existing assertions
+
+No existing check or fixture was edited in the completion pass from e13615991. The [verbatim historical diff](approved-check-lines.diff) records every previously changed line in the existing checks and deal-identity helper from f2d73cc2 to e13615991. The original approvals and reasons follow below.
+
+## Awaiting Joe's approval · Ballpark reveal
+
+One proposed change in `scripts/number-overhaul-measure-numline-check.ts`. The live Normal band includes exactly 3%. With decimal boundaries handled consistently the second line is now correctly close, so the reveal opens on the incomplete third line. That breaks four linked expectations about verdicts, selected tab, markers and labels. Move this deliberately missed line to 4% on both tested stamps. This still tests five joins, the first missed tab and the exact text. The new completion check separately exercises the inclusive boundary on both sides of the truth. No other lines would change.
+
+```diff
+-  // Ballpark: line 1 exact, line 2 every marker 3 % off, line 3 two placed.
++  // Ballpark: line 1 exact, line 2 every marker 4 % off, line 3 two placed.
+-    const off = (t: number) => (t > 5000 ? t - 300 : t + 300);
++    const off = (t: number) => (t > 5000 ? t - 400 : t + 400);
+-    ok(rows.length === 5 && rows.every((r) => /3\.0% off/.test(r.textContent ?? "")), `Ballpark ${label}: each number says how far off it was (${rows.map((r) => r.textContent).join(" | ")})`);
++    ok(rows.length === 5 && rows.every((r) => /4\.0% off/.test(r.textContent ?? "")), `Ballpark ${label}: each number says how far off it was (${rows.map((r) => r.textContent).join(" | ")})`);
+```
+
+The ladder failure is a separate difficulty finding. No assertion relaxation, stamp pin or tuning change is proposed.
+
+---
+
 # Check lines the Number redesign needs changed (for Joe's yes first)
 
 **Applied, 14 Dec 2026 (Joe's yes, 21:40).** Every diff below is in, with `<date>` = 14 Dec 2026, and Joe's choices:

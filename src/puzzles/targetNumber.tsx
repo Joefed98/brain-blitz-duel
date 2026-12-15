@@ -38,7 +38,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
-import { EXACT_PAR_BONUS, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
+import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
 import { parPoints } from "@/lib/duel/standard/shape";
 
 /** A made number's step badge (① for the first step's result). */
@@ -200,15 +200,15 @@ export const EXACT_REDESIGN_CSS = `
 [data-redesign] .exr-glass { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px;
   background: radial-gradient(90% 120% at 50% 30%, #123826, #06140d 70%); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); transition: background 400ms ease-out; }
 [data-redesign] .exr-target-label { font-family: var(--jz-font); font-size: 13px; line-height: 15px; font-weight: 700; color: #9fe8bd; }
-[data-redesign] .exr-target-number { font-family: var(--jz-font); font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; font-size: clamp(38px, 6.4svh, 52px); line-height: 1.02;
+[data-redesign] .exr-target-number { font-family: var(--jz-font); font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; font-size: clamp(42px, 7.4svh, 60px); line-height: 1.02;
   color: #d6ffe5; text-shadow: 0 0 14px #3ddc84, 0 0 32px rgba(61,220,132,.4); transition: color 400ms ease-out, text-shadow 400ms ease-out; }
 [data-redesign] .exr-target[data-lit="gold"] { box-shadow: 0 0 0 2px #f5dc9c, 0 0 30px rgba(226,192,122,.6), 0 6px 18px rgba(0,0,0,.5); }
 [data-redesign] .exr-target[data-lit="gold"] .exr-glass { background: radial-gradient(90% 120% at 50% 30%, #3c2e10, #140e04 70%); }
 [data-redesign] .exr-target[data-lit="gold"] .exr-target-label { color: #f5dc9c; }
 [data-redesign] .exr-target[data-lit="gold"] .exr-target-number { color: #fff3cf; text-shadow: 0 0 14px #e2c07a, 0 0 36px rgba(226,192,122,.55); }
 
-[data-redesign] .exr-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; width: 100%; min-height: calc(2 * clamp(54px, 9.2svh, 78px) + 12px); }
-[data-redesign] .exr-tile { position: relative; flex: 0 0 calc((100% - 24px) / 3); height: clamp(54px, 9.2svh, 78px); display: grid; place-items: center; border-radius: 12px;
+[data-redesign] .exr-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; width: 100%; padding-inline: 8px; min-height: calc(2 * clamp(54px, 9.2svh, 78px) + 12px); }
+[data-redesign] .exr-tile { position: relative; min-width: 0; flex: 0 0 calc((100% - 24px) / 3); height: clamp(54px, 9.2svh, 78px); display: grid; place-items: center; border-radius: 12px;
   font-family: var(--jz-font); font-weight: 800; font-stretch: 115%; font-variant-numeric: tabular-nums; font-size: clamp(28px, 4.2svh, 34px); color: #2b1d06;
   background: linear-gradient(172deg, #fbe7ad 0%, #e3bd69 40%, #c1913f 72%, #edd08b 100%);
   box-shadow: inset 0 1px 0 #fff6d6, inset 0 -3px 0 #8f6626, 0 4px 0 #5e4217, 0 6px 12px rgba(0,0,0,.45); transition: translate 140ms ease-out, filter 200ms ease-out; }
@@ -345,8 +345,13 @@ function TargetRoundsStage(props: PuzzleStageProps) {
   const [done, setDone] = useStageState<string[]>(roundKey, "targetRoundsDone", () => []);
   const k = Math.min(index, rounds.length - 1);
   const r = rounds[k]!;
-  const timer = useRef<number | null>(null);
-  useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
+  // The rack locks on a hit. Restore the outstanding advance too, including after a room reload.
+  const [advanceAt, setAdvanceAt] = useStageState(roundKey, "targetAdvanceAt", () => 0);
+  useEffect(() => {
+    if (done.length <= k || k >= rounds.length - 1 || props.locked) return;
+    const timer = window.setTimeout(() => setIndex(k + 1), Math.max(0, advanceAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [advanceAt, done.length, k, props.locked, rounds.length, setIndex]);
   const prefix = done.slice(0, k);
   const { onDraftAnswer, onSubmit } = props;
   const draft = useCallback((d: string) => onDraftAnswer?.(joinTargetRounds([...prefix, d])), [onDraftAnswer, prefix.join("/")]);
@@ -354,7 +359,7 @@ function TargetRoundsStage(props: PuzzleStageProps) {
     const hit = replayTargetSteps(r.tiles, r.target, decodeSteps(enc)).distance === 0;
     if (hit && k < rounds.length - 1) {
       setDone([...prefix, enc]);
-      timer.current = window.setTimeout(() => setIndex(k + 1), TARGET_ROUND_HOLD_MS);
+      setAdvanceAt(Date.now() + TARGET_ROUND_HOLD_MS);
       return;
     }
     onSubmit(joinTargetRounds([...prefix, enc]));
@@ -372,6 +377,7 @@ function TargetRoundsStage(props: PuzzleStageProps) {
         onDraftAnswer={draft}
         onSubmit={submit}
         roundIndex={k}
+        previous={prefix}
       />
     </div>
   );
@@ -397,7 +403,8 @@ function TargetStage({
   stateKey,
   depth = false,
   roundIndex,
-}: PuzzleStageProps & { tiles: number[]; target: number; depth?: boolean; roundIndex?: number }) {
+  previous = [],
+}: PuzzleStageProps & { previous?: string[]; tiles: number[]; target: number; depth?: boolean; roundIndex?: number }) {
   const column = useGameColumnLayout();
   // The board belongs to the round (stageState.ts), so a re-mount, or in a room a reload, keeps it.
   const roundKey = stateKey ?? "target";
@@ -545,11 +552,11 @@ function TargetStage({
     }
   };
 
-  // Out of time: the closest tile goes in automatically.
+  // Only legacy rounds pre-submit. The shared buzzer takes the current draft on new rounds.
   useEffect(() => {
     if (locked || lockedHere || submitted.current) return;
     // The puzzle's own clock (a round of targets runs 100 or 120 s, D2); 75 s on every other round.
-    if (now < phaseStartedAt + puzzleTimeLimitMs(puzzle) - 400) return;
+    if ((puzzle as TargetNumberPuzzleData).numberClockRev || now < phaseStartedAt + puzzleTimeLimitMs(puzzle) - 400) return;
     send(steps, false);
   });
 
@@ -559,7 +566,7 @@ function TargetStage({
     if (box) box.scrollTop = box.scrollHeight;
   }, [history.length]);
 
-  const closest = pool
+  const closest = exactParOf(puzzle, roundIndex ?? 0) !== null ? closestExactResult(steps, target) : pool
     .filter((tile) => tile.active)
     .reduce<number | null>(
       (best, tile) =>
@@ -589,7 +596,7 @@ function TargetStage({
     if (event.repeat || isLockedNow) return true;
     if (op) { soundCue("target.operator"); setOperator(toggleOperator(operator, op)); }
     else if (slot !== null) {
-      const tile = pool[slot];
+      const tile = pool.filter((entry) => entry.active)[slot];
       if (tile?.active) tapTile(tile);
     } else if (key === "r") {
       if (history.length > 0) reset();
@@ -607,8 +614,12 @@ function TargetStage({
     if (finish === "win") {
       const used = steps.length;
       if (par !== null) {
-        const bonus = Math.round(parPoints(EXACT_PAR_BONUS, used, par));
-        return { label: "Par bonus", value: `+${bonus}`, sub: used <= par ? "Made in par: the chain lights up" : `Made in ${used} steps, par ${par}` };
+        const total = previous.reduce((sum, answer, i) => {
+          const priorPar = exactParOf(puzzle, i);
+          return sum + (priorPar === null ? 0 : parPoints(EXACT_PAR_BONUS, decodeSteps(answer).length, priorPar));
+        }, parPoints(EXACT_PAR_BONUS, used, par));
+        const bonus = Math.round(total / (previous.length + 1));
+        return { label: "Par bonus", value: `+${bonus}`, sub: previous.length ? "Average across all targets" : used <= par ? "Made in par: the chain lights up" : `Made in ${used} steps, par ${par}` };
       }
       return { label: "On target", value: target, sub: `Made in ${used} ${used === 1 ? "step" : "steps"}` };
     }
@@ -645,7 +656,7 @@ function TargetStage({
   });
 
   const shown = pool.filter((tile) => tile.active || tile.id === hitId);
-  const closestId = finish === "loss" && closest !== null ? pool.find((t) => t.active && t.value === closest)?.id ?? null : null;
+  const closestId = finish === "loss" && closest !== null ? pool.find((t) => t.active && t.made && t.value === closest)?.id ?? null : null;
   const chain = finish === "loss" && route ? route : null;
   const ref = (badge: number, value: number) => (badge > 0 ? <span className="exr-ref" aria-label={`step ${badge}`}>{CIRCLED[badge] ?? badge}</span> : <span>{value}</span>);
 
@@ -679,7 +690,7 @@ function TargetStage({
                 onClick={() => tapTile(tile)}
                 className="press exr-tile"
               >
-                <span key={popped ? `pop-${combine.n}` : "face"} className="exact-face exr-face" data-pop={popped ? "true" : undefined}>
+                <span key={popped ? `pop-${combine.n}` : "face"} className="exact-face exr-face" style={tile.value >= 10000 ? { fontSize: Math.max(12, 130 / String(tile.value).length) } : undefined} data-pop={popped ? "true" : undefined}>
                   {tile.value}
                 </span>
                 {tile.made && finish !== "loss" ? <span className="exr-badge" aria-hidden="true">{CIRCLED[tile.made] ?? tile.made}</span> : null}
@@ -878,7 +889,8 @@ function TargetReveal({
     () => replayTargetSteps(puzzle.tiles, puzzle.target, decodeSteps(myAnswer ?? "")),
     [puzzle.tiles, puzzle.target, myAnswer],
   );
-  const away = replay.distance;
+  const best = exactParOf(puzzle) === null ? replay.value : closestExactResult(replay.steps, puzzle.target);
+  const away = best === null ? null : Math.abs(best - puzzle.target);
   const hit = myCorrect || away === 0;
   // depthRev 1: the hit's numbers, for the elegance fact.
   const depth = usesNumberDepth(puzzle);
@@ -899,7 +911,7 @@ function TargetReveal({
         </div>
         <div className="exact-rv-plate" data-plate="yours" data-hit={hit ? "" : undefined}>
           <span className="exact-rv-plate-label">Yours</span>
-          <span className="exact-rv-plate-value">{madeSteps > 0 && replay.value !== null ? replay.value : "–"}</span>
+          <span className="exact-rv-plate-value">{madeSteps > 0 && best !== null ? best : "–"}</span>
           <span className="exact-rv-plate-note">{hit ? "Spot on" : madeSteps === 0 ? "No steps made" : `${away} away`}</span>
         </div>
       </div>
@@ -907,7 +919,7 @@ function TargetReveal({
       <div data-reveal-side={showing} className="exact-rv-route">
         {showing === "solution" ? (
           <>
-            <p className="exact-rv-caption">{depth ? `A way with ${EXACT_ELEGANT_TILES} numbers` : "A way to the target"}</p>
+            <p className="exact-rv-caption">{par !== null ? `A way in ${way.length} ${way.length === 1 ? "step" : "steps"}` : depth ? `A way with ${EXACT_ELEGANT_TILES} numbers` : "A way to the target"}</p>
             <Route steps={way} target={puzzle.target} />
           </>
         ) : madeSteps > 0 ? (

@@ -7,6 +7,7 @@ import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { balanceTorque } from "@/lib/duel/balance";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
+import { FIGURE_SLOT_H, FIGURE_GAP } from "@/lib/frame/puzzleFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useReducedMotion } from "@/lib/motion";
@@ -379,7 +380,7 @@ function IntroExample() {
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <BalanceArt />
-      <Beam scale={scale} placement={[5]} spacing={30} />
+      <Beam scale={scale} placement={[5]} spacing={30} height={210} fill chains />
       <p className="text-center text-xs text-muted-foreground">2 × 3 on the left equals 3 × 2 on the right.</p>
     </div>
   );
@@ -532,7 +533,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       onSubmit(encoded);
       return;
     }
-    if (now < phaseStartedAt + limitMs - 400) return;
+    if (data.numberClockRev || now < phaseStartedAt + limitMs - 400) return;
     submitted.current = true;
     onSubmit(encoded);
   }, [now, phaseStartedAt, limitMs, locked, data, encoded, onSubmit, solved, allDone, total]);
@@ -552,10 +553,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
     const label = hiddenNums ? "Heavier side" : "Turning force, left : right";
     if (finish === "win") return { label: "All scales", value: "Balanced", sub: "The beam settles level" };
     if (finish === "loss") return { label, value, tone: "warn", sub: l === r ? "Balanced at the buzzer" : `Time’s up: the ${short} side ends short` };
+    if (nudgeShown && selected === null && !holding) return { label, value, sub: "Pick a weight first" };
     if (l === r && l > 0) return { label, value, sub: "Balanced: the beam settles level" };
     return { label, value, sub: hiddenNums ? "Read the tilt" : `The ${short} side is short: add weight or move one out` };
   };
-  useFrameFigure(inFrame ? forceFigure() : null);
+  const figureShown = useFrameFigure(inFrame ? forceFigure() : null);
   useBoardFinish({
     win: ({ reduced: still }) => {
       setFinish("win");
@@ -574,7 +576,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   const scale = scales[current];
   if (!scale) return null;
   const placement = placements[current] ?? scale.tray.map(() => null);
-  const frozen = locked || submitted.current || holding || outOfHangs;
+  const frozen = locked || !!finish || submitted.current || holding || outOfHangs;
 
   const setCurrent = (next: Placement, hung = false) => {
     if (frozen) return;
@@ -717,7 +719,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       {column ? (
         <>
           {/* Column layout: the bench fills the space above the tray, which sits 12px below it. */}
-          <div ref={arena} data-game-arena="balance" className="relative min-h-[170px] w-full" style={inFrame && stageHeight > 0 ? { maxHeight: "none", flex: "none", height: Math.max(170, stageHeight - trayHeight - 12 - 150) } : undefined}>
+          <div ref={arena} data-game-arena="balance" className="relative min-h-[170px] w-full" style={inFrame && stageHeight > 0 ? { maxHeight: "none", flex: "none", height: Math.max(170, stageHeight - trayHeight - 12 - FIGURE_SLOT_H - 2 * FIGURE_GAP - 54) } : undefined}>
             <div className="bal-panel pointer-events-none absolute inset-x-0 bottom-0 top-3">
               {inFrame ? null : <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />}
             </div>
@@ -755,7 +757,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
             <div key={`nudge-${nudge}`} onClick={tapRack} data-nudge={nudge > 0 ? "" : undefined}
               className="bal-rack relative flex min-h-[80px] w-full flex-wrap items-center justify-center gap-3 px-2 py-1.5">
               {trayButtons}
-              {nudgeShown && <span className="bal-nudge" role="status">Pick a weight first</span>}
+              {!figureShown && nudgeShown && <span className="bal-nudge" role="status">Pick a weight first</span>}
             </div>
           </div>
         </>

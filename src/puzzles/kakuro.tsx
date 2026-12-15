@@ -193,7 +193,7 @@ const EXAMPLE_VALUES = [0, 0, 0, 0, 0, 0, 0, 1, 2, 6, 0, 0, 0, 6, 8, 9, 0, 0, 0,
 
 function IntroExample() {
   return (
-    <div style={{ width: 164 }}>
+    <div data-kakuro-look="gallery" style={{ width: 210 }}>
       <KakuroBoard board={EXAMPLE} values={EXAMPLE_VALUES} small />
     </div>
   );
@@ -290,13 +290,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, locked]);
 
-  const active = !locked && data !== null;
 
   // The Number redesign (14 Dec 2026, the gallery's round 2): tap a clue to see the digit sets that can make its run
   // (those your digits rule out struck through); the frame's figure is what the run you're in still needs.
   const [tappedRun, setTappedRun] = useState<number | null>(null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const active = !locked && !solved && !finish && data !== null;
   const tapClue = (run: number) => {
+    if (!active || submitted.current) return;
     soundCue("kakuro.clueSets");
     setTappedRun(tappedRun === run ? null : run);
   };
@@ -318,7 +319,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     }
     return { label: "Squares filled", value: `${filled} of ${board.white.length}`, sub: "Tap a clue to see its digit sets" };
   };
-  useFrameFigure(inFrame ? figure() : null);
+  const figureShown = useFrameFigure(inFrame ? figure() : null);
   useBoardFinish({
     win: ({ reduced }) => {
       setFinish("win");
@@ -373,7 +374,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const dir = directionOf(keyName);
     const digit = /^[1-9]$/.test(keyName) ? Number(keyName) : null;
     const used = dir !== null || digit !== null || keyName === "Backspace" || keyName === "Delete" || keyName === "p";
-    if (!used || kind !== "down" || locked) return used;
+    if (!used || kind !== "down" || locked || submitted.current || finish) return used;
     if (dir) setSelected(selected === null ? (board.white[0] ?? null) : stepWhite(board, white, selected, dir));
     else if (digit !== null) {
       if (!event.repeat) tapDigit(digit);
@@ -419,35 +420,39 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             ))}
           </div>
         ) : (
-          <LiveSummary inArena className="logic-status" items={[<SummaryItem key="runs" label="Runs" value={`${doneRuns} / ${runs.length}`} />]} />
+          <LiveSummary inArena className="logic-status" items={[
+            !figureShown && inFrame && selRun && !finish
+              ? <SummaryItem key="remaining" label={selRun.across ? "Across" : "Down"} value={String(figure().value)} />
+              : <SummaryItem key="runs" label="Runs" value={`${doneRuns} / ${runs.length}`} />,
+          ]} />
         )}
       </div>
       <div data-game-controls="numbers" className="kakuro-pad grid shrink-0 grid-cols-6 gap-1.5">
         {DIGITS.slice(0, 5).map((d) => (
-          <button key={d} type="button" onClick={() => tapDigit(d)} disabled={locked} className={keyClass}>
+          <button key={d} type="button" onClick={() => tapDigit(d)} disabled={!active} className={keyClass}>
             {d}
           </button>
         ))}
         <button
           type="button"
           onClick={() => setPencilMode((current) => !current)}
-          disabled={locked}
+          disabled={!active}
           aria-pressed={pencilMode}
           className={`kakuro-tool kakuro-pencil press tap-target overflow-hidden whitespace-nowrap rounded-lg border font-mono text-[11px] uppercase tracking-normal ${
             pencilMode ? "border-primary bg-primary/15 text-primary" : "border-border bg-card text-muted-foreground"
           }`}
         >
-          {inFrame ? "✎ Notes" : "Pencil"}
+          {inFrame ? "Notes" : "Pencil"}
         </button>
         {DIGITS.slice(5).map((d) => (
-          <button key={d} type="button" onClick={() => tapDigit(d)} disabled={locked} className={keyClass}>
+          <button key={d} type="button" onClick={() => tapDigit(d)} disabled={!active} className={keyClass}>
             {d}
           </button>
         ))}
         <button
           type="button"
           onClick={clearCell}
-          disabled={locked}
+          disabled={!active}
           className="kakuro-tool col-span-2 press tap-target rounded-lg border border-border bg-card font-mono text-xs uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Clear

@@ -330,6 +330,7 @@ export function Board({
   flight = false,
   onLand,
   onPoint,
+  example = false,
   aim = null,
   glow = null,
   call = null,
@@ -351,6 +352,7 @@ export function Board({
   flight?: boolean;
   /** Called when the fresh dart lands (at once under reduced motion). */
   onLand?: (() => void) | undefined;
+  example?: boolean;
   /** The redesign: a touch on the board in viewBox units (one tap is one dart; no wedge targets are drawn). */
   onPoint?: ((kind: "down" | "move" | "up" | "cancel", x: number, y: number) => void) | undefined;
   /** The redesign: the dart a held touch would throw, ringed with its call-out ("D20 = 40"), or a miss. */
@@ -362,7 +364,7 @@ export function Board({
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
-  const redesignLook = onPoint !== undefined;
+  const redesignLook = example || onPoint !== undefined;
   const art = useMemo(
     () => (redesignLook ? <RedesignBoardArt wedges={stage.wedges} quad={quad} /> : <BoardArt wedges={stage.wedges} quad={quad} bare={bare} />),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -707,6 +709,7 @@ function IntroExample() {
       <div className="co-arena rounded-xl p-1.5">
         <Board
           stage={EXAMPLE_STAGE}
+          example
           darts={shown}
           size={150}
           fresh={step >= 1 && step <= 2 ? step - 1 : -1}
@@ -871,7 +874,7 @@ function Stage({
     : (inPlay[stage] ?? []);
   const left = checkoutRemaining(current, darts);
   const bustShowing = busted === stage;
-  const busy = locked || submitted.current || bustShowing;
+  const busy = locked || submitted.current || bustShowing || finish !== null || (redesign && correct);
   // The "Bust" word and the darts' drop wait for the busting dart to land (display only; the bust holds play at once).
   const bustSeen = bustShowing && flying === null;
   const done = isSolved(stage);
@@ -1016,7 +1019,7 @@ function Stage({
       const usable = dart && checkoutDartAllowed(current, dart) ? dart : null;
       if (kind === "up") {
         setAim(null);
-        if (usable) addDart(usable.ring, usable);
+        if (usable && aim) addDart(usable.ring, usable);
         return;
       }
       if (kind === "down" || aim?.text !== aimText(usable)) {
@@ -1062,7 +1065,7 @@ function Stage({
             />
           </NumberStage>
         </div>
-        <div ref={scoreRef} data-checkout-darts data-checkout-bust={bustSeen ? "" : undefined} className={`co-dart-row flex w-full shrink-0 justify-center gap-2 ${shake ? "animate-shake" : ""}`}>
+        <div ref={scoreRef} data-checkout-darts aria-live="polite" data-checkout-bust={bustSeen ? "" : undefined} className={`co-dart-row flex w-full shrink-0 justify-center gap-2 ${shake ? "animate-shake" : ""}`}>
           {Array.from({ length: current.maxDarts }, (_, k) => {
             const d = darts[k];
             if (!d) return <span key={k} className="co-chip" data-empty="">Dart {k + 1}</span>;
@@ -1070,7 +1073,7 @@ function Stage({
             const last = k === darts.length - 1;
             return (
               <span key={k} className="co-chip" data-fin={done && last ? "" : undefined} data-out={bustSeen ? "" : undefined} data-fresh={k === fresh ? "" : undefined}>
-                {checkoutDartLabel(current, d)} <small>{v < 0 ? `−${-v}` : v}</small>
+                {checkoutDartLabel(current, d)} <small>= {v < 0 ? `−${-v}` : v}</small>
               </span>
             );
           })}
