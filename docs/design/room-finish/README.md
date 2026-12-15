@@ -1,5 +1,7 @@
 # Joulz · Who moved, who won?
 
+**[Combined journey · #745 top score, cleaner standings and the championship reveal](journey/README.md)**
+
 **[Open the final polish · Round 2 comparisons and revised trophy timing](polish/README.md)**
 
 **[Open Round 2 · Refined standings, round results and winner storyboard](round-2/README.md)**
