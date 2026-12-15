@@ -215,6 +215,12 @@ Its fixture (recorded on main) holds the live deals of Regions, Hanoi, Colour Fl
   wants these games added to it with their own finish rule. **Tents** is in that list: its campsite win plays on top of
   the default, so its dusk is 0.18, not the gallery's 0.55; the full dusk needs Tents taken out of the default list.
 
+- **answer-board-size-check (flood)**, 4 lines, e.g. "flood 375x667: the answer board is smaller than on main (board
+  232.88×326.03 … main board 317.81×317.81)": main's Normal board is 14 × 14 and floodWideRev 1's is 10 × 14, so the
+  board is narrower and taller; each square is larger (23.3 px against 22.7 at 375x667, 31.4 against 23.9 at 390x844).
+  Proposed: the check deals Flood with `{ pins: ["floodPreWide"] }` (it compares against boards recorded on main), or it
+  compares the size of a square for a game whose board shape changed on a new stamp.
+
 ## 7. Minefield
 
 - **arcade-play-check (minesweeper)**: the world now follows the screen (the board reaches down to the Reveal / Flag
