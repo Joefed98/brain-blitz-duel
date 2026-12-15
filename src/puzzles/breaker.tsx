@@ -1,3 +1,5 @@
+import { sceneFoot } from "@/lib/arcade/gallery.renderer";
+import { breakerFoot } from "@/lib/arcade/breaker.renderer";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
@@ -85,6 +87,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  const foot = useMemo(() => sceneFoot(breakerFoot), []);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BrkState>(game.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -237,6 +240,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
       if (size && context) hudDraw(() => art.draw(context, state.current, size));
+      if (size && state.current.smooth) foot.draw(state.current, size);
 
       frameTiming.rendered();
 
@@ -346,7 +350,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerScene(BRK_WORLD_W, BRK_WORLD_H)}>
+    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={(ctx, view) => {
+        breakerScene(BRK_WORLD_W, BRK_WORLD_H)(ctx, view);
+        foot.attach(ctx, view);
+      }}>
       <div
         ref={wrap}
         data-retro-view={data?.brkRev === BRK_REV_SMOOTH ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"

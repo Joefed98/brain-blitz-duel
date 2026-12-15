@@ -793,3 +793,11 @@ function drawSmoothPad(
   pixelRect(c, left + 10, y + 10, w - 20, 2, "#36E2F5");
   c.restore();
 }
+
+export function breakerFoot(ctx: CanvasRenderingContext2D, state: BrkState, height: number, bottom: number) {
+  const w = brkWorldW(state);
+  court(ctx, w, height, reducedMotion() ? 0 : (state.tick * 1000) / 60, bottom);
+  light(ctx, "#2EC8E0", 10);
+  ctx.fillStyle = "#2EC8E0";
+  for (const x of [BRK_WALL - 2, w - BRK_WALL]) ctx.fillRect(x, height - 12, 2, bottom - height + 12);
+}

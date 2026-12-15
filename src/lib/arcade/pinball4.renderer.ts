@@ -637,7 +637,7 @@ function ballPoint(s: Pin4State, b: P4Ball): { x: number; y: number; raised: boo
   }
   const lockRide = b.ride > P4_RIDE_LOCK;
   const side = (lockRide ? b.ride - P4_RIDE_LOCK : b.ride) - 1;
-  const pts = lockRide ? LOCK_PATHS[side]! : RIDE_PATHS[side]!;
+  const pts = s.oc ? (lockRide ? CABINET_LOCKS : CABINET_RIDES)[side]! : lockRide ? LOCK_PATHS[side]! : RIDE_PATHS[side]!;
   const k = Math.min(1, b.rideT / (lockRide ? P4_LOCK_RIDE_TICKS : P4_RAMP_TICKS));
   return { ...along(pts, k), raised: true };
 }
@@ -651,6 +651,36 @@ function railBetween(x0: number, x1: number): [number, number][] {
 }
 
 /** A ball's ride: the left ramp up onto the rail and along it to the U lane; the right ramp all the way. */
+const CABINET_RAMPS: (readonly [number, number])[][] = [
+  [
+    [72, 300],
+    [72, 255],
+    [62, 202],
+    [57, 157],
+    [58, 127],
+    [62, 111],
+  ],
+  [
+    [307, 300],
+    [307, 253],
+    [310, 216],
+    [291, 194],
+    [220, 203],
+    [150, 207],
+    [96, 204],
+    [53, 187],
+    [29, 218],
+    [29, 330],
+  ],
+];
+const CABINET_RIDES = [
+  [...CABINET_RAMPS[0]!, ...railBetween(62, 186), [186, P4_RAIL_DROP_Y] as const],
+  CABINET_RAMPS[1]!,
+];
+const CABINET_LOCKS = [
+  [...CABINET_RAMPS[0]!, ...railBetween(62, 296), [P4_LOCK_X, P4_LOCK_Y] as const],
+  [...CABINET_RAMPS[1]!.slice(0, 3), [P4_LOCK_X, P4_LOCK_Y] as const],
+];
 const RIDE_PATHS: (readonly [number, number])[][] = [
   [...P4_RAMP_PATHS[0]!, ...railBetween(84, 186), [186, P4_RAIL_DROP_Y]],
   [...P4_RAMP_PATHS[1]!],
@@ -1096,10 +1126,10 @@ function pinballEffects(ctx: Ctx, s: Pin4State): void {
 // extra room around the three domes so their circular outlines still agree
 // with both axes of the projected 20-unit collision disc.
 export function tableView(h: number) {
-  const middle = Math.max(0.87, h / P4_WORLD_H);
+  const middle = Math.max(0.95, h / P4_WORLD_H);
   const rest = (h - 122 * middle) / (P4_WORLD_H - 122);
   const y = (v: number) => v * rest + Math.min(122, Math.max(0, v - 288)) * (middle - rest);
-  return { y, radius: Math.min(21, 10 * (1 + middle)), ball: Math.min(8, 8 * rest + 1.85) };
+  return { y, radius: Math.min(21, 20 * middle + 1.45), ball: Math.min(8, 8 * rest + 1.85) };
 }
 function playTable(c: Ctx, s: Pin4State, h: number) {
   const { y, radius, ball } = tableView(h);
@@ -1122,16 +1152,6 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   pf.addColorStop(1, "rgba(30,14,70,0)");
   c.fillStyle = pf;
   c.fillRect(0, 0, 390, h);
-  if (won && k > 0) {
-    const g = c.createRadialGradient(185, h * (1 - 0.78 * k), 5, 185, h * (1 - 0.78 * k), h * 0.8);
-    g.addColorStop(0, "#FFD15C");
-    g.addColorStop(0.48, "#AD581B");
-    g.addColorStop(1, "#361431");
-    c.globalAlpha = Math.min(0.92, k * 1.5);
-    c.fillStyle = g;
-    c.fillRect(0, 0, 390, h);
-    c.globalAlpha = 1;
-  }
   for (let i = 0; i < 20; i++) {
     const a = (i * Math.PI) / 10 + t / 9000;
     c.fillStyle = i % 2 ? "rgba(255,255,255,.046)" : "rgba(196,92,250,.08)";
@@ -1158,19 +1178,11 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   for (let i = 0; i < 5; i++) {
     const x = P4_LANE_POSTS[i]! + 20,
       made = !!(s.joulz & (1 << i));
-    G.tri(c, x, y(126), 7, ink(126, "#4BFF7A"), true);
-    retroText(
-      c,
-      P4_LETTERS[i]!,
-      x,
-      y(141),
-      13,
-      ink(141, made ? gold : "#72EFAB"),
-      "center",
-      made ? 10 : 3,
-    );
+    if (made) halo(c, x, y(126), 18, "rgba(75,255,122,.45)");
+    G.tri(c, x, y(126), 6, ink(126, "#4BFF7A"), made);
+    retroText(c, P4_LETTERS[i]!, x, y(145) - 6, 13, ink(141, made ? gold : "#72EFAB"), "center", made ? 10 : 3);
   }
-  for (const [i, path] of P4_RAMP_PATHS.entries()) {
+  for (const [i, path] of CABINET_RAMPS.entries()) {
     const edge = ink(240, i ? "#FF60E3" : "#3DFFE0");
     G.tube(
       c,
@@ -1180,18 +1192,13 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
       i ? 20 : 23,
     );
     const ramp = P4_RAMPS[i]!;
-    halo(
-      c,
-      (ramp.x0 + ramp.x1) / 2,
-      y(300),
-      35,
-      i ? "rgba(255,70,224,.42)" : "rgba(49,255,246,.42)",
-    );
+    halo(c, (ramp.x0 + ramp.x1) / 2, y(300), 35, i ? "rgba(255,70,224,.42)" : "rgba(49,255,246,.42)");
     for (const x of ramp.posts) G.mouthPost(c, x, y(286), y(318));
   }
   G.spinner(c, 14, 44, y(420), t, s.tick < s.spinLit);
-  for (let i = 0; i < 3; i++) G.tri(c, 70, y(369 + i * 22), 6, ink(369, "#FF72EB"), i < s.ramps);
-  retroText(c, Math.min(3, s.ramps) + "/3", 70, y(444), 11, "#FFB2F2", "center", 5);
+  G.tri(c, 29, y(458), 6, ink(458, gold), s.tick < s.spinLit);
+  for (let i = 0; i < 3; i++) G.tri(c, 65, y(364 + i * 19), 6, ink(369, "#FF72EB"), i < s.ramps);
+  retroText(c, Math.min(3, s.ramps) + "/3", 65, y(418), 11, "#FFB2F2", "center", 5);
   light(c, gold, 13);
   c.strokeStyle = gold;
   c.lineWidth = 3;
@@ -1201,12 +1208,13 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   c.fill();
   c.stroke();
   unlight(c);
-  retroText(c, "LOCK", P4_LOCK_X, y(146), 12, gold, "center", 8);
-  for (const x of [101, 286]) {
+  retroText(c, "LOCK", P4_LOCK_X, y(142), 11, gold, "center", 8);
+  for (const x of [106, 286]) {
     G.tri(c, x, y(342), 6, gold, !!s.lockLit);
     retroText(c, "LOCK", x, y(359), 11, gold, "center", 6);
   }
   P4_BUMPERS.forEach(([x, v], i) => {
+    halo(c, x, y(v), radius * 1.95, lit(v) ? "rgba(255,186,26,.38)" : "rgba(255,23,207,.50)");
     G.bumper(c, x, y(v), radius, s.tick - (s.bumperAt[i] ?? -100) < 12);
     if (lit(v)) {
       light(c, gold, 20);
@@ -1221,24 +1229,38 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
       unlight(c);
     }
   });
-  retroText(c, "JACKPOT", 190, y(416), 13, ink(416, "#FFABE8"), "center", 10);
+  const jackpot = p4JackpotLit(s);
+  retroText(
+    c,
+    "JACKPOT",
+    190,
+    (y(382) + radius + y(440) - 3) / 2 - 6,
+    12,
+    ink(416, jackpot ? "#FFFFFF" : "#FFABE8"),
+    "center",
+    jackpot ? 12 : 6,
+  );
   G.capsule(c, 166, y(440), 214, y(440), PIN_WALL_R, ink(440, "#FF72DF"));
   P4_TARGET_XS.forEach((x, i) => {
     const up = !(s.targets & (1 << i));
     G.dropTarget(c, x, y(470), up, false);
-    G.chromePost(c, x, y(490), 3);
-    if (!up) halo(c, x, y(490), 12, "#FFAA32");
-    retroText(
-      c,
-      "×" + (i + 2),
-      x,
-      y(568),
-      11,
-      ink(568, s.mult >= i + 2 ? gold : "#BE9DC2"),
-      "center",
-      3,
-    );
+    if (!up) halo(c, x, y(485), 12, "rgba(255,148,50,.52)");
+    c.fillStyle = up ? "#371D23" : "#FFB77A";
+    c.beginPath();
+    c.arc(x, y(485), 3, 0, Math.PI * 2);
+    c.fill();
+    retroText(c, "×" + (i + 2), x, y(568), 11, ink(568, s.mult >= i + 2 ? gold : "#AC9460"), "center", 3);
   });
+  for (let j = 0; j < 3; j++) {
+    const yy = y(535) - j * 8;
+    c.strokeStyle = (Math.floor(t / 200) + j) % 3 === 0 ? "#FFA154" : "#9A5C58";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(180, yy);
+    c.lineTo(190, yy - 5);
+    c.lineTo(200, yy);
+    c.stroke();
+  }
   SLING_TRIS.forEach((tri, i) =>
     G.sling(
       c,
@@ -1281,10 +1303,26 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
     drawJoulz(c, s, c);
     c.restore();
   }
+  // Tint the physical table by luminance. The light travels from the flippers
+  // to the arch, leaving the dark well and chrome highlights intact.
+  if (over && won && k > 0) {
+    const front = h * (1.15 - 1.32 * k);
+    const wave = c.createLinearGradient(0, front - h * 0.18, 0, front + h * 0.1);
+    wave.addColorStop(0, "rgba(255,190,41,0)");
+    wave.addColorStop(1, "rgba(255,191,46,.78)");
+    c.save();
+    c.globalCompositeOperation = "color";
+    c.fillStyle = wave;
+    c.fillRect(0, 0, 390, h);
+    c.globalCompositeOperation = "lighter";
+    c.globalAlpha = 0.08;
+    c.fillRect(0, 0, 390, h);
+    c.restore();
+  }
   if (over && !won) {
     const top = k * h * 1.22;
     const shade = c.createLinearGradient(0, top - h * 0.2, 0, top + 2);
-    shade.addColorStop(0, "rgba(4,2,16,.95)");
+    shade.addColorStop(0, "rgba(8,3,26,.64)");
     shade.addColorStop(1, "rgba(4,2,16,0)");
     c.fillStyle = shade;
     c.fillRect(0, 0, 390, h);

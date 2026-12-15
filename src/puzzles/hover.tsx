@@ -1,3 +1,5 @@
+import { sceneFoot } from "@/lib/arcade/gallery.renderer";
+import { hoverFoot } from "@/lib/arcade/hover.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useLiveGhostPublisher } from "@/lib/live/useLiveGhostPublisher";
@@ -79,6 +81,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  const foot = useMemo(() => sceneFoot(hoverFoot), []);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<HoverState>(hoverGame.init(seed));
   // Stage 3 PR 4: this run as the other players' ghost, while a room's live feed asks (display only).
@@ -210,6 +213,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvasContext();
       if (size && context) hudDraw(() => hoverArtGame.draw(context, state.current, size));
+      if (size && state.current.discR) foot.draw(state.current, size);
 
       frameTiming.rendered();
 
@@ -289,7 +293,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)} sceneKey={skyIdx}>
+    <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={(ctx, view) => {
+        hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)(ctx, view);
+        foot.attach(ctx, view);
+      }} sceneKey={skyIdx}>
       <div ref={wrap} data-retro-view={data.hoverRev === HOVER_REV_ZOOM ? "hover" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}

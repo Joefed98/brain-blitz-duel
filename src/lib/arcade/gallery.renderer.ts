@@ -105,3 +105,27 @@ export function nova(c: Ctx, w: number, h: number, x: number, y: number, k: numb
   }
   c.restore();
 }
+
+// Reuse the slot's background canvas in the bottom inset. Capture its transform
+// on resize and paint only the exposed strip on the same frame as the world.
+export function sceneFoot<T>(paint:(c:Ctx,s:T,height:number,bottom:number)=>void) {
+  let layer: {ctx:Ctx; matrix:DOMMatrix; bottom:number; width:number} | undefined;
+  return {
+    attach(ctx:Ctx, view:import("./arenaScene.renderer").ArenaSceneView) {
+      layer={ctx,matrix:ctx.getTransform(),bottom:view.bottom,width:view.worldW};
+    },
+    draw(state:T,size:{width:number;height:number}){
+      if(!layer)return;
+      const {ctx,matrix,bottom,width}=layer;
+      const height=size.height*width/size.width;
+      if(bottom<=height)return;
+      ctx.save();
+      ctx.setTransform(matrix);
+      ctx.beginPath();
+      ctx.rect(0,height-.5,width,bottom-height+1);
+      ctx.clip();
+      paint(ctx,state,height,bottom);
+      ctx.restore();
+    }
+  };
+}

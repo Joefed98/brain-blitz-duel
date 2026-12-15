@@ -53,7 +53,7 @@ const barrierCache = new Map<string, ArtCanvas>();
 function barrierSprite(w: number, colour: string): ArtCanvas | null {
   const cached = barrierCache.get(colour);
   if (cached) return cached;
-  const RH = HOVER_TALL_H;
+  const RH = HOVER_TALL_H + 48;
   const layer = artCanvas(w * 2, RH * 2);
   const c = layer && artContext(layer);
   if (!layer || !c) return null;
@@ -281,64 +281,13 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   const HOVER_WORLD_H = hoverWorldH(state);
   ctx.save();
   if (state.discR) {
-    space(ctx,HOVER_WORLD_W,viewH,reducedMotion()?0:retroClock(),px(state.distance));
-    const zoom = Math.max(1.15,viewH/HOVER_WORLD_H);
-    const camY = Math.max(0, Math.min(HOVER_WORLD_H - viewH / zoom, px(state.y) - viewH / zoom / 2));
-    ctx.translate(HOVER_WORLD_W * .30, 0);
-    ctx.scale(zoom, zoom);
-    ctx.translate(-px(HOVER_DISC_X), -camY);
+    hoverCamera(ctx,state,viewH,viewH);
   }
   if(!state.discR){drawNight(ctx, HOVER_WORLD_H, hoverSkyIndex(state));
   drawStarField(ctx, state, HOVER_WORLD_H);
   drawNearStars(ctx, state, HOVER_WORLD_H);}
-  const bloom = retroBloom();
   const discLeft = HOVER_DISC_X - (state.discR ?? HOVER_DISC_R);
-  const width = px(HOVER_PILLAR_W);
-
-  state.pillars.forEach((pillar, index) => {
-    const left = px(pillarX(pillar, state.distance));
-    if (left > HOVER_WORLD_W || left + width < 0) return;
-    const colour = state.discR ? (index%2 ? "#B49CFF" : "#FF4DFF") : BARRIER_CYCLES[Math.floor(index / 7) % 6] ?? "#FF4DFF";
-    // After crossing, scroll speed is constant until the next gate. Recover
-    // the pass age from distance, even on a fresh reveal or a skipped frame.
-    const passedBy = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - discLeft));
-    const duration = reducedMotion() ? 9 : 18;
-    const age = passedBy / px(hoverScroll(index + 1));
-    const flash = index < state.gates && age >= 0 && age < duration ? 1 - age / duration : 0;
-    // Tuning D: one white pulse while the saucer passes through, from its nose
-    // reaching the barrier until just after its tail clears it (crash excluded).
-    const through = px(state.distance - (pillar.x0 - (HOVER_DISC_X + (state.discR ?? HOVER_DISC_R))));
-    const span = width + 2 * px(state.discR ?? HOVER_DISC_R) + 10;
-    const live = index < state.gates || (index === state.gates && !state.crashed);
-    const pulse = live && through >= 0 && through < span ? Math.sin((Math.PI * through) / span) : 0;
-    const top = px(hoverGapTop(pillar, state.tick));
-    const bottom = top + px(pillar.gapH);
-    if (pillar.tightTop !== undefined) {
-      // hoverRev 9 tight gate: the barrier has its main gap and a narrow gold-rimmed one.
-      const tTop = px(pillar.tightTop);
-      const tBot = tTop + px(pillar.tightH ?? 0);
-      const [a, b] = tTop < top ? [[tTop, tBot], [top, bottom]] : [[top, bottom], [tTop, tBot]];
-      drawPipe(ctx, left, 0, width, a[0]!, colour, bloom, flash, "bottom", pulse);
-      drawPipe(ctx, left, a[1]!, width, b[0]! - a[1]!, colour, bloom, flash, "both", pulse);
-      drawPipe(ctx, left, b[1]!, width, HOVER_WORLD_H - b[1]!, colour, bloom, flash, "top", pulse);
-      drawTightRims(ctx, state, index, left, width, tTop, tBot);
-      drawCentreLine(ctx, state, index, left, width);
-    } else {
-    drawPipe(ctx, left, 0, width, top, colour, bloom, flash, "bottom", pulse);
-    if (pillar.gap2Top !== undefined) {
-      // hoverRev 2 two-gap barrier: a middle block between the upper and lower gaps.
-      const top2 = px(pillar.gap2Top);
-      const bottom2 = top2 + px(pillar.gap2H ?? 0);
-      drawPipe(ctx, left, bottom, width, top2 - bottom, colour, bloom, flash, "both", pulse);
-      drawPipe(ctx, left, bottom2, width, HOVER_WORLD_H - bottom2, colour, bloom, flash, "top", pulse);
-      drawForkArrows(ctx, left + width / 2 - 3, bottom, top2);
-    } else drawPipe(ctx, left, bottom, width, HOVER_WORLD_H - bottom, colour, bloom, flash, "top", pulse);
-    }
-    if (pillar.movePhase !== undefined) drawSlideRail(ctx, left, width, pillar, state.tick);
-    drawStar(ctx, state, pillar, index, left + width / 2);
-    drawStarPlusOne(ctx, state, pillar, index, left + width / 2);
-  });
-
+  gates(ctx,state,HOVER_WORLD_H);
   // hoverRev 9: star chains and shield bubbles in the open space between barriers.
   if (state.xp) {
     drawChains(ctx, state);
@@ -1093,19 +1042,19 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
 }
 
 // Round 3 nebula and seeded parallax layers.
-function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number) {
+function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number, bottom:number) {
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, "#0B0F2A");
   sky.addColorStop(1, "#06081A");
   ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, bottom);
   const neb = (ox: number, oy: number, rr: number, col: string, par: number) => {
     const x = ((((ox - camX * par) % (W * 1.6)) + W * 1.6) % (W * 1.6)) - W * 0.3;
     const g = ctx.createRadialGradient(x, oy, 0, x, oy, rr);
     g.addColorStop(0, col);
     g.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, W, bottom);
   };
   neb(W * 0.3, H * 0.45, W * 0.75, "rgba(120,40,150,0.30)", 0.04);
   neb(W * 1.1, H * 0.7, W * 0.6, "rgba(90,50,170,0.22)", 0.04);
@@ -1126,5 +1075,89 @@ function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, c
   star(5, 110, 0.08, 1, 0.55);
   star(9, 40, 0.3, 2, 0.8);
   ctx.fillStyle = "rgba(0,0,0,0.06)";
-  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+  for (let y = 0; y < bottom; y += 3) ctx.fillRect(0, y, W, 1);
+}
+
+function hoverCamera(ctx: CanvasRenderingContext2D, state: HoverState, viewH: number, bottom: number) {
+  const HOVER_WORLD_H = hoverWorldH(state);
+  space(ctx, HOVER_WORLD_W, viewH, reducedMotion() ? 0 : retroClock(), px(state.distance), bottom);
+  const zoom = Math.max(1.15, viewH / HOVER_WORLD_H);
+  const camY = Math.max(0, Math.min(HOVER_WORLD_H - viewH / zoom, px(state.y) - viewH / zoom / 2));
+  ctx.translate(HOVER_WORLD_W * 0.3, 0);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-px(HOVER_DISC_X), -camY);
+
+  return zoom;
+}
+
+export function hoverFoot(ctx: CanvasRenderingContext2D, state: HoverState, height: number, bottom: number) {
+  const zoom = hoverCamera(ctx, state, height, bottom);
+  gates(ctx, state, hoverWorldH(state) + (bottom - height) / zoom);
+}
+
+function gates(ctx: CanvasRenderingContext2D, state: HoverState, HOVER_WORLD_H: number) {
+  const bloom = retroBloom();
+  const discLeft = HOVER_DISC_X - (state.discR ?? HOVER_DISC_R);
+  const width = px(HOVER_PILLAR_W);
+
+  state.pillars.forEach((pillar, index) => {
+    const left = px(pillarX(pillar, state.distance));
+    if (left > HOVER_WORLD_W || left + width < 0) return;
+    const colour = state.discR
+      ? pillar.tightTop !== undefined
+        ? "#FF3496"
+        : pillar.gap2Top !== undefined
+          ? "#C04AFF"
+          : pillar.movePhase !== undefined
+            ? "#DB45FF"
+            : "#FF36E6"
+      : (BARRIER_CYCLES[Math.floor(index / 7) % 6] ?? "#FF4DFF");
+    // After crossing, scroll speed is constant until the next gate. Recover
+    // the pass age from distance, even on a fresh reveal or a skipped frame.
+    const passedBy = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - discLeft));
+    const duration = reducedMotion() ? 9 : 18;
+    const age = passedBy / px(hoverScroll(index + 1));
+    const flash = index < state.gates && age >= 0 && age < duration ? 1 - age / duration : 0;
+    // Tuning D: one white pulse while the saucer passes through, from its nose
+    // reaching the barrier until just after its tail clears it (crash excluded).
+    const through = px(state.distance - (pillar.x0 - (HOVER_DISC_X + (state.discR ?? HOVER_DISC_R))));
+    const span = width + 2 * px(state.discR ?? HOVER_DISC_R) + 10;
+    const live = index < state.gates || (index === state.gates && !state.crashed);
+    const pulse = live && through >= 0 && through < span ? Math.sin((Math.PI * through) / span) : 0;
+    const top = px(hoverGapTop(pillar, state.tick));
+    const bottom = top + px(pillar.gapH);
+    if (pillar.tightTop !== undefined) {
+      // hoverRev 9 tight gate: the barrier has its main gap and a narrow gold-rimmed one.
+      const tTop = px(pillar.tightTop);
+      const tBot = tTop + px(pillar.tightH ?? 0);
+      const [a, b] =
+        tTop < top
+          ? [
+              [tTop, tBot],
+              [top, bottom],
+            ]
+          : [
+              [top, bottom],
+              [tTop, tBot],
+            ];
+      drawPipe(ctx, left, 0, width, a[0]!, colour, bloom, flash, "bottom", pulse);
+      drawPipe(ctx, left, a[1]!, width, b[0]! - a[1]!, colour, bloom, flash, "both", pulse);
+      drawPipe(ctx, left, b[1]!, width, HOVER_WORLD_H - b[1]!, colour, bloom, flash, "top", pulse);
+      drawTightRims(ctx, state, index, left, width, tTop, tBot);
+      drawCentreLine(ctx, state, index, left, width);
+    } else {
+      drawPipe(ctx, left, 0, width, top, colour, bloom, flash, "bottom", pulse);
+      if (pillar.gap2Top !== undefined) {
+        // hoverRev 2 two-gap barrier: a middle block between the upper and lower gaps.
+        const top2 = px(pillar.gap2Top);
+        const bottom2 = top2 + px(pillar.gap2H ?? 0);
+        drawPipe(ctx, left, bottom, width, top2 - bottom, colour, bloom, flash, "both", pulse);
+        drawPipe(ctx, left, bottom2, width, HOVER_WORLD_H - bottom2, colour, bloom, flash, "top", pulse);
+        drawForkArrows(ctx, left + width / 2 - 3, bottom, top2);
+      } else drawPipe(ctx, left, bottom, width, HOVER_WORLD_H - bottom, colour, bloom, flash, "top", pulse);
+    }
+    if (pillar.movePhase !== undefined) drawSlideRail(ctx, left, width, pillar, state.tick);
+    drawStar(ctx, state, pillar, index, left + width / 2);
+    drawStarPlusOne(ctx, state, pillar, index, left + width / 2);
+  });
 }

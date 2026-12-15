@@ -81,8 +81,16 @@ export function brick(
         px(ctx, bx - 4, cy - 2, 8, 4, "#FFFFFF");
       }
     } else if (kind === "wide") {
-      px(ctx, cx - 10, cy + 1, 20, 4, "#FFFFFF");
-      px(ctx, cx - 2, cy - 5, 4, 6, "#FFFFFF");
+      glow(ctx, "#14FF76", 7);
+      px(ctx, cx - 10, cy + 4, 20, 3, "#23D574");
+      px(ctx, cx - 5, cy + 1, 10, 4, "#59FF8C");
+      px(ctx, cx - 2, cy - 8, 4, 10, "#19FF64");
+      px(ctx, cx - 1, cy - 8, 2, 11, "#E4FFF0");
+      for (const dx of [-1, 1]) {
+        px(ctx, cx + dx * 5 - 1, cy - 6, 2, 2, "#A2FF91");
+        px(ctx, cx + dx * 7 - 1, cy - 4, 2, 2, "#4AFF7E");
+      }
+      noGlow(ctx);
     }
     return;
   }
@@ -101,13 +109,13 @@ function shade(hex: string, k: number) {
   const f = (c: number) => clamp(Math.round(c * (1 + k)), 0, 255);
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
-export function court(ctx: Ctx, W: number, H: number, t: number) {
+export function court(ctx: Ctx, W: number, H: number, t: number, bottom=H) {
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, "#0A0F2E");
   g.addColorStop(0.6, "#070A1F");
   g.addColorStop(1, "#04050E");
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, bottom);
   // layer 1: soft bokeh lights drifting
   const r = rng(9);
   for (let i = 0; i < 16; i++) {
@@ -128,10 +136,10 @@ export function court(ctx: Ctx, W: number, H: number, t: number) {
   for (let i = -10; i <= 10; i++) {
     ctx.beginPath();
     ctx.moveTo(W / 2 + i * 8, hy);
-    ctx.lineTo(W / 2 + i * 70, H);
+    ctx.lineTo(W / 2 + i * (8 + 62 * (bottom-hy)/(H-hy)), bottom);
     ctx.stroke();
   }
-  for (let j = 1; j < 12; j++) {
+  for (let j = 1; j <= 12; j++) {
     const k = Math.pow(j / 12, 2);
     const y = hy + k * (H - hy);
     ctx.beginPath();
@@ -144,5 +152,5 @@ export function court(ctx: Ctx, W: number, H: number, t: number) {
   floor.addColorStop(0, "rgba(54,226,245,0.14)");
   floor.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = floor;
-  ctx.fillRect(0, 0, W, H);
+  ctx.fillRect(0, 0, W, bottom);
 }
