@@ -901,6 +901,8 @@ function trackRemovals(m: Memo, state: BubState, colour: number): void {
   m.descents = state.descents;
 }
 
+const LAGOON_SPEED_X = -109;
+
 function note(m: Memo, text: string, x: number, y: number, born: number, gold: boolean, state?: BubState): void {
   if (m.notes.length >= NOTE_CAP) m.notes.shift();
   // The Strategy overhaul (bubbleRev 12, display only): words sit beside the gun, never over the reef: the shot's
@@ -908,7 +910,15 @@ function note(m: Memo, text: string, x: number, y: number, born: number, gold: b
   if (state?.fast) {
     const side = gold ? 1 : -1;
     m.notes = m.notes.filter((n) => n.gold !== gold);
-    m.notes.push({ text, x: BUB_SHOOTER_X + side * 104, y: bubShooterY(state) + 4, born, gold, held: true });
+    // The lagoon aim guide keeps the speed multiplier beside the launcher.
+    // Hold shot feedback on a separate row even when the next drag starts immediately.
+    const aboveSpeed = state.danger && !gold;
+    m.notes.push({
+      text,
+      x: BUB_SHOOTER_X + (aboveSpeed ? LAGOON_SPEED_X : side * 104),
+      y: bubShooterY(state) + (aboveSpeed ? -25 : 4),
+      born, gold, held: true,
+    });
     return;
   }
   m.notes.push({ text, x: Math.max(70, Math.min(BUB_WORLD_W - 70, x)), y, born, gold });
@@ -1742,7 +1752,13 @@ export function drawBubbleAimTrail(
     ctx.save();ctx.translate(x*sx,y*sy);ctx.scale(rs,rs);
     powerArc(ctx,fast+1,.5);
     ctx.fillStyle=STEP_COL[fast]!;ctx.textAlign="center";ctx.font="800 16px Archivo,sans-serif";
-    ctx.fillText(fast ? `Fast ×${fast+1}` : "Normal",-109,5);
+    const speed = fast ? `Fast ×${fast + 1}` : "Normal";
+    // Keep the small multiplier legible against foreground plants in the intro.
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(4,16,34,0.85)";
+    ctx.strokeText(speed, LAGOON_SPEED_X, 5);
+    ctx.fillText(speed, LAGOON_SPEED_X, 5);
     ctx.restore();
     const value=bubNextColour(state,0);
     if(value)blitBubble(ctx,value,x*sx,y*sy,BUB_R*rs,seaDeviceScale(ctx),1,loadedHeading(state,value));

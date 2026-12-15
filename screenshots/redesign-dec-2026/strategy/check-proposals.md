@@ -1,6 +1,6 @@
 # Check review for draft 737
 
-All changes below are proposals only. The existing checks are untouched in this pass. Each block gives the current source line at this head, then its full replacement. A replacement may add lines. Apply line numbers against the original file. Prior proposals are withdrawn.
+All assertion changes below remain unapplied. The two separately requested self-replay additions are documented in [verification](verification.md). Each block gives the current source line at this head, then its full replacement. A replacement may add lines. Apply line numbers against the original file. Prior proposals are withdrawn.
 
 ## Historical generation pins
 
@@ -708,40 +708,6 @@ Proposed
 
 ```ts
   })),
-```
-
-### `scripts/arcade-self-replay-check.ts` line 248
-
-Import the current deals alongside the original bank. No index changes.
-
-Current
-
-```ts
-import { strategySeed } from "../src/lib/duel/strategyDeals.server";
-```
-
-Proposed
-
-```ts
-import { strategySeed, visualDeals } from "../src/lib/duel/strategyDeals.server";
-```
-
-### `scripts/arcade-self-replay-check.ts` line 1445
-
-Append these two entries after the current final case, preserving every existing entry and its position. This awaits approval and is separate from the passing unmodified four-shard run.
-
-Current
-
-```ts
-  { key: "ink/sky", game: inkBridgeGameFor(17), seedFor: n => strategySeed("inkbridge", null, n), checkpoint: inkCheckpoint, mode: "events", rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 17) },
-```
-
-Proposed
-
-```ts
-  { key: "ink/sky", game: inkBridgeGameFor(17), seedFor: n => strategySeed("inkbridge", null, n), checkpoint: inkCheckpoint, mode: "events", rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 17) },
-  { key: "bubble/lagoon", game: bubbleGameFor(15), seedFor: n => strategySeed("bubble", null, n, visualDeals), checkpoint: bubCheckpoint, mode: "events", rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, 15) },
-  { key: "ink/ribbon", game: inkBridgeGameFor(18), seedFor: n => strategySeed("inkbridge", null, n, visualDeals), checkpoint: inkCheckpoint, mode: "events", rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 18) },
 ```
 
 ## Unresolved compatibility policy

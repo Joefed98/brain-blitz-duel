@@ -1,6 +1,6 @@
 # Strategy review · Normal intros and approved art
 
-[New eight-second playback captures, stills and replay proof](intros/README.md) · [Current verification](verification.md)
+[Input fidelity, timing and Expert variety](input-review.md) · [New eight-second playback captures, stills and replay proof](intros/README.md) · [Current verification](verification.md)
 
 ## Third visual pass
 

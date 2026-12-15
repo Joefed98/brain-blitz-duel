@@ -1,6 +1,18 @@
-# Verification for Normal intro recordings
+# Verification for Strategy input review and Normal intro recordings
 
-Run scripts with `bun scripts/<name>.ts` followed by any indicated arguments. Self-replay ran with `--part=1/4` through `--part=4/4`. TypeScript used the local binary. The previous checks and recordings remain intact. The two new rows have an independent replay check. [Review the exact proposals](check-proposals.md) separately.
+Run scripts with `bun scripts/<name>.ts` followed by any indicated arguments. Self-replay ran with `--part=1/4` through `--part=4/4`. TypeScript used the local binary. All previous assertions and recordings remain intact. Only the two explicitly requested entries were appended to the general self-replay list. The two new rows have an independent replay check. [Review the exact proposals](check-proposals.md) separately.
+
+## Independent review
+
+[Input audit, release windows and Expert deal study](input-review.md) · [Corrected BANK captures](intros/coral-bank.png) · [Reduced-motion sizing](intros/README.md#reduced-motion-sizing-investigation)
+
+The review reran all thirteen failures below, both strategy demo checks for the current and historical stamps, strategy-visual-check, all four self-replay shards, the targeted new entries, design lint, reduced motion, TypeScript and the three-game arcade play check. Other checks below retain the results from the intro pass.
+
+| Review run | Result | Evidence |
+|---|---|---|
+| `ink-ribbon-timing.ts` | PASS | 87 through the production queue. All 3,261 release schedules and 870 mixed trials scored 200 through unflagged server replay. Sensitivity tests are tabulated separately. |
+| `arcade-self-replay-check 40 bubble/lagoon,ink/ribbon` | PASS | Both 40/40, also covered by the full four-shard run. |
+| `shots/strategy-intros.ts --frames --coral` | PASS | Both sizes, 120 sampled frames each, plus both stills. Live pointer captures independently check the renderer. |
 
 ## Intro verification
 
@@ -36,8 +48,8 @@ All thirteen failed on their original assertions. No edits or replacements. The 
 
 | Check | Result | Evidence |
 |---|---|---|
-| `arcade-play-check matchup bubble inkbridge` | PASS | Unmeasured Vite warm-up timed out after 180 seconds. The unchanged runner continued. All three measured 15-second games passed timing, movement and error checks in Chromium through the untracked /usr/bin/chromium shim. |
-| `arcade-self-replay-check` | PASS | All 368 existing entries across four disjoint shards. The last two entries still cover revisions 14 and 17. Adding entries for 15 and 18 requires approval. |
+| `arcade-play-check matchup bubble inkbridge` | PASS | All three measured 15-second games passed timing, movement and error checks in Chromium through the untracked /usr/bin/chromium shim. |
+| `arcade-self-replay-check` | PASS | 370 entries across four disjoint shards (92, 92, 93, 93). The original cases remain at indices 0–367. Coral Pop 15 and Rainbow Bridge 18 are 368 and 369. |
 | `arcade-slice-bubble-beat-check` | PASS |  |
 | `design-lint-check` | PASS | Changed-line design checks. |
 | `gemstone-levels-check` | PASS |  |
@@ -60,8 +72,6 @@ All thirteen failed on their original assertions. No edits or replacements. The 
 | `tsc --noEmit -p tsconfig.json` | PASS | TypeScript project. |
 
 
-In the previous pass, a separate direct run of the original `inkOracleRun` after `prepareSkyOracle(seed, null, 18)` completed all ten levels on Normal bank indices 0, 7 and 19. Each returned 200 locally and 200 in replay. Seeds were 301794028, 2014399686 and 1787895559. This is additional evidence for the proposal to extend oracle coverage. The existing historical oracle was left in place.
+A fresh run of `inkOracleRun` after `prepareSkyOracle(seed, null, 18)` regenerated the exact corrected events on Normal seeds 301794028, 2014399686 and 1787895559. Each reached 200 locally and in unflagged server replay. The unchanged historical oracle checks still run.
 
-The proposed historical pins, live-stamp updates and additional self-replay entries are documentation only. The old playback requirements at `scripts/overcharge-o3-check.ts` lines 303 and 304 have no replacement proposed. The earlier archive proposal was declined. The 12 and 13 assertions still fail. Current eligibility has not changed.
-
-The actual self-replay command passed all four groups. The previous pass’s separate in-memory Bun.Transpiler syntax probe of the proposal also reported nine duplicate import declarations in the unchanged self-replay source at lines 148–151, including WAV_REV_BAND. The unmodified source gives the same diagnostics under that probe. All 46 source line references were compared with the checkout and the TypeScript parser accepted all 15 proposed files. The proposals were not applied or run as checks.
+The proposed historical pins and live-stamp changes remain documentation only. The playback requirements at `scripts/overcharge-o3-check.ts` lines 303 and 304 still fail. The archive proposal was declined. Current eligibility has not changed.
