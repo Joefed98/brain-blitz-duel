@@ -1816,6 +1816,73 @@ function jungleLayer(ctx: CanvasRenderingContext2D, W:number,H:number,cam:number
   ctx.drawImage(layer.canvas,layer.x - cam,0);
   brushes.grap.motes(ctx,W,H,t);
 }
+// Follow the piecewise-linear collision boundaries, including their original
+// column breaks. Texture stays on the solid side of each edge.
+function drawGrapBanks(
+  ctx: CanvasRenderingContext2D, state: SwingState, cam: number,
+  W: number, H: number, t: number,
+) {
+  const edge = (samples: readonly number[], x: number) =>
+    lerpAt(samples, Math.round((cam + x) * FP)) / FP;
+  function bank(samples: readonly number[], outside: number) {
+    ctx.beginPath();
+    ctx.moveTo(-20, outside * 2 - 20);
+    ctx.lineTo(-20, edge(samples, 0));
+    ctx.lineTo(0, edge(samples, 0));
+    const step = COL / FP;
+    for (let x = Math.floor(cam / step) * step + step - cam; x < W; x += step)
+      ctx.lineTo(x, edge(samples, x));
+    ctx.lineTo(W, edge(samples, W));
+    ctx.lineTo(W + 20, edge(samples, W));
+    ctx.lineTo(W + 20, outside * 2 - 20);
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  ctx.save();
+  bank(state.ceil, 0);
+  ctx.fillStyle = "#12351f";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#362416";
+  ctx.lineWidth = 24;
+  ctx.stroke();
+  // Seed the leaf silhouettes by world position so they stay on the branch.
+  for (let u = Math.floor(cam / 23) * 23 - 23; u < cam + W + 32; u += 23) {
+    const x = u - cam;
+    const y = edge(state.ceil, x) - 20 + Math.sin(u) * 5;
+    const tilt = Math.sin(u * 3) * 0.55;
+    ctx.fillStyle = Math.sin(u * 0.37) > 0 ? "#205b36" : "#19492e";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 24, 12, tilt, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(170,230,190,.17)";
+    ctx.beginPath();
+    ctx.ellipse(x - 4, y - 4, 13, 4, tilt, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  ctx.save();
+  bank(state.floor, H);
+  const water = ctx.createLinearGradient(0, H - 68, 0, H);
+  water.addColorStop(0, "#1c5a56");
+  water.addColorStop(0.45, "#0f3b3d");
+  water.addColorStop(1, "#061c21");
+  ctx.fillStyle = water;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "rgba(170,236,220,.52)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  for (let i = 0; i < 18; i++) {
+    const x = (((i * 97 - t * 15) % (W + 60)) + W + 60) % (W + 60) - 30;
+    const surface = edge(state.floor, x);
+    const y = surface + (H - surface) * (0.18 + ((i * 37) % 70) / 100);
+    ctx.fillStyle = "rgba(195,245,234,.14)";
+    ctx.fillRect(x, y, 10 + (i % 4) * 5, 1.2);
+  }
+  ctx.restore();
+}
+
 function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
   const live = state.dark === 2;
   const W = live ? GRAP_VIEW_W : swingWorldW(state);
@@ -1844,8 +1911,11 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const depth = swingJungleDepthStep(state, W) / SWING_DEPTH_STEPS;
   if(state.dark===2 && !lite) { jungleLayer(ctx,W,H,cam,t); }
   else drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
-  drawJungleCanopy(ctx, live ? { ...state, camX: cam * FP } : state, first, last, sx, W, t, lite, depth);
-  drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
+  if (live) drawGrapBanks(ctx, state, cam, W, H, t);
+  else {
+    drawJungleCanopy(ctx, state, first, last, sx, W, t, lite, depth);
+    drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
+  }
   // Stage 2: the pterodactyl's shadow sweeping across as the chase starts (behind everything that collides).
   drawPteroShadow(ctx, state, W, H, still);
 
@@ -1894,20 +1964,23 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   // The deep canopy shade beyond the next platform of a platform run; its vines are not drawn (swingHookLit).
   if (state.dark===1) drawDark(ctx, state, sx, W, H, still, JUNGLE.shade);
   // Swinging vines' paths under their loops, then every grab point where the sim has it this tick.
-  if (state.slide && state.dark!==2) drawJungleVinePaths(ctx, state, sx, W);
-  if(state.dark===2) for(const sl of state.sliders??[]){
-    const a=swingAnchorAt(state,sl.i,state.tick);
-    if(sx(a.x)>-100&&sx(a.x)<W+100) brushes.grap3.track(ctx,sx(sl.x-sl.amp),sx(sl.x+sl.amp),sy(a.y/FP),sx(a.x));
-  }
   if (live) {
-    state.anchors.forEach((_,i)=>{
-      const a=swingAnchorAt(state,i,state.tick);
-      const x=sx(a.x);
-      if(x < -24 || x > W+24)return;
-      const held=i===state.rope;
-      brushes.grap3.vine(ctx,x,lerpAt(state.ceil,a.x)/FP,x,sy(a.y/FP)-(held?0:6),held?0:.8,t,held);
+    for (const sl of state.sliders ?? []) {
+      const a = swingAnchorAt(state, sl.i, state.tick);
+      if (sx(sl.x + sl.amp) >= 0 && sx(sl.x - sl.amp) <= W)
+        brushes.grap3.track(ctx, sx(sl.x - sl.amp), sx(sl.x + sl.amp), sy(a.y / FP), sx(a.x));
+    }
+    state.anchors.forEach((_, i) => {
+      const a = swingAnchorAt(state, i, state.tick);
+      const x = sx(a.x);
+      const held = i === state.rope;
+      if (!held && (x < -24 || x > W + 24)) return;
+      brushes.grap3.vine(ctx, x, lerpAt(state.ceil, a.x) / FP, x, sy(a.y / FP) - (held ? 0 : 6), held ? 0 : 0.8, t, held);
     });
-  } else drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
+  } else {
+    if (state.slide) drawJungleVinePaths(ctx, state, sx, W);
+    drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
+  }
 
   const anchor = state.anchors[state.rope];
   if (anchor) successFrame(ctx, { id: "swing", tick: state.tick, count: Math.max(0, state.rope), eventTick: state.grabTick, colour: SWING_GOLD, width: W, height: H, point: { x: sx(swingAnchorAt(state, state.rope, state.tick).x), y: sy(anchor.y / FP), shape: "spark" } });
@@ -1929,7 +2002,8 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     const ax = sx(a.x);
     const ay = sy(a.y / FP);
     // swingRev 18: the hands 1.4× further from the body's centre, the vine thicker.
-    drawJungleRope(ctx, ax, ay, fx, fy - 4 * heroK, state.big ? SWING_V18_ROPE_W : SWING_JUNGLE_ROPE_W, swingGrabFlex(state.tick - state.grabTick, still));
+    if (live) brushes.grap3.vine(ctx, ax, ay, fx, sy(state.y / FP - 12), 0, t, true);
+    else drawJungleRope(ctx, ax, ay, fx, fy - 4 * heroK, state.big ? SWING_V18_ROPE_W : SWING_JUNGLE_ROPE_W, swingGrabFlex(state.tick - state.grabTick, still));
     const d = Math.hypot(ax - fx, ay - fy) || 1;
     armX = (ax - fx) / d;
     armY = (ay - fy) / d;

@@ -1,59 +1,50 @@
-# Round 2 · failed checks and review-only proposals
+# Round 3 · checks and investigation
 
-No check files were edited. All paths below are relative to the repository. Line numbers refer to this head. Each minus line quotes today's source and each plus line gives proposed text. A context line with no sign is **identical today and proposed**. Proposals are untested. Old-stamp pins apply only to historical inputs. New-stamp numbers retain the score, counts, curves, fixture files, limits and assertion operators. Some failures cannot be resolved with either permitted change. Those lines stay identical, with the blocker identified here.
+No check changes. The proposed L699 edit has been withdrawn. There are no viewport overrides, game exceptions or changes to the header or shared layout. The [round 2 ledger](https://github.com/Joefed98/brain-blitz-duel/blob/784e92575afd98189b5410755df72b4482232393/docs/design/action-redesign/checks.md#run-ledger) describes the earlier full suite only.
 
-## Portrait layout and frame budget
+[Portrait fit](#portrait-fit) · [Historical wording and expressions](#historical-wording-and-expressions) · [Historical pins](#historical-pins) · [Live numbers](#live-numbers) · [Remaining dependencies](#remaining-dependencies)
 
-The portrait measurement is in scripts/arcade-play-check.ts. Line 699 takes dimensions from the fixed game spec. Line 700 rejects the slot height when the difference from scaled world height exceeds 1 CSS px. The four live portrait canvases take the full width and the height between the 52 px header and the 16 px clearance. They have different ratios on different screens. No one spec number works for these four heights. The review-only L699 proposal pins the four new stamps to the numeric portrait canvases below. It uses expected viewport numbers, never the measured arena, and keeps the original L700 assertion and tolerances. The existing overflow and largest-fit checks remain in force.
+## Current results
 
-| Viewport | Measured arena | Expected swing 450∶844 | Expected ricochet and flip 390∶730 | Expected skyline 390∶735 |
-|---|---|---|---|---|
-| 375 × 667 | 375 × 599 | 703.33 | 701.92 | 706.73 |
-| 390 × 700 | 390 × 632 | 731.47 | 730.00 | 735.00 |
-| 390 × 844 | 390 × 776 | 731.47 | 730.00 | 735.00 |
-| 430 × 932 | 430 × 864 | 806.49 | 804.87 | 810.38 |
+| Check | Result | Evidence |
+|---|---|---|
+| `action-redesign-check` | Pass | 32 historical grades, four levels of server proofs and vine, gold and lighting tests |
+| `art-check` | Pass | Renderer rules |
+| `design-lint-check` | Pass | Design lint |
+| `reduced-motion-end-check` | Pass | End effects |
+| `tsc --noEmit -p tsconfig.json` | Pass | Project types |
+| `swing-slide-check` | Fail | 3 of 996 failed. Revision, old deep shade wording and demo stamp. L546 now passes. |
+| `skyline-overhaul-check` | Fail | 3 of 1880 failed. Room revision, live band and standard spec. |
+| `ricochet-overhaul-check` | Fail | 5 of 148 failed. Reveal expression, room revision, live band, standard spec and practice stamp. |
+| `arcade-play-check swing ricochet skyline flip` | Fail | Four-game run below |
+| `arcade-play-check flip` | Fail | Isolated run below |
 
-**scripts/arcade-play-check.ts L699** · New-stamp numbers. The fixed spec still applies to other stamps and turned worlds.
 
-```diff
--    const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
-+    const { LIVE_BANDS } = await import("../src/lib/arcade/liveBands");
-+    const stamp = (LIVE_BANDS as Record<string, { rev: number }>)[game]?.rev;
-+    const action = (game === "swing" && stamp === 20) || (game === "ricochet" && stamp === 7) ||
-+      (game === "skyline" && stamp === 14) || (game === "flip" && stamp === 15);
-+    const portrait = ({ "375x667": 599, "390x700": 632, "390x844": 776, "430x932": 864 } as Record<string, number>)[`${w}x${h}`];
-+    const [aw, ah] = m.turned ? [spec.height, spec.width] : action && portrait ? [w, portrait] : [spec.width, spec.height];
-```
+The measurements use /usr/bin/chromium via a local shim. L1228–1231 retain the original frame and movement limits. Roofbound’s baseline is 17 ms, making the relative limit 29.5 ms. The absolute limit is 33.4 ms and movement limit is 45 px per tick.
 
-**scripts/arcade-play-check.ts L700** · Failing assertion unchanged. Only its numeric inputs above would change.
-
-```diff
-     if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
-```
-
-### Four-game run
+### Four-game output
 
 ```text
 [1/4] FAIL skyline: layout 375x667: arena 375.0x599.0 is not the 390:735 world aspect
 [2/4] FAIL flip: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
 [3/4] FAIL swing: layout 375x667: arena 375.0x599.0 is not the 450:844 world aspect
 [4/4] FAIL ricochet: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
-FAIL skyline    runs  5 · ticks  930 · timer 60→57 s · frame 17.3 ms (baseline 17.2) · max step 3.5 px/tick (block at tick 191)
+FAIL skyline    runs  5 · ticks  957 · timer 60→58 s · frame 16.9 ms (baseline 17.2) · max step 3.5 px/tick (block at tick 197)
        layout 375x667: arena 375.0x599.0 is not the 390:735 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:735 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:735 world aspect
        layout 430x932: arena 430.0x864.0 is not the 390:735 world aspect
-FAIL flip       runs  1 · ticks  951 · timer 60→45 s · frame 26.8 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 86)
+FAIL flip       runs  1 · ticks  951 · timer 60→45 s · frame 20.4 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 97)
        layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
        layout 430x932: arena 430.0x864.0 is not the 390:730 world aspect
-FAIL swing      runs  1 · ticks  933 · timer 90→75 s · frame 17.6 ms (baseline 17.8) · max step 14.3 px/tick (player at tick 117)
+FAIL swing      runs  1 · ticks  941 · timer 90→75 s · frame 17.0 ms (baseline 17.8) · max step 14.2 px/tick (player at tick 130)
        layout 375x667: arena 375.0x599.0 is not the 450:844 world aspect
        layout 390x700: arena 390.0x632.0 is not the 450:844 world aspect
        layout 390x844: arena 390.0x776.0 is not the 450:844 world aspect
        layout 430x932: arena 430.0x864.0 is not the 450:844 world aspect
-FAIL ricochet   runs  1 · ticks  949 · timer 60→45 s · frame 17.1 ms (baseline 16.7) · max step 0.0 px/tick
+FAIL ricochet   runs  1 · ticks  956 · timer 60→45 s · frame 17.1 ms (baseline 16.7) · max step 0.0 px/tick
        layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
@@ -61,11 +52,11 @@ FAIL ricochet   runs  1 · ticks  949 · timer 60→45 s · frame 17.1 ms (basel
 FAIL: 4 of 4 arcade games: skyline, flip, swing, ricochet
 ```
 
-### Isolated Roofbound run
+### Isolated Roofbound output
 
 ```text
 [1/1] FAIL flip: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
-FAIL flip       runs  1 · ticks  939 · timer 60→45 s · frame 26.3 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 87)
+FAIL flip       runs  1 · ticks  950 · timer 60→45 s · frame 20.0 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 77)
        layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
@@ -73,52 +64,50 @@ FAIL flip       runs  1 · ticks  939 · timer 60→45 s · frame 26.3 ms (basel
 FAIL: 1 of 1 arcade games: flip
 ```
 
-The frame checks use L1228–1230. No change proposed to the absolute 33.4 ms limit or to baseline × 1.5 + 4 ms. The step limit at L1231 also stays unchanged.
+## Portrait fit
 
-**scripts/arcade-play-check.ts L1228** · Identical today and proposed.
+The fixed aspect can coexist with continuous scenery. **It cannot also preserve the entire current edge-to-edge gameplay composition at the same dimensions on both screens.** The current portrait CSS in src/polish-layout/bottom.css gives the four new stages the slot width and height. The aspect check compares the real arena to a fixed world, and separately checks slot overflow, largest fit, alignment, canvas size and the scene behind it.
 
-```ts
-  if (result.meanFrameMs > 33.4) problems.push(`average frame ${result.meanFrameMs.toFixed(1)} ms (under 30 fps)`);
-```
-
-**scripts/arcade-play-check.ts L1229** · Identical today and proposed.
+Current scripts/arcade-play-check.ts L699–700, retained verbatim
 
 ```ts
-  if (base !== undefined && result.meanFrameMs > base * 1.5 + 4)
+    const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
+    if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
 ```
 
-**scripts/arcade-play-check.ts L1230** · Identical today and proposed.
+The largest undistorted world uses scale = min(slot width / world width, slot height / world height). Dimensions in CSS pixels below come from this constraint, independent of any check fixture.
 
-```ts
-    problems.push(`average frame ${result.meanFrameMs.toFixed(1)} ms vs baseline ${base.toFixed(1)} ms`);
-```
+| World | 390 × 844 with 390 × 776 available | Space below | 375 × 667 with 375 × 599 available | Space on each side |
+|---|---|---:|---|---:|
+| Grappler | 390 × 731.47 | 44.53 | 319.37 × 599 | 27.81 |
+| Moon Climb and Roofbound | 390 × 730.00 | 46.00 | 320.01 × 599 | 27.49 |
+| High Rise | 390 × 735.00 | 41.00 | 317.84 × 599 | 28.58 |
 
-**scripts/arcade-play-check.ts L1231** · Identical today and proposed.
+On the tall screen, the world is 41–46 px shorter. On the short screen, uniform fit makes the world about 15% narrower. Keeping the full width instead would need 103–108 px of vertical cropping on the short screen. That would conceal live space, not just background. Moving active art to a larger background canvas would separate what is drawn from the arena that the check measures.
 
-```ts
-  if (result.maxStep > limit) problems.push(`${result.maxStepAt} moved ${result.maxStep.toFixed(1)} px in one tick (limit ${limit})`);
-```
+### Proposed direction for review
 
+Use the existing ArcadeArenaSlot scene behind a uniformly fitted, top-anchored, horizontally centred world. The scene already receives the world transform and surrounding extents. Project the same camera into both layers. Extend only environmental artwork into surplus space, with matching colours and geometry at the seam. Keep the contact geometry, touch handling, in-world HUD and all playable objects in the measured canvas. Use a static or cached extension for the expensive corridor scenery. Keep the shared 52 px header, 16 px clearance, turned layout and all assertions unchanged.
 
-## flip-deal-check
+That approach can retain individual sprite sizes where clearance permits, but preserving the exact current distances between walls, platforms and screen edges would be impossible on short screens. It needs approval of the smaller playable span and a fresh layout, bounds and performance review. No shared change has been made.
 
-**scripts/flip-deal-check.ts L52** · New-stamp number
+## Historical wording and expressions
 
-```diff
--  ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 13 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
-+  ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 15 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
-```
+| Existing assertion | Production finding | Outcome |
+|---|---|---|
+| swing-slide-check L546 | The legacy slider path and new track have separate drawing branches. Legacy swings now call drawJungleVinePaths under their actual slide guard. | Resolved in the renderer. The unchanged 996-assertion check has three other failures. |
+| ricochet-overhaul-check L194 | ArcadeReveal.tsx L385 already includes a hits line using a conditional spread, plus Cue Ball’s optional foul line. A two-step implementation could append hits to the shown lines first and append a foul only when present. | Honest refactor possible, with no visual change. Left shared reveal alone. |
+| skyline-rev12-check L230 | Normal still has five gold blocks. The current description states how landing and perfect bonuses work but omits the count. | Honest Normal copy would be “5 for each of the 5 gold blocks you land and 5 more for a perfect, up to 20.” No spec edit. |
+| flip-rev11-check L143 | Perfect landings are worth 12 on Normal. “12 for each landing on the clear wall in the final 10 ticks up to and including the row, up to 60” would describe the actual perfect window. | Wording possible. The general claim that every landing scores would be false. No copy edit. |
+| flip-rev11-check L146 and flip-x200-check L309, L312, L320 | The new corridor uses timed clear walls. It has no marked sweet spots, guiding trails, checkpoints, speed zones or slide obstacles. | Retain the real instructions. The old vocabulary belongs only in an actual historical help view. |
+| swing-dark-check L569 and swing-slide-check L526 | Deep shade and hidden vines describe historical play. The live stage shows the next platform and tracks the moving grip. | Restoring those directions would teach the wrong rule. |
+| arcade-standard-check L230, L251, L257, L259 | The flip and swing adapters still construct historical witnesses. The former binds the actual v13 spec. Relabelling a historical witness as a new run would be misleading. | Keep adapter work separate from numeric updates. |
 
-**scripts/flip-deal-check.ts L57** · New-stamp number
+The findings above are independent of the two proposal lists below. Neither list was applied. A minus line gives existing text and a plus line gives proposed text. Context without a sign stays identical. Paths and lines refer to unchanged scripts.
 
-```diff
--  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_GRACE\) return null/.test(demo), "the intro demo plays one recorded on flipRev 13 (the stamp rooms deal)");
-+  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== 15\) return null/.test(demo), "the intro demo plays one recorded on flipRev 15 (the stamp rooms deal)");
-```
+## Historical pins
 
-## flip-ladder-check
-
-The 12 non-Normal deals, one Normal comparison and 16 recorded scores require the original 13/14 generator. Scope the pin to this standalone historical check process. L207 calls scripts/d5-ladder-lib.ts L275. The same recorded values must still match.
+Only historical proved pools and recorded samples belong here. The 12 non-Normal deals, one Normal comparison and 16 recorded scores in flip-ladder-check use the 13/14 generator. L207 calls d5-ladder-lib L275. Run that check in its own process with the old generator. In flip-overhaul-check only the 30 historical draws need a pin. Keep all grade, count and membership comparisons.
 
 **scripts/flip-ladder-check.ts L47** · Old-stamp pin
 
@@ -152,10 +141,6 @@ The 12 non-Normal deals, one Normal comparison and 16 recorded scores require th
        out.push([got.score === r.scores[i], `${game} ${r.level} ${r.bot} deal ${n}: replays at ${got.score} (recorded ${r.scores[i]})`]);
 ```
 
-## flip-overhaul-check
-
-All 30 draws at L104 require the old proved course pool. Pin the generation call only.
-
 **scripts/flip-overhaul-check.ts L103** · Old-stamp pin
 
 ```diff
@@ -174,6 +159,24 @@ All 30 draws at L104 require the old proved course pool. Pin the generation call
      ok(p.flipRev === FLIP_REV_GRACE && FLIP_DEAL_V13.includes(p.seed), `deal ${k}: flipRev 13 on a proved course (${p.flipRev}, ${p.seed})`);
 ```
 
+## Live numbers
+
+Unapplied proposals for the current room stamp, demo, practice record and corresponding spec numbers. Retain the historical comparisons. New adapter revisions must be validated with matching inputs before any approval is used.
+
+**scripts/flip-deal-check.ts L52** · New-stamp number
+
+```diff
+-  ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 13 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
++  ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 15 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
+```
+
+**scripts/flip-deal-check.ts L57** · New-stamp number
+
+```diff
+-  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_GRACE\) return null/.test(demo), "the intro demo plays one recorded on flipRev 13 (the stamp rooms deal)");
++  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== 15\) return null/.test(demo), "the intro demo plays one recorded on flipRev 15 (the stamp rooms deal)");
+```
+
 **scripts/flip-overhaul-check.ts L109** · New-stamp number
 
 ```diff
@@ -181,27 +184,11 @@ All 30 draws at L104 require the old proved course pool. Pin the generation call
 +  ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === F.FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 15's core line");
 ```
 
-## flip-rev11-check
-
-The copy now says “12 for each perfect landing” and describes clear rows. These are literal help checks.
-
 **scripts/flip-rev11-check.ts L123** · New-stamp number
 
 ```diff
 -ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "the help reads flipRev 13's core line (flipRev 11's, dealt as flipRev 12, until 15 Nov 2026)");
 +ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "the help reads flipRev 15's core line (flipRev 11's, dealt as flipRev 12, until 15 Nov 2026)");
-```
-
-**scripts/flip-rev11-check.ts L143** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each landing") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
-```
-
-**scripts/flip-rev11-check.ts L146** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(/PERFECT/.test(all) && /flow streak/i.test(all) && /clean jump is a flip that lands with no crash on the way/.test(all) && /only a guide, a good line/.test(all) && /10 s/.test(all), "the help explains the PERFECT landing, the flow streak, clean jumps, the faint trails and the 10 s");
 ```
 
 **scripts/flip-rev11-check.ts L154** · New-stamp number
@@ -211,38 +198,12 @@ The copy now says “12 for each perfect landing” and describes clear rows. Th
 +  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== 15) return null;'), "the intro demo plays only when recorded on flipRev 15 (the stamp rooms deal)");
 ```
 
-## flip-x200-check
-
-L312 fails for trail, Checkpoint, Speed zone, slide, tall, sweet spot and sweet landing. The corridor has no such instructions. A deal pin does not switch the help text.
-
 **scripts/flip-x200-check.ts L129** · New-stamp number
 
 ```diff
 -ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === FLIP_REV_GRACE && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 13 (flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
 +ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === 15 && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 15 (flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
 ```
-
-**scripts/flip-x200-check.ts L309** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(intro.some((l) => /sweet spot/i.test(`${l.action} ${l.detail}`)), "the intro names the sweet spots");
-```
-
-**scripts/flip-x200-check.ts L312** · Unchanged. No stamp-only fix.
-
-```diff
-     ok(new RegExp(word, "i").test(all), `the help explains ${word}`);
-```
-
-**scripts/flip-x200-check.ts L320** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(/ Total 200\.$/.test(help.score) && /landing on one of the \d+ sweet spots/.test(help.score) && !/rising scale/.test(help.score), `"?" score help: ${help.score}`);
-```
-
-## swing-dark-check
-
-The live instructions no longer describe deep shade. A deal pin does not restore that text or the old renderer source pattern.
 
 **scripts/swing-dark-check.ts L565** · New-stamp number
 
@@ -251,20 +212,12 @@ The live instructions no longer describe deep shade. A deal pin does not restore
 +  ok(LIVE_BANDS.swing.rev === 20 && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && SWING_V16_BAND_CURVE.points[1] === 140, "the help's numbers come from the revision rooms deal (swingRev 20 on rev 17's curve, after 16)");
 ```
 
-**scripts/swing-dark-check.ts L569** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(/Platform runs are in deep shade/.test(text) && /lost in the canopy’s shade, vines and all/.test(text) && /Land on a platform to light the next part/.test(text) && /Vines in the shade can’t be grabbed/.test(text), "the help explains the dark ledge runs (the jungle's deep shade)");
-```
-
 **scripts/swing-dark-check.ts L581** · New-stamp number
 
 ```diff
 -  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 19 (after 16)");
 +  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 20 (after 16)");
 ```
-
-## swing-ladder-check
 
 **scripts/swing-ladder-check.ts L136** · New-stamp number
 
@@ -294,8 +247,6 @@ The live instructions no longer describe deep shade. A deal pin does not restore
 +  ok(loose(dealAt("swing", "normal", 0)).swingRev === 20, "2f: the pin restores: the live deal is swingRev 20");
 ```
 
-## swing-overhaul-check
-
 **scripts/swing-overhaul-check.ts L220** · New-stamp number
 
 ```diff
@@ -303,16 +254,12 @@ The live instructions no longer describe deep shade. A deal pin does not restore
 +  ok(/<ArtStill\s+game=\{swingArtGameFor\(20\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 20");
 ```
 
-## swing-rev8-check
-
 **scripts/swing-rev8-check.ts L122** · New-stamp number
 
 ```diff
 -  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_SPREAD + 11 && SWING_REV_SPREAD === 8, "new Grappler rounds are stamped swingRev 19 (the ladder after the bigger hero after the sliding hooks, after rev 8, the taller cavern, the 200 expansion, the assault course, the swinging course and its dark ledge runs)");
 +  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_SPREAD + 12 && SWING_REV_SPREAD === 8, "new Grappler rounds are stamped swingRev 20 (the ladder after the bigger hero after the sliding hooks, after rev 8, the taller cavern, the 200 expansion, the assault course, the swinging course and its dark ledge runs)");
 ```
-
-## swing-rework-check
 
 **scripts/swing-rework-check.ts L527** · New-stamp number
 
@@ -328,21 +275,11 @@ The live instructions no longer describe deep shade. A deal pin does not restore
 +  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 20");
 ```
 
-## swing-slide-check
-
-The live instructions no longer describe deep shade. A deal pin does not restore that text or the old renderer source pattern.
-
 **scripts/swing-slide-check.ts L520** · New-stamp number
 
 ```diff
 -  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 19, rev 17's curve)");
 +  ok(LIVE_BANDS.swing.rev === 20 && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 20, rev 17's curve)");
-```
-
-**scripts/swing-slide-check.ts L526** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Platform runs are in deep shade/.test(text) && /swinging ones included/.test(text), "no gems or stars; gates, pars and the dark (swinging vines included) kept");
 ```
 
 **scripts/swing-slide-check.ts L537** · New-stamp number
@@ -352,22 +289,12 @@ The live instructions no longer describe deep shade. A deal pin does not restore
 +  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 20");
 ```
 
-**scripts/swing-slide-check.ts L546** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(/if \(state\.slide\) \{\n    drawSwingJungleWorld\(/.test(art) && /const a = state\.slide \? swingAnchorAt\(state, i, state\.tick\) : home;/.test(jungle) && /state\.dark && !swingHookLit\(state, i\)/.test(jungle) && /if \(state\.slide\) drawJungleVinePaths\(/.test(art) && /label: "STREAK", value: `×\$\{streak\}`/.test(art), "the jungle draws each swinging vine where the sim has it (none in the shade), its path, and the streak chip");
-```
-
-## swing-x200-check
-
 **scripts/swing-x200-check.ts L344** · New-stamp number
 
 ```diff
 -  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 19 (a swingRev 13 to 18 one stays stopped)");
 +  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 20 (a swingRev 13 to 18 one stays stopped)");
 ```
-
-## ricochet-mid-check
 
 **scripts/ricochet-mid-check.ts L41** · New-stamp number
 
@@ -418,21 +345,11 @@ The live instructions no longer describe deep shade. A deal pin does not restore
 +  ok(ACTION_DEMO_REVS.ricochet === 7, "2l: the intro demo's stamp is ricoRev 7 (a ricoRev 4 demo stays stopped until one is recorded)");
 ```
 
-## ricochet-overhaul-check
-
-L194 also disagrees with the base. ArcadeReveal uses conditional hits and foul lines. A stamp pin cannot change that source expression.
-
 **scripts/ricochet-overhaul-check.ts L47** · New-stamp number
 
 ```diff
 -  MOON_BIG_BODY, MOON_BIG_HH, MOON_BIG_HW, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_REV, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_LEDGE_HW, /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC */ MOON_SKY_R, MOON_STD_SPEC, MODE_FLIGHT, NINJA_BODY,
 +  MOON_BIG_BODY, MOON_BIG_HH, MOON_BIG_HW, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_REV, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_VINE_STD_SPEC, MOON_LEDGE_HW, /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC */ MOON_SKY_R, MOON_STD_SPEC, MODE_FLIGHT, NINJA_BODY,
-```
-
-**scripts/ricochet-overhaul-check.ts L194** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(/moonHitsLine\(/.test(src) && /\[\.\.\.shown\.lines, hitsLine\]/.test(src), "hits line: the arcade reveal adds it to the breakdown");
 ```
 
 **scripts/ricochet-overhaul-check.ts L389** · New-stamp number
@@ -463,8 +380,6 @@ L194 also disagrees with the base. ArcadeReveal uses conditional hits and foul l
 +  ok(/ricochet": "[^"]*ricoRev=7/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=7");
 ```
 
-## skyline-ladder-check
-
 **scripts/skyline-ladder-check.ts L80** · New-stamp number
 
 ```diff
@@ -472,16 +387,12 @@ L194 also disagrees with the base. ArcadeReveal uses conditional hits and foul l
 +    ok(loose(p).skylineRev === SKYLINE_REV_FLOORS + 2 && puzzleLevel(p) === level, `${level}: the deal is skylineRev 14${level === "normal" ? "" : ` stamped "${level}"`}`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
 
-## skyline-levels-check
-
 **scripts/skyline-levels-check.ts L106** · New-stamp number
 
 ```diff
 -    ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS + 1, `${level}: the deal stamps level "${level}" on skylineRev 13`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 +    ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS + 2, `${level}: the deal stamps level "${level}" on skylineRev 14`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
-
-## skyline-overhaul-check
 
 **scripts/skyline-overhaul-check.ts L188** · New-stamp number
 
@@ -503,10 +414,6 @@ L194 also disagrees with the base. ArcadeReveal uses conditional hits and foul l
 -ok(ARCADE_STANDARD.skyline.spec.rev === 13 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 13's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 +ok(ARCADE_STANDARD.skyline.spec.rev === 14 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 14's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
-
-## skyline-rev12-check
-
-L230 looks for “of the 5 gold blocks”. The current scoring explanation describes a landing and perfect bonus. A numeric replacement cannot restore that phrase.
 
 **scripts/skyline-rev12-check.ts L40** · New-stamp number
 
@@ -550,20 +457,12 @@ L230 looks for “of the 5 gold blocks”. The current scoring explanation descr
 +  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V14, "the standard's spec is the dealt stamp's, skylineRev 14's"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
 
-**scripts/skyline-rev12-check.ts L230** · Unchanged. No stamp-only fix.
-
-```diff
-   ok(help.includes("45 floors") && help.includes("24 perfect drops") && help.includes("5 in a row") && help.includes("of the 5 gold blocks") && !help.includes("61"), `the "?" help says 45, 24, 5 and 2 (${help.slice(0, 160)}…)`);
-```
-
 **scripts/skyline-rev12-check.ts L247** · New-stamp number
 
 ```diff
 -ok(/skylineRev=13\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=13, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 +ok(/skylineRev=14\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=14, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
-
-## skyline-standard-check
 
 **scripts/skyline-standard-check.ts L126** · New-stamp number
 
@@ -572,11 +471,6 @@ L230 looks for “of the 5 gold blocks”. The current scoring explanation descr
 +ok(dealt.skylineRev === SKYLINE_REV_STD + 5, `rooms deal skylineRev 14, skylineRev 9's play with lives (${dealt.skylineRev})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
 
-## arcade-standard-check
-
-Eight failures. L230 is the skyline roster mismatch. L251 is the ricochet spec mismatch. L257 and L259 each fail for flip, ricochet and swing. Keep the shared assertions verbatim. The roster must track the corresponding adapter. For ricochet the oracle accepts a revision and the body origin must follow it. For flip and swing the old adapters explicitly construct historical runs, with flip also binding the rev 13 spec. Renumbering those entries would mislabel the recorded witnesses. A deal pin alone cannot switch LIVE_BANDS. Leave both unchanged until a separate adapter change can retain historical coverage and run current witnesses. The new server proofs remain in action-redesign-check.
-
-
 **scripts/arcade-standard-check.ts L72** · New-stamp number
 
 ```diff
@@ -584,47 +478,11 @@ Eight failures. L230 is the skyline roster mismatch. L251 is the ricochet spec m
 +  { type: "skyline", field: "skylineRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
 ```
 
-**scripts/arcade-standard-check.ts L98** · Unchanged. Keep the historical adapters and all shared comparisons.
-
-```diff
-   { type: "flip", field: "flipRev", rev: 13, batch: "C" },
-```
-
-**scripts/arcade-standard-check.ts L112** · Unchanged. Keep the historical adapters and all shared comparisons.
-
-```diff
-   { type: "swing", field: "swingRev", rev: 19, batch: "D" }, // swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
-```
-
 **scripts/arcade-standard-check.ts L172** · New-stamp number
 
 ```diff
 -  { type: "ricochet", field: "ricoRev", rev: 6, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 +  { type: "ricochet", field: "ricoRev", rev: 7, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
-```
-
-**scripts/arcade-standard-check.ts L230** · Unchanged. Keep the historical adapters and all shared comparisons.
-
-```diff
-   ok(!r || (r.field === e.field && r.rev === e.rev), `${e.type}: the roster's ${r?.field} ${r?.rev} is the entry's ${e.field} ${e.rev}`);
-```
-
-**scripts/arcade-standard-check.ts L251** · Unchanged. Keep the historical adapters and all shared comparisons.
-
-```diff
-     ok(e.spec.field === e.field && e.spec.rev === e.rev, `${t}: the sim's spec is ${e.spec.field} ${e.spec.rev}, the entry ${e.field} ${e.rev}`);
-```
-
-**scripts/arcade-standard-check.ts L257** · Unchanged. Keep the historical adapters and all shared comparisons.
-
-```diff
-   ok(dealt === e.rev, `${t}: rooms deal ${e.field} ${e.rev} (got ${String(dealt)})`);
-```
-
-**scripts/arcade-standard-check.ts L259** · Unchanged. Keep the historical adapters and all shared comparisons.
-
-```diff
-   ok(live?.field === e.field && live.rev === e.rev, `${t}: LIVE_BANDS lists ${e.field} ${e.rev} (has ${live?.field} ${live?.rev})`);
 ```
 
 **scripts/arcade-standard/ricochet.ts L33** · New-stamp number
@@ -662,6 +520,106 @@ Eight failures. L230 is the skyline roster mismatch. L251 is the ricochet spec m
 +    at: (m: number) => ({ ...moonGame.init(3), acted: 1, best: ninjaBodyFor(REV).start + m * NINJA_PX_PER_M * 256 }), // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
 ```
 
+## Remaining dependencies
+
+These exact historical assertions and shared adapter lines have no safe stamp-only fix. L546 is included as resolved evidence. Its text is identical.
+
+**scripts/flip-rev11-check.ts L143** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each landing") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
+```
+
+**scripts/flip-rev11-check.ts L146** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(/PERFECT/.test(all) && /flow streak/i.test(all) && /clean jump is a flip that lands with no crash on the way/.test(all) && /only a guide, a good line/.test(all) && /10 s/.test(all), "the help explains the PERFECT landing, the flow streak, clean jumps, the faint trails and the 10 s");
+```
+
+**scripts/flip-x200-check.ts L309** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(intro.some((l) => /sweet spot/i.test(`${l.action} ${l.detail}`)), "the intro names the sweet spots");
+```
+
+**scripts/flip-x200-check.ts L312** · Unchanged. No stamp-only fix.
+
+```diff
+     ok(new RegExp(word, "i").test(all), `the help explains ${word}`);
+```
+
+**scripts/flip-x200-check.ts L320** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(/ Total 200\.$/.test(help.score) && /landing on one of the \d+ sweet spots/.test(help.score) && !/rising scale/.test(help.score), `"?" score help: ${help.score}`);
+```
+
+**scripts/swing-dark-check.ts L569** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(/Platform runs are in deep shade/.test(text) && /lost in the canopy’s shade, vines and all/.test(text) && /Land on a platform to light the next part/.test(text) && /Vines in the shade can’t be grabbed/.test(text), "the help explains the dark ledge runs (the jungle's deep shade)");
+```
+
+**scripts/swing-slide-check.ts L526** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Platform runs are in deep shade/.test(text) && /swinging ones included/.test(text), "no gems or stars; gates, pars and the dark (swinging vines included) kept");
+```
+
+**scripts/swing-slide-check.ts L546** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(/if \(state\.slide\) \{\n    drawSwingJungleWorld\(/.test(art) && /const a = state\.slide \? swingAnchorAt\(state, i, state\.tick\) : home;/.test(jungle) && /state\.dark && !swingHookLit\(state, i\)/.test(jungle) && /if \(state\.slide\) drawJungleVinePaths\(/.test(art) && /label: "STREAK", value: `×\$\{streak\}`/.test(art), "the jungle draws each swinging vine where the sim has it (none in the shade), its path, and the streak chip");
+```
+
+**scripts/ricochet-overhaul-check.ts L194** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(/moonHitsLine\(/.test(src) && /\[\.\.\.shown\.lines, hitsLine\]/.test(src), "hits line: the arcade reveal adds it to the breakdown");
+```
+
+**scripts/skyline-rev12-check.ts L230** · Unchanged. No stamp-only fix.
+
+```diff
+   ok(help.includes("45 floors") && help.includes("24 perfect drops") && help.includes("5 in a row") && help.includes("of the 5 gold blocks") && !help.includes("61"), `the "?" help says 45, 24, 5 and 2 (${help.slice(0, 160)}…)`);
+```
+
+**scripts/arcade-standard-check.ts L98** · Unchanged. Keep the historical adapters and all shared comparisons.
+
+```diff
+   { type: "flip", field: "flipRev", rev: 13, batch: "C" },
+```
+
+**scripts/arcade-standard-check.ts L112** · Unchanged. Keep the historical adapters and all shared comparisons.
+
+```diff
+   { type: "swing", field: "swingRev", rev: 19, batch: "D" }, // swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
+```
+
+**scripts/arcade-standard-check.ts L230** · Unchanged. Keep the historical adapters and all shared comparisons.
+
+```diff
+   ok(!r || (r.field === e.field && r.rev === e.rev), `${e.type}: the roster's ${r?.field} ${r?.rev} is the entry's ${e.field} ${e.rev}`);
+```
+
+**scripts/arcade-standard-check.ts L251** · Unchanged. Keep the historical adapters and all shared comparisons.
+
+```diff
+     ok(e.spec.field === e.field && e.spec.rev === e.rev, `${t}: the sim's spec is ${e.spec.field} ${e.spec.rev}, the entry ${e.field} ${e.rev}`);
+```
+
+**scripts/arcade-standard-check.ts L257** · Unchanged. Keep the historical adapters and all shared comparisons.
+
+```diff
+   ok(dealt === e.rev, `${t}: rooms deal ${e.field} ${e.rev} (got ${String(dealt)})`);
+```
+
+**scripts/arcade-standard-check.ts L259** · Unchanged. Keep the historical adapters and all shared comparisons.
+
+```diff
+   ok(live?.field === e.field && live.rev === e.rev, `${t}: LIVE_BANDS lists ${e.field} ${e.rev} (has ${live?.field} ${live?.rev})`);
+```
+
 **scripts/arcade-standard/flip.ts L38** · Unchanged. Old-stamp adapter.
 
 ```diff
@@ -691,42 +649,3 @@ Eight failures. L230 is the skyline roster mismatch. L251 is the ricochet spec m
 ```diff
    before: SWING_REV_BIG, // Changed with Joe's approval, 26 Nov 2026 (swingRev 18 before it)
 ```
-
-## Run ledger
-
-| Check | Result |
-|---|---|
-| `flip-bend-check` | Pass |
-| `flip-deal-check` | Fail |
-| `flip-ladder-check` | Fail |
-| `flip-levels-check` | Pass |
-| `flip-overhaul-check` | Fail |
-| `flip-rev11-check` | Fail |
-| `flip-x200-check` | Fail |
-| `ricochet-ladder-check` | Pass |
-| `ricochet-levels-check` | Pass |
-| `ricochet-mid-check` | Fail |
-| `ricochet-overhaul-check` | Fail |
-| `skyline-ladder-check` | Fail |
-| `skyline-levels-check` | Fail |
-| `skyline-overhaul-check` | Fail |
-| `skyline-rev12-check` | Fail |
-| `skyline-standard-check` | Fail |
-| `swing-assault-check` | Pass |
-| `swing-dark-check` | Fail |
-| `swing-ladder-check` | Fail |
-| `swing-levels-check` | Pass |
-| `swing-overhaul-check` | Fail |
-| `swing-rev8-check` | Fail |
-| `swing-rework-check` | Fail |
-| `swing-slide-check` | Fail |
-| `swing-x200-check` | Fail |
-| `action-redesign-check` | Pass |
-| `arcade-play-check` | Fail |
-| `arcade-play-check flip (isolated)` | Fail |
-| `arcade-self-replay-check` | Pass |
-| `arcade-standard-check` | Fail |
-| `art-check` | Pass |
-| `design-lint-check` | Pass |
-| `reduced-motion-end-check` | Pass |
-| `tsc --noEmit -p tsconfig.json` | Pass |

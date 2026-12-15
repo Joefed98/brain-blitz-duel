@@ -436,6 +436,26 @@ function drawWisp(ctx: CanvasRenderingContext2D, x: number, y: number, wsp: Wisp
   }
 }
 
+// The gallery's pale disc and halo share a uniform scale even on short stages.
+// Only the sky moves with the night. The walls follow the actual climb.
+function drawVineMoon(ctx: CanvasRenderingContext2D, night: number) {
+  const x = NINJA_WORLD_W / 2;
+  const y = NINJA_WORLD_H * (0.38 - night * 0.09);
+  const r = 62;
+  ctx.save();
+  ctx.translate(x, y);
+  const transform = ctx.getTransform();
+  ctx.scale(1, transform.a / transform.d);
+  const halo = ctx.createRadialGradient(0, 0, r * 0.9, 0, 0, r * 3.2);
+  halo.addColorStop(0, "rgba(255,244,214,.55)");
+  halo.addColorStop(0.35, "rgba(255,240,205,.2)");
+  halo.addColorStop(1, "rgba(255,240,205,0)");
+  ctx.fillStyle = halo;
+  ctx.fillRect(-4 * r, -4 * r, 8 * r, 8 * r);
+  drawMoonDisc(ctx, 0, 0, r, 0);
+  ctx.restore();
+}
+
 /** The night's deepening, its stars, the moon, the drifting wisps and the moonlit mist (each frame). */
 function drawMoonNight(ctx: CanvasRenderingContext2D, p: number, tick: number): void {
   const W = NINJA_WORLD_W;
@@ -1798,12 +1818,17 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   const night = moon ? moonNight(s) : 0;
   if (moon) {
     deviceLayer(ctx, "moon-sky-v3", paintMoonSky);
-    drawMoonNight(ctx, night, t);
+    if (s.rev === 7) drawVineMoon(ctx, night);
+    else drawMoonNight(ctx, night, t);
     deviceLayer(ctx, "moon-ridge-v3", paintMoonRidge);
   } else deviceLayer(ctx, "ninja-sky", paintSky);
-  drawWall(ctx, 0, cam);
-  drawWall(ctx, 1, cam);
-  if (moon) {
+  if (s.rev === 7) {
+    brushes.moon.walls(ctx, { W, H, wall: NINJA_WALL_L }, cam, t);
+  } else {
+    drawWall(ctx, 0, cam);
+    drawWall(ctx, 1, cam);
+  }
+  if (moon && s.rev !== 7) {
     const mp = moonPlace(night);
     wallRake(ctx, 0, mp.y, 1 - night);
     wallRake(ctx, 1, mp.y, 1 - night);

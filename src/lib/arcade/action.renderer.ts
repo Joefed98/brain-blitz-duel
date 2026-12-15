@@ -183,7 +183,9 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
   ctx.save();
   ctx.translate(0, 40);
   r.sky(ctx, W, H - 40, t);
-  r.city(ctx, W, H - 40, s.placed * fh, t);
+  // The city is distant scenery. Keep the waterfront in frame as the tower rises.
+  const parallax = (H - 40) * 0.018 * (1 - Math.exp(-s.placed / 18));
+  r.city(ctx, W, H - 40, parallax, t, { lit: 0.56 });
   ctx.restore();
   ctx.save();
   // Only the top slab can receive a drop. Below its exact footprint,
@@ -219,7 +221,22 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
     w = s.w * k,
     y = top - fh * 7,
     gold = skylineKindAt(s, s.placed) === 1;
-  r.crane(ctx, W, 56, x + w / 2, t, { x: x + w / 2, y: y + fh, w: w * 0.75 });
+  const trolley = x + w / 2;
+  const jibY = 56;
+  r.crane(ctx, W, jibY, trolley, t, { x: trolley, y: y + fh, w: w * 0.75 });
+  // Both slings end inside the projected slab, even after a narrow cut.
+  const span = Math.max(0, w / 2 - 3);
+  ctx.save();
+  ctx.strokeStyle = "rgba(225,230,245,.85)";
+  ctx.lineWidth = 1.3;
+  ctx.beginPath();
+  ctx.moveTo(trolley, jibY + 14);
+  ctx.lineTo(trolley, y);
+  ctx.moveTo(trolley - span, y);
+  ctx.lineTo(trolley, y - 7);
+  ctx.lineTo(trolley + span, y);
+  ctx.stroke();
+  ctx.restore();
   // Even the final sliver must not spill a window or a bevel beyond
   // the projected hit edges.
   ctx.save();

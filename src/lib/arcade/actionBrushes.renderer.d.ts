@@ -23,6 +23,7 @@ export const brushes: {
       scale: number,
       registered?: boolean,
     ): void;
+    walls(ctx: Context, layout: { W: number; H: number; wall: number }, cam: number, t: number): void;
     vines: Patch;
     ice: Patch;
     ninja(
@@ -95,7 +96,7 @@ export const brushes: {
   };
   rise2: {
     sky(ctx: Context, w: number, h: number, t: number): void;
-    city(ctx: Context, w: number, h: number, cam: number, t: number): void;
+    city(ctx: Context, w: number, h: number, cam: number, t: number, options?: { lit: number }): void;
     block(
       ctx: Context,
       x: number,
