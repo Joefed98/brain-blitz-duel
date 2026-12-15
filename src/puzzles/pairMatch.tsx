@@ -3,7 +3,7 @@ import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
-import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { pairPreviewMs } from "@/lib/duel/attentionRedesign";
 import { prefersReducedMotion } from "@/lib/motion";
 import "@/polish-attention/attention-redesign.css";
@@ -326,9 +326,10 @@ function Stage({
     if (!lattice || !el) return;
     // The play space: the stage's own box (its column only grows as tall as what it holds), less the controls row.
     const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
+    const hud = region.querySelector<HTMLElement>(".pairmatch-hud");
     const read = () => {
       const r = region.getBoundingClientRect();
-      const controls = region.querySelector<HTMLElement>(".pairmatch-hud")?.getBoundingClientRect().height ?? 0;
+      const controls = hud?.getBoundingClientRect().height ?? 26;
       const w = el.getBoundingClientRect().width;
       const h = r.height - controls - 16;
       setFit((prev) => (prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h }));
@@ -336,6 +337,7 @@ function Stage({
     read();
     const ro = new ResizeObserver(read);
     ro.observe(region);
+    if (hud) ro.observe(hud);
     ro.observe(el);
     return () => ro.disconnect();
   }, [lattice]);
@@ -422,17 +424,17 @@ function Stage({
     const gap = cols >= 7 ? 3 : 6;
     // The board fills the space under the figure's slot down to the controls (the frame keeps the slot's room above it).
     const availW = (fit?.w ?? 340) - 8;
-    const availH = Math.max(120, (fit?.h ?? 500) - FIGURE_SLOT_H - 2 * FIGURE_GAP - 2 * BOARD_TRAY_PAD - 16);
+    const availH = Math.max(120, (fit?.h ?? 500) - FIGURE_SLOT_H - 2 * FIGURE_GAP - 24);
     let cw = (availW - gap * (cols - 1)) / cols;
     let ch = (availH - gap * (rows - 1)) / rows;
-    ch = Math.min(ch, cw * 1.4);
+    ch = Math.min(ch, cw * 1.5);
     cw = Math.min(cw, ch * 1.12);
     const size = { w: Math.floor(cw), h: Math.floor(ch), gap };
     const leftCards = finish === "loss" ? new Set(data.cards.map((_, i) => i).filter((i) => !matched.has(i))) : undefined;
     const wave = finish === "win" && !prefersReducedMotion() ? new Map(data.cards.map((_, i) => [i, ((i % cols) + Math.floor(i / cols)) * 45])) : undefined;
     return (
       <div data-polish="pairmatch" data-stage-column="3" data-pair-redesign="" className="flex min-h-0 flex-1 flex-col items-center gap-2">
-        <div ref={space} className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
+        <div ref={space} data-arena-part="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
           <div ref={boardRef} data-game-arena="fixed" data-pair-clear="" data-pair-cols={cols} data-pair-finish={finish ?? undefined} className="pairmatch-board-lattice">
             <Board
               cards={data.cards}

@@ -50,7 +50,7 @@ export interface CaseBoardProps {
  * The clue cards and the case as the signed-off gallery (round 3) sizes them, under Joe's 44 px wire bands
  * (14 Dec 2026). The cards: round 2's columns (3 for a short bomb, 4 for eight cards, 3 for nine), each icon 1.2 ×
  * round 2's scale, a column fewer while a card would be too narrow for it. Then the first plan that fits, in the
- * gallery's order of what matters: the top deck with the figure's slot, the side deck with it, the top deck without
+ * gallery's order of what matters: the top deck with the figure's slot, then without the slot, then the side deck with
  * it, the side deck without it; in each the icons shrink just enough (more to a row, never under 0.7 of the card's
  * drawing, so the numbers on them stay 11 px or more).
  */
@@ -73,7 +73,7 @@ export function casePlan(
   };
   const fit = (room: number, need: number) => {
     let scale = top;
-    let cols = firstCols;
+    let cols = Math.min(firstCols, count);
     while (scale > 0.7 && room - rowsFor(scale, cols) - 8 < need) {
       scale = Math.max(0.7, scale - 0.02);
       cols = Math.max(cols, Math.min(count, Math.floor((width + CARD_GAP) / (96 * scale + CARD_GAP))));
@@ -87,15 +87,13 @@ export function casePlan(
   const want = Math.max(topMin, Math.min(Math.round(width * 1.08), 470));
   for (const [room, need, cap] of [
     [height - slot, topMin, want],
-    [height - slot, sideMin, sideMin],
-    // On short screens keep the side deck when it gives the clues
-    // their full scale. The wire bands still have their full 44 px each.
-    ...(height - rowsFor(top, firstCols) - 8 >= sideMin
-      ? [[height, sideMin, sideMin] as const]
-      : []),
+    // Keep the horizontal deck when the steps can move into the goal line.
     [height, topMin, want],
+    [height - slot, sideMin, sideMin],
   ] as const) {
     const f = fit(room, need);
+    // Use the inline step count when a separate figure would force small icons.
+    if (f && room < height && f.cardH < 54) continue;
     if (f) return { cols: f.cols, cardH: f.cardH, rowsH: f.rowsH, caseH: Math.floor(Math.min(cap, f.caseRoom)) };
   }
   const f = fit(height, sideMin);
@@ -114,10 +112,9 @@ export function CaseBoard(props: CaseBoardProps) {
     const read = () => {
       const r = region.getBoundingClientRect();
       // The play space as the frame measures it: from the region's top to the controls, less the tray's padding.
-      const controlsTop =
-        region.querySelector<HTMLElement>("[data-game-controls]")?.getBoundingClientRect().top ?? r.bottom - 56;
+      const controls = region.querySelector<HTMLElement>("[data-game-controls]");
       const w = el.getBoundingClientRect().width;
-      const h = controlsTop - r.top - 2 * BOARD_TRAY_PAD - 6;
+      const h = r.height - (controls?.offsetHeight ?? 52) - 2 * BOARD_TRAY_PAD - 8;
       setBox((prev) =>
         prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h },
       );

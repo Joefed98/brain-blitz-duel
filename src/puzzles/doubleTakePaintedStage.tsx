@@ -1,12 +1,12 @@
 /**
  * Double Take spotRev 5's stage and reveal (the Attention redesign, 14 Dec 2026; Joe's gallery, round 3): two painted,
  * lit scenes, each shown as two full-width panels (the lower one with the changes, mirrored on Expert) growing up and
- * down into the play space, every difference tappable over 44 px, a gold ring per find, "found x of n" as the frame's
- * figure. Win: every ring flashes gold in turn, then the scene comes alive in both panels. Loss: the missed ones circled
+ * down into the play space, every difference tappable over 44 px, a gold ring per find, one found count on the
+ * goal line. Win: every ring flashes gold in turn, then the scene comes alive in both panels. Loss: the missed ones circled
  * red. The answer and its grading are today's ("cells|cells" on the tap grid, doubleTakePainted.ts). Display only.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { useGoalProgress, useLevelGoal } from "@/components/duel/GameFrame";
 import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { RevealLegend, RevealStats } from "@/components/puzzles/attention/RevealParts";
@@ -14,7 +14,6 @@ import { useRevealViews } from "@/components/duel/revealContext";
 import { gameFx } from "@/lib/fx/kit";
 import { useGameKeys } from "@/lib/desktop";
 import { canvasRatio } from "@/lib/battery";
-import { BOARD_TRAY_PAD, FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { parseSpotTaps, SPOT_TWO_WRONG_LIMIT } from "@/lib/duel/attentionRev";
 import { spotMissLimit, spotMirrored, spotPerPicture } from "@/lib/duel/attentionLevels";
 import {
@@ -300,19 +299,16 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
   const answer = taps.map((t) => t.join(",")).join("|");
   const limitMs = data?.timeLimitMs ?? 60_000;
 
-  useLevelGoal("spotdiff", data && perPicture !== 6 ? `Find ${perPicture} differences in each` : null);
-  useGoalProgress(null);
-  const figureShown = useFrameFigure(
-    data
-      ? {
-          value: foundDiffs.length,
-          label: "found",
-          of: total,
-          unit: `Picture ${scene + 1} of ${pictures.length}`,
-          ...(finish?.kind === "loss" ? { tone: "warn" as const } : finish?.kind === "win" ? { tone: "gold" as const } : {}),
-        }
-      : null,
+  // One count leaves the full board height for the painted scenes.
+  useLevelGoal(
+    "spotdiff",
+    data ? `Spot differences · Picture ${scene + 1} of ${pictures.length}` : null,
   );
+  const goalCount = useGoalProgress({
+    done: foundDiffs.length,
+    total,
+    text: `${foundDiffs.length} / ${total} found`,
+  });
 
   useEffect(() => {
     onDraftAnswer?.(answer);
@@ -334,35 +330,26 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
     return () => clearTimeout(t);
   }, [wrong]);
 
-  // The board's size: the stage's own box less the controls and the figure's slot.
   const space = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   useLayoutEffect(() => {
     const el = space.current;
     if (!el) return;
     const region = el.closest<HTMLElement>("[data-game-stage]") ?? el;
+    const controls = region.querySelector<HTMLElement>("[data-dt-paint-controls]");
     const read = () => {
-      const r = region.getBoundingClientRect();
-      // The play space as the frame measures it: the region less one row of controls (the gallery's dock, 44 px and its
-      // gap) and the tray's padding. Never the controls' own height: their found chip shows only while the figure's slot
-      // is closed, and measuring it would keep the slot closed.
-      const w = el.getBoundingClientRect().width;
-      const h = r.height - 64 - 2 * BOARD_TRAY_PAD - 8;
-      setBox((prev) => (prev && Math.abs(prev.w - w) < 1 && Math.abs(prev.h - h) < 1 ? prev : { w, h }));
+      const w = el.clientWidth;
+      const h = region.clientHeight - (controls?.offsetHeight ?? 52) - 18;
+      setBox((prev) => (prev?.w === w && prev.h === h ? prev : { w, h }));
     };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(region);
     ro.observe(el);
+    if (controls) ro.observe(controls);
     return () => ro.disconnect();
   }, []);
-  // Full width first (Joe's gallery): the figure's slot keeps its room only where full-width panels still fit under it;
-  // otherwise the frame drops the slot and the count shows in the controls row instead.
-  const fullW = Math.max(200, (box?.w ?? 360) - 4);
-  const roomH = Math.max(260, box?.h ?? 480);
-  // (16 px more for the found rings' and panels' drawn edges, which the frame's measure counts)
-  const withSlot = roomH - FIGURE_SLOT_H - 2 * FIGURE_GAP - 16;
-  const fit = panelFit(fullW, 2 * Math.floor(fullW / 1.6) + GAP <= withSlot ? withSlot : roomH);
+  const fit = panelFit(Math.max(200, box?.w ?? 360), Math.max(260, box?.h ?? 480));
 
   // The win: each ring flashes gold in turn, then the rings fade and the scene wakes (a frame loop for its length only).
   useEffect(() => {
@@ -489,7 +476,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
         </div>
       </div>
       <div data-game-controls="actions" data-dt-paint-controls="" className="dt-paint-controls">
-        {figureShown ? null : (
+        {goalCount ? null : (
           <span className="dt-paint-chip" data-dt-found={foundDiffs.length}>
             Found {foundDiffs.length} of {total}
           </span>
@@ -503,9 +490,8 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
           aria-label={`Misses ${misses} of ${limit} allowed`}
         >
           Misses
-          {/* While the figure's slot is closed the found chip joins this row: the misses go to words, so the row
-              stays one line (a second row would keep the slot closed). */}
-          {limit <= 12 && figureShown ? (
+          {/* Use a compact count when the bonus or found chip shares this row. */}
+          {limit <= 12 && goalCount && !info.hidden ? (
             <span className="dt-paint-pips" aria-hidden="true">
               {Array.from({ length: limit }, (_, i) => (
                 <i key={i} data-on={i < misses ? "" : undefined} />
@@ -519,7 +505,7 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
         </span>
         {info.hidden ? (
           <span className="dt-paint-chip" data-dt-hidden={hiddenFound ? "found" : "open"}>
-            {hiddenFound ? "Hidden one found" : "One more is hidden"}
+            {hiddenFound ? "Bonus found" : "Hidden bonus"}
           </span>
         ) : null}
         {!lastScene ? (

@@ -3,7 +3,7 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-speedatt.css";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { memo, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { GoalLineContext } from "@/components/duel/GameFrame";
+import { GoalLineContext, useGoalProgress } from "@/components/duel/GameFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 import { registerFxPreview } from "@/components/puzzles/speedFx";
@@ -137,13 +137,14 @@ const MazeWalls = memo(function MazeWalls({ cells, cols, rows, k = 1, hedge = fa
         {/* The gallery's hedge (maze.js paintStatic): a blurred shadow down and right, the dark body, two lit layers
             towards the top left, then leaves in four greens scattered along every run. */}
         <path d={d} transform="translate(0.15 0.2)" stroke="rgba(20,30,10,0.55)" strokeWidth={0.4} strokeLinecap="round" fill="none" />
-        <path d={d} stroke="#1F5A2A" strokeWidth={0.36} strokeLinecap="round" fill="none" />
-        <path d={d} transform="translate(-0.027 -0.04)" stroke="#2E7A36" strokeWidth={0.28} strokeLinecap="round" fill="none" />
-        <path d={d} transform="translate(-0.054 -0.075)" stroke="#4FA048" strokeWidth={0.14} strokeLinecap="round" fill="none" />
-        <path d={d} stroke="#5DB353" strokeWidth={0.09} strokeLinecap="round" strokeDasharray="0.01 0.29" fill="none" transform="translate(-0.06 -0.05)" />
-        <path d={d} stroke="#18471F" strokeWidth={0.08} strokeLinecap="round" strokeDasharray="0.01 0.23" fill="none" transform="translate(0.07 0.06)" />
-        <path d={d} stroke="#7CC765" strokeWidth={0.07} strokeLinecap="round" strokeDasharray="0.01 0.37" fill="none" transform="translate(-0.09 -0.1)" />
-        <path d={d} stroke="#2A6B30" strokeWidth={0.08} strokeLinecap="round" strokeDasharray="0.01 0.19" fill="none" transform="translate(0.03 -0.08)" />
+        <path d={d} stroke="#123E21" strokeWidth={0.39} strokeLinecap="round" fill="none" />
+        <path d={d} transform="translate(-0.027 -0.04)" stroke="#28753A" strokeWidth={0.31} strokeLinecap="round" fill="none" />
+        <path d={d} transform="translate(-0.054 -0.075)" stroke="#509A43" strokeWidth={0.18} strokeLinecap="round" fill="none" />
+        {/* Broken highlights and shadow pockets follow the wall runs. */}
+        <path d={d} stroke="#174B26" strokeWidth={0.12} strokeLinecap="round" strokeDasharray=".08 .13 .04 .25 .03 .11" fill="none" transform="translate(.075 .068)" />
+        <path d={d} stroke="#84C954" strokeWidth={0.12} strokeLinecap="round" strokeDasharray=".06 .25 .03 .16 .12 .28" fill="none" transform="translate(-.093 -.108)" />
+        <path d={d} stroke="#236031" strokeWidth={0.105} strokeLinecap="round" strokeDasharray=".04 .33 .12 .24 .03 .12" fill="none" transform="translate(.02 -.065)" />
+        <path d={d} stroke="#C0DD74" strokeWidth={0.072} strokeLinecap="round" strokeDasharray=".015 .39 .06 .17 .02 .29" fill="none" transform="translate(-.12 -.125)" />
       </g>
     );
   return (
@@ -297,10 +298,10 @@ export function MazeBoard({
             data-maze-trail=""
             opacity={!reveal && hedge && ghost && ghost.length > 1 ? 0.45 : undefined}
           >
-            {hedge ? <polyline points={path.map(centre).join(" ")} fill="none" stroke={GOLD} strokeWidth={0.62} strokeLinecap="round" strokeLinejoin="round" opacity={0.28} className="maze-trail-glow" /> : null}
-            <polyline points={path.map(centre).join(" ")} fill="none" stroke="var(--maze-trail-edge, #7A5410)" strokeWidth={0.34} strokeLinecap="round" strokeLinejoin="round" />
+            {hedge ? <polyline points={path.map(centre).join(" ")} fill="none" stroke="#FFDC42" strokeWidth={0.72} strokeLinecap="round" strokeLinejoin="round" opacity={0.82} className="maze-trail-glow" /> : null}
+            <polyline points={path.map(centre).join(" ")} fill="none" stroke={hedge ? "#ED9414" : "var(--maze-trail-edge, #7A5410)"} strokeWidth={0.34} strokeLinecap="round" strokeLinejoin="round" />
             <polyline points={path.map(centre).join(" ")} fill="none" stroke={GOLD} strokeWidth={0.26} strokeLinecap="round" strokeLinejoin="round" />
-            <polyline points={path.map(centre).join(" ")} fill="none" stroke="var(--maze-trail-core, #FFF0C2)" strokeWidth={0.07} strokeLinecap="round" strokeLinejoin="round" transform="translate(-0.025 -0.035)" opacity={0.85} />
+            <polyline points={path.map(centre).join(" ")} fill="none" stroke={hedge ? "#FFFFDF" : "var(--maze-trail-core, #FFF0C2)"} strokeWidth={hedge ? 0.145 : 0.07} strokeLinecap="round" strokeLinejoin="round" transform="translate(-0.025 -0.035)" opacity={0.85} />
           </g>
         )}
         {hedge && ghost && ghost.length > 1 && (
@@ -472,32 +473,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
   // into it with taller cells, measured before the first paint so nothing moves (display only).
   const framed = useContext(GoalLineContext) !== null;
   const [k, setK] = useState(1);
-  // mazeRev 7 (Joe, 15 Dec 2026): moves and par show as the frame's big figure on every phone, 375×667 included. Where
-  // the maze would fill the arena and leave the figure's slot no room, the arena gives up the slot's height (the cells
-  // a little less tall first, the board narrower only past that). capRef keeps the uncapped height stable.
+  // Measure the available space independently of the previous board size so
+  // switching between tall and short screens never keeps the old height cap.
   const [cap, setCap] = useState<number | null>(null);
-  const capRef = useRef<number | null>(null);
-
   useBeforePaint(() => {
     const arena = arenaRef.current;
     if (!framed || !arena) return;
+    const region = arena.closest<HTMLElement>("[data-game-stage]");
+    const pad = region?.querySelector<HTMLElement>("[data-maze-pad]");
     const read = () => {
       const w = arena.clientWidth;
-      const measured = arena.clientHeight;
-      if (w < 1 || measured < 1) return;
-      // The slot's height and its gaps, and the tray's drawn edge, which the frame's measure counts.
-      const need = FIGURE_SLOT_H + 2 * FIGURE_GAP + 12;
-      const h = capRef.current !== null ? capRef.current + need : measured;
-      // Only where the arena, not the maze's own shape (k at most 1.32), limits the board's height.
-      const next = gated && h / w < 1.31 ? Math.round(h - need) : null;
-      capRef.current = next;
-      setCap((prev) => (prev === next ? prev : next));
-      const room = next ?? measured;
-      setK(Math.round(Math.min(1.32, Math.max(1, room / w)) * 1000) / 1000);
+      if (w < 1 || arena.clientHeight < 1) return;
+      const room = gated && region && pad
+        ? region.clientHeight - pad.offsetHeight - FIGURE_SLOT_H - 2 * FIGURE_GAP - 38
+        : arena.clientHeight;
+      if (room < 1) return;
+      setCap(gated ? room : null);
+      setK(Math.round(Math.min(gated ? 1.48 : 1.32, Math.max(1, room / w)) * 1000) / 1000);
     };
     read();
     const observer = new ResizeObserver(read);
     observer.observe(arena);
+    if (region) observer.observe(region);
+    if (pad) observer.observe(pad);
     return () => observer.disconnect();
   }, [framed, gated]);
   const trace = useRef<(route: number[]) => void>(() => undefined);
@@ -672,6 +670,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const finishTone = finish;
   const figureShown = useFrameFigure(gated && par !== null ? { value: walked, label: "moves", of: par, unit: "par", ...(finishTone === "win" ? { tone: "gold" as const } : walked > par || finishTone === "loss" ? { tone: "warn" as const } : {}) } : null);
+  // Keep the fallback outside the arena. A row above the maze would itself
+  // consume the space the frame needs to show the large moves figure.
+  const goalCount = useGoalProgress(
+    gated && !figureShown && par !== null
+      ? { done: Math.min(walked, par), total: par, text: `${walked} moves / ${par} par` }
+      : null,
+  );
   const [lossRoute, setLossRoute] = useState<number[] | null>(null);
   useBoardFinish(
     gated
@@ -725,7 +730,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
   return (
     <div data-stage-column="1" data-polish="maze" data-maze-gated={gated ? "" : undefined} data-maze-finish={finish ?? undefined} className="flex min-h-0 flex-1 flex-col gap-1">
-      {gated && figureShown ? null : <HudPills
+      {gated && (figureShown || goalCount) ? null : <HudPills
         testId="maze"
         items={
           par !== null

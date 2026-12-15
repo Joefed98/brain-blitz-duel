@@ -191,9 +191,9 @@ export function ClueIcon({ clue, ctx }: { clue: BombClue; ctx: Ctx }) {
 }
 
 /** One clue card: the icon, its rule's words as its name, a tick once its actions are made, a step badge on playback. */
-export function ClueCard({ clue, text, ctx, done, step }: { clue: BombClue; text: string; ctx: Ctx; done?: boolean; step?: number | null }) {
+export function ClueCard({ clue, text, ctx, done, step, span }: { span?: number | undefined; clue: BombClue; text: string; ctx: Ctx; done?: boolean; step?: number | null }) {
   return (
-    <div className="bomb-icon-card" role="img" aria-label={text} title={text} data-bomb-card={clue.kind} data-done={done ? "" : undefined} data-step={step ?? undefined}>
+    <div className="bomb-icon-card" style={span ? { gridColumn: `span ${span}` } : undefined} role="img" aria-label={text} title={text} data-bomb-card={clue.kind} data-done={done ? "" : undefined} data-step={step ?? undefined}>
       <svg viewBox="0 4 96 52" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
         <ClueIcon clue={clue} ctx={ctx} />
       </svg>
@@ -203,14 +203,32 @@ export function ClueCard({ clue, text, ctx, done, step }: { clue: BombClue; text
 
 /** The cards in a grid sized by the space: two columns on a narrow phone, three or four wider. */
 export function ClueCards({ cards, ctx, actions, steps, cols, cardH }: { cards: { clue: BombClue; text: string }[]; ctx: Ctx; actions: readonly BombAction[]; steps?: Map<number, number>; cols: number; cardH?: number }) {
+  // Keep the calculated row count and give each row the full width.
+  // Seven clues in three rows read as 3 / 2 / 2, without a lone last card.
+  const rows = Math.max(1, Math.ceil(cards.length / cols));
+  const short = Math.max(1, Math.floor(cards.length / rows));
+  const long = short + 1;
+  const leading = (cards.length % rows) * long;
+  const tracks = cardH ? short * long : cols;
   return (
     <div
       className="bomb-icon-cards"
       data-bomb-icon-cards=""
-      style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, ...(cardH ? { ["--bomb-card-h" as string]: `${cardH}px` } : {}) }}
+      style={{
+        gridTemplateColumns: `repeat(${tracks}, minmax(0, 1fr))`,
+        ...(cardH ? { ["--bomb-card-h" as string]: `${cardH}px` } : {}),
+      }}
     >
       {cards.map(({ clue, text }, i) => (
-        <ClueCard key={i} clue={clue} text={text} ctx={ctx} done={!steps && bombClueDone(clue, ctx.wires, actions)} step={steps?.get(i) ?? null} />
+        <ClueCard
+          key={i}
+          clue={clue}
+          text={text}
+          ctx={ctx}
+          span={cardH ? (i < leading ? short : long) : undefined}
+          done={!steps && bombClueDone(clue, ctx.wires, actions)}
+          step={steps?.get(i) ?? null}
+        />
       ))}
     </div>
   );

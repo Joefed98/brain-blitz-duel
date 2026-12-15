@@ -536,34 +536,51 @@ function Stage({
       {finale ? <FinishStamp text={resets.current === 0 ? (perfectMomentName("bomb") ?? "Defused") : "Defused"} sub={`${actions.length} steps`} /> : null}
 
       <div data-game-controls="actions" className="flex shrink-0 items-center justify-between">
-        {inFrame ? null : (
-          <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-            steps <span className="text-primary">{actions.length}</span> / {puzzle.stepCount || BOMB_MAX_SEQUENCE}
-          </p>
+        {cards && (blown || blastAt !== null) ? (
+          <strong role="status" className="bomb-loss-reason">
+            {blown
+              ? `Wrong action at step ${actions.length}`
+              : frozenAt === null
+                ? `Time ran out · ${actions.length} of ${stepTotal} steps`
+                : actions.length < stepTotal
+                  ? `Incomplete · ${actions.length} of ${stepTotal} steps`
+                  : "Incorrect sequence"}
+          </strong>
+        ) : (
+          <>
+            {inFrame ? null : (
+              <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                steps <span className="text-primary">{actions.length}</span> /{" "}
+                {puzzle.stepCount || BOMB_MAX_SEQUENCE}
+              </p>
+            )}
+            <div className="flex flex-1 items-center justify-center">
+              <Button
+                type="button"
+                disabled={locked || !actions.length}
+                onClick={defuse}
+                data-attn-action="primary"
+                className="attn-action h-11 w-3/4 rounded-lg px-4 font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40"
+              >
+                Defuse
+              </Button>
+            </div>
+            {instant ? null : (
+              <button
+                type="button"
+                disabled={locked || !actions.length || submitted.current}
+                onClick={() => {
+                  resets.current += 1;
+                  setActions([]);
+                }}
+                data-attn-action="secondary"
+                className="attn-action h-11 rounded-xl px-4 font-display text-xs font-bold uppercase tracking-widest disabled:opacity-40"
+              >
+                Reset
+              </button>
+            )}
+          </>
         )}
-        <div className="flex flex-1 items-center justify-center">
-        <Button
-          type="button"
-          disabled={locked || !actions.length}
-          onClick={defuse}
-          data-attn-action="primary"
-          className="attn-action h-11 w-3/4 rounded-lg px-4 font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40"
-        >
-          Defuse
-        </Button>
-        </div>
-        {instant ? null : <button
-          type="button"
-          disabled={locked || !actions.length || submitted.current}
-          onClick={() => {
-            resets.current += 1;
-            setActions([]);
-          }}
-          data-attn-action="secondary"
-          className="attn-action h-11 rounded-xl px-4 font-display text-xs font-bold uppercase tracking-widest disabled:opacity-40"
-        >
-          Reset
-        </button>}
       </div>
     </div>
   );

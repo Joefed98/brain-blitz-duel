@@ -1,6 +1,6 @@
 # Attention review for draft #732
 
-Base `23349332c`. Each comparison pairs approved #719 with the running game at 390×844 and 375×667. It covers Easy, Expert, win and loss. The second column of links includes Expert intro and help, plus actual result screens. The gallery harness can hold a verdict or trigger a finish for composition. The input runs below are separate.
+Visual pass on accepted head `1a31e1de7`. Each comparison pairs approved #719 with the running game at 390×844 and 375×667. It covers Easy, Expert, win and loss. The player screens links retain the accepted head’s earlier intro, help and result evidence. The gallery harness can hold a verdict or trigger a finish for composition. The input runs below are separate.
 
 | Game | Design comparison | Player screens |
 |---|---|---|
@@ -8,6 +8,23 @@ Base `23349332c`. Each comparison pairs approved #719 with the running game at 3
 | Matchmaker | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/pairmatch.jpg) | [Instructions and awards](../screenshots/redesign-dec-2026/attention/review/pairmatch-screens.jpg) |
 | Double Take | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/spotdiff.jpg) | [Painted differences and result](../screenshots/redesign-dec-2026/attention/review/spotdiff-screens.jpg) |
 | Bomb Defusal | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/bomb.jpg) | [Clue key and result](../screenshots/redesign-dec-2026/attention/review/bomb-screens.jpg) |
+
+## Final visual pass
+
+The four design comparisons use seed 41 and the existing shared header. The build columns show fresh Chromium captures. The win and loss rows use the Normal board with the gallery finish hooks. In particular the Bomb Defusal loss previews the timeout message after two steps. No shared frame, background, scoring, timing, retirement or replay changes are part of this pass.
+
+| Live measurement | 390×844 | 375×667 |
+|---|---:|---:|
+| Matchmaker Expert, all 56 cards | 48×70 px each | 46×48 px each |
+| Last card bottom / statistics top | 768 / 794 px | 591 / 617 px |
+| Labyrinth board | 366×529 px | 351×352 px |
+| Double Take, each picture | 366×332 px | 351×243 px |
+| Bomb Defusal Expert, each wire | 338×44 px | 233×44 px |
+
+- All 32 frames passed. Checked the viewport bounds of controls, cards, statistics, pictures and boards, the space between artwork and controls, and pairwise intersections of interactive targets across the four states and two viewports. Every measured button and touch surface was at least 44 px in both dimensions.
+- Double Take uses a single progress count. Both canvases retain uniform scaling. Checked the 44 px touch squares against the cells of every other difference that can appear alongside them at both new sizes.
+- Bomb Defusal uses the horizontal timer at both Easy sizes and for seven-wire cases at 390×844. At 375×667 the seven-wire layout keeps the side timer. The horizontal version needs at least 442 px for the case alone, leaving too little room for two clue rows. Checked 400 deals across four levels at both sizes. No wire band fell below 44 px.
+- Merge Captain owns the shared frame backdrop and the retirement migration collision described below.
 
 ## Reproduce the storage regression
 
@@ -31,7 +48,7 @@ The ordinary exit paths were 176 and 212 steps. Hard and Expert now show all key
 
 Matchmaker Hard 77 completed in 62 flips with nine memory misses, gold at 12 s and best streak 21. The raw 15 and 5 are retained for challenges. The awarded bonus was zero, speed zero, total 150 on submit and replay. The reveal explains the reduction. Best streak measured 11 px on both phones, preserving #740.
 
-## Browser evidence
+## Browser evidence from the accepted gameplay pass
 
 Chromium emulated the two phone viewports. The local harness fed player answers to the server grader and reloaded the result for display. These are Normal seed 41 runs.
 
@@ -43,7 +60,7 @@ Chromium emulated the two phone viewports. The local harness fed player answers 
 | Double Take | Touch, 12 differences, no misses, hidden bonus missed | 180 |
 | Bomb Defusal | Touch and independent keyboard run, six correct wires | 200 |
 
-Expert captures used reduced motion. Checked instructions and hints while the clock was active. Keyboard input marked a mirrored Double Take difference and early Done stayed disabled. A pixel comparison found visible changes for all 36 painted differences, including the previously invisible market moon, fish and camp lantern. Each changed region's centre mapped to its intended cell. Checked 44 px targets against other possible changes on 347×232 and 362×269 panels. Expert Matchmaker tiles measured 46×47 and 48×67 px. Bomb Defusal keeps clues beside the board when space permits and wire targets measured 233×44 and 248×44 px.
+Expert captures used reduced motion. Checked instructions and hints while the clock was active. Keyboard input marked a mirrored Double Take difference and early Done stayed disabled. A pixel comparison found visible changes for all 36 painted differences, including the previously invisible market moon, fish and camp lantern. Each changed region's centre mapped to its intended cell. See the final visual pass above for updated dimensions.
 
 These runs cover browser input, local persistence and rendered reveals. Physical devices, hosted database writes and the full laptop suite were outside this pass.
 

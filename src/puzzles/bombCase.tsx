@@ -82,13 +82,15 @@ export const CASE_BAND_GAP = 4;
 const PITCH = CASE_BAND_MIN + CASE_BAND_GAP;
 
 /** The top layout's parts for this size (the gallery's look: the display, LED, switch and keys across the top). */
-function topLayout(W: number, H: number) {
-  const pad = 10;
-  const rim = 14;
+function topLayout(W: number, H: number, n: number) {
+  // Give the wire bands priority over the decorative bezel. Use the same
+  // compact rim as the side deck until the full deck fits at this pitch.
+  const compact = H - n * PITCH < 190;
+  const pad = compact ? SIDE_PAD : 10;
+  const rim = compact ? SIDE_RIM : 14;
   const inner = { x: pad + rim, y: pad + rim + 6, w: W - 2 * (pad + rim), h: H - 2 * (pad + rim) - 10 };
-  const compact = H < 330;
-  const topH = compact ? 60 : Math.max(72, Math.min(96, inner.h * 0.24));
-  const wm = compact ? 9 : 18;
+  const topH = compact ? 64 : Math.max(72, Math.min(96, inner.h * 0.24));
+  const wm = compact ? 6 : 18;
   return { pad, rim, inner, topH, wm, compact };
 }
 
@@ -102,14 +104,14 @@ const SIDE_RIM = 6;
 /** The least case height whose top layout still gives every wire a full band. */
 export function caseTopMinHeight(n: number): number {
   for (let H = 300; H < 2000; H += 2) {
-    const t = topLayout(360, H);
+    const t = topLayout(360, H, n);
     if (t.inner.h - t.topH - 2 * t.wm >= n * PITCH) return H;
   }
   return 2000;
 }
 
 export function caseGeometry(W: number, H: number, n: number): Geo {
-  const t = topLayout(W, H);
+  const t = topLayout(W, H, n);
   const side = t.inner.h - t.topH - 2 * t.wm < n * PITCH;
   const kz = 22;
   if (!side) {
