@@ -1845,6 +1845,15 @@ body.game-lock {
   min-height: 0;
   background: var(--screen-edge);
 }
+[data-arena-slot][data-arena-fill]::after,
+.game-column [data-arena-slot][data-arena-fill] > [data-game-arena],
+[data-arena-slot][data-arena-fill] > [data-game-arena] {
+  width: 100%;
+}
+.game-column [data-arena-slot][data-arena-fill] > [data-game-arena],
+[data-arena-slot][data-arena-fill] > [data-game-arena] {
+  height: 100%;
+}
 /* A centred slot (Tilt, 15 Oct 2026): the spare height splits evenly above and below the world. */
 [data-arena-slot][data-arena-centred]::before {
   content: "";

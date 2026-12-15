@@ -37,7 +37,7 @@ import {
   CROSS_SWIPE_PX,
   type CrossState,
   crossWorldHFor,
-  CROSS_REV_LIGHT,
+  CROSS_REV_RETRO,
   CROSS_WORLD_W,
 } from "@/lib/arcade/cross";
 import { decodeCrossRun, encodeCrossRun, replayCrossRun } from "@/lib/duel/cross";
@@ -56,12 +56,12 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 function IntroExample() {
   return (
     <ArtStill
-      game={crossArtGameFor(CROSS_REV_LIGHT)}
+      game={crossArtGameFor(CROSS_REV_RETRO)}
       worldW={CROSS_WORLD_W}
-      worldH={crossWorldHFor(CROSS_REV_LIGHT)}
+      worldH={crossWorldHFor(CROSS_REV_RETRO)}
       ticks={60}
       input={null}
-      caption="Hop up through the gaps and keep moving. Mind the bikes, buses and cones."
+      caption="Dodge the ships, ride cargo and land in a lit bay."
     />
   );
 }
@@ -203,7 +203,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       if (crossGame.isOver(state.current) && !submitted.current) {
         if (deadAt.current === null) {
           deadAt.current = time;
-          endHold = retroFinishHoldMs("cross");
+          endHold = retroFinishHoldMs("cross") + (data?.crossRev === CROSS_REV_RETRO ? 1050 : 0);
           draftRef.current?.(encode());
           if (state.current.dead) playWrong();
         } else if (time - deadAt.current >= Math.max(ARCADE_CRASH_FREEZE_MS, endHold)) {
@@ -242,7 +242,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={crossArenaScene}>
+    <ArcadeArenaSlot portraitFill={data.crossRev === CROSS_REV_RETRO} width={CROSS_WORLD_W} height={crossWorldHFor(data.crossRev)} scene={crossArenaScene}>
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
@@ -317,7 +317,7 @@ export const crossPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (CROSS_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_LIGHT }) satisfies CrossPuzzleData,
+  generate: () => ({ type: "cross", seed: 1, crossRev: CROSS_REV_RETRO }) satisfies CrossPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

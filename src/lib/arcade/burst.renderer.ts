@@ -1,3 +1,5 @@
+import { drawReactor } from "./burstRetro.renderer";
+import { BURST_REV_RETRO } from "./burst";
 import { successFrame, SUCCESS_ACCENTS, SUCCESS_PARTICLES, SUCCESS_TICKS } from "./success.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -118,6 +120,7 @@ export const SHIP_ROWS = [
 const lifeMemo = new WeakMap<CanvasRenderingContext2D, { tick: number; lives: number }>();
 
 function draw(ctx: CanvasRenderingContext2D, state: BurstState, size: CanvasSize): void {
+  if (state.retro) return drawReactor(ctx,state,size);
   const m = lifeMemo.get(ctx);
   const lost = !!m && state.tick >= m.tick && state.lives < m.lives;
   lifeMemo.set(ctx, { tick: state.tick, lives: state.lives });
@@ -502,6 +505,7 @@ const burstArtGameV13: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...bu
 const burstArtGameV14: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...burstGameFor(BURST_REV_SMALL), draw };
 export function burstArtGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
   // burstRev 15 (Overcharge, stage 12 O1): burstRev 14 drawn as it is, the window's edge from the shared feel layer.
+  if (rev === BURST_REV_RETRO) return { ...burstGameFor(rev, level), draw: draw };
   if (rev === BURST_REV_OVERCHARGE) return { ...burstGameFor(BURST_REV_OVERCHARGE, level), draw };
   if (rev === BURST_REV_SMALL) return level && level !== "normal" ? { ...burstGameFor(BURST_REV_SMALL, level), draw } : burstArtGameV14;
   // Stage 3 of the Retro overhaul: a level's burstRev 13 (its own init), drawn as Normal's.

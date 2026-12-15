@@ -172,8 +172,12 @@ export const DEAL_PINS = {
   blockfallPreOvercharge: { texts: false },
   /** hover.server.ts: Hover hoverRev 12, before hoverRev 13's Overcharge (stage 12 O1). */
   hoverPreOvercharge: { texts: false },
+  /** Restore the burstRev 15 deal and seed selection before the gallery redesign. */
+  burstPreRedesign: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
+  /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */
+  wavPreRedesign: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
@@ -182,6 +186,8 @@ export const DEAL_PINS = {
   rallyPreOvercharge: { texts: false },
   /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
   beatPreOvercharge: { texts: false },
+  /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */
+  crossPreRedesign: { texts: false },
   /** arcade.server.ts: Spacewalk crossRev 13 (Normal) and 14 (levels), before crossRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
   crossPreOvercharge: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 5 at every level, before ricoRev 6's Overcharge (stage 12 O3, 4 Dec 2026). */

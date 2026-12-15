@@ -1110,6 +1110,7 @@ const crossSummary: SummaryBuilder = (result) => {
     summary: crossLine({ crossings, livesLost: lost }),
     detail: [
       `${lanes} lane${lanes === 1 ? "" : "s"} crossed in total`,
+      ...(result.extra?.["fast"] !== undefined ? [`Fast docks ${result.extra["fast"]}`] : []),
       // crossRev 9 (x200): coins and the streak.
       // crossRev 11: no coins; the no-stop streak's points.
       ...(result.extra?.["noStop"] !== undefined ? [`no-stop streak ${Number(result.extra?.["streakPts"] ?? 0)}${Number(result.extra?.["closeCalls"] ?? 0) ? `, ${Number(result.extra?.["closeCalls"])} close calls` : ""}`] : []),

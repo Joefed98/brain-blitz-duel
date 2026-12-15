@@ -263,6 +263,7 @@ export interface WavDiver {
 
 /** wavRev 2: the final boss. x is its left edge in whole px. */
 export interface WavBoss {
+  flagship?:number;
   x: number;
   dir: number;
   hp: number;
@@ -275,6 +276,7 @@ export interface WavBoss {
 }
 
 export interface WavState extends BandFields {
+  retro?: number;
   /** wavRev 17 (Overcharge, stage 12 O1): the run's seeded window and the core units it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
@@ -499,12 +501,12 @@ export function wavShapeBox(state: WavState, index: number): { x: number; y: num
   if (form) return { x: state.fx + form[index]![0], y: state.fy + form[index]![1] };
   const row = Math.trunc(index / WAV_COLS);
   const col = index % WAV_COLS;
-  return { x: state.fx + col * wavPitchX(state), y: state.fy + row * PITCH_Y };
+  return { x: state.fx + col * wavPitchX(state), y: state.fy + row * (state.retro ? 56 : PITCH_Y) };
 }
 
 /** The grid's column pitch (px) in a state: 44, or wavRev 16's wider WAV_V16_PITCH_X. */
-export function wavPitchX(state: { wide?: number }): number {
-  return state.wide ? WAV_V16_PITCH_X : PITCH_X;
+export function wavPitchX(state: { wide?: number; retro?:number }): number {
+  return state.retro ? 62 : state.wide ? WAV_V16_PITCH_X : PITCH_X;
 }
 
 function step(state: WavState, input: ArcadeInputEvent | null): WavState {
@@ -916,7 +918,7 @@ function step(state: WavState, input: ArcadeInputEvent | null): WavState {
         s.fx = Math.trunc((WAV_WORLD_W - size.w) / 2);
         // Shapes are wider than the grid (they reach the walls, and drop, sooner), so they settle higher:
         // at the top on wave 2, WAV_FORM_STEP_Y lower each wave after (measured to keep the score bands).
-        s.fyTarget = START_Y + (s.wave - 2) * WAV_FORM_STEP_Y;
+        s.fyTarget = s.retro ? 128 : START_Y + (s.wave - 2) * WAV_FORM_STEP_Y;
       } else {
         const armour = placeArmour(s.rng, s.shapes, s.wave);
         s.rng = armour.rng;
@@ -1116,6 +1118,7 @@ export function wavCheckpoint(state: WavState): WavCheckpoint {
     if (state.wide) extra.push(state.wide);
     // wavRev 17 (Overcharge, stage 12 O1): its window and extra, last.
     if (state.oc) extra.push(state.oc.from, state.ocExtra ?? 0);
+    if(state.retro) extra.push(state.retro);
     for (const value of extra) {
       checksum ^= value | 0;
       checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -1342,6 +1345,10 @@ const wavefrontGameV2: ArcadeGame<WavState, ArcadeInputEvent | null> = {
 
 /** The game for a stored wavRev (absent = the original 60 s rules). */
 export function wavefrontGameFor(rev?: number | null, level?: Level | null): ArcadeGame<WavState, ArcadeInputEvent | null> {
+  if (rev === WAV_REV_RETRO) {
+    const base = wavefrontOverchargeFor(level);
+    return { ...base, init: (seed) => ({ ...base.init(seed), retro: 1, fx: 26, fy:128, fyTarget:128 }) };
+  }
   if (rev === WAV_REV_OVERCHARGE) return wavefrontOverchargeFor(level);
   if (rev === WAV_REV_WIDE) return wavefrontWideFor(level);
   if (rev === WAV_REV_BIG) return wavefrontBigFor(level);
@@ -1454,6 +1461,7 @@ export function wavFormSize(wave: number): { w: number; h: number } {
 export function wavForm(state: { shaped?: number; tunec?: number; wave: number }): readonly (readonly [number, number])[] | null {
   if (!state.shaped || state.wave < 2 || state.wave > wavWaves(state)) return null;
   // wavRev 16: the wider shapes (and their escorts).
+  if ((state as WavState).retro) return WAV_FLEET[state.wave] ?? null;
   if ((state as { wide?: number }).wide) return WAV_FORMS_XW[state.wave] ?? null;
   return ((state as { x10?: number }).x10 ? WAV_FORMS_X : WAV_FORMS)[state.wave] ?? null;
 }
@@ -1531,7 +1539,7 @@ export const wavefrontTallGame: ArcadeGame<WavState, ArcadeInputEvent | null> = 
 
 /** The world height (px) a stored round's wavRev plays in. */
 export function wavefrontWorldHFor(rev?: number | null): number {
-  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_OVERCHARGE) return WAV_X_H;
+  if (rev === WAV_REV_EXPAND || rev === WAV_REV_PHONE || rev === WAV_REV_STD || rev === WAV_REV_KEEP || rev === WAV_REV_CHARGE || rev === WAV_REV_BIG || rev === WAV_REV_WIDE || rev === WAV_REV_RETRO || rev === WAV_REV_OVERCHARGE) return WAV_X_H;
   return rev === WAV_REV_TALL || rev === WAV_REV_TARGET || rev === WAV_REV_STRICT ? WAV_TALL_H : WAV_WORLD_H;
 }
 
@@ -1711,8 +1719,8 @@ export function wavPrecision(d: number): number {
 export const WAV_X_BOSS_BY = 78 * TICKS_PER_SECOND;
 
 /** wavRev 10: a boss's width (the gunship is narrower). */
-export function wavBossW(boss: { mid?: number }): number {
-  return boss.mid ? WAV_X_MID_W : WAV_BOSS_W;
+export function wavBossW(boss: { mid?: number; flagship?:number }): number {
+  return boss.flagship ? 334 : boss.mid ? WAV_X_MID_W : WAV_BOSS_W;
 }
 /** wavRev 10: whether a boss's core is open on this tick (half of every period from its arrival). */
 export function wavCoreOpen(_boss: unknown, tick: number): boolean {
@@ -1720,7 +1728,8 @@ export function wavCoreOpen(_boss: unknown, tick: number): boolean {
   return tick % WAV_X_CORE_PERIOD < WAV_X_CORE_PERIOD / 2;
 }
 /** wavRev 10: a cannon's gun x (from the boss's left edge) for side 0 (left) or 1 (right). */
-export function wavCannonX(boss: { mid?: number }, side: number): number {
+export function wavCannonX(boss: { mid?: number; flagship?:number }, side: number): number {
+  if(boss.flagship) return side===0?47:287;
   return side === 0 ? 8 : wavBossW(boss) - 8;
 }
 
@@ -1821,7 +1830,9 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
   const boltSpeed = wavBoltSpeedFp(s);
   const n = s.shapes.length;
   if (input && input.k === ARCADE_INPUT_DRAG) s.aimX = clampInt(input.a, 0, WAV_WORLD_W);
-  s.shipX = clampInt(s.aimX, SHIP_MIN_X, SHIP_MAX_X);
+  const shipW = s.retro ? 52 : WAV_SHIP_W;
+  const shipH = s.retro ? 40 : WAV_SHIP_H;
+  s.shipX = clampInt(s.aimX, s.retro ? 27 : SHIP_MIN_X, s.retro ? 363 : SHIP_MAX_X);
   if (s.invuln > 0) s.invuln -= 1;
   if ((s.shield ?? 0) > 0) s.shield = (s.shield ?? 0) - 1;
   // wavRev 14: the charged shot. A touch starts the hold (c = 1), lifting ends it (c = 2); held WAV_V14_CHARGE_TICKS or
@@ -1858,8 +1869,8 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     });
     if (hi >= lo) {
       const nextX = s.fx + s.dir * STEP_PX;
-      if (nextX + lo < EDGE || nextX + hi + WAV_CELL > WAV_WORLD_W - EDGE) {
-        s.fy += wavDropPx(s);
+      if (nextX + lo < (s.retro ? 16 : EDGE) || nextX + hi + WAV_CELL > WAV_WORLD_W - (s.retro ? 16 : EDGE)) {
+        s.fy += s.retro ? 8 : wavDropPx(s);
         s.dir = -s.dir;
       } else s.fx = nextX;
     }
@@ -1933,7 +1944,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
         }
       }
       const c = wavDiverCentre(d);
-      if (Math.abs(c.x - s.shipX) < (WAV_SHIP_W + WAV_CELL) / 2 && Math.abs(c.y - shipY) < (WAV_SHIP_H + WAV_CELL) / 2) {
+      if (Math.abs(c.x - s.shipX) < (shipW + (s.retro ? 44 : WAV_CELL)) / 2 && Math.abs(c.y - shipY) < (shipH + (s.retro ? 44 : WAV_CELL)) / 2) {
         shipHit(s);
         s.shapes[d.cell] = 0;
         // wavRev 11: a carrier that rams the ship takes its power-up with it.
@@ -1958,7 +1969,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
       boss.fireIn = boss.mid ? WAV_BOSS_FIRE_EVERY + 20 : WAV_BOSS_FIRE_EVERY;
       const pattern = rngBelow(s.rng, 3);
       s.rng = pattern.state;
-      const muzzle = (WAV_BOSS_Y + WAV_BOSS_H) * FP;
+      const muzzle = (WAV_BOSS_Y + (boss.flagship ? 114 : WAV_BOSS_H)) * FP;
       const guns = boss.guns ?? [0, 0];
       const sides = [0, 1].filter((k) => guns[k]! > 0).map((k) => wavCannonX(boss, k));
       const centre = w / 2;
@@ -1991,7 +2002,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
 
   // Bolts up, and what they hit (the formation's boxes are fixed for the rest of the tick).
   const boxes = s.shapes.map((_, i) => wavShapeBox(s, i));
-  const pad = s.big ? WAV_V15_HIT_PAD : 0;
+  const pad = s.retro ? 8 : s.big ? WAV_V15_HIT_PAD : 0;
   const kept: WavBolt[] = [];
   for (const bolt of s.bolts) {
     bolt.y -= boltSpeed;
@@ -2059,7 +2070,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     if (!hit && s.boss && !entering && s.boss.hp > 0) {
       const boss = s.boss;
       const w = wavBossW(boss);
-      if (bolt.x + 2 * FP > boss.x * FP && bolt.x - 2 * FP < (boss.x + w) * FP && bolt.y < (WAV_BOSS_Y + WAV_BOSS_H) * FP && bolt.y + WAV_BOLT_H * FP > WAV_BOSS_Y * FP) {
+      if (bolt.x + 2 * FP > boss.x * FP && bolt.x - 2 * FP < (boss.x + w) * FP && bolt.y < (WAV_BOSS_Y + (boss.flagship ? 114 : WAV_BOSS_H)) * FP && bolt.y + WAV_BOLT_H * FP > WAV_BOSS_Y * FP) {
         hit = true;
         // A hull hit keeps the streak but does not grow it; a cannon or the open core grows it.
         bolt.h = 1;
@@ -2074,7 +2085,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
           guns[side] = Math.max(0, guns[side]! - (bolt.hv ? WAV_V14_HEAVY_BOSS : 1));
           if (guns[side]! <= 0) {
             s.cannonsDown = (s.cannonsDown ?? 0) + 1;
-            s.bursts.push({ x: boss.x + wavCannonX(boss, side), y: WAV_BOSS_Y + WAV_BOSS_H - 8, t: tick, c: 3 });
+            s.bursts.push({ x: boss.x + wavCannonX(boss, side), y: WAV_BOSS_Y + (boss.flagship ? 114 : WAV_BOSS_H) - 8, t: tick, c: 3 });
           }
           boss.guns = guns;
         } else if (Math.abs(bx - w / 2) <= WAV_X_CORE_W / 2 && wavCoreOpen(boss, tick)) {
@@ -2090,7 +2101,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
         s.bossDmg = (s.bossDmg ?? 0) + taken;
         s.bossHits = (s.bossHits ?? 0) + 1;
         if (boss.hp <= 0) {
-          s.bursts.push({ x: boss.x + w / 2, y: WAV_BOSS_Y + WAV_BOSS_H / 2, t: tick, c: 4 });
+          s.bursts.push({ x: boss.x + w / 2, y: WAV_BOSS_Y + (boss.flagship ? 114 : WAV_BOSS_H) / 2, t: tick, c: 4 });
           if (boss.mid) s.midKilled = 1;
           else s.bossKilled = 1;
         }
@@ -2099,7 +2110,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     if (!hit && s.saucerDir !== 0) {
       const dx = Math.abs(bolt.x - s.saucerX);
       const dy = Math.abs(bolt.y + 6 * FP - SAUCER_Y * FP);
-      if (dx <= (WAV_SAUCER_R + 2) * FP && dy <= (WAV_SAUCER_R + 6) * FP) {
+      if (dx <= ((s.retro ? 17 : WAV_SAUCER_R) + 2) * FP && dy <= (WAV_SAUCER_R + 6) * FP) {
         hit = true;
         s.saucers += 1;
         streakHit(s);
@@ -2119,7 +2130,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     if (s.drop.wait > 0) s.drop.wait -= 1;
     else {
       s.drop.y += DROP_SPEED_FP;
-      const caught = Math.abs(s.drop.x - s.shipX * FP) < (WAV_SHIP_W / 2 + WAV_DROP_R) * FP && Math.abs(s.drop.y - shipY * FP) < (WAV_SHIP_H / 2 + WAV_DROP_R) * FP;
+      const caught = Math.abs(s.drop.x - s.shipX * FP) < (shipW / 2 + WAV_DROP_R) * FP && Math.abs(s.drop.y - shipY * FP) < (shipH / 2 + WAV_DROP_R) * FP;
       if (caught) {
         const k = s.drop.k ?? WAV_DROP_PIERCE;
         if (k === WAV_DROP_SPREAD) s.spread = WAV_X_SPREAD_VOLLEYS;
@@ -2135,7 +2146,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     const falling: WavPickup[] = [];
     for (const p of s.pickups!) {
       p.y += DROP_SPEED_FP;
-      if (Math.abs(p.x - s.shipX * FP) < (WAV_SHIP_W / 2 + WAV_DROP_R) * FP && Math.abs(p.y - shipY * FP) < (WAV_SHIP_H / 2 + WAV_DROP_R) * FP) {
+      if (Math.abs(p.x - s.shipX * FP) < (shipW / 2 + WAV_DROP_R) * FP && Math.abs(p.y - shipY * FP) < (shipH / 2 + WAV_DROP_R) * FP) {
         if (p.k === WAV_DROP_SPREAD) s.spread = WAV_X_SPREAD_VOLLEYS;
         else if (p.k === WAV_DROP_SHIELD) s.shield = WAV_X_SHIELD_TICKS;
         else s.pierce = WAV_PIERCE_SHOTS;
@@ -2184,7 +2195,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
   for (const red of s.reds) {
     red.y += s.redSpeed;
     if (red.y > worldH * FP) continue;
-    const overlaps = Math.abs(red.x - s.shipX * FP) < (WAV_SHIP_W / 2 + 2) * FP && red.y + WAV_BOLT_H * FP >= (shipY - WAV_SHIP_H / 2) * FP && red.y <= (shipY + WAV_SHIP_H / 2) * FP;
+    const overlaps = Math.abs(red.x - s.shipX * FP) < (shipW / 2 + 2) * FP && red.y + WAV_BOLT_H * FP >= (shipY - shipH / 2) * FP && red.y <= (shipY + shipH / 2) * FP;
     if (overlaps) {
       shipHit(s);
       continue;
@@ -2222,6 +2233,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     } else if (s.wave > wavWaves(s)) {
       s.shapes = s.shapes.map(() => 0);
       s.boss = bossX(false, s.lv ? Math.trunc((WAV_X_BOSS_HP * s.lv.bossPct) / 100) : WAV_X_BOSS_HP, tick);
+      if(s.retro && s.boss && !s.boss.mid){s.boss.flagship=1;s.boss.x=28;}
       s.bossAt = tick;
     } else {
       // The wave's ships from its own seeded stream (the same for every player, whenever it arrives).
@@ -2230,9 +2242,9 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
       for (let i = 0; i < cells; i++) s.shapes[i] = WAV_ARMOUR_CODE;
       s.armour = { col: 0, row: 0, w: cells / 2, h: 2, hp, maxHp: hp };
       if (s.r11) s.carry = wavCarriers(s.seed ?? 0, s.wave, cells);
-      const size = s.wide ? wavFormSizeXW(s.wave) : wavFormSizeX(s.wave);
+      const size = s.retro ? formExtent(WAV_FLEET[s.wave]!) : s.wide ? wavFormSizeXW(s.wave) : wavFormSizeX(s.wave);
       s.fx = Math.trunc((WAV_WORLD_W - size.w) / 2);
-      s.fyTarget = START_Y + (s.wave - 2) * WAV_FORM_STEP_Y;
+      s.fyTarget = s.retro ? 128 : START_Y + (s.wave - 2) * WAV_FORM_STEP_Y;
       s.fy = s.fyTarget - ENTRY_DIST;
       s.dir = 1;
     }
@@ -2250,6 +2262,7 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
     s.enter = WAV_BREATHER_TICKS;
     s.redIn = s.redBase;
     s.boss = bossX(false, s.lv ? Math.trunc((WAV_X_BOSS_HP * s.lv.bossPct) / 100) : WAV_X_BOSS_HP, tick);
+    if(s.retro && s.boss && !s.boss.mid){s.boss.flagship=1;s.boss.x=28;}
     s.bossAt = tick;
   }
 
@@ -2257,9 +2270,9 @@ function stepX(state: WavState, input: ArcadeInputEvent | null): WavState {
   let lowest = -1;
   const shapedForm = wavForm(s);
   s.shapes.forEach((code, i) => {
-    if (code !== 0) lowest = Math.max(lowest, shapedForm ? shapedForm[i]![1] : Math.trunc(i / WAV_COLS) * PITCH_Y);
+    if (code !== 0) lowest = Math.max(lowest, shapedForm ? shapedForm[i]![1] : Math.trunc(i / WAV_COLS) * (s.retro ? 56 : PITCH_Y));
   });
-  const reached = lowest >= 0 && s.fy + lowest + WAV_CELL >= shipY - WAV_SHIP_H / 2;
+  const reached = lowest >= 0 && s.fy + lowest + WAV_CELL + (s.retro ? 8 : 0) >= shipY - shipH / 2;
   if (s.lives <= 0 || reached) {
     s.lives = Math.max(0, s.lives);
     s.ended = 2;
@@ -2514,15 +2527,19 @@ export function wavStdScore(s: WavState): StdBreakdown {
   const killed = (s.bossKilled ?? 0) > 0;
   const fight = s.tick - (s.bossAt ?? 0);
   // wavRev 17: the units won in the Overcharge window count once more (ocExtra), under the same full line.
-  const core = stdLine(WAV_STD_CORE_MAX, wavStdUnits(s) + ocExtraOf(s), WAV_STD_CORE_FULL);
+  // Reserve the final core units for damaging the mothership, even with Overcharge.
+  const hull = Math.trunc(WAV_X_BOSS_HP * (s.lv?.bossPct ?? 100) / 100);
+  const damage = Math.max(0,(s.bossDmg ?? 0)-WAV_X_MID_HP);
+  const core = s.retro ? stdLine(130, Math.min(WAV_STD_CORE_FULL,wavStdUnits(s)+ocExtraOf(s)) + damage, WAV_STD_CORE_FULL+hull)
+    : stdLine(WAV_STD_CORE_MAX, wavStdUnits(s) + ocExtraOf(s), WAV_STD_CORE_FULL);
   const lost = Math.max(0, wavLivesOf(s) - Math.max(0, s.lives));
   return {
     core,
     features: {
-      boss: killed ? 10 : 0,
+      boss: killed ? (s.retro ? 20 : 10) : 0,
       speed: killed ? stdSpeed(10, fight, s.lv ? s.lv.killS * TICKS_PER_SECOND : WAV_STD_KILL_FULL, WAV_STD_KILL_ZERO) : 0,
       // wavRev 16 (D5, 23 Nov 2026): the saucers and the weak points full at Normal's (or the level's) own lines.
-      saucers: stdLine(20, wavStdSaucers(s), s.wide ? wavWideFullLines(s).saucers : WAV_X_SAUCERS),
+      saucers: stdLine(s.retro ? 30 : 20, wavStdSaucers(s), s.wide ? wavWideFullLines(s).saucers : WAV_X_SAUCERS),
       weak: stdLine(10, wavStdWeakPoints(s), s.wide ? wavWideFullLines(s).weak : WAV_STD_WEAK_POINTS),
     },
     // wavRev 13: the life that ends the run is not charged, and lives never take more than half the core.
@@ -2535,10 +2552,10 @@ export function wavefrontStdParts(state: WavState): BandParts {
   const score = wavStdScore(state);
   const charged = stdLivesCharged(lost, state.lives <= 0);
   return stdBandParts(
-    state.oc ? WAVEFRONT_STD_OC : state.wide ? WAVEFRONT_STD_WIDE : state.keep ? WAVEFRONT_STD_KEEP : WAVEFRONT_STD,
+    state.retro ? WAV_RETRO_STD : state.oc ? WAVEFRONT_STD_OC : state.wide ? WAVEFRONT_STD_WIDE : state.keep ? WAVEFRONT_STD_KEEP : WAVEFRONT_STD,
     score,
     wavStdUnits(state),
-    `${state.wavesCleared} waves · ${state.shapesDown} ships · ${state.armourHits} armour hits · gunship ${Math.min(state.bossDmg ?? 0, WAV_X_MID_HP)}/${WAV_X_MID_HP}${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`,
+    `${state.wavesCleared} waves · ${state.shapesDown} ships · ${state.armourHits} armour hits · gunship ${Math.min(state.bossDmg ?? 0, WAV_X_MID_HP)}/${WAV_X_MID_HP}${state.retro ? ` · mothership damage ${Math.max(0, (state.bossDmg ?? 0) - WAV_X_MID_HP)}` : ""}${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`,
     (state.bossKilled ?? 0) > 0,
     state.keep
       ? `${charged} ${charged === 1 ? "life" : "lives"} lost before the last${score.penalty < WAV_STD_LIFE_COST * charged ? " (at most half the ships points)" : ""}`
@@ -2817,3 +2834,38 @@ function wavefrontOverchargeFor(level?: Level | null): ArcadeGame<WavState, Arca
   }
   return game;
 }
+
+export const WAV_REV_RETRO = 18;
+export const WAV_RETRO_STD: StdSpec = {
+  ...WAVEFRONT_STD_WIDE,
+  rev: WAV_REV_RETRO,
+  parts: WAVEFRONT_STD_WIDE.parts.map((p) =>
+    p.key === "core"
+      ? { ...p, max: 130, of: WAV_STD_CORE_FULL + WAV_X_BOSS_HP }
+      : p.key === "boss"
+        ? { ...p, max: 20 }
+        : p.key === "saucers"
+          ? { ...p, max: 30 }
+          : p,
+  ),
+};
+
+// The old silhouettes fit 30 cells around an outline, often just 23 px apart.
+// Pack the same manifest in six columns, armour slots first, escorts on the last row.
+const WAV_FLEET = WAV_FORMS_XW.map((form, wave) => {
+  if (!form.length) return [];
+  const width = WAV_ARMOUR_BY_WAVE[wave - 2]![0] / 2;
+  const first = Math.trunc((6 - width) / 2);
+  const armor: [number, number][] = [],
+    ships: [number, number][] = [];
+  for (let i = 0; i < form.length; i++) {
+    const row = Math.trunc(i / 6),
+      col = i % 6;
+    const plate = row < 2 && col >= first && col < first + width;
+    (plate ? armor : ships).push([col * 62, row * 56]);
+  }
+  return [...armor, ...ships];
+});
+
+/** Normal difficulty on the current deal. Earlier stamps retain their original line. */
+export const WAV_V18_BAND_CURVE = bandCurve([0, WAV_STD_CORE_FULL + WAV_X_BOSS_HP], [0, 130]);

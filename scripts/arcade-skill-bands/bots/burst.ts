@@ -67,14 +67,14 @@ const STD_PERFECT_GAP = 4;
 
 const FP = 256;
 const WALK = 4;
-const HALF_W = 12;
+let HALF_W = 12;
 const PLAYER_H = 36;
 const GRAVITY = 32;
 const SHOT_SPEED = 9;
 /** BURST mode's short shots: from head height, 12 px a tick, three a press BURST_GAP apart. */
 const BULLET_SPEED = 12;
-const MIN_X = HALF_W;
-const MAX_X = BURST_WORLD_W - HALF_W;
+let MIN_X = HALF_W;
+let MAX_X = BURST_WORLD_W - HALF_W;
 const APEX_PCT = [75, 60, 45, 30];
 /** The floor and bounce speeds, set per run from the game's own arena (burstRev 4's taller one). */
 let BURST_FLOOR_Y = 0;
@@ -180,6 +180,9 @@ function touches(bx: number, by: number, r: number, px: number, margin: number):
 }
 
 export const bot: SkillBot = ({ game, seed, human, fixes }) => {
+  HALF_W = (game.init(seed) as BurstState).retro ? 17 : 12;
+  MIN_X = HALF_W;
+  MAX_X = BURST_WORLD_W - HALF_W;
   /** Oct 2026 competence fixes (BotCtx.fixes): BURST mode's short shots fired as short shots. */
   const fx = Boolean(fixes);
   setArena(burstFloorY(game.init(seed)), game.init(seed) as BurstState);

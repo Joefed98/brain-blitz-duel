@@ -93,6 +93,8 @@ interface Props<S, C> {
   ambient?: ArenaAmbient;
   /** Opt in when the renderer must preserve circular geometry in screen pixels. */
   renderAtCanvasSize?: boolean;
+  /** A responsive portrait world draws to its slot, retaining uniform fit on desktop. */
+  portraitFill?: boolean;
   game: ArcadeGame<S, ArcadeInputEvent | null>;
   checkpoint: (state: S) => C;
   interval: number;
@@ -602,6 +604,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       <ArcadeArenaSlot
         width={props.worldW}
         height={props.worldH}
+        portraitFill={props.portraitFill}
         centre={props.centreWorld}
         ambient={props.ambient}
         scene={props.scene ? (ctx, view) => propsRef.current.scene?.(ctx, view, state.current) : undefined}
