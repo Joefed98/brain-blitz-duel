@@ -1,6 +1,8 @@
 # Game header gallery · December 2026
 
-**[Round 2 · Recommended hybrid and compact alternative](round-2/README.md)**
+**[Round 3 · Hybrid A countdown, rollout plan and check review](round-3/README.md)**
+
+**[Round 2 · Full and compact motif timers](round-2/README.md)**
 
 ## Round 1
 
