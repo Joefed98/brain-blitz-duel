@@ -578,9 +578,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const trayRowCount = Math.ceil(board.tray.length / perRow);
     // Rows a tall pyramid stacks sit 4 px apart (across, the stones keep `gap`).
     const rowGap = tall ? 4 : gap;
-    // The room is the stage less its fixed rows (the stage pips, Undo / Skip) and what the frame needs to show its
-    // figure (FIGURE_SLOT_H and a gap each side, with a few pixels over), 8 px clear top and bottom.
-    const room = size.free > 0 ? size.free - 16 - (FIGURE_SLOT_H + 2 * FIGURE_GAP + 4) : size.height - 64 - 156 - 28;
+    // The room is the stage less its fixed rows (the stage pips, Undo / Skip), 8 px clear top and bottom, and, below 6
+    // rows, what the frame needs to show its figure (FIGURE_SLOT_H and a gap each side, a few pixels over). A tall
+    // pyramid (Hard, Expert) takes none: measured at 375 × 667 and 390 × 844, its tighter rows leave the frame the
+    // figure's room already, and its stones come out at the mockup's Expert size.
+    const figureRoom = tall ? 0 : FIGURE_SLOT_H + 2 * FIGURE_GAP + 4;
+    const room = size.free > 0 ? size.free - 16 - figureRoom : size.height - 64 - 156 - 28;
     const shelf = tall ? 10 : 18;
     // The finish shows no tray, so its stones take the whole room.
     const R = finish ? n : n + trayRowCount;
