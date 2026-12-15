@@ -20,7 +20,7 @@ import { CardLayer, CardMotion, drawTableFelt, drawRealCard } from "./realArt.re
 import { drawStamp, FxTimeline, shakeX } from "./cardsFx.renderer";
 import {
   FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
-  fcHintButtonOn, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
+  fcHintButtonOn, fcLevelRulesFor, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
 import { fcHintMove } from "./freecellSolver";
 import { cardOf, rankOf, suitOf } from "./cards";
 
@@ -52,6 +52,7 @@ interface FcLayout {
   h: number;
   top: number;
   dealt: number;
+  maxStep?: number;
   row: FcTopRow;
 }
 
@@ -60,7 +61,15 @@ export function fcLayout(state: FcState, canvasWidth = FC_WORLD_W): FcLayout {
   const w = Math.max(63, Math.min(74, 63 + (390 - canvasWidth) * 0.15));
   const row = fcTopRow(state.cells.length, Math.round(46 + Math.max(0, Math.min(9, (390 - canvasWidth) * 0.12))));
   const top = FC_CELL_Y + row.h + 8;
-  return { row, w, h: Math.round(w * 1.47), top, dealt: Math.ceil(fcCardsOf(state) / FC_COLS) };
+  const layout: FcLayout = { row, w, h: Math.round(w * 1.47), top, dealt: Math.ceil(fcCardsOf(state) / FC_COLS) };
+  if (state.lv === FC_LV_EASY) {
+    // Match Expert's pitch even on short piles. On tall stages that pitch can exceed
+    // the natural card height, so extend Easy's face and hit rectangle together.
+    const dealt = Math.ceil(4 * fcLevelRulesFor(state.rev, "expert").topRank / FC_COLS);
+    layout.maxStep = fcColStep(dealt, { ...layout, dealt });
+    layout.h = Math.max(layout.h, Math.ceil(layout.maxStep + 8));
+  }
+  return layout;
 }
 
 export function fcBigX(i: number): number {
@@ -101,8 +110,9 @@ export function fcColX(c: number, w = FC_COL_W): number {
 }
 
 /** Keep the deal's pitch until an individual column grows beyond its initial capacity. */
-export function fcColStep(n: number, layout: Pick<FcLayout, "h" | "top" | "dealt"> = { h: 93, top: FC_COL_Y, dealt: 5 }): number {
-  return (FC_COL_BOTTOM - layout.top - layout.h) / (Math.max(n, layout.dealt) - 1);
+export function fcColStep(n: number, layout: Pick<FcLayout, "h" | "top" | "dealt" | "maxStep"> = { h: 93, top: FC_COL_Y, dealt: 5 }): number {
+  const fit = (FC_COL_BOTTOM - layout.top - layout.h) / (Math.max(n, layout.dealt) - 1);
+  return Math.min(layout.maxStep ?? fit, fit);
 }
 
 function columnBox(layout: FcLayout, pile: number, index: number, count: number) {

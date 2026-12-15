@@ -24,7 +24,7 @@ export const TP_WORLD_W = 414;
 export const TP_WORLD_H = 772;
 export const TP_BG = "#0E2A57";
 
-/** Fan all four rows between the wood rail and the run line. The piles stay fixed. */
+/** Fan all four rows between the wood rail and the run line. */
 export const TP_CARD_W = 98;
 export const TP_CARD_H = 144;
 const MARGIN = 7;
@@ -35,7 +35,9 @@ const PEAK_HEIGHT = PEAK_BOTTOM - ROW_Y0;
 export const TP_PANEL_Y = TP_FLAME_Y + 30;
 export const TP_PILE_W = 115;
 export const TP_PILE_H = 170;
-export const TP_PILE_Y = TP_PANEL_Y + 30;
+const BTN_Y = TP_WORLD_H - 73;
+// Leave the rail, the discard well's 20-unit drop padding and two units of clearance.
+export const TP_PILE_Y = BTN_Y - 8 - 20 - 2 - TP_PILE_H;
 export const TP_STOCK_X = TP_WORLD_W / 2 - 20 - TP_PILE_W;
 export const TP_DISCARD_X = TP_WORLD_W / 2 + 20;
 
@@ -273,14 +275,14 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   ctx.fillText(`best ${state.bestRun}`, TP_STOCK_X + 88, TP_FLAME_Y);
   ctx.restore();
 
-  // A run that ended stuck (stock gone, nothing playable) says why, under the pair (15 Nov 2026, display only).
+  // A run that ended stuck (stock gone, nothing playable) says why above the wells.
   const stuck = tpStuckLines(state);
   if (stuck) {
     ctx.font = `800 15px ${CARD_FONT}`;
     ctx.fillStyle = "rgba(246,235,208,0.95)";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(`${stuck[0]} ${stuck[1]}`, W / 2, TP_PILE_Y + TP_PILE_H + 26);
+    ctx.fillText(`${stuck[0]} ${stuck[1]}`, W / 2, TP_PILE_Y - 49);
   }
 
   if (drag) {
@@ -353,7 +355,6 @@ export function tripeaksArtGame(view?: TpView, rev?: number | null, level?: stri
 
 /* ---- The difficulty levels: Undo (Easy) and Hint under the pair, the hint's glow (display only) ---- */
 
-const BTN_Y = TP_PILE_Y + TP_PILE_H + 52;
 /** The level buttons: Undo (Easy only) and Hint. */
 export function tpLevelButtons(state: Pick<TpState, "lv"> & { rev?: number }): readonly { kind: number; box: CardButtonBox }[] {
   // D6 (23 Nov 2026): tripeaksRev 4's Hard and Expert have no hints, so no level buttons.
