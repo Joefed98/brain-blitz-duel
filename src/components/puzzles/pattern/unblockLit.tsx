@@ -231,7 +231,7 @@ export const LitCar = memo(function LitCar({ id, axis, len, small }: { id: numbe
     <svg
       className={`unblock-lit-car${gold ? " unblock-lit-car--gold" : ""}`}
       viewBox={`0 0 ${w} ${h}`}
-      preserveAspectRatio="none"
+      preserveAspectRatio="xMidYMid meet"
       aria-hidden="true"
       data-unblock-lit-car={id}
     >

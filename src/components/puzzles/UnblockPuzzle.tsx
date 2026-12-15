@@ -14,7 +14,9 @@ import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
 import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import { gameFx } from "@/lib/fx/kit";
-import { prefersReducedMotion } from "@/lib/motion";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import type { BoardFinishContext } from "@/lib/frame/puzzleFrame";
+import { lightPatternBoard } from "./pattern/boardLight";
 import { applyMove, clampSlide, decodeMoves, encodeMoves, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
 import { litLotSize } from "@/components/puzzles/pattern/unblockLit";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
@@ -388,30 +390,18 @@ export function UnblockPuzzle({
       : { value: moveCount, label: "Moves" },
   );
 
-  // The lit look's in-world finishes (gallery round 3), on top of the frame's own (the board lit and glowing for a
-  // win, dimmed under a red edge for a loss, Joe's rule for every puzzle): a win lights the gate green and the exit
-  // lane gold as the gold car drives out, with the kit's win burst on the lot; a loss outlines the cars in the gold
-  // car's row in red, dims the rest and blinks the gold car's hazards. They start when the frame marks the board
-  // finished (`data-board-finished`, lib/frame/boardFinish.ts), so they keep its timing. Older stamps: the frame's alone.
-  useEffect(() => {
-    const arena = arenaRef.current;
-    if (!lit || !arena || typeof MutationObserver === "undefined") return;
-    const play = () => {
-      const kind = arena.getAttribute("data-board-finished");
-      if (kind !== "win" && kind !== "loss") return;
-      setFinish(kind);
-      if (kind === "win") {
-        // The gold car drives out through the lit gate (already under way after a solve; a finish played on its own
-        // starts it).
-        setEscaping(true);
-        soundCue("unblock.gateOpen");
-        if (!prefersReducedMotion()) gameFx("win", arena.querySelector<HTMLElement>(".unblock-lot"), { silent: true });
-      } else soundCue("unblock.hazard");
-    };
-    const watch = new MutationObserver(play);
-    watch.observe(arena, { attributes: true, attributeFilter: ["data-board-finished"] });
-    return () => watch.disconnect();
-  }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Keep the light on the lot throughout the drive-out and viewport changes.
+  const finishLot = (ctx: BoardFinishContext) => {
+    const board = arenaRef.current?.querySelector<HTMLElement>(".unblock-lot") ?? null;
+    lightPatternBoard(board, ctx);
+    setFinish(ctx.kind);
+    if (ctx.kind === "win") {
+      setEscaping(true);
+      soundCue("unblock.gateOpen");
+      if (!ctx.reduced) gameFx("win", board, { silent: true });
+    } else soundCue("unblock.hazard");
+  };
+  useBoardFinish(lit ? { win: finishLot, loss: finishLot } : {});
   const inRow = finish === "loss" ? new Set(laneCars(vehicles, lot)) : null;
 
   // Development only (scripts/shots/puzzle-frame-shots.ts): the finish frames set the lot up from the deal's private

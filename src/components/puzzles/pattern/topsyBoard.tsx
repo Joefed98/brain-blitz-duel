@@ -1,3 +1,4 @@
+import { lightPatternBoard } from "./boardLight";
 import { usePatternCounter } from "@/components/puzzles/pattern/PatternCounter";
 /**
  * Topsy-Turvy gravityRev 3 (the remodel; topsy.ts, docs/depth/d5-remodels.md): the board, the ring row,
@@ -432,14 +433,14 @@ const TOPSY_GRID_SHARE = 1 - 2 * 0.016;
 
 /**
  * The live board's square (the Pattern redesign, round 4 of the gallery, 14 Dec 2026): on a phone, Normal and Expert
- * fill the screen's width less 10 px each side; always within the height left under the ring row. On a computer or
+ * fill the screen's width less 6 px each side; always within the height left under the ring row. On a computer or
  * tablet column, the column's width. Easy (round 4: 84 % of that) grows toward 44 px squares wherever the screen has
  * room (Joe, 14 Dec 2026): up to the same full width, never past 44 px a square, never smaller than its 84 %.
  */
 export function topsyBoardSize(width: number, height: number, level: string, screenW: number): number {
   const phone = screenW > 0 && screenW - width <= 48;
   const across = phone ? screenW : width;
-  const full = phone ? across - 20 : across;
+  const full = phone ? across - 12 : across;
   const capped = Math.floor((TOPSY_SQUARE_CAP_PX * TOPSY_SIZE) / TOPSY_GRID_SHARE);
   const want = level === "easy" ? Math.min(full, Math.max(Math.round(0.84 * across), capped)) : full;
   return Math.max(0, Math.floor(Math.min(want, height)));
@@ -557,9 +558,8 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
   // The round's in-world finishes (the puzzle frame's useBoardFinish; gallery round 3). Win: the last balls roll and
   // drop into their holes and the holes' rings flare; the board's ring row takes the kit's win, silent (gravity.solve
   // has played). Loss, at the buzzer: the board settles flat and the balls left out get red rings (`gravity.missed`).
-  // The 3D board plays its own (the flare, the settle); the 2D board takes the frame's default on its box (the board
-  // lit, or dimmed under a red edge), with the ring row's win and the red rings added here as the frame marks the
-  // layout (`data-board-finish`). Both end in their finished state; reduced motion: a short fade to it.
+  // The 3D renderer owns its light. The fallback light belongs to the
+  // leaned slab, excluding the ring row and controls.
   const [lossShown, setLossShown] = useState(false);
   const headRef = useRef<HTMLDivElement | null>(null);
   const finish3d = (kind: "win" | "loss", isReduced: boolean, ms: number) => {
@@ -592,21 +592,17 @@ export function TopsyStage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStart
             return isReduced ? BOARD_FINISH_REDUCED_MS : Math.max(BOARD_LOSS_MS, TOPSY_LOSS_RING_MS);
           },
         }
-      : {},
+      : {
+          win: (ctx) => {
+            lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx);
+            finishWin();
+          },
+          loss: (ctx) => {
+            lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx);
+            finishLoss();
+          },
+        },
   );
-  const finishRef = useRef({ win: finishWin, loss: finishLoss });
-  finishRef.current = { win: finishWin, loss: finishLoss };
-  useEffect(() => {
-    if (three.shown) return;
-    const layout = boardSpaceRef.current?.closest("[data-round-layout]");
-    if (!layout) return;
-    const watch = new MutationObserver(() => {
-      const kind = layout.getAttribute("data-board-finish");
-      if (kind === "win" || kind === "loss") finishRef.current[kind]();
-    });
-    watch.observe(layout, { attributes: true, attributeFilter: ["data-board-finish"] });
-    return () => watch.disconnect();
-  }, [three.shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Sounds (the Pattern overhaul, 15 Nov 2026): every sound of a tilt is timed from the press, on the board's own roll
   // (topsyTiltSounds): the rumble while balls move, a click as each stops, a pip as each drops home (a combo for two or
