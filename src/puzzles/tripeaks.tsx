@@ -3,7 +3,7 @@ import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, TP_REV, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
-import { drawTripeaks, tpButtonHit, tpCardBox, tpHit, tpNewView, tpOverDiscard, TP_BG, TP_WORLD_H, TP_WORLD_W, tripeaksArtGame } from "@/lib/arcade/cards/tripeaks.renderer";
+import { drawTripeaks, tpButtonHit, tpCancelPointer, tpCardPointer, tpNewView, TP_BG, TP_WORLD_H, TP_WORLD_W, tripeaksArtGame } from "@/lib/arcade/cards/tripeaks.renderer";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
@@ -25,13 +25,10 @@ function IntroExample() {
   return <CardStill width={TP_WORLD_W} height={TP_WORLD_H} draw={(ctx, size) => drawTripeaks(ctx, tripeaksArtGame(undefined, TP_REV).init(0), size)} caption="Play a card one higher or lower than the discard; tap the stock when stuck." />;
 }
 
-const TAP_SLOP = 10;
-
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: TripeaksPuzzleData | null = puzzle.type === "tripeaks" ? puzzle : null;
   const view = useMemo(() => tpNewView(), []);
   const latest = useRef<TpState | null>(null);
-  const start = useRef<{ x: number; y: number; hit: number; moved: boolean } | null>(null);
   const rev = data?.tripeaksRev ?? 1;
   // The account's card back on the face-down cards only (13 Nov 2026, Joe; display only, src/lib/skins/equipped.ts).
   const [, lookRef] = useGameLookRef("tripeaks");
@@ -49,7 +46,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const button = tpButtonHit(state, x, y);
       if (kind === "down" && button) {
         view.button = button;
-        start.current = null;
+        view.start = null;
         return null;
       }
       if (view.button) {
@@ -59,34 +56,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return button === held ? { k: held, a: 0, b: 0, c: 0 } : null;
       }
     }
-    if (kind === "down") {
-      const hit = tpHit(state, x, y, view.peakWidth);
-      start.current = hit >= 0 ? { x, y, hit, moved: false } : null;
-      view.pressed = hit;
-      return null;
-    }
-    const s = start.current;
-    if (!s) return null;
-    if (kind === "move") {
-      if (!s.moved && s.hit !== TP_STOCK_PILE && Math.hypot(x - s.x, y - s.y) > TAP_SLOP) {
-        s.moved = true;
-        const b = tpCardBox(s.hit, view.peakWidth);
-        view.drag = { index: s.hit, x, y, ox: s.x - b.x, oy: s.y - b.y };
-      }
-      if (view.drag) {
-        view.drag.x = x;
-        view.drag.y = y;
-      }
-      return null;
-    }
-    start.current = null;
-    view.pressed = -1;
-    view.drag = null;
-    // The card tried (stage 2: a refused one leans to the discard and back; display only).
-    view.lastTry = s.hit;
-    // A tap plays (or turns the stock); a drag plays only when dropped on the discard.
-    if (!s.moved || tpOverDiscard(x, y)) return { k: TP_INPUT_TAP, a: s.hit, b: 0, c: 0 };
-    return null;
+    return tpCardPointer(state, view, kind, x, y);
   };
 
   return (
@@ -110,6 +80,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       discrete
       inputKind={TP_INPUT_TAP}
       pointer={pointer}
+      cancelPointer={() => tpCancelPointer(view)}
       keys={(kind, key, send) => {
         if (key !== " " && key !== "s" && key !== "S") return false;
         if (kind === "down") send({ k: TP_INPUT_TAP, a: TP_STOCK_PILE, b: 0, c: 0 });
