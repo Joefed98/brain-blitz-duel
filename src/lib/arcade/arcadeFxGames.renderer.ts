@@ -1861,7 +1861,7 @@ export const orbit3FxFor = (s: OrbitRev3State): ArcadeFxSpec<OrbitRev3State> => 
 export const ORBIT3_FX_TALL = fxSpecAt(ORBIT3_FX, ORBIT_TALL_VIEW_H);
 export const balltrackFxFor = (s: BtState): ArcadeFxSpec<BtState> => (s.r7 ? withBand(fxSpecAt(BALLTRACK_FX, btWorldH(s)), STRATEGY_TEXT_BAND.balltrack, BALLTRACK_TEXT_X) : fxSpecAt(BALLTRACK_FX, btWorldH(s)));
 /** x200 (Oct 2026): Rainbow Bridge inkRev 10's taller world draws through the spec at its own height. */
-export const inkBridgeFxFor = (s: InkState): ArcadeFxSpec<InkState> => (inkWorldH(s) === INK_TALL_H ? withBand(fxSpecAt(INKBRIDGE_FX, inkWorldH(s)), STRATEGY_TEXT_BAND.inkbridge) : fxSpecAt(INKBRIDGE_FX, inkWorldH(s)));
+export const inkBridgeFxFor = (s: InkState): ArcadeFxSpec<InkState> => (inkWorldH(s) >= INK_TALL_H ? withBand(fxSpecAt(INKBRIDGE_FX, inkWorldH(s)), STRATEGY_TEXT_BAND.inkbridge) : fxSpecAt(INKBRIDGE_FX, inkWorldH(s)));
 export const INKBRIDGE_FX_TALL = fxSpecAt(INKBRIDGE_FX, INK_TALL_H);
 export const BALLTRACK_FX_TALL = fxSpecAt(BALLTRACK_FX, BT_TALL_H);
 
@@ -1914,6 +1914,9 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   bintoss: { width: 430, height: 792 },
   bullseye: { width: 390, height: 800 },
   minigolf: { width: 390, height: 720 },
+  matchup: { width: 390, height: 760 },
+  bubble: { width: 344, height: 646 },
+  inkbridge: { width: 390, height: 730 },
 };
 
 export const ARCADE_FX_SPECS = {

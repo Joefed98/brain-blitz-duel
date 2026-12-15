@@ -13,6 +13,8 @@ import type { IntroDemoRow } from "../introDemo.functions";
 
 import { LOGIC_1_BUNDLED_DEMOS } from "./logic1";
 
+import coral from "./bubble-v15.json";
+import rainbow from "./inkbridge-v18.json";
 import blockparty from "./blockparty.json";
 import flow from "./flow.json";
 import gravity from "./gravity.json";
@@ -39,6 +41,9 @@ export const PATTERN_BUNDLED_INTRO_DEMOS: Readonly<Record<string, IntroDemoRow>>
 export const BUNDLED_INTRO_DEMOS: Readonly<Record<string, IntroDemoRow>> = {
   ...PATTERN_BUNDLED_INTRO_DEMOS,
   ...LOGIC_1_BUNDLED_DEMOS,
+  // Normal example runs. As with every bundle, an eligible live row still wins.
+  bubble: coral as IntroDemoRow,
+  inkbridge: rainbow as IntroDemoRow,
 };
 
 /** The bundled demo for `type`, or null. */

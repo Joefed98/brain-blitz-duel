@@ -29,6 +29,7 @@ import { PIN_WORLD_H, PIN_WORLD_W } from "./pinball";
 import { rallyArtGame as rallyGame, rallyRevealGame } from "./rally.renderer";
 import { sliceGame, sliceWorldHFor, SLICE_REV_BIG, SLICE_REV_EXPAND, SLICE_REV_STANDARD, SLICE_V9_H, SLICE_V9_W } from "./slice";
 import { sliceArtGame } from "./slice.renderer";
+import { coralIntro, rainbowIntro } from "./strategyIntro.renderer";
 import { bubbleArtGame as bubbleGame } from "./bubble.renderer";
 import { bubbleWorldHFor } from "./bubble";
 import { beatArtGame as beatGame } from "./beat.renderer";
@@ -176,6 +177,7 @@ function simple<S>(
   focus?: (state: S) => { x: number; y: number } | null,
   revealGame: Drawable<S> = game,
   heightFor?: (puzzle: PuzzleData) => number,
+  drawDemo?: (ctx: CanvasRenderingContext2D, state: S, size: { width: number; height: number }, answer: string) => void,
 ): ArcadeRevealRenderer {
   return {
     accent,
@@ -184,7 +186,9 @@ function simple<S>(
     ...(heightFor ? { heightFor } : {}),
     drawFinal: (ctx, puzzle, answer, presentation = "reveal") => {
       const { state } = replay(puzzle, answer);
-      (presentation === "demo" ? game : revealGame).draw(ctx, state, { width: worldW, height: heightFor ? heightFor(puzzle) : worldH });
+      const size = { width: worldW, height: heightFor ? heightFor(puzzle) : worldH };
+      if (presentation === "demo" && drawDemo) drawDemo(ctx, state, size, answer);
+      else (presentation === "demo" ? game : revealGame).draw(ctx, state, size);
       return focus ? focus(state) : null;
     },
   };
@@ -291,7 +295,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   mahjong: simple("#F2C75C", MAHJONG_WORLD_W, MAHJONG_WORLD_H, { draw: drawMahjong }, (p, a) => replayMahjongRun(seedOf(p), a, p.type === "mahjong" ? p.mahjongRev : undefined, levelOfPuzzle(p))),
   rally: simple("#4D8CFF", 390, 620, rallyGame, (p, a) => replayRallyRun(seedOf(p), a, p.type === "rally" ? p.rallyRev : undefined), undefined, rallyRevealGame, (p) => in390(rallyWorldWFor(p.type === "rally" ? p.rallyRev : undefined), rallyWorldHFor(p.type === "rally" ? p.rallyRev : undefined))),
   slice: simple("#C9CED6", 390, 620, sliceArtGame, (p, a) => replaySliceRun(seedOf(p), a, p.type === "slice" ? p.sliceRev : undefined), undefined, undefined, (p) => (p.type === "slice" && (p.sliceRev === SLICE_REV_EXPAND || p.sliceRev === SLICE_REV_BIG || p.sliceRev === SLICE_REV_STANDARD) ? Math.round((390 * SLICE_V9_H) / SLICE_V9_W) : sliceWorldHFor(p.type === "slice" ? p.sliceRev : undefined))),
-  bubble: simple(GOLD, 390, 620, bubbleGame, (p, a) => replayBubbleRun(seedOf(p), a, p.type === "bubble" ? p.bubbleRev : undefined, (p as { level?: unknown }).level), undefined, undefined, (p) => bubbleWorldHFor(p.type === "bubble" ? p.bubbleRev : undefined)),
+  bubble: simple(GOLD, 390, 620, bubbleGame, (p, a) => replayBubbleRun(seedOf(p), a, p.type === "bubble" ? p.bubbleRev : undefined, (p as { level?: unknown }).level), undefined, undefined, (p) => bubbleWorldHFor(p.type === "bubble" ? p.bubbleRev : undefined), coralIntro),
   beat: simple(GOLD, 390, 620, beatGame, (p, a) => replayBeatRun(seedOf(p), a, p.type === "beat" ? p.beatRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => beatWorldHFor(p.type === "beat" ? p.beatRev : undefined)),
   snake: simple("#2ED3B7", SNAKE_WORLD_W, SNAKE_WORLD_H, snakeGame, (p, a) => replaySnakeRun(seedOf(p), a, p.type === "snake" ? p.snakeRev : undefined), undefined, undefined, (p) => snakeWorldHForRev(p.type === "snake" ? p.snakeRev : undefined)),
   cross: simple("#2ED3B7", 390, 580, crossGame, (p, a) => replayCrossRun(seedOf(p), a, p.type === "cross" ? p.crossRev : undefined), undefined, crossRevealGame, (p) => crossWorldHFor(p.type === "cross" ? p.crossRev : undefined)),
@@ -308,7 +312,7 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
   // flipRev 8 (the expansion): the 730 px cave.
   flip: simple("#FF4D5E", 390, 620, flipGame, (p, a) => replayFlipRun(seedOf(p), a, p.type === "flip" ? p.flipRev : undefined, puzzleLevel(p)), undefined, undefined, (p) => flipWorldHFor(p.type === "flip" ? p.flipRev : undefined)),
   junction: simple("#22C55E", 390, 620, junctionGame, (p, a) => replayJunctionRun(seedOf(p), a, p.type === "junction" ? p.junctionRev : undefined), undefined, junctionRevealGame),
-  inkbridge: simple("#2ED3B7", 390, 620, inkBridgeGame, (p, a) => replayInkBridgeRun(seedOf(p), a, p.type === "inkbridge" ? p.inkRev : undefined, (p as { level?: unknown }).level), undefined, inkBridgeGame, (p) => inkWorldHFor(p.type === "inkbridge" ? p.inkRev : undefined)),
+  inkbridge: simple("#2ED3B7", 390, 620, inkBridgeGame, (p, a) => replayInkBridgeRun(seedOf(p), a, p.type === "inkbridge" ? p.inkRev : undefined, (p as { level?: unknown }).level), undefined, inkBridgeGame, (p) => inkWorldHFor(p.type === "inkbridge" ? p.inkRev : undefined), rainbowIntro),
   burst: {
     accent: "#2ED3B7",
     worldW: 390,
