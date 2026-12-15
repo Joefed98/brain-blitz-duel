@@ -1,4 +1,6 @@
-# Portrait arcade layout
+# Portrait arcade layout · Round 1 archive
+
+> **Superseded.** [Read Round 2 and view all 28 comparisons](round-2/README.md). Option C below was an earlier recommendation and has not been approved.
 
 **Keep a uniformly fitted competitive view. Give each game a full-screen environmental painter, and lay out the HUD and controls independently in CSS pixels (C).** Start with A for games that already have usable controls. Use B only for intervals that can be proved irrelevant to play. High Rise is the strongest candidate. Never scale a sprite away from its contact shape to match a reference.
 
