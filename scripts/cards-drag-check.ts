@@ -8,8 +8,8 @@ import {
   TP_DISCARD_X, TP_PILE_Y, TP_STOCK_X,
 } from "../src/lib/arcade/cards/tripeaks.renderer";
 
-for (const width of [390, 317]) {
-  const state = tripeaksGameAt(5, "expert").init(0);
+for (const rev of [5, 6]) for (const width of [390, 317]) {
+  const state = tripeaksGameAt(rev, "expert").init(0);
   const view = tpNewView();
   view.peakWidth = width === 390 ? 98 : 105;
   const discard = [TP_DISCARD_X + 50, TP_PILE_Y + 50] as const;
@@ -43,12 +43,12 @@ for (const width of [390, 317]) {
   assert.deepEqual(pointer("up", ...discard), { k: TP_INPUT_TAP, a: 18, b: 0, c: 0 });
   pointer("down", TP_STOCK_X + 20, TP_PILE_Y + 20);
   assert.deepEqual(pointer("up", TP_STOCK_X + 20, TP_PILE_Y + 20), { k: TP_INPUT_TAP, a: TP_STOCK_PILE, b: 0, c: 0 });
-  console.log("Summit", width, "18 covered presses, drags, releases and cancellations blocked. Legal discard and stock accepted.");
+  console.log("Summit", rev, width, "18 covered presses, drags, releases and cancellations blocked. Legal discard and stock accepted.");
 }
 
-for (const width of [390, 317]) {
+for (const rev of [6, 7]) for (const width of [390, 317]) {
   // On Expert deal 1 the last card of column 7 can move to column 6.
-  const state = freecellGameAt(6, "expert").init(1);
+  const state = freecellGameAt(rev, "expert").init(1);
   const view = fcNewView();
   const layout = view.layout = fcLayout(state, width);
   const pointer = (kind: "down" | "move" | "up", x: number, y: number) => fcCardPointer(state, view, kind, x, y, () => {});
@@ -76,5 +76,5 @@ for (const width of [390, 317]) {
   assert.deepEqual(fcHit(tall, last.x + 3, last.y + last.h - 1, layout, lifted), { pile: 6, index: 4 });
   assert.equal(fcDropPile(tall, last.x + 3, last.y + last.h + 1, layout, lifted), 5);
   assert.equal(fcDropPile(state, b.x + 3, layout.top + 10, layout, { pile: 6, index: 0 }), 5);
-  console.log("Free Cell", width, "overlap 7 → 6 legal, cancel restores 7, compressed prefix and full lift agree with paint order.");
+  console.log("Free Cell", rev, width, "overlap 7 → 6 legal, cancel restores 7, compressed prefix and full lift agree with paint order.");
 }
