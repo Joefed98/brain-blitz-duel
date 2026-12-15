@@ -7,7 +7,7 @@ import { confirmHit } from "@/lib/arcade/cards/cardButtons.renderer";
 import {
   drawFreecell, fcButtonHit, fcCardBox, fcDropPile, fcHit, fcNewView, FC_BG, FC_WORLD_H, FC_WORLD_W, freecellArtGame,
 } from "@/lib/arcade/cards/freecell.renderer";
-import { cardsFill } from "@/lib/arcade/cards/cardsFill.renderer";
+import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { encodeFreecellRun, replayFreecellRun } from "@/lib/duel/cards";
 import { FREECELL_TIME_MS, type FreecellPuzzleData } from "@/lib/duel/types";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -119,7 +119,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={`${gameDisplayName("freecell")}: tap a card to move it, or drag it to a pile${rev >= 2 ? "; Undo and Reset under the columns" : ""}`}
       background={FC_BG}
       fitWorld
-      scene={cardsFill}
+      scene={tableFill}
       seed={data?.seed ?? 0}
       enabled={data !== null}
       locked={locked}

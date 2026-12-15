@@ -4,7 +4,7 @@ import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { TP_CHECKPOINT_INTERVAL, TP_INPUT_TAP, TP_REV, TP_STOCK_PILE, tpCheckpoint, type TpState } from "@/lib/arcade/cards/tripeaks";
 import { drawTripeaks, tpButtonHit, tpCardBox, tpHit, tpNewView, tpOverDiscard, TP_BG, TP_WORLD_H, TP_WORLD_W, tripeaksArtGame } from "@/lib/arcade/cards/tripeaks.renderer";
-import { cardsFill } from "@/lib/arcade/cards/cardsFill.renderer";
+import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { encodeTripeaksRun, replayTripeaksRun } from "@/lib/duel/cards";
@@ -95,7 +95,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={`${gameDisplayName("tripeaks")}: tap a card one higher or lower than the discard, or the stock`}
       background={TP_BG}
       fitWorld
-      scene={cardsFill}
+      scene={tableFill}
       seed={data?.seed ?? 0}
       enabled={data !== null}
       locked={locked}

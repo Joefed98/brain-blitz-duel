@@ -10,15 +10,16 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
-import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { finishPlaqueAge } from "../finishPlaque.renderer";
 import { reducedMotion } from "../art.renderer";
 import { NO_CARD } from "./cards";
-import { CARD_FONT, drawChip, drawSlot, roundRect } from "./cards.renderer";
+import { tableFinish, tableStats, tableSlot } from "./table.renderer";
+import { CARD_FONT, roundRect } from "./cards.renderer";
 import { drawCardButton, drawResetConfirm, inButton, type CardButtonBox } from "./cardButtons.renderer";
-import { CardLayer, CardMotion, drawRealFelt, drawRealCard } from "./realArt.renderer";
+import { CardLayer, CardMotion, drawTableFelt, drawRealCard } from "./realArt.renderer";
 import { drawStamp, FxTimeline, shakeX } from "./cardsFx.renderer";
 import {
-  FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_PILE_CELL, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
+  FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_PILE_CELL, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
   fcHintButtonOn, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
 import { fcHintMove } from "./freecellSolver";
 import { cardOf, rankOf, suitOf } from "./cards";
@@ -191,14 +192,14 @@ function drawButtons(ctx: CanvasRenderingContext2D, state: FcState, view?: FcVie
   for (const b of fcButtonsOf(state)) {
     if (b.kind === FC_INPUT_HINT) {
       const left = fcHintsLeft(state);
-      drawCardButton(ctx, b.box, "hint", left === Infinity || left > 1 ? "Hint" : left === 1 ? "Hint (1)" : "No hints", { live: state.ended === 0 && left > 0, held: view?.button === b.kind });
+      drawCardButton(ctx, b.box, "hint", left === Infinity || left > 1 ? "Hint" : left === 1 ? "Hint (1)" : "No hints", { wood: true, live: state.ended === 0 && left > 0, held: view?.button === b.kind });
       continue;
     }
     const isUndo = b.kind === FC_INPUT_UNDO;
     const undos = fcUndosLeft(state);
     const live = state.ended === 0 && (isUndo ? (state.hist?.length ?? 0) > 0 && undos > 0 : state.moves > 0);
     const label = isUndo ? (undos === Infinity ? "Undo" : `Undo (${undos})`) : "Reset";
-    drawCardButton(ctx, b.box, isUndo ? "undo" : "reset", label, { live, held: view?.button === b.kind });
+    drawCardButton(ctx, b.box, isUndo ? "undo" : "reset", label, { wood: true, live, held: view?.button === b.kind });
   }
 }
 
@@ -225,19 +226,15 @@ function drawNoMoves(ctx: CanvasRenderingContext2D, state: FcState): void {
   ctx.restore();
 }
 
-/** The refused move's toast: a dark pill under the free cells, fading out over its last third. */
-function drawNote(ctx: CanvasRenderingContext2D, state: FcState): void {
-  const text = fcNoteText(state);
-  const age = state.tick - (state.noteTick ?? 0);
-  if (!text || age < 0 || age >= NOTE_TICKS) return;
-  const alpha = age < NOTE_TICKS * 0.66 ? 1 : 1 - (age - NOTE_TICKS * 0.66) / (NOTE_TICKS * 0.34);
+/** A refused move, or a real capacity shortfall on the final board. */
+function drawNote(ctx: CanvasRenderingContext2D, text: string, alpha: number): void {
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.font = `800 14px ${CARD_FONT}`;
   const w = Math.ceil(ctx.measureText(text).width + 30);
   const h = 30;
   const x = FC_WORLD_W / 2 - w / 2;
-  const y = FC_CELL_Y + FC_BIG_H + 24;
+  const y = FC_BTN_ROW_Y - h - 14;
   roundRect(ctx, x, y, w, h, h / 2);
   ctx.fillStyle = "rgba(6,10,24,0.92)";
   ctx.fill();
@@ -251,11 +248,48 @@ function drawNote(ctx: CanvasRenderingContext2D, state: FcState): void {
   ctx.restore();
 }
 
+/** The same capacity query used by a drag. A timeout need not have a blocked run. */
+function drawShortfall(ctx: CanvasRenderingContext2D, state: FcState): void {
+  for (const [from, col] of state.cols.entries()) {
+    for (let i = fcRunStart(col); i < col.length - 1; i++) {
+      for (const [to, dest] of state.cols.entries()) {
+        if (!dest.length) continue;
+        const short = fcCapacityShort(state, from, i, to);
+        if (!short) continue;
+        const a = fcCardBox(state, from, i);
+        const b = fcCardBox(state, to, dest.length - 1);
+        for (let j = i; j < col.length; j++) {
+          const box = fcCardBox(state, from, j);
+          drawRealCard(ctx, col[j]!, box.x, box.y, box.w, box.h, { glow: 1 });
+        }
+        drawRealCard(ctx, dest[dest.length - 1]!, b.x, b.y, b.w, b.h, { glow: 1 });
+        ctx.save();
+        const x = (a.x + b.x + a.w) / 2;
+        const y = Math.min(a.y, b.y);
+        ctx.strokeStyle = "#ffb4bf";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(a.x + a.w / 2, a.y + 6);
+        ctx.quadraticCurveTo(x, y - 70, b.x + b.w / 2, b.y + 6);
+        ctx.stroke();
+        ctx.fillStyle = "#ff8a9b";
+        ctx.textAlign = "center";
+        ctx.font = `900 26px ${CARD_FONT}`;
+        ctx.fillText("×", x, y - 30);
+        ctx.restore();
+        drawNote(ctx, fcNoteText({ note: 1, noteNeed: short.need, noteCells: short.cells }), 1);
+        return;
+      }
+    }
+  }
+}
+
 /** A top-row place's outline (drawn under its card or empty slot): free cells a light frame, home piles gold, so an
  *  empty one still reads as a place to put a card. */
 function placeOutline(ctx: CanvasRenderingContext2D, x: number, y: number, kind: "cell" | "home", row: FcTopRow = fcTopRow(FC_CELLS)): void {
   roundRect(ctx, x - 1.5, y - 1.5, row.w + 3, row.h + 3, Math.max(4, row.w * 0.11));
-  ctx.strokeStyle = kind === "home" ? "rgba(233,196,106,0.85)" : "rgba(214,226,255,0.7)";
+  ctx.strokeStyle = kind === "home" ? "rgba(233,196,106,0.85)" : "rgba(220,255,225,0.32)";
   ctx.lineWidth = 1.5;
   ctx.stroke();
 }
@@ -343,7 +377,7 @@ export const freecellShowsFinish = (state: FcState): boolean => state.ended === 
 function drawFreecellFinish(ctx: CanvasRenderingContext2D, state: FcState, size: CanvasSize): void {
   const home = fcHomeCount(state);
   const total = home + state.cols.reduce((n, c) => n + c.length, 0) + state.cells.filter((c) => c !== NO_CARD).length;
-  drawFinishPlaque(
+  tableFinish(
     ctx,
     size.width,
     size.height,
@@ -356,7 +390,7 @@ function drawFreecellFinish(ctx: CanvasRenderingContext2D, state: FcState, size:
         { label: "Moves", value: state.moves },
       ],
     },
-    { still: reducedMotion(), cy: size.height * 0.42 },
+    reducedMotion(),
   );
 }
 
@@ -365,7 +399,7 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   const H = FC_WORLD_H;
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
-  drawRealFelt(ctx, W, H);
+  drawTableFelt(ctx, W, H, FC_BTN_ROW_Y - 8);
   const cards = new CardLayer(ctx, view?.motion ?? null);
   noticeFreecell(state, view);
   const wobble = view?.fx?.at<{ pile: number; index: number } | null>("wobble") ?? null;
@@ -373,11 +407,9 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
 
   // HUD chips.
   const home = fcHomeCount(state);
-  drawChip(ctx, 10, 9, "MOVES", `${state.moves}`);
   const all = fcCardsOf(state);
   const row = fcTopRow(state.cells.length);
-  drawChip(ctx, W / 2, 9, "HOME", `${home}/${all}`, { align: "center", gold: home === all });
-  drawChip(ctx, W - 10, 9, "PAR", `${state.par}`, { align: "right", gold: state.ended === 1 && state.moves <= state.par });
+  tableStats(ctx, W, [["MOVES", String(state.moves)], ["HOME", `${home}/${all}`], ["PAR", String(state.par)]]);
   if (state.hist) drawButtons(ctx, state, view);
 
   // The top row: the four free cells, then the four home piles, every place outlined.
@@ -389,7 +421,7 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
     const x = row.cellX(i);
     placeOutline(ctx, x, FC_CELL_Y, "cell", row);
     const card = state.cells[i]!;
-    if (card === NO_CARD || (dragging && dragging.pile === fcCellPile(i))) drawSlot(ctx, x, FC_CELL_Y, row.w, row.h, -1, "FREE");
+    if (card === NO_CARD || (dragging && dragging.pile === fcCellPile(i))) tableSlot(ctx, x, FC_CELL_Y, row.w, row.h, -1, "FREE");
   }
   // Home piles with faint suit symbols (rev 3: the top as drawn waits for the cards still flying there). The whole pile
   // is drawn, bottom up, so a card arriving or undone out of it has a place to slide from.
@@ -397,7 +429,7 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   for (let s = 0; s < 4; s++) {
     const x = row.homeX(s);
     placeOutline(ctx, x, FC_HOME_Y, "home", row);
-    if (homeShown[s]! === 0) drawSlot(ctx, x, FC_HOME_Y, row.w, row.h, s);
+    if (homeShown[s]! === 0) tableSlot(ctx, x, FC_HOME_Y, row.w, row.h, s);
   }
   for (let s = 0; s < 4; s++) {
     const top = homeShown[s]!;
@@ -421,7 +453,7 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   for (let c = 0; c < FC_COLS; c++) {
     const x = fcColX(c);
     const col = state.cols[c]!;
-    if (col.length === 0) drawSlot(ctx, x, FC_COL_Y, FC_COL_W, FC_COL_H);
+    if (col.length === 0) tableSlot(ctx, x, FC_COL_Y, FC_COL_W, FC_COL_H);
     const step = fcColStep(col.length);
     for (let i = 0; i < col.length; i++) {
       if (dragging && dragging.pile === c && i >= dragging.index) break;
@@ -462,11 +494,15 @@ function drawFreecellWorld(ctx: CanvasRenderingContext2D, state: FcState, size: 
   }
 
   if (state.ended === 2 && home < all) {
-    ctx.fillStyle = "rgba(4,10,26,0.25)";
+    ctx.fillStyle = "rgba(6,22,14,0.58)";
     ctx.fillRect(0, 0, W, H);
+    drawShortfall(ctx, state);
+  } else if (state.ended === 0) {
+    const text = fcNoteText(state);
+    const age = state.tick - (state.noteTick ?? 0);
+    if (text && age >= 0 && age < NOTE_TICKS) drawNote(ctx, text, Math.min(1, (NOTE_TICKS - age) / (NOTE_TICKS * 0.34)));
+    else drawNoMoves(ctx, state);
   }
-  if (state.ended === 0) drawNote(ctx, state);
-  drawNoMoves(ctx, state);
   if (view?.confirm && state.ended === 0) drawResetConfirm(ctx, W, H, "Every card goes back. It counts as a move.", view.confirmHeld ?? null);
   ctx.restore();
 }
@@ -494,28 +530,34 @@ function drawCascade(ctx: CanvasRenderingContext2D, k: number, row: FcTopRow = f
       const delay = (s * 3 + j) * 0.045;
       const t = (k - delay) / (1 - delay);
       if (t <= 0) continue;
-      const ms = t * 900;
+      // Keep each launch and fade on the original clock. Fan the trails across the felt.
       const x0 = row.homeX(s);
-      const vx = (s < 2 ? -1 : 1) * (0.06 + 0.02 * j) - (s === 1 ? 0.05 : 0) + (s === 2 ? 0.05 : 0);
-      // A falling card bouncing off the floor with half its speed each time.
-      let y = FC_HOME_Y;
-      let vy = -0.15;
-      let rest = ms;
-      const g = 0.0016;
-      for (let step = 0; step < 6 && rest > 0; step++) {
-        const tHit = (vy + Math.sqrt(vy * vy + 2 * g * (floor - y))) / g;
-        if (rest < tHit) {
-          y = y + vy * rest + 0.5 * g * rest * rest;
-          rest = 0;
-        } else {
-          rest -= tHit;
-          y = floor;
-          vy = -(vy + g * tHit) * 0.55;
-        }
-      }
+      const vx = [-0.32, -0.19, -0.41, -0.09][s]! + (j - 1) * 0.065;
+      const alpha = Math.max(0, 1 - Math.max(0, t - 0.6) / 0.4);
       ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - Math.max(0, t - 0.6) / 0.4);
-      drawRealCard(ctx, cardOf(s, top - j), x0 + vx * ms, y, row.w, row.h);
+      for (let trail = 3; trail >= 0; trail--) {
+        const ms = t * 900 - trail * 28;
+        if (ms <= 0) continue;
+        const x = x0 + vx * ms;
+        // A falling card bouncing off the floor with half its speed each time.
+        let y = FC_HOME_Y;
+        let vy = -0.15;
+        let rest = ms;
+        const g = 0.0016;
+        for (let step = 0; step < 6 && rest > 0; step++) {
+          const tHit = (vy + Math.sqrt(vy * vy + 2 * g * (floor - y))) / g;
+          if (rest < tHit) {
+            y = y + vy * rest + 0.5 * g * rest * rest;
+            rest = 0;
+          } else {
+            rest -= tHit;
+            y = floor;
+            vy = -(vy + g * tHit) * 0.55;
+          }
+        }
+        ctx.globalAlpha = alpha * (trail ? (4 - trail) * 0.16 : 1);
+        drawRealCard(ctx, cardOf(s, top - j), Math.abs(x), y, row.w, row.h);
+      }
       ctx.restore();
     }
   }

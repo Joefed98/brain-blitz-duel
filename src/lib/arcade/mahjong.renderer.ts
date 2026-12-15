@@ -12,9 +12,9 @@
 import { deviceLayer } from "./cache.renderer";
 import { drawRealTile, mahjongTableImage, realArtReady } from "./cards/realArt.renderer";
 import { drawOutline, drawSparks, easeInOut, FxTimeline, shakeX } from "./cards/cardsFx.renderer";
-import { drawHudPillRow } from "./hudPill.renderer";
+import { paintTable, tableFinish, tableStats } from "./cards/table.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
-import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
+import { finishPlaqueAge } from "./finishPlaque.renderer";
 import { MAHJONG_FX } from "./arcadeFxGames.renderer";
 import { reducedMotion } from "./art.renderer";
 import { TICKS_PER_SECOND, type ArcadeGame, type ArcadeInputEvent, type CanvasSize } from "./engine";
@@ -385,26 +385,32 @@ function paintOneTile(ctx: CanvasRenderingContext2D, face: number, x: number, y:
 
 function paintBoard(ctx: CanvasRenderingContext2D, s: MahjongState, skip: ReadonlySet<number> = new Set()): void {
   const table = mahjongTableImage();
-  if (table) ctx.drawImage(table, 0, 0, MAHJONG_WORLD_W, MAHJONG_WORLD_H);
+  if (table) paintTable(ctx, table, MAHJONG_WORLD_W, MAHJONG_WORLD_H, MAHJONG_WORLD_H - 5, true);
   else paintMahjongTable(ctx, MAHJONG_WORLD_W, MAHJONG_WORLD_H);
   for (const slot of order()) {
     const face = s.face[slot]!;
     if (face < 0 || skip.has(slot)) continue;
     const r = rect(slot);
-    // The tile's shadow on the layer (or mat) below, then the rendered tile, or the code tile until it loads.
-    ctx.fillStyle = "rgba(0, 0, 0, 0.3)";
-    roundRect(ctx, r.x + 8, r.y + 10, r.w, r.h, Math.max(3, r.w * 0.1));
-    ctx.fill();
-    if (!drawRealTile(ctx, face, r.x, r.y, r.w, r.h)) {
-      paintMahjongTile(ctx, r.x, r.y, r.w, r.h);
-      paintMahjongFace(ctx, face, r.x, r.y, r.w, r.h);
-    }
-    if (!mahjongFree(s.face, slot)) {
-      // Blocked tiles dimmed well down (3 Nov 2026; 0.24 until then), so the free ones read at a glance.
-      ctx.fillStyle = "rgba(22, 18, 10, 0.46)";
-      roundRect(ctx, r.x, r.y, r.w, r.h, Math.max(3, r.w * 0.1));
+    paintOneTile(ctx, face, r.x, r.y, r.w, r.h);
+    ctx.save();
+    roundRect(ctx, r.x + 3, r.y + 3, r.w + 1, r.h + 1, r.w * 0.12);
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(10,45,28,0.8)";
+    ctx.stroke();
+    roundRect(ctx, r.x, r.y, r.w, r.h, r.w * 0.12);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(255,255,255,0.7)";
+    ctx.stroke();
+    if (mahjongFree(s.face, slot)) {
+      ctx.shadowColor = "rgba(255,220,140,0.75)";
+      ctx.shadowBlur = 9;
+      ctx.strokeStyle = "rgba(255,236,180,0.9)";
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "rgba(22,18,10,0.46)";
       ctx.fill();
     }
+    ctx.restore();
   }
 }
 
@@ -421,11 +427,10 @@ export function mahjongMovesShown(face: readonly number[]): number {
 
 function paintHud(ctx: CanvasRenderingContext2D, s: MahjongState): void {
   const moves = mahjongMovesShown(s.face);
-  // Pill chips (3 Nov 2026): the main count top left; "Shuffles" spelled out (it read "SHUF" until then).
-  drawHudPillRow(ctx, 12, 8, [
-    { label: "Pairs", value: `${s.pairs}/${s.face.length / 2}`, opts: { gold: mahjongCleared(s) } },
-    { label: "Free pairs", value: String(moves), opts: { gold: moves === 0 && !mahjongCleared(s) } },
-    { label: "Shuffles", value: String(s.shuffles), opts: { alert: s.shuffles > 0 } },
+  tableStats(ctx, MAHJONG_WORLD_W, [
+    ["PAIRS", `${s.pairs}/${s.face.length / 2}`],
+    ["FREE PAIRS", String(moves)],
+    ["SHUFFLES", String(s.shuffles)],
   ]);
 }
 
@@ -442,7 +447,7 @@ export const mahjongShowsFinish = (s: MahjongState): boolean => !mahjongCleared(
 
 /** The plaque: pairs matched counting up out of the deal's, the tiles cleared and shuffles under it (display only). */
 function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size: CanvasSize): void {
-  drawFinishPlaque(
+  tableFinish(
     ctx,
     size.width,
     size.height,
@@ -455,7 +460,7 @@ function drawMahjongFinish(ctx: CanvasRenderingContext2D, s: MahjongState, size:
         { label: "Shuffles", value: s.shuffles },
       ],
     },
-    { still: reducedMotion(), cy: size.height * 0.42 },
+    reducedMotion(),
   );
 }
 
@@ -476,7 +481,7 @@ function noticeMahjong(s: MahjongState, view: MahjongView): void {
   // A blocked tile: the tiles keeping it blocked flash.
   if (s.blocked > seen.blocked && s.lastBlocked >= 0) fx.start("blockers", 520, mahjongBlockers(s.face, s.lastBlocked));
   if (s.shuffles > seen.shuffles) fx.start("spin", 620);
-  if (mahjongCleared(s) && !seen.cleared) fx.start("shower", 1400);
+  if (mahjongCleared(s) && !seen.cleared) fx.start("shower", 1400, before[s.lastA]);
   const left = (s.face.length / 2 - s.pairs) * 2;
   const leftBefore = (s.face.length / 2 - seen.pairs) * 2;
   if (left <= 6 && leftBefore > 6) fx.start("brighten", 700);
@@ -509,7 +514,7 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
   if (wrong) for (const t of wrong.data) if (s.face[t]! >= 0) own.add(t);
   if (spin) {
     const table = mahjongTableImage();
-    if (table) ctx.drawImage(table, 0, 0, MAHJONG_WORLD_W, MAHJONG_WORLD_H);
+    if (table) paintTable(ctx, table, MAHJONG_WORLD_W, MAHJONG_WORLD_H, MAHJONG_WORLD_H - 5, true);
     else paintMahjongTable(ctx, MAHJONG_WORLD_W, MAHJONG_WORLD_H);
     // The Shuffle: every tile turns on its centre and lands again, face by face.
     for (const slot of order()) {
@@ -589,6 +594,16 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
     ctx.restore();
   }
   if (fx) drawMahjongFx(ctx, fx);
+  if (mahjongShowsFinish(s)) {
+    const pair = mahjongHintPair(s.face);
+    ctx.fillStyle = "rgba(6,22,14,0.58)";
+    ctx.fillRect(0, 38, MAHJONG_WORLD_W, MAHJONG_WORLD_H - 38);
+    if (pair) for (const slot of pair) {
+      const r = rect(slot);
+      paintOneTile(ctx, s.face[slot]!, r.x, r.y, r.w, r.h);
+      drawOutline(ctx, r.x, r.y, r.w, r.h, 1, 6);
+    }
+  }
   // A Shuffle: a gold wash over the mat.
   const sAge = s.tick - s.lastShuffleTick;
   if (s.lastShuffleTick > 0 && sAge >= 0 && sAge < TICKS_PER_SECOND * 0.5) {
@@ -603,7 +618,7 @@ function drawMahjongWorld(ctx: CanvasRenderingContext2D, s: MahjongState, view?:
 /** The pair flying off, the blockers' flash and the finish's tile shower. */
 function drawMahjongFx(ctx: CanvasRenderingContext2D, fx: FxTimeline): void {
   const pair = fx.at<{ a: number; b: number; fa: number; fb: number }>("pair");
-  if (pair) {
+  if (pair && !fx.at("shower")) {
     const ra = rect(pair.data.a);
     const rb = rect(pair.data.b);
     const mx = (ra.x + rb.x) / 2;
@@ -628,21 +643,23 @@ function drawMahjongFx(ctx: CanvasRenderingContext2D, fx: FxTimeline): void {
       drawOutline(ctx, r.x, r.y, r.w, r.h, a, 6, "255,140,100");
     }
   }
-  const shower = fx.at("shower");
-  if (shower) {
-    for (let i = 0; i < 18; i++) {
-      const delay = (i % 6) * 0.06 + Math.floor(i / 6) * 0.1;
-      const t = (shower.k - delay) / (1 - delay);
-      if (t <= 0) continue;
-      const x = 20 + ((i * 53) % (MAHJONG_WORLD_W - 60));
-      const y = -80 + t * t * (MAHJONG_WORLD_H + 120);
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (1 - t) * 3);
-      ctx.translate(x + MAHJONG_TILE_W / 2, y + MAHJONG_TILE_H / 2);
-      ctx.rotate((i % 2 ? 1 : -1) * t * Math.PI * (0.5 + (i % 3) * 0.3));
-      paintOneTile(ctx, (i * 7) % 34, -MAHJONG_TILE_W / 2, -MAHJONG_TILE_H / 2, MAHJONG_TILE_W, MAHJONG_TILE_H, 0.6);
-      ctx.restore();
+  const shower = fx.at<number>("shower");
+  if (shower && shower.data >= 0) {
+    const x = MAHJONG_WORLD_W / 2;
+    const y = MAHJONG_WORLD_H / 2;
+    const radius = 145;
+    const lamp = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    lamp.addColorStop(0, "rgba(255,235,155,0.85)");
+    lamp.addColorStop(1, "rgba(255,205,90,0)");
+    ctx.save();
+    ctx.fillStyle = lamp;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    drawSparks(ctx, x, y, shower.k, radius, 32);
+    for (const side of [-1, 1]) {
+      const tx = x + side * (MAHJONG_TILE_W / 2 + 4) - MAHJONG_TILE_W / 2;
+      paintOneTile(ctx, shower.data, tx, y - MAHJONG_TILE_H / 2, MAHJONG_TILE_W, MAHJONG_TILE_H);
     }
+    ctx.restore();
   }
 }
 

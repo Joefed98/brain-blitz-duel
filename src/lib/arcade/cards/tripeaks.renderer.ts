@@ -9,11 +9,12 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
-import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { finishPlaqueAge } from "../finishPlaque.renderer";
 import { reducedMotion } from "../art.renderer";
-import { CARD_FONT, drawChip, drawSlot } from "./cards.renderer";
-import { CardLayer, CardMotion, drawRealCard, drawRealFelt } from "./realArt.renderer";
-import { arcPoint, drawOutline, drawSparks, FxTimeline } from "./cardsFx.renderer";
+import { tableFinish, tableStats, tableSlot } from "./table.renderer";
+import { CARD_FONT } from "./cards.renderer";
+import { CardLayer, CardMotion, drawRealCard, drawTableFelt } from "./realArt.renderer";
+import { arcPoint, drawSparks, FxTimeline } from "./cardsFx.renderer";
 import { roundRect } from "./cards.renderer";
 import { TP_CARDS, TP_INPUT_HINT, TP_INPUT_UNDO, TP_LV_EASY, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
 import { tpHintMove } from "./tripeaksSolver";
@@ -90,7 +91,8 @@ export interface TpView {
   /** The live stage's card motion; none on reveals and replays. */
   motion?: CardMotion;
   /** The discard as last drawn (its top, and the card under it while a new top slides in). */
-  discard?: { top: number; under: number };
+  discard?: { top: number; under: number; trail?: number[] };
+  previousRun?: number;
   /** Stage 2's effects (the overhaul): the timeline, the card the phone last tried and the state seen last frame. */
   fx?: FxTimeline;
   lastTry?: number;
@@ -137,7 +139,7 @@ export const tripeaksShowsFinish = (state: TpState): boolean => state.ended === 
 
 /** The plaque: peak cards cleared counting up out of 28, the longest run and peak tops under it (display only). */
 function drawTripeaksFinish(ctx: CanvasRenderingContext2D, state: TpState, size: CanvasSize): void {
-  drawFinishPlaque(
+  tableFinish(
     ctx,
     size.width,
     size.height,
@@ -150,7 +152,7 @@ function drawTripeaksFinish(ctx: CanvasRenderingContext2D, state: TpState, size:
         { label: "Peak tops", value: state.peaks, suffix: " / 3" },
       ],
     },
-    { still: reducedMotion(), cy: size.height * 0.42 },
+    reducedMotion(),
   );
 }
 
@@ -158,20 +160,18 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   const W = TP_WORLD_W;
   ctx.save();
   ctx.scale(size.width / W, size.height / TP_WORLD_H);
-  drawRealFelt(ctx, W, TP_WORLD_H);
+  drawTableFelt(ctx, W, TP_WORLD_H, state.lv ? BTN_Y - 8 : TP_WORLD_H - 7);
   const cards = new CardLayer(ctx, view?.motion ?? null);
   noticeTripeaks(state, view);
   const nudge = view?.fx?.at<number>("nudge") ?? null;
 
-  drawChip(ctx, 10, 9, "CLEARED", `${state.clearedCount}/${TP_CARDS}`, { gold: state.clearedCount === TP_CARDS });
-  drawChip(ctx, W - 10, 9, "PEAKS", `${state.peaks}/3`, { align: "right", gold: state.peaks === 3 });
-  // tripeaksRev 2: stock cards turned against the deal's par ("Stock 20 · par 20", the overhaul; "STOCK PAR 20/20" until then).
-  if (state.stockPar !== undefined) drawChip(ctx, W / 2, 9, "", `Stock ${state.turns} · par ${state.stockPar}`, { align: "center", gold: state.turns <= state.stockPar });
+  const left = TP_STOCK - state.stockPos;
+  tableStats(ctx, W, [["CLEARED", `${state.clearedCount}/${TP_CARDS}`], ["STOCK", String(left)],
+    state.stockPar === undefined ? ["PEAKS", `${state.peaks}/3`] : ["PAR", String(state.stockPar)]]);
 
   // Labels over the pair.
-  const left = TP_STOCK - state.stockPos;
   ctx.fillStyle = "rgba(246,235,208,0.75)";
-  ctx.font = `700 12px ${CARD_FONT}`;
+  ctx.font = `700 14px ${CARD_FONT}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(`STOCK ${left}`, TP_STOCK_X + TP_PILE_W / 2, TP_PILE_Y - 14);
@@ -181,10 +181,24 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   if (left > 0) {
     for (let k = Math.min(3, left) - 1; k >= 0; k--) cards.card(-100 - k, -1, TP_STOCK_X + k * 3, TP_PILE_Y - k * 3, TP_PILE_W, TP_PILE_H, { down: true, glow: k === 0 && view?.pressed === TP_STOCK_PILE ? 1 : 0, lift: k === 0 && view?.pressed === TP_STOCK_PILE ? 0.6 : 0 });
     view?.motion?.seed(state.stock[state.stockPos]!, TP_STOCK_X, TP_PILE_Y, true);
-  } else drawSlot(ctx, TP_STOCK_X, TP_PILE_Y, TP_PILE_W, TP_PILE_H, -1, "EMPTY");
+  } else tableSlot(ctx, TP_STOCK_X, TP_PILE_Y, TP_PILE_W, TP_PILE_H, -1, "EMPTY");
 
   // The discard: the card under the top stays drawn while the new top slides in.
   const d = view?.discard;
+  // Only fan cards actually seen during this run. Undo or a new stock card clears the trail.
+  if (d && d.top !== state.top) {
+    d.trail = state.run > (view?.previousRun ?? 0) && d.top >= 0 ? [...(d.trail ?? []).slice(-3), d.top] : [];
+    if (view) view.previousRun = state.run;
+  }
+  if (d && state.ended === 0) {
+    d.trail?.forEach((card, i) => {
+      ctx.save();
+      ctx.translate(TP_DISCARD_X + TP_PILE_W - 3 + i * 8, TP_PILE_Y + 12 + i * 5);
+      ctx.rotate(0.07 + i * 0.05);
+      drawRealCard(ctx, card, 0, 0, 46, 68, { dim: 0.58 });
+      ctx.restore();
+    });
+  }
   if (d && d.top !== state.top) {
     d.under = d.top;
     d.top = state.top;
@@ -196,6 +210,15 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   const hint = tpHintShown(state, view);
   if (hint && hint.move === TP_STOCK_PILE) drawHintRing(ctx, TP_STOCK_X - 4, TP_PILE_Y - 10, TP_PILE_W + 14, TP_PILE_H + 14, hint.glow);
   for (let i = 0; i < TP_CARDS; i++) {
+    if (state.ended === 1) {
+      const b = tpCardBox(i);
+      const peak = Math.min(2, Math.floor((b.x + TP_CARD_W / 2) * 3 / W));
+      const light = view?.fx?.at(`light${peak}`);
+      const waiting = peak > 0 && !light && view?.fx?.at("light0");
+      const lit = !waiting && (!light || light.k >= (ROW_Y0 + 3 * ROW_STEP - b.y) / (4 * ROW_STEP));
+      drawRealCard(ctx, state.tab[i]!, b.x, b.y, TP_CARD_W, TP_CARD_H, lit ? { glow: 1 } : { dim: 0.58 });
+      continue;
+    }
     if (state.cleared[i] || (drag && drag.index === i)) continue;
     const b = tpCardBox(i);
     const free = tpFree(state, i);
@@ -214,6 +237,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
     }
     cards.card(state.tab[i]!, state.tab[i]!, b.x + nx, b.y - (up ? 3 : 0) + ny, TP_CARD_W, TP_CARD_H, {
       down: !free,
+      dim: tripeaksShowsFinish(state) ? 0.58 : 0,
       glow: up ? 1 : Math.max(playable ? 0.7 : 0, hint && hint.move === i ? hint.glow : 0),
       lift: up ? 1 : 0,
     }, nx !== 0 || ny !== 0);
@@ -222,8 +246,21 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   cards.flush();
   if (view?.fx) drawTripeaksFx(ctx, state, view.fx);
 
-  // The run readout (3 Nov 2026: one chip, "Run 3 (best 5)", gold from a run of five).
-  drawChip(ctx, W / 2, TP_FLAME_Y - 13, "Run", `${state.run} (best ${state.bestRun})`, { align: "center", gold: state.run >= 5 });
+  ctx.save();
+  ctx.fillStyle = "#ffe7a6";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.font = `900 14px ${CARD_FONT}`;
+  ctx.fillText("RUN", TP_STOCK_X, TP_FLAME_Y);
+  ctx.font = `900 ${22 + Math.min(10, state.run)}px ${CARD_FONT}`;
+  ctx.shadowColor = "#ffc85a";
+  ctx.shadowBlur = Math.min(12, state.run);
+  ctx.fillText(String(state.run), TP_STOCK_X + 40, TP_FLAME_Y);
+  ctx.shadowBlur = 0;
+  ctx.font = `700 14px ${CARD_FONT}`;
+  ctx.fillStyle = "rgba(225,255,230,0.8)";
+  ctx.fillText(`best ${state.bestRun}`, TP_STOCK_X + 88, TP_FLAME_Y);
+  ctx.restore();
 
   // A run that ended stuck (stock gone, nothing playable) says why, under the pair (15 Nov 2026, display only).
   const stuck = tpStuckLines(state);
@@ -260,50 +297,19 @@ function noticeTripeaks(state: TpState, view?: TpView): void {
   if (state.ended === 1 && seen.ended !== 1) for (let p = 0; p < 3; p++) fx.start(`light${p}`, 800, p, p * 260);
 }
 
-/** The ladder chip size and place: beside the discard, growing upwards. */
-const RUNG_H = 13;
-const RUNG_W = 38;
-const LADDER_X = TP_DISCARD_X + TP_PILE_W + 14;
-
-function rung(ctx: CanvasRenderingContext2D, n: number, x: number, y: number, alpha: number, scale = 1): void {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(x + RUNG_W / 2, y + RUNG_H / 2);
-  ctx.scale(scale, scale);
-  roundRect(ctx, -RUNG_W / 2, -RUNG_H / 2, RUNG_W, RUNG_H, RUNG_H / 2);
-  ctx.fillStyle = n >= 5 ? "rgba(233,196,106,0.95)" : "rgba(5,12,30,0.72)";
-  ctx.fill();
-  ctx.strokeStyle = "rgba(233,196,106,0.6)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = n >= 5 ? "#231503" : "#F6EBD0";
-  ctx.font = `800 10px ${CARD_FONT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText(`×${n}`, 0, 0.5);
-  ctx.restore();
-}
-
-/** The run ladder (growing, or crumbling after a stock turn), the peak top's flight and the finish's lit peaks. */
+/** The same run gain and break cues, beside the slim count. */
 function drawTripeaksFx(ctx: CanvasRenderingContext2D, state: TpState, fx: FxTimeline): void {
-  const base = TP_PILE_Y + TP_PILE_H - RUNG_H;
-  const crumble = fx.at<number>("crumble");
-  if (crumble) {
-    for (let n = 1; n <= crumble.data; n++) {
-      const fall = crumble.k * crumble.k * (60 + n * 8);
-      const drift = (n % 2 ? 1 : -1) * crumble.k * (6 + n);
-      ctx.save();
-      ctx.translate(drift, fall);
-      rung(ctx, n, LADDER_X, base - (n - 1) * (RUNG_H + 1), 1 - crumble.k);
-      ctx.restore();
-    }
-  } else if (state.ended === 0 || state.run > 0) {
-    const pop = fx.at<number>("rung");
-    const shown = Math.min(10, state.run);
-    for (let n = 1; n <= shown; n++) {
-      const fresh = pop && n === shown ? 1.5 - 0.5 * pop.k : 1;
-      rung(ctx, n, LADDER_X, base - (n - 1) * (RUNG_H + 1), 1, fresh);
-    }
+  const gain = fx.at("rung");
+  const broken = fx.at<number>("crumble");
+  const cue = gain ?? broken;
+  if (cue && !state.ended) {
+    ctx.save();
+    ctx.globalAlpha = 1 - cue.k;
+    ctx.fillStyle = gain ? "#ffe7a6" : "#ffb4bf";
+    ctx.font = `900 16px ${CARD_FONT}`;
+    ctx.textAlign = "left";
+    ctx.fillText(gain ? "+1" : "Run over", TP_STOCK_X + 153, TP_FLAME_Y + (gain ? -12 : 12) * cue.k);
+    ctx.restore();
   }
   const peak = fx.at<{ index: number; card: number }>("peak");
   if (peak) {
@@ -318,12 +324,7 @@ function drawTripeaksFx(ctx: CanvasRenderingContext2D, state: TpState, fx: FxTim
   for (let p = 0; p < 3; p++) {
     const light = fx.at(`light${p}`);
     if (!light) continue;
-    // The cleared peak's outline, from its top card down to its base, lit gold.
     const top = tpCardBox(p);
-    const left = tpCardBox(18 + 3 * p);
-    const right = tpCardBox(18 + 3 * p + 3);
-    const a = Math.sin(Math.PI * light.k);
-    drawOutline(ctx, left.x - 4, top.y - 4, right.x + TP_CARD_W - left.x + 8, left.y + TP_CARD_H - top.y + 8, a, 14);
     drawSparks(ctx, top.x + TP_CARD_W / 2, top.y + 6, light.k, 30, 8);
   }
 }
@@ -362,10 +363,10 @@ function drawLevelButtons(ctx: CanvasRenderingContext2D, state: TpState, view?: 
   for (const b of tpLevelButtons(state)) {
     if (b.kind === TP_INPUT_UNDO) {
       const left = tpUndosLeft(state);
-      drawCardButton(ctx, b.box, "undo", `Undo (${left})`, { live: state.ended === 0 && left > 0 && (state.hist?.length ?? 0) > 0, held: view?.button === b.kind });
+      drawCardButton(ctx, b.box, "undo", `Undo (${left})`, { wood: true, live: state.ended === 0 && left > 0 && (state.hist?.length ?? 0) > 0, held: view?.button === b.kind });
     } else {
       const left = tpHintsLeft(state);
-      drawCardButton(ctx, b.box, "hint", left === Infinity ? "Hint" : left > 0 ? `Hint (${left})` : "No hints", { live: state.ended === 0 && left > 0, held: view?.button === b.kind });
+      drawCardButton(ctx, b.box, "hint", left === Infinity ? "Hint" : left > 0 ? `Hint (${left})` : "No hints", { wood: true, live: state.ended === 0 && left > 0, held: view?.button === b.kind });
     }
   }
 }
