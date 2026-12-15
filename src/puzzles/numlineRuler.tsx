@@ -2,7 +2,7 @@
  * Ballpark's tall ruler (the Number redesign, 14 Dec 2026; the gallery's round 2, signed off). Dealt only on
  * `ballparkRev 1` (numberRedesign.ts), whose wider bands it shows; every older round keeps the horizontal tape.
  *
- * The line stands up as a glass ruler whose height grows with the level (66–100 % of the play space); the ends sit
+ * The line stands up as a glass ruler whose height grows with the level (93–100 % of the play space); the ends sit
  * above and below it. Drag anywhere on the board to move the gold line (its handle on the right), then Place. While you
  * place, a placed number shows only where you put it. When a line's fifth number is placed (and at the finish), the
  * marks drop onto their true spots and the right side carries each gap bar and how far off it was. The encoding is
@@ -12,8 +12,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 import { PolishStyle, soundCue } from "@/components/puzzles/numberPolish";
-import { BOARD_TRAY_PAD, FIGURE_SLOT_H, FIGURE_GAP } from "@/lib/frame/puzzleFrame";
-import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { Button } from "@/design/components/Button";
 import { gameFx } from "@/lib/fx/kit";
 import { visualFx } from "@/lib/fx";
@@ -48,16 +47,15 @@ const ROOT_STYLE: CSSProperties = {
   WebkitTapHighlightColor: "transparent",
 };
 
-/** The ruler's height as a share of the board's room, by level (the gallery: 66 % on Easy to the whole on Expert). */
-export const RULER_FRAC = { easy: 0.7, normal: 0.82, hard: 0.9, expert: 1 } as const;
+/** The ruler's height as a share of the board's room, by level (the gallery: 93 % on Easy to the whole on Expert). */
+export const RULER_FRAC = { easy: 0.93, normal: 0.97, hard: 0.99, expert: 1 } as const;
 /** How long a finished line stays to show its marks dropping onto their true spots, before the next comes in. */
 export const RULER_DROP_HOLD_MS = BALLPARK_LINE_MS;
 /** The drop itself. */
 const DROP_MS = 650;
 /** Room above and below the ruler for its end labels. */
 const END_ROOM = 35;
-/** Height kept free of the ruler for the frame's figure slot (FIGURE_SLOT_H and its gaps) on every level. */
-const FIGURE_ROOM = FIGURE_SLOT_H + 2 * (FIGURE_GAP + BOARD_TRAY_PAD) + 26;
+
 
 /** A gap's band on the round's stamp: bullseye, full credit, part credit or nothing. */
 export type GapBand = "bull" | "full" | "part" | "none";
@@ -209,7 +207,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
 
   // Geometry.
   const W = size.width;
-  const rh = Math.max(160, Math.round((size.height - 2 * END_ROOM - FIGURE_ROOM) * RULER_FRAC[level]));
+  const rh = Math.max(160, Math.round((size.height - 2 * END_ROOM) * RULER_FRAC[level]));
   const H = rh + 2 * END_ROOM;
   const top = END_ROOM;
   const bot = top + rh;
@@ -293,17 +291,6 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     return true;
   });
 
-  // The frame's one figure: the number to place; at the end, how many landed within full credit.
-  const figure: FrameFigure = dropped
-    ? {
-        label: `Within ${Math.round(bands.full * 100)} % of the line`,
-        value: `${within} of ${placedHere.length || NUMLINE_ITEMS}`,
-        ...(finish === "loss" ? { tone: "warn" as const } : {}),
-        sub: finish === "loss" ? "Time’s up: your marks drop onto their true spots" : "Your marks drop onto their true spots",
-      }
-    : { label: "Place this number", value: item, sub: marker === null ? "Touch the ruler, drag, then Place" : "Drag the gold line, then Place" };
-  const figureShown = useFrameFigure(figure);
-
   useBoardFinish({
     win: ({ reduced: still }) => {
       setFinish("win");
@@ -339,12 +326,9 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   return (
     <div data-play-area data-polish="numline" data-redesign="" data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2" style={ROOT_STYLE}>
       <PolishStyle id="numline-ruler" css={RULER_CSS} />
-      {figureShown ? null : (
-        // Out of the board group's flow (the frame measures only what is in flow), so it never takes the slot's room.
-        <p className="pointer-events-none absolute inset-x-0 top-1 text-center font-display text-3xl font-extrabold text-foreground" data-numline-item>
-          {dropped ? `${within} of ${placedHere.length}` : item}
-        </p>
-      )}
+      <div className="nr-score" data-numline-item>
+        {dropped ? <span>{within}/{placedHere.length || NUMLINE_ITEMS} within {Math.round(bands.full * 100)}%</span> : <strong style={{ fontSize: item.length > 12 ? 29 : undefined }}>{item}</strong>}
+      </div>
       <div
         ref={box}
         data-game-arena="board"
@@ -439,9 +423,9 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
           : null}
         </div>
       </div>
-      <div data-game-controls="actions" className="bpr-dock pb-4">
+      <div data-game-controls="actions" className="bpr-dock pb-2">
         <span className="bpr-count" data-numline-count>
-          Placed {placedHere.length} of {NUMLINE_ITEMS}
+          Line {shownStage + 1}/{NUMLINE_STAGES} | Placed {placedHere.length}/{NUMLINE_ITEMS}
         </span>
         <Button variant="gold" size={48} small disabled={busy || marker === null} onClick={place} className="flex-1">
           Place

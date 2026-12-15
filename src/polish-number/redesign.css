@@ -151,7 +151,7 @@
 [data-checkout-root][data-co-redesign] .co-call { animation: co-call-in 260ms cubic-bezier(.2, .9, .3, 1.2) both; transform-box: fill-box; transform-origin: center; }
 @keyframes co-call-in { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-checkout-root][data-co-redesign] .co-chip {
-  min-width: 0; flex: 1 1 0; max-width: 108px; height: 40px; padding: 0 2px; border-radius: 10px;
+  min-width: 0; flex: 1 1 0; max-width: 86px; height: 40px; padding: 0 2px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   background: var(--jz-surface-2); color: var(--jz-text);
   font-family: var(--jz-font); font-size: 17px; font-weight: 800; white-space: nowrap;
@@ -223,7 +223,7 @@
    gradient runs behind it), and the wooden tray in the gallery's warm gold, 74 px tall. */
 [data-polish="balance"][data-redesign] .bal-panel { background: none; border-color: transparent; box-shadow: none; }
 [data-polish="balance"][data-redesign] .bal-rack[class] {
-  min-height: 74px;
+  min-height: 60px; padding-block: 2px;
   border-radius: 12px;
   background: linear-gradient(180deg, #d9b783, #b98f58 55%, #94703f) !important;
   box-shadow: inset 0 2px 0 #f1d6a8, inset 0 -4px 0 #6e4f28, 0 6px 14px #0007 !important;
@@ -242,4 +242,68 @@
 /* Give Notes room for its full label while keeping the five digit keys at least 44px wide. */
 [data-kakuro-look="gallery"] .kakuro-pad {
   grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(60px, 1.2fr);
+}
+
+/* Number supplies its own compact, deal-specific line. Keep the shared clock and header. */
+[data-round-layout]:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) > [data-goal-line] { display: none; }
+[data-redesign] .nr-score, [data-redesign] .nr-counter {
+  position: relative; flex: none; width: 100%; text-align: center;
+  font: 750 clamp(16px, 4.6vw, 20px)/1.25 var(--jz-font);
+  font-variant-numeric: tabular-nums; color: var(--jz-text); padding: 3px 0;
+}
+[data-redesign] .nr-score strong {
+  display: block; font-size: clamp(32px, 6svh, 48px); line-height: 1.12;
+  font-weight: 850; font-stretch: 112%; text-shadow: 0 3px 10px #0005;
+}
+[data-redesign] .nr-aim { position: absolute; bottom: 12px; right: 3px; color: #7ff3ff; }
+[data-redesign] .bpr-dock button:not(:disabled) { color: #14110c !important; -webkit-text-fill-color: #14110c; font: 800 19px var(--jz-font); }
+[data-redesign] .bpr-count { padding: 0; background: none; font-size: 16px; }
+[data-redesign] .bpr-dock { justify-content: center; gap: 16px; }
+[data-polish="balance"] .nr-score strong { font-size: clamp(28px, 5.2svh, 39px); }
+[data-redesign] .exr-ref { display: inline-grid; place-items: center; width: 1.24em; height: 1.24em; border: 1px solid currentColor; border-radius: 50%; }
+[data-redesign] .exr-chain { font-family: var(--jz-font), sans-serif; }
+[data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets { height: 36px; min-height: 36px; max-height: none; touch-action: pan-x; scrollbar-width: thin; }
+[data-kakuro-look] .kakuro-set { font-size: 16px; line-height: 27px; }
+[data-kakuro-look] .kakuro-board .kakuro-cell.kakuro-done:not(.kakuro-selected) { background: #b8f4cc; color: #07341e; }
+[data-kakuro-look] .kakuro-board .kakuro-cell.kakuro-bad { background: #ffd3cf; box-shadow: inset 0 0 0 2px #bb2742; }
+[data-redesign] .exr-counter { font-size: clamp(15px, 4.3vw, 18px); white-space: pre-wrap; }
+[data-redesign] .exr-reset { text-decoration: none !important; border: 1px solid var(--jz-line); }
+[data-kakuro-reveal] [data-number-kakuro] .kakuro-tone-wrong .kakuro-digit { color: #a51530; text-decoration: line-through; }
+[data-kakuro-reveal-side="solution"] [data-number-kakuro] .kakuro-tone-missed .kakuro-digit { color: #14663c; font-weight: 850; opacity: 1; }
+
+/* Only while a redesigned Number board is held, move the victory mark off its playing surface. */
+body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-signature-beat] {
+  align-items: end !important; padding-bottom: 10px; grid-template-columns: 1fr;
+}
+body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-signature-beat] > img {
+  width: 36px !important; height: 36px !important; justify-self: start; margin-left: 14px;
+}
+body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-signature-moment] {
+  top: auto !important; bottom: 14px; font-size: 19px !important;
+}
+/* A short or completed board can trigger the automatic second copy of its progress. */
+[data-round-layout]:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-figure-default] { display: none; }
+[data-co-redesign] .nr-score > span:first-child { font-size: clamp(14px, 4.15vw, 18px); }
+[data-np-redesign] .np-tray-shelf { position: relative; }
+[data-np-redesign] .np-tray-shelf::before {
+  content: ""; position: absolute; top: -10px; width: 84%; height: 2px;
+  background: linear-gradient(90deg, transparent, #e2c07aa8, transparent);
+}
+/* A circular board reaches its width limit first on tall phones. Share the
+   surplus above and below the board and keep the score close to it. */
+@media (min-height: 760px) {
+  [data-puzzle-play] .game-column [data-co-redesign] > .co-arena[data-game-arena].items-center {
+    align-items: center !important;
+  }
+  [data-co-redesign] .nr-score { padding-top: clamp(10px, 4svh, 38px); }
+  [data-co-redesign] .nr-score strong { font-size: 54px; }
+}
+@media (min-height: 760px) {
+  [data-redesign][data-kakuro-look] > .nr-score {
+    display: flex; flex-direction: column; justify-content: center;
+    min-height: clamp(112px, 18svh, 165px); gap: 8px;
+  }
+  [data-puzzle-play] .game-column [data-kakuro-look][data-redesign] > [data-game-arena="logic"] {
+    justify-content: center;
+  }
 }

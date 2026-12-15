@@ -37,12 +37,10 @@ import { joinTargetRounds, splitTargetRounds, targetRoundPuzzle, targetRoundsOf,
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
 import { count, type Achieved } from "@/lib/finish/achieved";
-import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { EXACT_PAR_BONUS, closestExactResult, exactFewestRoute, exactParOf } from "@/lib/duel/numberRedesign";
 import { parPoints } from "@/lib/duel/standard/shape";
 
-/** A made number's step badge (① for the first step's result). */
-const CIRCLED = ["", "\u2460", "\u2461", "\u2462", "\u2463", "\u2464", "\u2465", "\u2466", "\u2467", "\u2468", "\u2469"];
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 // The Number redesign (14 Dec 2026): shared rules for the six redesigned stages.
@@ -207,8 +205,8 @@ export const EXACT_REDESIGN_CSS = `
 [data-redesign] .exr-target[data-lit="gold"] .exr-target-label { color: #f5dc9c; }
 [data-redesign] .exr-target[data-lit="gold"] .exr-target-number { color: #fff3cf; text-shadow: 0 0 14px #e2c07a, 0 0 36px rgba(226,192,122,.55); }
 
-[data-redesign] .exr-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; width: 100%; padding-inline: 8px; min-height: calc(2 * clamp(54px, 9.2svh, 78px) + 12px); }
-[data-redesign] .exr-tile { position: relative; min-width: 0; flex: 0 0 calc((100% - 24px) / 3); height: clamp(54px, 9.2svh, 78px); display: grid; place-items: center; border-radius: 12px;
+[data-redesign] .exr-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 12px; width: 100%; padding-inline: 8px; min-height: calc(2 * clamp(58px, 10.3svh, 91px) + 12px); }
+[data-redesign] .exr-tile { position: relative; min-width: 0; flex: 0 0 calc((100% - 24px) / 3); height: clamp(58px, 10.3svh, 91px); display: grid; place-items: center; border-radius: 12px;
   font-family: var(--jz-font); font-weight: 800; font-stretch: 115%; font-variant-numeric: tabular-nums; font-size: clamp(28px, 4.2svh, 34px); color: #2b1d06;
   background: linear-gradient(172deg, #fbe7ad 0%, #e3bd69 40%, #c1913f 72%, #edd08b 100%);
   box-shadow: inset 0 1px 0 #fff6d6, inset 0 -3px 0 #8f6626, 0 4px 0 #5e4217, 0 6px 12px rgba(0,0,0,.45); transition: translate 140ms ease-out, filter 200ms ease-out; }
@@ -241,7 +239,7 @@ export const EXACT_REDESIGN_CSS = `
 [data-redesign] .exr-pill[data-kind="route"] .exr-n { color: var(--jz-cyan); box-shadow: inset 0 0 0 2px var(--jz-cyan); }
 [data-redesign] .exr-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-family: var(--jz-font); font-size: 12px; font-weight: 800; color: #c9d4ea; border: 2px dotted #9fb0d2; }
 [data-redesign] .exr-cap { font-family: var(--jz-font); font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-2); white-space: nowrap; }
-[data-redesign] .exr-reset { min-height: 32px; padding: 0 12px; border-radius: 16px; font-family: var(--jz-font); font-size: 13px; font-weight: 700; color: var(--jz-text-2); background: transparent; }
+[data-redesign] .exr-reset { min-height: 44px; padding: 0 16px; border-radius: 22px; font-family: var(--jz-font); font-size: 15px; font-weight: 700; color: var(--jz-text-2); background: transparent; }
 
 [data-redesign] .exr-dock { display: flex; gap: 8px; align-items: stretch; }
 [data-redesign] .exr-key { flex: 0 0 46px; height: 48px; display: grid; place-items: center; border-radius: 12px; font-family: var(--jz-font); font-size: 24px; font-weight: 800;
@@ -604,36 +602,20 @@ function TargetStage({
     return true;
   });
 
-  // The Number redesign (14 Dec 2026, the gallery's round 2): the frame's one figure is how far off the closest number
-  // is; the board finishes in its own world (the chain lights gold on a hit, a route that worked at the buzzer).
+  // The Number redesign (14 Dec 2026, the gallery's round 2): show the closest made number and light the chain on a hit.
   const par = exactParOf(puzzle, roundIndex ?? 0);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [route, setRoute] = useState<TargetStep[] | null>(null);
-  const figureFor = (): FrameFigure | null => {
-    const lead = par !== null ? `Par ${par} · ` : "";
-    if (finish === "win") {
-      const used = steps.length;
-      if (par !== null) {
-        const total = previous.reduce((sum, answer, i) => {
-          const priorPar = exactParOf(puzzle, i);
-          return sum + (priorPar === null ? 0 : parPoints(EXACT_PAR_BONUS, decodeSteps(answer).length, priorPar));
-        }, parPoints(EXACT_PAR_BONUS, used, par));
-        const bonus = Math.round(total / (previous.length + 1));
-        return { label: "Par bonus", value: `+${bonus}`, sub: previous.length ? "Average across all targets" : used <= par ? "Made in par: the chain lights up" : `Made in ${used} steps, par ${par}` };
-      }
-      return { label: "On target", value: target, sub: `Made in ${used} ${used === 1 ? "step" : "steps"}` };
-    }
-    if (finish === "loss" || (isLockedNow && away !== null && away > 0)) {
-      return { label: "Your closest", value: away === null ? "–" : `${away} off`, tone: "warn", sub: route ? "Time’s up. A route that worked is below" : "At the buzzer, no route shown" };
-    }
-    if (closest === null || steps.length === 0)
-      return par !== null
-        ? { label: "Par", value: par, unit: par === 1 ? "step" : "steps", sub: "Pick a number, a sign, then a number" }
-        : { label: "Numbers", value: pool.filter((t) => t.active).length, sub: "Pick a number, a sign, then a number" };
-    if (away === 0) return { label: "Closest so far", value: "On target", sub: `${lead}Made in ${steps.length}` };
-    return { label: "Closest so far", value: `${away} ${closest > target ? "over" : "to go"}`, sub: `${lead}Pick a number, a sign, then a number` };
+  const finishText = () => {
+    if (finish === "loss") return away === null ? "No moves" : `Closest ${away} off`;
+    if (par === null) return "On target";
+    const total = previous.reduce((sum, answer, i) => {
+      const priorPar = exactParOf(puzzle, i);
+      return sum + (priorPar === null ? 0 : parPoints(EXACT_PAR_BONUS, decodeSteps(answer).length, priorPar));
+    }, parPoints(EXACT_PAR_BONUS, steps.length, par));
+    return `Par bonus +${Math.round(total / (previous.length + 1))}`;
   };
-  useFrameFigure(figureFor());
+
   useBoardFinish({
     win: ({ reduced }) => {
       setFinish("win");
@@ -658,12 +640,18 @@ function TargetStage({
   const shown = pool.filter((tile) => tile.active || tile.id === hitId);
   const closestId = finish === "loss" && closest !== null ? pool.find((t) => t.active && t.made && t.value === closest)?.id ?? null : null;
   const chain = finish === "loss" && route ? route : null;
-  const ref = (badge: number, value: number) => (badge > 0 ? <span className="exr-ref" aria-label={`step ${badge}`}>{CIRCLED[badge] ?? badge}</span> : <span>{value}</span>);
+  const ref = (badge: number, value: number) => (badge > 0 ? <span className="exr-ref" aria-label={`step ${badge}`}>{badge}</span> : <span>{value}</span>);
 
   return (
     <div ref={rootRef} data-polish="target" data-redesign="" data-stage-column="2" data-locked={isLockedNow ? "true" : undefined} data-finish={finish ?? undefined} className={`relative flex min-h-0 flex-1 flex-col gap-2 ${column ? "" : "justify-between"}`}>
       <PolishStyle id="target" css={EXACT_CSS} />
       <PolishStyle id="target-redesign" css={EXACT_REDESIGN_CSS} />
+      <div className="nr-counter exr-counter">
+        {finish ? finishText() : <>
+          {roundIndex !== undefined && `${roundIndex + 1}/${targetRoundsOf(puzzle as TargetNumberPuzzleData).length} | `}
+          {away !== null && steps.length ? `Closest ${closest} | ` : ""}Moves {steps.length}{par !== null && ` | Par ${par}`}
+        </>}
+      </div>
       <div data-game-arena="fixed" className="exr-board">
         <div className="exr-target" data-lit={finish === "win" || flight ? "gold" : undefined}>
           <div className="exr-glass">
@@ -693,7 +681,7 @@ function TargetStage({
                 <span key={popped ? `pop-${combine.n}` : "face"} className="exact-face exr-face" style={tile.value >= 10000 ? { fontSize: Math.max(12, 130 / String(tile.value).length) } : undefined} data-pop={popped ? "true" : undefined}>
                   {tile.value}
                 </span>
-                {tile.made && finish !== "loss" ? <span className="exr-badge" aria-hidden="true">{CIRCLED[tile.made] ?? tile.made}</span> : null}
+                {tile.made && finish !== "loss" ? <span className="exr-badge" aria-hidden="true">{tile.made}</span> : null}
                 {state === "selected" && operator ? <span className="exr-opb" aria-hidden="true">{operator === "-" ? "−" : operator}</span> : null}
                 {closestId === tile.id ? <span className="exr-tag">your closest</span> : null}
               </button>

@@ -1,4 +1,3 @@
-import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 
@@ -51,7 +50,7 @@ import "@/polish-layout/batch-w-checkout.css";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { HudPills } from "@/components/puzzles/HudPills";
 import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
-import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import "@/polish-number/redesign.css";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
@@ -79,14 +78,14 @@ const WIRE = "#D5D9E0";
 /* Board geometry in a 200-unit viewBox. */
 const C = 100;
 const R_NUMBERS = 100;
-const R_DOUBLE_OUT = 78;
-const R_DOUBLE_IN = 70;
-const R_TREBLE_OUT = 50;
-const R_TREBLE_IN = 43;
+const R_DOUBLE_OUT = 83;
+const R_DOUBLE_IN = R_DOUBLE_OUT * 0.86;
+const R_TREBLE_OUT = R_DOUBLE_OUT * 0.63;
+const R_TREBLE_IN = R_DOUBLE_OUT * 0.5;
 const R_QUAD_OUT = 26;
 const R_QUAD_IN = 21;
-const R_BULL = 14;
-const R_INNER_BULL = 6.5;
+const R_BULL = 10;
+const R_INNER_BULL = 5;
 
 /** The board's geometry in its 200-unit viewBox (the checks prove a flight lands in the chosen ring's band). */
 export const CHECKOUT_BOARD_GEOMETRY = { C, R_DOUBLE_IN, R_DOUBLE_OUT, R_TREBLE_IN, R_TREBLE_OUT, R_QUAD_IN, R_QUAD_OUT, R_BULL, R_INNER_BULL } as const;
@@ -180,8 +179,8 @@ export function BoardArt({ wedges, quad, bare }: { wedges: readonly number[]; qu
       {bare
         ? null
         : wedges.map((value, wedge) => {
-            const x = C + 89 * Math.cos(angleOf(wedge));
-            const y = C + 89 * Math.sin(angleOf(wedge));
+            const x = C + 91.5 * Math.cos(angleOf(wedge));
+            const y = C + 91.5 * Math.sin(angleOf(wedge));
             const label = value < 0 ? `−${-value}` : String(value);
             return (
               <text
@@ -254,8 +253,8 @@ export function RedesignBoardArt({ wedges, quad }: { wedges: readonly number[]; 
       ))}
       <circle cx={C} cy={C} r={R_DOUBLE_OUT} fill="url(#co-r-lit)" />
       {wedges.map((value, wedge) => {
-        const x = C + 89 * Math.cos(angleOf(wedge));
-        const y = C + 89 * Math.sin(angleOf(wedge));
+        const x = C + 91.5 * Math.cos(angleOf(wedge));
+        const y = C + 91.5 * Math.sin(angleOf(wedge));
         return (
           <text
             key={wedge}
@@ -364,7 +363,7 @@ export function Board({
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
-  const redesignLook = example || onPoint !== undefined;
+  const redesignLook = example || onPoint !== undefined || (!bare && !onWedge);
   const art = useMemo(
     () => (redesignLook ? <RedesignBoardArt wedges={stage.wedges} quad={quad} /> : <BoardArt wedges={stage.wedges} quad={quad} bare={bare} />),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -444,12 +443,12 @@ export function Board({
       {art}
       {glowBand ? (
         <g pointerEvents="none" data-checkout-glow={glow}>
-          <circle className="co-glow" cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#7ff3ff" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />
+          <circle className="co-glow" style={{ filter: "blur(2.5px)" }} cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#7ff3ff" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />
           <circle cx={C} cy={C} r={glowBand[1] + 0.6} fill="none" stroke="#22e4ff" strokeWidth={1.1} />
           <circle cx={C} cy={C} r={glowBand[0] - 0.6} fill="none" stroke="#22e4ff" strokeWidth={1.1} />
         </g>
       ) : glow === "any" ? (
-        <circle className="co-glow" pointerEvents="none" data-checkout-glow="any" cx={C} cy={C} r={R_DOUBLE_OUT + 1.5} fill="none" stroke="#22e4ff" strokeWidth={2} strokeOpacity={0.7} />
+        <circle className="co-glow" style={{ filter: "blur(2.5px)" }} pointerEvents="none" data-checkout-glow="any" cx={C} cy={C} r={R_DOUBLE_OUT + 1.5} fill="none" stroke="#22e4ff" strokeWidth={2} strokeOpacity={0.7} />
       ) : null}
       {selPath ? (
         <g key={selected} className="co-sel" pointerEvents="none">
@@ -534,12 +533,6 @@ export function Board({
           ) : null}
           <circle cx={aim.x} cy={aim.y} r={9} fill="none" stroke="#22e4ff" strokeWidth={1} strokeOpacity={0.85} />
           <circle cx={aim.x} cy={aim.y} r={3.5} fill="#22e4ff" fillOpacity={0.7} />
-          <g transform={`translate(${Math.max(30, Math.min(170, aim.x)).toFixed(1)} ${Math.max(14, aim.y - 30).toFixed(1)})`}>
-            <rect x={-29} y={-9} width={58} height={18} rx={5} fill="#04060C" stroke="#22e4ff" strokeWidth={0.8} />
-            <text x={0} y={0.5} textAnchor="middle" dominantBaseline="central" fontSize={9.5} fontWeight={800} fontFamily="var(--jz-font)" fill="#EEF2FF">
-              {aim.text}
-            </text>
-          </g>
         </g>
       ) : null}
       {call ? (
@@ -826,26 +819,10 @@ function Stage({
 
   // The Number redesign (14 Dec 2026, the gallery's round 3): inside the game frame one tap on the board is one dart,
   // the board fills the width, the ring to finish on glows cyan, the darts show as a row, and the board calls
-  // "Game shot" or "Bust". The frame's one figure is what is left to score.
+  // "Game shot" or "Bust". The score and aim stay above the scoring area.
   const redesign = useInFrame();
   const [aim, setAim] = useState<{ dart: CheckoutDart | null; x: number; y: number; text: string } | null>(null);
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  const figure = ((): FrameFigure | null => {
-    if (!data) return null;
-    const cur = data.stages[stage]!;
-    const list = solved[stage] ? decodeCheckoutDarts(solved[stage]!, cur.maxDarts) : (inPlay[stage] ?? []);
-    const leftNow = checkoutRemaining(cur, list);
-    const label = `Board ${stage + 1} of ${boardCount}`;
-    const rule = cur.anyRing ? "any dart can finish" : cur.finish === 3 ? "finish on the glowing treble ring" : "finish on the glowing double ring";
-    if (finish === "win") return { label: "Boards checked out", value: `${boardCount} of ${boardCount}`, sub: "Every board finished" };
-    const out = solved.filter(Boolean).length;
-    if (finish === "loss") return { label: "Boards checked out", value: `${out} of ${boardCount}`, tone: "warn", sub: `Time’s up: ${leftNow} still to score on board ${stage + 1}` };
-    if (busted === stage) return { label: "The board starts again", value: `${cur.maxDarts} darts`, tone: "warn", sub: "Same board, from the start" };
-    if (solved[stage]) return { label, value: "Checked out", sub: "On to the next board" };
-    const dartsLeft = cur.maxDarts - list.length;
-    return { label: `${label}, to score`, value: String(leftNow), sub: cur.exactDarts ? `In exactly ${dartsLeft} ${dartsLeft === 1 ? "dart" : "darts"}, ${rule}` : `${dartsLeft} ${dartsLeft === 1 ? "dart" : "darts"} left, ${rule}` };
-  })();
-  useFrameFigure(redesign ? figure : null);
   useBoardFinish({
     win: ({ reduced }) => {
       setFinish("win");
@@ -1035,17 +1012,19 @@ function Stage({
       setAim(null);
       setStage(to);
     };
-    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side), up to the
-    // stage's free height less the frame's figure room (FIGURE_SLOT_H and a gap each side, a few pixels over), so the
-    // headline shows on a short phone (the mockup keeps it at 375 × 667).
-    const figureRoom = FIGURE_SLOT_H + 2 * FIGURE_GAP + 4;
-    const tall = size.free > 0 ? size.free : size.height;
-    const redesignSize = Math.max(200, Math.min(size.width + 4, tall - 4 - figureRoom));
-    const call = finish === "win" || (correct && done) ? { text: "Game shot", tone: "win" as const } : bustSeen || finish === "loss" ? { text: "Bust", tone: "loss" as const } : null;
+    const redesignSize = Math.max(180, Math.min(size.width + 4, (size.free || size.height) - 4));
+    const remaining = current.maxDarts - darts.length;
+    const rule = current.anyRing ? "Any finish" : current.finish === 3 ? "Treble out" : "Double out";
+    const call = finish === "win" ? { text: "Game shot", tone: "win" as const } : null;
     const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
     return (
       <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
         <PolishStyle id="checkout" css={CHECKOUT_CSS} />
+        <div className="nr-score">
+          <span>Board {stage + 1}/{boardCount} | {current.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</span>
+          <strong>{finish === "win" ? `${boardCount}/${boardCount} out` : finish === "loss" ? `${left} left` : bustSeen ? "Bust" : done ? "Game shot" : left}</strong>
+          {aim && !finish && <span className="nr-aim">{aim.text}</span>}
+        </div>
         <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center" style={{ maxHeight: "none" }}>
           <NumberStage type="checkout" index={stage} exit={correct && done && finish !== "win" ? "clear" : null} className="items-center justify-center">
             <Board
@@ -1053,7 +1032,7 @@ function Stage({
               darts={darts}
               fresh={fresh}
               lit={lit}
-              busted={bustSeen || finish === "loss"}
+              busted={bustSeen}
               finish={current.finish}
               flight
               onLand={onLand}
@@ -1073,7 +1052,7 @@ function Stage({
             const last = k === darts.length - 1;
             return (
               <span key={k} className="co-chip" data-fin={done && last ? "" : undefined} data-out={bustSeen ? "" : undefined} data-fresh={k === fresh ? "" : undefined}>
-                {checkoutDartLabel(current, d)} <small>= {v < 0 ? `−${-v}` : v}</small>
+                {checkoutDartLabel(current, d)} <small>{v < 0 ? `−${-v}` : v}</small>
               </span>
             );
           })}

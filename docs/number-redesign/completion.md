@@ -1,3 +1,5 @@
+> See the [subsequent three-way visual review](visual-review.md) for the current screens and measured comparisons. The two-way sheets below document f6a5898b1.
+
 # Number review · draft #733
 
 Work continued from e13615991. The comparison source is gallery #717 at d86ae9f44. The PR ref, branch, commits and repository handovers were available. GitHub did not expose the PR conversation to this session.

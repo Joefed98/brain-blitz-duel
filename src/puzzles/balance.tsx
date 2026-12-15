@@ -7,7 +7,6 @@ import { gameFx, releaseGameFx } from "@/lib/fx/kit";
 import { balanceTorque } from "@/lib/duel/balance";
 import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type RevealSide } from "@/components/puzzles/number/RevealParts";
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
-import { FIGURE_SLOT_H, FIGURE_GAP } from "@/lib/frame/puzzleFrame";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
 import { useReducedMotion } from "@/lib/motion";
@@ -49,7 +48,7 @@ import "@/polish-layout/batch-w-balance.css";
 // The Number overhaul's shared look (darker background, navy and champagne controls), loaded with the game.
 import "@/polish-layout/number-overhaul.css";
 import "@/polish-number/redesign.css";
-import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { gameFx as kitFx2 } from "@/lib/fx/kit";
 
 const PEG_GAP = 0;
@@ -196,7 +195,7 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   // The redesign (gallery round 2): the beam near the top, with room for its tilt, and the chains taking the height left
   // down to just above the foot, between 40 and 240 px.
   const chainBeamY = height !== undefined ? 40 + Math.ceil((width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180)) : 0;
-  const chainLen = chains && height !== undefined ? Math.max(40, Math.min(240, height - chainBeamY - (width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180) - bellH - 40)) : 0;
+  const chainLen = chains && height !== undefined ? Math.max(40, Math.min(350, height - chainBeamY - (width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180) - bellH - 40)) : 0;
   const rod = fill ? (chains ? Math.round(chainLen) : FILL_ROD) : 0;
   // The end notches' bells step inward just enough to stay inside the beam's width (their rod still under the tag).
   const edgeNudge = fill && !chains ? Math.max(0, Math.round((BELL_BODY * FILL_SPILL * spacing) / 2 - spacing / 2 - 2)) : 0;
@@ -461,10 +460,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   useNoTouchScroll(root);
   const arena = useRef<HTMLDivElement | null>(null);
   const arenaHeight = useHeight(arena);
-  // The redesign sizes its bench from the stage: its height less the tray and the frame's figure slot (FIGURE_ROOM), so
-  // the instrument stands tall and the frame still has room for its figure above it.
+  // Reserve the tray and the compact counter above the beam.
   const trayBox = useRef<HTMLDivElement | null>(null);
   const stageHeight = useHeight(root);
+  const counter = useRef<HTMLDivElement | null>(null);
+  const counterHeight = useHeight(counter);
   const rootWidth = useWidth(root);
   const trayHeight = useHeight(trayBox);
 
@@ -538,26 +538,12 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
     onSubmit(encoded);
   }, [now, phaseStartedAt, limitMs, locked, data, encoded, onSubmit, solved, allDone, total]);
 
-  // The Number redesign (14 Dec 2026): the frame's one figure is the turning force each side; the beam settles level and
-  // gold on the win, and at the buzzer the figure says which side ended short.
+  // The Number redesign (14 Dec 2026): Expert reveals only the tilt direction.
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const cur = scales[current];
   const curPlacement = cur ? placements[current] ?? cur.tray.map(() => null) : null;
   const forceNow = cur && curPlacement ? balanceTorque(cur, curPlacement) : null;
   const hiddenNums = data ? balanceHidden(data) : false;
-  const forceFigure = (): FrameFigure | null => {
-    if (!forceNow) return null;
-    const { left: l, right: r } = forceNow;
-    const short = l < r ? "left" : "right";
-    const value = hiddenNums ? (l > r ? "Left" : r > l ? "Right" : "Level") : `${l} : ${r}`;
-    const label = hiddenNums ? "Heavier side" : "Turning force, left : right";
-    if (finish === "win") return { label: "All scales", value: "Balanced", sub: "The beam settles level" };
-    if (finish === "loss") return { label, value, tone: "warn", sub: l === r ? "Balanced at the buzzer" : `Time’s up: the ${short} side ends short` };
-    if (nudgeShown && selected === null && !holding) return { label, value, sub: "Pick a weight first" };
-    if (l === r && l > 0) return { label, value, sub: "Balanced: the beam settles level" };
-    return { label, value, sub: hiddenNums ? "Read the tilt" : `The ${short} side is short: add weight or move one out` };
-  };
-  const figureShown = useFrameFigure(inFrame ? forceFigure() : null);
   useBoardFinish({
     win: ({ reduced: still }) => {
       setFinish("win");
@@ -677,7 +663,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       data-selected={selected === i}
       data-tray-cup={i}
       onClick={(event) => { event.stopPropagation(); tapWeight(i); }}
-      className={`bal-tray-cup ${inFrame ? "h-[88px] w-[80px]" : "h-14 w-14"} p-0`}
+      className={`bal-tray-cup ${inFrame ? "h-[58px] w-[70px]" : "h-14 w-14"} p-0`}
     >
       {/* A live round's cups are a size up (polish batch W, again 3 Nov 2026); intros and demos keep main's. */}
       {inFrame ? <Disc value={scale.tray[i] ?? 0} fixed={false} width={48} height={56} round /> : <Disc value={scale.tray[i] ?? 0} fixed={false} width={44} height={52} />}
@@ -709,6 +695,11 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       style={rootStyle}
     >
       <BalanceArt />
+      {inFrame && forceNow && <div ref={counter} className="nr-score" role="status">
+        <span>Scale {current + 1}/{total}{placeLimits && `　|　Hangs ${hangs[current] ?? 0}/${placeLimits[current]}`}</span>
+        <strong>{nudgeShown && selected === null && !holding ? "Pick a weight first" : finish === "win" ? "Balanced" :
+          hiddenNums ? (forceNow.left === forceNow.right ? "Level" : forceNow.left > forceNow.right ? "Left heavier" : "Right heavier") : `${forceNow.left} : ${forceNow.right}`}</strong>
+      </div>}
       {progressTarget && createPortal(
         <div className="flex h-3 w-full shrink-0 gap-1.5 px-4" aria-label={`${solved} of ${total} scales balanced`}>
           {Array.from({ length: total }, (_, i) => (
@@ -719,7 +710,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       {column ? (
         <>
           {/* Column layout: the bench fills the space above the tray, which sits 12px below it. */}
-          <div ref={arena} data-game-arena="balance" className="relative min-h-[170px] w-full" style={inFrame && stageHeight > 0 ? { maxHeight: "none", flex: "none", height: Math.max(170, stageHeight - trayHeight - 12 - FIGURE_SLOT_H - 2 * FIGURE_GAP - 54) } : undefined}>
+          <div ref={arena} data-game-arena="balance" className="relative min-h-[170px] w-full" style={inFrame && stageHeight > 0 ? { maxHeight: "none", flex: "none", height: Math.max(170, stageHeight - trayHeight - counterHeight - 26) } : undefined}>
             <div className="bal-panel pointer-events-none absolute inset-x-0 bottom-0 top-3">
               {inFrame ? null : <div className="bal-table" style={{ top: beamTop + beamHeight - 28, height: "auto" }} />}
             </div>
@@ -752,12 +743,12 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
             </NumberStage>
           </div>
           {/* The rack stands 16 px clear of the bottom of the screen. */}
-          <div ref={trayBox} data-game-controls="tray" className="flex w-full shrink-0 flex-col items-center gap-1.5 pb-4">
-            {summary}
+          <div ref={trayBox} data-game-controls="tray" className="flex w-full shrink-0 flex-col items-center gap-1.5 pb-2">
+            {!inFrame && summary}
             <div key={`nudge-${nudge}`} onClick={tapRack} data-nudge={nudge > 0 ? "" : undefined}
               className="bal-rack relative flex min-h-[80px] w-full flex-wrap items-center justify-center gap-3 px-2 py-1.5">
               {trayButtons}
-              {!figureShown && nudgeShown && <span className="bal-nudge" role="status">Pick a weight first</span>}
+              {!inFrame && nudgeShown && <span className="bal-nudge" role="status">Pick a weight first</span>}
             </div>
           </div>
         </>

@@ -32,8 +32,7 @@ import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { GoalLineContext } from "@/components/duel/GameFrame";
-import { useBoardFinish, useFrameFigure, type FrameFigure } from "@/components/frame/PuzzleFrame";
-import { FIGURE_GAP, FIGURE_SLOT_H } from "@/lib/frame/puzzleFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { npIsOneOver, npSumsRight } from "@/lib/duel/numberRedesign";
 import "@/polish-number/redesign.css";
 import { LiveSummary } from "@/components/puzzles/batchW/LiveSummary";
@@ -428,8 +427,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return true;
   });
 
-  // The Number redesign (14 Dec 2026, the gallery's round 5): the frame's one figure is how many stones are left on
-  // this pyramid; under it what the last stone did (a gold seam, or a decoy's crack). The board finishes in its world.
+  // The Number redesign (14 Dec 2026, the gallery's round 5): show remaining stones and mark decoys on the board.
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const redesign = framed;
   const lastSet = fresh !== null && board && placements[fresh] !== undefined ? fresh : null;
@@ -442,25 +440,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const toGo = board ? board.givens.filter((g, i) => g == null && fullValues[i] == null).length : 0;
   const triples = board ? (board.rows * (board.rows - 1)) / 2 : 0;
   const golds = board ? npSumsRight(fullValues, board.rows) : 0;
-  const label = `Pyramid ${Math.min(stage, pyramidCount - 1) + 1} of ${pyramidCount}`;
-  const figure: FrameFigure | null = !board
-    ? null
-    : finish === "win"
-      ? { label: "Gold seams", value: `${triples} of ${triples}`, sub: "Every seam gold, the stones lit" }
-      : finish === "loss"
-        ? { label: `Gold seams, ${label.toLowerCase()}`, value: `${golds} of ${triples}`, tone: "warn", sub: toGo ? `Time’s up: ${toGo} ${toGo === 1 ? "stone" : "stones"} left` : "Every stone placed at the buzzer" }
-        : complete
-          ? { label, value: "Built", sub: "Every seam gold" }
-          : {
-              label,
-              value: toGo ? `${toGo} to go` : "Check the cracks",
-              sub: decoyAt !== null && xCells.has(decoyAt)
-                ? "A decoy: one more than the two below make"
-                : lastSet !== null && seams.some((x) => npIndex(x.row, x.col) === lastSet && x.state === "right")
-                  ? "Last stone sat true: gold seam"
-                  : "Each stone is the sum of the two below",
-            };
-  const figureShown = useFrameFigure(redesign ? figure : null);
+  const label = `Pyramid ${Math.min(stage, pyramidCount - 1) + 1}/${pyramidCount}`;
   useBoardFinish({
     win: ({ reduced }) => {
       setFinish("win");
@@ -565,7 +545,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (redesign) {
     // The gallery's round 5: the bottom row spans the width less 10 px a side; the stones grow taller where the height
-    // allows (up to 1.1 × their width); the tray's stones match them and sit under the pyramid, both centred together
+    // allows (up to 1.25 × their width); the tray's stones match them and sit under the pyramid, both centred together
     // by the frame between the figure and Undo / Skip. The whole tray's rows are reserved, so nothing jumps.
     const n = board.rows;
     // Tall pyramids (Hard and Expert, 6 rows and more) take tighter gaps and edges, so their stones keep the mockup's size.
@@ -578,16 +558,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const trayRowCount = Math.ceil(board.tray.length / perRow);
     // Rows a tall pyramid stacks sit 4 px apart (across, the stones keep `gap`).
     const rowGap = tall ? 4 : gap;
-    // The room is the stage less its fixed rows (the stage pips, Undo / Skip), 8 px clear top and bottom, and, below 6
-    // rows, what the frame needs to show its figure (FIGURE_SLOT_H and a gap each side, a few pixels over). A tall
-    // pyramid (Hard, Expert) takes none: measured at 375 × 667 and 390 × 844, its tighter rows leave the frame the
-    // figure's room already, and its stones come out at the mockup's Expert size.
-    const figureRoom = tall ? 0 : FIGURE_SLOT_H + 2 * FIGURE_GAP + 4;
-    const room = size.free > 0 ? size.free - 16 - figureRoom : size.height - 64 - 156 - 28;
-    const shelf = tall ? 10 : 18;
+    const room = size.free > 0 ? size.free - 12 : size.height - 128;
+    const shelf = 18;
     // The finish shows no tray, so its stones take the whole room.
     const R = finish ? n : n + trayRowCount;
-    const hh = Math.round(Math.max(28, Math.min(w * 1.1, (room - (R - 1) * rowGap - (finish ? 0 : shelf)) / R)));
+    const hh = Math.round(Math.max(28, Math.min(w * 1.25, (room - (R - 1) * rowGap - (finish ? 0 : shelf)) / R)));
     // Round 5: any height left over goes into the gaps between rows (pyramid and tray) and above the tray, which stays
     // 18 px wider than a row gap so the tray reads as its own shelf; a finish (no tray) caps the row gaps at 24.
     const shown = finish ? n : R;
@@ -600,9 +575,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return (
       <div ref={box} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={(e) => (drag ? end(e) : tapEmpty(e))} onPointerCancel={() => setDrag(null)}>
         <StageProgress stage={stage} total={pyramidCount} quiet={stage > 0 && !!data.pyramids[stage - 1] && !npComplete(data.pyramids[stage - 1]!.givens, data.pyramids[stage - 1]!.tray, allPlacements[stage - 1] ?? {}, data.pyramids[stage - 1]!.rows) || NUMBER_STAGE_MOMENT_SOUND} />
-        {figureShown || !figure ? null : (
-          <p className="pointer-events-none absolute inset-x-0 top-8 text-center font-display text-2xl font-extrabold text-foreground">{figure.value}</p>
-        )}
+        <div className="nr-counter">{label}　|　{finish ? `${golds}/${triples} gold seams` : complete ? "Built" : decoyAt !== null && xCells.has(decoyAt) ? "Decoy +1" : toGo ? `${toGo} to go` : "Check cracks"}</div>
         <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: gy + (finish ? 0 : shelf) }}>
           <NumberStage type="numpyramid" index={stage} exit={holding ? "clear" : null} className="flex-none justify-center">
             <div className="relative" style={NO_TOUCH}>
