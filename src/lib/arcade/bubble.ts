@@ -1082,6 +1082,11 @@ export const bubbleRev2Game: ArcadeGame<BubState, ArcadeInputEvent | null> = { .
 /** The game for a stored round: its bubbleRev picks the rules (absent = original). */
 export function bubbleGameFor(rev?: number | null, level?: unknown): ArcadeGame<BubState, ArcadeInputEvent | null> {
   // Levels (stage 3) exist on bubbleRev 12 only; Normal, a missing level and every older stamp play as before.
+  if (rev === BUB_REV_LAGOON) {
+    const base = bubbleOvercharge(level);
+    const gun = BUB_LAGOON_H - BUB_SHOOTER_LIFT;
+    return { ...base, init: seed => ({ ...base.init(seed), worldH: BUB_LAGOON_H, y: gun * 256, danger: gun - 94 }) };
+  }
   if (rev === BUB_REV_ARC) {
     const base = bubbleOvercharge(level);
     // Round 3: the lower edge loses at 2 3/4 diameters above the launch centre.
@@ -1210,6 +1215,7 @@ export const bubbleTallGame: ArcadeGame<BubState, ArcadeInputEvent | null> = {
 
 /** The tank height (px) a stored round's bubbleRev plays in. */
 export function bubbleWorldHFor(rev?: number | null): number {
+  if (rev === BUB_REV_LAGOON) return BUB_LAGOON_H;
   return rev === BUB_REV_ARC || rev === BUB_REV_STD + 2 /* bubbleRev 13 (BUB_REV_OC) */ || rev === BUB_REV_STD + 1 /* bubbleRev 12 (BUB_REV_FAST) */ || rev === BUB_REV_STD || rev === BUB_REV_TALL || rev === BUB_REV_TARGET || rev === BUB_REV_STRICT || rev === BUB_REV_REEF || rev === BUB_REV_CREDIT || rev === BUB_REV_BLAST ? BUB_TALL_H : BUB_WORLD_H;
 }
 
@@ -1497,7 +1503,7 @@ export function bubStdCleared(state: BubState): number {
 /** bubbleRev 11's standard parts (null for any other revision's state). */
 export function bubbleStdParts(state: BubState): StdPart[] | null {
   if (!state?.std) return null;
-  const spec = state.danger ? BUB_V14_STD_SPEC : state.oc ? BUB_V13_STD_SPEC : state.fast ? BUB_V12_STD_SPEC : BUB_V11_STD_SPEC;
+  const spec = state.worldH === BUB_LAGOON_H ? BUB_V15_STD_SPEC : state.danger ? BUB_V14_STD_SPEC : state.oc ? BUB_V13_STD_SPEC : state.fast ? BUB_V12_STD_SPEC : BUB_V11_STD_SPEC;
   // bubbleRev 13 (Overcharge): every bubble popped or dropped in the window counts once more (ocExtra), under the same line.
   const oc = ocExtraOf(state);
   const start = Math.max(1, state.startCount);
@@ -1583,7 +1589,7 @@ export const BUB_INPUT_RANGES_V12: readonly InputRange[] = [
 
 /** The input ranges a stored round's bubbleRev replays with (only bubbleRev 12 reads `c`). */
 export function bubbleInputRangesFor(rev?: number | null): readonly InputRange[] {
-  return rev === BUB_REV_FAST || rev === BUB_REV_OC || rev === BUB_REV_ARC ? BUB_INPUT_RANGES_V12 : BUB_INPUT_RANGES;
+  return rev === BUB_REV_FAST || rev === BUB_REV_OC || rev === BUB_REV_ARC || rev === BUB_REV_LAGOON ? BUB_INPUT_RANGES_V12 : BUB_INPUT_RANGES;
 }
 
 /** The fast-shot level for a drag of `dragPx` world px (the phone's mapping; the sim only reads the level sent). */
@@ -1730,3 +1736,8 @@ function bubbleOvercharge(level?: unknown): ArcadeGame<BubState, ArcadeInputEven
   }
   return game;
 }
+
+// A 622-unit launch height leaves the twelve-row Expert reef room to descend.
+export const BUB_LAGOON_H = 682;
+export const BUB_REV_LAGOON = 15;
+export const BUB_V15_STD_SPEC: StdSpec = { ...BUB_V14_STD_SPEC, rev: BUB_REV_LAGOON };

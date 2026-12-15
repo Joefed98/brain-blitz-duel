@@ -1,44 +1,62 @@
-# Strategy comparison
+# Strategy review · second pass
 
-The reference is `eb72417462` on `claude/strategy-redesign-gallery`. These are the remaining differences I found in the two Chromium viewports.
+Reference [eb72417462](https://github.com/Joefed98/brain-blitz-duel/tree/eb72417462/docs/mockups/strategy-redesign) on the gallery branch. This is the full list of differences I found in the compared frames and implementation.
 
-## Shared differences
+## Differences shared by all three
 
-* The practice header, live score or best, progress line, safe insets, type sizes and menus come from the app. The gallery draws a taller header with sample names, bests and timers. Changing the shared header would also affect games outside this request.
-* The gallery scripts one run per game. Easy and Expert use real opening deals here. The reference repeats its opening, using Rainbow's zoomed-out scene for Expert. Play and finish frames use Normal. Layouts, counts, paths, lighting, particles, timing and outcomes vary with the deal and inputs. No example values or pointer illustrations are built into the stages.
-* The game moment and RUN BANKED use the existing stage hold and reduced-motion path. The gallery takes several seconds, removes controls, and puts an example final score and parts in the panel. The app keeps the stage in place, shows actual counters in a compact panel and leaves the awarded result and breakdown to the server reveal. The panel can cover the lower controls or goals once play stops.
-* The old Coral Pop and Rainbow Bridge intro recordings use incompatible geometry. The intro uses its still until a compatible recording exists. No recordings or stored data were replaced.
+* The shared app header stays as shipped, including its type, live counter, best, timer, progress line, menu, insets and vertical footprint. The gallery uses a 60 px sample header. The practice frame is held while the game canvas advances. Its outer values are independent of the captured tick. For Rainbow Bridge the harness presses Release in practice to mount DROP AGAIN before holding the frame. The 1 in its header comes from that practice drop.
+* The gallery scripts one run with illustrative gestures, timing, scores and effects. Easy and Expert here are the opening states of actual deals. The reference repeats its opening or uses the alternative zoom. The other frames use a Normal run. Seeded colours, quantities, time, routes, lighting phases and the exact density and positions of highlights, particles and clouds differ. The app uses its existing hold duration, effects settings, fonts and reduced-motion path.
+* RUN BANKED uses two clipped corners, a gold top edge on wins and the game's actual outcome and counters. It occupies the lower part of the existing canvas and can cover goals or scenery. The gallery uses an example total and component breakdown in a larger panel. The app waits for the server reveal to display the awarded breakdown. No score has been inserted into the panel.
+* Incompatible Coral Pop and Rainbow Bridge intro logs stay behind the compatibility gate. The still remains until a matching recording exists. No demo, result or saved input was changed.
 
 ## Gemstone · round 3
 
-* The live board has a slightly different vertical inset and cell height on the tall screen. The existing 70% symbol size is slightly smaller than the exported mockup sprite. Keeping the hit grid and rendered cell boundaries together takes precedence over fractional pixels.
-* The gallery always shows six goals. The row follows the actual five, six or eight colours, including the extra Expert pieces. Real chests, ice strength, progress, hinting and Overcharge follow the current game. The compact chest can use the code-art fallback and carries its gameplay marker.
-* Chip proportions, sockets, tray edge, glow and callout lettering use the game painters. The strip is empty between events. The game celebrates completed goals with a radial gold clear and freezes along a diagonal on timeout. Flash, frost front, shatter and confetti follow the existing effect budget and hold.
+* The board keeps its responsive integer cells and real hit grid. The tall grid is one pixel shorter per row than the reference. Short cells are a pixel narrower. The sockets, border, exact facets, glow and callout type use the production painters. The goal icons and sparks share the original goal centre constrained to the available icon space.
+* Five, six or eight actual goals, their counts, ice, chest positions, hints and Overcharge follow the live game. The mock always shows six. The wooden chest uses the shipped shaded render with a vector fallback while loading.
+* The gold wave clears outwards from the board centre, with lit gems and round gold particles. The loss freezes real remaining cells in a diagonal sweep. The exact progression, final empty cells, shards and flash differ with the last move and hold. The captured winning run completes its goals with three treasures.
 
 ## Coral Pop · round 3
 
-* Ten full bubbles and nine staggered bubbles fit between the existing side walls. The gallery paints almost to the edges. The stage fits the full 390 × 730 trajectory, leaving more side space at 375 and more seabed at 390. This keeps bubbles circular, bank shots lined up and the launcher reachable. The gallery uses a viewport-relative gun, reef and danger line. The live line sits 94 world pixels above the gun and uses the lower edge of the bubble.
-* The full-width HUD pair, rock ledge, kelp, sand height, gun, next bubble and trail differ in spacing and scale. The ceiling advances with shots. The reef starts with 75, 86 or 110 pieces, with specials and a level-specific trail. Power shows during drag and flight. An idle launcher has an unlit arc.
-* The last cluster and loss shape are emergent. The win bursts the remaining cells and celebrates up to two earned treasures even if earned earlier. The gallery scripts two chests in the final cluster. The light sweep, coin flight and greying use live timings. Timeout and reaching the line have separate captions.
+* The full tank spans about 385 px at 390 and 315 px at 375. The backdrop extends to both screen edges. The short viewport still has about 30 px of water on each side, with the ceiling and danger markers confined to the playable tank. The gallery scales its horizontal pitch separately from the available drop height. The build fits the complete trajectory, bank walls, full power arc and launcher with a single scale. No collision space is removed. The victory wash is confined to the stage and has a visible boundary in the side water.
+* The reef has alternating ten and nine slots, actual gaps, six chests, difficulty-specific colour sets and eight to twelve opening rows. The reference illustrates nine rows. The launcher, next ball, degree of arc fill, creature print, aim guide, danger diamonds, chip widths, sand and coral placement follow the app's scale and actual inputs. The line is 94 world units above the gun, triggered by the lower edge.
+* The win sweeps light over the last real reef and celebrates up to two earned chests. The mock starts with a composed cluster. The loss desaturates the real stranded bubbles and labels the crossing. Remaining launcher, line, last-shot effects and chest flight positions vary accordingly.
 
 ## Rainbow Bridge · round 4
 
-* The gallery has fixed daytime and sunset paths at two zooms. All four levels use a taller 390 × 730 world, scaled uniformly into the space above the app dock. The actual spout, cloud obstacles, clovers, bird groups, moving pots, island, Captain and day or sunset follow the level. The lowest islands can extend behind the dock. Side space on short screens preserves the full drop and touch mapping.
-* The birds keep the 14 px obstacle height, so the same side-view art is smaller and flatter than the gallery. Pot bodies grow around the actual level mouths. The coin tapers on Hard and Expert to leave room between the rim caps. The brass spout sits closer to the HUD and the game coin and rainbow strokes use the existing materials.
-* The ink number, par tick, LIVE badge, budget, stroke colours and control states follow actual input. The dock keeps the app's button padding and disabled states. A successful run showers coins. A missed drop can be retried. The bounce, splash and Captain lean are display effects, with a timeout vignette for an unfinished run. The gallery stages a specific last-level miss, bounce and cheer.
+* The gallery positions objects relative to screen width and zooms a staged path. The app uniformly fits the full 390 × 730 world above the real dock. The 375 view has about 42 px of scenery per side. The sky, sun and floating clouds span the screen, including sunset. The active HUD, pieces and paths remain within the central world and look smaller on the short screen. The clouds under the dock fade to a flat tone. The hidden dock leaves its footprint on end so the camera stays fixed.
+* The opening views are level one. The gallery uses level three and a level-seven sunset for its zoomed view. The extra sunset pair uses a real level-seven drop in the build. The actual coin is 36 world units across all difficulties. The brass outlet starts nine units below the ink HUD. The ribbon follows each logged polyline, including straight segments, corners and gaps between pen lifts. The reference draws a smooth example curve.
+* The birds use four wing poses and native 52 × 32 boxes, with outlines and close shadows. The gallery uses a separate offset shadow and differently timed wings. Counts, spacing, moving obstacles, clovers, trick clouds, pot widths, rim positions and island depth depend on the level. The Captain stands on whichever side fits. His jump uses the rendered cheering pose. The pot and island can sit closer to the edges than in the reference.
+* The win showers smaller gold coins over the real pot. The captured loss is a timeout on level eight after the level-seven drop. Its splash and the Captain's reaction use the final state rather than a scripted level-ten rim bounce. The art hides LIVE and the stage hides the dock only after the run ends. Active retries remain available.
 
-## How to read the sheets
+## Sheets and measurement
 
-The comparison harness mounts the practice frame at CSS pixel ratio 1. It holds the outer timer and header, then paints each selected simulation state with the production canvas renderer at the measured arena bounds. The aiming preview supplies a three-step drag. The winning logs score 200. Losses use an unfinished timeout or repeated vertical shots. The header is not a synchronised replay. These are headless Chromium captures, with no physical-device testing.
+[Gemstone](gemstone.jpg) · [Coral Pop](coral-pop.jpg) · [Rainbow Bridge](rainbow-bridge.jpg) · [Bounds evidence](bounds.png) · [Check proposals](check-proposals.md) · [All check results](verification.md)
 
-Serve the reference tree's `docs/mockups/strategy-redesign` at a local HTTP origin. Run `bun scripts/shots/strategy-redesign.ts <origin>` with PLAYWRIGHT_CHROMIUM set to the local Chromium shim. The unscaled pairs go to `.shots/strategy`.
+The capture script mounts the practice screen at DPR 1 in headless Chromium. It holds the frame, then draws states from the game simulations on a same-size replacement canvas using the production painters, including the level-dependent sky scene. It applies the stage's end predicate to the dock. These are deterministic renderer comparisons, not end-to-end videos or physical-device tests. Mid-play uses a three-step drag preview for Coral Pop. Wins use logs worth 200. Losses use a timeout or repeated vertical shots. Serve the reference directory locally and run `bun scripts/shots/strategy-redesign.ts <origin>` with PLAYWRIGHT_CHROMIUM set to the local shim. Each unscaled pair lands in `.shots/strategy`.
 
-Area is a bounding rectangle divided by all screen area below the header, including margins, HUD and controls in the denominator. The reference header is 60 px and the mounted one 52 px. Gemstone uses the 7 × 10 board, Coral Pop the opening reef, and Rainbow Bridge the playable sky below its HUD and above the dock. Piece sizes are nominal diameters before shadows. The mock uses the same opening reef and board for both difficulties.
+Sizes in the tables are the visible width in CSS pixels, excluding glow. The ruby uses the gallery sprite's 182/256 opaque width at 90% of cell width, and the built ruby measures 31/50 of the cell. Bubbles use the gallery's 1.02 × pitch and the game's 34-unit diameter. Both coins use 92/96 of the sprite box. The area percentage divides the opening field rectangle by the entire viewport below the header (60 px gallery, 52 px app), counting margins, controls and HUD in the denominator. The rectangles are the seven by ten grid, the reef from first to last occupied row at full row width, and the sky available below the HUD and above controls. Background scenery is excluded from field width. These are field rectangles, not the sum of opaque pixels.
 
-## Reproduction and proof
+## Collision evidence
 
-The fixture in `scripts/fixtures/strategy-redesign-legacy.json.gz` was recorded from `f2d73cc27`. The recorder creates the file exclusively. The check uses the old submitted logs, scores and final-state hashes, with every prior revision represented. Gemstone stays on its existing gameplay stamps and existing replay fixtures.
+Run `bun scripts/strategy-bounds-check.ts` after the captures. The sheet shows the actual browser painters at 4× with mint outlines added after measurement. The test scans a transparent surface outside each expected box, using alpha ≥ 128 for the solid edge. The reported values are world pixels. Decorative light and shadows do not count as solid edges.
 
-The Coral Pop bank contains 64 Easy, 54 Normal, 25 Hard and 16 Expert seeds. Rainbow Bridge has 20 per difficulty. Production loads only seeds and the public Rainbow geometry, with oracle strokes kept in the compressed test fixture. `bun scripts/strategy-redesign-check.ts` plays each witness through the production simulation and the server replay, requiring 200, no flag and identical final-state digests. It also checks the era pin, geometry, pointer mapping and power thresholds.
+| Object | Sim or input geometry | Raster result |
+|---|---|---|
+| Gemstone | Whole 50 × 50 cell | Chest x 2.75–47.25, y 4.25–45.75. Ruby x and y 9.5–40.5. Both contained. The grid, not the silhouette, accepts swaps. |
+| Coral Pop | Radius 17, wall and grid diameter 34 | Six bodies measure 34 × 34. Pair contact uses the game's existing 32-unit centre distance, equivalent to 1 unit of inset per radius. |
+| Birds | 52 × 32 per bird, adjoining boxes in a flock | All four poses meet all four edges. Collision uses the rectangular envelope, including transparent corners between feathers. |
+| Coin | Radius 18 | Visible diameter 34.5. Each edge is 0.75 inside. |
+| Ribbon | Radius 6 around each logged segment | 64 × 12 straight, 64 × 44 diagonal and bent. No outer box error. |
 
-To search additional candidates offline, run `bun scripts/strategy-redesign-deals.ts <bubble|inkbridge> <new.jsonl> <successes-per-level> <first-seed-index>`. The packer accepts disjoint JSONL batches. It writes a new bank, so use it only while developing a new stamp. Shipping a different plan under an existing stamp could invalidate replays.
+The pair-contact inset plus the bubble raster error is at most 1.051 world units per edge, under 1.20 CSS px at these scales. For both circles and the ribbon, the test also compares each pixel centre with its distance to the circle or the nearest point on the polyline. Maximum errors are 0.051 for bubbles, 0.75 for the coin and 0.078 for the ribbon. These are representative poses. The rim scan at the exact collision height matched the expected extent for all three mouth widths (58, 64 and 110). The pot's colliding rim caps are drawn at their sim centres with radius 4. Island, Captain, splash and victory particles are scenery. The proof check verifies 3,109 packed flock widths, heights and sway limits across 870 levels, pot travel and both sides of each Gemstone hit cell across three layouts.
+
+## Replay evidence
+
+The exclusive fixtures recorded on `f2d73cc27` and `973d1bf5e` hold 41 and eight old logs. The independent `strategy-visual-check` compares the original scores and final-state SHA-256 values. It runs the previous 239 proofs using strategyPreVisual and the current 175 proofs unpinned. strategyPreRedesign selects 13 and 16. Only seeds and public layout data ship with the new deals. The offline witnesses stay in compressed test fixtures. Gemstone's sim and existing proofs are unchanged.
+
+| Live bank | Easy | Normal | Hard | Expert |
+|---|---:|---:|---:|---:|
+| Coral Pop 15 | 24 | 24 | 23 | 17 |
+| Rainbow Bridge 18 | 27 | 28 | 24 | 8 |
+
+`strategy-historical-demos-check` separately regenerates the old examples and independent historical room signatures and grades the unedited demos on the server. The results are 186 and 193. The live stamps come from fresh unpinned deals. No signature strings are rewritten.

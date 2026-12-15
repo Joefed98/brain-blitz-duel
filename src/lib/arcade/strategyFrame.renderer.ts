@@ -61,31 +61,50 @@ export function banked(
 ) {
   const alpha = reducedMotion() ? 1 : progress((ms - 980) / 230);
   if (!alpha) return;
-  const w = Math.min(size.width - 24, 368),
-    y = size.height - 104;
+  const w = Math.min(size.width - 32, 380),
+    y = size.height - 116 + 24 * (1 - alpha);
   c.save();
   c.translate((size.width - w) / 2, y);
   c.globalAlpha = alpha;
-  c.fillStyle = "rgba(10,15,28,.96)";
+  c.fillStyle = "#111A2D";
   c.beginPath();
   c.moveTo(14, 0);
   c.lineTo(w, 0);
-  c.lineTo(w, 88);
-  c.lineTo(0, 88);
+  c.lineTo(w, 94);
+  c.lineTo(w - 14, 108);
+  c.lineTo(0, 108);
   c.lineTo(0, 14);
   c.closePath();
   c.fill();
-  c.fillStyle = won ? "#F2C75C" : "#B9C1CF";
+  const metal = c.createLinearGradient(0, 0, w, 0);
+  metal.addColorStop(0, "#95652A");
+  metal.addColorStop(0.45, "#FFF1BE");
+  metal.addColorStop(1, "#CD882D");
+  c.fillStyle = won ? metal : "#39445A";
   c.fillRect(14, 0, w - 14, 3);
   c.textAlign = "left";
   c.textBaseline = "middle";
   c.font = "800 12px Archivo, sans-serif";
-  c.fillText("RUN BANKED", 16, 21);
+  c.fillStyle = won ? "#F2C75C" : "#CBD2E1";
+  c.letterSpacing = "1.6px";
+  c.fillText("RUN BANKED", 18, 24);
+  c.letterSpacing = "0px";
   c.fillStyle = "#F3F1EC";
   c.font = "800 17px Archivo, sans-serif";
-  c.fillText(why, 16, 45, w - 32);
+  c.fillText(why, 18, 52, w - 36);
   c.fillStyle = "#B9C1CF";
   c.font = "600 13px Archivo, sans-serif";
-  c.fillText(facts, 16, 68, w - 32);
+  const words = facts.split(" · ");
+  let line = "",
+    row = 0;
+  for (const word of words) {
+    const candidate = line ? line + " · " + word : word;
+    if (line && c.measureText(candidate).width > w - 36) {
+      c.fillText(line, 18, 77, w - 36);
+      line = word;
+      row++;
+    } else line = candidate;
+  }
+  c.fillText(line, 18, row ? 93 : 79, w - 36);
   c.restore();
 }

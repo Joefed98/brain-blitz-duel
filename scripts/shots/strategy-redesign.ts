@@ -15,7 +15,7 @@ import { mkdirSync } from "node:fs";
 const out = ".shots/strategy";
 mkdirSync(out, { recursive: true });
 const proof = JSON.parse(
-  gunzipSync(readFileSync("scripts/fixtures/strategy-redesign-proofs.json.gz")).toString(),
+  gunzipSync(readFileSync("scripts/fixtures/strategy-visual-proofs.json.gz")).toString(),
 );
 const gem = JSON.parse(readFileSync("scripts/fixtures/gemstone-overcharge-perfect.json", "utf8"));
 const swaps = decodeMatchupRun(gunzipSync(Buffer.from(gem.raw, "base64")).toString()).events;
@@ -31,27 +31,29 @@ function frames(game: keyof typeof games, level: string | null) {
     game === "matchup"
       ? matchupGameFor(15, level)
       : game === "bubble"
-        ? bubbleGameFor(14, level)
-        : inkBridgeGameFor(17, level);
+        ? bubbleGameFor(15, level)
+        : inkBridgeGameFor(18, level);
   const pub = {
     type: game,
     seed,
     ...(level ? { level } : {}),
     matchupRev: 15,
-    bubbleRev: 14,
-    inkRev: 17,
+    bubbleRev: 15,
+    inkRev: 18,
     speedPar: 1,
     puzzleScoreRev: 3,
   };
   const at = new Map<number, ArcadeInputEvent>(events.map((e: ArcadeInputEvent) => [e.t, e]));
   let s = sim.init(seed),
     mid = s,
+    sunset = s,
     prev = s;
   const start = s;
   if (level) return { pub, start };
   while (!sim.isOver(s as never) && s.tick < sim.runTicks) {
     prev = s;
     s = sim.step(s as never, at.get(s.tick + 1) ?? null);
+    if ("dropping" in s && s.level === 6 && s.dropping && s.dropTicks === 28) sunset = s;
     if (
       game === "inkbridge"
         ? s.tick === events.find((e: ArcadeInputEvent) => e.k === 13).t + 17
@@ -77,12 +79,13 @@ function frames(game: keyof typeof games, level: string | null) {
         ? s.tick % 50 === 0
           ? shot
           : null
-        : s.tick < mid.tick
+        : s.tick < (game === "inkbridge" ? sunset : mid).tick
           ? (at.get(s.tick + 1) ?? null)
           : null;
     s = sim.step(s as never, input);
   }
-  return { pub, start, mid, prev, win, loss: s };
+  if (game === "inkbridge" && sunset === start) throw Error("no sunset");
+  return { pub, start, sunset, mid, prev, win, loss: s };
 }
 
 const server = await startSafeAreaServer({
@@ -132,9 +135,10 @@ try {
             [game, normal.pub] as const,
           ),
       );
-      await page.evaluate(() => {
-        window.requestAnimationFrame = () => 0;
-      });
+      if (game !== "inkbridge")
+        await page.evaluate(() => {
+          window.requestAnimationFrame = () => 0;
+        });
       const mock = await context.newPage();
       await page.screenshot({ path: out + "/" + game + w + "-live.png" });
       console.log(
@@ -143,11 +147,23 @@ try {
         w,
         await page.locator("[data-game-arena] canvas").first().boundingBox(),
       );
-      for (const phase of ["easy", "expert", "mid", "win", "loss", "banked"] as const) {
+      for (const phase of ["easy", "expert", "mid", "win", "loss", "banked", "sunset"] as const) {
+        if (phase === "sunset" && game !== "inkbridge") continue;
         const state =
           phase === "easy" || phase === "expert"
             ? frames(game, phase).start
             : normal[phase === "banked" ? "win" : phase];
+        // Capture the real retry dock during a drop. Let the mounted practice
+        // game take Release, then hold it for the recorded mid-play states.
+        if (game === "inkbridge" && phase === "mid") {
+          await page.getByRole("button", { name: "RELEASE", exact: true }).click();
+          await page
+            .getByRole("button", { name: "DROP AGAIN", exact: true })
+            .waitFor({ timeout: 8000 });
+          await page.evaluate(() => {
+            window.requestAnimationFrame = () => 0;
+          });
+        }
         const file = out + "/" + game + w + "-" + phase;
         await page.evaluate(
           async ({ state, prev, game, phase }) => {
@@ -159,10 +175,39 @@ try {
             canvas.width = Math.round(b.width);
             canvas.height = Math.round(b.height);
             canvas.style.cssText = `position:fixed;z-index:1000;left:${b.x}px;top:${b.y}px;width:${b.width}px;height:${b.height}px`;
-            document.body.appendChild(canvas);
+            src.style.visibility = "hidden";
+            src.parentElement!.appendChild(canvas);
             const id = game === "inkbridge" ? "inkBridge" : game;
             const art = await import("/src/lib/arcade/" + id + ".renderer.ts");
             const fx = await import("/src/lib/arcade/arcadeFx.renderer.ts");
+            if (game === "inkbridge") {
+              const scene = document.querySelector<HTMLCanvasElement>("[data-arena-scene]")!;
+              const rect = scene.getBoundingClientRect(),
+                k = b.width / 390,
+                r = scene.width / rect.width;
+              const x = b.x - rect.x,
+                y = b.y - rect.y;
+              const ctx = scene.getContext("2d")!;
+              const view = {
+                worldW: 390,
+                worldH: 730,
+                left: -x / k,
+                right: (rect.width - x) / k,
+                top: -y / k,
+                bottom: (rect.height - y) / k,
+                scale: k,
+                boxTop: 0,
+              };
+              ctx.save();
+              ctx.setTransform(k * r, 0, 0, k * r, x * r, y * r);
+              ctx.beginPath();
+              ctx.rect(view.left, 0, view.right - view.left, view.bottom);
+              ctx.clip();
+              art.inkArenaScene(ctx, view, art.inkSceneGround(state), 730, art.inkSunset(state));
+              ctx.restore();
+              document.querySelector<HTMLElement>("[data-game-controls=tools]")!.style.visibility =
+                art.inkRunClosed(state) ? "hidden" : "visible";
+            }
             let time = 100000;
             const restore = fx.setArcadeFxClock(() => time);
             const draw = art.drawMatchupArt ?? art.drawBubbleArt ?? art.drawInkBridgeArt;
@@ -172,7 +217,15 @@ try {
             draw(c, state, size);
             time = Math.max(time, fx.arcadeFxMomentUntil(game));
             time +=
-              phase === "banked" ? 1450 : phase === "loss" ? 770 : game === "bubble" ? 700 : 500;
+              phase === "banked"
+                ? 1450
+                : phase === "loss"
+                  ? game === "matchup"
+                    ? 510
+                    : 770
+                  : game === "bubble"
+                    ? 700
+                    : 570;
             draw(c, state, size);
             if (game === "bubble" && phase === "mid")
               art.drawBubbleAimTrail(c, size, { vx: 460, vy: -1465, fast: 2 }, state);
@@ -191,11 +244,13 @@ try {
           name +
           ".html?";
         const query =
-          "finish=" + finish + (game === "inkbridge" && phase === "expert" ? "&zoom=out" : "");
+          "finish=" +
+          finish +
+          (game === "inkbridge" && (phase === "expert" || phase === "sunset") ? "&zoom=out" : "");
         let t =
           phase === "banked"
             ? 7
-            : phase === "mid"
+            : phase === "mid" || phase === "sunset"
               ? 2.4
               : finish
                 ? game === "bubble"

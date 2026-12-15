@@ -1,7 +1,7 @@
 import { banked, progress } from "./strategyFrame.renderer";
 import { hudInWorld, noteHud } from "./hudPlacement";
-import { INK_REV_SKY, INK_SKY_H } from "./inkBridge";
-import { island, skyBackdrop, sideBird, skyPot } from "./inkSky.renderer";
+import { INK_REV_RIBBON, INK_RIBBON_HALF, INK_RIBBON_BIRD_W, INK_RIBBON_BIRD_H, inkSkyWorld, INK_SKY_H } from "./inkBridge";
+import { island, skyBackdrop, sideBird, skyPot, flightBird, cloudBank } from "./inkSky.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { drawFinishPlaque, finishPlaqueAge } from "./finishPlaque.renderer";
 import { strategyImage } from "./strategyArt";
@@ -50,11 +50,25 @@ function birdFrame(c: CanvasRenderingContext2D, f: number): void {
   c.fillStyle = 'rgba(38,49,63,0.16)'; c.beginPath(); c.ellipse(16, 9.2, 3.6, 2.2, 0, 0, Math.PI * 2); c.fill();
 }
 /** A flock filling the obstacle box exactly, flapping in place. */
-function drawBirds(c: CanvasRenderingContext2D, b: { x0: number; x1: number; y: number }, h: number, tick: number, scared?: (i: number, cx: number, cy: number, w: number) => number, side=false): void {
+export function drawBirds(c: CanvasRenderingContext2D, b: { x0: number; x1: number; y: number }, h: number, tick: number, scared?: (i: number, cx: number, cy: number, w: number) => number, side=false): void {
   const len = b.x1 - b.x0;
   // inkRev 14's thicker birds (10 px) keep the cell's shape: one bird every 24 px of the box (18 px at 6.5 px and below).
   // inkRev 15 (the Strategy overhaul, 14 px birds): bigger birds, one every 36 px or so, filling the box exactly
   // (what is drawn is what collides), each flapping on its own beat so the flock reads loose, not as a row.
+  if (h === INK_RIBBON_BIRD_H) {
+    for(let i=0;i<len/INK_RIBBON_BIRD_W;i++){
+      const x=b.x0+i*INK_RIBBON_BIRD_W;
+      const near=scared?.(i,x+26,b.y+16,52)??0;
+      const phase=reducedMotion()?0:Math.floor((tick+11*i+b.x0)/(near>.2?4:10))%4;
+      const img=sprite("flight"+phase,52,32,m=>flightBird(m,phase),3);
+      c.save();
+      c.shadowColor="rgba(32,48,84,.34)";c.shadowBlur=2;c.shadowOffsetY=1;
+      if(img)c.drawImage(img,x,b.y,52,32);
+      else {c.translate(x,b.y);flightBird(c,phase);}
+      c.restore();
+    }
+    return;
+  }
   if (h > 12) {
     const n15 = Math.max(1, Math.round(len / (side?29:36))), w15 = len / n15;
     for (let i = 0; i < n15; i++) {
@@ -141,7 +155,9 @@ export function coin(c: CanvasRenderingContext2D): void {
  * The coin at radius `r` (inkRev 14's bigger coin; 7 on every older level): the 14 px painter, cached at 4× and drawn to
  * the coin's collision circle exactly.
  */
-function drawCoin(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+export function drawCoin(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  const metal=strategyImage("inkbridge-coin");
+  if(metal && r>=8){c.drawImage(metal,x-r,y-r,r*2,r*2);return;}
   if (r === BALL_R) { stamp(c,'coin',BALL_R*2,BALL_R*2,x-BALL_R,y-BALL_R,coin); return; }
   const img = sprite('coin', 14, 14, coin, 4);
   if (img) c.drawImage(img, x - r, y - r, 2 * r, 2 * r);
@@ -224,7 +240,34 @@ export function rainbow(c: CanvasRenderingContext2D, x0:number,y0:number,x1:numb
   for(let d=(Math.floor(offset/3)+1)*3;d<offset+len;d+=3) gradient.addColorStop((d-offset)/len,colour(d));
   gradient.addColorStop(1,colour(offset+len)); return gradient;
 }
-function paintBridge(c: CanvasRenderingContext2D,state:InkState):void {
+export function paintBridge(c: CanvasRenderingContext2D,state:InkState):void {
+  if(state.rev===INK_REV_RIBBON){
+    // Parallel colour lanes follow the logged polyline. Round joins keep tight bends inside the capsule.
+    c.save();c.lineJoin="round";c.lineCap="round";
+    for(const [index,start] of state.strokeStarts.entries()){
+      const segs=state.segs.slice(start,state.strokeStarts[index+1]);
+      if(!segs.length)continue;
+      const path=new Path2D();path.moveTo(segs[0]!.x0,segs[0]!.y0);
+      for(const seg of segs)path.lineTo(seg.x1,seg.y1);
+      c.lineWidth=INK_RIBBON_HALF*2;c.strokeStyle="#fff8a3";
+      c.save();c.shadowColor="rgba(255,238,125,.44)";c.shadowBlur=8;c.stroke(path);c.restore();
+      const spacing=INK_RIBBON_HALF*2/7;
+      INK_RAINBOW.forEach((colour,lane)=>{
+        const d=(lane-3)*spacing;
+        c.beginPath();
+        for(const [i,seg] of segs.entries()){
+          const dx=seg.x1-seg.x0,dy=seg.y1-seg.y0;
+          const len=Math.hypot(dx,dy)||1;
+          const x=-dy*d/len,y=dx*d/len;
+          if(i===0)c.moveTo(seg.x0+x,seg.y0+y);
+          else c.lineTo(seg.x0+x,seg.y0+y);
+          c.lineTo(seg.x1+x,seg.y1+y);
+        }
+        c.lineWidth=lane===0 || lane===6 ? spacing : spacing+.25;c.strokeStyle=colour;c.stroke();
+      });
+    }
+    c.restore();return;
+  }
   c.lineWidth=STROKE_W;c.lineCap='round';let distance=0;
   for(let i=0;i<state.segs.length;i++) {
     const s=state.segs[i];if(!s)continue;
@@ -375,8 +418,9 @@ const sizedKey = (key: string, H: number) => (H === INK_WORLD_H ? key : `${key}$
  * The Strategy overhaul (inkRev 15, display only): the sky turns from day to sunset over the ten levels, the same for
  * every player (from the level reached alone): 0 on level 1, 1 on level 10.
  */
+export function inkRunClosed(state:InkState){return !!state.ended && inkSkyWorld(state.rev);}
 export function inkSunset(state: { rev?: number | undefined; level: number }): number {
-  return state.rev === INK_REV_HILLS || state.rev === INK_REV_SKY ? Math.max(0, Math.min(1, state.level / (INK_LEVELS - 1))) : 0;
+  return state.rev === INK_REV_HILLS || inkSkyWorld(state.rev) ? Math.max(0, Math.min(1, state.level / (INK_LEVELS - 1))) : 0;
 }
 /** The sunset wash over the sky (world y 0…H), at strength k (0–1): navy above, rose, then peach at the horizon. */
 export function inkSunsetWash(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, H: number, k: number): void {
@@ -424,29 +468,36 @@ export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, s
  * Stage 12 F5 (5 Dec 2026): an inkRev 13+ run that ends short of every level ends on the Strategy family's plaque (a
  * run of every level keeps ALL 10 LEVELS! and the Captain's cheer).
  */
-export const inkShowsFinish = (state: InkState): boolean => state.ended !== 0 && inkClover(state.rev) && (state.rev===INK_REV_SKY || state.levels < state.list.length);
+export const inkShowsFinish = (state: InkState): boolean => state.ended !== 0 && inkClover(state.rev) && (inkSkyWorld(state.rev) || state.levels < state.list.length);
 
 // Presentation only, after the simulation has judged the miss.
 function skyMiss(c: CanvasRenderingContext2D, x: number, y: number, radius: number, k: number) {
   const dir = x < 195 ? 1 : -1,
     edge = x + dir * 68;
-  const t = progress(k / 0.72);
+  const t = progress(k / 0.59);
   if (t < 1) drawCoin(c, edge + dir * 45 * t, y + 42 + (INK_SKY_H - y - 62) * t - 230 * t * (1 - t), radius);
   else
-    for (let i = 0; i < 18; i++) {
-      const p = progress((k - 0.72) / 0.28);
+    for (let i = 0; i < 24; i++) {
+      const p = progress((k - 0.59) / 0.41);
       c.fillStyle = "#B4B8E9";
       c.beginPath();
       c.arc(
         edge + dir * 45 + Math.sin(i * 7) * p * 70,
         INK_SKY_H - 20 - p * (80 + i * 4) + 90 * p * p,
-        8 * (1 - p),
+        (9 + i % 7) * (1 - p),
         0,
         7,
       );
       c.fill();
     }
   if (t >= 1) {
+    const p=progress((k-.59)/.41);
+    for(let i=0;i<15 && p<1;i++){
+      const cx=edge+dir*45+Math.sin(i*7)*95*p,cy=INK_SKY_H-25-4*p*(1-p)*(42+i*5),r=(18+i%5*3)*(1-p*p);
+      const foam=c.createRadialGradient(cx-3,cy-4,1,cx,cy,r+1);
+      foam.addColorStop(0,"white");foam.addColorStop(.5,"#F5F2FF");foam.addColorStop(.83,"#B4C1EB");foam.addColorStop(1,"rgba(167,169,219,0)");
+      c.fillStyle=foam;c.beginPath();c.arc(cx,cy,r,0,7);c.fill();
+    }
     c.strokeStyle = "rgba(126,132,199,.6)";
     c.lineWidth = 2;
     c.beginPath();
@@ -460,7 +511,7 @@ function skyMiss(c: CanvasRenderingContext2D, x: number, y: number, radius: numb
  *  FINISH_PLAQUE_MS). */
 function drawInkFinish(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize): void {
   const n = state.levels;
-  if (state.rev === INK_REV_SKY) {
+  if (inkSkyWorld(state.rev)) {
     const won = n === INK_LEVELS,
       ms = finishPlaqueAge(c, state.endedTick, "inkbridge");
     const lvl = state.list[Math.min(state.level, INK_LEVELS - 1)]!;
@@ -475,8 +526,9 @@ function drawInkFinish(c: CanvasRenderingContext2D, state: InkState, size: Canva
       drawGlow(c, "gold", "255,214,80", x, y, 95, 120, 0.7);
       if (!reducedMotion())
         for (let i = 0; i < 24; i++) {
-          const t = progress((k - (i % 6) * 0.065) * 1.4);
-          drawCoin(c, x + Math.sin(i * 7) * t * 90, y - 4 * t * (1 - t) * (100 + i * 5), 6);
+          const t = progress((k - (i % 6) * 0.065) * 1.5);
+          if(t<=0||t>=1)continue;
+          drawCoin(c, x + Math.sin(i * 7)*Math.sin(t*Math.PI)*46, y - 4 * t * (1 - t) * (64 + i * 5), 9);
         }
     } else if (!reducedMotion()) {
       skyMiss(c, x, y, lvl.ballR ?? 10, k);
@@ -643,37 +695,42 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
   const lvl=state.list[Math.min(state.level,state.list.length-1)];if(!lvl)return;
   const H=inkWorldH(state);
   const scale=Math.min(size.width/INK_WORLD_W,size.height/H);
-  c.save();c.fillStyle=SKY;c.fillRect(0,0,size.width,size.height);
+  const panorama=state.rev===INK_REV_RIBBON && !!c.canvas?.closest?.("[data-arcade-play]");
+  c.save();
+  if(panorama)c.clearRect(0,0,size.width,size.height);
+  else{c.fillStyle=SKY;c.fillRect(0,0,size.width,size.height);}
   c.translate((size.width-INK_WORLD_W*scale)/2,(size.height-H*scale)/2);c.scale(scale,scale);
   sunsetNow = inkSunset(state);
-  const sky=state.rev===INK_REV_SKY;
-  if(sky)stamp(c,`sky-${sunsetNow>.5}`,INK_WORLD_W,H,0,0,m=>skyBackdrop(m,INK_WORLD_W,H,sunsetNow));
-  else drawInkBackdrop(c,H);
+  const sky=inkSkyWorld(state.rev);
+  if(!panorama && sky)stamp(c,`sky-${sunsetNow>.5}`,INK_WORLD_W,H,0,0,m=>skyBackdrop(m,INK_WORLD_W,H,sunsetNow));
+  else if(!sky)drawInkBackdrop(c,H);
   // Background only, below the pot opening and every level block; touchable art paints above it.
   const bx=inkBucketX(lvl,state.tick), base=lvl.bucketY+(sky?(lvl.potW??INK_BUCKET_W)*.7:INK_BUCKET_H);
   if(!sky) drawInkGround(c,base,bx,H);
   const lx=Math.min(INK_WORLD_W-24,Math.max(2,bx+40));
   // Captain Joulz stands just clear of the pot (Joe, 15 Nov: about 70 px tall), on its right, or on its left where the
   // pot is near the right edge; the old figure keeps its place.
-  const potHalfW=(lvl.potW??INK_BUCKET_W)/2,capW=INK_CAPTAIN_H*0.5,capRight=bx+potHalfW+6+capW/2<=INK_WORLD_W-capW/2-2;
+  const potHalfW=(lvl.potW??INK_BUCKET_W)/2,capW=sky?48:INK_CAPTAIN_H*0.5,capRight=bx+potHalfW+6+capW/2<=INK_WORLD_W-capW/2-2;
   const capX=capRight?bx+potHalfW+6+capW/2:bx-potHalfW-6-capW/2;
   // Polish A2: his soft shadow on the grass.
-  if(sky) island(c,(bx+capX)/2,base+5,Math.max(164,potHalfW*2+84));
+  if(sky){const w=Math.max(180,potHalfW*2+102);island(c,Math.max(w/2,Math.min(INK_WORLD_W-w/2,(bx+capX)/2)),base+5,w);}
   const shadowX=strategyImage("inkbridge-captain-ready")?capX:lx+11,shadowR=strategyImage("inkbridge-captain-ready")?17:11;
   c.fillStyle='rgba(20,60,25,0.28)';c.beginPath();c.ellipse(shadowX,base+2.5,shadowR,3,0,0,Math.PI*2);c.fill();
   // The Strategy overhaul (stage 2, Joe: Captain Joulz by the pot): the 3D Captain (PR #423's model, rendered by
   // strategy_art.py) waits by the pot and cheers, arms up, for 1.25 s after the coin lands in it; display only, every
   // revision. The old figure is drawn only until his images have loaded (and in checks, where there is no Image).
-  const cheering=state.flashKind===1&&state.tick-state.flashTick>=0&&state.tick-state.flashTick<INK_CAPTAIN_CHEER_TICKS;
+  const cheering=(sky && state.levels===INK_LEVELS)||state.flashKind===1&&state.tick-state.flashTick>=0&&state.tick-state.flashTick<INK_CAPTAIN_CHEER_TICKS;
   const captain=strategyImage(cheering?"inkbridge-captain-win":"inkbridge-captain-ready");
-  if(captain){const h=INK_CAPTAIN_H,w=h*captain.naturalWidth/captain.naturalHeight;c.save();if(sky && !reducedMotion() && (state.flashKind===2 && state.tick-state.flashTick<35 || state.ended && state.levels<INK_LEVELS)){
+  if(captain){const h=sky?87:INK_CAPTAIN_H,w=h*captain.naturalWidth/captain.naturalHeight;c.save();if(sky && !reducedMotion() && (state.flashKind===2 && state.tick-state.flashTick<35 || state.ended && state.levels<INK_LEVELS)){
     c.translate(capX,base);c.rotate(capRight?-.22:.22);c.translate(-capX,-base);
-  }if(!capRight){c.translate(capX*2,0);c.scale(-1,1);}c.drawImage(captain,capX-w/2,base+2-h,w,h);c.restore();}
+  }if(!capRight){c.translate(capX*2,0);c.scale(-1,1);}const jump=sky&&cheering&&!reducedMotion()?Math.abs(Math.sin((state.ended?finishPlaqueAge(c,state.endedTick,"inkbridge")/140:state.tick/8)))*12:0;
+  c.drawImage(captain,capX-w/2,base+2-h-jump,w,h);c.restore();}
   else stamp(c,"leprechaun",22,30,lx,base-27,leprechaun);
   if(sky){
+    c.save();if(state.rev===INK_REV_RIBBON)c.translate(0,27);
     const brass=c.createLinearGradient(lvl.spoutX-18,0,lvl.spoutX+18,0);
     brass.addColorStop(0,"#8A6420");brass.addColorStop(.45,"#F2C75C");brass.addColorStop(1,"#855412");
-    c.fillStyle=brass;c.fillRect(lvl.spoutX-16,16,32,19);c.fillRect(lvl.spoutX-20,32,40,8);
+    c.fillStyle=brass;c.fillRect(lvl.spoutX-16,16,32,19);c.fillRect(lvl.spoutX-20,32,40,8);c.restore();
   }else countryStamp(c,'inkcloud',48,26,lvl.spoutX-24,19,inkCloud);
   // The Strategy overhaul, stage 2 (display only; the kit's variants, strategyFx.ts): memory of this drop for the coin's
   // wobble on release, the birds it passes close to, and a miss falling away.
@@ -690,7 +747,7 @@ function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:Ca
         if(state.dropping&&Math.hypot(state.ball.x/FP-cx,state.ball.y/FP-cy)<w/2+26)fxm.passes.set(key,state.tick);
         const at=fxm.passes.get(key);const age=at===undefined?99:state.tick-at;
         return age<40?(1-age/40)*fxAmount(birdFx):0;
-      },state.rev===INK_REV_SKY);
+      },inkSkyWorld(state.rev));
       continue;
     }
     // Fully fill all 4px of every hazard, never an inset silhouette.
@@ -773,7 +830,7 @@ function drawInkHud(c: CanvasRenderingContext2D, state: InkState, lvl: InkState[
   const X = 6, Y = 6, budget = inkBudgetNow(state);
   const remaining = Math.max(0, Math.min(1, state.ink / (budget * FP)));
   const levelValue = `${Math.min(state.level + 1, INK_LEVELS)} / ${INK_LEVELS}`;
-  if(state.rev===INK_REV_SKY){
+  if(inkSkyWorld(state.rev)){
     const par=lvl.inkPar??budget;
     const used=Math.ceil((budget*FP-state.ink)/FP);
     const gold=used>0 && used<=par && (!state.penDown||state.dropping);
@@ -792,7 +849,7 @@ function drawInkHud(c: CanvasRenderingContext2D, state: InkState, lvl: InkState[
     c.fillStyle="#fff";c.fillRect(mark-1,5,2,15);c.textAlign="center";c.font="800 12px Archivo,sans-serif";
     c.fillText("PAR",Math.max(left+12,Math.min(left+w-12,mark)),31);
     c.fillStyle=gold?GOLD:"#fff";c.font="800 15px Archivo,sans-serif";c.fillText(String(used),360,23);
-    if(inkLiveNow(state)){
+    if(!state.ended && inkLiveNow(state)){
       const capped=!state.dropping&&state.preInkUsed>=(INK_LIVE_PRE_CAP-2)*FP;
       drawHudPill(c,lvl.spoutX<195?330:55,40,"",capped?"Line limit":"LIVE",{align:"center",alert:capped});
       if(!state.dropping)c.fillRect(left+w*INK_LIVE_PRE_CAP/budget,7,2,12);
@@ -869,6 +926,7 @@ export function inkArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneVie
   if(H===INK_SKY_H){
     ctx.save();ctx.translate(view.left,0);
     skyBackdrop(ctx,view.right-view.left,H,sunset);
+    cloudBank(ctx,view.right-view.left,H,sunset>.5);
     ctx.fillStyle=sunset>.5?"#F2C49A":"#F6F0EA";ctx.fillRect(0,H,view.right-view.left,Math.max(0,view.bottom-H));
     ctx.restore();return;
   }

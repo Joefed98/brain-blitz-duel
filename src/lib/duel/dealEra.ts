@@ -18,6 +18,8 @@ import { rebuildLiveRecords } from "./roundMax";
  * change rebuilds them (roundMax.ts `rebuildLiveRecords`), as the old pin functions did.
  */
 export const DEAL_PINS = {
+  /** The first draft, bubbleRev 14 and inkRev 17. */
+  strategyPreVisual: { texts: false },
   /** Coral Pop 13 and Rainbow Bridge 16, before the Strategy redesign. */
   strategyPreRedesign: { texts: false },
   /** standard/stamps.ts: the stamps before the puzzle scoring standard (27 Oct 2026). */

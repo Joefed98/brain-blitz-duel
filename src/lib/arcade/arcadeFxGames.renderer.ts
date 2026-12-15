@@ -1910,6 +1910,7 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   bullseye: { width: 390, height: 800 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
+  bubble: { width: 344, height: 646 },
   inkbridge: { width: 390, height: 730 },
 };
 

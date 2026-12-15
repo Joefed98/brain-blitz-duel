@@ -1,3 +1,4 @@
+import ribbonLayouts from "./inkRibbon.json";
 import skyLayouts from "./inkSky.json";
 import { speedBonusCurve } from "../duel/speedPar";
 /**
@@ -57,6 +58,9 @@ const GRAVITY = 64; // 0.25 px/tick²
 const FRICTION_256 = 3;
 const MAX_V = 16 * FP;
 const SPOUT_Y = 50;
+// The new coin is the only 18-unit radius. withSizes scopes the geometry during generation and replay.
+function railRadius() { return BALL_R === INK_RIBBON_COIN ? INK_RIBBON_HALF : 0; }
+function outletY() { return BALL_R === INK_RIBBON_COIN ? INK_RIBBON_SPOUT_Y : SPOUT_Y; }
 /** A drop that has not finished after this long is a failed attempt. */
 const DROP_MAX = 600;
 const PROGRESS_WINDOW = 90;
@@ -151,6 +155,14 @@ export const INK_REV_HILLS = 15;
 /** inkRev 16 (D6, 27 Nov 2026): inkRev 15's world at every level, each part on the level's own figures (INK_D6_FIGURES, below). */
 export const INK_REV_D6 = 16;
 export const INK_REV_SKY = 17;
+export const INK_REV_RIBBON = 18;
+export const INK_RIBBON_HALF = 6;
+export const INK_RIBBON_COIN = 18;
+export const INK_RIBBON_BIRD_W = 52;
+export const INK_RIBBON_BIRD_H = 32;
+export const INK_RIBBON_SPOUT_Y = 84;
+export const inkSkyWorld = (rev?:number|null) => rev === INK_REV_SKY || rev === INK_REV_RIBBON;
+
 export const INK_SKY_H = 730;
 /**
  * inkRev 15's birds: fewer and bigger (Joe's review: the rows of small birds cluttered the sky): each bird box 14 px
@@ -256,11 +268,11 @@ export const INK_V14_SHAMROCK_R = 12;
 export const INK_V14_BIRD_H_FP = 10 * 256;
 /** inkRev 10, 11, 12, 13 and 14: the taller world and its features (x200). */
 export function inkX(rev?: number | null): boolean {
-  return rev === INK_REV_EXPAND || rev === INK_REV_SPREAD || rev === INK_REV_STD || rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6 || rev === INK_REV_SKY;
+  return rev === INK_REV_EXPAND || rev === INK_REV_SPREAD || rev === INK_REV_STD || rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6 || inkSkyWorld(rev);
 }
 /** inkRev 13 and 14: clovers, ink par, more birds, failed drops that never end the run, the standard's parts (INK_V13_STD). */
 export function inkClover(rev?: number | null): boolean {
-  return rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6 || rev === INK_REV_SKY;
+  return rev === INK_REV_CLOVER || rev === INK_REV_BIG || rev === INK_REV_HILLS || rev === INK_REV_D6 || inkSkyWorld(rev);
 }
 export const INK_TALL_H = 674;
 /** How much lower every inkRev 10 pot sits (the extra sky): INK_TALL_H − INK_WORLD_H. */
@@ -281,7 +293,7 @@ export const INK_CLOUD_KICK = 5 * 256;
 export const INK_FEATURE_MAX = 50;
 /** The world height a round is drawn and played in. */
 export function inkWorldHFor(rev?: number | null): number {
-  return rev === INK_REV_SKY ? INK_SKY_H : inkX(rev) ? INK_TALL_H : INK_WORLD_H;
+  return inkSkyWorld(rev) ? INK_SKY_H : inkX(rev) ? INK_TALL_H : INK_WORLD_H;
 }
 export function inkWorldH(state: { worldH?: number }): number {
   return state.worldH ?? INK_WORLD_H;
@@ -490,7 +502,7 @@ function capsuleContact(
     ay = seg.y0 * FP,
     bx = seg.x1 * FP,
     by = seg.y1 * FP;
-  const radius = (BALL_R + 3) * FP;
+  const radius = (BALL_R + (railRadius() || 3)) * FP;
   // A quick miss (x200, 26 Oct 2026, speed only): a contact below needs some point of the move within the radius
   // (plus a hair) of the segment, so when the move's box and the segment's box are further apart than that on
   // either axis the answer is null, exactly as the full test gives. Every revision plays identically.
@@ -563,11 +575,11 @@ function placeOn(ball: InkBall, seg: InkSeg): void {
   ball.x =
     seg.x0 * FP +
     Math.trunc(((seg.x1 - seg.x0) * ball.u) / seg.len) +
-    Math.trunc((n[0] * BALL_R * FP) / seg.len);
+    Math.trunc((n[0] * (BALL_R + railRadius()) * FP) / seg.len);
   ball.y =
     seg.y0 * FP +
     Math.trunc(((seg.y1 - seg.y0) * ball.u) / seg.len) +
-    Math.trunc((n[1] * BALL_R * FP) / seg.len);
+    Math.trunc((n[1] * (BALL_R + railRadius()) * FP) / seg.len);
 }
 
 /** The segment continuing a stroke past one end of seg i, or −1. */
@@ -602,7 +614,7 @@ function touchesBlock(ball: InkBall, b: InkBlock, dx0 = 0): boolean {
  * the ball landed on a line.
  */
 function clampOut(ball: InkBall, segs: readonly InkSeg[], prevX: number): boolean {
-  const r = (BALL_R - 1) * FP;
+  const r = (BALL_R + railRadius() - 1) * FP;
   for (let i = 0; i < segs.length; i++) {
     const seg = segs[i]!;
     // Speed only: a ball further than r from the segment's box on either axis is further than r from it (skipped below too).
@@ -633,8 +645,8 @@ function clampOut(ball: InkBall, segs: readonly InkSeg[], prevX: number): boolea
       }
       dist = Math.hypot(dx, dy);
     }
-    ball.x = Math.trunc(cx + (dx * BALL_R * FP) / dist);
-    ball.y = Math.trunc(cy + (dy * BALL_R * FP) / dist);
+    ball.x = Math.trunc(cx + (dx * (BALL_R + railRadius()) * FP) / dist);
+    ball.y = Math.trunc(cy + (dy * (BALL_R + railRadius()) * FP) / dist);
     if (!n) {
       ball.vx = 0;
       continue;
@@ -794,7 +806,7 @@ function moveBall(
       let first = 2,
         firstIndex = -1;
       // capsuleContact's quick miss, inlined (speed only: a segment this test skips gives null there too).
-      const pad = (BALL_R + 5) * FP;
+      const pad = (BALL_R + (railRadius() || 3) + 2) * FP;
       const loX = Math.min(startX, endX) - pad,
         hiX = Math.max(startX, endX) + pad,
         loY = Math.min(startY, endY) - pad,
@@ -873,7 +885,7 @@ function moveBall(
 }
 
 function spoutBall(lvl: InkLevel): InkBall {
-  return { x: lvl.spoutX * FP, y: SPOUT_Y * FP, vx: 0, vy: 0, on: -1, u: 0, sp: 0, stall: 0 };
+  return { x: lvl.spoutX * FP, y: (lvl.ballR === INK_RIBBON_COIN ? INK_RIBBON_SPOUT_Y : outletY()) * FP, vx: 0, vy: 0, on: -1, u: 0, sp: 0, stall: 0 };
 }
 
 /** Pen state for stroke building, shared by the sim and the generator. */
@@ -1018,7 +1030,12 @@ function layout(
     bucketY = placed.y;
   }
   // Stage 3 (Easy): a pot wider than today's is kept whole on screen, rim caps and all (narrower pots never move).
-  const wide = levelSetNow()?.potW;
+  const ribbon = h === INK_RIBBON_BIRD_H * FP;
+  const wide = ribbon ? Math.max(levelDiff === "expert" ? 58 : 64, levelSetNow()?.potW ?? INK_BUCKET_W) : levelSetNow()?.potW;
+  if (ribbon) {
+    bucketY = Math.min(bucketY, INK_SKY_H - 146);
+    bucketX = clampInt(bucketX, 80, INK_WORLD_W - 80);
+  }
   if (wide && wide > INK_BUCKET_W) bucketX = clampInt(bucketX, wide / 2 + RIM_R + 4, INK_WORLD_W - wide / 2 - RIM_R - 4);
   let slideAmp = 0;
   let slidePeriod = 1;
@@ -1026,22 +1043,22 @@ function layout(
   if (forceSlide || level >= SLIDE_FROM) {
     bucketX = clampInt(bucketX, 72, INK_WORLD_W - 72);
     // Keep the whole slide (bucket plus rim) on screen.
-    const room = Math.min(bucketX, INK_WORLD_W - bucketX) - (levelSetNow()?.potW ?? INK_BUCKET_W) / 2 - RIM_R - 4;
+    const room = Math.min(bucketX, INK_WORLD_W - bucketX) - (wide ?? INK_BUCKET_W) / 2 - RIM_R - 4;
     slideAmp = Math.max(0, Math.min(SLIDE_AMP_MIN + draw(SLIDE_AMP_SPAN), room));
     slidePeriod = SLIDE_PERIOD_MIN + draw(SLIDE_PERIOD_SPAN);
     slidePhase = draw(65536);
   }
-  const potW = levelSetNow()?.potW;
+  const potW = wide;
   const mouth = (potW ?? INK_BUCKET_W) / 2 + 10 + slideAmp;
   const blocks: InkBlock[] = [];
   // Block 0 sits right under the spout, so a straight fall never works.
-  const len0 = 60 + draw(81);
+  const len0 = ribbon ? INK_RIBBON_BIRD_W * (1 + draw(2)) : 60 + draw(81);
   let x0 = clampInt(spoutX - 10 - draw(len0 - 20), 0, INK_WORLD_W - len0);
   if (x0 > spoutX - BALL_R) x0 = spoutX - BALL_R - 2;
   if (x0 + len0 < spoutX + BALL_R) x0 = spoutX + BALL_R + 2 - len0;
-  blocks.push({ x0, x1: x0 + len0, y: SPOUT_Y + 90 + draw(Math.min(160, 60 + level * 12)), ...(h ? { h } : {}) });
+  blocks.push({ x0, x1: x0 + len0, y: outletY() + 90 + draw(Math.min(160, 60 + level * 12)), ...(h ? { h } : {}) });
   for (let k = 1, tries = 0; k < count && tries < 60; tries++) {
-    const len = 60 + draw(141);
+    const len = ribbon ? INK_RIBBON_BIRD_W * (1 + draw(2)) : 60 + draw(141);
     const bx = draw(INK_WORLD_W - len + 1);
     const by = 130 + draw(Math.max(1, bucketY - 50 - 130));
     const b: InkBlock = { x0: bx, x1: bx + len, y: by, ...(h ? { h } : {}) };
@@ -1089,7 +1106,7 @@ function findReference(
 ): { ref: number[][]; t0: number } | null {
   const dir = lvl.bucketX > lvl.spoutX ? 1 : -1;
   const sx = lvl.spoutX - dir * 24;
-  const sy = SPOUT_Y + 28;
+  const sy = outletY() + 28;
   const ends: number[] = [];
   for (const off of [0, -12, 12, -24, 24, -36, 36, -48]) ends.push(lvl.bucketX - dir * off);
   const lifts = [14, 26, 44, 70];
@@ -1374,9 +1391,9 @@ const PRE_SAMPLE_LEN_FRACS = [1];
 function anyPreAloneWins(lvl: InkLevel, cap: number, gravity: number): boolean {
   // Capped at 3 starts × 8 angles × 1 length = 24 sampled lines (speed: keeps init p95 low).
   const starts: [number, number][] = [
-    [lvl.spoutX, SPOUT_Y + 10],
-    [lvl.spoutX - 24, SPOUT_Y + 28],
-    [lvl.spoutX + 24, SPOUT_Y + 28],
+    [lvl.spoutX, outletY() + 10],
+    [lvl.spoutX - 24, outletY() + 28],
+    [lvl.spoutX + 24, outletY() + 28],
   ];
   for (const [sx, sy] of starts) {
     for (let a = 0; a < PRE_SAMPLE_ANGLES; a++) {
@@ -1407,7 +1424,7 @@ function findLiveReference(
 ): { ref: number[][]; t0: number; liveRef: { tick: number; pts: number[] }[]; preAlone: boolean } | null {
   const dir = lvl.bucketX > lvl.spoutX ? 1 : -1;
   const sx = lvl.spoutX - dir * 24;
-  const sy = SPOUT_Y + 28;
+  const sy = outletY() + 28;
   const ends: number[] = [];
   for (const off of [0, -12, 12, -24, 24, -36, 36, -48]) ends.push(lvl.bucketX - dir * off);
   const lifts = [14, 26, 44, 70];
@@ -1575,7 +1592,7 @@ function buildLevelsRev3(
     // Every round under inkRev 3 draws white birds, never the old red blocks.
     const counts: readonly number[] = BIRD_COUNTS;
     // inkRev 14: thicker birds (drawn bigger, to the same box).
-    const h = rev === INK_REV_SKY || rev === INK_REV_HILLS ? INK_V15_BIRD_H_FP : rev === INK_REV_BIG ? INK_V14_BIRD_H_FP : INK_BIRD_H_FP;
+    const h = rev === INK_REV_RIBBON ? INK_RIBBON_BIRD_H * FP : inkSkyWorld(rev) || rev === INK_REV_HILLS ? INK_V15_BIRD_H_FP : rev === INK_REV_BIG ? INK_V14_BIRD_H_FP : INK_BIRD_H_FP;
     const gravity = live ? INK_LIVE_GRAVITY : GRAVITY;
     const extra = moreBirds?.[i] ?? 0;
     let count = counts[sourceLevel]! + extra;
@@ -1602,10 +1619,11 @@ function buildLevelsRev3(
         // waypoints (within ±60 px of the spout) and the bucket: a pre-release line
         // alone sends the ball on a course that this shield intercepts, so reaching
         // the bucket genuinely needs the live stroke to route around it.
-        const shieldY = SPOUT_Y + 28 + Math.trunc(((lvl.bucketY - (SPOUT_Y + 28)) * 78) / 100);
+        const shieldY = outletY() + 28 + Math.trunc(((lvl.bucketY - (outletY() + 28)) * 78) / 100);
+        const shieldLeft = clampInt(lvl.spoutX - 78, 0, INK_WORLD_W - 156);
         const shield: InkBlock = {
-          x0: Math.max(0, lvl.spoutX - 70),
-          x1: Math.min(INK_WORLD_W, lvl.spoutX + 70),
+          x0: rev === INK_REV_RIBBON ? shieldLeft : Math.max(0, lvl.spoutX - 70),
+          x1: rev === INK_REV_RIBBON ? shieldLeft + 156 : Math.min(INK_WORLD_W, lvl.spoutX + 70),
           y: shieldY,
           ...(h ? { h } : {}),
         };
@@ -1630,13 +1648,15 @@ function buildLevelsRev3(
       // so a pre-release line short enough for INK_LIVE_PRE_CAP always exists, and (for
       // live levels) the fallback route is still built live — pre-cap aware with a real
       // liveRef — never a plain over-cap single-stroke solve.
+      const ribbon = rev === INK_REV_RIBBON;
       const spoutX = 120;
       const lvl: InkLevel = {
         ...(drop ? { worldH: INK_WORLD_H + drop, gravity: live ? INK_TALL_LIVE_GRAVITY : INK_TALL_GRAVITY } : {}),
         spoutX,
         bucketX: 300,
         bucketY: 540 + drop,
-        blocks: live
+        ...(ribbon ? {potW:INK_BUCKET_W}:{}),
+        blocks: ribbon ? (live ? [{x0:42,x1:198,y:450,h}] : [{x0:94,x1:146,y:200,h}]) : live
           ? [{ x0: Math.max(0, spoutX - 70), x1: Math.min(INK_WORLD_W, spoutX + 70), y: 420 + drop, h }]
           : [{ x0: 90, x1: 150, y: 200, h }],
         slideAmp: 0,
@@ -1652,10 +1672,10 @@ function buildLevelsRev3(
         } else {
           // Degenerate but cap/shield-aware: a short pre-release line that alone falls
           // short, finished off by one live stroke straight into the bucket.
-          const preEnd: [number, number] = [spoutX, SPOUT_Y + 28 + 120];
+          const preEnd: [number, number] = [spoutX, outletY() + 28 + 120];
           made = {
             ...lvl,
-            ref: [[spoutX, SPOUT_Y + 28, preEnd[0], preEnd[1]]],
+            ref: [[spoutX, outletY() + 28, preEnd[0], preEnd[1]]],
             refT0: 0,
             liveRef: [{ tick: 6, pts: [preEnd[0], preEnd[1], lvl.bucketX, lvl.bucketY - 20] }],
           };
@@ -1692,7 +1712,7 @@ function placeStar(lvl: InkLevel, level: number, draw: Draw, rev = INK_REV4): Pi
   const still: InkLevel = { ...lvl, slideAmp: 0 };
   const refTrace = traceDrop(still, strokeSegs(lvl.ref, ink).segs);
   const dir = lvl.bucketX > lvl.spoutX ? 1 : -1;
-  const sy = SPOUT_Y + 28;
+  const sy = outletY() + 28;
   const candidates: number[][] = [];
   for (const sx of [lvl.spoutX - dir * 24, lvl.spoutX + dir * 24, lvl.spoutX - dir * 48]) {
     for (const fy of [30, 50, 70])
@@ -1731,7 +1751,7 @@ function placeStar(lvl: InkLevel, level: number, draw: Draw, rev = INK_REV4): Pi
     for (const p of path) {
       const x = Math.trunc(p.x / FP);
       const y = Math.trunc(p.y / FP);
-      if (y < SPOUT_Y + 40 || y > lvl.bucketY - 40 || x < 14 || x > INK_WORLD_W - 14) continue;
+      if (y < outletY() + 40 || y > lvl.bucketY - 40 || x < 14 || x > INK_WORLD_W - 14) continue;
       let near = Infinity;
       for (const [rx, ry] of refPts) {
         const d = (rx - x) * (rx - x) + (ry - y) * (ry - y);
@@ -1915,13 +1935,13 @@ function placeCloud(lvl: InkLevel, level: number, draw: Draw): CloudFind | null 
   const refPts = traceDrop(still, refSegs).map((r) => [Math.trunc(r.x / FP), Math.trunc(r.y / FP)] as const);
   const dir = lvl.bucketX > lvl.spoutX ? 1 : -1;
   const clearRef = INK_CLOUD_R + BALL_R + 8;
-  const top = SPOUT_Y + 100;
+  const top = outletY() + 100;
   const gap = 14;
   for (let attempt = 0; attempt < CLOUD_TRIES; attempt++) {
     // A seeded ramp from beside the spout, mostly toward the pot.
     const rd = draw(4) === 0 ? -dir : dir;
     const sx = lvl.spoutX - rd * 24;
-    const sy = SPOUT_Y + 28;
+    const sy = outletY() + 28;
     const ex = clampInt(sx + rd * (40 + draw(150)), 6, INK_WORLD_W - 6);
     const ey = sy + 24 + draw(Math.max(1, Math.min(220, lvl.bucketY - 200 - sy)));
     const pick = draw(1000);
@@ -2297,7 +2317,7 @@ function steadyReference(lvl: InkLevel, ink: number, ownOnly = false, gentle = f
   if (own || ownOnly) return own;
   const dir = lvl.bucketX > lvl.spoutX ? 1 : -1;
   const sx = lvl.spoutX - dir * 24;
-  const sy = SPOUT_Y + 28;
+  const sy = outletY() + 28;
   const way: (readonly [number, number])[] = [];
   for (const fy of [25, 45, 65]) for (const fx of [-60, -20, 20, 60, 110]) way.push([lvl.spoutX + dir * fx, sy + Math.trunc(((lvl.bucketY - sy) * fy) / 100)]);
   let tried = 0;
@@ -2439,7 +2459,7 @@ type Bonus = { ref: number[][]; t0: number; star: Pt; path: Pt[] };
 function plainBonus(lvl: InkLevel, ink: number, draw: Draw, route: readonly (readonly [number, number])[], offRoute = INK_STAR_OFF_ROUTE): Bonus | null {
   const still: InkLevel = { ...lvl, slideAmp: 0 };
   const dir = lvl.bucketX > lvl.spoutX ? 1 : -1;
-  const sy = SPOUT_Y + 28;
+  const sy = outletY() + 28;
   const candidates: number[][] = [];
   for (const sx of [lvl.spoutX - dir * 24, lvl.spoutX + dir * 24, lvl.spoutX - dir * 48])
     for (const fy of [30, 50, 70])
@@ -2475,7 +2495,7 @@ function plainBonus(lvl: InkLevel, ink: number, draw: Draw, route: readonly (rea
     for (const p of path) {
       const x = Math.trunc(p.x / FP);
       const y = Math.trunc(p.y / FP);
-      if (y < SPOUT_Y + 40 || y > lvl.bucketY - 40 || x < 14 || x > INK_WORLD_W - 14) continue;
+      if (y < outletY() + 40 || y > lvl.bucketY - 40 || x < 14 || x > INK_WORLD_W - 14) continue;
       const near = nearestRoute2(route, x, y, off2);
       if (near < off2 + 4 * offRoute) continue;
       if (lvl.blocks.some((b) => blockDistance2(b, x, y) < (INK_STAR_R + BALL_R + 4) ** 2)) continue;
@@ -2783,7 +2803,7 @@ function routeClover(lvl: InkLevel, ink: number, pct: number): Bonus | null {
   for (const p of path) {
     const x = Math.trunc(p.x / FP);
     const y = Math.trunc(p.y / FP);
-    if (y < SPOUT_Y + 40 || y > lvl.bucketY - 40 || x < 14 || x > INK_WORLD_W - 14) continue;
+    if (y < outletY() + 40 || y > lvl.bucketY - 40 || x < 14 || x > INK_WORLD_W - 14) continue;
     if (lvl.blocks.some((b) => blockDistance2(b, x, y) < (INK_STAR_R + BALL_R + 4) ** 2)) continue;
     spots.push({ x, y });
   }
@@ -2804,13 +2824,13 @@ function plainHolds(lvl: InkLevel, level: number): boolean {
  * inkRev 10: a seeded wind zone over part of a bonus line's flight, never over the pot's mouth; or null.
  */
 function windOn(lvl: InkLevel, path: readonly Pt[], draw: Draw): InkWind | null {
-  const pts = path.filter((_, i) => i % 3 === 0).map((p) => ({ x: Math.trunc(p.x / FP), y: Math.trunc(p.y / FP) })).filter((p) => p.y > SPOUT_Y + 50 && p.y < lvl.bucketY - 100);
+  const pts = path.filter((_, i) => i % 3 === 0).map((p) => ({ x: Math.trunc(p.x / FP), y: Math.trunc(p.y / FP) })).filter((p) => p.y > outletY() + 50 && p.y < lvl.bucketY - 100);
   if (pts.length === 0) return null;
   const at = pts[draw(pts.length)]!;
   const w = 90 + draw(111);
   const h = 70 + draw(81);
   const x0 = clampInt(at.x - draw(w), 0, INK_WORLD_W - w);
-  const y0 = clampInt(at.y - draw(h), SPOUT_Y + 40, Math.max(SPOUT_Y + 40, lvl.bucketY - 90 - h));
+  const y0 = clampInt(at.y - draw(h), outletY() + 40, Math.max(outletY() + 40, lvl.bucketY - 90 - h));
   const wind: InkWind = { x0, y0, x1: x0 + w, y1: y0 + h, ax: 0 };
   // Push toward the side the pot is on from the zone, at a seeded strength.
   const mag = WIND_MIN + draw(WIND_SPAN + 1);
@@ -2869,7 +2889,7 @@ function buildLevelsRev10(seed: number, spec: InkFeatureSpec = INK_SPEC_10, drop
       return v13 ? withInkPar({ ...lvl, liveHand: [hand] }, level) : { ...lvl, liveHand: [hand] };
     },
     // inkRev 15: fewer, bigger birds (no extra birds; INK_V15_BIRD_H_FP).
-    v13 && spec.rev !== INK_REV_HILLS && spec.rev !== INK_REV_SKY ? INK_V13_EXTRA_BIRDS : undefined,
+    v13 && spec.rev !== INK_REV_HILLS && !inkSkyWorld(spec.rev) ? INK_V13_EXTRA_BIRDS : undefined,
   );
   // inkRev 13: a level kept from the open fallback layout (no layout passed) still carries its ink par.
   return v13 ? { ...built, list: built.list.map((l, i) => (l.inkPar === undefined ? withInkPar(l, i) : l)) } : built;
@@ -3069,16 +3089,16 @@ function buildLevels(seed: number, rev?: number, usePacked = true): { list: InkL
   if (rev === INK_REV_SPREAD || rev === INK_REV_STD) return buildLevelsRev10(seed, INK_SPEC_11);
   if (rev === INK_REV_CLOVER) return buildLevelsRev10(seed, INK_SPEC_13);
   // Only public geometry, never the oracle's strokes. No search on the live thread.
-  if (usePacked && rev === INK_REV_SKY) {
-    const layout = (skyLayouts as Record<string, {rng:number; list:Omit<InkLevel,"ref"|"refT0">[]}>)[`${levelDiff ?? "normal"}:${seed}`];
+  if (usePacked && inkSkyWorld(rev)) {
+    const layout = ((rev === INK_REV_RIBBON ? ribbonLayouts : skyLayouts) as Record<string, {rng:number; list:Omit<InkLevel,"ref"|"refT0">[]}>)[`${levelDiff ?? "normal"}:${seed}`];
     if (layout) return { rng: layout.rng, list: layout.list.map(l => ({ ...l, ref: [], refT0: 0 })) };
   }
-  if (rev === INK_REV_HILLS || rev === INK_REV_SKY) {
+  if (rev === INK_REV_HILLS || inkSkyWorld(rev)) {
     // inkRev 15: inkRev 14's build (sizes and proofs) with the run's pot placements in force.
-    const sky = rev === INK_REV_SKY;
+    const sky = inkSkyWorld(rev);
     // Leave room between the rim caps on the narrower Hard and Expert pots.
-    const ballR = !sky ? INK_V14_BALL_R : levelDiff === "expert" ? 12 : levelDiff === "hard" ? 14 : 17;
-    const spec = sky ? { ...INK_SPEC_15, rev: INK_REV_SKY } : INK_SPEC_15;
+    const ballR = rev === INK_REV_RIBBON ? INK_RIBBON_COIN : !sky ? INK_V14_BALL_R : levelDiff === "expert" ? 12 : levelDiff === "hard" ? 14 : 17;
+    const spec = sky ? { ...INK_SPEC_15, rev: rev! } : INK_SPEC_15;
     const built = withPotPlan(seed, () => withSizes(ballR, INK_V14_SHAMROCK_R, () =>
       buildLevelsRev10(seed, spec, sky ? INK_SKY_H - INK_WORLD_H : INK_TALL_DROP)));
     return { ...built, list: built.list.map(l => ({ ...l, ballR, cloverR: INK_V14_SHAMROCK_R })) };
@@ -3316,7 +3336,7 @@ function init(seed: number): InkState {
 
 function initWith(seed: number, rev?: number, diff?: InkDiff | null): InkState {
   // Stage 3: a level's run is built under its own rules (inkRev 15 only); Normal's key and build are as before.
-  const d = (rev === INK_REV_HILLS || rev === INK_REV_SKY) && diff ? diff : null;
+  const d = (rev === INK_REV_HILLS || inkSkyWorld(rev)) && diff ? diff : null;
   const key = `${rev ?? 0}:${seed | 0}${d ? `:${d}` : ""}`;
   let plan = cache.get(key);
   if (!plan) {
@@ -3366,7 +3386,7 @@ function initWith(seed: number, rev?: number, diff?: InkDiff | null): InkState {
  * init is a cache hit (inkRev 13's levels take about a second to build and prove here, more on a phone).
  */
 export function prepareInkLevels(seed: number, rev?: number | null, level?: unknown): void {
-  const d = (rev === INK_REV_HILLS || rev === INK_REV_SKY) && isInkDiff(level) ? level : null;
+  const d = (rev === INK_REV_HILLS || inkSkyWorld(rev)) && isInkDiff(level) ? level : null;
   const key = `${rev ?? 0}:${seed | 0}${d ? `:${d}` : ""}`;
   if (cache.has(key)) return;
   if (cache.size > 16) cache.clear();
@@ -3374,11 +3394,11 @@ export function prepareInkLevels(seed: number, rev?: number | null, level?: unkn
 }
 
 /** Offline packer only. Populate the normal plan cache with the oracle paths omitted from the shipped layout. */
-export function prepareSkyOracle(seed: number, level: unknown): void {
+export function prepareSkyOracle(seed: number, level: unknown, rev = INK_REV_SKY): void {
   const d = isInkDiff(level) ? level : null;
-  const key = `${INK_REV_SKY}:${seed | 0}${d ? `:${d}` : ""}`;
+  const key = `${rev}:${seed | 0}${d ? `:${d}` : ""}`;
   if (cache.size > 16) cache.clear();
-  cache.set(key, withLevelDiff(d, () => buildLevels(seed, INK_REV_SKY, false)));
+  cache.set(key, withLevelDiff(d, () => buildLevels(seed, rev, false)));
 }
 
 function isOver(state: InkState): boolean {
@@ -3899,12 +3919,12 @@ export const inkBridgeInkRev3Game: ArcadeGame<InkState, ArcadeInputEvent | null>
 export const inkBridgeInkRev4Game: ArcadeGame<InkState, ArcadeInputEvent | null> = { ...inkBridgeGame, init: (seed) => initWith(seed, INK_REV4) };
 export function inkBridgeGameFor(rev?: number | null, level?: unknown): ArcadeGame<InkState, ArcadeInputEvent | null> {
   // D6: inkRev 16 plays inkRev 15's world at every level, scored on the level's D6 figures.
-  if (rev === INK_REV_SKY) {
+  if (inkSkyWorld(rev)) {
     const diff = isInkDiff(level) ? level : null;
     return {
       ...inkBridgeHillsGame,
       inputRanges: [inputRange(INK_INPUT_STROKE, [0, INK_WORLD_W], [0, INK_SKY_H], [0, 1]), ...INK_INPUT_RANGES.slice(1)],
-      init: seed => ({ ...initWith(seed, INK_REV_SKY, diff), band: BAND_STRICT_MARK, acted: 0, std: 1, d6: 1 }),
+      init: seed => ({ ...initWith(seed, rev!, diff), band: BAND_STRICT_MARK, acted: 0, std: 1, d6: 1 }),
     };
   }
   if (rev === INK_REV_D6) return inkBridgeD6Game(isInkDiff(level) ? level : null);
@@ -4229,7 +4249,7 @@ export const INK_V14_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_BIG };
 export const INK_V15_STD: StdSpec = { ...INK_V13_STD, rev: INK_REV_HILLS };
 /** The standard spec a clover revision (13 or 14) scores on. */
 export function inkStdSpecFor(rev?: number | null): StdSpec {
-  return rev === INK_REV_SKY ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
+  return rev === INK_REV_RIBBON ? INK_V18_STD : inkSkyWorld(rev) ? INK_V17_STD : rev === INK_REV_D6 ? INK_V16_STD : rev === INK_REV_HILLS ? INK_V15_STD : rev === INK_REV_BIG ? INK_V14_STD : INK_V13_STD;
 }
 
 /** inkRev 14: inkRev 13's rules and parts with the bigger coin, clovers and birds (INK_V14_*). */
@@ -4296,3 +4316,5 @@ export function inkBridgeD6Game(diff: InkDiff | null): ArcadeGame<InkState, Arca
   }
   return g;
 }
+
+export const INK_V18_STD: StdSpec = { ...INK_V17_STD, rev: INK_REV_RIBBON };

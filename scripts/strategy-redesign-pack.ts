@@ -19,9 +19,9 @@ for (const file of process.argv.slice(2)) {
 for (const bank of Object.values(seeds))
   for (const name of ["normal", "easy", "hard", "expert"])
     if (!bank[name]?.length) throw Error(name);
-writeFileSync("src/lib/duel/strategySeeds.json", JSON.stringify(seeds, null, 2) + "\n");
-writeFileSync("src/lib/arcade/inkSky.json", JSON.stringify(layouts) + "\n");
+writeFileSync("src/lib/duel/strategyVisualSeeds.json", JSON.stringify(seeds, null, 2) + "\n");
+writeFileSync("src/lib/arcade/inkRibbon.json", JSON.stringify(layouts) + "\n");
 writeFileSync(
-  "scripts/fixtures/strategy-redesign-proofs.json.gz",
+  "scripts/fixtures/strategy-visual-proofs.json.gz",
   gzipSync(JSON.stringify(witnesses)),
 );

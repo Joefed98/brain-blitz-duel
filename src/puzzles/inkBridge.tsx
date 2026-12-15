@@ -17,13 +17,13 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_D6, INK_REV_SKY,
+  INK_REV_D6, INK_REV_SKY, INK_REV_RIBBON, inkSkyWorld,
   INK_LEVEL_SETS,
   isInkDiff,
 } from "@/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { INKBRIDGE_TIME_MS, type InkBridgePuzzleData } from "@/lib/duel/types";
-import { drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
+import { inkRunClosed, drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { inkBridgeSounds } from "@/lib/fx/gameSounds";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
@@ -93,6 +93,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [liveLevel, setLiveLevel] = useState(false);
   const [liveDropping, setLiveDropping] = useState(false);
   // Any drop under way: DROP AGAIN (end this drop as a miss and draw again) shows only then (3 Nov 2026, Joe's audit).
+  const [ended,setEnded]=useState(false);
+  useEffect(()=>setEnded(false),[data?.seed]);
   const [dropping, setDropping] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const hintSeen = useRef(false);
@@ -109,11 +111,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       <ArcadeCanvasStage
         diagKey="inkbridge"
         label={gameDisplayName("inkbridge")}
-        background={INK_ART_BG}
+        background={data?.inkRev===INK_REV_RIBBON?"transparent":INK_ART_BG}
         fitWorld
         scene={(ctx, view, state) => {
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));
-          if (state.rev !== INK_REV_SKY) inkBridgeExtras(ctx, view);
+          if (!inkSkyWorld(state.rev)) inkBridgeExtras(ctx, view);
         }}
         sceneKey={(state) => inkSceneGround(state) + 10_000 * inkWorldH(state) + 10_000_000 * Math.round(inkSunset(state) * 9)}
         seed={data?.seed ?? 1}
@@ -127,7 +129,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         interval={INK_CHECKPOINT_INTERVAL}
         encodeRun={encodeInkBridgeRun}
         // Stage 12 F5 (5 Dec 2026): a run short of every level holds for the finish plaque (display only).
-        endHoldMs={(state) => (inkShowsFinish(state) ? finishPlaqueHoldMs("inkbridge") : 0)}
+        endHoldMs={(state) => {
+          if (inkRunClosed(state)) setEnded(true);
+          return inkShowsFinish(state) ? finishPlaqueHoldMs("inkbridge") : 0;
+        }}
         inputKind={INK_INPUT_STROKE}
         tickInput={(state) => {
           const live = inkLiveNow(state);
@@ -167,7 +172,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         onDraftAnswer={onDraftAnswer}
         overlay={
           <>
-            {reject && (
+            {!ended && reject && (
               <>
                 <span
                   key={`flash-${reject.at}`}
@@ -182,7 +187,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
                 </span>
               </>
             )}
-            {showHint && (
+            {!ended && showHint && (
               <p className="pointer-events-none absolute bottom-2 left-1/2 w-[90%] -translate-x-1/2 rounded-md bg-background/80 px-2 py-1 text-center text-xs text-foreground">
                 Draw one line, release, then keep drawing as it falls.
               </p>
@@ -190,7 +195,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           </>
         }
       />
-      <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative" }}>
+      <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative", visibility: ended ? "hidden" : "visible" }}>
         {/* Polish A2: the dock's backing, drawn round the row without changing its size or place. */}
         <span aria-hidden="true" className="pointer-events-none absolute -inset-x-1 -inset-y-1 rounded-2xl" style={DOCK_BACKING} />
         {/* DROP AGAIN only while a drop is under way (it ends that drop as a miss); the row keeps its 48 px height. */}
@@ -233,7 +238,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 /** Stage 3: the first live level (0-based) of the stored puzzle's level (today's 8 on Normal and every older round). */
 function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
   const level = (puzzle as { level?: unknown }).level;
-  return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || puzzle.inkRev === INK_REV_SKY) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
+  return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || inkSkyWorld(puzzle.inkRev)) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
 }
 
 /** The seed is generated on the server; every run is replayed there for scoring. */

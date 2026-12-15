@@ -21,7 +21,7 @@ const shots = Array.from({ length: 77 }, (_, i) => {
 });
 
 function solve(seed: number, level: string | null) {
-  const game = bubbleGameFor(14, level);
+  const game = bubbleGameFor(15, level);
   let s = game.init(seed) as BubState;
   const events: ArcadeInputEvent[] = [];
   const checkpoints = [];
@@ -69,7 +69,7 @@ function solve(seed: number, level: string | null) {
     claimedScore: game.score(s),
     endTick: s.tick,
   });
-  const r = replayBubbleRun(seed, raw, 14, level);
+  const r = replayBubbleRun(seed, raw, 15, level);
   return { score: r.flagged ? -1 : r.score, events, banks: s.banks, tick: s.tick };
 }
 
@@ -77,16 +77,28 @@ function solve(seed: number, level: string | null) {
   const [, , type, out, count, first] = process.argv;
   const levels = ["normal", "hard", "expert", "easy"] as const;
   const totals = [0, 0, 0, 0];
-  for (let n = Number(first ?? 0); Math.min(...totals) < Number(count); n++) {
+  for (
+    let n = Number(first ?? 0);
+    Math.min(
+      ...totals.filter(
+        (_, i) => !process.argv[6] || process.argv[6].split(",").includes(levels[i]!),
+      ),
+    ) < Number(count);
+    n++
+  ) {
     for (const [i, name] of levels.entries()) {
-      if (totals[i]! >= Number(count)) continue;
+      if (
+        (process.argv[6] && !process.argv[6].split(",").includes(name)) ||
+        totals[i]! >= Number(count)
+      )
+        continue;
       const seed = roomSeed(n),
         level = name === "normal" ? null : name;
-      if (type === "inkbridge") prepareSkyOracle(seed, level);
-      const r = type === "bubble" ? solve(seed, level) : inkOracleRun(seed, 17, level);
+      if (type === "inkbridge") prepareSkyOracle(seed, level, 18);
+      const r = type === "bubble" ? solve(seed, level) : inkOracleRun(seed, 18, level);
       console.log(name, n, r.score, "banks" in r ? r.banks : r.replayed, totals[i]);
       if (r.score === 200 && (!("replayed" in r) || r.replayed === 200)) {
-        const plan = type === "inkbridge" ? inkBridgeGameFor(17, level).init(seed) : null;
+        const plan = type === "inkbridge" ? inkBridgeGameFor(18, level).init(seed) : null;
         const layout = plan && {
           rng: plan.rng,
           list: plan.list.map(

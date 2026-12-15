@@ -8,7 +8,7 @@ import { banked, progress, strategyStats } from "./strategyFrame.renderer";
 import { pearlCutPoints } from "./matchupPearl.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { fxAmount, fxMemory, strategyFx } from "./strategyFx";
-import { strategyArtVersion } from "./strategyArt";
+import { strategyArtVersion, strategyImage } from "./strategyArt";
 import type { CanvasSize } from "./engine";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { finishPlaqueAge } from "./finishPlaque.renderer";
@@ -20,7 +20,7 @@ import {
   MATCHUP_CLEAR_MS, MATCHUP_COLOURS, MATCHUP_CROSS, MATCHUP_DETONATE_MS, MATCHUP_DROP_MS, MATCHUP_GOLD,
   MATCHUP_NEXT_H, MATCHUP_NEXT_Y, MATCHUP_QUEUE_LEN, MATCHUP_ROWS, MATCHUP_SIZE, MATCHUP_STAR,
   MATCHUP_SYMBOL_PCT, MATCHUP_TEXT, MATCHUP_JACKPOT, MATCHUP_WORLD_H, MATCHUP_WORLD_W, matchupIsJackpot, matchupPending, matchupStepTiming,
-  matchupHintSwap, matchupRowsOf, matchupWorldH, MATCHUP_TREASURE, MATCHUP_V9_PANEL_Y, matchupTreasuresOf, MATCHUP_V11_GOAL_LEVELS, matchupGoalsMet, MATCHUP_V12_GOALS,
+  matchupHintSwap, matchupRowsOf, matchupWorldH, MATCHUP_TREASURE, MATCHUP_V9_BOARD_H, MATCHUP_V9_PANEL_Y, matchupTreasuresOf, MATCHUP_V11_GOAL_LEVELS, matchupGoalsMet, MATCHUP_V12_GOALS,
   matchupGemColour, matchupGemShape, matchupKindOfColour, matchupGoalsOf,
   type MatchupAnimStep, type MatchupState,
 } from "./matchup";
@@ -59,7 +59,12 @@ export function gemLayout({ width, height }: CanvasSize) {
   const spare = height - head - strip - goals;
   const w = Math.floor(Math.min((width - (width < 340 ? 4 : 8) * unit) / MATCHUP_SIZE, spare / 10));
   const h = Math.floor(Math.min(spare / 10, w * 1.25));
+  // Keep the original goal centre when it fits. In a tall row constrain it
+  // to the icon band, clear of the count. Sparks and icons use the same point.
+  const panelOffset = MATCHUP_V9_PANEL_Y + 47 - (MATCHUP_BOARD_Y + MATCHUP_V9_BOARD_H);
+  const goalCentre = Math.max(goals*.3,Math.min(goals*.37,panelOffset*h/MATCHUP_CELL_PX-strip));
   return {
+    goalCentre,
     x: Math.round((width - w * MATCHUP_SIZE) / 2),
     y: head + Math.floor((spare - h * 10) / 2),
     w,
@@ -71,7 +76,9 @@ export function gemLayout({ width, height }: CanvasSize) {
 function withSixZoom(ctx: CanvasRenderingContext2D, size: CanvasSize, draw: () => void): void {
   if (!SIX) return draw();
   const { scale, offsetX, offsetY } = matchupTransform(size, L.worldH);
-  const { x, y, w, h } = gemLayout(size);
+  const layout = gemLayout(size);
+  const { x, y, w, h } = layout;
+  gemBoard.set(ctx,layout);
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(w / (MATCHUP_CELL_PX * scale), h / (MATCHUP_CELL_PX * scale));
@@ -81,6 +88,7 @@ function withSixZoom(ctx: CanvasRenderingContext2D, size: CanvasSize, draw: () =
     draw();
   } finally {
     gemAspect.delete(ctx);
+    gemBoard.delete(ctx);
     ctx.restore();
   }
 }
@@ -470,6 +478,14 @@ export function paintMatchupGem(ctx: CanvasRenderingContext2D, kind: number, cx:
 
 const gemSprites = new Map<string, ArtCanvas>();
 export function drawMatchupGem(ctx: CanvasRenderingContext2D, kind: number, cx: number, cy: number, radius: number, time = 0): void {
+ if (kind === MATCHUP_TREASURE) {
+   const chest = strategyImage("matchup-chest");
+   if (chest) {
+     const z = radius * 2.57, h = z * (gemAspect.get(ctx) ?? 1);
+     ctx.drawImage(chest, cx - z/2, cy - h/2, z, h);
+     return;
+   }
+ }
  const key = `${kind}:${radius}:${strategyArtVersion()}`; let stamp = gemSprites.get(key);
  if (!stamp) { const canvas = artCanvas(Math.ceil(radius * 4 + 4), Math.ceil(radius * 4 + 4)); const native = canvas && artContext(canvas);
   if (canvas && native) { native.scale(2, 2); paintMatchupGem(native as CanvasRenderingContext2D, kind, radius + 1, radius + 1, radius, 0); stamp = canvas; if(gemSprites.size>=64){const oldest=gemSprites.keys().next().value;if(oldest!==undefined)gemSprites.delete(oldest);}gemSprites.set(key, stamp); }
@@ -478,6 +494,7 @@ export function drawMatchupGem(ctx: CanvasRenderingContext2D, kind: number, cx: 
  if (stamp) ctx.drawImage(stamp, cx-radius-1, cy-(radius+1)*aspect, stamp.width/2, stamp.height/2*aspect);
  else paintMatchupGem(ctx, kind, cx, cy, radius, time);
 }
+const gemBoard=new WeakMap<CanvasRenderingContext2D,ReturnType<typeof gemLayout>>();
 const gemAspect = new WeakMap<CanvasRenderingContext2D, number>();
 const boardLayers = new WeakMap<CanvasRenderingContext2D, { canvas: ArtCanvas; cells: number[]; aspect:number; k: number; rows: number; v: number }>();
 
@@ -1103,7 +1120,7 @@ function drawSixGoalsPanel(ctx: CanvasRenderingContext2D, state: MatchupState, s
     ctx.roundRect(x + 0.5, y, width - 7, g.goals, 10);
     ctx.fill();
     ctx.stroke();
-    drawMatchupGem(ctx, kind, cx, y + g.goals * 0.34, Math.min(14, width * 0.36, g.goals * 0.23), state.tick / 60);
+    drawMatchupGem(ctx, kind, cx, y + g.goalCentre, Math.min(14, width * 0.36, g.goals * 0.23), state.tick / 60);
     ctx.fillStyle = done ? MATCHUP_GOLD : MATCHUP_TEXT;
     ctx.font = `800 ${Math.min(17, g.goals * 0.28)}px Archivo,sans-serif`;
     ctx.fillText(done ? "✓" : String(left), cx, y + g.goals * 0.76);
@@ -1313,7 +1330,7 @@ function drawSceneWorld(ctx: CanvasRenderingContext2D, state: MatchupState, size
   });
   if (!options.cells) {
     if (!state.six) drawClearBursts(ctx, state);
-    drawStrategyGemFx(ctx, state, size);
+    drawStrategyGemFx(ctx, state);
   }
   if (state.goals && !options.cells) drawBanners(ctx, state);
   ctx.restore();
@@ -1353,38 +1370,62 @@ function drawMatchupFinish(ctx: CanvasRenderingContext2D, state: MatchupState, s
     ctx.translate(offsetX, offsetY);
     ctx.scale(scale, scale);
     const ice: number[] = [];
+    ctx.beginPath();
+    ctx.rect(MATCHUP_BOARD_X, MATCHUP_BOARD_Y, MATCHUP_BOARD_W, L.boardH);
+    ctx.clip();
+    const aspect = gemAspect.get(ctx) ?? 1;
     for (let i = 0; i < state.cells.length; i++) {
       const { x, y } = centre(i),
         r = Math.floor(i / MATCHUP_SIZE),
         col = i % MATCHUP_SIZE;
       const delay = won ? Math.hypot(r - 4.5, col - 3) * 95 : (0.62 * col + 0.78 * r) * 72;
-      const k = still ? 1 : progress((ms - delay) / 230);
+      const k = still ? 1 : progress((ms - delay) / (won ? 490 : 230));
       if (!k) continue;
       if (won) {
         paintSocket(ctx, x - 25, y - 25, (r + col) % 2);
         ctx.save();
-        ctx.globalAlpha = 1 - k;
-        ctx.filter = "sepia(1) saturate(3) brightness(1.25)";
-        drawMatchupGem(ctx, state.cells[i]!, x, y, RADIUS * (1 - k * k));
+        const burst = progress((k - .52) / .48);
+        ctx.globalAlpha = 1 - burst;
+        const glow = ctx.createRadialGradient(x,y,2,x,y,38);
+        glow.addColorStop(0,"#fff7b8"); glow.addColorStop(.48,"rgba(255,177,14,.6)"); glow.addColorStop(1,"rgba(245,121,0,0)");
+        ctx.fillStyle=glow;ctx.fillRect(x-38,y-38,76,76);
+        ctx.filter = "sepia(1) saturate(5) brightness(1.65)";
+        drawMatchupGem(ctx,state.cells[i]!,x,y,RADIUS);
         ctx.restore();
-        ctx.fillStyle = MATCHUP_GOLD;
-        if (!still)
-          for (let j = 0; j < 5; j++) {
-            ctx.beginPath();
-            ctx.arc(x + Math.cos(j * 1.26) * 22 * k, y + Math.sin(j * 1.26) * 22 * k, 2 * (1 - k), 0, 7);
-            ctx.fill();
+        if (!still && burst > 0 && burst < 1) {
+          for(let j=0;j<6;j++){
+            const a=j*Math.PI/3+i;
+            ctx.fillStyle=j%2?"#fff5bf":"#ffb60c";ctx.beginPath();
+            ctx.ellipse(x+Math.cos(a)*burst*32,y+Math.sin(a)*burst*32,3*(1-burst),3*aspect*(1-burst),0,0,7);ctx.fill();
           }
+        }
       } else {
         ice[i] = 2;
         ctx.fillStyle = `rgba(224,250,255,${Math.sin(k * Math.PI) * 0.8})`;
         ctx.fillRect(x - 25, y - 25, 50, 50);
       }
     }
-    if (!won) drawIce(ctx, ice, true);
-    else if (!still) {
-      ctx.fillStyle = MATCHUP_GOLD;
-      for (let i = 0; i < 55; i++)
-        ctx.fillRect(MATCHUP_BOARD_X + ((i * 131) % 350), MATCHUP_BOARD_Y + ((i * 179 + ms * 0.32) % L.boardH), 3, 6);
+    if (!won) {
+      drawIce(ctx, ice, true);
+      if (!still && ms > 0) {
+        const position=ms/72, x=MATCHUP_BOARD_X+25, y=MATCHUP_BOARD_Y+25;
+        const front=ctx.createLinearGradient(x,y,x+310,y+390);
+        const at=position/10;
+        for (const [offset,opacity] of [[0,.34],[Math.max(0,at-.24),.13],[Math.max(0,at-.05),.78],[at,0]] as const)
+          front.addColorStop(Math.min(1,offset),`rgba(174,234,255,${opacity})`);
+        ctx.fillStyle=front;ctx.fillRect(MATCHUP_BOARD_X,MATCHUP_BOARD_Y,MATCHUP_BOARD_W,L.boardH);
+      }
+    } else if (!still && ms > 0) {
+      for(let i=0;i<134;i++){
+        const t=(ms-140-(i*317)%680)/800;
+        if(t<=0 || t>=1)continue;
+        const x=MATCHUP_BOARD_X+(i*131)%350+Math.sin(i)*t*35;
+        const y=MATCHUP_BOARD_Y+((i*149)%390)-100*t+410*t*t;
+        const rad=1.8+(i*17%31)/8;
+        const gold=ctx.createRadialGradient(x-1,y-1,0,x,y,rad);
+        gold.addColorStop(0,"#fffcdc");gold.addColorStop(.45,"#ffde4c");gold.addColorStop(1,"#ed8804");
+        ctx.fillStyle=gold;ctx.beginPath();ctx.ellipse(x,y,rad,rad*aspect,0,0,7);ctx.fill();
+      }
     }
   });
   banked(
@@ -1566,7 +1607,7 @@ function drawTreasureTrail(ctx: CanvasRenderingContext2D, state: MatchupState, t
  * cell broken cracks first (white fault lines over the ice), then shatters into falling shards. Read from the sim's
  * cells and ice each tick, compared with the previous tick's (memory per canvas).
  */
-function drawStrategyGemFx(ctx: CanvasRenderingContext2D, state: MatchupState, size: CanvasSize): void {
+function drawStrategyGemFx(ctx: CanvasRenderingContext2D, state: MatchupState): void {
   if (!state.six) return;
   const m = fxMemory(ctx, "gem-strategy", state.tick, () => ({ tick: -1, cells: [] as number[], ice: [] as number[], sparks: [] as { tick: number; from: number; kind: number }[], cracks: [] as { tick: number; cell: number; step?: "crack" | "shatter" }[] }));
   if (state.tick !== m.tick) {
@@ -1599,12 +1640,12 @@ function drawStrategyGemFx(ctx: CanvasRenderingContext2D, state: MatchupState, s
   m.sparks = m.sparks.filter((sp) => state.tick - sp.tick < SPARK_T);
   m.cracks = m.cracks.filter((c) => state.tick - c.tick < CRACK_T);
   if (sparkFx !== "reduced") {
-    const g = gemLayout(size);
+    const g = gemBoard.get(ctx)!;
     const cellW = (g.w * MATCHUP_SIZE + 6) / matchupGoalsOf(state);
     for (const sp of m.sparks) {
       const u = (state.tick - sp.tick) / SPARK_T;
       const a = centre(sp.from);
-      const b = { x: MATCHUP_BOARD_X + ((sp.kind + .5) * cellW - 3) * MATCHUP_CELL_PX / g.w, y: MATCHUP_BOARD_Y + L.boardH + (g.strip + g.goals * .34) * MATCHUP_CELL_PX / g.h };
+      const b = { x: MATCHUP_BOARD_X + ((sp.kind + .5) * cellW - 3) * MATCHUP_CELL_PX / g.w, y: MATCHUP_BOARD_Y + L.boardH + (g.strip + g.goalCentre) * MATCHUP_CELL_PX / g.h };
       const e = u * u * (3 - 2 * u);
       const x = a.x + (b.x - a.x) * e;
       const y = a.y + (b.y - a.y) * e - Math.sin(e * Math.PI) * 30;

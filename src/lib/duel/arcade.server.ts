@@ -18,14 +18,14 @@ import { flipDealSeedV13 } from "./flipDealV13.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
 import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
-import { INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
+import { INK_REV_RIBBON, INK_REV_SKY, INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkBigDealSeed } from "./inkBigDeal.server";
 import { inkHillsDealSeed } from "./inkHillsDeal.server";
 import { inkLevelDealSeed } from "./inkLevelDeals.server";
 import { SNAKE_REV_TARGET, SNAKE_REV_12, SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { snakeLevelDealSeed } from "./snakeLevelDeals.server";
-import { strategySeed } from "./strategyDeals.server";
-import { BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
+import { strategySeed, visualDeals } from "./strategyDeals.server";
+import { BUB_REV_LAGOON, BUB_REV_ARC, BUB_REV_FAST, BUB_REV_OC, BUB_REV_STD } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6, MATCHUP_REV_ICE2, MATCHUP_REV_OVERCHARGE, MATCHUP_REV_SIX } from "@/lib/arcade/matchup";
 import { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL, MINES_REV_STD, MINES_RUN_TICKS } from "@/lib/arcade/minesweeper";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
@@ -508,8 +508,11 @@ export function generateBubble(level?: unknown): BubblePuzzleData {
   if (dealPinned("bubblePreFast")) return { type: "bubble", seed: arcadeSeed(), bubbleRev: BUB_REV_STD };
   // bubbleRev 13 (Overcharge, stage 12 O3, 4 Dec 2026): bubbleRev 12's play at every level on the same reefs, with one seeded
   // 8 s window of double bubbles (bubblePreOvercharge: bubbleRev 12 as rooms dealt it before).
-  if (!dealPinned("bubblePreOvercharge") && !dealPinned("strategyPreRedesign"))
+  if (!dealPinned("bubblePreOvercharge") && !dealPinned("strategyPreRedesign")) {
+    if (!dealPinned("strategyPreVisual"))
+      return { type: "bubble", seed: strategySeed("bubble", level, arcadeSeed(), visualDeals), bubbleRev: BUB_REV_LAGOON };
     return { type: "bubble", seed: strategySeed("bubble", level, arcadeSeed()), bubbleRev: BUB_REV_ARC };
+  }
   return { type: "bubble", seed: arcadeSeed(), bubbleRev: dealPinned("bubblePreOvercharge") ? BUB_REV_FAST : BUB_REV_OC };
 }
 
@@ -704,8 +707,11 @@ export function generateInkBridge(level?: string): InkBridgePuzzleData {
   // inkRev 16 (D6, 27 Nov 2026): inkRev 15's world and deals exactly, each part full at the level's own figure
   // (INK_D6_FIGURES). Checks written for inkRev 15 pin inkPreD6; the levels before D6, d6PreLevels.
   const before = dealPinned("inkPreD6");
-  if (!before && !dealPinned("d6PreLevels") && !dealPinned("strategyPreRedesign"))
+  if (!before && !dealPinned("d6PreLevels") && !dealPinned("strategyPreRedesign")) {
+    if (!dealPinned("strategyPreVisual"))
+      return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed(), visualDeals), inkRev: INK_REV_RIBBON };
     return { type: "inkbridge", seed: strategySeed("inkbridge", level, arcadeSeed()), inkRev: INK_REV_SKY };
+  }
   if (isInkDiff(level)) return { type: "inkbridge", seed: inkLevelDealSeed(level, arcadeSeed()), inkRev: before || dealPinned("d6PreLevels") ? INK_REV_HILLS : INK_REV_D6 };
   return { type: "inkbridge", seed: inkHillsDealSeed(arcadeSeed()), inkRev: before ? INK_REV_HILLS : INK_REV_D6 };
 }

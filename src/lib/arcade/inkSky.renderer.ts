@@ -79,14 +79,15 @@ export function skyBackdrop(g: CanvasRenderingContext2D, W: number, H: number, s
 }
 export function island(g: CanvasRenderingContext2D, ix: number, iy: number, iw: number) {
   const rr = randomSource();
+  const depth = Math.min(80, 730 - iy);
   const rock = g.createLinearGradient(0, iy, 0, iy + 70);
   rock.addColorStop(0, "#7a5a3c");
   rock.addColorStop(1, "#3a2818");
   g.fillStyle = rock;
   g.beginPath();
   g.moveTo(ix - iw / 2, iy);
-  g.quadraticCurveTo(ix - iw * 0.2, iy + 74, ix + iw * 0.05, iy + 80);
-  g.quadraticCurveTo(ix + iw * 0.3, iy + 60, ix + iw / 2, iy);
+  g.quadraticCurveTo(ix - iw * 0.2, iy + depth * 0.925, ix + iw * 0.05, iy + depth);
+  g.quadraticCurveTo(ix + iw * 0.3, iy + depth * 0.75, ix + iw / 2, iy);
   g.fill();
   const grass = g.createLinearGradient(0, iy - 12, 0, iy + 10);
   grass.addColorStop(0, "#7ad65a");
@@ -310,5 +311,121 @@ export function skyPot(ctx: CanvasRenderingContext2D, x: number, rim: number, w:
   ctx.beginPath();
   ctx.ellipse(x, y - h * 0.58 - 1.5, w * 0.5, h * 0.08, 0, Math.PI * 1.05, Math.PI * 1.7);
   ctx.stroke();
+  // The coin bounces off four-unit caps at the two ends of the opening.
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = "#474E59";
+    ctx.beginPath();
+    ctx.arc(x + (side * w) / 2, rim, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
+}
+
+/** The two wings trade places across the body. Both stay in the 52 × 32 flight envelope. */
+export function flightBird(c: CanvasRenderingContext2D, frame: number) {
+  const beat = [0, 3, 6, 3][frame] ?? 0;
+  c.save();
+  c.lineWidth = 1.9;
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  c.strokeStyle = "#202941";
+  const fill = (paint: string | CanvasGradient) => {
+    c.fillStyle = paint;
+    c.fill();
+    c.stroke();
+  };
+  c.beginPath();
+  c.moveTo(22, 17);
+  c.quadraticCurveTo(13, 11, 12 + beat, 1);
+  c.quadraticCurveTo(26, 2, 32, 15);
+  c.lineTo(22, 17);
+  fill("#e2eaf8");
+  const body = c.createLinearGradient(0, 7, 0, 24);
+  body.addColorStop(0, "white");
+  body.addColorStop(0.65, "#fff");
+  body.addColorStop(1, "#A3BAD6");
+  c.beginPath();
+  c.moveTo(16, 14);
+  c.lineTo(1, 10);
+  c.lineTo(6, 16);
+  c.lineTo(1, 22);
+  c.lineTo(16, 19);
+  c.bezierCurveTo(24, 27, 43, 23, 44, 15);
+  c.bezierCurveTo(45, 5, 35, 4, 32, 11);
+  c.quadraticCurveTo(23, 10, 16, 14);
+  fill(body);
+  c.beginPath();
+  c.moveTo(44, 12);
+  c.lineTo(51, 15);
+  c.lineTo(44, 17);
+  c.closePath();
+  fill("#FFBF25");
+  c.fillStyle = "#172036";
+  c.beginPath();
+  c.arc(39, 11.8, 2.1, 0, 7);
+  c.fill();
+  c.fillStyle = "#fff";
+  c.beginPath();
+  c.arc(39.6, 11, 0.7, 0, 7);
+  c.fill();
+  c.beginPath();
+  if (frame === 0 || frame === 3) {
+    c.moveTo(31, 16);
+    c.quadraticCurveTo(25, 4, 9 + beat, 1);
+    c.quadraticCurveTo(7 + beat, 5, 14 + beat, 8);
+    c.quadraticCurveTo(9 + beat, 10, 17 + beat, 13);
+    c.quadraticCurveTo(16 + beat, 17, 25, 19);
+    fill("#fff");
+    c.beginPath();
+    c.moveTo(23, 22);
+    c.quadraticCurveTo(22, 28, 15, 31);
+    c.quadraticCurveTo(12, 28, 16, 19);
+    fill("#EDF3FF");
+  } else {
+    c.moveTo(31, 17);
+    c.quadraticCurveTo(28, 29, 12 + beat, 31);
+    c.quadraticCurveTo(10 + beat, 29, 15 + beat, 26);
+    c.quadraticCurveTo(9 + beat, 26, 14 + beat, 22);
+    c.quadraticCurveTo(11 + beat, 19, 22, 16);
+    fill("#fff");
+  }
+  c.restore();
+}
+
+/** Soft distant clouds. Solid bounce clouds use the game's separate capsule painter. */
+export function cloudBank(c: CanvasRenderingContext2D, w: number, h: number, dusk: boolean) {
+  for (const [x, y, r] of [
+    [0.04, 0.17, 23],
+    [0.61, 0.12, 15],
+    [0.77, 0.32, 23],
+    [0.27, 0.42, 28],
+    [0.96, 0.5, 16],
+    [0.09, 0.59, 19],
+    [0.53, 0.56, 13],
+  ] as const) {
+    c.save();
+    c.translate(x * w, y * h);
+    c.globalAlpha = 0.78;
+    for (const [u, v, f] of [
+      [-1, 0, 0.68],
+      [-0.5, -0.42, 0.76],
+      [0.87, -0.06, 0.72],
+      [0.14, -0.5, 0.98],
+      [0.03, 0, 0.85],
+    ] as const) {
+      const X = u * r,
+        Y = v * r,
+        R = f * r;
+      const g = c.createRadialGradient(X + R * 0.24, Y - R * 0.34, 0, X, Y, R);
+      g.addColorStop(0, "white");
+      g.addColorStop(0.56, dusk ? "#fff3e8" : "#F1F8FF");
+      g.addColorStop(0.9, dusk ? "#d8c4d8" : "#CDDDF5");
+      g.addColorStop(1, "rgba(243,248,255,0)");
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(X, Y, R, 0, 7);
+      c.fill();
+    }
+    c.restore();
+  }
 }
