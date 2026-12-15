@@ -37,7 +37,7 @@ import { arcadeReducedEffects } from "../fx/lowEnd";
 import { blob } from "./polishA1.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
-import { pixelRect, pixelShape, retroBloom, retroClock, retroScreen, retroText, RETRO_RED, RETRO_WHITE } from "./retro.renderer";
+import { pixelRect, pixelShape, retroBloom, retroClock, retroScreen, retroText, retroHudFloorPx, RETRO_FONT, RETRO_RED, RETRO_WHITE } from "./retro.renderer";
 import { RETRO_PAYOFF_MS, fxFlash, fxShards, fxSparks, retroFx } from "./retroFx.renderer";
 import { hoverScrape } from "./retroMoments";
 
@@ -1010,11 +1010,26 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
     fx.log("scrape", { x: scrape.x + px(state.discR ?? HOVER_DISC_R) * 0.4, y: scrape.y, n: scrape.index });
   }
   fx.each("scrape", 18, (e, age) => fxSparks(fx, ctx, e.x, e.y, age, "#FFE9A8", { n: 6, spread: 10, seed: e.n * 31 + 7 }));
-  if(state.discR && !state.crashed && !state.invuln) {
-    fx.each("scrape",64,(e,age)=>{
-      if(state.gates<=e.n)return;
-      ctx.save();ctx.globalAlpha=1-age;
-      retroText(ctx,"SLIPPED THROUGH!",px(HOVER_DISC_X)+14,Math.max(60,px(state.y)-42-12*age),11,"#63FFE1","center",6);
+  if (state.discR && !state.crashed && !state.invuln) {
+    fx.each("scrape", 64, (e, age) => {
+      if (state.gates <= e.n) return;
+      // Start just beyond the cleared rim. Outline the glyphs, leaving the
+      // flight path visible even as the next neon barrier scrolls underneath.
+      const text = "SLIPPED THROUGH!";
+      // Near the HUD, ease right of the saucer instead of crossing it.
+      const shipY = px(state.y);
+      const x = px(HOVER_DISC_X) - 7 + Math.round(Math.max(0, Math.min(26, 134 - shipY)));
+      const y = Math.round(Math.max(64, shipY - 42 - 12 * age));
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - age) * 5);
+      ctx.font = `${retroHudFloorPx(11)}px ${RETRO_FONT}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#07091C";
+      ctx.strokeText(text, x, y);
+      retroText(ctx, text, x, y, 11, "#63FFE1", "left", 2);
       ctx.restore();
     });
   }
