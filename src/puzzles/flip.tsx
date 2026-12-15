@@ -1,3 +1,4 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { flipAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
@@ -63,6 +64,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background={FLIP_BG}
       fitWorld
       fillSlot={data?.flipRev === 15}
+      overlay={data?.flipRev === 15 ? <ActionEdge /> : null}
       renderAtCanvasSize={data?.flipRev === 15}
       scene={flipArenaSceneFor(data?.flipRev)}
       {...(data?.flipRev === 15 ? {} : { ambient: flipAmbient })}

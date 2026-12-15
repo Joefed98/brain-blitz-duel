@@ -1,5 +1,5 @@
 import { brushes } from "./actionBrushes.renderer.js";
-import { actionPill, finishAction } from "./action.renderer";
+import { actionFoot, actionPill, finishAction } from "./action.renderer";
 /**
  * Ricochet's ninja wall-climb art (ricoRev 2; display only, never imported by the sim or server): night over two
  * temple walls of dark stone, a moon and a distant pagoda behind, the ninja (a clean black silhouette with a red
@@ -767,18 +767,18 @@ function drawWall(ctx: CanvasRenderingContext2D, wall: number, cam: number): voi
   ctx.restore();
 }
 
-function drawFloor(ctx: CanvasRenderingContext2D, cam: number, rev: number): void {
+function drawFloor(ctx: CanvasRenderingContext2D, cam: number, rev: number, end = NINJA_WORLD_H): void {
   const body = ninjaBodyFor(rev);
   const sy = ninjaScreenY(cam, (body.start >> 8) - body.hh);
   if (sy > NINJA_WORLD_H) return;
   // The temple's slate floor (the Action overhaul): the play screen's fill below the world carries on in the same
   // colour (MOON_FLOOR, ricochetNinjaScene.renderer.ts), so there is no step at the world's bottom edge.
   ctx.fillStyle = MOON_FLOOR;
-  ctx.fillRect(NINJA_WALL_L, sy, NINJA_WALL_R - NINJA_WALL_L, NINJA_WORLD_H - sy + 2);
+  ctx.fillRect(NINJA_WALL_L, sy, NINJA_WALL_R - NINJA_WALL_L, end - sy + 2);
   ctx.fillStyle = "#3A4466";
   ctx.fillRect(NINJA_WALL_L, sy, NINJA_WALL_R - NINJA_WALL_L, 3);
   ctx.fillStyle = "rgba(0,0,0,0.25)";
-  for (let x = NINJA_WALL_L + 30; x < NINJA_WALL_R; x += 60) ctx.fillRect(x, sy + 3, 1.5, NINJA_WORLD_H - sy);
+  for (let x = NINJA_WALL_L + 30; x < NINJA_WALL_R; x += 60) ctx.fillRect(x, sy + 3, 1.5, end - sy);
 }
 /** The floor's slate, shared with the play screen's fill below the world. */
 export const MOON_FLOOR = "#1E2540";
@@ -1850,7 +1850,7 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
       ctx.beginPath();
       ctx.rect(0,top,W,bottom-top+1);
       ctx.clip();
-      paint(ctx,{xL:NINJA_WALL_L,xR:NINJA_WALL_R},p.wall?1:-1,top,bottom,reducedMotion()?0:t/60,held);
+      paint(ctx,{xL:NINJA_WALL_L,xR:NINJA_WALL_R},p.wall?1:-1,top,bottom,reducedMotion()?0:t/60,held,cam);
       ctx.restore();
     } else drawPatch(ctx, p.wall, p.kind, ninjaScreenY(cam, p.hi), ninjaScreenY(cam, p.lo), t, moon ? moonPlace(night).y : null);
   }
@@ -2042,6 +2042,15 @@ export const NINJA_FX: ArcadeFxSpec<NinjaState> = {
 
 export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize): void {
   if(state.rev===7 && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
+  if (state.rev === 7) actionFoot(ctx, size.width, size.height, (c, end) => {
+    const cam = viewCamera(state);
+    const H = end * NINJA_WORLD_H / size.height;
+    c.scale(size.width / NINJA_WORLD_W, size.height / NINJA_WORLD_H);
+    c.fillStyle = "#2d385d";
+    c.fillRect(0, NINJA_WORLD_H, NINJA_WORLD_W, H - NINJA_WORLD_H);
+    brushes.moon.walls(c, { W: NINJA_WORLD_W, H, wall: NINJA_WALL_L }, cam, state.tick);
+    drawFloor(c, cam, state.rev, H);
+  });
   arcadeFx(ctx, NINJA_FX, state, () => {
     ctx.save();
     ctx.scale(size.width / NINJA_WORLD_W, size.height / NINJA_WORLD_H);

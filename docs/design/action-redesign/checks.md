@@ -1,4 +1,4 @@
-# Round 3 · checks and investigation
+# Round 4 · checks and investigation
 
 No check changes. The proposed L699 edit has been withdrawn. There are no viewport overrides, game exceptions or changes to the header or shared layout. The [round 2 ledger](https://github.com/Joefed98/brain-blitz-duel/blob/784e92575afd98189b5410755df72b4482232393/docs/design/action-redesign/checks.md#run-ledger) describes the earlier full suite only.
 
@@ -29,22 +29,22 @@ The measurements use /usr/bin/chromium via a local shim. L1228–1231 retain the
 [2/4] FAIL flip: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
 [3/4] FAIL swing: layout 375x667: arena 375.0x599.0 is not the 450:844 world aspect
 [4/4] FAIL ricochet: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
-FAIL skyline    runs  5 · ticks  957 · timer 60→58 s · frame 16.9 ms (baseline 17.2) · max step 3.5 px/tick (block at tick 197)
+FAIL skyline    runs  5 · ticks  948 · timer 60→58 s · frame 16.9 ms (baseline 17.2) · max step 3.5 px/tick (block at tick 204)
        layout 375x667: arena 375.0x599.0 is not the 390:735 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:735 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:735 world aspect
        layout 430x932: arena 430.0x864.0 is not the 390:735 world aspect
-FAIL flip       runs  1 · ticks  951 · timer 60→45 s · frame 20.4 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 97)
+FAIL flip       runs  1 · ticks  936 · timer 60→45 s · frame 20.3 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 102)
        layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
        layout 430x932: arena 430.0x864.0 is not the 390:730 world aspect
-FAIL swing      runs  1 · ticks  941 · timer 90→75 s · frame 17.0 ms (baseline 17.8) · max step 14.2 px/tick (player at tick 130)
+FAIL swing      runs  1 · ticks  945 · timer 90→75 s · frame 17.2 ms (baseline 17.8) · max step 13.5 px/tick (player at tick 98)
        layout 375x667: arena 375.0x599.0 is not the 450:844 world aspect
        layout 390x700: arena 390.0x632.0 is not the 450:844 world aspect
        layout 390x844: arena 390.0x776.0 is not the 450:844 world aspect
        layout 430x932: arena 430.0x864.0 is not the 450:844 world aspect
-FAIL ricochet   runs  1 · ticks  956 · timer 60→45 s · frame 17.1 ms (baseline 16.7) · max step 0.0 px/tick
+FAIL ricochet   runs  1 · ticks  938 · timer 60→45 s · frame 18.2 ms (baseline 16.7) · max step 0.0 px/tick
        layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
@@ -56,7 +56,7 @@ FAIL: 4 of 4 arcade games: skyline, flip, swing, ricochet
 
 ```text
 [1/1] FAIL flip: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
-FAIL flip       runs  1 · ticks  950 · timer 60→45 s · frame 20.0 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 77)
+FAIL flip       runs  1 · ticks  973 · timer 60→44 s · frame 19.4 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 81)
        layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
        layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
        layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
@@ -85,11 +85,11 @@ The largest undistorted world uses scale = min(slot width / world width, slot he
 
 On the tall screen, the world is 41–46 px shorter. On the short screen, uniform fit makes the world about 15% narrower. Keeping the full width instead would need 103–108 px of vertical cropping on the short screen. That would conceal live space, not just background. Moving active art to a larger background canvas would separate what is drawn from the arena that the check measures.
 
-### Proposed direction for review
+### Isolated prototype
 
-Use the existing ArcadeArenaSlot scene behind a uniformly fitted, top-anchored, horizontally centred world. The scene already receives the world transform and surrounding extents. Project the same camera into both layers. Extend only environmental artwork into surplus space, with matching colours and geometry at the seam. Keep the contact geometry, touch handling, in-world HUD and all playable objects in the measured canvas. Use a static or cached extension for the expensive corridor scenery. Keep the shared 52 px header, 16 px clearance, turned layout and all assertions unchanged.
+[Three-column studies, measurements and production captures](README.md#portrait-study) show the trade-off. The two build columns use the same gameplay states. No fitted-world code was added to the app. The current portrait aspect still fails the unchanged comparison at L699–700. There is no proposed check change for that failure.
 
-That approach can retain individual sprite sizes where clearance permits, but preserving the exact current distances between walls, platforms and screen edges would be impossible on short screens. It needs approval of the smaller playable span and a fresh layout, bounds and performance review. No shared change has been made.
+The production continuation is a separate pointer-transparent canvas below the stage. A resize observer measures the available gap. The static scene keeps its original painter and key, including the existing High Rise night-step expression at skyline-overhaul-check L318. No test source changed.
 
 ## Historical wording and expressions
 

@@ -1,3 +1,4 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -257,6 +258,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   return (
     <ArcadeArenaSlot width={SKYLINE_WORLD_W} height={skylineWorldHFor(data.skylineRev)} scene={skylineSceneFill(nightKey / SKYLINE_NIGHT_STEPS)} sceneKey={nightKey}>
       <div ref={wrap} data-fill-slot={data.skylineRev === 14 ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+        {data.skylineRev === 14 && <ActionEdge />}
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"

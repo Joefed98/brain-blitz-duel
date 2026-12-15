@@ -364,30 +364,48 @@ const AR = {};
     }
   };
 
-  /* A vine patch on a wall face: thick hanging vines with leaves and a few flowers; held: the vine he's on sways. */
-  M.vines = function (ctx, L, side, y0, y1, t, held) {
-    const x = side < 0 ? L.xL : L.xR, dir = side < 0 ? 1 : -1;
+  // Roots follow the same 26px mortar courses as M.walls, even while scrolling.
+  M.vines = function (ctx, L, side, y0, y1, t, held, cam = 0) {
+    const h = y1 - y0, joint = ((cam - y0) % 26 + 26) % 26;
+    const rand = AR.rng(1 + Math.abs(Math.round(cam - y0)) * 3 + side);
     ctx.save();
-    // dark backing so the patch reads against the stone
-    ctx.fillStyle = "rgba(10,30,16,.45)";
-    ctx.fillRect(side < 0 ? x - 14 : x - 14, y0, 28, y1 - y0);
-    for (let k = 0; k < 3; k++) {
-      const vx = x + dir * (3 + k * 7) - (side < 0 ? 0 : 0);
-      ctx.strokeStyle = k === 1 ? "#3E7A2E" : "#2E6024"; ctx.lineWidth = 4 - k * 0.6;
+    ctx.translate(side < 0 ? L.xL : L.xR, y0);
+    ctx.scale(-side, 1);
+    ctx.lineCap = "round";
+    for (let y = joint; y < h; y += 52) {
+      const root = -12 - rand() * 17;
+      ctx.strokeStyle = "#171c31"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(root - 6, y - 9); ctx.lineTo(root, y - 6);
+      ctx.lineTo(root - 2, y - 3); ctx.lineTo(root + 4, y); ctx.lineTo(1, y); ctx.stroke();
+      ctx.strokeStyle = "#497436"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(root + 4, y);
+      ctx.bezierCurveTo(-4, y, -8, y - 5, 6, y + 8); ctx.stroke();
+    }
+    const sway = Math.sin(t * (held ? 4 : 1)) * (held ? 2 : 0.6);
+    for (let i = 0; i < 2; i++) {
+      const vine = y => 3 + i * 7 + Math.sin(0.066 * y + i * 2) * 4 + sway * i;
+      ctx.lineWidth = 3 - i; ctx.strokeStyle = i ? "#80a948" : "#36582b";
       ctx.beginPath();
-      for (let y = y0 - 10; y <= y1 + 14; y += 6) ctx.lineTo(vx + Math.sin(y * 0.08 + k * 2 + t * (held ? 3 : 1)) * 2.5, y);
+      for (let y = 0; y < h + 4; y += 3) ctx.lineTo(vine(y), y);
       ctx.stroke();
+      for (let y = 3 + i * 6; y < h; y += 9 + rand() * 10) {
+        const x = vine(y), dir = rand() < (i ? 0.24 : 0.72) ? -1 : 1;
+        const len = 6 + rand() * 6, rise = rand() * 10 - 6;
+        ctx.save(); ctx.translate(x, y); ctx.scale(dir, 1);
+        ctx.strokeStyle = "#699e40"; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(2, rise - 2, 5, rise); ctx.stroke();
+        ctx.translate(4, rise); ctx.rotate(rand() * 1.8 - 0.65 + sway * 0.06);
+        ctx.fillStyle = ["#488343","#72ad46","#94c555","#42854b"][Math.floor(rand()*4)];
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.quadraticCurveTo(2,-7,len,0);
+        ctx.quadraticCurveTo(3,8,0,0); ctx.fill();
+        ctx.strokeStyle = "rgba(229,254,145,.52)"; ctx.lineWidth = 0.9;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(len*0.72,0); ctx.stroke();
+        if (rand() < 0.12) {
+          ctx.fillStyle = "#ffd3d6"; ctx.beginPath(); ctx.arc(0,-2,2,0,7); ctx.fill();
+        }
+        ctx.restore();
+      }
     }
-    for (let y = y0; y <= y1; y += 9) {
-      const lx = x + dir * (4 + ((y * 7) % 14));
-      ctx.fillStyle = (y / 9) % 3 < 1 ? "#5FAE45" : "#478F36";
-      ctx.beginPath(); ctx.ellipse(lx, y, 6, 3.2, dir * (0.5 + Math.sin(y + t) * 0.2), 0, Math.PI * 2); ctx.fill();
-      if ((y / 9) % 5 < 1) { ctx.fillStyle = "#F7C9E0"; ctx.beginPath(); ctx.arc(lx + dir * 3, y + 3, 2.2, 0, Math.PI * 2); ctx.fill(); }
-    }
-    // a soft green-gold edge glow: grabbable
-    ctx.shadowColor = "rgba(160,255,140,.65)"; ctx.shadowBlur = 10;
-    ctx.strokeStyle = "rgba(190,255,160,.55)"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x + dir * 22, y0); ctx.lineTo(x + dir * 22, y1); ctx.stroke();
     ctx.restore();
   };
 
@@ -764,10 +782,10 @@ const AR = {};
     const vp = { x: W / 2, y: H0 };
     if (o.backdrop) o.backdrop(ctx, vp.x, vp.y, thC, t);
     else {
-      ctx.fillStyle = "#120504"; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#120504"; ctx.fillRect(0, 0, W, H + (o.bleed || 0));
       const vg = ctx.createRadialGradient(vp.x, vp.y, 0, vp.x, vp.y, W * 0.6);
       vg.addColorStop(0, "rgba(255,170,80,.9)"); vg.addColorStop(0.12, "rgba(230,90,30,.55)"); vg.addColorStop(0.45, "rgba(110,30,12,.25)"); vg.addColorStop(1, "rgba(30,8,5,0)");
-      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H + (o.bleed || 0));
     }
     const j0 = Math.floor((zc - 0.5) / SEG), jEnd = o.mouth != null ? Math.floor((o.mouth + 0) / SEG) : Infinity;
     const items = [];
@@ -859,7 +877,7 @@ const AR = {};
     }
     const vg2 = ctx.createRadialGradient(vp.x, vp.y, 0, vp.x, vp.y, W * 0.32);
     vg2.addColorStop(0, "rgba(255,150,70,.32)"); vg2.addColorStop(1, "rgba(255,90,30,0)");
-    ctx.fillStyle = vg2; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = vg2; ctx.fillRect(0, 0, W, H + (o.bleed || 0));
     ctx.restore();
     // Live hazards occupy the same depth interval as the sim. Paint the
     // whole contact face, with the teeth inside its leading and trailing edges.
@@ -882,6 +900,22 @@ const AR = {};
       ctx.strokeStyle="#ffa25d";
       ctx.beginPath();ctx.moveTo(l.x,l.y);ctx.lineTo(r.x,r.y);ctx.stroke();
     }
+    // Two inlaid chevrons on the one unobstructed face of the approaching gate.
+    if (o.route && t * 60 < o.route.at) {
+      const z = zw((o.route.at + o.route.until) / 120);
+      if (z < ZMAX) {
+        const mark = (x, depth) => P(...rot([x,-S_], ANG(o.route.open)), depth);
+        ctx.save();
+        ctx.lineJoin = "round";
+        for (const d of [z, z + 0.44]) {
+          const a = mark(-0.4,d), b = mark(0,d+0.32), c = mark(0.4,d);
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.lineTo(c.x,c.y);
+          ctx.lineWidth = 7; ctx.strokeStyle = "#114234"; ctx.stroke();
+          ctx.lineWidth = 3.5; ctx.strokeStyle = "#91ffda"; ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
     // speed: faint streaks rushing out from the vanishing point
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < 14; i++) {
@@ -894,7 +928,7 @@ const AR = {};
     // depth haze: the fog thickening towards the vanishing point
     const hz = ctx.createRadialGradient(vp.x, vp.y, 0, vp.x, vp.y, W * 0.5);
     hz.addColorStop(0, "rgba(120,40,18,.35)"); hz.addColorStop(0.6, "rgba(80,24,12,.1)"); hz.addColorStop(1, "rgba(60,18,10,0)");
-    ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H + (o.bleed || 0));
     // embers rising off the lava (up in the world), streaming past with streaks
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     for (let i = 0; i < 80; i++) {
@@ -915,14 +949,14 @@ const AR = {};
       gx.putImageData(id, 0, 0); R._grain = g;
     }
     ctx.save(); ctx.globalAlpha = 0.035;
-    ctx.fillStyle = ctx.createPattern(R._grain, "repeat"); ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.fillStyle = ctx.createPattern(R._grain, "repeat"); ctx.fillRect(0, 0, W, H + (o.bleed || 0)); ctx.restore();
     // heat shimmer low in the frame and the vignette
     const hs = ctx.createLinearGradient(0, H * 0.7, 0, H);
     hs.addColorStop(0, "rgba(255,110,40,0)"); hs.addColorStop(1, "rgba(255,110,40,.10)");
-    ctx.fillStyle = hs; ctx.fillRect(0, H * 0.7, W, H * 0.3);
+    ctx.fillStyle = hs; ctx.fillRect(0, H * 0.7, W, H * 0.3 + (o.bleed || 0));
     const vig = ctx.createRadialGradient(W / 2, H * 0.48, Math.min(W, H) * 0.42, W / 2, H * 0.48, Math.max(W, H) * 0.75);
     vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(6,2,2,.55)");
-    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H + (o.bleed || 0));
     return { P, st, thC, H0, Fz, zw, poolLight, HZ };
   };
 
@@ -1197,10 +1231,10 @@ const AR = {};
   R.city = function (ctx, W, H, cam, t, o) {
     o = o || {};
     const lit = o.lit == null ? 0.42 : o.lit;
-    const water = H * 0.93 + cam;
+    const water = o.ground ?? H * 0.93 + cam;
     skyline(ctx, W, water - 4 + cam * -0.55, H * 0.3, 7, ["#2A2860", "#232153"], 0.35, lit * 0.7, o.wave, t);
     skyline(ctx, W, water, H * 0.2, 12, ["#141434", "#0E0E28"], 0.85, lit, o.wave, t);
-    if (water < H) {
+    if (o.ground == null && water < H) {
       const rg = ctx.createLinearGradient(0, water, 0, H);
       rg.addColorStop(0, "#1D2152"); rg.addColorStop(1, "#090B20");
       ctx.fillStyle = rg; ctx.fillRect(0, water, W, H - water + 2);
@@ -1829,7 +1863,7 @@ const AR = {};
     const fallK = AR.seg(t, 0.8, 4.2);
     const camY = -fallK * fallK * H * 1.6;
     M.sky(ctx, W, H, L, camY, t);
-    ctx.save(); ctx.translate(0, camY % (bh * 2)); M.walls(ctx, L, camY, t); ctx.restore();
+    M.walls(ctx, L, camY, t);
     // speed streaks
     if (fallK > 0) { ctx.strokeStyle = `rgba(220,230,255,${0.25 * fallK})`; ctx.lineWidth = 1.2; for (let i = 0; i < 10; i++) { const x = L.xL + ((i * 37) % (L.xR - L.xL)); const y = ((i * 97 - camY * 2) % H + H) % H; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 40 * fallK); ctx.stroke(); } }
     // the blade that struck him

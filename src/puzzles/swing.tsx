@@ -1,3 +1,4 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { directionOf } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
@@ -78,6 +79,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background="transparent"
       fitWorld
       fillSlot={data?.swingRev === 20}
+      overlay={data?.swingRev === 20 ? <ActionEdge /> : null}
       renderAtCanvasSize={data?.swingRev === 20}
       seed={data?.seed ?? 1}
       enabled={data !== null}

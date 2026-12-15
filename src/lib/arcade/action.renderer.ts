@@ -11,6 +11,28 @@ import {
 type Context = CanvasRenderingContext2D;
 type Size = { width: number; height: number };
 
+// A separate scenery-only canvas below the interactive stage. Its height
+// comes from the actual clearance, including any extra safe-area space.
+export const actionEdges = new WeakMap<HTMLCanvasElement, Context>();
+function sceneBottom(ctx: Context, W: number, H: number) {
+  const layer = actionEdges.get(ctx.canvas)?.canvas;
+  return layer ? H + (W * layer.height) / layer.width : H;
+}
+export function actionFoot(
+  ctx: Context,
+  W: number,
+  H: number,
+  paint: (c: Context, end: number) => void,
+) {
+  const c = actionEdges.get(ctx.canvas);
+  if (!c) return;
+  const scale = c.canvas.width / W;
+  c.save();
+  c.setTransform(scale, 0, 0, scale, 0, -H * scale);
+  paint(c, sceneBottom(ctx, W, H));
+  c.restore();
+}
+
 const ends = new WeakMap<Context, { state: object; start: number }>();
 export const ACTION_HOLD = 2600;
 
@@ -28,17 +50,22 @@ export function finishAction(
   if (end?.state !== state) ends.set(ctx, (end = { state, start: now }));
   const age = reducedMotion() ? ACTION_HOLD : now - end.start;
   const draw = game === "roof" ? art.fin4.roof : art.fin[game];
-  ctx.save();
-  draw({ ctx, W, H }, Math.min(4.4, age / 450), win);
-  if (age >= 1980) {
-    ctx.fillStyle = "rgba(4,6,14,.55)";
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = "#fff";
-    ctx.textAlign = "center";
-    ctx.font = "900 26px Archivo";
-    ctx.fillText("RUN BANKED", W / 2, H / 2);
-  }
-  ctx.restore();
+  const bottom = sceneBottom(ctx, W, H);
+  const paint = (c: Context) => {
+    c.save();
+    draw({ ctx: c, W, H: bottom }, Math.min(4.4, age / 450), win);
+    if (age >= 1980) {
+      c.fillStyle = "rgba(4,6,14,.55)";
+      c.fillRect(0, 0, W, bottom);
+      c.fillStyle = "#fff";
+      c.textAlign = "center";
+      c.font = "900 26px Archivo";
+      c.fillText("RUN BANKED", W / 2, H / 2);
+    }
+    c.restore();
+  };
+  paint(ctx);
+  actionFoot(ctx, W, H, paint);
 }
 
 export function actionPill(
@@ -110,16 +137,25 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
   let cave = caves.get(ctx);
   if (!cave) caves.set(ctx, (cave = document.createElement("canvas")));
   const ratio = Math.min(1, Math.sqrt(140000 / (W * H)));
+  const end = sceneBottom(ctx, W, H);
   const width = Math.ceil(W * ratio),
-    height = Math.ceil(H * ratio);
+    height = Math.ceil(end * ratio);
   if (width !== cave.width || height !== cave.height) {
     cave.width = width;
     cave.height = height;
   }
   const layer = cave.getContext("2d", { alpha: false })!;
-  layer.setTransform(width / W, 0, 0, height / H, 0, 0);
-  const scene = art.roof4.scene({ ctx: layer, W, H }, t, { moves, haz, play: true });
-  ctx.drawImage(cave, 0, 0, W, H);
+  layer.setTransform(width / W, 0, 0, height / end, 0, 0);
+  const next = c.gates[s.cursor];
+  const scene = art.roof4.scene({ ctx: layer, W, H }, t, {
+    moves,
+    haz,
+    play: true,
+    bleed: end - H,
+    route: next,
+  });
+  ctx.drawImage(cave, 0, 0, W, end);
+  actionFoot(ctx, W, H, (c) => c.drawImage(cave, 0, 0, W, end));
   art.roof4.hero(p, t, scene, {
     draw: (c, q, size, rot) => {
       c.save();
@@ -183,15 +219,31 @@ export function drawRise(ctx: Context, s: SkylineState, { width: W, height: H }:
   ctx.save();
   ctx.translate(0, 40);
   r.sky(ctx, W, H - 40, t);
-  // The city is distant scenery. Keep the waterfront in frame as the tower rises.
+  // Anchor the street and near skyline together. Only the distant roofs drift.
+  const bottom = H - 10;
   const parallax = (H - 40) * 0.018 * (1 - Math.exp(-s.placed / 18));
-  r.city(ctx, W, H - 40, parallax, t, { lit: 0.56 });
+  r.city(ctx, W, H - 40, parallax, t, { lit: 0.56, ground: bottom - 40 });
   ctx.restore();
   ctx.save();
   // Only the top slab can receive a drop. Below its exact footprint,
   // the facade spreads toward the camera like the gallery's plinth.
   // Continue it under the starting slab without awarding extra floors.
-  const bottom = Math.min(H, 40 + (H - 40) * 0.93 + s.placed * fh);
+  const street = (c: Context, end: number) => {
+    const asphalt = c.createLinearGradient(0, bottom, 0, end);
+    asphalt.addColorStop(0, "#19192e");
+    asphalt.addColorStop(1, "#080919");
+    c.fillStyle = asphalt;
+    c.fillRect(0, bottom, W, end - bottom);
+    for (let x = 18; x < W; x += 53) {
+      const glow = c.createRadialGradient(x, bottom, 0, x, bottom, 18);
+      glow.addColorStop(0, "rgba(255,184,93,.22)");
+      glow.addColorStop(1, "rgba(255,147,75,0)");
+      c.fillStyle = glow;
+      c.fillRect(x - 18, bottom, 36, 18);
+    }
+  };
+  street(ctx, sceneBottom(ctx, W, H));
+  actionFoot(ctx, W, H, street);
   ctx.beginPath();
   ctx.rect(0, top, W, bottom - top);
   ctx.clip();

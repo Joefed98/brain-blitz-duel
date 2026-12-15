@@ -1,3 +1,4 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
 import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
@@ -351,6 +352,7 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       background={NINJA_BG}
       fitWorld
       fillSlot={data?.ricoRev === 7}
+      overlay={data?.ricoRev === 7 ? <ActionEdge /> : null}
       renderAtCanvasSize={data?.ricoRev === 7}
       scene={ninjaScene}
       seed={data?.seed ?? 1}

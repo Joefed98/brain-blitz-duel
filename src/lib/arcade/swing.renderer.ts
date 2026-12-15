@@ -1,10 +1,10 @@
 import { brushes } from "./actionBrushes.renderer.js";
-import { actionPill, finishAction } from "./action.renderer";
+import { actionFoot, actionPill, finishAction } from "./action.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
-import { swingFxFor } from "./arcadeFxGames.renderer";
+import { SWING_FX_V14, swingFxFor } from "./arcadeFxGames.renderer";
 /**
  * Swing art pass. Render only: reads SwingState and never mutates it. The lava
  * surface is the sim's floor line, stalactites use the sim's spike polygon and
@@ -64,6 +64,7 @@ import {
   swingHookLit,
   swingAssaultClock,
   swingAssaultCounts,
+  swingAssaultPar,
   swingAssaultLedges,
   type SwingState,
   swingLevelGame,
@@ -115,12 +116,13 @@ function lerpAt(arr: readonly number[], x: number): number {
 }
 
 /** The game's drawing through the shared success layer (presentation only). */
+const jungleFx = { ...SWING_FX_V14, events: [] };
 export function drawSwingArt(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
   if(state.dark===2 && state.ended){
     const counts=swingAssaultCounts(state);
     return finishAction(ctx,state,size.width,size.height,"grap",counts.sections===counts.sectionTotal);
   }
-  arcadeFx(ctx, swingFxFor(state), state, () => drawSwingArtWorld(ctx, state, size), size);
+  arcadeFx(ctx, state.dark === 2 ? jungleFx : swingFxFor(state), state, () => drawSwingArtWorld(ctx, state, size), size);
 }
 
 function drawSwingArtWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
@@ -1826,15 +1828,20 @@ function drawGrapBanks(
     lerpAt(samples, Math.round((cam + x) * FP)) / FP;
   function bank(samples: readonly number[], outside: number) {
     ctx.beginPath();
-    ctx.moveTo(-20, outside * 2 - 20);
-    ctx.lineTo(-20, edge(samples, 0));
-    ctx.lineTo(0, edge(samples, 0));
     const step = COL / FP;
-    for (let x = Math.floor(cam / step) * step + step - cam; x < W; x += step)
-      ctx.lineTo(x, edge(samples, x));
-    ctx.lineTo(W, edge(samples, W));
-    ctx.lineTo(W + 20, edge(samples, W));
-    ctx.lineTo(W + 20, outside * 2 - 20);
+    const start = Math.floor(cam / step) * step - cam;
+    ctx.moveTo(start - step, outside * 2 - 20);
+    for (let x = start; x <= W + step; x += step) {
+      const y = edge(samples, x);
+      const left = (y - edge(samples, x - step)) / step;
+      const right = (edge(samples, x + step) - y) / step;
+      // The quadratic deviates by d * |right-left| / 4 at the join.
+      // Limit rounding to 1 world pixel, including on steep river bends.
+      const d = outside ? Math.min(step / 2, 4 / Math.max(0.001, Math.abs(right - left))) : 0;
+      ctx.lineTo(x - d, y - d * left);
+      if (d) ctx.quadraticCurveTo(x, y, x + d, y + d * right);
+    }
+    ctx.lineTo(W + step, outside * 2 - 20);
     ctx.closePath();
     ctx.clip();
   }
@@ -1862,25 +1869,41 @@ function drawGrapBanks(
   }
   ctx.restore();
 
+  // Distant trees move more slowly than the bank. Leave the line of
+  // travel and every real platform in front of their silhouettes.
+  for (let i = 0; i < 2; i++) {
+    const offset = cam * (0.12 + i * 0.15);
+    ctx.fillStyle = i ? "rgba(10,59,52,.33)" : "rgba(52,105,75,.3)";
+    ctx.beginPath();
+    ctx.moveTo(-80, H);
+    for (let x = -80 - offset % 64; x <= W + 64; x += 64) {
+      const y = H - 135 + i * 41 + 33 * Math.sin((x + offset) * 0.032);
+      ctx.quadraticCurveTo(x + 32, y - 64, x + 64, y);
+    }
+    ctx.lineTo(W + 80, H);
+    ctx.fill();
+  }
   ctx.save();
   bank(state.floor, H);
-  const water = ctx.createLinearGradient(0, H - 68, 0, H);
-  water.addColorStop(0, "#1c5a56");
-  water.addColorStop(0.45, "#0f3b3d");
-  water.addColorStop(1, "#061c21");
-  ctx.fillStyle = water;
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(170,236,220,.52)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  for (let i = 0; i < 18; i++) {
-    const x = (((i * 97 - t * 15) % (W + 60)) + W + 60) % (W + 60) - 30;
-    const surface = edge(state.floor, x);
-    const y = surface + (H - surface) * (0.18 + ((i * 37) % 70) / 100);
-    ctx.fillStyle = "rgba(195,245,234,.14)";
-    ctx.fillRect(x, y, 10 + (i % 4) * 5, 1.2);
-  }
+  river(ctx, W, H, H, t);
   ctx.restore();
+}
+
+function river(ctx: CanvasRenderingContext2D, W: number, H: number, end: number, t: number) {
+  const water = ctx.createLinearGradient(0, H - 112, 0, H + 36);
+  water.addColorStop(0, "#207e78");
+  water.addColorStop(0.5, "#0a5357");
+  water.addColorStop(1, "#062e3b");
+  ctx.fillStyle = water;
+  ctx.fillRect(0, 0, W, end);
+  ctx.fillStyle = "rgba(174,247,222,.16)";
+  for (let i = 0; i < 45; i++) {
+    const x = ((i * 97 - t * 9) % (W + 60) + W + 60) % (W + 60) - 30;
+    const y = H - 119 + (i * 37) % 169 + Math.sin(t + i);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5 + (i % 5) * 3, 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 }
 
 function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
@@ -1911,7 +1934,13 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const depth = swingJungleDepthStep(state, W) / SWING_DEPTH_STEPS;
   if(state.dark===2 && !lite) { jungleLayer(ctx,W,H,cam,t); }
   else drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
-  if (live) drawGrapBanks(ctx, state, cam, W, H, t);
+  if (live) {
+    drawGrapBanks(ctx, state, cam, W, H, t);
+    actionFoot(ctx, size.width, size.height, (c, end) => {
+      c.scale(size.width / W, size.height / H);
+      river(c, W, H, end * H / size.height, t);
+    });
+  }
   else {
     drawJungleCanopy(ctx, state, first, last, sx, W, t, lite, depth);
     drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
@@ -2131,6 +2160,19 @@ function drawSwingActionHud(ctx: CanvasRenderingContext2D, state: SwingState, W:
   const shown = Math.min(c.sectionTotal, c.sections + (c.sections < c.sectionTotal ? 1 : 0));
   const streak = swingStreakNow(state);
   if(state.dark===2){
+    // One HUD slot for the latest completed stretch, never over a target.
+    const index = (state.sec ?? 0) - 1;
+    const end = state.secTicks?.[index];
+    if (end && state.tick >= end && state.tick - end < 30) {
+      const under = swingAssaultPar(state, index).beat > 0;
+      ctx.save();
+      ctx.globalAlpha = still ? 1 : Math.min(1, (end + 30 - state.tick) / 10);
+      ctx.font = "900 12px Archivo";
+      ctx.textAlign = "center";
+      ctx.fillStyle = under ? "#ffe9a8" : "#ffffff";
+      ctx.fillText(under ? "UNDER PAR" : "CLEAR", W / 2, 32, Math.max(1, W - 260));
+      ctx.restore();
+    }
     actionPill(ctx,10,10,"STRETCH",shown+"/"+c.sectionTotal);
     actionPill(ctx,10,50,"GATES",c.gates+"/"+c.gateTotal);
     actionPill(ctx,W-10,10,"STREAK","×"+streak,true,true);
