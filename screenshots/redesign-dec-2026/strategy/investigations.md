@@ -63,7 +63,11 @@ The Easy pot keeps its real 110-unit mouth and both 4-unit caps. Only the non-co
 
 The study applies one scale k to both axes. The capture script maps the wall endpoints, danger line, gun and launcher bottom, or the four sky corners and centre into the CSS canvas rectangle. It then inverts the rectangle offset, canvas scale and camera translation and divides by k. Every sample stayed on screen and round-tripped within 0.000001 world units. This checks the projection mathematically. A shipped layout would need real pointer tests against the mounted stage before adoption. [Raster and contact measurements](README.md#sheets-and-measurement) use the existing production painters. The largest study scale is 390 / 344, so the worst measured circle contact discrepancy of 1.051 units remains below 1.20 CSS px.
 
-## Demo playback proposal, awaiting review
+## Historical demo investigation
+
+The earlier archive proposal below was declined. The current implementation keeps acceptIntroDemo intact and adds only [current-stamp recordings](intros/README.md). No archive viewer was built.
+
+### Earlier proposal
 
 No changes to demo code, logs, signatures, checks or storage. These are the results of running complete original inputs through the recorded revision. No current generator was used to reconstruct an old puzzle.
 

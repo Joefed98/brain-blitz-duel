@@ -1,4 +1,8 @@
-# Strategy review · third pass
+# Strategy review · Normal intros and approved art
+
+[New eight-second playback captures, stills and replay proof](intros/README.md) · [Current verification](verification.md)
+
+## Third visual pass
 
 [Gemstone score, screen fit and demo investigations](investigations.md) · [Coral Pop layout](coral-layout.jpg) · [Roof descent](coral-roof.jpg) · [Rainbow Bridge layout](rainbow-layout.jpg)
 
@@ -9,7 +13,7 @@ Reference [eb72417462](https://github.com/Joefed98/brain-blitz-duel/tree/eb72417
 * The shared app header stays as shipped, including its type, live counter, best, timer, progress line, menu, insets and vertical footprint. The gallery uses a 60 px sample header. The practice frame is held while the game canvas advances. Its outer values are independent of the captured tick. For Rainbow Bridge the harness presses Release in practice to mount DROP AGAIN before holding the frame. The 1 in its header comes from that practice drop.
 * The gallery scripts one run with illustrative gestures, timing, scores and effects. Easy and Expert here are the opening states of actual deals. The reference repeats its opening or uses the alternative zoom. The other frames use a Normal run. Seeded colours, quantities, time, routes, lighting phases and the exact density and positions of highlights, particles and clouds differ. The app uses its existing hold duration, effects settings, fonts and reduced-motion path.
 * RUN BANKED uses two clipped corners, a gold top edge on wins and the game's actual outcome and counters. It occupies the lower part of the existing canvas and can cover goals or scenery. The gallery uses an example total and component breakdown in a larger panel. The app waits for the server reveal to display the awarded breakdown. No score has been inserted into the panel.
-* Incompatible Coral Pop and Rainbow Bridge intro logs stay behind the compatibility gate. The still remains until a matching recording exists. No demo, result or saved input was changed.
+* Incompatible Coral Pop and Rainbow Bridge intro logs stay behind the compatibility gate. The two new versioned Normal bundles use the existing fallback. Matching live rows retain priority. The original recordings, results and saved inputs are unchanged.
 
 ## Gemstone · round 3
 

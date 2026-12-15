@@ -459,8 +459,8 @@ function drawInkGround(c: CanvasRenderingContext2D, base: number, x: number, H =
 }
 
 /** The game's drawing through the shared success layer (presentation only). */
-export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize): void {
-  arcadeFx(c, inkBridgeFxFor(state), state, () => drawInkBridgeArtWorld(c, state, size), size);
+export function drawInkBridgeArt(c: CanvasRenderingContext2D, state: InkState, size: CanvasSize, introDock = 0): void {
+  arcadeFx(c, inkBridgeFxFor(state), state, () => drawInkBridgeArtWorld(c, state, size, introDock), size);
   if (inkShowsFinish(state)) drawInkFinish(c, state, size);
 }
 
@@ -691,18 +691,21 @@ function drawPickups(c: CanvasRenderingContext2D, lvl: InkState['list'][number],
   if (sh && !state.shamrockGot) drawClover(c, sh.x, sh.y, lvl.cloverR ?? INK_SHAMROCK_R);
 }
 
-function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:CanvasSize):void {
+function drawInkBridgeArtWorld(c:CanvasRenderingContext2D,state:InkState,size:CanvasSize, introDock: number):void {
   const lvl=state.list[Math.min(state.level,state.list.length-1)];if(!lvl)return;
   const H=inkWorldH(state);
   const scale=Math.min(size.width/INK_WORLD_W,size.height/H);
   const panorama=state.rev===INK_REV_RIBBON && !!c.canvas?.closest?.("[data-arcade-play]");
   c.save();
-  if(panorama)c.clearRect(0,0,size.width,size.height);
+  if (introDock && state.rev === INK_REV_RIBBON) {
+    inkArenaScene(c, { worldW: INK_WORLD_W, worldH: H, left: 0, right: size.width,
+      top: 0, bottom: H + introDock, scale }, inkSceneGround(state), H, inkSunset(state));
+  } else if(panorama)c.clearRect(0,0,size.width,size.height);
   else{c.fillStyle=SKY;c.fillRect(0,0,size.width,size.height);}
   c.translate((size.width-INK_WORLD_W*scale)/2,(size.height-H*scale)/2);c.scale(scale,scale);
   sunsetNow = inkSunset(state);
   const sky=inkSkyWorld(state.rev);
-  if(!panorama && sky)stamp(c,`sky-${sunsetNow>.5}`,INK_WORLD_W,H,0,0,m=>skyBackdrop(m,INK_WORLD_W,H,sunsetNow));
+  if(!introDock && !panorama && sky)stamp(c,`sky-${sunsetNow>.5}`,INK_WORLD_W,H,0,0,m=>skyBackdrop(m,INK_WORLD_W,H,sunsetNow));
   else if(!sky)drawInkBackdrop(c,H);
   // Background only, below the pot opening and every level block; touchable art paints above it.
   const bx=inkBucketX(lvl,state.tick), base=lvl.bucketY+(sky?skyPotDepth(lvl.potW??INK_BUCKET_W):INK_BUCKET_H);

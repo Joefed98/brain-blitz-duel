@@ -36,8 +36,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 
 /** Fixed intro shares the rainbow sprites without changing demo inputs. */
 function IntroExample() {
-  // The Strategy overhaul (15 Nov 2026): a real frame of today's game (scripts/shots/strategy-stills.ts).
-  return <FrameStill type="inkbridge" ratio={1.7286} caption="Draw a rainbow round the birds so the coin rolls into the pot." />;
+  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
+  return <FrameStill type="inkbridge" src="/intro/inkbridge-v18.webp" ratio={730 / 390} caption="Draw a rainbow round the birds so the coin rolls into the pot." />;
 }
 
 const artGames = new Map<string, ReturnType<typeof inkBridgeArtGameFor>>();

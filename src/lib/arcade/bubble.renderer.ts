@@ -1079,14 +1079,24 @@ function lagoonCamera(ctx:CanvasRenderingContext2D,size:CanvasSize) {
   ctx.translate(x,y);ctx.scale(k,k);
 }
 
-export function drawBubbleArt(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize): void {
+export function drawBubbleArt(ctx: CanvasRenderingContext2D, state: BubState, size: CanvasSize, intro = false): void {
   if(state.danger && !state.cleared) lastReef.set(ctx,state);
   const lagoon=state.worldH===BUB_LAGOON_H;
   const world=lagoon?{width:BUB_WORLD_W,height:BUB_LAGOON_H}:size;
   if(lagoon){
     ctx.clearRect(0,0,size.width,size.height);
+    if (intro) {
+      // The intro has one canvas. Composite the arena layer before fitting the reef.
+      const { k } = lagoonTransform(size);
+      const w = size.width / k, h = size.height / k;
+      ctx.save();
+      ctx.scale(k, k);
+      lagoonScene(ctx, { worldW: LAGOON_VIEW.width, worldH: LAGOON_VIEW.height,
+        left: 0, right: w, top: 0, bottom: h, scale: k });
+      ctx.restore();
+    }
     ctx.save();lagoonCamera(ctx,size);
-    if (!ctx.canvas?.closest?.("[data-arcade-play]")) paintReef(ctx,BUB_WORLD_W,BUB_LAGOON_H,BUB_WALL,1);
+    if (!intro && !ctx.canvas?.closest?.("[data-arcade-play]")) paintReef(ctx,BUB_WORLD_W,BUB_LAGOON_H,BUB_WALL,1);
   }
   arcadeFx(ctx, bubbleFxFor(state), state, () => drawBubbleArtWorld(ctx, state, world), world);
   if(lagoon){

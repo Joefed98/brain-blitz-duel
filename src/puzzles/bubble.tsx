@@ -58,8 +58,8 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
-  // The Strategy overhaul (15 Nov 2026): a real frame of today's game (scripts/shots/strategy-stills.ts).
-  return <FrameStill type="bubble" ratio={1.8714} caption="Pop threes to clear the reef; drag further for a faster shot." />;
+  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
+  return <FrameStill type="bubble" src="/intro/bubble-v15.webp" ratio={682 / 390} caption="Pop threes to clear the reef; drag further for a faster shot." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
