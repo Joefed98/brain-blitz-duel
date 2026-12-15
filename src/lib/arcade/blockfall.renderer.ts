@@ -26,6 +26,7 @@ import { hudInWorld, noteHud } from "./hudPlacement";
 import {
   BF_H,
   BF_HIDDEN,
+  BF_LOW_FULL,
   BF_PREVIEW,
   BF_W,
   BF_ZONE_MULTI_MAX,
@@ -465,14 +466,32 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   ctx.fillRect(bx - 3, by + L.bh + 1, L.bw + 6, 2);
   ctx.fillRect(bx + L.bw + 1, by - 3, 2, L.bh + 6);
   }
-  // The low-stack line: the top of the bottom four rows.
-  ctx.strokeStyle = "rgba(242,199,92,0.28)";
-  ctx.setLineDash([6, 6]);
-  ctx.beginPath();
-  ctx.moveTo(bx, by + (BF_H - 4) * cell + 0.5);
-  ctx.lineTo(bx + L.bw, by + (BF_H - 4) * cell + 0.5);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  // The full low-stack bonus ends at this row. Keep the cue on the
+  // rails, clear of the falling piece, its ghost and the settled cells.
+  if (redesign) {
+    const threshold = by + (BF_H - (state.lv?.lowFull ?? BF_LOW_FULL)) * cell;
+    ctx.save();
+    ctx.fillStyle = "#FFCD62";
+    for (const side of [-1, 1]) {
+      const x = side < 0 ? bx : bx + L.bw;
+      ctx.beginPath();
+      ctx.moveTo(x, threshold);
+      ctx.lineTo(x + side * 8, threshold - 5);
+      ctx.lineTo(x + side * 8, threshold + 5);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  } else {
+    // Preserve the original four-row guide on earlier cabinets.
+    ctx.strokeStyle = "rgba(242,199,92,0.28)";
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath();
+    ctx.moveTo(bx, by + (BF_H - 4) * cell + 0.5);
+    ctx.lineTo(bx + L.bw, by + (BF_H - 4) * cell + 0.5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   // Stage 2 of the Retro overhaul (Joe: "the glow emphasised"): a neon halo round the stack, drawn first for every
   // settled square and the falling piece, 5 px past each square in its own colour, so the whole stack glows at its

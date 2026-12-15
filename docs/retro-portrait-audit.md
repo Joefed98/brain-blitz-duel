@@ -55,14 +55,14 @@ Expert could expand from 16 to at least 100 distinct courses, an increase of 84 
 
 ## Integration with [#743](https://github.com/Joefed98/brain-blitz-duel/pull/743)
 
-Read-only comparison against [937d43e24](https://github.com/Joefed98/brain-blitz-duel/commit/937d43e24cd73b7686872e7e398a859f0b0cd200) from the common foundations base. Neither branch was merged.
+Read-only comparison against [31144b145](https://github.com/Joefed98/brain-blitz-duel/commit/31144b14580c12bfc6c7f5f65a4fed78d0c11efa) from the common foundations base. Neither branch was merged. Since [937d43e24](https://github.com/Joefed98/brain-blitz-duel/commit/937d43e24cd73b7686872e7e398a859f0b0cd200), #743 added Fission 17 without changing the generated deal file. It kept the 358 Fission deals and the revision 16 replay. Its selector now uses burstPreDirectional to restore 16 and otherwise deals 17 from the same bank. Preserve both generations of the input contract and the earlier pre-redesign era. Check the actual tail again at integration time.
 
 | Shared path | Integration consequence |
 | --- | --- |
 | `src/lib/duel/retroDeals.server.ts` | Both branches add this entire generated file. #742's `scripts/retro-redesign-proof.ts --deals` owns Hover and Breaker. #743's `scripts/retro-b-deals.ts` owns Cross, Wavefront and Burst. Either generator can erase the other bank, even a single-game refresh. Keep separate generated modules or combine both sources with explicit ownership. Preserve exact ordering, exported `retroSeeds` where used, and per-family index semantics. #742 normalizes signed remainder and accepts null level. #743 uses absolute seed modulo length. These differ for negative seeds. |
-| `scripts/arcade-self-replay-check.ts` | Both append to the same tail after the original 366 entries. Retain the historical prefix, imports and all seven additions once. #742 adds hover/zoom, breaker/smooth and blockfall/chain. #743 adds burst/retro, wavefront/retro, cross/retro and cross/fast. Keep the first integrated tail in place and append the incoming group, then verify the combined 373 entries. This combined run has not been performed. |
+| `scripts/arcade-self-replay-check.ts` | Both append to the same tail after the original 366 entries. Retain the historical prefix, imports and all eight additions once. #742 adds hover/zoom, breaker/smooth and blockfall/chain. #743 adds burst/retro, wavefront/retro, cross/retro, cross/fast and burst/directional (17). Keep the first integrated tail in place and append the incoming group, then verify the combined 374 entries. This combined run has not been performed. |
 | `src/lib/duel/arcade.server.ts` | Preserve both selector imports and all stamped branches. Hover also calls the selector from `hover.server.ts`. |
-| `src/lib/duel/dealEra.ts` | Preserve hoverPreZoom, breakerPreSmooth, blockfallPreChain, burstPreRedesign, wavPreRedesign, crossPreRedesign and crossPreFast with their existing histories. |
+| `src/lib/duel/dealEra.ts` | Preserve hoverPreZoom, breakerPreSmooth, blockfallPreChain, burstPreRedesign, burstPreDirectional, wavPreRedesign, crossPreRedesign and crossPreFast with their existing histories. |
 | `src/lib/arcade/liveBands.ts` and `src/lib/duel/practiceStamps.data.ts` | Reconcile each game's own entries without replacing unrelated stamps. |
 | `src/styles.css` | #742's bounded portrait query and #743's data-arena-fill selectors are different approaches. Check selector specificity and fallback behavior with the shared aspect investigation before any consolidation. |
 

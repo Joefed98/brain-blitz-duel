@@ -1197,8 +1197,10 @@ function playTable(c: Ctx, s: Pin4State, h: number) {
   }
   G.spinner(c, 14, 44, y(420), t, s.tick < s.spinLit);
   G.tri(c, 29, y(458), 6, ink(458, gold), s.tick < s.spinLit);
-  for (let i = 0; i < 3; i++) G.tri(c, 65, y(364 + i * 19), 6, ink(369, "#FF72EB"), i < s.ramps);
-  retroText(c, Math.min(3, s.ramps) + "/3", 65, y(418), 11, "#FFB2F2", "center", 5);
+  // Keep the ramp count and arrows together beyond the left orbit rail.
+  const rampX = 75;
+  for (let i = 0; i < 3; i++) G.tri(c, rampX, y(364 + i * 19), 6, ink(369, "#FF72EB"), i < s.ramps);
+  retroText(c, Math.min(3, s.ramps) + "/3", rampX, y(418), 11, "#FFB2F2", "center", 5);
   light(c, gold, 13);
   c.strokeStyle = gold;
   c.lineWidth = 3;
