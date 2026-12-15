@@ -1,0 +1,463 @@
+[
+ {
+  "slug": "r2-roster",
+  "tv": false,
+  "states": [
+   "arcade",
+   "puzzles"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "r2-draft",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "r2-ghost",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "r2-ghost-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "r2-tug-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": "round-2"
+ },
+ {
+  "slug": "01-roster-a",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "01-roster-b",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "01-roster-c",
+  "tv": false,
+  "states": [
+   null
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "02-draft-a",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "02-draft-a-tv",
+  "tv": true,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "02-draft-b",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "02-draft-b-tv",
+  "tv": true,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "02-draft-c",
+  "tv": false,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "02-draft-c-tv",
+  "tv": true,
+  "states": [
+   "ban",
+   "pick",
+   "done"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "03-ghost-a",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "03-ghost-a-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "03-ghost-b",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "03-ghost-b-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "03-ghost-c",
+  "tv": false,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "03-ghost-c-tv",
+  "tv": true,
+  "states": [
+   "behind",
+   "ahead"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "04-tug-a",
+  "tv": false,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "04-tug-a-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "04-tug-b",
+  "tv": false,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "04-tug-b-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "04-tug-c",
+  "tv": false,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    375,
+    667
+   ],
+   [
+    390,
+    844
+   ]
+  ],
+  "dir": ""
+ },
+ {
+  "slug": "04-tug-c-tv",
+  "tv": true,
+  "states": [
+   "early",
+   "swing",
+   "hidden"
+  ],
+  "sizes": [
+   [
+    1920,
+    1080
+   ]
+  ],
+  "dir": ""
+ }
+]
