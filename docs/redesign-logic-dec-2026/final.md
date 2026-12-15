@@ -50,6 +50,8 @@ The galleries use the actual stage components with development solve and finish 
 
 ### Review before release
 
+**Colour Flood difficulty needs a release decision.** The unchanged `logic-1-steps-check` passed 55 assertions and failed one. The great bot averaged 190.6 on Hard and 189.6 on Expert. The required gap is five points. Replaying the same 20 seeds on historical boards gave 187.25 and 166.3. The current grading ceiling and par proofs pass, but they do not establish the required separation. No scoring, deal or threshold adjustments were made.
+
 The unchanged `phone-gap-check` found nine figure mismatches across 20 layouts. Polypotions failed at 430×932, Shikaku and Regions at all four sizes. Flood and Tents passed this rerun. There were no reported overlap or centring failures.
 
 The existing `logic-demos-check` has 103 passes and eight failures. Seven concern the pre-scatter Hanoi recording. The remaining assertion compares old Minefield metadata with the new stamped example. [Exact proposed changes for Joe](review-proposals.md) also cover inherited layout and tile reports. No existing check, assertion or historical fixture was edited.

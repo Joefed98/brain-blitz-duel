@@ -25,7 +25,23 @@ The existing demo check passes 103 assertions and fails eight. Seven expect the 
    ok(row.start_tick === DEMO_START_TICK && row.length_ticks === DEMO_LENGTH_TICKS, `${game}: start and length as the save writes them`);
 ```
 
-## Inherited layout reports
+## Colour Flood level separation
+
+The unchanged logic-1-steps-check had 55 passes and one failure. The great bot's current Hard and Expert means were 190.6 and 189.6, a one-point gap against a five-point minimum. The bot follows the stored route with injected mistakes and scales its thinking time by board area. It does not measure human search effort. A separate 20-seed replay with the historical boards produced 198.75, 197.4, 187.25 and 166.3 across the levels. The near-perfect bot produced 199, 198.3, 195 and 192.6 and finished every Expert board.
+
+**Decision for Joe.** Keep this as an open release finding for the current boards. If the old check is intended to preserve the old level curve, the exact proposed change below restores that scope without adjusting thresholds. It does not resolve the current difficulty question. Keep tracking the wide-board results separately. No scoring or bank changes proposed.
+
+```diff
+--- a/scripts/logic-1-steps-check.ts
++++ b/scripts/logic-1-steps-check.ts
+@@ -21,2 +21,4 @@
+ import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+ pinPreKiller(true);
++pinFloodPreWide(true);
+```
+
+## Layout reports
 
 The unchanged phone-gap-check reproduced nine mismatches in 20 layouts. Polypotions at 430×932 shows pours used (0) while the probe expects corks (0 / 8). Shikaku and Regions at all four sizes show 0 covered or filled while the probe expects no figure. Flood and Tents passed. No overlap or centring assertions failed. Require exactly one zero for a custom figure on the untouched starting board of the three affected games. Keep the default comparisons everywhere else. None of these proposals has been applied or run as a modified check.
 
