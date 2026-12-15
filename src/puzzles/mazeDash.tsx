@@ -3,7 +3,7 @@ import { HudPills } from "@/components/puzzles/HudPills";
 import "@/polish-layout/polish-nov3-speedatt.css";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { memo, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
-import { GoalLineContext, useGoalText } from "@/components/duel/GameFrame";
+import { GoalLineContext, useGoalProgress, useGoalText } from "@/components/duel/GameFrame";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
 
 import { registerFxPreview } from "@/components/puzzles/speedFx";
@@ -672,11 +672,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
     gameFx("wrong", arenaRef.current?.querySelector("[data-maze-ball] circle:nth-of-type(2)"), { silent: true });
   };
 
-  // mazeRev 7: moves and par as the frame's one figure; the win traces the route to the exit with a burst, the loss
-  // draws the best route over the player's.
+  // Par is a target. Count every accepted move, including moves beyond par.
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
-  const counter = gated && par !== null ? `Moves ${walked}/${par}` : null;
-  useGoalText(counter);
+  const showPar = gated && par !== null;
+  useGoalText(showPar ? `Moves ${walked}` : null);
+  useGoalProgress(showPar ? { done: walked, total: par, text: `Par ${par}` } : null);
   const [lossRoute, setLossRoute] = useState<number[] | null>(null);
   useBoardFinish(
     gated
@@ -730,7 +730,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
   return (
     <div data-stage-column="1" data-polish="maze" data-maze-gated={gated ? "" : undefined} data-maze-finish={finish ?? undefined} className="flex min-h-0 flex-1 flex-col gap-1">
-      {counter && framed ? null : <HudPills
+      {showPar && framed ? null : <HudPills
         testId="maze"
         items={
           par !== null
@@ -759,12 +759,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
 
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
         {gated ? (
-          <p className="maze-gate-chip" data-maze-gate-chip="">
-            <span className="sr-only" role="status">{walked} moves, par {par}</span>
-            <span aria-hidden="true" className="maze-gate-chip-dot" />
-            Gates open {(GATE_OPEN_MS / 1000).toFixed(1)} s, shut {((GATE_BEAT_MS - GATE_OPEN_MS) / 1000).toFixed(1)} s
-            {keys.length ? <span className="maze-gate-chip-keys"> · keys {keysTaken.length}/{keys.length}</span> : null}
-          </p>
+          finish === "loss" ? (
+            <p className="maze-gate-chip maze-timeout" role="status">Time’s up</p>
+          ) : (
+            <p className="maze-gate-chip" data-maze-gate-chip="">
+              <span className="sr-only" role="status">{walked} moves, par {par}</span>
+              <span aria-hidden="true" className="maze-gate-chip-dot" />
+              Gates open {(GATE_OPEN_MS / 1000).toFixed(1)} s, shut {((GATE_BEAT_MS - GATE_OPEN_MS) / 1000).toFixed(1)} s
+              {keys.length ? <span className="maze-gate-chip-keys"> · keys {keysTaken.length}/{keys.length}</span> : null}
+            </p>
+          )
         ) : null}
         {gated ? (
           // The gallery's row (round 2): Undo beside the arrows. Undo is the step back along the trail, exactly the

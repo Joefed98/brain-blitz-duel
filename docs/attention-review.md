@@ -1,6 +1,6 @@
 # Attention review for draft #732
 
-Each gallery compares the signed-off #719 mockup, the reviewed build at `14dff36ca` and the revision for visual review. Both phone sizes include Easy, Expert, win and loss. The player screens links retain the earlier instruction and result evidence.
+Each gallery compares the signed-off #719 mockup, the reviewed build (`4a2ed2aaa` for Labyrinth and Double Take, `14dff36ca` for the other two) and the revision for visual review. Both phone sizes include Easy, Expert, win and loss. The player screens links retain the earlier instruction and result evidence.
 
 | Game | Design comparison | Player screens |
 |---|---|---|
@@ -9,7 +9,21 @@ Each gallery compares the signed-off #719 mockup, the reviewed build at `14dff36
 | Double Take | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/spotdiff.jpg) | [Painted differences and result](../screenshots/redesign-dec-2026/attention/review/spotdiff-screens.jpg) |
 | Bomb Defusal | [Boards and finishes](../screenshots/redesign-dec-2026/attention/review/bomb.jpg) | [Clue key and result](../screenshots/redesign-dec-2026/attention/review/bomb-screens.jpg) |
 
-## Layout and typography review
+## Final Labyrinth and Double Take review
+
+The revised Chromium captures cover all four levels, Normal win and loss, and an extra Easy walk past par at both sizes. All 26 passed the geometry checks for clipping and control overlap. Hard used reduced motion. The galleries show Easy, Expert and the finishes. The win and loss frames use the gallery hooks to isolate the board animation, so the clock can still show time remaining. The additional Labyrinth Buzzer row shows actual Normal practice timeouts after ten moves in both builds, with the same #719 loss reference. The shared tally fades in and out over the board, so overlay visibility varies by capture.
+
+- Labyrinth uses a centred 24 px line with a decorative divider. Help explains that par is a target. Keyboard input took seed 41 from the start to 66 moves on a par of 64. The extra row uses the approved Easy reference because #719 has no dedicated over-par frame. “Time’s up” replaces the gate information at timeout. The Easy practice clock ran for 60 seconds and the submission recorded 0 ms remaining with “Time’s up” visible. Maze dimensions and control positions stay fixed.
+- Double Take uses a 13 px label on a 101×32 px face centred on Misses. The button measures 101×44 px. Its centre aligned with the counter to within one CSS pixel. A touch 2 px below the top edge of the active button advanced to Picture 2/2. The gap between pictures remains 6 px. The final Done control retains its previous size. Rechecked the 44 px difference targets at both new panel sizes.
+
+| Measurement in CSS pixels | 390×844 reviewed → revised | 375×667 reviewed → revised |
+|---|---:|---:|
+| Labyrinth board | 366×631 → 366×631 | 351×454 → 351×454 |
+| Double Take picture with Next picture, each | 366×336 → 366×340 | 351×247 → 351×251 |
+
+The targeted rerun covered the Attention replay proof, historical deal and grade comparisons, Standard Attention, design lint against `4a2ed2aaa` and TypeScript diagnostics for the three changed TS/TSX files. No gameplay versions, scoring, timing, storage, migrations, shared frame styles or existing checks changed in this pass.
+
+## Earlier layout and typography review at `4a2ed2aaa`
 
 The before and revised columns show seed 41. Reassembling the original screenshots reproduced all four reviewed JPEGs byte for byte. The revised captures use Chromium at the same viewport sizes. Win and loss use Normal deals and the gallery finish hooks. The separate gameplay runs below cover grading and storage.
 
@@ -26,7 +40,7 @@ The stage publishes its count on the existing goal line. The label and value use
 | Bomb Defusal Expert clue height | 61 → 68 | 49 → 52 |
 
 - Checked all four levels, plus win and loss, at both sizes for each game. The 48 captures passed counter centring, text width, board and control bounds, and interactive overlap checks. Measured buttons and touch surfaces were at least 44 px in both dimensions.
-- Labyrinth fits the SVG view box to the inner touch grid. The denominator is keyed par. Double Take keeps a 6 px gap and uniform scale. Both canvas heights matched their visible bounds. Checked the 44 px squares against other possible differences at both sizes.
+- Labyrinth fits the SVG view box to the inner touch grid. The former denominator was keyed par. Double Take keeps a 6 px gap and uniform scale. Both canvas heights matched their visible bounds. Checked the 44 px squares against other possible differences at both sizes.
 - Bomb Defusal version 3 icon rules identify buttons by letter. Red A and blue B are presentation colours across clues, controls, accessible names and reveal. Older colour-dependent text rules retain the dealt colours. Puzzle data, answers and grading stay unchanged.
 - The timer is horizontal at both Easy sizes and for seven wires at 390×844. A 375×667 seven-wire case needs the side timer to preserve readable cards and 44 px wire bands. Checked 400 deals at both sizes.
 - Merge Captain retains the shared backdrop and retirement migration decisions below. This draft is awaiting visual review.

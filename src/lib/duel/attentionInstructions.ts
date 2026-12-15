@@ -29,6 +29,7 @@ export function attentionInstructions(type: PuzzleType, level: Level): PuzzleIns
             action: "Gates",
             detail: `open for ${GATE_OPEN_MS / 1000} s and shut for ${(GATE_BEAT_MS - GATE_OPEN_MS) / 1000} s. Wait or take a longer route.`,
           },
+          { action: "Par", detail: "is the target move count. You can keep playing past it." },
           { action: "Undo", detail: "moves back one step. It counts towards your moves." },
         ],
         score: puzzleScoreList({

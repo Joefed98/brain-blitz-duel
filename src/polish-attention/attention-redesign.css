@@ -420,3 +420,64 @@ html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-f
 [data-frame="puzzle"]:has(:is([data-pair-finish="loss"], [data-maze-finish="loss"], [data-bomb-status="dead"])) > .game-goal-line .game-goal-text {
   color: var(--jz-red);
 }
+
+/* Keep both figures on the same baseline. The divider is decorative. */
+[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-row {
+  gap: 0;
+}
+[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-progress {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--jz-text);
+}
+[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-progress::before {
+  content: "";
+  width: 1px;
+  height: 0.8em;
+  margin-inline: 14px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.maze-gate-chip.maze-timeout {
+  height: calc(1.2 * 12px + 8px);
+  background: transparent;
+  color: var(--jz-text);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Align the painted face with Misses while the whole button accepts taps. */
+[data-puzzle-play] [data-game-stage] [data-dt-painted] [data-dt-paint-controls] button.dt-picture-next {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.dt-picture-next > span {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: var(--jz-radius-md);
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy);
+  color: var(--jz-text-3);
+  font: 700 13px/1 var(--jz-font);
+  white-space: nowrap;
+}
+.dt-picture-next:enabled > span {
+  color: var(--jz-gold);
+  box-shadow: 0 2px 0 var(--jz-bg);
+}
+.dt-picture-next[data-attn-action="primary"]:enabled > span {
+  background: var(--jz-gold);
+  border-color: var(--jz-gold-ledge);
+  color: var(--jz-navy);
+  box-shadow: 0 2px 0 var(--jz-gold-ledge);
+}

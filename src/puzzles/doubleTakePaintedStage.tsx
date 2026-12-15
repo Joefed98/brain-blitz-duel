@@ -507,8 +507,14 @@ export function PaintedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, on
           </span>
         ) : null}
         {!lastScene ? (
-          <button type="button" onClick={skip} disabled={locked} data-attn-action={sceneFinished ? "primary" : "secondary"} className="attn-action dt-paint-next tap-target rounded-xl font-display text-sm font-bold tracking-wide disabled:opacity-40">
-            Next picture
+          <button
+            type="button"
+            onClick={skip}
+            disabled={locked}
+            data-attn-action={sceneFinished ? "primary" : "secondary"}
+            className="dt-picture-next rounded-xl disabled:opacity-40"
+          >
+            <span>Next picture</span>
           </button>
         ) : (
           <button type="button" onClick={done} disabled={locked || !sceneFinished} data-dt-done="" data-attn-action="primary" className="attn-action dt-paint-next tap-target rounded-xl font-display text-sm font-bold tracking-wide disabled:opacity-40">
