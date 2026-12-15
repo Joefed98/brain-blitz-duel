@@ -175,13 +175,28 @@ export function UnblockLot({
         >
           {lit ? <LitLotArt cols={cols} rows={R} exit={exit} /> : <LotArt base={base} n={cols} />}
           {glint ? <UnblockLaneGlint key={glint.key} fromCol={glint.fromCol} /> : null}
-          <div ref={gridRef} className="unblock-grid" style={lit ? { inset: `${walls.y}% ${walls.x}%` } : undefined}>
+          <div ref={gridRef} className="unblock-grid" style={lit ? litGridStyle(walls, cols, R, exit) : undefined}>
             {children}
           </div>
         </div>
       </UnblockShapeContext.Provider>
     </UnblockColsContext.Provider>
   );
+}
+
+/**
+ * The lit lot's grid box (inside the frame) and, for the win's clip (unblock.css), the gate in the grid's own terms: the
+ * gap's top and bottom (the gallery's 3 px of a 50 px bay inside the exit row) and how far past the grid's right edge the
+ * frame reaches, so the gold car drives out through the gate and is hidden by the frame everywhere else.
+ */
+function litGridStyle(walls: { x: number; y: number }, cols: number, rows: number, exit: number): React.CSSProperties {
+  const inset = 0.06; // of a bay
+  return {
+    inset: `${walls.y}% ${walls.x}%`,
+    ["--ub-gate-a" as string]: `${((exit + inset) * 100) / rows}%`,
+    ["--ub-gate-b" as string]: `${((exit + 1 - inset) * 100) / rows}%`,
+    ["--ub-gate-x" as string]: `${100 + ((RIM_UNITS / 100 + 0.1) * 100) / cols}%`,
+  };
 }
 
 function useShape(cols: number, rows: number, exit: number, look: UnblockLook): UnblockLotShape {

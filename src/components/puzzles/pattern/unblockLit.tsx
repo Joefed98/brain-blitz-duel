@@ -172,15 +172,12 @@ export const LitCar = memo(function LitCar({ id, axis, len, small }: { id: numbe
   };
   const u0 = c * 0.08, u1 = L - c * 0.08, v0 = c * 0.14, v1 = c * 0.86, bl = u1 - u0, bw = v1 - v0, rx = c * 0.17;
   const fill = `url(#${uid}-${gold ? "gold" : "paint"})`;
-  const edge = gold ? "#3f2401" : paint[3];
+  const edge = gold ? "#6a3f02" : paint[3];
   const shine = gold ? 0.95 : 0.55;
   const parts: React.ReactNode[] = [];
   let k = 0;
   const body = (bu0: number, bu1: number) => {
     parts.push(R(bu0, v0, bu1 - bu0, bw, { rx, fill, stroke: edge, strokeOpacity: gold ? 0.9 : 0.55, strokeWidth: gold ? 2.6 : 2 }, k++));
-    // The gold car's polish: a mirror's horizon across the metal (a pale band, then a sudden deep fold) and a darker
-    // skirt, so it reads as polished gold, never yellow paint.
-    if (gold) parts.push(R(bu0, v0, bu1 - bu0, bw, { rx, fill: `url(#${uid}-metal)` }, k++));
     // A clean top light: a soft rim round the body's top and a bright specular line along its top edge.
     parts.push(R(bu0 + 2.4, v0 + 2.4, bu1 - bu0 - 4.8, bw - 4.8, { rx: rx - 2, fill: "none", stroke: "#fff", strokeOpacity: gold ? 0.6 : 0.35, strokeWidth: 2.2 }, k++));
     if (horiz) parts.push(<rect key={k++} x={bu0 + c * 0.14} y={v0 + c * 0.045} width={bu1 - bu0 - c * 0.28} height={c * 0.05} rx={c * 0.025} fill="#fff" opacity={shine} />);
@@ -211,19 +208,15 @@ export const LitCar = memo(function LitCar({ id, axis, len, small }: { id: numbe
     body(u0, u1);
     // The roof between the rear window and the windscreen, a touch lighter, with today's thin side windows.
     const rw = u0 + bl * 0.27, ws = u1 - bl * 0.36;
-    parts.push(
-      gold
-        ? R(rw, v0 + c * 0.1, ws - rw + c * 0.16, bw - c * 0.2, { rx: c * 0.06, fill: `url(#${uid}-roof)`, stroke: "#FFF1B8", strokeOpacity: 0.55, strokeWidth: 1.4 }, k++)
-        : R(rw, v0 + c * 0.1, ws - rw + c * 0.16, bw - c * 0.2, { rx: c * 0.06, fill: "#fff", opacity: 0.13 }, k++),
-    );
+    parts.push(R(rw, v0 + c * 0.1, ws - rw + c * 0.16, bw - c * 0.2, { rx: c * 0.06, fill: "#fff", opacity: 0.13 }, k++));
     glass(rw, c * 0.13);
     glass(ws, c * 0.17);
     for (const sv of [v0 + c * 0.07, v1 - c * 0.105]) parts.push(R(rw + c * 0.16, sv, ws - rw - c * 0.19, c * 0.035, { rx: c * 0.017, fill: "#1a2433", opacity: 0.75 }, k++));
     if (gold) {
       // Today's gold car carries twin stripes on the bonnet and the boot.
       for (const sv of [c * 0.5 - c * 0.105, c * 0.5 + c * 0.045]) {
-        parts.push(R(u0 + c * 0.05, sv, rw - u0 - c * 0.08, c * 0.06, { rx: c * 0.02, fill: "#4a2a02", opacity: 0.8 }, k++));
-        parts.push(R(ws + c * 0.2, sv, u1 - ws - c * 0.25, c * 0.06, { rx: c * 0.02, fill: "#4a2a02", opacity: 0.8 }, k++));
+        parts.push(R(u0 + c * 0.05, sv, rw - u0 - c * 0.08, c * 0.06, { rx: c * 0.02, fill: "#7a4a06", opacity: 0.85 }, k++));
+        parts.push(R(ws + c * 0.2, sv, u1 - ws - c * 0.25, c * 0.06, { rx: c * 0.02, fill: "#7a4a06", opacity: 0.85 }, k++));
       }
     }
   }
@@ -250,27 +243,9 @@ export const LitCar = memo(function LitCar({ id, axis, len, small }: { id: numbe
                 <stop key={o} offset={o} stopColor={col} />
               ))}
             </linearGradient>
-            <linearGradient id={`${uid}-metal`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#fff" stopOpacity="0.45" />
-              <stop offset="0.16" stopColor="#fff" stopOpacity="0" />
-              <stop offset="0.4" stopColor="#FFF4C8" stopOpacity="0.05" />
-              <stop offset="0.46" stopColor="#FFF4C8" stopOpacity="0.6" />
-              <stop offset="0.5" stopColor="#4a2800" stopOpacity="0.45" />
-              <stop offset="0.68" stopColor="#4a2800" stopOpacity="0.08" />
-              <stop offset="0.86" stopColor="#FFD86A" stopOpacity="0.18" />
-              <stop offset="1" stopColor="#2a1500" stopOpacity="0.55" />
-            </linearGradient>
-            <linearGradient id={`${uid}-roof`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#7A4A04" />
-              <stop offset="0.45" stopColor="#E0A21C" />
-              <stop offset="0.75" stopColor="#FFE38A" />
-              <stop offset="1" stopColor="#B8780A" />
-            </linearGradient>
-            <radialGradient id={`${uid}-pool`}>
-              <stop offset="0" stopColor="#FFC93A" stopOpacity="0.7" />
-              <stop offset="0.6" stopColor="#FFB020" stopOpacity="0.28" />
-              <stop offset="1" stopColor="#FFC93A" stopOpacity="0" />
-            </radialGradient>
+            <filter id={`${uid}-pool`} x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation={c * 0.25} />
+            </filter>
             <linearGradient id={`${uid}-sheen`} x1="0" y1="0" x2="1" y2="0">
               <stop offset="0" stopColor="#fff" stopOpacity="0" />
               <stop offset="0.5" stopColor="#fff" stopOpacity="0.9" />
@@ -296,7 +271,9 @@ export const LitCar = memo(function LitCar({ id, axis, len, small }: { id: numbe
         </filter>
       </defs>
       {/* The gold car's warm pool of light on the asphalt under it (it spills past the car's box). */}
-      {gold && !small ? <ellipse className="unblock-lit-pool" cx={w / 2} cy={h / 2 + c * 0.05} rx={w * 0.7} ry={h * 0.85} fill={`url(#${uid}-pool)`} /> : null}
+      {gold && !small ? (
+        <ellipse className="unblock-lit-pool" cx={w / 2} cy={h / 2 + c * 0.05} rx={w * 0.56} ry={h * 0.62} fill="#FFC93A" opacity="0.5" filter={`url(#${uid}-pool)`} />
+      ) : null}
       {/* Contact shadow on the asphalt. */}
       {R(u0 + c * 0.02, v0 + c * 0.06, bl, bw, { rx, fill: "#000", opacity: 0.5, filter: small ? undefined : `url(#${uid}-soft)` })}
       {tyres}
@@ -313,6 +290,22 @@ export const LitCar = memo(function LitCar({ id, axis, len, small }: { id: numbe
               fill="#fffbe8"
             />
           </g>
+          {/* Speed streaks behind the car as it drives out (a win; shown only while it escapes, unblock.css). */}
+          {horiz
+            ? [0, 1, 2].map((i) => (
+                <line
+                  key={`s${i}`}
+                  className="unblock-lit-streak"
+                  x1={-c * (0.25 + i * 0.2)}
+                  y1={c * (0.3 + i * 0.2)}
+                  x2={-c * 0.04}
+                  y2={c * (0.3 + i * 0.2)}
+                  stroke="#FFE7A3"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+              ))
+            : null}
           {/* Hazard lights (a loss): amber blinkers on the four corners. */}
           {[
             [u1 - c * 0.12, v0 - c * 0.03],

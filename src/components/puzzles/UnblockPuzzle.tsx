@@ -15,7 +15,7 @@ import { FramePills, parPills } from "@/components/puzzles/pattern/framePills";
 import { soundCue, useSolveMoment } from "@/lib/fx/patternFx";
 import { gameFx } from "@/lib/fx/kit";
 import { prefersReducedMotion } from "@/lib/motion";
-import { clampSlide, encodeMoves, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
+import { applyMove, clampSlide, decodeMoves, encodeMoves, isSolved, occupancy, position, vehicleCells, type UnblockMove } from "@/lib/duel/unblock";
 import { litLotSize } from "@/components/puzzles/pattern/unblockLit";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
 import {
@@ -414,8 +414,36 @@ export function UnblockPuzzle({
   }, [lit]); // eslint-disable-line react-hooks/exhaustive-deps
   const inRow = finish === "loss" ? new Set(laneCars(vehicles, lot)) : null;
 
+  // Development only (scripts/shots/puzzle-frame-shots.ts): the finish frames set the lot up from the deal's private
+  // half: the whole stored solution played for the win (so the gold car drives out from the gate's row end), all but its
+  // last three moves for the loss. Display only; a production build never registers it.
+  useEffect(() => {
+    if (!import.meta.env?.DEV || typeof window === "undefined") return;
+    const w = window as unknown as { __duelzFinishSetup?: (kind: string, priv: { solution?: string } | null) => void };
+    w.__duelzFinishSetup = (kind, priv) => {
+      const all = decodeMoves(priv?.solution ?? "");
+      const played = kind === "win" ? all : all.slice(0, Math.max(0, all.length - 3));
+      let board: UnblockVehicle[] = puzzle.vehicles.map((v) => ({ ...v }));
+      const done: UnblockMove[] = [];
+      const seen: UnblockVehicle[][] = [];
+      for (const move of played) {
+        const next = applyMove(board, move, lot);
+        if (!next) break;
+        seen.push(board);
+        board = next;
+        done.push(move);
+      }
+      setHistory(seen);
+      setVehicles(board);
+      setMoves(done);
+    };
+    return () => {
+      delete w.__duelzFinishSetup;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
-    <div data-stage-column="3" data-polish="unblock" className="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-stage-column="3" data-polish="unblock" data-unblock-lit={lit ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-3">
       {inFrame ? null : (
         <div className="flex items-center justify-between font-mono text-xs uppercase tracking-widest text-muted-foreground">
           <span>
@@ -469,7 +497,8 @@ export function UnblockPuzzle({
               />
             );
           })}
-          {celebrating && !reduced && gold && <UnblockExitFx fromCol={gold.col} />}
+          {/* The lit look draws its own short streaks behind the gold car (the gallery's round 3; unblockLit.tsx). */}
+          {celebrating && !reduced && gold && !lit && <UnblockExitFx fromCol={gold.col} />}
         </UnblockLot>
       </div>
 
@@ -486,6 +515,7 @@ export function UnblockPuzzle({
           type="button"
           onClick={undo}
           disabled={locked || history.length === 0}
+          data-unblock-dock="undo"
           className="press tap-target flex-1 rounded-xl border border-border bg-card font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Undo
@@ -494,6 +524,7 @@ export function UnblockPuzzle({
           type="button"
           onClick={reset}
           disabled={locked || moves.length === 0}
+          data-unblock-dock="reset"
           className="press tap-target flex-1 rounded-xl border border-border bg-card font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
         >
           Reset

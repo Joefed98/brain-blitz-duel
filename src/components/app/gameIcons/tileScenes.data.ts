@@ -101,7 +101,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   trail: "1d107f9215",
   tripeaks: "c1309cd60e",
   tubes: "e76fdbfa94",
-  unblock: "09cc54ce0a",
+  unblock: "4f90223559",
   wavefront: "ed95bc3b5c",
   whack: "27c0073dc0",
   wordfall: "8918e6a536",

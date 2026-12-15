@@ -134,11 +134,12 @@ export const PATTERN_SCENES: SceneSet = {
     </Box>
   )),
 
-  // Gridlock: the gold car with a lorry across its row to the exit.
+  // Gridlock: the gold car with a lorry across its row to the exit, in the redesign's lit look (14 Dec 2026).
   unblock: domScene(() => (
     <Scaled x={-62} y={-8} attrs={{ "data-polish": "unblock" }}>
       <UnblockBoard
         size={176}
+        look="lit"
         vehicles={[
           { id: 0, axis: "h", len: 2, row: 2, col: 3 },
           { id: 1, axis: "v", len: 3, row: 1, col: 5 },
