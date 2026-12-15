@@ -94,6 +94,7 @@ import {
   TILT_T_SPEED_FULL_S,
   TILT_X_TWO_FROM,
 } from "@/lib/arcade/tilt";
+import { dealPinned } from "./dealEra";
 import { fiveHands128Dealt, inkD6Dealt, tiltThreeDealt, tripeaksEaseDealt } from "./d6Normal";
 import { FH_CORE_FULL_V4 } from "@/lib/arcade/cards/fiveHands";
 import { BUB_SPECIAL_BLOCK, BUB_TORPEDO_HITS, BUB_V3_JOKER_BLOCK, BUB_V8_CHESTS, BUB_V8_CHEST_FP, BUB_V8_FEATURE_MAX, BUB_V11_MINE_POPS, BUB_V12_REEF } from "@/lib/arcade/bubble";
@@ -1313,11 +1314,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Free pairs", detail: "at the top counts the matching pairs you can take right now; at 0 only a Shuffle helps.", helpOnly: true },
         { action: "Every stack can be cleared:", detail: "it is built backwards from an empty board, and a Shuffle keeps it clearable.", helpOnly: true },
         { action: "Faces:", detail: "dots, bamboo and characters 1–9, the four winds and three dragons; a face matches only itself.", helpOnly: true },
-        { action: "One stack for everyone,", detail: "72 tiles in four layers, 2 minutes.", helpOnly: true, normalOnly: true },
+        { action: "One stack for everyone,", detail: dealPinned("mahjongPreTurtle") || dealPinned("mahjongPreOvercharge") ? "72 tiles in four layers, 2 minutes." : "72 tiles in five layers, 2 minutes.", helpOnly: true, normalOnly: true },
         // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
         // mahjongRev 4 (stage 12 O4, 4 Dec 2026): Overcharge, once a run.
         { action: "Overcharge:", detail: "once a run, for 8 seconds, every pair you take counts twice towards your pairs (one undone and taken again counts once). The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 48 tiles in two layers with free hints and cheaper Shuffles; Normal 72 tiles in four layers; Hard 104 tiles, no hints, a Shuffle costing 10; Expert 136 tiles in 110 seconds, no hints, a Shuffle costing 15.", helpOnly: true },
+        { action: "Levels:", detail: !dealPinned("mahjongPreTurtle") && !dealPinned("mahjongPreOvercharge") ? "Easy has 56 tiles and free hints. Normal has 72 tiles. Hard has 80 tiles and a Shuffle costs 10. Expert has 88 tiles in 110 seconds and a Shuffle costs 15. Hard and Expert have no hints." : "Easy is 48 tiles in two layers with free hints and cheaper Shuffles; Normal 72 tiles in four layers; Hard 104 tiles, no hints, a Shuffle costing 10; Expert 136 tiles in 110 seconds, no hints, a Shuffle costing 15.", helpOnly: true },
       ],
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
     },
@@ -1493,8 +1494,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Tap a glowing card", detail: "one higher or lower than the discard; Ace and King wrap.", normalOnly: true },
         { action: "Tap the stock", detail: "when you are stuck: it turns a new discard and ends your run of cards." },
-        { action: "Uncover the tops", detail: "of all three peaks for the bonus." },
-        { action: "Stock · par", detail: tripeaksEaseDealt() ? "at the top counts the stock cards you’ve turned against the fewest this deal can be cleared with: clear it within 8 over par for the full bonus." : "at the top counts the stock cards you’ve turned against the fewest this deal can be cleared with: clear it within par for the full bonus." },
+        dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge") || !tripeaksEaseDealt() ? { action: "Uncover the tops", detail: "of all three peaks for the bonus." } : { action: "Longest run", detail: "earns 3 points per card, up to 30." },
+        { action: "Stock · par", detail: (dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge")) && tripeaksEaseDealt() ? "at the top counts the stock cards you’ve turned against the fewest this deal can be cleared with: clear it within 8 over par for the full bonus." : "at the top counts the stock cards you’ve turned against the fewest this deal can be cleared with: clear it within par for the full bonus." },
         { action: "Face-down cards", detail: "flip face up when both cards over them are cleared.", helpOnly: true },
         { action: "The stock and discard", detail: "sit just under the peaks; with the stock gone and no card to play, the run ends (“No plays left”).", helpOnly: true },
         { action: "Drag works too:", detail: "drop a card on the discard.", helpOnly: true },

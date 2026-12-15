@@ -18,7 +18,7 @@ import { MATCHUP_REV_OVERCHARGE, MATCHUP_REV_STRICT, MATCHUP_V14_BAND_CURVE } fr
 import { BUB_REV_OC, BUB_REV_STRICT, BUB_V12_BAND_CURVE, BUB_V13_STD_SPEC } from "./bubble";
 import { CROSS_REV_OVERCHARGE, CROSS_REV_STRICT, CROSS_V11_BAND_CURVE } from "./cross";
 import { MINES_REV_NORMAL, MINES_STD_SPEC_V3, MINES_V1_BAND_CURVE } from "./minesweeper";
-import { MAHJONG_REV_OC, MAHJONG_OC_STD_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
+import { MAHJONG_REV_TURTLE, MAHJONG_TURTLE_SPEC, MAHJONG_V1_BAND_CURVE } from "./mahjong";
 import { RALLY_REV_OVERCHARGE, RALLY_REV_STRICT, RALLY_STD_SPEC_V15, RALLY_V14_BAND_CURVE } from "./rally";
 import { SNAKE_REV_OVERCHARGE, SNAKE_REV_STRICT, SNAKE_V16_BAND_CURVE } from "./snake";
 import { BINTOSS_REV_STRICT, BINTOSS_REV_STD, BINTOSS_STD_SPEC, BINTOSS_V9_BAND_CURVE } from "./binToss";
@@ -42,8 +42,9 @@ import { BASTION_REV_OC, BASTION_STD_SPEC_V6, BASTION_V5_BAND_CURVE } from "./ba
 import { HOMERUN_REV_DEALT, HOMERUN_STD_SPEC_DEALT, HOMERUN_V5_BAND_CURVE } from "./homerun";
 import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from "./freekick";
 import { RACING_REV_DEALT, RACING_V3_BAND_CURVE, RACING_V5_STD_SPEC } from "./racing";
-import { FC_REV, FC_STD_SPEC, FC_V5_BAND_CURVE } from "./cards/freecell";
-import { TP_REV_OC, TP_OC_STD_SPEC, TP_V3_BAND_CURVE } from "./cards/tripeaks";
+import { dealPinned } from "../duel/dealEra";
+import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/freecell";
+import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_OVERCHARGE, BF_ZONE_STD_SPEC_OC, BF_V2_BAND_CURVE } from "./blockfall";
@@ -189,7 +190,7 @@ export const LIVE_BANDS = {
   // minesRev 3 (15 Nov 2026, the Logic overhaul's levels): the gentler Normal, 16 mines; today's minesRev 2 is Hard.
   minesweeper: { field: "minesRev", rev: MINES_REV_NORMAL, curve: MINES_V1_BAND_CURVE, std: MINES_STD_SPEC_V3, born: true },
   // mahjongRev 4 (Overcharge, stage 12 O4, 4 Dec 2026): mahjongRev 2's play and lines, one seeded 8 s window of double pairs.
-  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_OC, curve: MAHJONG_V1_BAND_CURVE, std: MAHJONG_OC_STD_SPEC, born: true },
+  mahjong: { field: "mahjongRev", rev: MAHJONG_REV_TURTLE, curve: MAHJONG_V1_BAND_CURVE, std: MAHJONG_TURTLE_SPEC, born: true },
   // The Sports group (30 Oct 2026), born on the arcade scoring standard (rev 1; no earlier band revision).
   // Home Run deals homerunRev 3 since 1 Nov 2026 (the swing choice and the pitcher's tell; core full at 460 ft a pitch).
   // homerunRev 5 / freekickRev 5 since 15 Nov 2026 (the innings; the layered kick): runs 100 (straight to 18) and goals 120.
@@ -201,11 +202,11 @@ export const LIVE_BANDS = {
   // Cards & Board (30 Oct 2026): born on the arcade scoring standard at revision 1.
   // freecellRev 4 (3 Nov 2026): the 40-card deal (Ace to 10), cards 60 + par 50 + speed 90.
   // freecellRev 5 (7 Nov 2026): cards 105 to all 40 home + par 50 + speed 45.
-  freecell: { field: "freecellRev", rev: FC_REV, curve: FC_V5_BAND_CURVE, std: FC_STD_SPEC, born: true },
+  freecell: { field: "freecellRev", rev: FC_REV, curve: FC_TABLE_CURVE, std: FC_STD_SPEC, born: true },
   // tripeaksRev 2 (3 Nov 2026): the stock par part, the parts re-fitted.
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
-  tripeaks: { field: "tripeaksRev", rev: TP_REV_OC, curve: TP_V3_BAND_CURVE, std: TP_OC_STD_SPEC, born: true },
+  tripeaks: { field: "tripeaksRev", rev: TP_REV_STOCK, curve: TP_TABLE_CURVE, std: TP_STOCK_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },
   // Five Hands (31 Oct 2026): born on the arcade scoring standard at revision 1.
@@ -266,5 +267,7 @@ export function liveBandHelp(game: LiveBandGame, units: string, words: BandHelpW
 export function liveStdHelp(game: LiveBandGame, lead = ""): string {
   const live: LiveBand = LIVE_BANDS[game];
   if (!live.std) throw new Error(`liveStdHelp: ${game} is not on the arcade scoring standard`);
+  if (game === "freecell" && dealPinned("freecellPreTable")) return stdHelp(FC_STD_SPEC_V6, lead);
+  if (game === "tripeaks" && (dealPinned("tripeaksPreTable") || dealPinned("tripeaksPreOvercharge"))) return stdHelp(TP_OC_STD_SPEC, lead);
   return stdHelp(live.std, lead);
 }

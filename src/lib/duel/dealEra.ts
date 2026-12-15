@@ -235,6 +235,10 @@ export const DEAL_PINS = {
    * fiveHandsRev 3's levels on any seed, …). Checks written for the levels before pin it.
    */
   d6PreLevels: { texts: false },
+  freecellPreTable: { texts: true },
+  tripeaksPreTable: { texts: true },
+  tripeaksPreStock: { texts: true },
+  mahjongPreTurtle: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;
