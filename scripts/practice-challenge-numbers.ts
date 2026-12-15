@@ -17,6 +17,7 @@ import { MAHJONG_LEVEL_RULES } from "../src/lib/arcade/mahjong";
 import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
 import { RACING_SECTORS } from "../src/lib/arcade/racing";
 import { readFileSync } from "node:fs";
+import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign"; // Changed with Joe's approval, 14 Dec 2026
 
 import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
@@ -79,6 +80,15 @@ export function numbersIn(text: string): number[] {
 
 /** The live help's SCORE text for a game. */
 const help = (type: string): string => String((PUZZLE_INSTRUCTIONS as any)[type]?.score ?? "");
+/** A game's help as it read before the Word redesign (wordRedesign.ts's texts, pinned for the read and restored). */
+function helpPreRedesign(type: string): string {
+  const before = pinPreWordRedesign(true);
+  try {
+    return help(type);
+  } finally {
+    pinPreWordRedesign(before);
+  }
+}
 /** A count the live help states as "all N <noun>" / "the N <noun>" / "N <noun>" (digits or words). */
 function helpCount(type: string, noun: string): number {
   const text = help(type);
@@ -272,7 +282,9 @@ function expectations(): Record<string, Expect> {
     "pool.run-out": { say: [[6, of("pool", "Pots in a row")]] },
     "pool.streak": { say: [[6, of("pool", "Pots in a row")]] },
     "bullseye.dead": { say: [[10, Number(/whose centre ring is the (\d+)/.exec(BULLSEYE_DEAD_DOC)?.[1])]] },
-    "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
+    // Changed with Joe's approval, 14 Dec 2026: the number from Forage's help before the Word redesign (wordHuntRev 6's help
+    // states the lit-board rule instead); the challenge still reads the stored longWords on every stamp.
+    "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(helpPreRedesign("wordhunt"))?.[1])]] },
     "pool.clean-break": { th: [[0, 0]] },
     "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls

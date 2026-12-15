@@ -119,7 +119,16 @@ for (const type of TYPES) {
     const scores: Record<PersonLevel, number[]> = { average: [], good: [], near: [], elite: [] };
     let averageShift = 0;
     for (const n of Array.from({ length: 80 }, (_, i) => i)) {
-      const p = withSeededRandom(1000 + (n >> 1), () => generatePuzzle(type, { bankSeed: 1000 + (n >> 1) }));
+      // Changed with Joe's approval, 14 Dec 2026: dealt before the Word redesign, as the rest of this check (the bar is
+      // the word-star stamps'; word-redesign-check proves the new ones).
+      const redesign = pinPreWordRedesign(true);
+      const p = (() => {
+        try {
+          return withSeededRandom(1000 + (n >> 1), () => generatePuzzle(type, { bankSeed: 1000 + (n >> 1) }));
+        } finally {
+          pinPreWordRedesign(redesign);
+        }
+      })();
       const old = { ...p, ...{ [WORD_STAR_STAMPS[type]!.key]: WORD_STAR_STAMPS[type]!.from } } as PuzzleData;
       for (const person of ["average", "near", "elite"] as PersonLevel[]) {
         const steps = playOpen(p, person, personRng(`word-star:${type}`, "normal", n >> 1, person, n & 1));
