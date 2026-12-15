@@ -16,7 +16,7 @@ import { CARD_FONT } from "./cards.renderer";
 import { CardLayer, CardMotion, drawRealCard, drawTableFelt } from "./realArt.renderer";
 import { arcPoint, drawSparks, FxTimeline } from "./cardsFx.renderer";
 import { roundRect } from "./cards.renderer";
-import { TP_CARDS, TP_INPUT_HINT, TP_INPUT_UNDO, TP_LV_EASY, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
+import { TP_CARDS, TP_INPUT_HINT, TP_INPUT_TAP, TP_INPUT_UNDO, TP_LV_EASY, TP_STOCK, TP_STOCK_PILE, tpFree, tpGlows, tpHintButtonOn, tpHintsLeft, tpPack, tpPlayable, tpUndosLeft, tripeaksGameAt, type TpState } from "./tripeaks";
 import { tpHintMove } from "./tripeaksSolver";
 import { drawCardButton, inButton, type CardButtonBox } from "./cardButtons.renderer";
 
@@ -81,6 +81,7 @@ export function tpOverDiscard(x: number, y: number): boolean {
 }
 
 export interface TpView {
+  start?: { x: number; y: number; hit: number; moved: boolean } | null;
   peakWidth?: number;
   pressed: number;
   drag: { index: number; x: number; y: number; ox: number; oy: number } | null;
@@ -100,6 +101,56 @@ export interface TpView {
 export function tpNewView(): TpView {
   return { pressed: -1, drag: null, motion: new CardMotion(), discard: { top: -1, under: -1 }, fx: new FxTimeline(), lastTry: -1 };
 }
+
+export function tpCancelPointer(view: TpView): void {
+  view.start = null;
+  view.pressed = -1;
+  view.drag = null;
+  view.button = 0;
+}
+
+/** Resolve a table gesture against the last painted layout. */
+export function tpCardPointer(state: TpState, view: TpView, kind: "down" | "move" | "up", x: number, y: number) {
+  if (kind === "down") {
+    const hit = tpHit(state, x, y, view.peakWidth);
+    // A covered back consumes the hit. Never select it or search through it.
+    if (hit !== TP_STOCK_PILE && (hit < 0 || !tpFree(state, hit))) {
+      tpCancelPointer(view);
+      return null;
+    }
+    view.start = { x, y, hit, moved: false };
+    view.pressed = hit;
+    return null;
+  }
+  const s = view.start;
+  if (!s) return null;
+  // A queued action (e.g. Undo) can cover the card between pointer events.
+  if (s.hit !== TP_STOCK_PILE && !tpFree(state, s.hit)) {
+    tpCancelPointer(view);
+    return null;
+  }
+  if (kind === "move") {
+    if (!s.moved && s.hit !== TP_STOCK_PILE && Math.hypot(x - s.x, y - s.y) > 10) {
+      s.moved = true;
+      const b = tpCardBox(s.hit, view.peakWidth);
+      view.drag = { index: s.hit, x, y, ox: s.x - b.x, oy: s.y - b.y };
+    }
+    if (view.drag) {
+      view.drag.x = x;
+      view.drag.y = y;
+    }
+    return null;
+  }
+  view.start = null;
+  view.pressed = -1;
+  view.drag = null;
+  // The card tried (stage 2: a refused one leans to the discard and back; display only).
+  view.lastTry = s.hit;
+  // A tap plays (or turns the stock); a drag plays only when dropped on the discard.
+  if (!s.moved || tpOverDiscard(x, y)) return { k: TP_INPUT_TAP, a: s.hit, b: 0, c: 0 };
+  return null;
+}
+
 
 
 const discardAt = () => ({ x: TP_DISCARD_X + TP_PILE_W / 2, y: TP_PILE_Y + TP_PILE_H / 2 });
@@ -215,7 +266,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
   if (d && d.under >= 0 && d.under !== state.top) cards.card(d.under, d.under, discardX, pileY, pileW, pileH);
   const fresh = state.lastTick > 0 ? Math.max(0, 1 - (state.tick - state.lastTick) / 16) : 0;
 
-  const drag = view?.drag ?? null;
+  const drag = view?.drag && tpFree(state, view.drag.index) ? view.drag : null;
   const hint = tpHintShown(state, view);
   if (hint && hint.move === TP_STOCK_PILE) drawHintRing(ctx, TP_STOCK_X - 4, TP_PILE_Y - 10, TP_PILE_W + 14, TP_PILE_H + 14, hint.glow);
   ctx.save();
@@ -236,7 +287,7 @@ function drawTripeaksWorld(ctx: CanvasRenderingContext2D, state: TpState, size: 
     const b = tpCardBox(i, width);
     const free = tpFree(state, i);
     const playable = state.ended === 0 && tpPlayable(state, i) && tpGlows(state);
-    const up = view?.pressed === i;
+    const up = free && view?.pressed === i;
     // A refused card leans towards the discard and springs back.
     let nx = 0;
     let ny = 0;

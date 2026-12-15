@@ -151,6 +151,8 @@ interface Props<S, C> {
    * nothing is added.
    */
   turnedFooter?: ((send: (payload: PointerPayload) => void) => ReactNode) | undefined;
+  /** Opt in to discarding an interrupted gesture instead of treating it as a release. */
+  cancelPointer?: () => void;
   pointer: (kind: "down" | "move" | "up", x: number, y: number) => PointerPayload | null;
   /**
    * A mouse moving over the canvas with no button held (computer layout; Bastion's aim follows the mouse). Never
@@ -521,11 +523,12 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const release = (event: React.PointerEvent<HTMLCanvasElement>) => {
     if (pointerId.current !== event.pointerId) return;
     pointerId.current = null;
-    const point = worldPoint(event.clientX, event.clientY, true);
+    const cancelled = event.type !== "pointerup" && props.cancelPointer;
+    const point = cancelled ? null : worldPoint(event.clientX, event.clientY, true);
     if (point && !blocked()) {
       const payload = props.pointer("up", point.x, point.y);
       if (payload) push(payload);
-    }
+    } else props.cancelPointer?.();
     if (event.currentTarget.hasPointerCapture(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
@@ -586,6 +589,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
         }}
         onPointerUp={release}
         onPointerCancel={release}
+        onLostPointerCapture={props.cancelPointer ? release : undefined}
       />
       {typeof props.overlay === "function" ? props.overlay(push) : props.overlay}
       {liveScoreHost ? null : <p ref={liveScore} data-arcade-live-score="" className="sr-only" aria-live="polite" />}

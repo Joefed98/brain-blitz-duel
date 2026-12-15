@@ -19,7 +19,7 @@ import { drawCardButton, drawResetConfirm, inButton, type CardButtonBox } from "
 import { CardLayer, CardMotion, drawTableFelt, drawRealCard } from "./realArt.renderer";
 import { drawStamp, FxTimeline, shakeX } from "./cardsFx.renderer";
 import {
-  FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
+  FC_CELLS, FC_COLS, FC_INPUT_HINT, FC_INPUT_MOVE, FC_INPUT_TAP, FC_INPUT_RESET, FC_INPUT_UNDO, FC_LV_EASY, FC_PILE_HOME, fcCapacityShort, fcRunStart, fcCardsOf, fcCellIndex, fcCellPile, fcHintsLeft, fcHomeCount, fcNoMovesText, fcNoteText, fcPack,
   fcHintButtonOn, fcLevelRulesFor, fcUndosLeft, freecellGameAt, type FcState } from "./freecell";
 import { fcHintMove } from "./freecellSolver";
 import { cardOf, rankOf, suitOf } from "./cards";
@@ -120,11 +120,11 @@ function columnBox(layout: FcLayout, pile: number, index: number, count: number)
 }
 
 /** The card under a point: its pile and index (cells index 0), or null. */
-export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(state)): { pile: number; index: number } | null {
+export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(state), lifted?: FcView["pressed"]): { pile: number; index: number } | null {
   const row = layout.row;
   for (let i = state.cells.length - 1; i >= 0; i--) {
     const cx = row.cellX(i);
-    if (x >= cx && x <= cx + row.w && y >= FC_CELL_Y && y <= FC_CELL_Y + row.h && state.cells[i] !== NO_CARD) return { pile: fcCellPile(i), index: 0 };
+    if (x >= cx && x <= cx + row.w && y >= FC_CELL_Y && y <= FC_CELL_Y + row.h && state.cells[i] !== NO_CARD && lifted?.pile !== fcCellPile(i)) return { pile: fcCellPile(i), index: 0 };
   }
   // Rightmost and lowest cards paint last. Test their visible portions first.
   for (let c = FC_COLS - 1; c >= 0; c--) {
@@ -132,7 +132,9 @@ export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(st
     const x0 = fcColX(c, layout.w);
     if (x < x0 || x >= x0 + layout.w) continue;
     if (!n && y >= layout.top && y < layout.top + layout.h) return null;
-    for (let i = n - 1; i >= 0; i--) {
+    // Keep the original pitch. Only the lifted suffix disappears from the painted pile.
+    const visible = lifted?.pile === c ? lifted.index : n;
+    for (let i = visible - 1; i >= 0; i--) {
       const b = columnBox(layout, c, i, n);
       if (y >= b.y && y < b.y + b.h) return { pile: c, index: i };
     }
@@ -141,17 +143,17 @@ export function fcHit(state: FcState, x: number, y: number, layout = fcLayout(st
 }
 
 /** Drop on a visible card or empty slot first, then the nearest column in bare felt. */
-export function fcDropPile(state: FcState, x: number, y: number, layout = fcLayout(state)): number {
+export function fcDropPile(state: FcState, x: number, y: number, layout = fcLayout(state), lifted?: FcView["pressed"]): number {
   const cells = state.cells.length;
   const row = layout.row;
   if (y >= FC_CELL_Y && y <= FC_CELL_Y + row.h) {
-    const occupied = fcHit(state, x, y, layout);
+    const occupied = fcHit(state, x, y, layout, lifted);
     if (occupied) return occupied.pile;
     for (let i = cells - 1; i >= 0; i--) if (x >= row.cellX(i) && x <= row.cellX(i) + row.w) return fcCellPile(i);
     for (let k = 0; k < 4; k++) if (x >= row.homeX(k) && x <= row.homeX(k) + row.w) return FC_PILE_HOME;
   }
   if (y < layout.top || y > FC_COL_BOTTOM || x < 0 || x > FC_WORLD_W) return -1;
-  const hit = fcHit(state, x, y, layout);
+  const hit = fcHit(state, x, y, layout, lifted);
   if (hit) return hit.pile;
   const w = layout.w;
   for (let c = FC_COLS - 1; c >= 0; c--) {
@@ -189,6 +191,7 @@ export function fcButtonHit(x: number, y: number, state?: Pick<FcState, "lv"> & 
 
 /** The phone's drag and press (display only): the pressed card glows, a dragged run follows the finger. */
 export interface FcView {
+  start?: { x: number; y: number; pile: number; index: number; moved: boolean } | null;
   layout?: FcLayout;
   pressed: { pile: number; index: number } | null;
   drag: { pile: number; index: number; x: number; y: number; ox: number; oy: number } | null;
@@ -208,6 +211,49 @@ export interface FcView {
 export function fcNewView(): FcView {
   return { pressed: null, drag: null, button: 0, confirm: false, confirmHeld: null, motion: new CardMotion(), fx: new FxTimeline(), lastTry: null };
 }
+
+export function fcCancelPointer(view: FcView): void {
+  view.start = null;
+  view.pressed = null;
+  view.drag = null;
+  view.button = 0;
+  view.confirmHeld = null;
+}
+
+/** Resolve a table gesture against the last painted layout. */
+export function fcCardPointer(state: FcState, view: FcView, kind: "down" | "move" | "up", x: number, y: number, onPick: () => void) {
+  if (kind === "down") {
+    const hit = fcHit(state, x, y, view.layout);
+    view.start = hit ? { x, y, pile: hit.pile, index: hit.index, moved: false } : null;
+    view.pressed = hit;
+    return null;
+  }
+  const s = view.start;
+  if (!s) return null;
+  if (kind === "move") {
+    if (!s.moved && Math.hypot(x - s.x, y - s.y) > 10) {
+      s.moved = true;
+      onPick();
+      const box = fcCardBox(state, s.pile, s.index, view.layout);
+      view.drag = { pile: s.pile, index: s.index, x, y, ox: s.x - box.x, oy: s.y - box.y };
+    }
+    if (view.drag) {
+      view.drag.x = x;
+      view.drag.y = y;
+    }
+    return null;
+  }
+  view.start = null;
+  view.pressed = null;
+  view.drag = null;
+  // The move sent (stage 2: a refused one wobbles back from here; display only).
+  view.lastTry = { pile: s.pile, index: s.index };
+  if (!s.moved) return { k: FC_INPUT_TAP, a: s.pile, b: s.index, c: 0 };
+  const dest = fcDropPile(state, x, y, view.layout, s);
+  if (dest < 0 || dest === s.pile) return null;
+  return { k: FC_INPUT_MOVE, a: s.pile, b: s.index, c: dest };
+}
+
 
 function drawButtons(ctx: CanvasRenderingContext2D, state: FcState, view?: FcView): void {
   for (const b of fcButtonsOf(state)) {

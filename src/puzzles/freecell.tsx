@@ -2,10 +2,10 @@ import { useMemo, useRef } from "react";
 import { CARDS_CLEAR_HOLD_MS } from "@/lib/arcade/cards/cardsFx.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { FC_CHECKPOINT_INTERVAL, FC_INPUT_MOVE, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, fcCardsFor, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
+import { FC_CHECKPOINT_INTERVAL, FC_INPUT_RESET, FC_INPUT_TAP, FC_REV, fcCardsFor, fcCheckpoint, type FcState } from "@/lib/arcade/cards/freecell";
 import { confirmHit } from "@/lib/arcade/cards/cardButtons.renderer";
 import {
-  drawFreecell, fcButtonHit, fcCardBox, fcDropPile, fcHit, fcNewView, FC_BG, FC_WORLD_H, FC_WORLD_W, freecellArtGame,
+  drawFreecell, fcButtonHit, fcCancelPointer, fcCardPointer, fcNewView, FC_BG, FC_WORLD_H, FC_WORLD_W, freecellArtGame,
 } from "@/lib/arcade/cards/freecell.renderer";
 import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { encodeFreecellRun, replayFreecellRun } from "@/lib/duel/cards";
@@ -28,14 +28,10 @@ function IntroExample() {
   return <CardStill width={FC_WORLD_W} height={FC_WORLD_H} draw={(ctx, size) => drawFreecell(ctx, freecellArtGame(undefined, FC_REV).init(0), size)} caption="Tap a card to send it to its best spot; drag for a particular one. Undo and Reset sit under the columns." />;
 }
 
-/** Drags shorter than this many world pixels are taps. */
-const TAP_SLOP = 10;
-
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FreecellPuzzleData | null = puzzle.type === "freecell" ? puzzle : null;
   const view = useMemo(() => fcNewView(), []);
   const latest = useRef<FcState | null>(null);
-  const start = useRef<{ x: number; y: number; pile: number; index: number; moved: boolean } | null>(null);
   const rev = data?.freecellRev ?? 1;
   const level = data ? levelOfPuzzle(data) : null;
   const game = useMemo(() => {
@@ -65,7 +61,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const button = fcButtonHit(x, y, state);
       if (kind === "down" && button) {
         view.button = button;
-        start.current = null;
+        view.start = null;
         return null;
       }
       if (view.button) {
@@ -81,36 +77,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return { k: held, a: 0, b: 0, c: 0 };
       }
     }
-    if (kind === "down") {
-      const hit = fcHit(state, x, y, view.layout);
-      start.current = hit ? { x, y, pile: hit.pile, index: hit.index, moved: false } : null;
-      view.pressed = hit;
-      return null;
-    }
-    const s = start.current;
-    if (!s) return null;
-    if (kind === "move") {
-      if (!s.moved && Math.hypot(x - s.x, y - s.y) > TAP_SLOP) {
-        s.moved = true;
-        freecellPick();
-        const box = fcCardBox(state, s.pile, s.index, view.layout);
-        view.drag = { pile: s.pile, index: s.index, x, y, ox: s.x - box.x, oy: s.y - box.y };
-      }
-      if (view.drag) {
-        view.drag.x = x;
-        view.drag.y = y;
-      }
-      return null;
-    }
-    start.current = null;
-    view.pressed = null;
-    view.drag = null;
-    // The move sent (stage 2: a refused one wobbles back from here; display only).
-    view.lastTry = { pile: s.pile, index: s.index };
-    if (!s.moved) return { k: FC_INPUT_TAP, a: s.pile, b: s.index, c: 0 };
-    const dest = fcDropPile(state, x, y, view.layout);
-    if (dest < 0 || dest === s.pile) return null;
-    return { k: FC_INPUT_MOVE, a: s.pile, b: s.index, c: dest };
+    return fcCardPointer(state, view, kind, x, y, freecellPick);
   };
 
   return (
@@ -134,6 +101,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       discrete
       inputKind={FC_INPUT_TAP}
       pointer={pointer}
+      cancelPointer={() => fcCancelPointer(view)}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
