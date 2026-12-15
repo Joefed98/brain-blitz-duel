@@ -1440,6 +1440,10 @@ const GAMES: Game[] = [
   { key: "rally/overcharge", game: rallyGameFor(15), checkpoint: rallyCheckpoint, mode: "events", rate: 120, encode: encodeRallyRun, replay: (seed: number, raw: string) => replayRallyRun(seed, raw, 15) },
   { key: "beat/overcharge", game: beatGameFor(14), checkpoint: beatCheckpoint, mode: "events", rate: 200, encode: encodeBeatRun, replay: (seed: number, raw: string) => replayBeatRun(seed, raw, 14), seedFor: (n: number) => BEAT_DEAL_V13.normal[n % BEAT_DEAL_V13.normal.length]! },
   { key: "cross/overcharge", game: crossGameFor(15), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 15) },
+  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `swing/action-${lv}`, game: swingGameFor(20, lv), checkpoint: swingCheckpoint, mode: "events" as const, rate: 30, encode: encodeSwingRun, replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 20, undefined, lv), seedFor: (n: number) => SWING_LADDER_DEAL[lv][n % SWING_LADDER_DEAL[lv].length]! })),
+  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `ricochet/action-${lv}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonGameFor(7, lv), checkpoint: moonCheckpoint, mode: "events" as const, rate: 30, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 7, lv) })),
+  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `skyline/action-${lv}`, game: skylineGameFor(14, lv), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 14, lv) })),
+  ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `flip/action-${level}`, game: flipGameFor(15, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 15, level) })),
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

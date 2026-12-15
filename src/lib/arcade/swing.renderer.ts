@@ -1,3 +1,5 @@
+import { brushes } from "./actionBrushes.renderer.js";
+import { actionPill, finishAction } from "./action.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { drawArtSprite } from "./sprites.renderer";
@@ -113,6 +115,10 @@ function lerpAt(arr: readonly number[], x: number): number {
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawSwingArt(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
+  if(state.dark===2 && state.ended){
+    const counts=swingAssaultCounts(state);
+    return finishAction(ctx,state,size.width,size.height,"grap",counts.sections===counts.sectionTotal);
+  }
   arcadeFx(ctx, swingFxFor(state), state, () => drawSwingArtWorld(ctx, state, size), size);
 }
 
@@ -1077,8 +1083,8 @@ const bigArtGameV18 = { ...swingGameFor(SWING_REV_BIG), draw: drawSwingArt };
 const levelArtGames = new Map<string, typeof swingArtGame>();
 export function swingArtGameFor(rev?: number, level?: unknown): typeof swingArtGame {
   // (swingRev 19, the ladder: the stored level's course and rules, Normal when absent, drawn by swingRev 18's art.)
-  if (rev === SWING_REV_LADDER) {
-    const key = `ladder:${swingLadderLevel(level)}`;
+  if (rev === 20 || rev === SWING_REV_LADDER) {
+    const key = `${rev}:ladder:${swingLadderLevel(level)}`;
     let g = levelArtGames.get(key);
     if (!g) levelArtGames.set(key, (g = { ...swingGameFor(rev, level), draw: drawSwingArt }));
     return g;
@@ -1700,8 +1706,32 @@ export function swingJungleSceneKey(scene: SwingJungleScene): number {
  * geometry, the hero larger (filling the 10 px body radius) and brighter on a visible vine, the Action HUD's chips.
  * Same course, rules and timings as the cave it replaced; nothing here writes the state.
  */
+// The simulation camera remains part of the old checkpoint. Frame each
+// new catch or platform independently, with a safety margin on long arcs.
+const heldViews=new WeakMap<CanvasRenderingContext2D,{tick:number;grab:number;section:number;x:number}>();
+function heldView(ctx:CanvasRenderingContext2D,s:SwingState,w:number){
+ const prev=heldViews.get(ctx);
+ let x=prev && prev.tick<=s.tick && prev.grab===s.grabTick && prev.section===s.sec ? prev.x : s.x/FP-w*.26;
+ x=Math.min(s.x/FP-34,Math.max(x,s.x/FP-w+42));
+ heldViews.set(ctx,{tick:s.tick,grab:s.grabTick,section:s.sec??0,x});
+ return x;
+}
+const jungleLayers = new WeakMap<CanvasRenderingContext2D, { canvas: HTMLCanvasElement; x: number }>();
+function jungleLayer(ctx: CanvasRenderingContext2D, W:number,H:number,cam:number,t:number){
+  let layer = jungleLayers.get(ctx);
+  if (!layer || layer.canvas.width !== W + 160 || cam < layer.x || cam > layer.x + 160) {
+    const canvas = document.createElement("canvas");
+    canvas.width = W + 160;
+    canvas.height = H;
+    layer = {canvas, x: Math.floor(cam) - 12};
+    brushes.grap.back(canvas.getContext("2d")!,canvas.width,H,layer.x,t);
+    jungleLayers.set(ctx,layer);
+  }
+  ctx.drawImage(layer.canvas,layer.x - cam,0);
+  brushes.grap.motes(ctx,W,H,t);
+}
 function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
-  const W = swingWorldW(state);
+  const W = state.dark===2 ? Math.round(swingWorldH(state)*size.width/size.height) : swingWorldW(state);
   const H = swingWorldH(state);
   const still = reducedMotion();
   const lite = arcadeReducedEffects();
@@ -1714,14 +1744,15 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  const cam = state.camX / FP;
+  const cam = state.dark===2 ? heldView(ctx,state,W) : state.camX / FP;
   const sx = (x: number) => x / FP - cam;
-  const first = Math.max(0, Math.min(state.ceil.length - 2, Math.trunc(state.camX / COL) - 1));
+  const first = Math.max(0, Math.min(state.ceil.length - 2, Math.trunc(cam*FP / COL) - 1));
   const last = Math.min(state.ceil.length - 1, first + Math.ceil(W / 40) + 2);
 
   // The setting deepens through the course (the Action overhaul, 15 Nov 2026): from the camera, the same for everyone.
   const depth = swingJungleDepthStep(state, W) / SWING_DEPTH_STEPS;
-  drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
+  if(state.dark===2 && !lite) { jungleLayer(ctx,W,H,cam,t); }
+  else drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
   drawJungleCanopy(ctx, state, first, last, sx, W, t, lite, depth);
   drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
   // Stage 2: the pterodactyl's shadow sweeping across as the chase starts (behind everything that collides).
@@ -1764,9 +1795,13 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     }
   });
   // The deep canopy shade beyond the next platform of a platform run; its vines are not drawn (swingHookLit).
-  if (state.dark) drawDark(ctx, state, sx, W, H, still, JUNGLE.shade);
+  if (state.dark===1) drawDark(ctx, state, sx, W, H, still, JUNGLE.shade);
   // Swinging vines' paths under their loops, then every grab point where the sim has it this tick.
-  if (state.slide) drawJungleVinePaths(ctx, state, sx, W);
+  if (state.slide && state.dark!==2) drawJungleVinePaths(ctx, state, sx, W);
+  if(state.dark===2) for(const sl of state.sliders??[]){
+    const a=swingAnchorAt(state,sl.i,state.tick);
+    if(sx(a.x)>-100&&sx(a.x)<W+100) brushes.grap3.track(ctx,sx(sl.x-sl.amp),sx(sl.x+sl.amp),a.y/FP,sx(a.x));
+  }
   drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
 
   const anchor = state.anchors[state.rope];
@@ -1848,15 +1883,20 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const blink = (state.respawn ?? 0) > 0 && !still && Math.floor(state.tick / 4) % 2 === 1;
   if (blink) ctx.globalAlpha = 0.35;
   ctx.save();
-  ctx.translate(fx, fy);
-  if (heroK !== 1) ctx.scale(heroK, heroK);
-  drawHero(ctx, hero);
+  const radius=state.big?14:10;
+  ctx.beginPath();ctx.rect(fx-radius-2,fy-radius-2,radius*2+4,radius*2+4);ctx.clip();
+  if(state.dark===2) brushes.captain(ctx,fx,fy+16,32,brushes.pose(anchor?"hang":"jump",t*8),{t,wind:.35});
+  else {
+    ctx.translate(fx, fy);
+    if (heroK !== 1) ctx.scale(heroK, heroK);
+    drawHero(ctx, hero);
+  }
   ctx.restore();
   ctx.globalAlpha = 1;
 
   ctx.restore();
   // The platform-run dim (deep shade over the whole view), then the edge warning and the HUD over it.
-  if (state.dark) {
+  if (state.dark===1) {
     ctx.save();
     ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
     ctx.scale(scale, scale);
@@ -1905,6 +1945,12 @@ function drawSwingActionHud(ctx: CanvasRenderingContext2D, state: SwingState, W:
   const c = swingAssaultCounts(state);
   const shown = Math.min(c.sectionTotal, c.sections + (c.sections < c.sectionTotal ? 1 : 0));
   const streak = swingStreakNow(state);
+  if(state.dark===2){
+    actionPill(ctx,10,10,"STRETCH",shown+"/"+c.sectionTotal);
+    actionPill(ctx,10,50,"GATES",c.gates+"/"+c.gateTotal);
+    actionPill(ctx,W-10,10,"STREAK","×"+streak,true,true);
+    return;
+  }
   const clock = swingAssaultClock(state);
   const row2: ActionChip[] = [];
   if (clock && clock.par > 0) {

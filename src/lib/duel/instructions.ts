@@ -1045,13 +1045,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "3 lives:", detail: "a miss costs one; the run goes on." },
         { action: "Lives:", detail: "you have 3 at every level. A block that misses the tower falls away and costs a life; the same block comes again and your streak starts over. Losing the last life ends the run. A tap just after a lost life is ignored, so a double tap can’t cost two.", helpOnly: true },
         { action: "A wide block helps:", detail: "after five drops in a row that aren’t perfect, the next block is a wide one. Centre it and the tower widens again.", helpOnly: true },
-        { action: "Dusk to night:", detail: "the city lights come on as your tower climbs.", helpOnly: true },
-        { action: "Next-block preview:", detail: "five gold blocks come in every run, at the same places for everyone; land one perfectly to score it. Narrow is harder and wide easier; both count as a floor like any other.", helpOnly: true },
-        { action: "Every 10 floors", detail: "the camera pulls back to show the city.", helpOnly: true },
+        { action: "Next-block preview:", detail: "five gold blocks come in every run, at the same places for everyone; land one to score it. A perfect gold counts double. Narrow is harder and wide easier; both count as a floor like any other.", helpOnly: true },
         // skylineRev 13 (Overcharge, 29 Nov 2026).
         { action: "Overcharge:", detail: "once a run, for 8 seconds, every floor you place counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
         // skylineRev 12's ladder (D5, 23 Nov 2026): no wind on Easy, from block 8 on Hard and from the first block on Expert.
-        { action: `From block ${SKYLINE_WIND_FROM}`, detail: `a waving flag warns of wind (none on Easy, from block ${SKYLINE_V12_LEVEL_RULES.hard.windFrom} on Hard, from the first block on Expert).`, helpOnly: true },
+        { action: `From block ${SKYLINE_WIND_FROM}`, detail: `an arrow shows the wind (none on Easy, from block ${SKYLINE_V12_LEVEL_RULES.hard.windFrom} on Hard, from the first block on Expert).`, helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/skyline.md "Levels (D5, 23 Nov 2026)"): skylineRev 12's block-width ladder.
         {
           action: "Levels:",
@@ -1738,7 +1736,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "At the top:", detail: "your height and flow, then lantern rides out of 6 and scrolls out of 3." },
         { action: "Mid-ledges", detail: "hang in the shaft: cling to either side and hop back for quick climbs.", helpOnly: true },
         { action: "Flow:", detail: "leap again before you slide and dodge every hit; each 7 clean leaps in a row scores.", helpOnly: true },
-        { action: "Clinging slides you down;", detail: "moss slides fast, ice gives no grip: leap off at once.", helpOnly: true },
+        { action: "Clinging slides you down;", detail: "hold to climb vines. Release, then tap to leap. Jump off ice at once.", helpOnly: true },
         { action: "Katanas and shurikens", detail: "knock you down 3 m and stun you for a second. No game over; your hits are shown on the result.", helpOnly: true },
         { action: "Scrolls", detail: "are rare: three, at the top of double-jump lines.", helpOnly: true },
         { action: "Everyone in a room", detail: "climbs the same tower.", helpOnly: true },
@@ -1893,37 +1891,20 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: "The longer you last, the more you score – the full minute is {max}.",
     },
     flip: {
-      goal: "Run the cave – flip to the other side to dodge, and land clean flips in a row.",
+      goal: "Run through the cave and keep your flow streak.",
       how: [
-        { action: "Tap to flip sides;", detail: "dodge the spikes (some slide). Flip again right after landing for a double flip." },
-        { action: "Land on a roof’s faint sweet spot", detail: "for a PERFECT landing. Clean jumps in a row build your flow streak." },
-        { action: "Crash and you blink back and run on,", detail: `but it costs clean time (${FLIP_V13_CRASH_COST / 2} s on Normal) and your streak.` },
-        { action: "Spikes or lava on one side?", detail: "Run on the other. Cracked tiles break less than half a second after you touch them: flip off fast.", helpOnly: true },
-        { action: "Moving spikes", detail: "slide to and fro along the groove under them; time your flip to their slide.", helpOnly: true },
-        { action: "The cave changes height:", detail: "in a tall stretch a flip takes longer to cross, in a tight one it is quicker. From 10 seconds the cave bends too, and hazards ride the bends with you.", helpOnly: true },
-        { action: "Speed zones", detail: "rush you on for a few seconds: the cave flies past faster.", helpOnly: true },
-        { action: "Double flips:", detail: "flip again within about an eighth of a second of landing with a hazard close by. Each one counts, chained or not.", helpOnly: true },
-        { action: "Sweet spots:", detail: `${FLIP_V8_SWEETS} roofs carry a short, faint pale strip. Time a flip so you touch down with your feet inside it for a sweet landing: PERFECT glows where you land. Each counts once.`, helpOnly: true },
-        { action: "Flow streak:", detail: "a clean jump is a flip that lands with no crash on the way. Clean jumps in a row make your streak; a crash starts it again from 0, and your longest streak counts.", helpOnly: true },
-        { action: "Star trails:", detail: `the ${FLIP_V8_TRAILS} faint arcs of small stars are only a guide, a good line through the air: nothing to collect.`, helpOnly: true },
-        { action: "No checkpoints needed: crashes never end the run.", detail: `You blink back with a second of shield and run on to the end of the minute, but ${FLIP_V13_CRASH_COST / 2} s comes off your clean time each time on Normal.`, helpOnly: true },
-        // Levels (D5, 23 Nov 2026; docs/arcade-standard/flip.md "Levels (D5, 23 Nov 2026)"): flipRev 14's running-speed ladder.
-        {
-          action: "Levels:",
-          detail: `Easy runs slower, with no moving spikes, wider sweet spots and ${FLIP_V14_LEVEL_RULES.easy.crashCost / 2} s a crash; Hard starts faster, with moving spikes from ${(FLIP_V14_LEVEL_RULES.hard.moversFrom ?? 0) / 60} s and ${FLIP_V14_LEVEL_RULES.hard.crashCost / 2} s a crash; Expert is fastest, with moving spikes from ${(FLIP_V14_LEVEL_RULES.expert.moversFrom ?? 0) / 60} s, ${FLIP_V14_LEVEL_RULES.expert.sweetSeconds.length} sweet spots and ${FLIP_V14_LEVEL_RULES.expert.crashCost / 2} s a crash.`,
-          helpOnly: true,
-        },
+        { action: "Tap to flip across.", detail: "Swipe left or right to run on that wall." },
+        { action: "Find the clear wall", detail: "before each row of spikes or lava. Land just before the row for a perfect." },
+        { action: "Move again straight after landing", detail: "for a double flip." },
+        { action: "Flow:", detail: "each clear row builds your streak. A crash breaks it and costs clean time. Keep running until the minute ends.", helpOnly: true },
+        { action: "Levels:", detail: "Rows come closer together as you move up. Each crash costs 5 seconds on Easy, 10 on Normal, 20 on Hard and 25 on Expert.", helpOnly: true },
       ],
-      // flipRev 11 (3 Nov 2026, the arcade scoring standard): clean time on a straight line, then the features' fixed shares.
-      // The core tops out at 100, so the help reads "up to 100" and ends on the round's 200 (as Meteor's).
-      // flipRev 13 (15 Nov 2026, the Action overhaul): grace; every crash costs 10 s, clean time full at 55 s, perfect
-      // landings full at 5 of the 8 sweet spots.
       score: listFromSpec(FLIP_V13, {
         // Levels (15 Nov 2026): these are Normal's figures; the "Levels:" line above says what Easy, Hard and Expert change.
         core: `every half second you run counts, less ${FLIP_V13_CRASH_COST / 2} s for each crash; ${FLIP_V13_CORE_FULL / 2} s clean for all of it`,
-        sweets: `${60 / FLIP_V13_SWEETS_FULL} for each landing on one of the ${FLIP_V8_SWEETS} sweet spots (${FLIP_V13_SWEETS_FULL} for all of it)`,
+        sweets: `${60 / FLIP_V13_SWEETS_FULL} for each perfect landing (${FLIP_V13_SWEETS_FULL} for all of it)`,
         doubles: "2.5 for each double flip",
-        flow: `your longest run of clean jumps (${FLIP_V11_STREAK_FULL} in a row for all of it)`,
+        flow: `your longest run of clear rows (${FLIP_V11_STREAK_FULL} in a row for all of it)`,
       }),
     },
     junction: {
@@ -2067,17 +2048,16 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Swinging vines", detail: `sway back and forth along a short path, so time the grab as well as aim it. A swinging vine stops where you grab it. There are none in the first quarter of the course and more further on (${SWING_V17_SLIDER_TOTAL} in all).`, helpOnly: true },
         { action: "The clean-swing streak:", detail: `every new vine you grab within ${SWING_V17_STALL / 60} seconds of your last grab or landing adds one. A miss, or hanging about longer, starts it again. Every ${SWING_V17_STREAK_BLOCK} in a row pays ${SWING_V17_STREAK_EACH}, up to ${SWING_V17_STREAK_MAX}.`, helpOnly: true },
         { action: `${SWING_V16_RUNS.length} short platform runs`, detail: `are a start platform, one or two vines and a landing platform at a time, ${SWING_V16_SQUEEZES} of them with a squeeze (roof and floor close to a gap).`, helpOnly: true },
-        { action: "Platform runs are in deep shade:", detail: "as one comes up, everything past its next platform is lost in the canopy’s shade, vines and all. Land on a platform to light the next part, up to the next platform (or the first vine after the run). Vines in the shade can’t be grabbed, swinging ones included.", helpOnly: true },
         { action: "Miss (into the river, or a squeeze’s trunk or rock)", detail: "and you are back hanging from the last vine you held (on a platform run, back on its start platform). The clock keeps running; gates lit since then are put back.", helpOnly: true },
         { action: "The course is 51 stretches:", detail: "the counter at the top left shows the one you’re on (“Stretch 23 / 51”), and the result says how many you cleared.", helpOnly: true },
-        { action: "Par times:", detail: "each stretch has one, shown under the stretch count. Finish it under par for points: the further under, the more.", helpOnly: true },
+        { action: "Par times:", detail: "each stretch has one. Finish it under par for points: the further under, the more.", helpOnly: true },
         { action: "The jungle gets deeper and darker", detail: "the further you swing. The vines, platforms and gates stay just as easy to see.", helpOnly: true },
         { action: "Speed gates", detail: `(${SWING_V17_GATES}) sit on the line between two vines, all in the first two thirds of the course: a well-timed, fast release flies through and lights them.`, helpOnly: true },
         { action: "Over the last quarter a pterodactyl swoops in behind you.", detail: "If it catches you, it is a miss. A marker at the left edge shows how far back it is.", helpOnly: true },
         { action: `The run lasts ${SWING_V16_RUN_TICKS / 60} seconds.`, detail: "Only the fastest reach the end of the course.", helpOnly: true },
         { action: "Everyone", detail: "gets the same course, vines, swinging vines, gates and par times.", helpOnly: true },
         // Levels (D5, 23 Nov 2026; docs/arcade-standard/swing.md "Levels (D5, 23 Nov 2026)"): what each level changes.
-        { action: "Levels:", detail: "Easy has no pterodactyl and a gentler course; on Hard and Expert the pterodactyl chases you from the first vine, faster on Expert, and every stretch’s time counts, so the whole course has to be quick. Expert also has a shorter reach and seven dark platform runs.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has no pterodactyl and a gentler course; on Hard and Expert the pterodactyl chases you from the first vine, faster on Expert, and every stretch’s time counts, so the whole course has to be quick. Expert also has a shorter reach and seven platform runs.", helpOnly: true },
       ],
       score: scoreList([
         { label: "Course", how: `every stretch cleared counts by its length, all of it at ${Math.round(SWING_V17_FULL / 10)} % of the way`, max: SWING_V17_CORE },
@@ -2482,7 +2462,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   lightup: { how: "A bulb lights its row and column." },
   wavefront: { how: "Drag to move; firing is automatic." },
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
-  flip: { goal: "Flip between floor and ceiling to dodge spikes.", how: "Tap to flip sides." },
+  flip: { goal: "Run through the cave.", how: "Tap to flip across. Swipe to either side." },
   swing: { how: "Hold to grab, let go to fly." },
   balltrack: { goal: "Steer each marble into its colour’s cup.", how: "Tap a gold tube to turn it." },
   wordsearch: { goal: "Find the hidden words in the category." },

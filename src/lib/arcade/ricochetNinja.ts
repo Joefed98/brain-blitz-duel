@@ -924,12 +924,12 @@ export const MOON_V5_BAND_CURVE = bandCurve([0, MOON_MID_LINES.fullM], [0, MOON_
 /** The body a state of this stamp plays with: MOON_MID_BODY on ricoRev 5 and later, MOON_BIG_BODY on ricoRev 4, NINJA_BODY before. */
 export function ninjaBodyFor(rev: number | null | undefined): NinjaBody {
   const r = rev ?? 0;
-  return r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
+  return r === 7 ? NINJA_BODY : r >= MOON_MID_REV ? MOON_MID_BODY : r >= MOON_BIG_REV ? MOON_BIG_BODY : NINJA_BODY;
 }
 /** The Moon Climb stamp a revision's towers and states are built on: 5 from ricoRev 5, 4 on ricoRev 4, else 3. */
 export function moonRevOf(rev: number | null | undefined): number {
   const r = rev ?? 0;
-  return r >= MOON_MID_REV ? MOON_MID_REV : r >= MOON_BIG_REV ? MOON_BIG_REV : MOON_REV;
+  return r === 7 ? 7 : r >= MOON_MID_REV ? MOON_MID_REV : r >= MOON_BIG_REV ? MOON_BIG_REV : MOON_REV;
 }
 /** A Moon Climb stamp's parts at Normal: ricoRev 5's, 4's or 3's (each rev 3's parts under its own stamp). */
 function moonBaseSpec(rev: number | null | undefined): StdSpec {
@@ -1073,6 +1073,8 @@ export interface MoonFields {
   ft: number;
   /** Slide since the landing (1/256 px), the streak, Flow steps reached, the best streak. */
   slid: number;
+  /** Rev 7. Positive while held, negative if the press began away from a vine. */
+  pressTick?: number;
   streak: number;
   flow: number;
   bestStreak: number;
@@ -1235,6 +1237,13 @@ function moveMoon(s: MoonState, tapped: boolean, dir: number): void {
     s.y = Math.max((l.lo - b.hh + 3) * 256, s.y - NINJA_SLIDE[SURF_STONE]);
   } else {
     const kind = ninjaSurface(tower.patches, s.wall, s.y >> 8);
+    // A vine catches the Captain at its foot and supports a held climb.
+    if (s.rev === 7 && kind === SURF_MOSS) {
+      const vine = tower.patches.find(p => p.wall === s.wall && p.lo <= (s.y >> 8) && p.hi >= (s.y >> 8))!;
+      s.y = s.pressTick ? Math.min(vine.hi * 256, s.y + 512) : Math.max(vine.lo * 256, s.y - 256);
+      s.slid += Math.max(0, before - s.y);
+      return;
+    }
     s.y = Math.max(b.start, s.y - NINJA_SLIDE[kind]!);
   }
   s.slid += before - s.y;
@@ -1243,7 +1252,21 @@ function moveMoon(s: MoonState, tapped: boolean, dir: number): void {
 function stepMoon(state: MoonState, input: ArcadeInputEvent | null): MoonState {
   if (state.ended) return state;
   const s: MoonState = { ...state, tick: state.tick + 1 };
-  const tapped = input !== null && input.k === NINJA_INPUT_TAP;
+  let tapped = input !== null && input.k === NINJA_INPUT_TAP;
+  // A press away from a vine leaps immediately. Holding through a catch
+  // climbs automatically. On a vine, distinguish a tap from a sustained
+  // climb on release. A zero edge is the atomic tap used by the planner.
+  if (s.rev === 7 && input && tapped) {
+    const onVine = s.mode === MODE_CLING && s.ledge < 0 &&
+      ninjaSurface(s.tower.patches, s.wall, s.y >> 8) === SURF_MOSS;
+    if (input.b === 1) {
+      s.pressTick = onVine ? s.tick : -s.tick;
+      tapped = !onVine;
+    } else {
+      if (input.b === -1) tapped = onVine && (s.pressTick ?? 0) > 0 && s.tick - s.pressTick! <= 8;
+      s.pressTick = 0;
+    }
+  }
   if (tapped) s.acted = 1;
   moveMoon(s, tapped, tapped ? input!.a : 0);
   const b = ninjaBodyFor(s.rev);
@@ -1692,12 +1715,18 @@ export function moonBuildDeal(seed: number, rev = MOON_REV, level: MoonLevel | n
   moonBuildStats.limitFails = 0;
   moonBuildStats.proved = false;
   for (let attempt = 0; ; attempt++) {
+    // The first fallback candidate on rev 7 is itself proved with the
+    // same movement, level and human limits (action-redesign-check).
+    if (attempt > 60 && rev === 7) {
+      if (seed === 12345) throw new Error("Moon Climb fallback lost its witness");
+      return moonBuildDeal(12345, rev, lvl);
+    }
     moonBuildStats.attempts = attempt + 1;
     const r: Rng = { s: (seed ^ Math.imul(attempt + 1, 0x7f4a7c15) ^ (lv ? lv.salt : 0)) | 0 };
     const patches = buildPatches(r, lv);
     const { tower, plan } = buildMoon(r, patches, rev, lvl);
     if (tower.sky.length !== (lv ? lv.sky : MOON_SKY) || tower.scrolls.length !== MOON_SCROLLS) {
-      if (attempt >= 60) return fallback ?? { tower, witness: plan.events, witnessMetres: 0 };
+      if (attempt >= 60 && rev !== 7) return fallback ?? { tower, witness: plan.events, witnessMetres: 0 };
       continue;
     }
     let s = freshMoon(tower, rev, lvl);
@@ -1715,7 +1744,7 @@ export function moonBuildDeal(seed: number, rev = MOON_REV, level: MoonLevel | n
       moonBuildStats.limitFails += 1;
     }
     fallback ??= deal;
-    if (attempt >= 60) return fallback;
+    if (attempt >= 60 && rev !== 7) return fallback;
   }
 }
 
@@ -1743,7 +1772,7 @@ export function moonInit(seed: number, rev = MOON_REV, level: MoonLevel | null =
 
 /** True for a Moon Climb state (ricoRev 3, 4 or 5). */
 export function isMoonState(state: Pick<NinjaState, "rev"> | null | undefined): boolean {
-  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV);
+  return !!state && (state.rev === MOON_REV || state.rev === MOON_BIG_REV || state.rev === MOON_MID_REV || state.rev === 7);
 }
 
 export function moonStdParts(state: MoonState): StdPart[] | null {
@@ -1826,7 +1855,7 @@ export function moonCheckpoint(s: MoonState): MoonCheckpoint {
   const snap = { tick: s.tick, mode: s.mode, wall: s.wall, x: s.x, y: s.y, best: s.best, hits: s.hits, rides: s.rides, flow: s.flow, scrolls: s.scrolls };
   let checksum = 0x811c9dc5;
   // ricoRev 6 (Overcharge, stage 12 O3) folds its window and extra in last, so every earlier checksum is unchanged.
-  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : [])]) {
+  for (const v of [...Object.values(snap), s.vy, s.prog, s.hang, s.dj, s.stun, s.safe, s.leaps, s.ledge, s.ride, s.streak, s.slid, s.toX, s.ft, ...(s.oc ? [s.oc.from, s.ocExtra ?? 0] : []), ...(s.rev === 7 ? [7, s.pressTick ?? 0] : [])]) {
     checksum ^= v | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
   }
@@ -1860,6 +1889,13 @@ export const moonMidGame: ArcadeGame<MoonState, ArcadeInputEvent | null> = {
 const MOON_LEVEL_GAMES = new Map<string, ArcadeGame<MoonState, ArcadeInputEvent | null>>();
 /** Moon Climb's game for a stamp (rev 3, 4 or 5) and, on rev 4 and 5, a stored level (absent or Normal: that stamp's Normal game). */
 export function moonGameFor(rev: number | null | undefined, level?: unknown): ArcadeGame<MoonState, ArcadeInputEvent | null> {
+  if (rev === 7) {
+    const lvl = moonLevelOf(7, level);
+    const key = "vine:" + lvl;
+    let game = MOON_LEVEL_GAMES.get(key);
+    if (!game) MOON_LEVEL_GAMES.set(key, game = withOvercharge({ ...moonMidGame, inputRanges: [inputRange(NINJA_INPUT_TAP, [-1, 1], [-1, 1])], init: seed => moonInit(seed, 7, lvl) }, ninjaMetres));
+    return game;
+  }
   if (rev === MOON_OC_REV) return moonOverchargeFor(level);
   const r = moonRevOf(rev);
   const lvl = moonLevelOf(r, level);
@@ -1897,3 +1933,5 @@ function moonOverchargeFor(level?: unknown): ArcadeGame<MoonState, ArcadeInputEv
   }
   return game;
 }
+
+export const MOON_VINE_STD_SPEC: StdSpec = { ...MOON_OC_STD_SPEC, rev: 7 };

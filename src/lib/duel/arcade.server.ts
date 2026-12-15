@@ -279,7 +279,7 @@ export function generateSkyline(level?: Level): SkylinePuzzleData {
   // skylineRev 13 (Overcharge, 29 Nov 2026; docs/arcade-standard/skyline.md "skylineRev 13"): skylineRev 12's play and
   // proved deals exactly, plus one seeded 8 s window of double floors (skylinePreOvercharge: skylineRev 12 as before).
   const seed = skylineDealSeedV12(at, arcadeSeed());
-  return { type: "skyline", seed, skylineRev: dealPinned("skylinePreOvercharge") ? SKYLINE_REV_FLOORS : SKYLINE_REV_OVERCHARGE };
+  return { type: "skyline", seed, skylineRev: dealPinned("skylinePreOvercharge") ? SKYLINE_REV_FLOORS : dealPinned("skylinePreGold") ? SKYLINE_REV_OVERCHARGE : 14 };
 }
 
 export function generateBinToss(): BinTossPuzzleData {
@@ -358,7 +358,7 @@ export function generateDual(): DualPuzzleData {
 export function generateRicochet(): RicoPuzzleData {
   // ricoRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): ricoRev 5's play at every level on the same towers, with one seeded 8 s
   // window of double metres (ricoPreOvercharge: ricoRev 5 as rooms dealt it before).
-  return { type: "ricochet", seed: arcadeSeed(), ricoRev: dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : MOON_OC_REV };
+  return { type: "ricochet", seed: arcadeSeed(), ricoRev: dealPinned("ricoPreBig") ? MOON_REV : dealPinned("ricoPreMid") ? MOON_BIG_REV : dealPinned("ricoPreOvercharge") ? MOON_MID_REV : dealPinned("ricoPreVines") ? MOON_OC_REV : 7 };
 }
 
 /** Checks written for ricoRev 3: deal Moon Climb as rooms did before the bigger ninja (15 Nov 2026; returns the previous setting). */
@@ -638,6 +638,7 @@ export function generateFlip(level?: Level): FlipPuzzleData {
   // running-speed ladder, from its own proved deals (flipLadderDeals.server.ts: courses whose witness held to the human
   // limits scores exactly 200); Normal stays flipRev 13. Checks written for flipRev 13's levels pin flipPreLadder.
   if (isFlipLevel(level) && dealPinned("flipPreLadder")) return { type: "flip", seed: flipLevelDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_GRACE };
+  if (!dealPinned("flipPreCorridor") && !dealPinned("flipPreLadder")) return { type: "flip", seed: arcadeSeed(), flipRev: 15 };
   if (isFlipLevel(level)) return { type: "flip", seed: flipLadderDealSeed(level, arcadeSeed()), flipRev: FLIP_REV_LADDER };
   return { type: "flip", seed: flipDealSeedV13(arcadeSeed()), flipRev: FLIP_REV_GRACE };
 }
@@ -879,7 +880,7 @@ export function generateSwing(level?: Level): SwingPuzzleData {
   // swingRev 19 (the ladder, D5 23 Nov 2026): every level, Normal included, from the level's own proved deal
   // (swingLadderDeal.server.ts: courses on which the proof player held to Joe's human limits scores exactly 200 through
   // the server replay; the deal stamps `level` off Normal). The era pin swingPreLadder deals swingRev 18 as before.
-  if (!dealPinned("swingPreAssault") && !dealPinned("swingPreRework") && !dealPinned("swingPreDark") && !dealPinned("swingPreSlide") && !dealPinned("swingPreBig") && !dealPinned("swingPreLadder")) return { type: "swing", seed: swingLadderDealSeed(swingLadderLevel(level), roomSeed), swingRev: SWING_REV_LADDER };
+  if (!dealPinned("swingPreAssault") && !dealPinned("swingPreRework") && !dealPinned("swingPreDark") && !dealPinned("swingPreSlide") && !dealPinned("swingPreBig") && !dealPinned("swingPreLadder")) return { type: "swing", seed: swingLadderDealSeed(swingLadderLevel(level), roomSeed), swingRev: dealPinned("swingPreLight") ? SWING_REV_LADDER : 20 };
   // swingRev 18's difficulty levels (15 Nov 2026): a course from the level's own proved deal (swingLevelDeal.server.ts;
   // the deal stamps `level`). Normal (no level) deals exactly as before.
   if (level && level !== "normal" && !dealPinned("swingPreAssault") && !dealPinned("swingPreRework") && !dealPinned("swingPreDark") && !dealPinned("swingPreSlide") && !dealPinned("swingPreBig")) return { type: "swing", seed: swingLevelDealSeed(level, roomSeed), swingRev: SWING_REV_BIG };

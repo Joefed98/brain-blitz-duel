@@ -1,3 +1,4 @@
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { useArcadeFrameTiming } from "@/components/puzzles/useArcadeFrameTiming";
@@ -313,8 +314,8 @@ export function ninjaIntroState(): NinjaState {
 
 /** Moon Climb's intro still (the live ricoRev 5, the 30 × 60 ninja): seed 0's tower, its witness riding the first sky lantern. */
 export function moonIntroState(): MoonState {
-  const moonGame = moonGameFor(MOON_MID_REV);
-  const at = new Map(moonDeal(0, MOON_MID_REV).witness.map((e) => [e.t, e.a]));
+  const moonGame = moonGameFor(7);
+  const at = new Map(moonDeal(0, 7).witness.map((e) => [e.t, e.a]));
   let s = moonGame.init(0);
   while (!(s.mode === MODE_RIDE && s.ride < 80) && !s.ended) {
     const a = at.get(s.tick + 1);
@@ -337,6 +338,7 @@ function IntroExample() {
 function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: RicoPuzzleData | null = puzzle.type === "ricochet" ? puzzle : null;
   const moon = isMoonRev(data?.ricoRev);
+  const vines = data?.ricoRev === 7;
   return (
     <ArcadeCanvasStage
       ghost={COURSE_GHOSTS.ricochet.read}
@@ -348,6 +350,8 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       }
       background={NINJA_BG}
       fitWorld
+      fillSlot={data?.ricoRev === 7}
+      renderAtCanvasSize={data?.ricoRev === 7}
       scene={ninjaScene}
       seed={data?.seed ?? 1}
       enabled={data !== null}
@@ -362,16 +366,20 @@ function NinjaStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       discrete
       inputKind={NINJA_INPUT_TAP}
       // Moon Climb: a tap's side picks the wall to leap towards from a sky lantern (left half −1, right half 1).
-      pointer={(kind, x) => (kind === "down" ? { a: moon ? (x < NINJA_WORLD_W / 2 ? -1 : 1) : 0, b: 0, c: 0 } : null)}
+      pointer={(kind, x) => {
+        if (kind === "move" || (kind === "up" && !vines)) return null;
+        return { a: moon ? (x < NINJA_WORLD_W / 2 ? -1 : 1) : 0, b: vines ? (kind === "down" ? 1 : -1) : 0, c: 0 };
+      }}
       keys={(kind, key, send, _state, event) => {
         const left = moon && (key === "ArrowLeft" || key === "a");
         const right = moon && (key === "ArrowRight" || key === "d");
         if (key !== " " && key !== "ArrowUp" && key !== "w" && !left && !right) return false;
-        if (kind === "down" && !event.repeat) send({ a: left ? -1 : right ? 1 : 0, b: 0, c: 0 });
+        if ((kind === "down" || vines) && !event.repeat)
+          send({ a: left ? -1 : right ? 1 : 0, b: vines ? (kind === "down" ? 1 : -1) : 0, c: 0 });
         return true;
       }}
       // Stage 12 F5 (5 Dec 2026): Moon Climb holds its submit while the finish plaque plays (display only).
-      {...(moon ? { endHoldMs: () => finishPlaqueHoldMs("ricochet") } : {})}
+      {...(moon ? { endHoldMs: () => data?.ricoRev===7 ? ACTION_HOLD : finishPlaqueHoldMs("ricochet") } : {})}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />

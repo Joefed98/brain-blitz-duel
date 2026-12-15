@@ -1,0 +1,88 @@
+type Context = CanvasRenderingContext2D;
+type Frame = { ctx: Context; W: number; H: number };
+type Finish = (frame: Frame, time: number, win: boolean) => void;
+type Patch = (
+  ctx: Context,
+  walls: { xL: number; xR: number },
+  side: number,
+  top: number,
+  bottom: number,
+  time: number,
+  held?: boolean,
+) => void;
+export const brushes: {
+  pop(ctx: Context, label: string, x: number, y: number, k: number, opts: { size: number }): void;
+  fin: Record<"moon" | "grap" | "rise", Finish>;
+  fin4: { roof: Finish };
+  moon: {
+    vines: Patch;
+    ice: Patch;
+    ninja(
+      ctx: Context,
+      box: { x: number; y: number; w: number; h: number },
+      pose: unknown,
+      face: number,
+      t: number,
+      opts: { showBox: boolean },
+    ): void;
+  };
+  pose(name: string, phase?: number): unknown;
+  captain(
+    ctx: Context,
+    x: number,
+    y: number,
+    size: number,
+    pose: unknown,
+    opts: { t: number; wind: number },
+  ): void;
+  captainBackLit(
+    ctx: Context,
+    x: number,
+    y: number,
+    size: number,
+    phase: number,
+    opts: { t: number; rot: number },
+  ): void;
+  grap: {
+    back(ctx: Context, w: number, h: number, cam: number, t: number): void;
+    motes(ctx: Context, w: number, h: number, t: number): void;
+  };
+  grap3: { track(ctx: Context, x0: number, x1: number, y: number, ax: number): void };
+  roof4: {
+    scene(
+      frame: Frame,
+      t: number,
+      opts: {
+        play: boolean;
+        moves: { at: number; to: number; kind: string }[];
+        haz: { wall: number; kind: string; a: number; b: number }[];
+      },
+    ): unknown;
+    hero(
+      frame: Frame,
+      t: number,
+      scene: unknown,
+      opts: { draw(ctx: Context, q: { x: number; y: number }, size: number, rot: number): void },
+    ): void;
+  };
+  rise2: {
+    sky(ctx: Context, w: number, h: number, t: number): void;
+    city(ctx: Context, w: number, h: number, cam: number, t: number): void;
+    block(
+      ctx: Context,
+      x: number,
+      y: number,
+      w: number,
+      h: number,
+      opts: { gold: boolean; seed: number; sheen?: number; glow?: boolean },
+    ): void;
+    crane(
+      ctx: Context,
+      w: number,
+      y: number,
+      x: number,
+      t: number,
+      cone: { x: number; y: number; w: number },
+    ): void;
+  };
+};

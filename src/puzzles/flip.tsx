@@ -1,3 +1,4 @@
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { flipAmbient } from "@/lib/arcade/arenaFills.renderer";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -21,7 +22,7 @@ import { flipSounds } from "@/lib/fx/gameSounds";
 import { flipEndHoldMs } from "@/lib/arcade/flipFx";
 import { flipRunTimeline } from "@/lib/duel/flipTimeline";
 import { FlipRunPicture } from "@/components/puzzles/FlipRunPicture";
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
@@ -33,13 +34,13 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureP
 function IntroExample() {
   return (
     <ArtStill
-      game={flipArtGameFor(FLIP_REV_GRACE)}
+      game={flipArtGameFor(15)}
       worldW={FLIP_WORLD_W}
       worldH={flipWorldHFor(FLIP_REV_GRACE)}
       seed={FLIP_STILL_SEED}
       ticks={90}
       input={null}
-      caption="Tap to flip between floor and roof; dodge the spikes and run clean."
+      caption="Tap to flip across. Swipe left or right to run on a side wall."
     />
   );
 }
@@ -50,6 +51,7 @@ const FLIP_STILL_SEED = 301794028;
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: FlipPuzzleData | null = puzzle.type === "flip" ? puzzle : null;
   // Levels (15 Nov 2026): the stored puzzle's level picks the level's course (Normal: none, as before).
+  const start = useRef<number | null>(null);
   const game = flipArtGameFor(data?.flipRev, puzzleLevel(data));
   // Stage 12 N3: start loading Captain Joulz's run sheet with the stage, so the runner has it from the first frames.
   captainRunSheet();
@@ -60,8 +62,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={gameDisplayName("flip")}
       background={FLIP_BG}
       fitWorld
+      fillSlot={data?.flipRev === 15}
+      renderAtCanvasSize={data?.flipRev === 15}
       scene={flipArenaSceneFor(data?.flipRev)}
-      ambient={flipAmbient}
+      {...(data?.flipRev === 15 ? {} : { ambient: flipAmbient })}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -69,14 +73,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       worldH={flipWorldHFor(data?.flipRev)}
       game={game}
       sounds={flipSounds}
-      endHoldMs={(state) => flipEndHoldMs(state as FlipState)}
+      endHoldMs={(state) => data?.flipRev === 15 ? ACTION_HOLD : flipEndHoldMs(state as FlipState)}
       checkpoint={flipCheckpoint}
       interval={FLIP_CHECKPOINT_INTERVAL}
       encodeRun={encodeFlipRun}
       discrete
       inputKind={FLIP_INPUT_TAP}
-      pointer={(kind) => (kind === "down" ? { a: 0, b: 0, c: 0 } : null)}
+      pointer={(kind,x) => {
+        if (data?.flipRev !== 15) return kind==="down"?{a:0,b:0,c:0}:null;
+        if(kind==="down"){start.current=x;return null;}
+        if(start.current===null)return null;
+        const dx=x-start.current;
+        if(kind==="move"&&Math.abs(dx)<22)return null;
+        start.current=null;
+        return {a:Math.abs(dx)<22?0:Math.sign(dx),b:0,c:0};
+      }}
       keys={(kind, key, send, _state, event) => {
+        if(data?.flipRev===15 && (key==="ArrowLeft" || key==="ArrowRight")){
+          if(kind==="down"&&!event.repeat)send({a:key==="ArrowLeft"?-1:1,b:0,c:0});
+          return true;
+        }
         if (key !== " " && key !== "ArrowUp" && key !== "w") return false;
         if (kind === "down" && !event.repeat) send({ a: 0, b: 0, c: 0 });
         return true;

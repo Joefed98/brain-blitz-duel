@@ -1,3 +1,5 @@
+import { brushes } from "./actionBrushes.renderer.js";
+import { actionPill, finishAction } from "./action.renderer";
 /**
  * Ricochet's ninja wall-climb art (ricoRev 2; display only, never imported by the sim or server): night over two
  * temple walls of dark stone, a moon and a distant pagoda behind, the ninja (a clean black silhouette with a red
@@ -25,6 +27,7 @@ import {
   lanternAt,
   LANTERN_R,
   MODE_FLIGHT,
+  MODE_CLING,
   MODE_STUN,
   MOON_FLOW_SLIDE,
   MOON_RIDE,
@@ -1805,7 +1808,10 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
   for (const p of tower.patches) {
     if (p.hi < lo) continue;
     if (p.lo > hi) break;
-    drawPatch(ctx, p.wall, p.kind, ninjaScreenY(cam, p.hi), ninjaScreenY(cam, p.lo), t, moon ? moonPlace(night).y : null);
+    if (s.rev === 7) {
+      const paint = p.kind === SURF_MOSS ? brushes.moon.vines : brushes.moon.ice;
+      paint(ctx, {xL:NINJA_WALL_L,xR:NINJA_WALL_R}, p.wall ? 1 : -1, ninjaScreenY(cam,p.hi), ninjaScreenY(cam,p.lo), reducedMotion()?0:t/60, s.wall === p.wall && s.mode === MODE_CLING && p.lo <= (s.y >> 8) && (s.y >> 8) <= p.hi);
+    } else drawPatch(ctx, p.wall, p.kind, ninjaScreenY(cam, p.hi), ninjaScreenY(cam, p.lo), t, moon ? moonPlace(night).y : null);
   }
   // Each shuriken's seeded path, faint and dotted, under everything else in the gap.
   for (const sh of tower.shurikens) {
@@ -1902,8 +1908,28 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     }
   }
   if (blink) ctx.globalAlpha = 0.4;
-  drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(at.x-body.hw,at.y-body.hh,body.hw*2,body.hh*2);
+  ctx.clip();
+  if (s.rev === 7) {
+    const vine = s.mode === MODE_CLING && !onLedge && ninjaSurface(tower.patches,s.wall,s.y>>8) === SURF_MOSS;
+    const name = vine ? (moon?.pressTick ? "climb" : "slide") : s.mode === MODE_FLIGHT ? "jump" : s.mode === MODE_STUN ? "fall" : "cling";
+    brushes.moon.ninja(ctx,{x:at.x-body.hw,y:at.y-body.hh,w:2*body.hw,h:2*body.hh},brushes.pose(name,reducedMotion()?0:t/6),face,t/60,{showBox:false});
+  } else drawNinja(ctx, at.x, at.y, pose, face, t, spin, ninjaArtScale(s.rev));
+  ctx.restore();
   ctx.globalAlpha = 1;
+  if (s.rev === 7 && moon && !onLedge && s.mode === MODE_CLING) {
+    const surf = ninjaSurface(tower.patches, s.wall, s.y >> 8);
+    const age = s.tick - s.landTick;
+    if (s.landTick && surf && !reducedMotion()) {
+      brushes.pop(ctx,surf === SURF_MOSS ? "GRAB" : "ICE",at.x+(s.wall?-56:56),at.y,age/48,{size:15});
+    }
+    if (surf === SURF_MOSS && moon.pressTick) {
+      ctx.strokeStyle="#f6d77e";ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(W/2,H-36,17,0,Math.PI*2);ctx.stroke();
+    }
+  }
   if (s.mode === MODE_STUN && !tumbling) {
     // Stars round the head.
     ctx.fillStyle = NINJA_GOLD;
@@ -1917,7 +1943,10 @@ export function drawNinjaWorld(ctx: CanvasRenderingContext2D, s: NinjaState): vo
     ctx.fillStyle = `rgba(224,40,58,${0.22 * (1 - (t - s.hitTick) / 12)})`;
     ctx.fillRect(0, 0, W, H);
   }
-  drawHud(ctx, s);
+  if (moon?.rev === 7) {
+    actionPill(ctx,10,8,"HEIGHT",ninjaMetres(s)+" m");
+    actionPill(ctx,W-10,8,"FLOW","×"+moon.streak,true,true);
+  } else drawHud(ctx, s);
   if (moon) drawMoonFxOver(ctx, moon, fxEvents, cam);
   // Stage 12 F5 (5 Dec 2026, the arcade finishes audit: Moon Climb ended on its last frame): the family plaque over
   // the moon, the metres climbed counting up, the rides and scrolls under it (the stage holds FINISH_PLAQUE_MS).
@@ -1969,6 +1998,7 @@ export const NINJA_FX: ArcadeFxSpec<NinjaState> = {
 };
 
 export function drawNinjaFrame(ctx: CanvasRenderingContext2D, state: NinjaState, size: CanvasSize): void {
+  if(state.rev===7 && state.ended)return finishAction(ctx,state,size.width,size.height,"moon",ninjaMetres(state)>=moonFullM(state));
   arcadeFx(ctx, NINJA_FX, state, () => {
     ctx.save();
     ctx.scale(size.width / NINJA_WORLD_W, size.height / NINJA_WORLD_H);
