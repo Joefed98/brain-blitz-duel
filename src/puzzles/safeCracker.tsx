@@ -180,8 +180,9 @@ export function safeVaultPlan(w: number, h: number, dials: number, clues: number
   const width = Math.max(240, Math.floor(Math.min(w, 430)));
   h -= CLEAN_ROOM;
   const doorW = width - DOOR_LEFT - DOOR_RIGHT;
-  const gap = dials >= 6 ? 5 : dials === 5 ? 6 : 8;
-  const drumW = Math.max(30, Math.floor(Math.min(70, (doorW - 2 * DRUM_SIDE - (dials - 1) * gap) / dials)));
+  const gap = dials >= 6 ? 4 : dials === 5 ? 6 : 8;
+  const side = dials >= 6 ? DRUM_SIDE + 2 : DRUM_SIDE;
+  const drumW = Math.max(30, Math.floor(Math.min(70, (doorW - 2 * side - (dials - 1) * gap) / dials)));
   const doorFor = (dh: number) => DOOR_PAD * 2 + TOP_ROW + TOP_GAP + ARROW_H * 2 + INDEX_H + dh;
   const sizeFor = (dh: number, room: number) => {
     const vaultH = doorFor(dh) + VAULT_PAD * 2;

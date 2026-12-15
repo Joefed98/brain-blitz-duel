@@ -101,6 +101,14 @@ export const MINES_WIN_MS = 1800;
 export const MINES_LOSS_MS = 1500;
 /** Under reduced motion: one short fade to the finished board. */
 export const MINES_FINISH_REDUCED_MS = 600;
+
+/** Only the old deals shortened the submission delay along with the animation. */
+export function minesSubmissionHold(kind: MinesFinishKind | null, holdRev: number | undefined, reduced: boolean): number {
+  if (!kind) return 0;
+  if (!holdRev && reduced) return MINES_FINISH_REDUCED_MS;
+  return kind === "win" ? MINES_WIN_MS : MINES_LOSS_MS;
+}
+
 /** When the banner shows (ms after the finish starts). */
 export const MINES_BANNER_AT: Record<MinesFinishKind, number> = { win: 900, loss: 950 };
 /** When, at the buzzer, the flags are judged (ringed gold on a mine, struck through on a safe square). */

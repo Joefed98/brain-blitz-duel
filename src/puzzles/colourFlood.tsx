@@ -27,7 +27,7 @@ import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
 import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
-import { FLOOD_WIDE_COLS } from "@/lib/duel/floodWide";
+import { FLOOD_WIDE_COLS, floodWideDealt, isFloodWide } from "@/lib/duel/floodWide";
 import "@/polish-logic/flood-redesign.css";
 
 /** Wet-paint display colours for stored indices 0–4 (red, blue, green, yellow, orange), chosen to stay distinct with red-green colour blindness. */
@@ -122,6 +122,21 @@ const EXAMPLE_GRID = [0, 1, 1, 2, 0, 1, 3, 2, 3, 3, 1, 1, 2, 2, 1, 1];
 
 /** Fixed intro example — a 4×4 board after two taps. */
 function IntroExample() {
+  if (floodWideDealt()) {
+    const after = replayFlood(EXAMPLE_GRID, [1, 3], 4).grid;
+    return (
+      <div data-flood-look="" className="flex flex-col items-center gap-2">
+        <div className="flex items-center gap-2">
+          {[EXAMPLE_GRID, after].map((grid, i) => (
+            <div key={i} className="fw-tray">
+              <PaintBoard grid={grid} cols={4} cell={24} pool={poolOf(grid, 4)} pour={null} pourKey={0} />
+            </div>
+          ))}
+        </div>
+        <p className="text-center text-xs text-muted-foreground">Two taps spread the paint from the top left.</p>
+      </div>
+    );
+  }
   return (
     <div className="flex w-full flex-col items-center gap-2">
       <div className="flex items-center gap-2">
@@ -853,7 +868,8 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 
   return (
     <div className="logic-reveal">
-      <div className="logic-reveal-board flex flex-col items-center gap-3">
+      {/* A bounded holder keeps the reveal fitter from enlarging a tall board over the move totals. */}
+      <div className="logic-reveal-board flex flex-col items-center gap-3" style={isFloodWide(puzzle) ? { overflow: "clip" } : undefined}>
         <div
           className="logic-square-bare logic-flood-frame logic-flood-reveal-board"
           data-flood-reveal-board=""

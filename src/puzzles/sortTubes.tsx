@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import {
+  TUBE_LOG_MAX,
+  TUBE_MOVE_MAX,
   canPour,
   decodeTubeLog,
   decodeTubeMoves,
@@ -64,8 +66,8 @@ function ballColour(index: number): string {
 }
 
 /** A flask's contents in words, bottom to top (7 Nov 2026, accessibility audit #16: the label was "Flask N" alone). */
-function flaskLabel(index: number, tube: readonly number[], sorted: boolean): string {
-  const layers = tube.map((colour) => BALL_COLOURS[colour % BALL_COLOURS.length]!.toLowerCase());
+function flaskLabel(index: number, tube: readonly number[], sorted: boolean, hidden?: ReadonlySet<string>): string {
+  const layers = tube.map((colour, layer) => hidden?.has(`${index}:${layer}`) ? "hidden" : BALL_COLOURS[colour % BALL_COLOURS.length]!.toLowerCase());
   const contents = layers.length ? `${layers.join(", ")} on top` : "empty";
   return `Flask ${index + 1}: ${contents}${sorted ? ", corked" : ""}`;
 }
@@ -132,7 +134,7 @@ export function Tubes({
             disabled={!onTube}
             variant="ghost"
             onClick={() => onTube?.(index)}
-            aria-label={flaskLabel(index, tube, sorted)}
+            aria-label={flaskLabel(index, tube, sorted, hiddenLayers)}
             data-tubes-slot=""
             data-shelf-start={index % across === 0 ? "" : undefined}
             data-shelf-end={index % across === across - 1 || index === tubes.length - 1 ? "" : undefined}
@@ -297,8 +299,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const refund = isTubes && tubesRefundsUndo(puzzle);
   const [outShown, setOutShown] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
-  const lastCork = useRef(0);
   const [justCorked, setJustCorked] = useState<number[]>([]);
+  const lastCork = useRef(0);
+  const pourFx = useRef<AbortController | null>(null);
+  useEffect(() => () => pourFx.current?.abort(), [stateKey]);
+  const cancelPour = () => {
+    pourFx.current?.abort();
+    setJustCorked([]);
+  };
   const [pourDelay, setPourDelay] = useState(0);
   const [moves, setMoves] = useStageState<TubeToken[]>(stateKey, "tubeMoves", () => []);
   const [lifted, setLifted] = useStageState<number | null>(stateKey, "tubeLifted", () => null);
@@ -313,6 +321,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const encode = (log: TubeToken[]) => (logged ? encodeTubeLog(log) : encodeTubeMoves(log as TubeMove[]));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const replay = useMemo(() => play(moves), [start, moves, logged, pourLimit]);
+  const historyFull = moves.length >= (logged ? TUBE_LOG_MAX : TUBE_MOVE_MAX);
+  const terminal = locked || replay.solved || replay.outOfPours || (logged && historyFull);
+  const canEdit = !terminal && replay.depth > 0;
   const solving = useSolveFx("tubes", isTubes && replay.solved);
   // Flasks holding more than one colour (the buzzer's plaque counts them; the loss clouds each over).
   const unsortedCount = replay.tubes.filter((tube) => new Set(tube).size > 1).length;
@@ -445,7 +456,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   }, [replay.solved, replay.outOfPours, moves, locked, onSubmit]);
 
   const tapTube = (tube: number) => {
-    if (locked || submitted.current || replay.solved || replay.outOfPours) return;
+    if (terminal || historyFull || submitted.current) return;
     if (lifted === null) {
       if (!(replay.tubes[tube] ?? []).length) return;
       soundCue("tubes.lift");
@@ -472,22 +483,26 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
     const colour = ballColour(after[after.length - 1] ?? 0);
     // The pour (logicMotion.ts): lift, fly over, tilt, the stream, the target rising, back. The glug's pitch rises with
     // the level the liquid reaches.
-    const total = animatePour(boardRef.current, lifted, tube, colour, count);
+    cancelPour();
+    const fx = new AbortController();
+    pourFx.current = fx;
+    const total = animatePour(boardRef.current, lifted, tube, colour, count, fx.signal);
     soundCue("tubes.pour", 0.85 + after.length * 0.07);
     if (tubeSortedCap(after, tubesCapacity(start))) {
       // The cork pops in as the pour settles; two within a few seconds are a combo.
       const now = Date.now();
       const combo = now - lastCork.current < CORK_COMBO_MS;
-      lastCork.current = now;
-      window.setTimeout(() => {
+      let timer = window.setTimeout(() => {
+        lastCork.current = now;
         // A second flask corked within CORK_COMBO_MS plays the combo in the cork's place (one sound a moment).
         soundCue(combo ? "tubes.combo" : "tubes.cork");
         setJustCorked([tube]);
         const flask = boardRef.current?.querySelector(`[data-flask="${tube}"]`);
         if (combo) gameFx("combo", flask, { count: 2, silent: true });
         else gameFx("match", flask, { silent: true });
-        window.setTimeout(() => setJustCorked([]), 700);
+        timer = window.setTimeout(() => setJustCorked([]), 700);
       }, Math.max(0, total - POUR_MS.back - POUR_MS.settle));
+      fx.signal.addEventListener("abort", () => window.clearTimeout(timer), { once: true });
     }
     // The target's layers rise while the stream falls (the fill's delay, logic-potion-fill).
     setPourDelay(total ? POUR_MS.lift + POUR_MS.tilt : 0);
@@ -497,12 +512,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   };
 
   const undo = () => {
+    if (!canEdit || submitted.current) return;
     // The pour taken back: both its flasks give a small tap as the liquid goes home.
     const last = standingPours(moves).at(-1);
     if (last) {
       for (const f of [last.from, last.to]) gameFx("tap", boardRef.current?.querySelector(`[data-flask="${f}"]`), { silent: true });
     }
     setLifted(null);
+    cancelPour();
+    lastCork.current = 0;
     setPoured(null);
     // Undo is logged, not removed; from tubesRev 3 the server gives its pour back (replayTubeLog's refund).
     soundCue("tubes.undo");
@@ -510,7 +528,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   };
 
   const reset = () => {
+    if (!canEdit || submitted.current) return;
     setLifted(null);
+    cancelPour();
+    lastCork.current = 0;
     setPoured(null);
     if (moves.length) soundCue("tubes.reset");
     setMoves((current) => (logged ? [...current, "reset"] : []));
@@ -523,7 +544,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
     const used = (tube >= 0 && tube < replay.tubes.length) || key === "z" || key === "Backspace" || key === "r";
     if (!used || kind !== "down" || event.repeat) return used;
     if (tube >= 0) tapTube(tube);
-    else if (!locked && replay.depth !== 0) {
+    else if (canEdit) {
       if (key === "r") reset();
       else undo();
     }
@@ -544,7 +565,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
           </p>
         )}
         <div ref={boardRef} className="tubes-rack relative" style={{ "--pour-delay": `${pourDelay}ms` } as CSSProperties}>
-          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} />
+          <Tubes tubes={replay.tubes} lifted={lifted} shake={shake} onTube={terminal || historyFull ? undefined : tapTube} poured={poured} justCorked={justCorked} hiddenLayers={hiddenLayers} finish={finish} />
+          {historyFull && !replay.solved && !replay.outOfPours && (
+            <div role="status" className="logic-out-banner">{logged ? "Move history full" : "Move history full. Undo or reset."}</div>
+          )}
           {outShown ? (
             <div role="status" data-out-of-pours="" className="logic-out-banner">
               Out of pours
@@ -584,14 +608,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
 
       {/* Taller than before and raised off the bottom edge (14 Oct 2026), so neither is cut off. */}
       <div data-game-controls="actions" className="tubes-actions flex shrink-0 gap-3 px-3">
-        <button type="button" disabled={locked || replay.depth === 0} onClick={undo} className="tubes-action press">
+        <button type="button" disabled={!canEdit} onClick={undo} className="tubes-action press">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 14 4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
           </svg>
           Undo
         </button>
-        <button type="button" disabled={locked || replay.depth === 0} onClick={reset} className="tubes-action press">
+        <button type="button" disabled={!canEdit} onClick={reset} className="tubes-action press">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
             <path d="M21 3v5h-5" />

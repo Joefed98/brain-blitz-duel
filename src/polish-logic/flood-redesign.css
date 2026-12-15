@@ -231,6 +231,9 @@
 [data-flood-look] .fw-moves-par { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--jz-gold); }
 [data-flood-look] .fw-moves[data-out] .fw-moves-value { color: var(--jz-loss); }
 [data-flood-look] .fw-pots { display: flex; flex: 1; min-width: 0; gap: 8px; justify-content: center; }
+/* Six 44px targets plus the move count fit inside the 375px frame. */
+[data-flood-look] .fw-pots:has(:nth-child(6)) { gap: 4px; }
+[data-flood-look] .fw-dock:has(.fw-pot:nth-child(6)) .fw-moves { min-width: 58px; }
 [data-flood-look] .fw-pot.fw-pot {
   display: grid;
   place-items: center;

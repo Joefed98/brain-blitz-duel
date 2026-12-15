@@ -390,8 +390,12 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
 
   const cellEl = (c: number) => boardRef.current?.querySelector<HTMLElement>(`[data-killer-cell="${c}"]`) ?? null;
 
+  // A spent digit can still be removed from the selected cell or used as a pencil mark.
+  const exhausted = (digit: number) =>
+    hideUsed && !pencilMode && !left[digit] && (solved || selected === null || entries[selected] !== digit);
+
   const tapDigit = (digit: number) => {
-    if (locked || submitted.current || selected === null || givens[selected]) return;
+    if (locked || submitted.current || selected === null || givens[selected] || exhausted(digit)) return;
     if (pencilMode) {
       soundCue("sudoku.pencil");
       setPencil((current) =>
@@ -507,7 +511,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
       <div data-game-controls="numbers" className="flex shrink-0 flex-col gap-2">
         <div className="killer-pad">
           {DIGITS.map((digit) => {
-            const usedUp = hideUsed && (left[digit] ?? 0) === 0;
+            const usedUp = exhausted(digit);
             return (
               <button
                 key={digit}

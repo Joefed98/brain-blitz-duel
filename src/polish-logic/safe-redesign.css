@@ -356,6 +356,9 @@
   position: absolute;
   inset: -6px 0;
 }
+:is(#safe-look, [data-safe-look]) .sc-drums[data-dials="6"] button.sc-arrow::after {
+  inset-inline: -1px;
+}
 :is(#safe-look, [data-safe-look]) .sc-door button.sc-arrow:disabled {
   opacity: 0.45;
 }

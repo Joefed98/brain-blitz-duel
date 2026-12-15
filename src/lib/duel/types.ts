@@ -2285,6 +2285,8 @@ export interface MinesweeperPuzzleData {
   /** Rules revision (1 = the first board, on the arcade scoring standard; 2 = 20 mines, today's Hard; 3 = Normal's 16
    *  mines; 4 = Easy's 8 × 12; 5 = Expert's 12 × 18 on 120 s). */
   minesRev?: number;
+  /** 1 holds the final answer equally for both motion preferences. */
+  minesHoldRev?: 1;
   /** Expert's own clock (the run plus 3 s); every other revision runs on the definition's. */
   timeLimitMs?: number;
 }

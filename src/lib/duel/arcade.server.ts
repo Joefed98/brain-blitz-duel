@@ -432,7 +432,9 @@ export function generateMinesweeper(level?: Level): MinesweeperPuzzleData {
     const board = minesBoard(seed, rev);
     if (board.tries >= 0 && minesSolve(board.mines, board.start, g.count, g).solved) {
       const own = g.runTicks !== MINES_RUN_TICKS ? { timeLimitMs: (g.runTicks / 60) * 1000 + 3000 } : {};
-      return { type: "minesweeper", seed, minesRev: rev, ...own };
+      // Earlier deal eras retain both their original keys and their original hold.
+      const hold = !pre && logicOverhaul1Dealt() ? { minesHoldRev: 1 as const } : {};
+      return { type: "minesweeper", seed, minesRev: rev, ...hold, ...own };
     }
   }
 }

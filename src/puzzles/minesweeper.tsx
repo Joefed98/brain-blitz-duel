@@ -38,7 +38,7 @@ import {
   setMinesNudge,
 } from "@/lib/arcade/minesweeper.renderer";
 import {
-  MINES_FINISH_REDUCED_MS,
+  minesSubmissionHold,
   MINES_JUDGE_AT,
   MINES_LOSS_MS,
   MINES_WIN_MS,
@@ -411,8 +411,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         endHoldMs={(s) => {
           // The finish plays on the board before the run is sent (the round's clock runs on).
           const kind = minesLiveFinishOf(s, view);
-          if (!kind) return 0;
-          return reducedMotion() ? MINES_FINISH_REDUCED_MS : kind === "win" ? MINES_WIN_MS : MINES_LOSS_MS;
+          return minesSubmissionHold(kind, data?.minesHoldRev, reducedMotion());
         }}
         keys={(kind, key) => {
           // F switches between Reveal and Flag.

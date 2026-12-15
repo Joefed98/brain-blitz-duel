@@ -13,14 +13,18 @@ import { MINES_REV_NORMAL } from "@/lib/arcade/minesweeper";
 import { puzzleLevel } from "@/lib/levels/levels";
 
 import { floodWideDealt, isFloodWide } from "./floodWide";
+import { isKillerSudoku, preKillerPinned } from "./killerSudoku";
+import { towerScatter, towerScatterDealt } from "./towerScatter";
 import type { PuzzleData } from "./types";
 
 export const LOGIC_OVERHAUL1_GAMES = ["sudoku", "tubes", "tower", "safe", "nonogram", "flood", "minesweeper"] as const;
 
 export function logicDemoPlays(type: string, puzzle: PuzzleData | null | undefined): boolean {
   if (!(LOGIC_OVERHAUL1_GAMES as readonly string[]).includes(type)) return true;
-  if (!puzzle || puzzleLevel(puzzle) !== "normal") return false;
+  if (!puzzle || puzzle.type !== type || puzzleLevel(puzzle) !== "normal") return false;
   if (type === "minesweeper") return puzzle.type === "minesweeper" && puzzle.minesRev === MINES_REV_NORMAL;
+  if (type === "tower" && towerScatterDealt() && !towerScatter(puzzle)) return false;
+  if (type === "sudoku" && !preKillerPinned() && !isKillerSudoku(puzzle)) return false;
   if (type === "flood" && floodWideDealt() && !isFloodWide(puzzle)) return false;
   return true;
 }

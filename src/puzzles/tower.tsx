@@ -2,6 +2,7 @@ import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import {
+  TOWER_MOVE_MAX,
   decodeTowerMoves,
   encodeTowerMoves,
   replayTower,
@@ -229,6 +230,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     () => replayTower(start, targetPeg, discs, moves),
     [start, targetPeg, discs, moves],
   );
+  const historyFull = moves.length >= TOWER_MOVE_MAX;
+  const canEdit = !locked && !replay.solved && moves.length > 0;
   const solving = useSolveFx("tower", isTower && replay.solved);
   const inFrame = useFrameProgress(replay.pegs[targetPeg]?.length ?? 0, discs, "on gold");
   // The loss banner's small line: how many rings are still off the gold post.
@@ -300,7 +303,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   };
 
   const tapPeg = (peg: number) => {
-    if (locked || submitted.current || replay.solved) return;
+    if (locked || historyFull || submitted.current || replay.solved) return;
     if (lifted === null) {
       if (!(replay.pegs[peg] ?? []).length) return;
       soundCue("tower.lift");
@@ -359,7 +362,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
     if (!used || kind !== "down" || event.repeat) return used;
     if (peg >= 0) {
       if (!locked) tapPeg(peg);
-    } else if (!locked && moves.length) {
+    } else if (canEdit) {
       if (key === "r") reset();
       else undo();
     }
@@ -377,6 +380,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             moves <span className="text-primary">{replay.moves}</span>
           </p>
         )}
+        {historyFull && !replay.solved && <p role="status">Move history full. Undo or reset to continue.</p>}
         <div className="logic-hanoi-stage">
           <Pegs
             pegs={replay.pegs}
@@ -384,7 +388,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             targetPeg={targetPeg}
             lifted={lifted}
             shake={shake}
-            onPeg={tapPeg}
+            onPeg={historyFull ? undefined : tapPeg}
             dropped={dropped}
             finish={finish}
             discHeight={
@@ -428,7 +432,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
       <div data-game-controls="actions" className="tower-actions flex shrink-0 gap-3 px-3">
         <button
           type="button"
-          disabled={locked || !moves.length}
+          disabled={!canEdit}
           onClick={undo}
           className="tower-action press"
         >
@@ -440,7 +444,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
         </button>
         <button
           type="button"
-          disabled={locked || !moves.length}
+          disabled={!canEdit}
           onClick={reset}
           className="tower-action press"
         >

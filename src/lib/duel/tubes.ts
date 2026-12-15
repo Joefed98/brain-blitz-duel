@@ -112,6 +112,8 @@ export function encodeTubeMoves(moves: TubeMove[]): string {
   return moves.map(({ from, to }) => `${from}>${to}`).join(",");
 }
 
+export const TUBE_MOVE_MAX = 200;
+
 export function decodeTubeMoves(raw: string, count: number = TUBES_COUNT): TubeMove[] {
   return (raw ?? "")
     .split(",")
@@ -124,7 +126,7 @@ export function decodeTubeMoves(raw: string, count: number = TUBES_COUNT): TubeM
         ),
     )
     .map(([from, to]) => ({ from: from!, to: to! }))
-    .slice(0, 200);
+    .slice(0, TUBE_MOVE_MAX);
 }
 
 /** Replays a pour list, skipping anything illegal — the one source of truth. */

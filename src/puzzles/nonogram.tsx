@@ -221,7 +221,7 @@ export function mosaicLayout(rows: readonly number[][], cols: readonly number[][
   for (let fs = 22; fs >= 11; fs--) {
     const leftW = Math.ceil(rowUnits * fs + 12 + MZ_LIP);
     const topH = Math.ceil(colRuns * fs * 1.08 + 8 + MZ_LIP);
-    const c = Math.max(12, Math.min(72, Math.floor(Math.min((w - leftW - MZ_LIP - 2) / W, (h - topH - MZ_LIP - 2) / H))));
+    const c = Math.max(12, Math.min(72, Math.floor(4 * Math.min((w - leftW - MZ_LIP - 2) / W, (h - topH - MZ_LIP - 2) / H)) / 4));
     best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: topH + H * c + MZ_LIP };
     if (fs <= c * 0.55 && colDigits * fs * 0.62 <= c - 2) break;
   }
@@ -700,7 +700,7 @@ function Stage({
   if (live) {
     return (
       <div data-logic-stage="nonogram" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-2">
-        <div ref={arenaRef} data-game-arena="logic" data-mz-arena="" className="px-1">
+        <div ref={arenaRef} data-game-arena="logic" data-mz-arena="" className="-mx-2" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
           <div
             ref={boardRef}
             data-mosaic=""
