@@ -116,7 +116,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     snake: "Eat stars; bonuses for gold stars, combos, lane rides and warps. Up to {max}.",
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
-    cross: "Dock five times. Fast docks and no-stop streaks earn bonuses. Hits cost points. Up to {max}.",
+    cross: "Fast pays only at dock five. Link no-stop crossings. Hits cost points. Up to {max}.",
     breaker: "Break bricks; gold bricks 15 each (30 for two); a fast clear adds more. Up to {max}.",
     rally: "Hit gold balls back; bonuses for pink pads, gold targets and spin shots. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.

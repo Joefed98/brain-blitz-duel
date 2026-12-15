@@ -186,6 +186,8 @@ export const DEAL_PINS = {
   rallyPreOvercharge: { texts: false },
   /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
   beatPreOvercharge: { texts: false },
+  /** Restore the original Fast awards on the same revision 16 deal bank. */
+  crossPreFast: { texts: false },
   /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */
   crossPreRedesign: { texts: false },
   /** arcade.server.ts: Spacewalk crossRev 13 (Normal) and 14 (levels), before crossRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */

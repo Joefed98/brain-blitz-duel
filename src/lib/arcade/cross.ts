@@ -9,6 +9,7 @@
  */
 
 import { CROSS_LEVELS_V14, retroLevelSettings, type CrossLv, type CrossLvV14 } from "./retroLevels";
+import { crossFastPar } from "./crossFast";
 import type { Level } from "@/lib/levels/levels";
 import {
   clampInt,
@@ -228,7 +229,7 @@ export function crossRowsOf(state: { wide?: number; retro?:number }): number {
 }
 /** The world height for a stored crossRev (reveals, intros and the arena slot). */
 export function crossWorldHFor(rev?: number | null): number {
-  return rev === CROSS_REV_EXPAND || rev === CROSS_REV_STD || rev === CROSS_REV_FLOW || rev === CROSS_REV_KEEP || rev === CROSS_REV_LIGHT || rev === CROSS_REV_DENSE || rev === CROSS_REV_RETRO || rev === CROSS_REV_OVERCHARGE ? CROSS_X_WORLD_H : CROSS_WORLD_H;
+  return rev === CROSS_REV_EXPAND || rev === CROSS_REV_STD || rev === CROSS_REV_FLOW || rev === CROSS_REV_KEEP || rev === CROSS_REV_LIGHT || rev === CROSS_REV_DENSE || isCrossDockRev(rev) || rev === CROSS_REV_OVERCHARGE ? CROSS_X_WORLD_H : CROSS_WORLD_H;
 }
 /** The streak multiplier a crossing completed as the `streak`-th in a row without a hit pays. */
 export function crossMultiplierFor(streak: number): number {
@@ -745,6 +746,11 @@ export interface CrossState extends BandFields {
   riding?: number;
   fast?: number;
   lastFast?: number;
+  /** Revision 17 only. fast remains zero until the fifth successful dock. */
+  fastPar?: number;
+  fastPool?: number;
+  fastHitWait?: number;
+  tripHitWait?: number;
   dock?: number;
   /** Stage 3 of the Retro overhaul: the level's settings (retroLevels.ts), on a level's run only; absent at Normal. */
   lv?: CrossLv;
@@ -912,6 +918,7 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
   let riding = 0;
   let fast = state.fast ?? 0;
   let lastFast = state.lastFast ?? 0;
+  let pool = state.fastPool ?? 0;
   let dock = state.dock ?? 0;
   const island = state.retro ? 9 : CROSS_X_ISLAND;
   if (state.retro && state.riding && !hop) {
@@ -955,8 +962,15 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
         // The goal kerb: bank the crossing, then a second on the start kerb
         // while the traffic of the next crossing keeps rolling.
         if (state.retro) {
-          lastFast = clampInt(Math.trunc((720 - (tick - crossStart)) / 60), 0, 4);
-          fast += lastFast;
+          // crossStart already skips the transfer. Also exempt forced respawns
+          // from both clocks on revision 17, without changing traffic or the timer.
+          const trip = tick - crossStart - (state.tripHitWait ?? 0);
+          lastFast = clampInt(Math.trunc((720 - trip) / 60), 0, 4);
+          if (state.fastPar !== undefined) {
+            pool += lastFast;
+            if (crossings + 1 === CROSS_DOCKS)
+              fast = crossFastAward(pool, tick - (state.fastHitWait ?? 0), state.fastPar);
+          } else fast += lastFast;
         }
         crossings += 1;
         if (!hitThisCrossing) clean += 1;
@@ -1014,7 +1028,11 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
       const extra = wide ? { coins, coinTotal, streak: 0, streakPts, banked, closeCalls, closeLanes, ...(state.flow ? { still: 0, stopped } : {}) } : {};
       if (lives <= 0) return { ...base, ...extra, col, pauseUntil, hitThisCrossing: true, ghost, dead: true, endedTick: tick };
       // Respawn on the start lane of this crossing; keep its progress and traffic clock.
-      return { ...base, ...extra, lane: wide && banked ? island : 0, col: CROSS_COLS >> 1, pauseUntil: tick + CROSS_PAUSE_TICKS, hitThisCrossing: true, ghost: false };
+      const freeWait = state.fastPar === undefined ? {} : {
+        fastHitWait: (state.fastHitWait ?? 0) + CROSS_PAUSE_TICKS,
+        tripHitWait: (state.tripHitWait ?? 0) + CROSS_PAUSE_TICKS,
+      };
+      return { ...base, ...extra, ...freeWait, lane: wide && banked ? island : 0, col: CROSS_COLS >> 1, pauseUntil: tick + CROSS_PAUSE_TICKS, hitThisCrossing: true, ghost: false };
     }
     // crossRev 9: a close call. A forward hop lands just behind a vehicle that has passed this column within the
     // last CROSS_X_CLOSE_TICKS ticks (a tight near miss); once per lane a crossing.
@@ -1056,6 +1074,10 @@ function step(state: CrossState, input: ArcadeInputEvent | null): CrossState {
     ...(wide ? { coins, coinTotal, streak, streakPts, banked, closeCalls, closeLanes } : {}),
   };
   if(state.retro) Object.assign(next, { drift, riding, fast, lastFast, dock });
+  if (state.fastPar !== undefined) {
+    next.fastPool = pool;
+    if (crossings !== state.crossings) next.tripHitWait = 0;
+  }
   if(state.retro && crossings===CROSS_DOCKS) next.endedTick=tick;
   if (state.flow) {
     // crossRev 11: standing (side-steps included) on the start kerb or the island, outside the kerb pause, counts
@@ -1169,6 +1191,9 @@ export function crossCheckpoint(state: CrossState): CrossCheckpoint {
   }
   if(state.retro) for(const n of [state.retro,state.riding,state.drift,state.fast,state.lastFast,state.dock])
     checksum=Math.imul(checksum ^ (n??0),0x01000193)>>>0;
+  if (state.fastPar !== undefined)
+    for (const n of [state.fastPar, state.fastPool, state.fastHitWait, state.tripHitWait])
+      checksum = Math.imul(checksum ^ (n ?? 0), 0x01000193) >>> 0;
   return { ...snapshot, checksum };
 }
 
@@ -1380,8 +1405,8 @@ const crossRev3Game: ArcadeGame<CrossState, ArcadeInputEvent | null> = {
 
 /** Takes puzzle.crossRev (2 or 3); anything else is the original traffic. */
 export function crossGameFor(rev?: number | null, level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
-  if (rev === CROSS_REV_RETRO) {
-    return crossDockGame(level);
+  if (isCrossDockRev(rev)) {
+    return crossDockGame(level, rev === CROSS_REV_FAST);
   }
   if (rev === CROSS_REV_OVERCHARGE) return crossOverchargeFor(level);
   if (rev === CROSS_REV_DENSE) return crossDenseFor(level);
@@ -1745,7 +1770,7 @@ function crossFlowParts(state: CrossState): BandParts {
   const score = crossFlowScore(state);
   const charged = state.keep ? stdLivesCharged(lost, state.lives <= 0) : lost;
   const hitText = !lost ? undefined : !state.keep ? `${lost} hit${lost === 1 ? "" : "s"}` : `${charged} hit${charged === 1 ? "" : "s"} before the last${score.penalty < crossHitCostOf(state) * charged ? " (at most half the rows and crossings points)" : ""}`;
-  const parts = stdBandParts(state.retro ? CROSS_RETRO_STD : state.oc ? CROSS_OC_STD : state.keep ? CROSS_KEEP_STD : CROSS_FLOW_STD, score, units, `${lanes} rows · ${state.crossings} crossings${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`, false, hitText);
+  const parts = stdBandParts(state.fastPar !== undefined ? CROSS_FAST_STD : state.retro ? CROSS_RETRO_STD : state.oc ? CROSS_OC_STD : state.keep ? CROSS_KEEP_STD : CROSS_FLOW_STD, score, units, `${lanes} rows · ${state.crossings} crossings${state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : ""}`, false, hitText);
   const named: string[] = [];
   const pStreak = score.features["streak"] ?? 0;
   const pClose = score.features["close"] ?? 0;
@@ -1986,6 +2011,16 @@ function crossOverchargeFor(level?: Level | null): ArcadeGame<CrossState, Arcade
 }
 
 export const CROSS_REV_RETRO = 16;
+export const CROSS_REV_FAST = 17;
+export function isCrossDockRev(rev?: number | null) {
+  return rev === CROSS_REV_RETRO || rev === CROSS_REV_FAST;
+}
+
+// One point per started second past par. Never debit another scoring pool.
+export function crossFastAward(pool: number, elapsed: number, par: number): number {
+  const late = Math.max(0, elapsed - par);
+  return Math.max(0, pool - Math.trunc((late + 59) / 60));
+}
 
 export const CROSS_DOCKS=5;
 export const CROSS_RETRO_STD: StdSpec = {
@@ -1997,6 +2032,7 @@ export const CROSS_RETRO_STD: StdSpec = {
     { key: "fast", label: "Fast docks", max: 20, of: 20, item: "point" },
   ],
 };
+export const CROSS_FAST_STD: StdSpec = { ...CROSS_RETRO_STD, rev: CROSS_REV_FAST };
 export function crossBay(col: number, drift: number) {
   const x = crossColumnCentreFp(col) + drift;
   for (let i = 0; i < 5; i++)
@@ -2004,7 +2040,7 @@ export function crossBay(col: number, drift: number) {
   return -1;
 }
 // Two safe decks bracket the cargo belt. Each deal stores only its seed.
-function crossDockGame(level?: Level | null): ArcadeGame<CrossState, ArcadeInputEvent | null> {
+function crossDockGame(level: Level | null | undefined, completion: boolean): ArcadeGame<CrossState, ArcadeInputEvent | null> {
   const lv = level && level !== "normal" ? CROSS_LEVELS_V14[level] : undefined;
   const density = lv?.density ?? CROSS_V13_DENSITY_12;
   const roll = (rng: number, index: number) => {
@@ -2038,7 +2074,13 @@ function crossDockGame(level?: Level | null): ArcadeGame<CrossState, ArcadeInput
       ...crossKeepGame,
       init: (seed: number) => ({
         ...initFor(seed, roll, "dock:" + (level ?? "normal")),
-        rev: CROSS_REV_RETRO,
+        rev: completion ? CROSS_REV_FAST : CROSS_REV_RETRO,
+        ...(completion ? {
+          fastPar: crossFastPar(seed, level ?? "normal"),
+          fastPool: 0,
+          fastHitWait: 0,
+          tripHitWait: 0,
+        } : {}),
         band: BAND_STRICT_MARK,
         acted: 0,
         tunef: 1,

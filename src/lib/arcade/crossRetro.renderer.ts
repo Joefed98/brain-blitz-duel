@@ -16,6 +16,7 @@ import {
 } from "./retroOrbit.renderer";
 import {
   CROSS_DOCKS,
+  crossFastAward,
   crossColumnCentreFp,
   crossCourse,
   crossLivesOf,
@@ -317,10 +318,21 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
     : rowY(s.lane) +
       (rowY(s.lane + s.hopDir) - rowY(s.lane)) * progress -
       (s.riding ? laneH * 0.35 + 24 : 0);
+  // Keep the Fast clock still during a forced respawn. The four transfers
+  // between crossings are already budgeted in the full-run par.
+  const elapsed = (s.tick < s.pauseUntil && !docked ? s.pauseUntil : s.tick) - (s.fastHitWait ?? 0);
   const dockLabel = () => {
     const mx = Math.min(322, Math.max(68, x));
+    if (s.fastPar !== undefined) {
+      ctx.fillStyle = "rgba(5,9,26,0.88)";
+      rr(ctx, mx - 65, 113, 130, 41, 6);
+      ctx.fill();
+    }
     label(ctx, "DOCKED", mx, 124, "#ffd45a", "center", 14);
-    if (s.lastFast) label(ctx, `FAST +${s.lastFast}`, mx, 144, "#7cf4ff", "center");
+    if (s.fastPar !== undefined) {
+      const pending = crossFastAward(s.fastPool ?? 0, elapsed, s.fastPar);
+      label(ctx, win ? `FAST +${s.fast}` : `${pending} PENDING`, mx, 144, "#7cf4ff", "center");
+    } else if (s.lastFast) label(ctx, `FAST +${s.lastFast}`, mx, 144, "#7cf4ff", "center");
   };
   if (docked && !ended) dockLabel();
   if (!ended) astronaut(ctx, x, y, Math.sin(progress * Math.PI), !!s.riding);
@@ -334,7 +346,19 @@ export function drawDock(ctx: C, s: CrossState, size: { width: number; height: n
   const left = Math.ceil((CROSS_RUN_TICKS - s.tick) / 60);
   chip(ctx, 195, "TIME", Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"));
   pips(ctx, s.lives, crossLivesOf(s));
-  if (s.streak) label(ctx, "NO-STOP ×" + s.streak, 378, WH - 14, "#ffd45a", "right", 10);
+  if (s.fastPar !== undefined && !ended) {
+    const remaining = s.fastPar - elapsed;
+    const pace = remaining >= 0
+      ? `PAR ${(Math.ceil(remaining / 6) / 10).toFixed(1)}s`
+      : `${Math.ceil(-remaining / 60)}s LATE`;
+    const left = !s.lane && !docked && x < 170 ? 236 : 10;
+    label(ctx, "FAST AT 5/5", left, WH - 44, "#7cf4ff");
+    label(ctx, pace, left, WH - 14, remaining >= 0 ? "#fff" : "#ffd45a");
+  }
+  if (s.streak) {
+    const left = s.fastPar !== undefined && !s.lane && !docked && x < 170;
+    label(ctx, "NO-STOP ×" + s.streak, left ? 10 : 378, WH - 14, "#ffd45a", left ? "left" : "right", 10);
+  }
   charge(ctx, s, WH);
   finish(
     ctx,

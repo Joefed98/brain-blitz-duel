@@ -17,7 +17,7 @@ import { wavDealSeedV16 } from "./wavefrontDealV16.server";
 import { burstDealSeedV14 } from "./burstLevelDeals.server";
 import { flipDealSeedV13 } from "./flipDealV13.server";
 import { skylineDealSeedV12 } from "./skylineDealV12.server";
-import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_RETRO } from "@/lib/arcade/cross";
+import { CROSS_REV_DENSE, CROSS_REV_KEEP, CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE, CROSS_REV_FAST, CROSS_REV_RETRO } from "@/lib/arcade/cross";
 import { crossLevelDealSeed } from "./crossLevelDeals.server";
 import { INK_REV_BIG, INK_REV_CLOVER, INK_REV_D6, INK_REV_HILLS, INK_REV_STD, isInkDiff } from "@/lib/arcade/inkBridge";
 import { inkBigDealSeed } from "./inkBigDeal.server";
@@ -343,7 +343,7 @@ export function generateCross(level?: Level): CrossPuzzleData {
   // crossRev 15 (Overcharge, stage 12 O2, 4 Dec 2026): crossRev 13's Normal and crossRev 14's levels on the same deals, with
   // one seeded 8 s window of double rows and crossings (crossPreOvercharge: crossRev 13 and 14 as rooms dealt them before).
   if (!dealPinned("preRetro") && !dealPinned("crossPreOvercharge") && !dealPinned("crossPreRedesign"))
-    return { type: "cross", seed: retroDeal("cross", level, arcadeSeed()), crossRev: CROSS_REV_RETRO };
+    return { type: "cross", seed: retroDeal("cross", level, arcadeSeed()), crossRev: dealPinned("crossPreFast") ? CROSS_REV_RETRO : CROSS_REV_FAST };
   const oc = !dealPinned("crossPreOvercharge");
   if (level && level !== "normal" && !dealPinned("preRetro")) return { type: "cross", seed: crossLevelDealSeed(level, arcadeSeed()), crossRev: oc ? CROSS_REV_OVERCHARGE : CROSS_REV_DENSE };
   return { type: "cross", seed: arcadeSeed(), crossRev: dealPinned("preRetro") ? CROSS_REV_KEEP : oc ? CROSS_REV_OVERCHARGE : CROSS_REV_LIGHT };

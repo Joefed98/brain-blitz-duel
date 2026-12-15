@@ -14,7 +14,7 @@ import { WHACK_REV_NOTES, WHACK_REV_OC } from "@/lib/arcade/whack";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
-import { CROSS_REV_RETRO } from "@/lib/arcade/cross";
+import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
 import { FLIP_REV_GRACE } from "@/lib/arcade/flip";
 import { MOON_MID_REV, MOON_OC_REV } from "@/lib/arcade/ricochetNinja";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
@@ -75,8 +75,8 @@ export const SAME_PLAY_DEMO_REVS = {
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
-  // crossRev 16 changes the course and docks. Only a recording on this stamp fits.
-  cross: [CROSS_REV_RETRO],
+  // Identical inputs, traffic and docking rules. Only the Fast award differs.
+  cross: [CROSS_REV_RETRO, CROSS_REV_FAST],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).

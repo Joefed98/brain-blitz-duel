@@ -1,16 +1,20 @@
-# Existing check review · Round 2
+# Existing check review · Round 3
 
-**Nothing below is applied.** Each entry gives the file and one-based line, then the exact current source on the minus line and exact proposed text on the plus line. For protected lines the replacement is identical. These are review pairs, not an executable patch. Comments in the source are historical and confer no approval for a change here.
+**No proposed replacement has been applied.** The only addition to an existing check in Round 3 is a new self-replay entry at the end of the roster. The original 32 proposals are retained, with the four Spacewalk live stamp comparisons updated to 17. The 70-unit curve is still CROSS_V16_BAND_CURVE. Four further line proposals below restore historical inputs or import the pin helper. The original report is available at [beeb3fe17](https://github.com/Joefed98/brain-blitz-duel/blob/beeb3fe17/screenshots/retro-redesign-b/checks.md).
+
+[Implementation and experiment evidence](round3.md) · [Ready investigation](#ready-investigation) · [Verification](#command-results)
+
+Each entry gives the file and one-based line, then the exact current source on the minus line and exact proposed text on the plus line. For protected lines the replacement is identical. These are review pairs, not an executable patch. Comments in the source are historical and confer no approval for a change here.
 
 Only new live stamp values and their own curves, or restoring a historical input, are candidates. The extra bottom-clearance run hit a 90 s Ready timeout for Spacewalk on the cold start. On retry Fission timed out first and Spacewalk was measured. Between these runs all three were measured. Both outputs appear below. No test threshold, help expectation, demo eligibility, layout assertion or historical proof is proposed for relaxation. Repeated failures at the same source line appear separately in the output below. A candidate alone does not imply that the suite would pass.
 
 ### scripts/cross-ladder-check.ts:94
 
-**Candidate · pending**  Match crossRev 16 in the live band registry.
+**Candidate · pending**  Match crossRev 17 in the live band registry.
 
 ```diff
 -  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2, "LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
-+  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 3, "LIVE_BANDS names crossRev 16"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
++  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 4, "LIVE_BANDS names crossRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 ```
 
 ### scripts/cross-rev11-check.ts:60
@@ -24,20 +28,20 @@ Only new live stamp values and their own curves, or restoring a historical input
 
 ### scripts/cross-rev11-check.ts:181
 
-**Candidate · pending**  Match crossRev 16 in the current room generator.
+**Candidate · pending**  Match crossRev 17 in the current room generator.
 
 ```diff
 -  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules (crossRev 10 before 3 Nov 2026)");
-+  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 5 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 16 and the flow stamp follows standard");
++  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 6 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 17 and the flow stamp follows standard");
 ```
 
 ### scripts/cross-rev11-check.ts:182
 
-**Candidate · pending**  Match crossRev 16 in the live registry with its own curve. Line 183 still proves the old curve.
+**Candidate · pending**  Match crossRev 17 in the live registry with the unchanged 70-unit curve. Line 183 still proves the old curve.
 
 ```diff
 -  ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 4 && LIVE_BANDS.cross.curve === CROSS_V11_BAND_CURVE, "LIVE_BANDS deals crossRev 15 on crossRev 11's core line");
-+  ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 5 && LIVE_BANDS.cross.curve === CROSS_V16_BAND_CURVE, "LIVE_BANDS deals crossRev 16 on its 70-unit core line");
++  ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 6 && LIVE_BANDS.cross.curve === CROSS_V16_BAND_CURVE, "LIVE_BANDS deals crossRev 17 on its 70-unit core line");
 ```
 
 ### scripts/cross-rev11-check.ts:192
@@ -60,11 +64,11 @@ Only new live stamp values and their own curves, or restoring a historical input
 
 ### scripts/cross-x200-check.ts:199
 
-**Candidate · pending**  Match crossRev 16 in the current room generator.
+**Candidate · pending**  Match crossRev 17 in the current room generator.
 
 ```diff
 -  ok(generateCross().crossRev === CROSS_REV_FLOW + 4, "rooms deal crossRev 15 (crossRev 13's play with Overcharge: crossRev 12's rules on lighter traffic), the no-stop streak on crossRev 9's world"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
-+  ok(generateCross().crossRev === CROSS_REV_FLOW + 5, "rooms deal crossRev 16"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
++  ok(generateCross().crossRev === CROSS_REV_FLOW + 6, "rooms deal crossRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
 ```
 
 ### scripts/wavefront-expand-check.ts:153
@@ -904,44 +908,215 @@ Only new live stamp values and their own curves, or restoring a historical input
 +        await readyButton.waitFor({ timeout: 90_000 });
 ```
 
+### scripts/retro-b-check.ts:10
+
+**Candidate · pending**  Bring in the existing historical pin helper for lines 17 and 40.
+
+```diff
+-import { dealAt } from "./level-tune";
++import { dealAt } from "./level-tune"; import { withDealOptions } from "../src/lib/duel/dealEra";
+```
+
+### scripts/retro-b-check.ts:17
+
+**Candidate · pending**  Pair the stored crossRev 16 input and checkpoints with the era in which they were recorded. Keep the other games unchanged. The unpinned grade is 190 on the first run and the historical grade is 200.
+
+```diff
+-    const puzzle = dealAt(game, level, 2026);
++    const puzzle = game === "cross" ? withDealOptions({ pins: ["crossPreFast"] }, () => dealAt(game, level, 2026)) : dealAt(game, level, 2026);
+```
+
+### scripts/retro-b-check.ts:31
+
+**Protected · no edit**  Keep all thresholds and both server assertions. This log is a revision 16 proof and requires its original puzzle at grading.
+
+```diff
+-      assert(!r.flagged && r.score === 200);
++      assert(!r.flagged && r.score === 200);
+```
+
+### scripts/retro-b-check.ts:32
+
+**Protected · no edit**  Keep all thresholds and both server assertions. This log is a revision 16 proof and requires its original puzzle at grading.
+
+```diff
+-      assert.equal(gradeAnswer({ ...puzzle, seed }, raw, 0).score, 200);
++      assert.equal(gradeAnswer({ ...puzzle, seed }, raw, 0).score, 200);
+```
+
+### scripts/retro-b-check.ts:38
+
+**Protected · no edit**  Keep all thresholds and both server assertions. This log is a revision 16 proof and requires its original puzzle at grading.
+
+```diff
+-  const w = crossingBank(level, true).find((w) => retroSeeds.cross[level].includes(w.seed));
++  const w = crossingBank(level, true).find((w) => retroSeeds.cross[level].includes(w.seed));
+```
+
+### scripts/retro-b-check.ts:40
+
+**Candidate · pending**  The delayed planner also encodes revision 16. Restore that puzzle while keeping the exact 190 to 199 requirement.
+
+```diff
+-  const score = gradeAnswer({ ...dealAt("cross", level, 2026), seed: w.seed }, w.raw, 0).score;
++  const score = gradeAnswer({ ...withDealOptions({ pins: ["crossPreFast"] }, () => dealAt("cross", level, 2026)), seed: w.seed }, w.raw, 0).score;
+```
+
+### scripts/retro-b-check.ts:41
+
+**Protected · no edit**  Keep all thresholds and both server assertions. This log is a revision 16 proof and requires its original puzzle at grading.
+
+```diff
+-  assert(score >= 190 && score < 200);
++  assert(score >= 190 && score < 200);
+```
+
+### scripts/overcharge-o2-check.ts:156
+
+**Protected · no edit**  Preserve the original crossRev 15 and predecessor comparison including seed and level equality.
+
+```diff
+-    rev: CROSS_REV_OVERCHARGE,
++    rev: CROSS_REV_OVERCHARGE,
+```
+
+### scripts/overcharge-o2-check.ts:188
+
+**Candidate · pending**  Select original Overcharge deals for the crossRev 15 proof only. New deals belong to cross17-check. The other games keep the original generator.
+
+```diff
+-      const now = withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
++      const now = withSeededRandom(9600 + n, () => c.type === "cross" ? withDealOptions({ pins: ["crossPreRedesign"] }, () => generatePuzzle(c.type, opts as never)) : generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
+```
+
+### scripts/overcharge-o2-check.ts:189
+
+**Protected · no edit**  Preserve the original crossRev 15 and predecessor comparison including seed and level equality.
+
+```diff
+-      const before = withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
++      const before = withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
+```
+
+### scripts/overcharge-o2-check.ts:190
+
+**Protected · no edit**  Preserve the original crossRev 15 and predecessor comparison including seed and level equality.
+
+```diff
+-      if (now[c.field] === c.rev && before[c.field] === c.before(level) && now.seed === before.seed && now.level === before.level) same++;
++      if (now[c.field] === c.rev && before[c.field] === c.before(level) && now.seed === before.seed && now.level === before.level) same++;
+```
+
+### scripts/overcharge-o2-check.ts:193
+
+**Protected · no edit**  Preserve the original crossRev 15 and predecessor comparison including seed and level equality.
+
+```diff
+-    ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s seed; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
++    ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before(level)}'s seed; ${c.pin} deals ${c.field} ${c.before(level)} (${same})`);
+```
+
+### scripts/overcharge-o2-check.ts:195
+
+**Protected · no edit**  This generic registry comparison depends on the revision used for historical game proofs. Changing that revision would relabel the proofs. Keep this protected pending separate review.
+
+```diff
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
+```
+
+### scripts/overcharge-o2-check.ts:196
+
+**Protected · no edit**  This generic registry comparison depends on the revision used for historical game proofs. Changing that revision would relabel the proofs. Keep this protected pending separate review.
+
+```diff
+-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
++  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+```
+
+### scripts/overcharge-o2-check.ts:287
+
+**Protected · no edit**  Keep demo eligibility expectations intact. A revision 13 or 15 demo has different courses from the redesigned game.
+
+```diff
+-  ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
++  ok(acceptIntroDemo(c.type, demo(c.before("normal"))) !== null, `${T}: a demo recorded on ${c.field} ${c.before("normal")} still plays`);
+```
+
+### scripts/overcharge-o2-check.ts:288
+
+**Protected · no edit**  Keep demo eligibility expectations intact. A revision 13 or 15 demo has different courses from the redesigned game.
+
+```diff
+-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
+```
+
+## Ready investigation
+
+A standalone local probe used /usr/bin/chromium via the uncommitted shim, the same practice catalogue warm-up, seeded random, clock installation, device setup, practice URL and generation request handling as bottom-clearance-check. Every intro used a fresh browser context. It stopped at the original 90-second Ready wait. It never clicked Ready, entered gameplay or called a layout measurement. A second cold process also tracked request starts and responses.
+
+| Fresh dev server | First game | Subsequent games, same process |
+|---|---|---|
+| 1 | Spacewalk timed out at 90 s on “Making a puzzle” | Wavefront 9.87 s, Fission 5.01 s, Spacewalk 5.08 s |
+| 2 | Fission ready in 60.70 s | Spacewalk 6.49 s, Wavefront 5.57 s, Fission 4.59 s |
+
+The first timeout reproduced independently of layout. No practiceGenerate response was seen before that timeout and the page had no uncaught exception. On the second server the cold deal request took 57.785 s. Warm responses took 60–94 ms. The auth connection also failed on successful warm loads, so it does not by itself distinguish the timeout. Cold startup and slow deal delivery are plausible contributors. Server compilation, host load and upstream time were not isolated. The first run overlapped CPU-heavy experiments. No application, server, timeout, layout or assertion workaround was introduced.
+
 ## Command results
 
-Round 1 results are retained for unchanged logic. The full self-replay run began before the last Round 1 formation and checkpoint edits. Round 2 repeated the three affected entries with 40 runs each and replayed all 734 proofs and 36 legacy grades. Browser checks used the local shim for /usr/bin/chromium.
+Earlier results are explicitly dated. The complete suite was not rerun in Round 3. The four layout failures are retained for the separate investigation. The original full-bank checker passed on the revision 16 head, then failed on the first old checkpoint log after the generator advanced. A separate verification graded all 734 historical proofs with the matching era and replayed all 200 new proofs through both graders. The full self-replay run began before the last Round 1 formation and checkpoint edits. Round 2 repeated the three affected entries with 40 runs each and replayed all 734 proofs and 36 legacy grades. Browser checks used the local shim for /usr/bin/chromium.
 
 | Check | Result | Run |
 |---|---|---|
-| `arcade-help-bands-check` | Pass | Round 1 |
+| `arcade-help-bands-check` | Pass | Round 3 |
 | `arcade-play-check cross wavefront burst` | Fail | Round 2 |
 | `arcade-room-practice-check cross wavefront burst` | Fail | Round 2 |
-| `arcade-score-bands-check` | Pass | Round 1 |
+| `arcade-score-bands-check` | Pass | Round 3 |
 | `arcade-self-replay-check` | Pass | Round 1 |
 | `arcade-skill-bands --rev=now --seeds=30 --levels=average,near,perfect (measurement)` | Pass | Round 1 |
-| `arcade-standard-check` | Fail | Round 2 |
+| `arcade-standard-check` | Fail | Round 3 |
 | `bottom-clearance-check cross wavefront burst` | Fail | Round 2 |
 | `burst-ladder-check` | Pass | Round 2 |
 | `burst-renderer-performance-check` | Pass | Round 2 |
 | `burst-small-check` | Fail | Round 2 |
 | `burst-standard-check` | Fail | Round 2 |
 | `burst-swing-score-check` | Pass | Round 2 |
-| `cross-ladder-check` | Fail | Round 2 |
-| `cross-rev11-check` | Fail | Round 2 |
-| `cross-x200-check` | Fail | Round 2 |
-| `design-lint-check` | Pass | Round 2 |
+| `cross-ladder-check` | Fail | Round 3 |
+| `cross-rev11-check` | Fail | Round 3 |
+| `cross-x200-check` | Fail | Round 3 |
+| `design-lint-check` | Pass | Round 3 |
 | `fission-carry-check` | Fail | Round 2 |
 | `fission-repeat-check` | Fail | Round 2 |
-| `reduced-motion-end-check` | Pass | Round 2 |
-| `retro-b-check` | Pass | Round 2 |
-| `retro-b-legacy` | Pass | Round 2 |
-| `retro-levels-check` | Pass | Round 2 |
-| `retro-overhaul-check` | Fail | Round 2 |
+| `reduced-motion-end-check` | Pass | Round 3 |
+| `retro-b-check` | Fail | Round 3 |
+| `retro-b-legacy` | Pass | Round 3 |
+| `retro-levels-check` | Pass | Round 3 |
+| `retro-overhaul-check` | Fail | Round 3 |
 | `arcade-self-replay-check 40 cross/retro,wavefront/retro,burst/retro` | Pass | Round 2 |
-| `tsc --noEmit -p tsconfig.json` | Pass | Round 2 |
+| `tsc --noEmit -p tsconfig.json` | Pass | Round 3 |
 | `wavefront-deal-check` | Pass | Round 2 |
 | `wavefront-expand-check` | Fail | Round 2 |
 | `wavefront-ladder-check` | Pass | Round 2 |
 | `wavefront-phone-check` | Fail | Round 2 |
 | `wavefront-ships-check` | Pass | Round 2 |
 | `wavefront-wide-check` | Fail | Round 2 |
+| `cross17-check` | Pass | Round 3 |
+| `cross16-legacy` | Pass | Round 3 |
+| `Historical grading with crossPreFast (734)` | Pass | Round 3 |
+| `arcade-self-replay-check 40 cross/fast,cross/retro,cross/overcharge` | Pass | Round 3 |
+| `arcade-skill-bands cross --rev=now --seeds=30 --levels=average,near,perfect` | Pass | Round 3 |
+| `overcharge-o2-check cross` | Fail | Round 3 |
+| `cross17-study 0` | Pass | Round 3 |
+| `cross17-study 409` | Pass | Round 3 |
+| `cross17-study 503` | Pass | Round 3 |
+| `cross17-study 607` | Pass | Round 3 |
+
+### Verification scope
+
+The original project TypeScript configuration includes the application and config files. A separate exploratory type scan with the three new scripts as entry points also checks their imports. Existing diagnostics in the skill-band and puzzle-fairness helpers and retro-b-cross.ts remain outside the project configuration. No assertion or shared helper was changed to silence them.
+
+The focused self-replay run passed 40/40 for each of cross/overcharge, cross/retro and cross/fast. The live 30-seed skill-band sample returned medians 150, 197 and 200. The [full-bank study](round3.md) uses explicit human limits and exact dealt seeds. The original cross-ladder-check passed 99 and failed the single live revision assertion. The independent overcharge-o2-check passed 93 of 101. Its eight failures are four legacy deal comparisons, registry and practice stamps, and two demo acceptance checks. Direct checks of the revision 17 window and doubled units passed.
 
 ## Failure output
 
@@ -1060,8 +1235,8 @@ FAIL: 36 problems
 ```text
   - burst: rooms deal burstRev 15 (got 16)
   - burst: LIVE_BANDS lists burstRev 15 (has burstRev 16)
-  - cross: rooms deal crossRev 15 (got 16)
-  - cross: LIVE_BANDS lists crossRev 15 (has crossRev 16)
+  - cross: rooms deal crossRev 15 (got 17)
+  - cross: LIVE_BANDS lists crossRev 15 (has crossRev 17)
   - cross: the help states No-stop streak's maximum 40
   - cross: the help names Close calls
   - cross: the help says "Close calls"
@@ -1168,7 +1343,7 @@ FAIL: 99 passed, 1 failed
   ✗ rooms deal crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules (crossRev 10 before 3 Nov 2026)
   ✗ LIVE_BANDS deals crossRev 15 on crossRev 11's core line
   ✗ the help states the no-stop rule: half a second, 10 each, up to 40
-  ✗ the intro line (90 characters): Dock five times. Fast docks and no-stop streaks earn bonuses. Hits cost points. Up to 200.
+  ✗ the intro line (81 characters): Fast pays only at dock five. Link no-stop crossings. Hits cost points. Up to 200.
 FAIL cross-rev11-check: 4 of 493 checks failed
 ```
 
@@ -1281,4 +1456,80 @@ FAIL cross (Spacewalk): 8 problem(s)
   cross stage iPhone 11 home-screen app (414x896, 48/34 px insets, laid out 414x848): arcade play column ends 34px above the bottom of the screen (want 16)
   cross stage iPhone 11 home-screen app (414x896, 48/34 px insets, laid out 414x848): arena box ends 34px above the bottom of the screen (want exactly 16)
 FAIL: 17 problem(s): a control under 12px clearance or clipped, an arcade column or lowest control not 16px up (in a browser or a home-screen app), or a seam (2/3 games measured)
+```
+
+### retro-b-check
+
+```text
+[cross] client/server desync {
+  tick: 300,
+  client: {
+    tick: 300,
+    crossings: 1,
+    lane: 0,
+    col: 6,
+    hop: 0,
+    hopDir: 1,
+    reached: 0,
+    crossStart: 315,
+    pauseUntil: 315,
+    laneSpeed: 327,
+    lives: 4,
+    clean: 1,
+    flags: 0,
+    checksum: 3660872179,
+  },
+  server: {
+    tick: 300,
+    crossings: 1,
+    lane: 0,
+    col: 6,
+    hop: 0,
+    hopDir: 1,
+    reached: 0,
+    crossStart: 315,
+    pauseUntil: 315,
+    laneSpeed: 327,
+    lives: 4,
+    clean: 1,
+    flags: 0,
+    checksum: 1180523855,
+  },
+}
+27 |           ? replayCrossRun(seed, raw, 16, level)
+28 |           : game === "burst"
+29 |             ? replayBurstRun(seed, raw, 16, level)
+30 |             : replayWavefrontRun(seed, raw, 18, level);
+31 |       assert(!r.flagged && r.score === 200);
+32 |       assert.equal(gradeAnswer({ ...puzzle, seed }, raw, 0).score, 200);
+                  ^
+AssertionError: Expected values to be strictly equal:
+
+190 !== 200
+
+ generatedMessage: true,
+     actual: 190,
+   expected: 200,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at scripts/retro-b-check.ts:32:14
+
+Bun v1.4.2 (Linux x64)
+```
+
+### overcharge-o2-check cross
+
+```text
+  Spacewalk crossRev 15: 101 checks, 8 failed (274213 ms)
+  FAIL Spacewalk normal: 8 of 8 deals are crossRev 15 on crossRev 13's seed; crossPreOvercharge deals crossRev 13 (0)
+  FAIL Spacewalk easy: 8 of 8 deals are crossRev 15 on crossRev 14's seed; crossPreOvercharge deals crossRev 14 (0)
+  FAIL Spacewalk hard: 8 of 8 deals are crossRev 15 on crossRev 14's seed; crossPreOvercharge deals crossRev 14 (0)
+  FAIL Spacewalk expert: 8 of 8 deals are crossRev 15 on crossRev 14's seed; crossPreOvercharge deals crossRev 14 (0)
+  FAIL Spacewalk: LIVE_BANDS lists crossRev 15
+  FAIL Spacewalk: the practice stamps follow (crossRev=17 puzzleScoreRev=3 speedPar=1)
+  FAIL Spacewalk: a demo recorded on crossRev 13 still plays
+  FAIL Spacewalk: a demo recorded on crossRev 15 plays
+overcharge-o2-check: FAIL (8 of 101)
 ```

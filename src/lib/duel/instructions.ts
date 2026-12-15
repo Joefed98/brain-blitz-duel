@@ -283,7 +283,7 @@ import {
   ORBIT_FUEL_MAX,
   ORBIT_GRACE_HOLD_TICKS,
 } from "@/lib/arcade/orbitRev3";
-import { CROSS_RETRO_STD } from "@/lib/arcade/cross";
+import { CROSS_FAST_STD } from "@/lib/arcade/cross";
 import {
   SWING_V15_CORE,
   SWING_V15_GATES,
@@ -1210,17 +1210,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Swipe up to hop.", detail: "Dodge the ships and land in a lit bay." },
         { action: "Ride freighters and debris.", detail: "They carry you sideways. Swipe to step off." },
-        { action: "Keep moving.", detail: "Dock quickly and link clean crossings for a streak." },
+        { action: "Keep moving.", detail: "Link clean crossings. Fast pays only if you dock five times." },
         { action: "Swipe down to go back", detail: "or sideways to line up with a bay. You can only jump onto the dock inside a bay.", helpOnly: true },
         { action: "A hit sends you back", detail: "to the upper purple deck if you reached it, otherwise to the start.", helpOnly: true },
+        { action: "Fast docks", detail: "Each trip builds up to 4 pending points. Dock within 8 seconds for 4, then one less per started second. Forced waits are free.", helpOnly: true },
+        { action: "Beat the par", detail: "Finish all five to collect Fast. When PAR reaches zero, each started second costs 1 pending Fast point. Par includes four transfers and pauses on respawn.", helpOnly: true },
         { action: "No-stop streak", detail: "Avoid hits and keep each pause to 1.5 seconds or less. The automatic wait between crossings is free.", helpOnly: true },
         { action: "Overcharge", detail: "For 8 seconds each row and crossing counts twice.", helpOnly: true },
         { action: "Levels", detail: "Higher levels pack the ships closer together. Easy gives four lives, Normal and Hard three, Expert two.", helpOnly: true },
       ],
-      score: listFromSpec(CROSS_RETRO_STD, {
+      score: listFromSpec(CROSS_FAST_STD, {
         core: "each row counts once and each dock adds two more units",
         streak: "10 for each no-stop crossing straight after another",
-        fast: "4 for docking within 8 seconds, then one less per second",
+        fast: "up to 4 per trip, paid only at dock five, minus 1 per started second past par",
       }, ["Each hit costs 15 on Normal, but the last one just ends the run", "Hits never take more than half your rows and crossings points"]),
     },
     dual: {

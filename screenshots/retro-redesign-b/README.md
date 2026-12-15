@@ -1,4 +1,10 @@
-# Retro comparison · Round 2
+# Retro comparison
+
+[Round 3 · Spacewalk scoring and Wavefront Expert experiment](round3.md) · [Fast HUD](Spacewalk-Fast.jpg) · [Current check review](checks.md)
+
+Spacewalk now deals crossRev 17. The approved comparison sheets below record revision 16. The only subsequent visual changes are Fast timing and award feedback on Spacewalk. The historical 734-proof run requires the old deal era. See the current check review for the unchanged check failure.
+
+## Round 2 · approved artwork
 
 [Spacewalk](Spacewalk.jpg) · [Wavefront](Wavefront.jpg) · [Fission](Fission.jpg) · [Illustrated Rule 3 bounds](Bounds.png) · [Full-bank balance study](balance.md) · [Individual check lines and results](checks.md)
 
