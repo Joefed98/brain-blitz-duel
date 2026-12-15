@@ -283,18 +283,7 @@ import {
   ORBIT_FUEL_MAX,
   ORBIT_GRACE_HOLD_TICKS,
 } from "@/lib/arcade/orbitRev3";
-import {
-  CROSS_V9_SKILL_PAY,
-  CROSS_X_BONUS_MAX,
-  CROSS_X_CLOSE_MAX,
-  CROSS_X_CLOSE_POINTS,
-  CROSS_X_COIN_POINTS,
-  CROSS_RETRO_STD,
-  CROSS_V11_FLOW_EACH,
-  CROSS_V11_FLOW_MAX,
-  CROSS_V11_HIT_COST,
-  CROSS_V11_STOP_TICKS,
-} from "@/lib/arcade/cross";
+import { CROSS_RETRO_STD } from "@/lib/arcade/cross";
 import {
   SWING_V15_CORE,
   SWING_V15_GATES,
@@ -1966,10 +1955,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: `${BURST_V10_WAVES} waves:`, detail: "clear each fast for a bonus." },
         { action: "Golden atoms:", detail: `${BURST_V14_GOLD_FULL} pay ${BURST_V10_GOLDEN_MAX}, but they hurt too.` },
         { action: "An atom touching you (golden ones too)", detail: `costs a life (3 lives). Each life but your last costs ${BURST_V10_LIFE_COST} points; losing the last just ends the run.`, helpOnly: true },
-        { action: "Hold ◀ or ▶ to walk; tap anywhere on the arena to fire straight up.", detail: `There is no FIRE button: every tap on the arena is a shot. A shot that reaches the top without hitting anything is wasted: you get one free for each atom you pop (at least ${BURST_V11_FREE_MISSES}), then each costs ${BURST_V11_MISS_COST}.`, helpOnly: true },
+        { action: "Hold either bottom corner to walk. Tap above the dashed line to fire.", detail: `A red × marks a beam that reaches the top without a hit. You get one free miss for each atom you pop (at least ${BURST_V11_FREE_MISSES}), then each costs ${BURST_V11_MISS_COST}.`, helpOnly: true },
         { action: "Big atoms split into smaller ones;", detail: "the smallest pop.", helpOnly: true },
         { action: `${BURST_V10_WAVES} waves, ${BURST_V10_ATOMS} atoms:`, detail: `counting every piece the splits make. Clear all ${BURST_V10_WAVES} waves and the run is complete.`, helpOnly: true },
-        { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus. A red × marks a wasted beam.`, helpOnly: true },
+        { action: "Wave-clear bonus:", detail: `each wave you clear earns up to ${BURST_V10_CLEAR_PER_WAVE}: the full ${BURST_V10_CLEAR_PER_WAVE} within its quick time (1 s plus 0.6 s for every atom it holds, splits included), then evenly less, down to 0 at three times that. ${BURST_V14_CLEAR_FULL} of those fill the whole ${BURST_V10_CLEAR_MAX}-point bonus.`, helpOnly: true },
         { action: `${BURST_V10_GOLDENS} golden atoms:`, detail: `one with each wave, a second or two after it appears, at its own spot (the same for everyone in the room). It bounces like the other atoms and fades after about 5 seconds. A shot that reaches one scores ${Math.floor(BURST_V10_GOLDEN_MAX / BURST_V14_GOLD_FULL)}, and ${BURST_V14_GOLD_FULL} fill the ${BURST_V10_GOLDEN_MAX}-point bonus. It hurts like any atom: touching it costs a life.`, helpOnly: true },
         { action: "Power-ups ride on atoms:", detail: "an atom showing a small icon drops that power-up when you split it (the same atoms for everyone). Walk under it to catch it. DOUBLE fires two beams a shot for 8 s; BURST fires three quick short shots a tap for 8 s; FREEZE stops every atom for 3 s. Frozen atoms still hurt if you walk into one. They score nothing themselves.", helpOnly: true },
         // burstRev 15 (stage 12 O1, 3 Dec 2026): Overcharge, once a run.

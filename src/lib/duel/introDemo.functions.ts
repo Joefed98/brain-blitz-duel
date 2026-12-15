@@ -64,15 +64,18 @@ export const SAME_PLAY_DEMO_REVS = {
   // wavRev 15 (stage 3) has larger hit cells, so only a demo recorded on wavRev 15 played. wavRev 16 (D5, 22 Nov 2026) spreads
   // the formation wider, so only a demo recorded on wavRev 16 plays.
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
+  // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
   wavefront: [WAV_REV_RETRO],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
+  // burstRev 16 changes the cannon bounds. Only a recording on this stamp fits.
   burst: [BURST_REV_RETRO],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
+  // crossRev 16 changes the course and docks. Only a recording on this stamp fits.
   cross: [CROSS_REV_RETRO],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13

@@ -53,3 +53,21 @@ The main piece is measured across the body, excluding lighting, exhaust, shield 
 The gallery was served locally with phone mode and fixed times of 1300, 3650 and 930 ms for opening, mid-play and outcomes. Build frames use the first proved seed of each level. Mid-play and the two endings are Normal. Losses use idle play or repeated forward hops. Both outcomes are shown 420 ms into the build finish. Captures use the CSS viewport at 1×, without cropping or resizing.
 
 The fixture in `scripts/fixtures/retro-b-base.json.gz` was recorded on f2d73cc2. Run `bun scripts/retro-b-legacy.ts` for both era pins and stored grades. Run `bun scripts/retro-b-check.ts` to replay every winning input log through server grading. Rebuild proofs with `bun scripts/retro-b-deals.ts`. The bank uses simulated players with the project's reaction and movement limits for Wavefront and Fission. The Spacewalk search plans from safe decks, waits 15 ticks and spaces decisions by 12 ticks. It checks all five bay routes at each approach and takes a different bay each trip. This demonstrates feasible timing with planning, without measuring actual players.
+
+## Results with human timing limits
+
+These are the median server grades on the first nine room draws per level (`dealAt` indices 0 through 8, including any repeats), using `playDealt` with `HUMAN_LIMITS`. Each pair is the near-perfect bot followed by the flawless bot. No selection for a successful run was made for this sample.
+
+| Game | Easy | Normal | Hard | Expert |
+|---|---:|---:|---:|---:|
+| Spacewalk | 200 / 200 | 200 / 200 | 200 / 200 | 200 / 200 |
+| Wavefront | 197 / 200 | 193 / 196 | 131 / 193 | 63 / 189 |
+| Fission | 200 / 195 | 195 / 200 | 192 / 195 | 171 / 195 |
+
+Wavefront Expert is the biggest difficulty jump. Its near-perfect bot scored 33–184 and the flawless bot scored 62–200 on this sample. The winning input logs separately establish that a 200 is possible on each offered seed. Those logs use the best successful strategy found for each seed, so they do not measure typical performance. Spacewalk has the opposite risk of frequent perfect scores among strong players. A six-second delay at the start of a complete Spacewalk run produced 197, 197, 196 and 196 across the four levels.
+
+| Proved deals | Easy | Normal | Hard | Expert | Total |
+|---|---:|---:|---:|---:|---:|
+| Spacewalk | 50 | 50 | 50 | 50 | 200 |
+| Wavefront | 90 | 46 | 22 | 18 | 176 |
+| Fission | 95 | 89 | 88 | 86 | 358 |
