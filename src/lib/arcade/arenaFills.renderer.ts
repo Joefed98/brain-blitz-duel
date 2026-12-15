@@ -449,7 +449,7 @@ export function swingJungleFill(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 
 /** Grappler's fill for a stored revision: the jungle's river on swingRev 17 (at the world's scene), the cave's lava before. */
 export function swingFillFor(rev?: number | null, scene: () => SwingFillScene = () => ({ depth: 0 })): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
-  return rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER ? (ctx, view) => swingJungleFill(ctx, view, scene()) : swingFill;
+  return rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER || rev === 20 ? (ctx, view) => swingJungleFill(ctx, view, scene()) : swingFill;
 }
 
 /** 20. Scrumper: the orchard grass runs on below, a deeper green, with leafy dark above a centred world. */

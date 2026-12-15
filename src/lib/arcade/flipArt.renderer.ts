@@ -1,3 +1,4 @@
+import { drawCorridor } from "./action.renderer";
 import { successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
@@ -1172,6 +1173,7 @@ function drawTunnelEmbers(ctx: CanvasRenderingContext2D, tick: number, still: bo
 
 /** The game's drawing through the shared success layer (presentation only). */
 export function drawFlipArt(ctx: CanvasRenderingContext2D, state: FlipState, size: CanvasSize): void {
+  if (state.corridor) return drawCorridor(ctx, state, size);
   arcadeFx(ctx, flipFxFor(state), state, () => drawFlipArtWorld(ctx, state, size), size);
 }
 

@@ -245,6 +245,12 @@ export const DEAL_PINS = {
   mahjongPreTurtle: { texts: true },
   /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
   preAttentionRedesign: { texts: true },
+  swingPreLight: { texts: false },
+  ricoPreVines: { texts: false },
+  /** The original vine controls and atomic tower proofs (ricoRev 7). */
+  ricoPreGestures: { texts: false },
+  skylinePreGold: { texts: false },
+  flipPreCorridor: { texts: false },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

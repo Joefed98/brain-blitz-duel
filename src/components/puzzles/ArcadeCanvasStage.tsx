@@ -80,6 +80,8 @@ interface Props<S, C> {
    * that fits (ArcadeArenaSlot), so the world is never stretched or cropped.
    */
   fitWorld?: boolean;
+  /** A responsive renderer that projects into the entire portrait slot. */
+  fillSlot?: boolean;
   /**
    * The game's own scenery beyond the world on the arcade play screen (fitWorld only;
    * display only, painted once per size and per sceneKey, never per frame).
@@ -544,6 +546,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     <div
       ref={wrap}
       data-play-area=""
+      data-fill-slot={props.fillSlot ? "" : undefined}
       data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
       style={{ ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
       onContextMenu={(event) => event.preventDefault()}

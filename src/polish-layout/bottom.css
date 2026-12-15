@@ -238,3 +238,16 @@ body {
 [data-geometry-hold] [data-round-layout] {
   animation-play-state: paused;
 }
+
+/* Action cameras size to the portrait stage. Retain the fixed world on the desktop rotor. */
+@media (orientation: portrait) {
+  [data-arcade-play] .game-column [data-arena-slot] > [data-game-arena][data-fill-slot] {
+    width: 100cqw;
+    height: 100cqh;
+  }
+}
+@media (orientation: portrait) {
+  [data-arcade-play] .game-column [data-arena-slot]:has(> [data-fill-slot])::after {
+    width: 100%;
+  }
+}
