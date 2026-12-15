@@ -1,5 +1,9 @@
 # Joulz · Who moved, who won?
 
+**[Open Round 2 · Refined standings, round results and winner storyboard](round-2/README.md)**
+
+## Round 1
+
 **Use Broadcast between rounds and Championship at the finish.** In round three, Sol rises from sixth to fourth. Maya earns 195, jumps three places and leads Kit by four. Broadcast gives Sol a fixed place to look while the other five rows move. At the finish Maya and Kit both add 185. The three-point lead survives. Championship gives that moment to the winner, then tells everyone else where they finished.
 
 ![After round three, from left to right, Evolution, Broadcast and Championship. Sol moves up two.](compare/middle-390.png)
