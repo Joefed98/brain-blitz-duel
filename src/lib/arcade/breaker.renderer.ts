@@ -1,3 +1,5 @@
+import { portrait, light, pool, nova } from "./gallery.renderer";
+import { brick, court, ROW_COL } from "./galleryBrick.renderer";
 import { chips, finishProgress, bank, fragments } from "./retroRound.renderer";
 import { successFrame } from "./success.renderer";
 import { fxCrack, fxFlash, fxSparks, retroFx, type RetroFx } from "./retroFx.renderer";
@@ -250,6 +252,8 @@ export function paintBrick(ctx: CanvasRenderingContext2D, colour: string, power:
 }
 
 function draw(ctx: CanvasRenderingContext2D, state: BrkState, size: CanvasSize): void {
+  if(state.smooth) return portrait(ctx,size,brkWorldW(state),height=>
+    arcadeFx(ctx,{...breakerFxFor(state),height},state,()=>drawWorld(ctx,state,ctx,height)));
   retroScreen(ctx, size, brkWorldW(state), brkWorldH(state), "stretch", (c) => arcadeFx(c, breakerFxFor(state), state, () => drawWorld(c, state, ctx)));
 }
 
@@ -276,12 +280,23 @@ function brickColour(state: BrkState, index: number, left: number): string {
   return RAINBOW[row % RAINBOW.length] ?? PADDLE;
 }
 
-function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRenderingContext2D): void {
+// Keep solid dimensions at the wall and paddle. Project only the open
+// flight between them. Horizontal touch coordinates remain one-to-one.
+export function breakerView(state: BrkState, height: number) {
+  const pad = brkPaddleY(state),
+    target = state.smooth ? height - 30 : pad;
+  const foot = BRK_WALL_Y + Math.ceil(state.bricks.length / brkCols(state)) * BRK_ROW_PITCH;
+  const y = (v: number) =>
+    v <= foot ? v : v >= pad - 8 ? target + (v - pad) : foot + ((v - foot) * (target - 8 - foot)) / (pad - 8 - foot);
+  return { pad: target, y };
+}
+
+function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRenderingContext2D, height=brkWorldH(state)): void {
   const now = typeof performance === "undefined" ? 0 : performance.now();
   const bloom = retroBloom();
   // brkRev 6: the taller court's height and paddle line (the original 620 / 548 otherwise).
-  const BRK_WORLD_H = brkWorldH(state);
-  const BRK_PADDLE_Y = brkPaddleY(state);
+  const BRK_WORLD_H = height;
+  const {pad:BRK_PADDLE_Y,y:screenY}=breakerView(state,height);
   // brkRev 9: the wider court and its bigger wall (390 and 80 otherwise).
   const BRK_WORLD_W = brkWorldW(state);
   const BRK_BRICKS = state.bricks.length;
@@ -307,7 +322,15 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
   m.tick = state.tick;
   // Previous HP remains available until hit effects have observed it.
   memo.set(key, m);
-  backdrop(ctx, "breaker-navy", BRK_WORLD_W, BRK_WORLD_H, (c) => paintNavy(c, BRK_WORLD_H, BRK_WORLD_W));
+  if(state.smooth){
+    court(ctx,BRK_WORLD_W,height,reducedMotion()?0:state.tick*1000/60);
+    ctx.save();
+    light(ctx,"#2EC8E0",10);
+    ctx.fillStyle="#2EC8E0";
+    const top = BRK_HUD_H + BRK_WALL;
+    for (const x of [BRK_WALL - 2, BRK_WORLD_W - BRK_WALL]) ctx.fillRect(x, top, 2, height - top);
+    ctx.restore();
+  } else backdrop(ctx, "breaker-navy", BRK_WORLD_W, BRK_WORLD_H, (c) => paintNavy(c, BRK_WORLD_H, BRK_WORLD_W));
 
   // The walls are real (the ball bounces off them): a soft edge, not a bright frame (17 Oct 2026, display only).
   const wallColour = "rgba(42,74,122,0.42)";
@@ -338,6 +361,13 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
     const colour = brickColour(state, index, left);
     const taken = (state.maxHp[index] ?? 1) - left;
     const b = power >= 0 ? bloom : (left === 1 ? bloom * 0.6 : 0);
+    if(state.smooth){
+      const kind=brkIsGold(state,index)?"gold":["twin","multi","wide","fire"][power];
+      const row=Math.floor(index/brkCols(state));
+      brick(ctx,x,y,BRK_BRICK_W,BRK_BRICK_H,ROW_COL[row%7]!,kind,reducedMotion()?0:now);
+      if(taken)fxCrack(ctx,x+3,y+2,BRK_BRICK_W-6,BRK_BRICK_H-4,taken,index*7+3,"rgba(0,0,0,.55)");
+      return;
+    }
     if (brkIsGold(state, index)) {
       // Stage 2 of the Retro overhaul: every revision's gold brick shows its cracks deepening hit by hit.
       drawGoldBrick(ctx, x, y, glint, bloom, taken);
@@ -375,7 +405,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
   for (const capsule of state.capsules) {
     const colour = powerColour(capsule.kind);
     const cx = px(capsule.x);
-    const cy = px(capsule.y);
+    const cy = screenY(px(capsule.y));
     pixelRect(ctx, cx - BRK_CAPSULE_W / 2, cy - BRK_CAPSULE_H / 2, BRK_CAPSULE_W, BRK_CAPSULE_H, colour, bloom);
     if (capsule.kind === BRK_POWER_FIRE) {
       // Fireball capsule: a dark-red body under the burning ball.
@@ -406,7 +436,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
 
   if (!ended) state.balls.forEach((ball, i) => {
     const bx = px(ball.x);
-    const by = px(ball.y);
+    const by = screenY(px(ball.y));
     const burning = (state.fire ?? 0) > 0 && state.pause === 0;
     const colour = state.pause > 0 ? "rgba(255,216,74,0.45)" : burning ? FIRE : ball.spam === 1 ? PADDLE : "#BFF6FF";
     if (state.pause === 0) drawRetroTrail(ctx, retroTrail(key, state.tick, `b${i}`, bx, by, 6), BRK_BALL_R, colour);
@@ -422,8 +452,8 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
       ctx,
       laser ? "TAP TO FIRE LASER" : `TAP TO FIRE x${state.charges}`,
       BRK_WORLD_W / 2,
-      BRK_PADDLE_Y + BRK_PADDLE_H + 16,
-      15,
+      BRK_PADDLE_Y + BRK_PADDLE_H + (state.smooth ? 2 : 16),
+      state.smooth ? 12 : 15,
       laser ? LASER : powerColour(BRK_POWER_SPAM),
       "center",
     );
@@ -456,9 +486,9 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: BrkState, key: CanvasRe
       const x=spot?spot.x+BRK_BRICK_W/2:ball?px(ball.x):BRK_WORLD_W/2;
       const y=spot?spot.y+BRK_BRICK_H/2:ball?px(ball.y):BRK_WALL_Y;
       if(k<.27) {
-        drawGoldBrick(ctx,x-BRK_BRICK_W/2,y-BRK_BRICK_H/2,true,bloom,0);
+        brick(ctx,x-22,y-10,44,20,GOLD,"gold",now);
         retroBall(ctx,x,y+10+130*(1-k/.27),BRK_BALL_R,"#BFF6FF",RETRO_WHITE);
-      } else fragments(ctx,x,y,(k-.27)/.73,GOLD);
+      } else nova(ctx,BRK_WORLD_W,height,x,y,(k-.27)/.73);
     } else {
       const sign = state.paddleX>BRK_WORLD_W/2?-1:1;
       const x = state.paddleX+sign*(brkPaddleWOf(state)/2+20);
@@ -715,32 +745,51 @@ function drawBreakerEffects(ctx: CanvasRenderingContext2D, fx: RetroFx, state: B
 
 const breakerArtSmooth = { ...breakerGameFor(BRK_REV_SMOOTH), draw };
 
-function drawSmoothPad(c:CanvasRenderingContext2D,s:BrkState,y:number,dim:number,ended:boolean) {
-  const w=brkPaddleWOf(s), x=s.paddleX, left=x-w/2;
-  const falling=s.balls.filter(b=>b.vy>0).sort((a,b)=>b.y-a.y)[0];
-  if(!ended && !s.pause) {
-    const dx=falling?falling.x-x*256:0;
-    const [vx,vy]=brkAim(dx,w);
-    const a=Math.atan2(vx,-vy), ox=x+Math.max(-w/2,Math.min(w/2,dx/256));
+function drawSmoothPad(
+  c: CanvasRenderingContext2D,
+  s: BrkState,
+  y: number,
+  dim: number,
+  ended: boolean,
+) {
+  const w = brkPaddleWOf(s),
+    x = s.paddleX,
+    left = x - w / 2;
+  const falling = s.balls.filter((b) => b.vy > 0).sort((a, b) => b.y - a.y)[0];
+  if (!ended && !s.pause) {
+    const dx = falling ? falling.x - x * 256 : 0;
+    const [vx, vy] = brkAim(dx, w);
+    const a = Math.atan2(vx, -vy),
+      ox = x + Math.max(-w / 2, Math.min(w / 2, dx / 256));
     c.save();
-    c.globalAlpha=falling?Math.max(.25,1-(y-falling.y/256)/550):.2;
-    for(let j=-15;j<=15;j++){
-      const angle=Math.PI*j/45;
-      pixelRect(c,ox+48*Math.sin(angle)-1,y-6-48*Math.cos(angle),2,2,"#98DCFF");
+    c.globalAlpha = falling ? Math.max(0.25, 1 - (y - falling.y / 256) / 550) : 0.2;
+    for (let j = -15; j <= 15; j++) {
+      const angle = (Math.PI * j) / 45;
+      pixelRect(c, ox + 48 * Math.sin(angle) - 1, y - 6 - 48 * Math.cos(angle), 2, 2, "#98DCFF");
     }
-    for(let j=1;j<=8;j++) pixelRect(c,ox+j*9*Math.sin(a)-1,y-6-j*9*Math.cos(a),3,3,"#FFFFFF");
+    for (let j = 1; j <= 8; j++)
+      pixelRect(c, ox + j * 9 * Math.sin(a) - 1, y - 6 - j * 9 * Math.cos(a), 3, 3, "#FFFFFF");
     c.restore();
   }
   c.save();
-  c.globalAlpha=1-dim*.8;
-  ["#C1D4F6","#FFFFFF","#B9CCF2","#93ABE0","#7590CF","#5B78BA","#4562A2"].forEach((col,j)=>{
-    const inset=12-j*2, top=y-2+j*2;
-    pixelRect(c,left+inset,top,w-inset*2,2,col);
-    for(const u of [left+inset,left+w-inset-6]){
-      pixelRect(c,u,top,6,2,"#344677");
-      pixelRect(c,u+2,top,2,2,j?"#FF4FD8":"#FFD4FA");
-    }
-  });
-  pixelRect(c,left+14,y+10,w-28,2,"#36E2F5");
+  pool(c, x, y + 10, w * 0.86, "rgba(54,226,245,.36)");
+  c.globalAlpha = 1 - dim * 0.8;
+  light(c, "#36E2F5", 12 * (1 - dim));
+  ["#C1D4F6", "#FFFFFF", "#B9CCF2", "#93ABE0", "#7590CF", "#5B78BA", "#4562A2"].forEach(
+    (col, j) => {
+      const inset = 12 - j * 2,
+        top = y - 2 + j * 2;
+      pixelRect(c, left + inset, top, w - inset * 2, 2, col);
+      for (const u of [left + inset, left + w - inset - 6]) {
+        pixelRect(c, u, top, 6, 2, "#344677");
+        pixelRect(c, u + 2, top, 2, 2, j ? "#FF4FD8" : "#FFD4FA");
+      }
+    },
+  );
+  c.shadowBlur = 0;
+  pixelRect(c, left + w * 0.26, y + 2, w * 0.29, 2, "#E8F0FF");
+  pixelRect(c, left + w * 0.59, y + 2, w * 0.09, 2, "#E8F0FF");
+  pixelRect(c, left + 2, y + 12, w - 4, 1, "#25356A");
+  pixelRect(c, left + 10, y + 10, w - 20, 2, "#36E2F5");
   c.restore();
 }

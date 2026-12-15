@@ -44,7 +44,7 @@ import {
 } from "./blockfall";
 
 export const BF_VIEW = { width: 390, height: 790 };
-const wide = { cell:37, bx:10, by:42, bw:370, bh:740, nextX:0, sideW:0, pads:false };
+const wide = { cell:37, bx:10, by:45, bw:370, bh:740, nextX:0, sideW:0, pads:false };
 export const BF_WORLD_W = 414;
 export const BF_WORLD_H = 744;
 export const BF_BG = "#050B16";
@@ -166,8 +166,8 @@ function drawPad(ctx: CanvasRenderingContext2D, p: (typeof BF_PADS)[number], on:
  * One square, bevelled: a lit top-left edge and a shaded bottom-right one round a tinted face, a neon rim line and an
  * inner highlight (our own look, 3 Nov 2026).
  */
-export function drawBfSquare(ctx: CanvasRenderingContext2D, shape: number, x: number, y: number, size: number, alpha = 1): void {
-  const c = BF_COLOURS[shape] ?? BF_COLOURS[1]!;
+export function drawBfSquare(ctx: CanvasRenderingContext2D, shape: number, x: number, y: number, size: number, alpha = 1, finish?: {rim:string; core:string}): void {
+  const c = finish ?? BF_COLOURS[shape] ?? BF_COLOURS[1]!;
   const inset = Math.max(1, Math.round(size * 0.05));
   const x0 = x + inset;
   const y0 = y + inset;
@@ -262,7 +262,17 @@ export function drawBfMini(ctx: CanvasRenderingContext2D, shape: number, cx: num
   }
   const w = (x1 - x0 + 1) * size;
   const h = (y1 - y0 + 1) * size;
-  for (const [x, y] of cells) drawBfSquare(ctx, shape, cx - w / 2 + (x - x0) * size, cy - h / 2 + (y - y0) * size, size, alpha);
+  for (const [x, y] of cells) {
+    const left = cx - w / 2 + (x - x0) * size;
+    const top = cy - h / 2 + (y - y0) * size;
+    if (size > 7 || alpha !== 1) drawBfSquare(ctx, shape, left, top, size, alpha);
+    else {
+      ctx.fillStyle = BF_COLOURS[shape]!.rim;
+      ctx.fillRect(left, top, size - .5, size - .5);
+      ctx.fillStyle = "rgba(255,255,255,.6)";
+      ctx.fillRect(left, top, size - 1, 1);
+    }
+  }
 }
 
 /** The shared success layer: a pop for every clear (bigger for two or more at once) and the core filled. */
@@ -310,40 +320,58 @@ export function drawBlockfall(ctx: CanvasRenderingContext2D, state: BfState, siz
  * `blockfall.linesCount` already plays, now drawn).
  */
 function drawBlockfallFinish(ctx: CanvasRenderingContext2D, state: BfState, size: CanvasSize): void {
-  const k = finishProgress(ctx,"blockfall",state.tick,!!state.ended);
-  if(k===null) return;
-  const {width:W,height:H}=state.backToBack===undefined?BLOCKFALL_FX:BF_VIEW;
-  const L=state.backToBack===undefined?bfLayout(state.rev):wide;
+  const k = finishProgress(ctx, "blockfall", state.tick, !!state.ended);
+  if (k === null) return;
+  const { width: W, height: H } = state.backToBack === undefined ? BLOCKFALL_FX : BF_VIEW;
+  const L = state.backToBack === undefined ? bfLayout(state.rev) : wide;
   ctx.save();
-  ctx.scale(size.width/W,size.height/H);
-  const won=state.ended===1;
-  for(let row=0;row<BF_H;row++){
-    const age=k*24-row;
-    if(age<=0) continue;
-    const y=L.by+row*L.cell;
-    if(!won){
-      ctx.fillStyle="rgba(67,72,83,.78)";
-      ctx.fillRect(L.bx,y,L.bw,L.cell);
-    }
-    for(let col=0;col<BF_W;col++){
-      const x=L.bx+col*L.cell;
-      if(!state.board[(row+BF_HIDDEN)*BF_W+col]) continue;
-      if(won){
-        ctx.fillStyle="rgba(255,240,150,.7)";
-        ctx.fillRect(x+3,y+3,L.cell-6,3);
-        ctx.fillRect(x+5,y,3,10);
-      } else {
-        ctx.fillStyle="#9499A5"; ctx.fillRect(x+1,y+1,L.cell-2,L.cell-2);
-        ctx.fillStyle="#525561"; ctx.fillRect(x+4,y+5,L.cell-5,L.cell-6);
-      }
-    }
-    if(age<4){
-      ctx.fillStyle=won?"rgba(255,233,141,.48)":"rgba(255,94,115,.43)";
-      ctx.fillRect(L.bx,y,L.bw,L.cell);
+  ctx.scale(size.width / W, size.height / H);
+  const won = state.ended === 1;
+  const front = k * 24;
+  for (let row = 0; row < BF_H; row++) {
+    const age = front - row;
+    if (age <= 0) continue;
+    for (let col = 0; col < BF_W; col++) {
+      const piece = state.board[(row + BF_HIDDEN) * BF_W + col];
+      if (!piece) continue;
+      const x = L.bx + col * L.cell,
+        y = L.by + row * L.cell;
+      ctx.fillStyle = "#09132B";
+      ctx.fillRect(x, y, L.cell, L.cell);
+      if (!won || age < 3)
+        drawBfSquare(
+          ctx,
+          piece - 1,
+          x,
+          y,
+          L.cell,
+          won ? Math.min(1, 3 - age) : 1,
+          won ? { rim: "#72F8FF", core: "#00A0D4" } : { rim: "#98A1B4", core: "#374159" },
+        );
     }
   }
-  bank(ctx,ctx,"blockfall",state.tick,true,W,H,won?"TIME! STACK HELD":"",
-    [{label:"LINES",value:state.lines},{label:"MULTI-CLEARS",value:state.doubles+state.triples+state.quads}],"#36E2F5");
+  if (won && front < BF_H) {
+    ctx.shadowColor = "#00F8FF";
+    ctx.shadowBlur = 17;
+    ctx.fillStyle = "#D6FFFF";
+    for (let j = 0; j < 3; j++) ctx.fillRect(L.bx, L.by + front * L.cell, L.bw, 3);
+    ctx.shadowBlur = 0;
+  }
+  bank(
+    ctx,
+    ctx,
+    "blockfall",
+    state.tick,
+    true,
+    W,
+    H,
+    won ? "TIME! STACK HELD" : "",
+    [
+      { label: "LINES", value: state.lines },
+      { label: "MULTI-CLEARS", value: state.doubles + state.triples + state.quads },
+    ],
+    "#36E2F5",
+  );
   ctx.restore();
 }
 
@@ -366,7 +394,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   const multiClears = state.doubles + state.triples + state.quads;
   if (redesign) {
     const n=bfPreviewsOf(state);
-    const step=n>3?23:36;
+    const step=n>3?26:36;
     const edge=58+step*n;
     if(hudInWorld()){
       ctx.fillStyle=RETRO_WHITE;ctx.font="12px "+RETRO_FONT;ctx.textBaseline="middle";
@@ -377,7 +405,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
         ctx.strokeStyle=i?"#38687B":"#FF50BD";ctx.lineWidth=i?1:2;
         ctx.strokeRect(x,5,step-4,32);
         const shape=state.queue[i];
-        if(shape!==undefined) drawBfMini(ctx,shape,x+(step-4)/2,21,n>3?4:7);
+        if(shape!==undefined) drawBfMini(ctx,shape,x+(step-4)/2,21,n>3?5:7);
       }
     }
     chips(ctx,W-edge,[],[["LINES",state.lines,RETRO_WHITE],["MULTI",multiClears,hot]],edge,8);
@@ -418,6 +446,16 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   light.addColorStop(1, "rgba(54,226,245,0)");
   ctx.fillStyle = light;
   ctx.fillRect(bx, by, L.bw, L.bh);
+  if(redesign){
+    ctx.fillStyle="#09132B";ctx.fillRect(bx,by,L.bw,L.bh);
+    ctx.fillStyle="rgba(130,196,255,.13)";
+    for(let x=1;x<BF_W;x++)ctx.fillRect(bx+x*cell,by,1,L.bh);
+    for(let y=1;y<BF_H;y++)ctx.fillRect(bx,by+y*cell,L.bw,1);
+    ctx.save();ctx.strokeStyle="#47F5FF";ctx.lineWidth=3;
+    if(!arcadeReducedEffects()){ctx.shadowColor="#00E6FF";ctx.shadowBlur=12;}
+    ctx.strokeRect(bx-2,by-2,L.bw+4,L.bh+4);
+    ctx.restore();
+  }else{
   ctx.fillStyle = "rgba(120,220,255,0.22)";
   for (let x = 1; x < BF_W; x++) for (let y = 1; y < BF_H; y++) ctx.fillRect(Math.round(bx + x * cell) - 1, Math.round(by + y * cell) - 1, 2, 2);
   ctx.fillStyle = "#9FB6CC";
@@ -426,6 +464,7 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
   ctx.fillStyle = "#26303E";
   ctx.fillRect(bx - 3, by + L.bh + 1, L.bw + 6, 2);
   ctx.fillRect(bx + L.bw + 1, by - 3, 2, L.bh + 6);
+  }
   // The low-stack line: the top of the bottom four rows.
   ctx.strokeStyle = "rgba(242,199,92,0.28)";
   ctx.setLineDash([6, 6]);
@@ -486,7 +525,10 @@ function drawBlockfallWorld(ctx: CanvasRenderingContext2D, state: BfState, size:
     }
     for (const [cx, cy] of bfCells(p.shape, p.turn)) {
       const row = p.y + cy - BF_HIDDEN;
+      ctx.save();
+      if(redesign&&!arcadeReducedEffects()){ctx.shadowColor=BF_COLOURS[p.shape]!.rim;ctx.shadowBlur=14;}
       if (row >= 0) drawBfSquare(ctx, p.shape, bx + (p.x + cx) * cell, by + row * cell, cell);
+      ctx.restore();
     }
   }
 

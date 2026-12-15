@@ -584,7 +584,7 @@ export const BREAKER_FX: ArcadeFxSpec<BrkState> = {
       label: () => "MOVING TARGET!",
       ...BREAKER_TEXT,
     },
-    { kind: "clear", count: brkRowsCleared, at: lowestClearedRow, label: () => "ROW CLEAR!", ...BREAKER_TEXT, bulbs: BREAKER_CHASE },
+    { kind: "clear", count: brkRowsCleared, at: lowestClearedRow, label: (s) => s.cleared ? null : "ROW CLEAR!", ...BREAKER_TEXT, bulbs: BREAKER_CHASE },
     { kind: "final", count: (s) => (s.cleared ? 1 : 0), label: () => null, ...BREAKER_TEXT, bulbs: { ...BREAKER_CHASE, strong: true } },
   ],
   // The last ball out: where it left the bottom of the court.

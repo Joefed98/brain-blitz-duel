@@ -1,3 +1,5 @@
+import * as G from "./galleryTable.renderer";
+import {light,unlight,portrait,pool as halo} from "./gallery.renderer";
 import { chips, finishProgress, bank } from "./retroRound.renderer";
 /**
  * Pinball pinRev 4 art (the world expansion, docs/expansions/e4.md): the taller table in the same Retro
@@ -64,7 +66,7 @@ import {
   pinball4Game,
   pinball5Game,
   pinball6Game,
-  P4_ARCH,
+  P4_ARCH, P4_FLIP_PIVOTS,
   P4_BUMPERS,
   P4_COMBO_TICKS,
   P4_JACKPOT,
@@ -935,6 +937,7 @@ function drawJoulz(c: Ctx, s: Pin4State, key: object): void {
 
 function draw(ctx: Ctx, state: PinState, size: CanvasSize): void {
   const s = state as Pin4State;
+  if(s.oc)return portrait(ctx,size,390,h=>arcadeFx(ctx,{...PINBALL4_FX,height:h},s,()=>playTable(ctx,s,h)));
   retroScreen(ctx, size, P4_WORLD_W, P4_WORLD_H, "fit", (c) => {
     arcadeFx(c, PINBALL4_FX, s, () => drawWorld(c, s, ctx));
     drawJoulz(c, s, ctx);
@@ -1087,4 +1090,248 @@ function pinballEffects(ctx: Ctx, s: Pin4State): void {
   }
   fx.rise("multi", s.multiballs ?? 0, () => ({ x: P4_LOCK_X, y: P4_LOCK_Y, n: 0 }));
   fx.each("multi", 30, (e, age) => fxSparks(fx, ctx, e.x, e.y, age, "#FFFFFF", { n: 12, spread: 30, seed: e.tick }));
+}
+
+// The length between contacts changes with the viewport. A short table keeps
+// extra room around the three domes so their circular outlines still agree
+// with both axes of the projected 20-unit collision disc.
+export function tableView(h: number) {
+  const middle = Math.max(0.87, h / P4_WORLD_H);
+  const rest = (h - 122 * middle) / (P4_WORLD_H - 122);
+  const y = (v: number) => v * rest + Math.min(122, Math.max(0, v - 288)) * (middle - rest);
+  return { y, radius: Math.min(21, 10 * (1 + middle)), ball: Math.min(8, 8 * rest + 1.85) };
+}
+function playTable(c: Ctx, s: Pin4State, h: number) {
+  const { y, radius, ball } = tableView(h);
+  const t = reducedMotion() ? 0 : retroClock();
+  const over = p4IsOver(s),
+    won = s.lost < pinBallsOf(s);
+  const k = finishProgress(c, "pinball", s.tick, over) ?? 0;
+  const gold = "#FFD45A";
+  const lit = (v: number) => won && k > 0 && y(v) > h * (1 - 1.24 * k);
+  const ink = (v: number, colour: string) => (lit(v) ? gold : colour);
+  const bg = c.createLinearGradient(0, 0, 0, h);
+  bg.addColorStop(0, "#1A0D3E");
+  bg.addColorStop(1, "#0E0828");
+  c.fillStyle = bg;
+  c.fillRect(0, 0, 390, h);
+  const cy = y(355);
+  const pf = c.createRadialGradient(181, cy, 10, 181, cy, 340);
+  pf.addColorStop(0, "#8238BD");
+  pf.addColorStop(0.54, "#491D88");
+  pf.addColorStop(1, "rgba(30,14,70,0)");
+  c.fillStyle = pf;
+  c.fillRect(0, 0, 390, h);
+  if (won && k > 0) {
+    const g = c.createRadialGradient(185, h * (1 - 0.78 * k), 5, 185, h * (1 - 0.78 * k), h * 0.8);
+    g.addColorStop(0, "#FFD15C");
+    g.addColorStop(0.48, "#AD581B");
+    g.addColorStop(1, "#361431");
+    c.globalAlpha = Math.min(0.92, k * 1.5);
+    c.fillStyle = g;
+    c.fillRect(0, 0, 390, h);
+    c.globalAlpha = 1;
+  }
+  for (let i = 0; i < 20; i++) {
+    const a = (i * Math.PI) / 10 + t / 9000;
+    c.fillStyle = i % 2 ? "rgba(255,255,255,.046)" : "rgba(196,92,250,.08)";
+    c.beginPath();
+    c.moveTo(181, cy);
+    c.arc(181, cy, h, a, a + Math.PI / 20);
+    c.fill();
+  }
+  c.save();
+  c.lineJoin = "round";
+  c.lineCap = "round";
+  // Follow the actual arch facets. Their short joins are rounded by the rail.
+  for (const seg of [...SEG_WALLS, ...SEG_GATE]) {
+    const [x1, v1] = seg.a,
+      [x2, v2] = seg.b;
+    const col = ink((v1 + v2) / 2, seg.kind === PIN_GATE ? "#4BFFAA" : "#36E2F5");
+    const outer = v1 <= 160 || x1 === 10 || x1 === 382;
+    light(c, col, outer ? 13 : 6);
+    G.capsule(c, x1, y(v1), x2, y(v2), seg.r, col);
+    unlight(c);
+    G.capsule(c, x1, y(v1), x2, y(v2), 0.55, "#E3FFFF");
+    if (x1 === x2 && v2 - v1 <= 34) G.chromePost(c, x1, y(v1), seg.r + 0.5);
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = P4_LANE_POSTS[i]! + 20,
+      made = !!(s.joulz & (1 << i));
+    G.tri(c, x, y(126), 7, ink(126, "#4BFF7A"), true);
+    retroText(
+      c,
+      P4_LETTERS[i]!,
+      x,
+      y(141),
+      13,
+      ink(141, made ? gold : "#72EFAB"),
+      "center",
+      made ? 10 : 3,
+    );
+  }
+  for (const [i, path] of P4_RAMP_PATHS.entries()) {
+    const edge = ink(240, i ? "#FF60E3" : "#3DFFE0");
+    G.tube(
+      c,
+      path.map(([x, v]) => [x, y(v)]),
+      lit(240) ? "#98622A" : i ? "#5D196C" : "#125258",
+      edge,
+      i ? 20 : 23,
+    );
+    const ramp = P4_RAMPS[i]!;
+    halo(
+      c,
+      (ramp.x0 + ramp.x1) / 2,
+      y(300),
+      35,
+      i ? "rgba(255,70,224,.42)" : "rgba(49,255,246,.42)",
+    );
+    for (const x of ramp.posts) G.mouthPost(c, x, y(286), y(318));
+  }
+  G.spinner(c, 14, 44, y(420), t, s.tick < s.spinLit);
+  for (let i = 0; i < 3; i++) G.tri(c, 70, y(369 + i * 22), 6, ink(369, "#FF72EB"), i < s.ramps);
+  retroText(c, Math.min(3, s.ramps) + "/3", 70, y(444), 11, "#FFB2F2", "center", 5);
+  light(c, gold, 13);
+  c.strokeStyle = gold;
+  c.lineWidth = 3;
+  c.fillStyle = "#090419";
+  c.beginPath();
+  c.arc(P4_LOCK_X, y(P4_LOCK_Y), 11, 0, Math.PI * 2);
+  c.fill();
+  c.stroke();
+  unlight(c);
+  retroText(c, "LOCK", P4_LOCK_X, y(146), 12, gold, "center", 8);
+  for (const x of [101, 286]) {
+    G.tri(c, x, y(342), 6, gold, !!s.lockLit);
+    retroText(c, "LOCK", x, y(359), 11, gold, "center", 6);
+  }
+  P4_BUMPERS.forEach(([x, v], i) => {
+    G.bumper(c, x, y(v), radius, s.tick - (s.bumperAt[i] ?? -100) < 12);
+    if (lit(v)) {
+      light(c, gold, 20);
+      c.strokeStyle = gold;
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(x, y(v), radius - 1, 0, 7);
+      c.stroke();
+      G.starPath(c, x, y(v), 10, 5);
+      c.fillStyle = "#FFED91";
+      c.fill();
+      unlight(c);
+    }
+  });
+  retroText(c, "JACKPOT", 190, y(416), 13, ink(416, "#FFABE8"), "center", 10);
+  G.capsule(c, 166, y(440), 214, y(440), PIN_WALL_R, ink(440, "#FF72DF"));
+  P4_TARGET_XS.forEach((x, i) => {
+    const up = !(s.targets & (1 << i));
+    G.dropTarget(c, x, y(470), up, false);
+    G.chromePost(c, x, y(490), 3);
+    if (!up) halo(c, x, y(490), 12, "#FFAA32");
+    retroText(
+      c,
+      "×" + (i + 2),
+      x,
+      y(568),
+      11,
+      ink(568, s.mult >= i + 2 ? gold : "#BE9DC2"),
+      "center",
+      3,
+    );
+  });
+  SLING_TRIS.forEach((tri, i) =>
+    G.sling(
+      c,
+      tri.map(([x, v]) => [x, y(v)]),
+      lit(615) || s.tick - (s.slingAt[i] ?? -100) < 10,
+    ),
+  );
+  for (const side of [0, 1]) {
+    const [x, v] = P4_FLIP_PIVOTS[side]!;
+    const a = (pinFlipAngle(side, s.flips[side] ?? 0) * Math.PI) / 32768;
+    const len = pinFlipLenOf(s),
+      tx = x + len * Math.cos(a),
+      ty = y(v + len * Math.sin(a));
+    light(c, gold, 18);
+    G.capsule(c, x, y(v), tx, ty, 6, "#CE841D");
+    G.capsule(c, x, y(v), tx, ty, 4.8, "#FFD536");
+    unlight(c);
+    G.capsule(c, x, y(v), tx, ty, 1.6, "#FFFCCB", 0, -2);
+    G.chromePost(c, x, y(v), 3.8);
+    retroText(
+      c,
+      side ? "HOLD >" : "< HOLD",
+      side ? 308 : 56,
+      h - 24,
+      11,
+      s.held & (1 << side) ? gold : "#E6D7FF",
+      "center",
+    );
+  }
+  c.fillStyle = "#8A93B8";
+  c.fillRect(360, h - 36, 14, 32);
+  c.fillStyle = "#D5D9F9";
+  for (let j = 0; j < 7; j++) c.fillRect(360, h - 34 + j * 4, 14, 2);
+  c.restore();
+  if (!over) {
+    c.save();
+    c.scale(1, h / 820);
+    drawMeter(c, s, t);
+    pinballEffects(c, s);
+    drawJoulz(c, s, c);
+    c.restore();
+  }
+  if (over && !won) {
+    const top = k * h * 1.22;
+    const shade = c.createLinearGradient(0, top - h * 0.2, 0, top + 2);
+    shade.addColorStop(0, "rgba(4,2,16,.95)");
+    shade.addColorStop(1, "rgba(4,2,16,0)");
+    c.fillStyle = shade;
+    c.fillRect(0, 0, 390, h);
+  }
+  function chrome(x: number, v: number) {
+    const yy = y(v);
+    light(c, "#FFFFFF", 15);
+    G.chromePost(c, x, yy, ball);
+    unlight(c);
+    c.strokeStyle = "#EDF7FF";
+    c.lineWidth = 1;
+    c.beginPath();
+    c.arc(x, yy, ball - 0.5, 0, 7);
+    c.stroke();
+  }
+  if (over && !won) chrome(181, 680 + 175 * k * k);
+  else {
+    const balls = [...(s.live ? [s as unknown as P4Ball] : []), ...s.extras];
+    balls.forEach((b, i) => {
+      const p = ballPoint(s, b);
+      const trail = retroTrail(c, s.tick, "p" + i, p.x, p.y, 6);
+      trail.forEach((q, j) => {
+        c.fillStyle = "rgba(245,242,255,.22)";
+        c.beginPath();
+        c.arc(q.x, y(q.y), 1 + j * 0.82, 0, 7);
+        c.fill();
+      });
+      chrome(p.x, p.y);
+    });
+    if (!s.live && s.lost < pinBallsOf(s)) chrome(s.x / 256, s.y / 256);
+    for (let i = 0; i < s.locked; i++) chrome(P4_LOCK_X + 22 + i * 17, P4_LOCK_Y + 4);
+  }
+  drawHud(c, s);
+  bank(
+    c,
+    c,
+    "pinball",
+    s.tick,
+    over,
+    390,
+    h,
+    won ? "TABLE LIT" : "",
+    [
+      { label: "POINTS", value: s.points },
+      { label: "RAMPS", value: s.ramps },
+      { label: "TARGETS", value: s.drops },
+    ],
+    gold,
+  );
 }

@@ -1,3 +1,4 @@
+import {portrait,pool,light,shatter,rng} from "./gallery.renderer";
 import { chips, finishProgress, bank, fragments } from "./retroRound.renderer";
 import { successFrame } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
@@ -213,6 +214,8 @@ function drawNight(ctx: CanvasRenderingContext2D, H: number, idx: number): void 
 }
 
 function draw(ctx: CanvasRenderingContext2D, state: HoverState, size: CanvasSize): void {
+  if(state.discR)return portrait(ctx,size,HOVER_WORLD_W,height=>
+    arcadeFx(ctx,{...hoverFxFor(state),height},state,()=>drawWorld(ctx,state,true,height)));
   retroScreen(ctx, size, HOVER_WORLD_W, hoverWorldH(state), "fit", (c) => arcadeFx(c, hoverFxFor(state), state, () => drawWorld(c, state)));
 }
 function drawReveal(ctx: CanvasRenderingContext2D, state: HoverState, size: CanvasSize): void {
@@ -274,19 +277,20 @@ function drawStarField(ctx: CanvasRenderingContext2D, state: HoverState, H: numb
   ctx.restore();
 }
 
-function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndicator = true): void {
+function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndicator = true,viewH=hoverWorldH(state)): void {
   const HOVER_WORLD_H = hoverWorldH(state);
   ctx.save();
   if (state.discR) {
-    const zoom = 1.15;
-    const camY = Math.max(0, Math.min(HOVER_WORLD_H - HOVER_WORLD_H / zoom, px(state.y) - HOVER_WORLD_H / zoom / 2));
+    space(ctx,HOVER_WORLD_W,viewH,reducedMotion()?0:retroClock(),px(state.distance));
+    const zoom = Math.max(1.15,viewH/HOVER_WORLD_H);
+    const camY = Math.max(0, Math.min(HOVER_WORLD_H - viewH / zoom, px(state.y) - viewH / zoom / 2));
     ctx.translate(HOVER_WORLD_W * .30, 0);
     ctx.scale(zoom, zoom);
     ctx.translate(-px(HOVER_DISC_X), -camY);
   }
-  drawNight(ctx, HOVER_WORLD_H, hoverSkyIndex(state));
+  if(!state.discR){drawNight(ctx, HOVER_WORLD_H, hoverSkyIndex(state));
   drawStarField(ctx, state, HOVER_WORLD_H);
-  drawNearStars(ctx, state, HOVER_WORLD_H);
+  drawNearStars(ctx, state, HOVER_WORLD_H);}
   const bloom = retroBloom();
   const discLeft = HOVER_DISC_X - (state.discR ?? HOVER_DISC_R);
   const width = px(HOVER_PILLAR_W);
@@ -294,7 +298,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   state.pillars.forEach((pillar, index) => {
     const left = px(pillarX(pillar, state.distance));
     if (left > HOVER_WORLD_W || left + width < 0) return;
-    const colour = BARRIER_CYCLES[Math.floor(index / 7) % 6] ?? "#FF4DFF";
+    const colour = state.discR ? (index%2 ? "#B49CFF" : "#FF4DFF") : BARRIER_CYCLES[Math.floor(index / 7) % 6] ?? "#FF4DFF";
     // After crossing, scroll speed is constant until the next gate. Recover
     // the pass age from distance, even on a fresh reveal or a skipped frame.
     const passedBy = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - discLeft));
@@ -385,8 +389,11 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   }
   ctx.save();
   if (state.crashed && crashIndicator) {
-    fragments(ctx,px(HOVER_DISC_X),px(state.y),k,"#FF8052");
-    ctx.translate(32*k, (HOVER_WORLD_H - px(state.y) + 40)*k*k);
+    const x=px(HOVER_DISC_X),y=px(state.y);
+    shatter(ctx,x,y,k);
+    ctx.translate(x+48*k,y-120*k+(HOVER_WORLD_H-y+175)*k*k);
+    ctx.rotate(k*9);
+    ctx.translate(-x,-y);
   }
   ctx.translate(0, -lift);
   drawSaucer(ctx, state, crashIndicator);
@@ -401,7 +408,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   if(totals) right.push(["CHAINS",(state.chainsDone ?? 0)+"/"+totals.chains,"#9AEFFF"]);
   chips(ctx,HOVER_WORLD_W,[["BARRIERS",state.gates+"/"+state.totalGates]],right.slice(0,1));
   if (right.length > 1) chips(ctx,HOVER_WORLD_W,[],right.slice(1),0,35);
-  bank(ctx,ctx,"hover",state.tick,ended,HOVER_WORLD_W,HOVER_WORLD_H,won?"COURSE COMPLETE":"",
+  bank(ctx,ctx,"hover",state.tick,ended,HOVER_WORLD_W,viewH,won?"COURSE COMPLETE":"",
     [{label:"BARRIERS",value:state.gates,suffix:"/"+state.totalGates},{label:"GOLD STARS",value:state.stars??0}],SAUCER);
 }
 
@@ -436,6 +443,7 @@ export function drawStar(ctx: CanvasRenderingContext2D, state: HoverState, pilla
   }
   if (state.discR) {
     const t = reducedMotion()?0:retroClock()/1800;
+    pool(ctx,cx,cy,23+2*Math.sin(t*8),"rgba(255,193,28,.82)");
     ctx.fillStyle=STAR_GOLD;
     for(let j=0;j<24;j++){
       const a = Math.PI*j/12+t;
@@ -444,7 +452,7 @@ export function drawStar(ctx: CanvasRenderingContext2D, state: HoverState, pilla
     pixelShape(ctx,cx,cy,r,1,(x,y)=>{
       const a = Math.atan2(x,-y);
       const angle = Math.abs(Math.atan2(Math.sin(5*a),Math.cos(5*a)))/5;
-      if(Math.hypot(x,y)*(Math.cos(angle)+2.25*Math.sin(angle))>r) return null;
+      if(Math.hypot(x,y)*(Math.cos(angle)+1.48*Math.sin(angle))>r) return null;
       return y<0?"#FFF7AB":STAR_GOLD;
     });
     return;
@@ -552,7 +560,7 @@ export function drawPipe(
   // Polish A2: the soft light the gap's lip throws into the gap (a cached sprite; reduced effects skip it).
   const glow = !arcadeReducedEffects() ? capGlowSprite(w, colour) : null;
   if (glow) {
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 1;
     for (const end of ends) {
       if (end === "bottom") ctx.drawImage(glow, x - GLOW_REACH, y + h - 1, w + GLOW_REACH * 2, GLOW_REACH * 3);
       else {
@@ -591,6 +599,16 @@ export function drawPipe(
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(x, end === "bottom" ? capTop : capTop + cap - 1, w, 1);
   }
+  ctx.restore();
+  ctx.save();
+  light(ctx,colour,16);
+  for(const end of ends){
+    const cy=end==="bottom"?y+h-6:y;
+    ctx.fillStyle=colour;ctx.fillRect(x-1,cy,w+2,6);
+    ctx.fillStyle="#FFF1FF";ctx.fillRect(x-1,end==="bottom"?cy+4:cy,w+2,2);
+  }
+  ctx.restore();
+  ctx.save();
   // A thin jagged energy trace remains inside the flat facing block edge.
   for (const end of ends) {
     const edge = end === "bottom" ? y + h - 1 : y;
@@ -676,6 +694,19 @@ export function drawSaucer(ctx: CanvasRenderingContext2D, state: HoverState, cra
   // its centre, at most hoverTiltSlope's 0.12, so no block moves more than about 1.3 px: inside the disc's 2 px rule).
   const slope = state.crashed || reducedMotion() ? 0 : hoverTiltSlope(state.vy);
   ctx.save();
+  if(state.discR){
+    if(!state.crashed){
+      // The transparent canopy and engine surround trace the actual disc.
+      ctx.strokeStyle="rgba(255,223,118,.78)";
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(cx,cy,r-.5,0,2*Math.PI);ctx.stroke();
+      const beam=ctx.createLinearGradient(cx,cy+6,cx,cy+49);
+      beam.addColorStop(0,"rgba(255,220,90,.48)");beam.addColorStop(1,"rgba(255,210,77,0)");
+      ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(cx-6,cy+8);ctx.lineTo(cx+6,cy+8);
+      ctx.lineTo(cx+15,cy+49);ctx.lineTo(cx-15,cy+49);ctx.fill();
+    }
+    pool(ctx,cx,cy,25,state.crashed?"rgba(255,62,90,.82)":"rgba(255,217,68,.55)");
+  }
   if (slope !== 0) ctx.transform(1, slope, 0, 1, 0, -slope * cx);
   drawSaucerBody(ctx, state, crashIndicator, cx, cy, r, blink, body);
   ctx.restore();
@@ -1030,6 +1061,14 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
     fx.log("scrape", { x: scrape.x + px(state.discR ?? HOVER_DISC_R) * 0.4, y: scrape.y, n: scrape.index });
   }
   fx.each("scrape", 18, (e, age) => fxSparks(fx, ctx, e.x, e.y, age, "#FFE9A8", { n: 6, spread: 10, seed: e.n * 31 + 7 }));
+  if(state.discR && !state.crashed && !state.invuln) {
+    fx.each("scrape",64,(e,age)=>{
+      if(state.gates<=e.n)return;
+      ctx.save();ctx.globalAlpha=1-age;
+      retroText(ctx,"SLIPPED THROUGH!",px(HOVER_DISC_X)+14,Math.max(60,px(state.y)-42-12*age),11,"#63FFE1","center",6);
+      ctx.restore();
+    });
+  }
   fx.rise("shatter", state.shieldBreaks ?? 0, () => ({ x: px(HOVER_DISC_X), y: px(state.y), n: state.shieldBreaks ?? 0 }));
   fx.each("shatter", 30, (e, age) => {
     fxShards(fx, ctx, e.x, e.y, age, SHIELD_CYAN, { n: 12, r: px(state.discR ?? HOVER_DISC_R) + 2, seed: e.n * 13, size: 3 });
@@ -1051,4 +1090,41 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
     fxFlash(ctx, left - 1, top - 3, w + 2, 3, age, STAR_GOLD, 0.9);
     fxFlash(ctx, left - 1, bottom, w + 2, 3, age, STAR_GOLD, 0.9);
   });
+}
+
+// Round 3 nebula and seeded parallax layers.
+function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0B0F2A");
+  sky.addColorStop(1, "#06081A");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  const neb = (ox: number, oy: number, rr: number, col: string, par: number) => {
+    const x = ((((ox - camX * par) % (W * 1.6)) + W * 1.6) % (W * 1.6)) - W * 0.3;
+    const g = ctx.createRadialGradient(x, oy, 0, x, oy, rr);
+    g.addColorStop(0, col);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  };
+  neb(W * 0.3, H * 0.45, W * 0.75, "rgba(120,40,150,0.30)", 0.04);
+  neb(W * 1.1, H * 0.7, W * 0.6, "rgba(90,50,170,0.22)", 0.04);
+  neb(W * 0.8, H * 0.2, W * 0.45, "rgba(60,90,200,0.14)", 0.1);
+  const star = (seed: number, n: number, par: number, size: number, a: number) => {
+    const q = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const x = (((q() * W * 1.5 - camX * par) % (W * 1.5)) + W * 1.5) % (W * 1.5);
+      const y = q() * H,
+        tw = 0.6 + 0.4 * Math.sin(t / 500 + i);
+      if (x > W) continue;
+      ctx.globalAlpha = a * tw;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(Math.round(x), Math.round(y), size, size);
+    }
+    ctx.globalAlpha = 1;
+  };
+  star(5, 110, 0.08, 1, 0.55);
+  star(9, 40, 0.3, 2, 0.8);
+  ctx.fillStyle = "rgba(0,0,0,0.06)";
+  for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
 }

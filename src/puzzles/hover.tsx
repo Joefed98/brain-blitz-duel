@@ -290,7 +290,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={HOVER_WORLD_W} height={hoverWorldHFor(data.hoverRev)} scene={hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)} sceneKey={skyIdx}>
-      <div ref={wrap} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+      <div ref={wrap} data-retro-view={data.hoverRev === HOVER_REV_ZOOM ? "hover" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"

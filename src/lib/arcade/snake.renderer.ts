@@ -1,3 +1,4 @@
+import { portrait, light, unlight, pool, nova, shatter, rng, spectrum } from "./gallery.renderer";
 import { chips, finishProgress, bank, fragments } from "./retroRound.renderer";
 import { fxPuff, fxRing, fxSparks, retroFx, retroPayoffBanner } from "./retroFx.renderer";
 import { snakeRockGraze } from "./retroMoments";
@@ -354,7 +355,7 @@ function drawGrid(ctx: CanvasRenderingContext2D, rows: number, cols: number = SN
   if (grid) ctx.drawImage(grid, bx, SNAKE_BOARD_Y, boardW, boardH);
 }
 
-function memory(key: CanvasRenderingContext2D, state: SnakeState, now: number): Memory {
+function memory(key: CanvasRenderingContext2D, state: SnakeState, now: number, position = point): Memory {
   let memo = memories.get(key);
   if (!memo || state.tick < memo.tick || (state.tick === 0 && state.rng !== memo.rng) || state.eaten < memo.eaten) {
     memo = { tick: state.tick, rng: state.rng, eaten: state.eaten, pellet: state.pellet, dead: state.dead, eatAt: -Infinity, eatCell: -1, deathAt: state.dead ? now : -Infinity };
@@ -362,7 +363,7 @@ function memory(key: CanvasRenderingContext2D, state: SnakeState, now: number): 
   if (state.eaten > memo.eaten) {
     memo.eatAt = now; memo.eatCell = memo.pellet;
     // Polish A1: a small "+10" where the star was eaten (presentation memory only).
-    const at = point(memo.pellet);
+    const at = position(memo.pellet);
     addPop(key, at.x, at.y - 6, "+10", STAR_GLOW, 9, 3);
   }
   if (state.dead && !memo.dead) memo.deathAt = now;
@@ -460,6 +461,10 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: SnakeState, key: Canvas
   drawPops(ctx, key, W);
   // One Retro HUD (3 Nov 2026): stars top left; top right the combo while it scores (else the bonus so far,
   // snakeRev 9+) over the rocks or a rock warning. No "1UP".
+  meteorHud(ctx, state, key, W, SNAKE_WORLD_H, end, on);
+}
+
+function meteorHud(ctx: CanvasRenderingContext2D, state: SnakeState, key: object, W: number, SNAKE_WORLD_H: number, end: boolean, on: boolean) {
   let first: RetroHudItem | null = null;
   if (state.exp) {
     const combo = state.combo ?? 0;
@@ -766,6 +771,7 @@ function drawBorder(ctx: CanvasRenderingContext2D, rows: number, cols: number = 
  *    (drawBorder), so nothing on the bottom edge changes but the game's own content.
  */
 function draw(ctx: CanvasRenderingContext2D, state: SnakeState, size: CanvasSize): void {
+  if(state.oc)return portrait(ctx,size,468,h=>arcadeFx(ctx,{...snakeFxFor(state),height:h},state,()=>drawOrbit(ctx,state,h)));
   const rows = snakeRowsOf(state);
   const worldH = snakeWorldHFor(rows);
   const worldW = snakeWorldWOf(state);
@@ -919,4 +925,221 @@ function snakeEffects(ctx: CanvasRenderingContext2D, state: SnakeState, head: { 
     fx.log("graze", { x: (p.x + head.x) / 2, y: (p.y + head.y) / 2, n: 0 });
   } else if (graze < 0) fx.set("graze", -1);
   fx.each("graze", 16, (e, age) => fxPuff(fx, ctx, e.x, e.y, age, "#B9A58C", 5));
+}
+// Round 5 Meteor. The simulation has 19 columns and 34 rows. Reflow the
+// grid, then draw circular objects without applying the grid's aspect to them.
+export function meteorView(height: number) {
+  const dy = (height - 52) / 34;
+  return { dy, r: Math.min(12, dy / 2) + 1.6 };
+}
+function drawOrbit(ctx: CanvasRenderingContext2D, state: SnakeState, H: number) {
+  const W = 468,
+    M = 6,
+    TOP = 44,
+    BW = 456,
+    COLS = 19,
+    rows = 34,
+    cs = 24;
+  const { dy, r } = meteorView(H);
+  const t = reducedMotion() ? 0 : retroClock();
+  const point = (cell: number) => ({ x: M + (snakeCol(cell, COLS) + 0.5) * cs, y: TOP + (snakeRow(cell, COLS) + 0.5) * dy });
+  const end = state.dead || state.tick >= SNAKE_RUN_TICKS;
+  const k = finishProgress(ctx, "snake", state.tick, end) ?? 0;
+  // layer 1: today's purple-to-teal field, lit (a brighter violet bloom top left, teal glow at the foot)
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0B0620");
+  g.addColorStop(0.45, "#1A0E3A");
+  g.addColorStop(0.8, "#0B2430");
+  g.addColorStop(1, "#06141A");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+  for (const [nx, ny, nr, c] of [
+    [0.25, 0.3, 0.8, "rgba(150,80,255,0.45)"],
+    [0.85, 0.55, 0.6, "rgba(255,79,216,0.14)"],
+    [0.4, 0.92, 0.9, "rgba(40,210,190,0.32)"],
+  ] as const) {
+    const x = nx * W,
+      y = ny * H + Math.sin(t / 3000 + nx * 5) * 6;
+    const n = ctx.createRadialGradient(x, y, 0, x, y, nr * W);
+    n.addColorStop(0, c);
+    n.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = n;
+    ctx.fillRect(0, 0, W, H);
+  }
+  // layer 2: pixel stars twinkling
+  {
+    const r = rng(5);
+    for (let i = 0; i < 120; i++) {
+      const x = Math.floor((r() * W) / 2) * 2,
+        y = Math.floor((r() * H) / 2) * 2,
+        d = r();
+      ctx.globalAlpha = (0.3 + 0.6 * d) * (0.6 + 0.4 * Math.sin(t / 500 + i));
+      ctx.fillStyle = i % 7 ? "#FFFFFF" : "#B9A8FF";
+      ctx.fillRect(x, y, d > 0.85 ? 2 : 1, d > 0.85 ? 2 : 1);
+    }
+    ctx.globalAlpha = 1;
+  }
+  // layer 3: the board's grid, one pixel lines, as today
+  ctx.fillStyle = "rgba(150,130,255,0.10)";
+  for (let c = 1; c < COLS; c++) ctx.fillRect(Math.round(M + c * cs), TOP, 1, rows * dy);
+  for (let r = 0; r <= rows; r++) ctx.fillRect(M, Math.round(TOP + r * dy), BW, 1);
+  // today's girder speed lanes (two down, one across), lit and with chevrons running along them
+  const lane = (x: number, y: number, w: number, h: number, vert: boolean) => {
+    ctx.fillStyle = "rgba(70,60,170,0.30)";
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "rgba(120,110,255,0.55)";
+    if (vert) {
+      ctx.fillRect(x, y, 2, h);
+      ctx.fillRect(x + w - 2, y, 2, h);
+    } else {
+      ctx.fillRect(x, y, w, 2);
+      ctx.fillRect(x, y + h - 2, w, 2);
+    }
+    const L = vert ? h : w,
+      n = Math.floor(L / (cs * 0.5));
+    for (let i = 0; i < n; i++) {
+      const k = i * cs * 0.5;
+      ctx.fillStyle = "rgba(120,110,255,0.35)";
+      for (let q = 0; q < cs * 0.5; q += 2) {
+        const px = vert ? x + 2 + (q / (cs * 0.5)) * (w - 6) : x + k + q,
+          py = vert ? y + k + q : y + 2 + (q / (cs * 0.5)) * (h - 6);
+        ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+      }
+    }
+    const m = (t * 0.09) % (cs * 2);
+    ctx.fillStyle = "rgba(124,244,255,0.55)";
+    for (let k = m; k < L; k += cs * 2) {
+      for (let q = 0; q < 4; q++) {
+        if (vert) {
+          ctx.fillRect(Math.round(x + w / 2 - 4 + q), Math.round(y + k + q), 2, 2);
+          ctx.fillRect(Math.round(x + w / 2 + 2 - q), Math.round(y + k + q), 2, 2);
+        } else {
+          ctx.fillRect(Math.round(x + k + q), Math.round(y + h / 2 - 4 + q), 2, 2);
+          ctx.fillRect(Math.round(x + k + q), Math.round(y + h / 2 + 2 - q), 2, 2);
+        }
+      }
+    }
+  };
+
+  for (const col of [state.laneCol, state.laneCol2]) if (col !== undefined) lane(M + col * cs, TOP, cs, dy * rows, true);
+  if (state.laneRow !== undefined) lane(M, TOP + state.laneRow * dy, BW, dy, false);
+  ctx.save();
+  light(ctx, "#A959FF", 12);
+  ctx.strokeStyle = "#BC8CFF";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(M - 1, TOP - 1, BW + 2, dy * rows + 2);
+  ctx.restore();
+  function orbit(cell: number, colour: string, radius: number, left = 1) {
+    const { x, y } = point(cell);
+    ctx.save();
+    light(ctx, colour, 6);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.arc(x, y, radius, -Math.PI / 2, Math.PI * (2 * left - 0.5));
+    ctx.stroke();
+    ctx.restore();
+  }
+  state.warps?.forEach((cell, i) => orbit(cell, WARP_COLOURS[i % WARP_COLOURS.length]!, r - 1.5));
+  function star(cell: number, gold: boolean) {
+    const { x, y } = point(cell);
+    const color = gold ? "#FFB400" : "#59F8FF";
+    pool(ctx, x, y, 34, gold ? "#FFAF0099" : "#13DDFB66");
+    light(ctx, color, 10);
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = (i * Math.PI) / 5 - Math.PI / 2,
+        d = (r + (gold ? 0.2 : 0)) * (i % 2 ? 0.49 : 1);
+      ctx.lineTo(x + d * Math.cos(a), y + d * Math.sin(a));
+    }
+    ctx.closePath();
+    ctx.fillStyle = gold ? "#FFF171" : "#DAFFFF";
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+    unlight(ctx);
+    if (gold) {
+      orbit(cell, color, r + 6, Math.min(1, ((state.goldEnd ?? 0) - state.tick) / (state.goldLife ?? SNAKE_GOLD_LIFE)));
+      retroText(ctx, "×2", x > W / 2 ? x - 32 : x + 32, y + 4, 11, GOLD, "center");
+    }
+  }
+  if (state.pellet >= 0) star(state.pellet, false);
+  if ((state.gold ?? -1) >= 0) star(state.gold!, true);
+  // Adapt the gallery crater shader to the actual one, two and four cell rocks.
+  for (const cell of state.rocks ?? []) {
+    const { x, y } = point(cell),
+      [w, h] = shapeOf(state, cell);
+    const tile = (nx: number, ny: number) => {
+      const seed = cell;
+      const a = Math.atan2(ny, nx),
+        d = Math.hypot(nx, ny),
+        q = 0.98 + 0.06 * Math.sin(a * 3 + seed) + 0.05 * Math.sin(a * 5 + seed * 2);
+      if (d > Math.max(0.935, q)) return null;
+      for (const [cx, cy, cr] of [
+        [0.25, 0.2, 0.22],
+        [-0.3, -0.1, 0.16],
+      ] as const) {
+        const e = Math.hypot(nx - cx, ny - cy);
+        if (e < cr) return e < cr * 0.6 ? "#3A281F" : "#5B4334";
+      }
+      const lit = -(nx + ny) * 0.5 + 0.5 - d * 0.25;
+      return d > q - 0.14 ? "#2E2019" : lit > 0.55 ? "#D2B7A0" : lit > 0.3 ? "#A88871" : lit > 0.05 ? "#7A5C49" : "#4A3428";
+    };
+    const nx = w * 12,
+      ny = h * Math.round(dy / 2);
+    for (let i = 0; i < nx; i++)
+      for (let j = 0; j < ny; j++) {
+        const c = tile((2 * i + 1) / nx - 1, (2 * j + 1) / ny - 1);
+        if (!c) continue;
+        ctx.fillStyle = c;
+        ctx.fillRect(x - 12 + i * 2, y - dy / 2 + (j * h * dy) / ny, 2, (h * dy) / ny + 0.25);
+      }
+  }
+  for (const cell of [state.rockWarn ?? -1, ...(state.showerWarn ?? [])]) {
+    if (cell < 0) continue;
+    const [w, h] = cell === state.rockWarn ? shapeOf(state, cell) : [1, 1];
+    for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) orbit(cell + i + j * COLS, "#FF586A", r);
+  }
+  const head = point(state.body[0]!);
+  const d = direction(state.dir);
+  const reach = d.x > 0 ? W - head.x : d.x < 0 ? head.x : d.y > 0 ? H - head.y : head.y;
+  const distance = (reach + 60) * k * k;
+  if (end && !state.dead) {
+    for (let i = 0; i < distance; i += 4) {
+      ctx.fillStyle = spectrum[Math.min(10, Math.floor(i / 12))]!;
+      ctx.fillRect(head.x + d.x * (distance - i) - 4, head.y + d.y * (distance - i) - 4, 8, 8);
+    }
+  }
+  ctx.save();
+  for (let i = state.body.length - 1; i >= 0; i--) {
+    const f = i / Math.max(1, state.body.length - 1),
+      p = point(state.body[i]!);
+    const colour = spectrum[Math.round(f * 10)]!;
+    const x = p.x + (i === 0 && !state.dead ? distance * d.x : 0),
+      y = p.y + (i === 0 && !state.dead ? distance * d.y : 0);
+    ctx.globalAlpha = state.dead ? 1 - k : i ? Math.max(0, 1 - 2 * k) : 1;
+    if (state.dead && k > 0 && i % 3 === 0) shatter(ctx, x, y, k);
+    const radius = r - (i ? 0.9 + 1.1 * f : 0);
+    if (!i) pool(ctx, x, y, r * 3, "#FFB800CE");
+    light(ctx, i ? colour : "#FFAA00", i ? 9 : 18);
+    const face = ctx.createRadialGradient(x - 3, y - 4, 0, x, y, radius);
+    face.addColorStop(0, "#FFFFFF");
+    face.addColorStop(0.55, i ? colour : "#FFF586");
+    face.addColorStop(1, i ? colour : "#FF9900");
+    ctx.fillStyle = face;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fill();
+    unlight(ctx);
+  }
+  ctx.restore();
+  if (end && !state.dead) nova(ctx, W, H, head.x, head.y, k);
+  const memo = memory(ctx, state, t, point);
+  if (t - memo.eatAt < 150) pool(ctx, head.x, head.y, 32, "#FFD96680");
+  snakeEffects(ctx, state, head);
+  v9Pops(ctx, state, head);
+  drawPops(ctx, ctx, W);
+  meteorHud(ctx, state, ctx, W, H, end, true);
 }

@@ -349,7 +349,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerScene(BRK_WORLD_W, BRK_WORLD_H)}>
       <div
         ref={wrap}
-        data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
+        data-retro-view={data?.brkRev === BRK_REV_SMOOTH ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
         style={NO_SCROLL_STYLE}
       >
         <canvas role="img"
