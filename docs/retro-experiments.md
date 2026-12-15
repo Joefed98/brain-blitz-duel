@@ -1,5 +1,7 @@
 # Retro review · isolated experiments
 
+**Follow-up** — See the [portrait audit, visibility-limited Hover proofs and #743 integration notes](retro-portrait-audit.md). The comparison captures and x 367 search below describe the earlier visual revision. Use the follow-up for the corrected bounds and candidate counts.
+
 [Visual review and production measurements](retro-redesign.md) · [All comparison sheets](../screenshots/retro-redesign-build)
 
 These experiments have no runtime imports into the games. The only production edits in this pass concern drawing Hover, Breaker and Pinball. The candidates, planner adjustment, table positions, bonus markers and smaller Meteor board are separate proposals.

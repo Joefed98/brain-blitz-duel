@@ -1,5 +1,7 @@
 # Retro redesign review
 
+**Follow-up** — See the [portrait audit, visibility-limited Hover proofs and #743 integration notes](retro-portrait-audit.md). The comparison captures and x 367 search below describe the earlier visual revision. Use the follow-up for the corrected bounds and candidate counts.
+
 [Signed gallery and round selection](https://github.com/Joefed98/brain-blitz-duel/tree/claude/retro-redesign-gallery/docs/mockups/retro-redesign) · [All comparison sheets](../screenshots/retro-redesign-build)
 
 Each game sheet pairs the signed gallery with the build at native CSS size. Read across for play, mid-play, win, loss and RUN BANKED. The four rows show Easy and Expert at 390 × 844 and 375 × 667. The gallery has one scripted example per game. It repeats in both level rows and in both play columns for comparison.
