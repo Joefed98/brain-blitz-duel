@@ -117,7 +117,7 @@ function shadowReach(el: Element): { down: number; up: number } {
 }
 
 /** The board's drawn box with its outer shadows (a board's drop shadow must not be cut by the play space's clip). */
-function shadowed(arena: Element, box: Box): Box {
+function shadowed(arena: Element, box: Box, k = 1): Box {
   let { top, bottom } = box;
   for (const el of [arena, ...Array.from(arena.querySelectorAll("*"))].slice(0, 400)) {
     const cs = getComputedStyle(el);
@@ -126,8 +126,9 @@ function shadowed(arena: Element, box: Box): Box {
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
     const { down, up } = shadowReach(el);
-    if (down > 4) bottom = Math.max(bottom, r.bottom + down);
-    if (up > 4) top = Math.min(top, r.top - up);
+    // The shadow's reach is in the element's own px; the box is on screen (`k` screen px to one).
+    if (down > 4) bottom = Math.max(bottom, r.bottom + down * k);
+    if (up > 4) top = Math.min(top, r.top - up * k);
   }
   return { top, bottom };
 }
@@ -217,6 +218,12 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
       return apply(0, [], null, []);
     }
     const r = region.getBoundingClientRect();
+    // Readings are on screen; an intro demo's copy of the play screen is drawn scaled (PuzzleDemo.tsx), so screen px are
+    // turned into the region's own px (`k` screen px to one; 1 on a live round) before anything is placed or measured.
+    const k = region.offsetHeight > 0 && r.height > 0 ? r.height / region.offsetHeight : 1;
+    const sh = shift * k;
+    // On layout's 1/64 px grid, so a scaled copy decides exactly as the live round does at a threshold (the slot's room).
+    const own_ = (y: number) => (k === 1 ? y : r.top + Math.round(((y - r.top) / k) * 64) / 64);
     // At rest: every reading taken through the current shift has it taken off again.
     // The figures the board shows above itself: the status pills (they move into the slot when it shows by default).
     // (all of them, above or under the board: the slot carries every one, so none is on screen twice).
@@ -233,9 +240,9 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
       // A board that shows nothing for a moment (Box Six's square hides itself while it fits) is read where it is laid
       // out: boardBox would fall back to the whole arena.
       const read = (showsAnything(arenaEl) ? boardBox(arenaEl) : laidOut(arenaEl, (e) => hide.includes(e as HTMLElement))) ?? boardBox(arenaEl);
-      const b = shadowed(arenaEl, read);
+      const b = shadowed(arenaEl, read, k);
       hide.forEach((c, i) => (c.style.visibility = kept[i] ?? ""));
-      return { top: Math.max(r.top + shift, Math.min(b.top, read.top - BOARD_TRAY_PAD)) - shift, bottom: Math.max(b.bottom, read.bottom + BOARD_TRAY_PAD) - shift };
+      return { top: Math.max(r.top + sh, Math.min(b.top, read.top - BOARD_TRAY_PAD * k)) - sh, bottom: Math.max(b.bottom, read.bottom + BOARD_TRAY_PAD * k) - sh };
     };
     const measure = (skipPills: boolean) => {
       const skip = (el: Element) => skipPills && candidates.includes(el as HTMLElement);
@@ -249,8 +256,8 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
         }),
       );
       return {
-        top: Math.min(boardTop, box ? box.top - shift : Infinity),
-        bottom: Math.max(boardBottom, box ? box.bottom - shift : -Infinity),
+        top: Math.min(boardTop, box ? box.top - sh : Infinity),
+        bottom: Math.max(boardBottom, box ? box.bottom - sh : -Infinity),
       };
     };
     // The first control below (or the thumb row, once a game moves its buttons into it), else the play space's foot.
@@ -265,7 +272,7 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     };
     const below = merge([...after.map(boxOf), thumb && thumb.children.length ? boxOf(thumb) : null]);
     const cs = getComputedStyle(column);
-    const foot = column.getBoundingClientRect().bottom - (parseFloat(cs.paddingBottom) || 0);
+    const foot = column.getBoundingClientRect().bottom - (parseFloat(cs.paddingBottom) || 0) * k;
     const bottomLimit = below ? below.top : Math.min(foot, r.bottom);
     // The slot's room is kept wherever the board leaves it, whatever fills it and whenever that arrives (a goal's progress
     // publishes after the first frame): the board's place never waits on a figure.
@@ -276,19 +283,19 @@ function attachCentring(layout: HTMLElement, region: HTMLElement, hasOwn: () => 
     // space starts under it, and so does the slot.
     const topRows = kids.filter((el) => !group.includes(el as HTMLElement) && positioned(el) && !isControls(el)).map((el) => drawn(el, () => false));
     const spaceTop = Math.max(r.top, ...topRows.filter((b): b is Box => b !== null && b.bottom <= at.top + 1).map((b) => b.bottom));
-    region.style.setProperty("--figure-top", `${Math.round(spaceTop - r.top)}px`);
-    let plan = planCentre({ regionTop: spaceTop, bottomLimit, groupTop: at.top, groupBottom: at.bottom, hasFigure });
+    region.style.setProperty("--figure-top", `${Math.round((spaceTop - r.top) / k)}px`);
+    let plan = planCentre({ regionTop: own_(spaceTop), bottomLimit: own_(bottomLimit), groupTop: own_(at.top), groupBottom: own_(at.bottom), hasFigure });
     if (!plan.slot && candidates.length) {
       // No slot: the pills stay on the board, so they are part of what is centred.
       at = measure(false);
-      plan = planCentre({ regionTop: spaceTop, bottomLimit, groupTop: at.top, groupBottom: at.bottom, hasFigure: false });
+      plan = planCentre({ regionTop: own_(spaceTop), bottomLimit: own_(bottomLimit), groupTop: own_(at.top), groupBottom: own_(at.bottom), hasFigure: false });
     }
     // Nothing the group lays out (absolutely placed pieces included: Nucleus's letter tiles, which boardBox leaves out)
     // may leave the play space: the shift is held inside it.
     const extent = merge(group.map((el) => laidOut(el, () => false)));
     if (extent && plan.shift !== 0) {
-      const lo = Math.ceil(r.top - (extent.top - shift));
-      const hi = Math.floor(Math.min(r.bottom, bottomLimit) - (extent.bottom - shift));
+      const lo = Math.ceil(own_(r.top - (extent.top - sh) + r.top) - r.top);
+      const hi = Math.floor(own_(Math.min(r.bottom, bottomLimit) - (extent.bottom - sh) + r.top) - r.top);
       plan = { ...plan, shift: lo > hi ? 0 : Math.min(Math.max(plan.shift, Math.min(0, lo)), Math.max(0, hi)) };
     }
     const slot: FrameState["slot"] = plan.slot ? (own ? "own" : filled ? "default" : "room") : null;
@@ -504,7 +511,9 @@ export function PuzzleFrameHost({
   const box = useRef<HTMLDivElement | null>(null);
   useIsoLayoutEffect(() => {
     const host = box.current?.parentElement ?? null;
-    const root = host?.closest<HTMLElement>("[data-round-layout]") ?? null;
+    // The live round's layout, or an intro demo's copy of the practice screen (PuzzleDemo.tsx, data-frame-root): the
+    // demo lays its board out exactly as the live round does, so a demo recorded in the frame lands every touch.
+    const root = host?.closest<HTMLElement>("[data-round-layout], [data-frame-root]") ?? null;
     layout.current = root;
     if (!on || !root || !host) return;
     return attachCentring(root, host, () => ownRef.current, setState);

@@ -25,6 +25,7 @@ import { hushForDemo, noteRealInput } from "@/lib/sound";
 import type { PuzzleData, PuzzleType } from "@/lib/duel/types";
 import { canvasRatio } from "@/lib/battery";
 import { paintedBounds, usableBounds, type Box } from "@/components/moments/demoBounds";
+import { PuzzleFrameHost } from "@/components/frame/PuzzleFrame";
 
 const POINTER_ID = 7331;
 const TRAIL_MS = 220;
@@ -51,9 +52,13 @@ const frameGoalLine = () => undefined;
  * The Number overhaul's demos (15 Nov 2026, scripts/fixtures/number-demos.json): recorded on the practice screen, whose
  * play layout those games style under PhoneShell's surface (data-puzzle-play and friends) and its region and stage
  * boxes. A log carrying numberDemoRev is played inside the same elements, so its touches land where they were made;
- * every other demo is drawn exactly as before.
+ * every other demo is drawn exactly as before. Since the puzzle frame (14 Dec 2026, PuzzleFrame.tsx) the practice screen
+ * centres the board group in the play area and keeps the big figure's room above it; the demo's copy runs the same
+ * frame host on the same boxes (data-frame-root), so the board sits exactly where it did in the live round, the whole
+ * copy scaled as one to fit the intro's box. A demo recorded elsewhere in the frame (`frameLayout`) is drawn this way too.
  */
-const playScreenDemo = (log: PuzzleDemoLog): boolean => Number((log as { numberDemoRev?: unknown }).numberDemoRev ?? 0) >= 1;
+const playScreenDemo = (log: PuzzleDemoLog): boolean =>
+  Number((log as { numberDemoRev?: unknown }).numberDemoRev ?? 0) >= 1 || (log.frameLayout ?? 0) >= 1;
 /** The practice screen's goal line takes the stage's progress (a stage counter leaves the board); the demo shows none. */
 const QUIET_GOAL_LINE = () => undefined;
 
@@ -448,6 +453,7 @@ function PuzzleDemoPlayer({
           ref={outerRef}
           aria-hidden="true"
           className="game-screen absolute left-1/2 top-1/2 flex flex-col overflow-hidden bg-background"
+          data-frame-root=""
           data-category={puzzleInfo(puzzle.type).theme.accent}
           data-puzzle-surface={puzzle.type}
           data-puzzle-screen=""
@@ -460,6 +466,7 @@ function PuzzleDemoPlayer({
           }}
         >
           <div ref={stageRef} data-game-region="" className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+            <PuzzleFrameHost on type={puzzle.type}>
             <div data-game-stage="" className="game-column game-column-centred game-column-lifted flex min-h-0 flex-1 flex-col">
               <GoalLineContext.Provider value={QUIET_GOAL_LINE}>
               <GameColumnLayout.Provider value={(log.layout ?? 0) >= 1}>
@@ -481,6 +488,7 @@ function PuzzleDemoPlayer({
               </GameColumnLayout.Provider>
               </GoalLineContext.Provider>
             </div>
+            </PuzzleFrameHost>
           </div>
         </div>
       ) : null}
