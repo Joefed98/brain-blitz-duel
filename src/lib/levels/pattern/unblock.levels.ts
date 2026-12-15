@@ -54,11 +54,12 @@ export const LEVELS_UNBLOCK: GameLevels<UnblockLevelSettings> = {
 
 /**
  * The Pattern redesign (14 Dec 2026, unblockRev 5, gallery #720 round 4): Hard and Expert on taller lots, 7 columns
- * by 8 rows (Hard) and 9 rows (Expert), the exit on the middle row (the gallery's gold car's row). The move range,
- * clock and speed line stay the level's own (LEVELS_UNBLOCK above, which still builds the unblockRev 4 banks). Each
- * board starts from the level's 7×7 board with the added rows above it parked full (3 sideways cars a row), then a
- * seeded walk reshapes it while it stays in range; the car count grows with the lot. At most 16 cars move (a row packed
- * with sideways cars never does and is left out of a layout's number), so the base-8 layout number stays exact. Built
+ * by 8 rows (Hard) and 9 rows (Expert), the exit on the middle row (the gallery's gold car's row). The clock and
+ * speed line stay the level's own (LEVELS_UNBLOCK above, which still builds the unblockRev 4 banks), and so does
+ * Hard's move range (26–32); Expert's is 32–38 on its lot. The added rows are in play (Joe, 14 Dec 2026): no row is parked full,
+ * and every shortest solution moves a car on each added row (Hard row 0, Expert rows 0 and 1). Each board starts from
+ * the level's 7×7 board with two lorries and an open bay in each added row, then a seeded walk climbs it into range;
+ * at most 16 cars besides the gold one (17 vehicles: the base-8 layout number stays exact). Built
  * by scripts/unblock-tall-bank.ts into src/lib/duel/unblockTallBank.server.ts.
  */
 export type UnblockTallSettings = UnblockLevelSettings & {
@@ -69,6 +70,6 @@ export type UnblockTallSettings = UnblockLevelSettings & {
 };
 
 export const UNBLOCK_TALL_LEVELS: Record<"hard" | "expert", UnblockTallSettings> = {
-  hard: { ...LEVELS_UNBLOCK.levels.hard!.settings, rows: 8, exit: 3, cars: [16, 18] },
-  expert: { ...LEVELS_UNBLOCK.levels.expert!.settings, rows: 9, exit: 4, cars: [19, 21] },
+  hard: { ...LEVELS_UNBLOCK.levels.hard!.settings, rows: 8, exit: 3, cars: [14, 16] },
+  expert: { ...LEVELS_UNBLOCK.levels.expert!.settings, rows: 9, exit: 4, minMoves: [32, 38], cars: [14, 16] },
 };

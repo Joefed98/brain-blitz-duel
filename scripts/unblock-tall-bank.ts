@@ -4,24 +4,35 @@
  * method is scripts/unblock-levels-bank.ts's (whose 7×7 banks stay as they are for unblockRev 4), with columns, rows
  * and the exit row apart:
  *
- * Seeded and rebuildable byte for byte. Entry i of a level starts from entry i of the level's 7×7 bank (already in the
- * level's range): its cars taken off in a seeded order (judged on the 7×7 lot) until the parked rows fit the car count,
- * then lifted onto the tall lot with every added row above it parked full (three sideways cars, which never move), so
- * the board is exactly as deep as on 7×7. A seeded walk of WALK_STEPS cars added, removed or moved then reshapes it,
- * each step kept only while the lot's hardest layout stays in range; the board is the first layout (in exploration
- * order) at the drawn depth or the lot's hardest, whichever is less, and a layout no earlier entry has. The exact
- * distance of every reachable layout is found by breadth-first search outward from every solved layout (slides are
- * reversible), so the stored minimum is the true minimum and the stored solution one shortest solution.
+ * Seeded and rebuildable byte for byte. Entry i of a level starts from entry i of the level's 7×7 bank: its cars taken
+ * off in a seeded order (judged on the 7×7 lot: the first loss that keeps it in range, else the one that keeps it
+ * deepest) until it and two lorries for each added row fit the car count, then lifted onto the tall lot with each
+ * added row above it holding two sideways lorries and one open bay (so they slide; no row is ever filled across). A
+ * seeded hill-climbing walk of WALK_STEPS cars added, removed or moved (half the cars placed reach into an added row)
+ * then reshapes it, each step kept while the lot's hardest layout is no shallower. The board is the first layout (in
+ * exploration order) at the drawn depth or the lot's hardest, whichever is less, from which every shortest solution
+ * moves a car on each added row (`everyShortestUses`), and a layout no earlier entry has. At most 17 vehicles (16 cars
+ * and the gold one, so the base-8 layout number is exact) and at most STATE_CAP layouts a lot (under
+ * src/lib/duel/puzzleProgress.ts's 200,000, so unfinished credit is exact). The exact distance of every reachable
+ * layout is found by breadth-first search outward from every solved layout (slides are reversible), so the stored
+ * minimum is the true minimum and the stored solution one shortest solution.
+ *
+ * Expert's range on the tall lot is 32–38 moves (unblock.levels.ts): with the added rows in play and no more than 17
+ * vehicles, the climb rarely passes the mid 30s on a 7×9 lot (the 7×7 Expert's 40–48 came with parked rows).
  *
  *   bun scripts/unblock-tall-bank.ts            rebuild and write src/lib/duel/unblockTallBank.server.ts
  *   bun scripts/unblock-tall-bank.ts --check    rebuild and compare with the file, writing nothing
+ *   bun scripts/unblock-tall-bank.ts [--check] --jobs=4 [--parts-dir=<dir>]   the same, each level in 4 parts side by
+ *                                               side (with a parts dir, kept there and resumed from it)
  *   bun scripts/unblock-tall-bank.ts --level=hard --count=5            a quick trial (prints, writes nothing)
  *   bun scripts/unblock-tall-bank.ts --level=hard --from=a --count=b --raw=<file>   entries a…b-1 into <file>
  *   bun scripts/unblock-tall-bank.ts --merge=<hard parts>,<expert parts>  the file from such runs (parts joined by "+")
  *
  * Parts built apart are checked for shared layouts when merged; --check rebuilds each level in order.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { UNBLOCK_TALL_LEVELS, type UnblockTallSettings } from "../src/lib/levels/pattern/unblock.levels";
 import { UNBLOCK_LEVEL_BANK } from "../src/lib/duel/unblockLevelsBank.server";
@@ -35,10 +46,12 @@ export type TallLevel = (typeof TALL_LEVELS)[number];
 /** The 7×7 banks' exit row (their boards are lifted onto the tall lots so it becomes the middle row). */
 const EXIT_7 = 2;
 /** Part of the seed stream's rules: changing it changes every board. */
-const STATE_CAP = 20_000;
+const STATE_CAP = 150_000;
 const MAX_ATTEMPTS = 300;
-/** Seeded mutations tried from the parked start, each kept only while the lot stays in the level's range. */
-const WALK_STEPS = 40;
+/** Attempts from one 7×7 board before the next board along is tried (some boards climb poorly on the tall lot). */
+const SEED_TRIES = 4;
+/** Seeded mutations tried from the lifted start (a hill climb on the lot's hardest layout). */
+const WALK_STEPS: Record<TallLevel, number> = { hard: 150, expert: 250 };
 /** The most vehicles a lot may hold (16 cars and the gold one): 8^17 = 2^51, so a base-8 layout key is exact. */
 const MAX_VEHICLES = 17;
 
@@ -60,48 +73,70 @@ function cells(v: V, C: number): number[] {
 
 /**
  * The walk's start: the level's own 7×7 board (its entry of the unblockRev 4 bank, already in the level's range),
- * lifted onto the tall lot (rows added above it, so its exit row becomes the tall lot's middle row), with the added row
- * next to the board parked full (a lorry and two cars across, which can't move), so no car of the board can reach the
- * new room and the board is exactly as deep as before. Cars are then taken off (the first, in a seeded order, whose
- * loss keeps the lot in range) until the lot holds at most the level's car count. Null if that can't be done.
+ * lifted onto the tall lot (rows added above it, so its exit row becomes the tall lot's middle row), the added rows
+ * left open: the walk fills them with cars that play. Cars are taken off (the first, in a seeded order) until the lot
+ * holds at most the level's car count.
  */
-function parkedLayout(rng: SeededRng, s: UnblockTallSettings, seedLayout: string): V[] | null {
+function liftedLayout(rng: SeededRng, s: UnblockTallSettings, seedLayout: string): V[] | null {
   const shift = s.exit - EXIT_7;
   let vs: V[] = seedLayout.split(",").map((part) => {
     const m = /^(\d+)([hv])(\d)(\d)(\d)$/.exec(part)!;
     return { id: Number(m[1]), axis: m[2] === "v" ? "v" : "h", len: Number(m[3]), row: Number(m[4]), col: Number(m[5]) };
   });
-  const lens = [[3, 2, 2], [2, 3, 2], [2, 2, 3]][rng.below(3)]!;
-  // Parked, the board plays exactly as on its 7×7 lot, so the cars to take off are judged there.
-  while (vs.length - 1 + lens.length * shift > s.cars[1]) {
+  // Each added row takes two lorries with one bay open between or beside them (never filled across, so they slide).
+  const perRow = 2;
+  // The cars to take off are judged on the 7×7 lot (the first, in a seeded order, whose loss keeps it in range).
+  while (vs.length - 1 + perRow * shift > s.cars[1]) {
     const order = vs.slice(1).map((_, k) => k + 1);
     for (let k = order.length - 1; k > 0; k--) {
       const j = rng.below(k + 1);
       [order[k], order[j]] = [order[j]!, order[k]!];
     }
-    const next = order
-      .map((drop) => renumber(vs.filter((_, i) => i !== drop)))
-      .find((cand) => (component(cand, 7, 7, EXIT_7)?.max ?? -1) >= s.minMoves[0]);
-    if (!next) return null;
-    vs = next;
+    // The first whose 7×7 lot stays in range, else the one that keeps it deepest (the walk climbs from there).
+    let best: V[] | null = null;
+    let bestMax = -1;
+    for (const drop of order) {
+      const cand = renumber(vs.filter((_, i) => i !== drop));
+      const max = component(cand, 7, 7, EXIT_7)?.max ?? -1;
+      if (max > bestMax) (best = cand), (bestMax = max);
+      if (max >= s.minMoves[0]) break;
+    }
+    if (!best) return null;
+    vs = best;
   }
   vs = vs.map((v) => ({ ...v, row: v.row + shift }));
-  for (let row = shift - 1; row >= 0; row--) {
-    let col = 0;
-    for (const len of row === shift - 1 ? lens : [...lens].reverse()) {
-      vs.push({ id: vs.length, axis: "h", len, row, col });
-      col += len;
-    }
+  for (let row = 0; row < shift; row++) {
+    const gap = rng.below(3);
+    const cols = gap === 0 ? [1, 4] : gap === 1 ? [0, 4] : [0, 3];
+    for (const col of cols) vs.push({ id: vs.length, axis: "h", len: 3, row, col });
   }
   return vs;
 }
 
+/** The rows the tall lot adds above the 7×7 board's (Hard row 0, Expert rows 0 and 1). */
+export function addedRows(s: UnblockTallSettings): number[] {
+  return Array.from({ length: s.exit - EXIT_7 }, (_, r) => r);
+}
+
+/** A row filled across by sideways cars: none of them can ever move (parked filler, never dealt). */
+export function packedRows(vs: readonly V[], C: number, R: number): number[] {
+  const out: number[] = [];
+  for (let r = 0; r < R; r++) if (vs.filter((v) => v.axis === "h" && v.row === r).reduce((n, v) => n + v.len, 0) === C) out.push(r);
+  return out;
+}
+
+/** Whether a slide of `v` from `from` to `to` moves a car on row `r` (before or after the slide). */
+export function slideTouchesRow(v: Pick<V, "axis" | "len" | "row">, from: number, to: number, r: number): boolean {
+  if (v.axis === "h") return v.row === r;
+  return (from <= r && r < from + v.len) || (to <= r && r < to + v.len);
+}
+
 /** One try at a random car or lorry in a free spot (never sideways on the exit row), or null. */
-function randomCar(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings, taken?: Set<number>): V | null {
+export function randomCar(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings, taken?: Set<number>): V | null {
   const C = s.cols, R = s.rows;
   const used = taken ?? new Set(vs.flatMap((v) => cells(v, C)));
   const axis = rng.below(2) === 0 ? "h" : "v";
-  const len = rng.next() < 0.66 ? 2 : 3;
+  const len = rng.next() < 0.4 ? 2 : 3;
   const row = rng.below(axis === "v" ? R - len + 1 : R);
   const col = rng.below(axis === "h" ? C - len + 1 : C);
   if (axis === "h" && row === s.exit) return null;
@@ -110,9 +145,14 @@ function randomCar(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings, tak
 }
 
 function placeCar(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings): V | null {
+  // Half the cars placed must reach into an added row, so the walk keeps putting cars there.
+  const added = addedRows(s);
+  const intoAdded = rng.below(2) === 0;
   for (let t = 0; t < 60; t++) {
     const car = randomCar(rng, vs, s);
-    if (car) return car;
+    if (!car) continue;
+    if (intoAdded && !added.some((r) => (car.axis === "h" ? car.row === r : car.row <= r && r < car.row + car.len))) continue;
+    return car;
   }
   return null;
 }
@@ -142,6 +182,15 @@ export function component(all: readonly V[], C: number, R: number, E: number, ca
   if (moving.length > MAX_VEHICLES) return null;
   const meta = moving.map((i) => all[i]!);
   const V = meta.length;
+  // Never a layout with two vehicles on one bay or one off the lot.
+  const used = new Uint8Array(C * R);
+  for (const v of all) {
+    if (v.axis === "h" ? v.col + v.len > C || v.row >= R : v.row + v.len > R || v.col >= C) return null;
+    for (const c of cells(v, C)) {
+      if (used[c]) return null;
+      used[c] = 1;
+    }
+  }
   const walls = new Uint8Array(C * R);
   for (let i = 0; i < all.length; i++) {
     if (moving.includes(i)) continue;
@@ -254,7 +303,7 @@ export function movingOf(all: readonly V[], C: number, R: number): number[] {
   return all.map((_, i) => i).filter((i) => !packed.has(i));
 }
 
-function placeAt(all: readonly V[], key: number, moving: readonly number[]): V[] {
+export function placeAt(all: readonly V[], key: number, moving: readonly number[]): V[] {
   const out = all.map((v) => ({ ...v }));
   let k = key;
   for (let j = moving.length - 1; j >= 0; j--) {
@@ -269,7 +318,7 @@ function placeAt(all: readonly V[], key: number, moving: readonly number[]): V[]
 
 const renumber = (vs: readonly V[]) => vs.map((v, id) => ({ ...v, id }));
 
-function mutate(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings): V[] | null {
+export function mutate(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings): V[] | null {
   const cars = vs.length - 1;
   const op = rng.below(3);
   if (op === 0 && cars < s.cars[1]) {
@@ -286,36 +335,84 @@ function mutate(rng: SeededRng, vs: readonly V[], s: UnblockTallSettings): V[] |
   return car ? [...rest, car] : null;
 }
 
-/** One attempt from the parked start (see the file's header): "layout|minimum|solution", or null. */
-function attempt(rng: SeededRng, s: UnblockTallSettings, seedLayout: string): string | null {
+/**
+ * Whether every shortest solution from layout `at` moves a car on each of `rows` (a car whose cells, before or after
+ * the slide, lie on the row): for each row, no route down the distance gradient avoids it.
+ */
+export function everyShortestUses(all: readonly V[], comp: Component, at: number, rows: readonly number[]): boolean {
+  const Vn = comp.moving.length;
+  const place: number[] = [];
+  for (let i = 0, p = 1; i < Vn; i++) (place[Vn - 1 - i] = p), (p *= 8);
+  const slot = new Map(comp.moving.map((car, i) => [car, i]));
+  for (const r of rows) {
+    // avoid[j]: 0 unknown, 1 a route avoiding row r reaches the exit, 2 none does.
+    const avoid = new Uint8Array(comp.count);
+    const avoids = (j: number): boolean => {
+      if (comp.dist[j] === 0) return true;
+      if (avoid[j]) return avoid[j] === 1;
+      const key = comp.keys[j]!;
+      const d = comp.dist[j]!;
+      let found = false;
+      const nexts: { n: number; car: number; to: number }[] = [];
+      comp.neighbours(key, (next, car, to) => {
+        const n = comp.indexOf(next);
+        if (comp.dist[n] === d - 1) nexts.push({ n, car, to });
+      });
+      for (const { n, car, to } of nexts) {
+        const i = slot.get(car)!;
+        const from = Math.floor(key / place[i]!) % 8;
+        if (slideTouchesRow(all[car]!, from, to, r)) continue;
+        if (avoids(n)) {
+          found = true;
+          break;
+        }
+      }
+      avoid[j] = found ? 1 : 2;
+      return found;
+    };
+    if (avoids(at)) return false;
+  }
+  return true;
+}
+
+/**
+ * One attempt from the lifted start (see the file's header): "layout|minimum|solution", or null. The walk climbs
+ * (a step is kept while the lot's hardest layout is at least the level's lowest minimum, or no worse than before),
+ * then the board is the first layout at the drawn depth (or the lot's hardest, whichever is less) from which every
+ * shortest solution moves a car on each added row.
+ */
+function attempt(rng: SeededRng, s: UnblockTallSettings, seedLayout: string, steps: number): string | null {
   const C = s.cols, R = s.rows, E = s.exit;
   const drawn = rng.int(s.minMoves[0], s.minMoves[1]);
   const target = s.minMoves[0];
-  const start0 = parkedLayout(rng, s, seedLayout);
-  if (!start0) return null;
-  let lot: V[] = start0;
+  const lifted = liftedLayout(rng, s, seedLayout);
+  if (!lifted) return null;
+  let lot: V[] = lifted;
   let comp = component(lot, C, R, E);
   let score = comp ? comp.max : -1;
-  for (let step = 0; step < WALK_STEPS; step++) {
+  for (let step = 0; step < steps; step++) {
     const next = mutate(rng, lot, s);
-    if (!next) continue;
+    if (!next || packedRows(next, C, R).length) continue;
     const c = component(next, C, R, E);
-    if (!c || c.max < target) continue;
+    if (!c || c.max < score) continue;
     comp = c;
     score = c.max;
     let at = 0;
     for (let i = 0; i < c.count; i++) if (c.dist[i]! > c.dist[at]!) at = i;
     lot = placeAt(next, c.keys[at]!, c.moving);
   }
-  if (!comp || score < target || lot.length - 1 < s.cars[0]) return null;
+  if (!comp || score < target || lot.length - 1 < s.cars[0] || lot.length - 1 > s.cars[1]) return null;
+  if (comp.moving.length !== lot.length || packedRows(lot, C, R).length) return null;
   const depth = Math.min(drawn, score);
+  const added = addedRows(s);
   let at = -1;
   for (let i = 0; i < comp.count; i++) {
-    if (comp.dist[i] === depth) {
+    if (comp.dist[i] === depth && everyShortestUses(lot, comp, i, added)) {
       at = i;
       break;
     }
   }
+  if (at < 0) return null;
   const start = placeAt(lot, comp.keys[at]!, comp.moving);
   const moves: string[] = [];
   let key = comp.keys[at]!;
@@ -325,7 +422,7 @@ function attempt(rng: SeededRng, s: UnblockTallSettings, seedLayout: string): st
       if (!chosen && comp!.dist[comp!.indexOf(next)] === d - 1) chosen = { next, car, to };
     });
     const c = chosen as { next: number; car: number; to: number } | null;
-    if (!c) throw new Error("no step down the distance gradient");
+    if (!c) throw new Error(`no step down the distance gradient: ${serialise(lot)} at ${comp.keys[at]} depth ${depth} d ${d} key ${key} count ${comp.count} dist ${comp.dist[comp.indexOf(key)]}`);
     moves.push(`${c.car}:${c.to}`);
     key = c.next;
   }
@@ -335,10 +432,11 @@ function attempt(rng: SeededRng, s: UnblockTallSettings, seedLayout: string): st
 export function buildTallEntry(level: TallLevel, i: number, earlier: ReadonlySet<string>): { entry: string; attempts: number } {
   const s = tallSettings(level);
   const seeds = UNBLOCK_LEVEL_BANK[level];
-  const seedLayout = seeds[i % seeds.length]!.split("|")[0]!;
   for (let a = 0; a < MAX_ATTEMPTS; a++) {
+    // Entry i's own 7×7 board for the first SEED_TRIES attempts, then the next board along, and so on.
+    const seedLayout = seeds[(i + Math.floor(a / SEED_TRIES)) % seeds.length]!.split("|")[0]!;
     const rng = seededRng(saltSeed(saltSeed(i, `unblock-tall:${level}`), String(a)));
-    const entry = attempt(rng, s, seedLayout);
+    const entry = attempt(rng, s, seedLayout, WALK_STEPS[level]);
     if (!entry) continue;
     if (earlier.has(entry.split("|")[0]!)) continue;
     return { entry, attempts: a + 1 };
@@ -346,14 +444,16 @@ export function buildTallEntry(level: TallLevel, i: number, earlier: ReadonlySet
   throw new Error(`unblock tall ${level} entry ${i}: nothing after ${MAX_ATTEMPTS} attempts`);
 }
 
-export function buildTallLevel(level: TallLevel, count: number, log = false, from = 0): string[] {
-  const out: string[] = [];
-  const seen = new Set<string>();
+export function buildTallLevel(level: TallLevel, count: number, log = false, from = 0, done: readonly string[] = [], onEntry?: (entry: string) => void): string[] {
+  // `done`: entries from..from+done.length-1 already built (a resumed run): the build is deterministic, so they stand.
+  const out: string[] = [...done];
+  const seen = new Set<string>(done.map((e) => e.split("|")[0]!));
   const began = Date.now();
-  for (let i = from; i < count; i++) {
+  for (let i = from + done.length; i < count; i++) {
     const { entry, attempts } = buildTallEntry(level, i, seen);
     seen.add(entry.split("|")[0]!);
     out.push(entry);
+    onEntry?.(entry);
     if (log) console.log(`${level} #${i}: min ${entry.split("|")[1]} (${((Date.now() - began) / 1000).toFixed(1)} s, ${attempts} attempts)`);
   }
   return out;
@@ -369,12 +469,48 @@ export function tallBankSource(banks: Record<TallLevel, string[]>): string {
  * scripts/unblock-tall-bank.ts from UNBLOCK_TALL_LEVELS in src/lib/levels/pattern/unblock.levels.ts; rebuilt byte for
  * byte with \`--check\`. Each entry is "layout|minimum moves|one shortest solution" on the level's lot (Hard 7×8 with
  * the exit on row 3, Expert 7×9 with the exit on row 4), the minimum proved by breadth-first search over the whole lot.
+ * No row is parked full, and every shortest solution moves a car on each row the tall lot adds (Hard row 0, Expert
+ * rows 0 and 1).
  */
 
 export const UNBLOCK_TALL_BANK: Record<"hard" | "expert", readonly string[]> = {
 ${TALL_LEVELS.map(block).join("\n")}
 };
 `;
+}
+
+/**
+ * `--jobs=N`: each level's entries built in N runs side by side (contiguous parts, this script's `--level --from
+ * --count --raw`), then joined. A part never sees an earlier part's layouts, so the join is refused if two parts share
+ * one (an in-order build would have skipped it); otherwise it is exactly the in-order build.
+ */
+async function buildInParts(jobs: number, partsDir?: string): Promise<Record<TallLevel, string[]>> {
+  const dir = partsDir ?? mkdtempSync(join(tmpdir(), "unblock-tall-"));
+  const runs: { level: TallLevel; file: string; done: Promise<number> }[] = [];
+  const queue = TALL_LEVELS.flatMap((level) =>
+    Array.from({ length: jobs }, (_, k) => ({ level, from: Math.floor((TALL_BANK_SIZE * k) / jobs), to: Math.floor((TALL_BANK_SIZE * (k + 1)) / jobs) })),
+  );
+  const script = new URL(import.meta.url).pathname;
+  const running = new Set<Promise<number>>();
+  for (const part of queue) {
+    while (running.size >= jobs) await Promise.race(running);
+    const file = join(dir, `${part.level}-${part.from}.txt`);
+    const proc = Bun.spawn(["bun", script, `--level=${part.level}`, `--from=${part.from}`, `--count=${part.to}`, `--raw=${file}`], { stdout: "inherit", stderr: "inherit" });
+    const done = proc.exited.then((code) => {
+      running.delete(done);
+      return code;
+    });
+    running.add(done);
+    runs.push({ level: part.level, file, done });
+  }
+  const codes = await Promise.all(runs.map((r) => r.done));
+  if (codes.some((c) => c !== 0)) throw new Error("a part failed");
+  const banks = Object.fromEntries(TALL_LEVELS.map((l) => [l, runs.filter((r) => r.level === l).flatMap((r) => readFileSync(r.file, "utf8").trim().split("\n"))])) as Record<TallLevel, string[]>;
+  if (!partsDir) rmSync(dir, { recursive: true, force: true });
+  for (const l of TALL_LEVELS) {
+    if (new Set(banks[l].map((e) => e.split("|")[0])).size !== banks[l].length) throw new Error(`${l}: parts share a layout (rebuild in order)`);
+  }
+  return banks;
 }
 
 if (import.meta.main) {
@@ -400,14 +536,16 @@ if (import.meta.main) {
     const raw = arg("raw");
     const from = Number(arg("from") ?? 0);
     const count = Number(arg("count") ?? TALL_BANK_SIZE);
-    const entries = buildTallLevel(only, count, true, from);
-    if (raw) writeFileSync(raw, `${entries.join("\n")}\n`);
+    // The raw file takes each entry as it is built, and a run on an unfinished file carries on from it.
+    const done = raw && existsSync(raw) ? readFileSync(raw, "utf8").split("\n").filter(Boolean) : [];
+    const entries = buildTallLevel(only, count, true, from, done, raw ? (e) => appendFileSync(raw, `${e}\n`) : undefined);
     const mins = entries.map((e) => Number(e.split("|")[1]));
     const cars = entries.map((e) => e.split("|")[0]!.split(",").length - 1);
     console.log(`${only}: ${entries.length} in ${((Date.now() - t) / 1000).toFixed(1)} s; minimums ${mins.join(" ")}; cars ${cars.join(" ")}`);
     process.exit(0);
   }
-  const banks = Object.fromEntries(TALL_LEVELS.map((l) => [l, buildTallLevel(l, TALL_BANK_SIZE, true)])) as Record<TallLevel, string[]>;
+  const jobs = Number(arg("jobs") ?? 1);
+  const banks = (jobs > 1 ? await buildInParts(jobs, arg("parts-dir")) : Object.fromEntries(TALL_LEVELS.map((l) => [l, buildTallLevel(l, TALL_BANK_SIZE, true)]))) as Record<TallLevel, string[]>;
   const source = tallBankSource(banks);
   if (args.includes("--check")) {
     const ok = readFileSync(TALL_BANK_FILE, "utf8") === source;

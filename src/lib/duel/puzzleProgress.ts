@@ -625,7 +625,7 @@ function unblockDistances(all: UnblockVehicle[], lot: UnblockLot): (layout: Unbl
   const id = `${square ? N : `${N}x${rows}e${exit}`}/${all.map((v) => `${v.id}${v.axis}${v.len}${v.row}${v.col}`).join(",")}`;
   const found = UNBLOCK_TABLES.get(id);
   if (found) return found;
-  // A lot of more than 17 vehicles (the Pattern redesign's tall lots, whose added row is parked full) leaves out of the
+  // A lot of more than 17 vehicles (none is dealt: the Pattern redesign's tall lots hold at most 17) leaves out of the
   // layout number every car in a row packed with sideways cars: none of them can ever move, so they are walls. Every
   // other board keeps every vehicle in its number, as before.
   const packed = new Set<number>();

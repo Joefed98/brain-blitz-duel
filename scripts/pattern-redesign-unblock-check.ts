@@ -209,6 +209,50 @@ function bfsMinimum(start: UnblockVehicle[], C: number, R: number, E: number): n
   }
 }
 
+/* ---------------------------------------------------------------- 3b. the added rows are in play (Joe, 14 Dec 2026) */
+// No row of a tall board is parked filler (filled across by sideways cars, which can never move), and every board's
+// stored shortest solution moves a car on each row the tall lot adds above the 7×7 board's (Hard row 0, Expert rows 0
+// and 1): a car whose bays, before or after the slide, lie on that row. The builder also proves every shortest solution
+// does (scripts/unblock-tall-bank.ts `everyShortestUses`).
+{
+  for (const level of ["hard", "expert"] as const) {
+    const s = UNBLOCK_TALL_LEVELS[level];
+    const lot = { cols: s.cols, rows: s.rows, exit: s.exit };
+    const added = Array.from({ length: s.exit - 2 }, (_, r) => r);
+    check(added.length === (level === "hard" ? 1 : 2), `${level}: ${added.length} added rows`);
+    let parked = 0, untouched = 0;
+    UNBLOCK_TALL_BANK[level].forEach((entry, i) => {
+      const [layout, , solution] = entry.split("|");
+      let vs = parseLayout(layout!);
+      check(vs.length <= 17, `${level} #${i}: ${vs.length} vehicles, more than a layout number holds`);
+      for (let r = 0; r < s.rows; r++) {
+        if (vs.filter((v) => v.axis === "h" && v.row === r).reduce((n, v) => n + v.len, 0) === s.cols) {
+          parked++;
+          if (parked <= 5) failures.push(`${level} #${i}: row ${r} is parked full of sideways cars`);
+        }
+      }
+      const touched = new Set<number>();
+      for (const move of decodeMoves(solution!.split(";").join(","))) {
+        const v = vs.find((x) => x.id === move.id)!;
+        const from = v.axis === "h" ? v.col : v.row;
+        for (const r of added) {
+          if (v.axis === "h" ? v.row === r : (from <= r && r < from + v.len) || (move.to <= r && r < move.to + v.len)) touched.add(r);
+        }
+        const next = applyMove(vs, move, lot);
+        if (!next) break;
+        vs = next;
+      }
+      const missed = added.filter((r) => !touched.has(r));
+      if (missed.length) {
+        untouched++;
+        if (untouched <= 5) failures.push(`${level} #${i}: the stored solution moves no car on row ${missed.join(", ")}`);
+      }
+    });
+    check(parked === 0, `${level}: ${parked} parked rows`);
+    check(untouched === 0, `${level}: ${untouched} boards whose solution leaves an added row alone`);
+  }
+}
+
 /* ---------------------------------------------------------------- 4. the rules on a tall lot */
 {
   const lot = { cols: 7, rows: 9, exit: 4 };
