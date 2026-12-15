@@ -47,6 +47,7 @@ const tpRun4 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tri
 /** tripeaksRev 5 (Overcharge, stage 12 O4): rev 4's play with the seed's window; the same wire format. */
 const tpRun5 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksOcGame(null), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 const tpRun6 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksOcGame(null, 6), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
+const tpRun7 = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: tripeaksOcGame(null, 7), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL });
 const psRun = makeArcadeRun<PsState, PsCheckpoint>({ tag: "pokersquares", game: pokerSquaresGameFor(1), checkpoint: psCheckpoint, keys: PS_CHECKPOINT_KEYS, interval: PS_CHECKPOINT_INTERVAL });
 /** pokerSquaresRev 2 (Full House: the core full at the elite median); the same play and wire format. */
 const psRun2 = makeArcadeRun<PsState, PsCheckpoint>({ tag: "pokersquares", game: pokerSquaresGameFor(2), checkpoint: psCheckpoint, keys: PS_CHECKPOINT_KEYS, interval: PS_CHECKPOINT_INTERVAL });
@@ -146,7 +147,7 @@ const tpLevelRuns = new Map<string, ReturnType<typeof makeArcadeRun<TpState, TpC
 function tpLevelRun(level: LevelName, rev: number | null | undefined) {
   const v4 = (rev ?? 0) >= 4;
   // tripeaksRev 5 (Overcharge): its own run, rev 4's level game with the seed's window.
-  const oc = rev === TP_REV_OC || rev === 6;
+  const oc = rev === TP_REV_OC || rev === 6 || rev === 7;
   const key = `${level}:${oc ? rev : v4 ? 4 : 3}`;
   let r = tpLevelRuns.get(key);
   if (!r) tpLevelRuns.set(key, (r = makeArcadeRun<TpState, TpCheckpoint>({ tag: "tripeaks", game: oc ? tripeaksOcGame(level, rev) : tripeaksLevelGame(level, v4 ? 4 : 3), checkpoint: tpCheckpoint, keys: TP_CHECKPOINT_KEYS, interval: TP_CHECKPOINT_INTERVAL })));
@@ -155,7 +156,7 @@ function tpLevelRun(level: LevelName, rev: number | null | undefined) {
 
 /** The single place a Summit score is worked out (no stamp: tripeaksRev 1; a level deal on its level's game). */
 export function replayTripeaksRun(seed: number, raw: string, rev?: number | null, level?: string | null): TripeaksResult {
-  const r = (isLevelName(level) ? tpLevelRun(level, rev) : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
+  const r = (isLevelName(level) ? tpLevelRun(level, rev) : rev === 7 ? tpRun7 : rev === 6 ? tpRun6 : rev === TP_REV_OC ? tpRun5 : (rev ?? 1) >= 4 ? tpRun4 : (rev ?? 1) >= 3 ? tpRun3 : (rev ?? 1) >= 2 ? tpRun2 : tpRun).replay(seed, raw);
   const s = r.state;
   return {
     ...r, cleared: s.clearedCount, peaks: s.peaks, bestRun: s.bestRun, finished: s.ended === 1, finishSeconds: s.finishTick / 60, stockLeft: s.stock.length - s.stockPos,

@@ -237,6 +237,7 @@ export const DEAL_PINS = {
   d6PreLevels: { texts: false },
   freecellPreTable: { texts: true },
   tripeaksPreTable: { texts: true },
+  tripeaksPreStock: { texts: true },
   mahjongPreTurtle: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 

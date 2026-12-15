@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
 import { FC_LEVEL_RULES_V6, FC_REV_TABLE, fcLevelSpec } from "../src/lib/arcade/cards/freecell";
 import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
-import { TP_LEVEL_RULES_V4, TP_REV_TABLE, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
+import { TP_LEVEL_RULES_V4, TP_REV_STOCK, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
 import { FH_LEVEL_RULES_V4, FH_REV_128, FH_REV_FLAT, FH_TURNS, FH_V3_TABLE_TEXT, fhLevelSpec, fhTableText } from "../src/lib/arcade/cards/fiveHands";
 import { PY_LEVEL_RULES_V4, PY_REV_ROWS, pyCardsIn, pyLevelSpec } from "../src/lib/arcade/cards/pyramid";
 
@@ -57,7 +57,7 @@ for (const l of LV) {
       tp.hintLimit === 0 ? (tp.undoLimit ? `${tp.undoLimit} undos; no hints.` : "No undo and no hints.") : `${tp.undoLimit ? `${tp.undoLimit} undos, back one play or stock card each. ` : ""}${hintLine(tp.hintCost, tp.hintLimit, l === "easy")}`,
     ],
     intro: `Clear the peaks in long runs; speed full by ${tp.speedFullS} s. Up to 200.`,
-    score: stdHelp(tpLevelSpec(l, TP_REV_TABLE)),
+    score: stdHelp(tpLevelSpec(l, TP_REV_STOCK)),
   };
   // D6 (23 Nov 2026): the levels dealt today are fiveHandsRev 4's (FH_LEVEL_RULES_V4: 200 at the level's own hand points).
   const fh = FH_LEVEL_RULES_V4[l];

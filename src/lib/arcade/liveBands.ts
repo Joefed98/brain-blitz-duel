@@ -44,7 +44,7 @@ import { FREEKICK_REV_DEALT, FREEKICK_V6_STD_SPEC, FREEKICK_V5_BAND_CURVE } from
 import { RACING_REV_DEALT, RACING_V3_BAND_CURVE, RACING_V5_STD_SPEC } from "./racing";
 import { dealPinned } from "../duel/dealEra";
 import { FC_REV, FC_STD_SPEC_V6, FC_STD_SPEC, FC_TABLE_CURVE } from "./cards/freecell";
-import { TP_OC_STD_SPEC, TP_REV_TABLE, TP_TABLE_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
+import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./cards/tripeaks";
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_OVERCHARGE, BF_ZONE_STD_SPEC_OC, BF_V2_BAND_CURVE } from "./blockfall";
@@ -206,7 +206,7 @@ export const LIVE_BANDS = {
   // tripeaksRev 2 (3 Nov 2026): the stock par part, the parts re-fitted.
   // tripeaksRev 3 (7 Nov 2026): cards 105, speed 25 (half the speed moved onto the cards).
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's play and lines, one seeded 8 s window of double cards.
-  tripeaks: { field: "tripeaksRev", rev: TP_REV_TABLE, curve: TP_TABLE_CURVE, std: TP_TABLE_SPEC, born: true },
+  tripeaks: { field: "tripeaksRev", rev: TP_REV_STOCK, curve: TP_TABLE_CURVE, std: TP_STOCK_SPEC, born: true },
   // pokerSquaresRev 2 (Full House, 31 Oct 2026): the core full at the elite median.
   pokersquares: { field: "pokerSquaresRev", rev: PS_REV, curve: PS_V2_BAND_CURVE, std: PS_STD_SPEC, born: true },
   // Five Hands (31 Oct 2026): born on the arcade scoring standard at revision 1.

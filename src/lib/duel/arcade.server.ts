@@ -75,7 +75,7 @@ import { FC_REV, FC_REV_PAR98, FC_REV_SHARE, FC_REV_SHORT, fcLevelBank } from "@
 import { TP_EXPERT_DEALS, TP_HARD_NOWRAP_DEALS } from "@/lib/arcade/cards/tripeaksExpert.data";
 import { TP_EASY_DEALS } from "@/lib/arcade/cards/tripeaks";
 import { FC_DEALS } from "@/lib/arcade/cards/freecellDeals.data";
-import { TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, TP_REV_TABLE, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
+import { TP_LEVEL_RULES_V4, TP_REV, TP_REV_EASE, TP_REV_OC, TP_REV_PAR, TP_REV_SHARE, TP_REV_TABLE, TP_REV_STOCK, tpV4Deals } from "@/lib/arcade/cards/tripeaks";
 import { TP_DEALS } from "@/lib/arcade/cards/tripeaksDeals.data";
 import { PS_REV } from "@/lib/arcade/cards/pokerSquares";
 import { FH_LEVEL_RULES, FH_LEVEL_RULES_V4, FH_REV, FH_REV_128, FH_REV_FLAT } from "@/lib/arcade/cards/fiveHands";
@@ -169,7 +169,7 @@ export function generateTripeaks(level?: Level): TripeaksPuzzleData {
   const tripeaksRev = dealPinned("tripeaksPreEase") ? TP_REV_SHARE : TP_REV;
   // tripeaksRev 5 (Overcharge, stage 12 O4, 4 Dec 2026): tripeaksRev 4's deals and play at every level, stamped 5 with one
   // seeded 8 s window of double cards cleared (tripeaksPreOvercharge: tripeaksRev 4 as rooms dealt it before).
-  const ocRev = tripeaksRev === TP_REV_EASE && !dealPinned("tripeaksPreOvercharge") ? (dealPinned("tripeaksPreTable") ? TP_REV_OC : TP_REV_TABLE) : tripeaksRev;
+  const ocRev = tripeaksRev === TP_REV_EASE && !dealPinned("tripeaksPreOvercharge") ? (dealPinned("tripeaksPreTable") ? TP_REV_OC : dealPinned("tripeaksPreStock") ? TP_REV_TABLE : TP_REV_STOCK) : tripeaksRev;
   if ((level === "easy" || level === "hard" || level === "expert") && !dealPinned("d6PreLevels") && tripeaksRev === TP_REV_EASE) {
     // D6's levels (23 Nov 2026): the clock (90 / 45 / 25 s, the run plus the arcade phase's slack on the puzzle), the stock
     // cut on Hard and Expert, the Normal bank's deals within the level's stock par (TP_LEVEL_RULES_V4, tpV4Deals).

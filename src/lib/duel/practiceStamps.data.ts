@@ -94,7 +94,7 @@ export const PRACTICE_STAMPS = {
   "tilt": "puzzleScoreRev=3 speedPar=1 tiltRev=13",
   "tower": "depthRev=3 puzzleScoreRev=3 speedPar=1",
   "trail": "depthRev=3 puzzleScoreRev=3 speedPar=1",
-  "tripeaks": "puzzleScoreRev=3 speedPar=1 tripeaksRev=6",
+  "tripeaks": "puzzleScoreRev=3 speedPar=1 tripeaksRev=7",
   "tubes": "depthRev=3 puzzleScoreRev=3 speedPar=1 tubesRev=3",
   "unblock": "puzzleScoreRev=3 speedPar=1 unblockRev=4",
   "wavefront": "puzzleScoreRev=3 speedPar=1 wavRev=17",
