@@ -25,6 +25,23 @@ Everything below is display only: no sim, tap, deal or scoring change.
 - **Counterweight**: the beam near the top and the post to the foot; weights hang on long chains (40–240 px, the height
   left) at the notch's width; the notch tiles sit on top of the beam and turn with it; no wall or bench behind; the tray
   in the mockup's warm gold. The force bars are gone: the mockup has none (its figure carries the turning force).
+- **Second pass (Joe's answers, 14 Dec 2026 23:40)**:
+  - *Integer Pyramid*: the stones at the mockup's size. The figure keeps only the room the frame needs (72 px and two
+    8 px gaps, not 150), and none on a 6- or 7-row pyramid, whose tighter rows (5 px across, 4 px down, 4 px edges)
+    leave the frame that room already; the win counts no tray rows, so its stones take the whole height.
+  - *Counterweight*: round numbered green weights (a fixed weight in slate) in place of the kettlebells, on the beam and
+    in the tray, each drawn to its unchanged tap box; the beam drawn across the stage round the same notches (each
+    notch's place and width, its tap target, unchanged), a hole at each notch; a slim brass post on a low base; on the
+    win no stacked mini scales, one level beam with every weight hanging.
+  - *Ballpark's win*: no shared "Final tally" ring over the ruler. The frame's `replacesTally` now holds on a win as it
+    already did at the buzzer, and Ballpark sets it, so the win is the ruler with every mark labelled (bullseye or
+    "n % off").
+  - *Kakuro's win*: every square gold (the gold rule now outranks the gallery's cell colours).
+  - *The 375 × 667 headlines*: Checkout's board leaves the frame its figure's room where the height limits it, and
+    Integer Pyramid's tall pyramids fit under their headline.
+  - *Checkout Expert's numbers* (21, 58, 28 …) are a rule of the level, not a look: Normal's boards 3 and 4 and every
+    Hard and Expert board ("odd numbers" in the level line) deal 20 different values from 5 to 60 from the room seed
+    (`unevenValues` in `checkout.server.ts`, since the number batch); the solver proves each board's route on them. Kept.
 - **Integer Pyramid**: round 5's height rule: spare height goes into the gaps between rows and above the tray (18 px
   wider than a row gap); at the finish the tray is gone and the row gaps are capped at 24.
 
@@ -38,12 +55,15 @@ Everything below is display only: no sim, tap, deal or scoring change.
   either side). Widening them would change which taps score what.
 - **Ballpark's ruler** at Expert is about 15 % shorter than the mockup's 560 px: the frame keeps its figure slot clear
   above the board, and a taller ruler pushes the figure's label out.
-- **Counterweight's beam on Easy** is a little narrower than the mockup's (notches at most 50 px, so a 6-notch beam is
-  300 px against the mockup's 340); wider notches would move the tap targets the intro demo was recorded on.
+- **Counterweight's notches** stay at most 50 px apart (the mockup's are about 56), so on Easy the weights hang a little
+  nearer the post than the mockup's; the beam itself is drawn as wide as the mockup's round them. Wider notches would
+  move every tap target. The scale's own weights are slate, not green, so they still read as ones that can't be moved
+  (the mockup draws them all green).
+- **Integer Pyramid's last Normal pyramid** has 5 rows (the mockup's win has 4), so its stones are as wide as 5 across
+  allow.
 - **Integer Pyramid's tray** holds as many stones as the deal has (Expert can deal 17, the mockup draws 9), so on Expert
-  the stones stay shorter than the mockup's to fit three tray rows. On every level the pyramid also keeps the frame's
-  150 px figure slot clear (as Ballpark and Counterweight do), so its stones are a little smaller than the mockup's,
-  whose figure is three compact lines under its own header.
+  the stones stay a little shorter than the mockup's to fit three tray rows, most at 375 × 667. A two-row tray of
+  narrower stones was tried and dropped: three-digit numbers no longer fitted.
 - **Exact's Lock in** turns gold once there is a step to lock in (DESIGN.md: gold is the action that plays); the mockup
   draws it navy throughout.
 - **Kakuro's keys**: the mockup has ⌫ and Undo; the build keeps Clear (one key wide two), since Kakuro has no undo.
