@@ -9,10 +9,10 @@
 | #729 | Foundations | `f2d73cc271d1d49b6712a3d84892215f53ae250d` | Included | Keep dependency pins and the original lockfile. |
 | #730 | Logic | `9fa2607c83f84a486ffaf0ad9ef96becd06316f4` | Awaiting final handover | Deal version and identity. |
 | #731 | Pattern | `e3ea9982f21dec948d32d1cda51e16342000ff12` | Awaiting final handover | Figure slot and demo compatibility. |
-| #732 | Attention | `1a31e1de784d631fdf5e15e202061dd6682528d1` | Awaiting final handover | Retire Eagle Eye and Tally. Four-game rotation. |
+| #732 | Attention | `14dff36caeb6a18f97cdedc6fed0b11972988c3f` | Awaiting final handover | Retire Eagle Eye and Tally. Four-game rotation. |
 | #733 | Number | `f6a5898b1f03458f649a6573bc17a545af4467d2` | Awaiting final handover | Retire Operator and Brimful. Check recorded taps. |
 | #734 | Speed | `22264e54b6a13dce1bf065c82b5e037775424690` | Awaiting final handover | Shared renderer and Three.js gate. |
-| #735 | Word | `861ac0f1b2e48884dbba3d22549eb570fc6f8773` | Awaiting final handover | Retire Cryptogrid. Preserve previous era combinations. |
+| #735 | Word | `caa21f49e8af2035903f2c4031fd0db7d4f8e70d` | Awaiting final handover | Retire Cryptogrid. Preserve previous era combinations. |
 | #736 | Cards & Board | `2bb972a1c1674e98bc61c335901794e2362bd1da` | Included via #741 | No separate integration. Retain Thirteen assets and grading. |
 | #737 | Strategy | `e07675efe4d4d3b364faa7290bd2dac853808906` | Pending central integration | Exclude the unpublished Expert expansion. Retire Ball Tracker while keeping the engine. |
 | #738 | Action | `bdd19f9c08920dfb6fa3fd3e7e38b6dbddc736f6` | Pending central integration | Keep Moon Climb 8 and older input replays. Resolve shared bands, intros and registrations. |
@@ -57,6 +57,7 @@ Daily standings, entry fees, prizes and finish Joules remain unchanged. The curr
 All fourteen unfinished new games and their supporting infrastructure, including the separate Wave 0 judge and Worker (#697 and #702), are excluded. Exclude all galleries, reports and research, including #739, #744, #745 and #746. Defer Hover 15 to post-deployment prototype review, the unpublished Strategy Expert expansion, further balancing, portrait layout studies and the future header, answer reveal and results implementations. Keep the included small audit corrections. No new production game or prototype is enabled by this draft.
 
 ## Central puzzle frame ownership
+[Open the comparison gallery](../screenshots/shared-puzzle-frame/README.md). All 36 paired comparisons passed across six source snapshots, two phone sizes and three visual states. Measured boxes and sampled centre hit targets were unchanged. Finish effects were triggered through the development hook. These checks precede the final category handovers.
 
 Commit `045fd704c029bf7b97f6d02cfb7c7e6a3f661496` changes only `src/polish-layout/game-frame.css`. Keep the transparent `.game-tray` and its measured, non-interactive box for board finishes. Retain the category branches’ own art, borders, shadows, controls, timer changes and feedback. Keep the shared correction when bringing in each source head. Do not reintroduce the older low-tray shadow. Recheck the same boards after final integration.
 
