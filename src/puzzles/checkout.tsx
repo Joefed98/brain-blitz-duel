@@ -778,7 +778,7 @@ function Stage({
   }, [flying]);
   const submitted = useRef(false);
   const box = useRef<HTMLDivElement | null>(null);
-  const [size, setSize] = useState({ width: 340, height: 320 });
+  const [size, setSize] = useState({ width: 340, height: 320, free: 0 });
   const encoded = joinCheckoutRound(solved);
   const allSolved = solved.every(Boolean);
   /** A remount after the round was already solved must not replay the finish. */
@@ -791,7 +791,19 @@ function Stage({
   useBeforePaint(() => {
     const node = box.current;
     if (!node) return;
-    const measure = () => setSize({ width: node.clientWidth, height: node.clientHeight });
+    // `free`: the stage column's height less its other rows (the dart row, the buttons) and its gaps, the height the
+    // board could have whatever caps the arena's own box.
+    const measure = () => {
+      const column = node.parentElement;
+      let free = 0;
+      if (column) {
+        const rows = Array.from(column.children).filter((el) => el !== node && (el as HTMLElement).offsetParent !== null) as HTMLElement[];
+        const gap = parseFloat(getComputedStyle(column).rowGap) || 0;
+        const cs = getComputedStyle(column);
+        free = column.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - rows.reduce((sum, el) => sum + el.offsetHeight, 0) - gap * rows.length;
+      }
+      setSize({ width: node.clientWidth, height: node.clientHeight, free });
+    };
     const ro = new ResizeObserver(measure);
     ro.observe(node);
     measure();
@@ -1020,19 +1032,18 @@ function Stage({
       setAim(null);
       setStage(to);
     };
-    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side). Where the
-    // height is what limits it (a short phone), it also leaves the frame room for its figure (FIGURE_SLOT_H and a gap
-    // each side, a few pixels over), as the mockup keeps its headline at 375 × 667; a width-limited board leaves the
-    // frame that room already.
+    // Round 3: the board fills the width with 10 px each side (the column keeps 12, so 2 px past it each side), up to the
+    // stage's free height less the frame's figure room (FIGURE_SLOT_H and a gap each side, a few pixels over), so the
+    // headline shows on a short phone (the mockup keeps it at 375 × 667).
     const figureRoom = FIGURE_SLOT_H + 2 * FIGURE_GAP + 4;
-    const heightLimited = size.height - 4 < size.width + 4;
-    const redesignSize = Math.max(200, Math.min(size.width + 4, size.height - 4 - (heightLimited ? figureRoom : 0)));
+    const tall = size.free > 0 ? size.free : size.height;
+    const redesignSize = Math.max(200, Math.min(size.width + 4, tall - 4 - figureRoom));
     const call = finish === "win" || (correct && done) ? { text: "Game shot", tone: "win" as const } : bustSeen || finish === "loss" ? { text: "Bust", tone: "loss" as const } : null;
     const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
     return (
       <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
         <PolishStyle id="checkout" css={CHECKOUT_CSS} />
-        <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center">
+        <div ref={box} data-game-arena="board" className="co-arena co-arena-redesign flex min-h-0 w-full flex-1 items-center justify-center" style={{ maxHeight: "none" }}>
           <NumberStage type="checkout" index={stage} exit={correct && done && finish !== "win" ? "clear" : null} className="items-center justify-center">
             <Board
               stage={current}
