@@ -1,6 +1,20 @@
 # Retro redesign review
 
-**Latest review** • [Hover survival, scoring options and skill profiles](retro-survival.md) · [Portrait audit and #743 overlap](retro-portrait-audit.md). The earlier x 367 search below is historical. Breaker, Meteor, Pinball and Blockzone now have refreshed main sheets. The original-game comparisons, isolated proposals and earlier edge strips retain their earlier captures.
+[Hover 15 scoring and difficulty trial](retro-hover15.md) · [Outstanding check proposals](retro-check-review.md)
+
+## Individual phone comparisons
+
+Each smaller image pairs the signed mid-play mockup with Easy and Expert from the reviewed build at native size. These are extracts from the full sheets below, including the Pinball counter and Blockzone side-marker corrections. Hover shows the unchanged revision 14 build. The local scoring experiment uses the same game art.
+
+| Game | Signed round | 390 × 844 | 375 × 667 |
+| --- | ---: | --- | --- |
+| Hover | 3 | [Hover 390x844](../screenshots/retro-redesign-build/individual/hover-390x844.png) | [Hover 375x667](../screenshots/retro-redesign-build/individual/hover-375x667.png) |
+| Breaker | 4 | [Breaker 390x844](../screenshots/retro-redesign-build/individual/breaker-390x844.png) | [Breaker 375x667](../screenshots/retro-redesign-build/individual/breaker-375x667.png) |
+| Pinball | 5 | [Pinball 390x844](../screenshots/retro-redesign-build/individual/pinball-390x844.png) | [Pinball 375x667](../screenshots/retro-redesign-build/individual/pinball-375x667.png) |
+| Blockzone | 4 | [Blockzone 390x844](../screenshots/retro-redesign-build/individual/blockzone-390x844.png) | [Blockzone 375x667](../screenshots/retro-redesign-build/individual/blockzone-375x667.png) |
+| Meteor | 5 | [Meteor 390x844](../screenshots/retro-redesign-build/individual/meteor-390x844.png) | [Meteor 375x667](../screenshots/retro-redesign-build/individual/meteor-375x667.png) |
+
+**Earlier review** • [Hover survival, scoring options and skill profiles](retro-survival.md) · [Portrait audit and #743 overlap](retro-portrait-audit.md). The earlier x 367 search below is historical. Breaker, Meteor, Pinball and Blockzone now have refreshed main sheets. The original-game comparisons, isolated proposals and earlier edge strips retain their earlier captures.
 
 ## Portrait detail and review cases
 

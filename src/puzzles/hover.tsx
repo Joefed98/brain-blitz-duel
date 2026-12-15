@@ -29,6 +29,7 @@ import {
   hoverFeatureTotals,
   HOVER_CHECKPOINT_INTERVAL,
   HOVER_REV_ZOOM,
+  HOVER_REV_PROGRESSIVE,
   hoverWorldHFor,
   HOVER_RUN_TICKS,
   type HoverState,
@@ -297,7 +298,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         hoverNightFill(hoverWorldHFor(data.hoverRev), skyIdx)(ctx, view);
         foot.attach(ctx, view);
       }} sceneKey={skyIdx}>
-      <div ref={wrap} data-retro-view={data.hoverRev === HOVER_REV_ZOOM ? "hover" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+      <div ref={wrap} data-retro-view={data.hoverRev === HOVER_REV_ZOOM || data.hoverRev === HOVER_REV_PROGRESSIVE ? "hover" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"

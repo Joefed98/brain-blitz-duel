@@ -140,6 +140,8 @@ export interface HoverState extends BandFields {
   oc?: OcWindow;
   ocExtra?: number;
   discR?: number;
+  /** Explicit revision 15 only. Scoring has no effect on the course or motion. */
+  progressive?: 1;
   /** hoverRev 11 (the Retro overhaul, stage 3): 1 = the run starts shielded. Stage 3's level settings on a level's run. */
   grace?: number;
   lv?: HoverLv;
@@ -625,6 +627,10 @@ export const hoverRev2Game: ArcadeGame<HoverState> = { ...hoverGame, init: initR
 
 /** The game for a stored round: its hoverRev picks the rules (absent = original). */
 export function hoverGameFor(rev?: number | null, level?: Level | null): ArcadeGame<HoverState> {
+  if (rev === HOVER_REV_PROGRESSIVE) {
+    const base = hoverGameFor(HOVER_REV_ZOOM, level);
+    return { ...base, init: seed => ({ ...base.init(seed), progressive: 1 }) };
+  }
   if (rev === HOVER_REV_ZOOM) {
     const base = hoverOverchargeFor(level);
     return { ...base, init: seed => ({ ...base.init(seed), discR: HOVER_ZOOM_R }) };
@@ -649,6 +655,14 @@ export const HOVER_REV_BAND = 3;
 /** Barriers count 3 and gold stars 2; 140 at every barrier and star; lasting the minute adds 10. */
 export const HOVER_BAND_CURVE = bandCurve([0, 24, 45, 65, 100, 123, 146], [0, 70, 100, 125, 136, 138, 140]);
 export function hoverBandParts(state: HoverState): BandParts {
+  if (state.progressive) {
+    const { earned, late, finish } = hoverProgressiveParts(state);
+    return {
+      units: state.gates, points: earned, bonus: late + finish, penalty: 0,
+      finished: hoverSurvived(state), text: `${state.gates} / ${state.totalGates} barriers`,
+      bonusText: `Late barriers ${late} · survived ${finish}`,
+    };
+  }
   if (state.std) return hoverStandardBandParts(state);
   if (state.xp) return hoverExpandParts(state);
   const units = 3 * Math.max(0, state.gates) + 2 * (state.stars ?? 0);
@@ -657,6 +671,7 @@ export function hoverBandParts(state: HoverState): BandParts {
 }
 
 function scoreBand(state: HoverState): number {
+  if (state.progressive) return hoverProgressiveParts(state).sum;
   if (state.std) return hoverStandardScore(state);
   if (state.xp) return bandTotal(hoverExpandParts(state), Boolean(state.acted), HOVER_V9_MAX);
   return bandTotal(hoverBandParts(state), Boolean(state.acted));
@@ -734,7 +749,7 @@ export const hoverTallGame: ArcadeGame<HoverState> = { ...hoverTunecGame, init: 
 
 /** The world height (px) a stored round's hoverRev plays in. */
 export function hoverWorldHFor(rev?: number | null): number {
-  if (rev === HOVER_REV_EXPAND || rev === HOVER_REV_STANDARD || rev === HOVER_REV_SHIELD || rev === HOVER_REV_FIT || rev === HOVER_REV_OVERCHARGE || rev === HOVER_REV_ZOOM) return HOVER_EXPAND_H;
+  if (rev === HOVER_REV_EXPAND || rev === HOVER_REV_STANDARD || rev === HOVER_REV_SHIELD || rev === HOVER_REV_FIT || rev === HOVER_REV_OVERCHARGE || rev === HOVER_REV_ZOOM || rev === HOVER_REV_PROGRESSIVE) return HOVER_EXPAND_H;
   return rev === HOVER_REV_TALL || rev === HOVER_REV_TARGET || rev === HOVER_REV_STRICT || rev === HOVER_REV_PARKED ? HOVER_TALL_H : HOVER_WORLD_H;
 }
 
@@ -1853,3 +1868,15 @@ function hoverOverchargeFor(level?: Level | null): ArcadeGame<HoverState> {
 
 export const HOVER_REV_ZOOM = 14;
 export const HOVER_ZOOM_R = 3456; // 13.5 world pixels
+
+// Opt-in prototype. Room and practice selectors stay on revision 14.
+export const HOVER_REV_PROGRESSIVE = 15;
+
+/** Only the regular skill component includes Overcharge. Reward each actual pass once. */
+export function hoverProgressiveParts(state: HoverState) {
+  const score = hoverStandardScore(state);
+  const earned = Math.min(100, score) + Math.floor((7 * Math.max(0, score - 100)) / 10);
+  const late = state.acted ? clampInt(state.gates - 22, 0, 20) : 0;
+  const finish = state.acted && hoverSurvived(state) ? 10 : 0;
+  return { earned, late, finish, sum: earned + late + finish };
+}
