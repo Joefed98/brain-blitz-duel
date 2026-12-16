@@ -420,7 +420,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             <span data-bonk-combo={hud.combo} className={hud.combo > 1 ? "bonk-lawn-combo is-on" : "bonk-lawn-combo"}>Combo ×{hud.combo}</span>
             <span data-bonk-diamonds="" className="bonk-lawn-diamonds">◆ {hud.diamonds}</span>
           </div>
-          <LawnBanner red={hud.red} flash={hud.flash} />
+          {runOver ? (
+            <div className={`bonk-lawn-banner ${whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "is-gold" : "is-red"}`} role="status">
+              {whackGame.score(state.current) >= END_OF_RUN_FX_SCORE ? "Crowned" : state.current.bombs ? "Ouch!" : "Time’s up"}
+            </div>
+          ) : <LawnBanner red={hud.red} flash={hud.flash} />}
           <div data-bonk-lawn-slot="" data-arena-slot="" data-arena-fill="" className="bonk-lawn-slot">
             <div data-game-arena="board" className="flex min-h-0 flex-1">
               <div

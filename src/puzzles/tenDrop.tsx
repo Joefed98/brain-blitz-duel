@@ -459,7 +459,16 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       }}
     >
       <canvas ref={canvas} className="pointer-events-none absolute inset-0 h-full w-full" />
-      <TenBurst cleared={hud.cleared} />
+      {lane && hud.cleared >= targetCount ? (
+        <>
+          <span className="td-last-burst" aria-hidden="true" />
+          <span className="speed-verdict" role="status">Every target hit</span>
+        </>
+      ) : lane && runOver ? (
+        <span className="speed-verdict" role="status" data-miss="">
+          {hud.target > hud.total ? `${hud.target - hud.total} short` : "Time’s up"}
+        </span>
+      ) : <TenBurst cleared={hud.cleared} />}
       {overs > 0 && hud.flash === "red" ? <div key={overs} data-td-over="" className="td-over-flash" aria-hidden="true" /> : null}
     </div>
   );

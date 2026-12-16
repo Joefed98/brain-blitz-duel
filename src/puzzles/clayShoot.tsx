@@ -603,16 +603,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             <div data-clay-figure="" className="clay-figure">
               <span className="speed-count">Clays {hud.hits}/{clayTotal}</span>
             </div>
+            {runOver && (
+              <span className="speed-verdict" role="status" data-miss={!hud.hits || undefined}>
+                {hud.hits === clayTotal && !hud.birdHits ? "Clean sweep" : "Time’s up"}
+              </span>
+            )}
             <div data-clay-shells={gun.sh} className="clay-shells">
               {Array.from({ length: CLAY_SHELLS }, (_, i) => <ClayShell key={i} full={i < gun.sh && gun.reloadFrom < 0} />)}
               <span>{gun.reloadFrom >= 0 ? "Reloading" : `${gun.sh} of ${CLAY_SHELLS}`}</span>
             </div>
-            {gun.sh === 0 && gun.reloadFrom < 0 ? (
+            {!runOver && gun.sh === 0 && gun.reloadFrom < 0 ? (
               <div data-clay-reload-cue="" className="clay-reload-cue" aria-hidden="true">
                 <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" /><path d="M32 16 v28 M22 36 l10 11 l10 -11" /></svg>
               </div>
             ) : null}
-            {gun.reloadFrom >= 0 ? (
+            {!runOver && gun.reloadFrom >= 0 ? (
               <div data-clay-reloading="" className="clay-reload-cue is-loading" aria-hidden="true">
                 <svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" /><circle className="clay-reload-ring" cx="32" cy="32" r="29" pathLength="100" /></svg>
               </div>

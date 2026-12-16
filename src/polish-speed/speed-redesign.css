@@ -132,16 +132,15 @@
   width: 100%;
   height: 100%;
   pointer-events: none;
-  z-index: 0;
+  z-index: 2;
 }
-.ascend-edge-ring rect {
+.ascend-edge-ring path {
   fill: none;
-  stroke: var(--category-speed);
+  stroke: #ff961e;
   stroke-width: 5px;
   stroke-linecap: round;
-  transition: stroke-dasharray 120ms linear;
+  transition: stroke-dasharray 95ms linear;
 }
-.ascend-edge-ring[data-ascend-ring="soon"] rect { stroke: var(--jz-red); }
 /* Lit discs: a soft glow under each; found ones gold. */
 [data-ascend-v1] .ascend-disc { box-shadow: 0 0 12px rgb(255 246 214 / 0.45), 0 3px 6px rgb(0 0 0 / 0.35); }
 [data-ascend-v1] .ascend-disc[data-disc="done"] { box-shadow: 0 0 14px rgb(242 199 92 / 0.7), 0 3px 6px rgb(0 0 0 / 0.35); }
@@ -166,7 +165,7 @@
 @media (prefers-reduced-motion: reduce) {
   [data-ascend-finish="win"] .ascend-disc,
   [data-ascend-finish="loss"] [data-unfound] .ascend-disc { animation: none; }
-  .ascend-edge-ring rect { transition: none; }
+  .ascend-edge-ring path { transition: none; }
 }
 
 /* The frame's figure slot (puzzle frame, 14 Dec 2026): the board group is read from the board's own box, so Flash's and
@@ -394,7 +393,7 @@
   flex: none;
   margin: 0;
   text-align: center;
-  font: 850 clamp(21px, 6vw, 26px)/36px var(--jz-font);
+  font: 850 clamp(25px, 7.2vw, 30px)/36px var(--jz-font);
   font-variant-numeric: tabular-nums;
   color: #fff9ee;
   text-shadow: 0 2px 4px #160d254d;
@@ -455,3 +454,53 @@
 [data-chain-art] [data-long-cycle], [data-chain-art] [data-long-cycle] > span { gap: 2px; }
 [data-chain-art] [data-long-cycle] .font-mono { font-size: 13px; }
 [data-chain-art] [data-chain-preview] .chain-bare { max-width: 94%; max-height: 94%; }
+
+[data-puzzle-play] [data-independent] [data-ascend-finish="loss"] [data-unfound] .ascend-disc[data-disc] {
+  box-shadow: 0 0 0 3px #ee2346, 0 0 0 5px white, 0 0 14px #7e001c;
+}
+[data-puzzle-play] [data-independent] [data-ascend-finish="win"] {
+  box-shadow: inset 0 0 0 5px var(--jz-gold), inset 0 0 26px #ffb538aa;
+}
+
+/* End-of-run captions sit below the burst, clear of the live counters. */
+.speed-verdict {
+  position: absolute;
+  z-index: 3;
+  top: 62%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 6px 14px;
+  width: max-content;
+  max-width: 95%;
+  border-radius: 14px;
+  color: var(--jz-gold);
+  background: #09081aed;
+  font: 900 clamp(20px, 6vw, 26px)/1.2 var(--jz-font);
+  text-align: center;
+  pointer-events: none;
+}
+.speed-verdict[data-miss] { color: #ff8190; }
+.td-last-burst {
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  width: min(72%, 290px);
+  aspect-ratio: 1;
+  background: repeating-conic-gradient(#fff6bf 0deg 2deg, transparent 2deg 15deg);
+  mask-image: radial-gradient(closest-side, transparent 30%, #000 40% 84%, transparent);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .td-last-burst { animation: td-last-rays 950ms ease-out both; }
+}
+@keyframes td-last-rays {
+  from { transform: translate(-50%, -50%) scale(.15); }
+  55% { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* A fast final tap can leave a combo word across the lit or missed discs. */
+body:has([data-independent] [data-ascend-finish]) .feel-callout { visibility: hidden; }
+[data-polish]:has([data-finish-tally="speed"]) .speed-verdict { visibility: hidden; }
+[data-polish="clayshoot"] [data-finish-tally-head] { font-size: min(8vw, 34px); }

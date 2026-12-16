@@ -543,7 +543,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Keep going", detail: "until every number is gold." },
         { action: "All the numbers", detail: "move every 15 seconds." },
         { action: "Flow:", detail: "right taps in a row, with no wrong tap, build a bonus." },
-        { action: "The edge ring", detail: "empties as the next shuffle approaches. Red means 3 seconds or less.", helpOnly: true },
+        { action: "The edge ring", detail: "empties as the next shuffle approaches.", helpOnly: true },
         { action: "Levels:", detail: "Easy 16 numbers from 1 to 16 that never move; Hard 32 numbers in 42 seconds, moving every 10 seconds; Expert 40 numbers from highest to lowest in 55 seconds, moving every 8 seconds.", helpOnly: true },
       ],
       // The scoring standard (tapRev 6): standard/attentionTexts.ts.

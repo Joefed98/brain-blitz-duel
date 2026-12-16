@@ -396,27 +396,37 @@ export function paintRange(c: Ctx2D, worldH: number, view?: ArenaSceneView): voi
     c.fillStyle = "rgba(255,225,180,0.35)";
     c.fillRect(x - 1.5, fy - 4, 1, 21);
   }
-  // The trap house on the left, at the horizon: a concrete bunker with the dark throwing slot.
+  // Leave grass between the back fence and the roof. The cast shadow
+  // reaches to the left, away from the sun, with a tighter contact shadow.
   const tx = W * 0.22;
-  c.fillStyle = "rgba(10,40,10,0.28)";
+  const base = hz + 63;
+  c.fillStyle = "rgba(10,40,10,0.25)";
   c.beginPath();
-  c.ellipse(tx, hz + 11, 32, 4, 0, 0, TAU);
+  c.ellipse(tx - 8, base, 40, 5, 0, 0, TAU);
   c.fill();
-  const wall = c.createLinearGradient(0, hz - 12, 0, hz + 11);
-  wall.addColorStop(0, "#C9CDD2");
-  wall.addColorStop(1, "#8D9298");
+  c.fillStyle = "rgba(10,32,10,0.5)";
+  c.fillRect(tx - 28, base - 2, 55, 3);
+  const wall = c.createLinearGradient(0, base - 24, 0, base);
+  wall.addColorStop(0, "#DCE0E6");
+  wall.addColorStop(1, "#989E9F");
   c.fillStyle = wall;
+  c.fillRect(tx - 20, base - 23, 47, 23);
+  c.fillStyle = "#747F89";
   c.beginPath();
-  c.moveTo(tx - 27, hz + 11);
-  c.lineTo(tx - 24, hz - 10);
-  c.lineTo(tx + 27, hz - 13);
-  c.lineTo(tx + 29, hz + 11);
-  c.closePath();
+  c.moveTo(tx - 28, base - 26);
+  c.lineTo(tx - 20, base - 23);
+  c.lineTo(tx - 20, base);
+  c.lineTo(tx - 28, base - 3);
   c.fill();
-  c.fillStyle = "#E4E7EA";
-  c.fillRect(tx - 25, hz - 13, 53, 3);
+  c.fillStyle = "#F7F5E9";
+  c.beginPath();
+  c.moveTo(tx - 29, base - 27);
+  c.lineTo(tx + 20, base - 27);
+  c.lineTo(tx + 28, base - 23);
+  c.lineTo(tx - 21, base - 23);
+  c.fill();
   c.fillStyle = "#14171C";
-  c.fillRect(tx - 11, hz - 3, 24, 7);
+  c.fillRect(tx - 9, base - 15, 24, 7);
 }
 
 const sceneryCache = new Map<string, ArtCanvas | null>();

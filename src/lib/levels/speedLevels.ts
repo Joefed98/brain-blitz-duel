@@ -326,14 +326,14 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
   },
   numhunt: {
     easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null } },
-    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds. Red means 3 seconds or less." } } },
+    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds." } } },
     expert: {
       goal: "Tap all 40 numbers from largest to smallest in 55 s.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },
         "All the numbers": { detail: "move every 8 seconds." },
-        "The edge ring": { detail: "empties over 8 seconds. Red means 3 seconds or less." },
+        "The edge ring": { detail: "empties over 8 seconds." },
       },
     },
   },

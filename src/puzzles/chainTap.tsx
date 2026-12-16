@@ -99,6 +99,17 @@ export function ChainDefs() {
   return (
     <svg width="0" height="0" aria-hidden="true" focusable="false" className="pointer-events-none absolute">
       <defs>
+        <radialGradient id="chainz-glaze" cx=".35" cy=".26" r=".78">
+          <stop stopColor="white" stopOpacity=".28" />
+          <stop offset=".47" stopColor="white" stopOpacity="0" />
+          <stop offset=".83" stopColor="#250835" stopOpacity=".09" />
+          <stop offset="1" stopColor="#110924" stopOpacity=".46" />
+        </radialGradient>
+        <linearGradient id="chainz-rim" x2=".25" y2="1">
+          <stop stopColor="white" stopOpacity=".85" />
+          <stop offset=".55" stopColor="white" stopOpacity=".19" />
+          <stop offset="1" stopColor="#200525" stopOpacity=".36" />
+        </linearGradient>
         <radialGradient id="chainz-enamel" cx="0.36" cy="0.3" r="0.8">
           <stop offset="0" stopColor="#fff" stopOpacity="0.32" />
           <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
@@ -131,21 +142,16 @@ export function NodeGlyph({ shape, size, colour, grow = 1, bare = false }: { sha
   // The Speed redesign (14 Dec 2026, gallery #718): on the board the shapes alone, bigger, with no bezel or circle.
   if (bare) {
     const px = Math.round(inner * grow * 1.12);
+    const face = shape === "circle" ? "M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21Z"
+      : shape === "square" ? "M5 2h14q3 0 3 3v14q0 3-3 3H5q-3 0-3-3V5q0-3 3-3Z"
+      : "M12 1.5 23 21.5H1Z";
+    const glint = shape === "circle" ? "M5.7 9Q7 5.7 11 5" : shape === "square" ? "M5.7 8V6Q5.7 5.3 7 5.3H12" : "M8 15L12 7.6";
     return (
       <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" className="chain-charm chain-bare" data-charm-bare={shape} style={{ color: colour === GLYPH_COLOURS.GREEN ? "#71efab" : colour }}>
-        <g stroke="rgba(0,20,30,.58)" strokeWidth="1">
-        {shape === "circle" && <circle cx="12" cy="12" r="10.5" fill="currentColor" />}
-        {shape === "square" && <rect x="2" y="2" width="20" height="20" rx="3.5" fill="currentColor" />}
-        {shape === "triangle" && <path d="M12 1.5 23 21.5H1Z" strokeLinejoin="round" fill="currentColor" />}
-        </g>
-        <g fill="url(#chainz-enamel)">
-          {shape === "circle" && <circle cx="12" cy="12" r="10" />}
-          {shape === "square" && <rect x="2.5" y="2.5" width="19" height="19" rx="3" />}
-          {shape === "triangle" && <path d="M12 2.5 22 21H2Z" />}
-        </g>
-        {shape === "circle" && <ellipse cx="9" cy="7.5" rx="4.4" ry="2.6" fill="rgb(255 255 255 / 0.35)" transform="rotate(-25 9 7.5)" />}
-        {shape === "square" && <rect x="5" y="4.5" width="9" height="3.6" rx="1.8" fill="rgb(255 255 255 / 0.3)" />}
-        {shape === "triangle" && <ellipse cx="10.5" cy="12.5" rx="1.8" ry="3.4" fill="rgb(255 255 255 / 0.3)" transform="rotate(28 10.5 12.5)" />}
+        <path d={face} fill="currentColor" stroke="#102334" strokeWidth="1.1" strokeLinejoin="round" />
+        <path d={face} fill="url(#chainz-glaze)" />
+        <path d={face} transform="translate(1.5 1.5) scale(.875)" fill="none" stroke="url(#chainz-rim)" strokeWidth=".75" strokeLinejoin="round" />
+        <path d={glint} stroke="white" strokeOpacity=".7" strokeWidth="1.25" strokeLinecap="round" fill="none" />
       </svg>
     );
   }
@@ -280,13 +286,17 @@ function RuleStrip({ cycle, active, compact, highlight = false, reversed = false
   const long = cycle.length > 3;
   const size = compact ? 32 : long ? 36 : 40;
   // Fit the full Expert sequence, including the six arrows, on narrow phones.
-  const slot = cycle.length >= 6 ? "min(36px, 9vw)" : "min(48px, 12vw)";
-  const arrow = reversed ? "←" : "→";
+  const slot = cycle.length >= 6 ? "min(36px, calc((100vw - 136px) / 7))" : "min(48px, 12vw)";
+  const arrow = (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={reversed ? "rotate-180 text-amber-200" : "text-white"}>
+      <path d="M1 6h10M7 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
   return (
     <div data-chain-preview={long ? "five" : "three"} data-long-cycle={cycle.length >= 6 ? "" : undefined} data-chain-reversed={reversed ? "" : undefined} className={`flex shrink-0 items-center justify-center ${long ? "gap-1" : "gap-1.5"} rounded-md transition-colors duration-150 motion-reduce:transition-none ${highlight ? "bg-primary/20 ring-2 ring-primary" : reversed ? "bg-warn/15 ring-2 ring-warn" : "bg-transparent"}`} aria-label={long ? (reversed ? "Link preview, reversed" : "Link preview") : "Repeating rule"}>
       {cycle.map((item, index) => (
         <span key={`${item.shape}-${item.colour}`} className={`flex items-center ${long ? "gap-1" : "gap-1.5"}`}>
-          {reversed && index > 0 && <span className="font-mono text-xs text-warn">{arrow}</span>}
+          {reversed && index > 0 && arrow}
           <span
             className={`chain-rule-slot flex items-center justify-center rounded-full border-2 transition-transform ${
               index === active ? `is-now ${reversed ? "border-warn" : "border-primary"}` : "border-transparent"
@@ -295,7 +305,7 @@ function RuleStrip({ cycle, active, compact, highlight = false, reversed = false
           >
             <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} bare />
           </span>
-          {!reversed && (!long || index < cycle.length - 1) && <span className="font-mono text-xs text-muted-foreground">{arrow}</span>}
+          {!reversed && (!long || index < cycle.length - 1) && arrow}
         </span>
       ))}
       {!long && <span className="font-mono text-xs text-muted-foreground">↺</span>}
@@ -631,7 +641,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundN
     >
       <ChainDefs />
       <p className="speed-count relative">
-        Links {links}/{rules.length}
+        {ended === "complete" ? "Unbroken" : `Links ${links}/${rules.length}`}
         {depth && <span className="absolute inset-y-0 right-1 flex items-center"><MilestonePips reached={milestones} /></span>}
       </p>
       {/* The Speed overhaul (15 Nov 2026): "Chain broken" sits on the chain strip at the top, never over the board

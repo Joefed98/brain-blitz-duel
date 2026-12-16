@@ -450,7 +450,7 @@ function AscendBoard({
     <div data-polish="numhunt" data-independent={independent ? "" : undefined} data-stage-column="3" className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Puzzle polish (3 Nov 2026): the HUD as separate pills ("Next 7", "In a row 3", "Errors 0"), the move timer
           centred under them; the old one-line label was cut off ("NEX…") beside the chips. Display only. */}
-      {independent && <p className="speed-count">{finish === "loss" && spots[next] ? `Missed ${spots[next].n}` : `Found ${next}/${spots.length}`}</p>}
+      {independent && <p className="speed-count">{finish === "loss" && spots[next] ? `Missed ${spots[next].n}` : finish === "win" ? `All ${spots.length} found` : `Found ${next}/${spots.length}`}</p>}
       {gallery ? null : (
       <div data-ascend-hud="" className="flex flex-col items-center gap-2">
         <HudPills
@@ -475,7 +475,7 @@ function AscendBoard({
         style={ASCEND_ART_STYLE}
         className={`ascend-board relative min-h-[320px] flex-1 rounded-2xl border border-border bg-muted/10 ${pulse && !gallery ? "animate-pulse" : ""}`}
       >
-        {gallery && moveMs > 0 && shuffles > 0 && !finish ? <EdgeRing elapsed={elapsed} moveMs={moveMs} shuffles={shuffles} /> : null}
+        {gallery && moveMs > 0 && shuffles > 0 && !finish ? <EdgeRing w={board.w} h={board.h} elapsed={elapsed} moveMs={moveMs} shuffles={shuffles} /> : null}
         {display.map(({ spot, index }) => (
           <button
             key={index}
@@ -483,7 +483,7 @@ function AscendBoard({
             aria-label={`Circle ${spot.n}`}
             disabled={locked}
             onClick={(e) => onTap(index, e.currentTarget.querySelector(".ascend-disc"))}
-            data-unfound={finish === "loss" && index >= next ? "" : undefined}
+            data-unfound={finish === "loss" && (independent ? index === next : index >= next) ? "" : undefined}
             className="absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2"
             style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: hitSize, height: hitSize, order: independent ? index : undefined, ["--ign-i" as string]: index }}
           >
@@ -502,18 +502,20 @@ function currentRun(outcomes: readonly string[]): number {
   return run;
 }
 
-/**
- * The Speed redesign (layoutRev 1): the time to the next reshuffle as a ring running round the board's edge, from the top
- * centre clockwise, emptying as the move nears; red in the last 3 s. Display only.
- */
-function EdgeRing({ elapsed, moveMs, shuffles }: { elapsed: number; moveMs: number; shuffles: number }) {
-  const cycle = Math.floor(Math.max(0, elapsed) / moveMs);
-  if (cycle >= shuffles) return null;
-  const left = 1 - (Math.max(0, elapsed) % moveMs) / moveMs;
-  const soon = left * moveMs <= 3_000;
+/** Use the same clock and layouts as the discs. A single closed path in board
+ * pixels keeps the corners circular and the dash continuous at any aspect ratio. */
+function EdgeRing({ w, h, elapsed, moveMs, shuffles }: { w: number; h: number; elapsed: number; moveMs: number; shuffles: number }) {
+  const cycle = Math.floor(elapsed / moveMs);
+  if (cycle >= shuffles || w < 32 || h < 32) return null;
+  const remaining = moveMs - elapsed % moveMs;
+  // Centre the 5px stroke inside the board's 16px corner radius.
+  const corner = "a13.5 13.5 0 0 1";
+  const outline = `M${w / 2} 2.5 H${w - 16} ${corner} 13.5 13.5
+    V${h - 16} ${corner} -13.5 13.5 H16 ${corner} -13.5 -13.5
+    V16 ${corner} 13.5 -13.5 Z`;
   return (
-    <svg data-ascend-ring={soon ? "soon" : ""} className="ascend-edge-ring" aria-label={`${Math.ceil((left * moveMs) / 1000)} seconds until the discs move`} role="img" preserveAspectRatio="none" viewBox="0 0 100 100">
-      <rect x="1" y="1" width="98" height="98" rx="5" ry="5" pathLength={1000} vectorEffect="non-scaling-stroke" style={{ strokeDasharray: `${Math.round(left * 1000)} 1000` }} />
+    <svg data-ascend-ring="" className="ascend-edge-ring" aria-label={`${Math.ceil(remaining / 1000)} seconds until the discs move`} role="img">
+      <path key={cycle} d={outline} pathLength={1000} style={{ strokeDasharray: `${1000 * remaining / moveMs} 1000` }} />
     </svg>
   );
 }
@@ -599,7 +601,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
 
   // The board's finishes: the frame's own layer plays (the board lit on a win, dimmed under a red edge on a loss;
   // puzzle-frame-check), and Ascend's own moment plays with it on the board: the numbers ignite in order on the win
-  // (set as the last disc lands), the ones not found pulse red on the frame's loss.
+  // (set as the last disc lands), the missed disc pulses on the frame's loss.
   useEffect(() => {
     if (!gallery || typeof MutationObserver === "undefined") return;
     const layout = document.querySelector('[data-round-layout][data-frame="puzzle"]');
@@ -613,9 +615,14 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
     };
     const watch = new MutationObserver(seen);
     watch.observe(layout, { attributes: true, attributeFilter: ["data-board-finish"] });
+    seen();
     return () => watch.disconnect();
-  }, [gallery]);
+  }, [gallery, key]);
   if (puzzle.type !== "numhunt" || !replay) return null;
+
+  // The frame's loss effect can be skipped. Keep the missed disc visible
+  // after the inclusive tap deadline even when no animation event arrives.
+  const timedOut = independent && replay.finishedAt === null && now - phaseStartedAt > puzzleTimeLimitMs(puzzle);
 
   const handleTap = (index: number, disc: Element | null) => {
     const spot = spots[index];
@@ -665,7 +672,7 @@ function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked
       shuffles={Math.max(0, layouts.length - 1)}
       independent={independent}
       gallery={gallery}
-      finish={finish}
+      finish={timedOut ? "loss" : finish}
     />
   );
 }
