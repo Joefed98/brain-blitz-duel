@@ -273,6 +273,8 @@ export const DEAL_PINS = {
    * tapRev 8 and the others' stamps before it. Checks written for the stamps before pin it.
    */
   speedPreRedesign: { texts: true },
+  /** wordRedesign.ts: the Word games before Joe's redesign of 14 Dec 2026 (Strikeout strikeoutRev 7, …). */
+  preWordRedesign: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

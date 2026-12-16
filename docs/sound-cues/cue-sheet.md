@@ -19,7 +19,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1017 | 1061 |
+| game event | 44 | 0 | 1030 | 1074 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 66 | 69 |
@@ -27,7 +27,7 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1652 | 1863 |
+| **all** | 210 | 1 | 1665 | 1876 |
 
 ## Silent and placeholder cues
 
@@ -1232,6 +1232,8 @@ Grouped by game or screen.
 | `wordhunt.word` | Forage: A valid word: the path flashes and it flies to the list (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.word` | 520 | game event | `wordhunt.word` |
 | `wordhunt.long` | Forage: A word of 7 or more letters: a bigger chord (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.long` | 580 | game event | `wordhunt.long` |
 | `wordhunt.points` | Forage: The word's points pop beside it (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.points` | 80 | game event | `wordhunt.points` |
+| `wordhunt.light` | Forage: A word lights tiles for the first time (the Word redesign, wordHuntRev 6; stand-in sfx_spark_chime). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.light` | 250 | game event | `wordhunt.light` |
+| `wordhunt.boardlit` | Forage: The last dark tile lights: the board's bonus, a gold sweep (wordHuntRev 6; stand-in moment.finish.word-a). [word.md] |  | 5–40 (per move) | recorded sound | `wordhunt.boardlit` | 1000 | game event | `wordhunt.boardlit` |
 | `music.wordhunt` | Forage round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_wordhunt` |
 
 ### Interlock
@@ -1277,6 +1279,8 @@ Grouped by game or screen.
 | `wordsearch.bonus` | Lookout: The bonus word: a sparkle and a brighter chime (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.bonus` | 330 | game event | `wordsearch.bonus` |
 | `wordsearch.already` | Lookout: Re-dragging a found word: a gentle bump (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.already` | 70 | game event | `wordsearch.already` |
 | `wordsearch.redraw` | Lookout: The last word: every loop redrawn in order (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.redraw` | 700 | game event | `wordsearch.redraw` |
+| `wordsearch.lineon` | Lookout: Every listed word found: the unused letters light up in reading order and the line shows (the Word redesign, wordSearchRev 7; stand-in shared.celebrate.logoCharge). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.lineon` | 1500 | game event | `wordsearch.lineon` |
+| `wordsearch.linebonus` | Lookout: The line's bonus word glints gold once it has lit (wordSearchRev 7; stand-in sfx_spark_chime). [word.md] |  | 5–40 (per move) | recorded sound | `wordsearch.linebonus` | 250 | game event | `wordsearch.linebonus` |
 | `music.wordsearch` | Lookout round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_wordsearch` |
 
 ### Nucleus
@@ -1295,6 +1299,9 @@ Grouped by game or screen.
 | `wordsmith.combo` | Nucleus: Three words inside 10 s: a quick bright run (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.combo` | 510 | game event | `wordsmith.combo` |
 | `wordsmith.pangram` | Nucleus: The pangram: the ring spins once in gold, a big rolled chord (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.pangram` | 620 | game event | `wordsmith.pangram` |
 | `wordsmith.invalid` | Nucleus: Not a word: a soft buzz as the letters shake back (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.invalid` | 190 | game event | `wordsmith.invalid` |
+| `wordsmith.recharge` | Nucleus: The first every-tile word recharges every outer letter to 3 (the Word redesign's Charge, wordsmithRev 7; stand-in shared.celebrate.logoCharge until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.recharge` | 1500 | game event | `wordsmith.recharge` |
+| `wordsmith.dark` | Nucleus: A letter's last charge is spent and its disc goes dark (wordsmithRev 7; stand-in burst.fizzle). [word.md] |  | 5–40 (per move) | recorded sound | `wordsmith.dark` | 100 | game event | `wordsmith.dark` |
+| `wordsmith.empty` | Nucleus: A submitted word fails the charge check (wordsmithRev 7; stand-in arc_fair_thud). [word.md] |  | 5–40 (per move) | recorded sound | `arc_fair_thud` (shared) | 200 | game event | `wordsmith.empty` |
 | `music.wordsmith` | Nucleus round bed: music_word_1 (word bed shared with other games) |  | loop | recorded sound | `music_word_1` (shared) | 60000 | music | `music_word_wordsmith` |
 
 ### Roundabout
@@ -1315,6 +1322,7 @@ Grouped by game or screen.
 | `letterwheel.repeat` | Roundabout: A harmless repeat: a gentle bump (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.repeat` | 80 | game event | `letterwheel.repeat` |
 | `letterwheel.miss` | Roundabout: A miss: not a word (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.miss` | 190 | fail sting | `letterwheel.miss` |
 | `letterwheel.spin` | Roundabout: Grid done: the wheel spins and the grid lights (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.spin` | 650 | game event | `letterwheel.spin` |
+| `letterwheel.grow` | Roundabout: The docked wheel grows under the thumb (the Word redesign, 14 Dec 2026; stand-in blockparty.pickup until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `letterwheel.grow` | 200 | game event | `letterwheel.grow` |
 | `music.letterwheel` | Roundabout round bed: music_word_1 (word bed shared with other games) |  | loop | recorded sound | `music_word_1` (shared) | 60000 | music | `music_word_letterwheel` |
 
 ### Slider
@@ -1322,6 +1330,7 @@ Grouped by game or screen.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `pz_padlock` | Slider: A row locks as a word [core.md] |  | 5 | recorded sound | `pz_padlock` | 450 | game event | `pz_padlock` |
+| `wordslide.drumClick` | Slider [word-redesign.md] |  | 5–40 (per move) | recorded sound | `wordslide.drumClick` | 200 | game event | `wordslide.drumClick` |
 | `wordslide.finish` | Slider: All five rows read as words (the solve moment). The padlocks click shut down the rows in a cascade (drawn shut from then on), each row glowing as its lock closes. [word.md] |  | 0–1 | recorded sound | `wordslide.finish` | 1140 | success sting | `wordslide.finish` |
 | `wordslide.slide` | Slider: A row or column slid: a short tile rattle (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordslide.slide` | 150 | game event | `wordslide.slide` |
 | `wordslide.word` | Slider: A row becomes a word: a bright two-note (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `wordslide.word` | 360 | game event | `wordslide.word` |
@@ -3146,6 +3155,15 @@ Grouped by game or screen.
 | `voice.legendary` | A round result of 200 [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.legendary` | 1240 | room moment | `voice.legendary` |
 | `voice.flawless` | A round result of 200 [sound-wiring-nov18.md] |  | 5–40 (per move) | recorded sound | `voice.flawless` | 1240 | room moment | `voice.flawless` |
 
+### word
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `word.boardWord` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `word.boardWord` | 250 | game event | `word.boardWord` |
+| `word.boardWin` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `word.boardWin` | 1000 | game event | `word.boardWin` |
+| `word.boardMiss` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `arc_fair_thud` (shared) | 160 | game event | `word.boardMiss` |
+| `word.boardLoss` | Word [word-redesign.md] |  | 5–40 (per move) | recorded sound | `word.boardLoss` | 110 | game event | `word.boardLoss` |
+
 ## Recorded files
 
 Every file in the manifest. Length is the manifest's `ms` (the decoded length for effects and voice; music
@@ -3186,7 +3204,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
-| `arc_fair_thud` | effects | `bullseye.thud` | 160 |
+| `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
@@ -3572,6 +3590,19 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `wordslide.finish` | effects | `wordslide.finish` | 961 |
 | `strikeout.finish` | effects | `strikeout.finish` | 423 |
 | `swapword.finish` | effects | `swapword.finish` | 1000 |
+| `word.boardWord` | effects | `word.boardWord` | 250 |
+| `word.boardWin` | effects | `word.boardWin` | 1000 |
+| `word.boardMiss` | effects | `word.boardMiss` | 160 |
+| `word.boardLoss` | effects | `word.boardLoss` | 108 |
+| `letterwheel.grow` | effects | `letterwheel.grow` | 168 |
+| `wordslide.drumClick` | effects | `wordslide.drumClick` | 201 |
+| `wordsmith.recharge` | effects | `wordsmith.recharge` | 1480 |
+| `wordsmith.dark` | effects | `wordsmith.dark` | 108 |
+| `wordsmith.empty` | effects | `wordsmith.empty` | 160 |
+| `wordhunt.light` | effects | `wordhunt.light` | 250 |
+| `wordhunt.boardlit` | effects | `wordhunt.boardlit` | 1000 |
+| `wordsearch.lineon` | effects | `wordsearch.lineon` | 1480 |
+| `wordsearch.linebonus` | effects | `wordsearch.linebonus` | 250 |
 | `numline.place` | effects | `numline.place` | 120 |
 | `numline.solve` | effects | `numline.solve` | 992 |
 | `numline.sweepTick` | effects | `numline.sweepTick` | 55 |

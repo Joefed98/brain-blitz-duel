@@ -941,7 +941,15 @@ export const WORDHUNT_COLS_DEPTH = 6;
  * length, keeps the 5-column rules it was graded under).
  */
 export function wordHuntCols(grid: readonly unknown[] | null | undefined): number {
-  return grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_COLS_DEPTH ? WORDHUNT_COLS_DEPTH : WORDHUNT_COLS;
+  // The Word redesign (wordHuntRev 6): Hard and Expert deal a 6-wide board one row taller (6×7, 42 tiles).
+  return grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_COLS_DEPTH || grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_ROWS_TALL ? WORDHUNT_COLS_DEPTH : WORDHUNT_COLS;
+}
+/** wordHuntRev 6's taller board (Hard and Expert): 6 columns by this many rows. */
+export const WORDHUNT_ROWS_TALL = 7;
+/** A board's rows: its tiles over its columns (5×5, 6×6, or 6×7 on wordHuntRev 6's Hard and Expert). */
+export function wordHuntRows(grid: readonly unknown[] | null | undefined): number {
+  const cols = wordHuntCols(grid);
+  return grid?.length ? Math.max(1, Math.floor(grid.length / cols)) : cols;
 }
 export const WORDHUNT_TIME_MS = 100_000;
 export const WORDHUNT_MIN_LENGTH = 4;
@@ -994,6 +1002,8 @@ export interface WordHuntPuzzleData {
    * (20 Oct 2026); 3 = the 6×6 board, long-word multiplier and golden tile (wordHunt.ts, 25 Oct 2026).
    */
   wordHuntRev?: number;
+  /** Private grading stamp. Absent on historical deals, including the first lit boards. */
+  forageVerdictRev?: number;
   /** wordHuntRev 3: the golden tile's index (public; a word traced through it scores double). */
   golden?: number;
   /** Levels (the Word overhaul, stage 3): the level's own clock; absent = WORDHUNT_TIME_MS (Normal and every older round). */
@@ -1006,6 +1016,8 @@ export interface WordHuntPuzzleData {
   /** Levels (D1, 21 Nov 2026): base points and feature extras at which each part is full; absent = the stamp's curves. */
   baseFullAt?: number;
   extraFullAt?: number;
+  /** The Word redesign (wordHuntRev 6): letter-value points at which the words part is full (from the deal's witness). */
+  valueFullAt?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -3238,6 +3250,11 @@ export interface WordSearchPuzzleData {
    * are full when every listed word is found within this many seconds; absent = a third of the clock (40 s of 120).
    */
   speedFullByS?: number;
+  /**
+   * The Word redesign (wordSearchRev 7): the line the unused squares spell, as its word lengths in reading order and
+   * the index of the bonus word among them (private until every listed path is verified).
+   */
+  line?: { lengths: number[]; bonusAt: number };
 }
 
 export interface ShikakuPuzzleData {

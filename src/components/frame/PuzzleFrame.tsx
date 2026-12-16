@@ -22,8 +22,31 @@ export interface FrameFigure {
   unit?: string;
   /** One quiet working line under it ("Drag the gold line, then Place"). */
   sub?: string;
-  /** "warn" draws the figure in the alert colour (one move left…); "gold" the win's gold (the Attention gallery). */
-  tone?: "warn" | "gold";
+  /** "warn" draws the figure in the alert colour (one move left…); "caution" in the warm orange (running low). */
+  tone?: "warn" | "caution" | "gold";
+  /**
+   * "row" (opt-in; the Word galleries, 14 Dec 2026): the figure at the slot's left ("4 / 53 words", no label before it)
+   * and `side` on its right. Without it the figure is centred, as every other game draws it.
+   */
+  layout?: "row";
+  /** With `layout: "row"`: what stands on the right, in order (pills, or one big figure such as "par 11"). */
+  side?: FrameSide[];
+}
+
+/** One item on the right of a row figure. */
+export interface FrameSide {
+  /** "pill" (the default): a dark pill, label then value. "big": the label small, then the value at the figure's size. */
+  kind?: "pill" | "big";
+  label?: string;
+  value: string | number;
+  /** Words after a big value ("strikes left"), in two short lines when they need them. */
+  unit?: string;
+  /** "gold" draws the value in gold; "warn" / "caution" as the figure's tones. */
+  tone?: "gold" | "warn" | "caution";
+  /** Pips before the item: `on` of `of` lit (Strikeout's vowel guesses). */
+  pips?: { on: number; of: number };
+  /** A small picture before the value (a public file's URL, decorative). */
+  icon?: string;
 }
 
 interface FrameApi {
@@ -31,6 +54,8 @@ interface FrameApi {
   setFinish: (handlers: BoardFinishHandlers | null) => void;
   /** The slot is showing the game's own figure (so its twin on the board is hidden). */
   ownShown: boolean;
+  /** The frame is on (a phone's or tablet's live puzzle round). */
+  on: boolean;
 }
 
 const FrameApiContext = createContext<FrameApi | null>(null);
@@ -52,6 +77,11 @@ export function useFrameFigure(figure: FrameFigure | null): boolean {
   }, [api, key]); // eslint-disable-line react-hooks/exhaustive-deps
   useIsoLayoutEffect(() => (api ? () => api.setFigure(null) : undefined), [api]);
   return Boolean(api && figure && api.ownShown);
+}
+
+/** True while the puzzle frame is on round this stage (a phone's or tablet's live round; never a demo or reveal). */
+export function usePuzzleFrameOn(): boolean {
+  return Boolean(useContext(FrameApiContext)?.on);
 }
 
 /**
@@ -458,7 +488,44 @@ function FitLine({ className, children, max }: { className: string; children: Re
   );
 }
 
+function SideItem({ item }: { item: FrameSide }) {
+  return (
+    <span className="figure-side-item" data-kind={item.kind ?? "pill"} data-tone={item.tone}>
+      {item.pips ? (
+        <span className="figure-side-pips" aria-label={`${item.pips.on} of ${item.pips.of}`}>
+          {Array.from({ length: item.pips.of }, (_, i) => (
+            <i key={i} data-on={i >= item.pips!.of - item.pips!.on ? "" : undefined} />
+          ))}
+        </span>
+      ) : null}
+      {item.icon ? <img className="figure-side-icon" src={item.icon} alt="" aria-hidden="true" /> : null}
+      {item.label ? <span className="figure-side-label">{item.label}</span> : null}
+      <span className="figure-side-value">{item.value}</span>
+      {item.unit ? <span className="figure-side-unit">{item.unit}</span> : null}
+    </span>
+  );
+}
+
 function OwnFigure({ figure }: { figure: FrameFigure }) {
+  if (figure.layout === "row")
+    return (
+      <div data-figure-own="" data-figure-row="" data-tone={figure.tone}>
+        <div className="figure-line">
+          <span className="figure-value" data-figure-value="">
+            {figure.value}
+          </span>
+          {figure.of !== undefined ? <span className="figure-of">/{figure.of}</span> : null}
+          {figure.unit ? <span className="figure-unit">{figure.unit}</span> : null}
+        </div>
+        {figure.side?.length ? (
+          <div className="figure-side">
+            {figure.side.map((item, i) => (
+              <SideItem key={`${item.label ?? ""}-${i}`} item={item} />
+            ))}
+          </div>
+        ) : null}
+      </div>
+    );
   return (
     <div data-figure-own="" data-tone={figure.tone}>
       <div className="figure-line">
@@ -518,11 +585,17 @@ export function PuzzleFrameHost({
     if (!on || !root || !host) return;
     return attachCentring(root, host, () => ownRef.current, setState);
   }, [on]);
+  // A row figure (the Word gallery's) keeps its slot's room above the board (puzzle-frame.css data-figure-reserve), so the
+  // board is laid out under it and the figure always shows, as the gallery draws it. Opt-in: other figures as before.
+  const reserve = on && figure?.layout === "row";
+  useIsoLayoutEffect(() => {
+    box.current?.parentElement?.toggleAttribute("data-figure-reserve", reserve);
+  }, [reserve]);
   // A figure arriving or leaving can open or close the slot: decide again before the frame is drawn.
   useIsoLayoutEffect(() => {
     const stage = box.current?.parentElement?.querySelector("[data-game-stage]");
     stage?.dispatchEvent(new Event("animationend"));
-  }, [Boolean(figure)]);
+  }, [Boolean(figure), reserve]);
   const api = useMemo<FrameApi>(
     () => ({
       setFigure: (f) => setFigure((prev) => (JSON.stringify(prev) === JSON.stringify(f) ? prev : f)),
@@ -530,8 +603,9 @@ export function PuzzleFrameHost({
         if (type) setBoardFinishHandlers(type, h);
       },
       ownShown: state.slot === "own",
+      on,
     }),
-    [type, state.slot],
+    [type, state.slot, on],
   );
   const defaults = useDefaultFigures(layout, on && state.slot === "default");
   return (

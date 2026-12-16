@@ -468,6 +468,24 @@ const ENTRIES = {
   "wordslide.finish": { channel: "effects", frequency: 0, ms: 961, url: "/sounds/wordslide.finish.mp3" },
   "strikeout.finish": { channel: "effects", frequency: 0, ms: 423, url: "/sounds/moment.finish.word-c.mp3" },
   "swapword.finish": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-b.mp3" },
+  // The Word redesign's board finishes (14 Dec 2026, wordBoardFinish.ts): stand-ins until Joe's recordings
+  // (docs/sound-cues/word-redesign.md).
+  "word.boardWord": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.6 },
+  "word.boardWin": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3" },
+  "word.boardMiss": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3", volume: 0.7 },
+  "word.boardLoss": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/unblock.blocked.mp3" },
+  "letterwheel.grow": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.pickup.mp3", volume: 0.6 },
+  "wordslide.drumClick": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3", volume: 0.7 },
+  // Nucleus' Charge (the Word redesign, 14 Dec 2026, wordsmithRev 7): library stand-ins until Joe's recordings.
+  "wordsmith.recharge": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.logoCharge.mp3", volume: 0.6 },
+  "wordsmith.dark": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/burst.fizzle.mp3", volume: 0.7 },
+  "wordsmith.empty": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3", volume: 0.6 },
+  // Forage's lit board (the Word redesign, 14 Dec 2026, wordHuntRev 6): library stand-ins until Joe's recordings.
+  "wordhunt.light": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.5 },
+  "wordhunt.boardlit": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3", volume: 0.8 },
+  // Lookout's line (the Word redesign, 14 Dec 2026, wordSearchRev 7): library stand-ins until Joe's recordings.
+  "wordsearch.lineon": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.logoCharge.mp3", volume: 0.5 },
+  "wordsearch.linebonus": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.6 },
   "numline.place": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.line": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },

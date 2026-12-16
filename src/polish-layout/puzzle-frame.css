@@ -80,6 +80,9 @@
 [data-figure-own][data-tone="gold"] .figure-value {
   color: var(--jz-gold);
 }
+[data-figure-own][data-tone="caution"] .figure-value {
+  color: var(--jz-level-hard);
+}
 [data-figure-own] .figure-of {
   font-size: var(--jz-size-title);
   font-weight: var(--jz-weight-bold);
@@ -100,6 +103,114 @@
   max-width: 100%;
   color: var(--jz-text-3);
 }
+/* The row figure (opt-in, `layout: "row"`; the Word galleries, 14 Dec 2026): the figure at the left, its side on the
+   right: "4 /53 words" then pills, or one big figure ("par 11"). Sizes from the galleries' kit. */
+[data-figure-own][data-figure-row] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+[data-figure-own][data-figure-row] .figure-line {
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+[data-figure-own][data-figure-row] .figure-value {
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 120%;
+  letter-spacing: -0.01em;
+}
+[data-figure-own][data-figure-row] .figure-of {
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 120%;
+  color: var(--jz-text-3);
+}
+[data-figure-own][data-figure-row] .figure-unit {
+  align-self: center;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-3);
+  white-space: nowrap;
+}
+.figure-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.figure-side-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.figure-side-item[data-kind="pill"] {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jz-surface-2) 85%, transparent);
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-2);
+}
+.figure-side-item[data-kind="pill"] .figure-side-value {
+  color: var(--jz-text);
+  font-weight: var(--jz-weight-black);
+}
+.figure-side-item[data-kind="big"] {
+  align-items: baseline;
+  gap: 6px;
+}
+.figure-side-item[data-kind="big"] .figure-side-label,
+.figure-side-item[data-kind="big"] .figure-side-unit {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: var(--jz-weight-bold);
+  color: var(--jz-text-3);
+}
+.figure-side-item[data-kind="big"] .figure-side-unit {
+  max-width: 48px;
+  white-space: normal;
+  align-self: center;
+}
+.figure-side-item[data-kind="big"] .figure-side-value {
+  font-size: 34px;
+  line-height: 38px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: 120%;
+  color: var(--jz-text);
+}
+.figure-side-item[data-tone="gold"] .figure-side-value { color: var(--jz-gold); }
+.figure-side-item[data-tone="warn"] .figure-side-value { color: var(--jz-loss); }
+.figure-side-item[data-tone="caution"] .figure-side-value { color: var(--jz-level-hard); }
+.figure-side-pips {
+  display: inline-flex;
+  gap: 4px;
+  align-self: center;
+  margin-right: 4px;
+}
+.figure-side-pips i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--jz-text) 22%, transparent);
+}
+.figure-side-pips i[data-on] { background: var(--jz-gold); }
+.figure-side-icon {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
 /* The default: the goal's progress big, the board's status figures beside it. */
 [data-figure-default] {
   margin: 0;
@@ -228,3 +339,12 @@
     animation: board-finish-edge 240ms linear both;
   }
 }
+
+/* A row figure's room (the Word gallery): the stage lays its board out under the slot (72 px and its two 8 px gaps), so
+   the slot always has room and the figure always shows. Opt-in through the figure's layout: "row". */
+[data-figure-reserve] [data-game-stage] {
+  box-sizing: border-box;
+  padding-top: 88px;
+}
+/* The Word gallery draws its boards straight on the category gradient, with no tray plate under them. */
+[data-figure-reserve] .game-tray { display: none; }

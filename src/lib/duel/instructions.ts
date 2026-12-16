@@ -8,6 +8,7 @@ import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { flowCutsDealt, flowSquaresDealt } from "./flow";
 import { wordSearchBonusHelp } from "./wordSearchText";
 import { letterWheelJarHelp } from "./letterWheelText";
+import { FORAGE_LIT_BONUS, FORAGE_WORDS_MAX, preWordRedesignPinned } from "./wordRedesign";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchHelp, strikeoutDepthHelp } from "./depth/stretchShapes";
 import { parBonusHelp } from "./parBonusText";
 import { SLIDE_PAR_BONUS_TOPUP } from "./wordSlide";
@@ -396,6 +397,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Tap letters,", detail: "then Enter. 4+ letters a word." },
         { action: "Use each tile once.", detail: "No plurals." },
         { action: "Shuffle", detail: "is free; the centre stays put." },
+        // The Word redesign (14 Dec 2026, wordsmithRev 7): Charge.
+        ...(preWordRedesignPinned()
+          ? []
+          : [
+              { action: "Charge:", detail: "each outer letter has 3 uses, then goes dark. The centre never runs out." },
+              { action: "The every-tile word", detail: "is always free, and the first one recharges every letter to 3.", helpOnly: true },
+            ]),
         { action: "Every-tile word:", detail: `the word using every tile adds ${WORDSMITH_V3_PANGRAM_BONUS}. There’s always one.`, helpOnly: true },
         { action: "Tap a selected letter again", detail: "to remove it. Clear empties the word; Enter checks it.", helpOnly: true },
         { action: "No plurals", detail: "or -s verb forms (FINDS, BOXES); words like GLASS are fine.", helpOnly: true },
@@ -622,21 +630,35 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       how: [
         { action: "Drag or tap", detail: "through touching letters." },
         { action: "Words are 4+ letters;", detail: "plurals count." },
-        { action: "6+ letters and the gold tile", detail: "multiply a word’s points." },
-        { action: "Let go or tap Submit", detail: "to enter a word.", helpOnly: true },
-        { action: "Long words:", detail: "6 letters ×1.5, 7 or more ×2. A word through the glowing gold tile scores double (both can stack).", helpOnly: true },
+        ...(preWordRedesignPinned()
+          ? [
+              { action: "6+ letters and the gold tile", detail: "multiply a word’s points." },
+              { action: "Let go or tap Submit", detail: "to enter a word.", helpOnly: true },
+              { action: "Long words:", detail: "6 letters ×1.5, 7 or more ×2. A word through the glowing gold tile scores double (both can stack).", helpOnly: true },
+            ]
+          : [
+              // The Word redesign (14 Dec 2026, wordHuntRev 6): letter values and the lit board.
+              { action: "Letters are worth their number;", detail: "the gold tile doubles a word. Light every tile for a bonus." },
+              { action: "Let go or tap Submit", detail: "to enter a word.", helpOnly: true },
+              { action: "A tile lights", detail: "the first time a word passes through it. Every tile can be lit: each one is in a word.", helpOnly: true },
+            ]),
         { action: "Diagonals count.", detail: "Don’t reuse a tile in one word.", helpOnly: true },
         { action: "Tapping the last letter again", detail: "takes it off the word.", helpOnly: true },
         { action: "The Misses pill", detail: "counts traces that were not words against your free ones; it turns red once they cost points.", helpOnly: true },
         { action: "Words are checked", detail: "against a standard British English dictionary.", helpOnly: true },
         // D1 (27 Nov 2026): what each level changes, for the "?" help (help text only).
-        { action: "Levels:", detail: "Easy counts three-letter words and misses are free, 120 seconds; Hard only words of five letters or more, with six free misses, 65 seconds; Expert only seven letters or more, with three free misses, 40 seconds.", helpOnly: true },
+        { action: "Levels:", detail: preWordRedesignPinned() ? "Easy counts three-letter words and misses are free, 120 seconds; Hard only words of five letters or more, with six free misses, 65 seconds; Expert only seven letters or more, with three free misses, 40 seconds." : "Easy counts three-letter words and misses are free, 120 seconds; Hard a taller board (6 by 7) and only words of five letters or more, with six free misses, 65 seconds; Expert the taller board and only seven letters or more, with three free misses, 40 seconds.", helpOnly: true },
       ],
-      // wordHuntRev 3 (word depth, 25 Oct 2026; wordHunt.ts): base points on their curve, the features' extras on theirs.
-      score: scoreList([
-        { label: "Words", how: "longer words score more (4 letters 1 word point, 5 letters 2, 6 letters 4, 7 letters 7, 8 or more 11)", max: WORDHUNT_DEPTH_BASE_MAX },
-        { label: "Long words and gold", how: "extra for 6-letter words, double for 7 or more, double again through the gold tile", max: WORDHUNT_DEPTH_BONUS_MAX },
-      ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number }),
+      score: preWordRedesignPinned()
+        ? // wordHuntRev 3 (word depth, 25 Oct 2026; wordHunt.ts): base points on their curve, the features' extras on theirs.
+          scoreList([
+            { label: "Words", how: "longer words score more (4 letters 1 word point, 5 letters 2, 6 letters 4, 7 letters 7, 8 or more 11)", max: WORDHUNT_DEPTH_BASE_MAX },
+            { label: "Long words and gold", how: "extra for 6-letter words, double for 7 or more, double again through the gold tile", max: WORDHUNT_DEPTH_BONUS_MAX },
+          ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number })
+        : scoreList([
+            { label: "Words", how: "each word scores its letters’ values (shown on the tiles), double through the gold tile", max: FORAGE_WORDS_MAX },
+            { label: "Board lit", how: "light every tile on the board", fixed: FORAGE_LIT_BONUS },
+          ], { penalties: [`Tracing non-words: ${WORDHUNT_FREE_MISSES} plus ${WORDHUNT_FREE_MISSES_PER_WORD} for each word found are free, then each takes ${WORDHUNT_MISS_COST_PCT} % off`], total: "{max}" as unknown as number }),
     },
     unblock: {
       goal: "Slide the gold car out through the exit.",
@@ -2330,7 +2352,11 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ? { action: "The bonus word", detail: "fills the gold star chip. After the last listed word the round goes on: find the bonus, or tap Done.", helpOnly: true }
           : { action: "The bonus word", detail: "fills the gold star chip. Find it before the sixth word: the sixth ends the round.", helpOnly: true },
         // D1 (27 Nov 2026): what each level changes, for the "?" help (help text only).
-        { action: "Levels:", detail: "Easy is an 8 by 8 grid of five words, all across or down, 120 seconds; Hard a taller grid of eight words running any way, backwards too, 100 seconds; Expert ten words with false starts, 90 seconds.", helpOnly: true },
+        // The Word redesign (14 Dec 2026, wordSearchRev 7): the line the leftover letters spell.
+        ...(preWordRedesignPinned()
+          ? []
+          : [{ action: "Find every listed word", detail: "and the letters no word used light up: they spell a line with the bonus word in it, in gold. Trace it to score it.", helpOnly: true }]),
+        { action: "Levels:", detail: preWordRedesignPinned() ? "Easy is an 8 by 8 grid of five words, all across or down, 120 seconds; Hard a taller grid of eight words running any way, backwards too, 100 seconds; Expert ten words with false starts, 90 seconds." : "Easy is an 8 by 8 grid of five words, all across or down, 120 seconds; Hard a taller grid of eight words running any way, backwards too, 100 seconds; Expert ten words with no letter counts on the chips, 90 seconds.", helpOnly: true },
       ],
       score: preStandardPinned() ? wordSearchBonusHelp() : wordOverhaulDealt("wordsearch") ? LOOKOUT_OVERHAUL_HELP : wordNov7Dealt("wordsearch") ? WORD_NOV7_HELP.wordsearch : WORD_STANDARD_HELP.wordsearch,
     },
@@ -2363,13 +2389,13 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Vowel guesses", detail: "are limited per word (the dots; three on Normal)." },
         { action: "Vowels are A E I O U;", detail: "the keypad resets for each word.", helpOnly: true },
         { action: "Tap Solve", detail: "to guess the word; early earns more, wrong is a strike." },
-        { action: "Early solves:", detail: preStandardPinned() ? "the more letters still hidden when you Solve a word, the bigger its bonus." : `Solve a word with ${STD_STRIKEOUT.earlyHidden}+ letters still hidden for ${STD_STRIKEOUT.earlySolve} more points (up to ${STD_STRIKEOUT.earlySolveMax}).`, helpOnly: true },
-        { action: "Starting letters", detail: "show from the start (every copy; on Normal one more on words 1–3) and earn nothing.", helpOnly: true },
+        { action: "Early solves:", detail: preStandardPinned() ? "the more letters still hidden when you Solve a word, the bigger its bonus." : `Solve a word with ${STD_STRIKEOUT.earlyHidden}+ letters still hidden for ${STD_STRIKEOUT.earlySolve} more points (up to ${STD_STRIKEOUT.earlySolveMax}). If Easy starts with fewer blanks, keep them all hidden.`, helpOnly: true },
+        { action: "Starting letters", detail: preWordRedesignPinned() ? "show from the start (every copy; on Normal one more on words 1–3) and earn nothing." : "show from the start: every word's first letter, plus more on Easy and Normal (every copy of each) and earn nothing.", helpOnly: true },
         { action: "Solve:", detail: "type the missing letters, then Solve. It must be a real word (others are refused for free).", helpOnly: true },
         { action: "A word is solved", detail: "once all its letters show; the next word starts.", helpOnly: true },
         { action: "Twelve strikes", detail: "in total (misses and wrong solves, over all five words) end the round.", helpOnly: true },
         // D1 (27 Nov 2026): what each level changes, for the "?" help (help text only).
-        { action: "Levels:", detail: "Easy shows four starting letters on every word, with four vowel guesses, 14 strikes and 120 seconds; Hard one starting letter and two vowel guesses a word, 100 seconds; Expert no starting letters and two vowel guesses, 70 seconds.", helpOnly: true },
+        { action: "Levels:", detail: preWordRedesignPinned() ? "Easy shows four starting letters on every word, with four vowel guesses, 14 strikes and 120 seconds; Hard one starting letter and two vowel guesses a word, 100 seconds; Expert no starting letters and two vowel guesses, 70 seconds." : "Easy shows four starting letters on every word, with four vowel guesses, 14 strikes and 120 seconds; Hard one starting letter and two vowel guesses a word, 100 seconds; Expert only the first letter and two vowel guesses, 70 seconds.", helpOnly: true },
       ],
       score: preStandardPinned() ? strikeoutDepthHelp() : WORD_STANDARD_HELP.strikeout,
     },

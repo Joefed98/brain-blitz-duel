@@ -1,3 +1,4 @@
+import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
 import { gridStandardIntro } from "./standard/gridText";
@@ -35,7 +36,9 @@ function introScoreTemplates(): Record<PuzzleType, string> {
   return {
     // Word
     wordsmith: "Longer words score more; a bonus for the word using every tile. Up to {max}.",
-    wordhunt: "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}.",
+    wordhunt: preWordRedesignPinned()
+      ? "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}."
+      : "Gold doubles a word. Light every tile for 30 extra points. Up to {max}.",
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
     tilegrid: preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,

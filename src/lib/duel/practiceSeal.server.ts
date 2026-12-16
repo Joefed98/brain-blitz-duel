@@ -101,7 +101,12 @@ export async function openDeal(sealed: unknown, puzzle: unknown): Promise<Opened
     return null;
   }
   const { __example: example, __pack: pack, __hill: hill, __pub: digest, __dealtAt: at, ...priv } = raw;
-  const pub = publicHalf(puzzle);
+  let pub = publicHalf(puzzle);
+  // Early rev 7 packs sealed the line in the public digest. Only accept that exact
+  // authenticated shape for those packs. New deals keep it in the sealed half.
+  if (pub?.type === "wordsearch" && pub.wordSearchRev === 7 && !("line" in priv) && puzzle && typeof puzzle === "object" && "line" in puzzle) {
+    pub = { ...pub, line: puzzle.line } as PuzzleData;
+  }
   if (!pub || priv["type"] !== pub.type) return null;
   if (typeof digest !== "string" || digest !== (await pubDigest(pub))) return null;
   const dealtAt = typeof at === "number" && Number.isFinite(at) ? at : undefined;

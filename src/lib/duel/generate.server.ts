@@ -27,6 +27,8 @@ import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
 import { dealAttentionRedesignServer } from "./attentionRedesign.server";
+import { STRIKEOUT_REV_FIRST, STRIKEOUT_REV_EASY } from "./wordRedesign";
+import { dealWordRedesign } from "./wordRedesign.server";
 import { dealAttentionOverhaul } from "./attentionOverhaul";
 import { dealSpeedOverhaul } from "./speedOverhaul";
 import { dealPyramidPartial } from "./pyramidPartial";
@@ -248,6 +250,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "patternDec14", deal: (p) => dealPatternDec14(p, varyPatternDec14) },
   // The Number redesign (14 Dec 2026, numberRedesign.ts): Exact's par bonus and the other Number games' agreed changes.
   { name: "numberRedesign", deal: dealNumberRedesign },
+  // The Word redesign (14 Dec 2026, wordRedesign.ts): Joe's Word galleries; Strikeout strikeoutRev 8 (first letters).
+  { name: "wordRedesign", deal: dealWordRedesign },
 ];
 
 /**
@@ -283,6 +287,10 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
   // The layers move stamps up on today's score revision only.
   if (puzzleScoreRevOf(stamped) !== PUZZLE_SCORE_REV_DEALT) return stamped;
   const layered = DEAL_LAYERS.reduce((puzzle, layer) => layer.deal(puzzle), stamped);
+  // Only new Easy deals change. Earlier eras and all the rev 8 letters stay intact.
+  if (layered.type === "strikeout" && layered.strikeoutRev === STRIKEOUT_REV_FIRST && context.level === "easy") {
+    return { ...layered, strikeoutRev: STRIKEOUT_REV_EASY };
+  }
   // Brimful's level boards (measureLevels.server.ts): measureRev 5 and the level's move limits, after today's layers.
   const measured = type === "measure" ? stampMeasureLevel(layered, context.level) : layered;
   // The Attention games' levels (stage 3 of the overhaul) re-deal their board on the level's levers, after every layer;

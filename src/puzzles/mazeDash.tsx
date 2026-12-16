@@ -760,7 +760,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "maze", pha
        <div data-game-controls="pad" data-maze-pad="" className="flex shrink-0 flex-col items-center justify-center">
         {gated ? (
           finish === "loss" ? (
-            <p className="maze-gate-chip maze-timeout" role="status">Time’s up</p>
+            <p className="maze-gate-chip maze-timeout" role="status">Time ran out</p>
           ) : (
             <p className="maze-gate-chip" data-maze-gate-chip="">
               <span className="sr-only" role="status">{walked} moves, par {par}</span>
