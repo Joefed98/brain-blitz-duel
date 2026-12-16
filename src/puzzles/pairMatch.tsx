@@ -428,7 +428,9 @@ function Stage({
     return (
       <div data-polish="pairmatch" data-stage-column="3" data-pair-redesign="" className="flex min-h-0 flex-1 flex-col items-center gap-2">
         <div ref={space} data-arena-part="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center">
-          <div ref={boardRef} data-game-arena="fixed" data-pair-clear="" data-pair-cols={cols} data-pair-finish={finish ?? undefined} className="pairmatch-board-lattice">
+          {/* Only register the measured lattice for centring. The provisional 500px height
+              otherwise reserves a figure slot that the full-height board cannot use. */}
+          <div ref={boardRef} data-game-arena={fit ? "fixed" : undefined} data-pair-clear="" data-pair-cols={cols} data-pair-finish={finish ?? undefined} className="pairmatch-board-lattice">
             <Board
               cards={data.cards}
               faceUp={previewing ? new Set(data.cards.map((_, i) => i)) : leftCards ? new Set([...open, ...leftCards]) : new Set(open)}
