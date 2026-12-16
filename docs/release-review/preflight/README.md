@@ -62,14 +62,14 @@ I filled all missing Box Six cells with the actual digit pad and used an untouch
 
 [desktop.sh](desktop.sh) is the shortest two-game selection. Run from Joe's existing Ubuntu clone with Bun and Playwright system dependencies available, on AC power with other heavy apps closed. It fetches the existing integration branch, verifies ancestry, installs frozen dependencies in a new detached worktree, restores the original lockfile, uses Playwright's Chromium, prints the SHA and saves pair.log. It leaves the disposable worktree for inspection. Allow space for an entire checkout including screenshot history. It does not launch the full suite.
 
-The script pins the installed source for a reproducible **desktop baseline**. The geometry proposal touches mobile layout proof only. If the installed desktop code or dependencies subsequently change, retest the new reviewed SHA. The scheduled comparison is larger and uses the normal wrapper. The TypeScript planner confirmed this precise partition as play24. The shell wrapper's own dry run was interrupted to avoid filling disk while creating a full checkout. The pair script passed bash syntax validation. Neither an Ubuntu hardware pass nor an overnight run is claimed.
+The script pins the installed source for a reproducible **desktop baseline**. The geometry proposal touches mobile layout proof only. If the installed desktop code or dependencies subsequently change, retest the new reviewed SHA. The scheduled comparison is larger and uses the normal wrapper. The TypeScript planner confirmed this precise partition as play24. The initial shell dry run was stopped for disk space. After disposal of the rehearsal copies the complete wrapper dry run succeeded and selected only arcade-play-desktop-check.ts@1/2 on play24. The pair script passed bash syntax validation. Neither an Ubuntu hardware pass nor an overnight run is claimed.
 
 After Joe approves the geometry and the team is ready to compare hardware, from the existing clone in a fresh Ubuntu terminal, use the reviewed helper. Check the helper content in this packet before running.
 
 ```bash
 git fetch origin codex/consolidated-release-dec15 &&
 helper=$(mktemp) &&
-git show FETCH_HEAD:docs/release-review/preflight/desktop.sh > "$helper" &&
+git show fd3bbd7a1b442625cc3861ae0d2bbf4f6b108107:docs/release-review/preflight/desktop.sh > "$helper" &&
 bash "$helper"
 ```
 
