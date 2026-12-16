@@ -562,3 +562,17 @@ html[data-reduced-effects] .topsy-ball.is-home { transition: none; }
   .grav-tray.topsy-tray[data-topsy-loss] .grav-grid { transition: none; }
   .grav-tray.topsy-tray[data-topsy-board][data-topsy-loss] .topsy-ball.is-missed::after { animation: none; }
 }
+
+/* Keep the live row in its original 24px allocation. A white rim marks
+   each ball home, even when its colour is hard to distinguish. */
+[data-round-layout]:has(.pattern-counter) .topsy-head {
+  .topsy-rings { gap: 9px; }
+  .topsy-ring { width: 24px; height: 24px; }
+  .topsy-ring::before {
+    border: 1px solid color-mix(in srgb, var(--ball) 72%, white);
+    background: radial-gradient(circle at 33% 25%, white 0 6%, color-mix(in srgb, var(--ball) 55%, white) 17%, var(--ball) 44%, color-mix(in srgb, var(--ball) 40%, black) 86%);
+    box-shadow: 0 2px 3px #08052699, 0 0 6px color-mix(in srgb, var(--ball) 50%, transparent);
+  }
+  .topsy-ring .topsy-mark { fill: #0b0928bf; width: 46%; height: 46%; }
+  .topsy-ring.is-home::before { border: 3px solid white; box-shadow: 0 0 8px var(--ball); }
+}

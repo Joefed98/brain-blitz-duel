@@ -72,3 +72,41 @@
     }
   }
 }
+
+/* The frame reserves a 72px figure above spacious boards. Pattern's
+   counter already sits above the stage. Include a clear approach in the
+   first control row's measured box, keeping its buttons at thumb height.
+   Taper the allowance as the column gets shorter to protect dense boards. */
+@media (max-width: 480px) and (min-height: 760px) and (orientation: portrait) {
+  [data-round-layout]:has(.pattern-counter) .game-column {
+    [data-polish="gravity"],
+    [data-polish="unblock"],
+    [data-polish="pipes"],
+    [data-polish="flow"]:not([data-flow-grid]) {
+      --pattern-clearance: clamp(0px, 100cqh - 1.5 * 100cqw - 90px, 72px);
+    }
+    [data-polish="push"],
+    [data-polish="laser"],
+    [data-polish="iceslide"],
+    [data-polish="flow"][data-flow-grid]:not([data-flow-grid="9x13"]),
+    [data-polish="unblock"]:has([data-unblock-rows="9"]),
+    [data-polish="pipes"]:has([data-pipes-tall]) {
+      --pattern-clearance: clamp(0px, 100cqh - 1.5 * 100cqw - 130px, 32px);
+    }
+    /* Leave room for the taller Easy line grid without
+       pushing its group across the frame’s figure-slot threshold. */
+    [data-polish="flow"][data-flow-level="easy"] {
+      --pattern-clearance: clamp(0px, 100cqh - 1.5 * 100cqw - 110px, 54px);
+    }
+    [data-stage-column]:is([data-polish="push"], [data-polish="laser"], [data-polish="gravity"], [data-polish="iceslide"], [data-polish="unblock"], [data-polish="pipes"], [data-polish="flow"]:not([data-flow-grid="9x13"])) > [data-game-controls]:not([data-game-controls] ~ *) {
+      position: relative;
+      bottom: var(--pattern-clearance);
+      margin-bottom: calc(-1 * var(--pattern-clearance));
+      border-top: var(--pattern-clearance) solid transparent;
+      height: auto;
+      pointer-events: none;
+      & > * { pointer-events: auto; }
+      &[data-game-controls="pieces"] { height: calc(44px + var(--pattern-clearance)); }
+    }
+  }
+}
