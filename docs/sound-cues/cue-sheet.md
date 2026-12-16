@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 999 | 1043 |
+| game event | 44 | 0 | 1008 | 1052 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
-| UI tap | 3 | 0 | 62 | 65 |
+| UI tap | 3 | 0 | 63 | 66 |
 | fail sting | 3 | 0 | 78 | 81 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1630 | 1841 |
+| **all** | 210 | 1 | 1640 | 1851 |
 
 ## Silent and placeholder cues
 
@@ -1363,6 +1363,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `numline.marksDrop` | Ballpark: a line's fifth number is placed (or the buzzer), and the marks drop onto their true spots [number-redesign.md] |  | 5–40 (per move) | recorded sound | `numline.marksDrop` | 600 | UI tap | `numline.marksDrop` |
+| `numline.wideMiss` | Ballpark: a dropped mark lands 20 % or more from its spot (the mark shakes) [number-redesign.md] |  | 5–40 (per move) | recorded sound | `numline.wideMiss` | 500 | game event | `numline.wideMiss` |
 | `numline.place` | every Place [number.md] |  | 5–40 (per move) | recorded sound | `numline.place` | 220 | UI tap | `numline.place` |
 | `numline.solve` | the 15th Place [number.md] |  | 0–1 | recorded sound | `numline.solve` | 1100 | success sting | `numline.solve` |
 | `numline.sweepTick` | ×5, as the glint passes each marker on line 3 [number.md] |  | 1–5 | recorded sound | `tick` (shared) | 260 | game event | `numline.sweepTick` |
@@ -1396,6 +1398,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `checkout.gameShot` | Checkout: the last board checks out, “Game shot” over the board and the finish ring lit gold [number-redesign.md] |  | 5–40 (per move) | recorded sound | `checkout.gameShot` | 900 | game event | `checkout.gameShot` |
+| `checkout.timeUp` | Checkout: the buzzer, “Bust” over the board, the darts drop out and the board dims [number-redesign.md] |  | 5–40 (per move) | recorded sound | `checkout.timeUp` | 700 | game event | `checkout.timeUp` |
 | `checkout.aim` | a wedge or bull is selected [number.md] |  | 5–40 (per move) | recorded sound | `checkout.aim` | 140 | UI tap | `checkout.aim` |
 | `checkout.thud` | a ring button adds a dart [number.md] |  | 5–40 (per move) | recorded sound | `checkout.thud` | 230 | game event | `checkout.thud` |
 | `checkout.tick` | the remaining score changes (dart or Undo) [number.md] |  | 5–40 (per move) | recorded sound | `checkout.tick` | 220 | game event | `checkout.tick` |
@@ -1416,6 +1420,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `balance.timeUp` | Counterweight: the buzzer, the beam shudders and the figure names the short side [number-redesign.md] |  | 5–40 (per move) | recorded sound | `balance.timeUp` | 700 | game event | `balance.timeUp` |
 | `balance.select` | a weight is selected [number.md] |  | 5–40 (per move) | recorded sound | `balance.select` | 140 | UI tap | `balance.select` |
 | `balance.drop` | a weight is hung on a notch [number.md] |  | 5–40 (per move) | recorded sound | `balance.drop` | 230 | game event | `balance.drop` |
 | `balance.lift` | double-tap returns a weight to the tray [number.md] |  | 5–40 (per move) | recorded sound | `balance.lift` | 260 | UI tap | `balance.lift` |
@@ -1432,6 +1437,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `target.chainLit` | Exact: the target is hit and the chain of steps lights gold, pill by pill [number-redesign.md] |  | 5–40 (per move) | recorded sound | `target.chainLit` | 700 | game event | `target.chainLit` |
+| `target.routeShown` | Exact: the buzzer, your closest ringed and a route that worked shown in cyan [number-redesign.md] |  | 5–40 (per move) | recorded sound | `target.routeShown` | 800 | game event | `target.routeShown` |
 | `target.select` | a tile becomes selected (lift) [number.md] |  | 5–40 (per move) | recorded sound | `target.select` | 150 | UI tap | `target.select` |
 | `target.combine` | a valid combine (pop, sink, history line) [number.md] |  | 5–40 (per move) | recorded sound | `target.combine` | 240 | game event | `target.combine` |
 | `target.solve` | exact hit: flight, pulse, rings [number.md] |  | 0–1 | recorded sound | `target.solve` | 1150 | success sting | `target.solve` |
@@ -1445,6 +1452,7 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `numpyramid.timeUp` | Integer Pyramid: the buzzer, the pyramid shakes and the figure counts its gold seams [number-redesign.md] |  | 5–40 (per move) | recorded sound | `numpyramid.timeUp` | 700 | game event | `numpyramid.timeUp` |
 | `numpyramid.place` | a block is placed in a cell (tap or drag) [number.md] |  | 5–40 (per move) | recorded sound | `numpyramid.place` | 210 | UI tap | `numpyramid.place` |
 | `numpyramid.solve` | the final board is solved [number.md] |  | 0–1 | recorded sound | `numpyramid.solve` | 1100 | success sting | `numpyramid.solve` |
 | `numpyramid.stageClear` | a pyramid is complete and right (not the last): the stage lifts and slides away, the stage pip fills [number.md] |  | 1–5 | recorded sound | `numpyramid.stageClear` | 160 | game event | `numpyramid.stageClear` |
@@ -1462,6 +1470,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `kakuro.clueSets` | Kakuro: a clue is tapped and its digit sets show in the Runs line [number-redesign.md] |  | 5–40 (per move) | recorded sound | `tick` (shared) | 120 | game event | `kakuro.clueSets` |
+| `kakuro.timeUp` | Kakuro: the buzzer, the board shakes and the figure counts the runs that add up [number-redesign.md] |  | 5–40 (per move) | recorded sound | `kakuro.timeUp` | 700 | game event | `kakuro.timeUp` |
 | `kakuro.place` | a digit is entered in a square (not pencil marks, not clearing) [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.place` | 80 | UI tap | `kakuro.place` |
 | `kakuro.run` | a run is full and adds to its clue with no repeat [number.md] |  | 5–40 (per move) | recorded sound | `kakuro.run` | 200 | game event | `kakuro.run` |
 | `kakuro.solve` | every run is right [number.md] |  | 0–1 | recorded sound | `kakuro.solve` | 1200 | success sting | `kakuro.solve` |
@@ -3133,7 +3143,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 |---|---|---|---|
 | `player_joined` | effects | `player_joined` | 508 |
 | `round_start` | effects | `round_start` | 789 |
-| `tick` | effects | `tick`, `numline.sweepTick`, `numline.dragTick`, `symscan.revealGrid` | 55 |
+| `tick` | effects | `tick`, `numline.sweepTick`, `numline.dragTick`, `kakuro.clueSets`, `symscan.revealGrid` | 55 |
 | `countdown_step` | effects | `countdown_step`, `balltrack.countdown` | 480 |
 | `place` | effects | `place`, `numpyramid.swap` | 50 |
 | `move` | effects | `move`, `shared.timelapse.move` | 250 |
@@ -3609,6 +3619,16 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `target.undo` | effects | `target.undo` | 323 |
 | `target.reset` | effects | `target.reset` | 323 |
 | `target.lock` | effects | `target.lock` | 486 |
+| `target.chainLit` | effects | `target.chainLit` | 475 |
+| `target.routeShown` | effects | `target.routeShown` | 800 |
+| `numline.marksDrop` | effects | `numline.marksDrop` | 606 |
+| `numpyramid.timeUp` | effects | `numpyramid.timeUp` | 800 |
+| `balance.timeUp` | effects | `balance.timeUp` | 800 |
+| `checkout.gameShot` | effects | `checkout.gameShot` | 388 |
+| `checkout.timeUp` | effects | `checkout.timeUp` | 800 |
+| `kakuro.clueSets` | effects | `kakuro.clueSets` | 55 |
+| `kakuro.timeUp` | effects | `kakuro.timeUp` | 800 |
+| `numline.wideMiss` | effects | `numline.wideMiss` | 800 |
 | `numpyramid.place` | effects | `numpyramid.place` | 150 |
 | `numpyramid.solve` | effects | `numpyramid.solve` | 992 |
 | `equation.drop` | effects | `equation.drop` | 120 |

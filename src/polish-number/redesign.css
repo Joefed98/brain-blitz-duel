@@ -1,0 +1,341 @@
+/*
+ * The Number redesign (14 Dec 2026, Joe's gallery round 2, draft #717): shared by the six Number games' redesigned
+ * stages, each marked [data-redesign] on its stage root. Display only.
+ *
+ * The gallery's rule: today's category gradient runs behind every board and no board panel hides it, so the shared
+ * tray plate (GameFrame useBoardTray) draws nothing behind a redesigned board. It stays placed and measured, so the
+ * frame's finishes still play on the board's box.
+ */
+[data-game-region]:has([data-game-stage] [data-redesign]) > .game-tray {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* The shared surface's action ring (styles.css [data-puzzle-action]) gives way to each game's own keys. */
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-action] {
+  border-radius: 12px !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-action][data-on="true"] {
+  color: var(--jz-cyan) !important;
+  box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-action]:disabled {
+  color: var(--jz-text-3) !important;
+}
+/* The redesign's keys say their word (the gallery: "Undo", "Reset"), never the surface's glyph in its place. */
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-icon] { -webkit-text-fill-color: currentColor; }
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-icon]::before { content: none; }
+[data-puzzle-surface] [data-redesign] [data-nr-key][data-puzzle-action][data-ready] {
+  background-color: var(--jz-gold) !important;
+  color: var(--jz-on-gold) !important;
+  box-shadow: 0 4px 0 var(--jz-gold-ledge);
+}
+/* A quiet text action on the board (Exact's Start again). */
+[data-puzzle-surface] [data-redesign] [data-nr-quiet][data-puzzle-action] {
+  background-color: transparent !important;
+  color: var(--jz-text-2) !important;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/*
+ * Integer Pyramid (the gallery's round 5): cut stone blocks. A given stone is a darker, framed block; a stone you set is
+ * pale limestone; an empty place a sunk socket; the tray's stones are the same limestone at the bottom row's size. A
+ * right sum shows a gold seam under its stone, a wrong one a red crack; a decoy set in carries a red cross. Display only.
+ */
+:is(#np-redesign, [data-np-redesign]) .np-art .np-stone { border-radius: 8px; font-family: var(--jz-font); font-weight: 800; font-stretch: 112%; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-given {
+  color: #1d170d;
+  background: linear-gradient(170deg, #e3d3b3 0%, #cbb68f 45%, #b09a74 80%, #c2ad88 100%);
+  box-shadow: inset 0 2px 0 #ddd3bd, inset 0 -4px 0 #6c5d40, 0 4px 0 #2c2518, 0 7px 12px #0008;
+}
+:is(#np-redesign, [data-np-redesign]) .np-art .np-given::before { content: ""; position: absolute; inset: 5px; border-radius: 5px; border: 1px solid #6c5d4066; pointer-events: none; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-socket { background: #0b1020; box-shadow: inset 0 3px 8px #000d, inset 0 0 0 1px #26324f; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-block {
+  border-radius: 8px;
+  padding-top: 0;
+  color: #2b2316;
+  background: linear-gradient(170deg, #fff4d9 0%, #eddbb4 45%, #d7bf94 80%, #e6cea3 100%) !important;
+  box-shadow: inset 0 2px 0 #fbf5e4, inset 0 -4px 0 #8f7c55, 0 4px 0 #3a3122, 0 7px 12px #0008;
+}
+:is(#np-redesign, [data-np-redesign]) .np-art .np-seam { stroke: #f2d58e; stroke-width: 5; opacity: 1; filter: drop-shadow(0 0 4px #e2c07a); animation: np-seam-in-full 260ms ease-out both; }
+:is(#np-redesign, [data-np-redesign]) .np-art .np-crack { stroke: #ff5a6e; stroke-width: 3; }
+@keyframes np-seam-in-full { from { opacity: 0; } to { opacity: 1; } }
+:is(#np-redesign, [data-np-redesign]) .np-x {
+  position: absolute; top: -9px; right: -9px; z-index: 7; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--jz-loss); color: #fff; font-size: 12px; font-weight: 900; line-height: 1;
+}
+:is(#np-redesign, [data-np-redesign]) [data-np-cell][data-np-picked] { outline: 3px solid var(--jz-cyan); outline-offset: 2px; }
+[data-puzzle-surface] :is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose,
+:is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose,
+:is(#np-redesign, [data-np-redesign]) ~ .np-ghost,
+:is(#np-redesign, [data-np-redesign]) .np-ghost {
+  border-radius: 8px;
+  font-weight: 800 !important;
+  color: #2b2316 !important;
+  background: linear-gradient(170deg, #fff4d9, #e0c99e) !important;
+  box-shadow: inset 0 -3px 0 #8f7c55, 0 3px 0 #3a3122 !important;
+}
+[data-puzzle-surface] :is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose.np-picked,
+:is(#np-redesign, [data-np-redesign]) .pyramid-tray-tile.np-loose.np-picked {
+  transform: translateY(-4px);
+  outline: 3px solid var(--jz-cyan);
+  outline-offset: 2px;
+}
+:is(#np-redesign, [data-np-redesign]) .np-plinth { display: none; }
+@media (prefers-reduced-motion: reduce) { :is(#np-redesign, [data-np-redesign]) .np-art .np-seam { animation: none; } }
+/* The pyramid keeps its full height (the stage box would shrink and let the tray ride over the bottom row). */
+:is(#np-redesign, [data-np-redesign]) .nov-stage { flex: none; }
+
+/*
+ * Counterweight (the gallery's round 2 and Joe's brief): every weight hangs straight down from its notch on a chain, the
+ * beam tilts up to 16°, and the turning force shows as two bars growing from each end towards the post, meeting (gold)
+ * when the scale is level. Display only.
+ */
+.bal-rod.bal-chain {
+  width: 5px;
+  background: repeating-linear-gradient(180deg, #d7deea 0 5px, #1b2340 5px 6px, #9aa6bd 6px 9px, #1b2340 9px 10px);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #1b2340;
+}
+.cw-bars { position: absolute; height: 16px; pointer-events: none; }
+.cw-bar { position: absolute; top: 2px; height: 12px; border-radius: 6px; background: linear-gradient(180deg, #7fe3ff, #22a9c9); box-shadow: 0 2px 0 #0b2a3a; transition: width 260ms ease-out; }
+.cw-bar-left { right: 50%; margin-right: 3px; }
+.cw-bar-right { left: 50%; margin-left: 3px; }
+.cw-bar-post { position: absolute; left: calc(50% - 2px); top: -3px; width: 4px; height: 22px; border-radius: 2px; background: var(--jz-text-2); }
+.cw-bars[data-met] .cw-bar { background: linear-gradient(180deg, #fff1c9, #e2c07a 55%, #a8843e); box-shadow: 0 0 10px #e2c07a99, 0 2px 0 #4a3a16; }
+.cw-bars[data-met] .cw-bar-post { background: var(--jz-gold); }
+@media (prefers-reduced-motion: reduce) { .cw-bar { transition: none; } }
+
+/*
+ * Kakuro (the gallery's round 2): a clue cell is tappable; the tapped clue rings gold and its digit sets show in a row
+ * just under the board (out of its flow, so the board never moves), struck through where your digits rule a set out.
+ */
+[data-number-kakuro] .kakuro-clue[role="button"] { cursor: pointer; }
+[data-number-kakuro] .kakuro-clue[data-kakuro-tapped] { box-shadow: inset 0 0 0 3px var(--jz-gold); }
+[data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets { justify-content: safe center; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; gap: 5px; padding-inline: 8px; }
+.kakuro-sets::-webkit-scrollbar { display: none; }
+.kakuro-set { flex: none; padding: 0 6px; border-radius: 6px; background: var(--jz-surface-2); font-family: var(--jz-font); font-size: 13px; font-weight: 800; line-height: 18px; color: var(--jz-text); word-spacing: 2px; white-space: nowrap; }
+.kakuro-set[data-out] { background: transparent; color: var(--jz-text-3); text-decoration: line-through; text-decoration-color: var(--jz-loss); }
+
+/* Kakuro's own finishes (the frame's useBoardFinish): a win turns every square gold, a column of light running down the
+   board; the buzzer dims the board and rings the squares still empty in red. Still under reduced motion. */
+[data-logic-stage="kakuro"][data-kakuro-finish="win"] .kakuro-cell {
+  background: linear-gradient(180deg, #fff3cf, #f2c75c);
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgba(242, 199, 92, 0.45);
+  animation: kakuro-win-light 600ms ease-out both;
+  animation-delay: calc(var(--kakuro-d, 0) * 40ms);
+}
+[data-logic-stage="kakuro"][data-kakuro-finish="win"] .kakuro-cell .kakuro-digit { color: var(--jz-on-gold); }
+@keyframes kakuro-win-light { from { filter: brightness(1); } 40% { filter: brightness(1.35); } to { filter: brightness(1); } }
+[data-logic-stage="kakuro"][data-kakuro-finish="loss"] .kakuro-cell { filter: saturate(0.55) brightness(0.82); }
+[data-logic-stage="kakuro"][data-kakuro-finish="loss"] .kakuro-cell:not(:has(.kakuro-digit)) { box-shadow: inset 0 0 0 2px var(--jz-loss); filter: none; }
+@media (prefers-reduced-motion: reduce) { [data-logic-stage="kakuro"][data-kakuro-finish="win"] .kakuro-cell { animation: none; } }
+[data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets {
+  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent 100%);
+}
+
+/*
+ * Checkout (the gallery's round 3): the board on the game's own gradient (no stall behind it), filling the width less
+ * 10 px a side; the ring to finish on glows green (gold is kept for the win); the darts thrown as one row of chips, the
+ * finishing one gold; Undo dart and Next board as navy keys.
+ */
+[data-checkout-root][data-co-redesign] .co-arena.co-arena-redesign { background: none; box-shadow: none; overflow: visible; }
+[data-checkout-root][data-co-redesign] .co-glow { animation: co-glow 1.6s ease-in-out infinite alternate; }
+@keyframes co-glow { from { stroke-opacity: 0.16; } to { stroke-opacity: 0.34; } }
+[data-checkout-root][data-co-redesign] .co-chip {
+  min-width: 0; flex: 1 1 0; max-width: 86px; height: 40px; padding: 0 2px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--jz-surface-2); color: var(--jz-text);
+  font-family: var(--jz-font); font-size: 17px; font-weight: 800; white-space: nowrap;
+}
+[data-checkout-root][data-co-redesign] .co-chip small { font-size: 13px; font-weight: 700; color: var(--jz-text-3); }
+[data-checkout-root][data-co-redesign] .co-chip[data-empty] { background: transparent; box-shadow: inset 0 0 0 2px var(--jz-line); color: var(--jz-text-3); font-size: 15px; }
+[data-checkout-root][data-co-redesign] .co-chip[data-fresh] { animation: co-tick 220ms cubic-bezier(.2, .8, .3, 1) both; }
+[data-checkout-root][data-co-redesign] .co-chip[data-out] { opacity: 0.5; text-decoration: line-through; text-decoration-color: var(--jz-loss); }
+[data-checkout-root][data-co-redesign] .co-chip[data-fin] { background: color-mix(in srgb, var(--jz-gold) 18%, var(--jz-bg)); box-shadow: inset 0 0 0 2px var(--jz-gold); color: var(--jz-gold); }
+[data-checkout-root][data-co-redesign] .co-chip[data-fin] small { color: var(--jz-gold); }
+[data-checkout-root][data-co-redesign] :is(.co-undo, .co-next) { background: var(--jz-surface-2); color: var(--jz-text); font-family: var(--jz-font); font-size: 16px; font-weight: 800; }
+[data-checkout-root][data-co-redesign] :is(.co-undo, .co-next):disabled { opacity: 0.45; }
+[data-checkout-root][data-co-redesign][data-finish="loss"] [data-checkout-tap] { filter: saturate(0.6) brightness(0.85); }
+@media (prefers-reduced-motion: reduce) {
+  [data-checkout-root][data-co-redesign] :is(.co-glow, .co-chip[data-fresh]) { animation: none; }
+}
+
+/* ---- Kakuro, the gallery's look (Number gallery round 2, signed off 14 Dec 2026; the live board only): one flat grid
+   on a dark green bed (2 px gaps), deep green clue squares with a thin diagonal and small pale clue numbers in their
+   corners, cream squares with navy digits, the picked square's runs pale blue and the square itself ringed cyan, a tapped
+   clue ringed gold; navy keys. Every drawn cell is still exactly the element the stage counts as the tap. */
+[data-kakuro-look="gallery"] .kakuro-frame { background: #0b1d14; padding: 2px; border-radius: 10px; box-shadow: 0 8px 24px #0009; }
+[data-kakuro-look="gallery"] .kakuro-board { border-radius: 8px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-black { background: #081a10; border-radius: 4px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-black.kakuro-clue { background: linear-gradient(135deg, #17442c, #0f3220); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-diag {
+  display: block;
+  background: linear-gradient(to bottom left, transparent calc(50% - 0.6px), #0a2416 50%, transparent calc(50% + 0.6px));
+}
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum {
+  color: #d7f5e2;
+  font-size: clamp(12px, calc(100cqw / var(--kakuro-n, 6) * 0.26), 16px);
+}
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum-right { top: 4px; right: 4px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum-down { bottom: 4px; left: 4px; }
+[data-kakuro-look="gallery"] [data-number-kakuro] :is(.kakuro-sum-lit, .kakuro-sum-done) { color: #7dffb0; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-sum-bad { color: #ff8a98; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell { background: #f6f1e3; border-radius: 4px; box-shadow: none; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-lit { background: #dff4fb; box-shadow: none; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-selected { background: #c9eefa; box-shadow: inset 0 0 0 3px var(--jz-cyan); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-done { box-shadow: inset 0 0 0 1.5px #1f9b50; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-bad { background: #ffe0e4; box-shadow: none; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-bad .kakuro-digit { color: #b81c33; }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-cell.kakuro-selected:is(.kakuro-done, .kakuro-bad) { box-shadow: inset 0 0 0 3px var(--jz-cyan); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-digit { color: #10233a; font-size: max(17px, calc(100cqw / var(--kakuro-n, 6) * 0.46)); }
+[data-kakuro-look="gallery"] [data-number-kakuro] .kakuro-marks { color: #2d5fa8; }
+[data-kakuro-look="gallery"] .kakuro-pad > button { min-height: 48px; }
+[data-puzzle-surface] [data-kakuro-look="gallery"] :is(.kakuro-key, .kakuro-tool)[class] {
+  background: var(--jz-surface-2) !important;
+  color: var(--jz-text) !important;
+  border: 0;
+  border-radius: 10px;
+  font-family: var(--jz-font);
+  font-weight: 800;
+}
+[data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-key[class] { font-size: 20px; }
+[data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-tool[class] { font-size: 14px !important; text-transform: none; letter-spacing: 0 !important; padding-inline: 0 !important; white-space: nowrap; }
+[data-puzzle-surface] [data-kakuro-look="gallery"] .kakuro-pencil[aria-pressed="true"][class] { background: var(--jz-gold) !important; color: var(--jz-on-gold) !important; }
+/* The gallery's win (round 2): every square gold, over the gallery's own cell colours above. */
+[data-kakuro-look="gallery"][data-kakuro-finish="win"] [data-number-kakuro] .kakuro-cell:is(*, .kakuro-lit, .kakuro-selected, .kakuro-done, .kakuro-bad) {
+  background: linear-gradient(180deg, #fff3cf, #f2c75c);
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgba(242, 199, 92, 0.45);
+}
+[data-kakuro-look="gallery"][data-kakuro-finish="win"] [data-number-kakuro] .kakuro-cell .kakuro-digit { color: var(--jz-on-gold); }
+[data-kakuro-look="gallery"][data-kakuro-finish="loss"] [data-number-kakuro] .kakuro-cell { filter: saturate(0.55) brightness(0.82); }
+[data-kakuro-look="gallery"][data-kakuro-finish="loss"] [data-number-kakuro] .kakuro-cell:not(:has(.kakuro-digit)) { box-shadow: inset 0 0 0 2px var(--jz-loss); filter: none; }
+
+/* ---- Counterweight, the gallery's round 2 (the live board only): no wall or bench behind the instrument (the category
+   gradient runs behind it), and the wooden tray in the gallery's warm gold. */
+[data-polish="balance"][data-redesign] .bal-panel { background: none; border-color: transparent; box-shadow: none; }
+[data-polish="balance"][data-redesign] .bal-rack[class] {
+  min-height: 82px; padding-block: 4px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #d9b783, #b98f58 55%, #94703f) !important;
+  box-shadow: inset 0 2px 0 #f1d6a8, inset 0 -4px 0 #6e4f28, 0 6px 14px #0007 !important;
+}
+/* The notch tiles sit on top of the beam, small and square (the gallery: about 0.62 of a notch, 20–30 px), turning with
+   it; their tap target (the notch button) is unchanged. */
+[data-polish="balance"][data-redesign] [data-balance-fill] .bal-notch-label[style] {
+  width: clamp(20px, calc(var(--bal-notch, 44px) * 0.62), 30px) !important;
+  height: clamp(20px, calc(var(--bal-notch, 44px) * 0.62), 30px);
+  margin-top: 0;
+  translate: 0 -14px;
+  font-size: 17px;
+  border-radius: 4px;
+}
+
+/* Give Notes room for its full label while keeping the five digit keys at least 44px wide. */
+[data-kakuro-look="gallery"] .kakuro-pad {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(60px, 1.2fr);
+}
+
+/* Number supplies its own compact, deal-specific line. Keep the shared clock and header. */
+[data-round-layout]:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) > [data-goal-line] { display: none; }
+[data-redesign] .nr-score, [data-redesign] .nr-counter {
+  position: relative; flex: none; width: 100%; text-align: center;
+  font: 750 clamp(16px, 4.6vw, 20px)/1.25 var(--jz-font);
+  font-variant-numeric: tabular-nums; color: var(--jz-text); padding: 3px 0;
+}
+[data-redesign] .nr-score strong {
+  display: block; font-size: clamp(32px, 6svh, 48px); line-height: 1.12;
+  font-weight: 850; font-stretch: 112%; text-shadow: 0 3px 10px #0005;
+}
+[data-redesign] .nr-aim { position: absolute; bottom: 12px; right: 3px; color: #7ff3ff; }
+[data-redesign] .bpr-dock button:not(:disabled) { color: #14110c !important; -webkit-text-fill-color: #14110c; font: 800 19px var(--jz-font); }
+[data-redesign] .bpr-count { padding: 0; background: none; font-size: clamp(16px, 4.6vw, 20px); }
+[data-redesign] .bpr-dock { justify-content: center; gap: 16px; }
+[data-polish="balance"] .nr-score strong { font-size: clamp(28px, 5.2svh, 39px); }
+[data-redesign] .exr-ref { display: inline-grid; place-items: center; width: 1.24em; height: 1.24em; border: 1px solid currentColor; border-radius: 50%; }
+[data-redesign] .exr-chain { font-family: var(--jz-font), sans-serif; }
+[data-puzzle-play][data-puzzle-play] .pl-summary.logic-status.kakuro-sets { height: 36px; min-height: 36px; max-height: none; touch-action: pan-x; scrollbar-width: thin; }
+[data-kakuro-look] .kakuro-set { font-size: 16px; line-height: 27px; }
+[data-kakuro-look] .kakuro-board .kakuro-cell.kakuro-done:not(.kakuro-selected) { background: #b8f4cc; color: #07341e; }
+[data-kakuro-look] .kakuro-board .kakuro-cell.kakuro-bad { background: #ffd3cf; box-shadow: inset 0 0 0 2px #bb2742; }
+[data-redesign] .exr-counter { font-size: clamp(17px, 4.6vw, 20px); white-space: pre-wrap; }
+[data-redesign] .exr-reset { text-decoration: none !important; border: 1px solid var(--jz-line); }
+[data-kakuro-reveal] [data-number-kakuro] .kakuro-tone-wrong .kakuro-digit { color: #a51530; text-decoration: line-through; }
+[data-kakuro-reveal-side="solution"] [data-number-kakuro] .kakuro-tone-missed .kakuro-digit { color: #14663c; font-weight: 850; opacity: 1; }
+
+/* A local result occupies the counter slot. The shared beat still runs its
+   particles and sound, without painting a second title on the playfield. */
+body:has([data-game-stage] [data-redesign] [data-outcome]) [data-signature-beat] > :is(img, [data-signature-moment]) {
+  display: none !important;
+}
+/* The shared beat can still be fading when the reveal mounts. Keep both
+   its title and the second perfect-score stamp clear of the score dial. */
+body:has(:is([data-exact-reveal], [data-np-reveal], [data-balance-reveal], [data-number-reveal="numline"], [data-kakuro-reveal], [data-checkout-reveal]))
+  :is([data-perfect-moment], [data-signature-beat] > img, [data-signature-moment]) { display: none !important; }
+/* The timeout layer can outlive the board by one frame during reveal.
+   Scope by its game so it stays hidden until the layer removes itself. */
+[data-finish-moment="timeout"]:is([data-finish-game="balance"], [data-finish-game="target"], [data-finish-game="numpyramid"], [data-finish-game="checkout"], [data-finish-game="kakuro"]) { display: none !important; }
+[data-redesign] [data-outcome] { text-shadow: 0 2px 8px #0008; }
+[data-redesign] [data-outcome="win"] { color: #ffe090; }
+[data-redesign] [data-outcome="loss"] { color: #ffb7ae; }
+[data-redesign] [data-outcome] > span { color: white; }
+[data-redesign] [data-outcome="loss"] > span:first-child:not(:last-child) { color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-redesign] [data-outcome="win"] { animation: nr-shine 780ms ease-out both; }
+  @keyframes nr-shine { 35% { text-shadow: 0 0 14px #ffb32a; } }
+}
+/* A short or completed board can trigger the automatic second copy of its progress. */
+[data-round-layout]:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-figure-default] { display: none; }
+[data-co-redesign] .nr-score > span:first-child { font-size: clamp(14px, 4.15vw, 18px); }
+[data-np-redesign] .np-tray-shelf { position: relative; }
+[data-np-redesign] .np-tray-shelf::before {
+  content: ""; position: absolute; top: -10px; width: 84%; height: 2px;
+  background: linear-gradient(90deg, transparent, #e2c07aa8, transparent);
+}
+/* A circular board reaches its width limit first on tall phones. Share the
+   surplus above and below the board and keep the score close to it. */
+@media (min-height: 760px) {
+  [data-puzzle-play] .game-column [data-co-redesign] > .co-arena[data-game-arena].items-center {
+    align-items: center !important;
+  }
+  [data-co-redesign] .nr-score { padding-top: clamp(10px, 4svh, 38px); }
+  [data-redesign][data-kakuro-look] > .nr-score {
+    display: flex; flex-direction: column; justify-content: center;
+    min-height: clamp(112px, 15svh, 145px); gap: 8px;
+  }
+  [data-puzzle-play] .game-column [data-kakuro-look][data-redesign] > [data-game-arena="logic"] {
+    justify-content: center !important;
+  }
+}
+[data-polish="numline"][data-redesign] .bpr-count i {
+  height: 1em; width: 1px; margin: 0 10px; background: #ffffff66;
+}
+[data-polish="numline"] .nr-score strong { font-size: clamp(42px, 6.5svh, 56px); }
+[data-polish="numline"] [data-numline-item] { min-height: clamp(54px, 8svh, 70px); align-content: center; }
+[data-polish="numline"] [data-outcome] { font-size: clamp(16px, 4.6vw, 20px); }
+[data-redesign] .exr-counter strong { font-size: clamp(30px, 5svh, 42px); }
+@media (min-height: 760px) {
+  [data-redesign] .exr-board .exr-tile { height: min(12svh, 104px); }
+  [data-redesign] .exr-board .exr-tiles { min-height: calc(2 * min(12svh, 104px) + 12px); }
+  [data-redesign] .exr-chain .exr-pill { height: 40px; font-size: 17px; }
+  [data-redesign] .exr-dock .exr-key { height: 58px; }
+  [data-co-redesign] .nr-score strong { font-size: 64px; }
+  [data-co-redesign] .co-dart-row { margin-bottom: 2svh; }
+  [data-kakuro-look="gallery"] .kakuro-pad > button { min-height: 58px; }
+  [data-kakuro-look="gallery"] .kakuro-sets .kakuro-set { font-size: 18px; }
+}
+
+/* Keep the frame's measurements and touch sizes while closing the gaps
+   above the target and the Kakuro play area on taller phones. */
+[data-polish="target"][data-stage-column] .exr-target {
+  top: clamp(-20px, 40px - 7svh, 0px);
+}
+[data-kakuro-look="gallery"] > :is([data-game-arena="logic"], .kakuro-pad) {
+  translate: 0 clamp(-22px, 58px - 9.5svh, 0px);
+}

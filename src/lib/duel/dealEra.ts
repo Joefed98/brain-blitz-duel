@@ -266,6 +266,8 @@ export const DEAL_PINS = {
   blockfallPreChain: { texts: false },
   /** patternDec14.ts: the Pattern games before the Pattern redesign (14 Dec 2026, gallery #720). */
   prePatternDec14: { texts: true },
+  /** numberRedesign.ts: the Number games before the redesign (14 Dec 2026): Exact without its par stamp, and so on. */
+  preNumberRedesign: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

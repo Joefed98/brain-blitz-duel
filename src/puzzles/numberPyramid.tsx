@@ -32,6 +32,9 @@ import { RevealBoards, RevealFacts, RevealView, useRevealBoard, type BoardMark, 
 import { PolishStyle, soundCue, useSolveFx } from "@/components/puzzles/numberPolish";
 import { wrongMoveFlash } from "@/lib/fx/gameToolkit";
 import { GoalLineContext } from "@/components/duel/GameFrame";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { npIsOneOver, npSumsRight } from "@/lib/duel/numberRedesign";
+import "@/polish-number/redesign.css";
 import { LiveSummary } from "@/components/puzzles/batchW/LiveSummary";
 import "@/polish-layout/batch-w-numpyramid.css";
 import "@/polish-number/numpyramid.css";
@@ -123,11 +126,13 @@ export function Pyramid({
   gold = false,
   fontSize,
   gap = 4,
+  rowGap,
   plinth = false,
   animate = true,
   seams,
   missed,
   fix,
+  xCells,
 }: {
   rows: number;
   givens: readonly (number | null)[];
@@ -143,6 +148,8 @@ export function Pyramid({
   gold?: boolean;
   fontSize?: number;
   gap?: number;
+  /** The vertical gap between rows (the redesign spreads spare height there); the gap otherwise. */
+  rowGap?: number;
   plinth?: boolean;
   /** Block set-in on a new placement (off for the static reveal). */
   animate?: boolean;
@@ -152,14 +159,17 @@ export function Pyramid({
   missed?: ReadonlySet<number> | undefined;
   /** Reveal, the solution: stones the player didn't have right (a champagne outline). */
   fix?: ReadonlySet<number> | undefined;
+  /** The redesign: a placed stone that is a decoy (one more than the two below make) carries a red cross. */
+  xCells?: ReadonlySet<number> | undefined;
 }) {
   const size = fontSize ?? Math.round(Math.min(cellH * 0.5, cellW * 0.36));
   const bottomW = rows * cellW + (rows - 1) * gap;
   const boxW = plinth ? bottomW + 8 : bottomW;
   const rowLeft = (r: number) => (boxW - ((r + 1) * cellW + r * gap)) / 2;
-  const rowTop = (r: number) => r * (cellH + gap);
+  const vGap = rowGap ?? gap;
+  const rowTop = (r: number) => r * (cellH + vGap);
   return (
-    <div className="np-art relative flex flex-col items-center" style={{ gap }}>
+    <div className="np-art relative flex flex-col items-center" style={{ gap: vGap }}>
       <PolishStyle id="numpyramid" css={NP_CSS} />
       {Array.from({ length: rows }, (_, r) => (
         <div key={r} className="np-row flex" style={{ gap }}>
@@ -179,6 +189,7 @@ export function Pyramid({
                 {given ? value : value != null ? (
                   <span key={`${cell}:${value}`} data-np-wrong={mark === false ? "" : undefined} data-np-fix={fix?.has(cell) ? "" : undefined} className={`np-stone np-block${animate ? " np-set" : ""}${mark === false ? " np-wrong" : ""}${fix?.has(cell) ? " np-fix" : ""}`}>{value}</span>
                 ) : null}
+                {xCells?.has(cell) ? <span className="np-x" data-np-x aria-label="a decoy">✕</span> : null}
                 {lit && <span className="np-glow" style={{ animationDelay: `${(rows - 1 - r) * 90}ms` }} />}
                 {gold && (
                   <>
@@ -193,17 +204,17 @@ export function Pyramid({
       ))}
       {plinth && <div className="np-plinth" style={{ width: rows * cellW + (rows - 1) * gap + 8, height: 8 }} />}
       {seams?.length ? (
-        <svg className="np-seams" width={boxW} height={rows * (cellH + gap)} aria-hidden="true">
+        <svg className="np-seams" width={boxW} height={rows * (cellH + vGap)} aria-hidden="true">
           {seams.map(({ row, col, state }) => {
             const x = rowLeft(row) + col * (cellW + gap);
             const cx = x + cellW / 2;
             const yBottom = rowTop(row) + cellH;
-            if (state === "right") return <line key={`${row}:${col}`} data-np-seam="right" className="np-seam" x1={x + cellW * 0.16} x2={x + cellW * 0.84} y1={yBottom + gap / 2} y2={yBottom + gap / 2} />;
+            if (state === "right") return <line key={`${row}:${col}`} data-np-seam="right" className="np-seam" x1={x + cellW * 0.16} x2={x + cellW * 0.84} y1={yBottom + vGap / 2} y2={yBottom + vGap / 2} />;
             const yLow = rowTop(row + 1);
             const points = [
               [cx + 1, yBottom - cellH * 0.22],
               [cx - 3, yBottom - cellH * 0.08],
-              [cx + 2, yBottom + gap / 2],
+              [cx + 2, yBottom + vGap / 2],
               [cx - 2, yLow + cellH * 0.14],
               [cx + 1.5, yLow + cellH * 0.3],
             ].map(([a, b]) => `${a},${b}`).join(" ");
@@ -229,7 +240,7 @@ function IntroExample() {
   const givens = [12, null, 7, 2, 3, 4];
   const values = [12, phase === 2 ? 5 : null, 7, 2, 3, 4];
   return (
-    <div className="flex flex-col items-center gap-2">
+    <div data-np-redesign="" className="flex flex-col items-center gap-2">
       <Pyramid rows={3} givens={givens} values={values} cellW={40} cellH={32} />
       <div className="relative flex gap-2" style={{ height: 32 }}>
         {[5, 8].map((v) => (
@@ -385,9 +396,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (fullWrongKey && !locked && !submitted.current) wrongMoveFlash(box.current?.querySelector("[data-game-arena]") ?? box.current);
   }, [fullWrongKey, locked]);
 
+  // The redesign's Undo: the boards before each change on this pyramid (memory only; a reload starts it again).
+  const history = useRef<{ stage: number; placements: NpPlacements }[]>([]);
   const updatePlacements = (next: NpPlacements) => {
+    history.current.push({ stage, placements });
     const boards = [...allPlacements]; boards[stage] = next; setAllPlacements(boards);
   };
+  const undo = () => {
+    const last = history.current[history.current.length - 1];
+    if (!last || last.stage !== stage || locked || submitted.current) return;
+    history.current.pop();
+    const boards = [...allPlacements]; boards[stage] = last.placements; setAllPlacements(boards);
+    setSelected(null);
+    soundCue("numpyramid.unplace");
+  };
+  const canUndo = history.current.some((h) => h.stage === stage);
   const advance = (nextPlacements: NpPlacements) => {
     const boards = [...allPlacements]; boards[stage] = nextPlacements; setAllPlacements(boards);
     setSelected(null); setDrag(null);
@@ -402,6 +425,34 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (!data || !board || pressed !== "Enter") return false;
     if (kind === "down" && !event.repeat && !busy) advance(placements);
     return true;
+  });
+
+  // The Number redesign (14 Dec 2026, the gallery's round 5): show remaining stones and mark decoys on the board.
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  const redesign = framed;
+  const lastSet = fresh !== null && board && placements[fresh] !== undefined ? fresh : null;
+  const decoyAt = board && lastSet !== null && npIsOneOver(fullValues, board.rows, lastSet) ? lastSet : null;
+  const xCells = new Set<number>();
+  if (board) for (const seam of seams) {
+    const top = npIndex(seam.row, seam.col);
+    if (seam.state === "wrong" && board.givens[top] == null && npIsOneOver(fullValues, board.rows, top)) xCells.add(top);
+  }
+  const toGo = board ? board.givens.filter((g, i) => g == null && fullValues[i] == null).length : 0;
+  const triples = board ? (board.rows * (board.rows - 1)) / 2 : 0;
+  const golds = board ? npSumsRight(fullValues, board.rows) : 0;
+  const label = `Pyramid ${Math.min(stage, pyramidCount - 1) + 1}/${pyramidCount}`;
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      requestAnimationFrame(() => gameFx("win", box.current?.querySelector(".np-art") ?? null, { silent: true }));
+      return reduced ? 300 : 1200;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      soundCue("numpyramid.timeUp");
+      requestAnimationFrame(() => gameFx("wrong", box.current?.querySelector(".np-art") ?? null, { silent: true }));
+      return reduced ? 300 : 1000;
+    },
   });
 
   if (!data || !board) return null;
@@ -491,6 +542,72 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     else if (target === "tray" && selected.from !== null) { drop(selected.tray, selected.from, null); setSelected(null); }
   };
   const tileClass = (tray: number) => `pyramid-tray-tile np-stone np-loose${selected?.tray === tray ? " np-picked" : ""}`;
+
+  if (redesign) {
+    // The gallery's round 5: the bottom row spans the width less 10 px a side; the stones grow taller where the height
+    // allows (up to 1.25 × their width); the tray's stones match them and sit under the pyramid, both centred together
+    // by the frame between the figure and Undo / Skip. The whole tray's rows are reserved, so nothing jumps.
+    const n = board.rows;
+    // Tall pyramids (Hard and Expert, 6 rows and more) take tighter gaps and edges, so their stones keep the mockup's size.
+    const tall = n >= 6;
+    const gap = tall ? 5 : 8;
+    const bw = size.width - 4;
+    const w = Math.floor((bw - (n - 1) * gap) / n);
+    // Fit an extra column only when it saves a row. Keep the whole tray
+    // stable as pieces leave, with at least 44px per touch target.
+    const capacity = Math.max(1, Math.floor((bw + gap) / (44 + gap)));
+    const fewestRows = Math.max(1, Math.ceil(board.tray.length / capacity));
+    const perRow = Math.min(capacity, Math.max(n, Math.ceil(board.tray.length / fewestRows)));
+    const trayW = Math.floor((bw - (perRow - 1) * gap) / perRow);
+    const trayRowCount = Math.ceil(board.tray.length / perRow);
+    // Rows a tall pyramid stacks sit 4 px apart (across, the stones keep `gap`).
+    const rowGap = tall ? 4 : gap;
+    const room = size.free > 0 ? size.free - 12 : size.height - 128;
+    const shelf = 18;
+    // Reserve all tray rows, even after stones move. Give extra height to
+    // the pyramid first, then open the joints once the stones reach proportion.
+    const trayRows = finish ? 0 : trayRowCount;
+    const rows = n + trayRows;
+    const usable = room - (rows - 1) * rowGap - (finish ? 0 : shelf);
+    const trayH = Math.min(n <= 3 ? 72 : 56, Math.max(44, Math.floor(usable / rows)));
+    const hh = Math.floor(Math.max(28, Math.min(w * 1.4, (usable - trayRows * trayH) / n)));
+    const spare = Math.max(0, usable - n * hh - trayRows * trayH);
+    const gy = rowGap + Math.min(20, Math.floor(spare / Math.max(1, rows - 1)));
+    const fs = Math.round(Math.max(15, Math.min(42, w * 0.43, hh * 0.58)));
+    const looseList = board.tray.map((_, t) => t).filter((t) => !placedTray.has(t));
+    const trayRowsNow: number[][] = [];
+    for (let i = 0; i < looseList.length; i += perRow) trayRowsNow.push(looseList.slice(i, i + perRow));
+    return (
+      <div ref={box} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={(e) => (drag ? end(e) : tapEmpty(e))} onPointerCancel={() => setDrag(null)}>
+        <StageProgress stage={stage} total={pyramidCount} quiet={stage > 0 && !!data.pyramids[stage - 1] && !npComplete(data.pyramids[stage - 1]!.givens, data.pyramids[stage - 1]!.tray, allPlacements[stage - 1] ?? {}, data.pyramids[stage - 1]!.rows) || NUMBER_STAGE_MOMENT_SOUND} />
+        <div className="nr-counter" data-outcome={finish ?? undefined} role="status">{finish ? (finish === "win" ? "Capstone" : "Time’s up") : label}　|　{finish ? `${golds}/${triples} gold seams` : complete ? "Built" : decoyAt !== null && xCells.has(decoyAt) ? "Decoy +1" : toGo ? `${toGo} to go` : "Check cracks"}</div>
+        <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: gy + (finish ? 0 : shelf) }}>
+          <NumberStage type="numpyramid" index={stage} exit={holding ? "clear" : null} className="flex-none justify-center">
+            <div className="relative" style={NO_TOUCH}>
+              <Pyramid rows={n} givens={board.givens} values={filled.map((v, i) => (drag?.from === i ? null : v))} seams={drag ? undefined : seams} cellW={w} cellH={hh} fontSize={fs} gap={gap} rowGap={gy} lit={lit} gold={complete || finish === "win"} animate={false} xCells={xCells} />
+              <div className="absolute inset-0 flex flex-col items-center" style={{ gap: gy, zIndex: 3 }}>
+                {Array.from({ length: n }, (_, r) => <div key={r} className="flex" style={{ gap }}>
+                  {Array.from({ length: r + 1 }, (_, c) => { const cell = npIndex(r, c); const tray = placements[cell]; return <div key={c} data-np-cell={board.givens[cell] == null ? cell : undefined} data-np-picked={tray !== undefined && selected?.tray === tray ? "" : undefined} className="rounded-lg" style={{ width: w, height: hh }} onPointerDown={tray !== undefined ? (e) => start(e, tray, cell) : undefined} />; })}
+                </div>)}
+              </div>
+            </div>
+          </NumberStage>
+          <div data-np-tray className="np-tray-shelf flex w-full flex-col items-center" style={{ ...NO_TOUCH, gap: `${gy}px ${gap}px`, minHeight: trayRowCount * trayH + (trayRowCount - 1) * gy, display: finish ? "none" : undefined }}>
+            {trayRowsNow.map((row, i) => (
+              <div key={i} data-np-tray-row={row.length} className="flex justify-center" style={{ gap }}>
+                {row.map((tray) => <div key={tray} className={`${tileClass(tray)} ${drag?.tray === tray ? "opacity-30" : ""}`} style={{ width: trayW, height: trayH, fontSize: Math.min(fs, trayH * 0.55, trayFont(board.tray[tray]!, trayW) + (board.tray[tray]! >= 100 ? 0 : 6)) }} onPointerDown={(e) => start(e, tray, null)}>{board.tray[tray]}</div>)}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div data-game-controls="actions" className="flex w-full shrink-0 gap-2 pb-4" style={{ maxWidth: 420 }}>
+          <Button type="button" variant="ghost" data-nr-key="" className="np-undo h-12 flex-1" disabled={busy || !canUndo} onClick={undo}>Undo</Button>
+          <Button type="button" variant="ghost" data-nr-key="" className="np-skip h-12 flex-1" disabled={busy} onClick={() => advance(placements)}>{stage >= pyramidCount - 1 ? "Finish" : "Skip"}</Button>
+        </div>
+        {drag?.moved && <div className="np-stone np-loose np-ghost pointer-events-none z-50" style={{ position: "fixed", width: w, height: hh, fontSize: fs, left: drag.x - w / 2, top: drag.y - hh - 12 }}>{board.tray[drag.tray]}</div>}
+      </div>
+    );
+  }
 
   return (
     <div ref={box} data-polish="numpyramid" data-bw-live={framed ? "" : undefined} data-play-area data-stage-column="1" className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={(e) => (drag ? end(e) : tapEmpty(e))} onPointerCancel={() => setDrag(null)}>

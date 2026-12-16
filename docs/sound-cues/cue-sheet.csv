@@ -630,6 +630,8 @@ swapword.low,Swapword,"Swapword: Three swaps left: the counter pulses (stage 2 e
 swapword.out,Swapword,"Swapword: Out of swaps: a closing clunk as the board greys (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,swapword.out,170,game event,swapword.out,
 swapword.scale,Swapword,"Swapword: Solved: a wave round the figure-eight, a rising scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md]",,5–40 (per move),recorded sound,swapword.scale,720,game event,swapword.scale,
 music.swapword,Swapword,Swapword round bed: music_word_3 (word bed shared with other games),,loop,recorded sound,music_word_3 (shared),60000,music,music_word_swapword,
+numline.marksDrop,Ballpark,"Ballpark: a line's fifth number is placed (or the buzzer), and the marks drop onto their true spots [number-redesign.md]",,5–40 (per move),recorded sound,numline.marksDrop,600,UI tap,numline.marksDrop,
+numline.wideMiss,Ballpark,Ballpark: a dropped mark lands 20 % or more from its spot (the mark shakes) [number-redesign.md],,5–40 (per move),recorded sound,numline.wideMiss,500,game event,numline.wideMiss,
 numline.place,Ballpark,every Place [number.md],,5–40 (per move),recorded sound,numline.place,220,UI tap,numline.place,
 numline.solve,Ballpark,the 15th Place [number.md],,0–1,recorded sound,numline.solve,1100,success sting,numline.solve,public/sounds/numline.solve.mp3 (from done.glowSweep.mp3)
 numline.sweepTick,Ballpark,"×5, as the glint passes each marker on line 3 [number.md]",,1–5,recorded sound,tick (shared),260,game event,numline.sweepTick,
@@ -653,6 +655,8 @@ measure.fail,Brimful,a board runs out of moves: the stage slides away [number.md
 measure.target,Brimful,the water meets the target line (wired with the effects kit) [number.md],,5–40 (per move),recorded sound,measure.target,200,game event,measure.target,
 measure.near,Brimful,one move from the target (wired with the effects kit) [number.md],,5–40 (per move),recorded sound,measure.near,250,game event,measure.near,
 music.measure,Brimful,"Brimful round bed (retired, practice): music_number_1 (number bed shared with other games)",,loop,recorded sound,music_number_1 (shared),60000,music,music_number_measure,
+checkout.gameShot,Checkout,"Checkout: the last board checks out, “Game shot” over the board and the finish ring lit gold [number-redesign.md]",,5–40 (per move),recorded sound,checkout.gameShot,900,game event,checkout.gameShot,
+checkout.timeUp,Checkout,"Checkout: the buzzer, “Bust” over the board, the darts drop out and the board dims [number-redesign.md]",,5–40 (per move),recorded sound,checkout.timeUp,700,game event,checkout.timeUp,
 checkout.aim,Checkout,a wedge or bull is selected [number.md],,5–40 (per move),recorded sound,checkout.aim,140,UI tap,checkout.aim,
 checkout.thud,Checkout,a ring button adds a dart [number.md],,5–40 (per move),recorded sound,checkout.thud,230,game event,checkout.thud,public/sounds/checkout.thud.mp3 (from checkout.thud.mp3)
 checkout.tick,Checkout,the remaining score changes (dart or Undo) [number.md],,5–40 (per move),recorded sound,checkout.tick,220,game event,checkout.tick,
@@ -668,6 +672,7 @@ checkout.switch,Checkout,another board's tab is chosen [number.md],,5–40 (per 
 checkout.bigFinish,Checkout,"a board checks out on a big finish that pays: the crowd's ""oh!"" [number.md]",,5–40 (per move),recorded sound,checkout.bigFinish,600,game event,checkout.bigFinish,
 checkout.wrong,Checkout,a Throw that doesn't check out (the score bar shakes) [number.md],,5–40 (per move),recorded sound,checkout.wrong,300,fail sting,checkout.wrong,
 music.checkout,Checkout,Checkout round bed: music_number_2 (number bed shared with other games),,loop,recorded sound,music_number_2 (shared),60000,music,music_number_checkout,
+balance.timeUp,Counterweight,"Counterweight: the buzzer, the beam shudders and the figure names the short side [number-redesign.md]",,5–40 (per move),recorded sound,balance.timeUp,700,game event,balance.timeUp,
 balance.select,Counterweight,a weight is selected [number.md],,5–40 (per move),recorded sound,balance.select,140,UI tap,balance.select,
 balance.drop,Counterweight,a weight is hung on a notch [number.md],,5–40 (per move),recorded sound,balance.drop,230,game event,balance.drop,
 balance.lift,Counterweight,double-tap returns a weight to the tray [number.md],,5–40 (per move),recorded sound,balance.lift,260,UI tap,balance.lift,
@@ -679,6 +684,8 @@ balance.fail,Counterweight,out of hangs: the scale greys and slides away: the st
 balance.pickup,Counterweight,balanceRev 4: one tap picks a hung kettlebell up off its notch [number.md],,5–40 (per move),recorded sound,balance.pickup,150,game event,balance.pickup,
 balance.nudge,Counterweight,"a free notch tapped with no weight picked: the tray nudges, ""Pick a weight first"" [number.md]",,5–40 (per move),recorded sound,balance.nudge,300,game event,balance.nudge,
 music.balance,Counterweight,Counterweight round bed: music_number_2 (number bed shared with other games),,loop,recorded sound,music_number_2 (shared),60000,music,music_number_balance,
+target.chainLit,Exact,"Exact: the target is hit and the chain of steps lights gold, pill by pill [number-redesign.md]",,5–40 (per move),recorded sound,target.chainLit,700,game event,target.chainLit,
+target.routeShown,Exact,"Exact: the buzzer, your closest ringed and a route that worked shown in cyan [number-redesign.md]",,5–40 (per move),recorded sound,target.routeShown,800,game event,target.routeShown,
 target.select,Exact,a tile becomes selected (lift) [number.md],,5–40 (per move),recorded sound,target.select,150,UI tap,target.select,
 target.combine,Exact,"a valid combine (pop, sink, history line) [number.md]",,5–40 (per move),recorded sound,target.combine,240,game event,target.combine,
 target.solve,Exact,"exact hit: flight, pulse, rings [number.md]",,0–1,recorded sound,target.solve,1150,success sting,target.solve,public/sounds/target.solve.mp3 (from done.goldPulse.mp3)
@@ -687,6 +694,7 @@ target.undo,Exact,Undo takes the last step back [number.md],,5–40 (per move),r
 target.reset,Exact,Reset puts every number back [number.md],,5–40 (per move),recorded sound,target.reset,300,fail sting,target.reset,
 target.lock,Exact,"Lock pressed with a step made (not the exact hit, which plays target.solve) [number.md]",,5–40 (per move),recorded sound,target.lock,400,game event,target.lock,
 music.target,Exact,Exact round bed: music_number_1 (number bed shared with other games),,loop,recorded sound,music_number_1 (shared),60000,music,music_number_target,
+numpyramid.timeUp,Integer Pyramid,"Integer Pyramid: the buzzer, the pyramid shakes and the figure counts its gold seams [number-redesign.md]",,5–40 (per move),recorded sound,numpyramid.timeUp,700,game event,numpyramid.timeUp,
 numpyramid.place,Integer Pyramid,a block is placed in a cell (tap or drag) [number.md],,5–40 (per move),recorded sound,numpyramid.place,210,UI tap,numpyramid.place,
 numpyramid.solve,Integer Pyramid,the final board is solved [number.md],,0–1,recorded sound,numpyramid.solve,1100,success sting,numpyramid.solve,public/sounds/numpyramid.solve.mp3 (from done.glowSweep.mp3)
 numpyramid.stageClear,Integer Pyramid,"a pyramid is complete and right (not the last): the stage lifts and slides away, the stage pip fills [number.md]",,1–5,recorded sound,numpyramid.stageClear,160,game event,numpyramid.stageClear,
@@ -699,6 +707,8 @@ numpyramid.seam,Integer Pyramid,a sum the player had a hand in comes out right: 
 numpyramid.crack,Integer Pyramid,a sum the player had a hand in comes out wrong: a red crack between the three stones [number.md],,5–40 (per move),recorded sound,numpyramid.crack,250,game event,numpyramid.crack,
 numpyramid.row,Integer Pyramid,a full row of the pyramid right (wired with the effects kit) [number.md],,5–40 (per move),recorded sound,numpyramid.row,300,game event,numpyramid.row,
 music.numpyramid,Integer Pyramid,Integer Pyramid round bed: music_number_2 (number bed shared with other games),,loop,recorded sound,music_number_2 (shared),60000,music,music_number_numpyramid,
+kakuro.clueSets,Kakuro,Kakuro: a clue is tapped and its digit sets show in the Runs line [number-redesign.md],,5–40 (per move),recorded sound,tick (shared),120,game event,kakuro.clueSets,
+kakuro.timeUp,Kakuro,"Kakuro: the buzzer, the board shakes and the figure counts the runs that add up [number-redesign.md]",,5–40 (per move),recorded sound,kakuro.timeUp,700,game event,kakuro.timeUp,
 kakuro.place,Kakuro,"a digit is entered in a square (not pencil marks, not clearing) [number.md]",,5–40 (per move),recorded sound,kakuro.place,80,UI tap,kakuro.place,
 kakuro.run,Kakuro,a run is full and adds to its clue with no repeat [number.md],,5–40 (per move),recorded sound,kakuro.run,200,game event,kakuro.run,
 kakuro.solve,Kakuro,every run is right [number.md],,0–1,recorded sound,kakuro.solve,1200,success sting,kakuro.solve,

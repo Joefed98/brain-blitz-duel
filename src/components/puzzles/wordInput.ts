@@ -75,6 +75,13 @@ export const WORD_BATCH_PRESENTATION = "oct14-word-batch";
  * Checkout's boards take a big finish, so both fixed intro examples change; older coordinate demos would tap the
  * wrong numbers and wedges, so they are rejected (the intro shows the game's still) until re-recorded.
  */
+/**
+ * The Number redesign (14 Dec 2026, the gallery in draft #717): Exact's brass tiles and chain, Ballpark's tall ruler,
+ * Integer Pyramid's stones, Counterweight's chains and Checkout's tap-to-throw board moved every touch target, so a demo recorded before plays only on
+ * this presentation (scripts/number-demos-record.ts); older saved demos stop until recorded on it.
+ */
+export const NUMBER_REDESIGN_DEMOS = new Set(["target", "numline", "numpyramid", "balance", "checkout"]);
+export const NUMBER_REDESIGN_PRESENTATION = "dec14-number-redesign";
 export const NUMBER_DEPTH_DEMOS = new Set(["target", "checkout"]);
 export const NUMBER_DEPTH_PRESENTATION = "oct25-number-depth";
 /**
@@ -147,6 +154,7 @@ export const ATTENTION_OVERHAUL_PRESENTATION = "nov15-attention-overhaul";
 export const ATTENTION_REDESIGN_DEMOS = new Set(["spotdiff", "maze", "bomb", "pairmatch"]);
 export const ATTENTION_REDESIGN_PRESENTATION = "dec14-attention-redesign";
 export function puzzlePresentation(type: string): string {
+  if (NUMBER_REDESIGN_DEMOS.has(type)) return NUMBER_REDESIGN_PRESENTATION;
   if (LOGIC_OVERHAUL1_DEMOS.has(type)) return LOGIC_OVERHAUL1_PRESENTATION;
   if (LOGIC2_DEMOS.has(type)) return LOGIC2_PRESENTATION;
   if (type === "blockparty") return BLOCKPARTY_NOV15_PRESENTATION; // tessellate (Pattern overhaul)
@@ -172,7 +180,7 @@ export function puzzlePresentation(type: string): string {
   if (NUMBER_POLISH_DEMOS.has(type)) return NUMBER_POLISH_PRESENTATION;
   return type === "letterwheel" ? ROUNDABOUT_PRESENTATION : POLISH_B_DEMOS.has(type) ? POLISH_B_PRESENTATION : POLISH_A_DEMOS.has(type) ? POLISH_A_PRESENTATION : type === "wordsmith" ? WORDSMITH_PRESENTATION : type === "balance" ? BALANCE_PRESENTATION : PUZZLE_INPUT_PRESENTATION;
 }
-export const REVISED_PUZZLE_DEMOS = new Set([...ATTENTION_OVERHAUL_DEMOS, ...LOGIC_OVERHAUL1_DEMOS, ...LOGIC2_DEMOS, ...NUMBER_DEPTH_DEMOS, ...DEPTH_D3_SPEED_DEMOS, ...DEPTH_D3_ATTENTION_DEMOS, ...ROUNDABOUT_DEPTH_DEMOS, ...FORAGE_DEPTH_DEMOS, ...LOOKOUT_DEPTH_DEMOS, ...OCT14_BATCH_DEMOS, ...WORD_BATCH_DEMOS, ...ATTENTION_REWORK_DEMOS, ...SPEED_TUNING_DEMOS, ...NUMBER_TUNING_DEMOS, ...MOVE_LIMIT_DEMOS, ...POLISH_A_DEMOS, ...POLISH_B_DEMOS, ...WORD_POLISH_DEMOS, ...LOGIC_POLISH_DEMOS, ...NUMBER_POLISH_DEMOS, ...PATTERN_POLISH_DEMOS, ...SPEED_POLISH_DEMOS, ...WORD_OVERHAUL_DEMOS, "wordsmith", "wordhunt", "target", "lightsout", "maze", "rings", "flood", "balance"]);
+export const REVISED_PUZZLE_DEMOS = new Set([...NUMBER_REDESIGN_DEMOS, ...ATTENTION_OVERHAUL_DEMOS, ...LOGIC_OVERHAUL1_DEMOS, ...LOGIC2_DEMOS, ...NUMBER_DEPTH_DEMOS, ...DEPTH_D3_SPEED_DEMOS, ...DEPTH_D3_ATTENTION_DEMOS, ...ROUNDABOUT_DEPTH_DEMOS, ...FORAGE_DEPTH_DEMOS, ...LOOKOUT_DEPTH_DEMOS, ...OCT14_BATCH_DEMOS, ...WORD_BATCH_DEMOS, ...ATTENTION_REWORK_DEMOS, ...SPEED_TUNING_DEMOS, ...NUMBER_TUNING_DEMOS, ...MOVE_LIMIT_DEMOS, ...POLISH_A_DEMOS, ...POLISH_B_DEMOS, ...WORD_POLISH_DEMOS, ...LOGIC_POLISH_DEMOS, ...NUMBER_POLISH_DEMOS, ...PATTERN_POLISH_DEMOS, ...SPEED_POLISH_DEMOS, ...WORD_OVERHAUL_DEMOS, "wordsmith", "wordhunt", "target", "lightsout", "maze", "rings", "flood", "balance"]);
 export const BALANCE_PRESENTATION = "oct9b-tall-beam";
 export const PUZZLE_INPUT_PRESENTATION = "oct6-ring-controls";
 export function puzzleInputDemoCompatible(type: string, log: unknown): boolean {

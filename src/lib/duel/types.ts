@@ -193,6 +193,8 @@ export interface TargetStep {
 }
 
 export interface TargetNumberPuzzleData {
+  /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
+  numberClockRev?: number;
   type: "target";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
@@ -215,6 +217,12 @@ export interface TargetNumberPuzzleData {
   timeLimitMs?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance. */
+  exactParRev?: number;
+  /** exactParRev 1, one target: its par, the fewest steps any exact answer needs (public). */
+  par?: number;
+  /** exactParRev 1, a round of targets in a row: each target's par, in play order (public). */
+  pars?: number[];
 }
 
 export type SpotShapeKind = "circle" | "square" | "triangle" | "star" | "hexagon" | "arrow";
@@ -2697,6 +2705,8 @@ export interface BalanceScale {
 }
 
 export interface BalancePuzzleData {
+  /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
+  numberClockRev?: number;
   type: "balance";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
@@ -3022,6 +3032,10 @@ export interface NumlinePuzzleData {
   stages: NumlineStageData[];
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %. */
+  ballparkRev?: number;
+  /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
+  numberClockRev?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
 }

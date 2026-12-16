@@ -38,6 +38,7 @@ import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
 import { dealLogicOverhaul1 } from "./logicOverhaul1";
 import { dealNumberOverhaul } from "./numberOverhaul";
+import { dealNumberRedesign } from "./numberRedesign.server";
 import { topsyPlainRoutes } from "./topsy.server";
 import { withTopsyV8Limits } from "./topsy";
 import { varyTallyTray } from "@/puzzles/countUp";
@@ -245,6 +246,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "attentionRedesign", deal: dealAttentionRedesignServer },
   // The Pattern redesign (14 Dec 2026, patternDec14.ts, gallery #720): Gridlock, Chroma Lines and Heave one stamp up.
   { name: "patternDec14", deal: (p) => dealPatternDec14(p, varyPatternDec14) },
+  // The Number redesign (14 Dec 2026, numberRedesign.ts): Exact's par bonus and the other Number games' agreed changes.
+  { name: "numberRedesign", deal: dealNumberRedesign },
 ];
 
 /**
