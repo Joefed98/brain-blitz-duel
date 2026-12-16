@@ -143,6 +143,15 @@
 [data-puzzle-play]:is([data-puzzle-surface="wordhunt"], [data-puzzle-surface="wordsearch"],
   [data-puzzle-surface="wordsmith"], [data-puzzle-surface="letterwheel"], [data-puzzle-surface="strikeout"],
   [data-puzzle-surface="tilegrid"], [data-puzzle-surface="swapword"], [data-puzzle-surface="wordslide"]) {
+  & :where([data-wa="tile"], [data-wa="disc"]):not(:where([data-sw-tile], [data-so-tile])) { --wa-shadow: inset 0 -2px 1px rgb(0 0 0 / 0.12), 0 2px 3px rgb(0 0 0 / 0.45); }
+  /* Keep text on the original pixel grid. Tint the material behind it so
+     selected, depleted and error faces retain their own state treatments. */
+  & :is([data-wa="tile"], [data-wa="tile-sm"], [data-wa="disc"]):is([data-wa-tone="black"], [data-wa-tone="gold"], [data-wa-tone="teal"]) {
+    --wa-ink: color-mix(in srgb, var(--jz-navy) 68%, black);
+    background-color: color-mix(in srgb, var(--jz-gold) 8%, white) !important;
+    background-blend-mode: multiply;
+    &[data-wa-tone="gold"] { background-color: color-mix(in srgb, var(--jz-gold) 24%, white) !important; }
+  }
   & [data-goal-line] { display: none; }
   /* Keep the initial measurement inside the same phone budget as the settled
      stage (timer and header, figure and controls inset). Otherwise a tall grid

@@ -146,3 +146,9 @@
     white-space: nowrap;
   }
 }
+
+/* Reserve breathing room above the first visible control without resizing the grid. */
+[data-puzzle-play] [data-polish="wordsearch"][data-ws-row] [data-game-arena] + [data-game-controls] {
+  padding-top: 12px;
+  margin-top: -8px !important;
+}

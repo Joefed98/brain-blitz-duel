@@ -24,7 +24,7 @@
    one full cream with a soft warm glow; the gold tile a stronger glow. */
 [data-polish="wordhunt"] [data-fg-lit] { transition: filter var(--jz-fast) ease, box-shadow var(--jz-fast) ease; }
 [data-polish="wordhunt"] [data-fg-lit="dark"][data-wa-tone="black"][data-wa][data-wa][data-wa] {
-  --wa-ink: color-mix(in srgb, var(--jz-navy) 72%, #b9a98a); /* design-lint-ignore: the gallery's unlit letter */
+  --wa-ink: color-mix(in srgb, var(--jz-navy) 85%, #b9a98a); /* design-lint-ignore: the gallery's unlit letter */
   filter: brightness(0.94) sepia(0.09) !important;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.35) !important;
 }

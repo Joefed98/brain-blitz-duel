@@ -123,7 +123,7 @@ export function Row({
           className={`so-tile flex items-center justify-center rounded-md font-display font-bold ${TILE[looks[i] ?? "hidden"]}`}
           style={{ width: side, height, fontSize: `calc(${side} * ${fontScale ?? 0.55})` }}
         >
-          {ch || "\u00a0"}
+          {art ? <span>{ch || "\u00a0"}</span> : ch || "\u00a0"}
         </span>
       ))}
     </div>

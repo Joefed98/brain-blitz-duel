@@ -101,3 +101,15 @@
   background: linear-gradient(145deg, rgb(255 255 255 / 0.4), transparent 46%, rgb(0 0 0 / 0.08));
   pointer-events: none;
 }
+
+/* Round the glyph size independently of the responsive tile and its bevel. */
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-tile] > span {
+  font-size: round(nearest, 1em, 1px);
+  line-height: 1;
+  font-weight: 900;
+  position: relative;
+  z-index: 1;
+}
+[data-word-polish="strikeout"][data-so-figure-row] [data-so-row-state="ahead"] [data-so-tile] > span {
+  color: color-mix(in srgb, var(--jz-navy) 90%, var(--jz-text-3));
+}

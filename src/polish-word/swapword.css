@@ -37,3 +37,18 @@
 }
 [data-figure-reserve] [data-word-polish="swapword"] [data-figure-twin] { display: none; }
 [data-word-polish="swapword"] [data-sw-key] { margin-top: 8px; }
+
+[data-puzzle-play] [data-word-polish="swapword"] [data-sw-key] {
+  position: relative;
+  top: 20px;
+}
+@media (max-height: 740px) {
+  [data-puzzle-play] [data-word-polish="swapword"] [data-sw-key] {
+    top: 0;
+    line-height: 1;
+  }
+  [data-puzzle-play] [data-word-polish="swapword"] [data-game-arena] {
+    position: relative;
+    bottom: 6px;
+  }
+}

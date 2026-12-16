@@ -224,7 +224,7 @@ export function WordsmithPuzzle({
           ring.querySelectorAll<HTMLElement>("[data-wordsmith-tile], [data-ws-pips]").forEach((el) => {
             const x = parseFloat(el.style.left) - 50;
             const y = parseFloat(el.style.top) - 50;
-            if ((x === 0 && y === 0) || el.dataset.wsPips === "centre") return;
+            if ((x === 0 && y === 0) || el.dataset["wsPips"] === "centre") return;
             const orbit = Array.from({ length: 49 }, (_, i) => {
               const angle = i * Math.PI / 24;
               const dx = x * (Math.cos(angle) - 1) - y * Math.sin(angle);

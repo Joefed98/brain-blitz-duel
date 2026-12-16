@@ -988,6 +988,8 @@ export interface WordHuntPuzzleData {
    * (20 Oct 2026); 3 = the 6×6 board, long-word multiplier and golden tile (wordHunt.ts, 25 Oct 2026).
    */
   wordHuntRev?: number;
+  /** Private grading stamp. Absent on historical deals, including the first lit boards. */
+  forageVerdictRev?: number;
   /** wordHuntRev 3: the golden tile's index (public; a word traced through it scores double). */
   golden?: number;
   /** Levels (the Word overhaul, stage 3): the level's own clock; absent = WORDHUNT_TIME_MS (Normal and every older round). */

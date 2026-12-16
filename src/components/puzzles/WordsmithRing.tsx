@@ -30,7 +30,7 @@ export function WordsmithRing({ letters, selected = [], disabled = true, onTap, 
       const left = charges ? (charges[index] ?? 0) : null;
       const dark = left !== null && !centre && left <= 0;
       const pips = left !== null ? <span key={`pips-${index}`} aria-hidden="true" data-ws-pips={centre ? "centre" : left}
-        className="wordsmith-ring-pips" style={centre ? { left: "50%", top: "64%" } : { left: `${50 + Math.cos(angle) * 22}%`, top: `${50 + Math.sin(angle) * 22}%` }}>
+        className="wordsmith-ring-pips" style={centre ? { left: "50%", top: "64%" } : { left: `${50 + Math.cos(angle) * 23}%`, top: `${50 + Math.sin(angle) * 23}%` }}>
         {centre ? "∞" : [0, 1, 2].map((p) => <i key={p} data-on={p < (left ?? 0) ? "" : undefined} />)}
       </span> : null;
       return [pips, <Button key={index} type="button" variant="ghost" disabled={disabled}

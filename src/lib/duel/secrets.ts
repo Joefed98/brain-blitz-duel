@@ -7,7 +7,7 @@ import type { PuzzleData, PuzzleType } from "./types";
  */
 const SECRET_KEYS: Record<PuzzleType, string[]> = {
   wordsmith: ["words", "totalPoints", "par", "source"],
-  wordhunt: ["words", "totalPoints", "par"],
+  wordhunt: ["words", "totalPoints", "par", "forageVerdictRev"],
   unblock: ["minMoves", "solution"],
   blockparty: ["solution", "solutions"],
   // D2 (22 Nov 2026): a round of targets in a row keeps every target's route private too.

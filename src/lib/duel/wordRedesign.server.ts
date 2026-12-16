@@ -3,7 +3,7 @@
  * Runs as the last DEAL_LAYERS layer (generate.server.ts); with the era pinned (`preWordRedesign`) or on any other stamp,
  * the puzzle passes through untouched.
  */
-import { forageWordValue, nucleusIsEveryTile, nucleusSpend, nucleusStart, nucleusTilesFor, redesignStamp, withFirstLetter, type NucleusCharge } from "./wordRedesign";
+import { FORAGE_VERDICT_FULL_SCORE, forageWordValue, nucleusIsEveryTile, nucleusSpend, nucleusStart, nucleusTilesFor, redesignStamp, withFirstLetter, type NucleusCharge } from "./wordRedesign";
 import {
   WORDHUNT_ROWS_TALL,
   WORDHUNT_TIME_MS,
@@ -178,7 +178,7 @@ export function litForage(puzzle: WordHuntPuzzleData): WordHuntPuzzleData {
     if (witness && witness.value >= valueFullAt) {
       // The base curves' fields don't score this stamp; they are dropped so the board says one thing.
       const { baseFullAt: _b, extraFullAt: _e, ...rest } = board;
-      return { ...rest, valueFullAt };
+      return { ...rest, valueFullAt, forageVerdictRev: FORAGE_VERDICT_FULL_SCORE };
     }
     if (attempt >= FORAGE_LIT_TRIES) throw new Error("Forage: no board that can be lit");
     board = draw();

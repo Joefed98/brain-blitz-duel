@@ -25,7 +25,15 @@ import {
 } from "./types";
 import { scoreWordHuntDepth, wordHuntDepth, wordHuntFullAtOf, wordHuntValue, WORDHUNT_REV_DEPTH, WORDHUNT_REV_TOPUP } from "./wordHunt";
 import { dealtTopupRev } from "./depthTopup";
-import { forageLit, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "./wordRedesign";
+import {
+  FORAGE_LIT_BONUS,
+  FORAGE_VERDICT_FULL_SCORE,
+  FORAGE_WORDS_MAX,
+  forageLit,
+  forageWordValue,
+  scoreForageLit,
+  WORDHUNT_REV_LIT,
+} from "./wordRedesign";
 
 /** Letters weighted roughly by how often they turn up in English. */
 const WEIGHTED =
@@ -425,9 +433,14 @@ export function gradeWordHunt(
     const lit = forageLit(accepted.map((entry) => entry.path));
     const allLit = lit.size >= puzzle.grid.length;
     const parts = scoreForageLit(value, allLit, 100 - missCutPct, puzzle.valueFullAt);
+    // Preserve the old par route, including lower-scoring successes. Only newly
+    // stamped deals also recognise a full score from validated paths after misses.
+    const fullScore =
+      puzzle.forageVerdictRev === FORAGE_VERDICT_FULL_SCORE &&
+      parts.score === FORAGE_WORDS_MAX + FORAGE_LIT_BONUS;
     return {
       answer: accepted.map((entry) => entry.word).join(","),
-      isCorrect: points >= par,
+      isCorrect: points >= par || fullScore,
       score: parts.score,
       reactionAvgMs: null,
       correctCount: accepted.length,

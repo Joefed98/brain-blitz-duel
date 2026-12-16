@@ -36,6 +36,8 @@ export const STRIKEOUT_REV_FIRST = 8;
 export const STRIKEOUT_REV_EASY = 9;
 export const WORDSMITH_REV_CHARGE = 7;
 export const WORDHUNT_REV_LIT = 6;
+/** New lit boards also count a full score after deductions as a successful run. */
+export const FORAGE_VERDICT_FULL_SCORE = 1;
 export const LOOKOUT_REV_LINE = 7;
 
 /**
