@@ -49,16 +49,16 @@ const check = (ok: boolean, m: string) => (ok ? pass(m) : fail(m));
 
 // ------------------------------------------------------------------ 1. no stamp
 {
-  check(!("gravity" in PATTERN_DEC14_STAMPS), "no stamp: Topsy-Turvy has no Pattern redesign stamp (input and presentation only)");
+  check(!("gravity" in PATTERN_DEC14_STAMPS), "Topsy-Turvy keeps its scoring stamp");
   let same = 0;
   for (let seed = 1; seed <= 6; seed++) {
     const live = JSON.stringify(withSeededRandom(seed, () => generatePuzzle("gravity", {})));
     const was = pinPrePatternDec14(true);
     const pinned = JSON.stringify(withSeededRandom(seed, () => generatePuzzle("gravity", {})));
     pinPrePatternDec14(was);
-    if (live === pinned) same++;
+    if (live === JSON.stringify({ ...JSON.parse(pinned), patternTimingRev: 1 })) same++;
   }
-  check(same === 6, `no stamp: 6 live deals are byte for byte the deals before the redesign (${same} of 6)`);
+  check(same === 6, `6 live deals match the old deals plus only patternTimingRev 1 (${same} of 6)`);
 }
 
 // ------------------------------------------------------------------ 2–3. the 3D layout
@@ -169,10 +169,11 @@ function deepFreeze<T>(o: T): T {
 {
   const normal390 = topsyBoardSize(366, 600, "normal", 390), easy390 = topsyBoardSize(366, 600, "easy", 390);
   const normal375 = topsyBoardSize(351, 600, "expert", 375), easy375 = topsyBoardSize(351, 600, "easy", 375);
-  check(normal390 === 370 && normal375 === 355, `size: Normal and Expert fill the phone's width less 10 px each side (${normal390} at 390, ${normal375} at 375)`);
-  check(easy390 === 328 && easy375 === 315, `size: Easy is 84 % of the phone's width (${easy390} at 390, ${easy375} at 375)`);
+  check(normal390 === 378 && normal375 === 363, `size: Normal and Expert fill the phone's width less 6 px each side (${normal390} at 390, ${normal375} at 375)`);
+  check(easy390 === 378 && easy375 === 363, "size: Easy fills the same width at both phone sizes");
   check(topsyBoardSize(366, 300, "normal", 390) === 300, "size: never taller than the height left under the ring row");
-  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 437, "size: a computer's column keeps its width (84 % on Easy)");
+  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 454, "size: a computer's column keeps its width (Easy reaches 44 px cells)");
+  check(topsyBoardSize(400, 900, "easy", 1440) === 400 && topsyBoardSize(700, 900, "easy", 1440) === 588, "size: Easy respects narrow columns and the wide 84% floor");
 }
 
 // ------------------------------------------------------------------ 6. wiring
@@ -180,9 +181,10 @@ function deepFreeze<T>(o: T): T {
   const stage = readFileSync("src/components/puzzles/pattern/topsyBoard.tsx", "utf8");
   check(/useSwipe\(\(dir\) => press\(dir\)/.test(stage) && /<ArrowPad modeSwitch=\{false\} onPress=\{press\}/.test(stage), "input: a swipe on the board calls the same press as the arrow pad (which stays)");
   check(/\{\.\.\.swipe\}/.test(stage) && /touchAction: "none"/.test(stage), "input: the swipe's handler is on the board's arena, which takes no scroll");
-  check(/useFrameFigure\(/.test(stage) && /label: "Moves"/.test(stage) && /figureShown \? \[\] : parPills\("Tilts", tiltsHere, boardPar\)/.test(stage), "figure: moves against par is the frame's big figure and the pills it repeats hide");
+  check(/usePatternCounter\(/.test(stage) && /label: "Tilts"/.test(stage) && /figureShown \? \[\] : parPills\("Tilts", tiltsHere, boardPar\)/.test(stage), "figure: tilts against par is the primary counter and the pills it repeats hide");
   check(/useBoardFinish\(\s*three\.shown\s*\?\s*\{\s*win:/.test(stage) && /loss:/.test(stage), "finish: the 3D board plays its own win and loss");
-  check(/:\s*\{\},\s*\);/.test(stage) && /attributeFilter: \["data-board-finish"\]/.test(stage) && /finishRef\.current\[kind\]\(\)/.test(stage), "finish: the 2D board takes the frame's default and adds the ring row's win and the red rings as the frame marks the layout");
+  const fallback = stage.slice(stage.indexOf("useBoardFinish(")).split("      : {").at(1) ?? "";
+  check(fallback.split('lightPatternBoard(boardSpaceRef.current?.querySelector(".topsy-tilt") ?? null, ctx)').length === 3 && fallback.includes("finishWin()") && fallback.includes("finishLoss()"), "finish: both 2D lights belong to the tilted slab and retain their ring effects");
   check(typeof THREE_VIEWS["gravity"] === "function" && /gravity: \(\) => import\("@\/lib\/three\/games\/topsy3d"\)/.test(readFileSync("src/lib/three/gate.ts", "utf8")), "3D: Topsy-Turvy's view is a dynamic import from the engine's gate");
   const light = ["src/lib/three/games/topsy3dLayout.ts", "src/components/puzzles/pattern/topsyThree.tsx", "src/components/puzzles/pattern/topsyBoard.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

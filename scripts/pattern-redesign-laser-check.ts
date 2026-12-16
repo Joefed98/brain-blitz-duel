@@ -151,8 +151,8 @@ for (const [, name, ms] of css.matchAll(/\.(laser-fin-[a-z]+) \{[^}]*animation: 
 /* 7. The stage. */
 {
   const stage = src("src/puzzles/laser.tsx");
-  check(/useFrameFigure\(/.test(stage) && /label: "Mirrors"/.test(stage) && /unit: "par"/.test(stage), "stage: no mirrors-vs-par figure");
-  check(/figureShown \? null : <FramePills/.test(stage), "stage: the pills show beside the figure");
+  check(/usePatternCounter\(/.test(stage) && /label: "Mirrors"/.test(stage) && /unit: "par"/.test(stage), "stage: no mirrors-vs-par figure");
+  check(/figureShown \? \(\s*<div className="pattern-lit" role="status"/.test(stage) && /\) : <FramePills/.test(stage), "stage: the gem status and fallback pills must be mutually exclusive");
   check(/useBoardFinish\(\{/.test(stage) && /finish=\{finish\}/.test(stage), "stage: the finishes aren't wired");
   check(/aria-label="Undo"[\s\S]*?<LaserActionIcon kind="undo" \/>\s*Undo/.test(stage) && /<LaserActionIcon kind="reset" \/>\s*Reset/.test(stage), "stage: Undo / Reset aren't the gallery's");
   const art = src("src/components/puzzles/pattern/laserArt.tsx");

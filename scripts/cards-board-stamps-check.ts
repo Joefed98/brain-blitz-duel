@@ -91,8 +91,16 @@ import { TP_DEALS } from "../src/lib/arcade/cards/tripeaksDeals.data";
 
 const pins = { freecell: "freecellPreTable", tripeaks: "tripeaksPreTable", mahjong: "mahjongPreTurtle" } as const;
 for (const key of keys) for (const level of [undefined, ...LEVELS]) {
-  const deal = () => withSeededRandom(13, () => generatePuzzle(key, { bankSeed: 0, level: level ?? "normal" }));
+  const live = () => withSeededRandom(13, () => generatePuzzle(key, { bankSeed: 0, level: level ?? "normal" }));
+  const deal = () => {
+    if (key !== "tripeaks") return live();
+    const prior = setDealPin("tripeaksPreStock", true);
+    try { return live(); } finally { setDealPin("tripeaksPreStock", prior); }
+  };
   const puzzle = deal();
+  if (key === "tripeaks") {
+    assert.equal(Reflect.get(live(), "tripeaksRev"), 7);
+  }
   const stamp = key + "Rev";
   assert.equal(Reflect.get(puzzle, stamp), latest[key]);
   const previous = setDealPin(pins[key], true);

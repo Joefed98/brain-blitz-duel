@@ -9,7 +9,8 @@ import assert from "node:assert/strict";
 
 const cases = [
   ["freecell", "freecellPreTable", "freecellRev", 7],
-  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 6],
+  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 7],
+  ["tripeaks", "tripeaksPreStock", "tripeaksRev", 7],
   ["mahjong", "mahjongPreTurtle", "mahjongRev", 5],
 ] as const;
 const build = await Bun.build({
@@ -21,11 +22,11 @@ const build = await Bun.build({
 assert(build.success, String(build.logs));
 const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM, args: ["--no-sandbox"] });
 try {
-  const page = await browser.newPage();
-  await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
-  await page.goto("https://practice.invalid/");
-  const script = await build.outputs[0]!.text();
   for (const [type, pin, field, revision] of cases) {
+    const page = await browser.newPage();
+    await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+    await page.goto("https://practice.invalid/");
+    const script = await build.outputs[0]!.text();
     const deal = () => withSeededRandom(157, () => generatePuzzle(type, { bankSeed: 3 }));
     const current = deal();
     const before = setDealPin(pin, true);
@@ -36,7 +37,7 @@ try {
       setDealPin(pin, before);
     }
     assert.equal(Reflect.get(current, field), revision);
-    assert.equal(Reflect.get(old, field), revision - 1);
+    assert.equal(Reflect.get(old, field), pin === "tripeaksPreTable" ? 5 : revision - 1);
     for (const reload of [false, true]) {
       if (reload) await page.reload();
       await page.addScriptTag({ type: "module", content: script });

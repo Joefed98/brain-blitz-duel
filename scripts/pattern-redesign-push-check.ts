@@ -130,7 +130,8 @@ function walkSolution(pz: PushPuzzleData): string[] {
     check(same(pinned, puzzle), `${level} ${seed}: the pinned deal isn't the stored pushRev 3 puzzle`);
     const live = dealPushAt(level as never, seed);
     check(live.pushRev === 4, `${level} ${seed}: rooms deal pushRev ${live.pushRev}, not 4`);
-    check(same({ ...live, pushRev: 3 }, puzzle), `${level} ${seed}: the live board differs from the stored one beyond its stamp`);
+    const { patternTimingRev, ...board } = live;
+    check(patternTimingRev === 1 && same({ ...board, pushRev: 3 }, puzzle), `${level} ${seed}: the live board differs from the stored one beyond its stamp`);
   }
   check(new Set(fixture.puzzles.map((p) => p.level)).size === PUSH_REDESIGN_LEVELS.length, "the fixture doesn't cover every level");
 }
@@ -334,7 +335,8 @@ root.unmount();
     pinPrePatternDec14(before);
   }
   const intro = renderToStaticMarkup(React.createElement(pushPuzzle.IntroExample!));
-  check(intro.includes('data-push-look="room"') && intro.includes("Undo costs a move"), "the live intro isn't the room, or doesn't say Undo costs a move");
+  check(intro.includes('data-push-look="room"'), "the live intro must show the room");
+  check(PUZZLE_INSTRUCTIONS.push.how.some((h) => h.action === "Undo" && h.detail.includes("costs a move") && h.detail.includes("keeps the count")), "live help must explain the Undo cost and Reset count");
   check(/few moves/.test(INTRO_SCORE.push), `the intro score line doesn't say moves (${INTRO_SCORE.push})`);
   check(/Up to \{max\}\.$/.test(src("src/lib/duel/standard/patternText.ts").match(/PUSH_DEC14_INTRO = "([^"]+)"/)?.[1] ?? "") && (src("src/lib/duel/standard/patternText.ts").match(/PUSH_DEC14_INTRO = "([^"]+)"/)?.[1]?.length ?? 99) <= 90, "the intro score line is over 90 characters");
   // The reveal on pushRev 4: the room, and Moves from the stored grade.

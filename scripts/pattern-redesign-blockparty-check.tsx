@@ -274,7 +274,7 @@ const { blockWinPlan, blockGaps, BP_FINISH_DROPS, BP_FINISH_SWEEP_MS, BP_FINISH_
   }
   for (const slot of ["blockparty.lockIn", "blockparty.gapsLeft"]) check(docs.includes(`\`${slot}\``), `sound: ${slot} isn't in docs/sound-cues/pattern.md`);
   const src = readFileSync("src/components/puzzles/BlockPartyPuzzle.tsx", "utf8");
-  check(/useFrameFigure\(\{ value: moves, label: "Moves", of: par, unit: "par"/.test(src), "figure: not through useFrameFigure");
+  check(/usePatternCounter\(\{ value: moves, label: "Moves", of: par, unit: "par"/.test(src), "figure: not through usePatternCounter");
   check(!/navigator\.vibrate|haptic\(/.test(src), "haptics: a new haptic call site");
 }
 

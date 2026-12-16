@@ -151,8 +151,8 @@ for (const type of L.ACTION_DEMO_TYPES) {
       const c = createCanvas(W, Math.ceil(h));
       const ctx = c.getContext("2d") as unknown as CanvasRenderingContext2D;
       try {
-        // The corridor renderer caches a canvas. Supply that browser primitive only during this draw.
-        const shim = type === "flip" && typeof document === "undefined";
+        // The corridor, rope and tower renderers need a browser document. Supply that browser primitive only during this draw.
+        const shim = (type === "flip" || type === "swing" || type === "skyline") && typeof document === "undefined";
         if (shim) Object.defineProperty(globalThis, "document", { configurable: true, value: {
           documentElement: { dataset: {} },
           createElement(name: string) {

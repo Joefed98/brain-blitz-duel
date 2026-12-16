@@ -1,8 +1,8 @@
 /**
  * pattern-redesign-iceslide-check (14 Dec 2026, the Pattern redesign, Skid; Joe's signed-off gallery, PR 720). Skid's
- * redesign is presentation only (no stamp), so this proves the look and the finishes, and that no deal or grade moved:
+ * redesign adds a separate clock stamp, so this proves the look and the finishes, and that no deal or grade moved:
  *
- *  1. No stamp: the live deal is today's (slideRev 5, the redesign adds no key) and every legacy case of
+ *  1. The live deal keeps slideRev 5 and adds patternTimingRev 1 and every legacy case of
  *     pattern-overhaul-iceslide-legacy.json.gz still grades the same (also proved there).
  *  2. The pieces: every sprite on disk is what scripts/iceslide-art.ts draws (the gallery's lit rink, ported).
  *  3. The skate marks: standingSlides follows Undo and Reset; the board draws one mark path for the slides made, none
@@ -46,14 +46,19 @@ const check = (ok: boolean, message: string) => {
 };
 const src = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 
-/* 1. no stamp */
+/* 1. The clock stamp is the only difference. */
+const { PATTERN_DEC14_STAMPS, pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
 {
   for (const seed of [7, 41, 5150]) {
     const live = withSeededRandom(seed, () => generatePuzzle("iceslide", { bankSeed: seed })) as SlidePuzzleData;
+    const was = pinPrePatternDec14(true);
+    const old = withSeededRandom(seed, () => generatePuzzle("iceslide", { bankSeed: seed }));
+    pinPrePatternDec14(was);
+    check(JSON.stringify(live) === JSON.stringify({ ...old, patternTimingRev: 1 }), "Skid changed beyond its timing stamp");
     check(live.slideRev === 5, `seed ${seed}: the live deal is slideRev ${live.slideRev}`);
     check(!Object.keys(live).some((k) => /dec14|redesign/i.test(k)), `seed ${seed}: the deal carries a new key`);
   }
-  check(!/iceslide/.test(src("src/lib/duel/patternDec14.ts").replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")), "Skid has a patternDec14 stamp entry");
+  check(!("iceslide" in PATTERN_DEC14_STAMPS), "Skid changed its scoring stamp");
   const fixture = JSON.parse(gunzipSync(readFileSync(new URL("./fixtures/pattern-overhaul-iceslide-legacy.json.gz", import.meta.url))).toString()) as {
     puzzles: { era: string; seed: number; puzzle: SlidePuzzleData }[];
     cases: { era: string; seed: number; answer: string; msLeft: number; score: number; isCorrect: boolean; extra: unknown }[];
@@ -102,7 +107,7 @@ const src = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url
 /* 4. the figure and the finish */
 {
   const stage = src("src/puzzles/iceSlide.tsx");
-  check(/useFrameFigure\(/.test(stage) && /label: "Moves"/.test(stage) && /of: par, unit: "par"/.test(stage), "the stage doesn't give the frame moves against par");
+  check(/usePatternCounter\(/.test(stage) && /label: "Slides"/.test(stage) && /of: par, unit: "par"/.test(stage), "the stage doesn't show slides against par");
   check(/useBoardFinish\(\{\s*win: \(\{ reduced \}\) => playFinish\("win", reduced\),\s*loss: \(\{ reduced \}\) => playFinish\("loss", reduced\)/.test(stage), "the stage doesn't play its own win and loss");
   check(/BOARD_WIN_MS/.test(stage) && /BOARD_LOSS_MS/.test(stage) && /BOARD_FINISH_REDUCED_MS/.test(stage), "the finishes aren't the frame's lengths");
   check(/figureShown \? \[\]/.test(stage), "the Slides / Par pills aren't left out while the figure shows");

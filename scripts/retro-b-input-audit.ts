@@ -12,12 +12,13 @@ import { decodeBurstRun, encodeBurstRun, replayBurstRun } from "../src/lib/duel/
 import { retroSeeds } from "../src/lib/duel/retroDeals.server";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { LEVELS } from "../src/lib/levels/levels";
 const wins = JSON.parse(
   gunzipSync(readFileSync("scripts/fixtures/retro-b-wins.json.gz")).toString(),
 ).burst;
 for (const level of LEVELS) {
-  const puzzle = generatePuzzle("burst", { level }),
+  const puzzle = withDealOptions({ pins: ["burstPreDirectional"] }, () => generatePuzzle("burst", { level })),
     game = burstGameFor(16, level);
   assert(puzzle.type === "burst" && puzzle.burstRev === 16);
   const list = retroSeeds.burst[level];
