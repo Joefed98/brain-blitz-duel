@@ -339,3 +339,23 @@ body:has(:is([data-exact-reveal], [data-np-reveal], [data-balance-reveal], [data
 [data-kakuro-look="gallery"] > :is([data-game-arena="logic"], .kakuro-pad) {
   translate: 0 clamp(-22px, 58px - 9.5svh, 0px);
 }
+
+/* The demo player scales a recorded region. Inside it, viewport units and
+   media queries still see the viewer's phone. Keep the original 375 × 667
+   measurements for the tagged Exact, Kakuro and Ballpark logs only. */
+.intro-demo[data-number-recording="375x667"] [data-redesign] .nr-score, .intro-demo[data-number-recording="375x667"] [data-redesign] .nr-counter { font-size: 17.25px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .nr-score strong { font-size: 40.02px; }
+.intro-demo[data-number-recording="375x667"] [data-polish="numline"] .nr-score strong { font-size: 43.355px; }
+.intro-demo[data-number-recording="375x667"] [data-polish="numline"] [data-numline-item] { min-height: 54px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .bpr-count { font-size: 17.25px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-board { gap: 20.01px; }
+.intro-demo[data-number-recording="375x667"] [data-polish="target"][data-stage-column] .exr-target { height: 86.71px; top: -6.69px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-board .exr-tile { height: 68.701px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-board .exr-tiles { min-height: 149.402px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-chain .exr-pill { height: 34px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-dock { gap: 6px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-dock .exr-key { height: 48px; flex-basis: 44px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign] .exr-counter strong { font-size: 33.35px; }
+.intro-demo[data-number-recording="375x667"] [data-redesign][data-kakuro-look] > .nr-score { display: block; min-height: 0; }
+.intro-demo[data-number-recording="375x667"] [data-kakuro-look="gallery"] .kakuro-pad > button { min-height: 48px; }
+.intro-demo[data-number-recording="375x667"] [data-kakuro-look="gallery"] > :is([data-game-arena="logic"], .kakuro-pad) { translate: 0 -5.365px; }

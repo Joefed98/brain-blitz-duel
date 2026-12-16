@@ -1010,7 +1010,7 @@ function Stage({
       <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
         <PolishStyle id="checkout" css={CHECKOUT_CSS} />
         <div className="nr-score" data-outcome={finish ?? undefined} role="status">
-          <span>{finish ? (finish === "win" ? "Game shot" : "Time’s up") : <>Board {stage + 1}/{boardCount} | {current.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</>}</span>
+          <span>{finish ? (finish === "win" ? "Game shot" : "Time ran out") : <>Board {stage + 1}/{boardCount} | {current.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</>}</span>
           <strong>{finish === "win" ? `${boardCount}/${boardCount} out` : finish === "loss" ? `${left} left` : bustSeen ? "Bust" : done ? "Game shot" : left}</strong>
           {aim && !finish && <span className="nr-aim">{aim.text}</span>}
         </div>

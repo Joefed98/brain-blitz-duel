@@ -698,7 +698,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
     >
       <BalanceArt />
       {inFrame && forceNow && <div ref={counter} className="nr-score" data-outcome={finish ?? undefined} role="status">
-        <span>{finish === "loss" ? "Time’s up" : <>Scale {current + 1}/{total}{placeLimits && `　|　Hangs ${hangs[current] ?? 0}/${placeLimits[current]}`}</>}</span>
+        <span>{finish === "loss" ? "Time ran out" : <>Scale {current + 1}/{total}{placeLimits && `　|　Hangs ${hangs[current] ?? 0}/${placeLimits[current]}`}</>}</span>
         <strong>{!finish && nudgeShown && selected === null && !holding ? "Pick a weight first" : finish === "win" ? "Balanced" :
           hiddenNums || finish === "loss" ? (forceNow.left === forceNow.right ? "Level" : forceNow.left > forceNow.right ? "Left heavier" : "Right heavier") : `${forceNow.left} : ${forceNow.right}`}</strong>
       </div>}

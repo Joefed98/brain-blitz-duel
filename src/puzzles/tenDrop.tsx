@@ -466,7 +466,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         </>
       ) : lane && runOver ? (
         <span className="speed-verdict" role="status" data-miss="">
-          {hud.target > hud.total ? `${hud.target - hud.total} short` : "Time’s up"}
+          {hud.target > hud.total ? `${hud.target - hud.total} short` : "Time ran out"}
         </span>
       ) : <TenBurst cleared={hud.cleared} />}
       {overs > 0 && hud.flash === "red" ? <div key={overs} data-td-over="" className="td-over-flash" aria-hidden="true" /> : null}

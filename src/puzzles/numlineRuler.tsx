@@ -327,7 +327,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
     <div data-play-area data-polish="numline" data-redesign="" data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2" style={ROOT_STYLE}>
       <PolishStyle id="numline-ruler" css={RULER_CSS} />
       <div className="nr-score" data-numline-item data-outcome={finish ?? undefined} role="status">
-        {finish && <b>{finish === "win" ? "Line complete" : "Time’s up"} · </b>}
+        {finish && <b>{finish === "win" ? "Line complete" : "Time ran out"} · </b>}
         {dropped ? <span>{within}/{placedHere.length || NUMLINE_ITEMS} within {Math.round(bands.full * 100)}%</span> : <strong style={{ fontSize: item.length > 7 ? Math.min(44, Math.floor(W / (0.72 * item.length))) : undefined }}>{item}</strong>}
       </div>
       <div

@@ -580,7 +580,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return (
       <div ref={box} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={(e) => (drag ? end(e) : tapEmpty(e))} onPointerCancel={() => setDrag(null)}>
         <StageProgress stage={stage} total={pyramidCount} quiet={stage > 0 && !!data.pyramids[stage - 1] && !npComplete(data.pyramids[stage - 1]!.givens, data.pyramids[stage - 1]!.tray, allPlacements[stage - 1] ?? {}, data.pyramids[stage - 1]!.rows) || NUMBER_STAGE_MOMENT_SOUND} />
-        <div className="nr-counter" data-outcome={finish ?? undefined} role="status">{finish ? (finish === "win" ? "Capstone" : "Time’s up") : label}　|　{finish ? `${golds}/${triples} gold seams` : complete ? "Built" : decoyAt !== null && xCells.has(decoyAt) ? "Decoy +1" : toGo ? `${toGo} to go` : "Check cracks"}</div>
+        <div className="nr-counter" data-outcome={finish ?? undefined} role="status">{finish ? (finish === "win" ? "Capstone" : "Time ran out") : label}　|　{finish ? `${golds}/${triples} gold seams` : complete ? "Built" : decoyAt !== null && xCells.has(decoyAt) ? "Decoy +1" : toGo ? `${toGo} to go` : "Check cracks"}</div>
         <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: gy + (finish ? 0 : shelf) }}>
           <NumberStage type="numpyramid" index={stage} exit={holding ? "clear" : null} className="flex-none justify-center">
             <div className="relative" style={NO_TOUCH}>

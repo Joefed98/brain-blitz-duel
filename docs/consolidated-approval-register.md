@@ -1,5 +1,7 @@
 # Joulz consolidated approval register
 
+> **Latest checkpoint** — [Blockers, evidence and exact approval diffs](release-review/README.md). Decisions 4.08–4.16 and 4.18 are implemented. Use the new proposals for 1.01 and 4.03. Keep the live difficulty guards. Earlier findings and original proposals below are preserved for comparison. No check or fixture change has been approved at this checkpoint.
+
 **Decision draft for Joe** · All six approved puzzle implementations included at `bda825348d43f10e25dc64fffe1fba86c43efa96`. [Read the decision summary and investigation results first](consolidated-decision-summary.md). This register supersedes all category packets. No check edits are authorised by this document. Approval comments inside source diffs refer only to their original branches.
 
 No proposed edits have been installed or run as modified checks. Each numbered file is a separate decision. Within a file the minus lines are existing text and plus lines are proposed text. Context lines remain unchanged. Source comments about earlier approval are historical annotations only. Group 5 contains unresolved evidence with no safe test edit. A line from a compressed fixture means its decoded JSON field. Review raw Markdown if the GitHub viewer truncates a long fixture.

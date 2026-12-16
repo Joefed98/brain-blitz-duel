@@ -1,5 +1,7 @@
 # Consolidated integration investigations
 
+> **Latest checkpoint** — [Blockers, evidence and exact approval diffs](release-review/README.md). Decisions 4.08–4.16 and 4.18 are implemented. Use the new proposals for 1.01 and 4.03. Keep the live difficulty guards. Earlier findings and original proposals below are preserved for comparison. No check or fixture change has been approved at this checkpoint.
+
 [Decision summary](consolidated-decision-summary.md) · [Exact lines](consolidated-approval-register.md) · [Manifest and exclusions](consolidated-release-manifest.md)
 
 Targeted work on implementation `bda825348d43f10e25dc64fffe1fba86c43efa96`. The integration baseline for existing checks and fixtures was `7a8b1a6c7f9c1041f2508be2d159ca6e44fa806a`. There were no edits to existing scripts or fixtures. Source-helper results below came from isolated archives of the approved PR scripts pointed at the integrated runtime. Additional diagnostics used local fixtures and disposable databases. None of the proposed replacements was run as an edited check.

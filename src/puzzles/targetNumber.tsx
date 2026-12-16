@@ -648,7 +648,7 @@ function TargetStage({
       <PolishStyle id="target-redesign" css={EXACT_REDESIGN_CSS} />
       <div className="nr-score exr-counter" data-outcome={finish ?? undefined} role="status">
         <span>{finish ? finishText() : <>Moves {steps.length}{par !== null && <>　|　Par {par}</>}</>}</span>
-        <strong>{finish ? (finish === "win" ? "Exact" : "Time’s up") :
+        <strong>{finish ? (finish === "win" ? "Exact" : "Time ran out") :
           closest === null || away === null || !steps.length ? "\u00a0" :
           away === 0 ? "On target" : `${away} ${closest > target ? "over" : "to go"}`}</strong>
       </div>

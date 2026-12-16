@@ -382,7 +382,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       {inFrame && <div className="nr-score" data-outcome={finish ?? undefined} role="status">
         {finish ? <>
           <span>{filled}/{board.white.length} filled　|　{doneRuns}/{runs.length} runs</span>
-          <strong>{finish === "win" ? "Solved" : "Time’s up"}</strong>
+          <strong>{finish === "win" ? "Solved" : "Time ran out"}</strong>
         </> : focused ? <>
           <span>{focused.across ? "Across" : "Down"} {focused.sum}　|　{openCount} {openCount === 1 ? "square" : "squares"} left</span>
           <strong>{remaining < 0 ? `${-remaining} over` : openCount ? `${remaining} to go` : remaining || new Set(digitsInRun).size !== digitsInRun.length ? "Check run" : "Complete"}</strong>

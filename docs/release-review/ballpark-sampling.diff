@@ -1,0 +1,19 @@
+--- a/scripts/number-levels-ladder-check.ts
++++ b/scripts/number-levels-ladder-check.ts
+@@ -24,7 +24,7 @@
+
+ const LEVELS: readonly Level[] = ["easy", "normal", "hard", "expert"];
+ /** The table's boards: seeds 0–95. */
+-const SEEDS = 96;
++const TABLE_SEEDS = 96;
+ /** The smallest step the average player's mean must fall by from one level to the next. */
+ const MIN_AVERAGE_STEP = 5;
+ /** The elite's share of Expert boards at 200, at least. */
+@@ -69,6 +69,7 @@
+ const pct = (x: number) => `${Math.round(x * 100)} %`;
+
+ for (const game of games) {
++  const SEEDS = game === "numline" ? TABLE_SEEDS + 960 : TABLE_SEEDS;
+   const t0 = performance.now();
+   const rows: LevelRow[] = LEVELS.map((level) => {
+     let dealtRight = 0;

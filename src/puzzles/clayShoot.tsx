@@ -605,7 +605,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
             </div>
             {runOver && (
               <span className="speed-verdict" role="status" data-miss={!hud.hits || undefined}>
-                {hud.hits === clayTotal && !hud.birdHits ? "Clean sweep" : "Time’s up"}
+                {hud.hits === clayTotal && !hud.birdHits ? "Clean sweep" : "Time ran out"}
               </span>
             )}
             <div data-clay-shells={gun.sh} className="clay-shells">
