@@ -21,7 +21,7 @@ import {
 } from "@/lib/duel/killerSudoku";
 import { directionOf, useGameKeys } from "@/lib/desktop";
 import { gameFx } from "@/lib/fx/kit";
-import { prefersReducedMotion } from "@/lib/motion";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 
 import { soundCue, useSolveFx } from "./logicFx";
 import { RevealFacts } from "./logicReveal";
@@ -235,10 +235,13 @@ export function KillerBoard({
         </div>
       </div>
       {finish && !small ? (
-        <div className="killer-banner" data-killer-banner={finish.kind} aria-hidden="true">
-          <b>{finish.kind === "win" ? "Solved" : "Out of time"}</b>
-          <small>{finish.kind === "win" ? `all ${cages.length} cages add up` : "the answer shown faintly"}</small>
-        </div>
+        <>
+          <div data-board-finish-fx={finish.kind} data-reduced={finish.reduced ? "" : undefined} className="inset-0 rounded-[inherit]" aria-hidden="true" />
+          <div className="killer-banner" data-killer-banner={finish.kind} role="status">
+            <b>{finish.kind === "win" ? "Solved" : "Out of time"}</b>
+            <small>{finish.kind === "win" ? `all ${cages.length} cages add up` : "the answer shown faintly"}</small>
+          </div>
+        </>
       ) : null}
     </div>
   );
@@ -290,7 +293,6 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
   const [finish, setFinish] = useState<KillerFinish>(null);
   const submitted = useRef(false);
   const boardRef = useRef<HTMLDivElement>(null);
-  const arenaRef = useRef<HTMLDivElement>(null);
   const own = useMemo(() => killerCageOf(cages), [cages]);
 
   const grid = useMemo(() => givens.map((given, cell) => (given ? given : (entries[cell] ?? 0))), [givens, entries]);
@@ -329,47 +331,33 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
     onSubmit(encodeSudoku(grid));
   }, [grid, solved, locked, onSubmit]);
 
-  // The board's own finish (the Logic redesign, 14 Dec 2026), played on top of the frame's default (puzzle-frame-check
-  // holds Box Six to it): it follows the frame's mark on this board's arena (lib/frame/boardFinish.ts sets
-  // data-board-finished). A win turns the cages' sums gold one by one with sparks off each tab; a loss rings the wrong
-  // squares red and outlines every cage whose sum is broken (the one grid, worked out from the public half).
-  const finishRef = useRef({ grid, givens, cages });
-  finishRef.current = { grid, givens, cages };
-  useEffect(() => {
-    const arena = arenaRef.current;
-    if (!arena || typeof MutationObserver === "undefined") return;
-    const play = () => {
-      const kind = arena.getAttribute("data-board-finished");
+  // Keep the frame's duration and edge animation, but anchor the edge inside the moving
+  // board. Its own banner supplies the outcome, including at the buzzer.
+  useBoardFinish({
+    replacesTally: true,
+    win: ({ reduced }) => {
+      setFinish({ kind: "win", reduced });
+      soundCue("sudoku.cagesGold");
       const root = boardRef.current;
-      const { grid: mine, givens: g, cages: cs } = finishRef.current;
-      if (!root || (kind !== "win" && kind !== "loss")) return;
-      const reduced = prefersReducedMotion();
-      if (kind === "win") {
-        setFinish({ kind: "win", reduced });
-        soundCue("sudoku.cagesGold");
-        if (!reduced) {
-          const rank = cageOrder(cs);
-          cs.forEach((_, k) => gameFx("combo", root.querySelector(`[data-cage-tab="${k}"]`), { silent: true, count: 2, delayMs: goldAt(rank[k]!) }));
-        }
-        return;
+      if (root && !reduced) {
+        const rank = cageOrder(cages);
+        cages.forEach((_, k) => gameFx("combo", root.querySelector(`[data-cage-tab="${k}"]`), { silent: true, count: 2, delayMs: goldAt(rank[k]!) }));
       }
-      const answer = solveKiller(g, cs);
+    },
+    loss: ({ reduced }) => {
+      const answer = solveKiller(givens, cages);
       const wrong = new Set<number>();
-      mine.forEach((v, c) => {
-        if (!g[c] && v && answer && answer[c] !== v) wrong.add(c);
+      grid.forEach((v, c) => {
+        if (!givens[c] && v && answer && answer[c] !== v) wrong.add(c);
       });
-      // A cage is broken when its own sums say so, or when it holds a square the one grid shows wrong.
       const broken = new Set<number>();
-      killerCageStates(mine, cs).forEach((s, k) => {
-        if (s.broken || cs[k]!.cells.some((c) => wrong.has(c))) broken.add(k);
+      killerCageStates(grid, cages).forEach((s, k) => {
+        if (s.broken || cages[k]!.cells.some((c) => wrong.has(c))) broken.add(k);
       });
       setFinish({ kind: "loss", reduced, wrong, broken, answer });
       soundCue("sudoku.cageLost");
-    };
-    const watch = new MutationObserver(play);
-    watch.observe(arena, { attributes: true, attributeFilter: ["data-board-finished"] });
-    return () => watch.disconnect();
-  }, []);
+    },
+  });
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the one grid on the board, worked out
   // from the public half by the shared solver, without sending it.
@@ -475,7 +463,7 @@ export function KillerStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleS
   return (
     <div data-logic-stage="sudoku" data-killer="" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
-      <div ref={arenaRef} data-game-arena="logic">
+      <div data-game-arena="logic">
         <div className="killer-cage-count" data-hud-pill="cage" aria-live="polite" data-broken={showMistakes && cageState?.broken ? "" : undefined}>
           {cageNow >= 0 && !finish
             ? `This cage ${cageState?.total ?? 0} of ${cageSum}, ${cageLeft} ${cageLeft === 1 ? "square" : "squares"} left`
