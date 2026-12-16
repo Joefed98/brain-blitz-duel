@@ -8,13 +8,14 @@ import { replayCrossRun } from "../src/lib/duel/cross";
 import { replayWavefrontRun } from "../src/lib/duel/wavefront";
 import { replayBurstRun } from "../src/lib/duel/burst";
 import { dealAt } from "./level-tune";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { ALL_LEVELS } from "./d5-ladder-lib";
 const wins = JSON.parse(
   gunzipSync(readFileSync("scripts/fixtures/retro-b-wins.json.gz")).toString(),
 );
 for (const game of ["cross", "wavefront", "burst"] as const)
   for (const level of ALL_LEVELS) {
-    const puzzle = dealAt(game, level, 2026);
+    const puzzle = withDealOptions({ pins: ["crossPreFast", "burstPreDirectional"] }, () => dealAt(game, level, 2026));
     const list = retroSeeds[game][level];
     assert(list.length && "seed" in puzzle && list.includes(puzzle.seed as number));
     assert.deepEqual(
@@ -37,7 +38,7 @@ for (const game of ["cross", "wavefront", "burst"] as const)
 for (const level of ALL_LEVELS) {
   const w = crossingBank(level, true).find((w) => retroSeeds.cross[level].includes(w.seed));
   assert(w);
-  const score = gradeAnswer({ ...dealAt("cross", level, 2026), seed: w.seed }, w.raw, 0).score;
+  const score = gradeAnswer({ ...withDealOptions({ pins: ["crossPreFast"] }, () => dealAt("cross", level, 2026)), seed: w.seed }, w.raw, 0).score;
   assert(score >= 190 && score < 200);
   console.log("Six seconds late", level, score);
 }

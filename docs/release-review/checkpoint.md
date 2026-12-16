@@ -1,3 +1,5 @@
+> Archived first-batch snapshot. See the [second approval batch](batch2/README.md) for the current status and pending decisions.
+
 # Joulz approval checkpoint
 
 **Hold the laptop run.** This review follows `87ac571ebd9f0746e1e5db824c99a21452195c51`. Only the eight approved script files changed. No production code, fixture, lockfile, historical record, scoring rule, generation rule or threshold changed.

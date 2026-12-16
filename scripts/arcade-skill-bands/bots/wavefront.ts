@@ -210,7 +210,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
           bossErr = human.normal();
           if (fixes) bossBounce = human.chance(BOUNCE_READ[level]);
         }
-        const flight = (BOLT_Y0 - 84 - 48) / BOLT_SPEED;
+        const flight = (BOLT_Y0 - 84 - (seen.boss.flagship ? 114 : 48)) / BOLT_SPEED;
         const w = seen.x10 ? wavBossW(seen.boss) : WAV_BOSS_W;
         let offset = w / 2;
         let spread = w * 0.15;

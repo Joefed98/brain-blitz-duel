@@ -1,3 +1,5 @@
+> Archived first-batch snapshot. See the [second approval batch](batch2/README.md) for the current status and pending decisions.
+
 # Status of the original 188 decisions
 
 See the [current review](checkpoint.md) for new requests, validation and dependencies. The [original line-by-line register](../consolidated-approval-register.md) is preserved. A new proposal supersedes only the indicated earlier text. No held item has been installed.
