@@ -1,3 +1,4 @@
+import { useLogicDeadline } from "./useLogicDeadline";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solvedMovesText } from "@/lib/duel/scoring";
@@ -181,16 +182,14 @@ function LegacyStage({
     return { cells: new Set(after.filter((cell) => !before.has(cell))), key: moves.length };
   }, [data, moves]);
 
-  useEffect(() => {
-    onDraftAnswer?.(encodeFloodMoves(moves));
-  }, [moves, onDraftAnswer]);
+  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, moves, setMoves, encodeFloodMoves);
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
+    if (deadline.revised ? !deadline.expired() : now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
     submitted.current = true;
-    onSubmit(encodeFloodMoves(moves));
-  }, [now, phaseStartedAt, locked, data, moves, onSubmit]);
+    onSubmit(encodeFloodMoves(deadline.read()));
+  }, [deadline, now, phaseStartedAt, locked, data, moves, onSubmit]);
 
   // Desktop keys: 1–5 tap the colour pot in that place, left to right.
   useGameKeys((kind, key, event) => {
@@ -204,15 +203,16 @@ function LegacyStage({
   if (!data || !replay) return null;
 
   const tap = (colour: number) => {
-    if (locked || submitted.current || replay.solved || replay.outOfMoves) return;
-    if (replay.grid[0] === colour) {
+    if (locked || submitted.current || deadline.expired() || replay.solved || replay.outOfMoves) return;
+    const prior = deadline.read();
+    if ((prior === moves ? replay.grid[0] : prior.at(-1)) === colour) {
       // Batch P (display only): the pot already in use shakes, so a tap that changes nothing still answers.
       wrongMoveFlash(document.querySelector(`[data-game-stage] [aria-label="${FLOOD_NAMES[colour]}"]`));
       soundCue("flood.reject");
       return;
     }
-    const next = [...moves, colour];
-    setMoves(next);
+    const next = [...prior, colour];
+    deadline.update(next);
     const after = replayFlood(data.grid, next, cols, moveLimit, colours);
     // The whoosh grows with the squares taken (a big gulp plays longer and lower); 20+ squares is a combo sparkle.
     const taken = Math.max(0, after.region - replay.region);
@@ -304,9 +304,10 @@ let dropSeq = 0;
 /** The board's own finishes (the redesign, 14 Dec 2026): how long each runs before the shared tally and the reveal. */
 export const FLOOD_WIN_MS = 1_500;
 export const FLOOD_LOSS_MS = 1_100;
-/** Squares never drawn smaller than this (Joe's rule: the board is 10 wide and grows taller instead). */
+/** Cell size for the larger, pannable fallback. The full view may use shorter rows. */
 export const FLOOD_MIN_CELL = 34;
 const FLOOD_MAX_CELL = 44;
+const FULL_BOARD_MIN_ROW = 20;
 /** The tray's padding and the rail beside a window (px). */
 const TRAY_PAD = 4;
 const RAIL_W = 12;
@@ -341,12 +342,12 @@ function pourDistance(from: Uint8Array, to: Uint8Array, cols: number): Int16Arra
 
 /**
  * The board's geometry in the space the frame leaves it: square size, and how many rows show. A board whose rows fit at
- * 34 px or more shows whole (as large as fits, up to 44 px); otherwise it is a window onto the board with a rail.
+ * 20 px or more shows whole (as large as fits, up to 44 px); otherwise it is a window onto the board with a rail.
  */
 export function floodWideBox(cols: number, rows: number, width: number, height: number): { cell: number; vis: number; windowed: boolean } {
   const fit = Math.min(FLOOD_MAX_CELL, Math.floor((width - 2 * TRAY_PAD) / cols));
   const byHeight = Math.floor((height - 2 * TRAY_PAD) / rows);
-  if (Math.min(fit, byHeight) >= FLOOD_MIN_CELL) return { cell: Math.min(fit, byHeight), vis: rows, windowed: false };
+  if (Math.min(fit, byHeight) >= FULL_BOARD_MIN_ROW) return { cell: Math.min(fit, byHeight), vis: rows, windowed: false };
   const cell = Math.max(FLOOD_MIN_CELL, Math.min(FLOOD_MAX_CELL, Math.floor((width - 2 * TRAY_PAD - RAIL_W) / cols)));
   const vis = Math.max(4, Math.min(rows, Math.floor((height - 2 * TRAY_PAD) / cell)));
   return { cell, vis, windowed: vis < rows };
@@ -544,7 +545,7 @@ function lookaheadRoute(start: number[], cols: number, colours: number, cap: num
 
 /**
  * The live round on a 10-wide board (the Logic redesign, 14 Dec 2026): the liquid paint board, sized in the space the
- * frame leaves it (34 px squares or more; a window with a rail where the rows don't fit), the paint drops, the frame's
+ * frame leaves it (whole board down to 20 px rows, then a window with a rail), the paint drops, the frame's
  * one counter with moves, limit and par and the board's own win and loss.
  */
 function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, stateKey = "flood" }: PuzzleStageProps) {
@@ -578,7 +579,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, moves.length, pool]);
 
-  const figureShown = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` · Par ${data.par}` : ""}`);
+  const figureShown = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` | Par ${data.par}` : ""}`);
 
   useBoardFinish({
     win: ({ reduced }) => {
@@ -625,16 +626,14 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
-    onDraftAnswer?.(encodeFloodMoves(moves));
-  }, [moves, onDraftAnswer]);
+  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, moves, setMoves, encodeFloodMoves);
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
+    if (deadline.revised ? !deadline.expired() : now < phaseStartedAt + (data.timeLimitMs ?? FLOOD_TIME_MS) - 400) return;
     submitted.current = true;
-    onSubmit(encodeFloodMoves(moves));
-  }, [now, phaseStartedAt, locked, data, moves, onSubmit]);
+    onSubmit(encodeFloodMoves(deadline.read()));
+  }, [deadline, now, phaseStartedAt, locked, data, moves, onSubmit]);
 
   // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): a route found from the public half by
   // a small look-ahead (the par route stays on the server), put on the board without sending it.
@@ -666,15 +665,16 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
   const potOf = (colour: number) => document.querySelector(`[data-game-stage] [data-flood-look] [aria-label="${FLOOD_NAMES[colour]}"]`);
 
   const tap = (colour: number) => {
-    if (locked || submitted.current || replay.solved || replay.outOfMoves) return;
-    if (replay.grid[0] === colour) {
+    if (locked || submitted.current || deadline.expired() || replay.solved || replay.outOfMoves) return;
+    const prior = deadline.read();
+    if ((prior === moves ? replay.grid[0] : prior.at(-1)) === colour) {
       // The drop already in use: it shakes, so a tap that changes nothing still answers.
       gameFx("wrong", potOf(colour), { silent: true });
       soundCue("flood.reject");
       return;
     }
-    const next = [...moves, colour];
-    setMoves(next);
+    const next = [...prior, colour];
+    deadline.update(next);
     setPan(null);
     gameFx("tap", potOf(colour), { silent: true });
     soundCue("flood.potPress");
@@ -709,6 +709,9 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
 
   const box = space ? floodWideBox(cols, rows, space.w, space.h) : null;
   const c = box?.cell ?? FLOOD_MIN_CELL;
+  // Only pots are touch targets. Let paint fill the available width even when rows are short.
+  const paintW = space && box && !box.windowed ? Math.min(space.w - TRAY_PAD * 2, cols * c * 1.59) : cols * c;
+  const paintH = space && box && !box.windowed ? Math.min(space.h - TRAY_PAD * 2, rows * c * 1.50) : rows * c;
   const vis = box?.vis ?? rows;
   const windowed = Boolean(box?.windowed);
   const auto = finish === "win" ? Math.max(0, rows - vis) : floodWindowTop(pool, cols, rows, vis);
@@ -750,8 +753,8 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
             onPointerCancel={onPointerUp}
             style={{ touchAction: windowed ? "none" : undefined }}
           >
-            <div className="fw-clip" style={{ width: cols * c, height: vis * c }}>
-              <div className="fw-pan" style={{ transform: `translateY(${-top * c}px)` }}>
+            <div className="fw-clip" style={{ width: paintW, height: windowed ? vis * c : paintH }}>
+              <div className="fw-pan" style={{ width: cols * c, transformOrigin: "top left", transform: windowed ? `translateY(${-top * c}px)` : `scale(${paintW / (cols * c)}, ${paintH / (rows * c)})` }}>
                 <PaintBoard grid={replay.grid} cols={cols} cell={c} pool={pool} pour={pour} pourKey={moves.length} />
               </div>
               {windowed && top + vis < rows ? <span aria-hidden="true" className="fw-fadeout" /> : null}

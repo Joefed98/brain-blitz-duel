@@ -118,6 +118,7 @@ export function Tubes({
     <div
       data-flasks={tubes.length}
       data-capacity={capacity}
+      data-single-shelf={rows === 1 ? "" : undefined}
       data-tubes-finish={finish ?? undefined}
       className={`logic-potions grid w-full justify-center ${compact ? "gap-2 h-full place-items-end" : "gap-3 px-2 tubes-play-board shrink-0 place-items-center"}`}
       style={{ gridTemplateColumns: `repeat(${across}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`, "--tube-cap": capacity, "--tube-rows": rows, "--tube-across": across } as CSSProperties}
@@ -341,7 +342,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tubes" }: 
   const inFrame = useInFrame();
   const par = isTubes && usesDepth(puzzle) ? puzzle.par : null;
   const figureShown = useLogicCounter(
-    `Pours ${replay.moves}${pourLimit === null ? "" : `/${pourLimit}`}${par ? ` · Par ${par}` : ""}`,
+    `Pours ${replay.moves}${pourLimit === null ? "" : `/${pourLimit}`}${par ? ` | Par ${par}` : ""}`,
   );
 
   // The board's own finish (the redesign, 14 Dec 2026): a win corks and lights every flask in turn, with sparks off

@@ -77,7 +77,12 @@ export function Pegs({
   const liftedDisc =
     lifted === null || lifted === undefined ? null : (pegs[lifted]?.at(-1) ?? null);
   const ringH = discHeight ?? (compact ? "5px" : "10px");
-  const gap = compact ? 2 : 4;
+  // Keep the smallest ring visibly broader than its depth. Lifted rings and slots
+  // share the stack's taper so a landing never changes width.
+  const ringWidth = (size: number) => `${(compact ? 30 : 51) + (size / discs) * (compact ? 65 : 47)}%`;
+  const gap = compact ? "2px" : onPeg
+    ? `clamp(4px, calc((100cqh - 58px) / ${discs + 1} - var(--hanoi-ring)), 11px)`
+    : "4px";
   // The redesign's live board (not the reveal's small one): the landing slot of the lifted ring on every post that
   // takes it.
   const live = !compact && Boolean(onPeg);
@@ -86,7 +91,7 @@ export function Pegs({
     <div
       className={`logic-hanoi flex h-full w-full items-end justify-center ${compact ? "gap-1.5" : "gap-3 px-2"}`}
       data-tower-finish={finish ?? undefined}
-      style={{ "--hanoi-ring": ringH, "--hanoi-gap": `${gap}px` } as CSSProperties}
+      style={{ "--hanoi-ring": ringH, "--hanoi-gap": gap } as CSSProperties}
     >
       {/* One wooden plank under every post (the redesign; display only, behind the posts' buttons). */}
       {live ? <span aria-hidden="true" className="tower-plank" /> : null}
@@ -110,7 +115,7 @@ export function Pegs({
             {/* The lifted ring hovers above its post. */}
             <div
               className="relative flex w-full flex-col items-center justify-end"
-              style={{ height: `calc(${discs + 1} * (var(--hanoi-ring) + var(--hanoi-gap)) + ${compact ? 8 : 16}px)`, maxHeight: "100%", minHeight: 0 }}
+              style={{ height: `calc(${discs + 1} * (var(--hanoi-ring) + var(--hanoi-gap)) + ${compact ? 8 : 16}px)`, minHeight: live ? "min(78cqh, 510px)" : 0, maxHeight: "100%" }}
             >
               {/* The post spans this fixed box below the lift row, so an empty post stands as tall as the others (it
                   used to take its height from the empty stack column and showed as a short stub in the reveal). */}
@@ -128,7 +133,7 @@ export function Pegs({
                     data-shade={discShade(liftedDisc, discs)}
                     style={{
                       height: "var(--hanoi-ring)",
-                      width: `${42 + (liftedDisc / discs) * 56}%`,
+                      width: ringWidth(liftedDisc),
                       backgroundColor: discColour(liftedDisc, discs),
                     }}
                   />
@@ -141,7 +146,7 @@ export function Pegs({
                     aria-hidden="true"
                     className="tower-slot shrink-0"
                     data-tower-slot={peg}
-                    style={{ height: "var(--hanoi-ring)", width: `${42 + (liftedDisc! / discs) * 56}%` }}
+                    style={{ height: "var(--hanoi-ring)", width: ringWidth(liftedDisc!) }}
                   />
                 ) : null}
                 {target && <span aria-hidden="true" className="logic-hanoi-sparkle" style={{ bottom: `calc(${stack.length} * (var(--hanoi-ring) + var(--hanoi-gap)))` }}><i /><i /><i /></span>}
@@ -159,7 +164,7 @@ export function Pegs({
                       data-tower-home={target ? "" : undefined}
                       style={{
                         height: "var(--hanoi-ring)",
-                        width: `${(compact ? 30 : 42) + (size / discs) * (compact ? 65 : 56)}%`,
+                        width: ringWidth(size),
                         backgroundColor: discColour(size, discs),
                         opacity: hide ? 0.25 : undefined,
                         "--logic-i": stack.length - 1 - index,
@@ -239,7 +244,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
   const offGold = discs - (replay.pegs[targetPeg]?.length ?? 0);
   const par = isTower && usesDepth(puzzle) && puzzle.minMoves > 0 ? puzzle.minMoves : 0;
   const figureShown = useLogicCounter(
-    `Moves ${replay.moves}${par ? ` · Par ${par}` : ""} · On gold ${replay.pegs[targetPeg]?.length ?? 0}/${discs}`,
+    `Moves ${replay.moves}${par ? ` | Par ${par}` : ""} | On gold ${replay.pegs[targetPeg]?.length ?? 0}/${discs}`,
   );
   /** The board's own finish (the redesign): "win" turns the tower on gold gold in a ripple; "loss" dims the rest. */
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
@@ -393,7 +398,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey = "tower" }: 
             discHeight={
               // Leave one clear lift row above the tallest possible stack.
               inFrame
-                ? `clamp(12px, calc((100cqh - 58px) / ${discs + 1} - 5px), 32px)`
+                ? `clamp(12px, calc((100cqh - 58px) / ${discs + 1} - 5px), 34px)`
                 : `clamp(9px, calc(((100cqh - 92px) / ${discs + 1} - 4px) * 0.55), 16px)`
             }
           />

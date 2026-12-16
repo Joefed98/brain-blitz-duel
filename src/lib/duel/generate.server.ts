@@ -250,6 +250,16 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, co
   // The Logic redesign (14 Dec 2026, killerSudoku.server.ts): Box Six sudokuRev 2, Killer Sudoku (cages with sums), its
   // level's board from the proved bank by the room seed (a layer that reads the deal's level and seed).
   { name: "killerSudoku", deal: dealKillerSudoku },
+  // Apply after the wide Flood replacement. Historical deals keep their original cutoff.
+  {
+    name: "logicDeadline",
+    deal: (p) => {
+      if (p.type !== "flood" && p.type !== "nonogram") return p;
+      if (dealPinned("preLogicDeadline") || dealPinned("preLogicOverhaul1") || dealPinned("depth4Off")) return p;
+      if (p.type === "flood") return dealPinned("floodPreWide") ? p : { ...p, floodDeadlineRev: 1 };
+      return { ...p, nonogramDeadlineRev: 1 };
+    },
+  },
 ];
 
 /**

@@ -166,13 +166,13 @@
   position: absolute;
   left: 50%;
   top: 0;
-  /* Above the board, in the space between the big figure and the post tips (clear of the gold star). */
-  transform: translate(-50%, calc(-100% - 6px));
+  /* Stay inside the stage. The unused lift row at the finish clears the gold star. */
+  transform: translateX(-50%);
   z-index: 6;
   white-space: nowrap;
-  padding: 6px 18px;
+  padding: 2px 16px;
   border-radius: 14px;
-  font: 800 22px / 28px var(--jz-font);
+  font: 800 19px / 23px var(--jz-font);
   pointer-events: none;
   animation: tower-fade-in 300ms var(--jz-ease-out) 1 both;
 }
@@ -188,9 +188,8 @@
   box-shadow: 0 0 0 2px var(--jz-loss), 0 8px 24px var(--tower-shade);
   animation-delay: 300ms;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 8px;
 }
 :is(#tower-look, [data-tower-look]) .tower-banner-loss b {
   font-weight: 900;

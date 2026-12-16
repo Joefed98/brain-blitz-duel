@@ -1,6 +1,6 @@
 /**
- * Colour Flood's 10-wide boards (the Logic redesign, Joe 14 Dec 2026; docs/mockups/logic-galleries round 2): every
- * square is at least 34 px on a phone, so the board is 10 columns wide at every level and grows taller instead:
+ * Colour Flood's 10-wide boards (the Logic redesign, Joe 14 Dec 2026; docs/mockups/logic-galleries round 2).
+ * The board is 10 columns wide at every level and grows taller instead:
  * Easy 10 × 10 (today's Easy, unchanged), Normal 10 × 14, Hard 10 × 17, Expert 10 × 24 with stones. A new deal on
  * a new stamp, `floodWideRev 1` (FLOOD_WIDE_REV): Normal, Hard and Expert deal from the proved bank
  * floodWideBank.server.json (scripts/flood-wide-bank.ts), each board's par the exact minimum (the levels' A* proof,

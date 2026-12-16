@@ -349,3 +349,9 @@
   background: #ffe496; /* design-lint-ignore: game art */
   box-shadow: inset 0 0 0 3px #e8a034; /* design-lint-ignore: game art */
 }
+
+[data-game-stage] .lu-fit [data-lu] {
+  height: min(calc(100cqh - 14px), calc(100cqw * var(--board-aspect) * 1.64));
+  grid-auto-rows: minmax(0, 1fr);
+}
+[data-game-stage] .lu-fit [data-lu] > .aspect-square { aspect-ratio: auto; }

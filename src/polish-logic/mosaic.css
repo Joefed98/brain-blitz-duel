@@ -22,7 +22,7 @@
   --mz-glaze: #2fbf98; /* design-lint-ignore: game art (today's green glaze) */
   --mz-glaze-edge: #0f6b55; /* design-lint-ignore: game art (the tile's hard side) */
   --mz-cross: #b23a2e; /* design-lint-ignore: game art (the brick-red ×) */
-  --mz-guide: #c0503a; /* design-lint-ignore: game art (the guide every five squares) */
+  --mz-guide: #948874; /* design-lint-ignore: game art (the guide every five squares) */
   --mz-dark-well: #20283c; /* design-lint-ignore: game art (an empty well once the picture shows) */
   --mz-shadow: rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the tile's cast shadow) */
   /* The picture's palettes (mosaicPicture.ts): a light top and a deep foot each. */

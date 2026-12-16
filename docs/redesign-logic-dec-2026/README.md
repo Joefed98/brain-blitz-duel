@@ -1,5 +1,7 @@
 # Logic redesign build (Dec 2026)
 
+**[Final visual review](round-3.md)** · [Verification and pending approvals](round-3-checks.md) · [Shared observations](shared-observations.md)
+
 The build of Joe's agreed Logic picks (14 Dec 2026). The reference is the Logic gallery, draft PR 721
 (`docs/mockups/logic-galleries/` on `claude/logic-gallery-dec-2026`): round 3 for Lamplighter, Loopline, Minefield,
 Shikaku and Mosaic, round 2 for the other nine.

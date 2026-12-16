@@ -390,7 +390,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   // only where the slot has no room for it.
   const framed = useInFrame();
   // The squares to fill (26 on Normal's ten numbers; a level's own count otherwise, logicLevels.ts).
-  useLogicCounter(complete ? "Trail complete" : `Path ${dragLength}/${total}`);
+  useLogicCounter(complete ? "Trail complete" : lost ? "Time · Trail broken" : `Path ${dragLength}/${total}`);
   // The goal line names the level's own last number (1 to 25 on Easy, 49 on Hard and Expert; Normal's 36 as before).
   useStageGoal("trail", data ? `Join 1 to ${total} through every square` : null);
 
@@ -460,14 +460,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const busy = locked || complete;
   // The board's own size (a level's 5 × 5 or 7 × 7; Normal's 6 × 6).
   const side = trSide(data.givens.length);
-  // Count, two gaps, top inset and 44px controls; no tray. Keep 36px squares.
+  // Reserve the action row and gaps before sizing the grid.
   const fit = Math.min(space.w - 4, space.h - 72);
-  // The Logic overhaul (15 Nov 2026): up to 90 px a square where there is room, and on a narrow phone the squares
-  // grow up to a third taller into the space above the controls (the board is otherwise width-bound).
   const cell = Math.max(44, Math.min(90, Math.floor((fit - (side - 1) * GAP) / side)));
-  // Square stones, as the signed-off mockup draws them (the mockup pass, 14 Dec 2026; display only: taps map from the
-  // same cell sizes). The Logic overhaul's squares a third taller on a narrow phone are gone.
-  const cellH = cell;
+  // Stones, route centres and pointer pitch all use the same measured row height.
+  const cellH = Math.max(cell, Math.min(Math.round(cell * 1.58), Math.floor((space.h - 84 - (side - 1) * GAP) / side)));
 
   const refuse = (c: number) => {
     if (lastRefused.current === c) return;
@@ -569,6 +566,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   return (
     <div
       data-polish="trail"
+      data-logic-result={complete ? "win" : lost ? "loss" : undefined}
       ref={box}
       data-play-area
       data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 pt-1 select-none"

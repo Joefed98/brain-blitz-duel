@@ -217,7 +217,7 @@
 }
 @keyframes camp-dusk {
   0% { opacity: 0; }
-  100% { opacity: 0.49; }
+  100% { opacity: 0.57; }
 }
 /* Loss: the wrong tents' rings and the missing tents' outlines fade in. */
 [data-camp][data-camp-finish="loss"] > .logic2-cell[data-wrong]::after,
@@ -348,4 +348,15 @@
   font-weight: 700;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+[data-game-stage] [data-camp-room] [data-camp] {
+  height: min(calc(100cqh - 22px), calc(100cqw * var(--board-aspect) * 1.52));
+  grid-template-rows: 30px;
+  grid-auto-rows: minmax(0, 1fr);
+}
+[data-game-stage] [data-camp-room] .camp-cell { aspect-ratio: auto; min-height: 0; }
+[data-game-stage] .logic-tents-fit[data-camp-room] {
+  /* A tall field can take slightly wider squares on the short phone. */
+  width: min(100cqw, calc((100cqh - 32px) * 1.18 / var(--board-aspect)));
 }

@@ -1,3 +1,4 @@
+import { useLogicDeadline } from "./useLogicDeadline";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
@@ -208,7 +209,7 @@ const MZ_LIP = 5;
 
 /**
  * Fits the board to the space (`w` × `h`, px): the biggest clue size from 22 px down to 11 px whose gutter still leaves
- * tiles at least about twice its height, then the tiles as big as the width and height allow (square, never over 72 px).
+ * tiles at least about twice its height, then the tiles as big as the width and height allow (up to 72 px wide with extra row depth on tall screens).
  */
 export function mosaicLayout(rows: readonly number[][], cols: readonly number[][], w: number, h: number): MosaicLayout {
   const W = cols.length || 1;
@@ -223,7 +224,7 @@ export function mosaicLayout(rows: readonly number[][], cols: readonly number[][
     const leftW = Math.ceil(rowUnits * fs + 12 + MZ_LIP);
     const topH = Math.ceil(colRuns * fs * 1.08 + 8 + MZ_LIP);
     const c = Math.max(12, Math.min(72, Math.floor(4 * Math.min((w - leftW - MZ_LIP - 2) / W, (h - topH - MZ_LIP - 2) / H)) / 4));
-    best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: topH + H * c + MZ_LIP };
+    best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: Math.max(topH + H * c + MZ_LIP, Math.min(h - 2, Math.floor(topH + H * c * 1.42 + MZ_LIP))) };
     if (fs <= c * 0.55 && colDigits * fs * 0.62 <= c - 2) break;
   }
   return best!;
@@ -269,6 +270,7 @@ function LiveBoard({
   const W = cols.length;
   const H = rows.length;
   const { c, fs, leftW, topH } = layout;
+  const pitch = (layout.height - topH - MZ_LIP) / H;
   const cellsOf = (line: "row" | "col", index: number) =>
     line === "row"
       ? Array.from({ length: W }, (_, other) => marks[index * W + other] === 1)
@@ -298,7 +300,7 @@ function LiveBoard({
       className="mz-grid"
       style={{
         gridTemplateColumns: `${leftW}px repeat(${W}, ${c}px)`,
-        gridTemplateRows: `${topH}px repeat(${H}, ${c}px)`,
+        gridTemplateRows: `${topH}px repeat(${H}, ${pitch}px)`,
         width: layout.width,
         height: layout.height,
         "--mz-fs": `${fs}px`,
@@ -374,10 +376,10 @@ function LiveBoard({
         </Fragment>
       ))}
       {guidesX.map((x) => (
-        <span key={`gx${x}`} aria-hidden="true" className="mz-guide" style={{ left: leftW + x * c - 1, top: topH, width: 2, height: H * c }} />
+        <span key={`gx${x}`} aria-hidden="true" className="mz-guide" style={{ left: leftW + x * c - 1, top: topH, width: 2, height: H * pitch }} />
       ))}
       {guidesY.map((y) => (
-        <span key={`gy${y}`} aria-hidden="true" className="mz-guide" style={{ left: leftW, top: topH + y * c - 1, width: W * c, height: 2 }} />
+        <span key={`gy${y}`} aria-hidden="true" className="mz-guide" style={{ left: leftW, top: topH + y * pitch - 1, width: W * c, height: 2 }} />
       ))}
     </div>
   );
@@ -447,9 +449,7 @@ function Stage({
   const [mode, setMode] = useState<"fill" | "cross">("fill");
   const [history, setHistory] = useState<NonoMarks[]>([]);
 
-  useEffect(() => {
-    onDraftAnswer?.(encodeNonoCells(marks));
-  }, [marks, onDraftAnswer]);
+  const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, marks, setMarks, encodeNonoCells);
 
   const lineCells = useMemo(() => {
     const across = Array.from({ length: W }, (_, i) => i);
@@ -535,8 +535,8 @@ function Stage({
         const cells = key[0] === "r" ? lineCells.row(n) : lineCells.col(n);
         for (const c of cells) if ((marks[c] ?? 0) === 0) cross.add(c);
       }
-      if (cross.size) {
-        setMarks((current) => current.map((m, at) => (cross.has(at) ? 2 : m)) as NonoMarks);
+      if (cross.size && !deadline.expired()) {
+        deadline.update((current) => current.map((m, at) => (cross.has(at) ? 2 : m)) as NonoMarks);
         soundCue("nonogram.autoCross");
       }
     }
@@ -545,7 +545,7 @@ function Stage({
     if (fresh.length > 1) soundCue("nonogram.combo");
     else soundCue("nonogram.line");
     if (fresh.length > 1) gameFx("combo", clueEl(fresh[0]!), { count: fresh.length, silent: true });
-  }, [data, lines, lineCells, marks, complete, setMarks]);
+  }, [data, lines, lineCells, marks, complete, deadline]);
 
   // Each tap's own small effect, once the board shows it: a tile drops in, a × drops in, a cleared well presses.
   useEffect(() => {
@@ -568,10 +568,10 @@ function Stage({
 
   useEffect(() => {
     if (!data || locked || submitted.current) return;
-    if (now < phaseStartedAt + (data.timeLimitMs ?? NONO_TIME_MS) - 400) return;
+    if (deadline.revised ? !deadline.expired() : now < phaseStartedAt + (data.timeLimitMs ?? NONO_TIME_MS) - 400) return;
     submitted.current = true;
-    onSubmit(encodeNonoCells(marks));
-  }, [now, phaseStartedAt, locked, data, marks, onSubmit]);
+    onSubmit(encodeNonoCells(deadline.read()));
+  }, [deadline, now, phaseStartedAt, locked, data, marks, onSubmit]);
 
   // The board's own finish (the redesign, 14 Dec 2026), played on top of the frame's (the board lighting with a glow round
   // it for a win, dimming under a red edge for a loss; puzzle-frame-check holds this game to it). It follows the frame's
@@ -651,52 +651,54 @@ function Stage({
   if (!data) return null;
 
   const tap = (index: number) => {
-    if (locked || submitted.current) return;
-    const current = marks[index] ?? 0;
+    if (locked || submitted.current || deadline.expired()) return;
+    const before = deadline.read();
+    const current = before[index] ?? 0;
     const next = (mode === "cross" ? (current === 2 ? 0 : 2) : (current + 1) % 3) as NonoMarks[number];
-    setHistory((h) => [...h, marks].slice(-200));
+    setHistory((h) => [...h, before].slice(-200));
     // The first square decides what a drag paints: fill, × or clear.
     paintValue.current = next;
     paintRun.current = 0;
     painted.current = new Set([index]);
     soundCue(next === 1 ? "nonogram.fill" : next === 2 ? "nonogram.mark" : "nonogram.clear");
     setTapped((current) => ({ index, key: (current?.key ?? 0) + 1 }));
-    setMarks(marks.map((mark, at) => (at === index ? next : mark)) as NonoMarks);
+    deadline.update(before.map((mark, at) => (at === index ? next : mark)) as NonoMarks);
   };
 
   const paint = (index: number) => {
-    if (locked || submitted.current) return;
+    if (locked || submitted.current || deadline.expired()) return;
     const value = paintValue.current;
-    if ((marks[index] ?? 0) === value || painted.current.has(index)) return;
+    if ((deadline.read()[index] ?? 0) === value || painted.current.has(index)) return;
     painted.current.add(index);
     paintRun.current += 1;
     // A rising tick per square painted (the run's length raises the pitch).
     soundCue(value === 1 ? "nonogram.paint" : value === 2 ? "nonogram.mark" : "nonogram.clear", Math.min(1.6, 1 + paintRun.current * 0.05));
     setTapped((current) => ({ index, key: (current?.key ?? 0) + 1 }));
-    setMarks((current) => current.map((mark, at) => (at === index ? value : mark)) as NonoMarks);
+    deadline.update((current) => current.map((mark, at) => (at === index ? value : mark)) as NonoMarks);
   };
 
   const undo = () => {
-    if (locked || submitted.current || !history.length) return;
+    if (locked || submitted.current || deadline.expired() || !history.length) return;
     const previous = history[history.length - 1]!;
     setHistory(history.slice(0, -1));
     soundCue("nonogram.undoStroke");
     gameFx("tap", boardRef.current, { silent: true });
-    setMarks(previous);
+    deadline.update(previous);
   };
   const reset = () => {
-    if (locked || submitted.current || !marks.some((m) => m !== 0)) return;
-    setHistory((h) => [...h, marks].slice(-200));
+    if (locked || submitted.current || deadline.expired() || !deadline.read().some((m) => m !== 0)) return;
+    const before = deadline.read();
+    setHistory((h) => [...h, before].slice(-200));
     soundCue("nonogram.resetBoard");
     gameFx("tap", boardRef.current, { silent: true });
-    setMarks(marks.map(() => 0) as NonoMarks);
+    deadline.update(before.map(() => 0) as NonoMarks);
   };
   const pickMode = (next: "fill" | "cross") => {
-    if (next === mode) return;
+    if (deadline.expired() || next === mode) return;
     setMode(next);
     soundCue("nonogram.modeSwitch");
   };
-  const busy = locked || submitted.current;
+  const busy = locked || submitted.current || deadline.expired();
 
   if (live) {
     return (

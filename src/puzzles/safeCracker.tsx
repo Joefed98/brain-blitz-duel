@@ -95,7 +95,7 @@ export function Dial({
           wrong ? "border-warn text-warn logic-drum-wrong" : gold ? "border-primary text-primary logic-drum-gold" : "border-border text-foreground"
         }`}
         style={{
-          ...(compact ? { width: 34, height: 44, fontSize: 22 } : {}),
+          ...(compact ? { width: 62, height: 76, fontSize: 34 } : {}),
           touchAction: "none",
           "--logic-i": order,
         } as CSSProperties}
@@ -185,6 +185,11 @@ export function safeVaultPlan(w: number, h: number, dials: number, clues: number
   let dh = Math.round(Math.min(104, Math.max(56, drumW * 1.5)));
   const room = h;
   let s = sizeFor(dh, room);
+  // Give spare line spacing to the vault without shrinking the printed clues.
+  const reserve = Math.min(CLUE_MAX, Math.floor(s.size));
+  const spare = s.cardH - CARD_PAD - clues * reserve * CLUE_LINE;
+  dh += Math.max(0, Math.min(84, Math.floor(spare * 0.68)));
+  s = sizeFor(dh, room);
   if (s.size < CLUE_MIN) {
     dh = Math.max(56, Math.floor(dh - (CLUE_MIN - s.size) * clues * CLUE_LINE));
     s = sizeFor(dh, room);

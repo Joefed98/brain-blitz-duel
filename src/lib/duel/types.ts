@@ -1959,6 +1959,8 @@ export interface NonoPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "nonogram";
+  /** Accept input until the displayed deadline. Absent on historical rounds. */
+  nonogramDeadlineRev?: 1;
   /** Run lengths, in order, for each row then each column. */
   rows: number[][];
   cols: number[][];
@@ -2024,6 +2026,8 @@ export interface FloodPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "flood";
+  /** Accept input until the displayed deadline. Absent on historical rounds. */
+  floodDeadlineRev?: 1;
   /** Row-major colour indices, 0 … FLOOD_COLOURS - 1. */
   grid: number[];
   /** The exact minimum number of taps — shown to the player. */

@@ -485,3 +485,5 @@
 .killer-action:disabled {
   opacity: 0.45;
 }
+
+[data-game-stage] [data-killer] .killer-frame { height: min(calc(100cqh - 32px), 121cqw); }

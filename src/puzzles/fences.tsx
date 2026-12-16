@@ -45,7 +45,7 @@ const PAD = 22;
 /** The live round's board (the redesign, 14 Dec 2026): a slimmer margin, so the wire reaches nearer the edge. */
 const LIVE_PAD = 16;
 /** Squares may stand up to this much taller than wide (Joe's round 3: the board grows into the free space). */
-export const FENCES_MAX_CELL_RATIO = 1.3;
+export const FENCES_MAX_CELL_RATIO = 1.59;
 
 /** The board's geometry in SVG units: a cell `U` wide and `uh` tall, `pad` round the dots. */
 export interface FencesGeo {
@@ -840,7 +840,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const button = "gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40";
 
   return (
-    <div data-logic-stage="fences" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div data-logic-stage="fences" data-logic-result={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       {live ? (
         <div ref={arenaRef} data-game-arena="logic" data-ll-arena="" className="-mx-2" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>

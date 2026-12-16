@@ -141,6 +141,7 @@
   box-shadow: inset 0 0 0 1px var(--shk-face-edge), 1.5px 3px 0 rgb(0 0 0 / 0.32); /* design-lint-ignore */
   --shk-trim: var(--shk-trim-0);
 }
+.shk-board > [data-trim="0"] { --shk-trim: var(--shk-trim-0); }
 .shk-board > [data-trim="1"] { --shk-trim: var(--shk-trim-1); }
 .shk-board > [data-trim="2"] { --shk-trim: var(--shk-trim-2); }
 .shk-board > [data-trim="3"] { --shk-trim: var(--shk-trim-3); }
@@ -316,4 +317,11 @@
   .shk-board[data-shk-finish="win"] > .shk-card > .shk-pip { transition-delay: 0ms; }
   .shk-board > .shikaku-sq[data-gap]::after { animation: shk-gap-in 120ms ease-out both; }
   .shk-banner { animation: shk-banner-in 120ms ease-out both; }
+}
+
+[data-game-stage] .shk-fit .shk-board {
+  height: min(calc(100cqh - 12px), calc((100cqw + 4px) * var(--board-aspect) * 1.35));
+}
+[data-game-stage] .shk-fit:not([data-shk-summary]) {
+  width: min(calc(100cqw + 16px), calc((100cqh - 12px) * 1.12 / var(--board-aspect) + 12px));
 }

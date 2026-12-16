@@ -49,10 +49,11 @@
  * flasks and 26 px between shelves. Six flasks or fewer stand on one shelf. The board takes its own height, so the frame
  * centres it and the big figure has room over it. */
 :is(#tubes-look, [data-tubes-look]) .logic-potions.logic-potions.tubes-play-board {
+  &[data-single-shelf] { --flask-depth: 1.56; }
   --tubes-slot: calc((100cqw - 16px) / var(--tube-across));
   --tubes-per: calc((min(calc(100cqh - 28px), 620px) - 16px - var(--tube-rows) * 32px - (var(--tube-rows) - 1) * 26px) / var(--tube-rows));
   --tubes-fw: min(calc(var(--tubes-slot) * 0.79), 68px, calc(var(--tubes-per) / (0.6 * (var(--tube-cap) + 1))));
-  --tubes-lh: min(calc(var(--tubes-fw) * 1.04), calc((var(--tubes-per) - var(--tubes-fw) * 0.6) / var(--tube-cap)));
+  --tubes-lh: min(calc(var(--tubes-fw) * var(--flask-depth, 1.04)), calc((var(--tubes-per) - var(--tubes-fw) * 0.6) / var(--tube-cap)));
   height: auto;
   grid-template-rows: none !important;
   grid-auto-rows: auto;

@@ -63,7 +63,7 @@ function seaRng(seed: number): () => number {
  * of lighter water, pale shallows round each island with a dashed foam line, two-tone wave crests that sway slowly
  * (still under reduced motion and Battery saver) and a few glints.
  */
-function Sea({ size, islands, uid }: { size: number; islands: readonly BridgesIsland[]; uid: string }) {
+function Sea({ size, islands, uid, scale }: { scale: number; size: number; islands: readonly BridgesIsland[]; uid: string }) {
   const span = size * CELL;
   const { crest, under, glints } = useMemo(() => {
     const r = seaRng(77 + size);
@@ -98,11 +98,11 @@ function Sea({ size, islands, uid }: { size: number; islands: readonly BridgesIs
       })}
       {islands.map((isl) => {
         const [x, y] = centre(size, isl.cell);
-        return <circle key={`s${isl.cell}`} cx={x} cy={y} r={CELL * 0.72} fill={`url(#${uid}-shallow)`} />;
+        return <circle key={`s${isl.cell}`} transform={`translate(0 ${y}) scale(1 ${scale}) translate(0 ${-y})`} cx={x} cy={y} r={CELL * 0.72} fill={`url(#${uid}-shallow)`} />;
       })}
       {islands.map((isl) => {
         const [x, y] = centre(size, isl.cell);
-        return <circle key={`f${isl.cell}`} className="bri-foam" cx={x} cy={y} r={CELL * 0.5} strokeDasharray={`${CELL * 0.16} ${CELL * 0.07}`} />;
+        return <circle key={`f${isl.cell}`} className="bri-foam" transform={`translate(0 ${y}) scale(1 ${scale}) translate(0 ${-y})`} cx={x} cy={y} r={CELL * 0.5} strokeDasharray={`${CELL * 0.16} ${CELL * 0.07}`} />;
       })}
       <g className="bri-waves">
         <path className="bri-crest-under" d={under} />
@@ -310,7 +310,7 @@ export function BridgesBoard({
     const [x1, y1] = centre(size, islands[p.a]!.cell);
     const [x2, y2] = centre(size, islands[p.b]!.cell);
     const dx = p.horizontal ? RADIUS : 0;
-    const dy = p.horizontal ? 0 : RADIUS;
+    const dy = p.horizontal ? 0 : RADIUS * islandScale;
     return { x1: x1 + dx, y1: y1 + dy, x2: x2 - dx, y2: y2 - dy };
   };
   const shift = (p: BridgePair, o: number) => {
@@ -325,10 +325,24 @@ export function BridgesBoard({
     const e = shift(p, o);
     return <line key={key} className={cls} {...e} />;
   };
+  // Pointer mapping already normalises each axis independently. Undo only the
+  // ocean's vertical stretch around each island centre so the beaches stay round.
+  const [islandScale, setIslandScale] = useState(1);
+  useEffect(() => {
+    const svg = boardRef?.current;
+    if (!svg || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      const rect = entry?.contentRect;
+      if (rect?.height) setIslandScale(rect.width / rect.height);
+    });
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [boardRef]);
   const routes = useMemo(() => (finish === "win" ? carRoutes(size, islands, pairs, counts) : []), [finish, size, islands, pairs, counts]);
   return (
     <svg
       ref={boardRef}
+      preserveAspectRatio={boardRef ? "none" : undefined}
       viewBox={`0 0 ${span} ${span}`}
       className={`bridges-board bri-board block h-full w-full select-none ${small ? "bridges-board-small" : ""}`}
       data-logic2="bridges"
@@ -359,7 +373,7 @@ export function BridgesBoard({
           <stop offset="1" className="bri-stop-car-3" />
         </linearGradient>
       </defs>
-      <Sea size={size} islands={islands} uid={uid} />
+      <Sea scale={islandScale} size={size} islands={islands} uid={uid} />
       {preview !== null && preview !== undefined && pairs[preview] ? plain(pairs[preview]!, 0, "preview", "bridges-preview") : null}
       {refused && pairs[refused.pair] ? plain(pairs[refused.pair]!, 0, `refused${refused.key}`, "bri-refused") : null}
       <g className="bridges-lines">
@@ -405,40 +419,41 @@ export function BridgesBoard({
         const built = Math.min(deg[i]!, isl.n);
         const short = finish === "loss" && left > 0;
         return (
-          <g
-            key={isl.cell}
-            data-island={i}
-            data-short={short ? "" : undefined}
-            className={`bridges-island bri-isle bri-isle-${t}`}
-            style={{ "--logic-i": i } as CSSProperties}
-          >
-            <ellipse className="bri-isle-shadow" cx={x} cy={y + 4} rx={ISLE_R * 1.06} ry={ISLE_R} />
-            <circle className="bri-isle-wet" cx={x} cy={y} r={ISLE_R * 1.05} />
-            <circle className={`bri-sand${t === "done" ? " bridges-coin-met" : ""}`} cx={x} cy={y} r={ISLE_R} fill={`url(#${uid}-${t === "done" ? "gold" : "sand"})`} />
-            {small
-              ? null
-              : Array.from({ length: isl.n }, (_, k) => {
-                  const a = -Math.PI / 2 + (k / isl.n) * Math.PI * 2;
-                  return (
-                    <circle
-                      key={k}
-                      className="bri-pip"
-                      data-on={k < built ? "" : undefined}
-                      cx={x + Math.cos(a) * ISLE_R * 0.8}
-                      cy={y + Math.sin(a) * ISLE_R * 0.8}
-                      r={4.2}
-                    />
-                  );
-                })}
-            {t === "done" ? (
-              <path className="bri-tick" d={`M${x - 15} ${y + 1}l10 10l19 -21`} />
-            ) : (
-              <text className="bri-num" x={x} y={y} dy="0.35em" textAnchor="middle">
-                {/* The island counts down the bridges it still needs; over its number it shows how many too many. */}
-                {left < 0 ? `−${-left}` : left}
-              </text>
-            )}
-            {t === "over" || short ? <circle className="bri-ring" cx={x} cy={y} r={ISLE_R * 1.18} /> : null}
+          <g key={isl.cell} transform={`translate(0 ${y}) scale(1 ${islandScale}) translate(0 ${-y})`}>
+            <g
+              data-island={i}
+              data-short={short ? "" : undefined}
+              className={`bridges-island bri-isle bri-isle-${t}`}
+              style={{ "--logic-i": i } as CSSProperties}
+            >
+              <ellipse className="bri-isle-shadow" cx={x} cy={y + 4} rx={ISLE_R * 1.06} ry={ISLE_R} />
+              <circle className="bri-isle-wet" cx={x} cy={y} r={ISLE_R * 1.05} />
+              <circle className={`bri-sand${t === "done" ? " bridges-coin-met" : ""}`} cx={x} cy={y} r={ISLE_R} fill={`url(#${uid}-${t === "done" ? "gold" : "sand"})`} />
+              {small
+                ? null
+                : Array.from({ length: isl.n }, (_, k) => {
+                    const a = -Math.PI / 2 + (k / isl.n) * Math.PI * 2;
+                    return (
+                      <circle
+                        key={k}
+                        className="bri-pip"
+                        data-on={k < built ? "" : undefined}
+                        cx={x + Math.cos(a) * ISLE_R * 0.8}
+                        cy={y + Math.sin(a) * ISLE_R * 0.8}
+                        r={4.2}
+                      />
+                    );
+                  })}
+              {t === "done" ? (
+                <path className="bri-tick" d={`M${x - 15} ${y + 1}l10 10l19 -21`} />
+              ) : (
+                <text className="bri-num" x={x} y={y} dy="0.35em" textAnchor="middle">
+                  {/* The island counts down the bridges it still needs; over its number it shows how many too many. */}
+                  {left < 0 ? `−${-left}` : left}
+                </text>
+              )}
+              {t === "over" || short ? <circle className="bri-ring" cx={x} cy={y} r={ISLE_R * 1.18} /> : null}
+            </g>
           </g>
         );
       })}
@@ -844,7 +859,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   if (!data) return null;
 
   return (
-    <div data-logic-stage="bridges" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div data-logic-stage="bridges" data-logic-result={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic" className="px-3">
         {inFrame ? null : (
