@@ -1,6 +1,6 @@
 # Joulz consolidated approval register
 
-**Decision draft for Joe** · Working implementation `11730eae719df1f31ce63c7e4a32862470076085`. The existing check baseline remains unchanged after the legacy room and Speed gutter corrections. This register supersedes the individual check packets for the assembled tree. Logic #730 is still pending. Its handover will require a fresh comparison before any approval is carried forward.
+**Decision draft for Joe** · All six approved puzzle implementations included at `bda825348d43f10e25dc64fffe1fba86c43efa96`. [Read the decision summary and investigation results first](consolidated-decision-summary.md). This register supersedes all category packets. No check edits are authorised by this document. Approval comments inside source diffs refer only to their original branches.
 
 No proposed edits have been installed or run as modified checks. Each numbered file is a separate decision. Within a file the minus lines are existing text and plus lines are proposed text. Context lines remain unchanged. Source comments about earlier approval are historical annotations only. Group 5 contains unresolved evidence with no safe test edit. A line from a compressed fixture means its decoded JSON field. Review raw Markdown if the GitHub viewer truncates a long fixture.
 
@@ -14,7 +14,8 @@ Start with these file decisions. The two Summit approvals remain independent. Nu
 | How should old and current scoring coexist? | 2.18 Summit, 2.19 Free Cell demos, 2.20 Summit offline, 2.67 Classic goals |
 | What changes in the Word fixtures? | 2.34 and 2.103 |
 | Which expectations concern board and control placement? | 3.02 shared arcade rule and 3.04–09 Pattern |
-| What needs a separate decision? | 4.01–07 including Ballpark at 4.04. The nine status captions are 4.08–16. |
+| What needs a separate decision? | 4.01–07 including Ballpark at 4.04. The nine status captions are 4.08–16. The optional historical difficulty scope is 4.17. Review the new Kakuro eligibility hold in 4.18 separately. |
+| Which Logic changes need scrutiny? | 1.20, 2.109–119, 3.28–31 and 4.17. Joined changes affect 2.28–29, 2.55, 2.104, 3.02, 3.10 and 3.11. |
 | What remains unresolved? | Group 5 |
 
 The proposed TypeScript snippets were parsed in memory. The review removes duplicate imported names from the self-replay and help checks. No proposal was run to establish a passing result.
@@ -32,7 +33,7 @@ The proposed TypeScript snippets were parsed in memory. The review removes dupli
 ### How overlaps were resolved
 
 - One combined retirement and room policy replaces every single-category count. The database seed remains 21 retired and 249 stars. The upgraded catalogue has 30 retired, 74 active, 222 stars, 174 live Classic challenges and 65 eligible offline games. Attention, Cards and Strategy use four distinct games with an 800 maximum. All other Score Attack picks retain five.
-- One combined pin set, one ordered suffix and one three-dimensional view list replace branch-local counts. The existing 106 era names gain 24. The joined deal sequence ends in Attention, Pattern, Number and Word. Speed’s own generation path remains separate. Historical room digests were generated twice with the new eras pinned. The expected historical individual deals are unchanged.
+- One combined pin set, one ordered suffix and one three-dimensional view list replace branch-local counts. The existing 106 era names gain 29. The joined sequence ends in Attention, Pattern, Number, Word and the five Logic layers. Speed’s own generation path remains separate. Historical room digests were generated twice with the new eras pinned. The expected historical individual deals are unchanged.
 - Retro five contributes 29 current comparisons, the earlier Breaker proof and one portrait rule. The last is folded into Speed’s lane check. Fission 17 supersedes the earlier Fission changes. The two revision 16 replay pins share one call. Historical input logs, thresholds and separate fresh proofs remain required. Keep Hover 14, Moon Climb 8, current Strategy banks and separate Retro writers.
 - Summit stamp and offline decisions are independent. Free Cell demo comparison uses the prior Normal example. Historical cards progress uses the original six goal scales. Keep the new live proof beside them.
 - Number’s 3% inclusive boundary stays covered. Its proposed miss uses 4%. The Easy versus Normal ladder remains unchanged. Strategy’s old Coral demo acceptance requires the unmodified foundation overcharge proof at `f2d73cc271d1d49b6712a3d84892215f53ae250d` plus current historical, visual and intro checks.
@@ -49,6 +50,8 @@ Before a refresh, preserve each original under `scripts/fixtures/archive/pre-con
 | `scripts/fixtures/number-demos.json` | `2d994ae91a97009aa7fb2521ffc93a09b96b62d2` |
 | `scripts/fixtures/room-settings-legacy.json` | `f95e2b3c03b863d09971fda0b0d0b4ff4b7b1f60` |
 | `scripts/fixtures/word-demos.json` | `e7caa6d9e5234c03214b6fec737a39484c1eb24f` |
+| `scripts/fixtures/logic2-demos.json` | `c742d75d1be133fc0cf79dae8492a8083190faed` |
+| `scripts/fixtures/celebrations-off.json` | `fe592742563c3c49af7404303e74d22dd2bafd02` |
 
 ## 1. Mechanical revisions and catalogue
 
@@ -595,6 +598,30 @@ Require nine unique retirements, the correct live pool and distinct scheduled le
    check(new Set(picks).size === ROOM_PICKS.length, "the featured category rotates through every room pick, one a day");
 ```
 
+
+### 1.20 · `scripts/logic-polish-check.tsx`
+
+The 65 original Logic entries remain. Require Attention’s additional blast in its own documented table and keep exact set equality.
+
+```diff
+--- a/scripts/logic-polish-check.tsx
++++ b/scripts/logic-polish-check.tsx
+@@ -115,4 +115,7 @@
+   const doc = readFileSync("docs/sound-cues/logic.md", "utf8");
+   const listed = new Set([...doc.matchAll(/^\| `([a-z]+\.[a-z]+)` \|/gm)].map((m) => m[1]!));
++  const attention = readFileSync("docs/sound-cues/attention-redesign.md", "utf8");
++  assert.match(attention, /^\| `bomb\.blast` \| Bomb Defusal \|/m);
++  listed.add("bomb.blast");
+   assert.deepEqual([...fired].sort(), [...listed].sort());
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): the overhaul's new cues for
+@@ -128,5 +131,5 @@
+   // tower.illegal, tower.lower, tower.near, tower.reset, tower.undo, tubes.combo, tubes.glint, tubes.reset, tubes.wrong,
+   // flood.combo, flood.reject, nonogram.combo (the slots the sound batches marked "to add", now fired; listed in logic.md).
+-  assert.equal(fired.size, 65);
++  assert.equal(fired.size, 66);
+ });
+
+```
 
 ## 2. Historical compatibility and fixtures
 
@@ -1424,7 +1451,7 @@ Select the recorded era for historical comparisons and keep separate current cov
 
 ### 2.28 · `scripts/deal-identity-check.ts`
 
-Pin count 106 to 130 and the exact ordered layer list. Speed uses its generation context outside this suffix. Retain signature checks and re-evaluate when Logic lands.
+Pin count 106 to 135 and the exact ordered layer list. Speed uses its generation context outside this suffix. Retain signature checks and the current 56 Logic combinations.
 
 ```diff
 --- a/scripts/deal-identity-check.ts
@@ -1432,18 +1459,18 @@ Pin count 106 to 130 and the exact ordered layer list. Speed uses its generation
 @@ -124,3 +124,3 @@
      // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): its layers d3Speed and d3Maze, last.
 -    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
-+    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign regionsGiven towerScatter floodWide killerSudoku logicDeadline", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
      const names = new Set<DealPin>(DEAL_PIN_NAMES);
 @@ -183,3 +183,3 @@
      // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongPreOvercharge, tripeaksPreOvercharge, pyramidPreOvercharge, clayPreOvercharge, whackPreOvercharge, 106.
 -    ok(names.size === 106, `106 era switches (${names.size})`);
-+    ok(names.size === 130, `130 era switches (${names.size})`);
++    ok(names.size === 135, `135 era switches (${names.size})`);
    },
 ```
 
 ### 2.29 · `scripts/deal-identity-lib.ts`
 
-Add the 24 switches absent from the foundation by name, including those inserted earlier in the list. Pin them for historical deals and room examples. Verify live generation separately.
+Add the 29 switches absent from the foundation by name, including those inserted earlier in the list. Pin them for historical deals and room examples. Verify live generation separately.
 
 ```diff
 --- a/scripts/deal-identity-lib.ts
@@ -1451,12 +1478,12 @@ Add the 24 switches absent from the foundation by name, including those inserted
 @@ -152,3 +152,3 @@
  // (d6-cards-levels-check and d6-sports-levels-check prove D6's).
 -export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
-+export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "strategyPreVisual", "strategyPreRedesign", "burstPreRedesign", "burstPreDirectional", "wavPreRedesign", "crossPreFast", "crossPreRedesign", "freecellPreTable", "tripeaksPreTable", "tripeaksPreStock", "mahjongPreTurtle", "preAttentionRedesign", "swingPreLight", "ricoPreVines", "ricoPreGestures", "skylinePreGold", "flipPreCorridor", "hoverPreZoom", "breakerPreSmooth", "blockfallPreChain", "prePatternDec14", "preNumberRedesign", "speedPreRedesign", "preWordRedesign"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
++export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "strategyPreVisual", "strategyPreRedesign", "burstPreRedesign", "burstPreDirectional", "wavPreRedesign", "crossPreFast", "crossPreRedesign", "freecellPreTable", "tripeaksPreTable", "tripeaksPreStock", "mahjongPreTurtle", "preAttentionRedesign", "swingPreLight", "ricoPreVines", "ricoPreGestures", "skylinePreGold", "flipPreCorridor", "hoverPreZoom", "breakerPreSmooth", "blockfallPreChain", "prePatternDec14", "preNumberRedesign", "speedPreRedesign", "preWordRedesign", "preRegionsGiven", "preTowerScatter", "floodPreWide", "preLogicDeadline", "preKiller"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
 
 @@ -232,3 +232,3 @@
    // poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase and racingPreFive, so rooms compare on the stamps recorded.
 -  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
-+  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge", "strategyPreVisual", "strategyPreRedesign", "burstPreRedesign", "burstPreDirectional", "wavPreRedesign", "crossPreFast", "crossPreRedesign", "freecellPreTable", "tripeaksPreTable", "tripeaksPreStock", "mahjongPreTurtle", "preAttentionRedesign", "swingPreLight", "ricoPreVines", "ricoPreGestures", "skylinePreGold", "flipPreCorridor", "hoverPreZoom", "breakerPreSmooth", "blockfallPreChain", "prePatternDec14", "preNumberRedesign", "speedPreRedesign", "preWordRedesign"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge", "strategyPreVisual", "strategyPreRedesign", "burstPreRedesign", "burstPreDirectional", "wavPreRedesign", "crossPreFast", "crossPreRedesign", "freecellPreTable", "tripeaksPreTable", "tripeaksPreStock", "mahjongPreTurtle", "preAttentionRedesign", "swingPreLight", "ricoPreVines", "ricoPreGestures", "skylinePreGold", "flipPreCorridor", "hoverPreZoom", "breakerPreSmooth", "blockfallPreChain", "prePatternDec14", "preNumberRedesign", "speedPreRedesign", "preWordRedesign", "preRegionsGiven", "preTowerScatter", "floodPreWide", "preLogicDeadline", "preKiller"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
  }
 ```
 
@@ -2200,20 +2227,43 @@ Select the recorded era for historical comparisons and keep separate current cov
 
 ### 2.55 · `scripts/partial-credit-check.ts`
 
-Select the recorded era for historical comparisons and keep separate current coverage. Preserve stored results and all score thresholds.
+Combine the existing Number and Hanoi historical deals.
 
 ```diff
 --- a/scripts/partial-credit-check.ts
 +++ b/scripts/partial-credit-check.ts
-@@ -44,2 +44,3 @@
+@@ -33,4 +33,5 @@
+ import { STANDARD_STAMPS } from "../src/lib/duel/standard/stamps";
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
+ import { decodeGradient, encodeGradient, gradientLocked, replayGradientAnswer } from "../src/lib/duel/jumbled";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+@@ -43,8 +44,11 @@
+ import { PARTIAL_CREDIT_SEEDS, PARTIAL_CREDIT_TYPES, casesFor, dealFor, gradientDrafts, type LegacyCase } from "./partial-credit-record";
  import { pinPreLogicOverhaul1 } from "../src/lib/duel/logicOverhaul1";
 +import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
 
-@@ -48,2 +49,4 @@
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): this check proves the partial-
+ // credit batch's deals, so it deals as before Polypotions' tubesRev 3 (logicOverhaul1.ts), as later batches' checks do.
  pinPreLogicOverhaul1(true);
 +// Proposed for review, 14 Dec 2026 (routine consequence of the Number redesign): deals as before exactParRev 1.
 +pinPreNumberRedesign(true);
 
+ const failures: string[] = [];
+@@ -94,4 +98,7 @@
+ // unblockRev 4 (patternNov15.ts), so this section, written for the partial-credit stamps, deals the era before it.
+ const prePatternNov15 = pinPrePatternNov15(true);
++// The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi's live deal moved on to towerRev 2 (a new board, the scattered
++// start), so this section, written for the partial-credit stamps, deals the era before it too. Changed with Joe's approval, 15 Dec 2026.
++const preTowerScatter = pinPreTowerScatter(true);
+ for (const type of PARTIAL_CREDIT_TYPES) {
+   const st = PARTIAL_CREDIT_STAMPS[type]!;
+@@ -115,4 +122,5 @@
+ }
+ pinPrePatternNov15(prePatternNov15);
++pinPreTowerScatter(preTowerScatter);
+
+ /* ------------------------------------------------------------------ 3. the rules on the new stamps */
 ```
 
 ### 2.56 · `scripts/pattern-demos-check.ts`
@@ -3035,22 +3085,34 @@ Select the recorded era for historical comparisons and keep separate current cov
 
 ### 2.79 · `scripts/ricochet-overhaul-check.ts`
 
-Select the recorded era for historical comparisons and keep separate current coverage. Preserve stored results and all score thresholds.
+Keep the recorded rev 3 hit values, old revisions and total ordering. Check the exact conditional note order including the optional foul line, and the current gesture spec on 8.
 
 ```diff
 --- a/scripts/ricochet-overhaul-check.ts
 +++ b/scripts/ricochet-overhaul-check.ts
-@@ -46,3 +46,3 @@
+@@ -45,5 +45,5 @@
+   moonCheckpoint, moonDeal, moonGame, ninjaMetres, type MoonState,
    // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5): the MOON_MID_* names.
 -  MOON_BIG_BODY, MOON_BIG_HH, MOON_BIG_HW, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_REV, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_LEDGE_HW, /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC */ MOON_SKY_R, MOON_STD_SPEC, MODE_FLIGHT, NINJA_BODY,
 +  MOON_BIG_BODY, MOON_BIG_HH, MOON_BIG_HW, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_REV, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_GESTURE_STD_SPEC, MOON_LEDGE_HW, /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC */ MOON_SKY_R, MOON_STD_SPEC, MODE_FLIGHT, NINJA_BODY,
    NINJA_LEAP_TICKS, katanaTouches, moonGameFor, moonLeapTicks, moonLedgeX, moonSkyAt, ninjaBodyFor, ninjaSurface, MOON_FLOW_SLIDE, SURF_MOSS,
-@@ -388,3 +388,3 @@
+ } from "../src/lib/arcade/ricochetNinja";
+@@ -192,5 +192,5 @@
+   }
+   const src = readFileSync("src/components/duel/ArcadeReveal.tsx", "utf8");
+-  ok(/moonHitsLine\(/.test(src) && /\[\.\.\.shown\.lines, hitsLine\]/.test(src), "hits line: the arcade reveal adds it to the breakdown");
++  ok(/moonHitsLine\(/.test(src) && src.includes("const breakdownLines = shown ? [...shown.lines, ...(hitsLine ? [hitsLine] : []), ...(foulLine ? [foulLine] : [])] : [];"), "hits line: append one conditional Hits note before the optional foul note");
+ }
+
+@@ -387,5 +387,5 @@
+   // b. The deal.
    // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5, the 30 × 60 ninja, plan row C3.5): rooms deal ricoRev 5; ricoRev 4 is dealt under the ricoPreMid pin, and the live bands, spec and stamps are rev 5's.
 -  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_OC_REV, "ricoRev 4 b: rooms deal ricoRev 6 (Overcharge on ricoRev 5's 30 × 60 ninja, 22 Nov 2026)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
 +  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 8, "ricoRev 4 b: rooms deal ricoRev 8 (gesture-proved towers with the vine controls)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
    const wasMid = pinRicoPreMid(true);
-@@ -397,5 +397,5 @@
+   ok(generateRicochet().ricoRev === MOON_BIG_REV, "ricoRev 4 b: the ricoPreMid pin deals ricoRev 4");
+@@ -396,7 +396,7 @@
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5): the next three lines read ricoRev 5's bands, spec and stamps.
    // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play and parts with Overcharge.
 -  ok(LIVE_BANDS.ricochet!.rev === MOON_OC_REV && LIVE_BANDS.ricochet!.std === MOON_OC_STD_SPEC && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 6's spec (ricoRev 5's parts)");
 -  ok(ARCADE_STANDARD.ricochet!.spec === MOON_OC_STD_SPEC, "ricoRev 4 b: the standard's spec is ricoRev 6's");
@@ -3059,6 +3121,7 @@ Select the recorded era for historical comparisons and keep separate current cov
 +  ok(ARCADE_STANDARD.ricochet!.spec === MOON_GESTURE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "ricoRev 4 b: the standard's spec is ricoRev 8's");
 +  ok(/ricochet": "[^"]*ricoRev=8/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=8");
    ok(DEAL_PIN_NAMES.includes("ricoPreBig") && POST_RECORDING_PINS.includes("ricoPreBig"), "ricoRev 4 b: ricoPreBig is an era switch, pinned by deal-identity's recording");
+   ok(DEAL_PIN_NAMES.includes("ricoPreMid") && POST_RECORDING_PINS.includes("ricoPreMid"), "ricoRev 5 b: ricoPreMid is an era switch, pinned by deal-identity's recording"); // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
 ```
 
 ### 2.80 · `scripts/scoring-audit-arcade-check.ts`
@@ -3625,7 +3688,7 @@ Separate live eligibility from older recordings. Reproduce stored answers, times
 
 ### 2.104 · `scripts/word-overhaul-check.ts`
 
-Pin the older word generation and verify the complete ordered suffix once, including Attention, Pattern, Number and Word.
+Pin the older word generation and verify the complete ordered suffix once, including Attention, Pattern, Number, Word and Logic.
 
 ```diff
 --- a/scripts/word-overhaul-check.ts
@@ -3645,7 +3708,7 @@ Pin the older word generation and verify the complete ordered suffix once, inclu
 @@ -105,3 +108,3 @@
    // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): d3Speed and d3Maze, which never touch a Word game, follow them.
 -  ok(DEAL_LAYERS.map((l) => l.name).slice(-9).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
-+  ok(DEAL_LAYERS.map((l) => l.name).slice(-13).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign", "the full suffix retains the overhaul and all later layers");
++  ok(DEAL_LAYERS.map((l) => l.name).slice(-18).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign regionsGiven towerScatter floodWide killerSudoku logicDeadline", "the full suffix retains the overhaul and all later layers");
    // Pinned, the deal is the stamp before exactly (the layer never touches it).
 ```
 
@@ -3734,6 +3797,678 @@ Select the recorded era for historical comparisons and keep separate current cov
 ```
 
 
+### 2.109 · `scripts/answer-board-size-check.ts`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/answer-board-size-check.ts
++++ b/scripts/answer-board-size-check.ts
+@@ -20,4 +20,8 @@
+ import { startSafeAreaServer } from "./safe-area-server";
+ import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, partOf, room, type ThemeScreen, type ThemeViewport } from "./theme-screens";
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++// Compared with boards recorded on main: Colour Flood's board shape changed on floodWideRev 1 (14 Dec 2026, proved by
++// flood-wide-check), so its deal is pinned to the boards before it. Changed with Joe's approval, 15 Dec 2026.
++pinFloodPreWide(true);
+
+ const FIXTURE = "scripts/fixtures/answer-board-sizes-main.json";
+```
+
+### 2.110 · `scripts/depth-topup-check.ts`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/depth-topup-check.ts
++++ b/scripts/depth-topup-check.ts
+@@ -34,4 +34,8 @@
+ import { pinPreWordOverhaul } from "../src/lib/duel/wordOverhaul";
+ import { pinPreWordStar } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 21 Nov 2026
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ // Written for the top-up's stamps (Swapword swapwordRev 5): new deals stay on the stamps before Joe's phone notes (27 Oct 2026) here;
+```
+
+### 2.111 · `scripts/fixtures/logic2-demos.json`
+
+Archive the original Regions recording. Verify every archived frame against revision 2 before using the revision 3 example with its new keypad.
+
+```diff
+--- a/scripts/fixtures/logic2-demos.json
++++ b/scripts/fixtures/logic2-demos.json
+@@ -2142,5 +2142,5 @@
+   "puzzle": {
+    "type": "fillomino",
+-   "fillominoRev": 2,
++   "fillominoRev": 3,
+    "size": 7,
+    "givens": [
+@@ -2206,6 +2206,6 @@
+      "args": {
+       "at": {
+-       "x": 0.094,
+-       "y": 0.827
++       "x": 0.065,
++       "y": 0.892
+       }
+      }
+@@ -2216,6 +2216,6 @@
+      "args": {
+       "at": {
+-       "x": 0.237,
+-       "y": 0.485
++       "x": 0.241,
++       "y": 0.542
+       }
+      }
+@@ -2226,6 +2226,6 @@
+      "args": {
+       "at": {
+-       "x": 0.297,
+-       "y": 0.827
++       "x": 0.21,
++       "y": 0.892
+       }
+      }
+@@ -2236,6 +2236,6 @@
+      "args": {
+       "at": {
+-       "x": 0.895,
+-       "y": 0.281
++       "x": 0.888,
++       "y": 0.342
+       }
+      }
+@@ -2246,6 +2246,6 @@
+      "args": {
+       "at": {
+-       "x": 0.237,
+-       "y": 0.622
++       "x": 0.241,
++       "y": 0.676
+       }
+      }
+@@ -2256,76 +2256,76 @@
+      "args": {
+       "at": {
++       "x": 0.355,
++       "y": 0.892
++      }
++     }
++    },
++    {
++     "t": 2980,
++     "action": "tap",
++     "args": {
++      "at": {
++       "x": 0.629,
++       "y": 0.275
++      }
++     }
++    },
++    {
++     "t": 3360,
++     "action": "tap",
++     "args": {
++      "at": {
++       "x": 0.888,
++       "y": 0.275
++      }
++     }
++    },
++    {
++     "t": 3740,
++     "action": "tap",
++     "args": {
++      "at": {
++       "x": 0.112,
++       "y": 0.342
++      }
++     }
++    },
++    {
++     "t": 4120,
++     "action": "tap",
++     "args": {
++      "at": {
++       "x": 0.241,
++       "y": 0.409
++      }
++     }
++    },
++    {
++     "t": 4500,
++     "action": "tap",
++     "args": {
++      "at": {
++       "x": 0.112,
++       "y": 0.609
++      }
++     }
++    },
++    {
++     "t": 4880,
++     "action": "tap",
++     "args": {
++      "at": {
++       "x": 0.241,
++       "y": 0.609
++      }
++     }
++    },
++    {
++     "t": 5260,
++     "action": "tap",
++     "args": {
++      "at": {
+        "x": 0.5,
+-       "y": 0.827
+-      }
+-     }
+-    },
+-    {
+-     "t": 2980,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.632,
+-       "y": 0.213
+-      }
+-     }
+-    },
+-    {
+-     "t": 3360,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.895,
+-       "y": 0.213
+-      }
+-     }
+-    },
+-    {
+-     "t": 3740,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.105,
+-       "y": 0.281
+-      }
+-     }
+-    },
+-    {
+-     "t": 4120,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.237,
+-       "y": 0.349
+-      }
+-     }
+-    },
+-    {
+-     "t": 4500,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.105,
+-       "y": 0.554
+-      }
+-     }
+-    },
+-    {
+-     "t": 4880,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.237,
+-       "y": 0.554
+-      }
+-     }
+-    },
+-    {
+-     "t": 5260,
+-     "action": "tap",
+-     "args": {
+-      "at": {
+-       "x": 0.703,
+-       "y": 0.827
++       "y": 0.892
+       }
+      }
+@@ -2337,5 +2337,5 @@
+       "at": {
+        "x": 0.5,
+-       "y": 0.349
++       "y": 0.409
+       }
+      }
+@@ -2346,6 +2346,6 @@
+      "args": {
+       "at": {
+-       "x": 0.632,
+-       "y": 0.349
++       "x": 0.629,
++       "y": 0.409
+       }
+      }
+@@ -2356,6 +2356,6 @@
+      "args": {
+       "at": {
+-       "x": 0.632,
+-       "y": 0.417
++       "x": 0.629,
++       "y": 0.476
+       }
+      }
+@@ -2366,6 +2366,6 @@
+      "args": {
+       "at": {
+-       "x": 0.368,
+-       "y": 0.485
++       "x": 0.371,
++       "y": 0.542
+       }
+      }
+@@ -2376,6 +2376,6 @@
+      "args": {
+       "at": {
+-       "x": 0.368,
+-       "y": 0.554
++       "x": 0.371,
++       "y": 0.609
+       }
+      }
+@@ -2387,5 +2387,5 @@
+       "at": {
+        "x": 0.5,
+-       "y": 0.554
++       "y": 0.609
+       }
+      }
+@@ -2396,6 +2396,6 @@
+      "args": {
+       "at": {
+-       "x": 0.906,
+-       "y": 0.827
++       "x": 0.645,
++       "y": 0.892
+       }
+      }
+@@ -2406,6 +2406,6 @@
+      "args": {
+       "at": {
+-       "x": 0.237,
+-       "y": 0.213
++       "x": 0.241,
++       "y": 0.275
+       }
+      }
+@@ -2416,6 +2416,6 @@
+      "args": {
+       "at": {
+-       "x": 0.368,
+-       "y": 0.213
++       "x": 0.371,
++       "y": 0.275
+       }
+      }
+@@ -2427,5 +2427,5 @@
+       "at": {
+        "x": 0.5,
+-       "y": 0.213
++       "y": 0.275
+       }
+      }
+@@ -2436,6 +2436,6 @@
+      "args": {
+       "at": {
+-       "x": 0.368,
+-       "y": 0.281
++       "x": 0.371,
++       "y": 0.342
+       }
+      }
+@@ -2446,6 +2446,6 @@
+      "args": {
+       "at": {
+-       "x": 0.632,
+-       "y": 0.554
++       "x": 0.629,
++       "y": 0.609
+       }
+      }
+@@ -2456,6 +2456,6 @@
+      "args": {
+       "at": {
+-       "x": 0.632,
+-       "y": 0.622
++       "x": 0.629,
++       "y": 0.676
+       }
+      }
+@@ -2466,6 +2466,6 @@
+      "args": {
+       "at": {
+-       "x": 0.763,
+-       "y": 0.622
++       "x": 0.759,
++       "y": 0.676
+       }
+      }
+@@ -2476,6 +2476,6 @@
+      "args": {
+       "at": {
+-       "x": 0.297,
+-       "y": 0.894
++       "x": 0.79,
++       "y": 0.892
+       }
+      }
+@@ -2486,6 +2486,6 @@
+      "args": {
+       "at": {
+-       "x": 0.895,
+-       "y": 0.349
++       "x": 0.888,
++       "y": 0.409
+       }
+      }
+@@ -2496,6 +2496,6 @@
+      "args": {
+       "at": {
+-       "x": 0.105,
+-       "y": 0.417
++       "x": 0.112,
++       "y": 0.476
+       }
+      }
+@@ -2506,6 +2506,6 @@
+      "args": {
+       "at": {
+-       "x": 0.237,
+-       "y": 0.417
++       "x": 0.241,
++       "y": 0.476
+       }
+      }
+@@ -2516,6 +2516,6 @@
+      "args": {
+       "at": {
+-       "x": 0.368,
+-       "y": 0.417
++       "x": 0.371,
++       "y": 0.476
+       }
+      }
+@@ -2526,6 +2526,6 @@
+      "args": {
+       "at": {
+-       "x": 0.763,
+-       "y": 0.417
++       "x": 0.759,
++       "y": 0.476
+       }
+      }
+@@ -2536,6 +2536,6 @@
+      "args": {
+       "at": {
+-       "x": 0.895,
+-       "y": 0.417
++       "x": 0.888,
++       "y": 0.476
+       }
+      }
+@@ -2546,6 +2546,6 @@
+      "args": {
+       "at": {
+-       "x": 0.763,
+-       "y": 0.485
++       "x": 0.759,
++       "y": 0.542
+       }
+      }
+@@ -2556,6 +2556,6 @@
+      "args": {
+       "at": {
+-       "x": 0.895,
+-       "y": 0.485
++       "x": 0.888,
++       "y": 0.542
+       }
+      }
+@@ -2566,6 +2566,6 @@
+      "args": {
+       "at": {
+-       "x": 0.895,
+-       "y": 0.554
++       "x": 0.888,
++       "y": 0.609
+       }
+      }
+@@ -2573,5 +2573,5 @@
+    ],
+    "w": 382,
+-   "h": 738,
++   "h": 740,
+    "verdicts": [],
+    "layout": 3,
+@@ -2581,6 +2581,6 @@
+   "start_tick": 0,
+   "length_ticks": 14380,
+-  "answer": "1555333335542273744777777477714157733445573224551\u001etl1:[[0,0,0,\"1000030030542070700700007000700150000000503024001\"],[1533,29,19,\"1\"],[900,13,35,\"2\"],[400,43,5,\"2\"],[1000,4,44,\"3\"],[500,6,42,\"3\"],[400,7,41,\"3\"],[500,15,33,\"3\"],[500,35,13,\"3\"],[400,36,12,\"3\"],[1000,17,31,\"4\"],[400,18,30,\"4\"],[511,25,23,\"4\"],[489,30,18,\"4\"],[400,37,11,\"4\"],[511,38,10,\"4\"],[890,1,47,\"5\"],[510,2,46,\"5\"],[489,3,45,\"5\"],[500,9,39,\"5\"],[401,39,9,\"5\"],[499,46,2,\"5\"],[500,47,1,\"5\"],[900,20,28,\"7\"],[510,21,27,\"7\"],[490,22,26,\"7\"],[500,23,25,\"7\"],[400,26,22,\"7\"],[510,27,21,\"7\"],[493,33,15,\"7\"],[497,34,14,\"7\"],[400,41,7,\"7\"]]",
+-  "msRemaining": 72051,
++  "answer": "1555333335542273744777777477714157733445573224551\u001etl1:[[0,0,0,\"1000030030542070700700007000700150000000503024001\"],[1633,29,19,\"1\"],[997,13,35,\"2\"],[499,43,5,\"2\"],[1000,4,44,\"3\"],[500,6,42,\"3\"],[500,7,41,\"3\"],[546,15,33,\"3\"],[459,35,13,\"3\"],[596,36,12,\"3\"],[900,17,31,\"4\"],[513,18,30,\"4\"],[487,25,23,\"4\"],[499,30,18,\"4\"],[500,37,11,\"4\"],[500,38,10,\"4\"],[909,1,47,\"5\"],[491,2,46,\"5\"],[500,3,45,\"5\"],[500,9,39,\"5\"],[500,39,9,\"5\"],[501,46,2,\"5\"],[500,47,1,\"5\"],[1029,20,28,\"7\"],[511,21,27,\"7\"],[560,22,26,\"7\"],[500,23,25,\"7\"],[547,26,22,\"7\"],[552,27,21,\"7\"],[500,33,15,\"7\"],[501,34,14,\"7\"],[402,41,7,\"7\"]]",
++  "msRemaining": 70793,
+   "score": 200
+  },
+```
+
+### 2.112 · `scripts/logic-1-levels-check.tsx`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/logic-1-levels-check.tsx
++++ b/scripts/logic-1-levels-check.tsx
+@@ -54,4 +54,5 @@
+ const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
+ const { withSeededRandom } = await import("../src/lib/duel/random");
++const { pinPreTowerScatter } = await import("../src/lib/duel/towerScatter");
+ const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+ const { gameLevelSettings, levelsOf } = await import("../src/lib/levels/gameLevels");
+@@ -68,4 +69,12 @@
+ const { floodLevelMinimum } = await import("../src/lib/duel/floodLevels.server");
+ const { FLOOD_LEVEL_BANK } = await import("../src/lib/duel/logicLevelBanks.server");
++// Written for Colour Flood's level boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026; proved by
++// flood-wide-check): new deals are pinned to them. Changed with Joe's approval, 15 Dec 2026.
++const { pinFloodPreWide } = await import("../src/lib/duel/floodWide");
++pinFloodPreWide(true);
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++const { pinPreKiller } = await import("../src/lib/duel/killerSudoku");
++pinPreKiller(true);
+ const { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL } = await import("../src/lib/arcade/minesweeper"); // Changed with Joe's approval, 22 Nov 2026
+ const { miniSudokuPuzzle } = await import("../src/puzzles/miniSudoku");
+@@ -158,4 +167,7 @@
+
+ /* ------------------------------------------------------------------ 4. Hanoi */
++// Written for towerRev 1 (the levels stamp): towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec
++// 2026) is proved by tower-scatter-check, so this section deals the stamps before it. Changed with Joe's approval, 15 Dec 2026.
++const preTowerScatter = pinPreTowerScatter(true);
+ for (const level of LEVELS) {
+   const lv = settings<{ pegs: number; discs: number; minMoves: [number, number]; timeMs: number }>("tower", level);
+@@ -195,4 +207,5 @@
+   ok(posts.size === 2, "tower normal: today's 3 or 4 posts at random");
+ }
++pinPreTowerScatter(preTowerScatter);
+
+ /* ------------------------------------------------------------------ 5. Safe Cracker */
+```
+
+### 2.113 · `scripts/logic-demos-check.ts`
+
+Compare old Flood, Sudoku, Hanoi and Mosaic at recording time. Check Minefield’s submission stamp separately and compare all remaining fields. Keep live selector rejection and timing proofs.
+
+```diff
+--- a/scripts/logic-demos-check.ts
++++ b/scripts/logic-demos-check.ts
+@@ -23,5 +23,17 @@
+ import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+ import type { PuzzleData } from "../src/lib/duel/types";
++// Written for Colour Flood's board before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026): its demos and
++// intro example are pinned to that board. flood-wide-check proves the live rule stops the older demo. Changed with Joe's approval, 15 Dec 2026.
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++pinFloodPreWide(true);
+ import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
++import { setDealPin } from "../src/lib/duel/dealEra";
++setDealPin("preLogicDeadline", true);
++import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
++pinPreTowerScatter(true);
+
+ const failures: string[] = [];
+@@ -38,5 +50,7 @@
+   ok(!("level" in row.puzzle), `${game}: recorded on Normal (no level)`);
+   ok(row.puzzle.seed === row.seed && runSeed(row.input_log.run) === row.seed, `${game}: the seed is the puzzle's and the run's`);
+-  ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal(game)), `${game}: the puzzle is the intro example deal exactly`);
++  const { minesHoldRev, ...recordedDeal } = await exampleDeal(game);
++  ok(minesHoldRev === 1, "Minefield deals the current submission hold");
++  ok(JSON.stringify(row.puzzle) === JSON.stringify(recordedDeal), `${game}: the puzzle is the intro example deal exactly`);
+   ok(row.start_tick === DEMO_START_TICK && row.length_ticks === DEMO_LENGTH_TICKS, `${game}: start and length as the save writes them`);
+   const replay = serverReplay(row.seed, row.input_log.run);
+```
+
+### 2.114 · `scripts/logic-overhaul-1-check.tsx`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/logic-overhaul-1-check.tsx
++++ b/scripts/logic-overhaul-1-check.tsx
+@@ -17,4 +17,8 @@
+ import { Window } from "happy-dom";
+ import { existsSync, readFileSync } from "node:fs";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
+```
+
+### 2.115 · `scripts/logic-overhaul-2-check.ts`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/logic-overhaul-2-check.ts
++++ b/scripts/logic-overhaul-2-check.ts
+@@ -26,4 +26,5 @@
+ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+ import { pinPreLogic2, TRAIL_REV_UNDO_EACH, FILLOMINO_REV_STROKE } from "../src/lib/duel/logicOverhaul2";
++import { pinPreRegionsGiven } from "../src/lib/duel/regionsSizes"; // Changed with Joe's approval, 15 Dec 2026 (the Logic redesign)
+ import { trEncode, trSlots, trCountSolutions } from "../src/lib/duel/trail";
+ import { encodeFillomino } from "../src/lib/duel/fillomino";
+@@ -71,5 +72,9 @@
+   for (const seed of [11, 22, 33]) {
+     ok((deal<TrailPuzzleData>("trail", seed) as { depthRev?: number }).depthRev === TRAIL_REV_UNDO_EACH, `trail seed ${seed}: depthRev 3`);
++    // Changed for the Logic redesign, 14 Dec 2026 (Joe's design, new stamp fillominoRev 3; regions-rev3-check proves it; Changed with Joe's approval, 15 Dec 2026):
++    // written for fillominoRev 2, so this deal pins it.
++    pinPreRegionsGiven(true);
+     ok(deal<FillominoPuzzleData>("fillomino", seed).fillominoRev === FILLOMINO_REV_STROKE, `fillomino seed ${seed}: fillominoRev 2`);
++    pinPreRegionsGiven(false);
+   }
+   const liveTrailHelp = PUZZLE_INSTRUCTIONS.trail.score;
+```
+
+### 2.116 · `scripts/pattern-logic-pictures-check.tsx`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/pattern-logic-pictures-check.tsx
++++ b/scripts/pattern-logic-pictures-check.tsx
+@@ -30,4 +30,8 @@
+ import { LEVER_NUMBERS, LEVER_PICTURES, NORMAL_NUMBERS, type LeverNumbers } from "../src/lib/levels/pictures/pattern-logic";
+ import { LOGIC_GAMES, PATTERN_GAMES } from "./pattern-logic-human";
++// Written for Colour Flood's level boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026), which the
++// level registry's flood rows still describe: pinned to them. flood-wide-check proves the live picture draws the wide boards. Changed with Joe's approval, 15 Dec 2026.
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++pinFloodPreWide(true);
+
+ let passes = 0;
+```
+
+### 2.117 · `scripts/puzzle-input-tuning-check.tsx`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/puzzle-input-tuning-check.tsx
++++ b/scripts/puzzle-input-tuning-check.tsx
+@@ -12,4 +12,8 @@
+ import { applyPuzzleSurfaces } from "../src/components/puzzles/usePuzzleSurfaces";
+ import { WORDSMITH_SIZES, type PuzzleType } from "../src/lib/duel/types";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ // No browser or pretend layout engine: input arithmetic and SSR/DOM structure only.
+```
+
+### 2.118 · `scripts/standard-logic-check.ts`
+
+Use the approved Logic branch’s historical rules for this existing proof. Pair with the unpinned current checks and retain every old comparison.
+
+```diff
+--- a/scripts/standard-logic-check.ts
++++ b/scripts/standard-logic-check.ts
+@@ -36,8 +36,16 @@
+ import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
+ import { pinPreNotesFree } from "../src/lib/duel/notesFree";
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
+ // Blackout, Hanoi and Polypotions one stamp above, so new deals here keep the standard's (partial-credit-check proves the new stamps).
+ pinPrePartialCredit(true);
++// Written for Colour Flood's standard boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026; proved by
++// flood-wide-check): new deals are pinned to them. Changed with Joe's approval, 15 Dec 2026.
++pinFloodPreWide(true);
+
+ const PRINT = process.argv.includes("--print");
+```
+
+### 2.119 · `scripts/flood-wide-check.ts`
+
+Require the Easy deadline stamp, then compare every historical field. The 16 legacy fixtures stay byte-identical.
+
+```diff
+--- a/scripts/flood-wide-check.ts
++++ b/scripts/flood-wide-check.ts
+@@ -80,5 +80,7 @@
+   const live = floodLegacyDeal(d.level, d.seed);
+   if (d.level === "easy") {
+-    if (!same(live, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
++    const { floodDeadlineRev, ...beforeDeadline } = live;
++    if (floodDeadlineRev !== 1) fail(`easy seed ${d.seed}: missing deadline revision`);
++    if (!same(beforeDeadline, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
+     continue;
+   }
+```
+
 ## 3. Presentation and layout
 
 27 decisions.
@@ -3762,26 +4497,41 @@ Keep the list-style Ball Tracker help after retirement. Retain one roundMaxFor i
 
 ### 3.02 · `scripts/arcade-play-check.ts`
 
-One geometry rule combines #742 item 31 with Speed. Check the two Speed lanes and the three Retro portrait slots separately. Keep the Retro scene checks. Verify the 16 px Speed gutter separately at both phone sizes. Check responsive portrait bounds on the four named games. Preserve the original aspect check elsewhere and retain scene, alignment and overflow checks.
+One geometry rule combines #742 item 31 with Speed. Check the two Speed lanes and the three Retro portrait slots separately. Keep the Retro scene checks. Verify the 16 px Speed gutter separately at both phone sizes. Check responsive portrait bounds on the four named games. Preserve the original aspect check elsewhere and retain scene, alignment and overflow checks. Include Minefield’s rendered world in the aspect calculation. Check its world against the dealt dimensions separately. Action geometry remains open.
 
 ```diff
 --- a/scripts/arcade-play-check.ts
 +++ b/scripts/arcade-play-check.ts
-@@ -487,3 +487,3 @@
+@@ -486,5 +486,5 @@
+ /** The game's own HUD rows between the header and the box (presentation-geometry-check's ABOVE). */
  // Ball Tracker: its 36px HUD pill strip since 3 Nov 2026 (BT_HUD_H).
 -const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 10 + 36 * 1.1 + 10 + 4 + 8 + 20 + 8, clayshoot: 26, balltrack: 36 };
 +const ABOVE_PX: Record<string, number> = { snip: 24, tendrop: 56, whack: 22 + 8 + 48 + 8, clayshoot: 26, balltrack: 36 };
  /** Games whose strip above the board is in the arena's side panel instead (P4 desktop size PR 1, ballTrack.tsx stripInPanel). (Changed with Joe's approval, 29 Nov 2026) */
-@@ -583,3 +583,6 @@
+ const STRIP_IN_PANEL = new Set<string>(["balltrack"]); // Changed with Joe's approval, 29 Nov 2026
+@@ -582,5 +582,8 @@
+   const cutK = arena ? arena.getBoundingClientRect().height / (Number(slotStyle?.getPropertyValue("--arena-h").trim()) || Infinity) : 0; // Changed with Joe's approval, 29 Nov 2026
    const cut = { top: Number(slotStyle?.getPropertyValue("--arena-crop").trim() || 0) * cutK, bottom: Number(slotStyle?.getPropertyValue("--arena-crop-b").trim() || 0) * cutK }; // Changed with Joe's approval, 29 Nov 2026
 +  // A lane that fills its slot (data-arena-fill: the Speed redesign's tenRev 8 and whackRev 7) is measured as filling it.
 +  const fill = slot?.hasAttribute("data-arena-fill") ?? false;
    return {
 +    fill,
      cut, // Changed with Joe's approval, 29 Nov 2026
-@@ -699,3 +702,19 @@
-     const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
+     arenaPanel: arenaBox ? { x: arenaBox.x, y: arenaBox.y, w: arenaBox.width, h: arenaBox.height } : null,
+@@ -697,6 +700,30 @@
+     if (m.turned && !inArena) problems.push(`${at}: the world is turned outside the arena`);
+     // A turned world's on-screen box has the world's aspect swapped (the rotor's 90°).
+-    const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
 -    if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
++    const world = game === "minesweeper"
++      ? (await page.locator("[data-mf-world]").getAttribute("data-mf-world"))?.match(/^([1-9]\d*)x([1-9]\d*)$/)
++      : null;
++    if (game === "minesweeper" && !world) {
++      problems.push(`${at}: missing or invalid Minefield world`);
++      continue;
++    }
++    const [ww, wh] = world ? [Number(world[1]), Number(world[2])] : [spec.width, spec.height];
++    const [aw, ah] = m.turned ? [wh, ww] : [ww, wh];
 +    // Proposed for review, 14 Dec 2026 (the Speed redesign's lanes, tenRev 8 and whackRev 7)
 +    // This probe launches current deals. Never trust a DOM flag to opt out of aspect and scene checks.
 +    const lane = game === "tendrop" || game === "whack";
@@ -3800,11 +4550,14 @@ One geometry rule combines #742 item 31 with Speed. Check the two Speed lanes an
 +      if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
 +    }
      if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
-@@ -708,3 +727,3 @@
+     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
+@@ -707,5 +734,5 @@
+     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
      if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
 -    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
 +    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game) && !lane) { // Proposed for review, 14 Dec 2026 (a filled lane has no scene)
        const sc = m.scene;
+       if (!sc || !sc.box) problems.push(`${at}: no arena scene canvas`);
 ```
 
 ### 3.03 · `scripts/games-moods-check.tsx`
@@ -3976,45 +4729,64 @@ Test the current board, counter and finish hooks. Isolate the competitive clock 
 
 ### 3.10 · `scripts/phone-gap-check.ts`
 
-A stage may supply a counter distinct from mirrored progress. Require visible numbers, keep exact equality for mirrored figures and preserve the duplicate-figure check. Review for missing labels before approval.
+Keep duplicate, overlap and centring checks. Require the exact initial zero for the three Logic counters. Preserve exact equality on mirrored counters. The broader custom-number predicate still needs review.
 
 ```diff
 --- a/scripts/phone-gap-check.ts
 +++ b/scripts/phone-gap-check.ts
-@@ -75,2 +75,4 @@
+@@ -74,4 +74,6 @@
+   panelCovers: string[];
    panelFigures: string[];
 +  /** The slot holds a stage's own figure (useFrameFigure), not the board's progress. // Proposed for review, 15 Dec 2026 */
 +  panelOwn: boolean;
    boardFigures: string[];
-@@ -115,2 +117,3 @@
+   /** The free height above the first thing the stage draws (the status pills aside), from the region's top. */
+@@ -114,4 +116,5 @@
+       panelCovers: covers,
        panelFigures: values(panelEl, "[data-figure-value]"),
 +      panelOwn: Boolean(panelEl?.querySelector("[data-figure-own]")), // // Proposed for review, 15 Dec 2026
        // The board's figures the panel carries: the goal's progress, and the status pills when they sit above the board
-@@ -271,3 +274,7 @@
+     // (mirrored, hidden there); pills under the board stay visible on it and are not repeated.
+@@ -270,5 +273,11 @@
+         // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
          if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
 -        if (s.panel && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
 +        // // Proposed for review, 15 Dec 2026 (the Pattern redesign: a stage's own figure, useFrameFigure, is moves against par, not the board's
 +        // progress, so it is held to showing its number; puzzle-frame-check holds "no figure twice"). The default still
 +        // carries exactly the board's own figures.
-+        if (s.panel && s.panelOwn && !s.panelFigures.some((v) => /\d/.test(v))) failures.push(`${where}: the stage's own figure shows no number`);
++        const ownLogic = ["tubes", "fillomino", "shikaku"].includes(game);
++        if (s.panel && ownLogic && (!s.panelOwn || s.panelFigures.join("|") !== "0")) failures.push(`${where}: expected a single zero in the starting figure`);
++        if (s.panel && s.panelOwn && !ownLogic && !s.panelFigures.some((v) => /\d/.test(v))) failures.push(`${where}: the stage's own figure shows no number`);
 +        if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
          if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
+         proofs++;
 ```
 
 ### 3.11 · `scripts/presentation-geometry-check.tsx`
 
-Check the current counter, board or control contract and retain the old interaction and visibility guarantees.
+Combine the existing Bonk measurement with the classic Box Six geometry pin. Keep Killer Sudoku sizing in the new stage proof.
 
 ```diff
 --- a/scripts/presentation-geometry-check.tsx
 +++ b/scripts/presentation-geometry-check.tsx
-@@ -316,4 +316,4 @@
+@@ -13,4 +13,8 @@
+ import { gameDisplayName } from "../src/lib/duel/gameNames";
+ import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ /** Arena scenes (15 Oct 2026): each scene game's stage file and what fills its box beyond the world. */
+@@ -315,6 +319,6 @@
+   snip: 20 + 4,
    tendrop: 56,
 -  // Bonk: the rule box (10px padding each side, 36px text at line-height 1.1, 2px border each side) and the 20px hit line, 8px gaps.
 -  whack: (10 + 36 * 1.1 + 10 + 4) + 8 + 20 + 8,
 +  // Bonk: the 22px combo row and 48px rule banner, with two 8px gaps.
 +  whack: 22 + 8 + 48 + 8,
    // Pull!: the 12px hit line and 6px pips, 4px gaps.
+   clayshoot: 12 + 4 + 6 + 4,
 ```
 
 ### 3.12 · `scripts/puzzle-finish-check.ts`
@@ -4702,6 +5474,108 @@ Require nine unique retirements, the correct live pool and distinct scheduled le
      ...patch,
 ```
 
+
+### 3.28 · `scripts/shots/drivers/grid.ts`
+
+Match the Logic branch capture driver and artwork to the current rendered controls. Keep existing viewport coverage.
+
+```diff
+--- a/scripts/shots/drivers/grid.ts
++++ b/scripts/shots/drivers/grid.ts
+@@ -35,9 +35,18 @@
+     const size = puzzle.size as number;
+     const [a, b] = edgeDots(size, (puzzle.solution as number[]).at(-1)!);
+-    const xy = (d: number) => [FPAD + (d % (size + 1)) * FU, FPAD + Math.floor(d / (size + 1)) * FU];
++    // The live board's squares may stand taller than wide and its margin is slimmer (the Logic redesign, 14 Dec 2026):
++    // read both from the board's own viewBox.
++    const sel = "[data-logic-stage='fences'] svg";
++    const vb = await page.locator(sel).first().evaluate((el) => (el.getAttribute("viewBox") ?? "").split(/\s+/).map(Number));
++    const vbW = vb[2] || size * FU + 2 * FPAD;
++    const vbH = vb[3] || vbW;
++    const pad = (vbW - size * FU) / 2;
++    const uh = (vbH - 2 * pad) / size;
++    const xy = (d: number) => [pad + (d % (size + 1)) * FU, pad + Math.floor(d / (size + 1)) * uh];
+     const [ax, ay] = xy(a);
+     const [bx, by] = xy(b);
+-    const at = await svgPoint(page, "[data-logic-stage='fences'] svg", size * FU + 2 * FPAD, (ax! + bx!) / 2, (ay! + by!) / 2);
+-    await page.mouse.click(at.x, at.y);
++    const box = await page.locator(sel).first().boundingBox();
++    if (!box) throw new Error(`no box for ${sel}`);
++    await page.mouse.click(box.x + (((ax! + bx!) / 2) / vbW) * box.width, box.y + (((ay! + by!) / 2) / vbH) * box.height);
+   },
+   solveShotsMs: [120, 450, 850],
+```
+
+### 3.29 · `scripts/shots/tile-scenes/logic.tsx`
+
+Match the Logic branch capture driver and artwork to the current rendered controls. Keep existing viewport coverage.
+
+```diff
+--- a/scripts/shots/tile-scenes/logic.tsx
++++ b/scripts/shots/tile-scenes/logic.tsx
+@@ -8,5 +8,5 @@
+ import { Board as LampBoard } from "@/puzzles/lightUp";
+ import { LightsGrid } from "@/puzzles/lightsOut";
+-import { SudokuGrid } from "@/puzzles/miniSudoku";
++import { EXAMPLE_CAGES as KILLER_CAGES, KillerBoard } from "@/puzzles/killerSudoku";
+ import { Board as NonoBoard } from "@/puzzles/nonogram";
+ import { Dial } from "@/puzzles/safeCracker";
+@@ -124,11 +124,14 @@
+   }),
+
+-  // Box Six: the corner of the grid, a 2 × 3 box in its thick frame with big digits, one picked in gold.
++  // Box Six (Killer Sudoku since sudokuRev 2): the top-left corner of the intro's example board, dashed cages with
++  // their sums on tabs and lit digits, one square picked.
+   sudoku: domScene(() => {
+-    const values = [1, 2, 3, 0, 5, 0, 4, 5, 6, 0, 0, 3, 0, 3, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0];
+-    const tones = values.map((_, cell) => (cell === 7 ? "entry" : "given")) as never;
+-    return (
+-      <Piece x={-2} y={-2} scale={1} w={180} h={180}>
+-        <SudokuGrid values={values} tones={tones} selected={7} />
++    const solution = [1, 2, 3, 4, 5, 6, 4, 5, 6, 1, 2, 3, 2, 3, 1, 5, 6, 4, 5, 6, 4, 2, 3, 1, 3, 1, 2, 6, 4, 5, 6, 4, 5, 3, 1, 2];
++    const shown = new Set([0, 1, 2, 7, 13, 14]);
++    const values = solution.map((v, c) => (shown.has(c) ? v : 0));
++    const tones = values.map((_, c) => (c === 0 || c === 13 ? "given" : "entry")) as never;
++    return (
++      <Piece x={4} y={4} scale={0.58} w={168} h={168}>
++        <KillerBoard values={values} tones={tones} cages={KILLER_CAGES} selected={8} small />
+       </Piece>
+     );
+```
+
+### 3.30 · `scripts/theme-screens.ts`
+
+Match the Logic branch capture driver and artwork to the current rendered controls. Keep existing viewport coverage.
+
+```diff
+--- a/scripts/theme-screens.ts
++++ b/scripts/theme-screens.ts
+@@ -31,5 +31,5 @@
+ // Changed with Joe's approval, 22 Nov 2026 (P2 hook 4): the full Box Six and Gemstone rounds are kept beside their public halves, so a room reveal
+ // screen is answered with the round's real puzzle (roomNow's `revealed`).
+-const PUZZLE_FULL = withSeededRandom(41, () => generatePuzzle("sudoku")) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
++const PUZZLE_FULL = withSeededRandom(41, () => generatePuzzle("sudoku", {}, { pins: ["preKiller"] })) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026; the classic board pinned (sudokuRev 1), 15 Dec 2026
+ export const PUZZLE = splitPuzzle(PUZZLE_FULL).pub as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
+ const ARCADE_FULL = withSeededRandom(41, () => generatePuzzle("matchup")) as PuzzleData; // Changed with Joe's approval, 22 Nov 2026
+```
+
+### 3.31 · `scripts/fixtures/celebrations-off.json`
+
+Change only four Sudoku image cache keys. Preserve the previous snapshot, all standings and every other byte.
+
+```diff
+--- a/scripts/fixtures/celebrations-off.json
++++ b/scripts/fixtures/celebrations-off.json
+@@ -1,6 +1,6 @@
+ {
+  "podium": "<div><div class=\"relative w-full bg-background  min-h-[100dvh]\" data-pa#idhape=\"disc\" data-skin=\"room\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div></div><div data-shell-column=\"page\" class=\"relative flex min-h-0 w-full flex-col justify-start mx-auto max-w-[430px] pad-safe min-h-[100dvh]\"><div class=\"mb-2 grid h-9 shrink-0 g#idols-[minmax(0,1fr)_auto] items-center gap-2\"><div class=\"min-w-0\"></div><div class=\"flex shrink-0 items-center\"><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Room options\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></div></div><div data-offline-banner=\"true\" role=\"status\" class=\"of-banner\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"offline\" class=\"jz-icon -m-px shrink-0\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M7 18.5h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.4 4.5 4.5 0 0 0 7 18.5z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M3.5 3.5l17 17\"></path></svg><span>You\u2019re offline. Practice still works.</span></div><div class=\"relative flex flex-1 flex-col gap-2.5 text-left animate-phase-in\"><h1 class=\"text-center jz-text-display font-extrabold leading-tight text-foreground animate-wo#idcale-in\">You win!</h1><ol class=\"#idodium-cards\" a#idabel=\"Top three\" data-podium-cards=\"3\"><li class=\"#idodium-card\" data-podium-card=\"1\" data-place=\"1\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"96\" role=\"img\" a#idabel=\"Me with a long name, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.8566666666666667px; --pc-u: 0.8566666666666667px; width: 257px; height: 96px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\" style=\"font-size: 15.75px;\">Me with a long name</span><span class=\"jzca#idini-title\" data-ca#iditle=\"\">Guest</span></span></span></div></span></li><li class=\"#idodium-card\" data-podium-card=\"2\" data-place=\"2\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"56\" role=\"img\" a#idabel=\"Another long player name, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.5px; --pc-u: 0.5px; width: 150px; height: 56px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 13px;\">Another long player name</span></span></span></div></span></li><li class=\"#idodium-card\" data-podium-card=\"3\" data-place=\"3\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"56\" role=\"img\" a#idabel=\"Sam, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.5px; --pc-u: 0.5px; width: 150px; height: 56px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"2\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-2);\">S</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\">Sam</span></span></span></div></span></li></ol><div class=\"flex items-end gap-2 px-1\" a#ididden=\"true\"><div class=\"pod-column relative flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5\" data-podium-place=\"2\"><div data-pod-block=\"2\" data-pod-render=\"\" class=\"pod-block mt-1 w-full animate-pop-in\" style=\"aspect-ratio: 640 / 281;\"><span a#ididden=\"true\" class=\"pod-block-img\" style=\"backg#idmage: url(&quot;/identity/podium/2.webp?v=35b5b41a00&quot;);\"></span><div class=\"pod-panel\"><span class=\"jz-score pod-total tabular-nums\">963</span></div><span data-jz=\"medal\" data-medal=\"2\" role=\"img\" a#idabel=\"2nd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/silver.webp?v=56ed0a7ed2\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span></div></div><div class=\"pod-column relative flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5\" data-podium-place=\"1\"><div class=\"pointer-events-none absolute -inset-x-4 -top-16 bottom-0 z-10\" a#ididden=\"true\"><canvas data-confetti-burst=\"true\" class=\"absolute inset-0 h-full w-full\" width=\"297\" height=\"290\"></canvas></div><div data-pod-block=\"1\" data-pod-render=\"\" class=\"pod-block mt-1 w-full animate-pop-in\" style=\"aspect-ratio: 640 / 324;\"><span a#ididden=\"true\" class=\"pod-block-img\" style=\"backg#idmage: url(&quot;/identity/podium/1.webp?v=2da8e16d18&quot;);\"></span><div class=\"pod-panel\"><span class=\"jz-score pod-total tabular-nums\">1041</span></div><span data-jz=\"medal\" data-medal=\"1\" role=\"img\" a#idabel=\"1st\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/gold.webp?v=14e4631027\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span></div></div><div class=\"pod-column relative flex min-w-0 flex-1 flex-col items-center justify-end gap-0.5\" data-podium-place=\"3\"><div data-pod-block=\"3\" data-pod-render=\"\" class=\"pod-block mt-1 w-full animate-pop-in\" style=\"aspect-ratio: 640 / 237;\"><span a#ididden=\"true\" class=\"pod-block-img\" style=\"backg#idmage: url(&quot;/identity/podium/3.webp?v=eec3f9e18e&quot;);\"></span><div class=\"pod-panel\"><span class=\"jz-score pod-total tabular-nums\">885</span></div><span data-jz=\"medal\" data-medal=\"3\" role=\"img\" a#idabel=\"3rd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/bronze.webp?v=fed31add26\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span></div></div></div><ul class=\"#idist\"><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"1st, Me with a long name (you): 1041 points. Show round scores\" data-you=\"\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\" style=\"--you: #DFD855;\"><span data-jz=\"medal\" data-medal=\"1\" role=\"img\" a#idabel=\"1st\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/gold.webp?v=14e4631027\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Me with a long name, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Me with a long name</span><span class=\"jzca#iduest-tag\">Guest</span></span><span class=\"#idou shrink-0 jz-text-caption\">(you)</span></span></span></span></span><span class=\"jz-score #idotal\">1041</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"2nd, Another long player name: 963 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" data-medal=\"2\" role=\"img\" a#idabel=\"2nd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/silver.webp?v=56ed0a7ed2\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Another long player name</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">963</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"3rd, Sam: 885 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" data-medal=\"3\" role=\"img\" a#idabel=\"3rd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/bronze.webp?v=fed31add26\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Sam, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"2\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-2);\">S</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Sam</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">885</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"4th, Priya: 807 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">4</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Priya, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"3\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-3);\">P</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Priya</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">807</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"5th, Jordan: 729 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">5</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Jordan, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"4\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-4);\">J</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Jordan</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">729</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"6th, Alex: 651 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">6</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Alex, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"5\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-5);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Alex</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">651</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"7th, Robin: 573 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">7</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Robin, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"6\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-6);\">R</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Robin</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">573</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"8th, Kai: 495 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">8</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Kai, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"7\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-7);\">K</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Kai</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">495</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"9th, Morgan: 417 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">9</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Morgan, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"8\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-8);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Morgan</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">417</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li><li class=\"#idow flex-col items-stretch gap-0 p-0\"><button type=\"button\" a#idxpanded=\"false\" a#idabel=\"10th, Charlie: 339 points. Show round scores\" class=\"flex min-h-12 w-full items-center gap-2.5 py-1 pl-3.5 pr-2 text-left\"><span data-jz=\"medal\" class=\"jz-medal\">10</span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"flex min-w-0 flex-wrap items-center gap-1\"><span class=\"#idlayer\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Charlie, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"9\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-9);\">C</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Charlie</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></span><span class=\"jz-score #idotal\">339</span><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"chev#idown\" data-tone=\"text-3\" class=\"jz-icon shrink-0 t#idransform \" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M5 9l7 7 7-7\"></path></svg></button></li></ul><section data-podium-awards=\"true\" a#idabel=\"Awards\" class=\"flex flex-col gap-1.5\"><p class=\"jz-kicker text-center text-primary\">Awards</p><ul class=\"grid g#idols-2 gap-1.5\"><li data-award=\"perfect\" class=\"jz-card flex min-w-0 flex-col gap-1 #idl border px-2.5 py-2 bo#idorder bg-card col-span-2 podium-awa#idn\" style=\"animation-delay: 1300ms;\"><span class=\"flex min-w-0 items-center gap-2\"><img alt=\"\" a#ididden=\"true\" width=\"36\" height=\"36\" decoding=\"async\" draggable=\"false\" data-awa#idrt=\"\" class=\"shrink-0\" src=\"/identity/awards/perfect.webp?v=a0da939512\"><span class=\"min-w-0 flex-1 text-left\"><span class=\"block truncate font-display jz-text-caption font-bold uppercase t#idide text-primary\">Perfectionist</span><span class=\"flex min-w-0 items-center gap-1.5\"><span class=\"shrink-0\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-1);\">A</span></span></span><span class=\"jzca#idit jz-name block min-w-0 flex-1 text-sm text-foreground\">Another long player name</span></span></span></span><span class=\"podium-awa#idine line-clamp-2 text-left text-foreground/75\">6 perfect #s</span></li></ul></section><div data-chat-bar=\"true\" data-#idooter=\"true\" class=\"#idhat-bar #idooter mt-auto\"><button type=\"button\" data-#idhat-button=\"true\" a#idabel=\"Messages\" class=\"#idhat-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" data-icon=\"chat\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 22px; height: 22px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 5h16v11H11l-5 4v-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M8.5 9.5h7M8.5 12.5h4.5\"></path></svg></button><div class=\"#idooter-main\"><div data-podium-actions=\"true\" class=\"flex min-w-0 flex-1 items-center gap-2\"><button type=\"button\" data-jz=\"button\" data-variant=\"gold\" data-size=\"52\" class=\"jz-btn\">Play again</button><button type=\"button\" data-jz=\"button\" data-variant=\"secondary\" class=\"jz-btn min-w-0 flex-1 \" data-sha#idutton=\"true\" data-sha#idmage=\"ready\"><svg viewBox=\"0 0 24 24\" class=\"h-[18px] w-[18px] shrink-0\" a#ididden=\"true\"><path d=\"M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7\" fill=\"none\" stroke=\"currentColor\" st#ididth=\"2.2\" st#idinecap=\"round\" st#idinejoin=\"round\"></path></svg><span a#idive=\"polite\">Share</span></button></div></div></div></div><div a#ididden=\"true\" class=\"pointer-events-none fixed bottom-20 right-3 z-40 flex flex-col items-end gap-1\"></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div></div>",
+- "standings": "<div class=\"relative w-full bg-background  min-h-[100dvh]\" data-category=\"arcade\" data-pa#idhape=\"disc\" data-skin=\"room\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div><div a#ididden=\"true\" data-jz=\"stage-backdrop\" data-mode=\"spotlight\" class=\"jz-backdrop\" style=\"--bd-warmth: 0.3;\"></div></div><div data-shell-column=\"page\" class=\"relative flex min-h-0 w-full flex-col justify-start mx-auto max-w-[430px] pad-safe min-h-[100dvh]\"><div class=\"mb-2 grid h-9 shrink-0 g#idols-[minmax(0,1fr)_auto] items-center gap-2\"><div class=\"min-w-0\"></div><div class=\"flex shrink-0 items-center\"><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Room options\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></div></div><div data-offline-banner=\"true\" role=\"status\" class=\"of-banner\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"offline\" class=\"jz-icon -m-px shrink-0\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M7 18.5h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.4 4.5 4.5 0 0 0 7 18.5z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M3.5 3.5l17 17\"></path></svg><span>You\u2019re offline. Practice still works.</span></div><span data-cat=\"arcade\" data-catego#idill=\"arcade\" class=\"jz-cat-pill self-start\">arcade</span><div class=\"flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in\"><header class=\"flex shrink-0 flex-col gap-0.5\"><div class=\"#idead\"><h1 class=\"#iditle\">Standings</h1><span class=\"#ideta\">After round 2 of 3</span></div></header><ul class=\"#idist #idcroll relative min-h-0 shrink\"><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" data-medal=\"1\" role=\"img\" a#idabel=\"1st\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/gold.webp?v=14e4631027\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span data-move=\"up\" class=\"#idove\">\u25b29</span><span class=\"#idlayer\" data-#idlate=\"10\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Charlie, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"9\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-9);\">C</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Charlie</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+180</span><span class=\"jz-score #idotal text-right\">239</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" data-medal=\"2\" role=\"img\" a#idabel=\"2nd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/silver.webp?v=56ed0a7ed2\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span data-move=\"up\" class=\"#idove\">\u25b27</span><span class=\"#idlayer\" data-#idlate=\"9\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Morgan, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"8\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-8);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Morgan</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+166</span><span class=\"jz-score #idotal text-right\">238</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" data-medal=\"3\" role=\"img\" a#idabel=\"3rd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/bronze.webp?v=fed31add26\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span data-move=\"up\" class=\"#idove\">\u25b25</span><span class=\"#idlayer\" data-#idlate=\"8\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Kai, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"7\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-7);\">K</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Kai</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+152</span><span class=\"jz-score #idotal text-right\">237</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">4</span><span data-move=\"up\" class=\"#idove\">\u25b23</span><span class=\"#idlayer\" data-#idlate=\"7\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Robin, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"6\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-6);\">R</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Robin</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+138</span><span class=\"jz-score #idotal text-right\">236</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">5</span><span data-move=\"up\" class=\"#idove\">\u25b21</span><span class=\"#idlayer\" data-#idlate=\"6\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Alex, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"5\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-5);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Alex</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+124</span><span class=\"jz-score #idotal text-right\">235</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">6</span><span data-move=\"down\" class=\"#idove\">\u25bc1</span><span class=\"#idlayer\" data-#idlate=\"5\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Jordan, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"4\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-4);\">J</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Jordan</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+110</span><span class=\"jz-score #idotal text-right\">234</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">7</span><span data-move=\"down\" class=\"#idove\">\u25bc3</span><span class=\"#idlayer\" data-#idlate=\"4\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Priya, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"3\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-3);\">P</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Priya</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+96</span><span class=\"jz-score #idotal text-right\">233</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">8</span><span data-move=\"down\" class=\"#idove\">\u25bc5</span><span class=\"#idlayer\" data-#idlate=\"3\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Sam, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"2\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-2);\">S</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Sam</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+82</span><span class=\"jz-score #idotal text-right\">232</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">9</span><span data-move=\"down\" class=\"#idove\">\u25bc7</span><span class=\"#idlayer\" data-#idlate=\"2\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 15px;\">Another long player name</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+68</span><span class=\"jz-score #idotal text-right\">231</span></div></li><li data-you=\"\" class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">10</span><span data-move=\"down\" class=\"#idove\">\u25bc9</span><span class=\"#idlayer\" data-#idlate=\"1\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Me with a long name, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 15px;\">Me with a long name</span><span class=\"jzca#iduest-tag\">Guest</span></span><span class=\"#idou shrink-0 jz-text-caption\">(you)</span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+54</span><span class=\"jz-score #idotal text-right\">230</span></div></li></ul><div class=\"flex shrink-0 flex-col gap-2\"><div data-next-round=\"true\" class=\"#idist\"><div class=\"#idow min-h-[58px]\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 40px; height: 40px; --gi-border: 2px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=e335f36899\"></span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"#idub\">Final round</span><span class=\"#idame\" data-w#idk=\"\">Box Six</span></span><span class=\"jz-cat-pill shrink-0\" data-cat=\"logic\">Logic</span></div></div></div><div class=\"min-h-0 flex-1\"></div><div data-chat-bar=\"true\" data-#idooter=\"true\" class=\"#idhat-bar #idooter \"><button type=\"button\" data-#idhat-button=\"true\" a#idabel=\"Messages\" class=\"#idhat-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" data-icon=\"chat\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 22px; height: 22px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 5h16v11H11l-5 4v-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M8.5 9.5h7M8.5 12.5h4.5\"></path></svg></button><div class=\"#idooter-main\"><div class=\"flex min-w-0 flex-1\" data-continue-footer=\"true\"><button type=\"button\" data-jz=\"button\" data-variant=\"gold\" data-size=\"52\" class=\"jz-btn\"><span>Continue (#s)</span></button></div></div></div></div><div a#ididden=\"true\" class=\"pointer-events-none fixed bottom-20 right-3 z-40 flex flex-col items-end gap-1\"></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div>",
+- "final2": "<div><div class=\"relative w-full bg-background  min-h-[100dvh]\" data-pa#idhape=\"disc\" data-skin=\"room\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div></div><div data-shell-column=\"page\" class=\"relative flex min-h-0 w-full flex-col justify-start mx-auto max-w-[430px] pad-safe min-h-[100dvh]\"><div class=\"mb-2 grid h-9 shrink-0 g#idols-[minmax(0,1fr)_auto] items-center gap-2\"><div class=\"min-w-0\"></div><div class=\"flex shrink-0 items-center\"><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Room options\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></div></div><div data-offline-banner=\"true\" role=\"status\" class=\"of-banner\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"offline\" class=\"jz-icon -m-px shrink-0\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M7 18.5h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.4 4.5 4.5 0 0 0 7 18.5z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M3.5 3.5l17 17\"></path></svg><span>You\u2019re offline. Practice still works.</span></div><div class=\"relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in\"><h1 class=\"jz-fit relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-wo#idcale-in\" data-names=\"\">You win!</h1><ol class=\"#idodium-cards\" a#idabel=\"Players\" data-podium-cards=\"2\" data-pair=\"\"><li class=\"#idodium-card\" data-podium-card=\"1\" data-place=\"1\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"56\" role=\"img\" a#idabel=\"Me with a long name, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.5px; --pc-u: 0.5px; width: 150px; height: 56px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 13px;\">Me with a long name</span></span></span></div></span></li><li class=\"#idodium-card\" data-podium-card=\"2\" data-place=\"2\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"56\" role=\"img\" a#idabel=\"Another long player name, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.5px; --pc-u: 0.5px; width: 150px; height: 56px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 13px;\">Another long player name</span></span></span></div></span></li></ol><div class=\"jz-final-scores\"><div class=\"jz-final-side\" data-side=\"mine\"><p class=\"jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm\"><span class=\"jz-fit jz-name font-semibold\">Me with a long name</span><span class=\"#idou shrink-0\">(you)</span></p><p class=\"jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground\"><span>1041</span></p><span a#ididden=\"true\" class=\"jz-final-bar mt-2 block w-14 #idull\" style=\"background: rgb(223, 216, 85);\"></span></div><span class=\"jz-final-dash text-2xl text-muted-foreground\">\u2013</span><div class=\"jz-final-side\" data-side=\"theirs\"><p class=\"jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm\"><span class=\"jz-fit jz-name font-semibold\">Another long player name</span></p><p class=\"jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground\"><span>963</span></p><span a#ididden=\"true\" class=\"jz-final-bar mt-2 block w-14 #idull\" style=\"background: rgb(227, 148, 95);\"></span></div></div><ul class=\"#idist\" a#idabel=\"Rounds\"><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 240ms;\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=e335f36899\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Box Six</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">176</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">163</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 350ms;\"><span a#ididden=\"true\" data-game-icon=\"matchup\" data-icon-art=\"img\" data-cat=\"arcade\" data-group=\"strategy\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/matchup.webp?v=7485633a9d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Gemstone</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">175</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">162</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 460ms;\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=e335f36899\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Box Six</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">174</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">161</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 570ms;\"><span a#ididden=\"true\" data-game-icon=\"matchup\" data-icon-art=\"img\" data-cat=\"arcade\" data-group=\"strategy\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/matchup.webp?v=7485633a9d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Gemstone</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">173</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">160</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 680ms;\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=e335f36899\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Box Six</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">172</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">159</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 790ms;\"><span a#ididden=\"true\" data-game-icon=\"matchup\" data-icon-art=\"img\" data-cat=\"arcade\" data-group=\"strategy\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/matchup.webp?v=7485633a9d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Gemstone</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">171</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">158</span></span></li></ul><section data-podium-awards=\"true\" a#idabel=\"Awards\" class=\"flex flex-col gap-1.5\"><p class=\"jz-kicker text-center text-primary\">Awards</p><ul class=\"grid g#idols-2 gap-1.5\"><li data-award=\"perfect\" class=\"jz-card flex min-w-0 flex-col gap-1 #idl border px-2.5 py-2 bo#idorder bg-card col-span-2 podium-awa#idn\" style=\"animation-delay: 1300ms;\"><span class=\"flex min-w-0 items-center gap-2\"><img alt=\"\" a#ididden=\"true\" width=\"36\" height=\"36\" decoding=\"async\" draggable=\"false\" data-awa#idrt=\"\" class=\"shrink-0\" src=\"/identity/awards/perfect.webp?v=a0da939512\"><span class=\"min-w-0 flex-1 text-left\"><span class=\"block truncate font-display jz-text-caption font-bold uppercase t#idide text-primary\">Perfectionist</span><span class=\"flex min-w-0 items-center gap-1.5\"><span class=\"shrink-0\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-1);\">A</span></span></span><span class=\"jzca#idit jz-name block min-w-0 flex-1 text-sm text-foreground\">Another long player name</span></span></span></span><span class=\"podium-awa#idine line-clamp-2 text-left text-foreground/75\">6 perfect #s</span></li></ul></section><div data-se#idanel=\"choose\" class=\"jz-series\"><div role=\"group\" a#idabel=\"Rematch\" data-jz=\"segmented\" class=\"jz-seg\" data-se#idhoice=\"bo3\"><button type=\"button\" a#idressed=\"false\">One game</button><button type=\"button\" a#idressed=\"true\">Best of 3</button></div></div><div data-chat-bar=\"true\" data-#idooter=\"true\" class=\"#idhat-bar #idooter mt-auto\"><button type=\"button\" data-#idhat-button=\"true\" a#idabel=\"Messages\" class=\"#idhat-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" data-icon=\"chat\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 22px; height: 22px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 5h16v11H11l-5 4v-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M8.5 9.5h7M8.5 12.5h4.5\"></path></svg></button><div class=\"#idooter-main\"><div data-podium-actions=\"true\" class=\"flex min-w-0 flex-1 items-center gap-2\"><button type=\"button\" data-jz=\"button\" data-variant=\"gold\" data-size=\"52\" class=\"jz-btn\">Rematch</button><button type=\"button\" data-jz=\"button\" data-variant=\"secondary\" class=\"jz-btn min-w-0 flex-1 \" data-sha#idutton=\"true\" data-sha#idmage=\"ready\"><svg viewBox=\"0 0 24 24\" class=\"h-[18px] w-[18px] shrink-0\" a#ididden=\"true\"><path d=\"M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7\" fill=\"none\" stroke=\"currentColor\" st#ididth=\"2.2\" st#idinecap=\"round\" st#idinejoin=\"round\"></path></svg><span a#idive=\"polite\">Share</span></button></div></div></div></div><div a#ididden=\"true\" class=\"pointer-events-none fixed bottom-20 right-3 z-40 flex flex-col items-end gap-1\"></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div></div>",
++ "standings": "<div class=\"relative w-full bg-background  min-h-[100dvh]\" data-category=\"arcade\" data-pa#idhape=\"disc\" data-skin=\"room\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div><div a#ididden=\"true\" data-jz=\"stage-backdrop\" data-mode=\"spotlight\" class=\"jz-backdrop\" style=\"--bd-warmth: 0.3;\"></div></div><div data-shell-column=\"page\" class=\"relative flex min-h-0 w-full flex-col justify-start mx-auto max-w-[430px] pad-safe min-h-[100dvh]\"><div class=\"mb-2 grid h-9 shrink-0 g#idols-[minmax(0,1fr)_auto] items-center gap-2\"><div class=\"min-w-0\"></div><div class=\"flex shrink-0 items-center\"><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Room options\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></div></div><div data-offline-banner=\"true\" role=\"status\" class=\"of-banner\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"offline\" class=\"jz-icon -m-px shrink-0\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M7 18.5h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.4 4.5 4.5 0 0 0 7 18.5z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M3.5 3.5l17 17\"></path></svg><span>You\u2019re offline. Practice still works.</span></div><span data-cat=\"arcade\" data-catego#idill=\"arcade\" class=\"jz-cat-pill self-start\">arcade</span><div class=\"flex min-h-0 flex-1 flex-col gap-3 pt-1 text-left animate-phase-in\"><header class=\"flex shrink-0 flex-col gap-0.5\"><div class=\"#idead\"><h1 class=\"#iditle\">Standings</h1><span class=\"#ideta\">After round 2 of 3</span></div></header><ul class=\"#idist #idcroll relative min-h-0 shrink\"><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" data-medal=\"1\" role=\"img\" a#idabel=\"1st\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/gold.webp?v=14e4631027\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span data-move=\"up\" class=\"#idove\">\u25b29</span><span class=\"#idlayer\" data-#idlate=\"10\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Charlie, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"9\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-9);\">C</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Charlie</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+180</span><span class=\"jz-score #idotal text-right\">239</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" data-medal=\"2\" role=\"img\" a#idabel=\"2nd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/silver.webp?v=56ed0a7ed2\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span data-move=\"up\" class=\"#idove\">\u25b27</span><span class=\"#idlayer\" data-#idlate=\"9\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Morgan, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"8\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-8);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Morgan</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+166</span><span class=\"jz-score #idotal text-right\">238</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" data-medal=\"3\" role=\"img\" a#idabel=\"3rd\" class=\"jz-medal\"><svg width=\"22\" height=\"25.7\" viewBox=\"0 0 120 140\" a#ididden=\"true\" focusable=\"false\" data-medal-render=\"\"><image href=\"/identity/medals/bronze.webp?v=fed31add26\" x=\"0\" y=\"0\" width=\"120\" height=\"140\" preserveAspectRatio=\"none\"></image></svg></span><span data-move=\"up\" class=\"#idove\">\u25b25</span><span class=\"#idlayer\" data-#idlate=\"8\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Kai, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"7\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-7);\">K</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Kai</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+152</span><span class=\"jz-score #idotal text-right\">237</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">4</span><span data-move=\"up\" class=\"#idove\">\u25b23</span><span class=\"#idlayer\" data-#idlate=\"7\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Robin, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"6\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-6);\">R</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Robin</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+138</span><span class=\"jz-score #idotal text-right\">236</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">5</span><span data-move=\"up\" class=\"#idove\">\u25b21</span><span class=\"#idlayer\" data-#idlate=\"6\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Alex, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"5\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-5);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Alex</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+124</span><span class=\"jz-score #idotal text-right\">235</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">6</span><span data-move=\"down\" class=\"#idove\">\u25bc1</span><span class=\"#idlayer\" data-#idlate=\"5\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Jordan, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"4\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-4);\">J</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Jordan</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+110</span><span class=\"jz-score #idotal text-right\">234</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">7</span><span data-move=\"down\" class=\"#idove\">\u25bc3</span><span class=\"#idlayer\" data-#idlate=\"4\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Priya, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"3\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-3);\">P</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Priya</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+96</span><span class=\"jz-score #idotal text-right\">233</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">8</span><span data-move=\"down\" class=\"#idove\">\u25bc5</span><span class=\"#idlayer\" data-#idlate=\"3\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Sam, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"2\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-2);\">S</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Sam</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+82</span><span class=\"jz-score #idotal text-right\">232</span></div></li><li class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">9</span><span data-move=\"down\" class=\"#idove\">\u25bc7</span><span class=\"#idlayer\" data-#idlate=\"2\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 15px;\">Another long player name</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+68</span><span class=\"jz-score #idotal text-right\">231</span></div></li><li data-you=\"\" class=\"#idow #idow\"><div class=\"grid w-full g#idols-[1.5rem_1.375rem_minmax(0,1fr)_auto_3.25rem] items-center gap-x-2\"><span data-jz=\"medal\" class=\"jz-medal\">10</span><span data-move=\"down\" class=\"#idove\">\u25bc9</span><span class=\"#idlayer\" data-#idlate=\"1\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Me with a long name, guest\" style=\"width: 34px; height: 34px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: 34px; height: 34px; font-size: calc(15.64px); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 15px;\">Me with a long name</span><span class=\"jzca#iduest-tag\">Guest</span></span><span class=\"#idou shrink-0 jz-text-caption\">(you)</span></span></span><span class=\"whitespace-nowrap jz-text-caption font-semibold tabular-nums jz-em-detail\">+54</span><span class=\"jz-score #idotal text-right\">230</span></div></li></ul><div class=\"flex shrink-0 flex-col gap-2\"><div data-next-round=\"true\" class=\"#idist\"><div class=\"#idow min-h-[58px]\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 40px; height: 40px; --gi-border: 2px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=a18e208c5d\"></span><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"#idub\">Final round</span><span class=\"#idame\" data-w#idk=\"\">Box Six</span></span><span class=\"jz-cat-pill shrink-0\" data-cat=\"logic\">Logic</span></div></div></div><div class=\"min-h-0 flex-1\"></div><div data-chat-bar=\"true\" data-#idooter=\"true\" class=\"#idhat-bar #idooter \"><button type=\"button\" data-#idhat-button=\"true\" a#idabel=\"Messages\" class=\"#idhat-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" data-icon=\"chat\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 22px; height: 22px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 5h16v11H11l-5 4v-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M8.5 9.5h7M8.5 12.5h4.5\"></path></svg></button><div class=\"#idooter-main\"><div class=\"flex min-w-0 flex-1\" data-continue-footer=\"true\"><button type=\"button\" data-jz=\"button\" data-variant=\"gold\" data-size=\"52\" class=\"jz-btn\"><span>Continue (#s)</span></button></div></div></div></div><div a#ididden=\"true\" class=\"pointer-events-none fixed bottom-20 right-3 z-40 flex flex-col items-end gap-1\"></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div>",
++ "final2": "<div><div class=\"relative w-full bg-background  min-h-[100dvh]\" data-pa#idhape=\"disc\" data-skin=\"room\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div></div><div data-shell-column=\"page\" class=\"relative flex min-h-0 w-full flex-col justify-start mx-auto max-w-[430px] pad-safe min-h-[100dvh]\"><div class=\"mb-2 grid h-9 shrink-0 g#idols-[minmax(0,1fr)_auto] items-center gap-2\"><div class=\"min-w-0\"></div><div class=\"flex shrink-0 items-center\"><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Room options\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></div></div><div data-offline-banner=\"true\" role=\"status\" class=\"of-banner\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"offline\" class=\"jz-icon -m-px shrink-0\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M7 18.5h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.4 4.5 4.5 0 0 0 7 18.5z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M3.5 3.5l17 17\"></path></svg><span>You\u2019re offline. Practice still works.</span></div><div class=\"relative flex flex-1 flex-col gap-5 pt-4 text-left animate-phase-in\"><h1 class=\"jz-fit relative text-center jz-text-moment font-extrabold leading-tight text-foreground animate-wo#idcale-in\" data-names=\"\">You win!</h1><ol class=\"#idodium-cards\" a#idabel=\"Players\" data-podium-cards=\"2\" data-pair=\"\"><li class=\"#idodium-card\" data-podium-card=\"1\" data-place=\"1\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"56\" role=\"img\" a#idabel=\"Me with a long name, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.5px; --pc-u: 0.5px; width: 150px; height: 56px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 13px;\">Me with a long name</span></span></span></div></span></li><li class=\"#idodium-card\" data-podium-card=\"2\" data-place=\"2\"><span class=\"#idodium-plain\"><div class=\"jzcard jzca#idini\" data-tone=\"neutral\" data-ca#idize=\"mini\" data-ca#idind=\"guest\" data-ca#ideight=\"56\" role=\"img\" a#idabel=\"Another long player name, guest\" data-skin-off=\"\" style=\"--jzca#id: 0.5px; --pc-u: 0.5px; width: 150px; height: 56px;\"><span class=\"jzca#idase\"></span><span class=\"jzca#idase jzca#idlain-edge\"></span><span class=\"jzca#idow\" style=\"top: calc(2 * var(--jzca#id)); right: calc(18 * var(--jzca#id)); bottom: calc(2 * var(--jzca#id)); left: calc(18 * var(--jzca#id));\"><span class=\"jzca#idand-av\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: calc(64 * var(--jzca#id)); height: calc(64 * var(--jzca#id)); font-size: calc(calc(64 * var(--jzca#id)) * 0.46); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idext jzca#idand-name\"><span class=\"jzca#idit jzca#idame\" data-ca#idame=\"\" data-plain=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 13px;\">Another long player name</span></span></span></div></span></li></ol><div class=\"jz-final-scores\"><div class=\"jz-final-side\" data-side=\"mine\"><p class=\"jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm\"><span class=\"jz-fit jz-name font-semibold\">Me with a long name</span><span class=\"#idou shrink-0\">(you)</span></p><p class=\"jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground\"><span>1041</span></p><span a#ididden=\"true\" class=\"jz-final-bar mt-2 block w-14 #idull\" style=\"background: rgb(223, 216, 85);\"></span></div><span class=\"jz-final-dash text-2xl text-muted-foreground\">\u2013</span><div class=\"jz-final-side\" data-side=\"theirs\"><p class=\"jz-final-name flex min-w-0 max-w-full items-baseline justify-center gap-1 text-sm\"><span class=\"jz-fit jz-name font-semibold\">Another long player name</span></p><p class=\"jz-final-score jz-score mt-0.5 jz-text-moment leading-none tabular-nums text-foreground\"><span>963</span></p><span a#ididden=\"true\" class=\"jz-final-bar mt-2 block w-14 #idull\" style=\"background: rgb(227, 148, 95);\"></span></div></div><ul class=\"#idist\" a#idabel=\"Rounds\"><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 240ms;\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=a18e208c5d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Box Six</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">176</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">163</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 350ms;\"><span a#ididden=\"true\" data-game-icon=\"matchup\" data-icon-art=\"img\" data-cat=\"arcade\" data-group=\"strategy\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/matchup.webp?v=7485633a9d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Gemstone</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">175</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">162</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 460ms;\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=a18e208c5d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Box Six</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">174</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">161</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 570ms;\"><span a#ididden=\"true\" data-game-icon=\"matchup\" data-icon-art=\"img\" data-cat=\"arcade\" data-group=\"strategy\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/matchup.webp?v=7485633a9d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Gemstone</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">173</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">160</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 680ms;\"><span a#ididden=\"true\" data-game-icon=\"sudoku\" data-icon-art=\"img\" data-cat=\"logic\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/sudoku.webp?v=a18e208c5d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Box Six</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">172</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">159</span></span></li><li class=\"#idow min-h-[52px] animate-#idtagger\" style=\"animation-delay: 790ms;\"><span a#ididden=\"true\" data-game-icon=\"matchup\" data-icon-art=\"img\" data-cat=\"arcade\" data-group=\"strategy\" data-tile=\"v5\" data-tile-small=\"\" class=\"game-icon\" style=\"width: 34px; height: 34px; --gi-border: 1.5px; --gi-spot: 50% 8%;\"><img alt=\"\" draggable=\"false\" decoding=\"async\" class=\"game-icon-img\" src=\"/tiles/matchup.webp?v=7485633a9d\"></span><span class=\"#idame min-w-0 flex-1 jz-text-caption\" data-w#idk=\"\">Gemstone</span><span class=\"jz-score shrink-0 whitespace-nowrap jz-text-body tabular-nums\"><span class=\"text-foreground\">171</span><span class=\"mx-2 jz-em-detail\">\u2013</span><span class=\"jz-em-detail\">158</span></span></li></ul><section data-podium-awards=\"true\" a#idabel=\"Awards\" class=\"flex flex-col gap-1.5\"><p class=\"jz-kicker text-center text-primary\">Awards</p><ul class=\"grid g#idols-2 gap-1.5\"><li data-award=\"perfect\" class=\"jz-card flex min-w-0 flex-col gap-1 #idl border px-2.5 py-2 bo#idorder bg-card col-span-2 podium-awa#idn\" style=\"animation-delay: 1300ms;\"><span class=\"flex min-w-0 items-center gap-2\"><img alt=\"\" a#ididden=\"true\" width=\"36\" height=\"36\" decoding=\"async\" draggable=\"false\" data-awa#idrt=\"\" class=\"shrink-0\" src=\"/identity/awards/perfect.webp?v=a0da939512\"><span class=\"min-w-0 flex-1 text-left\"><span class=\"block truncate font-display jz-text-caption font-bold uppercase t#idide text-primary\">Perfectionist</span><span class=\"flex min-w-0 items-center gap-1.5\"><span class=\"shrink-0\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-1);\">A</span></span></span><span class=\"jzca#idit jz-name block min-w-0 flex-1 text-sm text-foreground\">Another long player name</span></span></span></span><span class=\"podium-awa#idine line-clamp-2 text-left text-foreground/75\">6 perfect #s</span></li></ul></section><div data-se#idanel=\"choose\" class=\"jz-series\"><div role=\"group\" a#idabel=\"Rematch\" data-jz=\"segmented\" class=\"jz-seg\" data-se#idhoice=\"bo3\"><button type=\"button\" a#idressed=\"false\">One game</button><button type=\"button\" a#idressed=\"true\">Best of 3</button></div></div><div data-chat-bar=\"true\" data-#idooter=\"true\" class=\"#idhat-bar #idooter mt-auto\"><button type=\"button\" data-#idhat-button=\"true\" a#idabel=\"Messages\" class=\"#idhat-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" data-icon=\"chat\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 22px; height: 22px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 5h16v11H11l-5 4v-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M8.5 9.5h7M8.5 12.5h4.5\"></path></svg></button><div class=\"#idooter-main\"><div data-podium-actions=\"true\" class=\"flex min-w-0 flex-1 items-center gap-2\"><button type=\"button\" data-jz=\"button\" data-variant=\"gold\" data-size=\"52\" class=\"jz-btn\">Rematch</button><button type=\"button\" data-jz=\"button\" data-variant=\"secondary\" class=\"jz-btn min-w-0 flex-1 \" data-sha#idutton=\"true\" data-sha#idmage=\"ready\"><svg viewBox=\"0 0 24 24\" class=\"h-[18px] w-[18px] shrink-0\" a#ididden=\"true\"><path d=\"M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7\" fill=\"none\" stroke=\"currentColor\" st#ididth=\"2.2\" st#idinecap=\"round\" st#idinejoin=\"round\"></path></svg><span a#idive=\"polite\">Share</span></button></div></div></div></div><div a#ididden=\"true\" class=\"pointer-events-none fixed bottom-20 right-3 z-40 flex flex-col items-end gap-1\"></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div></div>",
+  "lobby3": "<div class=\"relative w-full bg-background  min-h-[100dvh]\" data-pa#idhape=\"disc\" data-skin=\"room\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div></div><div data-shell-column=\"page\" class=\"relative flex min-h-0 w-full flex-col justify-start mx-auto max-w-[430px] pad-safe min-h-[100dvh]\"><div class=\"mb-2 grid h-9 shrink-0 g#idols-[minmax(0,1fr)_auto] items-center gap-2\"><div class=\"min-w-0\"></div><div class=\"flex shrink-0 items-center\"><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Room options\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></div></div><div data-offline-banner=\"true\" role=\"status\" class=\"of-banner\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"offline\" class=\"jz-icon -m-px shrink-0\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M7 18.5h10.5a3.5 3.5 0 0 0 .8-6.9A6 6 0 0 0 7.2 9.4 4.5 4.5 0 0 0 7 18.5z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M3.5 3.5l17 17\"></path></svg><span>You\u2019re offline. Practice still works.</span></div><div class=\"flex flex-1 flex-col gap-5 pt-1 text-left\"><div class=\"flex flex-wrap items-end gap-3\" data-lobby-code-row=\"true\"><div class=\"flex-1\"><p class=\"#ideta\">Room code</p><p class=\"#idode mt-1.5 animate-pop-in\">SAFE</p></div><div class=\"flex shrink-0 gap-2\"><button type=\"button\" data-jz=\"button\" data-variant=\"secondary\" class=\"jz-btn w-26 px-2\">Copy link</button><button type=\"button\" data-jz=\"button\" data-variant=\"secondary\" class=\"jz-btn w-19 px-2\">Share</button></div></div><div class=\"flex w-full flex-1 flex-col gap-5 text-left\"><section a#idabel=\"Room settings\" class=\"-mt-2 flex flex-col items-start gap-2.5\"><span role=\"group\" a#idabel=\"6 rounds, Mixed, about 12 min\" class=\"jz-facts\" data-#idummary=\"true\"><span data-jz=\"chip\" data-variant=\"status\" class=\"jz-status\" a#ididden=\"true\"><span class=\"jz-status-label\">6 rounds</span></span><span data-jz=\"chip\" data-variant=\"status\" class=\"jz-status\" a#ididden=\"true\"><span class=\"jz-status-label\">Mixed</span></span><span data-jz=\"chip\" data-variant=\"status\" class=\"jz-status\" a#ididden=\"true\"><span class=\"jz-status-label\">about 12 min</span></span></span><button type=\"button\" data-jz=\"button\" data-variant=\"secondary\" class=\"jz-btn\" data-#idettings=\"true\">Room settings</button></section><section a#idabel=\"Players\" class=\"flex flex-col gap-2\"><div class=\"#idead\"><h2 class=\"jz-section-title\">Players</h2><span class=\"#ideta\">3 of 16</span></div><div class=\"#ideter\" a#ididden=\"true\"><span style=\"width: 18.75%;\"></span></div><ul class=\"#idrid\" data-lobby-grid=\"true\"><li data-you=\"\" data-lobby-player=\"1\" class=\"#idell animate-pop-in\" style=\"--you: #DFD855;\"><span class=\"flex min-h-11 min-w-0 flex-1 items-center gap-2\"><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"#idame #idlate\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Me with a long name, guest\" style=\"width: 28px; height: 28px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: 28px; height: 28px; font-size: calc(12.88px); --jzca#idwatch: var(--jz-player-0);\">M</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Me with a long name</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span><span class=\"#idub jz-text-caption leading-tight\" data-w#idk=\"\">You, host</span></span></span></li><li data-lobby-player=\"2\" class=\"#idell animate-pop-in\"><button class=\"flex min-h-11 min-w-0 flex-1 items-center gap-2\"><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"#idame #idlate\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 28px; height: 28px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 28px; height: 28px; font-size: calc(12.88px); --jzca#idwatch: var(--jz-player-1);\">A</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\" data-name-lines=\"2\" data-w#idk=\"\" style=\"font-size: 12.75px;\">Another long player name</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></button><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Options for Another long player name\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></li><li data-lobby-player=\"3\" class=\"#idell animate-pop-in\"><button class=\"flex min-h-11 min-w-0 flex-1 items-center gap-2\"><span class=\"flex min-w-0 flex-1 flex-col\"><span class=\"#idame #idlate\"><span class=\"jzca#idhip\" data-ca#idize=\"chip\" data-ca#idind=\"guest\"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Sam, guest\" style=\"width: 28px; height: 28px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"2\" style=\"width: 28px; height: 28px; font-size: calc(12.88px); --jzca#idwatch: var(--jz-player-2);\">S</span></span><span class=\"jzca#idhip-text\"><span class=\"jzca#idit jzca#idhip-name jz-name\" data-ca#idame=\"\">Sam</span><span class=\"jzca#iduest-tag\">Guest</span></span></span></span></span></button><span class=\"relative inline-flex\"><button type=\"button\" a#idabel=\"Options for Sam\" a#idaspopup=\"menu\" a#idxpanded=\"false\" data-#idenu=\"true\" class=\"#idenu-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"more\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><circle cx=\"5\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"12\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle><circle cx=\"19\" cy=\"12\" r=\"1.8\" fill=\"currentColor\"></circle></svg></button></span></li></ul></section><div data-chat-bar=\"true\" data-#idooter=\"true\" class=\"#idhat-bar #idooter mt-auto\"><button type=\"button\" data-#idhat-button=\"true\" a#idabel=\"Messages\" class=\"#idhat-btn press\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" data-icon=\"chat\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 22px; height: 22px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 5h16v11H11l-5 4v-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M8.5 9.5h7M8.5 12.5h4.5\"></path></svg></button><div class=\"#idooter-main\"><button type=\"button\" data-jz=\"button\" data-variant=\"gold\" class=\"jz-btn\">Start game</button></div></div></div></div><div a#ididden=\"true\" class=\"pointer-events-none fixed bottom-20 right-3 z-40 flex flex-col items-end gap-1\"></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div>",
+  "reveal150": "<div class=\"relative w-full bg-background game-screen no-overscroll game-viewport ove#ididden\" data-category=\"logic\" data-puzzle-surface=\"sudoku\" data-puzzle-screen=\"\" data-#idcreen=\"\" data-pa#idhape=\"disc\" data-sha#idejections=\"true\" style=\"user-select: none; -webkit-tap-highlight-color: transparent; --#idop: #145A4E; --#idid: #0D3D35; --#idottom: #061916;\"><div a#ididden=\"true\" class=\"sc#idackground\"><div class=\"sc#idrift\"></div><div a#ididden=\"true\" data-jz=\"stage-backdrop\" data-mode=\"depth\" class=\"jz-backdrop\" style=\"--bd-warmth: 0;\"></div></div><div data-game-column=\"\" data-shell-column=\"game\" class=\"relative flex min-h-0 w-full flex-col justify-start pad-game-safe no-overscroll h-full ove#ididden\"><div data-skin=\"room\" data-answer-reveal=\"true\" class=\"relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in\"><div data-#idc#idemplate=\"puzzle\" class=\"#idcreen\"><div data-#idlot=\"header\" class=\"#idlot-header\"><div data-#idead=\"true\" class=\"#idead shrink-0 items-center\"><span class=\"flex min-w-0 items-center gap-1.5\"><svg data-#idotif=\"\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"currentColor\" data-game-motif=\"sudoku\" class=\"jz-motif\" a#ididden=\"true\" focusable=\"false\" style=\"width: 18px; height: 18px; flex: 0 0 auto; color: var(--jz-motif-logic);\"><path fill-rule=\"evenodd\" d=\"M4 2H20A2 2 0 0 1 22 4V20A2 2 0 0 1 20 22H4A2 2 0 0 1 2 20V4A2 2 0 0 1 4 2ZM4.6 4H19.4A0.6 0.6 0 0 1 20 4.6V19.4A0.6 0.6 0 0 1 19.4 20H4.6A0.6 0.6 0 0 1 4 19.4V4.6A0.6 0.6 0 0 1 4.6 4Z\"></path><path d=\"M11.2 3H12.8V21H11.2Z\"></path><path d=\"M3 8.6H21V10H3Z\"></path><path d=\"M3 14H21V15.4H3Z\"></path><path d=\"M5.7 5.4H7.5A0.3 0.3 0 0 1 7.8 5.7V7.3A0.3 0.3 0 0 1 7.5 7.6H5.7A0.3 0.3 0 0 1 5.4 7.3V5.7A0.3 0.3 0 0 1 5.7 5.4Z\"></path><path d=\"M14.9 10.6H16.7A0.3 0.3 0 0 1 17 10.9V12.7A0.3 0.3 0 0 1 16.7 13H14.9A0.3 0.3 0 0 1 14.6 12.7V10.9A0.3 0.3 0 0 1 14.9 10.6Z\"></path><path d=\"M8.3 16.6H10.1A0.3 0.3 0 0 1 10.4 16.9V18.5A0.3 0.3 0 0 1 10.1 18.8H8.3A0.3 0.3 0 0 1 8 18.5V16.9A0.3 0.3 0 0 1 8.3 16.6Z\"></path><path d=\"M16.5 16.6H18.3A0.3 0.3 0 0 1 18.6 16.9V18.5A0.3 0.3 0 0 1 18.3 18.8H16.5A0.3 0.3 0 0 1 16.2 18.5V16.9A0.3 0.3 0 0 1 16.5 16.6Z\"></path></svg><span class=\"jz-fit #iditle min-w-0\">Box Six</span></span><span class=\"flex shrink-0 items-center gap-1\"><span role=\"group\" a#idabel=\"Round 1 of 2, #s\" class=\"jz-facts\" data-#ideta=\"true\"><span data-jz=\"chip\" data-variant=\"status\" class=\"jz-status\" a#ididden=\"true\"><span class=\"jz-status-label\">Round 1 of 2</span></span><span data-jz=\"chip\" data-variant=\"status\" class=\"jz-status\" a#ididden=\"true\"><span class=\"jz-status-label\">#s</span></span></span><button type=\"button\" data-#idanes-toggle=\"\" class=\"press game-f#idcon-button flex h-11 w-11 items-center justify-center text-foreground\" a#idabel=\"Who\u2019s ahead\" a#idressed=\"true\" title=\"Who\u2019s ahead\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"leaderboard\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M9 20.5V8.5h6v12M3.5 20.5v-7H9M15 20.5v-9.5h5.5v9.5M2.5 20.5h19\"></path><path fill=\"currentColor\" d=\"M12.4 2.8 10.8 5.2h1.2l-.4 1.9 1.6-2.4H12z\"></path></svg></button><div data-sound-controls=\"speaker\" class=\"game-f#idound\"><button type=\"button\" data-sound-channel=\"speaker\" class=\"press game-f#idcon-button flex h-11 w-11 items-center justify-center text-foreground\" a#idabel=\"Turn sound off\" a#idressed=\"true\" title=\"Sound\"><span class=\"relative flex items-center justify-center\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" data-icon=\"sound\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 20px; height: 20px;\"><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M4 9.5h3.5L12 5.5v13l-4.5-4H4z\"></path><path fill=\"none\" stroke=\"currentColor\" st#ididth=\"2\" st#idinejoin=\"round\" st#idinecap=\"round\" d=\"M15.5 9.5a3.5 3.5 0 0 1 0 5M18 7a7 7 0 0 1 0 10\"></path></svg></span></button></div></span></div></div><div data-#idlot=\"body\" class=\"#idlot-body\"><div data-#idlot=\"score\" class=\"#idlot-score\"><div data-#idand=\"slim\" data-band-budget=\"68\" class=\"#idand\"><div data-a#ideter=\"\" data-a#idcore=\"150\" data-band=\"\" data-slim=\"\" data-a#idtep=\"4\" class=\"a#ideter\" style=\"width: 78px; --a#idize: 78px; --a#idolour: var(--jz-arc-4);\"><div class=\"a#ideter-dial\" style=\"height: 67px;\"><svg a#ididden=\"true\" width=\"78\" height=\"67\" viewBox=\"0 0 78 67\" class=\"a#ideter-svg\"><defs><filter id=\"a#idlow-_r_0_\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\" color-inte#idilters=\"sRGB\"><feDropShadow dx=\"0\" dy=\"0\" stdDeviation=\"2.5\" style=\"flood-color: var(--a#idolour, var(--jz-gold));\"></feDropShadow></filter></defs><circle cx=\"39\" cy=\"39\" r=\"31\" fill=\"none\" transform=\"rotate(135 39 39)\" st#idinecap=\"round\" class=\"a#ideter-track\" st#idasharray=\"146.0840583919254 194.77874452256717\"></circle><circle cx=\"39\" cy=\"39\" r=\"31\" fill=\"none\" transform=\"rotate(135 39 39)\" st#idinecap=\"round\" class=\"a#ideter-edge\" st#idasharray=\"109.56304379394405 194.77874452256717\"></circle><circle cx=\"39\" cy=\"39\" r=\"31\" fill=\"none\" transform=\"rotate(135 39 39)\" st#idinecap=\"round\" class=\"a#ideter-fill\" st#idasharray=\"109.56304379394405 194.77874452256717\" filter=\"url(#a#idlow-_r_0_)\"></circle></svg><div class=\"a#ideter-centre\" style=\"top: 39px;\"><p data-#idcore=\"150\" class=\"a#idcore shrink-0 whitespace-nowrap text-foreground animate-pop-in\"><span class=\"a#idco#idumber\">150</span><span class=\"a#idco#idabel\"> points</span></p></div></div></div><div data-#idand-side=\"\" class=\"#idand-side\"><p data-tier-reel=\"landed\" data-#idndex=\"2\" data-#idord=\"Charged\" class=\"jz-reel #idand-word #idand-tier\" data-#idord=\"tier\" style=\"--#idlow: var(--jz-arc-4); --#ideats: 2; --#ideat-ms: 480ms; --#idlow-px: 10px; --#idop: 1.02;\"><span class=\"feel-callout-host jz-#idord\" data-level=\"1\" data-#idallout=\"\"><span class=\"feel-callout-word\" data-text=\"Charged\">Charged</span></span></p><div data-ve#idow=\"\" class=\"#idand-verdict\"><div data-verdict=\"correct\" role=\"img\" a#idabel=\"Solved\" class=\"flex h-6 w-6 shrink-0 items-center justify-center #idull border-2 animate-pop-in bo#idatego#idccent text-catego#idccent\"><svg viewBox=\"0 0 24 24\" class=\"h-4 w-4\" fill=\"none\" stroke=\"currentColor\" st#ididth=\"2.4\" st#idinecap=\"round\" a#ididden=\"true\"><path d=\"m5 13 4.5 4.5L19 7\" class=\"animate-d#idtroke\" style=\"st#idasharray: 30; --d#idength: 30;\"></path></svg></div><span class=\"jz-fit #iderdict\">Solved in #s</span></div><span class=\"jz-fit #ideta\" data-#ideading=\"\">The solution</span></div></div></div><div data-#idlot=\"stage\" data-#idtage=\"\" class=\"#idlot-stage\"><div data-#idanes-view=\"\" class=\"#idanes-over\"><div data-#idanes=\"4\" class=\"#idanes\" role=\"img\" a#idabel=\"Another long player name leads; you are 2nd of 4\" style=\"--lane-name: 86px; --lane-gap: 8px; --lane-right: 12px; --lane-h: 40px; --lane-top: 20px;\"><div class=\"#idanes-block\" style=\"height: 180px;\"><span data-lane-guide=\"faint\" class=\"#iduide\" style=\"--at: 0.75;\"></span><span data-lane-guide=\"star\" class=\"#iduide\" style=\"--at: 0.875;\"><span class=\"#iduide-label\" a#ididden=\"true\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" data-icon=\"star\" class=\"jz-icon\" focusable=\"false\" a#ididden=\"true\" style=\"width: 18px; height: 18px;\"><path fill=\"currentColor\" stroke=\"currentColor\" st#ididth=\"1.5\" st#idinejoin=\"round\" d=\"M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5 6.6 19.5l1.2-6-4.5-4.2 6.1-.7z\"></path></svg></span></span><span data-lane-guide=\"faint\" class=\"#iduide\" style=\"--at: 0.95;\"></span><span data-lane-guide=\"flag\" class=\"#iduide\" style=\"--at: 1;\"><span class=\"#iduide-label\" a#ididden=\"true\"><svg width=\"13\" height=\"14\" viewBox=\"0 0 13 14\" a#ididden=\"true\"><path d=\"M2 1v12\" class=\"#idlag-pole\"></path><path d=\"M2.5 1.5h9l-2 3 2 3h-9z\" class=\"#idlag-cloth\"></path></svg></span></span><div data-lane=\"2\" class=\"#idane\" style=\"--row: 0; --lane-colour: #E3945F;\"><span class=\"jz-fit #idame\" data-fit-tight=\"\" style=\"font-size: 10px;\" data-fit-wrap=\"\" data-fit=\"10\">Another long player name</span><span class=\"#idrack\"><span class=\"#idine\"></span></span></div><div data-lane=\"1\" data-me=\"\" class=\"#idane\" style=\"--row: 1; --lane-colour: #DFD855;\"><span class=\"jz-fit #idame\">You</span><span class=\"#idrack\"><span class=\"#idine\"></span></span></div><div data-lane=\"3\" class=\"#idane\" style=\"--row: 2; --lane-colour: #ED3920;\"><span class=\"jz-fit #idame\">Sam</span><span class=\"#idrack\"><span class=\"#idine\"></span></span></div><div data-lane=\"4\" class=\"#idane\" style=\"--row: 3; --lane-colour: #D45389;\"><span class=\"jz-fit #idame\">Priya</span><span class=\"#idrack\"><span class=\"#idine\"></span></span></div><span class=\"#idunway\" style=\"--row: 0;\"><span data-dot=\"2\" data-x=\"0.7500\" data-lead=\"\" class=\"#idot\" style=\"left: 75%; --lane-colour: #E3945F;\"><svg data-lane-spark=\"true\" class=\"#idpark\" width=\"34\" height=\"34\" viewBox=\"-17 -17 34 34\" a#ididden=\"true\"><line x1=\"9\" y1=\"0\" x2=\"15\" y2=\"0\"></line><line x1=\"6.3639610306789285\" y1=\"6.363961030678928\" x2=\"10.606601717798213\" y2=\"10.606601717798211\"></line><line x1=\"5.51091059616309e-16\" y1=\"9\" x2=\"9.18485099360515e-16\" y2=\"15\"></line><line x1=\"-6.363961030678928\" y1=\"6.3639610306789285\" x2=\"-10.606601717798211\" y2=\"10.606601717798213\"></line><line x1=\"-9\" y1=\"1.102182119232618e-15\" x2=\"-15\" y2=\"1.83697019872103e-15\"></line><line x1=\"-6.363961030678929\" y1=\"-6.363961030678928\" x2=\"-10.606601717798215\" y2=\"-10.606601717798211\"></line><line x1=\"-1.6532731788489267e-15\" y1=\"-9\" x2=\"-2.7554552980815444e-15\" y2=\"-15\"></line><line x1=\"6.363961030678926\" y1=\"-6.363961030678929\" x2=\"10.60660171779821\" y2=\"-10.606601717798215\"></line></svg></span></span><span class=\"#idunway\" style=\"--row: 2;\"><span data-dot=\"3\" data-x=\"0.7500\" class=\"#idot\" style=\"left: 75%; --lane-colour: #ED3920;\"></span></span><span class=\"#idunway\" style=\"--row: 3;\"><span data-dot=\"4\" data-x=\"0.6850\" class=\"#idot\" style=\"left: 68.5%; --lane-colour: #D45389;\"></span></span><span class=\"#idunway\" style=\"--row: 1;\"><span data-dot=\"1\" data-x=\"0.7500\" data-me=\"\" class=\"#idot\" style=\"left: 75%; --lane-colour: #DFD855;\"><span data-lane-ring=\"true\" class=\"#iding\"></span></span></span></div></div></div><div data-skin-off=\"true\" class=\"answer-#idontent relative isolate flex w-full min-h-0 flex-1 flex-col items-center justify-start ove#id-hidden ove#id-auto text-base animate-#idettle\" data-solve-flourish=\"sudoku\" data-#ididden=\"\"><div a#ididden=\"true\" data-#idray=\"true\" class=\"#idray\"></div><div class=\"solution-switch\" data-solution-switch=\"solution\" role=\"tablist\" a#idabel=\"Board shown\"><button type=\"button\" role=\"tab\" a#idelected=\"true\" data-active=\"\" class=\"press solution-switch-btn\">Solution</button><button type=\"button\" role=\"tab\" a#idelected=\"false\" class=\"press solution-switch-btn\">Yours</button></div><div data-#idard=\"\" class=\"#idard\"><div class=\"logic-reveal\"><div class=\"logic-#idoard\"><div class=\"logic-#idair\" style=\"transition: none;\"><div class=\"logic-#idol\" data-solution-view=\"solution\" style=\"flex: 1 1 100%; max-width: 100%; g#idolumn: 1 / -1;\"><span class=\"logic-#idabel\" data-#idabel=\"correct\" style=\"display: none;\">Solution</span><div class=\"logic-squa#idare logic-sudoku-frame\"><div class=\"sudoku-grid logic-sudoku mx-auto grid aspect-square h-full max-h-full w-full max-w-full\" style=\"g#idemplate-columns: repeat(6, minmax(0px, 1fr)); g#idemplate-rows: repeat(6, minmax(0px, 1fr)); container-type: inline-size;\"><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-primary\" data-cell=\"0\" a#idabel=\"Row 1 column 1, 3, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 0; --logic-dist: 0; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"1\" a#idabel=\"Row 1 column 2, 6, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 0; --logic-dist: 1; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"2\" a#idabel=\"Row 1 column 3, 5, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 0; --logic-dist: 2; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">5</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-primary\" data-cell=\"3\" a#idabel=\"Row 1 column 4, 4, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 1; --logic-dist: 3; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-foreground\" data-cell=\"4\" a#idabel=\"Row 1 column 5, 1, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 1; --logic-dist: 4; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id sudoku-box-right bg-card text-primary\" data-cell=\"5\" a#idabel=\"Row 1 column 6, 2, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 1; --logic-dist: 5; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-foreground\" data-cell=\"6\" a#idabel=\"Row 2 column 1, 4, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 0; --logic-dist: 1; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"7\" a#idabel=\"Row 2 column 2, 2, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 0; --logic-dist: 2; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-foreground\" data-cell=\"8\" a#idabel=\"Row 2 column 3, 1, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 0; --logic-dist: 3; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-foreground\" data-cell=\"9\" a#idabel=\"Row 2 column 4, 3, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 1; --logic-dist: 4; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-foreground\" data-cell=\"10\" a#idabel=\"Row 2 column 5, 5, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 1; --logic-dist: 5; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">5</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-right bg-card text-foreground\" data-cell=\"11\" a#idabel=\"Row 2 column 6, 6, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 1; --logic-dist: 6; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-foreground\" data-cell=\"12\" a#idabel=\"Row 3 column 1, 1, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 2; --logic-dist: 2; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-foreground\" data-cell=\"13\" a#idabel=\"Row 3 column 2, 4, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 2; --logic-dist: 3; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"14\" a#idabel=\"Row 3 column 3, 6, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 2; --logic-dist: 4; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-primary\" data-cell=\"15\" a#idabel=\"Row 3 column 4, 5, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 3; --logic-dist: 5; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">5</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-foreground\" data-cell=\"16\" a#idabel=\"Row 3 column 5, 2, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 3; --logic-dist: 6; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id sudoku-box-right bg-card text-primary\" data-cell=\"17\" a#idabel=\"Row 3 column 6, 3, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 3; --logic-dist: 7; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-primary\" data-cell=\"18\" a#idabel=\"Row 4 column 1, 5, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 2; --logic-dist: 3; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">5</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"19\" a#idabel=\"Row 4 column 2, 3, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 2; --logic-dist: 4; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"20\" a#idabel=\"Row 4 column 3, 2, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 2; --logic-dist: 5; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-primary\" data-cell=\"21\" a#idabel=\"Row 4 column 4, 1, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 3; --logic-dist: 6; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"22\" a#idabel=\"Row 4 column 5, 6, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 3; --logic-dist: 7; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-right bg-card text-primary\" data-cell=\"23\" a#idabel=\"Row 4 column 6, 4, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 3; --logic-dist: 8; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-foreground\" data-cell=\"24\" a#idabel=\"Row 5 column 1, 2, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 4; --logic-dist: 4; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"25\" a#idabel=\"Row 5 column 2, 5, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 4; --logic-dist: 5; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">5</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"26\" a#idabel=\"Row 5 column 3, 4, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 4; --logic-dist: 6; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-foreground\" data-cell=\"27\" a#idabel=\"Row 5 column 4, 6, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 5; --logic-dist: 7; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"28\" a#idabel=\"Row 5 column 5, 3, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 5; --logic-dist: 8; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id sudoku-box-right bg-card text-primary\" data-cell=\"29\" a#idabel=\"Row 5 column 6, 1, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 5; --logic-dist: 9; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left sudoku-box-bottom bg-card text-primary\" data-cell=\"30\" a#idabel=\"Row 6 column 1, 6, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 4; --logic-dist: 5; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom bg-card text-primary\" data-cell=\"31\" a#idabel=\"Row 6 column 2, 1, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 4; --logic-dist: 6; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom bg-card text-primary\" data-cell=\"32\" a#idabel=\"Row 6 column 3, 3, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 4; --logic-dist: 7; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"missed\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left sudoku-box-bottom bg-card text-primary\" data-cell=\"33\" a#idabel=\"Row 6 column 4, 2, missed\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 5; --logic-dist: 8; --puzzle-cell-radius: 7.700000000000001px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit  \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom bg-card text-foreground\" data-cell=\"34\" a#idabel=\"Row 6 column 5, 4, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 5; --logic-dist: 9; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom sudoku-box-right bg-card text-foreground\" data-cell=\"35\" a#idabel=\"Row 6 column 6, 5, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 5; --logic-dist: 10; --puzzle-cell-radius: 7.98px;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">5</span></button></div></div></div><div class=\"logic-#idol\" style=\"display: none;\"><span class=\"logic-#idabel\" data-#idabel=\"yours\" style=\"display: none;\">Yours</span><div class=\"logic-squa#idare logic-sudoku-frame\"><div class=\"sudoku-grid logic-sudoku mx-auto grid aspect-square h-full max-h-full w-full max-w-full\" style=\"g#idemplate-columns: repeat(6, minmax(0px, 1fr)); g#idemplate-rows: repeat(6, minmax(0px, 1fr)); container-type: inline-size;\"><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-primary\" data-cell=\"0\" a#idabel=\"Row 1 column 1, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 0; --logic-dist: 0;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"1\" a#idabel=\"Row 1 column 2, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 0; --logic-dist: 1;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"2\" a#idabel=\"Row 1 column 3, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 0; --logic-dist: 2;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-primary\" data-cell=\"3\" a#idabel=\"Row 1 column 4, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 1; --logic-dist: 3;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-foreground\" data-cell=\"4\" a#idabel=\"Row 1 column 5, 1, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 1; --logic-dist: 4;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id sudoku-box-right bg-card text-primary\" data-cell=\"5\" a#idabel=\"Row 1 column 6, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 0; --logic-box: 1; --logic-dist: 5;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-foreground\" data-cell=\"6\" a#idabel=\"Row 2 column 1, 4, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 0; --logic-dist: 1;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"7\" a#idabel=\"Row 2 column 2, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 0; --logic-dist: 2;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-foreground\" data-cell=\"8\" a#idabel=\"Row 2 column 3, 1, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 0; --logic-dist: 3;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-foreground\" data-cell=\"9\" a#idabel=\"Row 2 column 4, 3, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 1; --logic-dist: 4;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">3</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-foreground\" data-cell=\"10\" a#idabel=\"Row 2 column 5, 5, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 1; --logic-dist: 5;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">5</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-right bg-card text-foreground\" data-cell=\"11\" a#idabel=\"Row 2 column 6, 6, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 1; --logic-box: 1; --logic-dist: 6;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-foreground\" data-cell=\"12\" a#idabel=\"Row 3 column 1, 1, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 2; --logic-dist: 2;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">1</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-foreground\" data-cell=\"13\" a#idabel=\"Row 3 column 2, 4, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 2; --logic-dist: 3;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"14\" a#idabel=\"Row 3 column 3, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 2; --logic-dist: 4;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-primary\" data-cell=\"15\" a#idabel=\"Row 3 column 4, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 3; --logic-dist: 5;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-foreground\" data-cell=\"16\" a#idabel=\"Row 3 column 5, 2, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 3; --logic-dist: 6;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id sudoku-box-right bg-card text-primary\" data-cell=\"17\" a#idabel=\"Row 3 column 6, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 2; --logic-box: 3; --logic-dist: 7;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-primary\" data-cell=\"18\" a#idabel=\"Row 4 column 1, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 2; --logic-dist: 3;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"19\" a#idabel=\"Row 4 column 2, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 2; --logic-dist: 4;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"20\" a#idabel=\"Row 4 column 3, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 2; --logic-dist: 5;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left bg-card text-primary\" data-cell=\"21\" a#idabel=\"Row 4 column 4, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 3; --logic-dist: 6;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id bg-card text-primary\" data-cell=\"22\" a#idabel=\"Row 4 column 5, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 3; --logic-dist: 7;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-right bg-card text-primary\" data-cell=\"23\" a#idabel=\"Row 4 column 6, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 3; --logic-box: 3; --logic-dist: 8;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-foreground\" data-cell=\"24\" a#idabel=\"Row 5 column 1, 2, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 4; --logic-dist: 4;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">2</span></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"25\" a#idabel=\"Row 5 column 2, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 4; --logic-dist: 5;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"26\" a#idabel=\"Row 5 column 3, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 4; --logic-dist: 6;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top sudoku-box-left bg-card text-foreground\" data-cell=\"27\" a#idabel=\"Row 5 column 4, 6, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 5; --logic-dist: 7;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">6</span></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id bg-card text-primary\" data-cell=\"28\" a#idabel=\"Row 5 column 5, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 5; --logic-dist: 8;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 sudoku-box-top bo#id sudoku-box-right bg-card text-primary\" data-cell=\"29\" a#idabel=\"Row 5 column 6, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 4; --logic-box: 5; --logic-dist: 9;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left sudoku-box-bottom bg-card text-primary\" data-cell=\"30\" a#idabel=\"Row 6 column 1, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 4; --logic-dist: 5;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom bg-card text-primary\" data-cell=\"31\" a#idabel=\"Row 6 column 2, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 4; --logic-dist: 6;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom bg-card text-primary\" data-cell=\"32\" a#idabel=\"Row 6 column 3, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 4; --logic-dist: 7;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"entry\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id sudoku-box-left sudoku-box-bottom bg-card text-primary\" data-cell=\"33\" a#idabel=\"Row 6 column 4, empty\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 5; --logic-dist: 8;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"idle\"></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom bg-card text-foreground\" data-cell=\"34\" a#idabel=\"Row 6 column 5, 4, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 5; --logic-dist: 9;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">4</span></button><button type=\"button\" disabled=\"\" data-tone=\"given\" class=\"logic-sudoku-cell relative flex items-center justify-center font-display font-bold bo#idorder/60 bo#id bo#id sudoku-box-bottom sudoku-box-right bg-card text-foreground\" data-cell=\"35\" a#idabel=\"Row 6 column 6, 5, given\" style=\"font-size: max(15px, 8.66667cqw); --logic-row: 5; --logic-box: 5; --logic-dist: 10;\" data-puzzle-cell=\"standard\" data-puzzle-state=\"given\" data-puzzle-numeric=\"true\"><span class=\"logic-sudoku-digit logic-sudoku-given \">5</span></button></div></div></div></div></div><dl data-#idacts=\"\" class=\"logic-#idacts\" style=\"g#idemplate-columns: repeat(3, minmax(0px, 1fr));\"><div class=\"logic-#idact\" data-tone=\"good\"><dd>0</dd><dt>Right of 23</dt></div><div class=\"logic-#idact\"><dd>0</dd><dt>Wrong</dt></div><div class=\"logic-#idact\"><dd>23</dd><dt>Empty</dt></div></dl></div></div></div></div><div data-#idlot=\"footer\" class=\"#idlot-footer\"><div data-#idlayers=\"true\" class=\"flex shrink-0 items-center gap-2.5 pb-1\"><span class=\"flex shrink-0 -space-x-1.5\"><span class=\"inline-flex #idull ring-2 jz-#idg \"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Me with a long name, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"0\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-0);\">M</span></span></span><span class=\"inline-flex #idull ring-2 jz-#idg \"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Another long player name, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"1\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-1);\">A</span></span></span><span class=\"inline-flex #idull ring-2 jz-#idg \"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Sam, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"2\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-2);\">S</span></span></span><span class=\"inline-flex #idull ring-2 jz-#idg \"><span class=\"jzca#idisc\" data-tone=\"neutral\" data-ca#idize=\"disc\" role=\"img\" a#idabel=\"Priya, guest\" style=\"width: 22px; height: 22px;\"><span class=\"jzca#idnitial font-display\" data-ca#idnitial=\"\" data-player-badge=\"3\" style=\"width: 22px; height: 22px; font-size: calc(10.12px); --jzca#idwatch: var(--jz-player-3);\">P</span></span></span></span><span class=\"jz-fit #ideta min-w-0 flex-1\">4 of 4 finished, results in #s</span></div></div></div></div></div></div><div class=\"fx-layer\" a#ididden=\"true\"></div></div>",
+```
 
 ## 4. Behavioural decisions and approval holds
 
@@ -7526,7 +8400,7 @@ Preserve the original timestamps and retired examples in an archive. Use the app
 
 ### 4.03 · `scripts/fixtures/number-demos.json`
 
-The source leaves five new recordings pending. Archive all eight originals first. Keep the two retired examples and Kakuro. Removing five active examples requires a separate coverage decision.
+The source leaves five new recordings pending. Archive all eight originals first. This exact branch proposal retains two retired examples and Kakuro. Hold it. Removing five active examples loses coverage, and the retained Kakuro log failed browser replay. Resolve 4.18 and require six live proofs before adopting a replacement.
 
 ```diff
 --- a/scripts/fixtures/number-demos.json
@@ -10490,24 +11364,61 @@ Separate copy approval. Preserve the identity check, live status semantics, timi
 ```
 
 
+### 4.17 · `scripts/logic-1-steps-check.ts`
+
+Classic Sudoku scope only. Keep the wide Flood five-point requirement live. The optional pre-wide scope below is a separate decision. The last two lines switch the test to historical Flood. Do not accept those lines alone. Retain a separate identical live ladder run without this switch, even if balancing is deferred.
+
+```diff
+--- a/scripts/logic-1-steps-check.ts
++++ b/scripts/logic-1-steps-check.ts
+@@ -16,4 +16,10 @@
+ import type { PuzzleType } from "../src/lib/duel/types";
+ import { average, bestTenth, finishRate, LOGIC_1_GAMES, runsFor, TUNE_LEVELS } from "./logic-1-tune";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++pinFloodPreWide(true);
+
+ export const SEEDS = 20;
+```
+
+### 4.18 · `src/components/puzzles/wordInput.ts`
+
+Production eligibility decision. A retained Kakuro example passes the current filter but misplays the recorded first tap. Require the existing redesigned presentation marker for future Kakuro recordings too. This makes the obsolete example fall back to the still. Keep the archived log unchanged, require a newly recorded successful browser submission and rerun the save path. Never relabel the old log. No current fixture replacement is proposed without that recording.
+
+```diff
+--- a/src/components/puzzles/wordInput.ts
++++ b/src/components/puzzles/wordInput.ts
+@@ -81,5 +81,5 @@
+  * this presentation (scripts/number-demos-record.ts); older saved demos stop until recorded on it.
+  */
+-export const NUMBER_REDESIGN_DEMOS = new Set(["target", "numline", "numpyramid", "balance", "checkout"]);
++export const NUMBER_REDESIGN_DEMOS = new Set(["target", "numline", "numpyramid", "balance", "checkout", "kakuro"]);
+ export const NUMBER_REDESIGN_PRESENTATION = "dec14-number-redesign";
+ export const NUMBER_DEPTH_DEMOS = new Set(["target", "checkout"]);
+```
+
 ## 5. Runtime issues and unexplained failures
 
-**No test replacement proposed for these holds.** A passing source-helper comparison isolates a dependency. It does not make the unchanged integration check pass.
+**Investigation ledger.** See [the findings and disposition](consolidated-decision-summary.md) before reviewing the verbatim holds below. A passing source-helper comparison isolates a dependency. It does not make the unchanged integration check pass.
 
 | Evidence | Required disposition |
 |---|---|
-| Historical Number example filter rejects five recordings. The source fixture retains only Kakuro and the two retired examples. | Keep the originals. Confirm still fallback or obtain current recordings on the shared intro frame before treating the five as covered. |
-| Old Labyrinth player omits gate times. Exact Hard seed 41 submits only one target. Pull! player cannot prove the current quick-credit curve. Spacewalk’s historical player misses the current target. | Compare the source helper proposals in group 2. Keep historical inputs. Require both generations after approval. |
-| Pattern demo suites and the shared intro path | Require old recordings on their original stamps and current examples through the real selector. Do not replace a rejected demo with an empty success. |
-| Ballpark full-credit share 91% Easy and 92% Normal in the Number handover | Keep the ladder guard. Balancing remains deferred and the failure must be accounted for before interpreting a suite result. |
+| Historical Number example filter rejects five recordings. The phone refuses five obsolete presentations. The sixth, Kakuro, passes the filter but fails playback. See 4.18. | Keep the originals. Confirm still fallback or obtain current recordings on the shared intro frame before treating the five as covered. |
+| The approved helpers passed on the complete runtime. Old Labyrinth player omits gate times. Exact Hard seed 41 submits only one target. Pull! player cannot prove the current quick-credit curve. Spacewalk’s historical player misses the current target. | Compare the source helper proposals in group 2. Keep historical inputs. Require both generations after approval. |
+| Four Action examples and shared scoring | All six historical demos replay at their own stamps. Four no longer pass eligibility. The shared standard has 97 failures including mixed card revisions. Require independent current and historical adapters and demonstrations. |
+| Pattern demo suites and the shared intro path | The old seven and four replacements matched on their own stamps. The seven current rows survived isolated PostgreSQL save and readback. Do not replace a rejected demo with an empty success. |
+| Ballpark 91% Easy versus 92% Normal, three Killer Sudoku comparisons and wide Flood’s one-point gap, reproduced on the integrated runtime | Keep the ladder guard. Balancing remains deferred and the failure must be accounted for before interpreting a suite result. |
 | Brief shared Captain overlap on a perfect reveal and intro whitespace | Retain the approved board geometry. Shared reveal work is deferred. The phone comparisons cover gameplay and cannot certify a new results design. |
 | Action historical copy, old score expressions and adapter boundaries below | Reproduce using the recorded stamp. No safe mechanical rewrite has been identified. Keep thresholds and immutable inputs. |
-| Shared registry and Retro writers | Do not run a writer against the dispatcher until the reviewed paths are approved. Recheck import uniqueness and every appended replay in order. |
-| Outstanding Logic handover | Recompute layer suffix, pin list, room fixture and cross-category placement after the approved head is integrated. |
+| Shared registry and Retro writers | Both independent bank files reproduced byte for byte in scratch space. Never run a writer against the dispatcher. Static names and order passed. Run every appended replay after approval. |
+| Logic integrated | The 135 era switches, ordered suffix and room digests are reconciled. Keep wide Flood balancing and the suspended-room device probe open. |
 
 ### Action lines under investigation
 
-Existing text is retained verbatim. The former line 546 finding was resolved. Entries superseded by a precise proposal above are omitted.
+Existing text is retained verbatim. The former line 546 finding was resolved. Moon Climb’s conditional note is covered by 2.79. Entries superseded by a precise proposal above are omitted.
 
 
 `scripts/flip-rev11-check.ts` line 143
@@ -10552,11 +11463,6 @@ Existing text is retained verbatim. The former line 546 finding was resolved. En
   ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Platform runs are in deep shade/.test(text) && /swinging ones included/.test(text), "no gems or stars; gates, pars and the dark (swinging vines included) kept");
 ```
 
-`scripts/ricochet-overhaul-check.ts` line 194
-
-```ts
-  ok(/moonHitsLine\(/.test(src) && /\[\.\.\.shown\.lines, hitsLine\]/.test(src), "hits line: the arcade reveal adds it to the breakdown");
-```
 
 `scripts/skyline-rev12-check.ts` line 230
 

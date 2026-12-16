@@ -10,7 +10,7 @@
 | #730 | Logic | `bc372cf713fee702e7f9173dacb2925cfa05ac96` | Included, visual handover approved | [Final sizing](redesign-logic-dec-2026/final-sizing.md), historical demos, deadline pins and live ladder. |
 | #731 | Pattern | `485507453d1f18c44cf14c9d219336a5c0c98d19` | Included, visual handover approved | Keep local figure compensation. Pending demo, timing and geometry checks. |
 | #732 | Attention | `e93f3f4f870e86279d485350659b308e8354eccd` | Included, visual handover approved | Four live games. Check changes held for separate approval. |
-| #733 | Number | `b77007e563da306f6307d693a82fc97fdda90c6d` | Included, visual handover approved | Central retirement mirror retained. Ballpark boundary and five demo holds. |
+| #733 | Number | `b77007e563da306f6307d693a82fc97fdda90c6d` | Included, visual handover approved | Central retirement mirror retained. Ballpark boundary, five missing demos and Kakuro playback hold. |
 | #734 | Speed | `ad517bdc1417f0bb07522ca493c5ca5f026ea3b2` | Included, visual handover approved | Retain the lane dimensions and controls. Pending player and eligibility checks. |
 | #735 | Word | `9d8df71d25e048583f8d25c8b4b85581385b799a` | Included, visual handover approved | Keep private Forage verdict stamp and historical verdicts. Pending Word demos. |
 | #736 | Cards & Board | `2bb972a1c1674e98bc61c335901794e2362bd1da` | Included via #741 | No separate integration. Retain Thirteen assets and grading. |
@@ -24,11 +24,15 @@
 
 ## Current working checkpoint
 
+[Decision summary](consolidated-decision-summary.md) · [Exact register](consolidated-approval-register.md) · [Independent evidence](consolidated-investigations.md) · [Six-category measurements](../screenshots/consolidated-six/README.md)
+
 Implementation `bda825348d43f10e25dc64fffe1fba86c43efa96` includes all 17 source heads above. Each was rechecked against GitHub and is an ancestor. The existing assertions, fixture files and check runners are unchanged from `7a8b1a6c7f9c1041f2508be2d159ca6e44fa806a`. New proofs and their new historical datasets come from #730. Release approval is outstanding.
 
 Logic now follows Word with regionsGiven, towerScatter, floodWide, killerSudoku and logicDeadline. The reducer passes generation context and retains Easy Strikeout. Pattern keeps its own layout compensation. Only six practice signatures changed with Logic. Historical pin checks preserved all 1,248 original live-variant digests and the sixteen room digests match the combined proposal. All 340 seeded source comparisons across six categories matched.
 
 TypeScript, production build, Logic current, deadline, four delayed room cases, 154 review checks, Killer Sudoku stage, art, practice stamps and bests, game guide, score rows, 1,920 sound rows, sound manifest, room draws, archived grades, offline reload and local migration rehearsal passed. An unchanged check still expects only 65 cues and omits Attention’s blast. Other failures are tracked separately.
+
+The integrated phone pass matched all 184 pairs on measured styles and layout, including all twelve specified Logic board sizes. There is a separate Kakuro coordinate demo defect. See decision 4.18. The combined working tree remains blocked for a clean laptop suite.
 
 ## Earlier five-category checkpoint
 
