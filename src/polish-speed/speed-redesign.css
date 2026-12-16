@@ -482,14 +482,24 @@
 .speed-verdict[data-miss] { color: #ff8190; }
 .td-last-burst {
   position: absolute;
-  top: 43%;
+  top: 41%;
   left: 50%;
-  width: min(72%, 290px);
+  width: min(86%, 340px);
   aspect-ratio: 1;
-  background: repeating-conic-gradient(#fff6bf 0deg 2deg, transparent 2deg 15deg);
+  background:
+    repeating-conic-gradient(#fffcea 0deg 2.5deg, transparent 2.5deg 30deg),
+    repeating-conic-gradient(from 15deg, #ffdc75 0deg 2deg, transparent 2deg 30deg),
+    radial-gradient(closest-side, #ffb33299, transparent);
+  filter: drop-shadow(0 0 4px #ffb228);
   mask-image: radial-gradient(closest-side, transparent 30%, #000 40% 84%, transparent);
   transform: translate(-50%, -50%);
   pointer-events: none;
+}
+.td-last-burst + .speed-verdict {
+  top: 72%;
+  padding: 10px 18px;
+  font-size: clamp(24px, 7.2vw, 30px);
+  box-shadow: 0 0 0 2px #ffde87, 0 4px 14px #44200880;
 }
 @media (prefers-reduced-motion: no-preference) {
   .td-last-burst { animation: td-last-rays 950ms ease-out both; }
