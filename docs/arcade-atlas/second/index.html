@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>Joulz Arcade · Round two</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #10131b;
+      color: #f6f4ee;
+      margin: 0 auto;
+      padding: 0 3vw 4rem;
+      max-width: 1720px;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header {
+      padding: 19px 0;
+      border-bottom: 1px solid #333846;
+      margin-bottom: 28px;
+    }
+    header strong {
+      letter-spacing: 0.15em;
+      margin-right: auto;
+    }
+    header strong b,
+    .eyebrow {
+      color: #79e7cf;
+    }
+    h1 {
+      font-size: clamp(29px, 4vw, 60px);
+      letter-spacing: -0.045em;
+      line-height: 1.08;
+      margin: 8px 0 14px;
+    }
+    h2 {
+      font-size: 22px;
+      letter-spacing: -0.02em;
+      margin-top: 34px;
+    }
+    p {
+      color: #c4c9d8;
+      max-width: 86ch;
+      margin: 10px 0 18px;
+    }
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+    a:hover {
+      color: #79e7cf;
+    }
+    button,
+    select,
+    header a {
+      border: 1px solid #424959;
+      background: #1e2330;
+      padding: 9px 14px;
+      border-radius: 9px;
+      color: inherit;
+      cursor: pointer;
+      font: 600 14px system-ui;
+    }
+    button:hover,
+    select:hover,
+    header a:hover {
+      border-color: #79e7cf;
+    }
+    button[aria-pressed="true"],
+    .go {
+      background: #89edd2;
+      color: #092421;
+      border-color: transparent;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    figcaption {
+      padding: 10px 0;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-weight: 650;
+      font-size: 14px;
+    }
+    img,
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 9px;
+      background: #050609;
+      box-shadow: 0 0 0 1px #343947;
+    }
+    small {
+      color: #acb3c6;
+      font-size: 13px;
+    }
+    .eyebrow {
+      font: 700 12px system-ui;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.4vw;
+      margin: 20px 0;
+    }
+    .shelf {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    .shelf a {
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .shelf img {
+      margin-bottom: 8px;
+    }
+    .win {
+      color: #87f4d7;
+    }
+    .win img {
+      box-shadow: 0 0 0 2px #87f4d7;
+    }
+    nav {
+      gap: 6px;
+    }
+    nav + nav {
+      margin-left: 12px;
+    }
+    table {
+      width: 100%;
+      text-align: left;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      padding: 11px 8px;
+      border-bottom: 1px solid #303747;
+    }
+    th {
+      color: #93a3bd;
+    }
+    tr:hover {
+      background: #191f2c;
+    }
+    td a {
+      display: block;
+      font-weight: bold;
+    }
+    td a span {
+      float: right;
+      color: #a8b3c8;
+    }
+    input {
+      width: 100%;
+      accent-color: #79e7cf;
+      margin: 18px 0;
+    }
+    .player {
+      display: grid;
+      grid-template-columns: min(37%, 340px) minmax(0, 1fr);
+      gap: 4vw;
+      align-items: center;
+      padding: 25px;
+      background: #1a1f2c;
+      border-radius: 14px;
+      margin: 20px 0;
+    }
+    .player h2 {
+      margin: 10px 0;
+    }
+    .player canvas {
+      max-height: 76vh;
+      object-fit: contain;
+    }
+    .player section {
+      max-width: 500px;
+    }
+    .note {
+      padding-top: 19px;
+      margin-top: 30px;
+      border-top: 1px solid #303747;
+    }
+    .table {
+      overflow: auto;
+    }
+    .table table {
+      min-width: 600px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    label {
+      font-size: 13px;
+    }
+    @media (max-width: 850px) {
+      .grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 18px 10px;
+      }
+      .shelf {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      nav + nav {
+        margin: 0;
+      }
+      .player {
+        display: flex;
+        flex-direction: column-reverse;
+      }
+      .player canvas {
+        width: auto;
+        max-width: 100%;
+      }
+      header {
+        gap: 5px;
+      }
+      header strong {
+        width: 100%;
+      }
+      figcaption {
+        font-size: 12px;
+      }
+      button,
+      select,
+      header a {
+        padding: 9px;
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 520px) {
+      .shelf {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .player {
+        padding: 14px;
+      }
+      .player canvas {
+        max-height: 60vh;
+      }
+      .shelf a {
+        font-size: 15px;
+      }
+      figcaption {
+        flex-wrap: wrap;
+      }
+      .grid {
+        margin-top: 10px;
+      }
+    }
+  </style>
+  <header>
+    <strong><b>JOULZ</b> / ARCADE &nbsp; 02</strong><a href="#">All games</a
+    ><a href="#ranks">Rankings</a
+    ><select aria-label="Jump to game" id="jump"></select>
+  </header>
+  <main></main>
+  <script src="catalog.js"></script>
+  <script src="study.js"></script>
+  <script src="viewer.js"></script>
+</html>
