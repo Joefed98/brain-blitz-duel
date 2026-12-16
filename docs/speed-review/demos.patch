@@ -1,0 +1,49 @@
+--- a/scripts/speed-demos-check.ts
++++ b/scripts/speed-demos-check.ts
+@@ -93,15 +93,38 @@
+ }
+
+-section("5. The demo rules play only the dealt stamps");
++section("5. Historical fixtures replay separately from current intro eligibility");
+ {
+-  const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+-  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): whackRev 6 and clayRev 12 play whackRev 5 and clayRev 11 (whose demos are the whackRev 4 and clayRev 10 ones) with one Overcharge window, so each rule names both.
+-  ok(/data\.type === "whack" && demo\?\.puzzle\.type === "whack" && demo\.puzzle\.whackRev !== WHACK_REV_NOTES && demo\.puzzle\.whackRev !== WHACK_REV_OC\) return null/.test(src) && WHACK_REV_OC === 6, "Bonk's demo plays only on whackRev 4 and 6");
+-  ok(/data\.type === "tendrop" && demo\?\.puzzle\.type === "tendrop" && demo\.puzzle\.tenRev !== TEN_DROP_RESET_REV\) return null/.test(src), "Tenfall's demo plays only on tenRev 6 (older demos stop)");
+-  ok(/data\.type === "clayshoot" && demo\?\.puzzle\.type === "clayshoot" && demo\.puzzle\.clayRev !== CLAY_REV_WIDE && demo\.puzzle\.clayRev !== CLAY_REV_OC\) return null/.test(src) && CLAY_REV_OC === 12, "Pull!'s demo plays only on clayRev 10 and 12 (older demos stop)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+-  ok(WHACK_REV_NOTES === 4 && TEN_DROP_RESET_REV === 6 && CLAY_REV_WIDE === 10, "the rules' stamps are 4, 6 and 10");
++  const { installServerFnPlugin } = await import("./server-fn-harness");
++  await installServerFnPlugin();
++  const { acceptIntroDemo } = await import("../src/lib/duel/introDemo.functions");
++  const { pinSpeedPreRedesign } = await import("../src/lib/duel/speedRedesign");
++  const { WHACK_REV_LAWN } = await import("../src/lib/arcade/whack");
++  const { TEN_DROP_LANE_REV } = await import("../src/lib/arcade/tenDrop");
++  const { CLAY_REV_BARREL } = await import("../src/lib/arcade/clayShoot");
++  const current: Record<string, [string, number]> = {
++    whack: ["whackRev", WHACK_REV_LAWN], tendrop: ["tenRev", TEN_DROP_LANE_REV], clayshoot: ["clayRev", CLAY_REV_BARREL],
++  };
++  ok(WHACK_REV_NOTES === 4 && WHACK_REV_OC === 6 && TEN_DROP_RESET_REV === 6 && CLAY_REV_WIDE === 10 && CLAY_REV_OC === 12, "historical stamps");
++  ok(WHACK_REV_LAWN === 7 && TEN_DROP_LANE_REV === 8 && CLAY_REV_BARREL === 13, "gallery stamps");
+   for (const row of fixture.rows) {
+     const [field, rev] = STAMP[row.game_type]!;
+-    ok((generatePuzzle(row.game_type as PuzzleData["type"], {}) as unknown as Record<string, unknown>)[field] === rev, `${row.game_type}: rooms deal the stamp the rule plays`);
++    ok(Reflect.get(generatePuzzle(row.puzzle.type, {}), field) === rev, `${row.game_type}: pinned historical deal`);
++    ok(!acceptIntroDemo(row.game_type, row as never), `${row.game_type}: historical recording stays out of current intros`);
+   }
++  pinPreD3Speed(false);
++  try {
++    const live = recordSpeedDemos();
++    for (const row of live.rows) {
++      const type = row.game_type;
++      const [field, rev] = current[type]!;
++      ok(Reflect.get(row.puzzle, field) === rev && !!acceptIntroDemo(type, row as never), `${type}: accepts current example`);
++      const grade = gradeAnswer(row.puzzle, row.input_log.run, 0);
++      ok(!grade.extra?.["flagged"] && grade.score === Number(row.input_log.run.split("|")[1]), `${type}: current replay agrees`);
++      const previous = pinSpeedPreRedesign(true);
++      try {
++        const old = splitPuzzle(demoPuzzle(type as (typeof SPEED_DEMO_GAMES)[number])).pub;
++        ok(!acceptIntroDemo(type, { ...row, puzzle: old } as never), `${type}: refuses previous deal`);
++      } finally { pinSpeedPreRedesign(previous); }
++    }
++  } finally { pinPreD3Speed(true); }
+ }

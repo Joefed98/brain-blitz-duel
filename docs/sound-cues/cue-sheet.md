@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1008 | 1052 |
+| game event | 44 | 0 | 1017 | 1061 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
-| UI tap | 3 | 0 | 63 | 66 |
+| UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 78 | 81 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1640 | 1851 |
+| **all** | 210 | 1 | 1652 | 1863 |
 
 ## Silent and placeholder cues
 
@@ -1510,6 +1510,8 @@ Grouped by game or screen.
 | `numhunt.wrong` | Ascend: A wrong tap: a dull knock on that disc [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.wrong` | 150 | fail sting | `numhunt.wrong` |
 | `numhunt.warn` | Ascend: One second before the discs move: a small brass bell [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.warn` | 900 | game event | `numhunt.warn` |
 | `numhunt.shuffle` | Ascend: The discs gliding to their new places: a whoosh [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `numhunt.shuffle` | 320 | game event | `numhunt.shuffle` |
+| `numhunt.ignite` | The win: the numbers ignite in order, lowest first [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `numhunt.ignite` | 200 | game event | `numhunt.ignite` |
+| `numhunt.lossPulse` | The loss at the buzzer: the numbers not found pulse red [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `numhunt.lossPulse` | 200 | game event | `numhunt.lossPulse` |
 | `music.numhunt` | Ascend round bed: music_speed_2 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_2` (shared) | 60000 | music | `music_speed_numhunt` |
 
 ### Bang On
@@ -1537,6 +1539,9 @@ Grouped by game or screen.
 | `whack.hedgehog` | Bonk: A hedgehog bonked: a heavy wrong [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.hedgehog` | 320 | game event | `whack.hedgehog` |
 | `whack.wrongHat` | Bonk: A wrong-colour hat: a dull clonk [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.wrongHat` | 150 | fail sting | `whack.wrongHat` |
 | `whack.diamond` | Bonk: A diamond: a crystalline sparkle [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `whack.diamond` | 420 | game event | `whack.diamond` |
+| `whack.sweep` | The rule flip's sweep runs down the lawn in the new hat colour [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `whack.sweep` | 200 | game event | `whack.sweep` |
+| `whack.crown` | The win: the crowned gopher rises in the middle burrow [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `whack.crown` | 200 | game event | `whack.crown` |
+| `whack.curl` | The loss: the hedgehog curls into a ball of spines [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `whack.curl` | 200 | game event | `whack.curl` |
 | `music.whack` | Bonk round bed: music_speed_3 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_3` (shared) | 60000 | music | `music_speed_whack` |
 
 ### Don’t Break the Chain
@@ -1562,6 +1567,9 @@ Grouped by game or screen.
 | `reaction.wrong` | Flash: A tap on a decoy or the dark screen: a short muted buzz [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `reaction.wrong` | 140 | UI tap | `reaction.wrong` |
 | `reaction.done` | Flash: Done: every flash settled [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `reaction.done` | 600 | UI tap | `reaction.done` |
 | `reaction.bar` | Flash: Reveal: each flash's bar dropping in, pitched up bar by bar [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `reaction.bar` | 70 | UI tap | `reaction.bar` |
+| `reaction.goldBurst` | The stage bursts into gold (once per gold) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.goldBurst` | 80 | UI tap | `reaction.goldBurst` |
+| `reaction.lightning` | The clean run's finish: the lightning strike with the average [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.lightning` | 80 | UI tap | `reaction.lightning` |
+| `reaction.freeze` | The false-start loss: the screen freezes red [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.freeze` | 80 | UI tap | `reaction.freeze` |
 | `music.reaction` | Flash round bed: music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_reaction` |
 
 ### Pull!
@@ -1581,6 +1589,10 @@ Grouped by game or screen.
 | `clayshoot.shot` | Pull!: An orange clay hit: shot and shatter in one [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `clayshoot.shot` | 450 | game event | `clayshoot.shot` |
 | `clayshoot.goldChime` | Pull!: A gold clay hit: a bright chime with the shatter [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `clayshoot.goldChime` | 500 | game event | `clayshoot.goldChime` |
 | `clayshoot.birdWrong` | Pull!: A bird hit: a short dull wrong, with the feathers [speed-overhaul.md] |  | 5–40 (per move) | recorded sound | `clayshoot.birdWrong` | 250 | game event | `clayshoot.birdWrong` |
+| `clayshoot.dry` | A shot with both barrels spent: the hammer falls on an empty chamber [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `arc_latch` (shared) | 200 | game event | `clayshoot.dry` |
+| `clayshoot.reload` | The swipe down: the gun breaks open and two shells slide in [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.reload` | 200 | game event | `clayshoot.reload` |
+| `clayshoot.reloaded` | The reload is done: the gun snaps shut [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.reloaded` | 200 | game event | `clayshoot.reloaded` |
+| `clayshoot.spent` | A run that falls short: the gun breaks open and both spent shells tumble out in smoke [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.spent` | 200 | game event | `clayshoot.spent` |
 | `music.clayshoot` | Pull! round bed: music_speed_3 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_3` (shared) | 60000 | music | `music_speed_clayshoot` |
 
 ### Tenfall
@@ -3183,7 +3195,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `unblock.gateOpen`, `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -4584,6 +4596,18 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reaction.wrong` | effects | `reaction.wrong` | 198 |
 | `reaction.done` | effects | `reaction.done` | 1000 |
 | `reaction.bar` | effects | `reaction.bar` | 70 |
+| `reaction.goldBurst` | effects | `reaction.goldBurst` | 363 |
+| `reaction.lightning` | effects | `reaction.lightning` | 1000 |
+| `reaction.freeze` | effects | `reaction.freeze` | 198 |
+| `clayshoot.dry` | effects | `clayshoot.dry` | 100 |
+| `clayshoot.reload` | effects | `clayshoot.reload` | 590 |
+| `clayshoot.reloaded` | effects | `clayshoot.reloaded` | 367 |
+| `clayshoot.spent` | effects | `clayshoot.spent` | 78 |
+| `whack.crown` | effects | `whack.crown` | 1000 |
+| `whack.curl` | effects | `whack.curl` | 308 |
+| `whack.sweep` | effects | `whack.sweep` | 248 |
+| `numhunt.ignite` | effects | `numhunt.ignite` | 363 |
+| `numhunt.lossPulse` | effects | `numhunt.lossPulse` | 857 |
 | `numhunt.note-low` | effects | `numhunt.note-low` | 288 |
 | `numhunt.note-mid` | effects | `numhunt.note-mid` | 288 |
 | `numhunt.note-high` | effects | `numhunt.note-high` | 288 |

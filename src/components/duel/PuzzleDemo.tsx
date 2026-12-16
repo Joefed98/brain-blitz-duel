@@ -435,6 +435,7 @@ function PuzzleDemoPlayer({
               stateKey={stateKey}
               puzzle={puzzle}
               phaseStartedAt={loop.start}
+              roundNow={Date.now}
               now={now}
               locked={false}
               onSubmit={(answer) => onDemoSubmit?.(answer)}
@@ -477,6 +478,7 @@ function PuzzleDemoPlayer({
                   stateKey={stateKey}
                   puzzle={puzzle}
                   phaseStartedAt={loop.start}
+                  roundNow={Date.now}
                   now={now}
                   locked={false}
                   onSubmit={(answer) => onDemoSubmit?.(answer)}

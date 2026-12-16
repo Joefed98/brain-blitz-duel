@@ -14,7 +14,7 @@ import { knots, depthClamp } from "../depth200";
 import { reactionFalseStartCost } from "../scoring";
 import { REACTION_MISS_MS } from "../types";
 import { dealPinned } from "../dealEra";
-import { TAP_REV_DEPTH, TAP_REV_FLASH_FAST, TAP_REV_PER_ITEM, TAP_REV_TOPUP } from "../tapLog";
+import { TAP_REV_DEPTH, TAP_REV_FLASH_FAST, TAP_REV_FLASH_GALLERY, TAP_REV_PER_ITEM, TAP_REV_TOPUP } from "../tapLog";
 
 export const FLASH_DEPTH_REV = TAP_REV_DEPTH;
 /**
@@ -51,7 +51,7 @@ export const FLASH_STEADY_LOOSE_POINTS = 8;
 
 export function usesFlashDepth(puzzle: unknown): boolean {
   const p = puzzle as { type?: string; tapRev?: number } | null;
-  return p?.type === "reaction" && (p.tapRev === FLASH_DEPTH_REV || p.tapRev === FLASH_TOPUP_REV || p.tapRev === FLASH_PER_ITEM_REV || p.tapRev === FLASH_FAST_REV);
+  return p?.type === "reaction" && (p.tapRev === FLASH_DEPTH_REV || p.tapRev === FLASH_TOPUP_REV || p.tapRev === FLASH_PER_ITEM_REV || p.tapRev === FLASH_FAST_REV || p.tapRev === TAP_REV_FLASH_GALLERY);
 }
 
 /** A tapRev 8 curve read from a stored puzzle's `flashCurve` (a level deal's), when it is a well-formed falling table. */

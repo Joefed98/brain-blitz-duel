@@ -268,6 +268,11 @@ export const DEAL_PINS = {
   prePatternDec14: { texts: true },
   /** numberRedesign.ts: the Number games before the redesign (14 Dec 2026): Exact without its par stamp, and so on. */
   preNumberRedesign: { texts: true },
+  /**
+   * speedRedesign.ts: the Speed games' stamps before the Speed redesign (14 Dec 2026, Joe's gallery #718): Flash
+   * tapRev 8 and the others' stamps before it. Checks written for the stamps before pin it.
+   */
+  speedPreRedesign: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

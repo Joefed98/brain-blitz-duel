@@ -60,10 +60,12 @@ import { btArtDraw } from "./ballTrackArt.renderer";
 import { ballTrackWorldHFor, BT_H, BT_W, type BtState } from "./ballTrack";
 import { swingRevealHFor } from "./swing";
 import { flipWorldHFor } from "./flip";
+import { whackLawnArtGame } from "./whackLawn.renderer";
+import { WHACK_REV_LAWN } from "./whack";
 import { whackArtGame as whackGame } from "./whack.renderer";
 import { CLAY_H, CLAY_W, clayWorldHFor } from "./clayShoot";
 import { clayArtGameFor } from './clayShoot.renderer';
-import { TD_H, TD_W, type TenDropState } from "./tenDrop";
+import { TD_H, TD_W, TEN_DROP_LANE_REV, type TenDropState } from "./tenDrop";
 import { drawTenDrop } from "./tenDrop.renderer";
 import { wfWorldHFor, wordfallGameFor, WF_H, WF_W } from "./wordfall";
 import { wordfallArtGameFor } from "./wordfall.renderer";
@@ -201,7 +203,7 @@ function simple<S>(
  */
 function drawTenDropArt(ctx: CanvasRenderingContext2D, state: TenDropState, size: { width: number; height: number }): void {
   const ratio = typeof ctx.getTransform === "function" ? ctx.getTransform().a || 1 : 1;
-  drawTenDrop(ctx, state, size, ratio, typeof performance !== "undefined" ? performance.now() : 0);
+  drawTenDrop(ctx, state, size, ratio, typeof performance !== "undefined" ? performance.now() : 0, (state.scoreRev ?? 0) >= TEN_DROP_LANE_REV);
 }
 
 const seedOf = (puzzle: PuzzleData): number => ("seed" in puzzle ? Number(puzzle.seed) : 1);
@@ -405,7 +407,18 @@ export const ARCADE_REVEAL_RENDERERS: Record<string, ArcadeRevealRenderer> = {
       return null;
     },
   },
-  whack: simple(GOLD, 390, 560, whackGame, (p, a) => replayWhackRun(seedOf(p), a, p.type === "whack" ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined)),
+  whack: {
+    accent: GOLD,
+    worldW: 390,
+    worldH: 560,
+    drawFinal: (ctx, puzzle, answer) => {
+      if (puzzle.type !== "whack") return null;
+      const { state } = replayWhackRun(puzzle.seed, answer, puzzle.whackRev, puzzle.bonkLevel);
+      const art = puzzle.whackRev === WHACK_REV_LAWN ? whackLawnArtGame : whackGame;
+      art.draw(ctx, state, { width: 390, height: 560 });
+      return null;
+    },
+  },
   clayshoot: {
     accent: "#E8762C",
     worldW: CLAY_W,
