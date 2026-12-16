@@ -1,13 +1,13 @@
 # Joulz consolidated release manifest
 
-**Integration draft. No release SHA has been frozen.** The integration branch is `codex/consolidated-release-dec15`. Its initial assembled parent is `9b6cfe21f4a22e7f76092ed8de63882e1e848219` over `main` at `5461428745cd8846e753b1e1748d70b82425c7b1`. The nine retirements, shared puzzle frame correction and Score Attack policy are central draft changes on top of that parent. The head column records observations from remote PR refs. Joe approved #731–735 and #742 at the recorded heads. Logic #730 remains provisional and outside the integrated tree. Re-fetch all heads before freezing.
+**Integration draft. No release SHA has been frozen.** The integration branch is `codex/consolidated-release-dec15`. Its initial assembled parent is `9b6cfe21f4a22e7f76092ed8de63882e1e848219` over `main` at `5461428745cd8846e753b1e1748d70b82425c7b1`. The nine retirements, shared puzzle frame correction and Score Attack policy are central draft changes on top of that parent. The head column records observations from remote PR refs. Joe approved #730–735 and #742 at the recorded heads. No puzzle handover is outstanding. Re-fetch all heads before freezing.
 
 | PR | Work | Observed head SHA | State | Remaining dependency or constraint |
 |---|---|---|---|---|
 | #726 | Three.js | `85a108ca16c390dc65284cd960156da61bf25a48` | Included via #729 | Verify Tilt again on the final combined frame. |
 | #727 | Puzzle frame | `2cbff41088e245094ff62e0b13280aea914bd951` | Included through the later demo fix | Check the final puzzle sessions’ recordings against the live frame. |
 | #729 | Foundations | `f2d73cc271d1d49b6712a3d84892215f53ae250d` | Included | Keep dependency pins and the original lockfile. |
-| #730 | Logic | Pending Joe’s final SHA | Awaiting final handover | Keep outside this checkpoint. |
+| #730 | Logic | `bc372cf713fee702e7f9173dacb2925cfa05ac96` | Included, visual handover approved | [Final sizing](redesign-logic-dec-2026/final-sizing.md), historical demos, deadline pins and live ladder. |
 | #731 | Pattern | `485507453d1f18c44cf14c9d219336a5c0c98d19` | Included, visual handover approved | Keep local figure compensation. Pending demo, timing and geometry checks. |
 | #732 | Attention | `e93f3f4f870e86279d485350659b308e8354eccd` | Included, visual handover approved | Four live games. Check changes held for separate approval. |
 | #733 | Number | `b77007e563da306f6307d693a82fc97fdda90c6d` | Included, visual handover approved | Central retirement mirror retained. Ballpark boundary and five demo holds. |
@@ -24,7 +24,15 @@
 
 ## Current working checkpoint
 
-Puzzle checkpoint `11730eae719df1f31ce63c7e4a32862470076085` is on the remote integration branch. Only Logic is awaiting final visual handover. The [consolidated approval register](consolidated-approval-register.md) replaces both earlier packets. There are no new existing assertion, check or fixture changes in this batch. No lockfile, dependency or migration changes were introduced by these four integrations.
+Implementation `bda825348d43f10e25dc64fffe1fba86c43efa96` includes all 17 source heads above. Each was rechecked against GitHub and is an ancestor. The existing assertions, fixture files and check runners are unchanged from `7a8b1a6c7f9c1041f2508be2d159ca6e44fa806a`. New proofs and their new historical datasets come from #730. Release approval is outstanding.
+
+Logic now follows Word with regionsGiven, towerScatter, floodWide, killerSudoku and logicDeadline. The reducer passes generation context and retains Easy Strikeout. Pattern keeps its own layout compensation. Only six practice signatures changed with Logic. Historical pin checks preserved all 1,248 original live-variant digests and the sixteen room digests match the combined proposal. All 340 seeded source comparisons across six categories matched.
+
+TypeScript, production build, Logic current, deadline, four delayed room cases, 154 review checks, Killer Sudoku stage, art, practice stamps and bests, game guide, score rows, 1,920 sound rows, sound manifest, room draws, archived grades, offline reload and local migration rehearsal passed. An unchanged check still expects only 65 cues and omits Attention’s blast. Other failures are tracked separately.
+
+## Earlier five-category checkpoint
+
+Puzzle checkpoint `11730eae719df1f31ce63c7e4a32862470076085` is on the remote integration branch. This checkpoint preceded Logic. The [consolidated approval register](consolidated-approval-register.md) replaces both earlier packets. There are no new existing assertion, check or fixture changes in this batch. No lockfile, dependency or migration changes were introduced by these four integrations.
 
 - Pattern retains its tall-phone allowance and the shared 72 px reservation. Word row counters preserve the existing centred figures. The shared tone union accepts both gold and caution. The finish tray remains transparent. Labyrinth’s status now reads “Time ran out”.
 - The shared Three.js gate contains Tilt, Bomb Defusal, Topsy-Turvy and Pull! in that order. Preserve the existing default and the fallback paths. Keep Strategy Ribbon eligibility alongside Speed’s per-game intro checks.
@@ -70,7 +78,7 @@ Daily standings, entry fees, prizes and finish Joules remain unchanged. The curr
 
 ## Remaining release gates
 
-1. Receive the approved final head and handover for #730. Respect category ownership. Update the head table and compare each against the actual integrated tree.
+1. Reconfirm all selected heads and the main base before any freeze.
 2. Recheck generation context, revision combinations, graders, bands, demos, practice signatures and shared CSS after each incoming handover. Complete the replay registry and generator paths after review. Run the corresponding historical proofs. Do not substitute the offline prototypes.
 3. Review the [single decision register](consolidated-approval-register.md). Keep all original fixtures and checks intact pending approval. Reverify the full offline flow using a live puzzle after approval. Resolve genuine failures before requesting the laptop run.
 4. Verify the final branch with a frozen install, TypeScript, build, migrations, targeted server and browser checks. Compare the current remote base and all source heads. Only then prepare a single immutable candidate for the planning adviser. Joe approves release and performs Ubuntu and Cloudflare deployment.
@@ -99,7 +107,7 @@ Commit `045fd704c029bf7b97f6d02cfb7c7e6a3f661496` changes only `src/polish-layou
 - Active lists use 74 score rows, identities and motifs. Archived SVGs live in docs/design/game-motifs/retired. Tile art remains available for historical use. Four distinct games yield 800 points in Score Attack. The Cup uses three distinct games drawn from those four.
 - All existing checks, test helpers and fixtures stay at the integration baseline pending review. The new redesign proof passes its 48 historical deals and 3,426 grades. Its live Labyrinth player lacks gate timestamps on the baseline helper. Matchmaker’s preview also shifts the existing speed probe by three seconds. Joe approved the Labyrinth wording change. The accessible status is unchanged.
 
-- [Integrated Attention captures](../screenshots/consolidated-attention/README.md) cover both phone sizes. All 16 layout comparisons with the approved head matched. Attention Cup draws passed 1,000 seeds. Recheck Logic at its final handover.
+- [Integrated Attention captures](../screenshots/consolidated-attention/README.md) cover both phone sizes. All 16 layout comparisons with the approved head matched. Attention Cup draws passed 1,000 seeds. Logic was subsequently integrated.
 
 ## Arcade and practice checkpoint
 
