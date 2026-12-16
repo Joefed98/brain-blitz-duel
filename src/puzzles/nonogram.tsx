@@ -224,7 +224,7 @@ export function mosaicLayout(rows: readonly number[][], cols: readonly number[][
     const leftW = Math.ceil(rowUnits * fs + 12 + MZ_LIP);
     const topH = Math.ceil(colRuns * fs * 1.08 + 8 + MZ_LIP);
     const c = Math.max(12, Math.min(72, Math.floor(4 * Math.min((w - leftW - MZ_LIP - 2) / W, (h - topH - MZ_LIP - 2) / H)) / 4));
-    best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: Math.max(topH + H * c + MZ_LIP, Math.min(h - 2, Math.floor(topH + H * c * 1.14 + MZ_LIP))) };
+    best = { c, fs, leftW, topH, width: leftW + W * c + MZ_LIP, height: Math.max(topH + H * c + MZ_LIP, Math.min(h - 2, Math.floor(topH + H * c * 1.42 + MZ_LIP))) };
     if (fs <= c * 0.55 && colDigits * fs * 0.62 <= c - 2) break;
   }
   return best!;

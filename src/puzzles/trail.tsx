@@ -464,7 +464,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const fit = Math.min(space.w - 4, space.h - 72);
   const cell = Math.max(44, Math.min(90, Math.floor((fit - (side - 1) * GAP) / side)));
   // Stones, route centres and pointer pitch all use the same measured row height.
-  const cellH = Math.max(cell, Math.min(Math.round(cell * 1.18), Math.floor((space.h - 84 - (side - 1) * GAP) / side)));
+  const cellH = Math.max(cell, Math.min(Math.round(cell * 1.58), Math.floor((space.h - 84 - (side - 1) * GAP) / side)));
 
   const refuse = (c: number) => {
     if (lastRefused.current === c) return;

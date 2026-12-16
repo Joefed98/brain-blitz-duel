@@ -305,5 +305,5 @@
   to { opacity: 1; }
 }
 
-[data-game-stage] .logic-square.fillomino-frame { height: min(calc(100cqh - 28px), 115cqw); }
+[data-game-stage] .logic-square.fillomino-frame { height: min(calc(100cqh - 28px), 137cqw); }
 [data-game-stage] .fillomino-frame .fm-tray { height: 100%; }

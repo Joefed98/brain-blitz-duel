@@ -7,13 +7,20 @@
  *    outer corners, a bright lip along a patch's top, a deep shade along its foot and a glint at its top-left;
  *  - the flood is one pool from the top-left with a white rim; the squares a move takes in run in from the pool (by
  *    distance), with the paint's necks drawn from the pool into them;
- *  - stones (Expert) are dark rounded rocks the paint never covers;
+ *  - stones (Expert) are chestnut rocks the paint never covers;
  *  - win ([data-fw-finish="win"]): the last colour pours across the board in a wave, a sheen sweeps it, "Flooded";
  *  - loss ([data-fw-finish="loss"]): the dry pools drain, matte and cracked, ringed red, "Paint ran dry";
  *  - the colour buttons are today's paint pots, drawn as glossy drops.
  * Colours are the board's own art (DESIGN.md section 9): the six paints are today's (--flood-a … --flood-f in
  * styles.css), with a lit and a deep tone each.
  */
+
+[data-flood-look],
+.logic-flood-stone {
+  --fw-stone: #A4522D; /* design-lint-ignore: game art (a stone) */
+  --fw-stone-lit: #E49A65; /* design-lint-ignore: game art */
+  --fw-stone-dark: #71331F; /* design-lint-ignore: game art */
+}
 
 [data-flood-look] {
   --fw-base-0: #E0508F; /* design-lint-ignore: game art (today's magenta paint) */
@@ -37,9 +44,6 @@
   --fw-tray: #111830; /* design-lint-ignore: game art (the tray under the paint) */
   --fw-frame: #0B1022; /* design-lint-ignore: game art (the board's rim) */
   --fw-frame-edge: #24345E; /* design-lint-ignore: game art */
-  --fw-stone: #5B6170; /* design-lint-ignore: game art (a stone) */
-  --fw-stone-lit: #8A90A0; /* design-lint-ignore: game art */
-  --fw-stone-dark: #3D424E; /* design-lint-ignore: game art */
   --fw-rim: #FFFFFF; /* design-lint-ignore: game art (the pool's white rim) */
   --fw-crack: rgb(0 0 0 / 0.38); /* design-lint-ignore: game art (dried paint's crack) */
   --fw-rail: #16203D; /* design-lint-ignore: game art (the window's rail) */

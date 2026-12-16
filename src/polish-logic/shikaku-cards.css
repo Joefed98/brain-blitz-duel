@@ -316,7 +316,7 @@
 }
 
 [data-game-stage] .shk-fit .shk-board {
-  height: min(calc(100cqh - 12px), calc((100cqw + 4px) * var(--board-aspect) * 1.14));
+  height: min(calc(100cqh - 12px), calc((100cqw + 4px) * var(--board-aspect) * 1.35));
 }
 [data-game-stage] .shk-fit:not([data-shk-summary]) {
   width: min(calc(100cqw + 16px), calc((100cqh - 12px) * 1.12 / var(--board-aspect) + 12px));
