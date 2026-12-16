@@ -332,7 +332,6 @@ export function Board({
   example = false,
   aim = null,
   glow = null,
-  call = null,
 }: {
   stage: Pick<CheckoutStageData, "wedges" | "quad">;
   selected?: number | null;
@@ -358,8 +357,6 @@ export function Board({
   aim?: { dart: CheckoutDart | null; x: number; y: number; text: string } | null;
   /** The redesign: the ring to finish on glows cyan (2 doubles, 3 trebles), or the whole board's edge ("any"). */
   glow?: number | "any" | null;
-  /** The redesign: the board's call over it, "Game shot" or "Bust". */
-  call?: { text: string; tone: "win" | "loss" } | null;
 }) {
   const quad = stage.quad === true;
   const wedgeKey = stage.wedges.join(",");
@@ -533,14 +530,6 @@ export function Board({
           ) : null}
           <circle cx={aim.x} cy={aim.y} r={9} fill="none" stroke="#22e4ff" strokeWidth={1} strokeOpacity={0.85} />
           <circle cx={aim.x} cy={aim.y} r={3.5} fill="#22e4ff" fillOpacity={0.7} />
-        </g>
-      ) : null}
-      {call ? (
-        <g pointerEvents="none" data-checkout-call={call.tone} className="co-call">
-          <rect x={46} y={86} width={108} height={28} rx={14} fill="#04060C" stroke={call.tone === "win" ? "var(--jz-gold)" : "var(--jz-loss)"} strokeWidth={1.2} />
-          <text x={C} y={100.5} textAnchor="middle" dominantBaseline="central" fontSize={15} fontWeight={900} fontFamily="var(--jz-font)" fill={call.tone === "win" ? "var(--jz-gold)" : "var(--jz-loss)"}>
-            {call.text}
-          </text>
         </g>
       ) : null}
     </svg>
@@ -1015,13 +1004,13 @@ function Stage({
     const redesignSize = Math.max(180, Math.min(size.width + 4, (size.free || size.height) - 4));
     const remaining = current.maxDarts - darts.length;
     const rule = current.anyRing ? "Any finish" : current.finish === 3 ? "Treble out" : "Double out";
-    const call = finish === "win" ? { text: "Game shot", tone: "win" as const } : null;
+
     const glow = done || finish ? null : current.anyRing ? ("any" as const) : current.finish;
     return (
       <div data-play-area data-stage-column="1" data-checkout-root data-co-redesign="" data-redesign="" data-finish={finish ?? undefined} className="flex min-h-0 w-full flex-1 flex-col items-center gap-2 pb-0.5 pt-1" style={ROOT_STYLE}>
         <PolishStyle id="checkout" css={CHECKOUT_CSS} />
-        <div className="nr-score">
-          <span>Board {stage + 1}/{boardCount} | {current.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</span>
+        <div className="nr-score" data-outcome={finish ?? undefined} role="status">
+          <span>{finish ? (finish === "win" ? "Game shot" : "Time’s up") : <>Board {stage + 1}/{boardCount} | {current.exactDarts ? "Exactly " : ""}{remaining} {remaining === 1 ? "dart" : "darts"} | {rule}</>}</span>
           <strong>{finish === "win" ? `${boardCount}/${boardCount} out` : finish === "loss" ? `${left} left` : bustSeen ? "Bust" : done ? "Game shot" : left}</strong>
           {aim && !finish && <span className="nr-aim">{aim.text}</span>}
         </div>
@@ -1039,7 +1028,6 @@ function Stage({
               onPoint={point}
               aim={aim}
               glow={glow}
-              call={call}
               size={redesignSize}
             />
           </NumberStage>

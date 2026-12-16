@@ -193,12 +193,12 @@ export const EXACT_REDESIGN_CSS = `
    meant for the sign keys under it. */
 [data-redesign] .exr-board[data-game-arena] { pointer-events: none; }
 [data-redesign] .exr-board[data-game-arena] > * { pointer-events: auto; }
-[data-redesign] .exr-target { position: relative; width: min(62%, 260px); height: clamp(78px, 12.5svh, 106px); padding: 5px; border-radius: 14px;
+[data-redesign] .exr-target { position: relative; width: min(72%, 280px); height: clamp(78px, 13svh, 116px); padding: 5px; border-radius: 14px;
   background: linear-gradient(170deg, #f3dc9e, #c99c4a 40%, #8d6526 72%, #e1bf78); box-shadow: 0 6px 18px rgba(0,0,0,.5); transition: box-shadow 300ms ease-out; }
 [data-redesign] .exr-glass { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px;
   background: radial-gradient(90% 120% at 50% 30%, #123826, #06140d 70%); box-shadow: inset 0 2px 8px rgba(0,0,0,.8); transition: background 400ms ease-out; }
 [data-redesign] .exr-target-label { font-family: var(--jz-font); font-size: 13px; line-height: 15px; font-weight: 700; color: #9fe8bd; }
-[data-redesign] .exr-target-number { font-family: var(--jz-font); font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; font-size: clamp(42px, 7.4svh, 60px); line-height: 1.02;
+[data-redesign] .exr-target-number { font-family: var(--jz-font); font-weight: 800; font-stretch: 120%; font-variant-numeric: tabular-nums; font-size: clamp(42px, 7.9svh, 68px); line-height: 1.02;
   color: #d6ffe5; text-shadow: 0 0 14px #3ddc84, 0 0 32px rgba(61,220,132,.4); transition: color 400ms ease-out, text-shadow 400ms ease-out; }
 [data-redesign] .exr-target[data-lit="gold"] { box-shadow: 0 0 0 2px #f5dc9c, 0 0 30px rgba(226,192,122,.6), 0 6px 18px rgba(0,0,0,.5); }
 [data-redesign] .exr-target[data-lit="gold"] .exr-glass { background: radial-gradient(90% 120% at 50% 30%, #3c2e10, #140e04 70%); }
@@ -258,7 +258,7 @@ export const EXACT_REDESIGN_CSS = `
   animation: exact-fly 480ms cubic-bezier(.5,0,.3,1) both; }
 @media (prefers-reduced-motion: reduce) { .exr-ghost-host { display: none; } }
 [data-redesign] .exr-ghost { width: 96px; height: 56px; color: #2b1d06; background: linear-gradient(172deg, #fbe7ad, #e3bd69 40%, #c1913f 72%, #edd08b); }
-@media (max-width: 380px) { [data-redesign] .exr-key { flex-basis: 42px; } [data-redesign] .exr-dock { gap: 6px; } }
+@media (max-width: 380px) { [data-redesign] .exr-key { flex-basis: 44px; } [data-redesign] .exr-dock { gap: 6px; } }
 @media (prefers-reduced-motion: reduce) {
   [data-redesign] .exr-pill[data-new], [data-redesign] .exr-pill[data-kind="lit"] { animation: none; }
   [data-redesign] :is(.exr-tile, .exr-target, .exr-glass, .exr-target-number) { transition: none; }
@@ -646,16 +646,16 @@ function TargetStage({
     <div ref={rootRef} data-polish="target" data-redesign="" data-stage-column="2" data-locked={isLockedNow ? "true" : undefined} data-finish={finish ?? undefined} className={`relative flex min-h-0 flex-1 flex-col gap-2 ${column ? "" : "justify-between"}`}>
       <PolishStyle id="target" css={EXACT_CSS} />
       <PolishStyle id="target-redesign" css={EXACT_REDESIGN_CSS} />
-      <div className="nr-counter exr-counter">
-        {finish ? finishText() : <>
-          {roundIndex !== undefined && `${roundIndex + 1}/${targetRoundsOf(puzzle as TargetNumberPuzzleData).length} | `}
-          {away !== null && steps.length ? `Closest ${closest} | ` : ""}Moves {steps.length}{par !== null && ` | Par ${par}`}
-        </>}
+      <div className="nr-score exr-counter" data-outcome={finish ?? undefined} role="status">
+        <span>{finish ? finishText() : <>Moves {steps.length}{par !== null && <>　|　Par {par}</>}</>}</span>
+        <strong>{finish ? (finish === "win" ? "Exact" : "Time’s up") :
+          closest === null || away === null || !steps.length ? "\u00a0" :
+          away === 0 ? "On target" : `${away} ${closest > target ? "over" : "to go"}`}</strong>
       </div>
       <div data-game-arena="fixed" className="exr-board">
         <div className="exr-target" data-lit={finish === "win" || flight ? "gold" : undefined}>
           <div className="exr-glass">
-            <span className="exr-target-label">Target</span>
+            <span className="exr-target-label">Target{roundIndex !== undefined && ` ${roundIndex + 1}/${targetRoundsOf(puzzle as TargetNumberPuzzleData).length}`}</span>
             <span ref={targetRef} className="exr-target-number">{target}</span>
           </div>
         </div>

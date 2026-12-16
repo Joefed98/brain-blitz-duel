@@ -551,31 +551,36 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // Tall pyramids (Hard and Expert, 6 rows and more) take tighter gaps and edges, so their stones keep the mockup's size.
     const tall = n >= 6;
     const gap = tall ? 5 : 8;
-    const bw = size.width - (tall ? 8 : 20);
+    const bw = size.width - 4;
     const w = Math.floor((bw - (n - 1) * gap) / n);
-    const perRow = Math.max(1, Math.floor((bw + gap) / (w + gap)));
-    const trayW = w;
+    // Fit an extra column only when it saves a row. Keep the whole tray
+    // stable as pieces leave, with at least 44px per touch target.
+    const capacity = Math.max(1, Math.floor((bw + gap) / (44 + gap)));
+    const fewestRows = Math.max(1, Math.ceil(board.tray.length / capacity));
+    const perRow = Math.min(capacity, Math.max(n, Math.ceil(board.tray.length / fewestRows)));
+    const trayW = Math.floor((bw - (perRow - 1) * gap) / perRow);
     const trayRowCount = Math.ceil(board.tray.length / perRow);
     // Rows a tall pyramid stacks sit 4 px apart (across, the stones keep `gap`).
     const rowGap = tall ? 4 : gap;
     const room = size.free > 0 ? size.free - 12 : size.height - 128;
     const shelf = 18;
-    // The finish shows no tray, so its stones take the whole room.
-    const R = finish ? n : n + trayRowCount;
-    const hh = Math.round(Math.max(28, Math.min(w * 1.25, (room - (R - 1) * rowGap - (finish ? 0 : shelf)) / R)));
-    // Round 5: any height left over goes into the gaps between rows (pyramid and tray) and above the tray, which stays
-    // 18 px wider than a row gap so the tray reads as its own shelf; a finish (no tray) caps the row gaps at 24.
-    const shown = finish ? n : R;
-    const spare = Math.max(0, room - shown * hh - (shown - 1) * rowGap - (finish ? 0 : shelf));
-    const gy = Math.round(finish ? Math.min(24, rowGap + spare / Math.max(1, n - 1)) : rowGap + spare / Math.max(1, R - 1));
-    const fs = Math.round(Math.max(15, Math.min(40, w * 0.39, hh * 0.55)));
+    // Reserve all tray rows, even after stones move. Give extra height to
+    // the pyramid first, then open the joints once the stones reach proportion.
+    const trayRows = finish ? 0 : trayRowCount;
+    const rows = n + trayRows;
+    const usable = room - (rows - 1) * rowGap - (finish ? 0 : shelf);
+    const trayH = Math.min(n <= 3 ? 72 : 56, Math.max(44, Math.floor(usable / rows)));
+    const hh = Math.floor(Math.max(28, Math.min(w * 1.4, (usable - trayRows * trayH) / n)));
+    const spare = Math.max(0, usable - n * hh - trayRows * trayH);
+    const gy = rowGap + Math.min(20, Math.floor(spare / Math.max(1, rows - 1)));
+    const fs = Math.round(Math.max(15, Math.min(42, w * 0.43, hh * 0.58)));
     const looseList = board.tray.map((_, t) => t).filter((t) => !placedTray.has(t));
     const trayRowsNow: number[][] = [];
     for (let i = 0; i < looseList.length; i += perRow) trayRowsNow.push(looseList.slice(i, i + perRow));
     return (
       <div ref={box} data-polish="numpyramid" data-bw-live="" data-redesign="" data-np-redesign="" data-finish={finish ?? undefined} data-play-area data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2 py-0.5 select-none" style={NO_TOUCH} onPointerMove={move} onPointerUp={(e) => (drag ? end(e) : tapEmpty(e))} onPointerCancel={() => setDrag(null)}>
         <StageProgress stage={stage} total={pyramidCount} quiet={stage > 0 && !!data.pyramids[stage - 1] && !npComplete(data.pyramids[stage - 1]!.givens, data.pyramids[stage - 1]!.tray, allPlacements[stage - 1] ?? {}, data.pyramids[stage - 1]!.rows) || NUMBER_STAGE_MOMENT_SOUND} />
-        <div className="nr-counter">{label}　|　{finish ? `${golds}/${triples} gold seams` : complete ? "Built" : decoyAt !== null && xCells.has(decoyAt) ? "Decoy +1" : toGo ? `${toGo} to go` : "Check cracks"}</div>
+        <div className="nr-counter" data-outcome={finish ?? undefined} role="status">{finish ? (finish === "win" ? "Capstone" : "Time’s up") : label}　|　{finish ? `${golds}/${triples} gold seams` : complete ? "Built" : decoyAt !== null && xCells.has(decoyAt) ? "Decoy +1" : toGo ? `${toGo} to go` : "Check cracks"}</div>
         <div ref={arenaRef} data-game-arena="board" className="flex min-h-0 w-full flex-1 flex-col items-center justify-center" style={{ gap: gy + (finish ? 0 : shelf) }}>
           <NumberStage type="numpyramid" index={stage} exit={holding ? "clear" : null} className="flex-none justify-center">
             <div className="relative" style={NO_TOUCH}>
@@ -587,10 +592,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
               </div>
             </div>
           </NumberStage>
-          <div data-np-tray className="np-tray-shelf flex w-full flex-col items-center" style={{ ...NO_TOUCH, gap: `${gy}px ${gap}px`, minHeight: trayRowCount * hh + (trayRowCount - 1) * gy, display: finish ? "none" : undefined }}>
+          <div data-np-tray className="np-tray-shelf flex w-full flex-col items-center" style={{ ...NO_TOUCH, gap: `${gy}px ${gap}px`, minHeight: trayRowCount * trayH + (trayRowCount - 1) * gy, display: finish ? "none" : undefined }}>
             {trayRowsNow.map((row, i) => (
               <div key={i} data-np-tray-row={row.length} className="flex justify-center" style={{ gap }}>
-                {row.map((tray) => <div key={tray} className={`${tileClass(tray)} ${drag?.tray === tray ? "opacity-30" : ""}`} style={{ width: trayW, height: hh, fontSize: Math.min(fs, trayFont(board.tray[tray]!, trayW) + 6) }} onPointerDown={(e) => start(e, tray, null)}>{board.tray[tray]}</div>)}
+                {row.map((tray) => <div key={tray} className={`${tileClass(tray)} ${drag?.tray === tray ? "opacity-30" : ""}`} style={{ width: trayW, height: trayH, fontSize: Math.min(fs, trayH * 0.55, trayFont(board.tray[tray]!, trayW) + (board.tray[tray]! >= 100 ? 0 : 6)) }} onPointerDown={(e) => start(e, tray, null)}>{board.tray[tray]}</div>)}
               </div>
             ))}
           </div>

@@ -99,7 +99,7 @@ export function RoundWeight({ value, fixed, width, height }: { value: number; fi
       <path d={`M${cx - loop} ${cy - r + 3}A${loop} ${loop} 0 0 1 ${cx + loop} ${cy - r + 3}`} fill="none" stroke="#c9d2dc" strokeWidth={Math.max(3, r * 0.16)} strokeLinecap="round" />
       <circle cx={cx} cy={cy} r={r} fill={`url(#rw-${id})`} stroke={fixed ? "#2f3d38" : "#145233"} strokeWidth="1.5" />
       <ellipse cx={cx - r * 0.38} cy={cy - r * 0.5} rx={r * 0.32} ry={r * 0.17} fill="#fff" opacity="0.45" />
-      <text x={cx} y={cy} dy="0.36em" textAnchor="middle" fontFamily="var(--jz-font)" fontWeight="900" fontSize={Math.round(r * 1.02)} fill={fixed ? "#16201c" : "#0c2b1a"}>{value}</text>
+      <text x={cx} y={cy} dy="0.36em" textAnchor="middle" fontFamily="var(--jz-font)" fontWeight="900" fontSize={Math.round(r * 1.14)} fill={fixed ? "#16201c" : "#0c2b1a"}>{value}</text>
     </svg>
   );
 }
@@ -192,10 +192,12 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   // Every other notch hangs lower (fill), so two neighbours' bells never meet.
   const stagger = fill && !chains ? Math.round(bellH * FILL_STAGGER) : 0;
   // fill: the block (tags 32 above the beam, hook, the staggered bells, the balance plaque) centred above the bench.
-  // The redesign (gallery round 2): the beam near the top, with room for its tilt, and the chains taking the height left
-  // down to just above the foot, between 40 and 240 px.
-  const chainBeamY = height !== undefined ? 40 + Math.ceil((width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180)) : 0;
-  const chainLen = chains && height !== undefined ? Math.max(40, Math.min(350, height - chainBeamY - (width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180) - bellH - 40)) : 0;
+  // Keep both ends clear at full tilt. Centre the instrument when the chain
+  // reaches its natural length, instead of stretching the links down the screen.
+  const tiltRoom = Math.ceil((width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180));
+  const chainRoom = (height ?? 0) - 2 * (40 + tiltRoom) - bellH;
+  const chainLen = chains ? Math.max(40, Math.min(width / 2, chainRoom)) : 0;
+  const chainBeamY = 40 + tiltRoom + Math.round(Math.max(0, chainRoom - chainLen) / 2);
   const rod = fill ? (chains ? Math.round(chainLen) : FILL_ROD) : 0;
   // The end notches' bells step inward just enough to stay inside the beam's width (their rod still under the tag).
   const edgeNudge = fill && !chains ? Math.max(0, Math.round((BELL_BODY * FILL_SPILL * spacing) / 2 - spacing / 2 - 2)) : 0;
@@ -653,9 +655,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   // Counterweight's Expert (balanceRev 5, balanceLevels.ts): no readout; the beam still tips.
   const torque = freeMoves && !balanceHidden(data) ? balanceTorqueText(scale, placement) : undefined;
   // A live round's instrument fills the wall (Beam `fill`, Joe 15 Nov 2026): as tall as the panel, its parts centred.
-  const beamHeight = inFrame ? Math.max(146, arenaHeight - 24) : beamHeightFor(arenaHeight, 300);
+  const beamHeight = inFrame ? Math.max(146, Math.min(420, arenaHeight - 24)) : beamHeightFor(arenaHeight, 300);
   // The instrument stands on the bench: centred in the panel, with the desk from its base down.
-  const beamTop = inFrame ? 12 : Math.max(26, Math.round((arenaHeight - beamHeight) / 2) + 8);
+  const beamTop = inFrame ? Math.round((arenaHeight - beamHeight) / 2) : Math.max(26, Math.round((arenaHeight - beamHeight) / 2) + 8);
   const trayButtons = trayLeft.map((i) => (
     <Button variant="ghost"
       key={i}
@@ -663,10 +665,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       data-selected={selected === i}
       data-tray-cup={i}
       onClick={(event) => { event.stopPropagation(); tapWeight(i); }}
-      className={`bal-tray-cup ${inFrame ? "h-[58px] w-[70px]" : "h-14 w-14"} p-0`}
+      className={`bal-tray-cup ${inFrame ? "h-[74px] w-[72px]" : "h-14 w-14"} p-0`}
     >
       {/* A live round's cups are a size up (polish batch W, again 3 Nov 2026); intros and demos keep main's. */}
-      {inFrame ? <Disc value={scale.tray[i] ?? 0} fixed={false} width={48} height={56} round /> : <Disc value={scale.tray[i] ?? 0} fixed={false} width={44} height={52} />}
+      {inFrame ? <Disc value={scale.tray[i] ?? 0} fixed={false} width={60} height={72} round /> : <Disc value={scale.tray[i] ?? 0} fixed={false} width={44} height={52} />}
     </Button>
   ));
 
@@ -695,10 +697,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
       style={rootStyle}
     >
       <BalanceArt />
-      {inFrame && forceNow && <div ref={counter} className="nr-score" role="status">
-        <span>Scale {current + 1}/{total}{placeLimits && `　|　Hangs ${hangs[current] ?? 0}/${placeLimits[current]}`}</span>
-        <strong>{nudgeShown && selected === null && !holding ? "Pick a weight first" : finish === "win" ? "Balanced" :
-          hiddenNums ? (forceNow.left === forceNow.right ? "Level" : forceNow.left > forceNow.right ? "Left heavier" : "Right heavier") : `${forceNow.left} : ${forceNow.right}`}</strong>
+      {inFrame && forceNow && <div ref={counter} className="nr-score" data-outcome={finish ?? undefined} role="status">
+        <span>{finish === "loss" ? "Time’s up" : <>Scale {current + 1}/{total}{placeLimits && `　|　Hangs ${hangs[current] ?? 0}/${placeLimits[current]}`}</>}</span>
+        <strong>{!finish && nudgeShown && selected === null && !holding ? "Pick a weight first" : finish === "win" ? "Balanced" :
+          hiddenNums || finish === "loss" ? (forceNow.left === forceNow.right ? "Level" : forceNow.left > forceNow.right ? "Left heavier" : "Right heavier") : `${forceNow.left} : ${forceNow.right}`}</strong>
       </div>}
       {progressTarget && createPortal(
         <div className="flex h-3 w-full shrink-0 gap-1.5 px-4" aria-label={`${solved} of ${total} scales balanced`}>

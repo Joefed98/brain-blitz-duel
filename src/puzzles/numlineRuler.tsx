@@ -211,8 +211,8 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   const H = rh + 2 * END_ROOM;
   const top = END_ROOM;
   const bot = top + rh;
-  const tw = Math.round(Math.max(88, Math.min(124, W * 0.3)));
-  const rx = Math.round(W * 0.36);
+  const tw = Math.round(Math.max(88, Math.min(124, W * 0.325)));
+  const rx = Math.round((W - tw) / 2);
   const gx = rx + tw + 16;
   const yOf = (share: number) => bot - share * rh;
   const shareAt = (clientY: number) => {
@@ -326,8 +326,9 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
   return (
     <div data-play-area data-polish="numline" data-redesign="" data-stage-column="1" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2" style={ROOT_STYLE}>
       <PolishStyle id="numline-ruler" css={RULER_CSS} />
-      <div className="nr-score" data-numline-item>
-        {dropped ? <span>{within}/{placedHere.length || NUMLINE_ITEMS} within {Math.round(bands.full * 100)}%</span> : <strong style={{ fontSize: item.length > 12 ? 29 : undefined }}>{item}</strong>}
+      <div className="nr-score" data-numline-item data-outcome={finish ?? undefined} role="status">
+        {finish && <b>{finish === "win" ? "Line complete" : "Time’s up"} · </b>}
+        {dropped ? <span>{within}/{placedHere.length || NUMLINE_ITEMS} within {Math.round(bands.full * 100)}%</span> : <strong style={{ fontSize: item.length > 7 ? Math.min(44, Math.floor(W / (0.72 * item.length))) : undefined }}>{item}</strong>}
       </div>
       <div
         ref={box}
@@ -355,13 +356,6 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
           {minor > 0
             ? Array.from({ length: minor - 1 }, (_, i) => (i + 1) / minor).map((s) => (
                 <line key={`m${s}`} data-numline-minor x1={rx + 8} x2={rx + (s === 0.5 ? 30 : 20)} y1={yOf(s)} y2={yOf(s)} stroke="#5b6886" strokeWidth={s === 0.5 ? 2 : 1.3} />
-              ))
-            : null}
-          {minor > 0 && stage.markLabels
-            ? Array.from({ length: minor - 1 }, (_, i) => (i + 1) / minor).map((s) => (
-                <text key={`ml${s}`} data-numline-mark-label x={rx + tw - 12} y={yOf(s) + 5} textAnchor="end" fontSize={14} fontWeight={700} fill="#5b6886" fontFamily="var(--jz-font)">
-                  {fmt(stage.lo + s * (stage.hi - stage.lo))}
-                </text>
               ))
             : null}
           {ticks.map((s) => (
@@ -398,12 +392,20 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
               />
             </g>
           ) : null}
+          {/* Paint graduations last so a placement at exactly a tick cannot strike out its numeral. */}
+          {minor > 0 && stage.markLabels
+            ? Array.from({ length: minor - 1 }, (_, i) => (i + 1) / minor).map((s) => (
+                <text key={`ml${s}`} data-numline-mark-label x={rx + tw - 12} y={yOf(s) + 5} textAnchor="end" fontSize={14} fontWeight={700} paintOrder="stroke" stroke="#dce3f1" strokeWidth={6} strokeLinejoin="round" fill="#34415f" fontFamily="var(--jz-font)">
+                  {fmt(stage.lo + s * (stage.hi - stage.lo))}
+                </text>
+              ))
+            : null}
         </svg>
         <span className="bpr-end" style={{ left: rx + tw / 2, top: top - 24 }}>{endLabel(1)}</span>
         <span className="bpr-end" style={{ left: rx + tw / 2, top: bot + 24 }}>{endLabel(0)}</span>
         {/* Zero stays at its true height inside the ruler, clear of clustered item labels. */}
         {ticks.filter((s) => s > 0 && s < 1).map((s) => (
-          <span key={`tl${s}`} className="bpr-tag" style={{ left: rx + 38, top: yOf(s), fontSize: 15, color: "var(--jz-bg)" }}>
+          <span key={`tl${s}`} className="bpr-tag" style={{ right: W - rx - tw + 12, top: yOf(s), fontSize: 15, color: "#1c2a52", background: "#dce3f1", borderRadius: 3 }}>
             {endLabel(s)}
           </span>
         ))}
@@ -425,7 +427,7 @@ export function RulerStage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey =
       </div>
       <div data-game-controls="actions" className="bpr-dock pb-2">
         <span className="bpr-count" data-numline-count>
-          Line {shownStage + 1}/{NUMLINE_STAGES} | Placed {placedHere.length}/{NUMLINE_ITEMS}
+          Line {shownStage + 1}/{NUMLINE_STAGES} <i aria-hidden="true" /> Placed {placedHere.length}/{NUMLINE_ITEMS}
         </span>
         <Button variant="gold" size={48} small disabled={busy || marker === null} onClick={place} className="flex-1">
           Place

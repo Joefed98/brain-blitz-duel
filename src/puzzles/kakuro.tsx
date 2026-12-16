@@ -379,8 +379,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   return (
     <div data-logic-stage="kakuro" data-kakuro-look={inFrame ? "gallery" : undefined} data-redesign={inFrame ? "" : undefined} data-kakuro-finish={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
-      {inFrame && <div className="nr-score">
-        {focused && !finish ? <>
+      {inFrame && <div className="nr-score" data-outcome={finish ?? undefined} role="status">
+        {finish ? <>
+          <span>{filled}/{board.white.length} filled　|　{doneRuns}/{runs.length} runs</span>
+          <strong>{finish === "win" ? "Solved" : "Time’s up"}</strong>
+        </> : focused ? <>
           <span>{focused.across ? "Across" : "Down"} {focused.sum}　|　{openCount} {openCount === 1 ? "square" : "squares"} left</span>
           <strong>{remaining < 0 ? `${-remaining} over` : openCount ? `${remaining} to go` : remaining || new Set(digitsInRun).size !== digitsInRun.length ? "Check run" : "Complete"}</strong>
         </> : <span>{filled}/{board.white.length} filled　|　{doneRuns}/{runs.length} runs</span>}

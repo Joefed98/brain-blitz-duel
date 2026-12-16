@@ -148,8 +148,6 @@
 [data-checkout-root][data-co-redesign] .co-arena.co-arena-redesign { background: none; box-shadow: none; overflow: visible; }
 [data-checkout-root][data-co-redesign] .co-glow { animation: co-glow 1.6s ease-in-out infinite alternate; }
 @keyframes co-glow { from { stroke-opacity: 0.16; } to { stroke-opacity: 0.34; } }
-[data-checkout-root][data-co-redesign] .co-call { animation: co-call-in 260ms cubic-bezier(.2, .9, .3, 1.2) both; transform-box: fill-box; transform-origin: center; }
-@keyframes co-call-in { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-checkout-root][data-co-redesign] .co-chip {
   min-width: 0; flex: 1 1 0; max-width: 86px; height: 40px; padding: 0 2px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -166,7 +164,7 @@
 [data-checkout-root][data-co-redesign] :is(.co-undo, .co-next):disabled { opacity: 0.45; }
 [data-checkout-root][data-co-redesign][data-finish="loss"] [data-checkout-tap] { filter: saturate(0.6) brightness(0.85); }
 @media (prefers-reduced-motion: reduce) {
-  [data-checkout-root][data-co-redesign] :is(.co-glow, .co-call, .co-chip[data-fresh]) { animation: none; }
+  [data-checkout-root][data-co-redesign] :is(.co-glow, .co-chip[data-fresh]) { animation: none; }
 }
 
 /* ---- Kakuro, the gallery's look (Number gallery round 2, signed off 14 Dec 2026; the live board only): one flat grid
@@ -220,10 +218,10 @@
 [data-kakuro-look="gallery"][data-kakuro-finish="loss"] [data-number-kakuro] .kakuro-cell:not(:has(.kakuro-digit)) { box-shadow: inset 0 0 0 2px var(--jz-loss); filter: none; }
 
 /* ---- Counterweight, the gallery's round 2 (the live board only): no wall or bench behind the instrument (the category
-   gradient runs behind it), and the wooden tray in the gallery's warm gold, 74 px tall. */
+   gradient runs behind it), and the wooden tray in the gallery's warm gold. */
 [data-polish="balance"][data-redesign] .bal-panel { background: none; border-color: transparent; box-shadow: none; }
 [data-polish="balance"][data-redesign] .bal-rack[class] {
-  min-height: 60px; padding-block: 2px;
+  min-height: 82px; padding-block: 4px;
   border-radius: 12px;
   background: linear-gradient(180deg, #d9b783, #b98f58 55%, #94703f) !important;
   box-shadow: inset 0 2px 0 #f1d6a8, inset 0 -4px 0 #6e4f28, 0 6px 14px #0007 !important;
@@ -257,7 +255,7 @@
 }
 [data-redesign] .nr-aim { position: absolute; bottom: 12px; right: 3px; color: #7ff3ff; }
 [data-redesign] .bpr-dock button:not(:disabled) { color: #14110c !important; -webkit-text-fill-color: #14110c; font: 800 19px var(--jz-font); }
-[data-redesign] .bpr-count { padding: 0; background: none; font-size: 16px; }
+[data-redesign] .bpr-count { padding: 0; background: none; font-size: clamp(16px, 4.6vw, 20px); }
 [data-redesign] .bpr-dock { justify-content: center; gap: 16px; }
 [data-polish="balance"] .nr-score strong { font-size: clamp(28px, 5.2svh, 39px); }
 [data-redesign] .exr-ref { display: inline-grid; place-items: center; width: 1.24em; height: 1.24em; border: 1px solid currentColor; border-radius: 50%; }
@@ -266,20 +264,31 @@
 [data-kakuro-look] .kakuro-set { font-size: 16px; line-height: 27px; }
 [data-kakuro-look] .kakuro-board .kakuro-cell.kakuro-done:not(.kakuro-selected) { background: #b8f4cc; color: #07341e; }
 [data-kakuro-look] .kakuro-board .kakuro-cell.kakuro-bad { background: #ffd3cf; box-shadow: inset 0 0 0 2px #bb2742; }
-[data-redesign] .exr-counter { font-size: clamp(15px, 4.3vw, 18px); white-space: pre-wrap; }
+[data-redesign] .exr-counter { font-size: clamp(17px, 4.6vw, 20px); white-space: pre-wrap; }
 [data-redesign] .exr-reset { text-decoration: none !important; border: 1px solid var(--jz-line); }
 [data-kakuro-reveal] [data-number-kakuro] .kakuro-tone-wrong .kakuro-digit { color: #a51530; text-decoration: line-through; }
 [data-kakuro-reveal-side="solution"] [data-number-kakuro] .kakuro-tone-missed .kakuro-digit { color: #14663c; font-weight: 850; opacity: 1; }
 
-/* Only while a redesigned Number board is held, move the victory mark off its playing surface. */
-body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-signature-beat] {
-  align-items: end !important; padding-bottom: 10px; grid-template-columns: 1fr;
+/* A local result occupies the counter slot. The shared beat still runs its
+   particles and sound, without painting a second title on the playfield. */
+body:has([data-game-stage] [data-redesign] [data-outcome]) [data-signature-beat] > :is(img, [data-signature-moment]) {
+  display: none !important;
 }
-body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-signature-beat] > img {
-  width: 36px !important; height: 36px !important; justify-self: start; margin-left: 14px;
-}
-body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-signature-moment] {
-  top: auto !important; bottom: 14px; font-size: 19px !important;
+/* The shared beat can still be fading when the reveal mounts. Keep both
+   its title and the second perfect-score stamp clear of the score dial. */
+body:has(:is([data-exact-reveal], [data-np-reveal], [data-balance-reveal], [data-number-reveal="numline"], [data-kakuro-reveal], [data-checkout-reveal]))
+  :is([data-perfect-moment], [data-signature-beat] > img, [data-signature-moment]) { display: none !important; }
+/* The timeout layer can outlive the board by one frame during reveal.
+   Scope by its game so it stays hidden until the layer removes itself. */
+[data-finish-moment="timeout"]:is([data-finish-game="balance"], [data-finish-game="target"], [data-finish-game="numpyramid"], [data-finish-game="checkout"], [data-finish-game="kakuro"]) { display: none !important; }
+[data-redesign] [data-outcome] { text-shadow: 0 2px 8px #0008; }
+[data-redesign] [data-outcome="win"] { color: #ffe090; }
+[data-redesign] [data-outcome="loss"] { color: #ffb7ae; }
+[data-redesign] [data-outcome] > span { color: white; }
+[data-redesign] [data-outcome="loss"] > span:first-child:not(:last-child) { color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-redesign] [data-outcome="win"] { animation: nr-shine 780ms ease-out both; }
+  @keyframes nr-shine { 35% { text-shadow: 0 0 14px #ffb32a; } }
 }
 /* A short or completed board can trigger the automatic second copy of its progress. */
 [data-round-layout]:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-polish="target"],[data-polish="numline"],[data-np-redesign],[data-co-redesign],[data-kakuro-look])) [data-figure-default] { display: none; }
@@ -296,14 +305,28 @@ body:has([data-game-stage] [data-redesign]:is([data-polish="balance"],[data-poli
     align-items: center !important;
   }
   [data-co-redesign] .nr-score { padding-top: clamp(10px, 4svh, 38px); }
-  [data-co-redesign] .nr-score strong { font-size: 54px; }
-}
-@media (min-height: 760px) {
   [data-redesign][data-kakuro-look] > .nr-score {
     display: flex; flex-direction: column; justify-content: center;
-    min-height: clamp(112px, 18svh, 165px); gap: 8px;
+    min-height: clamp(112px, 15svh, 145px); gap: 8px;
   }
   [data-puzzle-play] .game-column [data-kakuro-look][data-redesign] > [data-game-arena="logic"] {
-    justify-content: center;
+    justify-content: center !important;
   }
+}
+[data-polish="numline"][data-redesign] .bpr-count i {
+  height: 1em; width: 1px; margin: 0 10px; background: #ffffff66;
+}
+[data-polish="numline"] .nr-score strong { font-size: clamp(42px, 6.5svh, 56px); }
+[data-polish="numline"] [data-numline-item] { min-height: clamp(54px, 8svh, 70px); align-content: center; }
+[data-polish="numline"] [data-outcome] { font-size: clamp(16px, 4.6vw, 20px); }
+[data-redesign] .exr-counter strong { font-size: clamp(30px, 5svh, 42px); }
+@media (min-height: 760px) {
+  [data-redesign] .exr-board .exr-tile { height: min(12svh, 104px); }
+  [data-redesign] .exr-board .exr-tiles { min-height: calc(2 * min(12svh, 104px) + 12px); }
+  [data-redesign] .exr-chain .exr-pill { height: 40px; font-size: 17px; }
+  [data-redesign] .exr-dock .exr-key { height: 58px; }
+  [data-co-redesign] .nr-score strong { font-size: 64px; }
+  [data-co-redesign] .co-dart-row { margin-bottom: 2svh; }
+  [data-kakuro-look="gallery"] .kakuro-pad > button { min-height: 58px; }
+  [data-kakuro-look="gallery"] .kakuro-sets .kakuro-set { font-size: 18px; }
 }
