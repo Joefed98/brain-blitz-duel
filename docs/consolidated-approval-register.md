@@ -1,6 +1,6 @@
 # Joulz consolidated approval register
 
-**Decision draft for Joe** · Working implementation `11730eae719df1f31ce63c7e4a32862470076085`. This register supersedes the individual check packets for the assembled tree. Logic #730 is still pending. Its handover will require a fresh comparison before any approval is carried forward.
+**Decision draft for Joe** · Working implementation `11730eae719df1f31ce63c7e4a32862470076085`. The existing check baseline remains unchanged after the legacy room and Speed gutter corrections. This register supersedes the individual check packets for the assembled tree. Logic #730 is still pending. Its handover will require a fresh comparison before any approval is carried forward.
 
 No proposed edits have been installed or run as modified checks. Each numbered file is a separate decision. Within a file the minus lines are existing text and plus lines are proposed text. Context lines remain unchanged. Source comments about earlier approval are historical annotations only. Group 5 contains unresolved evidence with no safe test edit. A line from a compressed fixture means its decoded JSON field. Review raw Markdown if the GitHub viewer truncates a long fixture.
 
@@ -3762,7 +3762,7 @@ Keep the list-style Ball Tracker help after retirement. Retain one roundMaxFor i
 
 ### 3.02 · `scripts/arcade-play-check.ts`
 
-One geometry rule combines #742 item 31 with Speed. Require fill only on the two known lanes. Check responsive portrait bounds on the four named games. Preserve the original aspect check elsewhere and retain scene, alignment and overflow checks.
+One geometry rule combines #742 item 31 with Speed. Check the two Speed lanes and the three Retro portrait slots separately. Keep the Retro scene checks. Verify the 16 px Speed gutter separately at both phone sizes. Check responsive portrait bounds on the four named games. Preserve the original aspect check elsewhere and retain scene, alignment and overflow checks.
 
 ```diff
 --- a/scripts/arcade-play-check.ts
@@ -3779,27 +3779,28 @@ One geometry rule combines #742 item 31 with Speed. Require fill only on the two
    return {
 +    fill,
      cut, // Changed with Joe's approval, 29 Nov 2026
-@@ -699,3 +702,18 @@
+@@ -699,3 +702,19 @@
      const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
 -    if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
 +    // Proposed for review, 14 Dec 2026 (the Speed redesign's lanes, tenRev 8 and whackRev 7)
 +    // This probe launches current deals. Never trust a DOM flag to opt out of aspect and scene checks.
 +    const lane = game === "tendrop" || game === "whack";
-+    if (m.fill !== lane) problems.push(`${at}: ${game} data-arena-fill=${m.fill}, expected ${lane}`);
-+    if (lane) {
++    const fillsSlot = lane || (!inArena && ["cross", "wavefront", "burst"].includes(game));
++    if (m.fill !== fillsSlot) problems.push(`${at}: ${game} data-arena-fill=${m.fill}, expected ${fillsSlot}`);
++    if (fillsSlot) {
 +      if (Math.abs(arena.w - slot.w) > 0.5 || Math.abs(arena.h - slot.h) > 0.5) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} does not fill its slot ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`);
 +    }
 +    const portrait = !m.turned && !inArena &&
 +      (game === "hover" || game === "breaker" || game === "pinball" || game === "snake") &&
 +      2 * slot.h >= 3 * slot.w && 5 * slot.h <= 11 * slot.w;
-+    if (!lane && portrait) {
++    if (!fillsSlot && portrait) {
 +      if (Math.abs(arena.w - slot.w) > 1 || Math.abs(arena.h - slot.h) > 1)
 +        problems.push(`${at}: portrait arena ${arena.w}x${arena.h} must fill ${slot.w}x${slot.h}`);
-+    } else if (!lane) {
++    } else if (!fillsSlot) {
 +      if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
 +    }
      if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
-@@ -708,3 +726,3 @@
+@@ -708,3 +727,3 @@
      if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
 -    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
 +    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game) && !lane) { // Proposed for review, 14 Dec 2026 (a filled lane has no scene)

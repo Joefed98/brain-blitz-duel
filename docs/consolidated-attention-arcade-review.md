@@ -1,3 +1,5 @@
+> Historical review. Use the [consolidated approval register](consolidated-approval-register.md) for current decisions.
+
 # Integration review after Attention and Arcade
 
 **Proposals only.** The release branch retains existing scripts and fixtures from `0e4291ce7`. A source diff in this review records the PR author’s changes, including any comments about earlier approvals. None conveys permission for this integration. Review the individual decisions independently.

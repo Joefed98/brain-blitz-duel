@@ -37,6 +37,9 @@ Puzzle checkpoint `11730eae719df1f31ce63c7e4a32862470076085` is on the remote in
 
 ### Follow-up verification
 
+- The [phone comparison gallery and measurements](../screenshots/consolidated-puzzle-integration/README.md) cover 128 puzzle pairs and 12 Retro pairs. An overlapping Retro rule increased Tenfall and Bonk height by 16 px. The scoped correction restored both approved dimensions. The production build passed again. Pattern retains its own 72 px compensation and the shared tray remains clear.
+- Six unchanged Pattern checks report 31 failures matching the handover. Heave accounts for 17, Lightbender two, Skid two, Tessellate one, Gridlock three and Topsy-Turvy six. Keep these and the room waiting-player source assertion open until reviewed. See the [approval register](consolidated-approval-register.md) for exact proposals and separate runtime holds.
+
 - The unchanged room check exposed a legacy Attention-only draw of four with a declared length of six. Both the declared count and category schedule now cap a single category at its available games. The same 12,700 draws across all 127 nonempty legacy category sets produced identical game sequences. The existing 2,100-room check, an additional 1,000 Attention seeds and the repeated 147-migration rehearsal passed. No previous room records were rewritten.
 - Practice bests, 104 signatures, offline delta and media refresh, archived run reload, Attention replay, current Cards demo eligibility and Classic card progress passed. This does not certify a live offline sync.
 - The Topsy-Turvy browser proof passed with identical 13-tilt answers, 14 successful 3D samples, 2D controls, reduced motion, Battery saver, disabled WebGL and lost-context fallback. There were no page errors.

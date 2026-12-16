@@ -1,3 +1,5 @@
+> Historical review. Use the [consolidated approval register](consolidated-approval-register.md) for current decisions.
+
 # Joulz consolidated check review
 
 All changes here are proposals for Joe. No test, expected value, oracle or fixture in this document has been changed in the checkout. Each decision is separate. The excerpts use the integration checkpoint `9b6cfe21f4a22e7f76092ed8de63882e1e848219` unless a source PR is specified. Recheck shared lines against the final category handovers before applying any approval.
