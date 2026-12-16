@@ -109,17 +109,23 @@ export function Dial({
   );
 }
 
-/** Fixed intro example — never randomised. */
+/** The shared instruction describes a four-digit example on every level. */
 function IntroExample() {
   return (
     <div className="flex flex-col items-center gap-3">
       <div className="flex gap-2">
-        <Dial digit={4} compact gold />
-        <Dial digit={8} compact gold />
+        {[4, 8, 7, 3].map((digit, i) => (
+          <div key={i} className="flex flex-col items-center gap-1">
+            <span className="text-lg font-bold text-foreground"><ClueText text={DIAL_MARKS[i]!} /></span>
+            <Dial digit={digit} order={i} compact gold />
+          </div>
+        ))}
       </div>
       <div className="text-center text-base font-semibold text-foreground">
-        <p><ClueText text="① is even" /></p>
+        <p><ClueText text="① + ② = 12" /></p>
         <p><ClueText text="② is double ①" /></p>
+        <p><ClueText text="③ is one less than ②" /></p>
+        <p><ClueText text="④ = ③ − ①" /></p>
       </div>
     </div>
   );
@@ -968,6 +974,11 @@ export const safeCrackerPuzzle: PuzzleDefinition = {
   generate: () => ({ type: "safe", clues: [] }) satisfies SafePuzzleData,
   check: () => false,
   revealHeading: "The combination",
+  introLine: (puzzle) => {
+    if (puzzle.type !== "safe") return null;
+    const { dials, max } = safeShapeOf(puzzle);
+    return dials === 4 && max === 9 ? null : `Your round uses ${dials} dials (0–${max})`;
+  },
   IntroExample,
   Stage,
   Reveal,

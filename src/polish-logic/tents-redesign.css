@@ -212,12 +212,26 @@
 
 /* ------------------------------------------------------------------ the finish on the board */
 /* Win: dusk falls over the field (trees and grass dim, the tents stay bright), then the lanterns light. */
+[data-camp][data-camp-finish="win"] {
+  --camp-dusk-top: #070e2d; /* design-lint-ignore: night sky */
+  --camp-dusk-foot: #1a1029; /* design-lint-ignore: night sky */
+  --camp-lamp: #ffbc42; /* design-lint-ignore: lantern */
+  --camp-canvas: #e27825; /* design-lint-ignore: firelight */
+  --camp-canvas-lit: #ffc85f; /* design-lint-ignore: firelight */
+}
+[data-camp][data-camp-finish="win"][data-camp-lit] .camp-door {
+  fill: var(--jz-white);
+  filter: drop-shadow(0 0 6px var(--camp-lamp));
+}
+[data-camp][data-camp-finish="win"] .camp-glow {
+  filter: drop-shadow(0 0 7px var(--camp-lamp));
+}
 [data-camp][data-camp-finish="win"] > .camp-dusk {
   animation: camp-dusk 400ms ease-out both;
 }
 @keyframes camp-dusk {
   0% { opacity: 0; }
-  100% { opacity: 0.57; }
+  100% { opacity: 0.81; }
 }
 /* Loss: the wrong tents' rings and the missing tents' outlines fade in. */
 [data-camp][data-camp-finish="loss"] > .logic2-cell[data-wrong]::after,

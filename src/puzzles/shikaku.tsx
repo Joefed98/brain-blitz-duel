@@ -45,17 +45,7 @@ function previewFits(rect: ShikakuRect, clues: readonly ShikakuClue[], size: num
   return inside.length === 1 && inside[0]!.n === (rect.r1 - rect.r0 + 1) * (rect.c1 - rect.c0 + 1);
 }
 
-/**
- * Four gold-family fills (Logic review, 15 Nov 2026; display only). Two fills by placement order let touching
- * rectangles share one (and both were the same gold), so each rectangle takes the first fill no earlier touching
- * rectangle holds (`shikakuFills`).
- */
-const FILLS = [
-  "var(--primary)",
-  "color-mix(in oklab, var(--primary) 55%, var(--jz-white))",
-  "var(--jz-bronze)",
-  "color-mix(in oklab, var(--primary) 55%, var(--jz-bg))",
-];
+const PASTEL_COUNT = 6;
 
 /** True when two rectangles share part of a side. */
 export function shikakuRectsTouch(a: ShikakuRect, b: ShikakuRect): boolean {
@@ -65,17 +55,18 @@ export function shikakuRectsTouch(a: ShikakuRect, b: ShikakuRect): boolean {
 }
 
 /**
- * A fill index (0–3) for each rectangle, touching rectangles never alike: the first such colouring in placement order
- * (each rectangle the lowest fill that still lets every later one be coloured), so a placed rectangle keeps its colour
- * unless a new neighbour leaves no other way (always possible in four for rectangles tiling a grid).
+ * Keep the four-colour assignment available for older boards. With the six live
+ * pastels, rotate the starting shade in placement order, then skip colours
+ * already used by neighbours. Adding a card keeps earlier colours stable.
  */
-export function shikakuFills(rects: readonly ShikakuRect[], colours = FILLS.length): number[] {
+export function shikakuFills(rects: readonly ShikakuRect[], colours = 4): number[] {
   const near = rects.map((r, i) => rects.flatMap((q, j) => (j < i && shikakuRectsTouch(r, q) ? [j] : [])));
   const fill = new Array<number>(rects.length).fill(-1);
   let budget = 200_000;
   const place = (i: number): boolean => {
     if (i === rects.length) return true;
-    for (let c = 0; c < colours; c++) {
+    for (let step = 0; step < colours; step++) {
+      const c = colours === PASTEL_COUNT ? (i + step) % colours : step;
       if (--budget < 0) return false;
       if (near[i]!.some((j) => fill[j] === c)) continue;
       fill[i] = c;
@@ -176,13 +167,12 @@ export function Board({
   /** The round's finish on the board: the cards turn gold (win), the gaps outlined in red dashes (loss). */
   finish?: "win" | "loss" | null;
   /** A card just taken off, drawn lifting away for a moment (display only). */
-  leaving?: ShikakuRect | null;
+  leaving?: { rect: ShikakuRect; trim: number } | null;
 }) {
   const shownCols = turn ? rows : size;
   const shownRows = turn ? size : rows;
   const clueAt = new Map(clues.map((clue) => [clue.cell, clue.n]));
-  // Each card's trim: touching cards never share one (main's four-colouring, kept in placement order).
-  const fills = shikakuFills(rects);
+  const fills = shikakuFills(rects, PASTEL_COUNT);
   const shown = rects.map((r) => shikakuShownRect(r, rows, turn));
   const cardOf = new Map<number, number>();
   rects.forEach((r, i) => {
@@ -257,7 +247,7 @@ export function Board({
         );
       })}
       {leaving ? (
-        <div data-leaving-rect="" className="shk-card shk-card-leaving pointer-events-none" style={{ ...place(leaving), zIndex: 1 }} />
+        <div data-leaving-rect="" data-trim={leaving.trim} className="shk-card shk-card-leaving pointer-events-none" style={{ ...place(leaving.rect), zIndex: 1 }} />
       ) : null}
       {bad ? <div data-bad-rect="" className="shk-bad pointer-events-none" style={{ ...place(bad), zIndex: 2 }} /> : null}
       {ghosts?.map((r) => (
@@ -360,7 +350,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const [rects, setRects] = useStageState<ShikakuRect[]>(stateKey ?? "shikaku", "shikakuRects", () => []);
   const [preview, setPreview] = useState<ShikakuRect | null>(null);
   const [bad, setBad] = useState<{ rect: ShikakuRect; key: number } | null>(null);
-  const [leaving, setLeaving] = useState<{ rect: ShikakuRect; key: number } | null>(null);
+  const [leaving, setLeaving] = useState<{ rect: ShikakuRect; trim: number } | null>(null);
+  const liftCard = (index: number) => {
+    setLeaving({ rect: rects[index]!, trim: shikakuFills(rects, PASTEL_COUNT)[index]! });
+  };
   const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   /** The cards before each change (a card laid, one taken off, a reset), newest last; device memory only. */
   const [history, setHistory] = useState<ShikakuRect[][]>([]);
@@ -466,7 +459,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       const existing = rects.findIndex((r) => rectHas(r, a, size));
       if (a === b && existing >= 0) {
         soundCue("shikaku.remove");
-        setLeaving((l) => ({ rect: rects[existing]!, key: (l?.key ?? 0) + 1 }));
+        liftCard(existing);
         setHistory((h) => [...h, rects]);
         setRects((current) => current.filter((_, i) => i !== existing));
         return;
@@ -493,7 +486,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     soundCue("shikaku.undoCard");
     const back = history[history.length - 1]!;
     const gone = rects.find((r) => !back.some((b) => b.r0 === r.r0 && b.c0 === r.c0 && b.r1 === r.r1 && b.c1 === r.c1));
-    if (gone) setLeaving((l) => ({ rect: gone, key: (l?.key ?? 0) + 1 }));
+    if (gone) liftCard(rects.indexOf(gone));
     // A card taken off and now laid again drops in as a laid card does.
     const back1 = back.find((b) => !rects.some((r) => b.r0 === r.r0 && b.c0 === r.c0 && b.r1 === r.r1 && b.c1 === r.c1));
     if (back1) placedFx.current = back1;
@@ -533,7 +526,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
             bad={bad?.rect ?? null}
             turn={turn}
             finish={finish ?? (solved ? "win" : null)}
-            leaving={leaving?.rect ?? null}
+            leaving={leaving}
           />
           <span ref={burstRef} aria-hidden="true" className="shk-burst" />
           {finish === "win" ? (

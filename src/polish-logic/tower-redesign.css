@@ -38,6 +38,9 @@
   background: none;
   box-shadow: none;
   padding: 18px 2px 12px;
+  /* Include the plank and its shadow in each post's tap area. The
+   * play stack keeps its full height and sits higher in the arena. */
+  --tower-foot: 24px;
 }
 :is(#tower-look, [data-tower-look]) .logic-hanoi.logic-hanoi {
   position: relative;
@@ -46,6 +49,7 @@
 }
 :is(#tower-look, [data-tower-look]) .logic-hanoi > button {
   z-index: 1;
+  padding-bottom: var(--tower-foot);
 }
 
 /* ------------------------------------------------------------------ the plank, one under every post */
@@ -53,7 +57,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -10px;
+  bottom: calc(var(--tower-foot) - 10px);
   height: 22px;
   border-radius: 7px;
   z-index: 0;
@@ -94,7 +98,7 @@
   left: 2%;
   right: 2%;
   top: 8%;
-  bottom: 10px;
+  bottom: calc(10px + var(--tower-foot));
   pointer-events: none;
   border-radius: 10px 10px 0 0;
   background: radial-gradient(70% 70% at 50% 100%, var(--tower-gold-light), transparent);
