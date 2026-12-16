@@ -126,3 +126,23 @@
 }
 [data-polish="wordsearch"] [data-ws-cell] { aspect-ratio: auto; }
 [data-polish="wordsearch"] [data-game-controls="actions"]:empty { display: none; }
+[data-polish="wordsearch"][data-ws-row] [data-ws-line-text] {
+  font-size: clamp(14px, 4vw, 18px);
+  letter-spacing: 0.025em;
+}
+[data-puzzle-play] [data-board-finish="loss"]:has([data-polish="wordsearch"]):not(:has([data-ws-chip="open"])) .figure-value {
+  color: var(--jz-loss);
+}
+/* On short phones the clue takes the list's place while the bonus is live.
+   Keep the completed list available to assistive technology and restore it
+   in full once the bonus is found. */
+@media (max-height: 740px) {
+  [data-polish="wordsearch"][data-ws-row] [data-ws-line-text] + .lookout-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

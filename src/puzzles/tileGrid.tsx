@@ -137,7 +137,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       const height = (space.clientHeight - inset) / n;
       const width = Math.min((space.clientWidth - inset) / n, height * 1.12);
       setCellSize(Math.max(22, Math.floor(width)));
-      setCellHeight(Math.max(22, Math.floor(Math.min(height, width * 1.15))));
+      setCellHeight(Math.max(22, Math.floor(Math.min(height, width * 1.24))));
     };
     measure();
     const observer = new ResizeObserver(measure);

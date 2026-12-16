@@ -729,6 +729,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
       data-word-polish="strikeout"
       data-strikeout-rev={rev}
       data-so-figure-row={figureShown ? "" : undefined}
+      data-so-exhausted={redesign && view?.over && !view.done ? "" : undefined}
       className="flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
       style={{ ...NO_SCROLL_STYLE, touchAction: "manipulation" }}
     >
@@ -752,7 +753,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
       )}
       <div data-game-arena="strikeout" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         {redesign ? (
-          <div ref={board} data-so-stack="" className="flex h-full w-full flex-col items-center justify-center" style={{ ["--so-stack-tile" as string]: `min(${figureShown ? 37 : 46}px, calc((100cqw - ${8 + (SO2_MAX_TILES - 1) * 6}px) / ${SO2_MAX_TILES} / 1.12))`, ["--so-stack-h" as string]: figureShown ? "min(64px, calc((100cqh - 4 * min(28px, 3.4cqh)) / 5.4))" : "min(60px, calc((100cqh - 40px) / 5.4))" }}>
+          <div ref={board} data-so-stack="" className="flex h-full w-full flex-col items-center justify-center" style={{ ["--so-stack-tile" as string]: `min(${figureShown ? 37 : 46}px, calc((100cqw - ${8 + (SO2_MAX_TILES - 1) * 6}px) / ${SO2_MAX_TILES} / 1.12))`, ["--so-stack-h" as string]: figureShown ? "calc((100cqh - 24px - 4 * 4.5cqh) / 5.22)" : "min(60px, calc((100cqh - 40px) / 5.4))" }}>
             {(view?.rows ?? words).map((_, w) => {
               const isCur = !view?.done && w === cur;
               const solvedRow = w < solvedCount;
@@ -766,7 +767,7 @@ function Stage2({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey 
                       selected={isSolving}
                       rowIndex={w}
                       tile="calc(var(--so-stack-tile) * 1.12)"
-                      tileH={figureShown ? "calc(var(--so-stack-h) * 1.3)" : "calc(var(--so-stack-h) * 1.12)"}
+                      tileH={figureShown ? "calc(var(--so-stack-h) * 1.22)" : "calc(var(--so-stack-h) * 1.12)"}
                       fontScale={0.62}
                       onTap={done ? undefined : toggleSolve}
                       art

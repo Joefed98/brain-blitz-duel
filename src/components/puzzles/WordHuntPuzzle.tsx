@@ -185,7 +185,7 @@ export function WordHuntBoard({
                   : "border-border bg-card text-foreground"
               }`}
               style={{
-                fontSize: `max(10px, calc((100cqw - ${(N - 1) * gap}px) / ${N} * 0.55))`,
+                fontSize: `max(10px, calc((100cqw - ${(N - 1) * gap}px) / ${N} * ${interactive && lit ? 0.61 : 0.55}))`,
                 lineHeight: 1,
                 touchAction: "none",
               }}
@@ -628,7 +628,11 @@ export function WordHuntPuzzle({
         // word's message in its place), and Submit beside it.
         <div data-game-controls="actions" data-fg-entry="" className="flex shrink-0 items-center gap-3">
           <div aria-live="polite" aria-label="Current word" data-fg-word="" data-message={message ? "" : undefined} className="flex min-w-0 flex-1 items-center justify-between rounded-2xl border px-5">
-            {message ? (
+            {trace && longestTrace ? (
+              <FitText as="span" className="min-w-0 text-primary">
+                {longestTrace.word}
+              </FitText>
+            ) : message ? (
               <FitText as="span" data-live-summary="wordhunt" className="min-w-0 text-warn">{message}</FitText>
             ) : (
               <>

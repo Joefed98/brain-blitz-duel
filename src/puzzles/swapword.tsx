@@ -96,10 +96,11 @@ export function Board({
       className="grid shrink-0"
       style={{
         width: size,
-        height: onPointerDown ? "min(100cqh, 119cqw, 510px)" : size,
+        height: onPointerDown ? "min(100cqh - 4px, 138cqw)" : size,
         gridTemplateColumns: `repeat(${lattice.cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${lattice.rows}, minmax(0, 1fr))`,
         gap: `calc(${size} / 60)`,
+        ...(onPointerDown ? { rowGap: "max(8px, 1.9cqh)" } : {}),
         containerType: "size",
         ...(onPointerDown ? NO_SCROLL_STYLE : {}),
       }}
@@ -118,7 +119,10 @@ export function Board({
             className={`flex items-center justify-center rounded-[22%] border-b-4 font-display font-bold transition-transform ${
               selected === tile ? "-translate-y-0.5 ring-2 ring-foreground" : ""
             } ${lifted === tile ? "opacity-30" : ""}`}
-            style={{ ...tileStyle(look), fontSize: `calc(100cqw / ${lattice.cols} * 0.5)` }}
+            style={{
+              ...tileStyle(look),
+              fontSize: `calc(100cqw / ${lattice.cols} * ${onPointerDown ? 0.55 : 0.5})`,
+            }}
           >
             {letters[tile]}
           </div>

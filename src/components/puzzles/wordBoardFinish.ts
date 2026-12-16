@@ -66,16 +66,31 @@ function later(ms: number, run: () => void): void {
   timers.add(t);
 }
 
+// The glazed pieces set their own filter with !important. Mark their material as
+// the wave arrives so the final colour survives the lift, including reduced motion.
+function markWord(word: FinishWord, kind: "win" | "loss", delay: number): void {
+  const paint = () => {
+    for (const el of word) {
+      if (!el?.isConnected || !el.closest(`[data-board-finish="${kind}"]`)) continue;
+      const piece = el.closest("[data-wordsmith-tile]") ?? el;
+      piece.setAttribute("data-word-finish-mark", kind);
+    }
+  };
+  if (delay) later(delay, paint);
+  else paint();
+}
+
 /** Lights `words` gold one by one; returns how long it runs (ms). */
 export function playWordWin(words: readonly FinishWord[], ctx: Pick<BoardFinishContext, "reduced">): number {
   const real = words.filter((w) => w.some(Boolean));
   if (!real.length) return 0;
+  const step = ctx.reduced ? 0 : stepFor(real.length);
+  real.forEach((word, i) => markWord(word, "win", i * step));
   if (ctx.reduced) {
     real.forEach((w) => animateAll(w, [{ filter: "none" }, { filter: GOLD }], 0, 240));
     wordCue("word.boardWin");
     return 240;
   }
-  const step = stepFor(real.length);
   real.forEach((w, i) => {
     animateAll(w, [{ transform: "translateY(0) scale(1)", filter: "none" }, { transform: "translateY(-3px) scale(1.08)", filter: GOLD, offset: 0.45 }, { transform: "translateY(0) scale(1)", filter: GOLD }], i * step, WORD_LIGHT_MS);
     later(i * step, () => wordCue("word.boardWord"));
@@ -93,12 +108,13 @@ export function playWordWin(words: readonly FinishWord[], ctx: Pick<BoardFinishC
 export function playWordLoss(words: readonly FinishWord[], ctx: Pick<BoardFinishContext, "reduced">): number {
   const real = words.filter((w) => w.some(Boolean));
   if (!real.length) return 0;
+  const step = ctx.reduced ? 0 : stepFor(real.length);
+  real.forEach((word, i) => markWord(word, "loss", i * step));
   if (ctx.reduced) {
     real.forEach((w) => animateAll(w, [{ filter: "none" }, { filter: LOSS }], 0, 240));
     wordCue("word.boardLoss");
     return 240;
   }
-  const step = stepFor(real.length);
   real.forEach((w, i) => {
     animateAll(w, [{ transform: "translateY(-6px)", filter: "none" }, { transform: "translateY(1px)", filter: LOSS, offset: 0.7 }, { transform: "translateY(0)", filter: LOSS }], i * step, WORD_LIGHT_MS);
     later(i * step, () => wordCue("word.boardMiss"));

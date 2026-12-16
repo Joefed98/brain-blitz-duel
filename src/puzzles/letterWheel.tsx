@@ -481,7 +481,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       : null,
   );
   // Measure independently of the counter visibility. Keep the smaller dock on short phones so the crossword retains its height.
-  const puck = frameOn && !compact ? 144 : LW_PUCK;
+  const puck = frameOn ? (compact ? 126 : 174) : LW_PUCK;
   // The finish on the board: a win lights every word gold one by one; at the buzzer the words not found are marked in
   // the loss colour, word by word (their letters show on the reveal).
   const latestFilled = useRef(filled);
@@ -596,7 +596,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       data-polish="letterwheel"
       data-word-polish="letterwheel"
       data-lw-docked=""
-      data-lw-row={figureShown ? "" : undefined}
+      data-lw-row={frameOn ? "" : undefined}
       data-stage-column="1"
       className="relative flex min-h-0 flex-1 flex-col items-center gap-1 py-1"
       // The bigger crosswords (up to 11 × 9) take height from the wheel: 180–240 px instead of 200–240 px.
@@ -617,8 +617,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
         <div
           style={{
-            width: `min(420px, 100cqw, calc(110cqh * ${(sideways ? data.rows : data.cols) / (sideways ? data.cols : data.rows)}))`,
-            height: `min(100cqh - 8px, calc(118cqw * ${(sideways ? data.cols : data.rows) / (sideways ? data.rows : data.cols)}))`,
+            width: `min(100cqw, calc(121cqh * ${(sideways ? data.rows : data.cols) / (sideways ? data.cols : data.rows)}))`,
+            height: `min(100cqh - 4px, calc(124cqw * ${(sideways ? data.cols : data.rows) / (sideways ? data.rows : data.cols)}))`,
             containerType: "size",
           }}
         >

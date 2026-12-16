@@ -240,9 +240,9 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
       setCell(tile);
       // Spend spare vertical space on the cylinder rims. Keep the grid and locks aligned.
       const available = node.clientHeight - (node.clientHeight < 550 ? 122 : 108);
-      const gap = Math.max(GAP, Math.min(20, Math.floor((available - size * tile) / (size - 1))));
+      const gap = Math.max(GAP, Math.min(26, Math.floor((available - size * tile) / (size - 1))));
       setRowGap(gap);
-      setTileHeight(Math.max(tile, Math.min(Math.round(tile * 1.28), Math.floor((available - gap * (size - 1)) / size))));
+      setTileHeight(Math.max(tile, Math.min(Math.round(tile * 1.37), Math.floor((available - gap * (size - 1)) / size))));
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -525,7 +525,6 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
 
   return (
     <div ref={root} data-polish="wordslide" data-word-polish="wordslide" data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col items-center justify-center gap-3" style={NO_SCROLL_STYLE}>
-      {onPar ? <FinishStamp text="On par" sub={`${replay.moves} moves`} /> : null}
       <Board grid={replay.grid} cell={cell} tileHeight={tileHeight} rowGap={rowGap} good={good} boardRef={board} onPointerDown={onPointerDown} locked={lockedRows} shut={finished} swapRow={frozen ? null : swapRow} picked={picked} onLock={(row) => { playSound("pz_padlock"); push(`L${row}`); }} />
       <div data-game-controls="status" data-word-controls-first="" style={{ display: frameOn ? "none" : undefined }} className="relative flex h-8 shrink-0 items-center justify-center">
         {/* Live summary (display only) as separate pills (3 Nov 2026): rows reading as words, rows locked, moves and,
@@ -542,6 +541,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, c
         />
       </div>
       <div data-game-controls="actions" className="flex shrink-0 gap-3 px-2">
+        {onPar ? <FinishStamp text="On par" sub={`${replay.moves} moves`} /> : null}
         <div className="word-moment-float top-0">
           <FoundWordMoment value={accepted} />
         </div>

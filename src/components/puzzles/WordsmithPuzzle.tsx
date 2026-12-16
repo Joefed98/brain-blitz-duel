@@ -403,7 +403,7 @@ export function WordsmithPuzzle({
           <div ref={ringRef} className="word-confirmation-board">
             <WordsmithRing letters={letters} order={order} selected={selectedTiles} disabled={locked || runEnded || busy} onTap={tapTile} {...(charge ? { charges: charge.charges } : {})} />
           </div>
-          {wall ? (
+          {wall && !figureShown ? (
             <FinishWordWall
               count={`${found.length} ${found.length === 1 ? "word" : "words"}`}
               words={found.map((entry) => ({ word: entry.word, everyTile: entry.word.length >= letters.length }))}
@@ -414,12 +414,22 @@ export function WordsmithPuzzle({
       </div>
       <div key={shake} ref={wordBoxRef} aria-live="polite" aria-label="Current word" data-bw-well={word ? undefined : ""}
         data-game-controls="input" data-word-controls-first="" className={`flex h-11 shrink-0 items-center justify-center rounded-lg border bg-card px-2 text-center font-mono text-xl uppercase text-foreground ${message ? "border-warn animate-shake" : "border-border"}`}>
-        {figureShown && (
+        {figureShown && !wall && (
           <div className="word-moment-float inset-0 flex items-center">
             <AcceptedWordChip word={acceptedWord} hidden={!!word || !!message} />
           </div>
         )}
-        {figureShown && message ? <span data-ws-message="" className="text-warn">{message}</span> : word || " "}
+        {figureShown && wall ? (
+          <FitText as="span" className="min-w-0 text-primary">
+            {found.find((entry) => entry.word.length === longest)?.word}
+          </FitText>
+        ) : figureShown && message ? (
+          <span data-ws-message="" className="text-warn">
+            {message}
+          </span>
+        ) : (
+          word || " "
+        )}
       </div>
       {figureShown ? null : message ? (
         <FitText as="p" data-game-controls="status" data-live-summary="wordsmith" className="h-6 shrink-0 text-center font-mono text-xs leading-6 text-warn">{message}</FitText>

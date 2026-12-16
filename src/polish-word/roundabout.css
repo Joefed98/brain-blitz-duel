@@ -80,3 +80,5 @@
 [data-word-polish="letterwheel"][data-lw-row] [data-lw-count],
 [data-word-polish="letterwheel"][data-lw-row] [data-arena-part="letterwheel-word"] > .absolute.right-2 { display: none; }
 [data-word-polish="letterwheel"][data-lw-row] [data-lw-cell][data-wa="tile"][data-wa-tone="slate"] { --wa-img: url(/word-art/tile-dim.webp); }
+[data-figure-reserve] [data-word-polish="letterwheel"][data-lw-row] { padding-top: 12px; }
+[data-word-polish="letterwheel"][data-lw-row] [data-arena-part="letterwheel-word"] { height: 26px; }

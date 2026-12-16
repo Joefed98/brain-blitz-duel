@@ -87,7 +87,7 @@
 }
 [data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] > :first-child { width: 52px; }
 [data-word-polish="wordsmith"][data-ws-row] [data-game-arena] {
-  width: calc(100% + 12px);
+  width: calc(100% + 16px);
   align-self: center;
   --arena-max: 116cqw;
 }

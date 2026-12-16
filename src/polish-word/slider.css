@@ -89,3 +89,51 @@
   border-radius: inherit;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--jz-drum-edge) 38%, transparent), transparent 26%, transparent 74%, color-mix(in srgb, var(--jz-drum-edge) 42%, transparent));
 }
+
+/* A turned brass collar beyond each end of the curved face. */
+[data-puzzle-play] [data-polish="wordslide"] {
+  & .slide-drum {
+    z-index: auto;
+    margin-inline: -11px;
+    border-block: 2px solid var(--jz-brass-3);
+    box-shadow: inset 0 3px 2px rgb(255 255 255 / 0.2), inset 0 -5px 5px rgb(0 0 0 / 0.7), 0 5px 6px rgb(0 0 0 / 0.48);
+  }
+  & .slide-drum::before, & .slide-drum::after {
+    width: 12px;
+    border-radius: 5px;
+    background:
+      linear-gradient(transparent 20%, rgb(255 255 255 / 0.55) 39%, transparent 52%, rgb(0 0 0 / 0.36) 90%),
+      linear-gradient(90deg, var(--jz-brass-3), var(--jz-gold) 28%, var(--jz-brass-2) 53%, var(--jz-brass-3) 65%, var(--jz-gold) 85%, var(--jz-brass-3));
+  }
+  & .slide-drum[data-drum-state]::before, & .slide-drum[data-drum-state]::after { filter: brightness(1.2); }
+  & .slide-lock:disabled { opacity: 0.84; }
+  & .slide-lock-art { width: 34px; height: 40px; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.6)); }
+  & .slide-lock:not([data-slide-lock-shut]):disabled .slide-lock-art { filter: grayscale(1) brightness(1.3); }
+  & .slide-lock[data-slide-lock-shut] .slide-lock-art { filter: drop-shadow(0 0 5px var(--jz-gold)); }
+}
+/* The keyhole distinguishes a secured row even without the gold colour cue. */
+[data-puzzle-play] [data-slide-lock-shut] .slide-lock-art { position: relative; }
+[data-puzzle-play] [data-slide-lock-shut] .slide-lock-art::after {
+  content: "";
+  position: absolute;
+  top: 43%;
+  left: 50%;
+  translate: -50% 0;
+  width: 8px;
+  height: 11px;
+  background: var(--jz-navy);
+  clip-path: polygon(38% 0, 62% 0, 90% 16%, 90% 38%, 66% 53%, 82% 100%, 18% 100%, 34% 53%, 10% 38%, 10% 16%);
+}
+/* The delayed award uses the retired controls' space, clear of all five reels. */
+[data-polish="wordslide"] [data-game-controls="actions"]:has([data-finish-stamp]) {
+  position: relative;
+  & > :not([data-finish-stamp]) { visibility: hidden; }
+  & [data-finish-stamp] {
+    top: 50%;
+    flex-direction: row;
+    gap: 10px;
+    padding: 6px 14px;
+    & > span { font-size: 20px; }
+    & > small { margin-top: 0; font-size: 15px; }
+  }
+}

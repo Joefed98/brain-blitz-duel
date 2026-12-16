@@ -383,14 +383,18 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         )}
       </div>
       <div data-game-arena="board" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
-        <div style={{ width: `min(100cqw, calc((100cqh - 26px) * ${size} / ${rows}))`, height: `min(100cqh - 26px, calc(120cqw * ${rows} / ${size}))` }}>
+        <div style={{ width: `min(100cqw, calc((100cqh - 26px) * ${size} / ${rows}))`, height: `min(100cqh - 26px, calc(130cqw * ${rows} / ${size}))` }}>
           <Grid grid={data.grid} size={size} {...(rows === size ? {} : { rows })} gold={gold} foundPaths={[...found.map((f) => f.cells), ...(bonus ? [bonus.cells] : [])]} live={new Set(line)} bad={new Set(bad)} pointer={pointer}
-            {...(lineOn ? { lineCells: new Set(cellsOfLine), lineBonus: new Set(bonusCellsOfLine) } : {})} />
+            {...(lineOn && !bonus ? { lineCells: new Set(cellsOfLine), lineBonus: new Set(bonusCellsOfLine) } : {})} />
         </div>
       </div>
-      {lineOn ? (
+      {lineOn && !bonus ? (
         // The line the unused squares spell, word by word, the bonus word gold (it still scores only once traced).
-        <p data-ws-line-text="" className="lookout-line shrink-0 text-center">
+        <p
+          data-game-controls="clue"
+          data-ws-line-text=""
+          className="lookout-line shrink-0 text-center"
+        >
           {lineWords.map((w, i) => (
             <span key={i} data-ws-line-word={i === hint?.bonusAt ? "bonus" : "word"}>{w}</span>
           ))}
@@ -434,7 +438,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         <div data-game-controls="actions" className="flex h-11 w-full shrink-0 items-center justify-center gap-3">
           {allFound ? (
             <>
-              <span className="text-sm font-semibold text-muted-foreground">{lineOn ? "Bonus unlocked" : `All ${total} found · bonus still hidden`}</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                {bonus
+                  ? "Bonus found"
+                  : lineOn
+                    ? "Bonus unlocked"
+                    : `All ${total} found · bonus still hidden`}
+              </span>
               <Button type="button" data-ws-done="" data-wa-btn="gold" className="h-11 w-28 font-bold uppercase tracking-widest" disabled={done} onClick={finish}>
                 Done
               </Button>

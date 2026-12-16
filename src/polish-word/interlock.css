@@ -86,4 +86,4 @@
 }
 [data-polish="tilegrid"] .interlock-tray:not([style]) { height: clamp(108px, 15vh, 126px); }
 [data-polish="tilegrid"] [data-oak-tray][data-tg-folded] { border: none; }
-.game-column [data-polish="tilegrid"][data-word-polish] > [data-game-arena="board"] { height: 118cqw; max-height: 118cqw; }
+.game-column [data-polish="tilegrid"][data-word-polish] > [data-game-arena="board"] { height: 128cqw; max-height: 128cqw; }
