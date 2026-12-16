@@ -47,8 +47,17 @@ export function challengeLive(c: PracticeChallenge): boolean {
   return LIVE_CHALLENGE_LEVELS.includes(c.level) && isPlayable(c.type);
 }
 
+/** Issued by the server only for newly sealed timed challenges. */
+export interface ClassicClock {
+  rev: 1;
+  elapsedMs: number;
+  exactPar: boolean;
+  correct: boolean;
+}
+
 /** A graded run as the server stores it. */
 export interface GradedRun {
+  classicClock?: ClassicClock | undefined;
   score: number;
   isCorrect?: boolean | undefined;
   reactionAvgMs?: number | null | undefined;
@@ -297,7 +306,16 @@ export function goalMet(goal: ChallengeGoal, run: GradedRun): boolean {
  * Expert challenge never completes while its level isn't live, and only on a run dealt at its level.
  */
 export function evaluateChallenge(c: PracticeChallenge, run: GradedRun): { met: boolean; value: number } {
-  const value = challengeValueOf(c.goal, run.score, run.extra, run);
+  let value = challengeValueOf(c.goal, run.score, run.extra, run);
+  const clock = run.classicClock;
+  if (clock?.rev === 1 && c.goal.kind === "speed" && (c.id === "target.countdown" || c.id === "sudoku.speed")) {
+    // Keep the stored progress scale (35 for Countdown). Never reclassify an old best of 30 as done.
+    const required = c.id === "target.countdown" && clock.exactPar ? 30 : c.goal.max;
+    const qualifies = clock.correct && run.isCorrect === true && clock.elapsedMs >= 0 &&
+      clock.elapsedMs <= c.goal.withinS * 1000 && value >= required;
+    const met = qualifies && challengeLive(c) && (run.level ?? "classic") === c.level;
+    return { met, value: met ? c.goal.max : Math.min(value, c.goal.max - 1) };
+  }
   const level = run.level ?? "classic";
   const met = challengeLive(c) && level === c.level && goalMet(c.goal, run);
   return { met, value };
