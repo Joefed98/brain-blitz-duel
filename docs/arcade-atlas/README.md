@@ -1,5 +1,9 @@
 # Joulz · Arcade studies
 
+**[Round two · Four-way review for 32 games](second/README.md)** · [Download the new gallery and seven motion studies](https://raw.githubusercontent.com/Joefed98/brain-blitz-duel/codex/arcade-ultimate-art/docs/arcade-atlas/second/Joulz-Round-Two.zip)
+
+## Round one
+
 [Download the offline gallery](https://raw.githubusercontent.com/Joefed98/brain-blitz-duel/codex/arcade-ultimate-art/docs/arcade-atlas/Joulz-Arcade.zip) · [Detailed rankings](scores.md) · [Evidence](#evidence)
 
 Extract the ZIP and open **index.html** to switch sizes, compare states and play the five Canvas studies. Or open any game below for the comparisons on GitHub.
