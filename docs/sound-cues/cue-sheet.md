@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1030 | 1074 |
+| game event | 44 | 0 | 1066 | 1110 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 78 | 81 |
+| fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1665 | 1876 |
+| **all** | 210 | 1 | 1709 | 1920 |
 
 ## Silent and placeholder cues
 
@@ -1858,6 +1858,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `sudoku.cageDone` | A digit completes a cage that adds up to its sum (not the last one, which is the solve) [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cageDone` | 400 | game event | `sudoku.cageDone` |
+| `sudoku.cageOver` | A digit takes a cage over its sum, or fills it to the wrong sum, with no repeat [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cageOver` | 200 | game event | `sudoku.cageOver` |
+| `sudoku.cagesGold` | The round is won on the board [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cagesGold` | 1300 | game event | `sudoku.cagesGold` |
+| `sudoku.cageLost` | The buzzer with the grid unfinished or wrong [logic-redesign-sudoku.md] |  | 5–40 (per move) | recorded sound | `sudoku.cageLost` | 300 | fail sting | `sudoku.cageLost` |
 | `sudoku.place` | A digit is entered in a cell (not pencil marks, not clearing) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.place` | 170 | UI tap | `sudoku.place` |
 | `sudoku.solve` | The grid is complete and valid [logic.md] |  | 0–1 | recorded sound | `sudoku.solve` | 1200 | success sting | `sudoku.solve` |
 | `sudoku.clash` | A digit makes a row, column or box repeat (the clashing digits turn red) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.clash` | 360 | game event | `sudoku.clash` |
@@ -1872,6 +1876,10 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `flood.potPress` | A paint drop pressed (a counted move), just before the pour [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.potPress` | 200 | game event | `flood.potPress` |
+| `flood.wastedMove` | A move that joins nothing (the pool changes colour but takes no square): the tray shakes [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.wastedMove` | 200 | game event | `flood.wastedMove` |
+| `flood.pourWave` | The win on the board: the last colour pours across the board in a wave and a sheen sweeps it, "Flooded" [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.pourWave` | 200 | game event | `flood.pourWave` |
+| `flood.paintDrain` | The loss on the board: the dry pools drain, go matte and crack, ringed red, "Paint ran dry" [logic-redesign-flood.md] |  | 5–40 (per move) | recorded sound | `flood.paintDrain` | 200 | game event | `flood.paintDrain` |
 | `flood.spread` | A colour is tapped and the paint spreads [logic.md] |  | 5–40 (per move) | recorded sound | `flood.spread` | 220 | game event | `flood.spread` |
 | `flood.solve` | The board is one colour [logic.md] |  | 0–1 | recorded sound | `flood.solve` | 1150 | success sting | `flood.solve` |
 | `flood.reject` | Colour Flood: The current colour tapped [logic.md] |  | 5–40 (per move) | recorded sound | `flood.reject` | 250 | fail sting | `flood.reject` |
@@ -1890,6 +1898,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tower.goldRipple` | The win on the board: the tower on the gold post turns gold ring by ring from the bottom up, each settling, with sparks [logic-redesign-tower.md] |  | 5–40 (per move) | recorded sound | `tower.goldRipple` | 200 | game event | `tower.goldRipple` |
+| `tower.ringsDim` | The loss on the board (the buzzer): every ring off the gold post dims and the gold post shows how many are missing [logic-redesign-tower.md] |  | 5–40 (per move) | recorded sound | `tower.ringsDim` | 200 | game event | `tower.ringsDim` |
 | `tower.lift` | A ring is lifted off a post [logic.md] |  | 5–40 (per move) | recorded sound | `tower.lift` | 80 | UI tap | `tower.lift` |
 | `tower.drop` | A ring lands on a post (legal move) [logic.md] |  | 5–40 (per move) | recorded sound | `tower.drop` | 220 | game event | `tower.drop` |
 | `tower.solve` | Every ring is on the gold post [logic.md] |  | 0–1 | recorded sound | `tower.solve` | 1170 | success sting | `tower.solve` |
@@ -1913,12 +1923,17 @@ Grouped by game or screen.
 | `bridges.snapBack` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.snapBack` | 200 | game event | `bridges.snapBack` |
 | `bridges.undo` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.undo` | 200 | game event | `bridges.undo` |
 | `bridges.reset` |  [grid.md] |  | 5–40 (per move) | recorded sound | `bridges.reset` | 300 | fail sting | `bridges.reset` |
+| `bridges.carsCross` | The round is won on the board [logic-redesign-bridges.md] |  | 5–40 (per move) | recorded sound | `bridges.carsCross` | 400 | game event | `bridges.carsCross` |
+| `bridges.islandsShort` | The buzzer with islands still short [logic-redesign-bridges.md] |  | 5–40 (per move) | recorded sound | `bridges.islandsShort` | 840 | game event | `bridges.islandsShort` |
 | `music.bridges` | Island Link round bed: music_logic_3 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_logic_bridges` |
 
 ### Lamplighter
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `lightup.lightsOut` | The buzzer with the board unsolved: the dark squares are ringed red [logic-redesign-lightup.md] |  | 5–40 (per move) | recorded sound | `lightup.lightsOut` | 200 | game event | `lightup.lightsOut` |
+| `lightup.undoMark` | Undo in the dock (the mockup pass): the last tap taken back [logic-redesign-lightup.md] |  | 5–40 (per move) | recorded sound | `lightup.undoMark` | 200 | game event | `lightup.undoMark` |
+| `lightup.resetRoom` | Reset in the dock: every lamp and dot taken off [logic-redesign-lightup.md] |  | 5–40 (per move) | recorded sound | `lightup.resetRoom` | 300 | fail sting | `lightup.resetRoom` |
 | `lightup.lamp` | A lamp is placed [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.lamp` | 40 | game event | `lightup.lamp` |
 | `lightup.dot` | A square is marked with a dot [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.dot` | 200 | game event | `lightup.dot` |
 | `lightup.clear` | A square is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `lightup.clear` | 200 | game event | `lightup.clear` |
@@ -1941,6 +1956,9 @@ Grouped by game or screen.
 | `fences.loopWrong` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fences.loopWrong` | 200 | game event | `fences.loopWrong` |
 | `fences.undo` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fences.undo` | 200 | game event | `fences.undo` |
 | `fences.reset` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fences.reset` | 300 | fail sting | `fences.reset` |
+| `fences.branchMade` | A line drawn makes a branch (three or four lines at one stud) [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.branchMade` | 260 | game event | `fences.branchMade` |
+| `fences.loopCurrent` | The round is won on the board [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.loopCurrent` | 1100 | game event | `fences.loopCurrent` |
+| `fences.endsSpark` | The buzzer with the loop still open [logic-redesign-fences.md] |  | 5–40 (per move) | recorded sound | `fences.endsSpark` | 900 | game event | `fences.endsSpark` |
 | `music.fences` | Loopline round bed: music_logic_2 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_logic_fences` |
 
 ### Minefield
@@ -1953,6 +1971,9 @@ Grouped by game or screen.
 | `minesweeper.hit` | Minefield: A mine is hit (without its file: shared.celebrate.zap, as before) [batch6-sports-cards.md] |  | 0–5 | recorded sound | `minesweeper.hit` | 474 | game event | `minesweeper.hit` |
 | `minesweeper.clear` | Minefield: Every safe square open (without its file: shared.celebrate.chime, as before) [batch6-sports-cards.md] |  | 0–1 | recorded sound | `minesweeper.clear` | 998 | game event | `minesweeper.clear` |
 | `minesweeper.unflag` | Minefield: A flag is lifted [batch6-sports-cards.md] |  | 0–10 | recorded sound | `minesweeper.unflag` | 350 | game event | `minesweeper.unflag` |
+| `minesweeper.flagGold` | Minefield: on the win, each mine's flag turning gold, one after another (the rate rising a little each) [logic-redesign-minesweeper.md] |  | 5–40 (per move) | recorded sound | `minesweeper.flagGold` | 200 | game event | `minesweeper.flagGold` |
+| `minesweeper.minesShown` | Minefield: at the buzzer, the moment every mine starts to appear [logic-redesign-minesweeper.md] |  | 5–40 (per move) | recorded sound | `minesweeper.minesShown` | 200 | game event | `minesweeper.minesShown` |
+| `minesweeper.flagsJudged` | Minefield: at the buzzer, the flags judged (gold rings on mines, strikes on safe squares) [logic-redesign-minesweeper.md] |  | 5–40 (per move) | recorded sound | `minesweeper.flagsJudged` | 200 | game event | `minesweeper.flagsJudged` |
 | `minesweeper.cascadeTick` | Minefield: a cascade opens; up to 8 ticks, 45 ms apart, rising in pitch [minefield.md] |  | 5–40 (per move) | recorded sound | `minesweeper.cascadeTick` | 200 | game event | `minesweeper.cascadeTick` |
 | `minesweeper.defuse` | Minefield: each mine still hidden at the clear, one by one [minefield.md] |  | 0–1 | recorded sound | `minesweeper.defuse` | 1000 | success sting | `minesweeper.defuse` |
 | `minesweeper.tapNumber` | Minefield: a number tapped before its flags add up [minefield.md] |  | 5–40 (per move) | recorded sound | `minesweeper.tapNumber` | 80 | UI tap | `minesweeper.tapNumber` |
@@ -1962,6 +1983,12 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `nonogram.lineOver` | A row or column now holds more than its numbers allow: its clue turns red with a small shake [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.lineOver` | 200 | game event | `nonogram.lineOver` |
+| `nonogram.pictureColour` | The win: the picture fills in full colour across the board, corner to corner, with sparks [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.pictureColour` | 200 | game event | `nonogram.pictureColour` |
+| `nonogram.pictureLost` | The buzzer with the picture unfinished: wrong tiles ringed red, the picture shown faintly [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.pictureLost` | 300 | fail sting | `nonogram.pictureLost` |
+| `nonogram.modeSwitch` | The dock's Fill / Cross switch picks the other mark [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.modeSwitch` | 200 | game event | `nonogram.modeSwitch` |
+| `nonogram.undoStroke` | Undo takes back the last stroke (a tap or a drag) [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.undoStroke` | 200 | game event | `nonogram.undoStroke` |
+| `nonogram.resetBoard` | Reset clears every tile and × from the board [logic-redesign-nonogram.md] |  | 5–40 (per move) | recorded sound | `nonogram.resetBoard` | 300 | fail sting | `nonogram.resetBoard` |
 | `nonogram.fill` | A cell is filled [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.fill` | 170 | game event | `nonogram.fill` |
 | `nonogram.mark` | A cell is marked empty (×) [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.mark` | 140 | UI tap | `nonogram.mark` |
 | `nonogram.clear` | A cell is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `nonogram.clear` | 200 | game event | `nonogram.clear` |
@@ -1976,6 +2003,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tubes.allGlow` | The win on the board: every flask's cork settles and the flask lights in its colour, in turn [logic-redesign-tubes.md] |  | 5–40 (per move) | recorded sound | `tubes.allGlow` | 200 | game event | `tubes.allGlow` |
+| `tubes.cloudOver` | The loss on the board (the buzzer or out of pours): every mixed flask clouds over and is marked red [logic-redesign-tubes.md] |  | 5–40 (per move) | recorded sound | `tubes.cloudOver` | 200 | game event | `tubes.cloudOver` |
 | `tubes.lift` | A flask's top layer is lifted [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.lift` | 150 | UI tap | `tubes.lift` |
 | `tubes.pour` | A pour lands [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.pour` | 240 | game event | `tubes.pour` |
 | `tubes.cork` | A pour fills a flask with one colour (it gets a cork) [logic.md] |  | 5–40 (per move) | recorded sound | `tubes.cork` | 380 | game event | `tubes.cork` |
@@ -2002,12 +2031,18 @@ Grouped by game or screen.
 | `fillomino.undo` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fillomino.undo` | 200 | game event | `fillomino.undo` |
 | `fillomino.reset` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fillomino.reset` | 300 | fail sting | `fillomino.reset` |
 | `fillomino.pick` |  [grid.md] |  | 5–40 (per move) | recorded sound | `fillomino.pick` | 200 | game event | `fillomino.pick` |
+| `fillomino.goldSweep` | The round is won on the board [logic-redesign-fillomino.md] |  | 5–40 (per move) | recorded sound | `fillomino.goldSweep` | 1100 | game event | `fillomino.goldSweep` |
+| `fillomino.wrongSize` | The buzzer with a region of the wrong size on the board [logic-redesign-fillomino.md] |  | 5–40 (per move) | recorded sound | `fillomino.wrongSize` | 300 | fail sting | `fillomino.wrongSize` |
 | `music.fillomino` | Regions round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_fillomino` |
 
 ### Safe Cracker
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `safe.tryIn` | Try pressed: the spoked wheel turns a quarter and the bolts test the code [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `arc_latch` (shared) | 200 | game event | `safe.tryIn` |
+| `safe.clueTick` | After a wrong try, each clue it held is checked off on the card in turn (rises a little each time) [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `safe.clueTick` | 200 | game event | `safe.clueTick` |
+| `safe.goldOpen` | The win on the board: the pins draw back, the door swings open and the gold inside lights [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `safe.goldOpen` | 200 | game event | `safe.goldOpen` |
+| `safe.lockOut` | The loss on the board: the lamps go red one by one and the drums roll to the code [logic-redesign-safe.md] |  | 5–40 (per move) | recorded sound | `safe.lockOut` | 200 | game event | `safe.lockOut` |
 | `safe.click` | A dial turns one step (each repeat while held fires again) [logic.md] |  | 5–40 (per move) | recorded sound | `safe.click` | 130 | game event | `safe.click` |
 | `safe.solve` | A try satisfies every clue (the same test that submits) [logic.md] |  | 0–1 | recorded sound | `safe.solve` | 2200 | success sting | `safe.solve` |
 | `safe.wrongTry` | A try that breaks a clue (the broken clues flash red) [logic.md] |  | 5–40 (per move) | recorded sound | `safe.wrongTry` | 520 | fail sting | `safe.wrongTry` |
@@ -2018,9 +2053,13 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
-| `shikaku.place` | A rectangle is accepted [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.place` | 180 | UI tap | `shikaku.place` |
-| `shikaku.remove` | A rectangle is tapped away [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.remove` | 200 | game event | `shikaku.remove` |
-| `shikaku.solve` | Every square is covered by a valid rectangle [logic.md] |  | 0–1 | recorded sound | `shikaku.solve` | 1200 | success sting | `shikaku.solve` |
+| `shikaku.cardsGold` | The round is won on the board: every card turns gold [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.cardsGold` | 1100 | game event | `shikaku.cardsGold` |
+| `shikaku.gapsShown` | The buzzer with squares still uncovered [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.gapsShown` | 360 | game event | `shikaku.gapsShown` |
+| `shikaku.undoCard` | Undo in the dock (the mockup pass) [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.undoCard` | 180 | game event | `shikaku.undoCard` |
+| `shikaku.resetTable` | Reset in the dock [logic-redesign-shikaku.md] |  | 5–40 (per move) | recorded sound | `shikaku.resetTable` | 150 | fail sting | `shikaku.resetTable` |
+| `shikaku.place` | A rectangle is accepted [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.place` | 220 | UI tap | `shikaku.place` |
+| `shikaku.remove` | A rectangle is tapped away [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.remove` | 180 | game event | `shikaku.remove` |
+| `shikaku.solve` | Every square is covered by a valid rectangle [logic.md] |  | 0–1 | recorded sound | `shikaku.solve` | 1100 | success sting | `shikaku.solve` |
 | `shikaku.dragStart` | A drag starts on the board (15 Nov 2026, the Logic overhaul) [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.dragStart` | 200 | game event | `shikaku.dragStart` |
 | `shikaku.snap` | The drag's outline grows or shrinks by a square [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.snap` | 200 | game event | `shikaku.snap` |
 | `shikaku.invalid` | A rectangle is refused [logic.md] |  | 5–40 (per move) | recorded sound | `shikaku.invalid` | 420 | game event | `shikaku.invalid` |
@@ -2030,6 +2069,9 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `tents.campLost` | The buzzer with the camp unfinished: wrong tents ringed red, the missing ones outlined [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.campLost` | 300 | fail sting | `tents.campLost` |
+| `tents.undoStep` | Undo (the mockup pass): the last tap taken back [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.undoStep` | 200 | game event | `tents.undoStep` |
+| `tents.resetCamp` | Reset (the mockup pass): every tent and grass mark cleared [logic-redesign-tents.md] |  | 5–40 (per move) | recorded sound | `tents.resetCamp` | 300 | fail sting | `tents.resetCamp` |
 | `tents.pitch` | A tent is placed [logic.md] |  | 5–40 (per move) | recorded sound | `tents.pitch` | 240 | game event | `tents.pitch` |
 | `tents.grass` | A cell is marked as grass [logic.md] |  | 5–40 (per move) | recorded sound | `tents.grass` | 200 | game event | `tents.grass` |
 | `tents.clear` | A cell is cleared [logic.md] |  | 5–40 (per move) | recorded sound | `tents.clear` | 200 | game event | `tents.clear` |
@@ -2043,6 +2085,8 @@ Grouped by game or screen.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `trail.goldCrown` | The round is won on the board [logic-redesign-trail.md] |  | 5–40 (per move) | recorded sound | `trail.goldCrown` | 900 | game event | `trail.goldCrown` |
+| `trail.pathBreak` | The buzzer before the path reaches the end [logic-redesign-trail.md] |  | 5–40 (per move) | recorded sound | `trail.pathBreak` | 840 | game event | `trail.pathBreak` |
 | `trail.step` | the path gains a step [number.md] |  | 5–40 (per move) | recorded sound | `trail.step` | 200 | game event | `trail.step` |
 | `trail.solve` | the trail is complete [number.md] |  | 0–1 | recorded sound | `trail.solve` | 1150 | success sting | `trail.solve` |
 | `trail.fixed` | the path reaches a fixed number on its own step (15 Nov 2026, the Logic overhaul) [number.md] |  | 5–40 (per move) | recorded sound | `trail.fixed` | 700 | game event | `trail.fixed` |
@@ -3213,7 +3257,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `clayshoot.dry`, `unblock.gateOpen`, `safe.tryIn`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -3905,6 +3949,10 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `sudoku.solve` | effects | `sudoku.solve` | 988 |
 | `flood.spread` | effects | `flood.spread` | 300 |
 | `flood.solve` | effects | `flood.solve` | 988 |
+| `flood.potPress` | effects | `flood.potPress` | 138 |
+| `flood.wastedMove` | effects | `flood.wastedMove` | 108 |
+| `flood.pourWave` | effects | `flood.pourWave` | 1000 |
+| `flood.paintDrain` | effects | `flood.paintDrain` | 528 |
 | `tower.lift` | effects | `tower.lift` | 238 |
 | `tower.drop` | effects | `tower.drop` | 180 |
 | `tower.solve` | effects | `tower.solve` | 963 |
@@ -3929,7 +3977,15 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `nonogram.autoCross` | effects | `nonogram.autoCross` | 140 |
 | `tubes.undo` | effects | `tubes.undo` | 480 |
 | `tubes.outOfPours` | effects | `tubes.outOfPours` | 800 |
+| `tubes.allGlow` | effects | `tubes.allGlow` | 1000 |
+| `tubes.cloudOver` | effects | `tubes.cloudOver` | 528 |
+| `tower.goldRipple` | effects | `tower.goldRipple` | 1000 |
+| `tower.ringsDim` | effects | `tower.ringsDim` | 606 |
 | `safe.wrongTry` | effects | `safe.wrongTry` | 400 |
+| `safe.tryIn` | effects | `safe.tryIn` | 100 |
+| `safe.clueTick` | effects | `safe.clueTick` | 88 |
+| `safe.goldOpen` | effects | `safe.goldOpen` | 1000 |
+| `safe.lockOut` | effects | `safe.lockOut` | 800 |
 | `nonogram.paint` | effects | `nonogram.paint` | 120 |
 | `sudoku.line` | effects | `sudoku.line` | 480 |
 | `nonogram.line` | effects | `nonogram.line` | 400 |
@@ -3943,27 +3999,50 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.touch` | effects | `tents.touch` | 167 |
 | `tents.signMet` | effects | `tents.signMet` | 388 |
 | `tents.lonely` | effects | `tents.lonely` | 188 |
+| `tents.campLost` | effects | `tents.campLost` | 188 |
+| `tents.undoStep` | effects | `tents.undoStep` | 138 |
+| `tents.resetCamp` | effects | `tents.resetCamp` | 388 |
+| `nonogram.lineOver` | effects | `nonogram.lineOver` | 138 |
+| `nonogram.pictureColour` | effects | `nonogram.pictureColour` | 1000 |
+| `nonogram.pictureLost` | effects | `nonogram.pictureLost` | 188 |
+| `nonogram.modeSwitch` | effects | `nonogram.modeSwitch` | 78 |
+| `nonogram.undoStroke` | effects | `nonogram.undoStroke` | 108 |
+| `nonogram.resetBoard` | effects | `nonogram.resetBoard` | 388 |
 | `shikaku.dragStart` | effects | `shikaku.dragStart` | 68 |
 | `shikaku.snap` | effects | `shikaku.snap` | 38 |
 | `shikaku.invalid` | effects | `shikaku.invalid` | 138 |
+| `shikaku.cardsGold` | effects | `shikaku.cardsGold` | 988 |
+| `shikaku.gapsShown` | effects | `shikaku.gapsShown` | 388 |
+| `shikaku.undoCard` | effects | `shikaku.undoCard` | 108 |
+| `shikaku.resetTable` | effects | `shikaku.resetTable` | 388 |
+| `lightup.undoMark` | effects | `lightup.undoMark` | 108 |
+| `lightup.resetRoom` | effects | `lightup.resetRoom` | 388 |
 | `lightup.clash` | effects | `lightup.clash` | 288 |
 | `lightup.wallMet` | effects | `lightup.wallMet` | 138 |
 | `lightup.dark` | effects | `lightup.dark` | 388 |
+| `lightup.lightsOut` | effects | `lightup.lightsOut` | 388 |
 | `trail.fixed` | effects | `trail.fixed` | 468 |
 | `trail.refused` | effects | `trail.refused` | 138 |
 | `trail.undo` | effects | `trail.undo` | 213 |
 | `trail.reset` | effects | `trail.reset` | 388 |
+| `trail.goldCrown` | effects | `trail.goldCrown` | 795 |
+| `trail.pathBreak` | effects | `trail.pathBreak` | 108 |
 | `fences.numberMet` | effects | `fences.numberMet` | 188 |
 | `fences.over` | effects | `fences.over` | 800 |
 | `fences.loopWrong` | effects | `fences.loopWrong` | 388 |
 | `fences.undo` | effects | `fences.undo` | 108 |
 | `fences.reset` | effects | `fences.reset` | 388 |
+| `fences.branchMade` | effects | `fences.branchMade` | 378 |
+| `fences.loopCurrent` | effects | `fences.loopCurrent` | 781 |
+| `fences.endsSpark` | effects | `fences.endsSpark` | 108 |
 | `fillomino.stroke` | effects | `fillomino.stroke` | 68 |
 | `fillomino.over` | effects | `fillomino.over` | 138 |
 | `fillomino.erase` | effects | `fillomino.erase` | 522 |
 | `fillomino.undo` | effects | `fillomino.undo` | 323 |
 | `fillomino.reset` | effects | `fillomino.reset` | 388 |
 | `fillomino.pick` | effects | `fillomino.pick` | 68 |
+| `fillomino.goldSweep` | effects | `fillomino.goldSweep` | 1000 |
+| `fillomino.wrongSize` | effects | `fillomino.wrongSize` | 288 |
 | `bridges.double` | effects | `bridges.double` | 434 |
 | `bridges.islandMet` | effects | `bridges.islandMet` | 388 |
 | `bridges.snapBack` | effects | `bridges.snapBack` | 522 |
@@ -3972,9 +4051,15 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `fillomino.place` | effects | `fillomino.place` | 528 |
 | `fillomino.region` | effects | `fillomino.region` | 588 |
 | `fillomino.solve` | effects | `fillomino.solve` | 1188 |
+| `sudoku.cageDone` | effects | `sudoku.cageDone` | 588 |
+| `sudoku.cageOver` | effects | `sudoku.cageOver` | 288 |
+| `sudoku.cagesGold` | effects | `sudoku.cagesGold` | 1000 |
+| `sudoku.cageLost` | effects | `sudoku.cageLost` | 188 |
 | `bridges.build` | effects | `bridges.build` | 238 |
 | `bridges.remove` | effects | `bridges.remove` | 238 |
 | `bridges.solve` | effects | `bridges.solve` | 988 |
+| `bridges.carsCross` | effects | `bridges.carsCross` | 2470 |
+| `bridges.islandsShort` | effects | `bridges.islandsShort` | 388 |
 | `kakuro.place` | effects | `kakuro.place` | 98 |
 | `kakuro.run` | effects | `kakuro.run` | 338 |
 | `kakuro.solve` | effects | `kakuro.solve` | 992 |
@@ -4503,6 +4588,9 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `minesweeper.defuse` | effects | `minesweeper.defuse` | 150 |
 | `minesweeper.tapNumber` | effects | `minesweeper.tapNumber` | 100 |
 | `minesweeper.unflag` | effects | `minesweeper.unflag` | 350 |
+| `minesweeper.flagGold` | effects | `minesweeper.flagGold` | 600 |
+| `minesweeper.minesShown` | effects | `minesweeper.minesShown` | 606 |
+| `minesweeper.flagsJudged` | effects | `minesweeper.flagsJudged` | 600 |
 | `mahjong.select` | effects | `mahjong.select` | 200 |
 | `mahjong.invalid` | effects | `mahjong.invalid` | 300 |
 | `freecell.pick` | effects | `freecell.pick` | 334 |

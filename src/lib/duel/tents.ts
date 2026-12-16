@@ -119,8 +119,11 @@ export function tentsLayoutValid(board: TentsBoard, tents: readonly number[]): b
   return tentsMatchTrees(trees, tents, size, height);
 }
 
-/** Counts valid layouts up to `limit` by backtracking over tree-adjacent cells. */
-export function countTentSolutions(board: TentsBoard, limit = 2): number {
+/**
+ * Counts valid layouts up to `limit` by backtracking over tree-adjacent cells. `onSolution` (optional, display only: the
+ * redesign's loss and the dev review frames, 14 Dec 2026) is handed each layout found; the count is unchanged.
+ */
+export function countTentSolutions(board: TentsBoard, limit = 2, onSolution?: (tents: number[]) => void): number {
   const { size, trees, rowCounts, colCounts } = board;
   const height = tentsHeightOf(board);
   const treeSet = new Set(trees);
@@ -146,7 +149,10 @@ export function countTentSolutions(board: TentsBoard, limit = 2): number {
     if (index === candidates.length) {
       for (let i = 0; i < height; i++) if ((rowCounts[i] ?? -1) >= 0 && rowUsed[i] !== rowCounts[i]) return;
       for (let i = 0; i < size; i++) if ((colCounts[i] ?? -1) >= 0 && colUsed[i] !== colCounts[i]) return;
-      if (tentsMatchTrees(trees, chosen, size, height)) found += 1;
+      if (tentsMatchTrees(trees, chosen, size, height)) {
+        found += 1;
+        onSolution?.([...chosen]);
+      }
       return;
     }
     const cell = candidates[index]!;

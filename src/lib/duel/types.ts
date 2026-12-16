@@ -1240,8 +1240,15 @@ export interface SudokuPuzzleData {
   type: "sudoku";
   /** Thirty-six cells: the fixed digits, 0 where the player must fill in. */
   givens: number[];
-  /** Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same either way. */
-  sudokuRev?: 1;
+  /**
+   * Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same
+   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums.
+   */
+  sudokuRev?: 1 | 2;
+  /** Killer Sudoku (sudokuRev 2): the cages covering the grid, each with its squares and sum (public). */
+  cages?: { cells: number[]; sum: number }[];
+  /** Killer Sudoku (sudokuRev 2): speed is full when solved within this many seconds (the level's own). */
+  killerFullByS?: number;
   /** A level's own clock (the Logic overhaul's levels; Expert 120 s). Absent = the definition's 90 s. */
   timeLimitMs?: number;
   /** Expert: clashes show only when Check is pressed (display only; the grade is the same). Absent = shown live. */
@@ -2039,6 +2046,8 @@ export interface NonoPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "nonogram";
+  /** Accept input until the displayed deadline. Absent on historical rounds. */
+  nonogramDeadlineRev?: 1;
   /** Run lengths, in order, for each row then each column. */
   rows: number[][];
   cols: number[][];
@@ -2104,6 +2113,8 @@ export interface FloodPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "flood";
+  /** Accept input until the displayed deadline. Absent on historical rounds. */
+  floodDeadlineRev?: 1;
   /** Row-major colour indices, 0 … FLOOD_COLOURS - 1. */
   grid: number[];
   /** The exact minimum number of taps — shown to the player. */
@@ -2121,6 +2132,8 @@ export interface FloodPuzzleData {
   moveSpare?: number;
   colours?: number;
   timeLimitMs?: number;
+  /** The redesign's 10-wide boards (floodWide.ts, 14 Dec 2026): 1 = a 10-wide board from the wide bank. Absent = today's. */
+  floodWideRev?: number;
 }
 
 /* ============================= Sliding Tiles ============================= */
@@ -2363,6 +2376,8 @@ export interface MinesweeperPuzzleData {
   /** Rules revision (1 = the first board, on the arcade scoring standard; 2 = 20 mines, today's Hard; 3 = Normal's 16
    *  mines; 4 = Easy's 8 × 12; 5 = Expert's 12 × 18 on 120 s). */
   minesRev?: number;
+  /** 1 holds the final answer equally for both motion preferences. */
+  minesHoldRev?: 1;
   /** Expert's own clock (the run plus 3 s); every other revision runs on the definition's. */
   timeLimitMs?: number;
 }

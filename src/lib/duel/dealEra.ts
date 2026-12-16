@@ -275,6 +275,16 @@ export const DEAL_PINS = {
   speedPreRedesign: { texts: true },
   /** wordRedesign.ts: the Word games before Joe's redesign of 14 Dec 2026 (Strikeout strikeoutRev 7, …). */
   preWordRedesign: { texts: true },
+  /** regionsSizes.ts: Regions fillominoRev 2, before every region size was given (the Logic redesign, 14 Dec 2026). */
+  preRegionsGiven: { texts: true },
+  /** towerScatter.ts: Hanoi before towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec 2026). */
+  preTowerScatter: { texts: true },
+  /** floodWide.ts: Colour Flood's boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026). */
+  floodPreWide: { texts: true },
+  /** Colour Flood and Mosaic before the full-duration input window. */
+  preLogicDeadline: { texts: false },
+  /** killerSudoku.ts: Box Six sudokuRev 1, before it became Killer Sudoku (the Logic redesign, 14 Dec 2026). */
+  preKiller: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

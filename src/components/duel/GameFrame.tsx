@@ -61,7 +61,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   unblock: "Slide the gold car out",
   blockparty: "Fit every piece",
   maze: "Draw a path to the exit",
-  tower: "Move the tower to the gold post",
+  tower: "Move every ring onto the gold post",
   checkout: "Score exactly the target",
   measure: "Measure out the target amount",
   laser: "Light all six gems with one beam",

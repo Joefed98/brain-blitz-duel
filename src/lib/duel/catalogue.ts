@@ -257,6 +257,8 @@ export const DEALT_CLOCK_MS: Partial<Record<PuzzleType, number>> = {
   bomb: 90_000,
   // Eagle Eye's scanRev 5 (the Attention overhaul, 15 Nov 2026) deals every level on a 60 s clock.
   symscan: 60_000,
+  // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026) deals every level on a 120 s clock.
+  sudoku: 120_000,
 };
 
 /** The clock a game is described with before it is dealt: today's dealt clock, else the definition's. */

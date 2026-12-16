@@ -2,10 +2,12 @@ import { speedPreRedesignPinned } from "./speedRedesign";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
-import { logicStandardHelp } from "./standard/logicText";
+import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
+import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
 import { flowCutsDealt, flowSquaresDealt } from "./flow";
+import { floodWideDealt } from "./floodWide";
 import { wordSearchBonusHelp } from "./wordSearchText";
 import { letterWheelJarHelp } from "./letterWheelText";
 import { FORAGE_LIT_BONUS, FORAGE_WORDS_MAX, preWordRedesignPinned } from "./wordRedesign";
@@ -35,6 +37,7 @@ import { prePatternDec14Pinned } from "./patternDec14";
 import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, PUSH_DEC14_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
+import { preRegionsGivenPinned } from "./regionsSizes";
 import { blockPatternHelp } from "./standard/patternText"; // tessellate (Pattern overhaul)
 import { standardNumberHelp } from "./standard/numberText";
 import {
@@ -120,6 +123,7 @@ import {
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
 import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from "@/lib/arcade/arcadeStandard";
 import { scoreList } from "./scoreList";
+import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
 function listFromSpec(spec: StdSpec, hows: Record<string, string>, penalties: string[] = []): string {
@@ -734,18 +738,34 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // pipesRev 4 (7 Nov 2026, speedPipesNov7.ts): the tiles turned to fit.
       score: pipesPatternHelp(),
     },
-    sudoku: {
-      goal: "Fill the 6 × 6 sudoku grid.",
-      how: [
-        { action: "Tap a cell,", detail: "then a number." },
-        { action: "Use 1–6 once", detail: "in each row, column and box." },
-        { action: "Pencil marks", detail: "are for notes." },
-        { action: "A clash turns red:", detail: "a number repeated in its row, column or box." },
-        { action: "13 to 15 numbers", detail: "are given, and only one grid fits them.", helpOnly: true },
-        { action: "Levels:", detail: "Easy gives 24 to 26 digits and hides a digit once all six are placed; Hard gives 10 to 12 and needs a pair or pointing step; Expert gives 8 or 9, needs three such steps and shows clashes only when you press Check, 75 seconds.", helpOnly: true },
-      ],
-      score: logicStandardHelp("sudoku"),
-    },
+    // The Logic redesign (14 Dec 2026, killerSudoku.ts): Box Six is Killer Sudoku on sudokuRev 2.
+    sudoku: preKillerPinned()
+      ? {
+          goal: "Fill the 6 × 6 sudoku grid.",
+          how: [
+            { action: "Tap a cell,", detail: "then a number." },
+            { action: "Use 1–6 once", detail: "in each row, column and box." },
+            { action: "Pencil marks", detail: "are for notes." },
+            { action: "A clash turns red:", detail: "a number repeated in its row, column or box." },
+            { action: "13 to 15 numbers", detail: "are given, and only one grid fits them.", helpOnly: true },
+            { action: "Levels:", detail: "Easy gives 24 to 26 digits and hides a digit once all six are placed; Hard gives 10 to 12 and needs a pair or pointing step; Expert gives 8 or 9, needs three such steps and shows clashes only when you press Check, 75 seconds.", helpOnly: true },
+          ],
+          score: logicStandardHelp("sudoku"),
+        }
+      : {
+          goal: "1 to 6 once in every row, column and box; each cage adds to its sum.",
+          how: [
+            { action: "Tap a square,", detail: "then a number." },
+            { action: "Use 1–6 once", detail: "in each row, column and box." },
+            { action: "Each dashed cage", detail: "adds up to the sum on its tab, no digit twice." },
+            { action: "The square’s cage", detail: "turns teal, with its running sum shown.", helpOnly: true },
+            { action: "A clash turns red:", detail: "a digit repeated in a row, column, box or cage; a cage past its sum is outlined red.", helpOnly: true },
+            { action: "Only one grid", detail: "fits the cages and the given digits.", helpOnly: true },
+            { action: "Pencil marks", detail: "are for notes; the pad shows how many of each digit are left.", helpOnly: true },
+            { action: "Levels:", detail: "Easy gives 8 digits and small cages, and hides a digit once all six are placed; Normal gives 3; Hard gives 1 and bigger cages; Expert gives none, cages up to 5 squares, and shows clashes only when you press Check. 120 seconds at every level.", helpOnly: true },
+          ],
+          score: killerSudokuHelp(),
+        },
     flow: {
       goal: "Join every colour pair and fill every square.",
       // The Pattern overhaul (flowRev 3, flow.ts flowCutsLines): drawing over a line cuts it back; a tap on a dot
@@ -862,19 +882,34 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // laserRev 4 (the Pattern overhaul): its own speed time and the levels’ times; older stamps keep the standard’s.
       score: prePatternNov15Pinned() ? PATTERN_STD_HELP.laser : laserRev4Help(),
     },
-    tower: {
-      goal: "Move the whole tower onto the gold post.",
-      how: [
-        { action: "Tap a post", detail: "to lift its top ring." },
-        { action: "Tap another post", detail: "to drop it there." },
-        { action: "Never put a ring", detail: "on a smaller one." },
-        { action: "Perfect solve:", detail: "the fewest moves (par) scores a bonus." },
-        { action: "Colour shows size.", detail: "Each puzzle has 3 or 4 posts.", helpOnly: true },
-        { action: "A wrong post", detail: "bounces the ring back; it stays lifted for another try.", helpOnly: true },
-        { action: "Levels:", detail: "Easy is 7 rings on 4 posts; Hard 10 rings on 3 posts, 90 seconds; Expert 12 rings on 3 posts, 120 seconds; Normal 3 or 4 posts. Run out of time and the reveal says how many moves you were from done.", helpOnly: true },
-      ],
-      score: logicStandardHelp("tower"),
-    },
+    // towerRev 2 (the Logic redesign, 14 Dec 2026, towerScatter.ts): the rings start scattered, none on gold, 4 posts.
+    tower: towerScatterDealt()
+      ? {
+          goal: "Move every ring onto the gold post.",
+          how: [
+            { action: "The rings start scattered", detail: "over the three plain posts; none is on gold." },
+            { action: "Tap a post", detail: "to lift its top ring, then tap another to drop it." },
+            { action: "Never put a ring", detail: "on a smaller one." },
+            { action: "Par", detail: "is the fewest moves this start can be done in; meet it for a bonus." },
+            { action: "Colour shows size.", detail: "Every puzzle has 4 posts.", helpOnly: true },
+            { action: "A wrong post", detail: "bounces the ring back; it stays lifted for another try.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 7 rings; Normal 9; Hard 10; Expert 12 rings, 120 seconds. Run out of time and the reveal says how many moves you were from done.", helpOnly: true },
+          ],
+          score: logicStandardHelp("tower"),
+        }
+      : {
+          goal: "Move the whole tower onto the gold post.",
+          how: [
+            { action: "Tap a post", detail: "to lift its top ring." },
+            { action: "Tap another post", detail: "to drop it there." },
+            { action: "Never put a ring", detail: "on a smaller one." },
+            { action: "Perfect solve:", detail: "the fewest moves (par) scores a bonus." },
+            { action: "Colour shows size.", detail: "Each puzzle has 3 or 4 posts.", helpOnly: true },
+            { action: "A wrong post", detail: "bounces the ring back; it stays lifted for another try.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 7 rings on 4 posts; Hard 10 rings on 3 posts, 90 seconds; Expert 12 rings on 3 posts, 120 seconds; Normal 3 or 4 posts. Run out of time and the reveal says how many moves you were from done.", helpOnly: true },
+          ],
+          score: logicStandardHelp("tower"),
+        },
     maze: {
       goal: "Draw a path from the start to the exit.",
       how: [
@@ -1011,7 +1046,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Your region grows", detail: "into touching cells of it." },
         { action: "You start", detail: "from the top-left corner." },
         { action: "Moves are limited:", detail: `par + ${FLOOD_STANDARD_SPARE_MOVES} (the counter). Out of moves, the board ends and scores 0.`, helpOnly: true },
-        { action: "Levels:", detail: "Easy is 10 \u00d7 10 in four colours with par + 8 moves; Hard 12 \u00d7 17 in six, par + 4, 60 seconds; Expert 14 \u00d7 24 in six with stones the paint never covers, par + 3, 75 seconds.", helpOnly: true },
+        ...(floodWideDealt()
+          ? [{ action: "Levels:", detail: "Easy is 10 \u00d7 10 in four colours with par + 8 moves; Hard 10 \u00d7 17 in six, par + 5, 60 seconds; Expert 10 \u00d7 24 in six with stones the paint never covers, par + 4, 75 seconds. Where the rows don\u2019t fit, the board scrolls with your flood (drag it to look).", helpOnly: true }]
+          : [{ action: "Levels:", detail: "Easy is 10 \u00d7 10 in four colours with par + 8 moves; Hard 12 \u00d7 17 in six, par + 4, 60 seconds; Expert 14 \u00d7 24 in six with stones the paint never covers, par + 3, 75 seconds.", helpOnly: true }]),
       ],
       score: logicStandardHelp("flood"),
     },
@@ -2188,8 +2225,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         // The puzzle batch of 3 Nov 2026: number first (pick a number, then tap or drag squares).
         { action: "Pick a number,", detail: "then tap or drag squares to fill them." },
         { action: "Tap it again", detail: "to clear a square, or use the eraser." },
-        { action: "Each region of N", detail: "is N squares, all numbered N." },
+        { action: "Each region of N", detail: preRegionsGivenPinned() ? "is N squares, all numbered N." : "is N squares, all numbered N. Every size is given at least once." },
         { action: "Same-size regions", detail: "never touch side by side." },
+        // The Logic redesign (14 Dec 2026, fillominoRev 3): the pad holds only the sizes in the puzzle.
+        ...(preRegionsGivenPinned() ? [] : [{ action: "The pad", detail: "holds only the sizes this puzzle uses, the ones in the Sizes row.", helpOnly: true }]),
         { action: "Every number has its own colour;", detail: "a region of the right size is edged in gold. Gold means the size is right, not that the region is correct.", helpOnly: true },
         { action: "A region past its number", detail: "turns red.", helpOnly: true },
         { action: "Undo", detail: "takes back a whole stroke; Reset clears the board.", helpOnly: true },

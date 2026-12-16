@@ -192,7 +192,8 @@ import { splitTargetRounds, targetRoundsDone, targetRoundsOf, usesTargetRounds }
 import { decodeSteps, formatStep, replayTargetSteps } from "./target";
 import { balancePlaceLimits, equationTryLimit, floodMoveLimit, gravityTiltLimit, measureMoveLimits, splitCountSuffix, tubesPourLimit, tubesRefundsUndo, tubesSendsUndo, GRAVITY_PROGRESS_REV, TUBES_PROGRESS_REV } from "./moveLimits";
 import { gravitySolverProgress, tubesSolverProgress } from "./solverProgress.server";
-import { towerMovesLeft } from "./puzzleProgress";
+import { towerMovesLeft, towerScatterMovesLeft } from "./puzzleProgress";
+import { towerScatter } from "./towerScatter";
 import {
   scoreWordSlide,
   wordSpeedBonus,
@@ -965,7 +966,8 @@ function gradeUnderRev(
         discs: puzzle.discs,
         discsHome: replay.correctFromBottom,
         // The Logic overhaul's levels (towerRev 1): how far from done the board was left (display data only).
-        ...(puzzle.towerRev ? { movesLeft: replay.solved ? 0 : (towerMovesLeft(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, moves) ?? undefined) } : {}),
+        // towerRev 2 (the scattered start, towerScatter.ts): the same figure on its own exact distances.
+        ...(towerScatter(puzzle) ? { movesLeft: replay.solved ? 0 : (towerScatterMovesLeft(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, moves) ?? undefined) } : puzzle.towerRev ? { movesLeft: replay.solved ? 0 : (towerMovesLeft(puzzle.start ?? [], puzzle.targetPeg, puzzle.discs, moves) ?? undefined) } : {}),
       };
       break;
     }

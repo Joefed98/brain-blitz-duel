@@ -10,6 +10,7 @@ import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
 import { INK_REV_RIBBON } from "@/lib/arcade/inkBridge";
 import { CLAY_REV_BARREL } from "@/lib/arcade/clayShoot";
 import { WHACK_REV_LAWN } from "@/lib/arcade/whack";
+import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
@@ -198,6 +199,14 @@ export const getIntroDemoFn = createServerFn({ method: "GET" })
  * the app (when there is one), else the live row as it was (an older puzzle demo the phone then refuses, as before).
  */
 export function pickIntroDemo(type: string, live: IntroDemoRow | null, bundled: IntroDemoRow | null): IntroDemoRow | null {
+  // These Logic recordings changed board geometry. Apply both gates to either source.
+  if (type === "tower" || type === "sudoku" || type === "flood") {
+    for (const row of [live, bundled]) {
+      if (row?.game_type === type && isPuzzleDemoLog(row.input_log) && puzzleInputDemoCompatible(type, row.input_log)
+          && acceptIntroDemo(type, row)) return row;
+    }
+    return null;
+  }
   if (live && (!isPuzzleDemoLog(live.input_log) || puzzleInputDemoCompatible(type, live.input_log))) return live;
   // A bundled demo is held to the same stamp rules as a live one (the Pattern redesign, 14 Dec 2026: Gridlock's and
   // Chroma Lines' bundled demos were recorded on the stamps before it, so they stop until re-recorded).
@@ -459,6 +468,10 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // differently, so only a demo recorded on those stamps plays (their presentation, LOGIC2_PRESENTATION, stops the rest).
   if (data.type === "trail" && demo && !trailUndoEach(demo.puzzle)) return null;
   if (data.type === "fillomino" && demo && !fillominoStrokes(demo.puzzle)) return null;
+  // The Logic redesign (14 Dec 2026): Regions' fillominoRev 3 gives every size and its pad holds only the deal's sizes (a
+  // new key row), so only a demo recorded on fillominoRev 3 plays; until one is saved, the intro shows its still.
+  if (data.type === "fillomino" && demo && !fillominoEverySizeGiven(demo.puzzle)) return null;
+  // Hanoi, Killer Sudoku and wide Flood use the same deal gates as their bundles in logicDemoPlays below.
   // Depth batch 4 (25 Oct 2026, docs/depth/d4-pattern.md): Gridlock, Tessellate, Pipeline, Chroma Lines, Skid, Heave,
   // Lightbender and Turntable deal new stamps (par, gems, the gold crate, spare mirrors, the 7×7 board). A demo recorded
   // on an older puzzle would show the old rules, so each intro shows its still until a demo is recorded on the new stamp.
