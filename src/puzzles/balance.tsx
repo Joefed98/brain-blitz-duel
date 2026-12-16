@@ -192,12 +192,12 @@ export function Beam({ scale, placement, spacing, onWeightTap, onPlace, onEmptyN
   // Every other notch hangs lower (fill), so two neighbours' bells never meet.
   const stagger = fill && !chains ? Math.round(bellH * FILL_STAGGER) : 0;
   // fill: the block (tags 32 above the beam, hook, the staggered bells, the balance plaque) centred above the bench.
-  // Keep both ends clear at full tilt. Centre the instrument when the chain
+  // Keep both ends clear at full tilt. Keep the pivot high when the chain
   // reaches its natural length, instead of stretching the links down the screen.
   const tiltRoom = Math.ceil((width / 2) * Math.sin((REDESIGN_TILT_MAX * Math.PI) / 180));
   const chainRoom = (height ?? 0) - 2 * (40 + tiltRoom) - bellH;
-  const chainLen = chains ? Math.max(40, Math.min(width / 2, chainRoom)) : 0;
-  const chainBeamY = 40 + tiltRoom + Math.round(Math.max(0, chainRoom - chainLen) / 2);
+  const chainLen = chains ? Math.max(40, Math.min(width * 0.59, chainRoom)) : 0;
+  const chainBeamY = 40 + tiltRoom + Math.round(Math.max(0, chainRoom - chainLen) / 4);
   const rod = fill ? (chains ? Math.round(chainLen) : FILL_ROD) : 0;
   // The end notches' bells step inward just enough to stay inside the beam's width (their rod still under the tag).
   const edgeNudge = fill && !chains ? Math.max(0, Math.round((BELL_BODY * FILL_SPILL * spacing) / 2 - spacing / 2 - 2)) : 0;
@@ -655,7 +655,7 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer, s
   // Counterweight's Expert (balanceRev 5, balanceLevels.ts): no readout; the beam still tips.
   const torque = freeMoves && !balanceHidden(data) ? balanceTorqueText(scale, placement) : undefined;
   // A live round's instrument fills the wall (Beam `fill`, Joe 15 Nov 2026): as tall as the panel, its parts centred.
-  const beamHeight = inFrame ? Math.max(146, Math.min(420, arenaHeight - 24)) : beamHeightFor(arenaHeight, 300);
+  const beamHeight = inFrame ? Math.max(146, Math.min(515, arenaHeight - 16)) : beamHeightFor(arenaHeight, 300);
   // The instrument stands on the bench: centred in the panel, with the desk from its base down.
   const beamTop = inFrame ? Math.round((arenaHeight - beamHeight) / 2) : Math.max(26, Math.round((arenaHeight - beamHeight) / 2) + 8);
   const trayButtons = trayLeft.map((i) => (

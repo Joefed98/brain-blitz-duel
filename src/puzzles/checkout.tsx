@@ -355,7 +355,7 @@ export function Board({
   onPoint?: ((kind: "down" | "move" | "up" | "cancel", x: number, y: number) => void) | undefined;
   /** The redesign: the dart a held touch would throw, ringed with its call-out ("D20 = 40"), or a miss. */
   aim?: { dart: CheckoutDart | null; x: number; y: number; text: string } | null;
-  /** The redesign: the ring to finish on glows cyan (2 doubles, 3 trebles), or the whole board's edge ("any"). */
+  /** The redesign: the ring to finish on glows green (2 doubles, 3 trebles), or the whole board's edge ("any"). */
   glow?: number | "any" | null;
 }) {
   const quad = stage.quad === true;
@@ -440,12 +440,12 @@ export function Board({
       {art}
       {glowBand ? (
         <g pointerEvents="none" data-checkout-glow={glow}>
-          <circle className="co-glow" style={{ filter: "blur(2.5px)" }} cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#7ff3ff" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />
-          <circle cx={C} cy={C} r={glowBand[1] + 0.6} fill="none" stroke="#22e4ff" strokeWidth={1.1} />
-          <circle cx={C} cy={C} r={glowBand[0] - 0.6} fill="none" stroke="#22e4ff" strokeWidth={1.1} />
+          <circle className="co-glow" style={{ filter: "blur(2.5px)" }} cx={C} cy={C} r={(glowBand[0] + glowBand[1]) / 2} fill="none" stroke="#97ffb5" strokeWidth={glowBand[1] - glowBand[0] + 7} strokeOpacity={0.22} />
+          <circle cx={C} cy={C} r={glowBand[1] + 0.6} fill="none" stroke="#47f293" strokeWidth={1.1} />
+          <circle cx={C} cy={C} r={glowBand[0] - 0.6} fill="none" stroke="#47f293" strokeWidth={1.1} />
         </g>
       ) : glow === "any" ? (
-        <circle className="co-glow" style={{ filter: "blur(2.5px)" }} pointerEvents="none" data-checkout-glow="any" cx={C} cy={C} r={R_DOUBLE_OUT + 1.5} fill="none" stroke="#22e4ff" strokeWidth={2} strokeOpacity={0.7} />
+        <circle className="co-glow" style={{ filter: "blur(2.5px)" }} pointerEvents="none" data-checkout-glow="any" cx={C} cy={C} r={R_DOUBLE_OUT + 1.5} fill="none" stroke="#47f293" strokeWidth={2} strokeOpacity={0.7} />
       ) : null}
       {selPath ? (
         <g key={selected} className="co-sel" pointerEvents="none">
@@ -807,7 +807,7 @@ function Stage({
   });
 
   // The Number redesign (14 Dec 2026, the gallery's round 3): inside the game frame one tap on the board is one dart,
-  // the board fills the width, the ring to finish on glows cyan, the darts show as a row, and the board calls
+  // the board fills the width, the ring to finish on glows green, the darts show as a row, and the board calls
   // "Game shot" or "Bust". The score and aim stay above the scoring area.
   const redesign = useInFrame();
   const [aim, setAim] = useState<{ dart: CheckoutDart | null; x: number; y: number; text: string } | null>(null);
