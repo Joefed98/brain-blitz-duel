@@ -52,6 +52,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   tilt: () => import("@/lib/three/games/tilt3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Bomb Defusal's case (the Attention redesign, 14 Dec 2026): a puzzle, drawn by BombCase (src/puzzles/bombCase.tsx).
   bomb: () => import("@/lib/three/games/bomb3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
+  gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

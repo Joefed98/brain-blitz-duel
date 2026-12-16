@@ -1037,12 +1037,47 @@ export interface UnblockPuzzleData {
   cols?: number;
   /** The level's own clock (Expert's 75 s); absent = UNBLOCK_TIME_MS. */
   timeLimitMs?: number;
+  /**
+   * The lot's rows when they aren't its columns (the Pattern redesign, unblockRev 5: Hard's 7×8 and Expert's 7×9
+   * lots). Absent = `cols` (every square lot). Public.
+   */
+  rows?: number;
+  /** The exit's row, the gold car's (unblockRev 5's tall lots: the middle row). Absent = UNBLOCK_EXIT_ROW (2). Public. */
+  exitRow?: number;
 }
 
 /** A Gridlock puzzle's lot size: its own `cols`, else 7 (every deal before levels). */
 export function unblockCols(puzzle: { cols?: number } | null | undefined): number {
   const n = puzzle?.cols;
   return typeof n === "number" && Number.isInteger(n) && n >= 5 && n <= 8 ? n : UNBLOCK_COLS;
+}
+
+/** A Gridlock lot: its columns, rows and the exit's row. */
+export interface UnblockLot {
+  cols: number;
+  rows: number;
+  exit: number;
+}
+
+/**
+ * What the Gridlock rules take for the lot: a number for a square lot with the exit on row 2 (every deal before the
+ * Pattern redesign), or the whole lot.
+ */
+export type UnblockLotArg = number | UnblockLot;
+
+/** The lot of a rules argument (a number n: n×n, the exit on row 2). */
+export function lotOf(lot: UnblockLotArg = UNBLOCK_COLS): UnblockLot {
+  return typeof lot === "number" ? { cols: lot, rows: lot, exit: UNBLOCK_EXIT_ROW } : lot;
+}
+
+/** A Gridlock puzzle's lot: `cols`, `rows` (else the columns) and `exitRow` (else row 2). */
+export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number } | null | undefined): UnblockLot {
+  const cols = unblockCols(puzzle);
+  const r = puzzle?.rows;
+  const rows = typeof r === "number" && Number.isInteger(r) && r >= 5 && r <= 9 ? r : cols;
+  const e = puzzle?.exitRow;
+  const exit = typeof e === "number" && Number.isInteger(e) && e >= 0 && e < rows ? e : UNBLOCK_EXIT_ROW;
+  return { cols, rows, exit };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1229,7 +1264,7 @@ export type FlowColour =
 
 export interface FlowPair {
   colour: FlowColour;
-  /** The two dot cells; either end may be drawn from. */
+  /** The two dot cells; either end may be drawn from (flowRev 4: `a` is the line's start, `b` its end). */
   a: number;
   b: number;
 }
@@ -1252,8 +1287,24 @@ export interface FlowPuzzleData {
   rows?: number;
   /** The level's own clock (Expert 90 s); absent = the game's 75 s. */
   timeLimitMs?: number;
+  /**
+   * The Pattern redesign (flowRev 4, 14 Dec 2026, flow.ts `flowSquares`): bridge squares, the only squares two lines
+   * may share (one across, one up and down, both straight through). Absent on every older stamp and on Easy.
+   */
+  bridges?: number[];
+  /**
+   * flowRev 4: one-way squares; a line runs straight through one the way its arrows point (lines run from the pair's
+   * `a`, its start dot, to its `b`, its end dot). Absent on every older stamp and on Easy.
+   */
+  oneways?: FlowOneWay[];
   /** Server-side only: the cell path of each pair, in pair order. */
   solution?: number[][];
+}
+
+/** flowRev 4: a one-way square and the way its arrows point. */
+export interface FlowOneWay {
+  cell: number;
+  dir: "N" | "E" | "S" | "W";
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1316,6 +1367,8 @@ export interface SlidePuzzleData {
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "iceslide";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   /**
    * Difficulty levels (16 Nov 2026, src/lib/levels/pattern/iceslide.levels.ts): a level board's own width and height in
    * squares (Easy 8 × 8, Expert 11 × 13). Absent on every 12 × 12 board (Normal and Hard).
@@ -1381,6 +1434,8 @@ export interface PushStats {
 
 export interface PushPuzzleData {
   type: "push";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   walls: number[];
   /** Starting crate cells. */
   crates: number[];
@@ -1795,6 +1850,8 @@ export interface GravityPuzzleData {
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "gravity";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   /** Dark blocks the balls cannot enter. */
   walls: number[];
   /** Start square per ball: gold, teal, purple, pink. */

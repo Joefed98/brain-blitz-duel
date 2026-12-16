@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 43 | 0 | 984 | 1027 |
+| game event | 44 | 0 | 999 | 1043 |
 | music | 6 | 0 | 110 | 116 |
 | success sting | 154 | 0 | 107 | 261 |
 | UI tap | 3 | 0 | 62 | 65 |
-| fail sting | 3 | 0 | 74 | 77 |
+| fail sting | 3 | 0 | 78 | 81 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 209 | 1 | 1611 | 1821 |
+| **all** | 210 | 1 | 1630 | 1841 |
 
 ## Silent and placeholder cues
 
@@ -305,6 +305,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
+| `pipes.valve` | The win: the source's valve wheel turns as the water runs out through the network (silent until recorded) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | silent | none | 260 | game event | `pipes.valve` |
 | `pipes.signature` | Pipeline: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `pipes.signature` |
 | `pipes.finish` | Pipeline: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `pipes.finish` |
 
@@ -754,7 +755,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Winner reveal | screen | | music_winner | `music_winner` |
 | Podium / final result | screen | | podium_loop | `podium_loop` |
 | Final round of a room or the Daily (Lane D, 30 Nov 2026; [final-round.md](final-round.md)) | screen | | music_final_round | `music_final_round` |
-| Cryptogrid | word | yes | music_word_2 (shared) | `music_word_codeword` |
+| Cryptogrid | word | practice only | music_word_2 (shared) | `music_word_codeword` |
 | Forage | word | yes | music_word_2 (shared) | `music_word_wordhunt` |
 | Interlock | word | yes | music_word_3 (shared) | `music_word_tilegrid` |
 | Letterfall | word | practice only | music_word_2 (shared) | `music_word_wordfall` |
@@ -765,13 +766,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Strikeout | word | yes | music_word_1 (shared) | `music_word_strikeout` |
 | Swapword | word | yes | music_word_3 (shared) | `music_word_swapword` |
 | Ballpark | number | yes | music_number_3 (shared) | `music_number_numline` |
-| Brimful | number | yes | music_number_1 (shared) | `music_number_measure` |
+| Brimful | number | practice only | music_number_1 (shared) | `music_number_measure` |
 | Checkout | number | yes | music_number_2 (shared) | `music_number_checkout` |
 | Counterweight | number | yes | music_number_2 (shared) | `music_number_balance` |
 | Exact | number | yes | music_number_1 (shared) | `music_number_target` |
 | Integer Pyramid | number | yes | music_number_2 (shared) | `music_number_numpyramid` |
 | Kakuro | number | yes | music_number_2 (shared) | `music_number_kakuro` |
-| Operator | number | yes | music_number_1 (shared) | `music_number_equation` |
+| Operator | number | practice only | music_number_1 (shared) | `music_number_equation` |
 | Ascend | speed | yes | music_speed_2 (shared) | `music_speed_numhunt` |
 | Bang On | speed | practice only | music_speed_1 (shared) | `music_speed_stopwatch` |
 | Bonk | speed | yes | music_speed_3 (shared) | `music_speed_whack` |
@@ -781,11 +782,11 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Tenfall | speed | yes | music_number_3 (shared) | `music_speed_tendrop` |
 | Bomb Defusal | attention | yes | music_logic_3 (shared) | `music_attention_bomb` |
 | Double Take | attention | yes | music_attention_1 (shared) | `music_attention_spotdiff` |
-| Eagle Eye | attention | yes | music_attention_2 (shared) | `music_attention_symscan` |
+| Eagle Eye | attention | practice only | music_attention_2 (shared) | `music_attention_symscan` |
 | Labyrinth | attention | yes | music_attention_3 (shared) | `music_attention_maze` |
 | Matchmaker | attention | yes | music_attention_2 (shared) | `music_attention_pairmatch` |
 | Mixed Signals | attention | practice only | music_attention_3 (shared) | `music_attention_stroop` |
-| Tally | attention | yes | music_attention_1 (shared) | `music_attention_countup` |
+| Tally | attention | practice only | music_attention_1 (shared) | `music_attention_countup` |
 | Chroma Lines | pattern | yes | music_logic_2 (shared) | `music_pattern_flow` |
 | Gradient | pattern | practice only | music_pattern_1 (shared) | `music_pattern_tiles` |
 | Gridlock | pattern | yes | music_pattern_2 (shared) | `music_pattern_unblock` |
@@ -813,7 +814,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Tents and Trees | logic | yes | music_logic_1 (shared) | `music_logic_tents` |
 | Trail | logic | yes | music_logic_3 (shared) | `music_logic_trail` |
 | Apex | arcade | yes | music_racing | `music_racing` |
-| Ball Tracker | arcade | yes | music_balltrack | `music_balltrack` |
+| Ball Tracker | arcade | practice only | music_balltrack | `music_balltrack` |
 | Blockzone | arcade | yes | music_blockfall | `music_blockfall` |
 | Breaker | arcade | yes | music_breaker | `music_breaker` |
 | Coral Pop | arcade | yes | music_bubble | `music_bubble` |
@@ -830,7 +831,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Golf Solitaire | arcade | practice only | music_golfsol | `music_golfsol` |
 | Grappler | arcade | yes | music_swing | `music_swing` |
 | High Rise | arcade | yes | music_skyline | `music_skyline` |
-| Home Run | arcade | yes | music_homerun | `music_homerun` |
+| Home Run | arcade | practice only | music_homerun | `music_homerun` |
 | Hot Floor | arcade | practice only | **none** | `music_hotfloor` |
 | Hover | arcade | yes | music_hover | `music_hover` |
 | Iron Wall | arcade | yes | music_bastion | `music_bastion` |
@@ -854,9 +855,9 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Swerve | arcade | practice only | **none** | `music_swerve` |
 | Swish | arcade | practice only | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
-| Thirteen | arcade | yes | music_pyramid | `music_pyramid` |
+| Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
-| Top Bins | arcade | yes | music_freekick | `music_freekick` |
+| Top Bins | arcade | practice only | music_freekick | `music_freekick` |
 | Wavefront | arcade | yes | music_wavefront | `music_wavefront` |
 
 ## Recorded cues
@@ -1211,7 +1212,7 @@ Grouped by game or screen.
 | `codeword.word` | Cryptogrid: A word completed by the letter glints (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `codeword.word` | 360 | game event | `codeword.word` |
 | `codeword.wrong` | Cryptogrid: Full and wrong: the letters that can't make words flash (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `codeword.wrong` | 190 | fail sting | `codeword.wrong` |
 | `codeword.jump` | Cryptogrid: The selection jumps to the next unsolved number (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `codeword.jump` | 90 | game event | `codeword.jump` |
-| `music.codeword` | Cryptogrid round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_codeword` |
+| `music.codeword` | Cryptogrid round bed (retired, practice): music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_codeword` |
 
 ### Forage
 
@@ -1389,7 +1390,7 @@ Grouped by game or screen.
 | `measure.fail` | a board runs out of moves: the stage slides away [number.md] |  | 5–40 (per move) | recorded sound | `measure.fail` | 90 | game event | `measure.fail` |
 | `measure.target` | the water meets the target line (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `measure.target` | 200 | game event | `measure.target` |
 | `measure.near` | one move from the target (wired with the effects kit) [number.md] |  | 5–40 (per move) | recorded sound | `measure.near` | 250 | game event | `measure.near` |
-| `music.measure` | Brimful round bed: music_number_1 (number bed shared with other games) |  | loop | recorded sound | `music_number_1` (shared) | 60000 | music | `music_number_measure` |
+| `music.measure` | Brimful round bed (retired, practice): music_number_1 (number bed shared with other games) |  | loop | recorded sound | `music_number_1` (shared) | 60000 | music | `music_number_measure` |
 
 ### Checkout
 
@@ -1485,7 +1486,7 @@ Grouped by game or screen.
 | `equation.chooseGap` | an empty gap is tapped to fill it next (tapped again lets go) [number.md] |  | 5–40 (per move) | recorded sound | `equation.chooseGap` | 120 | game event | `equation.chooseGap` |
 | `equation.clearGap` | a filled gap is tapped and empties [number.md] |  | 5–40 (per move) | recorded sound | `equation.clearGap` | 120 | game event | `equation.clearGap` |
 | `equation.goBack` | gapsRev 2: an earlier equation's chip is tapped to go back to it [number.md] |  | 5–40 (per move) | recorded sound | `equation.goBack` | 300 | game event | `equation.goBack` |
-| `music.equation` | Operator round bed: music_number_1 (number bed shared with other games) |  | loop | recorded sound | `music_number_1` (shared) | 60000 | music | `music_number_equation` |
+| `music.equation` | Operator round bed (retired, practice): music_number_1 (number bed shared with other games) |  | loop | recorded sound | `music_number_1` (shared) | 60000 | music | `music_number_equation` |
 
 ### Ascend
 
@@ -1625,7 +1626,7 @@ Grouped by game or screen.
 | `symscan.mark` | Eagle Eye: A cell is marked (pop) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `symscan.mark` | 200 | UI tap | `symscan.mark` |
 | `symscan.unmark` | Eagle Eye: A cell is unmarked [speed-attention.md] |  | 5–40 (per move) | recorded sound | `symscan.unmark` | 150 | UI tap | `symscan.unmark` |
 | `symscan.revealGrid` | Eagle Eye: Reveal: a different grid is shown [speed-attention.md] |  | 1–5 | recorded sound | `tick` (shared) | 150 | game event | `symscan.revealGrid` |
-| `music.symscan` | Eagle Eye round bed: music_attention_2 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_2` (shared) | 60000 | music | `music_attention_symscan` |
+| `music.symscan` | Eagle Eye round bed (retired, practice): music_attention_2 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_2` (shared) | 60000 | music | `music_attention_symscan` |
 
 ### Labyrinth
 
@@ -1676,7 +1677,7 @@ Grouped by game or screen.
 | `countup.trayOut` | Tally: ENTER: the tray slides away and the next comes in [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.trayOut` | 400 | game event | `countup.trayOut` |
 | `countup.revealTick` | Tally: The reveal lights each counted shape in turn (pitched up a little each time) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.revealTick` | 40 | game event | `countup.revealTick` |
 | `countup.soClose` | Tally: The reveal: a tray one off ("So close") [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.soClose` | 400 | game event | `countup.soClose` |
-| `music.countup` | Tally round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_countup` |
+| `music.countup` | Tally round bed (retired, practice): music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_countup` |
 
 ### Chroma Lines
 
@@ -1687,6 +1688,11 @@ Grouped by game or screen.
 | `flow.connect` | A pair is joined and a pulse runs along it (not on the solving join; the only sound for a join since the Pattern overhaul) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.connect` | 460 | game event | `flow.connect` |
 | `flow.nearMiss` | The board first reaches one pair short, or every pair joined with squares still empty (a soft hint) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.nearMiss` | 600 | game event | `flow.nearMiss` |
 | `flow.solve` | Each path pulses end to end in its colour, then the board glows [pattern.md (Chroma Lines (flow))] |  | 0–1 | recorded sound | `flow.solve` | 1150 | success sting | `flow.solve` |
+| `flow.bridge` | flowRev 4: a line steps onto a bridge's deck (stand-in maze.step) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.bridge` | 40 | game event | `flow.bridge` |
+| `flow.oneway` | flowRev 4: a line passes a one-way square the way it points, and the plate lights (stand-in checkout.tick) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.oneway` | 90 | game event | `flow.oneway` |
+| `flow.undo` | flowRev 4: Undo takes the last line back (stand-in blockparty.undo) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.undo` | 170 | game event | `flow.undo` |
+| `flow.reset` | flowRev 4: Reset clears every line (stand-in moment.undo.swipe) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.reset` | 320 | fail sting | `flow.reset` |
+| `flow.lossEnds` | flowRev 4, the buzzer: the open ends of the lines not joined pulse red (stand-in maze.deadEnd) [pattern.md (Chroma Lines (flow))] |  | 5–40 (per move) | recorded sound | `flow.lossEnds` | 440 | game event | `flow.lossEnds` |
 | `music.flow` | Chroma Lines round bed: music_logic_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_pattern_flow` |
 
 ### Gradient
@@ -1705,6 +1711,8 @@ Grouped by game or screen.
 | `unblock.blocked` | A drag pushed into the car or wall in the way: the car shakes and stays (a plain tap keeps the shake's quiet wrong; since 15 Nov 2026, arc_wood_knock.mp3 until its own file) [pattern.md (Gridlock (unblock))] |  | 5–40 (per move) | recorded sound | `unblock.blocked` | 320 | game event | `unblock.blocked` |
 | `unblock.laneClear` | A move leaves nothing between the gold car and the exit, short of the solve (since 15 Nov 2026, gem.glint.mp3 until its own file) [pattern.md (Gridlock (unblock))] |  | 5–40 (per move) | recorded sound | `unblock.laneClear` | 200 | game event | `unblock.laneClear` |
 | `unblock.solve` | The solving drop: the gold car revs back and drives out through the exit with speed streaks [pattern.md (Gridlock (unblock))] |  | 0–1 | recorded sound | `unblock.solve` | 2470 | success sting | `unblock.solve` |
+| `unblock.gateOpen` | The lit lot's win (unblockRev 5, the Pattern redesign of 14 Dec 2026): the gate's two lamps go green and the exit lane lights gold as the gold car drives out; a soft electric click and a rising two-note chime [pattern.md (Gridlock (unblock))] |  | 5–40 (per move) | recorded sound | `arc_latch` (shared) | 600 | game event | `unblock.gateOpen` |
+| `unblock.hazard` | The lit lot's loss at the buzzer: the cars still in the gold car's row ringed red, the rest dimmed, the gold car's hazard lights blinking three times; a dry indicator tick-tock [pattern.md (Gridlock (unblock))] |  | 5–40 (per move) | recorded sound | `unblock.hazard` | 800 | game event | `unblock.hazard` |
 | `music.unblock` | Gridlock round bed: music_pattern_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_2` (shared) | 60000 | music | `music_pattern_unblock` |
 
 ### Heave
@@ -1716,7 +1724,9 @@ Grouped by game or screen.
 | `push.home` | A crate lands on a marking: it thumps and kicks up dust (not on the solving push) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.home` | 300 | game event | `push.home` |
 | `push.solve` | The crates thump in turn and the warehouse lights switch on in a row [pattern.md (Heave (push))] |  | 0–1 | recorded sound | `push.solve` | 1200 | success sting | `push.solve` |
 | `push.goldOff` | The gold crate pushed off its gold mark (since 15 Nov 2026, retro.powerDown.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.goldOff` | 200 | game event | `push.goldOff` |
-| `push.stuck` | A crate pushed where it can never leave: a warning creak (slot only: fired by the deadlock hint, which comes with the levels; swing.vineCreak.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.stuck` | 200 | game event | `push.stuck` |
+| `push.stuck` | A crate pushed where it can never leave: a warning creak (fired by the deadlock hint on Easy and Normal and, on pushRev 4, by every crate cornered off a mark; moment.outofmoves.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.stuck` | 200 | game event | `push.stuck` |
+| `push.undo` | An Undo on pushRev 4, which costs a move (the "+1 move" chip pops; blockparty.undo.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.undo` | 168 | game event | `push.undo` |
+| `push.lost` | The buzzer on an unsolved pushRev 4 room: the cornered crate turns red and the worker sags (beat.missThud.mp3 until its own file) [pattern.md (Heave (push))] |  | 5–40 (per move) | recorded sound | `push.lost` | 108 | fail sting | `push.lost` |
 | `music.push` | Heave round bed: music_logic_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_3` (shared) | 60000 | music | `music_pattern_push` |
 
 ### Lightbender
@@ -1732,6 +1742,8 @@ Grouped by game or screen.
 | `laser.nearMiss` | A shot ends with every gem but one lit and no bomb ("1 gem dark", in place of wrong) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.nearMiss` | 600 | game event | `laser.nearMiss` |
 | `laser.outOfShots` | laserRev 4: the third shot fades without a solve; the board locks and says "Out of shots" [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.outOfShots` | 528 | game event | `laser.outOfShots` |
 | `laser.solve` | The beam flares to full and the gems burst with light in beam order [pattern.md (Lightbender (laser))] |  | 0–1 | recorded sound | `laser.solve` | 1150 | success sting | `laser.solve` |
+| `laser.boardWin` | The Pattern redesign's win on the board (14 Dec 2026): the beam draws out again and lights the gems in turn; the chime as it reaches the last (stand-in sfx_spark_chime.mp3) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.boardWin` | 560 | game event | `laser.boardWin` |
+| `laser.beamEnd` | The redesign's loss at the buzzer: the beam draws out and sparks against the wall where it ends, the gems it missed ringed red; the crackle as it strikes (stand-in sfx_meter_crackle_1.mp3) [pattern.md (Lightbender (laser))] |  | 5–40 (per move) | recorded sound | `laser.beamEnd` | 360 | game event | `laser.beamEnd` |
 | `music.laser` | Lightbender round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_laser` |
 
 ### Pipeline
@@ -1744,6 +1756,9 @@ Grouped by game or screen.
 | `pipes.drain` | A turn cuts pipes off the water (pipesRev 5) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.drain` | 486 | game event | `pipes.drain` |
 | `pipes.solve` | Water rushes from the source through every pipe [pattern.md (Pipeline (pipes))] |  | 0–1 | recorded sound | `pipes.solve` | 1200 | success sting | `pipes.solve` |
 | `pipes.bubble` | The source bubbles as the solve fills the network (pipesRev 5) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.bubble` | 486 | game event | `pipes.bubble` |
+| `pipes.undo` | Undo turns the last tile you turned back (the redesign, 14 Dec 2026; stand-in blockparty.undo.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.undo` | 168 | game event | `pipes.undo` |
+| `pipes.reset` | Reset turns every tile back to the deal, after asking (stand-in moment.undo.swipe.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.reset` | 323 | fail sting | `pipes.reset` |
+| `pipes.leak` | The loss at the buzzer: the water stops at the breaks, the caps light and drip (stand-in pipes.drain.mp3) [pattern.md (Pipeline (pipes))] |  | 5–40 (per move) | recorded sound | `pipes.leak` | 468 | game event | `pipes.leak` |
 | `music.pipes` | Pipeline round bed: music_logic_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_logic_2` (shared) | 60000 | music | `music_pattern_pipes` |
 
 ### Skid
@@ -1759,6 +1774,8 @@ Grouped by game or screen.
 | `iceslide.crack` | Thin ice breaks as the ball leaves it (shards fly) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.crack` | 520 | game event | `iceslide.crack` |
 | `iceslide.fall` | The ball reaches a hole and spins down [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.fall` | 400 | game event | `iceslide.fall` |
 | `iceslide.solve` | The ball arrives at the exit: gold burst, the ice frosts over and shatters into glints, the portals flare [pattern.md (Skid (iceslide))] |  | 0–1 | recorded sound | `iceslide.solve` | 1200 | success sting | `iceslide.solve` |
+| `iceslide.exitFlare` | The round's win on the board (the Pattern redesign, 14 Dec 2026): the last slide replays into the gold exit, the ball sinks into it and the exit flares, sparks rising (iceslide.solve.mp3, quieter, until its own file) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.exitFlare` | 900 | game event | `iceslide.exitFlare` |
+| `iceslide.lastSlide` | The round's loss on the board at the buzzer: the last slide replays along a dotted red line and a dotted red ring marks where it ended (iceslide.slideLong.mp3, quieter, until its own file) [pattern.md (Skid (iceslide))] |  | 5–40 (per move) | recorded sound | `iceslide.lastSlide` | 800 | game event | `iceslide.lastSlide` |
 | `music.iceslide` | Skid round bed: music_pattern_2 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_2` (shared) | 60000 | music | `music_pattern_iceslide` |
 
 ### Tessellate
@@ -1773,6 +1790,8 @@ Grouped by game or screen.
 | `blockparty.undo` | Undo (blockRev 4): the last move given back [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.undo` | 200 | game event | `blockparty.undo` |
 | `blockparty.reset` | Reset (blockRev 4): every piece back to the tray [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.reset` | 300 | fail sting | `blockparty.reset` |
 | `blockparty.solve` | All squares covered: rings leave the pegs, then a shine sweeps outwards [pattern.md (Tessellate (blockparty))] |  | 0–1 | recorded sound | `blockparty.solve` | 1100 | success sting | `blockparty.solve` |
+| `blockparty.lockIn` | The win finish (Pattern redesign, 14 Dec 2026): each of the last pieces placed comes down again and locks in, one by one (block.place.mp3 until its own file); then the light sweeps the board with gold sparks, on the stage 12 slot blockparty.finish (stage12-elevenlabs.md) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.lockIn` | 180 | game event | `blockparty.lockIn` |
+| `blockparty.gapsLeft` | The loss finish (the buzzer with squares uncovered): the empty squares glow red, the shelf's pieces grey out (blockparty.illegal.mp3 until its own file) [pattern.md (Tessellate (blockparty))] |  | 5–40 (per move) | recorded sound | `blockparty.gapsLeft` | 800 | game event | `blockparty.gapsLeft` |
 | `music.blockparty` | Tessellate round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blockparty` |
 
 ### Topsy-Turvy
@@ -1787,6 +1806,7 @@ Grouped by game or screen.
 | `gravity.boardClear` | A board cleared, short of the round's solve: the next board comes (since 15 Nov 2026, in place of the generic correct; ui.counterLock.mp3 until its own file) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.boardClear` | 486 | game event | `gravity.boardClear` |
 | `gravity.outOfTilts` | The tilt that used the board's last one: a closing clunk (since 15 Nov 2026, silent before; checkout.thud.mp3 until its own file) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.outOfTilts` | 606 | game event | `gravity.outOfTilts` |
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another [pattern.md (Topsy-Turvy (gravity))] |  | 0–1 | recorded sound | `gravity.solve` | 1150 | success sting | `gravity.solve` |
+| `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.missed` | 600 | fail sting | `gravity.missed` |
 | `music.gravity` | Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_gravity` |
 
 ### Turntable
@@ -3153,7 +3173,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_wood_knock` | effects | `swing.rockLand`, `bintoss.spinnerKnock` | 90 |
 | `arc_clank` | effects | `swing.rockShake`, `skyline.drop`, `junction.newRoad` | 150 |
 | `arc_horn` | effects | `junction.horn` | 400 |
-| `arc_latch` | effects | `pinball.bankReset`, `tilt.gate` | 100 |
+| `arc_latch` | effects | `unblock.gateOpen`, `pinball.bankReset`, `tilt.gate` | 100 |
 | `arc_marble_clink` | effects | `balltrack.marbleHome`, `inkbridge.coinLand`, `tilt.cup` | 120 |
 | `arc_sea_pop` | effects | `flow.cut`, `bubble.pop`, `bullseye.balloonPop` | 80 |
 | `arc_sea_waves` | effects | `arc_sea_waves` | 600 |
@@ -3636,6 +3656,11 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `flow.draw` | effects | `flow.draw` | 140 |
 | `flow.cut` | effects | `flow.cut` | 180 |
 | `flow.nearMiss` | effects | `flow.nearMiss` | 668 |
+| `flow.bridge` | effects | `flow.bridge` | 38 |
+| `flow.oneway` | effects | `flow.oneway` | 88 |
+| `flow.undo` | effects | `flow.undo` | 168 |
+| `flow.reset` | effects | `flow.reset` | 323 |
+| `flow.lossEnds` | effects | `flow.lossEnds` | 438 |
 | `countup.mark` | effects | `countup.mark` | 68 |
 | `countup.unmark` | effects | `countup.unmark` | 48 |
 | `countup.key` | effects | `countup.key` | 48 |
@@ -3664,12 +3689,16 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `unblock.blocked` | effects | `unblock.blocked` | 108 |
 | `unblock.laneClear` | effects | `unblock.laneClear` | 300 |
 | `unblock.solve` | effects | `unblock.solve` | 2470 |
+| `unblock.gateOpen` | effects | `unblock.gateOpen` | 100 |
+| `unblock.hazard` | effects | `unblock.hazard` | 648 |
 | `push.step` | effects | `push.step` | 110 |
 | `push.push` | effects | `push.push` | 330 |
 | `push.home` | effects | `push.home` | 486 |
 | `push.solve` | effects | `push.solve` | 1218 |
 | `push.goldOff` | effects | `push.goldOff` | 388 |
 | `push.stuck` | effects | `push.stuck` | 800 |
+| `push.undo` | effects | `push.undo` | 168 |
+| `push.lost` | effects | `push.lost` | 108 |
 | `tiles.solve` | effects | `tiles.solve` | 1000 |
 | `laser.place` | effects | `laser.place` | 120 |
 | `laser.turn` | effects | `laser.turn` | 130 |
@@ -3678,12 +3707,17 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `laser.nearMiss` | effects | `laser.nearMiss` | 668 |
 | `laser.outOfShots` | effects | `laser.outOfShots` | 673 |
 | `laser.solve` | effects | `laser.solve` | 1080 |
+| `laser.boardWin` | effects | `laser.boardWin` | 600 |
+| `laser.beamEnd` | effects | `laser.beamEnd` | 450 |
 | `pipes.rotate` | effects | `pipes.rotate` | 150 |
 | `pipes.flow` | effects | `pipes.flow` | 486 |
 | `pipes.solve` | effects | `pipes.solve` | 1200 |
 | `pipes.combo` | effects | `pipes.combo` | 588 |
 | `pipes.drain` | effects | `pipes.drain` | 468 |
 | `pipes.bubble` | effects | `pipes.bubble` | 538 |
+| `pipes.undo` | effects | `pipes.undo` | 168 |
+| `pipes.reset` | effects | `pipes.reset` | 323 |
+| `pipes.leak` | effects | `pipes.leak` | 468 |
 | `iceslide.slide` | effects | `iceslide.slide` | 255 |
 | `iceslide.portal` | effects | `iceslide.portal` | 486 |
 | `iceslide.crack` | effects | `iceslide.crack` | 486 |
@@ -3693,6 +3727,8 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `iceslide.stop` | effects | `iceslide.stop` | 138 |
 | `iceslide.bump` | effects | `iceslide.bump` | 68 |
 | `iceslide.nearExit` | effects | `iceslide.nearExit` | 288 |
+| `iceslide.exitFlare` | effects | `iceslide.exitFlare` | 1200 |
+| `iceslide.lastSlide` | effects | `iceslide.lastSlide` | 874 |
 | `blockparty.place` | effects | `blockparty.place` | 528 |
 | `blockparty.turn` | effects | `blockparty.turn` | 168 |
 | `blockparty.flip` | effects | `blockparty.flip` | 188 |
@@ -3701,11 +3737,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `blockparty.illegal` | effects | `blockparty.illegal` | 338 |
 | `blockparty.undo` | effects | `blockparty.undo` | 168 |
 | `blockparty.reset` | effects | `blockparty.reset` | 323 |
+| `blockparty.lockIn` | effects | `blockparty.lockIn` | 528 |
+| `blockparty.gapsLeft` | effects | `blockparty.gapsLeft` | 338 |
 | `gravity.tilt` | effects | `gravity.tilt` | 2561 |
 | `gravity.stop` | effects | `gravity.stop` | 88 |
 | `gravity.combo` | effects | `gravity.combo` | 409 |
 | `gravity.boardClear` | effects | `gravity.boardClear` | 486 |
 | `gravity.outOfTilts` | effects | `gravity.outOfTilts` | 588 |
+| `gravity.missed` | effects | `gravity.missed` | 588 |
 | `gravity.lock` | effects | `gravity.lock` | 201 |
 | `gravity.solve` | effects | `gravity.solve` | 1000 |
 | `rings.solve` | effects | `rings.solve` | 1080 |

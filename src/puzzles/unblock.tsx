@@ -3,15 +3,17 @@ import { solvedMovesText } from "@/lib/duel/scoring";
 import { useEffect, useRef, useState } from "react";
 
 import { gameFx } from "@/lib/fx/kit";
+import { usePrefersReducedMotion } from "@/components/puzzles/GridDrag";
 import { useRevealHosted, useRevealViews } from "@/components/duel/revealContext";
 import { useRevealBoardWidth } from "@/components/puzzles/pattern/revealBoard";
 
-import { UnblockBoard, UnblockPuzzle } from "@/components/puzzles/UnblockPuzzle";
+import { UnblockBoard, UnblockPuzzle, litAspect, unblockLook } from "@/components/puzzles/UnblockPuzzle";
+import { LitCar } from "@/components/puzzles/pattern/unblockLit";
 import { applyMove, countedMoves, decodeMoves, position, replayUnblock, vehicleCells } from "@/lib/duel/unblock";
 import { unblockCarSprite } from "@/components/puzzles/pattern/unblockArt";
 import { usesPatternNov15 } from "@/lib/duel/patternNov15";
 import "@/polish-layout/polish-nov3-pattern.css";
-import { UNBLOCK_COLS, UNBLOCK_TIME_MS, unblockCols, type UnblockPuzzleData, type UnblockVehicle } from "@/lib/duel/types";
+import { UNBLOCK_COLS, UNBLOCK_TIME_MS, lotOf, unblockLot, type UnblockLotArg, type UnblockPuzzleData, type UnblockVehicle } from "@/lib/duel/types";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -79,9 +81,10 @@ function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }:
 const pct = (value: number, n: number) => `${(value * 100) / n}%`;
 
 /** The cars standing in the gold car's lane, between its nose and the exit (an unfinished board's blockers). */
-export function laneBlockers(vehicles: UnblockVehicle[], n: number = UNBLOCK_COLS): number[] {
+export function laneBlockers(vehicles: UnblockVehicle[], lot: UnblockLotArg = UNBLOCK_COLS): number[] {
   const gold = vehicles.find((v) => v.id === 0);
   if (!gold || gold.axis !== "h") return [];
+  const n = lotOf(lot).cols;
   const out: number[] = [];
   for (const v of vehicles) {
     if (v.id === 0) continue;
@@ -106,7 +109,7 @@ export interface RouteChip {
 }
 
 /** The par route as chips, walked on the stored layout (null if the stored solution doesn't play). */
-export function routeChips(start: UnblockVehicle[], moves: { id: number; to: number }[], n: number = UNBLOCK_COLS): RouteChip[] | null {
+export function routeChips(start: UnblockVehicle[], moves: { id: number; to: number }[], n: UnblockLotArg = UNBLOCK_COLS): RouteChip[] | null {
   let state = start;
   const out: RouteChip[] = [];
   for (const m of moves) {
@@ -122,7 +125,7 @@ export function routeChips(start: UnblockVehicle[], moves: { id: number; to: num
 }
 
 /** Red outlines over an unfinished board's blockers (drawn inside the board's grid, on each car's box). */
-function BlockerMarks({ vehicles, ids, n }: { vehicles: UnblockVehicle[]; ids: number[]; n: number }) {
+function BlockerMarks({ vehicles, ids, n, rows = n }: { vehicles: UnblockVehicle[]; ids: number[]; n: number; rows?: number }) {
   return (
     <>
       {vehicles
@@ -135,9 +138,9 @@ function BlockerMarks({ vehicles, ids, n }: { vehicles: UnblockVehicle[]; ids: n
             data-unblock-blocker={v.id}
             style={{
               left: pct(v.col, n),
-              top: pct(v.row, n),
+              top: pct(v.row, rows),
               width: pct(v.axis === "h" ? v.len : 1, n),
-              height: pct(v.axis === "v" ? v.len : 1, n),
+              height: pct(v.axis === "v" ? v.len : 1, rows),
             }}
           />
         ))}
@@ -146,18 +149,24 @@ function BlockerMarks({ vehicles, ids, n }: { vehicles: UnblockVehicle[]; ids: n
 }
 
 /** The par route: one chip a move, the chip of the move the board has just played lit. */
-function RouteStrip({ chips, step }: { chips: RouteChip[]; step: number }) {
+function RouteStrip({ chips, step, lit = false }: { chips: RouteChip[]; step: number; lit?: boolean }) {
   return (
     <ol className="unblock-route" aria-label={`Par route, ${chips.length} moves`} data-unblock-route={chips.length}>
       {chips.map((c, i) => (
         <li key={i} className="unblock-route-chip" data-active={i === step - 1 ? "" : undefined} data-done={i < step - 1 ? "" : undefined}>
-          <img
-            src={unblockCarSprite(c.id, c.axis, c.len)}
-            alt=""
-            aria-hidden="true"
-            className={`unblock-route-car unblock-route-car--${c.axis}`}
-            draggable={false}
-          />
+          {lit ? (
+            <span className={`unblock-route-car unblock-route-car--${c.axis}`} aria-hidden="true">
+              <LitCar id={c.id} axis={c.axis} len={c.len} small />
+            </span>
+          ) : (
+            <img
+              src={unblockCarSprite(c.id, c.axis, c.len)}
+              alt=""
+              aria-hidden="true"
+              className={`unblock-route-car unblock-route-car--${c.axis}`}
+              draggable={false}
+            />
+          )}
           <span className="unblock-route-move">
             {c.arrow}
             {c.bays > 1 ? c.bays : ""}
@@ -186,7 +195,7 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "unblock") return null;
   // The cars cleared out of the gold car's lane (the reveal's "still in the gold car's way"), from the grader's replay.
   const start = (puzzle.vehicles ?? []).map((vehicle) => ({ ...vehicle }));
-  const n = unblockCols(puzzle);
+  const n = unblockLot(puzzle);
   const before = laneBlockers(start, n).length;
   const replay = safeReplay(start, answer, n);
   const left = replay ? laneBlockers(replay.vehicles, n).length : before;
@@ -200,12 +209,19 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
   const keysRef = useRef<HTMLDivElement>(null);
   // Solution and Yours on the template's views control (the polish plan's G4, 27 Nov 2026), one board at a time at the
   // stage's size.
-  const view = useRevealViews(UNBLOCK_REVEAL_VIEWS);
+  // Follow a successful drive-out with the player's own solved lot. Don't run
+  // the par route behind it while the Solution tab is hidden.
+  const won = myCorrect && myAnswer && puzzle.type === "unblock" && unblockLook(puzzle) === "lit";
+  const view = useRevealViews(UNBLOCK_REVEAL_VIEWS, { initial: won ? "yours" : "solution" });
+  const reduced = usePrefersReducedMotion();
   // Outside the template (a replay, a bare render) there is no control: both boards are drawn, as before G4.
   const hosted = useRevealHosted();
   const rootRef = useRef<HTMLDivElement>(null);
   const boardRef = useRef<HTMLDivElement>(null);
-  const fitWidth = useRevealBoardWidth(rootRef, boardRef, { max: 380 });
+  // A tall lot (unblockRev 5's Hard 7×8 and Expert 7×9) is narrower than high: the fit takes its own shape.
+  const shape = puzzle.type === "unblock" ? unblockLot(puzzle) : null;
+  const fitAspect = shape && unblockLook(puzzle as UnblockPuzzleData) === "lit" ? 1 / litAspect(shape.cols, shape.rows) : 1;
+  const fitWidth = useRevealBoardWidth(rootRef, boardRef, { max: 380, aspect: fitAspect });
   const fitStyle = fitWidth ? { width: fitWidth } : undefined;
 
   // Stage 2: on a solve, the effects kit's `win` lands on the result (the key numbers row; scale in with a gold burst;
@@ -220,34 +236,39 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
     return () => window.cancelAnimationFrame(frame);
   }, [myCorrect]);
 
+  const visible = !hosted || view === "solution";
   // The reveal plays the stored shortest solution back (about three seconds, after a short pause on the start).
   useEffect(() => {
-    if (solution.length === 0) return;
     setStep(0);
+    if (!visible || reduced || solution.length === 0) return;
     const gap = Math.max(220, Math.round(3000 / solution.length));
+    let played = 0;
     let id: ReturnType<typeof setInterval> | null = null;
     const wait = setTimeout(() => {
       id = setInterval(() => {
-        setStep((current) => (current >= solution.length ? current : current + 1));
+        setStep((current) => Math.min(solution.length, current + 1));
+        if (++played >= solution.length && id !== null) clearInterval(id);
       }, gap);
     }, 600);
     return () => {
       clearTimeout(wait);
       if (id !== null) clearInterval(id);
     };
-  }, [solution.length]);
+  }, [solution.length, visible, reduced]);
 
   if (puzzle.type !== "unblock") return null;
 
   // Guarded: a missing or unreadable solution must never break the round (the player's own board stands in).
   const start = (puzzle.vehicles ?? []).map((vehicle) => ({ ...vehicle }));
-  // The lot's size (the difficulty levels: Easy's 6×6; absent = 7).
-  const n = unblockCols(puzzle);
+  // The lot (the difficulty levels: Easy's 6×6; absent = 7×7; unblockRev 5's tall lots their rows and exit row).
+  const lot = unblockLot(puzzle);
+  const n = lot.cols;
+  const look = unblockLook(puzzle);
   const playOut = (moves: ReturnType<typeof decodeMoves>) => {
     let vehicles = start;
     try {
       for (const move of moves) {
-        const next = applyMove(vehicles, move, n);
+        const next = applyMove(vehicles, move, lot);
         if (!next) return null;
         vehicles = next;
       }
@@ -256,14 +277,15 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
     }
     return vehicles;
   };
-  const chips = solution.length > 0 && start.length > 0 ? routeChips(start, solution, n) : null;
+  const chips = solution.length > 0 && start.length > 0 ? routeChips(start, solution, lot) : null;
   const available = chips !== null;
-  const shown = available ? (playOut(solution.slice(0, step)) ?? start) : start;
+  const frame = reduced ? solution.length : step;
+  const shown = available ? (playOut(solution.slice(0, frame)) ?? start) : start;
   // The player's board as the grader left it (Undo -1:0 and Reset -2:0 replayed as replayUnblock does).
-  const replay = start.length > 0 && myAnswer !== null ? safeReplay(start, myAnswer, n) : null;
+  const replay = start.length > 0 && myAnswer !== null ? safeReplay(start, myAnswer, lot) : null;
   const overhaul = usesPatternNov15(puzzle, "unblock");
   const yours = replay?.vehicles ?? null;
-  const blockers = yours && !myCorrect ? laneBlockers(yours, n) : [];
+  const blockers = yours && !myCorrect ? laneBlockers(yours, lot) : [];
 
   // The key numbers from the stored grade (its `moves`, par and time left); the replay only stands in on a row
   // stored without them.
@@ -278,15 +300,15 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
 
   const solutionBoard = (
     <div className="unblock-reveal-space">
-      <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={step} style={fitStyle}>
-        <UnblockBoard vehicles={shown} cols={n} />
+      <div ref={view === "solution" ? boardRef : undefined} className="unblock-reveal-board" data-unblock-reveal-step={frame} style={fitStyle}>
+        <UnblockBoard vehicles={shown} cols={n} rows={lot.rows} exit={lot.exit} look={look} />
       </div>
     </div>
   );
   const yoursBoard = yours ? (
     <div className="unblock-reveal-space">
       <div ref={view === "yours" || !available ? boardRef : undefined} className="unblock-reveal-board" data-unblock-yours-board={myCorrect ? "solved" : "unfinished"} style={fitStyle}>
-        <UnblockBoard vehicles={yours} cols={n}>{blockers.length ? <BlockerMarks vehicles={yours} ids={blockers} n={n} /> : null}</UnblockBoard>
+        <UnblockBoard vehicles={yours} cols={n} rows={lot.rows} exit={lot.exit} look={look}>{blockers.length ? <BlockerMarks vehicles={yours} ids={blockers} n={n} rows={lot.rows} /> : null}</UnblockBoard>
       </div>
     </div>
   ) : null;
@@ -300,7 +322,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
           <div hidden={hosted && view !== "solution"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-solution="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Solution</span>
             {solutionBoard}
-            <RouteStrip chips={chips!} step={step} />
+            <RouteStrip chips={chips!} step={frame} lit={look === "lit"} />
           </div>
           <div hidden={hosted && view !== "yours"} className="flex min-w-0 flex-1 flex-col items-center gap-2" data-unblock-yours="">
             <span className={`unblock-reveal-label${hosted ? " sr-only" : ""}`}>Yours</span>
@@ -315,14 +337,14 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
       ) : available ? (
         <>
           {solutionBoard}
-          <RouteStrip chips={chips!} step={step} />
+          <RouteStrip chips={chips!} step={frame} lit={look === "lit"} />
         </>
       ) : yoursBoard ? (
         yoursBoard
       ) : start.length > 0 ? (
         <div className="unblock-reveal-space">
           <div ref={boardRef} className="unblock-reveal-board" style={fitStyle}>
-            <UnblockBoard vehicles={start} cols={n} />
+            <UnblockBoard vehicles={start} cols={n} rows={lot.rows} exit={lot.exit} look={look} />
           </div>
         </div>
       ) : null}
@@ -354,7 +376,7 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining, score
 }
 
 /** The grader's own replay of a stored answer (undo and reset markers included); null if it can't be read. */
-export function safeReplay(start: UnblockVehicle[], answer: string, n: number = UNBLOCK_COLS) {
+export function safeReplay(start: UnblockVehicle[], answer: string, n: UnblockLotArg = UNBLOCK_COLS) {
   try {
     return replayUnblock(start, decodeMoves(answer), n);
   } catch {

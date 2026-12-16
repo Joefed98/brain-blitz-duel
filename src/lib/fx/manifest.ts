@@ -593,6 +593,12 @@ const ENTRIES = {
   "flow.draw": { channel: "effects", frequency: 0, ms: 140, url: "/sounds/arc_sea_bubble.mp3", volume: 0.45, gapMs: 40 },
   "flow.cut": { channel: "effects", frequency: 0, ms: 180, url: "/sounds/arc_sea_pop.mp3", volume: 0.5 },
   "flow.nearMiss": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/flow.nearMiss.mp3", volume: 0.5 },
+  // The Pattern redesign (flowRev 4, 14 Dec 2026; docs/sound-cues/pattern.md): library stand-ins until recordings land.
+  "flow.bridge": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/maze.step.mp3", volume: 0.6, gapMs: 60 },
+  "flow.oneway": { channel: "effects", frequency: 0, ms: 88, url: "/sounds/checkout.tick.mp3", volume: 0.6, gapMs: 60 },
+  "flow.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "flow.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  "flow.lossEnds": { channel: "effects", frequency: 0, ms: 438, url: "/sounds/maze.deadEnd.mp3", volume: 0.6 },
   // The Attention overhaul (15 Nov 2026; docs/sound-cues/attention-elevenlabs.md): Tally's tap-to-mark (countRev 7).
   // Silent until Joe's recordings land as public/sounds/<slot>.mp3 and the url is set here.
   "countup.mark": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/countup.mark.mp3" },
@@ -636,6 +642,10 @@ const ENTRIES = {
   "unblock.laneClear": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/gem.glint.mp3", volume: 0.6 },
   // 15 Nov 2026: the drive-out's recording through the cue (one sound); NEW_GAME_SOUNDS on swaps in unblock.solve.mp3.
   "unblock.solve": { channel: "effects", frequency: 0, ms: 2470, url: "/sounds/pz_car_escape.mp3" },
+  // The Pattern redesign (14 Dec 2026, unblockRev 5's lit lot): the win's gate lamps going green, and the loss's hazard
+  // lights blinking on the gold car. Library stand-ins until recorded (docs/sound-cues/pattern.md).
+  "unblock.gateOpen": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3" },
+  "unblock.hazard": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/alert.newHazard.mp3", volume: 0.6 },
   "push.step": { channel: "effects", frequency: 0, ms: 120, url: null },
   "push.push": { channel: "effects", frequency: 0, ms: 120, url: null },
   "push.home": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/push.home.mp3", volume: 0.88 },
@@ -645,6 +655,10 @@ const ENTRIES = {
   // Normal, push.levels.ts, 16 Nov 2026).
   "push.goldOff": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/push.goldOff.mp3", volume: 0.5 },
   "push.stuck": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.outofmoves.mp3", volume: 0.6 },
+  // The Pattern redesign (14 Dec 2026, pushRev 4): an Undo that costs a move, and the in-world loss at the buzzer.
+  // Library stand-ins until their own recordings.
+  "push.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "push.lost": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/beat.missThud.mp3", volume: 0.8 },
   "tiles.slide": { channel: "effects", frequency: 0, ms: 160, url: null },
   "tiles.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3" },
   "laser.place": { channel: "effects", frequency: 0, ms: 180, url: null },
@@ -657,6 +671,10 @@ const ENTRIES = {
   "laser.nearMiss": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/laser.nearMiss.mp3", volume: 0.5 },
   "laser.outOfShots": { channel: "effects", frequency: 0, ms: 673, url: "/sounds/laser.outOfShots.mp3", volume: 0.7 },
   "laser.solve": { channel: "effects", frequency: 0, ms: 1080, url: "/sounds/laser.solve.mp3" },
+  // The Pattern redesign (14 Dec 2026): the in-world finishes' moments, library stand-ins until Joe's files
+  // (docs/sound-cues/pattern.md): the win's beam reaching its last gem, the loss's beam sparking against the wall.
+  "laser.boardWin": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.7 },
+  "laser.beamEnd": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/sfx_meter_crackle_1.mp3", volume: 0.6 },
   "pipes.rotate": { channel: "effects", frequency: 0, ms: 170, url: null },
   "pipes.flow": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/pipes.flow.prev.mp3", volume: 0.78 },
   "pipes.solve": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/pipes.solve.mp3" },
@@ -664,6 +682,13 @@ const ENTRIES = {
   "pipes.combo": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/pipes.combo.mp3" },
   "pipes.drain": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/pipes.drain.mp3" },
   "pipes.bubble": { channel: "effects", frequency: 0, ms: 538, url: "/sounds/pipes.bubble.mp3" },
+  // The Pattern redesign (14 Dec 2026): stand-ins until Joe's files (docs/sound-cues/pattern-elevenlabs.md): Undo and
+  // Reset turning tiles back, the valve opening as the win's water runs, and the water stopping and dripping at the
+  // breaks (the loss).
+  "pipes.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "pipes.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  "pipes.valve": { channel: "effects", frequency: 0, ms: 260, url: null },
+  "pipes.leak": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/pipes.drain.mp3", volume: 0.6 },
   "iceslide.slide": { channel: "effects", frequency: 0, ms: 100, url: null },
   "iceslide.portal": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/iceslide.portal.mp3", volume: 0.79 },
   "iceslide.crack": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/iceslide.crack.mp3" },
@@ -675,6 +700,10 @@ const ENTRIES = {
   "iceslide.stop": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/iceslide.stop.mp3", volume: 0.55 },
   "iceslide.bump": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/iceslide.bump.mp3", volume: 0.45 },
   "iceslide.nearExit": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/iceslide.nearExit.mp3", volume: 0.5 },
+  // The Pattern redesign (14 Dec 2026): the round's finish on the board, library stand-ins until Joe's files
+  // (docs/sound-cues/pattern-elevenlabs.md): the win's exit flare, the loss's replayed last slide.
+  "iceslide.exitFlare": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/iceslide.solve.mp3", volume: 0.45 },
+  "iceslide.lastSlide": { channel: "effects", frequency: 0, ms: 874, url: "/sounds/iceslide.slideLong.mp3", volume: 0.35 },
   "blockparty.place": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3" },
   "blockparty.turn": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.turn.mp3" },
   "blockparty.flip": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/blockparty.flip.mp3" },
@@ -685,6 +714,10 @@ const ENTRIES = {
   "blockparty.illegal": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/blockparty.illegal.mp3", volume: 0.8 },
   "blockparty.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
   "blockparty.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  // The Pattern redesign (14 Dec 2026, docs/sound-cues/pattern.md): the win finish's pieces locking in one by one and the
+  // loss finish's gaps lighting red; library stand-ins until their own files.
+  "blockparty.lockIn": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3", volume: 0.55 },
+  "blockparty.gapsLeft": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/blockparty.illegal.mp3", volume: 0.5 },
   // ---- tessellate:end
   // ---- topsy:start (the Pattern overhaul, 15 Nov 2026): library stand-ins until Joe's files
   // (docs/sound-cues/pattern-elevenlabs.md); each url becomes /sounds/<slot>.mp3 when its file lands. gravity.tilt is
@@ -694,6 +727,8 @@ const ENTRIES = {
   "gravity.combo": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/gravity.combo.mp3" },
   "gravity.boardClear": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.counterLock.mp3", volume: 0.79 },
   "gravity.outOfTilts": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/gravity.outOfTilts.mp3", volume: 0.8 },
+  // The Pattern redesign (14 Dec 2026): the buzzer's in-world loss, the balls left out ringed red (the out-of-tilts recording until its own file).
+  "gravity.missed": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/gravity.outOfTilts.mp3", volume: 0.6 },
   // ---- topsy:end
   "gravity.lock": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3" },
   "gravity.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/gravity.solve.mp3" },

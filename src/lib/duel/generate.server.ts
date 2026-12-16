@@ -21,6 +21,8 @@ import { dealLogic2 } from "./logicOverhaul2";
 import { dealWordNov7 } from "./wordNov7";
 import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
+import { dealPatternDec14 } from "./patternDec14";
+import { varyPatternDec14 } from "./patternDec14.server";
 import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
@@ -241,6 +243,8 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   // The Attention redesign (14 Dec 2026, attentionRedesign.ts): Matchmaker pairRev 5 (the 3 s preview), Labyrinth
   // mazeRev 7 (rhythm gates, mazeGates.ts), …
   { name: "attentionRedesign", deal: dealAttentionRedesignServer },
+  // The Pattern redesign (14 Dec 2026, patternDec14.ts, gallery #720): Gridlock, Chroma Lines and Heave one stamp up.
+  { name: "patternDec14", deal: (p) => dealPatternDec14(p, varyPatternDec14) },
 ];
 
 /**

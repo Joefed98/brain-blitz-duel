@@ -5,6 +5,7 @@
  * that comes to rest on its own target locks and never moves again.
  */
 
+import { PATTERN_ACTION_LIMIT } from "./patternTiming";
 import { GRAV_BALLS, GRAV_COLS as N, type GravityDir } from "./types";
 
 export const GRAVITY_DIRS: GravityDir[] = ["U", "D", "L", "R"];
@@ -82,7 +83,7 @@ export function encodeGravityTilts(tilts: GravityDir[]): string {
   return tilts.join("");
 }
 
-export function decodeGravityTilts(raw: string): GravityDir[] {
+export function decodeGravityTilts(raw: string, timingRev?: number): GravityDir[] {
   return String(raw ?? "")
     .toUpperCase()
     .split("")
@@ -90,7 +91,7 @@ export function decodeGravityTilts(raw: string): GravityDir[] {
       (char): char is GravityDir =>
         (GRAVITY_DIRS as string[]).includes(char) || char === "X" || char === "Y",
     )
-    .slice(0, 300);
+    .slice(0, timingRev === 1 ? PATTERN_ACTION_LIMIT : 300);
 }
 
 export interface GravityReplay {

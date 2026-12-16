@@ -27,9 +27,10 @@ import { replayGems } from "./depth4/iceGems";
 import { gemMinMoves } from "./depth4/gems.server";
 import { activeLightPresses, decodePresses, decodeSides, lightsAllOff, lightsOnCount, pipesDims, replayLights } from "./logic";
 import { gradePipesBoard, gradeSudokuGrid } from "./logic.server";
-import { decodeFlowPaths, flowCellCount, flowGrid, verifyFlow } from "./flow";
+import { decodeFlowPaths, flowCellCount, flowGrid, flowSquares, verifyFlow } from "./flow";
 import { countedSlides, decodeSlideMoves, replaySlide, slideBoard, slideDistance } from "./slide";
 import { cratesOnTargets, decodePushMoves, replayPush } from "./push";
+import { pushUndoCosts, replayPushAnswer } from "./pushAnswer";
 import { decodeLaserAnswer, isSplitter, verifyLaser } from "./laser";
 import { decodeTowerMoves, replayTower } from "./tower";
 import { decodeMazePath, mazeColsOf, verifyMazePath } from "./maze";
@@ -238,7 +239,7 @@ import {
   FLOW_PAIRS,
   CHAIN_TIME_MS,
   CHAIN_TIME_REV,
-  unblockCols,
+  unblockLot,
   type PuzzleData,
 } from "./types";
 
@@ -678,8 +679,9 @@ function gradeUnderRev(
     case "unblock": {
       // The phone sends its slides; every one is replayed on the stored layout.
       const played = decodeMoves(answer);
-      // The lot's size (the difficulty levels: Easy's 6×6; absent = 7, every older deal).
-      const lot = unblockCols(puzzle);
+      // The lot (the difficulty levels: Easy's 6×6; absent = 7×7, every older deal; unblockRev 5's tall lots their
+      // rows and exit row).
+      const lot = unblockLot(puzzle);
       const replay = replayUnblock(puzzle.vehicles, played, lot);
       const min = puzzle.minMoves ?? 0;
       isCorrect = replay.solved;
@@ -788,7 +790,7 @@ function gradeUnderRev(
       // Levels (16 Nov 2026): the board's own grid (9 × 9 for every puzzle without `cols` / `rows`).
       const grid = flowGrid(puzzle);
       const paths = decodeFlowPaths(answer, puzzle.pairs.length || FLOW_PAIRS, flowCellCount(grid));
-      const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], grid);
+      const verdict = verifyFlow(puzzle.pairs, paths, puzzle.walls ?? [], grid, flowSquares(puzzle));
       isCorrect = verdict.solved;
       correctCount = verdict.pairsJoined;
       // Rev 1: an unfinished board earns only pairs joined along their (unique) solution route.
@@ -808,7 +810,7 @@ function gradeUnderRev(
       // The phone sends its slides; they are replayed on the stored layout,
       // thin ice breaking exactly as it did on the phone.
       const board = slideBoard(puzzle);
-      const replay = replaySlide(board, decodeSlideMoves(answer));
+      const replay = replaySlide(board, decodeSlideMoves(answer, puzzle.patternTimingRev));
       const min = puzzle.minMoves ?? 0;
       const away = replay.solved ? null : slideDistance(board, replay);
       // Credit follows the closest state the ball ever reached.
@@ -833,7 +835,7 @@ function gradeUnderRev(
       // slideRev 1 (depth batch 4): the gems collected; the slides they need are not wasted moves, so a finish is
       // measured against the fewest slides that collect those gems (gemRouteLength), not the bare minimum.
       const gems = isDepth4(puzzle) ? (puzzle.gems ?? []) : [];
-      const gemReplay = gems.length ? replayGems(board, gems, decodeSlideMoves(answer)) : null;
+      const gemReplay = gems.length ? replayGems(board, gems, decodeSlideMoves(answer, puzzle.patternTimingRev)) : null;
       const gemMin = gemReplay && replay.solved && gemReplay.collected > 0 ? gemMinMoves(puzzle, gems.filter((_g, i) => gemReplay.mask & (1 << i))) : null;
       score = scoreIceSlide(replay.solved, counted, gemMin ?? min, ms, progress, timeLimitMs);
       extraDetail = {
@@ -852,6 +854,29 @@ function gradeUnderRev(
 
     case "push": {
       // Every step is replayed on the stored warehouse, so only legal pushes count.
+      // pushRev 4 (the Pattern redesign, 14 Dec 2026): the answer is a log whose Undos each cost a move.
+      if (pushUndoCosts(puzzle)) {
+        const log = replayPushAnswer(puzzle, answer);
+        const min = puzzle.minPushes ?? 0;
+        const home = log.solved ? puzzle.targets.length : log.cratesOnTargets;
+        isCorrect = log.solved;
+        correctCount = log.counted;
+        score = scorePush(log.solved, log.counted, min, ms, home, puzzle.targets.length, timeLimitMs, cratesOnTargets(puzzle.crates, puzzle.targets));
+        extraDetail = {
+          solved: log.solved,
+          pushes: log.pushes,
+          undos: log.undos,
+          // Round 2 (14 Dec 2026): Resets keep the count; stored only when the log has one (a log without stays as it was).
+          ...(log.resets ? { resets: log.resets } : {}),
+          movesCounted: log.counted,
+          moves: log.moves,
+          minPushes: min,
+          cratesHome: home,
+          crates: puzzle.targets.length,
+          ...(isDepth4(puzzle) && puzzle.gold ? { goldHome: log.solved && log.state.crates[puzzle.gold.crate] === puzzle.gold.target } : {}),
+        };
+        break;
+      }
       const moves = decodePushMoves(answer);
       const replay = replayPush(puzzle.walls, puzzle.targets, puzzle.pusher, puzzle.crates, moves);
       const min = puzzle.minPushes ?? 0;
@@ -1060,7 +1085,7 @@ function gradeUnderRev(
     case "gravity": {
       // gravityRev 3 (the remodel, topsy.ts): three boards, six balls with holes, stars; scored to 200 here.
       if (isTopsy(puzzle)) {
-        const replay = replayTopsyPuzzle(puzzle, decodeGravityTilts(answer));
+        const replay = replayTopsyPuzzle(puzzle, decodeGravityTilts(answer, puzzle.patternTimingRev));
         // The elite stretch's efficiency: the boards' all-stars minimums ÷ the tilts made (server-only minimums).
         const graded = scoreTopsy(replay, ms, timeLimitMs, topsyTotalBalls(puzzle), (puzzle.boardStarMins ?? []).reduce((n, m) => n + m, 0) || undefined);
         isCorrect = replay.solved;
@@ -1084,7 +1109,7 @@ function gradeUnderRev(
       const tiltLimit = gravityTiltLimit(puzzle);
       // The boards the player stood on, start first (gravityRev 2: a dead board keeps the best before it).
       const gravityBoards = [puzzle.starts];
-      const replay = replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, decodeGravityTilts(answer), tiltLimit, (b) => gravityBoards.push(b));
+      const replay = replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, decodeGravityTilts(answer, puzzle.patternTimingRev), tiltLimit, (b) => gravityBoards.push(b));
       isCorrect = replay.solved;
       correctCount = replay.tilts;
       const lockedAtStart = scoreRev1() ? replayGravity(puzzle.walls, puzzle.starts, puzzle.targets, []).locked : 0;

@@ -264,6 +264,8 @@ export const DEAL_PINS = {
   hoverPreZoom: { texts: false },
   breakerPreSmooth: { texts: false },
   blockfallPreChain: { texts: false },
+  /** patternDec14.ts: the Pattern games before the Pattern redesign (14 Dec 2026, gallery #720). */
+  prePatternDec14: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

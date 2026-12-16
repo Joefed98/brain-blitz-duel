@@ -1,0 +1,43 @@
+{
+  "game": "laser",
+  "level": "normal",
+  "seed": 41,
+  "source": "Practice harness, direct generation",
+  "graded": {
+    "answer": "alog1:p73s@1163,p75s@1510,r75@1683,p95s@1840,r95@1983,p97s@2239,p77s@2545,r77@2741,p76s@2949,r76@3105,p56s@3335,p58h@3497,p38s@3728,r38@3900,f@4426",
+    "isCorrect": true,
+    "score": 200,
+    "reactionAvgMs": null,
+    "correctCount": 6,
+    "errors": null,
+    "extra": {
+      "solved": true,
+      "gemsLit": 6,
+      "fires": 1,
+      "hitBomb": false,
+      "shots": [
+        {
+          "t": 4426,
+          "gems": 6,
+          "bomb": false
+        }
+      ],
+      "mirrorsPlaced": 8,
+      "solveMirrors": 8,
+      "par": 8,
+      "actions": 15,
+      "repaired": 0,
+      "clamped": 0,
+      "dropped": 0,
+      "parts": {
+        "kind": "finish",
+        "base": 150,
+        "efficiency": 10,
+        "measure": "elegant beam",
+        "speed": 40
+      },
+      "standard": 1
+    },
+    "storedMs": 54072
+  }
+}

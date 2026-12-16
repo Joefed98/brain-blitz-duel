@@ -4,7 +4,7 @@ import { openBandsLine } from "./puzzleBandsText";
 import { logicStandardHelp } from "./standard/logicText";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
-import { flowCutsDealt } from "./flow";
+import { flowCutsDealt, flowSquaresDealt } from "./flow";
 import { wordSearchBonusHelp } from "./wordSearchText";
 import { letterWheelJarHelp } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchHelp, strikeoutDepthHelp } from "./depth/stretchShapes";
@@ -28,7 +28,8 @@ const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
 import { operatorGapsDealt } from "./operatorGaps";
 import { preNumberOverhaulPinned } from "./numberOverhaul";
 import { prePatternNov15Pinned } from "./patternNov15";
-import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
+import { prePatternDec14Pinned } from "./patternDec14";
+import { PARTIAL_PATTERN_HELP, PATTERN_STD_HELP, PUSH_DEC14_HELP, flowRev3Help, laserRev4Help, parMovesPatternHelp, pipesPatternHelp } from "./standard/patternText";
 import { partialCreditDealt } from "./partialCredit";
 import { logicOverhaul1Dealt } from "./logicOverhaul1";
 import { blockPatternHelp } from "./standard/patternText"; // tessellate (Pattern overhaul)
@@ -641,7 +642,10 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           ? { action: "Undo and Reset", detail: "don’t give a move back: every slide counts.", helpOnly: true }
           : { action: "Undo and Reset", detail: "give the move back: only the slides left on the board count.", helpOnly: true },
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a fuller 7 × 7 lot and a longer line, 70 seconds; Expert the longest line, 75 seconds.", helpOnly: true },
+        // The Pattern redesign (14 Dec 2026, unblockRev 5): Hard and Expert on taller lots.
+        prePatternDec14Pinned()
+          ? { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a fuller 7 × 7 lot and a longer line, 70 seconds; Expert the longest line, 75 seconds.", helpOnly: true }
+          : { action: "Levels:", detail: "Easy is a half-empty 6 × 6 lot; Hard a taller 7 × 8 lot and a longer line, 70 seconds; Expert a 7 × 9 lot and the longest line, 75 seconds.", helpOnly: true },
       ],
       // Partial-credit fixes (7 Nov 2026, partialCredit.ts): the new stamp's unfinished credit.
       score: partialCreditDealt() ? PARTIAL_PATTERN_HELP.unblock : PATTERN_STD_HELP.unblock,
@@ -689,7 +693,9 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
             { action: "Tap a tile", detail: "to turn it clockwise." },
             { action: "Hold or swipe a tile", detail: "to turn it anticlockwise (right click on a computer)." },
             { action: "Water spills", detail: "from every open end it reaches: join every opening, no leaks." },
-            { action: "Par", detail: "is the fewest turns either way, shown under the board beside your turns." },
+            { action: "Par", detail: "is the fewest turns either way, shown above the board with your turns." },
+            // The Pattern redesign (14 Dec 2026): Undo and Reset turn tiles back with ordinary turns.
+            { action: "Undo and Reset", detail: "turn tiles back; every turn back counts as a turn.", helpOnly: true },
             // Difficulty levels (15 Nov 2026, pipes.levels.ts): Expert hides the live spills.
             { action: "On Expert", detail: "no spills show while you play: find the open ends yourself.", helpOnly: true },
             // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
@@ -714,7 +720,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       goal: "Join every colour pair and fill every square.",
       // The Pattern overhaul (flowRev 3, flow.ts flowCutsLines): drawing over a line cuts it back; a tap on a dot
       // leaves its line alone.
-      how: flowCutsDealt()
+      how: flowSquaresDealt()
+        ? [
+            // The Pattern redesign (flowRev 4, flow.ts flowSquares): bridges and one-way squares from Normal up.
+            { action: "Drag from a dot", detail: "to its partner; draw over a line to cut it back." },
+            { action: "Fill every square", detail: "with a path; walls block." },
+            { action: "A bridge", detail: "takes two lines straight over: one across, one up and down." },
+            { action: "Arrows", detail: "send a line straight through their way, from its bright start ball to its ringed end." },
+            { action: "Drag from a loose end", detail: "to carry on (a tap leaves it as it is); Undo takes the last line back, Reset clears the board.", helpOnly: true },
+            { action: "Each bead", detail: "has its own symbol, so close colours are easy to tell apart.", helpOnly: true },
+            { action: "Levels:", detail: "Easy is 6 × 6 with 5 or 6 pairs and no bridges or arrows; Normal 9 × 9 with a bridge and two one-way squares; Hard 9 × 11 and Expert 9 × 13 (70 seconds), each with two bridges and two one-way squares.", helpOnly: true },
+          ]
+        : flowCutsDealt()
         ? [
             { action: "Drag from a dot", detail: "to its partner." },
             { action: "Draw over a line", detail: "to cut it back; walls block." },
@@ -771,17 +788,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Crates can’t be pulled,", detail: "so plan ahead." },
         { action: "The gold crate", detail: "on the gold mark scores a bonus." },
         { action: "The worker", detail: "moves one square at a time and pushes one crate at a time.", helpOnly: true },
-        // The Pattern overhaul (15 Nov 2026, display only): Pushes and Par shown in play; Undo was always a real undo.
-        { action: "Par", detail: "is the fewest pushes, shown beside your pushes.", helpOnly: true },
-        { action: "A green tick", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
-        { action: "Undo and Reset", detail: "give the push back: only the pushes left on the board count.", helpOnly: true },
-        // Difficulty levels (16 Nov 2026, push.levels.ts): the stuck hint on Easy and Normal only (display only).
-        { action: "On Easy and Normal", detail: "a crate pushed where it can never reach a mark turns red: undo it.", helpOnly: true },
+        ...(prePatternDec14Pinned()
+          ? [
+              // The Pattern overhaul (15 Nov 2026, display only): Pushes and Par shown in play; Undo was always a real undo.
+              { action: "Par", detail: "is the fewest pushes, shown beside your pushes.", helpOnly: true },
+              { action: "A green tick", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
+              { action: "Undo and Reset", detail: "give the push back: only the pushes left on the board count.", helpOnly: true },
+              // Difficulty levels (16 Nov 2026, push.levels.ts): the stuck hint on Easy and Normal only (display only).
+              { action: "On Easy and Normal", detail: "a crate pushed where it can never reach a mark turns red: undo it.", helpOnly: true },
+            ]
+          : [
+              // The Pattern redesign (pushRev 4, 14 Dec 2026): Undo costs a move; moves against par are the big figure.
+              { action: "Moves", detail: "count each push and each Undo; par is the fewest pushes, shown above the board.", helpOnly: true },
+              { action: "Undo", detail: "puts the last step back but costs a move. Reset starts the room again and keeps the count.", helpOnly: true },
+              { action: "A gold ring", detail: "marks a crate on a mark; the gold crate goes on the gold mark.", helpOnly: true },
+              { action: "A crate cornered", detail: "off every mark gets an amber ring and a “!”: it can never leave, so undo it.", helpOnly: true },
+            ]),
         { action: "Arrows or swipe:", detail: "choose in the game menu (⋮) or Settings → Game controls.", helpOnly: true },
         // D4 levels (27 Nov 2026): what Easy, Hard and Expert change.
         { action: "Levels:", detail: "Easy has 3 crates; Hard 6; Expert 7 with the longest pushes.", helpOnly: true },
       ],
-      score: PATTERN_STD_HELP.push,
+      score: prePatternDec14Pinned() ? PATTERN_STD_HELP.push : PUSH_DEC14_HELP,
     },
     laser: {
       goal: "Light all six gems with one beam.",
@@ -887,7 +914,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       // gravityRev 3 (the remodel, topsy.ts); stored older rounds keep their own reveal.
       goal: "Tilt to roll every ball into its own hole, three boards in a row.",
       how: [
-        { action: "Use the arrows", detail: "to tilt the board." },
+        { action: "Swipe or use the arrows", detail: "to tilt the board." },
         { action: "Every ball rolls", detail: "until it hits a block, the edge or a ball." },
         { action: "A ball drops home", detail: "as it rolls over its own colour’s hole." },
         { action: "A ball home fills its hole:", detail: "other balls stop against it, as they do against a ball.", helpOnly: true },
@@ -2415,11 +2442,14 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   reaction: { how: "Wait for gold, then tap." },
   numhunt: { how: "Find the smallest left and tap it." },
   countup: { how: "A shape, a colour, or both." },
-  iceslide: { how: "Swipe; the ball slides until it stops." },
+  iceslide: { how: "Swipe or tap arrows to slide." },
+  pipes: { how: "Tap to turn. Hold to reverse." },
+  flow: { how: "Drag between dots. Follow arrows." },
+  blockparty: { how: "Tap to turn. Double-tap to flip." },
   tower: { how: "Tap a post to lift its ring." },
   tubes: { how: "Tap a flask to pour." },
   bomb: { how: "Read every clue, then cut in order." },
-  gravity: { goal: "Tilt every ball into its own hole.", how: "Use the arrows to tilt the board." },
+  gravity: { goal: "Tilt every ball into its own hole.", how: "Swipe or use the arrows." },
   chain: { how: "Follow the five charms in order." },
   nonogram: { how: "Tap or drag to fill squares." },
   skyline: { how: "Tap to drop the block." },

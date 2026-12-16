@@ -12,6 +12,7 @@
  * `steps` counts the deductions and `whatIfs` the forced ways found by rule 3 (the board's difficulty).
  */
 import { flowNeighbours, type FlowGrid } from "./flow";
+import type { FlowGraph } from "./flowSquares.server";
 import type { FlowPair } from "./types";
 
 export interface FlowHumanResult {
@@ -38,9 +39,18 @@ function clone(s: State): State {
   return { owner: s.owner.slice(), endA: s.endA.slice(), endB: s.endB.slice(), done: s.done.slice(), empty: s.empty };
 }
 
-export function solveFlowLikeAPerson(pairs: readonly FlowPair[], walls: readonly number[], grid: FlowGrid): FlowHumanResult {
-  const cells = grid.cols * grid.rows;
-  const nb: number[][] = Array.from({ length: cells }, (_, c) => flowNeighbours(c, grid));
+/**
+ * `graph` (flowRev 4, flowSquares.server.ts): a board with bridges and one-ways, read as its graph (a bridge's two lanes
+ * are two squares; a line's start end steps forwards and its other end backwards, one-ways allowing each only its own
+ * way). Without it the board is solved exactly as before.
+ */
+export function solveFlowLikeAPerson(pairs: readonly FlowPair[], walls: readonly number[], grid: FlowGrid, graph?: FlowGraph): FlowHumanResult {
+  const cells = graph ? graph.nodes : grid.cols * grid.rows;
+  const nb: number[][] = graph ? graph.nb : Array.from({ length: cells }, (_, c) => flowNeighbours(c, grid));
+  /** A line end may step onto `to` (the end at its start dot steps forwards, the other backwards). */
+  const canStep = graph
+    ? (s: State, i: number, end: number, to: number): boolean => (s.endA[i] === end ? graph.stepOk(end, to) : graph.stepOk(to, end))
+    : null;
   const P = pairs.length;
   const start: State = {
     owner: new Int8Array(cells).fill(-1),
@@ -67,6 +77,7 @@ export function solveFlowLikeAPerson(pairs: readonly FlowPair[], walls: readonly
     const other = s.endA[i] === end ? s.endB[i]! : s.endA[i]!;
     const out: number[] = [];
     for (const n of nb[end]!) {
+      if (canStep && !canStep(s, i, end, n)) continue;
       if (s.owner[n] === -1) out.push(n);
       else if (n === other) out.push(-1 - n);
     }
@@ -180,7 +191,7 @@ export function solveFlowLikeAPerson(pairs: readonly FlowPair[], walls: readonly
       // Rule 2: an empty square with exactly two ways in or out, one of them a line end.
       for (let c = 0; c < cells && !moved; c++) {
         if (s.owner[c] !== -1) continue;
-        const ways = nb[c]!.filter((n) => s.owner[n] === -1 || isOpenEnd(s, n));
+        const ways = nb[c]!.filter((n) => s.owner[n] === -1 || (isOpenEnd(s, n) && (!canStep || canStep(s, s.owner[n]!, n, c))));
         if (ways.length !== 2) continue;
         const ends = ways.filter((n) => isOpenEnd(s, n));
         if (ends.length === 0) continue;
