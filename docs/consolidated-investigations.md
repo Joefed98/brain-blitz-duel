@@ -1,6 +1,6 @@
 # Consolidated integration investigations
 
-> **Latest checkpoint** — [Blockers, evidence and exact approval diffs](release-review/README.md). Decisions 4.08–4.16 and 4.18 are implemented. Use the new proposals for 1.01 and 4.03. Keep the live difficulty guards. Earlier findings and original proposals below are preserved for comparison. No check or fixture change has been approved at this checkpoint.
+> **Current status** — [Applied decisions, isolated results and remaining blockers](release-review/checkpoint.md) · [188 decision statuses](release-review/status.md). The earlier evidence and original line proposals below are retained for audit.
 
 [Decision summary](consolidated-decision-summary.md) · [Exact lines](consolidated-approval-register.md) · [Manifest and exclusions](consolidated-release-manifest.md)
 

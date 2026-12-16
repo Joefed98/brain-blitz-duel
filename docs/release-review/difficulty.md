@@ -1,5 +1,7 @@
 # Live difficulty evidence
 
+> [Current approval register and rehearsal results](checkpoint.md) · This page records the earlier baseline.
+
 Keep all five failing comparisons open. Do not replace the live ladder with 4.17’s historical-only proposal. No scoring, generation, time allowance, difficulty parameter, player model or assertion changed.
 
 ## Killer Sudoku

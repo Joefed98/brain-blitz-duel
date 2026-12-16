@@ -1,5 +1,7 @@
 # Joulz release review
 
+> [Current approval register and rehearsal results](checkpoint.md) · This page records the earlier baseline.
+
 **Hold the laptop run.** This checkpoint follows `d5e37acce0bee180ceae4f5f9833cbcf9a82dbdf`. No check, assertion, fixture, threshold, live scoring rule or deal generator changed. The seven diffs in this folder are exact review copies only. No recordings were published.
 
 ## Decisions implemented

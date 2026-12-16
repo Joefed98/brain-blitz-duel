@@ -1,5 +1,7 @@
 # Shared scoring reconciliation
 
+> [Current approval register and rehearsal results](checkpoint.md) · This page records the earlier baseline.
+
 The unchanged `bun scripts/arcade-standard-check.ts` reproduced **97 failures in 6,328 assertions**. The [individual failures](standard-failures.txt) match the previous run line for line. A revision conflict can trigger several assertions. This count does not measure how many stored rounds score incorrectly.
 
 I loaded the entries in `scripts/arcade-standard/`, generated current deals and checked the revision against `src/lib/arcade/liveBands.ts`. All 15 dealt the live stamp. The table gives component ceilings on Normal in scoring order. The order and individual values must remain independently asserted, even when both totals are 200. For games with a custom adapter, matching constants alone do not certify that its old input still works.

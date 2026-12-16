@@ -139,7 +139,7 @@ export function retroDeal(game: keyof typeof banks, level: Level | null | undefi
   return list[((seed % list.length) + list.length) % list.length]!;
 }
 `;
-  const path = "src/lib/duel/retroDeals.server.ts";
+  const path = "src/lib/duel/retroFiveDeals.server.ts";
   if (build) writeFileSync(path, source);
   else assert.equal(readFileSync(path, "utf8"), source);
   for (const level of levels) {

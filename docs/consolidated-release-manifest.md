@@ -1,6 +1,6 @@
 # Joulz consolidated release manifest
 
-> **Latest checkpoint** — [Blockers, evidence and exact approval diffs](release-review/README.md). Decisions 4.08–4.16 and 4.18 are implemented. Use the new proposals for 1.01 and 4.03. Keep the live difficulty guards. Earlier findings and original proposals below are preserved for comparison. No check or fixture change has been approved at this checkpoint.
+> **Current status** — [Applied decisions, isolated results and remaining blockers](release-review/checkpoint.md) · [188 decision statuses](release-review/status.md). The earlier evidence and original line proposals below are retained for audit.
 
 **Integration draft. No release SHA has been frozen.** The integration branch is `codex/consolidated-release-dec15`. Its initial assembled parent is `9b6cfe21f4a22e7f76092ed8de63882e1e848219` over `main` at `5461428745cd8846e753b1e1748d70b82425c7b1`. The nine retirements, shared puzzle frame correction and Score Attack policy are central draft changes on top of that parent. The head column records observations from remote PR refs. Joe approved #730–735 and #742 at the recorded heads. No puzzle handover is outstanding. Re-fetch all heads before freezing.
 

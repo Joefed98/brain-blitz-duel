@@ -1,6 +1,6 @@
 # Consolidated release decision summary
 
-> **Latest checkpoint** — [Blockers, evidence and exact approval diffs](release-review/README.md). Decisions 4.08–4.16 and 4.18 are implemented. Use the new proposals for 1.01 and 4.03. Keep the live difficulty guards. Earlier findings and original proposals below are preserved for comparison. No check or fixture change has been approved at this checkpoint.
+> **Current status** — [Applied decisions, isolated results and remaining blockers](release-review/checkpoint.md) · [188 decision statuses](release-review/status.md). The earlier evidence and original line proposals below are retained for audit.
 
 **Hold the laptop run.** All six puzzle categories are visually approved and integrated. The implementation under review is `bda825348d43f10e25dc64fffe1fba86c43efa96`. No implementation handover is missing. All 17 manifest refs matched their recorded GitHub heads and are ancestors. The last observed main was `5461428745cd8846e753b1e1748d70b82425c7b1`.
 
