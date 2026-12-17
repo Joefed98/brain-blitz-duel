@@ -4,8 +4,13 @@
 
 /* Arena: the board and its Turns / Par pills sit together, centred in the space under the goal line. */
 .game-column [data-polish="pipes"][data-stage-column] > [data-game-arena] { flex: 1 1 auto; max-height: none; gap: 10px; }
-.game-column [data-polish="pipes"] .pipes-play-board { width: min(100cqw, 100cqh); }
-.game-column [data-polish="pipes"] .pipes-play-board[data-with-pills] { width: min(100cqw, calc(100cqh - 34px)); }
+/* The Pattern redesign (gallery round 4): Normal, Hard and Expert fill the width less 10 px each side (the column keeps
+   12, so the board reaches 2 px past it each side; never narrower than before), Easy's 5 × 5 is 84 % of the width;
+   both centred, and a tall board limited by the height. `--pipes-w` is the width the column would give. */
+.game-column [data-polish="pipes"] .pipes-arena { --pipes-w: calc(100cqw + 4px); }
+.game-column [data-polish="pipes"] .pipes-play-board[data-pipes-small] { --pipes-w: calc((100cqw + 24px) * 0.84); }
+.game-column [data-polish="pipes"] .pipes-play-board { width: min(var(--pipes-w), 100cqh); flex-shrink: 0; }
+.game-column [data-polish="pipes"] .pipes-play-board[data-with-pills] { width: min(var(--pipes-w), calc(100cqh - 34px)); }
 
 /* The board: a recessed steel panel that shows through the gaps between tiles (the old look, Joe's pick of 20 Nov
    2026, earlier E1.4, on the lit stage). */
@@ -27,6 +32,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1px #303741;
   -webkit-touch-callout: none;
   user-select: none;
+  overflow: visible;
 }
 .pipe-tile[data-lit] {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 -1px 0 rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(76, 198, 247, 0.55);
@@ -76,19 +82,18 @@
   background: radial-gradient(circle at 34% 30%, rgb(255 255 255 / 0.95) 0 14%, rgb(170 220 255 / 0.5) 26%, rgb(40 130 240 / 0.28) 62%, rgb(210 240 255 / 0.8) 74%, transparent 78%); /* design-lint-ignore: water bubble art */
 }
 
-/* A leak (the old red drip): at the mouth of an open end of the network (north, turned to its side). */
+/* An open end of the network: a lit red cap at the pipe's mouth (the gallery's caps; north, turned to its side). */
 .pipe-spill { position: absolute; inset: 0; display: block; }
 .pipe-leak {
   position: absolute;
-  left: 39%;
-  top: -4%;
-  width: 22%;
-  height: 22%;
+  left: 41.5%;
+  top: -2.5%;
+  width: 17%;
+  height: 17%;
   display: block;
-  border-radius: 50% 0 50% 50%;
-  transform: rotate(-45deg);
-  background: radial-gradient(circle at 35% 35%, #ff9a8f, var(--destructive) 60%); /* design-lint-ignore: drip art */
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45);
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #ffd6da 0 16%, #ff3b4e 46%, #a40f20 100%); /* design-lint-ignore: cap art */
+  box-shadow: 0 0 0 1px rgba(40, 0, 6, 0.55), 0 0 7px 1px rgba(255, 59, 78, 0.7);
 }
 
 /* Solve rush: a bright water front runs from the source through every pipe by 0.9 s, then fades by 1.2 s. */
@@ -104,33 +109,50 @@
 .pipe-surge-hub { transform-box: fill-box; transform-origin: center; }
 @keyframes pipe-surge-fade { 0%, 74% { opacity: 0.85; } 100% { opacity: 0; } }
 
-/* Stage 12 F3 (Joe, 5 Dec 2026): on the live board the rush is a gold current (a dark edge keeps it clear on the blue
-   pipes), a ripple a tile from the source by 0.9 s, then the board's rim flashes gold; all done before the beat.
-   The reveal's board keeps the white rush. */
-.pipes-play-board[data-solve-fx] .pipe-surge { animation-name: pipe-surge-fade-gold; animation-duration: 1000ms; }
-.pipes-play-board[data-solve-fx] .pipe-surge { filter: drop-shadow(0 0 1px var(--jz-ink-gold)) drop-shadow(0 0 1px var(--jz-ink-gold)); }
-.pipes-play-board[data-solve-fx] .pipe-surge-line { fill: var(--jz-gold); stroke: var(--jz-gold); stroke-width: 9; }
-.pipes-play-board[data-solve-fx] .pipe-surge-hub { fill: var(--jz-gold); stroke: var(--jz-gold); stroke-width: 6; }
-@keyframes pipe-surge-fade-gold { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
-.pipes-play-board[data-solve-fx] .pipes-board::after {
-  content: "";
-  position: absolute;
-  inset: -3px;
-  border-radius: 10px;
-  border: 4px solid var(--jz-gold);
-  box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold);
-  pointer-events: none;
-  opacity: 0;
-  animation: pipe-rim-gold 1000ms linear both;
+/* The Pattern redesign (14 Dec 2026, Joe's signed-off gallery rounds 3 and 4): the round's in-world finishes (pipesFx.ts
+   playPipesWin / playPipesLoss, PipesBoard `finish`). The water rush runs out from the source along every pipe (the
+   win: the whole network; the loss: as far as the breaks) and stays lit: a bright water core in each pipe's channel. */
+/* Round 3 (matched to the mockup's finish): the front is the lit channel's own cyan (#7fe9ff), a slot 30 % of the tube
+   wide, glowing; the fitting's eye the same cyan, never a white blaze. */
+.pipes-board[data-finish] .pipe-surge { animation: none; opacity: 1; filter: drop-shadow(0 0 2px rgba(127, 233, 255, 0.85)); } /* design-lint-ignore: water art */
+.pipes-board[data-finish] .pipe-surge-line { fill: #7fe9ff; x: 45.95px; width: 8.1px; rx: 0; } /* design-lint-ignore: water art */
+.pipes-board[data-finish] .pipe-surge-hub { fill: #7fe9ff; r: 10px; } /* design-lint-ignore: water art */
+/* The win's sparks rise from the source tile (the kit's win; an empty box the size of the tile). */
+.pipe-finish-spark { position: absolute; inset: 0; display: block; pointer-events: none; }
+
+/* The loss: at each open end of the network the red cap lights, water drips from it and pools under it (drawn in its
+   finished state; pipesFx runs it in). Above the tiles after it, so the pool can spread onto the next tile. */
+.pipe-ends { position: absolute; inset: 0; display: block; pointer-events: none; z-index: 3; }
+.pipe-end-cap,
+.pipe-end-drip,
+.pipe-end-pool { position: absolute; display: block; translate: -50% -50%; }
+.pipe-end-cap {
+  width: 19%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 32%, #ffd6da 0 16%, #ff3b4e 46%, #a40f20 100%); /* design-lint-ignore: cap art */
+  box-shadow: 0 0 0 1px rgba(40, 0, 6, 0.6), 0 0 10px 3px rgba(255, 59, 78, 0.75);
 }
-@keyframes pipe-rim-gold { 0%, 66% { opacity: 0; } 76% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; } }
+.pipe-end-drip {
+  width: 11%;
+  height: 15%;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 38% 34%, #ffffff 0 14%, #6fe2ff 40%, #1f8fd6 100%); /* design-lint-ignore: water art */
+  box-shadow: 0 0 6px rgba(111, 226, 255, 0.8);
+}
+.pipe-end-pool {
+  width: 46%;
+  height: 15%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 45% 40%, rgba(220, 250, 255, 0.95) 0 12%, rgba(63, 200, 255, 0.85) 45%, rgba(31, 143, 214, 0.35) 78%, transparent 100%); /* design-lint-ignore: water art */
+  box-shadow: 0 0 8px rgba(63, 200, 255, 0.55);
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .pipes-play-board[data-solve-fx] .pipe-surge { animation: none; opacity: 1; }
-  .pipes-play-board[data-solve-fx] .pipes-board::after { animation: none; opacity: 1; }
   .pipe-ripple { animation: none; }
-  /* A static glow over the network for the moment, then it is removed. */
+  /* A static glow over the network for the moment, then it is removed (the finish holds its own, lit). */
   .pipe-surge { animation: none; opacity: 0.55; }
+  .pipes-board[data-finish] .pipe-surge { opacity: 0.92; }
   .pipe-surge-line, .pipe-surge-hub { animation: none; opacity: 1; transform: none; }
   .pipe-bubble { display: none; }
 }
@@ -188,7 +210,48 @@
 
 /* Difficulty levels (15 Nov 2026): Expert's 8 × 11 board grows downwards (8 across keeps ~44 px tiles on a 375 px
    phone); `--pipes-ar` is its width over its height. Square levels (5 × 5, 8 × 8) use the rules above unchanged. */
-.game-column [data-polish="pipes"] .pipes-play-board[data-pipes-tall] { aspect-ratio: var(--pipes-ar); width: min(100cqw, calc(100cqh * var(--pipes-ar))); }
-.game-column [data-polish="pipes"] .pipes-play-board[data-pipes-tall][data-with-pills] { width: min(100cqw, calc((100cqh - 34px) * var(--pipes-ar))); }
+.game-column [data-polish="pipes"] .pipes-play-board[data-pipes-tall] { aspect-ratio: var(--pipes-ar); width: min(var(--pipes-w), calc(100cqh * var(--pipes-ar))); }
+.game-column [data-polish="pipes"] .pipes-play-board[data-pipes-tall][data-with-pills] { width: min(var(--pipes-w), calc((100cqh - 34px) * var(--pipes-ar))); }
+
+/* Undo and Reset (the redesign): one row of two equal buttons under the board, in thumb reach. Reset asks first. */
+.pipes-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; padding: 0 2px; align-items: center; }
+.pipes-actions[data-with-pills] { grid-template-columns: 1fr auto 1fr; gap: 8px; }
+.pipes-actions > .pattern-pills { margin: 0; }
+/* Round 3 (matched to the mockup's dock, the gallery's `.btn`): two equal navy buttons, 52 px where the screen has
+   room (44 on a short phone), the word in white Archivo 700 16 px; the armed Reset rings gold. */
+.pipes-actions > button,
+[data-puzzle-surface] .pipes-actions > button {
+  height: 52px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  gap: 6px;
+  -webkit-text-fill-color: currentColor;
+}
+/* The shared puzzle surface swaps a plain "Reset" for a ↻ glyph (styles.css [data-puzzle-icon]); the mockup writes the word. */
+[data-puzzle-surface] .pipes-actions > button[data-puzzle-icon] { -webkit-text-fill-color: currentColor; }
+[data-puzzle-surface] .pipes-actions > button[data-puzzle-icon]::before { content: none; }
+@media (max-height: 700px) {
+  .pipes-actions > button,
+  [data-puzzle-surface] .pipes-actions > button { height: 44px; }
+}
+.pipes-actions > button:disabled { opacity: 0.45; }
+.pipes-actions > button[data-armed],
+[data-puzzle-surface] .pipes-actions > button[data-armed] { color: var(--jz-gold) !important; box-shadow: inset 0 0 0 2px var(--jz-gold), 0 3px 0 var(--jz-bg-raised); }
 .pipes-reveal-board[data-pipes-tall] { aspect-ratio: var(--pipes-ar); width: min(100%, calc((100cqh - 132px) * var(--pipes-ar))); }
 .pipes-reveal-board[data-pipes-tall] > .pipes-board { aspect-ratio: var(--pipes-ar); }
+
+/* Round 3 (matched to the mockup): no plate behind the board (the gallery draws the board's own dark panel straight on
+   the category gradient); the frame's tray keeps its place and size (the frame measures it) but paints nothing. */
+[data-puzzle-play]:has([data-polish="pipes"]) .game-tray { background: none; box-shadow: none; }
+[data-round-layout]:has(.pattern-counter) .game-column [data-polish="pipes"] .pipes-play-board[data-pipes-small] {
+  --pipes-w: calc(100cqw + 4px);
+}

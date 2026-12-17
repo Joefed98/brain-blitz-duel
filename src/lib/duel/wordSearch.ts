@@ -7,7 +7,7 @@
 
 import { finishParts, partialParts, scoreRev1 } from "./puzzleScoreRev";
 import { speedBonusCurve } from "./speedPar";
-import type { WordSearchPlacement } from "./types";
+import type { WordSearchPlacement, WordSearchPuzzleData } from "./types";
 
 export const WS_SIZE = 10;
 export const WS_WORDS = 6;
@@ -188,6 +188,15 @@ export function wsDecode(answer: string, size: number, rows: number = size): num
     if (line && line.length >= 2) out.push(line);
   }
   return out;
+}
+
+/** The bonus hint is earned with actual listed paths. A claimed list of found words is insufficient. */
+export const LOOKOUT_HINT = "lookout-line";
+export function checkLookoutHint(puzzle: WordSearchPuzzleData, encoded: string[]) {
+  const listed = puzzle.placements ?? [];
+  const paths = wsDecode(encoded.join(","), puzzle.size, wsRowsOf(puzzle));
+  const valid = !!puzzle.line && listed.length > 0 && wsGrade(listed, paths).found.length === listed.length;
+  return { valid, points: 0, word: "", ...(valid ? { line: puzzle.line } : {}) };
 }
 
 /** Found placement indices and selections that matched no hidden word. */

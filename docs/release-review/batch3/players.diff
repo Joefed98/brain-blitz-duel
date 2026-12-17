@@ -1,0 +1,130 @@
+--- a/scripts/d3-speed-oracles.ts
++++ b/scripts/d3-speed-oracles.ts
+@@ -15,7 +15,7 @@
+ import { recordInput, type ArcadeGame, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+ import { whackCheckpoint, whackGameFor, whackRule, whackDiamondLife, WHACK_BOMB, WHACK_CHECKPOINT_INTERVAL, WHACK_INPUT_TAP, WHACK_STATUS_UP, WHACK_STATUS_WAITING, type WhackState } from "../src/lib/arcade/whack";
+ import { encodeWhackRun } from "../src/lib/duel/whack";
+-import { clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W, type ClayState } from "../src/lib/arcade/clayShoot";
++import { clayBarrelOf, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_RELOAD, CLAY_INPUT_SHOT, CLAY_RELOAD_TICKS, CLAY_W, type ClayState } from "../src/lib/arcade/clayShoot";
+ import { encodeClayRun } from "../src/lib/duel/clayShoot";
+ import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
+ import { makeRng, type Skill } from "./puzzle-fairness/kit";
+@@ -92,6 +92,22 @@
+   let lastShot = -1_000;
+   return drive(game, p.seed, "clayshoot", clayCheckpoint, CLAY_CHECKPOINT_INTERVAL, (r) => encodeClayRun(r, p.clayRev), (s: ClayState, t) => {
+     if (t - lastShot < LIMIT_MOVE_TICKS) return null;
++    // clayRev 13 (the double barrel): with both barrels spent, the swipe down to reload (a move), then wait for it.
++    const barrel = clayBarrelOf(s);
++    if (barrel && barrel.rl >= 0 && t < barrel.rl) return null;
++    // Empty, or not full in a lull: no clay in the air and none launching before the reload is done.
++    const lull = (): boolean => {
++      for (let i = 0; i < s.status.length; i++) {
++        if (s.status[i] === CLAY_FLYING) return false;
++        const at = s.schedule.launch[i]!;
++        if (s.status[i] !== 2 && s.status[i] !== 3 && at >= t && at + LIMIT_REACT_MOVE_TICKS < t + CLAY_RELOAD_TICKS) return false;
++      }
++      return true;
++    };
++    if (barrel && barrel.rl < 0 && (barrel.sh <= 0 || (barrel.sh < 2 && lull()))) {
++      lastShot = t;
++      return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
++    }
+     // The flying clay launched first, once a person could have reacted to it.
+     let target = -1;
+     for (let i = 0; i < s.status.length; i++) {
+--- a/scripts/puzzle-fairness/kits-number.ts
++++ b/scripts/puzzle-fairness/kits-number.ts
+@@ -17,7 +17,9 @@
+   TargetNumberPuzzleData,
+   TrailPuzzleData,
+ } from "../../src/lib/duel/types";
+-import { applyOperation, encodeSteps, TARGET_OPERATORS } from "../../src/lib/duel/target";
++import { targetRoundPuzzle, targetRoundsOf, joinTargetRounds, usesTargetRounds } from "../../src/lib/duel/targetRounds";
++import { exactMinTiles } from "../../src/lib/duel/standard/number.server";
++import { applyOperation, LARGE_TILES, decodeSteps, replayTargetSteps, encodeSteps, TARGET_OPERATORS } from "../../src/lib/duel/target";
+ import { equationStageCorrect, joinStages } from "../../src/lib/duel/stagedRounds";
+ import { gapSlots, gapStageCorrect, joinGapSegment, splitGapSegment, usesOperatorGaps } from "../../src/lib/duel/operatorGaps";
+ import { balancePlaceLimits, equationTryLimit, joinCountSuffix } from "../../src/lib/duel/moveLimits";
+@@ -45,8 +47,8 @@
+ import { checkoutBust } from "../../src/lib/duel/numberOverhaul";
+ import { checkoutLevelsBoard } from "../../src/lib/duel/numberLevels";
+ import { puzzleLevel } from "../../src/lib/levels/levels";
+-import { encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
+-import { atLevel, thinkMs, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
++import { BALLPARK_LINE_MS, encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
++import { atLevel, thinkMs, type Play, type Skill, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
+
+ /** The phone's "CORRECT" hold between stages (StageCorrect.tsx STAGE_CORRECT_HOLD_MS). */
+ const HOLD_MS = 1000;
+@@ -94,7 +96,7 @@
+ /** Exact's levels: how much longer than Normal each step's search takes (Normal 1). */
+ const TARGET_LEVEL_SEARCH = { easy: 0.8, hard: 2.6, expert: 3.0 } as const;
+
+-const targetKit: PuzzleKit = {
++const singleTargetKit: PuzzleKit = {
+   type: "target",
+   nothing: () => encodeSteps([]),
+   spam(p, rng, limitMs) {
+@@ -167,6 +169,54 @@
+     return { steps: rec.steps };
+   },
+ };
++
++/* ================================ Exact ================================ */
++
++/**
++ * Exact's round of targets in a row (targetRounds.ts): each target played by the kit (kits-number.ts targetKit: 8 s a
++ * step for a good player, the stored route with dead ends at skill.err) at the search time its kind of board takes, the
++ * kit's own level factors read by the board, not the level: a target that needs all six from one large number is the
++ * kit's Hard (2.6 ×), one from small numbers only is its Expert (3 ×), one large and five or six numbers its Hard, and a
++ * Normal-style target today's Normal (1 ×). Targets are played in turn, the next rack after the hit's 1.1 s hold. A
++ * one-target puzzle plays the kit as it always has.
++ */
++const TARGET_ROUND_HOLD_MS = 1100;
++
++function targetKind(tiles: readonly number[], target: number): "normal" | "hard" | "expert" {
++  const large = tiles.filter((t) => LARGE_TILES.includes(t)).length;
++  const min = exactMinTiles(tiles, target);
++  if (min >= 6 && large === 0) return "expert";
++  if (min >= 5 && large <= 1) return "hard";
++  return "normal";
++}
++
++function targetPlayer(p: unknown, rng: Rng, skill: Skill, limitMs: number): Play {
++  const puzzle = p as TargetNumberPuzzleData;
++  const kit = singleTargetKit;
++  if (!usesTargetRounds(puzzle)) return kit.play(puzzle, rng, skill, limitMs);
++  const rounds = targetRoundsOf(puzzle);
++  const steps: Step[] = [];
++  const done: string[] = [];
++  let t = 0;
++  for (let i = 0; i < rounds.length; i++) {
++    const one = targetRoundPuzzle(puzzle, i);
++    const kind = targetKind(one.tiles, one.target);
++    const tagged = (kind === "normal" ? one : { ...one, level: kind }) as TargetNumberPuzzleData;
++    const play = kit.play(tagged, rng, skill, limitMs);
++    let last = "";
++    for (const st of play.steps) {
++      steps.push({ answer: joinTargetRounds([...done, st.answer]), atMs: t + st.atMs });
++      last = st.answer;
++    }
++    t += play.steps.length ? play.steps[play.steps.length - 1]!.atMs : 0;
++    if (replayTargetSteps(one.tiles, one.target, decodeSteps(last)).distance !== 0) break;
++    done.push(last);
++    t += TARGET_ROUND_HOLD_MS;
++  }
++  return { steps };
++}
++
++const targetKit: PuzzleKit = { ...singleTargetKit, play: targetPlayer };
+
+ /* =============================== Operator =============================== */
+
+@@ -941,6 +991,7 @@
+     const sd = (0.005 + 0.2 * skill.err) * LEVEL_SPREAD[level];
+     const placements: number[] = [];
+     puzzle.stages.forEach((stage, s) => {
++      if (s > 0 && puzzle.numberClockRev) rec.wait(BALLPARK_LINE_MS);
+       for (let i = 0; i < NUMLINE_ITEMS; i++) {
+         const value = puzzle.values?.[s]?.[i];
+         const truth = value ? numlineShare(stage, numlineValue(value)) : 0.5;

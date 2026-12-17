@@ -11,7 +11,8 @@ import { useEffect, useSyncExternalStore } from "react";
 
 import { GAME_MODULES } from "./gameModules";
 import { isLiveType } from "./catalogue";
-import { registerDefinition, removedDefinition, type LoadedPuzzleDefinition } from "./registerDefinition";
+import { removedDefinition } from "./removedDefinition";
+import type { LoadedPuzzleDefinition } from "./registerDefinition";
 import type { RemovedPuzzleType } from "./removedGames";
 import type { PuzzleType } from "./types";
 
@@ -39,8 +40,10 @@ export function loadGameDef(type: PuzzleType | RemovedPuzzleType): Promise<Loade
   const live = type as PuzzleType;
   let promise = pending.get(live);
   if (!promise) {
-    promise = GAME_MODULES[live]()
-      .then((definition) => {
+    // The definition's builder (its help copy and feedback wrapper) comes with the first game's code, never on a
+    // screen that only lists games (speed fix F1, Dec 2026).
+    promise = Promise.all([GAME_MODULES[live](), import("./registerDefinition")])
+      .then(([definition, { registerDefinition }]) => {
         const registered = registerDefinition(live, definition);
         loaded.set(live, registered);
         pending.delete(live);

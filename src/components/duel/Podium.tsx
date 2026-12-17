@@ -16,7 +16,8 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { playVoice } from "@/lib/sound";
 import { cleanSweepSlot, isPhotoFinish } from "@/lib/fx/roomVoices";
 import { END_LINE_STING, playEndLine, queueEndLine } from "@/lib/fx/endLines";
-import { podiumMoment, sayCommentary } from "@/lib/sound/commentary";
+import { podiumMoment, rankThrough, sayCommentary } from "@/lib/sound/commentary";
+import { captionFor } from "@/lib/sound/commentaryCaption";
 import { fx } from "@/lib/fx";
 import {
   COUNT_UP_SLIDE_MS,
@@ -42,6 +43,7 @@ import { Medal } from "./Medal";
 import { PodiumAwards } from "./PodiumAwards";
 import { PodiumCards, RoomMiniCard, RoomPlate, useInRoom, useOpenRoomCard, useRoomNameplate } from "./RoomPlayer";
 import { nameplateOpens } from "@/design/identity";
+import { CommentaryCaption } from "./CommentaryCaption";
 import { RoomFooter } from "./RoomFooter";
 import { isCompactRoom, youStyle } from "./Standings";
 import { PodiumBlock } from "@/design/art";
@@ -235,7 +237,9 @@ export function Podium({
     else if (!firstShared && isPhotoFinish(rows.map((r) => r.total))) queueEndLine("voice.photoFinish", END_LINE_STING.podium, firstLine);
     else if (!firstShared && cleanSweepSlot(results, roundOrder.length) !== null) queueEndLine("voice.cleanSweep", END_LINE_STING.podium, firstLine);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when none of those speaks; silent until recorded.
-    else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400);
+    else if (!firstShared) sayCommentary(podiumMoment(rows, results, roundOrder.length), `podium|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 1400, Math.random, (moment) =>
+      captionFor(moment, rows, { mySlot, rankAfterRound2: (slot) => rankThrough(results, rows.map((r) => r.slot), slot, 2) }),
+    );
     // Haptics (lib/haptics.ts): the winner's celebrate moved to the winner reveal, as their name drops (stage 8 PR 3).
   }, [won, sharedFirst]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -267,7 +271,7 @@ export function Podium({
           .filter((r) => r.position <= 3)
           .sort((a, b) => a.position - b.position || a.slot - b.slot)
           .slice(0, 3)
-          .map((r) => ({ slot: r.slot, name: r.name, position: r.position, look: looks.get(r.slot) }))}
+          .map((r) => ({ slot: r.slot, name: r.name, position: r.position, look: looks.get(r.slot), left: r.status === "inactive" }))}
       />
       {/* The plinths repeat the list under them (and are in the order 2, 1, 3): hidden from screen readers. */}
       <div className="flex items-end gap-2 px-1" aria-hidden="true">
@@ -393,7 +397,7 @@ export function Podium({
       ) : (
         // The room footer: the chat button, Share (secondary) and Play again (gold, the host's). Leave is
         // in the header's "⋯" menu.
-        <RoomFooter className="mt-auto">
+        <RoomFooter className="mt-auto" above={<CommentaryCaption looks={looks} />}>
           <div data-podium-actions className="flex min-w-0 flex-1 items-center gap-2">
             {isHost ? (
               <Button

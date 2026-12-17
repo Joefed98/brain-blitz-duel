@@ -2,11 +2,16 @@ import { completeFx, fx, visualFx } from "./index";
 import { haptic } from "@/lib/haptics";
 import { momentFrame } from "./momentCues";
 import { signatureArcadeRunOver } from "./signature";
+import { BAND_SPECS } from "@/lib/arcade/bandParts";
+import { setBandSpecs } from "@/lib/arcade/bandSpecsRef";
 import { isFeelPilot } from "@/lib/feel/pilot";
 import { noteRunEnd } from "@/lib/feel/runEnd";
 import { comboFrame } from "@/lib/feel/combo";
 import { installChargeHaptics, tenseFrame } from "@/lib/feel/feelHaptics";
 import { overchargeFrame } from "@/lib/feel/overcharge";
+
+// The signature beat's band table (bandSpecsRef.ts, speed fix F1): set here, where arcade runs end, explicitly.
+setBandSpecs(BAND_SPECS);
 
 /** HUD-only observer, called after a frame advances. Does not inspect inputs or score. */
 export function arcadeFeedback(

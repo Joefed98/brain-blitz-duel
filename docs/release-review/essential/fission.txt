@@ -1,0 +1,58 @@
+easy {
+  wins: 95,
+  moves: 24283,
+  snaps: 0,
+  other: 0,
+  affected: 0,
+  maxStep: 4,
+  orphan: 0,
+  repeats: 1126,
+}
+normal {
+  wins: 89,
+  moves: 49383,
+  snaps: 0,
+  other: 0,
+  affected: 0,
+  maxStep: 4,
+  orphan: 0,
+  repeats: 2254,
+}
+hard {
+  wins: 88,
+  moves: 55086,
+  snaps: 0,
+  other: 0,
+  affected: 0,
+  maxStep: 4,
+  orphan: 0,
+  repeats: 2240,
+}
+expert {
+  wins: 86,
+  moves: 58131,
+  snaps: 0,
+  other: 0,
+  affected: 0,
+  maxStep: 4,
+  orphan: 0,
+  repeats: 2238,
+}
+{
+  seed: 1453580015,
+  c: 0,
+  start: 195,
+  after: 199,
+  score: 1,
+  flagged: false,
+  tick: 4643,
+}
+{
+  seed: 1453580015,
+  c: 1,
+  start: 195,
+  after: 373,
+  score: 1,
+  flagged: false,
+  tick: 4643,
+}

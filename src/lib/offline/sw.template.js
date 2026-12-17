@@ -78,6 +78,9 @@ self.addEventListener("activate", (event) => {
       await Promise.all(
         (await media.keys()).filter((r) => !listed.has(new URL(r.url).pathname)).map((r) => media.delete(r)),
       );
+      // Speed fix F11 (Dec 2026): the page's own request starts while the worker is still waking, instead of after it.
+      const preload = self.registration && self.registration.navigationPreload;
+      if (preload) await preload.enable().catch(() => {});
       await self.clients.claim();
     })(),
   );
@@ -113,7 +116,7 @@ self.addEventListener("fetch", (event) => {
     if (url.pathname.startsWith("/_serverFn") || url.pathname.startsWith("/api/")) return;
     if (url.pathname === "/sw.js") return;
     if (request.mode === "navigate") {
-      event.respondWith(navigation(request, url));
+      event.respondWith(navigation(request, url, event.preloadResponse));
       return;
     }
     if (MEDIA_PREFIXES.some((p) => url.pathname.startsWith(p))) {
@@ -128,9 +131,12 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-async function navigation(request, url) {
+async function navigation(request, url, preloaded) {
   try {
-    const response = await withTimeout(fetch(request), NAV_TIMEOUT_MS);
+    // The navigation preload's response when the browser made one (F11; the same request, started earlier), else the
+    // network as before; either way within NAV_TIMEOUT_MS, then the kept page.
+    const network = preloaded ? Promise.resolve(preloaded).then((early) => early || fetch(request)) : fetch(request);
+    const response = await withTimeout(network, NAV_TIMEOUT_MS);
     if (response) return response;
   } catch {
     /* no signal: the kept page below */
@@ -140,7 +146,7 @@ async function navigation(request, url) {
     const kept = await caches.match(path, { ignoreSearch: true });
     if (kept) return kept;
   }
-  return offlinePage();
+  return offlinePage(path);
 }
 
 async function cacheFirst(request, cacheName, ignoreSearch) {
@@ -185,6 +191,16 @@ function stripSearch(href) {
   return url.href;
 }
 
+/**
+ * How the download asks the network for a file (speed fix F8, Dec 2026). It used `cache: "reload"` for everything,
+ * so the code and sounds the page had just fetched came down a second time. A built file under /assets/ is named by
+ * its content hash and never changes, so the browser's own copy is taken as it is; anything else is checked with the
+ * server first ("no-cache": a 304 serves the browser's copy, a changed file comes down whole).
+ */
+function downloadCacheMode(path) {
+  return path.startsWith("/assets/") ? "default" : "no-cache";
+}
+
 /** Fetches and stores each path (8 at a time); the paths that failed. Throws when `required` and any failed. */
 async function addAll(cache, paths, required) {
   const queue = paths.slice();
@@ -194,7 +210,7 @@ async function addAll(cache, paths, required) {
     while (queue.length > 0) {
       const path = queue.shift();
       try {
-        const response = await fetch(new Request(path, { cache: "reload", credentials: "same-origin" }));
+        const response = await fetch(new Request(path, { cache: downloadCacheMode(path), credentials: "same-origin" }));
         if (!response.ok) throw new Error(`${path}: ${response.status}`);
         await cache.put(path, response);
       } catch (error) {
@@ -433,13 +449,19 @@ function withTimeout(promise, ms) {
   });
 }
 
-function offlinePage() {
+function offlinePage(path) {
+  // Practice itself with no kept page (a phone that has not finished a practice round yet): a button to Practice would
+  // open this same page again (journeys B17), so it says what to do and offers to try again instead.
+  const onPractice = path === "/practice";
+  const lines = onPractice
+    ? "<h1>You’re offline</h1><p>Practice games are saved on this phone after you have played one with a signal. Connect, and this page comes back by itself.</p><a href=\"/practice\" data-offline-retry>Try again</a>"
+    : "<h1>You’re offline</h1><p>Rooms, tournaments, the daily and challenges need a connection. Practice still works.</p><a href=\"/practice\" data-offline-practice>Go to Practice</a>";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0B0B0F"><title>Joulz – offline</title><style>
 @font-face{font-family:Archivo;src:url("/fonts/archivo-var-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
 html,body{margin:0;height:100%;background:#07070A;color:#F5F5F7;font-family:Archivo,system-ui,-apple-system,sans-serif}
 main{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);text-align:center}
 h1{margin:0;font-size:26px;font-weight:800}p{margin:0;max-width:300px;font-size:15px;line-height:1.4;color:#BDBDCC}
 a{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 28px;border-radius:14px;background:linear-gradient(180deg,#F7D77E,#E2B23F);color:#151006;font-weight:800;font-size:16px;text-decoration:none}
-</style></head><body><main data-offline-page><h1>You're offline</h1><p>Rooms, tournaments, the daily and challenges need a connection. Practice still works.</p><a href="/practice" data-offline-practice>Go to Practice</a></main></body></html>`;
+</style></head><body><main data-offline-page>${lines}</main><script>addEventListener("online",function(){fetch("/sw.js",{cache:"no-store"}).then(function(r){if(r.ok)location.reload()}).catch(function(){})})</script></body></html>`;
   return new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } });
 }

@@ -12,12 +12,14 @@ import {
   ARENA_WINDOW_MIN,
   CATEGORY_CUP_COINS,
   SCORE_ATTACK_COINS,
+  SCORE_ATTACK_ROUNDS,
   TOURNAMENT_KINDS_ON,
   TOURNAMENT_PRIZES,
   TOURNAMENTS_FOR_EVERYONE,
 } from "@/config/tournamentConfig";
 import { shiftDayKey, ukDayKey, ukDayWindow } from "@/lib/duel/daily";
-import { pickLabel, ROOM_PICKS, type RoomPick } from "@/lib/duel/roomSettings";
+import { SCORE_CEILING } from "@/lib/duel/roundMax";
+import { pickLabel, roundCap, ROOM_PICKS, type RoomPick } from "@/lib/duel/roomSettings";
 import { ukTimeToUtcMs } from "@/lib/publicSchedule";
 // W4c's kinds schedule themselves there (the Category Cup and the Joulz Championship).
 import { bigEventIdsOn, bigScheduledEvent, parseBigEventId } from "./eventRules";
@@ -140,6 +142,16 @@ function dayIndex(day: string): number {
 export function featuredPick(day: string): RoomPick {
   const n = ROOM_PICKS.length;
   return ROOM_PICKS[(((dayIndex(day) % n) + n) % n)]!;
+}
+
+/** New events use distinct games only. A stored room keeps its original length. */
+export function scoreAttackRounds(pick: RoomPick): number {
+  return Math.min(SCORE_ATTACK_ROUNDS, roundCap([pick]));
+}
+
+/** Every eligible Score Attack game has the same ceiling. */
+export function scoreAttackMaximum(rounds: number): string {
+  return (rounds * SCORE_CEILING).toLocaleString("en-GB");
 }
 
 /** "Logic Day": the Score Attack's title from its pick. */

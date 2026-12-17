@@ -232,7 +232,7 @@ check(
   "wiring: the clock's start (intro → puzzle) records round_started once, at the phase's own stamp",
 );
 check(
-  /const reason = puzzleCloseReason\(puzzle, elapsed, answered, waitingOn\.length\);\s*if \(reason\) \{\s*const at = await setPhase\(client, room\.id, round, "puzzle", "reveal"\);\s*if \(at\)\s*await recordRoomEvent\([\s\S]*event: "round_ended",\s*reason,/.test(
+  /const reason = puzzleCloseReason\(puzzle, elapsed, answered, waitingOn\.length, missingAllAway\);\s*if \(reason\) \{\s*const at = await setPhase\(client, room\.id, round, "puzzle", "reveal"\);\s*if \(at\)\s*await recordRoomEvent\([\s\S]*event: "round_ended",\s*reason,/.test(
     puzzleBranch,
   ),
   "wiring: advancePhaseFn closes the round as before and records 'all_answered' or 'timer' from the branch that closed it",
@@ -565,8 +565,9 @@ const grade = practice.slice(
   practice.indexOf("export const practiceGradeFn"),
   practice.indexOf("export const practiceCheckWordFn"),
 );
+// Changed with Joe's approval, 11 Dec 2026 (L9 C4): a practice play records the trusted time left.
 check(
-  /practiceTrustedMs\(puzzle, data\.msRemaining, received\);\s*const graded = gradeAnswer\(puzzle, data\.answer, ms, data\.extra, bound\);[\s\S]*await recordPracticePlay\(supabaseAdmin, \(userId\) =>\s*practicePlayRow\(\{[\s\S]*claimedMsRemaining: data\.msRemaining,[\s\S]*graded,[\s\S]*\}\)[\s\S]*return \{\s*puzzle,\s*isCorrect: graded\.isCorrect,\s*score: graded\.score,/.test(
+  /practiceTrustedMs\(puzzle, data\.msRemaining, received\);\s*const graded = gradeAnswer\(puzzle, data\.answer, ms, data\.extra, bound\);[\s\S]*await recordPracticePlay\(supabaseAdmin, \(userId\) =>\s*practicePlayRow\(\{[\s\S]*claimedMsRemaining: ms,[\s\S]*graded,[\s\S]*\}\)[\s\S]*return \{\s*puzzle,\s*isCorrect: graded\.isCorrect,\s*score: graded\.score,/.test(
     grade,
   ),
   "wiring: practiceGradeFn grades exactly as before, then records the play, then returns the same result",

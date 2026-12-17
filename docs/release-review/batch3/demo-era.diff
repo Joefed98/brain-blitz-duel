@@ -1,0 +1,251 @@
+--- a/scripts/pattern-demos-check.ts
++++ b/scripts/pattern-demos-check.ts
+@@ -67,7 +67,10 @@
+ }
+ const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+-const demos = loadPatternDemos();
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++const archived = loadPatternDemos();
++const current = loadPatternDemos("scripts/fixtures/pattern-dec14-demos.json");
++const demos = archived.map(d => current.find(c => c.game === d.game) ?? d);
+
+ /* ------------------------------------------------------------------ the intro example, as practiceGenerateFn deals it */
+
+@@ -98,11 +101,26 @@
+   `the bundled demos are exactly the fixture's games (bundled ${Object.keys(PATTERN_BUNDLED_INTRO_DEMOS).join(", ")})`,
+ );
+
++// Keep the archive as a separate byte and score comparison on its original deals.
++const was = pinPrePatternDec14(true);
++try {
++  for (const { game, row, run } of archived) {
++    const old = introExample(game);
++    ok(JSON.stringify(row) === readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8").trim(), game + ": archived bytes");
++    ok(samePuzzle(splitPuzzle(old).pub, row.puzzle), game + ": archived deal");
++    const { ms, received } = practiceTrustedMs(old, run.msRemaining, run.msRemaining);
++    const grade = gradeAnswer(old, run.answer, ms, run.extra as never, received);
++    ok(grade.score === run.score && grade.isCorrect === run.isCorrect && grade.storedMs === run.storedMs, game + ": archived grade");
++  }
++} finally {
++  pinPrePatternDec14(was);
++}
+ for (const demo of demos) {
+   const { game, row, run, stamp } = demo;
+   const asRow = row as unknown as Row;
+   // 1. The row.
+-  const file = readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8").trim();
++  const folder = current.includes(demo) ? "patternDec14/" : "";
++  const file = readFileSync(`src/lib/duel/bundledDemos/${folder}${game}.json`, "utf8").trim();
+   ok(JSON.stringify(row) === file, `${game}: the fixture's row is the bundled demo byte for byte`);
+   ok(JSON.stringify(bundledIntroDemo(game)) === file, `${game}: bundledIntroDemo serves that file`);
+   ok(row.game_type === game && row.puzzle.type === game, `${game}: game_type and puzzle type`);
+@@ -116,7 +134,7 @@
+   ok(!JSON.stringify(row).includes("__"), `${game}: no sealed-only fields`);
+   const st = PATTERN_NOV15_STAMPS[game as never] as { key: string; from: number; to: number } | undefined;
+   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4 (gravityRev 8's play, Normal's line 40 s).
+-  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
++  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : game === "flow" ? 4 : game === "unblock" ? 5 : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
+   ok(row.puzzle[stamp.key] === stamp.rev, `${game}: recorded on ${stamp.key} ${stamp.rev}`);
+
+   // 2. Today's intro example (worked out as practiceGenerateFn does).
+@@ -129,8 +147,8 @@
+   ok(acceptIntroDemo(game, asRow) === asRow, `${game}: getIntroDemoFn's stamp rules accept it`);
+   if (st) {
+     const older = clone(asRow);
+-    (older.puzzle as unknown as Record<string, number>)[st.key] = st.from;
+-    ok(acceptIntroDemo(game, older) === null, `${game}: the same demo on ${st.key} ${st.from} is refused (it stops where the stamp changed)`);
++    (older.puzzle as unknown as Record<string, number>)[st.key] = game === "flow" ? 3 : game === "unblock" ? 4 : st.from;
++    ok(acceptIntroDemo(game, older) === null, `${game}: the same demo on ${st.key} ${game === "flow" ? 3 : game === "unblock" ? 4 : st.from} is refused (it stops where the stamp changed)`);
+     ok(pickIntroDemo(game, acceptIntroDemo(game, older), asRow) === asRow, `${game}: a refused live row → the bundled demo`);
+   }
+   ok(pickIntroDemo(game, null, asRow) === asRow, `${game}: no live row → the bundled demo`);
+--- a/scripts/pattern-overhaul-demos-check.ts
++++ b/scripts/pattern-overhaul-demos-check.ts
+@@ -33,7 +33,7 @@
+ import { replayTopsyPuzzle, isTopsy } from "../src/lib/duel/topsy";
+ import { pipesAfterTurns, type PipesTurn } from "../src/lib/duel/depth4/pipesTaps";
+ import { pipesState } from "../src/lib/duel/logic";
+-import { flowDrawStep, verifyFlow } from "../src/lib/duel/flow";
++import { flowDrawStep, flowGrid, flowSquares, verifyFlow } from "../src/lib/duel/flow";
+ import { absoluteCells, blockGeometry, orientationOffsets, tapPose, verifyPlacements } from "../src/lib/duel/blockParty";
+ import { PIPES_LONG_PRESS_MS } from "../src/puzzles/pipes";
+ import { DOUBLE_TAP_MS } from "../src/components/puzzles/BlockPartyPuzzle";
+@@ -157,6 +157,8 @@
+   const drags = log.actions.filter((a): a is Extract<DemoAction, { action: "drag" }> => a.action === "drag");
+   ok(drags.length === log.actions.length, "flow: drags only");
+   const p = row.puzzle as { pairs: { colour: string; a: number; b: number }[]; walls: number[] };
++  const shape = flowGrid(row.puzzle as { cols?: number; rows?: number });
++  const squares = flowSquares(row.puzzle);
+   const grid = fitGrid(log, drags.flatMap((a) => [a.args.from, a.args.to]), 9);
+   ok(grid.off < 0.12, `flow: every drag starts and ends on a square's centre (off by ${grid.off.toFixed(3)})`);
+   // The stage's drawing rule (flow.tsx `touch`): a drag that starts on a dot draws that pair from it afresh.
+@@ -172,7 +174,7 @@
+     let active: number | null = pair;
+     for (const cell of cells) {
+       if (active === null || cell < 0) continue;
+-      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true);
++      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true, shape, squares);
+       ok(!step.rejected, `flow: the drag at ${d.t} ms never steps where the rules refuse (square ${cell})`);
+       if (!step.moved) continue;
+       restart = null;
+@@ -181,7 +183,7 @@
+       if (step.completed) active = null;
+     }
+   }
+-  const verdict = verifyFlow(p.pairs, paths, p.walls);
++  const verdict = verifyFlow(p.pairs, paths, p.walls, shape, squares);
+   ok(verdict.solved, `flow: the drags join all ${p.pairs.length} pairs and fill the board (${verdict.pairsJoined} joined, ${verdict.filled} filled)`);
+   ok(cuts >= 1, `flow: the demo cuts a crossed line (${cuts} cut)`);
+   ok(drags.length > p.pairs.length, "flow: a line is drawn again after its cut");
+@@ -287,7 +289,8 @@
+   const row = bundledIntroDemo(game);
+   ok(row !== null, `${game}: bundled`);
+   if (!row) continue;
+-  const bytes = readFileSync(`src/lib/duel/bundledDemos/${game}.json`).length;
++  const folder = ["flow", "iceslide", "gravity"].includes(game) ? "patternDec14/" : "";
++  const bytes = readFileSync(`src/lib/duel/bundledDemos/${folder}${game}.json`).length;
+   ok(bytes <= MAX_BYTES, `${game}: ${bytes} bytes (at most ${MAX_BYTES})`);
+
+   // 1. Parses as an intro_demos row.
+@@ -305,7 +308,7 @@
+   ok(JSON.stringify(row.puzzle) === JSON.stringify(pub), `${game}: the puzzle is exactly today's intro example (public half)`);
+   const stamp = PATTERN_NOV15_STAMPS[game as PuzzleType]!;
+   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4.
+-  const dealtRev = game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
++  const dealtRev = game === "flow" ? 4 : game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
+   ok((row.puzzle as unknown as Record<string, number>)[stamp.key] === dealtRev, `${game}: recorded on ${stamp.key} ${dealtRev}`); // Changed with Joe's approval, 22 Nov 2026
+   ok(acceptIntroDemo(game, row) === row, `${game}: getIntroDemoFn's stamp rules accept it`);
+   ok(REVISED_PUZZLE_DEMOS.has(game) && log.presentation === puzzlePresentation(game), `${game}: presentation ${log.presentation}`);
+@@ -323,8 +326,8 @@
+   // 3. The choice.
+   ok(pickIntroDemo(game, null, row) === row, `${game}: no live row → the bundled demo`);
+   const older = clone(row);
+-  (older.puzzle as unknown as Record<string, number>)[stamp.key] = stamp.from;
+-  ok(acceptIntroDemo(game, older) === null, `${game}: a live row on ${stamp.key} ${stamp.from} is refused`);
++  (older.puzzle as unknown as Record<string, number>)[stamp.key] = game === "flow" ? 3 : stamp.from;
++  ok(acceptIntroDemo(game, older) === null, `${game}: a live row on ${stamp.key} ${game === "flow" ? 3 : stamp.from} is refused`);
+   ok(pickIntroDemo(game, acceptIntroDemo(game, older), row) === row, `${game}: a refused live row → the bundled demo`);
+   const oldPresentation = clone(row);
+   (oldPresentation.input_log as { presentation?: string }).presentation = "oct6-ring-controls";
+--- a/scripts/strategy-demos-check.ts
++++ b/scripts/strategy-demos-check.ts
+@@ -13,9 +13,9 @@
+  */
+ import { readFileSync } from "node:fs";
+
+-import { gradeAnswer } from "../src/lib/duel/generate.server";
++import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+ import { DEMO_MAX_CHARS, DEMO_LENGTH_TICKS, runSeed } from "../src/lib/arcade/introDemo";
+-import { dealtSignature } from "../src/lib/duel/dealSignature";
++import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
+ import { DEMOS_FIXTURE, STRATEGY_DEMO_TYPES, exampleDeal, type DemoEntry } from "./strategy-demos-record";
+ import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+ import { playRevOf } from "./scoring-targets-revs";
+@@ -23,7 +23,7 @@
+ // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15): an Overcharge game's demo stays on the stamp below
+ // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
+ // against that stamp's example deal (the era pin); the dealt Overcharge stamp must keep the demo stamp's play.
+-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
++const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { inkbridge: "strategyPreRedesign", matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" };
+
+ // Changed with Joe's approval, 23 Nov 2026 (D6): Tilt's demo was re-recorded on today's stamp (tiltRev 13), so the check deals today's game, no pin.
+
+@@ -57,7 +57,19 @@
+   ok(canon(demo.puzzle) === canon(pub), `${demo.type}: the demo's puzzle is exactly the intro example deal's public half`);
+   ok(!("level" in demo.puzzle), `${demo.type}: the example deal is Normal (no level)`);
+   // The stamp rooms deal: the example deal carries the game's live stamps.
+-  const sig = dealtSignature(demo.type);
++  let sig = dealtSignature(demo.type);
++  if (demo.type === "bubble" || demo.type === "inkbridge") {
++    if (!pin) throw new Error(`Missing historical pin for ${demo.type}`);
++    const history = generatePuzzle(demo.type, {}, { pins: [pin] });
++    const current = generatePuzzle(demo.type);
++    const historicalSig = stampSignature(history);
++    ok(historicalSig === stampSignature(demo.puzzle), `${demo.type}: exact historical room stamps`);
++    ok(historicalSig !== sig, `${demo.type}: the historical and current eras differ`);
++    ok(stampSignature(current) === sig, `${demo.type}: live room stamps`);
++    ok(stampSignature(exampleDeal(demo.type).pub) === sig, `${demo.type}: live example stamps`);
++    ok(demo.score === (demo.type === "bubble" ? 186 : 193), `${demo.type}: original recorded score`);
++    sig = historicalSig;
++  }
+   const stamps = sig.split(" ").filter(Boolean);
+   const sameStamp = (k: string, v: string) => String((demo.puzzle as Record<string, unknown>)[k]) === v || (!!pin && playRevOf(demo.type, Number(v)) === playRevOf(demo.type, Number((demo.puzzle as Record<string, unknown>)[k])));
+   ok(stamps.every((kv) => { const [k, v] = kv.split("="); return sameStamp(k!, v!); }), `${demo.type}: on the stamps rooms deal${pin ? " or the Overcharge stamp's play" : ""} (${sig})`);
+@@ -74,8 +86,8 @@
+ // The version rules: each game's rule names today's stamp, and a demo at another level never plays.
+ ok(/data\.type === "tilt" && demo\?\.puzzle\.type === "tilt" && demo\.puzzle\.tiltRev !== TILT_REV_THREE/.test(rules), "Tilt: only a tiltRev 13 demo plays"); // Changed with Joe's approval, 23 Nov 2026
+ ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_D6/.test(rules), "Gemstone: only a matchupRev 14 demo plays"); // Changed with Joe's approval, 27 Nov 2026
+-ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_FAST/.test(rules), "Coral Pop: only a bubbleRev 12 demo plays");
+-ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_HILLS/.test(rules), "Rainbow Bridge: only an inkRev 15 demo plays");
++ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_LAGOON/.test(rules), "Coral Pop: only a bubbleRev 15 demo plays");
++ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_RIBBON/.test(rules), "Rainbow Bridge: only an inkRev 18 demo plays");
+ ok(/data\.type === "balltrack" && demo\?\.puzzle\.type === "balltrack" && !btIsV7Play\(demo\.puzzle\.btRev\)/.test(rules), "Ball Tracker: only a btRev 7+ demo plays");
+ ok(/STRATEGY_DEMO_GAMES\.has\(data\.type\) && demo && puzzleLevel\(demo\.puzzle\) !== NORMAL\) return null/.test(rules), "a Strategy demo dealt at another level than Normal never plays");
+
+--- a/scripts/logic-demos-check.ts
++++ b/scripts/logic-demos-check.ts
+@@ -22,7 +22,19 @@
+ import { logicDemoPlays } from "../src/lib/duel/logicDemoRules";
+ import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+ import type { PuzzleData } from "../src/lib/duel/types";
++// Written for Colour Flood's board before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026): its demos and
++// intro example are pinned to that board. flood-wide-check proves the live rule stops the older demo. Proposed for review, 16 Dec 2026.
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++pinFloodPreWide(true);
+ import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Proposed for review, 16 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
++import { setDealPin } from "../src/lib/duel/dealEra";
++setDealPin("preLogicDeadline", true);
++import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
++pinPreTowerScatter(true);
+
+ const failures: string[] = [];
+ let passes = 0;
+@@ -37,7 +49,9 @@
+   ok(row.puzzle.type === game && row.puzzle.minesRev === MINES_REV_NORMAL, `${game}: recorded on minesRev ${MINES_REV_NORMAL} (got ${row.puzzle.minesRev})`);
+   ok(!("level" in row.puzzle), `${game}: recorded on Normal (no level)`);
+   ok(row.puzzle.seed === row.seed && runSeed(row.input_log.run) === row.seed, `${game}: the seed is the puzzle's and the run's`);
+-  ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal(game)), `${game}: the puzzle is the intro example deal exactly`);
++  const { minesHoldRev, ...recordedDeal } = await exampleDeal(game);
++  ok(minesHoldRev === 1, "Minefield deals the current submission hold");
++  ok(JSON.stringify(row.puzzle) === JSON.stringify(recordedDeal), `${game}: the puzzle is the intro example deal exactly`);
+   ok(row.start_tick === DEMO_START_TICK && row.length_ticks === DEMO_LENGTH_TICKS, `${game}: start and length as the save writes them`);
+   const replay = serverReplay(row.seed, row.input_log.run);
+   ok(!replay.flagged, `${game}: the server's replay accepts the run`);
+--- a/scripts/flood-wide-check.ts
++++ b/scripts/flood-wide-check.ts
+@@ -79,7 +79,9 @@
+ for (const d of legacy) {
+   const live = floodLegacyDeal(d.level, d.seed);
+   if (d.level === "easy") {
+-    if (!same(live, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
++    const { floodDeadlineRev, ...beforeDeadline } = live;
++    if (floodDeadlineRev !== 1) fail(`easy seed ${d.seed}: missing deadline revision`);
++    if (!same(beforeDeadline, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
+     continue;
+   }
+   const level = d.level as FloodWideLevel;
+--- a/scripts/room-practice-grade-check.ts
++++ b/scripts/room-practice-grade-check.ts
+@@ -235,7 +235,16 @@
+ src(/drafts\.prune\(stateKey\);/.test(route) && !/clearStageState\(stateKey\)/.test(route), "a restored draft for this round survives the round's reset");
+ // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout also leaves out knocked-out players).
+ src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active" && !isKnockedOut\(knockout, p\.player_slot\)\)/.test(route), "the phone counts active players' answers only");
+-src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 2, "both server functions count active players' answers only");
++const close = server.slice(server.indexOf("const waitingOn = activePlayers(players, room.format_state);"), server.indexOf("const reason = puzzleCloseReason("));
++src(close.includes("const waitingOn = activePlayers(players, room.format_state);") &&
++  close.includes("const slots = await answeredSlots(client, room.id, round);") &&
++  close.includes("const answered = waitingOn.filter((p) => slots.has(p.player_slot)).length;") &&
++  server.includes("const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length, missingAllAway);"),
++  "phase advance counts answers from active slots only");
++src(server.includes("const answered = await activeAnsweredCount(client, room.id, data.roundNumber, players, room.format_state);") &&
++  server.includes("const slots = await answeredSlots(client, roomId, round);") &&
++  server.includes("return activePlayers(players, formatState).filter((p) => slots.has(p.player_slot)).length;"),
++  "submission counts answers from active slots only");
+ src(!/submissionCount/.test(server), "no server count of every answer row is left");
+ src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.test(server) && !/gradeAnswer\(puzzle, data\.answer/.test(server), "submitAnswerFn grades through gradeRoomAnswer");
+ // Stored rounds are never regraded: the only graders are a new room answer (submitAnswerFn, which

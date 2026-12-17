@@ -1,0 +1,15 @@
+[1/1] FAIL flip: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
+FAIL flip       runs  1 · ticks  918 · timer 60→46 s · frame 32.2 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 214)
+       layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
+       layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
+       layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
+       layout 430x932: arena 430.0x864.0 is not the 390:730 world aspect
+       average frame 32.2 ms vs baseline 17.0 ms
+FAIL: 1 of 1 arcade games: flip
+[1/1] FAIL flip: layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
+FAIL flip       runs  1 · ticks  941 · timer 60→45 s · frame 23.0 ms (baseline 17.0) · max step 44.2 px/tick (runner at tick 91)
+       layout 375x667: arena 375.0x599.0 is not the 390:730 world aspect
+       layout 390x700: arena 390.0x632.0 is not the 390:730 world aspect
+       layout 390x844: arena 390.0x776.0 is not the 390:730 world aspect
+       layout 430x932: arena 430.0x864.0 is not the 390:730 world aspect
+FAIL: 1 of 1 arcade games: flip

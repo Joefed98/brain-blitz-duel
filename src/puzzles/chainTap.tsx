@@ -1,7 +1,9 @@
+import { useGoalText } from "@/components/duel/GameFrame";
+import { serverNow } from "@/lib/duel/clock";
 import { speedLevelLine } from "@/lib/levels/speedLevels";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { speedArtCss, speedArtUrl, type SpeedArtName } from "@/lib/fx/speedArt";
 
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
@@ -21,6 +23,7 @@ import {
   chainReversedAt,
   chainReverseStarts,
   chainTapVerdict,
+  chainTimeLimitMs,
   chainWindowMs,
   chainWindowShrinksAfter,
   chainWindowTier,
@@ -30,6 +33,7 @@ import {
   type ChainTap,
 } from "@/lib/duel/chain";
 import { useStageState } from "@/lib/duel/stageState";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
 import { CHAIN_MILESTONE_POINTS, CHAIN_MILESTONES, chainDepthRevOf, chainMilestones, chainUsesDepth as chainDepthStamp, type ChainMilestone } from "@/lib/duel/depth/chain";
 import { chainStandard } from "@/lib/duel/standard/attention";
 import {
@@ -95,6 +99,17 @@ export function ChainDefs() {
   return (
     <svg width="0" height="0" aria-hidden="true" focusable="false" className="pointer-events-none absolute">
       <defs>
+        <radialGradient id="chainz-glaze" cx=".35" cy=".26" r=".78">
+          <stop stopColor="white" stopOpacity=".28" />
+          <stop offset=".47" stopColor="white" stopOpacity="0" />
+          <stop offset=".83" stopColor="#250835" stopOpacity=".09" />
+          <stop offset="1" stopColor="#110924" stopOpacity=".46" />
+        </radialGradient>
+        <linearGradient id="chainz-rim" x2=".25" y2="1">
+          <stop stopColor="white" stopOpacity=".85" />
+          <stop offset=".55" stopColor="white" stopOpacity=".19" />
+          <stop offset="1" stopColor="#200525" stopOpacity=".36" />
+        </linearGradient>
         <radialGradient id="chainz-enamel" cx="0.36" cy="0.3" r="0.8">
           <stop offset="0" stopColor="#fff" stopOpacity="0.32" />
           <stop offset="0.42" stopColor="#fff" stopOpacity="0" />
@@ -122,8 +137,24 @@ export function ChainDefs() {
  * Enamel charm in a silver bezel: same shape, colour and footprint as before, with
  * depth shading (needs <ChainDefs /> on the screen; without it only the shading drops).
  */
-export function NodeGlyph({ shape, size, colour, grow = 1 }: { shape: ChainShape; size: number; colour?: string; grow?: number }) {
+export function NodeGlyph({ shape, size, colour, grow = 1, bare = false }: { shape: ChainShape; size: number; colour?: string; grow?: number; bare?: boolean }) {
   const inner = Math.round(size * 0.74);
+  // The Speed redesign (14 Dec 2026, gallery #718): on the board the shapes alone, bigger, with no bezel or circle.
+  if (bare) {
+    const px = Math.round(inner * grow * 1.12);
+    const face = shape === "circle" ? "M12 1.5a10.5 10.5 0 1 0 0 21a10.5 10.5 0 1 0 0-21Z"
+      : shape === "square" ? "M5 2h14q3 0 3 3v14q0 3-3 3H5q-3 0-3-3V5q0-3 3-3Z"
+      : "M12 1.5 23 21.5H1Z";
+    const glint = shape === "circle" ? "M5.7 9Q7 5.7 11 5" : shape === "square" ? "M5.7 8V6Q5.7 5.3 7 5.3H12" : "M8 15L12 7.6";
+    return (
+      <svg width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" className="chain-charm chain-bare" data-charm-bare={shape} style={{ color: colour === GLYPH_COLOURS.GREEN ? "#71efab" : colour }}>
+        <path d={face} fill="currentColor" stroke="#102334" strokeWidth="1.1" strokeLinejoin="round" />
+        <path d={face} fill="url(#chainz-glaze)" />
+        <path d={face} transform="translate(1.5 1.5) scale(.875)" fill="none" stroke="url(#chainz-rim)" strokeWidth=".75" strokeLinejoin="round" />
+        <path d={glint} stroke="white" strokeOpacity=".7" strokeWidth="1.25" strokeLinecap="round" fill="none" />
+      </svg>
+    );
+  }
   // The Speed overhaul (15 Nov 2026): the Blender gem charm in its champagne bezel, the same footprint as the drawn
   // charm (the sprite's bezel is 112 of its 128 px; the drawn shape 20 of 24). Unknown colours keep the drawn charm.
   const art = colour ? CHARM_ART[colour] : undefined;
@@ -151,19 +182,96 @@ export function NodeGlyph({ shape, size, colour, grow = 1 }: { shape: ChainShape
   );
 }
 
-/** The chain grows one link per correct tap; a break makes it strain red. */
-function ChainLinks({ links, total, broken }: { links: number; total: number; broken: boolean }) {
-  const w = 10;
+/** The win's glow runs along the chain this many ms a link; the Reverse sweep crosses the strip in CHAIN_SWEEP_MS. */
+export const CHAIN_GLOW_STEP_MS = 25;
+export const CHAIN_SWEEP_MS = 1_100;
+
+/** The chain's window: this many links show at once (the rest scroll in as they're earned); the pitch in view units. */
+export const CHAIN_VIEW_LINKS = 9;
+const CHAIN_PITCH = 40;
+const CHAIN_VIEW_H = 66;
+/** The first link shown: the earned links run to about the middle, the next ones ahead. */
+export function chainViewStart(links: number, total: number): number {
+  return Math.max(0, Math.min(links - 4, total - CHAIN_VIEW_LINKS));
+}
+
+/**
+ * The Speed redesign (gallery #718; Joe, 14 Dec 2026: at least three times today's height): a real chain of lit metal
+ * links across the top, the progress itself. Each earned link lights gold metal as it lands; the links ahead are dark
+ * steel. Nine show at once, sliding left as the chain grows. A break snaps the chain at the wrong link: the link bursts
+ * and the two halves swing down and fall; a win zooms out to the whole chain and lights it gold link by link.
+ * Display only.
+ */
+function RealChain({ links, total, broken, won }: { links: number; total: number; broken: boolean; won: boolean }) {
+  const id = useId().replace(/:/g, "");
+  const viewW = CHAIN_VIEW_LINKS * CHAIN_PITCH + 16;
+  const start = chainViewStart(links, total);
+  const whole = total * CHAIN_PITCH + 16;
+  // The win: the whole chain, scaled to the strip's width and centred down it.
+  const zoom = won ? viewW / whole : 1;
+  const shift = won ? (CHAIN_VIEW_H * (1 - zoom)) / 2 : 0;
+  const group = { transform: `translate(${won ? 0 : -start * CHAIN_PITCH}px, ${shift}px) scale(${zoom})` } as CSSProperties;
+  const link = (i: number, cls: string) => {
+    const cx = 8 + i * CHAIN_PITCH + CHAIN_PITCH / 2;
+    const face = i % 2 === 0;
+    const made = i < links;
+    const fill = `url(#${id}-${made ? "gold" : "steel"})`;
+    const style = { ["--link-i" as string]: i, transformOrigin: `${cx}px ${CHAIN_VIEW_H / 2}px` } as CSSProperties;
+    return face ? (
+      <g key={i} className={cls} style={style}>
+        <rect x={cx - 27} y={16} width={54} height={34} rx={17} fill="none" stroke="rgb(0 0 0 / 0.45)" strokeWidth={9} transform="translate(0 2)" />
+        <rect x={cx - 27} y={16} width={54} height={34} rx={17} fill="none" stroke={fill} strokeWidth={8} />
+        <rect x={cx - 23} y={18.5} width={46} height={12} rx={6} fill="none" stroke="rgb(255 255 255 / 0.55)" strokeWidth={1.6} className="chain-real-shine" />
+      </g>
+    ) : (
+      <g key={i} className={cls} style={style}>
+        <rect x={cx - 27} y={29} width={54} height={10} rx={5} fill="rgb(0 0 0 / 0.45)" transform="translate(0 2)" />
+        <rect x={cx - 27} y={28} width={54} height={10} rx={5} fill={fill} />
+        <rect x={cx - 23} y={29.5} width={46} height={2.4} rx={1.2} fill="rgb(255 255 255 / 0.6)" className="chain-real-shine" />
+      </g>
+    );
+  };
   return (
-    <svg key={broken ? "broken" : "ok"} data-chain-links="" className={`chain-links h-3.5 w-full shrink-0 ${broken ? "chain-strain" : ""}`} viewBox={`0 0 ${total * w + 4} 14`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      {Array.from({ length: total }, (_, i) => {
-        const made = i < links;
-        const x = 2 + i * w;
-        const stroke = broken && made ? "var(--color-warn)" : made ? "url(#chainz-link-metal)" : "var(--color-border)";
-        return i % 2 === 0
-          ? <rect key={i} x={x} y={3} width={w + 3} height={8} rx={4} fill="none" stroke={stroke} strokeWidth={made ? 2 : 1.2} />
-          : <line key={i} x1={x + 1} y1={7} x2={x + w + 2} y2={7} stroke={stroke} strokeWidth={made ? 2.4 : 1.2} strokeLinecap="round" />;
-      })}
+    <svg data-chain-links="" data-chain-real="" data-chain-state={won ? "won" : broken ? "snapped" : "on"} className="chain-real" viewBox={`0 0 ${viewW} ${CHAIN_VIEW_H}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+      <defs>
+        {/* Lit metal: a bright top edge, the body, a dark underside and a bounce light along the bottom. */}
+        <linearGradient id={`${id}-gold`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff6d6" />
+          <stop offset="0.28" stopColor="#f2c75c" />
+          <stop offset="0.62" stopColor="#9a6a18" />
+          <stop offset="0.86" stopColor="#5a3a0a" />
+          <stop offset="1" stopColor="#d9a845" />
+        </linearGradient>
+        <linearGradient id={`${id}-steel`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#6c7280" />
+          <stop offset="0.35" stopColor="#3b404c" />
+          <stop offset="0.75" stopColor="#1d2028" />
+          <stop offset="1" stopColor="#4a505c" />
+        </linearGradient>
+        {/* The window: the sides clipped, the fall below left open. */}
+        <clipPath id={`${id}-win`}>
+          <rect x={0} y={-40} width={viewW} height={CHAIN_VIEW_H + 160} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${id}-win)`}>
+      <g className="chain-real-track" style={group}>
+        {broken ? (
+          <>
+            <g className="chain-real-half is-left" style={{ transformOrigin: `${8 + start * CHAIN_PITCH}px ${CHAIN_VIEW_H / 2}px` }}>
+              {Array.from({ length: links }, (_, i) => link(i, "chain-real-link is-made"))}
+            </g>
+            <g className="chain-real-burst" style={{ transformOrigin: `${8 + links * CHAIN_PITCH + CHAIN_PITCH / 2}px ${CHAIN_VIEW_H / 2}px` }}>
+              <path d={`M${8 + links * CHAIN_PITCH + 6} 12 l10 14 -6 4 12 18`} className="chain-real-crack" />
+            </g>
+            <g className="chain-real-half is-right" style={{ transformOrigin: `${8 + (start + CHAIN_VIEW_LINKS) * CHAIN_PITCH}px ${CHAIN_VIEW_H / 2}px` }}>
+              {Array.from({ length: total - links }, (_, k) => link(links + k, "chain-real-link"))}
+            </g>
+          </>
+        ) : (
+          Array.from({ length: total }, (_, i) => link(i, `chain-real-link${i < links ? " is-made" : ""}${i === links - 1 ? " is-new" : ""}`))
+        )}
+      </g>
+      </g>
     </svg>
   );
 }
@@ -176,22 +284,28 @@ function ChainLinks({ links, total, broken }: { links: number; total: number; br
  */
 function RuleStrip({ cycle, active, compact, highlight = false, reversed = false }: { cycle: ChainRuleItem[]; active: number; compact?: boolean; highlight?: boolean; reversed?: boolean }) {
   const long = cycle.length > 3;
-  const size = compact ? 24 : long ? 28 : 32;
-  const arrow = reversed ? "←" : "→";
+  const size = compact ? 32 : long ? 36 : 40;
+  // Fit the full Expert sequence, including the six arrows, on narrow phones.
+  const slot = cycle.length >= 6 ? "min(36px, calc((100vw - 136px) / 7))" : "min(48px, 12vw)";
+  const arrow = (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" className={reversed ? "rotate-180 text-amber-200" : "text-white"}>
+      <path d="M1 6h10M7 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
   return (
-    <div data-chain-preview={long ? "five" : "three"} data-chain-reversed={reversed ? "" : undefined} className={`flex shrink-0 items-center justify-center ${long ? "gap-1" : "gap-1.5"} rounded-md transition-colors duration-150 motion-reduce:transition-none ${highlight ? "bg-primary/20 ring-2 ring-primary" : reversed ? "bg-warn/15 ring-2 ring-warn" : "bg-transparent"}`} aria-label={long ? (reversed ? "Link preview, reversed" : "Link preview") : "Repeating rule"}>
+    <div data-chain-preview={long ? "five" : "three"} data-long-cycle={cycle.length >= 6 ? "" : undefined} data-chain-reversed={reversed ? "" : undefined} className={`flex shrink-0 items-center justify-center ${long ? "gap-1" : "gap-1.5"} rounded-md transition-colors duration-150 motion-reduce:transition-none ${highlight ? "bg-primary/20 ring-2 ring-primary" : reversed ? "bg-warn/15 ring-2 ring-warn" : "bg-transparent"}`} aria-label={long ? (reversed ? "Link preview, reversed" : "Link preview") : "Repeating rule"}>
       {cycle.map((item, index) => (
         <span key={`${item.shape}-${item.colour}`} className={`flex items-center ${long ? "gap-1" : "gap-1.5"}`}>
-          {reversed && index > 0 && <span className="font-mono text-xs text-warn">{arrow}</span>}
+          {reversed && index > 0 && arrow}
           <span
-            className={`flex items-center justify-center rounded-md border-2 transition-transform ${
-              index === active ? `scale-110 ${reversed ? "border-warn" : "border-primary"}` : "border-transparent opacity-60"
+            className={`chain-rule-slot flex items-center justify-center rounded-full border-2 transition-transform ${
+              index === active ? `is-now ${reversed ? "border-warn" : "border-primary"}` : "border-transparent"
             }`}
-            style={{ width: size + 6, height: size + 6 }}
+            style={{ width: slot, height: slot }}
           >
-            <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} />
+            <NodeGlyph shape={item.shape} colour={GLYPH_COLOURS[item.colour]} size={size} bare />
           </span>
-          {!reversed && (!long || index < cycle.length - 1) && <span className="font-mono text-xs text-muted-foreground">{arrow}</span>}
+          {!reversed && (!long || index < cycle.length - 1) && arrow}
         </span>
       ))}
       {!long && <span className="font-mono text-xs text-muted-foreground">↺</span>}
@@ -234,22 +348,22 @@ function IntroExample() {
     <div className="flex w-full flex-col items-center gap-2">
       <ChainDefs />
       <RuleStrip cycle={EXAMPLE_CYCLE} active={2} compact />
-      <div className="relative h-20 w-full max-w-[240px]">
+      <div className="speed-felt relative h-28 w-full max-w-[280px]">
         <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="15" y1="60" x2="45" y2="35" stroke={GLYPH_COLOURS.GOLD} strokeWidth="3" strokeLinecap="round" />
         </svg>
         <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(15% - 20px)", top: "calc(60% - 20px)" }}>
-          <NodeGlyph shape="circle" colour={GLYPH_COLOURS.RED} size={32} />
+          <NodeGlyph shape="circle" colour={GLYPH_COLOURS.RED} size={36} bare />
         </span>
         <span className="absolute flex size-12 items-center justify-center" style={{ left: "calc(45% - 24px)", top: "calc(35% - 24px)" }}>
           <MomentumRing left={0.6} size={48} />
-          <NodeGlyph shape="square" colour={GLYPH_COLOURS.BLUE} size={32} />
+          <NodeGlyph shape="square" colour={GLYPH_COLOURS.BLUE} size={36} bare />
         </span>
         <span className="absolute flex size-10 items-center justify-center" style={{ left: "calc(75% - 20px)", top: "calc(62% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.GREEN} size={32} />
+          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.GREEN} size={36} bare />
         </span>
         <span className="absolute flex size-10 items-center justify-center opacity-80" style={{ left: "calc(90% - 20px)", top: "calc(22% - 20px)" }}>
-          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.YELLOW} size={32} />
+          <NodeGlyph shape="triangle" colour={GLYPH_COLOURS.YELLOW} size={36} bare />
         </span>
       </div>
       <p className="text-center font-mono text-[11px] text-muted-foreground">
@@ -271,14 +385,14 @@ export function ChainLine({ nodes, path, broken }: { nodes: ChainNode[]; path: n
       style={broken ? { transform: "translateY(60%) rotate(6deg)", opacity: 0, transitionDelay: "250ms" } : undefined}
       aria-hidden="true"
     >
-      <g style={{ filter: `drop-shadow(0 0 4px ${colour})` }}>
+      <g opacity={0.64}>
         {points.slice(1).map((to, index) => {
           const from = points[index]!;
           const line = { x1: `${from.x}%`, y1: `${from.y}%`, x2: `${to.x}%`, y2: `${to.y}%`, strokeLinecap: "round" as const };
           return (
             <g key={index}>
-              <line {...line} stroke={broken ? colour : "var(--chain-link-dark)"} strokeWidth={6} style={{ transition: "stroke 120ms" }} />
-              <line {...line} stroke={colour} strokeWidth={4} strokeDasharray="7 4" style={{ transition: "stroke 120ms" }} />
+              <line {...line} stroke={broken ? colour : "var(--chain-link-dark)"} strokeWidth={4} style={{ transition: "stroke 120ms" }} />
+              <line {...line} stroke={colour} strokeWidth={2.5} strokeDasharray="7 4" style={{ transition: "stroke 120ms" }} />
               {!broken && <line {...line} stroke="#FFF1C2" strokeOpacity={0.75} strokeWidth={1.2} strokeDasharray="5 6" strokeDashoffset={-1} />}
             </g>
           );
@@ -315,14 +429,24 @@ function MilestonePips({ reached, compact = false }: { reached: readonly ChainMi
   );
 }
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateKey = "chain" }: PuzzleStageProps) {
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, roundNow = serverNow, stateKey = "chain" }: PuzzleStageProps) {
   const data: ChainPuzzleData | null = puzzle.type === "chain" ? puzzle : null;
   const [taps, setTaps] = useStageState<ChainTap[]>(stateKey, "chainTaps2", () => []);
   const [ended, setEnded] = useStageState<ChainBreak | null>(stateKey, "chainEnded", () => null);
-  const [clock, setClock] = useState(() => Date.now() - phaseStartedAt);
+  useGoalText(data?.chainLevel ? `Tap ${chainRules(data).length} charms, following the cycle` : null);
+  const calibrated = data?.chainClockRev === 1;
+  // A foreground clock correction must never rewind the drain or reorder a restored log (including spare taps).
+  const latest = useRef(taps.at(-1)?.t ?? 0);
+  const elapsed = useCallback(() => {
+    if (!calibrated) return Date.now() - phaseStartedAt;
+    latest.current = Math.max(latest.current, Math.round(roundNow() - phaseStartedAt));
+    return latest.current;
+  }, [calibrated, phaseStartedAt, roundNow]);
+  const [clock, setClock] = useState(elapsed);
   const [pulse, setPulse] = useState<number | null>(null);
   const [faster, setFaster] = useState(false);
   const [reverseFlash, setReverseFlash] = useState(false);
+  const [sweep, setSweep] = useState(0);
   /** chainDepthRev 1: the milestone just reached (shown under FASTER), cleared with the banner. */
   const [milestoneFlash, setMilestoneFlash] = useState<ChainMilestone | null>(null);
   const submitted = useRef(false);
@@ -374,12 +498,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     if (!replay || ended || locked) return;
     let frame = 0;
     const loop = () => {
-      const t = Date.now() - phaseStartedAt;
+      const t = elapsed();
       setClock(t);
       if (replay.lastT !== null) {
         const windowMs = chainWindowMs(replay.links + 1, data ?? undefined);
         const left = windowMs - (t - replay.lastT);
-        if (left <= 0) {
+        if (calibrated ? left < 0 : left <= 0) {
           finish("momentum", taps);
           return;
         }
@@ -393,14 +517,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-  }, [replay?.lastT, replay?.links, ended, locked, phaseStartedAt, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [replay?.lastT, replay?.links, ended, locked, calibrated, elapsed, finish, taps]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Stage 12 F2: the tally of links on a run that made some and didn't finish. Joe's rule (5 Dec 2026): a full chain
   // keeps its own shine, untouched; a break plays its own moment (the strip, the shake, the tone) first, the tally after.
   const runOver = Boolean(ended) || locked;
   const fullChain = ended === "complete";
+  const totalLinks = data ? chainRules(data).length : 0;
   const brokeOff = ended === "wrong" || ended === "momentum";
   const finale = useFamilyFinish(runOver && !fullChain && (replay?.links ?? 0) > 0, "chain", brokeOff ? AFTER_FINISH_MS : RUN_FINISH_MS, true, brokeOff ? BREAK_HOLD_MS : 0);
+
+  useBoardFinish({
+    // The win: the chain glows link by link along the strip (RealChain), the board keeping the frame's light.
+    win: ({ reduced }) => (reduced ? 240 : Math.min(1_600, 400 + totalLinks * CHAIN_GLOW_STEP_MS)),
+  });
 
   if (!data || !replay) return null;
   const links = replay.links;
@@ -440,8 +570,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
   };
 
   const tap = (nodeId: number, charm?: Element | null) => {
-    if (over) return;
-    const t = Math.max(0, Math.round(Date.now() - phaseStartedAt));
+    if (over || submitted.current) return;
+    const t = Math.max(0, Math.round(elapsed()));
+    if (calibrated && t > chainTimeLimitMs(data)) return;
     const next = { node: nodeId, t };
     const verdict = chainTapVerdict(data, replay, next);
     const nextTaps = [...taps, next];
@@ -477,6 +608,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
     if (reverseNow) {
       setReverseFlash(true);
       setTimeout(() => setReverseFlash(false), 1_100);
+      // The Speed redesign: the gold sweep crosses the chain strip right to left, flipping the cycle's arrows.
+      setSweep((n) => n + 1);
+      setTimeout(() => setSweep(0), CHAIN_SWEEP_MS);
       soundCue("chain.reverse");
     }
     if (made >= rules.length) {
@@ -503,32 +637,22 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
       data-polish="chain"
       data-chain-art=""
       style={CHAIN_ART_STYLE}
-      data-stage-column="1.5" className={`relative flex min-h-0 flex-1 flex-col gap-1.5 rounded-xl pt-3 transition-colors duration-500 ${
-        tier === 2 ? "bg-warn/10" : tier === 1 ? "bg-primary/10" : ""
-      }`}
+      data-stage-column="1.5" data-chain-tier={tier} className="relative flex min-h-0 flex-1 flex-col gap-1.5 pt-3"
     >
       <ChainDefs />
-      <RuleStrip cycle={cycle} active={chainCycleIndex(data, links)} highlight={cycleHighlight && !reversed} reversed={reversed} />
-      {(reverseSoon || reversed) && (
-        <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className={`chain-reverse-banner mx-auto shrink-0 rounded-full px-3 py-0.5 text-center font-display text-sm font-black uppercase tracking-widest ${reversed ? "bg-warn text-background" : "bg-warn/20 text-warn"}`}>
-          {reversed ? "← Reversed: last to first" : `Reverse after link ${reverseNext ?? CHAIN_REVERSE_AT}!`}
-        </p>
-      )}
-      <p className="relative shrink-0 text-center font-mono text-3xl font-bold leading-none tabular-nums">
-        <span key={links} className={`inline-block ${links > 0 ? "animate-scale-in" : ""} text-primary`}>
-          {links}
-        </span>
-        <span className="text-muted-foreground"> / {rules.length}</span>
-        {depth ? (
-          <span className="absolute inset-y-0 right-1 flex items-center">
-            <MilestonePips reached={milestones} />
-          </span>
-        ) : null}
+      <p className="speed-count relative">
+        {ended === "complete" ? "Unbroken" : `Links ${links}/${rules.length}`}
+        {depth && <span className="absolute inset-y-0 right-1 flex items-center"><MilestonePips reached={milestones} /></span>}
       </p>
       {/* The Speed overhaul (15 Nov 2026): "Chain broken" sits on the chain strip at the top, never over the board
           while the round still runs. Display only. */}
       <div data-chain-strip="" className="relative shrink-0">
-        <ChainLinks links={links} total={rules.length} broken={broken} />
+        <RealChain links={links} total={rules.length} broken={broken} won={ended === "complete"} />
+        {sweep ? (
+          <div key={sweep} data-chain-reverse-flash="" data-chain-sweep="" className="chain-sweep" aria-hidden="true">
+            <span />
+          </div>
+        ) : null}
         {broken && (
           <div data-chain-broken="" className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-center">
             <p className="chain-broken-strip flex h-6 items-center gap-2 whitespace-nowrap rounded-full border-2 border-warn bg-background px-3 text-xs animate-scale-in">
@@ -540,6 +664,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
           </div>
         )}
       </div>
+      <RuleStrip cycle={cycle} active={chainCycleIndex(data, links)} highlight={cycleHighlight && !reversed} reversed={reversed} />
+      {(reverseSoon || reversed) && (
+        <p data-chain-reverse-banner={reversed ? "on" : "soon"} role="status" className={`chain-reverse-tag mx-auto shrink-0 rounded-full px-3 py-0.5 text-center font-display text-sm font-black tracking-wide ${reversed ? "is-on" : ""}`}>
+          {reversed ? "Reverse: last to first" : `Reverse after link ${reverseNext ?? CHAIN_REVERSE_AT}`}
+        </p>
+      )}
       <div ref={arenaRef} data-play-area data-game-arena="tall" className={`relative min-h-0 w-full flex-1 ${broken ? "animate-shake" : ""}`}>
         <ChainLine nodes={board} path={path} broken={broken} />
         {board.map((node, index) => {
@@ -567,25 +697,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, phaseStartedAt, stateK
                 height: box,
                 left: `calc(${node.x}% - ${box / 2}px)`,
                 top: `calc(${node.y}% - ${box / 2}px)`,
-                transition: "left 150ms ease-out, top 150ms ease-out, transform 150ms ease-out, opacity 150ms",
+                transition: calibrated ? "transform 150ms ease-out, opacity 150ms" : "left 150ms ease-out, top 150ms ease-out, transform 150ms ease-out, opacity 150ms",
               }}
             >
               {ringed && <MomentumRing left={left} size={box} warn={left * windowMs <= CHAIN_WARN_MS} />}
-              <NodeGlyph shape={node.shape} colour={GLYPH_COLOURS[node.colour]} size={glyph} grow={1.25} />
+              <NodeGlyph shape={node.shape} colour={GLYPH_COLOURS[node.colour]} size={glyph} grow={1.25} bare />
             </button>
           );
         })}
-        {reverseFlash && !over && (
-          <div data-chain-reverse-flash="" className="pointer-events-none absolute inset-x-0 top-1/3 z-10 text-center font-display text-4xl font-black tracking-widest text-warn animate-scale-in">
-            ← REVERSE
-            {milestoneFlash ? (
-              <span data-chain-milestone-flash="" className="chain-milestone-flash block text-base tracking-[0.2em]">
-                {milestoneFlash.points > 0 ? `${milestoneFlash.at} in a row · +${milestoneFlash.points}` : `${milestoneFlash.at} in a row`}
-              </span>
-            ) : null}
-          </div>
-        )}
-        {(faster || milestoneFlash) && !over && !reverseFlash && (
+        {(faster || milestoneFlash) && !over && (
           <div data-chain-faster={faster ? "" : undefined} className="pointer-events-none absolute inset-x-0 top-1/3 text-center font-display text-4xl font-black tracking-widest text-primary animate-scale-in">
             {faster ? "FASTER" : null}
             {milestoneFlash ? (

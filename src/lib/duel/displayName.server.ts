@@ -14,10 +14,10 @@
  * is a guest name's 16 code points.
  */
 import { cleanDisplayText, cutCodePoints, foldForCheck } from "@/lib/names/fold";
-import { isReservedName, nameProblem } from "@/lib/names/names.server";
+import { isOffensiveName, isReservedName, nameProblem } from "@/lib/names/names.server";
 import { GUEST_NAME_MAX } from "@/lib/names/username";
 
-import { NAME_REFUSED_MESSAGE, offensiveName } from "./boardName.server";
+import { NAME_REFUSED_MESSAGE } from "./boardName.server";
 import { censor } from "./profanity.server";
 
 export { cleanDisplayText, cutCodePoints, foldForCheck };
@@ -64,12 +64,61 @@ export function cleanChatText(raw: unknown, max: number): string {
 
 const CHAT_MASK = "★★★";
 
+/** Neighbouring words read together: two of any length, or up to this many short ones ("fu ck", "ni gg er"). */
+const CHAT_JOIN_MAX = 4;
+const SHORT_PIECE = 3;
+
 /**
- * Chat's mask: the room's word list (profanity.server.ts `censor`) and then every remaining token the name filter
- * refuses once look-alikes and accents are folded ("fuckyou", "fυck"), so whole-token matching is no longer the only test.
+ * Chat's mask: the room's word list (profanity.server.ts `censor`), then the one name test (names.server.ts
+ * `isOffensiveName`: look-alikes, accents, "v" for "u", flag letters and backwards spellings) on every word, and
+ * (L3, Dec 2026) on words read together, so a word spaced out letter by letter ("f u c k") or split across two
+ * ("fu ck", "kill yourself") is masked too. A run of masked words becomes one mask; every other word is kept as typed.
  */
 export function censorChat(text: string): string {
-  return censor(text).replace(/[^\s]+/g, (token) =>
-    token !== CHAT_MASK && (offensiveName(token) || offensiveName(foldForCheck(token))) ? CHAT_MASK : token,
-  );
+  const parts = censor(text).split(/(\s+)/);
+  const at: number[] = []; // indices of the words in parts
+  parts.forEach((part, i) => {
+    if (part && !/^\s+$/.test(part)) at.push(i);
+  });
+  const words = at.map((i) => parts[i]!);
+  const masked = words.map((word) => word === CHAT_MASK || isOffensiveName(word));
+  const len = (word: string) => Array.from(word).length;
+
+  // Letters typed one at a time: the whole run, read as one word.
+  for (let i = 0; i < words.length; ) {
+    let j = i;
+    while (j < words.length && !masked[j] && len(words[j]!) === 1) j++;
+    if (j - i >= 2 && isOffensiveName(words.slice(i, j).join(""))) for (let k = i; k < j; k++) masked[k] = true;
+    i = Math.max(j, i + 1);
+  }
+  // A word split across neighbours: any two, or up to CHAT_JOIN_MAX short pieces, none already masked.
+  for (let i = 0; i < words.length; i++) {
+    for (let n = 2; n <= CHAT_JOIN_MAX && i + n <= words.length; n++) {
+      const piece = words.slice(i, i + n);
+      if (masked.slice(i, i + n).some(Boolean)) break;
+      if (n > 2 && !piece.every((w) => len(w) <= SHORT_PIECE)) break;
+      if (isOffensiveName(piece.join(""))) {
+        for (let k = i; k < i + n; k++) masked[k] = true;
+        break;
+      }
+    }
+  }
+
+  // Rebuild: each run of masked words (with the spaces between them) becomes one mask.
+  const out: string[] = [];
+  let w = 0;
+  for (let i = 0; i < parts.length; i++) {
+    const isWord = at[w] === i;
+    if (!isWord) {
+      const prev = w - 1;
+      const between = prev >= 0 && w < words.length && masked[prev] && masked[w];
+      if (!between) out.push(parts[i]!);
+      continue;
+    }
+    if (masked[w]) {
+      if (!(w > 0 && masked[w - 1] && at[w - 1] !== undefined)) out.push(CHAT_MASK);
+    } else out.push(parts[i]!);
+    w++;
+  }
+  return out.join("");
 }

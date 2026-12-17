@@ -368,7 +368,8 @@ export async function joinQueue(
   const format = input.format as RatedFormat;
   const choice = input.choice as RatedChoice;
   const { roomRefusal } = await import("@/lib/safety/moderation.server");
-  const banned = await roomRefusal(client, userId);
+  // The caller's own network only on their own request (a re-queued stayer's request is someone else's).
+  const banned = await roomRefusal(client, userId, { caller: !requeue });
   if (banned) return { ok: false, reason: "banned", message: banned };
   // The wait after leaving matches during set-up (13 Nov 2026; RATED_ABORT_COOLDOWN).
   if (!requeue) {

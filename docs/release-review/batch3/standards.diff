@@ -1,0 +1,250 @@
+--- a/scripts/cross-x200-check.ts
++++ b/scripts/cross-x200-check.ts
+@@ -196,7 +196,7 @@
+   // The no-stop streak (3 Nov 2026) moved them on to crossRev 11 (crossRev 10's courses without coins); cross-rev11-check covers it.
+   // The scoring audit (Nov 2026): crossRev 12, crossRev 11's play (scoring-audit-arcade-check).
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 since stage 3.
+-  ok(generateCross().crossRev === CROSS_REV_FLOW + 4, "rooms deal crossRev 15 (crossRev 13's play with Overcharge: crossRev 12's rules on lighter traffic), the no-stop streak on crossRev 9's world"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
++  ok(generateCross().crossRev === CROSS_REV_FLOW + 6, "rooms deal crossRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+ }
+
+ /* 4. Features through every recorded and fresh run, tick by tick. */
+--- a/scripts/hover-standard-check.ts
++++ b/scripts/hover-standard-check.ts
+@@ -69,7 +69,9 @@
+ import { HOVER_STANDARD_LEGACY, legacyOf, type HoverStandardLegacyRun } from "./hover-standard-record";
+ import { WITNESS_FIXTURE, WITNESS_INDICES, type HoverWitness } from "./hover-x200-witness";
+ import { playRevOf } from "./scoring-targets-revs";
+-import { entry } from "./arcade-standard/hover";
++import { entry as stored } from "./arcade-standard/hover";
++import { currentEntry } from "./release-standard";
++const entry = currentEntry(stored);
+ import type { StdRun } from "./arcade-standard/entry";
+
+ /** The game's arcade-standard-check entry, read as this check always has (the first perfect run, split into parts). */
+@@ -135,10 +137,10 @@
+ section("wiring");
+ {
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms and practice deal hoverRev 11 (hoverRev 10 starting shielded), on hoverRev 10's core line.
+-  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */, "rooms deal hoverRev 13 (hoverRev 12's play with Overcharge); hoverRev 12 (D5: hoverRev 11's play on fitted lines)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === 14, "rooms deal hoverRev 14 (zoomed course)");
+   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
+-  ok(/hoverRev: HOVER_REV_FIT \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 12"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
+-  ok(LIVE_BANDS.hover.rev === HOVER_REV_OVERCHARGE && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS lists hoverRev 13 on hoverRev 12's core line"); /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(/hoverRev: HOVER_REV_ZOOM \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 14");
++  ok(LIVE_BANDS.hover.rev === 14 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS lists hoverRev 14 on hoverRev 12's core line");
+   ok(playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND && playRevOf("hover", HOVER_REV_EXPAND) === HOVER_REV_EXPAND, "older checks read hoverRev 10 as hoverRev 9's play");
+   ok(roundMaxFor("hover") === 200 && SCORE_CEILING === 200 && HOVER_STD_MAX === 200, "Hover's round maximum and the parts' total are 200");
+   ok(hoverWorldHFor(HOVER_REV_STANDARD) === HOVER_EXPAND_H, "hoverRev 10 plays in hoverRev 9's 390 × 727 world");
+@@ -149,7 +151,7 @@
+   // bonuses in one plain sentence (no internal figures).
+   ok(hasScorePart(help, "Barriers", 120) && hasScorePart(help, "Star chains", 30) && hasScorePart(help, "Gold stars", 20) && hasScorePart(help, "Tight gates", 20) && hasScorePart(help, "Centre lines", 10) && help.endsWith("Total 200."), `the help states each part's maximum and the 200 total: ${help}`);
+   ok(/barriers/.test(INTRO_SCORE.hover) && /star chains/.test(INTRO_SCORE.hover) && /gold stars/.test(INTRO_SCORE.hover) && /tight gates/.test(INTRO_SCORE.hover) && INTRO_SCORE.hover.endsWith("Up to 200."), `the intro names the parts (${INTRO_SCORE.hover})`);
+-  ok(STANDARD.stamp === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && STANDARD.parts.reduce((a, p) => a + p.max, 0) === 200, "the standard module lists parts summing to 200"); // Changed with Joe's approval, 27 Nov 2026 (D5's hoverRev 12)
++  ok(STANDARD.stamp === 14 && STANDARD.parts.reduce((a, p) => a + p.max, 0) === 200, "the standard module lists parts summing to 200");
+ }
+
+ /* 3. Play unchanged. */
+@@ -304,6 +306,8 @@
+     else failures.push(`seed index ${idx}: witness on hoverRev 10 scores ${r.score} (${JSON.stringify(p)})`);
+   }
+   ok(perfect === WITNESS_INDICES.length, `${perfect} of ${WITNESS_INDICES.length} witness runs score 200 through the server replay on hoverRev 10, every part at its maximum`);
++  const history = (stored.perfect() as StdRun[])[0]!;
++  ok(stored.rev === 13 && history.score === 200 && stored.parts.every(p => history.parts?.[p.key] === p.max), "revision 13 keeps every part and its replay");
+   const pf = STANDARD.perfect();
+   ok(pf.score === 200 && STANDARD.parts.every((part) => pf.parts[part.key] === part.max), `STANDARD.perfect(): ${pf.score} ${JSON.stringify(pf.parts)}`);
+   // Through the real grading path, with the stored detail and the reveal.
+--- a/scripts/hover-x200-check.ts
++++ b/scripts/hover-x200-check.ts
+@@ -157,14 +157,14 @@
+   // Since 29 Oct 2026 rooms and practice deal hoverRev 10, hoverRev 9's play under the arcade scoring standard
+   // (hover-standard-check proves it and its scoring).
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms deal hoverRev 11, hoverRev 10 starting shielded.
+-  ok(generateHover().hoverRev === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): hoverRev 13, hoverRev 12's play with Overcharge */ && HOVER_REV_EXPAND === 9, "rooms deal hoverRev 13 (hoverRev 12 with Overcharge: hoverRev 9's play on the standard, starting shielded, fitted lines)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(generateHover().hoverRev === 14 && HOVER_REV_EXPAND === 9, "rooms deal hoverRev 14 (zoomed course)");
+   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
+-  ok(/hoverRev: HOVER_REV_FIT \}\) satisfies HoverPuzzleData/.test(stage) && playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND, "practice deals hoverRev 12 (hoverRev 10 is hoverRev 9's play)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(/hoverRev: HOVER_REV_ZOOM \}\) satisfies HoverPuzzleData/.test(stage) && playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND, "practice deals hoverRev 14 (hoverRev 10 is hoverRev 9's play)");
+   ok(/height=\{hoverWorldHFor\(data\.hoverRev\)\}/.test(stage), "the stage sizes its arena from the stored revision");
+   ok(hoverWorldHFor(HOVER_REV_EXPAND) === 727 && HOVER_EXPAND_H === 727, "hoverRev 9's world is 390 × 727 (fills a 414 × 772 arena edge to edge)");
+   ok(ARCADE_FX_SPECS.hover.height === HOVER_EXPAND_H && hoverFxFor(game.init(5) as HoverState).height === HOVER_EXPAND_H, "the effects spec draws at 727 for the rounds dealt now");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the help reads hoverRev 11 (hoverRev 10 starting shielded) since stage 3, on the same curve.
+-  ok(LIVE_BANDS.hover.rev === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "the help reads the dealt revision's curve (hoverRev 10's core, on hoverRev 11)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(LIVE_BANDS.hover.rev === 14 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "the help reads the dealt curve for hoverRev 14");
+   ok(roundMaxFor("hover") === 200, "Hover's round maximum is 200");
+   ok(/data\.type === "hover" && demo\?\.puzzle\.type === "hover" && demo\.puzzle\.hoverRev !== HOVER_REV_SHIELD/.test(readFileSync("src/lib/duel/introDemo.functions.ts", "utf8")), "a demo recorded before hoverRev 11 (so before hoverRev 9 too) is stopped");
+   ok(/state\.ctrLog/.test(readFileSync("src/lib/fx/gameSounds.ts", "utf8")) && /state\.xp/.test(readFileSync("src/lib/fx/gameSounds.ts", "utf8")), "the sound observer handles the new moments, the centre line included");
+--- a/scripts/ink-x200-check.ts
++++ b/scripts/ink-x200-check.ts
+@@ -122,7 +122,7 @@
+   // inkRev 13 (Nov 2026: clovers, ink par, more birds; ink-v13-check) moved rooms and LIVE_BANDS on: the deal is pinned to
+   // the one before it (inkRev 12, inkRev 11's play), and LIVE_BANDS lists inkRev 13, still against inkRev 8.
+   const wasInk = pinInkPreClover(true);
+-  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_EXPAND === 10 && INK_REV_SPREAD === 11 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul) */ /* Changed with Joe's approval, 27 Nov 2026 (D6) */ live.rev === INK_REV_D6 && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 10's world, ink-v11-check; inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 16 (inkRev 15's world on each level's own figures), measured against inkRev 8");
++  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_EXPAND === 10 && INK_REV_SPREAD === 11 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul) */ /* Changed with Joe's approval, 27 Nov 2026 (D6) */ live.rev === 18 && INK_REV_D6 === 16 && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 10's world, ink-v11-check; inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 18, measured against inkRev 8");
+   pinInkPreClover(wasInk);
+   ok(roundMaxFor("inkbridge") === 200, "Rainbow Bridge's maximum is 200");
+   ok(inkWorldHFor(INK_REV_EXPAND) === INK_TALL_H && INK_TALL_H === 674 && inkWorldHFor(INK_REV_STRICT) === 620 && inkWorldHFor(undefined) === 620, "the world is 674 tall on inkRev 10, 620 before");
+--- a/scripts/swing-x200-check.ts
++++ b/scripts/swing-x200-check.ts
+@@ -341,7 +341,7 @@
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 19 (a swingRev 13 to 18 one stays stopped)");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 20 (a swingRev 13 to 18 one stays stopped)");
+   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
+   ok(/PAR \$\{/.test(art) && /swingRunningSection/.test(art), "the art shows each section's par and its running clock");
+ }
+--- a/scripts/breaker-overcharge-check.ts
++++ b/scripts/breaker-overcharge-check.ts
+@@ -65,14 +65,14 @@
+   let same = 0;
+   for (let n = 0; n < 12; n++) {
+     const opts = level === "normal" ? undefined : { level };
+-    const now = withSeededRandom(9100 + n, () => generatePuzzle("breaker", opts as never)) as unknown as { seed: number; brkRev: number };
++    const now = withSeededRandom(9100 + n, () => withDealOptions({ pins: ["breakerPreSmooth"] }, () => generatePuzzle("breaker", opts as never))) as unknown as { seed: number; brkRev: number };
+     const before = withSeededRandom(9100 + n, () => withDealOptions({ pins: ["breakerPreOvercharge"] }, () => generatePuzzle("breaker", opts as never))) as unknown as { seed: number; brkRev: number };
+     if (now.brkRev === BRK_REV_OVERCHARGE && before.brkRev === BRK_REV_LADDER && now.seed === before.seed) same++;
+   }
+   ok(same === 12, `${level}: 12 of 12 deals are brkRev 14 on brkRev 13's seed; breakerPreOvercharge deals brkRev 13 (${same})`);
+ }
+-ok(LIVE_BANDS.breaker!.rev === BRK_REV_OVERCHARGE, "LIVE_BANDS lists brkRev 14");
+-ok(/brkRev=14\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
++ok(LIVE_BANDS.breaker!.rev === 15, "LIVE_BANDS lists brkRev 15");
++ok(/brkRev=15\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
+
+ /* 2. The window */
+ {
+--- a/scripts/bubble-rev4-check.ts
++++ b/scripts/bubble-rev4-check.ts
+@@ -50,6 +50,7 @@
+ import { puzzleUsesBands } from "../src/lib/arcade/bandParts";
+ import { replayBubbleRun } from "../src/lib/duel/bubble";
+ import { generateBubble } from "../src/lib/duel/arcade.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { fnv } from "./arcade-tuning-a-legacy";
+ import { roomSeed } from "./arcade-skill-bands/games";
+ import { playRevOf } from "./scoring-targets-revs";
+@@ -303,7 +304,8 @@
+   // The Strategy overhaul (15 Nov 2026) moved them on to bubbleRev 12; strategy-overhaul-check covers it.
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (overcharge-o3-check).
+-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `new rooms stamp bubbleRev ${generateBubble().bubbleRev}`);
++  const historicalRev = withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev;
++  ok(historicalRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `pre-redesign rooms stamp bubbleRev ${historicalRev}`);
+   ok(puzzleUsesBands(puzzle as never), "bubbleRev 4 scores on the bands");
+   const s = v4.init(5);
+   const t = v3.init(5);
+--- a/scripts/fission-carry-check.ts
++++ b/scripts/fission-carry-check.ts
+@@ -77,8 +77,8 @@
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal burstRev 13 (bigger atoms,
+ // a new play), so the deal and the help compare exactly with it; burstRev 9 stays proved below.
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the next two lines read burstRev 14.
+-ok(generateBurst().burstRev === BURST_REV_OVERCHARGE, "rooms deal burstRev 15 (burstRev 14's play with Overcharge; burstRev 13 with the middle atoms; burstRev 11 before the Retro overhaul; was 9)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 15 (was 9); ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok(generateBurst().burstRev === 17, "rooms deal burstRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok(LIVE_BANDS.burst.rev === 17 && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 17 (was 9); ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ ok(burstWorldHFor(BURST_REV_CARRY) === BURST_TALL_H, "the 390 × 650 world");
+ for (let n = 0; n < 4; n++) {
+   const seed = spec.seedFor(n);
+--- a/scripts/number-ballpark-bulls-check.ts
++++ b/scripts/number-ballpark-bulls-check.ts
+@@ -36,6 +36,8 @@
+ import { KITS } from "./puzzle-fairness/kits";
+ import { hashText, makeRng } from "./puzzle-fairness/kit";
+ import { BALLPARK_LEGACY_LEVELS, BALLPARK_LEGACY_SEEDS, ballparkOff, ballparkTruths, keyOf, type BallparkLegacyFixture } from "./number-ballpark-bulls-record";
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Proposed for review, 14 Dec 2026
++pinPreNumberRedesign(true); // (routine consequence of the Number redesign: this check proves the bullseyes stamp)
+
+ let failures = 0;
+ let passes = 0;
+--- a/scripts/partial-credit-check.ts
++++ b/scripts/partial-credit-check.ts
+@@ -32,6 +32,7 @@
+ } from "../src/lib/duel/partialCredit";
+ import { STANDARD_STAMPS } from "../src/lib/duel/standard/stamps";
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
+ import { decodeGradient, encodeGradient, gradientLocked, replayGradientAnswer } from "../src/lib/duel/jumbled";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+ import { INTRO_SCORE } from "../src/lib/duel/introScore";
+@@ -42,10 +43,13 @@
+ import { gradeSteps, median, sentAnswer } from "./standard-lib";
+ import { PARTIAL_CREDIT_SEEDS, PARTIAL_CREDIT_TYPES, casesFor, dealFor, gradientDrafts, type LegacyCase } from "./partial-credit-record";
+ import { pinPreLogicOverhaul1 } from "../src/lib/duel/logicOverhaul1";
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
+
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): this check proves the partial-
+ // credit batch's deals, so it deals as before Polypotions' tubesRev 3 (logicOverhaul1.ts), as later batches' checks do.
+ pinPreLogicOverhaul1(true);
++// Proposed for review, 14 Dec 2026 (routine consequence of the Number redesign): deals as before exactParRev 1.
++pinPreNumberRedesign(true);
+
+ const failures: string[] = [];
+ let checks = 0;
+@@ -93,6 +97,9 @@
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Pattern overhaul): Gridlock's live deal moved on to
+ // unblockRev 4 (patternNov15.ts), so this section, written for the partial-credit stamps, deals the era before it.
+ const prePatternNov15 = pinPrePatternNov15(true);
++// The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi's live deal moved on to towerRev 2 (a new board, the scattered
++// start), so this section, written for the partial-credit stamps, deals the era before it too. Proposed for review, 16 Dec 2026.
++const preTowerScatter = pinPreTowerScatter(true);
+ for (const type of PARTIAL_CREDIT_TYPES) {
+   const st = PARTIAL_CREDIT_STAMPS[type]!;
+   const std = STANDARD_STAMPS[type]!;
+@@ -114,6 +121,7 @@
+   }
+ }
+ pinPrePatternNov15(prePatternNov15);
++pinPreTowerScatter(preTowerScatter);
+
+ /* ------------------------------------------------------------------ 3. the rules on the new stamps */
+
+--- a/scripts/pattern-overhaul-push-check.ts
++++ b/scripts/pattern-overhaul-push-check.ts
+@@ -49,6 +49,9 @@
+ const { renderToStaticMarkup } = await import("react-dom/server");
+ const { gradeAnswer } = await import("../src/lib/duel/generate.server");
+ const { PATTERN_NOV15_STAMPS } = await import("../src/lib/duel/patternNov15");
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+ const { PATTERN_STD_HELP } = await import("../src/lib/duel/standard/patternText");
+ const { decodePushMoves, encodePushMoves, replayPush, decodePushSolution } = await import("../src/lib/duel/push");
+--- a/scripts/strategy-overhaul-check.ts
++++ b/scripts/strategy-overhaul-check.ts
+@@ -48,6 +48,7 @@
+ } from "../src/lib/arcade/inkBridge";
+ import { encodeBubbleRun, replayBubbleRun } from "../src/lib/duel/bubble";
+ import { generateBubble, generateInkBridge } from "../src/lib/duel/arcade.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { INK_HILLS_DEAL } from "../src/lib/duel/inkHillsDeal.server";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+ import { STRATEGY_TEXT_BAND, BALLTRACK_TEXT_X, fxSpecAt, BUBBLE_FX, bubbleFxFor, balltrackFxFor, inkBridgeFxFor } from "../src/lib/arcade/arcadeFxGames.renderer";
+@@ -72,7 +73,7 @@
+ /* ------------------------------------------------------------------ 1. Coral Pop */
+ section("Coral Pop bubbleRev 12: the reef, the fast shot on the same path, replay");
+ {
+-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1 && BUB_REV_FAST === BUB_REV_STD + 1, "pre-redesign rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (12 one above bubbleRev 11)");
+   ok(BUB_RUN_TICKS <= 120 * TICKS_PER_SECOND, `the round is at most 120 s (${BUB_RUN_TICKS / TICKS_PER_SECOND} s)`);
+   const game = bubbleGameFor(BUB_REV_FAST);
+   let reefs = 0;
+@@ -204,7 +205,13 @@
+   ok(bubSpec.textBand !== undefined && bubSpec.textBand > 690 && bubSpec.textBand < bubSpec.height, `Coral Pop's words sit under the gun (y ${bubSpec.textBand} of ${bubSpec.height})`);
+   ok(fxSpecAt(BUBBLE_FX, bubSpec.height).textBand === undefined, "older Coral Pop rounds keep their words where they were");
+   const coral = readFileSync("src/lib/arcade/bubble.renderer.ts", "utf8");
+-  ok(/if \(state\?\.fast\)[\s\S]{0,400}BUB_SHOOTER_X \+ side \* 104/.test(coral), "Coral Pop's BANK, COMBO and TREASURE words sit beside the gun on bubbleRev 12");
++  ok(/if \(state\?\.fast\)[\s\S]{0,400}BUB_SHOOTER_X \+ \(aboveSpeed \? LAGOON_SPEED_X : side \* 104\)/.test(coral)
++    && /const side = gold \? 1 : -1;/.test(coral)
++    && /const aboveSpeed = state\.danger && !gold;/.test(coral)
++    && /bubShooterY\(state\) \+ \(aboveSpeed \? -25 : 4\)/.test(coral)
++    && /born, gold, held: true/.test(coral), "Coral Pop: rev 12 keeps the held offsets and current shot feedback sits above speed");
++  ok(/const LAGOON_SPEED_X = -109;/.test(coral)
++    && /ctx\.fillText\(speed, LAGOON_SPEED_X, 5\)/.test(coral), "Coral Pop: speed and shot feedback share a column with separate rows");
+   // Rainbow Bridge: under the HUD, above every bird (birds start at y 130) and the pots.
+   const ink = inkBridgeGameFor(INK_REV_HILLS).init(INK_HILLS_DEAL[0]!) as InkState;
+   const inkSpec = inkBridgeFxFor(ink);

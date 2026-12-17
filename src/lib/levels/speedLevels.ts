@@ -1,3 +1,4 @@
+import { speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 /**
  * The Speed games' levels (the Speed overhaul, stage 3, 15 Nov 2026; docs/design/speed-art/README.md "Levels"): each
  * level's settings for Flash, Ascend, Don't Break the Chain, Bonk, Tenfall and Pull!, as plain data. GAME_LEVELS
@@ -273,8 +274,17 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
 /** A Speed game's line for a level (null at Normal, or for any other game). */
 export function speedLevelLine(type: string, level: string): string | null {
   if (level !== "easy" && level !== "hard" && level !== "expert") return null;
+  // whackRev 7 (the Speed redesign, 14 Dec 2026): Bonk's portrait lawns (the pinned stamp keeps the square lawns' lines).
+  if (type === "whack" && !speedPreRedesignPinned()) return WHACK_LAWN_LEVEL_LINES[level];
   return SPEED_LEVEL_LINES[type]?.[level] ?? null;
 }
+
+/** Bonk's level lines on whackRev 7's portrait lawns (3 by 3, 3 by 4 at Normal, 4 by 5, 5 by 6). */
+const WHACK_LAWN_LEVEL_LINES = {
+  easy: "Easy: a 3 by 3 lawn, two up at once, and they stay up longer.",
+  hard: "Hard: a 4 by 5 lawn, 5 to 7 rule flips and more hedgehogs.",
+  expert: "Expert: a 5 by 6 lawn, 7 to 9 rule flips and a hedgehog in five.",
+} as const;
 
 interface HowLine {
   action: string;
@@ -315,15 +325,15 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
     expert: { how: { "Wait for gold;": { detail: "it comes 9 times and stays for 0.6 seconds." }, "Only a full gold screen": { detail: "counts: 6 to 8 traps come before each." } } },
   },
   numhunt: {
-    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The timer above the board": null } },
-    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The timer above the board": { detail: "counts up to 10 s, then the numbers move and it starts again from 0." } } },
+    easy: { goal: "Tap all 16 numbers from smallest to largest.", how: { "All the numbers": null, "The edge ring": null } },
+    hard: { goal: "Tap all 32 numbers from smallest to largest in 42 s.", how: { "All the numbers": { detail: "move every 10 seconds." }, "The edge ring": { detail: "empties over 10 seconds." } } },
     expert: {
       goal: "Tap all 40 numbers from largest to smallest in 55 s.",
       frameGoal: "Tap the numbers highest to lowest",
       how: {
         "Find the smallest": { action: "Find the largest" },
         "All the numbers": { detail: "move every 8 seconds." },
-        "The timer above the board": { detail: "counts up to 8 s, then the numbers move and it starts again from 0." },
+        "The edge ring": { detail: "empties over 8 seconds." },
       },
     },
   },
@@ -332,6 +342,7 @@ const SPEED_LEVEL_EDITS: Record<string, Partial<Record<"easy" | "hard" | "expert
       goal: "Tap 24 charms, following the cycle.",
       how: {
         "Tap the five charms": { action: "Tap the four charms" },
+        "The lit charm": { detail: "is next. Your first wrong tap is forgiven. A second ends the chain." },
         "After link 20,": null,
         "Reverse:": null,
         "Keep momentum": { detail: "– 6 s for links 1–8, 5.5 s for 9–16, 5 s for 17–24. The first tap is untimed; one wrong tap is forgiven." },

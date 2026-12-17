@@ -1,0 +1,154 @@
+Additional check only. Compiler options extend tsconfig.json.
+{"extends":"./tsconfig.json","include":["src/**/*.d.ts","scripts/standard-live-check.ts","scripts/phone-gap-check.ts","scripts/answer-board-size-check.ts","scripts/arcade-play-check.ts","scripts/puzzle-frame-lib.ts"]}
+
+Before (installed files)
+scripts/arcade-perf.ts(66,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-perf.ts(247,57): error TS4111: Property 'NODE_OPTIONS' comes from an index signature, so it must be accessed with ['NODE_OPTIONS'].
+scripts/arcade-perf.ts(297,19): error TS4111: Property 'PERF_FUNCS' comes from an index signature, so it must be accessed with ['PERF_FUNCS'].
+scripts/arcade-perf.ts(510,82): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+scripts/arcade-play-check.ts(135,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-play-check.ts(161,5): error TS2532: Object is possibly 'undefined'.
+scripts/arcade-play-check.ts(310,57): error TS4111: Property 'NODE_OPTIONS' comes from an index signature, so it must be accessed with ['NODE_OPTIONS'].
+scripts/arcade-play-check.ts(935,13): error TS4111: Property '__extract' comes from an index signature, so it must be accessed with ['__extract'].
+scripts/arcade-play-check.ts(936,13): error TS4111: Property '__mods' comes from an index signature, so it must be accessed with ['__mods'].
+scripts/arcade-play-check.ts(937,13): error TS4111: Property '__arcadeLog' comes from an index signature, so it must be accessed with ['__arcadeLog'].
+scripts/arcade-play-check.ts(1068,11): error TS4111: Property '__extract' comes from an index signature, so it must be accessed with ['__extract'].
+scripts/arcade-play-check.ts(1075,11): error TS4111: Property '__mods' comes from an index signature, so it must be accessed with ['__mods'].
+scripts/arcade-play-check.ts(1076,11): error TS4111: Property '__arcadeLog' comes from an index signature, so it must be accessed with ['__arcadeLog'].
+scripts/arcade-play-check.ts(1077,11): error TS4111: Property '__frameGaps' comes from an index signature, so it must be accessed with ['__frameGaps'].
+scripts/fixed-clock.ts(30,12): error TS4114: This member must have an 'override' modifier because it overrides a member in the base class 'Date'.
+scripts/puzzle-fairness/kits-logic.ts(273,7): error TS2739: Type '{ U: "D"; D: "U"; L: "R"; R: "L"; }' is missing the following properties from type 'Record<SlideDir, SlideDir>': X, Y
+scripts/puzzle-fairness/kits-number.ts(601,18): error TS7030: Not all code paths return a value.
+scripts/puzzle-fairness/kits-word.ts(444,41): error TS18048: 'd.words' is possibly 'undefined'.
+scripts/shots/drivers/attention.ts(130,37): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+scripts/shots/drivers/attention.ts(131,37): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+scripts/shots/drivers/balance.ts(35,11): error TS4111: Property 'scales' comes from an index signature, so it must be accessed with ['scales'].
+scripts/shots/drivers/balance.ts(35,61): error TS4111: Property 'solutions' comes from an index signature, so it must be accessed with ['solutions'].
+scripts/shots/drivers/balance.ts(36,68): error TS4111: Property 'scales' comes from an index signature, so it must be accessed with ['scales'].
+scripts/shots/drivers/checkout.ts(52,20): error TS4111: Property 'stages' comes from an index signature, so it must be accessed with ['stages'].
+scripts/shots/drivers/checkout.ts(54,38): error TS4111: Property 'routes' comes from an index signature, so it must be accessed with ['routes'].
+scripts/shots/drivers/engine.ts(24,20): error TS2554: Expected 4 arguments, but got 3.
+scripts/shots/drivers/equation.ts(36,30): error TS4111: Property 'EQ_STAGE' comes from an index signature, so it must be accessed with ['EQ_STAGE'].
+scripts/shots/drivers/equation.ts(36,81): error TS4111: Property 'EQ_STAGE' comes from an index signature, so it must be accessed with ['EQ_STAGE'].
+scripts/shots/drivers/equation.ts(38,14): error TS2375: Type '{ seedMid: ((puzzle: any) => { gapStage: number; gapAnswers: (string | undefined)[]; gapFills: (string | null)[]; gapTries: number[]; }) | undefined; partial: (({ page, puzzle }: DriverCtx) => Promise<void>) | undefined; solve: ({ page, puzzle }: DriverCtx) => Promise<...>; solveShotsMs: number[]; }' is not assignable to type 'Driver' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'seedMid' are incompatible.
+    Type '((puzzle: any) => { gapStage: number; gapAnswers: (string | undefined)[]; gapFills: (string | null)[]; gapTries: number[]; }) | undefined' is not assignable to type '(puzzle: any) => Record<string, unknown>'.
+      Type 'undefined' is not assignable to type '(puzzle: any) => Record<string, unknown>'.
+scripts/shots/drivers/iceslide.ts(4,65): error TS4111: Property 'ICE_FROM' comes from an index signature, so it must be accessed with ['ICE_FROM'].
+scripts/shots/drivers/iceslide.ts(6,14): error TS2375: Type '{ board: string; seedMid: (full: any) => { slideMoves: string[]; }; partial: (({ page, puzzle: full }: DriverCtx) => Promise<void>) | undefined; seedNearSolved: (full: any) => { slideMoves: string[]; }; solve: ({ page, puzzle: full }: DriverCtx) => Promise<...>; }' is not assignable to type 'Driver' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'partial' are incompatible.
+    Type '(({ page, puzzle: full }: DriverCtx) => Promise<void>) | undefined' is not assignable to type '(ctx: DriverCtx) => Promise<void>'.
+      Type 'undefined' is not assignable to type '(ctx: DriverCtx) => Promise<void>'.
+scripts/shots/drivers/iceslide.ts(10,24): error TS4111: Property 'ICE_FRAMES' comes from an index signature, so it must be accessed with ['ICE_FRAMES'].
+scripts/shots/drivers/iceslide.ts(17,35): error TS2379: Argument of type '{ path: string; clip: { x: number; y: number; width: number; height: number; } | undefined; }' is not assignable to parameter of type 'PageScreenshotOptions' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'clip' are incompatible.
+    Type '{ x: number; y: number; width: number; height: number; } | undefined' is not assignable to type '{ x: number; y: number; width: number; height: number; }'.
+      Type 'undefined' is not assignable to type '{ x: number; y: number; width: number; height: number; }'.
+scripts/shots/drivers/iceslide.ts(17,58): error TS4111: Property 'ICE_FRAMES' comes from an index signature, so it must be accessed with ['ICE_FRAMES'].
+scripts/shots/drivers/maze.ts(14,26): error TS4111: Property 'cols' comes from an index signature, so it must be accessed with ['cols'].
+scripts/shots/drivers/maze.ts(15,37): error TS4111: Property 'solution' comes from an index signature, so it must be accessed with ['solution'].
+scripts/shots/drivers/maze.ts(25,46): error TS4111: Property 'cells' comes from an index signature, so it must be accessed with ['cells'].
+scripts/shots/drivers/maze.ts(32,29): error TS4111: Property 'solution' comes from an index signature, so it must be accessed with ['solution'].
+scripts/shots/drivers/maze.ts(34,29): error TS4111: Property 'stars' comes from an index signature, so it must be accessed with ['stars'].
+scripts/shots/drivers/measure.ts(24,87): error TS4111: Property 'solutions' comes from an index signature, so it must be accessed with ['solutions'].
+scripts/shots/drivers/numline.ts(37,10): error TS4111: Property 'stages' comes from an index signature, so it must be accessed with ['stages'].
+scripts/shots/drivers/numline.ts(38,28): error TS4111: Property 'values' comes from an index signature, so it must be accessed with ['values'].
+scripts/shots/drivers/numpyramid.ts(8,24): error TS4111: Property 'pyramids' comes from an index signature, so it must be accessed with ['pyramids'].
+scripts/shots/drivers/numpyramid.ts(9,37): error TS4111: Property 'solutions' comes from an index signature, so it must be accessed with ['solutions'].
+scripts/shots/drivers/push.ts(38,7): error TS2739: Type '{ U: "D"; D: "U"; L: "R"; R: "L"; }' is missing the following properties from type 'Record<SlideDir, SlideDir>': X, Y
+scripts/shots/drivers/speed.ts(32,7): error TS2375: Type '{ limit: number; taps: number; stop: undefined | (() => void); }' is not assignable to type '{ limit: number; taps: number; stop?: () => void; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'stop' are incompatible.
+    Type '(() => void) | undefined' is not assignable to type '() => void'.
+      Type 'undefined' is not assignable to type '() => void'.
+scripts/shots/drivers/sportsOverhaul.ts(34,32): error TS2345: Argument of type 'ArcadeInputEvent[] | undefined' is not assignable to parameter of type 'ArcadeInputEvent[]'.
+  Type 'undefined' is not assignable to type 'ArcadeInputEvent[]'.
+scripts/shots/drivers/sportsOverhaul.ts(44,32): error TS2345: Argument of type 'ArcadeInputEvent[] | undefined' is not assignable to parameter of type 'ArcadeInputEvent[]'.
+  Type 'undefined' is not assignable to type 'ArcadeInputEvent[]'.
+scripts/shots/drivers/trail.ts(14,37): error TS4111: Property 'solution' comes from an index signature, so it must be accessed with ['solution'].
+scripts/shots/drivers/trail.ts(17,16): error TS4111: Property 'givens' comes from an index signature, so it must be accessed with ['givens'].
+scripts/shots/drivers/word.ts(53,50): error TS7006: Parameter 'w' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(57,40): error TS7006: Parameter 'l' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(57,43): error TS7006: Parameter 'k' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(73,42): error TS7006: Parameter 'w' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(79,42): error TS7006: Parameter 'w' implicitly has an 'any' type.
+scripts/standard-live-check.ts(84,31): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/theme-screens.ts(1244,15): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+
+After (disposable geometry and standard-live proposals)
+scripts/arcade-perf.ts(66,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-perf.ts(247,57): error TS4111: Property 'NODE_OPTIONS' comes from an index signature, so it must be accessed with ['NODE_OPTIONS'].
+scripts/arcade-perf.ts(297,19): error TS4111: Property 'PERF_FUNCS' comes from an index signature, so it must be accessed with ['PERF_FUNCS'].
+scripts/arcade-perf.ts(510,82): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+scripts/arcade-play-check.ts(135,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-play-check.ts(161,5): error TS2532: Object is possibly 'undefined'.
+scripts/arcade-play-check.ts(310,57): error TS4111: Property 'NODE_OPTIONS' comes from an index signature, so it must be accessed with ['NODE_OPTIONS'].
+scripts/arcade-play-check.ts(947,13): error TS4111: Property '__extract' comes from an index signature, so it must be accessed with ['__extract'].
+scripts/arcade-play-check.ts(948,13): error TS4111: Property '__mods' comes from an index signature, so it must be accessed with ['__mods'].
+scripts/arcade-play-check.ts(949,13): error TS4111: Property '__arcadeLog' comes from an index signature, so it must be accessed with ['__arcadeLog'].
+scripts/arcade-play-check.ts(1080,11): error TS4111: Property '__extract' comes from an index signature, so it must be accessed with ['__extract'].
+scripts/arcade-play-check.ts(1087,11): error TS4111: Property '__mods' comes from an index signature, so it must be accessed with ['__mods'].
+scripts/arcade-play-check.ts(1088,11): error TS4111: Property '__arcadeLog' comes from an index signature, so it must be accessed with ['__arcadeLog'].
+scripts/arcade-play-check.ts(1089,11): error TS4111: Property '__frameGaps' comes from an index signature, so it must be accessed with ['__frameGaps'].
+scripts/fixed-clock.ts(30,12): error TS4114: This member must have an 'override' modifier because it overrides a member in the base class 'Date'.
+scripts/puzzle-fairness/kits-logic.ts(273,7): error TS2739: Type '{ U: "D"; D: "U"; L: "R"; R: "L"; }' is missing the following properties from type 'Record<SlideDir, SlideDir>': X, Y
+scripts/puzzle-fairness/kits-number.ts(651,18): error TS7030: Not all code paths return a value.
+scripts/puzzle-fairness/kits-word.ts(444,41): error TS18048: 'd.words' is possibly 'undefined'.
+scripts/shots/drivers/attention.ts(130,37): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+scripts/shots/drivers/attention.ts(131,37): error TS2345: Argument of type 'number | undefined' is not assignable to parameter of type 'number'.
+  Type 'undefined' is not assignable to type 'number'.
+scripts/shots/drivers/balance.ts(35,11): error TS4111: Property 'scales' comes from an index signature, so it must be accessed with ['scales'].
+scripts/shots/drivers/balance.ts(35,61): error TS4111: Property 'solutions' comes from an index signature, so it must be accessed with ['solutions'].
+scripts/shots/drivers/balance.ts(36,68): error TS4111: Property 'scales' comes from an index signature, so it must be accessed with ['scales'].
+scripts/shots/drivers/checkout.ts(52,20): error TS4111: Property 'stages' comes from an index signature, so it must be accessed with ['stages'].
+scripts/shots/drivers/checkout.ts(54,38): error TS4111: Property 'routes' comes from an index signature, so it must be accessed with ['routes'].
+scripts/shots/drivers/engine.ts(24,20): error TS2554: Expected 4 arguments, but got 3.
+scripts/shots/drivers/equation.ts(36,30): error TS4111: Property 'EQ_STAGE' comes from an index signature, so it must be accessed with ['EQ_STAGE'].
+scripts/shots/drivers/equation.ts(36,81): error TS4111: Property 'EQ_STAGE' comes from an index signature, so it must be accessed with ['EQ_STAGE'].
+scripts/shots/drivers/equation.ts(38,14): error TS2375: Type '{ seedMid: ((puzzle: any) => { gapStage: number; gapAnswers: (string | undefined)[]; gapFills: (string | null)[]; gapTries: number[]; }) | undefined; partial: (({ page, puzzle }: DriverCtx) => Promise<void>) | undefined; solve: ({ page, puzzle }: DriverCtx) => Promise<...>; solveShotsMs: number[]; }' is not assignable to type 'Driver' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'seedMid' are incompatible.
+    Type '((puzzle: any) => { gapStage: number; gapAnswers: (string | undefined)[]; gapFills: (string | null)[]; gapTries: number[]; }) | undefined' is not assignable to type '(puzzle: any) => Record<string, unknown>'.
+      Type 'undefined' is not assignable to type '(puzzle: any) => Record<string, unknown>'.
+scripts/shots/drivers/iceslide.ts(4,65): error TS4111: Property 'ICE_FROM' comes from an index signature, so it must be accessed with ['ICE_FROM'].
+scripts/shots/drivers/iceslide.ts(6,14): error TS2375: Type '{ board: string; seedMid: (full: any) => { slideMoves: string[]; }; partial: (({ page, puzzle: full }: DriverCtx) => Promise<void>) | undefined; seedNearSolved: (full: any) => { slideMoves: string[]; }; solve: ({ page, puzzle: full }: DriverCtx) => Promise<...>; }' is not assignable to type 'Driver' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'partial' are incompatible.
+    Type '(({ page, puzzle: full }: DriverCtx) => Promise<void>) | undefined' is not assignable to type '(ctx: DriverCtx) => Promise<void>'.
+      Type 'undefined' is not assignable to type '(ctx: DriverCtx) => Promise<void>'.
+scripts/shots/drivers/iceslide.ts(10,24): error TS4111: Property 'ICE_FRAMES' comes from an index signature, so it must be accessed with ['ICE_FRAMES'].
+scripts/shots/drivers/iceslide.ts(17,35): error TS2379: Argument of type '{ path: string; clip: { x: number; y: number; width: number; height: number; } | undefined; }' is not assignable to parameter of type 'PageScreenshotOptions' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'clip' are incompatible.
+    Type '{ x: number; y: number; width: number; height: number; } | undefined' is not assignable to type '{ x: number; y: number; width: number; height: number; }'.
+      Type 'undefined' is not assignable to type '{ x: number; y: number; width: number; height: number; }'.
+scripts/shots/drivers/iceslide.ts(17,58): error TS4111: Property 'ICE_FRAMES' comes from an index signature, so it must be accessed with ['ICE_FRAMES'].
+scripts/shots/drivers/maze.ts(14,26): error TS4111: Property 'cols' comes from an index signature, so it must be accessed with ['cols'].
+scripts/shots/drivers/maze.ts(15,37): error TS4111: Property 'solution' comes from an index signature, so it must be accessed with ['solution'].
+scripts/shots/drivers/maze.ts(25,46): error TS4111: Property 'cells' comes from an index signature, so it must be accessed with ['cells'].
+scripts/shots/drivers/maze.ts(32,29): error TS4111: Property 'solution' comes from an index signature, so it must be accessed with ['solution'].
+scripts/shots/drivers/maze.ts(34,29): error TS4111: Property 'stars' comes from an index signature, so it must be accessed with ['stars'].
+scripts/shots/drivers/measure.ts(24,87): error TS4111: Property 'solutions' comes from an index signature, so it must be accessed with ['solutions'].
+scripts/shots/drivers/numline.ts(37,10): error TS4111: Property 'stages' comes from an index signature, so it must be accessed with ['stages'].
+scripts/shots/drivers/numline.ts(38,28): error TS4111: Property 'values' comes from an index signature, so it must be accessed with ['values'].
+scripts/shots/drivers/numpyramid.ts(8,24): error TS4111: Property 'pyramids' comes from an index signature, so it must be accessed with ['pyramids'].
+scripts/shots/drivers/numpyramid.ts(9,37): error TS4111: Property 'solutions' comes from an index signature, so it must be accessed with ['solutions'].
+scripts/shots/drivers/push.ts(38,7): error TS2739: Type '{ U: "D"; D: "U"; L: "R"; R: "L"; }' is missing the following properties from type 'Record<SlideDir, SlideDir>': X, Y
+scripts/shots/drivers/speed.ts(32,7): error TS2375: Type '{ limit: number; taps: number; stop: undefined | (() => void); }' is not assignable to type '{ limit: number; taps: number; stop?: () => void; }' with 'exactOptionalPropertyTypes: true'. Consider adding 'undefined' to the types of the target's properties.
+  Types of property 'stop' are incompatible.
+    Type '(() => void) | undefined' is not assignable to type '() => void'.
+      Type 'undefined' is not assignable to type '() => void'.
+scripts/shots/drivers/sportsOverhaul.ts(34,32): error TS2345: Argument of type 'ArcadeInputEvent[] | undefined' is not assignable to parameter of type 'ArcadeInputEvent[]'.
+  Type 'undefined' is not assignable to type 'ArcadeInputEvent[]'.
+scripts/shots/drivers/sportsOverhaul.ts(44,32): error TS2345: Argument of type 'ArcadeInputEvent[] | undefined' is not assignable to parameter of type 'ArcadeInputEvent[]'.
+  Type 'undefined' is not assignable to type 'ArcadeInputEvent[]'.
+scripts/shots/drivers/trail.ts(14,37): error TS4111: Property 'solution' comes from an index signature, so it must be accessed with ['solution'].
+scripts/shots/drivers/trail.ts(17,16): error TS4111: Property 'givens' comes from an index signature, so it must be accessed with ['givens'].
+scripts/shots/drivers/word.ts(53,50): error TS7006: Parameter 'w' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(57,40): error TS7006: Parameter 'l' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(57,43): error TS7006: Parameter 'k' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(73,42): error TS7006: Parameter 'w' implicitly has an 'any' type.
+scripts/shots/drivers/word.ts(79,42): error TS7006: Parameter 'w' implicitly has an 'any' type.
+scripts/standard-live-check.ts(86,31): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/theme-screens.ts(1244,15): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].

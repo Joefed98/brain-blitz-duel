@@ -138,3 +138,92 @@
   color: var(--jz-on-gold);
 }
 [data-word-drop] > li[data-word-longest] > span { color: var(--jz-on-gold) !important; }
+
+/* Active Word deals only. The intro, help, timer, header and other categories keep their own layout. */
+[data-puzzle-play]:is([data-puzzle-surface="wordhunt"], [data-puzzle-surface="wordsearch"],
+  [data-puzzle-surface="wordsmith"], [data-puzzle-surface="letterwheel"], [data-puzzle-surface="strikeout"],
+  [data-puzzle-surface="tilegrid"], [data-puzzle-surface="swapword"], [data-puzzle-surface="wordslide"]) {
+  & :where([data-wa="tile"], [data-wa="disc"]):not(:where([data-sw-tile], [data-so-tile])) { --wa-shadow: inset 0 -2px 1px rgb(0 0 0 / 0.12), 0 2px 3px rgb(0 0 0 / 0.45); }
+  /* Keep text on the original pixel grid. Tint the material behind it so
+     selected, depleted and error faces retain their own state treatments. */
+  & :is([data-wa="tile"], [data-wa="tile-sm"], [data-wa="disc"]):is([data-wa-tone="black"], [data-wa-tone="gold"], [data-wa-tone="teal"]) {
+    --wa-ink: color-mix(in srgb, var(--jz-navy) 68%, black);
+    background-color: color-mix(in srgb, var(--jz-gold) 8%, white) !important;
+    background-blend-mode: multiply;
+    &[data-wa-tone="gold"] { background-color: color-mix(in srgb, var(--jz-gold) 24%, white) !important; }
+  }
+  & [data-goal-line] { display: none; }
+  /* Keep the initial measurement inside the same phone budget as the settled
+     stage (timer and header, figure and controls inset). Otherwise a tall grid
+     can cause the figure to come and go while the frame measures it. */
+  & :is([data-polish="wordsearch"][data-ws-row], [data-polish="wordslide"][data-stage-column], [data-polish="letterwheel"][data-lw-row]) {
+    max-height: calc(100dvh - 160px);
+  }
+  /* A fractional transition on translate gives the board observer a stale position on the next frame. */
+  @media (prefers-reduced-motion: reduce) {
+    & [data-stage-column] > :not([data-game-controls]) { transition-property: none; }
+  }
+  --word-count: clamp(20px, 6vw, 26px);
+  --word-divider: 1px solid rgb(255 255 255 / 0.36);
+  &:is([data-puzzle-surface="strikeout"], [data-puzzle-surface="wordslide"]) { --word-count: clamp(18px, 5.2vw, 22px); }
+  & [data-figure-row] {
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    font-variant-numeric: tabular-nums;
+    & .figure-line, & .figure-side-item { align-items: center; gap: 5px; }
+    & :is(.figure-value, .figure-of, .figure-unit, .figure-side-label, .figure-side-value, .figure-side-unit) {
+      font-size: var(--word-count);
+      font-weight: 800;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      font-stretch: normal;
+      white-space: nowrap;
+      max-width: none;
+    }
+    & :is(.figure-unit, .figure-of, .figure-side-label, .figure-side-unit) { font-weight: 650; color: var(--jz-text-2); }
+    & .figure-of { margin-left: -4px; }
+    & .figure-side-item { background: none; height: auto; padding: 0 0 0 10px; border-radius: 0; border-left: var(--word-divider); }
+    & .figure-side { gap: 10px; }
+  }
+  /* Two lines for longer clues and secondary stats, still inside the existing 72px slot. */
+  &:is([data-puzzle-surface="wordsmith"], [data-puzzle-surface="wordhunt"], [data-puzzle-surface="wordsearch"], [data-puzzle-surface="letterwheel"]:has(.figure-side-item + .figure-side-item)) [data-figure-row] {
+    flex-direction: column;
+    gap: 4px;
+    & .figure-side { --word-count: clamp(18px, 4.9vw, 21px); }
+    & .figure-side-item:first-child { padding: 0; border: none; }
+  }
+  &[data-puzzle-surface="wordsearch"] .figure-side-value { white-space: normal; text-align: center; }
+  &[data-puzzle-surface="strikeout"] [data-figure-row] {
+    & .figure-side-pips { padding-right: 10px; border-right: var(--word-divider); }
+    & .figure-side-value { color: var(--jz-loss); }
+    & [data-tone="warn"] .figure-side-value { color: white; background: color-mix(in srgb, var(--jz-loss) 60%, black); padding: 2px 6px; border-radius: 6px; }
+  }
+  & [data-game-controls="actions"] [data-wa-btn="gold"]:disabled {
+    opacity: 0.9;
+    filter: saturate(0.25);
+    -webkit-text-fill-color: var(--jz-navy);
+  }
+}
+
+/* Keep the board legible under the existing Word finish wave. Results use separate artwork. */
+[data-puzzle-play] [data-board-finish="win"] [data-word-finish-mark="win"][data-wa] {
+  --wa-img: url(/word-art/tile-gold.webp);
+  --wa-ink: var(--jz-ink-gold);
+  &[data-wa="tile-sm"] { --wa-img: url(/word-art/tile-small-gold.webp); }
+  &[data-wa="disc"] { --wa-img: url(/word-art/disc-gold.webp); }
+  &[data-wa="disc"][data-ws-dark] { filter: none !important; }
+}
+[data-puzzle-play] [data-board-finish="loss"] [data-word-finish-mark="loss"]:not(
+  [data-drum], [data-lw-cell][data-wa-tone="black"], [data-sw-tile][data-wa-tone="gold"], [data-tg-cell][data-wa-tone="gold"]
+),
+[data-puzzle-play] [data-so-exhausted] [data-so-row-state]:not([data-so-row-state="solved"]) [data-so-tile],
+[data-puzzle-play] [data-sw-out] [data-sw-tile]:not([data-wa-tone="gold"]) {
+  outline: 2px solid var(--jz-loss);
+  outline-offset: -3px;
+  --wa-ink: color-mix(in srgb, var(--jz-red) 68%, var(--jz-navy));
+}
+[data-puzzle-play] [data-board-finish="loss"] [data-word-finish-mark="loss"]:is([data-ws-chip], .figure-line) {
+  outline-offset: 2px;
+  border-radius: 6px;
+}

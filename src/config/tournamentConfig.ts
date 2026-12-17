@@ -37,7 +37,7 @@ export const ARENA_ENTRY_OPENS_H = 24;
 /** The daily Score Attack's entry in coins (or one Score Attack ticket). */
 export const SCORE_ATTACK_COINS = 50;
 
-/** Games in a Score Attack, all from the day's featured category. */
+/** Maximum distinct games in a Score Attack. Shorter categories use every available game. */
 export const SCORE_ATTACK_ROUNDS = 5;
 
 /** The Category Cup's entry in coins (or one Category Cup ticket; W4c). */

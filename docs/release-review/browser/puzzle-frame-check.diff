@@ -1,0 +1,91 @@
+--- a/scripts/puzzle-frame-check.ts
++++ b/scripts/puzzle-frame-check.ts
+@@ -63,7 +63,7 @@
+
+ // ------------------------------------------------------------------ 2. the live frame
+ /** One or more of each category, grid, keypad, pad, drag and no-controls boards. */
+-const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "equation", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
++const GAMES = ["sudoku", "tents", "kakuro", "numpyramid", "target", "wordsearch", "strikeout", "wordslide", "maze", "flow", "nonogram", "unblock", "numhunt"];
+ const SIZES: [number, number][] = [
+   [375, 667],
+   [390, 844],
+@@ -188,13 +188,29 @@
+     }
+     // The finishes, on the last size drawn.
+     try {
++      const custom: Record<string,string> = {
++        tents: "data-camp-finish", kakuro: "data-kakuro-finish", target: "data-finish", numpyramid: "data-finish",
++        wordsearch: "data-word-finish-mark", wordslide: "data-word-finish-mark", strikeout: "data-word-finish-mark",
++        flow: "data-flow-finish",
++      };
++      const marker = custom[game];
+       const fx = async (kind: "win" | "loss", wait: number) => {
+         const ms = await page.evaluate(([k, t]) => {
+           const play = (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish;
+           return play ? play(k as string, t as string) : -1;
+         }, [kind, game] as const);
+         await page.waitForTimeout(wait);
+-        const seen = await page.evaluate(() => {
++        const seen = await page.evaluate(({marker, kind}) => {
++          if (marker) {
++            const nodes = [...document.querySelectorAll(`[data-game-stage] [${marker}="${kind}"]`)];
++            const marked = nodes.find(n => n.checkVisibility({ opacityProperty:true, visibilityProperty:true }) && n.getBoundingClientRect().width > 0);
++            if (!marked) return null;
++            return {
++              kind: marked.getAttribute(marker), reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
++              opacity: Number(getComputedStyle(marked).opacity),
++              off: Math.max(0, -marked.getBoundingClientRect().top, marked.getBoundingClientRect().bottom-innerHeight),
++            };
++          }
+           const el = document.querySelector<HTMLElement>("[data-board-finish-fx]");
+           const tray = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
+           if (!el) return null;
+@@ -205,18 +221,21 @@
+             opacity: Number(getComputedStyle(el).opacity),
+             off: tray ? Math.max(Math.abs(r.left - tray.left), Math.abs(r.top - tray.top), Math.abs(r.right - tray.right), Math.abs(r.bottom - tray.bottom)) : 99,
+           };
+-        });
++        }, {marker, kind});
+         return { ms, seen };
+       };
+       // The win is unmistakable (Joe, 14 Dec 2026): the board itself lights up and a glow shows round it; the loss dims it.
+       const box = await page.evaluate(() => {
+-        const t = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
++        const tray = document.querySelector("[data-game-tray][data-placed]")?.getBoundingClientRect();
++        const t = tray?.width ? tray : document.querySelector("[data-game-stage] [data-game-arena]")?.getBoundingClientRect();
+         return t ? { x: t.left, y: t.top, w: t.width, h: t.height } : null;
+       });
++      if (!box || box.w <= 12 || box.h <= 12) throw Error("no visible board bounds");
+       const inside = box && { x: box.x + 6, y: box.y + 6, width: box.w - 12, height: box.h - 12 };
+       const band = box && box.y > 30 ? { x: box.x + box.w * 0.25, y: box.y - 22, width: box.w * 0.5, height: 14 } : null;
+       const before = inside ? { board: await meanLight(page, inside), round: band ? await meanLight(page, band) : 0 } : null;
+       const win = await fx("win", 1500);
++      if (win.ms <= 0) failures.push(`${game}: empty win duration`);
+       if (before && inside) {
+         const lit = await meanLight(page, inside);
+         if (lit - before.board < WIN_LIGHT) failures.push(`${game}: the win lights the board only ${(lit - before.board).toFixed(1)} brighter (want ${WIN_LIGHT}+)`);
+@@ -224,7 +243,8 @@
+           const glow = await meanLight(page, band);
+           if (glow - before.round < WIN_GLOW) failures.push(`${game}: the win's glow round the board is only ${(glow - before.round).toFixed(1)} brighter (want ${WIN_GLOW}+)`);
+         }
+-        await fx("loss", 1200);
++        const normalLoss = await fx("loss", 1200);
++        if (normalLoss.ms <= 0 || normalLoss.seen?.kind !== "loss") failures.push(`${game}: missing normal loss`);
+         const dimmed = await meanLight(page, inside);
+         if (lit - dimmed < WIN_LIGHT) failures.push(`${game}: the win and the loss look alike on the board (${lit.toFixed(1)} against ${dimmed.toFixed(1)})`);
+       }
+@@ -238,12 +258,12 @@
+       const calm = await fx("win", 500);
+       if (!calm.seen || calm.seen.kind !== "win" || !calm.seen.reduced || calm.seen.opacity < 0.99)
+         failures.push(`${game}: the reduced-motion win ended ${calm.seen?.kind ?? "absent"}${calm.seen?.reduced ? "" : " (not reduced)"} at opacity ${calm.seen?.opacity}`);
+-      if (calm.ms > 300) failures.push(`${game}: the reduced-motion win runs ${calm.ms} ms`);
++      if (calm.ms <= 0 || calm.ms > 300) failures.push(`${game}: the reduced-motion win runs ${calm.ms} ms`);
+       const loss = await fx("loss", 500);
+       if (!loss.seen) failures.push(`${game}: the loss drew nothing on the board`);
+       else if (loss.seen.kind !== "loss" || !loss.seen.reduced || loss.seen.opacity < 0.99)
+         failures.push(`${game}: the reduced-motion loss ended ${loss.seen.kind}${loss.seen.reduced ? "" : " (not reduced)"} at opacity ${loss.seen.opacity}`);
+-      if (loss.ms > 300) failures.push(`${game}: the reduced-motion loss runs ${loss.ms} ms`);
++      if (loss.ms <= 0 || loss.ms > 300) failures.push(`${game}: the reduced-motion loss runs ${loss.ms} ms`);
+       await page.emulateMedia({ reducedMotion: "no-preference" });
+       finishes++;
+     } catch (e) {

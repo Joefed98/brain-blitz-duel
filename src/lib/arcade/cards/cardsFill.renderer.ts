@@ -51,3 +51,13 @@ function paintCardsFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView, loo
   for (const side of fillSides(view)) fillGradient(ctx, side, side.y, side.y + side.h, [[0, "#0B234F"], [0.5, "#0E2C62"], [1, "#0B234F"]]);
   if (below) fillGradient(ctx, below, below.y, below.y + below.h, [[0, "#0B2552"], [0.6, "#081B41"], [1, "#05112E"]]);
 }
+
+/** Continue the card table rails beyond the fixed play area. */
+export function tableFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  const below = fillBelow(view);
+  const above = fillAbove(view);
+  const wood: [number, string][] = [[0, "#8a5530"], [0.18, "#5b3219"], [0.6, "#4a2814"], [1, "#2f170a"]];
+  if (above) fillGradient(ctx, above, above.y, above.y + above.h, [[0, "#5b3219"], [1, "#8a5530"]]);
+  for (const side of fillSides(view)) fillGradient(ctx, side, side.y, side.y + side.h, wood);
+  if (below) fillGradient(ctx, below, below.y, below.y + below.h, [[0, "#2f170a"], [1, "#1a0c04"]]);
+}

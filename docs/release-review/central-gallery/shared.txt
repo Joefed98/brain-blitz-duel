@@ -1,0 +1,42 @@
+PASS practice flood (Colour Flood): stage, arenas and board in their final place from the first of 8 visible frames (1200 ms, the first 1 held hidden)
+PASS practice pairmatch (Matchmaker): stage, arenas and board in their final place from the first of 15 visible frames (1200 ms, the first 1 held hidden)
+PASS practice strikeout (Strikeout): stage, arenas and board in their final place from the first of 9 visible frames (1200 ms, the first 1 held hidden)
+PASS room flood (Colour Flood): stage, arenas and board in their final place from the first of 11 visible frames (1200 ms, the first 1 held hidden)
+FAIL room pairmatch (Matchmaker): only 1 visible frame(s) recorded
+PASS room strikeout (Strikeout): stage, arenas and board in their final place from the first of 18 visible frames (1200 ms, the first 1 held hidden)
+PASS standalone late practice flood (Colour Flood): stage, arenas and board in their final place from the first of 9 visible frames (1200 ms, the first 1 held hidden)
+    stage 0 0 ms (12.0, 84.0) 390.0×796.0
+    stage 0 165 ms (12.0, 132.0) 390.0×714.0
+    stage 0 339 ms (12.0, 132.0) 390.0×666.0
+    board 3 0 ms (12.0, 92.0) 390.0×742.0
+    board 3 165 ms (12.0, 144.0) 390.0×660.0
+    board 3 339 ms (12.0, 144.0) 390.0×612.0
+FAIL standalone late practice pairmatch (Matchmaker): stage at (12.0, 84.0) 390.0×796.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+    stage 0 0 ms (12.0, 100.0) 390.0×746.0
+    stage 0 205 ms (12.0, 100.0) 390.0×698.0
+    board 2 0 ms (12.0, 188.0) 390.0×658.0
+    board 2 205 ms (12.0, 188.0) 390.0×610.0
+FAIL standalone late practice strikeout (Strikeout): stage at (12.0, 100.0) 390.0×746.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+    stage 0 0 ms (12.0, 128.0) 390.0×718.0
+    stage 0 104 ms (12.0, 128.0) 390.0×670.0
+    board 1 0 ms (4.0, 128.0) 406.0×636.0
+    board 1 104 ms (4.0, 128.0) 406.0×588.0
+FAIL standalone late room flood (Colour Flood): stage at (12.0, 128.0) 390.0×718.0 at 0 ms, ends at (12.0, 128.0) 390.0×670.0
+FAIL standalone late room pairmatch (Matchmaker): the late geometry never landed (innerHeight 896)
+    stage 0 0 ms (12.0, 100.0) 390.0×746.0
+    stage 0 199 ms (12.0, 100.0) 390.0×698.0
+    board 2 0 ms (12.0, 188.0) 390.0×658.0
+    board 2 199 ms (12.0, 188.0) 390.0×610.0
+FAIL standalone late room strikeout (Strikeout): stage at (12.0, 100.0) 390.0×746.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+  room pairmatch (Matchmaker): only 1 visible frame(s) recorded
+  standalone late practice pairmatch (Matchmaker): stage at (12.0, 84.0) 390.0×796.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+  standalone late practice pairmatch (Matchmaker): board at (12.0, 92.0) 390.0×742.0 at 0 ms, ends at (12.0, 144.0) 390.0×612.0
+  standalone late practice strikeout (Strikeout): stage at (12.0, 100.0) 390.0×746.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+  standalone late practice strikeout (Strikeout): board at (12.0, 188.0) 390.0×658.0 at 0 ms, ends at (12.0, 188.0) 390.0×610.0
+  standalone late room flood (Colour Flood): stage at (12.0, 128.0) 390.0×718.0 at 0 ms, ends at (12.0, 128.0) 390.0×670.0
+  standalone late room flood (Colour Flood): board at (4.0, 128.0) 406.0×636.0 at 0 ms, ends at (4.0, 128.0) 406.0×588.0
+  standalone late room pairmatch (Matchmaker): the late geometry never landed (innerHeight 896)
+  standalone late room pairmatch (Matchmaker): only 1 visible frame(s) recorded
+  standalone late room strikeout (Strikeout): stage at (12.0, 100.0) 390.0×746.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+  standalone late room strikeout (Strikeout): board at (12.0, 188.0) 390.0×658.0 at 0 ms, ends at (12.0, 188.0) 390.0×610.0
+FAIL: 11 problem(s): a puzzle round moved after its first paint

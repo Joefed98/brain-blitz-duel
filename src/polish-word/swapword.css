@@ -20,3 +20,35 @@
 
 /* Stage 2: out of swaps, the board greys (with the closing clunk). */
 [data-word-polish="swapword"][data-sw-out] [data-sw-tile] { filter: grayscale(0.85) brightness(0.8); transition: filter 400ms ease-out; }
+
+/* The redesign (Joe's Word gallery, 14 Dec 2026): every tile stands up off the board on a ledge in its own colour (a
+   solid edge under it, through the rendered tile's own shadow variable). Display only. */
+[data-word-polish="swapword"] [data-sw-tile] { --wa-shadow: 0 4px 0 color-mix(in oklab, var(--jz-text-3) 55%, black), 0 6px 4px rgb(0 0 0 / 0.3); }
+[data-word-polish="swapword"] [data-sw-tile][data-wa-tone="gold"] { --wa-shadow: 0 4px 0 color-mix(in oklab, var(--jz-gold) 55%, black), 0 6px 4px rgb(0 0 0 / 0.3); }
+[data-word-polish="swapword"] [data-sw-tile][data-wa-tone="teal"] { --wa-shadow: 0 4px 0 color-mix(in oklab, var(--jz-game-teal) 55%, black), 0 6px 4px rgb(0 0 0 / 0.3); }
+
+/* Joe's Word gallery, round 3: the key under the board in plain 15 px words. */
+[data-sw-key] { font-size: 15px; }
+[data-word-polish="swapword"] [data-game-arena] { --arena-max: 142cqw; width: calc(100% + 12px); }
+[data-word-polish="swapword"] [data-sw-key] { color: var(--jz-text); }
+[data-word-polish="swapword"] [data-sw-key] > :last-child [data-sw-key-swatch] {
+  background: var(--jz-text-2) !important;
+  border: 1px solid var(--jz-text);
+}
+[data-figure-reserve] [data-word-polish="swapword"] [data-figure-twin] { display: none; }
+[data-word-polish="swapword"] [data-sw-key] { margin-top: 8px; }
+
+[data-puzzle-play] [data-word-polish="swapword"] [data-sw-key] {
+  position: relative;
+  top: 20px;
+}
+@media (max-height: 740px) {
+  [data-puzzle-play] [data-word-polish="swapword"] [data-sw-key] {
+    top: 0;
+    line-height: 1;
+  }
+  [data-puzzle-play] [data-word-polish="swapword"] [data-game-arena] {
+    position: relative;
+    bottom: 6px;
+  }
+}

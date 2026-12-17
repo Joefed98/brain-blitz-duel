@@ -29,7 +29,7 @@ import {
   BUB_GOLD,
   BUB_INPUT_SHOT,
   BUB_REV_FAST,
-  BUB_REV_OC,
+  BUB_REV_OC, BUB_REV_ARC, BUB_REV_LAGOON,
   bubFastLevel,
   BUB_R,
   BUB_RUN_TICKS,
@@ -41,7 +41,7 @@ import {
   bubbleWorldHFor,
   type BubState,
 } from "@/lib/arcade/bubble";
-import { bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
+import { LAGOON_VIEW, lagoonCelebration, lagoonScene, bubbleShowsFinish, drawBubbleArt, drawBubbleAimTrail } from "@/lib/arcade/bubble.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { bubbleSounds } from "@/lib/fx/gameSounds";
 import { decodeBubbleRun, encodeBubbleRun, replayBubbleRun } from "@/lib/duel/bubble";
@@ -58,8 +58,8 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
 
 /** Fixed intro still: a shot bouncing off the wall into a matching group. */
 function IntroExample() {
-  // The Strategy overhaul (15 Nov 2026): a real frame of today's game (scripts/shots/strategy-stills.ts).
-  return <FrameStill type="bubble" ratio={1.8714} caption="Pop threes to clear the reef; drag further for a faster shot." />;
+  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
+  return <FrameStill type="bubble" src="/intro/bubble-v15.webp" ratio={682 / 390} caption="Pop threes to clear the reef; drag further for a faster shot." />;
 }
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
@@ -87,7 +87,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const aim = useRef<{ vx: number; vy: number; fast?: number } | null>(null);
   // bubbleRev 12: dragging further down the aim line shoots faster (the same path, only quicker).
   // bubbleRev 13 (Overcharge, stage 12 O3) keeps bubbleRev 12's fast shots.
-  const fastShots = data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC;
+  const lagoon = data?.bubbleRev === BUB_REV_LAGOON;
+  const fastShots = lagoon || data?.bubbleRev === BUB_REV_FAST || data?.bubbleRev === BUB_REV_OC || data?.bubbleRev === BUB_REV_ARC;
   const submitted = useRef(false);
   const deadAt = useRef<number | null>(null);
   const [, forceRedraw] = useState(0);
@@ -238,6 +239,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (hold <= 0) finish();
         else if (deadAt.current === null) {
           deadAt.current = time;
+          if (lagoon && state.current.cleared) forceRedraw((n) => n + 1);
           if (state.current.dead) playWrong();
           draftRef.current?.(encode());
         } else if (time - deadAt.current >= hold) {
@@ -276,6 +278,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const worldPoint = (event: React.PointerEvent<HTMLCanvasElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
+    if(lagoon) {
+      const scale=Math.min(box.width/LAGOON_VIEW.width,box.height/LAGOON_VIEW.height);
+      return {x:(event.clientX-box.left-box.width/2)/scale+BUB_WORLD_W/2,
+        y:(event.clientY-box.top-box.height/2)/scale+LAGOON_VIEW.height/2+LAGOON_VIEW.y};
+    }
     return {
       x: ((event.clientX - box.left) / box.width) * BUB_WORLD_W,
       y: ((event.clientY - box.top) / box.height) * BUB_WORLD_H,
@@ -285,7 +292,20 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   if (!data) return null;
 
   return (
-    <ArcadeArenaSlot width={BUB_WORLD_W} height={BUB_WORLD_H} scene={bubbleFill}>
+    <ArcadeArenaSlot
+      width={lagoon ? LAGOON_VIEW.width : BUB_WORLD_W}
+      height={lagoon ? LAGOON_VIEW.height : BUB_WORLD_H}
+      scene={lagoon ? lagoonScene : bubbleFill}
+      ambient={
+        lagoon && state.current.cleared
+          ? {
+              region: "all",
+              draw: (ctx, view, now, still) =>
+                lagoonCelebration(ctx, view, now - (deadAt.current ?? now), still),
+            }
+          : undefined
+      }
+    >
       <div
         ref={wrap}
         data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl"
@@ -294,7 +314,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"
-          style={{ background: BUB_BG }}
+          style={{ background: lagoon?"transparent":BUB_BG }}
           aria-label={gameDisplayName("bubble")}
           onPointerDown={(event) => {
             event.preventDefault();

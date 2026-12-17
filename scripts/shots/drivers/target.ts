@@ -14,7 +14,8 @@ async function exactStep(page: Page, a: number, op: string, b: number) {
     const n = await tiles.count();
     for (let i = 0; i < n; i++) {
       const t = tiles.nth(i);
-      if ((await t.innerText()).trim() !== String(value)) continue;
+      const face = t.locator(".exact-face");
+      if ((await (await face.count() ? face : t).innerText()).trim() !== String(value)) continue;
       const selected = (await t.getAttribute("aria-pressed")) === "true";
       if (wantSelected !== null && selected !== wantSelected) continue;
       return { t, selected };
@@ -34,12 +35,17 @@ async function exactStep(page: Page, a: number, op: string, b: number) {
 
 export const driver: Driver = {
   partial: async ({ page, puzzle }) => {
-    const [s0, s1] = puzzle.solution;
-    await exactStep(page, s0.a, s0.operator, s0.b);
-    await exactStep(page, s1.a, s1.operator, s1.b);
+    for (const s of puzzle.solution.slice(0, 2)) await exactStep(page, s.a, s.operator, s.b);
   },
   solve: async ({ page, puzzle }) => {
-    for (const s of puzzle.solution.slice(2)) await exactStep(page, s.a, s.operator, s.b);
+    const routes = puzzle.targets?.length > 1 ? puzzle.solutions : [puzzle.solution];
+    if (puzzle.targets?.length > 1 && routes?.length !== puzzle.targets.length) throw new Error("Exact: missing routes");
+    for (const [i, route] of routes.entries()) {
+      if (i) {
+        await stage(page).getByText(`Target ${i + 1}/${routes.length}`, { exact: true }).waitFor({ timeout: 5000 });
+      }
+      for (const s of route.slice(i ? 0 : 2)) await exactStep(page, s.a, s.operator, s.b);
+    }
   },
   solveShotsMs: [200],
 };

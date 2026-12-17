@@ -1,0 +1,35 @@
+--- a/scripts/standard-live-check.ts
++++ b/scripts/standard-live-check.ts
+@@ -73,7 +73,9 @@
+ // dealt and graded as room rounds on the built bundle below (NEW_GRID_GAMES), so the production build keeps their graders.
+ const NEW_GRID_GAMES: PuzzleType[] = ["fences", "fillomino", "bridges", "kakuro"];
+ // Changed with Joe's approval, 13 Nov 2026: Blackout and Gradient retired (Practice refuses them), so Hanoi (Logic) and Pipeline (Pattern) stand in.
+-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "equation", "wordslide", "codeword", "symscan", "chain", ...NEW_GRID_GAMES];
++for (const old of ["equation", "codeword", "symscan"] as const)
++  if (isPlayable(old)) throw new Error(`${old} unexpectedly selectable`);
++const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
+ const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
+ const games: PuzzleType[] = named.length
+   ? named
+@@ -293,7 +295,10 @@
+ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise<void> {
+   const driver: Driver | undefined = DRIVERS[game];
+   let answer: string | null = null;
+-  const run = await openRound(browser, game, !ui, ui ? null : () => answer);
++  // A page clock jump cannot advance a trusted server receipt. Keep the normal
++  // round duration and the original 30 s reveal wait for these live deals.
++  const realRound = ["maze", "target", "wordsearch"].includes(game);
++  const run = await openRound(browser, game, !ui && !realRound, ui ? null : () => answer);
+   const full = run.deal;
+   if (!ui) {
+     answer = fullAnswer(game, full);
+@@ -311,7 +316,8 @@
+       if (!driver!.solveFromStart && driver!.partial) await driver!.partial(ctx);
+       await driver!.solve!(ctx);
+     } else {
+-      await timeUp(run.page);
++      if (realRound) await run.page.waitForTimeout(puzzleTimeLimitMs(full));
++      else await timeUp(run.page);
+     }
+     step = "reveal";
+     const scoreEl = run.page.locator(REVEAL_SCORE).first();

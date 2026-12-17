@@ -9,9 +9,9 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { stdHelp } from "../src/lib/arcade/arcadeStandard";
-import { FC_LEVEL_RULES_V6, FC_REV_PAR98, fcLevelSpec } from "../src/lib/arcade/cards/freecell";
-import { MAHJONG_LEVEL_RULES_V3, MAHJONG_REV_LEVELS, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
-import { TP_LEVEL_RULES_V4, TP_REV_EASE, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
+import { FC_LEVEL_RULES_V6, FC_REV_TABLE, fcLevelSpec } from "../src/lib/arcade/cards/freecell";
+import { mahjongLevelRulesFor, MAHJONG_REV_TURTLE, mahjongLevelSpec } from "../src/lib/arcade/mahjong";
+import { TP_LEVEL_RULES_V4, TP_REV_STOCK, TP_STOCK_TURNS, tpLevelSpec } from "../src/lib/arcade/cards/tripeaks";
 import { FH_LEVEL_RULES_V4, FH_REV_128, FH_REV_FLAT, FH_TURNS, FH_V3_TABLE_TEXT, fhLevelSpec, fhTableText } from "../src/lib/arcade/cards/fiveHands";
 import { PY_LEVEL_RULES_V4, PY_REV_ROWS, pyCardsIn, pyLevelSpec } from "../src/lib/arcade/cards/pyramid";
 
@@ -25,7 +25,6 @@ const hintLine = (cost: number, limit: number, idle: boolean) =>
 
 const text: Record<string, Record<L, Text>> = { freecell: {} as Record<L, Text>, mahjong: {} as Record<L, Text>, tripeaks: {} as Record<L, Text>, fivehands: {} as Record<L, Text>, pyramid: {} as Record<L, Text> };
 for (const l of LV) {
-  // D6 (23 Nov 2026): the levels dealt today are freecellRev 6's (FC_LEVEL_RULES_V6).
   const fc = FC_LEVEL_RULES_V6[l];
   const cards = 4 * fc.topRank;
   text.freecell[l] = {
@@ -36,10 +35,9 @@ for (const l of LV) {
       ...(fc.hintLimit === 0 ? [] : [hintLine(fc.hintCost, fc.hintLimit, l === "easy")]),
     ],
     intro: `Move all ${cards} cards home; bonuses for few moves and speed. Up to 200.`,
-    score: stdHelp(fcLevelSpec(l, FC_REV_PAR98)),
+    score: stdHelp(fcLevelSpec(l, FC_REV_TABLE)),
   };
-  // D6 (23 Nov 2026): the levels dealt today are mahjongRev 3's (MAHJONG_LEVEL_RULES_V3: tiles in the stack).
-  const mj = MAHJONG_LEVEL_RULES_V3[l];
+  const mj = mahjongLevelRulesFor(MAHJONG_REV_TURTLE, l);
   text.mahjong[l] = {
     goal: `Clear all ${mj.layout.tiles} tiles in pairs${mj.seconds ? ` in ${mj.seconds} seconds` : ""}.`,
     how: [
@@ -48,9 +46,8 @@ for (const l of LV) {
       ...(mj.hintLimit === 0 ? [] : [hintLine(mj.hintCost, mj.hintLimit, l === "easy")]),
     ],
     intro: `Clear pairs of the ${mj.layout.tiles} tiles; bonuses for no shuffles and speed. Up to 200.`,
-    score: stdHelp(mahjongLevelSpec(l, MAHJONG_REV_LEVELS)),
+    score: stdHelp(mahjongLevelSpec(l, MAHJONG_REV_TURTLE)),
   };
-  // D6 (23 Nov 2026): the levels dealt today are tripeaksRev 4's (TP_LEVEL_RULES_V4: the clock is the lever).
   const tp = TP_LEVEL_RULES_V4[l];
   text.tripeaks[l] = {
     goal: `Clear the three peaks, one up or down from the discard, in ${tp.seconds} seconds.`,
@@ -60,7 +57,7 @@ for (const l of LV) {
       tp.hintLimit === 0 ? (tp.undoLimit ? `${tp.undoLimit} undos; no hints.` : "No undo and no hints.") : `${tp.undoLimit ? `${tp.undoLimit} undos, back one play or stock card each. ` : ""}${hintLine(tp.hintCost, tp.hintLimit, l === "easy")}`,
     ],
     intro: `Clear the peaks in long runs; speed full by ${tp.speedFullS} s. Up to 200.`,
-    score: stdHelp(tpLevelSpec(l, TP_REV_EASE)),
+    score: stdHelp(tpLevelSpec(l, TP_REV_STOCK)),
   };
   // D6 (23 Nov 2026): the levels dealt today are fiveHandsRev 4's (FH_LEVEL_RULES_V4: 200 at the level's own hand points).
   const fh = FH_LEVEL_RULES_V4[l];

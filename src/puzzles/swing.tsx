@@ -1,3 +1,5 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { directionOf } from "@/lib/desktop";
 import { COURSE_GHOSTS } from "@/lib/live/courseGhosts";
 import { FINISH_PLAQUE_MS, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
@@ -49,7 +51,7 @@ const SWING_INTRO_SEED = 1560728537;
 function IntroExample() {
   return (
     <ArtStill
-      game={swingArtGameFor(SWING_REV_BIG)}
+      game={swingArtGameFor(20)}
       worldW={swingWorldWFor(SWING_REV_BIG)}
       worldH={swingWorldHFor(SWING_REV_BIG)}
       seed={SWING_INTRO_SEED}
@@ -76,6 +78,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={gameDisplayName("swing")}
       background="transparent"
       fitWorld
+      fillSlot={data?.swingRev === 20}
+      overlay={data?.swingRev === 20 ? <ActionEdge /> : null}
+      renderAtCanvasSize={data?.swingRev === 20}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -86,7 +91,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       game={swingArtGameFor(data?.swingRev, puzzleLevel(puzzle))}
       sounds={swingSounds}
       // Stage 2: the end banner and the stretches tallying are seen before the answer goes (the jungle only).
-      endHoldMs={(s: SwingState) => (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
+      endHoldMs={(s: SwingState) => s.dark===2 ? ACTION_HOLD : (s.slide ? Math.max(SWING_END_HOLD_MS, finishPlaqueHoldMs("swing") + SWING_END_HOLD_MS - FINISH_PLAQUE_MS) : 0)}
       checkpoint={swingCheckpoint}
       interval={SWING_CHECKPOINT_INTERVAL}
       encodeRun={encodeSwingRun}

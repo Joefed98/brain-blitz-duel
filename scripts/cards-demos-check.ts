@@ -4,7 +4,7 @@
  *
  *  1. one demo for each of Free Cell, Mahjong Solitaire, Summit, Five Hands and Thirteen;
  *  2. each demo's puzzle is exactly its game's intro example deal's public half (the only deal saveIntroDemoFn takes),
- *     on the stamps rooms deal today, at Normal;
+ *     on the recorded stamps, at Normal;
  *  3. each run scores exactly what the server's grade gives it, unflagged, and fits the save's limits;
  *  4. the demo version rule (cardsDemoRules.ts, read by getIntroDemoFn) plays these and stops a demo recorded on an older
  *     stamp or at a level.
@@ -14,7 +14,8 @@ import { gradeAnswer } from "../src/lib/duel/generate.server";
 import { splitPuzzle } from "../src/lib/duel/secrets";
 import { DEMO_MAX_CHARS } from "../src/lib/arcade/introDemo";
 import { CARDS_DEMO_STAMPS, cardsDemoPlays } from "../src/lib/duel/cardsDemoRules";
-import { FC_REV } from "../src/lib/arcade/cards/freecell";
+import "./card-demo-compatibility";
+import { FC_REV_PAR98 } from "../src/lib/arcade/cards/freecell";
 import { MAHJONG_REV_DEALT } from "../src/lib/arcade/mahjong";
 import { TP_REV } from "../src/lib/arcade/cards/tripeaks";
 import { FH_REV } from "../src/lib/arcade/cards/fiveHands";
@@ -25,6 +26,8 @@ import { CARDS_DEMO_GAMES, CARDS_DEMOS_FILE, exampleDeal, type CardsDemo } from 
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): Mahjong's, Summit's and Thirteen's demos stay on mahjongRev 2, tripeaksRev 4 and pyramidRev 4 until the final
 // pass re-records them (each new stamp plays the one before it exactly, with one Overcharge window), so their Overcharge eras are pinned.
 import { setDealPin } from "../src/lib/duel/dealEra";
+// Keep the stored Normal Free Cell run on its recorded revision, after checking current deals.
+setDealPin("freecellPreTable", true);
 setDealPin("mahjongPreOvercharge", true);
 setDealPin("tripeaksPreOvercharge", true);
 setDealPin("pyramidPreOvercharge", true);
@@ -41,8 +44,8 @@ function check(ok: boolean, what: string): void {
 
 const demos = JSON.parse(readFileSync(CARDS_DEMOS_FILE, "utf8")) as CardsDemo[];
 check(demos.map((d) => d.type).join(",") === CARDS_DEMO_GAMES.join(","), "one demo for each of the five games, in order");
-const dealt: Record<string, number> = { freecell: FC_REV, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
-for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the dealt stamp (${dealt[t]})`);
+const dealt: Record<string, number> = { freecell: FC_REV_PAR98, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
+for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the recorded stamp (${dealt[t]})`);
 for (const d of demos) {
   const made = exampleDeal(d.type);
   const pub = splitPuzzle(made).pub;

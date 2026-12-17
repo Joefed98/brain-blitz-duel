@@ -8,6 +8,7 @@ import { roundMaxFor } from "../roundMax";
 import { puzzleScoreList, type ScoreLine } from "../scoreList";
 import { FLOOD_STANDARD_SPARE_MOVES, LOGIC_STANDARD, type LogicStandardType } from "./logicRules";
 import { partialCreditDealt } from "../partialCredit";
+import { KILLER_LEVELS } from "../killerSudokuLevels";
 
 const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
@@ -105,6 +106,24 @@ export function logicStandardHelp(type: LogicStandardType): string {
     unfinished: unfinished(type),
     penalties: left && r.wrongOff ? [`When not finished, each ${left} costs ${r.wrongOff}`] : [],
     total: roundMaxFor(type),
+  });
+}
+
+/**
+ * Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026): the same parts as today's, speed on each
+ * level's own time (killerSudokuLevels.ts).
+ */
+export function killerSudokuHelp(): string {
+  const r = LOGIC_STANDARD.sudoku;
+  const k = KILLER_LEVELS;
+  return puzzleScoreList({
+    finishLabel: "Finish",
+    finish: "fill the grid correctly, every cage adding up to its sum",
+    speed: { max: r.speed, fullByS: k.normal.fullByS, what: "finish", note: `Easy ${k.easy.fullByS} s, Hard ${k.hard.fullByS} s, Expert ${k.expert.fullByS} s` },
+    bonuses: [bonusLine("sudoku")!],
+    unfinished: UNFINISHED.sudoku,
+    penalties: [`When not finished, each ${LEFT.sudoku} costs ${r.wrongOff}`],
+    total: roundMaxFor("sudoku"),
   });
 }
 

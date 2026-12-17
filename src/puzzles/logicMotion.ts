@@ -27,7 +27,7 @@ function motionOff(): boolean {
  * the target's mouth while its layers rise (the stage's fill), then it rights itself and flies home. `board` is the
  * flasks' shared parent (the stream is drawn in it, under nothing the player taps). Returns the total length (ms).
  */
-export function animatePour(board: HTMLElement | null, from: number, to: number, colour: string, layers: number): number {
+export function animatePour(board: HTMLElement | null, from: number, to: number, colour: string, layers: number, signal?: AbortSignal): number {
   if (!board || motionOff()) return 0;
   const src = board.querySelector<HTMLElement>(`[data-flask="${from}"]`);
   const dst = board.querySelector<HTMLElement>(`[data-flask="${to}"]`);
@@ -57,7 +57,7 @@ export function animatePour(board: HTMLElement | null, from: number, to: number,
     ],
     { duration: total, easing: "linear" },
   );
-  anim.finished.then(() => (src.style.zIndex = ""), () => (src.style.zIndex = ""));
+  anim.finished.then(() => (src.style.zIndex = ""), () => {});
   // The stream: from the tilted lip into the target's mouth.
   const root = board.getBoundingClientRect();
   const stream = document.createElement("span");
@@ -85,6 +85,12 @@ export function animatePour(board: HTMLElement | null, from: number, to: number,
   );
   const drop = () => stream.remove();
   s.finished.then(drop, drop);
+  signal?.addEventListener("abort", () => {
+    anim.cancel();
+    src.style.zIndex = "";
+    s.cancel();
+    drop();
+  }, { once: true });
   return total;
 }
 

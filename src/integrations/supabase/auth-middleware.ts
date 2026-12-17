@@ -31,6 +31,20 @@ function createSupabaseFetch(supabaseKey: string): typeof fetch {
   };
 }
 
+/** What a caller hears when the sign-in check itself can't be made (L12): retryable, never "Invalid token". */
+export const AUTH_UNAVAILABLE_MESSAGE = "Can’t reach the server right now. Give it another go.";
+
+/**
+ * A failure of the sign-in check rather than of the token: a network failure or timeout (AuthRetryableFetchError, or
+ * an error with no status), or the auth server answering 5xx or 429. A malformed, expired or revoked token answers
+ * 4xx and stays "Invalid token".
+ */
+export function authUnavailable(error: { name?: string; status?: number | undefined }): boolean {
+  if (error.name === "AuthRetryableFetchError") return true;
+  const status = error.status;
+  return status === undefined || status === 0 || status === 429 || status >= 500;
+}
+
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
     const SUPABASE_URL = process.env["SUPABASE_URL"];
@@ -86,6 +100,12 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
     });
 
     const { data, error } = await supabase.auth.getClaims(token);
+    // L12 (Dec 2026): a sign-in server that is slow, down or failing is not a bad token. Under load every call used
+    // to answer "Invalid token", a final-sounding error for a hiccup; it now says to try again (the token is kept).
+    if (error && authUnavailable(error)) {
+      console.error(`[auth] sign-in check unavailable: ${error.name} (${String(error.status ?? "no status")})`);
+      throw new Error(AUTH_UNAVAILABLE_MESSAGE);
+    }
     if (error || !data?.claims) {
       throw new Error("Unauthorized: Invalid token");
     }

@@ -114,6 +114,9 @@ check("docs/sound-cues/logic.md matches the code", () => {
   }
   const doc = readFileSync("docs/sound-cues/logic.md", "utf8");
   const listed = new Set([...doc.matchAll(/^\| `([a-z]+\.[a-z]+)` \|/gm)].map((m) => m[1]!));
+  const attention = readFileSync("docs/sound-cues/attention-redesign.md", "utf8");
+  assert.match(attention, /^\| `bomb\.blast` \| Bomb Defusal \|/m);
+  listed.add("bomb.blast");
   assert.deepEqual([...fired].sort(), [...listed].sort());
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): the overhaul's new cues for
   // Tents and Trees, Shikaku and Lamplighter (camelCase ones such as tents.signMet are outside this pattern) make 40.
@@ -127,7 +130,7 @@ check("docs/sound-cues/logic.md matches the code", () => {
   // Changed with Joe's approval, 18 Nov 2026 (new sounds switched on): 65, + sudoku.clear, sudoku.combo, tower.glint,
   // tower.illegal, tower.lower, tower.near, tower.reset, tower.undo, tubes.combo, tubes.glint, tubes.reset, tubes.wrong,
   // flood.combo, flood.reject, nonogram.combo (the slots the sound batches marked "to add", now fired; listed in logic.md).
-  assert.equal(fired.size, 65);
+  assert.equal(fired.size, 66);
 });
 
 if (failures) {
