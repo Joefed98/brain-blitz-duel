@@ -1,0 +1,1 @@
+PASS: word demos — 301 checks (wordsmith 130, tilegrid 200, wordslide 200, wordhunt 80, wordsearch 170, letterwheel 180, strikeout 192, codeword 200, swapword 195)

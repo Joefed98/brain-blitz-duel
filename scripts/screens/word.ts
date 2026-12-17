@@ -6,6 +6,7 @@
 import { generatePuzzle } from "../../src/lib/duel/generate.server";
 import { withSeededRandom } from "../../src/lib/duel/random";
 import type { Page } from "playwright";
+import { retiredGameLanding } from "../retired-game-landing";
 
 import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
 
@@ -38,7 +39,7 @@ const REVEALS: readonly { type: string; name: string; answer: string }[] = [
 export default function wordScreens(): ThemeScreen[] {
   return [
     // Stage 3 (levels): a game's page with a level picked shows that level's line under the switch.
-    { name: "word: game page, Cryptogrid Hard", mode: "practice", plain: true, search: { page: "codeword" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("hard") },
+    { name: "word: retired Cryptogrid link, Games list", mode: "practice", plain: true, search: { page: "codeword" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "codeword") },
     { name: "word: game page, Lookout Expert", mode: "practice", plain: true, search: { page: "wordsearch" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") },
     ...REVEALS.map(
       (g): ThemeScreen => ({

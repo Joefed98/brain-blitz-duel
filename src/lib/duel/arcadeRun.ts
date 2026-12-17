@@ -50,6 +50,8 @@ export function makeArcadeRun<S, C extends { tick: number; checksum: number }>(o
    * before.
    */
   emptyIsZero?: boolean;
+  /** Replay an invalid input sequence as idle so repaired inputs cannot earn progress or completion. */
+  rejectInvalidInputs?: boolean;
 }) {
   const { game, checkpoint, keys, interval, tag } = opts;
   const emptyIsZero = opts.emptyIsZero === true;
@@ -106,7 +108,9 @@ export function makeArcadeRun<S, C extends { tick: number; checksum: number }>(o
     const clientLag = endTick > 0 && endTick < runTicks;
     const check = checkInputEvents(run.events, runTicks, ranges);
     const events = new Map<number, ArcadeInputEvent>();
-    for (const event of check.events) events.set(event.t, event);
+    if (check.ok || !opts.rejectInvalidInputs) {
+      for (const event of check.events) events.set(event.t, event);
+    }
     const lastTick = clientLag ? endTick : runTicks;
     const clientCheckpoints = new Map((run.checkpoints ?? []).map((item) => [item.tick, item]));
     const empty = emptyIsZero && isEmptyRunAnswer(raw);

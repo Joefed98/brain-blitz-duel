@@ -1,0 +1,31 @@
+diff --git a/scripts/offline-media-refresh-check.ts b/scripts/offline-media-refresh-check.ts
+index e28904bfa..edb273b65 100644
+--- a/scripts/offline-media-refresh-check.ts
++++ b/scripts/offline-media-refresh-check.ts
+@@ -169,7 +169,11 @@ check(
+ );
+ // Changed with Joe's approval, 28 Nov 2026 (S5 PR A): the rendered identity art is kept lazily too, only once shown.
+ const lazyIdentity = realConfig.lazyMedia.filter((p) => p.startsWith("/identity/"));
+-check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length, "nothing else is lazy but the identity art");
++const retiredSports = ["/sounds/music_homerun.mp3", "/sounds/music_freekick.mp3"];
++check(retiredSports.every(p => realConfig.lazyMedia.includes(p) && !realConfig.media.includes(p) &&
++  !lazyReal.includes(p) && typeof realConfig.mediaHash[p] === "string"), "both retired sports tracks are hashed for on-demand playback");
++check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length,
++  "only archived sounds, identity art and the two named retired sports tracks are lazy");
+ check(
+   lazyIdentity.length > 0 && lazyIdentity.every((p) => !realConfig.media.includes(p) && typeof realConfig.mediaHash[p] === "string"),
+   `the identity art (${lazyIdentity.length} files) is lazy with a hash, none of it in the install download`,
+diff --git a/src/lib/offline/swPlugin.ts b/src/lib/offline/swPlugin.ts
+index 09fc5961d..60ac82f61 100644
+--- a/src/lib/offline/swPlugin.ts
++++ b/src/lib/offline/swPlugin.ts
+@@ -78,6 +78,9 @@ export function offlineWorkerSource(opts: {
+   const lazy = new Set([
+     ...(opts.lazyMedia ?? []),
+     ...publicFiles.filter(isLazyMedia),
++    // Retired sports tracks stay addressable and cache on first play.
++    "/sounds/music_homerun.mp3",
++    "/sounds/music_freekick.mp3",
+   ]);
+   const config = {
+     version: opts.version,

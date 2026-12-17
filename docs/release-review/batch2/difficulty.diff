@@ -1,0 +1,44 @@
+--- a/scripts/logic-1-steps-check.ts
++++ b/scripts/logic-1-steps-check.ts
+@@ -15,6 +15,9 @@
+  */
+ import type { PuzzleType } from "../src/lib/duel/types";
+ import { average, bestTenth, finishRate, LOGIC_1_GAMES, runsFor, TUNE_LEVELS } from "./logic-1-tune";
++
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+
+ export const SEEDS = 20;
+ export const EASY_STEP = 1;
+@@ -34,7 +37,7 @@
+ const ok = (cond: boolean, msg: string) => (cond ? passes++ : failures.push(msg));
+ const r1 = (x: number) => Math.round(x * 10) / 10;
+
+-for (const type of LOGIC_1_GAMES as readonly PuzzleType[]) {
++function verifyLevelSteps(type: PuzzleType) {
+   const great = TUNE_LEVELS.map((level) => runsFor(type, level, "great", SEEDS));
+   const near = TUNE_LEVELS.map((level) => runsFor(type, level, "near", SEEDS));
+   const g = great.map(average);
+@@ -48,6 +51,22 @@
+   ok(bestTenth(near[3]!) >= EXPERT_BEST_TENTH, `${type}: Expert's best tenth for the near-perfect bot is ${r1(bestTenth(near[3]!))} (at least ${EXPERT_BEST_TENTH})`);
+ }
+
++// All original games and guards still run on the live stamps.
++for (const type of LOGIC_1_GAMES as readonly PuzzleType[]) verifyLevelSteps(type);
++
++// Repeat the identical thresholds on the two earlier board families, restoring each pin.
++for (const [type, pin] of [["sudoku", pinPreKiller], ["flood", pinFloodPreWide]] as const) {
++  const prior = pin(true);
++  try {
++    console.log("Historical board family", type);
++    const start = failures.length;
++    verifyLevelSteps(type);
++    for (let i = start; i < failures.length; i++) failures[i] = "historical " + failures[i];
++  } finally {
++    pin(prior);
++  }
++}
++
+ if (failures.length) {
+   for (const f of failures) console.log(`FAIL ${f}`);
+   console.log(`FAIL logic-1-steps-check: ${failures.length} failed, ${passes} passed`);

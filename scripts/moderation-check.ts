@@ -513,6 +513,10 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
   });
 
   await section("automatic mute", async () => {
+    // Changed with Joe's approval, 11 Dec 2026 (load and safety audit L23): only accounts and guests signed in over a
+    // day ago count towards the mute, so this section's reporters are guests of two days; "fresh guests" below proves
+    // three guests made a minute ago don't mute.
+    q(`UPDATE auth.users SET created_at = now() - interval '2 days' WHERE id IN ('${ANA}', '${CAT}', '${DAN}', '${EVE}', '${FIN}')`);
     const third = await call(chat.reportPlayerFn, { roomId, slot: slotOf(BEN), reason: "abusive_chat" }, tok["eve"]!);
     check(third.ok === true && q(`SELECT muted_until > now() + interval '23 hours 59 minutes' FROM moderation.player_state WHERE user_id = '${BEN}'`) === "t", "mute: three different players within 24 hours mute for 24 hours");
     check(q(`SELECT concat_ws('|', action, by_role) FROM moderation.actions WHERE user_id = '${BEN}' AND action = 'auto_mute'`) === "auto_mute|system", "mute: logged as the system's");
@@ -690,6 +694,30 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     );
     const sql = readFileSync("supabase/migrations/20261110150100_chat_retention.sql", "utf8");
     check(/cron\.schedule\('chat-retention', '17 4 \* \* \*'/.test(sql) && /migration_log\.note\('warning'/.test(sql), "retention: scheduled daily by pg_cron, warnings through migration_log.note");
+  });
+
+  // L23 (Dec 2026, Joe's decision): three throwaway guests can't mute anyone; established reporters still can.
+  await section("fresh guests", async () => {
+    const target = uid(60);
+    const freshOnes = [uid(61), uid(62), uid(63)];
+    const lateOne = uid(64);
+    q(`INSERT INTO auth.users (id) VALUES ('${target}'), ${[...freshOnes, lateOne].map((id) => `('${id}')`).join(", ")}`);
+    const file = (reporter: string) =>
+      q(`SELECT public.file_room_report('${roomId}', NULL, '${reporter}', '${target}', 'abusive_chat', NULL, 'Target')::text`);
+    for (const reporter of freshOnes) file(reporter);
+    check(
+      q(`SELECT count(*) FROM moderation.player_state WHERE user_id = '${target}' AND muted_until > now()`) === "0" &&
+        q(`SELECT count(*) FILTER (WHERE counts) FROM public.room_reports WHERE reported_user_id = '${target}'`) === "3",
+      "mute: three guests made a minute ago don't mute (their reports are stored and counted per day)",
+    );
+    q(`UPDATE auth.users SET created_at = now() - interval '25 hours' WHERE id IN (${freshOnes.slice(0, 2).map((id) => `'${id}'`).join(", ")})`);
+    q(`INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth, player_number)
+         VALUES ('${lateOne}', 'LateReporter', 'latereporter', 3, '1990-01-01', 99064)`);
+    const muted = JSON.parse(file(lateOne)) as { muted?: boolean };
+    check(
+      muted.muted === true && q(`SELECT muted_until > now() FROM moderation.player_state WHERE user_id = '${target}'`) === "t",
+      "mute: two guests over a day old and an account do mute",
+    );
   });
 
   await section("a removed user", async () => {

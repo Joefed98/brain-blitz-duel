@@ -1,0 +1,77 @@
+--- a/scripts/presentation-geometry-check.tsx
++++ b/scripts/presentation-geometry-check.tsx
+@@ -12,6 +12,10 @@
+ import { CLASH_TALL_H, CLASH_WORLD_W } from "../src/lib/arcade/colourClash";
+ import { gameDisplayName } from "../src/lib/duel/gameNames";
+ import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Proposed for review, 16 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ /** Arena scenes (15 Oct 2026): each scene game's stage file and what fills its box beyond the world. */
+ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
+@@ -314,8 +318,8 @@
+ const ABOVE: Record<string, number> = {
+   snip: 20 + 4,
+   tendrop: 56,
+-  // Bonk: the rule box (10px padding each side, 36px text at line-height 1.1, 2px border each side) and the 20px hit line, 8px gaps.
+-  whack: (10 + 36 * 1.1 + 10 + 4) + 8 + 20 + 8,
++  // Bonk: the 22px combo row and 48px rule banner, with two 8px gaps.
++  whack: 22 + 8 + 48 + 8,
+   // Pull!: the 12px hit line and 6px pips, 4px gaps.
+   clayshoot: 12 + 4 + 6 + 4,
+   // Ball Tracker (3 Nov 2026 polish): its HUD pill strip (BT_HUD_H, 36px), no gap.
+--- /dev/null
++++ b/scripts/killer-geometry-check.tsx
+@@ -0,0 +1,50 @@
++/** Live companion to the pinned historical board in presentation-geometry-check. */
++import assert from "node:assert/strict";
++import { renderToStaticMarkup } from "react-dom/server";
++import { Window } from "happy-dom";
++import { miniSudokuPuzzle } from "../src/puzzles/miniSudoku";
++import { generatePuzzle } from "../src/lib/duel/generate.server";
++import { withSeededRandom } from "../src/lib/duel/random";
++import { isKillerSudoku } from "../src/lib/duel/killerSudoku";
++
++const win = new Window();
++const root = win.document.createElement("div");
++let boards = 0;
++for (const [width, height] of [[375, 667], [390, 844]] as const) {
++  win.happyDOM.setWindowSize({ width, height });
++  const puzzle = withSeededRandom(width, () => generatePuzzle("sudoku", { bankSeed: width }));
++  assert(isKillerSudoku(puzzle));
++  for (const phase of ["intro", "live", "reveal"]) {
++    root.innerHTML = phase === "intro" ? renderToStaticMarkup(<miniSudokuPuzzle.IntroExample />)
++      : phase === "live" ? renderToStaticMarkup(<miniSudokuPuzzle.Stage puzzle={puzzle} phaseStartedAt={0} now={0} locked={false} onSubmit={() => undefined} />)
++      : renderToStaticMarkup(<miniSudokuPuzzle.Reveal puzzle={puzzle} myAnswer={null} myCorrect={false} myReactionAvgMs={null} timeLimitMs={120000} />);
++    const faces = [...root.querySelectorAll(".killer-face")];
++    assert.equal(faces.length, phase === "reveal" ? 2 : 1);
++    for (const face of faces) {
++      const grid = face.querySelector(".killer-board")!;
++      assert.match(grid.getAttribute("style")!, /grid-template-columns:repeat\(6,/);
++      assert.match(grid.getAttribute("style")!, /grid-template-rows:repeat\(6,/);
++      const cells = [...grid.querySelectorAll(":scope > [data-killer-cell]")];
++      assert.equal(cells.length, 36);
++      cells.forEach((cell, i) => assert.equal(cell.getAttribute("data-killer-cell"), String(i)));
++      assert.equal(face.querySelector(".killer-lines")!.getAttribute("viewBox"), "0 0 600 600");
++      assert.equal(face.querySelector(".killer-box-line")!.getAttribute("d"), "M300 0V600M0 200H600M0 400H600");
++      assert.equal(face.querySelector(".killer-thin-line")!.getAttribute("d"), "M100 0V600M200 0V600M400 0V600M500 0V600M0 100H600M0 300H600M0 500H600");
++      const tabs = [...face.querySelectorAll("[data-cage-tab]")];
++      assert(tabs.length > 0);
++      assert.equal(face.querySelectorAll(".killer-cage[d]").length, tabs.length);
++      if (phase !== "intro") {
++        assert.equal(tabs.length, puzzle.cages.length);
++        puzzle.cages.forEach((cage, k) => {
++          const index = Math.min(...cage.cells);
++          assert.equal(tabs[k]!.textContent, String(cage.sum));
++          assert.equal(tabs[k]!.getAttribute("data-cage-tab"), String(k));
++          assert.match(tabs[k]!.getAttribute("style")!, new RegExp("--k-col:\\s*" + (index % 6)));
++          assert.match(tabs[k]!.getAttribute("style")!, new RegExp("--k-row:\\s*" + Math.floor(index / 6)));
++        });
++      }
++      boards++;
++    }
++  }
++}
++console.log("PASS", boards, "Killer intro, live and paired reveal boards at both viewport settings. Markup only.");

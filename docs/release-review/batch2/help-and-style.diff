@@ -1,0 +1,227 @@
+--- a/scripts/flip-rev11-check.ts
++++ b/scripts/flip-rev11-check.ts
+@@ -120,7 +120,7 @@
+   ok((generatePuzzle("flip") as any).flipRev === FLIP_REV_FLOW + 1 && flipGameFor(FLIP_REV_FLOW + 1) === flipGameFor(FLIP_REV_FLOW) && FLIP_REV_FLOW === FLIP_REV_STD + 1, "rooms deal flipRev 12, flipRev 11's game (flipRev 10 before 3 Nov 2026; flipRev 13 since 15 Nov 2026)");
+   pinFlipPreGrace(was);
+ }
+-ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "the help reads flipRev 13's core line (flipRev 11's, dealt as flipRev 12, until 15 Nov 2026)");
++ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "the help reads flipRev 15's core line (flipRev 11's, dealt as flipRev 12, until 15 Nov 2026)");
+ ok(JSON.stringify(FLIP_V11_BAND_CURVE.units) === JSON.stringify([0, 120]) && JSON.stringify(FLIP_V11_BAND_CURVE.points) === JSON.stringify([0, 100]), "the help's curve is the straight line 0 → 0, 120 → 100");
+ ok(ROUND_MAX.flip === 200, "ROUND_MAX: Roofbound is 200");
+ ok(flipWorldHFor(FLIP_REV_FLOW) === FLIP_V8_WORLD_H, "flipRev 11 plays in flipRev 8's 730 px world");
+@@ -140,10 +140,13 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the help, intro and demo rule
+   // describe the live stamp, flipRev 13 (grace: every crash costs 10 s; clean time full at 55 s, perfect landings at 5).
+   ok(score.includes("Clean time: every half second you run counts, less 10 s for each crash; 55 s clean for all of it, up to 100."), `the help states clean time and its line: ${score}`);
+-  ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each landing") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
++  ok(hasScorePart(score, "Perfect landings", 60) && score.includes("12 for each perfect landing (5 for all of it)") && hasScorePart(score, "Double flips", 20) && hasScorePart(score, "Flow streak", 20) && score.endsWith("Total 200."), `the help states every feature and the 200: ${score}`);
+   ok(!/gold star|Star trails up to|Time survived/.test(score), "the help no longer pays stars, trails or time survived");
+   const all = help.how.map((l) => `${l.action} ${l.detail}`).join(" ");
+-  ok(/PERFECT/.test(all) && /flow streak/i.test(all) && /clean jump is a flip that lands with no crash on the way/.test(all) && /only a guide, a good line/.test(all) && /10 s/.test(all), "the help explains the PERFECT landing, the flow streak, clean jumps, the faint trails and the 10 s");
++  ok(all.includes("Land just before the row for a perfect.") && all.includes("Move again straight after landing for a double flip.") &&
++    all.includes("Flow: each clear row builds your streak.") && all.includes("A crash breaks it and costs clean time.") &&
++    all.includes("Each crash costs 5 seconds on Easy, 10 on Normal, 20 on Hard and 25 on Expert.") &&
++    !/clean jump is a flip|only a guide, a good line/.test(all), "live Flip help gives the landing, double, flow and all crash penalties without obsolete trails");
+   const intro = help.how.filter((l) => !l.helpOnly);
+   ok(intro.length === 3 && intro.every((l) => `${l.action} ${l.detail}`.length <= 110), "the intro HOW in three short lines");
+   ok(!/Grab gold stars/.test(all), "the intro no longer asks for gold stars");
+@@ -151,7 +154,7 @@
+   ok(line.length <= 90 && /crashes cost time/.test(line) && line.includes("sweet spots") && line.includes("flow") && line.endsWith("Up to 200."), `the intro states the parts and the top in ≤ 90 characters: ${line}`);
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
+-  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_GRACE) return null;'), "the intro demo plays only when recorded on flipRev 13 (the stamp rooms deal)");
++  ok(demo.includes('demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== 15) return null;'), "the intro demo plays only when recorded on flipRev 15 (the stamp rooms deal)");
+   const art = readFileSync("src/lib/arcade/flipArt.renderer.ts", "utf8");
+   // The Action HUD (3 Nov 2026): the flow streak as a chip.
+   ok(art.includes("if (state.flow) drawFlowHud(ctx, state);") && art.includes('{ label: "FLOW", value: String(streak)'), "the HUD shows the flow streak on flipRev 11");
+--- a/scripts/skyline-rev12-check.ts
++++ b/scripts/skyline-rev12-check.ts
+@@ -37,7 +37,7 @@
+   SKYLINE_REV_LIVES,
+   SKYLINE_STD_SPEC_V11,
+   SKYLINE_STD_SPEC_V12,
+-  SKYLINE_STD_SPEC_V13, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++  SKYLINE_STD_SPEC_V14, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+   SKYLINE_V12_BAND_CURVE,
+   SKYLINE_V12_FLOORS_FULL_AT,
+   SKYLINE_V12_GOLD_FULL_AT,
+@@ -119,7 +119,7 @@
+       const recorded = JSON.parse(fixture.runs.find((r) => r.level === level && r.n === n)!.puzzle) as PuzzleData;
+       const now = dealAt("skyline", level, n);
+       // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): rooms deal skylineRev 13 on the same proved seed.
+-      const want = { ...asRev(recorded, SKYLINE_REV_FLOORS + 1), seed: skylineDealSeedV12(level, loose(recorded).seed) };
++      const want = { ...asRev(recorded, SKYLINE_REV_FLOORS + 2), seed: skylineDealSeedV12(level, loose(recorded).seed) };
+       if (JSON.stringify(now) === JSON.stringify(want) && puzzleLevel(now) === level) same++;
+       const prev = pinSkylinePreCount(true);
+       try {
+@@ -128,7 +128,7 @@
+         pinSkylinePreCount(prev);
+       }
+     }
+-    ok(same === 6, `${level}: ${same} of 6 deals are skylineRev 13 on the proved deal's seed for the room seed skylineRev 11 dealt${level === "normal" ? "" : " (the level stamped)"}`);
++    ok(same === 6, `${level}: ${same} of 6 deals are skylineRev 14 on the proved deal's seed for the room seed skylineRev 11 dealt${level === "normal" ? "" : " (the level stamped)"}`);
+     ok(pinnedSame === 6, `${level}: with skylinePreCount pinned, ${pinnedSame} of 6 deals are the recorded skylineRev 11 deals byte for byte`);
+   }
+   const prev = pinSkylinePreLives(true);
+@@ -137,7 +137,7 @@
+   } finally {
+     pinSkylinePreLives(prev);
+   }
+-  ok(loose(dealAt("skyline", "normal", 0)).skylineRev === SKYLINE_REV_FLOORS + 1, "the pins restore: the live deal is skylineRev 13"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++  ok(loose(dealAt("skyline", "normal", 0)).skylineRev === SKYLINE_REV_FLOORS + 2, "the pins restore: the live deal is skylineRev 14"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+   const keys = Object.keys(DEAL_PINS);
+   ok(keys.indexOf("skylinePreCount") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.skylinePreCount.texts === false, "skylinePreCount is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
+ }
+@@ -223,11 +223,17 @@
+   const how = (key: string) => SKYLINE_STD_SPEC_V12.parts.find((p) => p.key === key)!.how ?? "";
+   ok(how("core").includes("45 floors") && how("perfects").includes("24 perfect drops") && how("streak").includes("5 in a row") && how("gold").includes("2 of the 5 gold blocks"), "the parts' words say 45 floors, 24 perfect drops, 5 in a row and 2 of the 5 gold blocks");
+   ok(!/61|\b30\b/.test(how("core") + how("perfects")), "never 61 (or the first cut's 30)");
+-  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V13, "LIVE_BANDS lists skylineRev 13, skylineRev 12's curve and skylineRev 13's spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++  ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 2 && LIVE_BANDS.skyline.curve === SKYLINE_V12_BAND_CURVE && (LIVE_BANDS.skyline as { std?: unknown }).std === SKYLINE_STD_SPEC_V14, "LIVE_BANDS lists skylineRev 14, skylineRev 12's curve and skylineRev 14's spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+   ok(JSON.stringify(SKYLINE_V12_BAND_CURVE).includes("45") && JSON.stringify(SKYLINE_V12_BAND_CURVE).includes("140"), "the live curve ends at 140 on 45 floors");
+-  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V13, "the standard's spec is the dealt stamp's, skylineRev 13's"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++  ok(ARCADE_STANDARD.skyline.spec === SKYLINE_STD_SPEC_V14, "the standard's spec is the dealt stamp's, skylineRev 14's"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+   const help = liveStdHelp("skyline");
+-  ok(help.includes("45 floors") && help.includes("24 perfect drops") && help.includes("5 in a row") && help.includes("of the 5 gold blocks") && !help.includes("61"), `the "?" help says 45, 24, 5 and 2 (${help.slice(0, 160)}…)`);
++  // Rev 12 scoring and part wording are checked above. Live help covers all four levels on rev 14.
++  ok(help.includes("Floors: floors count twice in Overcharge, with full points at 40 on Easy, 45 on Normal, 38 on Hard and Expert, up to 140.") &&
++    help.includes("Perfect drops: full points at 40 on Easy, 24 on Normal, Hard and Expert, up to 30.") &&
++    help.includes("Perfect streak: your longest perfect streak earns full points at 20 on Easy, 5 on Normal and Expert, 6 on Hard, up to 10.") &&
++    help.includes("Gold blocks: Easy awards 3 points for the first trim or 6 for a first perfect") &&
++    help.includes("Normal, Hard and Expert give 5 points for a trim or 10 for a perfect, up to 20. Total 200.") &&
++    !help.includes("61"), "live help gives all level thresholds, including Normal 45, 24, 5 and two perfect gold drops for 20");
+ }
+
+ /* 6. 200 through the server replay, the oracle held to the human limits. */
+@@ -244,7 +250,7 @@
+ }
+
+ /* 7. Practice bests start fresh. */
+-ok(/skylineRev=13\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=13, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++ok(/skylineRev=14\b/.test(PRACTICE_STAMPS["skyline"] ?? ""), `PRACTICE_STAMPS reads skylineRev=14, the dealt stamp (${PRACTICE_STAMPS["skyline"]})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+
+ console.log(`skyline-rev12-check: ${passes} passed, ${failures} failed`);
+ if (failures > 0) {
+--- a/scripts/swing-dark-check.ts
++++ b/scripts/swing-dark-check.ts
+@@ -562,11 +562,14 @@
+   // LIVE_BANDS follows the revision rooms deal: swingRev 17 since 3 Nov 2026 (swing-slide-check), on its own line.
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && SWING_V16_BAND_CURVE.points[1] === 140, "the help's numbers come from the revision rooms deal (swingRev 19 on rev 17's curve, after 16)");
++  ok(LIVE_BANDS.swing.rev === 20 && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && SWING_V16_BAND_CURVE.points[1] === 140, "the help's numbers come from the revision rooms deal (swingRev 20 on rev 17's curve, after 16)");
+   const help = PUZZLE_INSTRUCTIONS.swing!;
+   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
+-  // The jungle canopy (3 Nov 2026): ledges are tree platforms and the dark is the canopy's deep shade, the same rule.
+-  ok(/Platform runs are in deep shade/.test(text) && /lost in the canopy’s shade, vines and all/.test(text) && /Land on a platform to light the next part/.test(text) && /Vines in the shade can’t be grabbed/.test(text), "the help explains the dark ledge runs (the jungle's deep shade)");
++  // Earlier dark ledges are tested on the historical game. Live help describes rev 20.
++  ok(/6 short platform runs/.test(text) && /The jungle gets deeper and darker the further you swing/.test(text) &&
++    /The vines, platforms and gates stay just as easy to see/.test(text) &&
++    !/Platform runs are in deep shade|lost in the canopy’s shade|Vines in the shade can’t be grabbed/.test(text),
++    "live Swing 20 keeps platforms visible without the historical grab restriction");
+   ok(/The run lasts 90 seconds/.test(text) && /6 short platform runs/.test(text) && /3 of them with a squeeze/.test(text), "the help says 90 seconds, six ledge (platform) runs and three squeezes");
+   const intro = help.how.filter((h) => !h.helpOnly);
+   ok(intro.length === 3 && intro.every((h) => `${h.action} ${h.detail}`.length <= 46) && help.goal.length <= 34, "the intro's goal and three lines fit");
+@@ -578,7 +581,7 @@
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 19 (after 16)");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 20 (after 16)");
+   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
+   // Changed with Joe's approval, 16 Nov 2026 (follows approved overhaul): the intro also passes the stored level.
+   ok(/setTimeout\(\(\) => prepareSwingCourse\(seed, swingRev(?:, level)?\)/.test(introSrc), "the round's intro builds the course ahead");
+--- a/scripts/swing-slide-check.ts
++++ b/scripts/swing-slide-check.ts
+@@ -517,13 +517,17 @@
+   ok(swingWorldWFor(SWING_REV_SLIDE) === 450 && swingWorldHFor(SWING_REV_SLIDE) === 844, "rev 17 plays in rev 13's 450 × 844 view");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero): the live revision is 18, on rev 17's curve.
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 19, rev 17's curve)");
++  ok(LIVE_BANDS.swing.rev === 20 && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE, "the help's numbers come from the revision rooms deal (swingRev 20, rev 17's curve)");
+   const help = PUZZLE_INSTRUCTIONS.swing!;
+   const text = help.how.map((h) => `${h.action} ${h.detail}`).join(" ");
+   // The jungle canopy (3 Nov 2026): sliding hooks are shown as swinging vines on the same paths.
+   ok(/Swinging vines/.test(text) && /time the grab/.test(text) && /stops where you grab it/.test(text) && /none in the first quarter/.test(text), "the help explains the sliding hooks (swinging vines)");
+   ok(/clean-swing streak/i.test(text) && new RegExp(`Every ${SWING_V17_STREAK_BLOCK} in a row`).test(text) && /A miss, or hanging about longer, starts it again/.test(text), "the help explains the streak");
+-  ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Platform runs are in deep shade/.test(text) && /swinging ones included/.test(text), "no gems or stars; gates, pars and the dark (swinging vines included) kept");
++  ok(/6 short platform runs/.test(text) && /The jungle gets deeper and darker the further you swing/.test(text) &&
++    /The vines, platforms and gates stay just as easy to see/.test(text) &&
++    !/Platform runs are in deep shade|lost in the canopy’s shade|Vines in the shade can’t be grabbed/.test(text),
++    "live Swing 20 keeps platforms visible without the historical grab restriction");
++  ok(!/Gems/.test(text) && !/stars/i.test(text) && /Speed gates/.test(text) && /Par times/.test(text) && /Swinging vines/.test(text), "no gems or stars, with gates, pars and swinging vines");
+   ok(/The run lasts 90 seconds/.test(text) && /last quarter a pterodactyl/.test(text) && /same course, vines, swinging vines, gates and par times/.test(text) && !/lava|dragon/i.test(text), "90 seconds, the pterodactyl's last quarter, the same course for everyone; no lava or dragon left in the help");
+   const intro = help.how.filter((h) => !h.helpOnly);
+   ok(intro.length === 3 && intro.every((h) => `${h.action} ${h.detail}`.length <= 46) && help.goal.length <= 34, "the intro's goal and three lines fit");
+@@ -534,7 +538,7 @@
+   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 19");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo stays stopped until one is recorded on swingRev 20");
+   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the call also passes the
+   // puzzle's level (swingRev 18's difficulty levels).
+--- a/scripts/word-overhaul-check.ts
++++ b/scripts/word-overhaul-check.ts
+@@ -35,6 +35,7 @@
+ import { DEAL_LAYERS, generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+ import { withSeededRandom } from "../src/lib/duel/random";
+ import { pinPreWordStar } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 21 Nov 2026
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign"; // Proposed for review, 14 Dec 2026
+ import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
+ import { answerWords, isEverydayWord, isWord } from "../src/lib/duel/dictionary.server";
+ import { checkWordsmithWord } from "../src/lib/duel/wordsmith.server";
+@@ -70,9 +71,11 @@
+ const deal = (type: string, seed: number, pinned = false): PuzzleData => {
+   const before = pinPreWordOverhaul(pinned);
+   const star = pinPreWordStar(true); // Changed with Joe's approval, 21 Nov 2026
++  const redesign = pinPreWordRedesign(true); // Proposed for review, 14 Dec 2026
+   try {
+     return withSeededRandom(seed, () => generatePuzzle(type as never, { bankSeed: seed }));
+   } finally {
++    pinPreWordRedesign(redesign); // Proposed for review, 14 Dec 2026
+     pinPreWordStar(star); // Changed with Joe's approval, 21 Nov 2026
+     pinPreWordOverhaul(before);
+   }
+@@ -103,7 +106,7 @@
+   // which never touch a Word game, follow it too. Changed with Joe's approval, 22 Nov 2026
+   // Changed with Joe's approval, 22 Nov 2026 (D4): topsyLine, Topsy-Turvy's gravityRev 9, follows them; it never touches a Word game.
+   // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): d3Speed and d3Maze, which never touch a Word game, follow them.
+-  ok(DEAL_LAYERS.map((l) => l.name).slice(-9).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the overhaul is the last deal layer"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++  ok(DEAL_LAYERS.map((l) => l.name).slice(-18).join(" ") === "wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign regionsGiven towerScatter floodWide killerSudoku logicDeadline", "the full suffix retains the overhaul and all later layers");
+   // Pinned, the deal is the stamp before exactly (the layer never touches it).
+   for (const type of ["interlock", "tilegrid", "wordhunt", "strikeout", "swapword"]) {
+     if (type === "interlock") continue;
+@@ -268,7 +271,16 @@
+     ok(allCss.includes(`/word-art/${name}.webp`), `${name}: used by the look`);
+   }
+   ok(existsSync("scripts/word-art/word_art.py"), "the art's Blender script is in the repo");
+-  ok(!/drop-shadow|glow|blur\(/i.test(allCss.replace(/\/\*[\s\S]*?\*\//g, "")), "the look has no glows (no drop-shadow, glow or blur)");
++  const lockRules = [
++    "& .slide-lock-art { width: 34px; height: 40px; filter: drop-shadow(0 2px 1px rgb(0 0 0 / 0.6)); }",
++    "& .slide-lock[data-slide-lock-shut] .slide-lock-art { filter: drop-shadow(0 0 5px var(--jz-gold)); }",
++  ];
++  let cleanCss = allCss.replace(/\/\*[\s\S]*?\*\//g, "");
++  for (const rule of lockRules) {
++    ok(src("src/polish-word/slider.css").includes(rule), "Slider lock artwork keeps " + rule);
++    cleanCss = cleanCss.replace(rule, "");
++  }
++  ok(!/drop-shadow|glow|blur\(/i.test(cleanCss), "no other drop-shadow, glow or blur in the Word look");
+   const games: [string, string][] = [
+     ["wordsmith", "src/components/puzzles/WordsmithRing.tsx"],
+     ["tilegrid", "src/puzzles/tileGrid.tsx"],
+@@ -311,7 +323,12 @@
+   const cell = Math.max(44, Math.min(72, Math.floor((351 - 84) / 5)));
+   ok(cell * 5 + 4 * 4 + 16 + 4 + 44 + 4 <= 351, `slider: the board and its padlocks fit 351 px (${cell} px tiles)`);
+   const wh = src("src/components/puzzles/WordHuntPuzzle.tsx");
+-  ok(/free`/.test(wh) && /wordHuntFreeMissesOf\(puzzle\)\.base \+ wordHuntFreeMissesOf\(puzzle\)\.perWord \* found\.length/.test(wh), "forage: the miss allowance on screen"); // Changed with Joe's approval, 21 Nov 2026
++  ok(wh.includes("const free = wordHuntFreeMissesOf(puzzle);") &&
++    wh.includes("const freeMisses = free.base + free.perWord * found.length;") &&
++    wh.includes("${misses.length} / ${freeMisses} free") && wh.includes("misses.length > freeMisses"), "Forage historical free allowance and warning");
++  ok(wh.includes("const freeNow = free.base + free.perWord * found.length;") &&
++    wh.includes("sendsMisses && missesNow > 0") && wh.includes("${missesNow}/${freeNow}") &&
++    wh.includes("missesNow > freeNow"), "Forage live allowance appears on the first miss and warns above the limit");
+   ok(/white-space: normal/.test(src("src/polish-word/lookout.css")), "lookout: chips wrap to the whole word");
+   const lw = src("src/puzzles/letterWheel.tsx");
+   ok(/setMissFlash\(true\)/.test(lw) && /"Already found"/.test(lw) && /data-lw-flash=/.test(lw), "roundabout: a miss and a repeat look different");

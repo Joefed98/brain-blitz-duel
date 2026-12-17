@@ -31,6 +31,8 @@
  */
 import {
   CROSS_COLS,
+  CROSS_KIND_BUS,
+  crossBay,
   CROSS_INPUT_MOVE,
   CROSS_KIND_CYCLE,
   CROSS_KIND_MOTO,
@@ -244,6 +246,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     // Landing safety for a hop starting at offset k from column c.
     const landOk = (c: number, k: number) => {
       if (crossClosed(course, to, c)) return false;
+      if (s.retro && to > ROWS) return crossBay(c, 0) >= 0;
       if (to === 0 || to > ROWS) return true;
       for (let j = k + HOP - landCushion; j <= k + HOP + need; j++) if (occ(to, c, j)) return false;
       return true;
@@ -343,7 +346,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     // crossRev 11: a no-stop plan never ends on the island (it carries on into the lane above).
     if (flow && target === CROSS_X_ISLAND) target += 1;
     /** crossRev 11: the longest this no-stop plan may stand on the kerb or the island. */
-    const budget = CROSS_V11_STOP_TICKS - FLOW_MARGIN[level]!;
+    const budget = (s.retro ? 90 : CROSS_V11_STOP_TICKS) - FLOW_MARGIN[level]!;
     // Impatience: the hold wanted shrinks to a third over ~5 s without a new lane (crossRev 11: at once, on the kerb or
     // the island, for a player keeping this crossing moving).
     const hurry = flow && kerbRow(s.lane) ? FLOW_HOLD : 1;
@@ -391,6 +394,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
           const to = n.lane + (m === UP ? 1 : -1);
           if (to < 0 || crossClosed(course, to, n.col)) continue;
           const first = n.first ?? { at: t + k, m };
+          if (s.retro && to > ROWS && crossBay(n.col, 0) < 0) continue;
           if (to > ROWS) return { first, k: k + HOP, done: true };
           const land = k + HOP;
           if (!safe(to, n.col, land - cush, land)) continue;
@@ -542,6 +546,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
   ): boolean {
     if (lane < 1 || lane > ROWS) return false;
     const def = course.lanes[lane - 1]!;
+    if (s.retro && def.kind === CROSS_KIND_BUS) return false;
     const seenAt = Math.round(tPer + (tau - tPer) / warpFor(course, lane));
     const centre = crossColumnCentreFp(col);
     const rel = seenAt - s.crossStart;

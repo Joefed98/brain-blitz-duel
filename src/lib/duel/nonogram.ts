@@ -206,7 +206,13 @@ function linePlacements(clue: readonly number[], n: number): Uint8Array[] {
  * follow the lines until they contradict (two or more lines together), settling the square the other way. Returns
  * whether every square was settled and how many probes it took. Known: 1 filled, 2 empty, 0 unknown.
  */
-export function nonoLogicSolve(rows: number[][], cols: number[][], probe = false): { solved: boolean; probes: number } {
+export function nonoLogicSolve(
+  rows: number[][],
+  cols: number[][],
+  probe = false,
+  /** Optional (the redesign's finish on the phone, 14 Dec 2026): receives the settled squares (1 filled, 2 empty, 0 unknown). */
+  onKnown?: (known: Uint8Array) => void,
+): { solved: boolean; probes: number } {
   const h = rows.length;
   const w = cols.length;
   const rowP = rows.map((c) => linePlacements(c, w));
@@ -262,5 +268,79 @@ export function nonoLogicSolve(rows: number[][], cols: number[][], probe = false
     }
     if (!moved) break;
   }
+  onKnown?.(known);
   return { solved: !known.includes(0), probes };
+}
+
+/**
+ * The one picture public clues describe, worked out on the phone (display only: the Mosaic redesign's finish, 14 Dec
+ * 2026; the clues are public and every deal has exactly one picture). Logic first (lines, then one-square probes), then
+ * a bounded search over the rows still open. Null when it isn't found within the bound.
+ */
+export function nonoSolvePicture(rows: number[][], cols: number[][], budget = 200_000): boolean[] | null {
+  const h = rows.length;
+  const w = cols.length;
+  if (!h || !w) return null;
+  let known: Uint8Array | null = null;
+  const result = nonoLogicSolve(rows, cols, true, (k) => {
+    known = k.slice();
+  });
+  const settled = known as Uint8Array | null;
+  if (!settled) return null;
+  if (result.solved) return Array.from(settled, (k) => k === 1);
+  // A bounded search: each row's placements that fit the settled squares, columns checked as the rows go down.
+  const rowP = rows.map((clue, r) =>
+    linePlacements(clue, w).filter((p) => {
+      for (let c = 0; c < w; c++) {
+        const k = settled[r * w + c]!;
+        if ((k === 1 && !p[c]) || (k === 2 && p[c])) return false;
+      }
+      return true;
+    }),
+  );
+  const grid: Uint8Array[] = [];
+  let steps = 0;
+  let found: boolean[] | null = null;
+  const colsOk = (done: boolean): boolean => {
+    for (let c = 0; c < w; c++) {
+      const cells = grid.map((line) => line[c] === 1);
+      const runs = lineClue(cells);
+      const want = cols[c] ?? [];
+      if (done) {
+        if (!sameClue(want, runs)) return false;
+        continue;
+      }
+      const filled = cells.filter(Boolean).length;
+      const total = want.reduce((a, b) => a + b, 0);
+      if (filled > total || total - filled > h - grid.length) return false;
+    }
+    return true;
+  };
+  const walk = (r: number): void => {
+    if (found || steps++ > budget) return;
+    if (r === h) {
+      if (colsOk(true)) found = grid.flatMap((line) => Array.from(line, (v) => v === 1));
+      return;
+    }
+    for (const p of rowP[r] ?? []) {
+      grid.push(p);
+      if (colsOk(false)) walk(r + 1);
+      grid.pop();
+      if (found) return;
+    }
+  };
+  walk(0);
+  return found;
+}
+
+/**
+ * A line that can no longer match its numbers whatever else is filled: more squares filled than the numbers add up to,
+ * or a run longer than its longest number (display only: the redesign's mistake shake).
+ */
+export function nonoLineOver(clue: readonly number[], cells: readonly boolean[]): boolean {
+  const filled = cells.filter(Boolean).length;
+  const total = clue.reduce((a, b) => a + b, 0);
+  if (filled > total) return true;
+  const longest = clue.length ? Math.max(...clue) : 0;
+  return lineClue([...cells]).some((run) => run > longest);
 }

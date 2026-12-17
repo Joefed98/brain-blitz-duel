@@ -12,10 +12,20 @@ import { Icon } from "@/design/components";
  */
 export const RoomChatSlot = createContext<ReactNode>(null);
 
-export function RoomFooter({ children, className = "" }: { children?: ReactNode; className?: string }) {
+export function RoomFooter({
+  children,
+  className = "",
+  above,
+}: {
+  children?: ReactNode;
+  className?: string;
+  /** Drawn just above the footer from a zero-height anchor (the commentator's caption, stage 9 PR 6); nothing when null. */
+  above?: ReactNode;
+}) {
   const chatButton = useContext(RoomChatSlot);
   return (
     <div data-chat-bar data-room-footer className={`room-chat-bar room-footer ${className}`}>
+      {above}
       {chatButton}
       <div className="room-footer-main">{children}</div>
     </div>

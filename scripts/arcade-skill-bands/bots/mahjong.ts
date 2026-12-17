@@ -17,11 +17,11 @@ import {
   MAHJONG_INPUT_SHUFFLE,
   MAHJONG_INPUT_TAP,
   mahjongLayoutOf,
-  type MahjongState,
+  type MahjongState, type MahjongLayout,
 } from "../../../src/lib/arcade/mahjong";
 
 /** A place's layer on the board's own layout (the difficulty levels add 56- and 88-tile boards). */
-const zOf = (face: readonly number[], slot: number) => mahjongLayoutOf(face).slots[slot]!.z;
+const zOf = (layout: MahjongLayout, slot: number) => layout.slots[slot]!.z;
 
 /** One tap, from finding the tile to the touch (ms). */
 const TAP_MS: Record<SkillLevel, number> = { weak: 760, average: 560, good: 440, great: 370, near: 320, elite: 295, perfect: 150 };
@@ -31,26 +31,26 @@ const FIND_MS = 5200;
 const FORESIGHT: Record<SkillLevel, number> = { weak: 0, average: 0.2, good: 0.5, great: 0.8, near: 1, elite: 1, perfect: 1 };
 
 /** Tiles that would be free once `pair` is gone and are not free now (what taking it opens up). */
-function freed(face: readonly number[], pair: readonly [number, number]): number {
+function freed(face: readonly number[], pair: readonly [number, number], layout: MahjongLayout): number {
   const after = face.slice();
   after[pair[0]] = -1;
   after[pair[1]] = -1;
   let n = 0;
-  for (let i = 0; i < face.length; i++) if (after[i]! >= 0 && !mahjongFree(face, i) && mahjongFree(after, i)) n += 1;
+  for (let i = 0; i < face.length; i++) if (after[i]! >= 0 && !mahjongFree(face, i, layout) && mahjongFree(after, i, layout)) n += 1;
   return n;
 }
 
 /** Perfect play's look-ahead: does a greedy clearing from here finish without a shuffle? */
-function greedyClears(face: readonly number[], depth = 40): boolean {
+function greedyClears(face: readonly number[], layout: MahjongLayout, depth = 40): boolean {
   const f = face.slice();
   for (let k = 0; k < depth; k++) {
     if (f.every((v) => v < 0)) return true;
-    const moves = mahjongMoves(f);
+    const moves = mahjongMoves(f, layout);
     if (!moves.length) return false;
     let best = moves[0]!;
     let bestV = -1;
     for (const m of moves) {
-      const v = freed(f, m) * 4 + zOf(f, m[0]) + zOf(f, m[1]);
+      const v = freed(f, m, layout) * 4 + zOf(layout, m[0]) + zOf(layout, m[1]);
       if (v > bestV) {
         bestV = v;
         best = m;
@@ -72,7 +72,8 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
     (s, t) => {
       if (t < nextAt) return null;
       if (queue.length === 0) {
-        const moves = mahjongMoves(s.face);
+        const layout = mahjongLayoutOf(s.face, s.rev);
+        const moves = mahjongMoves(s.face, layout);
         if (moves.length === 0) {
           nextAt = t + human.reactTicks() + human.thinkTicks(900);
           queue = [{ k: MAHJONG_INPUT_SHUFFLE, a: 0 }];
@@ -82,18 +83,18 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
         let pick: readonly [number, number];
         if (lvl === "perfect") {
           // The ceiling: the pair that frees most among those that keep a clean clearing in reach.
-          const ranked = [...moves].sort((a, b) => freed(s.face, b) - freed(s.face, a) || zOf(s.face, b[0]) - zOf(s.face, a[0]));
+          const ranked = [...moves].sort((a, b) => freed(s.face, b, layout) - freed(s.face, a, layout) || zOf(layout, b[0]) - zOf(layout, a[0]));
           pick = ranked.find((m) => {
             const f = s.face.slice();
             f[m[0]] = -1;
             f[m[1]] = -1;
-            return greedyClears(f);
+            return greedyClears(f, layout);
           }) ?? ranked[0]!;
         } else {
           const seen = moves.slice(0, Math.max(1, Math.round(1 + FORESIGHT[lvl] * 5 * human.u())));
           const order = seen.map((m) => ({ m, r: human.u() }));
           order.sort((a, b) => a.r - b.r);
-          const values = order.map(({ m }) => FORESIGHT[lvl] * (freed(s.face, m) * 2 + (zOf(s.face, m[0]) + zOf(s.face, m[1])) / 2));
+          const values = order.map(({ m }) => FORESIGHT[lvl] * (freed(s.face, m, layout) * 2 + (zOf(layout, m[0]) + zOf(layout, m[1])) / 2));
           const i = human.pick(values);
           pick = order[Math.max(0, i)]!.m;
         }
@@ -101,7 +102,7 @@ export const bot: SkillBot = ({ game, seed, human }): BotResult => {
         // A slip: a wrong free tile first (the selection moves on; the right pair follows).
         if (human.slip(0.6)) {
           const free: number[] = [];
-          for (let i = 0; i < s.face.length; i++) if (mahjongFree(s.face, i) && s.face[i] !== s.face[pick[0]]) free.push(i);
+          for (let i = 0; i < s.face.length; i++) if (mahjongFree(s.face, i, layout) && s.face[i] !== s.face[pick[0]]) free.push(i);
           if (free.length) queue.unshift({ k: MAHJONG_INPUT_TAP, a: free[human.int(0, free.length - 1)]! });
         }
         return null;

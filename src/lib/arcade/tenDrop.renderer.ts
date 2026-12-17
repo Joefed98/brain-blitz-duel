@@ -79,7 +79,7 @@ const FONT_PROBE = `700 24px 'Archivo'`;
 const LOOKS = {
   digit: ["#FBF5E8", "#ECE2CC", "#A98E62", "#1B2644"],
   op: ["#6FA2E8", "#3E7FD6", "#24569E", "#FFFFFF"],
-  minus: ["#4F7FCB", "#2A5FB0", "#1A3D78", "#FFFFFF"],
+  minus: ["#ff94a0", "#ed426a", "#a11d42", "#FFFFFF"],
   refused: ["#F2B3A6", "#DB8576", "#A8402F", "#4A120A"],
   /** tenRev 4's gold digit: a bright gilded face, a deep gold rim and a star (tileSprite). */
   gold: ["#FFF3C2", TD_GOLD, "#8A5A08", "#3A2200"],
@@ -224,7 +224,7 @@ export function tileSprite(label: string, look: Look, w: number, h: number, rati
   if (!canvas || !c) return null;
   c.scale(ratio, ratio);
   const [faceTop, faceLow, edge, ink] = LOOKS[look];
-  const face = artReady ? speedArtImage(TILE_ART[look]) : null;
+  const face = artReady && look !== "minus" ? speedArtImage(TILE_ART[look]) : null;
   if (face) {
     c.drawImage(face, 0, 0, w + 4, h + 4);
     const op = look === "op" || look === "minus";
@@ -418,20 +418,160 @@ const SPARK_COLOURS = ["#FFD978", TOY_BRASS, "#FFF4DE", "#F6A93B"];
  * Draws one frame in CSS px (the caller's canvas is `size` × `ratio` device px).
  * `now` is the presentation clock (ms) the effects animate on, never the sim.
  */
-export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number): void {
+/** tenRev 8's lamps and inlays, one cached layer per size (drawn over the board, under the tiles). */
+function drawLaneLight(ctx: CanvasRenderingContext2D, size: CanvasSize): void {
+  const key = `${Math.round(size.width)}x${Math.round(size.height)}`;
+  let layer = LANE_LIGHT.get(key);
+  if (layer === undefined) {
+    const c = artCanvas(Math.max(1, Math.round(size.width * 2)), Math.max(1, Math.round(size.height * 2)));
+    const g = c && artContext(c);
+    if (g && c) {
+      g.scale(2, 2);
+      const cw = size.width / 4;
+      for (let col = 0; col < 4; col++) {
+        const pool = g.createRadialGradient((col + 0.5) * cw, 0, 0, (col + 0.5) * cw, 0, size.height * 0.55);
+        pool.addColorStop(0, "rgba(255,231,184,0.17)");
+        pool.addColorStop(1, "rgba(255,231,184,0)");
+        g.fillStyle = pool;
+        g.fillRect(col * cw, 0, cw, size.height);
+      }
+      const shade = g.createLinearGradient(0, 0, 0, size.height);
+      shade.addColorStop(0, "rgba(0,0,0,0)");
+      shade.addColorStop(0.7, "rgba(0,0,0,0.06)");
+      shade.addColorStop(1, "rgba(20,8,2,0.32)");
+      g.fillStyle = shade;
+      g.fillRect(0, 0, size.width, size.height);
+      // The seams between the planks: a dark joint with a pale lit edge.
+      for (let col = 1; col < 4; col++) {
+        const x = col * cw;
+        g.fillStyle = "rgba(70,36,12,0.85)";
+        g.fillRect(x - 1.5, 0, 2, size.height);
+        g.fillStyle = "rgba(255,226,180,0.55)";
+        g.fillRect(x + 0.5, 0, 1, size.height);
+      }
+    }
+    layer = c ?? null;
+    if (LANE_LIGHT.size > 8) LANE_LIGHT.clear();
+    LANE_LIGHT.set(key, layer);
+  }
+  if (layer) ctx.drawImage(layer as CanvasImageSource, 0, 0, size.width, size.height);
+}
+const LANE_LIGHT = new Map<string, ArtCanvas | null>();
+
+/** tenRev 8's planks (the gallery's wood): warm tan, lighter at each plank's middle, wavy vertical grain and a knot or two. */
+function plankBoard(size: CanvasSize): ArtCanvas | null {
+  const key = `${Math.round(size.width)}x${Math.round(size.height)}`;
+  const hit = PLANKS.get(key);
+  if (hit !== undefined) return hit;
+  const c = artCanvas(Math.max(1, Math.round(size.width * 2)), Math.max(1, Math.round(size.height * 2)));
+  const g = c && artContext(c);
+  if (g && c) {
+    g.scale(2, 2);
+    const cw = size.width / 4;
+    for (let col = 0; col < 4; col++) {
+      const x0 = col * cw;
+      const face = g.createLinearGradient(x0, 0, x0 + cw, 0);
+      face.addColorStop(0, "#9e5727");
+      face.addColorStop(0.5, "#cf8847");
+      face.addColorStop(1, "#a35521");
+      g.fillStyle = face;
+      g.fillRect(x0, 0, cw, size.height);
+      // Grain: long wavy strokes running down the plank.
+      g.lineWidth = 1.1;
+      for (let k = 0; k < 18; k++) {
+        const gx = x0 + cw * (0.04 + 0.052 * k) + ((col * 7 + k * 3) % 5) - 2;
+        g.strokeStyle = k % 3 === 0 ? "rgba(120,62,22,0.3)" : "rgba(150,82,32,0.2)";
+        g.beginPath();
+        g.moveTo(gx, 0);
+        for (let y = 0; y <= size.height; y += 8) g.lineTo(gx + 2.2 * Math.sin(y / (18 + k * 2) + col * 1.7 + k), y);
+        g.stroke();
+      }
+      // A knot or two.
+      for (let n = 0; n < (col % 2 ? 1 : 2); n++) {
+        const kx = x0 + cw * (0.3 + 0.4 * ((col * 37 + n * 61) % 100) / 100);
+        const ky = size.height * (0.18 + 0.6 * ((col * 53 + n * 29) % 100) / 100);
+        g.fillStyle = "rgba(110,56,20,0.45)";
+        g.beginPath();
+        g.ellipse(kx, ky, 4, 9, 0, 0, Math.PI * 2);
+        g.fill();
+        g.strokeStyle = "rgba(110,56,20,0.35)";
+        g.beginPath();
+        g.ellipse(kx, ky, 7, 15, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+    }
+  }
+  const out = c ?? null;
+  if (PLANKS.size > 8) PLANKS.clear();
+  PLANKS.set(key, out);
+  return out;
+}
+const PLANKS = new Map<string, ArtCanvas | null>();
+
+/**
+ * tenRev 8's lane (the Speed redesign, 14 Dec 2026): the board fills its whole box, tiles keep their own shape (sized by
+ * the width), and a tile's fall from just above the board (world y −64) to just past its foot (520, where the sim drops
+ * it) is drawn over the box's whole height, so the lanes run down to the controls on any phone. Taps name the tile the
+ * phone drew under the finger (tdLaneTileAt), so every player's run is the sim's.
+ */
+export function tdLaneMap(size: CanvasSize): { sx: number; tileH: number; y: (worldY: number) => number } {
+  const sx = size.width / TD_W;
+  const tileH = TILE_H * sx;
+  const span = TD_H + TILE_H;
+  return { sx, tileH, y: (worldY) => ((worldY + TILE_H) / span) * (size.height + tileH) - tileH };
+}
+/** The tile drawn under a point of a tenRev 8 board (CSS px in the box), the lowest one if two overlap; null if none. */
+export function tdLaneTileAt(s: TenDropState, size: CanvasSize, x: number, y: number): { id: number; col: number } | null {
+  const { sx, tileH, y: Y } = tdLaneMap(size);
+  const slack = 8 * sx;
+  let best: { id: number; col: number; top: number } | null = null;
+  for (const t of s.tiles) {
+    const left = (t.col * TD_COL_W + TILE_X) * sx;
+    const top = Y(t.y / 256);
+    if (x < left - slack || x > left + TILE_W * sx + slack || y < top - slack || y > top + tileH + slack) continue;
+    if (!best || top > best.top) best = { id: t.id, col: t.col, top };
+  }
+  return best && { id: best.id, col: best.col };
+}
+
+/** Bottom first. Probe the top of each hit area through the pointer resolver, so a clipped
+ * or obscured tile is selectable only when a finger could still reach it. */
+export function tdLaneKeyTarget(s: TenDropState, size: CanvasSize, col: number, rank: number) {
+  const map = tdLaneMap(size);
+  const x = (col + 0.5) * TD_COL_W * map.sx;
+  const column = s.tiles.filter((tile) => tile.col === col).sort((a, b) => b.y - a.y);
+  for (const tile of column) {
+    const y = Math.max(0, map.y(tile.y / 256) - 8 * map.sx);
+    if (y >= size.height || tdLaneTileAt(s, size, x, y)?.id !== tile.id) continue;
+    if (rank-- === 0) return tile;
+  }
+  return null;
+}
+
+export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false): void {
   const reduced = reducedMotion();
-  const { scaleX: sx, scaleY: sy } = tdView(size);
+  const view = tdView(size);
+  const laneMap = lane ? tdLaneMap(size) : null;
+  const sx = view.scaleX;
+  const sy = laneMap ? laneMap.tileH / TILE_H : view.scaleY;
+  /** A world y (a tile's top, or a point) on the canvas. */
+  const Y = (worldY: number) => (laneMap ? laneMap.y(worldY) : worldY * sy);
   const m = observe(ctx, s, now);
   const fontReady = typeof document !== "undefined" && !!document.fonts?.check?.(FONT_PROBE);
   ctx.save();
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, size.width, size.height);
-  const bg = boardCanvas(size.width, size.height, ratio);
+  // tenRev 8 (Joe's gallery #718 round 3): warm vertical planks, one a lane; older stamps keep the rendered board.
+  const bg = laneMap ? plankBoard(size) : boardCanvas(size.width, size.height, ratio);
   if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, size.width, size.height);
   else {
     ctx.fillStyle = TOY_OAK;
     ctx.fillRect(0, 0, size.width, size.height);
   }
+
+  // tenRev 8's lit columns (the Speed redesign; display only): a warm lamp pool falls down each lane from the top and
+  // a brass inlay runs between the lanes, the full height of the board.
+  if (laneMap) drawLaneLight(ctx, size);
 
   // Target hit: the board warms gold through the hold (static under reduced motion).
   if (tenDropHolding(s)) {
@@ -456,7 +596,7 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
     if (!sprite) continue;
     const k = reduced || !g.grow ? 1 : 1 + 0.12 * f;
     const cx = (g.x + TILE_W / 2) * sx;
-    const cy = (g.y + TILE_H / 2) * sy;
+    const cy = Y(g.y) + h / 2;
     ctx.globalAlpha = 1 - f;
     ctx.drawImage(sprite as CanvasImageSource, cx - (w / 2 + 2) * k, cy - (h / 2 + 2) * k, (w + 4) * k, (h + 4) * k);
   }
@@ -470,9 +610,18 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
     const refused = s.tick < t.shakeUntil;
     const dx = refused ? (s.tick % 4 < 2 ? -2 : 2) : 0;
     const x = (t.col * TD_COL_W + TILE_X + dx) * sx;
-    const y = (t.y / 256) * sy;
+    const y = Y(t.y / 256);
     const sprite = tileSprite(tdLabel(t.tile), lookOf(t.tile, refused, t.gold), w, h, ratio, fontReady);
-    if (sprite) ctx.drawImage(sprite as CanvasImageSource, x - 2, y - 2, w + 4, h + 4);
+    if (sprite) {
+      if (lane) {
+        ctx.save();
+        ctx.shadowColor = "rgba(51,20,4,.6)";
+        ctx.shadowOffsetY = 3 * ratio;
+        ctx.shadowBlur = 4 * ratio;
+      }
+      ctx.drawImage(sprite as CanvasImageSource, x - 2, y - 2, w + 4, h + 4);
+      if (lane) ctx.restore();
+    }
     if (!solving) continue;
     // Completion: the remaining tiles shimmer, lane by lane (a static gold rim when reduced).
     ctx.save();
@@ -509,7 +658,7 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
       ctx.strokeStyle = r.colour;
       ctx.lineWidth = 4 * (1 - f) + 1;
       ctx.beginPath();
-      ctx.ellipse(r.x * sx, r.y * sy, (24 + 70 * f) * sx, (24 + 70 * f) * sy, 0, 0, Math.PI * 2);
+      ctx.ellipse(r.x * sx, Y(r.y - TILE_H / 2) + h / 2, (24 + 70 * f) * sx, (24 + 70 * f) * sy, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -520,7 +669,7 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
     const f = Math.min(1, (now - g.at) / TD_GOLD_POP_MS);
     const rise = reduced ? 0 : 34 * f;
     const px = Math.min(TD_W - 52, Math.max(52, g.x)) * sx;
-    const py = Math.max(16, g.y - 10 - rise) * sy;
+    const py = Math.max(16 * sy, Y(g.y - TILE_H / 2) + h / 2 - (10 + rise) * sy);
     ctx.globalAlpha = f < 0.7 ? 1 : (1 - f) / 0.3;
     ctx.font = `800 ${Math.round(Math.max(13, Math.min(20, 17 * Math.min(sx, sy))))}px ${FONT}`;
     ctx.textAlign = "center";
@@ -536,7 +685,7 @@ export function drawTenDrop(ctx: CanvasRenderingContext2D, s: TenDropState, size
   // Completion: brass confetti bursts from the last target's tile and falls inside the board.
   if (solving && !reduced) {
     const ox = m.solveFrom.x * sx;
-    const oy = m.solveFrom.y * sy;
+    const oy = Y(m.solveFrom.y - TILE_H / 2) + h / 2;
     const t = solveT / 1000;
     const fade = Math.max(0, 1 - solveT / 1000);
     for (let i = 0; i < SPARKS; i++) {
@@ -595,8 +744,8 @@ export const TENDROP_MISS_FX: ArcadeFxSpec<TenDropState> = {
 };
 
 /** The live round's frame: drawTenDrop unchanged, the shared miss layer on top (device px, stretched as tdView). */
-export function drawTenDropLive(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number): void {
-  arcadeFx(ctx, TENDROP_MISS_FX, s, () => drawTenDrop(ctx, s, size, ratio, now), { width: size.width * ratio, height: size.height * ratio });
+export function drawTenDropLive(ctx: CanvasRenderingContext2D, s: TenDropState, size: CanvasSize, ratio: number, now: number, lane = false): void {
+  arcadeFx(ctx, TENDROP_MISS_FX, s, () => drawTenDrop(ctx, s, size, ratio, now, lane), { width: size.width * ratio, height: size.height * ratio });
 }
 
 /**

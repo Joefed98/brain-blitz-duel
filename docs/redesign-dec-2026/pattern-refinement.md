@@ -1,0 +1,40 @@
+# Pattern visual review · draft #731
+
+The revised column is the proposed build. The height trials are browser renders for review only. Keep the standard proportions for now. On the shorter phone, extra height competes with controls on the densest boards. On the taller phone it lengthens the grid without making the smallest pieces wider.
+
+Each sheet runs from Easy, Normal and Expert to mid-game, win and loss. Open the image at full size for individual cells. The first column is the [signed Round 4 gallery](https://github.com/Joefed98/brain-blitz-duel/pull/720), with its Normal example repeated for mid-game. The second shows [the previous build](https://github.com/Joefed98/brain-blitz-duel/commit/e3ea9982f21dec948d32d1cda51e16342000ff12) using the earlier evidence plus new mid-game captures from that commit. The mockups and builds can show different deals or progress.
+
+| Game | 375 × 667 | 390 × 844 | What to inspect |
+| --- | --- | --- | --- |
+| Heave | [View](../../screenshots/redesign-dec-2026/pattern/refinement/push-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/push-390.webp) | The full warehouse stays in place. Home count gains a gold-crate message only when earned. |
+| Chroma Lines | [View](../../screenshots/redesign-dec-2026/pattern/refinement/flow-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/flow-390.webp) | Easy spans 353 / 368 px. Compare bridges and endpoints in the fourth column. Compact Expert already fills the available height. |
+| Lightbender | [View](../../screenshots/redesign-dec-2026/pattern/refinement/laser-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/laser-390.webp) | Gems sit above the dock. Inventory and remaining shots stay together. Taller cells give the beam a different angle through the grid. |
+| Skid | [View](../../screenshots/redesign-dec-2026/pattern/refinement/iceslide-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/iceslide-390.webp) | The standard ice grid keeps equal travel distances per square. The compact Expert trial clips at the top and is rejected. |
+| Tessellate | [View](../../screenshots/redesign-dec-2026/pattern/refinement/blockparty-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/blockparty-390.webp) | The shelf fills the space between board and actions. Compare the Expert miniatures and the fixed board position at the finish. |
+| Gridlock | [View](../../screenshots/redesign-dec-2026/pattern/refinement/unblock-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/unblock-390.webp) | Easy spans 355 / 370 px. Expert retains the tall lot and vehicle proportions. The gold car drives out on the existing animation. |
+| Pipeline | [View](../../screenshots/redesign-dec-2026/pattern/refinement/pipes-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/pipes-390.webp) | Easy spans 355 / 370 px. At 375 × 667 it ends at y = 565 with actions starting at 599. The solved network reads 49 / 49. |
+| Topsy-Turvy | [View](../../screenshots/redesign-dec-2026/pattern/refinement/gravity-375.webp) | [View](../../screenshots/redesign-dec-2026/pattern/refinement/gravity-390.webp) | The coloured rings remain above the board. Board number and tilts left sit below. The flatter fallback trial loses depth. The live 3D camera is unchanged. |
+
+## Layout and trials
+
+All eight live stages put the metric and par together above the board. The labels and values share a font size, with a fine rule between groups. Direction buttons use the same four white shapes and retain their existing labels and handlers. The Pattern stages mount their counters into the existing goal row. Intro and help copy, shared header and frame files, and the shared background layer are untouched.
+
+The fourth column reflows the live grid by up to 8% in height with contained artwork. Chroma Lines endpoints stay square in their CSS boxes (24 × 24 and 25 × 25 on Normal). Lightbender, Skid and Chroma Lines gain roughly 28–30 px on Normal. Topsy-Turvy uses the 2D perspective fallback at 12° instead of 20°, gaining about 15 px. These trials are static comparisons. Full interaction, beam alignment, path interpolation and 3D parity have only been evaluated on standard geometry where indicated below.
+
+## Input and finishes
+
+- Chromium Practice captures use seed 41 and local round responses. Win and loss rows show the in-world finish while the harness holds the screen. Loss effects were triggered for inspection. Heave, Tessellate and Gridlock use prepared board positions for those rows. The other revised wins use board inputs through the last move. Skid and Topsy-Turvy use direction routes. No live Room data was written.
+- **Lightbender** — The earlier win effect was triggered with mirrors placed before firing. The zero belonged to that capture. Placing eight mirrors and one splitter, rotating the required pieces and pressing Fire lit six gems with two shots left. The [submitted answer and local server-grade result](pattern-refinement-lightbender.json) show 200 points, one fire and no repaired, clamped or dropped events.
+- **Heave** — A 79-step solve mixed 72 touch swipes from nine starting regions with seven directional taps. The server grader awarded 200. Undo and Reset accounting did not change.
+- **Tessellate** — [Expert touch sequence](../../screenshots/redesign-dec-2026/pattern/refinement/tessellate-touch.webp). At 375 × 667 the board measures 351 × 351 and the shelf 351 × 146 CSS px. Eleven pieces occupy two rows with 56 × 63 hit slots. The longest straight piece measures 51 × 13 inside its slot. At 390 × 844 the board measures 370 × 370, shelf 366 × 292 and slots 117 × 68. A hit on a tile grabs that tile. The surrounding slot selects its nearest tile. The shelf repacks as pieces leave. The Normal board stays at y = 82 / 94 through the last drop. An Expert solve used nine quarter-turns, a double-tap flip and eleven drops for 200. An intervening run under concurrent browser load missed the flipped placement. The repeat completed successfully. Hardware touch testing is still open.
+- **Chroma Lines** — A real pointer solve exposed a final count of 11 for 12 paths. Submission can lock the board before pointer-up. The counter now counts the pending stroke on solve if release has not already counted it. Encoding and submission do not wait for release.
+
+## Verification boundaries
+
+The independent Topsy-Turvy browser check passed against a local development server with disposable PostgreSQL. Swipes in 3D, buttons in 2D and swipes in 2D sent the same 13 tilts. Server replay cleared all three boards. All 14 3D samples rendered. The disabled view skipped the 3D bundle. Reduced motion, battery saver, unavailable WebGL and context loss fell back to 2D without page errors.
+
+TypeScript and the Chroma Lines redesign check passed. Seven archived and four current demonstration records matched the public puzzle, score, stored time and correctness under their respective generation settings. This comparison does not replay every demo gesture. The existing assertion files, proposed patches, timing revisions, grading, demo records and historical fixtures are unchanged.
+
+The scoped redesign checks remain red for six games. Tessellate and Gridlock check for a direct frame figure call. Lightbender checks the old figure and pills. Skid checks the old figure and stamp list. Topsy-Turvy checks the old figure, two Easy widths and identical deals across the timing revision. Heave reports 16 deal comparisons and an intro check looking for “Undo costs a move” in the standalone room example. That example is board-only in the previous build too. The rule remains in help and on the Undo button. Earlier demo-suite failures remain open. No assertion or proposal edits were made.
+
+These are Chromium viewport checks and local grading runs. Physical devices, a new live Room session, a fresh keyboard sweep and the full laptop suite were outside this visual pass. The shared faint backdrop remains with Merge Captain. Draft only, pending visual review.

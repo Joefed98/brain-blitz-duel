@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { AsyncResults } from "@/components/async/AsyncResults";
 import { AsyncRun } from "@/components/async/AsyncRun";
 import { PhoneShell } from "@/components/duel/PhoneShell";
+import { LoadFailed } from "@/components/app/LoadFailed";
+import { PLUS_FOR_EVERYONE } from "@/config/plusConfig";
+import { backOrHome } from "@/lib/nav/appBack";
 import { OnlineOnly } from "@/components/offline/OnlineOnly";
 import { Button, EmptyState, Icon, Segmented, SkeletonPage } from "@/design/components";
 import { useAccount } from "@/lib/account/accountApi";
@@ -50,10 +53,17 @@ function ArchiveScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [loadFailed, setLoadFailed] = useState(false);
   const load = useCallback(async () => {
-    const answer = await dailyArchive();
-    if (answer.ok) setDays(answer.days);
-    else setRefused(answer.message);
+    try {
+      const answer = await dailyArchive();
+      setLoadFailed(false);
+      if (answer.ok) setDays(answer.days);
+      else setRefused(answer.message);
+    } catch {
+      // A failed call is not "part of Plus": say so, with Try again (journeys B10).
+      setLoadFailed(true);
+    }
   }, []);
   useEffect(() => {
     if (account.kind === "account") void load();
@@ -111,15 +121,33 @@ function ArchiveScreen() {
     <PhoneShell skin="play">
       <div data-daily-archive className="dl-page">
         <div className="flex items-center justify-between gap-2">
-          <Button variant="quiet" size={44} onClick={() => router.history.back()}>
-            <Icon name="back" size={18} className="-m-px" /> Plus
+          {/* Back to the page before in the app, else Home: it never leaves the app (journeys B7, B10). */}
+          <Button variant="quiet" size={44} onClick={() => backOrHome(router as never, "/")}>
+            <Icon name="back" size={18} className="-m-px" /> Back
           </Button>
         </div>
         <div className="dl-head">
           <h1 className="dl-title">Daily archive</h1>
           <p className="dl-sub">Play any past Daily, just for fun. Unrated: never on a board or your streak.</p>
         </div>
-        {refused ? (
+        {loadFailed && !days && !refused ? (
+          <LoadFailed
+            layout="card"
+            home={false}
+            title="Couldn’t load the archive"
+            body="Check your signal, then try again."
+            onRetry={() => void load()}
+          />
+        ) : refused && !PLUS_FOR_EVERYONE ? (
+          // Plus isn't on sale yet (journeys B10): say when it will be here instead of a button that leads nowhere.
+          <EmptyState
+            layout="card"
+            tone="cool"
+            title="Coming with Joulz Plus"
+            body="The Daily archive isn’t open yet. It will be part of Joulz Plus."
+            action={{ label: "Back home", onClick: () => void router.navigate({ to: "/", replace: true }) }}
+          />
+        ) : refused ? (
           <EmptyState layout="card" tone="cool" title="Part of Joulz Plus" body={refused} />
         ) : !days ? (
           <SkeletonPage label="Loading the archive" rows={4} />

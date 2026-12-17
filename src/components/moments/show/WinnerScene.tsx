@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { FitText } from "@/components/app/FitText";
 import { LiveWord, Medal, StageBackdrop } from "@/design/components";
 import { PodiumBlock } from "@/design/art";
 import { type CardPlayer } from "@/design/identity/card";
@@ -182,9 +183,11 @@ export function WinnerSceneView({ startedAt, rows, plan, close, mySlot, cardOf, 
             </>
           ) : (
             <>
-              <h1 className="jz-scene-wins" data-scene-winner>
+              {/* The winner's name shrinks to fit the screen's width (never under 10 px, then two lines), never cut at its edge
+                  (motion audit M15, Dec 2026: "Me with a long n"). */}
+              <FitText as="h1" className="jz-scene-wins" data-scene-winner="">
                 <LiveWord text={draw ? "It’s a draw" : `${first.name} wins`} delayMs={skip ? 0 : 120 - (t - plan.winnerName)} play={!skip} />
-              </h1>
+              </FitText>
               {/* Always drawn (hidden by its fade until 2nd's name drops), so the heading never moves. */}
               <p className="jz-show-line jz-show-note" style={line(plan.secondName)} aria-hidden={t < plan.secondName || undefined} data-one-line>
                 {n} players{draw ? "" : ` · by ${fmt(rankValue(first) - rankValue(second))}`}

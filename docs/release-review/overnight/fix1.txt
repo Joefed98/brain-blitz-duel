@@ -1,0 +1,8 @@
+PASS practice pairmatch (Matchmaker): stage, arenas and board in their final place from the first of 13 visible frames (1200 ms, the first 1 held hidden)
+PASS room pairmatch (Matchmaker): stage, arenas and board in their final place from the first of 19 visible frames (1200 ms, the first 1 held hidden)
+FAIL standalone late practice pairmatch (Matchmaker): the late geometry never landed (innerHeight 896)
+FAIL standalone late room pairmatch (Matchmaker): only 2 visible frame(s) recorded
+  standalone late practice pairmatch (Matchmaker): the late geometry never landed (innerHeight 896)
+  standalone late practice pairmatch (Matchmaker): only 1 visible frame(s) recorded
+  standalone late room pairmatch (Matchmaker): only 2 visible frame(s) recorded
+FAIL: 3 problem(s): a puzzle round moved after its first paint

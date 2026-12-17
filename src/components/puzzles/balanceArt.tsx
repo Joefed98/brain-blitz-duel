@@ -239,9 +239,12 @@ export const BALANCE_CSS = `
 }
 [data-polish="balance"] .bal-torque i { font-style: normal; color: var(--jz-gold); }
 [data-polish="balance"] .bal-nudge {
-  position: absolute; left: 50%; top: -14px; translate: -50% -100%; padding: 4px 12px; border-radius: 10px; white-space: nowrap; pointer-events: none;
-  font-family: var(--jz-font); font-weight: 700; font-size: 14px; color: var(--jz-white); background: var(--jz-surface-2); border: 1px solid var(--jz-gold);
+  position: absolute; left: 50%; top: -6px; translate: -50% -100%; padding: 2px 12px; border-radius: 10px; white-space: nowrap; pointer-events: none;
+  font-family: var(--jz-font); font-weight: 700; font-size: 14px; line-height: 20px; color: var(--jz-white); background: var(--jz-surface-2); border: 1px solid var(--jz-gold);
 }
+/* The note stands where the pills row is (it used to hang over the middle pill): the row keeps its place and height and is
+   hidden while the note shows (NUDGE_MS), so the note never covers a pill that is drawn (Dec 2026 games audit G20). */
+[data-polish="balance"] [data-game-controls="tray"]:has(.bal-nudge) [data-hud-pills] { visibility: hidden; }
 [data-polish="balance"] .bal-rack[data-nudge] { animation: bal-nudge 300ms ease-out both; }
 @keyframes bal-nudge { 0%, 100% { translate: 0 0; } 25% { translate: -5px 0; } 60% { translate: 4px 0; } }
 [data-polish="balance"] .bal-failing { filter: grayscale(1) brightness(.7); transition: filter 200ms; animation: nov-stage-leave 420ms cubic-bezier(.5,0,.75,0) 380ms both; }

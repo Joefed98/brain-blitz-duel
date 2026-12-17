@@ -56,6 +56,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       // tiltRev 8: the taller world (the bigger mazes drawn whole through a fixed camera since 27 Oct 2026).
       worldH={tiltWorldHFor(data?.tiltRev)}
       renderAtCanvasSize
+      // The 3D engine's pilot (14 Dec 2026): today's stamp only, behind its switch (off by default; lib/three/gate.ts).
+      view3d={data?.tiltRev === TILT_REV_THREE ? "tilt" : undefined}
       game={tiltArtGameFor(data?.tiltRev, data?.level)}
       sounds={tiltSounds}
       checkpoint={tiltCheckpoint}

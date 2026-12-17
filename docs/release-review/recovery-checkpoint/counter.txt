@@ -1,0 +1,7 @@
+{
+  attempted: 3,
+  frames: 2,
+  bad: 3,
+  affected: 2,
+  firstBad: "row one",
+}

@@ -776,3 +776,16 @@ button.cz-gem {
 .pcard:not(.pcard-strip) .pcard-name {
   text-overflow: clip;
 }
+/* A player who has gone (the rooms audit's F10): the "Left" tag sits on their podium card's top corner, out of the
+   flow, so the page's layout is exactly as without it (every button where it was). */
+.room-podium-box {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+.room-podium-box > [data-left-tag] {
+  position: absolute;
+  top: calc(-1 * var(--jz-space-8));
+  right: calc(-1 * var(--jz-space-4));
+  z-index: 1;
+}

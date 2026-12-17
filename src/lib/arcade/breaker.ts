@@ -76,8 +76,8 @@ export function brkWorldH(state: { worldH?: number }): number {
   return state.worldH ?? BRK_WORLD_H;
 }
 /** The paddle's top edge (px) in a state's world: always BRK_PADDLE_LIFT + BRK_PADDLE_H above the bottom. */
-export function brkPaddleY(state: { worldH?: number }): number {
-  return brkWorldH(state) - BRK_PADDLE_LIFT - BRK_PADDLE_H;
+export function brkPaddleY(state: { worldH?: number; smooth?: 1 }): number {
+  return brkWorldH(state) - BRK_PADDLE_LIFT - BRK_PADDLE_H + (state.smooth ? BRK_DROP : 0);
 }
 
 export const BRK_BALL_R = 6;
@@ -259,6 +259,7 @@ export interface BrkState extends BandFields {
    * counts twice towards the Bricks part). Absent on every earlier round. */
   oc?: OcWindow;
   ocExtra?: number;
+  smooth?: 1;
   tick: number;
   rng: number;
   /** Hits left in each brick: 0 gone, otherwise 1–3. */
@@ -774,6 +775,7 @@ export function brkCheckpoint(state: BrkState): BrkCheckpoint {
   if (state.lad) values.push(state.lad, state.lives ?? 0, state.out ?? 0);
   // brkRev 14 (Overcharge): the window's start and the bricks counted twice, last.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
+  if (state.smooth) values.push(state.smooth);
   for (const value of values) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -954,6 +956,13 @@ const breakerGameV2: ArcadeGame<BrkState, ArcadeInputEvent | null> = { ...breake
 /** The game for a stored brkRev (absent = the original board and power-ups). */
 export function breakerGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BrkState, ArcadeInputEvent | null> {
   // Overcharge (29 Nov 2026): brkRev 14, brkRev 13's play at every level with one seeded 8 s window of double bricks.
+  if (rev === BRK_REV_SMOOTH) {
+    const base = breakerOverchargeGameFor(level);
+    return { ...base, init: seed => {
+      const s = base.init(seed);
+      return { ...s, smooth: 1, balls: s.balls.map(ball => ({ ...ball, y: ball.y + BRK_DROP * 256 })) };
+    }};
+  }
   if (rev === BRK_REV_OVERCHARGE) return breakerOverchargeGameFor(level);
   // D5's ladder (23 Nov 2026): brkRev 13, Normal brkRev 12's play on the new lines, a level its own wall (BREAKER_LEVELS).
   if (rev === BRK_REV_LADDER) return breakerLadderGameFor(level);
@@ -1051,13 +1060,13 @@ export const breakerTallGame: ArcadeGame<BrkState, ArcadeInputEvent | null> = {
 
 /** The world height (px) a stored round's brkRev plays in. */
 export function breakerWorldHFor(rev?: number | null): number {
-  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE) return BRK_V9_H;
+  if (rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH) return BRK_V9_H;
   return rev === BRK_REV_TALL || rev === BRK_REV_TARGET || rev === BRK_REV_STRICT ? BRK_TALL_H : BRK_WORLD_H;
 }
 
 /** The court width (px) a stored round's brkRev plays in. */
 export function breakerWorldWFor(rev?: number | null): number {
-  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE ? BRK_V9_W : BRK_WORLD_W;
+  return rev === BRK_REV_DEEP || rev === BRK_REV_PHONE || rev === BRK_REV_STD || rev === BRK_REV_CLEAR || rev === BRK_REV_LADDER || rev === BRK_REV_OVERCHARGE || rev === BRK_REV_SMOOTH ? BRK_V9_W : BRK_WORLD_W;
 }
 
 /* ================= Scoring targets (brkRev 7, 18 Oct 2026) ================= */
@@ -1374,7 +1383,7 @@ function stepDeep(state: BrkState, input: ArcadeInputEvent | null): BrkState {
   const PW = brkPaddleWOf(state);
   let speed = brkDeepSpeedFp(hits, tick, fast, speedPct);
   const worldHFp = BRK_V9_H * 256;
-  const paddleYFp = (BRK_V9_H - BRK_PADDLE_LIFT - BRK_PADDLE_H) * 256;
+  const paddleYFp = brkPaddleY(state) * 256;
 
   /** One hit on a wall brick; `combo` when a ball (not the laser or a ×3 shot) did it. */
   const breakBrick = (index: number, combo: boolean): void => {
@@ -1521,7 +1530,7 @@ function stepDeep(state: BrkState, input: ArcadeInputEvent | null): BrkState {
           const offset = px(x) - (paddleX - PW / 2);
           if (offset >= -BRK_BALL_R && offset <= PW + BRK_BALL_R) {
             const zone = clampInt(Math.trunc((clampInt(Math.round(offset), 0, PW - 1) * 5) / PW), 0, 4);
-            const dir = BRK_ZONES[zone] ?? BRK_ZONES[2]!;
+            const dir = state.smooth ? brkAim(x - paddleX * 256, PW) : BRK_ZONES[zone] ?? BRK_ZONES[2]!;
             const launched = setLength(dir[0], dir[1], speed);
             vx = launched.vx;
             vy = launched.vy;
@@ -2145,4 +2154,20 @@ export function breakerOverchargeGameFor(level?: Level | null): ArcadeGame<BrkSt
     breakerOverchargeByLevel.set(key, game);
   }
   return game;
+}
+
+export const BRK_REV_SMOOTH = 15;
+const BRK_DROP = 14;
+// Sine in millionths at 5 degree steps. Linear interpolation keeps the contact's
+// subpixel precision. setLength applies the current speed after the reflection.
+const SIN5 = [0, 87156, 173648, 258819, 342020, 422618, 500000, 573576, 642788, 707107, 766044, 819152, 866025, 906308, 939693, 965926, 984808, 996195, 1000000];
+export function brkAim(dxFp: number, width: number): [number, number] {
+  const half = width * 128;
+  const angle = Math.min(Math.abs(dxFp), half) * 12;
+  function sin(a: number) {
+    const i = Math.trunc(a / half);
+    const lo = SIN5[i]!;
+    return lo + Math.trunc(((SIN5[i+1] ?? lo) - lo) * (a % half) / half);
+  }
+  return [Math.sign(dxFp) * sin(angle), -sin(18 * half - angle)];
 }

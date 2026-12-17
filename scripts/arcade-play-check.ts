@@ -582,6 +582,9 @@ function playScreen() {
   const cutK = arena ? arena.getBoundingClientRect().height / (Number(slotStyle?.getPropertyValue("--arena-h").trim()) || Infinity) : 0; // Changed with Joe's approval, 29 Nov 2026
   const cut = { top: Number(slotStyle?.getPropertyValue("--arena-crop").trim() || 0) * cutK, bottom: Number(slotStyle?.getPropertyValue("--arena-crop-b").trim() || 0) * cutK }; // Changed with Joe's approval, 29 Nov 2026
   return {
+    speedSurface: slot?.matches("[data-td-lane][data-arena-fill]") ? "tendrop" : slot?.matches("[data-bonk-lawn-slot][data-arena-fill]") ? "whack" : null,
+    noFooterMask: slot && getComputedStyle(slot, "::after").display === "none",
+    inputBox: (arena?.querySelector(".puzzle-board") ?? arena)?.getBoundingClientRect().toJSON(),
     cut, // Changed with Joe's approval, 29 Nov 2026
     arenaPanel: arenaBox ? { x: arenaBox.x, y: arenaBox.y, w: arenaBox.width, h: arenaBox.height } : null,
     timers: document.querySelectorAll("[role='timer']").length,
@@ -637,7 +640,7 @@ const CENTRED_WORLDS = new Set<string>(["tilt", ...ARENA_FILL_CENTRED]);
  * box, the world's aspect at the largest uniform scale that fits it, top-anchored at a fixed
  * edge, every gap black, the column and the lowest control 16 px up, controls 44 px or more.
  */
-async function arenaFits(page: import("playwright").Page, game: string, problems: string[]): Promise<void> {
+export async function arenaFits(page: import("playwright").Page, game: string, problems: string[], historicalSpeed = false): Promise<void> {
   // The live round's play view where it differs from the effects world (ARCADE_PLAY_VIEWS, 3 Nov 2026: Swish, Flightpath, Crazy Golf).
   const spec = ({ ...ARCADE_FX_SPECS, ...ARCADE_PLAY_VIEWS, ...ENGINE_FX_SPECS, ...ENGINE_PLAY_WORLDS } as Record<string, { width: number; height: number }>)[game];
   if (!spec) {
@@ -688,7 +691,10 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     // Changed with Joe's approval, 15 Nov 2026 (turned worlds judged turned): a turned world's box starts under its
     // upright score strip (and the column's gap); it is centred in its box rather than top-anchored, its shape held to arena-world-check's
     // 2.5 px (the rotor's whole-pixel rounding) and its black fill measured on the turned box. Upright worlds as before.
-    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (ABOVE_PX[game] ?? 0)); // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
+    // Speed redesign uses all of the slot, with coordinates mapped to the rendered surface.
+    const speed = !historicalSpeed && (game === "whack" || game === "tendrop");
+    if (m.speedSurface !== (speed ? game : null)) problems.push(`${at}: unexpected Speed surface ${m.speedSurface}`);
+    const boxTop = m.turned && m.hudBottom !== null ? m.hudBottom : (inArena ? 0 : HEADER_TOP_PX + HEADER_ROW_PX) + (inArena && STRIP_IN_PANEL.has(game) ? 0 : (game === "whack" && m.speedSurface === game ? 22 + 8 + 48 + 8 : ABOVE_PX[game] ?? 0)); // Changed with Joe's approval, 29 Nov 2026 (Ball Tracker's strip in the arena's panel)
     if (Math.abs(slot.y - boxTop) > 0.5) problems.push(`${at}: box starts at ${slot.y.toFixed(1)} px, want ${boxTop.toFixed(1)} (${m.turned ? "under the turned world's score strip" : inArena ? "the top, no header in the arena" : "4 px under the header"}${!m.turned && ABOVE_PX[game] ? " and the game's HUD" : ""})`);
     if (inArena) {
       if (slot.x < -0.5 || slot.x + slot.w > m.arenaPanel!.x + 0.5) problems.push(`${at}: box ${slot.x.toFixed(1)}..${(slot.x + slot.w).toFixed(1)} px runs under the arena panel (from ${m.arenaPanel!.x.toFixed(1)})`);
@@ -697,7 +703,13 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     if (m.turned && !inArena) problems.push(`${at}: the world is turned outside the arena`);
     // A turned world's on-screen box has the world's aspect swapped (the rotor's 90°).
     const [aw, ah] = m.turned ? [spec.height, spec.width] : [spec.width, spec.height];
-    if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
+    if (speed && m.speedSurface === game) {
+      const input = m.inputBox;
+      if (!input || Math.max(Math.abs(input.x-slot.x), Math.abs(input.y-slot.y), Math.abs(input.width-slot.w), Math.abs(input.height-slot.h)) > 1)
+        problems.push(`${at}: live input does not fill the Speed slot`);
+      if (m.turned || !m.noFooterMask || Math.abs(arena.w-slot.w)>1 || Math.abs(arena.h-slot.h)>1)
+        problems.push(`${at}: expected an unmasked full-slot Speed board`);
+    } else if (Math.abs(arena.h - (arena.w * ah) / aw) > (m.turned ? 2.5 : 1)) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the ${aw}:${ah} world aspect${m.turned ? " (turned)" : ""}`);
     if (arena.w > slot.w + 0.5 || seen.h > slot.h + 0.5) problems.push(`${at}: arena overflows its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (arena.w < slot.w - 1 && seen.h < slot.h - 1) problems.push(`${at}: arena ${arena.w.toFixed(1)}x${arena.h.toFixed(1)} is not the largest fit in ${slot.w.toFixed(1)}x${slot.h.toFixed(1)}`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (centred || m.turned) {
@@ -706,7 +718,7 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     } else if (Math.abs(seen.y - slot.y) > 0.5) problems.push(`${at}: arena not top-anchored in its slot`); // Changed with Joe's approval, 29 Nov 2026 (the visible part)
     if (Math.abs(arena.x - slot.x - (slot.w - arena.w) / 2) > 0.5) problems.push(`${at}: arena not centred across its slot`);
     if (m.canvas && (Math.abs(m.canvas.w - arena.w) > 1 || Math.abs(m.canvas.h - arena.h) > 1)) problems.push(`${at}: canvas does not fill the arena`);
-    if ((ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
+    if (!m.speedSurface && (ARENA_SCENE_GAMES as readonly string[]).includes(game)) {
       const sc = m.scene;
       if (!sc || !sc.box) problems.push(`${at}: no arena scene canvas`);
       else {
@@ -723,7 +735,7 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     for (const [where, colour] of Object.entries(m.colours))
       if (colour !== EDGE_RGB && !(sceneGame && (where === "slot" || where === "below") && colour === "rgba(0, 0, 0, 0)"))
         problems.push(`${at}: ${where} painted ${colour}, not the screen edge's black ${EDGE_RGB}${sceneGame ? " (or see-through over the scene)" : ""}`);
-    if (Math.abs(m.fillW - arena.w) > 1) problems.push(`${at}: black below the arena is ${m.fillW.toFixed(1)} px wide, not the arena's ${arena.w.toFixed(1)}`);
+    if (!m.speedSurface && Math.abs(m.fillW - arena.w) > 1) problems.push(`${at}: black below the arena is ${m.fillW.toFixed(1)} px wide, not the arena's ${arena.w.toFixed(1)}`);
     const gap = h - m.columnEnd;
     if (Math.abs(gap - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: play column ends ${gap.toFixed(1)} px above the bottom (want ${ARCADE_BOTTOM_PX})`);
     if (m.lowest > 0 && Math.abs(h - m.lowest - ARCADE_BOTTOM_PX) > 0.5) problems.push(`${at}: lowest control ends ${(h - m.lowest).toFixed(1)} px above the bottom (want exactly ${ARCADE_BOTTOM_PX})`);
@@ -752,7 +764,7 @@ async function arenaFits(page: import("playwright").Page, game: string, problems
     await nextFrames(page);
     const notch = await page.evaluate(playScreen);
     if (!notch.header || Math.abs(notch.header.y - 47) > 0.5) problems.push(`layout 390x844 with a 47 px notch: header at ${notch.header?.y.toFixed(1)} px, want just under the inset (47)`);
-    const notchTop = 47 + HEADER_ROW_PX + (ABOVE_PX[game] ?? 0);
+    const notchTop = 47 + HEADER_ROW_PX + (game === "whack" && plain.speedSurface === game ? 86 : ABOVE_PX[game] ?? 0);
     if (!notch.slot || Math.abs(notch.slot.y - notchTop) > 0.5) problems.push(`layout 390x844 with a 47 px notch: box at ${notch.slot?.y.toFixed(1)} px, want ${notchTop.toFixed(1)} (directly under the header)`);
     for (const [where, colour] of Object.entries(notch.colours))
       if (colour !== EDGE_RGB && !((ARENA_SCENE_GAMES as readonly string[]).includes(game) && (where === "slot" || where === "below") && colour === "rgba(0, 0, 0, 0)"))
@@ -1231,4 +1243,4 @@ function judge(result: Result, segments: Segment[], liveTotal: number, base: num
   if (result.maxStep > limit) problems.push(`${result.maxStepAt} moved ${result.maxStep.toFixed(1)} px in one tick (limit ${limit})`);
 }
 
-await main();
+if (import.meta.main) await main();

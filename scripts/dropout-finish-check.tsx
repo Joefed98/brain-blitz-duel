@@ -283,7 +283,7 @@ assert.equal(
   "intro, two result layouts, standings, veto, draft, wheel and knocked-out screens",
 );
 assert.match(route, /const forfeit = forfeitOutcome\(duel, players\)/);
-assert.match(route, /const canPlayAgain = isHost && me\.status !== "left"/);
+assert.match(route, /const canPlayAgain = \(isHost \|\| \(leads && hostAway\(duel, players, now\)\)\) && me\.status !== "left"/);
 assert.match(route, /left the game\. You win\./);
 const server = readFileSync("src/lib/duel/duel.functions.ts", "utf8");
 const finishFn = server.slice(server.indexOf("export const finishNowFn"));
