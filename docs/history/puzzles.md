@@ -273,3 +273,13 @@
   where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
   `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
   (`screenshots/redesign-dec-2026/puzzle-frame/`).
+
+## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
+
+6. **Finish rule.** `puzzleScoreRev 3` puzzles (20 Oct 2026) score a correct finish 120 + up to 30 for speed, 150 with the game's
+   fast share of the clock left and no mistakes (`puzzleScoreRev3.ts`). `puzzleScoreRev 2` puzzles (the score bands, 19 Oct 2026) measure a finish on the
+   whole clock, with no par plateau: the share of the clock left (half that and half the efficiency share
+   on games that measure efficiency), and 150 is only for a perfect run (better than every near-perfect
+   kit run; `puzzleScoreRev2.ts`). Older rounds keep the 50 % par rule: full speed bonus when finishing with
+   at least half the time left, then an even fall to 0 at the buzzer (`speedPar.ts`, puzzles stamped
+   `speedPar: 1`; unstamped rounds keep the old linear curve).

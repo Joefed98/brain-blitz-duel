@@ -12,3 +12,4 @@ The dated record of what was built and when, moved word for word out of `CLAUDE.
 - `speed-and-offline.md` — loading and speed fixes, the typed data layer, analytics, battery, offline practice, haptics, pre-move security fixes, the "trusted client inputs" ruling.
 - `checks-and-ci.md` — the old Checks section (workflows, merge rule, shard rules, migrations from GitHub, check plumbing), the Screenshots tools and the old Working process.
 - `stamps.md` — old rule 2 whole: the list of every version stamp dealt up to 3 Dec 2026.
+- `agents-root.md` — the dated bullets moved out of the root `AGENTS.md` (15–22 Oct 2026), including game-screen layout invariants: read before changing a game screen's layout.

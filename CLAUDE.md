@@ -20,7 +20,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
    and stores its own score. Art, sound, camera and effects observe the sim and never
    write to it.
 2. **Version-stamp every gameplay change.** Any change to rules, generation, physics,
-   timing or scoring is gated on a stamp in the stored puzzle (`…Rev` / `…Version`, e.g. `clashRev`, `orbitRev`, `puzzleScoreRev`, `speedPar`). Every stamp ever dealt is listed in `docs/history/` (the old list is `stamps.md`; each batch is in its area file; each arcade game's page in `docs/arcade-standard/`). Unstamped/older rounds must replay and score exactly as before. Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green. Prove it with the game's legacy-replay/identity check.
+   timing or scoring is gated on a stamp in the stored puzzle (`…Rev` / `…Version`, e.g. `clashRev`, `orbitRev`, `puzzleScoreRev`, `speedPar`). Every stamp ever dealt is listed in `docs/history/` (the old list is `stamps.md`; each batch is in its area file; each arcade game's page in `docs/arcade-standard/`). Unstamped/older rounds must replay and score exactly as before. Prove it with the game's legacy-replay/identity check. New arcade stamps follow the arcade scoring standard (`docs/arcade-standard/README.md`: parts summing to exactly 200, one helper `src/lib/arcade/arcadeStandard.ts`, one check `arcade-standard-check`).
 3. **Arcade bounds rule.** Drawn art must sit within 2 px of the sim's collision bounds,
    so what players see is what collides.
 4. **Never rewrite stored data.** No migrations or scripts that change saved rounds,
@@ -28,13 +28,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 5. **Rooms are identical for every player.** All content (puzzles, order, arcade seeds,
    schedules) is derived once from the room seed on the server and stored; nothing
    random is generated per device. Answers/solutions stay server-only.
-6. **Finish rule.** `puzzleScoreRev 3` puzzles (20 Oct 2026) score a correct finish 120 + up to 30 for speed, 150 with the game's
-   fast share of the clock left and no mistakes (`puzzleScoreRev3.ts`). `puzzleScoreRev 2` puzzles (the score bands, 19 Oct 2026) measure a finish on the
-   whole clock, with no par plateau: the share of the clock left (half that and half the efficiency share
-   on games that measure efficiency), and 150 is only for a perfect run (better than every near-perfect
-   kit run; `puzzleScoreRev2.ts`). Older rounds keep the 50 % par rule: full speed bonus when finishing with
-   at least half the time left, then an even fall to 0 at the buzzer (`speedPar.ts`, puzzles stamped
-   `speedPar: 1`; unstamped rounds keep the old linear curve).
+6. **Finish rule.** Puzzles score on the scoring standard (`docs/scoring-standard.md`): a finish is 150 + speed + bonus, up to 200; unfinished credit stays below that. Older stamps keep their own finish rules (`puzzleScoreRev` 2/3, `speedPar`), described in `docs/history/puzzles.md`.
 7. **Server is the arbiter.** Clients never send scores or correctness; the server
    grades from moves/inputs. Only AnswerReveal's stored score is ever shown.
 8. Keep display names in `gameNames.ts`; `PuzzleType` ids never change.
@@ -53,6 +47,14 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 5. **Never loosen or delete an assertion** to get green, and leave `bun.lock` unchanged.
 6. **Never pass a fresh `dangerouslySetInnerHTML` object on render**: keep one `{ __html }` object per markup (a module-level cache or `useMemo`), or React 19 rewrites it on every clock tick (battery-check; icons-check and art-check prove 0 DOM changes on an unchanged re-render).
 
+## Joe's standing rules
+
+- No text is ever cut with "…": shrink it to fit (10 px minimum) or take two lines.
+- Every redesign must look like its signed-off gallery mockup: compare sheets at 375×667 and 390×844 and list every difference before reporting.
+- Every new or re-stamped game is proved to reach 200 on every dealt deal through the server replay (Five Hands is the one named exception).
+- One editor per branch: never a Claude session and Codex on the same branch at once.
+- Show Joe the exact before and after of any check line, threshold or fixture change before making it.
+
 ## Working process
 
 - **GitHub Actions is locked for billing** (Dec 2026): the Checks and Full suite workflows don't run for now. Run only the checks for what you changed (and the ones that read what you touched); **don't run the full suite locally**. **Joe runs the full suite and deploys from his laptop.** The old label-and-merge rule is in `docs/history/checks-and-ci.md` and is on hold.
@@ -60,7 +62,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 - **Prompt reports list every check by name** with pass / fail / timeout, never just a count, and say which checks were run locally.
 - **Joe does all device and phone testing.** Don't claim something works on a phone; say what was verified in code and checks.
 - **Lovable and Claude Code must never edit at the same time.** Agree who holds the branch before starting. Lovable syncs `main`: never force-push, rebase, amend or squash pushed commits, and keep the branch building.
-- Pushing a branch deploys nothing; changes reach the live app when merged to `main` and deployed (`.github/workflows/deploy-cloudflare.yml` applies migrations and deploys).
+- **Joe deploys from his laptop with `scripts/deploy-local.sh`** (`docs/local-deploy.md`) while Actions is locked; merging to `main` deploys nothing by itself right now. Pushing a branch deploys nothing.
 - Root-level scratch files (`fix.py`, `check_example.ts`, `m.md`, `mem/`, `roadmap.md`) are Lovable working notes, not app code.
 - Not legal advice: naming, IP, dictionary licensing and real-money items need Joe's adviser (see the master plan).
 
@@ -77,7 +79,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 
 ## When you change…
 
-- **register or retire a game** → `bun scripts/game-catalogue.ts` (game-catalogue-check fails until it's run); a retired game goes in `RETIRED_TYPES` (`catalogue.ts`); every category the lobby offers keeps at least 6 active games (category-pool-check).
+- **register or retire a game** → `bun scripts/game-catalogue.ts` (game-catalogue-check fails until it's run); a retired game goes in `RETIRED_TYPES` (`catalogue.ts`); category-pool-check pins the counts, so a registration or retirement updates its expected counts.
 - **a new arcade game** → a line in `src/lib/duel/arcadeGroups.ts` and in `src/lib/duel/desktopModes.ts`, a `LIVE_BANDS` entry (`src/lib/arcade/liveBands.ts`), an arcade-standard entry (`scripts/arcade-standard/<type>.ts`, `STANDARD_ROSTER`, a page in `docs/arcade-standard/`) and sound cues in `src/lib/fx/manifest.ts` (`url: null` until a file exists, then `bun scripts/sound-cue-sheet.ts`).
 - **any new game** → a motif (`docs/design/game-motifs/motifs.py`, then `bun scripts/game-motifs-build.ts`), a `GAME_IDENTITY` entry (`src/lib/gameIdentity/games.data.ts`), a moment name (`src/lib/words/moments.ts`), a mood (`src/lib/games/moods.ts`); a name with a 9+ letter word needs a line in `TILE_NAME_BREAKS`.
 - **a game's look** → `bun scripts/shots/tile-scenes.ts <type>`; after re-exporting a tile `bun scripts/reveal-palette.ts`; posters `TILE_POSTER=1 bun scripts/shots/tile-scenes.ts`.
