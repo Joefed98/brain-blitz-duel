@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Night Shift: gallery round 2</title>
+    <link rel="stylesheet" href="assets/tokens.css" />
+    <link rel="stylesheet" href="assets/kit.css" />
+    <link rel="stylesheet" href="assets/r3.css" />
+    <link rel="stylesheet" href="assets/nightshift.css" />
+  </head>
+  <body>
+    <div class="pg ns">
+      <div class="pg-kicker">Night Shift · gallery round 2 · mockups only</div>
+      <h1>Night Shift: gallery round 2</h1>
+      <p class="pg-lede">
+        Round 2 (Joe, 14 Dec): round 1’s floor filled the height, but the thief, the guards and the
+        battery were still tiny. The camera is now zoomed in: six tiles across the screen (65 px
+        tiles at 390 wide, 62.5 at 375, twice round 1’s), so crates, torch beams, the battery and
+        the exit are twice the size, and the thief reads at 9 % of the screen’s width. The floor no
+        longer fits, so the camera follows the thief and the floor scrolls under it, always inside
+        the play area below the HUD. Round 1’s finishes are kept. Mockups only: the sim, the rules
+        and the proof are unchanged. Every frame is drawn from the first half’s own sim on the deal
+        today’s pictures use (seed 428011710, Normal), at the same tick as the TODAY beside it.
+      </p>
+      <div id="rows"></div>
+      <div class="notes wide">
+        <div class="note">
+          <h3>A closer camera that follows the thief</h3>
+          <ul>
+            <li>
+              <b>Today:</b> a 32 px grid in a 390 × 720 world, fitted to the width and anchored at
+              the top; round 1 stretched it to fill the height but kept the whole floor on screen,
+              so everything stayed small.
+            </li>
+            <li>
+              <b>Zoom:</b> six of the floor’s twelve columns across the screen. Tiles are 65 px at
+              390 × 844 (11 rows show) and 62.5 px at 375 × 667 (9 rows show). The tiles are square
+              again: no stretch.
+            </li>
+            <li>
+              <b>Camera:</b> centred on the thief and clamped to the floor’s edges, so it never
+              shows past a wall. The view is the band between the HUD and the foot: the floor is
+              clipped to it, so nothing ever sits under the HUD. When you are seen it holds on the
+              spot for a moment, then pans back to you at the start; on a win it stays on the exit;
+              on a loss it pans up to the battery you left and the shut exit.
+            </li>
+            <li>
+              <b>Off-screen markers:</b> small chevrons at the edge of the view point to a guard
+              (amber), the battery (gold), the exit (red or green) and, while the camera is away
+              from him, the thief (cyan).
+            </li>
+            <li>
+              <b>The thief:</b> 9.2 % of the screen’s width (36 px at 390, 34 at 375, arms out), now
+              in a slate hoodie with a pale rim all round, so the whole figure reads, not just the
+              visor. Guards are 8.8 %, in a lighter jacket with the same rim and a glowing torch.
+            </li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3>Light, and the torch beams</h3>
+          <ul>
+            <li>
+              <b>Layers:</b> slab floor with seams and scuffs, cast shadows from every wall and
+              crate, walls with a lit top and a dark front face, crates with a lit lid, moonlight
+              falling through the top windows, then darkness over everything with holes for the
+              lights, then a vignette.
+            </li>
+            <li>
+              <b>Beams:</b> warm amber, drawn only on the tiles the sim lights
+              (<code>nsLitTiles</code>), with a fine hatch and an edge line round them, so what you
+              see is exactly what can see you, even where the glow is faint. Amber is used for
+              nothing else; the moonlight is cool blue.
+            </li>
+            <li>
+              <b>Exit and battery:</b> the exit is a door with EXIT on it, red and shut until you
+              hold the battery, then green with the leaves sliding open. The battery pulses gold on
+              its tile and rides on your back once taken.
+            </li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3>A slim HUD, no banners</h3>
+          <ul>
+            <li>
+              One row of pills on the building’s roof edge, above the floor: Floor 1/3, the battery
+              cell (empty or gold), and Unseen with a pip for each floor cleared unseen (Seen ×n in
+              the loss colour once you’ve been seen). The score and the clock stay in the header, as
+              in every arcade game.
+            </li>
+            <li>
+              Today’s SPOTTED and ALL CLEAR banners are gone. Being seen shows in the world: a “!”
+              over the guard, a red line from his torch to where you stood, your ghost there, a
+              dotted line back to the start hatch, a cold ring while you’re held for three beats,
+              and a thin red pulse round the floor. A small “Spotted” pop rises from the guard.
+            </li>
+          </ul>
+        </div>
+        <div class="note">
+          <h3>Build notes</h3>
+          <ul>
+            <li>
+              <span class="tag disp">Display only</span>All of it: the camera, the art, the HUD and
+              both finishes. The sim’s tiles, beats, beams, freeze and score are untouched; the RUN
+              BANKED card prints the grader’s own parts.
+            </li>
+            <li>
+              The tap target stays the tile under the finger, now 62 to 65 px wide, so easier to
+              hit. A tap off-screen is impossible, so the second half needs either the follow camera
+              alone (walking a tile at a time to the view’s edge) or a drag to look ahead; a
+              decision for Joe.
+            </li>
+            <li>
+              The darkness and the light holes are one offscreen layer a frame, as in the Action
+              gallery; it needs trying on an iPhone 11 with three guards.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <script src="assets/kit.js"></script>
+    <script src="assets/r3.js"></script>
+    <script src="assets/data.js"></script>
+    <script src="assets/nightshift.js"></script>
+    <script>
+      (function () {
+        const D = window.NSDATA;
+        const SIZES = [
+          [390, 844],
+          [375, 667],
+        ];
+        const rows = document.getElementById("rows");
+        window.__frames = [];
+        function section(title, text) {
+          rows.insertAdjacentHTML(
+            "beforeend",
+            `<div class="nssec"><h2>${title}</h2><p>${text}</p></div>`,
+          );
+        }
+        function row(cap, note) {
+          const r = document.createElement("div");
+          rows.insertAdjacentHTML(
+            "beforeend",
+            `<div class="rowcap">${cap}${note ? ` <span>${note}</span>` : ""}</div>`,
+          );
+          r.className = "nsrow";
+          rows.appendChild(r);
+          return r;
+        }
+        function today(r, name, w, h, label, tag) {
+          r.insertAdjacentHTML(
+            "beforeend",
+            `<div class="dev"><div class="dev-label"><b>${label || "Today"}</b>${w} × ${h}</div>` +
+              `<div class="today3" id="today-${name}${tag ? "-" + tag : ""}-${w}x${h}" style="width:${w}px;height:${h}px"><img src="assets/today/${name}-${w}x${h}.webp" alt="Night Shift today: ${name}"></div></div>`,
+          );
+        }
+        function phone(r, id, w, h, label, trace, T, fx, period) {
+          window.__frames.push({ id, w, h });
+          return AR.r3phone(r, {
+            w,
+            h,
+            label,
+            game: "Night Shift",
+            sub: "Round 3 of 6",
+            id,
+            roundS: 105,
+            period,
+            timeLeft: (t) => (fx && fx.live ? NS.timeLeft(fx.live(t).T) : NS.timeLeft(T)),
+            setup: NS.hud,
+            draw(p, t) {
+              let tt = T,
+                f = fx;
+              if (fx && fx.live) {
+                const L = fx.live(t);
+                tt = L.T;
+                f = L.fx;
+              }
+              const st = NS.draw(p, trace, tt, t, f);
+              NS.setHud(p, st, trace, f);
+            },
+          });
+        }
+        const MOMENTS = [
+          [
+            "start",
+            "The start",
+            "floor 1, tick 0: the drop hatch, two guards on their routes, the battery and the shut exit.",
+            D.oracle,
+            0,
+          ],
+          ["sneak", "Sneaking past a torch", "the oracle’s run, floor 1, tick 136.", D.oracle, 136],
+          [
+            "spotted",
+            "Spotted",
+            "the rush kit walks straight in and is seen at tick 112; this is tick 120, held at the start.",
+            D.rush,
+            120,
+          ],
+          ["battery", "Battery in hand", "floor 2, tick 448: the exit is open.", D.oracle, 448],
+          ["floor3", "Floor 3", "tick 530, just in: three guards on Normal.", D.oracle, 530],
+          ["floor3-mid", "Floor 3, mid-floor", "tick 680.", D.oracle, 680],
+        ];
+        section(
+          "Today beside the new look",
+          "Each moment at 390 × 844 and 375 × 667, the camera following the thief: TODAY (the first half’s live stage, captured by its own picture tool at the same tick) on the left of each new frame.",
+        );
+        for (const [key, cap, note, trace, T] of MOMENTS) {
+          const r = row(cap, note);
+          for (const [w, h] of SIZES) {
+            today(r, key, w, h);
+            phone(r, `ns-${key}-${w}x${h}`, w, h, "New", trace, T);
+            if (w === 390) r.insertAdjacentHTML("beforeend", `<div class="gapx"></div>`);
+          }
+        }
+        const WIN = [0.5, 1.5, 2.9, 4.4],
+          LOSS = [0.6, 1.6, 2.9, 4.4];
+        section(
+          "The finish, in the world",
+          "Round 1’s finishes, kept, under round 2’s camera. Four moments of each finish, then the RUN BANKED card the Action gallery uses (it comes up only once play is over). Win: the oracle’s perfect run (90 + 60 + 50 = 200), as it steps into the last exit at tick 776. Loss: the rush kit at the buzzer (tick 6300), seen 44 times, still on floor 1. Today’s own finish (its banner over the floor, then the reveal) is on the left.",
+        );
+        for (const [mode, trace, T, list, cap, tname] of [
+          ["win", D.oracle, D.oracle.endTick, WIN, "Win: clean sweep", "clear"],
+          ["loss", D.rush, D.rush.endTick, LOSS, "Loss: time’s up", "timeup"],
+        ]) {
+          for (const [w, h] of SIZES) {
+            const r = row(
+              `${cap}, ${w} × ${h}`,
+              mode === "win"
+                ? "the door opens and he slips out; the floor’s lights come on from the exit outwards; the torches click off and the guards look round; the three unseen pips light; the card."
+                : "dawn rises through the windows and the dark lifts; the camera pans up from him to the battery he left, blinking on its tile, and the exit, still shut (a cyan marker points back to him); the torches click off; the card.",
+            );
+            today(r, tname, w, h);
+            list.forEach((f, i) =>
+              phone(
+                r,
+                `ns-${mode}-${i + 1}-${w}x${h}`,
+                w,
+                h,
+                `${mode === "win" ? "Win" : "Loss"} ${i + 1}/4`,
+                trace,
+                T,
+                mode === "win" ? { win: f } : { loss: f },
+              ),
+            );
+            today(r, "reveal", w, h, "Today, the reveal", mode);
+          }
+        }
+        section(
+          "Live",
+          "The whole oracle run (three floors unseen, 12.9 s) and its finish, then the rush kit’s last 2.5 seconds and the time-up finish, looping.",
+        );
+        const RUN = D.oracle.endTick / 60,
+          TAIL = 2.5;
+        const r = row("Live loops", "390 × 844 and 375 × 667.");
+        for (const [w, h] of SIZES) {
+          const live = (t) =>
+            t < RUN
+              ? { T: Math.round(t * 60), fx: null }
+              : { T: D.oracle.endTick, fx: { win: t - RUN } };
+          const p = phone(
+            r,
+            `ns-live-win-${w}x${h}`,
+            w,
+            h,
+            "Live: win",
+            D.oracle,
+            0,
+            { live: (t) => live(t == null ? 0 : t) },
+            RUN + NS.PERIOD,
+          );
+          const live2 = (t) =>
+            t < TAIL
+              ? { T: Math.round(D.rush.endTick - (TAIL - t) * 60), fx: null }
+              : { T: D.rush.endTick, fx: { loss: t - TAIL } };
+          phone(
+            r,
+            `ns-live-loss-${w}x${h}`,
+            w,
+            h,
+            "Live: loss",
+            D.rush,
+            0,
+            { live: (t) => live2(t == null ? 0 : t) },
+            TAIL + NS.PERIOD,
+          );
+        }
+        window.__frames = window.__frames.filter((f) => !f.id.startsWith("ns-live"));
+        AR.start(1.0);
+      })();
+    </script>
+  </body>
+</html>
