@@ -1,10 +1,11 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { devDiagnosticsOn } from "@/lib/arcade/diagnostics";
 import { Button } from "@/components/ui/button";
 import { useGameColumnLayout } from "@/components/puzzles/gameColumn";
-import { PolishStyle, useSolveFx } from "@/components/puzzles/numberPolish";
+import { PolishStyle } from "@/components/puzzles/numberPolish";
 import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 
@@ -13,7 +14,7 @@ const STEP_SCALE = [0, 2, 4, 5, 7, 9, 11];
 export function trailStepRate(step: number): number {
   return 2 ** (STEP_SCALE[(Math.max(1, step) - 1) % STEP_SCALE.length]! / 12);
 }
-import { trCanStep, trComplete, trCorrectPrefix, trCorrectTiles, trDecode, trDragPath, trEncode, trSide, trTapPath, trToFill, trUndoPlayer, trSlots, TR_SIZE } from "@/lib/duel/trail";
+import { trCanStep, trComplete, trCorrectPrefix, trCorrectTiles, trCountSolutions, trDecode, trDragPath, trEncode, trSide, trTapPath, trUndoPlayer, trSlots, TR_SIZE } from "@/lib/duel/trail";
 import { useGameKeys } from "@/lib/desktop";
 import { useStageState } from "@/lib/duel/stageState";
 import { TRAIL_TIME_MS, type TrailPuzzleData } from "@/lib/duel/types";
@@ -23,13 +24,12 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
 import { useBeforePaint } from "@/components/puzzles/useBeforePaint";
-import { useGoalProgress } from "@/components/duel/GameFrame";
-import { LiveSummary } from "@/components/puzzles/batchW/LiveSummary";
-import "@/polish-layout/batch-w-trail.css";
-import { logicArtVars } from "./logicArt";
+import "@/polish-logic/trail-redesign.css";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useStageGoal } from "@/components/duel/GameFrame";
 import { LogicReveal, extraCount } from "./logic2Reveal";
-
-const TRAIL_ART = logicArtVars(["trail-cell", "trail-given", "trail-stone"]);
 
 const NO_TOUCH: CSSProperties = {
   touchAction: "none",
@@ -37,62 +37,34 @@ const NO_TOUCH: CSSProperties = {
   userSelect: "none",
   WebkitUserSelect: "none",
 };
-const GAP = 4;
+const GAP = 3;
 
-/*
- * Number polish (13 Oct 2026): a worn footpath over mossy ground, stepping stones on each step and
- * carved milestones for the fixed numbers. Display only: every tile is exactly its cell (the hit box),
- * and the art classes avoid the shared surface adapter's tile and route selectors.
- */
-const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E${[
-  "4,5,.9,000,.22", "11,2,.6,fff,.08", "19,7,1.1,000,.18", "28,4,.7,fff,.1", "33,12,1,000,.2", "7,15,.7,fff,.09",
-  "15,18,1.2,000,.16", "24,14,.6,fff,.1", "30,22,.9,000,.2", "3,26,1.1,000,.18", "12,29,.7,fff,.08", "21,27,1,000,.2",
-  "27,33,.6,fff,.1", "34,30,.8,000,.16", "8,34,.9,000,.14", "18,33,.6,fff,.09",
-].map((d) => { const [x, y, r, c, a] = d.split(","); return `%3Ccircle cx='${x}' cy='${y}' r='${r}' fill='%23${c}' fill-opacity='${a}'/%3E`; }).join("")}%3C/svg%3E")`;
+/* The play column's spacers (the board centred between the count and the controls). The look is the Logic redesign's,
+   src/polish-logic/trail-redesign.css. */
 const TR_CSS = `
-.tr-ground { border-radius: 6px; background-color: #1f2a1c; background-image: ${GRAIN}, radial-gradient(circle at 30% 25%, rgba(120,150,80,.22), rgba(120,150,80,0) 60%), linear-gradient(160deg, #263322 0%, #1c2619 60%, #161e13 100%); box-shadow: inset 0 1px 0 rgba(190,220,150,.08), inset 0 -2px 3px rgba(0,0,0,.35); }
-.tr-cell { position: relative; display: flex; align-items: center; justify-content: center; border-radius: 6px; font-family: var(--font-mono); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.tr-milestone { background-color: #67635c; background-image: ${GRAIN}, linear-gradient(165deg, #8a857c 0%, #66615a 50%, #4b4741 100%); color: #f8f3ea; box-shadow: inset 2px 2px 0 rgba(255,255,255,.18), inset -2px -3px 0 rgba(0,0,0,.36), 0 2px 0 rgba(0,0,0,.45); text-shadow: 0 -1px 0 rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.12); }
-.tr-step { display: flex; align-items: center; justify-content: center; border-radius: 46% 54% 50% 50% / 52% 46% 54% 48%; background-color: #d9d0bd; background-image: ${GRAIN}, linear-gradient(160deg, #eee6d4 0%, #d4c9b2 55%, #b3a68b 100%); color: #231c12; box-shadow: inset 1px 2px 0 rgba(255,255,255,.55), inset -1px -2px 0 rgba(80,64,40,.35), 0 2px 3px rgba(0,0,0,.5); }
-.tr-step.tr-wrong { background-color: #efc3b8; background-image: linear-gradient(160deg, #f6d6ce, #e1a596); color: #560c0c; box-shadow: inset 0 0 0 2px #c0262d, 0 2px 3px rgba(0,0,0,.5); }
-.tr-end { box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--primary); }
-.tr-cell.tr-end { box-shadow: inset 0 0 0 2px var(--primary); }
-.tr-pop { animation: tr-pop 200ms cubic-bezier(.2,.9,.3,1.2) both; }
-@keyframes tr-pop { from { opacity: 0; transform: scale(.55); } to { opacity: 1; transform: none; } }
-.tr-seg { transform-box: fill-box; transform-origin: 0% 50%; }
-.tr-draw { animation: tr-draw 190ms ease-out both; }
-@keyframes tr-draw { from { transform: scaleX(0); } to { transform: none; } }
-.tr-glow { pointer-events: none; animation: tr-glow-out 950ms linear both; }
-@keyframes tr-head { 0% { opacity: 0; transform: scaleX(0); } 25% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
-.tr-step { position: relative; }
-.tr-lit .tr-step::after { content: ""; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 3px var(--jz-gold), 0 0 0 5px var(--jz-ink-gold); opacity: 0; animation: tr-rim calc(950ms - var(--tr-delay, 0ms)) ease-out var(--tr-delay, 0ms) both; }
-@keyframes tr-rim { 0% { opacity: 0; } 6% { opacity: 1; box-shadow: 0 0 0 3px var(--jz-white), 0 0 0 5px var(--jz-ink-gold), 0 0 12px 4px var(--jz-white); } 22% { opacity: 1; } 82% { opacity: 1; } 100% { opacity: 0; } }
-@keyframes tr-glow-out { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
-.tr-glow .tr-seg { animation: tr-glow-in 150ms ease-out both; }
-@keyframes tr-glow-in { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
-.tr-glow .tr-head { animation: tr-head 200ms ease-out both; }
 .game-column [data-polish="trail"] > .tr-spacer { flex: 1 1 0 !important; min-height: 0; margin: 0 !important; }
-.tr-label { color: #d9d2c4; }
-@media (prefers-reduced-motion: reduce) {
-  .tr-pop, .tr-draw, .tr-glow, .tr-glow .tr-seg { animation: none; }
-  .tr-glow .tr-head { display: none; }
-  .tr-lit .tr-step::after { animation: none; opacity: .8; }
-}
 `;
 
-/** Stage 12 F3: the white-hot head reaches the end of the path by this long after the solve (ms). */
-export const TRAIL_RUN_MS = 560;
+/** Stage 12 F3: the glow's run reaches the end of the path by about this long after the solve (ms). */
+export const TRAIL_RUN_MS = 1100;
+
+/** The board's own finish (the Logic redesign, 14 Dec 2026): how long the win's crown and the loss's break take (ms). */
+export const TRAIL_WIN_MS = 900;
+export const TRAIL_LOSS_MS = 1000;
 
 /** A capsule from a to b (cell-centre coordinates), drawn as a rect rotated about a. */
-function Capsule({ a, b, width, className, fill, delay }: { a: { x: number; y: number }; b: { x: number; y: number }; width: number; className: string; fill: string; delay?: number }) {
+function Capsule({ a, b, width, className, delay }: { a: { x: number; y: number }; b: { x: number; y: number }; width: number; className: string; delay?: number | undefined }) {
   const len = Math.hypot(b.x - a.x, b.y - a.y);
   const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
   return (
     <g transform={`translate(${a.x} ${a.y}) rotate(${angle})`}>
-      <rect className={className} x={-width / 2} y={-width / 2} width={len + width} height={width} rx={width / 2} fill={fill} style={delay !== undefined ? { animationDelay: `${delay}ms` } : undefined} />
+      <rect className={className} x={-width / 2} y={-width / 2} width={len + width} height={width} rx={width / 2} style={delay !== undefined ? ({ ["--trl-delay" as string]: `${Math.round(delay)}ms` } as CSSProperties) : undefined} />
     </g>
   );
 }
+
+/** A stone's tone: dim basalt, a fixed number's cream, lit by the path, or (reveal) a step off the solution. */
+type Tone = "basalt" | "given" | "lit" | "wrong";
 
 export function Grid({
   size,
@@ -100,13 +72,14 @@ export function Grid({
   path,
   cell,
   marks,
-  shakeCell,
   endCell,
   gap = GAP,
   glow = false,
   animate = true,
   cellH = cell,
   ghosts,
+  finish = null,
+  route = null,
 }: {
   size: number;
   givens: readonly (number | null)[];
@@ -114,16 +87,21 @@ export function Grid({
   cell: number;
   /** Reveal: solution cell at each numbered step. */
   marks?: readonly number[] | undefined;
+  /** Kept for callers from before the redesign (the kit's shake now runs on the square itself). */
   shakeCell?: number | null;
   endCell?: number | undefined;
   gap?: number;
-  /** Completion: a glowing line draws the whole path from 1 to 36. */
+  /** Completion: the glow runs along the path from 1 to the end, turning it gold. */
   glow?: boolean;
   animate?: boolean;
   /** The Logic overhaul (15 Nov 2026): cells may be taller than wide, so the board fills the phone's height. */
   cellH?: number;
   /** Reveal: the solution's path; squares the player's path didn't reach show its number faintly in a dashed ring. */
   ghosts?: readonly number[] | undefined;
+  /** The finish on the board: "win" turns the path and its stones gold; "loss" rings the break red. */
+  finish?: "win" | "loss" | null;
+  /** A loss: the right route (the whole solution), drawn faint from where the player's path went off it. */
+  route?: readonly number[] | null;
 }) {
   const ghostOf = new Map<number, number>();
   ghosts?.forEach((c, i) => ghostOf.set(c, i + 1));
@@ -140,54 +118,142 @@ export function Grid({
     const previous = path[i];
     return previous === undefined || previous < 0 || c < 0 ? [] : [{ from: previous, to: c, i }];
   });
-  const draw = animate ? "tr-seg tr-draw" : "tr-seg";
+  // The path from 1 (unbroken) glows; a stretch already fixed further on (two fixed numbers side by side, or squares
+  // filled past a gap) is drawn faint until the path reaches it.
+  let reach = 0;
+  while (reach < path.length && path[reach]! >= 0) reach++;
+  const joined = segments.filter((s) => s.i + 1 < reach);
+  const loose = segments.filter((s) => s.i + 1 >= reach);
+  const win = finish === "win";
+  const loss = finish === "loss";
+  const draw = animate && !win ? "trl-seg trl-draw" : "trl-seg";
   const disc = cell < 34 ? 0.9 : 0.74;
   const discPx = Math.round(Math.min(cell, cellH) * disc);
   // The Logic overhaul (15 Nov 2026): bigger, bolder numbers.
   const font = Math.max(13, Math.round(cell * 0.44));
-  // The ground layer never changes for a board size: build it once per size.
-  const ground = useMemo(
-    () => Array.from({ length: size * size }, (_, c) => <div key={c} className="tr-ground" style={{ width: cell, height: cellH }} />),
-    [size, cell, cellH],
-  );
+  const short = Math.min(cell, cellH);
+  // The glow's run: each segment's start, so the whole path is gold by TRAIL_RUN_MS.
+  const runStep = segments.length > 0 ? Math.min(45, TRAIL_RUN_MS / segments.length) : 0;
+  const toneOf = (c: number): Tone => {
+    const g = givens[c];
+    const step = stepOf.get(c);
+    if (g != null) return "given";
+    if (step === undefined) return "basalt";
+    return marks !== undefined && marks[step - 1] !== c ? "wrong" : "lit";
+  };
+  const onPath = (c: number) => {
+    const g = givens[c];
+    return g != null ? path[g - 1] === c : stepOf.has(c);
+  };
+  // The right route on a loss: from the last square the player had right (the whole solution when none).
+  const routeFrom = (() => {
+    if (!route || !route.length) return -1;
+    let k = 0;
+    while (k < route.length && path[k] === route[k]) k++;
+    return Math.max(0, k - 1);
+  })();
+  const routeSteps = route && routeFrom >= 0 ? route.slice(routeFrom) : [];
+  const routeOf = new Map<number, number>();
+  routeSteps.forEach((c, i) => routeOf.set(c, routeFrom + i + 1));
   const layer: CSSProperties = { display: "grid", gridTemplateColumns: `repeat(${size}, ${cell}px)`, gap };
-  const trStep = segments.length > 1 ? Math.min(16, TRAIL_RUN_MS / segments.length) : 0;
+  const pts = (cells: readonly number[]) => cells.map((c, i) => `${i ? "L" : "M"}${centre(c).x} ${centre(c).y}`).join("");
+  const endAt = end !== undefined && end >= 0 && marks === undefined ? centre(end) : null;
+  const ringW = (cell - 2 * Math.round(cell * 0.07));
+  const ringH = (cellH - 2 * Math.round(cell * 0.07));
+  const ring = (at: { x: number; y: number }, grow: number, className: string, width: number) => (
+    <rect className={className} x={at.x - ringW / 2 - grow} y={at.y - ringH / 2 - grow} width={ringW + 2 * grow} height={ringH + 2 * grow} rx={short * 0.22 + grow} strokeWidth={width} />
+  );
+  const rays = (at: { x: number; y: number }, className: string) =>
+    Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      const r1 = short * 0.5;
+      const r2 = short * (i % 2 ? 0.6 : 0.68);
+      return <line key={i} className={className} x1={at.x + Math.cos(a) * r1} y1={at.y + Math.sin(a) * r1} x2={at.x + Math.cos(a) * r2} y2={at.y + Math.sin(a) * r2} strokeWidth={2.4} />;
+    });
+  const last = joined.length ? joined[joined.length - 1]!.to : end;
   return (
-    <div className={`relative logic2-trail${glow ? " tr-lit" : ""}`} data-logic2="trail" style={{ ...TRAIL_ART, width: span, height: spanH }}>
+    <div
+      className={`relative trl-board${glow ? " tr-lit" : ""}`}
+      data-logic2="trail"
+      data-trail-look=""
+      data-trail-finish={finish ?? undefined}
+      data-trail-run={glow ? "" : undefined}
+      style={{ width: span, height: spanH }}
+    >
       <PolishStyle id="trail" css={TR_CSS} />
-      <div aria-hidden className="pointer-events-none absolute inset-0" style={layer}>{ground}</div>
-      <svg aria-hidden className="pointer-events-none absolute inset-0" width={span} height={spanH}>
-        {segments.map((s) => <Capsule key={`e${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={cell * 0.42} className={draw} fill="#b38f4a" />)}
-        {segments.map((s) => <Capsule key={`t${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={cell * 0.3} className={draw} fill="#ead39c" />)}
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={layer}>
+        {givens.map((_, c) => {
+          const tone = toneOf(c);
+          const gold = win && onPath(c);
+          const step = stepOf.get(c) ?? (givens[c] ?? 0);
+          return (
+            <div key={c} className="trl-slot" style={{ width: cell, height: cellH }}>
+              <span
+                className="trl-stone"
+                data-trail-stone={c}
+                data-tone={tone}
+                style={tone === "basalt" ? ({ ["--trl-fleck" as string]: `${(c * 17) % 44}px ${(c * 29) % 44}px` } as CSSProperties) : undefined}
+              >
+                {gold ? <span className="trl-gold-coat" style={{ ["--trl-delay" as string]: `${Math.round(Math.max(0, step - 1) * runStep)}ms` } as CSSProperties} /> : null}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      <svg aria-hidden className="trl-path pointer-events-none absolute inset-0" width={span} height={spanH} overflow="visible">
+        {routeSteps.length > 1 ? (
+          <path className="trl-route" d={pts(routeSteps)} strokeWidth={Math.max(3, short * 0.11)} strokeDasharray={`${short * 0.12} ${short * 0.14}`} />
+        ) : null}
+        {loose.length ? (
+          <g className="trl-loose">
+            {loose.map((s) => <Capsule key={`o${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(4, short * 0.12)} className={`${draw} trl-line`} />)}
+          </g>
+        ) : null}
+        <g className="trl-sleeve">
+          {joined.map((s) => <Capsule key={`s${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={short * 0.32} className={`${draw} trl-line`} />)}
+        </g>
+        <g className={win && glow ? "trl-run" : undefined}>
+          {joined.map((s) => <Capsule key={`l${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(4, short * 0.12)} className={`${draw} trl-line`} delay={win ? s.i * runStep : undefined} />)}
+          {joined.map((s) => <Capsule key={`c${s.from}-${s.to}-${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(1.6, short * 0.04)} className={`${draw} trl-core`} delay={win ? s.i * runStep : undefined} />)}
+        </g>
+        {endAt && !win && !loss ? (
+          <g>
+            {ring(endAt, 0, "trl-head", 2.5)}
+            {ring(endAt, Math.max(3, short * 0.06), "trl-head trl-head-outer", 2)}
+          </g>
+        ) : null}
+        {endAt && loss ? (
+          <g className="trl-break" data-trail-break="">
+            {ring(endAt, 1, "", 2.5)}
+            {rays(endAt, "")}
+          </g>
+        ) : null}
+        {win && last !== undefined && last >= 0 && marks === undefined ? (
+          <g className="trl-crown" style={{ ["--trl-delay" as string]: `${glow ? Math.round(segments.length * runStep) : 0}ms` } as CSSProperties}>
+            {ring(centre(last), 2, "", 3)}
+            {rays(centre(last), "trl-crown-ray")}
+          </g>
+        ) : null}
       </svg>
-      {/* Completion glow runs along the footpath, under the stones, so every number stays readable. */}
-      {/* (trStep: each segment's start, so the whole path is lit by TRAIL_RUN_MS.) */}
-      {glow && (
-        <svg aria-hidden className="tr-glow pointer-events-none absolute inset-0" width={span} height={spanH}>
-          {segments.map((s) => <Capsule key={`h${s.i}`} a={centre(s.from)} b={centre(s.to)} width={cell * 0.62} className="tr-seg" fill="rgba(255,196,72,.45)" delay={s.i * trStep} />)}
-          {/* Stage 12 F3 (Joe, 5 Dec 2026; display only): a white-hot head runs the path from 1 to the end (all by
-              0.56 s), leaving a brighter gold line on a dark edge behind it; gone by ~0.95 s, before the beat. */}
-          {segments.map((s) => <Capsule key={`e${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(7, cell * 0.34)} className="tr-seg tr-gold-edge" fill="var(--jz-ink-gold)" delay={s.i * trStep} />)}
-          {segments.map((s) => <Capsule key={`c${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(5, cell * 0.24)} className="tr-seg tr-gold" fill="var(--jz-gold)" delay={s.i * trStep} />)}
-          {segments.map((s) => <Capsule key={`w${s.i}`} a={centre(s.from)} b={centre(s.to)} width={Math.max(8, cell * 0.4)} className="tr-seg tr-head" fill="var(--jz-white)" delay={s.i * trStep} />)}
-        </svg>
-      )}
       <div className="relative" style={layer}>
         {givens.map((g, c) => {
           const step = stepOf.get(c);
-          const wrong = marks !== undefined && step !== undefined && marks[step - 1] !== c;
-          const isEnd = c === end && marks === undefined;
+          const tone = toneOf(c);
+          const routeStep = loss && step === undefined && g == null ? routeOf.get(c) : undefined;
           return (
             <div
               key={c}
               data-trail-cell={c}
-              className={`tr-cell ${g != null ? "tr-milestone" : ""} ${isEnd && g != null ? "tr-end" : ""} ${shakeCell === c ? "animate-shake" : ""}`}
+              data-tone={tone}
+              className="trl-num"
               style={{ width: cell, height: cellH, fontSize: font }}
             >
               {g != null ? g : step === undefined && ghostOf.has(c) ? (
-                <span className="logic2-trail-ghost" data-missed="" style={{ width: discPx, height: discPx }}>{ghostOf.get(c)}</span>
+                <span className="trl-ghost" data-missed="" style={{ width: discPx, height: discPx }}>{ghostOf.get(c)}</span>
+              ) : step === undefined && routeStep !== undefined ? (
+                <span className="trl-ghost" data-route="">{routeStep}</span>
               ) : step !== undefined ? (
-                <span key={`${c}:${step}`} className={`tr-step ${animate ? "tr-pop" : ""} ${wrong ? "tr-wrong" : ""} ${isEnd ? "tr-end" : ""}`} style={{ width: discPx, height: discPx, ["--tr-delay" as string]: `${Math.round((step - 1) * Math.min(16, TRAIL_RUN_MS / Math.max(1, segments.length)))}ms` }}>{step}</span>
+                <span key={`${c}:${step}`} className={animate ? "trl-num-pop" : undefined}>{step}</span>
               ) : ""}
             </div>
           );
@@ -227,7 +293,6 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const data: TrailPuzzleData | null = puzzle.type === "trail" ? puzzle : null;
   const startCell = data ? data.givens.indexOf(1) : 0;
   const [path, setPath] = useStageState<number[]>(stateKey ?? "trail", "trailPath", () => [startCell]);
-  const [shakeCell, setShakeCell] = useState<number | null>(null);
   const drawing = useRef(false);
   const press = useRef<{ cell: number; x: number; y: number; moved: boolean } | null>(null);
   const lastRefused = useRef<number | null>(null);
@@ -235,6 +300,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const box = useRef<HTMLDivElement | null>(null);
   const grid = useRef<HTMLDivElement | null>(null);
   const [space, setSpace] = useState({ w: 360, h: 420 });
+  /** The board's own finish (the Logic redesign, 14 Dec 2026): the loss's break, and the route once worked out. */
+  const [lost, setLost] = useState(false);
+  const [route, setRoute] = useState<number[] | null>(null);
   const encoded = trEncode(path);
 
   useEffect(() => {
@@ -273,32 +341,109 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     onSubmit(trEncode(slots));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complete, locked]);
-  // Sound cue for each new trail segment (the segment's draw animation); never on the first render.
+  const stoneAt = (c: number) => grid.current?.querySelector<HTMLElement>(`[data-trail-stone="${c}"]`);
+  const numberAt = (c: number) => grid.current?.querySelector<HTMLElement>(`[data-trail-cell="${c}"]`);
+  // Each step's sound and small effect (the stone it reached drops in); a step back lifts the end; a fixed number
+  // reached on its own step glows gold with a chime and a few sparks. Never on the first render.
   const steps = slots.filter((c) => c >= 0).length;
   const lastSteps = useRef(steps);
   useEffect(() => {
+    const endNow = data ? trDragPath(data.givens, path).at(-1) : undefined;
     if (steps > lastSteps.current) {
       soundCue("trail.step", trailStepRate(steps));
-      // A fixed number reached on its own step: it pops gold with a chime.
+      if (endNow !== undefined) gameFx("drop", stoneAt(endNow), { silent: true });
       const reached = data ? slots.filter((c, i) => c >= 0 && data.givens[c] === i + 1 && i + 1 > lastSteps.current && i + 1 <= steps) : [];
       if (reached.length) {
         soundCue("trail.fixed");
         for (const c of reached) {
-          const el = grid.current?.querySelector<HTMLElement>(`[data-trail-cell="${c}"]`);
-          gameFx("tap", el, { silent: true });
+          gameFx("combo", stoneAt(c), { silent: true, count: 1 });
+          const el = numberAt(c);
           el?.setAttribute("data-reached", "");
           window.setTimeout(() => el?.removeAttribute("data-reached"), 700);
         }
       }
-    } else if (steps < lastSteps.current && steps > 1) soundCue("trail.undo");
+    } else if (steps < lastSteps.current && steps > 1) {
+      soundCue("trail.undo");
+      if (endNow !== undefined) gameFx("tap", stoneAt(endNow), { silent: true });
+    }
     lastSteps.current = steps;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [steps]);
-  const glow = useSolveFx(complete, "trail.solve", 1150);
-  // Batch W: the "12 / 26" count moves to the frame's goal line in a live round (display only).
-  const placedTiles = data ? slots.filter((c, i) => c >= 0 && !data.givens.includes(i + 1)).length : 0;
+  // The win's glow runs along the path from 1 to the end as the board completes (set before the paint, so the path
+  // never shows gold first), then stays gold.
+  const [run, setRun] = useState(false);
+  const ran = useRef(false);
+  useBeforePaint(() => {
+    if (!complete || ran.current) return;
+    ran.current = true;
+    soundCue("trail.solve");
+    setRun(true);
+  }, [complete]);
+  useEffect(() => {
+    if (!run) return;
+    const timer = window.setTimeout(() => setRun(false), TRAIL_RUN_MS + 500);
+    return () => window.clearTimeout(timer);
+  }, [run]);
+  const total = data ? data.givens.length : 36;
+  const dragLength = data ? trDragPath(data.givens, path).length : 1;
+  // The one big figure (the puzzle frame): the path's length of the whole board, shown once; its twin under the board
+  // only where the slot has no room for it.
+  const framed = useInFrame();
   // The squares to fill (26 on Normal's ten numbers; a level's own count otherwise, logicLevels.ts).
-  const toFill = data ? trToFill(data.givens) : 26;
-  const framed = useGoalProgress({ done: placedTiles, total: toFill, text: `${placedTiles} / ${toFill}` });
+  useLogicCounter(complete ? "Trail complete" : lost ? "Time · Trail broken" : `Path ${dragLength}/${total}`);
+  // The goal line names the level's own last number (1 to 25 on Easy, 49 on Hard and Expert; Normal's 36 as before).
+  useStageGoal("trail", data ? `Join 1 to ${total} through every square` : null);
+
+  // The board's own finish (the Logic redesign, 14 Dec 2026): a win crowns the last stone with sparks off the path (the
+  // glow has run on the completion); at the buzzer the break, where the path stops, rings red with sparks, and the right
+  // route from there is drawn faint (worked out on the phone from the public half, after the break is drawn).
+  const finishRef = useRef({ data, slots });
+  finishRef.current = { data, slots };
+  useBoardFinish({
+    win: ({ reduced }) => {
+      soundCue("trail.goldCrown");
+      const { data: deal, slots: mine } = finishRef.current;
+      if (deal && !reduced) {
+        const cells = mine.filter((c) => c >= 0);
+        const every = Math.max(1, Math.floor(cells.length / 6));
+        cells.filter((_, i) => i % every === every - 1 || i === cells.length - 1).slice(-7).forEach((c, k) => gameFx("combo", stoneAt(c), { silent: true, count: 2 + k, delayMs: k * 90 }));
+        gameFx("win", stoneAt(cells[cells.length - 1]!), { silent: true, noHaptic: true });
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : TRAIL_WIN_MS;
+    },
+    loss: ({ reduced }) => {
+      setLost(true);
+      soundCue("trail.pathBreak");
+      const deal = finishRef.current.data;
+      if (deal) {
+        window.setTimeout(() => {
+          let found: number[] | null = null;
+          trCountSolutions(deal.givens, 1, trSide(deal.givens.length), (p) => (found = [...p]));
+          if (found) setRoute(found);
+        }, 30);
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : TRAIL_LOSS_MS;
+    },
+  });
+
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's path on the board, worked
+  // out from the public half by the shared solver, without sending it.
+  useEffect(() => {
+    if (!import.meta.env?.DEV || !data) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    const solve = () => {
+      let found: number[] | null = null;
+      trCountSolutions(data.givens, 1, trSide(data.givens.length), (p) => (found = [...p]));
+      if (!found) return;
+      submitted.current = true;
+      setPath(found);
+    };
+    w.__duelzSolveForShots = solve;
+    return () => {
+      if (w.__duelzSolveForShots === solve) delete w.__duelzSolveForShots;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
 
   // Desktop keys: Z or Backspace = Undo, R = Reset.
   useGameKeys((kind, key, event) => {
@@ -313,22 +458,21 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
 
   if (!data) return null;
   const busy = locked || complete;
-  const nextNumber = Math.min(data.givens.length, trDragPath(data.givens, path).length + 1);
   // The board's own size (a level's 5 × 5 or 7 × 7; Normal's 6 × 6).
   const side = trSide(data.givens.length);
-  // Count, two gaps, top inset and 44px controls; no tray. Keep 36px squares.
-  const fit = Math.min(space.w - 8, space.h - 84);
-  // The Logic overhaul (15 Nov 2026): up to 90 px a square where there is room, and on a narrow phone the squares
-  // grow up to a third taller into the space above the controls (the board is otherwise width-bound).
+  // Reserve the action row and gaps before sizing the grid.
+  const fit = Math.min(space.w - 4, space.h - 72);
   const cell = Math.max(44, Math.min(90, Math.floor((fit - (side - 1) * GAP) / side)));
-  const cellH = Math.max(cell, Math.min(Math.round(cell * 4 / 3), Math.floor((space.h - 84 - (side - 1) * GAP) / side)));
+  // Stones, route centres and pointer pitch all use the same measured row height.
+  const cellH = Math.max(cell, Math.min(Math.round(cell * 1.58), Math.floor((space.h - 84 - (side - 1) * GAP) / side)));
 
   const refuse = (c: number) => {
     if (lastRefused.current === c) return;
     lastRefused.current = c;
-    // The kit's short shake on the refused square and a low tick (the Logic overhaul, 15 Nov 2026).
+    // The kit's short shake on the refused stone and its number, and a low tick (a dim flicker under reduced motion).
     soundCue("trail.refused");
-    gameFx("wrong", grid.current?.querySelector(`[data-trail-cell="${c}"]`), { silent: true, noHaptic: true });
+    gameFx("wrong", stoneAt(c), { silent: true, noHaptic: true });
+    gameFx("wrong", numberAt(c), { silent: true, noHaptic: true });
   };
 
   /** The cell under the finger, only near its centre so diagonals are easy to hit. */
@@ -422,6 +566,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   return (
     <div
       data-polish="trail"
+      data-logic-result={complete ? "win" : lost ? "loss" : undefined}
       ref={box}
       data-play-area
       data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 pt-1 select-none"
@@ -430,12 +575,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
       {column && <div className="tr-spacer" aria-hidden />}
       {framed ? null : (
         <p className="shrink-0 font-mono text-sm text-muted-foreground">
-          {placedTiles} / {toFill}
+          Path {dragLength} / {total}
         </p>
       )}
       <div
         ref={grid}
-        data-game-arena="fixed" className="shrink-0"
+        data-game-arena="fixed" className="relative shrink-0"
         style={NO_TOUCH}
         onPointerDown={down}
         onPointerMove={move}
@@ -443,34 +588,46 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         onPointerCancel={cancel}
         onPointerLeave={cancel}
       >
-        <Grid size={side} givens={data.givens} path={slots} cell={cell} cellH={cellH} shakeCell={shakeCell} endCell={trDragPath(data.givens, path).at(-1)} glow={glow} />
+        <Grid size={side} givens={data.givens} path={slots} cell={cell} cellH={cellH} endCell={trDragPath(data.givens, path).at(-1)} glow={run} finish={lost && !complete ? "loss" : complete ? "win" : null} route={lost && !complete ? route : null} />
       </div>
       {column && <div className="tr-spacer" aria-hidden />}
-      {framed ? (
-        <LiveSummary
-          testId="trail"
-          parts={complete ? ["Trail complete"] : [`Next ${nextNumber}`, `${toFill - placedTiles} to go`]}
-        />
-      ) : null}
       <div data-game-controls="actions" data-logic2-actions="" className="flex shrink-0 gap-3 px-2" style={{ width: side * cell + (side - 1) * GAP }}>
         <Button variant="outline"
           type="button"
           disabled={busy || slots.every((c, i) => c < 0 || data.givens.includes(i + 1))}
           onClick={undo}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-foreground disabled:opacity-40"
+          className="trl-action h-11 flex-1"
         >
+          <UndoIcon />
           Undo
         </Button>
         <Button variant="outline"
           type="button"
           disabled={busy || slots.every((c, i) => c < 0 || data.givens.includes(i + 1))}
           onClick={reset}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
+          className="trl-action h-11 flex-1"
         >
+          <ResetIcon />
           Reset
         </Button>
       </div>
     </div>
+  );
+}
+
+/** Undo and Reset's drawn icons (the gallery's kit; their own svg keeps the surface adapter from swapping the label). */
+function UndoIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8" />
+    </svg>
+  );
+}
+function ResetIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
+    </svg>
   );
 }
 

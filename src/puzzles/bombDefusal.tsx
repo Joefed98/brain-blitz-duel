@@ -1,15 +1,19 @@
 import { FitText } from "@/components/app/FitText";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { useOwnClock } from "@/lib/gameFrame/frameTimer";
+import { bombClueCards, bombClueDone } from "@/lib/duel/bombClues";
+import { CaseBoard, CaseReveal } from "./bombCaseStage";
 import { BEAT_CLEAR_MS, FinishStamp, OWN_MOMENT_MS, SOLVE_FINISH_MS, useFamilyFinish, useLandedVerdict } from "@/components/puzzles/familyFinish";
 import { holdForFamilyFinish } from "@/lib/fx/finishMoment";
 import { perfectMomentName } from "@/lib/words/moments";
 import { capSprite, wireSprite } from "@/components/puzzles/attention/attentionArt";
 import { RevealStats } from "@/components/puzzles/attention/RevealParts";
 import { useMoveSync } from "@/components/puzzles/useMoveSync";
-import { useLevelGoal } from "@/components/duel/GameFrame";
+import { useGoalProgress, useGoalText, useLevelGoal } from "@/components/duel/GameFrame";
 import { leveled } from "@/lib/duel/attentionLevels";
-import { attnSound } from "@/components/puzzles/attention/attentionFx";
+import { attnSound, lightBoardFinish } from "@/components/puzzles/attention/attentionFx";
 import { gameFx } from "@/lib/fx/kit";
 
 import { Button } from "@/components/ui/button";
@@ -35,8 +39,8 @@ import { playLock } from "@/lib/sound";
 import { useGameKeys } from "@/lib/desktop";
 
 import { soundCue } from "./logicFx";
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import "@/polish-layout/polish-nov3-speedatt.css";
+import "@/polish-attention/attention-redesign.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -305,6 +309,16 @@ function IntroExample() {
   );
 }
 
+// Only the parsed icon rules use buttons solely by letter. Older text
+// rules can depend on the actual colour, so they keep the dealt caps.
+function displayButtons(puzzle: BombPuzzleData, icons: boolean): BombButton[] {
+  if (!icons || puzzle.bombVersion !== 3) return puzzle.buttons;
+  return puzzle.buttons.map((button) => ({
+    ...button,
+    colour: button.label === "A" ? "RED" : "BLUE",
+  }));
+}
+
 function Stage({
   puzzle,
   phaseStartedAt,
@@ -327,7 +341,57 @@ function Stage({
   // Stage 12 F2: a visible defuse once the server says so (the timer freezes green, the panel lights in turn, the
   // casing's screws spin out), with Clean cut stamped when no Reset was needed.
   const resets = useRef(0);
-  const defused = useLandedVerdict("bomb") === true && submitted.current && !blown;
+  const verdict = useLandedVerdict("bomb");
+  const defused = verdict === true && submitted.current && !blown;
+  // The Attention redesign (14 Dec 2026): a bomb whose every rule has an icon card is played on the drawn case.
+  const cards = useMemo(() => (isBomb ? bombClueCards(puzzle.rules) : null), [isBomb, puzzle]);
+  // The case's display shows the round's clock, so the header's timer steps aside (Joe, 14 Dec 2026).
+  useOwnClock(!!cards);
+  const buttons = useMemo(
+    () => (isBomb ? displayButtons(puzzle, !!cards) : []),
+    [isBomb, puzzle, cards],
+  );
+  const [blastAt, setBlastAt] = useState<number | null>(null);
+  const [caseWon, setCaseWon] = useState(false);
+  const counter = `Steps ${actions.length}/${stepTotal}`;
+  useGoalText(cards ? counter : null);
+  const goOff = () => {
+    setBlastAt((at) => {
+      if (at !== null) return at;
+      attnSound("bomb.blast", { volume: 0.8 });
+      return performance.now();
+    });
+  };
+  // Each clue card's tick, sounded as it lands on the case.
+  const doneCount = cards ? cards.filter(({ clue }) => bombClueDone(clue, puzzle.type === "bomb" ? puzzle.wires : [], actions)).length : 0;
+  const lastDone = useRef(doneCount);
+  useEffect(() => {
+    if (doneCount > lastDone.current) attnSound("bomb.clueDone", { volume: 0.45 });
+    lastDone.current = doneCount;
+  }, [doneCount]);
+  useEffect(() => {
+    if (cards && verdict === false && submitted.current) goOff();
+  }, [cards, verdict]); // eslint-disable-line react-hooks/exhaustive-deps
+  useBoardFinish(
+    cards
+      ? {
+          win: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
+            setCaseWon(true);
+            attnSound("bomb.caseSafe", { volume: 0.7 });
+            if (!reduced) gameFx("win", document.querySelector("[data-bomb-case-board] .bomb-case-wrap"), { silent: true });
+            return reduced ? 240 : 1200;
+          },
+          loss: (fin) => {
+            lightBoardFinish(fin);
+            const { reduced } = fin;
+            goOff();
+            return reduced ? 240 : 1600;
+          },
+        }
+      : {},
+  );
   // Joe's rule (5 Dec 2026): the defuse shows once the signature beat is over, BEAT_CLEAR_MS after the press (the
   // verdict lands somewhere inside that), and the beat's hold is stretched to its end at the press itself, before the
   // verdict's hold is worked out.
@@ -342,13 +406,15 @@ function Stage({
     submitted.current = true;
     setBlown(true);
     attnSound("bomb.instant", { volume: 0.8 });
+    if (cards) setBlastAt(performance.now());
     setFrozenAt(Date.now());
     onSubmit(encodeBombActions(latestActions.current));
   });
   const latestActions = useRef<BombAction[]>([]);
-  const inFrame = useFrameProgress(Math.min(actions.length, stepTotal), stepTotal, "steps");
-  // A level's panel (stage 3): the goal line says its own number of steps.
-  useLevelGoal("bomb", isBomb && leveled(puzzle) ? `Defuse the bomb in ${stepTotal} steps` : null);
+  const inFrame = useGoalProgress(
+    cards ? null : { done: Math.min(actions.length, stepTotal), total: stepTotal, text: `${Math.min(actions.length, stepTotal)} / ${stepTotal} steps` },
+  );
+  useLevelGoal("bomb", !cards && isBomb && leveled(puzzle) ? `Defuse the bomb in ${stepTotal} steps` : null);
 
   useEffect(() => {
     onDraftAnswer?.(encodeBombActions(actions));
@@ -361,7 +427,10 @@ function Stage({
     // The Attention overhaul (stage 2): a cut snips (its recording, with the sparks); a press is a heavy click on the
     // cap itself; each step fills the next pip of the frame's step bar with a small relay tick. Nothing reacts beyond
     // that: the order is judged at DEFUSE.
-    if (isCut(action)) soundCue("bomb.cut");
+    if (isCut(action)) {
+      soundCue("bomb.cut");
+      gameFx("tap", document.querySelector(`[data-bomb-wire-row="${Number.parseInt(action.slice(1), 10) + 1}"]`), { silent: true });
+    }
     else {
       attnSound("bomb.press", { volume: 0.75 });
       gameFx("tap", document.querySelector(`[aria-label^="Button ${action.slice(1)},"]`), { silent: true });
@@ -424,6 +493,24 @@ function Stage({
 
   return (
     <div data-stage-column="2" data-logic-stage="bomb" data-bomb-blown={blown ? "" : undefined} data-bomb-instant={instant ? "" : undefined} data-bomb-defused={finale ? "" : undefined} className="relative flex min-h-0 flex-1 flex-col gap-2">
+      {cards ? (
+        <div data-game-arena="logic" data-bomb-redesign="">
+          <CaseBoard
+            cards={cards}
+            wires={puzzle.wires}
+            buttons={buttons}
+            switchPosition={puzzle.switchPosition}
+            actions={actions}
+            cut={cutWires}
+            pressed={pressed}
+            time={ledText(ledSeconds)}
+            status={blown || blastAt !== null ? "dead" : defused || finale || caseWon ? "safe" : "live"}
+            blastAt={blastAt}
+            disabled={locked || submitted.current}
+            onAction={act}
+          />
+        </div>
+      ) : (
       <div data-game-arena="logic">
         {/* The Attention overhaul: a clean matte card, each clue numbered on its own pip, names as coloured chips. */}
         <ol className="logic-bomb-rules bomb-clues w-full shrink-0 rounded-xl p-2" data-bomb-clues="">
@@ -454,37 +541,56 @@ function Stage({
           />
         </div>
       </div>
+      )}
       {finale ? <FinishStamp text={resets.current === 0 ? (perfectMomentName("bomb") ?? "Defused") : "Defused"} sub={`${actions.length} steps`} /> : null}
 
       <div data-game-controls="actions" className="flex shrink-0 items-center justify-between">
-        {inFrame ? null : (
-          <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
-            steps <span className="text-primary">{actions.length}</span> / {puzzle.stepCount || BOMB_MAX_SEQUENCE}
-          </p>
+        {cards && <span className="sr-only" role="status">{counter}</span>}
+        {cards && (blown || blastAt !== null) ? (
+          <strong role="status" className="bomb-loss-reason">
+            {blown
+              ? `Wrong action at step ${actions.length}`
+              : frozenAt === null
+                ? "Time ran out"
+                : actions.length < stepTotal
+                  ? "Incomplete sequence"
+                  : "Incorrect sequence"}
+          </strong>
+        ) : (
+          <>
+            {inFrame ? null : (
+              <p className="font-mono text-[11px] uppercase tracking-widest text-muted-foreground">
+                steps <span className="text-primary">{actions.length}</span> /{" "}
+                {puzzle.stepCount || BOMB_MAX_SEQUENCE}
+              </p>
+            )}
+            <div className="flex flex-1 items-center justify-center">
+              <Button
+                type="button"
+                disabled={locked || !actions.length}
+                onClick={defuse}
+                data-attn-action="primary"
+                className="attn-action h-11 w-3/4 rounded-lg px-4 font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40"
+              >
+                Defuse
+              </Button>
+            </div>
+            {instant ? null : (
+              <button
+                type="button"
+                disabled={locked || !actions.length || submitted.current}
+                onClick={() => {
+                  resets.current += 1;
+                  setActions([]);
+                }}
+                data-attn-action="secondary"
+                className="attn-action h-11 rounded-xl px-4 font-display text-xs font-bold uppercase tracking-widest disabled:opacity-40"
+              >
+                Reset
+              </button>
+            )}
+          </>
         )}
-        <div className="flex flex-1 items-center justify-center">
-        <Button
-          type="button"
-          disabled={locked || !actions.length}
-          onClick={defuse}
-          data-attn-action="primary"
-          className="attn-action h-11 w-3/4 rounded-lg px-4 font-display text-sm font-bold uppercase tracking-widest disabled:opacity-40"
-        >
-          Defuse
-        </Button>
-        </div>
-        {instant ? null : <button
-          type="button"
-          disabled={locked || !actions.length || submitted.current}
-          onClick={() => {
-            resets.current += 1;
-            setActions([]);
-          }}
-          data-attn-action="secondary"
-          className="attn-action h-11 rounded-xl px-4 font-display text-xs font-bold uppercase tracking-widest disabled:opacity-40"
-        >
-          Reset
-        </button>}
       </div>
     </div>
   );
@@ -571,6 +677,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 
 function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: PuzzleRevealProps) {
   if (puzzle.type !== "bomb") return null;
+  const cards = bombClueCards(puzzle.rules);
+  const buttons = displayButtons(puzzle, !!cards);
   const required = decodeBombActions(puzzle.required ?? puzzle.sequence ?? "");
   const constraints = decodeBombConstraints(puzzle.constraints ?? "");
   const shown = decodeBombActions(puzzle.sequence ?? "");
@@ -597,6 +705,16 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: Puz
               : `${replay.correctPrefix} of ${required.length} steps right`}
         </span>
       </p>
+      {cards && shown.length ? (
+        <CaseReveal
+          wires={puzzle.wires}
+          buttons={buttons}
+          switchPosition={puzzle.switchPosition}
+          order={shown}
+          defused={myCorrect && replay.defused}
+          time={myCorrect && myMsRemaining !== undefined ? ledText(Math.ceil(myMsRemaining / 1000)) : "00:00"}
+        />
+      ) : null}
       <ol className="bomb-rv-steps" aria-label="The steps" data-bomb-steps="">
         <li className="bomb-rv-head" aria-hidden="true">
           <span />
@@ -608,8 +726,8 @@ function Reveal({ timeLimitMs, puzzle, myAnswer, myCorrect, myMsRemaining }: Puz
           return (
             <li key={index} className="bomb-rv-step" data-step-state={state}>
               <span className="bomb-rv-num">{index + 1}</span>
-              <StepPicture action={shown[index]} wires={puzzle.wires} buttons={puzzle.buttons} />
-              <StepPicture action={mine[index]} wires={puzzle.wires} buttons={puzzle.buttons} mine />
+              <StepPicture action={shown[index]} wires={puzzle.wires} buttons={buttons} />
+              <StepPicture action={mine[index]} wires={puzzle.wires} buttons={buttons} mine />
             </li>
           );
         })}

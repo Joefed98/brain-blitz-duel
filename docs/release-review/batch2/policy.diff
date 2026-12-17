@@ -1,0 +1,64 @@
+--- a/scripts/overcharge-o3-check.ts
++++ b/scripts/overcharge-o3-check.ts
+@@ -37,3 +37,4 @@
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
+-import { acceptIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.functions";
++import { acceptIntroDemo, pickIntroDemo, type IntroDemoRow } from "../src/lib/duel/introDemo.functions";
++import { bundledIntroDemo } from "../src/lib/duel/bundledDemos";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+@@ -201,3 +202,5 @@
+       const opts = level === "normal" ? undefined : { level };
+-      const now = quiet(() => withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never))) as unknown as Puzzle;
++      const now = quiet(() => withSeededRandom(9600 + n, () =>
++        generatePuzzle(c.type, opts as never, c.type === "bubble" ? { pins: ["strategyPreRedesign"] } : undefined)
++      )) as unknown as Puzzle;
+       const before = quiet(() => withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never)))) as unknown as Puzzle;
+@@ -210,4 +213,5 @@
+   }
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
+-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
++  const liveRev = c.type === "bubble" ? 15 : c.rev;
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === liveRev, `${T}: LIVE_BANDS lists ${c.field} ${liveRev}`);
++  ok(new RegExp(`${c.field}=${liveRev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+
+@@ -302,4 +306,16 @@
+   const demo = (rev: number): IntroDemoRow => ({ game_type: c.type, seed: 1, puzzle: { ...p0, [c.field]: rev } as never, input_log: { run: "1|0||0|", ...(c.type === "orbit" ? { orbitBeltPeriodTicks: ORBIT_BELT_PERIOD_TICKS, orbitBeltRevision: ORBIT_BELT_REVISION } : {}) }, start_tick: 0, length_ticks: 600 });
+-  ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
+-  ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++  if (c.type === "bubble") {
++    const current = bundledIntroDemo("bubble");
++    if (!current || current.puzzle.type !== "bubble") throw new Error("Missing Coral Pop intro");
++    ok(current.puzzle.bubbleRev === 15 && acceptIntroDemo("bubble", current) === current, "Coral Pop: current Normal recording accepted");
++    const before = acceptIntroDemo("bubble", demo(c.before));
++    const overcharge = acceptIntroDemo("bubble", demo(c.rev));
++    ok(c.before === 12 && before === null, "Coral Pop: rev 12 refused in the current intro");
++    ok(c.rev === 13 && overcharge === null, "Coral Pop: rev 13 refused in the current intro");
++    ok(pickIntroDemo("bubble", before, current) === current, "Coral Pop: rev 12 falls back to the current recording");
++    ok(pickIntroDemo("bubble", overcharge, current) === current, "Coral Pop: rev 13 falls back to the current recording");
++  } else {
++    ok(acceptIntroDemo(c.type, demo(c.before)) !== null, `${T}: a demo recorded on ${c.field} ${c.before} still plays`);
++    ok(acceptIntroDemo(c.type, demo(c.rev)) !== null, `${T}: a demo recorded on ${c.field} ${c.rev} plays`);
++  }
+
+--- a/scripts/room-practice-grade-check.ts
++++ b/scripts/room-practice-grade-check.ts
+@@ -237,3 +237,12 @@
+ src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active" && !isKnockedOut\(knockout, p\.player_slot\)\)/.test(route), "the phone counts active players' answers only");
+-src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 2, "both server functions count active players' answers only");
++const close = server.slice(server.indexOf("const waitingOn = activePlayers(players, room.format_state);"), server.indexOf("const reason = puzzleCloseReason("));
++src(close.includes("const waitingOn = activePlayers(players, room.format_state);") &&
++  close.includes("const slots = await answeredSlots(client, room.id, round);") &&
++  close.includes("const answered = waitingOn.filter((p) => slots.has(p.player_slot)).length;") &&
++  server.includes("const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length, missingAllAway);"),
++  "phase advance counts answers from active slots only");
++src(server.includes("const answered = await activeAnsweredCount(client, room.id, data.roundNumber, players, room.format_state);") &&
++  server.includes("const slots = await answeredSlots(client, roomId, round);") &&
++  server.includes("return activePlayers(players, formatState).filter((p) => slots.has(p.player_slot)).length;"),
++  "submission counts answers from active slots only");
+ src(!/submissionCount/.test(server), "no server count of every answer row is left");
+--- a/scripts/run-checks.ts
++++ b/scripts/run-checks.ts
+@@ -48,2 +48,3 @@
+   "three-tilt-browser-check.ts": 900_000,
++  "pattern-redesign-gravity-browser-check.ts": 900_000,
+   // 74 active games × ~10 s each in headless Chromium (4 viewports each), plus starting a dev server.

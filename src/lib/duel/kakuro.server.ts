@@ -54,17 +54,20 @@ const SUBSETS: Map<number, number[]> = (() => {
   return out;
 })();
 
-const allowedCache = new Map<number, number>();
+// One lazy row per (open count, sum). Used digit masks have a zero low bit.
+const allowedCache: Uint16Array[] = [];
 /** The digits that can fill `len` open cells adding to `sum` without using `used` (bitmask, digits as bits 1–9). */
 function allowedMask(len: number, sum: number, used: number): number {
   if (len <= 0) return 0;
   if (sum <= 0 || sum > 45) return 0;
-  const key = (len * 64 + sum) * 1024 + used;
-  const hit = allowedCache.get(key);
-  if (hit !== undefined) return hit;
+  if (len > 9) return 0;
+  const key = len * 64 + sum;
+  const row = allowedCache[key] ??= new Uint16Array(512);
+  const hit = row[used >> 1];
+  if (hit) return hit - 1;
   let mask = 0;
   for (const m of SUBSETS.get(len * 64 + sum) ?? []) if (!(m & used)) mask |= m;
-  allowedCache.set(key, mask);
+  row[used >> 1] = mask + 1;
   return mask;
 }
 
@@ -85,7 +88,7 @@ function solverOf(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">): S
 }
 
 /** Cuts every open cell to what its runs allow and places singles; false on a contradiction. */
-function propagate(s: Solver, values: number[], masks: Map<number, number>): boolean {
+function propagate(s: Pick<Solver, "runs">, values: number[], masks: number[]): boolean {
   let changed = true;
   while (changed) {
     changed = false;
@@ -110,13 +113,13 @@ function propagate(s: Solver, values: number[], masks: Map<number, number>): boo
       if (!allow) return false;
       for (const c of run.cells) {
         if (values[c]) continue;
-        const m = masks.get(c)! & allow;
+        const m = masks[c]! & allow;
         if (!m) return false;
-        if (m !== masks.get(c)) {
-          masks.set(c, m);
+        if (m !== masks[c]) {
+          masks[c] = m;
           changed = true;
         }
-        if (popcount(m) === 1) {
+        if ((m & (m - 1)) === 0) {
           values[c] = 31 - Math.clz32(m);
           changed = true;
         }
@@ -138,38 +141,39 @@ export interface KakuroSearch {
 }
 
 export function searchKakuro(puzzle: Pick<KakuroPuzzleData, "size" | "white" | "clues">, limit = 2): KakuroSearch {
-  const s = solverOf(puzzle);
+  const s = { runs: kakuroRuns(puzzle), white: puzzle.white };
   const out: KakuroSearch = { count: 0, branches: 0, first: null, second: null };
   const values = new Array<number>(puzzle.size * puzzle.size).fill(0);
-  const masks = new Map<number, number>(s.white.map((c) => [c, FULL]));
-  const walk = (vals: number[], ms: Map<number, number>): void => {
+  // Cell ids are dense board offsets. Copy a small array per branch without rebuilding a Map.
+  const masks = new Array<number>(values.length).fill(FULL);
+  const walk = (vals: number[], ms: number[]): void => {
     if (out.count >= limit) return;
     if (!propagate(s, vals, ms)) return;
     let best = -1;
     let bestN = 10;
     for (const c of s.white) {
       if (vals[c]) continue;
-      const n = popcount(ms.get(c)!);
+      const n = popcount(ms[c]!);
       if (n < bestN) {
         bestN = n;
         best = c;
       }
     }
     if (best < 0) {
-      if (kakuroSolvedGrid(puzzle, vals)) {
-        out.count++;
-        if (!out.first) out.first = [...vals];
-        else out.second ??= [...vals];
-      }
+      // A complete grid just passed a stable propagation pass. Every run
+      // had zero open cells, no duplicate digit and zero sum remaining.
+      out.count++;
+      if (!out.first) out.first = [...vals];
+      else out.second ??= [...vals];
       return;
     }
     out.branches++;
-    const m = ms.get(best)!;
+    const m = ms[best]!;
     for (let d = 1; d <= 9; d++) {
       if (!(m & (1 << d))) continue;
       const v2 = [...vals];
       v2[best] = d;
-      walk(v2, new Map(ms));
+      walk(v2, ms.slice());
       if (out.count >= limit) return;
     }
   };
@@ -262,7 +266,14 @@ export function kakuroLayouts(size = KAKURO_SIZE): number[][] {
     }
     if (chosen.length === 6) return;
     for (let i = from; i < interior.length; i++) {
-      chosen.push(interior[i]!);
+      // Black cells are chosen in row order. A white cell just left or above
+      // this one can never gain another neighbour on its run once we cut it off.
+      const cell = interior[i]!;
+      const col = cell % size;
+      const row = Math.floor(cell / size);
+      if (col > 1 && !chosen.includes(cell - 1) && (col === 2 || chosen.includes(cell - 2))) continue;
+      if (row > 1 && !chosen.includes(cell - size) && (row === 2 || chosen.includes(cell - 2 * size))) continue;
+      chosen.push(cell);
       walk(i + 1);
       chosen.pop();
     }

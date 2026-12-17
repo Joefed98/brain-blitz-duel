@@ -1127,6 +1127,11 @@ const dragonGameV3 = { ...swingGame, init: initDragonsV3 };
 const chaseGameV4 = { ...swingGame, init: initV4 };
 export function swingGameFor(rev?: number, level?: unknown): typeof swingGame {
   // (swingRev 19, the ladder: the puzzle's stored level, Normal when absent.)
+  if (rev === 20) {
+    const game = swingLadderGame(swingLadderLevel(level));
+    // Keep the ninety second clock. The second lighting mode has no grab cutoff.
+    return { ...game, init: seed => ({ ...game.init(seed), dark: 2 }) };
+  }
   if (rev === SWING_REV_LADDER) return swingLadderGame(swingLadderLevel(level));
   // (swingRev 18's levels: the puzzle's stored level; absent or Normal, today's game.)
   if (rev === SWING_REV_BIG) {
@@ -1468,7 +1473,7 @@ export function swingWorldH(state: { worldH?: number }): number {
 }
 /** The world height (px) a stored round's swingRev plays in. */
 export function swingWorldHFor(rev?: number | null): number {
-  if (rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER) return SWING_V13_H;
+  if (rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === 20 || rev === SWING_REV_LADDER) return SWING_V13_H;
   return rev === SWING_REV_TALL || rev === SWING_REV_TARGET || rev === SWING_REV_STRICT ? SWING_TALL_H : SWING_WORLD_H;
 }
 
@@ -1848,14 +1853,14 @@ export function swingWorldW(state: { worldW?: number }): number {
 }
 /** The world width (px) a stored round's swingRev plays in. */
 export function swingWorldWFor(rev?: number | null): number {
-  return rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER ? SWING_V13_W : SWING_WORLD_W;
+  return rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === 20 || rev === SWING_REV_LADDER ? SWING_V13_W : SWING_WORLD_W;
 }
 /**
  * The height (px) a stored round's reveal and demo draw at in the shared 390-wide reveal box: the
  * world's own height, or for swingRev 13's 450-wide view the height that keeps its shape (731).
  */
 export function swingRevealHFor(rev?: number | null): number {
-  return rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER ? Math.round((SWING_V13_H * SWING_WORLD_W) / SWING_V13_W) : swingWorldHFor(rev);
+  return rev === SWING_REV_EXPAND || rev === SWING_REV_ASSAULT || rev === SWING_REV_REWORK || rev === SWING_REV_DARK || rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === 20 || rev === SWING_REV_LADDER ? Math.round((SWING_V13_H * SWING_WORLD_W) / SWING_V13_W) : swingWorldHFor(rev);
 }
 
 /** Grabbing from a ledge, the hero kicks off it: SWING_LEDGE_KICK of forward speed along the swing. */
@@ -4170,7 +4175,7 @@ function reworkCourse(c: V14Course, sections: SwingSection[], ledges: SwingLedge
  */
 export function prepareSwingCourse(seed: number, rev?: number, level?: unknown): void {
   // (A swingRev 18 level builds its own course: the puzzle's stored level.)
-  if (rev === SWING_REV_LADDER || rev === SWING_REV_BIG || rev === SWING_REV_SLIDE || rev === SWING_REV_DARK || rev === SWING_REV_REWORK || rev === SWING_REV_ASSAULT) swingGameFor(rev, level).init(seed);
+  if (rev === 20 || rev === SWING_REV_LADDER || rev === SWING_REV_BIG || rev === SWING_REV_SLIDE || rev === SWING_REV_DARK || rev === SWING_REV_REWORK || rev === SWING_REV_ASSAULT) swingGameFor(rev, level).init(seed);
 }
 
 /** The rope's body (swingRev 15's look-ahead kit below). */
@@ -4256,7 +4261,7 @@ const V16_SHAPE: V15Shape = { blocks: SWING_V16_BLOCKS, runs: SWING_V16_RUNS, sq
  * An anchor at or past it is in the dark: not drawn and never grabbed.
  */
 export function swingDarkFrom(s: Pick<SwingState, "dark" | "sections" | "sec" | "ledges" | "anchors" | "hangHook" | "sliders" | "lvl">): number {
-  if (!s.dark || !s.sections) return SWING_NO_DARK;
+  if (s.dark !== 1 || !s.sections) return SWING_NO_DARK;
   // (A swingRev 18 level with every stretch lit: no dark.)
   if (s.lvl && !SWING_LEVELS[s.lvl].dark) return SWING_NO_DARK;
   const total = s.sections.length;

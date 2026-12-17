@@ -57,3 +57,98 @@
 .lookout-bonus-chip[data-found] .lookout-bonus-star { opacity: 1; }
 /* The reveal's loops round the words not found. */
 .lookout-loop.lookout-loop-missed { stroke: color-mix(in srgb, var(--jz-red) 80%, white); stroke-dasharray: 0.18 0.12; }
+
+/*
+ * The Word redesign (14 Dec 2026, wordSearchRev 7): the line the unused squares spell, under the board once every listed
+ * word is found, word by word in the category's cyan with the bonus word gold. Never cut: it wraps, 13 px at least.
+ */
+[data-polish="wordsearch"] .lookout-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  max-width: 100%;
+  padding: 0 4px;
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1.25;
+  letter-spacing: 0.08em;
+  color: var(--category-accent, var(--jz-text-1));
+}
+[data-polish="wordsearch"] .lookout-line [data-ws-line-word="bonus"] { color: var(--jz-gold); }
+[data-polish="wordsearch"] [data-ws-line-cell="used"]:not([data-ws-found]) { opacity: 0.55; }
+
+/*
+ * Joe's Word gallery, round 3 (14 Dec 2026): the loop round a found word a thin, see-through gold line (the letters under
+ * it stay readable, in the gold ledge's ink); the word chips are round pills: found words gold on a gold-tinted pill, a
+ * word still to find just its letter count, the bonus a gold star and "?"; the category is the frame's pill, so no title
+ * stands over the board; the line the unused squares spell is the category's cyan at the gallery's 19 px. Display only.
+ */
+[data-polish="wordsearch"] .lookout-loop:not(.lookout-loop-missed) {
+  stroke-width: 0.045;
+  stroke-opacity: 0.75;
+  fill: color-mix(in srgb, var(--jz-gold) 9%, transparent);
+}
+[data-polish="wordsearch"] [data-ws-found][data-wa][data-wa][data-wa][data-wa] { color: var(--jz-navy) !important; }
+[data-polish="wordsearch"][data-ws-row] .lookout-word-chip,
+[data-polish="wordsearch"][data-ws-row] .lookout-word-placeholder,
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip {
+  height: 28px;
+  min-height: 28px;
+  min-width: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--jz-surface-2);
+  font-family: var(--jz-font);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+[data-polish="wordsearch"][data-ws-row] .lookout-word-chip { background: color-mix(in srgb, var(--jz-gold) 22%, var(--jz-surface)); color: var(--jz-gold); }
+[data-polish="wordsearch"][data-ws-row] [data-ws-chip="open"] > :first-child { display: none; }
+[data-polish="wordsearch"][data-ws-row] [data-ws-chip="open"] > :last-child { background: none; padding: 0; font-family: var(--jz-font); font-size: 15px; font-weight: 800; color: var(--jz-text-2); }
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip .lookout-bonus-star,
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip .lookout-bonus-text { font-size: 15px; opacity: 1; color: var(--jz-gold); }
+[data-polish="wordsearch"][data-ws-row] .lookout-bonus-chip[data-found] { background: color-mix(in srgb, var(--jz-gold) 22%, var(--jz-surface)); }
+[data-polish="wordsearch"][data-ws-row] .lookout-words { gap: 8px 10px; }
+[data-polish="wordsearch"][data-ws-row] [data-ws-title] { display: none; }
+[data-polish="wordsearch"][data-ws-row] .lookout-line { font-size: 19px; gap: 2px 9px; color: var(--jz-cyan); }
+/* Expert in the figure row: a plain line where the counts would be (the gallery's Expert). */
+[data-polish="wordsearch"] .lookout-no-counts { font-size: 13px; font-weight: var(--jz-weight-bold); color: var(--jz-text-2); white-space: nowrap; align-self: center; }
+.game-column [data-polish="wordsearch"][data-stage-column] > [data-game-arena="board"] {
+  width: calc(100% + 12px);
+  height: 142cqw;
+  max-height: 142cqw;
+}
+[data-polish="wordsearch"] [data-ws-cell] { aspect-ratio: auto; }
+[data-polish="wordsearch"] [data-game-controls="actions"]:empty { display: none; }
+[data-polish="wordsearch"][data-ws-row] [data-ws-line-text] {
+  font-size: clamp(14px, 4vw, 18px);
+  letter-spacing: 0.025em;
+}
+[data-puzzle-play] [data-board-finish="loss"]:has([data-polish="wordsearch"]):not(:has([data-ws-chip="open"])) .figure-value {
+  color: var(--jz-loss);
+}
+/* On short phones the clue takes the list's place while the bonus is live.
+   Keep the completed list available to assistive technology and restore it
+   in full once the bonus is found. */
+@media (max-height: 740px) {
+  [data-polish="wordsearch"][data-ws-row] [data-ws-line-text] + .lookout-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Reserve breathing room above the first visible control without resizing the grid. */
+[data-puzzle-play] [data-polish="wordsearch"][data-ws-row] [data-game-arena] + [data-game-controls] {
+  padding-top: 12px;
+  margin-top: -8px !important;
+}

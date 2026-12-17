@@ -7,6 +7,7 @@ import { puzzleScoreRevOf } from "../../src/lib/duel/puzzleScoreRev";
 import { answerWords, commonWords, isWord, wordsFrom } from "../../src/lib/duel/dictionary.server";
 import { lwEncodeLog, lwUsesJar, lwUsesLog } from "../../src/lib/duel/letterWheel";
 import { checkWordsmithWord, gradeWordsmith } from "../../src/lib/duel/wordsmith.server";
+import { nucleusSpend, nucleusStart, WORDSMITH_REV_CHARGE } from "../../src/lib/duel/wordRedesign";
 import { checkWordHuntPath, gradeWordHunt, isWordHuntMiss } from "../../src/lib/duel/wordHunt.server";
 import { WORDHUNT_MAX_MISSES, WORDHUNT_MISS_MARK, WORDHUNT_REV_MISSES } from "../../src/lib/duel/scoring";
 import { WORDSMITH_REV_DEPTH } from "../../src/lib/duel/scoring";
@@ -111,16 +112,26 @@ const nucleus: PuzzleKit = {
     const steps: Step[] = [];
     const found: string[] = [];
     let at = 0;
+    // The Word redesign's Charge (wordsmithRev 7): the player sees the dark discs, so a word the charges can't pay
+    // for is passed over; the phone sends the words in the order played (newest last).
+    const charge = (d.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
+    let charges = nucleusStart(d.letters);
+    const send = () => (charge ? [...found].reverse() : found).join(",");
     for (const [i, { word }] of pool.entries()) {
+      if (charge) {
+        const next = nucleusSpend(d.letters, charges, word);
+        if (!next) continue;
+        charges = next;
+      }
       const slow = (isCommon(word) ? 1 : 2.5) * (1 + i / Math.max(1, pool.length));
       while (rng.chance(skill.err)) {
         // A rejected try (a plural, a non-word, a word without the centre): time only.
         at += thinkMs(rng, BASE * 0.7, skill);
-        steps.push({ answer: found.join(","), atMs: at });
+        steps.push({ answer: send(), atMs: at });
       }
       at += thinkMs(rng, BASE * slow, skill);
       found.unshift(word);
-      steps.push({ answer: found.join(","), atMs: at });
+      steps.push({ answer: send(), atMs: at });
     }
     return { steps: fullClock(steps, (a) => gradeWordsmith(d, a, 0).isCorrect, limitMs) };
   },

@@ -1,4 +1,6 @@
-import { successHud, successFrame } from "./success.renderer";
+import {portrait,pool,light,shatter,rng} from "./gallery.renderer";
+import { chips, finishProgress, bank, fragments } from "./retroRound.renderer";
+import { successFrame } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { arcadeFx } from "./arcadeFx.renderer";
 import { hoverFxFor } from "./arcadeFxGames.renderer";
@@ -16,8 +18,6 @@ import {
   HOVER_DISC_X,
   HOVER_IMPULSE,
   HOVER_PILLAR_W,
-  HOVER_SCROLL_MAX,
-  HOVER_SCROLL_START,
   HOVER_TALL_H,
   HOVER_WORLD_W,
   HOVER_SHIELD_INVULN,
@@ -37,18 +37,8 @@ import { arcadeReducedEffects } from "../fx/lowEnd";
 import { blob } from "./polishA1.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
 import { worldContinuedScene } from "./worldContinued.renderer";
-import {
-  pixelRect,
-  pixelShape,
-  retroBloom,
-  retroClock,
-  retroHud,
-  retroScreen,
-  retroText,
-  RETRO_RED,
-  RETRO_WHITE,
-} from "./retro.renderer";
-import { RETRO_PAYOFF_MS, countUp, fxFlash, fxShards, fxSparks, retroEndAge, retroFx, retroPayoffBanner, retroRunBanked } from "./retroFx.renderer";
+import { pixelRect, pixelShape, retroBloom, retroClock, retroScreen, retroText, retroHudFloorPx, RETRO_FONT, RETRO_RED, RETRO_WHITE } from "./retro.renderer";
+import { RETRO_PAYOFF_MS, fxFlash, fxShards, fxSparks, retroFx } from "./retroFx.renderer";
 import { hoverScrape } from "./retroMoments";
 
 const FP = 256;
@@ -63,7 +53,7 @@ const barrierCache = new Map<string, ArtCanvas>();
 function barrierSprite(w: number, colour: string): ArtCanvas | null {
   const cached = barrierCache.get(colour);
   if (cached) return cached;
-  const RH = HOVER_TALL_H;
+  const RH = HOVER_TALL_H + 48;
   const layer = artCanvas(w * 2, RH * 2);
   const c = layer && artContext(layer);
   if (!layer || !c) return null;
@@ -224,6 +214,8 @@ function drawNight(ctx: CanvasRenderingContext2D, H: number, idx: number): void 
 }
 
 function draw(ctx: CanvasRenderingContext2D, state: HoverState, size: CanvasSize): void {
+  if(state.discR)return portrait(ctx,size,HOVER_WORLD_W,height=>
+    arcadeFx(ctx,{...hoverFxFor(state),height},state,()=>drawWorld(ctx,state,true,height)));
   retroScreen(ctx, size, HOVER_WORLD_W, hoverWorldH(state), "fit", (c) => arcadeFx(c, hoverFxFor(state), state, () => drawWorld(c, state)));
 }
 function drawReveal(ctx: CanvasRenderingContext2D, state: HoverState, size: CanvasSize): void {
@@ -285,59 +277,17 @@ function drawStarField(ctx: CanvasRenderingContext2D, state: HoverState, H: numb
   ctx.restore();
 }
 
-function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndicator = true): void {
+function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndicator = true,viewH=hoverWorldH(state)): void {
   const HOVER_WORLD_H = hoverWorldH(state);
-  drawNight(ctx, HOVER_WORLD_H, hoverSkyIndex(state));
+  ctx.save();
+  if (state.discR) {
+    hoverCamera(ctx,state,viewH,viewH);
+  }
+  if(!state.discR){drawNight(ctx, HOVER_WORLD_H, hoverSkyIndex(state));
   drawStarField(ctx, state, HOVER_WORLD_H);
-  drawNearStars(ctx, state, HOVER_WORLD_H);
-  const bloom = retroBloom();
-  const discLeft = HOVER_DISC_X - HOVER_DISC_R;
-  const width = px(HOVER_PILLAR_W);
-
-  state.pillars.forEach((pillar, index) => {
-    const left = px(pillarX(pillar, state.distance));
-    if (left > HOVER_WORLD_W || left + width < 0) return;
-    const colour = BARRIER_CYCLES[Math.floor(index / 7) % 6] ?? "#FF4DFF";
-    // After crossing, scroll speed is constant until the next gate. Recover
-    // the pass age from distance, even on a fresh reveal or a skipped frame.
-    const passedBy = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - discLeft));
-    const duration = reducedMotion() ? 9 : 18;
-    const age = passedBy / px(hoverScroll(index + 1));
-    const flash = index < state.gates && age >= 0 && age < duration ? 1 - age / duration : 0;
-    // Tuning D: one white pulse while the saucer passes through, from its nose
-    // reaching the barrier until just after its tail clears it (crash excluded).
-    const through = px(state.distance - (pillar.x0 - (HOVER_DISC_X + HOVER_DISC_R)));
-    const span = width + 2 * px(HOVER_DISC_R) + 10;
-    const live = index < state.gates || (index === state.gates && !state.crashed);
-    const pulse = live && through >= 0 && through < span ? Math.sin((Math.PI * through) / span) : 0;
-    const top = px(hoverGapTop(pillar, state.tick));
-    const bottom = top + px(pillar.gapH);
-    if (pillar.tightTop !== undefined) {
-      // hoverRev 9 tight gate: the barrier has its main gap and a narrow gold-rimmed one.
-      const tTop = px(pillar.tightTop);
-      const tBot = tTop + px(pillar.tightH ?? 0);
-      const [a, b] = tTop < top ? [[tTop, tBot], [top, bottom]] : [[top, bottom], [tTop, tBot]];
-      drawPipe(ctx, left, 0, width, a[0]!, colour, bloom, flash, "bottom", pulse);
-      drawPipe(ctx, left, a[1]!, width, b[0]! - a[1]!, colour, bloom, flash, "both", pulse);
-      drawPipe(ctx, left, b[1]!, width, HOVER_WORLD_H - b[1]!, colour, bloom, flash, "top", pulse);
-      drawTightRims(ctx, state, index, left, width, tTop, tBot);
-      drawCentreLine(ctx, state, index, left, width);
-    } else {
-    drawPipe(ctx, left, 0, width, top, colour, bloom, flash, "bottom", pulse);
-    if (pillar.gap2Top !== undefined) {
-      // hoverRev 2 two-gap barrier: a middle block between the upper and lower gaps.
-      const top2 = px(pillar.gap2Top);
-      const bottom2 = top2 + px(pillar.gap2H ?? 0);
-      drawPipe(ctx, left, bottom, width, top2 - bottom, colour, bloom, flash, "both", pulse);
-      drawPipe(ctx, left, bottom2, width, HOVER_WORLD_H - bottom2, colour, bloom, flash, "top", pulse);
-      drawForkArrows(ctx, left + width / 2 - 3, bottom, top2);
-    } else drawPipe(ctx, left, bottom, width, HOVER_WORLD_H - bottom, colour, bloom, flash, "top", pulse);
-    }
-    if (pillar.movePhase !== undefined) drawSlideRail(ctx, left, width, pillar, state.tick);
-    drawStar(ctx, state, pillar, index, left + width / 2);
-    drawStarPlusOne(ctx, state, pillar, index, left + width / 2);
-  });
-
+  drawNearStars(ctx, state, HOVER_WORLD_H);}
+  const discLeft = HOVER_DISC_X - (state.discR ?? HOVER_DISC_R);
+  gates(ctx,state,HOVER_WORLD_H);
   // hoverRev 9: star chains and shield bubbles in the open space between barriers.
   if (state.xp) {
     drawChains(ctx, state);
@@ -355,7 +305,10 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   if ((state.invuln ?? 0) > 0 && !state.crashed) ctx.globalAlpha = reducedMotion() ? 0.7 : Math.floor(state.tick / 4) % 2 ? 0.4 : 0.9;
   // Stage 3 of the Retro overhaul: a run flown to the end lifts the saucer off the top of the screen with a streak
   // under it (the round-end payoff, on the presentation clock while the stage holds the submit; display only).
-  const flyAge = retroEndAge(ctx, "hover-fly", hoverSurvived(state), state.tick);
+  const won = hoverSurvived(state);
+  const ended = crashIndicator && (won || state.crashed);
+  const k = finishProgress(ctx,"hover",state.tick,ended) ?? 0;
+  const flyAge = won ? 950*k : null;
   const lift = flyAge === null ? 0 : Math.min(1, flyAge / 900) ** 2 * (px(state.y) + 60);
   if (lift > 0) {
     ctx.save();
@@ -374,7 +327,7 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
   // Stage 3 PR 4: the other players' ghosts, under the saucer (none unless a room's live stage set a source).
   const ghosts = courseGhostsNow();
   if (ghosts.length) {
-    const r = px(HOVER_DISC_R);
+    const r = (state.discR ?? HOVER_DISC_R) / 256;
     const ghostState = { ...state, crashed: false } as HoverState;
     for (const g of nearestCourseGhosts(ghosts, state.distance, state.y)) {
       const gx = px(HOVER_DISC_X + g.gx - state.distance);
@@ -384,47 +337,28 @@ function drawWorld(ctx: CanvasRenderingContext2D, state: HoverState, crashIndica
     }
   }
   ctx.save();
+  if (state.crashed && crashIndicator) {
+    const x=px(HOVER_DISC_X),y=px(state.y);
+    shatter(ctx,x,y,k);
+    ctx.translate(x+48*k,y-120*k+(HOVER_WORLD_H-y+175)*k*k);
+    ctx.rotate(k*9);
+    ctx.translate(-x,-y);
+  }
   ctx.translate(0, -lift);
   drawSaucer(ctx, state, crashIndicator);
   ctx.restore();
   ctx.globalAlpha = 1;
-  if (state.xp) drawShield(ctx, state);
+  if (state.xp && !ended) drawShield(ctx, state);
   hoverEffects(ctx, state);
-  if (flyAge !== null) retroPayoffBanner(ctx, HOVER_WORLD_W, HOVER_WORLD_H * 0.6, "COURSE COMPLETE", `BARRIERS ${countUp(state.gates, flyAge)}`, flyAge);
-  // One Retro HUD (3 Nov 2026): barriers top left, stars and chains top right, two rows at most.
+  ctx.restore();
   const totals = state.xp ? hoverFeatureTotals(state) : null;
-  retroHud(
-    ctx,
-    HOVER_WORLD_W,
-    { text: `BARRIERS ${state.gates}/${state.totalGates}` },
-    [
-      // The gold stars taken of the course's (10), named as the reveal names the part ("Gold stars"; its figure is points).
-      (state.totalStars ?? 0) > 0 ? { text: hoverGoldHudText(state), colour: STAR_GOLD } : null,
-      totals ? { text: `CHAINS ${state.chainsDone ?? 0}/${totals.chains}`, colour: STAR_GOLD } : null,
-    ],
-    { wrapMain: (draw) => successHud(ctx, "hover", state.tick, 12, 8, draw) },
-  );
-
-  if (state.crashed && crashIndicator) {
-    ctx.fillStyle = "rgba(255,59,92,0.2)";
-    ctx.fillRect(0, 0, HOVER_WORLD_W, HOVER_WORLD_H);
-  }
-  // Stage 12 F4: a crash banks the run under the Retro marquee (the barriers flown, the gold stars taken), after the
-  // crash's red beat; a run flown to the end keeps COURSE COMPLETE above. Display only.
-  retroRunBanked(
-    ctx,
-    ctx,
-    "hover",
-    state.crashed && crashIndicator,
-    state.tick,
-    HOVER_WORLD_W,
-    HOVER_WORLD_H,
-    [
-      { label: "BARRIERS", value: state.gates, suffix: `/${state.totalGates}` },
-      ...((state.totalStars ?? 0) > 0 ? [{ label: "GOLD STARS", value: state.stars ?? 0, suffix: `/${state.totalStars ?? 0}` }] : []),
-    ],
-    { accent: SAUCER, y: HOVER_WORLD_H * 0.48, delayMs: 200 },
-  );
+  const right: [string,string,string][] = [];
+  if(state.totalStars) right.push(["GOLD", (state.stars ?? 0)+"/"+state.totalStars, STAR_GOLD]);
+  if(totals) right.push(["CHAINS",(state.chainsDone ?? 0)+"/"+totals.chains,"#9AEFFF"]);
+  chips(ctx,HOVER_WORLD_W,[["BARRIERS",state.gates+"/"+state.totalGates]],right.slice(0,1));
+  if (right.length > 1) chips(ctx,HOVER_WORLD_W,[],right.slice(1),0,35);
+  bank(ctx,ctx,"hover",state.tick,ended,HOVER_WORLD_W,viewH,won?"COURSE COMPLETE":"",
+    [{label:"BARRIERS",value:state.gates,suffix:"/"+state.totalGates},{label:"GOLD STARS",value:state.stars??0}],SAUCER);
 }
 
 const STAR_GOLD = "#FFD84A";
@@ -455,6 +389,22 @@ export function drawStar(ctx: CanvasRenderingContext2D, state: HoverState, pilla
     ctx.globalAlpha = pulse;
     ctx.drawImage(glow, cx - r * 2.4, cy - r * 2.4, r * 4.8, r * 4.8);
     ctx.globalAlpha = 1;
+  }
+  if (state.discR) {
+    const t = reducedMotion()?0:retroClock()/1800;
+    pool(ctx,cx,cy,23+2*Math.sin(t*8),"rgba(255,193,28,.82)");
+    ctx.fillStyle=STAR_GOLD;
+    for(let j=0;j<24;j++){
+      const a = Math.PI*j/12+t;
+      ctx.fillRect(Math.round(cx+18*Math.sin(a))-1,Math.round(cy+18*Math.cos(a))-1,2,2);
+    }
+    pixelShape(ctx,cx,cy,r,1,(x,y)=>{
+      const a = Math.atan2(x,-y);
+      const angle = Math.abs(Math.atan2(Math.sin(5*a),Math.cos(5*a)))/5;
+      if(Math.hypot(x,y)*(Math.cos(angle)+1.48*Math.sin(angle))>r) return null;
+      return y<0?"#FFF7AB":STAR_GOLD;
+    });
+    return;
   }
   const twinkle = reducedMotion() ? 0 : Math.floor(retroClock() / 180) % 4;
   pixelShape(ctx, cx, cy, r, 2, (dx, dy) => {
@@ -559,7 +509,7 @@ export function drawPipe(
   // Polish A2: the soft light the gap's lip throws into the gap (a cached sprite; reduced effects skip it).
   const glow = !arcadeReducedEffects() ? capGlowSprite(w, colour) : null;
   if (glow) {
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = 1;
     for (const end of ends) {
       if (end === "bottom") ctx.drawImage(glow, x - GLOW_REACH, y + h - 1, w + GLOW_REACH * 2, GLOW_REACH * 3);
       else {
@@ -580,6 +530,13 @@ export function drawPipe(
     for (let row = 0; row < h; row += 12)
       pixelRect(ctx, x, y + row, w, Math.min(11, h - row), colour);
   }
+  for (let row=0;row<h;row+=12) {
+    ctx.fillStyle="rgba(255,255,255,.32)";
+    ctx.fillRect(x+4,y+row,4,10);
+    ctx.fillStyle="rgba(10,0,38,.4)";
+    ctx.fillRect(x+w-8,y+row,6,11);
+    ctx.fillRect(x,y+row+10,w,2);
+  }
   // Polish A2: a lit cap at the gap end, the colour at full strength brightening to the lip.
   for (const end of ends) {
     const cap = Math.min(8, h);
@@ -591,6 +548,16 @@ export function drawPipe(
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.fillRect(x, end === "bottom" ? capTop : capTop + cap - 1, w, 1);
   }
+  ctx.restore();
+  ctx.save();
+  light(ctx,colour,16);
+  for(const end of ends){
+    const cy=end==="bottom"?y+h-6:y;
+    ctx.fillStyle=colour;ctx.fillRect(x-1,cy,w+2,6);
+    ctx.fillStyle="#FFF1FF";ctx.fillRect(x-1,end==="bottom"?cy+4:cy,w+2,2);
+  }
+  ctx.restore();
+  ctx.save();
   // A thin jagged energy trace remains inside the flat facing block edge.
   for (const end of ends) {
     const edge = end === "bottom" ? y + h - 1 : y;
@@ -660,7 +627,7 @@ export function drawShipLight(ctx: CanvasRenderingContext2D, state: HoverState):
 export function drawSaucer(ctx: CanvasRenderingContext2D, state: HoverState, crashIndicator: boolean): void {
   const cx = px(HOVER_DISC_X);
   const cy = px(state.y);
-  const r = px(HOVER_DISC_R);
+  const r = (state.discR ?? HOVER_DISC_R) / 256;
   // Thruster puff for a few ticks after a tap; background decoration under the saucer.
   const sinceTap = Math.round((state.vy - HOVER_IMPULSE) / 90);
   if (!state.crashed && sinceTap >= 0 && sinceTap < 8) {
@@ -676,6 +643,19 @@ export function drawSaucer(ctx: CanvasRenderingContext2D, state: HoverState, cra
   // its centre, at most hoverTiltSlope's 0.12, so no block moves more than about 1.3 px: inside the disc's 2 px rule).
   const slope = state.crashed || reducedMotion() ? 0 : hoverTiltSlope(state.vy);
   ctx.save();
+  if(state.discR){
+    if(!state.crashed){
+      // The transparent canopy and engine surround trace the actual disc.
+      ctx.strokeStyle="rgba(255,223,118,.78)";
+      ctx.lineWidth=1;
+      ctx.beginPath();ctx.arc(cx,cy,r-.5,0,2*Math.PI);ctx.stroke();
+      const beam=ctx.createLinearGradient(cx,cy+6,cx,cy+49);
+      beam.addColorStop(0,"rgba(255,220,90,.48)");beam.addColorStop(1,"rgba(255,210,77,0)");
+      ctx.fillStyle=beam;ctx.beginPath();ctx.moveTo(cx-6,cy+8);ctx.lineTo(cx+6,cy+8);
+      ctx.lineTo(cx+15,cy+49);ctx.lineTo(cx-15,cy+49);ctx.fill();
+    }
+    pool(ctx,cx,cy,25,state.crashed?"rgba(255,62,90,.82)":"rgba(255,217,68,.55)");
+  }
   if (slope !== 0) ctx.transform(1, slope, 0, 1, 0, -slope * cx);
   drawSaucerBody(ctx, state, crashIndicator, cx, cy, r, blink, body);
   ctx.restore();
@@ -776,7 +756,7 @@ function drawTightRims(ctx: CanvasRenderingContext2D, state: HoverState, index: 
   }
   if (state.tightTaken?.includes(index)) {
     const pillar = state.pillars[index]!;
-    const age = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R))) / px(hoverScroll(index + 1));
+    const age = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (state.discR ?? HOVER_DISC_R)))) / px(hoverScroll(index + 1));
     if (age >= 0 && age < 24) {
       ctx.globalAlpha = 0.7 * (1 - age / 24);
       ctx.fillStyle = RETRO_WHITE;
@@ -821,7 +801,7 @@ function drawChains(ctx: CanvasRenderingContext2D, state: HoverState): void {
   const r = px(HOVER_STAR_R) * CHAIN_STAR_DRAW_SCALE;
   const glow = !arcadeReducedEffects() ? starGlowSprite() : null;
   const sprite = chainStarSprite();
-  const reachBack = HOVER_DISC_R + HOVER_STAR_R;
+  const reachBack = (state.discR ?? HOVER_DISC_R) + HOVER_STAR_R;
   (state.chains ?? []).forEach((chain, c) => {
     const first = chain.stars[0]!;
     const last = chain.stars[chain.stars.length - 1]!;
@@ -914,7 +894,7 @@ function drawPickups(ctx: CanvasRenderingContext2D, state: HoverState): void {
 function drawShield(ctx: CanvasRenderingContext2D, state: HoverState): void {
   const cx = px(HOVER_DISC_X);
   const cy = px(state.y);
-  const r = px(HOVER_DISC_R);
+  const r = (state.discR ?? HOVER_DISC_R) / 256;
   if (state.shield && !state.crashed) {
     ctx.strokeStyle = SHIELD_CYAN;
     ctx.globalAlpha = 0.85;
@@ -998,7 +978,7 @@ function drawCentreLine(ctx: CanvasRenderingContext2D, state: HoverState, index:
   } else if (logged !== undefined) {
     // Threaded and graded: the whole line stays lit at its grade, fading as the barrier scrolls away.
     const grade = logged & 3;
-    const age = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R))) / px(hoverScroll(index + 1));
+    const age = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (state.discR ?? HOVER_DISC_R)))) / px(hoverScroll(index + 1));
     const fade = age < 0 ? 1 : Math.max(0, 1 - age / CENTRE_FADE);
     if (fade > 0) {
       ctx.globalAlpha = CENTRE_ALPHA[0] + (CENTRE_ALPHA[grade]! - CENTRE_ALPHA[0]) * fade;
@@ -1027,13 +1007,36 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
   const scrape = hoverScrape(state);
   if (scrape && scrape.index > fx.get("scraped", -1)) {
     fx.set("scraped", scrape.index);
-    fx.log("scrape", { x: scrape.x + px(HOVER_DISC_R) * 0.4, y: scrape.y, n: scrape.index });
+    fx.log("scrape", { x: scrape.x + px(state.discR ?? HOVER_DISC_R) * 0.4, y: scrape.y, n: scrape.index });
   }
   fx.each("scrape", 18, (e, age) => fxSparks(fx, ctx, e.x, e.y, age, "#FFE9A8", { n: 6, spread: 10, seed: e.n * 31 + 7 }));
+  if (state.discR && !state.crashed && !state.invuln) {
+    fx.each("scrape", 64, (e, age) => {
+      if (state.gates <= e.n) return;
+      // Start just beyond the cleared rim. Outline the glyphs, leaving the
+      // flight path visible even as the next neon barrier scrolls underneath.
+      const text = "SLIPPED THROUGH!";
+      // Near the HUD, ease right of the saucer instead of crossing it.
+      const shipY = px(state.y);
+      const x = px(HOVER_DISC_X) - 7 + Math.round(Math.max(0, Math.min(26, 134 - shipY)));
+      const y = Math.round(Math.max(64, shipY - 42 - 12 * age));
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (1 - age) * 5);
+      ctx.font = `${retroHudFloorPx(11)}px ${RETRO_FONT}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#07091C";
+      ctx.strokeText(text, x, y);
+      retroText(ctx, text, x, y, 11, "#63FFE1", "left", 2);
+      ctx.restore();
+    });
+  }
   fx.rise("shatter", state.shieldBreaks ?? 0, () => ({ x: px(HOVER_DISC_X), y: px(state.y), n: state.shieldBreaks ?? 0 }));
   fx.each("shatter", 30, (e, age) => {
-    fxShards(fx, ctx, e.x, e.y, age, SHIELD_CYAN, { n: 12, r: px(HOVER_DISC_R) + 2, seed: e.n * 13, size: 3 });
-    fxShards(fx, ctx, e.x, e.y, Math.min(0.99, age * 1.2), RETRO_WHITE, { n: 6, r: px(HOVER_DISC_R), seed: e.n * 13 + 5, size: 2 });
+    fxShards(fx, ctx, e.x, e.y, age, SHIELD_CYAN, { n: 12, r: px(state.discR ?? HOVER_DISC_R) + 2, seed: e.n * 13, size: 3 });
+    fxShards(fx, ctx, e.x, e.y, Math.min(0.99, age * 1.2), RETRO_WHITE, { n: 6, r: px(state.discR ?? HOVER_DISC_R), seed: e.n * 13 + 5, size: 2 });
   });
   fx.rise("centre", state.ctrLog?.length ?? 0, () => {
     const last = state.ctrLog?.at(-1) ?? 0;
@@ -1050,5 +1053,126 @@ function hoverEffects(ctx: CanvasRenderingContext2D, state: HoverState): void {
     if (!on) return;
     fxFlash(ctx, left - 1, top - 3, w + 2, 3, age, STAR_GOLD, 0.9);
     fxFlash(ctx, left - 1, bottom, w + 2, 3, age, STAR_GOLD, 0.9);
+  });
+}
+
+// Round 3 nebula and seeded parallax layers.
+function space(ctx: CanvasRenderingContext2D, W: number, H: number, t: number, camX: number, bottom:number) {
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, "#0B0F2A");
+  sky.addColorStop(1, "#06081A");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, bottom);
+  const neb = (ox: number, oy: number, rr: number, col: string, par: number) => {
+    const x = ((((ox - camX * par) % (W * 1.6)) + W * 1.6) % (W * 1.6)) - W * 0.3;
+    const g = ctx.createRadialGradient(x, oy, 0, x, oy, rr);
+    g.addColorStop(0, col);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, bottom);
+  };
+  neb(W * 0.3, H * 0.45, W * 0.75, "rgba(120,40,150,0.30)", 0.04);
+  neb(W * 1.1, H * 0.7, W * 0.6, "rgba(90,50,170,0.22)", 0.04);
+  neb(W * 0.8, H * 0.2, W * 0.45, "rgba(60,90,200,0.14)", 0.1);
+  const star = (seed: number, n: number, par: number, size: number, a: number) => {
+    const q = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const x = (((q() * W * 1.5 - camX * par) % (W * 1.5)) + W * 1.5) % (W * 1.5);
+      const y = q() * H,
+        tw = 0.6 + 0.4 * Math.sin(t / 500 + i);
+      if (x > W) continue;
+      ctx.globalAlpha = a * tw;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(Math.round(x), Math.round(y), size, size);
+    }
+    ctx.globalAlpha = 1;
+  };
+  star(5, 110, 0.08, 1, 0.55);
+  star(9, 40, 0.3, 2, 0.8);
+  ctx.fillStyle = "rgba(0,0,0,0.06)";
+  for (let y = 0; y < bottom; y += 3) ctx.fillRect(0, y, W, 1);
+}
+
+function hoverCamera(ctx: CanvasRenderingContext2D, state: HoverState, viewH: number, bottom: number) {
+  const HOVER_WORLD_H = hoverWorldH(state);
+  space(ctx, HOVER_WORLD_W, viewH, reducedMotion() ? 0 : retroClock(), px(state.distance), bottom);
+  const zoom = Math.max(1.15, viewH / HOVER_WORLD_H);
+  const camY = Math.max(0, Math.min(HOVER_WORLD_H - viewH / zoom, px(state.y) - viewH / zoom / 2));
+  ctx.translate(HOVER_WORLD_W * 0.3, 0);
+  ctx.scale(zoom, zoom);
+  ctx.translate(-px(HOVER_DISC_X), -camY);
+
+  return zoom;
+}
+
+export function hoverFoot(ctx: CanvasRenderingContext2D, state: HoverState, height: number, bottom: number) {
+  const zoom = hoverCamera(ctx, state, height, bottom);
+  gates(ctx, state, hoverWorldH(state) + (bottom - height) / zoom);
+}
+
+function gates(ctx: CanvasRenderingContext2D, state: HoverState, HOVER_WORLD_H: number) {
+  const bloom = retroBloom();
+  const discLeft = HOVER_DISC_X - (state.discR ?? HOVER_DISC_R);
+  const width = px(HOVER_PILLAR_W);
+
+  state.pillars.forEach((pillar, index) => {
+    const left = px(pillarX(pillar, state.distance));
+    if (left > HOVER_WORLD_W || left + width < 0) return;
+    const colour = state.discR
+      ? pillar.tightTop !== undefined
+        ? "#FF3496"
+        : pillar.gap2Top !== undefined
+          ? "#C04AFF"
+          : pillar.movePhase !== undefined
+            ? "#DB45FF"
+            : "#FF36E6"
+      : (BARRIER_CYCLES[Math.floor(index / 7) % 6] ?? "#FF4DFF");
+    // After crossing, scroll speed is constant until the next gate. Recover
+    // the pass age from distance, even on a fresh reveal or a skipped frame.
+    const passedBy = px(state.distance - (pillar.x0 + HOVER_PILLAR_W - discLeft));
+    const duration = reducedMotion() ? 9 : 18;
+    const age = passedBy / px(hoverScroll(index + 1));
+    const flash = index < state.gates && age >= 0 && age < duration ? 1 - age / duration : 0;
+    // Tuning D: one white pulse while the saucer passes through, from its nose
+    // reaching the barrier until just after its tail clears it (crash excluded).
+    const through = px(state.distance - (pillar.x0 - (HOVER_DISC_X + (state.discR ?? HOVER_DISC_R))));
+    const span = width + 2 * px(state.discR ?? HOVER_DISC_R) + 10;
+    const live = index < state.gates || (index === state.gates && !state.crashed);
+    const pulse = live && through >= 0 && through < span ? Math.sin((Math.PI * through) / span) : 0;
+    const top = px(hoverGapTop(pillar, state.tick));
+    const bottom = top + px(pillar.gapH);
+    if (pillar.tightTop !== undefined) {
+      // hoverRev 9 tight gate: the barrier has its main gap and a narrow gold-rimmed one.
+      const tTop = px(pillar.tightTop);
+      const tBot = tTop + px(pillar.tightH ?? 0);
+      const [a, b] =
+        tTop < top
+          ? [
+              [tTop, tBot],
+              [top, bottom],
+            ]
+          : [
+              [top, bottom],
+              [tTop, tBot],
+            ];
+      drawPipe(ctx, left, 0, width, a[0]!, colour, bloom, flash, "bottom", pulse);
+      drawPipe(ctx, left, a[1]!, width, b[0]! - a[1]!, colour, bloom, flash, "both", pulse);
+      drawPipe(ctx, left, b[1]!, width, HOVER_WORLD_H - b[1]!, colour, bloom, flash, "top", pulse);
+      drawTightRims(ctx, state, index, left, width, tTop, tBot);
+      drawCentreLine(ctx, state, index, left, width);
+    } else {
+      drawPipe(ctx, left, 0, width, top, colour, bloom, flash, "bottom", pulse);
+      if (pillar.gap2Top !== undefined) {
+        // hoverRev 2 two-gap barrier: a middle block between the upper and lower gaps.
+        const top2 = px(pillar.gap2Top);
+        const bottom2 = top2 + px(pillar.gap2H ?? 0);
+        drawPipe(ctx, left, bottom, width, top2 - bottom, colour, bloom, flash, "both", pulse);
+        drawPipe(ctx, left, bottom2, width, HOVER_WORLD_H - bottom2, colour, bloom, flash, "top", pulse);
+        drawForkArrows(ctx, left + width / 2 - 3, bottom, top2);
+      } else drawPipe(ctx, left, bottom, width, HOVER_WORLD_H - bottom, colour, bloom, flash, "top", pulse);
+    }
+    if (pillar.movePhase !== undefined) drawSlideRail(ctx, left, width, pillar, state.tick);
+    drawStar(ctx, state, pillar, index, left + width / 2);
+    drawStarPlusOne(ctx, state, pillar, index, left + width / 2);
   });
 }

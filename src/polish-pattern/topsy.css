@@ -289,3 +289,290 @@ html[data-reduced-effects] .topsy-ball.is-home { transition: none; }
   .topsy-gold-ring { animation: none; opacity: 1; box-shadow: 0 0 0 2px var(--jz-ink-gold), inset 0 0 0 2px var(--jz-ink-gold), 0 0 14px 5px var(--jz-gold); }
   .topsy-gold-burst { display: none; }
 }
+
+/* ---- The Pattern redesign (14 Dec 2026, Joe's signed-off gallery round 3, topsy.js). The 2D board (and the
+   fallback under the 3D board: reduced motion, Battery saver, the low-end step-down, no WebGL) in the gallery's lit
+   look: a steel frame lit from above, dark rounded squares each with a faint lit top edge, today's mid-grey blocks
+   raised with a lit top and a darker front lip and a drop shadow. Display only. */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-tilt {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0) 14%),
+    linear-gradient(180deg, #323c5c, #1a2033);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.28),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.45),
+    0 14px 22px -8px rgba(0, 0, 0, 0.75);
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-well { background: #090c16; }
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-floor {
+  border-radius: 14%;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 8%),
+    linear-gradient(180deg, #1d2438, #121726);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-block {
+  border-radius: 12%;
+  background: linear-gradient(180deg, #c3c8d3, #8d94a3 78%, #5f6575 79%, #363b48);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.5),
+    0 4px 5px -1px rgba(0, 0, 0, 0.55);
+}
+
+/* ---- The 3D board (topsyThree.tsx): a transparent canvas over the live board's box. While it draws, the 2D art under
+   it is hidden (it stays in the page, so its measures and labels are unchanged); the rest of the time it is the 2D. */
+.topsy-board-box { position: relative; flex: 0 0 auto; }
+.topsy-3d-canvas { position: absolute; left: 0; top: 0; width: 100%; height: var(--topsy-3d-h); pointer-events: none; opacity: 0; }
+/* The leaned slab is drawn shorter than the square: while the 3D view draws, the box is only the slab's drawn height
+   (topsy3dLayout.ts topsyFit), so the ring row and the controls sit by the board; the 2D board under it is clipped. */
+.topsy-board-box[data-topsy-3d] { overflow: hidden; }
+.topsy-board-box[data-topsy-3d] .topsy-3d-canvas { opacity: 1; }
+.topsy-board-box[data-topsy-3d] .topsy-tilt { opacity: 0; }
+.topsy-board-box[data-topsy-3d] [data-topsy-board] { pointer-events: none; }
+
+/* ---- Round 3 of the signed-off gallery, matched (14 Dec 2026, Joe: "every game in your build must look like its
+   signed-off mockup"; topsy.js). Display only, no stamp: the live 2D board is the gallery's slab, the pieces its
+   lit pieces, the dock its navy buttons. Game art inside the board takes its own colours (DESIGN.md section 9). */
+
+/* The slab: the live board leans back 20° on its front edge under a 1000 px perspective seen from 20 % down
+   (topsyBoard.tsx TOPSY_SLAB_*), so its near edge is the board's full width and its far edge recedes. The box is the
+   slab's seen height (the stage sets it), so the board's square is lifted by the far edge's drop. Still boards (intro,
+   reveal) keep a flat slab layer. The measure box is never inside the slab. */
+.topsy-slab { position: absolute; inset: 0; }
+.topsy-board-box[data-topsy-lean] > [data-topsy-board] {
+  margin-top: calc(-1 * var(--topsy-slab-top, 0px));
+  perspective: 1000px;
+  perspective-origin: 50% 20%;
+}
+.topsy-slab[data-topsy-slab="lean"] { transform: rotateX(20deg); transform-origin: 50% 100%; }
+/* The slab's thickness: a 14 px front face hanging from the near edge, darker toward its foot. */
+.topsy-front {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: calc(100% - 2px);
+  height: 16px;
+  border-radius: 0 0 14px 14px;
+  background: linear-gradient(180deg, #3a4566 0, #252d46 40%, #0d111d 100%); /* design-lint-ignore: game art, the slab's front */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18); /* design-lint-ignore: game art */
+  pointer-events: none;
+}
+/* Its shadow on the page under the near edge (a pseudo-element, so the frame's measure of the board takes the slab, not
+   its blurred shadow). */
+.topsy-board-box[data-topsy-lean]::before {
+  content: "";
+  position: absolute;
+  left: 3%;
+  width: 94%;
+  bottom: -18px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55); /* design-lint-ignore: game art, the slab's shadow */
+  filter: blur(10px);
+  pointer-events: none;
+}
+
+/* The squares: a wider dark seam between them (the gallery's 1.4 px inset each side), each lit along its top. */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-floor {
+  border: 0.7px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Today's grey blocks, raised as the gallery's: the light top lifted 16 % of a square over a darker front face, a hard
+   shadow under it. */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-block {
+  position: relative;
+  border-radius: 12%;
+  background: linear-gradient(180deg, #5f6575, #363b48); /* design-lint-ignore: game art, the block's front */
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45); /* design-lint-ignore: game art */
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .grav-block::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: translateY(-16%);
+  background: linear-gradient(180deg, #c3c8d3, #8d94a3); /* design-lint-ignore: game art, the block's lit top */
+  box-shadow: inset 0 1.6px 0 rgba(255, 255, 255, 0.45); /* design-lint-ignore: game art */
+}
+
+/* Holes: a dark pit (72 % of a square) inside today's ring in the ball's colour, now dashed and glowing; the ball's
+   mark small and faint in the middle (a colour is never the only cue). */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole {
+  width: 72%;
+  height: 72%;
+  background: radial-gradient(circle, #000 0, #05070d 75%, #2a3350 100%); /* design-lint-ignore: game art, the pit */
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.85); /* design-lint-ignore: game art */
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole::before {
+  inset: -8%;
+  border: 2.6px dashed var(--ball);
+  opacity: 1;
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--ball) 75%, transparent), inset 0 0 6px color-mix(in srgb, var(--ball) 55%, transparent);
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole .topsy-mark { width: 36%; height: 36%; fill: var(--ball); opacity: 0.55; }
+/* A ball home: its ball sunk in the pit, smaller and darker, the ring lit solid (gravity.css .grav-socket.is-locked). */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole.is-locked::before { opacity: 0; }
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole > .topsy-sunk-wrap { inset: 21%; }
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-sunk-wrap > .topsy-sunk {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 9%, rgba(255, 255, 255, 0.25) 20%, transparent 42%),
+    radial-gradient(circle, color-mix(in srgb, var(--ball) 40%, #fff) 0, var(--ball) 58%, color-mix(in srgb, var(--ball) 40%, #000) 100%); /* design-lint-ignore: game art */
+  filter: brightness(0.72);
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole.is-home .topsy-mark { width: 30%; height: 30%; opacity: 0.7; }
+
+/* Balls: the gallery's glossy marble, lit from the upper left, with the white band that reads as rolling and a soft
+   shadow under it on the board. */
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-ball {
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 9%, rgba(255, 255, 255, 0.25) 20%, transparent 42%),
+    linear-gradient(90deg, transparent calc(var(--band, 50%) - 13%), rgba(255, 255, 255, 0.5) calc(var(--band, 50%) - 7%) calc(var(--band, 50%) + 7%), transparent calc(var(--band, 50%) + 13%)),
+    radial-gradient(circle, color-mix(in srgb, var(--ball) 40%, #fff) 0, var(--ball) 58%, color-mix(in srgb, var(--ball) 40%, #000) 100%); /* design-lint-ignore: game art, the marble */
+  box-shadow: inset -3px -4px 7px rgba(0, 0, 0, 0.4); /* design-lint-ignore: game art */
+  filter: drop-shadow(1px 4px 2px rgba(0, 0, 0, 0.55)); /* design-lint-ignore: game art, its shadow on the board */
+}
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-ball .topsy-mark { width: 40%; height: 40%; fill: rgba(10, 12, 18, 0.5); }
+
+/* The ring row: today's legend, one dashed ring per ball, filled with its glossy ball once home. */
+/* The ring is drawn on its ::before, so the frame reads the ring row by its marks whether the round is held hidden or
+   shown (src/lib/boardBox.ts and PuzzleFrame's laid-out reading agree), and the board never moves when it shows. */
+.topsy-rings { gap: 5px; }
+.topsy-ring {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  box-shadow: none;
+}
+.topsy-ring::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed var(--ball);
+}
+.topsy-ring.is-home,
+.topsy-ring.is-home::before { box-shadow: none; background: none; }
+.topsy-ring.is-home::before {
+  border-style: solid;
+  background: radial-gradient(circle at 35% 30%, #fff 0 10%, color-mix(in srgb, var(--ball) 40%, #fff) 20%, var(--ball) 60%, color-mix(in srgb, var(--ball) 40%, #000)); /* design-lint-ignore: game art */
+}
+.topsy-ring .topsy-mark { position: relative; width: 56%; height: 56%; }
+
+/* The first board's one-time swipe hint (Easy, before the first tilt): a finger trail across the board. */
+.topsy-swipe-hint {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 120px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  color: var(--jz-white);
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+/* The dock (the gallery's `.btn`): the arrow pad (kept, Joe) as four navy buttons, then Undo and Reset as two equal
+   52 px halves with their words, and the hint line under them. */
+[data-polish="gravity"][data-topsy] [data-game-controls="arrows"] { height: auto; padding: 4px 0 0; }
+[data-polish="gravity"][data-topsy] [data-game-controls="arrows"] > div { gap: 10px; }
+[data-polish="gravity"][data-topsy] [data-game-controls] button,
+[data-puzzle-surface] [data-polish="gravity"][data-topsy] [data-game-controls] button[data-puzzle-action] {
+  height: 46px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-weight: 700;
+}
+[data-polish="gravity"][data-topsy] [data-game-controls="arrows"] button { font-size: 20px; }
+[data-polish="gravity"][data-topsy] [data-game-controls="pad"] { gap: 10px; padding: 0 16px; align-items: stretch; }
+[data-polish="gravity"][data-topsy] [data-game-controls="actions"] { gap: 10px; padding: 0; }
+[data-polish="gravity"][data-topsy] [data-game-controls="actions"] button,
+[data-puzzle-surface] [data-polish="gravity"][data-topsy] [data-game-controls="actions"] button[data-puzzle-action] {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px;
+  font-size: 16px;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="gravity"][data-topsy] [data-game-controls] button:disabled { opacity: 0.45; }
+/* The Undo's glyph is drawn (the button's text stays its word); Reset has none, as the gallery's. */
+[data-puzzle-surface] [data-polish="gravity"][data-topsy] [data-game-controls="actions"] button[data-topsy-dock]::before,
+[data-polish="gravity"][data-topsy] [data-game-controls="actions"] button[data-topsy-dock]::before {
+  position: static;
+  inset: auto;
+  display: inline;
+  font-size: 17px;
+  line-height: 1;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="gravity"][data-topsy] [data-game-controls="actions"] button[data-topsy-dock="undo"]::before { content: "↶"; }
+[data-puzzle-surface] [data-polish="gravity"][data-topsy] [data-game-controls="actions"] button[data-topsy-dock="reset"]::before,
+[data-polish="gravity"][data-topsy] [data-game-controls="actions"] button[data-topsy-dock="reset"]::before { content: none; }
+.topsy-hint { text-align: center; font: 600 12px/16px var(--jz-font); color: var(--jz-text-3); }
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-board] .topsy-hole.is-locked {
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.85),
+    0 0 0 2.5px color-mix(in srgb, var(--ball) 70%, #fff),
+    0 0 9px 1px color-mix(in srgb, var(--ball) 70%, transparent); /* design-lint-ignore: game art, the lit ring of a ball home */
+}
+
+/* No plate behind the ring row (the gallery draws the legend straight on the category gradient): the frame's tray keeps
+   its place and size (the frame measures it) but paints nothing under Topsy-Turvy. */
+[data-puzzle-play]:has([data-polish="gravity"][data-topsy]) .game-tray { background: none; box-shadow: none; }
+/* A short phone gives the hint line's room to the frame's figure (the arrows, kept, take the gallery's hint's place). */
+@media (max-height: 720px) { .topsy-hint { display: none; } }
+
+/* The win on the board (the gallery's round 3): every hole with its ball home flares in the ball's own colour and
+   stays lit. Reduced motion: lit at once. */
+.grav-tray.topsy-tray[data-topsy-flare] .topsy-hole.is-home::after { animation: topsy-flare 900ms ease-out both; }
+@keyframes topsy-flare {
+  0% { opacity: 0; transform: scale(0.85); }
+  30% { opacity: 1; transform: scale(1.12); }
+  55% { opacity: 0.55; transform: scale(1); }
+  75% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 0.6; transform: scale(1); }
+}
+/* The loss on the board: the board settles dimmed and every ball left out rings red. Reduced motion: still. */
+.grav-tray.topsy-tray[data-topsy-loss] .grav-grid { filter: brightness(0.68); transition: filter 320ms ease-out; }
+.grav-tray.topsy-tray[data-topsy-board][data-topsy-loss] .topsy-ball.is-missed::after {
+  inset: -18%;
+  border: 3px solid var(--jz-loss);
+  box-shadow: 0 0 12px var(--jz-loss), inset 0 0 10px var(--jz-loss);
+  animation: topsy-loss-ring 900ms ease-out both;
+}
+@keyframes topsy-loss-ring {
+  0% { opacity: 0; transform: scale(1.4); }
+  35% { opacity: 1; transform: scale(1); }
+  60% { opacity: 0.55; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grav-tray.topsy-tray[data-topsy-flare] .topsy-hole.is-home::after { animation: none; opacity: 0.6; }
+  .grav-tray.topsy-tray[data-topsy-loss] .grav-grid { transition: none; }
+  .grav-tray.topsy-tray[data-topsy-board][data-topsy-loss] .topsy-ball.is-missed::after { animation: none; }
+}
+
+/* Keep the live row in its original 24px allocation. A white rim marks
+   each ball home, even when its colour is hard to distinguish. */
+[data-round-layout]:has(.pattern-counter) .topsy-head {
+  .topsy-rings { gap: 9px; }
+  .topsy-ring { width: 24px; height: 24px; }
+  .topsy-ring::before {
+    border: 1px solid color-mix(in srgb, var(--ball) 72%, white);
+    background: radial-gradient(circle at 33% 25%, white 0 6%, color-mix(in srgb, var(--ball) 55%, white) 17%, var(--ball) 44%, color-mix(in srgb, var(--ball) 40%, black) 86%);
+    box-shadow: 0 2px 3px #08052699, 0 0 6px color-mix(in srgb, var(--ball) 50%, transparent);
+  }
+  .topsy-ring .topsy-mark { fill: #0b0928bf; width: 46%; height: 46%; }
+  .topsy-ring.is-home::before { border: 3px solid white; box-shadow: 0 0 8px var(--ball); }
+}

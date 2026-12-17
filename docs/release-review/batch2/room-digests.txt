@@ -1,0 +1,6 @@
+Review only. Decompressed rooms property, preserve all 12,064 individual digests.
+--- a/scripts/fixtures/deal-identity.json.gz
++++ b/scripts/fixtures/deal-identity.json.gz
+@@ -1 +1 @@
+-{"11":"4dfdf6ddf2d2ac73788adc13","12":"12adf130c40cc6a25b4952d6","13":"4d42542fa68e4006b522306e","14":"2eecb33c386be49d2c5f37db","15":"50444469369053eecbf15d3f","16":"04da61ff78e85eac959b4d15","17":"7516b7894c76cf0394689fd1","18":"b083344f2afcdc541d6ac192","19":"8433150a136c24b539cbf34f","20":"867b9b8a85ddf1dddabfd4e1","21":"e46bf8f9a7b81bc6f1f5f768","22":"1f75504587fa6b15a1de0e04","23":"3f8c9d01dadf203156f0f574","24":"f5f018adf572d4447a2950b9","25":"1813c7b7209ea6e4a5294e09","26":"eb136257f906b9b956a5731a"}
++{"11":"1f84f8cb52f978087ffb98ed","12":"001009b60ecadeeffc2bee45","13":"f95eb9193313b1d6344417dd","14":"f309c145d5822f3cfede8075","15":"925006439a76339f07c1a4cb","16":"b5132fd1d13767210e84e22f","17":"7fde8cba145083137ed3233b","18":"27f43f59c2019ba5ff753577","19":"16f5f8d4b316bdc1e8e0f4aa","20":"1a94756da6c24d26badf92c9","21":"773f69a58e60103842d77047","22":"22ee476d73da5d4d3dac06f5","23":"ab93a466b420d4fa0b37dd1e","24":"e3314bd36b4c3e0ff112be66","25":"b0f1512bc77dfb68d9bb84bc","26":"cb1f5a96058c2faed41a0030"}

@@ -3,7 +3,7 @@ import { useMemo, useRef } from "react";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { FH_CHECKPOINT_INTERVAL, FH_CORE_FULL, FH_INPUT_PICK, FH_INPUT_PLACE, fhPicking, FH_REV, FH_REV_FLAT, FH_REV_STEEP, fhCoreFullFor, FH_ROWS, FH_TURNS, fhApply, fhCheckpoint, fhDeal, type FhState, FH_INPUT_HINT } from "@/lib/arcade/cards/fiveHands";
 import { drawFiveHands, fhHitColumn, fhHitRow, fhNewView, fhOnHint, fhOnNext, fiveHandsArtGame, FH_BG, FH_WORLD_H, FH_WORLD_W } from "@/lib/arcade/cards/fiveHands.renderer";
-import { cardsFill } from "@/lib/arcade/cards/cardsFill.renderer";
+import { tableFill } from "@/lib/arcade/cards/cardsFill.renderer";
 import { withCardsLook } from "@/lib/arcade/cards/cards.renderer";
 import { useGameLookRef } from "@/lib/skins/equipped";
 import { encodeFiveHandsRun, replayFiveHandsRun } from "@/lib/duel/cards";
@@ -108,7 +108,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={`${gameDisplayName("fivehands")}: tap a row to place your card${rev >= FH_REV_FLAT ? ", then a column to add" : ""}`}
       background={FH_BG}
       fitWorld
-      scene={cardsFill}
+      scene={tableFill}
       seed={data?.seed ?? 0}
       enabled={data !== null}
       locked={locked}

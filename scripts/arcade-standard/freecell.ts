@@ -43,27 +43,44 @@ function withHome52(home: number, rev: number): FcState {
   return s;
 }
 
+const liveGame = freecellGameFor(7);
 export const entry: StdEntry = {
   type: "freecell",
   field: "freecellRev",
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: freecellRev 6, rev 5's play with par full within an eighth over par).
-  rev: 6,
-  before: 5,
+  rev: 7,
+  before: 6,
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     [0, 1, 2, 150, 299].map((seed) => {
-      const { raw } = freecellFlawless(seed, 20, 6);
-      const r = replayFreecellRun(seed, raw, 6);
-      return { label: `rev-6 bank deal ${seed}'s par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+      const { raw } = freecellFlawless(seed, 20, 7);
+      const r = replayFreecellRun(seed, raw, 7);
+      return { label: `rev-7 bank deal ${seed}'s par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
-  played: () => [{ label: "a tap that moved nothing", score: freecellGame6.score({ ...freecellGame6.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }), want: 1 }],
-  idle: () => [{ label: "an untouched init(12)", score: freecellGame6.score(freecellGame6.init(12)) }],
+  played: () => [{ label: "a tap that moved nothing", score: liveGame.score({ ...liveGame.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }), want: 1 }],
+  idle: () => [{ label: "an untouched init(12)", score: liveGame.score(liveGame.init(12)) }],
   help: { terms: ["par", "sorted run", "all 40 home"] },
   // Cards home pay two units each, so the core is full at FC_CORE_UNITS_V5 ÷ 2 cards home (all 40).
-  core: { fullAt: FC_CORE_UNITS_V5 / 2, at: (v) => withHome(v, {}, 6), parts: (s) => freecellStdParts(s), finishParts: [] },
+  core: { fullAt: FC_CORE_UNITS_V5 / 2, at: (v) => withHome(v, {}, 7), parts: (s) => freecellStdParts(s), finishParts: [] },
   extra(ok) {
+    for (const rev of [6, 7]) {
+      const expected = rev === 6 ? [["core", 105], ["par", 50], ["speed", 45]] : [["core", 120], ["par", 50], ["speed", 30]];
+      for (const seed of [0, 1, 2, 150, 299]) {
+        const { raw } = freecellFlawless(seed, 20, rev);
+        const r = replayFreecellRun(seed, raw, rev);
+        const got = freecellStdParts(r.state)?.map(p => [p.key, p.points, p.max]);
+        ok(!r.flagged && r.score === 200, `freecell rev ${rev} seed ${seed} replays unflagged at 200`);
+        ok(JSON.stringify(got) === JSON.stringify(expected.map(([key, max]) => [key, max, max])), `freecell rev ${rev} seed ${seed} pays and reports every maximum in order`);
+      }
+    }
+    for (let n = 0; n <= 40; n++) {
+      ok(freecellStdParts(withHome(n, {}, 6))?.[0]?.points === Math.floor(105 * n / 40), `freecell rev 6 core at ${n}`);
+    }
+    ok(freecellGame6.score({ ...freecellGame6.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }) === 1, "freecell rev 6 played score");
+    ok(freecellGame6.score(freecellGame6.init(12)) === 0, "freecell rev 6 idle score");
+
     const part = (s: FcState, key: string) => freecellStdParts(s)!.find((p) => p.key === key)!.points;
     // Rev 4 (stored rounds) keeps its parts exactly (asserted on rev-4 states).
     // Sorted runs pay half a card home: a column of 10♠ 9♥ 8♣ 7♥ is 4 units, two cards home.

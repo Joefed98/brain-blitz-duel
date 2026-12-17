@@ -120,8 +120,8 @@ section("3. Rooms and practice deal brkRev 11");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the dealt and help stamp is brkRev 12.
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13): these two lines.
   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these two lines name brkRev 14, on brkRev 13's line.
-  ok((breakerPuzzle.generate() as { brkRev?: number }).brkRev === BRK_REV_CLEAR + 2, "practice's own generate deals brkRev 14 (brkRev 11 before the Retro overhaul)");
-  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 2 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE && BRK_V13_BAND_CURVE.points.at(-1) === BRK_V11_BAND_CURVE.points.at(-1), "LIVE_BANDS names brkRev 14 and brkRev 13's straight line");
+  ok((breakerPuzzle.generate() as { brkRev?: number }).brkRev === 15, "practice's own generate deals brkRev 15 (brkRev 11 before the Retro overhaul)");
+  ok(LIVE_BANDS.breaker.rev === 15 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE && BRK_V13_BAND_CURVE.points.at(-1) === BRK_V11_BAND_CURVE.points.at(-1), "LIVE_BANDS names brkRev 15 and brkRev 13's straight line");
   ok(roundMaxFor("breaker") === 200 && BRK_V11_MAX === 200, "the round maximum is 200 and the parts add to it");
   ok(breakerWorldWFor(BRK_REV_STD) === breakerWorldWFor(BRK_REV_PHONE) && breakerWorldHFor(BRK_REV_STD) === breakerWorldHFor(BRK_REV_PHONE), "brkRev 11 plays brkRev 10's 420 × 784 court");
 }

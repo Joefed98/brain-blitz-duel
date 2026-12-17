@@ -29,6 +29,8 @@
 @import "./polish-logic/bridges.css";
 @import "./polish-logic/kakuro.css";
 @import "./polish-logic/logic-2.css";
+@import "./polish-logic/shikaku-cards.css";
+@import "./polish-logic/logic-dock.css";
 @import "./polish-b/a.css";
 @import "./polish-b/b.css";
 @import "./polish-b/c.css";
@@ -46,6 +48,7 @@
 @import "./polish-layout/practice-goals.css";
 @import "./polish-layout/room-screens.css";
 @import "./polish-layout/room-formats.css";
+@import "./polish-layout/commentary.css";
 @import "./polish-layout/celebrations.css";
 @import "./polish-layout/readability.css";
 @import "./polish-layout/game-frame.css";
@@ -81,6 +84,8 @@
 @import "./polish-layout/settings.css";
 @import "./polish-layout/minigolf-reveal.css";
 @import "./polish-layout/game-fx.css";
+/* The puzzle frame (game redesign foundation, 14 Dec 2026): after game-fx.css, so its background and slot win. */
+@import "./polish-layout/puzzle-frame.css";
 @import "./lib/feel/feel.css";
 @import "./polish-layout/moments.css";
 @import "./polish-layout/live-standings.css";
@@ -1835,12 +1840,33 @@ body.game-lock {
   min-height: 0;
   max-height: none;
 }
+/* These cabinets project the playfield into a portrait slot. Keep the existing
+   uniform fit on tablets, in rotated layouts and in the desktop panel. */
+@container (max-aspect-ratio: 2/3) and (min-aspect-ratio: 5/11) {
+  [data-arcade-play] [data-arena-slot]:has(> [data-retro-view])::after {
+    width: 100cqw;
+  }
+  [data-arcade-play] [data-arena-slot] > [data-game-arena][data-retro-view] {
+    width: 100cqw;
+    height: 100cqh;
+    border-radius: 0;
+  }
+}
 [data-arena-slot]::after {
   content: "";
   flex: 1 1 0;
   width: min(100cqw, 100cqh * var(--arena-w) / var(--arena-h));
   min-height: 0;
   background: var(--screen-edge);
+}
+[data-arena-slot][data-arena-fill]::after,
+.game-column [data-arena-slot][data-arena-fill] > [data-game-arena],
+[data-arena-slot][data-arena-fill] > [data-game-arena] {
+  width: 100%;
+}
+.game-column [data-arena-slot][data-arena-fill] > [data-game-arena],
+[data-arena-slot][data-arena-fill] > [data-game-arena] {
+  height: 100%;
 }
 /* A centred slot (Tilt, 15 Oct 2026): the spare height splits evenly above and below the world. */
 [data-arena-slot][data-arena-centred]::before {

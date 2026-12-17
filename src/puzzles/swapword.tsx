@@ -28,6 +28,9 @@ import { useMoveSync } from "@/components/puzzles/useMoveSync";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
 import { effectCue, flyFrom, wordFx } from "@/components/puzzles/wordFx";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
+import { prefersReducedMotion } from "@/lib/motion";
+import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
 import "@/polish-word/word-look.css";
 import "@/polish-word/swapword.css";
 import { BoardPair, RevealKey, RevealNumbers, stageWidth } from "@/components/puzzles/WordReveal";
@@ -93,10 +96,11 @@ export function Board({
       className="grid shrink-0"
       style={{
         width: size,
-        height: size,
+        height: onPointerDown ? "min(100cqh - 4px, 138cqw)" : size,
         gridTemplateColumns: `repeat(${lattice.cols}, minmax(0, 1fr))`,
         gridTemplateRows: `repeat(${lattice.rows}, minmax(0, 1fr))`,
         gap: `calc(${size} / 60)`,
+        ...(onPointerDown ? { rowGap: "max(8px, 1.9cqh)" } : {}),
         containerType: "size",
         ...(onPointerDown ? NO_SCROLL_STYLE : {}),
       }}
@@ -115,7 +119,10 @@ export function Board({
             className={`flex items-center justify-center rounded-[22%] border-b-4 font-display font-bold transition-transform ${
               selected === tile ? "-translate-y-0.5 ring-2 ring-foreground" : ""
             } ${lifted === tile ? "opacity-30" : ""}`}
-            style={{ ...tileStyle(look), fontSize: `calc(100cqw / ${lattice.cols} * 0.5)` }}
+            style={{
+              ...tileStyle(look),
+              fontSize: `calc(100cqw / ${lattice.cols} * ${onPointerDown ? 0.55 : 0.5})`,
+            }}
           >
             {letters[tile]}
           </div>
@@ -169,6 +176,29 @@ function IntroExample() {
   );
 }
 
+/**
+ * Swapword's exchange (the redesign, 14 Dec 2026): `el` has just been laid out at its new place and travels there from
+ * `from`, over the other tile (`side` 1: lifted and larger) or under it (-1: lower and smaller). Display only; false
+ * (nothing played) under reduced motion, so the caller plays the kit's slide.
+ */
+function exchange(el: Element | null | undefined, from: DOMRect | null | undefined, side: 1 | -1): boolean {
+  if (!el || !from || prefersReducedMotion() || typeof (el as HTMLElement).animate !== "function") return false;
+  const to = el.getBoundingClientRect();
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  const nx = (-dy / (Math.hypot(dx, dy) || 1)) * 10 * side;
+  const ny = (dx / (Math.hypot(dx, dy) || 1)) * 10 * side;
+  (el as HTMLElement).animate(
+    [
+      { transform: `translate(${dx}px, ${dy}px)`, zIndex: side > 0 ? 3 : 1 },
+      { transform: `translate(${dx / 2 + nx}px, ${dy / 2 + ny - (side > 0 ? 10 : 0)}px) scale(${side > 0 ? 1.16 : 0.88})`, zIndex: side > 0 ? 3 : 1 },
+      { transform: "translate(0, 0)", zIndex: side > 0 ? 3 : 1 },
+    ],
+    { duration: 260, easing: "cubic-bezier(.3,.7,.3,1)" },
+  );
+  return true;
+}
+
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }: PuzzleStageProps) {
   const data: SwapwordPuzzleData | null = puzzle.type === "swapword" ? puzzle : null;
   const lattice = swLatticeOf(data);
@@ -183,8 +213,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   const boardRef = useRef<HTMLDivElement | null>(null);
   const press = useRef<{ tile: number; x: number; y: number; moved: boolean } | null>(null);
   const lastCounts = useRef<number[] | null>(null);
+  const latestMarks = useRef<(SwMark | null)[] | null>(null);
   useNoTouchScroll(root);
 
+  latestMarks.current = marks;
   const encoded = encodeSwapword(swaps);
   useEffect(() => {
     onDraftAnswer?.(encoded);
@@ -193,7 +225,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
   const latestSwaps = useRef(swaps);
   latestSwaps.current = swaps;
   const sync = useMoveSync(checkMoves, "swapword", (view, sentMoves) => {
-    if (sentMoves !== encodeSwapword(latestSwaps.current)) return;
+    if (locked || submitted.current || sentMoves !== encodeSwapword(latestSwaps.current)) return;
     setMarks((prev) => {
       const newlyPlaced = view.marks.filter((m, t) => m === 2 && prev?.[t] !== 2).length;
       if (newlyPlaced > 0 && !view.solved) {
@@ -258,6 +290,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
 
   // Solved: a gold wave runs once round the figure-eight (display only).
   useWordFinish(result.solved, () => {
+    // The redesign (14 Dec 2026): on the puzzle frame the board's own finish lights the six words (useWordBoardFinish).
+    if (frameFinishes()) return;
     wordCue("swapword.finish");
     effectCue("swapword.scale");
     const steps: FinishStep[] = (lattice === SW_NORMAL_LATTICE ? FIGURE_EIGHT : lattice.cells.map((cell) => [cell])).flatMap((cells, i) =>
@@ -269,6 +303,33 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
       })),
     );
     return playFinish(steps);
+  });
+
+  // The redesign (Joe's Word gallery, 14 Dec 2026): swaps used of the limit as the frame's one big figure, the warm
+  // orange with 6 left and red with 3; par beside it. Display only.
+  useFrameFigure(
+    data
+      ? {
+          // The figure row (Joe's Word gallery, round 3): swaps used of the limit at the left, par big on the right.
+          layout: "row" as const,
+          value: swaps.length,
+          of: maxSwaps,
+          unit: "swaps",
+          ...(parOn ? { side: [{ kind: "big" as const, label: "par", value: data.minSwaps }] } : {}),
+          ...(left <= 3 ? { tone: "warn" as const } : left <= 6 ? { tone: "caution" as const } : {}),
+        }
+      : null,
+  );
+  // The finish on the board: a win lights the six words gold one by one; at the buzzer the words not yet gold are
+  // marked in the loss colour, word by word.
+  const slotTiles = (): number[][] =>
+    lattice.slots.map((sl) =>
+      Array.from({ length: sl.len }, (_, i) => lattice.cells.indexOf(sl.across ? sl.row * lattice.cols + sl.col + i : (sl.row + i) * lattice.cols + sl.col)),
+    );
+  const tileEls = (tiles: number[]) => tiles.map((t) => boardRef.current?.querySelector(`[data-sw-tile="${t}"]`));
+  useWordBoardFinish({
+    win: () => slotTiles().map(tileEls),
+    loss: () => slotTiles().filter((tiles) => tiles.some((t) => latestMarks.current?.[t] !== 2)).map(tileEls),
   });
 
   if (!data) return null;
@@ -296,8 +357,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
     const rb = tileEl(b)?.getBoundingClientRect();
     effectCue("swapword.swap");
     requestAnimationFrame(() => {
-      flyFrom(tileEl(a), rb);
-      flyFrom(tileEl(b), ra);
+      // The redesign: a real exchange: the tile you moved lifts and arcs over, the other ducks under (reduced motion:
+      // the kit's plain slide).
+      if (!exchange(tileEl(a), rb, 1) || !exchange(tileEl(b), ra, -1)) {
+        flyFrom(tileEl(a), rb);
+        flyFrom(tileEl(b), ra);
+      }
     });
   };
 
@@ -352,7 +417,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
 
   return (
     <div ref={root} data-stage-column="2" data-word-polish="swapword" data-sw-out={left === 0 && !result.solved ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1" style={NO_SCROLL_STYLE}>
-      <div className="flex h-10 shrink-0 items-center gap-2" aria-live="polite">
+      <div className="flex h-10 shrink-0 items-center gap-2" aria-live="polite" data-figure-twin="">
         <span
           ref={counterRef}
           className={`flex items-center gap-2 rounded-full border-2 px-4 py-1 font-display text-lg font-bold ${left <= 3 ? "border-destructive text-destructive" : "border-primary text-primary"}`}
@@ -398,10 +463,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkMoves, stateKey }
         />
       </div>
       {/* Batch W: the key doubles as the live summary, each colour's count from the marks the board shows. */}
-      <div data-live-summary="swapword" className="flex h-8 w-full shrink-0 items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-        <span className="flex items-center gap-1"><span className="bw-lift h-3 w-3 rounded-sm" style={{ background: SW_GOLD }} /><b className="inline-block w-[2ch] text-right text-[13px] tabular-nums text-foreground">{counts ? counts[2] : "\u00a0"}</b>in place</span>
-        <span className="flex items-center gap-1"><span className="bw-lift h-3 w-3 rounded-sm" style={{ background: SW_TEAL }} /><b className="inline-block w-[2ch] text-right text-[13px] tabular-nums text-foreground">{counts ? counts[1] : "\u00a0"}</b>elsewhere</span>
-        <span className="flex items-center gap-1"><span className="bw-lift h-3 w-3 rounded-sm" style={{ background: "var(--puzzle-given)" }} /><b className="inline-block w-[2ch] text-right text-[13px] tabular-nums text-foreground">{counts ? counts[0] : "\u00a0"}</b>neither</span>
+      {/* Joe's Word gallery, round 3: the key in plain 15 px words, coloured squares before each count. */}
+      <div data-live-summary="swapword" data-sw-key="" className="flex h-8 w-full shrink-0 items-center justify-center gap-4 font-bold text-muted-foreground">
+        <span className="flex items-center gap-1"><span data-sw-key-swatch="" className="bw-lift h-3.5 w-3.5 rounded-sm" style={{ background: SW_GOLD }} /><b className="inline-block text-right tabular-nums">{counts ? counts[2] : "\u00a0"}</b>in place</span>
+        <span className="flex items-center gap-1"><span data-sw-key-swatch="" className="bw-lift h-3.5 w-3.5 rounded-sm" style={{ background: SW_TEAL }} /><b className="inline-block text-right tabular-nums">{counts ? counts[1] : "\u00a0"}</b>elsewhere</span>
+        <span className="flex items-center gap-1"><span data-sw-key-swatch="" className="bw-lift h-3.5 w-3.5 rounded-sm" style={{ background: "var(--puzzle-given)" }} /><b className="inline-block text-right tabular-nums">{counts ? counts[0] : "\u00a0"}</b>neither</span>
       </div>
       {drag ? (
         <div

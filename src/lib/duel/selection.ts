@@ -2,8 +2,8 @@
  * Round selection for a room.
  *
  * Categories are host-selected in the lobby. Retired types are never drawn.
- * Every room plays at least 6 rounds: one per category with 6 or 7 categories
- * selected, otherwise 6 rounds spread as evenly as possible between them. The
+ * Spread six rounds evenly, or play all seven categories once when selected.
+ * A single category is capped at its live pool to avoid duplicate games. The
  * room seed fixes which categories get the extras, the order (no category
  * twice in a row where possible) and every game drawn, so one seed always
  * deals the same room.
@@ -61,7 +61,7 @@ export function seededRng(seed: number): () => number {
   };
 }
 
-/** Rounds in a room: 6, or 7 when all seven categories are selected. */
+/** Default length before limiting a single category to its live pool. */
 export function roundCountFor(categoryCount: number): number {
   if (categoryCount <= 0) return 0;
   return categoryCount >= 7 ? 7 : 6;
@@ -69,7 +69,13 @@ export function roundCountFor(categoryCount: number): number {
 
 /** Rounds a room with these categories plays; the lobby and the draw both read it. */
 export function roomRoundCount(categories: readonly PuzzleCategory[]): number {
-  return roundCountFor(playableCategories(categories).length);
+  return playableRoundCount(playableCategories(categories));
+}
+
+/** A legacy room cannot use more distinct games than its sole category holds. */
+function playableRoundCount(chosen: readonly PuzzleCategory[]): number {
+  const rounds = roundCountFor(chosen.length);
+  return chosen.length === 1 ? Math.min(rounds, typesInCategory(chosen[0]!).length) : rounds;
 }
 
 /** Selected categories that have active games, in the standard order. */
@@ -101,7 +107,7 @@ export function categoryOrderFor(
   const n = chosen.length;
   if (n === 0) return [];
   const rng = seededRng(seed);
-  const total = roundCountFor(n);
+  const total = playableRoundCount(chosen);
   const base = Math.floor(total / n);
   const pool: PuzzleCategory[] = [];
   for (const category of chosen) for (let k = 0; k < base; k++) pool.push(category);

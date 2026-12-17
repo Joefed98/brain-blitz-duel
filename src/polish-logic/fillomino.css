@@ -1,80 +1,309 @@
-/* fillomino (1 Nov 2026): the board look, display only. Imported from styles.css.
-   Smoky glass squares in dark leading (Shikaku's glass), region edges drawn as thick lead lines between different
-   numbers, finished regions (3 Nov 2026) in five calm shades, touching ones never alike (`data-shade`, chosen by
-   fillominoShades: "the right size", never a gold "correct"), groups past their number in red. No hit box changes: every rule paints the
-   cell the pointer grid already maps. */
-.fillomino-frame {
+/* Regions (fillomino): the board look, display only (the Logic redesign, 14 Dec 2026; Joe's round 1 look, cleaner).
+   Imported from styles.css. A navy tray holds one lit tile per square: cream while blank, tinted in its number's colour
+   once numbered (a colour per number, the givens in dark ink, the player's numbers in the number's own ink), a gold
+   edge round every region of the right size (an SVG drawn over the grid, on the squares' shared sides), a group past its
+   number pink with a red ring. Every tile is drawn inside its own cell's box (`::before`), so no hit area moves: the
+   pointer maps from the grid's own box, and the tray's rim sits outside it.
+   Game art: the tile and ink colours are the board's own (design-lint-ignore where marked). */
+
+[data-logic-stage="fillomino"] > .logic-calm-glow {
+  display: none;
+}
+
+/* The number colours (round 1's lit tints) and inks. */
+.fm-tray {
+  --fm-blank: #f1ead8; /* design-lint-ignore */
+  --fm-gold: var(--jz-gold);
+  position: relative;
+  padding: 6px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #2b3a63, #151f3b); /* design-lint-ignore: game art (the mockup's tray) */
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 10px 24px rgb(0 0 0 / 0.4);
+}
+/* The mockup pass (round 3): the board runs to 4 px from the play space's sides, with no plate behind it. */
+[data-logic-stage="fillomino"] > .fm-arena {
+  padding-inline: 4px;
+}
+[data-game-region]:has([data-logic-stage="fillomino"]) .game-tray {
+  background: none;
+  box-shadow: none;
+}
+.fm-tray-small,
+.logic2-reveal .fm-tray {
+  padding: 3px;
   border-radius: 8px;
 }
-.fillomino-board {
-  border-radius: 6px;
-  background: #101115;
-}
-.fillomino-board > .fillomino-cell {
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="1"] { --fm-face: #9cc3ff; --fm-ink: #1f4fa0; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="2"] { --fm-face: #ffd970; --fm-ink: #8a6200; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="3"] { --fm-face: #9fe39a; --fm-ink: #1d7a2a; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="4"] { --fm-face: #f5a3bb; --fm-ink: #a3264f; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="5"] { --fm-face: #c6adff; --fm-ink: #5a35b0; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="6"] { --fm-face: #ffbe85; --fm-ink: #a8520e; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="7"] { --fm-face: #86e3dc; --fm-ink: #0f7a72; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="8"] { --fm-face: #e2cf9e; --fm-ink: #6e5420; } /* design-lint-ignore */
+:is(.fm-cell, .fm-size-chip, .fm-key)[data-size="9"] { --fm-face: #c3cde0; --fm-ink: #34466b; } /* design-lint-ignore */
+
+.fm-board {
   position: relative;
-  border-style: solid;
-  border-color: rgba(255, 255, 255, 0.1);
-  background-color: #1b1c22;
-  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.18));
+  background: transparent;
+}
+.fm-board > .fm-cell {
+  position: relative;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+/* The tile: a ledge under it, the lit face, a light across the top (no glow over the number). */
+.fm-board > .fm-cell::before {
+  content: "";
+  position: absolute;
+  inset: 5%;
+  border-radius: 14%;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.1) 38%, rgb(255 255 255 / 0) 46%),
+    linear-gradient(180deg, var(--fm-face, var(--fm-blank)) 55%, color-mix(in oklab, var(--fm-face, var(--fm-blank)) 86%, var(--jz-bg)) 100%);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -2px 0 rgb(0 0 0 / 0.12);
   transition: background-color 120ms ease-out;
 }
-/* Region edges: the thick sides take the lead colour. */
-.fillomino-board > .fillomino-cell[data-edge-r] {
-  border-right-color: #e9e6dc;
+.fm-board > .fm-cell.fillomino-over::before {
+  --fm-face: #ffb3bf; /* design-lint-ignore */
 }
-.fillomino-board > .fillomino-cell[data-edge-b] {
-  border-bottom-color: #e9e6dc;
-}
-.fillomino-board > .fillomino-cell.fillomino-done {
-  background-color: color-mix(in oklab, var(--fm-shade, #4f8f8b) 34%, #1b1c22);
-  background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(0, 0, 0, 0) 60%, rgba(0, 0, 0, 0.14) 100%);
-}
-/* The five shades: teal, blue, violet, rose, moss. Calm, mid-dark, far from the gold of "tap to play" and the red flag. */
-.fillomino-board > .fillomino-cell[data-shade="0"] { --fm-shade: #4fa39d; }
-.fillomino-board > .fillomino-cell[data-shade="1"] { --fm-shade: #5b82c9; }
-.fillomino-board > .fillomino-cell[data-shade="2"] { --fm-shade: #9373cf; }
-.fillomino-board > .fillomino-cell[data-shade="3"] { --fm-shade: #c9708f; }
-.fillomino-board > .fillomino-cell[data-shade="4"] { --fm-shade: #86a85a; }
-.fillomino-board > .fillomino-cell.fillomino-over {
-  background-color: color-mix(in oklab, var(--destructive) 28%, #1b1c22);
-}
-.fillomino-board > .fillomino-cell.fillomino-selected {
-  outline: 2px solid var(--primary);
-  outline-offset: -2px;
+.fm-num {
+  position: relative;
   z-index: 1;
-}
-.fillomino-num {
   pointer-events: none;
 }
-.fillomino-given {
-  color: #ffffff;
-  text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(0, 0, 0, 0.8);
+.fm-tray .fm-num {
+  text-shadow: none;
+  color: var(--fm-ink, var(--jz-bg));
+  font-weight: 800;
 }
-.fillomino-entry {
-  color: var(--primary);
+.fm-tray .fm-num.fm-given {
+  color: var(--jz-bg);
+  font-weight: 900;
 }
-.fillomino-over .fillomino-entry {
-  color: color-mix(in oklab, var(--destructive) 70%, #ffffff);
+.fm-tray .fillomino-over .fm-num {
+  color: #b0122e; /* design-lint-ignore */
 }
-[data-logic-stage="fillomino"] [data-game-controls="numbers"] .fillomino-key {
-  min-height: 44px;
+.fm-tray .fm-num.fm-ghost {
+  color: var(--fm-ink, var(--jz-bg));
+  opacity: 0.4;
 }
-/* The picked tool (it stays picked until another key) takes the shared puzzle surface's active key: the category
-   accent fill (usePuzzleSurfaces reads bg-primary/15 as "active"); no gold, which means "tap to play". */
+.fm-tray .logic2-reveal [data-missed]::after,
+.logic2-reveal .fm-tray [data-missed]::after {
+  inset: 9%;
+  border-color: color-mix(in srgb, var(--jz-navy) 55%, transparent);
+}
+.fm-board > .fm-cell.fm-selected::before {
+  outline: 2px solid var(--fm-gold);
+  outline-offset: 1px;
+}
 
-/* Live round: the finished panes glow faintly, the empty squares sink as wells (as Shikaku's batch P look). */
-[data-puzzle-play][data-puzzle-play] .fillomino-board > .fillomino-cell:not(.fillomino-done):not(.fillomino-over) {
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+/* The regions' edges: gold round a region of the right size, red round a group past its number. */
+.fm-edges {
+  position: absolute;
+  inset: 6px;
+  width: calc(100% - 12px);
+  height: calc(100% - 12px);
+  overflow: visible;
+  pointer-events: none;
 }
-[data-puzzle-play][data-puzzle-play] .fillomino-board > .fillomino-cell.fillomino-done {
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 0 8px color-mix(in oklab, var(--fm-shade, #4fa39d) 30%, transparent);
+.fm-tray-small .fm-edges,
+.logic2-reveal .fm-tray .fm-edges {
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+}
+.fm-edges path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fm-edge-done {
+  stroke: var(--fm-gold);
+  stroke-width: 2.6px;
+}
+.fm-edge-over {
+  stroke: var(--jz-loss);
+  stroke-width: 3.2px;
+}
+.fm-tray-small .fm-edge-done,
+.fm-tray-small .fm-edge-over {
+  stroke-width: 1.6px;
 }
 
-/* Completion (≤ 1.2 s, keyed off [data-logic-solved]): the regions flash gold in a diagonal wave, once. */
-[data-logic-solved] .fillomino-board > .fillomino-cell {
-  animation: fillomino-solve 640ms ease-out calc(var(--fm-i, 0) * 45ms) 1 both;
+/* Win: every region's gold edge lights in turn, top to bottom, and its tiles brighten with it. */
+.fm-tray[data-finish="win"] .fm-edge-done {
+  stroke-width: 3.5px;
+  animation: fm-edge-light 420ms ease-out calc(var(--fm-k, 0) * 60ms) 1 both;
 }
-@keyframes fillomino-solve {
-  0%, 100% { filter: none; }
-  40% { filter: brightness(1.45) saturate(1.2); }
+.fm-tray[data-finish="win"] .fm-cell::before {
+  animation: fm-tile-light 520ms ease-out calc(var(--fm-r, 0) * 90ms) 1 both;
 }
+@keyframes fm-edge-light {
+  0% { opacity: 0.15; stroke: var(--jz-white); }
+  55% { opacity: 1; stroke: var(--jz-white); }
+  100% { opacity: 1; stroke: var(--fm-gold); }
+}
+@keyframes fm-tile-light {
+  0% { filter: none; }
+  45% { filter: brightness(1.3) saturate(1.1); }
+  100% { filter: brightness(1.14); }
+}
+/* The board then stays lit (a held state, so reduced motion shows it too). */
+.fm-tray[data-finish="win"] .fm-cell::before {
+  filter: brightness(1.14);
+}
+/* Loss: the wrong-size regions' red rings draw in. */
+.fm-tray[data-finish="loss"] .fm-edge-over {
+  animation: fm-ring-in 300ms ease-out 1 both;
+}
+@keyframes fm-ring-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-tray[data-finish="win"] .fm-edge-done,
+  .fm-tray[data-finish="win"] .fm-cell::before,
+  .fm-tray[data-finish="loss"] .fm-edge-over {
+    animation: none;
+  }
+}
+
+/* The sizes row (fillominoRev 3): every region size the puzzle uses, as small tiles in their colours. */
+.fm-sizes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 26px;
+  margin-bottom: 6px;
+  flex: none;
+}
+.fm-sizes-label {
+  margin-right: 4px;
+  font-family: var(--jz-font, inherit);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+  white-space: nowrap;
+}
+.fm-size-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(255 255 255 / 0) 50%), var(--fm-face);
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0.45);
+  color: var(--fm-ink);
+  font-family: var(--jz-font, inherit);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* The pad: navy keys, each underlined in its number's colour; the picked one ringed champagne. */
+[data-logic-stage="fillomino"] .fm-pad .fm-key,
+[data-puzzle-surface] [data-logic-stage="fillomino"] .fm-pad .fm-key[data-puzzle-state] {
+  height: 46px;
+  min-height: 46px;
+  border-radius: var(--jz-radius-md) !important;
+  background: var(--jz-surface-2) !important;
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); /* design-lint-ignore: a lit top edge */
+  border-color: rgb(255 255 255 / 0.08) !important;
+  border-bottom: 4px solid var(--fm-face, rgb(255 255 255 / 0.18)) !important;
+  color: var(--jz-text) !important;
+  font-family: var(--jz-font, inherit);
+  font-weight: 800;
+  font-size: 20px;
+  line-height: 1;
+}
+[data-logic-stage="fillomino"] .fm-pad .fm-key.fm-key-on,
+[data-puzzle-surface] [data-logic-stage="fillomino"] .fm-pad .fm-key.fm-key-on[data-puzzle-state] {
+  background: var(--jz-surface-3) !important;
+  border-color: var(--jz-surface-3) !important;
+  border-bottom-color: var(--fm-face, var(--jz-cyan)) !important;
+  color: var(--jz-text) !important;
+  outline: 2px solid var(--jz-cyan);
+  outline-offset: -2px;
+  box-shadow: 0 4px 0 var(--jz-ledge-2);
+}
+
+/* Undo and Reset as the gallery draws them: navy buttons on a dark ledge, an icon and a word. */
+[data-puzzle-surface] [data-logic-stage="fillomino"] [data-logic2-actions] button.fm-action,
+[data-logic-stage="fillomino"] [data-logic2-actions] button.fm-action {
+  height: 50px;
+  gap: 7px;
+  border: 0 !important;
+  border-radius: var(--jz-radius-md) !important;
+  background: var(--jz-surface-2) !important;
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08) !important; /* design-lint-ignore: a lit top edge */
+  color: var(--jz-text) !important;
+  font-family: var(--jz-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  text-transform: none;
+}
+[data-logic-stage="fillomino"] [data-logic2-actions] button.fm-action:disabled {
+  opacity: 0.45;
+}
+
+/* The finish's banner over the board's middle (the gallery's "Every region set" and "Time"). */
+.fm-banner {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-family: var(--jz-font);
+  font-size: var(--jz-size-title);
+  line-height: 1.1;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-align: center;
+  pointer-events: none;
+  animation: fm-banner 300ms ease-out 700ms both;
+}
+.fm-banner small {
+  display: block;
+  font-size: var(--jz-size-caption);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.fm-banner[data-kind="win"] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-gold) 30%, var(--jz-white)), var(--jz-gold));
+  color: var(--jz-on-gold);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); /* design-lint-ignore: game art (the banner's shadow) */
+}
+.fm-banner[data-kind="loss"] {
+  background: color-mix(in srgb, var(--jz-bg) 92%, var(--jz-loss));
+  color: var(--jz-loss);
+  border: 2px solid var(--jz-loss);
+  animation-delay: 300ms;
+}
+.fm-banner[data-kind="loss"] small {
+  color: color-mix(in srgb, var(--jz-loss) 25%, var(--jz-white));
+}
+@keyframes fm-banner {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-banner {
+    animation: fm-banner-fade 120ms ease-out both;
+  }
+}
+@keyframes fm-banner-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
+[data-game-stage] .logic-square.fillomino-frame { height: min(calc(100cqh - 28px), 137cqw); }
+[data-game-stage] .fillomino-frame .fm-tray { height: 100%; }

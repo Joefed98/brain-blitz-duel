@@ -1,0 +1,6 @@
+[1/2] ok   tendrop (dev server 3907 MB)
+[2/2] ok   whack (dev server 4042 MB)
+dev server memory: peak 4042 MB after a game; 0 restart(s) over the 7000 MB line (restarts only in the desktop pass)
+ok   tendrop    runs  1 · ticks  991 · timer 90→75 s · frame 20.4 ms (baseline 16.7) · max step 1.2 px/tick (t11 at tick 386)
+ok   whack      runs  1 · ticks  935 · timer 60→45 s · frame 19.6 ms (baseline 16.7) · max step 0.0 px/tick
+Arcade play: 2 of 2 games covered 15 s of live play, advanced, timed, error-free, within frame-time and movement limits

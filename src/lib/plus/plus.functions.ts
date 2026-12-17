@@ -81,6 +81,9 @@ export const dailyArchiveStartFn = createServerFn({ method: "POST" })
 /** No session needed (Practice asks on every visit): the caller from the bearer token when there is one. */
 export const earlyAccessFn = createServerFn({ method: "POST" }).handler(async (): Promise<{ held: string[] }> => {
   try {
+    // L11: a no-sign-in read, counted per network (over the limit: nothing held, as on a failure).
+    const { publicReadAllowed } = await import("@/lib/duel/rateLimit.server");
+    if (!(await publicReadAllowed())) return { held: [] };
     const client = await db();
     const { earlyAccessGames, heldGamesFor } = await import("./access.server");
     if (!(await earlyAccessGames(client, Date.now())).length) return { held: [] };

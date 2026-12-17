@@ -43,7 +43,7 @@ import {
   type SearchHit,
 } from "@/lib/data/friends.server";
 import { UNIQUE_VIOLATION } from "@/lib/data/db.server";
-import { withinRateLimit, type RateLimit } from "@/lib/duel/rateLimit.server";
+import { IP_FRIEND_REQUEST_LIMIT, IP_REPORT_LIMIT, withinRateLimit, withinUserAndNetwork, type RateLimit } from "@/lib/duel/rateLimit.server";
 import { REPORT_LIMIT } from "@/lib/duel/rateLimit.server";
 import { isReportReason, REPORT_THANKS } from "@/lib/safety/reports";
 import { awardBadge, cardBadgesFor } from "@/lib/badges/badges.server";
@@ -117,9 +117,18 @@ export async function awardFriendly(client: Db, userIds: readonly string[]): Pro
 }
 
 /** The caller's account and age, or a refusal (a guest). */
-async function caller(client: Db, userId: string): Promise<{ isUnder18: boolean } | FriendsRefusal> {
+async function caller(
+  client: Db,
+  userId: string,
+  { sending = false }: { sending?: boolean } = {},
+): Promise<{ isUnder18: boolean } | FriendsRefusal> {
   const flags = await accountAgeFlags(client, userId, Date.now());
   if (!flags.account) return refusal("account");
+  // Safety (L6, Dec 2026): a banned player sends no requests, room invites or friend challenges.
+  if (sending) {
+    const { roomRefusal } = await import("@/lib/safety/moderation.server");
+    if (await roomRefusal(client, userId, { caller: true })) return refusal("banned");
+  }
   return { isUnder18: flags.isUnder18 !== false };
 }
 
@@ -298,7 +307,7 @@ async function send(
   to: string,
   via: RequestVia,
 ): Promise<Answer<{ outcome: SendOutcome; friend: FriendCard | null }>> {
-  if (!(await limited(client, userId, FRIEND_REQUEST_LIMIT))) return refusal("busy");
+  if (!(await withinUserAndNetwork(client, userId, FRIEND_REQUEST_LIMIT, IP_FRIEND_REQUEST_LIMIT))) return refusal("busy");
   const { data, error } = await sendFriendRequest(client, { from: userId, to, via, cap: FRIENDS_CAP });
   if (error || !data) return refusal("error");
   switch (data.result) {
@@ -322,7 +331,7 @@ async function send(
 
 /** A request to a player found by search (both adults; the SQL checks it again). */
 export async function requestById(client: Db, userId: string, target: unknown): Promise<Answer<{ outcome: SendOutcome }>> {
-  const who = await caller(client, userId);
+  const who = await caller(client, userId, { sending: true });
   if ("ok" in who) return who;
   if (who.isUnder18) return refusal("under18");
   if (!playerIdOk(target)) return refusal("not_found");
@@ -335,7 +344,7 @@ export async function requestByLink(
   userId: string,
   token: unknown,
 ): Promise<Answer<{ outcome: SendOutcome; owner: FriendCard }>> {
-  const who = await caller(client, userId);
+  const who = await caller(client, userId, { sending: true });
   if ("ok" in who) return who;
   const clean = inviteTokenFrom(token);
   if (!clean) return refusal("not_found");
@@ -412,7 +421,7 @@ export async function report(client: Db, userId: string, target: unknown, reason
   if (!playerIdOk(target) || !isReportReason(reason)) return refusal("not_found");
   const reported = await accountFor(client, target);
   if (reported === NOBODY || reported === userId) return refusal("not_found");
-  if (!(await withinRateLimit(client, userId, REPORT_LIMIT))) return refusal("busy");
+  if (!(await withinUserAndNetwork(client, userId, REPORT_LIMIT, IP_REPORT_LIMIT))) return refusal("busy");
   const shown = await readFriendProfile(client, userId, reported);
   if (shown.error) return refusal("error");
   const { error } = await insertPlayerReport(client, {
@@ -430,7 +439,7 @@ export async function report(client: Db, userId: string, target: unknown, reason
 
 /** Invites a friend to the caller's open lobby (found by the server). */
 export async function inviteFriendToRoom(client: Db, userId: string, friendId: unknown): Promise<Answer<{ code: string }>> {
-  const who = await caller(client, userId);
+  const who = await caller(client, userId, { sending: true });
   if ("ok" in who) return who;
   if (!playerIdOk(friendId)) return refusal("not_friends");
   if (!(await limited(client, userId, FRIEND_INVITE_LIMIT))) return refusal("busy");
@@ -448,7 +457,7 @@ export async function sendChallenge(
   friendId: unknown,
   code: unknown,
 ): Promise<Answer<{ sent: true }>> {
-  const who = await caller(client, userId);
+  const who = await caller(client, userId, { sending: true });
   if ("ok" in who) return who;
   if (!playerIdOk(friendId)) return refusal("not_friends");
   if (typeof code !== "string" || !/^[A-Za-z0-9]{6}$/.test(code)) return refusal("not_found");

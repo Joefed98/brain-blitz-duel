@@ -217,6 +217,8 @@ export const MAX_INPUT_EVENTS = 6000;
 export type InputBound = readonly [number, number];
 
 export interface InputRange {
+  /** Only a press (+1) or release (−1) is recordable in b. Direction a can be neutral. */
+  requireEdge?: true;
   k: number;
   a: InputBound;
   b: InputBound;
@@ -265,6 +267,7 @@ export function recordInput(
   if (last && last.t >= event.t) return null;
   if (log.length >= MAX_INPUT_EVENTS) return null;
   const recorded = clampToRange({ ...event, t: toInt(event.t) }, range);
+  if (range.requireEdge && recorded.b === 0) return null;
   log.push(recorded);
   return recorded;
 }
@@ -314,6 +317,11 @@ export function checkInputEvents(
     if (!range) {
       diag.dropped += 1;
       issue("unknown input kind");
+      return;
+    }
+    if (range.requireEdge && event.b !== 1 && event.b !== -1) {
+      diag.dropped += 1;
+      issue("expected a press or release");
       return;
     }
     let t = clampInt(toInt(event.t), 1, runTicks);
