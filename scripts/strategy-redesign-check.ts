@@ -77,7 +77,7 @@ for (const type of ["bubble", "inkbridge"] as const) {
       );
     }
     assert(deal.length && new Set(deal).size === deal.length);
-    const p = generatePuzzle(type, { level: name as never, bankSeed: 37 });
+    const p = generatePuzzle(type, { level: name as never, bankSeed: 37 }, { pins: ["strategyPreVisual"] });
     assert(
       p.type === type &&
         deal.includes(p.seed) &&

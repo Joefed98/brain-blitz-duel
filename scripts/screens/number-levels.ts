@@ -6,6 +6,7 @@
  * (screenshots/d2-number-levels-nov-2026/). Drawn after the core list (scripts/area-screens.ts finds this file).
  */
 import type { Page } from "playwright";
+import { retiredGameLanding } from "../retired-game-landing";
 
 import type { ThemeScreen } from "../theme-screens";
 
@@ -18,6 +19,7 @@ export const NUMBER_OTHER_GAMES = ["target", "measure", "checkout", "numline"] a
 const atLevel = (type: string, level: string) => async (page: Page) => {
   await page.evaluate(([t, l]) => localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: "normal", games: { [t!]: l } })), [type, level]);
   await page.reload();
+  if (type === "equation" || type === "measure") return retiredGameLanding(page, type);
   await page.locator(`[data-game-page-level-about='${level}']`).waitFor({ timeout: 20_000 });
   await page.waitForTimeout(400);
 };

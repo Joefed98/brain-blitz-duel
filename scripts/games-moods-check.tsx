@@ -139,7 +139,8 @@ const sorted = (list: readonly string[]) => JSON.stringify([...list].sort());
   check(clash === 0, `over three years the game of the day is never the game of the week (${clash})`);
   check(wrong === 0 && same > 0, `the day keeps its old pick unless that was the week's game, then takes the next lowest (${same} kept, ${moved} moved, ${wrong} wrong)`);
   // The fixed clock the page screens draw on (Mon 26 Oct 2026): Home's Featured game is unchanged.
-  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES), "on the screens' fixed day the game of the day is unchanged");
+  // Proposed for review, 14 Dec 2026: retiring Operator and Brimful makes the fixed day's old pick the week's game.
+  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES, gameOfTheWeek(ukWeekKey("2026-10-26"))), "on the screens' fixed day the game of the day follows the rule");
   const pooled = ACTIVE_PUZZLE_TYPES.slice(0, 20);
   let pooledClash = 0;
   for (let i = 0; i < 365; i++) {
