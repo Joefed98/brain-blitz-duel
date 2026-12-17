@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hanoi (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* Logic galleries: the shared puzzle frame. Values copied from src/design/tokens.css (dark theme) so every page stands
+   alone; game art inside the board uses its own lit, physical materials (card, glass, stone, wood, neon). */
+@font-face {
+  font-family: "Archivo";
+  src: url("../assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+:root {
+  --jz-bg: #04060c;
+  --jz-bg-raised: #090d1a;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #04060c;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --category-logic: #2ed3b7;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 56px;
+  --goal-h: 34px;
+  --info-h: 34px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  /* Today's puzzle background (src/polish-layout/game-frame.css, [data-puzzle-play] > .screen-background), Logic accent:
+     the teal category gradient behind every board. */
+  --category-accent: var(--category-logic);
+  --jz-navy: #142454;
+  --stage-top: color-mix(in srgb, var(--category-accent) 34%, var(--jz-navy));
+  --stage-mid: color-mix(in srgb, var(--category-accent) 20%, var(--jz-navy));
+  --stage-foot: color-mix(in srgb, var(--category-accent) 10%, var(--jz-bg));
+  background:
+    radial-gradient(120% 50% at 50% 0%, color-mix(in srgb, var(--category-accent) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--stage-top) 0%, var(--stage-mid) 45%, var(--stage-foot) 100%);
+  background-attachment: fixed;
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+
+/* header: name left, timer ring centre, best and help right */
+.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
+.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
+.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+.hdr-name i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; flex: none; }
+.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
+.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.hdr-best { text-align: right; }
+.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
+.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
+.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: var(--jz-surface); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+
+/* goal line: what to do, then the level chip */
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: var(--jz-surface); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--category-logic); background: color-mix(in srgb, var(--category-logic) 14%, var(--jz-surface)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+.chip.new { color: var(--jz-on-gold); background: var(--jz-gold); font-weight: 800; }
+
+/* info row: the game's counters, always the same height in a game so the board's centre never moves between levels */
+.info { height: var(--info-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; }
+
+/* the stage: the board sits centred vertically between the info row and the controls */
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+
+/* the dock: controls, 16 px above the bottom */
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.quiet { background: transparent; box-shadow: none; color: var(--jz-text-2); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+
+/* the finish strip that replaces the dock when a round ends (the in-world finish plays on the board above it) */
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: var(--jz-surface); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+
+/* a banner laid over the board for the in-world finish */
+.banner { position: absolute; left: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 14px; font-weight: 900; font-size: 24px; letter-spacing: 0.5px; white-space: nowrap; text-align: center; pointer-events: none; }
+.banner small { display: block; font-size: 13px; font-weight: 700; letter-spacing: 0; opacity: 0.9; }
+
+svg text { font-family: var(--jz-font); }
+
+/* compare page */
+body.cmp { background: var(--jz-bg); }
+.cmp-wrap { position: fixed; inset: 0; display: flex; flex-direction: column; padding: 10px 8px 12px; gap: 8px; }
+.cmp-h { font-size: 17px; font-weight: 800; padding: 0 4px; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.cmp-h i { width: 9px; height: 9px; background: var(--category-logic); transform: rotate(45deg); display: inline-block; }
+.cmp-cols { flex: 1; display: flex; gap: 8px; min-height: 0; }
+.cmp-col { flex: 1 1 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cmp-col h3 { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); white-space: nowrap; }
+.cmp-col h3.new { color: var(--category-logic); }
+.cmp-box { flex: 1; position: relative; overflow: hidden; border-radius: 10px; border: 1px solid var(--jz-line); background: #000; }
+.cmp-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cmp-box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+.cmp-notes { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); padding: 0 4px; }
+
+/* round 2: today | upgrade pictures and the gallery sheet */
+body.pic, body.sheet { background: var(--jz-bg); overflow: visible; height: auto; }
+html:has(body.pic), html:has(body.sheet) { overflow: visible; height: auto; }
+.pr { display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.pr .side, .sh .cell { display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.pr .tag, .sh .lab { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-text-2); white-space: nowrap; }
+.pr .tag b, .sh .lab b { color: var(--jz-gold); }
+.ph { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 0 0 2px var(--jz-line); background: #000; flex: none; }
+.ph img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.ph iframe { border: 0; display: block; transform-origin: 0 0; position: absolute; left: 0; top: 0; }
+.sh { padding: 20px 24px; display: inline-flex; flex-direction: column; gap: 6px; }
+.sh h2 { font-size: 26px; font-weight: 800; }
+.sh h2 span { font-size: 15px; color: var(--jz-text-3); font-weight: 700; }
+.sh .sz { font-size: 13px; font-weight: 700; color: var(--jz-text-3); letter-spacing: 0.1em; margin-top: 10px; }
+.sh .row2 { display: flex; gap: 14px; align-items: flex-start; }
+.sh .div { width: 2px; align-self: stretch; background: var(--jz-gold); opacity: 0.6; margin: 0 6px; border-radius: 2px; }
+.sh .lab.t { color: var(--jz-text-3); }
+</style>
+</head>
+<body class="">
+<div id="app"></div>
+<script>(() => {
+// Logic galleries: the shared frame. Every page calls page(render) with a render(state, t) that returns the parts of
+// the frame; ?s=<state> picks the state and ?t=<seconds> freezes an animation frame (window.__mock.setT for strips).
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "normal";
+const NS = "http://www.w3.org/2000/svg";
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+// progress of time t through the window [a, b], eased
+const span = (t, a, b) => ease((t - a) / (b - a));
+
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+
+// the timer ring: a charge running down in the timer's own colour, no numbers
+function timerRing(left) {
+  const r = 19, c = 2 * Math.PI * r;
+  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.15 ? "var(--jz-timer-3)" : "var(--jz-loss)";
+  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "#16203d", "stroke-width": 5 }),
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+  );
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+function frame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    h("div", { class: "hdr" },
+      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub || "Logic, practice")),
+      timerRing(p.timer ?? 0.62),
+      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
+    ),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.info) app.append(h("div", { class: "info" }, ...[].concat(p.info)));
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  // the dock first, so the stage's size is known when the board is drawn
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) stage.append(b);
+  }
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+
+// Undo and Reset as a pair of secondary buttons with drawn icons
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+const undoReset = (extra = []) => h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), ...extra, h("div", { class: "btn" }, ICON.reset(), "Reset"));
+
+// page(render) draws now and on resize; setT redraws at a given time for frame strips
+function page(render) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  const draw = () => frame(render(STATE, t));
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// a small seeded random, so every page draws the same
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// Round 2: no small cap by default, so boards grow to fill the width (Joe). The largest square cell for a cols × rows board in a w × h box, between min and max, with `pad` round the board.
+function cellFor(cols, rows, w, h, { pad = 12, min = 20, max = 160, extraW = 0, extraH = 0 } = {}) {
+  return Math.floor(clamp(Math.min((w - 2 * pad - extraW) / cols, (h - 2 * pad - extraH) / rows), min, max));
+}
+
+// one svg board of a given size
+const svgBoard = (w, hgt, ...kids) => s("svg", { class: "board", width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// title: Hanoi (mockup)
+// Hanoi, option A (a new stamp): every ring starts scattered over the plain posts, none on the gold post, and the
+// whole tower goes onto the gold post. Four posts at every level: with three posts a start with no ring on gold needs
+// 256 to 4,095 moves (9 to 12 rings), so option A moves Hard and Expert from three posts to four. Deals and par were
+// found offline by a breadth-first search over every placement (4^rings states); each path below is a shortest one,
+// one string per state, the post of ring 1 (smallest) first.
+const DEALS = {"easy":{"rings":7,"par":21,"path":["2021011","2321011","2320011","1320011","1300011","0300011","0300021","0200021","0200023","3200023","3210023","3110023","1110023","1110033","1112033","1112333","0112333","0113333","0213333","0233333","0333333","3333333"]},"normal":{"rings":9,"par":33,"path":["002112011","002312011","003312011","003322011","001322011","001222011","301222011","302222011","322222011","222222011","222222311","222222301","222222001","222222003","222222103","222222133","222222333","022222333","032222333","031222333","011222333","111222333","111322333","111302333","111002333","111003333","111203333","111233333","011233333","011333333","021333333","023333333","033333333","333333333"]},"hard":{"rings":10,"par":41,"path":["1100201022","2100201022","2000201022","2000203022","0000203022","0000303022","0000303012","0000203012","0000201012","0000101012","0000101013","0000301013","0000302013","0000202013","0000202033","3000202033","3000102033","3200102033","3210102033","3110102033","1110102033","1113102033","1113122033","1112122033","1112122333","1113122333","1113102333","1110102333","1110103333","1112103333","1112133333","2112133333","2012133333","0012133333","0022133333","0022333333","0012333333","0013333333","2013333333","2033333333","2333333333","3333333333"]},"expert":{"rings":12,"par":60,"path":["102001210102","132001210102","130001210102","100001210102","000001210102","000003210102","000003110102","000001110102","000001110103","000003110103","300003110103","300003210103","310003210103","110003210103","110002210103","112002210103","112302210103","113302210103","113322210103","110322210103","110222210103","112222210103","012222210103","022222210103","222222210103","222222230103","222222231103","222222211103","222222211133","222222231133","222222230133","222222200133","222222200333","222222210333","222222213333","222222233333","022222233333","012222233333","112222233333","113222233333","113022233333","213022233333","210022233333","200022233333","000022233333","000032233333","000031233333","000011233333","000011333333","000021333333","200021333333","200023333333","210023333333","110023333333","110033333333","112033333333","112333333333","012333333333","013333333333","033333333333","333333333333"]}};
+const POSTS = 4, GOLD = 3;
+// ring colours, smallest to largest (sampled evenly for fewer rings)
+const HUES = ["#ff5a6e", "#ff8a3d", "#ffc23d", "#c6e04a", "#4fd67a", "#2ed3b7", "#29b6f6", "#4f7dff", "#8e6bff", "#c15cf0", "#f05ca8", "#e9edf5"];
+const ringHue = (d, n) => HUES[Math.round((d * (HUES.length - 1)) / Math.max(1, n - 1))];
+const stateOf = (str) => [...str].map(Number);
+const stacks = (st) => { const p = Array.from({ length: POSTS }, () => []); for (let d = st.length - 1; d >= 0; d--) p[st[d]].push(d); return p; };
+
+function tower(level, st, t, opts, w, hgt) {
+  const D = DEALS[level];
+  const n = D.rings;
+  const baseH = 30, pad = 10;
+  // ring height from the tallest level, so each level's board is its own height round the same centre
+  const rh = Math.floor(clamp((hgt - 2 * pad - baseH) / (12 + 3), 16, 32));
+  const bw = Math.min(w - 20, 400);
+  const bh = rh * (n + 3) + baseH;
+  const slot = bw / POSTS;
+  const maxW = slot * 0.94, minW = slot * 0.34;
+  const ringW = (d) => minW + ((maxW - minW) * d) / Math.max(1, n - 1);
+  const baseY = bh - baseH;
+  const postTop = baseY - rh * (n + 0.9);
+  const defs = s("defs", {},
+    s("linearGradient", { id: "wood", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#a8713f" }), s("stop", { offset: 0.18, "stop-color": "#8a5a30" }), s("stop", { offset: 1, "stop-color": "#4a2c14" })),
+    s("linearGradient", { id: "rod", x1: 0, y1: 0, x2: 1, y2: 0 }, s("stop", { offset: 0, "stop-color": "#5c3a1c" }), s("stop", { offset: 0.45, "stop-color": "#c08a55" }), s("stop", { offset: 1, "stop-color": "#4d2f15" })),
+    s("linearGradient", { id: "goldRod", x1: 0, y1: 0, x2: 1, y2: 0 }, s("stop", { offset: 0, "stop-color": "#8a6420" }), s("stop", { offset: 0.45, "stop-color": "#fff0bf" }), s("stop", { offset: 1, "stop-color": "#9c7428" })),
+    s("linearGradient", { id: "goldPlate", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#ffe6a3" }), s("stop", { offset: 1, "stop-color": "#b48a38" })),
+    s("radialGradient", { id: "goldGlow", cx: "50%", cy: "100%", r: "70%" }, s("stop", { offset: 0, "stop-color": "#e2c07a", "stop-opacity": 0.32 }), s("stop", { offset: 1, "stop-color": "#e2c07a", "stop-opacity": 0 })),
+    s("linearGradient", { id: "gloss", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#fff", "stop-opacity": 0.55 }), s("stop", { offset: 0.5, "stop-color": "#fff", "stop-opacity": 0.05 }), s("stop", { offset: 1, "stop-color": "#000", "stop-opacity": 0.25 })),
+  );
+  const g = svgBoard(bw, bh, defs);
+  const px = (p) => slot * (p + 0.5);
+  // the gold post's light on the table
+  g.append(s("rect", { x: slot * GOLD, y: postTop - rh, width: slot, height: baseY - postTop + rh, fill: "url(#goldGlow)" }));
+  // the base: a lit wooden plank with a front edge, the gold post on a gold plate
+  g.append(
+    s("rect", { x: 2, y: baseY + 3, width: bw - 4, height: baseH - 3, rx: 7, fill: "rgb(0 0 0 / 0.45)" }),
+    s("rect", { x: 0, y: baseY, width: bw, height: baseH - 4, rx: 7, fill: "url(#wood)" }),
+    s("rect", { x: 1, y: baseY + 1, width: bw - 2, height: 2, rx: 1, fill: "rgb(255 220 170 / 0.4)" }),
+    s("rect", { x: slot * GOLD + 6, y: baseY - 4, width: slot - 12, height: 10, rx: 5, fill: "url(#goldPlate)", stroke: "#7a5a1c", "stroke-width": 1 }),
+  );
+  for (let p = 0; p < POSTS; p++) {
+    const gold = p === GOLD;
+    g.append(s("rect", { x: px(p) - 5, y: postTop, width: 10, height: baseY - postTop + 2, rx: 5, fill: gold ? "url(#goldRod)" : "url(#rod)" }));
+    if (gold) g.append(pipStar(px(p), postTop - 12, 7));
+  }
+  const pegs = stacks(st);
+  const ring = (d, x, y, { dim = 0, goldK = 0 } = {}) => {
+    const rw = ringW(d), hh = rh - 4;
+    const col = goldK > 0 ? "#e2c07a" : ringHue(d, n);
+    return s("g", { opacity: 1 - dim * 0.62 },
+      s("rect", { x: x - rw / 2 + 1, y: y + 3, width: rw, height: hh, rx: hh / 2, fill: "rgb(0 0 0 / 0.35)" }),
+      s("rect", { x: x - rw / 2, y, width: rw, height: hh, rx: hh / 2, fill: col, stroke: goldK > 0 ? "#fff1c4" : "rgb(0 0 0 / 0.25)", "stroke-width": goldK > 0 ? 1.5 : 1 }),
+      s("rect", { x: x - rw / 2, y, width: rw, height: hh, rx: hh / 2, fill: "url(#gloss)" }),
+      s("rect", { x: x - rw / 2 + hh * 0.5, y: y + 3, width: rw - hh, height: Math.max(2, hh * 0.16), rx: 2, fill: "rgb(255 255 255 / 0.55)" }),
+    );
+  };
+  const lifted = opts.lift; // { d, from, to }
+  for (let p = 0; p < POSTS; p++) {
+    pegs[p].forEach((d, k) => {
+      if (lifted && d === lifted.d) return;
+      const y = baseY - (k + 1) * rh + 2;
+      const onGold = p === GOLD;
+      let goldK = 0, dim = 0;
+      if (opts.win) goldK = t >= 0.15 + k * 0.08 ? 1 : 0;
+      if (opts.loss && !onGold) dim = span(t, 0.2, 0.7);
+      g.append(ring(d, px(p), y, { goldK, dim }));
+    });
+  }
+  if (lifted) {
+    const k = pegs[lifted.to].length;
+    const ly = postTop - rh * 1.6;
+    const ty = baseY - (k + 1) * rh + 2;
+    // drop guide: dashed arc from the floating ring to its landing spot, the landing slot outlined
+    g.append(s("path", { d: `M${px(lifted.from)} ${ly + rh / 2} Q ${(px(lifted.from) + px(lifted.to)) / 2} ${ly - rh * 0.9} ${px(lifted.to)} ${ly + rh / 2} L ${px(lifted.to)} ${ty - 4}`, fill: "none", stroke: "var(--jz-cyan)", "stroke-width": 2, "stroke-dasharray": "5 5", opacity: 0.9 }));
+    const rw = ringW(lifted.d);
+    g.append(s("rect", { x: px(lifted.to) - rw / 2, y: ty, width: rw, height: rh - 4, rx: (rh - 4) / 2, fill: "rgb(34 228 255 / 0.12)", stroke: "var(--jz-cyan)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+    g.append(ring(lifted.d, px(lifted.from), ly));
+  }
+  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } }, g);
+  if (opts.win && t >= 1.2) wrap.append(h("div", { class: "banner", style: { top: `${(postTop / bh) * 100}%`, background: "linear-gradient(180deg,#fff3cf,#e2c07a)", color: "#2a1d05", boxShadow: "0 8px 24px rgb(0 0 0 / 0.45)", opacity: span(t, 1.2, 1.5) } }, "Tower complete"));
+  if (opts.loss && t >= 0.7) wrap.append(h("div", { class: "banner", style: { top: `${(postTop / bh) * 100 + 4}%`, background: "rgb(20 8 14 / 0.92)", color: "var(--jz-loss)", border: "2px solid var(--jz-loss)", opacity: span(t, 0.7, 1) } }, "Time's up"));
+  return wrap;
+}
+// a small gold star over the gold post: the goal
+function pipStar(x, y, r) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r; pts.push(`${x + rr * Math.cos(a)},${y + rr * Math.sin(a)}`); }
+  return s("polygon", { points: pts.join(" "), fill: "#e2c07a", stroke: "#fff1c4", "stroke-width": 1 });
+}
+
+page((state, t) => {
+  const level = LEVELS.includes(state) ? state : "normal";
+  const D = DEALS[level];
+  const n = D.rings;
+  let st, opts = {}, moves = 0;
+  if (state === "win") { st = new Array(n).fill(GOLD); opts.win = true; moves = D.par; }
+  else if (state === "loss") { moves = D.par - 6 + 9; st = stateOf(D.path[D.par - 6]); opts.loss = true; }
+  else if (state === "start") { st = stateOf(D.path[0]); }
+  else {
+    moves = 3;
+    st = stateOf(D.path[3]);
+    const nx = stateOf(D.path[4]);
+    const d = st.findIndex((p, i) => p !== nx[i]);
+    opts.lift = { d, from: st[d], to: nx[d] };
+  }
+  const onGold = (() => { let k = 0; for (let d = n - 1; d >= 0 && st[d] === GOLD; d--) k++; return k; })();
+  return {
+    name: "Hanoi",
+    level,
+    goal: "Move every ring onto the gold post",
+    timer: state === "loss" ? 0 : state === "win" ? 0.38 : 0.7,
+    info: [h("span", { class: "chip" }, "Moves ", h("b", {}, moves)), h("span", { class: "chip gold" }, "Par ", h("b", {}, D.par)), h("span", { class: "chip" }, "Home ", h("b", {}, `${onGold} / ${n}`))],
+    board: (w, hh) => tower(level, st, t, opts, w, hh),
+    dock: () => state === "win" ? result(true, "On par", "every ring home on gold", "+193")
+      : state === "loss" ? result(false, "6 moves from done", "rings off gold shown dim", "+104")
+      : undoReset(),
+  };
+});
+
+})();</script>
+</body>
+</html>
