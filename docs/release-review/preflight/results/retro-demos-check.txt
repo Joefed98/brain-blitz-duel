@@ -1,0 +1,2 @@
+[arcade] slow replay cross: 1207.5ms
+PASS retro-demos-check: 98 checks — a demo for each Retro game on its intro example deal and dealt stamp, scoring what the server's replay says, playable under the stop rules; the save script's contract

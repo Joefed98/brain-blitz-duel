@@ -17,7 +17,8 @@ import { PlayerBadge } from "@/components/duel/PlayerBadge";
 import { plateName, type PlateView } from "@/lib/identity/plates";
 import { ukTime } from "@/lib/publicSchedule";
 import { playCueSlot } from "@/lib/sound";
-import { KIND_LABEL, placeLabel, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
+import { SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
+import { KIND_LABEL, placeLabel, scoreAttackMaximum, UNDER_REVIEW_LINE } from "@/lib/tournaments/rules";
 import { countdown, entryLabel, tournamentsBackend, useTournamentEvent } from "@/lib/tournaments/tournamentsApi";
 import type { ArenaBoard, ArenaPoll, EntryOption, ScoreAttackBoard, TournamentEventView } from "@/lib/tournaments/types";
 
@@ -37,8 +38,9 @@ export function howItWorks(ev: Pick<TournamentEventView, "kind" | "rounds" | "pi
       "Most points takes it. It starts with 4 or more entrants.",
       "Doesn’t change your rating.",
     ];
+  const rounds = ev.rounds ?? SCORE_ATTACK_ROUNDS;
   return [
-    `Everyone plays the same ${ev.rounds ?? 5} ${ev.pickLabel} games, once, any time today.`,
+    `Everyone plays the same ${rounds} ${ev.pickLabel} games once each. The maximum is ${scoreAttackMaximum(rounds)} points.`,
     "Highest total wins; the faster total time breaks a tie.",
     "Any number of players. Doesn’t change your rating.",
   ];
@@ -254,6 +256,8 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
       }
     });
   }, [ev.id]);
+  const rounds = board?.rounds ?? ev.rounds ?? SCORE_ATTACK_ROUNDS;
+  const maximum = scoreAttackMaximum(rounds);
   const me = board?.me ?? null;
   const done = me?.finished === true;
   const [openCard, openRow, closeCard] = useNameplateSheet<OpenRow>();
@@ -268,12 +272,12 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
           </p>
         ) : done ? (
           <>
-            <h3 className="tn-card-title" data-tournament-result>{`Your total: ${me!.total.toLocaleString("en-GB")}`}</h3>
+            <h3 className="tn-card-title" data-tournament-result>{`Your total: ${me!.total.toLocaleString("en-GB")} / ${maximum}`}</h3>
             <p className="tn-meta">{me!.place ? `${ordinal(me!.place)} of ${board!.count} so far` : "Places show once the board opens."}</p>
           </>
         ) : ev.status === "live" ? (
           <>
-            <p className="tn-meta">{me ? `${me.roundsDone} of ${ev.rounds ?? 5} games played` : `${ev.rounds ?? 5} games, once each`}</p>
+            <p className="tn-meta">{me ? `${me.roundsDone} of ${rounds} games played` : `${rounds} games, once each · ${maximum} points possible`}</p>
             <Button variant="gold" size={52} block onClick={onPlay} data-score-attack-play>
               {me ? "Continue" : "Play"}
             </Button>
@@ -284,7 +288,7 @@ export function ScoreAttackPlay({ ev, onPlay }: { ev: TournamentEventView; onPla
       </Panel>
       {board?.open && board.rows.length ? (
         <section aria-label="Leaderboard" className="jz-page-section">
-          <SectionHeader title="Leaderboard" right={<span className="jz-meta-line">{`${board.count} played`}</span>} />
+          <SectionHeader title="Leaderboard" right={<span className="jz-meta-line">{`${board.count} played · Max ${maximum}`}</span>} />
           <PlatePodium
             rows={board.rows.map((r) => ({ place: r.place, plate: r.plate, isMe: r.isMe, value: r.total.toLocaleString("en-GB"), valueLabel: r.total.toLocaleString("en-GB") }))}
             onOpen={openRow}

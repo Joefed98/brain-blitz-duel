@@ -958,6 +958,7 @@ export const clayRev4Game: ArcadeGame<ClayState, ArcadeInputEvent | null> = { ..
 export const clayRev5Game: ArcadeGame<ClayState, ArcadeInputEvent | null> = { ...clayGame, init: (seed) => initRev3(seed, CLAY_REV5) };
 
 export function clayGameFor(rev?: number | null, level?: ClayLevel | null): ArcadeGame<ClayState, ArcadeInputEvent | null> {
+  if (rev === CLAY_REV_BARREL) return clayBarrelGame(level ?? null);
   if (rev === CLAY_REV_OC) return clayOcGame(level ?? null);
   if (rev === CLAY_REV_FULL) return level ? clayLevelGame(level, true) : clayFullGame;
   if (rev === CLAY_REV_WIDE && level) return clayLevelGame(level);
@@ -1020,7 +1021,7 @@ export const clayTallGame: ArcadeGame<ClayState, ArcadeInputEvent | null> = {
 
 /** The sky's height (px) a stored round's clayRev plays in. */
 export function clayWorldHFor(rev?: number | null): number {
-  return rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC ? CLAY_TALL_H : CLAY_H;
+  return rev === CLAY_REV_TALL || rev === CLAY_REV_BANDS || rev === CLAY_REV_QUICK || rev === CLAY_REV_DEPTH || rev === CLAY_REV_WIDE || rev === CLAY_REV_FULL || rev === CLAY_REV_OC || rev === CLAY_REV_BARREL ? CLAY_TALL_H : CLAY_H;
 }
 
 /* ================= Score bands (clayRev 7, 19 Oct 2026) ================= */
@@ -1401,4 +1402,95 @@ export function clayOcGame(level: ClayLevel | null): ArcadeGame<ClayState, Arcad
 /** The words for the clay points an Overcharge window added (empty with no window). */
 export function clayOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
   return state.oc ? ` (${ocExtraOf(state)} clay points more in Overcharge)` : "";
+}
+
+/* ================= The double barrel (clayRev 13, the Speed redesign, 14 Dec 2026) ================= */
+
+/**
+ * clayRev 13 (Joe's Speed gallery #718, agreed 14 Dec 2026): clayRev 12's game (its schedule, levels, parts, birds and
+ * Overcharge window) shot with a double-barrelled gun: two shells, a shot spends one, and with both spent a shot does
+ * nothing (the hammer falls on an empty chamber, counted as `dry`) until the player reloads (input kind
+ * CLAY_INPUT_RELOAD, the swipe down on the gun): CLAY_RELOAD_TICKS (0.6 s) later both barrels are loaded again; a
+ * reload with both loaded, or while reloading, does nothing. The shells replace the spray penalty: empty shots cost
+ * nothing on clayRev 13 (two shots a reload already bound them). A bird hit still costs 10. States add `sh` (shells
+ * loaded), `rl` (the tick the reload finishes, -1 for none) and `dry`, all from the input log.
+ */
+export const CLAY_REV_BARREL = 13;
+export const CLAY_INPUT_RELOAD = 12;
+export const CLAY_SHELLS = 2;
+export const CLAY_RELOAD_TICKS = 36;
+
+export interface ClayBarrel {
+  /** Shells loaded, 0–2. */
+  sh: number;
+  /** The tick the reload in progress finishes, or -1. */
+  rl: number;
+  /** Shots with both barrels spent (the empty chamber's click). */
+  dry: number;
+}
+
+/** A clayRev 13 state's barrels (a full gun before any input; never on older revisions). */
+export function clayBarrelOf(state: object): ClayBarrel | null {
+  const s = state as Partial<ClayBarrel>;
+  return typeof s.sh === "number" ? { sh: s.sh, rl: s.rl ?? -1, dry: s.dry ?? 0 } : null;
+}
+
+/** Three clays launching within this many ticks are one group in the air (a triple). */
+export const CLAY_V13_GROUP_TICKS = 120;
+/** A group's third clay launches at least this long after the one before it: time to shoot, reload (0.6 s) and aim. */
+export const CLAY_V13_THIRD_GAP_TICKS = 48;
+
+/**
+ * clayRev 13's launches: the schedule as dealt, except that a third clay in the air (three launching within
+ * CLAY_V13_GROUP_TICKS, Expert's triples) waits until CLAY_V13_THIRD_GAP_TICKS after the clay before it, so a person at
+ * the human limits can shoot two, reload and take the third. Pairs and singles are untouched; the order never changes.
+ */
+export function clayBarrelLaunches(launch: readonly number[]): number[] {
+  const out = [...launch];
+  for (let i = 2; i < out.length; i++)
+    if (out[i]! - out[i - 2]! < CLAY_V13_GROUP_TICKS) out[i] = Math.max(out[i]!, out[i - 1]! + CLAY_V13_THIRD_GAP_TICKS);
+  return out;
+}
+
+const clayBarrelGames = new Map<string, ArcadeGame<ClayState, ArcadeInputEvent | null>>();
+/** clayRev 13's game: clayRev 12's (Normal or the level's) with two shells and the reload. */
+export function clayBarrelGame(level: ClayLevel | null): ArcadeGame<ClayState, ArcadeInputEvent | null> {
+  const key = level ? JSON.stringify(level) : "normal";
+  let game = clayBarrelGames.get(key);
+  if (game) return game;
+  const base = clayOcGame(level);
+  const shot = (base.inputRanges ?? CLAY_INPUT_RANGES).find((r) => r.k === CLAY_INPUT_SHOT);
+  game = {
+    ...base,
+    init: (seed) => {
+      const s0 = base.init(seed);
+      return { ...s0, schedule: { ...s0.schedule, launch: clayBarrelLaunches(s0.schedule.launch) }, sh: CLAY_SHELLS, rl: -1, dry: 0 } as ClayState;
+    },
+    step: (state, input) => {
+      if (base.isOver(state)) return state;
+      const b = clayBarrelOf(state) ?? { sh: CLAY_SHELLS, rl: -1, dry: 0 };
+      const tick = state.tick + 1;
+      let { sh, rl, dry } = b;
+      if (rl >= 0 && tick >= rl) {
+        sh = CLAY_SHELLS;
+        rl = -1;
+      }
+      let pass: ArcadeInputEvent | null = input;
+      if (input?.k === CLAY_INPUT_RELOAD) {
+        if (rl < 0 && sh < CLAY_SHELLS) rl = tick + CLAY_RELOAD_TICKS;
+        pass = null;
+      } else if (input?.k === CLAY_INPUT_SHOT) {
+        if (sh <= 0 || rl >= 0) {
+          dry++;
+          pass = null;
+        } else sh--;
+      }
+      return { ...base.step(state, pass), sh, rl, dry } as ClayState;
+    },
+    // Empty shots cost nothing on clayRev 13: the score reads the shots as the hits (and birds) they made.
+    score: (state) => base.score({ ...state, shots: Math.min(state.shots, state.hits + (state.birdHits ?? 0)) }),
+    inputRanges: [...(shot ? [shot] : []), inputRange(CLAY_INPUT_RELOAD, [0, 0])],
+  };
+  clayBarrelGames.set(key, game);
+  return game;
 }

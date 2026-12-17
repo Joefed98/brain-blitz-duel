@@ -701,7 +701,7 @@
 :root { --flood-f: #9C5BFF; }
 :is(#logic-overhaul-1, html) .logic-paint-pot[aria-label="Violet"] { background-image: url("/logic-art/flood-pot-6.webp") !important; }
 :is(#logic-overhaul-1, html) .logic-flood-stone {
-  background: radial-gradient(circle at 35% 30%, #4a4f58, #23262c 70%) !important;
+  background: radial-gradient(circle at 35% 30%, var(--fw-stone-lit), var(--fw-stone) 38%, var(--fw-stone-dark) 85%) !important;
   box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.12);
   border-radius: 3px;
 }

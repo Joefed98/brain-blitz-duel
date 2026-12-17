@@ -36,9 +36,12 @@ import { ballparkBullPoints } from "../ballparkBullseyes";
 import { splitTargetRounds, targetRoundPuzzle, targetRoundsDone, targetRoundsOf, usesTargetRounds } from "../targetRounds";
 import {
   BALLPARK_STD_BULL_MAX,
+  BALLPARK_STD_BULLSEYE,
   BALLPARK_STD_EARLY,
+  BALLPARK_STD_FULL,
   BALLPARK_STD_ITEM,
   BALLPARK_STD_WILD,
+  BALLPARK_STD_ZERO,
   CHECKOUT_STD_BIG,
   CHECKOUT_STD_BOARD,
   CHECKOUT_STD_EARLY,
@@ -57,6 +60,7 @@ import {
   isStdBullseye,
 } from "./number";
 import { STANDARD_FINISH, cleanPoints, earlyPoints, parPoints, speedPoints } from "./shape";
+import { EXACT_PAR_BONUS, EXACT_PAR_SPEED, closestExactResult, ballparkBands, exactParDealt, exactParOf, exactStepsToHit } from "../numberRedesign";
 import { storedLevelFullByS } from "./plLevelSpeed";
 import { storedFullByS } from "./levelSpeed";
 
@@ -106,12 +110,8 @@ function subsets(n: number, k: number): number[][] {
 /** The closest any number the player made (any step's result, over every prefix of the steps) came to the target. */
 export function exactBestDistance(puzzle: TargetNumberPuzzleData, answer: string): number | null {
   const replay = replayTargetSteps(puzzle.tiles, puzzle.target, decodeSteps(answer));
-  let best: number | null = null;
-  for (const step of replay.steps) {
-    const d = Math.abs(step.result - puzzle.target);
-    if (best === null || d < best) best = d;
-  }
-  return best;
+  const best = closestExactResult(replay.steps, puzzle.target);
+  return best === null ? null : Math.abs(best - puzzle.target);
 }
 
 const neededCache = new Map<string, number>();
@@ -152,6 +152,20 @@ export function exactBuildShare(puzzle: TargetNumberPuzzleData, answer: string):
 }
 
 /**
+ * The Number redesign's Exact finish (numberRedesign.ts, exactParRev 1): speed up to EXACT_PAR_SPEED and the par bonus,
+ * EXACT_PAR_BONUS at par or fewer steps falling evenly to 0 at twice par, averaged over the targets.
+ */
+function exactParFinish(p: TargetNumberPuzzleData, parts: readonly string[], msLeft: number, limitMs: number) {
+  const rounds = targetRoundsOf(p);
+  const steps = rounds.map((r, i) => exactStepsToHit(r.tiles, r.target, parts[i] ?? ""));
+  const pars = rounds.map((_, i) => exactParOf(p, i));
+  const bonus = steps.reduce<number>((sum, used, i) => sum + (used === null || pars[i] === null ? 0 : parPoints(EXACT_PAR_BONUS, used, pars[i]!)), 0) / rounds.length;
+  const fullByS = storedFullByS(p) ?? NUMBER_STANDARD.target!.fullByS;
+  const speed = speedPoints(EXACT_PAR_SPEED, msLeft, limitMs, fullByS * 1000);
+  return { finished: true as const, speed, bonus, measure: "par", facts: { ...(rounds.length > 1 ? { targets: rounds.length } : {}), steps, pars } };
+}
+
+/**
  * D2 (22 Nov 2026, targetRounds.ts): a round of targets in a row. A finish is 150 + speed (the round's own "full by" time)
  * + elegance averaged over the targets (each target's 15, less 5 a number past its fewest); unfinished is 130 × (the
  * targets hit + the share of the current one) ÷ the targets, the current one's share the better of the solution built
@@ -161,6 +175,7 @@ function gradeTargetRounds(p: TargetNumberPuzzleData, answer: string, isCorrect:
   const rounds = targetRoundsOf(p);
   const parts = splitTargetRounds(answer, rounds.length);
   const done = targetRoundsDone(p, answer);
+  if (isCorrect && exactParDealt(p)) return exactParFinish(p, parts, msLeft, limitMs);
   if (isCorrect) {
     const used = rounds.map((_, i) => exactTilesUsed(targetRoundPuzzle(p, i), parts[i] ?? ""));
     const min = rounds.map((r) => exactMinTiles(r.tiles, r.target));
@@ -176,6 +191,7 @@ const exact: StandardGame = {
   grade({ puzzle, answer, graded, msLeft, limitMs }) {
     const p = puzzle as TargetNumberPuzzleData;
     if (usesTargetRounds(p)) return gradeTargetRounds(p, answer, graded.isCorrect, msLeft, limitMs);
+    if (graded.isCorrect && exactParDealt(p)) return exactParFinish(p, [answer], msLeft, limitMs);
     if (graded.isCorrect) {
       const used = exactTilesUsed(p, answer);
       const min = exactMinTiles(p.tiles, p.target);
@@ -449,16 +465,22 @@ const ballpark: StandardGame = {
   parts: (_puzzle, draft) => decodeNumline(draft).length,
   grade({ puzzle, answer, graded, msLeft, limitMs }, ctx) {
     const p = puzzle as NumlinePuzzleData;
-    const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev);
+    const results = gradeNumlineItems(p.stages, p.values ?? [], answer, p.numlineRev, p.numberClockRev);
     const total = Math.max(1, results.length);
-    const acc = results.map((r) => (r.placed ? ballparkAccuracy(r.error) : 0));
+    // The Number redesign (ballparkRev 1): wider bands, full within 3 %, nothing at 20 %, a bullseye within 1.5 %.
+    const bands = ballparkBands(p, { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE });
+    const acc = results.map((r) => (r.placed ? ballparkAccuracy(r.error, bands) : 0));
     const average = acc.reduce((sum, a) => sum + a, 0) / total;
-    const bulls = results.filter((r) => r.placed && isStdBullseye(r.error)).length;
+    const bulls = results.filter((r) => r.placed && isStdBullseye(r.error, bands)).length;
     // depthRev 3 (ballparkBullseyes.ts, D2): 3 a bullseye, still up to 30; earlier rounds 2.
     const bullPts = Math.min(BALLPARK_STD_BULL_MAX, ballparkBullPoints(p) * bulls);
     // A wild number (25 % or more of the line off) costs 1, finished or not, as today (numlineRev 2's −1 item).
     const wild = results.filter((r) => r.placed && r.error !== null && r.error >= BALLPARK_STD_WILD).length;
-    const facts = { accuracy: Math.round(average * 1000) / 1000, bullseyes: bulls, wild };
+    const facts = {
+      accuracy: Math.round(average * 1000) / 1000, bullseyes: bulls, wild,
+      // Override the legacy tape's 1% count only on the new clock.
+      ...(p.numberClockRev ? { withinFull: acc.filter((a) => a === 1).length } : {}),
+    };
     if (graded.isCorrect) {
       // Finished (every number placed): up to 150 by average accuracy; the speed points scale with it too. It never
       // scores below the same answer's unfinished credit: 150·A + speed·A + bullseyes − wild against 120·A + early

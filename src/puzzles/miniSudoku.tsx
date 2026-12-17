@@ -20,6 +20,8 @@ import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
+import { isKillerSudoku, killerSolved, preKillerPinned } from "@/lib/duel/killerSudoku";
+import { KillerIntroExample, KillerReveal, KillerStage } from "./killerSudoku";
 
 const DIGITS = [1, 2, 3, 4, 5, 6];
 
@@ -156,6 +158,12 @@ const EXAMPLE_VALUES = [
 ];
 
 function IntroExample() {
+  // The live deal is Killer Sudoku (checks written for older stamps pin it off and see today's example).
+  if (!preKillerPinned()) return <KillerIntroExample />;
+  return <ClassicIntroExample />;
+}
+
+function ClassicIntroExample() {
   const tones = EXAMPLE_VALUES.map((_, cell) =>
     cell < 12 && cell % SUDOKU_COLS < 3 ? "entry" : "given",
   ) as CellTone[];
@@ -177,7 +185,13 @@ function IntroExample() {
 /** How long Check shows Expert's clashes. */
 export const CHECK_SHOW_MS = 2_000;
 
-function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function Stage(props: PuzzleStageProps) {
+  // Killer Sudoku (sudokuRev 2, the Logic redesign) has its own board; older stamps keep this one exactly.
+  if (isKillerSudoku(props.puzzle)) return <KillerStage {...props} puzzle={props.puzzle} />;
+  return <ClassicStage {...props} />;
+}
+
+function ClassicStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const givens = puzzle.type === "sudoku" ? puzzle.givens : [];
   const [entries, setEntries] = useState<number[]>(() => new Array(SUDOKU_CELLS).fill(0));
   const [pencil, setPencil] = useState<number[][]>(() =>
@@ -439,7 +453,12 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   return count(filled, blanks, "squares filled", { one: "square filled" });
 }
 
-function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+function Reveal(props: PuzzleRevealProps) {
+  if (isKillerSudoku(props.puzzle)) return <KillerReveal {...props} puzzle={props.puzzle} />;
+  return <ClassicReveal {...props} />;
+}
+
+function ClassicReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "sudoku") return null;
   const solution = puzzle.solution ?? puzzle.givens;
   const mine = decodeSudoku(myAnswer ?? "");
@@ -491,7 +510,9 @@ export const miniSudokuPuzzle: PuzzleDefinition = {
   generate: () =>
     ({ type: "sudoku", givens: new Array(SUDOKU_CELLS).fill(0) }) satisfies SudokuPuzzleData,
   check: (answer, puzzle) =>
-    puzzle.type === "sudoku" && sudokuSolved(decodeSudoku(answer), puzzle.givens),
+    isKillerSudoku(puzzle)
+      ? killerSolved(decodeSudoku(answer), puzzle.givens, puzzle.cages)
+      : puzzle.type === "sudoku" && sudokuSolved(decodeSudoku(answer), puzzle.givens),
   revealHeading: "The finished grid",
   IntroExample,
   Stage,

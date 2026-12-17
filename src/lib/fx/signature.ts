@@ -26,8 +26,11 @@
  * board at full brightness, practice waits before showing the reveal (a tap
  * skips the wait). Rounds with no beat, and reduced motion, are never held.
  */
+import { BOARD_FINISH_REDUCED_MS, BOARD_WIN_MS } from "@/lib/frame/puzzleFrame";
 import { APP_LOGO_URL } from "@/lib/brand";
-import { BAND_SPECS } from "@/lib/arcade/bandParts";
+// The band table comes through bandSpecsRef (speed fix F1, Dec 2026): importing bandParts here put every arcade sim
+// on every screen that can fire the beat (the Games catalogue, rooms). The arcade stage loads it (fx/arcade.ts).
+import { bandSpecsNow } from "@/lib/arcade/bandSpecsRef";
 import { bandTotal } from "@/lib/arcade/scoreBands";
 import { roundMaxFor, scaledToMax } from "@/lib/duel/roundMax";
 import type { PuzzleType } from "@/lib/duel/types";
@@ -119,7 +122,7 @@ export function signatureTierForArcadeRun(
   state: object,
   runMs: number | null,
 ): SignatureTier | null {
-  const spec = BAND_SPECS[type];
+  const spec = bandSpecsNow()?.[type];
   const s = state as { band?: number; acted?: number; tick?: number };
   if (!spec || !s.band) return null;
   try {
@@ -201,6 +204,16 @@ export function signatureHoldUntil(verdict: SignatureVerdict, now = Date.now()):
   const family = verdict.arcade ? null : familyHoldUntil(verdict.type, now);
   const until = family !== null ? Math.min(Math.max(beatUntil, family), solvedAt + FAMILY_HOLD_MAX_MS) : beatUntil;
   return until > now ? until : null;
+}
+
+/**
+ * The puzzle frame's win on the board (lib/frame/boardFinish.ts, 14 Dec 2026): a finished puzzle's board lights as the
+ * verdict lands. Where neither the beat nor the shared finish holds the board (reduced motion), it is held this long so
+ * the win is seen before the reveal; otherwise their holds already cover it. Display only.
+ */
+export function boardWinHoldUntil(verdict: SignatureVerdict, now = Date.now()): number | null {
+  if (verdict.arcade || !verdict.correct || recentSignatureSubmit(verdict.type) === null) return null;
+  return now + (prefersReducedMotion() ? BOARD_FINISH_REDUCED_MS : BOARD_WIN_MS);
 }
 
 /**

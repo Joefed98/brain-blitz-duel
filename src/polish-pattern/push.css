@@ -284,3 +284,243 @@
   pointer-events: none;
   z-index: 1;
 }
+
+/* ==== The Pattern redesign (14 Dec 2026, pushRev 4; gallery #720 rounds 3–4, pushRoomArt.tsx) ==================== */
+/* The board (round 2, 14 Dec 2026): every level fills the width, centred (the puzzle frame centres it), and the live
+   room shows only half of its outer wall ring (pushArt `crop`: the board drawn 9/8 of the box, half a square past each
+   side), so its 9 × 9 squares reach 44 px on a 375 px phone (Easy's 84 % box gave 33 px). The box is painted, so the
+   frame measures what shows. */
+.game-column [data-polish="push"] .push-crop {
+  position: relative;
+  flex: none;
+  /* The gallery's 10 px sides (round 4), so the squares reach 44 px on a 375 px phone (2 px past the column each side;
+     the arena centres it). */
+  width: min(calc(100cqw + 4px), 100cqh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 0;
+  background: #7a2f1e; /* design-lint-ignore: game art, the room's brick */
+}
+.game-column [data-polish="push"] .push-crop > .push-board[data-push-look="room"] {
+  width: 112.5%;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: -6.25%;
+  border-radius: 0;
+}
+/* Round 3 (14 Dec 2026, matched to the gallery): the room's edge is its own brick, square cut, with no shade laid over
+   it (the gallery draws none). */
+.push-board[data-push-look="room"] { background: #7a2f1e; }
+[data-puzzle-play][data-puzzle-play] .push-board[data-push-look="room"]::after { box-shadow: none; }
+
+/* No plate behind the room (the gallery draws the room straight on the category gradient): the frame's tray keeps its
+   place and size (the frame measures it) but paints nothing under Heave's room. */
+[data-puzzle-play]:has([data-polish="push"][data-push-look="room"]) .game-tray { background: none; box-shadow: none; }
+
+/* The dock (round 3, the gallery's `.btn`): four navy arrow buttons in one row, 46 px, then Undo and Reset as two equal
+   halves, 44 px, each a glyph and its word in the UI font, the Undo's "+1 move" chip in gold. */
+[data-polish="push"][data-push-look="room"] > [data-game-controls="arrows"] { height: auto; padding: 6px 0 0; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls="arrows"] > div { gap: 10px; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls] button,
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls] button[data-puzzle-action] {
+  height: 46px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-weight: 700;
+}
+[data-polish="push"][data-push-look="room"] > [data-game-controls="arrows"] button { font-size: 18px; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] { gap: 10px; padding: 0; }
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button,
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-puzzle-action] {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 15px;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="push"][data-push-look="room"] > [data-game-controls] button:disabled { opacity: 0.45; }
+/* The glyphs are drawn, not text (the button's text stays its word): ↶ before Undo, ↺ before Reset. */
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock]::before,
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock]::before {
+  position: static;
+  inset: auto;
+  display: inline;
+  font-size: 16px;
+  line-height: 1;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock="undo"]::before { content: "↶"; }
+[data-puzzle-surface] [data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock="reset"]::before,
+[data-polish="push"][data-push-look="room"] > [data-game-controls="actions"] button[data-push-dock="reset"]::before { content: "↺"; }
+[data-polish="push"][data-push-look="room"] .push-undo-cost { margin-left: 2px; font-size: 12px; padding: 2px 7px; vertical-align: 0; }
+
+/* The pieces: each drawing fills its own cell. */
+.push-room-svg,
+.push-room-worker { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.push-room-crate { display: block; }
+
+/* A crate home: a gold ring round it, glowing (the gallery's ring; the room's sign a crate is home). */
+.push-room-ring {
+  position: absolute;
+  inset: 0 4% 8% 4%;
+  border-radius: 18%;
+  border: max(2px, 0.4cqw) solid #f7d774;
+  box-shadow: 0 0 6px 1px rgba(247, 215, 116, 0.75), inset 0 0 4px rgba(247, 215, 116, 0.6);
+  pointer-events: none;
+}
+
+/* Stuck for good (display only): an amber dashed ring round a cornered crate and a "!" at its corner. */
+.push-room-stuck {
+  position: absolute;
+  inset: 2% 2% 6% 2%;
+  border-radius: 18%;
+  border: 2px dashed #ffb43a;
+  pointer-events: none;
+  z-index: 2;
+}
+.push-room-stuck-badge {
+  position: absolute;
+  right: -14%;
+  top: -18%;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  min-height: 18px;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffb43a;
+  box-shadow: 0 0 0 1.5px #3d2a05;
+  color: #2a1c02;
+  font-size: max(11px, 3.2cqw);
+  font-weight: 900;
+  line-height: 1;
+}
+.push-room-stuck { animation: push-room-stuck-in 260ms ease-out both; }
+@keyframes push-room-stuck-in { 0% { opacity: 0; transform: scale(1.25); } 100% { opacity: 1; transform: scale(1); } }
+
+/* The "+1 move" chip on Undo (pushRev 4: an Undo costs a move). */
+.push-undo-cost {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--jz-gold);
+  color: var(--jz-on-gold);
+  font-family: var(--jz-font);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: 1px;
+}
+[data-polish="push"] button:disabled .push-undo-cost { background: var(--jz-surface-3); color: var(--jz-text-3); }
+
+/* The win: the crates settle onto their marks one by one (top row first), each ring lighting gold as it lands, then
+   every mark glows and the worker hops twice. Ends in the solved room, lit. */
+.push-board[data-finish="win"] [data-push-crate] .push-room-svg {
+  animation: push-room-settle 300ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  animation-delay: calc(60ms + var(--settle, 0) * var(--settle-step, 90ms));
+}
+@keyframes push-room-settle {
+  0% { opacity: 0; transform: translateY(-30%) scale(1.08); }
+  20% { opacity: 1; transform: translateY(-30%) scale(1.08); }
+  75% { opacity: 1; transform: translateY(2%) scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+.push-board[data-finish="win"] [data-push-crate] .push-room-ring {
+  animation: push-room-ring-on 220ms ease-out both;
+  animation-delay: calc(260ms + var(--settle, 0) * var(--settle-step, 90ms));
+}
+@keyframes push-room-ring-on { 0% { opacity: 0; transform: scale(1.2); } 100% { opacity: 1; transform: scale(1); } }
+.push-board[data-finish="win"] [data-push-crate] .push-piece-inner::before {
+  content: "";
+  position: absolute;
+  inset: -8%;
+  border-radius: 30%;
+  background: radial-gradient(circle, rgba(255, 214, 107, 0.7), rgba(255, 214, 107, 0) 70%);
+  pointer-events: none;
+  animation: push-room-warm 360ms ease-out both;
+  animation-delay: var(--settle-end, 600ms);
+}
+@keyframes push-room-warm { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0.7; } }
+.push-board[data-finish="win"] .push-piece-worker .push-room-worker {
+  animation: push-room-hop 360ms ease-out both;
+  animation-delay: var(--settle-end, 600ms);
+}
+@keyframes push-room-hop {
+  0%, 100% { transform: translateY(0); }
+  25% { transform: translateY(-14%); }
+  50% { transform: translateY(0); }
+  75% { transform: translateY(-14%); }
+}
+.push-room-burst { position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; pointer-events: none; }
+
+/* The loss: each lost crate turns red and pulses (crossed through when cornered); the worker sags. */
+.push-room-doom { position: absolute; inset: 0 2% 6% 2%; pointer-events: none; z-index: 3; }
+.push-room-doom::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 12%;
+  background: #ff3b5c;
+  opacity: 0.45;
+  animation: push-room-tint 240ms ease-out both;
+}
+@keyframes push-room-tint { 0% { opacity: 0; } 100% { opacity: 0.45; } }
+.push-room-doom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18%;
+  border: 3px solid #ff3b5c;
+  box-shadow: 0 0 8px 2px rgba(255, 59, 92, 0.7);
+  animation: push-room-pulse 900ms ease-in-out both;
+}
+@keyframes push-room-pulse {
+  0% { opacity: 0; transform: scale(0.96); }
+  20% { opacity: 1; transform: scale(1.08); }
+  40% { opacity: 0.45; transform: scale(0.96); }
+  60% { opacity: 1; transform: scale(1.08); }
+  80% { opacity: 0.6; transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.push-room-cross { position: absolute; inset: 0; width: 100%; height: 100%; }
+.push-room-cross path { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.push-room-cross { animation: push-room-tint-cross 200ms ease-out 200ms both; }
+@keyframes push-room-tint-cross { 0% { opacity: 0; transform: scale(1.3); } 100% { opacity: 1; transform: scale(1); } }
+.push-board[data-finish="loss"] .push-piece-worker .push-room-worker {
+  animation: push-room-sag 420ms ease-out 180ms both;
+}
+@keyframes push-room-sag { 0% { transform: scale(1); } 100% { transform: scale(0.88) translateY(6%); } }
+
+/* The stuck hint's red wash is today's look; the room marks a stuck crate with the amber ring instead. */
+.push-board[data-push-look="room"] .push-piece[data-push-stuck] .push-piece-inner::before { content: none; }
+
+/* Reduced motion: a short fade to the finished state, nothing moving. */
+.push-board[data-finish-reduced] .push-room-svg,
+.push-board[data-finish-reduced] .push-room-ring,
+.push-board[data-finish-reduced] .push-room-worker,
+.push-board[data-finish-reduced] .push-room-cross,
+.push-board[data-finish-reduced] .push-room-doom::after { animation: push-room-fade 240ms ease-out both !important; }
+@keyframes push-room-fade { 0% { opacity: 0.4; } 100% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .push-room-stuck,
+  .push-room-cross,
+  .push-room-doom::after,
+  .push-board[data-finish] [data-push-crate] .push-room-svg,
+  .push-board[data-finish] [data-push-crate] .push-room-ring,
+  .push-board[data-finish] .push-room-worker { animation: push-room-fade 240ms ease-out both; }
+}

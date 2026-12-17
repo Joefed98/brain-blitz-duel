@@ -26,6 +26,7 @@
  * the bots play every earlier revision exactly as before.
  */
 import {
+  burstEdge,
   burstFloorY,
   BURST_INPUT_FIRE,
   BURST_INPUT_MOVE,
@@ -67,14 +68,14 @@ const STD_PERFECT_GAP = 4;
 
 const FP = 256;
 const WALK = 4;
-const HALF_W = 12;
+let HALF_W = 12;
 const PLAYER_H = 36;
 const GRAVITY = 32;
 const SHOT_SPEED = 9;
 /** BURST mode's short shots: from head height, 12 px a tick, three a press BURST_GAP apart. */
 const BULLET_SPEED = 12;
-const MIN_X = HALF_W;
-const MAX_X = BURST_WORLD_W - HALF_W;
+let MIN_X = HALF_W;
+let MAX_X = BURST_WORLD_W - HALF_W;
 const APEX_PCT = [75, 60, 45, 30];
 /** The floor and bounce speeds, set per run from the game's own arena (burstRev 4's taller one). */
 let BURST_FLOOR_Y = 0;
@@ -180,6 +181,9 @@ function touches(bx: number, by: number, r: number, px: number, margin: number):
 }
 
 export const bot: SkillBot = ({ game, seed, human, fixes }) => {
+  HALF_W = (game.init(seed) as BurstState).retro ? 17 : 12;
+  MIN_X = HALF_W;
+  MAX_X = BURST_WORLD_W - HALF_W;
   /** Oct 2026 competence fixes (BotCtx.fixes): BURST mode's short shots fired as short shots. */
   const fx = Boolean(fixes);
   setArena(burstFloorY(game.init(seed)), game.init(seed) as BurstState);
@@ -239,7 +243,7 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
     tracked = next;
 
     // The player's read of each noticed atom's path, from the late view to `horizon` ticks past now.
-    const reads: { tr: Tracked; pts: { x: number; y: number }[]; r: number }[] = [];
+    const reads: { tr: Tracked; pts: { x: number; y: number; c: number | undefined }[]; r: number }[] = [];
     seen.balls.forEach((b, i) => {
       const tr = tracked[i]!;
       if (t < tr.noticeAt) return;
@@ -450,6 +454,11 @@ export const bot: SkillBot = ({ game, seed, human, fixes }) => {
 
     const ev = plan.take(t);
     if (!ev) return null;
+    // The stage dispatches only effective direction changes on revision 17.
+    if (s.heldDir !== undefined) {
+      if (ev.k === BURST_INPUT_FIRE) return burstEdge(s, s.heldDir, true);
+      return burstEdge(s, ev.a === -1 ? 0 : ev.a === 0 ? -1 : 1, false);
+    }
     // A stop is the figure's position on the tick it goes out, as the phone sends it.
     if (ev.k === BURST_INPUT_MOVE && ev.a === -1) return { ...ev, a: Math.round(s.x / FP) };
     return ev;

@@ -87,6 +87,12 @@ await section("schedule", async () => {
   const { ROOM_PICKS } = await import("../src/lib/duel/roomSettings");
   const { shiftDayKey } = await import("../src/lib/duel/daily");
   const picks = Array.from({ length: ROOM_PICKS.length }, (_, i) => rules.featuredPick(shiftDayKey("2026-12-01", i)));
+  for (const pick of picks) {
+    const short = ["attention", "cards", "strategy"].includes(pick);
+    const rounds = rules.scoreAttackRounds(pick);
+    check(rounds === (short ? 4 : 5), `${pick}: Score Attack length`);
+    check(rules.scoreAttackMaximum(rounds) === (short ? "800" : "1,000"), `${pick}: Score Attack maximum`);
+  }
   check(new Set(picks).size === ROOM_PICKS.length, "the featured category rotates through every room pick, one a day");
   check(rules.parseEventId("category_cup:2026-12-01:1900")?.kind === "category_cup" && rules.scheduledEvent("category_cup:2026-12-01:1900") === null, "W4c's kinds are off (no events)");
   check(rules.parseEventId("arena:2026-12-01:2500") === null && rules.parseEventId("nope:2026-12-01") === null && rules.parseEventId("x".repeat(80)) === null, "malformed ids are refused");

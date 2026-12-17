@@ -39,6 +39,15 @@ export function roomPuzzleCloseMs(puzzle: PuzzleData | undefined): number {
 }
 
 /**
+ * Ms after the puzzle phase starts past which the room moves on when everyone still owing an answer is away (the rooms
+ * audit's F3, Dec 2026): a phone that has gone sends no late run, so the arcade wait (ARCADE_LATE_RUN_MS) would only hold
+ * the room up. The round's own time-out and grace, as a puzzle round's.
+ */
+export function roomAwayCloseMs(puzzle: PuzzleData | undefined): number {
+  return puzzleDurationMs(puzzle) + ROOM_CLOSE_GRACE_MS;
+}
+
+/**
  * Whether the server closes the puzzle phase now, and why: "all_answered" when every player it
  * waits on has answered (that wins when both hold, as before), "timer" once the phase has run past
  * roomPuzzleCloseMs, else null. beta-recording-check proves both reasons, arcade grace included.
@@ -48,8 +57,11 @@ export function puzzleCloseReason(
   elapsedMs: number,
   answered: number,
   waitingOn: number,
+  missingAllAway = false,
 ): "all_answered" | "timer" | null {
   if (waitingOn > 0 && answered >= waitingOn) return "all_answered";
   if (elapsedMs > roomPuzzleCloseMs(puzzle)) return "timer";
+  // Everyone still missing is away (roomFlow.ts isHere): no wait for a late run that can't come.
+  if (missingAllAway && elapsedMs > roomAwayCloseMs(puzzle)) return "timer";
   return null;
 }

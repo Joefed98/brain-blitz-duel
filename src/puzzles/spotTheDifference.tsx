@@ -32,6 +32,8 @@ import { SpotMirrorNote } from "./attentionLevelArt";
 import { SPOT_BONUS_SCALE, SPOT_DEPTH_REV } from "@/lib/duel/depth/doubleTake";
 import { ATTENTION_REWORK_TIME_MS, SPOT_TWO_WRONG_LIMIT, parseSpotTaps, spotScenes, type SpotTheme } from "@/lib/duel/attentionRev";
 import { reefLabel } from "./doubleTakeReef";
+import { usesPaintedSpot, paintCellsOf } from "@/lib/duel/doubleTakePainted";
+import { PaintedIntroExample, PaintedReveal, PaintedStage, paintedPictures } from "./doubleTakePaintedStage";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import { BEAT_CLEAR_MS, FinishTally, SOLVE_FINISH_MS, useFamilyFinish } from "@/components/puzzles/familyFinish";
@@ -395,7 +397,12 @@ export function spotTapIgnored(sceneTaps: number[], foundCells: number[], hidden
   return foundCells.includes(cell) || hiddenFound.includes(cell) || sceneTaps.includes(cell);
 }
 
-function Stage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+/** spotRev 5 plays the painted scenes (doubleTakePaintedStage.tsx); every older stamp today's shape grids. */
+function Stage(props: PuzzleStageProps) {
+  return usesPaintedSpot(props.puzzle) ? <PaintedStage {...props} /> : <ShapeStage {...props} />;
+}
+
+function ShapeStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = puzzle.type === "spotdiff" ? puzzle : null;
   // A level's pictures (stage 3 of the Attention overhaul) have their own grid; every other round today's 8 × 6.
   const grid = spotGridOf(data);
@@ -690,6 +697,21 @@ const DT_PANEL_VIEWS = [
  */
 function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
   if (puzzle.type !== "spotdiff") return null;
+  if (usesPaintedSpot(puzzle) && !puzzle.differences) {
+    // spotRev 5's public half: the stage's own count from the painted pictures' changes.
+    const taps = parseSpotTaps(answer, 2);
+    let found = 0;
+    let total = 0;
+    let misses = 0;
+    paintedPictures(puzzle).forEach((info, i) => {
+      const t = taps[i] ?? [];
+      const known = new Set([...info.counted.flatMap((d) => paintCellsOf(d)), ...(info.hidden ? paintCellsOf(info.hidden) : [])]);
+      total += info.counted.length;
+      found += info.counted.filter((d) => paintCellsOf(d).some((c) => t.includes(c))).length;
+      misses += t.filter((c) => !known.has(c)).length;
+    });
+    return count(found >= total ? found : found - misses, total, "differences");
+  }
   const scenes = spotScenes(puzzle);
   const twoPictures = scenes.length > 1;
   const tapsByScene = twoPictures
@@ -725,7 +747,8 @@ function achieved(puzzle: PuzzleData, answer: string): Achieved | null {
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
-  return puzzle.type === "spotdiff" ? <SpotReveal puzzle={puzzle} myAnswer={myAnswer} /> : null;
+  if (puzzle.type !== "spotdiff") return null;
+  return usesPaintedSpot(puzzle) ? <PaintedReveal puzzle={puzzle} myAnswer={myAnswer} /> : <SpotReveal puzzle={puzzle} myAnswer={myAnswer} />;
 }
 
 function SpotReveal({ puzzle, myAnswer }: { puzzle: SpotPuzzleData; myAnswer: string | null | undefined }) {
@@ -1032,7 +1055,8 @@ export const spotDifferencePuzzle: PuzzleDefinition = {
   // Scored from how many of the six stored differences were tapped.
   check: () => true,
   revealHeading: "The differences",
-  IntroExample,
+  // The intro's still shows the live stamp's painted scenes (spotRev 5); older stamps' demos stay stopped.
+  IntroExample: PaintedIntroExample,
   Stage,
   Reveal,
   achieved,

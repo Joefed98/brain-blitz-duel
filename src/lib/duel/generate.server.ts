@@ -18,12 +18,19 @@ import { dealD3Maze } from "./d3Attention";
 import { dealPipesPlaced } from "./speedPipesNov7";
 import { dealOperatorGaps, generateOperatorLevel, type OperatorLevelSettings } from "./operatorGaps.server";
 import { dealLogic2 } from "./logicOverhaul2";
+import { dealRegionsGiven } from "./regionsSizes";
+import { dealKillerSudoku } from "./killerSudoku.server";
 import { dealWordNov7 } from "./wordNov7";
 import { dealGameReviewNov15 } from "./gameReviewNov15";
 import { dealPatternNov15 } from "./patternNov15";
+import { dealPatternDec14 } from "./patternDec14";
+import { varyPatternDec14 } from "./patternDec14.server";
 import { dealTopsyLine } from "./topsyLine";
 import { withPipesTwoWayPar } from "./depth4/pipesTaps";
 import { dealWordOverhaul } from "./wordOverhaul.server";
+import { dealAttentionRedesignServer } from "./attentionRedesign.server";
+import { STRIKEOUT_REV_FIRST, STRIKEOUT_REV_EASY } from "./wordRedesign";
+import { dealWordRedesign } from "./wordRedesign.server";
 import { dealAttentionOverhaul } from "./attentionOverhaul";
 import { dealSpeedOverhaul } from "./speedOverhaul";
 import { dealPyramidPartial } from "./pyramidPartial";
@@ -35,6 +42,7 @@ import { dealPartialCredit } from "./partialCredit";
 import { dealNotesFree } from "./notesFree";
 import { dealLogicOverhaul1 } from "./logicOverhaul1";
 import { dealNumberOverhaul } from "./numberOverhaul";
+import { dealNumberRedesign } from "./numberRedesign.server";
 import { topsyPlainRoutes } from "./topsy.server";
 import { withTopsyV8Limits } from "./topsy";
 import { varyTallyTray } from "@/puzzles/countUp";
@@ -65,6 +73,7 @@ import { generateIceSlide } from "./slide.server";
 import { generatePush } from "./push.server";
 import { generateLaser } from "./laser.server";
 import { generateTower } from "./tower.server";
+import { dealTowerScatter } from "./towerScatter.server";
 import { levelSettings, towerSettingsFor, type SudokuLevel, type SafeLevel, type NonoLevel, type FloodLevel, type TubesLevel } from "./logicLevels";
 import { dealFloodLevel, dealSafeLevel, dealSudokuLevel, dealTubesLevel } from "./logicLevelBanks.server";
 import { generateMaze } from "./maze.server";
@@ -81,6 +90,7 @@ import { dealSpeedLevel } from "./speedLevels.server";
 import { generateNonogram, generateNonogramLevel } from "./nonogram.server";
 import { generatePairMatch } from "./pairmatch.server";
 import { generateFlood } from "./flood.server";
+import { dealFloodWide } from "./floodWide.server";
 import { generateRings } from "./rings.server";
 import { generateHover } from "./hover.server";
 import { generateFreekick, generateHomerun, generateRacing } from "./sports.server";
@@ -185,7 +195,7 @@ export interface GenerateContext {
  * moves a game's live stamp up for one change and keeps its own code for the older stamps; a check that pins one of
  * them (dealEra.ts) gets the deal from before that change. Only puzzles on today's score revision reach them.
  */
-export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) => PuzzleData }[] = [
+export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData, context: GenerateContext) => PuzzleData }[] = [
   // The scoring standard (standard/stamps.ts): the game's live stamp moves up by one.
   { name: "standard", deal: dealStandard },
   // The Speed / Pipeline fix (7 Nov 2026, speedPipesNov7.ts): Pipeline's placed-tile credit.
@@ -237,6 +247,34 @@ export const DEAL_LAYERS: readonly { name: string; deal: (puzzle: PuzzleData) =>
   { name: "d3Maze", deal: dealD3Maze },
   // The open word finds' refit (D1, 21 Nov 2026, wordStar.ts): Nucleus, Forage and Roundabout one stamp up.
   { name: "wordStar", deal: dealWordStar },
+  // The Attention redesign (14 Dec 2026, attentionRedesign.ts): Matchmaker pairRev 5 (the 3 s preview), Labyrinth
+  // mazeRev 7 (rhythm gates, mazeGates.ts), …
+  { name: "attentionRedesign", deal: dealAttentionRedesignServer },
+  // The Pattern redesign (14 Dec 2026, patternDec14.ts, gallery #720): Gridlock, Chroma Lines and Heave one stamp up.
+  { name: "patternDec14", deal: (p) => dealPatternDec14(p, varyPatternDec14) },
+  // The Number redesign (14 Dec 2026, numberRedesign.ts): Exact's par bonus and the other Number games' agreed changes.
+  { name: "numberRedesign", deal: dealNumberRedesign },
+  // The Word redesign (14 Dec 2026, wordRedesign.ts): Joe's Word galleries; Strikeout strikeoutRev 8 (first letters).
+  { name: "wordRedesign", deal: dealWordRedesign },
+  // The Logic redesign (14 Dec 2026, regionsSizes.ts): Regions fillominoRev 3, every region size given at least once.
+  { name: "regionsGiven", deal: dealRegionsGiven },
+  // The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi towerRev 2, a scattered start on four posts, nothing on gold.
+  { name: "towerScatter", deal: dealTowerScatter },
+  // The Logic redesign (14 Dec 2026, floodWide.ts): Colour Flood's 10-wide boards (floodWideRev 1) at Normal, Hard and Expert.
+  { name: "floodWide", deal: dealFloodWide },
+  // The Logic redesign (14 Dec 2026, killerSudoku.server.ts): Box Six sudokuRev 2, Killer Sudoku (cages with sums), its
+  // level's board from the proved bank by the room seed (a layer that reads the deal's level and seed).
+  { name: "killerSudoku", deal: dealKillerSudoku },
+  // Apply after the wide Flood replacement. Historical deals keep their original cutoff.
+  {
+    name: "logicDeadline",
+    deal: (p) => {
+      if (p.type !== "flood" && p.type !== "nonogram") return p;
+      if (dealPinned("preLogicDeadline") || dealPinned("preLogicOverhaul1") || dealPinned("depth4Off")) return p;
+      if (p.type === "flood") return dealPinned("floodPreWide") ? p : { ...p, floodDeadlineRev: 1 };
+      return { ...p, nonogramDeadlineRev: 1 };
+    },
+  },
 ];
 
 /**
@@ -271,7 +309,11 @@ function dealAtLevel(type: PuzzleType, context: GenerateContext): PuzzleData {
   const stamped = stampNumberDepth({ ...(made as object), speedPar: SPEED_PAR_VERSION, puzzleScoreRev: dealtPuzzleScoreRev() } as unknown as PuzzleData);
   // The layers move stamps up on today's score revision only.
   if (puzzleScoreRevOf(stamped) !== PUZZLE_SCORE_REV_DEALT) return stamped;
-  const layered = DEAL_LAYERS.reduce((puzzle, layer) => layer.deal(puzzle), stamped);
+  const layered = DEAL_LAYERS.reduce((puzzle, layer) => layer.deal(puzzle, context), stamped);
+  // Only new Easy deals change. Earlier eras and all the rev 8 letters stay intact.
+  if (layered.type === "strikeout" && layered.strikeoutRev === STRIKEOUT_REV_FIRST && context.level === "easy") {
+    return { ...layered, strikeoutRev: STRIKEOUT_REV_EASY };
+  }
   // Brimful's level boards (measureLevels.server.ts): measureRev 5 and the level's move limits, after today's layers.
   const measured = type === "measure" ? stampMeasureLevel(layered, context.level) : layered;
   // The Attention games' levels (stage 3 of the overhaul) re-deal their board on the level's levers, after every layer;
@@ -372,7 +414,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "snake") return generateSnake(context.level);
   if (type === "cross") return generateCross(context.level);
   if (type === "dual") return generateDual();
-  if (type === "ricochet") return generateRicochet();
+  if (type === "ricochet") return generateRicochet(context.level);
   if (type === "breaker") return generateBreaker(context.level);
   if (type === "pinball") return generatePinball(context.level);
   if (type === "minesweeper") return generateMinesweeper(context.level);
@@ -397,7 +439,7 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
-  if (type === "bubble") return generateBubble();
+  if (type === "bubble") return generateBubble(context.level);
   if (type === "beat") return generateBeat(context.level);
   if (type === "whack") return generateWhack();
   if (type === "tendrop") return generateTenDrop();

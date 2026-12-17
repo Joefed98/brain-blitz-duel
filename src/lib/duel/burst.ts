@@ -3,12 +3,13 @@
 import type { Level } from "@/lib/levels/levels";
 import {
   burstCheckpoint,
+  BURST_INPUT_MOVE, BURST_INPUT_FIRE, BURST_WORLD_W,
   burstGame,
   burstGameFor,
   BURST_REV,
   BURST_REV_BAND,
   BURST_REV_TALL,
-  BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_CLEAN, BURST_REV_CARRY, BURST_REV_STD, BURST_REV_AIM, BURST_REV_WIDE, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE,
+  BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_CLEAN, BURST_REV_CARRY, BURST_REV_STD, BURST_REV_AIM, BURST_REV_WIDE, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL,
   BURST_CHECKPOINT_INTERVAL,
   BURST_CHECKPOINT_KEYS,
   BURST_LIVES, burstLivesOf,
@@ -152,14 +153,46 @@ function runV14For(level?: Level | null): typeof runV14 {
 
 /** burstRev 15 (Overcharge, stage 12 O1): one runner a level. */
 const runV15ByLevel = new Map<string, typeof runV14>();
-function runV15For(level?: Level | null): typeof runV14 {
-  const key = level ?? "normal";
+function runV15For(rev: number, level?: Level | null): typeof runV14 {
+  const key = rev + ":" + (level ?? "normal");
   let r = runV15ByLevel.get(key);
   if (!r) {
-    r = makeArcadeRun<BurstState, BurstCheckpoint>({ tag: "burst", game: burstGameFor(BURST_REV_OVERCHARGE, level), checkpoint: burstCheckpoint, keys: BURST_CHECKPOINT_KEYS, interval: BURST_CHECKPOINT_INTERVAL });
+    r = makeArcadeRun<BurstState, BurstCheckpoint>({ tag: "burst", game: burstGameFor(rev, level), checkpoint: burstCheckpoint, keys: BURST_CHECKPOINT_KEYS, interval: BURST_CHECKPOINT_INTERVAL });
     runV15ByLevel.set(key, r);
   }
   return r;
+}
+
+/** Check the original wire representation before the shared decoder can silently
+ * drop fields or the replay can clamp them. Stateful checks run in the game. */
+function replayDirectional(seed: number, raw: string, level?: Level | null): FlatReplay<BurstState, BurstCheckpoint> {
+  const game = burstGameFor(BURST_REV_DIRECTIONAL, level);
+  const runner = runV15For(BURST_REV_DIRECTIONAL, level);
+  const log = runner.decode(raw);
+  const initial = (): FlatReplay<BurstState, BurstCheckpoint> => ({
+    flagged: false, score: 0, clientLag: false, clientTick: log.endTick ?? 0,
+    desyncTick: null, replayTick: 0, endedSeconds: 0, checkpoints: [], state: game.init(seed),
+    inputDiag: { received: log.events.length, clamped: 0, dropped: log.events.length, first: null },
+  });
+  const reject = (reason: string) => ({ ...initial(), flagged: true, reason });
+  // A draft may be saved on the first animation frame before any ticks accrue.
+  const body = raw.split("~", 1)[0];
+  if (body === runner.encode({ seed, claimedScore: 0, events: [], endTick: 0 })) return initial();
+  const end = log.endTick ?? 0;
+  if (end < 1 || end > game.runTicks || runner.encode(log) !== body) {
+    return reject("Malformed Fission log");
+  }
+  let last = 0;
+  for (const e of log.events) {
+    if (e.t <= last || e.t > end || e.c !== 0 || e.d !== 0 ||
+        !(e.k === BURST_INPUT_MOVE && e.b === 0 && e.a >= 0 && e.a <= BURST_WORLD_W ||
+          e.k === BURST_INPUT_FIRE && e.a === 0 && (e.b === 0 || e.b === 1))) {
+      return reject("Invalid Fission event");
+    }
+    last = e.t;
+  }
+  const r = runner.replay(seed, raw);
+  return r.state.invalidInput || last > r.replayTick ? reject("Invalid Fission transition") : r;
 }
 
 export interface BurstResult extends FlatReplay<BurstState, BurstCheckpoint> {
@@ -179,7 +212,7 @@ export const decodeBurstRun = run.decode;
 
 /** The single place a Burst score is worked out. */
 export function replayBurstRun(seed: number, raw: string, rev?: number | null, level?: Level | null): BurstResult {
-  const result = (rev === BURST_REV_OVERCHARGE ? runV15For(level) : rev === BURST_REV_SMALL ? runV14For(level) : rev === BURST_REV_BIG ? runV13For(level) : rev === BURST_REV_WIDE ? runV12 : rev === BURST_REV_AIM ? runV11 : rev === BURST_REV_STD ? runV10 : rev === BURST_REV_CARRY ? runV9 : rev === BURST_REV_CLEAN ? runV8 : rev === BURST_REV_STRICT ? runStrict : rev === BURST_REV_TARGET ? runTarget : rev === BURST_REV_TALL ? runTall : rev === BURST_REV_BAND ? runBand : rev === BURST_REV ? runV2 : run).replay(seed, raw);
+  const result = rev === BURST_REV_DIRECTIONAL ? replayDirectional(seed, raw, level) : (rev === BURST_REV_RETRO || rev === BURST_REV_OVERCHARGE ? runV15For(rev, level) : rev === BURST_REV_SMALL ? runV14For(level) : rev === BURST_REV_BIG ? runV13For(level) : rev === BURST_REV_WIDE ? runV12 : rev === BURST_REV_AIM ? runV11 : rev === BURST_REV_STD ? runV10 : rev === BURST_REV_CARRY ? runV9 : rev === BURST_REV_CLEAN ? runV8 : rev === BURST_REV_STRICT ? runStrict : rev === BURST_REV_TARGET ? runTarget : rev === BURST_REV_TALL ? runTall : rev === BURST_REV_BAND ? runBand : rev === BURST_REV ? runV2 : run).replay(seed, raw);
   const s = result.state;
   return {
     ...result,

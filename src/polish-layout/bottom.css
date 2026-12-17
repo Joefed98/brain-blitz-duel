@@ -109,6 +109,12 @@ html:has([data-arcade-play]) {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
 }
+/* The responsive Retro slots opt into edge-to-edge play. Speed lanes also
+   fill their slots, but retain their approved 16px bottom gutter.
+   Free the cosmetic gutter but keep the device's actual safe inset. */
+[data-arcade-play] > [data-game-column]:has([data-arena-fill]:where(:not([data-td-lane], [data-bonk-lawn-slot]))) {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
 /* The slot's square corners: the world meets the screen's edge. */
 [data-arcade-play] [data-arena-slot] :is([data-game-arena], canvas) {
   border-radius: 0;
@@ -237,4 +243,17 @@ body {
 }
 [data-geometry-hold] [data-round-layout] {
   animation-play-state: paused;
+}
+
+/* Action cameras size to the portrait stage. Retain the fixed world on the desktop rotor. */
+@media (orientation: portrait) {
+  [data-arcade-play] .game-column [data-arena-slot] > [data-game-arena][data-fill-slot] {
+    width: 100cqw;
+    height: 100cqh;
+  }
+}
+@media (orientation: portrait) {
+  [data-arcade-play] .game-column [data-arena-slot]:has(> [data-fill-slot])::after {
+    width: 100%;
+  }
 }

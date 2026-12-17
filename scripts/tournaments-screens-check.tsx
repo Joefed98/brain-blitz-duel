@@ -52,7 +52,7 @@ function view(id: string, patch: Partial<TournamentEventView> = {}): TournamentE
     rulesDraft: true,
     cancelledNext: null,
     cancelReason: null,
-    rounds: ev.kind === "score_attack" ? 5 : null,
+    rounds: ev.kind === "score_attack" && ev.pick !== "mixed" ? rules.scoreAttackRounds(ev.pick) : null,
     ...patch,
   };
 }

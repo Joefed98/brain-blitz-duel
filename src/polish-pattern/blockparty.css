@@ -153,3 +153,244 @@
 .bp-mark { position: absolute; pointer-events: none; box-sizing: border-box; }
 .bp-mark--wrong { border: 3px solid var(--jz-loss); border-radius: 12%; }
 .bp-mark--gap { border: 2px dashed var(--jz-text-2); border-radius: 14%; transform: scale(0.78); }
+
+/* ---- The Pattern redesign (14 Dec 2026; gallery rounds 2–4, Joe's sign-off): today's glossy blocks on a cream and
+   brass board under a warm lamp, in a cream frame; today's big tray as a navy shelf with a lit front lip; the finishes
+   in the world. Display only. Scoped to the live stage (data-bp-look), so reveals, intros and tiles keep their look. */
+[data-bp-look] .bp-frame {
+  position: relative;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff8ea 0%, #efe3cc 10%, #cdbb98 90%, #a8946e 100%);
+  /* The gallery's board shadow (dy 8, a soft 10 px blur at 55 %) and the frame's fine white inner line. */
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.55),
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.7);
+}
+/* The board inside: the sand groove and the cream tiles are the lit art's own (blockPartyArt LitBoard), sunk by its
+   inner shadow, lit by its lamp. */
+[data-bp-look][data-bp-look] .bp-frame .bp-board.bp-board {
+  border-radius: 6px;
+  box-shadow: none;
+}
+[data-bp-look] .bp-frame .bp-slab { fill: #d8ccb6; }
+[data-bp-look] .bp-frame .bp-board-art { z-index: -2; }
+/* The placed pieces' contact shadow is each piece's own (the lit art's piece filter, warm and close on the cream). */
+/* Where a lifted piece will land: its squares dashed in brass on a faint shade (an illegal spot keeps the warn tint). */
+[data-bp-look] .bp-frame .bp-ghost:not(.bp-ghost--blocked) {
+  border: 1.5px dashed rgba(122, 100, 64, 0.8);
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 16%;
+  transform: scale(0.84);
+}
+/* The piece under the finger lifts above the board with the gallery's deeper shadow (dy a quarter of a square, a soft
+   blur), in the shelf's own px (the wrapper scales it up to the board's square). */
+[data-bp-look][data-bp-look] [data-bp-dragging] svg {
+  filter: drop-shadow(0 calc(var(--bp-shelf-cell, 30px) * 0.24) calc(var(--bp-shelf-cell, 30px) * 0.28) rgba(42, 28, 8, 0.5));
+}
+/* The column's spare height (the shelf held under its max-height, BlockPartyPuzzle) goes above the board, never below
+   the buttons; a column that overflows keeps its top (safe). */
+.block-party-stage[data-bp-look] { justify-content: safe flex-end; }
+.bp-burst { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+
+/* The shelf: today's big tray as a navy shelf with a lit front lip, the pieces standing on it. */
+[data-bp-look][data-bp-look] .block-party-tray.block-party-tray {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid #2a3568;
+  padding-bottom: 20px;
+  background: linear-gradient(180deg, #1b2346 0%, #111833 70%, #0b1024 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.45),
+    0 6px 14px rgba(0, 0, 0, 0.45);
+}
+/* Full hit slots share the shelf, leaving the front lip clear. */
+[data-bp-look][data-bp-look] .block-party-tray.bp-shelf {
+  padding: 5px 6px 13px;
+  gap: 0;
+}
+[data-bp-look] .block-party-tray::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 10px;
+  pointer-events: none;
+  border-radius: 0 0 15px 15px;
+  background: linear-gradient(180deg, #36427a, #1a2148);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+/* The loss: the pieces left on the shelf grey out as the gaps light up (and fade back, ending at 45 %). */
+[data-bp-look] .block-party-tray[data-bp-finish="loss"] [data-bp-tray-piece] {
+  filter: grayscale(0.85) brightness(0.8);
+  opacity: 0.45;
+  animation: bp-shelf-grey 420ms ease-out 120ms both;
+}
+@keyframes bp-shelf-grey {
+  0% { opacity: 1; }
+  100% { opacity: 0.45; }
+}
+
+/* The big figure's twin between Undo and Reset, where the frame has no room for it (a short phone). */
+[data-bp-look] .bp-figure {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  min-width: 76px;
+  align-self: center;
+  color: var(--jz-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-bp-look] .bp-figure b { font-size: 24px; font-weight: 800; color: var(--jz-text); }
+[data-bp-look] .bp-figure[data-tone="warn"] b { color: var(--jz-loss); }
+
+/* The loss on the board: every free square no piece reached glows red where it lies, pulses once, stays lit. */
+.bp-gaps { position: absolute; inset: 0; pointer-events: none; }
+.bp-gap {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 16%;
+  transform: scale(0.86);
+  border: 2.5px solid #e8243f;
+  background: rgba(255, 59, 92, 0.2);
+  box-shadow: 0 0 8px rgba(255, 59, 92, 0.7), inset 0 0 6px rgba(255, 59, 92, 0.45);
+  animation: bp-gap-glow 800ms ease-out both;
+}
+@keyframes bp-gap-glow {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  55% { opacity: 0.55; }
+  80% { opacity: 1; }
+  100% { opacity: 1; }
+}
+/* The win: the last pieces placed come down again in turn (from just above their squares, in art units) and lock in. */
+.bp-piece-fall { animation: bp-finish-fall 180ms cubic-bezier(0.5, 0, 1, 1) both; }
+@keyframes bp-finish-fall {
+  0% { transform: translate(-5px, -36px); }
+  80% { transform: translate(0, 1px); }
+  100% { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-gap { animation: bp-gap-still 240ms ease-out both; }
+  @keyframes bp-gap-still { 0% { opacity: 0; } 100% { opacity: 1; } }
+  [data-bp-look] .block-party-tray[data-bp-finish="loss"] [data-bp-tray-piece] { animation-duration: 240ms; animation-delay: 0ms; }
+  .bp-piece-fall { animation: none; }
+}
+
+/* Undo and Reset as the gallery draws them (round 3): navy buttons with a fine edge, the icon then the word in white,
+   a dark ledge under each; disabled ones dimmed. Display only (the same buttons, labels and handlers). */
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-action],
+[data-bp-look] .bp-actions .jz-btn {
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  -webkit-text-fill-color: var(--jz-text);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow:
+    inset 0 0 0 1px var(--jz-navy-edge),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 3px 0 var(--jz-bg-raised);
+}
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-icon]::before {
+  position: static;
+  inset: auto;
+  display: inline-block;
+  margin-right: -2px;
+  font-size: 17px;
+  line-height: 1;
+  -webkit-text-fill-color: var(--jz-text);
+}
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-icon="reset"]::before { content: "↺"; }
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-action]:disabled,
+[data-bp-look] .bp-actions .jz-btn:disabled { opacity: 0.45; }
+[data-puzzle-surface] [data-bp-look] .bp-actions [data-puzzle-action]:disabled::before { -webkit-text-fill-color: var(--jz-text); }
+/* The win's light across the board, as the gallery's: a white band, laid out inside the board's own box (a band laid
+   past it would be read by the frame's centring as part of the board and move the board for the finish). */
+[data-bp-look] .bp-sweep-band {
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(106deg, transparent 0%, rgba(255, 255, 255, 0) 18%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0) 82%, transparent 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-bp-look] .bp-sweep-band { background: rgba(255, 246, 214, 0.22); }
+}
+
+/* The older Tessellate polish (batch-p.css) and the shared puzzle surface (styles.css) draw over the live board and
+   tray; the lit look draws its own, so in it: no tinted wash or deep vignette over the board, no extra shadows on the
+   pieces (each lit piece has its own), the lifted piece fully opaque with the gallery's lift shadow, and the landing
+   squares dashed in brass (red where the piece can't go), not in the category colour. */
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .bp-board::after { content: none; }
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .bp-board { box-shadow: none; }
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .bp-pieces-art,
+[data-puzzle-play][data-puzzle-play] [data-bp-look] .block-party-tray svg { filter: none; }
+[data-puzzle-play][data-puzzle-play] [data-bp-look] [data-bp-dragging] svg {
+  filter: drop-shadow(0 calc(var(--bp-shelf-cell, 30px) * 0.24) calc(var(--bp-shelf-cell, 30px) * 0.28) rgba(42, 28, 8, 0.5));
+}
+[data-puzzle-surface] [data-bp-look] [data-puzzle-ghost] { opacity: 1; }
+[data-puzzle-surface] [data-bp-look] .bp-frame .bp-ghost:not(.bp-ghost--blocked)[data-puzzle-drop] {
+  border-color: rgba(122, 100, 64, 0.8) !important;
+  background-color: rgba(0, 0, 0, 0.06) !important;
+}
+[data-puzzle-surface] [data-bp-look] .bp-frame .bp-ghost.bp-ghost--blocked[data-puzzle-drop] {
+  border: 1.5px dashed rgba(232, 36, 63, 0.75) !important;
+  background-color: rgba(255, 59, 92, 0.08) !important;
+  border-radius: 16%;
+  transform: scale(0.84);
+}
+
+/* The win's held state, once the light has crossed: the board stays softly lit and a warm brass glow stands round the
+   frame (Joe's frame rule: a win is unmistakable; the frame's own finish holds a glow the same way). The glow is a
+   filter, never a box shadow, so the frame's centring never reads it as part of the board. Ends visible. */
+.bp-win-hold {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  background: radial-gradient(90% 90% at 30% 20%, rgba(255, 252, 240, 0.32), rgba(255, 246, 214, 0.16));
+  mix-blend-mode: screen;
+  animation: bp-win-hold 360ms ease-out both;
+}
+@keyframes bp-win-hold {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* The glow is drawn on its own layer and faded in by opacity (only transform and opacity animate); a box shadow on a
+   pseudo-element never changes the frame's own box, so the frame's centring reads the board alone. */
+[data-bp-look] .bp-frame[data-bp-finish="win"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 8px 3px rgba(255, 230, 160, 1),
+    0 0 22px 8px rgba(242, 199, 92, 0.95),
+    0 0 40px 12px rgba(242, 199, 92, 0.75);
+  animation: bp-frame-glow 360ms ease-out var(--bp-hold-at, 0ms) both;
+}
+@keyframes bp-frame-glow {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* ... and its pieces and studs a touch brighter, their colours kept (no pastel wash): held from the win, never animated. */
+[data-bp-look] .bp-frame[data-bp-finish="win"] :is(.bp-pieces-art, .bp-board-art) {
+  filter: brightness(1.16) saturate(1.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bp-win-hold { animation-duration: 240ms; animation-delay: 0ms !important; }
+  [data-bp-look] .bp-frame[data-bp-finish="win"]::after { animation-duration: 240ms; animation-delay: 0ms; }
+}
+
+.bp-shelf [data-bp-tray-piece] {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}

@@ -24,7 +24,6 @@ import { jungleDeepWater, paintJungleSides } from "./swingJungle.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { SCENE_TUCK, type ArenaAmbient, type ArenaSceneView } from "./arenaScene.renderer";
 import { paintWavefrontSky } from "./wavefront.renderer";
-import { MINES_ART, paintMinesHexes } from "./minesweeper.renderer";
 import { paintMahjongWood } from "./mahjong.renderer";
 
 /** Games whose fill moves (slowly); everything else is painted once per size. */
@@ -449,7 +448,7 @@ export function swingJungleFill(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 
 /** Grappler's fill for a stored revision: the jungle's river on swingRev 17 (at the world's scene), the cave's lava before. */
 export function swingFillFor(rev?: number | null, scene: () => SwingFillScene = () => ({ depth: 0 })): (ctx: CanvasRenderingContext2D, view: ArenaSceneView) => void {
-  return rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER ? (ctx, view) => swingJungleFill(ctx, view, scene()) : swingFill;
+  return rev === SWING_REV_SLIDE || rev === SWING_REV_BIG || rev === SWING_REV_LADDER || rev === 20 ? (ctx, view) => swingJungleFill(ctx, view, scene()) : swingFill;
 }
 
 /** 20. Scrumper: the orchard grass runs on below, a deeper green, with leafy dark above a centred world. */
@@ -714,34 +713,26 @@ export function stroopFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView):
 }
 
 /**
- * Cards & Board (30 Oct 2026). Minesweeper: the dark hexagon background runs on beside and below the board's world (the
- * same lattice, anchored to the world), easing a touch darker towards the screen's bottom.
+ * Minefield (the Logic redesign's mockup pass, Joe's round 3, 14 Dec 2026): the puzzle screens' Logic gradient (the
+ * category's teal into navy, then near-black at the foot, with a soft teal glow from the top) over the whole play screen,
+ * behind the header and under the world too: the live board's goal-row band is see-through, so the counters sit on it.
+ * The colours are the puzzle frame's own mixes (game-frame.css: --category-logic into --jz-navy / --jz-bg).
  */
+export const MINES_STAGE = { top: "#1D6076", mid: "#19476A", foot: "#081B1D", glow: "rgba(46,211,183,0.16)" };
 export function minesweeperFill(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
-  const below = fillBelow(view);
-  for (const r of [...fillSides(view), ...(below ? [below] : [])]) {
-    ctx.fillStyle = MINES_ART.bg;
-    ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(r.x, r.y, r.w, r.h);
-    ctx.clip();
-    paintMinesHexesIn(ctx, r);
-    ctx.restore();
-  }
-  if (below) fillGradient(ctx, below, below.y + 20, below.y + below.h, [[0, "rgba(6,7,9,0)"], [1, "rgba(6,7,9,0.55)"]]);
-}
-
-/** The hexagon lattice over a rectangle outside the world (the lattice keeps the world's origin). */
-function paintMinesHexesIn(ctx: CanvasRenderingContext2D, r: Rect): void {
+  const r = { x: view.left, y: view.top, w: view.right - view.left, h: view.bottom - view.top };
+  if (!(r.w > 0) || !(r.h > 0)) return;
+  fillGradient(ctx, r, r.y, r.y + r.h, [[0, MINES_STAGE.top], [0.45, MINES_STAGE.mid], [1, MINES_STAGE.foot]]);
+  // radial-gradient(120% 50% at 50% 0%, glow, transparent 70%): an ellipse 1.2 × wide, half the screen tall.
   ctx.save();
-  // The lattice's rows repeat every 42 units and its columns every 14 × √3: shift to a whole repeat at or before the rect.
-  const rowRep = 42;
-  const colRep = 14 * Math.sqrt(3);
-  const ox = Math.floor(r.x / colRep) * colRep;
-  const oy = Math.floor(r.y / rowRep) * rowRep;
-  ctx.translate(ox, oy);
-  paintMinesHexes(ctx, r.w + (r.x - ox) + colRep, r.h + (r.y - oy) + rowRep);
+  const cx = r.x + r.w / 2;
+  ctx.translate(cx, r.y);
+  ctx.scale((r.w * 1.2) / (r.h * 0.5), 1);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r.h * 0.5);
+  g.addColorStop(0, MINES_STAGE.glow);
+  g.addColorStop(0.7, "rgba(46,211,183,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(-r.w, 0, r.w * 2, r.h);
   ctx.restore();
 }
 

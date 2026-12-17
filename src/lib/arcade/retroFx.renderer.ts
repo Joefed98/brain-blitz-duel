@@ -295,6 +295,7 @@ export function fxShards(
 
 /** How long the Retro round-end payoffs play (stage 3 of the Retro overhaul): the stage holds the submit this long. */
 export const RETRO_PAYOFF_MS = 1600;
+export const WORLD_END_MS = 950;
 const endMemos = new WeakMap<object, Map<string, { tick: number; at: number }>>();
 
 /**
@@ -528,5 +529,6 @@ export function retroFinishWait(game: string, age: number, delayMs = 0): number 
  * own last moment is still to run (Joe's rule). Measured once, as the run ends.
  */
 export function retroFinishHoldMs(game: string): number {
-  return RETRO_PAYOFF_MS + Math.max(0, arcadeFxMomentUntil(game) - arcadeFxNow());
+  const scene = !reducedMotion() && ["hover","breaker","pinball","snake","blockfall"].includes(game) ? WORLD_END_MS : 0;
+  return RETRO_PAYOFF_MS + Math.max(scene, arcadeFxMomentUntil(game) - arcadeFxNow());
 }

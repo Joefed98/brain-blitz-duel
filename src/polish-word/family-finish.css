@@ -745,3 +745,8 @@ html body [data-dt-finale] .dt-ring-found:nth-of-type(n + 7) { animation-delay: 
   [data-bomb-defused] .bomb-plate { box-shadow: 0 0 0 2px var(--jz-win); }
   [data-bomb-defused] .bomb-screw { animation: none; }
 }
+
+/* Leave the board's two 10px shadow margins inside the stage as the figure row settles. */
+[data-figure-reserve] [data-stage-column]:is([data-word-polish="tilegrid"], [data-word-polish="wordsmith"], [data-word-polish="strikeout"], [data-word-polish="letterwheel"]) {
+  padding-top: 22px;
+}

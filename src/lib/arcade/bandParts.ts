@@ -5,6 +5,7 @@
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import type { BandCurve, BandParts } from "./scoreBands";
+import { setBandSpecs } from "./bandSpecsRef";
 import { btBandParts, BT_BAND_CURVE, BT_REV_BAND } from "./ballTrack";
 import { wavefrontBandParts, WAV_BAND_CURVE, WAV_REV_BAND, WAV_REV_SHAPES } from "./wavefront";
 import { flipBandParts, FLIP_BAND_CURVE, FLIP_REV_BAND } from "./flip";
@@ -70,6 +71,8 @@ export const BAND_SPECS: Record<string, BandSpec> = {
   // Dealt in rooms since 14 Oct 2026; born on the bands (its first revision is band-stamped).
   pinball: { parts: pinballBandParts, curve: PIN_BAND_CURVE, kind: "open" },
 };
+// The signature beat reads the table through bandSpecsRef.ts (speed fix F1); fx/arcade.ts also sets it explicitly.
+setBandSpecs(BAND_SPECS);
 
 /**
  * The puzzle field and revision that stamp each game's score bands, then any

@@ -49,6 +49,9 @@ const React = await import("react");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { gradeAnswer } = await import("../src/lib/duel/generate.server");
 const { PATTERN_NOV15_STAMPS } = await import("../src/lib/duel/patternNov15");
+// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
+const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
+pinPrePatternDec14(true);
 const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
 const { PATTERN_STD_HELP } = await import("../src/lib/duel/standard/patternText");
 const { decodePushMoves, encodePushMoves, replayPush, decodePushSolution } = await import("../src/lib/duel/push");

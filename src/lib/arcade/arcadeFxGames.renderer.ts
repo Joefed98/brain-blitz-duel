@@ -22,7 +22,7 @@ import { FIVEHANDS_FX } from "./cards/fiveHands.renderer";
 import { PYRAMID_FX } from "./cards/pyramid.renderer";
 import { GOLFSOL_FX } from "./cards/golfSol.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
-import { BLOCKFALL_FX } from "./blockfall.renderer";
+import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
@@ -327,6 +327,11 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   "alleyroll",
   "bintoss",
   "bullseye",
+  // Consolidated redesign. Keep engines, assets and stored runs available for replay.
+  "homerun",
+  "freekick",
+  "balltrack",
+  "pyramid",
 ];
 /** The active arcade games (rooms deal these; Pinball joined on 14 Oct 2026, Scrumper left on 27 Oct 2026, the three Cards & Board games joined on 30 Oct 2026). */
 export const ACTIVE_ARCADE_GAMES = (Object.keys(ARCADE_GAME_WORLDS) as ArcadeFxGame[]).filter((g) => !RETIRED_ARCADE_GAMES.includes(g));
@@ -441,6 +446,7 @@ export const HOVER_FX: ArcadeFxSpec<HoverState> = {
     {
       kind: "final",
       count: (s) => (s.totalGates > 0 && s.gates >= s.totalGates ? 1 : 0),
+      label: () => null,
       at: (s) => ({ x: px(HOVER_DISC_X), y: px(s.y) }),
       textOnly: true,
       bulbs: { pattern: "step", colours: HOVER_STEP_COLOURS, strong: true },
@@ -583,8 +589,8 @@ export const BREAKER_FX: ArcadeFxSpec<BrkState> = {
       label: () => "MOVING TARGET!",
       ...BREAKER_TEXT,
     },
-    { kind: "clear", count: brkRowsCleared, at: lowestClearedRow, label: () => "ROW CLEAR!", ...BREAKER_TEXT, bulbs: BREAKER_CHASE },
-    { kind: "final", count: (s) => (s.cleared ? 1 : 0), label: () => "WALL CLEARED!", ...BREAKER_TEXT, bulbs: { ...BREAKER_CHASE, strong: true } },
+    { kind: "clear", count: brkRowsCleared, at: lowestClearedRow, label: (s) => s.cleared ? null : "ROW CLEAR!", ...BREAKER_TEXT, bulbs: BREAKER_CHASE },
+    { kind: "final", count: (s) => (s.cleared ? 1 : 0), label: () => null, ...BREAKER_TEXT, bulbs: { ...BREAKER_CHASE, strong: true } },
   ],
   // The last ball out: where it left the bottom of the court.
   misses: [{ count: (s) => s.losses, at: (s, before) => breakerLostAt(s, before) }],
@@ -734,7 +740,7 @@ export const SNAKE_FX: ArcadeFxSpec<SnakeState> = {
       kind: "final",
       count: (s) => (s.queue.length > 0 && s.eaten >= s.queue.length ? 1 : 0),
       at: snakeHead,
-      label: () => "ALL EATEN!",
+      label: () => null,
     },
   ],
   misses: [{ count: (s) => (s.dead ? 1 : 0), at: snakeHead }],
@@ -1558,14 +1564,14 @@ export const MINESWEEPER_FX: ArcadeFxSpec<MinesState> = {
 
 const mahjongPoint = (s: MahjongState) => {
   if (s.lastA < 0) return null;
-  const a = mahjongSlotRect(s.lastA, mahjongLayoutOf(s.face));
-  const b = mahjongSlotRect(s.lastB, mahjongLayoutOf(s.face));
+  const a = mahjongSlotRect(s.lastA, mahjongLayoutOf(s.face, s.rev));
+  const b = mahjongSlotRect(s.lastB, mahjongLayoutOf(s.face, s.rev));
   return { x: (a.x + b.x + a.w) / 2, y: (a.y + b.y + a.h) / 2 };
 };
 
 const mahjongSlotCentre = (s: MahjongState, slot: number): { x: number; y: number } | null => {
   if (slot < 0) return null;
-  const r = mahjongSlotRect(slot, mahjongLayoutOf(s.face));
+  const r = mahjongSlotRect(slot, mahjongLayoutOf(s.face, s.rev));
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 };
 
@@ -1856,7 +1862,7 @@ export const orbit3FxFor = (s: OrbitRev3State): ArcadeFxSpec<OrbitRev3State> => 
 export const ORBIT3_FX_TALL = fxSpecAt(ORBIT3_FX, ORBIT_TALL_VIEW_H);
 export const balltrackFxFor = (s: BtState): ArcadeFxSpec<BtState> => (s.r7 ? withBand(fxSpecAt(BALLTRACK_FX, btWorldH(s)), STRATEGY_TEXT_BAND.balltrack, BALLTRACK_TEXT_X) : fxSpecAt(BALLTRACK_FX, btWorldH(s)));
 /** x200 (Oct 2026): Rainbow Bridge inkRev 10's taller world draws through the spec at its own height. */
-export const inkBridgeFxFor = (s: InkState): ArcadeFxSpec<InkState> => (inkWorldH(s) === INK_TALL_H ? withBand(fxSpecAt(INKBRIDGE_FX, inkWorldH(s)), STRATEGY_TEXT_BAND.inkbridge) : fxSpecAt(INKBRIDGE_FX, inkWorldH(s)));
+export const inkBridgeFxFor = (s: InkState): ArcadeFxSpec<InkState> => (inkWorldH(s) >= INK_TALL_H ? withBand(fxSpecAt(INKBRIDGE_FX, inkWorldH(s)), STRATEGY_TEXT_BAND.inkbridge) : fxSpecAt(INKBRIDGE_FX, inkWorldH(s)));
 export const INKBRIDGE_FX_TALL = fxSpecAt(INKBRIDGE_FX, INK_TALL_H);
 export const BALLTRACK_FX_TALL = fxSpecAt(BALLTRACK_FX, BT_TALL_H);
 
@@ -1906,9 +1912,13 @@ export const PINBALL_FX: ArcadeFxSpec<PinState> = {
  * still draw in the world's own px (ARCADE_FX_SPECS). The box checks (room-practice-parity) read this first.
  */
 export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { width: number; height: number }>> = {
+  blockfall: BF_VIEW,
   bintoss: { width: 430, height: 792 },
   bullseye: { width: 390, height: 800 },
   minigolf: { width: 390, height: 720 },
+  matchup: { width: 390, height: 760 },
+  bubble: { width: 344, height: 646 },
+  inkbridge: { width: 390, height: 730 },
 };
 
 export const ARCADE_FX_SPECS = {

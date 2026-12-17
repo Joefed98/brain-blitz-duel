@@ -198,3 +198,182 @@
   opacity: 0;
   will-change: transform, opacity;
 }
+
+/* ---- The Pattern redesign (14 Dec 2026, unblockRev 5; gallery #720 rounds 3–4): the lit lot ------------------------ */
+/* Today's car shapes in round 2's clean light on today's grey frame (unblockLit.tsx). The lot's box is its own shape
+   (`aspect-ratio` inline: Hard's 7×8 and Expert's 7×9 lots are taller than wide); the grid's inset is the frame's. */
+.unblock-lot[data-look="lit"] { aspect-ratio: auto; border-radius: 12px; overflow: hidden; }
+.unblock-lit-lot { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.unblock-lit-car { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.unblock-car:has(.unblock-lit-car--gold) { z-index: 2; }
+.unblock-lot[data-look="lit"] .unblock-car.is-lifted .unblock-lit-car { filter: drop-shadow(0 8px 7px rgba(0, 0, 0, 0.55)); }
+/* Arena: its own shape's height (its height over its width is --ub-ar) up to the column's less the frame's figure room,
+   the lot as large as fits inside it, centred (the frame then centres the board between the figure and the controls);
+   Easy's small lot at 84 % of the width, as the gallery draws it. */
+.game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+  flex: 0 0 auto;
+  height: min(calc(100cqw * var(--ub-ar, 1)), calc(100cqh - 92px));
+  /* A tall lot takes the height the frame's square cap would leave unused (as Tally's and Chain's board fill). */
+  --arena-max: none;
+  max-height: none;
+  container-type: size;
+}
+/* The play screen's own unblock heights (polish-layout, three [data-puzzle-play] deep) are for the square sprite lot. */
+[data-puzzle-play][data-puzzle-play][data-puzzle-play] .game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+  height: min(calc(100cqw * var(--ub-ar, 1)), calc(100cqh - 96px));
+}
+.game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"] > .unblock-lot { width: min(100cqw, calc(100cqh / var(--ub-ar, 1))); }
+.game-column [data-polish="unblock"] > [data-game-arena][data-unblock-look="lit"][data-unblock-cols="6"] > .unblock-lot { width: min(84cqw, calc(100cqh / var(--ub-ar, 1))); }
+.unblock-reveal-board .unblock-lot[data-look="lit"] { width: 100%; }
+/* Before the reveal's fit measures (a bare render), a tall lit lot's board keeps to the space's height. */
+.unblock-reveal-board:has(.unblock-lot[data-look="lit"][data-unblock-rows]) { width: min(100cqw, calc(100cqh * 0.78), 380px); }
+
+/* The gold car: its sheen crosses the body every 4 s and a glint sparks on the roof's corner (transform and opacity
+   only). Reduced motion, reduced effects and Battery saver: still. */
+.unblock-lit-sheen { transform: translateX(-80px) skewX(-20deg); animation: unblock-lit-sheen 4s linear infinite; }
+@keyframes unblock-lit-sheen {
+  0% { transform: translateX(-80px) skewX(-20deg); }
+  55%, 100% { transform: translateX(260px) skewX(-20deg); }
+}
+.unblock-lit-glint { opacity: 0; transform: scale(0.2); transform-box: fill-box; transform-origin: center; animation: unblock-lit-glint 4s ease-in-out infinite; }
+@keyframes unblock-lit-glint {
+  0%, 50% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  60% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  72%, 100% { opacity: 0; transform: scale(0.2) rotate(90deg); }
+}
+.unblock-lit-hazard { opacity: 0; }
+.unblock-lit-gatelamp { opacity: 0; transition: opacity 120ms ease-out; }
+.unblock-lit-lane { opacity: 0; }
+
+/* A win: the gate lamps go green and the exit lane lights gold as the gold car drives out (the lane stays lit). */
+.unblock-lot[data-finish="win"] .unblock-lit-gatelamp { opacity: 1; }
+.unblock-lot[data-finish="win"] .unblock-lit-lane { animation: unblock-lit-lane 520ms ease-out 80ms both; }
+@keyframes unblock-lit-lane {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* A loss: the cars still in the gold car's row ringed red where they stand, the rest dimmed, the gold car's hazards
+   blinking (three blinks, then left on). */
+.unblock-lot[data-finish="loss"] .unblock-car:not(.unblock-car--gold):not([data-in-row]) .unblock-lit-car {
+  filter: saturate(0.3) brightness(0.6);
+  transition: filter 220ms ease-out;
+}
+.unblock-lot[data-finish="loss"] .unblock-car[data-in-row]::after {
+  content: "";
+  position: absolute;
+  inset: 3%;
+  border-radius: 20%;
+  border: 3px solid #ff3b5c; /* design-lint-ignore: game art, the gallery's loss red */
+  background: rgba(255, 59, 92, 0.05);
+  box-shadow: 0 0 8px rgba(255, 59, 92, 0.85);
+  pointer-events: none;
+  animation: unblock-lit-ring 800ms ease-out both;
+}
+@keyframes unblock-lit-ring {
+  0% { opacity: 0; }
+  30% { opacity: 1; }
+  55% { opacity: 0.55; }
+  100% { opacity: 1; }
+}
+.unblock-lot[data-finish="loss"] .unblock-lit-hazard { animation: unblock-lit-hazard 800ms steps(1, end) both; }
+@keyframes unblock-lit-hazard {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  30% { opacity: 0; }
+  45% { opacity: 1; }
+  60% { opacity: 0; }
+  75%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unblock-lit-sheen, .unblock-lit-glint { animation: none; }
+  .unblock-lot[data-finish="win"] .unblock-lit-lane { animation: none; opacity: 1; transition: opacity 240ms ease-out; }
+  .unblock-lot[data-finish="loss"] .unblock-car[data-in-row]::after { animation: none; opacity: 1; }
+  .unblock-lot[data-finish="loss"] .unblock-lit-hazard { animation: none; opacity: 1; transition: opacity 240ms ease-out; }
+  .unblock-car--escape .unblock-lit-streak { animation: none; }
+}
+[data-battery-saver] .unblock-lit-sheen,
+[data-battery-saver] .unblock-lit-glint { animation: none; }
+
+/* ---- Round 3 of the signed-off gallery, matched (14 Dec 2026, Joe: "every game in your build must look like its
+   signed-off mockup"; gridlock.js). Display only, no stamp, unblockRev 5's lit look only: round 4's size (Normal and
+   Expert the screen's width less 10 px each side, Easy 84 % of it), no plate under the lot, the gallery's navy dock, and
+   the win's drive out through the gate. */
+/* The lot's width: the column is the screen less 12.5 px a side, so the arena reaches 2 px past it each side. */
+.game-column [data-polish="unblock"][data-unblock-lit] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+  width: calc(100cqw + 4px);
+  margin-inline: -2px;
+  height: min(calc((100cqw + 4px) * var(--ub-ar, 1)), calc(100cqh - 92px));
+}
+[data-puzzle-play][data-puzzle-play][data-puzzle-play] .game-column [data-polish="unblock"][data-unblock-lit] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+  height: min(calc((100cqw + 4px) * var(--ub-ar, 1)), calc(100cqh - 96px));
+}
+/* Easy: 84 % of the screen (inside the arena, 100cqw is the column plus 4 px). */
+.game-column [data-polish="unblock"][data-unblock-lit] > [data-game-arena][data-unblock-look="lit"][data-unblock-cols="6"] > .unblock-lot {
+  width: min(calc(84cqw + 16.8px), calc(100cqh / var(--ub-ar, 1)));
+}
+/* No plate under the lot: the gallery draws it straight on the category gradient (the frame's tray keeps its place and
+   size, it just paints nothing under Gridlock's lit lot). */
+[data-puzzle-play]:has([data-polish="unblock"][data-unblock-lit]) .game-tray {
+  background: none;
+  box-shadow: none;
+}
+/* The lot's own shadow, the gallery's (6 px down, 8 px soft, half black) and no outer line. */
+[data-polish="unblock"][data-unblock-lit] .unblock-lot[data-look="lit"] { box-shadow: 0 6px 8px rgba(0, 0, 0, 0.5); } /* design-lint-ignore: game art, the lot's shadow */
+
+/* The dock (the gallery's `.btn`): Undo and Reset as two equal 52 px navy halves with their glyph and word. */
+[data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] { gap: 10px; }
+[data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button,
+[data-puzzle-surface] [data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button[data-puzzle-action] {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button:disabled { opacity: 0.45; }
+/* The glyph before the word (the button's text stays its word). */
+[data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button[data-unblock-dock]::before,
+[data-puzzle-surface] [data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button[data-unblock-dock]::before {
+  position: static;
+  inset: auto;
+  display: inline;
+  font-size: 17px;
+  line-height: 1;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button[data-unblock-dock="undo"]::before { content: "↶"; }
+[data-polish="unblock"][data-unblock-lit] > [data-game-controls="actions"] button[data-unblock-dock="reset"]::before { content: "↺"; }
+
+/* The win: the gold car drives out through the gate. The grid is clipped to the lot (left, top and bottom open, for the
+   shadows) and the gate's gap, so the car is hidden by the frame everywhere but the gate. Its streaks show behind it as
+   it pulls away. */
+.unblock-lot[data-look="lit"][data-finish="win"] > .unblock-grid {
+  clip-path: polygon(-50% -50%, 100% -50%, 100% var(--ub-gate-a, 0%), var(--ub-gate-x, 100%) var(--ub-gate-a, 0%),
+    var(--ub-gate-x, 100%) var(--ub-gate-b, 100%), 100% var(--ub-gate-b, 100%), 100% 150%, -50% 150%);
+}
+.unblock-lit-streak { opacity: 0; }
+.unblock-car--escape .unblock-lit-streak { animation: unblock-lit-streak 760ms linear both; }
+@keyframes unblock-lit-streak {
+  0%, 14% { opacity: 0; }
+  30%, 92% { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+/* Reduced motion: no streaks (the lit look's reduced-motion block above). */
+[data-round-layout]:has(.pattern-counter) .game-column [data-polish="unblock"][data-unblock-lit] > [data-game-arena][data-unblock-cols="6"] > .unblock-lot {
+  width: min(100cqw, calc(100cqh / var(--ub-ar, 1)));
+}

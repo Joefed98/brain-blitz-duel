@@ -1,4 +1,5 @@
 import { FitText } from "@/components/app/FitText";
+import { backOrHome } from "@/lib/nav/appBack";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 
@@ -82,11 +83,7 @@ function ChallengesScreen() {
       );
     return out;
   }, [states, filter]);
-  const back = () => {
-    const history = (router as { history?: { back?: () => void; length?: number } }).history;
-    if (typeof window !== "undefined" && window.history.length > 1 && history?.back) history.back();
-    else void router.navigate({ to: "/more" });
-  };
+  const back = () => backOrHome(router as never, "/profile");
   const openGame = (type: PuzzleType) => {
     unlockAudio();
     void router.navigate({ ...gamePageLink(type), state: { fromPlayTab: true } as never });

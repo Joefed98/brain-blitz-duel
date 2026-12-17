@@ -1,0 +1,50 @@
+import {chromium} from 'playwright'
+import {chromiumPath} from './scripts/arcade-viewport-lib'
+import {startSafeAreaServer} from './scripts/safe-area-server'
+import {DEVICE_INIT,IPHONE11_APP as dev,emulateDevice} from './scripts/device-emulation'
+import {room} from './scripts/theme-screens'
+import {generatePuzzle} from './src/lib/duel/generate.server'
+import {withSeededRandom} from './src/lib/duel/random'
+import {splitPuzzle} from './src/lib/duel/secrets'
+import {gradeRoomAnswer} from './src/lib/duel/roomGrade.server'
+import {splitTimeline} from './src/lib/duel/standard/timeline'
+import {ONBOARDING_KEY} from './src/lib/onboarding'
+import assert from 'node:assert/strict'
+const s=await startSafeAreaServer({cacheDir:"node_modules/.vite-touch14",buildId:"touch14"})
+const b=await chromium.launch({executablePath:chromiumPath()})
+try{
+for(const reducedMotion of ['no-preference','reduce']){
+ const full=withSeededRandom(41,()=>generatePuzzle("flood",{bankSeed:41}))
+ const puzzle={pub:splitPuzzle(full).pub,answer:""}
+ const ctx=await b.newContext({viewport:{width:414,height:896},reducedMotion,hasTouch:true})
+ try{
+ await ctx.addInitScript(DEVICE_INIT)
+ await ctx.addInitScript(({data,key})=>{localStorage.setItem(key,"1");window.__harness={room:data,puzzles:{},verdict:{isCorrect:true,score:150},latencyMs:50,submissions:[],verdictAt:null}}, {data:room("in_progress","puzzle",{players:2,puzzle,rounds:1})(),key:ONBOARDING_KEY})
+ const p=await ctx.newPage()
+ await p.goto(s.origin+"/safe-area.html?mode=room",{timeout:180000})
+ await emulateDevice(p,{...dev,h:896,top:0,bottom:0})
+ const c=await ctx.newCDPSession(p)
+ const pots=p.locator(".fw-pot")
+ await pots.first().waitFor()
+ const start=await p.evaluate(()=>window.__harness.room.duel.phase_started_at)
+ const taps=[]
+ for(const [i,v] of full.solution.entries()){
+ if(i===1){await Promise.all([c.send("Emulation.setSafeAreaInsetsOverride",{insets:{top:dev.top,bottom:dev.bottom,left:0,right:0}}),p.setViewportSize({width:414,height:848})]);await p.waitForTimeout(200)}
+ let t=pots.nth(v)
+ const r=await t.boundingBox(); assert(r)
+ const x=r.x+r.width/2,y=r.y+r.height/2
+ assert(await t.evaluate((e,{x,y})=>e.contains(document.elementFromPoint(x,y)),{x,y}))
+ await p.touchscreen.tap(x,y);taps.push([v,Math.round(x),Math.round(y)])
+ await p.waitForTimeout(210)
+ }
+ await p.waitForFunction(()=>window.__harness.submissions.length,{},{timeout:5000})
+ const arr=await p.evaluate(()=>window.__harness.submissions)
+ assert.equal(arr.length,1)
+ const sent=arr[0],body=splitTimeline(sent.answer).body
+ const g=gradeRoomAnswer(full,{phase:"puzzle",phaseStartedAt:start,nowMs:Date.now()},sent.answer,sent.msRemaining)
+ console.log(JSON.stringify({reducedMotion,taps,body,grade:g.graded}))
+ assert.equal(body,full.solution.join(","))
+ assert(g.graded.isCorrect)
+ }catch(e){console.error(String(e).slice(0,300));process.exitCode=1}finally{await ctx.close()}
+}
+}finally{await b.close();await s.close()}

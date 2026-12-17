@@ -5,10 +5,34 @@ import { ArtStill } from "@/components/puzzles/ArtStill";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
-  BF_CHECKPOINT_INTERVAL, BF_INPUT_DOWN, BF_INPUT_DROP, BF_INPUT_HOLD, BF_INPUT_MOVE, BF_INPUT_SOFT, BF_INPUT_TURN, BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE, bfApply, bfCheckpoint,
-  bfCoreFullFor, bfCoreFullOf, bzInit, type BfState,
+  BF_CHECKPOINT_INTERVAL,
+  BF_INPUT_DOWN,
+  BF_INPUT_DROP,
+  BF_INPUT_HOLD,
+  BF_INPUT_MOVE,
+  BF_INPUT_TURN,
+  BLOCKFALL_REV_CHAIN,
+  BLOCKFALL_REV_OVERCHARGE,
+  BLOCKFALL_REV_ZONE,
+  bfApply,
+  bfCheckpoint,
+  bfCoreFullFor,
+  bfCoreFullOf,
+  bzInit,
+  type BfState,
 } from "@/lib/arcade/blockfall";
-import { BF_BG, BF_WORLD_H, BF_WORLD_W, bfLayout, bfNewView, bfPadAt, blockfallArtGame, blockfallScene, drawBlockfall, type BfPadId } from "@/lib/arcade/blockfall.renderer";
+import {
+  BF_VIEW,
+  BF_BG,
+  BF_WORLD_H,
+  BF_WORLD_W,
+  bfLayout,
+  bfNewView,
+  bfPadAt,
+  blockfallArtGame,
+  blockfallScene,
+  type BfPadId,
+} from "@/lib/arcade/blockfall.renderer";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { BLOCKFALL_TIME_MS, type BlockfallPuzzleData } from "@/lib/duel/types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
@@ -72,7 +96,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data: BlockfallPuzzleData | null = puzzle.type === "blockfall" ? puzzle : null;
   const rev = data?.blockfallRev ?? 1;
   const zone = rev >= BLOCKFALL_REV_ZONE;
-  const cell = bfLayout(zone ? BLOCKFALL_REV_ZONE : 1).cell;
+  const redesign = rev === BLOCKFALL_REV_CHAIN;
+  const cell = redesign ? 37 : bfLayout(zone ? BLOCKFALL_REV_ZONE : 1).cell;
   const view = useMemo(() => bfNewView(), []);
   const level = puzzleLevel(data);
   // The stored stamp (blockfallRev 3, D5's ladder: the levels' own table; Blockzone's play either way).
@@ -165,8 +190,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
-      worldW={BF_WORLD_W}
-      worldH={BF_WORLD_H}
+      worldW={redesign ? BF_VIEW.width : BF_WORLD_W}
+      worldH={redesign ? BF_VIEW.height : BF_WORLD_H}
       game={game}
       sounds={blockfallSounds}
       checkpoint={bfCheckpoint}
@@ -217,7 +242,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 export function blockfallLine(r: { lines: number; doubles: number; triples: number; quads: number; pieces?: number; state?: BfState }, rev?: number | null): string {
   const pieces = (rev ?? 1) >= BLOCKFALL_REV_ZONE ? ` · ${r.pieces ?? 0} pieces` : "";
-  return `${r.lines} lines (full at ${r.state ? bfCoreFullOf(r.state) : bfCoreFullFor(rev === BLOCKFALL_REV_OVERCHARGE ? BLOCKFALL_REV_ZONE : rev)})${pieces} · ${r.doubles + r.triples + r.quads} multi-line clears`;
+  return `${r.lines} lines (full at ${r.state ? bfCoreFullOf(r.state) : bfCoreFullFor((rev ?? 1) >= BLOCKFALL_REV_OVERCHARGE ? BLOCKFALL_REV_ZONE : rev)})${pieces} · ${r.doubles + r.triples + r.quads} multi-line clears`;
 }
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
@@ -241,7 +266,7 @@ export const blockfallPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BLOCKFALL_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "blockfall", seed: 1, blockfallRev: BLOCKFALL_REV_ZONE }) satisfies BlockfallPuzzleData,
+  generate: () => ({ type: "blockfall", seed: 1, blockfallRev: BLOCKFALL_REV_CHAIN }) satisfies BlockfallPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

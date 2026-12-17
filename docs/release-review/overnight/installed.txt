@@ -1,0 +1,30 @@
+FAIL practice pairmatch (Matchmaker): only 1 visible frame(s) recorded
+FAIL practice strikeout (Strikeout): only 1 visible frame(s) recorded
+FAIL room pairmatch (Matchmaker): only 0 visible frame(s) recorded
+PASS room strikeout (Strikeout): stage, arenas and board in their final place from the first of 22 visible frames (1200 ms, the first 1 held hidden)
+    stage 0 0 ms (12.0, 132.0) 390.0×714.0
+    stage 0 187 ms (12.0, 132.0) 390.0×666.0
+    board 3 0 ms (12.0, 144.0) 390.0×660.0
+    board 3 187 ms (12.0, 144.0) 390.0×612.0
+FAIL standalone late practice pairmatch (Matchmaker): stage at (12.0, 132.0) 390.0×714.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+    stage 0 0 ms (12.0, 52.0) 390.0×828.0
+    stage 0 139 ms (12.0, 100.0) 390.0×746.0
+    stage 0 285 ms (12.0, 100.0) 390.0×698.0
+    board 2 0 ms (12.0, 140.0) 390.0×740.0
+    board 2 139 ms (12.0, 188.0) 390.0×658.0
+    board 2 285 ms (12.0, 188.0) 390.0×610.0
+FAIL standalone late practice strikeout (Strikeout): stage at (12.0, 52.0) 390.0×828.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+FAIL standalone late room pairmatch (Matchmaker): the late geometry never landed (innerHeight 896)
+FAIL standalone late room strikeout (Strikeout): the late geometry never landed (innerHeight 896)
+  practice pairmatch (Matchmaker): only 1 visible frame(s) recorded
+  practice strikeout (Strikeout): only 1 visible frame(s) recorded
+  room pairmatch (Matchmaker): only 0 visible frame(s) recorded
+  standalone late practice pairmatch (Matchmaker): stage at (12.0, 132.0) 390.0×714.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+  standalone late practice pairmatch (Matchmaker): board at (12.0, 144.0) 390.0×660.0 at 0 ms, ends at (12.0, 144.0) 390.0×612.0
+  standalone late practice strikeout (Strikeout): stage at (12.0, 52.0) 390.0×828.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+  standalone late practice strikeout (Strikeout): board at (12.0, 140.0) 390.0×740.0 at 0 ms, ends at (12.0, 188.0) 390.0×610.0
+  standalone late room pairmatch (Matchmaker): the late geometry never landed (innerHeight 896)
+  standalone late room pairmatch (Matchmaker): only 0 visible frame(s) recorded
+  standalone late room strikeout (Strikeout): the late geometry never landed (innerHeight 896)
+  standalone late room strikeout (Strikeout): only 1 visible frame(s) recorded
+FAIL: 11 problem(s): a puzzle round moved after its first paint
