@@ -1,0 +1,24 @@
+PASS practice flood (Colour Flood): stage, arenas and board in their final place from the first of 4 visible frames (1200 ms, the first 1 held hidden)
+practice flood (Colour Flood) 1630 frame held||false||128,390,670|128,406,588|128,406,588|132,398,580|728,390,70
+2115 frame shown|1|false||128,390,670|128,406,588|128,406,588|132,398,580|728,390,70
+PASS room flood (Colour Flood): stage, arenas and board in their final place from the first of 5 visible frames (1200 ms, the first 1 held hidden)
+room flood (Colour Flood) 1410 frame held||false||128,390,670|128,406,588|128,406,588|132,398,580|728,390,70
+1819 frame shown|1|false||128,390,670|128,406,588|128,406,588|132,398,580|728,390,70
+    stage 0 0 ms (12.0, 128.0) 390.0×718.0
+    stage 0 506 ms (12.0, 128.0) 390.0×670.0
+    board 1 0 ms (4.0, 128.0) 406.0×636.0
+    board 1 506 ms (4.0, 128.0) 406.0×588.0
+FAIL standalone late practice flood (Colour Flood): stage at (12.0, 128.0) 390.0×718.0 at 0 ms, ends at (12.0, 128.0) 390.0×670.0
+standalone late practice flood (Colour Flood) 775 frame held||false||80,390,800|80,406,718|80,406,718|84,398,710|810,390,70
+1218 frame shown|1|false||128,390,718|128,406,636|128,406,636|132,398,628|776,390,70
+1734 frame shown|0|false||128,390,670|128,406,588|80,406,636|84,398,628|728,390,70
+1898 frame shown|1|false||128,390,670|128,406,588|128,406,588|132,398,580|728,390,70
+FAIL standalone late room flood (Colour Flood): only 2 visible frame(s) recorded
+standalone late room flood (Colour Flood) 1307 frame held||false||80,390,800|80,406,718|80,406,718|84,398,710|810,390,70
+2264 frame shown|1|false||128,390,718|128,406,636|128,406,636|132,398,628|776,390,70
+2385 frame shown|0|false||128,390,670|128,406,588|80,406,636|84,398,628|728,390,70
+2643 frame shown|1|false||128,390,670|128,406,588|128,406,588|132,398,580|728,390,70
+  standalone late practice flood (Colour Flood): stage at (12.0, 128.0) 390.0×718.0 at 0 ms, ends at (12.0, 128.0) 390.0×670.0
+  standalone late practice flood (Colour Flood): board at (4.0, 128.0) 406.0×636.0 at 0 ms, ends at (4.0, 128.0) 406.0×588.0
+  standalone late room flood (Colour Flood): only 2 visible frame(s) recorded
+FAIL: 3 problem(s): a puzzle round moved after its first paint

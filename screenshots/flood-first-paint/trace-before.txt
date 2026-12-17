@@ -1,0 +1,50 @@
+    board 1 0 ms (4.0, 118.0) 406.0×588.0
+    board 1 349 ms (4.0, 129.0) 406.0×588.0
+FAIL practice flood (Colour Flood): board at (4.0, 118.0) 406.0×588.0 at 0 ms, ends at (4.0, 129.0) 406.0×588.0
+practice flood (Colour Flood) 1174 dom held|-10r|false|0px -10px|128,390,670|118,406,588|118,406,588|122,390,546|728,390,70
+1458 dom shown|-10r|false|0px -10px|128,390,670|118,406,588|118,406,588|122,390,546|728,390,70
+1484 dom shown|-10r|true|0px -10px|128,390,670|118,406,588|118,406,588|122,390,546|728,390,70
+1669 dom shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,390,546|728,390,70
+1874 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,396,573|728,390,70
+1941 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,580|728,390,70
+    board 1 0 ms (4.0, 118.0) 406.0×588.0
+    board 1 234 ms (4.0, 129.0) 406.0×588.0
+FAIL room flood (Colour Flood): board at (4.0, 118.0) 406.0×588.0 at 0 ms, ends at (4.0, 129.0) 406.0×588.0
+room flood (Colour Flood) 1111 dom held|-10r|false|0px -10px|128,390,670|118,406,588|118,406,588|122,390,546|728,390,70
+1293 dom shown|-10r|false|0px -10px|128,390,670|118,406,588|118,406,588|122,390,546|728,390,70
+1308 dom shown|-10r|true|0px -10px|128,390,670|118,406,588|118,406,588|122,390,546|728,390,70
+1389 dom shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,390,546|728,390,70
+1554 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,394,561|728,390,70
+1657 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,397,578|728,390,70
+1667 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,579|728,390,70
+1676 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,580|728,390,70
+PASS standalone late practice flood (Colour Flood): stage, arenas and board in their final place from the first of 15 visible frames (1200 ms, the first 1 held hidden)
+standalone late practice flood (Colour Flood) 1031 dom held|-75r|false|0px -75px|80,390,800|5,406,718|5,406,718|9,390,546|810,390,70
+1168 dom shown|-75r|false|0px -75px|80,390,800|5,406,718|5,406,718|9,390,546|810,390,70
+1182 dom shown|-75r|true|0px -75px|80,390,800|5,406,718|5,406,718|9,390,546|810,390,70
+1278 dom shown|1|false|0px 1px|128,390,718|129,406,636|47,406,718|51,390,546|776,390,70
+1298 dom shown|1|false|0px 1px|128,390,670|129,406,588|-1,406,718|3,390,546|728,390,70
+1496 dom shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,390,546|728,390,70
+1503 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,395,567|728,390,70
+1519 frame shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,579|728,390,70
+1700 dom shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,580|728,390,70
+    stage 0 0 ms (12.0, 128.0) 390.0×718.0
+    stage 0 331 ms (12.0, 128.0) 390.0×670.0
+    board 1 0 ms (4.0, 129.0) 406.0×636.0
+    board 1 331 ms (4.0, 129.0) 406.0×588.0
+FAIL standalone late room flood (Colour Flood): stage at (12.0, 128.0) 390.0×718.0 at 0 ms, ends at (12.0, 128.0) 390.0×670.0
+standalone late room flood (Colour Flood) 824 dom held|-75r|false|0px -75px|80,390,800|5,406,718|5,406,718|9,390,546|810,390,70
+959 dom shown|-75r|false|0px -75px|80,390,800|5,406,718|5,406,718|9,390,546|810,390,70
+972 dom shown|-75r|true|0px -75px|80,390,800|5,406,718|5,406,718|9,390,546|810,390,70
+1094 dom shown|1|false|0px 1px|128,390,718|129,406,636|47,406,718|51,390,546|776,390,70
+1182 dom shown|1|false|0px 1px|128,390,670|129,406,588|-1,406,718|3,390,546|728,390,70
+1425 dom shown|1|false|0px 1px|128,390,670|129,406,588|81,406,636|85,390,546|728,390,70
+1433 dom shown|0|false|0px 1px|128,390,670|129,406,588|81,406,636|85,395,602|728,390,70
+1588 dom shown|0|false|0px 1px|128,390,670|129,406,588|129,406,588|133,395,602|728,390,70
+1591 frame shown|0|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,580|728,390,70
+1609 dom shown|1|false|0px 1px|128,390,670|129,406,588|129,406,588|133,398,580|728,390,70
+  practice flood (Colour Flood): board at (4.0, 118.0) 406.0×588.0 at 0 ms, ends at (4.0, 129.0) 406.0×588.0
+  room flood (Colour Flood): board at (4.0, 118.0) 406.0×588.0 at 0 ms, ends at (4.0, 129.0) 406.0×588.0
+  standalone late room flood (Colour Flood): stage at (12.0, 128.0) 390.0×718.0 at 0 ms, ends at (12.0, 128.0) 390.0×670.0
+  standalone late room flood (Colour Flood): board at (4.0, 129.0) 406.0×636.0 at 0 ms, ends at (4.0, 129.0) 406.0×588.0
+FAIL: 4 problem(s): a puzzle round moved after its first paint
