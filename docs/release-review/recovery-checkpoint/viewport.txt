@@ -1,0 +1,9 @@
+PASS standalone late practice flood (Colour Flood): stage, arenas and board in their final place from the first of 7 visible frames (1200 ms, the first 2 held hidden)
+PASS standalone late practice strikeout (Strikeout): stage, arenas and board in their final place from the first of 7 visible frames (1200 ms, the first 2 held hidden)
+FAIL standalone late practice pairmatch (Matchmaker): only 2 visible frame(s) recorded
+PASS standalone late room flood (Colour Flood): stage, arenas and board in their final place from the first of 9 visible frames (1200 ms, the first 2 held hidden)
+PASS standalone late room strikeout (Strikeout): stage, arenas and board in their final place from the first of 7 visible frames (1200 ms, the first 2 held hidden)
+FAIL standalone late room pairmatch (Matchmaker): only 1 visible frame(s) recorded
+  standalone late practice pairmatch (Matchmaker): only 2 visible frame(s) recorded
+  standalone late room pairmatch (Matchmaker): only 1 visible frame(s) recorded
+FAIL: 2 problem(s): a puzzle round moved after its first paint

@@ -1,0 +1,50 @@
+{
+  w: 375,
+  h: 615,
+  samples: 903,
+  failures: 0,
+  entering: 354,
+  entities: 17488,
+  clipped: 0,
+  diving: 0,
+}
+{
+  w: 390,
+  h: 648,
+  samples: 903,
+  failures: 0,
+  entering: 354,
+  entities: 17488,
+  clipped: 0,
+  diving: 0,
+}
+{
+  w: 390,
+  h: 792,
+  samples: 903,
+  failures: 0,
+  entering: 354,
+  entities: 17488,
+  clipped: 0,
+  diving: 0,
+}
+{
+  w: 430,
+  h: 880,
+  samples: 903,
+  failures: 0,
+  entering: 354,
+  entities: 17488,
+  clipped: 0,
+  diving: 0,
+}
+{
+  w: 414,
+  h: 762,
+  samples: 903,
+  failures: 0,
+  entering: 354,
+  entities: 17488,
+  clipped: 0,
+  diving: 0,
+}
