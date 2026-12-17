@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 import { useLogicDeadline } from "./useLogicDeadline";
 import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
@@ -579,7 +580,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, moves.length, pool]);
 
-  const figureShown = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` | Par ${data.par}` : ""}`);
+  const inFrame = useLogicCounter(`Moves ${replay?.moves ?? 0}${moveLimit === null ? "" : `/${moveLimit}`}${data?.par ? ` | Par ${data.par}` : ""}`);
 
   useBoardFinish({
     win: ({ reduced }) => {
@@ -619,12 +620,14 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
+    // Late safe-area changes can resize the arena between layout and paint.
+    // Commit the matching grid in that same paint, before the old height can show.
+    const ro = new ResizeObserver(inFrame ? () => flushSync(measure) : measure);
     ro.observe(arena);
     if (column) ro.observe(column);
     if (controls) ro.observe(controls);
     return () => ro.disconnect();
-  }, []);
+  }, [inFrame]);
 
   const deadline = useLogicDeadline({ puzzle, phaseStartedAt, now, stateKey, onDraftAnswer }, moves, setMoves, encodeFloodMoves);
 
@@ -736,7 +739,9 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
   return (
     <div data-logic-stage="flood" data-flood-look="" data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col items-center gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
-      <div ref={arenaRef} data-game-arena="logic" className="-mx-2 flex min-h-0 flex-1 items-center justify-center" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
+      {/* Register the arena for centring only after the layout effect has measured
+          the dock. The provisional 34px grid otherwise reserves a figure slot. */}
+      <div ref={arenaRef} data-game-arena={inFrame && !space ? undefined : "logic"} className="-mx-2 flex min-h-0 flex-1 items-center justify-center" style={{ width: "calc(100% + 16px)", maxWidth: "none" }}>
         <div
           className="fw-board"
           data-fw-finish={finish ?? undefined}
@@ -754,7 +759,8 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
             style={{ touchAction: windowed ? "none" : undefined }}
           >
             <div className="fw-clip" style={{ width: paintW, height: windowed ? vis * c : paintH }}>
-              <div className="fw-pan" style={{ width: cols * c, transformOrigin: "top left", transform: windowed ? `translateY(${-top * c}px)` : `scale(${paintW / (cols * c)}, ${paintH / (rows * c)})` }}>
+              {/* Animate window panning only. A measured fit must not tween from the provisional scale. */}
+              <div className="fw-pan" style={{ transitionProperty: inFrame && !windowed ? "none" : undefined, width: cols * c, transformOrigin: "top left", transform: windowed ? `translateY(${-top * c}px)` : `scale(${paintW / (cols * c)}, ${paintH / (rows * c)})` }}>
                 <PaintBoard grid={replay.grid} cols={cols} cell={c} pool={pool} pour={pour} pourKey={moves.length} />
               </div>
               {windowed && top + vis < rows ? <span aria-hidden="true" className="fw-fadeout" /> : null}
@@ -774,7 +780,7 @@ function WideStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswe
         </div>
       </div>
       <div data-game-controls="colours" className="fw-dock flood-colours shrink-0">
-        {figureShown ? null : (
+        {inFrame ? null : (
           <div className="fw-moves" data-testid="flood-moves" data-move-limit={moveLimit ?? undefined} data-out={out ? "" : undefined}>
             <span className="fw-moves-label">Moves</span>
             <span className="fw-moves-value">
