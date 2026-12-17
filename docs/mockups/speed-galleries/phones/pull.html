@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pull! proposal</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/speed.css">
+<script src="../assets/kit.js"></script>
+<style>
+  .fig { gap: 14px; }
+  .shells { position: absolute; right: 12px; bottom: 14px; display: flex; gap: 6px; align-items: flex-end; padding: 8px 10px; border-radius: 12px; background: rgb(4 6 12 / 0.72); z-index: 3; }
+  .shells svg { width: 18px; height: 40px; display: block; }
+  .shells span { font: 700 13px/16px "Archivo"; color: var(--jz-text-2); margin-left: 4px; }
+  .plate { background: rgb(4 6 12 / 0.8); border-radius: 16px; padding: 8px 18px 10px; display: flex; flex-direction: column; align-items: center; }
+  .hint { position: absolute; left: 12px; bottom: 14px; z-index: 3; }
+  .lvl { font: 700 13px/16px "Archivo"; color: var(--jz-text-3); white-space: nowrap; min-height: 16px; }
+</style></head>
+<body class="phone">
+<header class="gf"></header>
+<div class="fig"><div class="fig-col"><div style="display:flex;align-items:flex-end;gap:8px"><span class="fig-num" id="fn">9</span><span class="fig-unit" id="fu" style="white-space:nowrap">of 20 clays</span></div><span class="lvl" id="lv"></span></div></div>
+<main class="stage"></main>
+<div class="bottom-strip"></div>
+<script>
+const s = K.s || "play", lv = K.q.get("lv") || "normal";
+const LV = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" }[lv];
+const fn = document.getElementById("fn"), fu = document.getElementById("fu");
+fn.textContent = { play: { easy: "6", normal: "9", hard: "11", expert: "13" }[lv], reload: "10", win: "20", loss: "14" }[s];
+if (s === "win") fn.style.color = "var(--jz-gold)";
+document.getElementById("lv").textContent = s === "play" ? { easy: "Singles", normal: "Pairs", hard: "Fast pairs, birds", expert: "Crossing pairs, birds, gold" }[lv] : s === "reload" ? "Pair 6" : "";
+K.header({ name: "Pull!", sub: `Speed · ${s === "play" ? LV : "Normal"}`, score: { win: "611", loss: "438" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.02, loss: 0.3, reload: 0.5 }[s] ?? 0.62 });
+
+function shell(full) {
+  return full ? `<svg viewBox="0 0 18 40"><rect x="2" y="2" width="14" height="27" rx="3" fill="#C9283C"/><rect x="2" y="2" width="14" height="4" rx="2" fill="#E8556A"/><rect x="1" y="28" width="16" height="10" rx="2" fill="#D9A84E"/><rect x="1" y="34" width="16" height="4" rx="1.5" fill="#A8843E"/></svg>`
+    : `<svg viewBox="0 0 18 40"><rect x="2.5" y="2.5" width="13" height="26" rx="3" fill="none" stroke="#5A6688" stroke-width="1.5" stroke-dasharray="3 2"/><rect x="1.5" y="28.5" width="15" height="9" rx="2" fill="none" stroke="#5A6688" stroke-width="1.5"/></svg>`;
+}
+
+function clay(x, y, r, gold, tilt = -12, trail) {
+  const c = gold ? ["#FFF0B8", "#F2C75C", "#B8862E"] : ["#FFB27A", "#FF7A2E", "#B9471A"];
+  let t = "";
+  if (trail) t = `<path d="${trail}" fill="none" stroke="#fff" stroke-width="${r * 0.35}" stroke-linecap="round" opacity="0.18"/>`;
+  return t + `<g transform="rotate(${tilt} ${x} ${y})"><ellipse cx="${x}" cy="${y + r * 0.12}" rx="${r}" ry="${r * 0.42}" fill="${c[2]}"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.38}" fill="${c[1]}"/>
+    <ellipse cx="${x}" cy="${y - r * 0.04}" rx="${r * 0.55}" ry="${r * 0.2}" fill="${c[0]}" opacity="0.8"/></g>${gold ? `<circle cx="${x}" cy="${y}" r="${r * 2}" fill="#F2C75C" opacity="0.25" filter="url(#bl2)"/>` : ""}`;
+}
+function burst(x, y, r, n, seed, big) {
+  const R = K.rng(seed); let o = `<circle cx="${x}" cy="${y}" r="${r * 2.2}" fill="#FFD9A8" opacity="0.35" filter="url(#bl2)"/>`;
+  for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, d = r * (0.8 + R() * (big ? 4 : 2.2)), sz = r * (0.15 + R() * 0.3);
+    if (big) o += `<path d="M${x + Math.cos(a) * d * 0.55} ${y + Math.sin(a) * d * 0.55} L${x + Math.cos(a) * d * 0.9} ${y + Math.sin(a) * d * 0.9}" stroke="#FFE7C8" stroke-width="2" opacity="0.5"/>`;
+    o += `<path d="M${x + Math.cos(a) * d} ${y + Math.sin(a) * d} l${sz} ${sz * 0.3} l${-sz * 0.4} ${sz * 0.8}z" fill="${R() < 0.5 ? "#FF7A2E" : "#B9471A"}" transform="rotate(${R() * 360} ${x + Math.cos(a) * d} ${y + Math.sin(a) * d})"/>`; }
+  for (let i = 0; i < 8; i++) { const a = R() * 6.28, d = r * R() * 1.5; o += `<circle cx="${x + Math.cos(a) * d}" cy="${y + Math.sin(a) * d}" r="${r * (0.3 + R() * 0.4)}" fill="#E8DCCB" opacity="0.35"/>`; }
+  return o;
+}
+function bird(x, y, sz, tumble) {
+  const body = `<path d="M${-sz} 0 Q${-sz * 0.3} ${-sz * 0.35} ${sz * 0.6} ${-sz * 0.1} Q${sz} 0 ${sz * 0.6} ${sz * 0.15} Q${-sz * 0.3} ${sz * 0.3} ${-sz} 0Z" fill="#E9ECF5"/>
+    <path d="M${-sz * 0.2} ${-sz * 0.1} Q${-sz * 0.1} ${-sz * 1.0} ${sz * 0.5} ${-sz * 1.1} Q${sz * 0.2} ${-sz * 0.4} ${sz * 0.25} ${-sz * 0.08}Z" fill="#C9D0E2"/>
+    <circle cx="${sz * 0.55}" cy="${-sz * 0.08}" r="${sz * 0.06}" fill="#111"/><path d="M${sz * 0.75} 0 l${sz * 0.22} ${sz * 0.04} l${-sz * 0.22} ${sz * 0.06}z" fill="#E2A54B"/>`;
+  if (!tumble) return `<g transform="translate(${x} ${y})">${body}</g>`;
+  let f = ""; const R = K.rng(3);
+  for (let i = 0; i < 9; i++) { const fx = (R() - 0.5) * sz * 4, fy = (R() - 0.7) * sz * 3; f += `<ellipse cx="${fx}" cy="${fy}" rx="${sz * 0.22}" ry="${sz * 0.07}" fill="#E9ECF5" transform="rotate(${R() * 180} ${fx} ${fy})" opacity="0.85"/>`; }
+  return `<g transform="translate(${x} ${y})">${f}<path d="M${-sz * 1.4} ${-sz * 1.6} q${sz * 0.8} ${-sz * 0.4} ${sz * 1.2} ${sz * 0.3} M${sz * 1.6} ${-sz * 0.6} q${sz * 0.2} ${sz * 0.8} ${-sz * 0.5} ${sz * 1.3}" stroke="#FF8A99" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <g transform="rotate(150)">${body}</g></g>`;
+}
+
+function gun(w, h, open) {
+  // first person, side-by-side double barrel, held from the right shoulder
+  const bx = w * 0.6, by = h + 6, tx = w * 0.53, ty = h * 0.64, d0 = Math.min(44, w * 0.115), d1 = 12;
+  const bar = (side) => {
+    const xb = bx + side * d0 * 1.02, xt = tx + side * d1, wb = d0 * 0.98, wt = 10.5;
+    return `<path d="M${xb - wb} ${by} L${xt - wt} ${ty} L${xt + wt} ${ty} L${xb + wb} ${by} Z" fill="url(#steel)"/>
+      <path d="M${xb - wb * 0.35} ${by} L${xt - wt * 0.35} ${ty}" stroke="#E8EEFA" stroke-width="2" opacity="0.45"/>
+      <ellipse cx="${xt}" cy="${ty}" rx="${wt}" ry="${wt * 0.55}" fill="#1A1E28"/><ellipse cx="${xt}" cy="${ty}" rx="${wt * 0.62}" ry="${wt * 0.32}" fill="#000"/>`;
+  };
+  let g = `${bar(-1)}${bar(1)}
+    <path d="M${bx - 4} ${by} L${tx - 2} ${ty + 4} L${tx + 2} ${ty + 4} L${bx + 4} ${by} Z" fill="#2A2F3C"/>
+    <circle cx="${tx}" cy="${ty + 1}" r="3.2" fill="#F2C75C"/>
+    <path d="M${bx - d0 * 2.2} ${by} L${bx - d0 * 1.5} ${h * 0.86} Q${bx} ${h * 0.83} ${bx + d0 * 1.5} ${h * 0.86} L${bx + d0 * 2.2} ${by} Z" fill="url(#wood)"/>
+    ${Array.from({ length: 6 }, (_, i) => `<path d="M${bx - d0 * 1.2 + i * d0 * 0.45} ${h * 0.88} l${d0 * 0.5} ${h * 0.1}" stroke="#3A1E0C" stroke-width="1" opacity="0.5"/>`).join("")}`;
+  if (open) {
+    // broken open: the barrels drop, the empty chambers face you
+    g = `<g transform="rotate(-24 ${bx} ${by + 40})">${g}</g>
+      <ellipse cx="${bx - d0 * 0.95}" cy="${h * 0.9}" rx="${d0 * 0.8}" ry="${d0 * 0.5}" fill="#9AA6C2"/><ellipse cx="${bx - d0 * 0.95}" cy="${h * 0.9}" rx="${d0 * 0.55}" ry="${d0 * 0.34}" fill="#05070C"/>
+      <ellipse cx="${bx + d0 * 0.95}" cy="${h * 0.9}" rx="${d0 * 0.8}" ry="${d0 * 0.5}" fill="#9AA6C2"/><ellipse cx="${bx + d0 * 0.95}" cy="${h * 0.9}" rx="${d0 * 0.55}" ry="${d0 * 0.34}" fill="#05070C"/>
+      <g transform="translate(${bx - d0 * 0.95 - 9} ${h * 0.9 - 54}) rotate(8)"><rect width="18" height="28" rx="3" fill="#C9283C"/><rect y="27" width="18" height="10" rx="2" fill="#D9A84E"/></g>`;
+  }
+  return g;
+}
+
+K.stage((w, h) => {
+  const hz = h * 0.6;
+  let o = `<defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#101A44"/><stop offset="0.45" stop-color="#3B2E6E"/><stop offset="0.8" stop-color="#B65A5E"/><stop offset="1" stop-color="#F2A15A"/></linearGradient>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B3A26"/><stop offset="1" stop-color="#121A10"/></linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1C212C"/><stop offset="0.45" stop-color="#5C6680"/><stop offset="0.6" stop-color="#8A94AE"/><stop offset="1" stop-color="#1C212C"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8A4E22"/><stop offset="1" stop-color="#4A2610"/></linearGradient>
+    <radialGradient id="sun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#FFE2A8" stop-opacity="0.9"/><stop offset="1" stop-color="#FFB27A" stop-opacity="0"/></radialGradient>
+    <filter id="bl2" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <rect width="${w}" height="${hz + 2}" fill="url(#sky)"/>
+    <circle cx="${w * 0.78}" cy="${hz - 8}" r="${w * 0.3}" fill="url(#sun)"/><circle cx="${w * 0.78}" cy="${hz - 4}" r="14" fill="#FFE9C4"/>`;
+  const R = K.rng(4);
+  for (let i = 0; i < 40; i++) o += `<circle cx="${R() * w}" cy="${R() * hz * 0.45}" r="${R() * 1 + 0.3}" fill="#fff" opacity="${0.2 + R() * 0.5}"/>`;
+  // far hills and the tree line
+  let hills = `M0 ${hz - 18}`; for (let x = 0; x <= w + 30; x += 30) hills += ` Q${x + 15} ${hz - 30 - R() * 14} ${x + 30} ${hz - 16}`;
+  o += `<path d="${hills} V${hz + 2} H0Z" fill="#3A2E52" opacity="0.8"/>`;
+  let trees = `M0 ${hz}`; for (let x = 0; x <= w + 10; x += 8) trees += ` L${x + 4} ${hz - 6 - R() * 12} L${x + 8} ${hz}`;
+  o += `<path d="${trees} Z" fill="#1A1A2C"/>`;
+  // the field in perspective
+  o += `<rect y="${hz}" width="${w}" height="${h - hz}" fill="url(#field)"/>`;
+  for (let i = -6; i <= 6; i++) o += `<path d="M${w / 2 + i * 6} ${hz} L${w / 2 + i * w * 0.32} ${h}" stroke="#4A5A3A" stroke-width="1" opacity="0.35"/>`;
+  for (let k = 1; k < 7; k++) { const y = hz + (h - hz) * Math.pow(k / 7, 1.8); o += `<path d="M0 ${y} H${w}" stroke="#4A5A3A" stroke-width="1" opacity="0.25"/>`; }
+  // trap houses: low concrete huts out on the field, a dark mouth facing the sky
+  const house = (x, y, k) => `<path d="M${x - 34 * k} ${y} L${x - 30 * k} ${y - 20 * k} L${x + 30 * k} ${y - 24 * k} L${x + 34 * k} ${y} Z" fill="#6A6E7A"/>
+    <path d="M${x - 30 * k} ${y - 20 * k} L${x + 30 * k} ${y - 24 * k} L${x + 26 * k} ${y - 28 * k} L${x - 26 * k} ${y - 24 * k}Z" fill="#8A8F9C"/>
+    <rect x="${x - 14 * k}" y="${y - 14 * k}" width="${28 * k}" height="${9 * k}" rx="2" fill="#0A0C12"/>
+    <ellipse cx="${x}" cy="${y + 2}" rx="${40 * k}" ry="${5 * k}" fill="#000" opacity="0.3"/>`;
+  const H1 = { x: w * 0.26, y: hz + (h - hz) * 0.14 }, H2 = { x: w * 0.8, y: hz + (h - hz) * 0.1 };
+  o += house(H1.x, H1.y, 0.9);
+  const two = (s === "play" && (lv === "hard" || lv === "expert"));
+  if (two) o += house(H2.x, H2.y, 0.75);
+  // the clays' arcs from the trap house up into the sky (shrinking with distance)
+  const arc = (H, ex, ey, t, side = 1) => {
+    const cx = (H.x + ex) / 2 + side * w * 0.05, cy = Math.min(H.y, ey) - h * 0.32;
+    const pt = (u) => ({ x: (1 - u) ** 2 * H.x + 2 * (1 - u) * u * cx + u * u * ex, y: (1 - u) ** 2 * (H.y - 14) + 2 * (1 - u) * u * cy + u * u * ey });
+    const p = pt(t); let d = `M${H.x} ${H.y - 14}`; for (let u = 0.05; u <= t; u += 0.05) { const q = pt(u); d += ` L${q.x} ${q.y}`; }
+    let full = `M${H.x} ${H.y - 14}`; for (let u = 0.05; u <= 1.0001; u += 0.05) { const q = pt(u); full += ` L${q.x} ${q.y}`; }
+    return { p, d, full };
+  };
+  const dash = (full) => `<path d="${full}" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 6" opacity="0.28"/>`;
+  const show = [];
+  if (s === "play") {
+    if (lv === "easy") { const a = arc(H1, w * 0.72, hz * 0.55, 0.45); show.push(dash(a.full), clay(a.p.x, a.p.y, 13, false, -14, a.d)); }
+    else {
+      const fast = lv !== "normal";
+      const a = arc(H1, w * 0.82, hz * 0.6, fast ? 0.6 : 0.5), b = arc(H1, w * 0.62, hz * 0.4, fast ? 0.52 : 0.42, -1);
+      show.push(dash(a.full), dash(b.full), clay(a.p.x, a.p.y, 11, false, -16, a.d), clay(b.p.x, b.p.y, 12, false, -8, b.d));
+      if (two) { const c = arc(H2, w * 0.15, hz * 0.5, 0.48, -1); show.push(dash(c.full), clay(c.p.x, c.p.y, 10, lv === "expert", 14, c.d)); }
+      if (lv === "hard" || lv === "expert") show.push(bird(w * 0.3, hz * 0.28, 16, false));
+      if (lv === "expert") show.push(bird(w * 0.86, hz * 0.2, 12, false));
+      // a hit on the near clay: the tap ring
+      show.push(`<circle cx="${b.p.x}" cy="${b.p.y}" r="22" fill="none" stroke="#F2C75C" stroke-width="2" opacity="0.8"/>`);
+    }
+  }
+  if (s === "reload") {
+    const a = arc(H1, w * 0.82, hz * 0.6, 0.62), b = arc(H1, w * 0.6, hz * 0.4, 0.5, -1);
+    show.push(dash(a.full), clay(a.p.x, a.p.y, 11, false, -16, a.d), burst(b.p.x, b.p.y, 11, 14, 8));
+  }
+  if (s === "win") {
+    const x = w * 0.52, y = hz * 0.42, r = 26;
+    show.push(`<rect width="${w}" height="${h}" fill="#04060C" opacity="0.25"/>`);
+    for (let i = 0; i < 5; i++) show.push(`<ellipse cx="${x - 60 - i * 26}" cy="${y + 30 + i * 12}" rx="${r * 0.9}" ry="${r * 0.32}" fill="#FF7A2E" opacity="${0.18 - i * 0.03}" transform="rotate(-16 ${x - 60 - i * 26} ${y + 30 + i * 12})"/>`);
+    show.push(burst(x, y, r, 34, 21, true));
+    show.push(`<circle cx="${x}" cy="${y}" r="${r * 1.4}" fill="none" stroke="#FFE7C8" stroke-width="2" opacity="0.6"/><circle cx="${x}" cy="${y}" r="${r * 2.6}" fill="none" stroke="#FFE7C8" stroke-width="1.5" opacity="0.3"/>`);
+  }
+  if (s === "loss") {
+    const a = arc(H1, w * 0.8, hz * 0.6, 0.7);
+    show.push(dash(a.full), clay(a.p.x, a.p.y, 11, false, -16, a.d), `<rect width="${w}" height="${h}" fill="#E5303F" opacity="0.1"/>`, bird(w * 0.42, hz * 0.4, 20, true));
+  }
+  o += show.join("");
+  o += gun(w, h, s === "reload");
+  if (s === "reload") {
+    const x = w * 0.16, y = h * 0.8;
+    o += `<g opacity="0.95"><path d="M${x} ${y - 46} v60" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M${x - 14} ${y} l14 18 l14 -18" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <circle cx="${w * 0.6}" cy="${h * 0.9}" r="${Math.min(44, w * 0.115) * 1.75}" fill="none" stroke="#223058" stroke-width="5"/>
+      <circle cx="${w * 0.6}" cy="${h * 0.9}" r="${Math.min(44, w * 0.115) * 1.75}" fill="none" stroke="#22E4FF" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="55 100" transform="rotate(-90 ${w * 0.6} ${h * 0.9})"/>`;
+  }
+  return o;
+}, (w, h) => {
+  const shells = { play: lv === "easy" ? [1, 0] : [1, 0], reload: [0, 0], win: [0, 0], loss: [1, 0] }[s];
+  let ov = `<div class="shells">${shells.map((f) => shell(!!f)).join("")}<span>${shells.filter(Boolean).length} of 2</span></div>`;
+  if (s === "reload") ov += `<div class="ov" style="top:14px"><span class="pill" style="font-size:15px;line-height:20px">Swipe down on the gun to reload</span></div>
+    <div class="ov" style="top:52px"><span class="pill">Both barrels on clay 1; clay 2 is still up</span></div>`;
+  if (s === "win") ov += `<div class="ov" style="top:${h * 0.6 * 0.42 + 70}px"><div class="plate"><div class="ov-mid" style="color:var(--jz-gold)">20 of 20</div><div class="ov-line" style="color:var(--jz-text-2)">The last clay, in slow motion</div></div></div>`;
+  if (s === "loss") ov += `<div class="ov" style="top:${h * 0.6 * 0.4 + 60}px"><div class="plate"><div class="ov-mid" style="color:#FF8A99">Not the bird</div><div class="ov-line" style="color:var(--jz-text-2)">It tumbles out of the sky: round over</div></div></div>`;
+  return ov;
+});
+K.ready();
+</script>
+</body></html>

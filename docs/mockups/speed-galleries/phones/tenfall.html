@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tenfall proposal</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/speed.css">
+<script src="../assets/kit.js"></script>
+<style>
+  .fig { flex-direction: column; gap: 6px; padding: 6px 12px 10px; }
+  .board { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 6px 12px; border-radius: 16px; background: var(--jz-surface); }
+  .board .fig-num { font-size: 56px; line-height: 60px; min-width: 2ch; text-align: center; }
+  .board .arrow { font: 900 34px/1 "Archivo"; color: var(--jz-text-3); }
+  .board .tgt { color: var(--category-speed); }
+  .board.over { background: #E5303F; }
+  .board.over .fig-num.tot { color: #fff; text-shadow: 0 0 18px #fff; }
+  .board.over .arrow, .board.over .tgt { color: #FFE3E8; }
+  .tpips { display: flex; gap: 5px; align-items: center; }
+  .tpips i { width: 16px; height: 6px; border-radius: 3px; background: var(--jz-surface-2); }
+  .tpips i.on { background: var(--jz-gold); }
+  .tpips i.miss { background: #FF5A6E; }
+  .tpips span { font: 600 13px/16px "Archivo"; color: var(--jz-text-3); margin-left: 6px; white-space: nowrap; }
+  .plate { background: rgb(4 6 12 / 0.82); border-radius: 16px; padding: 8px 18px 10px; display: flex; flex-direction: column; align-items: center; }
+</style></head>
+<body class="phone">
+<header class="gf"></header>
+<div class="fig"><div class="board" id="bd"><span class="fig-num tot" id="tot">38</span><span class="arrow">→</span><span class="fig-num tgt" id="tgt">60</span></div>
+  <div class="tpips" id="tp"></div></div>
+<main class="stage"></main>
+<div class="bottom-strip"></div>
+<script>
+const s = K.s || "play";
+const T = { play: ["38", "60"], over: ["0", "60"], win: ["60", "60"], loss: ["54", "60"] }[s];
+document.getElementById("tot").textContent = T[0]; document.getElementById("tgt").textContent = T[1];
+if (s === "over") document.getElementById("bd").classList.add("over");
+if (s === "win") { document.getElementById("tot").style.color = "var(--jz-gold)"; document.getElementById("tgt").style.color = "var(--jz-gold)"; }
+if (s === "loss") document.getElementById("tgt").style.opacity = "0.35";
+const done = { play: 3, over: 3, win: 10, loss: 7 }[s];
+document.getElementById("tp").innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < done ? "on" : s === "loss" && i === 7 ? "miss" : ""}"></i>`).join("") +
+  `<span>${{ play: "Target 4 of 10", over: "Target 4 of 10", win: "10 of 10", loss: "Target 8 missed" }[s]}</span>`;
+K.header({ name: "Tenfall", score: { win: "602", loss: "441" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.1, loss: 0 }[s] ?? 0.58 });
+
+function tile(x, y, sz, label, kind, op = 1) {
+  const f = { n: ["#FFF6E3", "#E9D6B4", "#2A1A08"], x2: ["#7FB2FF", "#3E6FD6", "#fff"], m: ["#FF8A99", "#C92E44", "#fff"] }[kind];
+  return `<g opacity="${op}"><rect x="${x - sz / 2}" y="${y - sz / 2 + 4}" width="${sz}" height="${sz}" rx="${sz * 0.2}" fill="#000" opacity="0.35"/>
+    <rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz}" rx="${sz * 0.2}" fill="${f[1]}"/>
+    <rect x="${x - sz / 2}" y="${y - sz / 2}" width="${sz}" height="${sz * 0.9}" rx="${sz * 0.2}" fill="${f[0]}"/>
+    <text x="${x}" y="${y - sz * 0.04}" dy="0.36em" text-anchor="middle" font-family="Archivo" font-weight="900" font-size="${sz * (label.length > 2 ? 0.4 : 0.5)}" fill="${f[2]}">${label}</text></g>`;
+}
+
+K.stage((w, h) => {
+  const cw = w / 4, sz = Math.min(cw * 0.72, 74);
+  let o = `<defs><linearGradient id="lane" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A1026"/><stop offset="1" stop-color="#16224A"/></linearGradient>
+    <filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>
+    <rect width="${w}" height="${h}" fill="url(#lane)"/>`;
+  for (let c = 0; c < 4; c++) { if (c % 2) o += `<rect x="${c * cw}" width="${cw}" height="${h}" fill="#fff" opacity="0.025"/>`; if (c) o += `<rect x="${c * cw - 0.5}" width="1" height="${h}" fill="#2F4A94" opacity="0.5"/>`; }
+  // the tap line glow at the bottom
+  o += `<rect y="${h - 6}" width="${w}" height="6" fill="#FF8A3D" opacity="0.5"/><rect y="${h - 40}" width="${w}" height="40" fill="#FF8A3D" opacity="0.06"/>`;
+  const falling = {
+    play: [[0, 0.12, "7", "n"], [1, 0.46, "×2", "x2"], [2, 0.28, "9", "n"], [3, 0.7, "−2", "m"], [0, 0.62, "4", "n"], [2, 0.86, "12", "n"]],
+    over: [[0, 0.2, "5", "n"], [1, 0.12, "8", "n"], [3, 0.42, "×2", "x2"], [0, 0.94, "3", "n"]],
+    win: [], loss: [[0, 0.3, "6", "n", 0.3], [2, 0.6, "11", "n", 0.3], [3, 0.2, "×2", "x2", 0.3]],
+  }[s];
+  for (const [c, t, l, k, op] of falling) o += tile(cw * (c + 0.5), sz / 2 + 8 + t * (h - sz - 30), sz, l, k, op ?? 1);
+  if (s === "play") { // a tap landing: the 9 just added
+    const x = cw * 2.5, y = sz / 2 + 8 + 0.28 * (h - sz - 30);
+    o += `<circle cx="${x}" cy="${y}" r="${sz * 0.75}" fill="none" stroke="#F2C75C" stroke-width="3" opacity="0.8"/><circle cx="${x}" cy="${y}" r="${sz * 0.95}" fill="none" stroke="#F2C75C" stroke-width="2" opacity="0.35"/>`;
+  }
+  if (s === "over") {
+    o += `<rect width="${w}" height="${h}" fill="#E5303F" opacity="0.28"/>`;
+    const x = cw * 2.5, y = h * 0.4; o += tile(x, y, sz * 1.1, "25", "n") + `<circle cx="${x}" cy="${y}" r="${sz}" fill="none" stroke="#FF5A6E" stroke-width="4"/>`;
+  }
+  if (s === "win") {
+    const x = w / 2, y = h * 0.4, R = Math.min(w * 0.42, 170);
+    o += `<circle cx="${x}" cy="${y}" r="${R}" fill="#F2C75C" opacity="0.3" filter="url(#bl)"/>`;
+    for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2, r1 = R * 0.35, r2 = R * (0.8 + (i % 3) * 0.12);
+      o += `<path d="M${x + r1 * Math.cos(a)} ${y + r1 * Math.sin(a)} L${x + r2 * Math.cos(a)} ${y + r2 * Math.sin(a)}" stroke="#FFE7A8" stroke-width="${3 + (i % 2) * 2}" stroke-linecap="round"/>`; }
+    for (let i = 0; i < 10; i++) { const a = i * 0.63 + 0.2, r = R * (0.5 + (i % 4) * 0.15), sz2 = sz * (0.22 + (i % 3) * 0.06);
+      o += `<rect x="${x + r * Math.cos(a) - sz2 / 2}" y="${y + r * Math.sin(a) - sz2 / 2}" width="${sz2}" height="${sz2}" rx="4" fill="#FFF6E3" transform="rotate(${i * 37} ${x + r * Math.cos(a)} ${y + r * Math.sin(a)})"/>`; }
+  }
+  return o;
+}, (w, h) => s === "over" ? `<div class="ov" style="top:${h * 0.6}px"><div class="plate"><div class="ov-mid" style="color:#FF8A99">Over</div><div class="ov-line">38 + 25 = 63, past 60: back to 0</div></div></div>`
+  : s === "win" ? `<div class="ov" style="top:${h * 0.4 - 50}px"><div class="ov-big" style="color:#fff;text-shadow:0 0 20px #F2C75C">60</div></div>
+      <div class="ov" style="top:${h * 0.72}px"><div class="plate"><div class="ov-mid" style="color:var(--jz-gold)">All 10 targets</div><div class="ov-line" style="color:var(--jz-text-2)">The last one bursts</div></div></div>`
+  : s === "loss" ? `<div class="ov" style="top:${h * 0.28}px"><div class="ov-big" style="color:var(--category-speed);opacity:0.3">60</div>
+      <div class="plate" style="margin-top:16px"><div class="ov-mid" style="color:#FF8A99">6 short</div><div class="ov-line" style="color:var(--jz-text-2)">Time ran out at 54 of 60</div></div></div>` : "");
+K.ready();
+</script>
+</body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Speed galleries (mockups only)</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/gallery.css">
+<script src="assets/screens.js"></script></head>
+<body><main>
+<h1>Speed galleries</h1>
+<ul class="plan">
+  <li>Mockups only, Dec 2026: nothing under <code>src/</code> or <code>supabase/</code> changes. Every page is self-contained (the Archivo font and a copy of the design tokens are in <code>assets/</code>; nothing loads from the network).</li>
+  <li>Joe’s agreed plan for Speed. Bang On is retired, so it is not here. Every game fills the screen edge to edge, with one big live figure at the top, and ends on an in-world win or loss.</li>
+  <li>Each gallery shows today (cropped from the PR 704 audit sheet) beside the proposal, then the finishes, and for Bonk and Pull! all four levels. Every phone screen is drawn at 375 × 667 and 390 × 844; pictures are in <code>screenshots/speed-galleries/</code>.</li>
+  <li>The game frame’s header (name, category and round, the timer ring with no numbers, score and place, help and sound) is today’s, unchanged.</li>
+</ul>
+<h2>Round 4 (Pull! only)</h2>
+<ul class="plan">
+  <li>Ascend, Don’t Break the Chain, Bonk and Tenfall are signed off as in round 3, Flash as in round 2. Pull!: the scene fills the screen like today’s, edge to edge from under the header to the bottom, with the clay count on the sky; the reload draws the same shotgun broken open at the hinge.</li>
+  <li><b>Pull!</b>: <a href="round-4/phones/pull.html">phone page</a> · <a href="../../../screenshots/speed-galleries/round-4/sheet-pull.png">picture sheet (today on the left)</a></li>
+</ul>
+<h2>Round 3 (Joe’s verdict on round 2)</h2>
+<ul class="plan">
+  <li>Flash is signed off. Ascend keeps today’s Normal numbers (11 to 98, with gaps); Chain is the shapes alone, bigger, with a full-width Reverse sweep in frames; Bonk’s moles and holes are about 20% bigger, with the rule-flip sweep in frames; Tenfall adds the overshoot frames; Pull! is the low first-person view, a bird hit costs points and play goes on, and the loss is time running out.</li>
+  <li>Frames are picked with <code>?s=reverse&amp;f=1..4</code> (Chain), <code>?s=flip&amp;f=1..4</code> (Bonk) and <code>?s=over&amp;f=1..3</code> (Tenfall); Pull! adds <code>?s=bird</code>.</li>
+</ul>
+<ul class="plan">
+  <li><b>Ascend</b>: <a href="round-3/phones/ascend.html">phone page</a> · <a href="../../../screenshots/speed-galleries/round-3/sheet-ascend.png">picture sheet (today on the left)</a></li>
+  <li><b>Don’t Break the Chain</b>: <a href="round-3/phones/chain.html">phone page</a> · <a href="../../../screenshots/speed-galleries/round-3/sheet-chain.png">picture sheet (today on the left)</a></li>
+  <li><b>Bonk</b>: <a href="round-3/phones/bonk.html">phone page</a> · <a href="../../../screenshots/speed-galleries/round-3/sheet-bonk.png">picture sheet (today on the left)</a></li>
+  <li><b>Tenfall</b>: <a href="round-3/phones/tenfall.html">phone page</a> · <a href="../../../screenshots/speed-galleries/round-3/sheet-tenfall.png">picture sheet (today on the left)</a></li>
+  <li><b>Pull!</b>: <a href="round-3/phones/pull.html">phone page</a> · <a href="../../../screenshots/speed-galleries/round-3/sheet-pull.png">picture sheet (today on the left)</a></li>
+</ul>
+<h2>Round 2 (Joe’s review of round 1)</h2>
+<ul class="plan">
+  <li>Each game starts from today’s game and upgrades it, keeping its identity, on Speed’s category colour gradient (no flat navy). Boards are centred and fill to the controls; no figure is shown twice. Flash is round 1’s, inset on the gradient.</li>
+  <li>Phone pages take <code>?lv=easy|normal|expert</code> or <code>?s=win|loss</code> (plus <code>?v=ring|bare</code> for Chain, <code>?v=low|side</code> for Pull!). Pictures and the per-game galleries are in <code>screenshots/speed-galleries/round-2/</code>, listed in that folder’s README.</li>
+</ul>
+<ul class="plan">
+  <li><b>Flash</b>: <a href="round-2/phones/flash.html?lv=normal">phone page</a> · <a href="../../../screenshots/speed-galleries/round-2/gallery-flash.png">gallery picture (today on the left)</a></li>
+  <li><b>Ascend</b>: <a href="round-2/phones/ascend.html?lv=normal">phone page</a> · <a href="../../../screenshots/speed-galleries/round-2/gallery-ascend.png">gallery picture (today on the left)</a></li>
+  <li><b>Don’t Break the Chain</b>: <a href="round-2/phones/chain.html?v=ring&amp;lv=normal">phone page</a> · <a href="../../../screenshots/speed-galleries/round-2/gallery-chain.png">gallery picture (today on the left)</a></li>
+  <li><b>Bonk</b>: <a href="round-2/phones/bonk.html?lv=normal">phone page</a> · <a href="../../../screenshots/speed-galleries/round-2/gallery-bonk.png">gallery picture (today on the left)</a></li>
+  <li><b>Tenfall</b>: <a href="round-2/phones/tenfall.html?lv=normal">phone page</a> · <a href="../../../screenshots/speed-galleries/round-2/gallery-tenfall.png">gallery picture (today on the left)</a></li>
+  <li><b>Pull!</b>: <a href="round-2/phones/pull.html?v=low&amp;lv=normal">phone page</a> · <a href="../../../screenshots/speed-galleries/round-2/gallery-pull.png">gallery picture (today on the left)</a></li>
+</ul>
+<h2>Round 1 games</h2>
+<div class="games" id="games"></div>
+</main>
+<script>
+document.getElementById("games").innerHTML = Object.entries(GAMES).map(([id, g]) =>
+  `<a href="${id}.html"><b>${g.title}</b><span>${g.plan[0]}</span><span style="display:block;margin-top:10px;color:var(--jz-text-3)">Today, from the audit:</span><img src="assets/today/${id}.jpg" alt="Today's ${g.title}, from the audit"></a>`).join("");
+</script>
+</body></html>

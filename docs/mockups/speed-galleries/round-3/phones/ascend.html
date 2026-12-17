@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ascend round 3</title>
+<link rel="stylesheet" href="../../assets/tokens.css"><link rel="stylesheet" href="../../assets/speed.css"><link rel="stylesheet" href="../../assets/r2.css">
+<script src="../../assets/kit.js"></script>
+<style>
+  .fig-num.gold { color: var(--jz-gold); }
+  .tag { font: 700 13px/16px "Archivo"; color: var(--jz-text-2); }
+  .endpill { position: absolute; left: 0; right: 0; display: flex; justify-content: center; }
+  .endpill .pill { font: 800 17px/22px "Archivo"; padding: 10px 18px; }
+</style></head>
+<body class="phone r2">
+<header class="gf"></header>
+<div class="fig"><div class="fig-col"><div style="display:flex;align-items:flex-end;gap:10px"><span class="fig-unit" style="padding-bottom:10px">Next</span><span class="fig-num gold" id="fn">13</span></div>
+  <div class="tag" id="ft">12 of 30 found</div></div></div>
+<main class="stage board"></main>
+<div class="bottom-strip"></div>
+<script>
+// Round 3: today's Normal numbers (26 scattered numbers from 11 to 98, with gaps, lowest to highest) on today's
+// green baize, with round 2's lit discs, no-overlap layout, edge ring timer and the win and loss finishes.
+const s = K.s || "play", lv = "normal", desc = false;
+const VALS = [11, 12, 14, 20, 28, 29, 34, 38, 41, 48, 50, 52, 53, 65, 66, 67, 70, 71, 75, 78, 83, 87, 88, 96, 97, 98];
+const N = VALS.length;
+const found = s === "win" ? N : s === "loss" ? 20 : 8;
+const lab = (k) => VALS[k - 1];
+document.getElementById("fn").textContent = s === "loss" ? String(N - found) : s === "win" ? String(N) : String(lab(found + 1));
+document.getElementById("ft").textContent = `${found} of ${N} found${desc ? ", highest first" : ""}`;
+if (s === "win") { document.getElementById("fn").previousElementSibling.textContent = "All"; document.getElementById("ft").textContent = "Lit in order, 11 to 98, in 31.2 s"; }
+if (s === "loss") { document.getElementById("fn").style.color = "#FF8A99"; document.getElementById("fn").previousElementSibling.textContent = "Not found"; document.getElementById("ft").textContent = "Time ran out"; }
+K.header({ name: "Ascend", sub: `Speed · ${{ easy: "Easy", normal: "Normal", expert: "Expert" }[lv]}`, score: { win: "590", loss: "455" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.3, loss: 0 }[s] ?? 0.62 });
+
+K.stage((w, h) => {
+  const inset = 16;
+  const { r, pts } = K.pack(N, w - 2 * inset, h - 2 * inset, 31, 4, 10);
+  const order = pts.map((p, i) => ({ ...p, n: i + 1, x: p.x + inset, y: p.y + inset }));
+  // shuffle numbers onto places (seeded), so the order wanders round the board
+  const R = K.rng(5); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [order[i].n, order[j].n] = [order[j].n, order[i].n]; }
+  const by = [...order].sort((a, b) => a.n - b.n);
+  const fsz = Math.max(15, Math.round(r * 0.78));
+  let out = `<defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#3BB55E"/><stop offset="0.6" stop-color="#2A9248"/><stop offset="1" stop-color="#1A6A33"/></radialGradient>
+    <radialGradient id="ivory" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#FFF6DE"/><stop offset="1" stop-color="#D9CBA4"/></radialGradient>
+    <radialGradient id="gold" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFF3CC"/><stop offset="0.55" stop-color="#F2C75C"/><stop offset="1" stop-color="#B8862E"/></radialGradient>
+    <radialGradient id="halo"><stop offset="0.55" stop-color="#FFFBE6" stop-opacity="0.5"/><stop offset="1" stop-color="#FFFBE6" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ghalo"><stop offset="0.5" stop-color="#F2C75C" stop-opacity="0.6"/><stop offset="1" stop-color="#F2C75C" stop-opacity="0"/></radialGradient>
+    <radialGradient id="fire"><stop offset="0.4" stop-color="#FFB13D" stop-opacity="0.9"/><stop offset="0.75" stop-color="#FF6A1F" stop-opacity="0.35"/><stop offset="1" stop-color="#FF6A1F" stop-opacity="0"/></radialGradient>
+    <filter id="felt" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0.1  0 0 0 0 0  0 0 0 0.22 0"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="3"/></filter>
+  </defs><rect width="${w}" height="${h}" fill="url(#bg)"/><rect width="${w}" height="${h}" filter="url(#felt)"/>
+    <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="none" stroke="#0E3F1E" stroke-width="10" opacity="0.45"/>`;
+  // faint starfield
+  // the reshuffle timer: a ring round the board's edge (pathLength 100, from top centre clockwise)
+  const left = { play: 0.38, win: 1, loss: 0 }[s];
+  const rr = `M${w / 2} 6 H${w - 24} Q${w - 6} 6 ${w - 6} 24 V${h - 24} Q${w - 6} ${h - 6} ${w - 24} ${h - 6} H24 Q6 ${h - 6} 6 ${h - 24} V24 Q6 6 24 6 Z`;
+  out += `<path d="${rr}" pathLength="100" fill="none" stroke="#145A2A" stroke-width="6"/>`;
+  if (left > 0) out += `<path d="${rr}" pathLength="100" fill="none" stroke="${s === "win" ? "#F2C75C" : "#FF8A3D"}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${left * 100} 100"/>
+    ${s === "play" ? `<path d="${rr}" pathLength="100" fill="none" stroke="#FF8A3D" stroke-width="14" stroke-dasharray="${left * 100} 100" opacity="0.25" filter="url(#blur)"/>` : ""}`;
+  if (s === "win") {
+    // the ignition trail, 1 to 30 in order
+    out += `<path d="M${by.map((p) => `${p.x} ${p.y}`).join(" L")}" fill="none" stroke="#FFB13D" stroke-width="3" opacity="0.55" filter="url(#blur)"/>
+      <path d="M${by.map((p) => `${p.x} ${p.y}`).join(" L")}" fill="none" stroke="#FFE7A8" stroke-width="1.2" opacity="0.8"/>`;
+  }
+  for (const p of order) {
+    const got = p.n <= found;
+    if (s === "win") {
+      const burn = p.n >= 22 ? 1.15 : 1.5 - p.n * 0.017;
+      out += `<circle cx="${p.x}" cy="${p.y}" r="${r * 1.9 * burn}" fill="url(#fire)"/>`;
+    } else if (got) out += `<circle cx="${p.x}" cy="${p.y}" r="${r * 1.5}" fill="url(#ghalo)" opacity="${s === "loss" ? 0.5 : 1}"/>`;
+    else if (s === "loss") out += `<circle cx="${p.x}" cy="${p.y}" r="${r + 9}" fill="none" stroke="#FF5A6E" stroke-width="2" opacity="0.45"/><circle cx="${p.x}" cy="${p.y}" r="${r + 4}" fill="none" stroke="#FF5A6E" stroke-width="3" opacity="0.9"/>`;
+    else out += `<circle cx="${p.x}" cy="${p.y}" r="${r * 1.45}" fill="url(#halo)"/>`;
+    const fill = got ? "url(#gold)" : "url(#ivory)";
+    out += `<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${fill}" ${s === "loss" && got ? 'opacity="0.55"' : ""}/>
+      <text x="${p.x}" y="${p.y}" dy="0.35em" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="${fsz}" fill="${got ? "#3A2606" : "#1B2A10"}" ${s === "loss" && got ? 'opacity="0.6"' : ""}>${lab(p.n)}</text>`;
+  }
+  if (s === "play") { const nx = by[found]; out += `<circle cx="${nx.x}" cy="${nx.y}" r="${r + 5}" fill="none" stroke="#EEF2FF" stroke-width="1.5" stroke-dasharray="3 4" opacity="0"/>`; }
+  return out;
+});
+K.ready();
+</script>
+</body></html>

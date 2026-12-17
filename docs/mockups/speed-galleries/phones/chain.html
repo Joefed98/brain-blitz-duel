@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don’t Break the Chain proposal</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/speed.css">
+<script src="../assets/kit.js"></script>
+<style>
+  .fig { flex-direction: column; gap: 4px; padding: 4px 0 8px; }
+  .chainrow { width: 100%; height: 40px; display: block; }
+  .count { display: flex; align-items: flex-end; gap: 8px; }
+  .count .fig-num { font-size: 40px; line-height: 42px; }
+  .count .fig-unit { font-size: 17px; padding-bottom: 6px; }
+  .cycle { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; }
+  .cycle svg { display: block; }
+  .cycle .arr { font: 900 20px/1 "Archivo"; color: var(--jz-text-3); }
+  .cycle.rev .arr { color: var(--category-speed); }
+</style></head>
+<body class="phone">
+<header class="gf"></header>
+<div class="fig"><div class="count"><span class="fig-num" id="fn">12</span><span class="fig-unit" id="fu">of 40 links</span></div>
+  <svg class="chainrow" id="chain"></svg>
+  <div class="cycle" id="cyc"></div></div>
+<main class="stage"></main>
+<div class="bottom-strip"></div>
+<script>
+const s = K.s || "play";
+const done = { play: 12, reverse: 16, win: 40, loss: 22 }[s];
+const fn = document.getElementById("fn"), fu = document.getElementById("fu");
+fn.textContent = { play: "12", reverse: "16", win: "40", loss: "22" }[s];
+if (s === "win") { fn.style.color = "var(--jz-gold)"; fu.textContent = "of 40, unbroken"; }
+if (s === "loss") { fu.textContent = "links, snapped at 23"; fu.style.color = "#FF8A99"; }
+K.header({ name: "Don’t Break the Chain", sub: "Speed · Round 2 of 6", score: { win: "604", loss: "430" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.2, loss: 0.35, reverse: 0.55 }[s] ?? 0.7 });
+
+const COL = { blue: "#4D8CFF", green: "#3DDC84", purple: "#B26BFF", yellow: "#F2D04B", red: "#FF5A6E" };
+const CYCLE = [["triangle", "blue"], ["circle", "green"], ["diamond", "purple"], ["square", "yellow"]];
+function charm(x, y, r, shape, col, extra = "") {
+  const c = COL[col], k = r * 0.58;
+  let sh = shape === "circle" ? `<circle cx="${x}" cy="${y}" r="${k}" fill="${c}"/>`
+    : shape === "square" ? `<rect x="${x - k * 0.85}" y="${y - k * 0.85}" width="${k * 1.7}" height="${k * 1.7}" rx="${k * 0.25}" fill="${c}"/>`
+    : shape === "diamond" ? `<path d="M${x} ${y - k * 1.05} L${x + k * 0.9} ${y} L${x} ${y + k * 1.05} L${x - k * 0.9} ${y}Z" fill="${c}"/>`
+    : `<path d="M${x} ${y - k} L${x + k * 1.0} ${y + k * 0.75} L${x - k * 1.0} ${y + k * 0.75}Z" fill="${c}" stroke="${c}" stroke-width="${k * 0.2}" stroke-linejoin="round"/>`;
+  return `<g ${extra}><circle cx="${x}" cy="${y}" r="${r}" fill="url(#bezel)"/><circle cx="${x}" cy="${y}" r="${r * 0.82}" fill="#0E1530"/>${sh}
+    <ellipse cx="${x - r * 0.25}" cy="${y - r * 0.35}" rx="${r * 0.35}" ry="${r * 0.18}" fill="#fff" opacity="0.25"/></g>`;
+}
+const DEFS = `<defs><linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F6FC"/><stop offset="0.5" stop-color="#98A3BF"/><stop offset="1" stop-color="#C9D3EA"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E8EEFA"/><stop offset="0.55" stop-color="#8A96B4"/><stop offset="1" stop-color="#B9C4DC"/></linearGradient>
+  <linearGradient id="goldl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CC"/><stop offset="0.55" stop-color="#E2B456"/><stop offset="1" stop-color="#F2D48A"/></linearGradient>
+  <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+
+// ---- the chain across the top: 40 interlocking links, alternately flat and edge-on ----
+(function () {
+  const el = document.getElementById("chain"), W = el.clientWidth, H = 40, pad = 14, pitch = (W - 2 * pad) / 40, cy = 24;
+  let out = DEFS;
+  if (s === "reverse") { const x = pad + 16.5 * pitch; out += `<rect x="${x - 2}" y="4" width="${pitch + 4}" height="${H - 6}" rx="4" fill="#FF8A3D" opacity="0.3"/>`; }
+  for (let i = 0; i < 40; i++) {
+    const x = pad + (i + 0.5) * pitch, on = i < done, flat = i % 2 === 0;
+    let snapped = s === "loss" && i === 22;
+    let stroke = on ? "url(#steel)" : "#223058";
+    if (s === "win") stroke = "url(#goldl)";
+    if (s === "loss" && on) stroke = "url(#steel)";
+    if (snapped) {
+      out += `<path d="M${x - pitch * 0.6} ${cy - 5} q${pitch * 0.5} -2 ${pitch * 0.45} 4" stroke="#FF5A6E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M${x + pitch * 0.9} ${cy + 6} q${-pitch * 0.5} 2 ${-pitch * 0.45} -4" stroke="#FF5A6E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="${x + pitch * 0.15}" cy="${cy}" r="9" fill="#FF5A6E" opacity="0.35" filter="url(#gl)"/>`;
+      continue;
+    }
+    const gx = s === "loss" && i > 22 ? 5 : 0;
+    if (s === "win") out += `<ellipse cx="${x}" cy="${cy}" rx="${pitch * 0.9}" ry="7" fill="#F2C75C" opacity="${0.25 + 0.5 * (i / 39)}" filter="url(#gl)"/>`;
+    out += flat ? `<rect x="${x - pitch * 0.85 + gx}" y="${cy - 7}" width="${pitch * 1.7}" height="14" rx="7" fill="none" stroke="${stroke}" stroke-width="2.4" ${!on && s !== "win" ? 'stroke-dasharray="2 2"' : ""}/>`
+      : `<rect x="${x - pitch * 0.7 + gx}" y="${cy - 1.6}" width="${pitch * 1.4}" height="3.2" rx="1.6" fill="${on || s === "win" ? stroke : "#223058"}"/>`;
+  }
+  // the reverse marker over link 17
+  const mx = pad + 16.5 * pitch;
+  out += `<path d="M${mx} 2 l5 6 h-10 z" fill="${s === "reverse" ? "#FF8A3D" : "#8F9BBF"}"/>`;
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`); el.innerHTML = out;
+})();
+
+// ---- the cycle: what to tap next, then the order; arrows flip at link 17 ----
+(function () {
+  const rev = s === "reverse" || s === "loss";
+  let seq = rev ? [...CYCLE].reverse() : CYCLE;
+  const start = { play: 0, reverse: 0, win: 0, loss: 1 }[s];
+  seq = [...seq.slice(start), ...seq.slice(0, start)];
+  const el = document.getElementById("cyc"); if (rev) el.classList.add("rev");
+  el.innerHTML = seq.map((c, i) => `<svg width="${i ? 30 : 42}" height="${i ? 30 : 42}" viewBox="0 0 42 42">${DEFS}${charm(21, 21, 19, c[0], c[1], i ? 'opacity="0.75"' : "")}${i === 0 ? `<circle cx="21" cy="21" r="20" fill="none" stroke="#E2C07A" stroke-width="2"/>` : ""}</svg>`)
+    .join(`<span class="arr">${rev ? "←" : "→"}</span>`);
+  if (rev) el.style.flexDirection = "row";
+})();
+
+K.stage((w, h) => {
+  const N = 26, side = Math.min(w - 24, h - 24), bx = (w - (w - 24)) / 2, by = 12;
+  const { r, pts } = K.pack(N, w - 24, h - 24, 77, 6, 12);
+  const R = K.rng(9);
+  let out = DEFS + `<defs><radialGradient id="felt" cx="50%" cy="45%" r="75%"><stop offset="0" stop-color="#16244E"/><stop offset="1" stop-color="#070B1E"/></radialGradient></defs>
+    <rect width="${w}" height="${h}" fill="url(#felt)"/>`;
+  const items = pts.map((p, i) => ({ x: p.x + 12, y: p.y + 12, c: CYCLE[Math.floor(R() * 4)] }));
+  const dim = s === "win" ? 'opacity="0.18"' : "";
+  items.forEach((it, i) => {
+    let extra = dim;
+    if (s === "loss" && i === 7) extra = "";
+    out += charm(it.x, it.y, r * 0.9, it.c[0], it.c[1], extra);
+  });
+  if (s === "loss") { const it = items[7]; it.c = ["circle", "green"];
+    out += charm(it.x, it.y, r * 0.9, "circle", "green") + `<circle cx="${it.x}" cy="${it.y}" r="${r + 6}" fill="none" stroke="#FF5A6E" stroke-width="4"/>
+      <g stroke="#FF5A6E" stroke-width="4" stroke-linecap="round"><path d="M${it.x + r * 0.6} ${it.y - r * 1.25} l10 -10 M${it.x + r * 0.6 + 10} ${it.y - r * 1.25} l-10 -10"/></g>`; }
+  if (s === "play") { const it = items[3]; out += `<circle cx="${it.x}" cy="${it.y}" r="${r * 0.9 + 5}" fill="none" stroke="#E2C07A" stroke-width="3"/>`; }
+  if (s === "reverse") {
+    // the sweep: a full-width band crossing the board, arrows flipped
+    out += `<defs><linearGradient id="sw" x1="0" x2="1"><stop offset="0" stop-color="#FF8A3D" stop-opacity="0.0"/><stop offset="0.2" stop-color="#E86A1E" stop-opacity="0.92"/><stop offset="0.85" stop-color="#FF8A3D" stop-opacity="0.97"/><stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/></linearGradient></defs>
+      <rect x="0" y="0" width="${w}" height="${h}" fill="#FF8A3D" opacity="0.18"/>
+      <rect x="${-w * 0.2}" y="${h * 0.34}" width="${w * 1.4}" height="${h * 0.32}" fill="url(#sw)" transform="skewY(-8)"/>`;
+    const y = h * 0.4;
+    for (let k = 0; k < 3; k++) { const x = w * (0.78 - k * 0.28); out += `<path d="M${x} ${y} l34 -26 v14 h40 v24 h-40 v14 z" fill="#fff" opacity="${0.95 - k * 0.25}"/>`; }
+  }
+  if (s === "win") {
+    // a big glowing chain loop in the middle of the board
+    const cx = w / 2, cy = h * 0.42;
+    for (let i = 0; i < 9; i++) { const x = cx - 4 * 34 + i * 34, flat = i % 2 === 0;
+      out += `<ellipse cx="${x}" cy="${cy}" rx="26" ry="16" fill="#F2C75C" opacity="0.35" filter="url(#gl)"/>` + (flat
+        ? `<rect x="${x - 24}" y="${cy - 13}" width="48" height="26" rx="13" fill="none" stroke="url(#goldl)" stroke-width="7"/>`
+        : `<rect x="${x - 20}" y="${cy - 4}" width="40" height="8" rx="4" fill="url(#goldl)"/>`); }
+  }
+  return out;
+}, (w, h) => s === "reverse" ? `<div class="ov" style="top:${h * 0.47}px"><div class="ov-mid" style="color:#fff">Reverse</div><div class="ov-line" style="color:#fff">Link 17: the cycle runs backwards</div></div>`
+  : s === "win" ? `<div class="ov" style="top:${h * 0.42 + 40}px"><div class="ov-mid" style="color:var(--jz-gold)">Unbroken</div><div class="ov-line" style="color:var(--jz-text-2)">40 links in 31.6 s</div></div>` : "");
+K.ready();
+</script>
+</body></html>

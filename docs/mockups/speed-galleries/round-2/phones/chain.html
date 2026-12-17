@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Don’t Break the Chain, round 2</title>
+<link rel="stylesheet" href="../../assets/tokens.css"><link rel="stylesheet" href="../../assets/speed.css"><link rel="stylesheet" href="../../assets/r2.css">
+<script src="../../assets/kit.js"></script>
+<style>
+  .fig { flex-direction: column; gap: 2px; padding: 2px 0 6px; }
+  .count { display: flex; align-items: flex-end; gap: 8px; }
+  .count .fig-num { font-size: 40px; line-height: 42px; }
+  .count .fig-unit { font-size: 17px; padding-bottom: 6px; }
+  .strip { position: relative; width: 100%; height: 40px; }
+  .strip svg { width: 100%; height: 40px; display: block; }
+  .cycle { display: flex; align-items: center; justify-content: center; gap: 8px; height: 44px; }
+  .cycle svg { display: block; }
+  .cycle .arr { font: 900 20px/1 "Archivo"; color: var(--jz-text-2); }
+  .cycle.rev .arr { color: var(--jz-gold); }
+  .revtag { font: 800 13px/16px "Archivo"; color: var(--jz-on-gold); background: var(--jz-gold); border-radius: 999px; padding: 3px 9px; margin-right: 4px; }
+</style></head>
+<body class="phone r2">
+<header class="gf"></header>
+<div class="fig"><div class="count"><span class="fig-num" id="fn">12</span><span class="fig-unit" id="fu">links</span></div>
+  <div class="strip"><svg id="chain"></svg></div>
+  <div class="cycle" id="cyc"></div></div>
+<main class="stage board"></main>
+<div class="bottom-strip"></div>
+<script>
+// Round 2: today's green felt; the chain across the top kept; the Reverse is a thin sweep along the chain strip
+// (never a banner over the board). v=ring: charms in today's circles; v=bare: the shapes alone, drawn bigger
+// (each still a 44 px tap area).
+const s = K.s || "play", v = K.q.get("v") || "ring", lv = s === "play" ? (K.q.get("lv") || "normal") : "normal";
+const LINKS = { easy: 24, normal: 40, expert: 56 }[lv];
+const done = s === "win" ? LINKS : s === "loss" ? 22 : s === "reverse" ? 16 : { easy: 8, normal: 12, expert: 20 }[lv];
+const fn = document.getElementById("fn"), fu = document.getElementById("fu");
+fn.textContent = String(done);
+fu.textContent = s === "win" ? "links, unbroken" : s === "loss" ? "links, then it snapped" : `of ${LINKS} links`;
+if (s === "win") fn.style.color = "var(--jz-gold)";
+if (s === "loss") fu.style.color = "#FF8A99";
+K.header({ name: "Don’t Break the Chain", sub: `Speed · ${{ easy: "Easy", normal: "Normal", expert: "Expert" }[lv]}`, score: { win: "604", loss: "430" }[s] || "412", place: s === "win" ? "1st" : "2nd", left: { win: 0.2, loss: 0.35, reverse: 0.55 }[s] ?? 0.7 });
+
+const COL = { blue: "#3F7BFF", green: "#1FA857", purple: "#9B4DFF", yellow: "#F2C230", red: "#F2384F" };
+const CYCLE = [["triangle", "blue"], ["circle", "red"], ["diamond", "purple"], ["square", "yellow"]];
+function shapePath(x, y, k, shape, c) {
+  return shape === "circle" ? `<circle cx="${x}" cy="${y}" r="${k}" fill="${c}"/>`
+    : shape === "square" ? `<rect x="${x - k * 0.88}" y="${y - k * 0.88}" width="${k * 1.76}" height="${k * 1.76}" rx="${k * 0.28}" fill="${c}"/>`
+    : shape === "diamond" ? `<path d="M${x} ${y - k * 1.1} L${x + k * 0.95} ${y} L${x} ${y + k * 1.1} L${x - k * 0.95} ${y}Z" fill="${c}" stroke="${c}" stroke-width="${k * 0.12}" stroke-linejoin="round"/>`
+    : `<path d="M${x} ${y - k * 1.02} L${x + k * 1.05} ${y + k * 0.78} L${x - k * 1.05} ${y + k * 0.78}Z" fill="${c}" stroke="${c}" stroke-width="${k * 0.22}" stroke-linejoin="round"/>`;
+}
+function charm(x, y, r, shape, col, ver, extra = "") {
+  const c = COL[col];
+  if (ver === "bare") {
+    // the shape alone, bigger: enamel with a light top and a soft shadow on the felt
+    const k = r * 0.86;
+    return `<g ${extra}><g transform="translate(0 ${k * 0.16})" opacity="0.35">${shapePath(x, y, k, shape, "#04210F")}</g>${shapePath(x, y, k, shape, c)}
+      <g opacity="0.35">${shapePath(x, y - k * 0.12, k * 0.62, shape, "#fff")}</g><g opacity="0.85">${shapePath(x, y, k * 0.62, shape, c)}</g></g>`;
+  }
+  const k = r * 0.52;
+  return `<g ${extra}><circle cx="${x}" cy="${y + r * 0.1}" r="${r}" fill="#04210F" opacity="0.35"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#bezel)"/><circle cx="${x}" cy="${y}" r="${r * 0.82}" fill="#F5F7FB"/>${shapePath(x, y, k, shape, c)}
+    <ellipse cx="${x - r * 0.25}" cy="${y - r * 0.4}" rx="${r * 0.34}" ry="${r * 0.15}" fill="#fff" opacity="0.6"/></g>`;
+}
+const DEFS = `<defs><linearGradient id="bezel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F6FC"/><stop offset="0.5" stop-color="#98A3BF"/><stop offset="1" stop-color="#C9D3EA"/></linearGradient>
+  <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3F6FC"/><stop offset="0.55" stop-color="#9AA6C2"/><stop offset="1" stop-color="#C9D3EA"/></linearGradient>
+  <linearGradient id="goldl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3CC"/><stop offset="0.55" stop-color="#E2B456"/><stop offset="1" stop-color="#F2D48A"/></linearGradient>
+  <linearGradient id="sweep" x1="0" x2="1"><stop offset="0" stop-color="#F2C75C" stop-opacity="0"/><stop offset="0.6" stop-color="#F2C75C" stop-opacity="0.7"/><stop offset="0.97" stop-color="#FFF3CC" stop-opacity="1"/><stop offset="1" stop-color="#FFF3CC" stop-opacity="0"/></linearGradient>
+  <filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter></defs>`;
+
+// ---- the chain across the top ----
+(function () {
+  const el = document.getElementById("chain"), W = el.clientWidth, H = 40, pad = 14, pitch = (W - 2 * pad) / LINKS, cy = 22;
+  const lh = Math.max(10, Math.min(14, pitch * 1.6));
+  let out = DEFS;
+  const rx = pad + 16.5 * pitch;
+  if (s === "reverse") {
+    // the sweep: a thin band of light running back along the chain from link 17
+    out += `<rect x="${pad}" y="${cy - lh / 2 - 6}" width="${rx - pad}" height="${lh + 12}" rx="${(lh + 12) / 2}" fill="url(#sweep)" transform="scale(-1 1) translate(${-(rx + pad)} 0)"/>`;
+  }
+  for (let i = 0; i < LINKS; i++) {
+    const x = pad + (i + 0.5) * pitch, on = i < done, flat = i % 2 === 0;
+    if (s === "loss" && i === 22) {
+      out += `<path d="M${x - pitch * 0.9} ${cy - 4} q${pitch * 0.6} -3 ${pitch * 0.5} 4" stroke="#FF5A6E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <path d="M${x + pitch * 1.2} ${cy + 5} q${-pitch * 0.6} 3 ${-pitch * 0.5} -4" stroke="#FF5A6E" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <circle cx="${x + pitch * 0.15}" cy="${cy}" r="10" fill="#FF5A6E" opacity="0.5" filter="url(#gl)"/>`;
+      continue;
+    }
+    const gx = s === "loss" && i > 22 ? 6 : 0, win = s === "win";
+    const stroke = win ? "url(#goldl)" : on ? "url(#steel)" : "rgb(255 255 255 / 0.25)";
+    if (win) out += `<ellipse cx="${x}" cy="${cy}" rx="${pitch}" ry="${lh * 0.6}" fill="#F2C75C" opacity="${0.2 + 0.6 * (i / (LINKS - 1))}" filter="url(#gl)"/>`;
+    out += flat ? `<rect x="${x - pitch * 0.85 + gx}" y="${cy - lh / 2}" width="${pitch * 1.7}" height="${lh}" rx="${lh / 2}" fill="none" stroke="${stroke}" stroke-width="2.2" ${!on && !win ? 'stroke-dasharray="2 2"' : ""}/>`
+      : `<rect x="${x - pitch * 0.7 + gx}" y="${cy - 1.5}" width="${pitch * 1.4}" height="3" rx="1.5" fill="${stroke}"/>`;
+  }
+  out += `<path d="M${rx} 3 l5 6 h-10 z" fill="${s === "reverse" ? "#F2C75C" : "rgb(255 255 255 / 0.5)"}"/>`;
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`); el.innerHTML = out;
+})();
+
+// ---- the cycle: the next charm, then the order; arrows flip at link 17 ----
+let NEXT;
+(function () {
+  const rev = s === "reverse" || s === "loss" || (s === "play" && lv === "expert");
+  let seq = rev ? [...CYCLE].reverse() : CYCLE;
+  const start = { play: lv === "easy" ? 2 : 0, reverse: 0, win: 0, loss: 1 }[s];
+  seq = [...seq.slice(start), ...seq.slice(0, start)];
+  NEXT = seq[0];
+  const el = document.getElementById("cyc"); if (rev) el.classList.add("rev");
+  el.innerHTML = (s === "reverse" ? `<span class="revtag">Reverse</span>` : "") +
+    seq.map((c, i) => `<svg width="${i ? 30 : 42}" height="${i ? 30 : 42}" viewBox="0 0 42 42">${DEFS}${charm(21, 21, 18, c[0], c[1], v, i ? 'opacity="0.8"' : "")}${i === 0 ? `<circle cx="21" cy="21" r="20" fill="none" stroke="#E2C07A" stroke-width="2"/>` : ""}</svg>`)
+    .join(`<span class="arr">${rev ? "←" : "→"}</span>`);
+})();
+
+K.stage((w, h) => {
+  const N = { easy: 22, normal: 26, expert: 32 }[lv];
+  const { r, pts } = K.pack(N, w - 20, h - 20, 77 + N, 4, v === "bare" ? 14 : 12);
+  const R = K.rng(9 + N);
+  let out = DEFS + `<defs><radialGradient id="felt" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#3CC062"/><stop offset="0.65" stop-color="#2DA352"/><stop offset="1" stop-color="#1D7A3B"/></radialGradient>
+    <filter id="fib" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0.1  0 0 0 0 0  0 0 0 0.22 0"/></filter></defs>
+    <rect width="${w}" height="${h}" fill="url(#felt)"/><rect width="${w}" height="${h}" filter="url(#fib)"/>
+    <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="17" fill="none" stroke="#0E4A22" stroke-width="10" opacity="0.4"/>`;
+  const rr = Math.min(r * 0.92, 34);
+  const items = pts.map((p) => ({ x: p.x + 10, y: p.y + 10, c: CYCLE[Math.floor(R() * 4)] }));
+  items.forEach((it, i) => {
+    let extra = "";
+    if (s === "loss" && i === 7) return;
+    if ((s === "play" || s === "reverse") && i === 3) return;
+    out += charm(it.x, it.y, rr, it.c[0], it.c[1], v, extra);
+  });
+  if (s === "loss") { const it = items[7];
+    out += charm(it.x, it.y, rr, "circle", "red", v) + `<circle cx="${it.x}" cy="${it.y}" r="${rr + 7}" fill="none" stroke="#F2384F" stroke-width="4"/>
+      <g stroke="#F2384F" stroke-width="4" stroke-linecap="round"><path d="M${it.x + rr * 0.7} ${it.y - rr * 1.3} l11 -11 M${it.x + rr * 0.7 + 11} ${it.y - rr * 1.3} l-11 -11"/></g>`; }
+  if (s === "play" || s === "reverse") { const it = items[3]; out += charm(it.x, it.y, rr, NEXT[0], NEXT[1], v) + `<circle cx="${it.x}" cy="${it.y}" r="${rr + 6}" fill="none" stroke="#FFF3CC" stroke-width="3"/>`; }
+  if (s === "win") items.forEach((it, i) => { if (i % 3 === 0) out += `<path d="M${it.x + rr * 0.8} ${it.y - rr} l3 -9 l3 9 l9 3 l-9 3 l-3 9 l-3 -9 l-9 -3z" fill="#FFF3CC"/>`; });
+  return out;
+}, (w, h) => s === "win" ? `<div class="ov" style="top:${h * 0.42}px"><div class="plate"><div class="ov-mid" style="color:var(--jz-gold)">Unbroken</div><div class="ov-line" style="color:var(--jz-text-2)">The chain glows end to end</div></div></div>` : "");
+K.ready();
+</script>
+</body></html>

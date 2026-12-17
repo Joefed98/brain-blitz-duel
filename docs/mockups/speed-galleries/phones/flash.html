@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flash proposal</title>
+<link rel="stylesheet" href="../assets/tokens.css"><link rel="stylesheet" href="../assets/speed.css">
+<script src="../assets/kit.js"></script>
+<style>
+  .pips { display: flex; gap: 6px; margin-top: 4px; }
+  .pips i { width: 18px; height: 6px; border-radius: 3px; background: var(--jz-surface-2); }
+  .pips i.on { background: var(--jz-gold); }
+  .rule { position: absolute; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; }
+  .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; max-width: 320px; }
+  .chips span { font: 700 13px/16px "Archivo"; padding: 5px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.1); font-variant-numeric: tabular-nums; }
+</style></head>
+<body class="phone">
+<header class="gf"></header>
+<div class="fig"><div class="fig-col"><div style="display:flex;align-items:flex-end;gap:6px"><span class="fig-num" id="fn">231</span><span class="fig-unit">ms avg</span></div>
+  <div class="pips" id="pips"></div></div></div>
+<main class="stage"></main>
+<script>
+const s = K.s || "gold";
+const golds = { gold: 3, word: 3, colour: 4, win: 6, loss: 2 }[s];
+const avg = { gold: "231", word: "231", colour: "224", win: "198", loss: "246" }[s];
+document.getElementById("fn").textContent = avg;
+document.getElementById("pips").innerHTML = Array.from({ length: 6 }, (_, i) => `<i class="${i < golds ? "on" : ""}"></i>`).join("");
+K.header({ name: "Flash", score: { win: "566", loss: "388" }[s] || "412", left: { win: 0.08, loss: 0.4, colour: 0.5 }[s] || 0.62 });
+
+const rule = `<div class="rule"><span class="pill">Only a full gold screen counts</span></div>`;
+
+function burst(w, h, c1, c2, c3, rays) {
+  const cx = w / 2, cy = h * 0.46, R = Math.hypot(w, h);
+  let r = "";
+  for (let i = 0; i < 28; i++) {
+    const a0 = (i / 28) * Math.PI * 2, a1 = a0 + Math.PI / 56;
+    r += `<path d="M${cx} ${cy} L${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)} L${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)}Z" fill="${rays}" opacity="0.35"/>`;
+  }
+  return `<defs><radialGradient id="g" cx="50%" cy="46%" r="75%"><stop offset="0" stop-color="${c1}"/><stop offset="0.45" stop-color="${c2}"/><stop offset="1" stop-color="${c3}"/></radialGradient></defs>
+    <rect width="${w}" height="${h}" fill="url(#g)"/>${r}`;
+}
+
+K.stage((w, h) => {
+  if (s === "gold") return burst(w, h, "#FFF6D6", "#F2C75C", "#C9962F", "#FFF3C4");
+  if (s === "colour") return burst(w, h, "#FFD3A8", "#FF9A3D", "#C9602A", "#FFD9B0");
+  if (s === "word") return `<rect width="${w}" height="${h}" fill="#000"/>`;
+  if (s === "loss") {
+    let frost = "";
+    const R = K.rng(7);
+    for (let i = 0; i < 14; i++) { const x = R() * w, y = R() * h; frost += `<path d="M${x} ${y} l${18 + R() * 40} ${-10 - R() * 30} l${10 + R() * 20} ${12 + R() * 20}" stroke="#FFD0D8" stroke-width="1.2" fill="none" opacity="0.35"/>`; }
+    return `<rect width="${w}" height="${h}" fill="#C41E3A"/><rect width="${w}" height="${h}" fill="url(#v)"/>
+      <defs><radialGradient id="v" r="80%"><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></radialGradient></defs>
+      ${frost}<rect x="6" y="6" width="${w - 12}" height="${h - 12}" fill="none" stroke="#FFD0D8" stroke-width="2" stroke-dasharray="10 8" opacity="0.6"/>`;
+  }
+  // win: a lightning strike down the dark stage
+  const R = K.rng(11), end = h * 0.46 - 120; let x = w * 0.62, y = -10, d = `M${x} ${y}`, br = "";
+  while (y < end - 30) { x += (R() - 0.5) * w * 0.22; x = Math.max(w * 0.3, Math.min(w * 0.7, x)); y = Math.min(end - 30, y + 26 + R() * 30); d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
+    if (R() < 0.35) { let bx = x, by = y, bd = `M${bx} ${by}`; for (let k = 0; k < 3; k++) { bx += (R() - 0.3) * 50; by += 20 + R() * 25; bd += ` L${bx} ${by}`; } br += `<path d="${bd}" stroke="#FFF3C4" stroke-width="2" fill="none" opacity="0.7"/>`; } }
+  return `<defs><radialGradient id="glow" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#3A2C0E"/><stop offset="1" stop-color="#000"/></radialGradient>
+    <filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter></defs>
+    <rect width="${w}" height="${h}" fill="url(#glow)"/>
+    <path d="${d}" stroke="#F2C75C" stroke-width="18" fill="none" filter="url(#bl)" opacity="0.9"/>
+    <path d="${d} L${w / 2} ${end}" stroke="#FFF8E0" stroke-width="5" fill="none" stroke-linejoin="round"/>${br}
+    <ellipse cx="${w / 2}" cy="${end + 70}" rx="${w * 0.46}" ry="110" fill="#F2C75C" opacity="0.18" filter="url(#bl)"/>`;
+}, (w, h) => {
+  const mid = h * 0.46;
+  if (s === "gold") return `<div class="ov" style="top:${mid - 80}px;color:var(--jz-on-gold)">
+      <div class="ov-big" style="font-size:${Math.min(132, w * 0.36)}px;line-height:1">212</div><div class="ov-mid" style="font-size:30px">ms</div>
+      <div class="ov-line" style="margin-top:8px">Gold 3 of 6</div></div>${rule}`;
+  if (s === "colour") return `${rule}`;
+  if (s === "word") return `<div class="ov" style="top:${mid - 48}px"><div class="ov-big" style="color:#F2C75C;font-size:${Math.min(96, w * 0.22)}px">GOLD</div></div>${rule}`;
+  if (s === "loss") return `<div class="ov" style="top:${mid - 120}px;color:#FFF">
+      <div class="ov-mid">Too early</div>
+      <div class="ov-big" style="font-size:${Math.min(112, w * 0.3)}px;margin-top:10px">142</div>
+      <div class="ov-line">ms before the gold</div>
+      <div class="ov-cap" style="margin-top:14px;color:#FFE3E8">The screen froze on your false start</div></div>`;
+  return `<div class="ov" style="top:${mid - 112}px;color:#FFF">
+      <div class="ov-line" style="color:#F2C75C;margin-top:4px">Average reaction</div>
+      <div class="ov-big" style="font-size:${Math.min(120, w * 0.33)}px;text-shadow:0 0 24px rgb(242 199 92 / 0.8)">198</div>
+      <div class="ov-mid" style="font-size:28px">ms</div>
+      <div class="chips"><span>214</span><span>187</span><span>203</span><span>176</span><span>221</span><span>189</span></div></div>`;
+});
+K.ready();
+</script>
+</body></html>
