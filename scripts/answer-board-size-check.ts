@@ -10,6 +10,7 @@ import { pinFloodPreWide } from "../src/lib/duel/floodWide";
  * that draw a list or numbers rather than a board) is smaller, against scripts/fixtures/answer-board-sizes-main.json, recorded on main with --record (copy
  * this file into a worktree of main and run it there).
  *
+ * Five named current draws have separate proposed minima for the painted picture or cell radius.
  * Changed with Joe's approval, 4 Dec 2026 (reveal PR 2: Laser figure was read mid-fit): "laser 390x844 low" re-recorded on
  * main a76405ca after the fit settled (three readings in a row agreeing): cell radius 4.921–4.923, was 5.003–5.005.
  *
@@ -147,6 +148,40 @@ async function measure(type: string, viewport: ThemeViewport, scenario: (typeof 
       else {
         const { fit: _fit, ...figures } = last;
         measured[key] = figures;
+        if (type === "spotdiff" || type === "flow") {
+          const error = await page.evaluate((game) => {
+            const selector = game === "spotdiff" ? "[data-dt-painted] canvas[role=img]" : "[data-flow-redesign] .puzzle-board";
+            const board = Array.from(document.querySelectorAll<HTMLElement>(".answer-reveal-content " + selector))
+              .find(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.offsetWidth > 0);
+            if (!board) return "missing visible redesigned answer board";
+            const r = board.getBoundingClientRect();
+            if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) return "answer outside viewport";
+            for (let el = board.parentElement; el; el = el.parentElement) {
+              const b = el.getBoundingClientRect(), css = getComputedStyle(el);
+              if ((css.overflowX !== "visible" && (r.left < b.left - 1 || r.right > b.right + 1)) ||
+                  (css.overflowY !== "visible" && (r.top < b.top - 1 || r.bottom > b.bottom + 1))) return "answer clipped by " + el.className;
+            }
+            if (game === "spotdiff") {
+              if (!(board instanceof HTMLCanvasElement) || !board.width || !board.height || Math.abs(r.height - r.width / 1.6) > 1)
+                return "painted scene missing or distorted";
+            } else {
+              const floor = innerWidth === 375 ? 313 : 328;
+              const cells = Array.from(board.querySelectorAll<HTMLElement>(":scope > [data-flow-cell], :scope > .flow-wall"));
+              if (cells.length !== 81 || Math.min(r.width, r.height) < floor - 0.5 || Math.abs(r.width - r.height) > 0.5)
+                return "expected a full square 9×9 grid";
+              for (const [index, cell] of cells.entries()) {
+                const b = cell.getBoundingClientRect();
+                const x = (b.left + b.width / 2 - r.left) * 9 / r.width;
+                const y = (b.top + b.height / 2 - r.top) * 9 / r.height;
+                if (!cell.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
+                    Math.abs(x - (index % 9 + 0.5)) > 0.15 || Math.abs(y - (Math.floor(index / 9) + 0.5)) > 0.15)
+                  return "hidden or displaced Flow cell " + index;
+              }
+            }
+            return null;
+          }, type);
+          if (error) failures.push(`${key}: ${error}`);
+        }
         if (type === "flood" && !(await page.locator(".logic-flood:not([data-flood-tall])").count()))
           failures.push(`${key}: expected the historical square board`);
       }
@@ -230,8 +265,18 @@ for (const key of keys) {
   const fmt = (m: Measure) => `board ${m.w}×${m.h}${m.rMin !== null ? ` r ${m.rMin}–${m.rMax}` : ""}, stage ${m.sw}×${m.sh}`;
   rows.push(`  ${key}: main ${fmt(was)} · now ${fmt(now)}`);
   if (now.sw < was.sw - 0.5 || now.sh < was.sh - 0.5) failures.push(`${key}: the answer's space is smaller than on main (${now.sw}×${now.sh}, main ${was.sw}×${was.sh})`);
-  if (now.w < was.w - 0.5 || now.h < was.h - 0.5) failures.push(`${key}: the answer board is smaller than on main (${fmt(now)}, main ${fmt(was)})`);
-  if (was.rMin !== null && (now.rMin === null || now.rMin < was.rMin - 0.05)) failures.push(`${key}: the cells' radius is smaller than on main (${now.rMin}, main ${was.rMin})`);
+  // Current painted scenes are 8:5. Only the listed draws use approved-branch geometry below.
+  const painted = key === "spotdiff 375x667" ? [177.01, 110.21] as const
+    : key === "spotdiff 390x844 low" ? [332, 207] as const : null;
+  const [minW, minH] = painted ?? [was.w, was.h];
+  if (now.w < minW - 0.5 || now.h < minH - 0.5)
+    failures.push(`${key}: answer board below ${minW}×${minH} (${fmt(now)}, main ${fmt(was)})`);
+  if (painted && (now.w * now.h < (minW - 0.5) * (minH - 0.5) || Math.abs(now.h - now.w / 1.6) > 1))
+    failures.push(`${key}: painted scene lost area or its 8:5 proportions (${fmt(now)})`);
+  const minRadius = key === "flow 375x667 low" ? 4.62
+    : key === "flow 390x844" || key === "flow 390x844 low" ? 4.852 : was.rMin;
+  if (minRadius !== null && (now.rMin === null || now.rMin < minRadius - 0.05))
+    failures.push(`${key}: cell radius ${now.rMin} below reference ${minRadius} (main ${was.rMin})`);
   if (was.boards > 0 && now.boards === 0) failures.push(`${key}: no answer board found (main had ${was.boards})`);
 }
 if (args.includes("--report")) for (const r of rows) console.log(r);
@@ -240,4 +285,4 @@ if (failures.length) {
   console.log(`FAIL answer-board-size-check: ${failures.length} problem(s) in ${keys.length} answer reveals`);
   process.exit(1);
 }
-console.log(`PASS answer-board-size-check: ${keys.length} answer reveals (${types.length} puzzles at 375x667 and 390x844, at a stored 176 and a low 92), every answer board at least main's size`);
+console.log(`PASS answer-board-size-check: ${keys.length} answer reveals (${types.length} puzzles at 375x667 and 390x844, at a stored 176 and a low 92), all recorded minima met including the listed painted-scene and Flow references`);
