@@ -1,0 +1,18 @@
+/* Word galleries, round 2 (mockups only). */
+.pair.four { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+@media (max-width: 560px) { .pair.four { grid-template-columns: 1fr 1fr; } }
+/* A win: the word's letters turn gold in turn; the newest word keeps a soft glow for a moment. */
+.won-now { box-shadow: 0 0 0 2px color-mix(in srgb, var(--jz-gold) 80%, transparent), 0 0 14px 2px color-mix(in srgb, var(--jz-gold) 55%, transparent) !important; z-index: 2; }
+/* A loss: each missed letter drops into its square from above, in the loss colour. */
+.miss-slot { overflow: visible; }
+.ml { display: inline-block; }
+.miss-hold { opacity: 0 !important; color: transparent; }
+.miss-drop { color: var(--jz-loss) !important; opacity: .55; transform: translateY(-38%); }
+.miss-done, .miss-fall { color: var(--jz-loss) !important; }
+[data-wa] .miss-done, [data-wa] .miss-fall, [data-wa] .miss-drop { color: color-mix(in srgb, var(--jz-loss) 85%, var(--jz-navy)) !important; }
+.miss-fall { animation: miss-fall 520ms cubic-bezier(.3,.6,.4,1.25) both; }
+@keyframes miss-fall { from { opacity: 0; transform: translateY(-70%); } 70% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* The finish's word sits in the figure row, beside the big figure, on up to two lines. */
+.fig .lab.fin-win, .fig .lab.fin-loss { max-width: 136px; line-height: 15px; white-space: normal; }
+.fig .lab.fin-win { color: var(--jz-gold); }
+.fig .lab.fin-loss { color: var(--jz-text-2); }

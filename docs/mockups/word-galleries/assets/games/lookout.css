@@ -1,0 +1,20 @@
+/* Lookout (mockups only). */
+.lk-board { position: relative; display: grid; gap: var(--g); grid-template-columns: repeat(var(--n), var(--c)); }
+.lk-board [data-wa] { width: var(--c); height: var(--c); font-size: calc(var(--c) * 0.56); transition: background-image 200ms, color 200ms, filter 200ms; }
+.lk-board svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.lk-loop { fill: color-mix(in srgb, var(--jz-gold) 16%, transparent); stroke: var(--jz-gold); stroke-width: 2.5px; transition: opacity 300ms, stroke 300ms; }
+.lk-loop.pale { stroke: var(--jz-text-3); fill: transparent; }
+.lk-loop.draw { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: lk-draw 620ms ease-out forwards; }
+@keyframes lk-draw { to { stroke-dashoffset: 0; } }
+.lk-loop.miss-wait { opacity: 0; }
+.lk-loop.miss-in { opacity: 1; stroke: var(--jz-loss); stroke-dasharray: 6 5; }
+.lk-board [data-wa].in-loop { color: color-mix(in srgb, var(--jz-gold-ledge) 80%, var(--jz-navy)); }
+.lk-board [data-wa].off { filter: brightness(.58) saturate(.5); }
+.lk-board [data-wa].line { background-image: url(../word-art/tile-sapphire.webp); color: var(--jz-white); }
+.lk-board [data-wa].bonus { background-image: url(../word-art/tile-small-gold.webp); color: var(--jz-ink-gold); }
+.lk-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; }
+.lk-chips span { height: 28px; min-width: 40px; padding: 0 10px; border-radius: 999px; background: var(--jz-surface-2); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; color: var(--jz-text-2); letter-spacing: .03em; }
+.lk-chips span.got { background: color-mix(in srgb, var(--jz-gold) 22%, var(--jz-surface)); color: var(--jz-gold); }
+.lk-chips span.star { color: var(--jz-gold); }
+.lk-strip { min-height: 30px; margin-top: 14px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 9px; max-width: 100%; font-weight: 800; font-size: 19px; letter-spacing: .08em; color: var(--jz-cyan); }
+.lk-strip .w.bonus { color: var(--jz-gold); }

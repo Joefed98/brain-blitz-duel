@@ -1,0 +1,12 @@
+/* Forage, round 2. */
+.fg-board { grid-template-columns: repeat(var(--cols), var(--c)); }
+/* Unlit: today's cream tile, dimmed. Still warm cream (never grey), the letter a little quieter. */
+.fg-board [data-wa].unlit { filter: brightness(.86) sepia(.12) saturate(1.15); box-shadow: 0 1px 2px rgb(0 0 0 / .35); color: color-mix(in srgb, var(--jz-navy) 52%, #b9a98a); }
+.fg-board [data-wa].unlit .val { opacity: .8; }
+/* Lit: full cream with a soft warm glow. */
+.fg-board [data-wa].lit { filter: none; box-shadow: 0 2px 3px rgb(0 0 0 / .3), 0 0 12px 1px color-mix(in srgb, var(--jz-gold) 34%, transparent); }
+.fg-board [data-wa][data-t="gold"] { box-shadow: 0 2px 3px rgb(0 0 0 / .3), 0 0 14px 2px color-mix(in srgb, var(--jz-gold) 50%, transparent); }
+.fg-paths, .fg-paths svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.fg-missed { display: flex; flex-direction: column; gap: 6px; align-items: center; margin-top: 16px; }
+.fg-mw { display: flex; gap: 3px; }
+.fg-mw [data-wa] { width: 26px; height: 28px; font-size: 15px; }

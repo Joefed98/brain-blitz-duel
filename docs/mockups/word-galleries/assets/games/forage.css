@@ -1,0 +1,15 @@
+/* Forage (mockups only): letter values and lighting the board. */
+.fg-board { position: relative; display: grid; gap: var(--g); grid-template-columns: repeat(6, var(--c)); }
+.fg-board [data-wa] { width: var(--c); height: var(--c); font-size: calc(var(--c) * 0.5); transition: filter 260ms; }
+.fg-board [data-wa] .val { position: absolute; right: 4px; bottom: 2px; font-size: 11px; line-height: 12px; font-weight: 800; opacity: .7; }
+.fg-board [data-wa][data-t="dim"] { filter: brightness(.5) saturate(.55); }
+.fg-board [data-wa][data-t="dim"] .val { opacity: .85; }
+.fg-board [data-wa][data-t="gold"] .val { opacity: .8; }
+.fg-board svg { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.fg-trace { display: flex; align-items: center; gap: 10px; width: 100%; }
+.fg-word { flex: 1; height: 52px; border-radius: 12px; background: var(--jz-well); box-shadow: var(--jz-well-shadow); border: 1px solid var(--jz-line); display: flex; align-items: center; padding: 0 14px; font-weight: 800; font-size: 22px; letter-spacing: .08em; color: var(--jz-text); }
+.fg-word small { margin-left: auto; font-size: 13px; letter-spacing: 0; color: var(--jz-gold); font-weight: 800; }
+.lit-flash { animation: lit-flash 520ms ease-out; }
+@keyframes lit-flash { 0% { filter: brightness(1.35); transform: scale(1.06); } 100% { filter: none; transform: none; } }
+.miss-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; max-width: 100%; }
+.miss-chips span { height: 28px; padding: 0 10px; border-radius: 999px; background: var(--jz-surface-2); font-size: 15px; font-weight: 800; display: inline-flex; align-items: center; letter-spacing: .04em; }

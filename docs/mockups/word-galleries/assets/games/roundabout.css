@@ -1,0 +1,20 @@
+/* Roundabout (mockups only). Paths are relative to this file. */
+  .cw { position: relative; }
+  .cw > [data-wa] { position: absolute; font-size: calc(var(--c) * 0.52); line-height: 1; }
+  .cw > [data-t="slate"] { opacity: .72; }
+  /* The docked wheel: a 56 px puck, the letters small round its rim. */
+  .dock { position: relative; width: 100%; height: 56px; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .puck { width: 56px; height: 56px; border-radius: 50%; background: url(../word-art/wheel-tray.webp) center / cover; position: relative; box-shadow: 0 3px 8px rgb(0 0 0 / .45); }
+  .puck b { position: absolute; width: 15px; height: 15px; margin: -7.5px; border-radius: 50%; background: url(../word-art/disc-pearl.webp) center / cover; color: var(--jz-navy); font-size: 9px; font-weight: 800; display: grid; place-items: center; }
+  .dock .hint { font-size: 13px; line-height: 16px; font-weight: 700; color: var(--jz-text-3); width: 88px; }
+  .dock .hint.r { text-align: right; }
+  /* The grown wheel: rises from the dock over a scrim on the lower grid. */
+  .grown { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 16px; background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--jz-bg) 82%, transparent) 30%); }
+  .wheel { position: relative; width: 236px; height: 236px; border-radius: 50%; background: url(../word-art/wheel-tray.webp) center / cover; }
+  .wheel b { position: absolute; width: 56px; height: 56px; margin: -28px; font-size: 26px; }
+  .wheel svg { position: absolute; inset: 0; overflow: visible; }
+  .spell { display: flex; gap: 4px; height: 40px; margin-bottom: 10px; }
+  .spell [data-wa] { width: 34px; height: 38px; font-size: 20px; }
+  .fly { position: absolute; z-index: 5; font-size: 20px; transition: transform 420ms cubic-bezier(.2,.8,.2,1), width 420ms, height 420ms; }
+  .jar { width: 24px; height: 30px; background: url(../word-art/jar-coins.webp) center / contain no-repeat; }
+  .dock .sh { display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0 solid transparent; border-image: url(../word-art/btn-navy.webp) 42 fill / 14px stretch; color: var(--jz-gold); font-size: 20px; font-weight: 800; }

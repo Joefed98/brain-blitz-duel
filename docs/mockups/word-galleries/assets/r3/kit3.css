@@ -1,0 +1,9 @@
+/*
+ * Word galleries, round 3 (mockups only, Dec 2026). Joe's round-2 verdict: the Word category's blue must still show,
+ * to some extent, behind the board and the keyboard all the way down, never fading to near-black.
+ */
+.phone {
+  background:
+    radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--cat) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--cat) 26%, var(--jz-bg)) 0%, color-mix(in srgb, var(--cat) 17%, var(--jz-bg)) 45%, color-mix(in srgb, var(--cat) 12%, var(--jz-bg)) 100%);
+}

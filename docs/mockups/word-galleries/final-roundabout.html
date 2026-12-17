@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Roundabout: final</title>
+<link rel="stylesheet" href="assets/kit.css">
+<link rel="stylesheet" href="assets/r2/kit2.css">
+<link rel="stylesheet" href="assets/r3/kit3.css">
+<link rel="stylesheet" href="assets/games/roundabout.css">
+<link rel="stylesheet" href="assets/r2/roundabout.css">
+</head>
+<body>
+<script src="assets/boards.js"></script>
+<script src="assets/kit.js"></script>
+<script src="assets/r2/kit2.js"></script>
+<script src="assets/r3/kit3.js"></script>
+<script src="assets/games/roundabout.js"></script>
+<script src="assets/r2/roundabout.js"></script>
+<script src="assets/final/roundabout.js"></script>
+<script>
+const pg = G2.roundabout.page();
+const rows = pg.sections[0].rows;
+rows.forEach((r) => (r.cols[1].cap = "Final"));
+K.render({
+  crumb: "Roundabout, final",
+  title: "Roundabout, final",
+  lede: "Round 3 as signed off, with one change: the docked wheel is drawn as large as the space under the crossword allows. The crossword keeps its square size, the wheel never touches the grid or the buttons either side, and its letters grow with it (never under 13 px).",
+  notes: ["Under each frame: the square size, the space above and below the board and the docked wheel’s size."],
+  sections: [{ title: "Today beside the final", text: "Easy, Normal and Expert at 390 × 844 and 375 × 667.", rows }],
+});
+const a = document.querySelector("nav.crumbs a");
+if (a) { a.textContent = "Word galleries, final"; a.href = "index.html#final"; }
+</script>
+</body>
+</html>
