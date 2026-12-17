@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Labyrinth A (bigger mazes), attention gallery mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  .lb-board { padding: 6px 6px; }
+  .lb-canvas { display: block; touch-action: none; }
+  .lb-pad { display: inline-flex; gap: 6px; }
+  .lb-pad .ag-btn, .lb-undo { width: 44px; padding: 0; }
+  .lb-pad { gap: 4px; }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script src="assets/maze.js"></script>
+<script>
+(() => {
+  const P = AG.params;
+  const level = P.get("level") || "normal";
+  const state = P.get("state") || "play";
+  // Option A: Hard and Expert grow downward into the space the audit found empty (today 21×27 at both).
+  const LEVELS = {
+    easy: { cols: 13, rows: 15, keys: 0, look: "hedge", s: 60, seed: 11 },
+    normal: { cols: 19, rows: 23, keys: 0, look: "hedge", s: 60, seed: 12 },
+    hard: { cols: 21, rows: 31, keys: 2, look: "hedge", s: 90, seed: 13 },
+    expert: { cols: 23, rows: 35, keys: 4, look: "hedge", s: 105, seed: 14 },
+  };
+  const L = LEVELS[level];
+  const m = MAZE.generate(L.cols, L.rows, L.seed);
+  const start = 0, exit = L.cols * L.rows - 1;
+
+  // keys: one in each quarter for Expert (as today), two for Hard
+  const keyCells = [];
+  if (L.keys) {
+    const picks = L.keys === 4 ? [[0.8, 0.15], [0.2, 0.45], [0.8, 0.6], [0.25, 0.85]] : [[0.85, 0.25], [0.15, 0.7]];
+    picks.forEach(([fx, fy]) => keyCells.push(Math.floor(fy * L.rows) * L.cols + Math.floor(fx * L.cols)));
+  }
+  const best = MAZE.tour(m, [start, ...keyCells, exit]);
+  const par = best.length - 1;
+
+  let trail = best.slice(0, Math.floor(best.length * 0.42));
+  if (state === "win") trail = best.slice();
+  if (state === "loss") {
+    // a run that went up a long dead end and ran out of time
+    const k = Math.floor(best.length * 0.33);
+    const onRoute = new Set(best);
+    let longest = null;
+    for (let i = k; i < best.length - 1 && !longest; i++) {
+      for (const n of MAZE.neighbours(m, best[i])) {
+        if (onRoute.has(n)) continue;
+        const branch = [];
+        const seen = new Set([best[i]]);
+        let frontier = [[n, [n]]], far = [n];
+        while (frontier.length) {
+          const next = [];
+          for (const [c, path] of frontier) {
+            seen.add(c);
+            if (path.length > far.length) far = path;
+            for (const q of MAZE.neighbours(m, c)) if (!seen.has(q) && !onRoute.has(q)) next.push([q, path.concat(q)]);
+          }
+          frontier = next;
+        }
+        if (far.length >= 8) { longest = best.slice(0, i + 1).concat(far); break; }
+      }
+    }
+    trail = longest || best.slice(0, k);
+  }
+  const keysTaken = keyCells.filter((c) => trail.includes(c)).length;
+  const moves = trail.length - 1;
+
+  const cap = (x) => x[0].toUpperCase() + x.slice(1);
+  const f = AG.frame({
+    name: "Labyrinth",
+    context: `Attention, ${cap(level)}`,
+    timerLeft: state === "loss" ? 0 : state === "win" ? 0.41 : 0.58, timerS: L.s, best: 181,
+    dock: `${L.keys ? `<span class="ag-chip" aria-label="Keys"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="7" cy="12" r="4"/><path d="M11 12h10v4M17 12v3"/></svg><b>${keysTaken}/${L.keys}</b></span>` : ""}
+      <button class="ag-btn lb-undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+      <span class="lb-pad">${["←", "↑", "↓", "→"].map((a) => `<button class="ag-btn" aria-label="Move">${a}</button>`).join("")}</span>`,
+  });
+  f.board.classList.add("lb-board");
+  const tone = state === "win" ? (moves <= par ? "gold" : undefined) : state === "loss" ? "loss" : undefined;
+  f.setFigure({ cap: "moves", num: moves, of: par, side: state === "loss" ? "par, time up" : "par", tone });
+
+  // ---------------------------------------------------------------- the board: centred, square cells as big as the slot allows
+  const box = f.box();
+  // round 2: the hedge border (0.34 of a cell each side) is counted in, so the maze never runs past the slot and sits
+  // exactly centred (round 1 sized the cells without it: the maze overflowed to the right at 375 px)
+  const cell = Math.floor(Math.min(box.w / (L.cols + 0.68), box.h / (L.rows + 0.68)) * 4) / 4;
+  const t = cell * 0.34;
+  const W = Math.ceil(L.cols * cell + t * 2), H = Math.ceil(L.rows * cell + t * 2);
+  const cv = document.createElement("canvas"); cv.className = "lb-canvas";
+  f.board.appendChild(cv);
+  const ctx = AG.canvas(cv, W, H);
+  const o = { look: L.look, cell, ox: t, oy: t, start, exit, exitSide: "E", seed: L.seed };
+  const stat = document.createElement("canvas");
+  const sctx = AG.canvas(stat, W, H);
+  MAZE.paintStatic(sctx, m, o);
+  cv.dataset.cell = cell.toFixed(2);
+
+  function draw(lit) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(stat, 0, 0, W, H);
+    keyCells.forEach((c) => MAZE.key(ctx, m, o, c, trail.includes(c)));
+    if (state === "loss") {
+      MAZE.trail(ctx, m, o, trail, "dim");
+      MAZE.trail(ctx, m, o, best, "cyan");
+    } else {
+      MAZE.trail(ctx, m, o, trail, "gold", lit);
+    }
+  }
+  if (state === "win") {
+    const t0 = performance.now();
+    const run = (now) => {
+      const p = Math.min(1, (now - t0) / 1600);
+      draw(p);
+      if (p < 1) requestAnimationFrame(run);
+      else { // the exit flares
+        const [ex, ey] = MAZE.centre(m, cell, exit);
+        AG.glow(ctx, o.ox + ex + cell, o.oy + ey, cell * 6, "rgba(255,230,160,1)", 1);
+      }
+    };
+    requestAnimationFrame(run);
+  } else draw(null);
+  window.__mazeInfo = { level, cols: L.cols, rows: L.rows, cell, par };
+  AG.ready();
+})();
+</script>
+</body>
+</html>

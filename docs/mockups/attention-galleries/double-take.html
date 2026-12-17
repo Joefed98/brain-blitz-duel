@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Double Take, attention gallery mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  .dt-board { padding: 6px 6px; }
+  .dt-stack { display: flex; flex-direction: column; gap: 6px; }
+  .dt-panel {
+    position: relative;
+    border-radius: var(--jz-radius-md);
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    touch-action: manipulation;
+  }
+  .dt-panel canvas { display: block; }
+  .dt-panel .dt-fx { position: absolute; inset: 0; pointer-events: none; }
+  .dt-tag {
+    position: absolute; left: 8px; top: 8px; z-index: 2;
+    font: var(--jz-type-caption); color: var(--jz-text-2);
+    background: rgb(4 6 12 / 0.55); padding: 2px 8px; border-radius: var(--jz-round);
+  }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script src="assets/scenes.js"></script>
+<script>
+(() => {
+  const P = AG.params;
+  const level = P.get("level") || "normal";
+  const state = P.get("state") || "play";
+  const scene = SCENES[P.get("scene") || "harbour"];
+  const COUNT = { easy: 4, normal: 6, hard: 8, expert: 9 }[level];
+  const diffs = scene.diffs.slice(0, Math.min(COUNT, scene.diffs.length));
+  const mirror = level === "expert";
+  const missLimit = { easy: 8, normal: null, hard: 3, expert: 2 }[level];
+
+  const FOUND_PLAY = { harbour: { easy: [1], normal: [0, 1, 3, 5], expert: [0, 4, 6] }, market: { normal: [1, 4] }, camp: { normal: [0, 2, 5] } };
+  let found = new Set();
+  if (state === "play") (FOUND_PLAY[scene.id]?.[level] ?? [0, 2]).forEach((i) => found.add(diffs[i].id));
+  if (state === "loss") [0, 1, 3, 5].forEach((i) => found.add(diffs[i].id));
+  if (state === "win") diffs.forEach((d, i) => { if (i < diffs.length - 1) found.add(d.id); });
+  let misses = state === "play" ? 1 : state === "loss" ? 2 : 0;
+
+  const totalS = { easy: 60, normal: 60, hard: 75, expert: 90 }[level];
+  const timerLeft = state === "loss" ? 0 : state === "win" ? 0.38 : 0.62;
+  const missChip = () => missLimit
+    ? `<span class="ag-chip">Misses <span class="ag-pips">${Array.from({ length: missLimit }, (_, i) => `<i ${i < misses ? "data-on" : ""}></i>`).join("")}</span></span>`
+    : `<span class="ag-chip">Misses <b>${misses}</b></span>`;
+  const f = AG.frame({
+    name: "Double Take",
+    context: `Attention, ${level[0].toUpperCase() + level.slice(1)}`,
+    timerLeft, timerS: totalS, best: 172,
+    dock: state === "play" ? `${missChip()}<button class="ag-btn" disabled>Next picture</button>` : missChip(),
+  });
+  f.board.classList.add("dt-board");
+  const figure = (tone) => f.setFigure({ cap: "found", num: found.size, of: diffs.length, side: "Picture 1 of 2", tone });
+
+  // ---------------------------------------------------------------- layout: both panels full width, grown up and down
+  const box = f.box();
+  const gap = 6;
+  const w = Math.floor(box.w);
+  // round 2: the two pictures share the whole slot down to the dock (Joe), never shorter than 1.6 : 1
+  const h = Math.floor(Math.max(w / 1.6, Math.min((box.h - gap) / 2, (w / 400) * (SCENES.Y1 - SCENES.Y0))));
+  const s = w / 400;
+  const visH = h / s;
+  const y0 = Math.max(SCENES.Y0, Math.min(SCENES.Y1 - visH, 125 - visH / 2));
+
+  const stack = document.createElement("div");
+  stack.className = "dt-stack";
+  f.board.appendChild(stack);
+  const panels = [false, true].map((changed) => {
+    const el = document.createElement("div");
+    el.className = "dt-panel";
+    el.style.width = w + "px"; el.style.height = h + "px";
+    const c = document.createElement("canvas");
+    const fx = document.createElement("canvas"); fx.className = "dt-fx";
+    el.append(c, fx);
+    stack.appendChild(el);
+    const ctx = AG.canvas(c, w, h);
+    // the painting, and (round 3) the scene coming alive over it once every difference is found
+    const paintBase = (aliveT = 0, aliveP = 0) => {
+      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      if (changed && mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+      ctx.scale(s, s); ctx.translate(0, -y0);
+      scene.paint(ctx, changed ? new Set(diffs.map((d) => d.id)) : new Set());
+      if (aliveP > 0) scene.alive(ctx, aliveT, aliveP);
+      ctx.restore();
+      // soft lens light over the painting, lifting as the scene wakes
+      const vg = ctx.createRadialGradient(w / 2, h * 0.45, h * 0.3, w / 2, h / 2, w * 0.75);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, `rgba(0,0,0,${0.35 - 0.15 * aliveP})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+    };
+    paintBase();
+    return { el, fx: AG.canvas(fx, w, h), changed, paintBase };
+  });
+
+  // a world point on a panel, in CSS px
+  const at = (p, d) => {
+    const x = p.changed && mirror ? w - d.x * s : d.x * s;
+    return { x, y: (d.y - y0) * s, r: Math.max(22, d.r * s) };
+  };
+
+  const gold = AG.css("--jz-gold");
+  const red = AG.css("--jz-red");
+  function ring(ctx, x, y, r, t = 1) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, t * 1.4);
+    const rr = r * (0.75 + 0.25 * Math.min(1, t));
+    ctx.shadowColor = gold; ctx.shadowBlur = 14;
+    ctx.strokeStyle = gold; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.lineWidth = 1.2; ctx.strokeStyle = "rgba(255,244,210,0.9)";
+    ctx.beginPath(); ctx.arc(x, y, rr - 2.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function missed(ctx, x, y, r) {
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = red; ctx.lineWidth = 3;
+    ctx.shadowColor = "rgba(0,0,0,0.6)"; ctx.shadowBlur = 6;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    // a cross badge on the ring, so the colour is never the only signal
+    const bx = x + r * 0.72, by = y - r * 0.72;
+    ctx.fillStyle = red; ctx.beginPath(); ctx.arc(bx, by, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(bx - 3.5, by - 3.5); ctx.lineTo(bx + 3.5, by + 3.5); ctx.moveTo(bx + 3.5, by - 3.5); ctx.lineTo(bx - 3.5, by + 3.5); ctx.stroke();
+    ctx.restore();
+  }
+  function tapAreas(ctx, p) {
+    ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(34,228,255,0.85)"; ctx.lineWidth = 1.2;
+    diffs.forEach((d) => { const q = at(p, d); ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.restore();
+  }
+
+  function drawFx(ringT = {}, lossMode = false) {
+    panels.forEach((p) => {
+      const ctx = p.fx; ctx.clearRect(0, 0, w, h);
+      if (P.has("areas")) tapAreas(ctx, p);
+      diffs.forEach((d) => {
+        const q = at(p, d);
+        if (found.has(d.id)) ring(ctx, q.x, q.y, q.r, ringT[d.id] ?? 1);
+        else if (lossMode) missed(ctx, q.x, q.y, q.r);
+      });
+    });
+  }
+
+  // ---------------------------------------------------------------- taps (live in the browser)
+  panels.forEach((p) => p.el.addEventListener("pointerdown", (e) => {
+    if (state !== "play") return;
+    const r = p.el.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const hit = diffs.find((d) => { const q = at(p, d); return Math.hypot(q.x - x, q.y - y) <= q.r; });
+    if (hit && !found.has(hit.id)) {
+      found.add(hit.id); figure(); drawFx();
+    } else if (!hit) {
+      misses++;
+      f.dock.querySelector(".ag-chip").outerHTML = missChip();
+      const ctx = p.fx; ctx.save(); ctx.strokeStyle = red; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x - 7, y - 7); ctx.lineTo(x + 7, y + 7); ctx.moveTo(x + 7, y - 7); ctx.lineTo(x - 7, y + 7); ctx.stroke(); ctx.restore();
+      setTimeout(() => drawFx(), 500);
+    }
+  }));
+
+  // ---------------------------------------------------------------- finishes
+  if (state === "win") {
+    // Round 3: the last find lands, every ring flashes gold in turn, then the rings fade and the picture itself comes
+    // alive (lamps, beams, fire, lights); ?at=<ms> holds the clock for the frames
+    found.add(diffs[diffs.length - 1].id);
+    figure("gold");
+    const start = performance.now();
+    const at = P.has("at") ? +P.get("at") : null;
+    const step = 200, wake = diffs.length * step + 350;
+    function tick(now) {
+      const t = at ?? now - start;
+      const ringT = {};
+      const fade = Math.max(0, 1 - Math.max(0, t - wake) / 500); // the rings hand over to the picture
+      diffs.forEach((d, i) => { ringT[d.id] = Math.max(0, Math.min(1, (t - i * step) / 220)) * fade; });
+      drawFx(ringT);
+      const aliveP = Math.max(0, Math.min(1, (t - wake) / 1100));
+      panels.forEach((p) => p.paintBase(Math.max(0, (t - wake) / 1000), aliveP));
+      if (at == null && t < wake + 6000) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  } else if (state === "loss") {
+    figure("loss");
+    drawFx({}, true);
+  } else {
+    figure();
+    drawFx();
+  }
+  AG.ready();
+})();
+</script>
+</body>
+</html>

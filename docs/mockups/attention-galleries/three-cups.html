@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three Cups (#706), attention gallery mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  .tc-board { padding: 6px 6px; }
+  .tc-canvas { display: block; border-radius: var(--jz-radius-md); box-shadow: 0 10px 24px rgb(0 0 0 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.06); }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script>
+(() => {
+  const P = AG.params;
+  const level = P.get("level") || "normal";
+  const state = P.get("state") || "pick";
+  // the level table from #706 (docs/three-cups-dec-2026.md)
+  const LV = { easy: { rounds: 12, allowed: 2 }, normal: { rounds: 12, allowed: 2 }, hard: { rounds: 12, allowed: 2 }, expert: { rounds: 14, allowed: 1 } }[level];
+  const pic = {
+    show: { round: 1, cups: 3, right: 0, misses: 0 },
+    swap: { round: 5, cups: 4, right: 4, misses: 0 },
+    pick: { round: 9, cups: 5, right: 7, misses: 1 },
+    win: { round: 12, cups: 5, right: 11, misses: 1 },
+    loss: { round: 10, cups: 5, right: 7, misses: 3 },
+  }[state];
+  const N = pic.cups;
+
+  const pips = (n, of) => `<span class="ag-pips">${Array.from({ length: of }, (_, i) => `<i ${i < n ? "data-on" : ""}></i>`).join("")}</span>`;
+  const f = AG.frame({
+    name: "Three Cups",
+    context: `Attention, ${level[0].toUpperCase() + level.slice(1)}`,
+    timerLeft: state === "loss" ? 0.3 : state === "win" ? 0.33 : 0.6, timerS: 90, best: 190,
+    dock: `<span class="ag-chip">Misses ${pips(Math.min(pic.misses, LV.allowed + 1), LV.allowed + 1)}</span>${state === "pick" ? '<span class="ag-chip">Tap the cup with the charge</span>' : state === "show" ? '<span class="ag-chip">Watch the charge</span>' : ""}`,
+  });
+  f.board.classList.add("tc-board");
+  f.setFigure({
+    cap: "round", num: pic.round, of: LV.rounds,
+    side: state === "loss" ? "out of misses" : `${pic.right} right`,
+    tone: state === "win" ? "gold" : state === "loss" ? "loss" : undefined,
+  });
+
+  // ---------------------------------------------------------------- the table scene fills the slot; cups sized by the row
+  const box = f.box();
+  const W = Math.floor(box.w), H = Math.floor(box.h);
+  const cv = document.createElement("canvas"); cv.className = "tc-canvas";
+  f.board.appendChild(cv);
+  const ctx = AG.canvas(cv, W, H);
+  // round 3 (Joe): the camera comes closer still. The felt table now runs from behind the cups right down to the
+  // controls (round 2 left about 40 % empty under it), seen from a little lower so the cups stand taller. Cups are as
+  // wide as the row allows (Expert's five still fit the width); the back edge sits high enough to leave room for a lift.
+  const SP = 1.06, CUP_H = 1.24;
+  const cupW = Math.min(160, (W - 8) / (N * SP - SP + 1.1));
+  const cupH = cupW * CUP_H;
+  const baseY = Math.round(Math.max(cupH * 1.9 + 24, H - cupH * 0.42 - 64));
+  const tableTop = Math.round(Math.max(cupH * 0.9, Math.min(H * 0.34, baseY - cupH * 1.9))), tableBot = H - 16;
+  const slotX = (i) => W / 2 + (i - (N - 1) / 2) * cupW * SP;
+
+  const lin = (x0, y0, x1, y1, st) => { const g = ctx.createLinearGradient(x0, y0, x1, y1); st.forEach(([o, c]) => g.addColorStop(o, c)); return g; };
+
+  function room() {
+    // today's table is a purple strip under pale cups: here a purple felt table seen close, from behind the cups down
+    // to the controls, a lacquered plum rim with a gold edge at the front, under a spotlight; above it the screen's
+    // own purple gradient
+    const tb = tableBot;
+    const shape = () => { ctx.beginPath(); ctx.moveTo(W * 0.08, tableTop); ctx.lineTo(W * 0.92, tableTop); ctx.lineTo(W * 1.06, tb); ctx.lineTo(-W * 0.06, tb); ctx.closePath(); };
+    ctx.save();
+    ctx.shadowColor = "rgba(8,2,18,0.6)"; ctx.shadowBlur = 24; ctx.shadowOffsetY = 10;
+    shape(); ctx.fillStyle = lin(0, tableTop, 0, tb, [[0, "#3A2160"], [0.45, "#43286C"], [1, "#2A1446"]]); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    shape(); ctx.clip();
+    const rr = AG.rng(5);
+    for (let i = 0; i < 2600; i++) { ctx.fillStyle = `rgba(${rr() > 0.5 ? "255,255,255" : "0,0,0"},0.05)`; ctx.fillRect(rr() * W, tableTop + rr() * (tb - tableTop), 1.2, 1.2); }
+    const back = lin(0, tableTop, 0, tableTop + 40, [[0, "rgba(0,0,0,0.4)"], [1, "rgba(0,0,0,0)"]]); ctx.fillStyle = back; ctx.fillRect(0, tableTop, W, 40);
+    // the spotlight's pool on the felt, centred under the cups
+    const pool = ctx.createRadialGradient(W / 2, baseY, 0, W / 2, baseY, W * 0.75);
+    pool.addColorStop(0, "rgba(255,226,190,0.34)"); pool.addColorStop(0.6, "rgba(255,210,170,0.08)"); pool.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save(); ctx.scale(1, 0.5); ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(W / 2, baseY / 0.5, W * 0.75, 0, 7); ctx.fill(); ctx.restore();
+    // a stitched gold inlay on the felt round the cups (the dealer's mat), in perspective
+    const iy = baseY + cupW * 0.02, iw = Math.min(W * 0.47, (slotX(N - 1) - slotX(0)) / 2 + cupW * 0.95), ih = cupW * 0.36 + 10;
+    ctx.strokeStyle = "rgba(226,192,122,0.18)"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.ellipse(W / 2, iy, iw + 5, ih + 4, 0, 0, 7); ctx.stroke();
+    ctx.strokeStyle = "rgba(226,192,122,0.4)"; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.ellipse(W / 2, iy, iw, ih, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    // the near felt falls into shadow towards the rim
+    const near = lin(0, tb - (tb - baseY) * 0.6, 0, tb, [[0, "rgba(10,2,24,0)"], [1, "rgba(10,2,24,0.45)"]]); ctx.fillStyle = near; ctx.fillRect(0, baseY, W, tb - baseY);
+    ctx.restore();
+    ctx.fillStyle = "rgba(255,220,240,0.25)"; ctx.fillRect(W * 0.08, tableTop, W * 0.84, 1.5);
+    // the near rim
+    ctx.fillStyle = lin(0, tb, 0, H, [[0, "#5A2A55"], [0.3, "#3A1638"], [1, "#1A0818"]]);
+    AG.rrect(ctx, 0, tb, W, H - tb, 4); ctx.fill();
+    ctx.fillStyle = "#E2C07A"; ctx.globalAlpha = 0.75; ctx.fillRect(0, tb, W, 1.5); ctx.globalAlpha = 1;
+    // a soft spotlight cone from above, over the purple
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    const cone = lin(0, 0, 0, baseY, [[0, "rgba(255,236,220,0.10)"], [1, "rgba(255,236,220,0.02)"]]);
+    ctx.beginPath(); ctx.moveTo(W * 0.4, 0); ctx.lineTo(W * 0.6, 0); ctx.lineTo(W, baseY + 20); ctx.lineTo(0, baseY + 20); ctx.closePath(); ctx.fillStyle = cone; ctx.fill();
+    ctx.restore();
+  }
+
+  function charge(x, y, s, t = 0, power = 1) {
+    AG.glow(ctx, x, y, s * 3.2 * power, "rgba(255,214,120,0.9)", 0.9);
+    AG.glow(ctx, x, y, s * 1.6, "rgba(34,228,255,0.6)", 0.6);
+    const g = ctx.createRadialGradient(x - s * 0.3, y - s * 0.3, 0, x, y, s);
+    g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.4, "#FFF1C2"); g.addColorStop(1, "#E2A93A");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, s, 0, 7); ctx.fill();
+    // little arcs crackling off it
+    const r = AG.rng(9 + Math.floor(t * 10));
+    ctx.strokeStyle = "rgba(255,250,230,0.95)"; ctx.lineWidth = 1.4; ctx.shadowColor = "#FFE7A3"; ctx.shadowBlur = 8;
+    for (let k = 0; k < 3; k++) {
+      let a = r() * Math.PI * 2, px = x + Math.cos(a) * s, py = y + Math.sin(a) * s;
+      ctx.beginPath(); ctx.moveTo(px, py);
+      for (let j = 0; j < 3; j++) { a += (r() - 0.5) * 1.2; px += Math.cos(a) * s * 0.55; py += Math.sin(a) * s * 0.55; ctx.lineTo(px, py); }
+      ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  /** A pale silver cup (today's white cups, lit as metal), mouth down, its rim resting at (x, y) unless lifted. */
+  function cup(x, y, w, lift = 0, o = {}) {
+    const h = w * CUP_H, top = w * 0.62;
+    // shadow on the felt stays on the table
+    ctx.save(); ctx.filter = "blur(6px)";
+    ctx.fillStyle = `rgba(0,0,0,${0.55 - Math.min(0.35, lift / 200)})`;
+    ctx.beginPath(); ctx.ellipse(x + 4, y + 4, w * 0.56 + lift * 0.08, w * 0.14, 0, 0, 7); ctx.fill(); ctx.restore();
+    const yb = y - lift;
+    ctx.save();
+    if (o.blur) ctx.filter = `blur(${o.blur}px)`;
+    // body
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2, yb); ctx.lineTo(x - top / 2, yb - h); ctx.lineTo(x + top / 2, yb - h); ctx.lineTo(x + w / 2, yb); ctx.closePath();
+    ctx.fillStyle = lin(x - w / 2, 0, x + w / 2, 0, [[0, "#4A4F66"], [0.16, "#A9AFC6"], [0.3, "#FFFFFF"], [0.42, "#D9DDEB"], [0.72, "#8A90A8"], [1, "#2E3246"]]);
+    ctx.fill();
+    // bands
+    [0.22, 0.62].forEach((k) => {
+      const yy = yb - h * k, ww = w - (w - top) * k;
+      ctx.fillStyle = lin(x - ww / 2, 0, x + ww / 2, 0, [[0, "#3A3E52"], [0.3, "#F2F4FA"], [0.6, "#7A8098"], [1, "#262A3A"]]);
+      ctx.beginPath(); ctx.ellipse(x, yy, ww / 2 + 1, w * 0.06, 0, 0, Math.PI); ctx.lineTo(x - ww / 2 - 1, yy - 4); ctx.ellipse(x, yy - 4, ww / 2 + 1, w * 0.06, 0, Math.PI, 0, true); ctx.fill();
+    });
+    // top cap
+    ctx.fillStyle = lin(x - top / 2, yb - h, x + top / 2, yb - h, [[0, "#6A7088"], [0.35, "#FFFFFF"], [1, "#5A6078"]]);
+    ctx.beginPath(); ctx.ellipse(x, yb - h, top / 2, w * 0.1, 0, 0, 7); ctx.fill();
+    // rim
+    ctx.fillStyle = lin(x - w / 2, 0, x + w / 2, 0, [[0, "#3A3E52"], [0.3, "#E8EBF4"], [1, "#262A3A"]]);
+    ctx.beginPath(); ctx.ellipse(x, yb, w / 2, w * 0.13, 0, 0, Math.PI); ctx.fill();
+    // specular streak
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = "rgba(255,240,220,0.35)";
+    ctx.beginPath(); ctx.moveTo(x - w * 0.2, yb - 6); ctx.lineTo(x - top * 0.16, yb - h + 6); ctx.lineTo(x - top * 0.06, yb - h + 6); ctx.lineTo(x - w * 0.1, yb - 6); ctx.fill();
+    ctx.restore();
+    if (o.ring) {
+      ctx.save();
+      ctx.strokeStyle = o.ring; ctx.lineWidth = 3; ctx.shadowColor = o.ring; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(x, y + 2, w * 0.62, w * 0.17, 0, 0, 7); ctx.stroke(); ctx.restore();
+    }
+    if (o.lit) AG.glow(ctx, x, yb - h * 0.5, w * 0.9, "rgba(255,214,120,0.9)", o.lit);
+  }
+
+  function cross(x, y) {
+    ctx.save(); ctx.strokeStyle = "#FF3B5C"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.shadowColor = "#FF3B5C"; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(x - 9, y - 9); ctx.lineTo(x + 9, y + 9); ctx.moveTo(x + 9, y - 9); ctx.lineTo(x - 9, y + 9); ctx.stroke(); ctx.restore();
+  }
+
+  const t0 = performance.now();
+  function draw(now) {
+    const t = (now - t0) / 1000;
+    ctx.clearRect(0, 0, W, H);
+    room();
+    const orbS = cupW * 0.17;
+    if (state === "show") {
+      // round 1: the charge goes under the middle cup in full view
+      const k = 1;
+      charge(slotX(k), baseY - orbS, orbS, t);
+      for (let i = 0; i < N; i++) cup(slotX(i), baseY, cupW, i === k ? cupH * 0.62 : 0);
+    } else if (state === "swap") {
+      // cups 1 and 3 crossing: one passes in front, lower and larger, the other behind
+      const a = 1, b = 2, p = 0.55;
+      const xa = slotX(a) + (slotX(b) - slotX(a)) * p, xb = slotX(b) + (slotX(a) - slotX(b)) * p;
+      const arc = Math.sin(p * Math.PI) * cupW * 0.32;
+      for (let i = 0; i < N; i++) if (i !== a && i !== b) cup(slotX(i), baseY, cupW);
+      // motion trails on the felt
+      ctx.save(); ctx.strokeStyle = "rgba(255,214,150,0.22)"; ctx.lineWidth = cupW * 0.18; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(slotX(b), baseY - arc * 0.2); ctx.quadraticCurveTo((slotX(a) + slotX(b)) / 2, baseY - arc * 2, xb + cupW * 0.1, baseY - arc); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(slotX(a), baseY + 4); ctx.quadraticCurveTo((slotX(a) + slotX(b)) / 2, baseY + arc * 1.6, xa - cupW * 0.1, baseY + arc * 0.9); ctx.stroke();
+      ctx.restore();
+      cup(xb, baseY - arc, cupW * 0.94, 0, { blur: 1.2 });
+      cup(xa, baseY + arc * 0.9, cupW * 1.06, 0, { blur: 1.2 });
+    } else if (state === "pick") {
+      for (let i = 0; i < N; i++) cup(slotX(i), baseY, cupW, 0, { ring: `rgba(34,228,255,${0.45 + 0.25 * Math.sin(t * 4 + i)})` });
+    } else if (state === "win") {
+      // the last pick lifts on the charge, then it jumps to every cup in turn and lights it
+      const k = 3;
+      const lift = Math.min(1, t / 0.4);
+      charge(slotX(k), baseY - orbS, orbS * (1 + Math.min(0.4, t * 0.3)), t, 1.4);
+      for (let i = 0; i < N; i++) {
+        const on = Math.max(0, Math.min(1, (t - 0.5 - Math.abs(i - k) * 0.18) / 0.3));
+        cup(slotX(i), baseY, cupW, i === k ? cupH * 0.6 * lift : on * 8, { lit: on * 0.6, ring: on > 0.5 ? "rgba(226,192,122,0.95)" : null });
+        if (i !== k && on > 0 && on < 1) {
+          ctx.save(); ctx.strokeStyle = "rgba(255,246,215,0.95)"; ctx.lineWidth = 2; ctx.shadowColor = "#FFE7A3"; ctx.shadowBlur = 12;
+          const r = AG.rng(i * 7 + Math.floor(t * 20)); ctx.beginPath(); ctx.moveTo(slotX(k), baseY - orbS);
+          for (let j = 1; j <= 5; j++) ctx.lineTo(slotX(k) + (slotX(i) - slotX(k)) * (j / 5), baseY - cupH * 0.5 - Math.sin((j / 5) * Math.PI) * 30 + (r() - 0.5) * 14);
+          ctx.stroke(); ctx.restore();
+        }
+      }
+    } else if (state === "loss") {
+      // your pick (cup 2) lifts on nothing; the charge was under cup 4; the last swaps' path is drawn on the felt
+      const mine = 1, right = 3;
+      ctx.save(); ctx.setLineDash([7, 6]); ctx.strokeStyle = "rgba(34,228,255,0.8)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(slotX(0), baseY + 16);
+      ctx.quadraticCurveTo((slotX(0) + slotX(2)) / 2, baseY + 50, slotX(2), baseY + 16);
+      ctx.quadraticCurveTo((slotX(2) + slotX(4)) / 2, baseY + 54, slotX(4), baseY + 16);
+      ctx.quadraticCurveTo((slotX(4) + slotX(3)) / 2, baseY + 40, slotX(3), baseY + 18);
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(34,228,255,0.9)";
+      const ax = slotX(3), ay = baseY + 18; ctx.beginPath(); ctx.moveTo(ax - 2, ay + 1); ctx.lineTo(ax + 9, ay + 9); ctx.lineTo(ax + 11, ay - 4); ctx.fill();
+      ctx.restore();
+      const up = Math.min(1, t / 0.5);
+      charge(slotX(right), baseY - orbS, orbS, t);
+      for (let i = 0; i < N; i++) cup(slotX(i), baseY, cupW, i === mine ? cupH * 0.45 * up : i === right ? cupH * 0.62 * Math.max(0, Math.min(1, (t - 0.5) / 0.4)) : 0, { ring: i === right ? "rgba(34,228,255,0.9)" : null });
+      if (up >= 1) cross(slotX(mine), baseY - 8);
+    }
+    if (t < 2.4) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  AG.ready();
+})();
+</script>
+</body>
+</html>

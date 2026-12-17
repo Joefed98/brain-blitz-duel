@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Matchmaker, attention gallery mockup</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/frame.css">
+<style>
+  .mm-board { padding: 6px 8px; }
+  .mm-grid { display: grid; gap: var(--gap); }
+  .mm-card { width: var(--cw); height: var(--ch); perspective: 700px; }
+  .mm-inner {
+    position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+    transition: transform 460ms cubic-bezier(0.3, 0.7, 0.2, 1.15);
+  }
+  .mm-card[data-up] .mm-inner { transform: rotateY(180deg); }
+  .mm-face {
+    position: absolute; inset: 0; border-radius: var(--jz-radius-sm); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    overflow: hidden;
+  }
+  /* round 2: today's back (plum, pink lattice, pink ring) with the bolt (assets/cardbacks.js, ?back=A–D; A is the pick) */
+  .mm-back {
+    background: #1A0820;
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 4px 0 #12051A, 0 8px 14px rgb(0 0 0 / 0.45);
+    display: grid; place-items: center;
+  }
+  .cb-fill { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cb-emblem { position: relative; aspect-ratio: 1; height: auto; max-height: 62%; filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6)); }
+  /* the face: today's dark card, lacquered and lit from the top left, its shape glossy */
+  .mm-front {
+    transform: rotateY(180deg);
+    background: radial-gradient(130% 100% at 25% 8%, #3A3442, #221E2A 55%, #141218);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 -3px 0 rgb(0 0 0 / 0.4), 0 4px 0 #0A090E, 0 8px 14px rgb(0 0 0 / 0.45);
+    display: grid; place-items: center;
+  }
+  .mm-front svg { width: 66%; height: 66%; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.55)); }
+  .mm-card[data-matched] .mm-front { box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 12px rgb(226 192 122 / 0.55), 0 4px 0 #0A090E; }
+  .mm-card[data-matched] .mm-front::after { content: ""; position: absolute; inset: 0; background: rgb(4 6 12 / 0.12); }
+  .mm-card[data-left] .mm-front { box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 4px 0 #0A090E, 0 8px 14px rgb(0 0 0 / 0.45); }
+  /* the win: a wave of light runs across the grid */
+  @keyframes mm-wave {
+    0% { filter: brightness(1); transform: translateY(0); }
+    35% { filter: brightness(1.45) drop-shadow(0 0 14px rgb(226 192 122 / 0.95)); transform: translateY(-6px); }
+    100% { filter: brightness(1.08) drop-shadow(0 0 6px rgb(226 192 122 / 0.6)); transform: translateY(0); }
+  }
+  .mm-card[data-wave] { animation: mm-wave 700ms ease-out both; animation-delay: var(--d); }
+  .mm-count { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid var(--jz-cyan); font: 800 13px/1 var(--jz-font); color: var(--jz-text); }
+</style>
+</head>
+<body>
+<script src="assets/frame.js"></script>
+<script src="assets/cardbacks.js"></script>
+<script>
+(() => {
+  const P = AG.params;
+  const level = P.get("level") || "normal";
+  const state = P.get("state") || "play";
+  const L = { easy: { pairs: 8, cols: 4 }, normal: { pairs: 15, cols: 5 }, hard: { pairs: 21, cols: 6 }, expert: { pairs: 28, cols: 7 } }[level];
+  const rows = Math.ceil((L.pairs * 2) / L.cols);
+
+  // ---------------------------------------------------------------- symbols: six shapes in six colours, lit and glossy
+  const COLS = [["#FF6B5E", "#B8222C"], ["#5AA8FF", "#1E4FB8"], ["#46E38A", "#13824A"], ["#FFD24A", "#C98A10"], ["#C69BFF", "#6A2FC8"], ["#FF8AD8", "#B8268A"]];
+  const SHAPES = {
+    circle: '<circle cx="50" cy="50" r="34"/>',
+    tri: '<path d="M50 12 88 82H12Z" stroke-linejoin="round"/>',
+    square: '<rect x="18" y="18" width="64" height="64" rx="10"/>',
+    diamond: '<path d="M50 8 90 50 50 92 10 50Z"/>',
+    star: '<path d="M50 8l11.8 26 28.2 3.1-21 19.1 5.9 27.8L50 70l-24.9 14 5.9-27.8-21-19.1 28.2-3.1Z"/>',
+    hex: '<path d="M50 10 85 30v40L50 90 15 70V30Z"/>',
+  };
+  const NAMES = Object.keys(SHAPES);
+  function symbol(i) {
+    const shape = NAMES[i % 6], [hi, lo] = COLS[(i + Math.floor(i / 6) + 1) % 6];
+    const id = "g" + i;
+    return `<svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+        <radialGradient id="${id}" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".18" stop-color="${hi}"/><stop offset="1" stop-color="${lo}"/></radialGradient></defs>
+      <g fill="url(#${id})" stroke="${lo}" stroke-width="3">${SHAPES[shape]}</g>
+      <g fill="#fff" opacity=".35" transform="translate(50 50) scale(.42) translate(-62 -66)">${SHAPES[shape]}</g></svg>`;
+  }
+  const BOLT = `<svg viewBox="0 0 24 34"><defs><linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBEDC4"/><stop offset=".5" stop-color="#E6C67E"/><stop offset="1" stop-color="#A8843E"/></linearGradient></defs><path d="M14 1 2 19h8l-3 14L22 13h-8l4-12z" fill="url(#bolt)"/></svg>`;
+
+  CARDBACKS.defs();
+  const BACK = CARDBACKS.back(P.get("back") || "A");
+
+  // a fixed shuffle
+  const r = AG.rng(level.length * 97 + 5);
+  const deck = [];
+  for (let i = 0; i < L.pairs; i++) deck.push(i, i);
+  for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+
+  // which pairs are matched in the play picture
+  const matchedPairs = new Set();
+  const playMatched = { easy: 3, normal: 6, hard: 9, expert: 12 }[level];
+  if (state === "play") for (let i = 0; i < playMatched; i++) matchedPairs.add(i * 2 % L.pairs);
+  if (state === "loss") for (let i = 0; i < L.pairs - 4; i++) matchedPairs.add(i);
+  if (state === "win") for (let i = 0; i < L.pairs; i++) matchedPairs.add(i);
+  const left = L.pairs - matchedPairs.size;
+
+  const f = AG.frame({
+    name: "Matchmaker",
+    context: `Attention, ${level[0].toUpperCase() + level.slice(1)}`,
+    timerLeft: state === "preview" ? 1 : state === "loss" ? 0 : state === "win" ? 0.36 : 0.64, timerS: 90, best: 184,
+    dock: state === "preview" ? `<span class="ag-chip"><span class="mm-count">3</span>Look now, the cards turn in 3 s</span>` : `<span class="ag-chip">Misses <b>${state === "play" ? 3 : state === "win" ? 4 : 9}</b></span>`,
+  });
+  f.board.classList.add("mm-board");
+  f.setFigure({
+    cap: "pairs left", num: state === "preview" ? L.pairs : left,
+    side: state === "preview" ? "remember them" : "",
+    tone: state === "win" ? "gold" : state === "loss" ? "loss" : undefined,
+  });
+
+  // ---------------------------------------------------------------- the grid fills the slot down to the dock
+  const box = f.box();
+  const gap = L.cols >= 7 ? 5 : 7;
+  let cw = (box.w - gap * (L.cols - 1)) / L.cols;
+  let ch = (box.h - gap * (rows - 1)) / rows;
+  ch = Math.min(ch, cw * 1.45);
+  cw = Math.min(cw, ch * 0.9 / 0.9);
+  const grid = document.createElement("div");
+  grid.className = "mm-grid";
+  grid.style.cssText = `--gap:${gap}px;--cw:${cw}px;--ch:${ch}px;grid-template-columns:repeat(${L.cols}, ${cw}px)`;
+  grid.innerHTML = deck.map((p, i) => `<div class="mm-card" data-i="${i}" data-p="${p}" role="button" aria-label="Card"><div class="mm-inner">
+      <div class="mm-face mm-back">${BACK}</div><div class="mm-face mm-front">${symbol(p)}</div></div></div>`).join("");
+  f.board.appendChild(grid);
+  window.__mm = { cw, ch, cols: L.cols, rows };
+
+  const cards = [...grid.children];
+  cards.forEach((c) => {
+    const p = +c.dataset.p;
+    if (state === "preview" || matchedPairs.has(p)) c.dataset.up = "";
+    if (state !== "preview" && matchedPairs.has(p)) c.dataset.matched = "";
+  });
+  if (state === "play") {
+    // one card up, its guess mid-flip
+    const open = cards.filter((c) => !c.dataset.up);
+    open[2].dataset.up = "";
+    open[7].querySelector(".mm-inner").style.cssText = "transition:none;transform:rotateY(142deg)";
+  }
+  if (state === "win") {
+    cards.forEach((c, i) => {
+      const row = Math.floor(i / L.cols), col = i % L.cols;
+      c.style.setProperty("--d", (row + col) * 70 + "ms");
+      c.dataset.wave = "";
+    });
+  }
+  if (state === "loss") {
+    // the unmatched pairs all turn up together
+    setTimeout(() => cards.forEach((c) => { if (!c.dataset.up) { c.dataset.up = ""; c.dataset.left = ""; } }), 300);
+  }
+
+  // live play in the browser: tap to flip; two the same stay up
+  let firstUp = null, busy = false;
+  if (state === "play") grid.addEventListener("click", (e) => {
+    const c = e.target.closest(".mm-card"); if (!c || c.dataset.up || busy) return;
+    c.querySelector(".mm-inner").style.cssText = "";
+    c.dataset.up = "";
+    if (!firstUp) { firstUp = c; return; }
+    if (firstUp.dataset.p === c.dataset.p) { firstUp.dataset.matched = c.dataset.matched = ""; firstUp = null; return; }
+    busy = true;
+    setTimeout(() => { delete c.dataset.up; delete firstUp.dataset.up; firstUp = null; busy = false; }, 900);
+  });
+  AG.ready();
+})();
+</script>
+</body>
+</html>
