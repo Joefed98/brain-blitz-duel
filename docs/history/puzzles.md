@@ -1,0 +1,275 @@
+# History: Puzzles
+
+> Moved word for word out of `CLAUDE.md` on 17 Dec 2026 (main a099c357). Puzzle scoring (`puzzleScoreRev` 2 and 3, the standard, partial credit), Word, Number, Logic, Pattern and Attention batches, overhauls, levels, intro demos and the puzzle frame.
+> Dates and wording are the originals; nothing here has been updated since. Current rules live in `CLAUDE.md`.
+
+- `src/puzzles/<game>.tsx` — one module per puzzle type (UI + definition), registered in
+  `src/lib/duel/registry.ts` (`RETIRED_TYPES` = practice-only, now in `catalogue.ts`); **then run
+  `bun scripts/game-catalogue.ts`** (game-catalogue-check fails until the catalogue and loaders match).
+- Strikeout, Cryptogrid and Swapword (`strikeout`, `codeword`, `swapword`): answers from
+  `commonWords.server.ts` (SCOWL sizes ≤ 35, built by `scripts/common-words-build.ts`) through
+  `answerWords()` in `dictionary.server.ts` (Strikeout `strikeoutRev 2`'s 8-letter answers from
+  `strikeoutWords.server.ts`, `scripts/strikeout-words-build.ts`, same rules); boards from the room seed (`wordSeed.server.ts`;
+  Cryptogrid from the 1,000-board bank `codewordBank.server.ts`, `scripts/codeword-bank.ts`).
+  Live feedback comes from `checkMovesFn` / `practiceCheckMovesFn` (`moves.server.ts`): the phone
+  sends its whole move list and gets back only the board view. Shared QWERTY keypad:
+  `src/components/puzzles/LetterKeypad.tsx`.
+- **Scoring report batch 2** (20 Oct 2026, `docs/scoring-targets.md` "Scoring report batch 2"; open, speed and
+  engine games, no arcade curve or bot changed): Nucleus `wordsmithRev 2` (one curve on word points,
+  `WORDSMITH_V2_CURVE`, 140 at most without a word using every tile), Forage `wordHuntRev 2` (the phone sends rejected
+  traces as `!cells` after the words; misses beyond 10 + 2 per word cost 3 % each; the traced word shows in the
+  `AcceptedWordChip` row), Flash and Bang On `tapRev 4` (one curve each; Flash's decoy cut in `replayFlash` past half
+  the decoys tapped), Tenfall `tenRev 3` (tenRev 1's raw score, overshoots beyond 4 cost 5), Pull! `clayRev 8`
+  (quick-hit part, `clayQuickScore`), Mixed Signals `clashRev 7` (`CLASH_GREAT_MAP`: unfinished at most 110, a finish
+  120+); Letterfall is practice only. The new open-game stamps score on their own curve: their rev-2 knots row is the
+  identity (`REV2_IDENTITY_KNOTS` in `puzzleScoreRev2.ts`). `WORDSMITH_REV_TARGET` / `WORDHUNT_REV_TARGET` are the dealt
+  stamps (2); the rev-1 curves are `WORDSMITH_REV_CURVE` / `WORDHUNT_REV_CURVE`. Help (`instructions.ts`) and intro
+  (`introScore.ts`) texts state the new stamps; Nucleus' and Forage's found words (and Forage's misses) are stage state
+  (`useStageState`), so a room reload keeps them. Known exceptions: Tenfall's average 97 (raw shape, to revisit with
+  beta data); Forage's misses are reported by the phone. scoring-batch2-check (~10 s,
+  `scripts/fixtures/scoring-batch2-runs.json.gz`, `--record` to re-record).
+- **Puzzle helper, `puzzleScoreRev 3`** (20 Oct 2026, batch 1 of `docs/scoring-report-oct-2026.md`; results, misses
+  and decisions in `docs/scoring-rev3-oct-2026.md`): every finish puzzle scores unfinished = min(110, 110 × progress ÷
+  oneShort) and a correct finish = 120 + 30 × min(1, time-left share ÷ fastShare) × efficiency (`puzzleScoreRev3.ts`,
+  per-game `fastShare` 0.40–0.75 and `oneShort`; mistakes only cut the 30); progress from `puzzleProgress.ts`
+  (server-only: Slider's rows 30/70/90/110, Trail's path, Counterweight/Operator/Brimful credit inside the current
+  step, Strikeout's fifth word, Interlock's words being built, Exact's distance, solver distance on Turntable,
+  Gridlock, Jumbled, Blackout and Hanoi with best-reached tables cached per board, a push bound on Heave; the rest rev
+  1's credit), stored as `extra.progressShare` (finishes: `time`, `efficiency`). Open games keep rev 2's curves. Help
+  and intro numbers come from `puzzleBandsText.ts` (`DEALT_LIMIT_S`, "150 if you finish in about N s with no
+  mistakes"). Checks proving rev 2 pin new deals to it (`pinDealtPuzzleScoreRev(2)`). scoring-rev3-check (~6 s) on
+  `scripts/fixtures/scoring-rev3-runs.json.gz` (`bun scripts/scoring-rev3-record.ts`). `scripts/scoring-report.ts
+  --combine=<dir> --rev3-doc=docs/scoring-rev3-oct-2026.md` rewrites the results tables. Same batch: Interlock's Done
+  needs all 15 tiles (rev 3 grades a short grid as progress) and word tiles get Slider's gold border; Colour Flood
+  `floodRev 3` deals a pool no colour cycling can finish (flood-cycle-check); Strikeout `strikeoutRev 4` (12 strikes),
+  Cryptogrid `codewordRev 3` (a sixth starting letter), Swapword `swapwordRev 3` (minimum + 8), Lookout
+  `wordSearchRev 2` (no theme-name words, `wordSearchBankRev2.server.ts`); a room round's stage state is saved with
+  the draft (`stageState.ts` `persistStageState`, puzzles only), so a reload continues the board
+  (stage-state-reload-check).
+- **Puzzle top-up** (26 Oct 2026, `docs/depth/topup-oct-2026.md`; puzzles only, no arcade game): 22 puzzles raised to 200
+  whose near-perfect play sat under the bar retuned on new stamps (Flash and Bang On `tapRev` 6, `chainDepthRev` 2,
+  `clashRev` 9, `scanRev` 3, `countRev` 4, `wordsmithRev` 4, `tileGridRev` 2, `wordSlideRev` 2, `wordHuntRev` 4,
+  `strikeoutRev` 6, `swapwordRev` 5, `wheelRev` 3, `depthRev` 2 for Safe Cracker, Box Six, Colour Flood and Shikaku,
+  stamp 2 for Tessellate, Pipeline, Lightbender, Turntable and Heave); the same boards and play, partial credit so trying
+  play never scores 0. `pinPreTopup` (`src/lib/duel/depthTopup.ts`) deals the stamps before it for the batch checks;
+  `bun scripts/depth-topup-bands.ts` measures every game on tuning and fresh seeds; depth-topup-check (~95 s, halves on
+  shards a and b) proves legacy grades, deals and the bar. Lookout is left unchanged (its bonus word is found in under
+  half of near-perfect runs).
+- **Joe's phone notes** (27 Oct 2026, `docs/phone-notes-oct-2026.md`; scoring formulas unchanged): Swapword
+  `swapwordRev 6` (4 more swaps), Counterweight `balanceRev 3` and Brimful `measureRev 3` (1.5× the hangs and pours),
+  Topsy-Turvy `gravityRev 4` (2× the tilts; a ball home blocks), Bonk `whackRev 4` (the diamond up 450 ms), Labyrinth
+  `mazeRev 2` (stars anywhere reachable), Matchmaker `pairRev 2` (the gold pair pays in the first 30 s; the answer
+  carries the gold match's time, `@ms`), Jumbled shown as **Gradient** (`tiles`, `tilesRev 4`: swaps, tiles lock once
+  home, a colour scheme per round from `gradientPalette.ts`); Trail is a Logic game; look only: Strikeout's solved
+  words above the tiles, Flash's light-orange trap, a softer Chain glow, Mixed Signals' words shrunk to fit their lane,
+  slimmer Hanoi discs. New stamps come from `dealtNotesRev` (`phoneNotes.ts`); checks written for older stamps pin
+  them with `pinPrePhoneNotes(true)`. phone-notes-check (~4 s) proves it. The Topsy-Turvy, Gradient and Bonk intro
+  demos stay stopped until re-recorded on the new stamps.
+- **The puzzle scoring standard** (27 Oct 2026, `docs/scoring-standard.md`; one PR per category): one shape for 45
+  puzzles (Nucleus, Forage, Flash, Bang On, Bonk and Pull! stay outside): a finish is 150 + speed + bonus (max 200; speed
+  full by the game's "full by" time, then even to 0 at the buzzer; par bonuses full at par, 0 at twice par; clean
+  bonuses less a fixed amount a mistake), unfinished credit at most 130 with "how early" extras. Each game's own live
+  stamp moves up by one (`STANDARD_STAMPS` in `src/lib/duel/standard/stamps.ts`, dealt by `dealStandard` in
+  `generatePuzzle`; checks written for older stamps pin them with `pinPreStandard(true)`); `gradeAnswer` sends a standard
+  puzzle to `standard/grade.server.ts` (each category's module: `word`, `number`, `attention`, `pattern`, `logic`
+  `.server.ts`) before the depth path, which still scores every older puzzle. The shape's arithmetic is
+  `standard/shape.ts`. Part times: on a timed standard stamp the stage wrapper (`FeedbackStage`) appends a draft
+  timeline (`standard/timeline.ts`: every draft with its round-clock time, kept on the device as `duelz.timeline.v1:`);
+  `gradeAnswer` splits it off, grades and stores the plain answer, and the grader rebuilds the drafts for the early
+  extras and the history-based clean bonuses (none without a valid timeline). standard-legacy-check regrades 5,400
+  cases recorded on main 158fd83 (`scripts/standard-legacy-record.ts`); standard-shape-check, standard-timeline-check
+  and one `standard-<group>-check` per group prove the rest; `bun scripts/standard-bands.ts [types]` is the sanity
+  report (kit players nothing → near-perfect). The graders are imported by name (`STANDARD_GAMES` in `standard/games.server.ts`): until 29 Oct 2026 they were
+  registered by bare side-effect imports, which the production build drops (`"sideEffects": false`), so the live app
+  graded every standard puzzle on the older path. **Never register anything by a bare `import "./x"`.**
+  standard-live-check (~3 min, `play9`) builds the app for production and plays practice rounds in Chromium and room
+  rounds on the built bundle, failing unless the server stores the standard's 150 base, and grades every stored arcade
+  run through the built bundle; no-side-effect-imports-check (~1 s) fails on any bare side-effect import under `src/`.
+- **Joe's puzzle notes** (28 Oct 2026, `docs/puzzle-notes-oct-2026.md`; scoring formulas unchanged): Slider
+  `wordSlideRev 4` (with four rows locked as words, tap two tiles of the last row to swap them; a move; the server
+  applies a swap only while every locked row is a dictionary word, `replayWordSlideFor`), Tally `countRev 6` (tray 2
+  asks, seeded, a colour and a shape, a shape alone or a colour alone; `ask` on the stage); look only: Strikeout's solved
+  words centred between the top bar and the tiles (the tiles keep their place), Integer Pyramid's stones turning gold
+  bottom row first on every completed pyramid, Flash's summary without the flash count. Stamps one above the standard's
+  (`dealPuzzleNotes` in `puzzleNotes.ts`, after `dealStandard`); checks written for the standard's pin them with
+  `pinPrePuzzleNotes(true)`. puzzle-notes-check (~5 s); shots `bun scripts/shots/puzzle-notes-shots.ts`.
+- **New grid puzzles: Fences, Fillomino, Bridges (Logic) and Kakuro (Number)** (1 Nov 2026; `docs/scoring-standard.md`
+  "New grid puzzles born on the standard"): dealt in rooms from the start, born on the puzzle scoring standard at their own
+  stamps (`fencesRev` / `fillominoRev` / `bridgesRev` / `kakuroRev` 1; `STANDARD_STAMPS` with `live` 0). Rules and answer
+  encodings in `src/lib/duel/<game>.ts` (shared), the seeded generator and the solver that proves exactly one solution and
+  grades difficulty in `<game>.server.ts` (built from the room seed salted by type, `gameSeed`), the stage, reveal and fixed
+  intro example in `src/puzzles/<game>.tsx`, the look in `src/polish-logic/<game>.css`. One grader for all four,
+  `standard/grid.server.ts` (numbers `gridRules.ts`, texts `gridText.ts`): unfinished credit counts the solution's items
+  placed *less* the wrong ones, so guessing never pays; the verdict and progress for summaries and reveals come from
+  `gridPuzzles.ts`. Kits `scripts/puzzle-fairness/kits-<game>.ts`, checks `scripts/<game>-check.ts`, script helpers
+  `scripts/grid-puzzles-lib.ts`; standard-live-check plays all four and grades a room round of each on the production
+  build. Intro demos not yet recorded (stills).
+- **Puzzle batch** (3 Nov 2026, `docs/puzzle-batch-nov-2026.md`): display names **Regions** (`fillomino`), **Island
+  Link** (`bridges`) and **Loopline** (`fences`), ids and stamps unchanged. Regions plays number first (a 1–9 pad and an
+  eraser: pick a number, then tap or drag squares; a square already holding it clears), tints a group of N squares of N
+  softly with touching tinted regions always in different shades (right size, never "correct"), and has Undo and Reset;
+  Island Link and Loopline get Undo and Reset in the actions row; no scoring change for the three. Labyrinth `mazeRev 4`,
+  Topsy-Turvy `gravityRev 6` and Skid `slideRev 3` (`src/lib/duel/parMoves.ts`, `dealParMoves` after the puzzle notes):
+  the standard stamp's board with no stars or gems (Topsy-Turvy's stored routes the shortest without stars), a finish
+  150 + up to 30 speed + up to 20 par moves (full at par, 0 at twice par), unfinished unchanged; checks written for the
+  standard's stamps pin it off with `pinPreParMoves(true)`. puzzle-batch-nov-check (~50 s) proves the deals, 174 answers
+  recorded on main regrading exactly (`scripts/fixtures/puzzle-batch-nov-legacy.json.gz`,
+  `scripts/puzzle-batch-nov-record.ts`), a flawless solve at 200, the par line, unfinished unchanged, the bands weak →
+  flawless and that guessing never pays.
+- **Puzzle polish** (3 Nov 2026, Joe's audit of the six puzzle categories; `docs/puzzle-polish-nov-2026.md`): status
+  lines in every game touched are separate label-and-value pills (`HudPills`, `src/components/puzzles/HudPills.tsx`; a
+  limit counter passes `limit` so `data-move-limit` stays). **Operator** `gapsRev 1` (`operatorGaps.ts`, builder
+  `operatorGaps.server.ts`, screen `src/puzzles/equationGaps.tsx`): equation 1 signs, 2 numbers from a tray of five (two
+  decoys, each used once), 3 and 4 mixed (gold circles take a sign, teal squares a number; 4 keeps × and ÷); any true fill
+  counts (worked out left to right, whole steps), each built with one to three answers (equation 1 exactly one), answers
+  `gapAnswers` server-side; `pinPreOperatorGaps(true)` deals the signs-only stamp; the intro demo stays stopped until
+  recorded on gapsRev 1. **Labyrinth** `mazeRev 5`, **Topsy-Turvy** `gravityRev 7`, **Skid** `slideRev 4` (`parMoves.ts`):
+  the puzzle batch's boards with `par` stored and shown ("Moves" / "Par" pills, `shownPar`), speed full by 32 / 32 / 30 s,
+  par points 0 at 1.5× par; `pinPreParStrict(true)` deals the batch's stamps. Skid, Chroma Lines and Tessellate's
+  "150 at par" in the audit was the dev intro example dealt without live stamps (now the live deal at the example seed,
+  `practice.functions.ts`), not a live scoring bug. puzzle-polish-nov-check (~4 min; legacy
+  `scripts/fixtures/puzzle-polish-nov-legacy.json.gz`, `scripts/puzzle-polish-nov-record.ts`); bands
+  `bun scripts/puzzle-polish-bands.ts --seeds=60`.
+- **Word scoring fix** (7 Nov 2026, `docs/word-scoring-nov-2026.md`, Code audit 5 issues 10 and 17; `wordNov7.ts`,
+  `dealWordNov7` last in `generatePuzzle`): Interlock `tileGridRev 4` (big words scaled to the deal's own maximum, so
+  the dealt solution scores 200; unfinished tiles: in a real word or placed as in the answer grid, shifted or turned,
+  less tiles off it), Slider `wordSlideRev 5` (unfinished credit 120 × slides closer to the dealt words ÷ the start's
+  distance, `wordSlideDistance.server.ts`, or 24 a row made into another real word; no early extras), Lookout
+  `wordSearchRev 5` (max(0, words + bonus − penalty)). Checks written for the older stamps pin `pinPreWordNov7(true)`.
+  word-nov7-check (~16 s; legacy `scripts/fixtures/word-nov7-legacy.json.gz`, `scripts/word-nov7-record.ts`); report
+  `bun scripts/word-nov7-bands.ts [--pin]`.
+- **Speed and Pipeline scoring fix** (7 Nov 2026, `docs/speed-pipes-scoring-nov-2026.md`, Code audit 5 issues 9, 18
+  and 23h; `speedPipesNov7.ts`): Flash and Bang On `tapRev 7` (each flash or watch scored on tapRev 6's curve on its
+  own, a miss 0, the curve part their average, `extra.depth.each`; Ascend keeps its stamp), Pipeline `pipesRev 4`
+  (`dealPipesPlaced`; unfinished credit counts tiles turned into their solved orientation anywhere, out of those wrong
+  at the deal, less a tile turned out of place, so random turning averages 0). The standard-bands kit now sends
+  Pipeline's tap log (`asPhoneSends`). Checks for the older stamps pin `pinPreNov7(true)`. speed-pipes-nov7-check
+  (~5 s; legacy `scripts/fixtures/speed-pipes-nov7-legacy.json.gz`, `scripts/speed-pipes-nov7-record.ts`); report
+  `bun scripts/speed-pipes-nov7-bands.ts [--old]`.
+- **Partial-credit fixes** (7 Nov 2026, `docs/partial-credit-nov-2026.md`, from `docs/audit-nov-2026/scoring.md` issues 1, 3
+  and 4; `src/lib/duel/partialCredit.ts`): Blackout, Hanoi and Polypotions `depthRev 3`, Gridlock `unblockRev 3`, Turntable
+  `ringsRev 4` score an unfinished round 130 × the solver-distance share (the stored minimum closed by the best board,
+  net of waste; `puzzleProgress.ts` / `solverProgress.server.ts`; no early extras), which never dips along the optimal
+  line; Exact `depthRev 4` 130 × the share of a solution built (`exactBuildShare`: numbers still needed, less a step for
+  each step that brought it no closer) or the closeness curve, whichever is more; Gradient `tilesRev 7` a swap limit,
+  1.5 × par rounded up (`swapLimit`, `gradientSwapLimit` in `jumbled.ts`, the "Left" pill; swaps past it never count),
+  unfinished 130 × the swap-minimum share less half a swap per wasted one, so random swapping scores 0 (was 185).
+  Finishes unchanged. `dealPartialCredit` runs last in `generatePuzzle`; checks written for the standard's stamps pin it
+  off with `pinPrePartialCredit(true)`. Help, intro and the reveal's note ("45 % of the way") describe the new stamps.
+  partial-credit-check (~20 s; `scripts/fixtures/partial-credit-legacy.json.gz` recorded on main by
+  `scripts/partial-credit-record.ts`); bands `bun scripts/partial-credit-bands.ts [types…] [--seeds=30]`.
+- **The Word overhaul, stage 1** (phase 2 step 4, 15 Nov 2026; `docs/design/game-reviews/word.md`, gallery
+  `docs/design/pages-review/word/GALLERY.md`). *Look* (display only): every Word piece is a Blender render
+  (`scripts/word-art/word_art.py`, bpy from PyPI, run from a venv outside the repo; deterministic) in
+  `public/word-art/` (`manifest.json`), laid under live letters through attributes: `data-wa` = tile / tile-sm / disc /
+  well / key / pip with `data-wa-tone` (gold, teal, grey, red, dim, sapphire), `data-wa-btn` = gold / navy (nine-sliced),
+  in `src/polish-word/word-look.css` (four attributes deep: it outranks the older tile rules) and one file a game in
+  `src/polish-word/`. No glows. **Re-run word_art.py after changing a piece's material and keep its sizes under 20 KB.**
+  Reveals whose markup a legacy check compares keep it: Strikeout's reveal is styled by its existing attributes, and
+  Roundabout's crossword takes the art only live and on wheelRev 5 (`Crossword art`). The keyboards (`LetterKeypad`)
+  are 52 px keys with a pop-up letter preview and a key cue (`strikeout.key` / `codeword.key`, `word.key.mp3` behind
+  NEW_GAME_SOUNDS) and sit at the bottom. The round-end list is `WordDropList` (words drop in, the longest gold).
+  *Game changes* (`src/lib/duel/wordOverhaul.ts`, layer `dealWordOverhaul` in `wordOverhaul.server.ts`, last in
+  DEAL_LAYERS; `pinPreWordOverhaul(true)` deals the stamps before): Nucleus `wordsmithRev 5` (counted words and the
+  missed list everyday only; obscure words score as bonus words, the verdict's `bonus`), Slider `wordSlideRev 6` (par =
+  the proven fewest slides; Reset asks first), Lookout `wordSearchRev 6` (the round goes on after the sixth word, Done;
+  speed measured at the sixth word), Roundabout `wheelRev 5` (`letterWheelBankRev5.server.ts`,
+  `bun scripts/letter-wheel-bank.ts --rev5 [--check]`: common-answer slot words, at most two of three letters),
+  Cryptogrid `codewordRev 6` (only letters shown wrong cost the clean crack; the selection jumps on). Display: Interlock
+  live red runs and drag back to the tray, Forage's miss pill, Roundabout's miss vs repeat, Swapword's intro swap.
+  ElevenLabs list: `docs/sound-cues/word-elevenlabs.md`. Checks: word-overhaul-check; screens `scripts/screens/word.ts`.
+  Reveals (Joe's reveal brief): on the new stamps only (`overhaulReveal(puzzle)`, `REVEAL_FROM` in wordOverhaul.ts; older
+  stamps draw their reveal exactly as before) each game's reveal is built from `src/components/puzzles/WordReveal.tsx`
+  (the score's numbers as tiles, the board large, Solution / Yours through the shared switch, words as chips; styles
+  `src/polish-word/word-reveal.css`).
+  *Stage 2, the effects* (15 Nov 2026, on #422's kit): every moment through `wordFx` (`src/components/puzzles/wordFx.ts`:
+  the kit's effect on the piece's own element plus the game's cue), 81 cues named in `word-elevenlabs.md`, each with a
+  placeholder in `scripts/sound-review-nov-2026/make.py` behind NEW_GAME_SOUNDS and a NEW_GAME_SOUND_REPLACES entry (the
+  kit or game sound it stands in for); the round end in each reveal (`RevealChips drop`: words drop in with
+  `shared.wordDrop` ticks, the longest `shared.wordLongest`; `RevealNumbers countAfterMs` counts the numbers up after).
+  Clips in the gallery; `bun scripts/shots/capture.ts … --video=<dir>` records a run. Stage 3 (levels) follows.
+  *Intro demos* (15 Nov 2026, the merge captain's plan): every older Word demo is stopped (`WORD_OVERHAUL_PRESENTATION`
+  in wordInput.ts, and `wordDemoStampOk` in `src/lib/duel/wordDemoStamps.ts`: a demo plays only on the game's own stamp as
+  rooms deal it, read from the dealt signature; Strikeout's rev-4-only rule is gone); the runs to record are
+  `scripts/fixtures/word-demos.json` (`bun scripts/word-demos-record.ts`: the near-perfect kit on today's intro example),
+  proved by word-demos-check (each run scores exactly the server's grade). Nothing saves a demo; the manual "Save intro
+  demos" workflow does after the final merge. Effect moments' own cues go through `effectCue` (wordFx.ts), the finish
+  cues through `wordCue`. The workflow runs `scripts/word-demos-save.ts` (DEMOS_URL, INTRO_DEMO_KEY, DEMOS_GAMES,
+  DEMOS_DRY / `--dry`; flags win; exit 0 / 1 / 2): headless Chromium plays each fixture run on the real stage in
+  practice's dev mode (one step player a game, `scripts/word-demos-players.ts`), refuses unless the served deal's public
+  half and the sent answer are the fixture's, then presses Save as intro demo.
+  *Stage 3, levels* (15–16 Nov 2026, on #432's framework): each Word game's entry is its own file
+  (`src/lib/levels/word/<game>.ts`: settings and one plain `ABOUT` line a level, read by `levelAbout` for the round
+  intro, the "?" help's Levels block and the game page) and its level deal `src/lib/duel/levels/<game>.server.ts`
+  (`dealWordLevel` in wordLevels.server.ts, hooked in generateUnstamped, never reached at Normal); the table of every
+  game's levels is in `docs/design/game-reviews/word.md` "Stage 3". A level's clock is the puzzle's own `timeLimitMs`;
+  boards that grow do so in rows (Lookout 10 × 11 / 10 × 12, Roundabout up to 9 × 12). Proofs: Strikeout, Lookout,
+  Cryptogrid and Swapword prove one answer (Strikeout's and Cryptogrid's Expert by a person-like solver,
+  `strikeoutSolver.server.ts`, `codewordHuman.server.ts`); Nucleus, Forage, Interlock, Slider and Roundabout are open
+  by design. Banks: Roundabout `letterWheelBank{Easy,Hard,Expert}.server.ts` (`scripts/letter-wheel-bank.ts`), Lookout
+  `wordSearchLevelBank.server.ts` (`scripts/word-search-level-bank.ts`), Cryptogrid's Expert list
+  `codewordExpert.data.ts` (`bun scripts/codeword-expert-bank.ts [--check]`), each rebuilt byte for byte with `--check`.
+  One check a game, `scripts/<game>-levels-check.ts` (helpers `word-levels-lib.ts` / `word-levels-shared.ts`): clocks,
+  Normal byte for byte, the same deal for all, the rules, the proof or open reason, tuning bands and the step up.
+  Cryptogrid: Easy 8 starting letters / 120 s, Hard 5 / 75 s, Expert 4 / 70 s on the 666 bank boards the person-like
+  solver cracks from four letters alone. Slider: Hard 7 slides / 60 s, Expert 8 / 50 s, its step measured by a person-like
+  solver that searches for the slides itself (`scripts/slider-human.ts`, runs in `scripts/fixtures/slider-human-levels.json`
+  by `bun scripts/slider-human-record.ts`; the kit reads the stored line, so it scores ~200 everywhere). Shots `bun scripts/shots/word-levels-shots.ts --url=<origin> [games…]`. Cryptogrid `codewordRev 7`
+  (`CODEWORD_REV_NAMES`): a full grid that isn't cracked is answered with the words on it that aren't real words
+  (`CwView.nonWords`), which flash red on the live board.
+- **Logic overhaul 2** (15–16 Nov 2026, phase 2 step 4; gallery `docs/design/pages-review/logic-2/GALLERY.md`): Tents
+  and Trees, Shikaku, Lamplighter, Trail, Loopline, Regions, Island Link. *Look*: Blender-rendered pieces
+  (`scripts/logic-art/render2.py`, cut by `bun scripts/logic-art.ts [--check]` to `public/logic-art/`,
+  `src/puzzles/logicArt.data.ts`), styles `src/polish-logic/logic-2.css`. *Game changes* (`logicOverhaul2.ts`, pin
+  `preLogic2`): Trail `depthRev 3` (2.5 a undo), Regions `fillominoRev 2` (a stroke one mistake). *Reveals*
+  `src/puzzles/logic2Reveal.tsx`. *Effects* on #422's kit, sound slots in `docs/sound-cues/logic-elevenlabs-2.md`
+  (library stand-ins). *Intro demos*: `scripts/fixtures/logic2-demos.json` (`bun scripts/logic2-demos-record.ts`, which
+  plays each intro example on the practice screen for the server's grade and measures every touch in the intro's own
+  demo player), logic2-demos-check, `scripts/logic2-demos-save.ts` for the Save intro demos workflow; older demos stop
+  (`LOGIC2_PRESENTATION`, and Trail / Regions before their stamps). *Levels* (stage 3; `src/lib/duel/logicOverhaul2Levels.ts`, re-exported by `logicLevels.ts`,
+  spread into GAME_LEVELS): every level keeps Normal's width and grows downwards; each Easy / Hard / Expert board must
+  be finished by a person-style solver (`logicHuman.server.ts`: deduction plus one-step trials, never guessing) inside
+  the level's band of trials (`logicLevelDeal.server.ts`); Trail Hard / Expert and Regions Expert come from banks
+  (`logicLevelBank.server.ts`, `bun scripts/logic-level-bank.ts [--part=k/n | --merge=n | --check]`). The kits'
+  thinking time per move scales by level (`LEVEL_THINK`, `LEVEL_THINK_GAME` in `scripts/puzzle-fairness/kit.ts`).
+  Checks: logic-overhaul-2-check, logic2-demos-check, logic-levels-check (quarters on shards a, c, f and g, `--part=k/4`, by game; `CHECKS_FULL=1`: every bank entry).
+- **The Speed levels** (the Speed overhaul, stage 3, 15–16 Nov 2026; `docs/design/speed-art/README.md` "Levels"): Flash,
+  Ascend, Don't Break the Chain, Bonk, Tenfall and Pull! offer Easy, Hard and Expert, each level's settings in ONE place,
+  `src/lib/levels/speedLevels.ts` (listed in `GAME_LEVELS`; dealt by `src/lib/duel/speedLevels.server.ts`), each deal
+  stamping what its grader reads (`flashMs`; `moveMs` / `timeLimitMs` / `descending`; `chainLevel`; `bonkLevel`; `tenLevel`
+  with its stages; `pullLevel`), so a retune never changes a stored round and Normal is byte for byte today's. Level lines,
+  goals and how-to lines follow the level (`speedLevelLine`, `speedLevelInstructions`, `speedLevelGoal` through
+  `useGoalText`). Tuning `bun scripts/speed-levels-tune.ts` (the elite player under Joe's human limits, and the 140 ms elite);
+  speed-levels-check (~13 s). Intro demos: `scripts/fixtures/speed-demos.json` (Normal), speed-demos-check,
+  `scripts/speed-demos-save.ts` for the Save intro demos workflow.
+- **The Attention redesign** (14 Dec 2026, Joe's signed-off gallery #719, `docs/mockups/attention-galleries/`; draft
+  #732): Matchmaker `pairRev 5` (a 3 s face-up preview on the round clock, `pairPreviewMs`), Labyrinth `mazeRev 7`
+  (bigger mazes, seeded rhythm gates, `mazeGates.ts`; hedges on gravel, Undo beside the arrows), Double Take `spotRev 5`
+  (painted lit scenes, full-width panels, 44 px tap areas), Bomb Defusal's icon clue cards (`bombClues.ts`) over the
+  drawn case (`bombCase.tsx`, every wire a 44 px tap band; a 3D view from the Blender model `scripts/three-art/bomb.py`,
+  off by default; the frame's header timer steps aside while the case's display shows the clock, `useOwnClock` in
+  `src/lib/gameFrame/frameTimer.ts`). One layer, `attentionRedesign` (last in DEAL_LAYERS); checks for the older stamps
+  pin `preAttentionRedesign`. Eagle Eye and Tally retired (`RETIRED_TYPES`; Attention keeps 4 live games until Common
+  Ground and Three Cups land, `MIN_ACTIVE_EXCEPT` in category-pool-check). Mockup sheets: `bun
+  scripts/shots/attention-mockup-shots.ts --mock=<dir>`, `bun scripts/shots/attention-redesign-shots.ts --midplay`, `python3
+  -I scripts/shots/attention-mockup-sheet.py` (`screenshots/redesign-dec-2026/attention/`).
+- **The puzzle frame** (14 Dec 2026, the game redesign's foundation, Joe's six signed-off galleries in
+  `docs/mockups/*-galleries/`; presentation only, no stamps; DESIGN.md section 9): GameLayout wraps every puzzle's live
+  round on a phone or tablet in `PuzzleFrameHost` (`src/components/frame/PuzzleFrame.tsx`, rules
+  `src/lib/frame/puzzleFrame.ts`, look `src/polish-layout/puzzle-frame.css`), in place of the phone status panel: one
+  big figure slot at the play space's top (`useFrameFigure`; the default carries the goal progress and the status
+  pills, hidden where they were so no figure shows twice), the board group centred between it and the controls before
+  every paint (`planCentre`, `translate` only: no board smaller; the tray follows on `duelz-board-moved`; the slot's room
+  is kept wherever the board leaves it, even before a figure arrives; once placed, a new placement is applied only when a
+  second frame reads it too, and PhoneShell's geometry hold waits for it), the category's gradient to the foot, and the
+  finish on the board
+  (`useBoardFinish`; `src/lib/frame/boardFinish.ts` `playBoardFinish`: the win from useSignatureVerdict on a finished
+  puzzle, the loss from `playTimeoutFinish` before the tally; a room passes `sequence: false`, so its tally plays at
+  once over the loss, the room's reveal being server-timed). **The six category sessions build on these hooks; don't
+  add a second slot or finish path.** phone-gap-check now proves the centred board (Joe's rule replaces the board at the
+  bottom); puzzle-frame-check (headless Chromium, ~4 min) proves centring, the slot's one place and size, no figure
+  twice, the colour to the foot and the finishes with reduced motion (both read through `scripts/puzzle-frame-lib.ts`).
+  `bun scripts/shots/live-board-sizes.ts` compares every live board's size with another tree's on the check harness,
+  where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
+  `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
+  (`screenshots/redesign-dec-2026/puzzle-frame/`).
