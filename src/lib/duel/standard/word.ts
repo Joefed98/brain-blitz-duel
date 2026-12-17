@@ -7,6 +7,8 @@
  *   unfinished = the game's credit + "how early" extras + mid-puzzle bonuses, at most 130
  */
 import { preWordStarPinned, ROUNDABOUT_STAR_FULL_BY_S } from "../wordStar";
+import type { StrikeoutPuzzleData } from "../types";
+import { STRIKEOUT_REV_EASY } from "../wordRedesign";
 import { puzzleScoreList } from "../scoreList";
 
 /** Interlock (`tilegrid`, tileGridRev 3). */
@@ -73,8 +75,15 @@ export function interlockBigWordPoints(len: number): number {
 }
 
 /** Strikeout's early-solve points for the hidden tiles each word still had when it was solved with Solve. */
-export function strikeoutEarlySolvePoints(hiddenAtSolve: readonly number[]): number {
-  const words = hiddenAtSolve.filter((h) => h >= STD_STRIKEOUT.earlyHidden).length;
+export function strikeoutEarlyThreshold(puzzle: StrikeoutPuzzleData | null | undefined, row: number): number {
+  const pattern = puzzle?.givens?.[row];
+  if (!puzzle || puzzle.strikeoutRev < STRIKEOUT_REV_EASY || !pattern) return STD_STRIKEOUT.earlyHidden;
+  // Zero denotes a row never solved with Solve, even on a malformed board.
+  return Math.max(1, Math.min(STD_STRIKEOUT.earlyHidden, pattern.split("_").length - 1));
+}
+
+export function strikeoutEarlySolvePoints(hiddenAtSolve: readonly number[], puzzle?: StrikeoutPuzzleData | null): number {
+  const words = hiddenAtSolve.filter((h, row) => h >= strikeoutEarlyThreshold(puzzle, row)).length;
   return Math.min(STD_STRIKEOUT.earlySolveMax, STD_STRIKEOUT.earlySolve * words);
 }
 
@@ -169,7 +178,7 @@ export const WORD_STANDARD_HELP = {
     finish: "solve all five words",
     speed: { max: STD_STRIKEOUT.speed, fullByS: STD_STRIKEOUT.fullByS },
     bonuses: [
-      { label: "Early solves", how: `${STD_STRIKEOUT.earlySolve} for each word you Solve with ${STD_STRIKEOUT.earlyHidden} or more letters still hidden`, max: STD_STRIKEOUT.earlySolveMax },
+      { label: "Early solves", how: `${STD_STRIKEOUT.earlySolve} for each word you Solve with ${STD_STRIKEOUT.earlyHidden} or more letters still hidden, or all original blanks on Easy if fewer`, max: STD_STRIKEOUT.earlySolveMax },
       { label: "Strikes left", how: `${STD_STRIKEOUT.strikeLeft} for each strike you have left`, max: STD_STRIKEOUT.strikeMax },
     ],
     unfinished: `${STD_STRIKEOUT.word} for each word solved, ${STD_STRIKEOUT.tile} for each letter found in the current one, more for solving early`,

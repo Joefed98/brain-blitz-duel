@@ -61,7 +61,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   unblock: "Slide the gold car out",
   blockparty: "Fit every piece",
   maze: "Draw a path to the exit",
-  tower: "Move the tower to the gold post",
+  tower: "Move every ring onto the gold post",
   checkout: "Score exactly the target",
   measure: "Measure out the target amount",
   laser: "Light all six gems with one beam",
@@ -228,8 +228,11 @@ export function useBoardTray(region: { current: HTMLElement | null }, tray: { cu
     stage?.addEventListener("animationend", later);
     stage?.addEventListener("transitionend", later);
     window.addEventListener("resize", later);
+    // The puzzle frame moved the board (components/frame/PuzzleFrame.tsx): follow it before the frame is drawn.
+    host.addEventListener("duelz-board-moved", place);
     return () => {
       cancelAnimationFrame(frame);
+      host.removeEventListener("duelz-board-moved", place);
       resize.disconnect();
       mutations.disconnect();
       stage?.removeEventListener("animationend", later);
@@ -246,7 +249,8 @@ export const FRAME_NAME_MIN_PX = 13;
 /**
  * The header's game name (31 Oct 2026): one line at 19px, shrunk to fit its half of the header (measured before the
  * first paint and again when the half changes size or the fonts arrive), never under FRAME_NAME_MIN_PX; a name that
- * still overflows there takes two 15px lines (data-long), and only past that an ellipsis. The CSS estimate from the
+ * still overflows there takes two 15px lines (data-long), and past that steps down to 10 px on two lines (never "…", Joe's rule
+ * of 4 Dec 2026; no active name needs it). The CSS estimate from the
  * name's length (--name-len) is what a server-rendered first frame shows.
  */
 export function FrameName({ as: Tag = "span", text, className = "", ...rest }: { as?: ElementType; text: string; className?: string } & Record<string, unknown>) {
@@ -265,6 +269,7 @@ export function FrameName({ as: Tag = "span", text, className = "", ...rest }: {
     const fits = () => textWidth() <= el.getBoundingClientRect().width - 1;
     const fit = () => {
       el.removeAttribute("data-long");
+      el.style.lineHeight = "";
       el.style.fontSize = `${FRAME_NAME_MAX_PX}px`;
       const room = el.getBoundingClientRect().width - 1;
       if (room <= 0 || fits()) return;
@@ -280,7 +285,16 @@ export function FrameName({ as: Tag = "span", text, className = "", ...rest }: {
         if (fits()) return;
       }
       el.style.fontSize = "";
+      el.style.lineHeight = "";
       el.setAttribute("data-long", "");
+      // Two lines at 15px still too long: smaller on two lines, down to 10px (a line 1.15 of the size), never cut.
+      const twoLines = () => el.scrollHeight <= 2 * parseFloat(getComputedStyle(el).lineHeight) + 1 && el.scrollWidth <= el.clientWidth + 0.5;
+      let two = 15;
+      while (!twoLines() && two > 10) {
+        two -= 0.5;
+        el.style.fontSize = `${two}px`;
+        el.style.lineHeight = `${Math.ceil(two * 1.15)}px`;
+      }
     };
     fit();
     const host = el.parentElement;
@@ -330,12 +344,15 @@ export const GoalLineContext = createContext<((progress: GoalProgress | null) =>
  * nothing of its own); false outside a live round (intros, demos, reveals keep their own bar).
  * Published before the first paint, so the line never fills in late.
  */
-export function useGoalProgress(progress: GoalProgress): boolean {
+export function useGoalProgress(progress: GoalProgress | null): boolean {
   const publish = useContext(GoalLineContext);
-  const { done, total, text } = progress;
+  // null: nothing published (a stage whose own frame figure already says it, so no figure shows twice).
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const text = progress?.text ?? null;
   useIsoLayoutEffect(() => {
     if (!publish) return;
-    publish({ done, total, text });
+    publish(text === null ? null : { done, total, text });
   }, [publish, done, total, text]);
   useIsoLayoutEffect(() => (publish ? () => publish(null) : undefined), [publish]);
   return Boolean(publish);
@@ -359,7 +376,7 @@ export function useGoalText(goal: string | null): void {
  * The goal never ends in "…" where a smaller size fits (22 Nov 2026: Integer Pyramid's and Kakuro's goals were cut at
  * 19 px on a 375 px phone, and Counterweight's beside its "Scale 1 of 4"). After every render and on every resize the
  * row is measured: if the goal is wider than the room it has, `data-fit` steps it down, "compact" (17 px) then "tight"
- * (15 px, the progress 13 px); game-frame.css draws the steps. The line keeps its 24 px height, so nothing below moves.
+ * (15 px, the progress 13 px), then "wrap" (two 12 px lines in the same height, never "…"); game-frame.css draws the steps. The line keeps its 24 px height, so nothing below moves.
  * The attribute is the DOM's alone (React never sets it), so a re-render doesn't undo a step before it is measured.
  */
 function goalCut(row: HTMLElement): boolean {
@@ -370,6 +387,9 @@ function fitGoal(row: HTMLElement) {
   row.removeAttribute("data-fit");
   if (goalCut(row)) row.setAttribute("data-fit", "compact");
   if (goalCut(row)) row.setAttribute("data-fit", "tight");
+  // Still too long at 15 px: two 12 px lines inside the same 24 px (games audit G3, Dec 2026: Exact's "Use the numbers to
+  // make the tar…" beside "Stage 1 of 2"). Never "…".
+  if (goalCut(row)) row.setAttribute("data-fit", "wrap");
 }
 
 /** The puzzles' goal line: the goal left, the progress right, a stage bar under both where the game has stages. */

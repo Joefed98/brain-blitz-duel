@@ -9,7 +9,7 @@
 import type { ReactElement, ReactNode } from "react";
 import type { Level } from "@/lib/levels/levels";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "@/lib/levels/speedLevels";
-import { BOMB_LEVELS, MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
+import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "@/lib/levels/attentionLevels.data";
 
 export interface LeverPictureProps {
   level: Level;

@@ -11,7 +11,6 @@
  * Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5, the 30 × 60 ninja): the entry measures the dealt ricoRev 5, `before` 4.
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import {
   moonCheckpoint,
   moonDeal,
@@ -40,7 +39,7 @@ import { encodeMoonRun, replayMoonRun } from "../../src/lib/duel/ricochet";
 import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 import type { StdEntry } from "./entry";
 
-const spec = ARCADE_STANDARD.ricochet!.spec!;
+import { MOON_OC_STD_SPEC as spec } from "../../src/lib/arcade/ricochetNinja";
 // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoRev 6 is ricoRev 5's play, towers and parts with one Overcharge window.
 const REV = MOON_OC_REV; // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
 const moonGame = moonGameFor(REV);

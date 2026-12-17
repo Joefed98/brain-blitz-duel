@@ -1,0 +1,71 @@
+diff --git a/scripts/retired-game-landing.ts b/scripts/retired-game-landing.ts
+new file mode 100644
+--- /dev/null
++++ b/scripts/retired-game-landing.ts
+@@ -0,0 +1,11 @@
++import type { Page } from "playwright";
++
++/** A retired deep link must land on the hydrated Games list and never offer the retired title. */
++export async function retiredGameLanding(page: Page, type: string) {
++  await page.locator("[data-games-catalogue][data-hydrated]").waitFor({ timeout: 15_000 });
++  await page.locator("[data-practice-game]").first().waitFor({ timeout: 15_000 });
++  const offered = await page.locator(
++    `[data-game-page], [data-practice-game="${type}"], [data-personal-game="${type}"], [data-games-hero="${type}"]`,
++  ).count();
++  if (offered) throw new Error(`Retired route ${type} opened a game or offered a retired tile`);
++}
+--- a/scripts/screens/attention.ts
++++ b/scripts/screens/attention.ts
+@@ -6,6 +6,7 @@
+  * now shares), at every size. Drawn after the core list (scripts/area-screens.ts finds this file).
+  */
+ import type { Page } from "playwright";
++import { retiredGameLanding } from "../retired-game-landing";
+ 
+ import { ALL_SIZES, NAV_SIZES, type ThemeScreen } from "../theme-screens";
+ 
+@@ -13,6 +14,7 @@
+ const atExpert = (type: string) => async (page: Page) => {
+   await page.evaluate((t) => localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: "normal", games: { [t]: "expert" } })), type);
+   await page.reload();
++  if (type === "symscan" || type === "countup") return retiredGameLanding(page, type);
+   await page.locator("[data-game-page]").waitFor({ timeout: 20_000 });
+   await page.waitForTimeout(600);
+ };
+--- a/scripts/screens/number-levels.ts
++++ b/scripts/screens/number-levels.ts
+@@ -6,6 +6,7 @@
+  * (screenshots/d2-number-levels-nov-2026/). Drawn after the core list (scripts/area-screens.ts finds this file).
+  */
+ import type { Page } from "playwright";
++import { retiredGameLanding } from "../retired-game-landing";
+ 
+ import type { ThemeScreen } from "../theme-screens";
+ 
+@@ -18,6 +19,7 @@
+ const atLevel = (type: string, level: string) => async (page: Page) => {
+   await page.evaluate(([t, l]) => localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: "normal", games: { [t!]: l } })), [type, level]);
+   await page.reload();
++  if (type === "equation" || type === "measure") return retiredGameLanding(page, type);
+   await page.locator(`[data-game-page-level-about='${level}']`).waitFor({ timeout: 20_000 });
+   await page.waitForTimeout(400);
+ };
+--- a/scripts/screens/word.ts
++++ b/scripts/screens/word.ts
+@@ -6,6 +6,7 @@
+ import { generatePuzzle } from "../../src/lib/duel/generate.server";
+ import { withSeededRandom } from "../../src/lib/duel/random";
+ import type { Page } from "playwright";
++import { retiredGameLanding } from "../retired-game-landing";
+ 
+ import { ALL_SIZES, room, type ThemeScreen } from "../theme-screens";
+ 
+@@ -38,7 +39,7 @@
+ export default function wordScreens(): ThemeScreen[] {
+   return [
+     // Stage 3 (levels): a game's page with a level picked shows that level's line under the switch.
+-    { name: "word: game page, Cryptogrid Hard", mode: "practice", plain: true, search: { page: "codeword" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("hard") },
++    { name: "word: retired Cryptogrid link, Games list", mode: "practice", plain: true, search: { page: "codeword" }, sizes: ALL_SIZES, waitMs: 900, go: (page) => retiredGameLanding(page, "codeword") },
+     { name: "word: game page, Lookout Expert", mode: "practice", plain: true, search: { page: "wordsearch" }, sizes: ALL_SIZES, waitMs: 900, go: pickLevel("expert") },
+     ...REVEALS.map(
+       (g): ThemeScreen => ({

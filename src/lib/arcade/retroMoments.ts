@@ -22,8 +22,9 @@ export const HOVER_SCRAPE_PX = 3;
  */
 export function hoverScrape(state: HoverState): { index: number; x: number; y: number } | null {
   if (state.crashed) return null;
-  const left = HOVER_DISC_X - HOVER_DISC_R;
-  const right = HOVER_DISC_X + HOVER_DISC_R;
+  const radius=state.discR ?? HOVER_DISC_R;
+  const left = HOVER_DISC_X - radius;
+  const right = HOVER_DISC_X + radius;
   for (let i = Math.max(0, state.gates - 1); i < Math.min(state.pillars.length, state.gates + 2); i++) {
     const p = state.pillars[i]!;
     const x0 = pillarX(p, state.distance);
@@ -33,8 +34,8 @@ export function hoverScrape(state: HoverState): { index: number; x: number; y: n
     if (p.gap2Top !== undefined) gaps.push([p.gap2Top, p.gap2H ?? 0]);
     if (p.tightTop !== undefined) gaps.push([p.tightTop, p.tightH ?? 0]);
     for (const [top, h] of gaps) {
-      const above = state.y - HOVER_DISC_R - top;
-      const below = top + h - (state.y + HOVER_DISC_R);
+      const above = state.y - radius - top;
+      const below = top + h - (state.y + radius);
       if (above < 0 || below < 0) continue;
       const near = Math.min(above, below);
       if (near < HOVER_SCRAPE_PX * FP) {

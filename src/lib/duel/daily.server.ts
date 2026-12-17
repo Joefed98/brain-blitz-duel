@@ -148,6 +148,23 @@ function boardAttempts(
   return attempts.filter((a) => closed || a.finished_at !== null);
 }
 
+/**
+ * The attempts a Daily's place line counts (L15, Joe's decision of 11 Dec 2026): accounts only, plus the caller's own
+ * attempt, so a guest sees where their score would sit but is counted for nobody else. A fresh guest's second go no
+ * longer takes a place on anyone's line. If the accounts can't be read, every attempt counts, as before.
+ */
+async function countedAttempts(
+  client: Db,
+  room: AsyncRoomRow,
+  attempts: readonly AsyncAttemptRow[],
+  userId: string,
+): Promise<AsyncAttemptRow[]> {
+  const { readAsyncRoomAccountIds } = await import("@/lib/data/async.server");
+  const accounts = await readAsyncRoomAccountIds(client, room.id);
+  if (!accounts) return [...attempts];
+  return attempts.filter((a) => a.user_id === userId || accounts.has(a.user_id));
+}
+
 function ranked(room: AsyncRoomRow, attempts: readonly AsyncAttemptRow[], nowMs: number) {
   return rankBoard(
     boardAttempts(room, attempts, nowMs).map((a) => ({
@@ -175,7 +192,7 @@ export async function dailyBoard(
   const room = await dailyRoom(client, kind, day);
   if (!room)
     return { day, open: nowMs >= ukDayWindow(day).closesAt, count: null, rows: [], me: null };
-  const attempts = await attemptsIn(client, room.id);
+  const attempts = await countedAttempts(client, room, await attemptsIn(client, room.id), userId);
   let mine = attempts.find((a) => a.user_id === userId) ?? null;
   // The caller's own missed rounds are closed first, so their line is current.
   if (mine) mine = (await attemptView(client, room, mine, nowMs)).attempt;
@@ -223,7 +240,7 @@ async function stateFor(
   if (!mine) return { state: "play" };
   const { attempt } = await attemptView(client, room, mine, nowMs);
   if (!attempt.finished_at) return { state: "continue", roundsDone: attempt.rounds_done };
-  const board = ranked(room, await attemptsIn(client, room.id), nowMs);
+  const board = ranked(room, await countedAttempts(client, room, await attemptsIn(client, room.id), userId), nowMs);
   return {
     state: "done",
     total: attempt.total_score,

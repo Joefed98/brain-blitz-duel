@@ -11,13 +11,16 @@ import type { Standing } from "@/lib/duel/scoring";
 import { TOTAL_ROUNDS } from "@/lib/duel/types";
 import { placedOf, previousStandingOrder } from "@/lib/duel/resultPresentation";
 import { isNewLeader } from "@/lib/fx/roomVoices";
-import { sayCommentary, standingsMoment } from "@/lib/sound/commentary";
+import { captionNewLeader, sayCommentary, standingsMoment } from "@/lib/sound/commentary";
+import { captionFor } from "@/lib/sound/commentaryCaption";
+import { SCORE_CEILING } from "@/lib/duel/roundMax";
 import { queueVoice } from "@/lib/sound";
 import { haptic } from "@/lib/haptics";
 import { useCelebrationScope, useCelebrationsOn } from "@/components/fx/useCelebration";
 import { useFlipRows } from "@/components/fx/useFlipRows";
 import { useStandingsReveal } from "@/components/fx/useStandingsReveal";
 
+import { CommentaryCaption } from "./CommentaryCaption";
 import { ContinueFooter, type ContinueState } from "./ContinueFooter";
 import { RoomMiniCard } from "./RoomPlayer";
 import { StandingsRow } from "./StandingsRow";
@@ -128,9 +131,11 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
   useEffect(() => {
     if (leaderCued.current) return;
     leaderCued.current = true;
+    // The commentator captions the "new leader" line too (stage 9 PR 6), under the Commentator switch.
+    if (isNewLeader(rows)) captionNewLeader(rows, mySlot);
     if (isNewLeader(rows)) queueVoice("voice.newLeader", 600);
     // The commentator (Lane D, lib/sound/commentary.ts): one more line when that one doesn't speak; silent until recorded.
-    else sayCommentary(standingsMoment(rows, mySlot, round, totalRounds), `${round}|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`);
+    else sayCommentary(standingsMoment(rows, mySlot, round, totalRounds), `${round}|${rows.map((r) => `${r.slot}:${r.total}`).join(",")}`, 600, Math.random, (moment) => captionFor(moment, rows, { mySlot, perfect: SCORE_CEILING }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Haptics (lib/haptics.ts, 7 Nov 2026): the leader's phone buzzes once as 1st place lands with its gold sweep.
@@ -203,7 +208,7 @@ export function Standings({ round, totalRounds = TOTAL_ROUNDS, rows, looks, mySl
       ) : null}
       <div className="min-h-0 flex-1" />
 
-      <ContinueFooter next="Next round" autoSeconds={autoSeconds} state={continueState} />
+      <ContinueFooter above={<CommentaryCaption looks={looks} />} next="Next round" autoSeconds={autoSeconds} state={continueState} />
     </div>
   );
 }

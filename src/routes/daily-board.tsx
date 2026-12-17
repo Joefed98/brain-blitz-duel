@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { backOrHome } from "@/lib/nav/appBack";
 import { useMemo } from "react";
 
 import { PhoneShell } from "@/components/duel/PhoneShell";
@@ -46,10 +47,7 @@ function DailyBoardRoute() {
   const search = Route.useSearch() as Search;
   const account = useAccount();
   const today = useMemo(() => ukDayKey(Date.now()), []);
-  const back = () => {
-    if (window.history.length > 1) router.history.back();
-    else void router.navigate({ to: "/daily", replace: true });
-  };
+  const back = () => backOrHome(router as never, "/daily");
   return (
     <PhoneShell skin="profile" bare>
       {account.kind === "unknown" ? (

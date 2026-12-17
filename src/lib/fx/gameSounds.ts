@@ -2098,6 +2098,14 @@ export function minesTapNumberSound(): void {
   effectCue("minesweeper.tapNumber", 60);
 }
 
+/**
+ * Minefield's finish on the board (the Logic redesign, 14 Dec 2026; the stage plays them in step with the renderer's
+ * plan, minesweeperView.ts): each mine's flag turning gold on the win, every mine shown at the buzzer, the flags judged.
+ */
+export function minesFinishCue(cue: "minesweeper.flagGold" | "minesweeper.minesShown" | "minesweeper.flagsJudged", rate?: number): void {
+  effectCue(cue, 0, rate);
+}
+
 export function minesweeperSounds(): GameSounds<MinesState> {
   let prev: MinesState | null = null;
   let defused = 0;

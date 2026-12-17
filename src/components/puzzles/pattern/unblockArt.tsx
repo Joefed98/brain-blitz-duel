@@ -6,11 +6,13 @@
  * box (the drag target), and the 7 × 7 grid box is exactly what the drag maths
  * measures.
  */
-import { createContext, memo, useContext, useId, useLayoutEffect, useRef } from "react";
+import { createContext, memo, useContext, useId, useLayoutEffect, useMemo, useRef } from "react";
 
 import { gameFxVariant } from "@/lib/fx/kit";
 
 import { UNBLOCK_COLS, UNBLOCK_EXIT_ROW } from "@/lib/duel/types";
+
+import { LitCar, LitLotArt, RIM_UNITS, litLotSize } from "./unblockLit";
 
 /** Kerb thickness around the bays (7 × 7, or Easy's 6 × 6), as a % of the whole lot. */
 export const UNBLOCK_WALL = 4.5;
@@ -25,6 +27,35 @@ const W0 = (UNBLOCK_WALL / 100) * V; // kerb in art units
 export const UnblockColsContext = createContext<number>(UNBLOCK_COLS);
 export function useUnblockCols(): number {
   return useContext(UnblockColsContext);
+}
+
+/**
+ * How the lot is drawn: "sprite" today's rendered sprites (every stamp before the Pattern redesign), "lit" the
+ * redesign's lit look (unblockRev 5; unblockLit.tsx). Presentation only.
+ */
+export type UnblockLook = "sprite" | "lit";
+
+/** The lot's rows and exit row beside its columns (the Pattern redesign's tall lots), and how it is drawn. */
+export interface UnblockLotShape {
+  cols: number;
+  rows: number;
+  exit: number;
+  look: UnblockLook;
+}
+const SQUARE: UnblockLotShape = { cols: UNBLOCK_COLS, rows: UNBLOCK_COLS, exit: UNBLOCK_EXIT_ROW, look: "sprite" };
+export const UnblockShapeContext = createContext<UnblockLotShape>(SQUARE);
+export function useUnblockShape(): UnblockLotShape {
+  return useContext(UnblockShapeContext);
+}
+
+/**
+ * The kerb round the bays as a % of the lot's width (x) and height (y): today's 4.5 % each way on a square sprite lot;
+ * the lit lot's thinner frame (RIM_UNITS of a bay) on its own width and height.
+ */
+export function unblockWalls(shape: Pick<UnblockLotShape, "cols" | "rows" | "look">): { x: number; y: number } {
+  if (shape.look !== "lit") return { x: UNBLOCK_WALL, y: UNBLOCK_WALL };
+  const { w, h } = litLotSize(shape.cols, shape.rows);
+  return { x: (RIM_UNITS / w) * 100, y: (RIM_UNITS / h) * 100 };
 }
 
 function cleanId(raw: string) {
@@ -92,6 +123,10 @@ const LotArt = memo(function LotArt({ base, n }: { base: string; n: number }) {
 export function UnblockLot({
   size,
   cols = UNBLOCK_COLS,
+  rows,
+  exit = UNBLOCK_EXIT_ROW,
+  look = "sprite",
+  finish,
   gridRef,
   celebrate,
   glint,
@@ -100,6 +135,14 @@ export function UnblockLot({
   size?: number | undefined;
   /** The lot's size (`unblockCols(puzzle)`); 7 by default. */
   cols?: number | undefined;
+  /** The lot's rows when they aren't its columns (unblockRev 5's tall lots; `unblockLot(puzzle)`). */
+  rows?: number | undefined;
+  /** The exit's row (`unblockLot(puzzle).exit`); 2 by default. */
+  exit?: number | undefined;
+  /** How the lot is drawn (the lit look on unblockRev 5). */
+  look?: UnblockLook | undefined;
+  /** The round's in-world finish on the lot (the lit look's gate, lane, dimming and hazards). */
+  finish?: "win" | "loss" | null | undefined;
   gridRef?: React.Ref<HTMLDivElement> | undefined;
   celebrate?: boolean | undefined;
   /** The lane-cleared glint (stage 2): a new key plays it once, from the gold car's nose to the exit. */
@@ -107,25 +150,60 @@ export function UnblockLot({
   children?: React.ReactNode;
 }) {
   const base = cleanId(useId());
+  const R = rows ?? cols;
+  const shape = useShape(cols, R, exit, look);
+  const lit = look === "lit";
+  const walls = unblockWalls(shape);
+  const art = lit ? litLotSize(cols, R) : null;
   return (
     <UnblockColsContext.Provider value={cols}>
-      <div
-        className="unblock-lot"
-        data-celebrate={celebrate ? "on" : undefined}
-        data-unblock-cols={cols}
-        style={size ? { width: size, height: size } : undefined}
-      >
-        <LotArt base={base} n={cols} />
-        {glint ? <UnblockLaneGlint key={glint.key} fromCol={glint.fromCol} /> : null}
-        <div ref={gridRef} className="unblock-grid">
-          {children}
+      <UnblockShapeContext.Provider value={shape}>
+        <div
+          className="unblock-lot"
+          data-celebrate={celebrate ? "on" : undefined}
+          data-unblock-cols={cols}
+          data-unblock-rows={lit ? R : undefined}
+          data-look={lit ? "lit" : undefined}
+          data-finish={lit && finish ? finish : undefined}
+          style={
+            lit
+              ? { aspectRatio: `${art!.w} / ${art!.h}`, ...(size ? { width: size, height: (size * art!.h) / art!.w } : null) }
+              : size
+                ? { width: size, height: size }
+                : undefined
+          }
+        >
+          {lit ? <LitLotArt cols={cols} rows={R} exit={exit} /> : <LotArt base={base} n={cols} />}
+          {glint ? <UnblockLaneGlint key={glint.key} fromCol={glint.fromCol} /> : null}
+          <div ref={gridRef} className="unblock-grid" style={lit ? litGridStyle(walls, cols, R, exit) : undefined}>
+            {children}
+          </div>
         </div>
-      </div>
+      </UnblockShapeContext.Provider>
     </UnblockColsContext.Provider>
   );
 }
 
-/** One car (len 2) or van (len 3): its rendered sprite, filling its vehicle box exactly. */
+/**
+ * The lit lot's grid box (inside the frame) and, for the win's clip (unblock.css), the gate in the grid's own terms: the
+ * gap's top and bottom (the gallery's 3 px of a 50 px bay inside the exit row) and how far past the grid's right edge the
+ * frame reaches, so the gold car drives out through the gate and is hidden by the frame everywhere else.
+ */
+function litGridStyle(walls: { x: number; y: number }, cols: number, rows: number, exit: number): React.CSSProperties {
+  const inset = 0.06; // of a bay
+  return {
+    inset: `${walls.y}% ${walls.x}%`,
+    ["--ub-gate-a" as string]: `${((exit + inset) * 100) / rows}%`,
+    ["--ub-gate-b" as string]: `${((exit + 1 - inset) * 100) / rows}%`,
+    ["--ub-gate-x" as string]: `${100 + ((RIM_UNITS / 100 + 0.1) * 100) / cols}%`,
+  };
+}
+
+function useShape(cols: number, rows: number, exit: number, look: UnblockLook): UnblockLotShape {
+  return useMemo(() => ({ cols, rows, exit, look }), [cols, rows, exit, look]);
+}
+
+/** One car (len 2) or van (len 3): its rendered sprite (the lit look: its drawn car), filling its vehicle box exactly. */
 export const UnblockCarArt = memo(function UnblockCarArt({
   id,
   axis,
@@ -135,6 +213,8 @@ export const UnblockCarArt = memo(function UnblockCarArt({
   axis: "h" | "v";
   len: number;
 }) {
+  const { look } = useUnblockShape();
+  if (look === "lit") return <LitCar id={id} axis={axis} len={len} />;
   return (
     <img
       className="unblock-car-art unblock-car-sprite"
@@ -150,15 +230,17 @@ export const UnblockCarArt = memo(function UnblockCarArt({
 /** Speed streaks and an exit burst along the exit lane while the gold car drives out. */
 export function UnblockExitFx({ fromCol }: { fromCol: number }) {
   const N = useUnblockCols();
+  const shape = useUnblockShape();
+  const walls = unblockWalls(shape);
   // The kerb, measured in grid widths, so the lane runs out through the gap.
-  const wall = (UNBLOCK_WALL / (100 - 2 * UNBLOCK_WALL)) * 100;
+  const wall = (walls.x / (100 - 2 * walls.x)) * 100;
   return (
     <div
       className="unblock-exit-fx"
       aria-hidden="true"
       style={{
-        top: `${(UNBLOCK_EXIT_ROW * 100) / N}%`,
-        height: `${100 / N}%`,
+        top: `${(shape.exit * 100) / shape.rows}%`,
+        height: `${100 / shape.rows}%`,
         left: 0,
         right: `-${wall}%`,
         ["--lane-from" as string]: `${(fromCol * 100) / (N + (wall * N) / 100)}%`,
@@ -184,6 +266,8 @@ export const UNBLOCK_GLINT_MS = { full: 560, lite: 340, reduced: 240 } as const;
  */
 function UnblockLaneGlint({ fromCol }: { fromCol: number }) {
   const N = useUnblockCols();
+  const shape = useUnblockShape();
+  const walls = unblockWalls(shape);
   const band = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = band.current;
@@ -208,13 +292,14 @@ function UnblockLaneGlint({ fromCol }: { fromCol: number }) {
     }
   }, []);
   // The lane in lot units: the bays sit inside the kerb (UNBLOCK_WALL each side), the band runs to the lot's edge.
-  const bay = (100 - 2 * UNBLOCK_WALL) / N;
+  const bay = (100 - 2 * walls.x) / N;
+  const bayY = (100 - 2 * walls.y) / shape.rows;
   return (
     <span
       className="unblock-lane-glint"
       aria-hidden="true"
       data-unblock-glint={fromCol}
-      style={{ top: `${UNBLOCK_WALL + UNBLOCK_EXIT_ROW * bay}%`, height: `${bay}%`, left: `${UNBLOCK_WALL + Math.min(N, fromCol) * bay}%` }}
+      style={{ top: `${walls.y + shape.exit * bayY}%`, height: `${bayY}%`, left: `${walls.x + Math.min(N, fromCol) * bay}%` }}
     >
       <span ref={band} className="unblock-lane-glint-band" />
     </span>

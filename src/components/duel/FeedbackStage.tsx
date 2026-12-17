@@ -66,6 +66,12 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
   return function FeedbackStage(props: PuzzleStageProps) {
     const latest = useRef(props);
     latest.current = props;
+    // A check can resolve after Submit but before the parent has received a grade.
+    const wordChecksClosed = useRef(false);
+    useEffect(() => {
+      wordChecksClosed.current = false;
+      return () => { wordChecksClosed.current = true; };
+    }, [props.stateKey, props.phaseStartedAt]);
     const lastDraft = useRef("");
     // Joe's decision of 6 Dec 2026 (N140): the round's very first move sounds a special sound on top of the ordinary tick.
     const firstMove = useRef(false);
@@ -117,6 +123,7 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
     }, [timeline]);
     const submit = useCallback<PuzzleStageProps["onSubmit"]>((answer, meta) => {
       noteFigure(answer);
+      wordChecksClosed.current = true;
       latest.current.onSubmit(timeline(answer), meta);
     }, [timeline]);
     const word = useCallback<CheckWord>(async (...args) => {
@@ -124,7 +131,7 @@ export function feedbackStage(Stage: ComponentType<PuzzleStageProps>, theme: Gam
       if (!check) return { valid: false, points: 0, word: args[0] };
       const result = await check(...args);
       // One verdict per player-triggered check; background validation stays silent.
-      if (!latest.current.locked && !silent) {
+      if (!wordChecksClosed.current && !latest.current.locked && !silent) {
         // Joe's pick for a valid word (Lane D moments, group 4, N144): its own sound in place of the generic `correct` once decoded.
         if (result.valid) correctOr("moment.word.valid", () => fx.onCorrect(undefined, theme), theme);
         else fx.onWrong(undefined, theme);

@@ -1,0 +1,85 @@
+  sudoku at 360×780: above 41, below 40, foot 28
+  sudoku at 375×812: above 11, below 11, foot 28
+  sudoku at 390×844: above 18, below 18, foot 28
+  sudoku at 430×932: above 38, below 38, foot 28
+  unblock at 360×780: above 31, below 32, foot 28
+  unblock at 375×812: above 36, below 36, foot 28
+  unblock at 390×844: above 43, below 43, foot 28
+  unblock at 430×932: above 64, below 63, foot 28
+  kakuro at 360×780: above 9, below 9, foot 32
+  kakuro at 360×780: slot 72 px, 1 figure(s)
+  kakuro at 375×812: above 11, below 12, foot 35
+  kakuro at 375×812: slot 72 px, 1 figure(s)
+  kakuro at 390×844: above 13, below 16, foot 38
+  kakuro at 390×844: slot 72 px, 1 figure(s)
+  kakuro at 430×932: above 26, below 26, foot 38
+  kakuro at 430×932: slot 72 px, 1 figure(s)
+  fillomino at 360×780: above 21, below 20, foot 16
+  fillomino at 375×812: above 26, below 26, foot 16
+  fillomino at 390×844: above 31, below 32, foot 16
+  fillomino at 430×932: above 13, below 12, foot 16
+  wordhunt at 360×780: above 5, below 5, foot 36
+  wordhunt at 360×780: slot 72 px, 1 figure(s)
+  wordhunt at 375×812: above 12, below 12, foot 36
+  wordhunt at 375×812: slot 72 px, 1 figure(s)
+  wordhunt at 390×844: above 18, below 18, foot 36
+  wordhunt at 390×844: slot 72 px, 1 figure(s)
+  wordhunt at 430×932: above 28, below 28, foot 36
+  wordhunt at 430×932: slot 72 px, 1 figure(s)
+  strikeout at 360×780: above 36, below 26, foot 20
+  strikeout at 360×780: slot 72 px, 1 figure(s)
+  strikeout at 375×812: above 36, below 28, foot 20
+  strikeout at 375×812: slot 72 px, 1 figure(s)
+  strikeout at 390×844: above 36, below 29, foot 20
+  strikeout at 390×844: slot 72 px, 1 figure(s)
+  strikeout at 430×932: above 46, below 37, foot 20
+  strikeout at 430×932: slot 72 px, 1 figure(s)
+  wordslide at 360×780: above 57, below 47, foot 20
+  wordslide at 360×780: slot 72 px, 1 figure(s)
+  wordslide at 375×812: above 63, below 53, foot 20
+  wordslide at 375×812: slot 72 px, 1 figure(s)
+  wordslide at 390×844: above 69, below 59, foot 20
+  wordslide at 390×844: slot 72 px, 1 figure(s)
+  wordslide at 430×932: above 86, below 75, foot 20
+  wordslide at 430×932: slot 72 px, 1 figure(s)
+  target at 360×780: above 16, below 17, foot 36
+  target at 375×812: above 20, below 21, foot 36
+  target at 390×844: above 24, below 25, foot 36
+  target at 430×932: above 42, below 41, foot 36
+  numpyramid at 360×780: above 2, below 6, foot 18
+  numpyramid at 375×812: above 2, below 6, foot 18
+  numpyramid at 390×844: above 2, below 6, foot 18
+  numpyramid at 430×932: above 2, below 6, foot 18
+  checkout at 360×780: above 31, below 31, foot 28
+  checkout at 375×812: above 31, below 31, foot 28
+  checkout at 390×844: above 34, below 32, foot 28
+  checkout at 430×932: above 36, below 34, foot 28
+  tubes at 360×780: above 25, below 25, foot 16
+  tubes at 375×812: above 25, below 25, foot 16
+  tubes at 390×844: above 32, below 32, foot 16
+  tubes at 430×932: above 40, below 40, foot 16
+  tilegrid at 360×780: above 27, below 26, foot 28
+  tilegrid at 360×780: slot 72 px, 1 figure(s)
+  tilegrid at 375×812: above 29, below 30, foot 28
+  tilegrid at 375×812: slot 72 px, 1 figure(s)
+  tilegrid at 390×844: above 33, below 33, foot 28
+  tilegrid at 390×844: slot 72 px, 1 figure(s)
+  tilegrid at 430×932: above 53, below 52, foot 28
+  tilegrid at 430×932: slot 72 px, 1 figure(s)
+  flood at 360×780: above 0, below 1, foot 16
+  flood at 375×812: above 0, below 1, foot 16
+  flood at 390×844: above 0, below 1, foot 16
+  flood at 430×932: above 0, below 1, foot 16
+  nonogram at 360×780: above 32, below 31, foot 16
+  nonogram at 375×812: above 36, below 36, foot 16
+  nonogram at 390×844: above 41, below 40, foot 16
+  nonogram at 430×932: above 20, below 20, foot 16
+  flow at 360×780: above 98, below 98, no controls below
+  flow at 360×780: slot 72 px, 2 figure(s)
+  flow at 375×812: above 107, below 106, no controls below
+  flow at 375×812: slot 72 px, 2 figure(s)
+  flow at 390×844: above 115, below 115, no controls below
+  flow at 390×844: slot 72 px, 2 figure(s)
+  flow at 430×932: above 139, below 139, no controls below
+  flow at 430×932: slot 72 px, 2 figure(s)
+PASS: phone-gap-check: 15 games × 4 phone sizes (60 draws): the controls within 40 px of the bottom, the board centred above them (the bands either side within 24 px), the figure slot covering nothing and showing the board's own figures.

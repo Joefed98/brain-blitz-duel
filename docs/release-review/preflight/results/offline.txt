@@ -1,0 +1,4 @@
+running 1 check(s) at quick depth...
+  offline-check.ts ... PASS (806.4s)
+
+1/1 passed

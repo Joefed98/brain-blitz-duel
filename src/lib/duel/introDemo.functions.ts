@@ -7,36 +7,34 @@ import { sportsDemoPlays } from "./sportsDemoRules";
 import { BASTION_REV_DEALT, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
 import { DEPTH_DEMO_STOPS, DEPTH_REV, depthRevOf } from "./logicDepth";
 import { fillominoStrokes, trailUndoEach } from "./logicOverhaul2";
-import { SWING_REV_LADDER } from "@/lib/arcade/swing"; // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19: the demo is recorded on it)
-import { INK_REV_D6, INK_REV_HILLS } from "@/lib/arcade/inkBridge";
-import { CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
-import { WHACK_REV_NOTES, WHACK_REV_OC } from "@/lib/arcade/whack";
+import { INK_REV_RIBBON } from "@/lib/arcade/inkBridge";
+import { CLAY_REV_BARREL } from "@/lib/arcade/clayShoot";
+import { WHACK_REV_LAWN } from "@/lib/arcade/whack";
+import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
-import { BRK_REV_CLEAR, BRK_REV_LADDER } from "@/lib/arcade/breaker";
+import { BRK_REV_SMOOTH } from "@/lib/arcade/breaker";
 import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
-import { CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE } from "@/lib/arcade/cross";
-import { FLIP_REV_GRACE } from "@/lib/arcade/flip";
-import { MOON_MID_REV, MOON_OC_REV } from "@/lib/arcade/ricochetNinja";
+import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
-import { HOVER_REV_FIT, HOVER_REV_OVERCHARGE, HOVER_REV_SHIELD } from "@/lib/arcade/hover";
+import { HOVER_REV_ZOOM } from "@/lib/arcade/hover";
 import { RALLY_REV_LADDER, RALLY_REV_LIVES, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
-import { WAV_REV_OVERCHARGE, WAV_REV_WIDE } from "@/lib/arcade/wavefront";
-import { BURST_REV_OVERCHARGE, BURST_REV_SMALL } from "@/lib/arcade/burst";
+import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
+import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
 import { BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
-import { BLOCKFALL_REV_OVERCHARGE, BLOCKFALL_REV_ZONE } from "@/lib/arcade/blockfall";
+import { BLOCKFALL_REV_CHAIN } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
 import { CURLING_REV } from "@/lib/arcade/curling";
 import { RACING_REV_DEALT } from "@/lib/arcade/racing";
 import { SLICE_REV_BIG, SLICE_REV_FOOD, SLICE_REV_STANDARD, SLICE_REV_TALL } from "@/lib/arcade/slice";
 import { BINTOSS_REV_STD } from "@/lib/arcade/binToss";
-import { BUB_REV_FAST, BUB_REV_OC } from "@/lib/arcade/bubble";
+import { BUB_REV_LAGOON } from "@/lib/arcade/bubble";
 import { MATCHUP_REV_D6 } from "@/lib/arcade/matchup";
-import { TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
-import { SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE } from "@/lib/arcade/skyline";
+import { TEN_DROP_LANE_REV } from "@/lib/arcade/tenDrop";
 import { pinIsExpanded } from "@/lib/arcade/pinball";
 import { PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
+import { ASCEND_LAYOUT_REV, TAP_REV_FLASH_GALLERY } from "./speedRedesign";
 import { chainDemoCompatible } from "./chain";
 import { pairUsesDepth } from "./depth/matchmaker";
 import { STRIKEOUT_REV4 } from "./strikeout";
@@ -64,16 +62,19 @@ export const SAME_PLAY_DEMO_REVS = {
   // wavRev 15 (stage 3) has larger hit cells, so only a demo recorded on wavRev 15 played. wavRev 16 (D5, 22 Nov 2026) spreads
   // the formation wider, so only a demo recorded on wavRev 16 plays.
   // wavRev 17 (Overcharge, stage 12 O1) plays wavRev 16 with one seeded window of double core units: a demo on 16 or 17 plays.
-  wavefront: [WAV_REV_WIDE, WAV_REV_OVERCHARGE],
+  // wavRev 18 changes the formation and hulls. Only a recording on this stamp fits.
+  wavefront: [WAV_REV_RETRO],
   // burstRev 13 (the Retro overhaul, 15 Nov 2026) has bigger atoms, so only a demo recorded on burstRev 13 plays (burstRev
   // 12 played burstRev 11 exactly; its demos and 11's are stopped now).
   // burstRev 14 (D5, 22 Nov 2026) has the middle atoms, so only a demo recorded on burstRev 14 plays (13's is stopped).
   // burstRev 15 (Overcharge, stage 12 O1) plays burstRev 14 with one seeded window of double atoms: a demo on 14 or 15 plays.
-  burst: [BURST_REV_SMALL, BURST_REV_OVERCHARGE],
+  // burstRev 16 changes the cannon bounds. Revision 17 shares them. Demos replay on their own stamp.
+  burst: [BURST_REV_RETRO, BURST_REV_DIRECTIONAL],
   // crossRev 13 (stage 3) has lighter traffic, so only a demo recorded on crossRev 13 plays.
   // crossRev 15 (Overcharge, stage 12 O2) plays crossRev 13 at Normal with one seeded window of double rows: a demo on 13 or
   // 15 plays.
-  cross: [CROSS_REV_LIGHT, CROSS_REV_OVERCHARGE],
+  // Identical inputs, traffic and docking rules. Only the Fast award differs.
+  cross: [CROSS_REV_RETRO, CROSS_REV_FAST],
   // rallyRev 13 (the Retro overhaul) plays rallyRev 12 tick for tick until the first miss, so a demo on either plays.
   // rallyRev 14 (D5's ladder, 23 Nov 2026) plays rallyRev 13 exactly at Normal (only the lines moved), so a demo recorded on 13
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).
@@ -89,13 +90,14 @@ export const SAME_PLAY_DEMO_REVS = {
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
   // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.
-  blockfall: [BLOCKFALL_REV_ZONE, BLOCKFALL_REV_OVERCHARGE],
+  // Current intros use Chain. Older replays retain their own stamps.
+  blockfall: [BLOCKFALL_REV_CHAIN],
   // skylineRev 11 (15 Nov 2026, lives): skylineRev 10's play until a miss, so a demo recorded on 10 or 11 plays.
   // skylineRev 12 (22 Nov 2026, D5 item I5) plays skylineRev 11 exactly (only the score's full lines moved), so a demo
   // recorded on 11 or 12 plays (as every other game's list: the dealt stamp and the one before it).
   // skylineRev 13 (Overcharge, 29 Nov 2026) plays skylineRev 12 exactly (one seeded window of double floors), so a demo
   // recorded on 12 (the live one) keeps playing on its own stamp, and one recorded on 13 plays (the dealt stamp and the one before it).
-  skyline: [SKYLINE_REV_FLOORS, SKYLINE_REV_OVERCHARGE],
+  skyline: [14],
 } as const;
 
 export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: number | null | undefined): boolean {
@@ -110,16 +112,17 @@ export function demoRevAccepted(game: keyof typeof SAME_PLAY_DEMO_REVS, rev: num
  * moves its entry, its stop rule below and its recorded run together.
  */
 export const ACTION_DEMO_REVS = {
-  flip: FLIP_REV_GRACE,
-  swing: SWING_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026 (D5's swingRev 19, the ladder)
-  ricochet: MOON_MID_REV,
+  flip: 15,
+  swing: 20,
+  ricochet: 8,
   bastion: BASTION_REV_DEALT,
-  skyline: SKYLINE_REV_FLOORS, // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12)
+  skyline: 14,
   orbit: ORBIT_REV_LOST, // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17)
 } as const;
 import { ORBIT_BELT_PERIOD_TICKS, ORBIT_BELT_REVISION, ORBIT_REV3, ORBIT_REV4, ORBIT_REV_BAND, ORBIT_REV_TUNED, ORBIT_REV_XP, ORBIT_REV_STD, ORBIT_REV_FUEL, ORBIT_REV_GRACE, ORBIT_REV_BIG, ORBIT_REV_LOST, ORBIT_REV_OC } from "@/lib/arcade/orbit"; // Changed with Joe's approval, 23 Nov 2026 (D5's orbitRev 17: ORBIT_REV_LOST)
 import { BT_BALLS, BT_V7_BALLS, btIsV7Play } from "@/lib/arcade/ballTrack";
 import { minigolfDemoPlays } from "./minigolfDemoRule";
+import { PATTERN_DEC14_STAMPS } from "./patternDec14";
 import { clashPlays3, CLASH_REV_DEPTH } from "@/lib/arcade/colourClash";
 
 /**
@@ -165,6 +168,9 @@ export interface IntroDemoRow {
 export const getIntroDemoFn = createServerFn({ method: "GET" })
   .inputValidator((input: { type: string }) => ({ type: text(record(input)["type"], SHORT_MAX, "type") }))
   .handler(async ({ data }): Promise<IntroDemoRow | null> => {
+    // L11: a no-sign-in read, counted per network; over the limit the intro shows its still (no demo).
+    const { publicReadAllowed } = await import("./rateLimit.server");
+    if (!(await publicReadAllowed())) return null;
     const { createClient } = await import("@supabase/supabase-js");
     const key = process.env["SUPABASE_PUBLISHABLE_KEY"] ?? process.env["SUPABASE_ANON_KEY"] ?? "";
     // A public read with the publishable key (RLS applies), typed on the generated schema.
@@ -194,8 +200,18 @@ export const getIntroDemoFn = createServerFn({ method: "GET" })
  * the app (when there is one), else the live row as it was (an older puzzle demo the phone then refuses, as before).
  */
 export function pickIntroDemo(type: string, live: IntroDemoRow | null, bundled: IntroDemoRow | null): IntroDemoRow | null {
+  // These Logic recordings changed board geometry. Apply both gates to either source.
+  if (type === "tower" || type === "sudoku" || type === "flood") {
+    for (const row of [live, bundled]) {
+      if (row?.game_type === type && isPuzzleDemoLog(row.input_log) && puzzleInputDemoCompatible(type, row.input_log)
+          && acceptIntroDemo(type, row)) return row;
+    }
+    return null;
+  }
   if (live && (!isPuzzleDemoLog(live.input_log) || puzzleInputDemoCompatible(type, live.input_log))) return live;
-  return bundled ?? live;
+  // A bundled demo is held to the same stamp rules as a live one (the Pattern redesign, 14 Dec 2026: Gridlock's and
+  // Chroma Lines' bundled demos were recorded on the stamps before it, so they stop until re-recorded).
+  return (bundled ? acceptIntroDemo(type, bundled) : null) ?? live;
 }
 
 /** The saved demo for `type` if its stamp still plays today's game, else null (the rules below, one a game). */
@@ -221,7 +237,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
 
   // The fixed-splitter demo cannot replay the new movable-piece example.
   if (data.type === "laser" && demo?.puzzle.type === "laser" && demo.puzzle.splitterPieces !== 1) return null;
-  // The Cards & Board overhaul (15 Nov 2026): only a demo recorded on today's stamps, at Normal, plays (cardsDemoRules.ts).
+  // The Cards & Board overhaul (15 Nov 2026): play supported Normal recordings on their own stamps (cardsDemoRules.ts).
   if (demo && !cardsDemoPlays(data.type, demo.puzzle)) return null;
   // Old Ball Track queues and release timings cannot replay the current run.
   if (data.type === "balltrack" && demo?.puzzle.type === "balltrack" && demo.puzzle.course.balls.length !== (btIsV7Play(demo.puzzle.btRev) ? BT_V7_BALLS : BT_BALLS)) return null;
@@ -237,6 +253,10 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Pattern overhaul (15 Nov 2026): Chroma Lines flowRev 3 cuts a crossed line and a tap on a dot no longer clears
   // it, so only a demo recorded on flowRev 3 plays; until then the intro shows its still.
   if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < 3) return null;
+  // The Pattern redesign (14 Dec 2026, Joe): Chroma Lines flowRev 4 adds bridges and one-way squares to the board, so a
+  // demo recorded before it (the bundled flowRev 3 one included) stays stopped and the intro shows its still until one
+  // is recorded on flowRev 4.
+  if (data.type === "flow" && demo?.puzzle.type === "flow" && (demo.puzzle.flowRev ?? 0) < PATTERN_DEC14_STAMPS.flow!.to) return null;
   // The Pattern overhaul (15 Nov 2026): pipesRev 5 turns tiles both ways and shows leaks live, so a demo recorded
   // before it (clockwise taps, no spills) stays stopped until one is recorded on pipesRev 5; the intro shows its still.
   if (data.type === "pipes" && demo?.puzzle.type === "pipes" && (demo.puzzle.pipesRev ?? 0) < 5) return null;
@@ -250,6 +270,10 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // counts the Undo as a move) and Lightbender's laserRev 4 undoes turns and moves too, so only a demo recorded on each
   // new stamp plays; until a live one is saved, the bundled demo plays (bundledDemos/).
   if (data.type === "unblock" && demo?.puzzle.type === "unblock" && (demo.puzzle.unblockRev ?? 0) < 4) return null;
+  // The Pattern redesign (14 Dec 2026, Joe): Gridlock's unblockRev 5 deals the lit lot (and taller lots at Hard and
+  // Expert), so a demo recorded before it (the bundled unblockRev 4 one included) stays stopped and the intro shows its
+  // still until one is recorded on unblockRev 5.
+  if (data.type === "unblock" && demo?.puzzle.type === "unblock" && (demo.puzzle.unblockRev ?? 0) < PATTERN_DEC14_STAMPS.unblock!.to) return null;
   if (data.type === "laser" && demo?.puzzle.type === "laser" && (demo.puzzle.laserRev ?? 0) < 4) return null;
   if (data.type === "tiles" && demo?.puzzle.type === "tiles" && (demo.puzzle.tilesRev ?? 0) < 4) return null;
   // Operator's gaps (puzzle polish, 3 Nov 2026, gapsRev 1): number and mixed gaps on a new screen, so a signs-only demo
@@ -274,19 +298,20 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // on inkRev 13 plays (the still shows until then). inkRev 14 (3 Nov 2026) draws a bigger coin, clovers and birds on other
   // levels: only a demo recorded on inkRev 14 plays.
   // D6: inkRev 16 is inkRev 15's world and play (only the scoring moved), so an inkRev 15 demo still shows the round.
-  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_HILLS && demo.puzzle.inkRev !== INK_REV_D6) return null;
-  // clayRev 5 (14 Oct 2026) flies 14–16 birds and clayRev 6 (16 Oct 2026, taller worlds batch 2) flies them under a
-  // taller sky: an older demo would show the old sky, so only a demo recorded on today's clayRev plays.
-  // Depth to 200 (25 Oct 2026): clayRev 9 adds doubles and the hit streak, Bonk's whackRev 3 the gold combo and
-  // diamonds; an older demo shows none of them, so each stays stopped (the intro shows its still) until re-recorded.
-  // The Speed overhaul (15 Nov 2026): Pull! clayRev 10 (the wider quick-hit window) scores a run differently, so only a
-  // demo recorded on clayRev 10 plays (scripts/fixtures/speed-demos.json, speed-demos-check).
-  // clayRev 12 (Overcharge, stage 12 O4) plays clayRev 11 (clayRev 10's play) with one seeded window: a demo on 10 or 12 plays.
-  if (data.type === "clayshoot" && demo?.puzzle.type === "clayshoot" && demo.puzzle.clayRev !== CLAY_REV_WIDE && demo.puzzle.clayRev !== CLAY_REV_OC) return null;
-  // Joe's phone notes (27 Oct 2026): whackRev 4 keeps the diamond up longer, so only a demo recorded on it plays.
-  // whackRev 6 (Overcharge, stage 12 O4) plays whackRev 5 (whackRev 4's play) with one seeded window: a demo on 4 or 6 plays.
-  if (data.type === "whack" && demo?.puzzle.type === "whack" && demo.puzzle.whackRev !== WHACK_REV_NOTES && demo.puzzle.whackRev !== WHACK_REV_OC) return null;
-  if (data.type === "chain" && demo?.puzzle.type === "chain" && !chainDemoCompatible(demo.puzzle)) return null;
+  // The taller world changes the drop. Keep the still until an 18 demo exists.
+  if (data.type === "inkbridge" && demo?.puzzle.type === "inkbridge" && demo.puzzle.inkRev !== INK_REV_RIBBON) return null;
+  // Speed gallery. Old logs remain replayable with their stored rules, but would teach
+  // different controls, timings or layouts in a new intro. Fall back to the still.
+  if (demo && ["reaction", "numhunt", "chain", "whack", "tendrop", "clayshoot"].includes(type)) {
+    const p = demo.puzzle;
+    if (p.type !== type || puzzleLevel(p) !== NORMAL) return null;
+    if (p.type === "reaction" && p.tapRev !== TAP_REV_FLASH_GALLERY) return null;
+    if (p.type === "numhunt" && (p.layoutRev !== ASCEND_LAYOUT_REV || p.ascendRev !== 1)) return null;
+    if (p.type === "chain" && (p.chainClockRev !== 1 || !chainDemoCompatible(p))) return null;
+    if (p.type === "clayshoot" && p.clayRev !== CLAY_REV_BARREL) return null;
+    if (p.type === "whack" && p.whackRev !== WHACK_REV_LAWN) return null;
+    if (p.type === "tendrop" && p.tenRev !== TEN_DROP_LANE_REV) return null;
+  }
   // Depth to 200 (25 Oct 2026): Matchmaker's pairRev 1 deals a gold pair and shows the streak; an older demo has
   // neither, so it stays stopped (the intro shows its still) until one is recorded on pairRev 1.
   if (data.type === "pairmatch" && demo?.puzzle.type === "pairmatch" && !pairUsesDepth(demo.puzzle)) return null;
@@ -302,7 +327,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // brick, so the demo stays stopped until one is recorded on brkRev 11.
   // brkRev 12 (the Retro overhaul): a 9-row wall, so a demo stays stopped until recorded on brkRev 12.
   // brkRev 13 (D5's ladder) plays brkRev 12 exactly at Normal (only its lines moved): a demo recorded on either plays.
-  if (data.type === "breaker" && demo?.puzzle.type === "breaker" && demo.puzzle.brkRev !== BRK_REV_CLEAR && demo.puzzle.brkRev !== BRK_REV_LADDER) return null;
+  // Only the current presentation is eligible. Keep archived replays intact.
+  if (data.type === "breaker" && demo?.puzzle.type === "breaker" && demo.puzzle.brkRev !== BRK_REV_SMOOTH) return null;
   // Bastion bastionRev 2 (1 Nov 2026) is a new game (the tank-defence shooter): a demo of the original turret stays
   // stopped (the intro shows its still) until one is recorded on bastionRev 2.
   // bastionRev 5 (D5's ladder, 23 Nov 2026) plays bastionRev 4's Normal exactly at Normal (only Weak spots' full line
@@ -315,7 +341,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // recorded on ricoRev 4 plays; until one is, the intro shows its still. ricoRev 5 (22 Nov 2026) the 30 × 60 ninja on
   // its own towers: a ricoRev 4 demo would show the bigger ninja on another tower, so only a demo recorded on 5 plays.
   // ricoRev 6 (Overcharge, stage 12 O3) plays ricoRev 5 with one seeded window of double metres: a demo on 5 or 6 plays.
-  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== MOON_MID_REV && demo.puzzle.ricoRev !== MOON_OC_REV) return null;
+  if (data.type === "ricochet" && demo?.puzzle.type === "ricochet" && demo.puzzle.ricoRev !== ACTION_DEMO_REVS.ricochet) return null;
   // Tilt's expansion (tiltRev 8, 26 Oct 2026): three bigger mazes under a camera, keys, ice and quick stars. An older
   // demo would show the small disc, so the intro shows its still until a demo is recorded on tiltRev 8.
   // tiltRev 9 (27 Oct 2026) keeps tiltRev 8's play on lifted curves, under a fixed camera: only a demo recorded on 9 plays.
@@ -333,14 +359,15 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // flipRev 12 (3 Nov 2026) plays flipRev 11 exactly, so a demo recorded on either played.
   // flipRev 13 (15 Nov 2026, the Action overhaul's grace): a crash respawns on the spot and costs 10 s of clean time, on
   // new parts its HUD shows, so only a demo recorded on flipRev 13 plays (scripts/action-demos-save.ts records one).
-  if (data.type === "flip" && demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== FLIP_REV_GRACE) return null;
+  if (data.type === "flip" && demo?.puzzle.type === "flip" && demo.puzzle.flipRev !== 15) return null;
   // The 200-point expansion (26 Oct 2026, docs/expansions/x200-hover.md): Hover hoverRev 9 plays in a 390 × 727 world with
   // tight gates, centre lines, star chains and shields, so its demo stays stopped until one is recorded there. hoverRev 10
   // (the arcade scoring standard, 29 Oct 2026) keeps hoverRev 9's play on new scoring (its HUD's centre figure is the
   // new part), so only a demo recorded on hoverRev 10 plays. hoverRev 11 (stage 3) starts shielded: only a demo on 11 plays.
   // hoverRev 12 (D5) plays hoverRev 11 exactly on Normal (only the full lines moved; the HUD shows counts): a demo on either plays.
   // hoverRev 13 (Overcharge, stage 12 O1) plays hoverRev 12 with one seeded window of double barriers: a demo on 11, 12 or 13 plays.
-  if (data.type === "hover" && demo?.puzzle.type === "hover" && demo.puzzle.hoverRev !== HOVER_REV_SHIELD && demo.puzzle.hoverRev !== HOVER_REV_FIT && demo.puzzle.hoverRev !== HOVER_REV_OVERCHARGE) return null;
+  // Only the current presentation is eligible. Keep archived replays intact.
+  if (data.type === "hover" && demo?.puzzle.type === "hover" && demo.puzzle.hoverRev !== HOVER_REV_ZOOM) return null;
   // Rally rallyRev 11 (phone notes, 27 Oct 2026): spin shots now curve visibly and targets last 5 s, so an older demo
   // would play differently; it stays stopped until one is recorded on rallyRev 11. rallyRev 12 (the arcade scoring
   // standard, 29 Oct 2026) reverses the spin and scores 200 on the standard, so only a rallyRev 12 demo plays.
@@ -393,8 +420,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // Expansion E6 (25 Oct 2026): Coral Pop's deeper reef (bubbleRev 8) replaces the tall tank's field; a demo stays stopped until one is recorded on it.
   // Phone notes (27 Oct 2026): bubbleRev 10's mine blasts two rings, so the demo stays stopped until one is recorded on it.
   // Arcade scoring standard (29 Oct 2026): bubbleRev 11's mine pops only the 4 nearest bubbles; stopped until recorded on it.
-  // bubbleRev 13 (Overcharge, stage 12 O3) plays bubbleRev 12 with one seeded window of double bubbles: a demo on 12 or 13 plays.
-  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_FAST && demo.puzzle.bubbleRev !== BUB_REV_OC) return null;
+  // The new danger line can end the old demo early. Keep the still until a 15 demo exists.
+  if (data.type === "bubble" && demo?.puzzle.type === "bubble" && demo.puzzle.bubbleRev !== BUB_REV_LAGOON) return null;
   // Depth to 200 (25 Oct 2026): Mixed Signals' clashRev 8 deals "don't sort" and gold words and a streak; a demo
   // recorded on an older revision shows none of them, so it stays stopped until one is recorded on clashRev 8.
   if (data.type === "stroop" && demo?.puzzle.type === "stroop" && demo.puzzle.clashRev !== CLASH_REV_DEPTH) return null;
@@ -407,7 +434,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // swingRev 18 (15 Nov 2026, the bigger hero on its own courses): only a demo recorded on swingRev 18 plays.
   // swingRev 19 (D5, 23 Nov 2026, the ladder): only a demo recorded on swingRev 19 plays. Changed with Joe's approval, 26 Nov 2026 (routine
   // consequence of D5's swingRev 19).
-  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== SWING_REV_LADDER) return null;
+  if (data.type === "swing" && demo?.puzzle.type === "swing" && demo.puzzle.swingRev !== 20) return null;
   // The expansion to 200 (orbitRev 12) shows a wider view with stardust, moons and asteroid fields, so Orbit's demo
   // stays stopped (the intro shows its still) until one is recorded on orbitRev 12.
   // orbitRev 13 (the arcade scoring standard) keeps orbitRev 12's play on new scoring; as flipRev 9 did, only a demo recorded on
@@ -436,11 +463,6 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // fruits and a vertical camera. An older demo shows the old one-apple levels, so the intro shows its still until a demo
   // is recorded on snipRev 11.
   if (data.type === "snip" && demo?.puzzle.type === "snip" && demo.puzzle.snipRev !== SNIP_REV_EXPAND) return null;
-  // Tenfall tenRev 4 (25 Oct 2026, depth to 200): gold tiles. An older demo shows no gold tile under the gold-tile
-  // help, so Tenfall's intro shows its still until a demo is recorded on tenRev 4.
-  // The Speed overhaul (15 Nov 2026): tenRev 6 charges resets on a finished run too, so only a demo recorded on tenRev 6
-  // plays (its score and HUD are the dealt stamp's).
-  if (data.type === "tendrop" && demo?.puzzle.type === "tendrop" && demo.puzzle.tenRev !== TEN_DROP_RESET_REV) return null;
   // Logic depth to 200 (depthRev 1, 25 Oct 2026): Mosaic, Tents and Trees, Shikaku and Lamplighter deal bigger boards, and
   // Blackout, Hanoi, Polypotions and Safe Cracker show their par line or clean crack: an older demo would show the old
   // board or no feature, so these stay stopped (the intro shows its still) until one is recorded on depthRev 1.
@@ -449,6 +471,10 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // differently, so only a demo recorded on those stamps plays (their presentation, LOGIC2_PRESENTATION, stops the rest).
   if (data.type === "trail" && demo && !trailUndoEach(demo.puzzle)) return null;
   if (data.type === "fillomino" && demo && !fillominoStrokes(demo.puzzle)) return null;
+  // The Logic redesign (14 Dec 2026): Regions' fillominoRev 3 gives every size and its pad holds only the deal's sizes (a
+  // new key row), so only a demo recorded on fillominoRev 3 plays; until one is saved, the intro shows its still.
+  if (data.type === "fillomino" && demo && !fillominoEverySizeGiven(demo.puzzle)) return null;
+  // Hanoi, Killer Sudoku and wide Flood use the same deal gates as their bundles in logicDemoPlays below.
   // Depth batch 4 (25 Oct 2026, docs/depth/d4-pattern.md): Gridlock, Tessellate, Pipeline, Chroma Lines, Skid, Heave,
   // Lightbender and Turntable deal new stamps (par, gems, the gold crate, spare mirrors, the 7×7 board). A demo recorded
   // on an older puzzle would show the old rules, so each intro shows its still until a demo is recorded on the new stamp.

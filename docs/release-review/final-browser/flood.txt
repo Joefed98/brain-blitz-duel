@@ -1,0 +1,5 @@
+  flood 375x667: main board 317.81×317.81, stage 343×427 · now board 319.69×319.69, stage 343×435
+  flood 375x667 low: main board 319.69×319.69, stage 343×501 · now board 319.69×319.69, stage 343×504
+  flood 390x844: main board 334.69×334.69, stage 358×576 · now board 334.69×334.69, stage 358×584
+  flood 390x844 low: main board 334.69×334.69, stage 358×650 · now board 334.69×334.69, stage 358×653
+PASS answer-board-size-check: 4 answer reveals (1 puzzles at 375x667 and 390x844, at a stored 176 and a low 92), every answer board at least main's size

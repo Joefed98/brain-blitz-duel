@@ -784,7 +784,7 @@ const ICE_FROST = "rgba(214,240,255,0.2)";
 const ICE_EDGE = "rgba(255,255,255,0.26)";
 const ICE_GLINT = "rgba(255,255,255,0.5)";
 /** Key and gate colours, by key: brass, then verdigris. */
-const KEY_COLOURS = [
+export const KEY_COLOURS = [
   { body: TOY_BRASS, dark: TOY_BRASS_DARK, lit: "#FFE9A8" },
   { body: "#3FA79A", dark: "#1E5E57", lit: "#B5F0E6" },
 ] as const;
@@ -792,14 +792,14 @@ const QUICK_RING = "#FFF1B0";
 const QUICK_RING_LATE = "#FF9A3D";
 
 /** The disc's radius for a maze (px): its grid's half-width and a rim's margin. */
-function discRadiusX(m: Maze, big = false): number {
+export function discRadiusX(m: Maze, big = false): number {
   // tiltRev 12: a wider rim, so the bigger cups sit on the disc.
   if (big) return (m.n * (m.cs / FP)) / 2 + TILT_B_RIM;
   return (m.n * (m.cs / FP)) / 2 + 16;
 }
 
 /** The last view any canvas drew: its turn and zoom (the success layer's pops read it to place themselves). */
-let lastView = { rot: 0, zoom: 1 };
+let lastView: { rot: number; zoom: number; at?: (x: number, y: number) => { x: number; y: number } } = { rot: 0, zoom: 1 };
 
 /**
  * The fixed camera's zoom for a maze (display only; Joe's phone notes, 27 Oct 2026: the view no longer pans with
@@ -816,7 +816,7 @@ function tiltFixedZoom(R: number): number {
  * (smaller mazes drawn larger, the largest no longer shrunk), so maze 4's paths read on a phone. Older revisions keep
  * tiltFixedZoom.
  */
-function tiltFillZoom(R: number): number {
+export function tiltFillZoom(R: number): number {
   return (TILT_X_W / 2 - 3) / (R + 9);
 }
 
@@ -1101,6 +1101,35 @@ function edgeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, W: numbe
 
 function drawX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize): void {
   arcadeFx(ctx, TILT_X_FX, state, () => drawWorldX(ctx, state, size), size);
+  if (tiltShowsFinish(state)) drawTiltFinish(ctx, state, size);
+}
+
+/**
+ * The 3D engine's pilot (14 Dec 2026, display only): everything the 2D renderer draws over the world (the HUD pills, the
+ * success layer's words and edge effects, the finish plaque), on the stage's transparent 2D canvas over the 3D view.
+ * `at` is the view's own projection of a maze point (maze-centred px) to world px, for the pops placed on the marble.
+ */
+export function drawTiltOverlay(
+  ctx: CanvasRenderingContext2D,
+  state: TiltState,
+  size: CanvasSize,
+  view: { rot: number; zoom: number; at: (x: number, y: number) => { x: number; y: number } },
+): void {
+  lastView = view;
+  const W = TILT_X_W;
+  const H = TILT_X_H;
+  const scale = Math.min(size.width / W, size.height / H);
+  const ox = (size.width - W * scale) / 2;
+  const oy = (size.height - H * scale) / 2;
+  const all = state.list.length;
+  const done = state.ended === 1 && state.mazes >= all;
+  arcadeFx(ctx, TILT_X_FX, state, () => {
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.scale(scale, scale);
+    drawBigHud(ctx, state, all, done);
+    ctx.restore();
+  }, size);
   if (tiltShowsFinish(state)) drawTiltFinish(ctx, state, size);
 }
 
@@ -1472,6 +1501,8 @@ function tiltMarbleAtX(s: TiltState): { x: number; y: number } {
   const m = s.list[Math.min(s.level, s.list.length - 1)]!;
   const o = (m.n * m.cs) / 2;
   const ball = !s.aHome || !s.b ? { x: s.x, y: s.y } : s.b;
+  // The 3D view (lib/three/games/tilt3d.ts) leaves its own projection, so pops land on the marble it draws.
+  if (lastView.at) return lastView.at((ball.x - o) / FP, (ball.y - o) / FP);
   const dx = ((ball.x - o) / FP) * lastView.zoom;
   const dy = ((ball.y - o) / FP) * lastView.zoom;
   const a = lastView.rot;
@@ -1539,7 +1570,7 @@ export function cupOfB(m: Maze, o: number, exit = m.exit, exitDir = m.exitDir) {
 }
 
 /** The walnut table under the board (screen-fixed, in the cached board layer): long grain, a warm lamp pool, darker edges. */
-function drawWalnutTable(c: CanvasRenderingContext2D, W: number, H: number): void {
+export function drawWalnutTable(c: CanvasRenderingContext2D, W: number, H: number): void {
   c.save();
   c.fillStyle = WALNUT_TABLE;
   c.fillRect(0, 0, W, H);

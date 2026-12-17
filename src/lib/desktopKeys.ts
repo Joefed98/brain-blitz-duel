@@ -64,9 +64,9 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   // Engine games on the arcade stage
   stroop: [["← →", "move"], ["↓", "drop"]],
   // Joe, 21 Nov 2026: Pull!'s crosshair, Bonk's key a hole, Tenfall's key a column.
-  clayshoot: [["← → ↑ ↓", "move the sight"], ["Space", "shoot"]],
-  whack: [["1 2 3 4", "the top row of holes"], ["Q W E R", "the second row"], ["A S D F", "the third row"], ["Z X C V", "the bottom row"]],
-  tendrop: [["1 2 3 4", "the lowest tile in that column"]],
+  clayshoot: [["← → ↑ ↓", "move the sight"], ["Space", "shoot"], ["R", "reload"]],
+  whack: [["12345 QWERT ASDFG", "rows 1–3 from the top"], ["ZXCVB 67890 YUIOP", "rows 4–6 where shown"]],
+  tendrop: [["1234 QWER ASDF ZXCV", "rows 1–4 from the bottom of each lane"], ["5678 TYUI GHJK BNM,", "rows 5–8"]],
   wordfall: [["Mouse", "tiles"], ["Enter", "enter word"]],
   // Speed (keys from 21 Nov 2026; Flash and Ascend Joe's picks)
   reaction: [["Space / Enter", "tap"]],
@@ -116,7 +116,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern
   blockparty: [["← → ↑ ↓", "move"], ["Space", "turn (twice: flip)"], ["Hold Space + arrows", "carry a piece"], ["Z", "undo"], ["R", "reset"]],
-  pipes: [["← → ↑ ↓", "tile"], ["Space", "turn"], ["Shift + Space", "turn back"]],
+  pipes: [["← → ↑ ↓", "tile"], ["Space", "turn"], ["Shift + Space", "turn back"], ["Z", "undo"], ["R", "reset"]],
   flow: [["← → ↑ ↓", "move"], ["Hold Space + arrows", "draw from a dot"]],
   gravity: [["← → ↑ ↓", "tilt"], ["Z", "undo"], ["R", "reset"]],
   iceslide: [["← → ↑ ↓", "slide"], ["Z", "undo"], ["R", "reset"]],
@@ -142,7 +142,7 @@ export const BOARD_KEYS: Partial<Record<PuzzleType, BoardKeySpec>> = {
   pairmatch: { kind: "cursor", targets: "button[data-pair-card]" },
   nonogram: { kind: "cursor", targets: "button[data-nono-index]" },
   tents: { kind: "cursor", targets: "button[data-tent-cell]" },
-  shikaku: { kind: "cursor", targets: ".shikaku-board .logic-glass-cell" },
+  shikaku: { kind: "cursor", targets: ".shikaku-board .shikaku-sq" },
   lightup: { kind: "cursor", targets: ".lightup-cell" },
   blockparty: {
     kind: "cursor",
@@ -150,7 +150,7 @@ export const BOARD_KEYS: Partial<Record<PuzzleType, BoardKeySpec>> = {
     hit: "[class~='z-[1]']", // design-lint-ignore: a selector for the tray's hit cells, not a Tailwind class
     buttons: { z: "[data-testid='blockparty-undo']", r: "[data-testid='blockparty-reset']" },
   },
-  pipes: { kind: "cursor", targets: "button[data-pipe-cell]", secondary: true },
+  pipes: { kind: "cursor", targets: "button[data-pipe-cell]", secondary: true, buttons: { z: "[data-pipes-undo]", r: "[data-pipes-reset]" } },
   flow: { kind: "cursor", targets: ".flow-cell" },
   whack: {
     kind: "grid",

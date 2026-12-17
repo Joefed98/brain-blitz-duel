@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <link rel="icon" href="data:," />
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hover · Revision 15 playtest</title>
+  <style>
+    @font-face {
+      font-family: "Press Start 2P";
+      src: url(/pixel.woff2);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #07081a;
+      color: #eff9ff;
+      font: 16px system-ui;
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+    }
+    main {
+      width: min(100vw, 430px, calc((100dvh - 68px) / 1.5));
+      position: relative;
+    }
+    header {
+      height: 52px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 12px "Press Start 2P";
+      padding: 0 14px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: min(100dvh - 68px, 220cqw);
+      touch-action: none;
+    }
+    section {
+      container-type: inline-size;
+      margin-bottom: 16px;
+    }
+    dialog {
+      background: #15132cf5;
+      color: inherit;
+      border: 1px solid #524b83;
+      border-radius: 20px;
+      width: min(90vw, 370px);
+      padding: 24px;
+      max-height: 95dvh;
+    }
+    dialog::backdrop {
+      background: #06062155;
+    }
+    h1 {
+      font: 24px "Press Start 2P";
+      margin: 18px 0;
+      color: #fff;
+    }
+    small,
+    strong {
+      color: #76f5e1;
+    }
+    p {
+      line-height: 1.5;
+      color: #cdd2ef;
+      font-size: 15px;
+    }
+    label {
+      font-size: 14px;
+      display: block;
+      color: #cdd2ef;
+      margin: 15px 0 4px;
+    }
+    select,
+    button {
+      background: #211f41;
+      color: inherit;
+      border: 1px solid #59538a;
+      border-radius: 10px;
+      font: inherit;
+      padding: 10px;
+      width: 100%;
+      min-height: 44px;
+    }
+    button {
+      color: #062028;
+      background: #77f6db;
+      font-weight: bold;
+      margin-top: 20px;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.5;
+    }
+  </style>
+  <main>
+    <header><strong>HOVER</strong><span id="time">60 s</span><span id="score">0</span></header>
+    <section><canvas aria-label="Tap to fly"></canvas></section>
+  </main>
+  <dialog>
+    <small>LOCAL PLAYTEST　/　REVISION 15</small>
+    <h1>Hover</h1>
+    <p id="summary" aria-live="polite">
+      Tap or press Space to fly. Pass barriers 23–42 for up to 20 extra points. Fly the full minute
+      for the last 10.
+    </p>
+    <label for="level">Difficulty</label
+    ><select id="level">
+      <option>Easy</option>
+      <option>Normal</option>
+      <option>Hard</option>
+      <option>Expert</option>
+    </select>
+    <label for="mode">Course selection</label
+    ><select id="mode">
+      <option value="slot">Replace 17 unresolved courses</option>
+      <option value="rank">Prefer more forgiving transitions</option>
+    </select>
+    <label for="course">Course</label
+    ><select id="course"></select>
+    <button disabled>Start flight</button>
+  </dialog>
+  <script type="module" src="/screen.js"></script>
+</html>

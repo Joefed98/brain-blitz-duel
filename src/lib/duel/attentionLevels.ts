@@ -6,11 +6,13 @@
  * Every puzzle without a level reads exactly as before: each helper gives today's figure for it. D3 (22 Nov 2026): a
  * level deal carrying `levelRev: 2` reads the D3 tables; a level deal without it reads the `*_REV1` table it was dealt on.
  */
+import { usesMazeGates } from "./mazeGates";
 import { NORMAL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import {
   BOMB_LEVELS,
   BOMB_LEVELS_REV1,
   MAZE_LEVELS,
+  MAZE_LEVELS_GATES,
   MAZE_LEVELS_REV1,
   PAIR_LEVELS,
   PAIR_LEVELS_REV1,
@@ -134,6 +136,8 @@ export function pairMemoryMisses(cards: readonly { shape: string; colour: string
 
 /** The puzzle's Labyrinth level row (Normal's for every puzzle without a level). */
 export function mazeLevel(puzzle: MazePuzzleData | null | undefined): MazeLevel {
+  // mazeRev 7 (the redesign's gates): the bigger Hard and Expert boards and their clocks.
+  if (usesMazeGates(puzzle)) return MAZE_LEVELS_GATES[puzzleLevel(puzzle)];
   return rowOf<MazeLevel>(puzzle, MAZE_LEVELS, MAZE_LEVELS_REV1);
 }
 

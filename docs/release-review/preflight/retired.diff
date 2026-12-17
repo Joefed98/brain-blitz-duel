@@ -1,0 +1,40 @@
+--- a/scripts/arcade-lowend-check.ts
++++ b/scripts/arcade-lowend-check.ts
+@@ -48,7 +48,7 @@
+  * Ball Tracker 50, Ink Bridge 45, Grappler 40, Orbit 31); docs/arcade-lowend-oct-2026.md has every
+  * game's before → after.
+  */
+-export const LOWEND_HEAVY_GAMES = ["tilt", "balltrack", "inkbridge", "swing", "orbit"];
++export const LOWEND_HEAVY_GAMES = ["tilt", "bubble", "inkbridge", "swing", "orbit"];
+ /**
+  * Live play before measuring: the governor's settling time and two steps of judging, as a slow phone's
+  * first round goes (later rounds start at the level the tab kept). Frames are judged after it.
+--- a/scripts/first-paint-check.ts
++++ b/scripts/first-paint-check.ts
+@@ -62,7 +62,7 @@
+ const PRACTICE_GAMES: PuzzleType[] = [
+   "wordsmith",
+   "wordsearch",
+-  "codeword",
++  "strikeout",
+   "wordslide",
+   "target",
+   "numpyramid",
+@@ -70,7 +70,7 @@
+   "numhunt",
+   // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
+   "reaction",
+-  "symscan",
++  "pairmatch",
+   "maze",
+   "pipes",
+   "flow",
+@@ -92,7 +92,7 @@
+   "target",
+   // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
+   "reaction",
+-  "symscan",
++  "pairmatch",
+   "flow",
+   "sudoku",
+   "bomb",
