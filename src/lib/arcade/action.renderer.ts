@@ -103,9 +103,15 @@ export function actionPill(
 // Only the distant rock and lighting layer is sampled down. All projected
 // coordinates stay in stage units, including the Captain and wall contacts.
 const caves = new WeakMap<Context, HTMLCanvasElement>();
+const stillFeet = new WeakMap<Context, HTMLCanvasElement>();
 export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }: Size) {
   const c = s.corridor!;
-  if (s.ended) return finishAction(ctx, s, W, H, "roof", !s.saves);
+  if (s.ended) {
+    stillFeet.delete(ctx);
+    return finishAction(ctx, s, W, H, "roof", !s.saves);
+  }
+  const reduced = reducedMotion();
+  if (!reduced) stillFeet.delete(ctx);
   const t = s.tick / 60;
   const moves = [{ at: -1, to: s.side, kind: "side" }];
   if (s.side === 2) moves[0]!.kind = "flip";
@@ -155,7 +161,25 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
     route: next,
   });
   ctx.drawImage(cave, 0, 0, W, end);
-  actionFoot(ctx, W, H, (c) => c.drawImage(cave, 0, 0, W, end));
+  actionFoot(ctx, W, H, (foot) => {
+    // Freeze only the clearance pixels. ResizeObserver can clear the canvas
+    // even at the same size, so keep a copy to repaint after a reset.
+    const still = stillFeet.get(ctx);
+    const { width, height } = foot.canvas;
+    if (still && still.width === width && still.height === height) {
+      foot.resetTransform();
+      foot.drawImage(still, 0, 0);
+      return;
+    }
+    foot.drawImage(cave, 0, 0, W, end);
+    if (reduced) {
+      const copy = document.createElement("canvas");
+      copy.width = width;
+      copy.height = height;
+      copy.getContext("2d")!.drawImage(foot.canvas, 0, 0);
+      stillFeet.set(ctx, copy);
+    }
+  });
   art.roof4.hero(p, t, scene, {
     draw: (c, q, size, rot) => {
       // The lit brush rotates the complete figure about its soles. An
@@ -169,7 +193,7 @@ export function drawCorridor(ctx: Context, s: FlipState, { width: W, height: H }
     ctx.strokeRect(0, 0, W, H);
   }
   const landing = c.gates.find((g) => g.at >= c.lastLanding && g.at - c.lastLanding <= 9);
-  if (!reducedMotion() && !s.flipT && c.lastLanding > 0) {
+  if (!reduced && !s.flipT && c.lastLanding > 0) {
     const perfect = landing && landing.open === s.side;
     // Keep the 18 px rise between WALL and FLOW, clear of the route and helmet.
     if (perfect || s.side)
