@@ -1,0 +1,157 @@
+/*
+ * Hundred Metres' own look (Dec 2026, sprintRev 1). Tokens only; no new colour values. The track is a side view that
+ * follows the runner: a dark sky, the lane in the Speed category's colour, distance marks every 10 m, hurdles in white
+ * with each one's take-off window as a gold strip on the lane. Two big pads at the bottom take the thumbs. Shared CSS is
+ * untouched: this file is imported by sprint.tsx alone.
+ */
+.sprint-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-12);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  touch-action: none;
+}
+.sprint-view {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-height: 150px;
+  border-radius: var(--jz-radius-md);
+  overflow: hidden;
+  background: var(--jz-surface);
+}
+.sprint-track {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.sprint-sky {
+  fill: var(--jz-surface);
+}
+.sprint-lane {
+  fill: var(--category-speed);
+  opacity: 0.35;
+}
+.sprint-mark {
+  stroke: var(--jz-text-3);
+  stroke-width: 1;
+}
+.sprint-mark-text {
+  fill: var(--jz-text-2);
+  font: var(--jz-type-caption);
+  font-size: 10px;
+}
+.sprint-finish {
+  fill: var(--jz-text);
+  opacity: 0.85;
+}
+.sprint-window {
+  fill: var(--jz-gold);
+  opacity: 0.85;
+}
+.sprint-hurdle line,
+.sprint-hurdle rect {
+  stroke: var(--jz-text);
+  stroke-width: 3;
+  fill: var(--jz-text);
+}
+[data-state="cleared"] .sprint-hurdle line,
+[data-state="cleared"] .sprint-hurdle rect {
+  opacity: 0.45;
+}
+[data-state="knocked"] .sprint-hurdle line,
+[data-state="knocked"] .sprint-hurdle rect {
+  stroke: var(--jz-red);
+  fill: var(--jz-red);
+}
+.sprint-runner circle {
+  fill: var(--jz-gold);
+}
+.sprint-runner line {
+  stroke: var(--jz-gold);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.sprint-runner[data-stumbling="true"] circle {
+  fill: var(--jz-red);
+}
+.sprint-runner[data-stumbling="true"] line {
+  stroke: var(--jz-red);
+}
+.sprint-starter {
+  position: absolute;
+  inset: auto 0 12px 0;
+  text-align: center;
+  color: var(--jz-text);
+  font: var(--jz-type-title);
+}
+.sprint-starter[data-go="true"] {
+  color: var(--jz-gold);
+}
+/* A small juice word, never a banner: the dip's saving, top right of the track. */
+.sprint-juice {
+  position: absolute;
+  top: var(--jz-space-8);
+  right: var(--jz-space-12);
+  color: var(--jz-gold);
+  font: var(--jz-type-label);
+  white-space: nowrap;
+}
+.sprint-hint {
+  margin: 0;
+  color: var(--jz-text-2);
+  text-align: center;
+  font: var(--jz-type-label);
+}
+.sprint-pads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--jz-space-12);
+  min-height: 150px;
+}
+.sprint-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  border-radius: var(--jz-radius-md);
+  border: 2px solid var(--jz-line);
+  background: var(--jz-surface-2);
+  color: var(--jz-text);
+  touch-action: none;
+}
+.sprint-pad[data-next="true"] {
+  border-color: var(--jz-gold);
+}
+.sprint-pad:disabled {
+  opacity: 0.5;
+}
+.sprint-pad-side {
+  font: var(--jz-type-heading);
+}
+.sprint-pad-hint {
+  color: var(--jz-text-3);
+  font: var(--jz-type-caption);
+}
+.sprint-example {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  color: var(--jz-text-2);
+  font: var(--jz-type-label);
+  text-align: center;
+}
+.sprint-example .sprint-track {
+  border-radius: var(--jz-radius-md);
+}
+.sprint-example p {
+  margin: 0;
+}
