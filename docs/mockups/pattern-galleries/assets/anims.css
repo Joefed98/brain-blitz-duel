@@ -1,0 +1,50 @@
+/* The in-world WIN and LOSS finishes. Every finish runs on a 4 s cycle so the gallery keeps showing it;
+   the screenshot script freezes each at a chosen moment (kit.js freezeAt). */
+.svgfx { transform-box: fill-box; transform-origin: center; }
+
+/* Gridlock */
+@keyframes gl-drive { 0%, 28% { transform: translateX(0); opacity: 1; } 62% { transform: translateX(var(--dx)); opacity: 1; }
+  68%, 100% { transform: translateX(var(--dx)); opacity: 0; } }
+@keyframes gl-lines { 0%, 34% { opacity: 0; } 42%, 58% { opacity: 0.8; } 64%, 100% { opacity: 0; } }
+@keyframes gl-gate { 0%, 50% { opacity: 0.25; } 60%, 88% { opacity: 1; } 100% { opacity: 0.25; } }
+@keyframes sheen { 0% { transform: translateX(-160%) skewX(-20deg); } 55%, 100% { transform: translateX(320%) skewX(-20deg); } }
+@keyframes pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+@keyframes pulse-scale { 0%, 100% { opacity: 0.4; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.08); } }
+
+/* Tessellate */
+@keyframes ts-sweep { 0%, 30% { transform: translateX(-140%); } 70%, 100% { transform: translateX(240%); } }
+@keyframes ts-lock { 0%, 22% { transform: translateY(-6px) scale(1.05); } 30% { transform: translateY(1px) scale(0.985); } 36%, 100% { transform: none; } }
+
+/* Pipeline */
+@keyframes pl-fill { 0%, 8% { stroke-dashoffset: var(--len); } 62%, 100% { stroke-dashoffset: 0; } }
+@keyframes pl-flow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: var(--period); } }
+@keyframes pl-drain { 0%, 58% { opacity: 0; } 66%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pl-drip { 0% { transform: translateY(0); opacity: 0; } 12% { opacity: 1; } 75% { transform: translateY(var(--dy)); opacity: 0.9; } 100% { transform: translateY(var(--dy)); opacity: 0; } }
+@keyframes pl-after { 0%, 55% { opacity: 0; } 65%, 100% { opacity: 1; } }
+
+/* Chroma Lines */
+@keyframes cl-glow { 0%, 15% { opacity: 0; } 30%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Skid */
+@keyframes sk-slide { 0%, 22% { transform: translate(0, 0); } 52%, 100% { transform: translate(var(--dx), var(--dy)); } }
+@keyframes sk-flare { 0%, 50% { opacity: 0; transform: scale(0.6); } 58% { opacity: 1; transform: scale(1.12); } 90%, 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes sk-sink { 0%, 52% { transform: scale(1); } 62%, 100% { transform: scale(0.72); } }
+@keyframes sk-ghost { 0%, 22% { opacity: 0; } 30%, 70% { opacity: var(--op); } 90%, 100% { opacity: 0; } }
+
+/* Heave */
+@keyframes hv-settle { 0%, 18% { transform: translateY(-10px) scale(1.08); } 30% { transform: translateY(1px) scale(0.97); } 36%, 100% { transform: none; } }
+@keyframes hv-ring { 0%, 28% { opacity: 0; } 36%, 90% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Lightbender */
+@keyframes lb-light { 0%, 10% { opacity: 0; } 18%, 88% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes lb-beam { 0%, 6% { stroke-dashoffset: var(--len); } 40%, 100% { stroke-dashoffset: 0; } }
+@keyframes lb-spark { 0%, 100% { transform: scale(0.8) rotate(0deg); opacity: 0.6; } 50% { transform: scale(1.2) rotate(20deg); opacity: 1; } }
+
+/* Topsy-Turvy */
+@keyframes tt-drop { 0%, 22% { transform: scale(1); filter: brightness(1); } 40%, 100% { transform: scale(0.56); filter: brightness(0.8); } }
+@keyframes tt-shadow-drop { 0%, 22% { opacity: 1; transform: scale(1); } 40%, 100% { opacity: 0; transform: scale(0.4); } }
+@keyframes tt-socket { 0%, 36% { opacity: 0; } 44%, 88% { opacity: 1; } 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .svgfx, .phone * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-fill-mode: forwards !important; }
+}
