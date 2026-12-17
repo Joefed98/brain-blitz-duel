@@ -50,6 +50,7 @@ import {
 import { puzzleUsesBands } from "../src/lib/arcade/bandParts";
 import { replayBubbleRun } from "../src/lib/duel/bubble";
 import { generateBubble } from "../src/lib/duel/arcade.server";
+import { withDealOptions } from "../src/lib/duel/dealEra";
 import { fnv } from "./arcade-tuning-a-legacy";
 import { roomSeed } from "./arcade-skill-bands/games";
 import { playRevOf } from "./scoring-targets-revs";
@@ -303,7 +304,8 @@ section("Wiring");
   // The Strategy overhaul (15 Nov 2026) moved them on to bubbleRev 12; strategy-overhaul-check covers it.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (overcharge-o3-check).
-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `new rooms stamp bubbleRev ${generateBubble().bubbleRev}`);
+  const historicalRev = withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev;
+  ok(historicalRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `pre-redesign rooms stamp bubbleRev ${historicalRev}`);
   ok(puzzleUsesBands(puzzle as never), "bubbleRev 4 scores on the bands");
   const s = v4.init(5);
   const t = v3.init(5);
