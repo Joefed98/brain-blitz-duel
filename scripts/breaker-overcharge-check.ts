@@ -13,9 +13,7 @@
  *     bricks + those (capped at its 140); the other three parts are brkRev 13's exactly; the score is never lower.
  *  4. brkRev 13 and earlier are untouched: no `oc` on their states, their checksums carry nothing new, and the intro
  *     demo's recorded run (brkRev 13) still grades to its stored score.
- *  5. The intro demo keeps playing: the stop rule still accepts a demo recorded on brkRev 12 or 13, so the live demo
- *     (recorded on 13) replays on its own stamp, with no window, while rooms deal 14 (a demo on 14 joins the rule when
- *     one is recorded, in the final pass).
+ *  5. Only current brkRev 15 is eligible in an intro. The archive is graded on its original stamp above.
  *  6. The words: the help states Overcharge; the reveal's bricks line names the bricks counted twice.
  *
  *   bun scripts/breaker-overcharge-check.ts            (CHECKS_FULL=1: every witness)
@@ -65,14 +63,14 @@ for (const level of LEVELS) {
   let same = 0;
   for (let n = 0; n < 12; n++) {
     const opts = level === "normal" ? undefined : { level };
-    const now = withSeededRandom(9100 + n, () => generatePuzzle("breaker", opts as never)) as unknown as { seed: number; brkRev: number };
+    const now = withSeededRandom(9100 + n, () => withDealOptions({ pins: ["breakerPreSmooth"] }, () => generatePuzzle("breaker", opts as never))) as unknown as { seed: number; brkRev: number };
     const before = withSeededRandom(9100 + n, () => withDealOptions({ pins: ["breakerPreOvercharge"] }, () => generatePuzzle("breaker", opts as never))) as unknown as { seed: number; brkRev: number };
     if (now.brkRev === BRK_REV_OVERCHARGE && before.brkRev === BRK_REV_LADDER && now.seed === before.seed) same++;
   }
   ok(same === 12, `${level}: 12 of 12 deals are brkRev 14 on brkRev 13's seed; breakerPreOvercharge deals brkRev 13 (${same})`);
 }
-ok(LIVE_BANDS.breaker!.rev === BRK_REV_OVERCHARGE, "LIVE_BANDS lists brkRev 14");
-ok(/brkRev=14\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
+ok(LIVE_BANDS.breaker!.rev === 15, "LIVE_BANDS lists brkRev 15");
+ok(/brkRev=15\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
 
 /* 2. The window */
 {
@@ -163,10 +161,10 @@ ok(gradeAnswer(demo.puzzle, demo.run, 0).score === demo.score, `the intro demo's
   ok(brkCheckpoint(s14).checksum !== brkCheckpoint(breakerGameFor(BRK_REV_LADDER).init(4242)).checksum, "brkRev 14's checksum carries the window");
 }
 
-/* 5. The intro demo keeps playing */
-for (const rev of [12, 13]) {
+/* 5. Intro eligibility is separate from replay grading. */
+for (const rev of [12, 13, 14, 15, 16]) {
   const row = { puzzle: { ...demo.puzzle, brkRev: rev }, input_log: { run: demo.run } } as never;
-  ok(acceptIntroDemo("breaker", row) !== null, `a demo recorded on brkRev ${rev} plays (on its own stamp, with no window)`);
+  ok((acceptIntroDemo("breaker", row) !== null) === (rev === 15), `Breaker intro accepts only brkRev 15 (tested ${rev})`);
 }
 ok(acceptIntroDemo("breaker", { puzzle: { ...demo.puzzle, brkRev: 11 }, input_log: { run: demo.run } } as never) === null, "a demo on brkRev 11 stays stopped, as before");
 

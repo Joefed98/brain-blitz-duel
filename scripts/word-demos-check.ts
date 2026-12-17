@@ -44,6 +44,21 @@ ok(fixture.level === WORD_DEMO_LEVEL, "the fixture's runs are the near-perfect p
 ok(JSON.stringify(fixture.runs.map((r) => r.type)) === JSON.stringify(WORD_DEMO_TYPES), "one run for each of the nine Word games, in order");
 ok(WORD_DEMO_TYPES.every((t) => WORD_OVERHAUL_DEMOS.has(t)) && WORD_OVERHAUL_DEMOS.size === WORD_DEMO_TYPES.length, "the demo revision covers exactly the nine Word games");
 
+// Pre-redesign archive stays byte-identical and is graded on its own era.
+import { withDealOptions } from "../src/lib/duel/dealEra";
+const historical = JSON.parse(readFileSync("scripts/fixtures/archive/pre-consolidation/word-demos.json", "utf8")) as typeof fixture;
+ok(JSON.stringify(historical.runs.map((r) => r.type)) === JSON.stringify(WORD_DEMO_TYPES), "all nine archived Word examples");
+withDealOptions({ pins: ["preWordRedesign"] }, () => {
+  for (const run of historical.runs) {
+    const example = wordIntroExample(run.type);
+    ok(hashText(JSON.stringify(example)) === run.exampleDigest, run.type + ": historical board");
+    ok(publicDigestOf(splitPuzzle(example).pub as typeof example) === run.publicDigest, run.type + ": historical public half");
+    ok(JSON.stringify(exampleStamps(example)) === JSON.stringify(run.stamps), run.type + ": historical stamps");
+    const replay = gradeSteps(example, run.steps, run.timed);
+    ok(replay.score === run.score && replay.isCorrect === run.isCorrect, run.type + ": historical score and verdict");
+  }
+});
+
 // 2. Each run: today's example, today's stamps, the server's score.
 for (const run of fixture.runs) {
   const t = run.type;

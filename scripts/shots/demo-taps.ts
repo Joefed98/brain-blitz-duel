@@ -19,6 +19,14 @@
  * the control (it must land every touch where it was recorded); a touch that lands
  * elsewhere in today's player is a miss. Demos are recorded on each game's fixed intro
  * example, which this uses too.
+ *
+ * --harness (14 Dec 2026, the puzzle frame): one tree, no sign-in. The check harness's server (safe-area-server, as
+ * puzzle-frame-check) deals the same seeded puzzle to the live round's practice screen and to the demo player, and the
+ * player is mounted as a demo recorded in the live round (`frameLayout` 1, the practice screen's layout): a miss is a
+ * touch recorded in the live round that lands elsewhere in the intro's box. --unframed mounts it as a demo recorded
+ * before the frame, to show what the frame changes.
+ *
+ *   bun scripts/shots/demo-taps.ts --harness [games…] [--sizes=…] [--unframed]
  */
 import { chromium, type Browser, type Page } from "playwright";
 
@@ -33,6 +41,10 @@ const SIZES = (opt("sizes") ?? "375x667,390x844,430x932")
   .split(",")
   .map((s) => s.split("x").map(Number) as [number, number]);
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
+const HARNESS = args.includes("--harness");
+const UNFRAMED = args.includes("--unframed");
+/** --intro-size=WxH: the phone the intro is shown on (default: the same phone the live round was played on). */
+const INTRO_SIZE = opt("intro-size")?.split("x").map(Number) as [number, number] | undefined;
 
 /**
  * Where each game's demo can touch: `taps` = tap targets (identity: aria-label or text),
@@ -63,6 +75,11 @@ const SPECS: Record<string, Spec> = {
   pipes: { taps: "button" },
   push: { taps: "button", area: '[data-game-arena="board"] > div' },
   reaction: { taps: "button" },
+  // The Number games the frame's first demos were recorded on (#733): their stages' own buttons.
+  target: { taps: "button" },
+  numpyramid: { taps: "button" },
+  numline: { taps: "button", area: "[data-game-arena]" },
+  kakuro: { taps: "button" },
   numhunt: { taps: "button" },
   stopwatch: { taps: '[aria-label="Stop the marker"], button' },
   symscan: { taps: "button" },
@@ -97,6 +114,8 @@ function listProbes([spec, bands, frameSel]: [Spec, number[], string]): {
     for (const el of Array.from(stage.querySelectorAll(spec.taps))) {
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8 || getComputedStyle(el).visibility === "hidden") continue;
+      // A control nothing can press yet (a disabled Undo before the first move): no demo touch lands on it in either layout.
+      if (el.matches(":disabled") || getComputedStyle(el).pointerEvents === "none") continue;
       if (
         Array.from(el.querySelectorAll(spec.taps)).some((c) => c.getBoundingClientRect().width >= 8)
       )
@@ -299,6 +318,108 @@ async function replayed(
   }
 }
 
+/** --harness: the check harness's server, the seeded puzzle injected as puzzle-frame-check does. */
+type Harness = { origin: string; close: () => Promise<void>; pub: (game: string) => unknown };
+async function startHarness(): Promise<Harness> {
+  const { startSafeAreaServer } = await import("../safe-area-server");
+  const { fixThemeClock } = await import("../theme-screens");
+  const { generatePuzzle } = await import("../../src/lib/duel/generate.server");
+  const { withSeededRandom } = await import("../../src/lib/duel/random");
+  const { splitPuzzle } = await import("../../src/lib/duel/secrets");
+  const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-demo-taps", buildId: "demo-taps" });
+  fixThemeClock();
+  const pubs = new Map<string, unknown>();
+  return {
+    origin: server.origin,
+    close: () => server.close(),
+    pub: (game) => {
+      if (!pubs.has(game)) pubs.set(game, splitPuzzle(withSeededRandom(41, () => generatePuzzle(game as never))).pub);
+      return pubs.get(game);
+    },
+  };
+}
+async function harnessPage(browser: Browser, h: Harness, game: string, size: [number, number], play: boolean) {
+  const { openThemeScreen } = await import("../theme-screens");
+  const pub = h.pub(game);
+  return openThemeScreen(
+    browser,
+    h.origin,
+    {
+      name: game,
+      mode: "practice",
+      search: { page: game },
+      plain: true,
+      go: async (p) => {
+        if (!play) return;
+        await p.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
+        await p.locator("[data-game-region] [data-game-stage]").first().waitFor({ timeout: 30_000 });
+        await p.locator("[data-game-tray][data-placed]").waitFor({ state: "attached", timeout: 30_000 });
+        await p.waitForTimeout(2500);
+      },
+    },
+    { name: `${size[0]}x${size[1]}`, w: size[0], h: size[1], scale: 1 },
+    async (ctx) => {
+      await ctx.addInitScript(
+        ([g, p]) => {
+          let held: { puzzles?: Record<string, unknown> } | undefined;
+          Object.defineProperty(window, "__harness", {
+            configurable: true,
+            get: () => held,
+            set: (v) => {
+              held = v;
+              if (held?.puzzles) held.puzzles[g as string] = p;
+            },
+          });
+        },
+        [game, pub] as const,
+      );
+    },
+  );
+}
+/** --harness: the live round's touch points (its practice screen), then the intro's player resolving them. */
+async function harnessRun(browser: Browser, h: Harness, game: string, size: [number, number]) {
+  const live = await harnessPage(browser, h, game, size, true);
+  let rec: Awaited<ReturnType<typeof listProbes>>;
+  let attrs: Record<string, string> = {};
+  try {
+    // The play shell's attributes a recording keeps (DEMO_FRAME_ATTRS in puzzleDemo.ts, demoFrameOf).
+    attrs = await live.page.evaluate(() => {
+      const shell = document.querySelector("[data-puzzle-play]");
+      const out: Record<string, string> = {};
+      for (const name of ["data-category", "data-puzzle-surface", "data-puzzle-screen", "data-puzzle-play", "data-board-fill", "data-particle-shape"]) {
+        const v = shell?.getAttribute(name);
+        if (v != null) out[name] = v;
+      }
+      return out;
+    });
+    rec = await live.page.evaluate(listProbes, [SPECS[game]!, RING_BANDS, "[data-game-region]"] as [Spec, number[], string]);
+  } finally {
+    await live.context.close();
+  }
+  const intro = await harnessPage(browser, h, game, INTRO_SIZE ?? size, false);
+  try {
+    await intro.page.evaluate(
+      async ([puzzle, w, hh, framed, frameAttrs]) => {
+        const mount = (await import(/* @vite-ignore */ "/scripts/shots/demo-mount.tsx")) as {
+          mountDemo: (p: unknown, l: unknown, box: number) => void;
+        };
+        mount.mountDemo(
+          puzzle,
+          { actions: [{ t: 600_000, action: "tap", args: { at: { x: 0.5, y: 0.5 } } }], w, h: hh, layout: 3, frame: { attrs: frameAttrs }, ...(framed ? { frameLayout: 1 } : {}) },
+          380,
+        );
+      },
+      [h.pub(game), rec.w, rec.h, !UNFRAMED, attrs] as const,
+    );
+    await intro.page.locator('#demo-taps-host .intro-demo > div[aria-hidden="true"] > *').first().waitFor({ timeout: 20_000 });
+    await intro.page.waitForTimeout(2500);
+    const now = await intro.page.evaluate(resolveProbes, [SPECS[game]!, RING_BANDS, rec.probes] as [Spec, number[], Probe[]]);
+    return { rec, now };
+  } finally {
+    await intro.context.close();
+  }
+}
+
 const games = args.filter((a) => !a.startsWith("--"));
 /**
  * --no-control: skip the old tree's own player (use when that player is itself broken for a
@@ -308,6 +429,7 @@ const games = args.filter((a) => !a.startsWith("--"));
 const NO_CONTROL = args.includes("--no-control");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 const summary: string[] = [];
+const harness = HARNESS ? await startHarness() : null;
 try {
   for (const game of games.length ? games : Object.keys(SPECS)) {
     if (!SPECS[game]) throw new Error(`no touch spec for ${game}`);
@@ -317,6 +439,18 @@ try {
     const examples: string[] = [];
     for (const size of SIZES) {
       try {
+        if (harness) {
+          const { rec, now } = await harnessRun(browser, harness, game, size);
+          rec.probes.forEach((p, i) => {
+            total++;
+            if (p.id === "board missing") controlMisses++;
+            else if (now[i] !== p.id) {
+              misses++;
+              if (examples.length < 4) examples.push(`${size.join("x")} ${p.id} -> ${now[i]}`);
+            }
+          });
+          continue;
+        }
         const rec = await recordedProbes(browser, game, size);
         const control = NO_CONTROL
           ? rec.probes.map((p) => p.id)
@@ -347,4 +481,5 @@ try {
   }
 } finally {
   await browser.close();
+  await harness?.close();
 }

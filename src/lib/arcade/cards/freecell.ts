@@ -51,7 +51,10 @@ import { FC_DEALS_EXPERT_V6, FC_DEALS_HARD_V6 } from "./freecellDealsLevelsV6.da
  * The dealt revision (rev 6: rev 5 with par full within an eighth over par; rev 5: the core to all 40 home); rev 5 runs
  * replay on freecellGameV5, rev 4 on V4, rev 3 on V3, rev 2 on V2, rev 1 on V1.
  */
-export const FC_REV = 6;
+export const FC_REV = 7;
+export const FC_REV_TABLE = 7;
+const fcCoreMax = (rev?: number | null) => rev === FC_REV_TABLE ? 120 : FC_CORE_MAX_V5;
+const fcSpeedMax = (rev?: number | null) => rev === FC_REV_TABLE ? 30 : FC_SPEED_MAX_V5;
 export const FC_REV_UNDO = 2;
 export const FC_REV_EASY = 3;
 export const FC_REV_SHORT = 4;
@@ -154,17 +157,17 @@ export const FC_V5_BAND_CURVE = bandCurve([0, FC_CORE_UNITS_V5], [0, FC_CORE_MAX
 function fcSpec(rev: number): StdSpec {
   const easy = rev >= FC_REV_EASY;
   if (rev >= FC_REV_SHARE) {
-    const par98 = rev >= FC_REV_PAR98;
+    const par98 = rev === FC_REV_PAR98;
     return {
       field: "freecellRev",
       rev,
       parts: [
         {
-          key: "core", label: "Cards", max: FC_CORE_MAX_V5, of: FC_CORE_UNITS_V5,
+          key: "core", label: "Cards", max: fcCoreMax(rev), of: FC_CORE_UNITS_V5,
           how: "every card home scores, a card in a sorted run on the columns half as much; all 40 home for all of it",
         },
         { key: "par", label: "Par moves", max: FC_PAR_MAX_V5, of: 1, how: par98 ? "finish within an eighth over the deal’s fewest moves (par) for all of it, nothing at one and a half times par" : "finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par" },
-        { key: "speed", label: "Speed", max: FC_SPEED_MAX_V5, of: 1, how: `finish within ${FC_SPEED_FULL_S_V4} s for all of it, falling to 0 at the buzzer` },
+        { key: "speed", label: "Speed", max: fcSpeedMax(rev), of: 1, how: `finish within ${FC_SPEED_FULL_S_V4} s for all of it, falling to 0 at the buzzer` },
       ],
     };
   }
@@ -198,6 +201,8 @@ function fcSpec(rev: number): StdSpec {
   };
 }
 /** The dealt revision's spec (the help, LIVE_BANDS, the reveal); revs 1 and 2 score on FC_STD_SPEC_V1's parts, rev 3 on V3's, rev 4 on V4's. */
+export const FC_TABLE_CURVE = bandCurve([0, FC_CORE_UNITS_V5], [0, fcCoreMax(FC_REV_TABLE)]);
+export const FC_STD_SPEC_V6 = fcSpec(FC_REV_PAR98);
 export const FC_STD_SPEC: StdSpec = fcSpec(FC_REV);
 export const FC_STD_SPEC_V4: StdSpec = fcSpec(FC_REV_SHORT);
 export const FC_STD_SPEC_V5: StdSpec = fcSpec(FC_REV_SHARE);
@@ -676,12 +681,12 @@ export function freecellStdParts(state: FcState): StdPart[] | null {
   if (r >= FC_REV_SHARE) {
     // Rev 5: par 0 at 1.5 × par (in halves, so the line is whole numbers), both lines in whole-number maths. Rev 6: par
     // full at 9/8 × par (in eighths), 0 at 1.5 × par as rev 5.
-    const r6 = r >= FC_REV_PAR98;
+    const r6 = r === FC_REV_PAR98;
     const par5 = !done ? 0 : r6 ? stdSpeedInt(FC_PAR_MAX_V5, 8 * state.moves, 9 * state.par, 12 * state.par) : stdSpeedInt(FC_PAR_MAX_V5, 2 * state.moves, 2 * state.par, 3 * state.par);
-    const speed5 = done ? stdSpeedInt(FC_SPEED_MAX_V5, state.finishTick, FC_SPEED_FULL_S_V4 * 60, FC_RUN_TICKS) : 0;
-    const spec5 = r6 ? FC_STD_SPEC : FC_STD_SPEC_V5;
+    const speed5 = done ? stdSpeedInt(fcSpeedMax(state.rev), state.finishTick, FC_SPEED_FULL_S_V4 * 60, FC_RUN_TICKS) : 0;
+    const spec5 = r === FC_REV_TABLE ? FC_STD_SPEC : r6 ? FC_STD_SPEC_V6 : FC_STD_SPEC_V5;
     return [
-      stdPart(spec5, "core", stdLine(FC_CORE_MAX_V5, units, FC_CORE_UNITS_V5), `${home} home · ${sorted} in sorted runs`),
+      stdPart(spec5, "core", stdLine(fcCoreMax(state.rev), units, FC_CORE_UNITS_V5), `${home} home · ${sorted} in sorted runs`),
       stdPart(spec5, "par", par5, done ? `${state.moves} moves, par ${state.par}` : "not finished"),
       stdPart(spec5, "speed", speed5, done ? `finished in ${(state.finishTick / 60).toFixed(1)} s` : "not finished"),
     ];
@@ -763,6 +768,7 @@ export const freecellGameV4: ArcadeGame<FcState, ArcadeInputEvent | null> = { ..
 /** freecellRev 5's game: rev 4's deal and play, scored on rev 5's parts. */
 export const freecellGameV5: ArcadeGame<FcState, ArcadeInputEvent | null> = { ...freecellGameV2, init: initV5 };
 /** freecellRev 6: rev 5's play; the score reads the state's revision. */
+const freecellGameV7 = { ...freecellGameV2, init: (seed: number) => initUndo(seed, FC_REV_TABLE) };
 export const freecellGameV6: ArcadeGame<FcState, ArcadeInputEvent | null> = { ...freecellGameV2, init: initV6 };
 
 /** The checks and tools that play "FreeCell" without a stamp mean rev 1: freecellGameV1. */
@@ -770,7 +776,7 @@ export const freecellGame = freecellGameV1;
 
 export function freecellGameFor(rev?: number | null): ArcadeGame<FcState, ArcadeInputEvent | null> {
   const r = rev ?? 1;
-  return r >= FC_REV_PAR98 ? freecellGameV6 : r >= FC_REV_SHARE ? freecellGameV5 : r >= FC_REV_SHORT ? freecellGameV4 : r >= FC_REV_EASY ? freecellGameV3 : r >= FC_REV_UNDO ? freecellGameV2 : freecellGameV1;
+  return r === FC_REV_TABLE ? freecellGameV7 : r >= FC_REV_PAR98 ? freecellGameV6 : r >= FC_REV_SHARE ? freecellGameV5 : r >= FC_REV_SHORT ? freecellGameV4 : r >= FC_REV_EASY ? freecellGameV3 : r >= FC_REV_UNDO ? freecellGameV2 : freecellGameV1;
 }
 
 /* ================================ Difficulty levels (15 Nov 2026) ================================ */
@@ -848,6 +854,7 @@ export const FC_LEVEL_RULES_V6: Readonly<Record<FcLevelName, FcLevelRules>> = {
 
 /** A level's rules on a revision (rev 6: D6's; earlier: the levels before). */
 export function fcLevelRulesFor(rev: number | null | undefined, level: FcLevelName): FcLevelRules {
+  if (rev === FC_REV_TABLE) return { ...FC_LEVEL_RULES_V6[level], parFullEighths: 8 };
   return (rev ?? 0) >= FC_REV_PAR98 ? FC_LEVEL_RULES_V6[level] : FC_LEVEL_RULES[level];
 }
 
@@ -891,7 +898,7 @@ export function fcLevelDealOf(seed: number, level: FcLevelName, rev: number | nu
 export function fcLevelInitFrom(level: FcLevelName, dealSeed: number, par: number, deal = 0, rev: number = FC_REV_SHARE): FcState {
   const r6 = rev >= FC_REV_PAR98;
   const rules = fcLevelRulesFor(rev, level);
-  const base = fcInitFrom(dealSeed, par, deal, r6 ? FC_REV_PAR98 : FC_REV_SHARE, rules.topRank, rules.cells);
+  const base = fcInitFrom(dealSeed, par, deal, rev === FC_REV_TABLE ? rev : r6 ? FC_REV_PAR98 : FC_REV_SHARE, rules.topRank, rules.cells);
   const state: FcState = {
     ...base, hist: [], undos: 0, resets: 0, note: 0, noteNeed: 0, noteCells: 0, noteTick: 0,
     lv: rules.lv, cards: 4 * rules.topRank, hints: 0, hintTick: 0,
@@ -942,14 +949,14 @@ export function fcLevelSpec(level: FcLevelName, rev: number | null = FC_REV_SHAR
   const cards = 4 * rules.topRank;
   return {
     field: "freecellRev",
-    rev: (rev ?? 0) >= FC_REV_PAR98 ? FC_REV_PAR98 : FC_REV_SHARE,
+    rev: rev === FC_REV_TABLE ? rev : (rev ?? 0) >= FC_REV_PAR98 ? FC_REV_PAR98 : FC_REV_SHARE,
     parts: [
       {
-        key: "core", label: "Cards", max: FC_CORE_MAX_V5, of: 2 * cards,
+        key: "core", label: "Cards", max: fcCoreMax(rev), of: 2 * cards,
         how: `every card home scores, a card in a sorted run on the columns half as much; all ${cards} home for all of it${rules.hintCost ? `; each hint costs ${rules.hintCost}` : ""}`,
       },
       { key: "par", label: "Par moves", max: FC_PAR_MAX_V5, of: 1, how: `finish ${eighthWords(rules.parFullEighths ?? 8)} for all of it, nothing at ${quarterWords(rules.parZeroQuarters)} par` },
-      { key: "speed", label: "Speed", max: FC_SPEED_MAX_V5, of: 1, how: `finish within ${rules.speedFullS} s for all of it, falling to 0 at the buzzer` },
+      { key: "speed", label: "Speed", max: fcSpeedMax(rev), of: 1, how: `finish within ${rules.speedFullS} s for all of it, falling to 0 at the buzzer` },
     ],
   };
 }
@@ -964,10 +971,10 @@ function fcLevelParts(state: FcState): StdPart[] {
   const done = state.ended === 1;
   const hints = state.hints ?? 0;
   const cost = rules.hintCost * hints;
-  const core = Math.max(0, stdLine(FC_CORE_MAX_V5, 2 * home + sorted, 2 * cards) - cost);
+  const core = Math.max(0, stdLine(fcCoreMax(state.rev), 2 * home + sorted, 2 * cards) - cost);
   // In eighths of par (whole numbers): full at parFullEighths (8 before D6: at par), 0 at parZeroQuarters quarters.
   const par = done ? stdSpeedInt(FC_PAR_MAX_V5, 8 * state.moves, (rules.parFullEighths ?? 8) * state.par, 2 * rules.parZeroQuarters * state.par) : 0;
-  const speed = done ? stdSpeedInt(FC_SPEED_MAX_V5, state.finishTick, rules.speedFullS * 60, FC_RUN_TICKS) : 0;
+  const speed = done ? stdSpeedInt(fcSpeedMax(state.rev), state.finishTick, rules.speedFullS * 60, FC_RUN_TICKS) : 0;
   const hintText = cost ? ` · ${hints} ${hints === 1 ? "hint" : "hints"} (−${cost})` : "";
   return [
     stdPart(spec, "core", core, `${home} home · ${sorted} in sorted runs${hintText}`),
@@ -980,7 +987,7 @@ const LEVEL_GAMES = new Map<string, ArcadeGame<FcState, ArcadeInputEvent | null>
 
 /** A level's game: rev 5's play on the level's deal, cells, undo and hints (`rev` 6: D6's levels, FC_LEVEL_RULES_V6). */
 export function freecellLevelGame(level: FcLevelName, rev: number | null = FC_REV_SHARE): ArcadeGame<FcState, ArcadeInputEvent | null> {
-  const r = (rev ?? 0) >= FC_REV_PAR98 ? FC_REV_PAR98 : FC_REV_SHARE;
+  const r = rev === FC_REV_TABLE ? rev : (rev ?? 0) >= FC_REV_PAR98 ? FC_REV_PAR98 : FC_REV_SHARE;
   const key = `${level}:${r}`;
   let g = LEVEL_GAMES.get(key);
   if (!g) {

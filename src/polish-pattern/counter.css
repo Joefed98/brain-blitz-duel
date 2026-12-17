@@ -1,0 +1,80 @@
+/* Only a mounted Pattern counter replaces the goal. Keep the stage progress
+   as a second line and leave the shared timer and frame backgrounds alone. */
+[data-round-layout]:has(.pattern-counter) {
+  .game-goal-line {
+    height: auto;
+    margin: 5px 0 8px;
+  }
+  .game-goal-row {
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+  }
+  [data-goal-text], [data-figure-slot-box] { display: none; }
+  .game-goal-row .game-goal-progress {
+    visibility: visible;
+    order: 1;
+    font-size: 15px;
+    line-height: 18px;
+    color: #e4e2ff;
+  }
+  [data-game-stage] [data-pattern-pills] [data-hud-pills][data-phone-mirrored] { visibility: visible; }
+  .game-goal-bar { display: none; }
+}
+.pattern-counter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(20px, 6vw, 26px);
+  line-height: 1.25;
+  font-weight: 650;
+  color: #f5f4ff;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.pattern-counter > span {
+  display: inline-flex;
+  gap: .36em;
+  align-items: center;
+}
+.pattern-counter > span + span::before {
+  content: "";
+  height: .86em;
+  width: 1px;
+  background: #ffffff55;
+  margin: 0 .38em 0 .74em;
+}
+.pattern-counter b { font-weight: 800; color: #ffdc83; }
+.pattern-counter span + span { color: #d2d0fc; }
+.pattern-counter span + span b { color: white; }
+.pattern-counter[data-tone="warn"] > :first-child b { color: #ffaead; }
+.pattern-lit {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 20px;
+  color: #efedff;
+}
+.pattern-lit[data-lit="all"] { color: #87ffdc; }
+
+/* Use the original pad, aria labels and press handlers. The icon is drawn
+   in CSS, so platform emoji substitution cannot change its shape. */
+:is([data-polish="gravity"], [data-polish="push"], [data-polish="iceslide"]) [data-arrow-mode="arrows"] button:is([aria-label="Up"], [aria-label="Down"], [aria-label="Left"], [aria-label="Right"]) {
+  & > span[aria-hidden="true"] { display: none; }
+  &::before {
+    content: "";
+    flex: none;
+    width: 24px;
+    height: 24px;
+    background: white;
+    clip-path: polygon(50% 4%, 94% 48%, 82% 60%, 59% 37%, 59% 94%, 41% 94%, 41% 37%, 18% 60%, 6% 48%);
+  }
+  &[aria-label="Down"]::before { rotate: 180deg; }
+  &[aria-label="Left"]::before { rotate: -90deg; }
+  &[aria-label="Right"]::before { rotate: 90deg; }
+}
+
+@media (max-height: 710px) {
+  [data-round-layout]:has(.pattern-counter) .game-goal-line { margin: 1px 0 4px; }
+  .pattern-counter { font-size: 20px; }
+}

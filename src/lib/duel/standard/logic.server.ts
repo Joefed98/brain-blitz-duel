@@ -31,6 +31,7 @@ import { tubesSolverProgress } from "../solverProgress.server";
 import { leftWrongKeys, listLessOne, usesNotesFree } from "../notesFree";
 import { LOGIC_EARLY_POINTS, LOGIC_SHARE_POINTS, LOGIC_STANDARD, type LogicStandardType, floodSpareMoves } from "./logicRules";
 import { storedLevelFullByS } from "./plLevelSpeed";
+import { killerFullByS } from "../killerSudoku";
 
 type Of<T extends PuzzleData["type"]> = Extract<PuzzleData, { type: T }>;
 
@@ -40,7 +41,8 @@ const clamp01 = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v))
 function speedOf(type: LogicStandardType, input: StandardInput, efficiency = 1): number {
   const r = LOGIC_STANDARD[type];
   // A D4 level deal's own time (22 Nov 2026, plLevelSpeed.ts); every other round the game's own, as before.
-  const fullByS = storedLevelFullByS(input.puzzle) ?? r.fullByS;
+  // Box Six Killer (sudokuRev 2, killerSudoku.ts): its level's own time, stamped on the deal; older rounds as before.
+  const fullByS = killerFullByS(input.puzzle) ?? storedLevelFullByS(input.puzzle) ?? r.fullByS;
   return speedPoints(r.speed, input.msLeft, input.limitMs, fullByS * 1000) * clamp01(efficiency);
 }
 

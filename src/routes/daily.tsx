@@ -414,7 +414,7 @@ function DailyScreen() {
         onClick={back}
         className="press tap-target -ml-2 flex items-center gap-1 px-2 jz-text-label font-semibold jz-em-name"
       >
-        <Icon name="back" size={18} className="-m-px" /> Play
+        <Icon name="back" size={18} className="-m-px" /> Back
       </button>
       {status.available ? (
         <span className="rs-pill shrink-0">{closesIn(status.closesAt - now)}</span>

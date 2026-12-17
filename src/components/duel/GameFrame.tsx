@@ -61,7 +61,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   unblock: "Slide the gold car out",
   blockparty: "Fit every piece",
   maze: "Draw a path to the exit",
-  tower: "Move the tower to the gold post",
+  tower: "Move every ring onto the gold post",
   checkout: "Score exactly the target",
   measure: "Measure out the target amount",
   laser: "Light all six gems with one beam",
@@ -228,8 +228,11 @@ export function useBoardTray(region: { current: HTMLElement | null }, tray: { cu
     stage?.addEventListener("animationend", later);
     stage?.addEventListener("transitionend", later);
     window.addEventListener("resize", later);
+    // The puzzle frame moved the board (components/frame/PuzzleFrame.tsx): follow it before the frame is drawn.
+    host.addEventListener("duelz-board-moved", place);
     return () => {
       cancelAnimationFrame(frame);
+      host.removeEventListener("duelz-board-moved", place);
       resize.disconnect();
       mutations.disconnect();
       stage?.removeEventListener("animationend", later);
@@ -341,12 +344,15 @@ export const GoalLineContext = createContext<((progress: GoalProgress | null) =>
  * nothing of its own); false outside a live round (intros, demos, reveals keep their own bar).
  * Published before the first paint, so the line never fills in late.
  */
-export function useGoalProgress(progress: GoalProgress): boolean {
+export function useGoalProgress(progress: GoalProgress | null): boolean {
   const publish = useContext(GoalLineContext);
-  const { done, total, text } = progress;
+  // null: nothing published (a stage whose own frame figure already says it, so no figure shows twice).
+  const done = progress?.done ?? 0;
+  const total = progress?.total ?? 0;
+  const text = progress?.text ?? null;
   useIsoLayoutEffect(() => {
     if (!publish) return;
-    publish({ done, total, text });
+    publish(text === null ? null : { done, total, text });
   }, [publish, done, total, text]);
   useIsoLayoutEffect(() => (publish ? () => publish(null) : undefined), [publish]);
   return Boolean(publish);

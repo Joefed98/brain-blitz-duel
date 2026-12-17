@@ -73,15 +73,23 @@ export const BALLPARK_STD_EARLY = 10;
 /** Unfinished: a number this far off (or more) costs 1, as today. */
 export const BALLPARK_STD_WILD = 0.25;
 
-export function ballparkAccuracy(error: number | null | undefined): number {
+/** The bands a Ballpark round is judged on (today's unless given: the Number redesign's ballparkRev 1 passes its own). */
+export interface BallparkBands {
+  full: number;
+  zero: number;
+  bullseye: number;
+}
+const TODAY_BANDS: BallparkBands = { full: BALLPARK_STD_FULL, zero: BALLPARK_STD_ZERO, bullseye: BALLPARK_STD_BULLSEYE };
+
+export function ballparkAccuracy(error: number | null | undefined, bands: BallparkBands = TODAY_BANDS): number {
   if (typeof error !== "number" || !Number.isFinite(error)) return 0;
-  if (error <= BALLPARK_STD_FULL) return 1;
-  if (error >= BALLPARK_STD_ZERO) return 0;
-  return (BALLPARK_STD_ZERO - error) / (BALLPARK_STD_ZERO - BALLPARK_STD_FULL);
+  if (error <= bands.full) return 1;
+  if (error >= bands.zero) return 0;
+  return (bands.zero - error) / (bands.zero - bands.full);
 }
 
-export function isStdBullseye(error: number | null | undefined): boolean {
-  return typeof error === "number" && Number.isFinite(error) && error <= BALLPARK_STD_BULLSEYE;
+export function isStdBullseye(error: number | null | undefined, bands: BallparkBands = TODAY_BANDS): boolean {
+  return typeof error === "number" && Number.isFinite(error) && error <= bands.bullseye;
 }
 
 /* ------------------------------------------------------------------ Checkout */

@@ -13,6 +13,7 @@
  * opening on the face). Reduced motion: every card is drawn at its place at once.
  */
 import { reducedMotion } from "../art.renderer";
+import { paintTable } from "./table.renderer";
 import { cardBackOf, feltOf, paintSkinBack } from "../skins/cards.skins";
 import { CARD_FACE_ASPECT, CARD_FACE_RADIUS, paintCardBackFace, paintCardFace } from "./cardFace.renderer";
 import { cardsLookNow, drawFelt, roundRect } from "./cards.renderer";
@@ -217,6 +218,25 @@ export function drawRealFelt(ctx: CanvasRenderingContext2D, w: number, h: number
 
 /** Image rows at the felt's bottom holding its stitching and rim (felt.webp is 1544 tall; the stitch is rows 1528–1535). */
 const FELT_BOTTOM_CROP = 24;
+
+/** Cache the filtered baize at device resolution. Equipped felts keep their own art. */
+export function drawTableFelt(ctx: CanvasRenderingContext2D, w: number, h: number, bottom: number): void {
+  if (feltOf(cardsLookNow()) || !realArtReady("felt")) {
+    drawFelt(ctx, w, h);
+    return;
+  }
+  const scale = scaleOf(ctx);
+  const key = `baize:${w}x${h}:${bottom}@${scale}`;
+  let canvas = cache.get(key);
+  if (!canvas) {
+    canvas = makeCanvas(Math.ceil(w * scale), Math.ceil(h * scale));
+    const c = canvas.getContext("2d") as CanvasRenderingContext2D;
+    c.scale(canvas.width / w, canvas.height / h);
+    paintTable(c, images.get("felt")!, w, h, bottom);
+    cache.set(key, canvas);
+  }
+  ctx.drawImage(canvas, 0, 0, w, h);
+}
 
 /** The Mahjong table image if loaded (null: paint the code table). */
 export function mahjongTableImage(): HTMLImageElement | null {

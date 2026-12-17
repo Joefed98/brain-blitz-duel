@@ -1,0 +1,28 @@
+/**
+ * The contract between the arcade stage and a game's 3D view (14 Dec 2026; types only, no three.js import).
+ *
+ * The stage (ArcadeCanvasStage's `view3d`) owns the sim loop, the input log, the 2D canvas and its pointer mapping, all
+ * unchanged. When the gate (gate.ts) says yes it loads the game's module, gives it a second canvas laid exactly over the
+ * world box (under the 2D canvas, taking no touches) and, every frame it draws, calls `draw` with the sim's state
+ * (read only) and then `overlay` on the 2D canvas, cleared to transparent, for the HUD and the shared success layer.
+ * Any failure (a throw, a lost context, the device conditions turning) disposes the view and the 2D renderer draws
+ * from the next frame.
+ */
+import type { CanvasSize } from "@/lib/arcade/engine";
+
+export interface ThreeView<S> {
+  /** Draws the world for this state on the view's canvas (CSS size `size`, the arena's world box). */
+  draw(state: Readonly<S>, size: CanvasSize, ratio: number, nowMs: number): void;
+  /** Draws the 2D layer over it (the HUD, words and finishes), on the stage's cleared 2D canvas. */
+  overlay(ctx: CanvasRenderingContext2D, state: Readonly<S>, size: CanvasSize): void;
+  dispose(): void;
+}
+
+export interface ThreeViewModule<S> {
+  /** Whether this state's revision has a 3D look (older stamps keep the 2D renderer). */
+  supports(state: Readonly<S>): boolean;
+  /** Starts fetching the view's models (RoundIntro); never rejects. */
+  preload(): Promise<void>;
+  /** Builds the view on `canvas`; null (or a throw) means the 2D renderer draws. `onLost` fires on a lost context. */
+  create(canvas: HTMLCanvasElement, state: Readonly<S>, onLost: () => void): Promise<ThreeView<S> | null>;
+}

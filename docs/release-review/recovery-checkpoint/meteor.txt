@@ -1,0 +1,2 @@
+reduce [{"w":414,"h":780,"y":1546,"alpha":255,"violet":3274,"changes":0,"peak":0},{"w":390,"h":776,"y":1539,"alpha":255,"violet":3082,"changes":0,"peak":0}]
+no-preference [{"w":414,"h":780,"y":1546,"alpha":255,"violet":3274,"changes":15,"peak":66},{"w":390,"h":776,"y":1539,"alpha":255,"violet":3082,"changes":13,"peak":40}]

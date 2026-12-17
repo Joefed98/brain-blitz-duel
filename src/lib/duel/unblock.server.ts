@@ -12,10 +12,13 @@ import type { UnblockLevelSettings } from "@/lib/levels/pattern/unblock.levels";
 
 import { pick } from "./random";
 import { saltSeed, seededRng } from "./seededRng";
-import { occupancy, parseLayout } from "./unblock";
+import { occupancy, parseLayout, serialiseLayout } from "./unblock";
 import { UNBLOCK_BANK } from "./unblockBank.server";
 import { UNBLOCK_LEVEL_BANK } from "./unblockLevelsBank.server";
-import { UNBLOCK_COLS, UNBLOCK_TIME_MS, type UnblockPuzzleData, type UnblockVehicle } from "./types";
+import { UNBLOCK_TALL_BANK } from "./unblockTallBank.server";
+import { UNBLOCK_TALL_LEVELS } from "@/lib/levels/pattern/unblock.levels";
+import type { PuzzleData } from "./types";
+import { UNBLOCK_COLS, UNBLOCK_TIME_MS, lotOf, type UnblockLotArg, type UnblockPuzzleData, type UnblockVehicle } from "./types";
 
 export interface UnblockBankRow {
   layout: string;
@@ -69,6 +72,36 @@ export function generateUnblockLevel(level: Level, bankSeed?: number): UnblockPu
   };
 }
 
+/**
+ * The Pattern redesign (14 Dec 2026, unblockRev 5; patternDec14.ts): a Hard or Expert board, dealt from its 7×7 level
+ * bank, moves to the same entry of its level's tall bank (unblockTallBank.server.ts: Hard 7×8, Expert 7×9, the exit on
+ * the middle row). The entry is found by the board's layout in the 7×7 bank, so the room seed that picked it picks the
+ * tall board for every player alike. Easy (6×6) and Normal (the unblock_bank table) are never in those banks and pass
+ * through unchanged. The par is the tall board's proved minimum; the clock and the speed line stay the level's.
+ */
+export function withTallLot(puzzle: PuzzleData): PuzzleData {
+  if (puzzle.type !== "unblock" || (puzzle.cols !== undefined && puzzle.cols !== UNBLOCK_COLS)) return puzzle;
+  const layout = serialiseLayout(puzzle.vehicles ?? []);
+  for (const level of ["hard", "expert"] as const) {
+    const at = UNBLOCK_LEVEL_BANK[level].findIndex((entry) => entry.split("|")[0] === layout);
+    if (at < 0) continue;
+    const tall = UNBLOCK_TALL_BANK[level];
+    const [tallLayout, min, solution] = tall[at % tall.length]!.split("|");
+    const minMoves = Number.parseInt(min ?? "", 10);
+    const { rows, exit } = UNBLOCK_TALL_LEVELS[level];
+    return {
+      ...puzzle,
+      vehicles: parseLayout(tallLayout ?? ""),
+      minMoves,
+      solution: (solution ?? "").split(";").join(","),
+      ...(puzzle.par !== undefined ? { par: minMoves } : {}),
+      rows,
+      exitRow: exit,
+    };
+  }
+  return puzzle;
+}
+
 /** How many of the least recently used layouts a draw chooses from. */
 const UNBLOCK_DRAW_POOL = 100;
 
@@ -89,11 +122,12 @@ export async function drawUnblockRow(client: Db): Promise<UnblockBankRow | null>
   }
 }
 
-/** Cars standing between the gold car's nose and the exit gap (`n` the lot's size, `unblockCols`). */
-export function blockingCars(vehicles: UnblockVehicle[], n: number = UNBLOCK_COLS): number {
+/** Cars standing between the gold car's nose and the exit gap (the lot: `unblockCols`, or `unblockLot` for a tall one). */
+export function blockingCars(vehicles: UnblockVehicle[], lot: UnblockLotArg = UNBLOCK_COLS): number {
   const gold = vehicles.find((v) => v.id === 0);
   if (!gold) return 0;
-  const taken = occupancy(vehicles, 0, n);
+  const n = lotOf(lot).cols;
+  const taken = occupancy(vehicles, 0, lot);
   let blockers = 0;
   for (let col = gold.col + gold.len; col < n; col++) {
     if (taken.has(gold.row * n + col)) blockers += 1;

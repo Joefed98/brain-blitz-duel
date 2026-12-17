@@ -1122,6 +1122,7 @@ function LiveAnswerReveal({
 
   // The score line and practice's best (in the score band's column).
   const scoreLineShown = myScore !== null && Boolean(storedScoreParts(myExtra)) && !REVEAL_SHOWS_PARTS.has(puzzle.type) && !(FINISH_ONLY_TYPES.has(puzzle.type) && storedScoreParts(myExtra)!.kind === "partial");
+  const scoreLineMin = puzzle.type === "tubes" ? 11 : 10;
   const revealLines = (
     <>
       {/* One score line on every puzzle reveal (3 Nov 2026): the stored parts, "150 + 20 par + 30 speed". */}
@@ -1139,7 +1140,7 @@ function LiveAnswerReveal({
           onClick={() => setPartsOpen((o) => !o)}
           className="reveal-parts-tap"
         >
-          <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
+          <FitText as="p" min={scoreLineMin} data-reveal-score-line="" className="reveal-score-line">
             {scorePartsText(storedScoreParts(myExtra)!)}
             {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
             {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
@@ -1158,7 +1159,7 @@ function LiveAnswerReveal({
           onClick={() => setPartsOpen(true)}
           className="reveal-parts-tap"
         >
-          <FitText as="p" min={10} data-reveal-score-line="" className="reveal-score-line">
+          <FitText as="p" min={scoreLineMin} data-reveal-score-line="" className="reveal-score-line">
             {scorePartsText(storedScoreParts(myExtra)!)}
             {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
             {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}

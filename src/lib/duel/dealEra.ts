@@ -18,6 +18,10 @@ import { rebuildLiveRecords } from "./roundMax";
  * change rebuilds them (roundMax.ts `rebuildLiveRecords`), as the old pin functions did.
  */
 export const DEAL_PINS = {
+  /** The first draft, bubbleRev 14 and inkRev 17. */
+  strategyPreVisual: { texts: false },
+  /** Coral Pop 13 and Rainbow Bridge 16, before the Strategy redesign. */
+  strategyPreRedesign: { texts: false },
   /** standard/stamps.ts: the stamps before the puzzle scoring standard (27 Oct 2026). */
   preStandard: { texts: true },
   /** depthTopup.ts: the stamps before the puzzle top-up (26 Oct 2026). */
@@ -172,8 +176,14 @@ export const DEAL_PINS = {
   blockfallPreOvercharge: { texts: false },
   /** hover.server.ts: Hover hoverRev 12, before hoverRev 13's Overcharge (stage 12 O1). */
   hoverPreOvercharge: { texts: false },
+  /** Restore the burstRev 15 deal and seed selection before the gallery redesign. */
+  burstPreRedesign: { texts: false },
+  /** Restore the original snap-compatible Fission input contract. */
+  burstPreDirectional: { texts: false },
   /** arcade.server.ts: Fission burstRev 14, before burstRev 15's Overcharge (stage 12 O1). */
   burstPreOvercharge: { texts: false },
+  /** Restore the wavRev 17 deal and seed selection before the gallery redesign. */
+  wavPreRedesign: { texts: false },
   /** arcade.server.ts: Wavefront wavRev 16, before wavRev 17's Overcharge (stage 12 O1). */
   wavPreOvercharge: { texts: false },
   /** arcade.server.ts: Pinball pinRev 9 at every level, before pinRev 10's Overcharge (stage 12 O2, 4 Dec 2026). */
@@ -182,6 +192,10 @@ export const DEAL_PINS = {
   rallyPreOvercharge: { texts: false },
   /** arcade.server.ts: Tempo beatRev 13 at every level, before beatRev 14's Overcharge (stage 12 O2, 4 Dec 2026). */
   beatPreOvercharge: { texts: false },
+  /** Restore the original Fast awards on the same revision 16 deal bank. */
+  crossPreFast: { texts: false },
+  /** Restore the crossRev 15 deal and seed selection before the gallery redesign. */
+  crossPreRedesign: { texts: false },
   /** arcade.server.ts: Spacewalk crossRev 13 (Normal) and 14 (levels), before crossRev 15's Overcharge (stage 12 O2, 4 Dec 2026). */
   crossPreOvercharge: { texts: false },
   /** arcade.server.ts: Moon Climb ricoRev 5 at every level, before ricoRev 6's Overcharge (stage 12 O3, 4 Dec 2026). */
@@ -235,6 +249,42 @@ export const DEAL_PINS = {
    * fiveHandsRev 3's levels on any seed, …). Checks written for the levels before pin it.
    */
   d6PreLevels: { texts: false },
+  freecellPreTable: { texts: true },
+  tripeaksPreTable: { texts: true },
+  tripeaksPreStock: { texts: true },
+  mahjongPreTurtle: { texts: true },
+  /** attentionRedesign.ts: the Attention games before the redesign (14 Dec 2026): Matchmaker pairRev 4, … */
+  preAttentionRedesign: { texts: true },
+  swingPreLight: { texts: false },
+  ricoPreVines: { texts: false },
+  /** The original vine controls and atomic tower proofs (ricoRev 7). */
+  ricoPreGestures: { texts: false },
+  skylinePreGold: { texts: false },
+  flipPreCorridor: { texts: false },
+  hoverPreZoom: { texts: false },
+  breakerPreSmooth: { texts: false },
+  blockfallPreChain: { texts: false },
+  /** patternDec14.ts: the Pattern games before the Pattern redesign (14 Dec 2026, gallery #720). */
+  prePatternDec14: { texts: true },
+  /** numberRedesign.ts: the Number games before the redesign (14 Dec 2026): Exact without its par stamp, and so on. */
+  preNumberRedesign: { texts: true },
+  /**
+   * speedRedesign.ts: the Speed games' stamps before the Speed redesign (14 Dec 2026, Joe's gallery #718): Flash
+   * tapRev 8 and the others' stamps before it. Checks written for the stamps before pin it.
+   */
+  speedPreRedesign: { texts: true },
+  /** wordRedesign.ts: the Word games before Joe's redesign of 14 Dec 2026 (Strikeout strikeoutRev 7, …). */
+  preWordRedesign: { texts: true },
+  /** regionsSizes.ts: Regions fillominoRev 2, before every region size was given (the Logic redesign, 14 Dec 2026). */
+  preRegionsGiven: { texts: true },
+  /** towerScatter.ts: Hanoi before towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec 2026). */
+  preTowerScatter: { texts: true },
+  /** floodWide.ts: Colour Flood's boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026). */
+  floodPreWide: { texts: true },
+  /** Colour Flood and Mosaic before the full-duration input window. */
+  preLogicDeadline: { texts: false },
+  /** killerSudoku.ts: Box Six sudokuRev 1, before it became Killer Sudoku (the Logic redesign, 14 Dec 2026). */
+  preKiller: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

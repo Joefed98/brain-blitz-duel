@@ -1,0 +1,31 @@
+# Installed recovery checkpoint
+
+Remote implementation `b7bd0604c5cb39c15964f71a447a8481489fb74d` on `codex/consolidated-release-dec15`. No merge to main or deployment. [Visual evidence](README.md) · [Held decisions](review.md).
+
+| Commit | Scope | Independent verification |
+|---|---|---|
+| [b264cf601](https://github.com/Joefed98/brain-blitz-duel/commit/b264cf601b7abd5806afc79bbdc04f3a5f49aad3) | B1, N1a, N1b, H, S, M and 3.03, P and F | Reapplied the eight approved diffs from e39b44f4 to a separate archive. All 12 changed files matched byte for byte. The sole production file in this commit is moods.ts. |
+| [6183a7dc8](https://github.com/Joefed98/brain-blitz-duel/commit/6183a7dc8012342774bb8d34ab4741106e7c615b) | Roofbound from f063621b96c0604be66d245f6519ffcfe1b89fe2 | Only action.renderer.ts. Independent Chromium comparison on rev 15 at 390×776 plus 390×16, seeds 41, 99 and 71. For both motion preferences all gameplay bytes matched at ticks 0 and 90. Normal strip bytes matched at both ticks. Reduced strips matched the original first frame and held exactly through tick 90 and canvas reset. Prior strip changed in all three runs. |
+| [b7bd0604c](https://github.com/Joefed98/brain-blitz-duel/commit/b7bd0604c5cb39c15964f71a447a8481489fb74d) | Colour Flood from 4a257578b7f522c564a769eb2427f77884dc47ce | Only colourFlood.tsx. Preserved ef74dff5e as a separate source of evidence. The integration files match the independent two-fix checkout. Ordinary practice and rooms passed twice at 4× slowdown, 16 and 12 visible frames then 8 and 11. |
+
+## Checks
+
+* Production TypeScript passed. Action controls, Action redesign, Logic deadline and Logic polish passed at full depth. No changes to grading, simulation, deal generation or the database in these two fixes.
+* Speed redesign 294/294, practice seal 48/48, moods 82/82, Home Today 36/36 and Home Hero 61/61 passed on the approved batch. Historical Strategy redesign and current Strategy visual passed. Later commits do not touch those paths.
+* N1b changes the measuring player materially. Paired current room deals on seeds 9100–9131 with identical player RNG keys 0–31 gave mean scores of 4.75 → 81.56 (average), 7 → 132.59 (good), 7.25 → 156.91 (great) and 8 → 177.28 (near). All 128 scores changed. Random and mash score arrays remained identical on the 32 paired deals. The old player ran out of shells. Do not reuse measurements that relied on that player exhausting its ammunition. The ordinary scoring code is unchanged.
+* Fission repeat found both buttons, enabled and reachable, in all six states. Twelve existing bottom and clipping failures remain. [Log](fission.txt).
+* First paint timed out at the original 300 s limit under concurrent load. The separate corrected Flood run still measured 718 → 670 stage height and 636 → 588 board height on a late room transition. [Trace](flood.txt). Prior Matchmaker practice tracing found a visible stage at height 714 with the old 896 viewport at 574 ms, then 666 with the 848 viewport at 750 ms. The hold can expire at 400 ms. Keep this shared issue separate from the ordinary opening correction. No new wait or timing exception is installed.
+* The first cold Roofbound run missed Ready at 90 s. The warmed rerun passed the same arcade-fill check including reduced motion. The bottom check passed six configurations at 16 px, including the three-second stability guard. These results are for Roofbound alone. The complete play11 partition also contains other games.
+* [Combined first paint](shared.txt) recorded 11 findings. Flood late practice passed both rounds. Late room movement reproduced twice. Matchmaker practice moved through 796, 714 and 666 px. Ordinary Matchmaker room sampled one frame. Late Matchmaker room missed its viewport update. Strikeout moved 48 px on both late routes. Preserve the 1,200 ms observation window and separate insufficient samples from measured movement.
+* Flood answer reveals passed at 375×667 and 390×844 for both stored and low scores. Phone-gap passed at 360×780, 375×812, 390×844 and 430×932. The foot was 16 px throughout. No game-specific follow-up is requested on the ordinary opening.
+* [Roofbound device and fill](roofbound.txt) and [both gameplay attempts](roof-play.txt). The first gameplay attempt reported 32.2 ms against a 17.0 ms baseline while TypeScript ran. The repeat with the compiler idle recorded 23.0 ms, 941 ticks, 44.2 px maximum step and no performance finding. Retain both readings. Both runs failed the same four fixed-aspect expectations. Revision 15 explicitly uses fillSlot and renderAtCanvasSize in src/puzzles/flip.tsx. Earlier revisions keep their fitted world. The 375×599, 390×632, 390×776 and 430×864 fields match the 52 px header and 16 px foot on their respective phones. This also failed before the strip correction. The change to reduced-motion pixels cannot explain normal-mode aspect. Require camera, route visibility and horizontal input equivalence before proposing a replacement for 390×730. No exception is installed.
+
+## Recovery selection
+
+Keep the laptop ledger immutable. B1 affects 28 no-wrap and 24 theme entries in the existing 141-entry plan. Under contention theme 15/80 passed in 592 s. Wrapping 11/96 and 19/96 reached the original 300 s limit. Parallel launches were stopped and the remaining 51 entries, including those timeouts, queued serially on the combined implementation. Initial runs spanned integration of the renderer changes. The 36 draws include the Flood catalogue page via search.page, with no live Flood board or Roofbound gameplay. Retain that pass for its original scope. [Selection](selection.txt). No complete suite result is inferred.
+
+During runner discovery, the --help argument selected the default quick checks. The process was stopped at its first account-flow entry. No result is credited for that invocation. The subsequent runs used explicit entry filters.
+
+## Release status
+
+Hold. The two corrections are integrated. Keep the shared viewport, camera and input, safe area, finish, historical and pending review items open. Review the [remaining failure groups](../recovery/register.md) alongside these targeted results. Preserve valid passes outside the actual dependency changes. No complete laptop rerun is requested.

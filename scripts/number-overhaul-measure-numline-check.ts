@@ -226,12 +226,12 @@ const between = (text: string, from: string, to: string) => {
     await done();
   }
 
-  // Ballpark: line 1 exact, line 2 every marker 3 % off, line 3 two placed.
+  // Ballpark: line 1 exact, line 2 every marker 4 % off, line 3 two placed.
   for (const [label, era] of [["live", false], ["numlineRev 1", true]] as const) {
     const full = withSeededRandom(11, () => generatePuzzle("numline")) as NumlinePuzzleData;
     const p: NumlinePuzzleData = era ? ({ ...full, numlineRev: 1, depthRev: undefined, timeLimitMs: undefined } as NumlinePuzzleData) : full;
     const truths = gradeNumlineItems(p.stages, p.values ?? [], encodeNumline(new Array(15).fill(0)), p.numlineRev).map((r) => r.truth);
-    const off = (t: number) => (t > 5000 ? t - 300 : t + 300);
+    const off = (t: number) => (t > 5000 ? t - 400 : t + 400);
     const answer = encodeNumline([...truths.slice(0, 5), ...truths.slice(5, 10).map(off), ...truths.slice(10, 12)]);
     const lines = numlineRevealLines(p, answer);
     ok(lines.map((l) => l.mark).join() === "right,wrong,wrong", `Ballpark ${label}: verdicts all close, not, not (${lines.map((l) => l.mark).join()})`);
@@ -242,7 +242,7 @@ const between = (text: string, from: string, to: string) => {
     const pairs = [...host.querySelectorAll("[data-reveal-pair]")];
     ok(pairs.length === 5 && pairs.every((g) => g.querySelectorAll("line").length === 2), `Ballpark ${label}: each of the five markers is joined to its true spot`);
     const rows = [...host.querySelectorAll(".nl-reveal-row")];
-    ok(rows.length === 5 && rows.every((r) => /3\.0% off/.test(r.textContent ?? "")), `Ballpark ${label}: each number says how far off it was (${rows.map((r) => r.textContent).join(" | ")})`);
+    ok(rows.length === 5 && rows.every((r) => /4\.0% off/.test(r.textContent ?? "")), `Ballpark ${label}: each number says how far off it was (${rows.map((r) => r.textContent).join(" | ")})`);
     ok(/Average off/.test(host.textContent ?? "") && /Worst miss/.test(host.textContent ?? ""), `Ballpark ${label}: the average and the worst miss explain the score`);
     ok(/Bullseyes/.test(host.textContent ?? "") === !era, `Ballpark ${label}: bullseyes counted where the stamp scores them`);
     await act(async () => (tabs(host)[2] as unknown as HTMLButtonElement)?.click());

@@ -17,13 +17,13 @@ import {
   inkWorldH,
   inkWorldHFor,
   INK_REV_HILLS,
-  INK_REV_D6,
+  INK_REV_D6, INK_REV_RIBBON, inkSkyWorld,
   INK_LEVEL_SETS,
   isInkDiff,
 } from "@/lib/arcade/inkBridge";
 import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
 import { INKBRIDGE_TIME_MS, type InkBridgePuzzleData } from "@/lib/duel/types";
-import { drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
+import { inkRunClosed, drawInkRainbowExample, inkArenaScene, inkBridgeArtGameFor, inkSceneGround, inkShowsFinish, inkSunset, INK_ART_BG } from "@/lib/arcade/inkBridge.renderer";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { inkBridgeSounds } from "@/lib/fx/gameSounds";
 import { ArcadeCanvasStage } from "@/components/puzzles/ArcadeCanvasStage";
@@ -36,8 +36,8 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 
 /** Fixed intro shares the rainbow sprites without changing demo inputs. */
 function IntroExample() {
-  // The Strategy overhaul (15 Nov 2026): a real frame of today's game (scripts/shots/strategy-stills.ts).
-  return <FrameStill type="inkbridge" ratio={1.7286} caption="Draw a rainbow round the birds so the coin rolls into the pot." />;
+  // A fixed frame of the Normal recording, exported by scripts/shots/strategy-intros.ts.
+  return <FrameStill type="inkbridge" src="/intro/inkbridge-v18.webp" ratio={730 / 390} caption="Draw a rainbow round the birds so the coin rolls into the pot." />;
 }
 
 const artGames = new Map<string, ReturnType<typeof inkBridgeArtGameFor>>();
@@ -54,11 +54,12 @@ const LIVE_HINT_KEY = "duelz-inkbridge-live-hint";
 /**
  * Polish A2 (display only): the four buttons as a dock: dark glass for Undo, Reset and Drop again
  * (the toolkit's glass piece look, `.gf-glass`, over a dark fill, inline so the row's markup that
- * play-control-clearance-check reads stays as it was), gold for Release. Sizes, places and names unchanged.
+ * play-control-clearance-check reads stays as it was), gold for Release. The row retains its button height and labels.
  */
 const DOCK_BACKING: React.CSSProperties = {
-  background: "linear-gradient(180deg, rgba(10,22,18,0.38), rgba(6,14,12,0.55))",
-  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.12), 0 8px 20px rgba(0,0,0,0.35)",
+  background: "linear-gradient(180deg, rgba(255,245,214,.56), rgba(45,43,54,.40))",
+  border: "1px solid rgba(255,255,255,.56)",
+  boxShadow: "inset 0 1px 7px rgba(255,243,195,.54), 0 3px 12px rgba(32,27,45,.25)",
   backdropFilter: "blur(6px)",
   WebkitBackdropFilter: "blur(6px)",
 };
@@ -93,6 +94,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const [liveLevel, setLiveLevel] = useState(false);
   const [liveDropping, setLiveDropping] = useState(false);
   // Any drop under way: DROP AGAIN (end this drop as a miss and draw again) shows only then (3 Nov 2026, Joe's audit).
+  const [ended,setEnded]=useState(false);
+  useEffect(()=>setEnded(false),[data?.seed]);
   const [dropping, setDropping] = useState(false);
   const [showHint, setShowHint] = useState(false);
   const hintSeen = useRef(false);
@@ -109,11 +112,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       <ArcadeCanvasStage
         diagKey="inkbridge"
         label={gameDisplayName("inkbridge")}
-        background={INK_ART_BG}
+        background={data?.inkRev===INK_REV_RIBBON?"transparent":INK_ART_BG}
         fitWorld
         scene={(ctx, view, state) => {
           inkArenaScene(ctx, view, inkSceneGround(state), inkWorldH(state), inkSunset(state));
-          inkBridgeExtras(ctx, view);
+          if (!inkSkyWorld(state.rev)) inkBridgeExtras(ctx, view);
         }}
         sceneKey={(state) => inkSceneGround(state) + 10_000 * inkWorldH(state) + 10_000_000 * Math.round(inkSunset(state) * 9)}
         seed={data?.seed ?? 1}
@@ -127,7 +130,10 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         interval={INK_CHECKPOINT_INTERVAL}
         encodeRun={encodeInkBridgeRun}
         // Stage 12 F5 (5 Dec 2026): a run short of every level holds for the finish plaque (display only).
-        endHoldMs={(state) => (inkShowsFinish(state) ? finishPlaqueHoldMs("inkbridge") : 0)}
+        endHoldMs={(state) => {
+          if (inkRunClosed(state)) setEnded(true);
+          return inkShowsFinish(state) ? finishPlaqueHoldMs("inkbridge") : 0;
+        }}
         inputKind={INK_INPUT_STROKE}
         tickInput={(state) => {
           const live = inkLiveNow(state);
@@ -167,7 +173,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         onDraftAnswer={onDraftAnswer}
         overlay={
           <>
-            {reject && (
+            {!ended && reject && (
               <>
                 <span
                   key={`flash-${reject.at}`}
@@ -182,7 +188,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
                 </span>
               </>
             )}
-            {showHint && (
+            {!ended && showHint && (
               <p className="pointer-events-none absolute bottom-2 left-1/2 w-[90%] -translate-x-1/2 rounded-md bg-background/80 px-2 py-1 text-center text-xs text-foreground">
                 Draw one line, release, then keep drawing as it falls.
               </p>
@@ -190,8 +196,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           </>
         }
       />
-      <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative" }}>
-        {/* Polish A2: the dock's backing, drawn round the row without changing its size or place. */}
+      <div data-home-bar-clear="4" data-game-controls="tools" className="flex h-12 shrink-0 gap-1.5" style={{ position: "relative", marginInline: 12, visibility: ended ? "hidden" : "visible" }}>
+        {/* The backing surrounds the inset row without taking height from the playfield. */}
         <span aria-hidden="true" className="pointer-events-none absolute -inset-x-1 -inset-y-1 rounded-2xl" style={DOCK_BACKING} />
         {/* DROP AGAIN only while a drop is under way (it ends that drop as a miss); the row keeps its 48 px height. */}
         {([ [INK_INPUT_UNDO, "UNDO"], [INK_INPUT_RESET, "RESET"], [INK_INPUT_RELEASE, "RELEASE"], [INK_INPUT_DROP_AGAIN, "DROP AGAIN"] ] as const).filter(([k]) => k !== INK_INPUT_DROP_AGAIN || dropping).map(([k, label]) => (
@@ -233,7 +239,7 @@ function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
 /** Stage 3: the first live level (0-based) of the stored puzzle's level (today's 8 on Normal and every older round). */
 function inkLiveFromOf(puzzle: InkBridgePuzzleData): number {
   const level = (puzzle as { level?: unknown }).level;
-  return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
+  return (puzzle.inkRev === INK_REV_HILLS || puzzle.inkRev === INK_REV_D6 || inkSkyWorld(puzzle.inkRev)) && isInkDiff(level) ? INK_LEVEL_SETS[level].liveFrom : 8;
 }
 
 /** The seed is generated on the server; every run is replayed there for scoring. */

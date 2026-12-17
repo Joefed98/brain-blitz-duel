@@ -12,7 +12,7 @@ override anything general here.
 
 Duelz: a multiplayer skill-game app. Up to 16 players (`MAX_PLAYERS`, 10 until 31 Oct 2026) join a room with a
 short code and play the same timed rounds; 92 active games across Word, Number, Speed, Attention,
-Pattern, Logic and Arcade (Word 9, Number 9 (Kakuro since 1 Nov 2026), Speed 6, Attention 7 (Bomb Defusal moved from Logic on 3 Nov 2026), Pattern 10, Logic 14 (Trail moved from Number on 27 Oct 2026; Loopline, Regions and Island Link since 1 Nov 2026, shown as Fences, Fillomino and Bridges until 3 Nov 2026),
+Pattern, Logic and Arcade (Word 9, Number 9 (Kakuro since 1 Nov 2026), Speed 6, Attention 4 (Bomb Defusal moved from Logic on 3 Nov 2026; Eagle Eye and Tally retired on 14 Dec 2026), Pattern 10, Logic 14 (Trail moved from Number on 27 Oct 2026; Loopline, Regions and Island Link since 1 Nov 2026, shown as Fences, Fillomino and Bridges until 3 Nov 2026),
 Arcade 37 with Pinball (Jaywalk shown as Spacewalk and Orbit in Action since 3 Nov 2026), since 1 Nov 2026 Blockfall (Retro; shown as Blockzone since 3 Nov 2026, `blockfallRev` 2), Alley Roll (Sports; shown as Ringer since 3 Nov 2026), Ricochet back as the ninja wall-climb (`ricoRev` 2, Action; shown as Moon Climb since 3 Nov 2026, `ricoRev` 3) and Iron Wall (id `bastion`, shown as Bastion until 3 Nov 2026) back as the tank-defence shooter (`bastionRev 2`; `bastionRev 3` since 3 Nov 2026, Action), and, since 30 Oct 2026, the Cards & Board group's Minefield (shown as Minesweeper until 31 Oct 2026), Mahjong Solitaire, Free Cell and Summit (shown as FreeCell and TriPeaks until 31 Oct 2026), since 31 Oct 2026 Five Hands, since 1 Nov 2026 Pyramid (shown as Thirteen since 3 Nov 2026), and the Sports group's Home Run, Top Bins, Apex (shown as Home Run Derby, Free Kick and Racing until 31 Oct 2026), Crazy Golf, Cue Ball and Curl Champ (shown as Minigolf, Speed Pool and Curling until 31 Oct 2026) dealt in rooms; 12 retired to practice: Swerve, Steady, Dual,
 Rooftop Run, Junction, Dig, Hot Floor, since 20 Oct 2026 Letterfall and, since 27 Oct 2026
 (Joe's decision), Scrumper (`snip`: out of room draws and the Practice list's main shelves, in its
@@ -2619,7 +2619,7 @@ outside the repo.
   `friend_requests` or `player_blocks`. Migration `20261117600000_public_ids_beyond_rooms.sql`. public-ids-check's "beyond
   rooms" section and seat-key-check section 7 prove it.
 - **Retired games out of the app** (13 Nov 2026, Joe's rule; Retirements session): `RETIRED_TYPES` (catalogue.ts) is the
-  one switch, now 21 games (the nine of 13 Nov 2026: Mixed Signals, Gradient, Turntable, Blackout, Bang On, Slice, Ringer,
+  one switch, now 23 games (Eagle Eye and Tally since 14 Dec 2026, Joe's decision with the Attention redesign; the nine of 13 Nov 2026: Mixed Signals, Gradient, Turntable, Blackout, Bang On, Slice, Ringer,
   Swish, Flightpath). A retired game is never offered, dealt, played or counted: `isPlayable(type)` is asked by Practice (no
   Retired section, search, Recently played, Warm up, `?game=`), the practice deal / grade / pack / queued-grade server
   functions (a retired game is refused: "That game isn’t available any more."; a queued run is rejected `retired`), offline
@@ -3274,6 +3274,33 @@ outside the repo.
     Stars, the four levels as pips, the level line in words, How to play, Challenges, and one gold Play, sticky at the
     foot. Posters are not in the offline download (`keepPublicFile`); with no signal the tile shows. game-page-poster-check.
   - *10.10*: these docs. Each PR's frames are in `screenshots/stage10-*-dec-2026/`.
+- **The 3D engine** (14 Dec 2026, Joe's agreement; display only, no stamps; `docs/three-engine.md`): one shared way to draw
+  arcade games in 3D. Blender makes the models (`scripts/three-art/<game>.py` on `common.py`, bpy from PyPI in a venv
+  outside the repo; `--check` rebuilds byte for byte) into `public/3d/<game>/<game>.glb` (KHR_mesh_quantization, WebP
+  textures, no decoder) and `src/lib/three/games/<game>3d.data.ts` (URL with hash, bytes, each prop's bounds); three.js
+  (`three` 0.187.0, the one approved bun.lock change) draws them through `src/lib/three/` (host, lighting presets,
+  loader, camera rigs, `projection.ts`'s project / unproject both ways). The arcade stage's `view3d` prop
+  (`useArenaThreeView`) lays the 3D canvas under its 2D one and keeps its sim loop, input log and pointer mapping
+  unchanged; the 2D renderer draws instead under reduced motion, Battery saver, the low-end step-down, no WebGL, a
+  lost context or a throw. Software GL (headless Chromium) draws the light tier (Lambert, 0.7 ratio). **Off by
+  default**: `THREE_ENGINE_GAMES` (`src/config/threeConfig.ts`, empty), or on one device localStorage `duelz-3d:v1` =
+  `tilt`, or for one visit the link flag `?3d=tilt` (development builds only; production only for
+  `THREE_URL_FLAG_GAMES`, empty; Joe's phone test is `bash scripts/phone-test-3d.sh`, the laptop's dev server over
+  Wi-Fi from WSL, steps in the doc). three.js loads only with a game's own 3D chunk (`THREE_VIEWS` in `gate.ts`, a dynamic import; RoundIntro
+  preloads it): **never import `three` outside `src/lib/three/`**, and keep the light modules (gate, view, projection,
+  rig, layouts, the stage hook) free of it (three-tilt-check). Pilot: Tilt on tiltRev 13 (`tilt3d.ts`, placement in the
+  three-free `tilt3dLayout.ts`; walls and gates 2.6–3.4 world px by maze, `wallWidthFor`, for the bounds rule; Joe's
+  look rounds of 14 Dec 2026: a 35° camera (Joe's pick), the board tipping up to 12°,
+  taller walls and gates with real shadows, a raised brass rim, black pits with a lit brass lip, bright gold keys with a
+  dark edge raised to face the camera, a lit walnut
+  table with the board's shadow filling the bands, glass marbles, recessed cups, the 2D walnut image, antialiasing on
+  the full tier). Checks: three-tilt-check (~10 s: projection, bounds ≤ 2 CSS px at 375 / 390 through the 35°
+  camera at every tip, the marble, key and cup at least the 2D size, the .glb's bounds, 60 recorded
+  runs observed with no state change and the server's scores) and three-tilt-browser-check (headless Chromium, ~4 min:
+  the same run ends on the identical state 3D on and off, identical tap payloads, nothing loaded with the switch off,
+  the four fallbacks); `arcade-perf.ts --3d` (`--3d-full` for the full tier) measures it. **Pictures are always of the
+  full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
+  input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 - **Journeys fixes** (11 Dec 2026, `docs/audit-dec-2026/journeys-and-bugs.md` B2–B17; presentation, words and device storage
   only, no game's rules, scoring, deal or stamp, no stored data): a failure is no longer told as something else.
   `LoadFailed` (`src/components/app/LoadFailed.tsx`: Captain Joulz, a title, one line, Try again, Back home; never an
@@ -3296,6 +3323,37 @@ outside the repo.
   `scripts/screens/journeys-fixes.ts` (the harness reads `__harnessLookupFails`, `__harnessDealFails`,
   `__harnessBadgesFail`); pictures `bun scripts/shots/journeys-fixes-shots.ts --tag=before|after`
   (`screenshots/fixes-dec-2026/journeys/`).
+- **The Attention redesign** (14 Dec 2026, Joe's signed-off gallery #719, `docs/mockups/attention-galleries/`; draft
+  #732): Matchmaker `pairRev 5` (a 3 s face-up preview on the round clock, `pairPreviewMs`), Labyrinth `mazeRev 7`
+  (bigger mazes, seeded rhythm gates, `mazeGates.ts`; hedges on gravel, Undo beside the arrows), Double Take `spotRev 5`
+  (painted lit scenes, full-width panels, 44 px tap areas), Bomb Defusal's icon clue cards (`bombClues.ts`) over the
+  drawn case (`bombCase.tsx`, every wire a 44 px tap band; a 3D view from the Blender model `scripts/three-art/bomb.py`,
+  off by default; the frame's header timer steps aside while the case's display shows the clock, `useOwnClock` in
+  `src/lib/gameFrame/frameTimer.ts`). One layer, `attentionRedesign` (last in DEAL_LAYERS); checks for the older stamps
+  pin `preAttentionRedesign`. Eagle Eye and Tally retired (`RETIRED_TYPES`; Attention keeps 4 live games until Common
+  Ground and Three Cups land, `MIN_ACTIVE_EXCEPT` in category-pool-check). Mockup sheets: `bun
+  scripts/shots/attention-mockup-shots.ts --mock=<dir>`, `bun scripts/shots/attention-redesign-shots.ts --midplay`, `python3
+  -I scripts/shots/attention-mockup-sheet.py` (`screenshots/redesign-dec-2026/attention/`).
+- **The puzzle frame** (14 Dec 2026, the game redesign's foundation, Joe's six signed-off galleries in
+  `docs/mockups/*-galleries/`; presentation only, no stamps; DESIGN.md section 9): GameLayout wraps every puzzle's live
+  round on a phone or tablet in `PuzzleFrameHost` (`src/components/frame/PuzzleFrame.tsx`, rules
+  `src/lib/frame/puzzleFrame.ts`, look `src/polish-layout/puzzle-frame.css`), in place of the phone status panel: one
+  big figure slot at the play space's top (`useFrameFigure`; the default carries the goal progress and the status
+  pills, hidden where they were so no figure shows twice), the board group centred between it and the controls before
+  every paint (`planCentre`, `translate` only: no board smaller; the tray follows on `duelz-board-moved`; the slot's room
+  is kept wherever the board leaves it, even before a figure arrives; once placed, a new placement is applied only when a
+  second frame reads it too, and PhoneShell's geometry hold waits for it), the category's gradient to the foot, and the
+  finish on the board
+  (`useBoardFinish`; `src/lib/frame/boardFinish.ts` `playBoardFinish`: the win from useSignatureVerdict on a finished
+  puzzle, the loss from `playTimeoutFinish` before the tally; a room passes `sequence: false`, so its tally plays at
+  once over the loss, the room's reveal being server-timed). **The six category sessions build on these hooks; don't
+  add a second slot or finish path.** phone-gap-check now proves the centred board (Joe's rule replaces the board at the
+  bottom); puzzle-frame-check (headless Chromium, ~4 min) proves centring, the slot's one place and size, no figure
+  twice, the colour to the foot and the finishes with reduced motion (both read through `scripts/puzzle-frame-lib.ts`).
+  `bun scripts/shots/live-board-sizes.ts` compares every live board's size with another tree's on the check harness,
+  where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
+  `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
+  (`screenshots/redesign-dec-2026/puzzle-frame/`).
 - `src/components/duel/` — room/round screens (PhoneShell, RoundIntro, TimerBar,
   AnswerReveal, ArcadeReveal, WinnerReveal…); `src/components/puzzles/` — shared puzzle
   widgets; `src/lib/fx/` — sound and visual feedback (presentation only).

@@ -1,18 +1,19 @@
 /**
- * The phone gap (phase 2 step 4 pass 3, 15 Nov 2026; polish-layout/game-fx.css "2d. phones: no dead band"): on a tall
- * phone a puzzle's board and its controls sit together at the bottom, in thumb reach, with no dead band between them.
- * Headless Chromium, practice rounds of grid, word keypad, number pad and drag games, each drawn at 360×780, 375×812,
- * 390×844 and 430×932 (touch). Fails unless, for each game and size:
+ * The phone gap (phase 2 step 4 pass 3, 15 Nov 2026; polish-layout/game-fx.css "2d. phones: no dead band"), changed by
+ * the puzzle frame (the game redesign's foundation, 14 Dec 2026, Joe's six signed-off galleries): the controls stay
+ * together at the bottom in thumb reach, and the board is centred between the frame's figure slot (or the play space's
+ * top) and the controls, so the spare height splits evenly above and below it instead of all above it. The status
+ * panel (15 Nov 2026) is now the frame's figure slot (puzzle-frame-check proves its place and that no figure shows
+ * twice). Headless Chromium, practice rounds of grid, word keypad, number pad and drag games, each drawn at 360×780,
+ * 375×812, 390×844 and 430×932 (touch). Fails unless, for each game and size:
  *  - the board (its tray, GameFrame useBoardTray) is placed, inside the game region, and never under the controls;
- *  - between the board's foot and the first control block below it, no empty band is taller than 24 px (the stage's
- *    own 12 px gap and the tray's 10 px padding; status lines and key strips between them are not empty);
  *  - the lowest control ends within 40 px of the screen's bottom (in thumb reach; bottom-clearance-check keeps its
- *    12 px floor), or, in a game with no controls below its board, the board (or a status row under it) does;
- *  - the empty band above the board is the one that takes the spare height: the band under the board is never the
- *    larger one by more than 24 px;
- *  - (15 Nov 2026, Joe: the phone equivalent of the side panel) the status panel shows in that space wherever 72 px or
- *    more is free above the first thing the stage draws, covers nothing the stage draws, and shows exactly the board's
- *    own figures (its goal progress and status pills, hidden on the board while it shows).
+ *    12 px floor);
+ *  - (Joe, 14 Dec 2026) the board's group (puzzle-frame-lib: what the stage draws above its controls, and the tray) is
+ *    centred between the slot's foot (or the play space's top) and the controls: the two gaps within 24 px, unless the
+ *    board fills its space;
+ *  - the figure slot, where it shows, covers nothing the stage draws and shows exactly the board's own figures (its
+ *    goal progress and the status pills it carries, less a pill that repeats the progress).
  *
  *   bun scripts/phone-gap-check.ts [game ids…]
  */
@@ -22,6 +23,7 @@ import type { Browser } from "playwright";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
 import { withSeededRandom } from "../src/lib/duel/random";
 import { splitPuzzle } from "../src/lib/duel/secrets";
+import { probeFrame } from "./puzzle-frame-lib";
 import { startSafeAreaServer } from "./safe-area-server";
 import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "./theme-screens";
 
@@ -31,10 +33,10 @@ const GAMES = [
   "unblock",
   "kakuro",
   "fillomino",
-  "codeword",
+  "wordhunt",
   "strikeout",
   "wordslide",
-  "equation",
+  "target",
   "numpyramid",
   "checkout",
   "tubes",
@@ -71,9 +73,12 @@ interface Seen {
   panel: { top: number; bottom: number; left: number; right: number } | null;
   panelCovers: string[];
   panelFigures: string[];
+  /** The slot holds a stage's own figure (useFrameFigure), not the board's progress. */
+  panelOwn: boolean;
   boardFigures: string[];
   /** The free height above the first thing the stage draws (the status pills aside), from the region's top. */
   free: number;
+  slotBottom: number | null;
   /** The largest empty band between the board's foot and the dock. */
   band: number;
   inner: number;
@@ -83,7 +88,7 @@ function probe(): Seen {
   const panelProbe = () => {
     const region = document.querySelector("[data-game-region]");
     const regionTop = region ? region.getBoundingClientRect().top : 0;
-    const panelEl = document.querySelector("[data-phone-status-panel]");
+    const panelEl = document.querySelector(".figure-slot:not([hidden])");
     const p = panelEl ? panelEl.getBoundingClientRect() : null;
     const leaves = [...document.querySelectorAll<HTMLElement>("[data-game-stage] *")].filter((el) => {
       if (el.closest("[data-hud-pills]")) return false;
@@ -94,7 +99,7 @@ function probe(): Seen {
     });
     // The board's tray (its plate) counts as drawn: a board that fills the column from the top leaves no space above.
     const plate = document.querySelector("[data-game-tray][data-placed]");
-    const plateTop = plate ? plate.getBoundingClientRect().top - regionTop : Infinity;
+    const plateTop = plate && plate.getBoundingClientRect().width > 0 ? plate.getBoundingClientRect().top - regionTop : Infinity;
     const free = Math.min(plateTop, ...leaves.map((el) => el.getBoundingClientRect().top - regionTop)) - 8;
     const covers = p
       ? leaves
@@ -109,17 +114,27 @@ function probe(): Seen {
     return {
       panel: p ? { top: p.top, bottom: p.bottom, left: p.left, right: p.right } : null,
       panelCovers: covers,
-      panelFigures: values(panelEl, "dd"),
+      panelFigures: values(panelEl, "[data-figure-value]"),
+      panelOwn: Boolean(panelEl?.querySelector("[data-figure-own]")),
       // The board's figures the panel carries: the goal's progress, and the status pills when they sit above the board
     // (mirrored, hidden there); pills under the board stay visible on it and are not repeated.
-    boardFigures: [...(progress ? [progress] : []), ...values(document.querySelector("[data-game-stage] [data-hud-pills][data-phone-mirrored]"), ".hud-pill-value")],
+    boardFigures: (() => {
+      const digits = (t: string) => t.replace(/[^0-9/]/g, "");
+      const pills = [...document.querySelectorAll("[data-game-stage] [data-hud-pills][data-phone-mirrored] .hud-pill-value")].map((e) => (e.textContent ?? "").trim());
+      return [...(progress ? [progress] : []), ...pills.filter((v) => !progress || digits(v) !== digits(progress))];
+    })(),
+      slotBottom: p ? p.bottom : null,
       free: Number.isFinite(free) ? free : 0,
     };
   };
 
   const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null);
   const region = rect(document.querySelector("[data-game-region]"));
-  const tray = rect(document.querySelector("[data-game-tray][data-placed]"));
+  const plate = document.querySelector("[data-game-tray][data-placed]");
+  const reserve = document.querySelector("[data-figure-reserve]");
+  const tray = reserve && plate && getComputedStyle(plate).display === "none"
+    ? rect(reserve.querySelector(".word-confirmation-board") ?? reserve.querySelector("[data-game-arena]"))
+    : rect(plate);
   const controls = [...document.querySelectorAll("[data-game-stage] [data-game-controls]")]
     .map((e) => e.getBoundingClientRect())
     .filter((b) => b.height > 0 && b.width > 0);
@@ -230,49 +245,86 @@ try {
           await page.waitForTimeout(800);
         }
         const s = await page.evaluate(probe);
-        if (!s.region || !s.tray) {
+        if (!s.region || !s.tray || s.tray.bottom <= s.tray.top) {
           failures.push(`${where}: no board placed`);
           continue;
         }
         if (s.tray.top < s.region.top - 0.5 || s.tray.bottom > s.region.bottom + 0.5)
           failures.push(`${where}: the board runs out of the game region`);
-        const above = s.tray.top - s.region.top;
+        // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
+        const f = await page.evaluate(probeFrame);
+        // Forage always reserves a 32 px traced-word status row above its centred artwork.
+        if (game === "wordhunt") {
+          const fg = await page.evaluate(() => {
+            const arena = document.querySelector('[data-polish="wordhunt"][data-fg-row] [data-game-arena]');
+            const chip = arena?.querySelector(':scope > [role="status"]')?.getBoundingClientRect();
+            const area = arena?.querySelector(".word-confirmation-board-space")?.getBoundingClientRect();
+            const art = arena?.querySelector("[data-wordhunt-board]")?.getBoundingClientRect();
+            return chip && area && art ? { chip: chip.toJSON(), area: area.toJSON(), art: art.toJSON() } : null;
+          });
+          if (!fg || Math.abs(fg.chip.height - 32) > 0.5 || fg.chip.top < f.topLimit - 0.5 ||
+              Math.abs(fg.chip.bottom - fg.area.top) > 0.5 || fg.area.bottom > f.bottomLimit + 0.5 ||
+              fg.art.width <= 0 || fg.art.height <= 0 || fg.art.top < fg.area.top - 0.5 ||
+              fg.art.bottom > fg.area.bottom + 0.5 || fg.art.left < fg.area.left - 0.5 || fg.art.right > fg.area.right + 0.5 ||
+              Math.abs(fg.area.left + fg.area.right - fg.art.left - fg.art.right) > 1) {
+            failures.push(`${where}: board outside its trace row and controls: ${JSON.stringify(fg)}`);
+          } else {
+            f.topLimit = fg.area.top;
+            f.bottomLimit = fg.area.bottom;
+            f.groupTop = fg.art.top;
+            f.groupBottom = fg.art.bottom;
+          }
+        }
+        const above = f.groupTop - f.topLimit;
+        const below = f.bottomLimit - f.groupBottom;
+        const fills = f.groupBottom - f.groupTop >= f.bottomLimit - f.topLimit - MAX_BAND;
         if (s.dockTop !== null && s.dockBottom !== null) {
           if (s.tray.bottom > s.dockTop + 0.5)
             failures.push(`${where}: the board runs under the controls`);
-          if (s.band > MAX_BAND)
-            failures.push(
-              `${where}: a ${s.band.toFixed(0)} px empty band between the board and the controls (at most ${MAX_BAND})`,
-            );
           const foot = s.inner - s.dockBottom;
           if (foot > MAX_FOOT)
             failures.push(
               `${where}: the controls end ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT}: thumb reach)`,
             );
-          if (s.band > above + MAX_BAND)
-            failures.push(
-              `${where}: the spare height is under the board (${s.band.toFixed(0)} px) rather than above it (${above.toFixed(0)} px)`,
-            );
+          if (!fills && Math.abs(above - below) > MAX_BAND)
+            failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
           rows.push(
-            `${where}: above ${above.toFixed(0)}, band ${s.band.toFixed(0)}, foot ${foot.toFixed(0)}`,
+            `${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, foot ${foot.toFixed(0)}`,
           );
         } else {
-          const foot = s.inner - Math.max(s.tray.bottom, s.stageFoot ?? 0);
-          if (foot > MAX_FOOT)
-            failures.push(
-              `${where}: no controls below, and the board ends ${foot.toFixed(0)} px above the bottom (at most ${MAX_FOOT})`,
-            );
-          rows.push(
-            `${where}: above ${above.toFixed(0)}, no controls below, foot ${foot.toFixed(0)}`,
-          );
+          if (!fills && Math.abs(above - below) > MAX_BAND)
+            failures.push(`${where}: the board is not centred (${above.toFixed(0)} px above it, ${below.toFixed(0)} px below)`);
+          rows.push(`${where}: above ${above.toFixed(0)}, below ${below.toFixed(0)}, no controls below`);
         }
-        // The phone's status panel (Joe, 15 Nov 2026): in the space above the board wherever there is room, covering
-        // nothing the stage draws, its figures exactly the board's own (each number once).
-        const shouldShow = s.free >= 72;
-        if (shouldShow !== Boolean(s.panel)) failures.push(`${where}: the status panel ${s.panel ? "shows" : "is missing"} with ${s.free.toFixed(0)} px free above the board`);
-        if (s.panel && s.panelCovers.length) failures.push(`${where}: the status panel covers ${s.panelCovers.slice(0, 3).join(", ")}`);
-        if (s.panel && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the panel shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
-        if (s.panel) rows.push(`${where}: panel ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
+        // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
+        if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
+        // Independent starting counters for the seed-41 deals. Check units, denominators
+        // and secondary counters too. An absent panel or an unknown own figure cannot pass.
+        const initial: Record<string, string[]> = {
+          wordhunt: ["0/36lit", "Words0", "Points0"],
+          strikeout: ["0/5words", "12strikesleft"],
+          wordslide: ["0moves", "par6", "Words0/5"],
+          tilegrid: ["0words", "Placed0/15"],
+        };
+        const expected = initial[game];
+        if (expected) {
+          const actual = await page.locator("[data-figure-own] :is(.figure-line, .figure-side-item)").evaluateAll(els =>
+            els.map(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent?.replace(/\s/g, "") : null));
+          if (!s.panel || !s.panelOwn || s.panelFigures.join("|") !== "0" || JSON.stringify(actual) !== JSON.stringify(expected))
+            failures.push(`${where}: expected ${JSON.stringify(expected)}, saw ${JSON.stringify(actual)}`);
+        } else if (s.panelOwn) {
+          if (!["tubes", "fillomino", "shikaku"].includes(game) || s.panelFigures.join("|") !== "0")
+            failures.push(`${where}: unexpected own figure ${s.panelFigures.join("|")}`);
+        }
+        if (game === "target") {
+          const counter = page.locator(".exr-counter");
+          const goal = page.locator(".exr-target-number");
+          if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
+              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "961")
+            failures.push(`${where}: expected Moves 0, Par 4 and target 961`);
+        }
+        if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
+        if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
         proofs++;
       } catch (e) {
         failures.push(`${where}: harness: ${String((e as Error).message ?? e).split("\n")[0]}`);
@@ -292,6 +344,6 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: phone-gap-check: ${games.length} games × ${SIZES.length} phone sizes (${proofs} draws): the board and its controls together at the bottom, no empty band over ${MAX_BAND} px between them, the controls within ${MAX_FOOT} px of the bottom.`,
+  `PASS: phone-gap-check: ${games.length} games × ${SIZES.length} phone sizes (${proofs} draws): the controls within ${MAX_FOOT} px of the bottom, the board centred above them (the bands either side within ${MAX_BAND} px), the figure slot covering nothing and showing the board's own figures.`,
 );
 process.exit(0);

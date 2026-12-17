@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { useStageState } from "@/lib/duel/stageState";
 import {
-  FILLOMINO_MAX_N,
   decodeFillomino,
   encodeFillomino,
   fillominoComplete,
@@ -22,22 +22,16 @@ import { playCorrect } from "@/lib/sound";
 import { useSolveFx } from "./logicFx";
 import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
-import { logicArtVars } from "./logicArt";
 import { LogicReveal, extraCount } from "./logic2Reveal";
 import { fillominoStrokes } from "@/lib/duel/logicOverhaul2";
 
-const FILLOMINO_ART = logicArtVars([
-  "fillomino-tile-0", "fillomino-tile-1", "fillomino-tile-2", "fillomino-tile-3", "fillomino-tile-4", "fillomino-tile-5",
-  "fillomino-tile-6", "fillomino-tile-7", "fillomino-tile-8", "fillomino-tile-9", "fillomino-tile-clash",
-]);
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
-import { HudPills } from "@/components/puzzles/HudPills";
-import "@/polish-layout/polish-nov3-logic.css";
+import { LiveSummary, SummaryItem, useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
+import { fillominoEverySizeGiven, fillominoPadSizes } from "@/lib/duel/regionsSizes";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleData } from "@/lib/duel/types";
-
-const PAD = Array.from({ length: FILLOMINO_MAX_N }, (_, i) => i + 1);
 
 type Tone = "given" | "entry" | "wrong";
 
@@ -94,11 +88,41 @@ export function fillominoShades(size: number, values: readonly number[], shades 
   return out;
 }
 
+/** The regions' edges on the board (display only): each group's outline, in cell units, as one SVG path. */
+function outline(size: number, members: readonly number[]): string {
+  const set = new Set(members);
+  let d = "";
+  for (const cell of members) {
+    const r = Math.floor(cell / size);
+    const c = cell % size;
+    if (r === 0 || !set.has(cell - size)) d += `M${c} ${r}H${c + 1}`;
+    if (r === size - 1 || !set.has(cell + size)) d += `M${c} ${r + 1}H${c + 1}`;
+    if (c === 0 || !set.has(cell - 1)) d += `M${c} ${r}V${r + 1}`;
+    if (c === size - 1 || !set.has(cell + 1)) d += `M${c + 1} ${r}V${r + 1}`;
+  }
+  return d;
+}
+
+/** What the board's finish draws (the Logic redesign, 14 Dec 2026): every region's gold edge lighting in turn, or the
+ * wrong-size regions ringed red. */
+export type FillominoFinish = "win" | "loss" | null;
+
 /**
- * The board: one square per cell, a thick line wherever two filled neighbours hold different numbers (region edges),
- * finished regions (size = number) tinted in calm shades (touching ones never alike; "the right size", never
- * "correct"), groups past their number in red. Display only: the cells are the
- * pointer's grid (useGridPointer maps the finger to a cell from the board's own box).
+ * A group is the wrong size at the buzzer when it is past its number, or short of it with no blank square left to grow
+ * into (display only; the phone reads only what is on the board).
+ */
+function closedShort(size: number, values: readonly number[], members: readonly number[]): boolean {
+  const n = values[members[0]!]!;
+  if (members.length >= n) return false;
+  return members.every((c) => fillominoNeighbours(size, c).every((nb) => values[nb] !== 0));
+}
+
+/**
+ * The board (the Logic redesign, 14 Dec 2026; round 1's look, cleaner): a navy tray holding one lit tile per square,
+ * cream while blank and tinted in its number's colour once numbered (the givens in dark ink, the player's numbers in the
+ * number's own ink), a gold edge round every region of the right size, groups past their number in red with a red
+ * ring. Display only: the cells are the pointer's grid (useGridPointer maps the finger to a cell from the grid's own
+ * box; the tray's rim sits outside it).
  */
 export function FillominoBoard({
   size,
@@ -109,6 +133,8 @@ export function FillominoBoard({
   pointer,
   checks = true,
   ghosts,
+  finish = null,
+  boardRef,
 }: {
   size: number;
   values: readonly number[];
@@ -116,74 +142,94 @@ export function FillominoBoard({
   selected?: number | null;
   small?: boolean;
   pointer?: ReturnType<typeof useGridPointer>;
-  /** Tint finished regions and flag oversized groups (the live board; the reveal colours by the solution). */
+  /** Edge finished regions in gold and flag oversized groups (the live board; the reveal colours by the solution). */
   checks?: boolean;
   /** Reveal: the solution; a blank square shows its number faintly in a dashed ring. */
   ghosts?: readonly number[] | undefined;
+  /** The board's own finish, drawn on it. */
+  finish?: FillominoFinish;
+  /** The tray (effects find the cells inside it). */
+  boardRef?: (el: HTMLDivElement | null) => void;
 }) {
   const shade = checks ? fillominoShades(size, values) : null;
-  const over = checks ? fillominoOversized(size, values) : new Set<number>();
-  const edge = (a: number, b: number | null) => b === null || (values[a]! > 0 && values[b]! > 0 && values[a] !== values[b]);
+  const { cells: groups } = fillominoGroups(size, values);
+  const over = new Set<number>();
+  const edges: { d: string; kind: "done" | "over"; order: number }[] = [];
+  if (checks) {
+    // Row by row (by each group's first square), so the win's sweep lights them top to bottom.
+    const ordered = groups.map((members) => ({ members, first: Math.min(...members) })).sort((x, y) => x.first - y.first);
+    let k = 0;
+    for (const { members } of ordered) {
+      const n = values[members[0]!]!;
+      const past = members.length > n;
+      if (past) for (const c of members) over.add(c);
+      if (members.length === n) edges.push({ d: outline(size, members), kind: "done", order: k++ });
+      else if (past || (finish === "loss" && closedShort(size, values, members))) edges.push({ d: outline(size, members), kind: "over", order: 0 });
+    }
+  }
   return (
-    <div
-      ref={pointer?.ref}
-      {...(pointer ? pointer.handlers : {})}
-      data-fillomino-board=""
-      className="fillomino-board logic-glass logic2-fillomino grid h-full w-full select-none overflow-hidden"
-      data-logic2="fillomino"
-      style={{
-        ...FILLOMINO_ART,
-        ...(pointer?.handlers.style ?? {}),
-        gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
-        gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
-        aspectRatio: "1",
-        containerType: "inline-size",
-      }}
-    >
-      {values.map((v, cell) => {
-        const r = Math.floor(cell / size);
-        const c = cell % size;
-        const right = c < size - 1 ? cell + 1 : null;
-        const down = r < size - 1 ? cell + size : null;
-        const thickR = right !== null && edge(cell, right);
-        const thickB = down !== null && edge(cell, down);
-        const tone = tones[cell] ?? "entry";
-        return (
-          <div
-            key={cell}
-            data-cell={cell}
-            data-fm-cell={cell}
-            data-edge-r={thickR ? "" : undefined}
-            data-edge-b={thickB ? "" : undefined}
-            data-shade={shade && shade[cell]! >= 0 ? shade[cell] : undefined}
-            data-missed={ghosts && !v && ghosts[cell] ? "" : undefined}
-            data-size={v ? v : undefined}
-            className={`fillomino-cell flex min-h-0 min-w-0 items-center justify-center ${shade && shade[cell]! >= 0 ? "fillomino-done" : ""} ${over.has(cell) || tone === "wrong" ? "fillomino-over" : ""} ${cell === selected ? "fillomino-selected" : ""}`}
-            style={{
-              borderRightWidth: right === null ? 0 : thickR ? 3 : 1,
-              borderBottomWidth: down === null ? 0 : thickB ? 3 : 1,
-              "--fm-i": (r + c) % 12,
-              "--fm-size": v || 0,
-            } as CSSProperties}
-          >
-            {v ? (
-              <span
-                className={`fillomino-num logic2-num leading-none ${tone === "given" ? "fillomino-given" : "fillomino-entry"}`}
-                style={{ fontSize: small ? `max(9px, calc(100cqw / ${size} * 0.5))` : `calc(100cqw / ${size} * 0.58)` }}
-              >
-                {v}
-              </span>
-            ) : ghosts && ghosts[cell] ? (
-              <span
-                className="fillomino-num logic2-num logic2-fill-ghost leading-none"
-                style={{ fontSize: `calc(100cqw / ${size} * 0.5)` }}
-              >
-                {ghosts[cell]}
-              </span>
-            ) : null}
-          </div>
-        );
-      })}
+    <div ref={boardRef} data-fillomino-tray="" data-finish={finish ?? undefined} className={`fm-tray ${small ? "fm-tray-small" : ""}`}>
+      <div
+        ref={pointer?.ref}
+        {...(pointer ? pointer.handlers : {})}
+        data-fillomino-board=""
+        className="fm-board grid h-full w-full select-none"
+        data-logic2="fillomino"
+        style={{
+          ...(pointer?.handlers.style ?? {}),
+          gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`,
+          gridTemplateRows: `repeat(${size}, minmax(0, 1fr))`,
+          aspectRatio: "1",
+          containerType: "inline-size",
+        }}
+      >
+        {values.map((v, cell) => {
+          const r = Math.floor(cell / size);
+          const c = cell % size;
+          const tone = tones[cell] ?? "entry";
+          const wrong = over.has(cell) || tone === "wrong";
+          return (
+            <div
+              key={cell}
+              data-cell={cell}
+              data-fm-cell={cell}
+              data-shade={shade && shade[cell]! >= 0 ? shade[cell] : undefined}
+              data-missed={ghosts && !v && ghosts[cell] ? "" : undefined}
+              data-size={v ? v : undefined}
+              data-given={tone === "given" ? "" : undefined}
+              className={`fm-cell flex min-h-0 min-w-0 items-center justify-center ${shade && shade[cell]! >= 0 ? "fillomino-done" : ""} ${wrong ? "fillomino-over" : ""} ${cell === selected ? "fm-selected" : ""}`}
+              style={{ "--fm-r": r, "--fm-i": (r + c) % 12 } as CSSProperties}
+            >
+              {v ? (
+                <span
+                  className={`fm-num logic2-num leading-none ${tone === "given" ? "fm-given" : "fm-entry"}`}
+                  style={{ fontSize: small ? `max(9px, calc(100cqw / ${size} * 0.5))` : `calc(100cqw / ${size} * 0.52)` }}
+                >
+                  {v}
+                </span>
+              ) : ghosts && ghosts[cell] ? (
+                <span className="fm-num logic2-num fm-ghost leading-none" data-size={ghosts[cell]} style={{ fontSize: `calc(100cqw / ${size} * 0.48)` }}>
+                  {ghosts[cell]}
+                </span>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+      {edges.length ? (
+        <svg aria-hidden="true" className="fm-edges" viewBox={`0 0 ${size} ${size}`} preserveAspectRatio="none">
+          {edges.map((e, i) => (
+            <path
+              key={i}
+              d={e.d}
+              data-fm-edge={e.kind}
+              className={e.kind === "done" ? "fm-edge-done" : "fm-edge-over"}
+              style={{ "--fm-k": e.order } as CSSProperties}
+              vectorEffect="non-scaling-stroke"
+            />
+          ))}
+        </svg>
+      ) : null}
     </div>
   );
 }
@@ -213,9 +259,7 @@ function IntroExample() {
   const tones = EXAMPLE_GIVENS.map((g) => (g ? "given" : "entry")) as Tone[];
   return (
     <div style={{ width: 168 }}>
-      <div className="logic-glass-frame">
-        <FillominoBoard size={FILLOMINO_SIZE} values={values} tones={tones} small />
-      </div>
+      <FillominoBoard size={FILLOMINO_SIZE} values={values} tones={tones} small />
     </div>
   );
 }
@@ -233,6 +277,22 @@ function EraserIcon() {
   );
 }
 
+/** Undo and Reset's drawn icons (the gallery's kit; their own svg keeps the surface adapter from swapping the label). */
+function UndoIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8" />
+    </svg>
+  );
+}
+function ResetIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16 10a6 6 0 1 1-2-4.5M16 3v4h-4" />
+    </svg>
+  );
+}
+
 /**
  * Number first (3 Nov 2026, display and input only; the answer is encodeFillomino(values) as before): pick a number on
  * the pad (1 at the start; it stays picked) or the eraser, then tap or drag across squares. The first square of a
@@ -246,7 +306,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const size = data?.size ?? FILLOMINO_SIZE;
   const givens = useMemo(() => data?.givens ?? new Array<number>(size * size).fill(0), [data, size]);
   const [entries, setEntries] = useStageState<number[]>(stateKey ?? "fillomino", "fillominoValues", () => new Array<number>(size * size).fill(0));
-  const [tool, setTool] = useState<number>(1);
+  // The picked number: the deal's smallest size to start (1 on older stamps).
+  const [tool, setTool] = useState<number>(() => fillominoPadSizes(data)[0] ?? 1);
   const [history, setHistory] = useState<number[][]>([]);
   /** The desktop keyboard's cursor (null until an arrow key; a phone never shows it). */
   const [cursor, setCursor] = useState<number | null>(null);
@@ -264,11 +325,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   const solving = useSolveFx("fillomino", solved);
   const blanks = givens.filter((g) => !g).length;
   const filled = givens.reduce((n, g, c) => n + (!g && values[c] ? 1 : 0), 0);
-  const inFrame = useFrameProgress(filled, blanks, "filled");
-  const doneCount = fillominoComplete(size, values).size;
+  const inFrame = useInFrame();
+  const figureShown = useLogicCounter(`Filled ${filled}/${blanks}`);
+  const cellEl = (c: number) => boardRef.current?.querySelector<HTMLElement>(`[data-fm-cell="${c}"]`) ?? null;
 
-  // The Logic overhaul's effects (15 Nov 2026, the effects kit), after each change: a region newly complete pops its
-  // squares (its gold edge appears), a group newly too big pulses red with a low tick.
+  // The Logic redesign's feel (14 Dec 2026, the effects kit), after each change: a region newly the right size pops its
+  // squares in turn (its gold edge appears), a group newly too big shakes with a low tick (the kit's flicker under
+  // reduced motion).
   useEffect(() => {
     const root = boardRef.current;
     const done = fillominoComplete(size, values);
@@ -276,8 +339,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const before = fxSeen.current;
     fxSeen.current = { done, over };
     if (!before || !root) return;
-    const cellEl = (c: number) => root.querySelector(`[data-fm-cell="${c}"]`);
-    for (const c of done) if (!before.done.has(c)) gameFx("tap", cellEl(c), { silent: true });
+    // Each region newly the right size: its squares bounce and a few sparks fly off its first square. Several at once (a
+    // solve, an undo) are left to the board's finish.
+    const fresh = fillominoGroups(size, values).cells.filter((m) => m.length === values[m[0]!] && !before.done.has(m[0]!));
+    if (fresh.length <= 2)
+      fresh.forEach((members) => {
+        members.forEach((c, i) => gameFx("tap", cellEl(c), { silent: true, noHaptic: true, delayMs: i * 30 }));
+        gameFx("combo", cellEl(Math.min(...members)), { silent: true, noHaptic: true, count: Math.min(members.length, 8) });
+      });
     const newOver = [...over].filter((c) => !before.over.has(c));
     if (newOver.length) {
       soundCue("fillomino.over");
@@ -285,6 +354,38 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values]);
+
+  // The board's own finish (the Logic redesign, 14 Dec 2026): a win lights every region's gold edge in turn, top to
+  // bottom, then sparks fly off the board; at the buzzer the wrong-size regions are ringed red and shake.
+  const [finish, setFinish] = useState<FillominoFinish>(null);
+  const finishRef = useRef({ size, values });
+  finishRef.current = { size, values };
+  useBoardFinish({
+    win: ({ reduced }) => {
+      setFinish("win");
+      soundCue("fillomino.goldSweep");
+      const { size: n, values: vals } = finishRef.current;
+      const regions = fillominoGroups(n, vals).cells.length;
+      const sweepMs = Math.min(1_100, 60 * regions);
+      if (!reduced) {
+        window.setTimeout(() => {
+          // Sparks off the four corners and the middle, each burst a little bigger (the kit's combo particles).
+          [0, n - 1, Math.floor((n * n) / 2), n * n - n, n * n - 1].forEach((c, i) => gameFx("combo", cellEl(c), { silent: true, noHaptic: true, count: 3 + i, delayMs: i * 90 }));
+        }, sweepMs);
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : sweepMs + 700;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      const { size: n, values: vals } = finishRef.current;
+      const wrong = fillominoGroups(n, vals).cells.filter((m) => m.length > vals[m[0]!]! || closedShort(n, vals, m)).flat();
+      if (wrong.length) {
+        soundCue("fillomino.wrongSize");
+        if (!reduced) for (const c of wrong) gameFx("wrong", cellEl(c), { silent: true, noHaptic: true, delayMs: 120 });
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : 900;
+    },
+  });
 
   // fillominoRev 2 (the Logic overhaul, 15 Nov 2026): the draft is reported once a stroke ends, so one stroke over
   // wrong squares is one mistake; older stamps report every square as before.
@@ -328,6 +429,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     } else soundCue("fillomino.erase");
     live.current = list;
     setEntries(list);
+    // The tile drops in as it is numbered, or taps flat as it is cleared (the kit's fade under reduced motion).
+    gameFx(next ? "drop" : "tap", cellEl(cell), { silent: true, noHaptic: true });
   };
 
   const begin = (cell: number) => {
@@ -384,7 +487,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   useGameKeys((kind, key, event) => {
     if (!data) return false;
     const dir = directionOf(key);
-    const digit = /^[1-9]$/.test(key) ? Number(key) : null;
+    // fillominoRev 3: only the deal's sizes (the pad's keys); older stamps 1–9.
+    const digit = /^[1-9]$/.test(key) && fillominoPadSizes(data).includes(Number(key)) ? Number(key) : null;
     const eraser = key === "0" || key === "e" || key === "E" || key === "Backspace" || key === "Delete";
     const use = key === "Enter" || key === " ";
     const used = dir !== null || digit !== null || eraser || use;
@@ -409,35 +513,85 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     return true;
   });
 
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's answer on the board, worked
+  // out from the public half by the shared solver (loaded on demand), without sending it.
+  useEffect(() => {
+    if (!import.meta.env?.DEV || !data) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    const solve = () => {
+      void import("@/lib/duel/fillominoSolve").then(({ solveFillomino }) => {
+        const found = solveFillomino(size, givens, 1).solution;
+        if (!found) return;
+        submitted.current = true;
+        const list = found.map((v, c) => (givens[c] ? 0 : v));
+        live.current = list;
+        setEntries(list);
+      });
+    };
+    w.__duelzSolveForShots = solve;
+    return () => {
+      if (w.__duelzSolveForShots === solve) delete w.__duelzSolveForShots;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data]);
+
   if (!data) return null;
   const tones = givens.map((g) => (g ? "given" : "entry")) as Tone[];
-  const keyLook = (on: boolean) =>
-    `fillomino-key press tap-target min-w-0 rounded-lg border px-0 py-0 font-display text-lg font-bold disabled:opacity-40 ${
-      on ? "fillomino-key-on border-transparent bg-primary/15 text-primary" : `text-foreground ${inFrame ? "gf-glass border-border" : "border-border bg-card"}`
-    }`;
+  // The loss banner's line: the wrong-size regions if any, else the squares still empty (no answer is on the phone).
+  const wrongRegions = finish === "loss" ? fillominoGroups(size, values).cells.filter((m) => m.length > values[m[0]!]! || closedShort(size, values, m)).length : 0;
+  const empty = blanks - filled;
+  const lossLine = wrongRegions
+    ? `${wrongRegions} ${wrongRegions === 1 ? "region" : "regions"} the wrong size`
+    : `${empty} ${empty === 1 ? "square" : "squares"} still empty`;
+  // fillominoRev 3 (the Logic redesign): the pad holds only the deal's sizes, in one row with the eraser; older stamps
+  // keep 1–9 in two rows of five.
+  const pad = fillominoPadSizes(data);
+  const everySize = fillominoEverySizeGiven(data);
+  const oneRow = pad.length + 1 <= 8;
+  const keyLook = (on: boolean) => `fm-key press tap-target min-w-0 rounded-lg border px-0 py-0 font-display font-bold disabled:opacity-40 ${on ? "fm-key-on" : ""}`;
 
   return (
     <div data-logic-stage="fillomino" data-logic-solved={solving ? "" : undefined} data-stage-column="3" className="relative flex min-h-0 flex-1 flex-col gap-3">
       <span aria-hidden="true" className="logic-calm-glow" />
-      <div data-game-arena="logic" className="px-3">
+      <div data-game-arena="logic" className="fm-arena px-3">
         {inFrame ? null : (
           <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
             filled <span className="text-primary">{filled}</span> / {blanks}
           </p>
         )}
-        <div ref={boardRef} className="logic-square logic-glass-frame fillomino-frame">
-          <FillominoBoard size={size} values={values} tones={tones} selected={locked ? null : cursor} pointer={pointer} />
+        <div className="logic-square fillomino-frame relative">
+          <FillominoBoard
+            size={size}
+            values={values}
+            tones={tones}
+            selected={locked ? null : cursor}
+            pointer={pointer}
+            finish={finish}
+            boardRef={(el) => {
+              boardRef.current = el;
+            }}
+          />
+          {finish ? (
+            <div className="fm-banner" data-kind={finish} aria-hidden="true">
+              {finish === "win" ? "Every region set" : "Time"}
+              {finish === "loss" ? <small>{lossLine}</small> : null}
+            </div>
+          ) : null}
         </div>
-        {inFrame ? (
-          <HudPills testId="fillomino" className="logic-hud-pills" items={[{ id: "done", label: "In finished regions", value: `${doneCount} / ${size * size}` }]} />
-        ) : null}
+        {inFrame && !figureShown ? <LiveSummary inArena className="logic-status" items={[<SummaryItem key="filled" label="Filled" value={`${filled} / ${blanks}`} />]} /> : null}
       </div>
-      <div data-game-controls="numbers" className="fillomino-pad grid shrink-0 grid-cols-5 gap-1.5">
-        {PAD.map((digit) => (
+      <div
+        data-game-controls="numbers"
+        data-fm-pad={oneRow ? "row" : "two"}
+        className="fillomino-pad fm-pad grid shrink-0 gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${oneRow ? pad.length + 1 : 5}, minmax(0, 1fr))` }}
+      >
+        {pad.map((digit) => (
           <button
             key={digit}
             type="button"
             data-fillomino-tool={digit}
+            data-size={digit}
             aria-pressed={tool === digit}
             onClick={() => {
               soundCue("fillomino.pick");
@@ -470,8 +624,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           type="button"
           disabled={!canUndo}
           onClick={undo}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-foreground disabled:opacity-40"
+          className="fm-action h-11 flex-1"
         >
+          <UndoIcon />
           Undo
         </Button>
         <Button
@@ -479,8 +634,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
           type="button"
           disabled={!active || !anyEntry}
           onClick={reset}
-          className="gf-glass h-11 flex-1 rounded-lg border border-border bg-card font-display text-sm font-bold uppercase tracking-widest text-muted-foreground disabled:opacity-40"
+          className="fm-action h-11 flex-1"
         >
+          <ResetIcon />
           Reset
         </Button>
       </div>
@@ -522,7 +678,7 @@ function Reveal({ puzzle, myAnswer, myCorrect, myExtra }: PuzzleRevealProps) {
   });
   const regions = fillominoComplete(puzzle.size, mine);
   const board = (values: readonly number[], tones: Tone[], compare: boolean) => (
-    <div className="logic-glass-frame w-full">
+    <div className="w-full">
       <FillominoBoard size={puzzle.size} values={values} tones={tones} checks={!compare} ghosts={compare && hasSolution ? solution : undefined} />
     </div>
   );

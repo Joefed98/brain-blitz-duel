@@ -118,10 +118,7 @@ M = {
     "balance": [poly((12, 9), (15.2, 21), (8.8, 21)), cap(3, 7.5, 21, 5.5, 1.1), circ(12, 6.5, 2),
                 "M1.6 12.5h7a3.5 3.5 0 0 1-7 0Z", "M15.4 10.5h7a3.5 3.5 0 0 1-7 0Z", cap(5.1, 7.4, 5.1, 12, .6), cap(18.9, 5.6, 18.9, 10, .6)],
     "target": [eo(circ(12, 12, 10), circ(12, 12, 6.4)), circ(12, 12, 3.4)],
-    "equation": [rr(2.5, 9.9, 8, 3.2, 1.2), rr(4.9, 7.5, 3.2, 8, 1.2), rr(13.5, 7.6, 8, 3, 1.2), rr(13.5, 13.4, 8, 3, 1.2)],
     "numpyramid": [rr(8.8, 3, 6.4, 5, 1), rr(5.4, 9.5, 6.4, 5, 1), rr(12.2, 9.5, 6.4, 5, 1), rr(2, 16, 6.4, 5, 1), rr(8.8, 16, 6.4, 5, 1), rr(15.6, 16, 6.4, 5, 1)],
-    "measure": [eo("M5 3h14v2h-1.6v13.5a2.5 2.5 0 0 1-2.5 2.5H9.1a2.5 2.5 0 0 1-2.5-2.5V5H5Z", "M8.8 5h6.4v4.5H8.8Z"),
-                rr(9.5, 11.3, 5, 1.2, .5)],
     "checkout": [eo("M4.5 2.5h15v19l-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6-2.5-1.6-2.5 1.6Z", rr(7.5, 6, 9, 1.8, .6), rr(7.5, 10, 6, 1.8, .6),
                     rr(7.5, 14, 9, 1.8, .6))],
     "numline": ["M3 16.9h18v2.2H3Z", "M1.9 14.2h2.2v7.6H1.9Zm9.9 0h2.2v7.6h-2.2Zm8.1 0h2.2v7.6h-2.2ZM6.4 15.4h2.2v5.2H6.4Zm9 0h2.2v5.2h-2.2Z", circ(14.2, 7.5, 4)],
@@ -290,7 +287,11 @@ if __name__ == "__main__":
     for name in os.listdir(out):
         if name.endswith(".svg"):
             os.remove(os.path.join(out, name))
+    # Archive retired sources for historical art and future adaptations. Only live SVGs feed the app.
+    archive = os.path.join(HERE, "retired")
+    os.makedirs(archive, exist_ok=True)
+    retired = {'measure', 'pyramid', 'equation', 'countup', 'homerun', 'freekick', 'symscan', 'codeword', 'balltrack'}
     for key, parts in sorted(M.items()):
-        with open(os.path.join(out, f"{key}.svg"), "w") as fh:
+        with open(os.path.join(archive if key in retired else out, f"{key}.svg"), "w") as fh:
             fh.write(svg(parts))
-    print(f"{len(M)} motifs")
+    print(f"{len(M.keys() - retired)} live motifs")

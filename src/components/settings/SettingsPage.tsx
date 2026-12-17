@@ -182,7 +182,7 @@ export function SettingsBody({ onHowItWorks, onTerms, onSignIn, onSignedOut, onD
           </Panel>
           {/* Fission one thumb (the Retro overhaul, stage 3, lib/arcade/fissionThumb.ts): its own panel, input mapping only. */}
           <Panel className="mt-3">
-            <SwitchRow label="Fission: one thumb" note="Drag to move, touch to fire" on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
+            <SwitchRow label="Fission: one thumb" note="Earlier rounds only. New rounds use hold to move and tap to fire." on={fissionThumb} onChange={setFissionThumb} data="fission-thumb" />
           </Panel>
           {/* On a computer (phase 2 step 4 pass 2, lib/gameControls.ts): its own panel under the device's controls. */}
           {desktop ? (

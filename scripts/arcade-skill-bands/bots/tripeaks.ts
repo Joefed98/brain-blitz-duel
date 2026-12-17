@@ -40,7 +40,7 @@ export const bot: SkillBot = ({ game, seed, human }) => {
   const level = human.level;
   const init = game.init(seed) as TpState;
   // tripeaksRev 2: flawless plays the deal's stock-par line (a clear with a run of ten at par).
-  let plan: number[] | null = level === "perfect" ? (init.rev >= 2 ? tripeaksParSolution(init.deal) : tripeaksSolution(init.deal)).slice() : null;
+  let plan: number[] | null = level === "perfect" ? (init.rev >= 2 ? tripeaksParSolution(init.deal, init.rev) : tripeaksSolution(init.deal)).slice() : null;
   const depth = level === "weak" ? 1 : level === "average" ? 2 : level === "good" ? 3 : 4;
   let nextAt = human.thinkTicks(THINK_MS * 1.5);
   const { events } = driveEvents<TpState>(game, (s, t) => {

@@ -23,6 +23,11 @@
  *   bun scripts/arcade-perf.ts --stall=500              # one 500 ms main-thread stall 2.5 s into the first run
  *   bun scripts/arcade-perf.ts --effects=full           # pin reduced effects (full: never; 1 or 2: that level)
  *   bun scripts/arcade-perf.ts --json=<path>            # save the results
+ *   bun scripts/arcade-perf.ts tilt --3d                # the game's 3D view switched on (lib/three/gate.ts; reports
+ *                                                       # whether it stayed up or fell back to 2D)
+ *   bun scripts/arcade-perf.ts tilt --3d --3d-full      # the 3D view's FULL tier (antialiasing, shadows, physical
+ *                                                       # materials) even on software GL (window.__DUELZ_3D_FULL__;
+ *                                                       # a dev server only, as --url= to `bun run dev`)
  *   bun scripts/arcade-perf.ts --url=http://127.0.0.1:5174
  *
  * Presentation only: it reads frame gaps, the canvases' sizes and a sampled profile, and never
@@ -55,6 +60,8 @@ const EFFECTS_ARG = opt("effects");
 /** --effects=full|1|2: pin the reduced-effects level (lib/fx/lowEnd.ts) instead of letting it adapt. */
 const EFFECTS = EFFECTS_ARG === "full" ? "full" : EFFECTS_ARG === "1" ? 1 : EFFECTS_ARG === "2" ? 2 : undefined;
 const URL_ARG = opt("url");
+const THREE_D = args.includes("--3d") || args.includes("--3d-full");
+const THREE_D_FULL = args.includes("--3d-full");
 const ONLY = args.filter((a) => !a.startsWith("--"));
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM ?? "/opt/pw-browsers/chromium";
 const PORT = 5183;
@@ -316,6 +323,10 @@ export interface MeasureOptions {
   stallMs?: number;
   /** Sample the CPU used outside the browser (procCpu) and return it around a step down. */
   stallProbe?: boolean;
+  /** The game's 3D view switched on (window.__DUELZ_3D__, lib/three/gate.ts). */
+  three?: boolean;
+  /** Its full tier even on software GL (window.__DUELZ_3D_FULL__, honoured by dev builds only). */
+  threeFull?: boolean;
 }
 
 /**
@@ -337,6 +348,8 @@ export async function measure(browser: import("playwright").Browser, origin: str
   const page = await context.newPage();
   if (o.effects !== undefined) await page.addInitScript(`window.__duelzEffects = ${JSON.stringify(o.effects)};`);
   if (o.raf30) await page.addInitScript(RAF30_INIT);
+  if (o.three) await page.addInitScript(`window.__DUELZ_3D__ = ${JSON.stringify([game])};`);
+  if (o.threeFull) await page.addInitScript(`window.__DUELZ_3D_FULL__ = true;`);
   await page.addInitScript(INIT);
   if (o.raster) await page.addInitScript(RASTER_INIT);
   const cdp = await context.newCDPSession(page);
@@ -425,7 +438,7 @@ export async function measure(browser: import("playwright").Browser, origin: str
           sim,
           canvases: [...document.querySelectorAll("[data-game-stage] canvas")].map((c) => {
             const el = c as HTMLCanvasElement;
-            return `${el.width}x${el.height}${el.hasAttribute("data-arena-scene") ? " scene" : ""}`;
+            return `${el.width}x${el.height}${el.hasAttribute("data-arena-scene") ? " scene" : ""}${el.hasAttribute("data-three-view") ? (el.style.visibility === "visible" ? " 3d" : " 3d-off") : ""}`;
           }),
           raster: (window as never as { __raster?: { byMethod: Record<string, number>; byCaller: Record<string, number> } }).__raster,
           reduced: document.querySelector("[data-reduced-effects]")?.getAttribute("data-reduced-effects") ?? null,
@@ -497,7 +510,7 @@ async function main() {
     await warmUp(browser, `${origin}/practice`, (page) => showPracticeSide(page, games[0], 180_000).then(() => page.getByRole("button", { name: gameDisplayName(games[0] as never), exact: true }).first().waitFor({ timeout: 180_000 })));
     for (const game of games) {
       for (const rate of RATES) {
-        const r = await measure(browser, origin, game, rate, { width: VW, height: VH, dpr: DPR, seconds: SECONDS, profile: PROFILE, raster: RASTER, warmupMs: WARMUP, raf30: RAF30, stallMs: STALL, ...(EFFECTS ? { effects: EFFECTS } : {}) });
+        const r = await measure(browser, origin, game, rate, { width: VW, height: VH, dpr: DPR, seconds: SECONDS, profile: PROFILE, raster: RASTER, warmupMs: WARMUP, raf30: RAF30, stallMs: STALL, three: THREE_D, threeFull: THREE_D_FULL, ...(EFFECTS ? { effects: EFFECTS } : {}) });
         results.push(r);
         const cats = r.categories ? " · " + Object.entries(r.categories).filter(([k]) => k !== "idle").sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(", ") : "";
         console.log(`${game.padEnd(10)} ${String(rate).padStart(2)}× ${r.frameMs.toFixed(1).padStart(6)} ms ${r.fps.toFixed(1).padStart(5)} fps p95 ${r.p95Ms.toFixed(1).padStart(6)} · ${r.frames} frames ${r.runs} runs · ${r.canvases.join(", ")}${` · work median ${r.workMedianMs.toFixed(1)} ms, ${(r.workSlowShare * 100).toFixed(0)} % slow, max ${r.workMaxMs.toFixed(0)} ms`}${r.reduced ? ` · reduced ${r.reduced}` : " · full effects"}${r.simShare ? ` · sim ${r.simShare.toFixed(3)}× wall` : ""}${cats}`);

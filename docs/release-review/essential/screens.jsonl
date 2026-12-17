@@ -1,0 +1,30 @@
+{"game":"whack","w":1180,"h":820,"arena":[80,86,640,718],"canvas":[[80,86,640,718,640,718]],"buttons":[],"centerHit":true}
+{"game":"whack","w":390,"h":844,"arena":[0,138,390,690],"canvas":[[0,138,390,690,390,690]],"buttons":[],"centerHit":true}
+{"game":"whack","w":1440,"h":900,"arena":[210,86,640,798],"canvas":[[210,86,640,798,640,798]],"buttons":[],"centerHit":true}
+{"game":"tendrop","w":1180,"h":820,"arena":[80,56,640,748],"canvas":[[80,56,640,748,640,748]],"buttons":[],"centerHit":true}
+{"game":"tendrop","w":390,"h":844,"arena":[0,108,390,720],"canvas":[[0,108,390,720,390,720]],"buttons":[],"centerHit":true}
+{"game":"tendrop","w":1440,"h":900,"arena":[210,56,640,828],"canvas":[[210,56,640,828,640,828]],"buttons":[],"centerHit":true}
+{"game":"burst","w":375,"h":667,"arena":[0,52,375,615],"canvas":[[0,52,375,615,375,615]],"buttons":[["Move left",0,623,188,44,true,false],["Move right",188,623,188,44,true,false]],"centerHit":true}
+{"game":"burst","w":390,"h":844,"arena":[0,52,390,792],"canvas":[[0,52,390,792,390,792]],"buttons":[["Move left",0,800,195,44,true,false],["Move right",195,800,195,44,true,false]],"centerHit":true}
+{"game":"wavefront","w":375,"h":667,"arena":[0,52,375,615],"canvas":[[0,52,375,615,375,615]],"buttons":[],"centerHit":true}
+{"game":"wavefront","w":390,"h":844,"arena":[0,52,390,792],"canvas":[[0,52,390,792,390,792]],"buttons":[],"centerHit":true}
+{"game":"minesweeper","w":375,"h":667,"arena":[26,52,322,539],"canvas":[[26,52,322,539,322,539]],"buttons":[["Reveal",17,604,171,47,true,false],["Flag",188,604,171,47,true,false]],"centerHit":true}
+{"game":"minesweeper","w":390,"h":844,"arena":[0,52,390,714],"canvas":[[0,52,390,714,390,714]],"buttons":[["Reveal",17,781,178,47,true,false],["Flag",195,781,178,47,true,false]],"centerHit":true}
+{"game":"ricochet","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"ricochet","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"snake","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"snake","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"blockfall","w":375,"h":667,"arena":[40,52,296,599],"canvas":[[40,52,296,599,296,599]],"buttons":[],"centerHit":true}
+{"game":"blockfall","w":390,"h":844,"arena":[3,52,383,776],"canvas":[[3,52,383,776,383,776]],"buttons":[],"centerHit":true}
+{"game":"skyline","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"skyline","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"flip","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"flip","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"pinball","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"pinball","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"swing","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"swing","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"breaker","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"breaker","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
+{"game":"hover","w":375,"h":667,"arena":[0,52,375,599],"canvas":[[0,52,375,599,375,599]],"buttons":[],"centerHit":true}
+{"game":"hover","w":390,"h":844,"arena":[0,52,390,776],"canvas":[[0,52,390,776,390,776]],"buttons":[],"centerHit":true}
