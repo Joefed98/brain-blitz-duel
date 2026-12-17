@@ -1,0 +1,48 @@
+--- a/src/lib/games/moods.ts
++++ b/src/lib/games/moods.ts
+@@ -21,7 +21,7 @@
+     id: "warmup",
+     title: "Two-minute warm-up",
+     line: "Quick and sharp: Speed and Attention",
+-    games: ["reaction", "numhunt", "symscan", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "countup", "maze", "bomb", "pairmatch"],
++    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch"],
+   },
+   {
+     id: "think",
+@@ -45,7 +45,7 @@
+     id: "words",
+     title: "Wordplay",
+     line: "Every word game",
+-    games: ["wordsmith", "codeword", "tilegrid", "wordslide", "wordhunt", "wordsearch", "letterwheel", "strikeout", "swapword"],
++    games: ["wordsmith", "tilegrid", "wordslide", "wordhunt", "wordsearch", "letterwheel", "strikeout", "swapword"],
+   },
+   {
+     id: "reflex",
+@@ -74,13 +74,13 @@
+     id: "steady",
+     title: "Slow and steady",
+     line: "Cards, tiles and Strategy",
+-    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "pyramid", "bubble", "inkbridge", "balltrack"],
++    games: ["freecell", "matchup", "mahjong", "tilt", "tripeaks", "fivehands", "bubble", "inkbridge"],
+   },
+   {
+     id: "gamenight",
+     title: "Game night",
+     line: "Sports",
+-    games: ["pool", "racing", "homerun", "minigolf", "curling", "freekick"],
++    games: ["pool", "racing", "minigolf", "curling"],
+   },
+ ];
+
+--- a/scripts/games-moods-check.tsx
++++ b/scripts/games-moods-check.tsx
+@@ -139,7 +139,8 @@
+   check(clash === 0, `over three years the game of the day is never the game of the week (${clash})`);
+   check(wrong === 0 && same > 0, `the day keeps its old pick unless that was the week's game, then takes the next lowest (${same} kept, ${moved} moved, ${wrong} wrong)`);
+   // The fixed clock the page screens draw on (Mon 26 Oct 2026): Home's Featured game is unchanged.
+-  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES), "on the screens' fixed day the game of the day is unchanged");
++  // Proposed for review, 14 Dec 2026: retiring Operator and Brimful makes the fixed day's old pick the week's game.
++  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES, gameOfTheWeek(ukWeekKey("2026-10-26"))), "on the screens' fixed day the game of the day follows the rule");
+   const pooled = ACTIVE_PUZZLE_TYPES.slice(0, 20);
+   let pooledClash = 0;
+   for (let i = 0; i < 365; i++) {

@@ -1,0 +1,489 @@
+/* Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026, sudokuRev 2; killerSudoku.tsx): display only, after the
+   signed-off round-3 mockup (docs/mockups/logic-galleries/round-3/src/pages/boxsix.js). A deep teal tray with a faint
+   teal edge holds one lit ivory board: flat squares (cages need unbroken lines between them), a sheen across the top,
+   thin sand lines between squares, navy lines round the 2 × 3 boxes and the board, each cage a dashed outline inset in
+   its squares with its sum on a cream tab at its top-left. The selected square is pale teal with a teal ring and its
+   cage tinted, its outline and tab teal; a cage adding up right gets a gold tab with a tick, a broken one (a repeat,
+   over its sum, or full and wrong) a red tab and outline. Every square is drawn inside its own box, so no hit area
+   moves. Older stamps keep miniSudoku.tsx's board and logic-overhaul-1.css.
+   Game art: the tile, ink and line colours are the board's own, the mockup's exactly (design-lint-ignore where marked). */
+
+[data-killer] > .logic-calm-glow {
+  display: none;
+}
+
+/* The frame round the tray: the tray is the board's rim, no category wash (stronger than logic-overhaul-1.css's frame). */
+:is(#killer-sudoku, html) .logic-sudoku-frame.killer-frame {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 16px;
+}
+
+.killer-tray {
+  /* Flat squares: the shared surface's rounded cell corners (styles.css, !important) off on this board. */
+  --puzzle-cell-radius: 0px;
+  --k-pad: 9px;
+  --k-c: calc((100cqw - 2 * var(--k-pad)) / 6);
+  --k-ink: #1b1f2e; /* design-lint-ignore */
+  --k-entry: #0f8f7a; /* design-lint-ignore */
+  --k-wrong: #c8243c; /* design-lint-ignore */
+  --k-gold-ink: #5a3e08; /* design-lint-ignore */
+  --k-dash: #46506c; /* design-lint-ignore */
+  --k-teal: #0f9e88; /* design-lint-ignore */
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: var(--k-pad);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #1d3b45, #0d1e28); /* design-lint-ignore */
+  box-shadow: inset 0 0 0 1px rgb(46 211 183 / 0.35), 0 10px 24px rgb(0 0 0 / 0.35); /* design-lint-ignore */
+}
+.killer-tray-small {
+  --k-pad: 3px;
+  border-radius: 10px;
+}
+
+/* The lit board: flat squares under one sheen, clipped to the navy outer rim's rounded corners. */
+.killer-face {
+  position: relative;
+  background: #ece3cd; /* design-lint-ignore */
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.killer-board {
+  position: relative;
+}
+:is(#killer-sudoku, html) .killer-board.killer-board > .killer-cell.killer-cell {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  color: var(--k-entry);
+}
+:is(#killer-sudoku, html) .killer-board > .killer-cell {
+  background: linear-gradient(180deg, #fffaf0, #ece3cd); /* design-lint-ignore */
+}
+:is(#killer-sudoku, html) .killer-board > .killer-cell[data-in-cage] {
+  background: linear-gradient(180deg, #f1f8f3, #dfeee4); /* design-lint-ignore */
+}
+:is(#killer-sudoku, html) .killer-board > .killer-cell[data-selected] {
+  background: linear-gradient(180deg, #e6fffa, #bff2e7); /* design-lint-ignore */
+}
+:is(#killer-sudoku, html) .killer-board > .killer-cell[data-clash],
+:is(#killer-sudoku, html) .killer-board > .killer-cell[data-end-wrong],
+:is(#killer-sudoku, html) .killer-board > .killer-cell[data-tone="wrong"],
+:is(#killer-sudoku, html) .killer-board > .killer-cell[data-tone="missed"] {
+  background: linear-gradient(180deg, #ffe8eb, #ffc9d0); /* design-lint-ignore */
+}
+/* The win's gold, laid over each square in a diagonal sweep (held, so reduced motion shows it too). */
+.killer-board > .killer-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #fffaea, #fbe7ae 55%, #efce86); /* design-lint-ignore */
+  opacity: 0;
+  pointer-events: none;
+}
+.killer-sheen {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 16%;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.7), rgb(255 255 255 / 0));
+  opacity: 0.35;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.killer-digit {
+  position: relative;
+  z-index: 2;
+  margin-top: 10%;
+  font-family: var(--jz-font, inherit);
+  font-weight: 800;
+  font-size: max(15px, calc(var(--k-c) * 0.46));
+  line-height: 1;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.killer-tray-small .killer-digit {
+  font-size: max(11px, calc(var(--k-c) * 0.46));
+}
+.killer-digit.killer-given {
+  color: var(--k-ink);
+}
+.killer-cell[data-tone="wrong"] .killer-digit,
+.killer-cell[data-clash] .killer-digit,
+.killer-cell[data-end-wrong] .killer-digit {
+  color: var(--k-wrong);
+}
+.killer-digit.killer-faint {
+  color: var(--k-ink);
+  opacity: 0.28;
+  font-weight: 700;
+  animation: killer-fade-in 400ms ease-out 400ms 1 both;
+}
+/* A wrong square's right digit, small in its bottom-right corner. */
+.killer-fix {
+  position: absolute;
+  z-index: 2;
+  right: 10%;
+  bottom: 6%;
+  font-family: var(--jz-font, inherit);
+  font-weight: 800;
+  font-size: max(11px, calc(var(--k-c) * 0.22));
+  line-height: 1;
+  color: var(--k-entry);
+  pointer-events: none;
+  animation: killer-fade-in 300ms ease-out 500ms 1 both;
+}
+.killer-pop {
+  animation: killer-pop 220ms ease-out 1 both;
+}
+@keyframes killer-pop {
+  0% { transform: scale(0.7); opacity: 0.4; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes killer-fade-in {
+  0% { opacity: 0; }
+}
+
+/* Pencil marks: under the tab, three to a row. */
+.killer-marks {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  padding: 30% 10% 0;
+  color: color-mix(in oklab, var(--k-ink) 65%, transparent);
+  font-family: var(--jz-font, inherit);
+  font-weight: 700;
+  font-size: max(11px, calc(var(--k-c) * 0.2));
+  line-height: 1.05;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* The lines: thin sand ones between squares, navy ones round the boxes and the board, the cages over them. */
+.killer-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.killer-thin-line {
+  fill: none;
+  stroke: #cbbf9f; /* design-lint-ignore */
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.killer-box-line {
+  fill: none;
+  stroke: #26304a; /* design-lint-ignore */
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+.killer-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #26304a; /* design-lint-ignore */
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+}
+.killer-tray-small .killer-box-line,
+.killer-tray-small .killer-face::after {
+  stroke-width: 2px;
+  border-width: 2px;
+}
+.killer-cage {
+  fill: none;
+  stroke: var(--k-dash);
+  stroke-width: 1.8px;
+  stroke-dasharray: 5 3;
+  stroke-linecap: butt;
+  vector-effect: non-scaling-stroke;
+}
+.killer-tray-small .killer-cage {
+  stroke-width: 1.1px;
+  stroke-dasharray: 3 2;
+}
+.killer-cage-selected {
+  stroke: var(--k-teal);
+  stroke-width: 2.4px;
+}
+.killer-cage-right {
+  stroke: #a8843e; /* design-lint-ignore */
+  stroke-width: 2.4px;
+}
+.killer-cage-broken {
+  stroke: var(--k-wrong);
+  stroke-width: 2.4px;
+}
+.killer-ring {
+  fill: none;
+  stroke: #12b39a; /* design-lint-ignore */
+  stroke-width: 3px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The sums' tabs, on each cage's top-left square, just inside its dashes. */
+.killer-tabs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.killer-tab {
+  --k-sf: clamp(12px, calc(var(--k-c) * 0.25), 16px);
+  position: absolute;
+  left: calc(var(--k-col) * var(--k-c) + var(--k-c) * 0.085 - 2px);
+  top: calc(var(--k-row) * var(--k-c) + var(--k-c) * 0.085 - 2px);
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  height: calc(var(--k-sf) + 4px);
+  padding: 0 3.5px;
+  border-radius: 4px;
+  background: #f5efe0; /* design-lint-ignore */
+  color: #3b4663; /* design-lint-ignore */
+  font-family: var(--jz-font, inherit);
+  font-weight: 800;
+  font-size: var(--k-sf);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0.5px 1.5px 0 rgb(40 30 10 / 0.18);
+  transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+.killer-tray-small .killer-tab {
+  --k-sf: 11px;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.killer-tick {
+  display: none;
+  width: calc(var(--k-sf) * 0.85);
+  height: calc(var(--k-sf) * 0.7);
+  flex: none;
+}
+.killer-tick path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.killer-tab[data-selected] {
+  background: var(--k-teal);
+  color: var(--jz-white);
+}
+.killer-tab[data-right] {
+  background: #e2c07a; /* design-lint-ignore */
+  color: #2a1d05; /* design-lint-ignore */
+}
+.killer-tab[data-right] .killer-tick {
+  display: block;
+}
+.killer-tab[data-broken] {
+  background: var(--jz-loss);
+  color: var(--jz-white);
+}
+.killer-tab[data-broken] .killer-tick {
+  display: none;
+}
+
+/* Win: every cage's sum turns gold in turn with its tick, its outline gold with it; then the squares sweep gold
+   corner to corner and the digits darken to gold ink. Held states, so reduced motion shows them too (its animation is
+   switched off below). */
+.killer-tray[data-finish="win"] .killer-tab {
+  animation: killer-tab-gold 420ms ease-out calc(var(--k-order, 0) * 450ms / 16) 1 both;
+}
+.killer-tray[data-finish="win"] .killer-cage {
+  stroke: #a8843e; /* design-lint-ignore */
+  stroke-width: 2.4px;
+  animation: killer-fade-in 300ms ease-out calc(var(--k-order, 0) * 450ms / 16) 1 both;
+}
+/* The tray's rim lights gold with the board (the win must read brighter than the board before it). */
+.killer-tray[data-finish="win"] {
+  background: linear-gradient(180deg, #f4d98e, #c99a45); /* design-lint-ignore */
+  box-shadow: inset 0 0 0 1px rgb(255 243 207 / 0.7), 0 10px 24px rgb(0 0 0 / 0.35); /* design-lint-ignore */
+  transition: background 300ms ease-out;
+}
+.killer-tray[data-finish="win"] .killer-cell::after {
+  opacity: 1;
+  animation: killer-fade-in 300ms ease-out calc(350ms + var(--k-diag, 0) * 35ms) 1 both;
+}
+.killer-tray[data-finish="win"] .killer-digit {
+  color: var(--k-gold-ink);
+  transition: color 300ms ease-out calc(350ms + var(--k-diag, 0) * 35ms);
+}
+@keyframes killer-tab-gold {
+  0% { background: #f5efe0; color: #3b4663; transform: scale(1); } /* design-lint-ignore */
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+/* Loss (the live board): the wrong squares pink with a red digit and the right one small in the corner, the empty
+   squares showing the answer faintly, every broken cage's tab and outline red. */
+.killer-tray[data-finish="loss"] .killer-cage-broken,
+.killer-tray[data-finish="loss"] .killer-tab[data-broken] {
+  animation: killer-fade-in 300ms ease-out 600ms 1 both;
+}
+
+/* The finish's banner over the board's middle (the frame's strip carries the figures). */
+.killer-banner {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 26px 12px;
+  border-radius: 18px;
+  transform: translate(-50%, -50%);
+  font-family: var(--jz-font, inherit);
+  white-space: nowrap;
+  pointer-events: none;
+  animation: killer-fade-in 250ms ease-out 700ms 1 both;
+}
+.killer-banner b {
+  font-size: 34px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+.killer-banner small {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.killer-banner[data-killer-banner="win"] {
+  background: linear-gradient(180deg, #fff3cf, #e2c07a); /* design-lint-ignore */
+  color: #2a1d05; /* design-lint-ignore */
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+.killer-banner[data-killer-banner="loss"] {
+  background: rgb(20 8 14 / 0.92); /* design-lint-ignore */
+  color: var(--jz-loss);
+  border: 2px solid var(--jz-loss);
+  animation-delay: 600ms;
+}
+.killer-banner[data-killer-banner="loss"] small {
+  color: #ffd0d6; /* design-lint-ignore */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .killer-pop,
+  .killer-digit.killer-faint,
+  .killer-fix,
+  .killer-banner,
+  .killer-tray[data-finish="win"] .killer-tab,
+  .killer-tray[data-finish="win"] .killer-cage,
+  .killer-tray[data-finish="win"] .killer-cell::after,
+  .killer-tray[data-finish="loss"] .killer-cage-broken,
+  .killer-tray[data-finish="loss"] .killer-tab[data-broken] {
+    animation: none;
+  }
+  .killer-tray[data-finish="win"] .killer-digit {
+    transition: none;
+  }
+}
+
+/* The selected cage's running sum: the frame's figure row carries it as a pill. */
+.killer-hud {
+  margin: 0 0 6px;
+}
+
+/* The pad: 1 to 6, each with how many are still to place under it (the kit's navy keys). */
+.killer-pad {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+:is(#killer-sudoku, html) .killer-pad .logic-sudoku-key.logic-sudoku-key.killer-key {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 56px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  color: var(--jz-text);
+}
+.killer-key-digit {
+  font-family: var(--jz-font, inherit);
+  font-size: 23px;
+  font-weight: 800;
+  line-height: 25px;
+}
+.killer-key-left {
+  font-family: var(--jz-font, inherit);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 12px;
+  color: var(--jz-text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+:is(#killer-sudoku, html) .killer-pad .logic-sudoku-key.killer-key[data-used-up] {
+  visibility: hidden;
+}
+:is(#killer-sudoku, html) .killer-pad .logic-sudoku-key.killer-key:disabled {
+  opacity: 0.45;
+}
+
+.killer-actions {
+  /* The shared surface (styles.css) draws every action from these, with !important: the kit's navy button here. */
+  --puzzle-surface: var(--jz-surface-2);
+  --category-accent: var(--jz-text);
+  --puzzle-action-radius: var(--jz-radius-md);
+  /* Check counts as a primary action there (gold); the mockup draws it as the same navy button. */
+  --primary: var(--jz-surface-2);
+  --primary-foreground: var(--jz-text);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 4px;
+}
+.killer-actions-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(#killer-sudoku, html) .killer-actions > .killer-action.killer-action {
+  height: 50px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-surface-2);
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  color: var(--jz-text);
+  font-family: var(--jz-font, inherit);
+  font-size: 16px;
+  font-weight: 700;
+}
+:is(#killer-sudoku, html) .killer-actions > .killer-action.killer-action[data-on] {
+  --puzzle-surface: var(--jz-surface-3);
+  background: var(--jz-surface-3);
+  outline: 2px solid var(--jz-cyan);
+  outline-offset: -2px;
+}
+.killer-action:disabled {
+  opacity: 0.45;
+}
+
+[data-game-stage] [data-killer] .killer-frame { height: min(calc(100cqh - 32px), 121cqw); }

@@ -63,6 +63,16 @@ export const PATTERN_STD_HELP: Record<PatternStdType, string> = {
 };
 
 /**
+ * Heave on pushRev 4 (the Pattern redesign, 14 Dec 2026, patternDec14.ts): every Undo costs a move, so par counts
+ * moves (pushes + Undos). The help and the intro line (at most 90 characters).
+ */
+export const PUSH_DEC14_HELP = help("push", "push every crate onto a mark", [
+  { label: "Gold crate", how: "the gold crate on the gold mark", max: PUSH_STD.gold },
+  parLine("push", "Moves", "finish in the fewest moves, each push and each Undo a move (par, shown)", P("push")),
+], `${PUSH_STD.perCrate} for each crate on a mark, more for getting it there early, plus the gold crate; wasted moves take it down`);
+export const PUSH_DEC14_INTRO = "Push every crate onto a mark; bonuses for speed, few moves, the gold crate. Up to {max}.";
+
+/**
  * Skid and Topsy-Turvy on the puzzle batch's stamps (3 Nov 2026, parMoves.ts: slideRev 3, gravityRev 6): no gems or
  * stars; a finish is 150 + up to 30 for speed + up to 20 for par moves. The intro line (at most 90 characters).
  */

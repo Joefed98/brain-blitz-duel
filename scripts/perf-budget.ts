@@ -28,21 +28,27 @@ function routeLoad(routes: string[]): { files: number; raw: number; gzip: number
   const manifestFile = readdirSync(serverDir).find((f) => f.startsWith("_tanstack-start-manifest"));
   if (!manifestFile) throw new Error(`no TanStack Start manifest in ${serverDir}: run bun run build first`);
   const manifestSrc = readFileSync(join(serverDir, manifestFile), "utf8");
+  // The manifest is minified since Dec 2026 (`"/":{…}` and `__root__:{…}`, no spaces or newlines), so a route's
+  // block is found by its key in either spelling and read to its matching brace.
   const routeBlock = (id: string): string => {
-    const at = manifestSrc.indexOf(`${id}: {`);
+    const bare = id.replace(/^"|"$/g, "");
+    const keys = [`${id}: {`, `${id}:{`, `"${bare}":{`, `"${bare}": {`, `\`${bare}\`:{`, `${bare}:{`];
+    const at = keys.map((k) => manifestSrc.indexOf(k)).find((n) => n >= 0) ?? -1;
     if (at < 0) throw new Error(`route ${id} not in the manifest`);
-    const next = manifestSrc.indexOf("\n\t\"/", at + 1);
-    const nextRoot = manifestSrc.indexOf("\n\t__", at + 1);
-    const ends = [next, nextRoot].filter((n) => n > at);
-    return manifestSrc.slice(at, ends.length ? Math.min(...ends) : undefined);
+    let depth = 0;
+    for (let i = manifestSrc.indexOf("{", at); i < manifestSrc.length; i++) {
+      if (manifestSrc[i] === "{") depth++;
+      else if (manifestSrc[i] === "}" && --depth === 0) return manifestSrc.slice(at, i + 1);
+    }
+    return manifestSrc.slice(at);
   };
-  const assetsIn = (block: string) => [...block.matchAll(/"(\/assets\/[^"]+)"/g)].map((m) => m[1]!);
+  const assetsIn = (block: string) => [...block.matchAll(/\/assets\/[A-Za-z0-9_.-]+\.(?:js|css)/g)].map((m) => m[0]);
   const wanted = new Set<string>(routes.flatMap((r) => assetsIn(routeBlock(r))));
   // The app stylesheet the root links (styles.css?url), found in the server's router chunk.
   const ssrDir = join(serverDir, "_ssr");
   for (const file of existsSync(ssrDir) ? readdirSync(ssrDir) : []) {
     if (!file.startsWith("router-")) continue;
-    for (const m of readFileSync(join(ssrDir, file), "utf8").matchAll(/"(\/assets\/styles-[^"]+\.css)"/g)) wanted.add(m[1]!);
+    for (const m of readFileSync(join(ssrDir, file), "utf8").matchAll(/["'`](\/assets\/styles-[^"'`]+\.css)["'`]/g)) wanted.add(m[1]!);
   }
   const pub = join(OUT, "public");
   const queue = [...wanted];
@@ -51,7 +57,7 @@ function routeLoad(routes: string[]): { files: number; raw: number; gzip: number
     if (!asset.endsWith(".js")) continue;
     const src = readFileSync(join(pub, asset), "utf8");
     // Static imports only: `import ... from "./x.js"` and `import "./x.js"` (never `import("./x.js")`).
-    for (const m of src.matchAll(/(?:\bfrom|\bimport)\s*["'](\.\/[^"']+\.js)["']/g)) {
+    for (const m of src.matchAll(/(?:\bfrom|\bimport)\s*["'`](\.\/[^"'`]+\.js)["'`]/g)) {
       const dep = `/assets/${m[1]!.slice(2)}`;
       if (!wanted.has(dep)) {
         wanted.add(dep);

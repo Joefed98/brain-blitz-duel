@@ -7,6 +7,7 @@ import { gameDisplayName } from "./gameNames";
 
 import { buildableFrom, commonWords, isEverydayWord, isWord, wordsFrom } from "./dictionary.server";
 import { WORDSMITH_REV_EVERYDAY } from "./wordOverhaul";
+import { nucleusAfter, nucleusSpend, nucleusStart, WORDSMITH_REV_CHARGE } from "./wordRedesign";
 import { pick, shuffled } from "./random";
 import type { Graded } from "./grade";
 import { scoreWordsmith, WORDSMITH_REV_DEPTH, WORDSMITH_REV_TOPUP } from "./scoring";
@@ -167,6 +168,8 @@ export function checkWordsmithWord(letters: string[], raw: string, already: stri
   if (!isWord(word)) return { ...base, reason: "Not in the dictionary" };
   if (isPluralForm(word)) return { ...base, reason: "No plurals" };
   if (already.some((entry) => entry.toUpperCase() === word)) return { ...base, reason: "Already found" };
+  // wordsmithRev 7 (Charge): the words already found, in the order played, spend the outer letters; this one must fit.
+  if ((rev ?? 0) >= WORDSMITH_REV_CHARGE && !nucleusSpend(letters, nucleusAfter(letters, already), word)) return { ...base, reason: "Out of charge" };
   const verdict: WordVerdict = { valid: true, points: wordsmithPointsAt(word, minLength), word };
   return (rev ?? 0) >= WORDSMITH_REV_EVERYDAY && !isEverydayWord(word) ? { ...verdict, bonus: true } : verdict;
 }
@@ -183,10 +186,18 @@ export function gradeWordsmith(
   const par = puzzle.par ?? 1;
   const accepted: { word: string; points: number }[] = [];
   const seen: string[] = [];
+  // wordsmithRev 7 (Charge): the words are replayed in the order played; one the charges can't pay for doesn't count.
+  const charge = (puzzle.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
+  let charges = nucleusStart(puzzle.letters);
 
   for (const candidate of rawAnswer.slice(0, 3_000).split(",")) {
     const verdict = checkWordsmithWord(puzzle.letters, candidate, seen, undefined, wordsmithMinLength(puzzle));
     if (!verdict.valid) continue;
+    if (charge) {
+      const next = nucleusSpend(puzzle.letters, charges, verdict.word);
+      if (!next) continue;
+      charges = next;
+    }
     seen.push(verdict.word);
     accepted.push({ word: verdict.word, points: verdict.points });
   }
@@ -196,10 +207,11 @@ export function gradeWordsmith(
   // wordsmithRev 2: 150 only with a word that uses every tile.
   const allLetters = accepted.some((entry) => entry.word.length >= puzzle.letters.length);
 
+  const score = scoreWordsmith(points, puzzle.wordsmithRev, allLetters, wordsmithFullAt(puzzle));
   return {
     answer: accepted.map((entry) => entry.word).join(","),
-    isCorrect: points >= par,
-    score: scoreWordsmith(points, puzzle.wordsmithRev, allLetters, wordsmithFullAt(puzzle)),
+    isCorrect: points >= par || (charge && score === 200),
+    score,
     reactionAvgMs: null,
     correctCount: accepted.length,
     errors: null,

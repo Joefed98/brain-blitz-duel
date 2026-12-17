@@ -20,7 +20,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
       ],
       "intro": "Move all 32 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 32 home for all of it, up to 105. Par moves: finish within an eighth over the deal’s fewest moves (par) for all of it, nothing at twice par, up to 50. Speed: finish within 60 s for all of it, falling to 0 at the buzzer, up to 45. Total 200."
+      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 32 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at twice par, up to 50. Speed: finish within 60 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
     },
     "hard": {
       "goal": "Get all 40 cards home, fast, in two minutes.",
@@ -29,7 +29,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "Undo counts as a move."
       ],
       "intro": "Move all 40 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 40 home for all of it, up to 105. Par moves: finish within an eighth over the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 33 s for all of it, falling to 0 at the buzzer, up to 45. Total 200."
+      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 40 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 33 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
     },
     "expert": {
       "goal": "Get all 48 cards home, fast, in two minutes.",
@@ -38,37 +38,37 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "3 undos, each a move."
       ],
       "intro": "Move all 48 cards home; bonuses for few moves and speed. Up to 200.",
-      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 48 home for all of it, up to 105. Par moves: finish within a quarter over the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 40 s for all of it, falling to 0 at the buzzer, up to 45. Total 200."
+      "score": "Cards: every card home scores, a card in a sorted run on the columns half as much; all 48 home for all of it, up to 120. Par moves: finish in the deal’s fewest moves (par) for all of it, nothing at one and a half times par, up to 50. Speed: finish within 40 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
     }
   },
   "mahjong": {
     "easy": {
-      "goal": "Clear all 48 tiles in pairs.",
+      "goal": "Clear all 56 tiles in pairs.",
       "how": [
-        "48 tiles in 2 layers; 2 faces appear four times, so pick which pair to take carefully.",
+        "56 tiles in 4 layers; 2 faces appear four times, so pick which pair to take carefully.",
         "A shuffle costs 2.",
         "Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
       ],
-      "intro": "Clear pairs of the 48 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 24 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 2, up to 20. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Clear pairs of the 56 tiles; bonuses for no shuffles and speed. Up to 200.",
+      "score": "Pairs: clear the 28 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 2, up to 20. Speed: clear the board within 70 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
     },
     "hard": {
-      "goal": "Clear all 104 tiles in pairs.",
+      "goal": "Clear all 80 tiles in pairs.",
       "how": [
-        "104 tiles in 4 layers; 18 faces appear four times, so pick which pair to take carefully.",
+        "80 tiles in 5 layers; 18 faces appear four times, so pick which pair to take carefully.",
         "A shuffle costs 10."
       ],
-      "intro": "Clear pairs of the 104 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 52 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 10, up to 20. Speed: clear the board within 79 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Clear pairs of the 80 tiles; bonuses for no shuffles and speed. Up to 200.",
+      "score": "Pairs: clear the 40 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 10, up to 20. Speed: clear the board within 79 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
     },
     "expert": {
-      "goal": "Clear all 136 tiles in pairs in 110 seconds.",
+      "goal": "Clear all 88 tiles in pairs in 110 seconds.",
       "how": [
-        "136 tiles in 4 layers; every face appears four times, so pick which pair to take carefully.",
+        "88 tiles in 6 layers; 22 faces appear four times, so pick which pair to take carefully.",
         "A shuffle costs 15."
       ],
-      "intro": "Clear pairs of the 136 tiles; bonuses for no shuffles and speed. Up to 200.",
-      "score": "Pairs: clear the 68 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 15, up to 20. Speed: clear the board within 100 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
+      "intro": "Clear pairs of the 88 tiles; bonuses for no shuffles and speed. Up to 200.",
+      "score": "Pairs: clear the 44 pairs, each worth the same, up to 150. No shuffles: the same again for each pair, all of it lost on your first shuffle; each shuffle costs 15, up to 20. Speed: clear the board within 100 s for all of it, falling to 0 at the buzzer, up to 30. Total 200."
     }
   },
   "tripeaks": {
@@ -80,7 +80,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "3 undos, back one play or stock card each. Hints are free: the Hint button lights one good move, and it lights by itself after 8 s without a move."
       ],
       "intro": "Clear the peaks in long runs; speed full by 30 s. Up to 200.",
-      "score": "Cards cleared: clear the 28 peak cards, each worth the same, up to 105. Peak tops: 10 for each peak top cleared, up to 30. Longest run: a run of 5 cards in a row for all of it, up to 10. Clear: clear all 28, up to 10. Stock par: clear all 28 turning the stock no more than 10 over the deal’s par for all of it, nothing if you turned it all, up to 20. Speed: clear all 28 within 30 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 30 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
     },
     "hard": {
       "goal": "Clear the three peaks, one up or down from the discard, in 45 seconds.",
@@ -90,7 +90,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "No undo and no hints."
       ],
       "intro": "Clear the peaks in long runs; speed full by 31 s. Up to 200.",
-      "score": "Cards cleared: clear the 28 peak cards, each worth the same, up to 105. Peak tops: 10 for each peak top cleared, up to 30. Longest run: a run of 6 cards in a row for all of it, up to 10. Clear: clear all 28, up to 10. Stock par: clear all 28 turning the stock no more than 8 over the deal’s par for all of it, nothing if you turned it all, up to 20. Speed: clear all 28 within 31 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 31 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
     },
     "expert": {
       "goal": "Clear the three peaks, one up or down from the discard, in 32 seconds.",
@@ -100,7 +100,7 @@ export const CARD_LEVEL_TEXT: Readonly<Record<string, Readonly<Record<"easy" | "
         "No undo and no hints."
       ],
       "intro": "Clear the peaks in long runs; speed full by 27 s. Up to 200.",
-      "score": "Cards cleared: clear the 28 peak cards, each worth the same, up to 105. Peak tops: 10 for each peak top cleared, up to 30. Longest run: a run of 6 cards in a row for all of it, up to 10. Clear: clear all 28, up to 10. Stock par: clear all 28 turning the stock no more than 5 over the deal’s par for all of it, nothing if you turned it all, up to 20. Speed: clear all 28 within 27 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
+      "score": "Cards: clear the 28 peak cards, cards in Overcharge count twice, up to 120. Longest run: 3 per card in the longest run, full at 10, up to 30. Stock par: clear at or below stock par for all of it, nothing at the whole stock, up to 25. Speed: clear all 28 within 27 s for all of it, falling to 0 at the buzzer, up to 25. Total 200."
     }
   },
   "fivehands": {

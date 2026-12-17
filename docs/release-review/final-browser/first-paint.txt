@@ -1,0 +1,47 @@
+PASS practice strikeout (Strikeout): stage, arenas and board in their final place from the first of 26 visible frames (1200 ms, the first 1 held hidden)
+    board 3 0 ms (12.0, 178.0) 390.0×612.0
+    board 3 334 ms (12.0, 141.0) 390.0×612.0
+FAIL practice pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+PASS room strikeout (Strikeout): stage, arenas and board in their final place from the first of 3 visible frames (1200 ms, the first 1 held hidden)
+    board 3 0 ms (12.0, 178.0) 390.0×612.0
+    board 3 353 ms (12.0, 141.0) 390.0×612.0
+FAIL room pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+PASS room codeword (Cryptogrid): stage, arenas and board in their final place from the first of 9 visible frames (1200 ms, the first 2 held hidden)
+PASS room symscan (Eagle Eye): stage, arenas and board in their final place from the first of 6 visible frames (1200 ms, the first 2 held hidden)
+    stage 0 0 ms (12.0, 100.0) 390.0×746.0
+    stage 0 166 ms (12.0, 100.0) 390.0×698.0
+    board 2 0 ms (12.0, 188.0) 390.0×658.0
+    board 2 166 ms (12.0, 188.0) 390.0×610.0
+FAIL standalone late practice strikeout (Strikeout): stage at (12.0, 100.0) 390.0×746.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+FAIL standalone late practice pairmatch (Matchmaker): only 2 visible frame(s) recorded
+    stage 0 0 ms (12.0, 52.0) 390.0×828.0
+    stage 0 232 ms (12.0, 100.0) 390.0×746.0
+    stage 0 331 ms (12.0, 100.0) 390.0×698.0
+    board 2 0 ms (12.0, 140.0) 390.0×740.0
+    board 2 232 ms (12.0, 188.0) 390.0×658.0
+    board 2 331 ms (12.0, 188.0) 390.0×610.0
+FAIL standalone late room strikeout (Strikeout): stage at (12.0, 52.0) 390.0×828.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+FAIL standalone late room pairmatch (Matchmaker): only 2 visible frame(s) recorded
+    stage 0 0 ms (12.0, 136.0) 390.0×710.0
+    stage 0 293 ms (12.0, 136.0) 390.0×662.0
+    board 1 0 ms (12.0, 169.0) 390.0×390.0
+    board 1 293 ms (12.0, 142.0) 390.0×390.0
+FAIL standalone late room codeword (Cryptogrid): stage at (12.0, 136.0) 390.0×710.0 at 0 ms, ends at (12.0, 136.0) 390.0×662.0
+    stage 0 0 ms (12.0, 146.0) 390.0×700.0
+    stage 0 171 ms (12.0, 146.0) 390.0×652.0
+    board 1 0 ms (12.0, 333.0) 390.0×398.0
+    board 1 171 ms (12.0, 309.0) 390.0×398.0
+FAIL standalone late room symscan (Eagle Eye): stage at (12.0, 146.0) 390.0×700.0 at 0 ms, ends at (12.0, 146.0) 390.0×652.0
+  practice pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+  room pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+  standalone late practice strikeout (Strikeout): stage at (12.0, 100.0) 390.0×746.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+  standalone late practice strikeout (Strikeout): board at (12.0, 188.0) 390.0×658.0 at 0 ms, ends at (12.0, 188.0) 390.0×610.0
+  standalone late practice pairmatch (Matchmaker): only 2 visible frame(s) recorded
+  standalone late room strikeout (Strikeout): stage at (12.0, 52.0) 390.0×828.0 at 0 ms, ends at (12.0, 100.0) 390.0×698.0
+  standalone late room strikeout (Strikeout): board at (12.0, 140.0) 390.0×740.0 at 0 ms, ends at (12.0, 188.0) 390.0×610.0
+  standalone late room pairmatch (Matchmaker): only 2 visible frame(s) recorded
+  standalone late room codeword (Cryptogrid): stage at (12.0, 136.0) 390.0×710.0 at 0 ms, ends at (12.0, 136.0) 390.0×662.0
+  standalone late room codeword (Cryptogrid): board at (12.0, 169.0) 390.0×390.0 at 0 ms, ends at (12.0, 142.0) 390.0×390.0
+  standalone late room symscan (Eagle Eye): stage at (12.0, 146.0) 390.0×700.0 at 0 ms, ends at (12.0, 146.0) 390.0×652.0
+  standalone late room symscan (Eagle Eye): board at (12.0, 333.0) 390.0×398.0 at 0 ms, ends at (12.0, 309.0) 390.0×398.0
+FAIL: 12 problem(s): a puzzle round moved after its first paint

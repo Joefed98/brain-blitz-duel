@@ -442,6 +442,19 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   `src/lib/arcade/gameArtFonts.css` and loaded only while a round's intro is up). Neither may appear in app chrome
   or game chrome (intro, frame, HUD pills, reveal), which are Archivo.
 - Skins (later) never change sizes, hit areas, motion or contrast against the background.
+- **The puzzle frame** (the game redesign's foundation, 14 Dec 2026, from Joe's six signed-off galleries;
+  `src/components/frame/PuzzleFrame.tsx`, rules `src/lib/frame/puzzleFrame.ts`, look `polish-layout/puzzle-frame.css`).
+  On a phone or tablet every puzzle's live round has, under the header and goal line: **one big figure** in one slot
+  (72 px, the play space's top, 12 px in; a game fills it with `useFrameFigure({ value, of?, unit?, label?, sub?,
+  tone? })`, else it carries the goal's progress and the status pills; the same figure never shows twice: the slot
+  hides its twin, and a game marks its own copy `data-figure-twin`); the **board centred** between the slot (or the
+  play space's top) and the controls, moved by `translate` alone so no board is ever smaller, growing up and down with
+  the level; the **category's gradient** to the screen's foot (never near-black); and the round's **finish on the
+  board** (`useBoardFinish({ win?, loss?, replacesTally? })`; the default lights the board's edge in the category
+  colour with a light sweep for a win, dims it under a red edge that pulses twice for a loss, both held lit; reduced
+  motion a short fade to the same held state). No banner over play. The slot shows only where the board leaves room
+  for it; text in it shrinks to 10 px, then takes two lines, never "…". Arcade play screens and a computer's arena
+  are untouched.
 
 ---
 

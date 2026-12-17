@@ -1,0 +1,57 @@
+--- a/scripts/practice-switch-check.ts
++++ b/scripts/practice-switch-check.ts
+@@ -75,4 +75,6 @@
+ check(NEW_IDS.every((t) => ARCADE_GROUPS.some((g) => g.games.includes(t))), "the 10 new ids still in arcade groups are in the map");
+ // The brief named games by their display names: the map's registered ids resolve to exactly those names.
++for (const retired of ["homerun", "freekick", "pyramid", "balltrack"])
++  check(!grouped.some(t => t === retired) && !(ACTIVE_PUZZLE_TYPES as readonly string[]).includes(retired), `${retired} stays out of active shelves`);
+ const BRIEF: Record<string, string[]> = {
+   // Blockfall joined Retro and Alley Roll Sports on 1 Nov 2026 (Blockfall shown as Blockzone and Alley Roll as Ringer since 3 Nov 2026).
+@@ -81,5 +83,5 @@
+   // Minigolf, Speed Pool and Curling shown as Crazy Golf, Cue Ball and Curl Champ since 31 Oct 2026.
+   // Changed with Joe's approval, 13 Nov 2026: Flightpath, Swish and Ringer retired.
+-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex"],
++  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Apex"],
+   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
+   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
+@@ -89,5 +91,5 @@
+   // as Thirteen and Golf Solitaire retired to practice on 3 Nov 2026 (the Cards & Board batch).
+   // Changed with Joe's approval, 13 Nov 2026: Minefield moved to Logic.
+-  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands", "Thirteen"],
++  cards: ["Free Cell", "Mahjong Solitaire", "Summit", "Five Hands"],
+   // Strategy split from Action on 1 Nov 2026 (Coral Pop, Gemstone, Ball Tracker, Tilt, Rainbow Bridge, High Rise moved).
+   // Ricochet back from retirement as the ninja wall-climb (ricoRev 2, 1 Nov 2026), and Bastion back in rooms (bastionRev 2), in Action.
+@@ -97,5 +99,5 @@
+   // Changed with Joe's approval, 13 Nov 2026: Slice retired.
+   action: ["Roofbound", "Grappler", "Moon Climb", "Iron Wall", "High Rise", "Orbit"],
+-  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge", "Ball Tracker"],
++  strategy: ["Tilt", "Gemstone", "Coral Pop", "Rainbow Bridge"],
+ };
+ check(ARCADE_GROUPS.map((g) => g.id).join() === "retro,sports,cards,action,strategy", "five groups: Retro, Sports, Cards & Board, Action, Strategy");
+--- a/scripts/offline-check.ts
++++ b/scripts/offline-check.ts
+@@ -10,5 +10,5 @@
+  *      "Online only" marks show; Play, Tournaments (the tab bar), a room link, the daily and a challenge show the
+  *      offline state with a way to Practice;
+- *   3. plays Meteor (arcade), Poker Squares (cards) and Eagle Eye (puzzle) to the end offline from their packs: the
++ *   3. plays Meteor (arcade), Summit (cards) and Labyrinth (puzzle) to the end offline from their packs: the
+  *      arcade and card runs show a provisional score, the puzzle "Score pending", all with the clock;
+  *   4. queues a tampered run (its deal changed on the phone) and an old-stamp run (an older Meteor stamp's pack the
+@@ -588,5 +588,5 @@
+   );
+   check(leaks.length === 0, "packs hold no solution in the clear", [...new Set(leaks)].join(","));
+-  const opened = await unseal(packs.find((p) => p.type === "symscan")!.deals[0]!.sealed);
++  const opened = await unseal(packs.find((p) => p.type === "maze")!.deals[0]!.sealed);
+   check(typeof opened["__pub"] === "string" && typeof opened["__pack"] === "number", "a pack deal's sealed half carries its deal digest and pack seed");
+   const estimate = await page.evaluate(() => navigator.storage.estimate());
+@@ -619,7 +619,7 @@
+   check(summit === "queued" && /^\d+$/.test((await page.locator("[data-offline-score]").innerText()).trim()), "Summit offline: provisional score");
+   await backToList(page);
+-  const eagle = await playOffline(page, "symscan", 90_000);
+-  check(eagle === "queued" && (await page.locator("[data-offline-score]").innerText()).includes("Score pending"), "Eagle Eye offline: score pending");
+-  check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Eagle Eye offline: pending clock");
++  const maze = await playOffline(page, "maze", 90_000);
++  check(maze === "queued" && (await page.locator("[data-offline-score]").innerText()).includes("Score pending"), "Labyrinth offline: score pending");
++  check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Labyrinth offline: pending clock");
+   await shot(page, `pending-puzzle-${tag}`);
+   await backToList(page);

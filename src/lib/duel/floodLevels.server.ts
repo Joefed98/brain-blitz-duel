@@ -21,7 +21,7 @@ export const FLOOD_LEVEL_SPARE = 6;
 const SEARCH_CAP = 1_500_000;
 
 /** A blobby board of the level's size and colours (today's painting: seeds, then two smoothing passes). */
-function randomGrid(cols: number, rows: number, colours: number, passes: number): number[] {
+export function randomGrid(cols: number, rows: number, colours: number, passes: number): number[] {
   const cells = cols * rows;
   const grid = Array.from({ length: cells }, () => randomBelow(colours));
   const nbrs = (cell: number) => {
@@ -42,7 +42,7 @@ function randomGrid(cols: number, rows: number, colours: number, passes: number)
 }
 
 /** Places `count` stones away from the corner, keeping every open square connected to it. */
-function placeBlocked(grid: number[], cols: number, rows: number, count: number): boolean {
+export function placeBlocked(grid: number[], cols: number, rows: number, count: number): boolean {
   const cells = cols * rows;
   let placed = 0;
   for (let tries = 0; placed < count && tries < count * 40; tries++) {

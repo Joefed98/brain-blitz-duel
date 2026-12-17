@@ -834,19 +834,26 @@ export function paintFelt(c: CanvasRenderingContext2D, w: number, h: number): vo
 /* ================================ HUD chips ================================ */
 
 /** A HUD chip: a dark pill with a label and a value; `gold` for the lit state. Returns its width. */
-export function drawChip(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: string, opts: { gold?: boolean; align?: "left" | "right" | "center"; h?: number } = {}): number {
+export function drawChip(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, value: string, opts: { brass?: boolean; gold?: boolean; align?: "left" | "right" | "center"; h?: number } = {}): number {
   // The Cabinet (polish plan B1): on the arena the panel draws these values instead (hudPlacement.ts).
   noteHud({ label, value, gold: opts.gold });
   if (!hudInWorld()) return 0;
   const h = opts.h ?? 26;
-  ctx.font = `700 11px ${CARD_FONT}`;
+  ctx.font = `700 ${opts.brass ? 14 : 11}px ${CARD_FONT}`;
   const lw = label ? ctx.measureText(label).width + 6 : 0;
   ctx.font = `800 14px ${CARD_FONT}`;
   const vw = ctx.measureText(value).width;
   const w = Math.ceil(lw + vw + 22);
   const left = opts.align === "right" ? x - w : opts.align === "center" ? x - w / 2 : x;
-  roundRect(ctx, left, y, w, h, h / 2);
+  roundRect(ctx, left, y, w, h, opts.brass ? 6 : h / 2);
   ctx.fillStyle = opts.gold ? "rgba(233,196,106,0.95)" : "rgba(5,12,30,0.62)";
+  if (opts.brass) {
+    const gold = ctx.createLinearGradient(0, y, 0, y + h);
+    gold.addColorStop(0, "#f3dc9a");
+    gold.addColorStop(0.55, "#c99d4b");
+    gold.addColorStop(1, "#a7782f");
+    ctx.fillStyle = gold;
+  }
   ctx.fill();
   ctx.strokeStyle = opts.gold ? "#FFE7A3" : "rgba(233,196,106,0.35)";
   ctx.lineWidth = 1;
@@ -854,7 +861,7 @@ export function drawChip(ctx: CanvasRenderingContext2D, x: number, y: number, la
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   if (label) {
-    ctx.font = `700 11px ${CARD_FONT}`;
+    ctx.font = `700 ${opts.brass ? 14 : 11}px ${CARD_FONT}`;
     ctx.fillStyle = opts.gold ? "rgba(40,26,4,0.75)" : "rgba(233,220,190,0.7)";
     ctx.fillText(label, left + 11, y + h / 2 + 0.5);
   }

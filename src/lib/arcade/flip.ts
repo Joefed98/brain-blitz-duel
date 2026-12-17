@@ -477,6 +477,7 @@ export function flipDecisionShare(seed: number): { decisions: number; groups: nu
 /* ================================ State ================================ */
 
 export interface FlipState extends BandFields {
+  corridor?: Corridor;
   tick: number;
   rng: number;
   x: number;
@@ -769,6 +770,7 @@ export function flipCheckpoint(state: FlipState): FlipCheckpoint {
   if (state.lvl) extra.push(state.lvl);
   // flipRev 14 at a level (D5): the ladder's mark after the level's code (absent at Normal and on flipRev 13).
   if (state.ladder) extra.push(state.ladder);
+  if (state.corridor) extra.push(15, state.corridor.target, state.corridor.lastLanding, state.corridor.hit, state.corridor.perfects, state.combos ?? 0);
   for (const value of [...Object.values(snap), ...extra]) {
     checksum ^= value | 0;
     checksum = Math.imul(checksum, 0x01000193) >>> 0;
@@ -868,6 +870,7 @@ const flipRev2Game: ArcadeGame<FlipState, ArcadeInputEvent | null> = { ...flipGa
 export function flipGameFor(rev?: number | null, level?: string | null): ArcadeGame<FlipState, ArcadeInputEvent | null> {
   // D5 (23 Nov 2026): flipRev 14 at Easy, Hard or Expert, the running-speed ladder; flipRev 14 is never dealt at Normal
   // (Normal stays flipRev 13), and a flipRev 14 puzzle without a level plays flipRev 13's Normal.
+  if (rev === 15) return corridorGame(isFlipLevel(level) ? level : null);
   if (rev === FLIP_REV_LADDER && isFlipLevel(level)) return flipLadderGameAt(level);
   if (rev === FLIP_REV_LADDER) return flipGraceGame;
   // Levels (15 Nov 2026): flipRev 13 at Easy, Hard or Expert (the puzzle's `level`); Normal and every older stamp as before.
@@ -1076,7 +1079,7 @@ export function flipWorldHFor(rev?: number | null): number {
   // flipRev 13 (grace) plays flipRev 12's course in the same 730 px cave (display only: the stage's and replay's world box;
   // until 15 Nov 2026 it was left off this list, so a flipRev 13 stage drew its 730 px cave shrunk into a 620 px box).
   // flipRev 14 (D5's level ladder) plays in the same cave.
-  return rev === FLIP_REV_EXPAND || rev === FLIP_REV_LIFT || rev === FLIP_REV_STD || rev === FLIP_REV_FLOW || rev === FLIP_REV_DEAL || rev === FLIP_REV_GRACE || rev === FLIP_REV_LADDER ? FLIP_V8_WORLD_H : FLIP_WORLD_H;
+  return rev === FLIP_REV_EXPAND || rev === FLIP_REV_LIFT || rev === FLIP_REV_STD || rev === FLIP_REV_FLOW || rev === FLIP_REV_DEAL || rev === FLIP_REV_GRACE || rev === 15 || rev === FLIP_REV_LADDER ? FLIP_V8_WORLD_H : FLIP_WORLD_H;
 }
 export function flipWorldH(state: Pick<FlipState, "exp">): number {
   return state.exp ? FLIP_V8_WORLD_H : FLIP_WORLD_H;
@@ -1802,7 +1805,8 @@ export function flipTrailStars(state: Pick<FlipState, "trailGot">): { stars: num
 }
 
 /** Sweet landings on a rev-8 run. */
-export function flipSweetsTaken(state: Pick<FlipState, "sweetGot">): number {
+export function flipSweetsTaken(state: Pick<FlipState, "sweetGot" | "corridor">): number {
+  if (state.corridor) return state.corridor.perfects;
   let n = 0;
   for (let b = state.sweetGot ?? 0; b; b &= b - 1) n += 1;
   return n;
@@ -1906,6 +1910,14 @@ export function flipRunnerBaseY(state: Pick<FlipState, "exp" | "v8" | "x" | "arc
 
 /** The runner's drawn centre (px) this tick, the bend included (effects and checks). */
 export function flipRunnerPoint(state: FlipState): { x: number; y: number } {
+  // The corridor rolls around the runner. Project the centre in the nominal
+  // portrait view, including the lift while changing walls.
+  if (state.corridor) {
+    const u = 1 - state.flipT / WALL_MOVE;
+
+    const rise = Math.abs(state.side - state.corridor.target) === 2 ? 0.98 : 0.45;
+    return { x: FLIP_WORLD_W / 2, y: FLIP_V8_WORLD_H * (0.9 - 0.375 * (rise * Math.sin(Math.PI * u) + 0.45)) };
+  }
   const lift = state.rev === FLIP_REV ? FLIP_RUNNER_H_PX_V2 / 2 : FLIP_RUNNER_H_PX / 2;
   return { x: flipRunnerX(state), y: flipRunnerBaseY(state, state.side, state.flipT, lift) + state.warpY };
 }
@@ -2343,4 +2355,75 @@ export function flipLadderGameAt(level: FlipLevel): ArcadeGame<FlipState, Arcade
     flipLadderGames.set(level, game);
   }
   return game;
+}
+
+// Rev 15. A gate is a contiguous interval at the runner's depth. Three faces
+// are blocked. Every transition is reachable by one tap or one side swipe.
+// Even the shortest gap leaves room for two 19-tick moves and a landing.
+export const WALL_MOVE = 19;
+interface Corridor {
+  gates: { at: number; until: number; open: number; lava: boolean }[];
+  target: number;
+  lastLanding: number;
+  hit: number;
+  perfects: number;
+}
+
+function corridorGame(level: FlipLevel | null): typeof flipGame {
+  const gap = level === "easy" ? 68 : level === "expert" ? 54 : level === "hard" ? 57 : 61;
+  return {
+    ...flipGraceGame,
+    inputRanges: [inputRange(FLIP_INPUT_TAP, [-1, 1])],
+    init(seed) {
+      const s = initFrom({ segs: [], rng: seed });
+      const gates: Corridor["gates"] = [];
+      let open = 0;
+      for (let at = 100; at + 12 <= FLIP_RUN_TICKS; at += gap) {
+        const roll = rngBelow(s.rng, 6);
+        s.rng = roll.state;
+        open = (open + 1 + roll.value % 3) % 4;
+        gates.push({ at, until: at + 12, open, lava: roll.value >= 3 });
+      }
+      return { ...s, exp: 1, std: 1, flow: 1, grace: 1, band: BAND_MARK_V8, acted: 0,
+        ...(level ? { lvl: FLIP_LEVEL_CODE[level], ladder: 1 } : {}),
+        saves: 0, respawns: 0, streak: 0, bestStreak: 0, combos: 0, sweetGot: 0,
+        corridor: { gates, target: 0, lastLanding: -100, hit: -1, perfects: 0 } };
+    },
+    step(state, input) {
+      if (state.ended) return state;
+      const c = { ...state.corridor! };
+      const s = { ...state, tick: state.tick + 1, corridor: c };
+      const g = c.gates[s.cursor];
+      if (input && !s.flipT) {
+        c.target = (s.side + (input.a || 2) + 4) % 4;
+        s.flipT = WALL_MOVE;
+        s.acted = 1;
+      }
+      if (s.flipT && --s.flipT === 0) {
+        s.side = c.target;
+        if (s.tick - c.lastLanding <= 25) s.combos = (s.combos ?? 0) + 1;
+        c.lastLanding = s.tick;
+        if (g && s.side === g.open && s.tick <= g.at && g.at - s.tick <= 9)
+          c.perfects++;
+      }
+      if (g && s.tick >= g.at) {
+        // First and last four ticks stay in reach of that wall's spikes.
+        const wall = !s.flipT || s.flipT >= WALL_MOVE - 4 ? s.side : s.flipT <= 4 ? c.target : -1;
+        if (wall >= 0 && wall !== g.open && c.hit !== s.cursor) {
+          c.hit = s.cursor;
+          s.saves = s.respawns = (s.saves ?? 0) + 1;
+          s.streak = 0;
+        }
+        if (s.tick === g.until) {
+          if (c.hit !== s.cursor) {
+            s.streak = (s.streak ?? 0) + 1;
+            s.bestStreak = Math.max(s.bestStreak ?? 0, s.streak);
+          }
+          s.cursor++;
+        }
+      }
+      if (s.tick === FLIP_RUN_TICKS) s.ended = 1;
+      return s;
+    },
+  };
 }

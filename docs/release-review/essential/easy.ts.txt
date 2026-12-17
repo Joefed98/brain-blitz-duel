@@ -1,0 +1,12 @@
+import {floodLegacyDeal} from "./scripts/flood-wide-legacy-record"
+import {gunzipSync} from "node:zlib"
+import assert from "node:assert/strict"
+const easy=JSON.parse(gunzipSync(await Bun.file("scripts/fixtures/flood-wide-legacy.json.gz").arrayBuffer()).toString()).filter(x=>x.level==="easy")
+assert.equal(easy.length,16)
+for(const x of easy){
+ const p=floodLegacyDeal(x.level,x.seed)
+ const {floodDeadlineRev,...rest}=p
+ assert.equal(floodDeadlineRev,1)
+ assert.equal(JSON.stringify(rest),JSON.stringify(x.puzzle))
+ console.log(x.seed,"deadline",floodDeadlineRev,"all other fields byte-identical")
+}

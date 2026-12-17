@@ -1,12 +1,7 @@
 /**
- * Five Hands' art and layout (display only; the sim is fiveHands.ts). The world is 414 × 772: HUD chips across the
- * top, the five rows of five slots with a badge at the end of each (lit gold with the hand and its points once the row
- * makes one; rows already filled for the round greyed out), this turn's card large in the middle with the deck count,
- * and the discards along the bottom, overlapping side by side in two rows of ten, oldest on the left, each showing its
- * large index (the shared card renderer's small-card face). fhHitRow reads the layout. No instruction text, but for
- * fiveHandsRev 3's bonus column: once the rows are complete the five columns light up as tappable (fhHitColumn) over a
- * short prompt in the card's place, with no column's points shown; after the pick the chosen column stays lit and its
- * hand and points show there.
+ * Five Hands draws five full-width rows while the player is placing cards. Each row is a single
+ * target. During the bonus pick the cards line up with fhHitColumn and the tags move to the side.
+ * The next card sits above a single overlapping line of discards. No column points until the pick.
  * The Cards & Board overhaul (15 Nov 2026, display only): real cards (realArt.renderer.ts); the POINTS chip shows the
  * score itself on fiveHandsRev 3 (hand points × 1.4, as the reveal scores it; it showed the raw hand points until
  * then); on the live stage your card slides from the next spot into its row and the turned card flips onto the
@@ -14,17 +9,18 @@
  */
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "../engine";
 import { arcadeFx, type ArcadeFxSpec } from "../arcadeFx.renderer";
-import { drawFinishPlaque, finishPlaqueAge } from "../finishPlaque.renderer";
+import { finishPlaqueAge } from "../finishPlaque.renderer";
 import { reducedMotion } from "../art.renderer";
-import { CARD_FONT, drawChip, drawSlot, roundRect } from "./cards.renderer";
+import { tableFinish, tableStats, tableSlot } from "./table.renderer";
+import { CARD_FONT, drawChip, roundRect } from "./cards.renderer";
 import { drawCardButton, inButton } from "./cardButtons.renderer";
-import { CardLayer, CardMotion, drawRealFelt } from "./realArt.renderer";
+import { CardLayer, CardMotion, drawTableFelt } from "./realArt.renderer";
 import { drawOutline, drawStamp, easeOut, FxTimeline } from "./cardsFx.renderer";
 import {
   fhScoreV3,
   fhScoreV4,
   FH_REV_128,
-  fhHintButtonOn, fhIdleHintOn, fhColumn, fhHintRow, fhHintsLeft, fhLevelRulesOf, fhLevelScore, fiveHandsGameAt, fhCoreFullFor, FH_ROWS, FH_SEEN, FH_SLOTS, FH_TURNS, fhPickedHand, fhPicking, fhTotalV3, fhDiscard, fhDiscardsShown, fhOpenRows, fhRowHand, fhTotals, fhYours, fiveHandsGameFor, type FhState,
+  fhHintButtonOn, fhIdleHintOn, fhHintRow, fhHintsLeft, fhLevelRulesOf, fhLevelScore, fiveHandsGameAt, fhCoreFullFor, FH_ROWS, FH_SEEN, FH_SLOTS, FH_TURNS, fhPickedHand, fhPicking, fhTotalV3, fhDiscard, fhDiscardsShown, fhOpenRows, fhRowHand, fhTotals, fhYours, fiveHandsGameFor, type FhState,
 } from "./fiveHands";
 
 export const FH_WORLD_W = 414;
@@ -145,36 +141,53 @@ const SHORT: Record<string, string> = {
   Pair: "PAIR",
 };
 
-/** The row's badge: dark with a faint "No hand", or gold with the hand's name over its points. */
-function badge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, name: string, points: number): void {
-  const on = points > 0;
-  roundRect(ctx, x, y, w, h, 9);
-  if (on) {
-    const g = ctx.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, "#F7DD8E");
-    g.addColorStop(1, "#C9973A");
-    ctx.fillStyle = g;
-  } else ctx.fillStyle = "rgba(3,8,22,0.5)";
+/** Placement uses the whole row. Only the bonus pick has individual column targets. */
+const ROW_INSET = 2;
+const ROW_CARD_W = 75;
+const ROW_CARD_H = FH_CELL_H + GAP - 2;
+const ROW_GAP = (FH_WORLD_W - 2 * ROW_INSET - FH_SLOTS * ROW_CARD_W) / (FH_SLOTS - 1);
+function rowTag(ctx: CanvasRenderingContext2D, y: number, name: string, points: number): void {
+  if (!points) return;
+  const text = `${SHORT[name] ?? name.toUpperCase()} · +${points}`;
+  ctx.save();
+  ctx.font = `900 14px ${CARD_FONT}`;
+  const w = Math.ceil(ctx.measureText(text).width) + 20;
+  const gold = ctx.createLinearGradient(0, y - 10, 0, y + 10);
+  gold.addColorStop(0, "#fff3c8");
+  gold.addColorStop(1, "#f2c75c");
+  roundRect(ctx, (FH_WORLD_W - w) / 2, y - 10, w, 20, 10);
+  ctx.fillStyle = gold;
   ctx.fill();
-  ctx.strokeStyle = on ? "#FFE7A3" : "rgba(233,196,106,0.25)";
-  ctx.lineWidth = 1;
-  ctx.stroke();
+  ctx.fillStyle = "#2a1608";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  if (!on) {
-    ctx.fillStyle = "rgba(233,220,190,0.34)";
-    ctx.font = `700 11px ${CARD_FONT}`;
-    ctx.fillText("No hand", x + w / 2, y + h / 2);
-    return;
-  }
-  ctx.fillStyle = "#241603";
-  ctx.font = `800 26px ${CARD_FONT}`;
-  ctx.fillText(String(points), x + w / 2, y + h * 0.68);
-  ctx.font = `800 10px ${CARD_FONT}`;
-  const words = SHORT[name] ?? name.toUpperCase();
-  const parts = words.split(" ");
-  const lines = parts.length > 2 ? [parts.slice(0, 2).join(" "), parts.slice(2).join(" ")] : parts.length === 2 && words.length > 9 ? parts : [words];
-  lines.forEach((line, k) => ctx.fillText(line, x + w / 2, y + 14 + k * 12));
+  ctx.fillText(text, FH_WORLD_W / 2, y);
+  ctx.restore();
+}
+
+/** Compact name tag inside the row's existing tappable right edge. */
+function badge(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, name: string, points: number): void {
+  if (!points) return;
+  const title = SHORT[name] ?? name.toUpperCase();
+  const label = title === "THREE OF A KIND" ? "TRIPS" : title === "FOUR OF A KIND" ? "QUADS" : title;
+  const lines = label === "STRAIGHT FLUSH" ? ["STRAIGHT", "FLUSH"] : [label];
+  ctx.save();
+  const cy = y + h / 2;
+  const height = 29 + lines.length * 14;
+  const gold = ctx.createLinearGradient(0, cy - height / 2, 0, cy + height / 2);
+  gold.addColorStop(0, "#fff3c8");
+  gold.addColorStop(1, "#f2c75c");
+  roundRect(ctx, x, cy - height / 2, w, height, 12);
+  ctx.fillStyle = gold;
+  ctx.fill();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#2a1608";
+  ctx.font = `800 14px ${CARD_FONT}`;
+  lines.forEach((line, k) => ctx.fillText(line, x + w / 2, cy - height / 2 + 13 + k * 14, w - 4));
+  ctx.font = `900 17px ${CARD_FONT}`;
+  ctx.fillText(`+${points}`, x + w / 2, cy + height / 2 - 13);
+  ctx.restore();
 }
 
 /** The shared success layer: a pop naming the hand when a row first makes one, and the core filled (FH_CORE_FULL). */
@@ -188,7 +201,7 @@ export const FIVEHANDS_FX: ArcadeFxSpec<FhState> = {
     {
       kind: "pop",
       count: (s) => fhTotals(s.rows, s.rev).made,
-      at: (s) => (s.lastRow >= 0 ? { x: BADGE_X + BADGE_W / 2, y: fhSlotBox(s.lastRow, 0).y + FH_CELL_H / 2 } : null),
+      at: (s) => (s.lastRow >= 0 ? { x: fhPicking(s) ? BADGE_X + BADGE_W / 2 : FH_WORLD_W / 2, y: fhSlotBox(s.lastRow, 0).y + FH_CELL_H / 2 } : null),
       label: (s) => (s.lastRow >= 0 ? fhRowHand(s.rows[s.lastRow]!, s.rev).name.toUpperCase() || null : null),
     },
     { kind: "final", count: (s) => (((s.rev ?? 1) >= 3 ? fhTotalV3(s) : fhTotals(s.rows, s.rev).total) >= fhCoreFullFor(s.rev) ? 1 : 0), label: (s) => ((s.rev ?? 1) >= 3 ? "200 POINTS!" : "FULL POINTS!") },
@@ -210,7 +223,7 @@ function drawFiveHandsFinish(ctx: CanvasRenderingContext2D, state: FhState, size
   const hands = state.rows.map((row) => fhRowHand(row, state.rev));
   const best = hands.reduce((b, h) => (h.points > b.points ? h : b), { points: 0, name: "" });
   const made = hands.filter((h) => h.points > 0).length;
-  drawFinishPlaque(
+  tableFinish(
     ctx,
     size.width,
     size.height,
@@ -218,10 +231,9 @@ function drawFiveHandsFinish(ctx: CanvasRenderingContext2D, state: FhState, size
     {
       count: { value: fhPointsShown(state), after: " POINTS" },
       line: made === 1 ? "1 HAND MADE" : `${made} HANDS MADE`,
-      pips: hands.map((h) => h.points > 0),
       chips: best.points > 0 ? [{ label: "Best hand", value: best.name.toUpperCase() }] : [],
     },
-    { still: reducedMotion(), cy: size.height * 0.42 },
+    reducedMotion(),
   );
 }
 
@@ -230,46 +242,72 @@ function drawFiveHandsWorld(ctx: CanvasRenderingContext2D, state: FhState, size:
   const H = FH_WORLD_H;
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
-  drawRealFelt(ctx, W, H);
+  drawTableFelt(ctx, W, H, H - 9);
   const cards = new CardLayer(ctx, view?.motion ?? null);
 
   const { made } = fhTotals(state.rows, state.rev);
-  const total = (state.rev ?? 1) >= 3 ? fhTotalV3(state) : fhTotals(state.rows, state.rev).total;
   noticeFiveHands(state, view);
   const fx = view?.fx ?? null;
-  // The POINTS chip counts up to a new score (a hand made, the column added).
+  // The shared score bug leaves the live score to this game's HUD.
   const count = fx?.at<[number, number]>("count");
-  const shownPoints = count ? Math.round(count.data[0] + (count.data[1] - count.data[0]) * easeOut(count.k)) : fhPointsShown(state);
-  drawChip(ctx, 10, 9, "POINTS", `${shownPoints}`, { gold: total >= fhCoreFullFor(state.rev) });
-  drawChip(ctx, W / 2, 9, "TURN", `${Math.min(FH_TURNS, state.turn + (state.turn < FH_TURNS ? 1 : 0))}/${FH_TURNS}`, { align: "center" });
-  drawChip(ctx, W - 10, 9, "HANDS", `${made}/${FH_ROWS}`, { align: "right", gold: made === FH_ROWS });
+  const points = count ? Math.round(count.data[0] + (count.data[1] - count.data[0]) * easeOut(count.k)) : fhPointsShown(state);
+  ctx.save();
+  ctx.translate(0, -4);
+  const used = drawChip(ctx, 10, 9, "POINTS", String(points), { gold: true, brass: true });
+  ctx.restore();
+  ctx.save();
+  ctx.translate(used + 10, 0);
+  tableStats(ctx, W - used - 10, [["TURN", `${Math.min(FH_TURNS, state.turn + 1)}/${FH_TURNS}`], ["HANDS", `${made}/${FH_ROWS}`]]);
 
+  ctx.restore();
   const running = state.ended === 0 && state.turn < FH_TURNS;
   const open = running ? fhOpenRows(state.rows) : [];
   const dragRow = view?.drag ? fhHitRow(view.drag.x, view.drag.y) : -1;
   const fresh = state.lastTick > 0 ? Math.max(0, 1 - (state.tick - state.lastTick) / 16) : 0;
   const hint = fhHintShown(state, view);
+  const sweep = state.ended === 1 ? fx?.at("column") : null;
+  const picking = fhPicking(state);
+  const width = picking ? FH_CELL_W + GAP - 2 : ROW_CARD_W;
+  const cardLeft = (k: number) => picking ? fhSlotBox(0, k).x - GAP / 2 + 1 : ROW_INSET + k * (width + ROW_GAP);
+  const litRow = sweep ? Math.floor(sweep.k * FH_ROWS) : -1;
   for (let r = 0; r < FH_ROWS; r++) {
     const row = state.rows[r]!;
+    const y = fhSlotBox(r, 0).y - GAP / 2 + 1;
     const isOpen = open.includes(r);
     for (let k = 0; k < FH_SLOTS; k++) {
-      const b = fhSlotBox(r, k);
+      const x = cardLeft(k);
       const card = row[k];
       if (card === undefined) {
-        drawSlot(ctx, b.x, b.y, FH_CELL_W, FH_CELL_H);
+        tableSlot(ctx, x, y, width, ROW_CARD_H);
+        if (state.ended === 2) {
+          ctx.save();
+          ctx.fillStyle = "rgba(255,60,80,0.10)";
+          ctx.fill();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "#ff909a";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        }
         // The open row's next slot: a faint gold outline, bright under the finger.
         if (isOpen && k === row.length) {
           const hot = view?.pressed === r || dragRow === r || (hint?.kind === "row" && hint.index === r && hint.glow > 0.4);
-          roundRect(ctx, b.x, b.y, FH_CELL_W, FH_CELL_H, 6);
+          roundRect(ctx, x, y, width, ROW_CARD_H, 6);
           ctx.strokeStyle = hot ? "rgba(255,214,110,0.95)" : "rgba(255,214,110,0.38)";
           ctx.lineWidth = hot ? 2.5 : 1.5;
           ctx.stroke();
         }
       } else {
-        // The picked column's cards lift one after another (stage 2).
-        const col = fx?.at<number>("column");
-        const lift = col && col.data === k ? Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, (col.k - r * 0.09) / 0.45)))) * 7 : 0;
-        cards.card(card, card, b.x, b.y - lift, FH_CELL_W, FH_CELL_H, { glow: state.lastRow === r && k === row.length - 1 ? fresh : 0, lift: lift > 0 ? 0.8 : 0 }, lift > 0);
+        // The completed hands light in order before the column.
+        const lift = sweep && litRow === r ? Math.sin(Math.PI * (sweep.k * FH_ROWS - r)) * 3 : 0;
+        // Snap the grid to the active targets while keeping the final dealt card's flight.
+        const newest = state.lastRow === r && k === row.length - 1;
+        const snap = lift > 0 || (picking && !newest) || (state.pick ?? -1) >= 0;
+        cards.card(card, card, x, y - lift, width, ROW_CARD_H, {
+          dim: state.ended === 2 || (sweep && litRow !== r) ? 0.58 : 0,
+          glow: litRow === r ? 1 : newest ? fresh : 0,
+          lift: lift > 0 ? 0.8 : 0,
+        }, snap);
       }
     }
     const hand = fhRowHand(row, state.rev);
@@ -279,22 +317,23 @@ function drawFiveHandsWorld(ctx: CanvasRenderingContext2D, state: FhState, size:
       for (let k = 0; k < row.length; k++) {
         const t = (made.k - k * 0.08) / 0.22;
         if (t > 0 && t < 1) {
-          const b = fhSlotBox(r, k);
-          drawOutline(ctx, b.x - 1, b.y - 1, FH_CELL_W + 2, FH_CELL_H + 2, Math.sin(Math.PI * t), 6);
+          const x = cardLeft(k);
+          drawOutline(ctx, x - 1, y - 1, width + 2, ROW_CARD_H + 2, Math.sin(Math.PI * t), 6);
         }
       }
     }
     const stamping = made && made.data.row === r && made.k < 0.5;
-    badge(ctx, BADGE_X, fhSlotBox(r, 0).y, BADGE_W, FH_CELL_H, stamping ? "" : hand.name, stamping ? 0 : hand.points);
+    if (picking) badge(ctx, BADGE_X, fhSlotBox(r, 0).y, BADGE_W, FH_CELL_H, hand.name, stamping ? 0 : hand.points);
+    else if (!stamping) rowTag(ctx, y + ROW_CARD_H - 6, hand.name, hand.points);
     if (made && made.data.row === r && made.k >= 0.45) {
       const k2 = (made.k - 0.45) / 0.55;
-      drawStamp(ctx, String(hand.points), BADGE_X + BADGE_W / 2, fhSlotBox(r, 0).y + FH_CELL_H / 2, k2 < 0.6 ? k2 : 0.6, made.data.big ? 30 : 24, "#FFE7A3", made.data.big ? 2.4 : 1.7);
+      drawStamp(ctx, String(hand.points), picking ? BADGE_X + BADGE_W / 2 : W / 2, fhSlotBox(r, 0).y + FH_CELL_H / 2, k2 < 0.6 ? k2 : 0.6, made.data.big ? 30 : 24, "#FFE7A3", made.data.big ? 2.4 : 1.7);
     }
     // Rows already filled for this round: greyed out.
     if (running && !isOpen) {
       const top = fhSlotBox(r, 0).y;
-      roundRect(ctx, ROW_X - 3, top - 2, BADGE_X - ROW_X - 2, FH_CELL_H + 4, 8);
-      ctx.fillStyle = "rgba(8,12,24,0.66)";
+      roundRect(ctx, ROW_INSET, top - 2, W - 2 * ROW_INSET, ROW_CARD_H, 8);
+      ctx.fillStyle = "rgba(6,22,14,0.58)";
       ctx.fill();
     }
   }
@@ -302,27 +341,38 @@ function drawFiveHandsWorld(ctx: CanvasRenderingContext2D, state: FhState, size:
   // This turn's card, large, with the deck count.
   const nx = W / 2 - FH_NEXT_W / 2;
   const deckLeft = 52 - Math.min(FH_SEEN, FH_ROWS + 2 * Math.min(FH_TURNS, state.turn + (running ? 1 : 0)));
-  const picking = fhPicking(state);
   const picked = fhPickedHand(state);
   if (running) {
+    tableSlot(ctx, nx - 8, FH_NEXT_Y - 8, FH_NEXT_W + 16, FH_NEXT_H + 16);
     cards.card(-100, -1, nx + 5, FH_NEXT_Y + 4, FH_NEXT_W, FH_NEXT_H, { down: true });
     const yours = fhYours(state.deck, state.turn);
     if (!view?.drag) cards.card(yours, yours, nx, FH_NEXT_Y, FH_NEXT_W, FH_NEXT_H, { glow: 0.6 });
-    drawChip(ctx, nx + FH_NEXT_W + 24, FH_NEXT_Y + FH_NEXT_H / 2 - 13, "DECK", `${deckLeft}`);
+    ctx.fillStyle = "#ffe7a6";
+    ctx.font = `800 15px ${CARD_FONT}`;
+    ctx.textAlign = "left";
+    ctx.fillText(`DECK ${deckLeft}`, nx + FH_NEXT_W + 24, FH_NEXT_Y + 32);
   } else if (picking || picked.column >= 0) {
     // Rev 3's bonus column: the prompt while picking (no column's points shown), then the chosen column's hand.
     columnPanel(ctx, W, picking ? null : picked);
+  } else if (state.ended === 2) {
+    ctx.fillStyle = "#ffb4bf";
+    ctx.textAlign = "center";
+    ctx.font = `800 16px ${CARD_FONT}`;
+    ctx.fillText("Time up", W / 2, FH_NEXT_Y + 34);
   } else {
-    drawSlot(ctx, nx, FH_NEXT_Y, FH_NEXT_W, FH_NEXT_H);
-    drawChip(ctx, nx + FH_NEXT_W + 24, FH_NEXT_Y + FH_NEXT_H / 2 - 13, "DECK", `${deckLeft}`);
+    tableSlot(ctx, nx, FH_NEXT_Y, FH_NEXT_W, FH_NEXT_H);
+    ctx.fillStyle = "#ffe7a6";
+    ctx.font = `800 15px ${CARD_FONT}`;
+    ctx.textAlign = "left";
+    ctx.fillText(`DECK ${deckLeft}`, nx + FH_NEXT_W + 24, FH_NEXT_Y + 32);
   }
-  if (picking || picked.column >= 0) columnFrames(ctx, picking ? -1 : picked.column, picking ? ((view?.pressedCol ?? -1) >= 0 ? view!.pressedCol! : hint?.kind === "column" ? hint.index : -1) : -1, state.tick);
+  if (!sweep && (picking || picked.column >= 0)) columnFrames(ctx, picking ? -1 : picked.column, picking ? ((view?.pressedCol ?? -1) >= 0 ? view!.pressedCol! : hint?.kind === "column" ? hint.index : -1) : -1, state.tick);
   const rules = fhLevelRulesOf(state);
   if (rules) {
     // Easy: the next two of your cards, small, to the left of this turn's.
     if (running && rules.preview > 0) {
       ctx.fillStyle = "rgba(246,235,208,0.75)";
-      ctx.font = `700 12px ${CARD_FONT}`;
+      ctx.font = `700 14px ${CARD_FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("COMING UP", 24 + 50, FH_NEXT_Y + 10);
@@ -332,55 +382,40 @@ function drawFiveHandsWorld(ctx: CanvasRenderingContext2D, state: FhState, size:
         cards.card(c, c, 24 + (j - 1) * 52, FH_NEXT_Y + 24, 46, 68);
       }
     }
-    // Easy: each column's hand value while picking.
-    if (picking && rules.columnValues) {
-      ctx.font = `800 13px ${CARD_FONT}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      for (let k = 0; k < FH_SLOTS; k++) {
-        const b = fhSlotBox(FH_ROWS - 1, k);
-        const v = fhRowHand(fhColumn(state.rows, k), state.rev).points;
-        ctx.fillStyle = "rgba(6,10,24,0.85)";
-        roundRect(ctx, b.x + 6, b.y + FH_CELL_H + 4, FH_CELL_W - 12, 20, 10);
-        ctx.fill();
-        ctx.fillStyle = "#FFE7A3";
-        ctx.fillText(`+${v}`, b.x + FH_CELL_W / 2, b.y + FH_CELL_H + 14.5);
-      }
-    }
     const left = fhHintsLeft(state);
-    if (fhHintButtonOn(state)) drawCardButton(ctx, FH_HINT_BOX, "hint", left === Infinity ? "Hint" : left > 0 ? `Hint (${left})` : "No hints", { live: state.ended === 0 && left > 0, held: view?.hintHeld === true });
+    if (fhHintButtonOn(state)) drawCardButton(ctx, FH_HINT_BOX, "hint", left === Infinity ? "Hint" : left > 0 ? `Hint (${left})` : "No hints", { wood: true, live: state.ended === 0 && left > 0, held: view?.hintHeld === true });
   }
 
   // The discards, taken by the opponents: oldest top left, each newer one over the last's right side.
-  const shown = fhDiscardsShown(state);
+  const shown = running ? fhDiscardsShown(state) : 0;
   ctx.fillStyle = "rgba(246,235,208,0.66)";
-  ctx.font = `700 12px ${CARD_FONT}`;
+  ctx.font = `700 14px ${CARD_FONT}`;
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText(`Taken ${shown}`, DISCARD_X, FH_DISCARD_Y - 11);
+  if (running) ctx.fillText(`Taken ${shown}`, DISCARD_X, FH_DISCARD_Y - 11);
   for (let i = 0; i < shown; i++) {
     const b = fhDiscardBox(i);
     const newest = running && i === shown - 1;
     const card = fhDiscard(state.deck, i);
     // The turned card starts face down at the deck's spot, so it slides down and flips onto the discards.
     if (newest) view?.motion?.seed(card, nx + 5, FH_NEXT_Y + 4, true);
-    cards.card(card, card, b.x, b.y, FH_DISCARD_W, FH_DISCARD_H, { glow: newest ? 0.45 : 0 });
+    cards.card(card, card, b.x, b.y, FH_DISCARD_W, FH_DISCARD_H, { dim: newest ? 0 : 0.58, glow: newest ? 0.45 : 0 });
   }
   cards.flush();
 
-  // The column's points fly to the POINTS chip; at the finish the bonus counts into the score (stage 2).
+  // The column's points fly to the points counter; at the finish the bonus counts into the score (stage 2).
   const flyPts = fx?.at<{ column: number; points: number }>("columnPoints");
   if (flyPts) {
-    const from = fhSlotBox(2, flyPts.data.column);
+    const from = { x: cardLeft(flyPts.data.column), y: fhSlotBox(2, 0).y };
     const e = easeOut(flyPts.k);
-    drawStamp(ctx, `+${flyPts.data.points}`, from.x + FH_CELL_W / 2 + (40 - from.x - FH_CELL_W / 2) * e, from.y + (22 - from.y) * e, Math.min(0.6, flyPts.k), 22);
+    drawStamp(ctx, `+${flyPts.data.points}`, from.x + width / 2 + (60 - from.x - width / 2) * e, from.y + (18 - from.y) * e, Math.min(0.6, flyPts.k), 22);
   }
   const sum = fx?.at<string>("sum");
-  if (sum) drawStamp(ctx, sum.data, W / 2, FH_NEXT_Y - 14, sum.k, 20, "#FFE7A3", 1.3);
+  if (sum) drawStamp(ctx, sum.data, W / 2, FH_NEXT_Y + 104, sum.k, 20, "#FFE7A3", 1.3);
 
   if (view?.drag && running) {
     const yours = fhYours(state.deck, state.turn);
-    new CardLayer(ctx, view.motion ?? null).card(yours, yours, view.drag.x - FH_CELL_W / 2, view.drag.y - FH_CELL_H / 2 - 4, FH_CELL_W, FH_CELL_H, { glow: 1, lift: 1 }, true);
+    new CardLayer(ctx, view.motion ?? null).card(yours, yours, view.drag.x - ROW_CARD_W / 2, view.drag.y - ROW_CARD_H / 2 - 4, ROW_CARD_W, ROW_CARD_H, { glow: 1, lift: 1 }, true);
   }
   ctx.restore();
 }
@@ -416,42 +451,48 @@ function noticeFiveHands(state: FhState, view?: FhView): void {
  * chosen one alone stays lit.
  */
 function columnFrames(ctx: CanvasRenderingContext2D, chosen: number, pressed: number, tick: number): void {
+  const pulse = 0.7 + 0.3 * Math.abs(((tick % 60) / 30) - 1);
   const top = fhSlotBox(0, 0).y - 4;
   const h = fhSlotBox(FH_ROWS - 1, 0).y + FH_CELL_H + 4 - top;
-  const pulse = 0.7 + 0.3 * Math.abs(((tick % 60) / 30) - 1);
+
   for (let k = 0; k < FH_SLOTS; k++) {
     if (chosen >= 0 && k !== chosen) continue;
-    const x = fhSlotBox(0, k).x - 3;
-    roundRect(ctx, x, top, FH_CELL_W + 6, h, 9);
+    const x = chosen < 0 ? fhSlotBox(0, k).x - GAP / 2 : ROW_INSET + k * (ROW_CARD_W + ROW_GAP) - 1;
+    const width = chosen < 0 ? FH_CELL_W + GAP : ROW_CARD_W + 2;
+    roundRect(ctx, x, top, width, h, 9);
     const hot = k === pressed || k === chosen;
     ctx.fillStyle = hot ? "rgba(255,214,110,0.2)" : "rgba(255,214,110,0.07)";
     ctx.fill();
     ctx.strokeStyle = hot ? "rgba(255,222,130,1)" : `rgba(255,214,110,${pulse.toFixed(3)})`;
+    ctx.save();
+    ctx.shadowColor = "#ffcd5a";
+    ctx.shadowBlur = hot ? 14 : 8;
     ctx.lineWidth = hot ? 3.5 : 2.5;
     ctx.stroke();
+    ctx.restore();
     if (chosen < 0) {
       // The tag: a small gold pill straddling the frame's top edge.
       const cx = x + (FH_CELL_W + 6) / 2;
-      roundRect(ctx, cx - 18, top - 9, 36, 18, 9);
+      roundRect(ctx, cx - 18, top + 2, 36, 18, 9);
       ctx.fillStyle = hot ? "#FFE7A3" : "rgba(233,196,106,0.95)";
       ctx.fill();
       ctx.fillStyle = "#241603";
-      ctx.font = `800 11px ${CARD_FONT}`;
+      ctx.font = `800 14px ${CARD_FONT}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("TAP", cx, top + 0.5);
+      ctx.fillText("TAP", cx, top + 11);
     }
   }
 }
 
 /** Rev 3: the panel in the card's place: "PICK A COLUMN TO ADD", then the chosen column's hand and points. */
 function columnPanel(ctx: CanvasRenderingContext2D, W: number, picked: { points: number; name: string; column: number } | null): void {
-  const x = 40;
-  const w = W - 80;
-  const y = FH_NEXT_Y + 8;
-  const h = FH_NEXT_H - 16;
+  const x = 12;
+  const w = W - 24;
+  const y = FH_NEXT_Y + 4;
+  const h = 50;
   roundRect(ctx, x, y, w, h, 14);
-  ctx.fillStyle = "rgba(3,8,22,0.62)";
+  ctx.fillStyle = "rgba(8,16,10,0.72)";
   ctx.fill();
   ctx.strokeStyle = "rgba(255,214,110,0.75)";
   ctx.lineWidth = 1.5;
@@ -460,18 +501,18 @@ function columnPanel(ctx: CanvasRenderingContext2D, W: number, picked: { points:
   ctx.textBaseline = "middle";
   if (!picked) {
     ctx.fillStyle = "#FFE7A3";
-    ctx.font = `800 20px ${CARD_FONT}`;
+    ctx.font = `800 17px ${CARD_FONT}`;
     ctx.fillText("PICK A COLUMN TO ADD", W / 2, y + h / 2 - 9);
     ctx.fillStyle = "rgba(246,235,208,0.75)";
-    ctx.font = `700 13px ${CARD_FONT}`;
-    ctx.fillText("Tap a column: its hand adds to your score", W / 2, y + h / 2 + 15);
+    ctx.font = `700 14px ${CARD_FONT}`;
+    ctx.fillText("Tap a column: its hand adds to your score", W / 2, y + h / 2 + 11);
     return;
   }
   ctx.fillStyle = "rgba(246,235,208,0.8)";
-  ctx.font = `700 13px ${CARD_FONT}`;
-  ctx.fillText(`COLUMN ${picked.column + 1}`, W / 2, y + 20);
+  ctx.font = `700 14px ${CARD_FONT}`;
+  ctx.fillText(`COLUMN ${picked.column + 1}`, W / 2, y + 13);
   ctx.fillStyle = picked.points > 0 ? "#FFE7A3" : "rgba(246,235,208,0.7)";
-  ctx.font = `800 24px ${CARD_FONT}`;
+  ctx.font = `800 19px ${CARD_FONT}`;
   ctx.fillText(picked.points > 0 ? `${SHORT[picked.name] ?? picked.name.toUpperCase()} +${picked.points}` : "NO HAND +0", W / 2, y + h / 2 + 10);
 }
 

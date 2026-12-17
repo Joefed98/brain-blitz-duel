@@ -560,8 +560,11 @@ export function ArrowPad({
   expanded = false,
   modeSwitch = true,
   menuSwitch = false,
+  arrowGlyphs = false,
 }: {
   onPress: (dir: "U" | "D" | "L" | "R") => void;
+  /** Arrows (← ↑ ↓ →) in place of the triangles: Labyrinth's gallery row (the Attention redesign). Default unchanged. */
+  arrowGlyphs?: boolean;
   disabled?: boolean;
   repeatMs?: number | undefined;
   directions?: readonly ("U" | "D" | "L" | "R")[];
@@ -727,10 +730,10 @@ export function ArrowPad({
         </div>
       ) : (
         <div className="flex min-w-0 w-full items-center gap-3">
-          {directions.includes("L") ? button("L", "◀", "Left") : null}
-          {directions.includes("U") ? button("U", "▲", "Up") : null}
-          {directions.includes("D") ? button("D", "▼", "Down") : null}
-          {directions.includes("R") ? button("R", "▶", "Right") : null}
+          {directions.includes("L") ? button("L", arrowGlyphs ? "←" : "◀", "Left") : null}
+          {directions.includes("U") ? button("U", arrowGlyphs ? "↑" : "▲", "Up") : null}
+          {directions.includes("D") ? button("D", arrowGlyphs ? "↓" : "▼", "Down") : null}
+          {directions.includes("R") ? button("R", arrowGlyphs ? "→" : "▶", "Right") : null}
         </div>
       )}
       {padSwitch ? <Button

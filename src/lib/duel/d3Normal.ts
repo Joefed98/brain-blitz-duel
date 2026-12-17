@@ -17,10 +17,11 @@
  */
 import { dealPinned, setDealPin } from "./dealEra";
 import { TAP_REV_FLASH_FAST, TAP_REV_PER_ITEM } from "./tapLog";
-import { WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
-import { CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
+import { WHACK_REV_LAWN, WHACK_REV_NOTES, WHACK_REV_OC, WHACK_REV_QUICK } from "@/lib/arcade/whack";
+import { CLAY_REV_BARREL, CLAY_REV_FULL, CLAY_REV_OC, CLAY_REV_WIDE } from "@/lib/arcade/clayShoot";
 import { CHAIN_DEPTH_REV_D3 } from "./standard/attention";
-import { TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
+import { TEN_DROP_LANE_REV, TEN_DROP_REACH_REV, TEN_DROP_RESET_REV } from "@/lib/arcade/tenDrop";
+import { speedPreRedesignPinned } from "./speedRedesign";
 
 /** Checks written for the stamps before D3's Normal stamps deal them; returns the previous setting. */
 export function pinPreD3Speed(on: boolean): boolean {
@@ -43,21 +44,33 @@ export function dealD3Speed<T extends { type: string }>(puzzle: T): T {
     const p = puzzle as { whackRev?: number };
     // whackRev 6 (Overcharge, stage 12 O4, 4 Dec 2026): whackRev 5's play with one seeded 8 s window of double hits, at every
     // level (whackPreOvercharge: whackRev 5 as before).
-    return p.whackRev === WHACK_REV_NOTES ? { ...puzzle, whackRev: dealPinned("whackPreOvercharge") ? WHACK_REV_QUICK : WHACK_REV_OC } : puzzle;
+    // whackRev 7 (the Speed redesign, 14 Dec 2026): whackRev 6 on the gallery's portrait lawns (speedPreRedesign: 6).
+    return p.whackRev === WHACK_REV_NOTES
+      ? { ...puzzle, whackRev: dealPinned("whackPreOvercharge") ? WHACK_REV_QUICK : speedPreRedesignPinned() ? WHACK_REV_OC : WHACK_REV_LAWN }
+      : puzzle;
   }
   if (puzzle.type === "chain") {
     const p = puzzle as { chainDepthRev?: number };
-    return p.chainDepthRev === CHAIN_DEPTH_REV_D3 - 1 ? { ...puzzle, chainDepthRev: CHAIN_DEPTH_REV_D3 } : puzzle;
+    if (p.chainDepthRev !== CHAIN_DEPTH_REV_D3 - 1) return puzzle;
+    const chain = { ...puzzle, chainDepthRev: CHAIN_DEPTH_REV_D3 };
+    // Keep the finish-bonus stamp independent of the live clock used to record taps.
+    return speedPreRedesignPinned() ? chain : { ...chain, chainClockRev: 1 };
   }
   if (puzzle.type === "tendrop") {
     const p = puzzle as { tenRev?: number };
-    return p.tenRev === TEN_DROP_RESET_REV ? { ...puzzle, tenRev: TEN_DROP_REACH_REV } : puzzle;
+    // The Speed redesign (14 Dec 2026): tenRev 8, tenRev 7's play with taps naming their tile (the lanes drawn down to
+    // the controls); with speedPreRedesign pinned, tenRev 7 as before.
+    return p.tenRev === TEN_DROP_RESET_REV ? { ...puzzle, tenRev: speedPreRedesignPinned() ? TEN_DROP_REACH_REV : TEN_DROP_LANE_REV } : puzzle;
   }
   if (puzzle.type === "clayshoot") {
     const p = puzzle as { clayRev?: number };
     // clayRev 12 (Overcharge, stage 12 O4, 4 Dec 2026): clayRev 11's play with one seeded 8 s window of double clays, at every
     // level (clayPreOvercharge: clayRev 11 as before).
-    return p.clayRev === CLAY_REV_WIDE ? { ...puzzle, clayRev: dealPinned("clayPreOvercharge") ? CLAY_REV_FULL : CLAY_REV_OC } : puzzle;
+    // clayRev 13 (the Speed redesign, 14 Dec 2026): clayRev 12 with the double barrel's two shells and the reload
+    // (speedPreRedesign: clayRev 12 as before).
+    return p.clayRev === CLAY_REV_WIDE
+      ? { ...puzzle, clayRev: dealPinned("clayPreOvercharge") ? CLAY_REV_FULL : speedPreRedesignPinned() ? CLAY_REV_OC : CLAY_REV_BARREL }
+      : puzzle;
   }
   return puzzle;
 }

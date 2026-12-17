@@ -149,6 +149,7 @@ export interface ScoreAttackBoardRow {
 
 export interface ScoreAttackBoard {
   eventId: string;
+  rounds: number;
   /** Open once the caller's attempt has finished or the event has closed (the Daily's rule). */
   open: boolean;
   count: number;

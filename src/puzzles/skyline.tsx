@@ -1,3 +1,5 @@
+import { ActionEdge } from "@/components/puzzles/ActionEdge";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { useGameKeys } from "@/lib/desktop";
 import { finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 import { ArcadeArenaSlot } from "@/components/puzzles/ArcadeArenaSlot";
@@ -47,7 +49,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  * at dusk, built by a steady drop (tap when the block lines up). Display only: the sim runs here only for the picture.
  */
 const stillGame = (() => {
-  const g = skylineGameFor(SKYLINE_REV_LIVES);
+  const g = skylineGameFor(14);
   return {
     ...g,
     step: (s: SkylineState) => g.step(s, Math.abs(s.x - s.blocks[s.blocks.length - 1]!.x) <= 1_400),
@@ -219,7 +221,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (missedAt.current === null) {
           missedAt.current = time;
           plaqueHold = finishPlaqueHoldMs("skyline");
-        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
+        } else if (time - missedAt.current >= Math.max(SKYLINE_END_HOLD_MS, data?.skylineRev === 14 ? ACTION_HOLD : 0, state.current.missed ? ARCADE_CRASH_FREEZE_MS : 0, plaqueHold)) finish();
       }
       frameTiming.end();
     };
@@ -255,7 +257,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={SKYLINE_WORLD_W} height={skylineWorldHFor(data.skylineRev)} scene={skylineSceneFill(nightKey / SKYLINE_NIGHT_STEPS)} sceneKey={nightKey}>
-      <div ref={wrap} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+      <div ref={wrap} data-fill-slot={data.skylineRev === 14 ? "" : undefined} data-game-arena="canvas" className="min-h-0 w-full flex-1 overflow-hidden rounded-xl">
+        {data.skylineRev === 14 && <ActionEdge />}
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"

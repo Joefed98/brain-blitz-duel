@@ -44,6 +44,8 @@ import { ascendFlow, liveFlowMultiplier, usesAscendDepth } from "@/lib/duel/dept
 import { ascendBestRun, ascendStandard } from "@/lib/duel/standard/attention";
 
 import type { AscendLevel } from "@/lib/levels/speedLevels";
+import { useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { ASCEND_LAYOUT_REV, ASCEND_V1_REF, ascendMinPx, ASCEND_V1_X, ASCEND_V1_Y, ascendLayoutClear, ascendRefDistance, speedPreRedesignPinned } from "@/lib/duel/speedRedesign";
 import { puzzleTimeLimitMs } from "@/lib/duel/catalogue";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -84,6 +86,31 @@ export function ascendDiscSize(spots: readonly { x: number; y: number }[], w: nu
   return Math.max(ASCEND_DISC_MIN, Math.min(ASCEND_DISC_MAX, Math.floor(closest - ASCEND_DISC_GAP)));
 }
 
+/** The smallest a disc is DRAWN (px) where the dealt places leave no more room: its number is still 13 px. */
+export const ASCEND_DRAW_MIN = 28;
+/** The clear space kept between two drawn discs that sit as close as the deal puts them (px). */
+export const ASCEND_DRAW_GAP = 2;
+
+/**
+ * The size a disc is drawn at (Dec 2026 games audit G19; display only: the dealt places, the 44 px tap area and every
+ * tap's meaning are as before). `ascendDiscSize` never goes under 44, so where the deal puts two centres closer than
+ * 44 px on this board (Hard's and Expert's 30 discs on a short board) their 44 px discs overlapped by up to 13 × 12 px;
+ * the drawn disc now shrinks to the closest pair's room (down to ASCEND_DRAW_MIN) inside its unchanged tap area.
+ */
+export function ascendDrawSize(spots: readonly { x: number; y: number }[], w: number, h: number): number {
+  const hit = ascendDiscSize(spots, w, h);
+  if (w <= 0 || h <= 0 || spots.length < 2) return hit;
+  let closest = Infinity;
+  for (let i = 0; i < spots.length; i++) {
+    for (let j = i + 1; j < spots.length; j++) {
+      const dx = ((spots[i]!.x - spots[j]!.x) / 100) * w;
+      const dy = ((spots[i]!.y - spots[j]!.y) / 100) * h;
+      closest = Math.min(closest, Math.hypot(dx, dy));
+    }
+  }
+  return Math.min(hit, Math.max(ASCEND_DRAW_MIN, Math.floor(closest - ASCEND_DRAW_GAP)));
+}
+
 /**
  * The Speed overhaul (15 Nov 2026; display and sound only): a small bell one second before the discs move, then every
  * disc glides from where it was to its new place (the kit's slide, transform only; each disc's button is at its new
@@ -118,7 +145,9 @@ function useShuffleCues(arenaRef: RefObject<HTMLDivElement | null>, spots: reado
         const now = next.get(n)!;
         if (!was || (Math.abs(was.left - now.left) < 1 && Math.abs(was.top - now.top) < 1)) continue;
         moved = true;
-        gameFx("slide", b, { from: { x: was.left - now.left, y: was.top - now.top }, silent: true });
+        // Moving hit targets cross and obscure one another. On the gallery deal
+        // the edge ring resets and the discs arrive together at their legal positions.
+        if (!root.hasAttribute("data-ascend-v1")) gameFx("slide", b, { from: { x: was.left - now.left, y: was.top - now.top }, silent: true });
       }
       if (moved) playCueSlot("numhunt.shuffle");
     }
@@ -129,7 +158,7 @@ function useShuffleCues(arenaRef: RefObject<HTMLDivElement | null>, spots: reado
 
 function useBoardSize(ref: RefObject<HTMLDivElement | null>): { w: number; h: number } {
   const [size, setSize] = useState({ w: 0, h: 0 });
-  useEffect(() => {
+  useBeforePaint(() => {
     const el = ref.current;
     if (!el) return;
     const measure = () => setSize((prev) => (prev.w === el.clientWidth && prev.h === el.clientHeight ? prev : { w: el.clientWidth, h: el.clientHeight }));
@@ -220,7 +249,7 @@ function IntroExample() {
       <p className="text-center text-sm text-muted-foreground">
         Tap the numbers in order, smallest to largest, as fast as you can.
       </p>
-      <div className="relative h-40 w-56">
+      <div className="relative h-44 w-64 speed-felt">
         {EXAMPLE_SPOTS.map((spot, index) => (
           <span
             key={index}
@@ -361,6 +390,9 @@ function LegacyStage({ puzzle, phaseStartedAt, now, locked, onSubmit }: PuzzleSt
   );
 }
 
+/** The win's ignite: each disc lights this long after the one before it (ms). */
+export const ASCEND_IGNITE_STEP_MS = 45;
+
 function AscendBoard({
   spots,
   next,
@@ -375,7 +407,14 @@ function AscendBoard({
   run = null,
   moveMs = NUMHUNT_MOVE_MS,
   shuffles = 3,
+  independent = false,
+  gallery = false,
+  finish = null,
 }: {
+  /** The Speed redesign (layoutRev 1): the ring timer round the board's edge, the figure in the frame, the finishes. */
+  independent?: boolean;
+  gallery?: boolean;
+  finish?: "win" | "loss" | null;
   spots: HuntSpot[];
   next: number;
   errors: number;
@@ -398,13 +437,21 @@ function AscendBoard({
   // The Speed overhaul (15 Nov 2026; display only): the discs grow into the room the board really has (never more
   // than the closest pair allows, so no two ever touch); each disc's button is the disc, as before.
   const board = useBoardSize(arenaRef);
-  const discSize = ascendDiscSize(spots, board.w, board.h);
+  // The tap area (never under 44 px) and the circle drawn in it, which shrinks where the dealt places leave no room (G19).
+  const hitSize = ascendDiscSize(spots, board.w, board.h);
+  const discSize = ascendDrawSize(spots, board.w, board.h);
+  // A keyboard or screen reader must not walk the solution by following DOM order.
+  // Keep the original index for dispatch, identity, stacking and the finish.
+  const display = spots.map((spot, index) => ({ spot, index }));
+  if (independent) display.sort((a, b) => a.spot.y - b.spot.y || a.spot.x - b.spot.x);
   useShuffleCues(arenaRef, spots, elapsed, moveMs, shuffles);
   useEffect(() => registerFxPreview("numhunt", () => fireAscendFinish(arenaRef.current, spotsRef.current)), [arenaRef]);
   return (
-    <div data-polish="numhunt" data-stage-column="3" className="flex min-h-0 flex-1 flex-col gap-3">
+    <div data-polish="numhunt" data-independent={independent ? "" : undefined} data-stage-column="3" className="flex min-h-0 flex-1 flex-col gap-3">
       {/* Puzzle polish (3 Nov 2026): the HUD as separate pills ("Next 7", "In a row 3", "Errors 0"), the move timer
           centred under them; the old one-line label was cut off ("NEX…") beside the chips. Display only. */}
+      {independent && <p className="speed-count">{finish === "loss" && spots[next] ? `Missed ${spots[next].n}` : finish === "win" ? `All ${spots.length} found` : `Found ${next}/${spots.length}`}</p>}
+      {gallery ? null : (
       <div data-ascend-hud="" className="flex flex-col items-center gap-2">
         <HudPills
           testId="numhunt"
@@ -417,17 +464,28 @@ function AscendBoard({
         />
         {moveMs > 0 && shuffles > 0 ? <MoveTimer elapsed={elapsed} moveMs={moveMs} /> : null}
       </div>
+      )}
 
-      <div ref={arenaRef} data-game-arena="tall" data-ascend-art="" style={ASCEND_ART_STYLE} className={`ascend-board relative min-h-[320px] flex-1 rounded-2xl border border-border bg-muted/10 ${pulse ? "animate-pulse" : ""}`}>
-        {spots.map((spot, index) => (
+      <div
+        ref={arenaRef}
+        data-game-arena="tall"
+        data-ascend-art=""
+        data-ascend-v1={gallery ? "" : undefined}
+        data-ascend-finish={finish ?? undefined}
+        style={ASCEND_ART_STYLE}
+        className={`ascend-board relative min-h-[320px] flex-1 rounded-2xl border border-border bg-muted/10 ${pulse && !gallery ? "animate-pulse" : ""}`}
+      >
+        {gallery && moveMs > 0 && shuffles > 0 && !finish ? <EdgeRing w={board.w} h={board.h} elapsed={elapsed} moveMs={moveMs} shuffles={shuffles} /> : null}
+        {display.map(({ spot, index }) => (
           <button
             key={index}
             type="button"
             aria-label={`Circle ${spot.n}`}
             disabled={locked}
             onClick={(e) => onTap(index, e.currentTarget.querySelector(".ascend-disc"))}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
+            data-unfound={finish === "loss" && (independent ? index === next : index >= next) ? "" : undefined}
+            className="absolute flex items-center justify-center -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: hitSize, height: hitSize, order: independent ? index : undefined, ["--ign-i" as string]: index }}
           >
             <Circle n={spot.n} done={index < next} wrong={flash === index} size={discSize} />
           </button>
@@ -442,6 +500,24 @@ function currentRun(outcomes: readonly string[]): number {
   let run = 0;
   for (const o of outcomes) run = o === "wrong" ? 0 : o === "correct" ? run + 1 : run;
   return run;
+}
+
+/** Use the same clock and layouts as the discs. A single closed path in board
+ * pixels keeps the corners circular and the dash continuous at any aspect ratio. */
+function EdgeRing({ w, h, elapsed, moveMs, shuffles }: { w: number; h: number; elapsed: number; moveMs: number; shuffles: number }) {
+  const cycle = Math.floor(elapsed / moveMs);
+  if (cycle >= shuffles || w < 32 || h < 32) return null;
+  const remaining = moveMs - elapsed % moveMs;
+  // Centre the 5px stroke inside the board's 16px corner radius.
+  const corner = "a13.5 13.5 0 0 1";
+  const outline = `M${w / 2} 2.5 H${w - 16} ${corner} 13.5 13.5
+    V${h - 16} ${corner} -13.5 13.5 H16 ${corner} -13.5 -13.5
+    V16 ${corner} 13.5 -13.5 Z`;
+  return (
+    <svg data-ascend-ring="" className="ascend-edge-ring" aria-label={`${Math.ceil(remaining / 1000)} seconds until the discs move`} role="img">
+      <path key={cycle} d={outline} pathLength={1000} style={{ strokeDasharray: `${1000 * remaining / moveMs} 1000` }} />
+    </svg>
+  );
 }
 
 /**
@@ -469,7 +545,7 @@ function MoveTimer({ elapsed, moveMs = NUMHUNT_MOVE_MS }: { elapsed: number; mov
  * clock and sent raw, finished or not; the server checks each one against the
  * layout on screen at that moment. What the phone shows comes from the same replay.
  */
-function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+function LoggedStage({ puzzle, roundNow = serverNow, phaseStartedAt, now, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const layouts = puzzle.type === "numhunt" ? puzzle.layouts : [];
   const key = layouts.flat().map((s) => `${s.x}:${s.y}`).join("|");
   const taps = useRef<NumberTap[]>([]);
@@ -505,8 +581,48 @@ function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAns
     if (logLength > 0) onDraftAnswer?.(encodeNumberTaps(taps.current));
   }, [logLength]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (puzzle.type !== "numhunt") return null;
-  const replay = replayAscend(puzzle, taps.current);
+  const gallery = puzzle.type === "numhunt" && (puzzle.layoutRev ?? 0) >= ASCEND_LAYOUT_REV;
+  const replay = puzzle.type === "numhunt" ? replayAscend(puzzle, taps.current) : null;
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  useEffect(() => setFinish(null), [key]);
+  const total = puzzle.type === "numhunt" ? puzzle.spots.length : 0;
+  const reached = replay?.reached ?? 0;
+  const nextN = puzzle.type === "numhunt" && !puzzle.ascendRev ? (layouts[0] ?? puzzle.spots)[Math.min(reached, total - 1)]?.n : undefined;
+  const independent = puzzle.type === "numhunt" && puzzle.ascendRev === 1;
+  useFrameFigure(
+    !gallery || independent
+      ? null
+      : finish === "win"
+        ? { label: "All", value: total, sub: `Lit in order, ${layouts[0]?.[0]?.n ?? ""} to ${layouts[0]?.[total - 1]?.n ?? ""}` }
+        : finish === "loss"
+          ? { label: "Not found", value: total - reached, tone: "warn", sub: "Time ran out" }
+          : { label: "Next", value: nextN ?? "", sub: `${reached} of ${total} found` },
+  );
+
+  // The board's finishes: the frame's own layer plays (the board lit on a win, dimmed under a red edge on a loss;
+  // puzzle-frame-check), and Ascend's own moment plays with it on the board: the numbers ignite in order on the win
+  // (set as the last disc lands), the missed disc pulses on the frame's loss.
+  useEffect(() => {
+    if (!gallery || typeof MutationObserver === "undefined") return;
+    const layout = document.querySelector('[data-round-layout][data-frame="puzzle"]');
+    if (!layout) return;
+    let played = false;
+    const seen = () => {
+      if (played || layout.getAttribute("data-board-finish") !== "loss") return;
+      played = true;
+      setFinish((current) => current ?? "loss");
+      playCueSlot("numhunt.lossPulse");
+    };
+    const watch = new MutationObserver(seen);
+    watch.observe(layout, { attributes: true, attributeFilter: ["data-board-finish"] });
+    seen();
+    return () => watch.disconnect();
+  }, [gallery, key]);
+  if (puzzle.type !== "numhunt" || !replay) return null;
+
+  // The frame's loss effect can be skipped. Keep the missed disc visible
+  // after the inclusive tap deadline even when no animation event arrives.
+  const timedOut = independent && replay.finishedAt === null && now - phaseStartedAt > puzzleTimeLimitMs(puzzle);
 
   const handleTap = (index: number, disc: Element | null) => {
     const spot = spots[index];
@@ -514,7 +630,8 @@ function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAns
     const log = taps.current;
     if (log.length >= TAP_LOG_MAX) return;
     // Whole ms on the round clock, never earlier than the tap before.
-    const stamp = Math.max(0, Math.round(serverNow() - phaseStartedAt), log[log.length - 1]?.t ?? 0);
+    const stamp = Math.max(0, Math.round(roundNow() - phaseStartedAt), log[log.length - 1]?.t ?? 0);
+    if (stamp > puzzleTimeLimitMs(puzzle)) return;
     const candidate = [...log, { n: spot.n, t: stamp }];
     const after = replayAscend(puzzle, candidate);
     const outcome = after.outcomes[after.outcomes.length - 1];
@@ -529,7 +646,11 @@ function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAns
     } else if (after.reached > replay.reached) ascendRightTap(disc, after.reached);
     if (after.finishedAt !== null && submitted.current !== key) {
       submitted.current = key;
-      fireAscendFinish(arenaRef.current, spots);
+      if (gallery) {
+        // The Speed redesign: the numbers ignite in order, lowest first (the win, in the world).
+        setFinish("win");
+        playCueSlot("numhunt.ignite");
+      } else fireAscendFinish(arenaRef.current, spots);
       onSubmit(encodeNumberTaps(taps.current), { errors: after.errors });
     }
   };
@@ -549,6 +670,9 @@ function LoggedStage({ puzzle, phaseStartedAt, now, locked, onSubmit, onDraftAns
       run={ascendStandard(puzzle) ? currentRun(replay.outcomes) : null}
       moveMs={puzzle.type === "numhunt" ? ascendMoveMs(puzzle) : NUMHUNT_MOVE_MS}
       shuffles={Math.max(0, layouts.length - 1)}
+      independent={independent}
+      gallery={gallery}
+      finish={timedOut ? "loss" : finish}
     />
   );
 }
@@ -713,11 +837,79 @@ function shuffledCells(n: number): number[] {
 }
 
 /**
+ * Ascend layoutRev 1 (the Speed redesign): a scatter on the smallest board (speedRedesign.ts ASCEND_V1_REF) with every
+ * pair of centres at least ASCEND_V1_MIN_PX apart and consecutive numbers apart (today's rule, scaled to the count); if the
+ * scatter can't be drawn, a jittered grid with the numbers shuffled into it. Either way the layout is proved before it is
+ * kept (ascendLayoutClear); the deal never returns one that fails.
+ */
+function buildClearLayout(values: number[]): HuntSpot[] {
+  const consecutive = Math.floor(CONSECUTIVE_GAP_PX * Math.min(1, Math.sqrt(NUMHUNT_COUNT / values.length)) * 0.9);
+  const min = ascendMinPx(values.length);
+  const at = (lo: number, hi: number) => randInt(lo, hi);
+  for (let attempt = 0; attempt < (values.length > 24 ? 4 : 60); attempt++) {
+    const spots: HuntSpot[] = [];
+    for (let i = 0; i < values.length; i++) {
+      let placed = false;
+      for (let tries = 0; tries < 300 && !placed; tries++) {
+        const spot: HuntSpot = { x: at(ASCEND_V1_X[0], ASCEND_V1_X[1]), y: at(ASCEND_V1_Y[0], ASCEND_V1_Y[1]), n: values[i]! };
+        if (spots.some((s) => ascendRefDistance(s, spot) < min)) continue;
+        const previous = spots[i - 1];
+        if (previous && ascendRefDistance(previous, spot) < consecutive) continue;
+        spots.push(spot);
+        placed = true;
+      }
+      if (!placed) break;
+    }
+    if (spots.length === values.length && ascendLayoutClear(spots)) return spots;
+  }
+  // The grid: cells wide enough that a centre jittered within its cell's inner part keeps every neighbour clear.
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const cols = values.length > 20 ? 5 : 4;
+    const rows = Math.ceil(values.length / cols);
+    const cw = (ASCEND_V1_X[1] - ASCEND_V1_X[0]) / Math.max(1, cols - 1);
+    const ch = (ASCEND_V1_Y[1] - ASCEND_V1_Y[0]) / Math.max(1, rows - 1);
+    // Half the room a cell leaves past the least distance, in % of the board (whole steps, rounded down).
+    const jx = Math.max(0, Math.floor((((cw / 100) * ASCEND_V1_REF.w - min) / 2 / ASCEND_V1_REF.w) * 100 - 0.5));
+    const jy = Math.max(0, Math.floor((((ch / 100) * ASCEND_V1_REF.h - min) / 2 / ASCEND_V1_REF.h) * 100 - 0.5));
+    const cells = shuffledCells(cols * rows).slice(0, values.length);
+    const spots = values.map((n, i) => {
+      const cell = cells[i]!;
+      const x = ASCEND_V1_X[0] + (cell % cols) * cw + randInt(-jx, jx);
+      const y = ASCEND_V1_Y[0] + Math.floor(cell / cols) * ch + randInt(-jy, jy);
+      return { x: Math.round(Math.min(ASCEND_V1_X[1], Math.max(ASCEND_V1_X[0], x)) * 10) / 10, y: Math.round(Math.min(ASCEND_V1_Y[1], Math.max(ASCEND_V1_Y[0], y)) * 10) / 10, n };
+    });
+    if (ascendLayoutClear(spots)) return spots;
+  }
+  throw new Error("Ascend: no clear layout");
+}
+
+/**
  * At a level other than Normal (the Speed overhaul, stage 3; levels/speedLevels.ts) the level's count, range, order,
  * reshuffles and clock, stamped as `moveMs`, `timeLimitMs` and `descending`. Normal (no level) deals exactly as before.
  */
 export function buildNumberHunt(level?: AscendLevel): NumberHuntPuzzleData {
   const values = pickValues(level);
+  // The Speed redesign (14 Dec 2026, speedRedesign.ts): layoutRev 1, no two discs ever overlap (proved in the deal).
+  if (!speedPreRedesignPinned()) {
+    const count = !level ? 4 : level.moveMs > 0 ? Math.max(1, Math.ceil(level.timeLimitMs / level.moveMs)) : 1;
+    const layouts = Array.from({ length: count }, () => buildClearLayout(values));
+    return {
+      type: "numhunt",
+      spots: layouts[0]!,
+      layouts,
+      tapRev: dealtTapRev("numhunt"),
+      layoutRev: ASCEND_LAYOUT_REV,
+      ascendRev: 1,
+      ...(level
+        ? {
+            moveMs: level.moveMs,
+            timeLimitMs: level.timeLimitMs,
+            ...(level.fullByS !== 40 ? { fullByS: level.fullByS } : {}),
+            ...(level.descending ? { descending: true } : {}),
+          }
+        : {}),
+    };
+  }
   if (!level) {
     const layouts = Array.from({ length: 4 }, () => buildLayout(values));
     return { type: "numhunt", spots: layouts[0]!, layouts, tapRev: dealtTapRev("numhunt") };

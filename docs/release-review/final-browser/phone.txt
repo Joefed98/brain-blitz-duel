@@ -1,0 +1,37 @@
+  wordhunt at 360×780: above 5, below 5, foot 36
+  wordhunt at 360×780: slot 72 px, 1 figure(s)
+  wordhunt at 375×812: above 12, below 12, foot 36
+  wordhunt at 375×812: slot 72 px, 1 figure(s)
+  wordhunt at 390×844: above 18, below 18, foot 36
+  wordhunt at 390×844: slot 72 px, 1 figure(s)
+  wordhunt at 430×932: above 28, below 28, foot 36
+  wordhunt at 430×932: slot 72 px, 1 figure(s)
+  strikeout at 360×780: above 36, below 26, foot 20
+  strikeout at 360×780: slot 72 px, 1 figure(s)
+  strikeout at 375×812: above 36, below 28, foot 20
+  strikeout at 375×812: slot 72 px, 1 figure(s)
+  strikeout at 390×844: above 36, below 29, foot 20
+  strikeout at 390×844: slot 72 px, 1 figure(s)
+  strikeout at 430×932: above 46, below 37, foot 20
+  strikeout at 430×932: slot 72 px, 1 figure(s)
+  wordslide at 360×780: above 57, below 47, foot 20
+  wordslide at 360×780: slot 72 px, 1 figure(s)
+  wordslide at 375×812: above 63, below 53, foot 20
+  wordslide at 375×812: slot 72 px, 1 figure(s)
+  wordslide at 390×844: above 69, below 59, foot 20
+  wordslide at 390×844: slot 72 px, 1 figure(s)
+  wordslide at 430×932: above 86, below 75, foot 20
+  wordslide at 430×932: slot 72 px, 1 figure(s)
+  tilegrid at 360×780: above 27, below 26, foot 28
+  tilegrid at 360×780: slot 72 px, 1 figure(s)
+  tilegrid at 375×812: above 29, below 30, foot 28
+  tilegrid at 375×812: slot 72 px, 1 figure(s)
+  tilegrid at 390×844: above 33, below 33, foot 28
+  tilegrid at 390×844: slot 72 px, 1 figure(s)
+  tilegrid at 430×932: above 53, below 52, foot 28
+  tilegrid at 430×932: slot 72 px, 1 figure(s)
+  target at 360×780: above 16, below 17, foot 36
+  target at 375×812: above 20, below 21, foot 36
+  target at 390×844: above 24, below 25, foot 36
+  target at 430×932: above 42, below 41, foot 36
+PASS: phone-gap-check: 5 games × 4 phone sizes (20 draws): the controls within 40 px of the bottom, the board centred above them (the bands either side within 24 px), the figure slot covering nothing and showing the board's own figures.

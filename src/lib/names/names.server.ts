@@ -10,7 +10,7 @@
  * A refusal is a plain reason and three suggestions (energy words, src/lib/names/energyWords.ts).
  */
 
-import { offensiveName } from "@/lib/duel/boardName.server";
+import { offensiveName, offensiveReversed } from "@/lib/duel/boardName.server";
 
 import { ENERGY_ADJECTIVES, ENERGY_NOUNS } from "./energyWords";
 import { cleanDisplayText, cutCodePoints, foldForCheck } from "./fold";
@@ -68,11 +68,17 @@ export function isReservedName(name: string): boolean {
   return [folded, ...wordsOf(folded)].some(reservedWordMatch);
 }
 
-/** Whether the word filter refuses a name, read as typed, folded and in every look-alike form. */
+/**
+ * Whether the word filter refuses a name, read as typed, folded and in every look-alike form, forwards and spelt
+ * backwards (L3, Dec 2026). Chat reads every word, and every run of neighbouring words, through this one test
+ * (displayName.server.ts censorChat).
+ */
 export function isOffensiveName(name: string): boolean {
   const folded = foldForCheck(name);
   if (offensiveName(name) || offensiveName(folded)) return true;
-  return lookalikeForms(folded).some((form) => offensiveName(form));
+  const forms = lookalikeForms(folded);
+  if (forms.some((form) => offensiveName(form))) return true;
+  return offensiveReversed(folded) || forms.some((form) => offensiveReversed(form));
 }
 
 /** Why a name can't be used (offensive or reserved), or null. */

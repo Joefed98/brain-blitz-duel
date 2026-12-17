@@ -1,0 +1,206 @@
+--- a/scripts/practice-challenge-numbers.ts
++++ b/scripts/practice-challenge-numbers.ts
+@@ -14,9 +14,10 @@
+  */
+ /* eslint-disable @typescript-eslint/no-explicit-any */
+ import { MAHJONG_LEVEL_RULES } from "../src/lib/arcade/mahjong";
+-import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK } from "../src/lib/arcade/cards/tripeaks";
++import { TP_LEVEL_RULES_V4, TP_V4_PAR_SLACK, TP_V4_RUN_FULL, TP_OC_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
+ import { RACING_SECTORS } from "../src/lib/arcade/racing";
+ import { readFileSync } from "node:fs";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign"; // Proposed for review, 14 Dec 2026
+
+ import { ARCADE_STANDARD } from "../src/lib/arcade/standard";
+ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+@@ -30,11 +31,11 @@
+ import { CLASH_QUEUE, CLASH_STD_STREAK } from "../src/lib/arcade/colourClash";
+ import { CLAY_CONFIG, CLAY_QUICK_FULL_TICKS, CLAY_STREAK_POINTS, CLAY_WIDE_FULL_TICKS } from "../src/lib/arcade/clayShoot";
+ import { WHACK_COMBO_FULL_PCT, WHACK_COMBO_POINTS, WHACK_QUICK_WIDE_FULL_TICKS, whackComboMaxPips, whackComboMultiplier, whackQuickGame } from "../src/lib/arcade/whack";
+-import { SKYLINE_V9_FULL_AT } from "../src/lib/arcade/skyline";
++import { SKYLINE_V9_FULL_AT, SKYLINE_V9_GOLD_COUNT } from "../src/lib/arcade/skyline";
+ import { SLICE_V12_COMBO_FULL } from "../src/lib/arcade/slice";
+ import { SNAKE_STD_CORE_MAX, SNAKE_STD_GOLDS, SNAKE_V12_CORE_STARS, SNAKE_V12_GOLD_CORE, SNAKE_V13_CORE_STARS } from "../src/lib/arcade/snake";
+ import { WAV_LIVES, WAV_X_SAUCERS } from "../src/lib/arcade/wavefront";
+-import { CROSS_V11_CLOSE_MAX, CROSS_V11_FLOW_EACH, CROSS_V11_FLOW_MAX } from "../src/lib/arcade/cross";
++import { CROSS_V11_FLOW_EACH, CROSS_FAST_STD } from "../src/lib/arcade/cross";
+ import { BURST_V10_GOLDENS, BURST_V10_WAVES } from "../src/lib/arcade/burst";
+ import { HOVER_STD_CHAINS } from "../src/lib/arcade/hover";
+ import { RALLY_V14_LINES } from "../src/lib/arcade/rally"; // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
+@@ -79,6 +80,15 @@
+
+ /** The live help's SCORE text for a game. */
+ const help = (type: string): string => String((PUZZLE_INSTRUCTIONS as any)[type]?.score ?? "");
++/** A game's help as it read before the Word redesign (wordRedesign.ts's texts, pinned for the read and restored). */
++function helpPreRedesign(type: string): string {
++  const before = pinPreWordRedesign(true);
++  try {
++    return help(type);
++  } finally {
++    pinPreWordRedesign(before);
++  }
++}
+ /** A count the live help states as "all N <noun>" / "the N <noun>" / "N <noun>" (digits or words). */
+ function helpCount(type: string, noun: string): number {
+   const text = help(type);
+@@ -225,7 +235,7 @@
+     // Changed with Joe's approval, 27 Nov 2026 (question M1, D5's ricoRev 5): 245 m is ricoRev 3–4's Height line (as
+     // Skyscraper keeps SKYLINE_V9_FULL_AT); ricoRev 5's is 220 m.
+     "ricochet.moonwalker": { say: [[245, MOON_CORE_FULL_M]] },
+-    "skyline.gold": { say: [[5, Number(/of the (\d+) gold/.exec(specPart("skyline", "Gold blocks")?.how ?? "")?.[1])]] },
++    "skyline.gold": { say: [[5, SKYLINE_V9_GOLD_COUNT]] },
+     "skyline.steady-crane": { say: [[10, maxOf("skyline", "Perfect streak")]] },
+     "skyline.skyscraper": { say: [[61, SKYLINE_V9_FULL_AT]] },
+     "slice.combo-chef": { say: [[110, SLICE_V12_COMBO_FULL]] },
+@@ -238,8 +248,10 @@
+     "burst.golden-touch": { say: [[5, BURST_V10_GOLDENS]], th: [[5, BURST_V10_GOLDENS]] },
+     "burst.sharpshooter": { th: [[0, 0]] },
+     "burst.meltdown": { say: [[5, BURST_V10_WAVES]], th: [[1, 1]] },
+-    "cross.near-miss": { say: [[10, CROSS_V11_CLOSE_MAX]] },
+-    "cross.keep-moving": { say: [[4, CROSS_V11_FLOW_MAX / CROSS_V11_FLOW_EACH], [1, 1]], th: [[40, CROSS_V11_FLOW_MAX]] },
++    "cross.keep-moving": {
++      say: [[3, CROSS_FAST_STD.parts.find(p => p.key === "streak")!.max / CROSS_V11_FLOW_EACH], [1, 1]],
++      th: [[30, CROSS_FAST_STD.parts.find(p => p.key === "streak")!.max]],
++    },
+     "hover.tight-squeeze": { say: [[5, helpCount("hover", "tight gates") || 5]] },
+     "hover.chain-gang": { say: [[5, 5]] }, // Changed with Joe's approval, 26 Nov 2026: the unread th entry dropped (the goal counts starChains >= 5 on hoverRev 12)
+     "hover.all-the-way": { th: [[1, 1]] },
+@@ -272,7 +284,9 @@
+     "pool.run-out": { say: [[6, of("pool", "Pots in a row")]] },
+     "pool.streak": { say: [[6, of("pool", "Pots in a row")]] },
+     "bullseye.dead": { say: [[10, Number(/whose centre ring is the (\d+)/.exec(BULLSEYE_DEAD_DOC)?.[1])]] },
+-    "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(help("wordhunt"))?.[1])]] },
++    // Proposed for review, 14 Dec 2026: the number from Forage's help before the Word redesign (wordHuntRev 6's help
++    // states the lit-board rule instead); the challenge still reads the stored longWords on every stamp.
++    "wordhunt.long-haul": { say: [[6, Number(/extra for (\d)-letter words/.exec(helpPreRedesign("wordhunt"))?.[1])]] },
+     "pool.clean-break": { th: [[0, 0]] },
+     "curling.red-ring-circus": { say: [[8, of("curling", "Red ring")]] },
+     // Since 15 Nov 2026 (homerunRev 5, routine consequence of the Home Run and Top Bins overhaul): Good eye's five balls
+@@ -300,9 +314,9 @@
+     "minesweeper.sweep": { say: [[37, withinS("minesweeper", "Speed")]] },
+     "pyramid.paired-up": { say: [[10, of("pyramid", "Pyramid pairs")], [2, 2]] },
+     "pyramid.unlucky-for-some": { say: [[22, withinS("pyramid", "Speed")]] }, // Changed with Joe's approval, 23 Nov 2026 (D6: Thirteen pyramidRev 4, speed full by 22 s)
+-    "tripeaks.peak-bagger": { say: [[3, of("tripeaks", "Peak tops")]] },
++    "tripeaks.peak-bagger": { say: [[3, TP_OC_STD_SPEC.parts.find(p => p.key === "peaks")!.of!]] },
+     // Changed with Joe's approval, 23 Nov 2026 (D6: Summit tripeaksRev 4's run full at 6 and stock par within par + 8; Hard's speed by 31 s, TP_LEVEL_RULES_V4).
+-    "tripeaks.up-and-down": { say: [[6, of("tripeaks", "Longest run")]] },
++    "tripeaks.up-and-down": { say: [[6, TP_V4_RUN_FULL]] },
+     "tripeaks.base-camp": { say: [[8, TP_V4_PAR_SLACK]] },
+     "tripeaks.summit-sprint": { say: [[31, TP_LEVEL_RULES_V4.hard.speedFullS]] },
+     "balltrack.combo-breaker": { say: [[10, 10], [3, help("balltrack").includes("from the third in a row") ? 3 : NaN]], th: [[10, 10 * (maxOf("balltrack", "Combos") / of("balltrack", "Combos"))]] },
+--- a/docs/challenges/catalogue.md
++++ b/docs/challenges/catalogue.md
+@@ -545,8 +545,8 @@
+ | Name | Goal | Level | Style | Check | Coin | Id |
+ |---|---|---|---|---|:-:|---|
+ | Unscathed | Make four crossings without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
+-| Near miss | Make ten close calls. | Classic | Target | `closeCalls` ≥ 10 |  | `cross.near-miss` |
+-| Keep moving | Make four no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 40 | ● | `cross.keep-moving` |
++| Express delivery | Earn 16 points from fast docks. | Classic | Target | `fast` ≥ 16 |  | `cross.express-delivery` |
++| Keep moving | Make three no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 30 | ● | `cross.keep-moving` |
+
+ #### Hover (`hover`)
+
+--- a/scripts/practice-challenges-check.ts
++++ b/scripts/practice-challenges-check.ts
+@@ -239,11 +239,21 @@
+ }
+
+ /* ------------------------------------------------------------------ 1–2: real fields, meets and falls short */
+-await section("real fields", () => {
++await section("real fields", async () => {
++  const { dealAt } = await import("./level-tune");
++  const { playDealt } = await import("./d5-ladder-lib");
++  const { gradeAnswer } = await import("../src/lib/duel/generate.server");
++  const cross = { ...dealAt("cross", "normal", 0), seed: 301794028 };
++  if (cross.type !== "cross" || cross.crossRev !== 17) throw Error("Expected Spacewalk 17");
++  const proof = await playDealt("cross", cross, "perfect");
++  const graded = gradeAnswer(cross, proof.raw, 0);
++  check(graded.score === 200 && graded.extra?.["flagged"] === false && graded.extra?.["fast"] === 20, "live Spacewalk fast-dock proof");
++  const currentCross: RecordedRun = { type: "cross", level: "classic", seed: cross.seed, score: graded.score, isCorrect: graded.isCorrect, extra: graded.extra ?? null, reactionAvgMs: null };
+   const types = new Set(RUNS.map((r) => r.type));
+   check(types.size >= 91 && RUNS.length >= 270, `real graded runs for ${types.size} games (${RUNS.length} runs)`);
+   for (const c of PRACTICE_CHALLENGES) {
+     const runs = runsOf(c.type);
++    if (c.type === "cross") runs.push(currentCross);
+     if (c.type === "orbit") {
+       // Orbit's bot can't play today's fuel-bank deal outside a room; its lines are its live spec's (practice-goals-check).
+       check(runs.length === 0, `${c.id}: Orbit is proved by its live spec`);
+@@ -306,6 +316,7 @@
+   const { KITS } = await import("./puzzle-fairness/kits");
+   const { SKILLS, hashText, makeRng } = await import("./puzzle-fairness/kit");
+   const { asPhoneSends } = await import("./standard-lib");
++  const { pairPreviewMs } = await import("../src/lib/duel/attentionRedesign");
+   let proved = 0;
+   // Lightbender's and Lookout's answers carry their own times (each shot, each word found), so their speed is judged on
+   // those, not on the clock the grade is given: their rule tables are proved in practice-goals-check section 3.
+@@ -322,9 +333,15 @@
+       const steps = asPhoneSends(puzzle, play.steps);
+       const last = steps[steps.length - 1];
+       if (!last) continue;
+-      const at = gradeAnswer(puzzle, last.answer, limit - c.goal.withinS * 1000);
++      // Proposed for review, 14 Dec 2026 (option a): a stamp whose clock runs through a preview (Matchmaker's
++      // pairRev 5, 3 s) moves the speed part's full-by that much later; the goal's own number stays as the player reads it.
++      const within = c.goal.withinS + pairPreviewMs(puzzle) / 1000;
++      const answer = puzzle.type === "flow"
++        ? (await import("../src/lib/duel/flow")).encodeFlowPaths(puzzle.solution ?? [])
++        : last.answer;
++      const at = gradeAnswer(puzzle, answer, limit - within * 1000);
+       if (!at.isCorrect) continue;
+-      const late = gradeAnswer(puzzle, last.answer, limit - (c.goal.withinS + 2) * 1000);
++      const late = gradeAnswer(puzzle, answer, limit - (within + 2) * 1000);
+       const sp = (g: any) => Number(g.extra?.parts?.speed ?? -1);
+       check(sp(at) >= c.goal.max, `${c.id}: finished with ${c.goal.withinS} s used, its speed part is full (${sp(at)} of ${c.goal.max})`);
+       check(sp(late) < c.goal.max, `${c.id}: 2 s later it isn't (${sp(late)})`);
+--- a/scripts/practice-goals-check.ts
++++ b/scripts/practice-goals-check.ts
+@@ -49,2 +49,4 @@
+ import { stdLines, type StdPart } from "../src/lib/arcade/arcadeStandard";
++import { FC_STD_SPEC_V6 } from "../src/lib/arcade/cards/freecell";
++import { TP_OC_STD_SPEC } from "../src/lib/arcade/cards/tripeaks";
+ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+@@ -123,3 +125,3 @@
+ // Changed with Joe's approval, 13 Nov 2026: the 22 Classic challenges on the nine retired games are hidden (217 → 195 live).
+-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 195 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 195 Classic ones on live games are live; Hard and Expert wait");
++check(PRACTICE_CHALLENGES.filter(challengeLive).length === 174 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 174 Classic ones on live games are live; Hard and Expert wait");
+ check(PRACTICE_CHALLENGES.filter((c) => c.level === "hard").length === 30 && PRACTICE_CHALLENGES.filter((c) => c.level === "expert").length === 14, "30 Hard and 14 Expert");
+@@ -191,2 +193,3 @@
+  */
++const classicCardSpec = (type: string) => type === "tripeaks" ? TP_OC_STD_SPEC : type === "freecell" ? FC_STD_SPEC_V6 : undefined;
+ const CORE_PART_ALLOWED = new Set(["ricochet.moonwalker", "skyline.skyscraper", "rally.rally-king", "bullseye.one-hundred-and-twelve", "freecell.all-home", "minesweeper.bomb-disposal", "swing.king-of-the-swingers", "balltrack.lost-no-marbles", "minesweeper.light-feet", "mahjong.no-shuffle"]);
+@@ -205,6 +208,12 @@
+     const live = (LIVE_BANDS as Record<string, { std?: { parts: readonly { label: string; max: number }[] } }>)[c.type]?.std;
+-    const livePart = live?.parts.find((p) => p.label === g.label);
+-    check(Boolean(livePart) && livePart!.max === g.max, `${c.id}: "${g.label}" up to ${g.max} is a part of the live spec (got ${livePart?.max})`);
+-    check(livePart !== live?.parts[0] || CORE_PART_ALLOWED.has(c.id), `${c.id}: a feature, not the core (or on Joe's allow-list)`);
+-    const spec = ARCADE_STANDARD[c.type]?.spec;
++    const prior = c.level === "classic" ? classicCardSpec(c.type) : undefined;
++    const livePart = (prior ?? live)?.parts.find((p) => p.label === g.label);
++    if (prior) {
++      const current = ARCADE_STANDARD[c.type]?.spec;
++      check(Boolean(live && current) && JSON.stringify(live?.parts) === JSON.stringify(current?.parts), c.id + ": live bands and replay agree");
++      check(current?.rev === 7, c.id + ": table revision 7");
++    }
++    check(Boolean(livePart) && livePart!.max === g.max, `${c.id}: "${g.label}" up to ${g.max} is a part of the challenge revision (got ${livePart?.max})`);
++    check(livePart !== (prior ?? live)?.parts[0] || CORE_PART_ALLOWED.has(c.id), `${c.id}: a feature, not the core (or on Joe's allow-list)`);
++    const spec = prior ?? ARCADE_STANDARD[c.type]?.spec;
+     const specPart = spec?.parts.find((p) => p.label === g.label);
+@@ -245,4 +254,4 @@
+ /** An arcade run's stored extra: its parts through the real reveal-line writer. */
+-function arcadeExtra(type: string, points: Record<string, number>): Record<string, unknown> {
+-  const spec = ARCADE_STANDARD[type]!.spec!;
++function arcadeExtra(type: string, points: Record<string, number>, classic = false): Record<string, unknown> {
++  const spec = (classic && classicCardSpec(type)) || ARCADE_STANDARD[type]!.spec!;
+   const parts: StdPart[] = spec.parts.map((p) => ({ key: p.key, label: p.label, detail: "x", points: Math.min(p.max, points[p.key] ?? 0), max: p.max }));
+@@ -271,7 +280,9 @@
+   if (c.goal.kind !== "part") continue;
+-  const key = ARCADE_STANDARD[c.type]!.spec!.parts.find((p) => p.label === (c.goal as { label: string }).label)!.key;
+-  check(challengeValueOf(c.goal, 100, arcadeExtra(c.type, { [key]: c.goal.max })) === c.goal.max, `${c.id}: read from its stored line`);
+-  check(challengeValueOf(c.goal, 100, arcadeExtra(c.type, {})) === 0, `${c.id}: 0 when the part earned nothing`);
++  const classic = c.level === "classic";
++  const key = ((classic && classicCardSpec(c.type)) || ARCADE_STANDARD[c.type]!.spec!).parts.find((p) => p.label === (c.goal as { label: string }).label)!.key;
++  check(challengeValueOf(c.goal, 100, arcadeExtra(c.type, { [key]: c.goal.max }, classic)) === c.goal.max, `${c.id}: read from its stored line`);
++  check(challengeValueOf(c.goal, 100, arcadeExtra(c.type, {}, classic)) === 0, `${c.id}: 0 when the part earned nothing`);
+   check(challengeValueOf(c.goal, 100, null) === 0, `${c.id}: 0 with no stored extra`);
+ }
++await import("./card-challenge-compatibility");
+ // Puzzles: Gridlock at par and within 40 s.

@@ -73,7 +73,9 @@ const SIM_SCORED = new Set<PuzzleType>(["tendrop", "stroop"]);
 // dealt and graded as room rounds on the built bundle below (NEW_GRID_GAMES), so the production build keeps their graders.
 const NEW_GRID_GAMES: PuzzleType[] = ["fences", "fillomino", "bridges", "kakuro"];
 // Changed with Joe's approval, 13 Nov 2026: Blackout and Gradient retired (Practice refuses them), so Hanoi (Logic) and Pipeline (Pattern) stand in.
-const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "equation", "wordslide", "codeword", "symscan", "chain", ...NEW_GRID_GAMES];
+for (const old of ["equation", "codeword", "symscan"] as const)
+  if (isPlayable(old)) throw new Error(`${old} unexpectedly selectable`);
+const DEFAULT_GAMES: PuzzleType[] = ["flood", "tower", "unblock", "pipes", "target", "wordslide", "wordsearch", "maze", "chain", ...NEW_GRID_GAMES];
 const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
 const games: PuzzleType[] = named.length
   ? named
@@ -111,7 +113,7 @@ async function startServer(): Promise<ChildProcess> {
     stdio: "ignore",
     // A sealing secret, as the deployed server has (practice seals the private half with it). No Supabase URL: the
     // beta recording is skipped quietly and nothing else needs the database.
-    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SEAL_SECRET },
+    env: { ...process.env, PORT: String(PORT), HOST: "127.0.0.1", NITRO_PORT: String(PORT), NITRO_HOST: "127.0.0.1", SUPABASE_SERVICE_ROLE_KEY: SEAL_SECRET, SUPABASE_URL: "" },
   });
   for (let i = 0; i < 60; i++) {
     try {
@@ -286,6 +288,7 @@ function storedParts(body: string | null): { kind: string; base: number; standar
 
 /** Whether a game's driver can solve a fresh production round through the UI (seeded drivers need the dev server). */
 function hasUiSolve(game: PuzzleType): boolean {
+  if (game === "wordsearch") return true;
   const driver = DRIVERS[game];
   return Boolean(driver?.solve && !driver.seedNearSolved && !driver.seedMid);
 }
@@ -293,7 +296,10 @@ function hasUiSolve(game: PuzzleType): boolean {
 async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise<void> {
   const driver: Driver | undefined = DRIVERS[game];
   let answer: string | null = null;
-  const run = await openRound(browser, game, !ui, ui ? null : () => answer);
+  // A page clock jump cannot advance a trusted server receipt. Keep the normal
+  // round duration and the original 30 s reveal wait for these live deals.
+  const realRound = ["maze", "target", "wordsearch"].includes(game);
+  const run = await openRound(browser, game, !ui && !realRound, ui ? null : () => answer);
   const full = run.deal;
   if (!ui) {
     answer = fullAnswer(game, full);
@@ -306,12 +312,32 @@ async function playOne(browser: Browser, game: PuzzleType, ui: boolean): Promise
   }
   let step = ui ? "solve" : "buzzer";
   try {
-    if (ui) {
+    if (ui && full.type === "wordsearch") {
+      // Play the listed words on this live board. The shot driver expects seeded selections.
+      const { page } = run;
+      for (const { cells } of full.placements ?? []) {
+        const points = await page.evaluate((path) => path.map((cell) => {
+          const tile = document.querySelector(`[data-ws-cell="${cell}"]`);
+          if (!tile) throw new Error(`Lookout: missing cell ${cell}`);
+          const box = tile.getBoundingClientRect();
+          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        }), cells);
+        for (const [i, point] of points.entries()) {
+          await page.mouse.move(point.x, point.y);
+          if (i === 0) await page.mouse.down();
+        }
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+      }
+      const done = page.locator("[data-ws-done]:enabled");
+      if (await done.count()) await done.click({ timeout: 5000 });
+    } else if (ui) {
       const ctx = { page: run.page, puzzle: full, wait: (ms: number) => run.page.waitForTimeout(ms) };
       if (!driver!.solveFromStart && driver!.partial) await driver!.partial(ctx);
       await driver!.solve!(ctx);
     } else {
-      await timeUp(run.page);
+      if (realRound) await run.page.waitForTimeout(puzzleTimeLimitMs(full));
+      else await timeUp(run.page);
     }
     step = "reveal";
     const scoreEl = run.page.locator(REVEAL_SCORE).first();
@@ -428,6 +454,7 @@ const { chromium } = await import("playwright");
 const browser = await chromium.launch({ executablePath: CHROMIUM });
 try {
   for (const game of games) {
+    console.log("Practice", game, new Date().toISOString());
     // A real-UI solve where the driver has one; when it cannot finish this live board (drivers were written for the
     // fixed intro example), the same game is played again with the full answer at the buzzer, and the report says so.
     const tries = hasUiSolve(game) ? [true, false] : [false];

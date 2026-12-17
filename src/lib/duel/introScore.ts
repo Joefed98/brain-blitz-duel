@@ -1,3 +1,4 @@
+import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
 import { gridStandardIntro } from "./standard/gridText";
@@ -10,9 +11,10 @@ import { preStandardPinned } from "./standard/stamps";
 import { PAR_MOVES_MAZE_INTRO, STANDARD_ATTENTION_INTRO } from "./standard/attentionTexts";
 import { parMovesDealt } from "./parMoves";
 import { BANGON_DEPTH_INTRO, FLASH_DEPTH_INTRO } from "./depth/speedTexts";
-import { PAR_MOVES_PATTERN_INTRO, PARTIAL_PATTERN_INTRO, PATTERN_STD_INTRO, PIPES_TWO_WAY_INTRO } from "./standard/patternText";
+import { PAR_MOVES_PATTERN_INTRO, PARTIAL_PATTERN_INTRO, PATTERN_STD_INTRO, PIPES_TWO_WAY_INTRO, PUSH_DEC14_INTRO } from "./standard/patternText";
 import { preNov7Pinned } from "./speedPipesNov7";
 import { prePatternNov15Pinned } from "./patternNov15";
+import { prePatternDec14Pinned } from "./patternDec14";
 import { blockPatternIntro } from "./standard/patternText"; // tessellate (Pattern overhaul)
 import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
@@ -34,7 +36,9 @@ function introScoreTemplates(): Record<PuzzleType, string> {
   return {
     // Word
     wordsmith: "Longer words score more; a bonus for the word using every tile. Up to {max}.",
-    wordhunt: "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}.",
+    wordhunt: preWordRedesignPinned()
+      ? "Longer words score more; bonuses for 6+ letters and the gold tile. Up to {max}."
+      : "Gold doubles a word. Light every tile for 30 extra points. Up to {max}.",
     // The scoring standard (standard/word.ts); a check that pins the standard off reads the texts of the stamps before it.
     tilegrid: preStandardPinned() ? stretchIntro("tilegrid", TILEGRID_STRETCH_TOPUP) : WORD_STANDARD_INTRO.tilegrid,
     wordslide: preStandardPinned() ? parBonusIntro("wordslide", "moves") : WORD_STANDARD_INTRO.wordslide,
@@ -84,7 +88,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     sudoku: logicStandardIntro("sudoku"),
     flow: PATTERN_STD_INTRO.flow,
     iceslide: parMovesDealt() ? PAR_MOVES_PATTERN_INTRO.iceslide : PATTERN_STD_INTRO.iceslide,
-    push: PATTERN_STD_INTRO.push,
+    // Heave pushRev 4 (the Pattern redesign, patternDec14.ts): Undo costs a move, so par counts moves.
+    push: prePatternDec14Pinned() ? PATTERN_STD_INTRO.push : PUSH_DEC14_INTRO,
     laser: PATTERN_STD_INTRO.laser,
     tower: logicStandardIntro("tower"),
     tubes: logicStandardIntro("tubes"),
@@ -116,7 +121,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     snake: "Eat stars; bonuses for gold stars, combos, lane rides and warps. Up to {max}.",
     // crossRev 11 (3 Nov 2026): no coins; the no-stop streak; a hit costs 15.
     // crossRev 12 (Nov 2026): the hit that ends the run is free; hits take at most half the rows' points.
-    cross: "Cross again and again; bonuses for no-stop streaks and close calls; hits cost. Up to {max}.",
+    cross: "Fast pays only at dock five. Link no-stop crossings. Hits cost points. Up to {max}.",
     breaker: "Break bricks; gold bricks 15 each (30 for two); a fast clear adds more. Up to {max}.",
     rally: "Hit gold balls back; bonuses for pink pads, gold targets and spin shots. Up to {max}.",
     // Cards & Board (30 Oct 2026), on the arcade scoring standard.

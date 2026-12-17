@@ -12,6 +12,7 @@
 import { puzzleInputDemoCompatible } from "@/components/puzzles/wordInput";
 
 import type { IntroDemoRow } from "../introDemo.functions";
+import { isPuzzleDemoLog } from "../puzzleDemo";
 import { logicDemoPlays } from "../logicDemoRules";
 
 import flood from "./flood.json";
@@ -37,12 +38,12 @@ export function bundledLogicDemo(type: string): IntroDemoRow | null {
 
 /** Whether a live saved row plays for the game today (recorded on Normal, on today's presentation). */
 export function liveLogicDemoPlays(type: string, live: IntroDemoRow | null): boolean {
-  return Boolean(live && logicDemoPlays(type, live.puzzle) && puzzleInputDemoCompatible(type, live.input_log));
+  return Boolean(live && live.game_type === type && isPuzzleDemoLog(live.input_log) && logicDemoPlays(type, live.puzzle) && puzzleInputDemoCompatible(type, live.input_log));
 }
 
 /** The demo the intro plays for one of the six: the live row when it plays, else the bundled one. */
 export function pickLogicDemo(type: string, live: IntroDemoRow | null): IntroDemoRow | null {
   const bundled = bundledLogicDemo(type);
-  if (!bundled) return live;
-  return liveLogicDemoPlays(type, live) ? live : bundled;
+  if (liveLogicDemoPlays(type, live)) return live;
+  return liveLogicDemoPlays(type, bundled) ? bundled : null;
 }
