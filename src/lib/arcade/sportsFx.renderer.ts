@@ -125,6 +125,12 @@ export const POOL_FX: ArcadeFxSpec<PoolState> = {
   misses: [{ count: (s) => s.fouls + s.scratches }],
 };
 
+/**
+ * poolRev 6 (the signed Sports redesign): the effects without their words; the signed HUD (poolV6.renderer.ts) says
+ * POT!, n IN A ROW!, POSITION!, the foul chip and CLEARED! itself, small, in both views.
+ */
+export const POOL_FX_V6: ArcadeFxSpec<PoolState> = { ...POOL_FX, events: [] };
+
 /** Curling's success layer on a revision's view (curlRev 1: 390 × 720; curlRev 2: 390 × 540). */
 function curlingFx(rev: 1 | 2 | 4 | 5): ArcadeFxSpec<CurlingState> {
   const view = rev === 5 ? CURL_VIEW_V5 : rev === 4 ? CURL_VIEW_V4 : rev === 2 ? CURL_VIEW_V2 : CURL_VIEW_V1;

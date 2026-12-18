@@ -200,6 +200,7 @@ import { encodePoolRun, replayPoolRun } from "@/lib/duel/pool";
 import { POOL_BANK } from "@/lib/duel/poolBank.server";
 import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
+import { POOL_BANK_V6 } from "@/lib/duel/poolBankV6.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
@@ -1462,6 +1463,9 @@ const GAMES: Game[] = [
     encode: encodeMinigolfRun,
     replay: (seed: number, raw: string) => replayMinigolfRun(seed, raw, ...mgV5(seed)),
   },
+  // Cue Ball poolRev 6 (Dec 2026, the signed Sports redesign: position zones, fouls −5, Speed cut), appended last: random
+  // shots on poolRev 6's bank layouts.
+  { key: "pool/v6", game: poolGameFor(6), seedFor: (n: number) => POOL_BANK_V6[n % POOL_BANK_V6.length]!, checkpoint: poolCheckpoint, mode: "events", rate: 40, encode: encodePoolRun, replay: (seed: number, raw: string) => replayPoolRun(seed, raw, 6) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

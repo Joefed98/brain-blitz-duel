@@ -54,6 +54,8 @@ import {
   POOL_RAIL,
   POOL_SPOTS,
   poolBlackOpen,
+  poolZoneFor,
+  POOL_ZONE_R,
   POOL_W,
   type PoolBall,
   type PoolPreview,
@@ -634,8 +636,8 @@ function drawBallSprite(ctx: CanvasRenderingContext2D, id: number, x: number, y:
 
 /* ================================ Aim ================================ */
 
-/** Where the aim's line first meets a ball (ghost ball centre) or a cushion. Geometry only. */
-function aimHit(balls: readonly PoolBall[], cx: number, cy: number, ux: number, uy: number): { x: number; y: number; ball: PoolBall | null } {
+/** Where the aim's line first meets a ball (ghost ball centre) or a cushion. Geometry only (poolRev 6's 3D view too). */
+export function aimHit(balls: readonly PoolBall[], cx: number, cy: number, ux: number, uy: number): { x: number; y: number; ball: PoolBall | null } {
   let best = Infinity;
   let ball: PoolBall | null = null;
   const D = 2 * R;
@@ -1442,14 +1444,75 @@ export function drawPoolFinish(ctx: CanvasRenderingContext2D, s: PoolState, turn
   ctx.restore();
 }
 
-export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned = false, look: GameLook = NO_LOOK): void {
+export function drawPool(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned = false, look: GameLook = NO_LOOK, dim?: (id: number) => number): void {
   L = look;
+  dimmed = dim ?? null;
   try {
     drawPoolLooked(ctx, s, aim, turned);
   } finally {
     L = NO_LOOK;
     numberTurn = 0;
+    dimmed = null;
   }
+}
+
+/** poolRev 6's finishes (display only): each ball's alpha (the loss dims the balls left), else null. */
+let dimmed: ((id: number) => number) | null = null;
+
+/* ============================ poolRev 6: zones ============================ */
+
+/** The zone to show for a state: the still table's while aiming, the strike's (stored) while the balls roll. */
+export function poolZoneShown(s: PoolState): { x: number; y: number; ball: number } | null {
+  if (s.rev < 6) return null;
+  if (s.phase === 0) return poolZoneFor(s.balls);
+  return (s.zoneBall ?? -1) >= 0 ? { x: s.zoneX!, y: s.zoneY!, ball: s.zoneBall! } : null;
+}
+
+/** Ticks since the zone was last earned (for the ring's flash), or −1. */
+function poolZoneAge(s: PoolState): number {
+  return (s.positions ?? 0) > 0 ? s.tick - (s.posTick ?? 0) : -1;
+}
+
+/** The zone on the cloth: a soft lit disc inside a dashed gold ring (world px, radius POOL_ZONE_R: exactly the rule). */
+export function drawPoolZone(ctx: CanvasRenderingContext2D, x: number, y: number, age = -1): void {
+  ctx.save();
+  const g = ctx.createRadialGradient(x, y, 0, x, y, POOL_ZONE_R);
+  g.addColorStop(0, "rgba(242,199,92,0.16)");
+  g.addColorStop(0.8, "rgba(242,199,92,0.10)");
+  g.addColorStop(1, "rgba(242,199,92,0.02)");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, POOL_ZONE_R, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = age >= 0 && age < 40 ? "rgba(255,226,140,0.95)" : "rgba(242,199,92,0.7)";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(x, y, POOL_ZONE_R - 0.7, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+}
+
+/** The zone's ball: a thin gold ring round it. */
+export function drawPoolZoneBall(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  ctx.strokeStyle = "rgba(242,199,92,0.9)";
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(x, y, POOL_BALL_DRAW_R + 2.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** A ball face with its contact shadow (world px), for poolRev 6's HUD and finish layers. */
+export function drawPoolBallShadowed(ctx: CanvasRenderingContext2D, id: number, x: number, y: number, r: number): void {
+  drawBall(ctx, id, x, y, r);
+}
+
+/** The cue stick (poolRev 6's replay layer draws it at the strike). */
+export function drawPoolCueStick(ctx: CanvasRenderingContext2D, cx: number, cy: number, ux: number, uy: number, pull: number): void {
+  drawCueStick(ctx, cx, cy, ux, uy, pull);
 }
 
 function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAim | null, turned: boolean): void {
@@ -1471,6 +1534,10 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
     }
   }
   drawDropping(ctx, s);
+  // poolRev 6: the position zone on the cloth, under the balls (the still table's while aiming, the strike's while the
+  // balls roll); its ball ringed in gold.
+  const zone = s.rev >= 6 && !s.over ? poolZoneShown(s) : null;
+  if (zone) drawPoolZone(ctx, px(zone.x), px(zone.y), poolZoneAge(s));
   const set = s.set ?? POOL_SET_SPOTS;
   const blackStatus = poolBlackStatus(s);
   for (const b of s.balls) {
@@ -1488,8 +1555,14 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
       drawBlackLock(ctx, bx, by);
       continue;
     }
-    drawBall(ctx, poolShownId(b.id, set), bx, by);
+    if (dimmed && dimmed(b.id) < 1) {
+      ctx.save();
+      ctx.globalAlpha = dimmed(b.id);
+      drawBall(ctx, poolShownId(b.id, set), bx, by);
+      ctx.restore();
+    } else drawBall(ctx, poolShownId(b.id, set), bx, by);
     if (b.id === POOL_BLACK && blackStatus === "open") drawBlackOpen(ctx, bx, by);
+    if (zone && b.id === zone.ball) drawPoolZoneBall(ctx, bx, by);
   }
   const cue = s.balls.find((b) => b.id === POOL_CUE && !b.down);
   const aiming = aim && s.phase === 0 && !s.over;
@@ -1503,7 +1576,8 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
   }
   drawContactFlash(ctx, s);
   drawRattleMarks(ctx, s);
-  drawFoul(ctx, s);
+  // poolRev 6's foul is the small chip in its HUD (poolV6.renderer.ts), not the label by the ball.
+  if (s.rev < 6) drawFoul(ctx, s);
   if (aiming && cue) {
     const l = Math.hypot(aim.dx, aim.dy);
     if (l > 1e-6) {
@@ -1511,14 +1585,16 @@ function drawPoolLooked(ctx: CanvasRenderingContext2D, s: PoolState, aim: PoolAi
       drawCueStick(ctx, px(cue.x), px(cue.y), aim.dx / l, aim.dy / l, aim.power);
     }
   }
-  if (!turned) {
+  // poolRev 6: the signed HUD (the set chip, the SHOT chip, the small juice words) is drawn over the world by
+  // poolV6.renderer.ts, for the 2D view and the 3D view alike; no banner.
+  if (!turned && s.rev < 6) {
     drawHud(ctx, s);
     // Potted balls fly up into the rack (stage 2), over the HUD so they land in their slot.
     drawFlights(ctx, s);
   }
   // poolRev 4: the deal's set, shown big over the table until the first shot (never on the turned desktop table: its
   // HUD strip names the set upright).
-  if (!turned && s.rev >= 4) drawSetBanner(ctx, s);
+  if (!turned && s.rev >= 4 && s.rev < 6) drawSetBanner(ctx, s);
   numberTurn = 0;
   void POOL_BLACK;
 }

@@ -29,6 +29,14 @@
  * black. The black (10) is as before (after all seven), and the black potted too soon still ends the run with no black
  * or speed points. The core and the run of pots are unchanged. poolRev 1–4 play, score and replay exactly as before.
  *
+ * poolRev 6 (Dec 2026, the signed Sports redesign, gallery #715; docs/arcade-standard/pool.md "poolRev 6"): poolRev 5's
+ * table, set, physics and rules with (1) fouls cheaper (POOL_V6_FOUL: Easy 3, Normal 5, Hard 8, Expert 10, was 5, 10, 10,
+ * 15; the no-ball-touched foul included), (2) position zones, the signature: at each strike the settled table
+ * names a zone on the cloth (poolZoneFor: where a straight-in shot on your next ball starts, that ball named) and a clean
+ * pot that leaves the cue ball resting in it, its ball still up, counts a position (Position, 5 each, full at 4), and
+ * (3) the Speed part cut (poolRev 5's fifth-pot clock): its 20 go to Position. Dealt from its own re-proved bank
+ * (poolBankV6.server.ts). poolRev 1–5 play, score and replay exactly as before.
+ *
  * Deterministic (engine.ts): the seed deals the layout at init (no break: 7 spots, 4 stripes left as obstacles, the
  * black and the cue ball on a seeded spot at the baulk line) and nothing random happens after. Balls roll in 1/256 px
  * with integer friction, equal-mass collisions and cushions with angled jaws at the pockets; eight substeps a tick, so
@@ -51,8 +59,10 @@ import { bounceSeg, collideEqual, idiv, ilen, rollFriction, sumInts, type Seg, t
 
 /* ================================ Constants ================================ */
 
-/** The revision rooms deal: poolRev 5 (22 Nov 2026; poolRev 4's game, Speed from the fifth pot). */
-export const POOL_REV = 5;
+/** The revision rooms deal: poolRev 6 (Dec 2026, the signed Sports redesign: fouls −5, position zones, Speed cut). */
+export const POOL_REV = 6;
+/** poolRev 6: position zones and half-cost fouls (the signed Sports redesign, gallery #715). */
+export const POOL_REV_ZONES = 6;
 /** poolRev 5: poolRev 4's game with Speed measured from the fifth pot. */
 export const POOL_REV_FIFTH = 5;
 /** poolRev 4 (3 Nov 2026; a seeded set, spots or stripes, and 90 s): kept for stored rounds. */
@@ -64,7 +74,7 @@ export const POOL_REV_V2 = 2;
 /** The first revision (30 Oct 2026): its encoding, physics and bank are kept exactly for stored rounds. */
 export const POOL_REV_V1 = 1;
 /** A stored revision as the sim reads it: 3 or 2 as stored, else 1 (unstamped rounds were dealt as 1). */
-export const poolRevOf = (rev?: number | null): number => (rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
+export const poolRevOf = (rev?: number | null): number => (rev === 6 ? 6 : rev === 5 ? 5 : rev === 4 ? 4 : rev === 3 ? 3 : rev === 2 ? 2 : 1);
 export const POOL_RUN_S = 120;
 export const POOL_RUN_TICKS = POOL_RUN_S * 60;
 /** poolRev 4's run: 90 s. */
@@ -230,6 +240,14 @@ export const POOL_LEVEL_FOUL: Readonly<Record<"normal" | PoolLevel, number>> = {
  * the core part is already full), every other level 0 (all seven first, today's rule). poolRev 4 levels only.
  */
 export const POOL_LEVEL_BLACK_AT: Readonly<Record<"normal" | PoolLevel, number>> = { easy: 2, normal: 0, hard: 0, expert: 0 };
+/**
+ * poolRev 6: a foul's cost at each level (Joe's −10 → −5 at Normal, gallery #715), the levels' order kept (Easy
+ * kinder, Hard and Expert harsher): Easy 3, Normal 5, Hard 8, Expert 10. Hard costs more than Normal now because the
+ * signed aim line (to the first ball and its ghost ball, nothing past it) is Normal's, so Hard's shorter preview is
+ * gone (POOL_V6_PREVIEW). Every foul kind costs this, the shot that touches no ball included; a scratch stays 5 s off the
+ * clock (no points), as on every revision.
+ */
+export const POOL_V6_FOUL: Readonly<Record<"normal" | PoolLevel, number>> = { easy: 3, normal: 5, hard: 8, expert: 10 };
 /** True when the black is the player's to pot: their balls left are at most the level's POOL_LEVEL_BLACK_AT. */
 export function poolBlackOpen(s: Pick<PoolState, "spotsDown" | "level">): boolean {
   return POOL_SPOTS - s.spotsDown <= POOL_LEVEL_BLACK_AT[s.level ?? "normal"];
@@ -237,6 +255,14 @@ export function poolBlackOpen(s: Pick<PoolState, "spotsDown" | "level">): boolea
 /** What each level's aim preview shows (display only; the sim never reads it). */
 export type PoolPreview = "long" | "normal" | "short" | "ghost";
 export const POOL_LEVEL_PREVIEW: Readonly<Record<"normal" | PoolLevel, PoolPreview>> = { easy: "long", normal: "normal", hard: "short", expert: "ghost" };
+/**
+ * poolRev 6's previews (display only): the signed aim line runs to the first ball it hits and ends in its ghost ball,
+ * nothing past it, at Normal, Hard and Expert; Easy keeps its long preview (the object ball's path to its first cushion
+ * and the cue ball's path).
+ */
+export const POOL_V6_PREVIEW: Readonly<Record<"normal" | PoolLevel, PoolPreview>> = { easy: "long", normal: "ghost", hard: "ghost", expert: "ghost" };
+/** The preview for a revision and level (display only). */
+export const poolPreviewFor = (rev: number, level: unknown): PoolPreview => (poolRevOf(rev) >= 6 ? POOL_V6_PREVIEW : POOL_LEVEL_PREVIEW)[poolLevelOf(level) ?? "normal"];
 /** A level read from anything (a stored puzzle's `level`): only easy, hard and expert are levels; the rest is Normal. */
 export function poolLevelOf(level: unknown): PoolLevel | null {
   return level === "easy" || level === "hard" || level === "expert" ? level : null;
@@ -256,6 +282,15 @@ export const POOL_FULL_BY_S_V4 = 69;
 export const POOL_FULL_BY_S_V5 = 60;
 /** poolRev 5: Speed is measured when this many of your seven are down. */
 export const POOL_V5_SPEED_AT = 5;
+/** poolRev 6's Position part: 5 a position, full at 4 (the Speed part's 20, cut). */
+export const POOL_POSITION_PTS = 20;
+export const POOL_POSITION_EACH = 5;
+export const POOL_POSITION_FULL = 4;
+/** poolRev 6's zone: its radius (world px; the cue ball's centre must rest inside) and how far behind its ball it sits. */
+export const POOL_ZONE_R = 30;
+export const POOL_ZONE_DISTS: readonly number[] = [72, 58, 44];
+/** The zone's centre keeps this far inside the cushions (world px), so a cue ball can rest anywhere in its middle. */
+export const POOL_ZONE_MARGIN = 14;
 /**
  * poolRev 4's core is full at five of your seven (28 a ball): in 90 s the middle levels pot fewer, and the 6th and 7th
  * still open the black, its speed and the run of pots (docs/arcade-standard/pool.md "poolRev 4"). Earlier revisions: 7.
@@ -276,14 +311,16 @@ export function poolStdSpecFor(rev?: number | null): StdSpec {
         : { key: "core", label: "Spots", max: 140, of: POOL_SPOTS, item: "spot", how: `${POOL_SPOT_PTS} a spot potted` },
       { key: "black", label: "Black", max: POOL_BLACK_PTS, of: 1, item: "black", how: r >= 4 ? "pot the black after all seven of yours" : "pot the black after every spot" },
       { key: "streak", label: "Pots in a row", max: POOL_STREAK_MAX, of: 6, item: "pot", how: `${POOL_FOLLOW_PTS} for each pot straight after another` },
-      r >= 5
+      r >= 6
+        ? { key: "position", label: "Position", max: POOL_POSITION_PTS, of: POOL_POSITION_FULL, item: "position", how: `${POOL_POSITION_EACH} for each clean pot that leaves the cue ball in its zone, all of it at ${POOL_POSITION_FULL}` }
+        : r >= 5
         ? { key: "speed", label: "Speed", max: POOL_SPEED_PTS, of: 1, item: "finish", how: `pot ${POOL_V5_SPEED_AT} of your 7 within ${poolFullByS(r)} s for all of it, falling to 0 at the buzzer` }
         : { key: "speed", label: "Speed", max: POOL_SPEED_PTS, of: 1, item: "finish", how: `pot the black within ${poolFullByS(r)} s for all of it, falling to 0 at the buzzer` },
     ],
   };
 }
 
-/** The dealt revision's spec (poolRev 5). */
+/** The dealt revision's spec (poolRev 6). */
 export const POOL_STD_SPEC: StdSpec = poolStdSpecFor(POOL_REV);
 
 /* ================================ The table ================================ */
@@ -452,6 +489,13 @@ export interface PoolState {
   finishAt: number;
   /** poolRev 5: the clock (tick + lost) when the shot that put the fifth of your seven down settled; 0 until then. */
   fifthAt?: number;
+  /** poolRev 6: the shot in play's position zone (units; poolZoneFor at the strike) and its ball (−1: no zone). */
+  zoneX?: number;
+  zoneY?: number;
+  zoneBall?: number;
+  /** poolRev 6: positions earned (clean pots that left the cue ball in their zone) and the last one's tick. */
+  positions?: number;
+  posTick?: number;
   acted: number;
   over: number;
   /** Effects (display only reads these): counts that rise on each event, and the last event's tick. */
@@ -498,7 +542,8 @@ function initState(seed: number, rev: number, set?: number, level?: PoolLevel | 
     streakBest: 0,
     black: 0,
     finishAt: 0,
-    ...(rev >= 5 ? { fifthAt: 0 } : {}),
+    ...(rev === 5 ? { fifthAt: 0 } : {}),
+    ...(rev >= 6 ? { zoneX: 0, zoneY: 0, zoneBall: -1, positions: 0, posTick: 0 } : {}),
     acted: 0,
     over: 0,
     pots: 0,
@@ -650,6 +695,65 @@ export function poolRollTick(balls: PoolBall[], spin: PoolSpin, shotTicks: numbe
   return out;
 }
 
+/** A position zone (poolRev 6): its centre (units) and the ball it sets up. */
+export interface PoolZone {
+  x: number;
+  y: number;
+  ball: number;
+}
+
+const d2 = (ax: number, ay: number, bx: number, by: number) => (ax - bx) * (ax - bx) + (ay - by) * (ay - by);
+
+/**
+ * poolRev 6's position zone for a still table (integer maths; the sim at each strike, the art while aiming, the shot
+ * search). The ball it sets up: with two or more of yours up, the one nearest a pocket of those left once the one
+ * nearest the cue ball is put aside (that is the one you are likely playing now); with one of yours up, the black; none
+ * up, no zone. The zone sits behind that ball on the line from its nearest pocket, POOL_ZONE_DISTS out (the first that
+ * keeps POOL_ZONE_MARGIN inside the cushions; else the nearest such point), so a cue ball resting in it has a straight-in
+ * pot. Ties go to the lower id or pocket.
+ */
+export function poolZoneFor(balls: readonly PoolBall[]): PoolZone | null {
+  const cue = balls.find((b) => b.id === POOL_CUE && !b.down);
+  if (!cue) return null;
+  const mine = balls.filter((b) => !b.down && poolIsSpot(b.id)).sort((a, b) => a.id - b.id);
+  let ball: PoolBall | undefined;
+  if (mine.length >= 2) {
+    let near = mine[0]!;
+    for (const b of mine) if (d2(b.x, b.y, cue.x, cue.y) < d2(near.x, near.y, cue.x, cue.y)) near = b;
+    let best = Infinity;
+    for (const b of mine) {
+      if (b === near) continue;
+      let pd = Infinity;
+      for (const p of POOL_POCKETS) pd = Math.min(pd, d2(b.x, b.y, p.x, p.y));
+      if (pd < best) {
+        best = pd;
+        ball = b;
+      }
+    }
+  } else if (mine.length === 1) ball = balls.find((b) => b.id === POOL_BLACK && !b.down);
+  if (!ball) return null;
+  let pocket = POOL_POCKETS[0]!;
+  for (const p of POOL_POCKETS) if (d2(ball.x, ball.y, p.x, p.y) < d2(ball.x, ball.y, pocket.x, pocket.y)) pocket = p;
+  const ux = ball.x - pocket.x;
+  const uy = ball.y - pocket.y;
+  const l = Math.max(1, ilen(ux, uy));
+  const lo = { x: fp(CL + POOL_ZONE_MARGIN), y: fp(CT + POOL_ZONE_MARGIN) };
+  const hi = { x: fp(CR - POOL_ZONE_MARGIN), y: fp(CB - POOL_ZONE_MARGIN) };
+  let x = 0;
+  let y = 0;
+  for (const dist of POOL_ZONE_DISTS) {
+    x = ball.x + idiv(ux * fp(dist), l);
+    y = ball.y + idiv(uy * fp(dist), l);
+    if (x >= lo.x && x <= hi.x && y >= lo.y && y <= hi.y) return { x, y, ball: ball.id };
+  }
+  return { x: clampInt(x, lo.x, hi.x), y: clampInt(y, lo.y, hi.y), ball: ball.id };
+}
+
+/** poolRev 6: whether a cue ball at (x, y) (units) rests in a zone (its centre within POOL_ZONE_R). */
+export function poolInZone(x: number, y: number, zone: { x: number; y: number }): boolean {
+  return d2(x, y, zone.x, zone.y) <= fp(POOL_ZONE_R) * fp(POOL_ZONE_R);
+}
+
 /** The first free cue spot (seeded list; the last one nudged sideways until free). */
 function cueReturn(s: PoolState): { x: number; y: number } {
   const live = s.balls.filter((b) => !b.down && b.id !== POOL_CUE);
@@ -678,7 +782,7 @@ function resolveShot(s: PoolState): void {
   }
   let legal = s.shotSpots;
   // poolRev 5: Speed's clock reads when the fifth of your seven is down (that shot settled).
-  if (s.rev >= 5 && !s.fifthAt && s.spotsDown >= POOL_V5_SPEED_AT) s.fifthAt = s.tick + s.lost;
+  if (s.rev === 5 && !s.fifthAt && s.spotsDown >= POOL_V5_SPEED_AT) s.fifthAt = s.tick + s.lost;
   if (s.shotBlack) {
     if (spotsBefore <= blackAt && !s.shotCue && !foul) {
       s.black = 1;
@@ -694,6 +798,16 @@ function resolveShot(s: PoolState): void {
     s.streakBest = Math.max(s.streakBest, s.streak);
   }
   if (legal === 0 || foul || s.shotCue) s.streak = 0;
+  // poolRev 6: a clean pot (no foul, no scratch, not the black) that leaves the cue ball resting in the strike's zone,
+  // its ball still up, is a position.
+  if (s.rev >= 6 && s.shotSpots > 0 && !foul && !s.shotCue && !s.shotBlack && (s.zoneBall ?? -1) >= 0) {
+    const cue = s.balls.find((b) => b.id === POOL_CUE)!;
+    const kept = s.balls.some((b) => b.id === s.zoneBall && !b.down);
+    if (kept && poolInZone(cue.x, cue.y, { x: s.zoneX!, y: s.zoneY! })) {
+      s.positions = (s.positions ?? 0) + 1;
+      s.posTick = s.tick;
+    }
+  }
   if (s.shotCue) {
     s.scratches += 1;
     s.scratchTick = s.tick;
@@ -725,6 +839,13 @@ function stepState(prev: PoolState, input: ArcadeInputEvent | null): PoolState {
       const dot = fine ? poolSpin2Of(input.d) : null;
       const spin = dot ? { topBack: dot.y, side: dot.x } : poolSpinOf(input.c % 25);
       s.balls = cloneBalls(s.balls);
+      if (s.rev >= 6) {
+        // The zone is read off the still table at the strike (the art draws the same while the player aims).
+        const z = poolZoneFor(s.balls);
+        s.zoneX = z ? z.x : 0;
+        s.zoneY = z ? z.y : 0;
+        s.zoneBall = z ? z.ball : -1;
+      }
       const cue = s.balls.find((b) => b.id === POOL_CUE)!;
       const v = poolShotVelocity(input.a, input.b, power, s.rev);
       cue.vx = v.vx;
@@ -782,24 +903,26 @@ function stepState(prev: PoolState, input: ArcadeInputEvent | null): PoolState {
 
 /** Each part of a state, the core first (fouls are the penalty, outside the parts). */
 export function poolStdParts(s: PoolState): StdPart[] | null {
-  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5) return null;
+  if (s.rev !== 1 && s.rev !== 2 && s.rev !== 3 && s.rev !== 4 && s.rev !== 5 && s.rev !== 6) return null;
   const spec = poolStdSpecFor(s.rev);
   const legal = s.black === 1;
   // poolRev 5: from the fifth pot (not after the black potted too soon); earlier revisions: the black potted legally.
-  const fifth = s.rev >= 5 && (s.fifthAt ?? 0) > 0 && s.black !== 2;
-  const speed = s.rev >= 5 ? (fifth ? stdSpeed(POOL_SPEED_PTS, s.fifthAt!, poolFullByS(s.rev) * 60, poolRunTicksFor(s.rev)) : 0) : legal ? stdSpeed(POOL_SPEED_PTS, s.finishAt, poolFullByS(s.rev) * 60, poolRunTicksFor(s.rev)) : 0;
+  const fifth = s.rev === 5 && (s.fifthAt ?? 0) > 0 && s.black !== 2;
+  const speed = s.rev >= 6 ? 0 : s.rev >= 5 ? (fifth ? stdSpeed(POOL_SPEED_PTS, s.fifthAt!, poolFullByS(s.rev) * 60, poolRunTicksFor(s.rev)) : 0) : legal ? stdSpeed(POOL_SPEED_PTS, s.finishAt, poolFullByS(s.rev) * 60, poolRunTicksFor(s.rev)) : 0;
   const balls = s.rev >= 4 ? poolSetName(s.set ?? POOL_SET_SPOTS) : "spots";
   return [
     stdPart(spec, "core", stdLine(140, s.spotsDown, poolCoreFullFor(s.rev)), `${s.spotsDown} of ${POOL_SPOTS} ${balls}`),
     stdPart(spec, "black", legal ? POOL_BLACK_PTS : 0, legal ? "potted last" : s.black === 2 ? "potted too soon" : "still up"),
     stdPart(spec, "streak", stdEach(s.follows, POOL_FOLLOW_PTS, POOL_STREAK_MAX), `${s.follows} after another pot (best run ${s.streakBest})`),
-    stdPart(spec, "speed", speed, s.rev >= 5 ? (fifth ? `${POOL_V5_SPEED_AT} of yours down in ${Math.round(s.fifthAt! / 6) / 10} s` : s.black === 2 ? "black potted too soon" : `${s.spotsDown} of yours down`) : legal ? `cleared in ${Math.round(s.finishAt / 6) / 10} s` : "not cleared"),
+    s.rev >= 6
+      ? stdPart(spec, "position", stdEach(s.positions ?? 0, POOL_POSITION_EACH, POOL_POSITION_PTS), `${s.positions ?? 0} ${(s.positions ?? 0) === 1 ? "pot" : "pots"} left the cue ball in its zone`)
+      : stdPart(spec, "speed", speed, s.rev >= 5 ? (fifth ? `${POOL_V5_SPEED_AT} of yours down in ${Math.round(s.fifthAt! / 6) / 10} s` : s.black === 2 ? "black potted too soon" : `${s.spotsDown} of yours down`) : legal ? `cleared in ${Math.round(s.finishAt / 6) / 10} s` : "not cleared"),
   ];
 }
 
-/** A foul's cost for this run: its level's (POOL_LEVEL_FOUL), 10 at Normal and on every older stamp. */
-export function poolFoulPts(s: Pick<PoolState, "level">): number {
-  return POOL_LEVEL_FOUL[s.level ?? "normal"];
+/** A foul's cost for this run: its level's (POOL_LEVEL_FOUL; poolRev 6 POOL_V6_FOUL), 10 at Normal on poolRev 1–5. */
+export function poolFoulPts(s: Pick<PoolState, "level"> & { rev?: number }): number {
+  return ((s.rev ?? 0) >= 6 ? POOL_V6_FOUL : POOL_LEVEL_FOUL)[s.level ?? "normal"];
 }
 
 /** Fouls' cost (positive). */
@@ -815,6 +938,8 @@ export function poolScore(s: PoolState): number {
 
 export function poolCheckpoint(s: PoolState): SportsCheckpoint & { spots: number; fouls: number } {
   const ints: number[] = [s.tick, s.phase, s.lost, s.shots, s.spotsDown, s.fouls, s.follows, s.black];
+  // poolRev 6: the positions count too (older revisions' checkpoints are unchanged).
+  if (s.rev >= 6) ints.push(s.positions ?? 0);
   for (const b of s.balls) ints.push(b.id, b.x, b.y, b.vx, b.vy, b.down);
   return { tick: s.tick, spots: s.spotsDown, fouls: s.fouls, checksum: sumInts(ints) };
 }

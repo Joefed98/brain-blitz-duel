@@ -1154,3 +1154,13 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   replay at every level; golfRev 1–4 replay exactly (`scripts/fixtures/minigolf-v4-legacy.json`, recorded on main
   bf811eed); era pin `minigolfPreSig`. 3D view `src/lib/three/games/minigolf3d.ts` (off by default, `?3d=minigolf`),
   2D fallback with the same signed HUD, map button and finishes.
+- **Cue Ball** `poolRev 6` (18 Dec 2026, `docs/arcade-standard/pool.md` "poolRev 6", build notes
+  `docs/sports-build-dec-2026/pool.md`): fouls cost less (Easy 3, Normal 5, Hard 8, Expert 10; was 5 / 10 / 10 / 15),
+  position zones (the signature: the settled table names a zone for a straight-in shot on your next ball; a clean pot
+  that leaves the cue ball resting in it counts, on the server's replay), Speed cut and its 20 given to Position: parts
+  Your balls 140 + Black 10 + Pots in a row 30 + Position 20; bank `poolBankV6.server.ts` (all 60 poolRev 3 layouts,
+  re-proved at a person's pace), every dealt deal 200 through the server's replay at every level and set; poolRev 1–5
+  replay exactly (`scripts/fixtures/pool-v5-legacy.json`, recorded on main bf811eed); era pin `poolPreZones`. 3D view
+  `src/lib/three/games/pool3d.ts` (table tilted 30°, balls drawn 15 % bigger within 2 px of the sim's; off by default,
+  `?3d=pool`), 2D fallback `poolV6.renderer.ts` with the same HUD, aim line to a ghost ball, foul chip, slow-motion
+  last-shot replay and loss dimming.

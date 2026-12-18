@@ -68,14 +68,14 @@ roster change) and add the curlRev 5 entry once the roster moves.
   - OLD: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
   - NEW: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV_V4 as CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
 
-### scripts/three-tilt-check.ts (three-tilt-check: 1 fails, "switch: 3D views for tilt, bomb, gravity, clayshoot, curling, minigolf")
+### scripts/three-tilt-check.ts (three-tilt-check: 1 fails, "switch: 3D views for tilt, bomb, gravity, clayshoot, curling, minigolf, pool")
 
-Shared with Crazy Golf (one entry for both views; if Apex's `racing` view lands first, the list takes it too, in
-THREE_VIEWS order).
+Shared with Crazy Golf and Cue Ball (one entry for the three views; if Apex's `racing` view lands first, the list takes
+it too, in THREE_VIEWS order). Applied on a scratch copy with all three views registered: three-tilt-check all PASS.
 
 - scripts/three-tilt-check.ts:384
   - OLD: `  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");`
-  - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling minigolf") pass("switch: six registered views, in order");`
+  - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling minigolf pool") pass("switch: seven registered views, in order");`
 
 ### scripts/skins/frames.ts (skins-default-check: 5 frames differ, the curlRev 4 frames are now drawn on curlRev 5)
 
@@ -131,7 +131,7 @@ golfRev 5's deals; golfRev 4's played and idle variants kept beside golfRev 5's)
 
 ### scripts/three-tilt-check.ts
 
-Shared with Curl Champ: the entry above (six views).
+Shared with Curl Champ and Cue Ball: the entry above (seven views).
 
 ### scripts/d6-sports-levels-check.ts (d6-sports-levels-check: 52 of 154 fail, "crazy golf <level> <k>: golfRev 4 …" and the four "every dealt course … through golfRev 4" lines; it proves golfRev 4's dealt courses)
 
@@ -171,3 +171,74 @@ recording fails "options …"). Crazy Golf adds one era switch (`minigolfPreSig`
 - scripts/arcade-self-replay-check.ts: a new last entry `minigolf/v5` (appended at the end, after `curling/v5`).
 - scripts/fixtures/replay-runs.json: one golfRev 5 run appended once by `bun scripts/replay-fixtures.ts --add=minigolf`
   (every stored run kept, byte-identical).
+
+## Cue Ball (poolRev 6)
+
+Each set below was applied on the branch's files, its check run green, and reverted (`git diff` empty after).
+
+### scripts/pool-check.ts (pool-check: 1 of 430 fails, "rooms deal poolRev 5 (6); poolRev 4 kept for stored rounds")
+
+- scripts/pool-check.ts:82
+  - OLD: ``ok(POOL_REV === 5 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 5 (${POOL_REV}); poolRev 4 kept for stored rounds`);``
+  - NEW: ``ok(POOL_REV === 6 && POOL_REV_V4 === 4 && POOL_REV_V1 === 1, `rooms deal poolRev 6 (${POOL_REV}); poolRev 5 and 4 kept for stored rounds`);``
+
+Applied: pool-check passes (430 of 430).
+
+### scripts/arcade-standard-check.ts (arcade-standard-check: "pool: the roster's poolRev 5 is the entry's poolRev 6")
+
+- scripts/arcade-standard-check.ts:157
+  - OLD: `  { type: "pool", field: "poolRev", rev: 5, batch: "Sports" },`
+  - NEW: `  { type: "pool", field: "poolRev", rev: 6, batch: "Sports" }, // poolRev 6 since Dec 2026 (the signed Sports redesign: Position in Speed's place, fouls by level)`
+
+The entry (`scripts/arcade-standard/pool.ts`) is moved to poolRev 6 on the branch, as Curl Champ's and Crazy Golf's
+were (parts, perfect runs on the poolRev 6 witnesses; poolRev 5's Speed lines kept on poolRev 5's own game). Applied:
+pool passes; the check's only failures left are Curl Champ's and Crazy Golf's roster lines above (2 of 7367); with all
+three roster lines applied it passes.
+
+### scripts/d6-normal-stamps-check.ts (d6-normal-stamps-check: 22 of 141 fail on the branch, 13 of 141 on main; the 9 more are pool's)
+
+- scripts/d6-normal-stamps-check.ts:89
+  - OLD: `  ok(POOL_REV === 5 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: rooms deal poolRev 5, Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");`
+  - NEW: `  ok(POOL_REV === 6 && poolFullByS(5) === 60 && POOL_FULL_BY_S_V5 === 60 && POOL_V5_SPEED_AT === 5 && poolFullByS(4) === 69, "pool: poolRev 5 (rooms deal poolRev 6 since Dec 2026), Speed full by 60 s at the fifth pot (poolRev 4 keeps 69 s on the black)");`
+- scripts/d6-normal-stamps-check.ts:91
+  - OLD: `    const p = deal("pool", n);`
+  - NEW: `    const p = pinned("poolPreZones", () => deal("pool", n));`
+
+Applied: 13 of 141 fail, exactly main's 13 (freecell and tripeaks; fail on main too).
+
+### scripts/three-tilt-check.ts (pre-approved: it follows only from adding a game)
+
+Shared with Curl Champ and Crazy Golf: the entry in Curl Champ's section (seven views). Pre-approved (a line that only
+follows from adding a game); not edited on this commit: the main session applies it with every view, pool included.
+Cue Ball's exact NEW:
+
+- scripts/three-tilt-check.ts:384
+  - OLD: `  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");`
+  - NEW: `  if (views.join(" ") === "tilt bomb gravity clayshoot curling minigolf pool") pass("switch: seven registered views, in order");`
+
+### scripts/fixtures/sports-demos.json (sports-demos-check: 3 of 29 fail on pool; the intro demo is a poolRev 5 run)
+
+Re-record with `bun scripts/sports-demos-record.ts` (tried on a scratch copy: the pool row keeps its seed and its
+inputs, its stamp, stored score and checkpoints move; the curling row comes out as Curl Champ's held row above; the
+racing row is byte-identical; sports-demos-check then passes 29 of 29, the curling row included). The pool lines:
+
+- scripts/fixtures/sports-demos.json:10
+  - OLD: `    "poolRev": 5,`
+  - NEW: `    "poolRev": 6,`
+- scripts/fixtures/sports-demos.json:15
+  - OLD: `    "run": "1183340151|145|71:1:-659:-3945:382:20041,386:1:-2881:-2774:367:20905,557:1:3861:1045:177:20850,726:1:935:3889:356:20741,971:1:-564:3960:258:19897,1152:1:660:-3945:815:17742,1415:1:3832:-1146:342:20200,1713:1:1533:3694:618:22108,1942:1:-3544:-1855:590:18757,2147:1:-2009:-3459:300:20200,2380:1:-30:-4000:257:20200,2561:1:3994:-220:300:20200,2790:1:-303:3989:1000:5680|2921|300:2489217808,600:3622819906,900:2673997636,1200:1332939878,1500:1962287761,1800:3280791278,2100:3755337124,2400:3821241960,2700:1976810167"`
+  - NEW: `    "run": "1183340151|150|71:1:-659:-3945:382:20041,386:1:-2881:-2774:367:20905,557:1:3861:1045:177:20850,726:1:935:3889:356:20741,971:1:-564:3960:258:19897,1152:1:660:-3945:815:17742,1415:1:3832:-1146:342:20200,1713:1:1533:3694:618:22108,1942:1:-3544:-1855:590:18757,2147:1:-2009:-3459:300:20200,2380:1:-30:-4000:257:20200,2561:1:3994:-220:300:20200,2790:1:-303:3989:1000:5680|2921|300:1550118000,600:1130830706,900:3203951828,1200:2550925798,1500:1260543041,1800:3095525406,2100:4130369892,2400:2389022776,2700:766578711"`
+- scripts/fixtures/sports-demos.json:19
+  - OLD: `   "score": 145`
+  - NEW: `   "score": 150`
+
+### scripts/deal-identity-check.ts (fails on main too)
+
+Not held: the check fails on main already (81 of 202 on main bf811eed). Cue Ball adds one era switch (`poolPreZones`)
+and its "options poolPreZones" line (the same "104 differ" as every pin newer than the recording): 87 of 206 on the
+branch with the three games. Whoever re-records the fixture takes it in.
+
+### Applied on the branch (not held; the brief and CLAUDE.md ask for them as appends)
+
+- scripts/arcade-self-replay-check.ts: a new last entry `pool/v6` (appended at the end, after `minigolf/v5`).
+- scripts/fixtures/replay-runs.json: one poolRev 6 run appended once (every stored run kept, byte-identical).
