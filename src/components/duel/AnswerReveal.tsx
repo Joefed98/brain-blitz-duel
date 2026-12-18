@@ -1311,7 +1311,7 @@ function LiveAnswerReveal({
         breakdownLabel={partsText ?? undefined}
         onBreakdown={() => (scoreLineShown ? setPartsOpen((o) => (partsInPlace ? !o : true)) : setEngineOpen((o) => (partsInPlace ? !o : true)))}
         data-reveal-parts-tap={scoreLineShown ? "" : undefined}
-        data-reveal-summary={scoreLineShown || engineStrip ? ((scoreLineShown ? partsOpen : engineOpen) ? "open" : "closed") : undefined}
+        summary={scoreLineShown || engineStrip ? ((scoreLineShown ? partsOpen : engineOpen) ? "open" : "closed") : undefined}
       />
       {revealLines}
       </>

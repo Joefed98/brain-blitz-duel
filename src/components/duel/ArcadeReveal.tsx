@@ -526,7 +526,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
       breakdownOpen={open}
       breakdownLabel={folded || undefined}
       onBreakdown={() => setOpen((o) => (partsInPlace ? !o : true))}
-      data-reveal-summary={folds ? (open ? "open" : "closed") : undefined}
+      summary={folds ? (open ? "open" : "closed") : undefined}
     />
   );
   const picture = (

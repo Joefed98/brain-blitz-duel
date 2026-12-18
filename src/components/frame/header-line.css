@@ -12,6 +12,10 @@
  *    hairline, and the 44 x 44 menu. No share line and no best tick in the header (the accessible best stays).
  * Tokens only.
  */
+/* Every live phone header is 52 px (the signed height, as the label header was). */
+.game-frame-header[data-header-layout="label"][data-header-style="mockup"] {
+  height: 52px;
+}
 .game-frame-header[data-header-style="mockup"][data-header-look="hybrid"] {
   position: relative;
   display: flex;

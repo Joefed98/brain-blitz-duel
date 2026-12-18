@@ -29,6 +29,7 @@ export function ScoreStrip({
   onBreakdown,
   breakdownOpen = false,
   breakdownLabel,
+  summary,
   scoreRef,
   hero,
   className,
@@ -46,6 +47,8 @@ export function ScoreStrip({
   breakdownOpen?: boolean | undefined;
   /** The words a screen reader hears for the tap (the parts, "150 + 20 par + 30 speed"). */
   breakdownLabel?: string | undefined;
+  /** The breakdown tap's state ("open" / "closed"), on the Breakdown button (data-reveal-summary, as the folded line's was). */
+  summary?: "open" | "closed" | undefined;
   scoreRef?: Ref<HTMLParagraphElement> | undefined;
   /** The Captain's lane (celebrations): along the strip's foot, out of its flow. */
   hero?: ReactNode;
@@ -101,7 +104,7 @@ export function ScoreStrip({
           </div>
         )}
         {breakdown && onBreakdown && score !== null ? (
-          <button type="button" data-strip-breakdown="" aria-label="See breakdown" aria-haspopup="dialog" aria-expanded={breakdownOpen} onClick={onBreakdown} className="reveal-strip-breakdown press">
+          <button type="button" data-strip-breakdown="" data-reveal-summary={summary} aria-label="See breakdown" aria-haspopup="dialog" aria-expanded={breakdownOpen} onClick={onBreakdown} className="reveal-strip-breakdown press">
             <FitText min={10} className="reveal-strip-breakdown-label">
               Breakdown
             </FitText>
