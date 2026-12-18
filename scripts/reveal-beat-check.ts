@@ -8,10 +8,10 @@
  *    geometry landing exactly on the dial's ring.
  * 2. In headless Chromium, on the room harness (scripts/theme-screens.ts) with the beat allowed
  *    (__DUELZ_ALLOW_REVEAL_BEAT__) and held at chosen times (__DUELZ_REVEAL_BEAT_AT__), Box Six at 375x667 and 390x844:
- *    the overlay is fixed and outside the layout (the answer stage's box while the arc charges is its settled box), the
- *    settled board is main's size (scripts/fixtures/answer-board-sizes-main.json, the board-size check's figures), the
- *    glide ends on the score band's arc (answer reveal redesign, 4 Dec 2026), a tap skips to the settled screen, and
- *    nothing starts (the band arc drawn at once in its final colour) under reduced motion, without
+ *    since Dec 2026 (reveal option B, changed for Joe's review of #760) the beat is the score strip's own count at the top:
+ *    no overlay, the number the table's at a held time, the answer stage's box while it counts its settled box, the
+ *    settled board main's size (scripts/fixtures/answer-board-sizes-main.json, the board-size check's figures), a tap
+ *    skips to the stored score, and nothing starts (the strip shows the stored score at once) under reduced motion, without
  *    the check's allowance (a browser under automation) or in a room reveal with no time left. Gemstone's arcade reveal
  *    follows the table: the number and the tier word at each held time are the table's.
  *
@@ -144,55 +144,42 @@ const board = (page: Page) =>
     const radii = Array.from(card.querySelectorAll<HTMLElement>("[style*='--puzzle-cell-radius']")).map((el) => parseFloat(el.style.getPropertyValue("--puzzle-cell-radius")));
     return { w: largest?.width ?? 0, h: largest?.height ?? 0, rMin: radii.length ? Math.min(...radii) : null };
   });
-const ringBox = (page: Page, selector: string) =>
-  page.evaluate((sel) => {
-    // The fill ring: the arc's second circle, measured as drawn (its whole circle's box, transform included).
-    const circle = document.querySelectorAll<SVGCircleElement>(`${sel} .arc-meter-svg circle`)[1];
-    if (!circle) return null;
-    const r = circle.getBoundingClientRect();
-    return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: r.width };
-  }, selector);
-
 try {
   for (const [w, h] of [[375, 667], [390, 844]] as const) {
     const vp = { name: `${w}x${h}`, w, h };
     const where = `Box Six ${vp.name}`;
-    // Held: the charge, the glide's end, the settled screen.
+    // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): there is no overlay any more. The beat is the score strip's
+    // own count at the top on the puzzle row's timeline (land 550 ms), the board still; the reveal is marked while it runs.
+    // Held: the count, then the settled screen.
+    const STORED = 176;
+    const plan = sequencePlan(STORED, "puzzle");
     {
       const { context, page } = await openThemeScreen(browser, server.origin, puzzleRoom(60_000, { __DUELZ_ALLOW_REVEAL_BEAT__: true, __DUELZ_REVEAL_BEAT_AT__: 300 }), vp);
       try {
-        await page.waitForSelector("[data-opening-beat]", { state: "attached", timeout: 60_000 });
-        await frames(page);
-        const overlay = await page.evaluate(() => {
-          const el = document.querySelector<HTMLElement>("[data-opening-beat]");
-          return el ? { position: getComputedStyle(el).position, inReveal: !!el.closest("[data-answer-reveal]"), beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") } : null;
-        });
-        check(overlay?.position === "fixed" && overlay.inReveal === false, `${where}: the beat is a fixed overlay outside the reveal (${JSON.stringify(overlay)})`);
-        check(overlay?.beat === "run", `${where}: the reveal is marked running while the arc charges (${overlay?.beat})`);
-        const during = await stageBox(page);
-        const dialHidden = await page.evaluate(() => {
-          const d = document.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]");
-          return d ? getComputedStyle(d).visibility : null;
-        });
-        check(dialHidden === "hidden", `${where}: the dial's place is kept, hidden, while the arc charges (${dialHidden})`);
-        // The glide's last frame: the overlay's ring on the dial's.
-        await hold(page, BEAT.endMs - 1);
+        await page.waitForSelector("[data-answer-reveal][data-beat]", { state: "attached", timeout: 60_000 });
         await frames(page);
         await page.waitForTimeout(80);
-        const arc = await ringBox(page, "[data-beat-arc]");
-        const dial = await ringBox(page, "[data-reveal-band] .arc-meter[data-band]");
-        check(!!arc && !!dial && near(arc.cx, dial.cx, 1.5) && near(arc.cy, dial.cy, 1.5) && near(arc.w, dial.w, 1.5), `${where}: the glide ends on the dial's ring (arc ${JSON.stringify(arc)}, dial ${JSON.stringify(dial)})`);
+        const during = await page.evaluate(() => ({
+          overlay: !!document.querySelector("[data-opening-beat]"),
+          beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") ?? null,
+          number: Number(document.querySelector("[data-reveal-strip] .reveal-strip-score")?.textContent?.trim()),
+          inStrip: !!document.querySelector("[data-reveal-strip] [data-reveal-score]"),
+        }));
+        check(!during.overlay && during.inStrip, `${where}: the count runs in the strip at the top, no overlay (${JSON.stringify(during)})`);
+        check(during.beat === "run", `${where}: the reveal is marked running while the strip counts (${during.beat})`);
+        check(near(during.number, valueAt(plan, 300), 1), `${where}: at 300 ms the strip's number is the table's (${during.number}, want ${valueAt(plan, 300)})`);
+        const box = await stageBox(page);
         // Settled.
         await hold(page, 9000);
-        await page.waitForSelector("[data-opening-beat]", { state: "detached", timeout: 5000 });
+        await page.waitForFunction(() => !document.querySelector("[data-answer-reveal]")?.hasAttribute("data-beat"), undefined, { timeout: 5000 });
         await page.waitForTimeout(400);
         const after = await stageBox(page);
-        check(!!during && !!after && during.top === after.top && during.left === after.left && during.w === after.w && during.h === after.h, `${where}: the answer stage's layout box is the same while the arc charges as settled (${JSON.stringify(during)} → ${JSON.stringify(after)})`);
+        check(!!box && !!after && box.top === after.top && box.left === after.left && box.w === after.w && box.h === after.h, `${where}: the answer stage's layout box is the same while the strip counts as settled (${JSON.stringify(box)} → ${JSON.stringify(after)})`);
         const b = await board(page);
         const was = MAIN[`sudoku ${vp.name}`];
         check(!!b && !!was && b.w >= was.w - 0.5 && b.h >= was.h - 0.5 && (was.rMin === null || (b.rMin !== null && b.rMin >= was.rMin - 0.05)), `${where}: the settled board is main's size (${JSON.stringify(b)}, main ${JSON.stringify(was)})`);
-        const settled = await page.evaluate(() => ({ beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") ?? null, dial: getComputedStyle(document.querySelector("[data-reveal-band] .arc-meter[data-band]")!).visibility }));
-        check(settled.beat === null && settled.dial === "visible", `${where}: settled, the reveal is unmarked and the dial shows (${JSON.stringify(settled)})`);
+        const settled = await page.evaluate(() => ({ beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") ?? null, number: Number(document.querySelector("[data-reveal-strip] .reveal-strip-score")?.textContent?.trim()) }));
+        check(settled.beat === null && settled.number === STORED, `${where}: settled, the reveal is unmarked and the strip shows the stored score (${JSON.stringify(settled)})`);
       } finally {
         await context.close();
       }
@@ -201,11 +188,12 @@ try {
     {
       const { context, page } = await openThemeScreen(browser, server.origin, puzzleRoom(60_000, { __DUELZ_ALLOW_REVEAL_BEAT__: true, __DUELZ_REVEAL_BEAT_AT__: 200 }), vp);
       try {
-        await page.waitForSelector("[data-opening-beat]", { state: "attached", timeout: 60_000 });
+        await page.waitForSelector("[data-answer-reveal][data-beat]", { state: "attached", timeout: 60_000 });
         await page.mouse.click(w / 2, h / 2);
-        await page.waitForSelector("[data-opening-beat]", { state: "detached", timeout: 1000 }).catch(() => undefined);
-        const gone = await page.evaluate(() => !document.querySelector("[data-opening-beat]"));
-        check(gone, `${where}: a tap skips to the settled screen`);
+        await page.waitForFunction(() => document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") !== "run", undefined, { timeout: 1000 }).catch(() => undefined);
+        await page.waitForTimeout(100);
+        const skipped = await page.evaluate(() => ({ beat: document.querySelector("[data-answer-reveal]")?.getAttribute("data-beat") ?? null, number: Number(document.querySelector("[data-reveal-strip] .reveal-strip-score")?.textContent?.trim()) }));
+        check(skipped.beat !== "run" && skipped.number === STORED, `${where}: a tap skips to the stored score (${JSON.stringify(skipped)})`);
       } finally {
         await context.close();
       }
@@ -223,16 +211,17 @@ try {
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.reload();
       }
-      await page.waitForSelector("[data-reveal-band]", { timeout: 60_000 });
+      await page.waitForSelector("[data-reveal-strip]", { timeout: 60_000 });
       await page.waitForTimeout(1500);
       const saw = await page.evaluate(() => !!document.querySelector("[data-opening-beat]") || !!document.querySelector("[data-answer-reveal][data-beat]"));
       check(!saw, `never with ${what}`);
-      // No charge, so the band arc is drawn at once in its final colour (the harness's stored 176: gold, a star).
-      const arc = await page.evaluate(() => {
-        const el = document.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]");
-        return el ? { step: el.getAttribute("data-arc-step"), colour: el.style.getPropertyValue("--arc-colour") } : null;
+      // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): no count, so the strip shows the stored score at once
+      // in its final colour (the harness's stored 176: from 100, the mid tone).
+      const strip = await page.evaluate(() => {
+        const el = document.querySelector<HTMLElement>("[data-reveal-strip]");
+        return el ? { tone: el.getAttribute("data-strip-tone"), number: Number(el.querySelector(".reveal-strip-score")?.textContent?.trim()) } : null;
       });
-      check(arc?.step === "5" && arc.colour === "var(--jz-arc-5)", `with ${what} the band arc is drawn in its final colour (${JSON.stringify(arc)})`);
+      check(strip?.tone === "mid" && strip.number === 176, `with ${what} the strip shows the stored score at once in its final colour (${JSON.stringify(strip)})`);
     } finally {
       await context.close();
     }
@@ -283,4 +272,4 @@ if (failures.length) {
   console.log(`FAIL reveal-beat-check: ${failures.length} of ${passes + failures.length} checks failed`);
   process.exit(1);
 }
-console.log(`PASS reveal-beat-check: ${passes} checks — the reveal sequence's table, the puzzle beat's overlay, glide, skip and gates, and the arcade sequence`);
+console.log(`PASS reveal-beat-check: ${passes} checks — the reveal sequence's table, the puzzle strip's count, skip and gates, and the arcade sequence`);

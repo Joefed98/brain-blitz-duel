@@ -672,7 +672,7 @@ section("10. Stage 2: the reveal's picture of the run (the stored log through th
 }
 
 /* 11. Stage 3: the reveal reads as Roofbound's, Moon Climb's and Iron Wall's. */
-section("11. Stage 3: the shared reveal: the score, then the big numbers and the picture, then the breakdown");
+section("11. Stage 3: the shared reveal: the score and its Breakdown tap (the strip, Dec 2026), then the big numbers and the picture");
 {
   const { Window } = await import("happy-dom");
   const win = new Window({ url: "https://joulz.uk/", width: 390, height: 844 });
@@ -733,7 +733,9 @@ section("11. Stage 3: the shared reveal: the score, then the big numbers and the
     // picture ("Your run"), and the summary and folded breakdown sit under the stage, shown on both views.
     // Changed with Joe's approval, 5 Dec 2026 (answer reveal PR 4): under the stage, "See breakdown" (the folded line), which
     // opens the breakdown sheet, in practice and rooms alike.
-    const want = practice ? ["score", "picture", "see breakdown"] : ["score", "picture", "chart", "see breakdown"];
+    // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the Breakdown tap stands in the score strip at the top, so it
+    // reads straight after the score, before the picture (and the room's chart).
+    const want = practice ? ["score", "see breakdown", "picture"] : ["score", "see breakdown", "picture", "chart"];
     ok(seen.join() === want.join(), `${where}: the reveal reads ${want.join(" → ")} (${seen.join(" → ")})`);
     const pic = host.querySelector("[data-reveal-run-picture] [data-skyline-run-picture]");
     ok(Boolean(pic) && pic!.querySelectorAll("[data-skyline-stat]").length === 3 && pic!.querySelectorAll("canvas").length === 1, `${where}: the three big numbers and the picture straight under the score`);
@@ -761,7 +763,8 @@ section("11. Stage 3: the shared reveal: the score, then the big numbers and the
   if (flipReveal) {
     const { host, root } = await mount({ type: "flip", seed: flipSeed, flipRev: 13 }, flipRaw, flipRun.score, flipReveal, true);
     const seen = order(host);
-    ok(seen.join() === "score,picture,see breakdown" && Boolean(host.querySelector("[data-reveal-run-picture] [data-run-picture='flip']")), `Roofbound's reveal reads the same: ${seen.join(" → ")}`);
+    // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): Breakdown sits in the strip, after the score.
+    ok(seen.join() === "score,see breakdown,picture" && Boolean(host.querySelector("[data-reveal-run-picture] [data-run-picture='flip']")), `Roofbound's reveal reads the same: ${seen.join(" → ")}`);
     await act(async () => root.unmount());
     host.remove();
   }

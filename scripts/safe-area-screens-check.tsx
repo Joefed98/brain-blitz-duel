@@ -334,7 +334,7 @@ function underInsets(arg: {
  * The room's play header: the game frame's 52px header (Changed with Joe's approval, 30 Nov 2026, the header build; 60px from Polish 2, 24 Oct 2026; until then the
  * arcade's 44px row with RoundLabel beside the timer, 16 Oct 2026). Each case draws a room's live
  * round, arcade and puzzle, through the real room route and checks: the header is 52px at the top
- * inset (or 0) and an arcade arena starts directly under it; the timer is exactly centred; the
+ * inset (or 0) and an arcade arena starts directly under it; the timer is the 46 px ring at the header's left (Hybrid A, Dec 2026); the
  * game's name is never cut (one line, or two for a long name) and the header has no context line
  * (the final round's gold tag is in the round line, and only in the final round); the left half, the timer and every right-hand item keep the grid's 8px apart
  * and stay on screen; a puzzle screen has its goal line under the header. Every box is written with
@@ -547,8 +547,9 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
         const F = g.frame;
         // Changed with Joe's approval, 30 Nov 2026: the live round's header is 52px (the header build, stage 2a; was 60px).
         if (!g.header || !near(g.header.h, 52) || !near(g.header.y, top)) fails.push(`header ${JSON.stringify(g.header)}: want 52px at y ${top}`);
-        const centre = g.playCentre ?? g.width / 2;
-        if (!g.timer || !near(g.timer.x + g.timer.w / 2, centre)) fails.push(`timer centre ${g.timer ? g.timer.x + g.timer.w / 2 : "?"}: want ${centre}${g.playCentre !== null ? " (the play space between the rail and the room panel)" : ""}`);
+        // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A; #739 CHECKS.md section 04): the clock is the 46 px ring at the
+        // header's left, 8 px in and 3 px down (was: a timer centred on the screen).
+        if (!g.header || !g.timer || !near(g.timer.x, g.header.x + 8) || !near(g.timer.y, top + 3) || !near(g.timer.w, 46) || !near(g.timer.h, 46)) fails.push(`timer ${JSON.stringify(g.timer)}: want the 46 px ring at the header's left (x ${g.header ? g.header.x + 8 : "?"}, y ${top + 3})`);
         if (g.label) fails.push("a RoundLabel drawn in the frame header");
         const name = c.as ?? gameName(c.type);
         if (!F.name || F.name.text !== name) fails.push(`name reads "${F.name?.text}": want "${name}"`);
@@ -559,8 +560,10 @@ async function roomPlayHeader(): Promise<{ rows: string[]; geometry: Record<stri
         // the final round's gold "FINAL ROUND" tag stands in the round line, and only there.
         if (F.context) fails.push(`context line "${F.context.text}" drawn in the live header: the header build drops it`);
         if (c.round >= c.rounds !== F.finalTag) fails.push(`the "FINAL ROUND" tag is ${F.finalTag ? "drawn" : "missing"} in round ${c.round} of ${c.rounds}`);
-        if (F.left && g.timer && F.left.x + F.left.w > g.timer.x - 8 + 0.5) fails.push(`left half ${(g.timer.x - F.left.x - F.left.w).toFixed(1)}px from the timer (want ≥ 8)`);
         const rightStart = Math.min(...F.right.map((r) => r.x));
+        // Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): the name's half now stands after the ring, clear of it by 8 px,
+        // and ends before the score and menu (was: the left half ending 8 px before a centred timer).
+        if (!F.left || !g.timer || F.left.x < g.timer.x + g.timer.w + 8 - 0.5 || (F.right.length && F.left.x + F.left.w > rightStart + 0.5)) fails.push(`left half ${F.left && g.timer ? (F.left.x - g.timer.x - g.timer.w).toFixed(1) : "?"}px after the ring (want ≥ 8) and ending ${F.left && F.right.length ? (rightStart - F.left.x - F.left.w).toFixed(1) : "?"}px before the right items (want ≥ 0)`);
         if (g.timer && F.right.length && rightStart < g.timer.x + g.timer.w + 8 - 0.5) fails.push(`right items ${(rightStart - g.timer.x - g.timer.w).toFixed(1)}px from the timer (want ≥ 8)`);
         for (const r of F.right) if (r.x < -0.5 || r.x + r.w > g.width + 0.5) fails.push(`${r.what} off screen`);
         if (c.long) {
@@ -768,5 +771,5 @@ if (failures.length) {
   process.exit(1);
 }
 console.log(
-  `PASS: ${SCREENS.length} screens at 375x667 and 390x844 keep text and controls clear of a ${INSETS.top}px notch and a ${INSETS.bottom}px home bar${HEADER_RUN ? `; ${HEADER_CASES.length} room play-header cases at ${HEADER_SIZES.length} sizes keep the 52px frame header, a centred timer, the name and the final round\'s tag whole and 8px between its parts` : ""}`,
+  `PASS: ${SCREENS.length} screens at 375x667 and 390x844 keep text and controls clear of a ${INSETS.top}px notch and a ${INSETS.bottom}px home bar${HEADER_RUN ? `; ${HEADER_CASES.length} room play-header cases at ${HEADER_SIZES.length} sizes keep the 52px frame header, the 46 px ring at the left, the name and the final round\'s tag whole and 8px between its parts` : ""}`,
 );
