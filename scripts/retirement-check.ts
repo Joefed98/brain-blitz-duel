@@ -22,7 +22,7 @@
  *   bun scripts/retirement-check.ts
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 import { ACTIVE_PUZZLE_TYPES, PUZZLE_TYPES, RETIRED_TYPES, isPlayable, typesInCategory } from "../src/lib/duel/catalogue";
 import { ARCADE_GROUPS, arcadeGroupTypes } from "../src/lib/duel/arcadeGroups";
@@ -123,7 +123,13 @@ check(mirror.starTotal === STAR_TOTAL_MAX && mirror.retired.join() === [...retir
 const migration = readFileSync("supabase/migrations/20261216090000_consolidated_retirements.sql", "utf8");
 const seed = /target_ids constant text\[\] := ARRAY\[([^\]]*)\];[\s\S]+VALUES \(true, target_ids, (\d+)\)/.exec(migration);
 const seeded = seed ? [...seed[1]!.matchAll(/'([a-z]+)'/g)].map((m) => m[1]!).sort() : [];
-check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) === STAR_TOTAL_MAX, "the migration seeds the mirror with today's list and total");
+// A merged migration is never edited: a game added later raises the stored total in its own migration
+// (`star_total = star_total + N`), so the seed plus every later raise must come to today's total.
+const raised = readdirSync("supabase/migrations")
+  .filter((f) => f.endsWith(".sql") && f > "20261216090000_consolidated_retirements.sql")
+  .flatMap((f) => [...readFileSync(`supabase/migrations/${f}`, "utf8").matchAll(/star_total = star_total \+ (\d+)/g)].map((m) => Number(m[1])))
+  .reduce((a, b) => a + b, 0);
+check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) + raised === STAR_TOTAL_MAX, `the migrations seed the mirror with today's list and total (${seed?.[2]} + ${raised})`);
 
 /* 4. Bring-back */
 {

@@ -2655,21 +2655,26 @@ export function slipstreamSounds(): GameSounds<SlipstreamState> {
       if (prev && state.tick > prev.tick) {
         for (const p of state.pops) {
           if (p.t <= prev.tick) continue;
+          // Haptics (Dec 2026): a slingshot succeeds, a perfect swoop and a cover tick, running out of energy errs, and
+          // the finish celebrates a win (succeeds otherwise).
           if (p.k === 1) effectCue("slipstream.pass", 120);
-          else if (p.k === 2) effectCue("slipstream.slingshot", 120);
+          else if (p.k === 2) { effectCue("slipstream.slingshot", 120); feel("success"); }
           else if (p.k === 3) effectCue("slipstream.draftIn", 600);
           else if (p.k === 4) effectCue("slipstream.passedBy", 200);
-          else if (p.k === 6) effectCue("slipstream.empty", 600);
-          else if (p.k === 7) effectCue("slipstream.perfectSwoop");
+          else if (p.k === 6) { effectCue("slipstream.empty", 600); feel("error"); }
+          else if (p.k === 7) { effectCue("slipstream.perfectSwoop"); feel("tick"); }
           else if (p.k === 8) effectCue("slipstream.swoop");
-          else if (p.k === 9) effectCue("slipstream.cover");
+          else if (p.k === 9) { effectCue("slipstream.cover"); feel("tick"); }
           else if (p.k === 10) effectCue("slipstream.missDive");
           else if (p.k === 11) effectCue("slipstream.climb", 300);
         }
         if (slipstreamLeader(state, state.tick) >= 2 * SS_LAP && slipstreamLeader(prev, prev.tick) < 2 * SS_LAP) effectCue("slipstream.bell");
         if (state.ended && !prev.ended) {
           if (state.ended === 1) effectCue("slipstream.finish");
-          effectCue(state.ended === 1 && slipstreamPlace(state) === 1 ? "slipstream.win" : "slipstream.loss");
+          const won = state.ended === 1 && slipstreamPlace(state) === 1;
+          effectCue(won ? "slipstream.win" : "slipstream.loss");
+          if (won) feel("celebrate");
+          else if (state.ended === 1) feel("success");
         }
       }
       prev = state;

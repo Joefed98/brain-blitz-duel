@@ -5,10 +5,11 @@
  *    slim energy bar under it (cyan, red when low); the score is the app's frame's;
  *  - one hint chip under the strip the first time each gesture is needed in the round (ride in a wheel; swipe up in a
  *    bend; swipe down leaving it; swipe to his side before the ring closes; and on the bell lap's first 40 m, hold
- *    below to sprint), with the finger drawn doing it, and the lower half outlined for the sprint;
+ *    below to sprint), with the finger drawn doing it (the sprint's a small HOLD ring that fades after your first hold);
  *  - the cover window: a gold arc closing round the ring behind the attacker's wheel, SWING OUT or TUCK IN under it;
  *  - juice words where they happen (IN #3'S SLIPSTREAM, PERFECT SWOOP, + SLINGSHOT, #4 KICKS, ON HIS WHEEL, SPRINT,
- *    BELL LAP, DING), and the finishes' words (FIRST OVER THE LINE; your place, dimmed; TIME in red).
+ *    BELL LAP, DING), one at a time as in the gallery: queued in the order they happen, each starting once the last has
+ *    faded, never two at once; and the finishes' words (FIRST OVER THE LINE; your place, dimmed; TIME in red).
  * Every word comes from the sim's state and its moments (pops), so a replay shows the same HUD.
  */
 import {
@@ -230,29 +231,18 @@ function swipeDemo(ctx: CanvasRenderingContext2D, tick: number, x: number, y: nu
   finger(ctx, x + dx * k, y + dy * k, { press: ph > 0.12 && ph < 0.7 ? 1 : 0.3, trail: k > 0 && ph < 0.75 ? [dx * k + 0.1, dy * k + 0.1] : null, label });
 }
 
-/** The sprint's lower half, outlined the first time (HOLD ANYWHERE HERE). */
-function holdZone(ctx: CanvasRenderingContext2D, alpha: number): void {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.beginPath();
-  ctx.roundRect(10, SS_HUD_HOLD_TOP, SS_HUD_W - 20, SS_HUD_H - 14 - SS_HUD_HOLD_TOP, 18);
-  ctx.fillStyle = "rgba(242,199,92,0.07)";
-  ctx.fill();
-  ctx.setLineDash([7, 5]);
-  ctx.strokeStyle = "rgba(255,224,138,0.75)";
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.setLineDash([]);
-  spaced(ctx, "HOLD ANYWHERE HERE", 12, 900, 0.96);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "alphabetic";
-  ctx.shadowColor = "rgba(0,0,0,0.8)";
-  ctx.shadowBlur = 3;
-  ctx.fillStyle = JUICE_GOLD;
-  ctx.fillText("HOLD ANYWHERE HERE", SS_HUD_W / 2, SS_HUD_H - 14 - 14);
-  unspace(ctx);
-  ctx.restore();
+/** The tick of your first sprint press in the bell lap's hint window (−1 none yet): display memory, reset when a run
+ * starts again (another seed or level, or the clock going back), so a replay shown from the start matches. */
+const firstHold = { key: "", at: -1, last: -1 };
+function firstHoldTick(s: Readonly<SlipstreamState>, inWindow: boolean): number {
+  const key = `${s.seed}:${s.level ?? ""}`;
+  if (key !== firstHold.key || s.tick < firstHold.last) {
+    firstHold.key = key;
+    firstHold.at = -1;
+  }
+  firstHold.last = s.tick;
+  if (firstHold.at < 0 && inWindow && s.sprint === 1) firstHold.at = s.tick;
+  return firstHold.at;
 }
 
 /** The cover window over the ring behind the attacker's wheel: the gold arc runs out as the window does. */
@@ -306,70 +296,122 @@ export function slipstreamHeadAt(s: Readonly<SlipstreamState>): [number, number,
   return [s.pos / SS_M, slipstreamRideE(s.lat, s.height), 1.9];
 }
 
-/** The juice words for the moments of the last second and a half, placed through `project`. */
-function moments(ctx: CanvasRenderingContext2D, s: Readonly<SlipstreamState>, project: SlipstreamHudProject, head: { x: number; y: number } | null, bell: { x: number; y: number } | null): void {
-  if (s.ended) return;
-  let mine: { text: string; kind: JuiceKind; alpha: number; high?: boolean } | null = null;
-  const fadeOf = (age: number, life = 1.5) => (age < 0 || age > life ? 0 : Math.min(1, age / 0.12) * (1 - Math.max(0, (age - (life - 0.4)) / 0.4)));
+/** One juice word in the queue: its moment's tick, how long it shows, and where it goes. */
+interface QueuedWord {
+  t: number;
+  life: number;
+  text: string;
+  kind: JuiceKind;
+  /** Over you, high over you (centred), or over a rival (index). */
+  at: "head" | "high" | number;
+  /** Shown only while this holds (the slipstream still yours, still high on the banking). */
+  show?: () => boolean;
+}
+
+/** A word never starts more than this after its moment (a later one is dropped), and shows at least this long. */
+const QUEUE_LATE = 72;
+const QUEUE_MIN = 48;
+const QUEUE_FADE = 12;
+
+/** The juice words of the last few seconds, in the order they happened. */
+function queuedWords(s: Readonly<SlipstreamState>): QueuedWord[] {
+  const out: QueuedWord[] = [];
   for (const p of s.pops) {
-    const age = (s.tick - p.t) / 60;
-    const fade = fadeOf(age);
-    if (fade <= 0) continue;
+    if (s.tick - p.t > 240) continue;
     switch (p.k) {
       case 3:
-        if (s.draft === p.r) mine = { text: `IN #${p.r + 1}'S SLIPSTREAM`, kind: "cy", alpha: fadeOf(age, 2), high: true };
+        out.push({ t: p.t, life: 120, text: `IN #${p.r + 1}'S SLIPSTREAM`, kind: "cy", at: "high", show: () => s.draft === p.r });
         break;
       case 1:
-        mine = { text: `PAST #${p.r + 1}`, kind: "", alpha: fade };
+        out.push({ t: p.t, life: 90, text: `PAST #${p.r + 1}`, kind: "", at: "head" });
         break;
       case 2:
-        mine = { text: "+ SLINGSHOT", kind: "au", alpha: fade };
+        out.push({ t: p.t, life: 90, text: "+ SLINGSHOT", kind: "au", at: "head" });
         break;
-      case 4: {
-        const o = rivalAt(s.rivals, p.r, s.tick);
-        const q = project(o.pos / SS_M, slipstreamRideE(o.lat, 0), 2.2);
-        if (q) juice(ctx, `#${p.r + 1} GOES PAST`, q.x, q.y - 30, fade, "dim");
+      case 4:
+        out.push({ t: p.t, life: 90, text: `#${p.r + 1} GOES PAST`, kind: "dim", at: p.r });
         break;
-      }
       case 6:
-        mine = { text: "OUT OF ENERGY", kind: "bad", alpha: fade };
+        out.push({ t: p.t, life: 90, text: "OUT OF ENERGY", kind: "bad", at: "head" });
         break;
       case 7:
-        mine = { text: "PERFECT SWOOP", kind: "au", alpha: fade };
+        out.push({ t: p.t, life: 90, text: "PERFECT SWOOP", kind: "au", at: "head" });
         break;
       case 8:
-        mine = { text: "SWOOP", kind: "au", alpha: fade };
+        out.push({ t: p.t, life: 90, text: "SWOOP", kind: "au", at: "head" });
         break;
       case 9:
-        mine = { text: "ON HIS WHEEL", kind: "cy", alpha: fadeOf(age, 2) };
+        out.push({ t: p.t, life: 120, text: "ON HIS WHEEL", kind: "cy", at: "head" });
         break;
       case 10:
-        mine = { text: slipstreamInBend(s.pos - (s.tick - p.t) * s.v) ? "TOO EARLY" : "TOO LATE", kind: "dim", alpha: fade };
+        out.push({ t: p.t, life: 90, text: slipstreamInBend(s.pos - (s.tick - p.t) * s.v) ? "TOO EARLY" : "TOO LATE", kind: "dim", at: "head" });
         break;
       case 11:
-        if (s.up === 1) mine = { text: "HIGH ON THE BANKING", kind: "dim", alpha: fadeOf(age, 2) };
+        out.push({ t: p.t, life: 120, text: "HIGH ON THE BANKING", kind: "dim", at: "head", show: () => s.up === 1 });
         break;
     }
   }
-  // The attacks: #4 KICKS over the rival as his attack starts.
+  // The attacks: #4 KICKS over the rival as his attack starts (when he is near ahead of you).
   for (const a of s.rivals.attacks ?? []) {
-    const age = (s.tick - a.t) / 60;
-    if (age < 0) break;
-    if (age > 1) continue;
+    if (a.t > s.tick) break;
+    if (s.tick - a.t > 240) continue;
     const o = rivalAt(s.rivals, a.r, s.tick);
     if (o.pos - s.pos > 40 * SS_M || o.pos < s.pos - 4 * SS_M) continue;
-    const q = project(o.pos / SS_M, slipstreamRideE(o.lat, 0), 2);
-    if (q) juice(ctx, `#${a.r + 1} KICKS`, q.x, q.y - 50, Math.min(1, age / 0.12) * (1 - Math.max(0, (age - 0.75) / 0.25)), "au");
+    out.push({ t: a.t, life: 60, text: `#${a.r + 1} KICKS`, kind: "au", at: a.r });
   }
-  // The bell: as the leader starts the last lap.
+  // The bell lap, as the leader starts the last lap.
+  const bt = slipstreamBellTick(s);
+  if (bt >= 0 && bt <= s.tick && s.tick - bt < 240) out.push({ t: bt + 15, life: 110, text: "BELL LAP", kind: "au", at: "high" });
+  return out.sort((x, y) => x.t - y.t);
+}
+
+/**
+ * The juice word showing now, and its alpha: the queue plays the words one after another (the gallery's: never two at
+ * once). Each starts at its moment or once the one before has gone; a word with another waiting is cut to at least
+ * QUEUE_MIN ticks and fades out over QUEUE_FADE; one that would start over QUEUE_LATE ticks late is dropped.
+ */
+export function slipstreamJuiceNow(s: Readonly<SlipstreamState>): { word: QueuedWord; alpha: number } | null {
+  if (s.ended) return null;
+  const words = queuedWords(s);
+  const slots: { word: QueuedWord; start: number; end: number }[] = [];
+  for (const w of words) {
+    if (w.t > s.tick) break;
+    const prev = slots[slots.length - 1];
+    // A word waiting cuts the one showing short (never under QUEUE_MIN, and it still fades out).
+    if (prev && prev.end > w.t) prev.end = Math.max(prev.start + QUEUE_MIN, Math.min(prev.end, w.t + QUEUE_FADE));
+    const start = Math.max(w.t, prev ? prev.end : -Infinity);
+    if (start - w.t > QUEUE_LATE) continue;
+    slots.push({ word: w, start, end: start + w.life });
+  }
+  for (const sl of slots) {
+    if (s.tick < sl.start || s.tick >= sl.end) continue;
+    if (sl.word.show && !sl.word.show()) return null;
+    const alpha = Math.min(1, (s.tick - sl.start) / 7) * Math.min(1, (sl.end - s.tick) / QUEUE_FADE);
+    return { word: sl.word, alpha };
+  }
+  return null;
+}
+
+/** The juice word showing now (one at a time), the DING on the bell, and SPRINT while nothing else shows. */
+function moments(ctx: CanvasRenderingContext2D, s: Readonly<SlipstreamState>, project: SlipstreamHudProject, head: { x: number; y: number } | null, bell: { x: number; y: number } | null): void {
+  if (s.ended) return;
+  // The bell's own DING, on the bell (not a juice word: it sits on the sign).
   const bt = slipstreamBellTick(s);
   if (bt >= 0) {
     const age = (s.tick - bt) / 60;
-    if (bell && age < 1.4) juice(ctx, "DING", bell.x, bell.y - 26, Math.min(1, age / 0.1) * (1 - Math.max(0, (age - 0.7) / 0.4)), "small");
-    if (age > 0.25 && age < 2.2 && head) juice(ctx, "BELL LAP", SS_HUD_W / 2, head.y - 96, Math.min(1, (age - 0.25) / 0.2) * (1 - Math.max(0, (age - 1.8) / 0.4)), "au");
+    if (bell && age >= 0 && age < 1.4) juice(ctx, "DING", bell.x, bell.y - 26, Math.min(1, age / 0.1) * (1 - Math.max(0, (age - 0.7) / 0.4)), "small");
   }
-  if (!mine && s.sprint === 1 && s.energy > 0 && s.draft < 0) mine = { text: "SPRINT", kind: "au", alpha: 1 };
-  if (mine && head) juice(ctx, mine.text, mine.high ? SS_HUD_W / 2 : head.x, head.y - (mine.high ? 96 : 58), mine.alpha, mine.kind);
+  const now = slipstreamJuiceNow(s);
+  if (now) {
+    const { word, alpha } = now;
+    if (typeof word.at === "number") {
+      const o = rivalAt(s.rivals, word.at, s.tick);
+      const q = project(o.pos / SS_M, slipstreamRideE(o.lat, 0), 2.2);
+      if (q) juice(ctx, word.text, q.x, q.y - (word.kind === "dim" ? 30 : 50), alpha, word.kind);
+    } else if (head) juice(ctx, word.text, word.at === "high" ? SS_HUD_W / 2 : head.x, head.y - (word.at === "high" ? 96 : 58), alpha, word.kind);
+    return;
+  }
+  if (s.sprint === 1 && s.energy > 0 && s.draft < 0 && head) juice(ctx, "SPRINT", head.x, head.y - 58, 1, "au");
 }
 
 /** The whole HUD, in world units. */
@@ -419,24 +461,32 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
 
   // The first-time hint and its finger.
   const hint = slipstreamHint(s);
+  // The sprint's hint goes after your first hold in its window (a small HOLD ring low down, the gallery's).
+  const held = firstHoldTick(s, hint?.gesture === "sprint");
   if (hint) {
-    hintChip(ctx, hint.text);
     const W = SS_HUD_W;
     const H = SS_HUD_H;
-    if (hint.gesture === "climb") swipeDemo(ctx, s.tick, W * 0.72, H * 0.5, 0, -80, "SWIPE UP · CLIMB");
-    else if (hint.gesture === "dive") {
-      // Brightest as the exit comes: the finger dives once the perfect window opens.
-      const near = slipstreamExitGap(s.pos) <= s.lv.swoopGood;
-      if (near) swipeDemo(ctx, s.tick, W * 0.72, H * 0.42, 0, 120, "SWIPE DOWN · DIVE");
-      else finger(ctx, W * 0.72, H * 0.42, { press: 0.3 });
-    } else if (hint.gesture === "cover" && open) swipeDemo(ctx, s.tick, W * (open.lane === 1 ? 0.38 : 0.62), H * 0.72, open.lane === 1 ? 110 : -110, 0, open.lane === 1 ? "SWIPE → SWING OUT" : "SWIPE ← TUCK IN");
-    else if (hint.gesture === "sprint") {
-      const into = (s.pos - 2 * SS_LAP) / (40 * SS_M);
-      holdZone(ctx, 1 - Math.max(0, (into - 0.7) / 0.3));
-      const ph = (s.tick % 90) / 90;
-      // Pressed while you sprint (the finger is yours); otherwise it shows the press on a loop.
-      if (s.sprint === 1) finger(ctx, W * 0.36, H * 0.8, { press: 1, ring: 1, label: "HOLD" });
-      else finger(ctx, W * 0.36, H * 0.8, { press: ph > 0.15 && ph < 0.85 ? 1 : 0.3, ring: ph > 0.15 ? Math.min(1, (ph - 0.15) / 0.35) : 0, label: "HOLD" });
+    if (hint.gesture === "sprint") {
+      const a = held < 0 ? 1 : Math.max(0, 1 - (s.tick - held) / 18);
+      if (a > 0.01) {
+        hintChip(ctx, hint.text, a);
+        ctx.save();
+        ctx.globalAlpha = a;
+        const ph = (s.tick % 90) / 90;
+        // Pressed while you sprint (the finger is yours); otherwise it shows the press on a loop.
+        if (s.sprint === 1) finger(ctx, W * 0.36, H * 0.86, { press: 1, ring: 1, label: "HOLD" });
+        else finger(ctx, W * 0.36, H * 0.86, { press: ph > 0.15 && ph < 0.85 ? 1 : 0.3, ring: ph > 0.15 ? Math.min(1, (ph - 0.15) / 0.35) : 0, label: "HOLD" });
+        ctx.restore();
+      }
+    } else {
+      hintChip(ctx, hint.text);
+      if (hint.gesture === "climb") swipeDemo(ctx, s.tick, W * 0.72, H * 0.5, 0, -80, "SWIPE UP · CLIMB");
+      else if (hint.gesture === "dive") {
+        // Brightest as the exit comes: the finger dives once the perfect window opens.
+        const near = slipstreamExitGap(s.pos) <= s.lv.swoopGood;
+        if (near) swipeDemo(ctx, s.tick, W * 0.72, H * 0.42, 0, 120, "SWIPE DOWN · DIVE");
+        else finger(ctx, W * 0.72, H * 0.42, { press: 0.3 });
+      } else if (hint.gesture === "cover" && open) swipeDemo(ctx, s.tick, W * (open.lane === 1 ? 0.38 : 0.62), H * 0.72, open.lane === 1 ? 110 : -110, 0, open.lane === 1 ? "SWIPE → SWING OUT" : "SWIPE ← TUCK IN");
     }
   }
 
