@@ -1,16 +1,13 @@
 /**
  * arcade-standard-check's entry for `downhill` (Downhill, downhillRev 1, Sports, Dec 2026; docs/arcade-standard/downhill.md):
- * born on the standard. Kept in this subfolder on purpose until the game is registered (as the Joulz games' entries
- * were): arcade-standard-check reads only the top-level files and fails on an entry that isn't on STANDARD_ROSTER and
- * dealt in rooms. The second half moves this file up a level (fixing the relative import depths) and adds the roster
- * line. Until then downhill-check runs the same assertions on it (parts 1, 3, 4, 5 and the core line).
+ * born on the standard, on STANDARD_ROSTER since the game was registered (the second half, Dec 2026).
  *
  * Perfect runs are the oracle's logs on Normal's own deal seeds through the server replay; the core is gates passed on
  * a straight line, full at all 24; gold flags 3 each of 10; speed 40 on a finished run at par or better, 0 three seconds after par.
  */
-import { DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_RUN_TICKS, DH_SPEED_GAP, DH_SPEED_MAX, DOWNHILL_STD_SPEC, downhillGame, downhillInit, downhillStdParts, type DownhillState } from "../../../src/lib/arcade/downhill";
-import { DOWNHILL_DEAL } from "../../../src/lib/duel/downhillDeal.server";
-import { downhillOracleRun } from "../../downhill-oracle";
+import { DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_RUN_TICKS, DH_SPEED_GAP, DH_SPEED_MAX, DOWNHILL_STD_SPEC, downhillGame, downhillInit, downhillStdParts, type DownhillState } from "../../src/lib/arcade/downhill";
+import { DOWNHILL_DEAL } from "../../src/lib/duel/downhillDeal.server";
+import { downhillOracleRun } from "../downhill-oracle";
 import type { StdEntry } from "../entry";
 
 const rec = (s: DownhillState) => Object.fromEntries((downhillStdParts(s) ?? []).map((p) => [p.key, p.points]));

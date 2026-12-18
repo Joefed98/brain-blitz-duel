@@ -147,6 +147,7 @@ import {
   MUGGINS_TIME_MS,
   BLOCKFALL_TIME_MS,
   ALLEYROLL_TIME_MS,
+  DOWNHILL_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -183,6 +184,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
+  downhill: DOWNHILL_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1285,6 +1287,16 @@ const alleyRollSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** Downhill (Dec 2026): gates, gold and the time against par, as the grader stored them. */
+const downhillSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
+  return {
+    summary: `${n("gates")} of ${n("gatesDealt") || 24} gates, ${n("gold")} of ${n("goldDealt") || 10} gold flags`,
+    detail: [result.extra?.["finished"] ? `Finished in ${secs(n("time"))} (par ${secs(n("par"))})` : "Out of time", ...(n("poles") > 0 ? [`${n("poles")} pole${n("poles") === 1 ? "" : "s"} hit`] : [])],
+  };
+};
+
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
   keys.map(([key, label]) => `${label} ${Number(result.extra?.[key] ?? 0)}`).join(", ");
@@ -1953,6 +1965,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   alleyroll: alleyRollSummary,
+  downhill: downhillSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2068,6 +2081,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   muggins: () => null,
   blockfall: () => null,
   alleyroll: () => null,
+  downhill: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

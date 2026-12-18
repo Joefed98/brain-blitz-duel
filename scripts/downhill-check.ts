@@ -12,6 +12,9 @@
  *     poles and missed outside them, once each, in order; a pole slows and bounces the skier, once a gate; a fence stops
  *     the sideways run and costs speed; a gold flag is taken once, on contact; the finish line ends the run as
  *     finished, the 60 s buzzer as out of time;
+ *  3b. the pole push and the tuck: the ring's clock runs on flat skis and stops mid-carve; a full push on the beat,
+ *     half a little off it, nothing further off, mid-carve or twice a beat; the tuck's turn rate and top speed; a lean
+ *     change, standing up or a push ends the tuck; the ring meets no sooner than the human limits allow;
  *  4. the score: the parts sum to 200, the core a straight line of gates full at 24, gold 3 each, speed 40 only on a
  *     finished run, full at par; no input 0, any played run at least 1;
  *  5. the server path: bot and oracle logs, encoded as the phone encodes them, replay to the phone's own score with no
@@ -22,7 +25,7 @@
  *     Normal; downhillDealOf reads only a Downhill puzzle;
  *  7. the levels: plain data, distinct, each a step harder than the one before;
  *  8. the tilt mapping (phone only): straight is 0, a dead zone, full lean at 22°, turned with the screen;
- *  9. the arcade-standard entry (scripts/arcade-standard/new-dec-2026/downhill.ts): arcade-standard-check's parts 1, 3,
+ *  9. the arcade-standard entry (scripts/arcade-standard/downhill.ts): arcade-standard-check's parts 1, 3,
  *     4, 5 (on the stage's own help) and the core's straight line, and the entry's own assertions.
  *
  *   bun scripts/downhill-check.ts [--full]
@@ -32,8 +35,8 @@ import { execFileSync } from "node:child_process";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
-  downhillChecksum, downhillGameFor, downhillInit, downhillPlan, downhillPoles, downhillSpeeds, downhillStdParts, downhillStep, DH_FENCE_L, DH_FENCE_R, DH_GATES, DH_GOLD,
-  DH_GOLD_R, DH_INPUT_LEAN, DH_LEAN_MAX, DH_MIN_VY, DH_POLE_R, DH_RUN_TICKS, DH_SKIER_R, DOWNHILL_LEVELS, DOWNHILL_STD_SPEC, type DownhillState,
+  downhillBeat, downhillChecksum, downhillGameFor, downhillInit, downhillPlan, downhillPoles, downhillSpeeds, downhillStdParts, downhillStep, DH_BEAT, DH_BEAT_FIRST, DH_FENCE_L,
+  DH_FENCE_R, DH_FLAT_VX, DH_GATES, DH_GOLD, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_INPUT_RANGES, DH_PUSH, DH_PUSH_FULL, DH_PUSH_HALF, DH_STAND, DH_TUCK, DH_LEAN_MAX, DH_MIN_VY, DH_POLE_R, DH_RUN_TICKS, DH_SKIER_R, DOWNHILL_LEVELS, DOWNHILL_STD_SPEC, type DownhillState,
 } from "../src/lib/arcade/downhill";
 import { screenTiltDeg, tiltLean, DH_TILT_DEAD_DEG, DH_TILT_FULL_DEG } from "../src/lib/arcade/downhillTilt";
 import { decodeDownhillRun, downhillDealOf, encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
@@ -42,7 +45,7 @@ import { generateDownhill } from "../src/lib/duel/downhill.server";
 import { downhillBotEvents } from "./downhill-bots";
 import { downhillEncodeAndReplay, downhillOracleRun } from "./downhill-oracle";
 import { DOWNHILL_DEAL_LEVELS, DOWNHILL_DEAL_SIZE } from "./downhill-deal";
-import { entry, DOWNHILL_ENTRY_SEEDS } from "./arcade-standard/new-dec-2026/downhill";
+import { entry, DOWNHILL_ENTRY_SEEDS } from "./arcade-standard/downhill";
 import type { Level } from "../src/lib/levels/levels";
 
 console.error = () => {};
@@ -191,6 +194,64 @@ function play(seed: number, events: readonly ArcadeInputEvent[], level: Level = 
   ok(fin.ended === 1 && fin.endTick > 0, "finish: crossing the line ends the run as finished");
   const out = downhillStep({ ...empty, tick: DH_RUN_TICKS - 1 }, null);
   ok(out.ended === 2 && out.endTick === DH_RUN_TICKS, "buzzer: 60 s ends the run out of time");
+}
+
+/* 3b. The pole push and the tuck (Joe's gallery, #724). */
+{
+  const lv = DOWNHILL_LEVELS.normal;
+  const base = downhillInit(1);
+  const empty: DownhillState = { ...base, plan: { gates: Array.from({ length: DH_GATES }, (_, i) => ({ x: 200, y: 950_000 + i * 400 })), gold: [], finish: 999_999, par: 2000 }, acted: 1, vy: 1000 };
+  const act = (t: number, a: number): ArcadeInputEvent => ({ t, k: DH_INPUT_ACT, a, b: 0, c: 0, d: 0 });
+  const at = (s: DownhillState, flat: number, beat = 0): DownhillState => ({ ...s, flat, beat, vx: 0 });
+  const vyAfter = (s: DownhillState, input: ArcadeInputEvent | null) => downhillStep(s, input).vy;
+  // The push ring's clock.
+  const flatRun = (() => {
+    let s = empty;
+    for (let i = 0; i < 30; i++) s = downhillStep(s, null);
+    return s;
+  })();
+  ok(flatRun.flat === 30 && flatRun.beat === 0, "push: the ring's clock runs while the skis run flat");
+  const carving = (() => {
+    let s = { ...flatRun };
+    for (let i = 0; i < 20; i++) s = downhillStep(s, i === 0 ? ev(s.tick + 1, 64) : null);
+    return s;
+  })();
+  ok(carving.flat === 0 && Math.abs(carving.vx) > DH_FLAT_VX, "push: carving stops the ring's clock (it starts again when the skis next run flat)");
+  ok(downhillBeat(DH_BEAT_FIRST).beat === 1 && downhillBeat(DH_BEAT_FIRST).off === 0 && downhillBeat(DH_BEAT_FIRST + DH_BEAT).beat === 2 && downhillBeat(DH_BEAT_FIRST + DH_BEAT).off === 0, "push: the ring first meets 0.4 s after the skis go flat, then every 0.73 s");
+  // Full, half, none; one a beat; never mid-carve.
+  const none = vyAfter(at(empty, DH_BEAT_FIRST), null);
+  const full = downhillStep(at(empty, DH_BEAT_FIRST), act(1, DH_PUSH));
+  ok(full.vy === none + lv.push && full.pushes === 1 && full.beat === 1, `push: on the beat, a full push (+${lv.push})`);
+  ok(vyAfter(at(empty, DH_BEAT_FIRST + DH_PUSH_FULL), act(1, DH_PUSH)) === none + lv.push && vyAfter(at(empty, DH_BEAT_FIRST - DH_PUSH_FULL), act(1, DH_PUSH)) === none + lv.push, "push: full within 4 ticks either side of the meeting");
+  const half = downhillStep(at(empty, DH_BEAT_FIRST + DH_PUSH_FULL + 1), act(1, DH_PUSH));
+  ok(half.vy === none + (lv.push >> 1) && half.halfPushes === 1 && half.pushes === 0, "push: a little early or late, a half push");
+  ok(vyAfter(at(empty, DH_BEAT_FIRST + DH_PUSH_HALF + 1), act(1, DH_PUSH)) === none, "push: further off the beat, nothing");
+  ok(vyAfter(at(empty, DH_BEAT_FIRST, 1), act(1, DH_PUSH)) === none, "push: one push a beat");
+  ok(vyAfter(at(empty, DH_BEAT_FIRST + DH_BEAT), act(1, DH_PUSH)) === none + lv.push, "push: the next beat pushes again");
+  const midCarve = downhillStep({ ...empty, flat: 0, vx: 600, lean: 64 }, act(1, DH_PUSH));
+  ok(midCarve.vy === downhillStep({ ...empty, flat: 0, vx: 600, lean: 64 }, null).vy && midCarve.pops.at(-1)?.k === 10, "push: mid-carve a push does nothing");
+  ok(full.pops.at(-1)?.k === 7 && half.pops.at(-1)?.k === 8, "push: the moments a full and a half push show");
+  // The tuck.
+  const tucked = downhillStep(empty, act(1, DH_TUCK));
+  ok(tucked.tuck === 1 && tucked.pops.at(-1)?.k === 11, "tuck: a tuck input tucks");
+  ok(downhillSpeeds(lv, 0, 1000, 64, 1).vx === lv.tuckTurn && lv.tuckTurn < lv.turn, "tuck: the sideways speed follows the lean at the tuck's lower turn rate (wider turns)");
+  let tk = { vx: 0, vy: DH_MIN_VY };
+  for (let i = 0; i < 3000; i++) tk = downhillSpeeds(lv, tk.vx, tk.vy, 0, 1);
+  ok(Math.abs(tk.vy - lv.tuckTop) <= 8 && lv.tuckTop > lv.top, `tuck: running straight tucked settles at the tuck's top speed (${tk.vy} vs ${lv.tuckTop})`);
+  ok(downhillStep(tucked, ev(2, 20)).tuck === 0, "tuck: a change of lean ends it");
+  ok(downhillStep(tucked, ev(2, 0)).tuck === 1, "tuck: the same lean sent again keeps it");
+  ok(downhillStep(tucked, act(2, DH_STAND)).tuck === 0, "tuck: standing up ends it");
+  ok(downhillStep(tucked, act(2, DH_PUSH)).tuck === 0, "tuck: a push stands him up");
+  for (const level of DOWNHILL_DEAL_LEVELS) {
+    const l = DOWNHILL_LEVELS[level];
+    ok(l.push > 0 && l.tuckTop > l.top && l.tuckTurn > 0 && l.tuckTurn < l.turn, `levels: ${level}'s push, tuck top speed and tuck turn rate are set`);
+  }
+  // Readable under the human limits (0.25 s to react, 0.15 s to move): the ring shows from the moment the skis go flat,
+  // at least that long before it first meets, and each later meeting is a beat after the last.
+  const limits = Math.ceil(0.25 * 60) + Math.ceil(0.15 * 60);
+  ok(DH_BEAT_FIRST >= limits && DH_BEAT >= limits, `push: the ring meets no sooner than a human can react and swipe (${DH_BEAT_FIRST} and ${DH_BEAT} ticks ≥ ${limits})`);
+  // The inputs' ranges: kind 10 carries 1 … 3 only.
+  ok(DH_INPUT_RANGES.some((r) => r.k === DH_INPUT_ACT && r.a[0] === DH_PUSH && r.a[1] === DH_STAND), "input: kind 10 carries push, tuck and stand up only");
 }
 
 function stdOk([l, r]: [number, number]): boolean {

@@ -3,8 +3,8 @@
  * lean log; the server replays it on the STORED seed (a seed from the level's proved deal, downhillDeal.server.ts) at
  * the stored level and keeps its own score (makeArcadeRun).
  *
- * Unregistered (the first half): nothing in the app deals or grades a Downhill round yet. The puzzle shape lives here,
- * not in types.ts's PuzzleData union, so `downhillDealOf` reads a stored puzzle without widening the shared types.
+ * Registered (the second half, Dec 2026): the puzzle shape is types.ts's DownhillPuzzleData; `downhillDealOf` reads a
+ * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1.
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -15,16 +15,11 @@ import {
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
-export interface DownhillPuzzleData {
-  type: "downhill";
-  seed: number;
-  downhillRev: 1;
-  /** Absent = Normal. */
-  level?: Level;
-}
+export type { DownhillPuzzleData } from "./types";
+import type { DownhillPuzzleData } from "./types";
 
-/** The round's clock: the 60 s run + 3 s, as the other arcade games. */
-export const DOWNHILL_TIME_MS = 63_000;
+/** The round's clock (types.ts): the 60 s run + 3 s, as the other arcade games. */
+export { DOWNHILL_TIME_MS } from "./types";
 
 /** A stored puzzle read as Downhill's, or null (an unregistered stage reads its puzzle through this). */
 export function downhillDealOf(puzzle: unknown): DownhillPuzzleData | null {
@@ -60,6 +55,9 @@ export interface DownhillResult extends FlatReplay<DownhillState, DownhillCheckp
   gold: number;
   goldDealt: number;
   poles: number;
+  /** Pole pushes: full and half. */
+  pushes: number;
+  halfPushes: number;
   parts: StdPart[];
 }
 
@@ -77,6 +75,8 @@ export function replayDownhillRun(seed: number, raw: string, level?: Level | nul
     gold: s.gold,
     goldDealt: DH_GOLD,
     poles: s.poles,
+    pushes: s.pushes,
+    halfPushes: s.halfPushes,
     parts: downhillStdParts(s) ?? [],
   };
 }

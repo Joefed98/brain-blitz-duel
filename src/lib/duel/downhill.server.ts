@@ -1,7 +1,7 @@
 /**
  * Downhill's deal for a round (downhillRev 1; docs/arcade-standard/downhill.md): a seed from the level's proved list
- * (downhillDeal.server.ts), so 200 is reachable on every dealt round. Server-only (the lists are). Unregistered in the
- * first half: the second half calls `generateDownhill(gameSeed("downhill", context), level)` from generatePuzzle.
+ * (downhillDeal.server.ts), so 200 is reachable on every dealt round. Server-only (the lists are). generatePuzzle
+ * calls `generateDownhill(gameSeed("downhill", context), level)`.
  */
 import type { Level } from "@/lib/levels/levels";
 import { downhillDealSeed } from "./downhillDeal.server";

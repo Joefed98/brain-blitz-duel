@@ -17,6 +17,17 @@
  * or, behind one permission tap, the phone's tilt into a lean and sends it only on ticks where it changes; the sim
  * holds it in between. Every control writes the same lean, so a replay never knows which one made it.
  *
+ * The pole push and the tuck (Joe's gallery, #724, signed off 14 Dec 2026): kind 10 (ARCADE_INPUT_BUTTON), `a` = 1 a
+ * pole push (the phone's quick swipe down, or ↑ / Space), 2 tuck (a finger held down and still, or ↓ held), 3 stand
+ * up (the finger lifted, or ↓ released).
+ *  - The push: while the skis run flat (|sideways| ≤ DH_FLAT_VX) a ring closes round the boots on the skier's beat:
+ *    it first meets DH_BEAT_FIRST ticks after the skis went flat, then every DH_BEAT ticks. A push within
+ *    DH_PUSH_FULL ticks of a meeting adds the level's `push` to the speed down the hill, within DH_PUSH_HALF ticks
+ *    half of it, further off nothing; one push a beat. Mid-carve (the skis not flat) a push does nothing.
+ *  - The tuck: tucked, the drag is set from the level's `tuckTop` (more speed) and the sideways speed follows the lean
+ *    at `tuckTurn` (wider turns). Any change of lean ends it (sliding the finger leans and stands him up), and so does
+ *    a push.
+ *
  * Ghosts (later, not this half): other players' runs would be drawn from their stored logs replayed on this same
  * seed, display only, never touching this sim (see the note in src/puzzles/downhill.tsx).
  *
@@ -29,7 +40,7 @@
  * clock, the engine's PRNG for the deal. `step` is pure.
  */
 import type { Level } from "@/lib/levels/levels";
-import { ARCADE_INPUT_DRAG, clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
+import { ARCADE_INPUT_BUTTON, ARCADE_INPUT_DRAG, clampInt, inputRange, rngBelow, type ArcadeGame, type ArcadeInputEvent } from "./engine";
 import { stdEach, stdLine, stdPart, stdScore, stdSpeedInt, stdSum, type StdPart, type StdSpec } from "./arcadeStandard";
 import { hashInts } from "./cards/cards";
 
@@ -70,6 +81,19 @@ export const DH_MIN_VY = 192;
 
 export const DH_INPUT_LEAN = ARCADE_INPUT_DRAG;
 export const DH_LEAN_MAX = 64;
+/** Kind 10: `a` = DH_PUSH (a pole push), DH_TUCK (tuck), DH_STAND (stand up). */
+export const DH_INPUT_ACT = ARCADE_INPUT_BUTTON;
+export const DH_PUSH = 1;
+export const DH_TUCK = 2;
+export const DH_STAND = 3;
+/** The skis run flat while the sideways speed is at most this (1/256 px a tick). */
+export const DH_FLAT_VX = 96;
+/** The push ring's first meeting, ticks after the skis went flat, then one every DH_BEAT ticks (0.4 s, 0.73 s). */
+export const DH_BEAT_FIRST = 24;
+export const DH_BEAT = 44;
+/** A push this close (ticks) to a meeting is full; this close, half; further off, nothing. */
+export const DH_PUSH_FULL = 4;
+export const DH_PUSH_HALF = 10;
 
 /* ================================ Levels ================================ */
 
@@ -95,13 +119,18 @@ export interface DownhillLevel {
   carve: number;
   /** The speed part's par: the course's length ÷ this speed, in ticks. */
   parSpeed: number;
+  /** A full pole push's speed down the hill (a half push gives half). */
+  push: number;
+  /** Tucked: the top speed running straight, and the turn rate. */
+  tuckTop: number;
+  tuckTurn: number;
 }
 
 export const DOWNHILL_LEVELS: Readonly<Record<Level, DownhillLevel>> = {
-  easy: { gateW: 124, swing: [40, 110], spacing: [300, 360], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 900 },
-  normal: { gateW: 100, swing: [60, 140], spacing: [270, 330], goldOff: [30, 52], grav: 8, top: 1280, lat: 800, turn: 76, carve: 22, parSpeed: 990 },
-  hard: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1010 },
-  expert: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1030 },
+  easy: { gateW: 124, swing: [40, 110], spacing: [300, 360], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1045, push: 96, tuckTop: 1376, tuckTurn: 49 },
+  normal: { gateW: 100, swing: [60, 140], spacing: [270, 330], goldOff: [30, 52], grav: 8, top: 1280, lat: 800, turn: 76, carve: 22, parSpeed: 1100, push: 104, tuckTop: 1536, tuckTurn: 42 },
+  hard: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1100, push: 112, tuckTop: 1688, tuckTurn: 46 },
+  expert: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1105, push: 112, tuckTop: 1728, tuckTurn: 49 },
 };
 
 /** The level a run was dealt at (absent on a deal = Normal). */
@@ -198,13 +227,15 @@ export function downhillLatTarget(lv: DownhillLevel, lean: number): number {
   return Math.trunc((clampInt(lean, -DH_LEAN_MAX, DH_LEAN_MAX) * lv.lat) / DH_LEAN_MAX);
 }
 
-/** One tick of the skis (no gates, fences or poles): the new sideways and downhill speeds. */
-export function downhillSpeeds(lv: DownhillLevel, vx: number, vy: number, lean: number): { vx: number; vy: number } {
+/** One tick of the skis (no gates, fences or poles): the new sideways and downhill speeds (tucked: `tuck` 1). */
+export function downhillSpeeds(lv: DownhillLevel, vx: number, vy: number, lean: number, tuck = 0): { vx: number; vy: number } {
   const want = downhillLatTarget(lv, lean);
+  const turn = tuck ? lv.tuckTurn : lv.turn;
+  const top = tuck ? lv.tuckTop : lv.top;
   let nvx = vx;
-  if (nvx < want) nvx = Math.min(want, nvx + lv.turn);
-  else if (nvx > want) nvx = Math.max(want, nvx - lv.turn);
-  const drag = Math.trunc((vy * vy) / Math.trunc((lv.top * lv.top) / lv.grav));
+  if (nvx < want) nvx = Math.min(want, nvx + turn);
+  else if (nvx > want) nvx = Math.max(want, nvx - turn);
+  const drag = Math.trunc((vy * vy) / Math.trunc((top * top) / lv.grav));
   const carve = ((nvx < 0 ? -nvx : nvx) * lv.carve) >> 12;
   const nvy = Math.max(DH_MIN_VY, vy + lv.grav - drag - carve);
   return { vx: nvx, vy: nvy };
@@ -223,7 +254,10 @@ export function downhillPoles(lv: DownhillLevel, g: DownhillGate): [number, numb
 
 /* ================================ State ================================ */
 
-/** A moment the renderer shows (display only, but deterministic): 1 gate, 2 missed gate, 3 pole, 4 gold, 5 fence, 6 finish. */
+/**
+ * A moment the renderer shows (display only, but deterministic): 1 gate, 2 missed gate, 3 pole, 4 gold, 5 fence,
+ * 6 finish, 7 a full push, 8 a half push, 9 a push off the beat (nothing), 10 a push mid-carve (nothing), 11 tucked.
+ */
 export interface DownhillPop {
   t: number;
   k: number;
@@ -247,6 +281,15 @@ export interface DownhillState {
   vy: number;
   /** The lean held (−64 … 64). */
   lean: number;
+  /** 1 while tucked. */
+  tuck: number;
+  /** Ticks the skis have run flat (0 while carving): the push ring's clock. */
+  flat: number;
+  /** The beat (counted from the skis going flat, 1 = the first meeting) last pushed on, 0 none since they went flat. */
+  beat: number;
+  /** Pushes: full and half. */
+  pushes: number;
+  halfPushes: number;
   /** The next gate to cross. */
   next: number;
   /** Gates passed and missed, and the passed ones as a bitmask. */
@@ -286,6 +329,11 @@ export function downhillInit(seed: number, levelName?: Level | null): DownhillSt
     vx: 0,
     vy: DH_START_VY,
     lean: 0,
+    tuck: 0,
+    flat: 0,
+    beat: 0,
+    pushes: 0,
+    halfPushes: 0,
     next: 0,
     passed: 0,
     missed: 0,
@@ -309,6 +357,26 @@ function pushPop(pops: readonly DownhillPop[], pop: DownhillPop): DownhillPop[] 
   return out;
 }
 
+/**
+ * The push ring at `flat` ticks of flat skis: the nearest meeting (1 = the first) and the ticks from it. The ring is
+ * drawn closing on that meeting; a push is judged on it.
+ */
+export function downhillBeat(flat: number): { beat: number; off: number } {
+  if (flat <= DH_BEAT_FIRST + (DH_BEAT >> 1)) return { beat: 1, off: flat - DH_BEAT_FIRST };
+  const u = flat - DH_BEAT_FIRST;
+  const n = Math.trunc((u + (DH_BEAT >> 1)) / DH_BEAT);
+  return { beat: n + 1, off: u - n * DH_BEAT };
+}
+
+/** What a push at `flat` ticks of flat skis would do: 2 full, 1 half, 0 nothing (off the beat, or that beat used). */
+export function downhillPushGrade(flat: number, usedBeat: number): number {
+  if (flat <= 0) return 0;
+  const { beat, off } = downhillBeat(flat);
+  if (beat === usedBeat) return 0;
+  const d = off < 0 ? -off : off;
+  return d <= DH_PUSH_FULL ? 2 : d <= DH_PUSH_HALF ? 1 : 0;
+}
+
 const REACH_POLE = (DH_SKIER_R + DH_POLE_R) * 256;
 const REACH_GOLD = (DH_SKIER_R + DH_GOLD_R) * 256;
 
@@ -319,12 +387,38 @@ export function downhillStep(state: DownhillState, input: ArcadeInputEvent | nul
   const plan = state.plan;
   let lean = state.lean;
   let acted = state.acted;
+  let tuck = state.tuck;
+  let beat = state.beat;
+  let pushes = state.pushes;
+  let halfPushes = state.halfPushes;
+  let pops: readonly DownhillPop[] = state.pops;
+  let boost = 0;
   if (input && input.k === DH_INPUT_LEAN) {
     lean = clampInt(input.a, -DH_LEAN_MAX, DH_LEAN_MAX);
     acted = 1;
+    // Sliding the finger leans and stands him up.
+    if (lean !== state.lean) tuck = 0;
+  } else if (input && input.k === DH_INPUT_ACT) {
+    acted = 1;
+    if (input.a === DH_TUCK) {
+      if (!tuck) pops = pushPop(pops, { t: tick, k: 11, x: state.px >> 8, y: state.py >> 8 });
+      tuck = 1;
+    } else if (input.a === DH_STAND) tuck = 0;
+    else if (input.a === DH_PUSH) {
+      // A push stands him up; it counts only on flat skis, on a beat not yet pushed on.
+      tuck = 0;
+      const grade = state.flat > 0 ? downhillPushGrade(state.flat, state.beat) : 0;
+      if (grade) {
+        boost = grade === 2 ? lv.push : lv.push >> 1;
+        beat = downhillBeat(state.flat).beat;
+        if (grade === 2) pushes += 1;
+        else halfPushes += 1;
+      }
+      pops = pushPop(pops, { t: tick, k: grade === 2 ? 7 : grade === 1 ? 8 : state.flat > 0 ? 9 : 10, x: state.px >> 8, y: state.py >> 8 });
+    }
   }
-  let { vx, vy } = downhillSpeeds(lv, state.vx, state.vy, lean);
-  let pops: readonly DownhillPop[] = state.pops;
+  let { vx, vy } = downhillSpeeds(lv, state.vx, state.vy, lean, tuck);
+  vy += boost;
 
   // Poles: the next gate's and the last one's (the skier can still clip a pole just past its line).
   let pmask = state.pmask;
@@ -399,6 +493,11 @@ export function downhillStep(state: DownhillState, input: ArcadeInputEvent | nul
     }
   }
 
+  // The push ring's clock: it runs while the skis run flat, and starts again when they next go flat.
+  const isFlat = (vx < 0 ? -vx : vx) <= DH_FLAT_VX;
+  const flat = isFlat ? state.flat + 1 : 0;
+  if (!isFlat) beat = 0;
+
   let ended = 0;
   let endTick = 0;
   if (ny >= plan.finish * 256) {
@@ -409,7 +508,7 @@ export function downhillStep(state: DownhillState, input: ArcadeInputEvent | nul
     ended = 2;
     endTick = tick;
   }
-  return { ...state, tick, lean, px: nx, py: ny, vx, vy, next, passed, missed, gmask, pmask, poles, got, gold, fences, onFence, ended, endTick, acted, pops };
+  return { ...state, tick, lean, tuck, flat, beat, pushes, halfPushes, px: nx, py: ny, vx, vy, next, passed, missed, gmask, pmask, poles, got, gold, fences, onFence, ended, endTick, acted, pops };
 }
 
 /** The top of the view down the hill (whole px): the skier sits DH_CAM below the HUD band. */
@@ -474,7 +573,7 @@ export interface DownhillCheckpoint {
 }
 
 export function downhillChecksum(state: DownhillState): number {
-  return hashInts([state.tick, state.px, state.py, state.vx, state.vy, state.lean, state.next, state.passed, state.missed, state.gmask, state.pmask, state.poles, state.got, state.gold, state.fences, state.onFence, state.ended, state.acted]);
+  return hashInts([state.tick, state.px, state.py, state.vx, state.vy, state.lean, state.tuck, state.flat, state.beat, state.pushes, state.halfPushes, state.next, state.passed, state.missed, state.gmask, state.pmask, state.poles, state.got, state.gold, state.fences, state.onFence, state.ended, state.acted]);
 }
 
 export function downhillCheckpoint(state: DownhillState): DownhillCheckpoint {
@@ -483,7 +582,7 @@ export function downhillCheckpoint(state: DownhillState): DownhillCheckpoint {
 
 /* ================================ Game ================================ */
 
-export const DH_INPUT_RANGES = [inputRange(DH_INPUT_LEAN, [-DH_LEAN_MAX, DH_LEAN_MAX])] as const;
+export const DH_INPUT_RANGES = [inputRange(DH_INPUT_LEAN, [-DH_LEAN_MAX, DH_LEAN_MAX]), inputRange(DH_INPUT_ACT, [DH_PUSH, DH_STAND])] as const;
 
 const games = new Map<Level, ArcadeGame<DownhillState, ArcadeInputEvent | null>>();
 

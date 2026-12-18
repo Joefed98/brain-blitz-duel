@@ -7,6 +7,10 @@
  * past the next two objectives, and keeps the lean whose rollout passes the most gates, takes the most gold, clips no
  * pole and keeps the most speed. Its inputs are what a phone sends: a lean (kind 7) only on ticks where it changes.
  *
+ * The pole push and the tuck (#724): on flat skis it pushes on the ring's meeting (a full push), in its rollouts too,
+ * unless it changes the lean on that tick; and at each plan it also tries tucking on the lean it holds for a while
+ * (`TUCK_HOLDS`) and tucks when that rollout is worth at least the best standing one.
+ *
  * What it sees (Dec 2026, the chase camera): the oracle and the bots see only what the camera shows (downhillView.ts
  * `downhillSees`, the same picture the phone draws), remembering each objective once it has been on screen; with
  * DH_SEE_ALL=1 they see the whole course, as before, for the comparison in the doc.
@@ -21,8 +25,8 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  downhillCheckpoint, downhillGameFor, downhillStep, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD_R, DH_INPUT_LEAN, DH_LEAN_MAX, DH_POLE_R, DH_SKIER_R, DOWNHILL_LEVELS,
-  type DownhillState,
+  downhillCheckpoint, downhillGameFor, downhillPushGrade, downhillStep, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_POLE_R,
+  DH_PUSH, DH_SKIER_R, DH_TUCK, DOWNHILL_LEVELS, type DownhillState,
 } from "../src/lib/arcade/downhill";
 import { encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
 import type { Level } from "../src/lib/levels/levels";
@@ -109,51 +113,101 @@ export function downhillLineLean(s: DownhillState, objs: readonly Objective[], o
 }
 
 const FAN = [-64, -48, -32, -20, -10, 0, 10, 20, 32, 48, 64];
+/** How long a tried tuck holds the lean before the line takes over (ticks). */
+const TUCK_HOLDS = [12, 24, 48];
 
-/** Rolls `lean` for `hold` ticks then the line, until two objectives are behind (or `cap` ticks); its value. */
-function rollout(s0: DownhillState, objs: readonly Objective[], lean: number, hold: number, o: LineOpts, cap: number): number {
+/**
+ * The event a skier sends this tick for the lean it wants: the lean when it changes; else a tuck while `tuck` asks
+ * for one; else, untucked on flat skis, a push on the ring's meeting (when `push`).
+ */
+export function downhillActFor(s: DownhillState, want: number, tuck: boolean, push = true): { k: number; a: number } | null {
+  if (want !== s.lean) return { k: DH_INPUT_LEAN, a: want };
+  if (tuck) return s.tuck ? null : { k: DH_INPUT_ACT, a: DH_TUCK };
+  if (push && !s.tuck && downhillPushGrade(s.flat, s.beat) === 2) return { k: DH_INPUT_ACT, a: DH_PUSH };
+  return null;
+}
+
+/**
+ * Rolls `lean` for `hold` ticks then the line, until two objectives are behind (or `cap` ticks); its value. With
+ * `tuckFor`, it holds today's lean tucked for that many ticks instead (`lean` is then the lean held).
+ */
+function rollout(s0: DownhillState, objs: readonly Objective[], lean: number, hold: number, o: LineOpts, cap: number, tuckFor = 0, push = true): number {
   const lineNext = ahead(s0, objs, o);
   const stopY = (lineNext[2] ?? lineNext[1] ?? lineNext[0])?.y ?? s0.plan.finish;
   let s = s0;
-  let cur = s0.lean;
   for (let i = 0; i < cap && !s.ended && s.py / 256 <= stopY + 2; i++) {
-    const want = i < hold ? lean : downhillLineLean(s, objs, o);
-    const ev = want !== cur ? { t: s.tick + 1, k: DH_INPUT_LEAN, a: want, b: 0, c: 0, d: 0 } : null;
-    cur = want;
-    s = downhillStep(s, ev);
+    const tucking = i < tuckFor;
+    const want = tucking ? s0.lean : i < hold ? lean : downhillLineLean(s, objs, o);
+    // Standing on the line keeps a tuck it already has until the lean changes.
+    const act = downhillActFor(s, want, tucking || (s.tuck === 1 && want === s.lean), push);
+    s = downhillStep(s, act ? { t: s.tick + 1, k: act.k, a: act.a, b: 0, c: 0, d: 0 } : null);
   }
   return (s.passed - s0.passed) * 10_000 - (s.missed - s0.missed) * 20_000 + (o.gold ? (s.gold - s0.gold) * 6_000 : 0) - (s.poles - s0.poles) * 8_000 - (s.fences - s0.fences) * 3_000 + s.vy + (s.py - s0.py) / 64;
 }
 
 /** The planner's lean now: the best of the fan (and the line's own lean). */
 export function downhillPlanLean(s: DownhillState, objs: readonly Objective[], o: LineOpts = ORACLE_LINE, holds: readonly number[] = [4, 10, 20], cap = 170): number {
+  return downhillPlan(s, objs, o, holds, cap, false, false).lean;
+}
+
+/** The planner's choice now: the best lean of the fan and, with `tucks`, whether to tuck on the lean held. */
+export function downhillPlan(s: DownhillState, objs: readonly Objective[], o: LineOpts = ORACLE_LINE, holds: readonly number[] = [4, 10, 20], cap = 170, tucks = true, pushes = true): { lean: number; tuck: boolean; push: boolean } {
   const line = downhillLineLean(s, objs, o);
   let best = line;
-  let bestV = rollout(s, objs, line, holds[0]!, o, cap);
+  let bestV = rollout(s, objs, line, holds[0]!, o, cap, 0, pushes);
   for (const hold of holds)
     for (const c of FAN) {
       if (c === line && hold === holds[0]) continue;
-      const v = rollout(s, objs, c, hold, o, cap);
+      const v = rollout(s, objs, c, hold, o, cap, 0, pushes);
       if (v > bestV) {
         bestV = v;
         best = c;
       }
     }
-  return best;
+  // The push: kept only when the chosen line is worth at least as much with it as without.
+  let push = pushes;
+  const without = pushes ? rollout(s, objs, best, holds[0]!, o, cap, 0, false) : -Infinity;
+  if (without > bestV) {
+    bestV = without;
+    push = false;
+  }
+  let tuck = false;
+  if (tucks)
+    for (const t of TUCK_HOLDS) {
+      const v = rollout(s, objs, s.lean, 0, o, cap, t, pushes);
+      if (v >= bestV) {
+        bestV = v;
+        tuck = true;
+      }
+    }
+  return { lean: tuck ? s.lean : best, tuck, push };
 }
 
+/** Which of the new moves a run of the oracle may use. */
+export interface OracleMoves {
+  push: boolean;
+  tuck: boolean;
+}
+/** The oracle tries these in turn and keeps the first run that scores 200 (all of them, the push alone, the tuck alone, neither). */
+export const ORACLE_MOVES: readonly OracleMoves[] = [
+  { push: true, tuck: true },
+  { push: true, tuck: false },
+  { push: false, tuck: true },
+  { push: false, tuck: false },
+];
+
 /** The oracle's log on `seed` (it plans every `every` ticks on what the camera has shown). */
-export function downhillOracleEvents(seed: number, level?: Level | null, every = 2): { events: ArcadeInputEvent[]; state: DownhillState } {
+export function downhillOracleEvents(seed: number, level?: Level | null, every = 2, moves: OracleMoves = ORACLE_MOVES[0]!): { events: ArcadeInputEvent[]; state: DownhillState } {
   const game = downhillGameFor(level);
   let s = game.init(seed);
   const objs = downhillObjectives(s);
   const memory = new Set<number>();
   const events: ArcadeInputEvent[] = [];
-  let lean = 0;
+  let plan = { lean: 0, tuck: false, push: true };
   while (!game.isOver(s)) {
-    if (s.tick % every === 0) lean = downhillPlanLean(s, cameraSeen(s, objs, memory));
-    let ev: ArcadeInputEvent | null = null;
-    if (lean !== s.lean) ev = recordInput(events, { t: s.tick + 1, k: DH_INPUT_LEAN, a: lean, b: 0, c: 0, d: 0 }, game.inputRanges);
+    if (s.tick % every === 0) plan = downhillPlan(s, cameraSeen(s, objs, memory), ORACLE_LINE, [4, 10, 20], 170, moves.tuck, moves.push);
+    const act = downhillActFor(s, plan.lean, plan.tuck || (s.tuck === 1 && plan.lean === s.lean), plan.push);
+    const ev = act ? recordInput(events, { t: s.tick + 1, k: act.k, a: act.a, b: 0, c: 0, d: 0 }, game.inputRanges) : null;
     s = game.step(s, ev);
   }
   return { events, state: s };
@@ -173,9 +227,15 @@ export function downhillEncodeAndReplay(seed: number, events: ArcadeInputEvent[]
   return { raw, live: s, result: replayDownhillRun(seed, raw, level) };
 }
 
+/** The oracle's run on `seed`: the first of ORACLE_MOVES whose run scores 200 through the server replay (else the last). */
 export function downhillOracleRun(seed: number, level?: Level | null) {
-  const { events } = downhillOracleEvents(seed, level);
-  return { events, ...downhillEncodeAndReplay(seed, events, level) };
+  let out!: ReturnType<typeof downhillEncodeAndReplay> & { events: ArcadeInputEvent[]; moves: OracleMoves };
+  for (const moves of ORACLE_MOVES) {
+    const { events } = downhillOracleEvents(seed, level, 2, moves);
+    out = { events, moves, ...downhillEncodeAndReplay(seed, events, level) };
+    if (!out.result.flagged && out.result.score === 200) break;
+  }
+  return out;
 }
 
 if (import.meta.main) {
@@ -183,9 +243,9 @@ if (import.meta.main) {
   const seeds = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
   for (const seed of seeds.length ? seeds : [1, 2, 3, 4, 5, 6, 7, 8]) {
     const t0 = performance.now();
-    const { result: r } = downhillOracleRun(seed, level);
+    const { result: r, events } = downhillOracleRun(seed, level);
     console.log(
-      `${level} seed ${seed}: ${r.score}${r.flagged ? " FLAGGED" : ""} · gates ${r.gates}/${DH_GATES} · gold ${r.gold} · poles ${r.poles} · ${r.finished ? `${(r.time / 60).toFixed(1)} s (par ${(r.par / 60).toFixed(1)} s)` : "not finished"} · ${Math.round(performance.now() - t0)} ms`,
+      `${level} seed ${seed}: ${r.score}${r.flagged ? " FLAGGED" : ""} · gates ${r.gates}/${DH_GATES} · gold ${r.gold} · poles ${r.poles} · pushes ${r.state.pushes}+${r.state.halfPushes} · tucks ${events.filter((e) => e.k === 10 && e.a === 2).length} · ${r.finished ? `${(r.time / 60).toFixed(1)} s (par ${(r.par / 60).toFixed(1)} s)` : "not finished"} · ${Math.round(performance.now() - t0)} ms`,
     );
   }
   void DOWNHILL_LEVELS;

@@ -24,7 +24,9 @@ import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downh
 import { useDownhillTilt, type TiltStatus } from "@/lib/arcade/downhillTilt";
 import { downhillDealOf, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import type { DownhillPuzzleData } from "@/lib/duel/types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const DOWNHILL_NAME = "Downhill";
 /** A drag this many world px sideways from where the finger went down is full lean. */
@@ -213,3 +215,12 @@ export const downhillPuzzleParts = {
 };
 
 export { DownhillStage, DownhillReveal, DownhillIntroExample };
+
+/** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
+export const downhillPuzzle: PuzzleDefinition = {
+  key: "downhill",
+  category: "arcade",
+  ...downhillPuzzleParts,
+  name: gameDisplayName("downhill"),
+  generate: () => ({ type: "downhill", seed: 1, downhillRev: 1 }) satisfies DownhillPuzzleData,
+};
