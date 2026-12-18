@@ -620,9 +620,12 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
   // The start: a ghost thumb and the touch ring in the lit zone below the puck, before the first shot.
   if (!s.shots && s.phase === PR_READY && !view?.drag) {
     const p = prAtSim(cam, s.x, s.y);
-    // The touch ring beside the puck on the side with more room (clear of the mallet resting under it).
-    const zx = p.x > W / 2 ? Math.max(48, p.x - 110) : Math.min(W - 48, p.x + 110);
-    const zy = Math.min(H - 70, p.y + (H - p.y) * 0.55);
+    // The touch ring beside the mallet resting under the puck, on the side with more room, clear of it.
+    const m = prMalletAt(s, null);
+    const mc = prAt(cam, m.tx, m.ty, PR_TABLE.malletH);
+    const reach = prScaleAt(cam, m.tx, m.ty) * PR_TABLE.malletR + 28 + 10;
+    const zx = mc.x > W / 2 ? Math.max(40, mc.x - reach) : Math.min(W - 40, mc.x + reach);
+    const zy = Math.min(H - 64, mc.y + 18);
     ctx.save();
     ctx.setLineDash([5, 6]);
     ctx.strokeStyle = "rgba(255,217,138,0.55)";
