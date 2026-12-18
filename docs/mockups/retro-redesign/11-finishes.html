@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Win and loss finishes</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+  .fin-grid { display: grid; grid-template-columns: 160px repeat(2, 262px) minmax(240px, 1fr); gap: 16px 20px; align-items: start; margin-top: 24px; }
+  .fin-name { font: var(--jz-type-heading); padding-top: 26px; }
+  .fin-name small { display: block; font: var(--jz-type-caption); color: var(--jz-text-3); margin-top: 4px; }
+  .fin-cell span { display: block; font: var(--jz-type-caption); color: var(--jz-text-3); margin-bottom: 6px; }
+  .fin-frame { width: 262px; height: 466px; overflow: hidden; border-radius: var(--jz-radius-lg); outline: 1px solid var(--jz-line); }
+  .fin-frame { height: 567px; background: #000; }
+  .fin-frame img { width: 262px; height: 567px; display: block; }
+  .fin-notes { font: var(--jz-type-caption); color: var(--jz-text-2); padding-top: 26px; }
+  .fin-notes b { color: var(--jz-text); }
+</style>
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  // Round 2: each finish lives in its own game's page (`?end=win|loss`), drawn with that game's own art and hero
+  // object; this page shows all twenty side by side.
+  const GAMES = [
+    ["01-hover", "Hover", "The craft clears the last barrier and boosts up and out of the top.", "It clips the next pylon’s cap, sparks out and drops."],
+    ["02-breaker", "Breaker", "The ball meets the last brick, a gold one, and it bursts.", "The ball falls past the paddle, whose lights fade."],
+    ["03-pinball", "Pinball", "The last goal lands and the table lights gold from the flippers up.", "The ball drains between the flippers; the table goes dark row by row."],
+    ["04-blockzone", "Blockzone", "At the buzzer a band of light sweeps down the well; the low stack glints.", "The stack tops out, the top flashes red, the well greys from the top."],
+    ["05-rally", "Rally", "The last return blazes into the gold target; the near-edge bulbs light gold.", "The return skips past your paddle off the near edge; the court dims."],
+    ["06-tempo", "Tempo", "A gold final chord across all five lanes; the highway flares gold.", "The highway winds down: the sound wave sinks in pitch, the lanes go dark one by one."],
+    ["07-meteor", "Meteor", "The comet’s last run speeds up and streaks out over the field’s edge.", "It turns into a rock and shatters, the tail breaking into its colours."],
+    ["08-spacewalk", "Spacewalk", "The last hop lands square in a bay; the dock lights gold.", "A ship clips the astronaut, who tumbles away into space."],
+    ["09-wavefront", "Wavefront", "The last bolt opens the mothership’s core and it bursts in a chain of blasts.", "An enemy bolt hits the hero ship on its last life and it explodes."],
+    ["10-fission", "Fission", "The last (gold) atom splits and the chamber calms to a steady green.", "An atom drops on the cannon on its last life; the chamber flashes red."],
+  ];
+  // Built from each game's own -win / -loss screenshot (390 × 844, the moment the shots script freezes), so
+  // every frame shows; a click opens the live, animated finish.
+  const shot = (f, end) => `../../../screenshots/retro-redesign/round-5/${f}-${end}.png`;
+  const q = Retro.q;
+  if (q.has("game")) { // older links: open the game's own finish
+    const g = GAMES.find(([f]) => f.endsWith(q.get("game")));
+    if (g) location.replace(`${g[0]}.html?phone=1&end=${q.get("end") || "win"}${q.has("t") ? `&t=${q.get("t")}` : ""}`);
+    return;
+  }
+  document.title = "Retro redesign: Win and loss finishes";
+  const ready = document.fonts ? document.fonts.load("800 24px Archivo") : Promise.resolve();
+  ready.then(() => {
+    const m = document.createElement("main"); m.className = "deck";
+    m.innerHTML = `<div class="deck-top"><h1>Win and loss finishes</h1><span class="crumb"><a href="index.html">Retro redesign gallery</a>, round 5, mockup only</span></div>
+      <p class="lede">Each game ends in its own world with its own hero object, in today’s look: no banner over play. Once the moment has played, every run, won or lost, settles on the RUN BANKED band (today’s, lit) with its counts rising; a win carries a small gold line above the title. Each frame is the game’s finish moment at 390 × 844, from its own screenshot; click one to play it live. Display only: no stamps.</p>
+      <div class="fin-grid">${GAMES.map(([f, name, w, l]) => `<div class="fin-name">${name}</div>
+        <div class="fin-cell"><span>Win: ${w}</span><a class="fin-frame" href="${f}.html?phone=1&end=win" style="display:block"><img alt="${name} win finish" src="${shot(f, "win")}"></a></div>
+        <div class="fin-cell"><span>Loss: ${l}</span><a class="fin-frame" href="${f}.html?phone=1&end=loss" style="display:block"><img alt="${name} loss finish" src="${shot(f, "loss")}"></a></div>
+        <div class="fin-notes">Open <a href="${f}.html?phone=1&end=win">win</a> or <a href="${f}.html?phone=1&end=loss">loss</a> on its own. Built in <b>${f}.html</b> from the game’s own art.</div>`).join("")}</div>`;
+    document.body.appendChild(m);
+    const imgs = Array.from(m.querySelectorAll("img"));
+    Promise.all(imgs.map((i) => i.decode().catch(() => { throw new Error(`missing finish image ${i.getAttribute("src")}`); })))
+      .then(() => { window.__ready = true; }, (e) => { console.error(e.message); window.__ready = true; });
+  });
+})();
+</script>
+</body>
+</html>

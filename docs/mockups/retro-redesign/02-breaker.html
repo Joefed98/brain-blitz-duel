@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retro redesign: Breaker</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<script src="assets/kit.js"></script>
+</head>
+<body>
+<script>
+(() => {
+  const { ease, clamp, lerp, rng, ptext, glow, noGlow, rr, burst, callout, seg } = Retro;
+  // brkRev 13's wall: 9 columns × 9 rows of 81 bricks (3 gold), world 420 wide; the 84 px paddle.
+  const WW = 420, COLS = 9, ROWS = 9, BW = 44, BH = 20, GAP = 2, PADW = 84, PADH = 12;
+  // Today's row colours, top to bottom (red, orange, yellow, green, teal, sky, lavender, red, orange).
+  const ROW_COL = ["#E8344F", "#F2782F", "#F2C232", "#8EE06A", "#2ED8B8", "#4FB8F0", "#A98BF0", "#E8344F", "#F2782F"];
+  const gold = new Set(["1,5", "2,2", "2,8"]);
+  const POWER = { "1,4": "multi", "5,0": "wide", "5,2": "fire", "5,3": "twin", "6,4": "twin" };
+  const gone = new Set(["8,0", "8,1", "7,1", "8,7", "8,8", "7,8", "6,8", "8,4", "8,5", "7,4", "6,4", "5,4", "4,4", "0,0", "0,1", "1,0"]);
+  const SLIDE = [3, 6]; // the two sliding rows (from 30 s and 60 s)
+  const CYCLE = 8000;
+  const OFFS = [-0.85, 0.35, -0.2, 0.75, 0]; // where the ball meets the paddle, each bounce (−1 left end … 1 right end)
+  const MAXA = (60 * Math.PI) / 180; // the smooth angle: straight up at the centre, 60° at either end
+
+  // Today's brick in pixel art, upgraded: a flat face in the row colour with hard 2 px bevels (light top and left,
+  // shade bottom and right), a 2 px glint in the top-left corner and a soft glow in its own colour. Gold and power-up
+  // bricks keep today's dark face and pixel icon.
+  const px = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  function brick(ctx, x, y, w, h, col, kind, t) {
+    x = Math.round(x); y = Math.round(y);
+    if (kind === "gold" || kind) {
+      const isGold = kind === "gold";
+      glow(ctx, isGold ? "#FFD45A" : "rgba(200,220,255,0.6)", isGold ? 10 + 5 * Math.sin(t / 200) : 6);
+      px(ctx, x, y, w, h, isGold ? "#3A2A08" : "#141A33"); noGlow(ctx);
+      const edge = isGold ? "#FFD45A" : "#E8EEFF", edgeLo = isGold ? "#B8861C" : "#8A96C0";
+      px(ctx, x, y, w, 2, edge); px(ctx, x, y, 2, h, edge); px(ctx, x, y + h - 2, w, 2, edgeLo); px(ctx, x + w - 2, y, 2, h, edgeLo);
+      const cx = x + w / 2, cy = y + h / 2;
+      if (isGold) {
+        // today's gold bar, in pixel rows
+        [["#FFF1B8", 6, -4], ["#FFD45A", 8, -2], ["#F2B93C", 9, 0], ["#E0A42A", 10, 2]].forEach(([c, hw, dy]) => px(ctx, cx - hw, cy + dy, hw * 2, 2, c));
+        // today's gold corner pieces: a pixel sparkle (a 2 × 6 cross) in the top-left and bottom-right corners,
+        // twinkling gently in turn (round 4, Joe's note)
+        for (const [sx, sy, ph] of [[6, 4, 0], [w - 7, h - 7, Math.PI]]) {
+          ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t / 260 + ph);
+          px(ctx, x + sx, y + sy - 2, 2, 6, "#FFF3B0"); px(ctx, x + sx - 2, y + sy, 6, 2, "#FFF3B0");
+        }
+        ctx.globalAlpha = 1;
+      } else if (kind === "fire") {
+        glow(ctx, "#FF8A3D", 8); px(ctx, cx - 2, cy - 4, 10, 8, "#FF8A3D"); px(ctx, cx + 2, cy - 2, 6, 4, "#FFE08A"); noGlow(ctx);
+        px(ctx, cx - 12, cy - 1, 8, 2, "#FF4F6E");
+      } else if (kind === "twin" || kind === "multi") {
+        const n = kind === "twin" ? 2 : 3;
+        for (let i = 0; i < n; i++) { const bx = cx + (i - (n - 1) / 2) * 10; px(ctx, bx - 2, cy - 4, 4, 8, "#FFFFFF"); px(ctx, bx - 4, cy - 2, 8, 4, "#FFFFFF"); }
+      } else if (kind === "wide") {
+        px(ctx, cx - 10, cy + 1, 20, 4, "#FFFFFF"); px(ctx, cx - 2, cy - 5, 4, 6, "#FFFFFF");
+      }
+      return;
+    }
+    glow(ctx, col, 7); px(ctx, x, y, w, h, col); noGlow(ctx);
+    px(ctx, x, y, w, 2, shade(col, 0.45)); px(ctx, x, y + 2, 2, h - 2, shade(col, 0.3));
+    px(ctx, x, y + h - 2, w, 2, shade(col, -0.4)); px(ctx, x + w - 2, y + 2, 2, h - 4, shade(col, -0.28));
+    px(ctx, x + 4, y + 4, 2, 2, "rgba(255,255,255,0.85)"); px(ctx, x + 6, y + 4, 6, 2, "rgba(255,255,255,0.35)");
+  }
+  function shade(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (c) => clamp(Math.round(c * (1 + k)), 0, 255);
+    return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
+  }
+
+
+  // Round 4 (Joe's note): today's trapezium paddle (angled ends, the bottom wider than the top, as retroPaddle draws
+  // it), kept lit and 3D in round 1's colours: a pale top face, a front face shaded in stepped pixel bands (white to
+  // blue), the angled ends in a darker blue with a magenta light running up each slope, a dark lower lip, the cyan glow
+  // and underline, and its shadow on the court. Each 2 px row steps in 2 px at each end, so the ends are true 45°
+  // pixel slopes. `dim` fades its lights (the loss), `hot` flashes it white on contact.
+  function paddle(ctx, cx, y, t, dim = 0, hot = 0) {
+    const x = Math.round(cx - PADW / 2); y = Math.round(y);
+    const mix = (c) => (dim ? shadeTo(c, dim) : c);
+    // its cyan light and shadow on the court
+    ctx.save(); ctx.globalAlpha = 0.55 * (1 - dim * 0.6);
+    const sg = ctx.createRadialGradient(cx, y + PADH + 8, 0, cx, y + PADH + 8, PADW * 0.75);
+    sg.addColorStop(0, "rgba(54,226,245,0.4)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg; ctx.fillRect(cx - PADW, y, PADW * 2, 34); ctx.restore();
+    ctx.globalAlpha = 0.6; px(ctx, x + 4, y + PADH + 4, PADW - 8, 4, "#02030A"); ctx.globalAlpha = 1;
+    // rows from the top face (r = -3 … -1, seen a little from above) down the front face (r = 0 … 5); inset per row
+    const ROWS = [["#AFC2EA", -3], ["#D3E0FA", -2], ["#EEF4FF", -1], ["#FFFFFF", 0], ["#B9CCF2", 1], ["#93ABE0", 2], ["#7590CF", 3], ["#5B78BA", 4], ["#4562A2", 5]];
+    const inset = (r) => (5 - r) * 2; // 16 px in at the top face's back row, 0 at the bottom
+    glow(ctx, hot ? "#FFFFFF" : "#36E2F5", (hot ? 24 : 14) * (1 - dim));
+    for (const [c, r] of ROWS) { const i = inset(r); px(ctx, x + i, y + r * 2, PADW - i * 2, 2, mix(hot && r >= 0 ? "#FFFFFF" : c)); }
+    noGlow(ctx);
+    // the angled ends: a 6 px darker band along each slope, with the magenta light running up it
+    for (const [c, r] of ROWS) {
+      const i = inset(r), shadeC = r < 0 ? "#5A6CA8" : r < 3 ? "#3E5090" : "#2C3B74";
+      px(ctx, x + i, y + r * 2, 6, 2, mix(shadeC)); px(ctx, x + PADW - i - 6, y + r * 2, 6, 2, mix(shadeC));
+    }
+    ctx.globalAlpha = 1 - dim * 0.9; glow(ctx, "#FF4FD8", 8);
+    for (let r = 0; r <= 4; r++) { const i = inset(r); px(ctx, x + i + 2, y + r * 2, 2, 2, r === 0 ? "#FFC4F2" : "#FF4FD8"); px(ctx, x + PADW - i - 4, y + r * 2, 2, 2, r === 0 ? "#FFC4F2" : "#FF4FD8"); }
+    noGlow(ctx); ctx.globalAlpha = 1;
+    // the lower lip in shadow
+    px(ctx, x + 2, y + PADH, PADW - 4, 2, mix("#25356A"));
+    // a specular glint across the front's upper band
+    px(ctx, x + 20, y + 2, 22, 2, mix("#E8F0FF")); px(ctx, x + 46, y + 2, 8, 2, mix("#E8F0FF"));
+    // the cyan underline
+    ctx.globalAlpha = 1 - dim * 0.85; px(ctx, x + 14, y + PADH - 2, PADW - 28, 2, "#36E2F5"); ctx.globalAlpha = 1;
+  }
+  function shadeTo(hex, k) {
+    const n = parseInt(hex.slice(1), 16);
+    const f = (c, d) => Math.round(lerp(c, d, k * 0.75));
+    return `rgb(${f(n >> 16, 40)},${f((n >> 8) & 255, 46)},${f(n & 255, 70)})`;
+  }
+  // The ball, today's pale cyan, as a pixel ball (2 px blocks) with a soft glow; the trail is pixel squares.
+  function ball(ctx, x, y, a = 1) {
+    ctx.globalAlpha = a; glow(ctx, "#9FE8FF", 16);
+    x = Math.round(x); y = Math.round(y);
+    px(ctx, x - 2, y - 6, 4, 12, "#D8F6FF"); px(ctx, x - 4, y - 4, 8, 8, "#D8F6FF"); px(ctx, x - 6, y - 2, 12, 4, "#D8F6FF");
+    noGlow(ctx);
+    px(ctx, x - 4, y + 2, 2, 2, "#8CCFE8"); px(ctx, x + 2, y + 2, 2, 2, "#8CCFE8"); px(ctx, x - 2, y + 4, 4, 2, "#8CCFE8");
+    px(ctx, x - 4, y - 4, 4, 2, "#FFFFFF"); px(ctx, x - 4, y - 2, 2, 2, "#FFFFFF");
+    ctx.globalAlpha = 1;
+  }
+  function trailDot(ctx, x, y, i) { ctx.globalAlpha = 0.07 * (7 - i); const z = Math.max(2, 8 - i) & ~1; px(ctx, x - z / 2, y - z / 2, z, z, "#7CF4FF"); ctx.globalAlpha = 1; }
+
+  // Today's court: deep navy, faint stars, scanlines, a cyan frame. Upgraded: two star layers and a faint lit floor.
+  // Round 1's gradient behind the bricks (Joe's pick): navy to near black, drifting bokeh, a perspective floor grid.
+  function backdrop(ctx, W, H, t) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#0A0F2E"); g.addColorStop(0.6, "#070A1F"); g.addColorStop(1, "#04050E");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // layer 1: soft bokeh lights drifting
+    const r = rng(9);
+    for (let i = 0; i < 16; i++) {
+      const x = r() * W, y = ((r() * H + t * 0.006 * (1 + i % 3)) % H), rad = 18 + r() * 40;
+      const b = ctx.createRadialGradient(x, y, 0, x, y, rad);
+      b.addColorStop(0, i % 2 ? "rgba(77,140,255,0.16)" : "rgba(255,79,216,0.12)"); b.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = b; ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    // layer 2: a perspective floor grid lit from below
+    ctx.save(); ctx.strokeStyle = "rgba(54,226,245,0.10)"; ctx.lineWidth = 1;
+    const hy = H * 0.35;
+    for (let i = -10; i <= 10; i++) { ctx.beginPath(); ctx.moveTo(W / 2 + i * 8, hy); ctx.lineTo(W / 2 + i * 70, H); ctx.stroke(); }
+    for (let j = 1; j < 12; j++) { const k = Math.pow(j / 12, 2); const y = hy + k * (H - hy); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    ctx.restore();
+    const floor = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, W * 0.9);
+    floor.addColorStop(0, "rgba(54,226,245,0.14)"); floor.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = floor; ctx.fillRect(0, 0, W, H);
+  }
+
+  Retro.page({
+  signedOff: "Round 4", // Joe signed this page off as round 4 (14 Dec 2026); unchanged in round 5
+    id: "breaker", name: "Breaker", roundS: 90, cycle: CYCLE, restT: 2600,
+    lede: "Round 4: round 3 with two of Joe’s notes: today’s trapezium paddle shape (angled ends), still lit and 3D in round 1’s colours, and today’s gold corner sparkles on the gold bricks. Round 3: today’s rainbow wall, gold and power-up bricks and pale cyan ball kept in pixel art, with one smooth aim arc in place of round 2’s five-line fan and round 1’s paddle (Joe’s pick) made solid and 3D. The gradient behind the bricks stays; the sliding rows have no grey lines; the paddle sits lower for more court.",
+    notes: [
+      { h: "Round 4 (Joe’s notes on round 3)", items: [
+        "The paddle is today’s trapezium again: the angled ends (a true pixel slope, 2 px in per 2 px row), the bottom wider than the top, in place of round 3’s rounder capsule. It stays lit and 3D in round 1’s colours: pale top face, white-to-blue front bands, darker blue slopes with the magenta light running up each, the cyan glow and underline.",
+        "Gold bricks keep today’s gold corner pieces: a pixel sparkle in the top-left and bottom-right corners, twinkling in turn.",
+        "Everything else is exactly round 3."] },
+      { h: "Round 3 (Joe’s notes on round 2)", items: [
+        "One smooth aim arc: a faint dotted arc from 60° left to 60° right, centred where the ball meets the paddle, with a lit mark and a short lead-out showing the angle the ball leaves at. It brightens as the ball comes in and fades while it is far away. The five-line fan is gone.",
+        "Pixel art kept: bricks have hard 2 px bevels (light top and left, shade bottom and right) and a pixel glint; the gold bar, power-up icons, ball, trail and shards are whole pixel blocks. Only the glow round them is soft.",
+        "The paddle is solid and 3D: a pale top face seen a little from above, a bright front edge, a front face darkening in pixel bands, darker ends with the magenta lights, a lower lip in shadow, its cyan light and shadow on the court."] },
+      { h: "Kept from today", items: [
+        "The row colours (red, orange, yellow, green, teal, sky, lavender) and the flat brick with its light top strip.",
+        "Gold bricks (dark face, gold border, gold bar, gold corner sparkles) and power-up bricks (dark face, white icon).",
+        "The paddle’s trapezium shape (angled ends).",
+        "The pale cyan ball, the cyan rails, the pixel-font HUD (BRICKS, GOLD)."] },
+      { h: "From round 1 (Joe’s picks)", items: [
+        "The paddle’s colours (white to blue, cyan glow, cyan underline, magenta end lights), now 3D on today’s trapezium.",
+        "The gradient behind the bricks: navy to near black, drifting bokeh lights and a perspective floor grid lit from under the paddle."] },
+      { h: "Upgraded", items: [
+        "Sliding rows: no grey lines; a short light edge on the leading side shows the slide.",
+        "Brick break: pixel shards in the brick’s colour and a white flash, a small gold +1 beside the hit. No LIGHTNING-style banner across the court.",
+        "The paddle sits 14 px lower; the court runs to the screen’s foot.",
+        "The smooth angle: straight up off the centre, up to 60° off the ends, every point between on a straight line (today a few fixed steps)."] },
+      { h: "Art standard", items: ["Paddle 84 world px: 78 px on 390 wide (20 %). Ball 12 px with a trail (today about 7 px)."] },
+      { kind: "stamp", h: "Needs a stamp", items: [
+        "The smooth angle and the lower paddle line change the physics: a new brkRev. Unchanged from round 2.",
+        "The aim arc, the 3D paddle, the pixel art and the bigger ball drawing are display only (the trapezium spans the same 84 px hit box at its base; its top face is drawn above the box, nothing below it); a bigger ball hit box would be part of the same stamp."] },
+    ],
+    score: (t) => 88 + Math.floor(t / 300),
+    timeLeft: (t) => 0.58 - t / 90000,
+    hud: (t) => {
+      const b = 56 + Math.floor(t / 1600);
+      return { l: [{ label: "BRICKS", value: `${b}/81` }], r: [{ label: "GOLD", value: "0/3", tone: "gold" }] };
+    },
+    finish: {
+      accent: "#36E2F5",
+      win: { kicker: "WALL CLEARED", stats: [["BRICKS", 81], ["GOLD", 3], ["TIME LEFT", 14, "s"]], score: 200 },
+      loss: { stats: [["BRICKS", 63], ["GOLD", 1]], score: 131 },
+      hud: (t, win) => ({ l: [{ label: "BRICKS", value: win ? (t > 900 ? "81/81" : "80/81") : "63/81" }], r: [{ label: "GOLD", value: win ? (t > 900 ? "3/3" : "2/3") : "1/3", tone: "gold" }] }),
+      // Win: the ball meets the last brick (gold) and it bursts. Loss: the ball falls past the paddle, which dims.
+      draw(ctx, t, W, H, win) {
+        backdrop(ctx, W, H, t);
+        const s = W / WW; ctx.save(); ctx.scale(s, s);
+        const WH = H / s, padY = WH - 30;
+        const wallX = (WW - (COLS * (BW + GAP) - GAP)) / 2, wallY = 66;
+        glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(2, 48, 2, WH - 48); ctx.fillRect(WW - 4, 48, 2, WH - 48); noGlow(ctx);
+        const ballAt = (x, y, a) => ball(ctx, x, y, a);
+        let padX = WW / 2, dim = 0;
+        if (win) {
+          const bx = wallX + 5 * (BW + GAP), by = wallY + 2 * (BH + GAP), hitT = 900;
+          if (t < hitT) brick(ctx, bx, by, BW, BH, ROW_COL[2], "gold", t);
+          const q = Math.min(1, t / hitT);
+          for (let i = 6; i > 0; i--) { const qq = Math.max(0, q - i * 0.03); trailDot(ctx, lerp(padX, bx + BW / 2, qq), lerp(padY - 6, by + BH + 6, qq), i); }
+          if (t < hitT + 80) ballAt(lerp(padX, bx + BW / 2, q), lerp(padY - 6, by + BH + 6, q));
+          Retro.flash(ctx, WW, WH, t - hitT, "#FFF1B8", 300);
+          Retro.shards(ctx, bx + BW / 2, by + BH / 2, t - hitT, ["#FFD45A", "#FFF1B8", "#FFFFFF", "#F2782F"], 34, 260, 3);
+          Retro.rings(ctx, bx + BW / 2, by + BH / 2, t - hitT, "#FFD45A");
+          burst(ctx, bx + BW / 2, by + BH / 2, (t - hitT) / 600, "#FFD45A", 16, 60, 9);
+        } else {
+          for (let row = 0; row < 4; row++) for (let c = 0; c < COLS; c++) if ((c * 5 + row * 3) % 4 !== 0) brick(ctx, wallX + c * (BW + GAP), wallY + row * (BH + GAP), BW, BH, ROW_COL[row], row === 1 && c === 5 ? "gold" : null, t);
+          const k = seg(t, 0, 1300);
+          padX = lerp(WW * 0.62, WW * 0.48, ease(seg(t, 0, 700)));
+          ballAt(lerp(WW * 0.28, WW * 0.2, k), lerp(WH * 0.55, WH + 20, k * k), 1 - seg(t, 1100, 1400));
+          dim = seg(t, 500, 1700);
+        }
+        // the 3D paddle; on a loss its lights fade
+        paddle(ctx, padX, padY, t, dim);
+        ctx.restore();
+      },
+    },
+    draw(ctx, t, W, H) {
+      backdrop(ctx, W, H, t);
+      const s = W / WW;
+      ctx.save(); ctx.scale(s, s);
+      const WH = H / s;
+      const wallX = (WW - (COLS * (BW + GAP) - GAP)) / 2, wallY = 66;
+      // Round 5 centring check: the play area's outer left and right edges, CSS px (shots.ts: |l - (W - r)| <= 2).
+      window.__play = { l: wallX * s, r: (wallX + COLS * (BW + GAP) - GAP) * s }; // the brick wall
+      // side walls: lit rails
+      glow(ctx, "#2EC8E0", 10); ctx.fillStyle = "#2EC8E0"; ctx.fillRect(2, 48, 2, WH - 48); ctx.fillRect(WW - 4, 48, 2, WH - 48); noGlow(ctx);
+      const padY = WH - 30;
+      const bounceMs = 1600;
+      const n = Math.floor(t / bounceMs), k = (t % bounceMs) / bounceMs;
+      const off = OFFS[n % OFFS.length], nextOff = OFFS[(n + 1) % OFFS.length];
+      // the paddle moves to meet the next contact
+      const contactX = WW / 2 + Math.sin(n * 1.7) * 80;
+      const nextContactX = WW / 2 + Math.sin((n + 1) * 1.7) * 80;
+      const padX0 = contactX - (off * PADW) / 2, padX1 = nextContactX - (nextOff * PADW) / 2;
+      const padX = lerp(padX0, padX1, Retro.easeIO(seg(k, 0.45, 0.95)));
+      const ang = off * MAXA;
+      const topY = wallY + ROWS * (BH + GAP) + 6;
+      const upLen = (padY - topY) / Math.cos(ang);
+      const hitX = clamp(contactX + Math.sin(ang) * upLen, 24, WW - 24);
+      // bricks (clipped to the court, so a sliding row passes under the rails)
+      ctx.save(); ctx.beginPath(); ctx.rect(4, 0, WW - 8, WH); ctx.clip();
+      for (let row = 0; row < ROWS; row++) {
+        const sl = SLIDE.includes(row);
+        const dx = sl ? Math.sin(t / 900 + row) * 22 : 0;
+        for (let c = 0; c < COLS; c++) {
+          if (gone.has(`${row},${c}`)) continue;
+          const x = wallX + c * (BW + GAP) + dx, y = wallY + row * (BH + GAP);
+          const key = `${row},${c}`;
+          brick(ctx, x, y, BW, BH, ROW_COL[row], gold.has(key) ? "gold" : POWER[key] || null, t);
+          if (sl) { const v = Math.cos(t / 900 + row); ctx.fillStyle = `rgba(255,255,255,${0.25 * Math.abs(v)})`; ctx.fillRect(v > 0 ? x + BW : x - 3, y + 3, 3, BH - 6); }
+        }
+      }
+      ctx.restore();
+      // One smooth aim arc (Joe's note, in place of round 2's five-line fan): a faint arc over the paddle from 60° left
+      // to 60° right, in pixel dots, brightening towards the lit mark that shows the angle this contact sends the ball,
+      // with a short dotted lead-out along it. It sits with the paddle and fades while the ball is far away.
+      {
+        const near = 1 - seg(k, 0.12, 0.3) + seg(k, 0.78, 0.96);
+        const nOff = k < 0.5 ? off : nextOff, aim = nOff * MAXA, R = 62;
+        const ox = padX + (nOff * PADW) / 2, oy = padY - 2;
+        ctx.save(); ctx.globalAlpha = 0.25 + 0.75 * clamp(near, 0, 1);
+        for (let d = -60; d <= 60; d += 4) {
+          const a = (d * Math.PI) / 180, close = Math.max(0, 1 - Math.abs(a - aim) / 0.5);
+          ctx.globalAlpha = (0.22 + 0.6 * close) * (0.35 + 0.65 * clamp(near, 0, 1));
+          px(ctx, ox + Math.sin(a) * R - 1, oy - Math.cos(a) * R - 1, 2, 2, close > 0.6 ? "#FFFFFF" : "#36E2F5");
+        }
+        // the end ticks at ±60°
+        for (const e of [-1, 1]) { const a = e * MAXA; ctx.globalAlpha = 0.5 * (0.35 + 0.65 * clamp(near, 0, 1)); px(ctx, ox + Math.sin(a) * (R + 4) - 2, oy - Math.cos(a) * (R + 4) - 2, 4, 4, "#36E2F5"); }
+        // the lit mark and its lead-out
+        ctx.globalAlpha = clamp(near, 0, 1);
+        glow(ctx, "#FFFFFF", 10); px(ctx, ox + Math.sin(aim) * R - 3, oy - Math.cos(aim) * R - 3, 6, 6, "#FFFFFF"); noGlow(ctx);
+        for (let j = 1; j < 6; j++) { ctx.globalAlpha = clamp(near, 0, 1) * (0.6 - j * 0.1); px(ctx, ox + Math.sin(aim) * (R + 6 + j * 10) - 1, oy - Math.cos(aim) * (R + 6 + j * 10) - 1, 2, 2, "#FFFFFF"); }
+        ctx.restore();
+      }
+      // the ball: up along this bounce's angle, then back down to the next contact
+      let bx, by;
+      if (k < 0.5) { const q = k / 0.5; bx = lerp(contactX, hitX, q); by = lerp(padY - 6, topY, q); }
+      else { const q = (k - 0.5) / 0.5; bx = lerp(hitX, nextContactX, q); by = lerp(topY, padY - 6, q); }
+      // trail
+      for (let i = 6; i > 0; i--) {
+        const kk = Math.max(0, k - i * 0.012);
+        let tx, ty;
+        if (kk < 0.5) { const q = kk / 0.5; tx = lerp(contactX, hitX, q); ty = lerp(padY - 6, topY, q); } else { const q = (kk - 0.5) / 0.5; tx = lerp(hitX, nextContactX, q); ty = lerp(topY, padY - 6, q); }
+        trailDot(ctx, tx, ty, i);
+      }
+      ball(ctx, bx, by);
+      // the brick break at the top of each bounce
+      const bAge = (k - 0.5) * bounceMs;
+      if (bAge > 0 && bAge < 700) {
+        const q = bAge / 700, col = ROW_COL[6 + (n % 3)];
+        const r = rng(n + 3);
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (r() - 0.5) * 2.6, v = 40 + r() * 70;
+          const x = hitX + Math.cos(a) * v * q, y = topY - 8 + Math.sin(a) * v * q + 120 * q * q;
+          ctx.globalAlpha = 1 - q; ctx.fillStyle = i % 3 ? col : "#FFFFFF";
+          const z = 4 + (i % 3) * 2; ctx.fillRect(Math.round(x) - z / 2, Math.round(y) - 2, z, z);
+        }
+        ctx.globalAlpha = Math.max(0, 1 - q * 3); glow(ctx, "#FFFFFF", 20); ctx.fillStyle = "#FFFFFF"; ctx.fillRect(hitX - 22, topY - 18, 44, 20); noGlow(ctx); ctx.globalAlpha = 1;
+        ctx.save(); ctx.scale(1 / s, 1 / s); callout(ctx, "+1", (hitX + 30) * s, (topY - 8) * s, bAge, "#FFD45A", 12, 700); ctx.restore();
+      }
+      // the 3D paddle, a dip and white flash on contact
+      paddle(ctx, padX, padY + (k < 0.06 ? 2 * (1 - k / 0.06) : 0), t, 0, k < 0.1);
+      ctx.restore();
+    },
+  });
+})();
+</script>
+</body>
+</html>
