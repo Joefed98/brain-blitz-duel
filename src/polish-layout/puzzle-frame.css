@@ -103,6 +103,46 @@
   max-width: 100%;
   color: var(--jz-text-3);
 }
+/* The column figure (opt-in, `cols`; the new-games gallery's kit, Dec 2026): the centred figure, then small columns,
+   each a label in capitals over its value, divided by a thin rule. */
+[data-figure-own][data-figure-cols] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+[data-figure-own][data-figure-cols] .figure-unit {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.figure-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-left: 16px;
+  border-left: 1px solid color-mix(in srgb, var(--jz-text) 22%, transparent);
+}
+.figure-slot .figure-col-label {
+  min-width: 0;
+  white-space: nowrap;
+  font-size: var(--jz-size-caption);
+  line-height: var(--jz-line-caption);
+  font-weight: var(--jz-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--jz-text-3);
+}
+.figure-col-value {
+  white-space: nowrap;
+  font-size: var(--jz-size-body);
+  line-height: var(--jz-line-body);
+  font-weight: var(--jz-weight-black);
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+}
+.figure-col[data-tone="gold"] .figure-col-value { color: var(--jz-gold); }
+.figure-col[data-tone="warn"] .figure-col-value { color: var(--jz-loss); }
+.figure-col[data-tone="caution"] .figure-col-value { color: var(--jz-level-hard); }
 /* The row figure (opt-in, `layout: "row"`; the Word galleries, 14 Dec 2026): the figure at the left, its side on the
    right: "4 /53 words" then pills, or one big figure ("par 11"). Sizes from the galleries' kit. */
 [data-figure-own][data-figure-row] {

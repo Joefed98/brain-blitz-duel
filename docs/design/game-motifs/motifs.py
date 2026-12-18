@@ -272,6 +272,10 @@ M["sudoku"] = [eo(rr(2, 2, 20, 20, 2), rr(4, 4, 16, 16, .6)), rr(11.2, 3, 1.6, 1
 M["codeword"] = [eo(rr(2.2, 2.2, 19.6, 19.6, 1.6), *[rr(3.2 + x * 3.6, 3.2 + y * 3.6, 2.9, 2.9, .3)
                   for y, row in enumerate(["....#", ".#.#.", ".....", ".#.#.", "#...."]) for x, c in enumerate(row) if c == "."])]
 
+# Round Trip (Dec 2026, the gallery's round-3 motif): one loop through five towns, the towns as dots.
+_RT = [(5.1, 8.6), (12, 3.9), (20.1, 8.1), (18.4, 18.9), (7.7, 19.7)]
+M["roundtrip"] = [cap(*_RT[i], *_RT[(i + 1) % 5], 0.95) for i in range(5)] + [circ(x, y, 2.4) for x, y in _RT]
+
 
 def svg(parts):
     out = []

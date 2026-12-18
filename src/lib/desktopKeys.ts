@@ -111,6 +111,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   fences: [["Click an edge", "line, ✕, clear"], ["Drag", "draw along edges"]],
   fillomino: [["← → ↑ ↓", "cell"], ["1–9", "number"], ["Backspace", "clear"]],
   bridges: [["Drag", "towards an island"]],
+  roundtrip: [["Drag", "through every town"], ["Z", "undo leg"], ["R", "clear"]],
   kakuro: [["← → ↑ ↓", "cell"], ["1–9", "digit"], ["Backspace", "clear"], ["P", "pencil"]],
   tower: [["1–3", "peg"], ["Z", "undo"], ["R", "reset"]],
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],

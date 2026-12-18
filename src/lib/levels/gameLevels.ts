@@ -431,6 +431,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
+  // Round Trip (roundTrip.ts ROUND_TRIP_LEVEL_RULES, Dec 2026): towns, their closest spacing, the clock and Expert's river
+  // (every crossing 20 km, one ferry free). Normal is 11 towns in 75 s. Every map's best loop is exact (Held–Karp, checked
+  // by brute force in roundtrip-check).
+  roundtrip: {
+    levels: {
+      easy: { settings: { towns: 8, gapKm: 22, timeMs: 60_000 }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
+      hard: { settings: { towns: 14, gapKm: 15, timeMs: 90_000 }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
+      expert: { settings: { towns: 14, gapKm: 15, timeMs: 90_000, river: true }, oneSolution: { proof: "scripts/roundtrip-check.ts" } },
+    },
+  },
   // Ballpark (numlineLevels.server.ts): Normal is today's game; three lines of five numbers at every level.
   numline: {
     levels: {

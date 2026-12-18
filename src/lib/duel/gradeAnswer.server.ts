@@ -19,6 +19,7 @@ import { splitTimeline, TIMELINE_MAX_CHARS } from "./standard/timeline";
 import { answerCapFor, gradeSubmission, latestTapMs, type Graded, type SubmitExtra } from "./grade";
 import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
+import { gradeRoundTrip } from "./roundTrip.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -32,6 +33,9 @@ export function gradeAnswer(
   extra?: SubmitExtra,
   receivedMsRemaining?: number,
 ): Graded {
+  // Round Trip (roundTripRev 1, Dec 2026): its own grade end to end, a pen log replayed against the stored map and held
+  // to the receipt (roundTrip.server.ts), on the puzzle standard's shape. No older path ever graded it.
+  if (puzzle.type === "roundtrip") return gradeRoundTrip({ puzzle, answer: sent, ...(receivedMsRemaining === undefined ? {} : { receivedMsRemaining }) });
   // On a standard stamp the phone appends a draft timeline (standard/timeline.ts): graded and stored without it.
   const std = usesStandard(puzzle);
   // On a standard stamp the body is cut to the game's answer cap before any grader reads it (and the whole text

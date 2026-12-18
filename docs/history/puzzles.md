@@ -273,6 +273,27 @@
   where frame-probe's real-server deal can't run (no sign-in in a cloud container). Review frames
   `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
   (`screenshots/redesign-dec-2026/puzzle-frame/`).
+- **Round Trip (Logic, new, `roundtrip`)** (18 Dec 2026; the signed round-3 mockup in #752,
+  `docs/mockups/new-games-dec-2026/games/roundtrip.md`): draw one loop from Start through every town and home, as short
+  as you can, scored against the exact shortest loop. Born at `roundTripRev` 1 on the puzzle scoring standard's shape
+  (`standardFinish` / `standardUnfinished`, its own grade like Common Ground's, not a `STANDARD_STAMPS` entry): a closed
+  loop is 150 + Length 25 (only the best loop takes all 25; any longer loop at most 24, falling to 0 at 10 % over) +
+  Speed 25 (full by 30 s, 0 at the buzzer); an open loop is up to 120 (legs drawn / towns), below the 130 cap. Rules,
+  deal, log and score in `src/lib/duel/roundTrip.ts` (shared), grade in `roundTrip.server.ts`, stage, reveal and intro
+  in `src/puzzles/roundTrip.tsx`. The map is dealt once on the server from the room seed salted by type and level (towns
+  in whole 0.1 km units on a 120 × 160 km sheet, each level's spacing; Expert's river in whole units every 2 km, every
+  town 9 km clear of it, at least four towns a bank, the toll 20 km a crossing, the ferry by the mockup's rule: the
+  shortest opposite-bank, one-crossing leg not in the toll-only best loop), and Held–Karp (the gallery's
+  `src/roundtrip-solve.mjs` solver) stores the exact best loop (`solution`, server-only) and `bestKm`. River crossings
+  are counted exactly on integers (no sampling). The phone sends the pen's log (`rt1:` town@ms, u@ms, x@ms); the server
+  replays it, drops events after the receipt + 1.5 s, and adds up the legs itself. Levels: Easy 8 towns 60 s, Normal 11
+  75 s, Hard 14 90 s, Expert 14 + river and ferry 90 s. The play hint "a crossing is never in the best loop" shows on
+  flat maps only (with tolls a crossed leg can be best). The frame's big figure gained optional columns
+  (`FrameFigure.cols`, additive) for "Best / Towns" and "Best / Over". Checks: roundtrip-check (deals, ferry rule, exact
+  crossings, Held–Karp against brute force and every start town, the log, the score) and roundtrip-200-check (every
+  room deal at every level reaches 200 through `gradeAnswer` from the phone's half alone; one short, a longer loop and a
+  late close stay below). Sheets `bun scripts/shots/roundtrip-sheets.ts --mock=<#752 checkout>`
+  (`screenshots/new-games-build-dec-2026/roundtrip/`).
 
 ## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
 

@@ -57,6 +57,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   spotdiff: { mode: "keep", hints: [{ match: /^next/i, key: "N" }] },
   symscan: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   bridges: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  roundtrip: { mode: "keep", hints: [{ match: /^undo leg$/i, key: "Z" }, { match: /^clear$/i, key: "R" }] },
   fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   pipes: { mode: "keep", hints: [{ match: /\bundo$/i, key: "Z" }, { match: /\breset\b/i, key: "R" }] },
   shikaku: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
