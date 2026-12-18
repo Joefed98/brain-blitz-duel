@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
@@ -42,6 +42,35 @@ function IntroExample() {
   );
 }
 
+/** The footer's hint for the moment (the signed mockup's four): before the first shot, while aiming, the win, the loss. */
+type Hint = "start" | "aim" | "won" | "lost";
+const HINT_TEXT: Record<Hint, string> = {
+  start: "Drag down anywhere, let go to shoot",
+  aim: "Flick sideways as you let go: spin",
+  won: "Target reached: run over",
+  lost: "Time up",
+};
+
+/** The footer: the hint with its target mark, and the gold SPIN chip while the aimed shot carries spin. */
+function HintRow({ hint, spin }: { hint: Hint; spin: boolean }) {
+  const over = hint === "won" || hint === "lost";
+  return (
+    <div data-puckrush-hint={hint} className="flex h-[52px] shrink-0 items-center justify-center gap-2.5 px-4 text-center">
+      {over ? null : (
+        <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: "var(--jz-gold-ink)" }}>
+          <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--jz-gold-ink)" }} />
+        </span>
+      )}
+      <span className={`text-sm font-semibold ${over ? "text-foreground" : "text-muted-foreground"}`}>{HINT_TEXT[hint]}</span>
+      {hint === "aim" && spin ? (
+        <span data-puckrush-spin="" className="shrink-0 rounded-full border px-2 py-0.5 text-xs font-extrabold" style={{ borderColor: "var(--jz-gold-ink)", color: "var(--jz-gold-ink)" }}>
+          SPIN
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 interface Gesture {
   x0: number;
   y0: number;
@@ -63,6 +92,37 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     } };
   }, [view, level]);
   const g = useRef<Gesture | null>(null);
+  /** Set below: the draw tells the footer the moment (setState only when it changes). */
+  const hintNow = useRef<((s: PrState) => void) | null>(null);
+  // The footer's hint, changed only when the moment changes (a few renders a run, never a frame's).
+  const [hint, setHintState] = useState<Hint>("start");
+  const [spin, setSpinState] = useState(false);
+  const hintRef = useRef<Hint>("start");
+  const spinRef = useRef(false);
+  const setHint = useCallback((h: Hint) => {
+    if (hintRef.current !== h) setHintState((hintRef.current = h));
+  }, []);
+  const setSpin = useCallback((on: boolean) => {
+    if (spinRef.current !== on) setSpinState((spinRef.current = on));
+  }, []);
+  useEffect(() => {
+    hintNow.current = (s: PrState) => setHint(hintFor(s));
+  });
+  // The sound observer sees every frame's state in 2D and 3D alike: it also tells the footer the moment.
+  const sounds = useMemo(
+    () => () => {
+      const inner = puckRushSounds();
+      return {
+        frame: (s: PrState, running: boolean) => {
+          hintNow.current?.(s);
+          inner.frame(s, running);
+        },
+        stop: () => inner.stop(),
+      };
+    },
+    [],
+  );
+  const hintFor = (s: PrState): Hint => (s.ended === 1 ? "won" : s.ended === 2 ? "lost" : s.shots > 0 || view.drag ? "aim" : "start");
   const key = useRef<{ angle: number; power: number; spin: number; from: number | null }>({ angle: 0, power: 0.6, spin: 0, from: null });
 
   useEffect(() => {
@@ -99,6 +159,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const shot = prShotFromDrag(view.size, s.x0, s.y0, p.x, p.y, kind === "up" ? flickNow(s, now) : 0);
     view.drag = { x0: s.x0, y0: s.y0, x: p.x, y: p.y };
     view.aim = shot;
+    if (state) setHint(hintFor(state));
+    setSpin(!!shot && shot.c !== 0);
     if (kind === "move") return null;
     g.current = null;
     view.drag = null;
@@ -123,7 +185,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       endHoldMs={() => finishPlaqueHoldMs("puckrush")}
       game={game}
       view3d="puckrush"
-      sounds={puckRushSounds}
+      sounds={sounds}
       checkpoint={prCheckpoint}
       interval={PR_CHECKPOINT_INTERVAL}
       encodeRun={encodePuckRushRun}
@@ -155,14 +217,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         if (k === "ArrowLeft" || k === "ArrowRight") ks.angle = Math.max(-1, Math.min(1, ks.angle + (k === "ArrowLeft" ? -0.05 : 0.05)));
         else ks.spin = Math.max(-3, Math.min(3, ks.spin + (k === "ArrowUp" ? 1 : -1)));
         view.aim = { a: Math.round(Math.sin(ks.angle) * 0.08 * PR_U), b: Math.round(Math.cos(ks.angle) * 0.08 * PR_U), c: ks.spin };
+        setHint(hintFor(state));
+        setSpin(ks.spin !== 0);
         view.drag = null;
         return true;
       }}
-      footer={() => (
-        <div className="flex h-[52px] shrink-0 items-center justify-center px-4 text-center text-sm font-semibold text-muted-foreground">
-          Flick sideways as you let go: spin
-        </div>
-      )}
+      footer={() => <HintRow hint={hint} spin={spin} />}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
