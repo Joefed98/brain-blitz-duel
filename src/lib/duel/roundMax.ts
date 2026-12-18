@@ -87,6 +87,9 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   bridges: 200,
   kakuro: 200,
   tents: 200,
+  // Crowns (id queens) and Common Ground (17 Dec 2026), born on 200.
+  queens: 200,
+  commonground: 200,
   // Arcade
   balltrack: 200, // expansion E6, btRev 7 (btRev 8: the arcade scoring standard)
   beat: 200, // expansion E2, beatRev 9; beatRev 10 (phone notes, easier) keeps it

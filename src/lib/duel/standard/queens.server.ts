@@ -15,10 +15,10 @@ import type { Graded } from "../grade";
 import { queensProgress, queensSolved, queensWrongKeys, type QueensPuzzleData } from "../queens";
 import { STANDARD_UNFINISHED_CAP, cleanPoints, earlyPoints, speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import { decodeTimeline, partTimes, splitTimeline, type TimedDraft } from "./timeline";
-import { GRID_EARLY_POINTS, GRID_SHARE_POINTS, gridNetPlaced, type GridStandardRule } from "./gridRules";
+import { GRID_EARLY_POINTS, GRID_SHARE_POINTS, GRID_STANDARD, gridNetPlaced, type GridStandardRule } from "./gridRules";
 
 /** The grid row Queens joins (its "full by" comes from each deal's `levelFullByS`; this one is Normal's). */
-export const QUEENS_GRID_RULE: GridStandardRule = { speed: 40, fullByS: 40, bonus: 10, per: 2.5, word: "clean board" };
+export const QUEENS_GRID_RULE: GridStandardRule = GRID_STANDARD.queens;
 
 /** Queens' entry for grid.server.ts's GAMES: progress and the wrong items' keys. */
 export const QUEENS_GRID_GAME = {

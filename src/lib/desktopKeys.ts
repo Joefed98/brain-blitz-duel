@@ -84,6 +84,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   wordslide: [["Z", "undo"], ["R", "reset"]],
   // Attention
   pairmatch: [["← → ↑ ↓", "move"], ["Space", "turn a card"]],
+  commonground: [["← → ↑ ↓", "picture"], ["Space", "tap it"]],
   countup: [["0–9", "count"], ["Backspace", "delete"], ["Enter", "enter"]],
   maze: [["← → ↑ ↓", "move"]],
   spotdiff: [["Enter / N", "next picture"]],
@@ -109,6 +110,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   sudoku: [["← → ↑ ↓", "cell"], ["1–6", "digit"], ["Backspace", "clear"], ["P", "pencil"]],
   // New grid puzzles (1 Nov 2026).
   fences: [["Click an edge", "line, ✕, clear"], ["Drag", "draw along edges"]],
+  queens: [["← → ↑ ↓", "square"], ["Space", "✕, crown, clear"]],
   fillomino: [["← → ↑ ↓", "cell"], ["1–9", "number"], ["Backspace", "clear"]],
   bridges: [["Drag", "towards an island"]],
   kakuro: [["← → ↑ ↓", "cell"], ["1–9", "digit"], ["Backspace", "clear"], ["P", "pencil"]],
@@ -140,6 +142,8 @@ export const BOARD_KEYS: Partial<Record<PuzzleType, BoardKeySpec>> = {
   swapword: { kind: "cursor", targets: "[data-sw-tile]" },
   wordsearch: { kind: "cursor", targets: "[data-ws-cell]", buttons: { Enter: "[data-ws-done]" } },
   pairmatch: { kind: "cursor", targets: "button[data-pair-card]" },
+  commonground: { kind: "cursor", targets: "[data-common-ground-stage] [data-symbol]" },
+  queens: { kind: "cursor", targets: "[data-queens-board] [data-cell]" },
   nonogram: { kind: "cursor", targets: "button[data-nono-index]" },
   tents: { kind: "cursor", targets: "button[data-tent-cell]" },
   shikaku: { kind: "cursor", targets: ".shikaku-board .shikaku-sq" },

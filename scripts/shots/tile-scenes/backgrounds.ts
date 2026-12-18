@@ -834,6 +834,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     c.fillStyle = "rgba(138,90,52,0.35)";
     c.fillRect(6, 50, T - 12, 3);
   }),
+  commonground: pz("attention", (c) => cloud(c, T / 2, T / 2, 50, "#FF6BD6", 0.14)),
   symscan: pz("attention", (c) => {
     fill(c, "rgba(56,27,52,0.6)");
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
@@ -928,6 +929,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   }, { fade: 0.35 }),
   shikaku: pz("logic", (c) => board(c, "#2A2C33", "#15161B", "rgba(10,10,14,0.85)", { cells: 5, line: "rgba(10,10,14,0.8)" })),
   // The new grid puzzles (1 Nov 2026): their dark glass boards.
+  queens: pz("logic", (c) => board(c, "#1B2A52", "#0A1022", "rgba(46,211,183,0.3)", { cells: 5, line: "rgba(10,16,34,0.7)" })),
   fences: pz("logic", (c) => board(c, "#1E2027", "#111217", "rgba(46,211,183,0.3)", { cells: 6, line: "rgba(255,255,255,0.05)" })),
   fillomino: pz("logic", (c) => board(c, "#20222A", "#121318", "rgba(10,10,14,0.85)", { cells: 7, line: "rgba(10,10,14,0.7)" })),
   bridges: pz("logic", (c) => {

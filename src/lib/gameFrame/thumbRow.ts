@@ -36,6 +36,8 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   curling: "buttons",
   equation: "buttons",
   fences: "buttons",
+  queens: "buttons",
+  commonground: "none",
   fillomino: "buttons",
   fivehands: "drawn",
   flip: "none",

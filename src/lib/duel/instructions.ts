@@ -123,6 +123,7 @@ import {
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
 import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from "@/lib/arcade/arcadeStandard";
 import { scoreList } from "./scoreList";
+import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX } from "./commonGround";
 import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
@@ -1024,6 +1025,27 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy is 5 × 5 and a line that matches its numbers fills its gaps with ×; Hard 9 × 11; Expert 9 × 14, where some squares need two lines read together.", helpOnly: true },
       ],
       score: logicStandardHelp("nonogram"),
+    },
+    // Common Ground (17 Dec 2026): a count game, no finish (commonGround.ts scoreCommonGround).
+    commonground: {
+      goal: "Find the one picture both cards share, as many times as you can.",
+      how: [
+        { action: "Tap the picture", detail: "that is on both cards, on either card." },
+        { action: "A new pair", detail: "comes up straight away." },
+        { action: "A wrong tap", detail: `locks the cards for ${COMMON_GROUND_LOCK_MS / 1000} s.` },
+        {
+          action: "Levels:",
+          detail: `Easy has ${COMMON_GROUND_LEVEL_RULES.easy.order + 1} pictures a card; Normal ${COMMON_GROUND_LEVEL_RULES.normal.order + 1}; Hard ${COMMON_GROUND_LEVEL_RULES.hard.order + 1}; Expert ${COMMON_GROUND_LEVEL_RULES.expert.order + 1}, smaller and turned.`,
+          helpOnly: true,
+        },
+      ],
+      score: scoreList(
+        [
+          { label: "Pairs", how: `the same for each pair, all of it at ${COMMON_GROUND_LEVEL_RULES.normal.fullAt} pairs (Easy ${COMMON_GROUND_LEVEL_RULES.easy.fullAt}, Hard ${COMMON_GROUND_LEVEL_RULES.hard.fullAt}, Expert ${COMMON_GROUND_LEVEL_RULES.expert.fullAt})`, max: COMMON_GROUND_PAIRS_MAX },
+          { label: "Clean", how: `grows with your pairs, ${COMMON_GROUND_CLEAN_PER} less for each wrong tap`, max: COMMON_GROUND_CLEAN_MAX },
+        ],
+        { penalties: ["Each wrong tap also costs one pair’s worth"], total: "{max}" as unknown as number },
+      ),
     },
     pairmatch: {
       goal: "Find all fifteen pairs.",
@@ -2206,6 +2228,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("shikaku"),
     },
+    // Crowns (id queens, 17 Dec 2026): every word says crown, never queen.
+    queens: {
+      goal: "One crown in every row, column and region.",
+      how: [
+        { action: "Tap a square", detail: "once for ✕, twice for a crown, again to clear." },
+        { action: "No two crowns touch,", detail: "not even at a corner." },
+        { action: "Crowns that break a rule", detail: "turn red.", helpOnly: true },
+        { action: "Undo", detail: "takes back your last move; Reset clears the board.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is 5 × 5, 60 seconds; Hard 9 × 9, 120 seconds; Expert 10 × 10 with two crowns in every row, column and region, 150 seconds.", helpOnly: true },
+      ],
+      score: gridStandardHelp("queens"),
+    },
     fences: {
       goal: "Draw one closed loop along the grid lines.",
       how: [
@@ -2565,6 +2599,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   numpyramid: { goal: "Each cell is the sum of the two below.", how: "Drag a tile into a cell." },
   trail: { goal: "One path from 1 to 36 through every square.", how: "Tap next to the path’s end." },
   fences: { how: "Tap an edge to draw a line." },
+  queens: { goal: "One crown in every row, column and region.", how: "Tap twice for a crown; crowns never touch." },
+  commonground: { goal: "Tap the one picture on both cards.", how: "A wrong tap locks the cards." },
   fillomino: { goal: "A region of N squares holds the number N.", how: "Pick a number, then tap squares." },
   bridges: { goal: "Give every island its number of bridges.", how: "Drag towards an island to build a bridge." },
   kakuro: { goal: "Make every run add up to its clue.", how: "Tap a square, then a number." },

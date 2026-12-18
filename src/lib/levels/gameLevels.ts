@@ -431,6 +431,25 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       },
     },
   },
+  // Crowns (queens.ts QUEENS_LEVEL_RULES, 17 Dec 2026): the board's size, crowns a line (Expert two), the clock and
+  // speed's full-by. Normal is 7 × 7 in 90 s. Every board has exactly one solution (queens-check solves each).
+  queens: {
+    levels: {
+      easy: { settings: { size: 5, perLine: 1, timeMs: 60_000, fullByS: 20 }, oneSolution: { proof: "scripts/queens-check.ts" } },
+      hard: { settings: { size: 9, perLine: 1, timeMs: 120_000, fullByS: 60 }, oneSolution: { proof: "scripts/queens-check.ts" } },
+      expert: { settings: { size: 10, perLine: 2, timeMs: 120_000, fullByS: 90 }, oneSolution: { proof: "scripts/queens-check.ts" } },
+    },
+  },
+  // Common Ground (commonGround.ts COMMON_GROUND_LEVEL_RULES, 17 Dec 2026): pictures a card (the plane's order + 1),
+  // their size and spread, and the pairs for a full score; 60 s at every level. Normal is 8 a card, 22 pairs. Every
+  // pair shares exactly one picture (common-ground-check proves each plane).
+  commonground: {
+    levels: {
+      easy: { settings: { order: 5, fullAt: 24 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      hard: { settings: { order: 8, fullAt: 20 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+      expert: { settings: { order: 9, fullAt: 18 }, oneSolution: { proof: "scripts/common-ground-check.ts" } },
+    },
+  },
   // Ballpark (numlineLevels.server.ts): Normal is today's game; three lines of five numbers at every level.
   numline: {
     levels: {

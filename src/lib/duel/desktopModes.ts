@@ -120,6 +120,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   countup: WIDE_PUZZLE,
   maze: WIDE_PUZZLE,
   pairmatch: WIDE_PUZZLE,
+  commonground: WIDE_PUZZLE,
   // Pattern
   unblock: WIDE_PUZZLE,
   blockparty: WIDE_PUZZLE,
@@ -143,6 +144,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   tents: WIDE_PUZZLE,
   shikaku: WIDE_PUZZLE,
   fences: WIDE_PUZZLE,
+  queens: WIDE_PUZZLE,
   fillomino: WIDE_PUZZLE,
   bridges: WIDE_PUZZLE,
   kakuro: WIDE_PUZZLE,

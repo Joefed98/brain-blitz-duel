@@ -48,6 +48,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   nonogram: ["pattern"],
   // The dealt board is needed to render flips; nothing else is hidden.
   pairmatch: [],
+  // Common Ground: the sequence holds no secret (the common symbol is the player's to find).
+  commonground: [],
   // Par is shown to the player; the route that reaches it is not.
   flood: ["solution"],
   // The frame is public; the minimum and a shortest route are not.
@@ -108,6 +110,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   tents: ["solution"],
   shikaku: ["solution"],
   fences: ["solution"],
+  // Crowns: the regions are public; the crowns' squares are not.
+  queens: ["solution"],
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],

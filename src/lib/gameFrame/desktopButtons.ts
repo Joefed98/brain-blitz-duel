@@ -58,6 +58,7 @@ export const DESKTOP_BUTTONS: Readonly<Record<string, DesktopButtons>> = {
   symscan: { mode: "keep", hints: [ENTER(/^submit$/i)] },
   bridges: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   fences: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
+  queens: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   pipes: { mode: "keep", hints: [{ match: /\bundo$/i, key: "Z" }, { match: /\breset\b/i, key: "R" }] },
   shikaku: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },
   lightup: { mode: "keep", hints: [], note: "Undo / Reset have no key (mouse only)" },

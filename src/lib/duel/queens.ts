@@ -44,7 +44,8 @@ export const QUEENS_LEVEL_RULES: Readonly<Record<QueensLevel, QueensLevelRule>> 
   easy: { size: 5, perLine: 1, timeLimitMs: 60_000, fullByS: 20, eliminations: [0, 0] },
   normal: { size: 7, perLine: 1, timeLimitMs: 90_000, fullByS: 40, eliminations: [0, 2] },
   hard: { size: 9, perLine: 1, timeLimitMs: 120_000, fullByS: 60, eliminations: [1, 8] },
-  expert: { size: 10, perLine: 2, timeLimitMs: 150_000, fullByS: 90, eliminations: [0, 90] },
+  // 120 s, not the review's 150 s: no game at any level runs over 120 s (difficulty-check; 17 Dec 2026, for Joe to confirm).
+  expert: { size: 10, perLine: 2, timeLimitMs: 120_000, fullByS: 90, eliminations: [0, 90] },
 };
 
 export interface QueensPuzzleData {

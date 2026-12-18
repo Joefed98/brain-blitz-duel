@@ -21,13 +21,13 @@ export const MOODS: readonly Mood[] = [
     id: "warmup",
     title: "Two-minute warm-up",
     line: "Quick and sharp: Speed and Attention",
-    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch"],
+    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch", "commonground"],
   },
   {
     id: "think",
     title: "Think it through",
     line: "Logic at your own pace",
-    games: ["sudoku", "nonogram", "tents", "lightup", "tower", "tubes", "safe", "flood", "minesweeper", "shikaku", "trail", "fences", "fillomino", "bridges"],
+    games: ["sudoku", "nonogram", "tents", "lightup", "tower", "tubes", "safe", "flood", "minesweeper", "shikaku", "trail", "fences", "fillomino", "bridges", "queens"],
   },
   {
     id: "numbers",

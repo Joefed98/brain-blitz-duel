@@ -1,6 +1,10 @@
 import type { BtCourse } from "@/lib/arcade/ballTrack";
 import type { OrbitExtrasRow, OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib/arcade/orbitRev3";
 import type { RemovedPuzzleType } from "./removedGames";
+import type { QueensPuzzleData } from "./queens";
+import type { CommonGroundPuzzleData } from "./commonGround";
+
+export type { QueensPuzzleData, CommonGroundPuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -105,7 +109,9 @@ export type PuzzleType =
   | "fences"
   | "fillomino"
   | "bridges"
-  | "kakuro";
+  | "kakuro"
+  | "queens"
+  | "commonground";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -507,6 +513,8 @@ export type PuzzleData =
   | FillominoPuzzleData
   | BridgesPuzzleData
   | KakuroPuzzleData
+  | QueensPuzzleData
+  | CommonGroundPuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData
