@@ -48,6 +48,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   nonogram: ["pattern"],
   // The dealt board is needed to render flips; nothing else is hidden.
   pairmatch: [],
+  // Landing Lights: the arrival schedule is the run itself (the phone flies it); the planner's proof is never stored.
+  landing: [],
   // Par is shown to the player; the route that reaches it is not.
   flood: ["solution"],
   // The frame is public; the minimum and a shortest route are not.

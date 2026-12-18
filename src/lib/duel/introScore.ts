@@ -76,6 +76,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     countup: STANDARD_ATTENTION_INTRO.countup,
     spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,
     pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
+    landing: "Land planes for 120, fly the 75 s without a touch for 50, keep clear for 30. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,

@@ -106,6 +106,8 @@ export const ARENA_SCENE_GAMES = [
   "ricochet",
   // Action (1 Nov 2026): Bastion's dusk, field and wall run on past the world (bastionTank.renderer.ts).
   "bastion",
+  // Landing Lights (Attention, 18 Dec 2026): the night field runs on past the airfield (landing.renderer.ts).
+  "landing",
 ] as const;
 
 /**

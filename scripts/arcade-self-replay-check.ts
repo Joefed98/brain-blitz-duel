@@ -248,6 +248,9 @@ import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
 import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
 import { INK_HILLS_DEAL } from "@/lib/duel/inkHillsDeal.server";
 import { INK_HILLS_DEAL_EXPERT } from "@/lib/duel/inkHillsDealExpert.server";
+import { landingCheckpoint, landingGameFor, LANDING_LEVELS, LL_CHECKPOINT_INTERVAL, type LandingArrival, type LandingLevel } from "@/lib/arcade/landing";
+import { dealLanding } from "@/lib/arcade/landingDeal";
+import { encodeLandingRun, replayLandingRun } from "@/lib/duel/landing";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const POSITIONAL = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -1445,7 +1448,20 @@ const GAMES: Game[] = [
   { key: "tripeaks/v6", game: tripeaksGameFor(6), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 6), seedFor: (n: number) => n % 300 },
   { key: "mahjong/v5", game: mahjongGameFor(5), checkpoint: mahjongCheckpoint, mode: "events", rate: 80, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 5) },
   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  // Landing Lights landingRev 1 (18 Dec 2026): random presses, drags and releases on a dealt schedule, a level by the seed.
+  { key: "landing/v1", game: landingGameFor("normal", []), gameFor: (seed: number) => landingGameFor(llSelf(seed).level, llSelf(seed).arrivals), checkpoint: landingCheckpoint, mode: "events", rate: 200, interval: LL_CHECKPOINT_INTERVAL, encode: encodeLandingRun, replay: (seed: number, raw: string) => replayLandingRun({ type: "landing", landingRev: 1, ...llSelf(seed), seed }, raw), seedFor: (n: number) => 1 + (n % 8) },
 ];
+
+/** Landing Lights' schedule for a self-replay seed (dealt once a seed): the level by the seed. */
+const llDeals = new Map<number, { level: LandingLevel; arrivals: LandingArrival[] }>();
+function llSelf(seed: number): { level: LandingLevel; arrivals: LandingArrival[] } {
+  let d = llDeals.get(seed);
+  if (!d) {
+    const level = LANDING_LEVELS[seed % 4]!;
+    llDeals.set(seed, (d = { level, arrivals: dealLanding(seed, level).arrivals as LandingArrival[] }));
+  }
+  return d;
+}
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */
 function mgV3(seed: number): [number[], number, { holes: number[]; level: (typeof MG_LEVEL_NAMES)[number] }] {

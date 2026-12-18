@@ -596,23 +596,23 @@ function useRevealFit(rootRef: { current: HTMLElement | null }, cardRef: { curre
  * Timed games with nothing to solve (3 Nov 2026, Joe's audit: Flash and Bang On said "Solved in 60.0 s" on tiny
  * scores): their reveal says "Finished", never Solved / Not solved, and shows no tick or cross. Tenfall, Bonk, Mixed
  * Signals and Pull! join them now they take the puzzle reveal; Nucleus and Forage, open games with nothing to finish,
- * since 4 Nov 2026 (they said "Solved in 99.5 s" over "171 for progress").
+ * since 4 Nov 2026 (they said "Solved in 99.5 s" over "171 for progress"); Landing Lights, a 75 s run to survive (18 Dec 2026).
  */
-export const FINISH_ONLY_TYPES: ReadonlySet<string> = new Set(["reaction", "stopwatch", "tendrop", "whack", "stroop", "clayshoot", "wordsmith", "wordhunt"]);
+export const FINISH_ONLY_TYPES: ReadonlySet<string> = new Set(["reaction", "stopwatch", "tendrop", "whack", "stroop", "clayshoot", "wordsmith", "wordhunt", "landing"]);
 
 /**
  * Engine games in puzzle categories (Speed, Number) that used the arcade reveal: they take the puzzle reveal (verdict,
  * score, their stored breakdown) from 3 Nov 2026. Minefield joins them as a Logic game (13 Nov 2026, Joe's decision),
- * every revision, its stored rounds included. Display only.
+ * every revision, its stored rounds included. Landing Lights (Attention, 18 Dec 2026) too. Display only.
  */
-export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop", "whack", "stroop", "clayshoot", "minesweeper"]);
+export const PUZZLE_REVEAL_ENGINE_TYPES: ReadonlySet<string> = new Set(["tendrop", "whack", "stroop", "clayshoot", "minesweeper", "landing"]);
 
 /**
  * Engine games whose own Reveal stays on screen beside the stored breakdown (Logic overhaul 1, 15 Nov 2026): Minefield's
- * board as the run left it and its key numbers. Its breakdown keeps only the score lines (the stats it would repeat are
+ * board as the run left it and its key numbers (Landing Lights: its traffic board, 18 Dec 2026). Its breakdown keeps only the score lines (the stats it would repeat are
  * the Reveal's). Display only.
  */
-export const ENGINE_OWN_REVEAL_TYPES: ReadonlySet<string> = new Set(["minesweeper"]);
+export const ENGINE_OWN_REVEAL_TYPES: ReadonlySet<string> = new Set(["minesweeper", "landing"]);
 /**
  * The Speed overhaul (Joe, 15 Nov 2026): Tenfall, Bonk and Pull!'s own reveal is a picture of the run (the targets,
  * the burrows, every clay) with its key figures, so it shows beside the stored breakdown, not only while it is folded.

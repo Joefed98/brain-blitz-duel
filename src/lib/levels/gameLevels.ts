@@ -36,6 +36,7 @@ import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
+import { LANDING_LEVEL_SPECS } from "@/lib/arcade/landing";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
@@ -505,6 +506,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...BOMB_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
       hard: { settings: { ...BOMB_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
       expert: { settings: { ...BOMB_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+    },
+  },
+  // Landing Lights (landingRev 1, Dec 2026; lib/arcade/landing.ts LANDING_LEVEL_SPECS): runways in use, the most planes
+  // in the air, the goal, jets and helicopters, low-fuel planes and the gap between arrivals. A real-time game: every
+  // dealt schedule is built with a planner's path log that lands every plane with no close call, and
+  // scripts/landing-200-check.ts sends that log through the server's replay to 200 at every level.
+  landing: {
+    levels: {
+      easy: { settings: { ...LANDING_LEVEL_SPECS.easy }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      hard: { settings: { ...LANDING_LEVEL_SPECS.hard }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
+      expert: { settings: { ...LANDING_LEVEL_SPECS.expert }, oneSolution: { proof: "scripts/landing-200-check.ts" } },
     },
   },
   // Labyrinth: the board's columns and rows (a bigger maze grows downwards), the route's length, the false trails (and

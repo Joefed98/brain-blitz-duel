@@ -66,6 +66,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   numpyramid: "Integer Pyramid",
   orbit: "Orbit",
   pairmatch: "Matchmaker",
+  landing: "Landing Lights",
   pipes: "Pipeline",
   push: "Heave",
   rally: "Rally",

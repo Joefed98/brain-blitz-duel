@@ -56,6 +56,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   spotdiff: 200,
   symscan: 200,
   pairmatch: 200,
+  // Landing Lights (Dec 2026), born on the arcade standard (landingRev 1).
+  landing: 200,
   tendrop: 200,
   trail: 200,
   // Pattern

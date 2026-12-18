@@ -1124,6 +1124,17 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+## Landing Lights (Attention, new, 18 Dec 2026)
+
+**Landing Lights** (`landing`) is a new Attention game on the arcade play screen, built to the signed round-3 mockup in
+#752 (`docs/mockups/new-games-dec-2026/games/landing.md`). Born on **`landingRev` 1**, on the arcade scoring standard
+(Landings 120, Survive 50, Clean 30; `docs/arcade-standard/landing.md`). Sim `src/lib/arcade/landing.ts` (60 ticks, 1/256 px
+integers, the line's end 42 px above the thumb, low-fuel planes from Normal), deal and planner
+`src/lib/arcade/landingDeal.ts` (server only, every dealt schedule proved to 200), round `src/lib/duel/landing.ts`,
+stage, reveal and intro `src/puzzles/landing.tsx`, art `src/lib/arcade/landing.renderer.ts`. Checks: landing-check,
+landing-200-check, its arcade-standard-check entry and the `landing/v1` self-replay entry. Sheets
+`bun scripts/shots/landing-sheets.ts --mock=<#752 checkout>` (`screenshots/new-games-build-dec-2026/landing/`).
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**

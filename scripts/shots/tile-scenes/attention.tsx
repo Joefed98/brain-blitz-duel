@@ -1,6 +1,8 @@
 /** Attention games' tile scenes (scene.ts has the rules). */
 import { CLASH_COLOURS } from "@/lib/arcade/colourClash";
 import { paintGate, paintLaneGlow } from "@/lib/arcade/colourClash.renderer";
+import { LL_KIND_PROP, LL_RUNWAYS } from "@/lib/arcade/landing";
+import { drawLandingPlane, llColourHex, paintRunway } from "@/lib/arcade/landing.renderer";
 import { MAZE_E, MAZE_N, MAZE_S, MAZE_W } from "@/lib/duel/maze";
 import type { SpotShape } from "@/lib/duel/types";
 import { TallyDefs, TallyGlyph } from "@/puzzles/countUp";
@@ -159,6 +161,30 @@ export const ATTENTION_SCENES: SceneSet = {
       }
     });
     at(c, 0, 0, 0.75, () => clashWord(c, "RED", CLASH_COLOURS[1]!, 104 / 0.75 / 2, 62));
+  }),
+
+  // Landing Lights: the orange runway lit at night, a plane banking in over its dotted path to the threshold.
+  landing: canvasScene((c) => {
+    at(c, 0, 0, 0.62, () => {
+      const r = { ...LL_RUNWAYS[0]!, x: 52, y: 52 };
+      paintRunway(c, r, false);
+      c.save();
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      c.beginPath();
+      c.moveTo(40, 136);
+      c.bezierCurveTo(30, 110, 10, 70, 52, 52);
+      c.setLineDash([0.1, 8.5]);
+      c.strokeStyle = llColourHex(0);
+      c.lineWidth = 4;
+      c.stroke();
+      c.strokeStyle = "rgba(255,255,255,0.7)";
+      c.lineWidth = 1.6;
+      c.stroke();
+      c.restore();
+      drawLandingPlane(c, { c: 0, kind: LL_KIND_PROP, x: 58, y: 136, a: -1.75 }, 0.37);
+      drawLandingPlane(c, { c: 1, kind: LL_KIND_PROP, x: 140, y: 108, a: Math.PI * 0.85 }, 0.9);
+    });
   }),
 };
 
