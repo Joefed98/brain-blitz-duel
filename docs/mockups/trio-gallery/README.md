@@ -38,3 +38,12 @@ would split into half pixels): fixed pixel strokes that never scale (`vector-eff
 on whole pixels, and no blur, glow or shadow on any mark. Solid is a fill with a light keyline, hollow a 3 px line, striped a 3 px
 line with 2 px bars, so the three stay clearly distinct, and the one-colour `legend` screen still tells all nine cards apart. The
 contact sheet is now drawn at 2x. Redraw: `node docs/mockups/trio-gallery/tools/shoot.mjs`.
+
+## Round 3 (Joe, 18 Dec 2026): the count as a feature
+
+One to three marks now stack on every card. Normal, Hard and Expert deal all 81 cards (shape, colour, count, fill). Easy keeps
+three features, shape, colour and fill, with the count fixed at one (27 cards). The shapes, fills, colours and card look are
+round 2's. The proposed levels: Easy 12 cards, goal 6; Normal 12, goal 10; Hard 12, goal 12; Expert a 9-card table, goal 10.
+All goals are to be tuned with the kits after sign-off. Open `count.html?lv=easy|normal|hard|expert&s=play|found` or `?s=deck`;
+`count-sheet.html` is the sheet. Data: `bun docs/mockups/trio-gallery/tools/count-data.ts`. Pictures:
+`node docs/mockups/trio-gallery/tools/count-shoot.mjs` (fails on a card under 44 px, a mark under 20 px or text under 10 px).
