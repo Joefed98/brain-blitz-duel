@@ -125,6 +125,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   junction: 150,
   matchup: 200, // expansion E6, matchupRev 9
   orbit: 200,
+  nightshift: 200,
   rally: 200, // expansion E9, rallyRev 10 (rallyRev 11 the same scoring)
   skyline: 200, // expansion E4, skylineRev 7 (skylineRev 8: a gentler curve)
   slice: 200, // expansion E5, sliceRev 9 (sliceRev 10: bigger onions and golden fruit)

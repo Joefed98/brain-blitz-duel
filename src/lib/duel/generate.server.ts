@@ -162,6 +162,7 @@ import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
+import { generateNightshift } from "./nightshiftDeal.server";
 import { saltSeed } from "./seededRng";
 import { NORMAL, stampLevel, type Level } from "@/lib/levels/levels";
 import { gameLevelSettings, resolveLevel } from "@/lib/levels/gameLevels";
@@ -428,6 +429,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "fivehands") return generateFiveHands(context.level);
   if (type === "pyramid") return generatePyramid(context.level);
   if (type === "golfsol") return generateGolfSol();
+  // Night Shift (Dec 2026, shiftRev 1): the level's proved deal picked by the room seed salted by type.
+  if (type === "nightshift") return generateNightshift(gameSeed(type, context), context.level);
   if (type === "muggins") return generateMuggins();
   // golfRev 3 reads the level the deal asks for (the difficulty framework's context.level; absent on main: Normal).
   if (type === "minigolf") return generateMinigolf((context as { level?: unknown }).level);

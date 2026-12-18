@@ -105,7 +105,8 @@ export type PuzzleType =
   | "fences"
   | "fillomino"
   | "bridges"
-  | "kakuro";
+  | "kakuro"
+  | "nightshift";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -438,6 +439,10 @@ export interface NumberHuntPuzzleData {
   ascendRev?: number;
 }
 
+// Night Shift (Dec 2026, shiftRev 1): its stored puzzle lives beside its replay.
+import type { NightshiftPuzzleData } from "./nightshift";
+export type { NightshiftPuzzleData };
+
 export type PuzzleData =
   | WordsmithPuzzleData
   | TargetNumberPuzzleData
@@ -542,7 +547,8 @@ export type PuzzleData =
   | PoolPuzzleData
   | CurlingPuzzleData
   | BlockfallPuzzleData
-  | AlleyRollPuzzleData;
+  | AlleyRollPuzzleData
+  | NightshiftPuzzleData;
 
 /** Every timed screen of a round, driven by a shared timestamp. */
 /**

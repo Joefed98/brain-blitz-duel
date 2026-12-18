@@ -132,6 +132,7 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   rally: "music_rally",
   burst: "music_burst",
   orbit: "music_orbit",
+  nightshift: "music_nightshift",
   wavefront: "music_wavefront",
   tilt: "music_tilt",
   balltrack: "music_balltrack",

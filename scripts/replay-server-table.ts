@@ -44,6 +44,8 @@ import { replayWordfallRun } from "../src/lib/duel/wordfall";
 import { replayColourClashRun } from "../src/lib/duel/colourClash";
 import { minigolfCourseOf, replayMinigolfRun } from "../src/lib/duel/minigolf";
 import { replayPoolRun } from "../src/lib/duel/pool";
+import { replayNightshiftRun } from "../src/lib/duel/nightshift";
+import type { Level } from "../src/lib/levels/levels";
 import { replayCurlingRun } from "../src/lib/duel/curling";
 import { replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { replayAlleyRollRun } from "../src/lib/duel/alleyroll";
@@ -77,6 +79,7 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   bastion: (p, a) => (isBastionTank(p.bastionRev) ? replayBastionTankRun(p.seed, a, p.bastionRev) : replayBastionRun(p.seed, a)),
   pyramid: (p, a) => replayPyramidRun(p.seed, a, p.pyramidRev),
   golfsol: (p, a) => replayGolfSolRun(p.seed, a, p.golfSolRev),
+  nightshift: (p, a) => replayNightshiftRun(p.seed, a, (p as { level?: Level | null }).level),
   muggins: (p, a) => replayMugginsRun(p.seed, a, p.mugginsRev),
   rally: (p, a) => replayRallyRun(p.seed, a, p.rallyRev),
   slice: (p, a) => replaySliceRun(p.seed, a, p.sliceRev),

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 44 | 0 | 1073 | 1117 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 212 | 1 | 1717 | 1930 |
 
 ## Silent and placeholder cues
 
@@ -600,6 +600,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `ricochet.signature` | Moon Climb: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `ricochet.signature` |
 | `ricochet.finish` | Moon Climb: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `ricochet.finish` |
 
+### Night Shift
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `nightshift.signature` | Night Shift: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `nightshift.signature` |
+| `nightshift.finish` | Night Shift: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `nightshift.finish` |
+
 ### Orbit
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -840,6 +847,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Meteor | arcade | yes | music_eatgrow | `music_eatgrow` |
 | Moon Climb | arcade | yes | music_ricochet | `music_ricochet` |
 | Muggins | arcade | practice only | music_muggins | `music_muggins` |
+| Night Shift | arcade | yes | music_nightshift | `music_nightshift` |
 | Orbit | arcade | yes | music_orbit | `music_orbit` |
 | Pinball | arcade | yes | music_pinball | `music_pinball` |
 | Rainbow Bridge | arcade | yes | music_inkbridge | `music_inkbridge` |
@@ -2629,6 +2637,19 @@ Grouped by game or screen.
 | `muggins.clear` | Muggins: The hand emptied [arcade.md] |  | 0–1 | recorded sound | `muggins.clear` | 1806 | game event | `muggins.clear` |
 | `muggins.shuffle` | Muggins [cards-solitaire.md] |  | 5–40 (per move) | recorded sound | `muggins.shuffle` | 1043 | game event | `muggins.shuffle` |
 | `music.muggins` | Muggins: music_muggins (Mahjong's bed, music_mahjong.mp3) |  | loop | recorded sound | `music_muggins` | 48000 | music | `music_muggins` |
+
+### Night Shift
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `nightshift.unlock` |  [arcade-effects.md] | The floor's exit opens to the thief (library: pool.blackUnlock) | 5–40 (per move) | recorded sound | `nightshift.unlock` | 390 | game event | `nightshift.unlock` |
+| `nightshift.step` | Night Shift: A step onto the next tile (spaced 60 ms or more; library: maze.step) [arcade.md] |  | 30–120 | recorded sound | `nightshift.step` | 38 | game event | `nightshift.step` |
+| `nightshift.battery` | Night Shift: The floor's battery picked up (library: arc_pickup) [arcade.md] |  | 0–3 | recorded sound | `nightshift.battery` | 100 | game event | `nightshift.battery` |
+| `nightshift.spotted` | Night Shift: Seen by a guard: back to the floor's start (library: alert.newHazard) [arcade.md] |  | 0–40 | recorded sound | `nightshift.spotted` | 648 | game event | `nightshift.spotted` |
+| `nightshift.floor` | Night Shift: A floor cleared through its exit (library: banner.clear) [arcade.md] |  | 0–2 | recorded sound | `nightshift.floor` | 720 | game event | `nightshift.floor` |
+| `nightshift.clear` | Night Shift: All three floors cleared (library: banner.fullClear) [arcade.md] |  | 0–1 | recorded sound | `nightshift.clear` | 840 | game event | `nightshift.clear` |
+| `nightshift.buzzer` | Night Shift: The buzzer, short of the third exit (library: moment.stage.fail) [arcade.md] |  | 0–1 | recorded sound | `nightshift.buzzer` | 800 | game event | `nightshift.buzzer` |
+| `music.nightshift` | Night Shift: music_nightshift (Moon Climb's bed, music_ricochet.mp3, until Joe's recording) |  | loop | recorded sound | `music_nightshift` | loop | music | `music_nightshift` |
 
 ### Orbit
 
@@ -4661,6 +4682,14 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `golfsol.invalid` | effects | `golfsol.invalid` | 434 |
 | `golfsol.clear` | effects | `golfsol.clear` | 1362 |
 | `golfsol.shuffle` | effects | `golfsol.shuffle` | 1093 |
+| `nightshift.step` | effects | `nightshift.step` | 38 |
+| `nightshift.battery` | effects | `nightshift.battery` | 100 |
+| `nightshift.unlock` | effects | `nightshift.unlock` | 390 |
+| `nightshift.spotted` | effects | `nightshift.spotted` | 648 |
+| `nightshift.floor` | effects | `nightshift.floor` | 720 |
+| `nightshift.clear` | effects | `nightshift.clear` | 840 |
+| `nightshift.buzzer` | effects | `nightshift.buzzer` | 800 |
+| `music_nightshift` | music | `music.nightshift` | loop |
 | `muggins.place` | effects | `muggins.place` | 359 |
 | `muggins.score` | effects | `muggins.score` | 484 |
 | `muggins.big` | effects | `muggins.big` | 1122 |

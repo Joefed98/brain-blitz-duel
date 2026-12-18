@@ -56,6 +56,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   minesweeper: ["#145A4E", "#0D3D35", "#061916"],
   minigolf: ["#1B5D11", "#123E0B", "#081A05"],
   muggins: ["#912C2C", "#631E1E", "#290C0C"],
+  nightshift: ["#912C2C", "#631E1E", "#290C0C"],
   nonogram: ["#145A4E", "#0D3D35", "#061916"],
   numhunt: ["#79421D", "#532D14", "#221208"],
   numline: ["#195B37", "#113E25", "#07190F"],

@@ -74,6 +74,7 @@ export const PERFECT_MOMENTS = {
   bastion: { name: "Wall held", kept: true },
   flip: { name: "Perfect", kept: true },
   orbit: { name: "Perfect orbit", kept: true },
+  nightshift: { name: "Clean sweep", kept: false },
   swing: { name: "Over the lava", kept: true },
   matchup: { name: "Par smashed", kept: true },
   bubble: { name: "Reef cleared", kept: true },

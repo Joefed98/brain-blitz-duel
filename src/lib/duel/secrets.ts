@@ -127,6 +127,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   inkbridge: [],
   burst: [],
   orbit: [],
+  // Night Shift: the seed builds the three floors; every run is replayed on the server.
+  nightshift: [],
   swing: [],
   snip: [],
   tilt: [],

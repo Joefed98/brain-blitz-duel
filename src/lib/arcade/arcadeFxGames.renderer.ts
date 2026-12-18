@@ -21,6 +21,7 @@ import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
 import { FIVEHANDS_FX } from "./cards/fiveHands.renderer";
 import { PYRAMID_FX } from "./cards/pyramid.renderer";
 import { GOLFSOL_FX } from "./cards/golfSol.renderer";
+import { NIGHTSHIFT_FX } from "./nightshift.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
@@ -307,6 +308,8 @@ export const ARCADE_GAME_WORLDS = {
   alleyroll: "fairground",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
+  // Night Shift (Dec 2026, Action): an office block at night.
+  nightshift: "realworld",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1965,6 +1968,7 @@ export const ARCADE_FX_SPECS = {
   bastion: BASTION_FX,
   pyramid: PYRAMID_FX,
   golfsol: GOLFSOL_FX,
+  nightshift: NIGHTSHIFT_FX,
   muggins: MUGGINS_FX,
   minigolf: MINIGOLF_FX,
   pool: POOL_FX,

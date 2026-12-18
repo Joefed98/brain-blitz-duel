@@ -94,6 +94,7 @@ import {
   decodeFiveHandsRun, decodeFreecellRun, fiveHandsBestColumnPoints, decodePokerSquaresRun, decodeTripeaksRun, replayFiveHandsRun, replayFreecellRun, replayPokerSquaresRun, replayTripeaksRun,
   decodeGolfSolRun, decodeMugginsRun, decodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun,
 } from "./cards";
+import { gradeNightshiftAnswer, replayNightshiftRun } from "./nightshift";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
@@ -1965,6 +1966,19 @@ function gradeUnderRev(
         claimedScore: decodeGolfSolRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
+      break;
+    }
+    // Night Shift (Dec 2026, shiftRev 1): the floors are built from the stored seed and the run replayed; only that scores.
+    case "nightshift": {
+      const replayStart = performance.now();
+      const run = replayNightshiftRun(puzzle.seed, answer, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      const graded = gradeNightshiftAnswer(puzzle, answer, run);
+      isCorrect = graded.isCorrect;
+      correctCount = graded.correctCount;
+      score = graded.score;
+      extraDetail = graded.extra;
       break;
     }
     // Muggins (1 Nov 2026): the tiles are dealt from the stored seed and the run replayed; only that scores.
