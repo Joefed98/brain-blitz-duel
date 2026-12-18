@@ -1828,6 +1828,19 @@ const ENTRIES = {
   "alleyroll.streak": { channel: "effects", frequency: 0, ms: 679, url: "/sounds/alleyroll.streak.mp3" },
   // Their beds borrow existing tracks: Fission's Retro bed and Swish's fairground.
   "music_blockfall": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_blockfall.mp3" },
+  // The Storm (Joulz, 18 Dec 2026; docs/sound-cues/storm.md): silent slots until Joe's files; library sounds stand in.
+  "storm.warn": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "storm.bolt": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "storm.lanes": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "storm.closingRing": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "storm.sweep": { channel: "effects", frequency: 0, ms: 500, url: null },
+  "storm.close": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "storm.hit": { channel: "effects", frequency: 0, ms: 400, url: null },
+  "storm.cell": { channel: "effects", frequency: 0, ms: 250, url: null },
+  "storm.rise": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "storm.struck": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  "storm.outlasted": { channel: "effects", frequency: 0, ms: 1500, url: null },
+  "music_storm": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_alleyroll": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_alleyroll.mp3" },
   // Joe's recordings for the re-themed games (6 Nov 2026, docs/sound-cues/retheme-nov-2026.md): new moments.
   "cross.closeCall": { channel: "effects", frequency: 0, ms: 223, url: "/sounds/cross.closeCall.mp3" },

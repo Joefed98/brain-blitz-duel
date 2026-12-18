@@ -1,17 +1,15 @@
 /**
  * arcade-standard-check's entry for `storm` (The Storm, stormRev 1, Joulz, Dec 2026; docs/arcade-standard/storm.md):
- * born on the standard. Kept in this subfolder on purpose until the game is registered: arcade-standard-check reads only
- * the top-level files and fails on an entry that isn't on STANDARD_ROSTER and dealt in rooms. The second half moves this
- * file up a level (fixing the two relative import depths) and adds the roster line. Until then storm-check runs the same
- * assertions on it (parts 1, 3, 4 and the core line).
+ * born on the standard. Moved up from the joulz/ subfolder when the game was registered (the second half, 18 Dec 2026),
+ * with its STANDARD_ROSTER line; storm-check also runs these assertions (parts 1, 3, 4 and the core line).
  *
  * Perfect runs are the oracle's logs on Normal's own deal seeds through the server replay; the core is ticks survived
  * on a straight line, full at the whole 90 s; gold cells 2 each of 20; close calls 4 each up to 10; untouched 20.
  */
-import { STORM_CELLS, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_RUN_TICKS, STORM_STD_SPEC, STORM_UNTOUCHED_MAX, stormGame, stormInit, stormStdParts, type StormState } from "../../../src/lib/arcade/storm";
-import { STORM_DEAL } from "../../../src/lib/duel/stormDeal.server";
-import { stormOracleRun } from "../../storm-oracle";
-import type { StdEntry } from "../entry";
+import { STORM_CELLS, STORM_CLOSE_EACH, STORM_CLOSE_MAX, STORM_RUN_TICKS, STORM_STD_SPEC, STORM_UNTOUCHED_MAX, stormGame, stormInit, stormStdParts, type StormState } from "../../src/lib/arcade/storm";
+import { STORM_DEAL } from "../../src/lib/duel/stormDeal.server";
+import { stormOracleRun } from "../storm-oracle";
+import type { StdEntry } from "./entry";
 
 const rec = (s: StormState) => Object.fromEntries((stormStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: StormState) => Object.fromEntries((stormStdParts(s) ?? []).map((p) => [p.key, p.max]));

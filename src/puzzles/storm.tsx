@@ -17,9 +17,11 @@ import {
 } from "@/lib/arcade/storm";
 import { drawStormRunPicture, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormScene } from "@/lib/arcade/storm.renderer";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
+import { stormSounds } from "@/lib/fx/gameSounds";
 import { encodeStormRun, stormDealOf, stormRunSummary, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
-import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import type { PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { StormPuzzleData } from "@/lib/duel/types";
+import { gameDisplayName } from "@/lib/duel/gameNames";
 
 export const STORM_NAME = "The Storm";
 /** The finger's movement is scaled by this onto the target (the prototype's feel). */
@@ -110,6 +112,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   return (
     <ArcadeCanvasStage
       diagKey="storm"
+      sounds={stormSounds}
       label={`${STORM_NAME}: drag anywhere to move your spark; dodge the bolts, sparks, rings and walls`}
       background={STORM_BG}
       fitWorld
@@ -277,19 +280,19 @@ export const stormPuzzleParts = {
   /** Graded by the server's replay, never by the phone. */
   check: () => false,
   revealHeading: "Your run",
-  instructions: {
-    goal: "Outlast the storm for 90 seconds.",
-    how: [
-      { action: "Drag anywhere", detail: "to move your spark; it follows your finger from a distance." },
-      { action: "Every threat warns first:", detail: "lit lanes leave a safe one, a closing ring shows its pocket, a sweep shows its gap." },
-      { action: "Three hits", detail: "and you are struck down. Grab the gold cells; leave a threat's path at the last moment for a close call." },
-    ],
-    score: "Survived: every second counts the same, up to 100. Gold cells: 2 for each of 20, up to 40. Close calls (getting out of a threat's way at the last moment): 4 each, up to 40. Untouched: outlast it with no hit, 20. Total 200.",
-  } satisfies PuzzleInstructions,
   IntroExample: StormIntroExample,
   Stage: StormStage,
   Reveal: StormReveal,
   RunPicture: StormRunPicture,
+};
+
+/** The Storm's registry entry (the second half, 18 Dec 2026): the deal is the server's (`generateStorm`). */
+export const stormPuzzle: PuzzleDefinition = {
+  key: "storm",
+  category: "arcade",
+  ...stormPuzzleParts,
+  name: gameDisplayName("storm"),
+  generate: () => ({ type: "storm", seed: 1, stormRev: 1 }) satisfies StormPuzzleData,
 };
 
 export { StormStage, StormReveal, StormIntroExample };

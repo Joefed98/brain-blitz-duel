@@ -140,6 +140,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     pokersquares: "Make poker hands in every line; a bonus for each made hand. Up to {max}.",
     fivehands: "Make poker hands in five rows, then pick a bonus column. Up to {max}.",
     blockfall: "Clear lines; bonuses for pieces placed, multi-line clears and a low stack. Up to {max}.",
+    storm: "Last as long as you can; bonuses for gold cells, close calls and no hits. Up to {max}.",
     alleyroll: "Roll into the high cups; bonuses for the gold cup, roll streaks, pockets. Up to {max}.",
     pyramid: "Remove pairs of 13; every card counts, plus a clear, speed and pyramid pairs. Up to {max}.",
     golfsol: "Clear the cards; bonuses for a full clear, speed and runs of four. Up to {max}.",

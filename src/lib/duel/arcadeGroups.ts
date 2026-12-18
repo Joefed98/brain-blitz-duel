@@ -64,7 +64,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     // Slice, Roofbound, Grappler, Ricochet (the ninja wall-climb, back from retirement on ricoRev 2, 1 Nov 2026), Bastion
     // (bastionRev 2, 1 Nov 2026), High Rise (back from Strategy, 3 Nov 2026), Orbit (from Retro, 3 Nov 2026: its HUD
     // takes Action's pills, not the pixel font).
-    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit"],
+    // The Storm (Joulz, 18 Dec 2026): Action until Joe sets a Joulz group and its colour.
+    games: ["slice", "flip", "swing", "ricochet", "bastion", "skyline", "orbit", "storm"],
   },
   {
     id: "strategy",

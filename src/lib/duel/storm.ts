@@ -3,8 +3,8 @@
  * log; the server replays it on the STORED seed (a seed from the level's proved deal, stormDeal.server.ts) at the
  * stored level and keeps its own score (makeArcadeRun).
  *
- * Unregistered (the first half): nothing in the app deals or grades a Storm round yet. The puzzle shape lives here, not
- * in types.ts's PuzzleData union, so `stormDealOf` reads a stored puzzle without widening the shared types.
+ * Registered in the second half (18 Dec 2026): the puzzle shape is in types.ts's PuzzleData union; `stormDealOf` reads a
+ * stored puzzle defensively (the stage and reveal accept any puzzle).
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -12,16 +12,11 @@ import { stormCheckpoint, stormGameFor, stormLevelOf, stormStage, stormStdParts,
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
-export interface StormPuzzleData {
-  type: "storm";
-  seed: number;
-  stormRev: 1;
-  /** Absent = Normal. */
-  level?: Level;
-}
+export type { StormPuzzleData } from "./types";
+import type { StormPuzzleData } from "./types";
 
-/** The round's clock: the 90 s run + 3 s, as the other arcade games. */
-export const STORM_TIME_MS = 93_000;
+/** The round's clock: the 90 s run + 3 s, as the other arcade games (kept in types.ts with the other clocks). */
+export { STORM_TIME_MS } from "./types";
 
 /** A stored puzzle read as The Storm's, or null (an unregistered stage reads its puzzle through this). */
 export function stormDealOf(puzzle: unknown): StormPuzzleData | null {

@@ -19,7 +19,7 @@
  *     replay (CHECKS_FULL=1: every seed, and the file rebuilt byte for byte); generateStorm stores the level only off
  *     Normal; stormDealOf reads only a Storm puzzle;
  *  7. the levels: plain data, distinct, each a step harder than the one before;
- *  8. the arcade-standard entry (scripts/arcade-standard/joulz/storm.ts): arcade-standard-check's parts 1, 3, 4, 5 (on
+ *  8. the arcade-standard entry (scripts/arcade-standard/storm.ts): arcade-standard-check's parts 1, 3, 4, 5 (on
  *     the stage's own help) and the core's straight line, and the entry's own assertions.
  *
  *   bun scripts/storm-check.ts [--full]
@@ -39,7 +39,7 @@ import { generateStorm } from "../src/lib/duel/storm.server";
 import { stormBotEvents } from "./storm-bots";
 import { stormEncodeAndReplay, stormOracleRun } from "./storm-oracle";
 import { STORM_DEAL_LEVELS, STORM_DEAL_SIZE } from "./storm-deal";
-import { entry, STORM_ENTRY_SEEDS } from "./arcade-standard/joulz/storm";
+import { entry, STORM_ENTRY_SEEDS } from "./arcade-standard/storm";
 import type { Level } from "../src/lib/levels/levels";
 
 console.error = () => {};
@@ -394,8 +394,9 @@ function popcount(n: number): number {
   }
   for (const r of (await entry.played?.()) ?? []) ok(r.want !== undefined ? r.score === r.want : r.score >= 1, `${t}: ${r.label} scores ${r.want ?? "at least 1"} (got ${r.score})`);
   for (const r of (await entry.idle?.()) ?? []) ok(r.score === 0, `${t}: ${r.label} scores 0 (got ${r.score})`);
-  const { stormPuzzleParts } = await import("../src/puzzles/storm");
-  const help = stormPuzzleParts.instructions.score;
+  // The help lives in instructions.ts since the game was registered (the second half).
+  const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+  const help = PUZZLE_INSTRUCTIONS.storm.score;
   ok(help.endsWith("Total 200."), `${t}: the help ends "Total 200."`);
   for (const p of entry.parts) ok(help.includes(String(p.max)), `${t}: the help states ${p.label}'s maximum ${p.max}`);
   for (const p of entry.parts.slice(1)) ok(help.includes(p.label), `${t}: the help names ${p.label}`);
