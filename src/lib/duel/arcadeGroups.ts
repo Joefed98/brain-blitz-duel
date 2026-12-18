@@ -75,7 +75,8 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     glow: false,
     // Tilt, Gemstone, Coral Pop, Rainbow Bridge, Ball Tracker (their order in Action); High Rise went back to Action
     // on 3 Nov 2026.
-    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack"],
+    // Circuit Duel (Joulz, 18 Dec 2026): Strategy until Joe sets a Joulz group and its colour.
+    games: ["tilt", "matchup", "bubble", "inkbridge", "balltrack", "circuit"],
   },
 ];
 

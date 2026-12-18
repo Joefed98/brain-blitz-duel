@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Storm · play (gallery)</title>
+<link rel="stylesheet" href="assets/tokens.css"><link rel="stylesheet" href="assets/storm.css"></head>
+<body>
+<div class="nav"><a href="index.html">The Storm</a><a href="01-play.html">Play</a><a href="02-finishes.html">Finishes</a><a href="03-reveal.html">Reveal</a></div>
+<h1>The Storm · play</h1>
+<p class="lede">Today on the left (the real stage, <code>scripts/joulz-gallery/storm-today.ts</code>: the oracle's run of deal 3 on
+Playwright's fake clock), the mockup beside it, at <b>390 × 844</b> and <b>375 × 667</b>. The mockup is today's game upgraded: the same
+390 × 780 world, the same lanes, rings, sparks and gold cells, each drawn on the shape it collides with.</p>
+<div class="notes">
+  <div class="note"><h3>The space is alive</h3><p>A storm front rolls over the top band (sheet lightning and forks inside it, never in the arena), a wet slate plain below with puddles, rain rings, drifting cloud shadows, gold circuit runs with current pulsing along them and charge motes in the air. The slabs sit on the six column lanes (two to a row lane), so the lanes read before they ever light.</p></div>
+  <div class="note"><h3>Threats stay the clearest thing</h3><p>While a lane pattern or a closing ring is on, the storm takes the light: the plain dims under a veil and the motes fade, so the warning sits on a quiet ground. Everything alive is drawn under every threat; no scenery is gold-hatched, cyan-outlined or red.</p></div>
+  <div class="note"><h3>One big figure</h3><p>Seconds survived, big and centred on the storm front. Hits left as three bolts on the left, the storm's stage as a chip with five pips on the right. The score is the frame header's (secondary); close calls are told as they happen (a small "CLOSE +4") and on the reveal.</p></div>
+  <div class="note"><h3>No dead space</h3><p>At 390 × 844 the world fills the play box. At 375 × 667 the world is fitted by height and the plain, rain and storm front carry on into the side strips, with the arena's edge marked by a faint storm fence (the spark can't go past it).</p></div>
+</div>
+<h2>The start (2.4 s)</h2>
+<p class="kick">Today the arena is bare night and a grid. The mockup: the same moment with the plain, the front, the first gold cell and the first spark's edge warning.</p>
+<div id="start"></div>
+<h2>A lane warning (11.5 s)</h2>
+<p class="kick">Lit lanes charge in gold (hatching streams down, a fuse fills along the lane's top, the charge gathers in the front over each lane); the safe lane is outlined in cyan with chevrons and SAFE. Today's frame shows a two-safe-lane pattern on the same run.</p>
+<div id="lane-warning"></div>
+<h2>The strike, and a close call (12.0 s)</h2>
+<p class="kick">Every lit lane is a sheet of lightning, white-hot in the core, with a cyan edge flash. The spark stepped into the safe lane as it struck: a cyan shock ring and a small CLOSE +4.</p>
+<div id="strike"></div>
+<h2>A closing ring (21.5 s)</h2>
+<p class="kick">The doomed ground washed red, the ring a solid band once it closes, chevrons pointing in, the gold SAFE pocket. Orange sparks still cross; a taken gold cell leaves "+2 GOLD".</p>
+<div id="closing-ring"></div>
+<h2>STORM 5 (80.2 s)</h2>
+<p class="kick">The front has warmed to red and the rain is heavier. Twin lanes: the row pattern strikes while the next column pattern warns (its safe lane moved), and the spark waits where both are safe. Today's frame at 80 s on the same run.</p>
+<div id="storm5"></div>
+<script src="assets/storm.js"></script>
+<script>
+  for (const [m, today, note] of [["start", "start"], ["lane-warning", "lane-warning"], ["strike", "strike", "just after the strike"], ["closing-ring", "closing-ring"], ["storm5", "storm5"]])
+    SG.sheet(m, { moment: m, today, todayNote: note });
+  document.fonts.ready.then(() => SG.start());
+</script></body></html>

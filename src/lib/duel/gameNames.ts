@@ -78,6 +78,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   fences: "Loopline",
   fillomino: "Regions",
   bridges: "Island Link",
+  circuit: "Circuit Duel",
   kakuro: "Kakuro",
   skyline: "High Rise",
   slice: "Slice",

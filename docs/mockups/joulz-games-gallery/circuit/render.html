@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circuit Duel mockup, one phone (for the pictures)</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/cd.css">
+<style>body.solo { margin: 0; overflow: hidden; } body.solo .dev { gap: 0; }</style>
+</head>
+<body class="solo">
+<div id="m"></div>
+<script src="assets/data.js"></script>
+<script src="assets/cd.js"></script>
+<script>
+/* render.html?s=<scene>&w=390&h=844[&t=<seconds>]: one phone filling the viewport, frozen at t (default: the scene's still).
+   The gallery script (scripts/joulz-gallery/circuit-gallery.ts) photographs it. */
+(function () {
+  const q = new URLSearchParams(location.search);
+  const sc = CD.SCENES[q.get("s") || "live"];
+  const w = +(q.get("w") || 390), h = +(q.get("h") || 844);
+  CD.phone(document.getElementById("m"), { w, h, scene: sc, label: false, header: !/^reveal/.test(q.get("s") || "") });
+  const t = q.has("t") ? +q.get("t") : sc.still;
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { window.__freeze(t); window.__ready = true; });
+})();
+</script>
+</body>
+</html>

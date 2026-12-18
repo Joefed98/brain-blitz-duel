@@ -20,6 +20,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   burst: ["#17547F", "#103957", "#061824"],
   chain: ["#79421D", "#532D14", "#221208"],
   checkout: ["#195B37", "#113E25", "#07190F"],
+  circuit: ["#912C2C", "#631E1E", "#290C0C"],
   clayshoot: ["#79421D", "#532D14", "#221208"],
   codeword: ["#2B4E8F", "#1D3561", "#0C1628"],
   countup: ["#7E356A", "#552448", "#230F1E"],

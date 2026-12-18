@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Joulz games gallery</title>
+<link rel="stylesheet" href="circuit/assets/tokens.css">
+<link rel="stylesheet" href="circuit/assets/cd.css">
+<style>
+.rules { max-width: 980px; margin: 0 0 8px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.rules li { font: 500 15px/21px var(--jz-font, "Archivo"); color: var(--jz-text-2); }
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; max-width: 1100px; }
+.game { background: var(--jz-surface); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.game b { font: 800 20px/26px var(--jz-font, "Archivo"); font-stretch: 115%; text-transform: uppercase; color: var(--jz-text); }
+.game span { font: 500 15px/21px var(--jz-font, "Archivo"); color: var(--jz-text-2); }
+.game nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.game a { font: 700 15px/20px var(--jz-font, "Archivo"); text-decoration: none; padding: 8px 12px; border-radius: 8px; background: var(--jz-surface-2); color: var(--jz-text); }
+.game a.go { background: var(--jz-gold); color: var(--jz-on-gold); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Joulz games gallery · mockups only</div>
+  <h1>The Joulz games, gallery round 1</h1>
+  <p class="kick">The Storm, Charge &amp; Bank and Circuit Duel to the same rules as the Retro and Action redesigns Joe signed off (#711, #712). Every mockup sits beside <b>today</b> (the real stage) at 375 × 667 and 390 × 844.</p>
+  <ul class="rules">
+    <li>The world fills the screen down to the controls: no dead space.</li>
+    <li>Clear item readability.</li>
+    <li>A slim HUD with one big main figure.</li>
+    <li>No big banners over play (small juice words are fine).</li>
+    <li>A designed in-world win and loss finish before RUN BANKED.</li>
+    <li>The reveal’s run picture kept, upgraded to the same bar.</li>
+    <li>No text ever cut short; black and gold, electricity: an upgrade of today’s look.</li>
+  </ul>
+  <div class="games">
+    <div class="game"><b>The Storm</b><span>Draft PR #703.</span><nav><a class="go" href="storm/index.html">Mockups</a><a href="storm/README.md">README</a><a href="../../../screenshots/joulz-games-gallery/storm-sheet.png">Contact sheet</a></nav></div>
+    <div class="game"><b>Charge &amp; Bank</b><span>Draft PR #698.</span><nav><a class="go" href="chargebank/index.html">Mockups</a><a href="chargebank/README.md">README</a><a href="../../../screenshots/joulz-games-gallery/chargebank-sheet.png">Contact sheet</a></nav></div>
+    <div class="game"><b>Circuit Duel</b><span>Draft PR #701.</span><nav><a class="go" href="circuit/index.html">Mockups</a><a href="circuit/README.md">README</a><a href="../../../screenshots/joulz-games-gallery/circuit-sheet.png">Contact sheet</a></nav></div>
+  </div>
+</div>
+</body>
+</html>

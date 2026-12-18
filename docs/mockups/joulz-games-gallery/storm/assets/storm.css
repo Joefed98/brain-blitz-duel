@@ -1,0 +1,103 @@
+/* The Storm gallery (mockups only). Page chrome and the phone frame; the game itself is drawn on canvas by storm.js. */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: var(--jz-font); }
+body { padding: 28px; }
+h1 { font: 900 30px/36px var(--jz-font); margin: 0 0 6px; letter-spacing: 0.2px; }
+h2 { font: 800 21px/28px var(--jz-font); margin: 34px 0 6px; }
+p.lede, p.kick { font: 500 15px/22px var(--jz-font); color: var(--jz-text-2); max-width: 1180px; margin: 0 0 12px; }
+p.kick b, p.lede b { color: var(--jz-text); }
+a { color: var(--jz-gold-ink); }
+.nav { font: 600 14px/20px var(--jz-font); color: var(--jz-text-3); margin-bottom: 18px; }
+.nav a { margin-right: 14px; }
+
+/* A sheet: today and the mockup side by side at both sizes. */
+.sheet { display: flex; gap: 22px; align-items: flex-start; padding: 18px; background: #070A14; border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--jz-line); width: max-content; margin: 0 0 18px; }
+.dev-label { font: 700 14px/18px var(--jz-font); color: var(--jz-text); margin: 0 0 8px; white-space: nowrap; }
+.dev-label span { color: var(--jz-text-3); font-weight: 600; margin-left: 8px; }
+.today { position: relative; overflow: hidden; border-radius: 22px; box-shadow: 0 0 0 1px var(--jz-line); background: #07070A; }
+.today img { display: block; width: 100%; height: 100%; }
+
+.notes { display: flex; flex-wrap: wrap; gap: 14px; max-width: 1640px; margin: 0 0 8px; }
+.note { flex: 1 1 360px; background: var(--jz-surface); border-radius: 14px; padding: 12px 16px; box-shadow: 0 0 0 1px var(--jz-line); }
+.note h3 { font: 800 14px/20px var(--jz-font); margin: 0 0 4px; color: var(--jz-gold-ink); letter-spacing: 0.4px; text-transform: uppercase; }
+.note p, .note li { font: 500 14px/20px var(--jz-font); color: var(--jz-text-2); margin: 0; }
+.note ul { margin: 0; padding-left: 18px; }
+
+/* The phone: the game frame's 60 px header over the play box. */
+.phone { position: relative; overflow: hidden; border-radius: 22px; background: #07070A; box-shadow: 0 0 0 1px var(--jz-line); }
+.phone canvas { position: absolute; left: 0; display: block; }
+.gf { position: absolute; top: 0; left: 0; right: 0; height: 60px; z-index: 2; display: grid; grid-template-columns: 1fr 56px 1fr;
+  align-items: center; padding: 0 6px 0 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-gold) 16%, #07070A) 0%, #07070A 100%); }
+.gf-l { min-width: 0; }
+.gf-name { font: 800 20px/24px var(--jz-font); color: var(--jz-text); white-space: nowrap; }
+.gf-sub { font: 600 13px/18px var(--jz-font); color: var(--jz-text-3); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gf-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--jz-gold); box-shadow: 0 0 6px var(--jz-gold); }
+.gf-ring { width: 48px; height: 48px; justify-self: center; display: block; }
+.gf-ring circle { fill: none; stroke-width: 5; }
+.gf-ring .trk { stroke: color-mix(in srgb, var(--jz-gold) 22%, #141826); }
+.gf-ring .run { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.gf-r { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.gf-score { text-align: right; }
+.gf-score small { display: block; font: 600 13px/16px var(--jz-font); color: var(--jz-text-3); }
+.gf-score b { display: block; font: 800 24px/26px var(--jz-font); color: var(--jz-text); font-variant-numeric: tabular-nums; }
+.gf-menu { display: flex; flex-direction: column; gap: 3px; padding: 0 6px; }
+.gf-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text-2); }
+
+/* The RUN BANKED card (the shared finish card, as #712's finishes). */
+.banked { position: absolute; z-index: 3; left: 50%; transform: translateX(-50%); width: calc(100% - 56px); max-width: 320px;
+  background: rgba(6, 9, 20, 0.94); border: 1px solid var(--jz-line); padding: 18px 20px 16px;
+  clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px); }
+.banked .k { font: 700 13px/18px var(--jz-font); letter-spacing: 1.4px; color: var(--jz-text-2); text-transform: uppercase; }
+.banked .t { font: 900 30px/36px var(--jz-font); letter-spacing: 0.6px; margin: 2px 0 10px; white-space: nowrap; }
+.banked .row { display: flex; justify-content: space-between; font: 600 16px/20px var(--jz-font); color: var(--jz-text-2);
+  padding: 8px 0; border-top: 1px solid var(--jz-line); }
+.banked .row b { color: var(--jz-text); font-weight: 800; font-variant-numeric: tabular-nums; }
+.banked .sc { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--jz-line); margin-top: 6px; padding-top: 10px; }
+.banked .sc span { font: 600 17px/20px var(--jz-font); color: var(--jz-text-2); }
+.banked .sc b { font: 900 46px/48px var(--jz-font); color: var(--jz-gold); font-variant-numeric: tabular-nums; }
+
+/* The answer reveal screen (its own screen: the game's hue deep at the top fading to near-black). */
+.rv { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 0 14px 14px;
+  background: linear-gradient(180deg, #3A2C0E 0%, #1A1408 26%, #07070A 62%); }
+.rv-h { height: 52px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; }
+.rv-h .n { font: 800 18px/22px var(--jz-font); }
+.rv-h .n small { display: block; font: 600 12px/16px var(--jz-font); color: var(--jz-text-3); }
+.rv-spk { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.06); }
+.rv-top { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+.rv-arc { position: relative; flex-shrink: 0; }
+.rv-arc b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 34px/1 var(--jz-font); font-variant-numeric: tabular-nums; }
+.rv-verdict .v { font: 900 21px/26px var(--jz-font); }
+.rv-verdict .s { font: 600 14px/19px var(--jz-font); color: var(--jz-text-2); }
+.rv-card { flex: 1; min-height: 0; margin-top: 10px; display: flex; flex-direction: column; background: rgba(4,6,12,0.72); border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(226,192,122,0.18); padding: 10px; }
+.rv-pic { flex: 1; min-height: 0; display: flex; gap: 10px; }
+.phone .rv canvas { position: static; display: block; }
+.rv-nums { display: flex; flex-direction: column; justify-content: space-around; min-width: 0; flex: 1; }
+.rv-num { border-left: 3px solid var(--c); padding-left: 9px; }
+.rv-num b { display: block; font: 900 30px/32px var(--jz-font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rv-num small { display: block; font: 600 13px/17px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
+.rv-tl { margin-top: 8px; flex-shrink: 0; }
+.rv-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font: 600 12px/16px var(--jz-font); color: var(--jz-text-2); }
+.rv-leg i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.rv-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; margin-top: 8px; flex-shrink: 0; }
+.rv-parts div { display: flex; justify-content: space-between; font: 600 13px/22px var(--jz-font); color: var(--jz-text-2); white-space: nowrap; }
+.rv-parts b { color: var(--jz-text); font-variant-numeric: tabular-nums; }
+.rv-btns { display: flex; gap: 10px; margin-top: 10px; flex-shrink: 0; }
+.rv-btns span { flex: 1; height: 44px; display: grid; place-items: center; font: 800 16px/1 var(--jz-font);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.rv-btns .q { background: var(--jz-surface); color: var(--jz-text); }
+.rv-btns .g { background: var(--jz-gold); color: var(--jz-on-gold, #04060C); }
+
+/* One phone alone (phone.html, used for the PNGs). */
+body.solo { padding: 0; background: #07070A; }
+body.solo .phone { border-radius: 0; box-shadow: none; }
+
+.index-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; max-width: 1400px; }
+.index-grid a { display: block; text-decoration: none; background: var(--jz-surface); border-radius: 14px; padding: 12px;
+  box-shadow: 0 0 0 1px var(--jz-line); color: var(--jz-text); }
+.index-grid a b { display: block; font: 800 17px/22px var(--jz-font); margin-bottom: 4px; }
+.index-grid a span { font: 500 13px/18px var(--jz-font); color: var(--jz-text-2); }
+.index-grid .pair { display: flex; gap: 8px; margin-bottom: 10px; }
+.index-grid .pair img { width: calc(50% - 4px); border-radius: 10px; display: block; }

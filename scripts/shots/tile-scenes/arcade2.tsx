@@ -27,6 +27,10 @@ import { ROOF_GOLD, ROOF_LANES, ROOF_LOW, ROOF_WALL, drawRoofObstacle, drawRoofR
 import { STD_DOT, STD_DOT_R, STD_GOLD } from "@/lib/arcade/steady";
 import { SWERVE_LANE_X, swerveGame, type SwerveState } from "@/lib/arcade/swerve";
 
+import { drawCircuit } from "@/lib/arcade/circuit.renderer";
+import { circuitGameFor, type CtState } from "@/lib/arcade/circuit";
+import { ctOracleInput } from "../../circuit-oracle";
+
 import { at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
@@ -609,5 +613,14 @@ export const ARCADE2_SCENES: SceneSet = {
       const me = roofProject(1, 0);
       drawRoofRunner(c, me.x, me.y - 22, 26, false, 0, true, 0);
     });
+  }),
+  // Circuit Duel (Joulz, 18 Dec 2026): the game's own art on a real moment (a dealt seed played by the oracle to a fixed
+  // tick): copper tiles on their panels, the live path lit gold. No HUD or juice words (noText), cropped square.
+  circuit: canvasScene((c) => {
+    const game = circuitGameFor("normal");
+    let s: CtState = game.init(301794028);
+    while (s.tick < 1200 && !game.isOver(s)) s = game.step(s, ctOracleInput(s));
+    const side = 250;
+    noText(c, () => at(c, -40 * (104 / side), -70 * (104 / side), 104 / side, () => drawCircuit(c, s, { width: 390, height: 640 })));
   }),
 };
