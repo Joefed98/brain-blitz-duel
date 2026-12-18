@@ -7,6 +7,7 @@ import {
 import {
   PR_BG, prNewView, prSetLiveView, prShotFromDrag, prStill, prTouchStarts, puckRushArtGame, drawPuckRush, type PrView,
 } from "@/lib/arcade/puckrush.renderer";
+import { prArenaScene } from "@/lib/arcade/puckrushScene.renderer";
 import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
 import { PUCKRUSH_TIME_MS, type PuckRushPuzzleData } from "@/lib/duel/types";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -55,7 +56,7 @@ const HINT_TEXT: Record<Hint, string> = {
 function HintRow({ hint, spin }: { hint: Hint; spin: boolean }) {
   const over = hint === "won" || hint === "lost";
   return (
-    <div data-puckrush-hint={hint} className="flex h-[52px] shrink-0 items-center justify-center gap-2.5 px-4 text-center">
+    <div data-puckrush-hint={hint} data-game-controls="hint" className="flex h-[52px] shrink-0 items-center justify-center gap-2.5 px-4 text-center">
       {over ? null : (
         <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: "var(--jz-gold-ink)" }}>
           <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--jz-gold-ink)" }} />
@@ -176,6 +177,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       background={PR_BG}
       fitWorld
       fillSlot
+      scene={prArenaScene}
       renderAtCanvasSize
       seed={data?.seed ?? 1}
       enabled={data !== null}

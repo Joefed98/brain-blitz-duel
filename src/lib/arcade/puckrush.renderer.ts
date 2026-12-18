@@ -594,10 +594,24 @@ function drawConfetti(ctx: CanvasRenderingContext2D, s: PrState, W: number, H: n
 }
 
 /** The overlay (2D on top of either world): rings, aim, trail, pills, words, finish. */
+/** The arena floor below the world on the play screen (prArenaScene) and the colour the world's foot fades to. */
+export const PR_FLOOR = "#060A18";
+/** CSS px of the world's foot that fades into the floor. */
+const PR_FOOT_FADE = 26;
+
 export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, size: CanvasSize, view: PrView | null): void {
   const W = size.width;
   const H = size.height;
   const cam = viewCam(W, H);
+  // The play screen only (a live view): the world's foot fades into the arena floor the scene paints below it
+  // (prArenaScene), so the world meets the hint row and the home bar with no seam. Display only.
+  if (view) {
+    const foot = ctx.createLinearGradient(0, H - PR_FOOT_FADE, 0, H);
+    foot.addColorStop(0, "rgba(6,10,24,0)");
+    foot.addColorStop(1, PR_FLOOR);
+    ctx.fillStyle = foot;
+    ctx.fillRect(0, H - PR_FOOT_FADE, W, PR_FOOT_FADE);
+  }
   drawReach(ctx, cam, s);
   if (view) {
     drawTrail(ctx, cam, s, view);
