@@ -142,4 +142,4 @@ Still `cupsRev 1` (never dealt to anyone, so Joe asked for no new stamp; the rul
   it, the phone sends its log then, and the score is the unfinished credit, below 150. A "One miss too many ends the
   run" line joins the help.
 - **The win** is the signed frame's lit cups and gold rings; the warm wash over the table is gone (puzzle-frame-check's
-  win light is met by the cups and rings alone). The loss still dims the felt under the cups.
+  win light is met by the cups and rings alone). The loss no longer dims the table (Joe, 18 Dec 2026): the red ✗ and the cyan route stay, as the mockup. To keep the win 12 points brighter than the loss (puzzle-frame-check), the win now lights each cup fully (lit 1, was 0.6).

@@ -169,7 +169,7 @@ function winPicture(round: CupsRound, answer: number, since: number, reduced: bo
   cups.forEach((c, i) => {
     const slot = Math.round(c.slot);
     const on = Math.max(0, Math.min(1, (s - 0.5 - Math.abs(slot - answer) * 0.18) / 0.3));
-    cups[i] = i === k ? { ...c, raise: Math.min(1, s / 0.4) * 0.97, ring: CUPS_RING_GOLD, lit: 0.6 } : { ...c, raise: on * 0.1, lit: on * 0.6, ring: on > 0.5 ? CUPS_RING_GOLD : null };
+    cups[i] = i === k ? { ...c, raise: Math.min(1, s / 0.4) * 0.97, ring: CUPS_RING_GOLD, lit: 1 } : { ...c, raise: on * 0.1, lit: on, ring: on > 0.5 ? CUPS_RING_GOLD : null };
     if (i !== k && on > 0 && on < 1 && !reduced) bolts.push({ from: answer, to: slot });
   });
   return { cups, charge: { slot: answer, scale: 1 + Math.min(0.4, s * 0.3), power: 1.4 }, bolts, t: s };
@@ -187,7 +187,7 @@ function lossPicture(round: CupsRound, settled: Pick<CupsRoundResult, "pick" | "
     cups[mine] = { ...cups[mine]!, raise: 0.73 * up, cross: up >= 1 };
   }
   cups[right] = { ...cups[right]!, raise: Math.max(0, Math.min(1, (s - 0.5) / 0.4)), ring: CUPS_RING_RIGHT };
-  return { cups, charge: { slot: settled.answer }, path: chargePath(round), t: s, wash: -Math.min(1, s / 0.5) };
+  return { cups, charge: { slot: settled.answer }, path: chargePath(round), t: s };
 }
 
 /* ================================ The stage ================================ */

@@ -70,8 +70,6 @@ export interface CupsPicture {
   path?: number[];
   /** Seconds, for the crackle and the pulse (display only). */
   t: number;
-  /** The loss dims the table: −1 … 0 (the win lights only its cups and their gold rings, as the signed win frame). */
-  wash?: number;
 }
 
 const CYAN = "rgba(34,228,255,0.9)"; // the gallery's pick ring and path
@@ -379,11 +377,6 @@ export function drawCupsScene(ctx: CanvasRenderingContext2D, g: CupsGeometry, ra
   if (room) ctx.drawImage(room, 0, 0);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   if (!room) drawRoom(ctx, g);
-  // The loss dims the table (under the cups, the cross and the charge's way, which stay clear).
-  if (pic.wash && pic.wash < 0) {
-    ctx.fillStyle = `rgba(6,3,14,${(0.5 * Math.min(1, -pic.wash)).toFixed(3)})`;
-    ctx.fillRect(0, 0, g.w, g.h);
-  }
   if (pic.path) drawPath(ctx, g, pic.path);
   const orb = g.cupW * 0.17;
   if (pic.charge) drawCharge(ctx, cupsSlotX(g, pic.charge.slot), g.baseY - orb, orb * (pic.charge.scale ?? 1), pic.t, pic.charge.power ?? 1);
