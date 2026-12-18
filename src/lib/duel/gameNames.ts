@@ -87,6 +87,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   tubes: "Polypotions",
   spotdiff: "Double Take",
   steady: "Steady",
+  storm: "The Storm",
   stopwatch: "Bang On",
   stroop: "Mixed Signals",
   swerve: "Swerve",

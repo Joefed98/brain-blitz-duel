@@ -27,6 +27,9 @@ import { ROOF_GOLD, ROOF_LANES, ROOF_LOW, ROOF_WALL, drawRoofObstacle, drawRoofR
 import { STD_DOT, STD_DOT_R, STD_GOLD } from "@/lib/arcade/steady";
 import { SWERVE_LANE_X, swerveGame, type SwerveState } from "@/lib/arcade/swerve";
 
+import { drawStorm } from "@/lib/arcade/storm.renderer";
+import { stormGameFor, type StormState } from "@/lib/arcade/storm";
+
 import { at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
@@ -41,6 +44,9 @@ function food(c: Ctx, k: number, kind: "bagel" | "cabbage" | "onion" | "meat" | 
 function sceneHero(scale: number, k: number): HeroPose {
   return Object.assign(heroPose(), { headR: 3.4, stick: 2.4, scale: 1, detailScale: scale * k });
 }
+
+/** The Storm's tile: the tick its still is taken at. */
+const STORM_TILE_TICK = 740;
 
 export const ARCADE2_SCENES: SceneSet = {
   // Slice (sliceRev 12's food, 3 Nov 2026): the blade's silver swipe through a watermelon (its two halves parting on the
@@ -609,5 +615,19 @@ export const ARCADE2_SCENES: SceneSet = {
       const me = roofProject(1, 0);
       drawRoofRunner(c, me.x, me.y - 22, 26, false, 0, true, 0);
     });
+  }),
+  // The Storm (Joulz, 18 Dec 2026): the game's own art on a real, still moment (a deal seed run with no input to a fixed
+  // tick): the storm plain under the front, a threat striking near the spark. No HUD or juice words (noText), cropped
+  // to a square round the spark.
+  storm: canvasScene((c) => {
+    const game = stormGameFor("normal");
+    let s: StormState = game.init(301794028);
+    while (s.tick < STORM_TILE_TICK && !game.isOver(s)) s = game.step(s, null);
+    const sx = s.px / 256;
+    const sy = s.py / 256;
+    const side = 250;
+    const x0 = Math.max(0, Math.min(390 - side, sx - side / 2));
+    const y0 = Math.max(110, Math.min(780 - side, sy - side * 0.55));
+    noText(c, () => at(c, -x0 * (104 / side), -y0 * (104 / side), 104 / side, () => drawStorm(c, s, { width: 390, height: 780 })));
   }),
 };
