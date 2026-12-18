@@ -103,6 +103,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   measure: {"goal":"Measure out exactly the target amount.","how":["Tap a jug, then another to pour.","Fill and Empty use the tap and drain.","Every pour, Fill or Empty is a move."]},
   checkout: {"goal":"Score exactly the target with your darts.","how":["Hold to aim, then release to throw a dart.","Hit zero exactly and finish in the ring shown. Go past it and it's bust: the board starts again.","A valid finish checks out automatically."]},
   kakuro: {"goal":"Fill the white squares so every run adds to its clue.","how":["Tap a square then a number from 1 to 9.","Each run adds to the clue before it; no digit twice in a run.","Use Notes to try digits without entering them."]},
+  roundtrip: {"goal":"Draw one loop through every town, as short as you can.","how":["Drag from Start through every town and back to Start.","The pen rides above your thumb; a town joins when the pen reaches it.","Undo leg takes back the last leg; Clear starts again."]},
   numline: {"goal":"Place each number on the line.","how":["Drag the marker, then tap Place.","After five marks, see how close you were.","Estimate: no calculator needed."]},
   numpyramid: {"goal":"Each cell is the sum of the two below it.","how":["Drag a tile into an empty cell.","Some tiles are decoys.","Skip moves to the next pyramid."]},
   balltrack: {"goal":"Steer every marble into the cup of its colour.","how":["Tap a gold tube to turn it.","Gold marbles and home streaks score extra.","Chevrons boost; marbles meeting on an X fall."]},

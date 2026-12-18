@@ -111,6 +111,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // Round Trip: the map and the best loop's length are public; the best loop itself is not.
+  roundtrip: ["solution"],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

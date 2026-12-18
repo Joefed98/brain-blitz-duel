@@ -6,14 +6,13 @@
  */
 export const LEVEL_CLOCK_MS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   checkout: { easy: 120000 },
-  codeword: { hard: 110000, expert: 80000 },
-  equation: { hard: 85000, expert: 78000 },
   fivehands: { easy: 93000, hard: 45000, expert: 33000 },
   flood: { expert: 75000 },
   mahjong: { expert: 113000 },
   minesweeper: { expert: 108000 },
   nonogram: { easy: 90000, expert: 100000 },
   numline: { expert: 75000 },
+  roundtrip: { easy: 60000, hard: 90000, expert: 90000 },
   safe: { hard: 90000, expert: 105000 },
   target: { hard: 100000, expert: 120000 },
   tower: { expert: 120000 },

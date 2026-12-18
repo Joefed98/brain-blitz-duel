@@ -17,6 +17,8 @@ import { Pegs } from "@/puzzles/tower";
 import { FencesBoard } from "@/puzzles/fences";
 import { FillominoBoard } from "@/puzzles/fillomino";
 import { BridgesBoard } from "@/puzzles/bridges";
+import { RoundTripMap } from "@/puzzles/roundTrip";
+import { dealRoundTrip, ROUND_TRIP_INTRO_SEED } from "@/lib/duel/roundTrip";
 import { bridgePairs } from "@/lib/duel/bridges";
 import { cellEdges, fencesEdgeCount, FENCES_CROSS, FENCES_LINE } from "@/lib/duel/fences";
 
@@ -239,6 +241,15 @@ export const LOGIC_SCENES: SceneSet = {
       </div>
     </Piece>
   )),
+  // Round Trip: the intro map with its best loop drawn as a line of light.
+  roundtrip: domScene(() => {
+    const p = dealRoundTrip(ROUND_TRIP_INTRO_SEED, "easy");
+    return (
+      <Piece x={14} y={4} scale={0.4} w={190} h={240}>
+        <RoundTripMap puzzle={p} view={{ order: p.solution ?? [0], closed: true }} w={190} h={240} uid="tile" label="Round Trip" />
+      </Piece>
+    );
+  }),
   // Bridges: four islands in two rows, a double bridge along each and single bridges down the sides.
   bridges: domScene(() => (
     <Piece x={6} y={6} scale={1} w={92}>

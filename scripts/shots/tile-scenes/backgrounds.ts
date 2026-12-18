@@ -930,6 +930,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   // The new grid puzzles (1 Nov 2026): their dark glass boards.
   fences: pz("logic", (c) => board(c, "#1E2027", "#111217", "rgba(46,211,183,0.3)", { cells: 6, line: "rgba(255,255,255,0.05)" })),
   fillomino: pz("logic", (c) => board(c, "#20222A", "#121318", "rgba(10,10,14,0.85)", { cells: 7, line: "rgba(10,10,14,0.7)" })),
+  roundtrip: pz("logic", (c) => {
+    board(c, "#14232A", "#0A1216", "rgba(46,211,183,0.25)");
+    cloud(c, T / 2, T / 2, 46, "#22E4FF", 0.1);
+  }),
   bridges: pz("logic", (c) => {
     board(c, "#10222A", "#0A1216", "rgba(46,211,183,0.3)");
     cloud(c, T / 2, T / 2, 46, "#2ED3B7", 0.1);

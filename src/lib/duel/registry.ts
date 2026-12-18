@@ -103,6 +103,7 @@ import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
+import { roundTripPuzzle } from "@/puzzles/roundTrip";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // Round Trip (Dec 2026), born on the puzzle standard's shape with its own grade (roundTrip.server.ts).
+  roundtrip: roundTripPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(
