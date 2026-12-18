@@ -135,6 +135,8 @@ function ghostLabel(ctx: CanvasRenderingContext2D, s: string, x: number, y: numb
   spaced(ctx, s, 12, 800, 1.2);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.shadowColor = "rgba(4,6,12,0.7)";
+  ctx.shadowBlur = 4;
   ctx.fillStyle = "rgba(0,0,0,0.45)";
   ctx.fillText(s, x + 0.6, y + 1.5);
   ctx.fillStyle = TEXT;
@@ -147,6 +149,9 @@ function ghostLabel(ctx: CanvasRenderingContext2D, s: string, x: number, y: numb
 function finger(ctx: CanvasRenderingContext2D, x: number, y: number, alpha: number): void {
   ctx.save();
   ctx.globalAlpha = alpha;
+  // A soft dark edge so the white reads on the 2D fallback's bright snow too.
+  ctx.shadowColor = "rgba(4,6,12,0.55)";
+  ctx.shadowBlur = 5;
   ctx.fillStyle = "rgba(255,255,255,0.12)";
   ctx.beginPath();
   ctx.arc(x, y, 23, 0, Math.PI * 2);
@@ -188,6 +193,8 @@ export function drawDownhillGhost(ctx: CanvasRenderingContext2D, s: Readonly<Dow
     if (pressing && j > 0) {
       ctx.save();
       ctx.globalAlpha = 0.85 * (1 - Math.max(0, (o - 0.2) / 0.2));
+      ctx.shadowColor = "rgba(4,6,12,0.55)";
+      ctx.shadowBlur = 5;
       ctx.strokeStyle = TEXT;
       ctx.lineCap = "round";
       ctx.lineWidth = 5;
@@ -213,6 +220,8 @@ export function drawDownhillGhost(ctx: CanvasRenderingContext2D, s: Readonly<Dow
     const alpha = early ? Math.min(1, (90 - (s.tick - tuckAt)) / 20) : 1;
     ctx.save();
     ctx.globalAlpha = alpha;
+    ctx.shadowColor = "rgba(4,6,12,0.55)";
+    ctx.shadowBlur = 5;
     ctx.fillStyle = "rgba(255,255,255,0.1)";
     ctx.beginPath();
     ctx.arc(x, y, 26, 0, Math.PI * 2);
