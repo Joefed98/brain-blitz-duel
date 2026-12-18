@@ -118,6 +118,7 @@
   align-self: stretch;
   font-family: var(--jz-font);
   --strip-tone: var(--jz-text);
+  container: reveal-strip / inline-size;
 }
 .reveal-strip[data-strip-tone="low"] {
   --strip-tone: var(--jz-arc-1);
@@ -140,7 +141,7 @@
   height: 100%;
   flex: 1 1 auto;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -159,7 +160,7 @@ button.reveal-strip-main {
 .reveal-strip-score {
   margin: 0;
   font-family: var(--jz-font);
-  font-size: 46px;
+  font-size: 40px;
   font-weight: var(--jz-weight-black);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
@@ -199,7 +200,7 @@ button.reveal-strip-main {
   flex: 1 1 auto;
   flex-direction: column;
   justify-content: center;
-  gap: 1px;
+  gap: 0;
 }
 .reveal-strip-word,
 .reveal-strip-words .reveal-band-word {
@@ -239,8 +240,8 @@ button.reveal-strip-main {
   max-width: 116px;
   flex: none;
   align-items: center;
-  gap: 4px;
-  padding-inline: 12px 8px;
+  gap: 2px;
+  padding-inline: 10px 6px;
   border: 1px solid var(--jz-line);
   border-radius: var(--jz-radius-md);
   background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
@@ -278,12 +279,12 @@ button.reveal-strip-main {
 
 /* The taller phone (390 × 844 class): a larger number in the same 44 px row (answer-board-size-check: the strip may
    take no more height than main's score rows, so every board keeps at least today's size). */
-@media (min-height: 721px) {
+@media (min-height: 721px) and (max-width: 600px) {
   .reveal-strip-score {
-    font-size: 52px;
+    font-size: 44px;
   }
   .reveal-strip-plate.is-perfect .reveal-strip-score {
-    font-size: 42px;
+    font-size: 40px;
   }
 }
 /* The Captain's lane along the strip's foot stops short of Breakdown (never over a button). */
@@ -291,4 +292,25 @@ button.reveal-strip-main {
   right: 128px;
   bottom: 3px;
   height: 56px;
+}
+
+/* A narrow strip (the desktop reveal’s 300 px column, a 360 px phone): a smaller number and a tighter Breakdown, so the words keep room for
+   two lines at 10 px at most. */
+@container reveal-strip (max-width: 309px) {
+  .reveal-strip-score {
+    font-size: 34px;
+  }
+  .reveal-strip-plate.is-perfect .reveal-strip-score {
+    font-size: 32px;
+  }
+  .reveal-strip-breakdown {
+    padding-inline: 8px 4px;
+    font-size: 13px;
+  }
+}
+
+/* A computer's arcade reveal keeps the strip across the top (its body is a column, not the puzzle's grid): the score slot
+   stretches, or the strip, 100 % of a shrink-to-fit slot, would have no width. */
+[data-reveal-screen-template="arcade"] > [data-reveal-wide="column"] > .reveal-slot-score {
+  align-self: stretch;
 }
