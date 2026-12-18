@@ -73,16 +73,18 @@ const after = (level: Level, kinds: number[], delay: number, from = 300, flat = 
   return { tick: 600 };
 };
 /**
- * The loss: the oracle's line to about two thirds of the course, then a hard lean into the fence, and just before the
+ * The loss: the oracle's line to about two thirds of the course (the buzzer 600 px or more short of the finish), then a hard lean into the fence, and just before the
  * buzzer a lean back off it, so the clock runs out with him slow on the open snow (the gallery's loss), not on the fence.
  */
 function lossEvents(seed: number): ArcadeInputEvent[] {
   const all = oracle("normal")(seed);
+  // The finish, where the oracle's run ends: the buzzer must catch him well short of it (the arch far off, not overhead).
+  const finishPy = run(seed, "normal", all).py;
   for (let cut = 1300; cut > 300; cut -= 50) {
     const ev = all.filter((e) => e.t < cut);
     ev.push({ t: cut, k: DH_INPUT_LEAN, a: 64, b: 0, c: 0, d: 0 });
     const s = run(seed, "normal", ev);
-    if (s.ended !== 2) continue;
+    if (s.ended !== 2 || finishPy - s.py < 600 * 256) continue;
     let best: { ev: ArcadeInputEvent[]; off: number } | null = null;
     for (const back of [30, 45, 60, 75]) {
       for (const a of [-40, -64]) {
