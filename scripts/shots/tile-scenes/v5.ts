@@ -105,6 +105,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   strikeout: { top: 13, bottom: 74 },
   codeword: { top: 4, bottom: 66, cut: 66 },
   swapword: { top: 0, bottom: 62, cut: 54 },
+  wordthief: { top: 4, zoom: 1 },
   // Number
   balance: { top: 22, bottom: 86 },
   target: { top: 6, bottom: 88 },

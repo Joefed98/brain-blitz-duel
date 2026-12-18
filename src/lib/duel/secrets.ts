@@ -119,6 +119,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   strikeout: ["words"],
   codeword: ["solution"],
   swapword: ["solution"],
+  // Word Thief: the feed stays on the server; the live check drips each letter on the server's own round clock.
+  wordthief: ["letters"],
   wavefront: [],
   bastion: [],
   rooftop: [],

@@ -382,6 +382,8 @@ function PracticeScreen() {
   const packSeed = useRef<number | null>(null);
   /** The server's start token for this round (practiceReceipt.ts): asked for as the clock starts, sent with the answer. */
   const startToken = useRef<Promise<string | null> | null>(null);
+  /** The same token, kept until the next round (Word Thief's checks after the answer is in, for the loss on the board). */
+  const roundStart = useRef<Promise<string | null> | null>(null);
   const beginRound = useCallback(() => {
     // Live deals only: a pack run is queued and graded later on the phone's own clock.
     startToken.current =
@@ -391,6 +393,7 @@ function PracticeScreen() {
             () => null,
           )
         : null;
+    roundStart.current = startToken.current;
     setStartedAt(Date.now());
     setStage("puzzle");
   }, [sealed]);
@@ -1117,9 +1120,11 @@ function PracticeScreen() {
               recorder.current?.verdict(verdict);
               return verdict;
             }}
-            checkMoves={async (moves) =>
-              (await practiceCheckMovesFn({ data: { puzzle, sealed, moves } })) as MovesView | null
-            }
+            checkMoves={async (moves) => {
+              // Word Thief's letters arrive on the server's clock: the round's start token rides with each check.
+              const start = puzzle.type === "wordthief" && roundStart.current ? await roundStart.current : null;
+              return (await practiceCheckMovesFn({ data: { puzzle, sealed, moves, ...(start ? { start } : {}) } })) as MovesView | null;
+            }}
           />
         </GameLayout>
       </PhoneShell>

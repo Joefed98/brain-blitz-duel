@@ -1849,6 +1849,16 @@ const codewordSummary: SummaryBuilder = (result) => {
   return { summary: `${correct} / ${hidden} letters`, detail: [] };
 };
 
+/** Word Thief: points of the goal and the words banked (grade: standard/wordThief.server.ts). */
+function wordThiefSummary(result: RoundResultRow): BuiltDetail {
+  const words = result.extra?.["words"];
+  const net = result.extra?.["net"];
+  const goal = result.extra?.["goal"];
+  const n = Array.isArray(words) ? words.length : 0;
+  const head = typeof net === "number" && typeof goal === "number" ? `${net} of ${goal} points` : "No points";
+  return { summary: `${head} · ${n} ${n === 1 ? "word" : "words"}`, detail: [] };
+}
+
 const swapwordSummary: SummaryBuilder = (result, puzzle) => {
   const swaps = Number(result.extra?.["swaps"] ?? 0);
   if (result.extra?.["solved"] === true) {
@@ -1996,6 +2006,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   strikeout: strikeoutSummary,
   codeword: codewordSummary,
   swapword: swapwordSummary,
+  wordthief: wordThiefSummary,
 };
 
 function joinOperators(values: string[]): string {
@@ -2111,6 +2122,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   strikeout: () => null,
   codeword: () => null,
   swapword: () => null,
+  wordthief: () => null,
 
   rings: (p) => (p.type === "rings" && p.minMoves ? `${p.minMoves} turns` : null),
 };

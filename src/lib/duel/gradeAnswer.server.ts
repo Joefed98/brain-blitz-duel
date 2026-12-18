@@ -19,6 +19,7 @@ import { splitTimeline, TIMELINE_MAX_CHARS } from "./standard/timeline";
 import { answerCapFor, gradeSubmission, latestTapMs, type Graded, type SubmitExtra } from "./grade";
 import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
+import { gradeWordThiefAnswer } from "./standard/wordThief.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -44,6 +45,8 @@ export function gradeAnswer(
   const graded = withSpeedCurve(puzzleUsesSpeedPar(puzzle), () => {
     if (puzzle.type === "wordsmith") return gradeWordsmith(puzzle, answer, msRemaining);
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
+    // Word Thief (thiefRev 1) replays the move list against the whole stored feed on the standard shape itself.
+    if (puzzle.type === "wordthief") return gradeWordThiefAnswer(puzzle, answer, receivedMsRemaining);
     return gradeSubmission(puzzle, answer, msRemaining, extra, receivedMsRemaining);
   });
   // Keep the original scoring input (including the standard timeline comparison).

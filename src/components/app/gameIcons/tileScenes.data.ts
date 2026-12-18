@@ -109,6 +109,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   wordsearch: "32abdc4e7b",
   wordslide: "2e137a491e",
   wordsmith: "f0c1eec9aa",
+  wordthief: "a5e5dc7050",
 };
 
 /**
@@ -190,4 +191,5 @@ export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]
   wordsearch: [0.5, 0.08],
   wordslide: [0.5, 0.08],
   wordsmith: [0.5, 0.08],
+  wordthief: [0.5, 0.08],
 };

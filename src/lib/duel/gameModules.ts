@@ -98,6 +98,7 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   strikeout: () => import("@/puzzles/strikeout").then((m) => m.strikeoutPuzzle),
   codeword: () => import("@/puzzles/codeword").then((m) => m.codewordPuzzle),
   swapword: () => import("@/puzzles/swapword").then((m) => m.swapwordPuzzle),
+  wordthief: () => import("@/puzzles/wordThief").then((m) => m.wordThiefPuzzle),
   tendrop: () => import("@/puzzles/tenDrop").then((m) => m.tenDropPuzzle),
   wordfall: () => import("@/puzzles/wordfall").then((m) => m.wordfallPuzzle),
   clayshoot: () => import("@/puzzles/clayShoot").then((m) => m.clayShootPuzzle),

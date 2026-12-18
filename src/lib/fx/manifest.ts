@@ -854,6 +854,13 @@ const ENTRIES = {
   "swapword.low": { channel: "effects", frequency: 0, ms: 284, url: null },
   "swapword.out": { channel: "effects", frequency: 0, ms: 166, url: null },
   "swapword.scale": { channel: "effects", frequency: 0, ms: 720, url: null },
+  // Word Thief (Word, Dec 2026): silent until recorded (docs/sound-cues/wordthief.md).
+  "wordthief.letter": { channel: "effects", frequency: 0, ms: 120, url: null },
+  "wordthief.bank": { channel: "effects", frequency: 0, ms: 260, url: null },
+  "wordthief.grow": { channel: "effects", frequency: 0, ms: 420, url: null },
+  "wordthief.refused": { channel: "effects", frequency: 0, ms: 180, url: null },
+  "wordthief.goal": { channel: "effects", frequency: 0, ms: 600, url: null },
+  "wordthief.finish": { channel: "effects", frequency: 0, ms: 700, url: null },
   // The Word games' round end (stage 2): each found word dropping in, the longest landing on its gold chip; the
   // shared tick until Joe's recordings (docs/sound-cues/word-elevenlabs.md).
   "shared.wordDrop": { channel: "effects", frequency: 0, ms: 58, url: "/sounds/shared.wordDrop.mp3" },
@@ -1079,6 +1086,7 @@ const ENTRIES = {
   "music_word_wordslide": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_word_strikeout": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_word_swapword": { channel: "music", frequency: 0, ms: 0, url: null },
+  "music_word_wordthief": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_number_numline": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_number_measure": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_number_kakuro": { channel: "music", frequency: 0, ms: 0, url: null },
@@ -2079,6 +2087,7 @@ const ENTRIES = {
   "sudoku.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "sudoku.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "swapword.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "wordthief.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "swing.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "symscan.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "symscan.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
