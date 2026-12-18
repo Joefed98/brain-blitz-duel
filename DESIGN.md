@@ -114,7 +114,13 @@ is stage 2a's).
 - Each is at least 3:1 on the game header's background (`--jz-bg` 5.2–13.4:1, `--jz-surface` 4.4–11.4:1). Game
   screens stay dark in the light theme, so the timer never draws on a light surface.
 - The colour steps, it never blends.
-- No seconds or numbers on screen. Screen readers still hear the time through the timer's label.
+- No seconds or numbers on screen, except the phone header's last ten seconds (below). Screen readers still hear the time
+  through the timer's label.
+- **The phone header's timer** (Hybrid A with the red countdown, signed Dec 2026; `docs/mockups/game-header-dec-2026/final/`):
+  a 46 px ring round the game's 28 px motif, draining against the whole round in these five colours. From 10,000 ms the
+  motif gives way to red digits (Archivo 900, 24 px, tabular, `--jz-timer-5`; the ceiling of the seconds left, 0 at expiry
+  while mounted) whose brightness alone pulses once a second (100 % → 95 % → 100 %); the arc never pulses. Steady under
+  reduced motion. The player's Bar / Ring / Chip choice now applies to the computer's side panel only ("Panel timer").
 - These five are the timer's own. `--jz-red` and `--jz-loss` keep their meanings, and the timer never uses gold.
 
 ### Category and player colours
@@ -455,6 +461,15 @@ Home, Games, Compete, Shop and You follow the same few rules (CLAUDE.md "Stage 1
   motion a short fade to the same held state). No banner over play. The slot shows only where the board leaves room
   for it; text in it shrinks to 10 px, then takes two lines, never "…". Arcade play screens and a computer's arena
   are untouched.
+- **The live header** (Hybrid A, signed Dec 2026; `src/components/frame/header-line.css`): 52 px on `--jz-bg`; the timer
+  ring at the left, the full game name in Rail type (Archivo 800, 20 px), the race strip under it in a room's arcade
+  round (12 px rivals, your 16 px gold-ringed dot, exact ties joined by "="; FINAL and your dot alone in the final
+  round), the gold score (practice's quiet "Best" before it, a room puzzle's place in quiet text), a hairline and the
+  44 x 44 menu. The header never changes for Overcharge: a small event pill at the game region's foot says it.
+- **The answer reveal** (option B, signed Dec 2026; `docs/design/answer-reveal/round-3/`): the Hybrid A head, then the
+  score strip (`src/components/results/ScoreStrip.tsx`: the stored number with "/200", the tier word from 150 or the
+  outcome under it, one line of detail, Breakdown; a 3 px line filling by the share of 200; coral under 100, cyan from
+  100, the cut gold plate at 200), then the board, never smaller than before (answer-board-size-check).
 
 ---
 

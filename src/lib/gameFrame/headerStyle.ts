@@ -1,4 +1,4 @@
-import { createContext, useContext, useSyncExternalStore } from "react";
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 
 import { DEFAULT_GAME_TIMER, GAME_TIMERS, type GameTimer } from "@/config/gameFrameConfig";
 import { checkOverride } from "@/lib/checkOverride";
@@ -55,9 +55,16 @@ export function useGameTimer(): GameTimer {
 
 /** Where a TimerBar draws: the header, or the arena's side panel (larger). */
 export type TimerPlace = "header" | "panel";
+/**
+ * "hybrid" is the live phone header's one look (Hybrid A with the red countdown, signed Dec 2026; docs/mockups/game-header-dec-2026/
+ * final/README.md): a 46 px ring round the game's 28 px motif, red digits in place of the motif for the last ten seconds. The
+ * player's stored choice (Bar, Ring or Chip) now applies to the computer's side panel only (Settings → Appearance → Panel timer).
+ */
 export interface TimerLook {
-  kind: GameTimer;
+  kind: GameTimer | "hybrid";
   place: TimerPlace;
+  /** The hybrid ring's centre above ten seconds: the game's motif (GameLayout passes it). */
+  motif?: ReactNode;
 }
 
 /** Set by GameLayout (the header) and the arena panel; a TimerBar outside either draws the ring. */

@@ -1,0 +1,294 @@
+/*
+ * The answer reveal, option B (signed Dec 2026; docs/design/answer-reveal/round-3/README.md, HANDOVER.md): the Hybrid A head
+ * and the score strip above the board. Regions at 375 × 667: head 52, strip 62 (with its 3 px line); at 390 × 844: 56 and 76.
+ * Archivo for every word, 10 px floor, never "…". Tokens only.
+ */
+
+/* ---------------------------------------------------------------- the head */
+.reveal-head.rs-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 52px;
+  padding-block: 3px;
+  font-family: var(--jz-font);
+}
+.reveal-head-ring {
+  position: relative;
+  display: flex;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+.reveal-head-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 46px;
+  height: 46px;
+}
+.reveal-head-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--jz-cyan) 22%, transparent);
+  stroke-width: 3;
+}
+.reveal-head-ring-fill {
+  fill: none;
+  stroke: var(--jz-cyan);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.reveal-head-motif {
+  position: relative;
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+}
+.reveal-head-titles {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+}
+.reveal-head .reveal-head-name {
+  font-family: var(--jz-font);
+  font-size: 20px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 24px;
+  color: var(--jz-text);
+}
+.reveal-head-context {
+  font-size: 13px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+  color: var(--jz-text-2);
+}
+.reveal-head-right {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+  color: var(--jz-text);
+  white-space: nowrap;
+}
+.reveal-head-seconds {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  line-height: 26px;
+}
+.reveal-head-milestone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--jz-metal-gold-4);
+}
+.reveal-head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+.reveal-head-rule {
+  display: block;
+  width: 1px;
+  height: 28px;
+  margin-inline: 4px 2px;
+  background: var(--jz-line);
+}
+
+/* ---------------------------------------------------------------- the strip */
+.reveal-strip {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex: none;
+  flex-direction: column;
+  align-self: stretch;
+  font-family: var(--jz-font);
+  --strip-tone: var(--jz-text);
+}
+.reveal-strip[data-strip-tone="low"] {
+  --strip-tone: var(--jz-arc-1);
+}
+.reveal-strip[data-strip-tone="mid"] {
+  --strip-tone: var(--jz-cyan);
+}
+.reveal-strip[data-strip-tone="top"] {
+  --strip-tone: var(--jz-gold);
+}
+.reveal-strip-row {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  gap: 10px;
+}
+.reveal-strip-main {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.reveal-strip-main {
+  cursor: pointer;
+}
+.reveal-strip-plate {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+}
+.reveal-strip-score {
+  margin: 0;
+  font-family: var(--jz-font);
+  font-size: 46px;
+  font-weight: var(--jz-weight-black);
+  font-stretch: var(--jz-width-score);
+  font-variant-numeric: tabular-nums;
+  line-height: 44px;
+  letter-spacing: -0.02em;
+  color: var(--strip-tone);
+}
+.reveal-strip-of {
+  margin-left: 2px;
+  font-size: 13px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+  color: var(--jz-text-2);
+}
+/* 200: the cut gold plate, the bolt, dark digits. */
+.reveal-strip-plate.is-perfect {
+  align-items: center;
+  gap: 2px;
+  height: 44px;
+  padding-inline: 8px 10px;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  background: var(--jz-gold-metal);
+  color: var(--jz-on-gold);
+}
+.reveal-strip-plate.is-perfect .reveal-strip-score {
+  font-size: 38px;
+  line-height: 44px;
+  color: var(--jz-on-gold);
+}
+.reveal-strip-bolt {
+  display: flex;
+  color: var(--jz-on-gold);
+}
+.reveal-strip-words {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+.reveal-strip-word,
+.reveal-strip-words .reveal-band-word {
+  font-family: var(--jz-font);
+  font-size: 17px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 20px;
+  color: var(--jz-text);
+}
+.reveal-strip-words .reveal-band-tier {
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--jz-metal-gold-4);
+}
+.reveal-strip-words .reveal-tier-slot {
+  justify-content: flex-start;
+  min-height: 20px;
+  font-size: 17px;
+  line-height: 20px;
+}
+.reveal-strip-line-text {
+  display: block;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: var(--jz-weight-medium);
+  line-height: 16px;
+  color: var(--jz-text-2);
+}
+.reveal-strip-line-text > * {
+  max-width: 100%;
+}
+.reveal-strip-breakdown {
+  display: flex;
+  height: 44px;
+  min-width: 44px;
+  max-width: 116px;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 12px 8px;
+  border: 1px solid var(--jz-line);
+  border-radius: var(--jz-radius-md);
+  background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
+  font-family: var(--jz-font);
+  font-size: 14px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 18px;
+  color: var(--jz-text);
+}
+.reveal-strip[data-strip-tone="top"] .reveal-strip-breakdown {
+  border-color: color-mix(in srgb, var(--jz-gold) 70%, transparent);
+}
+.reveal-strip-breakdown-label {
+  min-width: 0;
+}
+/* The 3 px line: the share of 200 awarded, in the strip's tone, on a quiet track; the board's top edge. */
+.reveal-strip-progress {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: var(--jz-round);
+  background: color-mix(in srgb, var(--jz-text) 12%, transparent);
+}
+.reveal-strip-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--strip-tone);
+  transform-origin: left center;
+}
+.reveal-strip-pending {
+  display: flex;
+  height: 44px;
+  align-items: center;
+}
+
+/* The taller phone (390 × 844 class): a larger number in the same 44 px row (answer-board-size-check: the strip may
+   take no more height than main's score rows, so every board keeps at least today's size). */
+@media (min-height: 721px) {
+  .reveal-strip-score {
+    font-size: 52px;
+  }
+  .reveal-strip-plate.is-perfect .reveal-strip-score {
+    font-size: 42px;
+  }
+}
+/* The Captain's lane along the strip's foot stops short of Breakdown (never over a button). */
+.reveal-strip > .reveal-band-hero {
+  right: 128px;
+  bottom: 3px;
+  height: 56px;
+}
