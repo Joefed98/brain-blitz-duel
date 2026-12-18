@@ -75,8 +75,8 @@ expect("kakuro", "number", false);
 // Bomb Defusal moved from Logic to Attention on 3 Nov 2026 (Joe's decision): Attention 7, Logic 14.
 expect("bomb", "attention", false);
 // Changed with Joe's approval, 13 Nov 2026: nine games retired (Number, Attention and Pattern lose one, one and two) and Minefield moved to Logic.
-// Codebreaker joins Logic and Blueprint joins Pattern (Dec 2026, new games: the counts follow from adding them).
-const POOL: Record<string, number> = { word: 8, number: 6, speed: 6, attention: 4, pattern: 9, logic: 15, arcade: ACTIVE_ARCADE_GAMES.length };
+// Codebreaker joins Logic, Blueprint and Untangle join Pattern (Dec 2026, new games: the counts follow from adding them).
+const POOL: Record<string, number> = { word: 8, number: 6, speed: 6, attention: 4, pattern: 10, logic: 15, arcade: ACTIVE_ARCADE_GAMES.length };
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
@@ -100,7 +100,7 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 if (ACTIVE_ARCADE_GAMES.length !== 28) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 28`);
-if (ACTIVE_PUZZLE_TYPES.length !== 76) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 76`);
+if (ACTIVE_PUZZLE_TYPES.length !== 77) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 77`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

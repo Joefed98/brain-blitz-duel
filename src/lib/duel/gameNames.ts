@@ -81,6 +81,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   kakuro: "Kakuro",
   codebreaker: "Codebreaker",
   blueprint: "Blueprint",
+  untangle: "Untangle",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",

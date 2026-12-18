@@ -48,8 +48,8 @@ ok(safeAchieved(() => { throw new Error("x"); }, {}, "") === null, "a throwing f
 ok(safeAchieved(() => ({ text: "x".repeat(ACHIEVED_MAX_CHARS + 1) }), {}, "") === null, "an over-long line gives none");
 
 const allPuzzleTypes = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category !== "arcade") as PuzzleType[];
-// Codebreaker joins (18 Dec 2026, a new game: 46 → 47 follows from adding it); Blueprint the same day (47 → 48).
-ok(allPuzzleTypes.length === 48, `48 active puzzle-category games (${allPuzzleTypes.length})`);
+// Codebreaker joins (18 Dec 2026, a new game: 46 → 47 follows from adding it); Blueprint the same day (47 → 48), then Untangle (48 → 49).
+ok(allPuzzleTypes.length === 49, `49 active puzzle-category games (${allPuzzleTypes.length})`);
 // `bun scripts/puzzle-finish-check.ts <type…>` checks only those games (while writing their figures).
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const puzzleTypes = only.length ? allPuzzleTypes.filter((t) => only.includes(t)) : allPuzzleTypes;

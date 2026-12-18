@@ -90,6 +90,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   codebreaker: 200,
   // Blueprint (Dec 2026, blueprintRev 1), born on the scoring standard.
   blueprint: 200,
+  // Untangle (Dec 2026, untangleRev 1), born on the scoring standard.
+  untangle: 200,
   tents: 200,
   // Arcade
   balltrack: 200, // expansion E6, btRev 7 (btRev 8: the arcade scoring standard)

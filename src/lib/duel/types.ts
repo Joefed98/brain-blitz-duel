@@ -3,8 +3,9 @@ import type { OrbitExtrasRow, OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib
 import type { RemovedPuzzleType } from "./removedGames";
 import type { CodebreakerPuzzleData } from "./codebreaker";
 import type { BlueprintPuzzleData } from "./blueprint";
+import type { UntanglePuzzleData } from "./untangle";
 
-export type { CodebreakerPuzzleData, BlueprintPuzzleData };
+export type { CodebreakerPuzzleData, BlueprintPuzzleData, UntanglePuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -111,7 +112,8 @@ export type PuzzleType =
   | "bridges"
   | "kakuro"
   | "codebreaker"
-  | "blueprint";
+  | "blueprint"
+  | "untangle";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -515,6 +517,7 @@ export type PuzzleData =
   | KakuroPuzzleData
   | CodebreakerPuzzleData
   | BlueprintPuzzleData
+  | UntanglePuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData

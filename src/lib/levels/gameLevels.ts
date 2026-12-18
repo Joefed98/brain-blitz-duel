@@ -34,6 +34,7 @@ const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
 import { CODEBREAKER_LEVELS } from "@/lib/duel/codebreakerLevels";
 import { BLUEPRINT_LEVELS } from "@/lib/duel/blueprintLevels";
+import { UNTANGLE_LEVELS } from "@/lib/duel/untangleLevels";
 import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
@@ -431,6 +432,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...BLUEPRINT_LEVELS.easy }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
       hard: { settings: { ...BLUEPRINT_LEVELS.hard }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
       expert: { settings: { ...BLUEPRINT_LEVELS.expert }, oneSolution: { proof: "scripts/blueprint-check.ts" } },
+    },
+  },
+  // Untangle (Dec 2026, untangleRev 1; plain data in untangleLevels.ts). Levers: beads, beads moved, pins, the clock. Any
+  // layout with no crossing is an answer; the par (the fewest drags) is exact, proved by a lower bound met by real drags
+  // (untangle-check).
+  untangle: {
+    levels: {
+      easy: { settings: { ...UNTANGLE_LEVELS.easy }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      hard: { settings: { ...UNTANGLE_LEVELS.hard }, oneSolution: { proof: "scripts/untangle-check.ts" } },
+      expert: { settings: { ...UNTANGLE_LEVELS.expert }, oneSolution: { proof: "scripts/untangle-check.ts" } },
     },
   },
   kakuro: {

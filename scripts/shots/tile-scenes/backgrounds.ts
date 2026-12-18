@@ -926,6 +926,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }, { fade: 0.35 }),
+  // Untangle: the amethyst velvet in its dark case (untangleScene.ts's colours).
+  untangle: pz("pattern", (c) => {
+    vgrad(c, [[0, "#2a1650"], [0.6, "#140a2c"], [1, "#07040f"]]);
+  }, { fade: 0.2 }),
   // Blueprint: the deep-blue drafting sheet with its fine grid (blueprintScene.ts's colours).
   blueprint: pz("pattern", (c) => {
     vgrad(c, [[0, "#163a8a"], [1, "#06123a"]]);
