@@ -59,7 +59,7 @@
   --jz-radius-md: 12px;
   --jz-radius-lg: 16px;
   --jz-font: "Archivo", system-ui, sans-serif;
-  --hdr-h: 56px;
+  --hdr-h: 52px;
   --goal-h: 34px;
   --fig-h: 72px;
 }
@@ -67,11 +67,13 @@ body.cat-logic { --cat: var(--category-logic); --g1: #0f5a66; --g2: #0a3048; }
 body.cat-pattern { --cat: var(--category-pattern); --g1: #4a2f9e; --g2: #261a66; }
 body.cat-number { --cat: var(--category-number); --g1: #1b6a47; --g2: #0d3a2c; }
 body.cat-attention { --cat: #ff6bd6; --g1: #7a2a6b; --g2: #3a1237; }
-body.grp-retro { --grp: var(--group-retro); }
-body.grp-sports { --grp: var(--group-sports); }
-body.grp-action { --grp: var(--group-action); }
-body.grp-strategy { --grp: var(--group-strategy); }
-body.grp-joulz { --grp: var(--group-joulz); }
+body.cat-speed { --cat: #ff8a3d; --g1: #7a3a14; --g2: #331408; }
+body.grp-retro { --grp: var(--group-retro); --g1: #0d4a5c; --g2: #071a2e; }
+body.grp-sports { --grp: var(--group-sports); --g1: #1d5a2a; --g2: #0a2416; }
+body.grp-action { --grp: var(--group-action); --g1: #6a1f2a; --g2: #2a0b14; }
+body.grp-strategy { --grp: var(--group-strategy); --g1: #3a3280; --g2: #15123a; }
+body.grp-joulz { --grp: var(--group-joulz); --g1: #5a4720; --g2: #1c160b; }
+body { --accent: var(--cat, var(--grp, var(--jz-gold))); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; }
@@ -82,26 +84,30 @@ body {
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
 }
-body.puz {
+body.puz, body.arc {
   background:
-    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--cat) 30%, transparent), transparent 70%),
+    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
     linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
 }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
 svg text { font-family: var(--jz-font); }
 
 /* ───────── puzzle frame ───────── */
-.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
-.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
-.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.hdr-name i { width: 9px; height: 9px; background: var(--cat); transform: rotate(45deg); display: inline-block; flex: none; }
-.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: color-mix(in srgb, var(--jz-text-2) 80%, transparent); white-space: nowrap; }
-.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
-.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.hdr-best { text-align: right; }
-.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-2); }
-.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
-.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: rgb(4 6 12 / 0.4); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+/* the shared header (#739 Hybrid A): 52 px, dark, ring left, name, gold score, divider, menu */
+.hz { height: var(--hdr-h); flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 4px; background: var(--jz-bg); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+.hz-ring { width: 46px; height: 46px; flex: none; }
+.hz-dig { font-family: var(--jz-font); font-variant-numeric: tabular-nums; }
+.hz-l { display: flex; flex-direction: column; min-width: 0; }
+.hz-name { font-size: 20px; line-height: 24px; font-weight: 800; white-space: nowrap; min-width: 0; }
+.hz-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.hz-r { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.hz-r small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-r b { font-size: 26px; line-height: 28px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); letter-spacing: 0.3px; }
+.hz-tag { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-badge { font-size: 13px; font-weight: 700; color: var(--jz-text); display: inline-flex; gap: 6px; align-items: center; }
+.hz-div { width: 1px; height: 26px; background: rgb(255 255 255 / 0.16); flex: none; }
+.hz-menu { width: 44px; height: 44px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.hz-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text); display: block; }
 .goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
 .goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text); min-width: 0; flex: 1 1 auto; }
 .chip { height: 24px; padding: 0 9px; border-radius: 12px; background: rgb(4 6 12 / 0.45); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
@@ -144,23 +150,14 @@ svg text { font-family: var(--jz-font); }
 .fin-loss > svg, .fin-loss > div { filter: saturate(0.55) brightness(0.8); }
 
 /* ───────── arcade frame ───────── */
-body.arc { background: var(--screen-edge); }
-.ahdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 14px; background: #04060c; z-index: 5; }
-.ahdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ahdr-name { font-size: 20px; line-height: 23px; font-weight: 800; white-space: nowrap; }
-.ahdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ahdr-sub i { width: 8px; height: 8px; background: var(--grp); transform: rotate(45deg); display: inline-block; flex: none; }
-.ahdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.ahdr-sc { text-align: right; }
-.ahdr-sc small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
-.ahdr-sc b { font-size: 26px; line-height: 28px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
-.ahdr-menu { width: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.ahdr-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text-2); display: block; }
-.ahdr-bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 4px; border-radius: 2px; background: #16203d; overflow: hidden; }
-.ahdr-bar i { display: block; height: 100%; border-radius: 2px; }
-.world { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-.world > svg.art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.pills { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
+/* the world: a rounded field centred between the header and the control band, the group's gradient behind it */
+.world { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 8px 8px; display: flex; }
+.field { position: relative; flex: 1 1 auto; min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px rgb(0 0 0 / 0.45); }
+.field > svg.art, .field > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field.fin-win { box-shadow: 0 0 0 3px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 60%, transparent); }
+.field.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 26px rgb(255 59 92 / 0.5); }
+.band { flex: none; position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px 10px; }
+.pills { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
 .pills .sp { flex: 1; }
 .pill { height: 30px; padding: 0 12px; border-radius: 15px; background: rgb(4 6 12 / 0.66); border: 1px solid rgb(255 255 255 / 0.14); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
 .pill b { font-size: 16px; font-weight: 800; color: var(--jz-text); font-stretch: 105%; }
@@ -177,20 +174,39 @@ body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
 .ctl-btn.gold { background: rgb(226 192 122 / 0.9); color: var(--jz-on-gold); border-color: #fbedc4; }
 .ctl-hint { font-size: 13px; line-height: 16px; font-weight: 700; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); text-align: center; }
 .juice { position: absolute; z-index: 4; font-weight: 900; font-size: 18px; letter-spacing: 0.4px; text-shadow: 0 2px 4px rgb(0 0 0 / 0.6); white-space: nowrap; transform: translate(-50%, -50%); }
-/* the run card: the finish's numbers, over the world's lower third (the reveal follows after it) */
-.runcard { position: absolute; z-index: 6; left: 12px; right: 12px; bottom: 18px; border-radius: 16px; background: rgb(6 8 15 / 0.9); border: 1px solid rgb(255 255 255 / 0.14); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
-.runcard .rc-top { display: flex; align-items: center; gap: 12px; }
-.runcard .mark { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; font-weight: 900; color: #fff; flex: none; }
-.runcard .mark.win { background: var(--jz-win); }
-.runcard .mark.loss { background: var(--jz-loss); }
-.runcard .rc-t { display: flex; flex-direction: column; min-width: 0; }
-.runcard .rc-t b { font-size: 18px; line-height: 22px; font-weight: 800; white-space: nowrap; }
-.runcard .rc-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
-.runcard .rc-sc { margin-left: auto; font-size: 34px; line-height: 36px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
-.runcard .rc-st { display: flex; gap: 8px; }
-.runcard .rc-st div { flex: 1 1 0; min-width: 0; background: rgb(255 255 255 / 0.06); border-radius: 10px; padding: 6px 4px 7px; text-align: center; }
-.runcard .rc-st b { display: block; font-size: 20px; line-height: 23px; font-weight: 800; font-stretch: 110%; }
-.runcard .rc-st span { display: block; font-size: 13px; line-height: 15px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+/* the in-world finish plaque: a small sign in the world; the numbers follow on the reveal */
+.finplaque { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: 16px; background: rgb(6 8 15 / 0.82); border: 1.5px solid rgb(255 255 255 / 0.2); white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.win { border-color: color-mix(in srgb, var(--accent) 80%, white 10%); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.loss { border-color: rgb(255 90 110 / 0.85); }
+.finplaque .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 900; color: #fff; flex: none; }
+.finplaque .mark.win { background: var(--jz-win); }
+.finplaque .mark.loss { background: var(--jz-loss); }
+.finplaque .fp-t { display: flex; flex-direction: column; }
+.finplaque .fp-t b { font-size: 17px; line-height: 20px; font-weight: 800; }
+.finplaque .fp-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); }
+.finplaque .fp-sc { margin-left: 6px; font-size: 28px; line-height: 30px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); }
+
+/* ───────── the answer reveal (#745 option B: score at the top) ───────── */
+.rv-strip { flex: none; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: rgb(4 6 12 / 0.35); }
+.rv-sc { font-size: 42px; line-height: 46px; font-weight: 900; font-stretch: 112%; letter-spacing: -0.5px; display: flex; align-items: baseline; gap: 4px; flex: none; }
+.rv-sc small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); letter-spacing: 0; }
+.rv-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; overflow: hidden; }
+.rv-t b { font-size: 17px; line-height: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.rv-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; overflow: hidden; }
+.rv-bd { flex: none; height: 44px; padding: 0 9px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.22); background: rgb(4 6 12 / 0.45); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.rv-line { flex: none; height: 3px; background: rgb(255 255 255 / 0.1); }
+.rv-line i { display: block; height: 100%; }
+.rv-tabs { flex: none; margin: 8px 12px 0; height: 44px; border-radius: 12px; background: rgb(4 6 12 / 0.4); display: flex; padding: 3px; gap: 3px; }
+.rv-tabs span { flex: 1; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
+.rv-tabs span.on { background: var(--jz-gold); color: var(--jz-on-gold); }
+.rv-info { flex: none; margin: 8px 12px 0; height: 38px; border-radius: 12px; background: rgb(4 6 12 / 0.45); border: 1px solid rgb(255 255 255 / 0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; }
+.rv-info span { font-size: 14px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+.rv-info b { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, white); white-space: nowrap; min-width: 0; overflow: hidden; text-align: right; }
+.rv-stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; }
+.rv-stage > svg.art, .rv-stage > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rv-foot { flex: none; display: flex; gap: 8px; padding: 10px 10px 12px; }
+.rv-foot .btn { height: 46px; font-size: 15px; flex: 0 0 auto; padding: 0 14px; }
+.rv-foot .btn.gold { flex: 1 1 auto; }
 </style>
 </head>
 <body>
@@ -199,11 +215,12 @@ body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
 // New games gallery: the shared frames and helpers. A page calls
 //   page({ kind: "puzzle" | "arcade", cat | grp, render(state, t) })
 // where render returns the frame's parts. ?s=<state> picks the state (start, play-a, play-b, win, loss, easy, normal,
-// hard, expert) and ?t=<seconds> freezes an animation frame (window.__mock.setT).
+// hard, expert, reveal, clip) and ?t=<seconds> freezes an animation frame (window.__mock.setT). The clip state is the
+// game's ~8 s animated moment: src/clip.mjs steps t from 0 to 8 and films it.
 const Q = new URLSearchParams(location.search);
 const STATE = Q.get("s") || "play-a";
 const NS = "http://www.w3.org/2000/svg";
-const STATES = ["start", "play-a", "play-b", "win", "loss", "easy", "normal", "hard", "expert"];
+const STATES = ["start", "play-a", "play-b", "win", "loss", "reveal", "easy", "normal", "hard", "expert", "clip"];
 const LEVELS = ["easy", "normal", "hard", "expert"];
 const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
 const isLevel = (st) => LEVELS.includes(st);
@@ -240,14 +257,33 @@ function rng(seed) {
 }
 const svgEl = (w, hgt, cls, ...kids) => s("svg", { class: cls, width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
 
-// the timer ring: a charge running down in the timer's own colour, no numbers
-function timerRing(left) {
-  const r = 19, c = 2 * Math.PI * r;
-  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)";
-  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
-    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "rgb(4 6 12 / 0.5)", "stroke-width": 5 }),
-    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+// The shared game header (#739 Hybrid A, signed with the red countdown): a 52 px dark row with the 46 px whole-round ring at
+// the left (the game's 28 px motif inside it above ten seconds, red digits for the last ten), the name, an optional small
+// label and the gold score, a divider and the 44 px menu. `left` is the share of the round still to run (0..1); `secs` the
+// whole seconds left (≤ 10 shows the digits instead of the motif).
+const DIAMOND = '<path d="M14 3 25 14 14 25 3 14Z" fill="currentColor"/>';
+let MOTIF = DIAMOND;
+function timerRing(left, secs, opts = {}) {
+  const r = 20, c = 2 * Math.PI * r;
+  const red = secs != null && secs <= 10;
+  const col = opts.color || (red ? "var(--jz-timer-5)" : left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)");
+  const svg = s("svg", { class: "hz-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: red ? "rgb(229 72 77 / 0.32)" : "rgb(255 255 255 / 0.1)", "stroke-width": 3.4 }),
+    left > 0.001 ? s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 3.4, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }) : null,
   );
+  if (red) svg.append(s("text", { x: 23, y: 31.5, "text-anchor": "middle", "font-size": 24, "font-weight": 900, fill: "var(--jz-timer-5)", class: "hz-dig" }, String(secs)));
+  else { const g = s("g", { transform: "translate(9 9)", color: opts.motifColor || "#eef2ff" }); g.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28">${MOTIF}</svg>`; svg.append(g); }
+  return svg;
+}
+function header(p) {
+  const kids = [timerRing(p.timer ?? 0.62, p.secs, p.ring), h("div", { class: "hz-name" }, p.name)];
+  if (p.sub) kids[1] = h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, p.sub));
+  kids.push(h("div", { class: "hz-r" },
+    p.scoreLabel ? h("small", {}, p.scoreLabel) : null,
+    p.score != null ? h("b", {}, p.score) : null,
+    p.tag ? h("span", { class: "hz-tag" }, p.tag) : null));
+  kids.push(h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i")));
+  return h("div", { class: "hz" }, ...kids);
 }
 
 // Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
@@ -274,11 +310,7 @@ function puzzleFrame(p) {
   app.replaceChildren();
   const goalT = h("span", { class: "goal-t" }, p.goal);
   app.append(
-    h("div", { class: "hdr" },
-      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub)),
-      timerRing(p.timer ?? 0.62),
-      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
-    ),
+    header({ name: p.name, timer: p.timer ?? 0.62, secs: p.secs, scoreLabel: "Best", score: p.best ?? "171" }),
     h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
   );
   if (p.fig) {
@@ -302,6 +334,7 @@ function puzzleFrame(p) {
       stage.append(b);
     }
   }
+  if (p.run) stage.append(finPlaque(p.run));
   for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
   if (p.after) p.after(stage, dock);
 }
@@ -318,45 +351,94 @@ const ICON = {
 };
 
 /* ───────── the arcade frame ─────────
-   p: { name, sub, score, progress (0..1), pills: [[label, value, tone, cls]] , level, world(w, h, world) → node (an svg.art or any
-        absolutely filling node), overlay(world, w, h) → void (controls, juice), run: runCard args } */
+   p: { name, score, scoreLabel, timer (0..1 of the round left), secs, pills: [[label, value, tone, cls]] | "sp", level,
+        band (px: a control band under the field, 0 for swipe-only games), world(w, h, field) → node (an svg.art or any
+        absolutely filling node, drawn inside the field), controls(band, w, h) → void, overlay(field, w, h) → void (juice),
+        run: { win, title, sub, score, y } the in-world finish plaque, finish: "win" | "loss" (lights the field's rim) }
+   The world sits in a rounded field centred between the header and the control band, with the group's colour gradient
+   behind it. */
 function arcadeFrame(p) {
   const app = document.getElementById("app");
   app.replaceChildren();
-  const pr = clamp(p.progress ?? 0.4, 0, 1);
-  const col = pr < 0.25 ? "var(--jz-timer-5)" : pr < 0.5 ? "var(--jz-timer-4)" : pr < 0.75 ? "var(--jz-timer-3)" : pr < 0.9 ? "var(--jz-timer-2)" : "var(--jz-gold)";
-  app.append(h("div", { class: "ahdr" },
-    h("div", { class: "ahdr-l" }, h("div", { class: "ahdr-name" }, p.name), h("div", { class: "ahdr-sub" }, h("i"), p.sub)),
-    h("div", { class: "ahdr-r" }, h("div", { class: "ahdr-sc" }, h("small", {}, p.scoreLabel || "Score"), h("b", {}, p.score ?? 0)), h("div", { class: "ahdr-menu" }, h("i"), h("i"), h("i"))),
-    h("div", { class: "ahdr-bar" }, h("i", { style: { width: pr * 100 + "%", background: col } })),
-  ));
+  app.append(header({ name: p.name, timer: p.timer ?? p.progress ?? 0.62, secs: p.secs, scoreLabel: p.scoreLabel, score: p.score ?? 0, tag: p.tag }));
   const world = h("div", { class: "world" });
+  const field = h("div", { class: "field" + (p.finish ? " fin-" + p.finish : "") + (p.fieldClass ? " " + p.fieldClass : "") });
+  world.append(field);
   app.append(world);
-  const r = world.getBoundingClientRect();
-  const node = p.world(r.width, r.height, world);
-  if (node) world.append(node);
+  let band = null;
+  if (p.band) { band = h("div", { class: "band", style: { height: p.band + "px" } }); app.append(band); }
+  const r = field.getBoundingClientRect();
+  const node = p.world(r.width, r.height, field);
+  if (node) field.append(node);
   if (p.pills) {
     const pills = h("div", { class: "pills" });
     for (const it of p.pills) {
       if (it === "sp") pills.append(h("span", { class: "sp" }));
       else { const [l, v, tone, cls] = it; pills.append(h("span", { class: "pill " + (cls || "") }, l, v != null ? h("b", { class: tone || "" }, v) : null)); }
     }
-    world.append(pills);
+    field.append(pills);
   }
-  if (p.overlay) p.overlay(world, r.width, r.height);
-  if (p.run) world.append(runCard(p.run));
+  if (band && p.controls) { const br = band.getBoundingClientRect(); p.controls(band, br.width, br.height); }
+  if (p.overlay) p.overlay(field, r.width, r.height);
+  if (p.run) field.append(finPlaque(p.run));
   for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
-  if (p.after) p.after(world);
+  if (p.after) p.after(field);
 }
-// the run card: win or loss, a title and line, the score, and up to four numbers
-function runCard({ win, title, sub, score, stats }) {
-  return h("div", { class: "runcard" },
-    h("div", { class: "rc-top" },
-      h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
-      h("div", { class: "rc-t" }, h("b", {}, title), h("span", {}, sub)),
-      h("div", { class: "rc-sc" }, score)),
-    h("div", { class: "rc-st" }, ...stats.map(([v, l]) => h("div", {}, h("b", {}, v), h("span", {}, l)))),
+// the in-world finish plaque: a small sign inside the world (win or loss, a title and line, the score). The full numbers
+// are on the answer reveal that follows.
+function finPlaque({ win, title, sub, score, y }) {
+  return h("div", { class: "finplaque " + (win ? "win" : "loss"), style: y != null ? { top: (y * 100) + "%" } : null },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "fp-t" }, h("b", {}, title), sub ? h("span", {}, sub) : null),
+    score != null ? h("div", { class: "fp-sc" }, score) : null);
+}
+
+/* ───────── the answer reveal (#745 option B, score at the top) ─────────
+   p.reveal: { score, title, sub, mode ("Practice · Normal"), left, right (the line under the score), board(w, h, stage) → node,
+               tabs: [your, room] optional } */
+function revealFrame(p) {
+  const R = p.reveal;
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const tone = R.score >= 170 ? "gold" : R.score >= 100 ? "cyan" : "low";
+  const toneCol = { gold: "var(--jz-gold)", cyan: "#5ee6ff", low: "#ff8a9a" }[tone];
+  app.append(
+    h("div", { class: "hz rv" },
+      (() => { const g = timerRing(1, null, { color: "var(--accent)", motifColor: "#eef2ff" }); return g; })(),
+      h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, R.mode || "Practice · Normal")),
+      h("div", { class: "hz-r" }, R.badge ? h("span", { class: "hz-badge" }, R.badge) : null),
+      h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i"))),
+    h("div", { class: "rv-strip" },
+      h("div", { class: "rv-sc", style: { color: toneCol } }, String(R.score), h("small", {}, "/ 200")),
+      h("div", { class: "rv-t" }, h("b", { class: "rv-title" }, R.title), h("span", { class: "rv-subt" }, R.sub)),
+      h("div", { class: "rv-bd" }, "Breakdown", s("svg", { width: 12, height: 12, viewBox: "0 0 12 12" }, s("path", { d: "M4 2l4 4-4 4", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })))),
+    h("div", { class: "rv-line" }, h("i", { style: { width: (R.score / 2) + "%", background: toneCol } })),
   );
+  if (R.tabs) app.append(h("div", { class: "rv-tabs" }, h("span", { class: "on" }, R.tabs[0]), h("span", {}, R.tabs[1])));
+  if (R.left || R.right) app.append(h("div", { class: "rv-info" }, h("span", { "data-fit": "11" }, R.left || ""), h("b", { "data-fit": "11" }, R.right || "")));
+  const stage = h("div", { class: "rv-stage" });
+  const foot = h("div", { class: "rv-foot" },
+    h("div", { class: "btn" }, "Back"),
+    h("div", { class: "btn" }, s("svg", { width: 18, height: 18, viewBox: "0 0 18 18" }, s("path", { d: "M3 15 15 3M11 3h4v4M3 3l5 5M10 10l5 5", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })), "Challenge"),
+    h("div", { class: "btn gold" }, "Play again", s("svg", { width: 17, height: 17, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }))));
+  app.append(stage, foot);
+  const r = stage.getBoundingClientRect();
+  const node = R.board(r.width, r.height, stage);
+  if (node) stage.append(node);
+  // the title and its line stay on one line each: shrink (title to 11 px, line to 10 px), never wrap; shoot.mjs fails
+  // anything still too wide (overflow hidden + scrollWidth)
+  const fitStrip = () => { for (const [sel, min] of [[".rv-title", 11], [".rv-subt", 10]]) {
+    const el = app.querySelector(sel);
+    if (!el) continue;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    const tw = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+    while ((tw() > el.getBoundingClientRect().width - 0.5 || el.scrollWidth > el.clientWidth) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  } };
+  fitStrip();
+  requestAnimationFrame(fitStrip); // again once the strip's final width has settled
+  setTimeout(fitStrip, 40);
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage);
 }
 
 // page(def): def.kind picks the frame; def.render(state, t) returns the frame's parts
@@ -366,9 +448,11 @@ function page(def) {
   if (def.cat) document.body.classList.add("cat-" + def.cat);
   if (def.grp) document.body.classList.add("grp-" + def.grp);
   if (def.bodyClass) document.body.classList.add(def.bodyClass);
+  if (def.motif) MOTIF = def.motif;
   const draw = () => {
     const p = def.render(STATE, t);
-    (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
+    if (p.reveal) revealFrame(p);
+    else (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
   };
   window.__mock = { ready: false, setT(v) { t = v; draw(); } };
   document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
@@ -376,351 +460,450 @@ function page(def) {
 }
 
 // title: The Reactor (mockup)
-// captions: {"start":"Calm core, three gauges in their bands, three pads at your thumbs.","play-a":"Alarm 2: pressure spikes. Tap Pump 2 next while holding Rods.","play-b":"Heat runs away: the core goes red, Coolant is held, the sequence ticks on.","win":"Stable to the end, every alarm cleared: the core calms and lights gold.","loss":"Heat hit the top: meltdown, white-hot core with a red edge.","easy":"Easy: wide bands, 3 alarms of 3 steps, each pad moves one gauge.","normal":"Normal: 5 alarms of 4 steps, each pad moves two gauges.","hard":"Hard: narrow bands, 7 alarms of 5 steps, two can overlap.","expert":"Expert: narrowest bands, 9 alarms of 6 hidden steps, a fourth Pump pad."}
-// The Reactor, drawn for the arcade frame (Joulz group). Top: a reactor core with three tall gauges (heat, power, pressure),
-// each with a green band, a needle, and a tick or cross with words, so colour is never the only signal. Middle: the alarm
-// sequence strip, tappable steps with a time bar. Foot: hold-pads in two-thumb reach, each showing what it moves.
+// captions: {"start":"Calm core, three big gauges in their green bands, three pads under your thumbs.","play-a":"Alarm 2, pressure spike: one thumb holds Vent, the other taps Pump 2 next.","play-b":"Nine seconds left and heat runs away: the core goes red, Coolant is held, the alarm ticks on.","win":"Stable to the end, every alarm cleared: the core calms and lights gold.","loss":"Heat hits the top: meltdown, a white-hot cracked core and a red board.","reveal":"The reveal: the whole run as three gauge traces, time out of band in red, every alarm marked.","easy":"Easy: wide bands, slow drift, 3 alarms of 3 steps, each pad moves one gauge.","normal":"Normal: 5 alarms of 4 steps, each pad moves two gauges.","hard":"Hard: narrow bands, faster drift (two chevrons), 7 alarms of 5 steps queued back to back.","expert":"Expert: narrowest bands, fastest drift, 9 alarms of 6 steps that hide after the first; still three pads.","clip":"An alarm lands: hold Vent to bring pressure down, tap the four steps, then catch the heat with Coolant."}
+// The Reactor, drawn for the arcade frame (Joulz group). The world: the reactor core at the top, three big gauges (heat,
+// power, pressure) each with a green band, a needle and a tick or cross, and one alarm sequence at a time at the foot of
+// the world. The three hold-pads live in the control band under the field, the same three at every level. Each gauge has
+// its own glyph (flame, bolt, dial), and the pads show what they move with those glyphs and arrows, not words.
 const RC = {
-  easy: { span: 0.36, N: 3, steps: 3, nm: "Easy", pads: 3, one: true },
-  normal: { span: 0.28, N: 5, steps: 4, nm: "Normal", pads: 3 },
-  hard: { span: 0.2, N: 7, steps: 5, nm: "Hard", pads: 3 },
-  expert: { span: 0.15, N: 9, steps: 6, nm: "Expert", pads: 4, hidden: true },
+  easy: { span: 0.36, N: 3, steps: 3, drift: 1, nm: "Easy", one: true },
+  normal: { span: 0.28, N: 5, steps: 4, drift: 1, nm: "Normal" },
+  hard: { span: 0.2, N: 7, steps: 5, drift: 2, nm: "Hard", queue: true },
+  expert: { span: 0.14, N: 9, steps: 6, drift: 3, nm: "Expert", hidden: true },
 };
 const GA = [
-  { key: "heat", name: "HEAT", col: "#ff8a2b", hi: "#ffd0a0", bandC: 0.46, hot: "Too hot", cold: "Too cold" },
-  { key: "power", name: "POWER", col: "#e2c07a", hi: "#fff0c0", bandC: 0.6, hot: "Too high", cold: "Too low" },
-  { key: "press", name: "PRESSURE", col: "#58c4ff", hi: "#c8ecff", bandC: 0.4, hot: "Too high", cold: "Too low" },
+  { key: "heat", name: "HEAT", col: "#ff8a2b", hi: "#ffd0a0", bandC: 0.46 },
+  { key: "power", name: "POWER", col: "#e2c07a", hi: "#fff0c0", bandC: 0.6 },
+  { key: "press", name: "PRESSURE", col: "#58c4ff", hi: "#c8ecff", bandC: 0.4 },
 ];
 const PADS = [
-  { key: "rods", name: "Rods", gauge: 1, fx: [["up", "Power"], ["up", "Heat"]] },
-  { key: "cool", name: "Coolant", gauge: 0, fx: [["down", "Heat"], ["down", "Power", 1]] },
-  { key: "vent", name: "Vent", gauge: 2, fx: [["down", "Pressure"], ["down", "Power", 1]] },
-  { key: "pump", name: "Pump", gauge: 2, fx: [["up", "Pressure"], ["down", "Heat", 1]] },
+  { key: "rods", name: "Rods", fx: [["up", 1], ["up", 0, 1]] },
+  { key: "cool", name: "Coolant", fx: [["down", 0], ["down", 1, 1]] },
+  { key: "vent", name: "Vent", fx: [["down", 2], ["down", 1, 1]] },
 ];
 const STEPS = {
   press: ["Valve B", "Pump 2", "Scram", "Relay 3", "Seal A", "Vent 1"],
   heat: ["Seal A", "Pump 1", "Relay 3", "Scram", "Valve A", "Vent 2"],
   power: ["Relay 1", "Valve C", "Scram", "Pump 3", "Seal B", "Vent 1"],
 };
+const GI = { heat: 0, power: 1, press: 2 };
 const TITLES = { press: "Pressure spike", heat: "Coolant loss", power: "Grid surge" };
+const RX_MOTIF = '<circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="14" cy="14" r="4" fill="currentColor"/><path d="M14 3.5V8M14 20V24.5M3.5 14H8M20 14H24.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
 let RU = 0;
 
 const tx = (x, y, txt, o = {}) => s("text", { x, y, "font-size": o.size || 13, "font-weight": o.w || 700, fill: o.fill || "#eef2ff", "text-anchor": o.anchor || "start", "letter-spacing": o.ls || 0, opacity: o.op }, txt);
-const lv = (gi, S) => S.levels[gi];
 function band(S, gi) { const c = GA[gi].bandC, sp = S.C.span; return [c - sp / 2, c + sp / 2]; }
 function gstat(S, gi) { const [lo, hi] = band(S, gi), l = S.levels[gi]; return l > hi ? "hot" : l < lo ? "cold" : "in"; }
 
-function glyph(kind, cx, cy, col, sz) {
+// each gauge's glyph: flame (heat), bolt (power), dial (pressure)
+function gGlyph(gi, x, y, sz, col, fill) {
+  const k = sz / 20, g = s("g", { transform: `translate(${x} ${y}) scale(${k})`, fill: fill ? col : "none", stroke: col, "stroke-width": fill ? 0 : 2, "stroke-linecap": "round", "stroke-linejoin": "round" });
+  if (gi === 0) g.append(s("path", { d: "M0 -9C5 -4 7 0 6 4A6 6 0 0 1 -6 4C-7 0 -4 -3 -2 -5C-2 -2 -1 0 1 0C2 -3 1 -6 0 -9Z", fill: col, stroke: "none" }));
+  else if (gi === 1) g.append(s("path", { d: "M2 -9L-6 1.5H-0.5L-2 9L6 -2H1Z", fill: col, stroke: "none" }));
+  else g.append(s("circle", { r: 7.5, fill: "none", stroke: col, "stroke-width": 2.2 }), s("path", { d: "M0 0L4.5 -4", fill: "none", stroke: col, "stroke-width": 2.4 }), s("circle", { r: 1.8, fill: col, stroke: "none" }));
+  return g;
+}
+function stepGlyph(kind, cx, cy, col, sz) {
   const k = sz / 20, g = s("g", { transform: `translate(${cx} ${cy}) scale(${k})`, fill: "none", stroke: col, "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" });
   if (kind === "Valve") g.append(s("circle", { r: 6 }), s("path", { d: "M-9 0H-6M6 0H9M0 -6V-9M-3 -9H3" }));
   else if (kind === "Pump") g.append(s("circle", { r: 7 }), s("path", { d: "M0 -3.5A3.5 3.5 0 1 1 -3 2M0 -3.5L-3 -5.5M0 -3.5L-2 -0.5" }));
   else if (kind === "Scram") g.append(s("path", { d: "M-6 -8V2M0 -8V6M6 -8V2" }), s("path", { d: "M-4 6L0 10L4 6" }));
   else if (kind === "Relay") g.append(s("path", { d: "M-9 3H-4L-1 -5L3 5L6 -3H9" }));
   else if (kind === "Seal") g.append(s("rect", { x: -6, y: -2, width: 12, height: 9, rx: 2 }), s("path", { d: "M-3.5 -2V-5A3.5 3.5 0 0 1 3.5 -5V-2" }));
-  else g.append(s("path", { d: "M-8 6C-4 0 -4 0 0 -6M0 6C4 0 4 0 8 -6M-8 -2L-4 -6" })); // Vent
+  else g.append(s("path", { d: "M-8 6C-4 0 -4 0 0 -6M0 6C4 0 4 0 8 -6M-8 -2L-4 -6" }));
   return g;
 }
-function arrow(x, y, dir, small, col) {
-  const w = small ? 4 : 6, hgt = small ? 6 : 9, up = dir === "up";
-  return s("path", { d: up ? `M${x} ${y - hgt / 2}L${x + w} ${y + hgt / 2}L${x - w} ${y + hgt / 2}Z` : `M${x} ${y + hgt / 2}L${x + w} ${y - hgt / 2}L${x - w} ${y - hgt / 2}Z`, fill: col, opacity: small ? 0.75 : 1 });
-}
-const tick = (cx, cy, r, col) => s("path", { d: `M${cx - r * 0.5} ${cy}L${cx - r * 0.1} ${cy + r * 0.42}L${cx + r * 0.55} ${cy - r * 0.45}`, fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
-const cross = (cx, cy, r, col) => s("path", { d: `M${cx - r * 0.42} ${cy - r * 0.42}L${cx + r * 0.42} ${cy + r * 0.42}M${cx + r * 0.42} ${cy - r * 0.42}L${cx - r * 0.42} ${cy + r * 0.42}`, fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round" });
+const tri = (x, y, dir, w, hh, col, op = 1) => s("path", { d: dir === "up" ? `M${x} ${y - hh / 2}L${x + w} ${y + hh / 2}L${x - w} ${y + hh / 2}Z` : `M${x} ${y + hh / 2}L${x + w} ${y - hh / 2}L${x - w} ${y - hh / 2}Z`, fill: col, opacity: op });
+const tick = (cx, cy, r, col, sw = 2.4) => s("path", { d: `M${cx - r * 0.5} ${cy}L${cx - r * 0.1} ${cy + r * 0.42}L${cx + r * 0.55} ${cy - r * 0.45}`, fill: "none", stroke: col, "stroke-width": sw, "stroke-linecap": "round", "stroke-linejoin": "round" });
+const cross = (cx, cy, r, col, sw = 2.4) => s("path", { d: `M${cx - r * 0.42} ${cy - r * 0.42}L${cx + r * 0.42} ${cy + r * 0.42}M${cx + r * 0.42} ${cy - r * 0.42}L${cx - r * 0.42} ${cy + r * 0.42}`, fill: "none", stroke: col, "stroke-width": sw, "stroke-linecap": "round" });
+const warnTri = (x, y, sz, col) => s("g", {}, s("path", { d: `M${x} ${y - sz * 0.55}L${x + sz * 0.6} ${y + sz * 0.45}H${x - sz * 0.6}Z`, fill: col, "stroke-linejoin": "round" }), s("path", { d: `M${x} ${y - sz * 0.2}V${y + sz * 0.1}`, stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" }), s("circle", { cx: x, cy: y + sz * 0.27, r: 1.2, fill: "#fff" }));
 
 /* ───────── scenes ───────── */
-function buildScene(state) {
+const al = (gk, n, done, tf, o = {}) => ({ g: gk, steps: STEPS[gk].slice(0, n), done, tf, ...o });
+function buildScene(state, t) {
   const lk = isLevel(state) ? state : "normal", C = RC[lk];
-  const S = { lk, C, state, levels: [0.44, 0.58, 0.36], alarms: [], held: [], pulse: [], mode: "calm", clock: "1:00", out: "0%", score: 0, prog: 0, idle: false, fin: null, tleft: "1:00", alarmN: 1 };
-  const seq = (gk, n) => STEPS[gk].slice(0, n);
-  const al = (gk, done, tf, n, hidden) => ({ g: gk, steps: seq(gk, n), done, tf, hidden });
-  if (state === "start") { S.idle = true; S.out = "0%"; }
+  const S = { lk, C, state, levels: [0.46, 0.6, 0.4], drift: [["up", 1], ["down", 1], ["up", 1]], alarm: null, held: [], pulse: [], mode: "calm", out: 0, score: 0, secs: 60, fin: null, alarmN: 1, taps: [] };
+  if (state === "start") { S.idle = { title: "Hold a pad to move a gauge", sub: `Keep all three in their bands · first alarm in 6 s` }; }
   else if (state === "play-a") {
-    S.levels = [0.47, 0.6, 0.74]; S.alarms = [al("press", 1, 0.62, 4)]; S.held = ["rods"]; S.pulse = ["vent"];
-    S.out = "58%"; S.score = 41; S.prog = 22 / 60; S.tleft = "0:38"; S.alarmN = 2;
+    S.levels = [0.47, 0.6, 0.63]; S.drift = [["up", 1], ["down", 1], ["down", 1]];
+    S.alarm = al("press", 4, 1, 0.62); S.held = ["vent"]; S.finger = 1;
+    S.out = 58; S.score = 41; S.secs = 38; S.alarmN = 2;
   } else if (state === "play-b") {
-    S.levels = [0.83, 0.76, 0.4]; S.alarms = [al("heat", 2, 0.28, 4)]; S.held = ["cool"]; S.pulse = ["cool"]; S.mode = "hot";
-    S.out = "41%"; S.score = 74; S.prog = 39 / 60; S.tleft = "0:21"; S.alarmN = 4;
+    S.levels = [0.83, 0.7, 0.42]; S.drift = [["up", 2], ["down", 1], ["up", 1]];
+    S.alarm = al("heat", 4, 2, 0.28); S.held = ["cool"]; S.mode = "hot";
+    S.out = 61; S.score = 128; S.secs = 9; S.alarmN = 4;
   } else if (state === "win") {
-    S.levels = [0.45, 0.6, 0.4]; S.alarms = [al("press", 4, 1, 4)]; S.mode = "win"; S.fin = "win";
-    S.out = "93%"; S.score = 186; S.prog = 1; S.tleft = "0:00"; S.alarmN = 5; S.cleared = true;
+    S.levels = [0.45, 0.6, 0.4]; S.drift = null; S.alarm = al("press", 4, 4, 1, { cleared: true }); S.mode = "win"; S.fin = "win";
+    S.out = 93; S.score = 186; S.secs = 0; S.alarmN = 5;
   } else if (state === "loss") {
-    S.levels = [1, 0.88, 0.66]; S.alarms = [al("heat", 1, 0.02, 4)]; S.mode = "melt"; S.fin = "loss";
-    S.out = "40%"; S.score = 62; S.prog = 31 / 60; S.tleft = "0:29"; S.alarmN = 3;
-  } else {
-    S.mode = "calm"; S.alarmN = 1; S.out = "0%";
-    const n = C.steps;
-    if (lk === "easy") { S.levels = [0.5, 0.6, 0.45]; S.alarms = [al("heat", 0, 0.95, n)]; S.pulse = ["cool"]; }
-    else if (lk === "normal") { S.levels = [0.44, 0.7, 0.4]; S.alarms = [al("power", 0, 0.95, n)]; S.pulse = ["rods"]; }
-    else if (lk === "hard") { S.levels = [0.42, 0.62, 0.5]; S.alarms = [al("press", 1, 0.8, n), al("heat", 0, 0.95, n)]; S.pulse = ["vent", "cool"]; S.alarmN = 4; }
-    else { S.levels = [0.5, 0.56, 0.35]; S.alarms = [al("press", 0, 0.9, n, true)]; S.pulse = ["vent", "pump"]; S.alarmN = 3; }
+    S.levels = [1, 0.88, 0.6]; S.drift = [["up", 3], ["up", 1], ["up", 1]]; S.alarm = al("heat", 4, 1, 0, { failed: true }); S.mode = "melt"; S.fin = "loss";
+    S.out = 40; S.score = 62; S.secs = 29; S.alarmN = 3;
+  } else if (state === "clip") return clipScene(t);
+  else {
+    const n = C.steps, d = C.drift;
+    if (lk === "easy") { S.levels = [0.52, 0.6, 0.45]; S.drift = [["up", d], ["down", d], ["up", d]]; S.alarm = al("heat", n, 0, 0.95); S.pulse = ["cool"]; }
+    else if (lk === "normal") { S.levels = [0.44, 0.7, 0.4]; S.drift = [["up", d], ["up", d], ["down", d]]; S.alarm = al("power", n, 0, 0.95); S.pulse = ["vent"]; }
+    else if (lk === "hard") { S.levels = [0.5, 0.62, 0.48]; S.drift = [["up", d], ["down", d], ["up", d]]; S.alarm = al("press", n, 1, 0.8, { queued: 1 }); S.pulse = ["vent"]; S.alarmN = 4; }
+    else { S.levels = [0.5, 0.57, 0.44]; S.drift = [["up", d], ["down", d], ["up", d]]; S.alarm = al("press", n, 1, 0.86, { hidden: true }); S.pulse = ["vent"]; S.alarmN = 3; }
+    S.secs = 60 - (S.alarmN - 1) * 8;
   }
   return S;
 }
+// the 8 s clip: an alarm lands, Vent brings pressure down, four taps clear it, then Coolant catches the heat
+const TAPS = [3.2, 4.0, 4.8, 5.6];
+function clipScene(t) {
+  const C = RC.normal;
+  const S = { lk: "normal", C, state: "clip", held: [], pulse: [], mode: "calm", fin: null, alarmN: 2, taps: [] };
+  const wob = (i) => 0.006 * Math.sin(t * 4.2 + i * 2.1);
+  const press = t < 1.4 ? lerp(0.5, 0.66, t / 1.4) : t < 3 ? lerp(0.66, 0.44, ease((t - 1.4) / 1.6)) : 0.44 + 0.01 * Math.sin(t * 2);
+  const heat = t < 6.2 ? 0.44 + 0.2 * span(t, 2, 6.2) : lerp(0.64, 0.47, ease((t - 6.2) / 1.3));
+  const power = 0.6 - 0.05 * span(t, 1.4, 3) + 0.04 * span(t, 3.4, 6) - 0.03 * span(t, 6.2, 7.6);
+  S.levels = [heat + wob(0), power + wob(1), press + wob(2)];
+  S.drift = [[t < 6.2 ? "up" : "down", t < 6.2 ? 1 : 2], [t > 1.4 && t < 3 ? "down" : "up", 1], [t < 1.4 ? "up" : t < 3 ? "down" : "up", t > 1.4 && t < 3 ? 2 : 1]];
+  if (t >= 1.4 && t < 3.0) S.held.push("vent");
+  if (t >= 6.2 && t < 7.6) S.held.push("cool");
+  if (t >= 1.0 && t < 1.4) S.pulse.push("vent");
+  if (t >= 5.4 && t < 6.2) S.pulse.push("cool");
+  if (t >= 1.0) {
+    const done = TAPS.filter((x) => t >= x).length;
+    const tf = t >= 5.6 ? 1 - (5.6 - 1) / 6.5 : 1 - (t - 1) / 6.5;
+    S.alarm = al("press", 4, done, tf, { enter: span(t, 1, 1.35), cleared: done === 4 });
+    S.alarmN = 2;
+    S.taps = TAPS.map((x, i) => ({ i, a: t - x })).filter((q) => q.a >= -0.25 && q.a < 0.45);
+    if (done < 4) S.finger = done;
+  } else S.idle = { title: "All steady", sub: "Next alarm in 1 s", calm: true };
+  S.out = Math.round(52 + t * 0.8);
+  S.score = Math.round(41 + t * 2.6 + (t >= 5.6 ? 12 : 0));
+  S.secs = Math.ceil(38 - t);
+  return S;
+}
 
-/* ───────── drawing ───────── */
-function layout(w, hh, S) {
-  const two = S.alarms.length === 2;
-  const padH = clamp(Math.round(hh * 0.185), 104, 132);
-  const A = two ? 140 : 90;
-  const coreH = clamp(Math.round(hh * 0.19) - (two ? 22 : 0), 92, 156);
-  const top = 46 + coreH, padTop = hh - 14 - padH, aTop = padTop - 8 - A, gBot = aTop - 8;
-  return { w, h: hh, padH, A, coreH, gTop: top, gBot, aTop, padTop, two };
+/* ───────── layout ───────── */
+function layout(w, hh) {
+  const top = 48, coreH = clamp(Math.round(hh * 0.2), 92, 132), A = 94;
+  const aTop = hh - 10 - A, gTop = top + coreH + 6, gBot = aTop - 10;
+  return { w, h: hh, top, coreH, A, aTop, gTop, gBot, cy: top + coreH / 2 };
 }
 const MODE = {
-  calm: { glow: "#22e4ff", g1: "#eaffff", g2: "#2ad4e8", g3: "#0a4a68", ring: "#22e4ff", amb: "rgb(34 228 255 / 0.18)" },
-  hot: { glow: "#ff4a2b", g1: "#fff0c0", g2: "#ff8a2b", g3: "#8a1a14", ring: "#ff6a2b", amb: "rgb(255 74 43 / 0.28)" },
+  calm: { glow: "#22e4ff", g1: "#eaffff", g2: "#2ad4e8", g3: "#0a4a68", ring: "#22e4ff", amb: "rgb(34 228 255 / 0.16)" },
+  hot: { glow: "#ff4a2b", g1: "#fff0c0", g2: "#ff8a2b", g3: "#8a1a14", ring: "#ff6a2b", amb: "rgb(255 74 43 / 0.26)" },
   melt: { glow: "#ff2d3d", g1: "#ffffff", g2: "#fff1b0", g3: "#d02030", ring: "#ff4d5e", amb: "rgb(255 45 61 / 0.4)" },
-  win: { glow: "#f6e2ab", g1: "#fffdf0", g2: "#f6e2ab", g3: "#a8843e", ring: "#e2c07a", amb: "rgb(246 226 171 / 0.3)" },
+  win: { glow: "#f6e2ab", g1: "#fffdf0", g2: "#f6e2ab", g3: "#a8843e", ring: "#e2c07a", amb: "rgb(246 226 171 / 0.28)" },
 };
 
 function drawCore(root, L, S, u) {
-  const M = MODE[S.mode], cx = L.w / 2, cy = 48 + L.coreH / 2, R = L.coreH * 0.41;
+  const M = MODE[S.mode], cx = L.w / 2, cy = L.cy, R = L.coreH * 0.34;
   const g = s("g");
   g.append(
-    s("defs", {}, s("radialGradient", { id: `cg${u}` }, s("stop", { offset: 0, "stop-color": M.glow, "stop-opacity": S.mode === "melt" ? 0.85 : 0.6 }), s("stop", { offset: 1, "stop-color": M.glow, "stop-opacity": 0 })),
+    s("defs", {}, s("radialGradient", { id: `cg${u}` }, s("stop", { offset: 0, "stop-color": M.glow, "stop-opacity": S.mode === "melt" ? 0.8 : 0.55 }), s("stop", { offset: 1, "stop-color": M.glow, "stop-opacity": 0 })),
       s("radialGradient", { id: `ci${u}`, cx: "42%", cy: "38%", r: "70%" }, s("stop", { offset: 0, "stop-color": M.g1 }), s("stop", { offset: 0.5, "stop-color": M.g2 }), s("stop", { offset: 1, "stop-color": M.g3 })),
       s("linearGradient", { id: `bl${u}`, x1: 0, y1: 0, x2: 1, y2: 1 }, s("stop", { offset: 0, "stop-color": "#3a4a7a" }), s("stop", { offset: 1, "stop-color": "#121a38" }))),
-    s("ellipse", { cx, cy, rx: L.w * 0.6, ry: R * 2.6, fill: `url(#cg${u})`, opacity: 0.85 }),
+    s("ellipse", { cx, cy, rx: L.w * 0.5, ry: R * 2.3, fill: `url(#cg${u})`, opacity: 0.8 }),
   );
-  // conduits to each side, with light running along them
+  // conduits out to each side, with light running along them
   for (const sg of [-1, 1]) {
-    const x0 = cx + sg * R * 1.3, x1 = sg < 0 ? 10 : L.w - 10;
+    const x0 = cx + sg * R * 1.3, x1 = sg < 0 ? 14 : L.w - 14;
     g.append(
-      s("path", { d: `M${x0} ${cy}H${x1}`, stroke: "#1a2650", "stroke-width": 14, "stroke-linecap": "round" }),
-      s("path", { d: `M${x0} ${cy - 5}H${x1}M${x0} ${cy + 5}H${x1}`, stroke: "#2b3b6e", "stroke-width": 1.5 }),
-      s("path", { d: `M${x0} ${cy}H${x1}`, stroke: M.ring, "stroke-width": 2.4, "stroke-dasharray": "3 9", "stroke-linecap": "round", opacity: 0.95 }),
+      s("path", { d: `M${x0} ${cy}H${x1}`, stroke: "#1a2650", "stroke-width": 12, "stroke-linecap": "round" }),
+      s("path", { d: `M${x0} ${cy}H${x1}`, stroke: M.ring, "stroke-width": 2.2, "stroke-dasharray": "3 9", "stroke-linecap": "round", opacity: 0.85 }),
     );
-    for (let k = 1; k <= 2; k++) g.append(s("rect", { x: cx + sg * (R * 1.3 + (Math.abs(x1 - x0) * k) / 3.2) - 6, y: cy - 11, width: 12, height: 22, rx: 3, fill: "#16224a", stroke: "#3a4a7a", "stroke-width": 1.5 }));
   }
-  // the vessel: a ring, tick marks, blades
-  g.append(s("circle", { cx, cy, r: R * 1.22, fill: "#0b1226", stroke: "#26376b", "stroke-width": 7 }), s("circle", { cx, cy, r: R * 1.22, fill: "none", stroke: M.ring, "stroke-width": 1.6, opacity: 0.8 }));
-  for (let i = 0; i < 48; i++) { const a = (i / 48) * 6.283, r1 = R * 1.34, r2 = R * (i % 4 ? 1.39 : 1.45); g.append(s("path", { d: `M${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}L${cx + Math.cos(a) * r2} ${cy + Math.sin(a) * r2}`, stroke: M.ring, "stroke-width": 1.4, opacity: i % 4 ? 0.4 : 0.85 })); }
+  g.append(s("circle", { cx, cy, r: R * 1.22, fill: "#0b1226", stroke: "#26376b", "stroke-width": 6 }), s("circle", { cx, cy, r: R * 1.22, fill: "none", stroke: M.ring, "stroke-width": 1.6, opacity: 0.8 }));
+  for (let i = 0; i < 40; i++) { const a = (i / 40) * 6.283, r1 = R * 1.34, r2 = R * (i % 4 ? 1.39 : 1.45); g.append(s("path", { d: `M${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}L${cx + Math.cos(a) * r2} ${cy + Math.sin(a) * r2}`, stroke: M.ring, "stroke-width": 1.4, opacity: i % 4 ? 0.4 : 0.85 })); }
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * 6.283, a2 = a + 0.5;
+    const a = (i / 8) * 6.283 + (S.spin || 0), a2 = a + 0.5;
     g.append(s("path", { d: `M${cx + Math.cos(a) * R * 0.35} ${cy + Math.sin(a) * R * 0.35}Q${cx + Math.cos(a + 0.2) * R * 1.1} ${cy + Math.sin(a + 0.2) * R * 1.1} ${cx + Math.cos(a2) * R * 1.1} ${cy + Math.sin(a2) * R * 1.1}L${cx + Math.cos(a2 - 0.35) * R * 0.5} ${cy + Math.sin(a2 - 0.35) * R * 0.5}Z`, fill: `url(#bl${u})`, stroke: "#4a5c90", "stroke-width": 0.8, opacity: 0.9 }));
   }
   g.append(s("circle", { cx, cy, r: R * 0.7, fill: `url(#ci${u})` }), s("circle", { cx: cx - R * 0.18, cy: cy - R * 0.22, r: R * 0.2, fill: "#fff", opacity: 0.55 }));
+  // sparks stay inside the vessel's tick ring, well clear of every label
   const rnd = rng(S.mode === "calm" ? 11 : 12);
   if (S.mode === "calm" || S.mode === "win") {
     for (let i = 0; i < 4; i++) {
-      const a0 = rnd() * 6.283; let d = "";
-      for (let k = 0; k <= 7; k++) { const a = a0 + k * 0.1, r = R * (1.02 + (rnd() - 0.5) * 0.22); d += (k ? "L" : "M") + (cx + Math.cos(a) * r).toFixed(1) + " " + (cy + Math.sin(a) * r).toFixed(1); }
+      const a0 = rnd() * 6.283 + (S.spin || 0) * 2; let d = "";
+      for (let k = 0; k <= 7; k++) { const a = a0 + k * 0.1, r = R * (1.02 + (rnd() - 0.5) * 0.16); d += (k ? "L" : "M") + (cx + Math.cos(a) * r).toFixed(1) + " " + (cy + Math.sin(a) * r).toFixed(1); }
       g.append(s("path", { d, fill: "none", stroke: S.mode === "win" ? "#fff6d8" : "#bdf7ff", "stroke-width": 1.6, opacity: 0.9 }));
     }
   } else {
-    const n = S.mode === "melt" ? 26 : 14;
+    const n = S.mode === "melt" ? 22 : 12;
     for (let i = 0; i < n; i++) {
-      const a = rnd() * 6.283, r1 = R * (1.0 + rnd() * 0.3), r2 = r1 + R * (0.2 + rnd() * 0.3);
+      const a = rnd() * 6.283, r1 = R * (0.95 + rnd() * 0.15), r2 = r1 + R * (0.12 + rnd() * 0.2);
       g.append(s("path", { d: `M${cx + Math.cos(a) * r1} ${cy + Math.sin(a) * r1}L${cx + Math.cos(a + 0.08) * (r1 + r2) / 2} ${cy + Math.sin(a + 0.08) * (r1 + r2) / 2}L${cx + Math.cos(a) * r2} ${cy + Math.sin(a) * r2}`, fill: "none", stroke: S.mode === "melt" ? "#fff6e0" : "#ffd0a0", "stroke-width": 1.6, "stroke-linecap": "round" }));
-      g.append(s("circle", { cx: cx + Math.cos(a) * r2, cy: cy + Math.sin(a) * r2, r: 1.6, fill: "#ffe0a8" }));
     }
   }
   if (S.mode === "melt") {
-    g.append(s("circle", { cx, cy, r: R * 0.95, fill: "#fff", opacity: 0.35, filter: "url(#rcBlur)" }), s("circle", { cx, cy, r: R * 1.62, fill: "none", stroke: "#ff4d5e", "stroke-width": 3, "stroke-dasharray": "6 6", opacity: 0.9 }), s("circle", { cx, cy, r: R * 1.22, fill: "none", stroke: "#ff2d3d", "stroke-width": 4 }));
-    // cracks across the vessel
-    for (const a of [0.5, 2.1, 3.7, 5.2]) g.append(s("path", { d: `M${cx + Math.cos(a) * R * 0.7} ${cy + Math.sin(a) * R * 0.7}L${cx + Math.cos(a + 0.2) * R * 1} ${cy + Math.sin(a + 0.2) * R * 1}L${cx + Math.cos(a - 0.1) * R * 1.2} ${cy + Math.sin(a - 0.1) * R * 1.2}`, fill: "none", stroke: "#fff", "stroke-width": 2 }));
+    g.append(s("circle", { cx, cy, r: R * 0.95, fill: "#fff", opacity: 0.35, filter: "url(#rcBlur)" }), s("circle", { cx, cy, r: R * 1.22, fill: "none", stroke: "#ff2d3d", "stroke-width": 4 }));
+    for (const a of [0.5, 2.1, 3.7, 5.2]) g.append(s("path", { d: `M${cx + Math.cos(a) * R * 0.7} ${cy + Math.sin(a) * R * 0.7}L${cx + Math.cos(a + 0.2) * R * 1} ${cy + Math.sin(a + 0.2) * R * 1}L${cx + Math.cos(a - 0.1) * R * 1.25} ${cy + Math.sin(a - 0.1) * R * 1.25}`, fill: "none", stroke: "#fff", "stroke-width": 2 }));
   }
-  if (S.mode === "win") for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; g.append(s("path", { d: `M${cx + Math.cos(a) * R * 1.65} ${cy + Math.sin(a) * R * 1.65}L${cx + Math.cos(a) * R * 2.25} ${cy + Math.sin(a) * R * 2.25}`, stroke: "#fff1c4", "stroke-width": 1.6, opacity: 0.6 })); }
+  if (S.mode === "win") for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; g.append(s("path", { d: `M${cx + Math.cos(a) * R * 1.55} ${cy + Math.sin(a) * R * 1.55}L${cx + Math.cos(a) * R * 1.85} ${cy + Math.sin(a) * R * 1.85}`, stroke: "#fff1c4", "stroke-width": 1.6, opacity: 0.6 })); }
   root.append(g);
 }
 
 function drawGauge(root, L, S, gi, u) {
-  const GAc = GA[gi], colW = (L.w - 24 - 20) / 3, x0 = 12 + gi * (colW + 10), top = L.gTop, bot = L.gBot;
-  const tcx = x0 + colW * 0.6, tw = 42, gy0 = top + 38, gy1 = bot - 36, H = gy1 - gy0;
+  const GAc = GA[gi], colW = (L.w - 24 - 20) / 3, x0 = 12 + gi * (colW + 10);
+  const tw = clamp(Math.round(colW * 0.4), 40, 52), tcx = x0 + colW - tw / 2 - 14;
+  const gy0 = L.gTop + 30, gy1 = L.gBot - 30, H = gy1 - gy0;
   const yOf = (l) => gy1 - clamp(l, 0, 1) * H;
   const lvl = S.levels[gi], [lo, hi] = band(S, gi), st = gstat(S, gi), inb = st === "in";
   const g = s("g");
-  const alarmed = S.alarms.some((a) => a.g === GAc.key);
-  // header
-  g.append(tx(x0 + 4, top + 16, GAc.name, { size: 13, w: 800, ls: 0.6, fill: "#eef2ff" }));
-  if (alarmed && !S.fin) {
-    const bx = x0 + colW - 12, by = top + 11;
-    g.append(s("circle", { cx: bx, cy: by, r: 12, fill: "none", stroke: "#ff5a6e", "stroke-width": 1.4, opacity: 0.6 }), s("path", { d: `M${bx} ${by - 8}L${bx + 8} ${by + 6}H${bx - 8}Z`, fill: "#ff5a6e" }), s("path", { d: `M${bx} ${by - 3}V${by + 1}`, stroke: "#fff", "stroke-width": 1.8, "stroke-linecap": "round" }), s("circle", { cx: bx, cy: by + 3.6, r: 1, fill: "#fff" }));
-  }
-  // the tube
+  const alarmed = S.alarm && !S.alarm.cleared && !S.fin && GI[S.alarm.g] === gi && (S.alarm.enter ?? 1) > 0.5;
+  // the casing, with the gauge's glyph on its cap
+  g.append(s("rect", { x: tcx - tw / 2 - 6, y: L.gTop, width: tw + 12, height: gy1 - L.gTop + 6, rx: 16, fill: "#0a0f20", stroke: alarmed ? "#ff5a6e" : "#26376b", "stroke-width": alarmed ? 2.4 : 1.5 }));
+  if (alarmed) g.append(s("rect", { x: tcx - tw / 2 - 10, y: L.gTop - 4, width: tw + 20, height: gy1 - L.gTop + 14, rx: 19, fill: "none", stroke: "rgb(255 90 110 / 0.4)", "stroke-width": 2 }));
+  if (alarmed) g.append(s("circle", { cx: tcx, cy: L.gTop + 14, r: 11, fill: "#ff5a6e" }), warnTri(tcx, L.gTop + 14, 13, "#06080f"));
+  else g.append(gGlyph(gi, tcx, L.gTop + 14, 18, GAc.col));
   const cid = `tb${u}${gi}`;
   g.append(
     s("defs", {}, s("clipPath", { id: cid }, s("rect", { x: tcx - tw / 2, y: gy0, width: tw, height: H, rx: 12 })),
       s("linearGradient", { id: `lq${u}${gi}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": inb ? GAc.hi : "#ff8a7a" }), s("stop", { offset: 0.25, "stop-color": inb ? GAc.col : "#ff4d4d" }), s("stop", { offset: 1, "stop-color": inb ? GAc.col : "#a8222a", "stop-opacity": 0.55 })),
       s("linearGradient", { id: `tg${u}${gi}`, x1: 0, y1: 0, x2: 1, y2: 0 }, s("stop", { offset: 0, "stop-color": "#0b1226" }), s("stop", { offset: 0.5, "stop-color": "#162040" }), s("stop", { offset: 1, "stop-color": "#0b1226" }))),
-    s("rect", { x: tcx - tw / 2 - 5, y: gy0 - 5, width: tw + 10, height: H + 10, rx: 16, fill: "#0a0f20", stroke: "#26376b", "stroke-width": 1.5 }),
     s("rect", { x: tcx - tw / 2, y: gy0, width: tw, height: H, rx: 12, fill: `url(#tg${u}${gi})` }),
   );
   const inner = s("g", { "clip-path": `url(#${cid})` });
-  // the green band, then the liquid, then the band's edges over it
-  inner.append(s("rect", { x: tcx - tw / 2, y: yOf(hi), width: tw, height: yOf(lo) - yOf(hi), fill: "rgb(47 191 113 / 0.34)" }));
+  if (gi === 0) { const my = yOf(0.9); inner.append(s("rect", { x: tcx - tw / 2, y: gy0, width: tw, height: my - gy0, fill: "rgb(255 59 92 / 0.3)" }), s("path", { d: `M${tcx - tw / 2} ${my}H${tcx + tw / 2}`, stroke: "#ff5a6e", "stroke-width": 2 })); }
+  inner.append(s("rect", { x: tcx - tw / 2, y: yOf(hi), width: tw, height: yOf(lo) - yOf(hi), fill: "rgb(47 191 113 / 0.32)" }));
   inner.append(s("rect", { x: tcx - tw / 2, y: yOf(lvl), width: tw, height: gy1 - yOf(lvl), fill: `url(#lq${u}${gi})`, opacity: 0.92 }));
   inner.append(s("rect", { x: tcx - tw / 2, y: yOf(lvl) - 1.5, width: tw, height: 3, fill: "#fff", opacity: 0.85 }));
   for (const l of [lo, hi]) inner.append(s("path", { d: `M${tcx - tw / 2} ${yOf(l)}H${tcx + tw / 2}`, stroke: "#59e08f", "stroke-width": 2, "stroke-dasharray": "5 3" }));
-  for (let i = 1; i < 10; i++) inner.append(s("path", { d: `M${tcx + tw / 2 - (i % 5 ? 6 : 11)} ${gy1 - (H * i) / 10}H${tcx + tw / 2}`, stroke: "rgb(255 255 255 / 0.28)", "stroke-width": 1.2 }));
+  for (let i = 1; i < 10; i++) inner.append(s("path", { d: `M${tcx + tw / 2 - (i % 5 ? 6 : 11)} ${gy1 - (H * i) / 10}H${tcx + tw / 2}`, stroke: "rgb(255 255 255 / 0.25)", "stroke-width": 1.2 }));
   inner.append(s("rect", { x: tcx - tw / 2 + 4, y: gy0 + 6, width: 4, height: H - 12, rx: 2, fill: "#fff", opacity: 0.1 }));
-  if (gi === 0) {
-    const my = yOf(0.9);
-    inner.append(s("rect", { x: tcx - tw / 2, y: gy0, width: tw, height: my - gy0, fill: "rgb(255 59 92 / 0.34)" }), s("path", { d: `M${tcx - tw / 2} ${my}H${tcx + tw / 2}`, stroke: "#ff5a6e", "stroke-width": 2 }));
-    inner.append(tx(tcx, gy0 + (my - gy0) / 2 + 4, "MELT", { size: 11, w: 800, anchor: "middle", fill: "#ffd0d6", ls: 0.6 }));
+  // drift: chevrons by the surface, pointing where the level is creeping; more chevrons, faster drift
+  if (S.drift && S.drift[gi] && !S.fin) {
+    const [dir, n] = S.drift[gi], ly = yOf(lvl);
+    for (let k = 0; k < n; k++) {
+      const yy = dir === "up" ? ly - 10 - k * 8 : ly + 10 + k * 8;
+      if (yy < gy0 + 6 || yy > gy1 - 4) continue;
+      inner.append(s("path", { d: dir === "up" ? `M${tcx - 7} ${yy + 3}L${tcx} ${yy - 3}L${tcx + 7} ${yy + 3}` : `M${tcx - 7} ${yy - 3}L${tcx} ${yy + 3}L${tcx + 7} ${yy - 3}`, fill: "none", stroke: dir === "up" ? "#ffffff" : "#06080f", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round", opacity: 0.8 }));
+    }
   }
   g.append(inner);
   // the band bracket on the right
-  const bx = tcx + tw / 2 + 11;
+  const bx = tcx + tw / 2 + 12;
   g.append(s("path", { d: `M${bx - 4} ${yOf(hi)}H${bx}V${yOf(lo)}H${bx - 4}`, fill: "none", stroke: "#59e08f", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
-  // the needle and its value
-  const ny = yOf(lvl), nx = tcx - tw / 2 - 5, edge = inb ? "#59e08f" : "#ff5a6e";
+  // the needle and its value, with a tick or a cross: shape as well as colour
+  const ny = clamp(yOf(lvl), gy0 + 12, gy1 - 12), nx = tcx - tw / 2 - 7, edge = inb ? "#59e08f" : "#ff5a6e";
   g.append(
-    s("path", { d: `M${nx + 3} ${ny}L${nx - 9} ${ny - 8}V${ny + 8}Z`, fill: "#fff" }),
-    s("rect", { x: nx - 43, y: ny - 12, width: 36, height: 24, rx: 8, fill: "#0b1226", stroke: edge, "stroke-width": 1.8 }),
-    tx(nx - 25, ny + 5, String(Math.round(lvl * 100)), { size: 15, w: 800, anchor: "middle" }),
+    s("path", { d: `M${nx + 4} ${ny}L${nx - 6} ${ny - 6}V${ny + 6}Z`, fill: "#fff" }),
+    s("rect", { x: nx - 6 - 44, y: ny - 13, width: 44, height: 26, rx: 9, fill: "#0b1226", stroke: edge, "stroke-width": 1.8 }),
+    s("circle", { cx: nx - 6 - 44 + 11, cy: ny, r: 7.5, fill: inb ? "#16c35b" : "#ff5a6e" }),
+    inb ? tick(nx - 6 - 44 + 11, ny, 9, "#fff", 2.2) : cross(nx - 6 - 44 + 11, ny, 9, "#fff", 2.2),
+    tx(nx - 6 - 44 + 31, ny + 4.5, String(Math.round(clamp(lvl, 0, 1) * 100)), { size: 13, w: 800, anchor: "middle" }),
   );
-  // status: a tick or a cross, and words
-  const sy = bot - 28, sw = colW - 6, sx = x0 + 3;
-  const label = inb ? "In band" : st === "hot" ? GAc.hot : GAc.cold;
-  g.append(
-    s("rect", { x: sx, y: sy, width: sw, height: 28, rx: 14, fill: inb ? "rgb(47 191 113 / 0.16)" : "rgb(255 90 110 / 0.18)", stroke: edge, "stroke-width": 1.5 }),
-    s("circle", { cx: sx + 16, cy: sy + 14, r: 9, fill: inb ? "#16c35b" : "#ff5a6e" }),
-    inb ? tick(sx + 16, sy + 14, 10, "#fff") : cross(sx + 16, sy + 14, 10, "#fff"),
-    tx(sx + 31, sy + 19, label, { size: 14, w: 700, fill: "#eef2ff" }),
-  );
+  // the name, once, under the tube
+  g.append(tx(tcx, gy1 + 22, GAc.name, { size: GAc.name.length > 6 ? 11 : 12, w: 800, ls: 0.6, anchor: "middle", fill: "#b5c6dd" }));
   root.append(g);
 }
 
 function drawStrip(root, L, S, u) {
-  const x = 12, w = L.w - 24, c = S.alarms.length;
+  const x = 12, w = L.w - 24, y0 = L.aTop, A = L.A;
   const g = s("g");
   if (S.idle) {
     g.append(
-      s("rect", { x, y: L.aTop, width: w, height: L.A, rx: 14, fill: "rgb(10 15 32 / 0.8)", stroke: "#26376b", "stroke-width": 1.5, "stroke-dasharray": "5 4" }),
-      tx(L.w / 2, L.aTop + 36, "Hold a pad to move a gauge", { size: 17, w: 800, anchor: "middle", fill: "#f6e2ab" }),
-      tx(L.w / 2, L.aTop + 62, `Alarm 1 of ${S.C.N} in 6 s: keep all three in their bands`, { size: 13, w: 600, anchor: "middle", fill: "#b5c6dd" }),
+      s("rect", { x, y: y0, width: w, height: A, rx: 14, fill: "rgb(10 15 32 / 0.8)", stroke: S.idle.calm ? "rgb(47 191 113 / 0.5)" : "#26376b", "stroke-width": 1.5, "stroke-dasharray": "5 4" }),
+      tx(L.w / 2, y0 + 40, S.idle.title, { size: 17, w: 800, anchor: "middle", fill: S.idle.calm ? "#9cf5c4" : "#f6e2ab" }),
+      tx(L.w / 2, y0 + 64, S.idle.sub, { size: 13, w: 600, anchor: "middle", fill: "#b5c6dd" }),
     );
     root.append(g); return;
   }
-  const rows = S.alarms.length, rowH = rows === 2 ? (L.A - 4) / 2 : L.A;
-  S.alarms.forEach((a, ri) => {
-    const y0 = L.aTop + ri * (rowH + 4), n = a.steps.length;
-    const fin = S.fin, ok = S.cleared;
-    const ec = ok ? "#59e08f" : fin === "loss" ? "#ff5a6e" : "#ff5a6e";
-    g.append(
-      s("rect", { x, y: y0, width: w, height: rowH, rx: 14, fill: "rgb(18 8 14 / 0.88)", stroke: ok ? "#2fbf71" : ec, "stroke-width": 2 }),
-      s("rect", { x: x - 3, y: y0 - 3, width: w + 6, height: rowH + 6, rx: 17, fill: "none", stroke: ok ? "rgb(47 191 113 / 0.35)" : "rgb(255 90 110 / 0.4)", "stroke-width": 2 }),
-    );
-    let by = y0 + 8;
-    if (rows === 1) {
-      const title = ok ? `Alarm ${S.alarmN} cleared` : `Alarm ${S.alarmN}: ${TITLES[a.g]}`;
-      g.append(tx(x + 12, y0 + 22, title, { size: 15, w: 800, fill: ok ? "#9cf5c4" : "#ffd0d6" }));
-      const secs = a.tf <= 0.04 ? "0.0 s" : ok ? "done" : (a.tf * 6.5).toFixed(1) + " s";
-      g.append(tx(x + w - 12, y0 + 22, secs, { size: 15, w: 800, anchor: "end", fill: a.tf < 0.35 ? "#ff8a96" : "#f6e2ab" }));
-      by = y0 + 30;
-    } else {
-      by = y0 + 8;
+  const a = S.alarm, n = a.steps.length, ok = a.cleared, bad = a.failed;
+  const enter = a.enter ?? 1, dy = (1 - enter) * 26;
+  const gg = s("g", { transform: `translate(0 ${dy.toFixed(1)})`, opacity: (0.2 + 0.8 * enter).toFixed(2) });
+  // a queued alarm waits behind this one (Hard): one card edge, no text
+  if (a.queued) gg.append(s("rect", { x: x + 14, y: y0 - 7, width: w - 28, height: 20, rx: 10, fill: "rgb(40 14 24 / 0.9)", stroke: "rgb(255 90 110 / 0.55)", "stroke-width": 1.5 }), s("circle", { cx: x + w - 30, cy: y0 - 1, r: 3, fill: "#ff5a6e" }));
+  const ec = ok ? "#2fbf71" : "#ff5a6e";
+  gg.append(
+    s("rect", { x, y: y0, width: w, height: A, rx: 14, fill: ok ? "rgb(8 26 18 / 0.92)" : "rgb(18 8 14 / 0.9)", stroke: ec, "stroke-width": 2 }),
+    s("rect", { x: x - 3, y: y0 - 3, width: w + 6, height: A + 6, rx: 17, fill: "none", stroke: ok ? "rgb(47 191 113 / 0.35)" : "rgb(255 90 110 / 0.4)", "stroke-width": 2 }),
+  );
+  // title row: the alarm's gauge glyph, its name, its seconds
+  const gi = GI[a.g];
+  if (ok) gg.append(s("circle", { cx: x + 20, cy: y0 + 17, r: 10, fill: "#16c35b" }), tick(x + 20, y0 + 17, 11, "#fff"));
+  else gg.append(s("circle", { cx: x + 20, cy: y0 + 17, r: 10, fill: "#ff5a6e" }), warnTri(x + 20, y0 + 17, 12, "#06080f"));
+  gg.append(gGlyph(gi, x + 40, y0 + 17, 15, GA[gi].col));
+  const title = ok ? (S.state === "clip" ? "Cleared +5" : "Cleared") : bad ? "Missed" : TITLES[a.g];
+  gg.append(tx(x + 54, y0 + 22, title, { size: 15, w: 800, fill: ok ? "#9cf5c4" : "#ffd0d6" }));
+  const secs = ok ? `${S.alarmN}/${S.C.N}` : bad ? "0.0 s" : (a.tf * 6.5).toFixed(1) + " s";
+  gg.append(tx(x + w - 12, y0 + 22, secs, { size: 15, w: 800, anchor: "end", fill: ok ? "#9cf5c4" : a.tf < 0.35 ? "#ff8a96" : "#f6e2ab" }));
+  const by = y0 + 31, bw = w - 24;
+  gg.append(s("rect", { x: x + 12, y: by, width: bw, height: 5, rx: 2.5, fill: "#2a1a24" }), s("rect", { x: x + 12, y: by, width: Math.max(0, bw * a.tf), height: 5, rx: 2.5, fill: ok ? "#59e08f" : a.tf > 0.55 ? "#f2d04b" : a.tf > 0.25 ? "#f28c38" : "#e5484d" }));
+  // the steps
+  const gap = 6, sw = (w - 24 - (n - 1) * gap) / n, sy = by + 11, sh = y0 + A - sy - 9;
+  const longest = Math.max(...a.steps.map((q) => q.length));
+  const fs = clamp(Math.floor(sw / (longest * 0.62)), 10, 13);
+  for (let i = 0; i < n; i++) {
+    const xx = x + 12 + i * (sw + gap), done = i < a.done, cur = i === a.done && !ok && !bad, hid = a.hidden && i > 0 && !done && !cur;
+    const name = a.steps[i], kind = name.split(" ")[0];
+    let fill = "#141b36", stroke = "#2f4078", ink = "#b5c6dd";
+    if (done) { fill = "#0f2a22"; stroke = "#2fbf71"; ink = "#9cf5c4"; }
+    if (cur) { fill = "#e2c07a"; stroke = "#fbedc4"; ink = "#06080f"; }
+    if (bad && i === a.done) { fill = "#3a0f18"; stroke = "#ff5a6e"; ink = "#ffd0d6"; }
+    gg.append(s("rect", { x: xx, y: sy, width: sw, height: sh, rx: 10, fill, stroke, "stroke-width": 2 }));
+    const gy = sy + sh * 0.36;
+    if (hid) gg.append(tx(xx + sw / 2, sy + sh / 2 + 8, "?", { size: 22, w: 800, anchor: "middle", fill: ink }));
+    else {
+      if (done) gg.append(tick(xx + sw / 2, gy, 15, ink));
+      else if (bad && i === a.done) gg.append(cross(xx + sw / 2, gy, 15, ink));
+      else gg.append(stepGlyph(kind, xx + sw / 2, gy, ink, 18));
+      gg.append(tx(xx + sw / 2, sy + sh - 7, name, { size: fs, w: 700, anchor: "middle", fill: ink }));
     }
-    // the time bar
-    const bw = w - 24;
-    g.append(s("rect", { x: x + 12, y: by, width: bw, height: 5, rx: 2.5, fill: "#2a1a24" }), s("rect", { x: x + 12, y: by, width: Math.max(0, bw * a.tf), height: 5, rx: 2.5, fill: ok ? "#59e08f" : a.tf > 0.55 ? "#f2d04b" : a.tf > 0.25 ? "#f28c38" : "#e5484d" }));
-    by += rows === 2 ? 8 : 9;
-    // the steps
-    const gap = 6, sw = Math.min(70, (w - 24 - (n - 1) * gap) / n), total = n * sw + (n - 1) * gap, sx0 = x + (w - total) / 2, sh = rows === 2 ? y0 + rowH - by - 5 : Math.min(50, y0 + rowH - by - 7);
-    for (let i = 0; i < n; i++) {
-      const xx = sx0 + i * (sw + gap), done = i < a.done, cur = i === a.done && !ok && S.fin !== "loss", hid = a.hidden && i > a.done - 0 && !done;
-      const name = a.steps[i], kind = name.split(" ")[0];
-      let fill = "#141b36", stroke = "#2f4078", ink = "#b5c6dd";
-      if (done) { fill = "#0f2a22"; stroke = "#2fbf71"; ink = "#9cf5c4"; }
-      if (cur) { fill = "#e2c07a"; stroke = "#fbedc4"; ink = "#06080f"; }
-      g.append(s("rect", { x: xx, y: by, width: sw, height: sh, rx: 10, fill, stroke, "stroke-width": 2 }));
-      if (cur) g.append(s("rect", { x: xx - 2, y: by - 2, width: sw + 4, height: sh + 4, rx: 12, fill: "none", stroke: "#fbedc4", "stroke-width": 1.5, opacity: 0.6 }));
-      const label = hid ? "Step " + (i + 1) : name;
-      if (hid) g.append(tx(xx + sw / 2, by + sh * 0.42 + 6, "?", { size: 22, w: 800, anchor: "middle", fill: ink }));
-      else if (done) g.append(tick(xx + sw / 2, by + (rows === 2 ? sh * 0.3 : 15), 15, ink));
-      else g.append(glyph(kind, xx + sw / 2, by + (rows === 2 ? sh * 0.3 : 15), ink, rows === 2 ? 16 : 20));
-      g.append(tx(xx + sw / 2, by + sh - (rows === 2 ? 7 : 8), label, { size: 13, w: 700, anchor: "middle", fill: ink }));
+    // a tap landing on this step (clip)
+    for (const q of S.taps || []) if (q.i === i && q.a >= 0) {
+      const k = clamp(q.a / 0.45, 0, 1);
+      gg.append(s("rect", { x: xx - 3 - k * 6, y: sy - 3 - k * 6, width: sw + 6 + k * 12, height: sh + 6 + k * 12, rx: 13, fill: "none", stroke: "#9cf5c4", "stroke-width": 2.5, opacity: (1 - k).toFixed(2) }));
     }
-  });
+  }
+  // a thumb resting on the step it is about to tap
+  if (S.finger != null && !ok) {
+    const i = S.finger, xx = x + 12 + i * (sw + gap) + sw - 5, yy = sy + 5;
+    const press = (S.taps || []).find((q) => q.i === i && q.a < 0);
+    const r = press ? 9 + (press.a + 0.25) * 8 : 11;
+    gg.append(s("circle", { cx: xx, cy: yy, r, fill: "rgb(255 255 255 / 0.2)", stroke: "rgb(255 255 255 / 0.85)", "stroke-width": 2 }));
+  }
+  g.append(gg);
   root.append(g);
 }
 
-function drawPads(root, L, S, u) {
-  const n = S.C.pads, gap = 8, pw = (L.w - 24 - (n - 1) * gap) / n, g = s("g", { opacity: S.fin ? 0.5 : 1 });
+function drawPads(band, bw, bh, S) {
+  const u = ++RU, W = bw - 24, Hh = bh - 10, n = 3, gap = 8, pw = (W - (n - 1) * gap) / n;
+  const svg = svgEl(W, Hh, "");
+  svg.append(s("defs", {},
+    s("linearGradient", { id: `np${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#17224a" }), s("stop", { offset: 1, "stop-color": "#0b1226" })),
+    s("linearGradient", { id: `hp${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#f6e2ab" }), s("stop", { offset: 1, "stop-color": "#d0a95a" }))));
+  const g = s("g", { opacity: S.fin ? 0.5 : 1 });
   for (let i = 0; i < n; i++) {
-    const P = PADS[i], x = 12 + i * (pw + gap), held = S.held.includes(P.key), pulse = S.pulse.includes(P.key), y = L.padTop + (held ? 3 : 0), hgt = L.padH - (held ? 3 : 0);
-    const ink = held ? "#06080f" : "#eef2ff", sub = held ? "#3a2f10" : "#b5c6dd";
-    if (pulse && !S.fin) g.append(s("rect", { x: x - 4, y: y - 4, width: pw + 8, height: hgt + 8, rx: 20, fill: "none", stroke: "#22e4ff", "stroke-width": 2.5, opacity: 0.9 }), s("rect", { x: x - 8, y: y - 8, width: pw + 16, height: hgt + 16, rx: 24, fill: "none", stroke: "#22e4ff", "stroke-width": 1.5, opacity: 0.4 }));
+    const P = PADS[i], x = i * (pw + gap), held = S.held.includes(P.key), pulse = S.pulse.includes(P.key), y = 6 + (held ? 3 : 0), hgt = Hh - 6 - (held ? 3 : 0);
+    const ink = held ? "#06080f" : "#eef2ff";
+    if (pulse && !S.fin) g.append(s("rect", { x: x + 1, y: 2, width: pw - 2, height: Hh - 3, rx: 18, fill: "none", stroke: "#22e4ff", "stroke-width": 3, opacity: 0.95 }));
     g.append(
-      s("rect", { x, y: L.padTop + 5, width: pw, height: L.padH - 5, rx: 16, fill: held ? "#a8843e" : "#03050a" }),
-      s("rect", { x, y, width: pw, height: hgt - 5, rx: 16, fill: held ? `url(#hp${u})` : `url(#np${u})`, stroke: held ? "#fbedc4" : "#2f4078", "stroke-width": 2 }),
+      s("rect", { x: x + 4, y: 11, width: pw - 8, height: Hh - 11, rx: 16, fill: held ? "#a8843e" : "#03050a" }),
+      s("rect", { x: x + 4, y, width: pw - 8, height: hgt - 5, rx: 16, fill: held ? `url(#hp${u})` : `url(#np${u})`, stroke: held ? "#fbedc4" : pulse ? "#22e4ff" : "#2f4078", "stroke-width": 2 }),
     );
-    // icon
-    const ic = x + pw / 2, iy = y + 24, col = held ? "#06080f" : P.key === "rods" ? "#e2c07a" : P.key === "cool" ? "#7ee8ff" : P.key === "vent" ? "#c8d6f0" : "#c9a8ff";
-    const ig = s("g", { transform: `translate(${ic} ${iy})`, fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" });
+    const ic = x + pw / 2, top = y + 8, room = hgt - 5 - 16;
+    // icon and name on one line, then what it moves: arrows with the gauges' glyphs
+    const col = held ? "#06080f" : P.key === "rods" ? "#e2c07a" : P.key === "cool" ? "#7ee8ff" : "#c8d6f0";
+    const iy = top + room * 0.3, nameW = P.name.length * 8.6, ix = ic - (nameW + 30) / 2 + 11;
+    const ig = s("g", { transform: `translate(${ix} ${iy}) scale(0.85)`, fill: "none", stroke: col, "stroke-width": 2.6, "stroke-linecap": "round", "stroke-linejoin": "round" });
     if (P.key === "rods") ig.append(s("path", { d: "M-9 10V-4M0 10V-9M9 10V-4" }), s("path", { d: "M-9 -8V-6M0 -13V-11M9 -8V-6", "stroke-width": 3.5 }));
     else if (P.key === "cool") ig.append(s("path", { d: "M0 -11V11M-9.5 -5.5L9.5 5.5M-9.5 5.5L9.5 -5.5" }), s("path", { d: "M-3 -9L0 -6L3 -9M-3 9L0 6L3 9" }));
-    else if (P.key === "vent") ig.append(s("path", { d: "M-9 8C-5 2 -5 2 -9 -4M0 8C4 2 4 2 0 -4M9 8C13 2 13 2 9 -4", transform: "translate(-1 0)" }), s("path", { d: "M-6 -9L-1 -12L4 -9" }));
-    else ig.append(s("circle", { r: 9 }), s("path", { d: "M0 -5V5M-4 1L0 5L4 1" }));
-    g.append(ig);
-    g.append(tx(ic, y + 56, P.name, { size: 16, w: 800, anchor: "middle", fill: ink }));
-    const fx = S.C.one ? P.fx.slice(0, 1) : P.fx;
-    const rowsY = y + 76;
-    fx.forEach((f, k) => {
-      const wTxt = f[1].length * 6.6, total = 14 + wTxt, ax = ic - total / 2 + 5;
-      g.append(arrow(ax, rowsY + k * 19 - 4, f[0], f[2], held ? "#06080f" : f[0] === "up" ? "#9cf5c4" : "#ffb98a"), tx(ax + 11, rowsY + k * 19, f[1], { size: 13, w: 600, fill: sub }));
+    else ig.append(s("path", { d: "M-9 8C-5 2 -5 2 -9 -4M0 8C4 2 4 2 0 -4M9 8C13 2 13 2 9 -4", transform: "translate(-1 0)" }), s("path", { d: "M-6 -9L-1 -12L4 -9" }));
+    g.append(ig, tx(ix + 17, iy + 6, P.name, { size: 16, w: 800, fill: ink }));
+    const fx = S.C.one ? P.fx.slice(0, 1) : P.fx, ey = top + room * 0.76, each = 38, ex0 = ic - (fx.length * each - 8) / 2;
+    fx.forEach(([dir, gi, small], k) => {
+      const ex = ex0 + k * each, sc = small ? 0.8 : 1, c = held ? "#06080f" : GA[gi].col;
+      g.append(tri(ex + 7, ey, dir, 6 * sc, 10 * sc, held ? "#06080f" : dir === "up" ? "#9cf5c4" : "#ffb98a", small ? 0.8 : 1), gGlyph(gi, ex + 22, ey, 16 * sc, c));
     });
   }
-  root.append(g);
+  svg.append(g);
+  band.append(svg);
 }
 
 function drawWorld(w, hh, S) {
-  const u = ++RU, L = layout(w, hh, S), M = MODE[S.mode], root = svgEl(w, hh, "art");
+  const u = ++RU, L = layout(w, hh), M = MODE[S.mode], root = svgEl(w, hh, "art");
   root.append(
     s("defs", {}, s("filter", { id: "rcBlur", x: "-50%", y: "-50%", width: "200%", height: "200%" }, s("feGaussianBlur", { stdDeviation: 7 })),
       s("filter", { id: "rcTint" }, s("feColorMatrix", { type: "matrix", values: "0.8 0.5 0.1 0 0.04  0.1 0.2 0.05 0 0  0.08 0.1 0.08 0 0.02  0 0 0 1 0" })),
       s("linearGradient", { id: `bgv${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#0b1226" }), s("stop", { offset: 0.55, "stop-color": "#070b17" }), s("stop", { offset: 1, "stop-color": "#04060c" })),
-      s("linearGradient", { id: `np${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#17224a" }), s("stop", { offset: 1, "stop-color": "#0b1226" })),
-      s("linearGradient", { id: `hp${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#f6e2ab" }), s("stop", { offset: 1, "stop-color": "#d0a95a" })),
-      s("pattern", { id: `hx${u}`, width: 28, height: 24.2, patternUnits: "userSpaceOnUse" }, s("path", { d: "M0 6L7 2L14 6V14L7 18L0 14ZM14 6L21 2L28 6V14L21 18L14 14", fill: "none", stroke: "rgb(120 150 230 / 0.07)", "stroke-width": 1 })),
+      s("pattern", { id: `hx${u}`, width: 28, height: 24.2, patternUnits: "userSpaceOnUse" }, s("path", { d: "M0 6L7 2L14 6V14L7 18L0 14ZM14 6L21 2L28 6V14L21 18L14 14", fill: "none", stroke: "rgb(120 150 230 / 0.06)", "stroke-width": 1 })),
     ),
     s("rect", { width: w, height: hh, fill: `url(#bgv${u})` }),
     s("rect", { width: w, height: hh, fill: `url(#hx${u})` }),
-    s("ellipse", { cx: w / 2, cy: 48 + L.coreH / 2, rx: w * 0.7, ry: L.coreH * 1.1, fill: M.amb, filter: "url(#rcBlur)" }),
+    s("ellipse", { cx: w / 2, cy: L.cy, rx: w * 0.6, ry: L.coreH * 0.9, fill: M.amb, filter: "url(#rcBlur)" }),
   );
-  const body = s("g", S.fin === "loss" ? { filter: "url(#rcTint)" } : {});
-  root.append(body);
   drawCore(root, L, S, u);
   const gg = s("g", S.fin === "loss" ? { filter: "url(#rcTint)" } : {});
   root.append(gg);
   for (let i = 0; i < 3; i++) drawGauge(gg, L, S, i, u);
   drawStrip(root, L, S, u);
-  drawPads(root, L, S, u);
   if (S.fin === "win") {
     root.append(
-      s("defs", {}, s("radialGradient", { id: `wg${u}`, cx: "50%", cy: "30%", r: "80%" }, s("stop", { offset: 0.4, "stop-color": "#ffe9a8", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#ffe9a8", "stop-opacity": 0.22 }))),
+      s("defs", {}, s("radialGradient", { id: `wg${u}`, cx: "50%", cy: "30%", r: "80%" }, s("stop", { offset: 0.4, "stop-color": "#ffe9a8", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#ffe9a8", "stop-opacity": 0.2 }))),
       s("rect", { width: w, height: hh, fill: `url(#wg${u})` }),
-      s("rect", { x: 2, y: 2, width: w - 4, height: hh - 4, rx: 8, fill: "none", stroke: "#f6e2ab", "stroke-width": 3, opacity: 0.85 }),
     );
   }
   if (S.fin === "loss") {
     root.append(
-      s("defs", {}, s("radialGradient", { id: `lg${u}`, cx: "50%", cy: "22%", r: "85%" }, s("stop", { offset: 0.25, "stop-color": "#ff1f3d", "stop-opacity": 0.05 }), s("stop", { offset: 1, "stop-color": "#ff1f3d", "stop-opacity": 0.5 }))),
+      s("defs", {}, s("radialGradient", { id: `lg${u}`, cx: "50%", cy: "18%", r: "85%" }, s("stop", { offset: 0.25, "stop-color": "#ff1f3d", "stop-opacity": 0.05 }), s("stop", { offset: 1, "stop-color": "#ff1f3d", "stop-opacity": 0.45 }))),
       s("rect", { width: w, height: hh, fill: `url(#lg${u})` }),
-      s("rect", { x: 2, y: 2, width: w - 4, height: hh - 4, rx: 8, fill: "none", stroke: "#ff5a6e", "stroke-width": 3, opacity: 0.9 }),
     );
   }
+  return root;
+}
+
+/* ───────── the reveal: the whole run as three gauge traces ───────── */
+const ALARM_T = [9, 18, 31, 42, 53];
+function traceAt(gi, x) {
+  // x: seconds 0..60. A calm wobble around the band centre, with the run's few excursions
+  const c = GA[gi].bandC;
+  let v = c + 0.05 * Math.sin(x * 0.7 + gi * 1.7) + 0.03 * Math.sin(x * 1.9 + gi);
+  if (gi === 2) v += 0.24 * Math.exp(-Math.pow((x - 17.5) / 1.6, 2));
+  if (gi === 0) v += 0.33 * Math.exp(-Math.pow((x - 40) / 2.2, 2));
+  if (gi === 1) v -= 0.12 * Math.exp(-Math.pow((x - 41) / 2, 2));
+  return v;
+}
+function revealBoard(w, hh) {
+  const u = ++RU, root = svgEl(w, hh, "art"), span_ = RC.normal.span;
+  const padL = 34, padR = 12, top = 34, bot = 26, lanes = 3, gap = 12, laneH = (hh - top - bot - gap * (lanes - 1)) / lanes;
+  const xOf = (sec) => padL + (sec / 60) * (w - padL - padR);
+  root.append(s("rect", { width: w, height: hh, fill: "#070b17" }), s("rect", { width: w, height: hh, fill: "rgb(226 192 122 / 0.04)" }));
+  // the alarms along the top: a tick for each cleared on the first try
+  ALARM_T.forEach((sec, i) => {
+    const x = xOf(sec);
+    root.append(s("path", { d: `M${x} ${top - 4}V${hh - bot}`, stroke: "rgb(255 255 255 / 0.12)", "stroke-width": 1, "stroke-dasharray": "3 4" }),
+      s("circle", { cx: x, cy: 16, r: 10, fill: "#16c35b" }), tick(x, 16, 11, "#fff"));
+  });
+  for (let gi = 0; gi < 3; gi++) {
+    const y0 = top + gi * (laneH + gap), y1 = y0 + laneH, yOf = (v) => y1 - clamp((v - 0.05) / 0.9, 0, 1) * laneH;
+    const c = GA[gi].bandC, lo = c - span_ / 2, hi = c + span_ / 2;
+    root.append(s("rect", { x: padL, y: y0, width: w - padL - padR, height: laneH, rx: 8, fill: "#0b1226", stroke: "#26376b", "stroke-width": 1 }),
+      s("rect", { x: padL, y: yOf(hi), width: w - padL - padR, height: yOf(lo) - yOf(hi), fill: "rgb(47 191 113 / 0.2)" }),
+      gGlyph(gi, padL / 2, (y0 + y1) / 2, 18, GA[gi].col));
+    let d = "";
+    for (let k = 0; k <= 180; k++) { const sec = k / 3; d += (k ? "L" : "M") + xOf(sec).toFixed(1) + " " + yOf(traceAt(gi, sec)).toFixed(1); }
+    const cid = `oc${u}${gi}`;
+    root.append(s("defs", {}, s("clipPath", { id: cid }, s("rect", { x: 0, y: 0, width: w, height: yOf(hi) }), s("rect", { x: 0, y: yOf(lo), width: w, height: hh }))));
+    root.append(s("path", { d, fill: "none", stroke: GA[gi].col, "stroke-width": 2.4, "stroke-linejoin": "round" }),
+      s("path", { d, fill: "none", stroke: "#ff5a6e", "stroke-width": 3.2, "stroke-linejoin": "round", "clip-path": `url(#${cid})` }));
+  }
+  // the two moments worth seeing again
+  const mark = (sec, gi, label) => {
+    const y0 = top + gi * (laneH + gap), x = xOf(sec);
+    root.append(s("text", { x, y: y0 + 15, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#ffd0d6", stroke: "#0b1226", "stroke-width": 3, "paint-order": "stroke" }, label));
+  };
+  mark(17.5, 2, "Spike, 1.4 s out");
+  mark(40, 0, "Heat ran, 2.1 s out");
+  for (const [sec, lab] of [[0, "0 s"], [30, "30 s"], [60, "60 s"]]) root.append(s("text", { x: clamp(xOf(sec), padL + 12, w - padR - 14), y: hh - 8, "text-anchor": "middle", "font-size": 11, "font-weight": 700, fill: "#8f9bbf" }, lab));
   return root;
 }
 
 page({
   kind: "arcade",
   grp: "joulz",
-  render(state) {
-    const S = buildScene(state), C = S.C;
+  motif: RX_MOTIF,
+  render(state, t) {
+    if (state === "clip") t = clamp(t > 8 ? 8 : t, 0, 8);
+    if (state === "reveal") {
+      return { name: "The Reactor", reveal: { score: 186, title: "Held", sub: "No meltdown", mode: "Practice · Normal", left: "Power in band 85%", right: "Alarms 5/5", board: (w, hh) => revealBoard(w, hh) } };
+    }
+    const S = buildScene(state, t), C = S.C;
+    const bandH = clamp(Math.round(innerHeight * 0.15), 100, 122);
     return {
       name: "The Reactor",
-      sub: `Joulz · ${C.nm}`,
-      score: S.fin === "win" ? 186 : S.score,
-      progress: S.prog,
-      pills: [["Alarm", `${S.alarmN}/${C.N}`, S.alarms.length && !S.fin ? "bad" : ""], ["Output", S.out, "gold"], ["Time", S.tleft]],
+      score: S.score,
+      timer: S.secs / 60,
+      secs: S.secs,
+      pills: [[C.nm, null, "", "lvl"], ["Alarm", `${S.alarmN}/${C.N}`, S.alarm && !S.alarm.cleared && !S.fin ? "bad" : ""], "sp", ["Output", `${S.out}%`, "gold"]],
+      band: bandH,
       world: (w, hh) => drawWorld(w, hh, S),
+      controls: (band, bw, bh) => drawPads(band, bw, bh, S),
+      overlay(field) {
+        const lvl = field.querySelector(".pills .lvl");
+        if (lvl) lvl.style.cssText = "color:#eef2ff;font-weight:800;border-color:rgb(226 192 122 / 0.6)";
+      },
       run: S.fin === "win"
-        ? { win: true, title: "Reactor held", sub: "Stable to the end, no meltdown", score: "186", stats: [["93%", "Output"], ["85%", "Stable"], ["5/5", "Alarms"], ["78%", "Peak heat"]] }
+        ? { win: true, title: "Reactor held", sub: "Stable to the end, no meltdown", score: "186", y: 0.47 }
         : S.fin === "loss"
-        ? { win: false, title: "Meltdown", sub: "Heat hit the top at 0:31", score: "62", stats: [["40%", "Output"], ["10%", "Stable"], ["2/3", "Alarms"], ["100%", "Peak heat"]] }
+        ? { win: false, title: "Meltdown", sub: "Heat hit the top at 0:31", score: "62", y: 0.47 }
         : null,
+      finish: S.fin,
     };
   },
 });

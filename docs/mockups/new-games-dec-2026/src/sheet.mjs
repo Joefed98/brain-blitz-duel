@@ -23,7 +23,7 @@ for (const g of GAMES) {
   const src = readFileSync(join(SRC, "pages", g.id + ".js"), "utf8");
   const caps = JSON.parse((src.match(/^\/\/ captions: (.*)$/m) || [, "{}"])[1]);
   const img = (st, w, h) => `data:image/png;base64,${readFileSync(join(dir, `${g.id}-${st}-${w}x${h}.png`)).toString("base64")}`;
-  const row = (w, h, label) => `<div class="lab">${label}</div><div class="row">${STATES.map((st, i) => `${i === 5 ? '<div class="div"></div>' : ""}<figure><div class="t ${i >= 5 ? "lv" : ""}">${STATE_NAMES[st]}</div><img src="${img(st, w, h)}" width="${Math.round(w * SCALE)}" height="${Math.round(h * SCALE)}"><figcaption>${esc(caps[st] || "")}</figcaption></figure>`).join("")}</div>`;
+  const row = (w, h, label) => `<div class="lab">${label}</div><div class="row">${STATES.map((st, i) => `${st === "easy" ? '<div class="div"></div>' : ""}<figure><div class="t ${i >= STATES.indexOf("easy") ? "lv" : ""}">${STATE_NAMES[st]}</div><img src="${img(st, w, h)}" width="${Math.round(w * SCALE)}" height="${Math.round(h * SCALE)}"><figcaption>${esc(caps[st] || "")}</figcaption></figure>`).join("")}</div>`;
   const W = STATES.length * (Math.round(390 * SCALE) + GAP) + GAP + 20;
   const html = `<style>
   body{margin:0;background:#06080f;color:#eef2ff;font-family:"Archivo",system-ui,sans-serif;padding:22px ${GAP}px 24px}

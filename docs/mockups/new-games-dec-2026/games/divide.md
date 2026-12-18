@@ -1,5 +1,16 @@
 # The Divide (Joulz, flagship candidate, solo targets, `divide`)
 
+**Round 2: what changed** (Joe's asks, Dec 2026)
+
+- **Keep it all; it's the lead game.** Kept every rule, level, hazard and the scoring table. The board is now centred in the field between the new header (#739, red countdown) and the screen's foot, on the Joulz gold gradient. There is no control band: it is a swipe game.
+- **Claimed land feels more rewarding.** Your land now carries lit gold circuitry (traces, pads and vias, glowing). When a loop closes, the new land lights in as a sweep from the closing point: the bright front runs across it, the traces flare white-gold, a beacon inside lights as the front passes, and a big "+21%" rises. On a win every trace on your land lights up and the sparks fizzle to hollow outlines.
+- **What a cut costs, on the trail.** While you are out, the land your wire would enclose is hatched cyan, with a chip on it: "−n% if cut", growing as the wire grows. On a cut (Loss) the wire shatters into knocked-off pieces, the hatch turns red with "Cut: −21% lost", and the life goes: its bolt in the lives pill is cracked and red, with "−1 life" under it.
+- **The near miss.** Play 2 and the clip's peak: a spark's route turns 1.5 cells above the wire's top corner and glides along it; the spark rings red, the wire flares where it passes, "Close!" pops, and the chip turns amber. Then the loop closes and the land lights in.
+- **In-world finishes.** Win: the board lights gold (plaque on the lit land). Loss: the shattered wire and a reddened board, at 8 s left (the red countdown).
+- **New reveal (#745 B).** The finished board with each loop outlined and numbered in the order it was closed, its gain, and the near miss ringed ("Close!").
+- **Clip:** [divide.gif](../../../../screenshots/new-games-dec-2026/clips/divide.gif) · [divide.mp4](../../../../screenshots/new-games-dec-2026/clips/divide.mp4). Eight seconds: out from the border, a spark glides past the wire (Close!), back home, the new land lights in; the red countdown starts at the end.
+- Pills: level, land against the target, then one pill with the three beacons and the three lives.
+
 **Goal:** leave your safe ground, draw a line out and back, and claim the land you enclose, without letting a spark cut your trail.
 
 **How it's played.** The field starts as a dark grid with a safe border that is yours. Swipe to steer your spark along the grid. While you are on your own ground you are safe. The moment you step out, you lay a glowing **trail**, and the trail is exposed: if a roaming hazard touches it, the trail is cut, you lose a life and the trail is wiped. Come back to your own ground and the area you have enclosed lights up and is yours. The bigger the bite, the longer you were exposed. You have three lives and 60 s.

@@ -59,7 +59,7 @@
   --jz-radius-md: 12px;
   --jz-radius-lg: 16px;
   --jz-font: "Archivo", system-ui, sans-serif;
-  --hdr-h: 56px;
+  --hdr-h: 52px;
   --goal-h: 34px;
   --fig-h: 72px;
 }
@@ -67,11 +67,13 @@ body.cat-logic { --cat: var(--category-logic); --g1: #0f5a66; --g2: #0a3048; }
 body.cat-pattern { --cat: var(--category-pattern); --g1: #4a2f9e; --g2: #261a66; }
 body.cat-number { --cat: var(--category-number); --g1: #1b6a47; --g2: #0d3a2c; }
 body.cat-attention { --cat: #ff6bd6; --g1: #7a2a6b; --g2: #3a1237; }
-body.grp-retro { --grp: var(--group-retro); }
-body.grp-sports { --grp: var(--group-sports); }
-body.grp-action { --grp: var(--group-action); }
-body.grp-strategy { --grp: var(--group-strategy); }
-body.grp-joulz { --grp: var(--group-joulz); }
+body.cat-speed { --cat: #ff8a3d; --g1: #7a3a14; --g2: #331408; }
+body.grp-retro { --grp: var(--group-retro); --g1: #0d4a5c; --g2: #071a2e; }
+body.grp-sports { --grp: var(--group-sports); --g1: #1d5a2a; --g2: #0a2416; }
+body.grp-action { --grp: var(--group-action); --g1: #6a1f2a; --g2: #2a0b14; }
+body.grp-strategy { --grp: var(--group-strategy); --g1: #3a3280; --g2: #15123a; }
+body.grp-joulz { --grp: var(--group-joulz); --g1: #5a4720; --g2: #1c160b; }
+body { --accent: var(--cat, var(--grp, var(--jz-gold))); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; }
@@ -82,26 +84,30 @@ body {
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
 }
-body.puz {
+body.puz, body.arc {
   background:
-    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--cat) 30%, transparent), transparent 70%),
+    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
     linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
 }
 #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
 svg text { font-family: var(--jz-font); }
 
 /* ───────── puzzle frame ───────── */
-.hdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 12px; }
-.hdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; max-width: calc(50% - 30px); }
-.hdr-name { font-size: 17px; line-height: 20px; font-weight: 800; display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-.hdr-name i { width: 9px; height: 9px; background: var(--cat); transform: rotate(45deg); display: inline-block; flex: none; }
-.hdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: color-mix(in srgb, var(--jz-text-2) 80%, transparent); white-space: nowrap; }
-.hdr-ring { position: absolute; left: 50%; top: 5px; transform: translateX(-50%); width: 46px; height: 46px; }
-.hdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.hdr-best { text-align: right; }
-.hdr-best small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-2); }
-.hdr-best b { font-size: 20px; line-height: 22px; font-weight: 800; font-stretch: 120%; }
-.hdr-help { width: 34px; height: 34px; border-radius: 50%; background: rgb(4 6 12 / 0.4); color: var(--jz-text-2); display: grid; place-items: center; font-weight: 800; font-size: 16px; }
+/* the shared header (#739 Hybrid A): 52 px, dark, ring left, name, gold score, divider, menu */
+.hz { height: var(--hdr-h); flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 4px; background: var(--jz-bg); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+.hz-ring { width: 46px; height: 46px; flex: none; }
+.hz-dig { font-family: var(--jz-font); font-variant-numeric: tabular-nums; }
+.hz-l { display: flex; flex-direction: column; min-width: 0; }
+.hz-name { font-size: 20px; line-height: 24px; font-weight: 800; white-space: nowrap; min-width: 0; }
+.hz-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.hz-r { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.hz-r small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-r b { font-size: 26px; line-height: 28px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); letter-spacing: 0.3px; }
+.hz-tag { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-badge { font-size: 13px; font-weight: 700; color: var(--jz-text); display: inline-flex; gap: 6px; align-items: center; }
+.hz-div { width: 1px; height: 26px; background: rgb(255 255 255 / 0.16); flex: none; }
+.hz-menu { width: 44px; height: 44px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.hz-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text); display: block; }
 .goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
 .goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text); min-width: 0; flex: 1 1 auto; }
 .chip { height: 24px; padding: 0 9px; border-radius: 12px; background: rgb(4 6 12 / 0.45); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
@@ -144,23 +150,14 @@ svg text { font-family: var(--jz-font); }
 .fin-loss > svg, .fin-loss > div { filter: saturate(0.55) brightness(0.8); }
 
 /* ───────── arcade frame ───────── */
-body.arc { background: var(--screen-edge); }
-.ahdr { height: var(--hdr-h); flex: none; position: relative; display: flex; align-items: center; padding: 0 14px; background: #04060c; z-index: 5; }
-.ahdr-l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ahdr-name { font-size: 20px; line-height: 23px; font-weight: 800; white-space: nowrap; }
-.ahdr-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.ahdr-sub i { width: 8px; height: 8px; background: var(--grp); transform: rotate(45deg); display: inline-block; flex: none; }
-.ahdr-r { margin-left: auto; display: flex; align-items: center; gap: 10px; }
-.ahdr-sc { text-align: right; }
-.ahdr-sc small { display: block; font-size: 13px; line-height: 14px; font-weight: 600; color: var(--jz-text-3); }
-.ahdr-sc b { font-size: 26px; line-height: 28px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
-.ahdr-menu { width: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.ahdr-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text-2); display: block; }
-.ahdr-bar { position: absolute; left: 14px; right: 14px; bottom: 0; height: 4px; border-radius: 2px; background: #16203d; overflow: hidden; }
-.ahdr-bar i { display: block; height: 100%; border-radius: 2px; }
-.world { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; }
-.world > svg.art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.pills { position: absolute; left: 12px; right: 12px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
+/* the world: a rounded field centred between the header and the control band, the group's gradient behind it */
+.world { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 8px 8px; display: flex; }
+.field { position: relative; flex: 1 1 auto; min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px rgb(0 0 0 / 0.45); }
+.field > svg.art, .field > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field.fin-win { box-shadow: 0 0 0 3px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 60%, transparent); }
+.field.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 26px rgb(255 59 92 / 0.5); }
+.band { flex: none; position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px 10px; }
+.pills { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
 .pills .sp { flex: 1; }
 .pill { height: 30px; padding: 0 12px; border-radius: 15px; background: rgb(4 6 12 / 0.66); border: 1px solid rgb(255 255 255 / 0.14); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
 .pill b { font-size: 16px; font-weight: 800; color: var(--jz-text); font-stretch: 105%; }
@@ -177,20 +174,39 @@ body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
 .ctl-btn.gold { background: rgb(226 192 122 / 0.9); color: var(--jz-on-gold); border-color: #fbedc4; }
 .ctl-hint { font-size: 13px; line-height: 16px; font-weight: 700; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); text-align: center; }
 .juice { position: absolute; z-index: 4; font-weight: 900; font-size: 18px; letter-spacing: 0.4px; text-shadow: 0 2px 4px rgb(0 0 0 / 0.6); white-space: nowrap; transform: translate(-50%, -50%); }
-/* the run card: the finish's numbers, over the world's lower third (the reveal follows after it) */
-.runcard { position: absolute; z-index: 6; left: 12px; right: 12px; bottom: 18px; border-radius: 16px; background: rgb(6 8 15 / 0.9); border: 1px solid rgb(255 255 255 / 0.14); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
-.runcard .rc-top { display: flex; align-items: center; gap: 12px; }
-.runcard .mark { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 19px; font-weight: 900; color: #fff; flex: none; }
-.runcard .mark.win { background: var(--jz-win); }
-.runcard .mark.loss { background: var(--jz-loss); }
-.runcard .rc-t { display: flex; flex-direction: column; min-width: 0; }
-.runcard .rc-t b { font-size: 18px; line-height: 22px; font-weight: 800; white-space: nowrap; }
-.runcard .rc-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
-.runcard .rc-sc { margin-left: auto; font-size: 34px; line-height: 36px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
-.runcard .rc-st { display: flex; gap: 8px; }
-.runcard .rc-st div { flex: 1 1 0; min-width: 0; background: rgb(255 255 255 / 0.06); border-radius: 10px; padding: 6px 4px 7px; text-align: center; }
-.runcard .rc-st b { display: block; font-size: 20px; line-height: 23px; font-weight: 800; font-stretch: 110%; }
-.runcard .rc-st span { display: block; font-size: 13px; line-height: 15px; font-weight: 600; color: var(--jz-text-3); white-space: nowrap; }
+/* the in-world finish plaque: a small sign in the world; the numbers follow on the reveal */
+.finplaque { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: 16px; background: rgb(6 8 15 / 0.82); border: 1.5px solid rgb(255 255 255 / 0.2); white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.win { border-color: color-mix(in srgb, var(--accent) 80%, white 10%); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.loss { border-color: rgb(255 90 110 / 0.85); }
+.finplaque .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 900; color: #fff; flex: none; }
+.finplaque .mark.win { background: var(--jz-win); }
+.finplaque .mark.loss { background: var(--jz-loss); }
+.finplaque .fp-t { display: flex; flex-direction: column; }
+.finplaque .fp-t b { font-size: 17px; line-height: 20px; font-weight: 800; }
+.finplaque .fp-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); }
+.finplaque .fp-sc { margin-left: 6px; font-size: 28px; line-height: 30px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); }
+
+/* ───────── the answer reveal (#745 option B: score at the top) ───────── */
+.rv-strip { flex: none; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: rgb(4 6 12 / 0.35); }
+.rv-sc { font-size: 42px; line-height: 46px; font-weight: 900; font-stretch: 112%; letter-spacing: -0.5px; display: flex; align-items: baseline; gap: 4px; flex: none; }
+.rv-sc small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); letter-spacing: 0; }
+.rv-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; overflow: hidden; }
+.rv-t b { font-size: 17px; line-height: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.rv-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; overflow: hidden; }
+.rv-bd { flex: none; height: 44px; padding: 0 9px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.22); background: rgb(4 6 12 / 0.45); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.rv-line { flex: none; height: 3px; background: rgb(255 255 255 / 0.1); }
+.rv-line i { display: block; height: 100%; }
+.rv-tabs { flex: none; margin: 8px 12px 0; height: 44px; border-radius: 12px; background: rgb(4 6 12 / 0.4); display: flex; padding: 3px; gap: 3px; }
+.rv-tabs span { flex: 1; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
+.rv-tabs span.on { background: var(--jz-gold); color: var(--jz-on-gold); }
+.rv-info { flex: none; margin: 8px 12px 0; height: 38px; border-radius: 12px; background: rgb(4 6 12 / 0.45); border: 1px solid rgb(255 255 255 / 0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; }
+.rv-info span { font-size: 14px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+.rv-info b { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, white); white-space: nowrap; min-width: 0; overflow: hidden; text-align: right; }
+.rv-stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; }
+.rv-stage > svg.art, .rv-stage > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rv-foot { flex: none; display: flex; gap: 8px; padding: 10px 10px 12px; }
+.rv-foot .btn { height: 46px; font-size: 15px; flex: 0 0 auto; padding: 0 14px; }
+.rv-foot .btn.gold { flex: 1 1 auto; }
 </style>
 </head>
 <body>
@@ -199,11 +215,12 @@ body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
 // New games gallery: the shared frames and helpers. A page calls
 //   page({ kind: "puzzle" | "arcade", cat | grp, render(state, t) })
 // where render returns the frame's parts. ?s=<state> picks the state (start, play-a, play-b, win, loss, easy, normal,
-// hard, expert) and ?t=<seconds> freezes an animation frame (window.__mock.setT).
+// hard, expert, reveal, clip) and ?t=<seconds> freezes an animation frame (window.__mock.setT). The clip state is the
+// game's ~8 s animated moment: src/clip.mjs steps t from 0 to 8 and films it.
 const Q = new URLSearchParams(location.search);
 const STATE = Q.get("s") || "play-a";
 const NS = "http://www.w3.org/2000/svg";
-const STATES = ["start", "play-a", "play-b", "win", "loss", "easy", "normal", "hard", "expert"];
+const STATES = ["start", "play-a", "play-b", "win", "loss", "reveal", "easy", "normal", "hard", "expert", "clip"];
 const LEVELS = ["easy", "normal", "hard", "expert"];
 const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
 const isLevel = (st) => LEVELS.includes(st);
@@ -240,14 +257,33 @@ function rng(seed) {
 }
 const svgEl = (w, hgt, cls, ...kids) => s("svg", { class: cls, width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
 
-// the timer ring: a charge running down in the timer's own colour, no numbers
-function timerRing(left) {
-  const r = 19, c = 2 * Math.PI * r;
-  const col = left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)";
-  return s("svg", { class: "hdr-ring", viewBox: "0 0 46 46" },
-    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: "rgb(4 6 12 / 0.5)", "stroke-width": 5 }),
-    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 5, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }),
+// The shared game header (#739 Hybrid A, signed with the red countdown): a 52 px dark row with the 46 px whole-round ring at
+// the left (the game's 28 px motif inside it above ten seconds, red digits for the last ten), the name, an optional small
+// label and the gold score, a divider and the 44 px menu. `left` is the share of the round still to run (0..1); `secs` the
+// whole seconds left (≤ 10 shows the digits instead of the motif).
+const DIAMOND = '<path d="M14 3 25 14 14 25 3 14Z" fill="currentColor"/>';
+let MOTIF = DIAMOND;
+function timerRing(left, secs, opts = {}) {
+  const r = 20, c = 2 * Math.PI * r;
+  const red = secs != null && secs <= 10;
+  const col = opts.color || (red ? "var(--jz-timer-5)" : left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)");
+  const svg = s("svg", { class: "hz-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: red ? "rgb(229 72 77 / 0.32)" : "rgb(255 255 255 / 0.1)", "stroke-width": 3.4 }),
+    left > 0.001 ? s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 3.4, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }) : null,
   );
+  if (red) svg.append(s("text", { x: 23, y: 31.5, "text-anchor": "middle", "font-size": 24, "font-weight": 900, fill: "var(--jz-timer-5)", class: "hz-dig" }, String(secs)));
+  else { const g = s("g", { transform: "translate(9 9)", color: opts.motifColor || "#eef2ff" }); g.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28">${MOTIF}</svg>`; svg.append(g); }
+  return svg;
+}
+function header(p) {
+  const kids = [timerRing(p.timer ?? 0.62, p.secs, p.ring), h("div", { class: "hz-name" }, p.name)];
+  if (p.sub) kids[1] = h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, p.sub));
+  kids.push(h("div", { class: "hz-r" },
+    p.scoreLabel ? h("small", {}, p.scoreLabel) : null,
+    p.score != null ? h("b", {}, p.score) : null,
+    p.tag ? h("span", { class: "hz-tag" }, p.tag) : null));
+  kids.push(h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i")));
+  return h("div", { class: "hz" }, ...kids);
 }
 
 // Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
@@ -274,11 +310,7 @@ function puzzleFrame(p) {
   app.replaceChildren();
   const goalT = h("span", { class: "goal-t" }, p.goal);
   app.append(
-    h("div", { class: "hdr" },
-      h("div", { class: "hdr-l" }, h("div", { class: "hdr-name" }, h("i"), p.name), h("div", { class: "hdr-sub" }, p.sub)),
-      timerRing(p.timer ?? 0.62),
-      h("div", { class: "hdr-r" }, h("div", { class: "hdr-best" }, h("small", {}, "Best"), h("b", {}, p.best ?? "171")), h("div", { class: "hdr-help" }, "?")),
-    ),
+    header({ name: p.name, timer: p.timer ?? 0.62, secs: p.secs, scoreLabel: "Best", score: p.best ?? "171" }),
     h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
   );
   if (p.fig) {
@@ -302,6 +334,7 @@ function puzzleFrame(p) {
       stage.append(b);
     }
   }
+  if (p.run) stage.append(finPlaque(p.run));
   for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
   if (p.after) p.after(stage, dock);
 }
@@ -318,45 +351,94 @@ const ICON = {
 };
 
 /* ───────── the arcade frame ─────────
-   p: { name, sub, score, progress (0..1), pills: [[label, value, tone, cls]] , level, world(w, h, world) → node (an svg.art or any
-        absolutely filling node), overlay(world, w, h) → void (controls, juice), run: runCard args } */
+   p: { name, score, scoreLabel, timer (0..1 of the round left), secs, pills: [[label, value, tone, cls]] | "sp", level,
+        band (px: a control band under the field, 0 for swipe-only games), world(w, h, field) → node (an svg.art or any
+        absolutely filling node, drawn inside the field), controls(band, w, h) → void, overlay(field, w, h) → void (juice),
+        run: { win, title, sub, score, y } the in-world finish plaque, finish: "win" | "loss" (lights the field's rim) }
+   The world sits in a rounded field centred between the header and the control band, with the group's colour gradient
+   behind it. */
 function arcadeFrame(p) {
   const app = document.getElementById("app");
   app.replaceChildren();
-  const pr = clamp(p.progress ?? 0.4, 0, 1);
-  const col = pr < 0.25 ? "var(--jz-timer-5)" : pr < 0.5 ? "var(--jz-timer-4)" : pr < 0.75 ? "var(--jz-timer-3)" : pr < 0.9 ? "var(--jz-timer-2)" : "var(--jz-gold)";
-  app.append(h("div", { class: "ahdr" },
-    h("div", { class: "ahdr-l" }, h("div", { class: "ahdr-name" }, p.name), h("div", { class: "ahdr-sub" }, h("i"), p.sub)),
-    h("div", { class: "ahdr-r" }, h("div", { class: "ahdr-sc" }, h("small", {}, p.scoreLabel || "Score"), h("b", {}, p.score ?? 0)), h("div", { class: "ahdr-menu" }, h("i"), h("i"), h("i"))),
-    h("div", { class: "ahdr-bar" }, h("i", { style: { width: pr * 100 + "%", background: col } })),
-  ));
+  app.append(header({ name: p.name, timer: p.timer ?? p.progress ?? 0.62, secs: p.secs, scoreLabel: p.scoreLabel, score: p.score ?? 0, tag: p.tag }));
   const world = h("div", { class: "world" });
+  const field = h("div", { class: "field" + (p.finish ? " fin-" + p.finish : "") + (p.fieldClass ? " " + p.fieldClass : "") });
+  world.append(field);
   app.append(world);
-  const r = world.getBoundingClientRect();
-  const node = p.world(r.width, r.height, world);
-  if (node) world.append(node);
+  let band = null;
+  if (p.band) { band = h("div", { class: "band", style: { height: p.band + "px" } }); app.append(band); }
+  const r = field.getBoundingClientRect();
+  const node = p.world(r.width, r.height, field);
+  if (node) field.append(node);
   if (p.pills) {
     const pills = h("div", { class: "pills" });
     for (const it of p.pills) {
       if (it === "sp") pills.append(h("span", { class: "sp" }));
       else { const [l, v, tone, cls] = it; pills.append(h("span", { class: "pill " + (cls || "") }, l, v != null ? h("b", { class: tone || "" }, v) : null)); }
     }
-    world.append(pills);
+    field.append(pills);
   }
-  if (p.overlay) p.overlay(world, r.width, r.height);
-  if (p.run) world.append(runCard(p.run));
+  if (band && p.controls) { const br = band.getBoundingClientRect(); p.controls(band, br.width, br.height); }
+  if (p.overlay) p.overlay(field, r.width, r.height);
+  if (p.run) field.append(finPlaque(p.run));
   for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
-  if (p.after) p.after(world);
+  if (p.after) p.after(field);
 }
-// the run card: win or loss, a title and line, the score, and up to four numbers
-function runCard({ win, title, sub, score, stats }) {
-  return h("div", { class: "runcard" },
-    h("div", { class: "rc-top" },
-      h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
-      h("div", { class: "rc-t" }, h("b", {}, title), h("span", {}, sub)),
-      h("div", { class: "rc-sc" }, score)),
-    h("div", { class: "rc-st" }, ...stats.map(([v, l]) => h("div", {}, h("b", {}, v), h("span", {}, l)))),
+// the in-world finish plaque: a small sign inside the world (win or loss, a title and line, the score). The full numbers
+// are on the answer reveal that follows.
+function finPlaque({ win, title, sub, score, y }) {
+  return h("div", { class: "finplaque " + (win ? "win" : "loss"), style: y != null ? { top: (y * 100) + "%" } : null },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "fp-t" }, h("b", {}, title), sub ? h("span", {}, sub) : null),
+    score != null ? h("div", { class: "fp-sc" }, score) : null);
+}
+
+/* ───────── the answer reveal (#745 option B, score at the top) ─────────
+   p.reveal: { score, title, sub, mode ("Practice · Normal"), left, right (the line under the score), board(w, h, stage) → node,
+               tabs: [your, room] optional } */
+function revealFrame(p) {
+  const R = p.reveal;
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const tone = R.score >= 170 ? "gold" : R.score >= 100 ? "cyan" : "low";
+  const toneCol = { gold: "var(--jz-gold)", cyan: "#5ee6ff", low: "#ff8a9a" }[tone];
+  app.append(
+    h("div", { class: "hz rv" },
+      (() => { const g = timerRing(1, null, { color: "var(--accent)", motifColor: "#eef2ff" }); return g; })(),
+      h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, R.mode || "Practice · Normal")),
+      h("div", { class: "hz-r" }, R.badge ? h("span", { class: "hz-badge" }, R.badge) : null),
+      h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i"))),
+    h("div", { class: "rv-strip" },
+      h("div", { class: "rv-sc", style: { color: toneCol } }, String(R.score), h("small", {}, "/ 200")),
+      h("div", { class: "rv-t" }, h("b", { class: "rv-title" }, R.title), h("span", { class: "rv-subt" }, R.sub)),
+      h("div", { class: "rv-bd" }, "Breakdown", s("svg", { width: 12, height: 12, viewBox: "0 0 12 12" }, s("path", { d: "M4 2l4 4-4 4", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })))),
+    h("div", { class: "rv-line" }, h("i", { style: { width: (R.score / 2) + "%", background: toneCol } })),
   );
+  if (R.tabs) app.append(h("div", { class: "rv-tabs" }, h("span", { class: "on" }, R.tabs[0]), h("span", {}, R.tabs[1])));
+  if (R.left || R.right) app.append(h("div", { class: "rv-info" }, h("span", { "data-fit": "11" }, R.left || ""), h("b", { "data-fit": "11" }, R.right || "")));
+  const stage = h("div", { class: "rv-stage" });
+  const foot = h("div", { class: "rv-foot" },
+    h("div", { class: "btn" }, "Back"),
+    h("div", { class: "btn" }, s("svg", { width: 18, height: 18, viewBox: "0 0 18 18" }, s("path", { d: "M3 15 15 3M11 3h4v4M3 3l5 5M10 10l5 5", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })), "Challenge"),
+    h("div", { class: "btn gold" }, "Play again", s("svg", { width: 17, height: 17, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }))));
+  app.append(stage, foot);
+  const r = stage.getBoundingClientRect();
+  const node = R.board(r.width, r.height, stage);
+  if (node) stage.append(node);
+  // the title and its line stay on one line each: shrink (title to 11 px, line to 10 px), never wrap; shoot.mjs fails
+  // anything still too wide (overflow hidden + scrollWidth)
+  const fitStrip = () => { for (const [sel, min] of [[".rv-title", 11], [".rv-subt", 10]]) {
+    const el = app.querySelector(sel);
+    if (!el) continue;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    const tw = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+    while ((tw() > el.getBoundingClientRect().width - 0.5 || el.scrollWidth > el.clientWidth) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  } };
+  fitStrip();
+  requestAnimationFrame(fitStrip); // again once the strip's final width has settled
+  setTimeout(fitStrip, 40);
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage);
 }
 
 // page(def): def.kind picks the frame; def.render(state, t) returns the frame's parts
@@ -366,9 +448,11 @@ function page(def) {
   if (def.cat) document.body.classList.add("cat-" + def.cat);
   if (def.grp) document.body.classList.add("grp-" + def.grp);
   if (def.bodyClass) document.body.classList.add(def.bodyClass);
+  if (def.motif) MOTIF = def.motif;
   const draw = () => {
     const p = def.render(STATE, t);
-    (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
+    if (p.reveal) revealFrame(p);
+    else (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
   };
   window.__mock = { ready: false, setT(v) { t = v; draw(); } };
   document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
@@ -376,9 +460,9 @@ function page(def) {
 }
 
 // title: Gold Rush (mockup)
-// captions: {"start":"Surface to bedrock: dirt, rocks, nuggets, and the exit and hatch still locked.","play-a":"Four nuggets in, a rock just came loose above the digger.","play-b":"Quota met: exit and hatch both glow, the pack of 16 is at risk.","win":"Up the ladder with the pack: a shower of nuggets, then the run card.","loss":"Crushed with the lamp nearly out: the pack of 14 is lost.","easy":"Easy: 10 x 14 cave, 8 rocks, no beetles, a long lamp.","normal":"Normal: 12 x 18 cave, 14 rocks, 2 beetles, a medium lamp.","hard":"Hard: 12 x 22 cave, 22 rocks, 3 beetles, a short lamp.","expert":"Expert: 12 x 26 cave, 30 rocks, 4 beetles, one chases a loop."}
+// captions: {"start": "Surface to bedrock: the d-pad sits in its own band under the cave, the exit and hatch still locked.", "play-a": "Depth 2: the digger just dug under a rock. It wobbles one beat first, with its drop marked: step clear.", "play-b": "Quota met at the exit: two big signs, Exit (bank 16 gems now) or Deeper (gems x1.5, more rocks), matched on the pad.", "win": "Up the ladder with the pack: a shower of nuggets in the cave and the plaque.", "loss": "Crushed with 7 s of lamp left (red countdown): the pack of 14 is lost, only the dig scores.", "reveal": "Reveal: score at the top, the whole cave with the route, the 8 nuggets and where the run banked.", "easy": "Easy: 10 x 14 cave, 8 rocks, no beetles, a long lamp.", "normal": "Normal: 12 x 18 cave, 14 rocks, 2 beetles, a medium lamp.", "hard": "Hard: 12 x 22 cave, 22 rocks, 3 beetles, a short lamp.", "expert": "Expert: 12 x 26 cave, 30 rocks, 4 beetles, one chases a loop.", "clip": "Clip: dig down, a rock wobbles then drops behind the digger, the quota opens the exit, then the choice."}
 // Gold Rush: the Retro frame. A pixel cave on a tile grid (neon cyan cuts, lit dirt, round rocks, gold nuggets), a camera window that
-// follows the digger, a lamp whose light shrinks as it runs low, and a thumb pad drawn over the world. Text inside the world is Press Start 2P.
+// follows the digger, a lamp whose light shrinks as it runs low (the header ring is the lamp), and a d-pad in its own band. Text inside the world is Press Start 2P.
 const PX = '"Press Start 2P", monospace';
 const LV = {
   easy: { cols: 10, rows: 14, rocks: 8, beet: 0, R: 7.2, quota: 6, seed: 101 },
@@ -505,7 +589,10 @@ function dig(cave, pts, want, extra = {}) {
 }
 
 /* ───────── scenes, one per state ───────── */
-function scene(state) {
+function scene(state, t) {
+  if (state === "clip") return clipScene(t, state);
+  if (state === "play-a") return clipScene(2.5, state);
+  if (state === "play-b") return clipScene(8, state);
   const lvKey = isLevel(state) ? state : "normal";
   const L = LV[lvKey], cave = buildCave(L), cx = cave.cx, st = cave.st;
   const sc = { L, lvKey, cave, state, lamp: 1, depth: 1, lives: 3, got: 0, pack: 0, faller: null, dir: 1, dr: 1, dc: cx, lit: false, pad: "", press: "", fx: null, score: 0, progress: 0.05, spill: [], crushed: false };
@@ -521,14 +608,16 @@ function scene(state) {
   } else if (state === "play-b") {
     dig(cave, [[1, 6], [5, 6], [5, 5], [9, 5], [9, 7], [13, 7], [13, 6], [15, 6]], 8);
     sc.depth = 2; sc.lit = true; sc.dr = st.r; sc.dc = cx; sc.got = 8; sc.pack = 16; sc.lives = 2; sc.lamp = 0.34; sc.score = 118; sc.progress = 0.58; sc.dir = 1;
-  } else if (state === "win") {
-    dig(cave, [[1, 6], [5, 6], [5, 5], [9, 5], [9, 7], [13, 7], [13, 6], [15, 6]], 8);
+  } else if (state === "win" || state === "reveal") {
+    const d = dig(cave, [[1, 6], [5, 6], [5, 5], [9, 5], [9, 7], [13, 7], [13, 6], [15, 6], [15, 4]], 8);
+    sc.route = d.cells; sc.gotCells = d.got; sc.reveal = state === "reveal";
     sc.depth = 3; sc.lit = true; sc.dr = st.r - 1; sc.dc = st.exit; sc.got = 8; sc.pack = 24; sc.lamp = 0.2; sc.score = 194; sc.progress = 1; sc.dir = 1;
-    sc.fx = { burst: true };
+    sc.fx = sc.reveal ? null : { burst: true };
+    if (sc.reveal) { sc.dr = st.r; sc.dc = st.exit; sc.lamp = 1; }
   } else if (state === "loss") {
     cave.g[7][6] = 0;
     dig(cave, [[1, 6], [4, 6], [4, 5], [7, 5], [7, 6], [11, 6]], 6);
-    sc.depth = 2; sc.lives = 0; sc.dr = 11; sc.dc = 6; sc.got = 6; sc.pack = 14; sc.lamp = 0.16; sc.score = 10; sc.progress = 0.4; sc.crushed = true;
+    sc.depth = 2; sc.lives = 0; sc.dr = 11; sc.dc = 6; sc.got = 6; sc.pack = 14; sc.lamp = 0.07; sc.score = 10; sc.progress = 0.4; sc.crushed = true;
     sc.faller = { r: 11, c: 6, landed: true };
     sc.spill = [[-1.5, -0.4], [-0.9, -1.0], [1.4, -0.7], [0.5, -1.3], [2, -0.2]];
   } else {
@@ -537,13 +626,62 @@ function scene(state) {
     sc.dr = dr; sc.dc = cx; sc.got = 1; sc.pack = 1; sc.lamp = lvKey === "easy" ? 1 : lvKey === "normal" ? 0.9 : lvKey === "hard" ? 0.82 : 0.74; sc.score = 12; sc.progress = 0.04;
     sc.trail = d.cells; sc.press = "down";
   }
-  // rocks fall to rest on anything below them, so no rock hangs over a dug tunnel
+  settle(cave, sc.faller);
+  return sc;
+}
+// rocks fall to rest on anything below them, so no rock hangs over a dug tunnel
+function settle(cave, faller) {
   for (let r = cave.R - 2; r >= 0; r--) for (let c = 0; c < cave.C; c++) {
     if (cave.g[r][c] !== 2) continue;
     let rr = r;
-    while (rr + 1 < cave.R && cave.g[rr + 1][c] === 0 && !(sc.faller && sc.faller.c === c && sc.faller.r >= rr)) rr++;
+    while (rr + 1 < cave.R && cave.g[rr + 1][c] === 0 && !(faller && faller.c === c && faller.r >= rr)) rr++;
     if (rr !== r) { cave.g[r][c] = 0; cave.g[rr][c] = 2; }
   }
+}
+
+/* ───────── the clip: one real stretch of depth 2, deterministic in t (0..8 s) ─────────
+   The digger runs a 20-cell route at 0.3 s a cell. At (6, 8) it digs out the cell under a rock: the rock wobbles for one
+   beat (0.55 s), the digger steps clear, the rock drops into the cell it just left. The fourth nugget opens the exit, the
+   blue gem is a bonus, and at 6.2 s the digger stands between the exit and the hatch: the choice. Play 1 is t = 2.5 and
+   Play 2 is t = 8 of this same run. */
+const ROUTE = [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 6], [6, 7], [6, 8], [6, 9], [7, 9], [8, 9], [8, 8], [8, 7], [8, 6], [9, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6], [15, 6]];
+const STEP = 0.3, T0 = 0.2, ROCK = { r: 5, c: 8 }, WOB = [2.3, 2.85], FALL = [2.85, 3.1];
+function clipScene(t, state) {
+  const L = LV.normal, cave = buildCave(L);
+  settle(cave);
+  const sc = { L, lvKey: "normal", cave, state, lamp: 0.5 - 0.14 * clamp(t / 8, 0, 1), depth: 2, lives: 3, got: 4, pack: 12, faller: null, dir: 1, dr: 1, dc: 6, lit: false, press: "", fx: null, score: 74, spill: [], crushed: false, juice: [] };
+  const k = clamp((t - T0) / STEP, 0, ROUTE.length - 1), ki = Math.floor(k), kf = k - ki;
+  const a = ROUTE[ki], b = ROUTE[Math.min(ROUTE.length - 1, ki + 1)];
+  sc.dr = lerp(a[0], b[0], kf); sc.dc = lerp(a[1], b[1], kf);
+  if (b[1] !== a[1]) sc.dir = Math.sign(b[1] - a[1]); else sc.dir = ki >= 11 && ki < 13 ? -1 : 1;
+  sc.press = k >= ROUTE.length - 1 ? "" : b[1] > a[1] ? "right" : b[1] < a[1] ? "left" : "down";
+  // carve what has been reached (a cell opens as the digger is 40 % into it); collect what it held
+  for (let i = 1; i < ROUTE.length; i++) {
+    const reach = i <= ki || (i === ki + 1 && kf >= 0.4);
+    if (!reach) continue;
+    const [r, c] = ROUTE[i], was = cave.g[r][c];
+    const tHit = T0 + (i - 0.6) * STEP;
+    if (was === 3) { sc.got++; sc.pack++; sc.score += 10; if (t - tHit < 0.7) sc.juice.push({ word: "+10", r: r - 0.3 - (t - tHit) * 1.2, c, col: "#f6cf4e" }); }
+    if (was === 4) { sc.score += 25; if (t - tHit < 0.9) sc.juice.push({ word: "+25 gem", r: r - 0.3 - (t - tHit) * 1.0, c: c + 1.3, col: "#7ff0ff" }); }
+    cave.g[r][c] = 0;
+  }
+  sc.lit = sc.got >= L.quota;
+  // the rock over (6, 8): sits, wobbles one beat, drops, lands
+  if (t >= WOB[0] && t < FALL[0]) {
+    cave.g[ROCK.r][ROCK.c] = 0;
+    sc.wobble = { r: ROCK.r, c: ROCK.c, a: state === "play-a" ? -8 : Math.sin((t - WOB[0]) * 38) * 8 * (0.6 + 0.4 * (t - WOB[0]) / 0.55), land: ROCK.r + 1 };
+  } else if (t >= FALL[0] && t < FALL[1]) {
+    cave.g[ROCK.r][ROCK.c] = 0;
+    const f = clamp((t - FALL[0]) / (FALL[1] - FALL[0]), 0, 1);
+    sc.faller = { r: ROCK.r + f * f, c: ROCK.c };
+  } else if (t >= FALL[1]) {
+    cave.g[ROCK.r][ROCK.c] = 0; cave.g[ROCK.r + 1][ROCK.c] = 2;
+    if (t < FALL[1] + 0.45) sc.dust = { r: ROCK.r + 1, c: ROCK.c, f: (t - FALL[1]) / 0.45 };
+  }
+  if (t >= 3.65 && t < 4.85) sc.banner = { word: "EXIT OPEN", f: (t - 3.65) / 1.2 };
+  sc.choice = clamp((t - 6.1) / 0.4, 0, 1);
+  if (state === "play-b") sc.choice = 1;
+  sc.beetT = t;
   return sc;
 }
 
@@ -569,10 +707,10 @@ function headframe(svg, xc, hz, hh) {
 }
 function worldSvg(w, h, sc) {
   const { L, cave } = sc, C = L.cols, R = L.rows, cx = cave.cx, g = cave.g, st = cave.st;
-  const T = Math.floor(w / C), x0 = Math.floor((w - T * C) / 2), B = Math.round(4.2 * T);
-  const camMax = R * T + B - h, camMin = -3 * T;
+  const T = sc.reveal ? Math.floor(Math.min(w / C, (h - 24) / R)) : Math.floor(w / C), x0 = Math.floor((w - T * C) / 2), B = Math.round(4.2 * T);
+  const camMax = R * T + Math.round(0.6 * T) - h, camMin = -3 * T;
   const want = (sc.dr + 0.5) * T - 0.4 * h;
-  const cam = Math.round(Math.min(camMax, Math.max(camMin, want)));
+  const cam = sc.reveal ? -Math.round((h - R * T) * 0.62) : Math.round(Math.min(camMax, Math.max(camMin, want)));
   const px = (c) => x0 + c * T, py = (r) => Math.round(r * T - cam);
   const svg = svgEl(w, h, "art");
   const fin = sc.state === "win" ? "win" : sc.state === "loss" ? "loss" : "";
@@ -602,7 +740,7 @@ function worldSvg(w, h, sc) {
       s("circle", { cx: sxp, cy: hz, r: sr, fill: "none", stroke: "#ffd23f", "stroke-width": 2 }));
     for (let i = 1; i < 5; i++) sun.append(s("rect", { x: sxp - sr, y: hz - i * (sr / 4.6) - 1, width: sr * 2, height: 1 + i * 0.7, fill: "#1a0d3a" }));
     svg.append(sun);
-    headframe(svg, px(cx) + T / 2, hz, Math.min(hz - 8, T * 2.4));
+    if (hz > 30) headframe(svg, px(cx) + T / 2, hz, Math.min(hz - 8, T * 2.4));
     svg.append(s("rect", { x: 0, y: hz - 4, width: w, height: 4, fill: "#1f8a68" }), s("rect", { x: 0, y: hz - 4, width: w, height: 1, fill: "#7dffd0" }));
   }
   // the cave
@@ -680,16 +818,23 @@ function worldSvg(w, h, sc) {
         s("text", { x, y: y + 1, "text-anchor": "middle", "font-size": 10, fill: col, style: `font-family:${PX}` }, txt));
       return gg;
     };
-    if (lit) {
+    if (sc.reveal) {
+      stationG.append(tag(ex + T * 0.5 + 1, ey - 6, "BANKED 24", "#3dff8a", 104));
+    } else if (lit && !sc.choice) {
       stationG.append(tag(ex + T * 0.5 + 1, ey - 6, "EXIT", "#3dff8a", 52), tag(hx + T / 2, hy - 8, "DEEPER", "#ffb547", 74));
-    } else {
+    } else if (!lit) {
       stationG.append(tag(px(cx) + T / 2, py(st.r) + T * 0.5 + 6, "LOCKED", "#8f9bbf", 84));
     }
     if (!lit) svg.append(stationG);
   }
   // beetles
   for (const t of cave.tunnels) {
-    const x = px(t.at), y = py(t.r), fl = t.dir < 0;
+    let at = t.at, dir = t.dir;
+    if (sc.beetT != null) {
+      const span = t.c1 - t.c0, u = ((sc.beetT * 1.6 + (t.kind === "r" ? 1 : 0)) % (2 * span));
+      const fwd = u < span; at = fwd ? t.c0 + u : t.c1 - (u - span); dir = fwd ? 1 : -1;
+    }
+    const x = px(at), y = py(t.r), fl = dir < 0;
     const gg = s("g", { transform: fl ? `translate(${x + T} ${y}) scale(-1 1)` : `translate(${x} ${y})` });
     gg.append(s("use", { href: t.kind === "r" ? "#beetleR" : "#beetle", x: T * 0.05, y: T * 0.05, width: T * 0.9, height: T * 0.9 }));
     svg.append(gg);
@@ -702,12 +847,39 @@ function worldSvg(w, h, sc) {
     }
     svg.append(s("use", { href: "#rock", x: x + T * 0.04, y: y + T * 0.04, width: T * 0.92, height: T * 0.92, "shape-rendering": "crispEdges" }));
   }
+  // a rock about to fall: it rocks on its base for one beat, with shake marks, grit trickling and the drop it will take
+  if (sc.wobble) {
+    const f = sc.wobble, x = px(f.c), y = py(f.r);
+    let land = f.r + 1; while (land + 1 < R && g[land + 1][f.c] === 0) land++;
+    svg.append(s("path", { d: `M${x + T / 2} ${y + T}V${py(land) + T - 3}`, stroke: "#ff5a6e", "stroke-width": 2, "stroke-dasharray": "4 4", opacity: 0.85 }),
+      s("rect", { x: x + 3, y: py(land) + 3, width: T - 6, height: T - 6, fill: "none", stroke: "#ff5a6e", "stroke-width": 1.6, "stroke-dasharray": "3 3", opacity: 0.8 }));
+    const rg = s("g", { transform: `rotate(${f.a.toFixed(2)} ${x + T / 2} ${y + T})` });
+    rg.append(s("use", { href: "#rock", x: x + T * 0.04, y: y + T * 0.04, width: T * 0.92, height: T * 0.92, "shape-rendering": "crispEdges" }));
+    svg.append(rg);
+    const m = (sx) => `M${x + T / 2 + sx * T * 0.62} ${y + T * 0.22}q${sx * T * 0.14} ${T * 0.28} 0 ${T * 0.56}M${x + T / 2 + sx * T * 0.78} ${y + T * 0.32}q${sx * T * 0.1} ${T * 0.18} 0 ${T * 0.36}`;
+    svg.append(s("path", { d: m(-1) + m(1), fill: "none", stroke: "#ffffff", "stroke-width": 2, "stroke-linecap": "round", opacity: 0.9 }));
+    const rr = rng(Math.round(Math.abs(f.a) * 10) + 3);
+    for (let i = 0; i < 5; i++) svg.append(s("rect", { x: x + T * (0.25 + rr() * 0.5), y: y + T * (1.05 + rr() * 0.6), width: 2, height: 2, fill: "#c9a07a", opacity: 0.9 }));
+    svg.append(s("text", { x: x + T / 2, y: y - 5, "text-anchor": "middle", "font-size": 13, fill: "#ff5a6e", style: `font-family:${PX}` }, "!"));
+  }
+  if (sc.dust) {
+    const d = sc.dust, x = px(d.c) + T / 2, y = py(d.r) + T;
+    for (let i = 0; i < 8; i++) { const a = Math.PI + (i / 7) * Math.PI, rr = T * (0.3 + d.f * 0.9); svg.append(s("rect", { x: x + Math.cos(a) * rr - 2, y: y + Math.sin(a) * rr * 0.5 - 2, width: 4, height: 4, fill: "#d8c2a8", opacity: 0.9 * (1 - d.f) })); }
+  }
+  // the reveal: the run's route, the nuggets it took and where it banked
+  if (sc.reveal && sc.route) {
+    const pts = [[1, 6], ...sc.route];
+    const d = "M" + pts.map(([r, c]) => `${px(c) + T / 2} ${py(r) + T / 2}`).join("L");
+    svg.append(s("path", { d, fill: "none", stroke: "#ffd23f", "stroke-width": T * 0.42, opacity: 0.22, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+      s("path", { d, fill: "none", stroke: "#ffd23f", "stroke-width": 2.5, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": "6 4" }));
+    for (const [r, c] of sc.gotCells || []) svg.append(s("use", { href: "#nugget", x: px(c) + T * 0.15, y: py(r) + T * 0.15, width: T * 0.7, height: T * 0.7 }), s("circle", { cx: px(c) + T / 2, cy: py(r) + T / 2, r: T * 0.46, fill: "none", stroke: "#ffd23f", "stroke-width": 1.6 }));
+  }
   // the digger
   const dgx = px(sc.dc), dgy = py(sc.dr);
   const lampR = sc.L.R * T * (0.35 + 0.65 * sc.lamp);
   const dk = svgEl;
   // darkness, shaped by the lamp
-  svg.append(
+  if (!sc.reveal) svg.append(
     s("radialGradient", { id: "dark", gradientUnits: "userSpaceOnUse", cx: dgx + T / 2, cy: dgy + T / 2, r: lampR },
       s("stop", { offset: 0, "stop-color": "#04030a", "stop-opacity": 0 }), s("stop", { offset: 0.45, "stop-color": "#04030a", "stop-opacity": 0.04 }),
       s("stop", { offset: 0.78, "stop-color": "#04030a", "stop-opacity": 0.42 }), s("stop", { offset: 1, "stop-color": "#04030a", "stop-opacity": 0.62 })),
@@ -741,10 +913,6 @@ function worldSvg(w, h, sc) {
     sc.spill.forEach(([dx, dy], i) => svg.append(s("use", { href: "#nugget", x: dgx + T * (0.5 + dx * 0.9) - T * 0.3, y: dgy + T * (0.5 + dy * 1.0) - T * 0.3, width: T * 0.6, height: T * 0.6, opacity: 0.5, style: "filter:grayscale(1)" })));
     svg.append(s("rect", { width: w, height: h, fill: "rgb(10 2 8 / 0.35)" }));
   }
-  if (sc.state === "play-a") {
-    // lamp-flicker pixel ring marks the edge of the light
-    svg.append(s("circle", { cx: dgx + T / 2, cy: dgy + T / 2, r: lampR * 0.82, fill: "none", stroke: "#ffd88a", "stroke-width": 1.5, "stroke-dasharray": "3 9", opacity: 0.45 }));
-  }
   svg.append(s("rect", { width: w, height: h, fill: "url(#foot)" }));
   // win: nugget shower
   if (sc.fx && sc.fx.burst) {
@@ -761,7 +929,8 @@ function worldSvg(w, h, sc) {
     }
   }
   // depth gauge: one segment per row, the camera window lit, the digger marked
-  const gx = w - 20, gy = 100, seg = 4, gh = R * seg;
+  const gx = w - 20, gy = 56, seg = 4, gh = R * seg;
+  if (sc.reveal) { svg.__geo = { T, x0, cam, dgx, dgy }; return svg; }
   const w0 = clamp(cam / T, 0, R), w1 = clamp((cam + h) / T, 0, R);
   svg.append(s("rect", { x: gx - 7, y: gy - 6, width: 24, height: gh + 36, rx: 6, fill: "rgb(4 3 10 / 0.62)", stroke: "rgb(255 255 255 / 0.14)" }));
   for (let r = 0; r < R; r++) svg.append(s("rect", { x: gx, y: gy + r * seg, width: 10, height: seg - 1, fill: r + 1 > w0 && r < w1 ? "#22e4ff" : "rgb(255 255 255 / 0.2)", opacity: r + 1 > w0 && r < w1 ? 0.9 : 1 }));
@@ -778,32 +947,48 @@ function starPath(cx, cy, ro, ri) {
   return d + "Z";
 }
 
-/* ───────── the controls and pill fittings ───────── */
+/* ───────── the control band, the choice signs and page fittings ───────── */
 (() => {
   const css = document.createElement("style");
   css.textContent = `
-  .lbar{width:54px;height:9px;border-radius:5px;background:rgb(255 255 255 / .16);display:inline-block;overflow:hidden}
-  .lbar i{display:block;height:100%;border-radius:5px}
-  .pips{display:inline-flex;gap:4px;align-items:center}
-  .hintbox{position:absolute;z-index:4;right:14px;bottom:76px;text-align:right;display:flex;flex-direction:column;gap:5px}
-  .hintbox span{font-size:13px;line-height:16px;font-weight:700;color:rgb(255 255 255 / .9);text-shadow:0 1px 3px rgb(0 0 0 / .8)}
-  .hintbox b{color:var(--jz-gold);font-weight:800}
-  .pills2{top:48px}
+  .pills .pill{padding:0 9px;gap:5px}
+  .pill.lvl{color:var(--jz-text);font-weight:800;background:color-mix(in srgb,var(--grp) 30%,rgb(4 6 12 / .7))}
+  .gr-side{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px;justify-content:center;align-self:stretch;padding-top:4px}
+  .gr-lives{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--jz-text-2)}
+  .gr-lives span{display:inline-flex;gap:4px}
+  .gr-hint{font-size:13px;line-height:17px;font-weight:700;color:rgb(255 255 255 / .86)}
+  .gr-hint b{color:var(--jz-gold);font-weight:800}
+  .gr-ch{display:flex;align-items:center;gap:8px;height:50px;border-radius:12px;padding:0 10px;background:rgb(4 6 12 / .7);border:2px solid}
+  .gr-ch svg{flex:none}
+  .gr-ch .t{display:flex;flex-direction:column;min-width:0}
+  .gr-ch .t b{font-size:16px;line-height:18px;font-weight:900;white-space:nowrap}
+  .gr-ch .t span{font-size:13px;line-height:15px;font-weight:700;color:var(--jz-text-2);white-space:nowrap}
+  .gr-ch.ex{border-color:#3dff8a}.gr-ch.ex b{color:#3dff8a}
+  .gr-ch.dp{border-color:#ffb547}.gr-ch.dp b{color:#ffb547}
+  .gr-sign{position:absolute;z-index:5;border-radius:14px;padding:8px 10px 9px;background:rgb(6 4 14 / .93);border:2.5px solid;display:flex;flex-direction:column;gap:3px;box-shadow:0 0 22px var(--gl),0 6px 18px rgb(0 0 0 / .6)}
+  .gr-sign .k{font-family:"Press Start 2P",monospace;font-size:14px;line-height:18px;color:var(--gl)}
+  .gr-sign .l1{font-size:15px;line-height:18px;font-weight:900;color:#fff;white-space:nowrap}
+  .gr-sign .l2{font-size:13px;line-height:16px;font-weight:700;color:var(--jz-text-2);white-space:nowrap}
+  .gr-or{position:absolute;z-index:6;width:34px;height:34px;border-radius:50%;background:#06040e;border:2px solid rgb(255 255 255 / .5);display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff;transform:translate(-50%,-50%)}
+  .gr-banner{position:absolute;z-index:5;left:50%;transform:translate(-50%,-50%);font-family:"Press Start 2P",monospace;font-size:15px;color:#3dff8a;text-shadow:0 0 10px rgb(61 255 138 / .7),0 2px 3px #000;white-space:nowrap}
   `;
   document.head.append(css);
 })();
 function heart(col, on) {
-  return s("svg", { width: 16, height: 15, viewBox: "0 0 10 9" }, s("path", { d: "M5 9 L1.1 5.1 A2.45 2.45 0 0 1 5 1.9 A2.45 2.45 0 0 1 8.9 5.1Z", fill: on ? col : "rgb(255 255 255 / 0.18)" }));
+  return s("svg", { width: 18, height: 17, viewBox: "0 0 10 9" }, s("path", { d: "M5 9 L1.1 5.1 A2.45 2.45 0 0 1 5 1.9 A2.45 2.45 0 0 1 8.9 5.1Z", fill: on ? col : "rgb(255 255 255 / 0.18)" }));
 }
-function dpad(press) {
+// the thumb pad: four 54-px keys on a ring, drawn in a 162 box and scaled to the band. At the exit the left key is tinted
+// green (to the ladder) and the right key amber (to the hatch), matching the signs in the world.
+function dpad(press, size, choice) {
+  const tint = { left: choice ? "#3dff8a" : null, right: choice ? "#ffb547" : null };
   const arrow = (d, on) => s("path", { d, fill: "none", stroke: on ? "#06080f" : "#eef2ff", "stroke-width": 4, "stroke-linecap": "round", "stroke-linejoin": "round" });
   const btn = (x, y, dir, d) => {
-    const on = press === dir;
-    return s("g", {}, s("rect", { x, y, width: 54, height: 54, rx: 14, fill: on ? "#e2c07a" : "rgb(4 6 12 / 0.6)", stroke: on ? "#fbedc4" : "rgb(255 255 255 / 0.35)", "stroke-width": 2 }), arrow(d, on));
+    const on = press === dir, tc = tint[dir];
+    return s("g", {}, s("rect", { x, y, width: 54, height: 54, rx: 14, fill: on ? "#e2c07a" : tc ? "rgb(4 6 12 / 0.85)" : "rgb(4 6 12 / 0.6)", stroke: on ? "#fbedc4" : tc || "rgb(255 255 255 / 0.35)", "stroke-width": tc ? 3.5 : 2 }), arrow(d, on));
   };
-  const sv = s("svg", { width: 162, height: 162, viewBox: "0 0 162 162" });
+  const sv = s("svg", { width: size, height: size, viewBox: "0 0 162 162", style: "flex:none" });
   sv.append(
-    s("circle", { cx: 81, cy: 81, r: 79, fill: "rgb(4 6 12 / 0.28)", stroke: "rgb(34 228 255 / 0.25)", "stroke-width": 1.5 }),
+    s("circle", { cx: 81, cy: 81, r: 79, fill: "rgb(4 6 12 / 0.4)", stroke: "rgb(34 228 255 / 0.3)", "stroke-width": 1.5 }),
     btn(54, 4, "up", "M69 41 81 29 93 41"),
     btn(54, 104, "down", "M69 121 81 133 93 121"),
     btn(4, 54, "left", "M41 69 29 81 41 93"),
@@ -812,61 +997,103 @@ function dpad(press) {
   );
   return sv;
 }
+const arrowSvg = (dir, col) => s("svg", { width: 22, height: 22, viewBox: "0 0 22 22" }, s("path", { d: dir < 0 ? "M14 4 7 11l7 7" : "M8 4l7 7-7 7", fill: "none", stroke: col, "stroke-width": 3.4, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+const LAMP_SECS = 90;
 
 page({
   kind: "arcade",
   grp: "retro",
   bodyClass: "retro",
-  render(state) {
-    const sc = scene(state);
+  motif: '<path d="M6 23 17 12" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M8 7c5-3 11-2 15 3" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M18 18.5l4.5-2 4 2.6-.8 5.4h-6.4l-2.8-2.8z" fill="currentColor"/>',
+  render(state, t) {
+    const sc = scene(state, t);
     const L = sc.L, fin = state === "win" || state === "loss";
-    const lampTone = sc.lamp < 0.2 ? "bad" : sc.lamp < 0.45 ? "warn" : "acc";
+    const choice = sc.choice || 0;
+    if (state === "reveal") {
+      return {
+        name: "Gold Rush",
+        reveal: {
+          score: 194, title: "24 gems out", sub: "3 depths, banked", mode: "Practice · Normal",
+          left: "No life lost", right: "A crush: dig points only",
+          board: (w, hgt) => worldSvg(w, hgt, sc),
+        },
+        // the strip's text is fitted once more a moment after drawing: the row only reaches its final width after the
+        // first layout pass, so the kit's fit can leave "24 gems" a few px too wide at 375 (a kit note for the lead)
+        after: () => setTimeout(() => {
+          for (const el of document.querySelectorAll(".rv-strip [data-fit]")) {
+            let fs = parseFloat(getComputedStyle(el).fontSize);
+            while (el.scrollWidth > el.clientWidth + 0.5 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+          }
+        }, 30),
+      };
+    }
+    const secs = Math.ceil(sc.lamp * LAMP_SECS);
+    const band = fin ? 0 : innerHeight < 760 ? 136 : 156;
     const p = {
       name: "Gold Rush",
-      sub: "Retro, practice, " + LV_TAG[sc.lvKey],
       score: sc.score,
-      progress: sc.progress,
+      timer: sc.lamp,
+      secs: secs <= 10 ? secs : null,
+      band,
+      finish: fin ? state : null,
       pills: [
         ["Gems", `${sc.got}/${L.quota}`, sc.got >= L.quota ? "good" : "acc"],
-        ["Lives", null, "", "lives"],
-        ["Lamp", null, "", "lamp"],
+        [state === "loss" ? "Lost" : "Pack", state === "loss" ? "14" : String(sc.pack), state === "loss" ? "bad" : choice ? "gold" : "", state === "loss" ? "bad" : choice ? "gold" : ""],
+        ["Depth", `${sc.depth}/3`, "acc"],
+        "sp",
+        [LV_TAG[sc.lvKey], null, "", "lvl"],
       ],
-      world: (w, h) => worldSvg(w, h, sc),
-      overlay(world, w, hgt) {
-        const pills = world.querySelector(".pills");
-        const lives = pills.children[1], lamp = pills.children[2];
-        const pipRow = h("span", { class: "pips" }, [0, 1, 2].map((i) => heart("#ff5a6e", i < sc.lives)));
-        lives.append(pipRow);
-        const col = sc.lamp < 0.2 ? "#ff5a6e" : sc.lamp < 0.45 ? "#ffb547" : "#22e4ff";
-        lamp.append(h("span", { class: "lbar" }, h("i", { style: { width: Math.round(sc.lamp * 100) + "%", background: col } })));
-        const row2 = h("div", { class: "pills pills2" },
-          h("span", { class: "pill" }, "Depth", h("b", { class: "acc" }, `${sc.depth}/3`)),
-          h("span", { class: "pill " + (sc.state === "play-b" ? "gold" : sc.state === "loss" ? "bad" : "") }, "Pack", h("b", { class: sc.state === "loss" ? "bad" : sc.state === "play-b" ? "gold" : "" }, sc.state === "loss" ? "14 lost" : sc.state === "play-b" ? "16 at risk" : String(sc.pack))));
-        world.append(row2);
-        if (fin) return;
-        const pd = h("div", { class: "ctl", style: { left: "14px", bottom: "16px" } }, dpad(sc.press));
-        world.append(pd);
-        const lines = state === "play-b"
-          ? [h("span", {}, "Bank it at the ", h("b", {}, "exit")), h("span", {}, "or dive through the hatch")]
-          : state === "start" ? [h("span", {}, "Move into dirt to dig"), h("span", {}, "Rocks fall once nothing is under them")]
-          : [h("span", {}, "Move into dirt to dig"), h("span", {}, "Hold a direction to keep going")];
-        world.append(h("div", { class: "hintbox", style: { bottom: "34px" } }, lines));
-        if (sc.fx && sc.fx.word) {
-          const g = svg_geo(world);
-          world.append(h("div", { class: "juice", style: { left: g.x0 + sc.fx.c * g.T + g.T / 2 + "px", top: sc.fx.r * g.T - g.cam + "px", color: sc.fx.col, fontFamily: PX, fontSize: "12px" } }, sc.fx.word));
+      world: (w, hgt) => worldSvg(w, hgt, sc),
+      controls(bandEl, bw, bh) {
+        bandEl.style.justifyContent = "flex-start";
+        bandEl.append(dpad(sc.press, bh - 14, choice > 0.5));
+        const side = h("div", { class: "gr-side" });
+        if (choice > 0.5) {
+          side.append(
+            h("div", { class: "gr-ch ex" }, arrowSvg(-1, "#3dff8a"), h("div", { class: "t" }, h("b", {}, "Exit"), h("span", { "data-fit": "10" }, `bank ${sc.pack} gems`))),
+            h("div", { class: "gr-ch dp" }, h("div", { class: "t", style: { flex: "1 1 auto" } }, h("b", {}, "Deeper"), h("span", { "data-fit": "10" }, "gems ×1.5, more rocks")), arrowSvg(1, "#ffb547")));
+        } else {
+          side.append(h("div", { class: "gr-lives" }, "Lives", h("span", {}, [0, 1, 2].map((i) => heart("#ff5a6e", i < sc.lives)))));
+          const lines = state === "start" ? ["Move into dirt to dig", "A rock wobbles, then falls"]
+            : state === "play-a" ? ["Shaking rock: get clear", "it drops next beat"]
+            : ["Move into dirt to dig", "Hold to keep going"];
+          side.append(h("div", { class: "gr-hint" }, lines[0]), h("div", { class: "gr-hint", style: { marginTop: "-6px", color: "var(--jz-text-2)" } }, lines[1]));
         }
-        if (sc.state === "play-a") {
-          const g = svg_geo(world);
-          world.append(h("div", { class: "juice", style: { left: g.x0 + 6 * g.T + g.T / 2 + "px", top: 7.3 * g.T - g.cam - 2 + "px", color: "#ff5a6e", fontFamily: PX, fontSize: "12px" } }, "!"));
+        bandEl.append(side);
+      },
+      overlay(field, w, hgt) {
+        const g = field.querySelector("svg.art").__geo;
+        const X = (c) => g.x0 + c * g.T, Y = (r) => r * g.T - g.cam;
+        for (const j of sc.juice || []) field.append(h("div", { class: "juice", style: { left: X(j.c) - g.T * 0.4 + "px", top: Y(j.r) + "px", color: j.col, fontFamily: PX, fontSize: "12px" } }, j.word));
+        if (sc.banner) field.append(h("div", { class: "gr-banner", style: { top: "22%", opacity: String(Math.min(1, (1 - sc.banner.f) * 3)) } }, sc.banner.word));
+        if (choice > 0) {
+          const st = sc.cave.st, T = g.T;
+          const sw = Math.floor((w - 34) / 2), bottom = Y(st.r - 2) - 16;
+          const sign = (left, col, key, l1, l2) => h("div", { class: "gr-sign", style: { [left ? "left" : "right"]: "10px", width: sw + "px", bottom: hgt - bottom + "px", borderColor: col, "--gl": col, opacity: String(choice) } },
+            h("div", { class: "k" }, key), h("div", { class: "l1", "data-fit": "11" }, l1), h("div", { class: "l2", "data-fit": "10" }, l2));
+          const a = sign(true, "#3dff8a", "EXIT", `Bank ${sc.pack} gems now`, "safe: they score");
+          const b = sign(false, "#ffb547", "DEEPER", "Depth 3: gems ×1.5", "more rocks, pack at risk");
+          field.append(a, b);
+          const sh = a.getBoundingClientRect().height;
+          field.append(h("div", { class: "gr-or", style: { left: w / 2 + "px", top: bottom - sh / 2 + "px", opacity: String(choice) } }, "OR"));
+          // pointers from each sign to its door
+          const ax = 10 + sw / 2, bx = w - 10 - sw / 2;
+          const ex = X(st.exit) + T / 2, ey = Y(st.r - 2) - 2, hx = X(st.hatch) + T / 2, hy = Y(st.r) - 2;
+          const pv = svgEl(w, hgt, "", 
+            s("path", { d: `M${ax} ${bottom + 2}C${ax} ${bottom + 10} ${ex} ${ey - 10} ${ex} ${ey - 4}`, fill: "none", stroke: "#3dff8a", "stroke-width": 3, "stroke-linecap": "round" }),
+            s("path", { d: `M${ex - 6} ${ey - 9}l6 7 6 -7`, fill: "none", stroke: "#3dff8a", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+            s("path", { d: `M${bx} ${bottom + 2}C${bx} ${bottom + 30} ${hx} ${hy - 30} ${hx} ${hy - 4}`, fill: "none", stroke: "#ffb547", "stroke-width": 3, "stroke-linecap": "round" }),
+            s("path", { d: `M${hx - 6} ${hy - 9}l6 7 6 -7`, fill: "none", stroke: "#ffb547", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+          pv.setAttribute("style", `position:absolute;inset:0;z-index:4;pointer-events:none;opacity:${choice}`);
+          field.append(pv);
         }
       },
     };
-    if (state === "win") p.run = { win: true, title: "Out with 24 gems", sub: "three depths, no life lost", score: "+194", stats: [["24", "Gems out"], ["3/3", "Lives"], ["3/3", "Depth"], ["20%", "Lamp left"]] };
-    if (state === "loss") p.run = { win: false, title: "Crushed by a rock", sub: "the pack of 14 gems is lost", score: "+10", stats: [["0", "Gems out"], ["14", "Pack lost"], ["2/3", "Depth"], ["0/3", "Lives"]] };
+    if (state === "win") p.run = { win: true, title: "Out with 24 gems", sub: "three depths, no life lost", score: "194", y: 0.2 };
+    if (state === "loss") p.run = { win: false, title: "Crushed", sub: "pack of 14 lost", score: "10", y: 0.2 };
     return p;
   },
 });
-function svg_geo(world) { return world.querySelector("svg.art").__geo; }
 
 })();</script>
 </body>

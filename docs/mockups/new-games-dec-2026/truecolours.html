@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>True Colours (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* New games gallery (Dec 2026): the shared frames. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone. Two frames: the PUZZLE frame (header, goal line, one big figure, board centred, category gradient to the
+   foot, dock) and the ARCADE frame (slim header with one big score, pills, a world that fills the screen to the foot,
+   controls drawn over the world). Game art inside a board or world uses its own lit, physical materials. */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("assets/press-start-2p-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+:root {
+  --jz-bg: #06080f;
+  --jz-bg-raised: #0b0f1c;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #06080f;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-joules: #c6ff3d;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --jz-timer-4: #f28c38;
+  --jz-timer-5: #e5484d;
+  --category-logic: #2ed3b7;
+  --category-pattern: #b26bff;
+  --category-number: #3ddc84;
+  --group-retro: #36e2f5;
+  --group-sports: #4cc24a;
+  --group-action: #ff4d4d;
+  --group-strategy: #8e80ff;
+  --group-joulz: #e2c07a;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 52px;
+  --goal-h: 34px;
+  --fig-h: 72px;
+}
+body.cat-logic { --cat: var(--category-logic); --g1: #0f5a66; --g2: #0a3048; }
+body.cat-pattern { --cat: var(--category-pattern); --g1: #4a2f9e; --g2: #261a66; }
+body.cat-number { --cat: var(--category-number); --g1: #1b6a47; --g2: #0d3a2c; }
+body.cat-attention { --cat: #ff6bd6; --g1: #7a2a6b; --g2: #3a1237; }
+body.cat-speed { --cat: #ff8a3d; --g1: #7a3a14; --g2: #331408; }
+body.grp-retro { --grp: var(--group-retro); --g1: #0d4a5c; --g2: #071a2e; }
+body.grp-sports { --grp: var(--group-sports); --g1: #1d5a2a; --g2: #0a2416; }
+body.grp-action { --grp: var(--group-action); --g1: #6a1f2a; --g2: #2a0b14; }
+body.grp-strategy { --grp: var(--group-strategy); --g1: #3a3280; --g2: #15123a; }
+body.grp-joulz { --grp: var(--group-joulz); --g1: #5a4720; --g2: #1c160b; }
+body { --accent: var(--cat, var(--grp, var(--jz-gold))); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+body.puz, body.arc {
+  background:
+    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+svg text { font-family: var(--jz-font); }
+
+/* ───────── puzzle frame ───────── */
+/* the shared header (#739 Hybrid A): 52 px, dark, ring left, name, gold score, divider, menu */
+.hz { height: var(--hdr-h); flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 4px; background: var(--jz-bg); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+.hz-ring { width: 46px; height: 46px; flex: none; }
+.hz-dig { font-family: var(--jz-font); font-variant-numeric: tabular-nums; }
+.hz-l { display: flex; flex-direction: column; min-width: 0; }
+.hz-name { font-size: 20px; line-height: 24px; font-weight: 800; white-space: nowrap; min-width: 0; }
+.hz-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.hz-r { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.hz-r small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-r b { font-size: 26px; line-height: 28px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); letter-spacing: 0.3px; }
+.hz-tag { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-badge { font-size: 13px; font-weight: 700; color: var(--jz-text); display: inline-flex; gap: 6px; align-items: center; }
+.hz-div { width: 1px; height: 26px; background: rgb(255 255 255 / 0.16); flex: none; }
+.hz-menu { width: 44px; height: 44px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.hz-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text); display: block; }
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: rgb(4 6 12 / 0.45); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--jz-text); background: color-mix(in srgb, var(--cat) 38%, rgb(4 6 12 / 0.55)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+/* the one big figure: one slot, 72 px, at the play space's top */
+.fig { height: var(--fig-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.fig-v { font-size: 52px; line-height: 56px; font-weight: 800; font-stretch: 120%; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); }
+.fig-v.bad { color: var(--jz-loss); }
+.fig-l { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 15px; font-weight: 700; color: var(--jz-text-2); text-transform: uppercase; letter-spacing: 0.6px; }
+.fig-l b { color: var(--jz-text); font-weight: 800; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.fig-sep { width: 1px; height: 34px; background: rgb(255 255 255 / 0.22); }
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: rgb(4 6 12 / 0.62); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+/* the finish on the board: win lights the edge in the category colour with a light sweep; loss dims it under a red edge */
+.fin-win { box-shadow: 0 0 0 3px var(--cat), 0 0 26px color-mix(in srgb, var(--cat) 55%, transparent); border-radius: 14px; }
+.fin-win::after { content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.28) 46%, transparent 62%); }
+.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 22px rgb(255 59 92 / 0.45); border-radius: 14px; }
+.fin-loss > svg, .fin-loss > div { filter: saturate(0.55) brightness(0.8); }
+
+/* ───────── arcade frame ───────── */
+/* the world: a rounded field centred between the header and the control band, the group's gradient behind it */
+.world { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 8px 8px; display: flex; }
+.field { position: relative; flex: 1 1 auto; min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px rgb(0 0 0 / 0.45); }
+.field > svg.art, .field > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field.fin-win { box-shadow: 0 0 0 3px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 60%, transparent); }
+.field.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 26px rgb(255 59 92 / 0.5); }
+.band { flex: none; position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px 10px; }
+.pills { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
+.pills .sp { flex: 1; }
+.pill { height: 30px; padding: 0 12px; border-radius: 15px; background: rgb(4 6 12 / 0.66); border: 1px solid rgb(255 255 255 / 0.14); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.pill b { font-size: 16px; font-weight: 800; color: var(--jz-text); font-stretch: 105%; }
+.pill b.acc { color: var(--jz-cyan); }
+.pill b.gold { color: var(--jz-gold); }
+.pill b.warn { color: #ffb547; }
+.pill b.bad { color: var(--jz-loss); }
+.pill b.good { color: var(--jz-win); }
+.pill.gold { border-color: rgb(226 192 122 / 0.6); }
+.pill.bad { border-color: rgb(255 90 110 / 0.7); }
+body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
+.ctl { position: absolute; z-index: 4; display: flex; align-items: center; justify-content: center; }
+.ctl-btn { width: 76px; height: 76px; border-radius: 50%; background: rgb(4 6 12 / 0.55); border: 2px solid rgb(255 255 255 / 0.35); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--jz-text); text-align: center; line-height: 17px; }
+.ctl-btn.gold { background: rgb(226 192 122 / 0.9); color: var(--jz-on-gold); border-color: #fbedc4; }
+.ctl-hint { font-size: 13px; line-height: 16px; font-weight: 700; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); text-align: center; }
+.juice { position: absolute; z-index: 4; font-weight: 900; font-size: 18px; letter-spacing: 0.4px; text-shadow: 0 2px 4px rgb(0 0 0 / 0.6); white-space: nowrap; transform: translate(-50%, -50%); }
+/* the in-world finish plaque: a small sign in the world; the numbers follow on the reveal */
+.finplaque { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: 16px; background: rgb(6 8 15 / 0.82); border: 1.5px solid rgb(255 255 255 / 0.2); white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.win { border-color: color-mix(in srgb, var(--accent) 80%, white 10%); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.loss { border-color: rgb(255 90 110 / 0.85); }
+.finplaque .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 900; color: #fff; flex: none; }
+.finplaque .mark.win { background: var(--jz-win); }
+.finplaque .mark.loss { background: var(--jz-loss); }
+.finplaque .fp-t { display: flex; flex-direction: column; }
+.finplaque .fp-t b { font-size: 17px; line-height: 20px; font-weight: 800; }
+.finplaque .fp-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); }
+.finplaque .fp-sc { margin-left: 6px; font-size: 28px; line-height: 30px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); }
+
+/* ───────── the answer reveal (#745 option B: score at the top) ───────── */
+.rv-strip { flex: none; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: rgb(4 6 12 / 0.35); }
+.rv-sc { font-size: 42px; line-height: 46px; font-weight: 900; font-stretch: 112%; letter-spacing: -0.5px; display: flex; align-items: baseline; gap: 4px; flex: none; }
+.rv-sc small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); letter-spacing: 0; }
+.rv-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; overflow: hidden; }
+.rv-t b { font-size: 17px; line-height: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.rv-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; overflow: hidden; }
+.rv-bd { flex: none; height: 44px; padding: 0 9px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.22); background: rgb(4 6 12 / 0.45); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.rv-line { flex: none; height: 3px; background: rgb(255 255 255 / 0.1); }
+.rv-line i { display: block; height: 100%; }
+.rv-tabs { flex: none; margin: 8px 12px 0; height: 44px; border-radius: 12px; background: rgb(4 6 12 / 0.4); display: flex; padding: 3px; gap: 3px; }
+.rv-tabs span { flex: 1; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
+.rv-tabs span.on { background: var(--jz-gold); color: var(--jz-on-gold); }
+.rv-info { flex: none; margin: 8px 12px 0; height: 38px; border-radius: 12px; background: rgb(4 6 12 / 0.45); border: 1px solid rgb(255 255 255 / 0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; }
+.rv-info span { font-size: 14px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+.rv-info b { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, white); white-space: nowrap; min-width: 0; overflow: hidden; text-align: right; }
+.rv-stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; }
+.rv-stage > svg.art, .rv-stage > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rv-foot { flex: none; display: flex; gap: 8px; padding: 10px 10px 12px; }
+.rv-foot .btn { height: 46px; font-size: 15px; flex: 0 0 auto; padding: 0 14px; }
+.rv-foot .btn.gold { flex: 1 1 auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>(() => {
+// New games gallery: the shared frames and helpers. A page calls
+//   page({ kind: "puzzle" | "arcade", cat | grp, render(state, t) })
+// where render returns the frame's parts. ?s=<state> picks the state (start, play-a, play-b, win, loss, easy, normal,
+// hard, expert, reveal, clip) and ?t=<seconds> freezes an animation frame (window.__mock.setT). The clip state is the
+// game's ~8 s animated moment: src/clip.mjs steps t from 0 to 8 and films it.
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "play-a";
+const NS = "http://www.w3.org/2000/svg";
+const STATES = ["start", "play-a", "play-b", "win", "loss", "reveal", "easy", "normal", "hard", "expert", "clip"];
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const isLevel = (st) => LEVELS.includes(st);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+const span = (t, a, b) => ease((t - a) / (b - a));
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const svgEl = (w, hgt, cls, ...kids) => s("svg", { class: cls, width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// The shared game header (#739 Hybrid A, signed with the red countdown): a 52 px dark row with the 46 px whole-round ring at
+// the left (the game's 28 px motif inside it above ten seconds, red digits for the last ten), the name, an optional small
+// label and the gold score, a divider and the 44 px menu. `left` is the share of the round still to run (0..1); `secs` the
+// whole seconds left (≤ 10 shows the digits instead of the motif).
+const DIAMOND = '<path d="M14 3 25 14 14 25 3 14Z" fill="currentColor"/>';
+let MOTIF = DIAMOND;
+function timerRing(left, secs, opts = {}) {
+  const r = 20, c = 2 * Math.PI * r;
+  const red = secs != null && secs <= 10;
+  const col = opts.color || (red ? "var(--jz-timer-5)" : left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)");
+  const svg = s("svg", { class: "hz-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: red ? "rgb(229 72 77 / 0.32)" : "rgb(255 255 255 / 0.1)", "stroke-width": 3.4 }),
+    left > 0.001 ? s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 3.4, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }) : null,
+  );
+  if (red) svg.append(s("text", { x: 23, y: 31.5, "text-anchor": "middle", "font-size": 24, "font-weight": 900, fill: "var(--jz-timer-5)", class: "hz-dig" }, String(secs)));
+  else { const g = s("g", { transform: "translate(9 9)", color: opts.motifColor || "#eef2ff" }); g.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28">${MOTIF}</svg>`; svg.append(g); }
+  return svg;
+}
+function header(p) {
+  const kids = [timerRing(p.timer ?? 0.62, p.secs, p.ring), h("div", { class: "hz-name" }, p.name)];
+  if (p.sub) kids[1] = h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, p.sub));
+  kids.push(h("div", { class: "hz-r" },
+    p.scoreLabel ? h("small", {}, p.scoreLabel) : null,
+    p.score != null ? h("b", {}, p.score) : null,
+    p.tag ? h("span", { class: "hz-tag" }, p.tag) : null));
+  kids.push(h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i")));
+  return h("div", { class: "hz" }, ...kids);
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+/* ───────── the puzzle frame ─────────
+   p: { name, sub, goal, level, timer, best, chips[], fig: { value, unit, sub: [[label, value]], tone }, board(w, h, stage) → node,
+        dock(dock) → nodes, finish: "win" | "loss" } */
+function puzzleFrame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    header({ name: p.name, timer: p.timer ?? 0.62, secs: p.secs, scoreLabel: "Best", score: p.best ?? "171" }),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.fig) {
+    const f = p.fig;
+    app.append(h("div", { class: "fig" },
+      h("div", { class: "fig-v " + (f.tone || "") }, f.value),
+      h("div", { class: "fig-l" }, f.unit),
+      ...(f.sub || []).flatMap(([l, v]) => [h("div", { class: "fig-sep" }), h("div", { class: "fig-l" }, l, h("b", {}, v))]),
+    ));
+  }
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) {
+      if (p.finish) b.classList.add("fin-" + p.finish);
+      stage.append(b);
+    }
+  }
+  if (p.run) stage.append(finPlaque(p.run));
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+
+/* ───────── the arcade frame ─────────
+   p: { name, score, scoreLabel, timer (0..1 of the round left), secs, pills: [[label, value, tone, cls]] | "sp", level,
+        band (px: a control band under the field, 0 for swipe-only games), world(w, h, field) → node (an svg.art or any
+        absolutely filling node, drawn inside the field), controls(band, w, h) → void, overlay(field, w, h) → void (juice),
+        run: { win, title, sub, score, y } the in-world finish plaque, finish: "win" | "loss" (lights the field's rim) }
+   The world sits in a rounded field centred between the header and the control band, with the group's colour gradient
+   behind it. */
+function arcadeFrame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(header({ name: p.name, timer: p.timer ?? p.progress ?? 0.62, secs: p.secs, scoreLabel: p.scoreLabel, score: p.score ?? 0, tag: p.tag }));
+  const world = h("div", { class: "world" });
+  const field = h("div", { class: "field" + (p.finish ? " fin-" + p.finish : "") + (p.fieldClass ? " " + p.fieldClass : "") });
+  world.append(field);
+  app.append(world);
+  let band = null;
+  if (p.band) { band = h("div", { class: "band", style: { height: p.band + "px" } }); app.append(band); }
+  const r = field.getBoundingClientRect();
+  const node = p.world(r.width, r.height, field);
+  if (node) field.append(node);
+  if (p.pills) {
+    const pills = h("div", { class: "pills" });
+    for (const it of p.pills) {
+      if (it === "sp") pills.append(h("span", { class: "sp" }));
+      else { const [l, v, tone, cls] = it; pills.append(h("span", { class: "pill " + (cls || "") }, l, v != null ? h("b", { class: tone || "" }, v) : null)); }
+    }
+    field.append(pills);
+  }
+  if (band && p.controls) { const br = band.getBoundingClientRect(); p.controls(band, br.width, br.height); }
+  if (p.overlay) p.overlay(field, r.width, r.height);
+  if (p.run) field.append(finPlaque(p.run));
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(field);
+}
+// the in-world finish plaque: a small sign inside the world (win or loss, a title and line, the score). The full numbers
+// are on the answer reveal that follows.
+function finPlaque({ win, title, sub, score, y }) {
+  return h("div", { class: "finplaque " + (win ? "win" : "loss"), style: y != null ? { top: (y * 100) + "%" } : null },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "fp-t" }, h("b", {}, title), sub ? h("span", {}, sub) : null),
+    score != null ? h("div", { class: "fp-sc" }, score) : null);
+}
+
+/* ───────── the answer reveal (#745 option B, score at the top) ─────────
+   p.reveal: { score, title, sub, mode ("Practice · Normal"), left, right (the line under the score), board(w, h, stage) → node,
+               tabs: [your, room] optional } */
+function revealFrame(p) {
+  const R = p.reveal;
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const tone = R.score >= 170 ? "gold" : R.score >= 100 ? "cyan" : "low";
+  const toneCol = { gold: "var(--jz-gold)", cyan: "#5ee6ff", low: "#ff8a9a" }[tone];
+  app.append(
+    h("div", { class: "hz rv" },
+      (() => { const g = timerRing(1, null, { color: "var(--accent)", motifColor: "#eef2ff" }); return g; })(),
+      h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, R.mode || "Practice · Normal")),
+      h("div", { class: "hz-r" }, R.badge ? h("span", { class: "hz-badge" }, R.badge) : null),
+      h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i"))),
+    h("div", { class: "rv-strip" },
+      h("div", { class: "rv-sc", style: { color: toneCol } }, String(R.score), h("small", {}, "/ 200")),
+      h("div", { class: "rv-t" }, h("b", { class: "rv-title" }, R.title), h("span", { class: "rv-subt" }, R.sub)),
+      h("div", { class: "rv-bd" }, "Breakdown", s("svg", { width: 12, height: 12, viewBox: "0 0 12 12" }, s("path", { d: "M4 2l4 4-4 4", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })))),
+    h("div", { class: "rv-line" }, h("i", { style: { width: (R.score / 2) + "%", background: toneCol } })),
+  );
+  if (R.tabs) app.append(h("div", { class: "rv-tabs" }, h("span", { class: "on" }, R.tabs[0]), h("span", {}, R.tabs[1])));
+  if (R.left || R.right) app.append(h("div", { class: "rv-info" }, h("span", { "data-fit": "11" }, R.left || ""), h("b", { "data-fit": "11" }, R.right || "")));
+  const stage = h("div", { class: "rv-stage" });
+  const foot = h("div", { class: "rv-foot" },
+    h("div", { class: "btn" }, "Back"),
+    h("div", { class: "btn" }, s("svg", { width: 18, height: 18, viewBox: "0 0 18 18" }, s("path", { d: "M3 15 15 3M11 3h4v4M3 3l5 5M10 10l5 5", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })), "Challenge"),
+    h("div", { class: "btn gold" }, "Play again", s("svg", { width: 17, height: 17, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }))));
+  app.append(stage, foot);
+  const r = stage.getBoundingClientRect();
+  const node = R.board(r.width, r.height, stage);
+  if (node) stage.append(node);
+  // the title and its line stay on one line each: shrink (title to 11 px, line to 10 px), never wrap; shoot.mjs fails
+  // anything still too wide (overflow hidden + scrollWidth)
+  const fitStrip = () => { for (const [sel, min] of [[".rv-title", 11], [".rv-subt", 10]]) {
+    const el = app.querySelector(sel);
+    if (!el) continue;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    const tw = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+    while ((tw() > el.getBoundingClientRect().width - 0.5 || el.scrollWidth > el.clientWidth) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  } };
+  fitStrip();
+  requestAnimationFrame(fitStrip); // again once the strip's final width has settled
+  setTimeout(fitStrip, 40);
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage);
+}
+
+// page(def): def.kind picks the frame; def.render(state, t) returns the frame's parts
+function page(def) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  document.body.classList.add(def.kind === "arcade" ? "arc" : "puz");
+  if (def.cat) document.body.classList.add("cat-" + def.cat);
+  if (def.grp) document.body.classList.add("grp-" + def.grp);
+  if (def.bodyClass) document.body.classList.add(def.bodyClass);
+  if (def.motif) MOTIF = def.motif;
+  const draw = () => {
+    const p = def.render(STATE, t);
+    if (p.reveal) revealFrame(p);
+    else (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
+  };
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// title: True Colours (mockup)
+// captions: {"start": "Five objects round the table, each in its true colour; the first card face down and the rule in one line.", "play-a": "Card 5: a green kite and a white shell. The shell is in its true colour, so the shell is the grab: +9, 0.62 s.", "play-b": "Card 12, eight seconds left: a red shell and a blue key, nothing in its true colour, so the lamp is the grab: its shape and its colour (yellow) are on neither.", "win": "Card 20 grabbed: every object lights in its true colour, streak 20, one slip all round.", "loss": "The third wrong grab on card 15: the shell cracks red (the card showed it blue, a decoy; the red kite was the grab), the table dims, the round ends.", "reveal": "Every card of the round: what was on it, your grab, the right answer and your time.", "clip": "Four Normal cards flip in 8 s: two nothing-matches cards (the reasons light up) and two true-colour cards, each grabbed in under a second.", "easy": "Easy: five objects, two on a card, 3.0 s a card. A yellow shell and a red key: nothing true, so the boot is the grab.", "normal": "Normal: 2.4 s a card. The green key is the grab; grabbing the boot (red on the card) costs 5 and locks you out for 0.6 s.", "hard": "Hard: six objects, three on a card, 2.0 s. Trick card: the green key is upside down, so it does not count; the red kite is the grab.", "expert": "Expert: seven objects, 1.6 s a card. Word card: FISH in pink ink is a pink fish, its true colour, so the fish is the grab."}
+// The Speed frame (orange gradient, one big figure, board centred, a slim dock). The board is a round table: the objects sit
+// in a ring, each on its own lit coaster in its one true colour; the card flips in the middle. Tap an object to grab it.
+//
+// The rule. Grab the object that is on the card in its true colour. If none is, grab the object that shares neither its
+// shape nor its colour with anything on the card. Trick cards (Hard and Expert): an upside-down object on the card does not
+// count at all; a word (Expert) counts as the thing it names, in its ink colour.
+//
+// The deal (what the server would do from the room seed): every card is drawn with the seeded rng and kept only if exactly
+// one object is the right grab; the count is asserted for every card dealt (see games/truecolours.md for the numbers).
+
+// DEAL START
+const OBJ = [
+  { id: "kite", name: "kite", col: "#ec4351", colName: "red" },
+  { id: "boot", name: "boot", col: "#3f7ff2", colName: "blue" },
+  { id: "key", name: "key", col: "#2fc36c", colName: "green" },
+  { id: "lamp", name: "lamp", col: "#f6cf38", colName: "yellow" },
+  { id: "shell", name: "shell", col: "#f3efe6", colName: "white" },
+  { id: "umbrella", name: "umbrella", col: "#a066ee", colName: "purple" },
+  { id: "fish", name: "fish", col: "#ff74b8", colName: "pink" },
+];
+const LV = {
+  easy: { n: 5, k: 2, win: 3.0, full: 0.9, flip: 0, word: 0, seed: 7101 },
+  normal: { n: 5, k: 2, win: 2.4, full: 0.7, flip: 0, word: 0, seed: 7202 },
+  hard: { n: 6, k: 3, win: 2.0, full: 0.8, flip: 0.3, word: 0, seed: 7303 },
+  expert: { n: 7, k: 3, win: 1.6, full: 0.7, flip: 0.2, word: 0.25, seed: 7404 },
+};
+const CARDS = 20;
+// an item on a card: o = which object's shape, c = which object's colour, flip = upside down (ignored), word = written as a word
+function answers(card, n) {
+  const eff = card.filter((it) => !it.flip);
+  const hit = eff.filter((it) => it.o === it.c).map((it) => it.o);
+  if (hit.length) return { kind: "true", set: [...new Set(hit)] };
+  const set = [];
+  for (let j = 0; j < n; j++) if (!eff.some((it) => it.o === j || it.c === j)) set.push(j);
+  return { kind: "none", set };
+}
+function dealRound(L) {
+  const r = rng(L.seed);
+  const pickK = (n, k) => { const a = []; while (a.length < k) { const v = Math.floor(r() * n); if (!a.includes(v)) a.push(v); } return a; };
+  const cards = [];
+  let tries = 0, prev = -1;
+  // the kinds are dealt first: exactly half the cards have an object in its true colour, half are odd-one-out cards
+  const plan = Array.from({ length: CARDS }, (_, i) => i % 2 === 0);
+  for (let i = plan.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [plan[i], plan[j]] = [plan[j], plan[i]]; }
+  while (cards.length < CARDS) {
+    const wantTrue = plan[cards.length];
+    tries++;
+    const shapes = pickK(L.n, L.k);
+    let cols = pickK(L.n, L.k);
+    const card = shapes.map((o, i) => ({ o, c: cols[i], flip: false, word: false }));
+    // a true-colour card puts one object in its own colour; the others are never in theirs
+    if (wantTrue) { const i = Math.floor(r() * L.k); const j = cols.indexOf(card[i].o); if (j >= 0) { card[j].c = card[i].c; } card[i].c = card[i].o; }
+    // trick cards: one item upside down (often in its true colour, the trap), or one item written as a word
+    if (L.flip && r() < L.flip) { const i = Math.floor(r() * L.k); card[i].flip = true; if (r() < 0.7) { const j = card.findIndex((x, q) => q !== i && x.c === card[i].o); if (j >= 0) card[j].c = card[i].c; card[i].c = card[i].o; } }
+    else if (L.word && r() < L.word) card[Math.floor(r() * L.k)].word = true;
+    const okDistinct = new Set(card.map((x) => x.c)).size === L.k;
+    const a = answers(card, L.n);
+    if (!okDistinct || a.set.length !== 1 || a.kind !== (wantTrue ? "true" : "none") || a.set[0] === prev) continue;
+    prev = a.set[0];
+    cards.push({ items: card, ans: a.set[0], kind: a.kind, trick: card.some((x) => x.flip) ? "flip" : card.some((x) => x.word) ? "word" : null });
+  }
+  // the assertion: every card dealt has exactly one right grab
+  for (const c of cards) if (answers(c.items, L.n).set.length !== 1) throw new Error("card with more or less than one answer");
+  return { cards, tries };
+}
+// DEAL END
+const ROUNDS = {};
+const round = (key) => (ROUNDS[key] ||= dealRound(LV[key]));
+
+/* ───────── the objects: each drawn in a 100 × 100 box in one colour, with a dark outline ───────── */
+const OL = "rgb(12 10 20 / 0.6)";
+function objArt(i, col) {
+  const g = s("g", {});
+  const st = { fill: col, stroke: OL, "stroke-width": 3.5, "stroke-linejoin": "round", "stroke-linecap": "round" };
+  const shade = "rgb(0 0 0 / 0.2)", hi = "rgb(255 255 255 / 0.38)";
+  if (i === 0) { // kite with a bowed tail
+    g.append(s("path", { d: "M44 4 74 36 44 74 14 36Z", ...st }),
+      s("path", { d: "M44 4V74M14 36H74", stroke: OL, "stroke-width": 2.5, fill: "none" }),
+      s("path", { d: "M44 4 74 36H44Z", fill: shade }),
+      s("path", { d: "M44 74C52 80 50 86 58 88S70 92 76 96", fill: "none", stroke: OL, "stroke-width": 2.5 }),
+      s("path", { d: "M52 80l6-3-1 7Z M64 90l6-3-1 7Z", ...st, "stroke-width": 2 }));
+  } else if (i === 1) { // boot, side on
+    g.append(s("path", { d: "M28 8H60V54L84 63C93 66 95 74 94 84H20C22 62 24 32 28 8Z", ...st }),
+      s("path", { d: "M20 84H94V92H20Z", fill: OL }),
+      s("path", { d: "M28 8H60V16H27Z", fill: shade }),
+      s("path", { d: "M33 24V70", stroke: hi, "stroke-width": 4, fill: "none" }));
+  } else if (i === 2) { // key
+    g.append(s("path", { d: "M44 44H92V56H86V70H78V56H72V66H64V56H44Z", ...st }),
+      s("circle", { cx: 28, cy: 50, r: 20, ...st }),
+      s("circle", { cx: 28, cy: 50, r: 7, fill: "rgb(10 12 22)", stroke: OL, "stroke-width": 2 }),
+      s("path", { d: "M16 40a14 14 0 0 1 14-8", stroke: hi, "stroke-width": 4, fill: "none" }));
+  } else if (i === 3) { // table lamp
+    g.append(s("path", { d: "M46 52H54V82H46Z", ...st }),
+      s("path", { d: "M26 82H74Q78 82 78 87V92H22V87Q22 82 26 82Z", ...st }),
+      s("path", { d: "M32 10H68L84 52H16Z", ...st }),
+      s("path", { d: "M68 10 84 52H70L60 10Z", fill: shade }),
+      s("path", { d: "M34 18 26 44", stroke: hi, "stroke-width": 4, fill: "none" }));
+  } else if (i === 4) { // scallop shell
+    g.append(s("path", { d: "M50 90 12 42C24 6 76 6 88 42Z", ...st }),
+      s("path", { d: "M38 84H62L58 94H42Z", ...st }),
+      s("path", { d: "M50 90 23 24M50 90 37 13M50 90V10M50 90 63 13M50 90 77 24", stroke: OL, "stroke-width": 2.2, fill: "none" }));
+  } else if (i === 5) { // umbrella
+    g.append(s("path", { d: "M50 50V82Q50 92 40 92Q33 92 32 85", fill: "none", stroke: "#3a3446", "stroke-width": 6 }),
+      s("path", { d: "M50 50V82Q50 92 40 92Q33 92 32 85", fill: "none", stroke: OL, "stroke-width": 2 }),
+      s("path", { d: "M6 52Q10 12 50 10Q90 12 94 52Q83 44 72 52Q61 44 50 52Q39 44 28 52Q17 44 6 52Z", ...st }),
+      s("path", { d: "M50 10Q38 28 28 52M50 10Q62 28 72 52", fill: "none", stroke: OL, "stroke-width": 2 }),
+      s("path", { d: "M50 4V10", stroke: OL, "stroke-width": 4 }));
+  } else { // fish
+    g.append(s("path", { d: "M70 50 94 28V72Z", ...st }),
+      s("path", { d: "M8 50C20 24 56 22 74 50C56 78 20 76 8 50Z", ...st }),
+      s("path", { d: "M44 30Q52 50 44 70", fill: "none", stroke: OL, "stroke-width": 2.5 }),
+      s("circle", { cx: 24, cy: 46, r: 4.5, fill: "rgb(10 12 22)" }),
+      s("path", { d: "M30 64Q48 72 64 60", fill: "none", stroke: shade, "stroke-width": 5 }));
+  }
+  return g;
+}
+// place object art centred at (cx, cy), size sz, optional rotation
+function placeObj(i, col, cx, cy, sz, rot = 0, op = 1) {
+  const g = s("g", { transform: `translate(${cx - sz / 2} ${cy - sz / 2}) scale(${sz / 100})${rot ? ` rotate(${rot} 50 50)` : ""}`, opacity: op });
+  g.append(objArt(i, col));
+  return g;
+}
+
+/* ───────── the table ───────── */
+function ringPos(n, w, h) {
+  // two arcs round the card: the top row bows down at its ends, the bottom row bows up, like seats round a table
+  const top = n === 7 ? 4 : 3, bot = n - top;
+  const S = Math.min(top === 4 ? 92 : 116, (w - 24) / top - 12, h * 0.23);
+  const D = Math.min(h / 2 - S / 2 - 20, S * 0.5 + 122);
+  const row = (cnt, y, dir, from) => Array.from({ length: cnt }, (_, j) => {
+    const u = cnt === 1 ? 0 : (j / (cnt - 1)) * 2 - 1;
+    const span = cnt === top ? (w - 24 - S) / 2 : ((w - 24 - S) / 2) * (cnt === 2 ? 0.55 : 0.72);
+    return [w / 2 + u * span, y + dir * Math.abs(u) * S * 0.12];
+  });
+  return { S, D, pos: [...row(top, h / 2 - D - 4, 1), ...row(bot, h / 2 + D - 4, -1)] };
+}
+let UID = 0;
+// st: { n, k, card (items) | null, face (0..1 flip; 0 = back), bar (0..1 of the card's window left), grab: { i, ok, k (0..1 glow) },
+//       why (show the nothing-matches reasons), lock, win, loss: { crack }, float: { i, text, col, o }, rule, note }
+function table(st, w, h) {
+  const svg = svgEl(w, h, "board");
+  svg.style.display = "block";
+  const id = "tc" + UID++;
+  const { S, D, pos } = ringPos(st.n, w, h);
+  const dim = st.loss ? 0.45 : 1;
+  svg.append(s("defs", {},
+    s("radialGradient", { id: id + "f", cx: "50%", cy: "48%", r: "60%" }, s("stop", { offset: 0, "stop-color": "#3a2016" }), s("stop", { offset: 0.7, "stop-color": "#22120c" }), s("stop", { offset: 1, "stop-color": "#140a07" })),
+    ...OBJ.map((o, i) => s("radialGradient", { id: id + "g" + i, cx: "50%", cy: "50%", r: "50%" }, s("stop", { offset: 0, "stop-color": o.col, "stop-opacity": 0.55 }), s("stop", { offset: 1, "stop-color": o.col, "stop-opacity": 0 })))));
+  // the felt table
+  svg.append(s("rect", { x: 2, y: 2, width: w - 4, height: h - 4, rx: 26, fill: `url(#${id}f)`, stroke: st.loss ? "rgb(255 90 110 / 0.7)" : "rgb(255 160 100 / 0.35)", "stroke-width": 2 }));
+  svg.append(s("ellipse", { cx: w / 2, cy: h / 2, rx: w / 2 - 20, ry: D, fill: "none", stroke: "rgb(255 170 110 / 0.12)", "stroke-width": 1.5, "stroke-dasharray": "3 6" }));
+  // the objects on their coasters
+  pos.forEach(([x, y], i) => {
+    const o = OBJ[i];
+    const isGrab = st.grab && st.grab.i === i;
+    const lit = st.win ? 1 : isGrab && st.grab.ok ? st.grab.k : 0;
+    const bad = (isGrab && !st.grab.ok) || (st.loss && st.loss.i === i);
+    const shake = bad && st.grab && st.grab.shake ? Math.sin(st.grab.shake * 30) * 4 * (1 - st.grab.shake) : 0;
+    const g = s("g", { transform: shake ? `translate(${shake} 0)` : null, opacity: st.loss && !bad ? dim : 1 });
+    if (lit > 0) g.append(s("circle", { cx: x, cy: y, r: S * 0.82, fill: `url(#${id}g${i})`, opacity: lit }));
+    g.append(s("circle", { cx: x, cy: y + 3, r: S * 0.52, fill: "rgb(0 0 0 / 0.4)" }),
+      s("circle", { cx: x, cy: y, r: S * 0.52, fill: "#1d1420", stroke: bad ? "#ff5a6e" : lit > 0 ? (isGrab && !st.win ? "#3ddc84" : o.col) : "rgb(255 255 255 / 0.16)", "stroke-width": bad || lit > 0 ? 3.5 : 1.5 }));
+    g.append(placeObj(i, o.col, x, y, S * 0.74, 0, st.lockDim && !isGrab ? 0.55 : 1));
+    if (bad && (st.loss || st.crack)) {
+      g.append(s("path", { d: `M${x - S * 0.3} ${y - S * 0.34}l${S * 0.18} ${S * 0.2}l-${S * 0.06} ${S * 0.14}l${S * 0.2} ${S * 0.12}l${S * 0.04} ${S * 0.22}M${x - S * 0.12} ${y - S * 0.14}l-${S * 0.2} ${S * 0.08}M${x + S * 0.06} ${y + S * 0.12}l${S * 0.22} -${S * 0.12}`, fill: "none", stroke: "#ff3b5c", "stroke-width": 3, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      g.append(s("circle", { cx: x, cy: y, r: S * 0.52, fill: "rgb(255 59 92 / 0.18)" }));
+    }
+    svg.append(g);
+    // reasons on a nothing-matches card: what each object shares with the card
+    if (st.why) {
+      const eff = st.card.filter((it) => !it.flip);
+      const sh = eff.some((it) => it.o === i), co = eff.some((it) => it.c === i);
+      const txt = sh && co ? "shape, colour" : sh ? "shape on card" : co ? "colour on card" : "shares nothing";
+      const good = !sh && !co;
+      const tw = txt.length * 6.4 + 14;
+      const ty = y + S * 0.52 + 2;
+      svg.append(s("rect", { x: x - tw / 2, y: ty - 9, width: tw, height: 18, rx: 9, fill: good ? "#16c35b" : "rgb(8 6 12 / 0.85)", stroke: good ? "none" : "rgb(255 255 255 / 0.25)" }),
+        s("text", { x, y: ty + 4, "text-anchor": "middle", "font-size": 11, "font-weight": 800, fill: good ? "#04140a" : "#c9cfe4" }, txt));
+    }
+  });
+  // the card in the middle
+  if (st.card !== undefined || st.back) drawCard(svg, st, w, h, S, D);
+  if (st.win) {
+    svg.append(s("text", { x: w / 2, y: h / 2 - 22, "text-anchor": "middle", "font-size": 46, "font-weight": 900, fill: "#ffb36b", style: "font-stretch:120%" }, String(st.win.streak)),
+      s("text", { x: w / 2, y: h / 2 - 2, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#ffd9b8", "letter-spacing": 1.2 }, "STREAK"));
+  }
+  // the float over a grab: "+9 · 0.62 s" or "−5"
+  if (st.float && st.float.o > 0) {
+    const [x, y] = pos[st.float.i];
+    const fy = y + S * 0.52 + 2 - (1 - st.float.o) * 8;
+    const ww = st.float.text.length * 9 + 18;
+    const fx = clamp(x, ww / 2 + 4, w - ww / 2 - 4);
+    svg.append(s("g", { opacity: st.float.o },
+      s("rect", { x: fx - ww / 2, y: fy - 12, width: ww, height: 24, rx: 12, fill: "rgb(6 6 12 / 0.85)", stroke: st.float.col, "stroke-width": 1.5 }),
+      s("text", { x: fx, y: fy + 5, "text-anchor": "middle", "font-size": 15, "font-weight": 900, fill: st.float.col }, st.float.text)));
+  }
+  return svg;
+}
+function drawCard(svg, st, w, h, S, D) {
+  const k = st.k, ratio = k === 2 ? 0.6 : 0.48;
+  const nl = [].concat(st.rule || st.note || []).length;
+  const room = 2 * (D - S * 0.64 - 18) - nl * 18 - (st.lock ? 18 : 0);
+  const cw = Math.min(k === 2 ? w * 0.56 : w * 0.66, k === 2 ? 220 : 260, room / ratio);
+  const ch = cw * ratio;
+  const cx = w / 2, cy = h / 2 - nl * 9 + (st.lock ? 9 : 0);
+  const f = st.face ?? 1;
+  const sx = Math.abs(Math.cos(Math.PI * f));
+  const showFace = f >= 0.5;
+  const g = s("g", { transform: `translate(${cx} ${cy}) scale(${Math.max(0.02, sx)} 1) translate(${-cx} ${-cy})` });
+  const x0 = cx - cw / 2, y0 = cy - ch / 2;
+  g.append(s("rect", { x: x0, y: y0 + 4, width: cw, height: ch, rx: 14, fill: "rgb(0 0 0 / 0.45)" }));
+  if (!showFace) {
+    g.append(s("rect", { x: x0, y: y0, width: cw, height: ch, rx: 14, fill: "#e8763a", stroke: "#ffc79e", "stroke-width": 2 }),
+      s("rect", { x: x0 + 8, y: y0 + 8, width: cw - 16, height: ch - 16, rx: 9, fill: "none", stroke: "rgb(255 236 220 / 0.6)", "stroke-width": 1.5 }));
+    for (let i = 0; i < 4; i++) g.append(s("path", { d: `M${cx - 30 + i * 20} ${cy}l8 -12 8 12 -8 12Z`, fill: i % 2 ? "#fff1e3" : "#7a2f10", opacity: 0.9 }));
+  } else {
+    const lockC = st.lock ? "#ff5a6e" : st.cardOk ? "#3ddc84" : "#ffb36b";
+    g.append(s("rect", { x: x0, y: y0, width: cw, height: ch, rx: 14, fill: "#141024", stroke: lockC, "stroke-width": 2.5 }));
+    const isz = Math.min(ch * 0.72, (cw - 16) / k - 6);
+    st.card.forEach((it, j) => {
+      const ix = x0 + 8 + ((cw - 16) / k) * (j + 0.5), iy = cy;
+      if (it.word) {
+        const t = OBJ[it.o].name.toUpperCase();
+        g.append(s("text", { x: ix, y: iy + 7, "text-anchor": "middle", "font-size": Math.min(18, ((cw - 16) / k - 4) / (t.length * 0.74)), "font-weight": 900, fill: OBJ[it.c].col, "letter-spacing": 0.5 }, t));
+      } else g.append(placeObj(it.o, OBJ[it.c].col, ix, iy, isz, it.flip ? 180 : 0));
+    });
+    // the card's window: how long it stays up
+    if (st.bar != null) {
+      const bw = cw - 28;
+      g.append(s("rect", { x: cx - bw / 2, y: y0 + ch - 9, width: bw, height: 4, rx: 2, fill: "rgb(255 255 255 / 0.12)" }),
+        s("rect", { x: cx - bw / 2, y: y0 + ch - 9, width: bw * st.bar, height: 4, rx: 2, fill: lockC }));
+    }
+  }
+  svg.append(g);
+  const note = st.rule || st.note;
+  if (note) {
+    const lines = [].concat(note);
+    lines.forEach((ln, i) => svg.append(s("text", { x: cx, y: y0 + ch + 22 + i * 17, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: i === 0 ? "#ffe1c8" : "#d7b8a0" }, ln)));
+  }
+  if (st.lock) svg.append(s("text", { x: cx, y: y0 - 10, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: "#ff8a9a" }, "Locked 0.6 s"));
+}
+
+/* ───────── the dock: the round's cards as pips, and the strikes ───────── */
+function dockRow(res, cur, strikes) {
+  const row = h("div", { class: "tc-dock" });
+  const pips = h("div", { class: "tc-pips" });
+  for (let i = 0; i < CARDS; i++) {
+    const r = res[i];
+    pips.append(h("i", { class: r === "ok" ? "ok" : r === "slip" ? "slip" : r === "bad" ? "bad" : i === cur ? "cur" : "" }));
+  }
+  const sk = h("div", { class: "tc-strk" }, h("span", {}, "Wrong"));
+  for (let i = 0; i < 3; i++) sk.append(h("i", { class: i < strikes ? "on" : "" }, i < strikes ? "✕" : ""));
+  row.append(pips, sk);
+  return row;
+}
+document.head.append(h("style", {}, `
+.tc-dock { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; border-radius: 14px; background: rgb(6 4 8 / 0.5); }
+.tc-pips { flex: 1 1 auto; display: grid; grid-template-columns: repeat(${CARDS}, 1fr); gap: 3px; }
+.tc-pips i { height: 12px; border-radius: 3px; background: rgb(255 255 255 / 0.13); }
+.tc-pips i.ok { background: #3ddc84; } .tc-pips i.slip { background: #ffb547; } .tc-pips i.bad { background: #ff5a6e; }
+.tc-pips i.cur { background: transparent; box-shadow: inset 0 0 0 2px #ff8a3d; }
+.tc-strk { flex: none; display: flex; align-items: center; gap: 4px; }
+.tc-strk span { font-size: 12px; font-weight: 800; color: var(--jz-text-2); text-transform: uppercase; letter-spacing: 0.5px; margin-right: 2px; }
+.tc-strk i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid rgb(255 255 255 / 0.25); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 900; color: #fff; }
+.tc-strk i.on { background: #ff5a6e; border-color: #ff5a6e; }
+`));
+
+const TC_MOTIF = '<rect x="4" y="7" width="20" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>' +
+  '<path d="M10.5 9.5 14 14l-3.5 4.5L7 14Z" fill="currentColor"/><circle cx="19" cy="14" r="2.6" fill="currentColor"/>';
+
+// find a card of the kind wanted in a level's deal
+function find(key, pred, from = 0) { const R = round(key).cards; for (let i = from; i < R.length; i++) if (pred(R[i], i)) return i; return from; }
+const resUpTo = (n, slips = [], bads = []) => Array.from({ length: n }, (_, i) => (bads.includes(i) ? "bad" : slips.includes(i) ? "slip" : "ok"));
+const fmt = (x) => x.toFixed(2) + " s";
+// a made-up but plausible reaction time for card i (deterministic)
+const rt = (i) => 0.48 + ((i * 37) % 29) / 100;
+
+function frame(key, o) {
+  const L = LV[key];
+  const p = {
+    name: "True Colours",
+    goal: "True colour on the card? Grab it. If not, grab the odd one out.",
+    level: key,
+    chips: [h("span", { class: "chip" }, "Card ", h("b", {}, L.win.toFixed(1) + " s"))],
+    timer: o.timer ?? 0.6, secs: o.secs,
+    best: "182",
+    fig: o.fig,
+    finish: o.finish,
+    board: (w, hgt) => table({ n: L.n, k: L.k, ...o.st }, w, hgt),
+    dock: () => [dockRow(o.res || [], o.cur ?? -1, o.strikes || 0)],
+  };
+  if (o.run) p.run = o.run;
+  return p;
+}
+const figOf = (right, card, last, tone) => ({ value: String(right), unit: "right", sub: [["Card", `${card} / ${CARDS}`], ["Last grab", last]], tone });
+
+// the clip: Normal, four cards of the deal from the first run that holds a nothing-matches card, each flipped, grabbed and banked
+function clipState(t) {
+  const key = "normal", R = round(key).cards;
+  const s0 = find(key, (c, i) => i >= 2 && c.kind === "none" && R[i - 1].kind === "true");
+  const first = Math.max(0, s0 - 2);
+  const per = 2;
+  const ci = Math.min(3, Math.floor(t / per)), lt = t - ci * per;
+  const c = R[first + ci];
+  const react = [0.62, 0.55, 0.78, 0.58][ci];
+  const flipEnd = 0.25;
+  const grabAt = flipEnd + react;
+  const st = { card: c.items, face: clamp(lt / flipEnd, 0, 1) * 0.5 + 0.5 };
+  if (lt < flipEnd) st.face = 0.5 * 0 + lt / flipEnd; // back to face
+  st.bar = clamp(1 - (lt - flipEnd) / LV[key].win, 0, 1);
+  let right = first + ci, lastT = ci ? fmt([0.62, 0.55, 0.78, 0.58][ci - 1]) : "—";
+  if (lt >= grabAt) {
+    st.grab = { i: c.ans, ok: true, k: span(lt, grabAt, grabAt + 0.2) };
+    st.cardOk = true;
+    st.bar = clamp(1 - react / LV[key].win, 0, 1);
+    const pts = 7.5 + 2 * clamp((LV[key].win - react) / (LV[key].win - LV[key].full), 0, 1);
+    st.float = { i: c.ans, text: `+${Math.round(pts)} · ${fmt(react)}`, col: "#3ddc84", o: clamp(1 - (lt - grabAt - 0.8) / 0.3, 0, 1) };
+    if (c.kind === "none") st.why = lt < per - 0.15;
+    right++; lastT = fmt(react);
+  }
+  if (lt > per - 0.2) st.face = 1 - (lt - (per - 0.2)) / 0.4; // starts turning away
+  const res = resUpTo(right);
+  return frame(key, { st, fig: figOf(right, first + ci + 1, lastT), res, cur: first + ci, timer: lerp(0.78, 0.7, t / 8) });
+}
+
+function revealState() {
+  const key = "normal", L = LV[key], R = round(key).cards;
+  const slip = 8;
+  const wrongPick = (() => { const c = R[slip]; for (let j = 0; j < L.n; j++) if (j !== c.ans && c.items.some((it) => it.o === j)) return j; return (c.ans + 1) % L.n; })();
+  return {
+    name: "True Colours",
+    reveal: {
+      score: 180, title: "20 of 20", sub: "1 slip, average 0.71 s", mode: "Practice · Normal",
+      left: "Fastest 0.48 s · card 4", right: `Slip on card ${slip + 1}`,
+      board: (w, hgt) => revealGrid(L, R, slip, wrongPick, w, hgt),
+    },
+  };
+}
+function revealGrid(L, R, slip, wrongPick, w, hh) {
+  const svg = svgEl(w, hh, "art");
+  const cols = 4, rows = Math.ceil(R.length / cols), keyH = 30;
+  const gw = (w - 12) / cols, gh = (hh - keyH - 8) / rows;
+  svg.append(s("rect", { x: 0, y: 0, width: w, height: hh, fill: "#1a0f0b" }));
+  R.forEach((c, i) => {
+    const x = 6 + (i % cols) * gw, y = 4 + Math.floor(i / cols) * gh;
+    const isSlip = i === slip;
+    const cw = gw - 8, chh = Math.min(gh - 30, cw * 0.72);
+    svg.append(s("rect", { x: x + 4, y: y + 3, width: cw, height: chh, rx: 7, fill: "#141024", stroke: isSlip ? "#ffb547" : c.kind === "none" ? "rgb(255 179 107 / 0.7)" : "rgb(255 255 255 / 0.22)", "stroke-width": 1.5, "stroke-dasharray": c.kind === "none" ? "4 3" : null }));
+    svg.append(s("text", { x: x + 10, y: y + 15, "font-size": 10, "font-weight": 800, fill: "#8f8aa8" }, String(i + 1)));
+    const isz = Math.min(chh - 6, cw / 2 - 10);
+    c.items.forEach((it, j) => svg.append(placeObj(it.o, OBJ[it.c].col, x + 4 + cw * (j === 0 ? 0.36 : 0.72), y + 3 + chh / 2, isz, it.flip ? 180 : 0)));
+    // under the card: your grab, the time; a slip shows your wrong grab struck through, then the right answer
+    const ry = y + 3 + chh + (gh - chh - 3) / 2;
+    const isz2 = Math.min(22, gh - chh - 8);
+    if (isSlip) {
+      svg.append(placeObj(wrongPick, OBJ[wrongPick].col, x + 4 + isz2 / 2, ry, isz2, 0, 0.6),
+        s("path", { d: `M${x + 4} ${ry + isz2 / 2 - 2}L${x + 4 + isz2} ${ry - isz2 / 2 + 2}`, stroke: "#ff5a6e", "stroke-width": 2.5, "stroke-linecap": "round" }),
+        placeObj(c.ans, OBJ[c.ans].col, x + 8 + isz2 * 1.5, ry, isz2),
+        s("text", { x: x + gw - 4, y: ry + 4, "text-anchor": "end", "font-size": 11, "font-weight": 800, fill: "#ffb547" }, "1.31"));
+    } else {
+      svg.append(placeObj(c.ans, OBJ[c.ans].col, x + 4 + isz2 / 2, ry, isz2),
+        s("path", { d: `M${x + 10 + isz2} ${ry}l3 3 6-7`, fill: "none", stroke: "#3ddc84", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" }),
+        s("text", { x: x + gw - 4, y: ry + 4, "text-anchor": "end", "font-size": 11, "font-weight": 800, fill: i === 3 ? "#e2c07a" : "#d8dcef" }, i === 3 ? "0.48" : rt(i).toFixed(2)));
+    }
+  });
+  // key
+  const ky = hh - keyH / 2 - 2;
+  svg.append(s("line", { x1: 10, x2: w - 10, y1: hh - keyH - 4, y2: hh - keyH - 4, stroke: "rgb(255 255 255 / 0.12)" }),
+    s("rect", { x: 10, y: ky - 7, width: 20, height: 13, rx: 3, fill: "none", stroke: "rgb(255 255 255 / 0.4)", "stroke-width": 1.5 }),
+    s("text", { x: 36, y: ky + 4, "font-size": 11, "font-weight": 700, fill: "#c9cfe4" }, "true colour"),
+    s("rect", { x: w * 0.36, y: ky - 7, width: 20, height: 13, rx: 3, fill: "none", stroke: "#ffb36b", "stroke-width": 1.5, "stroke-dasharray": "4 3" }),
+    s("text", { x: w * 0.36 + 26, y: ky + 4, "font-size": 11, "font-weight": 700, fill: "#c9cfe4" }, "odd one out"),
+    s("text", { x: w - 10, y: ky + 4, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "#c9cfe4" }, "seconds to grab"));
+  return svg;
+}
+
+page({
+  kind: "puzzle",
+  cat: "speed",
+  motif: TC_MOTIF,
+  render(state, t) {
+    if (state === "clip") return clipState(t);
+    if (state === "reveal") return revealState();
+    const key = isLevel(state) ? state : "normal", L = LV[key], R = round(key).cards;
+    if (state === "start") {
+      return frame(key, { timer: 1, st: { card: null, back: true, face: 0, rule: ["True colour on the card? Grab it.", "None? Grab the one that shares nothing."] }, fig: figOf(0, 1, "—"), res: [], cur: 0 });
+    }
+    if (state === "play-a") {
+      const i = find(key, (c) => c.kind === "true", 4), c = R[i];
+      return frame(key, { timer: 0.74, st: { card: c.items, bar: 0.74, cardOk: true, grab: { i: c.ans, ok: true, k: 1 }, float: { i: c.ans, text: "+9 · 0.62 s", col: "#3ddc84", o: 1 } }, fig: figOf(i + 1, i + 1, "0.62 s"), res: resUpTo(i + 1), cur: i });
+    }
+    if (state === "play-b") {
+      const i = find(key, (c) => c.kind === "none", 11), c = R[i];
+      return frame(key, { timer: 0.12, secs: 8, st: { card: c.items, bar: 0.7, cardOk: true, grab: { i: c.ans, ok: true, k: 1 }, why: true, float: null, note: "Nothing in its true colour" }, fig: figOf(i, i + 1, "0.58 s"), res: resUpTo(i, [5]), cur: i, strikes: 1 });
+    }
+    if (state === "win") {
+      return frame(key, { timer: 0.18, st: { win: { streak: 20 }, back: false }, finish: "win", fig: figOf(20, 20, "0.55 s", "gold"), res: resUpTo(20, [8]), strikes: 1, run: { win: true, title: "20 of 20 right", sub: "1 slip, average 0.71 s", score: "180", y: 0.58 } });
+    }
+    if (state === "loss") {
+      const i = find(key, (c) => c.kind === "true", 10), c = R[i];
+      const wrong = c.items.find((it) => it.o !== c.ans) ? c.items.find((it) => it.o !== c.ans).o : (c.ans + 1) % L.n;
+      return frame(key, { timer: 0.07, secs: 5, st: { card: c.items, bar: 0.4, lock: true, loss: { i: wrong }, crack: true, grab: { i: wrong, ok: false } }, finish: "loss", fig: figOf(i - 2, i + 1, "−5", "bad"), res: resUpTo(i + 1, [], [3, 7, i]), cur: i, strikes: 3, run: { win: false, title: "Third wrong grab", sub: `the ${OBJ[c.items.find((it) => it.o === wrong).c].colName} ${OBJ[wrong].name} was a decoy`, score: "65", y: 0.1 } });
+    }
+    // levels
+    if (key === "easy") {
+      const i = find(key, (c) => c.kind === "none", 2), c = R[i];
+      return frame(key, { timer: 0.86, st: { card: c.items, bar: 0.55 }, fig: figOf(i, i + 1, "0.74 s"), res: resUpTo(i), cur: i });
+    }
+    if (key === "normal") {
+      const i = find(key, (c) => c.kind === "true", 7), c = R[i];
+      const wrong = c.items.find((it) => it.o !== c.ans).o;
+      return frame(key, { timer: 0.62, st: { card: c.items, bar: 0.6, lock: true, lockDim: true, grab: { i: wrong, ok: false, shake: 0.35 }, crack: false, float: { i: wrong, text: "−5", col: "#ff5a6e", o: 1 } }, fig: figOf(i, i + 1, "0.66 s"), res: resUpTo(i), cur: i, strikes: 1 });
+    }
+    if (key === "hard") {
+      const i = find(key, (c) => c.trick === "flip" && c.items.some((it) => it.flip && it.o === it.c)), c = R[i];
+      return frame(key, { timer: 0.55, st: { card: c.items, bar: 0.5, note: ["Upside down? It does not count:", `the ${OBJ[c.ans].name} is the grab.`] }, fig: figOf(i, i + 1, "0.81 s"), res: resUpTo(i, [2]), cur: i, strikes: 1 });
+    }
+    const i = find(key, (c) => c.trick === "word"), c = R[i];
+    return frame(key, { timer: 0.5, st: { card: c.items, bar: 0.45, note: ["A word is the thing it names,", "in the colour of its ink."] }, fig: figOf(i, i + 1, "0.69 s"), res: resUpTo(i, [1]), cur: i, strikes: 1 });
+  },
+});
+
+})();</script>
+</body>
+</html>

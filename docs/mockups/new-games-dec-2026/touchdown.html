@@ -1,0 +1,895 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Touchdown (mockup)</title>
+<link rel="icon" href="data:,">
+<style>/* New games gallery (Dec 2026): the shared frames. Values copied from src/design/tokens.css (dark theme) so every page
+   stands alone. Two frames: the PUZZLE frame (header, goal line, one big figure, board centred, category gradient to the
+   foot, dock) and the ARCADE frame (slim header with one big score, pills, a world that fills the screen to the foot,
+   controls drawn over the world). Game art inside a board or world uses its own lit, physical materials. */
+@font-face {
+  font-family: "Archivo";
+  src: url("assets/archivo-var-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: block;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("assets/press-start-2p-400-latin.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block;
+}
+:root {
+  --jz-bg: #06080f;
+  --jz-bg-raised: #0b0f1c;
+  --jz-surface: #101a33;
+  --jz-surface-2: #1c2a52;
+  --jz-surface-3: #26376b;
+  --jz-line: #223058;
+  --jz-ledge-2: #03050a;
+  --jz-text: #eef2ff;
+  --jz-text-2: #b5c6dd;
+  --jz-text-3: #8f9bbf;
+  --jz-gold: #e2c07a;
+  --jz-gold-ledge: #a8843e;
+  --jz-on-gold: #06080f;
+  --jz-cyan: #22e4ff;
+  --jz-red: #ff3b5c;
+  --jz-win: #16c35b;
+  --jz-loss: #ff5a6e;
+  --jz-joules: #c6ff3d;
+  --jz-timer-1: #2fbf71;
+  --jz-timer-2: #8bd86a;
+  --jz-timer-3: #f2d04b;
+  --jz-timer-4: #f28c38;
+  --jz-timer-5: #e5484d;
+  --category-logic: #2ed3b7;
+  --category-pattern: #b26bff;
+  --category-number: #3ddc84;
+  --group-retro: #36e2f5;
+  --group-sports: #4cc24a;
+  --group-action: #ff4d4d;
+  --group-strategy: #8e80ff;
+  --group-joulz: #e2c07a;
+  --screen-edge: #070709;
+  --jz-radius-sm: 8px;
+  --jz-radius-md: 12px;
+  --jz-radius-lg: 16px;
+  --jz-font: "Archivo", system-ui, sans-serif;
+  --hdr-h: 52px;
+  --goal-h: 34px;
+  --fig-h: 72px;
+}
+body.cat-logic { --cat: var(--category-logic); --g1: #0f5a66; --g2: #0a3048; }
+body.cat-pattern { --cat: var(--category-pattern); --g1: #4a2f9e; --g2: #261a66; }
+body.cat-number { --cat: var(--category-number); --g1: #1b6a47; --g2: #0d3a2c; }
+body.cat-attention { --cat: #ff6bd6; --g1: #7a2a6b; --g2: #3a1237; }
+body.cat-speed { --cat: #ff8a3d; --g1: #7a3a14; --g2: #331408; }
+body.grp-retro { --grp: var(--group-retro); --g1: #0d4a5c; --g2: #071a2e; }
+body.grp-sports { --grp: var(--group-sports); --g1: #1d5a2a; --g2: #0a2416; }
+body.grp-action { --grp: var(--group-action); --g1: #6a1f2a; --g2: #2a0b14; }
+body.grp-strategy { --grp: var(--group-strategy); --g1: #3a3280; --g2: #15123a; }
+body.grp-joulz { --grp: var(--group-joulz); --g1: #5a4720; --g2: #1c160b; }
+body { --accent: var(--cat, var(--grp, var(--jz-gold))); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+body {
+  background: var(--jz-bg);
+  color: var(--jz-text);
+  font-family: var(--jz-font);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+body.puz, body.arc {
+  background:
+    radial-gradient(120% 50% at 50% -6%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    linear-gradient(180deg, var(--g1) 0%, var(--g2) 100%);
+}
+#app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+svg text { font-family: var(--jz-font); }
+
+/* ───────── puzzle frame ───────── */
+/* the shared header (#739 Hybrid A): 52 px, dark, ring left, name, gold score, divider, menu */
+.hz { height: var(--hdr-h); flex: none; position: relative; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 0 4px 0 4px; background: var(--jz-bg); border-bottom: 1px solid rgb(255 255 255 / 0.06); }
+.hz-ring { width: 46px; height: 46px; flex: none; }
+.hz-dig { font-family: var(--jz-font); font-variant-numeric: tabular-nums; }
+.hz-l { display: flex; flex-direction: column; min-width: 0; }
+.hz-name { font-size: 20px; line-height: 24px; font-weight: 800; white-space: nowrap; min-width: 0; }
+.hz-sub { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.hz-r { margin-left: auto; display: flex; align-items: baseline; gap: 8px; }
+.hz-r small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-r b { font-size: 26px; line-height: 28px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); letter-spacing: 0.3px; }
+.hz-tag { font-size: 13px; font-weight: 700; color: var(--jz-text-2); }
+.hz-badge { font-size: 13px; font-weight: 700; color: var(--jz-text); display: inline-flex; gap: 6px; align-items: center; }
+.hz-div { width: 1px; height: 26px; background: rgb(255 255 255 / 0.16); flex: none; }
+.hz-menu { width: 44px; height: 44px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.hz-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text); display: block; }
+.goal { height: var(--goal-h); flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+.goal-t { font-size: 15px; line-height: 17px; font-weight: 600; color: var(--jz-text); min-width: 0; flex: 1 1 auto; }
+.chip { height: 24px; padding: 0 9px; border-radius: 12px; background: rgb(4 6 12 / 0.45); color: var(--jz-text-2); font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; }
+.chip b { color: var(--jz-text); font-weight: 800; }
+.chip.lvl { color: var(--jz-text); background: color-mix(in srgb, var(--cat) 38%, rgb(4 6 12 / 0.55)); }
+.chip.gold { color: var(--jz-gold); }
+.chip.good { color: var(--jz-win); }
+.chip.warn { color: #ffb547; }
+.chip.bad { color: var(--jz-loss); }
+/* the one big figure: one slot, 72 px, at the play space's top */
+.fig { height: var(--fig-h); flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; }
+.fig-v { font-size: 52px; line-height: 56px; font-weight: 800; font-stretch: 120%; letter-spacing: -0.5px; }
+.fig-v.gold { color: var(--jz-gold); }
+.fig-v.bad { color: var(--jz-loss); }
+.fig-l { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 15px; font-weight: 700; color: var(--jz-text-2); text-transform: uppercase; letter-spacing: 0.6px; }
+.fig-l b { color: var(--jz-text); font-weight: 800; font-size: 15px; letter-spacing: 0; text-transform: none; }
+.fig-sep { width: 1px; height: 34px; background: rgb(255 255 255 / 0.22); }
+.stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
+.board { position: relative; flex: none; }
+.dock { flex: none; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; gap: 8px; }
+.btn { flex: 1 1 0; height: 50px; border-radius: var(--jz-radius-md); background: var(--jz-surface-2); box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08); color: var(--jz-text); font-size: 16px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 7px; white-space: nowrap; min-width: 0; }
+.btn.sm { height: 46px; font-size: 20px; font-weight: 800; }
+.btn.gold { background: linear-gradient(180deg, #f0d59a, var(--jz-gold)); box-shadow: 0 4px 0 var(--jz-gold-ledge); color: var(--jz-on-gold); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+.btn.on { background: var(--jz-surface-3); outline: 2px solid var(--jz-cyan); outline-offset: -2px; }
+.btn.dim { opacity: 0.45; }
+.btn svg { flex: none; }
+.result { display: flex; align-items: center; gap: 12px; height: 66px; padding: 0 16px; border-radius: var(--jz-radius-lg); background: rgb(4 6 12 / 0.62); }
+.result .mark { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; font-weight: 900; color: #fff; flex: none; }
+.result .mark.win { background: var(--jz-win); }
+.result .mark.loss { background: var(--jz-loss); }
+.result .rt { display: flex; flex-direction: column; min-width: 0; }
+.result .rt b { font-size: 17px; line-height: 22px; font-weight: 800; white-space: nowrap; }
+.result .rt span { font-size: 13px; line-height: 17px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.result .pts { margin-left: auto; font-size: 24px; font-weight: 800; font-stretch: 120%; color: var(--jz-gold); }
+/* the finish on the board: win lights the edge in the category colour with a light sweep; loss dims it under a red edge */
+.fin-win { box-shadow: 0 0 0 3px var(--cat), 0 0 26px color-mix(in srgb, var(--cat) 55%, transparent); border-radius: 14px; }
+.fin-win::after { content: ""; position: absolute; inset: 0; border-radius: 14px; pointer-events: none; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.28) 46%, transparent 62%); }
+.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 22px rgb(255 59 92 / 0.45); border-radius: 14px; }
+.fin-loss > svg, .fin-loss > div { filter: saturate(0.55) brightness(0.8); }
+
+/* ───────── arcade frame ───────── */
+/* the world: a rounded field centred between the header and the control band, the group's gradient behind it */
+.world { position: relative; flex: 1 1 auto; min-height: 0; padding: 8px 8px 8px; display: flex; }
+.field { position: relative; flex: 1 1 auto; min-width: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 10px 30px rgb(0 0 0 / 0.45); }
+.field > svg.art, .field > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.field.fin-win { box-shadow: 0 0 0 3px var(--accent), 0 0 30px color-mix(in srgb, var(--accent) 60%, transparent); }
+.field.fin-loss { box-shadow: 0 0 0 3px var(--jz-loss), 0 0 26px rgb(255 59 92 / 0.5); }
+.band { flex: none; position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px 10px; }
+.pills { position: absolute; left: 10px; right: 10px; top: 10px; display: flex; gap: 8px; z-index: 4; align-items: flex-start; }
+.pills .sp { flex: 1; }
+.pill { height: 30px; padding: 0 12px; border-radius: 15px; background: rgb(4 6 12 / 0.66); border: 1px solid rgb(255 255 255 / 0.14); display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; }
+.pill b { font-size: 16px; font-weight: 800; color: var(--jz-text); font-stretch: 105%; }
+.pill b.acc { color: var(--jz-cyan); }
+.pill b.gold { color: var(--jz-gold); }
+.pill b.warn { color: #ffb547; }
+.pill b.bad { color: var(--jz-loss); }
+.pill b.good { color: var(--jz-win); }
+.pill.gold { border-color: rgb(226 192 122 / 0.6); }
+.pill.bad { border-color: rgb(255 90 110 / 0.7); }
+body.retro .pill, body.retro .ahdr-name { font-family: var(--jz-font); }
+.ctl { position: absolute; z-index: 4; display: flex; align-items: center; justify-content: center; }
+.ctl-btn { width: 76px; height: 76px; border-radius: 50%; background: rgb(4 6 12 / 0.55); border: 2px solid rgb(255 255 255 / 0.35); display: grid; place-items: center; font-size: 15px; font-weight: 800; color: var(--jz-text); text-align: center; line-height: 17px; }
+.ctl-btn.gold { background: rgb(226 192 122 / 0.9); color: var(--jz-on-gold); border-color: #fbedc4; }
+.ctl-hint { font-size: 13px; line-height: 16px; font-weight: 700; color: rgb(255 255 255 / 0.85); text-shadow: 0 1px 3px rgb(0 0 0 / 0.7); text-align: center; }
+.juice { position: absolute; z-index: 4; font-weight: 900; font-size: 18px; letter-spacing: 0.4px; text-shadow: 0 2px 4px rgb(0 0 0 / 0.6); white-space: nowrap; transform: translate(-50%, -50%); }
+/* the in-world finish plaque: a small sign in the world; the numbers follow on the reveal */
+.finplaque { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 9px 14px 9px 10px; border-radius: 16px; background: rgb(6 8 15 / 0.82); border: 1.5px solid rgb(255 255 255 / 0.2); white-space: nowrap; box-shadow: 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.win { border-color: color-mix(in srgb, var(--accent) 80%, white 10%); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 45%, transparent), 0 8px 24px rgb(0 0 0 / 0.5); }
+.finplaque.loss { border-color: rgb(255 90 110 / 0.85); }
+.finplaque .mark { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 900; color: #fff; flex: none; }
+.finplaque .mark.win { background: var(--jz-win); }
+.finplaque .mark.loss { background: var(--jz-loss); }
+.finplaque .fp-t { display: flex; flex-direction: column; }
+.finplaque .fp-t b { font-size: 17px; line-height: 20px; font-weight: 800; }
+.finplaque .fp-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); }
+.finplaque .fp-sc { margin-left: 6px; font-size: 28px; line-height: 30px; font-weight: 900; font-stretch: 120%; color: var(--jz-gold); }
+
+/* ───────── the answer reveal (#745 option B: score at the top) ───────── */
+.rv-strip { flex: none; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px; background: rgb(4 6 12 / 0.35); }
+.rv-sc { font-size: 42px; line-height: 46px; font-weight: 900; font-stretch: 112%; letter-spacing: -0.5px; display: flex; align-items: baseline; gap: 4px; flex: none; }
+.rv-sc small { font-size: 13px; font-weight: 700; color: var(--jz-text-2); letter-spacing: 0; }
+.rv-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 0; overflow: hidden; }
+.rv-t b { font-size: 17px; line-height: 20px; font-weight: 800; white-space: nowrap; overflow: hidden; }
+.rv-t span { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--jz-text-2); white-space: nowrap; overflow: hidden; }
+.rv-bd { flex: none; height: 44px; padding: 0 9px; border-radius: 12px; border: 1px solid rgb(255 255 255 / 0.22); background: rgb(4 6 12 / 0.45); display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+.rv-line { flex: none; height: 3px; background: rgb(255 255 255 / 0.1); }
+.rv-line i { display: block; height: 100%; }
+.rv-tabs { flex: none; margin: 8px 12px 0; height: 44px; border-radius: 12px; background: rgb(4 6 12 / 0.4); display: flex; padding: 3px; gap: 3px; }
+.rv-tabs span { flex: 1; display: grid; place-items: center; border-radius: 10px; font-size: 15px; font-weight: 700; color: var(--jz-text-2); }
+.rv-tabs span.on { background: var(--jz-gold); color: var(--jz-on-gold); }
+.rv-info { flex: none; margin: 8px 12px 0; height: 38px; border-radius: 12px; background: rgb(4 6 12 / 0.45); border: 1px solid rgb(255 255 255 / 0.08); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; }
+.rv-info span { font-size: 14px; font-weight: 700; white-space: nowrap; min-width: 0; overflow: hidden; }
+.rv-info b { font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--accent) 70%, white); white-space: nowrap; min-width: 0; overflow: hidden; text-align: right; }
+.rv-stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; margin: 8px 8px 0; border-radius: 14px; overflow: hidden; }
+.rv-stage > svg.art, .rv-stage > .art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.rv-foot { flex: none; display: flex; gap: 8px; padding: 10px 10px 12px; }
+.rv-foot .btn { height: 46px; font-size: 15px; flex: 0 0 auto; padding: 0 14px; }
+.rv-foot .btn.gold { flex: 1 1 auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>(() => {
+// New games gallery: the shared frames and helpers. A page calls
+//   page({ kind: "puzzle" | "arcade", cat | grp, render(state, t) })
+// where render returns the frame's parts. ?s=<state> picks the state (start, play-a, play-b, win, loss, easy, normal,
+// hard, expert, reveal, clip) and ?t=<seconds> freezes an animation frame (window.__mock.setT). The clip state is the
+// game's ~8 s animated moment: src/clip.mjs steps t from 0 to 8 and films it.
+const Q = new URLSearchParams(location.search);
+const STATE = Q.get("s") || "play-a";
+const NS = "http://www.w3.org/2000/svg";
+const STATES = ["start", "play-a", "play-b", "win", "loss", "reveal", "easy", "normal", "hard", "expert", "clip"];
+const LEVELS = ["easy", "normal", "hard", "expert"];
+const LEVEL_NAMES = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
+const isLevel = (st) => LEVELS.includes(st);
+
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k === "html") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+function s(tag, attrs, ...kids) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) if (v != null && v !== false) el.setAttribute(k, v);
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 - Math.pow(1 - x, 3));
+const lerp = (a, b, x) => a + (b - a) * clamp(x, 0, 1);
+const span = (t, a, b) => ease((t - a) / (b - a));
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const svgEl = (w, hgt, cls, ...kids) => s("svg", { class: cls, width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}` }, ...kids);
+
+// The shared game header (#739 Hybrid A, signed with the red countdown): a 52 px dark row with the 46 px whole-round ring at
+// the left (the game's 28 px motif inside it above ten seconds, red digits for the last ten), the name, an optional small
+// label and the gold score, a divider and the 44 px menu. `left` is the share of the round still to run (0..1); `secs` the
+// whole seconds left (≤ 10 shows the digits instead of the motif).
+const DIAMOND = '<path d="M14 3 25 14 14 25 3 14Z" fill="currentColor"/>';
+let MOTIF = DIAMOND;
+function timerRing(left, secs, opts = {}) {
+  const r = 20, c = 2 * Math.PI * r;
+  const red = secs != null && secs <= 10;
+  const col = opts.color || (red ? "var(--jz-timer-5)" : left > 0.75 ? "var(--jz-timer-1)" : left > 0.5 ? "var(--jz-timer-2)" : left > 0.25 ? "var(--jz-timer-3)" : left > 0.1 ? "var(--jz-timer-4)" : "var(--jz-timer-5)");
+  const svg = s("svg", { class: "hz-ring", viewBox: "0 0 46 46" },
+    s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: red ? "rgb(229 72 77 / 0.32)" : "rgb(255 255 255 / 0.1)", "stroke-width": 3.4 }),
+    left > 0.001 ? s("circle", { cx: 23, cy: 23, r, fill: "none", stroke: col, "stroke-width": 3.4, "stroke-linecap": "round", "stroke-dasharray": `${c * left} ${c}`, transform: "rotate(-90 23 23)" }) : null,
+  );
+  if (red) svg.append(s("text", { x: 23, y: 31.5, "text-anchor": "middle", "font-size": 24, "font-weight": 900, fill: "var(--jz-timer-5)", class: "hz-dig" }, String(secs)));
+  else { const g = s("g", { transform: "translate(9 9)", color: opts.motifColor || "#eef2ff" }); g.innerHTML = `<svg width="28" height="28" viewBox="0 0 28 28">${MOTIF}</svg>`; svg.append(g); }
+  return svg;
+}
+function header(p) {
+  const kids = [timerRing(p.timer ?? 0.62, p.secs, p.ring), h("div", { class: "hz-name" }, p.name)];
+  if (p.sub) kids[1] = h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, p.sub));
+  kids.push(h("div", { class: "hz-r" },
+    p.scoreLabel ? h("small", {}, p.scoreLabel) : null,
+    p.score != null ? h("b", {}, p.score) : null,
+    p.tag ? h("span", { class: "hz-tag" }, p.tag) : null));
+  kids.push(h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i")));
+  return h("div", { class: "hz" }, ...kids);
+}
+
+// Shrink a line of text to fit its box, never under `min` px; past `two` px it may take two lines instead.
+function fitText(el, { max, min = 10, two = 12 } = {}) {
+  const cs = getComputedStyle(el);
+  let fs = max || parseFloat(cs.fontSize);
+  el.style.whiteSpace = "nowrap";
+  el.style.fontSize = fs + "px";
+  while (el.scrollWidth > el.clientWidth + 0.5 && fs > two) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  if (el.scrollWidth <= el.clientWidth + 0.5) return;
+  el.style.whiteSpace = "normal";
+  el.style.lineHeight = "1.15";
+  fs = Math.max(two, 13);
+  el.style.fontSize = fs + "px";
+  const room = el.parentElement.clientHeight || 34;
+  while ((el.scrollHeight > room + 0.5 || el.scrollWidth > el.clientWidth + 0.5) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+}
+
+/* ───────── the puzzle frame ─────────
+   p: { name, sub, goal, level, timer, best, chips[], fig: { value, unit, sub: [[label, value]], tone }, board(w, h, stage) → node,
+        dock(dock) → nodes, finish: "win" | "loss" } */
+function puzzleFrame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const goalT = h("span", { class: "goal-t" }, p.goal);
+  app.append(
+    header({ name: p.name, timer: p.timer ?? 0.62, secs: p.secs, scoreLabel: "Best", score: p.best ?? "171" }),
+    h("div", { class: "goal" }, goalT, ...(p.chips || []), h("span", { class: "chip lvl" }, LEVEL_NAMES[p.level] || p.level)),
+  );
+  if (p.fig) {
+    const f = p.fig;
+    app.append(h("div", { class: "fig" },
+      h("div", { class: "fig-v " + (f.tone || "") }, f.value),
+      h("div", { class: "fig-l" }, f.unit),
+      ...(f.sub || []).flatMap(([l, v]) => [h("div", { class: "fig-sep" }), h("div", { class: "fig-l" }, l, h("b", {}, v))]),
+    ));
+  }
+  const stage = h("div", { class: "stage" });
+  const dock = h("div", { class: "dock" });
+  app.append(stage, dock);
+  fitText(goalT);
+  if (p.dock) dock.append(...[].concat(p.dock(dock)));
+  if (p.board) {
+    const r = stage.getBoundingClientRect();
+    const b = p.board(r.width, r.height, stage);
+    if (b) {
+      if (p.finish) b.classList.add("fin-" + p.finish);
+      stage.append(b);
+    }
+  }
+  if (p.run) stage.append(finPlaque(p.run));
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage, dock);
+}
+function result(win, title, sub, pts) {
+  return h("div", { class: "result" },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "rt" }, h("b", {}, title), h("span", {}, sub)),
+    pts != null ? h("div", { class: "pts" }, pts) : null,
+  );
+}
+const ICON = {
+  undo: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M7 4 3 8l4 4M3.5 8H12a5 5 0 0 1 0 10H8", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+  reset: () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.2, "stroke-linecap": "round", "stroke-linejoin": "round" })),
+};
+
+/* ───────── the arcade frame ─────────
+   p: { name, score, scoreLabel, timer (0..1 of the round left), secs, pills: [[label, value, tone, cls]] | "sp", level,
+        band (px: a control band under the field, 0 for swipe-only games), world(w, h, field) → node (an svg.art or any
+        absolutely filling node, drawn inside the field), controls(band, w, h) → void, overlay(field, w, h) → void (juice),
+        run: { win, title, sub, score, y } the in-world finish plaque, finish: "win" | "loss" (lights the field's rim) }
+   The world sits in a rounded field centred between the header and the control band, with the group's colour gradient
+   behind it. */
+function arcadeFrame(p) {
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  app.append(header({ name: p.name, timer: p.timer ?? p.progress ?? 0.62, secs: p.secs, scoreLabel: p.scoreLabel, score: p.score ?? 0, tag: p.tag }));
+  const world = h("div", { class: "world" });
+  const field = h("div", { class: "field" + (p.finish ? " fin-" + p.finish : "") + (p.fieldClass ? " " + p.fieldClass : "") });
+  world.append(field);
+  app.append(world);
+  let band = null;
+  if (p.band) { band = h("div", { class: "band", style: { height: p.band + "px" } }); app.append(band); }
+  const r = field.getBoundingClientRect();
+  const node = p.world(r.width, r.height, field);
+  if (node) field.append(node);
+  if (p.pills) {
+    const pills = h("div", { class: "pills" });
+    for (const it of p.pills) {
+      if (it === "sp") pills.append(h("span", { class: "sp" }));
+      else { const [l, v, tone, cls] = it; pills.append(h("span", { class: "pill " + (cls || "") }, l, v != null ? h("b", { class: tone || "" }, v) : null)); }
+    }
+    field.append(pills);
+  }
+  if (band && p.controls) { const br = band.getBoundingClientRect(); p.controls(band, br.width, br.height); }
+  if (p.overlay) p.overlay(field, r.width, r.height);
+  if (p.run) field.append(finPlaque(p.run));
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(field);
+}
+// the in-world finish plaque: a small sign inside the world (win or loss, a title and line, the score). The full numbers
+// are on the answer reveal that follows.
+function finPlaque({ win, title, sub, score, y }) {
+  return h("div", { class: "finplaque " + (win ? "win" : "loss"), style: y != null ? { top: (y * 100) + "%" } : null },
+    h("div", { class: "mark " + (win ? "win" : "loss") }, win ? "✓" : "✕"),
+    h("div", { class: "fp-t" }, h("b", {}, title), sub ? h("span", {}, sub) : null),
+    score != null ? h("div", { class: "fp-sc" }, score) : null);
+}
+
+/* ───────── the answer reveal (#745 option B, score at the top) ─────────
+   p.reveal: { score, title, sub, mode ("Practice · Normal"), left, right (the line under the score), board(w, h, stage) → node,
+               tabs: [your, room] optional } */
+function revealFrame(p) {
+  const R = p.reveal;
+  const app = document.getElementById("app");
+  app.replaceChildren();
+  const tone = R.score >= 170 ? "gold" : R.score >= 100 ? "cyan" : "low";
+  const toneCol = { gold: "var(--jz-gold)", cyan: "#5ee6ff", low: "#ff8a9a" }[tone];
+  app.append(
+    h("div", { class: "hz rv" },
+      (() => { const g = timerRing(1, null, { color: "var(--accent)", motifColor: "#eef2ff" }); return g; })(),
+      h("div", { class: "hz-l" }, h("div", { class: "hz-name" }, p.name), h("div", { class: "hz-sub" }, R.mode || "Practice · Normal")),
+      h("div", { class: "hz-r" }, R.badge ? h("span", { class: "hz-badge" }, R.badge) : null),
+      h("div", { class: "hz-div" }), h("div", { class: "hz-menu" }, h("i"), h("i"), h("i"))),
+    h("div", { class: "rv-strip" },
+      h("div", { class: "rv-sc", style: { color: toneCol } }, String(R.score), h("small", {}, "/ 200")),
+      h("div", { class: "rv-t" }, h("b", { class: "rv-title" }, R.title), h("span", { class: "rv-subt" }, R.sub)),
+      h("div", { class: "rv-bd" }, "Breakdown", s("svg", { width: 12, height: 12, viewBox: "0 0 12 12" }, s("path", { d: "M4 2l4 4-4 4", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })))),
+    h("div", { class: "rv-line" }, h("i", { style: { width: (R.score / 2) + "%", background: toneCol } })),
+  );
+  if (R.tabs) app.append(h("div", { class: "rv-tabs" }, h("span", { class: "on" }, R.tabs[0]), h("span", {}, R.tabs[1])));
+  if (R.left || R.right) app.append(h("div", { class: "rv-info" }, h("span", { "data-fit": "11" }, R.left || ""), h("b", { "data-fit": "11" }, R.right || "")));
+  const stage = h("div", { class: "rv-stage" });
+  const foot = h("div", { class: "rv-foot" },
+    h("div", { class: "btn" }, "Back"),
+    h("div", { class: "btn" }, s("svg", { width: 18, height: 18, viewBox: "0 0 18 18" }, s("path", { d: "M3 15 15 3M11 3h4v4M3 3l5 5M10 10l5 5", fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round" })), "Challenge"),
+    h("div", { class: "btn gold" }, "Play again", s("svg", { width: 17, height: 17, viewBox: "0 0 20 20" }, s("path", { d: "M16 10a6 6 0 1 1-2-4.5M16 3v4h-4", fill: "none", stroke: "currentColor", "stroke-width": 2.4, "stroke-linecap": "round", "stroke-linejoin": "round" }))));
+  app.append(stage, foot);
+  const r = stage.getBoundingClientRect();
+  const node = R.board(r.width, r.height, stage);
+  if (node) stage.append(node);
+  // the title and its line stay on one line each: shrink (title to 11 px, line to 10 px), never wrap; shoot.mjs fails
+  // anything still too wide (overflow hidden + scrollWidth)
+  const fitStrip = () => { for (const [sel, min] of [[".rv-title", 11], [".rv-subt", 10]]) {
+    const el = app.querySelector(sel);
+    if (!el) continue;
+    let fs = parseFloat(getComputedStyle(el).fontSize);
+    const tw = () => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width; };
+    while ((tw() > el.getBoundingClientRect().width - 0.5 || el.scrollWidth > el.clientWidth) && fs > min) { fs -= 0.5; el.style.fontSize = fs + "px"; }
+  } };
+  fitStrip();
+  requestAnimationFrame(fitStrip); // again once the strip's final width has settled
+  setTimeout(fitStrip, 40);
+  for (const el of document.querySelectorAll("[data-fit]")) fitText(el, { min: 10, two: parseFloat(el.dataset.fit) || 12 });
+  if (p.after) p.after(stage);
+}
+
+// page(def): def.kind picks the frame; def.render(state, t) returns the frame's parts
+function page(def) {
+  let t = Q.has("t") ? parseFloat(Q.get("t")) : 99;
+  document.body.classList.add(def.kind === "arcade" ? "arc" : "puz");
+  if (def.cat) document.body.classList.add("cat-" + def.cat);
+  if (def.grp) document.body.classList.add("grp-" + def.grp);
+  if (def.bodyClass) document.body.classList.add(def.bodyClass);
+  if (def.motif) MOTIF = def.motif;
+  const draw = () => {
+    const p = def.render(STATE, t);
+    if (p.reveal) revealFrame(p);
+    else (def.kind === "arcade" ? arcadeFrame : puzzleFrame)(p);
+  };
+  window.__mock = { ready: false, setT(v) { t = v; draw(); } };
+  document.fonts.ready.then(() => { draw(); window.__mock.ready = true; });
+  addEventListener("resize", draw);
+}
+
+// title: Touchdown (mockup)
+// captions: {"start":"Pad 1 of 5 on Normal: the craft drops in from the top, the dotted ghost shows where it lands if you do nothing.","play-a":"A gust from the left: tilt into it and burn, the drift gauge turns amber and the ghost slides off the pad.","play-b":"Last metres on pad 4, seven seconds left: level, slow, over the centre mark; fuel low.","win":"Clean touchdown on the centre mark: the pad lights sweep and the score flies up, +38 soft and central.","loss":"Too fast and tilted: the craft breaks up on the pad's edge. (The other loss: the tank runs dry, the engine sputters and the craft drops.)","reveal":"188 / 200: the last pad's flight path traced over the world, burns marked, the touchdown point ringed.","easy":"Easy: a wide pad, low gravity, no wind; 4 pads.","normal":"Normal: a medium pad, light wind with the odd gust; 5 pads.","hard":"Hard: a small pad on a ledge, strong gusts; 6 pads.","expert":"Expert: a raised pad that slides on a rail between two spires; 6 pads.","clip":"Descent, a gust correction (tilt and burn), then a soft central landing with the pad lights sweeping."}
+// Touchdown (Retro). A pixel lander drops towards a pad on blocky alien ground. Rotate and thrust against gravity and a
+// drifting wind on a limited tank; land slow and level on the pad, nearer the centre mark scores more. Drawn in the Retro
+// world's look (Hover's gold saucer and cyan dome, Meteor's purple night with stars and scanlines, Press Start 2P inside
+// the world). The world is drawn from the field's width and height in fractions; nothing is random per run.
+const PX = '"Press Start 2P", monospace';
+const C = { gold: "#FFD84A", goldD: "#B8901C", dome: "#5CD0FF", cyan: "#3DFFE0", mag: "#FF4DFF", green: "#4BFF7A", amber: "#FF9A3C", red: "#FF3B5C", white: "#F4FFF8", lilac: "#B49CFF" };
+const LV = {
+  easy: { nm: "Easy", padW: 0.44, padX: 0.5, padY: 0.8, pads: 4, safe: 2.0, tilt: 10, wind: 0, gust: 0, grav: "Low", seed: 11 },
+  normal: { nm: "Normal", padW: 0.3, padX: 0.5, padY: 0.8, pads: 5, safe: 1.5, tilt: 8, wind: -1, gust: 0.5, grav: "Normal", seed: 22 },
+  hard: { nm: "Hard", padW: 0.2, padX: 0.64, padY: 0.7, pads: 6, safe: 1.2, tilt: 6, wind: 3, gust: 1, grav: "Normal", seed: 33, ledge: true },
+  expert: { nm: "Expert", padW: 0.18, padX: 0.5, padY: 0.6, pads: 6, safe: 1.0, tilt: 5, wind: -2, gust: 1, grav: "High", seed: 44, mesa: true },
+};
+const P = 3; // one art pixel, in screen px
+const CP = 4; // the craft's pixel: a touch bigger so it reads at a glance
+
+/* ───────── sprites ───────── */
+const CRAFT = [
+  "....ccc....",
+  "...cwccc...",
+  "...ccccc...",
+  "..ggggggg..",
+  ".gGggggGgg.",
+  ".ggggggggg.",
+  "..ddddddd..",
+  "..d.....d..",
+  ".d.......d.",
+  "dd.......dd",
+];
+const CRAFT_PAL = { c: C.dome, w: C.white, g: C.gold, G: "#fff3a0", d: C.goldD };
+function bitmap(rows, pal, x0, y0, k, extra = {}) {
+  const g = s("g", { "shape-rendering": "crispEdges", ...extra });
+  rows.forEach((row, y) => {
+    let x = 0;
+    while (x < row.length) {
+      const ch = row[x];
+      if (ch === ".") { x++; continue; }
+      let x2 = x;
+      while (x2 < row.length && row[x2] === ch) x2++;
+      g.append(s("rect", { x: x0 + x * k, y: y0 + y * k, width: (x2 - x) * k, height: k, fill: pal[ch] || ch }));
+      x = x2;
+    }
+  });
+  return g;
+}
+const ICONS = {
+  down: ["..x..", "..x..", "..x..", "x.x.x", ".xxx.", "..x.."],
+  side: ["...x..", "....x.", "xxxxxx", "....x.", "...x.."],
+  tilt: ["....x", "...x.", "..x..", ".x...", "xxxxx"],
+  wind: ["xxxx..", "....x.", "xxxxx.", "......", "xxx...", "...x.."],
+};
+
+/* ───────── the flight (the clip's path; the reveal traces it) ───────── */
+// keys: [t, x, y, angle°] in field fractions; y is the craft's feet. Touchdown at t = 6.6 on the pad centre.
+const KEYS = [[0, 0.3, 0.25, 0], [1.2, 0.34, 0.32, 0], [2.4, 0.4, 0.4, 0], [3.0, 0.5, 0.45, -10], [3.6, 0.57, 0.5, -16], [4.2, 0.56, 0.55, -8], [5.0, 0.52, 0.63, 0], [5.8, 0.505, 0.71, 0], [6.6, 0.5, 0.8, 0], [8, 0.5, 0.8, 0]];
+const BURNS = [[1.1, 1.8], [3.0, 4.4], [5.4, 6.55]];
+function hermite(t) {
+  const k = KEYS;
+  let i = 0;
+  while (i < k.length - 2 && t > k[i + 1][0]) i++;
+  const a = k[i], b = k[i + 1];
+  const pa = k[Math.max(0, i - 1)], pb = k[Math.min(k.length - 1, i + 2)];
+  const u = clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u, h01 = -2 * u ** 3 + 3 * u ** 2, h11 = u ** 3 - u ** 2;
+  const out = [];
+  for (const j of [1, 2, 3]) {
+    const m0 = (b[j] - pa[j]) / ((b[0] - pa[0]) || 1) * (b[0] - a[0]);
+    const m1 = (pb[j] - a[j]) / ((pb[0] - a[0]) || 1) * (b[0] - a[0]);
+    out.push(h00 * a[j] + h10 * m0 + h01 * b[j] + h11 * m1);
+  }
+  if (t >= 6.6) return [0.5, 0.8, 0];
+  return out;
+}
+const burning = (t) => BURNS.some(([a, b]) => t >= a && t <= b);
+function flightAt(t) {
+  const [x, y, a] = hermite(t);
+  const [x1, y1] = hermite(Math.max(0, t - 0.1)), [x2, y2] = hermite(Math.min(6.6, t + 0.1));
+  const vy = t >= 6.6 ? 0 : ((y2 - y1) / 0.2) * 6, vx = t >= 6.6 ? 0 : ((x2 - x1) / 0.2) * 4;
+  let burn = 0;
+  for (const [a0, b0] of BURNS) burn += clamp(t - a0, 0, b0 - a0);
+  return { x, y, ang: a, vy, vx, thrust: burning(t), fuel: 0.62 - burn * 0.045 };
+}
+
+/* ───────── the ground ───────── */
+function terrain(w, h, L) {
+  const B = 4 * P, n = Math.ceil(w / B) + 1, R = rng(L.seed);
+  const padL = (L.padX - L.padW / 2) * w, padR = (L.padX + L.padW / 2) * w, padY = L.padY * h;
+  const cols = [];
+  let y = h * 0.82;
+  for (let i = 0; i < n; i++) {
+    const x = i * B;
+    y += (R() - 0.5) * B * 1.6;
+    y = clamp(y, h * 0.76, h * 0.9);
+    let top = Math.round(y / P) * P;
+    if (L.ledge) {
+      if (x + B > padL - B * 2 && x < padR + B) top = padY;
+      else if (x >= padR + B) top = Math.round((h * 0.86 + (R() - 0.5) * B) / P) * P;
+      else top = Math.round((h * 0.66 + (i % 3) * P * 2 - R() * B) / P) * P;
+    }
+    if (L.mesa) {
+      const sp1 = w * 0.2, sp2 = w * 0.8;
+      if (Math.abs(x + B / 2 - sp1) < B * 1.2 || Math.abs(x + B / 2 - sp2) < B * 1.2) top = Math.round(h * (0.42 + (i % 2) * 0.03) / P) * P;
+      else if (x + B > sp1 + B * 1.2 && x < sp2 - B * 1.2) top = Math.round(h * 0.86 / P) * P;
+    }
+    if (!L.ledge && !L.mesa && x + B > padL && x < padR) top = padY;
+    cols.push([x, top]);
+  }
+  return { cols, B, padL, padR, padY };
+}
+
+/* ───────── the world ───────── */
+// sc: { L, craft: {x, y, ang, thrust} | null, fuel, vy, vx, tilt, wind, gust, ghost, finish, lights (0..1), trail, wreck, t }
+function worldSvg(w, h, sc) {
+  const L = sc.L, T = terrain(w, h, L);
+  const svg = svgEl(w, h, "art");
+  const t = sc.t ?? 0;
+  const defs = s("defs", {},
+    s("linearGradient", { id: "td-sky", x1: 0, y1: 0, x2: 0, y2: 1 },
+      s("stop", { offset: 0, "stop-color": "#07051a" }), s("stop", { offset: 0.55, "stop-color": "#1a0b3a" }), s("stop", { offset: 1, "stop-color": "#2a0f46" })),
+    s("radialGradient", { id: "td-haze", cx: 0.5, cy: 0.95, r: 0.7 }, s("stop", { offset: 0, "stop-color": "#3dffe0", "stop-opacity": 0.16 }), s("stop", { offset: 1, "stop-color": "#3dffe0", "stop-opacity": 0 })),
+    s("pattern", { id: "td-scan", width: 4, height: 3, patternUnits: "userSpaceOnUse" }, s("rect", { width: 4, height: 1, fill: "#000", opacity: 0.22 })),
+    s("linearGradient", { id: "td-beam", x1: 0, y1: 1, x2: 0, y2: 0 }, s("stop", { offset: 0, "stop-color": C.gold, "stop-opacity": 0.55 }), s("stop", { offset: 1, "stop-color": C.gold, "stop-opacity": 0 })),
+    s("filter", { id: "td-gl", x: "-50%", y: "-50%", width: "200%", height: "200%" }, s("feGaussianBlur", { stdDeviation: 4 })),
+  );
+  svg.append(defs, s("rect", { width: w, height: h, fill: "url(#td-sky)" }), s("rect", { width: w, height: h, fill: "url(#td-haze)" }));
+  // stars
+  const R = rng(L.seed * 7 + 3);
+  for (let i = 0; i < 70; i++) {
+    const x = Math.floor(R() * w / P) * P, y = Math.floor(R() * h * 0.75 / P) * P, b = R();
+    svg.append(s("rect", { x, y, width: b > 0.9 ? P : 2, height: b > 0.9 ? P : 2, fill: b > 0.8 ? C.lilac : C.white, opacity: 0.3 + b * 0.6 }));
+  }
+  // a ringed planet, low and far
+  const pr = Math.round(w * 0.07 / P) * P, pcx = w * 0.17, pcy = h * 0.5;
+  const pl = s("g", { "shape-rendering": "crispEdges", opacity: 0.85 });
+  for (let yy = -pr; yy < pr; yy += P) for (let xx = -pr; xx < pr; xx += P) {
+    if (xx * xx + yy * yy > pr * pr) continue;
+    const lit = xx + yy < -pr * 0.3;
+    pl.append(s("rect", { x: pcx + xx, y: pcy + yy, width: P, height: P, fill: lit ? "#7a4bd6" : (xx + yy) % (P * 4) === 0 ? "#4a2a8a" : "#5b34a8" }));
+  }
+  svg.append(pl, s("ellipse", { cx: pcx, cy: pcy, rx: pr * 1.8, ry: pr * 0.36, fill: "none", stroke: C.mag, "stroke-width": P - 1, opacity: 0.55, transform: `rotate(-12 ${pcx} ${pcy})`, "stroke-dasharray": `${P * 2} ${P}` }));
+  // wind streaks (drift with the clock in the clip)
+  const wind = sc.wind ?? L.wind, gust = sc.gust ?? 0;
+  if (wind || gust) {
+    const Rw = rng(L.seed + 91), dir = Math.sign(wind || 1);
+    const n = 10 + Math.round(gust * 14), len = 10 + Math.abs(wind) * 6 + gust * 26;
+    for (let i = 0; i < n; i++) {
+      const y = Math.floor((0.12 + Rw() * 0.6) * h / P) * P;
+      const sp = 60 + Rw() * 80 + gust * 140;
+      const x = ((Rw() * w + dir * sp * t) % (w + 60) + w + 60) % (w + 60) - 30;
+      svg.append(s("rect", { x, y, width: len, height: 2, fill: C.white, opacity: 0.18 + gust * 0.22 }));
+    }
+  }
+  // ghost: where the craft lands if you do nothing now
+  if (sc.ghost && sc.craft) {
+    const g = sc.ghost, c = sc.craft;
+    const lx = g.x * w, ly = (L.padY) * h, ok = g.ok;
+    const col = ok ? C.green : C.amber;
+    const cx = c.x * w, cy = c.y * h + 4;
+    const mx = (cx + lx) / 2 + (g.bend || 0) * w, my = (cy + ly) / 2;
+    for (let k = 1; k <= 12; k++) {
+      const u = k / 12, x = (1 - u) ** 2 * cx + 2 * u * (1 - u) * mx + u * u * lx, y = (1 - u) ** 2 * cy + 2 * u * (1 - u) * my + u * u * ly;
+      svg.append(s("rect", { x: Math.round(x / P) * P - 1, y: Math.round(y / P) * P - 1, width: P, height: P, fill: col, opacity: 0.25 + u * 0.55 }));
+    }
+    svg.append(s("path", { d: `M${lx - 12} ${ly - 8}v6h5M${lx + 12} ${ly - 8}v6h-5`, fill: "none", stroke: col, "stroke-width": 2, "shape-rendering": "crispEdges" }));
+  }
+  // the ground: blocky columns, a lit neon lip
+  const gnd = s("g", { "shape-rendering": "crispEdges" });
+  for (const [x, top] of T.cols) {
+    gnd.append(s("rect", { x, y: top, width: T.B, height: h - top, fill: "#1b0f36" }));
+    for (let yy = top + P * 3; yy < h; yy += P * 4) gnd.append(s("rect", { x: x + ((yy / P) % 2 ? P : P * 2), y: yy, width: P, height: P, fill: "#2c1a52" }));
+    gnd.append(s("rect", { x, y: top, width: T.B, height: P, fill: "#6a3fc0" }));
+  }
+  // cliff sides where columns step
+  for (let i = 1; i < T.cols.length; i++) {
+    const [x, a] = T.cols[i], b = T.cols[i - 1][1];
+    if (a !== b) gnd.append(s("rect", { x: x - (a < b ? 0 : 1), y: Math.min(a, b), width: 1, height: Math.abs(a - b) + P, fill: "#6a3fc0", opacity: 0.7 }));
+  }
+  svg.append(gnd);
+  // expert: the rail the pad slides on
+  let padL = T.padL, padR = T.padR;
+  const padY = T.padY;
+  if (L.mesa) {
+    const shift = (sc.slide ?? 0) * w;
+    padL += shift; padR += shift;
+    const r0 = w * 0.27, r1 = w * 0.73;
+    svg.append(s("rect", { x: r0, y: padY + P * 3, width: r1 - r0, height: P, fill: C.lilac, opacity: 0.8, "shape-rendering": "crispEdges" }));
+    for (let x = r0; x <= r1; x += P * 6) svg.append(s("rect", { x, y: padY + P * 4, width: P, height: h * 0.86 - padY - P * 4, fill: "#4a2a8a", "shape-rendering": "crispEdges" }));
+    const ay = padY + P * 9;
+    for (const [ax, d] of [[r0 + 8, -1], [r1 - 8, 1]]) svg.append(s("path", { d: `M${ax} ${ay}l${-d * 8} 0M${ax - d * 8} ${ay}l${d * 4} -4M${ax - d * 8} ${ay}l${d * 4} 4`, stroke: C.cyan, "stroke-width": 2, fill: "none", transform: `translate(${d * 12} 0)` }));
+  }
+  // the pad: score bands, centre mark, lamps
+  const pw = padR - padL, pcxp = (padL + padR) / 2;
+  const pad = s("g", { "shape-rendering": "crispEdges" });
+  pad.append(s("rect", { x: padL - P, y: padY - P * 2, width: pw + P * 2, height: P * 5, fill: "#0c0820" }));
+  const bands = [[1, C.amber], [0.62, C.green], [0.24, C.gold]];
+  for (const [f, col] of bands) pad.append(s("rect", { x: pcxp - (pw * f) / 2, y: padY - P * 2, width: pw * f, height: P * 2, fill: col, opacity: sc.finish === "loss" ? 0.45 : 0.95 }));
+  pad.append(s("rect", { x: pcxp - P / 2, y: padY - P * 6, width: P, height: P * 4, fill: C.white }));
+  const lampN = Math.max(4, Math.round(pw / (P * 6)));
+  for (let i = 0; i <= lampN; i++) {
+    const x = padL + (pw * i) / lampN - P / 2;
+    const ph = sc.lights != null ? clamp(1 - Math.abs(sc.lights * 1.6 - 0.3 - Math.abs(i / lampN - 0.5) * 2) * 2.2, 0, 1) : 0;
+    const on = sc.lights != null ? 0.45 + ph * 0.55 : 0.5;
+    pad.append(s("rect", { x, y: padY + P, width: P, height: P, fill: sc.lights != null ? C.gold : C.cyan, opacity: on }));
+    if (sc.lights != null && ph > 0.3) {
+      svg.append(s("rect", { x: x - P, y: padY - h * 0.28 * ph, width: P * 3, height: h * 0.28 * ph, fill: "url(#td-beam)", opacity: ph }));
+    }
+  }
+  svg.append(pad);
+  if (sc.lights != null) svg.append(s("ellipse", { cx: pcxp, cy: padY, rx: pw * 0.7, ry: 18, fill: C.gold, opacity: 0.22, filter: "url(#td-gl)" }));
+  // windsock on a pole beside the pad
+  if (!L.mesa) {
+    const sx = padL - P * 6, base = T.cols[Math.floor(sx / T.B)]?.[1] ?? padY, top = base - P * 12;
+    const sock = s("g", { "shape-rendering": "crispEdges" }, s("rect", { x: sx, y: top, width: 2, height: base - top, fill: "#8f9bbf" }));
+    const ws = wind + (gust ? Math.sign(wind || 1) * gust * 2 : 0), dirx = ws >= 0 ? 1 : -1, ln = Math.min(5, Math.abs(ws) + (ws ? 1 : 0));
+    if (ln === 0) for (let k = 0; k < 4; k++) sock.append(s("rect", { x: sx + 2, y: top + k * P, width: P, height: P, fill: k % 2 ? C.white : C.red }));
+    else for (let k = 0; k < ln; k++) sock.append(s("rect", { x: sx + 2 + (dirx < 0 ? -P * (k + 1) - 2 : P * k), y: top + Math.floor(k / 2), width: P, height: P * 2 - Math.floor(k / 3), fill: k % 2 ? C.white : C.red }));
+    svg.append(sock);
+  }
+  // reveal: the flight path traced
+  if (sc.trail) {
+    const pts = [];
+    for (let tt = 0; tt <= 6.6; tt += 0.08) { const f = flightAt(tt); pts.push([f.x * w, f.y * h - 15, burning(tt)]); }
+    for (const [x, y, b] of pts) svg.append(s("rect", { x: Math.round(x) - 1, y: Math.round(y) - 1, width: b ? P + 1 : P - 1, height: b ? P + 1 : P - 1, fill: b ? C.amber : C.cyan, opacity: b ? 0.95 : 0.7 }));
+    // the gust and the correction
+    const gx = 0.57 * w, gy = 0.5 * h - 15;
+    svg.append(s("circle", { cx: gx, cy: gy, r: 16, fill: "none", stroke: C.amber, "stroke-width": 2, "stroke-dasharray": "4 3" }));
+    svg.append(s("text", { x: gx + 22, y: gy + 4, "font-size": 10, fill: C.amber, style: `font-family:${PX}` }, "GUST"));
+    svg.append(s("text", { x: 0.3 * w + 14, y: 0.25 * h - 56, "font-size": 10, fill: C.cyan, style: `font-family:${PX}` }, "START"));
+  }
+  // the craft
+  if (sc.craft && !sc.wreck) {
+    const c = sc.craft, cx = c.x * w, fy = c.y * h - P * 2, W = 11 * CP, Hh = 10 * CP;
+    const g = s("g", { transform: `rotate(${c.ang.toFixed(1)} ${cx} ${fy - Hh / 2})` });
+    if (c.thrust) {
+      const fl = Math.floor(t * 20) % 2;
+      const flame = s("g", { "shape-rendering": "crispEdges" },
+        s("rect", { x: cx - CP * 2, y: fy - CP * 3, width: CP * 4, height: CP * 2, fill: C.white }),
+        s("rect", { x: cx - CP * 2, y: fy - CP, width: CP * 4, height: CP * (3 + fl), fill: C.gold }),
+        s("rect", { x: cx - CP, y: fy + CP * (2 + fl), width: CP * 2, height: CP * 2, fill: C.amber }),
+        s("rect", { x: cx - CP / 2, y: fy + CP * (4 + fl), width: CP, height: CP * 2, fill: C.red }));
+      g.append(s("ellipse", { cx, cy: fy + CP * 3, rx: 14, ry: 20, fill: C.amber, opacity: 0.4, filter: "url(#td-gl)" }), flame);
+    }
+    g.append(bitmap(CRAFT, CRAFT_PAL, cx - W / 2, fy - Hh, CP));
+    svg.append(g);
+    if (c.dust) {
+      const Rd = rng(5);
+      for (let i = 0; i < 14; i++) {
+        const side = i % 2 ? 1 : -1, d = 14 + Rd() * 40 * c.dust;
+        svg.append(s("rect", { x: cx + side * d, y: padY - P * (1 + Math.floor(Rd() * 4)), width: P, height: P, fill: "#c9b6ff", opacity: (1 - c.dust) * 0.7 + 0.15 }));
+      }
+    }
+  }
+  // the crash: the craft breaks up on the pad's edge, a pixel blast, flung debris and smoke
+  if (sc.wreck) {
+    const k = sc.wreck, cx = k.x * w, cy = k.y * h - P * 2, Rx = rng(17);
+    svg.append(s("circle", { cx, cy: cy - 16, r: 54, fill: C.amber, opacity: 0.28, filter: "url(#td-gl)" }));
+    const blast = s("g", { "shape-rendering": "crispEdges" });
+    for (let i = 0; i < 90; i++) {
+      const a = Math.PI * (1.02 + Rx() * 0.96), d = 6 + Rx() ** 0.8 * 70, q = P * (d < 30 ? 3 : d < 52 ? 2 : 1);
+      const col = d < 20 ? C.white : d < 36 ? C.gold : d < 54 ? C.amber : C.red;
+      blast.append(s("rect", { x: Math.round((cx + Math.cos(a) * d * 1.15) / P) * P, y: Math.round((cy - 4 + Math.sin(a) * d) / P) * P, width: q, height: q, fill: col }));
+    }
+    svg.append(blast);
+    // the hull on its side, legs snapped
+    svg.append(s("g", { transform: `rotate(-62 ${cx + 8} ${cy - 14})` }, bitmap(CRAFT.slice(0, 7), { ...CRAFT_PAL, c: "#4a86a8", g: "#c09a2c", G: "#e0c060", w: "#b5c6dd", d: "#7a5c14" }, cx - 14, cy - 36, CP)));
+    // debris: bits of the craft flung out
+    const bits = [[-70, -50, 30, C.gold], [56, -66, -40, C.dome], [84, -18, 60, C.goldD], [-44, -88, 15, C.gold], [26, -100, -20, C.white], [-92, -14, 45, C.goldD]];
+    for (const [dx, dy, r, col] of bits) svg.append(s("rect", { x: cx + dx, y: cy + dy, width: CP * 3, height: CP * 2, fill: col, transform: `rotate(${r} ${cx + dx} ${cy + dy})`, "shape-rendering": "crispEdges" }));
+    // smoke
+    for (let i = 0; i < 10; i++) svg.append(s("rect", { x: Math.round((cx - 14 + Rx() * 28 + i * 2) / P) * P, y: Math.round((cy - 74 - i * 10) / P) * P, width: P * (3 + (i % 2)), height: P * (3 + (i % 2)), fill: "#7a7298", opacity: 0.55 - i * 0.045, "shape-rendering": "crispEdges" }));
+  }
+  // gauges: four big tiles, few words
+  if (sc.gauges) {
+    const G = sc.gauges, tw = Math.min(64, (w - 54) / 4 - 6), th = 40, y0 = 50;
+    const tile = (i, icon, val, col) => {
+      const x = 10 + i * (tw + 6);
+      const gg = s("g", {});
+      gg.append(s("rect", { x, y: y0, width: tw, height: th, rx: 6, fill: "rgb(6 4 18 / 0.78)", stroke: col, "stroke-opacity": 0.55, "stroke-width": 1.5 }));
+      gg.append(bitmap(ICONS[icon], { x: col }, x + 7, y0 + 13, 2));
+      gg.append(s("text", { x: x + tw - 7, y: y0 + 27, "text-anchor": "end", "font-size": tw < 60 ? 11 : 12, fill: col, style: `font-family:${PX}` }, val));
+      svg.append(gg);
+    };
+    const tone = (v, lim) => (Math.abs(v) <= lim ? C.green : Math.abs(v) <= lim * 1.5 ? C.amber : C.red);
+    tile(0, "down", Math.abs(G.vy).toFixed(1), tone(G.vy, L.safe));
+    tile(1, "side", Math.abs(G.vx).toFixed(1), tone(G.vx, 0.6));
+    tile(2, "tilt", Math.round(Math.abs(G.tilt)) + "°", tone(G.tilt, L.tilt));
+    const ws = Math.abs(G.wind);
+    const wg = s("g", {});
+    tile(3, "wind", (G.wind < 0 ? "<" : G.wind > 0 ? ">" : "") + ws, G.gust ? C.amber : ws ? C.lilac : "#8f9bbf");
+    svg.append(wg);
+  }
+  // fuel tank at the right edge
+  if (sc.fuel != null) {
+    const fx = w - 26, fy = 56, fh = Math.round(h * 0.34), segs = 12, sh = fh / segs;
+    const col = sc.fuel < 0.2 ? C.red : sc.fuel < 0.4 ? C.amber : C.green;
+    svg.append(s("rect", { x: fx - 4, y: fy - 4, width: 22, height: fh + 26, rx: 5, fill: "rgb(6 4 18 / 0.78)", stroke: "rgb(255 255 255 / 0.16)" }));
+    for (let i = 0; i < segs; i++) {
+      const on = (segs - i) / segs <= sc.fuel + 0.001;
+      svg.append(s("rect", { x: fx, y: fy + i * sh, width: 14, height: sh - 2, fill: on ? col : "rgb(255 255 255 / 0.12)", "shape-rendering": "crispEdges" }));
+    }
+    svg.append(s("text", { x: fx + 7, y: fy + fh + 15, "text-anchor": "middle", "font-size": 10, fill: col, style: `font-family:${PX}` }, "F"));
+  }
+  // scanlines over everything, and the finish tint
+  svg.append(s("rect", { width: w, height: h, fill: "url(#td-scan)" }));
+  if (sc.finish === "loss") svg.append(s("rect", { width: w, height: h, fill: "#3a0614", opacity: 0.16 }));
+  svg.__geo = { padY, pcx: pcxp };
+  return svg;
+}
+
+/* ───────── page styles and controls ───────── */
+(() => {
+  const css = document.createElement("style");
+  css.textContent = `
+  .td-ctl{display:flex;align-items:center;gap:10px;width:100%;max-width:420px}
+  .td-rot{width:68px;height:68px;border-radius:50%;flex:none;display:grid;place-items:center;background:rgb(4 6 12 / .62);border:2px solid rgb(255 255 255 / .32);color:#eef2ff;box-shadow:0 4px 0 #03050a}
+  .td-rot.on,.td-thr.on{background:#e2c07a;border-color:#fbedc4;color:#06080f}
+  .td-thr{flex:1 1 auto;height:68px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:10px;background:rgb(4 6 12 / .62);border:2px solid rgb(255 255 255 / .32);color:#eef2ff;font-size:17px;font-weight:800;letter-spacing:.6px;box-shadow:0 4px 0 #03050a}
+  .td-hint{position:absolute;z-index:4;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:4px;pointer-events:none}
+  .td-hint span{font-size:13px;line-height:16px;font-weight:700;color:rgb(255 255 255 / .92);text-shadow:0 1px 3px rgb(0 0 0 / .85);background:rgb(6 4 18 / .55);padding:3px 9px;border-radius:9px}
+  .td-hint b{color:#FFD84A}
+  `;
+  document.head.append(css);
+})();
+const rotIcon = (dir) => s("svg", { width: 30, height: 30, viewBox: "0 0 30 30" },
+  s("g", { transform: dir > 0 ? "" : "translate(30 0) scale(-1 1)" },
+    s("path", { d: "M22 10a9 9 0 1 0 1 9", fill: "none", stroke: "currentColor", "stroke-width": 3.4, "stroke-linecap": "round" }),
+    s("path", { d: "M24 3v8h-8", fill: "none", stroke: "currentColor", "stroke-width": 3.4, "stroke-linecap": "round", "stroke-linejoin": "round" })));
+const flameIcon = () => s("svg", { width: 22, height: 26, viewBox: "0 0 22 26" }, s("path", { d: "M11 1C13 7 19 9 19 16a8 8 0 0 1-16 0c0-4 3-6 4-9 1 3 2 4 4 4-1-3-1-6 0-10Z", fill: "currentColor" }));
+function controls(press) {
+  return (band) => {
+    band.append(h("div", { class: "td-ctl" },
+      h("div", { class: "td-rot" + (press.l ? " on" : "") }, rotIcon(-1)),
+      h("div", { class: "td-rot" + (press.r ? " on" : "") }, rotIcon(1)),
+      h("div", { class: "td-thr" + (press.t ? " on" : "") }, flameIcon(), "THRUST")));
+  };
+}
+
+/* ───────── the states ───────── */
+const TD_MOTIF = '<g fill="currentColor"><rect x="11" y="4" width="6" height="4"/><rect x="7" y="8" width="14" height="7"/><rect x="7" y="15" width="3" height="3"/><rect x="18" y="15" width="3" height="3"/><rect x="5" y="18" width="3" height="3"/><rect x="20" y="18" width="3" height="3"/><rect x="2" y="23" width="24" height="2"/></g>';
+
+function scene(state, t) {
+  const lvKey = isLevel(state) ? state : "normal", L = LV[lvKey];
+  const sc = { L, lvKey, t, pad: 1, score: 0, timer: 0.95, secs: null, press: {}, hint: null, juice: null };
+  const G = (vy, vx, tilt, wind, gust) => ({ vy, vx, tilt, wind, gust });
+  if (state === "start") {
+    Object.assign(sc, { craft: { x: 0.3, y: 0.3, ang: 0 }, fuel: 1, ghost: { x: 0.4, ok: false, bend: -0.04 }, gauges: G(0.6, 0.2, 0, -1, 0), timer: 1 });
+    sc.hint = { y: 0.52, lines: [["Hold ", "THRUST", " to slow your fall"], ["Land under ", "1.5", " and level, on the pad"]] };
+  } else if (state === "play-a") {
+    Object.assign(sc, { pad: 2, score: 36, timer: 0.62, craft: { x: 0.56, y: 0.47, ang: -14, thrust: true }, fuel: 0.66, gust: 1, ghost: { x: 0.74, ok: false, bend: 0.06 }, gauges: G(1.3, 0.9, -14, 4, 1), press: { l: true, t: true } });
+    sc.juice = { x: 0.3, y: 0.36, txt: "GUST", col: C.amber };
+  } else if (state === "play-b") {
+    Object.assign(sc, { pad: 4, score: 112, timer: 0.09, secs: 7, craft: { x: 0.505, y: 0.73, ang: -2, thrust: true }, fuel: 0.24, ghost: { x: 0.5, ok: true }, gauges: G(0.7, 0.1, -2, -1, 0), press: { t: true } });
+  } else if (state === "win") {
+    Object.assign(sc, { pad: 5, score: 188, timer: 0.22, craft: { x: 0.5, y: 0.8, ang: 0, dust: 0.6 }, fuel: 0.31, lights: 0.55, finish: "win", gauges: G(0.4, 0.0, 1, -1, 0) });
+    sc.juice = { x: 0.5, y: 0.6, txt: "+38", sub: "SOFT & CENTRAL", col: C.gold };
+    sc.run = { win: true, title: "Clean touchdown", sub: "Five pads, all on the board", score: "188", y: 0.36 };
+  } else if (state === "loss") {
+    Object.assign(sc, { pad: 3, score: 64, timer: 0.4, wreck: { x: 0.37, y: 0.8 }, fuel: 0.4, finish: "loss", gauges: G(3.1, 1.4, 14, 3, 1), gust: 0.4 });
+    sc.run = { win: false, title: "Crashed on pad 3", sub: "Too fast: 3.1 down, 14° tilt", score: "64", y: 0.36 };
+  } else if (isLevel(state)) {
+    const at = { easy: [0.4, 0.3, 0], normal: [0.36, 0.32, 0], hard: [0.42, 0.3, 6], expert: [0.5, 0.36, 0] }[state];
+    const wind = L.wind, gust = state === "hard" || state === "expert" ? 0.8 : 0;
+    Object.assign(sc, { craft: { x: at[0], y: at[1], ang: at[2], thrust: state !== "easy" }, fuel: 1, ghost: { x: L.padX + (state === "hard" ? -0.06 : 0.02), ok: state !== "hard", bend: 0.03 }, gust, timer: 1, gauges: G(state === "easy" ? 0.5 : 0.9, state === "hard" ? 0.7 : 0.2, at[2], wind, gust), slide: state === "expert" ? 0.06 : 0 });
+  }
+  return sc;
+}
+
+page({
+  kind: "arcade",
+  grp: "retro",
+  bodyClass: "retro",
+  motif: TD_MOTIF,
+  render(state, t) {
+    if (state === "reveal") {
+      const L = LV.normal;
+      return {
+        name: "Touchdown",
+        reveal: {
+          score: 188, title: "Landed", sub: "Fuel 31%", mode: "Practice · Normal",
+          left: "Pad 5 · 0.4 down · 1° · 1 px off", right: "Soft & central",
+          board: (w, hh) => worldSvg(w, hh, { L, t: 0, craft: { x: 0.5, y: 0.8, ang: 0 }, trail: true, lights: 0.4, wind: -1 }),
+        },
+      };
+    }
+    let sc;
+    if (state === "clip") {
+      const f = flightAt(t), L = LV.normal;
+      const gust = t > 2.3 && t < 4.6 ? Math.sin(((t - 2.3) / 2.3) * Math.PI) : 0;
+      const landed = t >= 6.6;
+      sc = {
+        L, lvKey: "normal", t, pad: 5, score: landed ? 150 + Math.round(38 * span(t, 6.7, 7.3)) : 150, timer: 0.3 - t * 0.012, secs: null,
+        craft: { x: f.x, y: f.y, ang: f.ang, thrust: f.thrust, dust: landed ? clamp((t - 6.6) / 1.2, 0, 1) : 0 },
+        fuel: f.fuel, gust: gust * 1.2, wind: -1,
+        ghost: landed ? null : { x: clamp(f.x + f.vx * 0.12, 0.2, 0.85), ok: Math.abs(f.x + f.vx * 0.12 - 0.5) < 0.12 && f.vy < 1.6, bend: f.vx * 0.04 },
+        gauges: { vy: f.vy, vx: f.vx, tilt: f.ang, wind: gust > 0.3 ? 4 : -1, gust: gust > 0.3 },
+        press: { l: t > 2.8 && t < 3.6, r: t > 4.0 && t < 4.6, t: f.thrust },
+        lights: landed ? clamp((t - 6.6) / 1.2, 0, 1) : null,
+        finish: t > 7.0 ? "win" : null,
+      };
+      if (gust > 0.3) sc.juice = { x: 0.24, y: 0.34, txt: "GUST", col: C.amber };
+      if (landed && t > 6.75) sc.juice = { x: 0.5, y: 0.6 - 0.04 * span(t, 6.75, 7.6), txt: "+38", sub: "SOFT & CENTRAL", col: C.gold };
+    } else sc = scene(state, t);
+    const L = sc.L, fin = !!sc.finish && state !== "clip";
+    return {
+      name: "Touchdown",
+      score: sc.score,
+      timer: sc.timer,
+      secs: sc.secs,
+      fieldClass: "",
+      finish: sc.finish,
+      band: fin ? 0 : innerHeight < 700 ? 84 : 96,
+      pills: [["Pad", `${sc.pad}/${L.pads}`, "acc"], "sp", [L.nm, null]],
+      world: (w, hh) => worldSvg(w, hh, sc),
+      controls: fin ? null : controls(sc.press),
+      overlay(field, w, hh) {
+        if (sc.hint) {
+          field.append(h("div", { class: "td-hint", style: { top: sc.hint.y * 100 + "%" } },
+            sc.hint.lines.map(([a, b, c]) => h("span", {}, a, h("b", {}, b), c))));
+        }
+        if (sc.juice) {
+          const j = sc.juice;
+          field.append(h("div", { class: "juice", style: { left: j.x * w + "px", top: j.y * hh + "px", color: j.col, fontFamily: PX, fontSize: j.sub ? "22px" : "13px" } }, j.txt));
+          if (j.sub) field.append(h("div", { class: "juice", style: { left: j.x * w + "px", top: j.y * hh + 26 + "px", color: C.white, fontFamily: PX, fontSize: "11px" } }, j.sub));
+        }
+      },
+      run: sc.run,
+    };
+  },
+});
+
+})();</script>
+</body>
+</html>
