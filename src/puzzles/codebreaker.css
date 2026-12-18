@@ -1,0 +1,210 @@
+/*
+ * Codebreaker's own look (Dec 2026, codebreakerRev 1; Joe's signed round-3 mockup, PR 752). The board is drawn on a
+ * canvas (3D: src/lib/three/games/codebreaker3d.ts; 2D: codebreakerScene.ts); this file places it, its DOM words and tap
+ * targets, and the glass-peg tray. Tokens only; imported by codebreaker.tsx alone.
+ */
+.cb-stage {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--jz-space-8);
+  width: 100%;
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.cb-space {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+}
+.cb-board {
+  position: relative;
+  flex: none;
+  font-family: var(--jz-font);
+}
+.cb-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: var(--jz-radius-lg);
+  box-shadow: var(--jz-shadow-tile);
+}
+.cb-canvas[hidden] {
+  display: none;
+}
+/* The engraved row numbers: dark in the brass; the lit row's number in ink on its teal inlay (gold on the win). */
+.cb-rownum {
+  position: absolute;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: var(--cb-fs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--jz-brass-3);
+  text-shadow: 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 45%, transparent);
+  pointer-events: none;
+}
+.cb-rownum[data-lit] {
+  font-weight: 900;
+  color: var(--jz-on-gold);
+  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-game-teal) 80%, transparent);
+}
+.cb-rownum[data-lit="win"] {
+  text-shadow: 0 0 6px color-mix(in srgb, var(--jz-game-gold) 90%, transparent);
+}
+.cb-lidmark {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: var(--cb-fs);
+  font-weight: 800;
+  line-height: 1;
+  color: color-mix(in srgb, var(--jz-brass-1) 80%, transparent);
+  pointer-events: none;
+}
+.cb-codeword {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: var(--jz-brass-1);
+  pointer-events: none;
+}
+.cb-codeword[data-tone="warn"] {
+  color: var(--jz-loss-text);
+}
+.cb-keyword {
+  position: absolute;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--jz-brass-1);
+  pointer-events: none;
+}
+.cb-lift {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cb-lift:focus-visible {
+  outline: 2px solid var(--category-logic);
+  outline-offset: -2px;
+  border-radius: var(--jz-radius-md);
+}
+
+/* The tray: glass-peg keys (one row up to 7 colours; two rows of 4 at 8, Clear and Check at their ends). */
+.cb-tray {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--jz-space-8);
+  width: 100%;
+}
+.cb-tray-row,
+.cb-tray-actions {
+  display: flex;
+  gap: var(--jz-space-8);
+  justify-content: center;
+}
+.cb-tray-actions .cb-clear {
+  flex: 1 1 0;
+}
+.cb-tray-actions .cb-check {
+  flex: 2 1 0;
+}
+.cb-tray[data-two-rows] .cb-clear,
+.cb-tray[data-two-rows] .cb-check {
+  flex: 1.1 1 0;
+  min-width: 0;
+}
+.cb-key {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  min-width: 44px;
+  max-width: 78px;
+  height: 50px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--jz-brass-1) 28%, transparent);
+  border-radius: var(--jz-radius-md);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-oak-3) 55%, var(--jz-bg)), var(--jz-bg));
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 color-mix(in srgb, var(--jz-brass-1) 16%, transparent);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  transition: transform var(--jz-dur-press) var(--jz-ease-out);
+}
+.cb-tray[data-two-rows] .cb-key {
+  max-width: none;
+}
+.cb-key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 2px var(--jz-cyan), 0 2px 0 var(--jz-ledge-2);
+}
+.cb-key:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.cb-key:focus-visible {
+  outline: 3px solid var(--jz-focus-ring);
+  outline-offset: 2px;
+}
+.cb-peg-pic {
+  display: block;
+}
+.cb-peg-pic[data-dim] {
+  opacity: 0.3;
+}
+.cb-note-out {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cb-note-out path {
+  stroke: var(--jz-loss);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+}
+.cb-note-in {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+.cb-note-in circle {
+  fill: var(--jz-gold-ink);
+  stroke: var(--jz-brass-3);
+}
+.cb-note-in path {
+  fill: none;
+  stroke: var(--jz-on-gold);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cb-example,
+.cb-reveal-board {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}

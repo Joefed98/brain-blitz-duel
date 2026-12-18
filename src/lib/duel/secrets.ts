@@ -111,6 +111,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // Codebreaker (Dec 2026): the code; live checks return only the marks (moves.server.ts).
+  codebreaker: ["code"],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

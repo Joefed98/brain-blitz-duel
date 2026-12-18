@@ -350,6 +350,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("kakuro", "Sum total", "Fill the grid without breaking a rule.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("kakuro", "Mental arithmetic", "Fill a Hard grid.", "H", "finish", false, all(FIN)),
   ch("kakuro", "Human calculator", "Fill the grid within 60 s.", "C", "speed", false, speed(40, 60)),
+  // Codebreaker (codebreaker): 150 + speed 30 + tries 20 (full at par). Its name clashes with Cryptogrid's
+  // "Codebreaker" challenge above (codeword.speed); that title is left as it is (Joe, 18 Dec 2026), noted in the PR.
+  ch("codebreaker", "Lock picked", "Crack the code.", "C", "finish", false, all(FIN)),
+  ch("codebreaker", "By the book", "Crack the code in 5 tries or fewer.", "C", "clean", false, all(FIN, f("crackedOn", "lte", 5))),
 
   /* ================================================================ Action */
   // Iron Wall (bastion): armour 110 + weak spots 30 + fast reloads 20 + drones 30 + base intact 10. bastionRev 5 (D5's

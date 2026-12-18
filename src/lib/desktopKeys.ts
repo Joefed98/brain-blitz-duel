@@ -112,6 +112,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   fillomino: [["← → ↑ ↓", "cell"], ["1–9", "number"], ["Backspace", "clear"]],
   bridges: [["Drag", "towards an island"]],
   kakuro: [["← → ↑ ↓", "cell"], ["1–9", "digit"], ["Backspace", "clear"], ["P", "pencil"]],
+  codebreaker: [["1–8", "colour"], ["Backspace", "lift a peg"], ["Enter", "check"]],
   tower: [["1–3", "peg"], ["Z", "undo"], ["R", "reset"]],
   tubes: [["1–9, 0", "flask"], ["Z", "undo"], ["R", "reset"]],
   // Pattern

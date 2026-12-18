@@ -103,6 +103,7 @@ import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
+import { codebreakerPuzzle } from "@/puzzles/codebreaker";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // Codebreaker (Logic, Dec 2026), born on the scoring standard (codebreakerRev 1).
+  codebreaker: codebreakerPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
-| UI tap | 3 | 0 | 66 | 69 |
+| game event | 48 | 0 | 1066 | 1114 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
+| UI tap | 6 | 0 | 66 | 72 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 219 | 1 | 1710 | 1930 |
 
 ## Silent and placeholder cues
 
@@ -348,6 +348,20 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `sudoku.signature` | Box Six: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `sudoku.signature` |
 | `sudoku.finish` | Box Six: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `sudoku.finish` |
+
+### Codebreaker
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `codebreaker.place` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 100 | UI tap | `codebreaker.place` |
+| `codebreaker.lift` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 100 | UI tap | `codebreaker.lift` |
+| `codebreaker.check` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 150 | game event | `codebreaker.check` |
+| `codebreaker.mark` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 90 | UI tap | `codebreaker.mark` |
+| `codebreaker.note` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 90 | game event | `codebreaker.note` |
+| `codebreaker.unlock` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `codebreaker.unlock` |
+| `codebreaker.locked` |  [codebreaker.md] |  | 5–40 (per move) | silent | none | 900 | game event | `codebreaker.locked` |
+| `codebreaker.signature` | Codebreaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `codebreaker.signature` |
+| `codebreaker.finish` | Codebreaker: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `codebreaker.finish` |
 
 ### Colour Flood
 
@@ -799,6 +813,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Turntable | pattern | practice only | music_pattern_1 (shared) | `music_pattern_rings` |
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
+| Codebreaker | logic | yes | music_logic_1 (shared) | `music_logic_codebreaker` |
 | Colour Flood | logic | yes | music_logic_2 (shared) | `music_logic_flood` |
 | Dig | logic | practice only | music_logic_1 (shared) | `music_logic_dig` |
 | Hanoi | logic | yes | music_logic_3 (shared) | `music_logic_tower` |
@@ -1871,6 +1886,12 @@ Grouped by game or screen.
 | `sudoku.combo` | Box Six: A digit completes two or more rows, columns or boxes at once (in place of sudoku.line) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.combo` | 800 | game event | `sudoku.combo` |
 | `sudoku.clear` | Box Six: A digit or pencil marks cleared (Clear, Backspace, or the same digit tapped again) [logic.md] |  | 5–40 (per move) | recorded sound | `sudoku.clear` | 120 | game event | `sudoku.clear` |
 | `music.sudoku` | Box Six round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_sudoku` |
+
+### Codebreaker
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.codebreaker` | Codebreaker round bed: music_logic_1 (logic bed shared with other games) |  | loop | recorded sound | `music_logic_1` (shared) | 60000 | music | `music_logic_codebreaker` |
 
 ### Colour Flood
 
@@ -3333,7 +3354,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
-| `music_logic_1` | music | `music.sudoku`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |
+| `music_logic_1` | music | `music.sudoku`, `music.codebreaker`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |
 | `music_logic_2` | music | `music.flow`, `music.pipes`, `music.lightsout`, `music.flood`, `music.fences`, `music.safe` | loop |
 | `music_logic_3` | music | `music.bomb`, `music.push`, `music.tower`, `music.bridges`, `music.tubes`, `music.trail` | loop |
 | `standings_loop` | music | `music.standings` | loop |

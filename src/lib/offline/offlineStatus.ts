@@ -28,6 +28,8 @@ export const ONLINE_ONLY_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "codeword",
   "swapword",
   "bomb",
+  // Codebreaker (Dec 2026): each Check asks the server for the marks.
+  "codebreaker",
 ]);
 
 /** At most this many deals a game in one pack (the pack's full size), and this many games in one server call. */

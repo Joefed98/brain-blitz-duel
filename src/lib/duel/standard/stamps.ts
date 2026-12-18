@@ -101,6 +101,9 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   fillomino: s("fillominoRev", 0),
   bridges: s("bridgesRev", 0),
   kakuro: s("kakuroRev", 0),
+  // Codebreaker (Logic, Dec 2026, codebreakerRev 1; standard/codebreaker.server.ts), born on the standard. Its tries carry
+  // their own times, so it needs no draft timeline.
+  codebreaker: s("codebreakerRev", 0, false),
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

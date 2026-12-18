@@ -20,6 +20,7 @@ import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
+import { CODEBREAKER_INTRO_SCORE } from "./standard/codebreakerRules";
 
 /**
  * Plain-English SCORE lines for the round intro: at most two short lines on a phone,
@@ -61,6 +62,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // "speed points" for the brief's "speed bonus": the intro wording check rejects "speed bonus".
     numline: standardNumberIntro("numline"),
     kakuro: gridStandardIntro("kakuro"),
+    // Codebreaker (Dec 2026): standard/codebreakerRules.ts.
+    codebreaker: CODEBREAKER_INTRO_SCORE,
     tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
 
     // Attention
