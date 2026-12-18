@@ -1,11 +1,6 @@
 [
  {
   "game": "balltrack",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "balltrack",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "balltrack",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "balltrack",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

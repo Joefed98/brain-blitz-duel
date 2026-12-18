@@ -97,9 +97,17 @@ try {
         const errors = [];
         page.on("pageerror", (e) => errors.push(String(e)));
         page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-        for (const [i, frame] of frames.map((f) => [FRAMES.indexOf(f), f])) {
+        // extra frames a game asks for (e.g. a gold win beside the family-colour win), named after the frame they sit by
+        await open(page, game, "start", w, h);
+        const extras = await page.evaluate(() => window.__game.extraFrames || {});
+        const shots = frames.map((f) => [
+          `${String(FRAMES.indexOf(f) + 1).padStart(2, "0")}-${f}`,
+          f,
+        ]);
+        if (!fArg) for (const [f, slot] of Object.entries(extras)) shots.push([`${slot}-${f}`, f]);
+        for (const [stem, frame] of shots) {
           await open(page, game, frame, w, h);
-          const file = path.join(dir, `${String(i + 1).padStart(2, "0")}-${frame}.png`);
+          const file = path.join(dir, `${stem}.png`);
           await page.screenshot({ path: file, clip: { x: 0, y: 0, width: w, height: h } });
           const m = await page.evaluate(() => window.__measure());
           const L = await page.evaluate(() => window.__layout);

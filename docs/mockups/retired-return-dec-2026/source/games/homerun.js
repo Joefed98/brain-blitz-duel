@@ -4,6 +4,9 @@ import { canvasTex, glowSprite, labelMesh, std, phys, gesture, pill, rng } from 
 
 const NAVY = "#14254d";
 const D2R = Math.PI / 180;
+// Round 2: the ball at its sim size. The sim's pitch is pitchR(1) = 6.5 px at the plate against a 92 px zone
+// (HOMERUN_ZONE_X0..X1); this scene's zone is 0.46 m wide, so the ball's radius here is 0.46 × 6.5 / 92 m.
+const SIM_BALL_R = (0.46 * 6.5) / 92;
 
 const game = {
   id: "homerun",
@@ -16,11 +19,13 @@ const game = {
     "One innings at a night ballpark, in 3D from behind the plate. Read each pitch by its seams and spin, swing or take, manage the count. Where you swipe and when you meet it places the ball: the fielders shift for every batter and the gaps between them light up.",
   motif:
     '<path d="M3.3 15.8L7.6 12.2L14.3 5.8L17.1 9.4L9.2 14.3L4.7 17.6Z"/><path d="M1.9 17A1.7 1.7 0 1 0 5.3 17A1.7 1.7 0 1 0 1.9 17Z"/><path d="M14 6A4 4 0 1 0 22 6A4 4 0 1 0 14 6Z"/>',
+  round2:
+    "Round 2: the ball is drawn at its sim size (6.5 px against a 92 px zone), no longer 1.8× bigger. It is a small dot in flight, so each pitch now leaves a short wake in its own colour, the batter has a cool rim light and the lit gaps are brighter.",
   captions: {
     start:
       "Behind the plate, count 0 and 0. The coach shows both controls: swipe the pad to swing (its direction places the ball), Contact or Power chosen before the pitch.",
     play1:
-      "A curveball in flight: red seams tumbling forward. The pitch read lens names it on Easy and Normal; the zone shows where it will cross. Count 2 and 1.",
+      "A curveball in flight, at the sim’s ball size, trailing a red wake. The lens shows its seams up close and names it on Easy and Normal. Count 2 and 1.",
     play2:
       "Contact: a swipe towards right centre sends a line drive into the lit gap between the shifted fielders. Gap hit, double.",
     win: "Last swing of the innings clears the wall: fireworks over the stands, the scoreboard flashes. In-world win.",
@@ -30,7 +35,7 @@ const game = {
     easy: "Easy: fastballs and changeups only, the lens names every pitch, a timing ring closes on the ball, wide perfect window.",
     normal:
       "Normal: curveballs join, the fielders shift for each batter (pull, straight or oppo), the lens still names the pitch.",
-    hard: "Hard: sliders join and pitches tunnel (same release, then they split); no lens, you read the seams yourself.",
+    hard: "Hard: sliders join and pitches tunnel (same release, then they split); no lens, so you read the wake and the break yourself.",
     expert:
       "Expert: a late-dropping splitter, the pitcher changes his arm slot, a deeper shift and a centre fielder who climbs the wall.",
   },
@@ -397,6 +402,10 @@ async function setup(ctx) {
   const plateLight = new THREE.PointLight("#ffe9c8", 18, 14, 1.6);
   plateLight.position.set(2, 6, 3);
   scene.add(plateLight);
+  // round 2: a cool rim on the batter from the dugout side, so the navy kit lifts off the dirt
+  const batterRim = new THREE.PointLight("#9fc4ff", 14, 7, 1.6);
+  batterRim.position.set(-2.6, 2.6, -1.6);
+  scene.add(batterRim);
 
   const W = new THREE.Group();
   scene.add(W);
@@ -658,14 +667,27 @@ async function setup(ctx) {
   umpire.g.visible = false;
   W.add(umpire.g);
 
-  // the ball (drawn 1.8× for reading at phone size)
+  // the ball, at the sim's size (SIM_BALL_R): no enlargement, so what is drawn is what is hit
   const sTex = seamTex();
-  const ballM = std("#ffffff", 0.55, 0, { map: sTex });
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.037 * 1.8, 40, 24), ballM);
+  const ballM = std("#ffffff", 0.55, 0, {
+    map: sTex,
+    emissive: "#ffffff",
+    emissiveIntensity: 0.18,
+  });
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(SIM_BALL_R, 40, 24), ballM);
   ball.castShadow = true;
   W.add(ball);
-  const ballGlow = glowSprite("#ffffff", 0.45, 0.35);
+  const ballGlow = glowSprite("#ffffff", 0.22, 0.3);
   W.add(ballGlow);
+  // the pitch's wake: a fading streak in the pitch's colour behind the ball (an effect, not the ball)
+  const tail = [];
+  for (let i = 0; i < 14; i++) {
+    const sp = glowSprite("#ffffff", 0.07, 0.6);
+    sp.material.blending = THREE.NormalBlending;
+    sp.visible = false;
+    W.add(sp);
+    tail.push(sp);
+  }
   const trail = new THREE.Mesh(
     new THREE.BufferGeometry(),
     new THREE.MeshBasicMaterial({
@@ -809,6 +831,7 @@ async function setup(ctx) {
     edgeM,
     ball,
     ballGlow,
+    tail,
     trail,
     sprays,
     zone,
@@ -894,7 +917,7 @@ function placeFielders(w, shift, opts = {}) {
     g.geometry.dispose();
     g.geometry = new THREE.RingGeometry(46, 96, 24, 1, (90 - a1) * D2R, (a1 - a0) * D2R);
     g.visible = opts.gaps !== false;
-    g.material.opacity = opts.hot === i ? 0.55 : 0.3;
+    g.material.opacity = opts.hot === i ? 0.7 : 0.4;
   }
   return angles;
 }
@@ -1012,7 +1035,8 @@ async function pose(ctx, w, frame, t) {
   const lv = ["easy", "normal", "hard", "expert"].includes(frame) ? frame : "normal";
   ctx.renderer.toneMappingExposure = game.exposure;
   w.ball.scale.setScalar(1);
-  w.ballGlow.scale.set(0.45, 0.45, 1);
+  w.ballGlow.scale.set(0.22, 0.22, 1);
+  w.tail.forEach((sp) => (sp.visible = false));
   w.fireworks.visible = false;
   w.trail.visible = false;
   w.sprays.clear();
@@ -1060,11 +1084,40 @@ async function pose(ctx, w, frame, t) {
   posePitcher(w, "set");
   poseBatter(w, "stance");
 
-  const setBall = (curve, u, spin = 0) => {
+  // the pitch's colour on its wake: what the seams say, carried behind the ball
+  const WAKE = {
+    fast: "#eef2ff",
+    curve: "#ff5a6e",
+    slider: "#22e4ff",
+    change: "#9fe870",
+    split: "#e2c07a",
+  };
+  const setBall = (curve, u, spin = 0, kind = "fast") => {
     const p = curve.getPoint(u);
     w.ball.position.copy(p);
     w.ball.rotation.set(spin, 0.4, 0.2);
     w.ballGlow.position.copy(p);
+    w.tail.forEach((sp, i) => {
+      const uu = u - (i + 1) * 0.011;
+      sp.visible = uu > 0.02;
+      if (!sp.visible) return;
+      sp.position.copy(curve.getPoint(uu));
+      sp.material.color.set(WAKE[kind]);
+      sp.material.opacity = 0.85 * (1 - i / w.tail.length);
+      const k = 0.09 * (1 - (i / w.tail.length) * 0.5);
+      sp.scale.set(k, k, 1);
+    });
+  };
+  // a batted ball's size in flight: the sim's own px (6.5 at contact down to 1.2 at the landing, a touch
+  // larger on the outfield), turned into this camera's world units at the ball's distance
+  const flightScale = (p, u) => {
+    camera.updateMatrixWorld();
+    const pxR = Math.max(1.1, 6.5 * (1 - u) + 1.2 * u) * (u > 0.3 ? 1.3 : 1);
+    const d = camera.position.distanceTo(p);
+    const perPx = (2 * d * Math.tan((camera.fov * D2R) / 2)) / Hh;
+    // a soft halo about 9 px round it so the eye finds it (an effect: the ball's own edge stays at sim size)
+    w.ballGlow.scale.set(perPx * 18, perPx * 18, 1);
+    return (pxR * perPx) / SIM_BALL_R;
   };
 
   if (frame === "start") {
@@ -1101,7 +1154,7 @@ async function pose(ctx, w, frame, t) {
     const endY = kind === "split" ? 0.56 : kind === "curve" ? 0.72 : 0.86;
     const c = pitchPath(kind, endX, endY);
     const u = lv === "easy" ? 0.68 : 0.6;
-    setBall(c, u, 1.2);
+    setBall(c, u, 1.2, kind);
     // where it will cross (Easy and Normal show it)
     w.target.position.set(endX, endY, 0.01);
     w.target.visible = lv === "easy";
@@ -1165,9 +1218,9 @@ async function pose(ctx, w, frame, t) {
     w.trail.material.opacity = 0.9;
     const p = hit.getPoint(0.72);
     w.ball.position.copy(p);
-    w.ball.scale.setScalar(8);
+    const fs2 = flightScale(p, 0.72);
+    w.ball.scale.setScalar(fs2);
     w.ballGlow.position.copy(p);
-    w.ballGlow.scale.set(4, 4, 1);
     const land = dirOf(18, 84, 0);
     const ring = new THREE.Mesh(
       new THREE.RingGeometry(2.4, 3.2, 40),
@@ -1205,9 +1258,9 @@ async function pose(ctx, w, frame, t) {
     w.trail.material.opacity = 0.95;
     const p = hit.getPoint(0.86);
     w.ball.position.copy(p);
-    w.ball.scale.setScalar(14);
+    const fsw = flightScale(p, 0.86);
+    w.ball.scale.setScalar(fsw);
     w.ballGlow.position.copy(p);
-    w.ballGlow.scale.set(9, 9, 1);
     w.fireworks.visible = true;
     ctx.renderer.toneMappingExposure = 1.15;
     out.edge = "win";
@@ -1221,7 +1274,7 @@ async function pose(ctx, w, frame, t) {
     poseBatter(w, "take");
     const ang = placeFielders(w, 12, { gaps: false });
     const c = pitchPath("fast", 0.17, 0.98);
-    setBall(c, 1, 0.3);
+    setBall(c, 1, 0.3, "fast");
     w.zoneM.color.set("#ff3b5c");
     w.zoneM.opacity = 0.95;
     w.zoneFill.material.color.set("#e5243f");
@@ -1298,7 +1351,7 @@ async function pose(ctx, w, frame, t) {
         posePitcher(w, "release");
         poseBatter(w, t > 1.15 ? "load" : "stance");
         const u = (t - 0.7) / 0.63;
-        setBall(pitchPath("curve", 0.06, 0.72), u, u * 20);
+        setBall(pitchPath("curve", 0.06, 0.72), u, u * 20, "curve");
         lensAt("curve", u * 20);
         html += lensLabel("curve");
       } else {
@@ -1313,15 +1366,14 @@ async function pose(ctx, w, frame, t) {
         const p = hit.getPoint(u);
         w.ball.position.copy(p);
         w.ballGlow.position.copy(p);
-        const s = 1 + u * 7;
-        w.ball.scale.setScalar(s);
-        w.ballGlow.scale.set(s, s, 1);
         // camera rises to follow
         const k = ease(Math.min(1, (t - 1.4) / 1.4));
         camera.position.set(0.7 + k * 1.3, 4.3 + k * 15.7, 8.2 + k * 15.8);
         camera.lookAt(k * 3, -3.2 + k * 3.2, -30 - k * 22);
         camera.fov = (tall ? 40 : 37) + k * 10;
         camera.updateProjectionMatrix();
+        const s = flightScale(p, u);
+        w.ball.scale.setScalar(s);
         if (u > 0.98) {
           html += tag(dirOf(18, 84, 9), `<b>Gap hit, double</b>`, "gold");
           runs = 3;
@@ -1351,7 +1403,7 @@ async function pose(ctx, w, frame, t) {
         posePitcher(w, "release");
         poseBatter(w, "take");
         const u = Math.min(1, (t - 3.95) / 0.6);
-        setBall(pitchPath("slider", 0.42, 0.7), u, u * 18);
+        setBall(pitchPath("slider", 0.42, 0.7), u, u * 18, "slider");
         lensAt("slider", u * 18);
         html += lensLabel("slider");
         if (u >= 1) {
@@ -1379,7 +1431,7 @@ async function pose(ctx, w, frame, t) {
           w.ballGlow.visible = false;
         } else {
           const u = (t - 5.2) / 0.45;
-          setBall(pitchPath("fast", 0.0, 0.9), u, u * 30);
+          setBall(pitchPath("fast", 0.0, 0.9), u, u * 30, "fast");
           lensAt("fast", u * 30);
           html += lensLabel("fast");
         }
@@ -1395,12 +1447,11 @@ async function pose(ctx, w, frame, t) {
         const p = hit.getPoint(u * 0.9);
         w.ball.position.copy(p);
         w.ballGlow.position.copy(p);
-        const s = 1 + u * 6;
-        w.ball.scale.setScalar(s);
-        w.ballGlow.scale.set(s, s, 1);
         const k = ease(Math.min(1, (t - 5.7) / 1.6));
         camera.position.set(0.7 - k * 2, 4.3 + k * 10, 8.2 + k * 6);
         camera.lookAt(0, -3.2 + k * 12, -30 - k * 30);
+        const s = flightScale(p, u);
+        w.ball.scale.setScalar(s);
         if (u > 0.85) {
           w.fireworks.visible = true;
           html += `<div class="finish win" style="top:${Hh * 0.42}px"><div class="big">Home run!</div><div class="small">Two runs in</div></div>`;

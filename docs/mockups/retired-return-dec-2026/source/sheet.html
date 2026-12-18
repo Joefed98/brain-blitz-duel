@@ -31,12 +31,35 @@
         line-height: 21px;
         color: #b5c6dd;
         margin: 4px 0 18px;
-        max-width: 1500px;
+        max-width: 2400px;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(5, auto);
-        gap: 22px 18px;
+        grid-template-columns: repeat(4, auto);
+        gap: 26px 28px;
+      }
+      .pair {
+        display: flex;
+        gap: 8px;
+      }
+      .half .tag {
+        font-weight: 700;
+        font-size: 13px;
+        line-height: 18px;
+        color: #8f9bbf;
+        margin-bottom: 4px;
+      }
+      .half:last-child .tag {
+        color: #eef2ff;
+      }
+      .none {
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px #1e2640;
+        color: #8f9bbf;
+        font-weight: 700;
+        font-size: 15px;
       }
       figure img {
         display: block;
@@ -102,11 +125,28 @@
         hard: "Hard",
         expert: "Expert",
       };
+      const shots = names.map((n, i) => [
+        `${String(i + 1).padStart(2, "0")}-${n}`,
+        `${String(i + 1).padStart(2, "0")} ${titles[n]}`,
+        g.captions[n],
+        true,
+      ]);
+      for (const [f, slot] of Object.entries(g.extraFrames || {}))
+        shots.push([
+          `${slot}-${f}`,
+          `${slot} ${g.extraTitles?.[f] || f}`,
+          g.captions[f] || "",
+          false,
+        ]);
       const s = document.getElementById("sheet");
-      s.innerHTML = `<h1>${g.name} <span>${g.familyName}</span> · ${w} × ${h}</h1><div class="lead">${g.oneLine}</div><div class="grid">${names
+      const cell = (src, label) =>
+        src
+          ? `<div class="half"><div class="tag">${label}</div><img src="${src}" width="${w}" height="${h}"></div>`
+          : `<div class="half"><div class="tag">${label}</div><div class="none" style="width:${w}px;height:${h}px">New in round 2</div></div>`;
+      s.innerHTML = `<h1>${g.name} <span>${g.familyName}</span>, round 1 beside round 2, ${w} × ${h}</h1><div class="lead">${g.round2 || g.oneLine}</div><div class="grid">${shots
         .map(
-          (n, i) =>
-            `<figure><img src="../${game}/${w}x${h}/${String(i + 1).padStart(2, "0")}-${n}.png" width="${w}" height="${h}"><figcaption style="width:${w}px"><b>${String(i + 1).padStart(2, "0")} ${titles[n]}</b>${g.captions[n]}</figcaption></figure>`,
+          ([stem, title, cap, had]) =>
+            `<figure><div class="pair">${cell(had ? `../${game}/round-1/${w}x${h}/${stem}.png` : null, "Round 1")}${cell(`../${game}/${w}x${h}/${stem}.png`, "Round 2")}</div><figcaption style="width:${2 * w + 8}px"><b>${title}</b>${cap}</figcaption></figure>`,
         )
         .join("")}</div>`;
       await Promise.all(

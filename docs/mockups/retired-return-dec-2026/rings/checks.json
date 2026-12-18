@@ -1,11 +1,6 @@
 [
  {
   "game": "rings",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "rings",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "rings",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "rings",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

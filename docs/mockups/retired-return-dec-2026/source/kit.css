@@ -387,6 +387,11 @@ svg.gesture {
     inset 0 0 0 3px var(--fam),
     inset 0 0 60px rgba(226, 192, 122, 0.35);
 }
+.edge.wingold {
+  box-shadow:
+    inset 0 0 0 3px var(--jz-gold),
+    inset 0 0 60px rgba(226, 192, 122, 0.4);
+}
 .edge.loss {
   box-shadow:
     inset 0 0 0 3px var(--jz-loss),
@@ -400,7 +405,7 @@ svg.gesture {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 12px;
+  padding: 0 10px;
   background: rgba(6, 8, 15, 0.9);
   z-index: 9;
 }
@@ -424,6 +429,18 @@ svg.gesture {
   font-stretch: 120%;
   font-size: 40px;
   font-variant-numeric: tabular-nums;
+}
+.strip .numstack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.strip .numstack .of {
+  align-self: flex-start;
+  padding: 0;
+  font-size: 13px;
+  line-height: 15px;
+  margin-top: -2px;
 }
 .strip .num {
   font-weight: 800;
@@ -452,15 +469,9 @@ svg.gesture {
 .strip .lab b.tier {
   color: var(--jz-gold);
   font-style: italic;
-  font-stretch: 85%;
-  font-size: 15px;
-  line-height: 19px;
-}
-@media (min-width: 386px) {
-  .strip .lab b.tier {
-    font-size: 17px;
-    line-height: 21px;
-  }
+  font-stretch: 100%;
+  font-size: 17px;
+  line-height: 21px;
 }
 .strip .lab span {
   display: block;
@@ -471,14 +482,14 @@ svg.gesture {
 }
 .strip .bd {
   min-height: 44px;
-  padding: 0 10px;
+  padding: 0 12px;
   border-radius: 12px;
   border: 1px solid rgba(181, 198, 221, 0.4);
   display: inline-flex;
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 15px;
   white-space: nowrap;
 }
 .prog {
@@ -556,4 +567,7 @@ svg.gesture {
   z-index: 5;
   transform: translate(-50%, -50%);
   white-space: nowrap;
+}
+.strip .numstack .num {
+  line-height: 42px;
 }

@@ -1,11 +1,6 @@
 [
  {
   "game": "bullseye",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "bullseye",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "bullseye",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

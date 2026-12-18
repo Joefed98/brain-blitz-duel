@@ -24,6 +24,8 @@ const game = {
   familyName: "Sports",
   exposure: 0.92,
   envIntensity: 0.55,
+  round2:
+    "Round 2 polish: the camera sits a little higher and tighter, so the tower and the turning ring fill more of the frame; a white arrow on every play frame shows which way the ring is turning; the called cup's ×2 badge sits beside the cup, not floating over the board; the start swipe begins on the ball itself.",
   oneLine:
     "Funfair skee-ball in 3D. Swipe up the lane: the curve of your swipe spins the ball, its speed is the power. Speed lanes boost a roll, a ring of cups spins at the top, the called cup pays double and a bank off the backboard reaches the high cups.",
   motif:
@@ -679,9 +681,10 @@ async function pose(ctx, w, frame, t) {
   const { camera } = ctx;
   const tall = ctx.tall;
   // camera behind the ball, looking up the lane
-  camera.fov = tall ? 47 : 44;
-  camera.position.set(0, 1.45, 1.25);
-  camera.lookAt(0, 1.75, -6.4);
+  // round 2: a touch higher and tighter so the tower and the turning ring fill more of the frame
+  camera.fov = tall ? 42 : 40;
+  camera.position.set(0, 1.62, 1.35);
+  camera.lookAt(0, 1.86, -6.4);
   camera.updateProjectionMatrix();
 
   const lv = ["easy", "normal", "hard", "expert"].includes(frame) ? frame : "normal";
@@ -749,8 +752,17 @@ async function pose(ctx, w, frame, t) {
   };
   const hud = (l, r) =>
     `<div class="hud" style="left:10px;top:10px">${l}</div><div class="hud" style="right:10px;top:10px">${r}</div>`;
-  const tagCalled = (cw) =>
-    tag(cw.clone().add(new THREE.Vector3(0, 0.3, 0)), `Called <b class="gd">×2</b>`, "", 0, -8);
+  const tagCalled = (cw) => tag(cw.clone(), `<b>×2</b>`, "gold", -44, 30);
+  // round 2: the ring's turn is drawn on every play frame, so the moving target reads at a glance
+  const spinArrow = (col = "#ffffff") => {
+    const c = ctx.project(w.board.localToWorld(w.carousel.position.clone()));
+    const r = Math.max(56, W * 0.19);
+    const ry = r * 0.42;
+    const y0 = c.y - 2;
+    const arc = `M${c.x - r} ${y0} A ${r} ${ry} 0 0 1 ${c.x + r} ${y0}`;
+    const head = `M${c.x + r} ${y0 + 1} l-11 -7 M${c.x + r} ${y0 + 1} l5 -12`;
+    return `<svg class="gesture" style="left:0;top:0;overflow:visible" width="1" height="1"><path d="${arc}" fill="none" stroke="#2a0710" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="${head}" stroke="#2a0710" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="${arc}" fill="none" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/><path d="${head}" stroke="${col}" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+  };
 
   const H = ctx.H;
   const W = ctx.W;
@@ -758,21 +770,24 @@ async function pose(ctx, w, frame, t) {
   if (frame === "start") {
     carouselAngle = 0.2;
     const cw = cupWorld();
-    w.ball.position.set(0.05, laneY(0.2) + 0.11, 0.2);
+    w.ball.position.set(0.05, laneY(-3.0) + 0.11, -3.0);
     restAt(8);
+    // round 2: the swipe starts on the ball itself
+    const bp = ctx.project(w.ball.position.clone());
     const g = gesture(
       [
-        [W * 0.55, H * 0.93],
-        [W * 0.5, H * 0.72],
-        [W * 0.4, H * 0.55],
+        [bp.x, bp.y],
+        [W * 0.5, H * 0.7],
+        [W * 0.4, H * 0.56],
       ],
-      { curve: `M${W * 0.55} ${H * 0.93} Q ${W * 0.6} ${H * 0.68} ${W * 0.4} ${H * 0.55}` },
+      { curve: `M${bp.x} ${bp.y} Q ${W * 0.6} ${H * 0.68} ${W * 0.4} ${H * 0.56}` },
     );
     out.world =
       hud(pill(`Ball <b>1</b> of 9`), pill(`Called <b class="gd">40 ×2</b>`)) +
       tagCalled(cw) +
+      spinArrow() +
       g +
-      `<div class="coach" style="left:50%;transform:translateX(-50%);top:${H * 0.38}px;width:${Math.min(300, W - 40)}px">Swipe up the lane<small>Curve your swipe to spin the ball. Faster is further.</small></div>`;
+      `<div class="coach" style="left:50%;transform:translateX(-50%);top:${H * 0.47}px;width:${Math.min(300, W - 40)}px">Swipe up the lane<small>Curve your swipe to spin the ball. Faster is further.</small></div>`;
     out.controls = controls(0, "Swipe in the lane: curve for spin, speed for power");
     out.header = { score: 0, frac: 1 };
   } else if (frame === "play1" || ["easy", "normal", "hard", "expert"].includes(frame)) {
@@ -806,6 +821,9 @@ async function pose(ctx, w, frame, t) {
       extra += tag(
         c.clone().add(new THREE.Vector3(0.45, -0.5, 0)),
         `<span style="color:#ff9a6a">Reverses</span>`,
+        "",
+        34,
+        14,
       );
     }
     if (lv === "expert") {
@@ -816,6 +834,7 @@ async function pose(ctx, w, frame, t) {
       hud(pill(`Ball <b>4</b> of 9`), pill(`Called <b class="gd">40 ×2</b>`)) +
       tag(ballP.clone().add(new THREE.Vector3(-0.15, 0.25, 0)), `<span class="cy">Boost</span>`) +
       tagCalled(cw) +
+      (lv === "hard" ? "" : spinArrow()) +
       extra;
     out.controls = controls(
       3,

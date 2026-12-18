@@ -9,7 +9,7 @@ const POST = 3.66;
 const BAR = 2.44;
 const BALL0 = new THREE.Vector3(0.8, 0.11, 0);
 const HOOP = new THREE.Vector3(-3.0, 1.98, GOAL_Z + 0.05);
-const PASS_SPOT = new THREE.Vector3(-0.7, 0.11, -2.0);
+const PASS_SPOT = new THREE.Vector3(-0.35, 0.11, -3.2);
 
 const game = {
   id: "freekick",
@@ -22,23 +22,25 @@ const game = {
     "Ten free kicks under the floodlights, in 3D behind the ball. Draw the shot: the line is the path, its bend the curl, its length the power. The keeper reads your last kick, the wall jumps, and before each kick you choose: strike it direct, or square it to a runner and hit it first time.",
   motif:
     '<path fill-rule="evenodd" d="M2 4h20v13h-2.2V6.2H4.2V17H2Z"/><path d="M15.2 7.8A2.3 2.3 0 1 0 19.8 7.8A2.3 2.3 0 1 0 15.2 7.8ZM16.4 7.8A1.1 1.1 0 1 1 18.6 7.8A1.1 1.1 0 1 1 16.4 7.8Z" fill-rule="evenodd"/><path d="M5 19.3A2.2 2.2 0 1 0 9.4 19.3A2.2 2.2 0 1 0 5 19.3Z"/><path d="M8.6 17.6Q12 11 15.6 9.4L16.4 10.6Q13 12.4 10 18.2Z"/>',
+  round2:
+    "Round 2: the camera drops low and close behind the ball, so the goal, keeper and wall fill the top of the screen and the drawn line runs up from the bottom. The keeper’s read is now a cyan ghost of the dive he has guessed, the wall’s jump lights rings on the turf, and the hoop is a solid gold rim with its own light.",
   captions: {
     start:
-      "Behind the ball, wall of four, keeper on his line, the gold hoop in the top corner. The coach shows the stroke; the bar below picks Direct or Short pass before each kick.",
+      "Low behind the ball: the wall, the keeper and the gold hoop in the top corner fill the top of the screen. The coach shows the stroke; the bar below picks Direct or Short pass before each kick.",
     play1:
-      "A drawn shot: the line bends round the end of the wall and into the hoop. Length is the power, the bend is the curl. The keeper leans the way your last goal went.",
+      "A drawn shot bends round the end of the wall into the hoop. The keeper’s read is in the world: a cyan ghost of the dive he expects, to the side your last goal went.",
     play2:
-      "Short pass: the ball is squared to the runner and a gold ring closes on him. Draw the strike as he meets it. The wall is jumping, so low is on.",
-    win: "Tenth kick through the hoop into the top bin: the net bulges, the boards flash gold. In-world win.",
-    loss: "The keeper reads it and holds the last kick: the stadium dims under a red edge. In-world loss.",
+      "Short pass: the ball is squared and the runner meets it in the gold ring. The wall is in the air, cyan rings under their boots, so low is on.",
+    win: "Tenth kick through the hoop into the top bin: the rim flares, the net bulges and the keeper is beaten at full stretch. In-world win.",
+    loss: "He read it: the keeper lands exactly on his cyan ghost and holds the ball, and the stadium dims under a red edge. In-world loss.",
     reveal:
-      "Reveal B: the goal as the stage with every kick marked where it crossed the line; gold rings are top bins.",
+      "Reveal B: the goal mouth from the penalty spot, every kick marked where it crossed the line; gold rings are top bins.",
     easy: "Easy: a wall of three, a big hoop, a slow keeper who doesn’t read, still air.",
     normal:
-      "Normal: a wall of four that jumps on some kicks; the keeper leans the way your last goal went.",
+      "Normal: a wall of four that jumps on some kicks; the keeper’s ghost shows the way your last goal went.",
     hard: "Hard: rain (less curl, a skidding bounce), a wall of five with one late jumper, the keeper reads your last two kicks.",
     expert:
-      "Expert: wind on the flags, a smaller hoop, a defender closing the runner on a short pass, and a keeper who feints one way.",
+      "Expert: wind on the flags, a smaller hoop, a defender closing the runner, and a keeper who feints: his body leans one way, his ghost shows the other.",
   },
   controlsHeight: (f, H) => (H >= 800 ? 120 : 110),
 };
@@ -413,12 +415,44 @@ async function setup(ctx) {
     emissive: "#8a6010",
     emissiveIntensity: 0.9,
   });
-  const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.045, 12, 64), hoopM);
+  const hoop = new THREE.Group();
   hoop.position.copy(HOOP);
+  hoop.add(new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.075, 16, 72), hoopM));
+  // studs round the rim, so it reads as a made object and not a ring of light
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    const st = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 8), hoopM);
+    st.position.set(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.05);
+    hoop.add(st);
+  }
+  const hoopVeil = new THREE.Mesh(
+    new THREE.CircleGeometry(0.44, 48),
+    new THREE.MeshBasicMaterial({
+      color: "#ffd36a",
+      transparent: true,
+      opacity: 0.12,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  hoop.add(hoopVeil);
+  // a bracket arm from the post and the bar: the hoop hangs in the corner
+  for (const [ax, ay, len, rz] of [
+    [-POST + 0.18, 2.3, 0.55, 0.9],
+    [-3.6, 2.42, 0.35, 0],
+  ]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, len, 8), hoopM);
+    arm.position.set(ax, ay, GOAL_Z + 0.05);
+    arm.rotation.z = rz;
+    W.add(arm);
+  }
   W.add(hoop);
-  const hoopGlow = glowSprite("#ffc23a", 1.8, 0.45);
+  const hoopGlow = glowSprite("#ffb21a", 1.8, 0.42);
   hoopGlow.position.copy(HOOP);
   W.add(hoopGlow);
+  const hoopLight = new THREE.PointLight("#ffc96a", 6, 6, 1.5);
+  hoopLight.position.copy(HOOP).add(new THREE.Vector3(0, 0, 0.6));
+  W.add(hoopLight);
 
   // LED boards and stands
   const boards = new THREE.Mesh(
@@ -485,6 +519,89 @@ async function setup(ctx) {
   }
   const keeper = makeFigure(kit("#d6ff2e", "#1b1f2a", "#d6ff2e", "#1a120c", "#f2f2f2"));
   W.add(keeper.g);
+  // the keeper's read: a cyan ghost of the dive he has guessed, and a lit wedge on the turf
+  const ghostM = new THREE.MeshBasicMaterial({
+    color: "#22e4ff",
+    transparent: true,
+    opacity: 0.5,
+    depthWrite: false,
+  });
+  const ghost = makeFigure({
+    shirt: ghostM,
+    shorts: ghostM,
+    sock: ghostM,
+    skin: ghostM,
+    hair: ghostM,
+    shoe: ghostM,
+    glove: ghostM,
+  });
+  ghost.g.traverse((o) => {
+    o.castShadow = false;
+    o.renderOrder = 4;
+  });
+  W.add(ghost.g);
+  const readWedge = new THREE.Mesh(
+    new THREE.RingGeometry(0.4, 3.2, 40, 1, 0, Math.PI * 0.42),
+    new THREE.MeshBasicMaterial({
+      color: "#22e4ff",
+      transparent: true,
+      opacity: 0.28,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  readWedge.rotation.x = -Math.PI / 2;
+  readWedge.renderOrder = 3;
+  W.add(readWedge);
+  const readArrow = new THREE.Mesh(
+    new THREE.ShapeGeometry(
+      (() => {
+        const sh = new THREE.Shape();
+        sh.moveTo(0, 0.32);
+        sh.lineTo(0.5, 0);
+        sh.lineTo(0, -0.32);
+        sh.lineTo(0.1, 0);
+        sh.closePath();
+        return sh;
+      })(),
+    ),
+    new THREE.MeshBasicMaterial({
+      color: "#22e4ff",
+      transparent: true,
+      opacity: 0.95,
+      side: THREE.DoubleSide,
+    }),
+  );
+  readArrow.renderOrder = 6;
+  W.add(readArrow);
+  // wall jump: a ring on the turf under each man that grows as he leaves the ground
+  const jumpRings = [];
+  for (let i = 0; i < 5; i++) {
+    const r = new THREE.Mesh(
+      new THREE.RingGeometry(0.2, 0.3, 32),
+      new THREE.MeshBasicMaterial({
+        color: "#22e4ff",
+        transparent: true,
+        opacity: 0.8,
+        depthWrite: false,
+      }),
+    );
+    r.rotation.x = -Math.PI / 2;
+    r.renderOrder = 3;
+    W.add(r);
+    jumpRings.push(r);
+  }
+  const underGlow = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 0.5),
+    new THREE.MeshBasicMaterial({
+      color: "#ffd36a",
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    }),
+  );
+  underGlow.renderOrder = 3;
+  W.add(underGlow);
   const runner = makeFigure(kit("#14254d", "#f1f1f1", "#14254d"));
   W.add(runner.g);
   const defender = makeFigure(kit("#c8202f", "#f1f1f1", "#c8202f"));
@@ -630,6 +747,12 @@ async function setup(ctx) {
     hoop,
     hoopM,
     hoopGlow,
+    hoopLight,
+    ghost,
+    readWedge,
+    readArrow,
+    jumpRings,
+    underGlow,
     back,
     backBase,
     boards,
@@ -648,7 +771,35 @@ function placeWall(w, n, jump = 0, late = -1) {
     const jj = i === late ? jump * 0.25 : jump;
     setFigure(f, wallPose(jj));
     f.g.position.set(x, jj * 0.6, WALL_Z);
+    const r = w.jumpRings[i];
+    r.visible = i < n && jj > 0.05;
+    r.position.set(x, 0.015, WALL_Z + 0.05);
+    r.scale.setScalar(1 + jj * 1.1);
+    r.material.opacity = 0.35 + jj * 0.55;
+    r.material.color.set(i === late ? "#ff9a6a" : "#22e4ff");
   });
+  w.underGlow.visible = false;
+  w.underGlow.position.set(centre, 0.04 + jump * 0.24, WALL_Z + 0.2);
+  w.underGlow.scale.set(n * gap + 0.2, jump * 0.9, 1);
+  w.underGlow.material.opacity = 0.42 * jump;
+}
+// the keeper's read: ghost dive and turf wedge on the side he has guessed (dir -1 left, 1 right)
+function showRead(w, dir, k = 1, kx = 0.6) {
+  const on = k > 0;
+  w.ghost.g.visible = on;
+  w.readWedge.visible = on;
+  w.readArrow.visible = on;
+  if (!on) return;
+  setFigure(w.ghost, keeperPose("dive"));
+  w.ghost.g.rotation.set(0, 0, -dir * 1.2);
+  w.ghost.g.position.set(kx + dir * 1.25, 0.9, GOAL_Z + 0.35);
+  w.ghost.g.children.forEach((c) => (c.material.opacity = 0.5 * k));
+  w.readWedge.position.set(kx, 0.02, GOAL_Z + 0.5);
+  w.readWedge.rotation.set(-Math.PI / 2, 0, dir > 0 ? -0.21 * Math.PI : 0.79 * Math.PI);
+  w.readWedge.material.opacity = 0.3 * k;
+  w.readArrow.position.set(kx + dir * 0.55, 1.75, GOAL_Z + 0.9);
+  w.readArrow.scale.set(dir * 1.2, 1.2, 1);
+  w.readArrow.material.opacity = 0.95 * k;
 }
 function placeKeeper(w, kind, x = 0.6, opts = {}) {
   setFigure(w.keeper, keeperPose(kind === "ready" || kind === "lean" ? "ready" : "dive"));
@@ -712,14 +863,28 @@ function kicksRow(done) {
 
 /* ---------------- pose ---------------- */
 
+const CAM = {
+  fov: [19, 24],
+  pos: [
+    [0.5, 2.4, 10],
+    [0.5, 2.7, 10],
+  ],
+  at: [
+    [-0.1, -1.0, -22],
+    [-0.1, -1.1, -22],
+  ],
+};
+
 async function pose(ctx, w, frame, t) {
   const { camera } = ctx;
   const tall = ctx.tall;
   const Wd = ctx.W;
   const Hh = ctx.H;
-  camera.fov = tall ? 27 : 25;
-  camera.position.set(1.5, 5.4, 14);
-  camera.lookAt(-0.4, tall ? -1.3 : -1.0, -22);
+  // round 2: low and close behind the ball, so the goal, keeper and wall fill the top
+  // two-thirds and the drawn line has the bottom third to itself
+  camera.fov = CAM.fov[tall ? 1 : 0];
+  camera.position.set(...CAM.pos[tall ? 1 : 0]);
+  camera.lookAt(...CAM.at[tall ? 1 : 0]);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 
@@ -734,6 +899,8 @@ async function pose(ctx, w, frame, t) {
   w.flag.visible = lv === "expert";
   w.sparks.visible = false;
   w.marks.clear();
+  showRead(w, 0, 0);
+  w.hoopLight.intensity = 6;
   w.runner.g.visible = false;
   w.defender.g.visible = false;
   w.ball.position.copy(BALL0);
@@ -799,8 +966,9 @@ async function pose(ctx, w, frame, t) {
     let extra = "";
     if (lv !== "easy") {
       placeKeeper(w, "lean", 0.7, { side: "right" });
+      showRead(w, 1, lv === "hard" ? 1 : 0.85, 0.7);
       extra += tag(
-        w.keeper.g.position.clone().add(new THREE.Vector3(1.1, 2.1, 0)),
+        w.keeper.g.position.clone().add(new THREE.Vector3(1.0, 2.45, 0)),
         `Keeper reads <b class="cy">right</b>`,
       );
     } else {
@@ -817,7 +985,7 @@ async function pose(ctx, w, frame, t) {
       );
       extra += `<div class="hud" style="left:10px;top:44px">${pill(`Rain: less curl`)}</div>`;
     }
-    extra += tag(c.getPoint(0.35).add(new THREE.Vector3(0.6, 0, 0)), `Power <b>84%</b>`, "", 40, 0);
+    extra += tag(c.getPoint(0.22), `Power <b>84%</b>`, "", -70, 0);
     extra += tag(
       c.getPoint(0.62).add(new THREE.Vector3(-0.5, 0.2, 0)),
       `<span class="gd">Curl</span>`,
@@ -830,11 +998,7 @@ async function pose(ctx, w, frame, t) {
     // short pass: ball squared to the runner, ring closing
     w.ball.position.copy(PASS_SPOT).add(new THREE.Vector3(0.25, 0, -0.1));
     w.ballGlow.position.copy(w.ball.position);
-    tube(
-      w.passLine,
-      [BALL0.clone(), new THREE.Vector3(-0.3, 0.06, -0.8), PASS_SPOT.clone()],
-      0.025,
-    );
+    tube(w.passLine, [BALL0.clone(), new THREE.Vector3(0.3, 0.06, -1.6), PASS_SPOT.clone()], 0.025);
     w.ring.visible = true;
     w.ringCore.visible = true;
     w.ring.position.copy(PASS_SPOT).setY(0.02);
@@ -842,23 +1006,24 @@ async function pose(ctx, w, frame, t) {
     w.ring.scale.setScalar(0.62);
     w.runner.g.visible = true;
     setFigure(w.runner, runPose(1.2));
-    w.runner.g.position.set(-1.9, 0, -0.6);
+    w.runner.g.position.set(-0.8, 0, -2.4);
     w.runner.g.lookAt(PASS_SPOT.x, 0, PASS_SPOT.z);
     placeWall(w, frame === "expert" ? 5 : 4, 1);
     placeKeeper(w, "lean", 0.4, { side: "left" });
+    showRead(w, frame === "expert" ? 1 : -1, 0.9, 0.4);
     let extra =
       tag(
         w.runner.g.position.clone().add(new THREE.Vector3(0, 2.1, 0)),
         `<span class="gd">Strike as he meets it</span>`,
       ) +
       tag(
-        w.wall[1].g.position.clone().add(new THREE.Vector3(0, 2.6, 0)),
+        w.wall[2].g.position.clone().add(new THREE.Vector3(0, 2.35, 0)),
         `<span class="cy">Wall jumps</span>`,
       );
     if (frame === "expert") {
       w.defender.g.visible = true;
       setFigure(w.defender, runPose(2.6));
-      w.defender.g.position.set(-1.6, 0, -5.0);
+      w.defender.g.position.set(1.1, 0, -5.2);
       w.defender.g.lookAt(PASS_SPOT.x, 0, PASS_SPOT.z);
       extra += tag(
         w.defender.g.position.clone().add(new THREE.Vector3(0, 2.1, 0)),
@@ -894,6 +1059,7 @@ async function pose(ctx, w, frame, t) {
     out.controls = controls("direct", ctx.screenH, "Round over");
     out.header = { score: 194, frac: 0.06, seconds: 5 };
   } else if (frame === "loss") {
+    showRead(w, -1, 0.7, 0.35);
     placeKeeper(w, "dive", -1.2, { dir: -1, h: 1.25 });
     w.keeper.g.updateMatrixWorld();
     w.ball.position.copy(w.keeper.g.localToWorld(new THREE.Vector3(0.1, 2.05, 0.15)));
@@ -909,9 +1075,9 @@ async function pose(ctx, w, frame, t) {
   } else if (frame === "reveal") {
     w.ballGlow.visible = false;
     w.ball.visible = false;
-    camera.position.set(0.0, 2.2, 1.0);
-    camera.lookAt(-0.6, 1.0, -22);
-    camera.fov = tall ? 34 : 30;
+    camera.position.set(-0.1, 1.5, -11.8);
+    camera.lookAt(-0.1, tall ? 0.5 : 0.6, -22);
+    camera.fov = tall ? 66 : 54;
     camera.updateProjectionMatrix();
     placeWall(w, 0);
     const shots = [
@@ -969,18 +1135,13 @@ async function pose(ctx, w, frame, t) {
         drawPath(c, Math.max(0.02, u));
         html += finger(c.getPoint(Math.max(0.02, u)));
         placeKeeper(w, "lean", 0.7, { side: "right" });
+        showRead(w, 1, 1, 0.7);
         html += tag(
-          w.keeper.g.position.clone().add(new THREE.Vector3(1.1, 2.1, 0)),
+          w.keeper.g.position.clone().add(new THREE.Vector3(1.0, 2.45, 0)),
           `Keeper reads <b class="cy">right</b>`,
         );
         if (u > 0.4)
-          html += tag(
-            c.getPoint(0.35).add(new THREE.Vector3(0.6, 0, 0)),
-            `Power <b>${Math.round(40 + u * 44)}%</b>`,
-            "",
-            40,
-            0,
-          );
+          html += tag(c.getPoint(0.22), `Power <b>${Math.round(40 + u * 44)}%</b>`, "", -70, 0);
       } else {
         const u = Math.min(1, (t - 1.0) / 1.25);
         const pts = [];
@@ -996,6 +1157,7 @@ async function pose(ctx, w, frame, t) {
         const dk = ease(Math.min(1, Math.max(0, (t - 1.55) / 0.7)));
         if (dk > 0) placeKeeper(w, "dive", 0.7 - dk * 2.2, { dir: -1, h: 0.2 + dk * 0.9 });
         else placeKeeper(w, "lean", 0.7, { side: "right" });
+        showRead(w, 1, Math.max(0, 1 - dk * 1.6), 0.7);
         if (u >= 1) {
           const bk = Math.min(1, (t - 2.25) / 0.35);
           w.ball.position.copy(HOOP).add(new THREE.Vector3(0.1, -0.05, -0.3 - bk * 1.3));
@@ -1017,7 +1179,7 @@ async function pose(ctx, w, frame, t) {
       w.runner.g.visible = true;
       // pass 3.6–4.3, runner arrives 4.5, strike 4.5, low shot 4.5–5.5
       const runK = Math.min(1, Math.max(0, (t - 3.4) / 1.1));
-      const from = new THREE.Vector3(-3.2, 0, 0.8);
+      const from = new THREE.Vector3(-1.9, 0, 0.2);
       const to = PASS_SPOT.clone().add(new THREE.Vector3(-0.15, -0.11, 0.35));
       const rp = from.clone().lerp(to, runK);
       w.runner.g.position.copy(rp);
@@ -1036,7 +1198,7 @@ async function pose(ctx, w, frame, t) {
         w.ball.position.copy(BALL0).lerp(PASS_SPOT, pk);
         tube(
           w.passLine,
-          [BALL0.clone(), new THREE.Vector3(-0.3, 0.06, -0.8), PASS_SPOT.clone()],
+          [BALL0.clone(), new THREE.Vector3(0.3, 0.06, -1.6), PASS_SPOT.clone()],
           0.02,
         );
         html += tag(

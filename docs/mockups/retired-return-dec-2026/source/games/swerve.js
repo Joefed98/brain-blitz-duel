@@ -16,22 +16,28 @@ const game = {
     "A deep-space run in 3D. Your gold chevron flies into a rock field: shoot teal-veined rocks to open a path, big rocks split in two, dodge the iron ones you can’t break, and every near miss charges the Lance, a shot that clears a whole line.",
   motif:
     '<path d="M12 2.5L21 19.5L12 14.8L3 19.5Z"/><path d="M17.6 3.2A2.4 2.4 0 1 0 22.4 3.2A2.4 2.4 0 1 0 17.6 3.2Z"/><path d="M1.6 9.4A1.7 1.7 0 1 0 5 9.4A1.7 1.7 0 1 0 1.6 9.4Z"/>',
+  round2:
+    "Polish only: the near miss now shows its gold band round the iron, the charge flowing down into the meter and the Lance’s line dotted through the rocks it will clear. Rocks keep clear of the ship’s lane, the loss is a readable roll inside a breaking shield, and Expert’s storm is real weather.",
+  extraFrames: { wingold: "04b" },
+  extraTitles: { wingold: "Win finish, gold edge" },
   captions: {
     start:
       "The ship at the mouth of the field. The coach shows both controls: drag anywhere to steer, Fire to shoot. The charge meter waits empty.",
     play1:
       "Bolts crack a big teal rock: it splits into two smaller ones drifting apart, and the shards it spills are there to fly through.",
     play2:
-      "A near miss past an iron rock throws sparks along the wing and fills the last segment: the Fire button turns into Lance ready.",
-    win: "Out of the field into open space, shards streaming into the ship, the planet lit gold. In-world win.",
-    loss: "Shields gone on an iron rock: the ship tumbles in sparks, the field dims under a red edge. In-world loss.",
+      "The wing grazes the gold near-miss band round an iron rock: sparks, +1 charge flowing down into the meter, which fills. Fire turns into Lance, and its line is dotted through the rocks it will clear.",
+    win: "Out of the field into open space, shards streaming into the ship, the planet lit gold. In-world win under the family edge (Action red).",
+    wingold:
+      "The same win under a gold edge, for Joe to compare: gold for every win, red for every loss.",
+    loss: "The last shield breaks on iron: the bubble shatters in red, the ship rolls away nose down with its engines dead and a smoke trail. In-world loss under a red edge.",
     reveal:
-      "Reveal B: score strip on top, the last open space as the stage, pills for shards, near misses and Lance breaks.",
+      "Reveal B: 177, Supercharged, with Breakdown at full size; the last open space as the stage, pills for shards, near misses and Lance breaks.",
     easy: "Easy: a sparse field, few iron rocks, wide gaps; bolts lock onto the rock under the sight ring.",
     normal: "Normal: big rocks split, iron rocks to dodge, near misses charge the Lance.",
     hard: "Hard: rocks spin in linked clusters and the field narrows into a canyon walled with iron.",
     expert:
-      "Expert: rocks drift across your line (arrows show their path), a debris storm hides the far field, the near-miss band is thinner.",
+      "Expert: rocks drift across your line (arrows show their path), a debris storm of dust banks and blowing grit hides the far field, the near-miss band is thinner.",
   },
   controlsHeight: (f, H) => (H >= 800 ? 108 : 96),
 };
@@ -424,8 +430,8 @@ async function setup(ctx) {
   const storm = new THREE.Points(
     dg,
     new THREE.PointsMaterial({
-      color: "#d8b8a0",
-      size: 2.2,
+      color: "#ffcf9e",
+      size: 3.4,
       sizeAttenuation: false,
       transparent: true,
       opacity: 0.85,
@@ -433,6 +439,24 @@ async function setup(ctx) {
   );
   storm.visible = false;
   scene.add(storm);
+  // wind-blown grit streaking across the near field (expert)
+  const gp = [];
+  const gr = rng(56);
+  for (let i = 0; i < 520; i++) {
+    const x = (gr() - 0.5) * 30;
+    const y = (gr() - 0.5) * 14;
+    const z = -4 - gr() * 46;
+    const l = 0.5 + gr() * 1.1;
+    gp.push(x, y, z, x - l, y - l * 0.18, z + l * 0.6);
+  }
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute("position", new THREE.Float32BufferAttribute(gp, 3));
+  const grit = new THREE.LineSegments(
+    gg,
+    new THREE.LineBasicMaterial({ color: "#ffc28a", transparent: true, opacity: 0.55 }),
+  );
+  grit.visible = false;
+  scene.add(grit);
   const haze = new THREE.Mesh(
     new THREE.PlaneGeometry(200, 120),
     new THREE.MeshBasicMaterial({
@@ -459,6 +483,7 @@ async function setup(ctx) {
     shardMat,
     streaks,
     storm,
+    grit,
     haze,
     planetGlow,
     sun,
@@ -497,6 +522,7 @@ function baseField(
     canyon = false,
     t = 0,
     speed = 0,
+    lane = 3.2,
   },
 ) {
   const r = rng(seed);
@@ -510,6 +536,9 @@ function baseField(
     const big = r() < 0.3;
     const o = { x, y, z, s: big ? 1.6 + r() * 1.6 : 0.5 + r() * 0.9, g: i, iron: r() < iron };
     if (z > 4 || z < -130) continue;
+    // keep the ship's lane clear near the camera, so no rock hides it
+    if (z > -18 && Math.abs(o.y) < 3.2 && Math.abs(o.x) < lane + o.s * 1.3)
+      o.x = Math.sign(o.x || 1) * (lane + o.s * 1.3);
     out.push(addRock(w, o));
   }
   if (canyon) {
@@ -686,7 +715,12 @@ async function pose(ctx, w, frame, t) {
   w.ship.rotation.set(0, 0, 0);
   w.ship.scale.setScalar(0.72);
   w.storm.visible = false;
+  w.grit.visible = false;
+  ctx.scene.fog.color.set("#05060f");
+  ctx.scene.fog.density = 0.012;
+  w.haze.material.color.set("#3a2c34");
   w.haze.material.opacity = 0;
+  w.haze.position.z = -45;
   w.planetGlow.material.opacity = 0;
   w.streaks.material.opacity = 0.32;
   w.engines.forEach((e) => {
@@ -786,7 +820,19 @@ async function pose(ctx, w, frame, t) {
     }
     if (lv === "expert") {
       w.storm.visible = true;
-      w.haze.material.opacity = 0.62;
+      w.grit.visible = true;
+      ctx.scene.fog.color.set("#2a1c1a");
+      ctx.scene.fog.density = 0.034;
+      w.haze.material.color.set("#5a3a2c");
+      w.haze.material.opacity = 0.78;
+      w.haze.position.z = -30;
+      // drifting dust banks: the storm reads as weather, not a filter
+      const dr = rng(57);
+      for (let i = 0; i < 12; i++) {
+        const d = glowSprite(i % 3 ? "#c98a5c" : "#ffcf9e", 9 + dr() * 8, 0.16 + dr() * 0.1);
+        d.position.set((dr() - 0.5) * 26, (dr() - 0.3) * 10, -24 - dr() * 26);
+        w.fx.add(d);
+      }
       const d0 = new THREE.Vector3(4.8, 0.6, -15);
       addRock(w, { x: d0.x, y: d0.y, z: d0.z, s: 1.5, g: 1 });
       const p0 = ctx.project(d0);
@@ -809,28 +855,70 @@ async function pose(ctx, w, frame, t) {
     out.header = { score: 62, frac: 0.62 };
   } else if (frame === "play2") {
     baseField(w, { seed: 4, density: 6, zFrom: -16 });
-    w.ship.position.set(0.6, -0.1, 0);
-    w.ship.rotation.z = -0.55;
-    const iron = new THREE.Vector3(-1.1, 0.0, -1.6);
-    addRock(w, { x: iron.x, y: iron.y, z: iron.z, s: 0.8, g: 1, iron: true });
-    addRock(w, { x: -3.4, y: 1.2, z: -6, s: 1.6, g: 4, iron: true });
-    addRock(w, { x: 2.6, y: 0.8, z: -10, s: 1.4, g: 3 });
-    const wing = w.ship.position.clone().add(new THREE.Vector3(-0.6, 0.1, 0.1));
+    w.ship.position.set(0.5, -0.1, 0);
+    w.ship.rotation.z = -0.5;
+    const iron = new THREE.Vector3(-1.05, 0.05, -1.7);
+    addRock(w, { x: iron.x, y: iron.y, z: iron.z, s: 0.66, g: 1, iron: true });
+    addRock(w, { x: -4.2, y: 1.4, z: -7, s: 1.5, g: 4, iron: true });
+    // the near-miss band round the iron: a thin gold ring the wing grazes
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(0.66 * 1.32, 0.018, 8, 96),
+      new THREE.MeshBasicMaterial({
+        color: "#ffd977",
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    band.userData.own = true;
+    band.position.copy(iron);
+    w.fx.add(band);
+    const halo = glowSprite("#ffd977", 2.6, 0.18);
+    halo.position.copy(iron);
+    w.fx.add(halo);
+    const wing = w.ship.position.clone().add(new THREE.Vector3(-0.58, 0.12, 0.05));
     sparksArc(
       w,
       wing.clone().add(new THREE.Vector3(0, 0, 0.6)),
       wing.clone().add(new THREE.Vector3(-0.05, 0.05, -1.4)),
-      18,
+      20,
       6,
     );
-    const p = ctx.project(wing);
+    const flash = glowSprite("#fff2c0", 1.2, 0.9);
+    flash.position.copy(wing);
+    w.fx.add(flash);
+    // the Lance's line, dotted straight ahead through the rocks it will clear
+    const line = [];
+    for (let k = 0; k < 4; k++) {
+      const p = new THREE.Vector3(0.5 + (k % 2 ? 0.35 : -0.3), 0.05, -9 - k * 6);
+      line.push(p);
+      addRock(w, { x: p.x, y: p.y, z: p.z, s: 1.0 + (k % 2) * 0.3, g: k + 2 });
+    }
+    const n0 = nose();
+    for (let k = 0; k < 34; k++) {
+      const d = glowSprite(GOLD, 0.2 + (k < 4 ? 0.06 : 0), 0.85 - k * 0.018);
+      d.position.copy(n0).add(new THREE.Vector3(0, 0.05, -1 - k * 0.85));
+      w.fx.add(d);
+    }
+    const pw = ctx.project(wing);
+    const mx = W / 2;
+    const ctrlTop = H;
     out.world =
       hud(3, 41) +
-      tag(wing.clone().add(new THREE.Vector3(-0.6, 1.0, 0)), `Near miss <b class="gd">+2</b>`) +
-      tag(new THREE.Vector3(0, 3.2, -14), `<b class="gd">Lance ready</b>`);
+      `<svg class="gesture" style="left:0;top:0" width="1" height="1"><defs><linearGradient id="chg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE28A"/><stop offset="1" stop-color="#F2C75C"/></linearGradient></defs><path d="M${pw.x} ${pw.y + 14} C ${pw.x - 30} ${pw.y + 90}, ${mx - 50} ${ctrlTop - 70}, ${mx} ${ctrlTop - 6}" fill="none" stroke="url(#chg)" stroke-width="3.5" stroke-dasharray="2 9" stroke-linecap="round"/><path d="M${mx - 9} ${ctrlTop - 16} L${mx} ${ctrlTop - 4} L${mx + 9} ${ctrlTop - 16}" fill="none" stroke="#F2C75C" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>` +
+      tag(
+        iron.clone().add(new THREE.Vector3(-0.1, 1.15, 0)),
+        `Near miss <b class="gd">+1 charge</b>`,
+      ) +
+      tag(
+        line[2].clone().add(new THREE.Vector3(0, 1.9, 0)),
+        `<b class="gd">Lance ready</b> clears this line`,
+      );
     out.controls = controls({ fill: 5, ready: true, tall });
     out.header = { score: 118, frac: 0.4 };
-  } else if (frame === "win") {
+  } else if (frame === "win" || frame === "wingold") {
     // open space beyond the field; the last rocks behind, shards streaming in
     baseField(w, { seed: 4, density: 1.6, zFrom: -40, zTo: -120 });
     for (let k = 0; k < 6; k++)
@@ -857,42 +945,81 @@ async function pose(ctx, w, frame, t) {
     w.planetGlow.material.opacity = 0.55;
     w.hull.material.emissiveIntensity = 1.2;
     ctx.renderer.toneMappingExposure = 1.15;
+    out.edge = frame;
     out.world =
-      `<div class="edge" style="box-shadow:inset 0 0 0 3px #E2C07A,inset 0 0 70px rgba(226,192,122,0.4)"></div>` +
       hud(3, 64) +
       `<div class="finish win" style="top:${H * 0.3}px"><div class="big">Clean run!</div><div class="small">Through the field without a scratch</div></div>`;
     out.controls = controls({ fill: 3, over: true, tall });
     out.header = { score: 193, frac: 0.02, seconds: 0 };
   } else if (frame === "loss") {
     baseField(w, { seed: 6, density: 7, iron: 0.4 });
-    const iron = new THREE.Vector3(0.6, 0.3, -1.6);
-    addRock(w, { x: iron.x, y: iron.y, z: iron.z, s: 1.3, g: 2, iron: true });
-    w.ship.position.set(-0.6, 0.1, -0.6);
-    w.ship.rotation.set(0.5, 0.6, 1.2);
-    w.ship.scale.setScalar(0.6);
+    // the iron the ship clipped, off to the right so the ship stays in view
+    const iron = new THREE.Vector3(1.7, 0.45, -2.6);
+    addRock(w, { x: iron.x, y: iron.y, z: iron.z, s: 1.05, g: 2, iron: true });
+    // the ship knocked into a slow roll, nose dipping, engines dead
+    w.ship.position.set(-0.45, -0.05, -0.4);
+    w.ship.rotation.set(0.42, 0.22, 0.62);
     w.engines.forEach((e) => {
-      e.core.material.opacity = 0.25;
-      e.halo.material.opacity = 0.1;
+      e.core.material.opacity = 0.2;
+      e.halo.material.opacity = 0.08;
       e.flame.visible = false;
     });
-    burst(w, new THREE.Vector3(0.1, 0.1, -0.6), 0.8, "#ff8a5a", 26, 4);
+    w.hull.material.emissiveIntensity = 0.25;
+    // impact on the iron's face, the shield bubble breaking in red shards
+    const hit = new THREE.Vector3(0.55, 0.25, -1.4);
+    burst(w, hit, 0.7, "#ff8a5a", 24, 4);
     const r = rng(3);
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 22; i++) {
+      const a = r() * Math.PI * 2;
+      const e = (r() - 0.5) * 1.2;
+      const rad = 1.05 + r() * 0.7;
       const m = new THREE.Mesh(
-        new THREE.TetrahedronGeometry(0.08 + r() * 0.06),
-        std("#d9a94e", 0.3, 1),
+        new THREE.CircleGeometry(0.07 + r() * 0.07, 6),
+        new THREE.MeshBasicMaterial({
+          color: i % 3 ? "#ff5a5a" : "#22E4FF",
+          transparent: true,
+          opacity: 0.75,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        }),
       );
       m.userData.own = true;
-      m.position.set((r() - 0.5) * 2.4, (r() - 0.2) * 1.2, -0.4 + (r() - 0.5) * 2);
+      m.position
+        .copy(w.ship.position)
+        .add(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad * 0.7 + e * 0.3, e));
       m.rotation.set(r() * 6, r() * 6, r() * 6);
       w.fx.add(m);
     }
+    // hull fragments and a smoke trail behind the ship
+    for (let i = 0; i < 7; i++) {
+      const m = new THREE.Mesh(
+        new THREE.TetrahedronGeometry(0.06 + r() * 0.05),
+        std("#d9a94e", 0.3, 1),
+      );
+      m.userData.own = true;
+      m.position.set(0.1 + r() * 1.2, -0.2 + r() * 0.9, -1.2 + r() * 1.2);
+      m.rotation.set(r() * 6, r() * 6, r() * 6);
+      w.fx.add(m);
+    }
+    for (let i = 0; i < 9; i++) {
+      const sm = glowSprite(i % 2 ? "#6a5a6a" : "#ff8a5a", 0.5 + i * 0.12, 0.35 - i * 0.03);
+      sm.position
+        .copy(w.ship.position)
+        .add(new THREE.Vector3(-0.1 - i * 0.12, 0.05 + i * 0.05, 0.4 + i * 0.35));
+      w.fx.add(sm);
+    }
     w.streaks.material.opacity = 0.06;
-    ctx.renderer.toneMappingExposure = 0.6;
+    ctx.renderer.toneMappingExposure = 0.7;
     out.edge = "loss";
     out.world =
       hud(0, 37) +
-      `<div class="finish loss" style="top:${H * 0.3}px"><div class="big">Hull breached</div><div class="small">Shields gone at 41 s</div></div>`;
+      tag(
+        iron.clone().add(new THREE.Vector3(0, 1.6, 0)),
+        `<span style="color:#ff8a8a">Iron: last shield</span>`,
+      ) +
+      `<div class="finish loss" style="top:${H * 0.24}px"><div class="big">Hull breached</div><div class="small">Shields gone at 41 s</div></div>`;
     out.controls = controls({ fill: 1, over: true, tall });
     out.header = { score: 88, frac: 0.3, seconds: 19 };
   } else if (frame === "reveal") {
@@ -906,9 +1033,9 @@ async function pose(ctx, w, frame, t) {
     camera.lookAt(0, 0.5, -10);
     out.world = `<div class="hud" style="left:12px;bottom:${tall ? 84 : 70}px">${pill(`<b>58</b> shards`)}${pill(`<b>17</b> near misses`)}${pill(`<b>9</b> Lance breaks`)}</div>`;
     out.reveal = {
-      score: 172,
+      score: 177,
       line: "1 hit, 58 shards",
-      outcome: "Charged",
+      outcome: "Supercharged",
       sub: "Practice, Normal",
     };
   } else if (frame === "clip") {

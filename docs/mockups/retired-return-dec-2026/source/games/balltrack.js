@@ -1,6 +1,8 @@
-// Ball Tracker (balltrack) as a Logic puzzle: set the flip-switches, press Go. Gallery scene only.
+// Ball Tracker (balltrack) as a Logic puzzle: set the flip-paddles, press Go. Gallery scene only.
+// Round 2: a toy, not a diagram. Twin brass rails on sleepers, flipping enamel paddles with a lit arrow for the
+// next marble, glass marbles with a coloured core, deep glass cups, and a board that fills down to the controls.
 import * as THREE from "three";
-import { woodTex, canvasTex, glowSprite, std, phys, gesture, pill, rng } from "../kit.js";
+import { canvasTex, glowSprite, std, phys, gesture, pill, rng } from "../kit.js";
 
 const TOP = 106; // goal line + figure slot, in canvas px
 const CUP_COLOURS = ["#ff4a5a", "#3d8bff", "#2fd27a", "#ffc93a"];
@@ -16,27 +18,33 @@ const game = {
   foot: "#0b3a34",
   goal: "Set the switches so every marble finds its cup.",
   exposure: 1.0,
-  envIntensity: 0.8,
+  envIntensity: 0.85,
   oneLine:
     "A wood and brass board of flip-switches. Marbles drop in a fixed order; each switch sends a marble its way, then flips. Set the switches’ starting positions, press Go, and every marble changes the board for the next. Par is the fewest switch changes.",
+  round2:
+    "Now a toy, not a diagram: twin brass rails on sleepers, chunky enamel paddles that flip with a lit arrow showing where the next marble goes, glass marbles and deep glass cups. The board runs from the figure down to the controls with no empty band.",
   motif:
     '<path d="M10.2 2.5h3.6v3.2h-3.6z"/><path d="M12 7.2l-6.4 6.2 1.4 1.4 5-4.8 5 4.8 1.4-1.4z"/><path d="M2.5 17.6h6v4.4h-6zM15.5 17.6h6v4.4h-6z"/><path d="M12 11.2a2 2 0 1 0 0 4a2 2 0 1 0 0-4z"/>',
+  extraFrames: { wingold: "04b" },
+  extraTitles: { wingold: "Win finish, gold edge" },
   captions: {
     start:
-      "The dealt board: five marbles queue at the top in a fixed order, five switches, three cups. The coach shows the controls: tap a switch to change its start, then Go.",
+      "The dealt board: five glass marbles queue on the top rail in a fixed order, five paddles, three deep cups. Each paddle’s lit arrow shows where the next marble goes. The coach shows the controls: tap a paddle to change its start, then Go.",
     play1:
-      "One switch changed (teal ring marks a change from the deal); the second tap goes in. The figure counts changes against par.",
+      "One paddle changed (teal ring marks a change from the deal); the second tap flips the next paddle mid-swing. The figure counts changes against par.",
     play2:
-      "Go: two marbles are home, the third rolls on. The switch it just passed has flipped for the next marble: every marble changes the board.",
-    win: "Every marble in its own colour’s cup at par: the cups light, the board edge lights teal. In-world win.",
+      "Go: two marbles are home in their glass cups, the third rolls down the rails. The paddle it just passed has flipped and its arrow now points the other way for the next marble.",
+    win: "Every marble in its own colour’s cup at par: the cups light, the board edge lights teal (the Logic family colour). In-world win.",
+    wingold:
+      "The same win with a gold edge, for Joe to compare with the family-colour edge beside it and pick one rule for every game.",
     loss: "The buzzer after a run that sent one marble into the wrong cup: the board dims under a red edge and the stray marble is marked. In-world loss.",
     reveal:
       "Reveal B: score strip on top, the finished board as the stage, three pills: changes, par and a clean first Go.",
-    easy: "Easy: three marbles, three switches, two cups. Par 1.",
-    normal: "Normal: five marbles, five switches, three cups. Par 2.",
-    hard: "Hard: seven marbles, seven switches and a linked pair (brass rod): one tap or one marble flips both. Par 3.",
+    easy: "Easy: three marbles, three paddles, two cups. Par 1.",
+    normal: "Normal: five marbles, five paddles, three cups. Par 2.",
+    hard: "Hard: seven marbles, seven paddles and a linked pair (brass rod): one tap or one marble flips both. Par 3.",
     expert:
-      "Expert: nine marbles, nine switches, two linked pairs, a crossover and four cups. Par 4.",
+      "Expert: nine marbles, nine paddles, two linked pairs, a crossover bridge and four cups. Par 4.",
   },
   controlsHeight: (f, H) => (H >= 800 ? 96 : 84),
 };
@@ -192,15 +200,26 @@ function deal(b) {
   throw new Error("no deal");
 }
 
+const Z = 0.16; // track plane
+const HALF = 0.1; // half the rail gauge
+const FR = 0.17; // brass frame width
+const MR = 0.19; // marble radius
+const CUP_Z = 0.46;
+
+const regionFor = (ctx) =>
+  ctx.frame === "reveal"
+    ? { top: 6, h: ctx.H - (ctx.tall ? 120 : 104) }
+    : { top: TOP, h: ctx.H - TOP - 3 };
+
 function boardTex(w, h) {
   return canvasTex(1024, Math.round((1024 * h) / w), (g, W, H) => {
-    // walnut planks with a fine grain, a pegboard of holes
-    g.fillStyle = "#5a321b";
+    // walnut planks with a fine grain, plank seams and a pegboard of holes
+    g.fillStyle = "#5c331b";
     g.fillRect(0, 0, W, H);
     const r = rng(9);
-    for (let i = 0; i < 380; i++) {
+    for (let i = 0; i < 420; i++) {
       const x = r() * W;
-      g.strokeStyle = r() < 0.5 ? "#2a1206" : "#7a4626";
+      g.strokeStyle = r() < 0.5 ? "#2a1206" : "#80492a";
       g.globalAlpha = 0.06 + r() * 0.16;
       g.lineWidth = 0.6 + r() * 2.2;
       g.beginPath();
@@ -211,79 +230,179 @@ function boardTex(w, h) {
       g.stroke();
     }
     g.globalAlpha = 1;
-    const step = W / 18;
+    for (let k = 1; k < 4; k++) {
+      g.fillStyle = "rgba(15,5,2,0.55)";
+      g.fillRect((W * k) / 4 - 1.5, 0, 3, H);
+    }
+    const step = W / 16;
     for (let y = step / 2; y < H; y += step)
       for (let x = step / 2; x < W; x += step) {
-        g.fillStyle = "rgba(10,4,2,0.55)";
+        g.fillStyle = "rgba(10,4,2,0.6)";
         g.beginPath();
-        g.arc(x, y, 3.2, 0, Math.PI * 2);
+        g.arc(x, y, 4, 0, Math.PI * 2);
         g.fill();
-        g.fillStyle = "rgba(255,220,180,0.08)";
+        g.fillStyle = "rgba(255,220,180,0.1)";
         g.beginPath();
-        g.arc(x + 0.8, y + 1.2, 3.2, 0, Math.PI);
+        g.arc(x + 0.8, y + 1.4, 4, 0, Math.PI);
         g.fill();
       }
+    // a soft vignette so the frame reads deep
+    const vg = g.createRadialGradient(
+      W / 2,
+      H * 0.45,
+      W * 0.2,
+      W / 2,
+      H / 2,
+      Math.max(W, H) * 0.75,
+    );
+    vg.addColorStop(0, "rgba(0,0,0,0)");
+    vg.addColorStop(1, "rgba(0,0,0,0.45)");
+    g.fillStyle = vg;
+    g.fillRect(0, 0, W, H);
   });
 }
 
-function cupGeo() {
-  const pts = [
-    new THREE.Vector2(0.001, -0.24),
-    new THREE.Vector2(0.22, -0.24),
-    new THREE.Vector2(0.27, -0.18),
-    new THREE.Vector2(0.31, 0.16),
-    new THREE.Vector2(0.34, 0.2),
-    new THREE.Vector2(0.36, 0.2),
-    new THREE.Vector2(0.33, 0.14),
-    new THREE.Vector2(0.3, -0.18),
-    new THREE.Vector2(0.001, -0.2),
-  ];
-  return new THREE.LatheGeometry(pts, 48);
+function paddleShape() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.17, 0.04);
+  s.quadraticCurveTo(-0.17, 0.18, 0, 0.18);
+  s.quadraticCurveTo(0.17, 0.18, 0.17, 0.04);
+  s.lineTo(0.105, -0.47);
+  s.quadraticCurveTo(0, -0.6, -0.105, -0.47);
+  s.closePath();
+  return s;
+}
+function arrowShape() {
+  const s = new THREE.Shape();
+  s.moveTo(-0.032, 0.03);
+  s.lineTo(0.032, 0.03);
+  s.lineTo(0.032, -0.2);
+  s.lineTo(0.09, -0.2);
+  s.lineTo(0, -0.42);
+  s.lineTo(-0.09, -0.2);
+  s.lineTo(-0.032, -0.2);
+  s.closePath();
+  return s;
+}
+
+/** Twin brass rails on sleepers over a dark channel, following `curve` (drawn in the xy plane at z). */
+function addTrack(grp, curve, z, M, sleepers = true) {
+  const N = Math.max(16, Math.round(curve.getLength() * 22));
+  const L = [];
+  const R = [];
+  const C = [];
+  for (let k = 0; k <= N; k++) {
+    const u = k / N;
+    const p = curve.getPointAt(u);
+    const tg = curve.getTangentAt(u);
+    let nx = -tg.y;
+    let ny = tg.x;
+    const l = Math.hypot(nx, ny) || 1;
+    nx /= l;
+    ny /= l;
+    L.push(new THREE.Vector3(p.x + nx * HALF, p.y + ny * HALF, z));
+    R.push(new THREE.Vector3(p.x - nx * HALF, p.y - ny * HALF, z));
+    C.push(new THREE.Vector3(p.x, p.y, z - 0.07));
+    if (sleepers && k % 5 === 2) {
+      const sl = new THREE.Mesh(new THREE.BoxGeometry(HALF * 2 + 0.1, 0.045, 0.05), M.brassDark);
+      sl.position.set(p.x, p.y, z - 0.045);
+      sl.rotation.z = Math.atan2(ny, nx);
+      sl.castShadow = true;
+      grp.add(sl);
+    }
+  }
+  for (const side of [L, R]) {
+    const rail = new THREE.Mesh(
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(side), N * 2, 0.036, 10, false),
+      M.brass,
+    );
+    rail.castShadow = true;
+    grp.add(rail);
+  }
+  const bed = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(C), N * 2, HALF + 0.03, 10, false),
+    M.bed,
+  );
+  bed.scale.z = 1;
+  grp.add(bed);
 }
 
 async function setup(ctx) {
-  const { scene } = ctx;
+  const { scene, W } = ctx;
   scene.background = null;
-  scene.add(new THREE.HemisphereLight("#e8f4ff", "#2a1a10", 0.55));
-  const key = new THREE.DirectionalLight("#fff1dc", 2.6);
+  scene.add(new THREE.HemisphereLight("#e8f4ff", "#2a1a10", 0.5));
+  const key = new THREE.DirectionalLight("#fff1dc", 2.7);
   key.position.set(-3, 5, 7);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
-  key.shadow.camera.left = -5;
-  key.shadow.camera.right = 5;
-  key.shadow.camera.top = 6;
-  key.shadow.camera.bottom = -4;
+  Object.assign(key.shadow.camera, { left: -7, right: 7, top: 9, bottom: -9, far: 40 });
   key.shadow.bias = -0.0005;
   key.shadow.radius = 3;
   scene.add(key);
-  const rimL = new THREE.PointLight("#9ff3e4", 6, 12, 1.6);
-  rimL.position.set(3, 3, 3);
-  scene.add(rimL);
+  const rim = new THREE.PointLight("#9ff3e4", 5, 14, 1.6);
+  rim.position.set(3, 3, 3);
+  scene.add(rim);
+  const warm = new THREE.PointLight("#ffcf8a", 5, 12, 1.6);
+  warm.position.set(-2.5, -1, 3);
+  scene.add(warm);
 
-  const brassM = new THREE.MeshStandardMaterial({
-    color: "#d9a94e",
-    roughness: 0.26,
-    metalness: 1,
-  });
-  const brassDark = new THREE.MeshStandardMaterial({
-    color: "#9c7029",
-    roughness: 0.35,
-    metalness: 1,
-  });
-  const grooveM = std("#1a0b05", 0.9);
-  const enamel = phys("#101626", { roughness: 0.2, clearcoat: 1 });
-  const marbleM = CUP_COLOURS.map((c) =>
-    phys(c, {
-      roughness: 0.04,
+  const M = {
+    brass: new THREE.MeshStandardMaterial({ color: "#dcab50", roughness: 0.24, metalness: 1 }),
+    brassDark: new THREE.MeshStandardMaterial({ color: "#9c7029", roughness: 0.34, metalness: 1 }),
+    bed: std("#1a0b05", 0.85),
+    navy: phys("#16254a", { roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.06 }),
+    plate: phys("#0b1020", { roughness: 0.3, clearcoat: 0.8 }),
+    arrow: new THREE.MeshStandardMaterial({
+      color: "#fff3d2",
+      emissive: "#ffc84a",
+      emissiveIntensity: 0.9,
+      roughness: 0.4,
+    }),
+    shelf: phys("#6a3a1e", { roughness: 0.45, clearcoat: 0.6 }),
+  };
+  const glassM = CUP_COLOURS.map((c) =>
+    phys("#ffffff", {
+      transmission: 1,
+      roughness: 0.03,
+      thickness: 0.32,
+      ior: 1.52,
+      attenuationColor: new THREE.Color(c),
+      attenuationDistance: 0.32,
       clearcoat: 1,
       clearcoatRoughness: 0.02,
-      transmission: 0.35,
-      thickness: 0.3,
-      ior: 1.5,
-      emissive: c,
-      emissiveIntensity: 0.12,
+      envMapIntensity: 1.3,
     }),
   );
+  const coreM = CUP_COLOURS.map((c) => std(c, 0.3, 0, { emissive: c, emissiveIntensity: 0.45 }));
+  const cupGlassM = CUP_COLOURS.map((c) =>
+    phys(c, {
+      transparent: true,
+      opacity: 0.3,
+      roughness: 0.06,
+      clearcoat: 1,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      envMapIntensity: 1.2,
+    }),
+  );
+  const cupSolidM = CUP_COLOURS.map((c) => phys(c, { roughness: 0.28, clearcoat: 1 }));
+
+  const paddleGeo = new THREE.ExtrudeGeometry(paddleShape(), {
+    depth: 0.1,
+    bevelEnabled: true,
+    bevelSize: 0.022,
+    bevelThickness: 0.022,
+    bevelSegments: 3,
+  });
+  const arrowGeo = new THREE.ExtrudeGeometry(arrowShape(), {
+    depth: 0.015,
+    bevelEnabled: true,
+    bevelSize: 0.006,
+    bevelThickness: 0.006,
+    bevelSegments: 1,
+  });
+
+  const region = regionFor(ctx);
   const sets = {};
   for (const lv of Object.keys(BOARDS)) {
     const b = BOARDS[lv];
@@ -291,226 +410,216 @@ async function setup(ctx) {
     const grp = new THREE.Group();
     grp.visible = false;
     scene.add(grp);
-    const xs = [...b.s.map((s) => s[0]), ...b.cups];
-    const minX = Math.min(...xs) - 0.75;
-    const maxX = Math.max(...xs) + 0.75;
-    const topY = b.s[0][1] + 1.35;
-    const botY = CUP_Y - 0.55;
-    const bw = maxX - minX;
-    const bh = topY - botY;
+    const xsAll = [...b.s.map((s) => s[0]), ...b.cups];
+    const minX = Math.min(...xsAll) - 0.82;
+    const maxX = Math.max(...xsAll) + 0.82;
     const cx = (minX + maxX) / 2;
-    const cy = (topY + botY) / 2;
-    // board and frame
-    const board = new THREE.Mesh(
-      new THREE.BoxGeometry(bw, bh, 0.12),
-      phys("#ffffff", {
-        map: boardTex(bw, bh),
-        roughness: 0.5,
-        clearcoat: 0.5,
-        clearcoatRoughness: 0.3,
-        envMapIntensity: 0.4,
-      }),
-    );
-    board.position.set(cx, cy, -0.06);
-    board.receiveShadow = true;
-    grp.add(board);
-    for (const [fw, fh, fx, fy] of [
-      [bw + 0.24, 0.14, cx, topY + 0.05],
-      [bw + 0.24, 0.14, cx, botY - 0.05],
-      [0.14, bh + 0.2, minX - 0.05, cy],
-      [0.14, bh + 0.2, maxX + 0.05, cy],
-    ]) {
-      const f = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.24), brassDark);
-      f.position.set(fx, fy, 0.02);
-      f.castShadow = true;
-      grp.add(f);
-    }
-    // tracks
+    // stretch the tree vertically so the board fills its region on this phone (logic is unchanged)
+    const visW = (maxX - minX + 2 * FR) * (W / (W - 8));
+    const visH = (visW * region.h) / W;
+    const span = b.s[0][1] - CUP_Y;
+    const ys = Math.max(1, Math.min(2.3, (visH * 1.02 - (1.3 + FR) - (0.75 + FR)) / span));
+    const P = b.s.map(([x, y]) => [x, CUP_Y + (y - CUP_Y) * ys]);
+    const topY = P[0][1] + 1.3;
+    const queueY = P[0][1] + 0.95;
+
     const inlet = (t) =>
       t[0] === "s"
-        ? new THREE.Vector3(b.s[+t.slice(1)][0], b.s[+t.slice(1)][1] + 0.34, 0.14)
-        : new THREE.Vector3(b.cups[+t.slice(1)], CUP_Y + 0.32, 0.14);
-    const outlet = (i, d) => new THREE.Vector3(b.s[i][0] + (d ? 0.3 : -0.3), b.s[i][1] - 0.2, 0.14);
-    const seg = (i, d) => {
-      const a = outlet(i, d);
-      const t = b.s[i][2 + d];
-      const z = inlet(t);
-      const c = new THREE.CubicBezierCurve3(
-        a,
-        a.clone().add(new THREE.Vector3(d ? 0.12 : -0.12, -0.35, 0)),
-        z.clone().add(new THREE.Vector3(0, 0.5, 0)),
-        z,
-      );
-      return c;
-    };
-    const queueY = b.s[0][1] + 0.95;
-    const entry = new THREE.CubicBezierCurve3(
-      new THREE.Vector3(b.s[0][0] - 0.1, queueY, 0.14),
-      new THREE.Vector3(b.s[0][0] + 0.15, queueY - 0.05, 0.14),
-      new THREE.Vector3(b.s[0][0], b.s[0][1] + 0.7, 0.14),
-      inlet("s0"),
-    );
-    const railCurves = [entry];
+        ? new THREE.Vector3(P[+t.slice(1)][0], P[+t.slice(1)][1] + 0.42, Z)
+        : new THREE.Vector3(b.cups[+t.slice(1)], CUP_Y + 0.56, Z);
+    const outlet = (i, d) => new THREE.Vector3(P[i][0] + (d ? 0.38 : -0.38), P[i][1] - 0.32, Z);
     const segs = {};
     b.s.forEach((_, i) => {
       for (const d of [0, 1]) {
-        segs[`${i}${d}`] = seg(i, d);
-        railCurves.push(segs[`${i}${d}`]);
+        const a = outlet(i, d);
+        const zz = inlet(b.s[i][2 + d]);
+        const dy = a.y - zz.y;
+        segs[`${i}${d}`] = new THREE.CubicBezierCurve3(
+          a,
+          a.clone().add(new THREE.Vector3(d ? 0.14 : -0.14, -Math.max(0.3, dy * 0.3), 0)),
+          zz.clone().add(new THREE.Vector3(0, Math.max(0.45, dy * 0.38), 0)),
+          zz,
+        );
       }
     });
-    // crossover: lift one of the crossing rails onto a little bridge (drawn a touch further forward)
+    const entry = new THREE.CubicBezierCurve3(
+      new THREE.Vector3(P[0][0] - 0.12, queueY, Z),
+      new THREE.Vector3(P[0][0] + 0.2, queueY - 0.04, Z),
+      new THREE.Vector3(P[0][0], P[0][1] + 0.72, Z),
+      inlet("s0"),
+    );
     for (const [k, c] of Object.entries(segs)) {
       const front = b.crossover && k === "61";
-      const rail = new THREE.Mesh(new THREE.TubeGeometry(c, 48, 0.028, 8, false), brassM);
-      rail.position.z = front ? 0.1 : 0;
-      rail.castShadow = true;
-      grp.add(rail);
-      const rail2 = new THREE.Mesh(new THREE.TubeGeometry(c, 48, 0.02, 6, false), brassDark);
-      rail2.position.set(0, -0.12, front ? 0.04 : -0.06);
-      grp.add(rail2);
-      const groove = new THREE.Mesh(new THREE.TubeGeometry(c, 48, 0.085, 8, false), grooveM);
-      groove.position.set(0, -0.03, -0.11);
-      groove.scale.z = 0.3;
-      grp.add(groove);
+      addTrack(grp, c, Z + (front ? 0.2 : 0), M);
+      if (front) {
+        for (const u of [0.25, 0.75]) {
+          const p = c.getPointAt(u);
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.22, 12), M.brass);
+          post.rotation.x = Math.PI / 2;
+          post.position.set(p.x, p.y, Z + 0.06);
+          grp.add(post);
+        }
+      }
     }
-    const qRail = new THREE.Mesh(
-      new THREE.TubeGeometry(
-        new THREE.LineCurve3(
-          new THREE.Vector3(minX + 0.2, queueY + 0.12, 0.14),
-          new THREE.Vector3(b.s[0][0], queueY - 0.02, 0.14),
-        ),
-        8,
-        0.028,
-        8,
-      ),
-      brassM,
+    addTrack(grp, entry, Z, M);
+    const qLine = new THREE.LineCurve3(
+      new THREE.Vector3(minX + 0.05, queueY + 0.1, Z),
+      new THREE.Vector3(P[0][0] - 0.12, queueY, Z),
     );
-    qRail.position.y = -0.14;
-    qRail.castShadow = true;
-    grp.add(qRail);
-    const eRail = new THREE.Mesh(new THREE.TubeGeometry(entry, 32, 0.028, 8, false), brassM);
-    eRail.castShadow = true;
-    grp.add(eRail);
-    const funnel = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.04, 10, 32), brassM);
-    funnel.position.copy(inlet("s0")).add(new THREE.Vector3(0, 0.05, 0));
-    funnel.rotation.x = Math.PI / 2;
-    grp.add(funnel);
-    // switches
-    const sws = b.s.map(([x, y], i) => {
+    addTrack(grp, qLine, Z, M);
+    const stop = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.3, 0.2), M.brassDark);
+    stop.position.set(minX + 0.06, queueY + 0.2, Z);
+    grp.add(stop);
+
+    // paddles
+    const sws = P.map(([x, y]) => {
       const g = new THREE.Group();
-      g.position.set(x, y, 0.1);
+      g.position.set(x, y, Z + 0.02);
       grp.add(g);
-      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.29, 0.08, 40), brassM);
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.35, 0.06, 48), M.plate);
       plate.rotation.x = Math.PI / 2;
-      plate.castShadow = true;
+      plate.position.z = -0.06;
+      plate.receiveShadow = true;
       g.add(plate);
-      const face = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 0.09, 40), enamel);
-      face.rotation.x = Math.PI / 2;
-      face.position.z = 0.01;
-      g.add(face);
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.035, 12, 56), M.brass);
+      bezel.position.z = -0.03;
+      bezel.castShadow = true;
+      g.add(bezel);
       const lever = new THREE.Group();
-      lever.position.z = 0.07;
+      lever.position.z = 0.04;
       g.add(lever);
-      const ls = new THREE.Shape();
-      ls.moveTo(-0.07, 0);
-      ls.lineTo(0.07, 0);
-      ls.lineTo(0.03, -0.38);
-      ls.lineTo(0, -0.46);
-      ls.lineTo(-0.03, -0.38);
-      ls.closePath();
-      const lm = new THREE.Mesh(
-        new THREE.ExtrudeGeometry(ls, {
-          depth: 0.05,
-          bevelEnabled: true,
-          bevelSize: 0.012,
-          bevelThickness: 0.012,
-          bevelSegments: 2,
-        }),
-        brassM,
-      );
-      lm.castShadow = true;
-      lever.add(lm);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 12), brassM);
-      cap.position.z = 0.08;
+      const back = new THREE.Mesh(paddleGeo, M.brass);
+      back.scale.set(1.12, 1.08, 0.5);
+      back.position.z = -0.03;
+      back.castShadow = true;
+      lever.add(back);
+      const body = new THREE.Mesh(paddleGeo, M.navy);
+      body.castShadow = true;
+      lever.add(body);
+      const arr = new THREE.Mesh(arrowGeo, M.arrow);
+      arr.position.z = 0.13;
+      lever.add(arr);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.2, 24), M.brass);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.z = 0.12;
+      hub.castShadow = true;
+      g.add(hub);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 12), M.brass);
+      cap.position.z = 0.22;
       g.add(cap);
       const ring = new THREE.Mesh(
-        new THREE.TorusGeometry(0.34, 0.035, 10, 48),
+        new THREE.TorusGeometry(0.43, 0.04, 10, 56),
         new THREE.MeshBasicMaterial({ color: TEAL, toneMapped: false }),
       );
+      ring.position.z = 0.02;
       ring.visible = false;
       g.add(ring);
-      const glow = glowSprite(TEAL, 1.0, 0.45);
+      const glow = glowSprite(TEAL, 1.2, 0.5);
       glow.visible = false;
       g.add(glow);
-      return { g, lever, ring, glow };
+      const outGlow = [0, 1].map((d) => {
+        const s = glowSprite("#ffcf6a", 0.62, 0.75);
+        s.position.set(d ? 0.38 : -0.38, -0.36, 0.12);
+        g.add(s);
+        return s;
+      });
+      return { g, lever, ring, glow, outGlow };
     });
-    // links: a brass rod between the pivots
+    // links: an arched brass rod between the hubs
+    const rods = [];
     for (const [a, c] of b.links) {
-      const p = new THREE.Vector3(b.s[a][0], b.s[a][1], 0.34);
-      const q = new THREE.Vector3(b.s[c][0], b.s[c][1], 0.34);
+      const p = new THREE.Vector3(P[a][0], P[a][1], Z + 0.32);
+      const q = new THREE.Vector3(P[c][0], P[c][1], Z + 0.32);
       const mid = p
         .clone()
         .add(q)
         .multiplyScalar(0.5)
-        .add(new THREE.Vector3(0, 0.42, 0.06));
-      const rod = new THREE.Mesh(
-        new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(p, mid, q), 40, 0.03, 8, false),
-        brassM,
-      );
+        .add(new THREE.Vector3(0, 0.5, 0.08));
+      const rc = new THREE.QuadraticBezierCurve3(p, mid, q);
+      rods.push(rc);
+      const rod = new THREE.Mesh(new THREE.TubeGeometry(rc, 48, 0.045, 10, false), M.brass);
       rod.castShadow = true;
       grp.add(rod);
     }
-    // cups
+    // the shelf the cups stand on
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX, 0.12, 1.0), M.shelf);
+    shelf.position.set(cx, CUP_Y - 0.54, 0.44);
+    shelf.castShadow = true;
+    shelf.receiveShadow = true;
+    grp.add(shelf);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX, 0.05, 0.05), M.brass);
+    lip.position.set(cx, CUP_Y - 0.5, 0.95);
+    grp.add(lip);
+    // deep glass cups: a solid enamel foot and band, tinted glass between
+    const cupProfile = [
+      new THREE.Vector2(0.34, -0.42),
+      new THREE.Vector2(0.37, -0.1),
+      new THREE.Vector2(0.41, 0.28),
+    ];
     const cups = b.cups.map((x, k) => {
-      const c = new THREE.Mesh(
-        cupGeo(),
-        phys(CUP_COLOURS[k], {
-          roughness: 0.3,
-          clearcoat: 1,
-          clearcoatRoughness: 0.1,
-          envMapIntensity: 0.3,
-        }),
+      const g = new THREE.Group();
+      g.position.set(x, CUP_Y, CUP_Z);
+      grp.add(g);
+      const glass = new THREE.Mesh(new THREE.LatheGeometry(cupProfile, 48), cupGlassM[k]);
+      glass.renderOrder = 2;
+      g.add(glass);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.37, 0.1, 48), cupSolidM[k]);
+      foot.position.y = -0.43;
+      foot.castShadow = true;
+      g.add(foot);
+      const band = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.43, 0.41, 0.12, 48, 1, true),
+        cupSolidM[k],
       );
-      c.position.set(x, CUP_Y, 0.3);
-      c.castShadow = true;
-      grp.add(c);
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.025, 8, 40), brassM);
+      band.material.side = THREE.DoubleSide;
+      band.position.y = 0.3;
+      g.add(band);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.03, 10, 48), M.brass);
       rim.rotation.x = Math.PI / 2;
-      rim.position.set(x, CUP_Y + 0.2, 0.3);
-      grp.add(rim);
-      const glow = glowSprite(CUP_COLOURS[k], 1.4, 0.7);
-      glow.position.set(x, CUP_Y + 0.05, 0.5);
+      rim.position.y = 0.37;
+      g.add(rim);
+      const glow = glowSprite(CUP_COLOURS[k], 1.7, 0.75);
+      glow.position.set(0, 0, 0.2);
       glow.visible = false;
-      grp.add(glow);
-      return { c, glow, x };
+      g.add(glow);
+      return { g, glow, x };
     });
-    // marbles
+    // glass marbles with a coloured cat's-eye core
+    const r = rng(lv.length * 7 + 3);
+    const marbleGeo = new THREE.SphereGeometry(MR, 40, 24);
+    const vaneGeo = new THREE.SphereGeometry(MR * 0.72, 20, 12);
     const marbles = D.colours.map((k) => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 20), marbleM[k]);
-      m.castShadow = true;
+      const m = new THREE.Group();
+      const glass = new THREE.Mesh(marbleGeo, glassM[k]);
+      glass.castShadow = true;
+      m.add(glass);
+      for (let v = 0; v < 3; v++) {
+        const vane = new THREE.Mesh(vaneGeo, coreM[k]);
+        vane.scale.set(1, 0.2, 1);
+        vane.rotation.set((v * Math.PI) / 3, 0.4, 0);
+        m.add(vane);
+      }
+      m.rotation.set(r() * 6, r() * 6, r() * 6);
       grp.add(m);
       return m;
     });
-    // ball path builder
     const pathFor = (run) => {
       const cp = new THREE.CurvePath();
       cp.add(entry);
       for (const step of run.path) {
         const i = step.i;
-        const a = inlet(`s${i}`);
-        const o = outlet(i, step.d);
         cp.add(
           new THREE.QuadraticBezierCurve3(
-            a,
-            new THREE.Vector3(b.s[i][0], b.s[i][1] + 0.05, 0.14),
-            o,
+            inlet(`s${i}`),
+            new THREE.Vector3(P[i][0], P[i][1] + 0.05, Z),
+            outlet(i, step.d),
           ),
         );
         cp.add(segs[`${i}${step.d}`]);
       }
       return cp;
     };
-    sets[lv] = { b, D, grp, sws, cups, marbles, pathFor, queueY, minX, inlet, bw, bh, cx, cy };
+    sets[lv] = { b, D, P, rods, grp, sws, cups, marbles, pathFor, queueY, minX, maxX, cx, topY, M };
   }
   return { sets };
 }
@@ -520,47 +629,94 @@ function setLever(sw, d, f = 1) {
   const a0 = d ? 0.62 : -0.62;
   const a1 = d ? -0.62 : 0.62;
   sw.lever.rotation.z = a1 + (a0 - a1) * f;
+  sw.outGlow[d].visible = f >= 1;
+  sw.outGlow[d ^ 1].visible = false;
 }
 
+/** Fit the camera to the board's width, top edge under the figure, then grow the board down to the controls. */
 function fit(ctx, set, region) {
-  const { camera, W, H } = ctx;
-  camera.fov = 28;
-  const cy = region.top + region.h / 2;
-  camera.setViewOffset(W, H, 0, H / 2 - cy, W, H);
-  const corners = [];
-  for (const sx of [-1, 1])
-    for (const sy of [-1, 1])
-      corners.push(
-        new THREE.Vector3(
-          set.cx + (sx * (set.bw + 0.3)) / 2,
-          set.cy + (sy * (set.bh + 0.3)) / 2,
-          0.2,
-        ),
-      );
-  const tilt = (8 * Math.PI) / 180;
-  let d = 40;
-  for (let it = 0; it < 200; it++) {
-    camera.position.set(set.cx, set.cy + Math.sin(tilt) * d, Math.cos(tilt) * d);
-    camera.lookAt(set.cx, set.cy, 0);
-    camera.aspect = W / H;
+  const { camera, W } = ctx;
+  camera.fov = 26;
+  camera.aspect = W / ctx.H;
+  camera.clearViewOffset();
+  const tilt = (11 * Math.PI) / 180;
+  const yt = set.topY + FR;
+  const look = new THREE.Vector3(set.cx, set.topY - 3, 0);
+  const place = (d) => {
+    camera.position.set(look.x, look.y + Math.sin(tilt) * d, Math.cos(tilt) * d);
+    camera.lookAt(look);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    let ok = true;
-    for (const c of corners) {
-      const p = ctx.project(c);
-      if (p.x < 8 || p.x > W - 8 || p.y < region.top + 2 || p.y > region.top + region.h - 2)
-        ok = false;
-    }
-    if (!ok) {
-      d += 0.2;
-      break;
-    }
-    d -= 0.2;
+  };
+  const contentBot = CUP_Y - 0.62 - FR;
+  let lo = 2;
+  let hi = 160;
+  for (let it = 0; it < 44; it++) {
+    const d = (lo + hi) / 2;
+    place(d);
+    const a = ctx.project(new THREE.Vector3(set.minX - FR, yt, 0.25));
+    const c = ctx.project(new THREE.Vector3(set.maxX + FR, yt, 0.25));
+    const pt = ctx.project(new THREE.Vector3(set.cx, yt, 0.25));
+    const pb = ctx.project(new THREE.Vector3(set.cx, contentBot, 0.95));
+    if (a.x < 3 || c.x > W - 3 || pb.y - pt.y > region.h - 2) lo = d;
+    else hi = d;
   }
-  camera.position.set(set.cx, set.cy + Math.sin(tilt) * d, Math.cos(tilt) * d);
-  camera.lookAt(set.cx, set.cy, 0);
+  place(hi);
+  const p = ctx.project(new THREE.Vector3(set.cx, yt, 0.25));
+  camera.setViewOffset(W, ctx.H, 0, p.y - (region.top + 1), W, ctx.H);
   camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
+  let ylo = set.topY - 60;
+  let yhi = set.topY;
+  const target = region.top + region.h;
+  for (let it = 0; it < 50; it++) {
+    const ym = (ylo + yhi) / 2;
+    if (ctx.project(new THREE.Vector3(set.cx, ym, 0.25)).y > target) ylo = ym;
+    else yhi = ym;
+  }
+  return yhi; // the frame's outer bottom edge
+}
+
+function buildPanel(set, botOuter) {
+  const { grp, M, minX, maxX, cx, topY } = set;
+  const inBot = botOuter + FR;
+  const bw = maxX - minX;
+  const bh = topY - inBot;
+  const cy = (topY + inBot) / 2;
+  const board = new THREE.Mesh(
+    new THREE.BoxGeometry(bw, bh, 0.12),
+    phys("#ffffff", {
+      map: boardTex(bw, bh),
+      roughness: 0.5,
+      clearcoat: 0.5,
+      clearcoatRoughness: 0.3,
+      envMapIntensity: 0.4,
+    }),
+  );
+  board.position.set(cx, cy, -0.06);
+  board.receiveShadow = true;
+  grp.add(board);
+  for (const [fw, fh, fx, fy] of [
+    [bw + 2 * FR, FR, cx, topY + FR / 2],
+    [bw + 2 * FR, FR, cx, inBot - FR / 2],
+    [FR, bh, minX - FR / 2, cy],
+    [FR, bh, maxX + FR / 2, cy],
+  ]) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.3), M.brassDark);
+    f.position.set(fx, fy, 0.03);
+    f.castShadow = true;
+    grp.add(f);
+    const bead = new THREE.Mesh(new THREE.BoxGeometry(fw - 0.06, fh - 0.06, 0.04), M.brass);
+    bead.position.set(fx, fy, 0.19);
+    grp.add(bead);
+  }
+  for (const sx of [minX - FR / 2, maxX + FR / 2])
+    for (const sy of [topY + FR / 2, inBot - FR / 2]) {
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 20), M.brassDark);
+      sc.rotation.x = Math.PI / 2;
+      sc.position.set(sx, sy, 0.23);
+      grp.add(sc);
+    }
+  set.panel = true;
 }
 
 function ctrls(opts = {}) {
@@ -572,7 +728,7 @@ function ctrls(opts = {}) {
       <div class="btn big" data-control${dim}>Reset</div>
       <div class="btn gold big" data-control style="min-width:150px${opts.done ? ";opacity:0.5" : ""}${opts.pressed ? ";transform:translateY(4px);box-shadow:none" : ""}">${go} <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></div>
     </div>
-    <div class="hint">${opts.hint || "Tap a switch to change where it starts"}</div></div>`;
+    <div class="hint">${opts.hint || "Tap a paddle to change where it starts"}</div></div>`;
 }
 
 function figure(changes, par, line) {
@@ -584,13 +740,11 @@ async function pose(ctx, w, frame, t) {
   const lv = lvFrame ? frame : "normal";
   for (const k of Object.keys(w.sets)) w.sets[k].grp.visible = k === lv;
   const set = w.sets[lv];
-  const { b, D } = set;
+  const { b, D, P } = set;
   const n = b.balls;
-  const reveal = frame === "reveal";
-  const region = reveal
-    ? { top: 6, h: ctx.H - (ctx.tall ? 120 : 104) }
-    : { top: TOP, h: ctx.H - TOP - 6 };
-  fit(ctx, set, region);
+  const region = regionFor(ctx);
+  const bot = fit(ctx, set, region);
+  if (!set.panel) buildPanel(set, bot);
   ctx.renderer.toneMappingExposure = game.exposure;
   const out = {
     header: {
@@ -602,14 +756,14 @@ async function pose(ctx, w, frame, t) {
     const p = ctx.project(v);
     return `<div class="tag3d" style="left:${p.x + dx}px;top:${p.y + dy}px">${pill(html, cls)}</div>`;
   };
-  const swPos = (i, dy = 0) => new THREE.Vector3(b.s[i][0], b.s[i][1] + dy, 0.3);
+  const swPos = (i, dy = 0) => new THREE.Vector3(P[i][0], P[i][1] + dy, 0.4);
+  const cupTag = (k) => new THREE.Vector3(b.cups[k], CUP_Y + 0.95, CUP_Z);
   set.cups.forEach((c) => (c.glow.visible = false));
   set.sws.forEach((s) => {
     s.ring.visible = false;
     s.glow.visible = false;
   });
 
-  // config display: which taps are in, flipping state from a run
   const changedCfg = (tapsIn) => {
     const cfg = D.start.slice();
     for (const i of D.taps.slice(0, tapsIn)) tapApply(b, cfg, i);
@@ -625,30 +779,30 @@ async function pose(ctx, w, frame, t) {
   };
   // queue: marbles from index `from` sit on the top rail, first nearest the entry
   const queue = (from) => {
+    const x0 = P[0][0] - 0.3;
+    const x1 = set.minX + 0.05;
     for (let k = from; k < n; k++) {
       const q = k - from;
-      const x = b.s[0][0] - 0.24 - q * 0.33;
-      const yy = set.queueY + 0.02 + (q * 0.33 * 0.14) / Math.max(0.5, b.s[0][0] - set.minX - 0.2);
-      set.marbles[k].position.set(x, yy, 0.14);
-      set.marbles[k].visible = x > set.minX + 0.05;
+      const x = x0 - q * (MR * 2 + 0.02);
+      const f = (x0 - x) / Math.max(0.5, x0 - x1);
+      set.marbles[k].position.set(x, set.queueY + 0.02 + f * 0.1, Z + 0.07);
+      set.marbles[k].visible = x - MR > set.minX + 0.08;
     }
   };
   const cupCount = new Array(b.cups.length).fill(0);
   const placeHome = (k, cup) => {
     const c = cupCount[cup]++;
     set.marbles[k].position.set(
-      b.cups[cup] + ((c % 2) - 0.5) * 0.15,
-      CUP_Y + 0.2 + Math.floor(c / 2) * 0.13 + (c % 2) * 0.03,
-      0.42,
+      b.cups[cup] + ((c % 2) - 0.5) * 0.3 + (Math.floor(c / 2) % 2) * 0.03,
+      CUP_Y - 0.37 + MR + Math.floor(c / 2) * 0.33,
+      CUP_Z,
     );
     set.marbles[k].visible = true;
   };
-  const runsFrom = (cfg) => simulate(b, cfg, n);
 
-  // a run in time: marble k leaves at k*dur and takes dur; returns html tags
+  // a run in time: marble k leaves at k*dur and takes dur
   const runAt = (cfg, tt, dur) => {
-    const runs = runsFrom(cfg);
-    let html = "";
+    const runs = simulate(b, cfg, n);
     const doneK = Math.min(n, Math.floor(tt / dur));
     const live = doneK > 0 ? runs[doneK - 1].after.slice() : cfg.slice();
     for (let k = 0; k < doneK; k++) placeHome(k, runs[k].cup);
@@ -658,9 +812,9 @@ async function pose(ctx, w, frame, t) {
       const f = tt / dur - k;
       const path = set.pathFor(runs[k]);
       const u = Math.min(1, f);
-      set.marbles[k].position.copy(path.getPointAt(u)).add(new THREE.Vector3(0, 0.12, 0));
+      set.marbles[k].position.copy(path.getPointAt(u)).add(new THREE.Vector3(0, 0, 0.07));
+      set.marbles[k].rotation.z = -u * 18;
       set.marbles[k].visible = true;
-      // switches already passed by this marble have flipped
       const cum = path.getCurveLengths();
       const L = path.getLength();
       const flips = [];
@@ -682,11 +836,12 @@ async function pose(ctx, w, frame, t) {
           if (p >= 0) setLever(set.sws[p], live[p], ff);
         }
       }
-      return { html, runs, live, k, flips };
+      return { runs, live, k, flips };
     }
     set.sws.forEach((s, i) => setLever(s, live[i]));
-    return { html, runs, live, k: n, flips: [] };
+    return { runs, live, k: n, flips: [] };
   };
+  const winLike = frame === "win" || frame === "wingold";
 
   if (frame === "start" || lvFrame) {
     const cfg = changedCfg(0);
@@ -694,7 +849,8 @@ async function pose(ctx, w, frame, t) {
     queue(0);
     let html = "";
     if (frame === "start") {
-      const p = ctx.project(swPos(D.taps[0]));
+      const i0 = D.taps[0];
+      const p = ctx.project(swPos(i0));
       html +=
         gesture(
           [
@@ -703,17 +859,17 @@ async function pose(ctx, w, frame, t) {
           ],
           { hold: true },
         ) +
-        `<div class="coach" style="left:50%;transform:translateX(-50%);bottom:10px;width:${Math.min(300, ctx.W - 40)}px">Tap a switch to set its start<small>Then press Go. Each switch flips after every marble.</small></div>`;
+        tagAt(
+          new THREE.Vector3(set.cx, (P[0][1] + P[1][1]) / 2 - 0.1, 0.4),
+          "Arrow: where the next marble goes",
+        ) +
+        `<div class="coach" style="left:50%;transform:translateX(-50%);bottom:10px;width:${Math.min(300, ctx.W - 40)}px">Tap a paddle to set its start<small>Then press Go. Each paddle flips after every marble.</small></div>`;
     }
-    html += tagAt(new THREE.Vector3(b.s[0][0] - 0.22, set.queueY + 0.36, 0.3), "First");
-    if (b.links.length) {
-      for (const [a, c] of b.links)
-        html += tagAt(
-          new THREE.Vector3((b.s[a][0] + b.s[c][0]) / 2, (b.s[a][1] + b.s[c][1]) / 2 + 0.3, 0.4),
-          "Linked",
-        );
-    }
-    if (b.crossover) html += tagAt(new THREE.Vector3(0, 0.42, 0.4), "Crossover", 0, 0);
+    html += tagAt(new THREE.Vector3(P[0][0] - 0.3, set.queueY + 0.42, 0.3), "First");
+    set.rods.forEach((rc, j) => {
+      html += tagAt(rc.getPoint(j ? 0.72 : 0.28).add(new THREE.Vector3(0, 0.16, 0)), "Linked");
+    });
+    if (b.crossover) html += tagAt(new THREE.Vector3(0, (P[6][1] + CUP_Y) / 2, 0.5), "Bridge");
     out.world = html;
     out.figure = figure(0, b.par, `${n} marbles, ${b.cups.length} cups`);
     out.controls = ctrls();
@@ -732,9 +888,9 @@ async function pose(ctx, w, frame, t) {
           [p.x, p.y],
         ],
         { hold: true },
-      ) + tagAt(swPos(D.taps[0], 0.55), `<span style="color:${TEAL}">Changed</span>`);
+      ) + tagAt(swPos(D.taps[0], 0.62), `<span style="color:${TEAL}">Changed</span>`);
     out.figure = figure(1, b.par, "One more change to par");
-    out.controls = ctrls({ hint: "Tap again to put a switch back" });
+    out.controls = ctrls({ hint: "Tap again to put a paddle back" });
     out.header.frac = 0.86;
   } else if (frame === "play2") {
     const cfg = changedCfg(b.par);
@@ -743,23 +899,22 @@ async function pose(ctx, w, frame, t) {
     const r = runAt(cfg, 2.62, 1);
     let html = "";
     const last = r.flips[r.flips.length - 1];
-    if (last) html += tagAt(swPos(last.i, 0.55), `<span style="color:${TEAL}">Flipped</span>`);
-    for (let k = 0; k < r.k; k++) html += "";
-    html += tagAt(
-      new THREE.Vector3(b.cups[r.runs[0].cup], CUP_Y + 0.75, 0.4),
-      `<span style="color:${TEAL}">✓</span> home`,
-    );
+    if (last) {
+      set.sws[last.i].glow.visible = true;
+      html += tagAt(swPos(last.i, 0.62), `<span style="color:${TEAL}">Flipped</span>`);
+    }
+    html += tagAt(cupTag(r.runs[0].cup), `<span style="color:${TEAL}">✓</span> home`);
     out.world = html;
     out.figure = figure(b.par, b.par, `Running: marble ${r.k + 1} of ${n}`);
     out.controls = ctrls({ running: true, hint: "Watch every marble change the board" });
     out.header.frac = 0.7;
-  } else if (frame === "win" || frame === "reveal") {
+  } else if (winLike || frame === "reveal") {
     const cfg = changedCfg(b.par);
     runAt(cfg, n + 0.5, 1);
-    set.cups.forEach((c) => (c.glow.visible = frame === "win"));
-    if (frame === "win") {
+    set.cups.forEach((c) => (c.glow.visible = winLike));
+    if (winLike) {
       ctx.renderer.toneMappingExposure = 1.1;
-      out.edge = "win";
+      out.edge = frame === "win" ? "win" : "wingold";
       out.world = `<div class="finish win" style="top:${TOP + 4}px"><div class="big">All home!</div><div class="small">${n} marbles, at par, first Go</div></div>`;
       out.figure = figure(b.par, b.par, `${n} of ${n} marbles home`);
       out.controls = ctrls({ done: true, hint: "Solved" });
@@ -781,7 +936,7 @@ async function pose(ctx, w, frame, t) {
     const bad = r.runs.findIndex((x, k) => x.cup !== D.colours[k]);
     if (bad >= 0)
       html += tagAt(
-        new THREE.Vector3(b.cups[r.runs[bad].cup], CUP_Y + 0.75, 0.4),
+        cupTag(r.runs[bad].cup),
         `<span class="rd">✕</span> ${CUP_NAMES[D.colours[bad]].toLowerCase()} marble`,
       );
     html += `<div class="finish loss" style="top:${TOP + 4}px"><div class="big">Out of time</div><div class="small">${r.runs.filter((x, k) => x.cup === D.colours[k]).length} of ${n} marbles home</div></div>`;
@@ -794,7 +949,6 @@ async function pose(ctx, w, frame, t) {
     let html = "";
     const tapsIn = t < 0.5 ? 0 : t < 1.4 ? 1 : 2;
     const cfg = changedCfg(tapsIn);
-    let hint;
     if (t < 2.3) {
       showCfg(cfg, tapsIn);
       queue(0);
@@ -813,9 +967,6 @@ async function pose(ctx, w, frame, t) {
           );
           if (t >= ts + 0.4)
             setLever(set.sws[D.taps[idx]], cfg[D.taps[idx]], Math.min(1, (t - ts - 0.4) / 0.12));
-          else if (idx === tapsIn) {
-            /* not yet */
-          }
         }
       }
       out.controls = ctrls({ pressed: t >= 1.9 && t < 2.3, hint: t >= 1.9 ? "Go" : undefined });
@@ -831,7 +982,10 @@ async function pose(ctx, w, frame, t) {
           html += `<div class="finish win" style="top:${TOP + 4}px"><div class="big">All home!</div><div class="small">${n} marbles, at par</div></div>`;
       } else {
         const last = r.flips[r.flips.length - 1];
-        if (last) html += tagAt(swPos(last.i, 0.55), `<span style="color:${TEAL}">Flipped</span>`);
+        if (last) {
+          set.sws[last.i].glow.visible = true;
+          html += tagAt(swPos(last.i, 0.62), `<span style="color:${TEAL}">Flipped</span>`);
+        }
       }
       out.controls = ctrls({
         running: r.k < n,

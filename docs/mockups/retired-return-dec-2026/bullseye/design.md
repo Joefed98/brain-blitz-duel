@@ -41,13 +41,13 @@ meter, and a one-line hint. Computer: hold the mouse button and drag down the sa
 
 ## Scoring (200)
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Arrow total (core) | 130 | straight line, full at 108 of the 120 possible ring points |
-| Inner tens | 30 | 3 an X (the inner ten), up to 10 |
-| Hoop shots | 25 | 5 an arrow through the hoop that also lands on the face, up to 5 (hoops stand on 5 to 7 arrows a deal) |
-| Calm ends | 15 | 5 an end (ends 2 to 4) whose three arrows all land 8 or better |
-| **Total** | **200** | |
+| Part               |     Max | How it pays                                                                                            |
+| ------------------ | ------: | ------------------------------------------------------------------------------------------------------ |
+| Arrow total (core) |     130 | straight line, full at 108 of the 120 possible ring points                                             |
+| Inner tens         |      30 | 3 an X (the inner ten), up to 10                                                                       |
+| Hoop shots         |      25 | 5 an arrow through the hoop that also lands on the face, up to 5 (hoops stand on 5 to 7 arrows a deal) |
+| Calm ends          |      15 | 5 an end (ends 2 to 4) whose three arrows all land 8 or better                                         |
+| **Total**          | **200** |                                                                                                        |
 
 An X counts in the core too, and a hoop shot still scores its ring, so a feature never costs core. No input scores 0. To
 be proved before any build: a flawless run (twelve Xs, every hoop) reaches 200 on every dealt deal through the server
@@ -60,11 +60,11 @@ every arrow is a choice of how far to pull and when to let go. Nothing else in J
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | No wind (the flags hang still); the boss never moves; breath lasts 2.5 s; small sway; no hoops |
-| Normal | A steady wind for each end, shown on the flags; a hoop on ends 3 and 4; the boss slides on end 4; breath 2 s |
-| Hard | The wind changes between arrows (the flags swing); the boss slides on ends 3 and 4; breath 1.5 s |
+| Level  | What it adds                                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Easy   | No wind (the flags hang still); the boss never moves; breath lasts 2.5 s; small sway; no hoops                                                                                  |
+| Normal | A steady wind for each end, shown on the flags; a hoop on ends 3 and 4; the boss slides on end 4; breath 2 s                                                                    |
+| Hard   | The wind changes between arrows (the flags swing); the boss slides on ends 3 and 4; breath 1.5 s                                                                                |
 | Expert | Gusts during the flight (a streamer by the boss shows them as they come); the boss slides and bobs; end 4 shoots from 4 m further back; breath 1 s with a heartbeat in the sway |
 
 Each step adds something to read (changing wind, a moving target, gusts, range), not only less time.
@@ -101,3 +101,20 @@ gold and sparks fly from it. Loss: the last arrow is caught by a gust and buried
 dims under a red edge.
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/`), not the build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Joe asked for a lit foreground, a bigger arrow in flight and the breath hold made the clearest thing on screen.
+
+- **Lit foreground.** The plain grass in the lower half is now a timber shooting deck running from the line towards
+  the boss: clear-coated planks, brass edges with warm strip lights, a gold inlay for the shooting line, lane bollards
+  with lamps down both sides, pools of light on the grass and a festoon of bulbs across the range. The lamps fade in
+  the loss.
+- **Breath hold.** While you hold still, the range dims to a spotlight round the sight, a thick cyan ring fills round
+  the pin with tick marks, and a label counts down the breath left ("Holding breath 0.9 s"). The sway loop calms inside
+  the ring. It is now the brightest, highest-contrast thing on screen in every level frame and in the clip.
+- **Arrow in flight.** Play 2 is now a chase camera just behind and above the arrow, so its length, fletching and gold
+  trace read at phone size, with the lit hoop ahead. The arrow is drawn 1.4× thick and 1.1× long for legibility; the sim
+  scores on the tip's path only, and the tip sits on the path, so the bounds rule holds at the point that collides.
+  Seen from behind the bow (the clip) an arrow flying away still reads mostly as its trace; that is honest perspective.
+- No rule or score change: the parts still sum to 200 as above.

@@ -4,7 +4,8 @@ Action. Coming back as a 3D deep-space run through a rock field (Joe's decision,
 (`swerveRev` 2; today's rounds carry no stamp and keep replaying and scoring exactly as now).
 
 [Contact sheet 390 × 844](sheet-390x844.png) · [Contact sheet 375 × 667](sheet-375x667.png) · [8 s clip](clip.mp4) ·
-frames in [390x844/](390x844/) and [375x667/](375x667/)
+frames in [390x844/](390x844/) and [375x667/](375x667/) · round 1's pictures in [round-1/](round-1/) (the sheets show both
+rounds side by side)
 
 ## What exists today
 
@@ -42,13 +43,13 @@ The coach on the first frame shows both. Computer: arrow keys or the mouse to st
 
 ## Scoring (200)
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Shards (core) | 100 | straight line, full at 60 shards |
-| Near misses | 40 | 2 a near miss, up to 20 |
-| Lance breaks | 30 | 3 for each teal rock a Lance breaks, up to 10 |
-| Untouched | 30 | 30, less 10 for each shield lost |
-| **Total** | **200** | |
+| Part          |     Max | How it pays                                   |
+| ------------- | ------: | --------------------------------------------- |
+| Shards (core) |     100 | straight line, full at 60 shards              |
+| Near misses   |      40 | 2 a near miss, up to 20                       |
+| Lance breaks  |      30 | 3 for each teal rock a Lance breaks, up to 10 |
+| Untouched     |      30 | 30, less 10 for each shield lost              |
+| **Total**     | **200** |                                               |
 
 Shards come from breaking rocks, so the core rewards shooting; near misses reward flying close; the Lance turns that
 risk into a big clear; Untouched pays for doing it all without contact. No input scores 0. To be proved: a flawless run
@@ -62,11 +63,11 @@ between a wide berth and a charge.
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | A sparse field with wide gaps, few iron rocks; bolts lock onto the rock under a gold sight ring; wide near-miss band |
-| Normal | Big rocks split, iron rocks to dodge, near misses charge the Lance |
-| Hard | Linked clusters of rocks that turn round a centre (iron in the ring), and stretches where the field narrows into a canyon walled with iron |
+| Level  | What it adds                                                                                                                                                   |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Easy   | A sparse field with wide gaps, few iron rocks; bolts lock onto the rock under a gold sight ring; wide near-miss band                                           |
+| Normal | Big rocks split, iron rocks to dodge, near misses charge the Lance                                                                                             |
+| Hard   | Linked clusters of rocks that turn round a centre (iron in the ring), and stretches where the field narrows into a canyon walled with iron                     |
 | Expert | Rocks drift across your line on seeded paths (arrows show them as they enter), a debris storm that hides the far field for a stretch, a thinner near-miss band |
 
 ## Joe's eight points
@@ -107,7 +108,29 @@ polished metal. Win: out of the field into open space, shards spiralling into th
 Loss: the last shield gone on iron, the ship tumbling in sparks with its engines dead under a red edge ("Hull
 breached").
 
-Frame 06's reveal score is 172 (Charged): the kit's tier word "Supercharged" crowded the Breakdown button at 390 px on
-the first try, so the picture shows a lower tier; the reveal shell must fit the longest tier word before a build.
+Frame 06's reveal score was 172 (Charged) in round 1 because "Supercharged" crowded Breakdown; round 2 shows 177,
+Supercharged (see below).
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/`), not the build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Polish only, no redesign: same rules, scoring and levels.
+
+- **The signature mechanic reads first.** Frame 03 now shows the near-miss band as a thin gold ring round the iron rock,
+  the wing grazing it in sparks, "+1 charge" and a dotted gold trail flowing down into the meter, and the Lance's line
+  dotted straight ahead through the rocks it will clear ("Lance ready, clears this line").
+- **Rocks keep out of the ship's lane.** Near the camera the field leaves a clear lane round the ship, so a passing rock
+  never covers it (round 1's risk at frame 03 and the clip).
+- **Loss.** The iron sits off to the right, so the ship stays in view; the last shield shatters in red and cyan hexes,
+  and the ship rolls away nose down, engines dead, with a smoke trail ("Iron: last shield"). Round 1's ship tumbled
+  side-on behind the rock and read as clumsy.
+- **Expert's storm is weather.** Bigger, warmer dust, blowing grit streaks across the near field, dust banks, a denser
+  warm fog that hides the planet and the far field. The next stretch of rocks stays readable.
+- **Win edge, twice for Joe.** 04 uses the kit's family edge (Action red); 04b is the same win with a gold edge. The
+  question is whether every win takes gold and every loss red.
+- **Reveal.** 177, Supercharged (shards 96 + near misses 34 + Lance breaks 27 + untouched 20, one hit), now that the strip
+  stacks the number over "of 200" and Breakdown keeps its full size.
+
+Still open: the start, play 1 and level frames are unchanged apart from the clear lane; Hard's iron canyon walls are
+heavy on the sides.

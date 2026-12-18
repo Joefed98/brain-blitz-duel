@@ -354,28 +354,7 @@ export async function run(game, params) {
       const score = rv.score;
       const full = score >= 200;
       const scoreCol = score >= 100 ? "var(--jz-cyan)" : "#FF7A6B";
-      const tier =
-        score >= 200
-          ? "Lightning"
-          : score >= 190
-            ? "Overload"
-            : score >= 175
-              ? "Supercharged"
-              : score >= 150
-                ? "Charged"
-                : null;
-      const big = full
-        ? `<div class="plate"><svg width="22" height="28" viewBox="0 0 22 28"><path d="M13 0 L2 16 H10 L8 28 L20 10 H12 Z" fill="#06080F"/></svg>200</div>`
-        : `<div class="num" style="color:${scoreCol}">${score}</div><div class="of">/ 200</div>`;
-      const label = tier
-        ? `<b class="tier">${tier}</b><span>${rv.line}</span>`
-        : `<b>${rv.outcome}</b><span>${rv.line}</span>`;
-      layer(
-        hdrH,
-        stripH,
-        `<div class="strip" style="height:${stripH}px">${big}<div class="lab">${label}</div><div class="bd" data-control>Breakdown <span style="color:var(--jz-text-3)">›</span></div></div>`,
-        9,
-      );
+      layer(hdrH, stripH, stripHtml(score, rv, stripH), 9);
       layer(
         hdrH + stripH,
         3,
@@ -391,6 +370,32 @@ export async function run(game, params) {
       );
     }
   }
+}
+
+/** The reveal's score strip (#745 option B). Round 2: "/ 200" sits under the number, so the longest tier word
+ * ("Supercharged") fits at 375 px beside a full-size Breakdown (15 px, 12 px padding). Shared with strip-proof.html. */
+export function tierFor(score) {
+  return score >= 200
+    ? "Lightning"
+    : score >= 190
+      ? "Overload"
+      : score >= 175
+        ? "Supercharged"
+        : score >= 150
+          ? "Charged"
+          : null;
+}
+export function stripHtml(score, rv, stripH) {
+  const full = score >= 200;
+  const scoreCol = score >= 100 ? "var(--jz-cyan)" : "#FF7A6B";
+  const tier = tierFor(score);
+  const big = full
+    ? `<div class="plate"><svg width="22" height="28" viewBox="0 0 22 28"><path d="M13 0 L2 16 H10 L8 28 L20 10 H12 Z" fill="#06080F"/></svg>200</div>`
+    : `<div class="numstack"><div class="num" style="color:${scoreCol}">${score}</div><div class="of">of 200</div></div>`;
+  const label = tier
+    ? `<b class="tier">${tier}</b><span>${rv.line}</span>`
+    : `<b>${rv.outcome}</b><span>${rv.line}</span>`;
+  return `<div class="strip" style="height:${stripH}px">${big}<div class="lab">${label}</div><div class="bd" data-control>Breakdown <span style="color:var(--jz-text-3)">›</span></div></div>`;
 }
 
 /** Picture-run checks, measured in the page. */

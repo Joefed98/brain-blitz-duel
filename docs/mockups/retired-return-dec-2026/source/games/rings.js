@@ -18,15 +18,17 @@ const game = {
   envIntensity: 0.85,
   oneLine:
     "Brass rings linked like gears on a walnut plate. Turning one ring turns its neighbour the other way; a small pinion turns twice as far. Line every coloured jewel up with its mark in as few turns as you can: par counts.",
+  round2:
+    "Bigger gears on a tighter plate that fills the phone, cloisonné inlays in each ring’s own colour with a bright key segment, and a clear mark on what a turn moves: a dashed halo and a spark on each ring it touches, the rest dimmed.",
   motif:
     '<path fill-rule="evenodd" d="M8.5 2.6l1.3 1.9 2.2-.5.4 2.2 2.2.5-.5 2.2 1.9 1.3-1.9 1.3.5 2.2-2.2.5-.4 2.2-2.2-.5-1.3 1.9-1.3-1.9-2.2.5-.4-2.2-2.2-.5.5-2.2-1.9-1.3 1.9-1.3-.5-2.2 2.2-.5.4-2.2 2.2.5zM8.5 7.6a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 1 0 0-5.6z"/><path fill-rule="evenodd" d="M17.6 12.2l.9 1.4 1.6-.3.2 1.6 1.6.4-.4 1.6 1.4.9-1.4.9.4 1.6-1.6.4-.2 1.6-1.6-.3-.9 1.4-.9-1.4-1.6.3-.2-1.6-1.6-.4.4-1.6-1.4-.9 1.4-.9-.4-1.6 1.6-.4.2-1.6 1.6.3zM17.6 16a1.8 1.8 0 1 0 0 3.6a1.8 1.8 0 1 0 0-3.6z"/>',
   captions: {
     start:
-      "Four rings dealt out of line. The coach shows the controls: tap a ring to pick it, then turn it with the arrows below.",
+      "Four rings dealt out of line, the layout turned to fill the plate. Picking a ring marks its reach: dashed halos and sparks on the rings it touches, the others dimmed. The coach shows the controls: tap a ring, then turn it with the arrows below.",
     play1:
-      "Mid-turn: the picked ring turns, and only the rings it touches turn the other way; the small pinion swings twice as far. Arrows show each moving ring's way.",
+      "Mid-turn: the picked ring turns and only the ring it touches (dashed halo, a spark where they mesh) turns the other way; the pinion swings twice as far. The rings that stay still are dimmed.",
     play2:
-      "Three turns in: the jewels already on their marks are lit. The last ring that needs a turn is picked.",
+      "Three turns in: the jewels already on their marks are lit. The last ring that needs a turn is picked, and its reach is marked before the turn.",
     win: "Every jewel on its mark at par: the marks light, a sweep crosses the plate and the edge lights purple. In-world win.",
     loss: "The buzzer with rings still out: the plate dims under a red edge and each stray mark shows red. In-world loss.",
     reveal:
@@ -74,6 +76,23 @@ const LAYOUTS = {
   ],
 };
 const LOCKED = { expert: 4 };
+const MARK_D = 0.32; // a mark sits this far outside its ring's teeth
+const LEAN = (26 * Math.PI) / 180; // camera tilt from straight down
+const regionFor = (ctx) =>
+  ctx.frame === "reveal"
+    ? { top: 8, h: ctx.H - (ctx.tall ? 128 : 112) }
+    : { top: TOP, h: ctx.H - TOP - 4 };
+
+/** The layout turned to fill a portrait region best (the puzzle is the same at any turn). */
+function bestLayout(spec, aspect) {
+  let best = null;
+  for (let rot = 0; rot < 360; rot += 5) {
+    const L = buildLayout(spec, rot);
+    const s = Math.min(1 / (L.w + 0.4), aspect / ((L.h + 0.4) * Math.cos(LEAN * 0.9)));
+    if (!best || s > best.s + 1e-6) best = { s, L };
+  }
+  return best.L;
+}
 // moves that the player makes in the shown run (ring, dir); the deal is these undone, so par = the count.
 const RUNS = {
   easy: [
@@ -107,7 +126,7 @@ const RUNS = {
   ],
 };
 
-function buildLayout(spec) {
+function buildLayout(spec, rot = 0) {
   const rings = [];
   spec.forEach(([k, parent, deg], i) => {
     const g = k === "B" ? BIG : PIN;
@@ -116,29 +135,12 @@ function buildLayout(spec) {
     if (parent >= 0) {
       const p = rings[parent];
       const d = p.g.R + g.R;
-      const a = (deg * Math.PI) / 180;
+      const a = ((deg + rot) * Math.PI) / 180;
       x = p.x + Math.cos(a) * d;
       z = p.z - Math.sin(a) * d;
     }
     rings.push({ i, g, x, z, parent, angFromParent: (deg * Math.PI) / 180 });
   });
-  // centre
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  for (const r of rings) {
-    minX = Math.min(minX, r.x - r.g.R);
-    maxX = Math.max(maxX, r.x + r.g.R);
-    minZ = Math.min(minZ, r.z - r.g.R);
-    maxZ = Math.max(maxZ, r.z + r.g.R);
-  }
-  const cx = (minX + maxX) / 2;
-  const cz = (minZ + maxZ) / 2;
-  for (const r of rings) {
-    r.x -= cx;
-    r.z -= cz;
-  }
   // overlap guard (gallery sanity)
   for (let a = 0; a < rings.length; a++)
     for (let b = a + 1; b < rings.length; b++) {
@@ -175,6 +177,28 @@ function buildLayout(spec) {
       }
     }
     r.target = best;
+  }
+  // centre on the gears and their marks
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  const grow = (x, z, e) => {
+    minX = Math.min(minX, x - e);
+    maxX = Math.max(maxX, x + e);
+    minZ = Math.min(minZ, z - e);
+    maxZ = Math.max(maxZ, z + e);
+  };
+  for (const r of rings) {
+    grow(r.x, r.z, r.g.R + 0.08);
+    const md = r.g.R + MARK_D;
+    grow(r.x + Math.cos(r.target) * md, r.z - Math.sin(r.target) * md, 0.24);
+  }
+  const cx = (minX + maxX) / 2;
+  const cz = (minZ + maxZ) / 2;
+  for (const r of rings) {
+    r.x -= cx;
+    r.z -= cz;
   }
   return { rings, w: maxX - minX, h: maxZ - minZ };
 }
@@ -214,35 +238,76 @@ function gearShape(g) {
   return s;
 }
 
+function shade(hex, k) {
+  const c = new THREE.Color(hex);
+  return `#${c.multiplyScalar(k).getHexString()}`;
+}
+
 function faceTex(colour, steps, seed) {
-  // enamel face: one coloured inlay segment pointing along +x, the rest dark enamel, brass spokes
-  return canvasTex(512, 512, (c, w, h) => {
+  // cloisonné enamel: every segment in the ring's own colour, deep and lighter in turn; the key segment
+  // (along +x, the one that must meet the mark) in full bright colour with a white rim; guilloché rings, brass wires
+  return canvasTex(512, 512, (c, w) => {
     const cx = w / 2;
     const seg = (Math.PI * 2) / steps;
+    const r = rng(seed + 11);
     for (let k = 0; k < steps; k++) {
       const a0 = -seg / 2 + k * seg;
       c.beginPath();
       c.moveTo(cx, cx);
       c.arc(cx, cx, cx, -a0, -(a0 + seg), true);
       c.closePath();
+      const gr = c.createRadialGradient(cx, cx, 20, cx, cx, cx);
       if (k === 0) {
-        const gr = c.createRadialGradient(cx, cx, 30, cx, cx, cx);
-        gr.addColorStop(0, colour);
-        gr.addColorStop(1, colour);
-        c.fillStyle = gr;
-      } else c.fillStyle = k % 2 ? "#141a2e" : "#1b2340";
+        gr.addColorStop(0, shade(colour, 1.25));
+        gr.addColorStop(0.6, colour);
+        gr.addColorStop(1, shade(colour, 0.8));
+      } else {
+        const base = k % 2 ? 0.3 : 0.42;
+        gr.addColorStop(0, shade(colour, base + 0.12));
+        gr.addColorStop(1, shade(colour, base - 0.08));
+      }
+      c.fillStyle = gr;
       c.fill();
     }
-    // a soft sheen on the coloured inlay
-    c.globalAlpha = 0.0;
-    c.fillStyle = "#ffffff";
+    // guilloché: fine engraved rings and a wavy rosette over the dark segments
+    c.save();
     c.beginPath();
     c.moveTo(cx, cx);
-    c.arc(cx, cx, cx * 0.92, seg * 0.1, -seg * 0.25, true);
+    c.arc(cx, cx, cx, seg / 2, Math.PI * 2 - seg / 2);
+    c.closePath();
+    c.clip();
+    for (let k = 0; k < 26; k++) {
+      c.strokeStyle = `rgba(255,255,255,${0.05 + r() * 0.05})`;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      for (let m = 0; m <= 180; m++) {
+        const a = (m / 180) * Math.PI * 2;
+        const rr = 40 + k * 8.6 + Math.sin(a * 24 + k * 0.6) * 3;
+        const x = cx + Math.cos(a) * rr;
+        const y = cx + Math.sin(a) * rr;
+        m === 0 ? c.moveTo(x, y) : c.lineTo(x, y);
+      }
+      c.stroke();
+    }
+    c.restore();
+    // the key segment: white rim and a chevron pointing out to the mark
+    const k0 = -seg / 2;
+    c.strokeStyle = "rgba(255,255,255,0.95)";
+    c.lineWidth = 10;
+    c.beginPath();
+    c.arc(cx, cx, cx - 14, -k0 - 0.02, -(k0 + seg) + 0.02, true);
+    c.stroke();
+    c.fillStyle = "rgba(255,255,255,0.92)";
+    c.beginPath();
+    c.moveTo(cx + cx * 0.58, cx - cx * 0.11);
+    c.lineTo(cx + cx * 0.8, cx);
+    c.lineTo(cx + cx * 0.58, cx + cx * 0.11);
+    c.lineTo(cx + cx * 0.64, cx);
+    c.closePath();
     c.fill();
-    c.globalAlpha = 1;
-    c.strokeStyle = "#d9a94e";
-    c.lineWidth = 7;
+    // brass cloisonné wires
+    c.strokeStyle = "#e2b558";
+    c.lineWidth = 8;
     for (let k = 0; k < steps; k++) {
       const a = -seg / 2 + k * seg;
       c.beginPath();
@@ -250,6 +315,10 @@ function faceTex(colour, steps, seed) {
       c.lineTo(cx + Math.cos(a) * cx, cx - Math.sin(a) * cx);
       c.stroke();
     }
+    c.lineWidth = 6;
+    c.beginPath();
+    c.arc(cx, cx, cx * 0.3, 0, Math.PI * 2);
+    c.stroke();
   });
 }
 
@@ -287,14 +356,20 @@ async function setup(ctx) {
   });
   const walnut = woodTex("#5e321a", "#1c0b03", 5, 1024, 1024);
   const sets = {};
+  const region = regionFor(ctx);
   for (const lv of ["easy", "normal", "hard", "expert"]) {
-    const L = buildLayout(LAYOUTS[lv]);
+    const L = bestLayout(LAYOUTS[lv], region.h / ctx.W);
     const grp = new THREE.Group();
     grp.visible = false;
     root.add(grp);
     // the plate: walnut slab in a brass bezel
-    const pw = L.w + 1.5;
-    const ph = L.h + 1.5;
+    // a tight plate, grown in its short direction so it fills the phone between figure and controls
+    let pw = L.w + 0.55;
+    let ph = L.h + 0.55;
+    const want = region.h / ctx.W / Math.cos(LEAN * 0.9);
+    if (ph / pw < want) ph = pw * want;
+    else pw = ph / want;
+    ({ pw, ph } = solvePlate(ctx, L.w + 0.55, L.h + 0.55, pw, ph, region));
     const shape = new THREE.Shape();
     const rr = 0.45;
     shape.moveTo(-pw / 2 + rr, -ph / 2);
@@ -344,6 +419,20 @@ async function setup(ctx) {
     slab.position.y = -0.04;
     slab.receiveShadow = true;
     grp.add(slab);
+    // brass stringing inlaid round the plate's edge
+    const inset = (k) =>
+      shape
+        .getPoints(12)
+        .map((p) => new THREE.Vector2(p.x * ((pw - k) / pw), p.y * ((ph - k) / ph)));
+    const string = new THREE.Shape(inset(0.42));
+    string.holes.push(new THREE.Path(inset(0.5).reverse()));
+    const stringing = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(string, { depth: 0.012, bevelEnabled: false }),
+      brassM,
+    );
+    stringing.rotation.x = -Math.PI / 2;
+    stringing.position.y = 0.045;
+    grp.add(stringing);
 
     // rings
     const items = [];
@@ -387,9 +476,12 @@ async function setup(ctx) {
       // the enamel face, sunk inside the ring
       const face = new THREE.Mesh(
         new THREE.CircleGeometry(g.hole, 64),
-        std("#ffffff", 0.42, 0, {
+        phys("#ffffff", {
           map: faceTex(COLOURS[r.i], g.steps, r.i),
-          envMapIntensity: 0.25,
+          roughness: 0.3,
+          clearcoat: 1,
+          clearcoatRoughness: 0.08,
+          envMapIntensity: 0.55,
         }),
       );
       face.rotation.x = -Math.PI / 2;
@@ -424,7 +516,7 @@ async function setup(ctx) {
       // the mark on the plate
       const mark = new THREE.Group();
       const ma = r.target;
-      const md = g.R + 0.36;
+      const md = g.R + MARK_D;
       mark.position.set(r.x + Math.cos(ma) * md, 0.04, r.z - Math.sin(ma) * md);
       mark.rotation.y = ma;
       const tri = new THREE.Shape();
@@ -470,6 +562,49 @@ async function setup(ctx) {
       halo.position.y = 0.06;
       halo.visible = false;
       holder.add(halo);
+      // dashed lilac halo: "this ring moves too" (it touches the picked one)
+      const moves = new THREE.Group();
+      const dashM = new THREE.MeshBasicMaterial({
+        color: "#e9d4ff",
+        transparent: true,
+        opacity: 0.95,
+        toneMapped: false,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const nd = r.g === BIG ? 18 : 10;
+      for (let k = 0; k < nd; k++) {
+        const d = new THREE.Mesh(
+          new THREE.RingGeometry(
+            g.R + 0.12,
+            g.R + 0.22,
+            8,
+            1,
+            (k / nd) * Math.PI * 2,
+            (Math.PI * 2) / nd / 1.8,
+          ),
+          dashM,
+        );
+        d.rotation.x = -Math.PI / 2;
+        moves.add(d);
+      }
+      moves.position.y = 0.07;
+      moves.visible = false;
+      holder.add(moves);
+      // "still": a dim veil over a ring the turn does not reach
+      const veil = new THREE.Mesh(
+        new THREE.CircleGeometry(g.R + 0.1, 48),
+        new THREE.MeshBasicMaterial({
+          color: "#05060c",
+          transparent: true,
+          opacity: 0.4,
+          depthWrite: false,
+        }),
+      );
+      veil.rotation.x = -Math.PI / 2;
+      veil.position.y = 0.34;
+      veil.visible = false;
+      holder.add(veil);
       // padlock for a locked ring
       const lock = new THREE.Group();
       lock.visible = false;
@@ -503,9 +638,23 @@ async function setup(ctx) {
         halo,
         lock,
         arrow,
+        moves,
+        veil,
       });
     }
-    sets[lv] = { L, grp, items, pw, ph };
+    // a spark where each pair of rings meshes: lit on the pairs a turn drives
+    const sparks = {};
+    for (const r of L.rings)
+      if (r.parent >= 0) {
+        const p = L.rings[r.parent];
+        const t = p.g.R / (p.g.R + r.g.R);
+        const sp = glowSprite("#ffffff", 0.95, 1);
+        sp.position.set(p.x + (r.x - p.x) * t, 0.3, p.z + (r.z - p.z) * t);
+        sp.visible = false;
+        grp.add(sp);
+        sparks[`${Math.min(r.i, r.parent)}-${Math.max(r.i, r.parent)}`] = sp;
+      }
+    sets[lv] = { L, grp, items, pw, ph, sparks };
   }
   return { sets, key, root };
 }
@@ -572,43 +721,61 @@ function applyState(set, st, ease = (x) => x) {
   });
 }
 
+/** Grow the plate in one direction until, seen through the real camera, it fills the region edge to edge. */
+function solvePlate(ctx, pw0, ph0, pw, ph, region) {
+  const target = (region.h - 4) / (ctx.W - 10);
+  for (let it = 0; it < 10; it++) {
+    const bb = fit(ctx, { pw, ph }, region);
+    const k = (bb.y1 - bb.y0) / (bb.x1 - bb.x0) / target;
+    if (Math.abs(k - 1) < 0.003) break;
+    if (k < 1) ph /= k;
+    else if (ph > ph0) ph = Math.max(ph0, ph / k);
+    else pw = Math.max(pw0, pw * k);
+  }
+  return { pw, ph };
+}
+
 function fit(ctx, set, region) {
-  // region: canvas px rect the plate must sit centred in
-  const { camera, W, H } = ctx;
-  const lean = (30 * Math.PI) / 180;
+  // region: canvas px rect the plate must fill, centred
+  const { camera, W } = ctx;
   camera.fov = 32;
-  const cy = region.top + region.h / 2;
-  camera.setViewOffset(W, H, 0, H / 2 - cy, W, H);
+  camera.aspect = W / ctx.H;
+  camera.clearViewOffset();
   const corners = [];
   for (const sx of [-1, 1])
     for (const sz of [-1, 1])
       for (const y of [-0.45, 0.4])
-        corners.push(
-          new THREE.Vector3((sx * (set.L.w + 1.25)) / 2, y, (sz * (set.L.h + 1.25)) / 2),
-        );
-  let d = 30;
-  for (let it = 0; it < 120; it++) {
-    camera.position.set(0, Math.cos(lean) * d, Math.sin(lean) * d);
+        corners.push(new THREE.Vector3((sx * (set.pw + 0.12)) / 2, y, (sz * (set.ph + 0.12)) / 2));
+  const place = (d) => {
+    camera.position.set(0, Math.cos(LEAN) * d, Math.sin(LEAN) * d);
     camera.lookAt(0, 0, 0);
-    camera.aspect = W / H;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    let ok = true;
+    let x0 = Infinity;
+    let x1 = -Infinity;
+    let y0 = Infinity;
+    let y1 = -Infinity;
     for (const c of corners) {
       const p = ctx.project(c);
-      if (p.x < 10 || p.x > W - 10 || p.y < region.top + 4 || p.y > region.top + region.h - 4)
-        ok = false;
+      x0 = Math.min(x0, p.x);
+      x1 = Math.max(x1, p.x);
+      y0 = Math.min(y0, p.y);
+      y1 = Math.max(y1, p.y);
     }
-    if (!ok) {
-      d += 0.25;
-      break;
-    }
-    d -= 0.25;
+    return { x0, x1, y0, y1 };
+  };
+  let lo = 2;
+  let hi = 200;
+  for (let it = 0; it < 44; it++) {
+    const d = (lo + hi) / 2;
+    const bb = place(d);
+    if (bb.x1 - bb.x0 > W - 10 || bb.y1 - bb.y0 > region.h - 4) lo = d;
+    else hi = d;
   }
-  camera.position.set(0, Math.cos(lean) * d, Math.sin(lean) * d);
-  camera.lookAt(0, 0, 0);
+  const bb = place(hi);
+  camera.setViewOffset(W, ctx.H, 0, (bb.y0 + bb.y1) / 2 - (region.top + region.h / 2), W, ctx.H);
   camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
+  return bb;
 }
 
 function ctrls(picked, opts = {}) {
@@ -636,17 +803,18 @@ async function pose(ctx, w, frame, t) {
   const par = run.length;
   const total = set.items.length;
   const reveal = frame === "reveal";
-  const region = reveal
-    ? { top: 8, h: ctx.H - (ctx.tall ? 128 : 112) }
-    : { top: TOP, h: ctx.H - TOP - 6 };
+  const region = regionFor(ctx);
   fit(ctx, set, region);
   ctx.renderer.toneMappingExposure = game.exposure;
   set.items.forEach((it) => {
     it.halo.visible = false;
     it.arrow.visible = false;
     it.lock.visible = LOCKED[lv] === it.r.i;
+    it.moves.visible = false;
+    it.veil.visible = false;
     it.markGem.material.color.set(COLOURS[it.r.i]);
   });
+  for (const sp of Object.values(set.sparks)) sp.visible = false;
   const ease = (x) => x * x * (3 - 2 * x);
   const out = {
     header: {
@@ -664,6 +832,17 @@ async function pose(ctx, w, frame, t) {
       .filter((it) => it.r.g === PIN)
       .map((it) => tagAt(ringTop(it), `<b style="color:#d7b4ff">×2</b>`, 0, -24))
       .join("");
+  // mark which rings a turn of ring i moves: its own halo, a dashed halo on each ring it touches, a spark where
+  // they mesh, and a dim veil over the rings that stay still
+  const markReach = (i) => {
+    const nb = set.L.rings[i].nb;
+    set.items[i].halo.visible = true;
+    set.items.forEach((it, j) => {
+      if (nb.includes(j)) it.moves.visible = true;
+      else if (j !== i) it.veil.visible = true;
+    });
+    for (const j of nb) set.sparks[`${Math.min(i, j)}-${Math.max(i, j)}`].visible = true;
+  };
   const linedCount = () => set.items.filter((it) => it.lined).length;
   const name = (i) => NAMES[i];
   const showMoveArrows = (st) => {
@@ -683,6 +862,7 @@ async function pose(ctx, w, frame, t) {
     const st = stateAt(set, run, 0);
     applyState(set, st);
     const it = set.items[1];
+    markReach(1);
     const p = ctx.project(ringTop(it));
     out.world =
       gesture(
@@ -692,7 +872,7 @@ async function pose(ctx, w, frame, t) {
         ],
         { hold: true },
       ) +
-      `<div class="coach" style="left:50%;transform:translateX(-50%);bottom:12px;width:${Math.min(300, ctx.W - 40)}px">Tap a ring, then turn it<small>Its neighbours turn the other way. The small pinion turns twice as far.</small></div>` +
+      `<div class="coach" style="left:50%;transform:translateX(-50%);bottom:12px;width:${Math.min(300, ctx.W - 40)}px">Tap a ring, then turn it<small>Only the rings it touches (dashed) turn, the other way. A small pinion turns twice as far.</small></div>` +
       pinTags();
     out.figure = figure(0, par, linedCount(), total);
     out.controls = ctrls(null);
@@ -703,7 +883,7 @@ async function pose(ctx, w, frame, t) {
     st.k = k;
     applyState(set, st, () => 0.55);
     const mv = run[Math.floor(k)];
-    set.items[mv[0]].halo.visible = true;
+    markReach(mv[0]);
     showMoveArrows(st);
     let extra = pinTags();
     if (LOCKED[lv] !== undefined) extra += tagAt(ringTop(set.items[LOCKED[lv]], 0.55), "Locked");
@@ -716,7 +896,7 @@ async function pose(ctx, w, frame, t) {
   } else if (frame === "play2") {
     const st = stateAt(set, run, 3);
     applyState(set, st);
-    set.items[run[3][0]].halo.visible = true;
+    markReach(run[3][0]);
     out.world =
       pinTags() + tagAt(ringTop(set.items[run[3][0]], 0.62), `${name(run[3][0])}: one more`);
     out.figure = figure(3, par, linedCount(), total);
@@ -780,7 +960,7 @@ async function pose(ctx, w, frame, t) {
     let html = pinTags();
     if (picked !== null && k < run.length) {
       const it = set.items[run[picked][0]];
-      it.halo.visible = true;
+      markReach(run[picked][0]);
       if (st.frac > 0) showMoveArrows(st);
     }
     if (tap !== null) {

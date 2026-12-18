@@ -41,12 +41,12 @@ beside them. Arrows over every moving ring show which way it turns while it turn
 
 On the puzzle scoring standard (`docs/scoring-standard.md`).
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Finished | 150 | every jewel on its mark |
-| Par | 30 | full at par, shrinking evenly to 0 at twice par (`parPoints`) |
-| Speed | 20 | full if solved by 25 s, shrinking evenly to 0 at the buzzer (60 s) |
-| **Total** | **200** | |
+| Part      |     Max | How it pays                                                        |
+| --------- | ------: | ------------------------------------------------------------------ |
+| Finished  |     150 | every jewel on its mark                                            |
+| Par       |      30 | full at par, shrinking evenly to 0 at twice par (`parPoints`)      |
+| Speed     |      20 | full if solved by 25 s, shrinking evenly to 0 at the buzzer (60 s) |
+| **Total** | **200** |                                                                    |
 
 Unfinished: up to 120 by the share of jewels on their marks at the buzzer, + up to 10 for how early each one first
 stayed on its mark, capped at 130. A flawless solve (par, inside 25 s) is 200 on every deal.
@@ -59,12 +59,12 @@ double swing is the shortcut, is the whole puzzle. It is a visible, mechanical v
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | 3 big rings in a zigzag, all the same speed; a hint arrow on the picked ring shows the way it will go; par 3 |
-| Normal | 4 rings with one pinion (×2); par 4 |
-| Hard | 5 rings, branched: the centre ring touches three others; two pinions; par 6 |
-| Expert | 6 rings, two pinions and a locked ring that only its neighbours can move; par 8 |
+| Level  | What it adds                                                                                                 |
+| ------ | ------------------------------------------------------------------------------------------------------------ |
+| Easy   | 3 big rings in a zigzag, all the same speed; a hint arrow on the picked ring shows the way it will go; par 3 |
+| Normal | 4 rings with one pinion (×2); par 4                                                                          |
+| Hard   | 5 rings, branched: the centre ring touches three others; two pinions; par 6                                  |
+| Expert | 6 rings, two pinions and a locked ring that only its neighbours can move; par 8                              |
 
 Each level changes the shape of the train (branches, speeds, a ring you can't touch), not the clock.
 
@@ -100,3 +100,25 @@ edge lights purple ("Lined up!"). Loss: the plate dims under a red edge, the str
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/games/rings.js`), not the
 build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Joe's notes: larger gears to fill the plate, richer inlays, and a clear mark on which rings a turn moves. What changed
+(look only; the rules, runs and par are unchanged):
+
+- **Larger gears:** the plate is now tight round the gears and their marks. Each level's layout is turned to the angle
+  that best fills a portrait phone; a turned layout is the same puzzle. The plate then grows in its short direction
+  until, through the real camera, it fills the space from the figure down to the controls. The gears sit at roughly
+  1.5–2× their round 1 size on screen.
+- **Richer inlays:** cloisonné enamel in each ring's own colour, alternating deep and mid tones under engraved guilloché
+  rings, with brass wires between the segments. The key segment, the one that must meet the mark, is in full bright
+  colour with a white rim and a white chevron pointing out to its mark. The enamel has a clearcoat.
+- **What a turn moves:** picking a ring now marks its reach before and during a turn:
+  - a solid violet halo on the picked ring;
+  - a dashed lilac halo on each ring it touches (these turn the other way);
+  - a white spark at each meshing point;
+  - a dim veil over every ring that stays still.
+
+  The start coach says so in words: "Only the rings it touches (dashed) turn, the other way."
+
+- **Plate:** a brass stringing line is inlaid round the plate's edge.

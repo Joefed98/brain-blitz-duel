@@ -1,11 +1,6 @@
 [
  {
   "game": "homerun",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "homerun",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "homerun",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "homerun",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

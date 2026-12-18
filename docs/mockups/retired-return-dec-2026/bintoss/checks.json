@@ -1,11 +1,6 @@
 [
  {
   "game": "bintoss",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "bintoss",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "bintoss",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "bintoss",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

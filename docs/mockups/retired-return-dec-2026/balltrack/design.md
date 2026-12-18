@@ -41,13 +41,13 @@ Go in the controls bar. While running, Undo and Reset dim and Go reads Running. 
 
 On the puzzle scoring standard (`docs/scoring-standard.md`).
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Finished | 150 | every marble in its own colour's cup |
-| Par | 25 | full at par, shrinking evenly to 0 at twice par (`parPoints`) |
-| First Go | 10 | clean bonus: solved on the first Go, else 0 |
-| Speed | 15 | full if solved by 30 s, shrinking evenly to 0 at the buzzer (60 s) |
-| **Total** | **200** | |
+| Part      |     Max | How it pays                                                        |
+| --------- | ------: | ------------------------------------------------------------------ |
+| Finished  |     150 | every marble in its own colour's cup                               |
+| Par       |      25 | full at par, shrinking evenly to 0 at twice par (`parPoints`)      |
+| First Go  |      10 | clean bonus: solved on the first Go, else 0                        |
+| Speed     |      15 | full if solved by 30 s, shrinking evenly to 0 at the buzzer (60 s) |
+| **Total** | **200** |                                                                    |
 
 Unfinished: up to 120 by the share of marbles home on the best Go, + up to 10 early, capped at 130 (no Go scores 0).
 A flawless solve (par, first Go, inside 30 s) is 200 on every deal.
@@ -60,11 +60,11 @@ exactly as you planned, is the game.
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | 3 marbles, 3 switches, 2 cups; par 1 |
-| Normal | 5 marbles, 5 switches, 3 cups; par 2 |
-| Hard | 7 marbles, 7 switches, 3 cups and a linked pair; par 3 |
+| Level  | What it adds                                                           |
+| ------ | ---------------------------------------------------------------------- |
+| Easy   | 3 marbles, 3 switches, 2 cups; par 1                                   |
+| Normal | 5 marbles, 5 switches, 3 cups; par 2                                   |
+| Hard   | 7 marbles, 7 switches, 3 cups and a linked pair; par 3                 |
 | Expert | 9 marbles, 9 switches, 4 cups, two linked pairs and a crossover; par 4 |
 
 More marbles make you look further ahead; links make one change touch two switches; the crossover breaks the
@@ -103,3 +103,22 @@ the stray marble is marked ("Out of time").
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/games/balltrack.js`), not the
 build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Joe's note: it read like a diagram; make it a toy. What changed (look only; rules, deals and par are unchanged):
+
+- **Rails:** twin brass rails on brass sleepers over a dark channel, about three times the width of round 1's single
+  wire.
+- **Paddles:** each switch is now a chunky navy enamel paddle on a brass bezel and hub. It swings between its two
+  sides, and a lit cream arrow on its face points where the next marble goes. A warm glow sits at the outlet it opens.
+  When a marble passes, the paddle swings over and the arrow points the other way.
+- **Marbles:** glass marbles (real transmission) with a coloured cat's-eye core, larger than round 1's.
+- **Cups:** deep tinted glass cups with an enamel foot and band and a brass rim, standing on a walnut shelf. Marbles
+  stack inside and show through the glass.
+- **Fill:** the board runs from just under the figure down to the controls with no empty band. On each phone the tree
+  is spaced out vertically to fill the height. This is drawing only; the switch graph is the same. Where a level is too
+  tall for the phone (Expert at 375 × 667), the board fits by height instead.
+- **Win edge:** the win is drawn twice for Joe to pick one rule for every game: `04-win` with the Logic family colour
+  (teal) and `04b-wingold` with gold.
+- **Wording:** "switch" became "paddle" in the coach and hints. The figure still counts "Switch changes".

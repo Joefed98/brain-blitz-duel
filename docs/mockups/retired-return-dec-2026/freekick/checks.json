@@ -1,11 +1,6 @@
 [
  {
   "game": "freekick",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "freekick",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "freekick",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

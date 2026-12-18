@@ -1,6 +1,17 @@
 // Flightpath (bullseye): 3D archery at golden hour. Gallery scene only.
 import * as THREE from "three";
-import { canvasTex, glowSprite, std, phys, brass, gold, pill, rng, woodTex } from "../kit.js";
+import {
+  canvasTex,
+  glowSprite,
+  glowTex,
+  std,
+  phys,
+  brass,
+  gold,
+  pill,
+  rng,
+  woodTex,
+} from "../kit.js";
 
 const TARGET_Z = -18;
 const TARGET_Y = 1.35;
@@ -18,18 +29,20 @@ const game = {
     "Archery at golden hour. Pull back to draw: more draw is more power and more sway. Keep still to steady your breath for a moment, then let go. Wind shows on the flags, targets move on later ends, and a small hoop in front of the boss pays a bonus through-and-hit. The arrow’s flight path stays as a gold trace.",
   motif:
     '<path fill-rule="evenodd" d="M2.5 13.5A8 8 0 1 0 18.5 13.5A8 8 0 1 0 2.5 13.5ZM5.5 13.5A5 5 0 1 0 15.5 13.5A5 5 0 1 0 5.5 13.5Z"/><path d="M8.2 13.5A2.3 2.3 0 1 0 12.8 13.5A2.3 2.3 0 1 0 8.2 13.5Z"/><path d="M10.2 12.6L19.6 3.2L20.8 4.4L11.4 13.8Z"/><path d="M18.4 2.2L22.2 1.8L21.8 5.6L20.4 4.2L19.8 3.6Z"/>',
+  round2:
+    "Round 2: the grass foreground becomes a lit timber shooting deck with warm edge lights, lane bollards, pools of light and a festoon of bulbs. The breath hold now dims the range to a spotlight with a thick cyan ring and a countdown, and the arrow in flight is shown big from a chase camera.",
   captions: {
     start:
-      "Over the shoulder at the line. The coach shows the one control: pull back to draw, keep still to steady, let go to shoot.",
+      "Over the shoulder on the lit shooting deck. The coach shows the one control: pull back to draw, keep still to steady, let go to shoot.",
     play1:
-      "Full draw on end 2: the sight pin sways in a loop that grows with the draw; the breath meter fills while you hold still. Flags lean with the wind.",
+      "The breath hold, end 2: the range dims to a spotlight on the sight, a thick cyan ring fills round the pin and counts down what breath is left. The sway loop calms inside it.",
     play2:
-      "The arrow’s gold flight path threads the hoop in front of the boss and lands in the gold: hoop shot +.",
+      "A chase camera catches the arrow in flight, big and close, its gold trace running back to the bow and the lit hoop waiting ahead.",
     win: "Last arrow in the inner ten: the face lights gold and sparks fly from the X. In-world win.",
-    loss: "Last arrow caught by a gust and buried in the grass past the boss: the range dims under a red edge. In-world loss.",
+    loss: "Last arrow caught by a gust and buried in the grass past the boss: the lane lights fade and the range dims under a red edge. In-world loss.",
     reveal:
       "Reveal B: score strip on top, the target with all twelve arrows as the stage, pills for inner tens and hoops.",
-    easy: "Easy: no wind (flags hang still), the target stands still, breath lasts 2.5 s and the sway is small.",
+    easy: "Easy: no wind (flags hang still), the target stands still, breath lasts 2.5 s (the ring shows 1.6 s left) and the sway is small.",
     normal:
       "Normal: steady wind shown on the flags, a hoop on ends 3 and 4, the target slides on end 4.",
     hard: "Hard: the wind changes between arrows (the flags swing), targets slide on ends 3 and 4, breath lasts 1.5 s.",
@@ -254,6 +267,157 @@ async function setup(ctx) {
     l.position.set(0, 0.006, z);
     l.receiveShadow = true;
     scene.add(l);
+  }
+
+  // round 2: the lit lane. A timber shooting deck runs from the line towards the boss, with
+  // warm strip lights along its edges, lane bollards and pools of light on the grass beyond,
+  // and a festoon of bulbs strung across the range.
+  const deckTex = canvasTex(512, 1024, (g) => {
+    const rr = rng(31);
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const x0 = (i * 512) / n;
+      const tone = 0.86 + rr() * 0.22;
+      g.fillStyle = `rgb(${Math.round(150 * tone)},${Math.round(98 * tone)},${Math.round(56 * tone)})`;
+      g.fillRect(x0, 0, 512 / n, 1024);
+      for (let k = 0; k < 18; k++) {
+        g.strokeStyle = "#4a2a12";
+        g.globalAlpha = 0.08 + rr() * 0.14;
+        g.lineWidth = 0.8 + rr() * 1.6;
+        const xx = x0 + 4 + rr() * (512 / n - 8);
+        g.beginPath();
+        g.moveTo(xx, 0);
+        for (let y = 0; y <= 1024; y += 32) g.lineTo(xx + Math.sin(y * 0.012 + k) * 2.4, y);
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      g.fillStyle = "#24140a";
+      g.fillRect(x0, 0, 3, 1024);
+      // butt joints
+      const j = rr() * 1024;
+      g.fillRect(x0, j, 512 / n, 3);
+      g.fillStyle = "#1a1008";
+      g.beginPath();
+      g.arc(x0 + 12, j + 14, 3, 0, Math.PI * 2);
+      g.arc(x0 + 512 / n - 12, j + 14, 3, 0, Math.PI * 2);
+      g.fill();
+    }
+  });
+  deckTex.wrapS = deckTex.wrapT = THREE.RepeatWrapping;
+  deckTex.repeat.set(1, 3);
+  const DECK_X = 0.16;
+  const DECK_W = 1.7;
+  const DECK_Z0 = 0.6;
+  const DECK_Z1 = -8.2;
+  const deckLen = DECK_Z0 - DECK_Z1;
+  const deck = new THREE.Mesh(
+    new THREE.BoxGeometry(DECK_W, 0.08, deckLen),
+    phys("#ffffff", { map: deckTex, roughness: 0.42, clearcoat: 0.55, clearcoatRoughness: 0.35 }),
+  );
+  deck.position.set(DECK_X, 0.04, (DECK_Z0 + DECK_Z1) / 2);
+  deck.receiveShadow = true;
+  scene.add(deck);
+  const stripM = new THREE.MeshBasicMaterial({ color: "#ffcf7a", toneMapped: false });
+  const brassEdge = brass();
+  for (const sx of [-1, 1]) {
+    const x = DECK_X + (sx * DECK_W) / 2;
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, deckLen), brassEdge);
+    edge.position.set(x, 0.05, (DECK_Z0 + DECK_Z1) / 2);
+    scene.add(edge);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.018, deckLen), stripM);
+    strip.position.set(x - sx * 0.04, 0.095, (DECK_Z0 + DECK_Z1) / 2);
+    scene.add(strip);
+  }
+  // the line itself: a gold inlay across the deck
+  const lineInlay = new THREE.Mesh(
+    new THREE.BoxGeometry(DECK_W, 0.012, 0.06),
+    new THREE.MeshBasicMaterial({ color: "#ffd86a", toneMapped: false }),
+  );
+  lineInlay.position.set(DECK_X, 0.085, -1.2);
+  scene.add(lineInlay);
+  const deckEnd = new THREE.Mesh(new THREE.BoxGeometry(DECK_W + 0.1, 0.12, 0.08), brassEdge);
+  deckEnd.position.set(DECK_X, 0.06, DECK_Z1);
+  scene.add(deckEnd);
+  // warm pools: flat additive glows on the deck and the grass
+  const poolTex = glowTex("rgba(255,200,120,1)", "rgba(255,200,120,0)");
+  const pools = [];
+  const poolAt = (x, z, size, op) => {
+    const m = new THREE.MeshBasicMaterial({
+      map: poolTex,
+      transparent: true,
+      opacity: op,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      toneMapped: false,
+    });
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(size, size), m);
+    pl.rotation.x = -Math.PI / 2;
+    pl.position.set(x, z > DECK_Z1 ? 0.09 : 0.012, z);
+    scene.add(pl);
+    pools.push(pl);
+  };
+  // bollards down both sides of the lane, from the deck to the boss
+  const bollM = std("#20232c", 0.35, 0.8);
+  const capM = new THREE.MeshBasicMaterial({ color: "#ffe2a8", toneMapped: false });
+  const lamps = [];
+  for (let i = 0; i < 7; i++) {
+    const z = -3 - i * 2.2;
+    for (const sx of [-1, 1]) {
+      const x = DECK_X + sx * (z > DECK_Z1 ? DECK_W / 2 + 0.2 : 1.05 + i * 0.06);
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.32, 12), bollM);
+      b.position.set(x, 0.16, z);
+      b.castShadow = true;
+      scene.add(b);
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.052, 0.06, 12), capM);
+      cap.position.set(x, 0.33, z);
+      scene.add(cap);
+      const gl = glowSprite("#ffc56a", 0.55, 0.85);
+      gl.position.set(x, 0.34, z);
+      scene.add(gl);
+      lamps.push(gl);
+      poolAt(x - sx * 0.25, z, 1.5, 0.32);
+    }
+  }
+  poolAt(DECK_X, -2.4, 2.6, 0.22);
+  poolAt(DECK_X, -5.6, 2.6, 0.18);
+  poolAt(0, TARGET_Z + 1.4, 3.2, 0.3);
+  const lampLight = new THREE.PointLight("#ffb866", 6, 9, 1.6);
+  lampLight.position.set(DECK_X, 1.4, -4);
+  scene.add(lampLight);
+  // festoon of bulbs across the range, sagging between two poles
+  const festoon = new THREE.Group();
+  scene.add(festoon);
+  const fz = -9.5;
+  const fx0 = -2.1;
+  const fx1 = 2.5;
+  const fPts = [];
+  for (let k = 0; k <= 30; k++) {
+    const u = k / 30;
+    fPts.push(new THREE.Vector3(fx0 + (fx1 - fx0) * u, 2.95 - Math.sin(u * Math.PI) * 0.42, fz));
+  }
+  const cable = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(fPts), 60, 0.008, 5),
+    std("#14161c", 0.6),
+  );
+  festoon.add(cable);
+  const bulbM = new THREE.MeshBasicMaterial({ color: "#fff0c8", toneMapped: false });
+  for (let k = 1; k < 30; k += 2) {
+    const p = fPts[k];
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), bulbM);
+    bulb.position.set(p.x, p.y - 0.06, p.z);
+    festoon.add(bulb);
+    const g = glowSprite("#ffbf5a", 0.42, 0.75);
+    g.position.copy(bulb.position);
+    festoon.add(g);
+  }
+  for (const x of [fx0, fx1]) {
+    const pole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.03, 0.04, 3.0, 8),
+      std("#2a2c33", 0.4, 0.6),
+    );
+    pole.position.set(x, 1.5, fz);
+    pole.castShadow = true;
+    festoon.add(pole);
   }
 
   // tree line and hills
@@ -545,6 +709,10 @@ async function setup(ctx) {
   // arrows: one in flight and up to twelve in the face / ground
   const flying = makeArrow();
   scene.add(flying);
+  const flyGlow = glowSprite("#ffd36a", 0.16, 0.8);
+  flyGlow.position.z = -0.42;
+  flyGlow.visible = false;
+  flying.add(flyGlow);
   const stuck = [];
   for (let i = 0; i < 12; i++) {
     const a = makeArrow(["#e0303a", "#2d7fd8", "#f6c838"][i % 3]);
@@ -593,12 +761,16 @@ async function setup(ctx) {
     pin,
     nocked,
     flying,
+    flyGlow,
     stuck,
     grounded,
     trace,
     sparks,
     sun,
     hemi,
+    lamps,
+    pools,
+    lampLight,
   };
 }
 
@@ -688,7 +860,6 @@ function placeFlying(w, curve, u) {
   const tng = curve.getTangent(u);
   w.flying.position.copy(p);
   w.flying.lookAt(p.clone().sub(tng));
-  w.flying.rotateY(Math.PI);
   w.flying.visible = true;
 }
 
@@ -742,11 +913,33 @@ function swayLoop(cx, cy, rad, breath = 0, heart = false) {
     const y = cy + Math.sin(a * 1.6) * rr * 0.8;
     d += `${k ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
   }
-  const breathRing =
-    breath > 0
-      ? `<circle cx="${cx}" cy="${cy}" r="${rad + 16}" fill="none" stroke="#1E2640" stroke-width="4"/><circle cx="${cx}" cy="${cy}" r="${rad + 16}" fill="none" stroke="#22E4FF" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * (rad + 16) * breath).toFixed(1)} 999" transform="rotate(-90 ${cx} ${cy})"/>`
-      : "";
-  return `<svg class="gesture" style="left:0;top:0" width="1" height="1"><path d="${d}" fill="none" stroke="rgba(125,255,106,0.55)" stroke-width="1.6"/>${breathRing}</svg>`;
+  return `<svg class="gesture" style="left:0;top:0" width="1" height="1"><path d="${d}" fill="none" stroke="rgba(125,255,106,0.7)" stroke-width="2"/></svg>`;
+}
+
+// round 2: the breath hold is the clearest thing on screen. The range dims to a spotlight on the
+// sight, a thick cyan ring fills round the pin as the breath lasts, and a label counts it down.
+function breathFocus(cx, cy, breath, secsLeft, opts = {}) {
+  if (breath <= 0) return "";
+  const R = opts.R || 50;
+  const C = 2 * Math.PI * R;
+  const dim = (0.3 + 0.4 * Math.min(1, breath * 1.4)).toFixed(2);
+  const ticks = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    const r0 = R + 9;
+    const r1 = R + 15;
+    return `<path d="M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}L${(cx + Math.cos(a) * r1).toFixed(1)} ${(cy + Math.sin(a) * r1).toFixed(1)}" stroke="rgba(34,228,255,0.55)" stroke-width="2" stroke-linecap="round"/>`;
+  }).join("");
+  const label =
+    opts.label ?? `<span class="cy">Holding breath</span> <b>${secsLeft.toFixed(1)} s</b>`;
+  return (
+    `<div style="position:absolute;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at ${cx}px ${cy}px, rgba(6,8,15,0) ${R + 18}px, rgba(6,8,15,${dim}) ${R + 150}px)"></div>` +
+    `<svg class="gesture" style="left:0;top:0;filter:drop-shadow(0 0 6px rgba(34,228,255,0.75))" width="1" height="1">
+      <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(6,8,15,0.7)" stroke-width="9"/>
+      <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#22E4FF" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * Math.min(1, breath)).toFixed(1)} 9999" transform="rotate(-90 ${cx} ${cy})"/>
+      ${ticks}
+    </svg>` +
+    `<div class="tag3d" style="left:${cx}px;top:${cy + R + 30}px;z-index:8">${pill(label)}</div>`
+  );
 }
 
 function hud(l, r) {
@@ -767,11 +960,15 @@ async function pose(ctx, w, frame, t) {
   w.hoopGlow.material.opacity = 0;
   w.trace.visible = false;
   w.flying.visible = false;
+  w.flying.scale.set(1.4, 1.4, 1.1);
+  w.flyGlow.visible = true;
   w.grounded.visible = false;
   w.sparks.visible = false;
   w.faceGlow.material.opacity = 0;
   w.streamerHolder.visible = false;
   ctx.renderer.toneMappingExposure = game.exposure;
+  for (const l of w.lamps) l.material.opacity = 0.85;
+  w.lampLight.intensity = 6;
   w.sun.intensity = 3.2;
   w.hemi.intensity = 0.75;
   setWind(w, -1, 0.6);
@@ -841,11 +1038,11 @@ async function pose(ctx, w, frame, t) {
       const pp = ctx.project(w.pin.position);
       let extra = "";
       if (lv === "hard") {
-        const tp = ctx.project(w.target.position.clone().add(new THREE.Vector3(0, -1.25, 0)));
+        const tp = ctx.project(w.target.position.clone().add(new THREE.Vector3(0, 1.3, 0)));
         extra += `<svg class="gesture" style="left:0;top:0" width="1" height="1"><path d="M${tp.x - 44} ${tp.y} L${tp.x + 44} ${tp.y}" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round"/><path d="M${tp.x + 44} ${tp.y} l-10 -8 M${tp.x + 44} ${tp.y} l-10 8 M${tp.x - 44} ${tp.y} l10 -8 M${tp.x - 44} ${tp.y} l10 8" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round"/></svg>`;
         extra += sayHit(
           ctx,
-          w.target.position.clone().add(new THREE.Vector3(0, -1.6, 0)),
+          w.target.position.clone().add(new THREE.Vector3(0, 1.68, 0)),
           `<span style="color:#ff9a6a">Sliding</span>`,
         );
       }
@@ -870,7 +1067,12 @@ async function pose(ctx, w, frame, t) {
       out.world =
         hud(pill(`End <b>${endN}</b> of 4`) + pill(`Arrow <b>2</b> of 3`), windP) +
         swayLoop(pp.x, pp.y, swayR, breath, lv === "expert") +
-        `<div class="tag3d" style="left:${pp.x}px;top:${pp.y + swayR + 34}px">${pill(`<span class="cy">Steady</span>`)}</div>` +
+        breathFocus(
+          pp.x,
+          pp.y,
+          breath,
+          { easy: 2.5, normal: 2, hard: 1.5, expert: 1 }[lv] * (1 - breath),
+        ) +
         extra;
       const used = (endN - 1) * 3 + 1;
       out.controls = controls(
@@ -893,37 +1095,48 @@ async function pose(ctx, w, frame, t) {
   }
 
   if (frame === "play2") {
-    w.hoop.position.set(-0.3, TARGET_Y + 0.35, TARGET_Z + 4.5);
-    aimCamera(ctx, w, { draw: 1, nocked: false });
-    const from = new THREE.Vector3(0.02, 1.5, -1.6);
+    // round 2: the arrow is caught in flight, big and close, its gold trace running back to the
+    // bow and the lit hoop waiting ahead of it.
+    aimCamera(ctx, w, { draw: 0, nocked: false });
+    const from = new THREE.Vector3(0.1, 1.52, -0.9);
     const hit = centre.clone().add(new THREE.Vector3(-0.07, 0.06, 0.24));
     const curve = flightCurve(from, hit, 0.55, -0.35);
-    // make sure the curve passes the hoop: nudge the hoop onto it
     const hp = curve.getPoint(0.74);
     w.hoop.position.copy(hp);
     w.hoop.lookAt(hp.clone().add(curve.getTangent(0.74)));
     w.hoopGlow.material.opacity = 0.9;
-    showTrace(w, curve, 0.02, 0.985, 0.014);
-    placeFlying(w, curve, 0.985);
+    const u = 0.2;
+    showTrace(w, curve, 0.0, u - 0.028, 0.011);
+    placeFlying(w, curve, u);
+    w.flying.scale.set(1.4, 1.4, 1.1);
+    w.flyGlow.visible = true;
     stick(w, [
       [0.06, -0.08],
       [-0.15, 0.11],
       [0.22, 0.2],
       [-0.04, 0.27],
       [0.3, -0.12],
-      [-0.07, 0.06],
     ]);
-    w.flying.visible = false;
+    const ap = curve.getPoint(u);
+    // a chase camera just behind and beside the arrow, so its length reads instead of its nock
+    const { camera } = ctx;
+    w.bow.visible = false;
+    w.pin.visible = false;
+    camera.fov = ctx.tall ? 40 : 37;
+    camera.position.copy(ap).add(new THREE.Vector3(0.12, 0.62, 1.55));
+    camera.lookAt(ap.clone().add(new THREE.Vector3(0, -0.3, -2.2)));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
     out.world =
       hud(pill(`End <b>3</b> of 4`) + pill(`Arrow <b>1</b> of 3`), windPill(-1, 3)) +
       sayHit(
         ctx,
-        hp.clone().add(new THREE.Vector3(-0.6, 0.45, 0)),
-        `<span class="cy">Through the hoop</span>`,
+        hp.clone().add(new THREE.Vector3(-0.55, 0.5, 0)),
+        `<span class="cy">On line for the hoop</span>`,
       ) +
-      sayHit(ctx, hit.clone().add(new THREE.Vector3(0.75, 0.35, 0)), `<b>10 + hoop</b>`, "gold");
+      sayHit(ctx, ap.clone().add(new THREE.Vector3(0.16, -0.12, 0.05)), `<b>58 m/s</b>`, "gold");
     out.controls = controls(7, 0, 0, "Thread the hoop and still hit the gold");
-    out.header = { score: 112, frac: 0.42 };
+    out.header = { score: 98, frac: 0.42 };
     return out;
   }
 
@@ -981,6 +1194,8 @@ async function pose(ctx, w, frame, t) {
     w.grounded.rotateY(Math.PI);
     w.sun.intensity = 1.2;
     w.hemi.intensity = 0.35;
+    for (const l of w.lamps) l.material.opacity = 0.3;
+    w.lampLight.intensity = 1.5;
     ctx.renderer.toneMappingExposure = 0.62;
     out.edge = "loss";
     out.world = `<div class="finish loss" style="top:${H * 0.6}px"><div class="big">Wide in the gust</div><div class="small">Time’s up on end 4: two arrows off the boss</div></div>`;
@@ -1058,6 +1273,7 @@ async function pose(ctx, w, frame, t) {
       aimCamera(ctx, w, { draw, sway: [swx, swy] });
       const pp = ctx.project(w.pin.position);
       html += swayLoop(pp.x, pp.y, swayR, breath);
+      html += breathFocus(pp.x, pp.y, breath, 2 * (1 - breath));
       // the finger pulling down
       const fx = W * 0.62;
       const fy = H * (0.6 + 0.2 * draw);

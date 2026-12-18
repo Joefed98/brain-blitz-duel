@@ -13,22 +13,24 @@ const game = {
     "Trick shots into the galvanised bucket on the boardwalk at sunset. Every throw is a set-up: bank off the items to reach the bin. Each item shows its value and behaves its own way: the glass shelf doubles but cracks after one bank, the rubber pad bounces hard, the desk fan pushes the ball. Call your bank before you throw for more.",
   motif:
     '<path d="M6 10.5h12l-1.5 11h-9z"/><path d="M5 8.6h14v1.4H5z"/><path d="M13.5 5.4A2.6 2.6 0 1 0 18.7 5.4A2.6 2.6 0 1 0 13.5 5.4Z"/><path d="M2.5 3.5L4 2.5L12.4 6.2L11.6 7.4Z"/>',
+  round2:
+    "Round 2 polish: the sky gets lit cloud banks and gulls, the rail gets a string of warm bulbs, and the called item now carries a gold reticle on its bank spot with a gold Called tag. Hard and Expert show values only on the uncalled items, so 375 px is no longer crowded.",
   captions: {
     start:
-      "Set-up 1: a crate blocks the straight throw and a rubber pad leans on the left (+10). The coach shows the control: drag back from the ball, let go.",
+      "Set-up 1: a crate blocks the straight throw and the called rubber pad (+10) wears the gold reticle on its bank spot. The coach shows the control: drag back from the ball, let go.",
     play1:
-      "A called shot: the ball banks off the glass shelf (×2) on its way down. The call chip in the controls is lit; each item shows its value.",
+      "A called shot on its way to the glass shelf (×2): the gold reticle marks the bank spot and the gold tag says it is called. The call chip in the controls matches.",
     play2:
-      "The desk fan pushes the ball sideways across the bucket’s mouth: wind lines show its push, +15 when it drops in.",
+      "The called desk fan (gold reticle) pushes the ball sideways across the bucket’s mouth: wind lines show its push, +15 when it drops in.",
     win: "Tenth throw, called and sunk: the bucket rings, gold sparks rise and the pier lights chase. In-world win.",
     loss: "The glass shelf cracks on its second bank and the ball rims out onto the deck: the boardwalk dims under a red edge. In-world loss.",
     reveal:
       "Reveal B: score strip on top, the last set-up as the stage, pills for called shots and bank points.",
     easy: "Easy: one item a set-up, no glass, a long aim guide; the bucket stays put.",
     normal: "Normal: two items a set-up, glass, rubber pads and fans; calls pay more.",
-    hard: "Hard: three items, one moving (a shelf slides on a rail, the fan swings); the guide is short.",
+    hard: "Hard: three items, one moving (the shelf slides on a rail, the fan swings); the guide is short. Only the called glass carries a full tag; the others show their values.",
     expert:
-      "Expert: the bucket rolls on a cart, items work in combos, and bank points only count on a called shot.",
+      "Expert: the bucket rolls on a cart, items work in combos (fan, then pad: both tagged gold), and bank points only count on a called shot.",
   },
   controlsHeight: (f, H) => (H >= 800 ? 112 : 100),
 };
@@ -69,7 +71,10 @@ function plankTex() {
 }
 
 function skyTex() {
-  return canvasTex(64, 512, (g) => {
+  // round 2: the sunset sky gets long lit cloud banks and a few gulls, so it reads as evening
+  // over the sea rather than a flat gradient.
+  const r = rng(61);
+  return canvasTex(2048, 512, (g) => {
     const gr = g.createLinearGradient(0, 0, 0, 512);
     gr.addColorStop(0, "#1c1f4a");
     gr.addColorStop(0.3, "#6a3f7a");
@@ -79,7 +84,48 @@ function skyTex() {
     gr.addColorStop(0.56, "#4a3a5a");
     gr.addColorStop(1, "#141629");
     g.fillStyle = gr;
-    g.fillRect(0, 0, 64, 512);
+    g.fillRect(0, 0, 2048, 512);
+    // cloud banks: dark violet bodies with lit undersides, thinning towards the horizon
+    for (let i = 0; i < 70; i++) {
+      const y = 120 + Math.pow(r(), 0.8) * 125;
+      const x = r() * 2048;
+      const wdt = 120 + r() * 420;
+      const hgt = 5 + r() * 12 * (1 - (y - 120) / 160);
+      const lit = (y - 120) / 125;
+      g.globalAlpha = 0.5 + r() * 0.35;
+      g.fillStyle = lit > 0.6 ? "#8a3f5e" : "#4a2a5e";
+      g.beginPath();
+      g.ellipse(x, y, wdt / 2, hgt, 0, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 0.7 + r() * 0.3;
+      g.fillStyle = lit > 0.55 ? "#ffc27a" : "#ff8a6a";
+      g.beginPath();
+      g.ellipse(
+        x + wdt * 0.04,
+        y + hgt * 0.55,
+        wdt * 0.44,
+        Math.max(1.2, hgt * 0.32),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    // gulls
+    g.strokeStyle = "#1c1a2e";
+    g.lineWidth = 2;
+    g.lineCap = "round";
+    for (let i = 0; i < 26; i++) {
+      const x = r() * 2048;
+      const y = 90 + r() * 120;
+      const s = 4 + r() * 5;
+      g.beginPath();
+      g.moveTo(x - s, y - s * 0.3);
+      g.quadraticCurveTo(x - s * 0.45, y - s * 0.75, x, y);
+      g.quadraticCurveTo(x + s * 0.45, y - s * 0.75, x + s, y - s * 0.3);
+      g.stroke();
+    }
   });
 }
 
@@ -489,6 +535,49 @@ async function setup(ctx) {
     p.castShadow = true;
     scene.add(p);
   }
+  // round 2: a string of warm bulbs along the top rail, so the boardwalk glows against the sea
+  const railBulbs = [];
+  const rbM = new THREE.MeshBasicMaterial({ color: "#fff0c8", toneMapped: false });
+  for (let i = 0; i < 25; i++) {
+    const x = -4.4 + i * 0.365;
+    const sag = Math.sin(((i % 2) * Math.PI) / 2) * 0.05;
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), rbM);
+    b.position.set(x, 1.17 - sag, -4.58);
+    const gl = glowSprite("#ffc070", 0.32, 0.8);
+    gl.position.copy(b.position);
+    scene.add(b, gl);
+    railBulbs.push(gl);
+  }
+  const railCable = new THREE.Mesh(new THREE.BoxGeometry(9, 0.006, 0.006), std("#1c1a22", 0.6));
+  railCable.position.set(0, 1.2, -4.58);
+  scene.add(railCable);
+
+  // the call mark: a gold reticle on the bank spot of the called item
+  const callMark = new THREE.Group();
+  const cmM = new THREE.MeshBasicMaterial({
+    color: "#ffd24a",
+    toneMapped: false,
+    transparent: true,
+    depthTest: false,
+  });
+  const cmRing = new THREE.Mesh(new THREE.RingGeometry(0.085, 0.1, 48), cmM);
+  callMark.add(cmRing);
+  for (let i = 0; i < 4; i++) {
+    const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 0.05), cmM);
+    const a = (i / 4) * Math.PI * 2;
+    tick.position.set(Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0);
+    tick.rotation.z = a + Math.PI / 2;
+    callMark.add(tick);
+  }
+  const cmDot = new THREE.Mesh(new THREE.CircleGeometry(0.018, 20), cmM);
+  callMark.add(cmDot);
+  const cmGlow = glowSprite("#ffc24a", 0.5, 0.55);
+  callMark.add(cmGlow);
+  callMark.renderOrder = 10;
+  callMark.traverse((o) => (o.renderOrder = 10));
+  callMark.visible = false;
+  scene.add(callMark);
+
   // the pier going out to sea, lights on it
   const pier = new THREE.Group();
   pier.position.set(4, -1, -10);
@@ -672,6 +761,8 @@ async function setup(ctx) {
     windLines,
     sparks,
     bulbs,
+    railBulbs,
+    callMark,
     sun,
     hemi,
     lamp,
@@ -695,6 +786,7 @@ function hideAll(w) {
   ])
     o.visible = false;
   w.glass.crack.visible = false;
+  w.callMark.visible = false;
   w.trail.visible = false;
   w.guide.visible = false;
   w.ball.visible = true;
@@ -734,6 +826,14 @@ function setGuide(w, c, u0, u1, n = 9) {
 }
 
 const START = new THREE.Vector3(0.05, 1.02, 0.75);
+
+// round 2: the called item's bank spot gets a gold reticle facing the camera
+function markCall(ctx, w, v, scale = 1) {
+  w.callMark.visible = true;
+  w.callMark.position.copy(v);
+  w.callMark.quaternion.copy(ctx.camera.quaternion);
+  w.callMark.scale.setScalar(scale);
+}
 
 function tagAt(ctx, v, html, cls = "") {
   const p = ctx.project(v);
@@ -831,6 +931,7 @@ async function pose(ctx, w, frame, t) {
     b.material.emissiveIntensity = 1.4;
     s.material.opacity = 0.55;
   });
+  w.railBulbs.forEach((g) => (g.material.opacity = 0.8));
   const out = { header: { score: 0, frac: 0.95 } };
   const lv = ["easy", "normal", "hard", "expert"].includes(frame) ? frame : null;
   const bucketTag = () => w.bk.g.position.clone().add(new THREE.Vector3(0, 0.95, 0));
@@ -838,10 +939,16 @@ async function pose(ctx, w, frame, t) {
   if (frame === "start") {
     setupA(w);
     w.ball.position.copy(START);
+    markCall(ctx, w, new THREE.Vector3(-0.7, 0.62, -1.95), 1.1);
     const p = ctx.project(START);
     out.world =
       hud(pill(`Throw <b>1</b> of 10`), pill(`Set-up <b>bank</b>`)) +
-      tagAt(ctx, w.pad.position.clone().add(new THREE.Vector3(0, 0.55, 0)), `<b>+10</b> pad`) +
+      tagAt(
+        ctx,
+        w.pad.position.clone().add(new THREE.Vector3(0, 0.55, 0)),
+        `Called <b>+10</b> pad`,
+        "gold",
+      ) +
       `<svg class="gesture" style="left:0;top:0" width="1" height="1">
         <path d="M${p.x} ${p.y} L${p.x + 30} ${p.y + H * 0.17}" stroke="rgba(6,8,15,0.6)" stroke-width="8" stroke-linecap="round" stroke-dasharray="2 10"/>
         <path d="M${p.x} ${p.y} L${p.x + 30} ${p.y + H * 0.17}" stroke="#EEF2FF" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10"/>
@@ -862,13 +969,15 @@ async function pose(ctx, w, frame, t) {
     const c = setupB(w);
     const u = 0.38;
     w.ball.position.copy(c.getPoint(u));
-    setTrail(w, c, 0.05, u - 0.01);
+    setTrail(w, c, 0.05, u - 0.01, 0.018, 0.5);
+    markCall(ctx, w, new THREE.Vector3(0.6, 1.68, -2.45));
     out.world =
       hud(pill(`Throw <b>4</b> of 10`), pill(`Called <b class="gd">glass</b>`)) +
       tagAt(
         ctx,
-        w.glass.g.position.clone().add(new THREE.Vector3(0.05, 0.3, 0)),
-        `<b class="cy">×2</b> glass`,
+        w.glass.g.position.clone().add(new THREE.Vector3(-0.05, -0.3, 0.15)),
+        `Called <b>×2</b> glass`,
+        "gold",
       ) +
       tagAt(ctx, w.bks.position.clone().add(new THREE.Vector3(0, 0.5, 0)), `<b>+5</b> books`) +
       tagAt(ctx, bucketTag(), `Bucket <b>10</b>`);
@@ -886,10 +995,17 @@ async function pose(ctx, w, frame, t) {
     const c = setupC(w);
     const u = 0.82;
     w.ball.position.copy(c.getPoint(u));
-    setTrail(w, c, 0.05, u - 0.01);
+    setTrail(w, c, 0.05, u - 0.01, 0.018, 0.5);
+    w.fan.blades.rotation.z = 1.9;
+    markCall(ctx, w, w.fan.g.position.clone().add(new THREE.Vector3(-0.12, 0.36, 0.05)), 0.9);
     out.world =
       hud(pill(`Throw <b>7</b> of 10`), pill(`Streak <b class="cy">4</b>`)) +
-      tagAt(ctx, w.fan.g.position.clone().add(new THREE.Vector3(0.0, 0.7, 0)), `<b>+15</b> fan`) +
+      tagAt(
+        ctx,
+        w.fan.g.position.clone().add(new THREE.Vector3(0.0, 0.7, 0)),
+        `Called <b>+15</b> fan`,
+        "gold",
+      ) +
       tagAt(ctx, w.pad.position.clone().add(new THREE.Vector3(0, 0.55, 0)), `<b>+10</b> pad`) +
       tagAt(
         ctx,
@@ -916,6 +1032,7 @@ async function pose(ctx, w, frame, t) {
       b.material.emissiveIntensity = 3;
       s.material.opacity = 0.95;
     });
+    w.railBulbs.forEach((g) => (g.material.opacity = 1));
     ctx.renderer.toneMappingExposure = 1.12;
     out.edge = "win";
     out.world =
@@ -947,6 +1064,7 @@ async function pose(ctx, w, frame, t) {
       b.material.emissiveIntensity = 0.2;
       s.material.opacity = 0.05;
     });
+    w.railBulbs.forEach((g) => (g.material.opacity = 0.12));
     w.sun.intensity = 1.0;
     w.front.intensity = 0.6;
     ctx.renderer.toneMappingExposure = 0.62;
@@ -1003,11 +1121,14 @@ async function pose(ctx, w, frame, t) {
   }
 
   if (lv === "hard") {
+    // round 2: fewer, shorter tags at 375. The called glass carries the one full tag; the books
+    // and the swinging fan show their values only, and the fan stands clear of the books.
     const c = setupB(w);
     w.fan.g.visible = true;
-    w.fan.g.position.set(-0.55, 0, -1.6);
-    w.fan.g.rotation.y = Math.PI / 2 + 0.3;
+    w.fan.g.position.set(0.62, 0, -1.55);
+    w.fan.g.rotation.y = -Math.PI / 2 - 0.5;
     w.fan.g.scale.setScalar(1.2);
+    w.fan.blades.rotation.z = 0.4;
     w.rail2.visible = true;
     w.rail2.position.set(0.62, 1.46, -2.6);
     w.rail2.rotation.z = 0.0;
@@ -1015,20 +1136,24 @@ async function pose(ctx, w, frame, t) {
     w.glass.g.rotation.z = 0.15;
     w.ball.position.copy(START);
     setGuide(w, c, 0.02, 0.2, 5);
+    markCall(ctx, w, new THREE.Vector3(0.78, 1.7, -2.5));
     const g1 = ctx.project(w.glass.g.position.clone().add(new THREE.Vector3(0, -0.2, 0)));
+    const f1 = ctx.project(w.fan.g.position.clone().add(new THREE.Vector3(0, 0.55, 0)));
     out.world =
       hud(pill(`Throw <b>6</b> of 10`), pill(`<span class="rd">Moving</span> shelf`)) +
-      `<svg class="gesture" style="left:0;top:0" width="1" height="1"><path d="M${g1.x - 50} ${g1.y + 18} L${g1.x + 40} ${g1.y + 18}" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round"/><path d="M${g1.x + 40} ${g1.y + 18} l-10 -8 M${g1.x + 40} ${g1.y + 18} l-10 8 M${g1.x - 50} ${g1.y + 18} l10 -8 M${g1.x - 50} ${g1.y + 18} l10 8" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round"/></svg>` +
+      `<svg class="gesture" style="left:0;top:0" width="1" height="1"><path d="M${g1.x - 50} ${g1.y + 18} L${g1.x + 40} ${g1.y + 18}" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round"/><path d="M${g1.x + 40} ${g1.y + 18} l-10 -8 M${g1.x + 40} ${g1.y + 18} l-10 8 M${g1.x - 50} ${g1.y + 18} l10 -8 M${g1.x - 50} ${g1.y + 18} l10 8" stroke="#ff9a6a" stroke-width="4" stroke-linecap="round"/>
+        <path d="M${f1.x - 34} ${f1.y - 6} A40 40 0 0 1 ${f1.x + 34} ${f1.y - 6}" fill="none" stroke="#ff9a6a" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 6"/></svg>` +
       tagAt(
         ctx,
-        w.glass.g.position.clone().add(new THREE.Vector3(0.0, 0.3, 0)),
-        `<b class="cy">×2</b> glass`,
+        w.glass.g.position.clone().add(new THREE.Vector3(-0.1, 0.34, 0)),
+        `Called <b>×2</b> glass`,
+        "gold",
       ) +
-      tagAt(ctx, w.bks.position.clone().add(new THREE.Vector3(0, 0.5, 0)), `<b>+5</b> books`) +
-      tagAt(ctx, w.fan.g.position.clone().add(new THREE.Vector3(0.1, 0.85, 0)), `<b>+15</b> fan`);
+      tagAt(ctx, w.bks.position.clone().add(new THREE.Vector3(0, 0.45, 0)), `<b>+5</b>`) +
+      tagAt(ctx, w.fan.g.position.clone().add(new THREE.Vector3(0.0, 0.95, 0)), `<b>+15</b>`);
     out.controls = controls(
       ["No call", "Glass", "Fan"],
-      0,
+      1,
       "Short guide: read the shelf’s slide yourself",
     );
     out.header = { score: 70, frac: 0.55, sub: "Practice, Hard" };
@@ -1045,6 +1170,7 @@ async function pose(ctx, w, frame, t) {
     w.glass.g.rotation.set(0, 0.4, -0.25);
     w.ball.position.copy(START);
     setGuide(w, c, 0.02, 0.16, 4);
+    markCall(ctx, w, w.pad.position.clone().add(new THREE.Vector3(0.05, 0.08, 0.05)));
     const b1 = ctx.project(w.crt.position.clone().add(new THREE.Vector3(0, -0.02, 0.4)));
     out.world =
       hud(pill(`Throw <b>8</b> of 10`), pill(`Calls only`)) +
@@ -1054,13 +1180,19 @@ async function pose(ctx, w, frame, t) {
         w.crt.position.clone().add(new THREE.Vector3(0, -0.05, 0.75)),
         `<span style="color:#ff9a6a">Rolling cart</span>`,
       ) +
+      tagAt(ctx, w.glass.g.position.clone().add(new THREE.Vector3(0.0, 0.3, 0)), `<b>×2</b>`) +
       tagAt(
         ctx,
-        w.glass.g.position.clone().add(new THREE.Vector3(0.0, 0.3, 0)),
-        `<b class="cy">×2</b> glass`,
+        w.fan.g.position.clone().add(new THREE.Vector3(0.0, 0.72, 0)),
+        `Called <b>+15</b>`,
+        "gold",
       ) +
-      tagAt(ctx, w.fan.g.position.clone().add(new THREE.Vector3(0.0, 0.7, 0)), `<b>+15</b> fan`) +
-      tagAt(ctx, w.pad.position.clone().add(new THREE.Vector3(0, 0.55, 0)), `<b>+10</b> pad`);
+      tagAt(
+        ctx,
+        w.pad.position.clone().add(new THREE.Vector3(0, 0.55, 0)),
+        `Then <b>+10</b>`,
+        "gold",
+      );
     out.controls = controls(
       ["Fan", "Glass", "Fan + pad"],
       2,
@@ -1080,6 +1212,7 @@ async function pose(ctx, w, frame, t) {
     let score = 44;
     if (t < 3.3) {
       const c = setupB(w);
+      if (t < 1.75) markCall(ctx, w, new THREE.Vector3(0.6, 1.68, -2.45));
       if (t < 0.7) {
         const k = t / 0.7;
         const p = ctx.project(START);
@@ -1112,6 +1245,8 @@ async function pose(ctx, w, frame, t) {
       score = 74;
       const c = setupC(w);
       w.fan.blades.rotation.z = t * 25;
+      if (t < 5.6)
+        markCall(ctx, w, w.fan.g.position.clone().add(new THREE.Vector3(-0.12, 0.36, 0.05)), 0.9);
       if (t < 4.1) {
         const k = (t - 3.3) / 0.8;
         const p = ctx.project(START);

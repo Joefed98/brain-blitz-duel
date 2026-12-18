@@ -1,11 +1,6 @@
 [
  {
   "game": "alleyroll",
-  "check": "clip-8s-390x844",
-  "ok": true
- },
- {
-  "game": "alleyroll",
   "check": "frame-size",
   "ok": true
  },
@@ -42,6 +37,11 @@
  {
   "game": "alleyroll",
   "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "clip-8s-390x844",
   "ok": true
  }
 ]

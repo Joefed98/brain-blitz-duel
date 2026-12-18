@@ -40,13 +40,13 @@ one-line hint. Computer: drag with the mouse; number keys pick the call.
 
 ## Scoring (200)
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Baskets (core) | 100 | 10 a basket |
-| Bank points | 50 | the sum of the items' values on baskets (glass doubling), straight line, full at 120 |
-| Called shots | 35 | 7 a called bank sunk, up to 5 |
-| All ten | 15 | every one of the ten throws in |
-| **Total** | **200** | |
+| Part           |     Max | How it pays                                                                          |
+| -------------- | ------: | ------------------------------------------------------------------------------------ |
+| Baskets (core) |     100 | 10 a basket                                                                          |
+| Bank points    |      50 | the sum of the items' values on baskets (glass doubling), straight line, full at 120 |
+| Called shots   |      35 | 7 a called bank sunk, up to 5                                                        |
+| All ten        |      15 | every one of the ten throws in                                                       |
+| **Total**      | **200** |                                                                                      |
 
 A bank is also a basket, so a feature never costs core. No input scores 0. To be proved before any build: a flawless run
 (ten baskets, five called banks, 120 bank points) reaches 200 on every dealt deal through the server replay (Joe's
@@ -59,11 +59,11 @@ will it do to the ball (double, bounce, push), and is it worth calling. The item
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | One item a set-up, no glass; a long aim guide shows most of the throw; the bucket stays put |
-| Normal | Two items a set-up; glass, rubber pads and fans; calls pay; a short guide |
-| Hard | Three items, one of them moving (a shelf slides on a rail, the fan swings); the guide shows only the first part of the throw |
+| Level  | What it adds                                                                                                                                |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Easy   | One item a set-up, no glass; a long aim guide shows most of the throw; the bucket stays put                                                 |
+| Normal | Two items a set-up; glass, rubber pads and fans; calls pay; a short guide                                                                   |
+| Hard   | Three items, one of them moving (a shelf slides on a rail, the fan swings); the guide shows only the first part of the throw                |
 | Expert | The bucket rolls on a cart; items work in combos (call two banks in order); bank points count only on a called shot; no guide past the hand |
 
 Each step adds something to read (moving items, combos, a moving bucket), not only less time.
@@ -98,3 +98,17 @@ the tenth throw, called and sunk, the bucket's rim lights gold, sparks rise and 
 on its second bank, the ball rims out onto the deck and the boardwalk dims under a red edge.
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/`), not the build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Swish was one of the strong four: polish only, no redesign.
+
+- **Sky.** The large plain sunset now has long cloud banks with lit undersides and a few gulls, so the top third reads as
+  an evening over the sea instead of a flat gradient.
+- **Light.** A string of warm bulbs runs along the top rail; it brightens on the win and goes out on the loss.
+- **The call, made visible.** The called item now carries a gold reticle on its bank spot and a gold "Called" tag, so
+  the signature mechanic (call your bank, then hit it) is read in the world, not only in the controls.
+- **375 px crowding.** Hard and Expert show a full tag only on the called item; uncalled items show their value alone
+  ("+5", "×2"). Hard's fan moves to the right front, clear of the books, with a dashed arc for its swing. Expert's combo
+  tags read "Called +15" then "Then +10".
+- No rule or score change: the parts still sum to 200 as above.

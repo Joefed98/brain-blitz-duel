@@ -37,13 +37,13 @@ the balls left and a one-line hint. Computer: drag the same way; arrow keys line
 
 ## Scoring (200)
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Ring points (core) | 120 | straight line, full at 600 ring points (every ball's points, called cups and pockets included) |
-| Called cups | 40 | 8 a called cup scored, up to 5 |
-| Bank shots | 20 | 5 a scoring bank, up to 4 |
-| Hot streak | 20 | 4 for each ball scoring 30 or more straight after another that did, up to 5 |
-| **Total** | **200** | |
+| Part               |     Max | How it pays                                                                                    |
+| ------------------ | ------: | ---------------------------------------------------------------------------------------------- |
+| Ring points (core) |     120 | straight line, full at 600 ring points (every ball's points, called cups and pockets included) |
+| Called cups        |      40 | 8 a called cup scored, up to 5                                                                 |
+| Bank shots         |      20 | 5 a scoring bank, up to 4                                                                      |
+| Hot streak         |      20 | 4 for each ball scoring 30 or more straight after another that did, up to 5                    |
+| **Total**          | **200** |                                                                                                |
 
 A called cup or a bank also counts in the core, so a feature never costs core. No input scores 0. To be proved: a
 flawless run (five called cups, four banks, nine scoring balls) reaches 200 on every dealt deal through the server
@@ -57,11 +57,11 @@ decision (chase the double, or take the safe 50 for the streak).
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | The ring turns slowly; cups wider; both speed lanes always lit; a short aim guide shows the curve the swipe will give |
-| Normal | One called cup each ball; the ring turns at a steady seeded pace; speed lanes lit |
-| Hard | The ring reverses at seeded moments (arrows on the board warn 1 s ahead); speed lanes pulse on and off; cups narrower |
+| Level  | What it adds                                                                                                                                                                 |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Easy   | The ring turns slowly; cups wider; both speed lanes always lit; a short aim guide shows the curve the swipe will give                                                        |
+| Normal | One called cup each ball; the ring turns at a steady seeded pace; speed lanes lit                                                                                            |
+| Hard   | The ring reverses at seeded moments (arrows on the board warn 1 s ahead); speed lanes pulse on and off; cups narrower                                                        |
 | Expert | Two rings turning against each other (the called cup can be on either); a brass pin in the lane that a spinning ball must curve round; one backboard panel is dead (no bank) |
 
 Each step adds a thing to read, not only less time.
@@ -99,3 +99,16 @@ blue. Win: the ninth ball drops into the called cup, every rim lights gold, the 
 Loss: the last ball rolls into the gutter as the clock ends, the cabinet's lights die under a red edge.
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/`), not the build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Polish only, no redesign:
+
+- The camera sits a little higher and tighter, so the tower and the turning ring fill more of the frame and less empty
+  lane shows at the bottom.
+- A white arrow over the ring on every play frame shows which way it is turning (Hard's orange arrow still marks a
+  reversal), so the moving target reads at a glance.
+- The called cup's gold ×2 badge sits beside the cup instead of floating above the board.
+- On the start frame the swipe guide begins on the ball itself, and the coach card no longer covers the ring.
+
+Round 1's pictures are kept in `round-1/`; the sheets show round 1 beside round 2.

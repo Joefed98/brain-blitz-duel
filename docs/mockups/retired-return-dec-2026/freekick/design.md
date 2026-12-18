@@ -39,14 +39,14 @@ on the first kick (frame 01) shows the stroke. Computer: drag the same way; Tab 
 
 ## Scoring (200)
 
-| Part | Max | How it pays |
-| --- | ---: | --- |
-| Goals (core) | 100 | straight line, full at 8 goals |
-| Top bins | 40 | 10 a goal through the hoop, up to 4 |
-| Under the wall | 20 | 5 a goal under a jumping wall, up to 4 |
-| Pass and strike | 25 | 5 a goal from a timed first-time strike, up to 5 |
-| Five in a row | 15 | 15 for five goals in a row, once |
-| **Total** | **200** | |
+| Part            |     Max | How it pays                                      |
+| --------------- | ------: | ------------------------------------------------ |
+| Goals (core)    |     100 | straight line, full at 8 goals                   |
+| Top bins        |      40 | 10 a goal through the hoop, up to 4              |
+| Under the wall  |      20 | 5 a goal under a jumping wall, up to 4           |
+| Pass and strike |      25 | 5 a goal from a timed first-time strike, up to 5 |
+| Five in a row   |      15 | 15 for five goals in a row, once                 |
+| **Total**       | **200** |                                                  |
 
 A top bin, an under-the-wall goal or a pass goal also counts in the core, so a feature never costs core. No input
 scores 0. To be proved: a flawless run (eight goals, four top bins, four under the wall, five pass goals, five in a row)
@@ -59,12 +59,12 @@ corner. The keeper reading your last goal turns ten kicks into a duel: score the
 
 ## Levels
 
-| Level | What it adds |
-| --- | --- |
-| Easy | A wall of three that never jumps late; a big hoop; a slow keeper who doesn't read; still air |
-| Normal | A wall of four that jumps on some kicks; the keeper leans the way your last goal went |
-| Hard | Rain (less curl, a skidding bounce); a wall of five with one late jumper; the keeper reads your last two kicks |
-| Expert | Wind on the flags; a smaller hoop; a defender closing the runner on a short pass; a keeper who feints one way |
+| Level  | What it adds                                                                                                   |
+| ------ | -------------------------------------------------------------------------------------------------------------- |
+| Easy   | A wall of three that never jumps late; a big hoop; a slow keeper who doesn't read; still air                   |
+| Normal | A wall of four that jumps on some kicks; the keeper leans the way your last goal went                          |
+| Hard   | Rain (less curl, a skidding bounce); a wall of five with one late jumper; the keeper reads your last two kicks |
+| Expert | Wind on the flags; a smaller hoop; a defender closing the runner on a short pass; a keeper who feints one way  |
 
 Each step adds a thing to read (a late jumper, a two-kick read, a defender, a feint), not only a quicker keeper.
 
@@ -100,3 +100,30 @@ the hoop, the net bulges, sparks and the boards flash gold. Loss: the keeper rea
 stadium dims under a red edge. The reveal is the goal mouth with every kick marked where it crossed the line.
 
 The pictures are three.js scenes drawn live in headless Chromium (the gallery's `source/`), not the build.
+
+## Round 2 (Joe's notes, 18 Dec 2026)
+
+Joe: the goal was small and far, the bottom half empty grass, and it looked like any free-kick game.
+
+What changed:
+
+- **Camera.** Low and close behind the ball, on a long lens (2.6 m up, 10 m behind the ball, field of view 24° tall,
+  19° short), framed so the goal spans the width. The goal, keeper and wall now fill the top of the world; the ball sits
+  in the bottom third and the drawn line runs up from it. Round 1 was 5.4 m up and 14 m back.
+- **The keeper's read is in the world.** A cyan ghost of the dive he has guessed hangs in the goal on that side, with a
+  cyan arrow and a lit wedge on the turf. On Expert the feint shows as his body leaning one way and his ghost the other.
+  In the loss he lands exactly on his ghost.
+- **The wall's jump shows on the turf.** Each man who leaves the ground lights a cyan ring under his boots, growing with
+  the jump; Hard's late jumper's ring is orange.
+- **The gold hoop is a made object.** A thicker rim with studs, a faint gold veil inside, bracket arms to the post and
+  the bar, and its own warm light. It flares on the win.
+- **Short pass re-staged** for the closer camera: the pass spot, runner and defender moved into frame.
+- **Reveal.** The goal mouth from just behind the penalty spot, so the posts span the width and the marks read.
+
+Still open:
+
+- The goal is 3 to 1 wide on a portrait screen. Filling the width caps how tall it can be, so the crowd still fills
+  the band above the bar.
+- On short-pass kicks the runner is big and close in the left foreground, and he can cover part of the wall.
+- The ghost dive is a design proposal. The keeper's read already exists as a lean in the rules, but drawing his guess
+  this plainly may make him too easy to beat. Joe to judge on a device.
