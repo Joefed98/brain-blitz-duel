@@ -423,12 +423,29 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
 const KICK_WORD: Record<number, string> = { 1: "Goal", 2: "Saved", 3: "Wall", 4: "Missed", 5: "Short", 6: "No kick" };
 
-/** Each crossing as a dot on the picture, nudged apart (a few relaxation passes) so no number hides another. */
+/**
+ * Each crossing as a dot on the picture, nudged apart (a few relaxation passes) so no number hides another. A goal's dot
+ * stays inside the goal mouth (posts, bar and line, less its radius) and a miss's inside the picture, so kicks that went
+ * in at the same spot never get pushed out past a post.
+ */
 function spread(kicks: readonly FreekickKickSummary[]) {
   const K = 44;
+  const R = 9;
+  // The goal mouth in picture px: posts at ±3.66 m, the bar 2.44 m up, the line at y 140.
+  const mouth = { x0: 190 - 3.66 * K + R, x1: 190 + 3.66 * K - R, y0: 140 - 2.44 * K + R, y1: 140 - R };
   const pts = kicks
-    .map((k, i) => (k.at ? { k, i, x: Math.max(10, Math.min(370, 190 + k.at.x * K)), y: Math.max(10, Math.min(150, 140 - k.at.y * K)) } : null))
-    .filter((p): p is { k: FreekickKickSummary; i: number; x: number; y: number } => p !== null);
+    .map((k, i) => {
+      if (!k.at) return null;
+      const b = k.out === 1 ? mouth : { x0: 10, x1: 370, y0: 10, y1: 150 };
+      const clamp = (p: { x: number; y: number }) => {
+        p.x = Math.max(b.x0, Math.min(b.x1, p.x));
+        p.y = Math.max(b.y0, Math.min(b.y1, p.y));
+      };
+      const p = { k, i, x: 190 + k.at.x * K, y: 140 - k.at.y * K, clamp };
+      clamp(p);
+      return p;
+    })
+    .filter((p): p is { k: FreekickKickSummary; i: number; x: number; y: number; clamp: (p: { x: number; y: number }) => void } => p !== null);
   for (let pass = 0; pass < 30; pass++)
     for (const a of pts)
       for (const b of pts) {
@@ -440,10 +457,12 @@ function spread(kicks: readonly FreekickKickSummary[]) {
         const push = (19 - d) / 2;
         const ux = d > 0.01 ? dx / d : b.i > a.i ? 1 : -1;
         const uy = d > 0.01 ? dy / d : 0.3;
-        a.x = Math.max(10, Math.min(370, a.x - ux * push));
-        a.y = Math.max(10, Math.min(150, a.y - uy * push));
-        b.x = Math.max(10, Math.min(370, b.x + ux * push));
-        b.y = Math.max(10, Math.min(150, b.y + uy * push));
+        a.x -= ux * push;
+        a.y -= uy * push;
+        b.x += ux * push;
+        b.y += uy * push;
+        a.clamp(a);
+        b.clamp(b);
       }
   return pts;
 }

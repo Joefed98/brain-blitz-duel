@@ -1,66 +1,96 @@
-# Top Bins: build beside the signed gallery (comebacks build 2, 18 Dec 2026)
+# Top Bins (freekickRev 8): the 3D build beside its signed gallery
 
-Sheets (mockup left, build right): `sheet-390x844.jpg` (start, draw, pass, win, loss, reveal), `sheet-375x667.jpg` (the
-same at 375 × 667), `levels-390x844.jpg` (Easy, Normal, Hard, Expert). The mockup is the signed gallery in draft #754
-(`docs/mockups/retired-return-dec-2026/freekick/`, round 2). Build frames: the capture tool on the dev server
-(`scripts/shots/drivers/freekickV8.ts`, `FK8_SHOT=start|draw|pass|loss`, the solve for the win), on the intro example
-deal; earlier kicks come from the dev audit hook and the line being drawn from real pointer moves on the canvas. Level
-frames are a real deal at that level with the driver's inputs, so their opening kicks are not tuned to that deal.
+Round 2 (Joe's review of #767, 18 Dec 2026): the stadium is now 3D on `src/lib/three` (`freekick3d.ts`, laid out by the
+pure `freekick3dLayout.ts`). The 2D renderer stays the fallback and draws the overlay (line, chips, HUD, finish) on top
+of the 3D view. Sheets (mockup left, build right): `sheet-390x844.jpg` (start, draw, pass, win, loss, reveal),
+`sheet-375x667.jpg` (the same at 375 × 667), `levels-390x844.jpg` (Easy, Normal, Hard, Expert). Mockup: draft #754
+(`docs/mockups/retired-return-dec-2026/freekick/`, round 2).
+
+Build frames come from the dev server with the 3D view on at full tier (`capture.ts --3d`):
+- 02, 03, 04 and 06 are the driver's showcase run: the best-scoring plan, a real flawless run to 200.
+- 01 and 05 are a real practice run left alone, shot as it ran.
+- 07–10 are a real deal at each level.
+
+## The "ten from ten" at 135 bug (fixed)
+
+The old capture driver's solve played the leftmost direct goal on every kick. That gave ten goals but no hoop, no
+under-the-wall goal and no pass, so the run scored 135, "Nearly there". Every crossing was also the same point by the
+left post, and the reveal's map spread the ten dots past it, outside the goal.
+
+The fixes:
+- The driver now plans the showcase run over every kick option (`showcase()` in `scripts/shots/drivers/freekickV8.ts`).
+- The stage keeps its Direct / Short pass switch on the audit log's mode in development, so the run plays as planned.
+- The reveal map keeps each goal's dot inside the goal mouth, where the ball went in.
+
+The frames show a real 200: "Through the hoop, ten from ten", 10 goals, best run 10, 4 skill shots, and every dot in
+the goal.
 
 ## Every difference
 
-Header and chrome (the app's shared parts, not this game's):
+Header and chrome (the app's shared parts):
 
-1. **Header:** the shared practice header (game name, kebab, time bar); the mockup drew a room header with the category
-   ring and a bigger score. The running score is the shared one.
-2. **Switch:** the shared `Segmented` control (navy track, the picked side outlined) where the mockup drew a white pill
-   for the picked side. Same words, same 44 px targets, same hint line under it (a little smaller and dimmer).
-3. **Reveal (practice):** practice uses the app's practice reveal (the gauge, tier word, the goal-mouth map with numbered
-   kicks, Goals / Best run / Skill shots tiles, the ten kick tiles and the breakdown line) where the mockup drew the room
-   strip ("176 of 200", Breakdown, Challenge) over a 3D goal view. Rooms use the shared strip, which stacks "of 200"
-   under the number.
+1. **Header:** the shared practice header (game name, kebab, time bar), not the mockup's room header with the category
+   ring. At low scores the gold score line under the number shows as a short stub before it ("_67"). That stub is
+   main's ScoreBug (Frame 2a), not this branch.
+2. **Switch:** the shared `Segmented` control (navy track, the picked side outlined), not the mockup's white pill. The
+   words, the 44 px targets and the hint are the same.
+3. **Reveal (practice):** practice's reveal (gauge, tier word, the goal-mouth map, the Goals / Best run / Skill shots
+   tiles, ten kick tiles and the breakdown line), not the mockup's room strip ("176 of 200") over a 3D goal view.
+   Rooms use the shared strip, with "of 200" under the number.
 
 World:
 
-4. **2D, not 3D:** the pitch is drawn by the projected 2D renderer on the same camera maths (`freekickV8.view.ts`,
-   `src/lib/three/projection.ts`); the mockup was rendered in 3D. Arcade 3D views stay off by default
-   (`THREE_ENGINE_GAMES` is empty, Joe's rule), so 2D is what phones show. Players are flat shapes (head, shirt with
-   stripes, shorts, socks) rather than the mockup's modelled figures; the keeper does not dive (he slides along the line
-   and reaches; the save shows the ball at his gloves).
-5. **Camera:** fitted to the slot so the goal spans 94 % of the width, the bar sits at about 0.24 of the world and the
-   ball at about 0.86 (the mockup's ball sat at about 0.82 on kick 4 and 0.69 on the pass); the camera rises (up to
-   5 m) to keep that on short kicks, so the wall reads a little smaller on near kicks than the mockup's.
-6. **Ball:** drawn at its true size (0.22 m), about 24 px across where the mockup's ball was about 32 px.
-7. **Crowd:** dotted stands as drawn, a touch bluer and less dense; the advertising boards are a plain lit band.
-8. **Fit:** the world is a fixed 390 × 682 box (`ARCADE_PLAY_VIEWS`), so at 390 × 844 it runs full width from the
-   header to the controls with the play screen's 16 px gutter under them, as drawn. At 375 × 667 the slot is shorter,
-   so the whole world is scaled down (289 × 505) with black either side, where the mockup kept the full width; the
-   arcade play rules (arcade-play-check: the world's aspect, the 16 px gutter, the home-bar cases) keep every arcade
-   world whole rather than cropped or stretched, and the edge-to-edge mode (`portraitFill`) breaks them.
-9. **Wall side:** the wall stands where the deal puts it for that kick; on the example deal's kick 4 and kick 6 it is on
-   the right where the mockup drew it on the left.
+4. **3D as signed:**
+   - the gallery's stadium: chalk lines, box, D, posts and net, three crowd tiers with side stands, roof,
+     floodlights and haze, the "TOP BINS / JOULZ" boards;
+   - modelled players on the gallery's capsule rig: the red wall, the yellow keeper and the navy runner;
+   - the gold hoop as a lit rim with studs and its own light.
+
+   The camera is the sim's own (`fk8Camera`), so the 3D scene and the drawn line agree to the pixel.
+5. **Keeper dive:** once a kick settles, the keeper flies into his dive at the ball over 14 ticks. On a goal he falls
+   just short, on a save he gets there. The mockup draws the same at full stretch.
+6. **Sparkle on top bins:** gold sparks burst from the hoop on a top-bin goal. The rim flares and the net bulges
+   where the ball went in, as the mockup.
+7. **The ball:** the sim's 0.22 m ball plus 1.8 px of radius at its distance, the most the bounds rule allows (2 px).
+   It is still a little smaller than the mockup's.
+8. **Fit:** the world fills the slot full width from the header to the controls at both sizes (`portraitFill`, as
+   #765). At 375 × 667 there are no dark sides; the camera's view is a little shorter, so the goal sits a little
+   higher.
+9. **Wall side:** the deal puts the wall on each kick's side, so on these deals it stands on the right where the mockup
+   drew it on the left.
+10. **Crowd:** the build's own seeded crowd texture, a little finer than the mockup's.
 
 Play:
 
-10. **Start (01):** the coach card, the dotted curl from the ball to the hoop and the "Top bin" chip as drawn; the card is
-   a little smaller and lower, and the finger ring sits on the ball rather than a separate white ring.
-11. **Draw (02):** the live line, "Curl" and "Power N%" chips and "Keeper reads right" as drawn; "Wall jumps" shows over
-    the wall (the example kick has a jumper); the line is a thin white stroke where the mockup drew a broad white ribbon.
-12. **Pass (03):** the ring closes on the ball's new spot with "Strike as he meets it" as drawn; the runner stands
-    beside the ball (0.6 m to his side) and never covers the wall (proved every tick, `freekick-v8-check`); because the
-    hoop is on his side on this kick, the stroke crosses his body. The mockup's cyan squared-pass trail is not drawn.
-13. **Chips:** every chip is kept whole inside the world, 6 px from either edge (no label cut).
+11. **Start (01):** a real kick 1 with the coach card ("Draw your shot") and the dotted curl to the hoop, with the "Top
+    bin" chip, as the mockup. The card is a little smaller.
+12. **Draw (02):** the live line with the "Curl" and "Power N%" chips, as the mockup. "Keeper reads right" is shown
+    with the cyan ghost of the dive he expects and an arrow, and "Wall jumps" over the wall. The line is a thin white
+    stroke, where the mockup has a broad ribbon.
+13. **Pass (03):** the build frame is the flawless run's tenth kick, after the runner has struck it, not the mockup's
+    moment before ("Strike as he meets it"). The runner stands beside the ball's spot and never covers the wall
+    (freekick-v8-check proves this every tick). He reads large in the foreground, as the mockup's.
+14. **Chips:** every chip stays whole inside the world, 6 px from either edge.
 
 Finish edges:
 
-14. **Win edge:** gold (Joe's brief: win edge gold) where the mockup drew green; "Top bins!" / "Through the hoop, ten
-    from ten" in gold, as drawn, without the mockup's sparkle burst; the ball's whole path stays drawn in gold.
-15. **Loss edge:** red with "Saved" / "He read it. Four from ten." as drawn; the pitch dims a little less than the
-    mockup's.
-16. **Footer after the round:** the switch stays shown (greyed in effect) and the hint reads "Round over", as drawn.
+15. **Win edge:** gold (Joe's rule), where the mockup drew green. "Top bins!" / "Through the hoop, ten from ten" in gold,
+    with the sparks at the hoop and the keeper at full stretch. The exposure lifts a little.
+16. **Loss edge:** red. The build's loss is a run left alone, so it reads "Full time" / "None from ten"; the mockup's is a
+    save ("Saved" / "He read it. Four from ten."). The stadium dims under the edge as the mockup's.
+17. **Footer after the round:** the switch stays shown, with the hint as during play (the mockup's reads "Round over").
 
 Levels:
 
-17. **Easy:** three-man wall and "Keeper slow", as drawn. **Hard:** "Rain: less curl" and five-man wall as drawn; the
-    late jumper's chip shows only on kicks that have one. **Expert:** "Rain: less curl" and "Wind ← N" chips stacked
-    under the HUD strip; the defender ("Closing down") and "Keeper feints" show only on kicks that deal them.
+18. **Easy:** a three-man wall, "Keeper slow" and a big hoop, as the mockup.
+19. **Normal:** a four-man wall with a jumper and "Keeper reads left", as the mockup's kind.
+20. **Hard:** "Rain: less curl" with rain streaks and a five-man wall, as the mockup. The late jumper's chip shows only
+    on the kick that has one.
+21. **Expert:** "Rain: less curl" and "Wind ← N" stacked under the HUD strip, a smaller hoop and a five-man wall. The
+    defender ("Closing down") and "Keeper feints" show only on the kicks that deal them, so neither is in this frame.
+
+## Checks: arcade-play-check
+
+arcade-play-check fails for Top Bins on its layout lines only, all from `portraitFill`, left alone as Joe asked:
+- the world-aspect line (390:682);
+- the 16 px lines (play column and lowest control 16 px above the bottom, with and without a home bar).

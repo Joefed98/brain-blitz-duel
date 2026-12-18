@@ -108,6 +108,7 @@ import {
   HR7_PITCH_SPIN,
   HR7_SHIFT_NAMES,
   HR7_CROP,
+  HR7_VIEW_H,
 } from "./homerunInnings";
 
 export const HOMERUN_ART_BG = "#04060D";
@@ -1816,10 +1817,17 @@ export function drawHomerunArt(ctx: CanvasRenderingContext2D, state: HomerunStat
   const viewH = Math.max(H, Math.round(size.height));
   // homerunRev 7 (comebacks build 2): its own calls, fireworks and finish edges (gold win, red loss); no family-colour
   // success layer.
-  // Its view is the world's rows HR7_CROP down (390 × HR7_VIEW_H): the world drawn whole, shifted up.
+  // Its view is the world's bottom rows, 390 wide (HR7_CROP down at 390 × HR7_VIEW_H): the world drawn whole, shifted
+  // up. On the play screen the stage draws at the canvas's own size (renderAtCanvasSize, portraitFill), so the view is
+  // 390 wide and as tall as the slot: the plate stays at the bottom and the top of the park is cut to fit (display only).
   if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v7) {
+    const scale = size.width > 0 ? size.width / W : 1;
+    const viewH = size.height > 0 ? size.height / scale : HR7_VIEW_H;
+    hr7View.h = viewH;
+    hr7Crop = Math.max(0, Math.round(H - viewH));
     ctx.save();
-    ctx.translate(0, -HR7_CROP);
+    ctx.scale(scale, scale);
+    ctx.translate(0, -hr7Crop);
     try {
       drawHomerunWorld(ctx, state, H);
     } finally {
@@ -2410,6 +2418,40 @@ function paintInningsSummary(ctx: CanvasRenderingContext2D, inn: Hr5Inn, k: numb
 /* ---------------------------------------------- homerunRev 7 (comebacks build 2) */
 
 /**
+ * homerunRev 7's drawn view (display only): its height in world px (390 wide; the stage's slot) and the world rows cut
+ * off its top. drawHomerunArt sets both before it draws; the stage reads `hr7View.h` to map a pointer.
+ */
+export const hr7View = { h: HR7_VIEW_H };
+let hr7Crop: number = HR7_CROP;
+
+/**
+ * The 3D view's overlay pass (display only; src/lib/three/games/homerun3d.ts): while `overlay` is set, drawInnings draws
+ * only the 2D layer over the 3D park (the count board, the radar, the lens, the coach, the calls and the finish's word,
+ * dim and edge); the 3D view draws the park, the players, the zone, the balls and the fireworks. `project` places the
+ * reading aids' chips at a field point (feet: x toward first base, y up, z toward centre field) as the 3D camera draws it.
+ */
+export const hr7Layer: {
+  overlay: boolean;
+  project: ((x: number, y: number, z: number) => { x: number; y: number }) | null;
+} = { overlay: false, project: null };
+
+/** The 2D camera (world px; feet): the sim's ball and zone are measured through it (the 3D view's mapping). */
+export const HR_CAM = { CX, YH, F, CAM_H, CAM_BACK, CAM_X } as const;
+/** How far from the plate (feet) the pitch is at flight share u: 55 ft (the release) to 0 (the plate). */
+export const HR7_RELEASE_FT = 55;
+
+/**
+ * A pitch's place in field feet (x toward first base, y up, z toward centre field) from the sim's world px at flight
+ * share u: the 2D camera's ray through the point, at the pitch's distance (display only). At the plate (u = 1) it is the
+ * plate plane's point, where the zone is measured, so a ball and the zone keep the sim's sizes to each other.
+ */
+export function hr7PitchFeet(px: number, py: number, u: number): [number, number, number] {
+  const z = HR7_RELEASE_FT * (1 - Math.max(0, Math.min(1, u)));
+  const d = z + CAM_BACK;
+  return [((px - CX) * d) / F + CAM_X, CAM_H - ((py - YH) * d) / F, z];
+}
+
+/**
  * homerunRev 7's pitch radius in world px at flight share u (Joe's signed gallery, 18 Dec 2026): the sim's ball grown
  * from 6.5 to HR7_BALL_R at the plate (HR7_BALL_R0 at the release), the zone call taken at the ball's edge to match, so
  * the drawn ball and the ball the sim calls stay the same size (the bounds rule).
@@ -2463,7 +2505,7 @@ function paintGaps7(ctx: CanvasRenderingContext2D, fielders: readonly Hr5Fielder
 /** The count board (top left): balls, strikes and outs as rows of dots, the bases diamond and the runs. */
 function paintScorebug7(ctx: CanvasRenderingContext2D, inn: Hr5Inn): void {
   const x = 8;
-  const y = 8 + HR7_CROP;
+  const y = 8 + hr7Crop;
   const w = 120;
   const h = 48;
   ctx.save();
@@ -2525,7 +2567,7 @@ function paintRadar7(ctx: CanvasRenderingContext2D, fielders: readonly Hr5Fielde
   const w = 76;
   const h = 64;
   const x = W - 8 - w;
-  const y = 8 + HR7_CROP;
+  const y = 8 + hr7Crop;
   ctx.save();
   ctx.fillStyle = "rgba(6,9,18,0.82)";
   ctx.strokeStyle = "rgba(255,255,255,0.16)";
@@ -2684,7 +2726,7 @@ function paintCoach7(ctx: CanvasRenderingContext2D, viewH: number, k: number): v
   const w = 300;
   const h = 76;
   const x = (W - w) / 2;
-  const y = HR7_CROP + (viewH - HR7_CROP) * 0.36;
+  const y = hr7Crop + (viewH - hr7Crop) * 0.36;
   ctx.save();
   ctx.globalAlpha = Math.max(0, Math.min(1, k));
   ctx.fillStyle = "rgba(6,9,18,0.88)";
@@ -2717,13 +2759,13 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
   ctx.save();
   if (!win) {
     ctx.fillStyle = `rgba(40,4,10,${(0.38 * a).toFixed(3)})`;
-    ctx.fillRect(0, HR7_CROP, W, viewH - HR7_CROP);
-  } else if (inn.hits.some((h) => h.out === HR5_HOMER) && !reducedMotion()) {
-    // Fireworks over the stands: bursts on a fixed rhythm (display only).
+    ctx.fillRect(0, hr7Crop, W, viewH - hr7Crop);
+  } else if (inn.hits.some((h) => h.out === HR5_HOMER) && !reducedMotion() && !hr7Layer.overlay) {
+    // Fireworks over the stands (the 3D view draws its own): bursts on a fixed rhythm (display only).
     for (let b = 0; b < 3; b++) {
       const t = (k + b * 23) % 70;
       const bx = 90 + b * 105;
-      const by = HR7_CROP + 70 + (b % 2) * 30;
+      const by = hr7Crop + 70 + (b % 2) * 30;
       const rr = 6 + t * 0.7;
       ctx.globalAlpha = Math.max(0, 1 - t / 70);
       ctx.fillStyle = b === 1 ? "#5FE0FF" : b === 2 ? "#F2C75C" : "#FF7AB8";
@@ -2760,7 +2802,7 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
   ctx.globalAlpha = a;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const y = HR7_CROP + (viewH - HR7_CROP) * 0.42;
+  const y = hr7Crop + (viewH - hr7Crop) * 0.42;
   ctx.font = `italic 900 40px ${UI}`;
   ctx.lineWidth = 7;
   ctx.strokeStyle = "rgba(4,6,12,0.85)";
@@ -2775,7 +2817,7 @@ function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number,
   ctx.strokeStyle = win ? "#F2C75C" : "#E5484D";
   ctx.lineWidth = 3;
   ctx.globalAlpha = 1;
-  ctx.strokeRect(1.5, HR7_CROP + 1.5, W - 3, viewH - HR7_CROP - 3);
+  ctx.strokeRect(1.5, hr7Crop + 1.5, W - 3, viewH - hr7Crop - 3);
   void tick;
   ctx.restore();
 }
@@ -2787,16 +2829,19 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
   const L7 = HR_LEVEL_SETTINGS[inn.level];
   const v7 = L7.v7 === true;
   const still = reducedMotion();
-  deviceLayer(ctx, `homerun-park5:${viewH}`, (c) => {
-    paintWarpedPark(c, null, { ...WORLD_EXTENT, y1: viewH + 8 });
-    const on = hvOn;
-    hvOn = true;
-    try {
-      paintTurf(c);
-    } finally {
-      hvOn = on;
-    }
-  });
+  // The 3D view's overlay pass draws only the 2D layer (hr7Layer): the park, players, zone and balls are the 3D view's.
+  const world = !(v7 && hr7Layer.overlay);
+  if (world)
+    deviceLayer(ctx, `homerun-park5:${viewH}`, (c) => {
+      paintWarpedPark(c, null, { ...WORLD_EXTENT, y1: viewH + 8 });
+      const on = hvOn;
+      hvOn = true;
+      try {
+        paintTurf(c);
+      } finally {
+        hvOn = on;
+      }
+    });
   const last = inn.hits[inn.hits.length - 1];
   const since = last ? state.tick - last.at : 1e9;
   const over = inn.endAt > 0;
@@ -2812,12 +2857,12 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     return { ...f, spray: b.spray + (f.spray - b.spray) * walk, feet: b.feet + (f.feet - b.feet) * walk } as HomerunFielder;
   });
   const order = shown.map((f, i) => ({ f, i })).sort((a, b) => b.f.feet - a.f.feet);
-  if (!over) {
+  if (!over && world) {
     if (v7) paintGaps7(ctx, walk >= 1 ? now : before, last && last.gap && since < 150 ? last.spray : null);
     else for (const { f } of order) paintCatchArea(ctx, f, 0.8);
   }
   const catcher = last && (last.out === HR5_OUT_CAUGHT || last.out === HR5_CHOICE) && since < 120 ? last.c : -1;
-  for (const { f, i } of order) {
+  for (const { f, i } of world ? order : []) {
     let at = fielderAt(f);
     if (i === catcher && last && last.out === HR5_OUT_CAUGHT) {
       const land = v5Landing(last);
@@ -2830,8 +2875,10 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
   // The bags and the runners: on a decided hit they run from where they were to where it sent them (a slide into the bag).
   const runT = last ? Math.min(1, since / 70) : 1;
   const prevBases = last ? hr5BasesBefore(inn, inn.hits.length - 1) : 0;
-  paintBags(ctx, runT >= 1 ? inn.bases : prevBases);
-  if (last && runT < 1 && !over) {
+  if (world) paintBags(ctx, runT >= 1 ? inn.bases : prevBases);
+  if (!world) {
+    // The 3D view draws the runners.
+  } else if (last && runT < 1 && !over) {
     for (const m of hr5Moves(prevBases, last)) {
       const s = m.from + (m.to - m.from) * (1 - (1 - runT) * (1 - runT));
       const p = basePathAt(s);
@@ -2853,14 +2900,15 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     const phase = since0 < 0 ? 0 : state.tick < rel ? since0 / HOMERUN_WINDUP_TICKS : Math.min(2, 1 + (state.tick - rel) / 40);
     const t0 = rel - HOMERUN_TELL_TICKS;
     const tellK = state.tick < t0 ? 0 : state.tick < t0 + 4 ? (state.tick - t0) / 4 : state.tick <= rel ? 1 : Math.max(0, 1 - (state.tick - rel) / 8);
-    hvAt(ctx, PITCHER_FEET.x, PITCHER_FEET.y, () => paintPitcher(ctx, PITCHER_FEET.x, PITCHER_FEET.y, PITCHER_H, phase, tellK > 0 ? { kind: cur.kind, k: tellK } : undefined));
+    if (world) hvAt(ctx, PITCHER_FEET.x, PITCHER_FEET.y, () => paintPitcher(ctx, PITCHER_FEET.x, PITCHER_FEET.y, PITCHER_H, phase, tellK > 0 ? { kind: cur.kind, k: tellK } : undefined));
     // Easy shows the grip bubble too (a reading aid); every level shows the arm slot and glove.
     if ((inn.level === "easy" || inn.level === "easy6") && tellK > 0) paintTellBubble(ctx, cur.kind, tellK);
-  } else hvAt(ctx, PITCHER_FEET.x, PITCHER_FEET.y, () => paintPitcher(ctx, PITCHER_FEET.x, PITCHER_FEET.y, PITCHER_H, 2));
+  } else if (world) hvAt(ctx, PITCHER_FEET.x, PITCHER_FEET.y, () => paintPitcher(ctx, PITCHER_FEET.x, PITCHER_FEET.y, PITCHER_H, 2));
 
   // The strike zone: a clear frame (the call is about it), brighter while a pitch comes in.
   const live = cur && state.tick >= inn.release - 12;
   ctx.save();
+  if (!world) ctx.globalAlpha = 0;
   hvNear(ctx);
   ctx.setLineDash([6, 4]);
   ctx.strokeStyle = live ? "rgba(255,255,255,0.55)" : "rgba(255,255,255,0.3)";
@@ -2878,23 +2926,26 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     return null;
   };
   const sw = swingOf();
-  KIT = CAPTAIN_KIT;
-  try {
-    ctx.save();
-    hvNear(ctx);
-    if (sw) {
-      const k = state.tick - sw.st;
-      // The bat trail: three frames behind the bat through the swing.
-      const blur = !still && k > 0 && k <= HOMERUN_SWING_TICKS + 3 ? [swingPose(k - 1, sw.a, sw.b, sw.px), swingPose(k - 0.66, sw.a, sw.b, sw.px), swingPose(k - 0.33, sw.a, sw.b, sw.px)] : [];
-      paintBatter(ctx, swingPose(k, sw.a, sw.b, sw.px), blur);
-    } else paintBatter(ctx, STANCE);
-    ctx.restore();
-  } finally {
-    KIT = PLAIN_KIT;
+  // The 3D view draws its own batter (its overlay pass skips the 2D one: his bat and gloves set their own alpha).
+  if (world) {
+    KIT = CAPTAIN_KIT;
+    try {
+      ctx.save();
+      hvNear(ctx);
+      if (sw) {
+        const k = state.tick - sw.st;
+        // The bat trail: three frames behind the bat through the swing.
+        const blur = !still && k > 0 && k <= HOMERUN_SWING_TICKS + 3 ? [swingPose(k - 1, sw.a, sw.b, sw.px), swingPose(k - 0.66, sw.a, sw.b, sw.px), swingPose(k - 0.33, sw.a, sw.b, sw.px)] : [];
+        paintBatter(ctx, swingPose(k, sw.a, sw.b, sw.px), blur);
+      } else paintBatter(ctx, STANCE);
+      ctx.restore();
+    } finally {
+      KIT = PLAIN_KIT;
+    }
   }
 
   // The live swipe's aim (while the finger drags): a faint line out to where it would go.
-  if (homerunV5Ui.aim !== null && cur && !still) {
+  if (homerunV5Ui.aim !== null && cur && !still && world) {
     const a = homerunV5Ui.aim;
     const fair = Math.abs(a) <= 450;
     const far = hvPt(homerunV4XOf(a), homerunGroundY(260));
@@ -2911,7 +2962,7 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
   }
 
   // The pitch coming in.
-  if (cur) {
+  if (cur && world) {
     const p = v5Pitch(cur, inn.release);
     const raw = homerunBallAt(p, state.tick, HOMERUN_REV_4);
     if (raw) {
@@ -2968,7 +3019,9 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     const p = plan.pitches[last.i]!;
     const from = hvPt(p.plateX, p.plateY);
     const swung = last.st >= 0 && last.out !== HR5_WHIFF;
-    if (swung) {
+    if (!world) {
+      // The 3D view draws the batted ball, its trail and the contact flash.
+    } else if (swung) {
       if (since < 7 && !still) {
         const big = 14 + 34 * (last.q / 1000);
         ctx.save();
@@ -3013,7 +3066,7 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
         ctx.stroke();
         ctx.restore();
       }
-    } else if (since < 20) {
+    } else if (since < 20 && world) {
       const u = since / 20;
       ctx.save();
       hvNear(ctx);
@@ -3066,7 +3119,7 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     // The count board and the shift radar; the swing choice is the footer's switch.
     paintScorebug7(ctx, inn);
     paintRadar7(ctx, walk >= 1 ? now : before, plan.shift?.[walk >= 1 ? (inn.b ?? 0) : (last?.fb ?? inn.b ?? 0)] ?? 0);
-    if (inn.streak > 0) pill(ctx, 8, 62 + HR7_CROP, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
+    if (inn.streak > 0) pill(ctx, 8, 62 + hr7Crop, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
   } else {
     paintScorebug(ctx, inn);
     const locked = cur && state.tick >= inn.release;
@@ -3084,17 +3137,30 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
       if (inAir && (cur.tunnel ?? -1) >= 0) {
         const mid = homerunBallAt(v5Pitch(cur, inn.release), inn.release + cur.flight * 0.55, HOMERUN_REV_4);
         if (mid) {
-          const q = hvPt(mid.x, mid.y);
+          const q =
+            !world && hr7Layer.project
+              ? hr7Layer.project(...hr7PitchFeet(mid.x, mid.y, mid.u))
+              : hvPt(mid.x, mid.y);
           chip7(ctx, q.x - 60, q.y, "Same tunnel");
         }
       }
       if (cur.slot && state.tick >= inn.release - HOMERUN_WINDUP_TICKS && state.tick < inn.release + cur.flight) {
-        const pf = hvPt(PITCHER_FEET.x, PITCHER_FEET.y);
-        chip7(ctx, pf.x - 40, pf.y - PITCHER_H * HV_NEAR_K - 26, "Low arm slot");
+        if (!world && hr7Layer.project) {
+          const pf = hr7Layer.project(0, 7.6, 60.5);
+          chip7(ctx, pf.x - 40, pf.y - 14, "Low arm slot");
+        } else {
+          const pf = hvPt(PITCHER_FEET.x, PITCHER_FEET.y);
+          chip7(ctx, pf.x - 40, pf.y - PITCHER_H * HV_NEAR_K - 26, "Low arm slot");
+        }
       }
       if (L7.climb) {
         const cf = now[1]!;
-        const wall = hvPt(homerunV4XOf(cf.spray), homerunGroundY(hr5Fence(cf.spray)));
+        const a = ((cf.spray / 10) * Math.PI) / 180;
+        const fence = hr5Fence(cf.spray);
+        const wall =
+          !world && hr7Layer.project
+            ? hr7Layer.project(-Math.sin(a) * fence, 0, Math.cos(a) * fence)
+            : hvPt(homerunV4XOf(cf.spray), homerunGroundY(fence));
         chip7(ctx, wall.x + 60, wall.y + 16, "Climbs the wall", "#F2C75C");
       }
     }

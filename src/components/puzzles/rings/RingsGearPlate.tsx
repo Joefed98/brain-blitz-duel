@@ -227,7 +227,7 @@ export function RingsGearPlate({ train, layout, pose, artHidden, onPick, tags, i
               <feGaussianBlur stdDeviation={Math.max(1, 0.08 * s)} />
             </filter>
           </defs>
-          {pose.finish === "loss" ? <rect width={layout.width} height={layout.height} fill={RG_ART.veil} opacity={0.38} /> : null}
+          {pose.finish === "loss" ? <rect width={layout.width} height={layout.height} fill={RG_ART.veil} opacity={0.22} /> : null}
         </svg>
       ) : null}
       <div className="rg-tap" onPointerDown={onPick ? tap : undefined} data-rg-tap="">

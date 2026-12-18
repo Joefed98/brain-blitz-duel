@@ -75,6 +75,13 @@ export const FK8_ART = {
   shadow: "rgba(0,0,0,0.35)",
 } as const;
 
+/**
+ * The 3D view's overlay pass (display only): while `overlay` is set, drawFreekickV8 draws only the 2D layer over the 3D
+ * world (the pass ring, the flight trail, the coach, the drawn line, the HUD, the chips and the finish); the 3D view
+ * (src/lib/three/games/freekick3d.ts) draws the stadium, goal, hoop, players and ball.
+ */
+export const fk8Layer = { overlay: false };
+
 /** The live drawn line (world px), set by the stage while a finger is down; display only. */
 export const fk8Stroke: { pts: { x: number; y: number }[]; bendAt: { x: number; y: number } | null; powerPct: number } = { pts: [], bendAt: null, powerPct: 0 };
 
@@ -568,6 +575,65 @@ function drawCoach(ctx: CanvasRenderingContext2D, cam: CameraMatrices, k: Fk8Kic
 }
 
 /** The world for a state (display only). */
+/**
+ * Where the players and the ball stand this frame (mm; display only): the one place both the 2D renderer and the 3D
+ * view (src/lib/three/games/freekick3d.ts) read them from, so the two draw the same scene.
+ */
+export interface Fk8Pose {
+  /** Ticks since the strike (0 before it). */
+  t: number;
+  /** The keeper's start, his place now (x, mm), whether he reads, his ghost's x (or null) and his lean (−1…1). */
+  k0: number;
+  kx: number;
+  reads: boolean;
+  ghost: number | null;
+  lean: number;
+  /** The wall's lift (mm). */
+  lift: number;
+  /** The short pass's runner and (Expert) defender, or null. */
+  runner: { x: number; z: number } | null;
+  defender: { x: number; z: number } | null;
+  /** The ball's centre (mm). */
+  ball: { x: number; y: number; z: number };
+}
+
+export function fk8Pose(s: Readonly<Fk8State>): Fk8Pose {
+  const k = fk8KickOf(s as Fk8State);
+  const L = FK8_LEVEL_SETTINGS[s.level];
+  const t = s.shot ? s.tick - s.kickTick : 0;
+  // The keeper: before the strike at his start (leaning toward your last goals), then sliding toward the ball.
+  const k0 = s.res ? s.res.k0 : fk8KeeperStart(s.level, s.sides);
+  const kx = s.res && s.shot ? fk8KeeperAt(s.level, s.shot, k0, Math.min(t, s.res.endT)) : k0;
+  const reads = L.reads > 0 && s.sides.length > 0 && k0 !== 0;
+  const ghost = reads && s.phase === FK8_AIM ? Math.sign(k0) * 2600 : null;
+  const lean = s.shot ? Math.max(-1, Math.min(1, (kx - k0) / 1500)) : k.feint && ghost !== null ? -Math.sign(k0) * 0.6 : 0;
+  const lift = s.shot && (s.phase === FK8_FLIGHT || s.phase === FK8_SETTLE) ? fk8WallLift(k, t) : 0;
+  let runner: Fk8Pose["runner"] = null;
+  let defender: Fk8Pose["defender"] = null;
+  const sp = fk8StrikePoint(s as Fk8State);
+  if (s.mode === 1) {
+    const meet = fk8MeetTick(s as Fk8State);
+    const run = meet > 0 && s.phase === FK8_AIM ? Math.max(0, Math.min(1, 1 - (meet - s.tick) / (L.ring + FK8_SQUARE))) : 1;
+    runner = fk8RunnerSpot(s as Fk8State);
+    if (L.defender && s.phase === FK8_AIM) defender = { x: k.wx + Math.round((sp.x - k.wx) * (0.35 + 0.5 * run)), z: k.wz + Math.round((sp.z - k.wz) * (0.35 + 0.5 * run)) };
+  }
+  let ball: Fk8Pose["ball"];
+  if (s.shot && t > 0) {
+    const b = fk8BallAt(s.shot, Math.min(t, s.res?.endT ?? s.shot.T));
+    ball = { x: b.x, y: b.y, z: b.z };
+  } else {
+    let bx = k.bx;
+    let bz = k.bz;
+    if (s.mode === 1 && s.passAt >= 0) {
+      const f = Math.max(0, Math.min(1, (s.tick - s.passAt) / FK8_SQUARE));
+      bx = Math.round(k.bx + (k.px - k.bx) * f);
+      bz = Math.round(k.bz + (k.pz - k.bz) * f);
+    }
+    ball = { x: bx, y: FK8_BALL_R, z: bz };
+  }
+  return { t, k0, kx, reads, ghost, lean, lift, runner, defender, ball };
+}
+
 export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?: CanvasSize, nowMs = 0): void {
   ctx.save();
   // The world is 390 wide and as tall as the canvas allows (the stage fills its slot; display only).
@@ -579,24 +645,20 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
   const k = fk8KickOf(s);
   const cam = fk8Camera(s);
   const L = FK8_LEVEL_SETTINGS[s.level];
-  drawStadium(ctx, cam, s.seed + Math.min(s.k, 9));
-  drawGoal(ctx, cam);
+  const world = !fk8Layer.overlay;
+  if (world) drawStadium(ctx, cam, s.seed + Math.min(s.k, 9));
+  if (world) drawGoal(ctx, cam);
   const settled = s.phase === FK8_SETTLE || s.phase === FK8_OVER;
   const lastOut = s.outs[Math.min(s.k, FK8_KICKS - 1)] ?? -1;
   const lastFlags = s.flags[Math.min(s.k, FK8_KICKS - 1)] ?? 0;
   const flare = settled && lastOut === FK8_OUT_GOAL && lastFlags & 1 ? 1 : 0;
-  drawHoop(ctx, cam, k, flare);
-  const t = s.shot ? s.tick - s.kickTick : 0;
-  // The keeper: before the strike at his start (leaning toward your last goals), then sliding toward the ball.
-  const k0 = s.res ? s.res.k0 : fk8KeeperStart(s.level, s.sides);
-  const kx = s.res && s.shot ? fk8KeeperAt(s.level, s.shot, k0, Math.min(t, s.res.endT)) : k0;
-  const reads = L.reads > 0 && s.sides.length > 0 && k0 !== 0;
-  const ghost = reads && s.phase === FK8_AIM ? Math.sign(k0) * 2600 : null;
-  const lean = s.shot ? Math.max(-1, Math.min(1, (kx - k0) / 1500)) : k.feint && ghost !== null ? -Math.sign(k0) * 0.6 : 0;
+  if (world) drawHoop(ctx, cam, k, flare);
+  const pose = fk8Pose(s);
+  const { t, k0, kx, reads, ghost, lean } = pose;
   // Draw far to near: keeper, wall, runner, ball.
-  drawKeeper(ctx, cam, kx, ghost, lean);
-  const lift = s.shot && (s.phase === FK8_FLIGHT || s.phase === FK8_SETTLE) ? fk8WallLift(k, t) : 0;
-  drawWall(ctx, cam, k, lift);
+  if (world) drawKeeper(ctx, cam, kx, ghost, lean);
+  const lift = pose.lift;
+  if (world) drawWall(ctx, cam, k, lift);
   // The pass: the gold ring closing on the runner's meeting spot; the runner (and on Expert the defender) running in.
   const meet = fk8MeetTick(s);
   const sp = fk8StrikePoint(s);
@@ -618,14 +680,8 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
       ctx.stroke();
     }
     // The runner comes in from his own side (away from the wall), and stands beside the ball once it is struck.
-    const run = meet > 0 && s.phase === FK8_AIM ? Math.max(0, Math.min(1, 1 - (meet - s.tick) / (L.ring + FK8_SQUARE))) : 1;
-    const { x: rx, z: rz } = fk8RunnerSpot(s);
-    if (L.defender && s.phase === FK8_AIM) {
-      const dx = k.wx + Math.round((sp.x - k.wx) * (0.35 + 0.5 * run));
-      const dz = k.wz + Math.round((sp.z - k.wz) * (0.35 + 0.5 * run));
-      drawPlayer(ctx, cam, dx, dz, 0, 520, 1850, FK8_ART.shirt, FK8_ART.shirtDark, FK8_ART.shorts, true);
-    }
-    drawPlayer(ctx, cam, rx, rz, 0, FK8_MAN_W, FK8_RUNNER_H, FK8_ART.runner, FK8_ART.runnerLight, FK8_ART.runner);
+    if (pose.defender && world) drawPlayer(ctx, cam, pose.defender.x, pose.defender.z, 0, 520, 1850, FK8_ART.shirt, FK8_ART.shirtDark, FK8_ART.shorts, true);
+    if (pose.runner && world) drawPlayer(ctx, cam, pose.runner.x, pose.runner.z, 0, FK8_MAN_W, FK8_RUNNER_H, FK8_ART.runner, FK8_ART.runnerLight, FK8_ART.runner);
   }
   // The ball: squared to the runner on a pass, then on the path.
   if (s.shot && t > 0) {
@@ -643,18 +699,8 @@ export function drawFreekickV8(ctx: CanvasRenderingContext2D, s: Fk8State, size?
     }
     ctx.stroke();
     ctx.globalAlpha = 1;
-    const b = fk8BallAt(s.shot, upto);
-    drawBall(ctx, cam, b.x, b.y, b.z);
-  } else {
-    let bx = k.bx;
-    let bz = k.bz;
-    if (s.mode === 1 && s.passAt >= 0) {
-      const f = Math.max(0, Math.min(1, (s.tick - s.passAt) / FK8_SQUARE));
-      bx = Math.round(k.bx + (k.px - k.bx) * f);
-      bz = Math.round(k.bz + (k.pz - k.bz) * f);
-    }
-    drawBall(ctx, cam, bx, FK8_BALL_R, bz);
-  }
+    if (world) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
+  } else if (world) drawBall(ctx, cam, pose.ball.x, pose.ball.y, pose.ball.z);
   // The first kick's coach (design.md frame 01): a dotted curl from the ball to the hoop and how to draw it.
   if (s.k === 0 && s.phase === FK8_AIM && s.mode === 0 && fk8Stroke.pts.length === 0) drawCoach(ctx, cam, k);
   // The live drawn line, white.

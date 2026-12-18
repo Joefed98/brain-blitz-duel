@@ -51,17 +51,21 @@ const demos = JSON.parse(readFileSync(DEMOS_FIXTURE, "utf8")) as DemoEntry[];
 ok(demos.length === STRATEGY_DEMO_TYPES.length && STRATEGY_DEMO_TYPES.every((t) => demos.some((d) => d.type === t)), `one demo for each Strategy game (${demos.map((d) => d.type).join(", ")})`);
 
 const rules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle (btRev 11) with no intro demo; its stored
-// arcade demo stays in the fixture but never plays, so its deal and replay lines are skipped and this proves it is off.
-ok(/type !== "balltrack"/.test(readFileSync("src/components/duel/IntroDemo.tsx", "utf8")), "balltrack: a Logic puzzle since btRev 11, so its arcade demo never plays");
+// Comebacks build 2 (18 Dec 2026): Ball Tracker is a Logic puzzle (btRev 11). Its stored arcade demo is still checked in
+// full on the arcade deal it was recorded on (the `balltrackPreLogic` pin, as before), and this proves it never plays on
+// btRev 11: rooms deal btRev 11 and the intro never shows an arcade demo for Ball Tracker.
+ok(Number((exampleDeal("balltrack").pub as Record<string, unknown>)["btRev"]) === 11 && /&& type !== "balltrack"/.test(readFileSync("src/components/duel/IntroDemo.tsx", "utf8")), "balltrack: rooms deal btRev 11 (a Logic puzzle) and the intro never plays its arcade demo");
 for (const demo of demos) {
-  if (demo.type === "balltrack") continue;
   const pin = OVERCHARGE_DEMO_PIN[demo.type];
-  const { full, pub } = pin ? withDealOptions({ pins: [pin] }, () => exampleDeal(demo.type)) : exampleDeal(demo.type);
+  // Ball Tracker's demo is the arcade run's (comebacks build 2): its deal lines run with `balltrackPreLogic` too.
+  const pins: DealPin[] = [...(pin ? [pin] : []), ...(demo.type === "balltrack" ? (["balltrackPreLogic"] as DealPin[]) : [])];
+  withDealOptions({ pins }, () => {
+  const { full, pub } = exampleDeal(demo.type);
   ok(canon(demo.puzzle) === canon(pub), `${demo.type}: the demo's puzzle is exactly the intro example deal's public half`);
   ok(!("level" in demo.puzzle), `${demo.type}: the example deal is Normal (no level)`);
   // The stamp rooms deal: the example deal carries the game's live stamps.
-  const sig = dealtSignature(demo.type);
+  // Ball Tracker: the arcade era's stamps, as main's practice stamps had them before btRev 11 (comebacks build 2).
+  const sig = demo.type === "balltrack" ? "btRev=10 puzzleScoreRev=3 speedPar=1" : dealtSignature(demo.type);
   const stamps = sig.split(" ").filter(Boolean);
   const sameStamp = (k: string, v: string) => String((demo.puzzle as Record<string, unknown>)[k]) === v || (!!pin && playRevOf(demo.type, Number(v)) === playRevOf(demo.type, Number((demo.puzzle as Record<string, unknown>)[k])));
   ok(stamps.every((kv) => { const [k, v] = kv.split("="); return sameStamp(k!, v!); }), `${demo.type}: on the stamps rooms deal${pin ? " or the Overcharge stamp's play" : ""} (${sig})`);
@@ -73,6 +77,7 @@ for (const demo of demos) {
   ok(runSeed(demo.run) === Number((demo.puzzle as Record<string, unknown>)["seed"]), `${demo.type}: the run's seed is the deal's`);
   const ticks = Number(demo.run.split("~")[0]!.split("|")[3]);
   ok(ticks >= DEMO_LENGTH_TICKS, `${demo.type}: the run covers the demo's ${DEMO_LENGTH_TICKS} ticks (${ticks})`);
+  });
 }
 
 // The version rules: each game's rule names today's stamp, and a demo at another level never plays.

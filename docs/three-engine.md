@@ -219,3 +219,15 @@ testing can say what it does there.
 3. One line in `THREE_VIEWS` (gate.ts) and `view3d` on the game's stage (gated on the stamp it was made for).
 4. A `three-<game>-check` (projection, bounds from the layout and the .glb's bounds, observe-only replays) and its
    browser half.
+
+## Top Bins and Home Run (comebacks build 2, 18 Dec 2026)
+
+Both are built in code from the signed galleries' scenes (draft #754), with no .glb. The shared parts are in
+`games/sports3dKit.ts`: the capsule figure rig and its poses, the glow sprites and the canvas textures.
+- **Top Bins** (`freekick3d.ts`) draws through the sim's own camera (`fk8Camera`), so every piece is measured in the 2D
+  view's px.
+- **Home Run** (`homerun3d.ts`) uses the gallery's camera. Its ball and zone come from the sim's ball and zone through
+  the 2D camera at the pitch's depth, so their sizes keep the sim's ratio.
+
+In both, the 2D renderer draws the overlay pass (`fk8Layer.overlay`, `hr7Layer.overlay`) over the 3D scene. One check,
+`three-sports-check`, proves the bounds rule and observe-only for both.

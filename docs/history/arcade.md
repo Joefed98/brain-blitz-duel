@@ -1138,6 +1138,18 @@
   15), a proved 60-seed deal per level, the `freekickPreV8` pin for checks of the earlier stamps, older stamps replaying
   exactly (comebacks-legacy-check). Out of `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 682 world
   (`ARCADE_PLAY_VIEWS`); the stored rev-6 intro demo stops. Checks: freekick-v8-check (new); the rev 1–7 checks pinned.
+- **Comebacks build 2, round 2: Top Bins and Home Run in 3D** (18 Dec 2026, Joe's review of #767): both get the signed
+  gallery's 3D view on `src/lib/three`, with the 2D renderer as the fallback and as the overlay (HUD, chips, finish).
+  - Top Bins (`freekick3d.ts`, laid out by `freekick3dLayout.ts`): the gallery's stadium, modelled wall, keeper (with a
+    dive once a kick settles) and runner, a lit gold hoop that sparkles on top bins, and the ball at the sim's size plus
+    1.8 px. The camera is the sim's own.
+  - Home Run (`homerun3d.ts`, laid out by `homerun3dLayout.ts`): the night park with light towers and the Joulz Park
+    board, the navy #7 batter, a camera following the hit and fireworks on a home-run win.
+  - Both stages fill the slot (`portraitFill`). Home Run's 2D view now draws at the slot's height with the top of the
+    park cut.
+  - Rules and stamps are unchanged. The capture driver's Top Bins solve is now a real 200 (it scored 135, and the
+    reveal's map now keeps each goal inside the mouth).
+  - Checks: three-sports-check (new: the bounds rule and observe-only for both views); three-tilt-check's view list.
 
 ## From the Rules section
 

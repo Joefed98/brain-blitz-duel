@@ -33,7 +33,7 @@ import {
   type Fk8State,
 } from "../../../src/lib/arcade/freekickV8";
 import { FK8_W, fk8BallPx, fk8Camera, fk8Px, fk8PxPerMetre, fk8View } from "../../../src/lib/arcade/freekickV8.view";
-import { fk8KickOptions, fk8OracleRun, type Fk8Line } from "../../freekick-v8-oracle";
+import { fk8KickOptions, fk8OracleRun, fk8RunEvents, type Fk8Line } from "../../freekick-v8-oracle";
 import { freekickCheckpoint, FREEKICK_CHECKPOINT_INTERVAL, type FreekickState } from "../../../src/lib/arcade/freekick";
 import { encodeFreekickRun } from "../../../src/lib/duel/freekick";
 import { freekickDriver } from "./sportsOverhaul";
@@ -87,6 +87,42 @@ function plan(seed: number, level: Fk8Level, want: (k: number, opts: ReturnType<
 
 const levelOf = (puzzle: { level?: unknown }) => fk8LevelOf(puzzle.level);
 const isV8 = (puzzle: { freekickRev?: number }) => (puzzle.freekickRev ?? 0) >= FREEKICK_REV_8;
+
+/**
+ * The win frame's run: the best score, then the most goals (the oracle stops at its first 200, which often skips kicks
+ * because Goals is full at 8). Searched over the oracle's own kick options; the run is played through the sim.
+ */
+export function showcase(seed: number, level: Fk8Level): Plan {
+  const p = fk8Plan(seed, level);
+  const memoOpts = new Map<string, ReturnType<typeof fk8KickOptions>>();
+  const opts = (k: number, sides: number[]) => {
+    const key = `${k}:${sides.slice(-2).join(",")}`;
+    let o = memoOpts.get(key);
+    if (!o) memoOpts.set(key, (o = fk8KickOptions(p.kicks[k]!, level, sides.slice(-2))));
+    return o;
+  };
+  const tally = (g: number, h: number, u: number, ps: number, five: boolean) => Math.floor((100 * Math.min(g, 8)) / 8) + 10 * Math.min(h, 4) + 5 * Math.min(u, 4) + 5 * Math.min(ps, 5) + (five ? 15 : 0);
+  type R = { score: number; goals: number; lines: Plan };
+  const better = (a: R, b: R) => a.score > b.score || (a.score === b.score && a.goals > b.goals);
+  const memo = new Map<string, R>();
+  const go = (k: number, sides: number[], g: number, h: number, u: number, ps: number, st: number, five: boolean): R => {
+    if (k === FK8_KICKS) return { score: tally(g, h, u, ps, five), goals: 0, lines: [] };
+    const key = `${k}|${sides.slice(-2).join(",")}|${g}|${Math.min(h, 4)}|${Math.min(u, 4)}|${Math.min(ps, 5)}|${Math.min(st, 5)}|${five ? 1 : 0}`;
+    const hit = memo.get(key);
+    if (hit) return hit;
+    const m = go(k + 1, sides, g, h, u, ps, 0, five);
+    let best: R = { score: m.score, goals: m.goals, lines: [null, ...m.lines] };
+    for (const o of opts(k, sides)) {
+      const s = st + 1;
+      const r = go(k + 1, [...sides.slice(-1), o.side], g + 1, h + (o.hoop ? 1 : 0), u + (o.under ? 1 : 0), ps + (o.pass ? 1 : 0), s, five || s >= 5);
+      const cand: R = { score: r.score, goals: r.goals + 1, lines: [o.line, ...r.lines] };
+      if (better(cand, best)) best = cand;
+    }
+    memo.set(key, best);
+    return best;
+  };
+  return go(0, [], 0, 0, 0, 0, 0, false).lines;
+}
 
 /** Direct goals for the first kicks, a curler at the hoop where there is one. */
 const opening = (seed: number, level: Fk8Level) => plan(seed, level, (_k, opts) => (opts.find((o) => !o.pass && o.hoop) ?? opts.find((o) => !o.pass))?.line ?? null);
@@ -178,9 +214,8 @@ export const freekickV8Driver: Driver = {
   audit: (puzzle, part) => {
     if (!isV8(puzzle)) return null;
     if (part === "solve") {
-      // Ten kicks, the last through the hoop where it can be.
-      const lines = plan(puzzle.seed, levelOf(puzzle), (k, opts) => (k === FK8_KICKS - 1 ? (opts.find((o) => o.hoop) ?? opts[0])?.line ?? null : (opts.find((o) => !o.pass) ?? opts[0])?.line ?? null));
-      return { events: play(puzzle.seed, levelOf(puzzle), lines).events };
+      // A real flawless run (200, the most goals the deal allows), played through the sim.
+      return { events: fk8RunEvents(puzzle.seed, levelOf(puzzle), showcase(puzzle.seed, levelOf(puzzle))).events };
     }
     const run = frameRun(puzzle);
     return { events: run.events };
@@ -226,8 +261,7 @@ export const freekickV8Driver: Driver = {
   solveFromStart: true,
   solve: async (ctx) => {
     const puzzle = ctx.puzzle;
-    const lines = plan(puzzle.seed, levelOf(puzzle), (k, opts) => (k === FK8_KICKS - 1 ? (opts.find((o) => o.hoop) ?? opts[0])?.line ?? null : (opts.find((o) => !o.pass) ?? opts[0])?.line ?? null));
-    const run = play(puzzle.seed, levelOf(puzzle), lines);
+    const run = play(puzzle.seed, levelOf(puzzle), showcase(puzzle.seed, levelOf(puzzle)));
     // Resolves as the last kick lands (its flight over); the frames follow at solveShotsMs.
     const last = run.end.kickTick + (run.end.res?.endT ?? 60);
     await untilTick(ctx, last);

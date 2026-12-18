@@ -70,7 +70,7 @@ const ART = {
 /** The veil's opacity over a still ring (round 2's 0.4 looked muddy: the signed build fix). */
 const VEIL = 0.22;
 /** The finish's exposures (the gallery's: 1.12 lit, 0.55 dimmed). */
-const EXPOSURE = { win: 1.12, loss: 0.55, play: 1 } as const;
+const EXPOSURE = { win: 1.12, loss: 0.78, play: 1 } as const; // loss nearer the gallery (Joe, review of #767: dim a little less)
 
 const std = (colour: string, rough: number, metal: number, extra: Partial<ConstructorParameters<typeof MeshStandardMaterial>[0]> = {}) =>
   new MeshStandardMaterial({ color: new Color(colour), roughness: rough, metalness: metal, ...extra });

@@ -70,8 +70,12 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
       label={gameDisplayName("freekick")}
       background={FK8_ART.night}
       fitWorld
-      // The world fills its slot to the controls, full width (the camera fits the slot's height; display only).
+      // The world fills its slot to the controls, full width, on every phone (the camera fits the slot's height; display
+      // only; Joe's review of #767: at 375 × 667 too, as #765's games do).
+      portraitFill
       renderAtCanvasSize
+      // The signed gallery's 3D stadium (src/lib/three/games/freekick3d.ts) behind the 3D switch; the 2D renderer is the fallback.
+      view3d="freekick"
       scene={(ctx, view, s) => freekickScene(ctx, view, s as unknown as FreekickState)}
       sceneKey={(s) => freekickSceneKey(s as unknown as FreekickState)}
       seed={data?.seed ?? 1}
@@ -104,6 +108,14 @@ export function FreekickV8Stage({ puzzle, locked, onSubmit, onDraftAnswer }: Puz
           fk8Stroke.bendAt = null;
           drawing.current = null;
           setMode("direct");
+        }
+        // Dev builds only: while the screenshot audit's log (auditInput.ts) still has inputs to play, it picks each kick's
+        // mode itself, so the footer follows the sim instead of sending its own choice back (production drops this).
+        const auditLog = import.meta.env.DEV ? (window as unknown as { __DUELZ_AUDIT_INPUT__?: { events?: { t: number }[] } }).__DUELZ_AUDIT_INPUT__?.events : undefined;
+        if (auditLog && auditLog.some((e) => e.t > s.tick)) {
+          const m: Mode = s.mode === 1 ? "pass" : "direct";
+          if (want.current !== m) pick(m);
+          return null;
         }
         const wantMode = want.current === "pass" ? 1 : 0;
         const key = `${s.k}:${wantMode}`;

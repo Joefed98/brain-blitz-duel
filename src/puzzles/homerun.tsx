@@ -23,8 +23,8 @@ import {
   HOMERUN_WORLD_H,
   HOMERUN_WORLD_W,
 } from "@/lib/arcade/homerun";
-import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui } from "@/lib/arcade/homerun.renderer";
-import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui, hr7View } from "@/lib/arcade/homerun.renderer";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HR7_VIEW_H, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -292,6 +292,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       label={gameDisplayName("homerun")}
       background={HOMERUN_BG}
       fitWorld
+      // homerunRev 7: the park fills its slot to the controls, full width, on every phone (Joe's review of #767, as #765's
+      // games do): drawn at the canvas's size, the plate at the bottom; the signed gallery's 3D park behind the 3D switch.
+      portraitFill={v7}
+      renderAtCanvasSize={v7}
+      view3d={v7 ? "homerun" : undefined}
       scene={spotGame ? homerunSceneV4 : homerunScene}
       seed={data?.seed ?? 1}
       enabled={data !== null}
@@ -306,6 +311,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       discrete
       inputKind={HOMERUN_INPUT_SWING}
       pointer={(kind, x, y) => {
+        // homerunRev 7 fills its slot (portraitFill): the stage maps the pointer onto the nominal 390 × HR7_VIEW_H box; the
+        // view as drawn is hr7View.h tall, so a swipe's direction is taken in the drawn view's own px.
+        if (v7) y = (y * hr7View.h) / HR7_VIEW_H;
         if (innings) {
           // homerunRev 5: one swipe swings. It starts once the finger has moved startPx; its direction is the aim (up is
           // straightaway, up-left pulls to left field, up-right to right field; more than 45° off the line is foul).

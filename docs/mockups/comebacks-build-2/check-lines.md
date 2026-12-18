@@ -1,6 +1,11 @@
 # Comebacks build 2: every changed check line (old and new), for Joe's yes
 
-Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the line on main, `+` the line here). New checks (balltrack-logic-check, comebacks-legacy-check, freekick-v8-check, homerun-v7-check, turntable-gears-check) are whole new files and not listed. No assertion was deleted or loosened: lines that pin a count move by this branch's four games only; the other changes pin an older era (`setDealPin`) or point a line at the returning game's new stamp.
+Round 2 (after Joe's review of #767): Joe said yes to every line below except the strategy-demos skip. That section now
+holds its replacement (the new lines for Joe's yes). The one other new line is three-tilt-check's view list (at the end).
+The 16 px-gap lines in arcade-play-check and arcade-device-bottom-check are unchanged (Joe: one rule for every edge-to-edge
+game comes later), so they fail for Top Bins and Home Run now that both fill the slot (portraitFill).
+
+Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the line on main, `+` the line here). New checks (balltrack-logic-check, comebacks-legacy-check, freekick-v8-check, homerun-v7-check, three-sports-check, turntable-gears-check) are whole new files and not listed. No assertion was deleted or loosened: lines that pin a count move by this branch's four games only; the other changes pin an older era (`setDealPin`) or point a line at the returning game's new stamp.
 
 ## `scripts/arcade-help-bands-check.ts`
 
@@ -601,13 +606,28 @@ Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the 
 
 ## `scripts/strategy-demos-check.ts`
 
+Round 2 (Joe's review of #767): the skip is gone. Ball Tracker's stored demo is replayed and checked in full under the
+`balltrackPreLogic` pin (the arcade deal it was recorded on) with the arcade era's stamps, and one new line proves it
+never plays on btRev 11.
+
 ```diff
-@@ -53,0 +54,3 @@ const rules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
-+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle (btRev 11) with no intro demo; its stored
-+// arcade demo stays in the fixture but never plays, so its deal and replay lines are skipped and this proves it is off.
-+ok(/type !== "balltrack"/.test(readFileSync("src/components/duel/IntroDemo.tsx", "utf8")), "balltrack: a Logic puzzle since btRev 11, so its arcade demo never plays");
-@@ -54,0 +58 @@ for (const demo of demos) {
-+  if (demo.type === "balltrack") continue;
+@@ -53,0 +54,4 @@ const rules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
++// Comebacks build 2 (18 Dec 2026): Ball Tracker is a Logic puzzle (btRev 11). Its stored arcade demo is still checked in
++// full on the arcade deal it was recorded on (the `balltrackPreLogic` pin, as before), and this proves it never plays on
++// btRev 11: rooms deal btRev 11 and the intro never shows an arcade demo for Ball Tracker.
++ok(Number((exampleDeal("balltrack").pub as Record<string, unknown>)["btRev"]) === 11 && /&& type !== "balltrack"/.test(readFileSync("src/components/duel/IntroDemo.tsx", "utf8")), "balltrack: rooms deal btRev 11 (a Logic puzzle) and the intro never plays its arcade demo");
+@@ -56 +60,4 @@ for (const demo of demos) {
+-  const { full, pub } = pin ? withDealOptions({ pins: [pin] }, () => exampleDeal(demo.type)) : exampleDeal(demo.type);
++  // Ball Tracker's demo is the arcade run's (comebacks build 2): its deal lines run with `balltrackPreLogic` too.
++  const pins: DealPin[] = [...(pin ? [pin] : []), ...(demo.type === "balltrack" ? (["balltrackPreLogic"] as DealPin[]) : [])];
++  withDealOptions({ pins }, () => {
++  const { full, pub } = exampleDeal(demo.type);
+@@ -60 +67,2 @@ for (const demo of demos) {
+-  const sig = dealtSignature(demo.type);
++  // Ball Tracker: the arcade era's stamps, as main's practice stamps had them before btRev 11 (comebacks build 2).
++  const sig = demo.type === "balltrack" ? "btRev=10 puzzleScoreRev=3 speedPar=1" : dealtSignature(demo.type);
+@@ -71,0 +80 @@ for (const demo of demos) {
++  });
 ```
 
 ## `scripts/strategy-overhaul-check.ts`
@@ -620,3 +640,12 @@ Each existing check this branch changed, as `git diff -U0 origin/main` (`-` the 
 +    else ok(new RegExp(`<FrameStill type="${type}"`).test(readFileSync(`src/puzzles/${file}`, "utf8")), `${type}: the intro shows the real-frame still`);
 ```
 
+## `scripts/three-tilt-check.ts`
+
+Round 2: Top Bins' and Home Run's 3D views join the registered list (the line pins the list in order).
+
+```diff
+@@ -384 +384 @@ function fakeHost(): ThreeHost {
+-  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");
++  if (views.join(" ") === "tilt bomb gravity clayshoot freekick homerun") pass("switch: six registered views, in order");
+```
