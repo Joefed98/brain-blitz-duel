@@ -1,0 +1,203 @@
+import { useEffect, useMemo, useRef } from "react";
+
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import {
+  PR_CHECKPOINT_INTERVAL, PR_INPUT_SHOT, PR_U, PR_VMAX, PR_VMIN, prCanShoot, prCheckpoint, prLevelOf, type PrState,
+} from "@/lib/arcade/puckrush";
+import {
+  PR_BG, prNewView, prSetLiveView, prShotFromDrag, prStill, prTouchStarts, puckRushArtGame, drawPuckRush, type PrView,
+} from "@/lib/arcade/puckrush.renderer";
+import { encodePuckRushRun, replayPuckRushRun } from "@/lib/duel/puckrush";
+import { PUCKRUSH_TIME_MS, type PuckRushPuzzleData } from "@/lib/duel/types";
+import { puzzleLevel } from "@/lib/levels/levels";
+import { levelNote } from "@/lib/levels/levelNotes";
+import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { CardStill } from "@/components/puzzles/CardStill";
+import { puckRushSounds } from "@/lib/fx/gameSounds";
+
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+
+/** The world the pointer maps into (the stage fills its slot; the renderer draws at the canvas's own size). */
+export const PR_WORLD_W = 390;
+export const PR_WORLD_H = 730;
+/** The finger's sideways speed for the spin is read over its last this many ms. */
+const FLICK_MS = 80;
+
+/** The intro still: a serve ready, a bank-and-curl aimed past the keeper. */
+function IntroExample() {
+  const view = useMemo<PrView>(() => {
+    const v = prNewView();
+    v.drag = { x0: 250, y0: 600, x: 232, y: 668 };
+    v.aim = { a: Math.round(-0.03 * PR_U), b: Math.round(0.1 * PR_U), c: 2 };
+    return v;
+  }, []);
+  return (
+    <CardStill
+      width={PR_WORLD_W}
+      height={PR_WORLD_H}
+      draw={(ctx, size) => drawPuckRush(ctx, prStill(1, "normal", 40), size, view)}
+      caption="Pull back below the puck and let go to shoot; flick sideways as you let go to curl it past the keeper."
+    />
+  );
+}
+
+interface Gesture {
+  x0: number;
+  y0: number;
+  trail: { x: number; at: number }[];
+}
+
+function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data: PuckRushPuzzleData | null = puzzle.type === "puckrush" ? puzzle : null;
+  const level = prLevelOf(data?.level);
+  const view = useMemo(() => prNewView(), []);
+  const live = useRef<PrState | null>(null);
+  // The art game, noting the state it draws so a touch knows where the puck is (display only).
+  const game = useMemo(() => {
+    const art = puckRushArtGame(view, level);
+    return { ...art, draw: (ctx: CanvasRenderingContext2D, s: PrState, size: { width: number; height: number }) => {
+      live.current = s;
+      art.draw(ctx, s, size);
+    } };
+  }, [view, level]);
+  const g = useRef<Gesture | null>(null);
+  const key = useRef<{ angle: number; power: number; spin: number; from: number | null }>({ angle: 0, power: 0.6, spin: 0, from: null });
+
+  useEffect(() => {
+    prSetLiveView(view);
+    return () => prSetLiveView(null);
+  }, [view]);
+
+  /** World px (the stage's 390 × 730 mapping) to the canvas's own px, where the camera draws. */
+  const toScreen = (x: number, y: number) => ({ x: (x * view.size.width) / PR_WORLD_W, y: (y * view.size.height) / PR_WORLD_H });
+
+  const flickNow = (s: Gesture, now: number): number => {
+    const first = s.trail.find((p) => now - p.at <= FLICK_MS) ?? s.trail[s.trail.length - 1]!;
+    const last = s.trail[s.trail.length - 1]!;
+    return (last.x - first.x) / Math.max(16, last.at - first.at);
+  };
+
+  const pointer = (kind: "down" | "move" | "up", wx: number, wy: number): PointerPayload | null => {
+    const now = performance.now();
+    const p = toScreen(wx, wy);
+    const state = live.current;
+    if (kind === "down") {
+      g.current = null;
+      view.drag = null;
+      view.aim = null;
+      if (!state || !prCanShoot(state) || !prTouchStarts(view.size, state, p.x, p.y)) return null;
+      g.current = { x0: p.x, y0: p.y, trail: [{ x: p.x, at: now }] };
+      view.drag = { x0: p.x, y0: p.y, x: p.x, y: p.y };
+      return null;
+    }
+    const s = g.current;
+    if (!s) return null;
+    s.trail.push({ x: p.x, at: now });
+    while (s.trail.length > 2 && now - s.trail[0]!.at > FLICK_MS * 2) s.trail.shift();
+    const shot = prShotFromDrag(view.size, s.x0, s.y0, p.x, p.y, kind === "up" ? flickNow(s, now) : 0);
+    view.drag = { x0: s.x0, y0: s.y0, x: p.x, y: p.y };
+    view.aim = shot;
+    if (kind === "move") return null;
+    g.current = null;
+    view.drag = null;
+    view.aim = null;
+    if (!shot || !state || !prCanShoot(state)) return null;
+    return { a: shot.a, b: shot.b, c: shot.c };
+  };
+
+  return (
+    <ArcadeCanvasStage
+      diagKey="puckrush"
+      label={`${gameDisplayName("puckrush")}: pull back below the puck and let go to shoot`}
+      background={PR_BG}
+      fitWorld
+      fillSlot
+      renderAtCanvasSize
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={PR_WORLD_W}
+      worldH={PR_WORLD_H}
+      game={game}
+      view3d="puckrush"
+      sounds={puckRushSounds}
+      checkpoint={prCheckpoint}
+      interval={PR_CHECKPOINT_INTERVAL}
+      encodeRun={encodePuckRushRun}
+      discrete
+      inputKind={PR_INPUT_SHOT}
+      pointer={pointer}
+      discreteTick={(s) => {
+        live.current = s;
+        return null;
+      }}
+      keys={(kind, k, send, state) => {
+        // Desktop: Left / Right aim, Up / Down spin (three steps each way), hold Space to charge and let go to shoot.
+        const used = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(k);
+        if (!used) return false;
+        const ks = key.current;
+        if (k === " ") {
+          if (kind === "down" && ks.from === null && prCanShoot(state)) ks.from = performance.now();
+          if (kind === "up" && ks.from !== null) {
+            const power = Math.min(1, (performance.now() - ks.from) / 1000);
+            ks.from = null;
+            const speed = (PR_VMIN + power * (PR_VMAX - PR_VMIN)) / PR_U;
+            const a = Math.round(Math.sin(ks.angle) * speed * PR_U);
+            const b = Math.round(Math.cos(ks.angle) * speed * PR_U);
+            if (prCanShoot(state)) send({ a, b, c: ks.spin });
+          }
+          return true;
+        }
+        if (kind !== "down") return true;
+        if (k === "ArrowLeft" || k === "ArrowRight") ks.angle = Math.max(-1, Math.min(1, ks.angle + (k === "ArrowLeft" ? -0.05 : 0.05)));
+        else ks.spin = Math.max(-3, Math.min(3, ks.spin + (k === "ArrowUp" ? 1 : -1)));
+        view.aim = { a: Math.round(Math.sin(ks.angle) * 0.08 * PR_U), b: Math.round(Math.cos(ks.angle) * 0.08 * PR_U), c: ks.spin };
+        view.drag = null;
+        return true;
+      }}
+      footer={() => (
+        <div className="flex h-[52px] shrink-0 items-center justify-center px-4 text-center text-sm font-semibold text-muted-foreground">
+          Flick sideways as you let go: spin
+        </div>
+      )}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+export function puckRushLine(r: { goals: number; target: number; beats: number }): string {
+  return `${r.goals} of ${r.target} goals · ${r.beats} past the read`;
+}
+
+function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+  if (puzzle.type !== "puckrush") return null;
+  const result = replayPuckRushRun(puzzle.seed, myAnswer ?? "", puzzle.puckRev, puzzle.level);
+  return (
+    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
+      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{puckRushLine(result)}</p>
+      {result.parts.map((part) => (
+        <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail}`}</p>
+      ))}
+      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`${result.shots} shots, ${result.saves} saved`}</p>
+    </div>
+  );
+}
+
+/** One run of serves and one keeper for everyone in a room; every run is replayed on the server for scoring. */
+export const puckRushPuzzle: PuzzleDefinition = {
+  key: "puckrush",
+  name: gameDisplayName("puckrush"),
+  category: "arcade",
+  timeLimitMs: PUCKRUSH_TIME_MS,
+  revealMs: 6_000,
+  generate: () => ({ type: "puckrush", seed: 1, puckRev: 1 }) satisfies PuckRushPuzzleData,
+  check: () => false,
+  revealHeading: "Your run",
+  IntroExample,
+  Stage,
+  Reveal,
+  // A level other than Normal says what it changes on the intro (levelNotes.ts; the "?" help shows the same line).
+  introLine: (puzzle) => levelNote("puckrush", puzzleLevel(puzzle)),
+};
+

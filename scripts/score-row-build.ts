@@ -18,7 +18,10 @@ import { parseScoreParts, type RowEntry, type RowPart } from "../src/components/
 export const DATA_FILE = "src/components/moments/scoreRowParts.data.ts";
 
 /** Hand edits: a different chip name or icon for a part, by "type:label". */
-const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {};
+const OVERRIDES: Record<string, Partial<Pick<RowPart, "short" | "kind">>> = {
+  // Puck Rush (Dec 2026): the parser's two-word cut would read "Beat the".
+  "puckrush:Beat the read": { short: "Trick goals" },
+};
 
 export function buildRow(type: string): RowEntry {
   const mine = Object.fromEntries(Object.entries(OVERRIDES).filter(([k]) => k.startsWith(`${type}:`)).map(([k, v]) => [k.slice(type.length + 1), v]));

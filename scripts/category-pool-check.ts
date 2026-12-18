@@ -82,6 +82,8 @@ expect("minesweeper", "logic", false);
 expect("alleyroll", "arcade", true);
 for (const type of ["homerun", "freekick", "balltrack", "pyramid"] as const) expect(type, "arcade", true);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
+// Puck Rush (Dec 2026): a new Sports game, dealt in rooms.
+expect("puckrush", "arcade", false);
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
 for (const type of ["equation", "measure"] as const) expect(type, "number", true);
 expect("codeword", "word", true);

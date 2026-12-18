@@ -96,6 +96,7 @@ import {
 } from "./cards";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
+import { decodePuckRushRun, replayPuckRushRun } from "./puckrush";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1868,6 +1869,35 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeAlleyRollRun(answer).events.length,
         claimedScore: decodeAlleyRollRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Puck Rush (puckRev 1, Dec 2026): the shots are replayed on the stored seed and level; only that scores.
+    case "puckrush": {
+      const replayStart = performance.now();
+      const run = replayPuckRushRun(puzzle.seed, answer, puzzle.puckRev, puzzle.level);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished;
+      correctCount = run.goals;
+      score = run.score;
+      extraDetail = {
+        puckRev: puzzle.puckRev ?? 1,
+        goals: run.goals,
+        beats: run.beats,
+        shots: run.shots,
+        saves: run.saves,
+        target: run.target,
+        finished: run.finished,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodePuckRushRun(answer).events.length,
+        claimedScore: decodePuckRushRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

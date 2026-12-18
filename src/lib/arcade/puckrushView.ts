@@ -1,0 +1,78 @@
+/**
+ * Puck Rush's camera (display and touch mapping only; never read by the sim). One pinhole camera per field size, low
+ * and behind your end, looking down the table to the keeper's goal: the signed mockup's SCENE block (#752,
+ * docs/mockups/new-games-dec-2026/src/pages/puckrush.js `camFor`), so the 2D renderer, the 3D view and the overlays
+ * all draw through the same numbers, and a touch maps back onto the table through the exact inverse.
+ *
+ * Frames: the sim's table (x across, y from your end to the goal, PR_U to a table unit); the 3D scene (three.js, y up):
+ * table (x, y) at height h is scene (x, h, −y), in table units. Blender's z-up camera (loc, at) becomes scene
+ * (loc.x, loc.z, −loc.y). A 36 mm sensor fitted horizontally: the vertical field of view follows the field's aspect.
+ */
+import { cameraMatrices, project, unproject, type CameraMatrices, type Vec3 } from "@/lib/three/projection";
+import { PR_U } from "./puckrush";
+
+export interface PrCamSpec {
+  loc: readonly [number, number, number];
+  at: readonly [number, number, number];
+  lens: number;
+}
+
+/** The mockup's cameras (Blender z up, table units), picked by the field's aspect. */
+export function prCamSpec(width: number, height: number, reveal = false): PrCamSpec {
+  const a = width / height;
+  if (reveal) return a < 0.72 ? { loc: [0, -2.9, 3.6], at: [0, -0.25, 0], lens: 46 } : { loc: [0, -2.9, 3.6], at: [0, -0.1, 0], lens: 42 };
+  if (a < 0.56) return { loc: [0, -2, 1.4], at: [0, -0.33, 0], lens: 50 };
+  return { loc: [0, -2.05, 1.4], at: [0, -0.38, 0], lens: 50 };
+}
+
+const cache = new Map<string, CameraMatrices>();
+
+/** The camera's matrices for a field of `width` × `height` CSS px. */
+export function prCamera(width: number, height: number, reveal = false): CameraMatrices {
+  const key = `${width}x${height}:${reveal ? 1 : 0}`;
+  let cam = cache.get(key);
+  if (!cam) {
+    const c = prCamSpec(width, height, reveal);
+    const fovY = (2 * Math.atan((18 / c.lens) * (height / width)) * 180) / Math.PI;
+    const eye: Vec3 = [c.loc[0], c.loc[2], -c.loc[1]];
+    const target: Vec3 = [c.at[0], c.at[2], -c.at[1]];
+    cam = cameraMatrices({ eye, target, up: [0, 1, 0], fovY, near: 0.05, far: 40 }, width, height);
+    if (cache.size > 32) cache.clear();
+    cache.set(key, cam);
+  }
+  return cam;
+}
+
+/** A table point (table units) at height h → screen px. */
+export function prAt(cam: CameraMatrices, tx: number, ty: number, h = 0): { x: number; y: number } {
+  const p = project(cam, [tx, h, -ty]);
+  return { x: p.x, y: p.y };
+}
+
+/** A sim point (sim units) at height h (table units) → screen px. */
+export function prAtSim(cam: CameraMatrices, x: number, y: number, h = 0): { x: number; y: number } {
+  return prAt(cam, x / PR_U, y / PR_U, h);
+}
+
+/** Pixels per table unit across, at a table point (for sizing round things drawn flat on the table). */
+export function prScaleAt(cam: CameraMatrices, tx: number, ty: number, h = 0): number {
+  const a = prAt(cam, tx - 0.05, ty, h);
+  const b = prAt(cam, tx + 0.05, ty, h);
+  return Math.hypot(b.x - a.x, b.y - a.y) / 0.1;
+}
+
+/** A screen point → the table point under it (table units, on the surface), or null above the horizon. */
+export function prTableAt(cam: CameraMatrices, sx: number, sy: number): { tx: number; ty: number } | null {
+  const p = unproject(cam, sx, sy, 0);
+  return p ? { tx: p[0], ty: -p[2] } : null;
+}
+
+/** A circle on the table (centre, radius in table units, height h) as screen points (for outlines and rings). */
+export function prRing(cam: CameraMatrices, tx: number, ty: number, r: number, h = 0, n = 40): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    out.push(prAt(cam, tx + r * Math.cos(a), ty + r * Math.sin(a), h));
+  }
+  return out;
+}

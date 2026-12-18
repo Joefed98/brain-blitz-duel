@@ -171,6 +171,8 @@ orbit.finish,Orbit,"Orbit: The game's designed finish, after the score is locked
 pinball.gameOver,Pinball,"No longer played: the last drain plays pinball.ballLost, then the counter roll (Joe's file kept, keptUnusedSounds.ts) [retro-finish-dec-2026.md]",,5–40 (per move),silent,,1600,fail sting,pinball.gameOver,
 pinball.signature,Pinball,Pinball: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,pinball.signature,
 pinball.finish,Pinball,"Pinball: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,pinball.finish,
+puckrush.signature,Puck Rush,Puck Rush: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,puckrush.signature,
+puckrush.finish,Puck Rush,"Puck Rush: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,puckrush.finish,
 inkbridge.signature,Rainbow Bridge,Rainbow Bridge: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,inkbridge.signature,
 inkbridge.finish,Rainbow Bridge,"Rainbow Bridge: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,inkbridge.finish,
 rally.signature,Rally,Rally: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,rally.signature,
