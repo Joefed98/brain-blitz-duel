@@ -123,7 +123,7 @@ import {
 import { BT_STD, BT_V7_BALLS, BT_V7_BOOST_STEPS, BT_V7_FEATURE_MAX, BT_V7_LAST_LAND_MIN } from "@/lib/arcade/ballTrack";
 import { stdCore, stdFeatures, stdFeaturesHelp, stdSpecMax, type StdSpec } from "@/lib/arcade/arcadeStandard";
 import { scoreList } from "./scoreList";
-import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX } from "./commonGround";
+import { COMMON_GROUND_CLEAN_MAX, COMMON_GROUND_CLEAN_PER, COMMON_GROUND_LEVEL_RULES, COMMON_GROUND_LOCK_MS, COMMON_GROUND_PAIRS_MAX, COMMON_GROUND_UNFINISHED_MAX } from "./commonGround";
 import { towerScatterDealt } from "./towerScatter";
 
 /** A standard game's help list from its spec: each part's label and maximum, in plain words (text pass, 4 Nov 2026). */
@@ -1044,7 +1044,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
           { label: "Pairs", how: `the same for each pair, all of it at ${COMMON_GROUND_LEVEL_RULES.normal.fullAt} pairs (Easy ${COMMON_GROUND_LEVEL_RULES.easy.fullAt}, Hard ${COMMON_GROUND_LEVEL_RULES.hard.fullAt}, Expert ${COMMON_GROUND_LEVEL_RULES.expert.fullAt})`, max: COMMON_GROUND_PAIRS_MAX },
           { label: "Clean", how: `grows with your pairs, ${COMMON_GROUND_CLEAN_PER} less for each wrong tap`, max: COMMON_GROUND_CLEAN_MAX },
         ],
-        { penalties: ["Each wrong tap also costs one pair’s worth"], total: "{max}" as unknown as number },
+        { penalties: ["Each wrong tap also costs one pair’s worth", `Short of the full count, the most is ${COMMON_GROUND_UNFINISHED_MAX}`], total: "{max}" as unknown as number },
       ),
     },
     pairmatch: {

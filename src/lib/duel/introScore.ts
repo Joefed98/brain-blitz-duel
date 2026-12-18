@@ -76,7 +76,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     countup: STANDARD_ATTENTION_INTRO.countup,
     spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,
     pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
-    commonground: "Clear as many pairs as you can; a bonus for no wrong taps. Up to {max}.",
+    commonground: "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,

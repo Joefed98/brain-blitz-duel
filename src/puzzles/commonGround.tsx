@@ -29,7 +29,7 @@ import {
   type CommonGroundPuzzleData,
   type CommonGroundTap,
 } from "@/lib/duel/commonGround";
-import { commonGroundGlyph, commonGroundGlyphName } from "@/lib/duel/commonGroundSymbols";
+import { commonGroundGlyph, commonGroundGlyphName, type GlyphColour } from "@/lib/duel/commonGroundSymbols";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { soundCue } from "@/lib/fx/soundCues";
 import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
@@ -106,25 +106,56 @@ function Defs() {
   );
 }
 
-/** A picture as a die-cut sticker, centred on 0, 0 at `size` px across (a 100-unit glyph scaled down). */
+/** A picture's colour as CSS: a player colour, a natural one, or the picture's main colour darkened or lit. */
+function glyphCss(c: GlyphColour, main: GlyphColour): string {
+  if (c === "dark") return `color-mix(in srgb, ${glyphCss(main, main)} 42%, black)`;
+  if (c === "light") return `color-mix(in srgb, ${glyphCss(main, main)} 35%, white)`;
+  return typeof c === "number" ? `var(--jz-player-${c})` : c;
+}
+
+/** A picture as a die-cut sticker (the signed mockup's), centred on 0, 0 at `size` px across (a 100-unit picture scaled
+ *  down): a soft cast shadow and a white cut edge round all its parts, a thin dark outline, each part in its colour lit
+ *  from the top left with a gloss, then its own details. */
 function Sticker({ id, size, turn, dim, clip }: { id: number; size: number; turn: number; dim: boolean; clip: string }) {
   const g = commonGroundGlyph(id);
   const k = size / 100;
+  const edge = "color-mix(in srgb, #140C1E 60%, transparent)";
   return (
-    <g transform={`rotate(${turn}) scale(${k}) translate(-50 -50)`} opacity={dim ? 0.3 : 1}>
+    <g transform={`rotate(${turn}) scale(${k}) translate(-50 -50)`} opacity={dim ? 0.3 : 1} strokeLinejoin="round" strokeLinecap="round">
       <clipPath id={clip}>
-        <path d={g.path} clipRule="evenodd" />
+        {g.parts.map((p, i) => (
+          <path key={i} d={p.d} />
+        ))}
       </clipPath>
-      {/* the cut edge's soft cast shadow, then the white border round the whole picture */}
-      <path d={g.path} transform="translate(2.5 5)" fill="rgba(60,40,30,0.32)" stroke="rgba(60,40,30,0.32)" strokeWidth={16} strokeLinejoin="round" />
-      <path d={g.path} fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={13} strokeLinejoin="round" />
-      {/* the body in its own colour, lit from the top left, with a gloss */}
-      <path d={g.path} fill={`var(--jz-player-${g.colour})`} fillRule="evenodd" />
-      <g clipPath={`url(#${clip})`}>
-        <rect x={0} y={0} width={100} height={100} fill="url(#cg-lit)" />
-        <ellipse cx={34} cy={26} rx={25} ry={11} transform="rotate(-31 34 26)" fill="rgba(255,255,255,0.5)" />
+      <g transform="translate(2.5 5)" fill="rgba(60,40,30,0.32)" stroke="rgba(60,40,30,0.32)" strokeWidth={16}>
+        {g.parts.map((p, i) => (
+          <path key={i} d={p.d} />
+        ))}
       </g>
-      <path d={g.path} fill="none" fillRule="evenodd" stroke="rgba(20,12,30,0.55)" strokeWidth={3.5} strokeLinejoin="round" />
+      <g fill="#FFFFFF" stroke="#FFFFFF" strokeWidth={13}>
+        {g.parts.map((p, i) => (
+          <path key={i} d={p.d} />
+        ))}
+      </g>
+      {/* the outline under the fills, so only the picture's outer edge (and where parts meet in another colour) shows */}
+      {g.parts.map((p, i) => (
+        <path key={i} d={p.d} style={{ fill: edge, stroke: edge }} strokeWidth={4} />
+      ))}
+      {g.parts.map((p, i) => (
+        <path key={i} d={p.d} style={{ fill: glyphCss(p.c, g.colour) }} />
+      ))}
+      <g clipPath={`url(#${clip})`} pointerEvents="none">
+        <rect x={0} y={0} width={100} height={100} fill="url(#cg-lit)" />
+        <ellipse cx={34} cy={26} rx={25} ry={11} transform="rotate(-31 34 26)" fill="rgba(255,255,255,0.45)" />
+      </g>
+      {g.details.map((d, i) => (
+        <path
+          key={i}
+          d={d.d}
+          style={{ fill: d.f !== undefined ? glyphCss(d.f, g.colour) : "none", stroke: d.s !== undefined ? glyphCss(d.s, g.colour) : "none" }}
+          strokeWidth={d.w ?? 0}
+        />
+      ))}
     </g>
   );
 }

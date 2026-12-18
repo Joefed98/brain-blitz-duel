@@ -371,9 +371,17 @@ export interface CommonGroundScore {
 }
 
 /**
+ * An unfinished run (short of `fullAt` pairs) is held to the puzzle standard's unfinished cap: its parts are scaled by
+ * 130 ÷ 200, so it never passes 130 and only the full count reaches 150 or more (Joe, 18 Dec 2026; never dealt, so no
+ * stamp).
+ */
+export const COMMON_GROUND_UNFINISHED_MAX = 130;
+
+/**
  * Pairs 180 (a straight line to `fullAt` pairs) + Clean 20 (the same share, less 5 a wrong tap) − a pair's worth for
  * every wrong tap, never below 0, at most 200. Tapping a card's symbols in turn makes (n − 1) ÷ 2 wrong taps a pair on
  * average (3.5 at Normal), each costing a whole pair, so guessing scores 0; a flawless run to `fullAt` pairs scores 200.
+ * Short of the full count, all three parts are scaled to COMMON_GROUND_UNFINISHED_MAX (at most 130).
  */
 export function scoreCommonGround(fullAt: number, right: number, wrong: number): CommonGroundScore {
   const full = Math.max(1, fullAt);
@@ -381,8 +389,10 @@ export function scoreCommonGround(fullAt: number, right: number, wrong: number):
   const pairs = COMMON_GROUND_PAIRS_MAX * share;
   const clean = Math.max(0, COMMON_GROUND_CLEAN_MAX * share - COMMON_GROUND_CLEAN_PER * Math.max(0, wrong));
   const cost = (COMMON_GROUND_PAIRS_MAX / full) * Math.max(0, wrong);
-  const score = Math.max(0, Math.min(200, Math.round(pairs + clean - cost)));
-  return { score, pairs: Math.round(pairs), clean: Math.round(clean), cost: Math.round(cost), right, wrong };
+  const k = right >= full ? 1 : COMMON_GROUND_UNFINISHED_MAX / 200;
+  const cap = right >= full ? 200 : COMMON_GROUND_UNFINISHED_MAX;
+  const score = Math.max(0, Math.min(cap, Math.round(k * (pairs + clean - cost))));
+  return { score, pairs: Math.round(k * pairs), clean: Math.round(k * clean), cost: Math.round(k * cost), right, wrong };
 }
 
 /* -------------------------------------------------------------------------- */

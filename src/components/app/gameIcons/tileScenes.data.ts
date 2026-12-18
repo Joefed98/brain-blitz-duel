@@ -23,7 +23,7 @@ export const TILE_SCENES: Partial<Record<PuzzleType, string>> = {
   checkout: "7c550111cf",
   clayshoot: "cd036dd20a",
   codeword: "0fb3255cac",
-  commonground: "d02eb735d4",
+  commonground: "7701ed2a3e",
   countup: "07639063c9",
   cross: "ae12d9ae91",
   curling: "fed6ffcbae",

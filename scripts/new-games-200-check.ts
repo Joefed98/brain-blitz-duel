@@ -113,7 +113,8 @@ for (const level of COMMON_GROUND_LEVELS) {
     else ok(false, `commonground ${level} seed ${seed}: a flawless run to ${pub.fullAt} pairs scores 200 (got ${g.score})`);
     // One pair short, and one wrong tap on the way: both below 200.
     const short = encodeCommonGroundTaps(groundLog(pub, pub.fullAt - 1, gap));
-    ok(gradeAnswer(stored as PuzzleData, short, 1000, undefined, 1000).score < 200, `commonground ${level} seed ${seed}: one pair short is below 200`);
+    const gs = gradeAnswer(stored as PuzzleData, short, 1000, undefined, 1000).score;
+    ok(gs < 200 && gs <= 130, `commonground ${level} seed ${seed}: one pair short is below 200 and at most 130 (got ${gs})`);
     const slip = groundLog(pub, pub.fullAt, gap, 3);
     const gw = gradeAnswer(stored as PuzzleData, encodeCommonGroundTaps(slip), 1000, undefined, 1000);
     ok(gw.score < 200, `commonground ${level} seed ${seed}: one wrong tap is below 200 (got ${gw.score})`);

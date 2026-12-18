@@ -20,7 +20,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   checkout: "d3608324cb",
   clayshoot: "841e15fd44",
   codeword: "582837fdd8",
-  commonground: "84c854e5d3",
+  commonground: "e1e85d05c8",
   countup: "4d2a95a219",
   cross: "3a8af1df4e",
   curling: "aa52e833b3",

@@ -6,10 +6,11 @@
  *     sharing exactly one symbol, every symbol on n + 1 cards (checked pair by pair, exhaustively).
  *  2. Deals from seeds at every level: the same seed deals the same sequence, seeds differ, every card a relabelled card
  *     of the level's plane with no symbol twice, no card twice running, and EVERY pair on screen sharing exactly one.
- *  3. The glyph library: 91 glyphs, each its own shape (family and count), every path drawable, colours on the wheel.
+ *  3. The glyph library: 91 named pictures, every name its own, every drawing different, every path drawable, colours
+ *     on the wheel or named.
  *  4. The layout: the same on every call, every symbol inside its card, no two symbols overlapping.
  *  5. The tap log: unreadable, late and over-cap taps dropped; out-of-order taps moved up; counted.
- *  6. The grader: a flawless run to `fullAt` pairs scores 200; each wrong tap costs; the lock and the too-fast floor
+ *  6. The grader: a flawless run to `fullAt` pairs scores 200; short of it never over 130; each wrong tap costs; the lock and the too-fast floor
  *     ignore taps; a symbol on neither card is a wrong tap; taps after the server's receipt are dropped; nothing the
  *     phone claims counts (only taps).
  *  7. Random play near 0 and guessing never pays: random taps on screen, every symbol of a card in turn, spamming.
@@ -23,12 +24,14 @@ import {
   COMMON_GROUND_REV,
   COMMON_GROUND_SEQUENCE,
   COMMON_GROUND_TAP_MAX,
+  COMMON_GROUND_UNFINISHED_MAX,
   commonGroundLayout,
   commonSymbol,
   dealCommonGround,
   decodeCommonGroundTaps,
   encodeCommonGroundTaps,
   projectivePlane,
+  scoreCommonGround,
   sharedSymbols,
   type CommonGroundLevel,
   type CommonGroundPuzzleData,
@@ -109,10 +112,13 @@ section("3. the glyph library");
 {
   const lib = commonGroundGlyphs();
   ok(lib.length === COMMON_GROUND_GLYPHS, `${lib.length} glyphs`);
-  ok(new Set(lib.map((g) => `${g.family}:${g.count}`)).size === lib.length, "every glyph its own shape (family and count)");
-  ok(new Set(lib.map((g) => g.path)).size === lib.length, "every path different");
-  ok(lib.every((g) => /^M[-\d. LZMaz]+$/.test(g.path.replace(/[\d.]+/g, "0")) && !g.path.includes("NaN")), "every path drawable (M, L, a, Z only; no NaN)");
-  ok(lib.every((g) => g.colour >= 0 && g.colour < 32), "colours on the 32-colour wheel");
+  ok(new Set(lib.map((g) => g.name)).size === lib.length && lib.every((g) => /^[a-z][a-z -]*$/i.test(g.name)), "every picture its own plain name");
+  const drawing = (g: (typeof lib)[number]) => [...g.parts.map((p) => p.d), "|", ...g.details.map((d) => d.d)].join(" ");
+  ok(new Set(lib.map(drawing)).size === lib.length, "every drawing different");
+  const paths = lib.flatMap((g) => [...g.parts.map((p) => p.d), ...g.details.map((d) => d.d)]);
+  ok(lib.every((g) => g.parts.length > 0) && paths.every((d) => /^M[-\d.e ,MLHVCQAZa]+$/.test(d.trim()) && !d.includes("NaN") && !d.includes("Infinity")), "every path drawable (M L H V C Q A Z a only; no NaN)");
+  const colourOk = (c: unknown) => (typeof c === "number" && Number.isInteger(c) && c >= 0 && c < 32) || c === "dark" || c === "light" || (typeof c === "string" && /^#[0-9A-Fa-f]{6}$/.test(c));
+  ok(lib.every((g) => g.parts.every((p) => colourOk(p.c)) && g.details.every((d) => (d.f === undefined || colourOk(d.f)) && (d.s === undefined || colourOk(d.s)))), "colours on the 32-colour wheel, dark, light or a #hex");
 }
 
 /* 4. Layout ----------------------------------------------------------------- */
@@ -194,7 +200,13 @@ for (const level of COMMON_GROUND_LEVELS) {
   ok(flawless.score === 200 && flawless.extra.pairs === p.fullAt && flawless.errors === 0, `${level}: a flawless run to ${p.fullAt} pairs scores 200 (got ${flawless.score}, ${String(flawless.extra.pairs)} pairs)`);
   ok(grade(honest(p, 900)).score === 200, `${level}: more pairs than fullAt still 200`);
   const half = grade(honest(p, perPair * 2));
-  ok(half.score >= 95 && half.score <= 105, `${level}: half the pairs, no mistakes ≈ 100 (got ${half.score})`);
+  ok(half.score >= 60 && half.score <= 70, `${level}: half the pairs, no mistakes ≈ 65 (100 scaled to the 130 cap; got ${half.score})`);
+  // Unfinished capped at 130 (Joe, 18 Dec 2026): every count short of fullAt, even flawless, stays at or under 130;
+  // only the full count reaches 150+.
+  let unfinishedBest = 0;
+  for (let n = 0; n < p.fullAt; n++) unfinishedBest = Math.max(unfinishedBest, scoreCommonGround(p.fullAt, n, 0).score);
+  ok(unfinishedBest <= COMMON_GROUND_UNFINISHED_MAX && unfinishedBest >= 120, `${level}: unfinished never passes 130 (best, one pair short: ${unfinishedBest})`);
+  ok(scoreCommonGround(p.fullAt, p.fullAt, 0).score === 200 && scoreCommonGround(p.fullAt, p.fullAt, 1).score >= 150, `${level}: the full count reaches 150+ (200 flawless, ${scoreCommonGround(p.fullAt, p.fullAt, 1).score} with one wrong tap)`);
   const slips = grade(honest(p, 1200, 5));
   ok(slips.errors! > 0 && slips.score < grade(honest(p, 1200)).score, `${level}: wrong taps cost (${slips.errors} wrong: ${slips.score})`);
   ok(grade([]).score === 0, `${level}: no taps, 0`);

@@ -649,13 +649,13 @@ puzzle (`timeLimitMs`, `levelFullByS`), so a retune never moves a stored round.
 (`commonGround.server.ts`, reached from `gradeAnswer` before any other path; `commonGroundRev` 1): the server replays
 the phone's tap log against the stored sequence of cards. Pairs up to 180 (a straight line to the level's full count:
 Easy 24, Normal 22, Hard 20, Expert 18 pairs in 60 s), Clean up to 20 (the same share, less 5 a wrong tap), less a
-pair's worth for every wrong tap; at most 200, reached by a flawless run to the full count. The round ends on the board
+pair's worth for every wrong tap; at most 200, reached by a flawless run to the full count. Short of the full count
+the three parts are scaled by 130 ÷ 200, so an unfinished run never passes 130 and only the full count reaches 150 or
+more (Joe, 18 Dec 2026; `COMMON_GROUND_UNFINISHED_MAX`; never dealt, so no new stamp). The round ends on the board
 when the full count is reached. new-games-200-check proves every level reaches 200 through `gradeAnswer` on every
 room seed it deals.
 
-- **For Joe:** Common Ground's Pairs part can pass the 150 a puzzle finish starts at without a "finish" (21 of 22 pairs
-  clean is about 190). That is the first half's design for a count game; say if it should instead hold credit short of
-  the full count below 150.
+- Joe's answer (18 Dec 2026): hold unfinished credit to 130, as above.
 
 ## Follow-up: Labyrinth, Topsy-Turvy and Skid without collectibles (3 Nov 2026)
 
