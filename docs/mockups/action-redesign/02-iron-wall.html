@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Iron Wall</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+.gauge { position: absolute; bottom: 14px; height: 52px; border-radius: 14px; box-sizing: border-box; padding: 6px 12px; z-index: 4;
+  background: color-mix(in srgb, var(--jz-bg) 76%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) 30%, transparent);
+  display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+.gauge-k { font: 700 13px/14px var(--jz-font); letter-spacing: .06em; text-transform: uppercase; color: var(--jz-text-3); display: flex; justify-content: space-between; }
+.gauge-k { gap: 8px; }
+.gauge-k b { color: var(--jz-text); font-weight: 800; letter-spacing: 0; text-transform: none; }
+.shells { display: flex; gap: 5px; }
+.shells i { width: 13px; height: 20px; border-radius: 6px 6px 2px 2px; background: var(--jz-gold); }
+.shells i.used { background: var(--jz-surface-2); }
+.rl { position: relative; height: 12px; border-radius: 6px; background: var(--jz-surface-2); }
+.rl .z { position: absolute; top: 0; bottom: 0; left: 60%; width: 9%; background: var(--jz-arc-4); border-radius: 3px; }
+.rl .n { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px; background: var(--jz-text); }
+.rl .f { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: color-mix(in srgb, var(--jz-text) 22%, transparent); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html" aria-current="page">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html">Roofbound</a><a href="07-finishes.html">Finishes</a>
+  </nav>
+  <h1>Iron Wall</h1>
+  <p class="pg-lede">First person from the wall. The road runs from our parapet to the horizon and the tanks come up it face on, growing as they close. The crosshair rides 120 px above the thumb. Weak spots glow orange and pulse while exposed; the crosshair turns gold over one. The shell and reload gauges sit on the parapet itself, so the road is never covered.</p>
+  <div class="row">
+    <div class="row" id="phones" style="gap:28px"></div>
+    <div class="notes">
+      <div class="note"><h3>What you’re seeing</h3><ul>
+        <li>Three layers behind the road: the sunset sky, far mesas, near ridges, then battle smoke drifting on the horizon.</li>
+        <li>Each tank’s armour shows as pips above it. The weak spot is a glowing vent on the turret with a pulsing ring, so it reads even when the tank is small.</li>
+        <li>A hit on the weak spot gets a small WEAK SPOT ×2 beside the tank; armour gets +1. No banners over the road.</li>
+        <li>Reload: the needle sweeps; a tap in the green is a fast reload.</li>
+        <li>The crosshair is 58 px across, over 15 % of the screen’s width.</li>
+      </ul></div>
+      <div class="note"><h3>Build notes</h3><ul>
+        <li><span class="tag disp">Display only</span>The first-person view, the parapet gauges and the glow. The tanks’ rectangles, the weak-spot timing and shells stay as bastionRev’s sim; the stage sends the view’s exact inverse, as iron-wall-view-check proves today.</li>
+        <li>Tanks seen face on are narrower than today’s three-quarter view. If the drawn tank must match the hit rectangle exactly, the rectangles change shape: that would need a new stamp. The mockup keeps the rectangles’ size.</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+<script src="assets/kit.js"></script>
+<script src="assets/ironwall.js"></script>
+<script>
+(function () {
+  const I = AR.iron;
+  const period = 7.2;
+  const FIRE = [1.7, 4.3], FLY = 0.5;
+  const mount = document.getElementById("phones");
+  function tanks(t) {
+    return [
+      { id: "A", lx: -10, d: 250 - 9 * t, kind: "M", hp: 2, hpLeft: 2, weak: AR.seg(t, 0.4, 0.7) * (1 - AR.seg(t, 2.6, 2.9)), dead: t >= FIRE[0] + FLY },
+      { id: "B", lx: 26, d: 400 - 16 * t, kind: "H", hp: 4, hpLeft: t >= FIRE[1] + FLY ? 3 : 4, weak: 0 },
+      { id: "C", lx: -30, d: 620 - 30 * t, kind: "S", hp: 1, hpLeft: 1, weak: AR.seg(t, 4.9, 5.15) * (1 - AR.seg(t, 6.6, 6.9)) },
+    ];
+  }
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    AR.phone(mount, {
+      w, h, game: "Iron Wall", sub: "Round 3 of 6", score: 96, period, id: "iron-" + w,
+      timeLeft: (t) => 0.55 - t / period * 0.1,
+      setup(p) {
+        const gw = Math.floor(w / 2 - 48);
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:8px">${AR.pill("Wave", "3/5")}${AR.pill("Drones", "<i data-dr>1</i>/3")}<span class="sp"></span>${AR.pill("Base", "3/3")}</div>` +
+          `<div class="gauge" style="left:12px;width:${gw}px"><div class="gauge-k">Shells <b data-sn>5</b></div><div class="shells">${"<i></i>".repeat(5)}</div></div>` +
+          `<div class="gauge" style="right:12px;width:${gw}px"><div class="gauge-k">Reload <b data-rs></b></div><div class="rl"><i class="f" data-rf></i><i class="z"></i><i class="n" data-rn></i></div></div>`);
+        p.sh = [...p.ovl.querySelectorAll(".shells i")];
+        p.sn = p.ovl.querySelector("[data-sn]"); p.rn = p.ovl.querySelector("[data-rn]"); p.rf = p.ovl.querySelector("[data-rf]"); p.rs = p.ovl.querySelector("[data-rs]");
+        p.dr = p.ovl.querySelector("[data-dr]");
+      },
+      draw(p, t) {
+        const ctx = p.ctx, W = p.W, H = p.H, v = I.view(W, H);
+        I.world(ctx, W, H, v, t);
+        const T = tanks(t);
+        // crosshair path: to A's vent, hold, fire; to B, fire; on to C's glowing vent
+        const pos = T.map((k) => ({ X: v.x(k.lx * 1.3, k.d), Y: v.y(k.d) - 22 * 1.5 * v.s(k.d) * 0.98 }));
+        const start = { X: W * 0.66, Y: v.y(260) };
+        let aim;
+        if (t < 1.3) aim = lerpP(start, pos[0], AR.ease(t / 1.3));
+        else if (t < 2.6) aim = pos[0];
+        else if (t < 3.9) aim = lerpP(pos[0], { X: pos[1].X, Y: pos[1].Y + 6 }, AR.ease((t - 2.6) / 1.3));
+        else if (t < 4.6) aim = { X: pos[1].X, Y: pos[1].Y + 6 };
+        else if (t < 5.4) aim = lerpP({ X: pos[1].X, Y: pos[1].Y + 6 }, pos[2], AR.ease((t - 4.6) / 0.8));
+        else aim = pos[2];
+        // drone across the sky
+        const du = AR.seg(t, 2.4, 6.8);
+        if (du > 0 && du < 1) I.drone(ctx, -30 + du * (W + 60), v.hy * 0.42 + Math.sin(t * 2) * 4, 1.15, t);
+        // tanks, far first
+        const order = T.map((k, i) => i).sort((a, b) => T[b].d - T[a].d);
+        for (const i of order) {
+          const k = T[i];
+          I.tank(ctx, v, k.lx * 1.3, k.d, { big: 1.5, kind: k.kind, hp: k.hp, hpLeft: k.hpLeft, weak: k.weak, pulse: Math.abs(Math.sin(t * 5)), burnt: k.dead, tread: t * 3 });
+          if (k.dead) I.smoke(ctx, pos[i].X, pos[i].Y, H * 0.2, t * 3, 0.9, W);
+        }
+        // shells in flight and their hits
+        FIRE.forEach((ft, n) => {
+          const tgt = n === 0 ? pos[0] : { X: pos[1].X, Y: pos[1].Y + 6 };
+          const u = (t - ft) / FLY;
+          if (u > 0 && u < 1) {
+            const sx = W / 2, sy = H * 0.86;
+            const X = AR.lerp(sx, tgt.X, u), Y = AR.lerp(sy, tgt.Y, u) - Math.sin(u * Math.PI) * 30;
+            ctx.save(); ctx.shadowColor = "#FFD27A"; ctx.shadowBlur = 10; ctx.fillStyle = "#FFF4D0";
+            ctx.beginPath(); ctx.arc(X, Y, 4.5 * (1 - u) + 1.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          }
+          const bk = (t - ft - FLY) / 0.9;
+          I.boom(ctx, tgt.X, tgt.Y, n === 0 ? 30 : 16, bk);
+          if (n === 0) AR.pop(ctx, "WEAK SPOT ×2", tgt.X + (tgt.X > W / 2 ? -70 : 70), tgt.Y - 30, AR.seg(t, ft + FLY, ft + FLY + 1.2), { size: 15 });
+          else AR.pop(ctx, "+1", tgt.X + 26, tgt.Y - 10, AR.seg(t, ft + FLY, ft + FLY + 1.0), { size: 17, color: "#F2F4F8", glow: "rgba(0,0,0,.4)" });
+        });
+        // thumb and crosshair
+        const locked = T.some((k, i) => k.weak > 0.5 && !k.dead && Math.hypot(pos[i].X - aim.X, pos[i].Y - aim.Y) < 10);
+        I.thumb(ctx, aim.X, aim.Y + 120, aim.Y);
+        const recoil = Math.max(...FIRE.map((f) => (t > f && t < f + 0.25 ? 1 - (t - f) / 0.25 : 0)));
+        I.wall(ctx, W, H, v, aim.X, aim.Y, t, { recoil, flash: recoil });
+        I.crosshair(ctx, aim.X, aim.Y, locked, t);
+        AR.obj(p, "crosshair", 58);
+        // gauges
+        const used = (t >= FIRE[0] ? 1 : 0) + (t >= FIRE[1] ? 1 : 0) - (t >= 3.05 ? 1 : 0);
+        p.sh.forEach((e, i) => e.classList.toggle("used", i >= 5 - used));
+        p.sn.textContent = 5 - used;
+        const rl = AR.seg(t, 2.3, 3.05);
+        const reloading = rl > 0 && rl < 1;
+        p.rn.style.left = (reloading ? rl * 64 : 0) + "%";
+        p.rf.style.width = (reloading ? rl * 64 : 0) + "%";
+        p.rs.textContent = reloading ? (2 - rl * 1.3).toFixed(1) + " s" : "Ready";
+        if (t > 3.05 && t < 4.1) {
+          // the fast reload pop sits just above the reload gauge, never over the road's targets
+          AR.pop(ctx, "FAST RELOAD", W * 0.75, H - 84, AR.seg(t, 3.05, 4.1), { size: 14, color: "#7CF0A8", glow: "rgba(70,227,138,.6)", rise: 10 });
+        }
+        p.scoreEl.textContent = 96 + (t >= FIRE[0] + FLY ? 8 : 0) + (t >= FIRE[1] + FLY ? 2 : 0);
+      },
+    });
+  }
+  function lerpP(a, b, k) { return { X: AR.lerp(a.X, b.X, k), Y: AR.lerp(a.Y, b.Y, k) }; }
+  AR.start(1.2);
+})();
+</script>
+</body>
+</html>

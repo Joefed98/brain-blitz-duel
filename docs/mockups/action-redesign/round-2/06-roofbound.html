@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Roofbound</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r2.css">
+<style>
+.wall-ind { display: inline-block; width: 22px; height: 22px; position: relative; vertical-align: middle; }
+.wall-ind i { position: absolute; background: color-mix(in srgb, var(--jz-text) 22%, transparent); border-radius: 2px; }
+.wall-ind i.on { background: var(--jz-gold); box-shadow: 0 0 6px var(--jz-gold); }
+.wall-ind i[data-w="0"] { left: 4px; right: 4px; bottom: 0; height: 4px; }
+.wall-ind i[data-w="2"] { left: 4px; right: 4px; top: 0; height: 4px; }
+.wall-ind i[data-w="1"] { top: 4px; bottom: 4px; right: 0; width: 4px; }
+.wall-ind i[data-w="3"] { top: 4px; bottom: 4px; left: 0; width: 4px; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 2 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html" aria-current="page">Roofbound</a><a href="07-finishes.html">Finishes</a><a href="../index.html">Round 1</a>
+  </nav>
+  <h1>Roofbound</h1>
+  <p class="pg-lede">Direction B, as Joe chose: the 3D cave corridor with the camera behind Captain Joulz, now on all four walls. Swipe left or right to run onto the next wall round, swipe up to flip to the opposite one; the camera rolls so the wall he is on is always down. The cave is lit rock with lava cracks glowing along the floor’s edges, lava pools that light the walls and roof, crystals, warm fog into the depth, embers and boot sparks.</p>
+  <div class="row">
+    <div id="phones"></div>
+    <div class="notes">
+      <div class="note"><h3>What you’re seeing</h3><ul>
+        <li>Run (0.6 s): on the floor, floor spikes coming. To the wall (1.75 s): a swipe right takes him onto the right wall as the camera rolls with him; the spikes pass on what is now the left.</li>
+        <li>On the wall (3.0 s): running the right wall, its own spikes ahead. Lava (4.6 s): a swipe took him onto the roof over a lava pool that lights the whole corridor; he flips back down once it’s passed.</li>
+        <li>The wall gauge in the HUD shows which of the four walls he’s on. PERFECT and WALL RUN sit beside him.</li>
+        <li>From today: the cave of rock, lava and crystals, the run, the flips and the flow streak; the side view becomes the corridor.</li>
+      </ul></div>
+      <div class="note"><h3>Build notes</h3><ul>
+        <li><span class="tag stamp">New stamp</span>The corridor and moving between four walls are new play: a new flipRev with its own course, hazards on every wall, side swipes as a new input, proved courses and new score bands.</li>
+        <li><span class="tag disp">Display only</span>The rock, lava light, fog and sparks. The corridor is drawn as about 45 rings of eight faces; it ran smoothly here, but needs checking on an iPhone 11.</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="assets/roof2.js"></script>
+<script src="assets/r2.js"></script>
+<script>
+(function () {
+  const R = AR.roof2;
+  AR.r2pairs("phones", "../../../design/game-reviews/img/action/flip-mid.webp", "Roofbound");
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    AR.phone(AR.r2mount("phones", w), {
+      w, h, game: "Roofbound", sub: "Round 4 of 6", score: 96, period: R.PERIOD, id: "roof-" + w,
+      timeLeft: (t) => 0.55 - t / R.PERIOD * 0.05,
+      setup(p) {
+        const ind = `<span class="wall-ind" aria-label="Wall">${[0, 1, 2, 3].map((i) => `<i data-w="${i}"></i>`).join("")}</span>`;
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:8px">${AR.pill("Time", "<i data-c>71</i>s")}${AR.pill("Wall", ind)}<span class="sp"></span>${AR.pill("Flow", "×<i data-fl>9</i>", "big")}</div>`);
+        p.fl = p.ovl.querySelector("[data-fl]"); p.c = p.ovl.querySelector("[data-c]"); p.walls = [...p.ovl.querySelectorAll(".wall-ind i")];
+      },
+      draw(p, t) {
+        const ctx = p.ctx;
+        const sc = R.scene(p, t);
+        const hr = R.hero(p, t, sc);
+        AR.obj(p, "captain", hr.S * 0.36);
+        const st = sc.st;
+        if (!st.moving && st.since < 0.75 && t > 1) {
+          const lbl = st.wall === 0 ? "PERFECT" : "WALL RUN";
+          AR.pop(ctx, lbl, Math.min(p.W - 60, hr.q.x + hr.S * 0.62), hr.q.y - hr.S * 0.75, AR.seg(st.since, 0, 0.75), { size: 15 });
+        }
+        const fade = AR.seg(t, R.PERIOD - 0.3, R.PERIOD) + (1 - AR.seg(t, 0, 0.2));
+        if (fade > 0) { ctx.fillStyle = `rgba(6,4,4,${Math.min(1, fade)})`; ctx.fillRect(0, 0, p.W, p.H); }
+        const landed = R.MOVES.filter((m) => t > m.at + R.MOVE_T).length;
+        p.walls.forEach((el, i) => el.classList.toggle("on", i === (st.moving ? st.to : st.wall)));
+        p.fl.textContent = 9 + landed; p.c.textContent = Math.floor(71 + t);
+        p.scoreEl.textContent = 96 + landed * 7;
+      },
+    });
+  }
+  AR.start(3.0);
+})();
+</script>
+</body>
+</html>

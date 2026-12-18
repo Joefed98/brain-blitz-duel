@@ -1,0 +1,7 @@
+/* Round 2: each upgrade stands beside today's game at the same height. */
+.pairs { display: flex; flex-direction: column; gap: 28px; }
+.pair { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.today { position: relative; overflow: hidden; border-radius: 22px; background: var(--jz-bg); box-shadow: 0 0 0 1px var(--jz-line); }
+.today img { display: block; height: 100%; width: auto; }
+.dev-label .was { color: var(--jz-text-3); }
+.r2-kicker b { color: var(--jz-text); font-weight: 800; }

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Moon Climb</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/kit.css">
+<style>
+.pill.flow b { color: var(--jz-gold); }
+.boxcheck { display: flex; gap: 10px; align-items: flex-end; background: var(--jz-surface); border-radius: var(--jz-radius-md); padding: 12px; }
+.boxcheck canvas { display: block; }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html" aria-current="page">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html">Roofbound</a><a href="07-finishes.html">Finishes</a>
+  </nav>
+  <h1>Moon Climb</h1>
+  <p class="pg-lede">The walls run from the screen’s edges to the shaft: no dead bands either side. Moss is gone; in its place hanging vines he grabs, slides down a little, then climbs while you hold. Ice is glassy, faceted and frosted with icicles and a moving sheen, so it reads as ice before he touches it. The ninja is drawn inside his hit box (the dashed cyan outline, shown here for review only).</p>
+  <div class="row">
+    <div class="row" id="phones" style="gap:28px"></div>
+    <div class="notes">
+      <div class="note"><h3>The vine, step by step</h3><ul>
+        <li><b>Grab:</b> a leap that meets a vine patch catches it (GRAB, leaves fall).</li>
+        <li><b>Slide:</b> he slides down slowly while you don’t touch.</li>
+        <li><b>Climb:</b> hold to climb hand over hand; the ring at the bottom shows the hold.</li>
+        <li><b>Leap off:</b> let go and tap to leap from wherever he is on the vine.</li>
+      </ul></div>
+      <div class="note"><h3>Ice</h3><p>A slab standing proud of the wall: pale blue glass with lit facets, cracks inside, a white frost crust on top, icicles under it and the moon’s sheen sweeping down. Landing on it sprays ice; he slides fast.</p></div>
+      <div class="note"><h3>Art inside the hit box</h3><div class="boxcheck" id="boxcheck"></div><p class="legend" style="margin-top:8px">Cling, leap, slide and climb, each drawn inside the 30 × 60 box at 3×.</p></div>
+      <div class="note"><h3>Build notes</h3><ul>
+        <li><span class="tag stamp">New stamp</span>Vines replace moss: grabbing, sliding and climbing are new rules and new physics. The towers and witness routes need re-proving.</li>
+        <li><span class="tag disp">Display only</span>The ice look, the full-width walls and drawing inside the box. Walls flush to the edges means the shaft is drawn at the world’s own width; the ninja is 10 % of the screen’s width (the world scaled up about 1.25×, so the tower ahead shows about 20 % less: bands should be re-measured).</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+<script src="assets/kit.js"></script>
+<script src="assets/captain.js"></script>
+<script src="assets/moonclimb.js"></script>
+<script>
+(function () {
+  const M = AR.moon;
+  const period = 5.6;
+  // keyframes: t, side (-1 left wall, 1 right), wy (box bottom, up), mode
+  function ninjaAt(t) {
+    const legs = [
+      { t0: 0, t1: 0.4, a: [1, 0], b: [-1, 60], mode: "leap" },
+      { t0: 0.4, t1: 0.9, a: [-1, 60], b: [-1, 36], mode: "vine-slide" },
+      { t0: 0.9, t1: 2.6, a: [-1, 36], b: [-1, 176], mode: "climb" },
+      { t0: 2.6, t1: 3.0, a: [-1, 176], b: [1, 244], mode: "leap" },
+      { t0: 3.0, t1: 3.7, a: [1, 244], b: [1, 176], mode: "ice" },
+      { t0: 3.7, t1: 4.1, a: [1, 176], b: [-1, 262], mode: "leap" },
+      { t0: 4.1, t1: 4.6, a: [-1, 262], b: [-1, 258], mode: "cling" },
+      { t0: 4.6, t1: 5.0, a: [-1, 258], b: [1, 330], mode: "leap" },
+      { t0: 5.0, t1: 9.9, a: [1, 330], b: [1, 326], mode: "cling" },
+    ];
+    const L = legs.find((l) => t < l.t1) || legs[legs.length - 1];
+    const k = AR.clamp((t - L.t0) / (L.t1 - L.t0), 0, 1);
+    let side, wy, sx;
+    if (L.mode === "leap") { sx = AR.lerp(L.a[0], L.b[0], AR.easeOut(k)); wy = AR.lerp(L.a[1], L.b[1], k) + Math.sin(k * Math.PI) * 34; side = k < 0.5 ? L.a[0] : L.b[0]; }
+    else if (L.mode === "ice") { sx = L.a[0]; side = sx; wy = AR.lerp(L.a[1], L.b[1], k * k); }
+    else { sx = L.a[0]; side = sx; wy = AR.lerp(L.a[1], L.b[1], L.mode === "vine-slide" ? AR.easeOut(k) : k); }
+    return { sx, side, wy, mode: L.mode, k, leg: L };
+  }
+  const mount = document.getElementById("phones");
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    AR.phone(mount, {
+      w, h, game: "Moon Climb", sub: "Round 3 of 6", score: 121, period, id: "moon-" + w,
+      timeLeft: (t) => 0.45 - t / period * 0.06,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend", `<div class="hud" style="top:8px">${AR.pill("Height", "<i data-hgt>111</i> m")}<span class="sp"></span>${AR.pill("Flow", "×<i data-fl>38</i>", "flow")}</div>`);
+        p.hgt = p.ovl.querySelector("[data-hgt]"); p.fl = p.ovl.querySelector("[data-fl]");
+      },
+      draw(p, t) {
+        const ctx = p.ctx, W = p.W, H = p.H, L = M.layout(W, H);
+        const n = ninjaAt(t);
+        let cw = 0; for (let k = 0; k < 6; k++) cw += ninjaAt(Math.max(0, t - k * 0.1)).wy; cw /= 6;
+        const camWy = cw + 10;
+        const Y = (wy) => H * 0.64 - (wy - camWy);
+        M.sky(ctx, W, H, L, camWy, t);
+        // floating lanterns in the shaft
+        M.lantern(ctx, W * 0.36, Y(150), t, 1.1);
+        M.lantern(ctx, W * 0.66, Y(330), t, 1.1);
+        M.walls(ctx, L, camWy, t);
+        M.vines(ctx, L, -1, Y(215), Y(18), t, n.mode === "climb" || n.mode === "vine-slide");
+        M.ice(ctx, L, 1, Y(275), Y(160), t);
+        M.katana(ctx, L, 1, Y(96));
+        M.katana(ctx, L, -1, Y(318));
+        // the ninja's box
+        const bw = L.bw, bh = L.bh;
+        const xLeft = L.xL, xRight = L.xR - bw;
+        const bx = AR.lerp(xLeft, xRight, (n.sx + 1) / 2);
+        const box = { x: bx, y: Y(n.wy) - bh, w: bw, h: bh };
+        const faceWall = n.side < 0 ? -1 : 1;
+        let pose, face;
+        if (n.mode === "leap") { pose = AR.pose("jump"); face = n.leg.b[0] > n.leg.a[0] ? 1 : -1; }
+        else if (n.mode === "climb") { pose = AR.pose("climb", t * 7); face = faceWall; }
+        else if (n.mode === "vine-slide" || n.mode === "ice") { pose = AR.pose("slide"); face = faceWall; }
+        else { pose = AR.pose("cling"); face = faceWall; }
+        // ice spray while sliding on ice
+        if (n.mode === "ice") {
+          for (let i = 0; i < 10; i++) {
+            const a = (i * 0.7 + t * 9) % 1;
+            ctx.fillStyle = `rgba(230,248,255,${0.9 * (1 - a)})`;
+            ctx.fillRect(L.xR - 6 - a * 18 - (i % 3) * 4, box.y + box.h - 4 - a * 26 + (i % 4) * 3, 2.4, 2.4);
+          }
+        }
+        // leaves falling from the grab
+        if (t > 0.4 && t < 1.6) {
+          for (let i = 0; i < 6; i++) {
+            const a = (t - 0.4) / 1.2;
+            ctx.fillStyle = `rgba(95,174,69,${1 - a})`;
+            ctx.beginPath(); ctx.ellipse(L.xL + 10 + i * 6 + Math.sin(a * 6 + i) * 6, Y(60) + a * (60 + i * 12), 4, 2, a * 5 + i, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        M.ninja(ctx, box, pose, face, t);
+        AR.obj(p, "ninja", bw);
+        // the hold ring while climbing
+        if (n.mode === "climb") {
+          ctx.save();
+          const pr = 26 + 4 * Math.sin(t * 8);
+          ctx.strokeStyle = "rgba(242,244,248,.55)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(W / 2, H - 70, pr, 0, Math.PI * 2); ctx.stroke();
+          ctx.fillStyle = "rgba(242,244,248,.16)"; ctx.beginPath(); ctx.arc(W / 2, H - 70, 22, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        AR.pop(ctx, "GRAB", L.xL + bw + 34, Y(60) - bh * 0.6, AR.seg(t, 0.4, 1.2), { size: 15 });
+        AR.pop(ctx, "ICE", L.xR - bw - 30, Y(244) - bh * 0.6, AR.seg(t, 3.0, 3.8), { size: 15, color: "#CFF3FF", glow: "rgba(150,220,255,.7)" });
+        // fade at the loop
+        const fade = AR.seg(t, period - 0.3, period) + (1 - AR.seg(t, 0, 0.2));
+        if (fade > 0) { ctx.fillStyle = `rgba(4,5,12,${Math.min(1, fade)})`; ctx.fillRect(0, 0, W, H); }
+        p.hgt.textContent = 111 + Math.round(n.wy / 9);
+        p.fl.textContent = 38 + (t > 0.4 ? 1 : 0) + (t > 4.1 ? 1 : 0) + (t > 5 ? 1 : 0);
+      },
+    });
+  }
+  // the hit-box check panel
+  const bc = document.getElementById("boxcheck");
+  for (const [name, ph] of [["cling", 0], ["jump", 0], ["slide", 0], ["climb", 1.2], ["climb", 2.8]]) {
+    const c = document.createElement("canvas");
+    const S = 3, bw = 30 * S, bh = 60 * S;
+    c.width = (bw + 16) * 2; c.height = (bh + 16) * 2; c.style.width = bw + 16 + "px"; c.style.height = bh + 16 + "px";
+    bc.appendChild(c);
+    const ctx = c.getContext("2d"); ctx.scale(2, 2);
+    AR.moon.ninja(ctx, { x: 8, y: 8, w: bw, h: bh }, AR.pose(name, ph), 1, 1);
+  }
+  AR.start(2.0);
+})();
+</script>
+</body>
+</html>

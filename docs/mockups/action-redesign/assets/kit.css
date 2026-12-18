@@ -1,0 +1,89 @@
+/* Action redesign mockups: page and phone chrome. Every colour is a --jz-* token (tokens.css, copied from
+   src/design/tokens.css with the font URLs made relative). Game art inside the canvases is exempt (DESIGN.md 9). */
+html { background: var(--jz-bg); }
+body {
+  margin: 0; background: var(--jz-bg); color: var(--jz-text);
+  font-family: var(--jz-font, "Archivo"), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.pg { max-width: 1180px; margin: 0 auto; padding: 32px 28px 56px; }
+.pg-top { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.pg-kicker { font: 600 13px/18px var(--jz-font, "Archivo"); color: var(--jz-text-3); letter-spacing: .06em; text-transform: uppercase; }
+.pg h1 { font: 800 24px/30px var(--jz-font, "Archivo"); font-stretch: 115%; margin: 4px 0 6px; }
+.pg-lede { font: 400 17px/24px var(--jz-font, "Archivo"); color: var(--jz-text-2); max-width: 760px; margin: 0 0 24px; }
+.pg-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 24px; }
+.pg-nav a { font: 600 15px/20px var(--jz-font, "Archivo"); color: var(--jz-text-2); text-decoration: none; padding: 8px 12px;
+  background: var(--jz-surface); border-radius: var(--jz-radius-sm); }
+.pg-nav a[aria-current="page"] { color: var(--jz-on-gold); background: var(--jz-gold); }
+
+.row { display: flex; gap: 40px; align-items: flex-start; flex-wrap: wrap; }
+.dev { display: flex; flex-direction: column; gap: 10px; }
+.dev-label { font: 600 13px/18px var(--jz-font, "Archivo"); color: var(--jz-text-3); display: flex; gap: 8px; align-items: center; }
+.dev-label b { color: var(--jz-text-2); font-weight: 700; }
+
+/* The phone's screen at its exact CSS size. */
+.ph { position: relative; overflow: hidden; background: var(--screen-edge, var(--jz-bg)); border-radius: 22px;
+  box-shadow: 0 0 0 1px var(--jz-line), 0 24px 60px color-mix(in srgb, var(--jz-bg) 80%, transparent); isolation: isolate; }
+.ph canvas.world { position: absolute; left: 0; display: block; }
+.ph .ovl { position: absolute; left: 0; right: 0; pointer-events: none; }
+
+/* The game frame's 60 px header (DESIGN.md 9; GameFrame.tsx): name and round left, score, avatar and menu right,
+   the default gold timer bar along its foot. */
+.gf { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: flex; align-items: center; gap: 10px;
+  padding: 0 8px 0 14px; background: var(--jz-bg); z-index: 5; box-sizing: border-box; }
+.gf-l { flex: 1 1 auto; min-width: 0; }
+.gf-name { font: 800 20px/24px var(--jz-font, "Archivo"); white-space: nowrap; }
+.gf-sub { font: 600 13px/18px var(--jz-font, "Archivo"); color: var(--jz-text-3); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.gf-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--group-action); }
+.gf-score { text-align: right; }
+.gf-score small { display: block; font: 600 13px/16px var(--jz-font, "Archivo"); color: var(--jz-text-3); }
+.gf-score b { font: 800 20px/22px var(--jz-font, "Archivo"); font-stretch: 120%; font-variant-numeric: tabular-nums; color: var(--jz-gold); }
+.gf-av { width: 32px; height: 32px; border-radius: 50%; background: var(--jz-player-3, var(--jz-cyan)); color: var(--jz-on-gold);
+  font: 800 15px/32px var(--jz-font, "Archivo"); text-align: center; flex: none; }
+.gf-menu { width: 28px; height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; flex: none; }
+.gf-menu i { width: 4px; height: 4px; border-radius: 50%; background: var(--jz-text-2); }
+.gf-time { position: absolute; left: 14px; right: 14px; bottom: 2px; height: 4px; border-radius: 2px; background: var(--jz-surface-2); overflow: hidden; }
+.gf-time i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--jz-gold); border-radius: 2px; }
+
+/* One Action HUD: dark pill chips, label and value. */
+.hud { position: absolute; left: 10px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; z-index: 4; }
+.pill { display: inline-flex; align-items: baseline; gap: 6px; height: 30px; padding: 0 12px; box-sizing: border-box; align-items: center;
+  border-radius: 15px; background: color-mix(in srgb, var(--jz-bg) 74%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-text) 12%, transparent);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); white-space: nowrap; }
+.pill span { font: 700 13px/16px var(--jz-font, "Archivo"); letter-spacing: .05em; text-transform: uppercase; color: var(--jz-text-3); }
+.pill b { font: 800 17px/20px var(--jz-font, "Archivo"); font-stretch: 120%; font-variant-numeric: tabular-nums; color: var(--jz-text); }
+.pill.gold b { color: var(--jz-gold); }
+.pill.big { height: 48px; border-radius: 14px; padding: 0 14px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+.pill.big span { font-size: 13px; line-height: 14px; }
+.pill.big b { font-size: 32px; line-height: 32px; }
+.hud .sp { flex: 1; }
+
+/* Notes beside the phones. */
+.notes { flex: 1 1 300px; min-width: 280px; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+.note { background: var(--jz-surface); border-radius: var(--jz-radius-md); padding: 14px 16px; }
+.note h3 { font: 800 17px/22px var(--jz-font, "Archivo"); margin: 0 0 6px; }
+.note p, .note li { font: 400 15px/21px var(--jz-font, "Archivo"); color: var(--jz-text-2); margin: 0; }
+.note ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.tag { display: inline-block; font: 700 13px/18px var(--jz-font, "Archivo"); padding: 2px 8px; border-radius: 10px; margin-right: 6px; }
+.tag.disp { background: var(--jz-cyan-panel); color: var(--jz-cyan); }
+.tag.stamp { background: var(--jz-surface-2); color: var(--jz-red); }
+.legend { font: 600 13px/18px var(--jz-font, "Archivo"); color: var(--jz-text-3); }
+
+/* The RUN BANKED marquee (finishes and loss cards). */
+.bank { position: absolute; left: 50%; top: 50%; width: 82%; max-width: 320px; transform: translate(-50%, -50%);
+  background: var(--jz-bg-raised); box-shadow: inset 0 0 0 1px var(--jz-line); padding: 18px 18px 16px; box-sizing: border-box;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); z-index: 6; }
+.bank-k { font: 700 13px/18px var(--jz-font, "Archivo"); letter-spacing: .08em; text-transform: uppercase; color: var(--jz-text-3); }
+.bank-t { font: 800 24px/30px var(--jz-font, "Archivo"); font-stretch: 115%; text-transform: uppercase; margin: 2px 0 10px; color: var(--jz-text); }
+.bank-r { display: flex; justify-content: space-between; font: 600 15px/26px var(--jz-font, "Archivo"); color: var(--jz-text-2); border-top: 1px solid var(--jz-line); }
+.bank-r b { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--jz-text); }
+.bank-s { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--jz-line); }
+.bank-s span { font: 600 15px/20px var(--jz-font, "Archivo"); color: var(--jz-text-2); }
+.bank-s b { font: 800 32px/38px var(--jz-font, "Archivo"); font-stretch: 120%; font-variant-numeric: tabular-nums; color: var(--jz-gold); }
+
+.seg { display: inline-flex; background: var(--jz-well); border-radius: 12px; padding: 3px; box-shadow: var(--jz-well-shadow, none); }
+.seg button { font: 700 15px/20px var(--jz-font, "Archivo"); color: var(--jz-text-2); background: transparent; border: 0; padding: 10px 14px; border-radius: 9px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--jz-surface-2); color: var(--jz-text); }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+.pill b i { font-style: normal; }

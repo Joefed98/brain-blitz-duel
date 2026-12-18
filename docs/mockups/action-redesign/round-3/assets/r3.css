@@ -1,0 +1,44 @@
+/* Round 3: today's game frame (DESIGN.md 9; GameFrame.tsx) with the arcade category colour always showing:
+   the header's top tint, the timer ring's track, the title dot and a thin category edge round the play area.
+   Worlds that do not fill the box sit centred on the category gradient. */
+.pg { max-width: 1320px; }
+.ph.r3 { background:
+    radial-gradient(120% 40% at 50% 0%, color-mix(in srgb, var(--category-arcade) 16%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--category-arcade) 34%, var(--jz-navy)) 0%,
+      color-mix(in srgb, var(--category-arcade) 20%, var(--jz-navy)) 45%,
+      color-mix(in srgb, var(--category-arcade) 10%, var(--jz-bg)) 100%); }
+.ph.r3 .gf { background: linear-gradient(180deg, color-mix(in srgb, var(--category-arcade) 22%, var(--jz-bg)) 0%, var(--jz-bg) 100%);
+  display: grid; grid-template-columns: 1fr 56px 1fr; gap: 0; padding: 0 6px 0 14px; }
+.ph.r3 .gf-l { min-width: 0; }
+.ph.r3 .gf-sub { gap: 6px; }
+.ph.r3 .gf-dot { background: var(--category-arcade); }
+.gf-ring { width: 48px; height: 48px; justify-self: center; display: block; }
+.gf-ring circle { fill: none; stroke-width: 5; }
+.gf-ring .trk { stroke: color-mix(in srgb, var(--category-arcade) 30%, var(--jz-surface)); }
+.gf-ring .run { stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+.gf-r { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+.ph.r3 .gf-score b { color: var(--jz-text); }
+.ph.r3 .gf-score small { text-align: right; }
+.r3-edge { position: absolute; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 3;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--category-arcade) 70%, transparent),
+              inset 0 0 18px color-mix(in srgb, var(--category-arcade) 22%, transparent);
+  border-radius: 0 0 22px 22px; }
+
+/* The picture sheet: today on the left, round 3 beside it at 390 x 844, then round 3 at 375 x 667. */
+.sheet { display: flex; gap: 22px; align-items: flex-start; padding: 18px; background: var(--jz-bg); border-radius: 18px;
+  box-shadow: 0 0 0 1px var(--jz-line); width: max-content; margin: 0 0 18px; }
+.sheet .dev-label { white-space: nowrap; }
+.today3 { position: relative; overflow: hidden; border-radius: 22px; background: var(--screen-edge, var(--jz-bg)); box-shadow: 0 0 0 1px var(--jz-line); }
+.today3 img { display: block; width: 100%; height: 100%; }
+.today3 .arena { position: absolute; left: 0; right: 0; bottom: 0; }
+.today3 .arena img { width: 100%; height: 100%; }
+.tgf { position: absolute; top: 0; left: 0; right: 0; height: 60px; display: grid; grid-template-columns: 1fr 56px 1fr; align-items: center;
+  padding: 0 6px 0 14px; box-sizing: border-box; background: var(--jz-bg); }
+.tgf .n { font: 800 20px/24px var(--jz-font, "Archivo"); }
+.tgf .s { font: 600 13px/18px var(--jz-font, "Archivo"); color: var(--jz-text-3); display: flex; gap: 6px; align-items: center; }
+.tgf .s i { width: 7px; height: 7px; border-radius: 50%; background: var(--category-arcade); }
+.tgf .b { text-align: right; font: 600 13px/16px var(--jz-font, "Archivo"); color: var(--jz-text-3); padding-right: 34px; }
+.kick3 { font: 600 15px/21px var(--jz-font, "Archivo"); color: var(--jz-text-2); margin: 0 0 10px; }
+.kick3 b { color: var(--jz-text); }
+.notes.wide { max-width: 1240px; flex-direction: row; flex-wrap: wrap; }
+.notes.wide .note { flex: 1 1 380px; }

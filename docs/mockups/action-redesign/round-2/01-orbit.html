@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Action redesign – Orbit</title>
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/kit.css">
+<link rel="stylesheet" href="assets/r2.css">
+<style>
+.fuel { position: absolute; left: 50%; width: 72%; transform: translateX(-50%); bottom: 14px; height: 36px; border-radius: 12px; display: flex; align-items: center; gap: 8px;
+  padding: 0 12px; box-sizing: border-box; background: color-mix(in srgb, var(--jz-bg) 78%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--jz-text) 12%, transparent); z-index: 4; }
+.fuel-k { font: 700 13px/16px var(--jz-font); letter-spacing: .06em; text-transform: uppercase; color: var(--jz-text-3); width: 38px; }
+.fuel-bar { position: relative; flex: 1; height: 10px; border-radius: 5px; background: var(--jz-surface-2); overflow: hidden; }
+.fuel-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 8px; background: var(--jz-cyan); }
+.fuel-bar u { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--jz-bg); opacity: .55; }
+.fuel-v { font: 800 16px/18px var(--jz-font); font-stretch: 120%; font-variant-numeric: tabular-nums; width: 50px; text-align: right; color: var(--jz-text); }
+</style>
+</head>
+<body>
+<div class="pg">
+  <div class="pg-kicker">Action redesign · round 2 · mockups only</div>
+  <nav class="pg-nav">
+    <a href="index.html">All</a><a href="01-orbit.html" aria-current="page">Orbit</a><a href="02-iron-wall.html">Iron Wall</a><a href="03-grappler.html">Grappler</a><a href="04-moon-climb.html">Moon Climb</a><a href="05-high-rise.html">High Rise</a><a href="06-roofbound.html">Roofbound</a><a href="07-finishes.html">Finishes</a><a href="../index.html">Round 1</a>
+  </nav>
+  <h1>Orbit</h1>
+  <p class="pg-lede">Today’s game, upgraded. The camera sits low behind the rocket and turns with the course, so the planets ahead stand on a tilted plane and run off to the sun on the horizon. The planets are today’s lit, turning planets (the same Blender surfaces) wrapped onto true spheres. Round 1’s solar-system backdrop stays. No SET CHECKPOINT; a smaller fuel bar.</p>
+  <div class="row">
+    <div class="row" id="phones" style="gap:28px"></div>
+    <div class="notes">
+      <div class="note"><h3>From today</h3><ul>
+        <li>The planets keep today’s surfaces (terran, lava, banded gas, ice, desert, marble, moon), now mapped onto spheres that turn about their own axis, lit from the upper left with the sun’s warm rim and a thin atmosphere.</li>
+        <li>Today’s flat top-down view becomes a chase camera: about 20° down, low behind the rocket, turning with the course. Near planets are big, far ones shrink towards the horizon, fading slightly with distance.</li>
+        <li>The held ring is gold and solid, the next one cyan; a faint dotted line joins the planets ahead so the course reads in depth.</li>
+        <li>Fuel: a 36 px bar centred at the bottom (round 1’s was 48 px and full width): cyan, orange under 40 %, red and pulsing under 20 %, seconds left at its end.</li>
+        <li>SET CHECKPOINT is gone; the HUD is three pills.</li>
+      </ul></div>
+      <div class="note"><h3>Build notes</h3><ul>
+        <li><span class="tag disp">Display only</span>The camera, the sphere planets and the fuel bar. The sim stays 2D; a tap anywhere still releases.</li>
+        <li><span class="tag stamp">New stamp</span>Removing SET CHECKPOINT (the checkpoint input and its respawn rule). The perspective shows less of the course to the sides, so the bank’s sideways steps and the bands should be re-measured with it.</li>
+      </ul></div>
+    </div>
+  </div>
+</div>
+<script src="../assets/kit.js"></script>
+<script src="../assets/captain.js"></script>
+<script src="../assets/orbit.js"></script>
+<script src="assets/planetMaps.js"></script>
+<script src="assets/orbit2.js"></script>
+<script src="assets/r2.js"></script>
+<script>
+(function () {
+  const O = AR.orbit;
+  const pl = O.course(11, 9);
+  const route = O.route(pl);
+  const period = route.legs[4].t0;
+  AR.r2pairs("phones", "../../../design/game-reviews/img/action/orbit-mid.webp", "Orbit");
+  for (const [w, h] of [[375, 667], [390, 844]]) {
+    AR.phone(AR.r2mount("phones", w), {
+      w, h, game: "Orbit", sub: "Round 3 of 6", score: 118, period, id: "orbit-" + w,
+      timeLeft: (t) => 0.7 - t / period * 0.12,
+      setup(p) {
+        p.ovl.insertAdjacentHTML("beforeend",
+          `<div class="hud" style="top:8px">${AR.pill("Planets", "<i data-pl>18</i>/40")}${AR.pill("Sling", "3/4")}${AR.pill("Dust", "<i data-du>12</i>/30")}</div>` +
+          `<div class="fuel"><span class="fuel-k">Fuel</span><div class="fuel-bar"><i data-f></i>${[1,2,3,4,5,6,7].map(k => `<u style="left:${k*12.5}%"></u>`).join("")}</div><b class="fuel-v" data-fv>Full</b></div>`);
+        p.f = p.ovl.querySelector("[data-f]"); p.fv = p.ovl.querySelector("[data-fv]");
+        p.plEl = p.ovl.querySelector("[data-pl]");
+        p.cy = AR.tok("--jz-cyan"); p.or = AR.tok("--jz-arc-2"); p.rd = AR.tok("--jz-red");
+      },
+      draw(p, t) {
+        const fade = AR.seg(t, period - 0.35, period) + (1 - AR.seg(t, 0, 0.3));
+        const { q } = AR.orbit2.scene(p, t, { pl, route });
+        if (fade > 0) { p.ctx.fillStyle = `rgba(4,5,12,${Math.min(1, fade)})`; p.ctx.fillRect(0, 0, p.W, p.H); }
+        // fuel
+        let f = q.fly ? Math.max(0, q.fuel) : 1;
+        let refill = 0;
+        if (!q.fly && q.leg && q.planet > 0) refill = AR.seg(t - q.leg.t0, 0, 0.35);
+        if (!q.fly && q.leg && q.planet > 0 && refill < 1) {
+          const prev = route.legs[q.planet - 1];
+          const left = Math.max(0, 1 - prev.flyT / O.FUEL_S);
+          f = left + (1 - left) * AR.easeOut(refill);
+        }
+        p.f.style.width = (f * 100).toFixed(1) + "%";
+        const col = f < 0.2 ? p.rd : f < 0.4 ? p.or : p.cy;
+        p.f.style.background = col;
+        p.f.style.opacity = f < 0.2 ? (0.55 + 0.45 * Math.abs(Math.sin(t * 9))).toFixed(2) : 1;
+        p.fv.textContent = q.fly ? (f * O.FUEL_S).toFixed(1) + " s" : "Full";
+        p.fv.style.color = f < 0.4 ? col : "";
+        p.plEl.textContent = 18 + q.planet;
+        p.scoreEl.textContent = 118 + q.planet * 3;
+      },
+    });
+  }
+  AR.orbit2.ready.then(() => AR.start(3.6));
+})();
+</script>
+</body>
+</html>
