@@ -460,12 +460,15 @@ function page(def) {
 }
 
 // title: Blueprint (mockup)
-// captions: {"start":"Normal: a blank base and three small goal shadows; yours stay blank until you press Check.","play-a":"Just checked: front ticks, side and overhead are off. Shadows only update on Check from Normal up.","play-b":"Two cubes moved since the last Check: your shadows go stale and Check glows.","win":"All three tick on Check: the stack lights and casts its shadows. One spare cube, one over par.","loss":"Hard, time out: the shadows are shown, extra squares crossed and missing ones dashed, the stack goes dark.","reveal":"The answer on the one board: the par stack solid, your spare cube ghosted in amber.","easy":"Easy: 3 × 3 base, up to 2 high, the only level with live shadows.","normal":"Normal: 4 × 4, up to 3 high, shadows on Check only (not checked yet).","hard":"Hard: 4 × 4, up to 4 high, on Check only: stale after three moves.","expert":"Expert: 5 × 5, up to 5 high, front and side only, on Check only."}
-// The Pattern frame (purple gradient, one big figure, board centred, dock). The board is a blue drafting sheet filling the
-// stage: a slim row of small shadow cards at the top (each card: the goal shadow on the left, yours on the right, a tick or a
-// cross), a large isometric stack of lit cubes in the middle, and a strip that names the picked column with a minus button.
-// Only Easy draws your shadows live. From Normal up your shadows show what they were at your LAST Check: after a move they go
-// stale (faded, dashed) until you Check again, and a failed Check costs 5. A tick or a cross is never colour alone.
+// captions: {"start":"Normal: a blank base on the drafting table, three goal shadows, one lamp to spend; the ghost thumb shows a column tap (the whole column is the target).","play-a":"Just checked, with the lamp on Side: Side updates live, Front and Top show your last Check. The column readout floats above the column, clear of the thumb.","play-b":"Two cubes since the last Check: Front and Top go stale and Check glows, but the lit Side card still ticks live.","win":"All three tick on Check: the cubes turn to gold under a warm light. One spare cube, one over par.","loss":"Hard, time out: the cubes go to graphite under a red light; extra squares crossed, missing ones dashed.","reveal":"The answer on the one board: the par stack solid, your spare cube in amber glass.","easy":"Easy: 3 × 3 base, up to 2 high, live shadows, so no lamp.","normal":"Normal: 4 × 4, up to 3 high, shadows on Check only; the lamp still unspent.","hard":"Hard: 4 × 4, up to 4 high, stale after three moves; the lamp went on Front.","expert":"Expert: 5 × 5, up to 5 high, front and side only, no lamp: cubes about 41 px across at 375 × 667."}
+// Round 3 (premium pass). The board is a Blender render of real cubes on a drafting-table plinth (src/3d/blueprint.py),
+// with the shadow cards, labels and touch marks drawn over it in SVG. The render and the overlay share one camera: a true
+// isometric orthographic camera where a cube edge is e px on screen. P(x, y, z) below is that projection; the page writes
+// e, ox, oy into window.__spec3d and the .py places its camera from the same numbers, so a column's outline lands on its
+// cube. In the app the 3D engine would draw the same models live with three.js (docs/three-engine.md).
+// Rules as round 2: only Easy draws your shadows live; from Normal up they show your LAST Check, go stale after a move, and
+// a failed Check costs 5. New layer: one lamp per puzzle (Normal and Hard): tap a card to light that view live for the rest
+// of the puzzle. Expert has no lamp.
 const LV = {
   easy: { n: 3, hm: 2, views: 3, live: true, seed: 5, fill: 0.55, lo: 4, hi: 6 },
   normal: { n: 4, hm: 3, views: 3, live: false, seed: 9, fill: 0.5, lo: 7, hi: 10 },
@@ -473,7 +476,7 @@ const LV = {
   expert: { n: 5, hm: 5, views: 2, live: false, seed: 21, fill: 0.4, lo: 12, hi: 16 },
 };
 const VIEWS = ["front", "side", "over"];
-const VNAME = { front: "Front", side: "Side", over: "Overhead" };
+const VNAME = { front: "Front", side: "Side", over: "Top" };
 
 const zeros = (n) => Array.from({ length: n }, () => Array(n).fill(0));
 const copy = (H) => H.map((r) => r.slice());
@@ -564,7 +567,9 @@ function pickCol(M, seed) {
 
 
 /* ───────── drawing ───────── */
-const ICE = { goal: "#f3f8ff", mine: "#8fd0ff", ok: "#45e08e", bad: "#ff8494" };
+const ICE = { goal: "#f3f8ff", mine: "#8fd0ff", ok: "#45e08e", bad: "#ff8494", lamp: "#ffd27a" };
+// the plinth under the cells, in cube units: the base plate (navy, engraved grid), the walnut block under it and its margin
+const PLATE = 0.22, PLINTH = 0.42, MARGIN = 0.34, ISO = Math.sqrt(1.5); // ISO: Blender units → px is ISO × e
 // a status badge: tick (match), cross (no match), ring (live, not matched yet), ? (not checked yet); faded when stale
 function badge(g, cx, cy, kind, faded) {
   const r = 9, b = s("g", { opacity: faded ? 0.42 : 1 });
@@ -574,21 +579,26 @@ function badge(g, cx, cy, kind, faded) {
   else b.append(s("circle", { cx, cy, r: r - 0.8, fill: "rgb(4 12 40 / 0.4)", stroke: "rgb(255 255 255 / 0.45)", "stroke-width": 1.6, "stroke-dasharray": "3 2.6" }));
   g.append(b);
 }
+// the lamp: a small bulb. lit (warm, glowing), free (outline: still to spend) or spent (not drawn)
+function lampIcon(g, cx, cy, lit) {
+  if (lit) g.append(s("circle", { cx, cy: cy - 1, r: 11, fill: "url(#lampGlow)" }));
+  g.append(s("path", { d: `M${cx - 4.6} ${cy - 1.5}a4.8 4.8 0 1 1 9.2 0c0 2-1.6 2.8-1.9 4.6h-5.4c-0.3-1.8-1.9-2.6-1.9-4.6Z`, fill: lit ? ICE.lamp : "none", stroke: lit ? "#fff3cf" : "rgb(255 255 255 / 0.75)", "stroke-width": 1.4, "stroke-linejoin": "round" }),
+    s("path", { d: `M${cx - 2.4} ${cy + 5.3}h4.8`, stroke: lit ? "#fff3cf" : "rgb(255 255 255 / 0.75)", "stroke-width": 1.6, "stroke-linecap": "round" }));
+}
 // one silhouette panel in a sz × sz box. kind: goal | live | match | miss | stale | none | fail (fail also takes the goal grid
 // and marks extra squares with a cross and missing ones with a dashed outline, so the difference is shape, not colour)
 function panel(g, x, y, sz, n, hm, view, grid, kind, goal) {
-  const cs = sz / n, over = view === "over", rows = over ? n : hm, ch = over ? cs : sz / hm, yOff = 0;
+  const cs = sz / n, over = view === "over", rows = over ? n : hm, ch = over ? cs : sz / hm;
   const stroke = kind === "match" ? "#45e08e" : kind === "fail" || kind === "miss" ? "#ff8494" : kind === "goal" ? "rgb(255 255 255 / 0.6)" : "rgb(255 255 255 / 0.32)";
   const pg = s("g", { opacity: kind === "stale" ? 0.5 : 1 });
-  pg.append(s("rect", { x, y, width: sz, height: sz, rx: 6, fill: kind === "none" ? "#0a2252" : "#0d2b66", stroke, "stroke-width": kind === "match" || kind === "fail" || kind === "miss" ? 2 : 1.2, "stroke-dasharray": kind === "none" || kind === "stale" ? "4 3" : "" }));
+  pg.append(s("rect", { x, y, width: sz, height: sz, rx: 6, fill: kind === "none" ? "#0a1f4a" : "#0c2760", stroke, "stroke-width": kind === "match" || kind === "fail" || kind === "miss" ? 2 : 1.2, "stroke-dasharray": kind === "none" || kind === "stale" ? "4 3" : "" }));
   if (kind === "none") { pg.append(s("text", { x: x + sz / 2, y: y + sz / 2 + sz * 0.15, "text-anchor": "middle", "font-size": Math.max(12, Math.round(sz * 0.42)), "font-weight": 800, fill: "rgb(255 255 255 / 0.4)" }, "?")); g.append(pg); return; }
   for (let i = 1; i < n; i++) pg.append(s("path", { d: `M${x + i * cs} ${y + 1}V${y + sz - 1}`, stroke: "rgb(255 255 255 / 0.08)", "stroke-width": 1 }));
   for (let j = 1; j < rows; j++) pg.append(s("path", { d: `M${x + 1} ${y + j * ch}H${x + sz - 1}`, stroke: "rgb(255 255 255 / 0.08)", "stroke-width": 1 }));
   if (!over) pg.append(s("path", { d: `M${x + 2} ${y + sz - 0.5}H${x + sz - 2}`, stroke: "rgb(255 255 255 / 0.6)", "stroke-width": 1.4 }));
   const col = kind === "goal" ? ICE.goal : kind === "match" ? ICE.ok : ICE.mine;
-  const cell = (r, c) => [x + c * cs, y + yOff + r * ch];
   grid.forEach((row, r) => row.forEach((on, c) => {
-    const [cx, cy] = cell(r, c);
+    const cx = x + c * cs, cy = y + r * ch;
     const want = goal ? goal[r][c] : on;
     if (kind === "fail") {
       if (on && want) pg.append(s("rect", { x: cx + 0.8, y: cy + 0.8, width: cs - 1.6, height: ch - 1.6, rx: 1.5, fill: "rgb(143 208 255 / 0.55)" }));
@@ -603,151 +613,139 @@ function panel(g, x, y, sz, n, hm, view, grid, kind, goal) {
   g.append(pg);
 }
 
-// st: { T, M (the stack now), Mc (the stack at the last Check, or null), mode: live | fresh | stale | none | win | loss | reveal,
-//       sel, drop: { x, y, k } (a cube falling in, 0..1), spare: [x, y] (the reveal's spare top cube), moves, glow (0..1) }
-function board(L, st, w, hgt) {
-  const bw = Math.round(w - 16), bh = Math.round(hgt - 8), n = L.n, hm = L.hm, nv = L.views;
-  const svg = svgEl(bw, bh, "");
-  svg.style.display = "block";
-  const fin = st.mode === "win" || st.mode === "loss" || st.mode === "reveal";
-  svg.append(s("defs", {},
-    s("radialGradient", { id: "paper", cx: "50%", cy: "45%", r: "85%" },
-      s("stop", { offset: "0", "stop-color": "#2f6fcf" }), s("stop", { offset: "0.6", "stop-color": "#1f55ad" }), s("stop", { offset: "1", "stop-color": "#163c85" })),
-    s("radialGradient", { id: "lit", cx: "50%", cy: "50%", r: "50%" }, s("stop", { offset: "0", "stop-color": "#fff6d8", "stop-opacity": 0.55 }), s("stop", { offset: "1", "stop-color": "#b26bff", "stop-opacity": 0 })),
-    s("pattern", { id: "gS", width: 16, height: 16, patternUnits: "userSpaceOnUse" }, s("path", { d: "M16 0H0V16", fill: "none", stroke: "rgb(255 255 255 / 0.07)", "stroke-width": 1 })),
-    s("pattern", { id: "gL", width: 80, height: 80, patternUnits: "userSpaceOnUse" }, s("path", { d: "M80 0H0V80", fill: "none", stroke: "rgb(255 255 255 / 0.12)", "stroke-width": 1 })),
-    s("linearGradient", { id: "cTop", x1: 0, y1: 0, x2: 1, y2: 1 }, s("stop", { offset: "0", "stop-color": "#ffffff" }), s("stop", { offset: "1", "stop-color": "#d3ecff" })),
-    s("linearGradient", { id: "cLeft", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#c6e4fb" }), s("stop", { offset: "1", "stop-color": "#8dbbe8" })),
-    s("linearGradient", { id: "cRight", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#7eaee2" }), s("stop", { offset: "1", "stop-color": "#4f7fc4" })),
-    s("linearGradient", { id: "wTop", x1: 0, y1: 0, x2: 1, y2: 1 }, s("stop", { offset: "0", "stop-color": "#fffdf3" }), s("stop", { offset: "1", "stop-color": "#ffe9a8" })),
-    s("linearGradient", { id: "wLeft", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#f6dc9a" }), s("stop", { offset: "1", "stop-color": "#d9b066" })),
-    s("linearGradient", { id: "wRight", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "#c99a4c" }), s("stop", { offset: "1", "stop-color": "#a07432" })),
-  ));
-  svg.append(s("rect", { width: bw, height: bh, rx: 14, fill: "url(#paper)" }), s("rect", { width: bw, height: bh, rx: 14, fill: "url(#gS)" }), s("rect", { width: bw, height: bh, rx: 14, fill: "url(#gL)" }),
-    s("rect", { x: 5.5, y: 5.5, width: bw - 11, height: bh - 11, rx: 10, fill: "none", stroke: "rgb(255 255 255 / 0.4)", "stroke-width": 1 }));
-  if (st.mode === "loss") svg.append(s("rect", { width: bw, height: bh, rx: 14, fill: "rgb(6 10 30 / 0.45)" }));
+// the cubes the render draws for a board state: [x, y, z, look, lift] in cube units (x toward the front, y toward the side)
+function cubesFor(st) {
+  const out = [], n = st.M.length;
+  const lit = st.mode === "win" && (st.glow ?? 1) >= 0.5;
+  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) {
+    const H = st.M[x][y];
+    for (let z = 0; z < H; z++) {
+      const top = z === H - 1;
+      let look = lit ? "gold" : st.mode === "loss" ? "graphite" : "plain", lift = 0;
+      if (st.spare && st.spare[0] === x && st.spare[1] === y && top) look = "amber";
+      if (st.drop && st.drop.x === x && st.drop.y === y && top) lift = +((1 - ease(st.drop.k)) * 2.2).toFixed(3);
+      out.push([x, y, z, look, lift]);
+    }
+  }
+  return out;
+}
+const lightOf = (st) => (st.mode === "win" ? "win" : st.mode === "loss" ? "loss" : st.mode === "reveal" ? "reveal" : "play");
+const key3d = (st) => JSON.stringify([cubesFor(st), lightOf(st), Math.round((st.glow ?? 1) * 4) / 4, st.lamp ?? null]);
 
-  const padX = 12, iw = bw - 2 * padX, stripH = 44, stripY = bh - 12 - stripH;
-  // the shadow cards: small, in one row
+// st: { T, M (the stack now), Mc (the stack at the last Check, or null), mode: live | fresh | stale | none | win | loss | reveal,
+//       sel, drop: { x, y, k } (a cube falling in, 0..1), spare: [x, y], moves, glow (0..1), lamp (lit view or null),
+//       lampFree (the lamp still to spend), thumb (draw the ghost thumb), file (the render to show) }
+function board(L, st, w, hgt) {
+  const bw = Math.floor(w - 16), bh = Math.floor(hgt - 8), n = L.n, hm = L.hm, nv = L.views;
+  const fin = st.mode === "win" || st.mode === "loss" || st.mode === "reveal";
+  const padX = 12, iw = bw - 2 * padX;
+  // the cards: small, in one row, frosted panels over the drafting sheet
   const gapV = 8, cardW = (iw - gapV * (nv - 1)) / nv;
   const sz = Math.floor(Math.min((cardW - 16) / 2, 50));
-  const cardH = 30 + sz + 8, cardY = 12;
+  const cardH = 30 + sz + 8, cardY = 10;
+  const lineY = cardY + cardH + 18;
+  // the isometric build, as large as the room allows (room above for the column tag)
+  const tagRoom = 24, zTop = lineY + 8, zh = bh - 8 - zTop;
+  const ext = n + 2 * MARGIN, tall = ext + hm + PLATE + PLINTH;
+  const e = Math.min(66, (0.97 * bw) / (1.732 * ext), (zh - tagRoom) / tall);
+  const dx = e * 0.866, dy = e * 0.5;
+  const ox = bw / 2, oy = zTop + tagRoom + (zh - tagRoom - tall * e) / 2 + (MARGIN + hm) * e;
+  const P = (x, y, z) => [ox + (x - y) * dx, oy + (x + y) * dy - z * e];
+  const pt = (a) => a.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+
+  const spec = { game: "blueprint", file: st.file, bw, bh, e: +e.toFixed(4), ox: +ox.toFixed(3), oy: +oy.toFixed(3), n, hm, light: lightOf(st), glow: Math.round((st.glow ?? 1) * 4) / 4, lamp: st.lamp ?? null, cubes: cubesFor(st) };
+  window.__spec3d = spec;
+
+  const wrap = h("div", { class: "board bp3", style: { width: bw + "px", height: bh + "px" } });
+  wrap.append(h("img", { class: "art", src: st.file, alt: "", style: { position: "absolute", inset: "0", width: "100%", height: "100%", borderRadius: "14px", display: "block" } }));
+  const svg = svgEl(bw, bh, "");
+  Object.assign(svg.style, { position: "absolute", inset: "0", display: "block" });
+  wrap.append(svg);
+  svg.append(s("defs", {},
+    s("radialGradient", { id: "lampGlow" }, s("stop", { offset: "0", "stop-color": "#ffd27a", "stop-opacity": 0.75 }), s("stop", { offset: "1", "stop-color": "#ffd27a", "stop-opacity": 0 })),
+    s("linearGradient", { id: "cardG", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "rgb(14 30 74 / 0.86)" }), s("stop", { offset: "1", "stop-color": "rgb(6 14 40 / 0.9)" })),
+    s("linearGradient", { id: "cardLit", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: "0", "stop-color": "rgb(92 66 18 / 0.92)" }), s("stop", { offset: "1", "stop-color": "rgb(30 22 10 / 0.92)" })),
+  ));
+  svg.append(s("radialGradient", { id: "vig", cx: "50%", cy: "62%", r: "72%" }, s("stop", { offset: "0.55", "stop-color": "#020616", "stop-opacity": 0 }), s("stop", { offset: "1", "stop-color": "#020616", "stop-opacity": 0.6 })),
+    s("rect", { width: bw, height: bh, rx: 14, fill: "url(#vig)" }),
+    s("rect", { x: 0.5, y: 0.5, width: bw - 1, height: bh - 1, rx: 14, fill: "none", stroke: "rgb(255 255 255 / 0.16)", "stroke-width": 1 }));
+
   const showMine = st.mode === "live" ? st.M : st.mode === "none" ? null : fin ? st.M : st.Mc;
-  const m = showMine ? matches(showMine, st.T, L) : null;
+  const m = showMine ? matches(showMine, st.T, L) : null, mLive = matches(st.M, st.T, L);
   const gv = svg.appendChild(s("g", {}));
   for (let i = 0; i < nv; i++) {
-    const v = VIEWS[i], cx0 = padX + i * (cardW + gapV);
-    gv.append(s("rect", { x: cx0, y: cardY, width: cardW, height: cardH, rx: 10, fill: "rgb(4 12 40 / 0.38)", stroke: "rgb(255 255 255 / 0.14)", "stroke-width": 1 }));
-    let bk, kind;
-    if (st.mode === "none") { bk = "q"; kind = "none"; }
+    const v = VIEWS[i], cx0 = padX + i * (cardW + gapV), lit = st.lamp === v;
+    gv.append(s("rect", { x: cx0, y: cardY, width: cardW, height: cardH, rx: 11, fill: lit ? "url(#cardLit)" : "url(#cardG)", stroke: lit ? "#ffd27a" : "rgb(255 255 255 / 0.2)", "stroke-width": lit ? 1.6 : 1 }),
+      s("path", { d: `M${cx0 + 10} ${cardY + 1}H${cx0 + cardW - 10}`, stroke: "rgb(255 255 255 / 0.22)", "stroke-width": 1 }));
+    let bk, kind, mine = showMine;
+    if (lit && !fin) { mine = st.M; bk = mLive[i] ? "tick" : "ring"; kind = mLive[i] ? "match" : "live"; }
+    else if (st.mode === "none") { bk = "q"; kind = "none"; }
     else if (st.mode === "live") { bk = m[i] ? "tick" : "ring"; kind = m[i] ? "match" : "live"; }
     else if (st.mode === "loss") { bk = m[i] ? "tick" : "cross"; kind = m[i] ? "match" : "fail"; }
     else { bk = m[i] ? "tick" : "cross"; kind = st.mode === "stale" ? "stale" : m[i] ? "match" : "miss"; }
-    badge(gv, cx0 + 16, cardY + 15, bk, st.mode === "stale");
-    gv.append(s("text", { x: cx0 + 30, y: cardY + 20, "font-size": 12, "font-weight": 800, fill: "#fff" }, VNAME[v]));
+    badge(gv, cx0 + 16, cardY + 15, bk, st.mode === "stale" && !lit);
+    gv.append(s("text", { x: cx0 + 30, y: cardY + 20, "font-size": 12, "font-weight": 800, fill: lit ? "#fff3cf" : "#fff" }, VNAME[v]));
+    if (lit || (st.lampFree && !fin)) lampIcon(gv, cx0 + cardW - 14, cardY + 14, lit);
     const px = cx0 + (cardW - (2 * sz + 6)) / 2, py = cardY + 30;
     panel(gv, px, py, sz, n, hm, v, shadow(st.T, n, hm, v), "goal");
-    panel(gv, px + sz + 6, py, sz, n, hm, v, showMine ? shadow(showMine, n, hm, v) : null, kind, kind === "fail" ? shadow(st.T, n, hm, v) : null);
+    panel(gv, px + sz + 6, py, sz, n, hm, v, mine ? shadow(mine, n, hm, v) : null, kind, kind === "fail" ? shadow(st.T, n, hm, v) : null);
   }
-  // the one line under the cards: which side is which, and whether your shadows are up to date
-  const lineY = cardY + cardH + 17;
+  // the one line under the cards: whether your shadows are up to date (and which view the lamp keeps live)
+  const LN = st.lamp ? VNAME[st.lamp] : "";
   const LINE = {
-    live: ["Goal left, yours right: live as you build", "#ffffffcc"],
-    none: ["Goal left, yours right: press Check to see yours", "#ffffffcc"],
-    fresh: ["Goal left, yours right: as at your last Check", "#ffffffcc"],
-    stale: [`${st.moves || 1} ${st.moves === 1 ? "change" : "changes"} since your last Check`, "#ffd27a"],
+    live: ["Goal left, yours right: live as you build", "#ffffffd9"],
+    none: [st.lamp ? `${LN} lit live · Check shows the others` : st.lampFree ? "Light one card live (once); Check shows the rest" : "Goal left, yours right: Check to see yours", "#ffffffd9"],
+    fresh: [st.lamp ? `${LN} lit live · the others as at your last Check` : "Goal left, yours right: as at your last Check", "#ffffffd9"],
+    stale: [`${st.moves || 1} ${st.moves === 1 ? "change" : "changes"} since your last Check${st.lamp ? ` · ${LN} still live` : ""}`, "#ffd27a"],
     win: ["All shadows match", "#9cf5c4"],
     loss: ["Crossed: extra squares · dashed: missing", "#ffb3bd"],
-    reveal: ["Solid: the par stack · amber: your spare cube", "#ffe9a8"],
+    reveal: ["Solid: the par stack · amber glass: your spare cube", "#ffe9a8"],
   }[st.mode];
-  if (st.mode === "stale") gv.append(s("rect", { x: padX + 30, y: lineY - 14, width: iw - 60, height: 20, rx: 10, fill: "rgb(255 181 71 / 0.16)", stroke: "rgb(255 210 122 / 0.6)", "stroke-width": 1 }));
-  gv.append(s("text", { x: bw / 2, y: lineY, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: LINE[1] }, LINE[0]));
+  gv.append(s("rect", { x: padX + 18, y: lineY - 14, width: iw - 36, height: 20, rx: 10, fill: st.mode === "stale" ? "rgb(60 36 4 / 0.72)" : "rgb(4 12 36 / 0.62)", stroke: st.mode === "stale" ? "rgb(255 210 122 / 0.6)" : "rgb(255 255 255 / 0.12)", "stroke-width": 1 }),
+    s("text", { x: bw / 2, y: lineY, "text-anchor": "middle", "font-size": 12, "font-weight": 700, fill: LINE[1] }, LINE[0]));
 
-  // the isometric stack, as large as the room allows
-  const zTop = lineY + 4, zh = stripY - 4 - zTop;
-  const e = Math.min(64, (0.94 * iw) / (1.732 * n), (zh - 26) / (n + hm + 0.22));
-  const dx = e * 0.866, dy = e * 0.5;
-  const contentH = (n + hm + 0.22) * e + 20;
-  const ox = bw / 2, oy = zTop + (zh - contentH) / 2 + hm * e + 4;
-  const P = (x, y, z) => [ox + (x - y) * dx, oy + (x + y) * dy - z * e];
-  const pt = (a) => a.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  // over the render: the plinth labels, the empty-cell marks, the picked column and its tag, the spare's tag
   const iso = svg.appendChild(s("g", {}));
-  iso.append(s("text", { x: padX + 4, y: zTop + 16, "font-size": 11, "font-weight": 700, fill: "rgb(255 255 255 / 0.7)" }, `Base ${n} × ${n}`),
-    s("text", { x: bw - padX - 4, y: zTop + 16, "text-anchor": "end", "font-size": 11, "font-weight": 700, fill: "rgb(255 255 255 / 0.7)" }, `Up to ${hm} high`));
-  if (st.glow) iso.append(s("ellipse", { cx: ox, cy: oy + n * dy - hm * e * 0.3, rx: n * dx * 1.25 * st.glow + 1, ry: (n * dy + hm * e) * 0.8 * st.glow + 1, fill: "url(#lit)" }));
-  const t = 0.22 * e, dn = (p) => [p[0], p[1] + t];
-  iso.append(
-    s("polygon", { points: pt([P(0, n, 0), P(n, n, 0), dn(P(n, n, 0)), dn(P(0, n, 0))]), fill: "#10316f", stroke: "rgb(255 255 255 / 0.5)", "stroke-width": 1, "stroke-linejoin": "round" }),
-    s("polygon", { points: pt([P(n, n, 0), P(n, 0, 0), dn(P(n, 0, 0)), dn(P(n, n, 0))]), fill: "#0b2757", stroke: "rgb(255 255 255 / 0.5)", "stroke-width": 1, "stroke-linejoin": "round" }),
-    s("polygon", { points: pt([P(0, 0, 0), P(n, 0, 0), P(n, n, 0), P(0, n, 0)]), fill: "rgb(160 205 255 / 0.2)", stroke: "rgb(255 255 255 / 0.8)", "stroke-width": 1.2, "stroke-linejoin": "round" }),
-  );
-  for (let i = 1; i < n; i++) iso.append(s("path", { d: `M${P(i, 0, 0).join(" ")}L${P(i, n, 0).join(" ")}M${P(0, i, 0).join(" ")}L${P(n, i, 0).join(" ")}`, stroke: "rgb(255 255 255 / 0.4)", "stroke-width": 1 }));
-  const lab = (a, b, txt, ang) => {
-    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2 + t;
-    return s("text", { x: 0, y: 0, transform: `translate(${mx + (ang < 0 ? 9 : -9)} ${my + 13}) rotate(${ang})`, "text-anchor": "middle", "font-size": 11, "font-weight": 800, "letter-spacing": 0.8, fill: "rgb(255 255 255 / 0.85)" }, txt);
-  };
-  iso.append(lab(P(n, 0, 0), P(n, n, 0), "FRONT", -30), lab(P(0, n, 0), P(n, n, 0), "SIDE", 30));
+  const zMid = -PLATE - PLINTH / 2;
+  const lab = (p, txt, ang) => s("text", { x: 0, y: 0, transform: `translate(${p[0].toFixed(1)} ${(p[1] + 4).toFixed(1)}) rotate(${ang})`, "text-anchor": "middle", "font-size": Math.max(10, Math.min(13, e * 0.3)), "font-weight": 800, "letter-spacing": 1.2, fill: "#f3d79a", opacity: 0.9 }, txt);
+  iso.append(lab(P(n + MARGIN, n / 2, zMid), "FRONT", -30), lab(P(n / 2, n + MARGIN, zMid), "SIDE", 30));
   const sel = fin ? null : st.sel;
-  for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) if (!st.M[x][y]) {
-    const c = P(x + 0.5, y + 0.5, 0), a = Math.max(3, e * 0.12);
-    iso.append(s("path", { d: `M${c[0] - a} ${c[1]}H${c[0] + a}M${c[0]} ${c[1] - a * 0.55}V${c[1] + a * 0.55}`, stroke: "rgb(255 255 255 / 0.45)", "stroke-width": 1.4, "stroke-linecap": "round" }));
+  if (!fin) for (let x = 0; x < n; x++) for (let y = 0; y < n; y++) if (!st.M[x][y]) {
+    const c = P(x + 0.5, y + 0.5, 0), a = Math.max(3, e * 0.1);
+    iso.append(s("path", { d: `M${c[0] - a} ${c[1]}H${c[0] + a}M${c[0]} ${c[1] - a * 0.55}V${c[1] + a * 0.55}`, stroke: "rgb(200 225 255 / 0.5)", "stroke-width": 1.4, "stroke-linecap": "round" }));
   }
-  if (sel) iso.append(s("polygon", { points: pt([P(sel[0], sel[1], 0), P(sel[0] + 1, sel[1], 0), P(sel[0] + 1, sel[1] + 1, 0), P(sel[0], sel[1] + 1, 0)]), fill: "rgb(34 228 255 / 0.28)", stroke: "#22e4ff", "stroke-width": 2, "stroke-linejoin": "round" }));
-  const won = st.mode === "win" && (st.glow ?? 1) > 0.3;
-  const cubeAt = (x, y, z, look, isSel, lift = 0) => {
-    const Q = (a, b, c) => { const p = P(a, b, c); return [p[0], p[1] - lift * e]; };
-    const top = [Q(x, y, z + 1), Q(x + 1, y, z + 1), Q(x + 1, y + 1, z + 1), Q(x, y + 1, z + 1)];
-    const left = [Q(x, y + 1, z), Q(x + 1, y + 1, z), Q(x + 1, y + 1, z + 1), Q(x, y + 1, z + 1)];
-    const right = [Q(x + 1, y + 1, z), Q(x + 1, y, z), Q(x + 1, y, z + 1), Q(x + 1, y + 1, z + 1)];
-    if (look === "ghost" || look === "spare") {
-      const c = look === "spare" ? "#ffc861" : "#22e4ff";
-      for (const f of [left, right, top]) iso.append(s("polygon", { points: pt(f), fill: look === "spare" ? "rgb(255 200 97 / 0.22)" : "rgb(34 228 255 / 0.12)", stroke: c, "stroke-width": look === "spare" ? 2 : 1.5, "stroke-dasharray": "4 3", "stroke-linejoin": "round" }));
-      return;
+  if (sel) {
+    const H = st.M[sel[0]][sel[1]], [x, y] = sel;
+    const face = (z) => [P(x, y, z), P(x + 1, y, z), P(x + 1, y + 1, z), P(x, y + 1, z)];
+    if (H < hm) {
+      const left = [P(x, y + 1, H), P(x + 1, y + 1, H), P(x + 1, y + 1, H + 1), P(x, y + 1, H + 1)];
+      const right = [P(x + 1, y + 1, H), P(x + 1, y, H), P(x + 1, y, H + 1), P(x + 1, y + 1, H + 1)];
+      for (const f of [left, right, face(H + 1)]) iso.append(s("polygon", { points: pt(f), fill: "rgb(34 228 255 / 0.1)", stroke: "#22e4ff", "stroke-width": 1.5, "stroke-dasharray": "4 3", "stroke-linejoin": "round" }));
     }
-    const gold = look === "lit";
-    const ed = { stroke: gold ? "#8a5f1e" : "#1b3f85", "stroke-opacity": 0.65, "stroke-width": 1, "stroke-linejoin": "round" };
-    const cg = s("g", { opacity: look === "dark" ? 0.55 : 1 });
-    cg.append(s("polygon", { points: pt(left), fill: gold ? "url(#wLeft)" : "url(#cLeft)", ...ed }), s("polygon", { points: pt(right), fill: gold ? "url(#wRight)" : "url(#cRight)", ...ed }), s("polygon", { points: pt(top), fill: gold ? "url(#wTop)" : "url(#cTop)", ...ed }),
-      s("path", { d: `M${top[3].join(" ")}L${top[2].join(" ")}L${top[1].join(" ")}`, fill: "none", stroke: "#fff", "stroke-opacity": 0.9, "stroke-width": 1.3, "stroke-linecap": "round", "stroke-linejoin": "round" }),
-      s("path", { d: `M${left[1].join(" ")}V${left[2][1].toFixed(1)}`, fill: "none", stroke: "#fff", "stroke-opacity": 0.5, "stroke-width": 1, "stroke-linecap": "round" }));
-    if (look === "dark") cg.setAttribute("filter", "saturate(0.3)");
-    iso.append(cg);
-    if (isSel) iso.append(s("polygon", { points: pt(top), fill: "none", stroke: "#22e4ff", "stroke-width": 2.4, "stroke-linejoin": "round" }));
-  };
-  for (let d = 0; d <= 2 * n - 2; d++) for (let x = 0; x < n; x++) {
-    const y = d - x;
-    if (y < 0 || y >= n) continue;
-    const H = st.M[x][y], isSel = sel && sel[0] === x && sel[1] === y;
-    const spareHere = st.spare && st.spare[0] === x && st.spare[1] === y;
-    const dropHere = st.drop && st.drop.x === x && st.drop.y === y;
-    for (let z = 0; z < H; z++) {
-      const top = z === H - 1;
-      if (spareHere && top) { cubeAt(x, y, z, "spare"); continue; }
-      if (dropHere && top) { cubeAt(x, y, z, "plain", isSel, (1 - ease(st.drop.k)) * 2.2); continue; }
-      cubeAt(x, y, z, won ? "lit" : st.mode === "loss" ? "dark" : "plain", isSel && top);
-    }
-    if (isSel && H < hm && !fin) cubeAt(x, y, H, "ghost");
+    iso.append(s("polygon", { points: pt(face(H)), fill: "rgb(34 228 255 / 0.18)", stroke: "#22e4ff", "stroke-width": 2.2, "stroke-linejoin": "round" }));
+    // the readout floats above the column, clear of the thumb that tapped it
+    const tp = P(x + 0.5, y + 0.5, Math.min(hm, H + 1)), txt = `${"ABCDE"[y]}${x + 1} · ${H} ${H === 1 ? "cube" : "cubes"}`;
+    const tw = txt.length * 7 + 18, ty = Math.max(zTop + 2, tp[1] - e * 0.5 - 26), tx = clamp(tp[0], padX + tw / 2, bw - padX - tw / 2);
+    iso.append(s("path", { d: `M${tp[0].toFixed(1)} ${(ty + 22).toFixed(1)}V${(tp[1] - e * 0.5 + 2).toFixed(1)}`, stroke: "#22e4ff", "stroke-width": 1.4, opacity: 0.8 }),
+      s("rect", { x: tx - tw / 2, y: ty, width: tw, height: 22, rx: 11, fill: "rgb(4 16 40 / 0.88)", stroke: "#22e4ff", "stroke-width": 1.4 }),
+      s("text", { x: tx, y: ty + 15.5, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#e8fbff" }, txt));
   }
   if (st.spare) {
     const p = P(st.spare[0] + 0.5, st.spare[1] + 0.5, st.M[st.spare[0]][st.spare[1]] + 0.15);
-    iso.append(s("rect", { x: p[0] - 26, y: p[1] - 30, width: 52, height: 20, rx: 10, fill: "#3a2a08", stroke: "#ffc861", "stroke-width": 1.2 }),
-      s("text", { x: p[0], y: p[1] - 16, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#ffe9a8" }, "spare"));
+    iso.append(s("rect", { x: p[0] - 28, y: p[1] - 34, width: 56, height: 22, rx: 11, fill: "#3a2a08", stroke: "#ffc861", "stroke-width": 1.3 }),
+      s("text", { x: p[0], y: p[1] - 18.5, "text-anchor": "middle", "font-size": 12.5, "font-weight": 800, fill: "#ffe9a8" }, "spare"));
   }
-  // the strip: the picked column and the minus (a 44 px target); empty at a finish (the plaque sits there)
-  if (!fin) {
-    const sg = svg.appendChild(s("g", {}));
-    sg.append(s("rect", { x: padX, y: stripY, width: iw, height: stripH, rx: 12, fill: "rgb(4 12 40 / 0.6)", stroke: "rgb(255 255 255 / 0.18)", "stroke-width": 1 }));
-    const has = sel && st.M[sel[0]][sel[1]] > 0;
-    const l1 = sel ? `Column ${"ABCDE"[sel[1]]}${sel[0] + 1}: ${st.M[sel[0]][sel[1]]} ${st.M[sel[0]][sel[1]] === 1 ? "cube" : "cubes"}` : "Tap a column to add a cube";
-    const l2 = L.live ? "Your shadows update as you build" : "Shadows update on Check · a miss costs 5";
-    sg.append(s("text", { x: padX + 12, y: stripY + 19, "font-size": 14, "font-weight": 800, fill: "#fff" }, l1), s("text", { x: padX + 12, y: stripY + 36, "font-size": 12, "font-weight": 600, fill: "rgb(255 255 255 / 0.78)" }, l2));
-    const bx = bw - padX - 44;
-    sg.append(s("rect", { x: bx, y: stripY, width: 44, height: 44, rx: 12, fill: "#26376b", stroke: has ? "rgb(255 255 255 / 0.7)" : "rgb(255 255 255 / 0.2)", "stroke-width": 1.4, opacity: has ? 1 : 0.5 }),
-      s("rect", { x: bx + 13, y: stripY + 20.5, width: 18, height: 3.4, rx: 1.7, fill: "#fff", opacity: has ? 1 : 0.6 }));
+  // the ghost thumb (start only): a 44 px touch ring on a column and the thumb coming up from the lower right
+  if (st.thumb) {
+    const c = P(n - 1 + 0.5, 1 + 0.5, 0), r = 22;
+    const th = s("g", { transform: `translate(${c[0].toFixed(1)} ${c[1].toFixed(1)}) rotate(58)` });
+    th.append(s("rect", { x: -16, y: -19, width: 150, height: 38, rx: 19, fill: "rgb(255 232 214 / 0.26)", stroke: "rgb(255 255 255 / 0.7)", "stroke-width": 1.4 }),
+      s("rect", { x: -11, y: -12, width: 26, height: 24, rx: 10, fill: "rgb(255 255 255 / 0.22)", stroke: "rgb(255 255 255 / 0.45)", "stroke-width": 1 }));
+    iso.append(th, s("circle", { cx: c[0], cy: c[1], r, fill: "none", stroke: "#fff", "stroke-width": 1.8, "stroke-dasharray": "5 4" }),
+      s("rect", { x: c[0] - r - 76, y: c[1] - 11, width: 68, height: 22, rx: 11, fill: "rgb(4 16 40 / 0.85)", stroke: "rgb(255 255 255 / 0.5)", "stroke-width": 1 }),
+      s("text", { x: c[0] - r - 42, y: c[1] + 4.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#fff" }, "44 px+"));
   }
-  const wrap = h("div", { class: "board", style: { width: bw + "px", height: bh + "px" } });
-  wrap.append(svg);
-  wrap.dataset.plaqueY = String(stripY + stripH / 2);
+  wrap.dataset.plaqueY = String(Math.round(bh - 36));
   return wrap;
 }
 
@@ -778,8 +776,38 @@ const GOAL = {
   hard: "Cast all three shadows",
   expert: "Cast the front and side shadows",
 };
-// the clip (Normal): three cubes go on, Check (one tick), two more cubes (stale), Check: all three tick and the stack lights
-const CLIP = { adds1: [0.3, 0.9, 1.5], check1: 2.4, adds2: [3.6, 4.3], check2: 5.4, plaque: 6.6 };
+const MINUS = () => s("svg", { width: 20, height: 20, viewBox: "0 0 20 20" }, s("path", { d: "M4 10h12", stroke: "currentColor", "stroke-width": 2.6, "stroke-linecap": "round" }));
+// the clip (Normal): three cubes go on, the lamp lights Side, Check, two more cubes (Front and Top stale, Side live), Check:
+// all three tick and the stack turns to gold
+const CLIP = { adds1: [0.3, 0.9, 1.5], lamp: 1.95, check1: 2.4, adds2: [3.6, 4.3], check2: 5.4, plaque: 6.6 };
+function clipState(D, t) {
+  const W = winBuild(D), F = W.M, M0 = copy(F), order = [];
+  const r = rng(31);
+  while (order.length < 5) {
+    const c = pickCol(M0, Math.floor(r() * 1e6));
+    if (!c) break;
+    M0[c[0]][c[1]]--; order.unshift(c);
+  }
+  const adds = [...CLIP.adds1, ...CLIP.adds2];
+  const M = copy(M0);
+  let drop = null, sel = order[0];
+  adds.forEach((a, i) => { if (t >= a) { M[order[i][0]][order[i][1]]++; sel = order[i]; if (t < a + 0.35) drop = { x: order[i][0], y: order[i][1], k: (t - a) / 0.35 }; } });
+  const st = { T: D.T, M, sel, drop, Mc: null, lamp: t >= CLIP.lamp ? "side" : null, lampFree: t < CLIP.lamp };
+  const at1 = copy(M0); CLIP.adds1.forEach((_, i) => at1[order[i][0]][order[i][1]]++);
+  st.checks = t >= CLIP.check2 ? 2 : t >= CLIP.check1 ? 1 : 0;
+  if (t >= CLIP.check2) { st.mode = "win"; st.glow = Math.round(ease((t - CLIP.check2) / 0.8) * 4) / 4; }
+  else if (t >= CLIP.adds2[0]) { st.Mc = at1; st.mode = "stale"; st.moves = t >= CLIP.adds2[1] ? 2 : 1; st.checkGlow = t > CLIP.check2 - 0.6; }
+  else if (t >= CLIP.check1) { st.Mc = at1; st.mode = "fresh"; }
+  else { st.mode = "none"; st.checkGlow = t > CLIP.check1 - 0.5; }
+  st.lampTap = t >= CLIP.lamp - 0.25 && t < CLIP.lamp + 0.3;
+  if (t >= CLIP.plaque) st.plaqueOn = true;
+  return st;
+}
+// the clip shows Blender frames; frames that would look the same share one file (the first frame index with that scene)
+function clipFile(D, t) {
+  const i0 = clamp(Math.round(t * 20), 0, 159), k = key3d(clipState(D, i0 / 20));
+  for (let i = 0; i <= i0; i++) if (key3d(clipState(D, i / 20)) === k) return `.cache/3d/blueprint/clip/f${String(i).padStart(4, "0")}.jpg`;
+}
 
 page({
   kind: "puzzle",
@@ -790,48 +818,33 @@ page({
     const D = deal(key), L = D.L;
     const nv = L.views, none = Array(nv).fill(false);
     const wantOnly = (...ix) => none.map((_, i) => ix.includes(i));
-    let st = { T: D.T, M: zeros(L.n), Mc: null, mode: "none" }, timer = 0.9, secs, checks = 0, checkGlow = false;
-    if (state === "start") { timer = 1; }
-    else if (state === "play-a") { st.M = variant(D, wantOnly(0), 3, 8, 3); st.Mc = st.M; st.mode = "fresh"; st.sel = pickCol(st.M, 4); timer = 0.66; checks = 1; }
-    else if (state === "play-b") { const P2 = stalePair(D, wantOnly(0), 6, 11, 5, 2); Object.assign(st, P2, { mode: "stale", sel: pickCol(P2.M, 6) }); timer = 0.42; checks = 2; checkGlow = true; }
-    else if (state === "win" || state === "reveal") { const W = winBuild(D); st.M = W.M; st.mode = state === "win" ? "win" : "reveal"; st.glow = 1; if (state === "reveal") st.spare = W.spare; timer = 0.5; checks = 3; }
-    else if (state === "loss") { st.M = variant(D, wantOnly(0), 5, 10, 7); st.mode = "loss"; timer = 0.03; secs = 3; checks = 3; }
+    const lampy = !L.live && L.views === 3;
+    let st = { T: D.T, M: zeros(L.n), Mc: null, mode: "none", lampFree: lampy }, timer = 0.9, secs, checks = 0, checkGlow = false;
+    if (state === "start") { timer = 1; st.thumb = true; }
+    else if (state === "play-a") { st.M = variant(D, wantOnly(0), 3, 8, 3); st.Mc = st.M; st.mode = "fresh"; st.sel = pickCol(st.M, 4); st.lamp = "side"; st.lampFree = false; timer = 0.66; checks = 1; }
+    else if (state === "play-b") { const P2 = stalePair(D, wantOnly(0), 6, 11, 5, 2); Object.assign(st, P2, { mode: "stale", sel: pickCol(P2.M, 6), lamp: "side", lampFree: false }); timer = 0.42; checks = 2; checkGlow = true; }
+    else if (state === "win" || state === "reveal") { const W = winBuild(D); st.M = W.M; st.mode = state === "win" ? "win" : "reveal"; st.glow = 1; st.lamp = "side"; st.lampFree = false; if (state === "reveal") st.spare = W.spare; timer = 0.5; checks = 3; }
+    else if (state === "loss") { st.M = variant(D, wantOnly(0), 5, 10, 7); st.mode = "loss"; st.lamp = "front"; st.lampFree = false; timer = 0.03; secs = 3; checks = 3; }
     else if (key === "easy") { st.M = variant(D, wantOnly(1), 2, 5, 8); st.mode = "live"; st.sel = pickCol(st.M, 9); }
     else if (state === "normal") { st.M = variant(D, none, 2, 5, 10); st.mode = "none"; st.sel = pickCol(st.M, 11); }
-    else if (key === "hard") { const P2 = stalePair(D, none, 6, 10, 12, 3); Object.assign(st, P2, { mode: "stale", sel: pickCol(P2.M, 13) }); checks = 1; checkGlow = true; }
+    else if (key === "hard") { const P2 = stalePair(D, none, 6, 10, 12, 3); Object.assign(st, P2, { mode: "stale", sel: pickCol(P2.M, 13), lamp: "front", lampFree: false }); checks = 1; checkGlow = true; }
     else if (key === "expert") { st.M = variant(D, wantOnly(0), 8, 13, 14); st.Mc = st.M; st.mode = "fresh"; st.sel = pickCol(st.M, 15); checks = 2; }
     else if (state === "clip") {
-      // build order: the win build minus its last five cubes (top cubes first off), put back one at a time
-      const W = winBuild(D), F = W.M, M0 = copy(F), order = [];
-      const r = rng(31);
-      while (order.length < 5) {
-        const c = pickCol(M0, Math.floor(r() * 1e6));
-        if (!c) break;
-        M0[c[0]][c[1]]--; order.unshift(c);
-      }
-      const adds = [...CLIP.adds1, ...CLIP.adds2];
-      const M = copy(M0);
-      let drop = null, sel = order[0];
-      adds.forEach((a, i) => { if (t >= a) { M[order[i][0]][order[i][1]]++; sel = order[i]; if (t < a + 0.35) drop = { x: order[i][0], y: order[i][1], k: (t - a) / 0.35 }; } });
-      if (t < adds[0]) sel = order[0];
-      st.M = M; st.sel = sel; st.drop = drop;
-      const at1 = copy(M0); CLIP.adds1.forEach((_, i) => at1[order[i][0]][order[i][1]]++);
-      checks = t >= CLIP.check2 ? 2 : t >= CLIP.check1 ? 1 : 0;
-      if (t >= CLIP.check2) { st.mode = "win"; st.glow = ease((t - CLIP.check2) / 0.8); }
-      else if (t >= CLIP.adds2[0]) { st.Mc = at1; st.mode = "stale"; st.moves = t >= CLIP.adds2[1] ? 2 : 1; checkGlow = t > CLIP.check2 - 0.6; }
-      else if (t >= CLIP.check1) { st.Mc = at1; st.mode = "fresh"; }
-      else { st.mode = "none"; checkGlow = t > CLIP.check1 - 0.5; }
+      st = clipState(D, t);
+      checks = st.checks; checkGlow = !!st.checkGlow;
       timer = 0.7 - t * 0.012;
-      if (t >= CLIP.plaque) st.plaqueOn = true;
     }
     const used = cubesOf(st.M), over = used - D.par;
+    // the render to show: one still per state and size, or the clip frame for this moment
+    const stillFor = (w, hgt) => `assets/3d/blueprint/${state}-${Math.floor(w - 16)}x${Math.floor(hgt - 8)}.webp`;
+    const drawBoard = (w, hgt) => { st.file = state === "clip" ? clipFile(D, t) : stillFor(w, hgt); return board(L, st, w, hgt); };
     if (state === "reveal") {
       return {
         name: "Blueprint",
         reveal: {
           score: 190, title: "Matched", sub: "1 cube over par", mode: "Practice · Normal",
-          left: `${checks} Checks · 1 missed`, right: `${used} cubes · par ${D.par}`,
-          board: (w, hgt) => board(L, st, w, hgt),
+          left: `${checks} Checks · 1 missed · lamp on Side`, right: `${used} cubes · par ${D.par}`,
+          board: (w, hgt) => drawBoard(w, hgt),
         },
       };
     }
@@ -842,11 +855,16 @@ page({
       level: key,
       timer, secs,
       fig: { value: String(used), unit: "cubes", sub: [["Par", String(D.par)]], tone: st.mode === "win" ? "gold" : st.mode === "loss" ? "bad" : "" },
-      finish: st.mode === "win" && (state !== "clip" || st.glow > 0.3) ? "win" : st.mode === "loss" ? "loss" : null,
-      board: (w, hgt) => board(L, st, w, hgt),
+      finish: st.mode === "win" && (state !== "clip" || st.glow >= 0.5) ? "win" : st.mode === "loss" ? "loss" : null,
+      board: (w, hgt) => drawBoard(w, hgt),
       after: (stage) => {
         const b = stage.querySelector(".board"), pl = stage.querySelector(".finplaque");
         if (b && pl) pl.style.top = (b.offsetTop + parseFloat(b.dataset.plaqueY)) + "px";
+        if (st.lampTap) {
+          // the clip's lamp tap: a touch ring on the Side card
+          const ring = h("div", { style: { position: "absolute", left: (b.offsetLeft + 12 + (b.offsetWidth - 24 - 16) / 3 * 1.5 + 8) + "px", top: (b.offsetTop + 50) + "px", width: "44px", height: "44px", marginLeft: "-22px", marginTop: "-22px", borderRadius: "50%", border: "2px solid #fff", background: "rgb(255 210 122 / 0.25)", boxShadow: "0 0 16px rgb(255 210 122 / 0.8)" } });
+          stage.append(ring);
+        }
       },
     };
     const finDock = () => h("div", { class: "row" }, h("div", { class: "btn gold" }, "See the answer"));
@@ -858,7 +876,8 @@ page({
       p.run = { win: false, title: "Time's up", sub: "two of three shadows are off", score: "+58" };
     } else {
       const glow = checkGlow ? { boxShadow: "0 4px 0 var(--jz-gold-ledge), 0 0 18px rgb(226 192 122 / 0.85)", filter: "brightness(1.1)" } : {};
-      p.dock = () => [h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), h("div", { class: "btn" }, ICON.reset(), "Reset"), h("div", { class: "btn gold" + (used === 0 ? " dim" : ""), style: { flex: "1.6 1 0", ...glow } }, "Check"))];
+      const canRemove = st.sel && st.M[st.sel[0]][st.sel[1]] > 0;
+      p.dock = () => [h("div", { class: "row" }, h("div", { class: "btn" }, ICON.undo(), "Undo"), h("div", { class: "btn" + (canRemove ? "" : " dim") }, MINUS(), "Remove"), h("div", { class: "btn gold" + (used === 0 ? " dim" : ""), style: { flex: "1.3 1 0", ...glow } }, "Check"))];
     }
     return p;
   },

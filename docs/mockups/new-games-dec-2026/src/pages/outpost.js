@@ -1,10 +1,259 @@
 // title: Outpost (mockup)
-// captions: {"start": "Dark, lit map: the portal, a glowing road, eight hex sockets and the core crystal; the tower band and Send early below.", "play-a": "Wave 3: a socket is picked and Mortar chosen (splash, cracks armour, misses flyers); its range covers the bend. Rings show each special charging.", "play-b": "Wave 6: the Frost tower's ring was full, a tap fires Freeze and holds the pack in ice; its ring starts again from empty.", "win": "Wave 8 cleared: the core blazes gold, the road lights, every special ready.", "loss": "All four hearts gone with 9 s left (red countdown): orbs at the core, the crystal cracked and dark.", "reveal": "Reveal: score at the top, the final map with where Freeze and Chain landed and the hearts kept.", "easy": "Easy: 6 waves, one short road, 8 sockets, grunts and runners.", "normal": "Normal: 8 waves, one road, 8 sockets, armoured orbs join.", "hard": "Hard: 10 waves, two portals, 10 sockets, flyers cross the map.", "expert": "Expert: 12 waves, two portals and a fork, 10 sockets, shielded orbs.", "clip": "Clip: a wave walks in, a tap on a full Frost ring freezes a pack, then a tap on Bolt chains four orbs at once."}
-// Outpost: the Strategy frame, drawn dark and lit like Gemstone and Coral Pop. A deep violet ground with a faint hex grid,
-// a glowing road channel from the portal to the outpost's core crystal, hex build sockets, three lit crystal towers (Bolt: a gold
-// prism, Frost: cyan shards, Mortar: an ember dome; told apart by shape as well as colour), and enemies as glowing glass orbs
-// with health bars. Each tower carries a cooldown ring: when it is full, tap the tower to fire its special (Chain, Freeze,
-// Barrage). The tower picker and Send early sit in their own band under the world.
+// captions: {"start": "Round 3: a lit 3D diorama of crystal towers on rock. Tap a socket (48 px targets), then pick a tower from the tray.", "play-a": "Wave 3, new layer: hold a Bolt to upgrade. The tray turns into its two paths; Lance pierces the armour coming in wave 4.", "play-b": "Wave 6: the Glacier Frost's ring was full, a tap fires Freeze and the pack is held in ice; its ring refills from empty.", "win": "Wave 8 cleared: the core blazes gold with rising halos, the road runs gold, the towers stand lit.", "loss": "All four hearts gone with 9 s left (red countdown): the core crystal snaps, smoke and a red glow, orbs at the dais.", "reveal": "Reveal: score at the top, the final diorama (six towers upgraded) with where Freeze and the Arc Chain landed and the hearts kept.", "easy": "Easy: 6 waves, one short road, 8 sockets, grunts and runners.", "normal": "Normal: 8 waves, one long road, 8 sockets, armoured orbs join.", "hard": "Hard: 10 waves, two portals that join, 10 sockets, flyers cut across.", "expert": "Expert: 12 waves, two portals and a fork, 10 sockets, shielded orbs.", "clip": "Clip (Blender frames): a wave walks in, a tap on a full Frost ring freezes a pack, then the Arc Bolt's Chain hits the pack at once."}
+// Outpost, round 3 (the premium pass): a real 3D diorama rendered in Blender (src/3d/outpost.py) from the 3D-SCENE block
+// below; in the app the 3D engine draws the same models live with three.js. A slab of violet rock seen at an angle, a glowing
+// road channel from the portal to the core crystal, hex sockets with lit rims, crystal towers that throw real light (Bolt a
+// gold prism, Frost cyan shards, Mortar an ember dome), and glass-orb enemies glowing from inside. The HUD is HTML/SVG
+// projected from the same camera numbers: the special's cooldown ring round each tower (full: tap to fire Chain, Freeze or
+// Barrage), health bars, tap targets, lightning. New layer: hold a tower to pick one of two upgrade paths in the tray.
+// ==3D-SCENE== Everything the 3D render and the HTML overlay share: the camera, the slab, the roads, the sockets, the towers,
+// the orbs and the clip's little sim, all in world units (metres on the slab; z up, the slab's top at z = 0). The Blender
+// script src/3d/outpost.py runs this block through node and builds the scene from it; the page projects its overlay
+// (cooldown rings, health bars, tap targets, lightning) with OP3.project, the same pinhole maths Blender's camera uses.
+// Plain JS only: no kit helpers in here.
+const OP3 = (() => {
+  const FIELD = { play: { 375: [359, 471], 390: [374, 632] }, fin: { 375: [359, 599], 390: [374, 776] }, reveal: { 375: [359, 426], 390: [374, 603] } };
+  const SLAB = { x0: -5, x1: 5, y0: -7.2, y1: 7.0, depth: 1.25 };
+  const VIEW = { yaw: 5, pitches: [48, 50, 52, 54, 56, 58, 60], fill: 0.86, lens: 36, sensor: 24 };
+  const ROADW = 0.9, PADR = 0.56;
+  const ROADS = {
+    easy: [[[-4.3, 5.5], [-1, 5.6], [2.6, 5.4], [3.8, 4.2], [2.9, 2.7], [-0.4, 1.9], [-3.2, 1.1], [-3.8, -0.6], [-2.6, -2.2], [0.2, -3.2], [2.1, -4.6]]],
+    normal: [[[-4.3, 5.5], [-1, 5.6], [2.6, 5.4], [3.8, 4.3], [3.0, 3.0], [0, 2.4], [-3.0, 1.9], [-3.9, 0.7], [-3.0, -0.5], [0, -0.9], [3.0, -1.3], [3.9, -2.5], [3.0, -3.7], [0.4, -4.3], [-2.2, -4.8]]],
+    hard: [
+      [[-4.3, 5.5], [-1, 5.6], [2.6, 5.4], [3.8, 4.3], [2.9, 3.0], [0.2, 2.3]],
+      [[-4.6, -0.5], [-3.3, 0.4], [-1.6, 1.6], [0.2, 2.3]],
+      [[0.2, 2.3], [2.6, 1.6], [3.8, 0.3], [3.0, -1.0], [0, -1.5], [-3.0, -2.1], [-3.9, -3.4], [-2.8, -4.6], [0.2, -5.0], [2.6, -4.8]],
+    ],
+    expert: [
+      [[-4.3, 5.5], [-1, 5.6], [2.6, 5.4], [3.8, 4.3], [2.9, 3.0], [0.2, 2.3]],
+      [[-4.6, -0.5], [-3.3, 0.4], [-1.6, 1.6], [0.2, 2.3]],
+      [[0.2, 2.3], [2.6, 1.6], [3.8, 0.3], [3.1, -1.1]],
+      [[3.1, -1.1], [0.2, -1.6], [-2.8, -2.1], [-3.8, -3.4], [-2.4, -4.6]],
+      [[3.1, -1.1], [3.4, -2.5], [2.4, -3.4], [0.2, -3.9], [-2.4, -4.6]],
+      [[-2.4, -4.6], [0.4, -5.3], [2.8, -5.1]],
+    ],
+  };
+  const GATES = { easy: [0], normal: [0], hard: [0, 1], expert: [0, 1] };
+  const NPADS = { easy: 8, normal: 8, hard: 10, expert: 10 };
+  const TW = { bolt: { range: 2.7, cd: 12 }, frost: { range: 2.2, cd: 15 }, mortar: { range: 2.5, cd: 18 } };
+  const ORB_R = { g: 0.34, r: 0.29, a: 0.38, f: 0.32, s: 0.34 };
+
+  // a small fixed generator (the kit's mulberry32), so the block needs nothing from outside
+  const rand = (seed) => { let a = seed >>> 0; return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; }; };
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const r3 = (v) => Math.round(v * 1000) / 1000;
+
+  // Catmull-Rom through the control points, sampled about every 0.12 m, with the distance along it
+  function sample(P) {
+    const out = [], n = P.length, at = (i) => P[Math.max(0, Math.min(n - 1, i))];
+    for (let i = 0; i < n - 1; i++) {
+      const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+      const steps = Math.max(3, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 0.12));
+      for (let k = 0; k < steps; k++) {
+        const t = k / steps, t2 = t * t, t3 = t2 * t;
+        const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+      }
+    }
+    out.push(P[n - 1].slice());
+    let L = 0; const S = [0];
+    for (let i = 1; i < out.length; i++) { L += Math.hypot(out[i][0] - out[i - 1][0], out[i][1] - out[i - 1][1]); S.push(L); }
+    return { pts: out, S, L };
+  }
+  function at(R, f) {
+    const d = cl(f, 0, 1) * R.L; let i = 1;
+    while (i < R.S.length - 1 && R.S[i] < d) i++;
+    const k = (d - R.S[i - 1]) / Math.max(1e-6, R.S[i] - R.S[i - 1]);
+    return [R.pts[i - 1][0] + (R.pts[i][0] - R.pts[i - 1][0]) * k, R.pts[i - 1][1] + (R.pts[i][1] - R.pts[i - 1][1]) * k];
+  }
+  const cache = {};
+  function map(level) {
+    if (cache[level]) return cache[level];
+    const roads = ROADS[level].map(sample), all = roads.flatMap((r) => r.pts);
+    const last = roads[roads.length - 1], core = last.pts[last.pts.length - 1];
+    const gates = GATES[level].map((i) => roads[i].pts[0]);
+    const dRoad = (x, y) => { let m = 1e9; for (const p of all) m = Math.min(m, Math.hypot(p[0] - x, p[1] - y)); return m; };
+    // sockets: candidates beside the road, kept where they reach the most road, at least 1.9 m apart
+    const cands = [];
+    for (const R of roads) for (let i = 3; i < R.pts.length - 3; i += 2) {
+      const a = R.pts[i - 2], b = R.pts[i + 2], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+      for (const sg of [-1, 1]) {
+        const x = R.pts[i][0] - (dy / d) * 1.3 * sg, y = R.pts[i][1] + (dx / d) * 1.3 * sg;
+        if (x < SLAB.x0 + 0.75 || x > SLAB.x1 - 0.75 || y < SLAB.y0 + 0.75 || y > SLAB.y1 - 0.75) continue;
+        if (dRoad(x, y) < 1.2 || Math.hypot(x - core[0], y - core[1]) < 2.0 || gates.some((g) => Math.hypot(g[0] - x, g[1] - y) < 1.5)) continue;
+        let sc = 0; for (let j = 0; j < all.length; j += 2) if (Math.hypot(all[j][0] - x, all[j][1] - y) < 2.4) sc++;
+        cands.push({ x, y, sc: sc + ((Math.round(x * 97 + y * 31) % 7) + 7) % 7 * 0.1 });
+      }
+    }
+    cands.sort((p, q) => q.sc - p.sc || p.x - q.x || p.y - q.y);
+    const pads = [];
+    for (const sep of [2.1, 1.95, 1.8]) {
+      for (const c of cands) if (pads.length < NPADS[level] && pads.every((p) => Math.hypot(p[0] - c.x, p[1] - c.y) >= sep)) pads.push([r3(c.x), r3(c.y)]);
+      if (pads.length >= NPADS[level]) break;
+    }
+    // order the sockets from the back of the slab to the front, left to right, so an index reads the same in every picture
+    pads.sort((p, q) => q[1] - p[1] || p[0] - q[0]);
+    // decor rocks and crystal shards, kept off the road and the sockets
+    const rr = rand(level.length * 131 + 7), rocks = [];
+    for (let i = 0; i < 90 && rocks.length < 26; i++) {
+      const x = SLAB.x0 + 0.35 + rr() * (SLAB.x1 - SLAB.x0 - 0.7), y = SLAB.y0 + 0.35 + rr() * (SLAB.y1 - SLAB.y0 - 0.7), s = 0.16 + rr() * 0.22, kind = rr() < 0.3 ? (rr() < 0.5 ? "cy" : "vi") : "rock", rot = rr() * 6.28;
+      if (dRoad(x, y) < ROADW / 2 + 0.3 || pads.some((p) => Math.hypot(p[0] - x, p[1] - y) < 1.0) || Math.hypot(x - core[0], y - core[1]) < 1.5 || gates.some((g) => Math.hypot(g[0] - x, g[1] - y) < 1.0)) continue;
+      rocks.push([r3(x), r3(y), r3(s), kind, r3(rot)]);
+    }
+    return (cache[level] = { roads, gates, core, pads, rocks, dRoad });
+  }
+
+  /* ── the camera: a fixed angle (yaw, pitch); distance and aim fitted so the slab fills the field under the HUD ── */
+  const V = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); } };
+  function basis(cam) { const f = V.norm(V.sub(cam.target, cam.loc)), r = V.norm(V.cross(f, [0, 0, 1])), u = V.cross(r, f); return { f, r, u }; }
+  function project(cam, w, h, P) {
+    const B = basis(cam), d = V.sub(P, cam.loc), z = V.dot(d, B.f), k = (h / 2) / (cam.sensor / 2 / cam.lens);
+    return [w / 2 + (V.dot(d, B.r) / z) * k, h / 2 - (V.dot(d, B.u) / z) * k, z];
+  }
+  // For each pitch from low (more 3D) to high, fit the distance and aim so the slab fills the width and sits on the field's
+  // bottom; keep the lowest pitch that fills at least VIEW.fill of the height (the backdrop shows above it).
+  function fitAt(w, h, top, bot, level, pitchDeg) {
+    const M = map(level), Z = SLAB.depth;
+    // the width is fitted on the slab's top face (its sides may run a little past the field's rounded edge); the height on everything
+    const pts = [[SLAB.x0, SLAB.y1, 0], [SLAB.x1, SLAB.y1, 0], [SLAB.x0, SLAB.y0, 0], [SLAB.x1, SLAB.y0, 0], [M.core[0], M.core[1], 3.4], ...M.gates.map((g) => [g[0], g[1], 1.7])];
+    const ptsH = [[SLAB.x0, SLAB.y0, -Z], [SLAB.x1, SLAB.y0, -Z]];
+    const yw = (VIEW.yaw * Math.PI) / 180, pt = (pitchDeg * Math.PI) / 180, o = [Math.sin(yw) * Math.cos(pt), -Math.cos(yw) * Math.cos(pt), Math.sin(pt)];
+    let T = [0, 0, 0], dist = 24, fill = 0;
+    const camAt = () => ({ loc: [T[0] + o[0] * dist, T[1] + o[1] * dist, T[2] + o[2] * dist], target: T, lens: VIEW.lens, sensor: VIEW.sensor });
+    for (let it = 0; it < 80; it++) {
+      const cam = camAt(), P = pts.map((p) => project(cam, w, h, p)), PH = P.concat(ptsH.map((p) => project(cam, w, h, p)));
+      const x0 = Math.min(...P.map((p) => p[0])), x1 = Math.max(...P.map((p) => p[0])), y0 = Math.min(...PH.map((p) => p[1])), y1 = Math.max(...PH.map((p) => p[1]));
+      const k = Math.max((x1 - x0) / (w - 4), (y1 - y0) / (h - top - bot));
+      fill = (y1 - y0) / (h - top - bot) / k;
+      dist *= 1 + (k - 1) * 0.6;
+      const B = basis(cam), wpp = (2 * dist * (VIEW.sensor / 2 / VIEW.lens)) / h;
+      const dx = (x0 + x1) / 2 - w / 2, dy = y1 - (h - bot);
+      for (let a = 0; a < 3; a++) T[a] += (B.r[a] * dx - B.u[a] * dy) * wpp * 0.8;
+    }
+    const c = camAt();
+    return { loc: c.loc.map(r3), target: T.map(r3), lens: VIEW.lens, sensor: VIEW.sensor, pitch: pitchDeg, fill: r3(fill) };
+  }
+  function fitCam(w, h, top, bot, level) {
+    let cam = null;
+    for (const pd of VIEW.pitches) { cam = fitAt(w, h, top, bot, level, pd); if (cam.fill >= VIEW.fill) break; }
+    return cam;
+  }
+
+  /* ── the clip's sim: wave 6 of Normal, deterministic in t ── */
+  const CLIP_TW = [["bolt", 0, 0.55, null], ["frost", 1, 1, "glacier"], ["mortar", 2, 0.45, null], ["mortar", 3, 0.8, "cluster"], ["bolt", 4, 1, "arc"], ["frost", 5, 0.7, null], ["bolt", 6, 0.3, null], ["bolt", 7, 0.5, "lance"]];
+  const CLIP_EN = "gagrgargagrgagrg";
+  const SPD = { g: 0.03, r: 0.042, a: 0.024 }, HPX = { g: 1, r: 0.8, a: 1.7 };
+  const TF = 2.6, TC = 5.4, FREEZE = 2.2, BASE = -30;
+  function sim(t) {
+    const M = map("normal"), R = M.roads[0];
+    const towers = CLIP_TW.map(([k, p, c0, br]) => ({ t: k, p, c0, br, x: M.pads[p][0], y: M.pads[p][1], rng: TW[k].range }));
+    const en = [...CLIP_EN].map((ty, i) => ({ ty, t0: BASE + Math.floor(i / 4) * 7.5 + (i % 4) * 0.7, f: 0, hp: HPX[ty], max: HPX[ty], dead: null, frozen: false }));
+    let frostI = -1, boltI = -1, chainT = [];
+    const inR = (tw, e, k = 1) => { const p = at(R, e.f); return Math.hypot(p[0] - tw.x, p[1] - tw.y) < tw.rng * k; };
+    const dt = 0.05;
+    for (let n = 0; ; n++) {
+      const tt = BASE + n * dt;
+      if (tt > t + 1e-6) break;
+      if (frostI < 0 && tt >= TF - 1e-6) {
+        let best = -1, bi = 1;
+        towers.forEach((tw, i) => { if (tw.t !== "frost") return; const c = en.filter((e) => !e.dead && tt >= e.t0 && inR(tw, e, 1.25)).length; if (c > best) { best = c; bi = i; } });
+        frostI = bi;
+        en.forEach((e) => { if (!e.dead && tt >= e.t0 && inR(towers[bi], e, 1.25)) e.frozen = true; });
+      }
+      if (boltI < 0 && tt >= TC - 1e-6) {
+        let best = -1, bi = 4;
+        towers.forEach((tw, i) => { if (tw.br !== "arc") return; const c = en.filter((e) => !e.dead && tt >= e.t0 && inR(tw, e, 1.3)).length; if (c > best) { best = c; bi = i; } });
+        boltI = bi;
+        const tw = towers[bi];
+        chainT = en.filter((e) => !e.dead && tt >= e.t0 && e.f < 1 && inR(tw, e, 1.5)).sort((a, b) => { const pa = at(R, a.f), pb = at(R, b.f); return Math.hypot(pa[0] - tw.x, pa[1] - tw.y) - Math.hypot(pb[0] - tw.x, pb[1] - tw.y); }).slice(0, 6);
+        chainT.forEach((e) => { e.hp = 0; e.dead = tt + 0.1; e.chain = at(R, e.f); });
+      }
+      for (const e of en) {
+        if (tt < e.t0 || e.dead != null || e.f >= 1) continue;
+        const held = e.frozen && tt >= TF && tt < TF + FREEZE;
+        let slow = 1;
+        for (const tw of towers) {
+          if (!inR(tw, e)) continue;
+          const rate = tw.t === "bolt" ? (e.ty === "a" ? (tw.br === "lance" ? 0.04 : 0.016) : 0.034) : tw.t === "frost" ? 0.012 : (e.ty === "a" ? 0.04 : 0.024);
+          e.hp -= rate * dt * (held ? 1.4 : 1);
+          if (tw.t === "frost") slow = 0.6;
+        }
+        if (!held) e.f += SPD[e.ty] * slow * dt;
+        if (e.hp <= 0) e.dead = tt;
+      }
+    }
+    return { towers, en, frostI, boltI, chainT, R };
+  }
+  function clipScene(t) {
+    const S = sim(t), enemies = [], pops = [];
+    let kills = 0;
+    for (const e of S.en) {
+      if (t < e.t0 || e.f >= 1) continue;
+      const p = e.chain || at(S.R, e.f);
+      if (e.dead != null) { kills++; const age = t - e.dead; if (age < 0.7) pops.push({ ty: e.ty, x: r3(p[0]), y: r3(p[1]), age: r3(age), chain: !!e.chain }); continue; }
+      enemies.push({ ty: e.ty, x: r3(p[0]), y: r3(p[1]), hp: r3(Math.max(0.05, e.hp / e.max)), frozen: e.frozen && t >= TF + 0.15 && t < TF + FREEZE });
+    }
+    const towers = S.towers.map((tw, i) => {
+      let cd = Math.min(1, tw.c0 + t / TW[tw.t].cd);
+      if (i === S.frostI && t >= TF) cd = (t - TF) / TW.frost.cd;
+      if (i === S.boltI && t >= TC) cd = (t - TC) / TW.bolt.cd;
+      if (tw.br === "arc" && t < TC) cd = 1;
+      if (tw.br === "glacier" && t < TF) cd = 1;
+      return { pad: tw.p, type: tw.t, br: tw.br, cd: r3(cd) };
+    });
+    const fx = {};
+    const fT = S.towers[S.frostI >= 0 ? S.frostI : 1], bT = S.towers[S.boltI >= 0 ? S.boltI : 4];
+    if (t >= TF - 0.35 && t < TF + 0.45) fx.tap = { pad: fT.p, f: r3((t - TF + 0.35) / 0.8) };
+    if (t >= TC - 0.35 && t < TC + 0.45) fx.tap = { pad: bT.p, f: r3((t - TC + 0.35) / 0.8) };
+    if (t >= TF && t < TF + 0.8) fx.nova = { x: fT.x, y: fT.y, r: r3(fT.rng * 1.25), f: r3((t - TF) / 0.8) };
+    if (t >= TF && t < TF + 1.3) fx.word = { pad: fT.p, word: "FREEZE", col: "#bff6ff", f: r3((t - TF) / 1.3) };
+    if (t >= TC && t < TC + 0.5 && S.chainT.length) fx.chain = { pad: bT.p, pts: S.chainT.map((e) => e.chain.map(r3)), f: r3((t - TC) / 0.5) };
+    if (t >= TC && t < TC + 1.3) fx.word = { pad: bT.p, word: `CHAIN ×${S.chainT.length}  +${S.chainT.length * 5}`, col: "#fff0a0", f: r3((t - TC) / 1.3) };
+    return { enemies, pops, towers, fx, kills };
+  }
+
+  /* ── every picture's scene ── */
+  const LEVELS = ["easy", "normal", "hard", "expert"];
+  const B = (list) => list.map(([type, pad, br, cd]) => ({ type, pad, br: br || null, cd: cd == null ? 1 : cd }));
+  function onRoad(M, ri, f, ty, hp, extra) { const p = at(M.roads[ri], f); return Object.assign({ ty, x: r3(p[0]), y: r3(p[1]), hp }, extra || {}); }
+  function scene(state, t, w, h) {
+    const level = LEVELS.includes(state) ? state : "normal", M = map(level);
+    const kind = state === "reveal" ? "reveal" : ["win", "loss"].includes(state) ? "fin" : "play";
+    const top = kind === "play" ? 92 : kind === "fin" ? 74 : 6;
+    const sc = { state, level, kind, w, h, fin: state === "win" || state === "reveal" ? "win" : state === "loss" ? "loss" : "", towers: [], enemies: [], pops: [], fx: {}, sel: null, flow: 0, kills: 0 };
+    if (state === "start") sc.sel = { pad: 2 };
+    else if (state === "play-a") {
+      sc.towers = B([["bolt", 3, null, 0.6], ["frost", 1, null, 1], ["bolt", 0, null, 0.35], ["mortar", 4, null, 0.8]]);
+      sc.sel = { pad: 3, tower: true };
+      sc.enemies = [onRoad(M, 0, 0.04, "r", 1), onRoad(M, 0, 0.1, "g", 0.9), onRoad(M, 0, 0.22, "a", 0.8), onRoad(M, 0, 0.29, "g", 0.5), onRoad(M, 0, 0.36, "r", 0.7), onRoad(M, 0, 0.47, "a", 0.6), onRoad(M, 0, 0.55, "g", 1)];
+    } else if (state === "play-b" || state === "clip") {
+      const C = clipScene(state === "play-b" ? 3.1 : t);
+      Object.assign(sc, C); sc.flow = state === "play-b" ? 3.1 : t;
+    } else if (state === "win" || state === "reveal") {
+      sc.towers = B([["bolt", 0, "lance"], ["frost", 1, "glacier"], ["bolt", 2, "arc"], ["mortar", 3, "cluster"], ["mortar", 4], ["frost", 5, "shatter"], ["bolt", 6], ["bolt", 7, "lance"]]);
+    } else if (state === "loss") {
+      sc.towers = B([["bolt", 0], ["frost", 1], ["bolt", 2], ["mortar", 3], ["bolt", 4]]);
+      sc.enemies = [[0.995, "g", 0.5], [0.975, "r", 0.3], [0.95, "a", 0.4], [0.91, "r", 0.6], [0.87, "a", 0.8], [0.83, "g", 1], [0.78, "a", 1], [0.72, "r", 1], [0.64, "a", 1]].map(([f, ty, hp]) => onRoad(M, 0, f, ty, hp));
+    } else {
+      sc.towers = B([["bolt", 2, null, 0.7], ["frost", 3, null, 0.4]]);
+      const mix = { easy: "g3 r3", normal: "g3 a3", hard: "a3 f3", expert: "s3 f3" }[level].split(" ").map((q) => [q[0], +q[1]]);
+      const lanes = level === "hard" || level === "expert" ? [0, 1] : [0];
+      let i = 0;
+      for (const [ty, n] of mix) for (let q = 0; q < n; q++, i++) {
+        const lane = lanes[i % lanes.length], f = 0.06 + Math.floor(i / lanes.length) * (lanes.length > 1 ? 0.13 : 0.075);
+        const e = onRoad(M, lane, f, ty, 1);
+        if (ty === "f") { e.x = r3(e.x + 0.9); e.y = r3(e.y - 0.9); }
+        sc.enemies.push(e);
+      }
+    }
+    sc.cam = fitCam(w, h, top, 6, level);
+    sc.map = { roads: M.roads.map((R) => R.pts.map((p) => [r3(p[0]), r3(p[1])])), gates: M.gates.map((g) => g.map(r3)), core: M.core.map(r3), pads: M.pads, rocks: M.rocks };
+    return sc;
+  }
+  function size(state, phoneW) { const k = state === "reveal" ? "reveal" : ["win", "loss"].includes(state) ? "fin" : "play"; return FIELD[k][phoneW]; }
+  return { scene, size, project, map, SLAB, VIEW, ROADW, PADR, ORB_R, TW, FREEZE, TF, TC };
+})();
+// ==END 3D-SCENE==
 
 const WAVES = {
   easy: ["g5", "g4 r2", "g6 r3", "r6 g4", "g8 r4", "g10 r5"],
@@ -19,24 +268,6 @@ const LV = {
   expert: { waves: 12, pads: 10, seed: 34 },
 };
 const LV_TAG = { easy: "Easy", normal: "Normal", hard: "Hard", expert: "Expert" };
-const ROADS = {
-  easy: [[[.05, .04], [.42, .09], [.8, .07], [.95, .24], [.72, .38], [.34, .36], [.1, .5], [.16, .68], [.46, .75], [.78, .73], [.9, .9]]],
-  normal: [[[.05, .04], [.45, .07], [.85, .06], [.95, .2], [.72, .3], [.35, .27], [.1, .36], [.14, .5], [.45, .55], [.82, .5], [.94, .62], [.7, .74], [.3, .72], [.1, .84], [.4, .94], [.86, .93]]],
-  hard: [
-    [[.05, .04], [.45, .07], [.82, .06], [.94, .2], [.78, .31], [.52, .36]],
-    [[.04, .72], [.2, .52], [.34, .4], [.52, .36]],
-    [[.52, .36], [.68, .45], [.9, .5], [.84, .64], [.55, .68], [.3, .8], [.46, .92], [.88, .92]],
-  ],
-  expert: [
-    [[.05, .04], [.45, .07], [.82, .06], [.94, .2], [.78, .31], [.52, .36]],
-    [[.04, .72], [.2, .52], [.34, .4], [.52, .36]],
-    [[.52, .36], [.64, .45]],
-    [[.64, .45], [.9, .5], [.88, .62], [.74, .7]],
-    [[.64, .45], [.56, .6], [.74, .7]],
-    [[.74, .7], [.5, .76], [.3, .84], [.48, .93], [.88, .92]],
-  ],
-};
-const GATES = { easy: [0], normal: [0], hard: [0, 1], expert: [0, 1] };
 const TW = {
   bolt: { name: "Bolt", cost: 60, col: "#ffd23f", range: 100, sp: "Chain", cd: 12, role: "fast, one target" },
   frost: { name: "Frost", cost: 75, col: "#5ee6ff", range: 78, sp: "Freeze", cd: 15, role: "slows a pack" },
@@ -75,33 +306,6 @@ function orbDefs() {
   return d;
 }
 // an enemy: a glowing glass orb with eyes; o = { frozen, pop (0..1), bar }
-function enemy(type, x, y, hp, k = 1, o = {}) {
-  const e = s("g", { transform: `translate(${x} ${y}) scale(${k})` });
-  const [c0, c1] = OC[type], r = type === "r" ? 7.5 : type === "a" ? 10 : 9, cy = type === "f" ? -20 : -r - 1;
-  if (o.pop != null) {
-    const f = o.pop;
-    e.append(s("circle", { cx: 0, cy, r: r + f * 16, fill: "none", stroke: c0, "stroke-width": 2.5 * (1 - f), opacity: 1 - f }));
-    for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; e.append(s("circle", { cx: Math.cos(a) * (4 + f * 18), cy: cy + Math.sin(a) * (4 + f * 18), r: 2.2 * (1 - f) + 0.4, fill: i % 2 ? c0 : c1, opacity: 1 - f * 0.8 })); }
-    return e;
-  }
-  e.append(s("ellipse", { cx: 0, cy: 1, rx: r + 1, ry: 3, fill: "rgb(0 0 0 / 0.45)" }));
-  e.append(s("circle", { cx: 0, cy, r: r + 5, fill: c1, opacity: 0.32, filter: "url(#gl3)" }));
-  if (type === "f") e.append(s("path", { d: `M-4 ${cy - 2}L-17 ${cy - 9}L-13 ${cy + 3}Z M4 ${cy - 2}L17 ${cy - 9}L13 ${cy + 3}Z`, fill: c1, opacity: 0.55, stroke: c0, "stroke-width": 1, "stroke-linejoin": "round" }));
-  if (type === "r") e.append(s("path", { d: `M-11 ${cy - 3}h-8M-10 ${cy + 1}h-7M-11 ${cy + 5}h-5`, stroke: c1, "stroke-width": 1.6, opacity: 0.7, "stroke-linecap": "round" }));
-  e.append(s("circle", { cx: 0, cy, r, fill: `url(#og-${type})`, stroke: c0, "stroke-width": 1.1 }));
-  if (type === "a") e.append(s("path", { d: `M${-r} ${cy}A${r} ${r} 0 0 1 ${r} ${cy}`, fill: "none", stroke: "#1a2246", "stroke-width": 3.4 }), s("circle", { cx: -5, cy: cy - 1, r: 1.1, fill: "#e4ecff" }), s("circle", { cx: 5, cy: cy - 1, r: 1.1, fill: "#e4ecff" }));
-  e.append(s("ellipse", { cx: -3.2, cy: cy - r * 0.45, rx: r * 0.34, ry: r * 0.22, fill: "#ffffff", opacity: 0.75 }));
-  const ey = cy + (type === "a" ? 3 : 1);
-  e.append(s("circle", { cx: -2.6, cy: ey, r: 1.9, fill: "#0b0a1e" }), s("circle", { cx: 2.6, cy: ey, r: 1.9, fill: "#0b0a1e" }), s("circle", { cx: -2.1, cy: ey - 0.6, r: 0.6, fill: "#fff" }), s("circle", { cx: 3.1, cy: ey - 0.6, r: 0.6, fill: "#fff" }));
-  if (type === "s") e.append(s("path", { d: hexPts(0, cy, r + 6, r + 6), fill: "rgb(94 230 255 / 0.14)", stroke: "#8ff4ff", "stroke-width": 1.6 }));
-  if (o.frozen) e.append(s("path", { d: hexPts(0, cy, r + 4.5, r + 4), fill: "rgb(190 245 255 / 0.5)", stroke: "#e8fdff", "stroke-width": 1.6 }), s("path", { d: `M${-r} ${cy - 3}L${r - 2} ${cy + 4}M-2 ${cy - r}L3 ${cy + r - 2}`, stroke: "#ffffff", "stroke-width": 1, opacity: 0.8 }));
-  if (o.bar !== false) {
-    const by = cy - r - 8, col = hp > 0.6 ? "#46dd75" : hp > 0.3 ? "#ffb547" : "#ff5a6e";
-    e.append(s("rect", { x: -11, y: by, width: 22, height: 4.5, rx: 2.2, fill: "#06051a", stroke: "rgb(255 255 255 / 0.35)", "stroke-width": 0.8 }), s("rect", { x: -10, y: by + 1, width: Math.max(1.5, 20 * hp), height: 2.5, rx: 1.2, fill: col }));
-  }
-  return e;
-}
-// a tower: a lit crystal on a dark plinth; shapes differ as well as colours (prism, shards, dome)
 function towerBody(type, dim) {
   const g = s("g", dim ? { style: "filter:grayscale(0.85) brightness(0.5)" } : {}), col = TW[type].col;
   g.append(s("circle", { cx: 0, cy: -24, r: 18, fill: col, opacity: 0.3, filter: "url(#gl8)" }));
@@ -124,59 +328,6 @@ function towerBody(type, dim) {
   return g;
 }
 // a build socket: a flattened hex with a lit rim
-function pad(x, y, mode) {
-  const g = s("g", {});
-  if (mode === "sel") g.append(s("ellipse", { cx: x, cy: y, rx: 30, ry: 18, fill: "#5ee6ff", opacity: 0.35, filter: "url(#gl8)" }));
-  g.append(s("path", { d: hexPts(x, y + 3, 22, 13), fill: "#06051a", opacity: 0.8 }),
-    s("path", { d: hexPts(x, y, 22, 13), fill: "#1a1642", stroke: mode === "sel" ? "#bff6ff" : "#8e80ff", "stroke-width": mode === "sel" ? 2.2 : 1.5 }),
-    s("path", { d: hexPts(x, y, 14, 8), fill: "#0f0c2c", stroke: "rgb(142 128 255 / 0.4)", "stroke-width": 1 }));
-  if (mode !== "built") g.append(s("path", { d: `M${x - 5} ${y}h10M${x} ${y - 4}v8`, stroke: mode === "sel" ? "#ffffff" : "#b9b0ff", "stroke-width": 2.4, "stroke-linecap": "round" }));
-  return g;
-}
-// the special's cooldown ring round a tower's socket: an arc that fills; full = a glowing ready ring
-function cdRing(x, y, type, cd) {
-  const col = TW[type].col, rx = 27, ry = 16, cy = y + 1;
-  const d = `M${x} ${cy - ry}A${rx} ${ry} 0 1 1 ${x} ${cy + ry}A${rx} ${ry} 0 1 1 ${x} ${cy - ry}`;
-  const g = s("g", {});
-  if (cd >= 1) g.append(s("ellipse", { cx: x, cy, rx: rx + 2, ry: ry + 2, fill: "none", stroke: col, "stroke-width": 6, opacity: 0.55, filter: "url(#gl3)" }));
-  g.append(s("path", { d, fill: "none", stroke: "rgb(255 255 255 / 0.16)", "stroke-width": 3 }));
-  if (cd > 0.005) g.append(s("path", { d, fill: "none", stroke: col, "stroke-width": cd >= 1 ? 3.6 : 3, pathLength: 100, "stroke-dasharray": `${(Math.min(1, cd) * 100).toFixed(1)} 100`, "stroke-linecap": "round", opacity: cd >= 1 ? 1 : 0.85 }));
-  return g;
-}
-// the outpost: a hex dais and a tall core crystal
-function core(x, y, k, mode) {
-  const g = s("g", { transform: `translate(${x} ${y}) scale(${k})` });
-  const dead = mode === "loss";
-  if (!dead) g.append(s("ellipse", { cx: 0, cy: -34, rx: 34, ry: 44, fill: mode === "win" ? "#ffd23f" : "#a99bff", opacity: mode === "win" ? 0.5 : 0.3, filter: "url(#gl8)" }));
-  g.append(s("path", { d: hexPts(0, 4, 38, 18), fill: "#06051a", opacity: 0.8 }),
-    s("path", { d: hexPts(0, 0, 38, 18), fill: "#1e1a4a", stroke: dead ? "#ff5a6e" : "#e2c07a", "stroke-width": 2 }),
-    s("path", { d: hexPts(0, 0, 26, 12), fill: "#120f30", stroke: "rgb(226 192 122 / 0.45)", "stroke-width": 1.2 }),
-    s("path", { d: "M0 -74 L15 -36 L0 -4 L-15 -36Z", fill: dead ? "url(#tg-dead)" : "url(#tg-core)", stroke: dead ? "#ff5a6e" : "#fffbe6", "stroke-width": 1.4, "stroke-linejoin": "round" }),
-    s("path", { d: "M0 -74 L15 -36 L0 -4Z", fill: "#2a1e7a", opacity: dead ? 0.2 : 0.3 }),
-    s("path", { d: "M-22 -18 L-28 -40 L-16 -28Z M22 -18 L28 -42 L16 -28Z", fill: dead ? "url(#tg-dead)" : "url(#tg-core)", stroke: dead ? "#8a3a50" : "#fff3c0", "stroke-width": 1 }));
-  if (dead) g.append(s("path", { d: "M-2 -70 L4 -52 L-4 -40 L3 -24 L-1 -10", fill: "none", stroke: "#ff5a6e", "stroke-width": 2, "stroke-linejoin": "round" }));
-  return g;
-}
-function portal(x, y, k) {
-  const g = s("g", { transform: `translate(${x} ${y}) scale(${k})` });
-  g.append(s("ellipse", { cx: 0, cy: -14, rx: 20, ry: 26, fill: "#ff5ab0", opacity: 0.4, filter: "url(#gl8)" }),
-    s("ellipse", { cx: 0, cy: -14, rx: 13, ry: 19, fill: "#1a0620", stroke: "#ff5ab0", "stroke-width": 3 }),
-    s("path", { d: "M-6 -24 A9 9 0 0 1 7 -10 M5 -4 A9 9 0 0 1 -7 -18", fill: "none", stroke: "#ff9ad0", "stroke-width": 1.6, opacity: 0.8 }),
-    s("path", { d: hexPts(0, 4, 18, 7), fill: "#1a1642", stroke: "#ff5ab0", "stroke-width": 1.4 }));
-  return g;
-}
-function rockCluster(x, y, k, seed) {
-  const r = rng(seed), g = s("g", { transform: `translate(${x} ${y}) scale(${k})` });
-  g.append(s("ellipse", { cx: 0, cy: 2, rx: 16, ry: 5, fill: "rgb(0 0 0 / 0.4)" }));
-  const n = 2 + Math.floor(r() * 2);
-  for (let i = 0; i < n; i++) {
-    const ox = (i - (n - 1) / 2) * 9, hh = 10 + r() * 12, ww = 6 + r() * 4;
-    g.append(s("path", { d: `M${ox - ww} 1 L${ox - ww * 0.6} ${-hh * 0.7} L${ox} ${-hh} L${ox + ww * 0.7} ${-hh * 0.6} L${ox + ww} 1Z`, fill: "#1f1a48", stroke: "#3b3290", "stroke-width": 1 }),
-      s("path", { d: `M${ox - ww * 0.6} ${-hh * 0.7} L${ox} ${-hh} L${ox + ww * 0.7} ${-hh * 0.6}`, fill: "none", stroke: "#8e80ff", "stroke-width": 1.2, opacity: 0.55 }));
-  }
-  if (r() < 0.55) { const c = r() < 0.5 ? "#5ee6ff" : "#c08bff"; g.append(s("path", { d: "M10 0 L13 -12 L16 0Z", fill: c, opacity: 0.85 }), s("circle", { cx: 13, cy: -5, r: 7, fill: c, opacity: 0.3, filter: "url(#gl3)" })); }
-  return g;
-}
 function icon(type, size) {
   const sv = s("svg", { width: size, height: size, viewBox: "0 0 30 30" });
   const [c0, c1, c2] = OC[type];
@@ -195,362 +346,9 @@ function towerIcon(type, size) {
   return sv;
 }
 
-function sampleRoad(P) {
-  const out = [], n = P.length;
-  const at = (i) => P[Math.max(0, Math.min(n - 1, i))];
-  for (let i = 0; i < n - 1; i++) {
-    const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-    const len = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]), steps = Math.max(2, Math.round(len / 5));
-    for (let k = 0; k < steps; k++) {
-      const t = k / steps, t2 = t * t, t3 = t2 * t;
-      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
-      out.push({ x: f(p0[0], p1[0], p2[0], p3[0]), y: f(p0[1], p1[1], p2[1], p3[1]) });
-    }
-  }
-  out.push({ x: P[n - 1][0], y: P[n - 1][1] });
-  return out;
-}
-
-/* ───────── the map ───────── */
-function buildMap(w, h, level, bare) {
-  const y0 = bare ? 58 : 96, y1 = h - 30;
-  const rw = Math.round((24 * w) / 390);
-  const X = (u) => 30 + u * (w - 60), Y = (v) => y0 + 24 + v * (y1 - y0 - 44);
-  const roads = ROADS[level].map((pts) => sampleRoad(pts.map(([u, v]) => [X(u), Y(v)])));
-  const all = roads.flat();
-  const last = roads[roads.length - 1], kp = last[last.length - 1];
-  const kx = kp.x, ky = kp.y + 2;
-  const gates = GATES[level].map((i) => roads[i][0]);
-  const dRoad = (x, y) => { let m = 1e9; for (const p of all) { const d = Math.hypot(p.x - x, p.y - y); if (d < m) m = d; } return m; };
-  const inKeep = (x, y) => ((x - kx) / 58) ** 2 + ((y - (ky - 50)) / 92) ** 2 < 1;
-  const L = LV[level], r = rng(L.seed * 7 + Math.round(w));
-  const padR = 18, off = rw / 2 + padR + 4, cands = [];
-  for (let i = 4; i < all.length - 4; i += 3) {
-    const a = all[i - 2], b = all[i + 2], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-    for (const sg of [-1, 1]) {
-      const x = all[i].x + (-dy / d) * off * sg, y = all[i].y + (dx / d) * off * sg;
-      if (x < 26 || x > w - 26 || y < y0 + 30 || y > y1 - 6) continue;
-      if (dRoad(x, y) < rw / 2 + padR - 1 || inKeep(x, y) || gates.some((g) => Math.hypot(g.x - x, g.y - y) < 44)) continue;
-      let sc = 0; for (let j = 0; j < all.length; j += 2) if (Math.hypot(all[j].x - x, all[j].y - y) < 76) sc++;
-      cands.push({ x, y, sc: sc + r() * 5 });
-    }
-  }
-  cands.sort((p, q) => q.sc - p.sc);
-  const pads = [];
-  for (const sep of [50, 44, 38]) {
-    for (const c of cands) if (pads.length < L.pads && pads.every((p) => Math.hypot(p.x - c.x, p.y - c.y) >= sep) && !pads.includes(c)) pads.push(c);
-    if (pads.length >= L.pads) break;
-  }
-  return { w, h, y0, y1, rw, roads, all, kx, ky, gates, pads, dRoad, inKeep, r, kScale: Math.max(0.92, w / 390) };
-}
-function posAt(R, f) {
-  const u = clamp(f, 0, 1) * (R.length - 1), i = Math.min(R.length - 2, Math.floor(u)), k = u - i;
-  return { x: lerp(R[i].x, R[i + 1].x, k), y: lerp(R[i].y, R[i + 1].y, k) };
-}
-function nearOn(M, padI, shift) {
-  let best = null;
-  M.roads.forEach((R, ri) => R.forEach((p, i) => { const d = Math.hypot(p.x - M.pads[padI].x, p.y - M.pads[padI].y); if (!best || d < best.d) best = { d, ri, i }; }));
-  const R = M.roads[best.ri], i = Math.max(0, Math.min(R.length - 1, best.i + shift));
-  return { x: R[i].x, y: R[i].y };
-}
-
-/* ───────── the clip's little sim: wave 6 of Normal, deterministic in t ─────────
-   Twelve orbs walk the road; towers chip at whatever is in range (frost slows). At 2.6 s the player taps the Frost tower
-   with the most enemies in reach: Freeze holds that pack for 2.2 s. At 5.4 s they tap the readiest Bolt: Chain strikes the
-   four nearest orbs at once. Play 2 is t = 3.1 of this run. */
-const CLIP_TW = [["bolt", 0, 0.55], ["frost", 1, 1], ["bolt", 2, 0.3], ["mortar", 3, 0.8], ["mortar", 4, 0.45], ["frost", 5, 0.7], ["bolt", 6, 1]];
-const CLIP_EN = "gagrgargagrgagrg";
-const SPD = { g: 0.03, r: 0.042, a: 0.024 }, HPX = { g: 1, r: 0.8, a: 1.7 };
-const TF = 2.6, TC = 5.4, FREEZE = 2.2;
-function simulate(M, t) {
-  const R = M.roads[0], towers = CLIP_TW.map(([k, p, c0]) => ({ t: k, p, c0, x: M.pads[p].x, y: M.pads[p].y, rng: TW[k].range * M.kScale }));
-  const en = [...CLIP_EN].map((ty, i) => ({ ty, t0: -26 + Math.floor(i / 4) * 7.5 + (i % 4) * 0.7, f: 0, hp: HPX[ty], max: HPX[ty], dead: null, frozen: false }));
-  const dt = 0.05;
-  let frostI = -1, boltI = -1, chainT = [];
-  const inR = (tw, e) => { const p = posAt(R, e.f); return Math.hypot(p.x - tw.x, p.y - 4 - tw.y) < tw.rng; };
-  for (let tt = -26; tt <= t + 1e-6; tt += dt) {
-    if (frostI < 0 && tt >= TF - 1e-6) {
-      let best = -1, bi = 1;
-      towers.forEach((tw, i) => { if (tw.t !== "frost") return; const n = en.filter((e) => !e.dead && tt >= e.t0 && inR({ ...tw, rng: tw.rng * 1.25 }, e)).length; if (n > best) { best = n; bi = i; } });
-      frostI = bi;
-      en.forEach((e) => { if (!e.dead && tt >= e.t0 && inR({ ...towers[bi], rng: towers[bi].rng * 1.25 }, e)) e.frozen = true; });
-    }
-    if (boltI < 0 && tt >= TC - 1e-6) {
-      let best = -1, bi = 0;
-      towers.forEach((tw, i) => { if (tw.t !== "bolt") return; const n = en.filter((e) => !e.dead && tt >= e.t0 && inR({ ...tw, rng: tw.rng * 1.3 }, e)).length; if (n > best) { best = n; bi = i; } });
-      boltI = bi;
-      const tw = towers[bi];
-      chainT = en.filter((e) => !e.dead && tt >= e.t0 && inR({ ...tw, rng: tw.rng * 1.3 }, e)).sort((a, b) => { const pa = posAt(R, a.f), pb = posAt(R, b.f); return Math.hypot(pa.x - tw.x, pa.y - tw.y) - Math.hypot(pb.x - tw.x, pb.y - tw.y); }).slice(0, 4);
-      chainT.forEach((e) => { e.hp = 0; e.dead = tt + 0.1; e.chain = true; });
-    }
-    for (const e of en) {
-      if (tt < e.t0 || e.dead != null || e.f >= 1) continue;
-      const held = e.frozen && tt >= TF && tt < TF + FREEZE;
-      let slow = 1;
-      for (const tw of towers) {
-        if (!inR(tw, e)) continue;
-        const rate = tw.t === "bolt" ? (e.ty === "a" ? 0.016 : 0.034) : tw.t === "frost" ? 0.012 : (e.ty === "a" ? 0.04 : 0.024);
-        e.hp -= rate * dt * (held ? 1.4 : 1);
-        if (tw.t === "frost") slow = 0.6;
-      }
-      if (!held) e.f += SPD[e.ty] * slow * dt;
-      if (e.hp <= 0) e.dead = tt;
-    }
-  }
-  return { towers, en, frostI, boltI, chainT, R };
-}
-function clipState(M, t) {
-  const S = simulate(M, t);
-  const enemies = [], juice = [], shots = [];
-  let kills = 0;
-  for (const e of S.en) {
-    if (t < e.t0 || e.f >= 1) continue;
-    const pt = posAt(S.R, e.f);
-    if (e.dead != null) {
-      kills++;
-      const age = t - e.dead;
-      if (age < 0.35) enemies.push({ pt, t: e.ty, hp: 0, pop: age / 0.35 });
-      if (age < 0.7) juice.push({ x: pt.x + 8, y: pt.y - 26 - age * 22, word: "+5", col: "#e2c07a" });
-      continue;
-    }
-    enemies.push({ pt, t: e.ty, hp: Math.max(0.05, e.hp / e.max), frozen: e.frozen && t >= TF + 0.25 && t < TF + FREEZE, slow: false });
-  }
-  // ordinary fire: bolt zaps, frost shards, mortar shells, on a fixed beat per tower
-  const alive = enemies.filter((e) => e.pop == null);
-  S.towers.forEach((tw, i) => {
-    const per = tw.t === "bolt" ? 0.6 : tw.t === "frost" ? 1.0 : 1.6, ph = ((t + i * 0.23) % per) / per;
-    const tgt = alive.filter((e) => Math.hypot(e.pt.x - tw.x, e.pt.y - 4 - tw.y) < tw.rng).sort((a, b) => Math.hypot(a.pt.x - tw.x, a.pt.y - tw.y) - Math.hypot(b.pt.x - tw.x, b.pt.y - tw.y))[0];
-    if (!tgt) return;
-    if (tw.t === "bolt" && ph < 0.22) shots.push({ k: "bolt", from: tw, to: tgt.pt, a: ph / 0.22 });
-    if (tw.t === "frost" && ph < 0.35) shots.push({ k: "frost", from: tw, to: tgt.pt, a: ph / 0.35 });
-    if (tw.t === "mortar" && ph < 0.4) shots.push({ k: "mortar", from: tw, to: tgt.pt, a: ph / 0.4 });
-  });
-  const towers = S.towers.map((tw, i) => {
-    let cd = Math.min(1, tw.c0 + t / TW[tw.t].cd);
-    if (i === S.frostI && t >= TF) cd = (t - TF) / TW.frost.cd;
-    if (i === S.boltI && t >= TC) cd = (t - TC) / TW.bolt.cd;
-    if (i === S.boltI && t < TC) cd = 1;
-    if (S.frostI < 0 && tw.t === "frost" && i === 1) cd = 1;
-    return { p: tw.p, t: tw.t, cd };
-  });
-  const fx = {};
-  const fT = S.towers[S.frostI >= 0 ? S.frostI : 1], bT = S.towers[S.boltI >= 0 ? S.boltI : 6];
-  if (t >= TF - 0.35 && t < TF + 0.45) fx.tap = { x: fT.x, y: fT.y - 20, f: (t - TF + 0.35) / 0.8 };
-  if (t >= TC - 0.35 && t < TC + 0.45) fx.tap = { x: bT.x, y: bT.y - 20, f: (t - TC + 0.35) / 0.8 };
-  if (t >= TF && t < TF + 0.7) fx.nova = { x: fT.x, y: fT.y, r: fT.rng * 1.25, f: (t - TF) / 0.7 };
-  if (t >= TF && t < TF + 1.2) fx.word = { x: fT.x, y: fT.y - 58, word: "FREEZE", col: "#bff6ff", f: (t - TF) / 1.2 };
-  if (t >= TC && t < TC + 0.45 && S.chainT.length) {
-    fx.chain = { from: bT, pts: S.chainT.map((e) => posAt(S.R, e.f)), f: (t - TC) / 0.45 };
-  }
-  if (t >= TC && t < TC + 1.2) fx.word = { x: bT.x, y: bT.y - 58, word: `CHAIN ×${S.chainT.length}`, col: "#fff0a0", f: (t - TC) / 1.2 };
-  return { enemies, juice, shots, towers, fx, kills };
-}
-
-/* ───────── drawing the world ───────── */
-function worldSvg(w, h, sc) {
-  const M = sc.M || buildMap(w, h, sc.lvKey, sc.bare);
-  const svg = svgEl(w, h, "art");
-  const t = sc.t || 0;
-  svg.append(s("defs", {},
-    s("filter", { id: "gl8", x: "-60%", y: "-60%", width: "220%", height: "220%" }, s("feGaussianBlur", { stdDeviation: 7 })),
-    s("filter", { id: "gl3", x: "-60%", y: "-60%", width: "220%", height: "220%" }, s("feGaussianBlur", { stdDeviation: 2.5 })),
-    s("filter", { id: "gl14", x: "-60%", y: "-60%", width: "220%", height: "220%" }, s("feGaussianBlur", { stdDeviation: 14 })),
-    s("linearGradient", { id: "ground", x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#17133c" }), s("stop", { offset: 1, "stop-color": "#0b0920" })),
-    s("pattern", { id: "hexg", width: 36, height: 20.8, patternUnits: "userSpaceOnUse" }, s("path", { d: "M0 10.4 L6 0 H18 L24 10.4 L18 20.8 H6Z M24 10.4 H36", fill: "none", stroke: "rgb(142 128 255 / 0.09)", "stroke-width": 1 })),
-    s("radialGradient", { id: "vig", cx: "50%", cy: "50%", r: "72%" }, s("stop", { offset: 0.55, "stop-color": "#05041a", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#05041a", "stop-opacity": 0.7 })),
-    ...orbDefs(),
-  ));
-  svg.append(s("rect", { width: w, height: h, fill: "url(#ground)" }), s("rect", { width: w, height: h, fill: "url(#hexg)" }));
-  const r = rng(LV[sc.lvKey].seed * 13 + Math.round(w));
-  for (let i = 0; i < 7; i++) svg.append(s("ellipse", { cx: r() * w, cy: r() * h, rx: 50 + r() * 70, ry: 30 + r() * 50, fill: r() < 0.5 ? "#3a2fa0" : "#14607a", opacity: 0.16, filter: "url(#gl14)" }));
-  // the road: a sunken channel with lit rims and a flow of light toward the outpost
-  const pathD = (R) => R.map((p, i) => (i ? "L" : "M") + p.x.toFixed(1) + " " + p.y.toFixed(1)).join("");
-  const rd = M.roads.map(pathD);
-  const layer = (wd, col, extra) => rd.forEach((d) => svg.append(s("path", Object.assign({ d, fill: "none", stroke: col, "stroke-width": wd, "stroke-linecap": "round", "stroke-linejoin": "round" }, extra || {}))));
-  layer(M.rw + 16, "#8e80ff", { opacity: 0.22, filter: "url(#gl8)" });
-  layer(M.rw + 4, "#a99bff", { opacity: 0.75 });
-  layer(M.rw, "#0c0a24");
-  layer(M.rw - 6, "#151236");
-  layer(2.2, "#b9b0ff", { "stroke-dasharray": "3 13", "stroke-dashoffset": (-t * 26).toFixed(1), opacity: 0.55 });
-  // decor: dark rock clusters with lit edges and a few crystals
-  for (let i = 0; i < 60; i++) {
-    const x = 14 + r() * (w - 28), y = M.y0 + 8 + r() * (h - M.y0 - 14);
-    if (M.dRoad(x, y) < M.rw / 2 + 18 || M.pads.some((p) => Math.hypot(p.x - x, p.y - y) < 36) || M.inKeep(x, y) || M.gates.some((g) => Math.hypot(g.x - x, g.y - y) < 40)) continue;
-    if (r() < 0.45) continue;
-    svg.append(rockCluster(x, y, 0.75 + r() * 0.4, i + 5));
-  }
-  // range ring of the selected socket
-  if (sc.sel) {
-    const P = M.pads[sc.sel.p], rr = TW[sc.sel.t].range * M.kScale, col = TW[sc.sel.t].col;
-    svg.append(s("circle", { cx: P.x, cy: P.y, r: rr, fill: col, opacity: 0.12 }), s("circle", { cx: P.x, cy: P.y, r: rr, fill: "none", stroke: col, "stroke-width": 2, "stroke-dasharray": "7 6", opacity: 0.9 }));
-  }
-  // frost nova (under the standing things)
-  if (sc.fx && sc.fx.nova) {
-    const n = sc.fx.nova, rr = n.r * (0.3 + 0.7 * ease(n.f));
-    svg.append(s("circle", { cx: n.x, cy: n.y, r: rr, fill: "#5ee6ff", opacity: 0.22 * (1 - n.f * 0.6) }), s("circle", { cx: n.x, cy: n.y, r: rr, fill: "none", stroke: "#dffbff", "stroke-width": 3 * (1 - n.f) + 1, opacity: 1 - n.f * 0.7 }));
-    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; svg.append(s("path", { d: starPath(n.x + Math.cos(a) * rr * 0.9, n.y + Math.sin(a) * rr * 0.9, 4, 1.4), fill: "#e8fdff", opacity: 1 - n.f })); }
-  }
-  // standing things, sorted down the screen
-  const items = [];
-  const dim = sc.fin === "loss";
-  M.pads.forEach((p, i) => {
-    const tw = sc.towers.find((q) => q.p === i), isSel = sc.sel && sc.sel.p === i;
-    items.push({ y: p.y, draw: () => {
-      const g = s("g", {});
-      g.append(pad(p.x, p.y, tw ? "built" : isSel ? "sel" : "empty"));
-      if (tw) {
-        if (!dim && tw.cd != null) g.append(cdRing(p.x, p.y, tw.t, tw.cd));
-        g.append(s("g", { transform: `translate(${p.x} ${p.y + 1})` }, towerBody(tw.t, dim)));
-      }
-      return g;
-    } });
-  });
-  sc.enemies.forEach((e) => {
-    const pt = e.pt;
-    items.push({ y: pt.y + 1, draw: () => enemy(e.t, pt.x, pt.y, e.hp, 1.05 * M.kScale, { frozen: e.frozen, pop: e.pop }) });
-  });
-  items.sort((a, b) => a.y - b.y);
-  M.gates.forEach((g) => svg.append(portal(g.x, g.y + 6, M.kScale)));
-  items.forEach((it) => svg.append(it.draw()));
-  const kk = 0.9 * M.kScale;
-  svg.append(core(M.kx, M.ky, kk, sc.fin));
-  const hs = s("g", {});
-  for (let i = 0; i < 4; i++) hs.append(s("path", { d: heartPath(M.kx - 33 + i * 22, M.ky - 88 * kk, 1.5), fill: i < sc.hearts ? "#ff5a6e" : "rgb(255 255 255 / 0.2)", stroke: "#2a1018", "stroke-width": 1.2 }));
-  svg.append(hs);
-  // shots
-  for (const sh of sc.shots) {
-    const fx0 = sh.from.x, fy0 = sh.from.y - 30, ex = sh.to.x, ey = sh.to.y - 10;
-    if (sh.k === "bolt") {
-      const pts = [[fx0, fy0]], n = 5;
-      for (let i = 1; i < n; i++) { const q = i / n; pts.push([fx0 + (ex - fx0) * q + (i % 2 ? 5 : -5), fy0 + (ey - fy0) * q + (i % 2 ? -3 : 4)]); }
-      pts.push([ex, ey]);
-      const d = "M" + pts.map((p) => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L");
-      svg.append(s("path", { d, fill: "none", stroke: "#ffd23f", "stroke-width": 7, opacity: 0.5, filter: "url(#gl3)" }), s("path", { d, fill: "none", stroke: "#fffbe0", "stroke-width": 2.2, "stroke-linejoin": "round" }));
-    } else if (sh.k === "frost") {
-      const q = sh.a, sx = lerp(fx0, ex, q), sy = lerp(fy0, ey, q), a = (Math.atan2(ey - fy0, ex - fx0) * 180) / Math.PI;
-      svg.append(s("path", { d: `M${fx0} ${fy0}L${sx} ${sy}`, stroke: "#5ee6ff", "stroke-width": 2, opacity: 0.45, "stroke-dasharray": "2 5" }),
-        s("g", { transform: `translate(${sx} ${sy}) rotate(${a})` }, s("circle", { r: 7, fill: "#5ee6ff", opacity: 0.4, filter: "url(#gl3)" }), s("path", { d: "M-8 0 L0 -4 L9 0 L0 4Z", fill: "#e8fdff", stroke: "#5ee6ff", "stroke-width": 1.2 })));
-    } else {
-      const q = sh.a, sx = lerp(fx0, ex, q), sy = lerp(fy0, ey + 9, q) - 46 * Math.sin(Math.PI * q);
-      const cxp = (fx0 + ex) / 2, cyp = Math.min(fy0, ey) - 70;
-      svg.append(s("path", { d: `M${fx0} ${fy0}Q${cxp} ${cyp} ${ex} ${sh.to.y}`, fill: "none", stroke: "#ff9a62", "stroke-width": 1.6, "stroke-dasharray": "3 6", opacity: 0.7 }),
-        s("ellipse", { cx: ex, cy: sh.to.y, rx: 24, ry: 11, fill: "rgb(255 122 61 / 0.18)", stroke: "#ff9a62", "stroke-width": 1.6, "stroke-dasharray": "5 4" }),
-        s("circle", { cx: sx, cy: sy, r: 9, fill: "#ff7a3d", opacity: 0.45, filter: "url(#gl3)" }), s("circle", { cx: sx, cy: sy, r: 4.5, fill: "url(#tg-ember)" }));
-    }
-  }
-  // the special that was fired: chain lightning
-  if (sc.fx && sc.fx.chain) {
-    const c = sc.fx.chain, pts = [[c.from.x, c.from.y - 32], ...c.pts.map((p) => [p.x, p.y - 10])];
-    let d = "M" + pts[0][0] + " " + pts[0][1];
-    for (let i = 1; i < pts.length; i++) {
-      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-      for (let k = 1; k <= 4; k++) { const q = k / 4; d += `L${(lerp(x0, x1, q) + (k < 4 ? (k % 2 ? 6 : -6) : 0)).toFixed(1)} ${(lerp(y0, y1, q) + (k < 4 ? (k % 2 ? -4 : 5) : 0)).toFixed(1)}`; }
-    }
-    const op = 1 - c.f * 0.7;
-    svg.append(s("path", { d, fill: "none", stroke: "#ffd23f", "stroke-width": 12, opacity: 0.5 * op, filter: "url(#gl3)" }), s("path", { d, fill: "none", stroke: "#fffbe0", "stroke-width": 3, opacity: op, "stroke-linejoin": "round" }));
-    for (const [x, y] of pts.slice(1)) svg.append(s("path", { d: starPath(x, y, 11, 3.5), fill: "#fff6c4", opacity: op }));
-  }
-  // the tap: a fingertip ring on the tower
-  if (sc.fx && sc.fx.tap) {
-    const tp = sc.fx.tap, f = tp.f;
-    svg.append(s("circle", { cx: tp.x, cy: tp.y, r: 13 + f * 22, fill: "none", stroke: "#ffffff", "stroke-width": 3 * (1 - f) + 0.5, opacity: 1 - f }),
-      s("circle", { cx: tp.x, cy: tp.y, r: 13, fill: "rgb(255 255 255 / 0.35)", stroke: "#fff", "stroke-width": 2, opacity: f < 0.6 ? 0.95 : (1 - f) * 2.4 }));
-  }
-  // finishes
-  if (sc.fin === "win") {
-    const rb = rng(88);
-    svg.append(s("path", { d: `M${M.kx - 16} ${M.ky - 60 * kk}L${M.kx - 40} 0H${M.kx + 40}L${M.kx + 16} ${M.ky - 60 * kk}Z`, fill: "#ffd23f", opacity: 0.18, filter: "url(#gl8)" }),
-      s("circle", { cx: M.kx, cy: M.ky - 40, r: 76, fill: "#ffd23f", opacity: 0.18, filter: "url(#gl14)" }));
-    for (let i = 0; i < 34; i++) { const a = rb() * Math.PI * 2, d = 30 + rb() * 90; svg.append(s("path", { d: starPath(M.kx + Math.cos(a) * d, M.ky - 40 + Math.sin(a) * d * 0.8, 3 + rb() * 4, 1.3), fill: ["#ffd23f", "#fff3a0", "#a99bff", "#ffffff", "#5ee6ff"][Math.floor(rb() * 5)], opacity: 0.9 })); }
-    M.roads.forEach((R) => svg.append(s("path", { d: pathD(R), fill: "none", stroke: "#e2c07a", "stroke-width": 2, opacity: 0.6 })));
-  }
-  svg.append(s("rect", { width: w, height: h, fill: "url(#vig)" }));
-  if (sc.fin === "loss") {
-    svg.append(s("rect", { width: w, height: h, fill: "rgb(40 4 16 / 0.12)" }), s("circle", { cx: M.kx, cy: M.ky - 30, r: 80, fill: "#ff3b5c", opacity: 0.35, filter: "url(#gl14)" }));
-    const sm = rng(5); for (let i = 0; i < 6; i++) svg.append(s("circle", { cx: M.kx - 14 + sm() * 30, cy: M.ky - 76 - i * 11, r: 5 + i * 2, fill: "#2a2238", opacity: 0.55 - i * 0.06 }));
-  }
-  svg.__M = M;
-  return svg;
-}
-
-/* ───────── scenes ───────── */
 function wavesText(level, from, n) {
   return WAVES[level].slice(from, from + n).map((t, i) => ({ n: from + i + 1, mix: t.split(" ").map((q) => [q[0], +q.slice(1)]) }));
 }
-const ALL7 = [["bolt", 1], ["frost", 1], ["bolt", 1], ["mortar", 1], ["mortar", 1], ["frost", 1], ["bolt", 1]];
-function scene(state, t) {
-  const lvKey = isLevel(state) ? state : "normal";
-  const L = LV[lvKey];
-  const sc = { lvKey, L, state, fin: state === "win" || state === "reveal" ? "win" : state === "loss" ? "loss" : "", bare: state === "win" || state === "loss" || state === "reveal", wave: 0, coins: 150, hearts: 4, towers: [], sel: null, pick: null, enemies: [], shots: [], strip: [], score: 0, timer: 0.98, fx: {}, juice: [], t: 0 };
-  const T = (list) => list.map(([k, cd], p) => ({ p, t: k, cd }));
-  if (state === "start") {
-    sc.strip = wavesText("normal", 0, 3); sc.hint = "Tap a socket, then pick a tower";
-  } else if (state === "play-a") {
-    sc.wave = 3; sc.coins = 140; sc.score = 41; sc.timer = 0.7;
-    sc.towers = [{ p: 0, t: "bolt", cd: 0.6 }, { p: 1, t: "frost", cd: 1 }, { p: 2, t: "bolt", cd: 0.3 }, { p: 4, t: "mortar", cd: 0.8 }];
-    sc.sel = { p: 3, t: "mortar" }; sc.pick = "mortar";
-    sc.strip = wavesText("normal", 3, 3);
-    sc.later = [["bolt", 0, 3, "a", 0.7], ["frost", 1, 0, "r", 0.5], ["mortar", 3, 6, "a", 0.9]];
-    sc.extra = [[0.05, "r", 1], [0.12, "g", 0.9], [0.62, "a", 1], [0.7, "r", 1], [0.8, "g", 1]];
-  } else if (state === "play-b" || state === "clip") {
-    sc.clipT = state === "play-b" ? 3.1 : t; sc.t = sc.clipT;
-    sc.wave = 6; sc.hearts = 3; sc.timer = 0.34 - sc.clipT * 0.004;
-    sc.strip = wavesText("normal", 6, 2); sc.early = true;
-  } else if (state === "win" || state === "reveal") {
-    sc.wave = 8; sc.coins = 40; sc.hearts = 3; sc.score = 169; sc.timer = 0.06;
-    sc.towers = T([...ALL7, ["mortar", 1]]);
-  } else if (state === "loss") {
-    sc.wave = 6; sc.coins = 12; sc.hearts = 0; sc.score = 69; sc.timer = 0.24; sc.secs = 9;
-    sc.towers = [{ p: 0, t: "bolt" }, { p: 1, t: "frost" }, { p: 2, t: "bolt" }, { p: 3, t: "mortar" }, { p: 4, t: "bolt" }];
-    sc.extra = [[0.99, "g", 0.5], [0.97, "r", 0.3], [0.95, "a", 0.4], [0.91, "r", 0.6], [0.87, "a", 0.8], [0.83, "g", 1], [0.78, "a", 1], [0.71, "r", 1], [0.63, "a", 1]];
-  } else {
-    sc.wave = 2; sc.coins = 130; sc.score = 14; sc.timer = 0.9;
-    sc.strip = wavesText(lvKey, 2, 3);
-    sc.towers = [{ p: 0, t: "bolt", cd: 0.7 }, { p: 1, t: "frost", cd: 0.4 }];
-    sc.mix = WAVES[lvKey][1].split(" ").map((q) => [q[0], +q.slice(1)]);
-  }
-  return sc;
-}
-function placeEnemies(sc, M) {
-  const tail = M.roads.length - 1;
-  if (sc.clipT != null) {
-    const C = clipState(M, sc.clipT);
-    Object.assign(sc, { enemies: C.enemies, juice: C.juice, shots: C.shots, towers: C.towers, fx: C.fx });
-    sc.coins = 85 + C.kills * 5; sc.score = 96 + C.kills * 4;
-    return;
-  }
-  const out = [];
-  if (sc.state === "play-a") {
-    sc.later.forEach(([k, ti, shift, t, hp]) => out.push({ pt: nearOn(M, sc.towers[ti].p, shift), t, hp }));
-    sc.extra.forEach(([f, t, hp]) => out.push({ pt: posAt(M.roads[0], f), t, hp }));
-    sc.shots = sc.later.map(([k, ti], i) => ({ k, from: M.pads[sc.towers[ti].p], to: out[i].pt, a: 0.6 }));
-  } else if (sc.state === "loss") {
-    sc.extra.forEach(([f, t, hp]) => out.push({ pt: posAt(M.roads[tail], f), t, hp }));
-  } else if (sc.mix) {
-    let i = 0;
-    const lanes = sc.lvKey === "expert" || sc.lvKey === "hard" ? [0, 1] : [0];
-    for (const [t, n] of sc.mix) for (let q = 0; q < Math.min(n, 3); q++, i++) {
-      const lane = lanes[i % lanes.length];
-      out.push({ pt: posAt(M.roads[lane], 0.05 + Math.floor(i / lanes.length) * 0.07 + (t === "f" ? 0.06 : 0)), t, hp: 1 });
-    }
-  }
-  sc.enemies = out;
-}
-// the reveal's marks: where the specials landed and what the core kept
-function revealMarks(svg, M) {
-  const tag = (x, y, txt, col) => {
-    const wd = txt.length * 6.6 + 16, xx = clamp(x - wd / 2, 6, M.w - wd - 6);
-    svg.append(s("rect", { x: xx, y: y - 13, width: wd, height: 20, rx: 10, fill: "rgb(6 5 20 / 0.9)", stroke: col, "stroke-width": 1.5 }),
-      s("text", { x: xx + wd / 2, y: y + 1.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: col }, txt));
-  };
-  const f = M.pads[1], b = M.pads[6];
-  svg.append(s("circle", { cx: f.x, cy: f.y, r: TW.frost.range * M.kScale * 1.25, fill: "none", stroke: "#5ee6ff", "stroke-width": 1.6, "stroke-dasharray": "5 5", opacity: 0.8 }));
-  tag(f.x, f.y + 34, "Freeze ×3: held 6", "#5ee6ff");
-  tag(b.x, b.y - 58, "Chain ×2: 7 hit", "#ffd23f");
-  tag(M.kx, M.ky - 112 * M.kScale, "3 of 4 hearts", "#ff8a9a");
-}
-
-/* ───────── the band, the wave strip and page fittings ───────── */
 (() => {
   const css = document.createElement("style");
   css.textContent = `
@@ -591,80 +389,220 @@ function coinSvg(sz) {
 function heartSvg(on) {
   return s("svg", { width: 15, height: 14, viewBox: "0 0 10 9" }, s("path", { d: "M5 9 L1.1 5.1 A2.45 2.45 0 0 1 5 1.9 A2.45 2.45 0 0 1 8.9 5.1Z", fill: on ? "#ff5a6e" : "rgb(255 255 255 / 0.2)" }));
 }
+document.head.append(h("style", {}, `
+  .op-art{position:absolute;inset:0}
+  .op-art>img.art,.op-art>svg.art{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .op-hint{position:absolute;left:0;right:0;bottom:8px;z-index:4;display:flex;flex-direction:column;align-items:center;gap:1px}
+  .op-hint small{font-size:11px;line-height:13px;font-weight:700;color:#7ff4ff}
+  .tb.up .ts{color:var(--jz-text-2)}
+  .tb.hint{border-color:rgb(127 244 255 / .7)}
+  .field{background:#04030f}
+`));
+
+/* ───────── the 3D art and the overlay projected from the same camera ───────── */
+const UPG = {
+  bolt: [["arc", "Arc", 80, "Chain hits 6"], ["lance", "Lance", 80, "Pierces armour"]],
+  frost: [["glacier", "Glacier", 90, "Longer Freeze"], ["shatter", "Shatter", 90, "Frozen take ×2"]],
+  mortar: [["cluster", "Cluster", 100, "Wider splash"], ["sky", "Skyburst", 100, "Hits flyers"]],
+};
+const BR_NAME = { arc: "Arc", lance: "Lance", glacier: "Glacier", shatter: "Shatter", cluster: "Cluster", sky: "Skyburst" };
+const phoneW = () => (innerWidth < 382 ? 375 : 390);
+function artSrc(state, t) {
+  if (state === "clip") return `.cache/3d/outpost/clip/f${String(clamp(Math.round(t * 20), 0, 159)).padStart(4, "0")}.jpg`;
+  const [W, H] = OP3.size(state, phoneW());
+  return `assets/3d/outpost/${state}-${W}x${H}.webp`;
+}
+// a closed path round a ground circle, projected point by point (starts at the back and runs clockwise as seen from above)
+function groundRing(P, x, y, z, r, n = 56) {
+  let d = "";
+  for (let i = 0; i <= n; i++) { const a = Math.PI / 2 - (i / n) * Math.PI * 2, p = P([x + r * Math.cos(a), y + r * Math.sin(a), z]); d += (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+  return d;
+}
+function ghostThumb(x, y, ang = -28) {
+  // a soft see-through thumb coming up from the lower right, tip on (x, y)
+  return s("g", { transform: `translate(${x} ${y}) rotate(${ang})`, opacity: 0.9 },
+    s("path", { d: "M-15 0 C-15 -18 15 -18 15 0 L17 58 C8 64 -8 64 -15 58Z", fill: "rgb(241 214 196 / 0.32)", stroke: "#ffffff", "stroke-width": 1.6 }),
+    s("path", { d: "M-8 -4 C-8 -12 8 -12 8 -4 C4 -1 -4 -1 -8 -4Z", fill: "rgb(255 255 255 / 0.5)" }));
+}
+function overlaySvg(w, hh, sc, t) {
+  const P = (q) => OP3.project(sc.cam, w, hh, q);
+  const svg = svgEl(w, hh, "art op-ov");
+  svg.append(s("defs", {},
+    s("filter", { id: "gl3", x: "-60%", y: "-60%", width: "220%", height: "220%" }, s("feGaussianBlur", { stdDeviation: 2.5 })),
+    s("filter", { id: "gl8", x: "-60%", y: "-60%", width: "220%", height: "220%" }, s("feGaussianBlur", { stdDeviation: 7 }))));
+  const M = sc.map, dim = sc.fin === "loss";
+  // the selected / held thing's range, on the ground
+  if (sc.state === "play-a") {
+    const tw = sc.towers.find((q) => q.pad === sc.sel.pad), p = M.pads[sc.sel.pad];
+    const d = groundRing(P, p[0], p[1], 0.04, OP3.TW[tw.type].range);
+    svg.append(s("path", { d, fill: "rgb(255 210 63 / 0.1)", stroke: "#ffd23f", "stroke-width": 2, "stroke-dasharray": "7 6", opacity: 0.9 }));
+  }
+  // the special's cooldown ring round each tower's socket: an arc that fills; full = a glowing ready ring
+  for (const tw of sc.towers) {
+    if (dim || tw.cd == null || sc.kind !== "play") continue;
+    const p = M.pads[tw.pad], d = groundRing(P, p[0], p[1], 0.11, 0.7), col = TW[tw.type].col, cd = tw.cd;
+    if (cd >= 1) svg.append(s("path", { d, fill: "none", stroke: col, "stroke-width": 7, opacity: 0.5, filter: "url(#gl3)" }));
+    svg.append(s("path", { d, fill: "none", stroke: "rgb(6 5 20 / 0.7)", "stroke-width": 5 }), s("path", { d, fill: "none", stroke: "rgb(255 255 255 / 0.18)", "stroke-width": 3 }));
+    if (cd > 0.005) svg.append(s("path", { d, fill: "none", stroke: col, "stroke-width": cd >= 1 ? 3.6 : 3, pathLength: 100, "stroke-dasharray": `${(Math.min(1, cd) * 100).toFixed(1)} 100`, "stroke-linecap": "round" }));
+    if (tw.br) { const q = P([p[0] + 0.62, p[1] - 0.45, 0.12]); svg.append(s("circle", { cx: q[0], cy: q[1], r: 7, fill: "#0c0a24", stroke: "#e2c07a", "stroke-width": 1.4 }), s("text", { x: q[0], y: q[1] + 3.6, "text-anchor": "middle", "font-size": 10, "font-weight": 900, fill: "#e2c07a" }, "II")); }
+  }
+  // tap targets: every socket and tower answers a 48 px circle round its middle (drawn in the start picture)
+  if (sc.state === "start") {
+    M.pads.forEach((p, i) => { const q = P([p[0], p[1], 0.3]); svg.append(s("circle", { cx: q[0], cy: q[1], r: 24, fill: i === 2 ? "rgb(127 244 255 / 0.16)" : "none", stroke: i === 2 ? "#7ff4ff" : "rgb(255 255 255 / 0.45)", "stroke-width": 1.4, "stroke-dasharray": "4 4" })); });
+  }
+  // orbs: health bars above, projected from each orb's top
+  for (const e of sc.enemies) {
+    const r = OP3.ORB_R[e.ty], z = (e.ty === "f" ? 1.35 : r + 0.08) + r + 0.28, q = P([e.x, e.y, z]);
+    if (dim && e.hp >= 1) continue;
+    const col = e.hp > 0.6 ? "#46dd75" : e.hp > 0.3 ? "#ffb547" : "#ff5a6e";
+    svg.append(s("rect", { x: q[0] - 11, y: q[1] - 2.5, width: 22, height: 5, rx: 2.5, fill: "#06051a", stroke: "rgb(255 255 255 / 0.35)", "stroke-width": 0.8 }), s("rect", { x: q[0] - 10, y: q[1] - 1.5, width: Math.max(1.5, 20 * e.hp), height: 3, rx: 1.5, fill: col }));
+  }
+  // ordinary fire in the clip and play 2: Bolt zaps and Mortar shells, on a fixed beat per tower
+  if (sc.kind === "play" && sc.flow) {
+    const tt = sc.flow, alive = sc.enemies;
+    sc.towers.forEach((tw, i) => {
+      if (tw.type === "frost") return;
+      const per = tw.type === "bolt" ? 0.6 : 1.6, ph = ((tt + i * 0.23) % per) / per, p = M.pads[tw.pad];
+      const tgt = alive.filter((e) => Math.hypot(e.x - p[0], e.y - p[1]) < OP3.TW[tw.type].range).sort((a, b) => Math.hypot(a.x - p[0], a.y - p[1]) - Math.hypot(b.x - p[0], b.y - p[1]))[0];
+      if (!tgt) return;
+      const A = P([p[0], p[1], tw.type === "bolt" ? 1.3 : 0.75]), Bq = P([tgt.x, tgt.y, 0.42]);
+      if (tw.type === "bolt" && ph < 0.22) {
+        const pts = [A]; for (let k = 1; k < 5; k++) { const q = k / 5; pts.push([lerp(A[0], Bq[0], q) + (k % 2 ? 5 : -5), lerp(A[1], Bq[1], q) + (k % 2 ? -3 : 4)]); } pts.push(Bq);
+        const d = "M" + pts.map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L");
+        svg.append(s("path", { d, fill: "none", stroke: "#ffd23f", "stroke-width": 7, opacity: 0.5, filter: "url(#gl3)" }), s("path", { d, fill: "none", stroke: "#fffbe0", "stroke-width": 2 }));
+      }
+      if (tw.type === "mortar" && ph < 0.4) {
+        const q = ph / 0.4, sx = lerp(A[0], Bq[0], q), sy = lerp(A[1], Bq[1], q) - 46 * Math.sin(Math.PI * q);
+        svg.append(s("path", { d: `M${A[0]} ${A[1]}Q${(A[0] + Bq[0]) / 2} ${Math.min(A[1], Bq[1]) - 80} ${Bq[0]} ${Bq[1]}`, fill: "none", stroke: "#ff9a62", "stroke-width": 1.4, "stroke-dasharray": "3 6", opacity: 0.6 }),
+          s("circle", { cx: sx, cy: sy, r: 9, fill: "#ff7a3d", opacity: 0.5, filter: "url(#gl3)" }), s("circle", { cx: sx, cy: sy, r: 4, fill: "#ffd0a0" }));
+      }
+    });
+  }
+  // the special that was fired: chain lightning from the Arc tower's crystal through each orb it hit
+  if (sc.fx.chain) {
+    const c = sc.fx.chain, p = M.pads[c.pad], pts = [P([p[0], p[1], 1.4]), ...c.pts.map((q) => P([q[0], q[1], 0.45]))];
+    let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+    for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 4; k++) { const q = k / 4; d += `L${(lerp(pts[i - 1][0], pts[i][0], q) + (k < 4 ? (k % 2 ? 6 : -6) : 0)).toFixed(1)} ${(lerp(pts[i - 1][1], pts[i][1], q) + (k < 4 ? (k % 2 ? -4 : 5) : 0)).toFixed(1)}`; }
+    const op = 1 - c.f * 0.7;
+    svg.append(s("path", { d, fill: "none", stroke: "#ffd23f", "stroke-width": 12, opacity: 0.55 * op, filter: "url(#gl3)" }), s("path", { d, fill: "none", stroke: "#fffbe0", "stroke-width": 3, opacity: op, "stroke-linejoin": "round" }));
+    for (const q of pts.slice(1)) svg.append(s("path", { d: starPath(q[0], q[1], 11, 3.5), fill: "#fff6c4", opacity: op }));
+  }
+  // the tap: a fingertip ring on the tower's crystal
+  if (sc.fx.tap) {
+    const p = M.pads[sc.fx.tap.pad], q = P([p[0], p[1], 0.8]), f = sc.fx.tap.f;
+    svg.append(s("circle", { cx: q[0], cy: q[1], r: 24 + f * 18, fill: "none", stroke: "#ffffff", "stroke-width": 3 * (1 - f) + 0.5, opacity: 1 - f }),
+      s("circle", { cx: q[0], cy: q[1], r: 24, fill: "rgb(255 255 255 / 0.16)", stroke: "#fff", "stroke-width": 1.6, opacity: f < 0.6 ? 0.9 : (1 - f) * 2.2 }));
+  }
+  // the core's hearts, floating above the crystal
+  const cq = P([M.core[0], M.core[1], dim ? 2.0 : 3.25]);
+  for (let i = 0; i < 4; i++) svg.append(s("path", { d: heartPath(cq[0] - 27 + i * 18, cq[1] - 6, 1.35), fill: i < sc.hearts ? "#ff5a6e" : "rgb(255 255 255 / 0.22)", stroke: "#2a1018", "stroke-width": 1.2 }));
+  // the thumb: start (tapping a socket) and play 1 (holding a tower); the readouts sit above it or in the band, never under it
+  if (sc.state === "start" || sc.state === "play-a") {
+    const p = M.pads[sc.sel.pad], q = P([p[0], p[1], 0.3]);
+    if (sc.state === "play-a") svg.append(s("circle", { cx: q[0], cy: q[1], r: 27, fill: "none", stroke: "#ffffff", "stroke-width": 3, "stroke-dasharray": "52 200", transform: `rotate(-90 ${q[0]} ${q[1]})` }));
+    svg.append(ghostThumb(q[0] + 4, q[1] + 6));
+  }
+  return svg;
+}
+
+/* ───────── scenes: the shared 3D scene plus the HUD's numbers ───────── */
+function hud(state, t) {
+  const lvKey = isLevel(state) ? state : "normal", L = LV[lvKey];
+  const u = { lvKey, L, wave: 0, coins: 150, hearts: 4, score: 0, timer: 0.98, strip: [], secs: null };
+  if (state === "start") { u.strip = wavesText("normal", 0, 3); u.hint = "Tap a socket, then pick a tower"; }
+  else if (state === "play-a") { Object.assign(u, { wave: 3, coins: 140, score: 41, timer: 0.7 }); u.strip = wavesText("normal", 3, 3); }
+  else if (state === "play-b" || state === "clip") { Object.assign(u, { wave: 6, hearts: 3, timer: 0.34 - (state === "clip" ? t : 3.1) * 0.004 }); u.strip = wavesText("normal", 6, 2); }
+  else if (state === "win" || state === "reveal") Object.assign(u, { wave: 8, coins: 40, hearts: 3, score: 169, timer: 0.06 });
+  else if (state === "loss") Object.assign(u, { wave: 6, coins: 12, hearts: 0, score: 69, timer: 0.24, secs: 9 });
+  else { Object.assign(u, { wave: 2, coins: 130, score: 14, timer: 0.9 }); u.strip = wavesText(lvKey, 2, 3); }
+  return u;
+}
+function worldNode(state, t, w, hh, u) {
+  const sc = OP3.scene(state, t, w, hh);
+  sc.hearts = u.hearts;
+  if (sc.kills != null && (state === "clip" || state === "play-b")) { u.coins = 85 + sc.kills * 5; u.score = 96 + sc.kills * 4; }
+  const box = h("div", { class: "art op-art" }, h("img", { class: "art", src: artSrc(state, t), alt: "" }), overlaySvg(w, hh, sc, t));
+  box.__sc = sc;
+  return box;
+}
+function revealMarks(svg, sc, w, hh) {
+  const P = (q) => OP3.project(sc.cam, w, hh, q), M = sc.map;
+  const tag = (x, y, txt, col) => {
+    const wd = txt.length * 6.6 + 16, xx = clamp(x - wd / 2, 6, w - wd - 6);
+    svg.append(s("rect", { x: xx, y: y - 13, width: wd, height: 20, rx: 10, fill: "rgb(6 5 20 / 0.9)", stroke: col, "stroke-width": 1.5 }),
+      s("text", { x: xx + wd / 2, y: y + 1.5, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: col }, txt));
+  };
+  const f = M.pads[1], b = M.pads[2];
+  svg.append(s("path", { d: groundRing(P, f[0], f[1], 0.05, OP3.TW.frost.range * 1.25), fill: "rgb(94 230 255 / 0.08)", stroke: "#5ee6ff", "stroke-width": 1.6, "stroke-dasharray": "5 5" }));
+  const fq = P([f[0], f[1], 0]), bq = P([b[0], b[1], 2.2]), cq = P([M.core[0], M.core[1], 0]);
+  tag(fq[0], fq[1] + 30, "Freeze ×3: held 21", "#5ee6ff");
+  tag(bq[0], bq[1] - 6, "Arc Chain ×2: 11 hit", "#ffd23f");
+  tag(cq[0] + 70, cq[1] + 8, "3 of 4 hearts", "#ff8a9a");
+}
 
 page({
   kind: "arcade",
   grp: "strategy",
   motif: '<path d="M14 3 20 12 14 25 8 12Z" fill="currentColor"/><path d="M3 25h22" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M5 13 7 8M23 13l-2-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   render(state, t) {
-    const sc = scene(state, t);
-    const L = sc.L, fin = state === "win" || state === "loss";
+    const u = hud(state, t), L = u.L, fin = state === "win" || state === "loss";
     if (state === "reveal") {
       return {
         name: "Outpost",
         reveal: {
           score: 169, title: "Outpost held", sub: "8 of 8 waves", mode: "Practice · Normal",
-          left: "8 towers, 5 specials fired", right: "1 heart lost",
-          board: (w, hgt) => { const M = buildMap(w, hgt, sc.lvKey, true); sc.M = M; placeEnemies(sc, M); const sv = worldSvg(w, hgt, sc); revealMarks(sv, M); return sv; },
+          left: "8 towers, 6 upgraded, 5 specials", right: "1 heart lost",
+          board: (w, hgt) => { const n = worldNode("reveal", 99, w, hgt, u); revealMarks(n.querySelector("svg"), n.__sc, w, hgt); return n; },
         },
-        after: () => setTimeout(() => {
-          for (const el of document.querySelectorAll(".rv-strip [data-fit]")) {
-            let fs = parseFloat(getComputedStyle(el).fontSize);
-            while (el.scrollWidth > el.clientWidth + 0.5 && fs > 10) { fs -= 0.5; el.style.fontSize = fs + "px"; }
-          }
-        }, 30),
       };
     }
+    let sc = null;
     const band = fin ? 0 : innerHeight < 760 ? 128 : 144;
     const p = {
-      name: "Outpost",
-      score: sc.score,
-      timer: sc.timer,
-      secs: sc.secs,
-      band,
+      name: "Outpost", score: u.score, timer: u.timer, secs: u.secs, band,
       finish: fin ? state : null,
-      pills: [["Wave", `${sc.wave}/${L.waves}`, sc.fin === "win" ? "good" : "acc"], ["", null], ["", null], "sp", [LV_TAG[sc.lvKey], null, "", "lvl"]],
-      world: (w, hgt) => {
-        const M = buildMap(w, hgt, sc.lvKey, sc.bare);
-        sc.M = M;
-        placeEnemies(sc, M);
-        return worldSvg(w, hgt, sc);
-      },
+      pills: [["Wave", `${u.wave}/${L.waves}`, state === "win" ? "good" : "acc"], ["", null], ["", null], "sp", [LV_TAG[u.lvKey], null, "", "lvl"]],
+      world: (w, hgt) => { const n = worldNode(state, t, w, hgt, u); sc = n.__sc; return n; },
       controls(bandEl) {
         bandEl.classList.add("op-band");
         const row = h("div", { class: "op-row", style: { height: band - 62 + "px" } });
-        for (const k of ["bolt", "frost", "mortar"]) {
-          const T = TW[k];
-          row.append(h("div", { class: "tb" + (sc.pick === k ? " sel" : "") + (sc.coins < T.cost ? " dim" : "") }, towerIcon(k, 34),
-            h("div", { class: "tt" }, h("span", { class: "tn" }, T.name), h("span", { class: "tc" }, coinSvg(12), String(T.cost)), h("span", { class: "ts", style: { color: T.col } }, T.sp))));
+        if (state === "play-a") {
+          // the held Bolt's two paths: the tray turns into the upgrade fork
+          for (const [k, name, cost, what] of UPG.bolt) row.append(h("div", { class: "tb up" + (k === "lance" ? " sel" : "") }, towerIcon("bolt", 34),
+            h("div", { class: "tt" }, h("span", { class: "tn" }, `Bolt II: ${name}`), h("span", { class: "tc" }, coinSvg(12), String(cost)), h("span", { class: "ts" }, what))));
+        } else {
+          for (const k of ["bolt", "frost", "mortar"]) {
+            const T = TW[k];
+            row.append(h("div", { class: "tb" + (u.coins < T.cost ? " dim" : "") + (state === "start" && k === "frost" ? " hint" : "") }, towerIcon(k, 34),
+              h("div", { class: "tt" }, h("span", { class: "tn" }, T.name), h("span", { class: "tc" }, coinSvg(12), String(T.cost)), h("span", { class: "ts", style: { color: T.col } }, T.sp))));
+          }
         }
         const off = state === "start";
-        bandEl.append(row, h("div", { class: "op-row" }, h("div", { class: "btn gold send" + (off ? " off" : "") }, "Send early", h("small", {}, off ? "no wave yet" : `+20 coins, wave ${sc.wave + 1} now`))));
+        bandEl.append(row, h("div", { class: "op-row" }, h("div", { class: "btn gold send" + (off ? " off" : "") }, "Send early", h("small", {}, off ? "no wave yet" : `+20 coins, wave ${u.wave + 1} now`))));
       },
       overlay(field, w, hgt) {
         const pills = field.querySelector(".pills");
-        pills.children[1].append(coinSvg(15), h("b", { class: "gold" }, String(sc.coins)));
-        pills.children[2].append(h("span", { class: "pips" }, [0, 1, 2, 3].map((i) => heartSvg(i < sc.hearts))));
-        const M = sc.M;
-        // the clip's score and coins come from its sim, which needs the field's size: put them in the header now
-        const hb = document.querySelector(".hz-r b"); if (hb) hb.textContent = String(sc.score);
-        for (const j of sc.juice || []) field.append(h("div", { class: "juice", style: { left: j.x + "px", top: j.y + "px", color: j.col, fontSize: "14px" } }, j.word));
-        const fw = sc.fx && sc.fx.word;
-        if (fw) field.append(h("div", { class: "op-word", style: { left: clamp(fw.x, 70, w - 70) + "px", top: fw.y - fw.f * 14 + "px", color: fw.col, opacity: String(Math.min(1, (1 - fw.f) * 3)) } }, fw.word));
+        pills.children[1].append(coinSvg(15), h("b", { class: "gold" }, String(u.coins)));
+        pills.children[2].append(h("span", { class: "pips" }, [0, 1, 2, 3].map((i) => heartSvg(i < u.hearts))));
+        const hb = document.querySelector(".hz-r b"); if (hb) hb.textContent = String(u.score);
+        const P = (q) => OP3.project(sc.cam, w, hgt, q), M = sc.map;
+        for (const pp of sc.pops || []) if (pp.age < 0.7 && !pp.chain) { const q = P([pp.x, pp.y, 0.9]); field.append(h("div", { class: "juice", style: { left: q[0] + 8 + "px", top: q[1] - pp.age * 22 + "px", color: "#e2c07a", fontSize: "14px" } }, "+5")); }
+        const fw = sc.fx.word;
+        if (fw) { const pd = M.pads[fw.pad], q = P([pd[0], pd[1], 2.7]); field.append(h("div", { class: "op-word", style: { left: clamp(q[0], 70, w - 70) + "px", top: q[1] - 14 - fw.f * 14 + "px", color: fw.col, opacity: String(Math.min(1, (1 - fw.f) * 3)) } }, fw.word)); }
         if (fin) return;
         const strip = h("div", { class: "wstrip" });
-        sc.strip.forEach((wv, i) => strip.append(h("div", { class: "wchip" + (i === 0 ? " next" : "") }, h("span", { class: "wn" }, "W" + wv.n), ...wv.mix.map(([ty, n]) => h("span", { class: "ei" }, icon(ty, 22), h("b", {}, String(n)))))));
-        if (sc.strip.length < 3) strip.append(h("div", { class: "wchip last" }, "Final wave"));
+        u.strip.forEach((wv, i) => strip.append(h("div", { class: "wchip" + (i === 0 ? " next" : "") }, h("span", { class: "wn" }, "W" + wv.n), ...wv.mix.map(([ty, n]) => h("span", { class: "ei" }, icon(ty, 22), h("b", {}, String(n)))))));
+        if (u.strip.length < 3) strip.append(h("div", { class: "wchip last" }, "Final wave"));
         field.append(strip);
-        if (sc.hint) field.append(h("div", { class: "ctl-hint", style: { position: "absolute", left: 0, right: 0, bottom: "10px", zIndex: 4 } }, sc.hint));
+        if (u.hint) field.append(h("div", { class: "ctl-hint op-hint" }, u.hint, h("small", {}, "every target 48 px")));
         if (state === "play-a") {
-          const P = M.pads[3];
-          field.append(h("div", { class: "op-call", style: { left: clamp(P.x, 100, w - 100) + "px", top: P.y - 50 + "px" } }, h("b", {}, "Mortar: splash"), h("span", {}, "cracks armour, misses flyers")));
+          const pd = M.pads[sc.sel.pad], q = P([pd[0], pd[1], 2.8]);
+          field.append(h("div", { class: "op-call", style: { left: clamp(q[0], 104, w - 104) + "px", top: q[1] - 8 + "px" } }, h("b", {}, "Bolt: pick a path"), h("span", {}, "armour in wave 4: Lance pierces it")));
         }
       },
     };
-    if (state === "win") p.run = { win: true, title: "Outpost held", sub: "8 of 8 waves, one heart lost", score: "169", y: 0.12 };
-    if (state === "loss") p.run = { win: false, title: "Outpost fell", sub: "wave 6 of 8, all hearts lost", score: "69", y: 0.12 };
+    if (state === "win") p.run = { win: true, title: "Outpost held", sub: "8 of 8 waves, one heart lost", score: "169", y: 0.075 };
+    if (state === "loss") p.run = { win: false, title: "Outpost fell", sub: "wave 6 of 8, all hearts lost", score: "69", y: 0.075 };
     return p;
   },
 });

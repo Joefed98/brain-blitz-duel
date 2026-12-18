@@ -1,15 +1,26 @@
 # The Reactor (Joulz, `reactor`)
 
-**Round 2: what changed** (Joe's asks, Dec 2026)
+## Round 3: premium pass
 
-- **Three pads at every level.** Rods, Coolant and Vent at Easy to Expert; Pump is gone. The levels get harder by other means: narrower bands, faster drift (shown as one, two or three chevrons by each gauge's surface), more and longer alarms (3 of 3 steps up to 9 of 6), back-to-back alarms at Hard, and steps that hide after the first at Expert.
-- **One alarm sequence at a time.** Hard no longer stacks two strips: the next alarm waits as one card edge behind the current one, with no text.
-- **Bigger gauges, fewer labels.** The gauges take the middle of the world (about 200 px tall at 375×667, 320 px at 390×844). Gone: the "In band / Too hot" pills, the "MELT" word, the time pill and the words on the pads. Each gauge has one name under it and a glyph on its cap (flame, bolt, dial); its needle tag shows the value with a tick or a cross (shape, not just colour). The pads show what they move with arrows and the same glyphs.
-- **Pads in the control band.** The world sits centred between the header and the pads, so the thumbs never cover a gauge.
-- **Round-1 soft spot fixed.** The core's sparks now stay inside its tick ring, and the gauge names sit under the tubes, so nothing crosses POWER (or any label) in Play 2 or Loss.
-- **In-world finishes.** Win: the core calms to gold, every gauge ticked, the last alarm cleared green. Loss: white-hot cracked core, heat full to the top, the alarm "Missed", the board reddened.
-- **New reveal (#745 B).** The whole run as three gauge traces over 60 s, the green band behind each, time out of band in red, the two excursions named, and a tick for each of the five alarms.
-- **Clip:** [reactor.gif](../../../../screenshots/new-games-dec-2026/clips/reactor.gif) · [reactor.mp4](../../../../screenshots/new-games-dec-2026/clips/reactor.mp4). An alarm lands on pressure, one thumb holds Vent while pressure falls into band, the other taps the four steps, the alarm clears, then Coolant catches heat as it drifts out.
+**Clip:** [reactor.gif](../../../../screenshots/new-games-dec-2026/clips/reactor.gif) · [reactor.mp4](../../../../screenshots/new-games-dec-2026/clips/reactor.mp4). An alarm lands on pressure, Vent brings it down, four taps clear the alarm; meanwhile power drifts into the gold overdrive stripe (Output ×2) until Coolant, needed for the heat, pulls it back out.
+
+**Look.** Control-room materials, still calm (one alarm, three pads, big gauges).
+- **Glass gauge tubes.** Each tube is dark glass in a steel housing with machined end caps. The liquid is shaded as a cylinder (dark edges, a lit band), with a curved meniscus and a bright rim on its surface, small bubbles rising, a long highlight down the glass and a faint glass edge. Bands and ticks are etched on the glass.
+- **The core with depth.** A machined bezel with ten bolts round a dark well; inside, five fuel rods in steel sleeves glow through a glass dome, with a rim light and a window reflection. Steel conduits with flanges run out to each side, light pulsing along them. The arcs crawl round the rim when calm and jump off it in heat and meltdown.
+- **The panel.** Brushed steel plates with a seam and rivets, replacing the faint hex pattern.
+- **Lit pads.** Each pad is a backlit glass key in a steel bezel: dark glass with its colour glowing at the edges (gold Rods, cyan Coolant, pale blue Vent) and an LED. Held, it lights fully, sinks 3 px and throws light round itself.
+- Kept: the core's colour by mood (cyan, red, white-hot, gold), the alarm strip, the needle tags, both finishes and the reveal.
+
+**Mechanic: overdrive. Verdict: keep.** The top eight points of the power band are a gold "×2" stripe: time with power held there counts double toward Output. The catch is built into the pads: Rods raise power and heat together, and Coolant (for heat) pulls power down, so chasing ×2 means running the core hot. Play 2 shows the cost (power in the stripe, heat away above its band, nine seconds left), and the clip shows Coolant pulling power out of the stripe. Output (120) would be full at par only with some overdrive time, so it becomes a new `reactorRev`. It adds a greed decision to a game that was otherwise only "keep everything in the middle", without a fourth pad or a second alarm, so it stays calm. The reveal marks the overdrive stints on the power trace and the info line says "×2 for 11 s".
+
+**Controls.** Controlled by: two thumbs; one holds a pad (Rods, Coolant or Vent), the other taps the alarm's steps on the strip just above the pads.
+- Pads are about 105 × 84 px (the lit key inside its bezel) at 375×667 (bigger at 390×844); the alarm strip is now 100 px tall, so step tiles are at least 49 × 49 px even at Expert's six steps (they were 43 px tall).
+- Nothing you must read sits under a thumb: the gauges and core are above the strip, and the pads say what they move on the key itself. The start state shows two ghost thumbs, the left on Rods, the right over Vent and free to reach up to the steps.
+- One-handed works at Easy (alarms are short and the drift slow); from Normal it is a two-thumb game.
+
+**Does it look premium now?** Yes, for the world and the pads: lit glass, metal and depth read clearly next to round 2. What would finish it: a real 3D core (a Blender model, like the 3D games) and a little more care on the alarm strip, which is still a flat panel next to the new materials.
+
+**Round 2: what changed** (kept short). Three pads at every level (Pump gone); one alarm at a time (Hard queues the next as a card edge); bigger gauges with one name and a glyph each, a tick or cross on the needle tag; the pads in a control band under the world; in-world win (gold calm core) and loss (white-hot cracked core, red board); the #745 B reveal as three gauge traces. Round 2 clip: [reactor.gif](../../../../screenshots/new-games-dec-2026/clips/round-2/reactor.gif).
 
 **Goal:** keep heat, power and pressure in their safe bands, and run each emergency sequence when an alarm sounds.
 
@@ -48,4 +59,4 @@ Power in the band is what the reactor earns. Now and then an **alarm** lights: a
 
 **The one question.** Does juggling three gauges stay readable with two thumbs on a phone? **Stop if** testers can't tell which gauge an alarm is about within a second, or the best bot's line is a fixed pad rhythm that ignores the gauges.
 
-**Found while drawing.** With one alarm at a time and three pads, every level keeps the alarm's title and seconds, and each pad is about 110 px wide at 375×667. Expert's six step tiles are the tightest thing left (about 46 px each, names at 10 px), so Expert is the level to test first for readability.
+**Found while drawing.** With one alarm at a time and three pads, every level keeps the alarm's title and seconds, and each pad is about 110 px wide at 375×667. Expert's six step tiles are the tightest thing left (about 50 × 49 px each since round 3, names at 10 px), so Expert is the level to test first for readability.

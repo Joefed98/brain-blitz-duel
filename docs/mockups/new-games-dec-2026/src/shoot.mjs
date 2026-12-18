@@ -16,7 +16,7 @@ const SRC = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SRC, "..");
 const OUTROOT = join(SRC, "../../../../screenshots/new-games-dec-2026");
 const want = process.argv.slice(2);
-const TYPES = { ".html": "text/html", ".png": "image/png", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
 const server = createServer((req, res) => {
   const p = join(ROOT, decodeURIComponent(req.url.split("?")[0]));
   if (!p.startsWith(ROOT) || !existsSync(p)) { res.writeHead(404); return res.end(); }
@@ -94,6 +94,7 @@ for (const g of GAMES) {
       await page.goto(`${ORIGIN}/${g.id}.html?s=${st}`, { waitUntil: "load" });
       await page.waitForFunction(() => window.__mock && window.__mock.ready, null, { timeout: 30000 });
       await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 30000 });
       await page.waitForTimeout(120);
       await page.screenshot({ path: join(out, `${g.id}-${st}-${w}x${h}.png`) });
       const bad = await textCheck(page);

@@ -2,10 +2,23 @@
 
 **Goal:** a card flips; grab the object shown on it in its true colour or, if none is, the one object that shares nothing with the card. Twenty cards a round, as fast and as cleanly as you can.
 
-Pictures: [contact sheet](../../../../screenshots/new-games-dec-2026/truecolours-sheet.png), `screenshots/new-games-dec-2026/truecolours/` (start, play 1, play 2, win, loss, reveal and the four levels, at 375×667 and 390×844).
-Clip (8 s): [GIF](../../../../screenshots/new-games-dec-2026/clips/truecolours.gif) · [MP4](../../../../screenshots/new-games-dec-2026/clips/truecolours.mp4). Four Normal cards flip one after another: a nothing-matches card (the shell is the grab, and the "shape on card / colour on card / shares nothing" reasons light up), a true-colour key, a second nothing-matches card (the boot), then the key again; each grabbed in 0.55 to 0.78 s.
+Pictures: [contact sheet, round 2 beside round 3](../../../../screenshots/new-games-dec-2026/truecolours-sheet.png), `screenshots/new-games-dec-2026/truecolours/` (start, play 1, play 2, win, loss, reveal and the four levels, at 375×667 and 390×844; round 2 in `round-2/truecolours/`).
+Round 3 clip (8 s): [GIF](../../../../screenshots/new-games-dec-2026/clips/truecolours.gif) · [MP4](../../../../screenshots/new-games-dec-2026/clips/truecolours.mp4). The first four Normal cards flip one after another, a nothing-matches card among them (its "shares nothing" reasons light up). Each is grabbed in 0.55 to 0.78 s, and at the third right grab the streak turns ×2 and the payout doubles ("+10 ×2"). Round 2 clip: [GIF](../../../../screenshots/new-games-dec-2026/clips/round-2/truecolours.gif).
 
-## What Joe asked, and what is drawn
+## Round 3: premium pass
+
+**Look: our own illustrated objects on a card table.** The seven objects are redrawn as hand-inked illustrations: a thick ink outline, a lit body (light top left, deep bottom right), a hatched shadow side and a painted white highlight. They are still one bold colour each and readable at a glance, at 40 px on the reveal and 90 px on the table. Each object got real detail. The **kite** has four shaded panels, wooden spars and a tail with bows. The **boot** is a wellington with an opening, a tread sole and a shine on the toe. The **key** has a clover bow, a collar and a toothed bit. The **lamp** has a pleated shade that glows underneath. The **shell** is a scallop with alternating ribs. The **umbrella** has four lit gores and a wooden hook handle. The **fish** has scales, a striped tail and a bright eye. All seven are our own; there is still no ghost, bottle, book, mouse or armchair. The table is walnut with a gold inlay round deep oxblood felt (with a fine grain) under a warm spotlight and vignette. Each object sits on a gold-rimmed lacquer token with a soft drop shadow. The card has gold foil edges, corner pips and a sheen. Its face is deep navy so white and yellow objects still read, and its back is Speed orange with a gold lozenge pattern and an embossed emblem. **Win:** the card turns to gold foil with "20" and the streak, sparkles round it, every token lights in its object's true colour and the felt warms. **Loss:** the grabbed token cracks red, the rest dim, the inlay turns red, "−5, streak lost".
+
+**Mechanic: a streak multiplier. Verdict: keep, with one rule.** ×1 for the first two right in a row, ×2 from the third, ×3 from the sixth. A wrong grab or a timed-out card puts it back to ×1. A meter above the card shows "Streak n" and ×1, ×2 or ×3 with pips to the next step. Each right grab's float shows the payout ("+10 ×2 · 0.62 s"), and the reveal marks each card's multiplier. **The rule that answers the fairness concern: the multiplier multiplies a card's accuracy points only, never its reaction points.** Phone touch timing wobbles by 10 to 30 ms and screens differ by a frame or two. If speed were multiplied, that hardware noise would be multiplied too. Here a streak is built only by being right, which the server grades exactly from the tap. Round 3 also *moves* points from reaction to streak (reaction 40 → 30, new streak part 20, clean bonus folded in), so the hardware-sensitive share of the score goes down, from 20 % to 15 % of 200. It also pushes players to read the card rather than stab at it, which is the stop rule's worry. Honest costs: a slip now costs more than 5 (the lost multiplier), and a slip early costs slightly more than one late, because there are more cards left to rebuild over. On an identical deal that is fair between players, but it should be tuned so one slip never costs more than about 8 points. Shown in Play 1 (×2), Play 2 (×3), the Normal level ("Streak lost ×1", "−5, ×3 lost"), the clip (×1 to ×2) and the reveal.
+
+**Controls.** *Controlled by: one thumb, tapping the objects. The card is up top, where the thumb never covers it; the objects sit in two rows across the lower half, within the thumb's reach.* This is a layout change from round 2, where objects ringed the card and the top row sat out of one-handed reach. The start picture draws the thumb's comfortable reach (a dashed arc from the bottom corner) and a ghost thumb on a token. Measured token sizes: 101 px on Easy, Normal and Hard at 375×667 (112 px at 390×844), and 79 px on Expert with seven objects (83 px), all well over 44 px. The gap between tokens is at least 8 px. The figure, the streak meter and the card all sit above the hand. The dock's card pips and wrong marks are at the very bottom; they are glance-after information, not needed while you grab.
+
+**Does it look premium now? Yes, nearly there.** The objects now look illustrated and owned rather than icon-flat, and the walnut, felt, gold and lacquer finishes give the table a premium card-room feel. Next to round 2 it is a clear step. What a top mobile game would still add: a real 3D card flip with perspective (here it is a flat squash), per-object idle motion (the lamp flickering, the fish's tail), and a hand-painted felt texture rather than generated grain.
+
+## Round 2 (what was asked, and what was drawn)
+
+
+Round 3 changed the look, the layout and the figures below (the win is now 190, the loss 52); the rows are kept as the record of round 2.
 
 | Ask | Drawn |
 | --- | --- |
@@ -28,17 +41,19 @@ The objects sit round the table, each in its true colour. A card flips. **If an 
 - **Hard and Expert, upside down:** an object drawn upside down does not count at all, even in its true colour. (The trap: the key upside down in green, while the red kite is the real answer.)
 - **Expert, words:** a word counts as the thing it names, in its ink colour. "FISH" in pink ink is a pink fish, its true colour, so the fish is the grab.
 
+**Streak (round 3):** three right in a row turns the multiplier to ×2, six to ×3; a wrong grab or a timed-out card resets it to ×1. It multiplies the card's accuracy points, never its reaction points.
+
 **Big figure:** grabs right this round, with the card number and the last grab's time beside it. The dock shows the round's twenty cards as pips (green right, amber a slip, red wrong) and the three wrong-grab marks.
 
-## Scoring (puzzle standard, proposed `trueColoursRev` 1)
+## Scoring (puzzle standard, proposed `trueColoursRev` 1, round 3)
 
 | Part | Points | How |
 | --- | --- | --- |
 | Finish | 150 | all 20 cards grabbed right with fewer than three wrong grabs |
-| Reaction | 40 | per card 2 points, full at or under the level's "full by" time (0.9 / 0.7 / 0.8 / 0.7 s), down to 0 at the end of the card's window |
-| Clean | 10 | no wrong grab and no timed-out card |
+| Reaction | 30 | per card 1.5 points, full at or under the level's "full by" time (0.9 / 0.7 / 0.8 / 0.7 s), down to 0 at the end of the card's window |
+| Streak | 20 | each right card scores its multiplier (×1, ×2 from the 3rd in a row, ×3 from the 6th); the sum over the round is scaled to 20 (a perfect round is 53 streak points) |
 
-A wrong grab costs 5 from reaction and clean (never below 150 for a finish). Unfinished: 6 per right card (up to 114) plus up to 16 of reaction, capped at 130. The pictures' 180 is 150 + 35 reaction − 5 (one slip, so no clean bonus); the Loss picture's 65 is 12 right × 6 + 8 reaction − 15 for three wrong grabs. Reaction is the time from the card face landing to the tap, measured on the phone's own clock and sent with the tap; the server checks it against the order and the card windows and grades the grab itself.
+A wrong grab costs 5 (never below 150 for a finish) and resets the multiplier. Unfinished: 5 per right card plus half the streak points, less 5 a wrong grab, capped at 130. The win's 190 is 150 + 28 reaction + 17 streak (46 of 53: the multiplier reset at the slip on card 9) − 5 for the slip. The loss's 52 is 12 right × 5 + 7 streak − 15 for three wrong grabs. Reaction is the time from the card face landing to the tap, measured on the phone's own clock and sent with the tap. The server checks it against the order and the card windows and grades the grab itself; the streak needs no timing at all.
 
 ## The deal: exactly one right answer on every card
 
@@ -67,7 +82,7 @@ Its score is mostly reaction time on a fresh stimulus, one decision per card, ma
 
 **Skill: real, and it grows.** Good players stop "looking for a match" and learn the odd-one-out shortcut (cross off two shapes and two colours, take what's left), and the trick cards test whether you read the rule or the picture. The weakness: once the shortcut is automatic, Easy and Normal become pure speed, and the ceiling is the phone, not the head. Hard and Expert keep it a thinking game.
 
-**Fairness of reaction-time scoring on a phone: the weak spot.** A tap's time on a phone has 10 to 30 ms of touch and frame jitter, and older phones and 60 Hz screens are slower than 120 Hz ones by a frame or two. Against reaction times of 500 to 900 ms that is a 2 to 5 % wobble, so the reaction part is kept to 40 of 200 and is graded in a band ("full by 0.7 s", then a straight line), not to the millisecond; the finish (150) is about being right, not fastest. The server cannot see the screen, so a timing is the phone's word: it is checked for order and against the card windows, and impossible times (under 0.2 s) are thrown out. For rated play this is good enough; for a tight head-to-head on reaction alone it would not be.
+**Fairness of reaction-time scoring on a phone: the weak spot (smaller in round 3).** A tap's time on a phone has 10 to 30 ms of touch and frame jitter, and older phones and 60 Hz screens are slower than 120 Hz ones by a frame or two. Against reaction times of 500 to 900 ms that is a 2 to 5 % wobble, so the reaction part is kept to 30 of 200 (40 in round 2; the streak, which needs no timing, took the rest) and is graded in a band ("full by 0.7 s", then a straight line), not to the millisecond; the finish (150) is about being right, not fastest. The server cannot see the screen, so a timing is the phone's word: it is checked for order and against the card windows, and impossible times (under 0.2 s) are thrown out. For rated play this is good enough; for a tight head-to-head on reaction alone it would not be.
 
 **Too close to the tabletop game?** The name (True Colours), the seven objects, every drawing and the table look are ours, and none of its objects or its name appear. The rule itself (grab the object in its true colour, else the one that shares nothing) is that game's mechanic: game rules are generally not protected the way names and art are, but the whole "five objects, a flipped card, grab" family is recognisably that one game. Not legal advice: Joe's adviser should look before it ships, and if they want more distance, the odd-one-out half of the rule could change (for example "grab the object whose colour is missing from the card") without hurting the play much.
 

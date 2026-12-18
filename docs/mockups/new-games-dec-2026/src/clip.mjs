@@ -22,7 +22,7 @@ const OUT = join(SRC, "../../../../screenshots/new-games-dec-2026/clips");
 const want = process.argv.slice(2);
 const FPS = 20, SECS = 8;
 mkdirSync(OUT, { recursive: true });
-const TYPES = { ".html": "text/html", ".png": "image/png", ".woff2": "font/woff2" };
+const TYPES = { ".html": "text/html", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".woff2": "font/woff2" };
 const server = createServer((req, res) => {
   const p = join(ROOT, decodeURIComponent(req.url.split("?")[0]));
   if (!p.startsWith(ROOT) || !existsSync(p)) { res.writeHead(404); return res.end(); }
@@ -70,6 +70,7 @@ for (const g of GAMES) {
   const N = FPS * SECS;
   for (let i = 0; i < N; i++) {
     await page.evaluate((t) => window.__mock.setT(t), i / FPS);
+    await page.waitForFunction(() => [...document.images].every((im) => im.complete && im.naturalWidth > 0), null, { timeout: 30000 });
     await page.screenshot({ path: join(tmp, `f${String(i).padStart(4, "0")}.png`) });
     if (i % FPS === 0) for (const b of await textCheck(page)) problems.push(`${g.id} clip t=${i / FPS}s: ${b}`);
   }

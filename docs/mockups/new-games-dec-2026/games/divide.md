@@ -1,15 +1,29 @@
 # The Divide (Joulz, flagship candidate, solo targets, `divide`)
 
-**Round 2: what changed** (Joe's asks, Dec 2026)
+## Round 3: premium pass
 
-- **Keep it all; it's the lead game.** Kept every rule, level, hazard and the scoring table. The board is now centred in the field between the new header (#739, red countdown) and the screen's foot, on the Joulz gold gradient. There is no control band: it is a swipe game.
-- **Claimed land feels more rewarding.** Your land now carries lit gold circuitry (traces, pads and vias, glowing). When a loop closes, the new land lights in as a sweep from the closing point: the bright front runs across it, the traces flare white-gold, a beacon inside lights as the front passes, and a big "+21%" rises. On a win every trace on your land lights up and the sparks fizzle to hollow outlines.
-- **What a cut costs, on the trail.** While you are out, the land your wire would enclose is hatched cyan, with a chip on it: "−n% if cut", growing as the wire grows. On a cut (Loss) the wire shatters into knocked-off pieces, the hatch turns red with "Cut: −21% lost", and the life goes: its bolt in the lives pill is cracked and red, with "−1 life" under it.
-- **The near miss.** Play 2 and the clip's peak: a spark's route turns 1.5 cells above the wire's top corner and glides along it; the spark rings red, the wire flares where it passes, "Close!" pops, and the chip turns amber. Then the loop closes and the land lights in.
-- **In-world finishes.** Win: the board lights gold (plaque on the lit land). Loss: the shattered wire and a reddened board, at 8 s left (the red countdown).
-- **New reveal (#745 B).** The finished board with each loop outlined and numbered in the order it was closed, its gain, and the near miss ringed ("Close!").
-- **Clip:** [divide.gif](../../../../screenshots/new-games-dec-2026/clips/divide.gif) · [divide.mp4](../../../../screenshots/new-games-dec-2026/clips/divide.mp4). Eight seconds: out from the border, a spark glides past the wire (Close!), back home, the new land lights in; the red countdown starts at the end.
-- Pills: level, land against the target, then one pill with the three beacons and the three lives.
+**Clip:** [divide.gif](../../../../screenshots/new-games-dec-2026/clips/divide.gif) · [divide.mp4](../../../../screenshots/new-games-dec-2026/clips/divide.mp4). Out with 5.6 s left on the chain window, a spark glides past the wire (Close!), home just in time: an electric front surges across the new land, +22% and Chain ×2.
+
+**Look.** Same board, more energy and more depth.
+- **Claims surge.** The sweep's front is now an electric ring, re-struck every frame, with forked bolts reaching back into the new land and sparks flung outward; a white bloom sits under it.
+- **Lit circuitry that pulses.** Bright packets run along every trace on your land all the time, so held ground feels live; on a win every trace runs at once.
+- **Bloom.** Everything bright (wire, your spark, the plasma sparks, the cut) has a blurred light copy laid under it, added like light.
+- **Gold frame with depth.** The outer border is a bevelled moulding lit from the top left (bright top, dark bottom and right), mitred corners, an engraved line, a screw head in each corner and an inner lip that throws a shadow on the field. On a win the frame itself glows.
+- **Parallax and vignette.** A coarser, dimmer grid with drifting dust sits below the field and slides against the spark's position, and the field's edges sink into a vignette.
+- **Plasma sparks.** The hazards are now plasma orbs: hot corona, two counter-turning spike crowns, a white core and three orbiting embers. Your spark has a turning gold halo.
+- Kept: everything from round 2, including "Close!", the "−n% if cut" chip and both finishes.
+
+**Mechanic: back-to-back chain. Verdict: keep, with a size floor.** Close the next loop within 6 s of the last and the chain rises (×2, then ×3, the cap). A meter under the pills shows the multiplier and the window draining (amber under 2 s). Play 2 shows the tension: the window is at 1.6 s while a spark passes the wire. It feeds a new Chain part of the score (×2 is worth 10, ×3 is worth 20), not the land, so the land figure stays honest; the table becomes Land 100, Beacons 40, Clean 25, Chain 20, Speed 15 (still 200; it would be a new `divideRev`).
+Honest judgement: as Joe proposed it, it makes the game worse, because quick tiny loops along the edge are the easiest way to keep a chain alive, and that is exactly the edge-hugging this page's stop rule fears. With a floor (only loops of 5% or more join the chain) it does the opposite: it asks you to leave again soon after landing, into a field whose spark timing you now have to read on the move. That is a real choice (bank the safe wait, or go now for the chain). It needs the bots to confirm that a 5% floor is enough on Hard.
+
+**Controls.** Controlled by: one thumb, swiping anywhere (the spark turns the way you swipe), resting on a gold swipe strip under the board.
+- The board no longer runs to the screen's foot: a 62 px strip sits under it, with a compass that lights the spark's heading. Swipes work anywhere, but the natural resting place is the strip, so the thumb never covers the spark or the wire. The start state shows a ghost right thumb on the strip.
+- Swipes are relative (direction, not position), so there is no target to hit; the strip is the full width (351 px at 375×667) by 52 px. One-handed.
+- Readouts sit away from the thumb: the pills and the chain meter at the field's top; juice text above the land it is about.
+
+**Does it look premium now?** Nearly. The claim moment, the frame and the bloom now feel like a finished game, and the clip is the best of the three rounds. What is missing: the open field is still a flat grid between moments (it wants a slow ambient shimmer or caustic in the deep layer), and the sparks' routes are still dashed lines rather than lit tracks. Both are art passes, not design changes.
+
+**Round 2: what changed** (kept short). Lit gold circuitry on your land; a sweep that lights new land from the closing point with a rising "+n%"; the land at stake hatched with a "−n% if cut" chip; the near miss ("Close!"); in-world win (the board lights gold) and loss (the wire shatters, the board reddens, a cracked life); the #745 B reveal with every loop numbered. Round 2 clip: [divide.gif](../../../../screenshots/new-games-dec-2026/clips/round-2/divide.gif).
 
 **Goal:** leave your safe ground, draw a line out and back, and claim the land you enclose, without letting a spark cut your trail.
 

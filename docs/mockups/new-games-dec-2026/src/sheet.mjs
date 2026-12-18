@@ -1,5 +1,7 @@
-// One contact sheet per game: the nine pictures at 390×844 on the top row and at 375×667 under it, each with its caption
-// (from the page's "// captions:" header). Writes screenshots/new-games-dec-2026/<id>-sheet.png.
+// One contact sheet per game, round 2 beside round 3: four rows (round 2 at 390×844, round 3 at 390×844, round 2 at
+// 375×667, round 3 at 375×667), each picture under its state's name, round 3 with its caption (from the page's
+// "// captions:" header). Round 2's pictures are kept in screenshots/new-games-dec-2026/round-2/<id>/.
+// Writes screenshots/new-games-dec-2026/<id>-sheet.png.
 //
 //   node docs/mockups/new-games-dec-2026/src/sheet.mjs [id…]
 import { createRequire } from "node:module";
@@ -22,18 +24,19 @@ for (const g of GAMES) {
   if (!existsSync(join(dir, `${g.id}-start-390x844.png`))) { console.log(`${g.id}: no pictures yet`); continue; }
   const src = readFileSync(join(SRC, "pages", g.id + ".js"), "utf8");
   const caps = JSON.parse((src.match(/^\/\/ captions: (.*)$/m) || [, "{}"])[1]);
-  const img = (st, w, h) => `data:image/png;base64,${readFileSync(join(dir, `${g.id}-${st}-${w}x${h}.png`)).toString("base64")}`;
-  const row = (w, h, label) => `<div class="lab">${label}</div><div class="row">${STATES.map((st, i) => `${st === "easy" ? '<div class="div"></div>' : ""}<figure><div class="t ${i >= STATES.indexOf("easy") ? "lv" : ""}">${STATE_NAMES[st]}</div><img src="${img(st, w, h)}" width="${Math.round(w * SCALE)}" height="${Math.round(h * SCALE)}"><figcaption>${esc(caps[st] || "")}</figcaption></figure>`).join("")}</div>`;
+  const r2 = join(OUT, "round-2", g.id);
+  const img = (d, st, w, h) => { const f = join(d, `${g.id}-${st}-${w}x${h}.png`); return existsSync(f) ? `data:image/png;base64,${readFileSync(f).toString("base64")}` : null; };
+  const row = (d, w, h, label, cap) => `<div class="lab${cap ? " r3" : ""}">${label}</div><div class="row">${STATES.map((st, i) => { const src = img(d, st, w, h); return `${st === "easy" ? '<div class="div"></div>' : ""}<figure><div class="t ${i >= STATES.indexOf("easy") ? "lv" : ""}">${STATE_NAMES[st]}</div>${src ? `<img src="${src}" width="${Math.round(w * SCALE)}" height="${Math.round(h * SCALE)}">` : `<div class="none" style="width:${Math.round(w * SCALE)}px;height:${Math.round(h * SCALE)}px">not drawn in round 2</div>`}${cap ? `<figcaption>${esc(caps[st] || "")}</figcaption>` : ""}</figure>`; }).join("")}</div>`;
   const W = STATES.length * (Math.round(390 * SCALE) + GAP) + GAP + 20;
   const html = `<style>
   body{margin:0;background:#06080f;color:#eef2ff;font-family:"Archivo",system-ui,sans-serif;padding:22px ${GAP}px 24px}
   h1{margin:0 0 2px;font-size:34px;font-weight:800}h1 small{font-size:16px;font-weight:600;color:#8f9bbf;margin-left:12px}
   p.g{margin:0 0 14px;font-size:16px;color:#b5c6dd}
-  .lab{font-size:14px;font-weight:700;color:#8f9bbf;letter-spacing:1px;margin:10px 0 6px}
+  .lab{font-size:15px;font-weight:800;color:#8f9bbf;letter-spacing:1px;margin:14px 0 6px}.lab.r3{color:#e2c07a}.none{display:grid;place-items:center;border-radius:14px;border:1px dashed #33415f;color:#8f9bbf;font-size:13px}
   .row{display:flex;gap:${GAP}px;align-items:flex-start}.div{width:1px;align-self:stretch;background:#e2c07a55;margin:0 4px}
   figure{margin:0}.t{font-size:15px;font-weight:800;text-align:center;margin-bottom:5px;color:#b5c6dd;text-transform:uppercase;letter-spacing:.6px}.t.lv{color:#e2c07a}
   img{display:block;border-radius:14px}figcaption{margin-top:6px;font-size:13px;line-height:16px;font-weight:600;color:#b5c6dd;width:${Math.round(390 * SCALE)}px}
-  </style><h1>${esc(g.name)}<small>${esc(g.kind)}</small></h1><p class="g">${esc(g.goal)}</p>${row(390, 844, "390 × 844")}${row(375, 667, "375 × 667")}`;
+  </style><h1>${esc(g.name)}<small>${esc(g.kind)}</small></h1><p class="g">${esc(g.goal)}</p>${row(r2, 390, 844, "ROUND 2 (TODAY) · 390 × 844")}${row(dir, 390, 844, "ROUND 3 · 390 × 844", true)}${row(r2, 375, 667, "ROUND 2 (TODAY) · 375 × 667")}${row(dir, 375, 667, "ROUND 3 · 375 × 667", true)}`;
   const pg = await browser.newPage({ viewport: { width: W, height: 200 }, deviceScaleFactor: 1 });
   await pg.setContent(html);
   await pg.waitForTimeout(300);

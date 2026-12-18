@@ -1,134 +1,99 @@
-# New game ideas: solo mockup galleries (Dec 2026, round 2)
+# New game ideas: solo mockup galleries (Dec 2026, round 3: premium pass)
 
 Mockups only. No game code, no registry change, no stamp, nothing under `src/` or `supabase/`.
-Round 2 redraws the nine ideas from Master Plan V2.1 section 8 to Joe's notes and adds six new games (Landing Lights, Untangle, Round Trip, Touchdown, The Haul, True Colours). Every game is drawn as a **solo, identical-deal** game.
+Round 3 is a premium pass on the thirteen games still in: a clear upgrade in look, one extra layer of mechanics each (kept or dropped, with the reason), and a phone-feel pass on controls. Every game is drawn as a **solo, identical-deal** game.
 
-**Every page now uses:**
-- the signed shared header (#739 Hybrid A: the 46 px ring at the left, with the game's motif inside and red digits for the last 10 s);
-- the answer reveal (#745 option B, score at the top);
-- the board or world centred between the header and the controls, with the category or group colour gradient behind it;
-- win and loss finishes drawn in the world itself, plus a small plaque.
+**Dropped this round:** The Vault and The Haul (their pages, pictures and clips are removed; see the git history of this PR for round 2). The Vault's binding-pin arrow is kept as a noted later idea on [Codebreaker's page](games/codebreaker.md).
 
-Each game has:
-- 20 pictures: start, play 1, play 2, win, loss, reveal, easy, normal, hard and expert, at 375×667 and 390×844;
-- a contact sheet;
-- an 8 s clip of play, as `clips/<id>.mp4` (sharp) and `clips/<id>.gif` (plays on GitHub);
-- a design page with a "Round 2: what changed" section (new games: what was asked and what is drawn), an honest note, and one question with a stop rule.
+**Every page keeps:**
+- the shared header (#739 Hybrid A, red digits for the last 10 s) and the answer reveal (#745 option B, score at the top);
+- the board or world centred between the header and the controls, on the category or group gradient;
+- win and loss finishes drawn in the world, plus a small plaque;
+- no text cut with "…", nothing under 10 px.
 
-| Game | Kind / group | Sheet | Clip | Design page |
-| - | - | - | - | - |
-| The Divide | Arcade · Joulz, lead game | [sheet](../../../screenshots/new-games-dec-2026/divide-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/divide.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/divide.mp4) | [page](games/divide.md) |
-| Gold Rush | Arcade · Retro | [sheet](../../../screenshots/new-games-dec-2026/goldrush-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/goldrush.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/goldrush.mp4) | [page](games/goldrush.md) |
-| Codebreaker | Puzzle · Logic | [sheet](../../../screenshots/new-games-dec-2026/codebreaker-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/codebreaker.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/codebreaker.mp4) | [page](games/codebreaker.md) |
-| Blueprint | Puzzle · Pattern | [sheet](../../../screenshots/new-games-dec-2026/blueprint-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/blueprint.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/blueprint.mp4) | [page](games/blueprint.md) |
-| The Reactor | Arcade · Joulz | [sheet](../../../screenshots/new-games-dec-2026/reactor-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/reactor.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/reactor.mp4) | [page](games/reactor.md) |
-| Outpost | Arcade · Strategy (new id) | [sheet](../../../screenshots/new-games-dec-2026/outpost-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/outpost.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/outpost.mp4) | [page](games/outpost.md) |
-| Vertigo | Arcade · Action | [sheet](../../../screenshots/new-games-dec-2026/vertigo-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/vertigo.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/vertigo.mp4) | [page](games/vertigo.md) |
-| Puck Rush (was Air Strike) | Arcade · Sports | [sheet](../../../screenshots/new-games-dec-2026/puckrush-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/puckrush.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/puckrush.mp4) | [page](games/puckrush.md) |
-| The Vault | Puzzle · Attention (now really Logic) | [sheet](../../../screenshots/new-games-dec-2026/vault-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/vault.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/vault.mp4) | [page](games/vault.md) |
-| Landing Lights (new) | Attention · real time, 75 s | [sheet](../../../screenshots/new-games-dec-2026/landing-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/landing.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/landing.mp4) | [page](games/landing.md) · [drawing test](landing-test.html) |
-| Untangle (new) | Puzzle · Pattern | [sheet](../../../screenshots/new-games-dec-2026/untangle-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/untangle.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/untangle.mp4) | [page](games/untangle.md) |
-| Round Trip (new) | Puzzle · Logic | [sheet](../../../screenshots/new-games-dec-2026/roundtrip-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/roundtrip.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/roundtrip.mp4) | [page](games/roundtrip.md) |
-| Touchdown (new) | Arcade · Retro | [sheet](../../../screenshots/new-games-dec-2026/touchdown-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/touchdown.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/touchdown.mp4) | [page](games/touchdown.md) |
-| The Haul (new) | Puzzle · Number | [sheet](../../../screenshots/new-games-dec-2026/haul-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/haul.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/haul.mp4) | [page](games/haul.md) |
-| True Colours (new) | Puzzle · Speed | [sheet](../../../screenshots/new-games-dec-2026/truecolours-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/truecolours.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/truecolours.mp4) | [page](games/truecolours.md) |
+Each game has 20 pictures (start, play 1, play 2, win, loss, reveal, easy, normal, hard, expert at 375×667 and 390×844), a contact sheet with **round 2 (today) beside round 3** at both sizes, an 8 s clip, and a design page with a "Round 3" section: look, mechanic, controls, honest note. Round 2's pictures, sheets and clips are kept under `screenshots/new-games-dec-2026/round-2/` and `clips/round-2/`.
+
+| Game | Kind / group | Sheet (round 2 vs 3) | Clip | Round 2 clip | Design page |
+| - | - | - | - | - | - |
+| The Divide | Arcade · Joulz, lead game | [sheet](../../../screenshots/new-games-dec-2026/divide-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/divide.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/divide.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/divide.gif) | [page](games/divide.md) |
+| True Colours | Puzzle · Speed | [sheet](../../../screenshots/new-games-dec-2026/truecolours-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/truecolours.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/truecolours.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/truecolours.gif) | [page](games/truecolours.md) |
+| Landing Lights | Attention · real time, 75 s | [sheet](../../../screenshots/new-games-dec-2026/landing-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/landing.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/landing.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/landing.gif) | [page](games/landing.md) · [drawing test](landing-test.html) |
+| Gold Rush | Arcade · Retro | [sheet](../../../screenshots/new-games-dec-2026/goldrush-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/goldrush.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/goldrush.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/goldrush.gif) | [page](games/goldrush.md) |
+| Codebreaker | Puzzle · Logic · 3D | [sheet](../../../screenshots/new-games-dec-2026/codebreaker-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/codebreaker.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/codebreaker.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/codebreaker.gif) | [page](games/codebreaker.md) |
+| Blueprint | Puzzle · Pattern · 3D | [sheet](../../../screenshots/new-games-dec-2026/blueprint-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/blueprint.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/blueprint.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/blueprint.gif) | [page](games/blueprint.md) |
+| Untangle | Puzzle · Pattern | [sheet](../../../screenshots/new-games-dec-2026/untangle-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/untangle.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/untangle.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/untangle.gif) | [page](games/untangle.md) |
+| Round Trip | Puzzle · Logic | [sheet](../../../screenshots/new-games-dec-2026/roundtrip-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/roundtrip.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/roundtrip.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/roundtrip.gif) | [page](games/roundtrip.md) |
+| Touchdown | Arcade · Retro | [sheet](../../../screenshots/new-games-dec-2026/touchdown-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/touchdown.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/touchdown.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/touchdown.gif) | [page](games/touchdown.md) |
+| The Reactor | Arcade · Joulz | [sheet](../../../screenshots/new-games-dec-2026/reactor-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/reactor.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/reactor.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/reactor.gif) | [page](games/reactor.md) |
+| Outpost | Arcade · Strategy (new id) · 3D | [sheet](../../../screenshots/new-games-dec-2026/outpost-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/outpost.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/outpost.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/outpost.gif) | [page](games/outpost.md) |
+| Puck Rush | Arcade · Sports · 3D | [sheet](../../../screenshots/new-games-dec-2026/puckrush-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/puckrush.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/puckrush.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/puckrush.gif) | [page](games/puckrush.md) |
+| Vertigo | Arcade · Action · 3D | [sheet](../../../screenshots/new-games-dec-2026/vertigo-sheet.png) | [gif](../../../screenshots/new-games-dec-2026/clips/vertigo.gif) · [mp4](../../../screenshots/new-games-dec-2026/clips/vertigo.mp4) | [round 2](../../../screenshots/new-games-dec-2026/clips/round-2/vertigo.gif) | [page](games/vertigo.md) |
 
 `index.html` lists every picture and clip. Open a game's `<id>.html` with `?s=<state>` to see one state live; `?s=clip&t=<seconds>` shows one frame of the clip.
 
-## Round 2 changes to the nine
+## Round 3, game by game
 
-- **The Divide:** everything kept.
-  - Claimed land fills with lit gold circuitry that sweeps out from the point where the loop closed.
-  - The trail shows what a cut would cost ("−n% if cut", the land at risk hatched). On a cut, the wire shatters and a cracked life appears.
-  - The clip's peak is the "Close!" near miss.
-- **Gold Rush:**
-  - At the exit, two big signs in the cave and two tinted keys make the choice: Exit (bank N gems) or Deeper (×1.5 gems, more rocks).
-  - A rock wobbles for one beat before it drops, with shake marks, grit and a dashed landing line.
-  - The d-pad moved into the control band.
-- **Codebreaker:**
-  - All marks are one gold, told apart by shape: solid dot (right place), hollow ring (wrong place), dash (nothing).
-  - Expert pegs are 29 px at 375 wide (were 22).
-  - The Cryptogrid challenge also called "Codebreaker" is noted as a later rename, suggested "Cipher Breaker". `src` is untouched.
-- **Blueprint:**
-  - From Normal up, your shadows update only when you press Check. After a move they go stale, and a missed Check costs 5. Easy stays live.
-  - The build view is larger and the goal shadows smaller: Expert cubes are 37 px at 375 wide (were 26).
-- **The Reactor:**
-  - Three pads at every level. Harder levels come from narrower bands, faster drift and longer alarms, with later steps hidden on Expert.
-  - One alarm at a time, gauges about twice the height, far fewer labels. The spark lines no longer cross POWER.
-- **Outpost:**
-  - Redrawn dark and lit like Gemstone and Coral Pop: crystal towers, glass orbs, a glowing road.
-  - New real-time skill: tap a tower to fire its special (Chain, Freeze, Barrage), with a cooldown ring on each tower.
-- **Vertigo:** auto-forward run with a chase camera behind the ball; steer and hop only. There are gaps, glass bridges, tiles that wobble then drop, and sliding platforms.
-- **Puck Rush** (renamed from Air Strike):
-  - A keeper bot mallet guards the goal, so every shot must beat it. Its reach ring and its read of the shot are drawn.
-  - The aim line shows rail bounces, and a goal that wrong-foots the keeper scores a bonus.
-- **The Vault:** the mini-games are gone. Each vault is one Tumblers lock solved by deduction: a click count of right pins plus one binding pin with a higher or lower arrow. Bank or risk sits only between vaults.
+Each line: look · mechanic (kept or dropped) · controls · does it look premium now.
 
-## Honest keep-or-drop: the three that had to prove they are not other games
+- **The Divide:** electric claim front sweeping out from the closed loop, pulses, bevelled frame, glow. Back-to-back loop chain kept (up to ×3 within 6 s, with a 5% smallest-loop floor so tiny loops don't farm it). One thumb, swipe anywhere; a 62 px swipe strip under the board. **Nearly:** the open field is still a flat grid.
+- **True Colours:** hand-inked objects of our own, walnut and oxblood felt, gold-foil card. Streak multiplier kept (×2, ×3), on accuracy points only so phone touch-timing wobble isn't amplified. One thumb: card at the top, objects in two rows within reach (tokens 79 px or more). **Yes, nearly there.**
+- **Landing Lights:** cinematic night airfield: wet tarmac, approach strobes, fog, plane lights. Low-fuel priority planes kept (+2 landed, −5 if they leave); a hold pattern was dropped (it slowed the game without a choice). One thumb; the line is drawn 42 px above the thumb, 60 px grab areas. The drawing test page has an offset on/off toggle. **Nearly.**
+- **Gold Rush:** still Retro pixel art, now with per-pixel lamp light, a lamp cone and a parallax dusk surface. Tool choice kept as two tools (Prop ×2, TNT ×1); a pre-dig loadout was dropped (more taps, no more thought). One right thumb on a 50 px pad, tools beside it. **Nearly:** the digger has one frame.
+- **Codebreaker (Blender):** glass pegs with their shapes etched in, brass plate in a walnut case, gold marks on ebony, a padlock that springs on a win. The time-pressure bonus is **dropped** (a draining bonus rewards guessing in a calm logic game); tray notes kept instead (long-press a colour to strike it out or tick it, no effect on score). One thumb on the tray, keys 44 px wide or more (Expert in two rows). **Yes.**
+- **Blueprint (Blender):** bevelled ceramic cubes under studio light on a drafting sheet; gold on a win, graphite on a loss. One lamp kept on trial (Normal and Hard: keep one goal view live); it makes the game a little easier. One thumb tapping columns; Undo, Remove, Check in the dock. **Yes for the build view, nearly overall:** the goal shadow cards are still flat. Weak spot: an empty Expert cell is 41×24 px at 375 wide (snap-to-nearest helps).
+- **Untangle:** amethyst beads on silk over velvet, ruby knots at crossings. Pre-pinned beads kept (Normal 1, Hard 2, Expert 3); a self-lock move was **dropped** (a button that adds no thought). One thumb; the bead lifts 50 px above it. **Nearly.**
+- **Round Trip:** luxe night map, silver frame, medallion towns. Free ferry on Expert kept (the Expert best loop is now 452.041 km, proved). One thumb; the pen rides 46 px above the finger. **Nearly.**
+- **Touchdown:** still pixel art, with a dusk planet, a steel pad and parallax. Visible wind kept (gust fronts and a countdown chip). The empty-tank loss is now drawn (Hard). Two thumbs: a springy tilt slider and a big THRUST pad; this needs a new input format if built. **Nearly.**
+- **The Reactor:** glass tubes with a meniscus, brushed steel, a bezel core, backlit keys. Overdrive ×2 stripe at the top of the power band kept. Two thumbs: one holds a pad (keys 105×84), the other taps the alarm's steps. **Yes for the world and pads;** the alarm strip is still flat.
+- **Outpost (Blender):** a lit 3D diorama: violet rock slab, crystal towers throwing coloured light, glass orbs, a core crystal that turns gold on a win and snaps on a loss. Branching upgrades kept (hold a tower: two paths each); route-blocking rocks dropped (they turn it into a maze builder). One thumb; every socket answers a 48 px circle. **Nearly:** towers are small at 375×667 and a dark band of sky shows on tall screens.
+- **Puck Rush (Blender):** an arena table: glossy clear-coat top, neon rails (gold on a goal, red on a loss), weighty mallet and puck, low camera, goal-light flash. Spin shots kept (three fixed steps; curled shots a quarter slower so curl isn't free). One thumb, drag anywhere below the puck so it is never covered. **Nearly:** the crowd is points of light and the keeper looks small at the far end.
+- **Vertigo (Blender):** a floating course at dusk with a chase camera; the ball is replaced by the Dart, a small white and gold craft. Boost kept as earn-and-spend (ride edge strips to fill three cells, swipe up to spend). One thumb in the bottom strip: drag to steer, tap to hop, swipe up to boost. **Nearly.** It no longer reads as Tilt, but **it still reads plainly as a forward runner** (Rooftop Run, Slope); it differs in play, not at a glance. One playable test, not a commitment.
+
+**Look premium now:** Codebreaker, True Colours, The Reactor (world and pads), Blueprint (build view).
+**Nearly, not yet:** The Divide, Landing Lights, Gold Rush, Untangle, Round Trip, Touchdown, Outpost, Puck Rush, Vertigo. Each design page says what is still missing.
+
+## Honest verdicts carried from round 2
 
 | Game | Against | Verdict |
 | - | - | - |
-| Vertigo | Tilt | **Keep for one playable test, not a commitment.** It no longer plays like Tilt (no maze, no tilting world; you read the line at speed). But a still still reads as "a ball rolling on a track". Its nearest relatives are now the retired Rooftop Run and Swerve, and the auto-runner genre is crowded. Swapping the ball for a spark or a craft would fix the look. |
-| Puck Rush | Rally | **Keep, for a test.** With a keeper it is about attack (beating a defender), where Rally is about defence. It reads as air hockey against a goalie. Risk: the hand movement is still Rally's drag-a-mallet, and one bank shot might always beat the keeper. |
-| The Vault | Charge & Bank | **Drop.** It is no longer Charge & Bank, but "how many pins are right, not which" is Codebreaker's core, and it would sit beside Safe Cracker as a second lock puzzle. The bank choice only matters on Hard and Expert. The binding-pin arrow is worth keeping as a later Codebreaker or Safe Cracker rule. |
+| Vertigo | Tilt | **Keep for one playable test.** The craft fixes the Tilt look; it still looks like a forward runner. |
+| Puck Rush | Rally | **Keep, for a test.** Attack against a keeper, where Rally is defence. Risk: one bank or curl that always scores (now a stop rule). |
+| The Vault | Charge & Bank | **Dropped** (Joe, round 3). |
+| The Haul | Checkout | **Dropped** (Joe, round 3). |
 
-## The six new games: is it fun and skilful?
+## The 3D pictures (Blender)
 
-- **Landing Lights** (Attention, real time):
-  - Very likely fun. Drawing a path and watching the plane follow it is satisfying, and the warning ring, redraw and clear give a peak many times a round. The skill is real: triage, and keeping paths apart in time as well as space.
-  - Risks: tidy wide loops might flatten the top on Easy and Normal, and path-drawing air traffic is a known mobile genre. Ours has its own name, look, rules and levels; the adviser should check it anyway.
-  - **`landing-test.html` is a real drawing test page to open on a phone.** It passed a synthetic-drag test: a plane followed the drawn path to within 8 px and landed, and a head-on touch ended the run.
-- **Untangle** (Pattern, calm puzzle):
-  - A proven calming puzzle, and the last crossing clearing is a good moment. Deals are real and solvable in par; every crossing count on screen is computed.
-  - The skill is real but narrow, and Easy and Normal can be fiddled through, which only the moves par punishes. Expert is busy on a phone.
-  - Distinct from Chroma Lines, Pipeline and Island Link (no grid; you move points).
-- **Round Trip** (Logic):
-  - Logic, not Strategy: one provably best answer, found by thinking, scored against it like the Logic puzzles. Strategy is an arcade group.
-  - The best loop is exact. Held–Karp gives 431.150, 442.069, 482.055 and 465.943 km for the four maps, and a full brute force of every loop matches on all four (`src/roundtrip-solve.mjs --all`).
-  - Skilful but with a short ladder: people are good at short loops by eye, so the length score spans only 0 to 10% over. Calm rather than exciting, and the Expert river is its best idea. A solid shelf puzzle, not a lead game.
-  - Towns are at least 39 px apart at 375×667. The real phone problem is the finger hiding the next town.
-- **Touchdown** (Retro):
-  - Yes, if the controls feel right. A soft central landing is a strong "nailed it" moment, and a gust on short final is real tension. Fuel planning carries across pads.
-  - Risks: three buttons on glass, and it is slower than most Retro games.
-  - It shares the "push up against gravity" move and gold-saucer colours with Hover, but is otherwise different: no scrolling, plus turning, a fuel budget and landing. Keep the craft's outline unlike Hover's disc.
-  - The empty-tank loss is described but not drawn (the crash is drawn).
-- **The Haul** (Number):
-  - Skilful (read the gap, start big, spot pairs), but only moderately fun: quiet arithmetic between taps.
-  - Not luck: all bars are visible, every target is a hidden subset of the shown bars, and a subset-sum count proves 1 to 3 exact answers per haul. Every deal is listed on the design page.
-  - Close cousin of Checkout. Ranked below Untangle and Round Trip.
-- **True Colours** (Speed; a name and objects of our own):
-  - The most immediately fun of the new ones: a one-line rule, a tiny puzzle on every card, and decoys that cause funny wrong grabs. Skill is real on Hard and Expert (trick cards); on Easy and Normal it turns into tap speed once the odd-one-out shortcut is learnt.
-  - Every dealt card has exactly one right answer, which the deal asserts.
-  - Speed over Attention: it is scored on reaction time to a fresh card, and Speed is the app's reaction-time category. Reaction is only 40 of the 200 because phone touch timing wobbles by 2 to 5%.
-  - The rule itself is that tabletop game's mechanic. The name, objects and art are ours, but the adviser should look before any build.
+Puck Rush, Vertigo, Outpost, Blueprint and Codebreaker are rendered in Blender, standing for what the app's three.js engine would draw live from Blender models (`docs/three-engine.md`).
+- One scene description lives in each page (camera, board, objects). Each `src/3d/<id>.py` reads it, so the HTML overlays (rings, labels, thumb targets) land exactly on the render.
+- Stills: `assets/3d/<id>/<state>-<w>x<h>.webp` (committed, about 7 MB in all). Clip frames go to `.cache/3d/<id>/clip/` (git-ignored).
+- Cycles on CPU, fixed seed, so renders repeat. `src/3d/common.py` holds the shared setup.
+- bpy comes from PyPI in a venv **outside the repo**:
+
+```bash
+uv venv --python 3.11 /tmp/bpyvenv && uv pip install --python /tmp/bpyvenv/bin/python bpy==5.0.1
+/tmp/bpyvenv/bin/python docs/mockups/new-games-dec-2026/src/3d/<id>.py          # stills
+/tmp/bpyvenv/bin/python docs/mockups/new-games-dec-2026/src/3d/<id>.py --clip   # clip frames
+```
+
+- **Render quality was cut on a busy 4-CPU machine:** Puck Rush (28 samples for most stills, an 80-frame clip shown at 10 a second), Vertigo (40 samples, clip at 10 samples and 1.25×), Outpost (clip at 10 samples). The clips are softer than the stills. Each design page gives the settings to re-render on a quiet machine.
 
 ## Things Joe should know
 
+- **Proposed scoring and stamps** on the design pages are proposals only. New mechanics that would need a new stamp if built: Divide (chain), Reactor (overdrive), True Colours (streak part), Touchdown (tilt-slider input), Round Trip (ferry), Untangle (pins), and the spin, boost and upgrade layers in the arcade games.
 - **Codebreaker name clash:** a later rename of the Cryptogrid (`codeword`) challenge title (suggested "Cipher Breaker"); the id never changes. Not done here.
-- **Air Strike is now Puck Rush:**
-  - id `puckrush`;
-  - the old `airstrike` page, pictures and sheet are removed;
-  - proposed stamp `puckRev` 1 on its design page.
-- **Proposed scoring and stamps** on the design pages are proposals only, nothing is built.
-- **Gold Rush loss** still scores dig points only; a carried-gem credit is still an open proposal.
-- **Soft spots left** (not check failures):
-  - The Reactor's Expert step tiles are about 46 px wide, with 10 px names.
-  - Vertigo's ball is small in the win and loss pictures.
-  - True Colours' Expert card word is 11 to 13 px.
-  - Outpost's reveal tags are tight at 375×667.
-- **Reveal titles** are kept short ("Won", "Held") because the strip beside a three-digit score is about 98 px wide at 375 px.
+- **Known flaws left in:** Codebreaker's clip, first 3 s: the lit row number "4" almost vanishes on bright brass (the stills are fine). The diagonal sheen on Outpost's win is the kit's win finish, not the render.
 
 ## Checks run (picture run, this round)
 
-All run locally from the repo root on the final kit:
-- **`build.mjs`** for all 15 pages: pass.
-- **`shoot.mjs`**, 300 pictures (15 games × 10 states × 2 sizes): **pass**. No console errors, no network requests, no text under 10 px, no "…" cut text, nothing past the screen's edge.
-- **`sheet.mjs`**, 15 contact sheets: pass.
-- **`clip.mjs`**, 15 clips of 160 frames (8 s at 20 fps): **pass** in each game's run. Each run checks for console errors, network requests, text under 10 px and "…" every whole second.
-- **`roundtrip-solve.mjs --all`:** pass. The Held–Karp tours match a full brute force on all four maps.
-- **The Haul's deal check:** pass. The subset-sum count agrees with checking every subset on all 20 hauls.
-- **True Colours' deal check:** pass. Exactly one answer per card on every level.
-- **Landing Lights drawing test** (Playwright, synthetic pointer drags): pass.
+All run locally from the repo root:
+- **`build.mjs`**, 13 pages: pass.
+- **`shoot.mjs`**, 260 pictures (13 games × 10 states × 2 sizes): **pass**. No console errors, no network requests, no text under 10 px, no "…", nothing past the screen's edge; it now waits for every image.
+- **`sheet.mjs`**, 13 contact sheets (round 2 beside round 3): pass.
+- **`clip.mjs`**, 13 clips of 160 frames (8 s at 20 fps): pass in each game's run (checked every whole second).
+- **Blender renders** (`src/3d/<id>.py`, stills and clip frames, five games): pass, no errors.
+- **`roundtrip-solve.mjs --all`:** pass. Held–Karp matches a full brute force of every loop on all four maps (Expert with the ferry: 452.041 km).
+- **Landing Lights drawing test** (Playwright, synthetic drags): pass.
+- **True Colours one-answer deal check:** pass.
 
 No app checks were run, because no app file changed. Nothing has been tried on a phone; Joe does device testing.
 
@@ -142,5 +107,5 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node docs/mockups/new-games-dec-2026/src
 node docs/mockups/new-games-dec-2026/src/index.mjs
 ```
 
-`<id>` is one of `codebreaker blueprint vault vertigo puckrush goldrush reactor divide outpost landing untangle roundtrip touchdown haul truecolours`.
+`<id>` is one of `divide truecolours landing goldrush codebreaker blueprint untangle roundtrip touchdown reactor outpost puckrush vertigo`.
 The kit is in `src/kit.css` and `src/kit.js`. The fonts are Archivo and Press Start 2P (OFL licences in `assets/`).

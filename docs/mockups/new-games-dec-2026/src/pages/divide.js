@@ -1,5 +1,5 @@
 // title: The Divide (mockup)
-// captions: {"start":"Swipe to leave your lit gold ground; two sparks roam the dark field on routes you can see.","play-a":"The loop closes: gold circuitry lights across the new land from the closing point, +21% and a beacon.","play-b":"Close! A spark glides past the exposed wire; the chip shows what a cut would cost.","win":"Target reached with no cuts: every trace on your land lights gold and the sparks fizzle out.","loss":"Last life: a spark cuts the wire, the trail shatters, the land it held is lost and the board reddens.","reveal":"The reveal: the finished board with each loop numbered in order, its gain, and the near miss marked.","easy":"Easy: one slow spark, claim 55% of the field.","normal":"Normal: two sparks, claim 65%.","hard":"Hard: three sparks that bounce off the walls, claim 72%.","expert":"Expert: four faster sparks, claim 78%, and an edge patrol on your own ground late on.","clip":"Out, a spark glides past the wire (Close!), back home, and the new land lights in."}
+// captions: {"start": "Swipe anywhere to steer; the thumb rests on the gold strip under the bevelled board, never over the spark.", "play-a": "The loop closes inside the chain window: an electric front lights the new land, +22% and Chain ×2.", "play-b": "Close! A plasma spark glides past the wire, and the chain window is down to 1.6 s.", "win": "Target reached with no cuts: every trace pulses gold, the frame glows and the sparks fizzle out.", "loss": "Last life: a spark cuts the wire, the trail shatters, the land it held is lost and the board reddens.", "reveal": "The reveal: the finished board with each loop numbered in order, its gain, and the near miss marked.", "easy": "Easy: one slow spark, claim 55% of the field.", "normal": "Normal: two sparks, claim 65%.", "hard": "Hard: three sparks that bounce off the walls, claim 72%.", "expert": "Expert: four faster sparks, claim 78%, and an edge patrol on your own ground late on.", "clip": "Out with 5.6 s left on the chain, a spark glides past (Close!), home in time: the land surges in, Chain ×2."}
 // The Divide, drawn for the arcade frame (Joulz group). The world is a 20-column grid that fills the field: a gold two-cell
 // border that is yours, claimed land with lit gold circuitry, dark open field with a fine grid, gold beacons to enclose,
 // red-orange sparks on telegraphed routes, your gold spark, and the cyan wire it trails while out in the open. The wire is
@@ -16,6 +16,7 @@ const D_LV = {
 const BOLT = "M1.5 -9L-5 1.5H-0.5L-1.5 9L5.5 -2H1Z";
 const DV_MOTIF = '<path d="M4 4H24V24H4Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M4 13H13V24H4Z" fill="currentColor" opacity=".55"/><path d="M13 13V7H20V24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="3 2.4"/><circle cx="20" cy="7" r="2.6" fill="currentColor"/>';
 let UID = 0;
+let ST = 0; // the clock the current board is drawn at (pulses, plasma, halo)
 
 /* ───────── the grid ───────── */
 function geom(w, hh) {
@@ -107,6 +108,7 @@ function hzBounce(g, p, d, extra = {}) {
 const PRIOR = [[0, 0.66, 0.3, 1], [0.76, 0.56, 1, 1], [0.6, 0, 1, 0.09]];
 const LATER = [[0, 0.09, 0.48, 0.66]];
 const BEA_RUN = [[0.15, 0.82], [0.5, 0.76], [0.36, 0.3]];
+const CHAIN_WIN = 6; // seconds to close the next loop of 5%+ and keep the chain
 const T0 = 0.5, T1 = 5.4, SW0 = 5.5, SW1 = 6.9, CLOSE0 = 3.3, CLOSE1 = 5.0;
 function plan(g) {
   const bottom = g.B + g.IR, cR = colOf(g, 0.7), cL = colOf(g, 0.32), rT = rowOf(g, 0.5);
@@ -121,6 +123,12 @@ function plan(g) {
   const v2 = 2.6 * g.cw;
   const region = [cL, rT, cR + 1, bottom];
   return { bottom, cR, cL, rT, P, pathLen, H1, v1, s1, H2, v2, region, gain: cellPct(g, cR + 1 - cL, bottom - rT) };
+}
+// which way the spark is heading (for the swipe strip): "up", "down", "left", "right" or null when at home
+function headingOf(S) {
+  if (!S.trail || S.trail.length < 2) return S.hint ? "up" : null;
+  const a = S.trail[S.trail.length - 2], b = S.trail[S.trail.length - 1], dx = b[0] - a[0], dy = b[1] - a[1];
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : dy > 0 ? "down" : "up";
 }
 function movingHz(g, pts, s, extra) { const p = polyAt(pts, s, true); return { k: "loop", pts, x: p.x, y: p.y, dx: p.dx, dy: p.dy, ...extra }; }
 
@@ -154,6 +162,9 @@ function runScene(g, t) {
   }
   S.secs = Math.ceil(17 - t);
   S.plan = p;
+  // the chain: the last loop (5%+) closed 0.4 s before the clip starts, so the window to close this one runs out at 5.6 s;
+  // this loop closes at 5.4 s, just in time, and the chain goes to x2 with a fresh window
+  S.chain = t < T1 ? { n: 1, left: CHAIN_WIN - (t + 0.4) } : { n: 2, left: CHAIN_WIN - (t - T1), pop: clamp((t - T1) / 0.25, 0, 1) * clamp((7.6 - t) / 0.5, 0, 1) };
   return S;
 }
 
@@ -274,8 +285,9 @@ function pcb(g) {
   }
   return { d, pads, vias };
 }
-function drawCircuit(g, ck, tone) {
-  // tone: "lit" (your land), "new" (lighting right now), "win" (everything bright)
+function drawCircuit(g, ck, tone, pt) {
+  // tone: "lit" (your land), "new" (lighting right now), "win" (everything bright); pt: the clock for the pulses that run
+  // along the traces (energy flowing through the land you hold)
   const grp = s("g");
   const a = tone === "lit" ? 0.5 : 0.95, glow = tone === "lit" ? 0.35 : 0.8;
   grp.append(
@@ -284,6 +296,77 @@ function drawCircuit(g, ck, tone) {
   );
   for (const [x, y] of ck.pads) grp.append(s("circle", { cx: x, cy: y, r: 2.6, fill: "rgb(40 30 10 / 0.85)", stroke: GOLD2, "stroke-width": 1.3, opacity: tone === "lit" ? 0.7 : 1 }));
   for (const [x, y] of ck.vias) grp.append(s("circle", { cx: x, cy: y, r: tone === "lit" ? 1.8 : 2.3, fill: tone === "lit" ? "#e9cf8a" : "#fffbe8" }));
+  if (pt != null) {
+    // pulses: short bright packets running along every trace, with a soft bloom
+    const off = (-pt * 70).toFixed(1);
+    grp.append(
+      s("path", { d: ck.d, fill: "none", stroke: "#fff6d0", "stroke-width": 5, "stroke-dasharray": "7 58", "stroke-dashoffset": off, "stroke-linecap": "round", opacity: 0.55, filter: "url(#dvBlur3)" }),
+      s("path", { d: ck.d, fill: "none", stroke: "#ffffff", "stroke-width": 2, "stroke-dasharray": "7 58", "stroke-dashoffset": off, "stroke-linecap": "round", opacity: tone === "lit" ? 0.75 : 0.95 }),
+    );
+  }
+  return grp;
+}
+// the gold frame round the board: a bevelled metal moulding (lit from the top left), an engraved line, an inner lip that
+// throws a shadow on the field, and a screw head in each corner
+function drawFrame(g, u, tone) {
+  const fw = g.cw * 0.95, fh = g.ch * 0.95, W = g.w, H = g.h, grp = s("g");
+  const hot = tone === "win" ? 1 : 0;
+  const side = (id, x1, y1, x2, y2, a, b) => s("linearGradient", { id: id + u, x1, y1, x2, y2 }, s("stop", { offset: 0, "stop-color": a }), s("stop", { offset: 0.55, "stop-color": b }), s("stop", { offset: 1, "stop-color": a }));
+  grp.append(s("defs", {},
+    side("frT", 0, 0, 0, 1, hot ? "#fff8dc" : "#fff1c4", hot ? "#f1d38c" : "#caa65c"),
+    side("frL", 0, 0, 1, 0, hot ? "#ffeeb8" : "#e9cf8a", hot ? "#d6b36a" : "#9c7a38"),
+    side("frR", 1, 0, 0, 0, hot ? "#e9cf8a" : "#9c7a38", hot ? "#b8923f" : "#5e4720"),
+    side("frB", 0, 1, 0, 0, hot ? "#d8b874" : "#7a5c26", hot ? "#a8843e" : "#3e2e12"),
+    s("radialGradient", { id: `scr${u}`, cx: "35%", cy: "30%", r: "75%" }, s("stop", { offset: 0, "stop-color": "#fff6d8" }), s("stop", { offset: 0.6, "stop-color": "#b8923f" }), s("stop", { offset: 1, "stop-color": "#4a3818" }))));
+  grp.append(
+    s("path", { d: `M0 0H${W}L${W - fw} ${fh}H${fw}Z`, fill: `url(#frT${u})` }),
+    s("path", { d: `M0 0L${fw} ${fh}V${H - fh}L0 ${H}Z`, fill: `url(#frL${u})` }),
+    s("path", { d: `M${W} 0V${H}L${W - fw} ${H - fh}V${fh}Z`, fill: `url(#frR${u})` }),
+    s("path", { d: `M0 ${H}H${W}L${W - fw} ${H - fh}H${fw}Z`, fill: `url(#frB${u})` }),
+    // the mitred corners, the engraved line and the outer highlight
+    s("path", { d: `M0 0L${fw} ${fh}M${W} 0L${W - fw} ${fh}M0 ${H}L${fw} ${H - fh}M${W} ${H}L${W - fw} ${H - fh}`, stroke: "rgb(60 40 10 / 0.6)", "stroke-width": 1 }),
+    s("rect", { x: fw * 0.45, y: fh * 0.45, width: W - fw * 0.9, height: H - fh * 0.9, fill: "none", stroke: "rgb(70 48 12 / 0.55)", "stroke-width": 1.2 }),
+    s("rect", { x: fw * 0.45 + 1, y: fh * 0.45 + 1, width: W - fw * 0.9, height: H - fh * 0.9, fill: "none", stroke: "rgb(255 246 214 / 0.35)", "stroke-width": 0.8 }),
+    s("rect", { x: 0.75, y: 0.75, width: W - 1.5, height: H - 1.5, fill: "none", stroke: "rgb(255 250 230 / 0.7)", "stroke-width": 1.5, rx: 2 }),
+    // the inner lip: a dark line and a soft shadow falling onto the board
+    s("rect", { x: fw + 2, y: fh + 2, width: W - fw * 2 - 4, height: H - fh * 2 - 4, fill: "none", stroke: "rgb(0 0 0 / 0.55)", "stroke-width": 5, filter: "url(#dvBlur3)" }),
+    s("rect", { x: fw, y: fh, width: W - fw * 2, height: H - fh * 2, fill: "none", stroke: "rgb(30 20 4 / 0.9)", "stroke-width": 1.4 }),
+    s("rect", { x: fw - 1.2, y: fh - 1.2, width: W - fw * 2 + 2.4, height: H - fh * 2 + 2.4, fill: "none", stroke: "rgb(255 240 190 / 0.45)", "stroke-width": 0.9 }),
+  );
+  for (const [x, y] of [[fw / 2, fh / 2], [W - fw / 2, fh / 2], [fw / 2, H - fh / 2], [W - fw / 2, H - fh / 2]]) {
+    const r = Math.min(fw, fh) * 0.3;
+    grp.append(s("circle", { cx: x, cy: y, r, fill: `url(#scr${u})`, stroke: "rgb(40 28 8 / 0.8)", "stroke-width": 0.8 }),
+      s("path", { d: `M${x - r * 0.6} ${y + r * 0.35}L${x + r * 0.6} ${y - r * 0.35}`, stroke: "rgb(40 28 8 / 0.85)", "stroke-width": 1.2 }));
+  }
+  if (hot) grp.append(s("rect", { x: 0, y: 0, width: W, height: H, fill: "none", stroke: "#fff3c8", "stroke-width": fw * 0.8, opacity: 0.35, filter: "url(#dvBlur6)" }));
+  return grp;
+}
+// the electric front of a claim: a jagged ring of light, re-struck every frame, with sparks thrown off it
+function surgeFront(g, cx, cy, rad, t, f) {
+  const grp = s("g"), n = 56, rnd = rng(1000 + Math.floor(t * 24));
+  let d = "";
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * 6.2832, rr = rad + (i % n ? (rnd() - 0.5) * g.cw * 0.9 : 0);
+    d += (i ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(1) + " " + (cy + Math.sin(a) * rr).toFixed(1);
+  }
+  grp.append(
+    s("circle", { cx, cy, r: rad, fill: "none", stroke: "#fff3c8", "stroke-width": g.cw * 2.2, opacity: 0.35, filter: "url(#dvBlur6)" }),
+    s("path", { d, fill: "none", stroke: "#9ff3ff", "stroke-width": 4.5, opacity: 0.55, filter: "url(#dvBlur3)" }),
+    s("path", { d, fill: "none", stroke: "#ffffff", "stroke-width": 1.8, "stroke-linejoin": "round" }),
+  );
+  // forked bolts reaching back into the land just claimed
+  for (let k = 0; k < 7; k++) {
+    const a = rnd() * 6.2832, len = g.cw * (1.4 + rnd() * 1.6);
+    let x = cx + Math.cos(a) * rad, y = cy + Math.sin(a) * rad, bd = `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    for (let j = 1; j <= 4; j++) { const rr = rad - (len * j) / 4, aj = a + (rnd() - 0.5) * 0.25; bd += `L${(cx + Math.cos(aj) * rr).toFixed(1)} ${(cy + Math.sin(aj) * rr).toFixed(1)}`; }
+    grp.append(s("path", { d: bd, fill: "none", stroke: "#e8fdff", "stroke-width": 1.3, opacity: 0.85 }));
+  }
+  // particles flung outward, older ones further out and smaller
+  const pr = rng(4242);
+  for (let i = 0; i < 46; i++) {
+    const a = pr() * 6.2832, ph = (t * 2.6 + pr()) % 1, dd = rad + g.cw * (0.2 + ph * 2.6) * (0.6 + pr() * 0.6);
+    grp.append(s("circle", { cx: cx + Math.cos(a) * dd, cy: cy + Math.sin(a) * dd, r: (1 - ph) * 2.2 + 0.4, fill: i % 4 ? "#fff3c8" : "#9ff3ff", opacity: (1 - ph) * f + 0.1 }));
+  }
   return grp;
 }
 
@@ -333,10 +416,15 @@ function drawHazard(g, h, tailCells, u) {
     grp.append(s("path", { d: starPathD(x, y, r * 1.4, r * 0.55, 8, 0.2), fill: "none", stroke: "#ffb98a", "stroke-width": 1.2 }));
     return grp;
   }
+  // a plasma orb: hot corona, two counter-turning spike crowns, a white core and three orbiting embers
+  const sp = (ST + (h.x % 7)) * 2.4;
   grp.append(
-    s("path", { d: starPathD(x, y, r * 1.55, r * 0.55, 8, 0.2), fill: OR, stroke: "#ffd7b3", "stroke-width": 0.8, "stroke-linejoin": "round" }),
-    s("circle", { cx: x, cy: y, r: r * 0.55, fill: "#fff3e0" }),
+    s("circle", { cx: x, cy: y, r: r * 1.9, fill: OR, opacity: 0.45, filter: "url(#dvBlur3)" }),
+    s("path", { d: starPathD(x, y, r * 1.75, r * 0.7, 9, sp), fill: "#ff3d1f", opacity: 0.75, "stroke-linejoin": "round" }),
+    s("path", { d: starPathD(x, y, r * 1.45, r * 0.6, 7, -sp * 1.3), fill: OR, stroke: "#ffd7b3", "stroke-width": 0.8, "stroke-linejoin": "round" }),
+    s("circle", { cx: x, cy: y, r: r * 0.78, fill: `url(#hzC${u})` }),
   );
+  for (let k = 0; k < 3; k++) { const a = sp * 1.6 + k * 2.094, rr = r * 2.05; grp.append(s("circle", { cx: x + Math.cos(a) * rr, cy: y + Math.sin(a) * rr * 0.8, r: 1.6, fill: "#ffd7b3" })); }
   return grp;
 }
 
@@ -396,9 +484,11 @@ function drawShattered(g, pts, cut) {
 
 function drawSpark(g, x, y, ring, u) {
   const r = g.cw * 0.9, k = (r * 1.45) / 9, grp = s("g");
+  const rot = ((ST || 0) * 140) % 360, rr = r * 1.45, c = 2 * Math.PI * rr;
   grp.append(
     s("circle", { cx: x, cy: y, r: r * 3, fill: `url(#spG${u})` }),
-    s("circle", { cx: x, cy: y, r, fill: "#0b1020", stroke: ring || GOLD2, "stroke-width": 2.2 }),
+    s("circle", { cx: x, cy: y, r: rr, fill: "none", stroke: ring || GOLD2, "stroke-width": 1.8, "stroke-dasharray": `${c * 0.18} ${c * 0.07}`, transform: `rotate(${rot.toFixed(1)} ${x} ${y})`, opacity: 0.75 }),
+    s("circle", { cx: x, cy: y, r, fill: `url(#spB${u})`, stroke: ring || GOLD2, "stroke-width": 2.2 }),
     s("path", { d: BOLT, fill: ring ? "#ffd0d6" : GOLD2, transform: `translate(${x} ${y}) scale(${k})` }),
   );
   return grp;
@@ -418,6 +508,11 @@ function drawBoard(g, S, u, opts = {}) {
     s("radialGradient", { id: `hzG${u}` }, s("stop", { offset: 0, "stop-color": "#ff6a2b", "stop-opacity": 0.6 }), s("stop", { offset: 1, "stop-color": "#ff6a2b", "stop-opacity": 0 })),
     s("radialGradient", { id: `bcG${u}` }, s("stop", { offset: 0, "stop-color": "#f6e2ab", "stop-opacity": 0.5 }), s("stop", { offset: 1, "stop-color": "#f6e2ab", "stop-opacity": 0 })),
     s("radialGradient", { id: `spG${u}` }, s("stop", { offset: 0, "stop-color": "#f6e2ab", "stop-opacity": 0.7 }), s("stop", { offset: 1, "stop-color": "#f6e2ab", "stop-opacity": 0 })),
+    s("radialGradient", { id: `hzC${u}`, cx: "40%", cy: "38%" }, s("stop", { offset: 0, "stop-color": "#ffffff" }), s("stop", { offset: 0.55, "stop-color": "#fff0d0" }), s("stop", { offset: 1, "stop-color": "#ffb070" })),
+    s("radialGradient", { id: `spB${u}`, cx: "38%", cy: "32%", r: "80%" }, s("stop", { offset: 0, "stop-color": "#2a3560" }), s("stop", { offset: 1, "stop-color": "#070a16" })),
+    s("radialGradient", { id: `vig${u}`, cx: "50%", cy: "50%", r: "72%" }, s("stop", { offset: 0.55, "stop-color": "#000", "stop-opacity": 0 }), s("stop", { offset: 1, "stop-color": "#000", "stop-opacity": 0.55 })),
+    s("pattern", { id: `deep${u}`, width: g.cw * 2, height: g.ch * 2, patternUnits: "userSpaceOnUse" }, s("path", { d: `M0 0H${g.cw * 2}M0 0V${g.ch * 2}`, stroke: "rgb(90 120 220 / 0.09)", "stroke-width": 2, fill: "none" }), s("circle", { cx: 0, cy: 0, r: 1.6, fill: "rgb(140 170 255 / 0.25)" })),
+    s("filter", { id: "dvBloom", x: "-20%", y: "-20%", width: "140%", height: "140%" }, s("feGaussianBlur", { stdDeviation: 7 })),
     s("filter", { id: "dvBlur6", x: "-50%", y: "-50%", width: "200%", height: "200%" }, s("feGaussianBlur", { stdDeviation: 5 })),
     s("filter", { id: "dvBlur3", x: "-20%", y: "-20%", width: "140%", height: "140%" }, s("feGaussianBlur", { stdDeviation: 2.2 })),
     s("filter", { id: "dvRed" }, s("feColorMatrix", { type: "matrix", values: "0.85 0.55 0.1 0 0.05  0.12 0.2 0.04 0 0  0.1 0.1 0.08 0 0.02  0 0 0 1 0" })),
@@ -429,8 +524,14 @@ function drawBoard(g, S, u, opts = {}) {
   board.append(
     s("rect", { width: g.w, height: g.h, fill: "#050810" }),
     s("rect", { width: g.w, height: g.h, fill: `url(#bg${u})` }),
-    s("rect", { width: g.w, height: g.h, fill: `url(#gridP${u})` }),
   );
+  // depth: a coarser, dimmer grid far below the field that slides against the spark's position (parallax), and dust
+  const px = -(S.spark[0] - g.w / 2) * 0.05, py = -(S.spark[1] - g.h / 2) * 0.04;
+  const deep = s("g", { transform: `translate(${px.toFixed(1)} ${py.toFixed(1)})` });
+  deep.append(s("rect", { x: -g.cw * 2, y: -g.ch * 2, width: g.w + g.cw * 4, height: g.h + g.ch * 4, fill: `url(#deep${u})` }));
+  const dr = rng(808);
+  for (let i = 0; i < 40; i++) deep.append(s("circle", { cx: dr() * g.w, cy: dr() * g.h, r: 0.6 + dr() * 1.1, fill: "#a8c0ff", opacity: 0.12 + dr() * 0.25 }));
+  board.append(deep, s("rect", { width: g.w, height: g.h, fill: `url(#gridP${u})` }));
   // what is at stake: the land the exposed wire would enclose, hatched
   if (S.risk && S.trail) {
     const R = S.risk;
@@ -444,7 +545,7 @@ function drawBoard(g, S, u, opts = {}) {
   const clip = s("g", { "clip-path": `url(#own${u})` });
   clip.append(
     s("rect", { width: g.w, height: g.h, fill: `url(#gridG${u})` }),
-    drawCircuit(g, ck, win ? "win" : "lit"),
+    drawCircuit(g, ck, win ? "win" : "lit", ST),
     s("path", { d: edgesD(g, own), fill: "none", stroke: GOLD, "stroke-width": g.cw * 0.9, opacity: win ? 0.8 : 0.5, filter: "url(#dvBlur6)" }),
   );
   board.append(clip);
@@ -465,18 +566,12 @@ function drawBoard(g, S, u, opts = {}) {
       inner.append(ng, s("rect", { x: rx, y: ry, width: rw, height: rh, fill: "#fff3c8", opacity: (0.16 * fresh).toFixed(2) }));
     }
     lit.append(inner);
-    if (!W.done) {
-      // the bright front of the sweep
-      lit.append(
-        s("circle", { cx: W.cx, cy: W.cy, r: Math.max(0.1, W.rad), fill: "none", stroke: "#fffbe8", "stroke-width": g.cw * 0.9, opacity: 0.45, filter: "url(#dvBlur6)" }),
-        s("circle", { cx: W.cx, cy: W.cy, r: Math.max(0.1, W.rad), fill: "none", stroke: "#fffbe8", "stroke-width": 2.2 }),
-      );
-    }
+    if (!W.done) lit.append(surgeFront(g, W.cx, W.cy, Math.max(0.1, W.rad), ST, 1 - W.f * 0.5)); // the electric front of the sweep
     board.append(lit);
   }
-  // the border's outer rail
-  const rl = g.cw * 0.42, rlv = g.ch * 0.42;
-  board.append(s("path", { d: `M${rl} ${rlv}H${g.w - rl}V${g.h - rlv}H${rl}Z`, fill: "none", stroke: "rgb(255 232 160 / 0.42)", "stroke-width": 1.4 }));
+  // a vignette that sinks the field's edges, then the bevelled gold frame on top of the outer border
+  board.append(s("rect", { width: g.w, height: g.h, fill: `url(#vig${u})` }));
+  board.append(drawFrame(g, u, win ? "win" : null));
   // the frontier: where your ground ends and the open field begins
   board.append(
     s("path", { d: edgesD(g, own), fill: "none", stroke: GOLD2, "stroke-width": 5, "stroke-linecap": "square", opacity: 0.5, filter: "url(#dvBlur3)" }),
@@ -529,7 +624,12 @@ function drawBoard(g, S, u, opts = {}) {
     const rnd = rng(9);
     for (let i = 0; i < 12; i++) { const a = rnd() * 6.28, d = g.cw * (2 + rnd() * 3) * (1.5 - S.burst * 0.5); top.append(s("circle", { cx: sx + Math.cos(a) * d, cy: sy + Math.sin(a) * d, r: 1.3 + rnd() * 1.5, fill: GOLD2, opacity: S.burst })); }
   }
-  root.append(top);
+  // bloom: a blurred copy of everything bright (wire, sparks, plasma) laid underneath, added like light
+  const bloom = top.cloneNode(true);
+  bloom.setAttribute("filter", "url(#dvBloom)");
+  bloom.setAttribute("opacity", "0.6");
+  bloom.style.mixBlendMode = "screen";
+  root.append(bloom, top);
   if (opts.marks) opts.marks(root);
   // the finish: win glows gold at the edges, loss reddens the whole board
   if (win) {
@@ -580,6 +680,37 @@ function chip(field, x, y, text, tone, a = 1) {
   return el;
 }
 
+// the swipe strip under the board: the thumb rests here (a swipe anywhere steers, but a swipe started on the strip never
+// covers the spark). A compass shows the spark's heading; at the start a ghost thumb shows where the hand sits.
+function drawStrip(band, bw, bh, S) {
+  const W = bw - 24, H = bh - 10, svg = svgEl(W, H, ""), u = ++UID;
+  svg.append(s("defs", {},
+    s("linearGradient", { id: `st${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#2a2210" }), s("stop", { offset: 1, "stop-color": "#0d0a04" })),
+    s("linearGradient", { id: `sr${u}`, x1: 0, y1: 0, x2: 0, y2: 1 }, s("stop", { offset: 0, "stop-color": "#f6e2ab" }), s("stop", { offset: 1, "stop-color": "#7a5c26" }))));
+  svg.append(s("rect", { x: 1, y: 1, width: W - 2, height: H - 2, rx: 16, fill: `url(#st${u})`, stroke: `url(#sr${u})`, "stroke-width": 1.6 }),
+    s("rect", { x: 4, y: 4, width: W - 8, height: H * 0.42, rx: 13, fill: "#fff6d8", opacity: 0.05 }));
+  // ridges: a grip texture either side of the compass
+  for (let i = 0; i < 9; i++) for (const sg of [-1, 1]) { const x = W / 2 + sg * (44 + i * 9); svg.append(s("path", { d: `M${x} ${H * 0.3}V${H * 0.7}`, stroke: "#f6e2ab", "stroke-width": 1.6, "stroke-linecap": "round", opacity: 0.18 - i * 0.015 })); }
+  const hd = headingOf(S), cx = W / 2, cy = H / 2, fin = !!S.fin;
+  svg.append(s("circle", { cx, cy, r: 19, fill: "#06080f", stroke: "rgb(246 226 171 / 0.4)", "stroke-width": 1.4 }));
+  for (const [dir, ax, ay] of [["up", 0, -1], ["right", 1, 0], ["down", 0, 1], ["left", -1, 0]]) {
+    const on = dir === hd && !fin, x = cx + ax * 11, y = cy + ay * 11, px = -ay, py = ax;
+    svg.append(s("path", { d: `M${x - ax * 4 + px * 5} ${y - ay * 4 + py * 5}L${x + ax * 4} ${y + ay * 4}L${x - ax * 4 - px * 5} ${y - ay * 4 - py * 5}`, fill: "none", stroke: on ? "#fff6d8" : "rgb(246 226 171 / 0.35)", "stroke-width": on ? 3 : 2, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    if (on) svg.append(s("circle", { cx: x, cy: y, r: 7, fill: "#f6e2ab", opacity: 0.25, filter: "url(#dvBlur3)" }));
+  }
+  band.append(svg);
+  band.append(h("div", { class: "ctl-hint", style: { position: "absolute", left: "26px", top: (H / 2 - 8) + "px", color: "#f6e2ab", textAlign: "left" } }, "Swipe"));
+  band.append(h("div", { class: "ctl-hint", style: { position: "absolute", right: "26px", top: (H / 2 - 8) + "px", color: "#b5c6dd", textAlign: "right" } }, S.hint ? "" : hd && !fin ? "Heading " + hd : fin ? "Run over" : "At home"));
+  if (S.hint) {
+    // the ghost thumb: a right thumb resting on the strip, well below the board
+    const tw = svgEl(70, 84, "");
+    tw.style.cssText = `position:absolute;left:${bw * 0.6}px;top:${-26}px;pointer-events:none;z-index:3`;
+    tw.append(s("path", { d: "M18 84C10 64 8 44 16 26C22 12 44 10 50 26C56 42 54 64 48 84Z", fill: "rgb(255 255 255 / 0.16)", stroke: "rgb(255 255 255 / 0.75)", "stroke-width": 2, "stroke-dasharray": "5 4" }),
+      s("circle", { cx: 33, cy: 38, r: 22, fill: "none", stroke: "#f6e2ab", "stroke-width": 2, opacity: 0.8 }));
+    band.append(tw);
+  }
+}
+
 page({
   kind: "arcade",
   grp: "joulz",
@@ -587,6 +718,7 @@ page({
   render(state, t) {
     const lvKey = isLevel(state) ? state : "normal", L = D_LV[lvKey];
     if (state === "clip") t = clamp(t > 8 ? 8 : t, 0, 8);
+    ST = state === "clip" ? t : ({ "play-a": 6.05, "play-b": 3.95 }[state] ?? 2.3);
     let S = null, G = null;
     const make = (w, hh) => { G = geom(w, hh); S = buildScene(state, G, t); return S; };
     if (state === "reveal") {
@@ -638,7 +770,9 @@ page({
       score,
       timer: secs0 / 60,
       secs: secs0,
+      band: 62,
       world: (w, hh) => { make(w, hh); return drawBoard(G, S, ++UID); },
+      controls: (band, bw, bh) => drawStrip(band, bw, bh, S),
       get pills() {
         const tone = S.pct >= L.target ? "gold" : "";
         return [[L.nm, null, "", "lvl"], ["", `${S.pct}/${L.target}%`, tone, "land " + tone], "sp"];
@@ -663,11 +797,25 @@ page({
           const [c0, r0, c1, r1] = S.plan.region, x = ((c0 + c1) / 2) * g.cw, y = ((r0 + r1) / 2) * g.ch - S.juiceGain.rise * g.ch * 3;
           field.append(h("div", { class: "juice", style: { left: x + "px", top: y + "px", color: "#fff1c4", fontSize: "28px", opacity: S.juiceGain.a } }, `+${S.juiceGain.pct}%`));
         }
+        // the chain meter, top right under the pills (away from the thumb): x1, x2, x3 and the window draining
+        if (S.chain) {
+          const C = S.chain, warn = C.n === 1 && C.left < 2, col = C.n > 1 ? "#9ff3ff" : warn ? "#ffb98a" : "#f6e2ab";
+          const el = h("div", { style: { position: "absolute", right: "10px", top: "48px", zIndex: 4, display: "flex", alignItems: "center", gap: "8px", background: "rgb(4 6 12 / 0.78)", border: `1.5px solid ${col}`, borderRadius: "14px", padding: "4px 10px 4px 9px", boxShadow: C.n > 1 ? "0 0 16px rgb(34 228 255 / 0.45)" : "none" } },
+            h("div", { style: { fontSize: "13px", fontWeight: 800, color: "#b5c6dd", lineHeight: "16px" } }, "Chain"),
+            h("div", { style: { fontSize: "18px", fontWeight: 900, color: col, lineHeight: "20px", fontStretch: "115%" } }, "×" + C.n),
+            h("div", { style: { width: "46px", height: "6px", borderRadius: "3px", background: "rgb(255 255 255 / 0.14)", overflow: "hidden" } }, h("i", { style: { display: "block", height: "100%", width: clamp(C.left / CHAIN_WIN, 0, 1) * 100 + "%", background: col } })),
+            h("div", { style: { fontSize: "13px", fontWeight: 800, color: col, lineHeight: "16px", minWidth: "30px", textAlign: "right" } }, Math.max(0, C.left).toFixed(1) + " s"));
+          field.append(el);
+        }
+        if (S.chain && S.chain.pop > 0) {
+          const [c0, r0, c1, r1] = S.plan.region, x = ((c0 + c1) / 2) * g.cw, y = ((r0 + r1) / 2) * g.ch - S.juiceGain.rise * g.ch * 3 - 34;
+          field.append(h("div", { class: "juice", style: { left: x + "px", top: y + "px", color: "#9ff3ff", fontSize: "20px", opacity: S.chain.pop } }, "Chain ×2"));
+        }
         if (S.hint) {
           const y = S.spark[1] - g.ch * 7;
           field.append(h("div", { style: { position: "absolute", left: "50%", transform: "translateX(-50%)", top: y - 74 + "px", zIndex: 4, background: "rgb(4 6 12 / 0.72)", border: "1px solid rgb(246 226 171 / 0.5)", borderRadius: "14px", padding: "6px 14px", textAlign: "center", whiteSpace: "nowrap" } },
             h("div", { style: { fontSize: "17px", fontWeight: 800, color: "#f6e2ab", lineHeight: "21px" } }, "Swipe to steer"),
-            h("div", { style: { fontSize: "13px", fontWeight: 600, color: "#b5c6dd", lineHeight: "17px" } }, "Leave your ground, then come back")));
+            h("div", { style: { fontSize: "13px", fontWeight: 600, color: "#b5c6dd", lineHeight: "17px" } }, "Swipe anywhere: your thumb rests on the strip")));
         }
         if (S.fin === "loss") {
           const R = S.risk;

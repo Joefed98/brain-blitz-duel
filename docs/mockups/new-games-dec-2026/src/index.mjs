@@ -12,7 +12,7 @@ const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const cards = GAMES.map((g) => `<section>
 <h2>${esc(g.name)} <small>${esc(g.kind)}</small></h2>
 <p>${esc(g.goal)}</p>
-<p class="l"><a href="games/${g.id}.md">Design page</a> <a href="../../../screenshots/new-games-dec-2026/${g.id}-sheet.png">Contact sheet (png)</a> <a href="../../../screenshots/new-games-dec-2026/clips/${g.id}.mp4">Clip (mp4)</a> <a href="../../../screenshots/new-games-dec-2026/clips/${g.id}.gif">Clip (gif)</a>${g.id === "landing" ? ' <a href="landing-test.html">Drawing test (open on a phone)</a>' : ""}</p>
+<p class="l"><a href="games/${g.id}.md">Design page</a> <a href="../../../screenshots/new-games-dec-2026/${g.id}-sheet.png">Contact sheet (png)</a> <a href="../../../screenshots/new-games-dec-2026/clips/${g.id}.mp4">Clip (mp4)</a> <a href="../../../screenshots/new-games-dec-2026/clips/${g.id}.gif">Clip (gif)</a> <a href="../../../screenshots/new-games-dec-2026/clips/round-2/${g.id}.gif">Round 2 clip</a>${g.id === "landing" ? ' <a href="landing-test.html">Drawing test (open on a phone)</a>' : ""}</p>
 <p class="l">${STATES.map((s) => `<a href="${g.id}.html?s=${s}">${STATE_NAMES[s]}</a>`).join(" ")}</p>
 <a href="../../../screenshots/new-games-dec-2026/${g.id}-sheet.png"><img src="../../../screenshots/new-games-dec-2026/${g.id}-sheet.png" alt="${esc(g.name)} contact sheet" loading="lazy"></a>
 </section>`).join("\n");
@@ -27,8 +27,8 @@ section{margin:28px 0;padding-top:16px;border-top:1px solid #223058}h2{font-size
 .l a{display:inline-block;margin:0 8px 6px 0;padding:6px 12px;border-radius:12px;background:#1c2a52;color:#eef2ff;text-decoration:none;font-size:14px;font-weight:700}
 img{width:100%;border-radius:12px;margin-top:8px}
 </style></head><body>
-<h1>New games, solo mockups (Dec 2026, round 2)</h1>
-<p>Round 2: nine game ideas from Master Plan V2.1 section 8 plus three new games, with the signed header (#739 Hybrid A) and answer reveal (#745 B). Mockups only: no game code. Each phone page takes <code>?s=&lt;state&gt;</code>; the pictures are in <code>screenshots/new-games-dec-2026/</code>. See README.md for the ranking.</p>
+<h1>New games, solo mockups (Dec 2026, round 3)</h1>
+<p>Round 3, the premium pass: 13 games, each sheet showing round 2 (today) beside round 3. Signed header (#739 Hybrid A) and answer reveal (#745 B). Mockups only: no game code. Each phone page takes <code>?s=&lt;state&gt;</code>; the pictures are in <code>screenshots/new-games-dec-2026/</code>. See README.md for the ranking.</p>
 ${cards}
 </body></html>
 `);
