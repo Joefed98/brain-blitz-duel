@@ -1190,6 +1190,20 @@ const ENTRIES = {
   "racing.scrape": { channel: "effects", frequency: 0, ms: 788, url: "/sounds/racing.scrape.mp3" },
   "racing.chequer": { channel: "effects", frequency: 0, ms: 2468, url: "/sounds/racing.chequer.mp3" },
   "racing.finish": { channel: "effects", frequency: 0, ms: 1357, url: "/sounds/racing_flag.mp3" },
+  // Downhill (Sports, Dec 2026; gameSounds.ts downhillSounds): each slot plays a library stand-in until Joe's recording
+  // arrives (drop it in as public/sounds/<slot>.mp3, set its url, then bun scripts/sound-cue-sheet.ts).
+  "downhill.gate": { channel: "effects", frequency: 0, ms: 476, url: "/sounds/hover.gate.mp3", volume: 0.7 },
+  "downhill.miss": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/beat.missThud.mp3", volume: 0.8 },
+  "downhill.pole": { channel: "effects", frequency: 0, ms: 90, url: "/sounds/arc_wood_knock.mp3" },
+  "downhill.gold": { channel: "effects", frequency: 0, ms: 474, url: "/sounds/clayshoot.goldChime.mp3" },
+  "downhill.fence": { channel: "effects", frequency: 0, ms: 788, url: "/sounds/racing.scrape.mp3", gapMs: 400 },
+  "downhill.push": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/arrow.whoosh.mp3", volume: 0.8 },
+  "downhill.halfPush": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/arrow.whoosh.mp3", volume: 0.45 },
+  "downhill.tuck": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/signals.whoosh.mp3", volume: 0.5 },
+  "downhill.carve": { channel: "effects", frequency: 0, ms: 2177, url: "/sounds/curling_slide_loop.mp3", loop: true },
+  "downhill.finish": { channel: "effects", frequency: 0, ms: 1357, url: "/sounds/racing_flag.mp3" },
+  "downhill.underPar": { channel: "effects", frequency: 0, ms: 1995, url: "/sounds/curling_applause.mp3" },
+  "downhill.lightsOut": { channel: "effects", frequency: 0, ms: 1995, url: "/sounds/sports_crowd_groan.mp3", volume: 0.45 },
   "skyline.miss": { channel: "effects", frequency: 0, ms: 200, url: null },
   // The Action overhaul (15 Nov 2026, docs/sound-cues/action-elevenlabs.md): High Rise's new moments, wired with a library
   // stand-in until Joe's files arrive (drop each in as public/sounds/<slot>.mp3 and set its url).
@@ -1737,6 +1751,8 @@ const ENTRIES = {
   "music_homerun": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_homerun.mp3" },
   "music_freekick": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_freekick.mp3" },
   "music_racing": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_racing.mp3" },
+  // Downhill: the round plays the arcade bed until its own recording arrives.
+  "music_downhill": { channel: "music", frequency: 0, ms: 0, url: null },
   "music_minesweeper": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_minesweeper.mp3" },
   "music_freecell": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_freecell.mp3" },
   "music_mahjong": { channel: "music", frequency: 0, ms: 0, url: "/sounds/music_mahjong.mp3" },
@@ -2059,6 +2075,7 @@ const ENTRIES = {
   "pyramid.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "pyramid.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "racing.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "downhill.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "rally.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "rally.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "reaction.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

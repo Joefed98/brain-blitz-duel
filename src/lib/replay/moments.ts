@@ -198,6 +198,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   fx("freekick", 1, "streak", "target-hit", 60, "A target hit"),
   fx("racing", 0, "pop", "clean-sector", 15, "Clean sector"),
   fx("racing", 1, "clear", "lap-done", 60, "Lap complete", "finish"),
+  // Downhill (Dec 2026): DOWNHILL_FX in sportsFx.renderer.ts.
+  fx("downhill", 0, "perfect", "perfect-push", 25, "A full pole push on the beat"),
+  fx("downhill", 1, "streak", "all-gold", 60, "Every gold flag"),
+  fx("downhill", 2, "clear", "under-par", 80, "Down under par", "finish"),
   // High Rise
   fx("skyline", 0, "perfect", "perfect-drop", 20, "Perfect drop"),
   fx("skyline", 1, "streak", "floors", 35, "Floors streak (every 10)"),

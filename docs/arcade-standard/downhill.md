@@ -1,4 +1,4 @@
-# Downhill (`downhill`, `downhillRev` 1), a Sports game, first half
+# Downhill (`downhill`, `downhillRev` 1), a Sports game
 
 A slalom through gates down a seeded course, on the deterministic arcade engine, born on the arcade scoring standard.
 **First half only**: every file is new and nothing registers, deals, grades or shows the game in the app yet. The second
@@ -147,15 +147,49 @@ with `--check`.
 | Level | Seeds kept | Candidates tried | Dropped | Drop rate |
 | --- | --- | --- | --- | --- |
 | Easy | 120 | 120 | 0 | 0 % |
-| Normal | 120 | 129 | 9 | 7 % |
-| Hard | 120 | 222 | 102 | 46 % |
-| Expert | 120 | 283 | 163 | 58 % |
+| Normal | 120 | 121 | 1 | 1 % |
+| Hard | 120 | 153 | 33 | 22 % |
+| Expert | 120 | 172 | 52 | 30 % |
+
+(Rebuilt for the second half, Dec 2026: the oracle now pole-pushes on the beat and tucks on the straights, the poles are
+their drawn 0.05 m and each gate's panel is solid; downhillRev 1 was never dealt, so the rules stay on rev 1. The first
+half's deal kept 120 of 120 / 129 / 222 / 283.)
 
 A dropped seed is one the oracle didn't take to exactly 200 (most often one gold flag it couldn't reach without missing
 the next gate, or a par it missed by a few ticks); the oracle is a planner, not a solver, so some dropped seeds may be
 possible for a person. Rooms only deal proved ones.
 
 ## The bots' figures (figures only; nothing was tuned toward them)
+
+### Second half (Dec 2026): with the pole push and the tuck
+
+The bots now push: each skill times its push on the ring's beat with a spread (Average 8 ticks, Good 6, Great 4.5,
+Near-perfect 3.5, Elite 2.5; Weak never pushes), and Near-perfect and Elite tuck when their planner says the line runs
+straight. Medians of `bun scripts/downhill-bands.ts --seeds=12`, on the rebuilt deal:
+
+Without the human limits:
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | 98 | 147 | 189 | 200 | 191 | 194 | 200 |
+| Normal | 62 | 119 | 161 | 191 | 180 | 188 | 200 |
+| Hard | 48 | 95 | 143 | 173 | 182 | 191 | 200 |
+| Expert | 41 | 84 | 144 | 171 | 174 | 186 | 200 |
+
+With the human limits (`--limits`):
+
+| Level | Weak | Average | Good | Great | Near-perfect | Elite | Flawless |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Easy | 98 | 132 | 185 | 197 | 177 | 181 | 200 |
+| Normal | 62 | 109 | 136 | 176 | 151 | 157 | 200 |
+| Hard | 48 | 97 | 132 | 159 | 150 | 158 | 200 |
+| Expert | 41 | 92 | 112 | 146 | 140 | 146 | 200 |
+
+Every bot finished every run. Pushing moves speed into the skilled: the Weak bot, which never pushes, now finishes later
+than par on every level and loses Speed, so its medians fall (Normal 97 → 62), while Great gains. The planning bots
+(Near-perfect, Elite) still sit below Great under the limits, as in the first half: the bots' shape, not the game's.
+
+### First half (13 Dec 2026)
 
 `bun scripts/downhill-bands.ts --seeds=12 [--limits]`: the bots of `scripts/downhill-bots.ts` on each level's first 12
 deal seeds, scored through the server replay. A bot looks a shorter way down the hill the weaker it is, aims its line
@@ -220,7 +254,7 @@ app build and not a check (a route would change the generated route tree, which 
 
 1. **Run length**: a clean run takes about 30 s inside the 60 s clock (par about 33 s), so a good run ends early and the
    player waits for the round. Shorter clock, longer courses, or keep the slack for weaker runs?
-2. **Drop rates on Hard (46 %) and Expert (58 %)**: the proved deals are fine, but the oracle's struggle says those
+2. **Drop rates on Hard (22 %) and Expert (30 %)** (46 % and 58 % in the first half): the proved deals are fine, but the oracle's struggle says those
    courses are tight; the gate width and swing are the first levers if they feel unfair.
 3. **Turn rate**: every level's turn rate was raised 1.6× while proving the deals (the first values made Hard and
    Expert courses unreachable for the oracle). It may feel twitchy or right; only a thumb can tell.
@@ -229,53 +263,21 @@ app build and not a check (a route would change the generated route tree, which 
    Expert. A tighter par (or a shorter gap) would make it bite on the easy levels; nothing was changed.
 6. **The chase camera**: its height, distance and look-down (`downhillView.ts`) are display only and can be tuned on
    your phone without any stamp; the turn rate is left for your thumb as asked.
-7. Sounds: none wired (the manifest is shared); the slots it wants are listed below.
+7. Sounds: library stand-ins until your recordings (`docs/sound-cues/downhill.md` lists every slot).
 
-## What the second half must change (shared files this PR does not touch)
+## The second half (Dec 2026)
 
-- `src/lib/duel/types.ts`: `"downhill"` in `PuzzleType` and `DownhillPuzzleData` (from `src/lib/duel/downhill.ts`) in
-  the puzzle-data union.
-- `src/lib/duel/registry.ts`: an entry from `downhillPuzzleParts` (`src/puzzles/downhill.tsx`), `desktop: "tall"`, the
-  arcade flags; then `bun scripts/game-catalogue.ts` (rewrites `catalogue.data.ts` and `gameModules.ts`).
-- `src/lib/duel/gameNames.ts`: `downhill: "Downhill"`.
-- `src/lib/duel/generate.server.ts`: a `downhill` branch calling `generateDownhill(gameSeed("downhill", ctx), level)`.
-- `src/lib/duel/arcade.server.ts`: list `downhill` with the games whose seed comes from their own proved deal.
-- `src/lib/duel/grade.ts`: a `downhill` case: `downhillDealOf(puzzle)`, `replayDownhillRun(seed, answer, level)`,
-  score from `parts`, `extra` with `downhillRev`, `level`, the result's fields and `flagged` when the replay refuses it.
-- `src/lib/duel/desktopModes.ts`: `downhill: "tall"`.
-- `src/lib/arcade/liveBands.ts`: a `born: true` entry with `std: DOWNHILL_STD_SPEC`.
-- `src/lib/arcade/standard/index.ts`: `DOWNHILL_STD_SPEC` and `downhillStdParts`.
-- `scripts/arcade-standard-check.ts`: `downhill` in `STANDARD_ROSTER`; move
-  `scripts/arcade-standard/new-dec-2026/downhill.ts` up into `scripts/arcade-standard/` (imports one level shallower);
-  downhill-check's section 9 then drops.
-- `src/lib/duel/arcadeGroups.ts`: `downhill` in the Sports group.
-- `src/lib/levels/gameLevels.ts`: `downhill` with each level's plain line, and a lever picture in
-  `src/lib/levels/pictures/`.
-- `src/lib/duel/roundMax.ts`: `downhill` at 200.
-- `src/lib/duel/instructions.ts` / `introScore.ts`: help and intro SCORE lines if not read from the definition
-  (intro-score-text-check).
-- `src/lib/duel/practiceStamps.data.ts`: `bun scripts/practice-stamps.ts`.
-- `src/lib/gameControls.ts` and Settings: tilt as a control scheme (drag / keys / tilt), and where the permission tap
-  lives outside the stage's TILT button.
-- `src/lib/fx/manifest.ts` and `src/lib/fx/gameSounds.ts`: slots `downhill.gate`, `downhill.miss`, `downhill.pole`,
-  `downhill.gold`, `downhill.fence`, `downhill.finish`, `downhill.carve` (loop by speed) and `music_downhill` (silent
-  until recorded), an observer reading `pops`; `docs/sound-cues/` lines.
-- Haptics: `impact` on a pole, `success` on a finish, through the listed call sites (haptics-check's `CALL_SITES`).
-- `src/lib/gameIdentity/games.data.ts`, `src/lib/words/moments.ts`, `docs/design/game-motifs/motifs.py` then
-  `bun scripts/game-motifs-build.ts`: motif, family, finish, moment name, feel line.
-- Tile and poster: a scene in `scripts/shots/tile-scenes/` (drawn with `drawDownhill`), `tile-scenes.ts downhill`, the
-  poster run, `bun scripts/reveal-palette.ts`.
-- `src/lib/games/moods.ts`: a mood.
-- `src/lib/arcade/arenaScene.renderer.ts` / `arenaFills.renderer.ts`: `downhillScene` (exported) in the fill list; the
-  stage already passes `downhillAmbient` (the chase view drawn past the world's edges, as Apex's), so arcade-fill-check
-  should pass it as it passes Apex.
-- `src/lib/arcade/chaseCam.ts` is added identically by Slipstream's PR: whichever merges second takes the other's copy
-  (the files are byte-identical).
-- Ghosts (later): the room's stored runs replayed on the seed and drawn by the renderer (the note in the stage).
-- `.github/ci/shards.ts`: `downhill-check` in a fast shard (about 10 s quick).
-- Checks that count or read every game: category-pool-check, room-settings-check (legacy digest), practice-switch-check,
-  round-max-check, tile-scenes-check, tile-frame-check, game-motifs-check, game-identity-check, sound-manifest-check,
-  intro-score-text-check, game-catalogue-check, arcade-play-check (baseline), and the bottom-clearance, arcade-fill and
-  arcade-room-practice parts that list games.
-- `CLAUDE.md`: the counts at the top and a line for Downhill.
-- Intro demo: stills only until one is recorded on `downhillRev 1`.
+Done on the second half's branch: the game is registered (types, registry, names, generate, grade, arcade.server,
+desktop mode `tall`, live band, the standard roster with `scripts/arcade-standard/downhill.ts`, the Sports group, Easy /
+Normal / Hard / Expert in `gameLevels.ts` with a lever picture, round max 200, instructions and intro score, practice
+stamps, the catalogue); mood (game night), motif, identity, moment name ("Perfect push"); tile and poster drawn from the
+2D art; the reveal (a top-down picture of the run, gates and gold, and with 3D on the finished hill from above); the win
+(UNDER PAR, 3.8 s in the world) and loss (TIME, 3.0 s) finishes; the 3D chase view on the shared engine
+(`src/lib/three/games/downhill3d*.ts`, `three-downhill-check`); the pole push on the beat and the tuck in the sim; the
+arena scene (`ARENA_SCENE_GAMES`); replay moments (`DOWNHILL_FX`: a perfect push, all the gold, under par); a
+self-replay entry; sounds as library stand-ins (`docs/sound-cues/downhill.md`; `downhill.signature` and
+`music_downhill` silent until recorded).
+
+Left for Joe or a later PR: haptics (`impact` on a pole, `success` on a finish) change haptics-check's counted call
+sites, so they wait for Joe's yes; tilt as a Settings control scheme (the stage's TILT button works today); ghosts; an
+intro demo recorded on `downhillRev 1`.

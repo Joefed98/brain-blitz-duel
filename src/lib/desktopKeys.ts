@@ -41,6 +41,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   muggins: [["Click", "pick a tile, then an end"], ["D", "draw"]],
   blockfall: [["← →", "move"], ["↑", "turn"], ["↓", "soft drop"], ["Space", "drop"]],
   alleyroll: [["Mouse drag", "swipe up the lane to roll"], ["← →", "line up"], ["Hold Space", "roll straight"]],
+  downhill: [["← →", "lean"], ["↑ / Space", "pole push (on the beat)"], ["Hold ↓", "tuck"], ["Mouse drag", "lean; swipe down to push"]],
   // Sports
   freekick: [["Drag", "draw the shot (bend to curl, flick to dip)"], ["← → ↑ ↓ / A D / S", "nudge the aim / curl / strike"], ["Space (hold)", "power, release to strike"]],
   rally: [["← →", "paddle"]],

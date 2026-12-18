@@ -59,6 +59,7 @@ import { poolCheckpoint } from "./pool";
 import { curlingCheckpoint } from "./curling";
 import { bfCheckpoint } from "./blockfall";
 import { arCheckpoint } from "./alleyroll";
+import { downhillCheckpoint } from "./downhill";
 import type { InputDiag } from "./engine";
 import { devDisplayAllowed } from "../devDisplay";
 
@@ -122,6 +123,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   hotfloor: hotfloorCheckpoint,
   snip: snipCheckpoint,
   balltrack: btCheckpoint,
+  downhill: downhillCheckpoint,
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

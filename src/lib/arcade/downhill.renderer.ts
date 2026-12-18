@@ -25,9 +25,10 @@ import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import { artHash, reducedMotion } from "./art.renderer";
 import { camSpace, polyPath, project, projectPoly, screenOf, type ChaseCam, type Projected, type V3 } from "./chaseCam";
 import {
-  downhillGameFor, downhillPartsSum, downhillPoles, downhillSeconds, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_RUN_TICKS, DH_W,
+  downhillGameFor, DH_FENCE_L, DH_FENCE_R, DH_INPUT_LEAN, downhillPartsSum, downhillPoles, downhillClock, DH_GATES, DH_GOLD, DH_GOLD_EACH, DH_H, DH_LEAN_MAX, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_W,
   type DownhillState,
 } from "./downhill";
+import { drawDownhillHud } from "./downhillHud.renderer";
 import { downhillCam, dvPoint, dvSnowY, dvX, dvZ, DV_FAR, DV_FENCE_L, DV_FENCE_R, DV_HUD_H, DV_PX_PER_M, DV_SLOPE } from "./downhillView";
 
 export const DOWNHILL_WORLD_W = DH_W;
@@ -371,7 +372,8 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
         }
       },
     });
-    for (const [x, foot, dir] of [[xl, fl, 1], [xr, fr, -1]] as const) {
+    // dir: outwards from the gate (the panel and its outer pole stand outside the gate, solid in the sim: DH_PANEL_W).
+    for (const [x, foot, dir] of [[xl, fl, -1], [xr, fr, 1]] as const) {
       items.push({
         z: foot.z,
         draw: () => {
@@ -384,10 +386,11 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
           ctx.beginPath();
           ctx.ellipse(foot.x + foot.k * 0.12, foot.y + foot.k * 0.04, foot.k * 0.22, foot.k * 0.08, 0, 0, Math.PI * 2);
           ctx.fill();
-          // The panel between the pole and the gate's middle.
+          // The panel from the inner pole out to the outer pole (the sim's solid span, DH_PANEL_W).
+          const pw = DH_PANEL_W / DV_PX_PER_M;
           const pa = project(cam, { x, y: dvSnowY(z) + POLE_UP - 0.15, z });
-          const pb = project(cam, { x: x + dir * 0.75, y: dvSnowY(z) + POLE_UP - 0.15, z });
-          const pc = project(cam, { x: x + dir * 0.75, y: dvSnowY(z) + POLE_UP - 0.75, z });
+          const pb = project(cam, { x: x + dir * pw, y: dvSnowY(z) + POLE_UP - 0.15, z });
+          const pc = project(cam, { x: x + dir * pw, y: dvSnowY(z) + POLE_UP - 0.75, z });
           const pd = project(cam, { x, y: dvSnowY(z) + POLE_UP - 0.75, z });
           if (pa && pb && pc && pd) {
             fillPoly(ctx, [pa, pb, pc, pd], col);
@@ -398,11 +401,17 @@ function gateItems(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: DownhillStat
           }
           ctx.strokeStyle = col;
           ctx.lineCap = "round";
-          ctx.lineWidth = Math.max(1.5, foot.k * 0.07);
-          ctx.beginPath();
-          ctx.moveTo(foot.x, foot.y);
-          ctx.lineTo(top.x, top.y);
-          ctx.stroke();
+          // The inner and outer poles, each the sim's pole thickness (DH_POLE_R, 0.05 m).
+          ctx.lineWidth = Math.max(1.5, (foot.k * 2 * DH_POLE_R) / DV_PX_PER_M);
+          for (const px of [x, x + dir * (DH_PANEL_W / DV_PX_PER_M)]) {
+            const f = project(cam, { x: px, y: dvSnowY(z), z });
+            const tp = project(cam, { x: px, y: dvSnowY(z) + POLE_UP, z });
+            if (!f || !tp) continue;
+            ctx.beginPath();
+            ctx.moveTo(f.x, f.y);
+            ctx.lineTo(tp.x, tp.y);
+            ctx.stroke();
+          }
           ctx.lineCap = "butt";
         },
       });
@@ -736,86 +745,112 @@ function drawView(ctx: CanvasRenderingContext2D, s: DownhillState, b: Bounds): v
   drawStreaks(ctx, cam, s, b, still);
 }
 
-function drawPops(ctx: CanvasRenderingContext2D, s: DownhillState, still: boolean): void {
-  const cam = stateCam(s);
-  for (const p of s.pops) {
-    const age = s.tick - p.t;
-    if (age < 0 || age > 50) continue;
-    const at = project(cam, dvPoint(p.x, p.y, 2.1));
-    if (!at) continue;
-    const a = clamp01(1 - age / 50);
-    const rise = still ? 0 : age * 0.6;
-    const py = Math.max(DV_HUD_H + 16, at.y - rise);
-    const px = Math.max(40, Math.min(W - 40, at.x));
-    ctx.globalAlpha = a;
-    if (p.k === 1) popText(ctx, "GATE", px, py, 15, GREEN);
-    else if (p.k === 2) popText(ctx, "MISSED", px, py, 17, RED);
-    else if (p.k === 3) popText(ctx, "POLE!", px, py, 17, RED);
-    else if (p.k === 4) popText(ctx, `+${DH_GOLD_EACH}`, px, py, 19, GOLD);
-    else if (p.k === 5) popText(ctx, "FENCE", px, py, 14, ORANGE);
-    ctx.globalAlpha = 1;
+
+
+
+/**
+ * The game tile and poster's picture (scripts/shots/tile-scenes/sports.tsx; display only): a fixed run on seed 1 steered
+ * through the first gates by a plain rule, stopped as he carves past a gold flag, the view only (no HUD), the square
+ * `side` wide round the skier.
+ */
+export function paintDownhillTile(ctx: CanvasRenderingContext2D, side: number): void {
+  const g = downhillGameFor(null);
+  let s = g.init(1);
+  for (let t = 0; t < 330 && !s.ended; t++) {
+    const gate = s.plan.gates[Math.min(s.next, s.plan.gates.length - 1)]!;
+    const want = Math.max(-64, Math.min(64, Math.round((gate.x * 256 - s.px) / 256 / 2)));
+    s = g.step(s, { t: s.tick + 1, k: DH_INPUT_LEAN, a: want, b: 0, c: 0, d: 0 });
   }
-}
-
-function drawLeanMeter(ctx: CanvasRenderingContext2D, s: DownhillState): void {
-  // A small lean gauge at the foot of the view (what the phone is sending).
-  const cx = W / 2;
-  const y = H - 22;
-  const w = 110;
-  ctx.fillStyle = "rgba(11,18,32,0.45)";
-  ctx.fillRect(cx - w / 2, y - 3, w, 6);
-  ctx.fillStyle = "rgba(245,245,247,0.6)";
-  ctx.fillRect(cx - 1, y - 6, 2, 12);
-  const k = s.lean / DH_LEAN_MAX;
-  ctx.fillStyle = GOLD;
+  // The square round him: he stands near its foot, the gates and the floodlit piste ahead above.
+  const feet = project(stateCam(s), dvPoint(s.px / 256, s.py / 256));
+  const fx = feet ? feet.x : W / 2;
+  const fy = feet ? feet.y : H * 0.75;
+  const crop = 270;
+  const x0 = Math.max(0, Math.min(W - crop, fx - crop / 2));
+  const y0 = Math.max(0, Math.min(H - crop, fy - crop * 0.84));
+  ctx.save();
+  ctx.scale(side / crop, side / crop);
+  ctx.translate(-x0, -y0);
   ctx.beginPath();
-  ctx.arc(cx + (k * w) / 2, y, 6, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.rect(0, 0, W, H);
+  ctx.clip();
+  drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
+  ctx.restore();
 }
 
-/** The slim HUD strip: score, gates, gold, speed on one 46 px row. */
-function drawHud(ctx: CanvasRenderingContext2D, s: DownhillState): void {
-  ctx.fillStyle = "rgba(11,18,32,0.94)";
-  ctx.fillRect(0, 0, W, DV_HUD_H);
-  ctx.fillStyle = "rgba(242,199,92,0.5)";
-  ctx.fillRect(0, DV_HUD_H - 1, W, 1);
-  const cy = DV_HUD_H / 2;
-  text(ctx, String(downhillPartsSum(s)), 14, cy - 1, 22, TEXT, "left", 900);
-  ctx.font = `900 22px ${FONT}`;
-  const sw = ctx.measureText(String(downhillPartsSum(s))).width;
-  text(ctx, "PTS", 18 + sw, cy + 2, 11, DIM, "left");
-  text(ctx, `${s.passed}/${DH_GATES}`, W / 2 - 46, cy - 6, 17, s.missed ? TEXT : GREEN, "center", 900);
-  text(ctx, s.missed ? `${s.missed} MISSED` : "GATES", W / 2 - 46, cy + 11, 11, s.missed ? RED : DIM, "center");
-  text(ctx, `${s.gold}/${DH_GOLD}`, W / 2 + 40, cy - 6, 17, GOLD, "center", 900);
-  text(ctx, "GOLD", W / 2 + 40, cy + 11, 11, DIM, "center");
-  const kmh = Math.round((s.vy * 54) / 1280);
-  text(ctx, `${kmh}`, W - 14, cy - 6, 19, TEXT, "right", 900);
-  text(ctx, "KM/H", W - 14, cy + 11, 11, DIM, "right");
+/**
+ * The reveal's flat picture (puzzles/downhillRunPicture.tsx, when the 3D engine does not draw it): the piste from above,
+ * the start at the foot, gates' marks (green made, red missed), gold flags (filled taken) and the run's line in gold.
+ */
+export function paintDownhillRevealFlat(c: CanvasRenderingContext2D, s: DownhillState, line: readonly (readonly [number, number])[], w: number, h: number): void {
+  const pad = 14;
+  const x = (px: number) => pad + ((px - DH_FENCE_L) / (DH_FENCE_R - DH_FENCE_L)) * (w - 2 * pad);
+  const y = (py: number) => h - pad - (py / s.plan.finish) * (h - 2 * pad);
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, "#2A2F55");
+  g.addColorStop(1, "#4A4F7A");
+  c.fillStyle = g;
+  c.fillRect(0, 0, w, h);
+  c.fillStyle = "#C9D3E6";
+  c.fillRect(x(DH_FENCE_L), 0, x(DH_FENCE_R) - x(DH_FENCE_L), h);
+  c.fillStyle = "#E8742C";
+  c.fillRect(x(DH_FENCE_L) - 2, 0, 2, h);
+  c.fillRect(x(DH_FENCE_R), 0, 2, h);
+  c.fillStyle = "#0B1220";
+  c.fillRect(x(DH_FENCE_L), y(s.plan.finish) - 2, x(DH_FENCE_R) - x(DH_FENCE_L), 4);
+  s.plan.gates.forEach((gate, i) => {
+    const half = s.lv.gateW / 2;
+    c.fillStyle = i % 2 ? "#2B5BD7" : "#D7263D";
+    c.fillRect(x(gate.x - half) - 2, y(gate.y) - 2, 4, 4);
+    c.fillRect(x(gate.x + half) - 2, y(gate.y) - 2, 4, 4);
+    c.fillStyle = (s.gmask & (1 << i)) !== 0 ? "#57E08A" : "#E8374A";
+    c.beginPath();
+    c.arc(x(gate.x + (gate.x > (DH_FENCE_L + DH_FENCE_R) / 2 ? half + 14 : -half - 14)), y(gate.y), 4, 0, Math.PI * 2);
+    c.fill();
+  });
+  s.plan.gold.forEach((f, i) => {
+    c.beginPath();
+    c.arc(x(f.x), y(f.y), 3.5, 0, Math.PI * 2);
+    if ((s.got & (1 << i)) !== 0) {
+      c.fillStyle = "#F2C75C";
+      c.fill();
+    } else {
+      c.strokeStyle = "#F2C75C";
+      c.lineWidth = 1.5;
+      c.stroke();
+    }
+  });
+  c.strokeStyle = "#F2C75C";
+  c.lineWidth = 3;
+  c.lineJoin = "round";
+  c.beginPath();
+  line.forEach(([px, py], i) => (i ? c.lineTo(x(px), y(py)) : c.moveTo(x(px), y(py))));
+  c.stroke();
 }
 
 /** The whole frame. */
 export function drawDownhill(ctx: CanvasRenderingContext2D, s: DownhillState, size: CanvasSize): void {
-  const still = reducedMotion();
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
-  drawPops(ctx, s, still);
-  drawLeanMeter(ctx, s);
+  // The HUD (the gallery's strip, lean bar, hints and juice words: the same as over the 3D view).
+  const cam = stateCam(s);
+  const place = (xPx: number, yPx: number, up: number) => {
+    const p = project(cam, dvPoint(xPx, yPx, up));
+    return p ? { x: p.x, y: p.y } : null;
+  };
+  const head = place(s.px / 256, s.py / 256, s.tuck ? 1.2 : 1.8);
+  drawDownhillHud(ctx, s, place, head, null);
   if (s.ended === 1) {
-    popText(ctx, "FINISHED", W / 2, H * 0.3, 32, GOLD);
-    popText(ctx, `${downhillSeconds(s.endTick)} · par ${downhillSeconds(s.plan.par)}`, W / 2, H * 0.3 + 34, 16, TEXT);
+    popText(ctx, s.endTick <= s.plan.par ? "UNDER PAR" : "FINISHED", W / 2, H * 0.3, 32, GOLD);
+    popText(ctx, `${downhillClock(s.endTick)} · par ${downhillClock(s.plan.par)}`, W / 2, H * 0.3 + 34, 16, TEXT);
   } else if (s.ended === 2) {
     popText(ctx, "TIME", W / 2, H * 0.3, 32, RED);
     popText(ctx, `${DH_RUN_TICKS / 60} s on the clock`, W / 2, H * 0.3 + 32, 15, TEXT);
-  } else if (s.tick < 200 && s.acted === 0) {
-    ctx.globalAlpha = clamp01(1 - s.tick / 200) + 0.3;
-    popText(ctx, "DRAG LEFT OR RIGHT TO LEAN", W / 2, H - 62, 16, GOLD);
-    ctx.globalAlpha = 1;
   }
-  drawHud(ctx, s);
   ctx.restore();
 }
 
@@ -882,12 +917,14 @@ export const downhillAmbient: ArenaAmbient = {
     beyond = { ctx, m: ctx.getTransform(), view, clipTop: Math.max(view.top, view.boxTop ?? 0) };
     lastBeyond = null;
     if (beyondState) paintBeyond(ctx, view, beyondState);
+    else if (beyondCopy) paintBeyondFrom(ctx, view, beyondCopy);
     else downhillScene(ctx, view);
   },
 };
 
 function repaintBeyond(s: DownhillState): void {
   beyondState = s;
+  beyondCopy = null;
   const b = beyond;
   if (!b) return;
   const canvas = b.ctx.canvas as HTMLCanvasElement;
@@ -906,6 +943,84 @@ function repaintBeyond(s: DownhillState): void {
   ctx.clip();
   paintBeyond(ctx, b.view, s);
   ctx.restore();
+}
+
+/**
+ * The view past the world's edges while the 3D engine draws the world (display only): the 3D frame's edge bands,
+ * mirrored out to the screen's sides and bottom (snow, fences and sky run on with no seam). `src` is the 3D canvas,
+ * covering the world's box, read in the same task as its frame was drawn.
+ */
+export function repaintBeyondFrom(src: HTMLCanvasElement): void {
+  beyondState = null;
+  const b = beyond;
+  if (!b) return;
+  const canvas = b.ctx.canvas as HTMLCanvasElement;
+  if (!canvas.isConnected) {
+    beyond = null;
+    beyondCopy = null;
+    return;
+  }
+  lastBeyond = null;
+  // A copy of the frame (half size), so the ambient layer's own repaints show it too: the 3D canvas's buffer is only
+  // readable in the task that drew it.
+  const cw = Math.max(1, Math.round(src.width / 2));
+  const ch = Math.max(1, Math.round(src.height / 2));
+  if (!beyondCopy) beyondCopy = document.createElement("canvas");
+  if (beyondCopy.width !== cw || beyondCopy.height !== ch) {
+    beyondCopy.width = cw;
+    beyondCopy.height = ch;
+  }
+  const cc = beyondCopy.getContext("2d");
+  if (!cc) return;
+  cc.clearRect(0, 0, cw, ch);
+  cc.drawImage(src, 0, 0, cw, ch);
+  const ctx = b.ctx;
+  ctx.save();
+  ctx.setTransform(b.m);
+  ctx.beginPath();
+  ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
+  ctx.clip();
+  paintBeyondFrom(ctx, b.view, beyondCopy);
+  ctx.restore();
+}
+
+let beyondCopy: HTMLCanvasElement | null = null;
+
+/** Mirrors `src` (the world's box) out past its edges into the view. */
+function paintBeyondFrom(ctx: CanvasRenderingContext2D, v: ArenaSceneView, src: HTMLCanvasElement): void {
+  const kx = src.width / W;
+  const ky = src.height / H;
+  downhillScene(ctx, v);
+  const band = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => {
+    if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx.drawImage(src, sx * kx, sy * ky, sw * kx, sh * ky, dx, dy, dw, dh);
+  };
+  const down = Math.min(H, v.bottom - H);
+  // Below: the world's last rows stretched down (the corduroy and the tracks run on straight towards you).
+  if (down > 0) band(0, H - 2, W, 2, 0, H, W, down);
+  const up = Math.min(H, -v.top);
+  if (up > 0) {
+    ctx.save();
+    ctx.scale(1, -1);
+    band(0, 0, W, up, 0, 0, W, up);
+    ctx.restore();
+  }
+  const left = Math.min(W, -v.left);
+  if (left > 0) {
+    ctx.save();
+    ctx.scale(-1, 1);
+    band(0, 0, left, H, 0, 0, left, H);
+    ctx.restore();
+  }
+  const right = Math.min(W, v.right - W);
+  if (right > 0) {
+    ctx.save();
+    ctx.translate(2 * W, 0);
+    ctx.scale(-1, 1);
+    band(W - right, 0, right, H, W - right, 0, right, H);
+    ctx.restore();
+  }
+  // The seam: the world's own edge pixels under its resampled edge.
+  if (down > 0) band(0, H - SEAM, W, SEAM, 0, H - SEAM, W, SEAM);
 }
 
 /** World px per metre (for checks that compare the drawing with the sim's sizes). */

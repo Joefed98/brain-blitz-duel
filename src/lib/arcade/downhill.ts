@@ -63,8 +63,13 @@ export const DH_GATES = 24;
 export const DH_GOLD = 10;
 /** The skier's radius (drawn and collided alike). */
 export const DH_SKIER_R = 8;
-/** A pole's radius. */
-export const DH_POLE_R = 4;
+/** A pole's radius (0.05 m: the 3D view's pole is drawn this thick, so what is seen is what collides). */
+export const DH_POLE_R = 1;
+/**
+ * A gate side's flag panel (the gallery's: the inner pole, a numbered cloth and an outer pole 0.78 m out): solid like a
+ * pole, from the inner pole's centre this far out from the gate (whole px), so the drawn panel and outer pole collide.
+ */
+export const DH_PANEL_W = 16;
 /** A gold flag's pickup radius (taken when the skier's centre comes within it + the skier's). */
 export const DH_GOLD_R = 7;
 /** The snow fences: the skier's centre stays between these (whole px). */
@@ -426,17 +431,23 @@ export function downhillStep(state: DownhillState, input: ArcadeInputEvent | nul
   for (const gi of [state.next - 1, state.next]) {
     if (gi < 0 || gi >= DH_GATES || pmask & (1 << gi)) continue;
     const g = plan.gates[gi]!;
-    for (const pole of downhillPoles(lv, g)) {
-      const dx = state.px + vx - pole;
+    const [pl, pr] = downhillPoles(lv, g);
+    for (const [pole, out] of [[pl, -1], [pr, 1]] as const) {
+      // The side's solid span: the inner pole out along the panel to the outer pole.
+      const lo = out < 0 ? pole - DH_PANEL_W * 256 : pole;
+      const hi = out < 0 ? pole : pole + DH_PANEL_W * 256;
+      const x = state.px + vx;
+      const cx = x < lo ? lo : x > hi ? hi : x;
+      const dx = x - cx;
       const dy = state.py + vy - g.y * 256;
       if (dx * dx + dy * dy < REACH_POLE * REACH_POLE) {
         pmask |= 1 << gi;
         poles += 1;
-        // Bounced off: half the speed down the hill, sideways turned away from the pole.
+        // Bounced off: half the speed down the hill, sideways turned away from the pole (off the panel: outwards).
         vy = Math.max(DH_MIN_VY, vy >> 1);
-        const away = dx < 0 ? -1 : 1;
+        const away = dx < 0 ? -1 : dx > 0 ? 1 : out;
         vx = away * Math.max(128, (vx < 0 ? -vx : vx) >> 1);
-        pops = pushPop(pops, { t: tick, k: 3, x: pole >> 8, y: g.y });
+        pops = pushPop(pops, { t: tick, k: 3, x: cx >> 8, y: g.y });
         break;
       }
     }
@@ -531,9 +542,16 @@ export const DOWNHILL_STD_SPEC: StdSpec = {
   parts: [
     { key: "core", label: "Gates", max: DH_CORE_MAX, of: DH_GATES, item: "gate", how: `every gate you pass counts the same, all ${DH_CORE_MAX} for all ${DH_GATES}` },
     { key: "gold", label: "Gold flags", max: DH_GOLD_MAX, of: DH_GOLD, item: "gold flag", how: `${DH_GOLD_EACH} for each of the ${DH_GOLD} flags` },
-    { key: "speed", label: "Speed", max: DH_SPEED_MAX, of: 1, item: "run", how: "a finished run: full at the course's par time, none 3 seconds after it" },
+    { key: "speed", label: "Speed", max: DH_SPEED_MAX, of: 1, item: "run", how: "a finished run: all of it at the course's par time or faster, none 3 seconds after it" },
   ],
 };
+
+/** A run's time as the gallery's clock, "0:41.3" (integer maths; display only). */
+export function downhillClock(ticks: number): string {
+  const tenths = Math.floor(ticks / 6);
+  const secs = Math.floor(tenths / 10);
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}.${tenths % 10}`;
+}
 
 /** Tenths of a second as "41.3 s" (integer maths). */
 export function downhillSeconds(ticks: number): string {

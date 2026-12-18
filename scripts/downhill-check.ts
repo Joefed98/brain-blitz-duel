@@ -36,7 +36,7 @@ import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
 import {
   downhillBeat, downhillChecksum, downhillGameFor, downhillInit, downhillPlan, downhillPoles, downhillSpeeds, downhillStdParts, downhillStep, DH_BEAT, DH_BEAT_FIRST, DH_FENCE_L,
-  DH_FENCE_R, DH_FLAT_VX, DH_GATES, DH_GOLD, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_INPUT_RANGES, DH_PUSH, DH_PUSH_FULL, DH_PUSH_HALF, DH_STAND, DH_TUCK, DH_LEAN_MAX, DH_MIN_VY, DH_POLE_R, DH_RUN_TICKS, DH_SKIER_R, DOWNHILL_LEVELS, DOWNHILL_STD_SPEC, type DownhillState,
+  DH_FENCE_R, DH_FLAT_VX, DH_GATES, DH_GOLD, DH_GOLD_R, DH_INPUT_ACT, DH_INPUT_LEAN, DH_INPUT_RANGES, DH_PUSH, DH_PUSH_FULL, DH_PUSH_HALF, DH_STAND, DH_TUCK, DH_LEAN_MAX, DH_MIN_VY, DH_PANEL_W, DH_POLE_R, DH_RUN_TICKS, DH_SKIER_R, DOWNHILL_LEVELS, DOWNHILL_STD_SPEC, type DownhillState,
 } from "../src/lib/arcade/downhill";
 import { screenTiltDeg, tiltLean, DH_TILT_DEAD_DEG, DH_TILT_FULL_DEG } from "../src/lib/arcade/downhillTilt";
 import { decodeDownhillRun, downhillDealOf, encodeDownhillRun, replayDownhillRun } from "../src/lib/duel/downhill";
@@ -47,6 +47,7 @@ import { downhillEncodeAndReplay, downhillOracleRun } from "./downhill-oracle";
 import { DOWNHILL_DEAL_LEVELS, DOWNHILL_DEAL_SIZE } from "./downhill-deal";
 import { entry, DOWNHILL_ENTRY_SEEDS } from "./arcade-standard/downhill";
 import type { Level } from "../src/lib/levels/levels";
+import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 
 console.error = () => {};
 console.warn = () => {};
@@ -179,6 +180,20 @@ function play(seed: number, events: readonly ArcadeInputEvent[], level: Level = 
   const atTouch = downhillSpeeds(lv, beforeTouch.vx, beforeTouch.vy, beforeTouch.lean);
   ok(touchTick.vy === Math.max(DH_MIN_VY, atTouch.vy >> 1) && touchTick.vx > 0, `pole: half the speed and a bounce away from the pole (${atTouch.vy} → ${touchTick.vy})`);
   ok(stdOk(downhillPoles(lv, gate)), "pole: the poles sit half the gate's width either side of its centre");
+  // The panel (rule 3, Dec 2026: what the 3D view draws is what collides): each side is solid from its inner pole out
+  // along its panel to the outer pole, DH_PANEL_W px; through the panel is a pole hit and a bounce outward.
+  const panelMid = poleX - (DH_PANEL_W >> 1);
+  const intoPanel = run(withGate(panelMid), 40);
+  ok(intoPanel.poles === 1 && intoPanel.passed === 0, "panel: running through a gate's panel is a pole hit, not a pass");
+  const panelBounce = (() => {
+    let s = withGate(panelMid);
+    while (s.poles === 0 && s.tick < 60) s = downhillStep(s, null);
+    return s;
+  })();
+  ok(panelBounce.vx < 0, "panel: the bounce off a panel is outward, away from the gate");
+  const outerPole = poleX - DH_PANEL_W;
+  ok(run(withGate(outerPole - DH_SKIER_R - DH_POLE_R + 1), 40).poles === 1, "panel: the outer pole is solid to its edge");
+  ok(run(withGate(outerPole - DH_SKIER_R - DH_POLE_R - 2), 40).poles === 0, "panel: just past the outer pole is clear");
   // Fences.
   const fence = run({ ...empty, px: (DH_FENCE_L + 3) * 256, vx: -600, vy: 1024 }, 10, (t) => (t === 1 ? ev(1, -64) : null));
   ok(fence.px === DH_FENCE_L * 256 && fence.fences === 1 && fence.vx === 0, "fence: stops the sideways run at the fence line and counts once");
@@ -348,6 +363,9 @@ function stdOk([l, r]: [number, number]): boolean {
   const up = (f: (l: (typeof L)[number]) => number) => L.every((l, i) => i === 0 || f(l) >= f(L[i - 1]!));
   ok(down((l) => l.gateW) && down((l) => l.spacing[0]) && down((l) => l.spacing[1]), "levels: narrower gates closer together, step by step");
   ok(up((l) => l.swing[0]) && up((l) => l.swing[1]) && up((l) => l.top) && up((l) => l.grav), "levels: bigger swings and faster skis, step by step");
+  // The registry's copy (gameLevels.ts, the Games page's levels and lever picture) is the sim's, level for level.
+  const reg = GAME_LEVELS.downhill.levels as Record<string, { settings: unknown }>;
+  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(DOWNHILL_LEVELS[l]), `levels: gameLevels.ts's ${l} mirrors DOWNHILL_LEVELS`);
 }
 
 /* 8. The tilt mapping (phone only). */

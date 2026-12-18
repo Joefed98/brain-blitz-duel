@@ -821,6 +821,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { reds: 5, minCm: 20, maxCm: 70, houseZone: false, aimLine: "none" } },
     },
   },
+  // Downhill (Dec 2026, downhillRev 1; docs/arcade-standard/downhill.md "Levels"): the lever is the gates' width (124 /
+  // 100 (Normal) / 86 / 76 px), the course and the skis with it. Plain data mirroring the sim's DOWNHILL_LEVELS
+  // (downhill-check proves they agree); each level deals from its own proved bank (downhillDeal.server.ts), every seed at 200.
+  downhill: {
+    levels: {
+      easy: { settings: { gateW: 124, swing: [40, 110], spacing: [300, 360], goldOff: [26, 44], grav: 7, top: 1152, lat: 832, turn: 89, carve: 20, parSpeed: 1045, push: 96, tuckTop: 1376, tuckTurn: 49 } },
+      hard: { settings: { gateW: 86, swing: [76, 150], spacing: [250, 310], goldOff: [32, 56], grav: 9, top: 1408, lat: 896, turn: 83, carve: 24, parSpeed: 1100, push: 112, tuckTop: 1688, tuckTurn: 46 } },
+      expert: { settings: { gateW: 76, swing: [84, 156], spacing: [235, 295], goldOff: [30, 50], grav: 10, top: 1440, lat: 960, turn: 89, carve: 24, parSpeed: 1105, push: 112, tuckTop: 1728, tuckTurn: 49 } },
+    },
+  },
 };
 
 /** A Retro game's entry: its table's three levels as settings (arcade games give no one-solution proof). */

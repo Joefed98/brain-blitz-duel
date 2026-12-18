@@ -14,6 +14,7 @@ import { curlingGameFor, CU, CURLING_REV, TEAM_MINE, TEAM_THEIRS } from "@/lib/a
 import { curlProject, curlViewFor, drawCurling } from "@/lib/arcade/curling.renderer";
 
 import { AR_FLY } from "@/lib/arcade/alleyroll";
+import { paintDownhillTile } from "@/lib/arcade/downhill.renderer";
 import { AR_WORLD_H, AR_WORLD_W, drawAlleyRoll, ringerStill } from "@/lib/arcade/alleyroll.renderer";
 import { TILE, canvasScene, noText, type SceneSet } from "./scene";
 
@@ -82,6 +83,8 @@ export const SPORTS_SCENES: SceneSet = {
     drawCurling(c, s, null);
     c.restore();
   }, [["curling", ["arena", "stone-gold", "stone-red"]]]),
+  // Downhill: Captain Joulz carving down the floodlit piste between the gates, a gold flag ahead (the game's own view).
+  downhill: canvasScene((c) => paintDownhillTile(c, TILE)),
   // Ringer: the funfair board close up, the raised cup tower with a blue ball dropping toward the 50, the gold cup
   // gliding on its track behind and a 100 pocket in the corner.
   alleyroll: canvasScene((c) => {

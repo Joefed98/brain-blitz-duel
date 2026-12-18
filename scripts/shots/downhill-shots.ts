@@ -1,96 +1,194 @@
 /**
- * Downhill's screenshots (a tool, not a check; docs/arcade-standard/downhill.md): mounts the real Stage from
- * src/puzzles/downhill.tsx with the app's CSS (scripts/shots/downhill-harness.tsx) in headless Chromium through a Vite
- * dev server, plays it for real and saves frames at 375×667 and 390×844 (device scale 2):
+ * Review frames for Downhill (Sports, Dec 2026; Joe's signed-off gallery #724): play, the pole push, the tuck, the win,
+ * the loss and the reveal, and the play view at each level, at 375×667 and 390×844, on the practice screen of the check
+ * harness, with the 3D view on (the full tier, as a phone's GPU draws it) or, with --2d, the 2D renderer. The runs are
+ * the oracle's (scripts/downhill-oracle.ts) fed through the dev audit hook, so each frame is an ordinary run:
  *
- *  - `downhill-<size>-play.png`: the oracle's whole log fed tick by tick through the dev-only audit hook
- *    (src/lib/arcade/auditInput.ts, as the screenshot audit does), mid-course (no real drag first: a drag would put the
- *    run off the oracle's line, and the pictures showed missed gates);
- *  - `downhill-<size>-gold.png`: the same run a moment later, at a gold flag or a gate;
- *  - `downhill-<size>-end.png`: an average bot's run to its end; `downhill-<size>-reveal.png`: that run's reveal;
- *  - `downhill-intro.png`: the intro still.
+ *   bun scripts/shots/downhill-shots.ts --out=<dir> [--2d] [--scene=<name>] [--size=375x667]
  *
- *   bun scripts/shots/downhill-shots.ts [--out=screenshots/new-games-dec-2026] [--at=9]
+ * Frames are <out>/downhill-<scene>-<w>x<h>[-2d].png. A tool, not a check.
  */
 import { existsSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
-import { downhillEncodeAndReplay, downhillOracleEvents } from "../downhill-oracle";
-import { downhillBotEvents } from "../downhill-bots";
-import { DOWNHILL_DEAL } from "../../src/lib/duel/downhillDeal.server";
-import { startHarnessServer } from "./downhill-harness-server";
+import type { Browser, Page } from "playwright";
 
-const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const OUT = resolve(arg("out") ?? "screenshots/new-games-dec-2026");
-const AT_S = Number(arg("at") ?? 9);
-mkdirSync(OUT, { recursive: true });
+import { downhillGameFor, downhillScore, DH_INPUT_LEAN, type DownhillState } from "../../src/lib/arcade/downhill";
+import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
+import { generatePuzzle } from "../../src/lib/duel/generate.server";
+import { withSeededRandom } from "../../src/lib/duel/random";
+import { splitPuzzle } from "../../src/lib/duel/secrets";
+import type { Level } from "../../src/lib/levels/levels";
+import { downhillOracleEvents } from "../downhill-oracle";
+import { startSafeAreaServer } from "../safe-area-server";
+import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen } from "../theme-screens";
 
-const CHROMIUM = [process.env["PLAYWRIGHT_CHROMIUM"], "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
-
-const { server, origin } = await startHarnessServer({ name: "downhill", entry: "scripts/shots/downhill-harness.tsx" });
-console.log(`dev server ${origin}`);
-
-const seed = DOWNHILL_DEAL[3]!;
-const puzzle = { type: "downhill", seed, downhillRev: 1 };
-const oracle = downhillOracleEvents(seed, "normal").events;
-const avgSeed = DOWNHILL_DEAL[5]!;
-const avg = downhillBotEvents(avgSeed, "normal", "average").events;
-const avgRun = downhillEncodeAndReplay(avgSeed, avg, "normal");
-console.log(`average run: ${avgRun.result.score} (${avgRun.result.gates} gates, ${avgRun.result.finished ? "finished" : "out of time"})`);
-
-const { chromium } = await import("playwright");
-const browser = await chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIUM } : {}), args: ["--no-proxy-server"] });
-const sizes = [
+const args = process.argv.slice(2);
+const opt = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const OUT = opt("out") ?? ".shots/downhill";
+const FLAT = args.includes("--2d");
+const SIZES: [number, number][] = (opt("size") ? [opt("size")!.split("x").map(Number) as [number, number]] : [
   [375, 667],
   [390, 844],
-] as const;
+]);
+mkdirSync(OUT, { recursive: true });
+const CHROMIUM = CHROMIUM_PATHS.find((p): p is string => Boolean(p && existsSync(p)));
+if (!CHROMIUM) throw new Error("no Chromium");
 
-async function open(width: number, height: number, harness: Record<string, unknown>, audit?: unknown) {
-  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: false });
-  const p = await ctx.newPage();
-  const errors: string[] = [];
-  p.on("pageerror", (e) => errors.push(String(e)));
-  await p.addInitScript(
-    ([h, a]) => {
-      (window as unknown as Record<string, unknown>)["__downhill"] = h;
-      if (a) (window as unknown as Record<string, unknown>)["__DUELZ_AUDIT_INPUT__"] = { events: a };
+interface Scene {
+  name: string;
+  level: Level;
+  /** The input log and the sim tick to catch (or "end" + seconds after the finish). */
+  events: (seed: number) => ArcadeInputEvent[];
+  at: (seed: number, events: ArcadeInputEvent[]) => { tick: number } | { endPlus: number } | { reveal: true };
+}
+
+const deal = (level: Level) => withSeededRandom(41, () => generatePuzzle("downhill", level === "normal" ? {} : { level })) as unknown as { seed: number; level?: Level };
+
+function run(seed: number, level: Level, events: readonly ArcadeInputEvent[], upTo = 1e9): DownhillState {
+  const g = downhillGameFor(level === "normal" ? null : level);
+  let s = g.init(seed);
+  const by = new Map(events.map((e) => [e.t, e]));
+  while (!s.ended && s.tick < upTo) s = g.step(s, by.get(s.tick + 1) ?? null);
+  return s;
+}
+
+const oracle = (level: Level) => (seed: number) => downhillOracleEvents(seed, level === "normal" ? null : level).events;
+/** A tick shortly after the oracle's first moment of kind k past `from`. */
+const after = (level: Level, kinds: number[], delay: number, from = 300, flat = false) => (seed: number, events: ArcadeInputEvent[]) => {
+  const s = run(seed, level, events);
+  void s;
+  const g = downhillGameFor(level === "normal" ? null : level);
+  let st = g.init(seed);
+  const by = new Map(events.map((e) => [e.t, e]));
+  while (!st.ended) {
+    st = g.step(st, by.get(st.tick + 1) ?? null);
+    const p = st.pops[st.pops.length - 1];
+    if (st.tick > from && p && p.t === st.tick && kinds.includes(p.k)) {
+      // With `flat`: only a moment whose skis still run flat `delay` ticks on (the rings show), as the gallery's push.
+      if (!flat || (run(seed, level, events, st.tick + delay).flat > 0 && run(seed, level, events, st.tick + delay + 2).flat > 0)) return { tick: st.tick + delay };
+    }
+  }
+  return { tick: 600 };
+};
+/** The loss: the oracle's line to about two thirds of the course, then a hard lean into the fence until the buzzer. */
+function lossEvents(seed: number): ArcadeInputEvent[] {
+  const all = oracle("normal")(seed);
+  for (let cut = 1300; cut > 300; cut -= 50) {
+    const ev = all.filter((e) => e.t < cut);
+    ev.push({ t: cut, k: DH_INPUT_LEAN, a: 64, b: 0, c: 0, d: 0 });
+    const s = run(seed, "normal", ev);
+    if (s.ended === 2) return ev;
+  }
+  return [{ t: 1, k: DH_INPUT_LEAN, a: 64, b: 0, c: 0, d: 0 }];
+}
+
+const SCENES: Scene[] = [
+  { name: "play", level: "normal", events: oracle("normal"), at: () => ({ tick: 470 }) },
+  { name: "gold", level: "normal", events: oracle("normal"), at: after("normal", [4], 14) },
+  { name: "push", level: "normal", events: oracle("normal"), at: after("normal", [7], 6, 40, true) },
+  { name: "tuck", level: "normal", events: oracle("normal"), at: after("normal", [11], 50) },
+  { name: "win", level: "normal", events: oracle("normal"), at: () => ({ endPlus: 1.9 }) },
+  { name: "loss", level: "normal", events: lossEvents, at: () => ({ endPlus: 1.6 }) },
+  { name: "reveal", level: "normal", events: oracle("normal"), at: () => ({ reveal: true }) },
+  { name: "easy", level: "easy", events: oracle("easy"), at: () => ({ tick: 470 }) },
+  { name: "hard", level: "hard", events: oracle("hard"), at: () => ({ tick: 470 }) },
+  { name: "expert", level: "expert", events: oracle("expert"), at: () => ({ tick: 470 }) },
+];
+
+const server = await startSafeAreaServer({ cacheDir: `node_modules/.vite-downhill-shots${FLAT ? "-2d" : ""}`, buildId: `downhill-shots${FLAT ? "-2d" : ""}` });
+fixThemeClock();
+const { chromium } = await import("playwright");
+const browser: Browser = await chromium.launch({ executablePath: CHROMIUM });
+
+async function open(pub: unknown, events: ArcadeInputEvent[], w: number, h: number, score: number): Promise<{ page: Page; close: () => Promise<void> }> {
+  const { context, page } = await openThemeScreen(
+    browser,
+    server.origin,
+    {
+      name: "downhill",
+      mode: "practice",
+      search: { page: "downhill" },
+      plain: true,
+      go: async (p) => {
+        await p.locator("[data-game-page-play]").first().click({ timeout: 30_000 });
+        await p.locator("[data-game-stage]").waitFor({ timeout: 30_000 });
+      },
     },
-    [harness, audit ?? null] as const,
+    { name: `${w}x${h}`, w, h, scale: 2 },
+    async (ctx) => {
+      await ctx.clock.install();
+      if (!FLAT) await ctx.addInitScript("window.__DUELZ_3D__=['downhill']; window.__DUELZ_3D_FULL__=true;");
+      await ctx.addInitScript((ev) => {
+        (window as unknown as { __DUELZ_AUDIT_INPUT__: unknown }).__DUELZ_AUDIT_INPUT__ = { events: ev };
+      }, events);
+      await ctx.addInitScript(
+        ([p, v]) => {
+          let held: { puzzles?: Record<string, unknown> } | undefined;
+          Object.defineProperty(window, "__harness", {
+            configurable: true,
+            get: () => held,
+            set: (v) => {
+              held = v;
+              if (held?.puzzles) held.puzzles["downhill"] = p;
+              // The harness's grade answers this run's own sim score (the server replays the same log to it).
+              if (held) (held as { verdict?: unknown }).verdict = { isCorrect: true, score: v };
+            },
+          });
+        },
+        [pub, score] as const,
+      );
+    },
   );
-  await p.goto(`${origin}/downhill.html`, { timeout: 300_000, waitUntil: "domcontentloaded" });
-  await p.waitForSelector("#root *", { timeout: 180_000 });
-  return { ctx, p, errors };
+  return { page, close: () => context.close() };
 }
 
-for (const [w, h] of sizes) {
-  {
-    const { ctx, p, errors } = await open(w, h, { mode: "stage", puzzle }, oracle);
-    await p.waitForSelector("canvas", { timeout: 60_000 });
-    await p.waitForTimeout(AT_S * 1000);
-    await p.screenshot({ path: `${OUT}/downhill-${w}x${h}-play.png` });
-    await p.waitForTimeout(3200);
-    await p.screenshot({ path: `${OUT}/downhill-${w}x${h}-gold.png` });
-    if (errors.length) console.log(`page errors at ${w}x${h}: ${errors.join(" | ")}`);
-    await ctx.close();
-  }
-  {
-    const { ctx, p } = await open(w, h, { mode: "stage", puzzle: { ...puzzle, seed: avgSeed } }, avg);
-    await p.waitForFunction(() => Boolean((window as unknown as { __downhill: { submitted?: string } }).__downhill.submitted), undefined, { timeout: 100_000, polling: 250 });
-    await p.screenshot({ path: `${OUT}/downhill-${w}x${h}-end.png` });
-    const submitted = await p.evaluate(() => (window as unknown as { __downhill: { submitted?: string } }).__downhill.submitted ?? "");
-    await ctx.close();
-    const r = await open(w, h, { mode: "reveal", puzzle: { ...puzzle, seed: avgSeed }, answer: submitted });
-    await r.p.waitForTimeout(500);
-    await r.p.screenshot({ path: `${OUT}/downhill-${w}x${h}-reveal.png` });
-    await r.ctx.close();
-  }
+/** The sim tick the stage has reached (the arcade clock module the app reports to). */
+async function tickOf(page: Page): Promise<number> {
+  return page.evaluate(async () => {
+    const clock = (await import(/* @vite-ignore */ "/src/lib/arcade/clock.ts")) as { arcadeMsRemaining: (ms: number) => number };
+    return Math.round((60_000 - clock.arcadeMsRemaining(60_000)) / (1000 / 60));
+  });
 }
-{
-  const { ctx, p } = await open(390, 560, { mode: "intro", puzzle });
-  await p.waitForTimeout(800);
-  await p.screenshot({ path: `${OUT}/downhill-intro.png` });
-  await ctx.close();
+
+const only = opt("scene");
+for (const scene of SCENES) {
+  if (only && !only.split(",").includes(scene.name)) continue;
+  const raw = deal(scene.level);
+  const pub = splitPuzzle(raw as never).pub ?? raw;
+  const events = scene.events(raw.seed);
+  const at = scene.at(raw.seed, events);
+  const end = run(raw.seed, scene.level, events);
+  for (const [w, h] of SIZES) {
+    try {
+      const { page, close } = await open(pub, events, w, h, downhillScore(end));
+      // The page clock is held from the stage's first frame and run tick by tick to the scene's moment.
+      const now = await page.evaluate(() => Date.now());
+      await page.clock.pauseAt(now + 1000);
+      const goTo = async (tick: number) => {
+        for (let guard = 0; guard < 4000; guard++) {
+          const t = await tickOf(page);
+          if (t >= tick) return;
+          await page.clock.runFor(Math.max(17, Math.min(500, Math.floor(((tick - t) * 1000) / 60 / 2))));
+        }
+      };
+      if ("tick" in at) await goTo(at.tick);
+      else if ("endPlus" in at) {
+        await goTo(end.tick);
+        await page.clock.runFor(Math.round(at.endPlus * 1000));
+      } else {
+        await goTo(end.tick);
+        await page.clock.runFor(800);
+        await page.clock.resume();
+        await page.locator("[data-answer-reveal], [data-reveal]").first().waitFor({ timeout: 20_000 }).catch(() => undefined);
+        await page.waitForTimeout(1500);
+      }
+      await page.screenshot({ path: `${OUT}/downhill-${scene.name}-${w}x${h}${FLAT ? "-2d" : ""}.png` });
+      await close();
+      console.log(`downhill ${scene.name} ${w}x${h} (end ${end.ended} at ${end.tick})`);
+    } catch (e) {
+      console.log(`downhill ${scene.name} ${w}x${h}: ${String((e as Error).message).split("\n")[0]}`);
+    }
+  }
 }
 await browser.close();
 await server.close();
-console.log(`saved to ${OUT}`);
 process.exit(0);
