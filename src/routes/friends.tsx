@@ -1,4 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { backOrHome } from "@/lib/nav/appBack";
 import { useEffect, useRef, useState } from "react";
 
 import { AccountGate } from "@/components/account/AccountGate";
@@ -62,10 +63,7 @@ function FriendsScreen() {
   const sent = useRef(false);
 
   const go = (next: Search, replace = false) => void router.navigate({ to: "/friends", search: next as never, replace });
-  const back = () => {
-    if (window.history.length > 1) router.history.back();
-    else void router.navigate({ to: "/profile", replace: true });
-  };
+  const back = () => backOrHome(router as never, "/profile");
 
   // A guest with a link: whose link it is, and the token kept for after sign-up.
   useEffect(() => {

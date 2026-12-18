@@ -193,6 +193,8 @@ export interface TargetStep {
 }
 
 export interface TargetNumberPuzzleData {
+  /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
+  numberClockRev?: number;
   type: "target";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
@@ -215,6 +217,12 @@ export interface TargetNumberPuzzleData {
   timeLimitMs?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = the fewest-steps par bonus in place of elegance. */
+  exactParRev?: number;
+  /** exactParRev 1, one target: its par, the fewest steps any exact answer needs (public). */
+  par?: number;
+  /** exactParRev 1, a round of targets in a row: each target's par, in play order (public). */
+  pars?: number[];
 }
 
 export type SpotShapeKind = "circle" | "square" | "triangle" | "star" | "hexagon" | "arrow";
@@ -267,6 +275,8 @@ export interface SpotPuzzleData {
   bonus?: SpotDifference;
   /** D3 (levelRev 2's Expert): 1 = each picture's lower panel is drawn as the upper one's mirror image; absent: not. */
   mirror?: 1;
+  /** spotRev 5 (doubleTakePainted.ts): the two painted scenes and the changes drawn in each lower panel. */
+  painted?: import("./doubleTakePainted").PaintedPicture[];
 }
 
 export interface ReactionPuzzleData {
@@ -422,6 +432,10 @@ export interface NumberHuntPuzzleData {
   descending?: boolean;
   /** A level's full-speed time in seconds (absent: the standard's 40 s). */
   fullByS?: number;
+  /** The Speed redesign (14 Dec 2026, speedRedesign.ts): 1 = no two discs ever overlap, proved in the deal. */
+  layoutRev?: number;
+  /** Ascend 1 hides the next number during play. Absent on assisted deals. */
+  ascendRev?: number;
 }
 
 export type PuzzleData =
@@ -927,7 +941,15 @@ export const WORDHUNT_COLS_DEPTH = 6;
  * length, keeps the 5-column rules it was graded under).
  */
 export function wordHuntCols(grid: readonly unknown[] | null | undefined): number {
-  return grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_COLS_DEPTH ? WORDHUNT_COLS_DEPTH : WORDHUNT_COLS;
+  // The Word redesign (wordHuntRev 6): Hard and Expert deal a 6-wide board one row taller (6×7, 42 tiles).
+  return grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_COLS_DEPTH || grid?.length === WORDHUNT_COLS_DEPTH * WORDHUNT_ROWS_TALL ? WORDHUNT_COLS_DEPTH : WORDHUNT_COLS;
+}
+/** wordHuntRev 6's taller board (Hard and Expert): 6 columns by this many rows. */
+export const WORDHUNT_ROWS_TALL = 7;
+/** A board's rows: its tiles over its columns (5×5, 6×6, or 6×7 on wordHuntRev 6's Hard and Expert). */
+export function wordHuntRows(grid: readonly unknown[] | null | undefined): number {
+  const cols = wordHuntCols(grid);
+  return grid?.length ? Math.max(1, Math.floor(grid.length / cols)) : cols;
 }
 export const WORDHUNT_TIME_MS = 100_000;
 export const WORDHUNT_MIN_LENGTH = 4;
@@ -980,6 +1002,8 @@ export interface WordHuntPuzzleData {
    * (20 Oct 2026); 3 = the 6×6 board, long-word multiplier and golden tile (wordHunt.ts, 25 Oct 2026).
    */
   wordHuntRev?: number;
+  /** Private grading stamp. Absent on historical deals, including the first lit boards. */
+  forageVerdictRev?: number;
   /** wordHuntRev 3: the golden tile's index (public; a word traced through it scores double). */
   golden?: number;
   /** Levels (the Word overhaul, stage 3): the level's own clock; absent = WORDHUNT_TIME_MS (Normal and every older round). */
@@ -992,6 +1016,8 @@ export interface WordHuntPuzzleData {
   /** Levels (D1, 21 Nov 2026): base points and feature extras at which each part is full; absent = the stamp's curves. */
   baseFullAt?: number;
   extraFullAt?: number;
+  /** The Word redesign (wordHuntRev 6): letter-value points at which the words part is full (from the deal's witness). */
+  valueFullAt?: number;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1035,12 +1061,47 @@ export interface UnblockPuzzleData {
   cols?: number;
   /** The level's own clock (Expert's 75 s); absent = UNBLOCK_TIME_MS. */
   timeLimitMs?: number;
+  /**
+   * The lot's rows when they aren't its columns (the Pattern redesign, unblockRev 5: Hard's 7×8 and Expert's 7×9
+   * lots). Absent = `cols` (every square lot). Public.
+   */
+  rows?: number;
+  /** The exit's row, the gold car's (unblockRev 5's tall lots: the middle row). Absent = UNBLOCK_EXIT_ROW (2). Public. */
+  exitRow?: number;
 }
 
 /** A Gridlock puzzle's lot size: its own `cols`, else 7 (every deal before levels). */
 export function unblockCols(puzzle: { cols?: number } | null | undefined): number {
   const n = puzzle?.cols;
   return typeof n === "number" && Number.isInteger(n) && n >= 5 && n <= 8 ? n : UNBLOCK_COLS;
+}
+
+/** A Gridlock lot: its columns, rows and the exit's row. */
+export interface UnblockLot {
+  cols: number;
+  rows: number;
+  exit: number;
+}
+
+/**
+ * What the Gridlock rules take for the lot: a number for a square lot with the exit on row 2 (every deal before the
+ * Pattern redesign), or the whole lot.
+ */
+export type UnblockLotArg = number | UnblockLot;
+
+/** The lot of a rules argument (a number n: n×n, the exit on row 2). */
+export function lotOf(lot: UnblockLotArg = UNBLOCK_COLS): UnblockLot {
+  return typeof lot === "number" ? { cols: lot, rows: lot, exit: UNBLOCK_EXIT_ROW } : lot;
+}
+
+/** A Gridlock puzzle's lot: `cols`, `rows` (else the columns) and `exitRow` (else row 2). */
+export function unblockLot(puzzle: { cols?: number; rows?: number; exitRow?: number } | null | undefined): UnblockLot {
+  const cols = unblockCols(puzzle);
+  const r = puzzle?.rows;
+  const rows = typeof r === "number" && Number.isInteger(r) && r >= 5 && r <= 9 ? r : cols;
+  const e = puzzle?.exitRow;
+  const exit = typeof e === "number" && Number.isInteger(e) && e >= 0 && e < rows ? e : UNBLOCK_EXIT_ROW;
+  return { cols, rows, exit };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1179,8 +1240,15 @@ export interface SudokuPuzzleData {
   type: "sudoku";
   /** Thirty-six cells: the fixed digits, 0 where the player must fill in. */
   givens: number[];
-  /** Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same either way. */
-  sudokuRev?: 1;
+  /**
+   * Generation revision: 1 = 13–15 givens (14 Oct 2026); absent = 14–16. Grading reads only the givens, so it is the same
+   * either way. 2 = Killer Sudoku (the Logic redesign, 14 Dec 2026, killerSudoku.ts): `cages` with their sums.
+   */
+  sudokuRev?: 1 | 2;
+  /** Killer Sudoku (sudokuRev 2): the cages covering the grid, each with its squares and sum (public). */
+  cages?: { cells: number[]; sum: number }[];
+  /** Killer Sudoku (sudokuRev 2): speed is full when solved within this many seconds (the level's own). */
+  killerFullByS?: number;
   /** A level's own clock (the Logic overhaul's levels; Expert 120 s). Absent = the definition's 90 s. */
   timeLimitMs?: number;
   /** Expert: clashes show only when Check is pressed (display only; the grade is the same). Absent = shown live. */
@@ -1227,7 +1295,7 @@ export type FlowColour =
 
 export interface FlowPair {
   colour: FlowColour;
-  /** The two dot cells; either end may be drawn from. */
+  /** The two dot cells; either end may be drawn from (flowRev 4: `a` is the line's start, `b` its end). */
   a: number;
   b: number;
 }
@@ -1250,8 +1318,24 @@ export interface FlowPuzzleData {
   rows?: number;
   /** The level's own clock (Expert 90 s); absent = the game's 75 s. */
   timeLimitMs?: number;
+  /**
+   * The Pattern redesign (flowRev 4, 14 Dec 2026, flow.ts `flowSquares`): bridge squares, the only squares two lines
+   * may share (one across, one up and down, both straight through). Absent on every older stamp and on Easy.
+   */
+  bridges?: number[];
+  /**
+   * flowRev 4: one-way squares; a line runs straight through one the way its arrows point (lines run from the pair's
+   * `a`, its start dot, to its `b`, its end dot). Absent on every older stamp and on Easy.
+   */
+  oneways?: FlowOneWay[];
   /** Server-side only: the cell path of each pair, in pair order. */
   solution?: number[][];
+}
+
+/** flowRev 4: a one-way square and the way its arrows point. */
+export interface FlowOneWay {
+  cell: number;
+  dir: "N" | "E" | "S" | "W";
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1314,6 +1398,8 @@ export interface SlidePuzzleData {
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "iceslide";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   /**
    * Difficulty levels (16 Nov 2026, src/lib/levels/pattern/iceslide.levels.ts): a level board's own width and height in
    * squares (Easy 8 × 8, Expert 11 × 13). Absent on every 12 × 12 board (Normal and Hard).
@@ -1379,6 +1465,8 @@ export interface PushStats {
 
 export interface PushPuzzleData {
   type: "push";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   walls: number[];
   /** Starting crate cells. */
   crates: number[];
@@ -1611,6 +1699,8 @@ export interface MazePuzzleData {
   timeLimitMs?: number;
   /** D3 (levelRev 2's Hard and Expert, mazeKeys.ts): gold keys to walk over before the exit opens; absent: none. */
   keys?: number[];
+  /** mazeRev 7 (the Attention redesign, mazeGates.ts): rhythm gates on the best route, each with a bypass; absent: none. */
+  gates?: { cell: number; offsetMs: number }[];
 }
 
 /* ============================ Sort the Tubes ============================ */
@@ -1791,6 +1881,8 @@ export interface GravityPuzzleData {
   /** Puzzle score shape stamp (puzzleScoreRev.ts; set by generatePuzzle, kept on the banked intro example). */
   puzzleScoreRev?: number;
   type: "gravity";
+  /** Fixed motion-independent timing and extended action history. */
+  patternTimingRev?: 1;
   /** Dark blocks the balls cannot enter. */
   walls: number[];
   /** Start square per ball: gold, teal, purple, pink. */
@@ -1903,6 +1995,8 @@ export interface ChainPuzzleData {
   rulesVersion?: number;
   /** CHAIN_TIME_REV: the finish bonus is capped by the replayed last tap; absent = the claimed time. */
   chainTimeRev?: number;
+  /** 1 uses the phase clock for input and the server's inclusive momentum deadline. */
+  chainClockRev?: number;
   /**
    * The Speed overhaul's levels (15 Nov 2026): the level's chain length, windows (`upTo` 1-based links) and reversed
    * runs (1-based, inclusive), on its own clock (`timeLimitMs`); the cycles stored on the boards carry its cycle length.
@@ -1952,6 +2046,8 @@ export interface NonoPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "nonogram";
+  /** Accept input until the displayed deadline. Absent on historical rounds. */
+  nonogramDeadlineRev?: 1;
   /** Run lengths, in order, for each row then each column. */
   rows: number[][];
   cols: number[][];
@@ -2017,6 +2113,8 @@ export interface FloodPuzzleData {
   /** Depth revision (logicDepth.ts, 25 Oct 2026): 1 = scored to 200. Absent = the old scoring. */
   depthRev?: number;
   type: "flood";
+  /** Accept input until the displayed deadline. Absent on historical rounds. */
+  floodDeadlineRev?: 1;
   /** Row-major colour indices, 0 … FLOOD_COLOURS - 1. */
   grid: number[];
   /** The exact minimum number of taps — shown to the player. */
@@ -2034,6 +2132,8 @@ export interface FloodPuzzleData {
   moveSpare?: number;
   colours?: number;
   timeLimitMs?: number;
+  /** The redesign's 10-wide boards (floodWide.ts, 14 Dec 2026): 1 = a 10-wide board from the wide bank. Absent = today's. */
+  floodWideRev?: number;
 }
 
 /* ============================= Sliding Tiles ============================= */
@@ -2276,6 +2376,8 @@ export interface MinesweeperPuzzleData {
   /** Rules revision (1 = the first board, on the arcade scoring standard; 2 = 20 mines, today's Hard; 3 = Normal's 16
    *  mines; 4 = Easy's 8 × 12; 5 = Expert's 12 × 18 on 120 s). */
   minesRev?: number;
+  /** 1 holds the final answer equally for both motion preferences. */
+  minesHoldRev?: 1;
   /** Expert's own clock (the run plus 3 s); every other revision runs on the definition's. */
   timeLimitMs?: number;
 }
@@ -2636,6 +2738,8 @@ export interface BalanceScale {
 }
 
 export interface BalancePuzzleData {
+  /** Shared buzzer owns expiry (no stage auto-submit 400 ms early). */
+  numberClockRev?: number;
   type: "balance";
   /** Number depth to 200 (numberDepth.ts, 25 Oct 2026): 1 = scored to 200; absent on rounds dealt before. */
   depthRev?: number;
@@ -2961,6 +3065,10 @@ export interface NumlinePuzzleData {
   stages: NumlineStageData[];
   /** Exact value of every item, stage by stage — private until the reveal. */
   values?: NumlineValue[][];
+  /** The Number redesign (numberRedesign.ts, 14 Dec 2026): 1 = full credit within 3 %, nothing at 20 %, bullseye 1.5 %. */
+  ballparkRev?: number;
+  /** Fixed inter-line clock and decimal threshold comparisons. Absent on the original ruler. */
+  numberClockRev?: number;
   /** A level deal's own "full by" time for its speed points (D2, 22 Nov 2026, standard/levelSpeed.ts); absent = the game's own. */
   speedFullByS?: number;
 }
@@ -3157,6 +3265,11 @@ export interface WordSearchPuzzleData {
    * are full when every listed word is found within this many seconds; absent = a third of the clock (40 s of 120).
    */
   speedFullByS?: number;
+  /**
+   * The Word redesign (wordSearchRev 7): the line the unused squares spell, as its word lengths in reading order and
+   * the index of the bonus word among them (private until every listed path is verified).
+   */
+  line?: { lengths: number[]; bonusAt: number };
 }
 
 export interface ShikakuPuzzleData {

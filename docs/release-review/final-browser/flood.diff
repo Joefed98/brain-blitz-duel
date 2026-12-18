@@ -1,0 +1,71 @@
+diff --git a/scripts/answer-board-size-check.ts b/scripts/answer-board-size-check.ts
+--- a/scripts/answer-board-size-check.ts
++++ b/scripts/answer-board-size-check.ts
+@@ -1,3 +1,4 @@
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
+ /**
+  * answer-board-size-check (stage 4 PR 4.1, 1 Dec 2026; Joe's hard rule: nothing may make a game's board smaller,
+  * answer boards included). Every active puzzle's room answer reveal (the room harness, the game's deal at seed 41, an
+@@ -74,7 +75,13 @@
+   const key = `${type} ${viewport.name}${scenario.tag}`;
+   const low = scenario.score;
+   const opts = low === null ? { puzzleType: type, answer: "" } : { puzzleType: type, answer: "", scores: (slot: number) => (slot === 1 ? low : 120 - slot) };
+-  const screen: ThemeScreen = { name: `${type} answer reveal`, mode: "room", room: room("in_progress", "reveal", opts), waitMs: 1200, plain: true };
++  const draw = () => room("in_progress", "reveal", opts);
++  const historical = () => {
++    const previous = type === "flood" ? pinFloodPreWide(true) : false;
++    try { return draw()(); }
++    finally { if (type === "flood") pinFloodPreWide(previous); }
++  };
++  const screen: ThemeScreen = { name: `${type} answer reveal`, mode: "room", room: historical, waitMs: 1200, plain: true };
+   try {
+     const { context, page } = await openThemeScreen(browser, server.origin, screen, viewport);
+     try {
+@@ -140,9 +147,47 @@
+       else {
+         const { fit: _fit, ...figures } = last;
+         measured[key] = figures;
++        if (type === "flood" && !(await page.locator(".logic-flood:not([data-flood-tall])").count()))
++          failures.push(`${key}: expected the historical square board`);
+       }
+     } finally {
+       await context.close();
++    }
++    if (type === "flood") {
++      const live = await openThemeScreen(browser, server.origin, { ...screen, room: draw() }, viewport);
++      try {
++        const board = live.page.locator(".logic-flood[data-flood-tall]");
++        await board.waitFor({ state: "visible", timeout: 15000 });
++        // Check the actual live grid separately, including both score-band cases.
++        const minWidth = viewport.w === 375 ? (low === null ? 207.58 : 256.86) : (low === null ? 314 : 334);
++        for (let sample = 0; sample < 3; sample++) {
++          await live.page.waitForTimeout(250);
++          const fault = await board.evaluate((el, floor) => {
++            const r = el.getBoundingClientRect();
++            const holder = el.closest(".logic-reveal-board")?.getBoundingClientRect();
++            if (!holder) return "missing bounded answer holder";
++            const fit = Math.min(holder.width, holder.height * 10 / 14);
++            if (Math.abs(r.width - fit) > 0.5) return `board width ${r.width}, largest fit ${fit}`;
++            const tiles = Array.from(el.querySelectorAll(":scope > .flood-tile"));
++            if (tiles.length !== 140 || r.width < floor - 0.5 || Math.abs(r.width * 1.4 - r.height) > 1)
++              return `expected 10×14 at least ${floor} wide, got ${tiles.length} cells in ${r.width}×${r.height}`;
++            for (let p = el.parentElement; p; p = p.parentElement) {
++              const b = p.getBoundingClientRect(), css = getComputedStyle(p);
++              if ((css.overflowX !== "visible" && (r.left < b.left - 1 || r.right > b.right + 1)) ||
++                  (css.overflowY !== "visible" && (r.top < b.top - 1 || r.bottom > b.bottom + 1))) return "board clipped by " + p.className;
++            }
++            const size = r.width / 10;
++            for (const [i, tile] of tiles.entries()) {
++              const b = tile.getBoundingClientRect();
++              if (!tile.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ||
++                  Math.max(Math.abs(b.width-size),Math.abs(b.height-size),Math.abs(b.left-r.left-i%10*size),Math.abs(b.top-r.top-Math.floor(i/10)*size))>1)
++                return "missing or displaced cell " + i;
++            }
++            return null;
++          }, minWidth);
++          if (fault) { failures.push(`${key} live: ${fault}`); break; }
++        }
++      } finally { await live.context.close(); }
+     }
+   } catch (error) {
+     failures.push(`${key}: ${(error as Error).message.split("\n")[0]}`);

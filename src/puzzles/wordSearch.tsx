@@ -5,7 +5,7 @@ import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { devDiagnosticsOn } from "@/lib/arcade/diagnostics";
 import { useStageState } from "@/lib/duel/stageState";
 import { WORDSEARCH_TIME_MS, type WordSearchPlacement, type WordSearchPuzzleData } from "@/lib/duel/types";
-import { wsChipSlots, wsDecode, wsEncode, wsGrade, wsHasBonus, wsRowsOf, wsSnapLine, wsSplitBonus, WS_SIZE, WS_WORDS } from "@/lib/duel/wordSearch";
+import { LOOKOUT_HINT, wsChipSlots, wsDecode, wsEncode, wsGrade, wsHasBonus, wsRowsOf, wsSnapLine, wsSplitBonus, WS_SIZE, WS_WORDS } from "@/lib/duel/wordSearch";
 import { fx } from "@/lib/fx";
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import { goldPulse, playFinish, useWordFinish, wordCue, type FinishStep } from "@/components/puzzles/wordFinish";
@@ -27,6 +27,10 @@ import "@/polish-word/lookout.css";
 import { Button } from "@/components/ui/button";
 import { overhaulReveal, usesWordOverhaul } from "@/lib/duel/wordOverhaul";
 import { RevealChips, RevealNumbers, type RevealChip, dropEndsMs, stageWidth } from "@/components/puzzles/WordReveal";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "@/components/puzzles/wordBoardFinish";
+import { prefersReducedMotion } from "@/lib/motion";
+import { LOOKOUT_REV_LINE, lookoutLineCells, lookoutLineWords } from "@/lib/duel/wordRedesign";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import type { PuzzleData } from "@/lib/duel/types";
@@ -45,7 +49,15 @@ export function Grid({
   small = false,
   foundPaths = [],
   missedPaths = [],
+  lineCells,
+  lineBonus,
 }: {
+  /**
+   * The Word redesign (wordSearchRev 7): once every listed word is found, the squares no word used light up (they spell
+   * the line under the board), the bonus word's squares gold, and the squares already used step back.
+   */
+  lineCells?: ReadonlySet<number> | null;
+  lineBonus?: ReadonlySet<number> | null;
   /** The overhaul's reveal: loops round the words not found (red). */
   missedPaths?: readonly (readonly number[])[];
   grid: string;
@@ -92,16 +104,17 @@ export function Grid({
             data-wa="tile-sm"
             // Joe (15 Nov 2026): a found word keeps its glazed tiles and is circled by the gold capsule loop, like a pen
             // ring round it (concept A); its tiles are no longer filled gold.
-            data-wa-tone={bad?.has(cell) ? "red" : live?.has(cell) ? "sapphire" : gold.has(cell) ? "black" : missedOnly ? "dim" : "black"}
+            data-ws-line-cell={lineCells ? (lineBonus?.has(cell) ? "bonus" : lineCells.has(cell) ? "line" : "used") : undefined}
+            data-wa-tone={bad?.has(cell) ? "red" : live?.has(cell) ? "sapphire" : lineBonus?.has(cell) ? "gold" : lineCells?.has(cell) ? "sapphire" : lineCells ? "dim" : gold.has(cell) ? "black" : missedOnly ? "dim" : "black"}
             data-ws-found={gold.has(cell) && !bad?.has(cell) && !live?.has(cell) ? "" : undefined}
             className={`word-letter-tile flex aspect-square items-center justify-center rounded-sm font-mono font-bold ${fill} ${missedOutline}`}
-            style={{ fontSize: small ? "max(9px, 5.6cqw)" : rows === size ? `clamp(16px, calc(min(100cqw, 100cqh) * ${(0.6 / size).toFixed(4)}), 28px)` : `clamp(16px, calc(min(100cqw / ${size}, 100cqh / ${rows}) * 0.6), 28px)` }}
+            style={{ fontSize: small ? "max(11px, 5.6cqw)" : rows === size ? `clamp(16px, calc(min(100cqw, 100cqh) * ${(0.6 / size).toFixed(4)}), 28px)` : `clamp(16px, calc(min(100cqw / ${size}, 100cqh / ${rows}) * 0.6), 28px)` }}
           >
             {grid[cell]}
           </div>
         );
       })}
-      <svg viewBox={`0 0 ${size} ${rows}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <svg preserveAspectRatio="none" viewBox={`0 0 ${size} ${rows}`} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
         {foundPaths.map((path, i) => {
           const a = path[0], b = path.at(-1);
           if (a === undefined || b === undefined) return null;
@@ -156,6 +169,10 @@ export function wordSearchVerdictSound(verdict: { valid: boolean; reason?: strin
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }: PuzzleStageProps) {
   const lockedNow = useRef(locked);
   lockedNow.current = locked;
+  useEffect(() => {
+    lockedNow.current = locked;
+    return () => { lockedNow.current = true; };
+  }, [locked]);
   const data: WordSearchPuzzleData | null = puzzle.type === "wordsearch" ? puzzle : null;
   const key = stateKey ?? "wordsearch";
   const [selections, setSelections] = useStageState<number[][]>(key, "wsSelections", () => []);
@@ -197,7 +214,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
 
   const done = locked || submitted.current || (allFound && !runsOn);
   // Batch W (display only): the found count moves to the frame's goal line in a live round; intros keep theirs.
-  const inFrame = useGoalProgress({ done: found.length, total, text: `${found.length} of ${total} found` });
+  // The redesign: words found as the frame's one big figure; the goal line then keeps only its bar (no number twice).
+  // The figure row (Joe's Word gallery, round 3): words found of the six at the left, the category as a pill on the right.
+  const frameOn = usePuzzleFrameOn();
+  useFrameFigure(data ? { layout: "row", value: found.length, of: total, unit: "words", side: [{ value: data.category }] } : null);
+  const inFrame = useGoalProgress({ done: found.length, total, text: frameOn ? "" : `${found.length} of ${total} found` });
   const pointer = useGridPointer({
     cols: size,
     rows,
@@ -218,10 +239,11 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
       start.current = null;
       current.current = [];
       setLine([]);
-      if (path.length < 2 || !checkWord) return;
+      if (submitted.current || lockedNow.current || path.length < 2 || !checkWord) return;
       setSelections((s) => [...s, path]);
       const already = [...found.map((f) => f.word), ...(bonus ? [bonus.word] : [])];
       void checkWord("", already, path).then((verdict) => {
+        if (submitted.current || lockedNow.current) return;
         // Game review fix (15 Nov 2026): the checks are silent in FeedbackStage (silentWordChecks), so each drag plays
         // exactly one sound here: one `correct` for a word or the bonus (was two for the bonus), one `wrong` for a
         // drag that is not a word, and nothing for re-dragging a word already found (was `wrong`).
@@ -264,6 +286,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
 
   // All six found: every found word glows in the grid together (display only).
   useWordFinish(total > 0 && found.length >= total, () => {
+    // The redesign (14 Dec 2026): on the puzzle frame the line lighting and the board's own finish play instead.
+    if (frameFinishes()) return;
     wordCue("wordsearch.finish");
     // Stage 2: the last word redraws every loop in order.
     effectCue("wordsearch.redraw");
@@ -288,14 +312,69 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
     return playFinish(steps);
   });
 
+  // The Word redesign (wordSearchRev 7): once every listed word is found, the squares no word used spell the line.
+  const [hint, setHint] = useStageState<WordSearchPuzzleData["line"]>(key, "wsHint", () => data?.line);
+  const needsHint = (data?.wordSearchRev ?? 0) >= LOOKOUT_REV_LINE && allFound && !bonus && !hint && !done;
+  const proof = wsEncode(found.map((f) => f.cells));
+  const check = useRef(checkWord);
+  check.current = checkWord;
+  useEffect(() => {
+    if (!needsHint || !check.current) return;
+    let cancelled = false;
+    let retry: number | undefined;
+    const request = async (attempt: number) => {
+      const result = await check.current?.(LOOKOUT_HINT, proof.split(",")).catch(() => null);
+      if (cancelled || submitted.current || lockedNow.current) return;
+      if (result?.valid && result.line) setHint(result.line);
+      else if (attempt < 2) retry = window.setTimeout(() => void request(attempt + 1), 800);
+    };
+    void request(0);
+    return () => { cancelled = true; window.clearTimeout(retry); };
+  }, [needsHint, proof, setHint]);
+  const lineOn = !!hint && allFound;
+  const cellsOfLine = lineOn && data ? lookoutLineCells(size * rows, found.map((f) => f.cells)) : [];
+  const lineWords = lineOn && data && hint ? lookoutLineWords(data.grid, cellsOfLine, hint.lengths) : [];
+  const bonusCellsOfLine = (() => {
+    if (!lineOn || !hint) return [] as number[];
+    const at = hint.lengths.slice(0, hint.bonusAt).reduce((a, b) => a + b, 0);
+    return cellsOfLine.slice(at, at + (hint.lengths[hint.bonusAt] ?? 0));
+  })();
+  // The line lights square by square in reading order (no movement under reduced motion), with its own cue.
+  const litOnce = useRef(false);
+  useEffect(() => {
+    if (!lineOn || litOnce.current) return;
+    litOnce.current = true;
+    effectCue("wordsearch.lineon");
+    if (prefersReducedMotion()) return;
+    const step = Math.min(30, Math.floor(1200 / Math.max(1, cellsOfLine.length)));
+    cellsOfLine.forEach((cell, i) => {
+      const el = stageRef.current?.querySelector(`[data-ws-cell="${cell}"]`);
+      (el as HTMLElement | null)?.animate?.([{ filter: "brightness(0.5)", transform: "scale(0.92)" }, { filter: "brightness(1.35)", transform: "scale(1.06)", offset: 0.5 }, { filter: "none", transform: "scale(1)" }], { delay: i * step, duration: 320, easing: "cubic-bezier(.2,.9,.25,1)", fill: "backwards" });
+    });
+    window.setTimeout(() => wordFx("combo", stageRef.current?.querySelector("[data-ws-line-text]"), "wordsearch.linebonus", { count: 1, silent: true }), cellsOfLine.length * step + 200);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lineOn]);
+  // The board's own finishes: a win lights the found words (then the bonus) one by one; at the buzzer the words still to
+  // find are marked on their chips (where they are stays private until the reveal). Display only.
+  const cellEl = (cell: number) => stageRef.current?.querySelector(`[data-ws-cell="${cell}"]`) ?? null;
+  useWordBoardFinish({
+    win: () => [...found.map((f) => f.cells.map(cellEl)), ...(bonus ? [bonus.cells.map(cellEl)] : [])],
+    loss: () => [...(stageRef.current?.querySelectorAll('[data-ws-chip="open"]') ?? [])].map((el) => [el]),
+  });
+
   if (!data) return null;
   const hasBonus = wsHasBonus(data);
   const gold = new Set([...found.flatMap((f) => f.cells), ...(bonus?.cells ?? [])]);
   // Stored rounds before rev 1 carry no lengths and keep their blank chips.
   const slots = wsChipSlots(data.wordLengths, found.map((f) => f.word));
   return (
-    <div ref={stageRef} data-polish="wordsearch" data-stage-column="2" className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
-      <div className="flex shrink-0 flex-col items-center">
+    <div ref={stageRef} onPointerCancelCapture={() => {
+      // GridPointer also releases on cancellation. Discard the interrupted line before that callback.
+      start.current = null;
+      current.current = [];
+      setLine([]);
+    }} data-polish="wordsearch" data-stage-column="2" data-ws-row={frameOn ? "" : undefined} className="flex min-h-0 flex-1 flex-col items-center gap-2 py-1">
+      <div data-ws-title="" className="flex shrink-0 flex-col items-center">
         <p className="font-display text-2xl font-bold leading-tight text-foreground">{data.category}</p>
         {inFrame ? null : (
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
@@ -304,13 +383,27 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         )}
       </div>
       <div data-game-arena="board" className="flex min-h-0 w-full flex-1 items-center justify-center" style={{ containerType: "size" }}>
-        <div style={rows === size ? { width: "min(100cqw, 100cqh)", aspectRatio: "1 / 1" } : { width: `min(100cqw, calc(100cqh * ${size} / ${rows}))`, aspectRatio: `${size} / ${rows}` }}>
-          <Grid grid={data.grid} size={size} {...(rows === size ? {} : { rows })} gold={gold} foundPaths={[...found.map((f) => f.cells), ...(bonus ? [bonus.cells] : [])]} live={new Set(line)} bad={new Set(bad)} pointer={pointer} />
+        <div style={{ width: `min(100cqw, calc((100cqh - 26px) * ${size} / ${rows}))`, height: `min(100cqh - 26px, calc(130cqw * ${rows} / ${size}))` }}>
+          <Grid grid={data.grid} size={size} {...(rows === size ? {} : { rows })} gold={gold} foundPaths={[...found.map((f) => f.cells), ...(bonus ? [bonus.cells] : [])]} live={new Set(line)} bad={new Set(bad)} pointer={pointer}
+            {...(lineOn && !bonus ? { lineCells: new Set(cellsOfLine), lineBonus: new Set(bonusCellsOfLine) } : {})} />
         </div>
       </div>
+      {lineOn && !bonus ? (
+        // The line the unused squares spell, word by word, the bonus word gold (it still scores only once traced).
+        <p
+          data-game-controls="clue"
+          data-ws-line-text=""
+          className="lookout-line shrink-0 text-center"
+        >
+          {lineWords.map((w, i) => (
+            <span key={i} data-ws-line-word={i === hint?.bonusAt ? "bonus" : "word"}>{w}</span>
+          ))}
+        </p>
+      ) : null}
       <div data-game-controls="words" className="lookout-words flex w-full shrink-0 flex-wrap justify-center gap-1.5" aria-label={`${found.length} found, ${Math.max(0, total - found.length)} still to find`}>
         {slots
-          ? // Rev 1: one chip per hidden word in a fixed order; an open chip shows only its letter count.
+          ? // Rev 1: one chip per hidden word in a fixed order; an open chip shows only its letter count. (Expert on
+            // wordSearchRev 7 deals no lengths, so its chips are the plain ones below.)
             slots.map((slot, i) =>
               slot.word ? (
                 <span key={`slot-${i}`} className="lookout-word-chip" data-ws-chip="found">{slot.word}</span>
@@ -323,7 +416,9 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
             )
           : <>
               {found.map((entry) => <span key={entry.word} className="lookout-word-chip">{entry.word}</span>)}
-              {Array.from({ length: Math.max(0, total - found.length) }, (_, i) => <span key={`empty-${i}`} className="lookout-word-placeholder" aria-label="Word still to find" />)}
+              {frameOn && (data.wordSearchRev ?? 0) >= 7
+                ? null
+                : Array.from({ length: Math.max(0, total - found.length) }, (_, i) => <span key={`empty-${i}`} className="lookout-word-placeholder" aria-label="Word still to find" />)}
             </>}
         {hasBonus ? (
           // Rev 3: the hidden bonus word's chip, drawn from the first paint at a fixed size so nothing moves when it fills.
@@ -343,7 +438,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, checkWord, stateKey }:
         <div data-game-controls="actions" className="flex h-11 w-full shrink-0 items-center justify-center gap-3">
           {allFound ? (
             <>
-              <span className="text-sm font-semibold text-muted-foreground">All {total} found · bonus still hidden</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                {bonus
+                  ? "Bonus found"
+                  : lineOn
+                    ? "Bonus unlocked"
+                    : `All ${total} found · bonus still hidden`}
+              </span>
               <Button type="button" data-ws-done="" data-wa-btn="gold" className="h-11 w-28 font-bold uppercase tracking-widest" disabled={done} onClick={finish}>
                 Done
               </Button>

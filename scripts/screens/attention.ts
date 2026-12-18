@@ -6,6 +6,7 @@
  * now shares), at every size. Drawn after the core list (scripts/area-screens.ts finds this file).
  */
 import type { Page } from "playwright";
+import { retiredGameLanding } from "../retired-game-landing";
 
 import { ALL_SIZES, NAV_SIZES, type ThemeScreen } from "../theme-screens";
 
@@ -13,6 +14,7 @@ import { ALL_SIZES, NAV_SIZES, type ThemeScreen } from "../theme-screens";
 const atExpert = (type: string) => async (page: Page) => {
   await page.evaluate((t) => localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: "normal", games: { [t]: "expert" } })), type);
   await page.reload();
+  if (type === "symscan" || type === "countup") return retiredGameLanding(page, type);
   await page.locator("[data-game-page]").waitFor({ timeout: 20_000 });
   await page.waitForTimeout(600);
 };

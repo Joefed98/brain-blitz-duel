@@ -1,8 +1,10 @@
+import { brushes } from "./actionBrushes.renderer.js";
+import { actionFoot, actionPill, finishAction } from "./action.renderer";
 import { successHud, successFrame, SUCCESS_ACCENTS } from "./success.renderer";
 import { courseGhostsNow, drawGhostFigure, nearestCourseGhosts } from "./courseGhosts.renderer";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, ARCADE_FX_DISPLAY_FONT } from "./arcadeFx.renderer";
-import { swingFxFor } from "./arcadeFxGames.renderer";
+import { SWING_FX_V14, swingFxFor } from "./arcadeFxGames.renderer";
 /**
  * Swing art pass. Render only: reads SwingState and never mutates it. The lava
  * surface is the sim's floor line, stalactites use the sim's spike polygon and
@@ -43,6 +45,7 @@ import {
   SWING_GEM_R,
   SWING_LEDGE_CRUMBLE,
   SWING_LEDGE_THICK,
+  SWING_V18_RADIUS,
   SWING_REV_EXPAND,
   SWING_REV_ASSAULT,
   SWING_REV_REWORK,
@@ -61,6 +64,7 @@ import {
   swingHookLit,
   swingAssaultClock,
   swingAssaultCounts,
+  swingAssaultPar,
   swingAssaultLedges,
   type SwingState,
   swingLevelGame,
@@ -112,8 +116,13 @@ function lerpAt(arr: readonly number[], x: number): number {
 }
 
 /** The game's drawing through the shared success layer (presentation only). */
+const jungleFx = { ...SWING_FX_V14, events: [] };
 export function drawSwingArt(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
-  arcadeFx(ctx, swingFxFor(state), state, () => drawSwingArtWorld(ctx, state, size), size);
+  if(state.dark===2 && state.ended){
+    const counts=swingAssaultCounts(state);
+    return finishAction(ctx,state,size.width,size.height,"grap",counts.sections===counts.sectionTotal);
+  }
+  arcadeFx(ctx, state.dark === 2 ? jungleFx : swingFxFor(state), state, () => drawSwingArtWorld(ctx, state, size), size);
 }
 
 function drawSwingArtWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
@@ -1077,8 +1086,8 @@ const bigArtGameV18 = { ...swingGameFor(SWING_REV_BIG), draw: drawSwingArt };
 const levelArtGames = new Map<string, typeof swingArtGame>();
 export function swingArtGameFor(rev?: number, level?: unknown): typeof swingArtGame {
   // (swingRev 19, the ladder: the stored level's course and rules, Normal when absent, drawn by swingRev 18's art.)
-  if (rev === SWING_REV_LADDER) {
-    const key = `ladder:${swingLadderLevel(level)}`;
+  if (rev === 20 || rev === SWING_REV_LADDER) {
+    const key = `${rev}:ladder:${swingLadderLevel(level)}`;
     let g = levelArtGames.get(key);
     if (!g) levelArtGames.set(key, (g = { ...swingGameFor(rev, level), draw: drawSwingArt }));
     return g;
@@ -1700,8 +1709,207 @@ export function swingJungleSceneKey(scene: SwingJungleScene): number {
  * geometry, the hero larger (filling the 10 px body radius) and brighter on a visible vine, the Action HUD's chips.
  * Same course, rules and timings as the cave it replaced; nothing here writes the state.
  */
+// A platform pair stays fixed through a landing. Long airborne stretches
+// can span several screens. Reframe only as necessary to keep the next grip
+// visible, using the original ledges and hook positions.
+const heldViews = new WeakMap<
+  CanvasRenderingContext2D,
+  { tick: number; section: number; x: number }
+>();
+export const GRAP_VIEW_W = 420;
+function heldView(ctx: CanvasRenderingContext2D, s: SwingState, w: number) {
+  const prev = heldViews.get(ctx);
+  const section = s.sec ?? 0;
+  const stretch = s.sections?.[section];
+  const start = stretch?.from == null ? undefined : s.ledges?.[stretch.from];
+  const end = stretch?.to == null ? undefined : s.ledges?.[stretch.to];
+  const hero = s.x / FP;
+  let x = prev && prev.tick <= s.tick && prev.section === section ? prev.x : hero - w * 0.18;
+  if (start && end && end.x - start.x <= (w - 68) * FP) {
+    x = (start.x + end.x) / (2 * FP) - w / 2;
+  } else if (end && end.x / FP - hero < w - 78) {
+    x = end.x / FP - w + 40;
+  } else if (hero - x > w * 0.48 && s.grabTick === s.tick) {
+    x = hero - w * 0.2;
+  }
+  x = Math.min(hero - 28, Math.max(x, hero - w + (start && end ? 28 : 110)));
+  heldViews.set(ctx, { tick: s.tick, section, x });
+  return x;
+}
+
+// A taller scale through the swing band while retaining the canopy and
+// river at their world edges. Apply to contacts, deck tops and the hero.
+export function grapHeight(y: number) {
+  if (y <= 90 || y >= 740) return y;
+  if (y < 270) return 90 + (y - 90) * 0.2;
+  if (y <= 690) return 126 + (y - 270) * 1.38;
+  return 705.6 + (y - 690) * 0.688;
+}
+
+// Cache complete poses, trimming only transparent padding. Keep all ink,
+// including the raised hand and boots, inside the projected body.
+const captains = new Map<
+  string,
+  { canvas: HTMLCanvasElement; left: number; top: number; width: number; height: number }
+>();
+export function drawGrapCaptain(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  held: boolean,
+  t: number,
+) {
+  const frame = Math.floor(t * 24) % 24;
+  const key = (held ? "hang" : "jump") + frame;
+  let sprite = captains.get(key);
+  if (!sprite) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 160;
+    const c = canvas.getContext("2d")!;
+    const phase = (frame * Math.PI) / 12;
+    brushes.captain(c, 80, 128, 88, brushes.pose(held ? "hang" : "jump", phase), {
+      t: phase / 9,
+      wind: 0.35,
+    });
+    const data = c.getImageData(0, 0, 160, 160).data;
+    let left = 160,
+      top = 160,
+      right = 0,
+      bottom = 0;
+    for (let i = 3; i < data.length; i += 4)
+      if (data[i]) {
+        const u = (i >> 2) % 160,
+          v = Math.floor(i / 640);
+        left = Math.min(left, u);
+        right = Math.max(right, u);
+        top = Math.min(top, v);
+        bottom = Math.max(bottom, v);
+      }
+    sprite = { canvas, left, top, width: right - left + 1, height: bottom - top + 1 };
+    captains.set(key, sprite);
+  }
+  const r = SWING_V18_RADIUS / FP;
+  const top = grapHeight(y - r),
+    height = grapHeight(y + r) - top;
+  const width = 2 * r - 2; // One world pixel of side clearance in either pose.
+  ctx.drawImage(
+    sprite.canvas,
+    sprite.left,
+    sprite.top,
+    sprite.width,
+    sprite.height,
+    x - width / 2,
+    top,
+    width,
+    height,
+  );
+}
+const jungleLayers = new WeakMap<CanvasRenderingContext2D, { canvas: HTMLCanvasElement; x: number }>();
+function jungleLayer(ctx: CanvasRenderingContext2D, W:number,H:number,cam:number,t:number){
+  let layer = jungleLayers.get(ctx);
+  if (!layer || layer.canvas.width !== W + 160 || cam < layer.x || cam > layer.x + 160) {
+    const canvas = document.createElement("canvas");
+    canvas.width = W + 160;
+    canvas.height = H;
+    layer = {canvas, x: Math.floor(cam) - 12};
+    brushes.grap.back(canvas.getContext("2d")!,canvas.width,H,layer.x,t);
+    jungleLayers.set(ctx,layer);
+  }
+  ctx.drawImage(layer.canvas,layer.x - cam,0);
+  brushes.grap.motes(ctx,W,H,t);
+}
+// Follow the piecewise-linear collision boundaries, including their original
+// column breaks. Texture stays on the solid side of each edge.
+function drawGrapBanks(
+  ctx: CanvasRenderingContext2D, state: SwingState, cam: number,
+  W: number, H: number, t: number,
+) {
+  const edge = (samples: readonly number[], x: number) =>
+    lerpAt(samples, Math.round((cam + x) * FP)) / FP;
+  function bank(samples: readonly number[], outside: number) {
+    ctx.beginPath();
+    const step = COL / FP;
+    const start = Math.floor(cam / step) * step - cam;
+    ctx.moveTo(start - step, outside * 2 - 20);
+    for (let x = start; x <= W + step; x += step) {
+      const y = edge(samples, x);
+      const left = (y - edge(samples, x - step)) / step;
+      const right = (edge(samples, x + step) - y) / step;
+      // The quadratic deviates by d * |right-left| / 4 at the join.
+      // Limit rounding to 1 world pixel, including on steep river bends.
+      const d = outside ? Math.min(step / 2, 4 / Math.max(0.001, Math.abs(right - left))) : 0;
+      ctx.lineTo(x - d, y - d * left);
+      if (d) ctx.quadraticCurveTo(x, y, x + d, y + d * right);
+    }
+    ctx.lineTo(W + step, outside * 2 - 20);
+    ctx.closePath();
+    ctx.clip();
+  }
+
+  ctx.save();
+  bank(state.ceil, 0);
+  ctx.fillStyle = "#12351f";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#362416";
+  ctx.lineWidth = 24;
+  ctx.stroke();
+  // Seed the leaf silhouettes by world position so they stay on the branch.
+  for (let u = Math.floor(cam / 23) * 23 - 23; u < cam + W + 32; u += 23) {
+    const x = u - cam;
+    const y = edge(state.ceil, x) - 20 + Math.sin(u) * 5;
+    const tilt = Math.sin(u * 3) * 0.55;
+    ctx.fillStyle = Math.sin(u * 0.37) > 0 ? "#205b36" : "#19492e";
+    ctx.beginPath();
+    ctx.ellipse(x, y, 24, 12, tilt, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(170,230,190,.17)";
+    ctx.beginPath();
+    ctx.ellipse(x - 4, y - 4, 13, 4, tilt, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Distant trees move more slowly than the bank. Leave the line of
+  // travel and every real platform in front of their silhouettes.
+  for (let i = 0; i < 2; i++) {
+    const offset = cam * (0.12 + i * 0.15);
+    ctx.fillStyle = i ? "rgba(10,59,52,.33)" : "rgba(52,105,75,.3)";
+    ctx.beginPath();
+    ctx.moveTo(-80, H);
+    for (let x = -80 - offset % 64; x <= W + 64; x += 64) {
+      const y = H - 135 + i * 41 + 33 * Math.sin((x + offset) * 0.032);
+      ctx.quadraticCurveTo(x + 32, y - 64, x + 64, y);
+    }
+    ctx.lineTo(W + 80, H);
+    ctx.fill();
+  }
+  ctx.save();
+  bank(state.floor, H);
+  river(ctx, W, H, H, t);
+  ctx.restore();
+}
+
+function river(ctx: CanvasRenderingContext2D, W: number, H: number, end: number, t: number) {
+  const water = ctx.createLinearGradient(0, H - 112, 0, H + 36);
+  water.addColorStop(0, "#207e78");
+  water.addColorStop(0.5, "#0a5357");
+  water.addColorStop(1, "#062e3b");
+  ctx.fillStyle = water;
+  ctx.fillRect(0, 0, W, end);
+  ctx.fillStyle = "rgba(174,247,222,.16)";
+  for (let i = 0; i < 45; i++) {
+    const x = ((i * 97 - t * 9) % (W + 60) + W + 60) % (W + 60) - 30;
+    const y = H - 119 + (i * 37) % 169 + Math.sin(t + i);
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5 + (i % 5) * 3, 0.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
 function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, size: CanvasSize): void {
-  const W = swingWorldW(state);
+  const live = state.dark === 2;
+  const W = live ? GRAP_VIEW_W : swingWorldW(state);
+  const sy = live ? grapHeight : (y:number)=>y;
   const H = swingWorldH(state);
   const still = reducedMotion();
   const lite = arcadeReducedEffects();
@@ -1709,21 +1917,34 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const scale = Math.min(size.width / W, size.height / H);
   ctx.save();
   ctx.clearRect(0, 0, size.width, size.height);
-  ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
-  ctx.scale(scale, scale);
+  if (live) ctx.scale(size.width / W, size.height / H);
+  else {
+    ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
+    ctx.scale(scale, scale);
+  }
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
-  const cam = state.camX / FP;
+  const cam = state.dark===2 ? heldView(ctx,state,W) : state.camX / FP;
   const sx = (x: number) => x / FP - cam;
-  const first = Math.max(0, Math.min(state.ceil.length - 2, Math.trunc(state.camX / COL) - 1));
+  const first = Math.max(0, Math.min(state.ceil.length - 2, Math.trunc(cam*FP / COL) - 1));
   const last = Math.min(state.ceil.length - 1, first + Math.ceil(W / 40) + 2);
 
   // The setting deepens through the course (the Action overhaul, 15 Nov 2026): from the camera, the same for everyone.
   const depth = swingJungleDepthStep(state, W) / SWING_DEPTH_STEPS;
-  drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
-  drawJungleCanopy(ctx, state, first, last, sx, W, t, lite, depth);
-  drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
+  if(state.dark===2 && !lite) { jungleLayer(ctx,W,H,cam,t); }
+  else drawJungleBackdrop(ctx, cam, W, H, t, lite, depth);
+  if (live) {
+    drawGrapBanks(ctx, state, cam, W, H, t);
+    actionFoot(ctx, size.width, size.height, (c, end) => {
+      c.scale(size.width / W, size.height / H);
+      river(c, W, H, end * H / size.height, t);
+    });
+  }
+  else {
+    drawJungleCanopy(ctx, state, first, last, sx, W, t, lite, depth);
+    drawJungleRiver(ctx, state, cam, W, H, t, still, lite, depth);
+  }
   // Stage 2: the pterodactyl's shadow sweeping across as the chase starts (behind everything that collides).
   drawPteroShadow(ctx, state, W, H, still);
 
@@ -1734,14 +1955,14 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     if (x1 < -10 || x0 > W + 10) continue;
     const roofFrom = Math.min(lerpAt(state.ceil, sq.x0), lerpAt(state.ceil, sq.x1), sq.top) / FP - 2;
     const floorTo = Math.min(H, Math.max(lerpAt(state.floor, sq.x0), lerpAt(state.floor, sq.x1)) / FP + 4);
-    drawJungleSqueeze(ctx, x0, x1, roofFrom, sq.top / FP, true, sq.x0);
-    drawJungleSqueeze(ctx, x0, x1, sq.bottom / FP, floorTo, false, sq.x0);
+    drawJungleSqueeze(ctx, x0, x1, roofFrom, sy(sq.top / FP), true, sq.x0);
+    drawJungleSqueeze(ctx, x0, x1, sy(sq.bottom / FP), floorTo, false, sq.x0);
   }
   // Speed gates.
   (state.gates ?? []).forEach((g, i) => {
     const x = sx(g.x);
     if (x < -30 || x > W + 30) return;
-    drawJungleGate(ctx, g, x, ((state.gatesLit ?? 0) & (1 << i)) !== 0, i, state.tick, still, lite);
+    drawJungleGate(ctx, live ? { ...g, y0: sy(g.y0/FP)*FP, y1: sy(g.y1/FP)*FP } : g, x, ((state.gatesLit ?? 0) & (1 << i)) !== 0, i, state.tick, still, lite);
   });
   // Tree platforms: the stretch in play's start carries the arrow, the last the flag, those reached gold.
   const k = Math.min(state.sec ?? 0, state.sections!.length - 1);
@@ -1752,6 +1973,12 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     const half = l.half / FP;
     if (x < -half - 40 || x > W + half + 40) return;
     const kind = i === state.ledges!.length - 1 ? 2 : i === cur.from ? 0 : 1;
+    if (live) {
+      const top=sy(l.top/FP);
+      const thickness=sy((l.top+SWING_LEDGE_THICK)/FP)-top;
+      brushes.grap3.platform(ctx,x,top,lerpAt(state.floor,l.x)/FP,{W:2*half/.17,thickness},reached(i));
+      return;
+    }
     drawJunglePlatform(ctx, l, x, lerpAt(state.floor, l.x) / FP, kind, reached(i), state.tick, still);
     if (kind === 0) {
       const par = swingSectionPar(state, l.section);
@@ -1764,22 +1991,37 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     }
   });
   // The deep canopy shade beyond the next platform of a platform run; its vines are not drawn (swingHookLit).
-  if (state.dark) drawDark(ctx, state, sx, W, H, still, JUNGLE.shade);
+  if (state.dark===1) drawDark(ctx, state, sx, W, H, still, JUNGLE.shade);
   // Swinging vines' paths under their loops, then every grab point where the sim has it this tick.
-  if (state.slide) drawJungleVinePaths(ctx, state, sx, W);
-  drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
+  if (live) {
+    for (const sl of state.sliders ?? []) {
+      const a = swingAnchorAt(state, sl.i, state.tick);
+      if (sx(sl.x + sl.amp) >= 0 && sx(sl.x - sl.amp) <= W)
+        brushes.grap3.track(ctx, sx(sl.x - sl.amp), sx(sl.x + sl.amp), sy(a.y / FP), sx(a.x));
+    }
+    state.anchors.forEach((_, i) => {
+      const a = swingAnchorAt(state, i, state.tick);
+      const x = sx(a.x);
+      const held = i === state.rope;
+      if (!held && (x < -24 || x > W + 24)) return;
+      brushes.grap3.vine(ctx, x, lerpAt(state.ceil, a.x) / FP, x, sy(a.y / FP) - (held ? 0 : 6), held ? 0 : 0.8, t, held);
+    });
+  } else {
+    if (state.slide) drawJungleVinePaths(ctx, state, sx, W);
+    drawJungleGrabPoints(ctx, state, sx, W, t, still, lite, swingOutOfReach(state));
+  }
 
   const anchor = state.anchors[state.rope];
-  if (anchor) successFrame(ctx, { id: "swing", tick: state.tick, count: Math.max(0, state.rope), eventTick: state.grabTick, colour: SWING_GOLD, width: W, height: H, point: { x: sx(swingAnchorAt(state, state.rope, state.tick).x), y: anchor.y / FP, shape: "spark" } });
+  if (anchor) successFrame(ctx, { id: "swing", tick: state.tick, count: Math.max(0, state.rope), eventTick: state.grabTick, colour: SWING_GOLD, width: W, height: H, point: { x: sx(swingAnchorAt(state, state.rope, state.tick).x), y: sy(anchor.y / FP), shape: "spark" } });
 
   // The pterodactyl, its beak on the catch line.
   if ((state.chaseX ?? 0) !== 0) {
     const x = sx((state.chaseX ?? 0) + SWING_CHASE_REACH) - 34;
-    if (x > -50 && x < W + 50) drawPterodactyl(ctx, x, (state.chaseY ?? 0) / FP, still ? 0 : Math.floor(state.tick / 5));
+    if (x > -50 && x < W + 50) drawPterodactyl(ctx, x, sy((state.chaseY ?? 0) / FP), still ? 0 : Math.floor(state.tick / 5));
   }
 
   const fx = sx(state.x);
-  const fy = state.y / FP;
+  const fy = sy(state.y / FP);
   // swingRev 18: the figure drawn 1.4× about the body's centre (its body is 14 px; 10 on every earlier revision).
   const heroK = state.big ? GRAPPLER_V18_SCALE : 1;
   let armX = -0.6;
@@ -1787,9 +2029,10 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   if (state.rope >= 0) {
     const a = swingAnchorAt(state, state.rope, state.tick);
     const ax = sx(a.x);
-    const ay = a.y / FP;
+    const ay = sy(a.y / FP);
     // swingRev 18: the hands 1.4× further from the body's centre, the vine thicker.
-    drawJungleRope(ctx, ax, ay, fx, fy - 4 * heroK, state.big ? SWING_V18_ROPE_W : SWING_JUNGLE_ROPE_W, swingGrabFlex(state.tick - state.grabTick, still));
+    if (live) brushes.grap3.vine(ctx, ax, ay, fx, sy(state.y / FP - 12), 0, t, true);
+    else drawJungleRope(ctx, ax, ay, fx, fy - 4 * heroK, state.big ? SWING_V18_ROPE_W : SWING_JUNGLE_ROPE_W, swingGrabFlex(state.tick - state.grabTick, still));
     const d = Math.hypot(ax - fx, ay - fy) || 1;
     armX = (ax - fx) / d;
     armY = (ay - fy) / d;
@@ -1834,7 +2077,7 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   if (ghosts.length) {
     for (const g of nearestCourseGhosts(ghosts, state.x, state.y)) {
       const gx = sx(g.gx);
-      const gy = g.gy / FP;
+      const gy = sy(g.gy / FP);
       drawGhostFigure(ctx, g, { x: gx - 14 * heroK, y: gy - 18 * heroK, w: 28 * heroK, h: 34 * heroK }, (c) => {
         c.translate(gx, gy);
         if (heroK !== 1) c.scale(heroK, heroK);
@@ -1848,15 +2091,20 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
   const blink = (state.respawn ?? 0) > 0 && !still && Math.floor(state.tick / 4) % 2 === 1;
   if (blink) ctx.globalAlpha = 0.35;
   ctx.save();
-  ctx.translate(fx, fy);
-  if (heroK !== 1) ctx.scale(heroK, heroK);
-  drawHero(ctx, hero);
+  if (live) drawGrapCaptain(ctx,fx,state.y/FP,!!anchor,t);
+  else {
+    const radius=state.big?14:10;
+    ctx.beginPath();ctx.rect(fx-radius-2,fy-radius-2,radius*2+4,radius*2+4);ctx.clip();
+    ctx.translate(fx, fy);
+    if (heroK !== 1) ctx.scale(heroK, heroK);
+    drawHero(ctx, hero);
+  }
   ctx.restore();
   ctx.globalAlpha = 1;
 
   ctx.restore();
   // The platform-run dim (deep shade over the whole view), then the edge warning and the HUD over it.
-  if (state.dark) {
+  if (state.dark===1) {
     ctx.save();
     ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
     ctx.scale(scale, scale);
@@ -1864,8 +2112,11 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
     ctx.restore();
   }
   ctx.save();
-  ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
-  ctx.scale(scale, scale);
+  if (live) ctx.scale(size.width / W, size.height / H);
+  else {
+    ctx.translate((size.width - W * scale) / 2, (size.height - H * scale) / 2);
+    ctx.scale(scale, scale);
+  }
   if (state.ended === 0 && (state.chaseX ?? 0) !== 0) {
     const chase = state.chaseX ?? 0;
     const behind = Math.max(0, Math.trunc((state.x - chase - SWING_CHASE_REACH) / (40 * FP)));
@@ -1891,7 +2142,10 @@ function drawSwingJungleWorld(ctx: CanvasRenderingContext2D, state: SwingState, 
       }
     }
   }
-  drawSwingActionHud(ctx, state, W, still, lite);
+  if(live){
+    ctx.scale(W/size.width,H/size.height);
+    drawSwingActionHud(ctx,state,size.width,still,lite);
+  } else drawSwingActionHud(ctx, state, W, still, lite);
   // Stage 2: the end, "COURSE CLEARED!" (or "TIME") and the stretches tallying.
   if (state.ended !== 0) drawSwingEnd(ctx, state, W, H, still);
   ctx.restore();
@@ -1905,6 +2159,25 @@ function drawSwingActionHud(ctx: CanvasRenderingContext2D, state: SwingState, W:
   const c = swingAssaultCounts(state);
   const shown = Math.min(c.sectionTotal, c.sections + (c.sections < c.sectionTotal ? 1 : 0));
   const streak = swingStreakNow(state);
+  if(state.dark===2){
+    // One HUD slot for the latest completed stretch, never over a target.
+    const index = (state.sec ?? 0) - 1;
+    const end = state.secTicks?.[index];
+    if (end && state.tick >= end && state.tick - end < 30) {
+      const under = swingAssaultPar(state, index).beat > 0;
+      ctx.save();
+      ctx.globalAlpha = still ? 1 : Math.min(1, (end + 30 - state.tick) / 10);
+      ctx.font = "900 12px Archivo";
+      ctx.textAlign = "center";
+      ctx.fillStyle = under ? "#ffe9a8" : "#ffffff";
+      ctx.fillText(under ? "UNDER PAR" : "CLEAR", W / 2, 32, Math.max(1, W - 260));
+      ctx.restore();
+    }
+    actionPill(ctx,10,10,"STRETCH",shown+"/"+c.sectionTotal);
+    actionPill(ctx,10,50,"GATES",c.gates+"/"+c.gateTotal);
+    actionPill(ctx,W-10,10,"STREAK","×"+streak,true,true);
+    return;
+  }
   const clock = swingAssaultClock(state);
   const row2: ActionChip[] = [];
   if (clock && clock.par > 0) {

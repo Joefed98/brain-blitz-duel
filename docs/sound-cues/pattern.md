@@ -26,6 +26,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `unblock.blocked` | A drag pushed into the car or wall in the way: the car shakes and stays (a plain tap keeps the shake's quiet `wrong`; since 15 Nov 2026, `arc_wood_knock.mp3` until its own file) | 320 ms shake |
 | `unblock.laneClear` | A move leaves nothing between the gold car and the exit, short of the solve (since 15 Nov 2026, `gem.glint.mp3` until its own file) | — |
 | `unblock.solve` | The solving drop: the gold car revs back and drives out through the exit with speed streaks | `pz_car_escape.mp3` (2.47 s, since 15 Nov 2026); placeholder `unblock.solve.mp3` with NEW_GAME_SOUNDS on |
+| `unblock.gateOpen` | The lit lot's win (unblockRev 5, the Pattern redesign of 14 Dec 2026): the gate's two lamps go green and the exit lane lights gold as the gold car drives out; a soft electric click and a rising two-note chime | 600 ms (stand-in: `arc_latch.mp3` until recorded) |
+| `unblock.hazard` | The lit lot's loss at the buzzer: the cars still in the gold car's row ringed red, the rest dimmed, the gold car's hazard lights blinking three times; a dry indicator tick-tock | 800 ms (stand-in: `alert.newHazard.mp3` until recorded) |
 
 ## Tessellate (`blockparty`)
 
@@ -39,6 +41,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `blockparty.undo` | Undo (blockRev 4): the last move given back | short |
 | `blockparty.reset` | Reset (blockRev 4): every piece back to the tray | short |
 | `blockparty.solve` | All squares covered: rings leave the pegs, then a shine sweeps outwards | ~1,100 ms |
+| `blockparty.lockIn` | The win finish (Pattern redesign, 14 Dec 2026): each of the last pieces placed comes down again and locks in, one by one (`block.place.mp3` until its own file); then the light sweeps the board with gold sparks, on the stage 12 slot `blockparty.finish` (stage12-elevenlabs.md) | 180 ms a piece, 110 ms apart; sweep 480 ms |
+| `blockparty.gapsLeft` | The loss finish (the buzzer with squares uncovered): the empty squares glow red, the shelf's pieces grey out (`blockparty.illegal.mp3` until its own file) | 800 ms |
 
 ## Skid (`iceslide`)
 
@@ -53,8 +57,12 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `iceslide.crack` | Thin ice breaks as the ball leaves it (shards fly) | 520 ms |
 | `iceslide.fall` | The ball reaches a hole and spins down | 400 ms |
 | `iceslide.solve` | The ball arrives at the exit: gold burst, the ice frosts over and shatters into glints, the portals flare | 1,200 ms |
+| `iceslide.exitFlare` | The round's win on the board (the Pattern redesign, 14 Dec 2026): the last slide replays into the gold exit, the ball sinks into it and the exit flares, sparks rising (`iceslide.solve.mp3`, quieter, until its own file) | 900 ms |
+| `iceslide.lastSlide` | The round's loss on the board at the buzzer: the last slide replays along a dotted red line and a dotted red ring marks where it ended (`iceslide.slideLong.mp3`, quieter, until its own file) | 800 ms |
 
 ## Topsy-Turvy (`gravity`)
+
+A swipe on the board (the Pattern redesign, 14 Dec 2026) is the same tilt as its arrow and plays the same sounds.
 
 | Cue | Trigger | Length |
 |---|---|---|
@@ -65,6 +73,7 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `gravity.boardClear` | A board cleared, short of the round's solve: the next board comes (since 15 Nov 2026, in place of the generic `correct`; `ui.counterLock.mp3` until its own file) | 486 ms |
 | `gravity.outOfTilts` | The tilt that used the board's last one: a closing clunk (since 15 Nov 2026, silent before; `checkout.thud.mp3` until its own file) | 606 ms |
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another | ~1,150 ms |
+| `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) | ~600 ms |
 
 ## Gradient (`tiles`)
 
@@ -92,6 +101,8 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `laser.nearMiss` | A shot ends with every gem but one lit and no bomb ("1 gem dark", in place of `wrong`) | 600 ms |
 | `laser.outOfShots` | laserRev 4: the third shot fades without a solve; the board locks and says "Out of shots" | 528 ms |
 | `laser.solve` | The beam flares to full and the gems burst with light in beam order | 1,150 ms |
+| `laser.boardWin` | The Pattern redesign's win on the board (14 Dec 2026): the beam draws out again and lights the gems in turn; the chime as it reaches the last (stand-in `sfx_spark_chime.mp3`) | 560 ms draw, 900 ms in all |
+| `laser.beamEnd` | The redesign's loss at the buzzer: the beam draws out and sparks against the wall where it ends, the gems it missed ringed red; the crackle as it strikes (stand-in `sfx_meter_crackle_1.mp3`) | 360 ms draw, 800 ms in all |
 
 ## Chroma Lines (`flow`)
 
@@ -102,6 +113,11 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `flow.connect` | A pair is joined and a pulse runs along it (not on the solving join; the only sound for a join since the Pattern overhaul) | 460 ms |
 | `flow.nearMiss` | The board first reaches one pair short, or every pair joined with squares still empty (a soft hint) | 600 ms |
 | `flow.solve` | Each path pulses end to end in its colour, then the board glows | 1,150 ms |
+| `flow.bridge` | flowRev 4: a line steps onto a bridge's deck (stand-in `maze.step`) | 40 ms |
+| `flow.oneway` | flowRev 4: a line passes a one-way square the way it points, and the plate lights (stand-in `checkout.tick`) | 90 ms |
+| `flow.undo` | flowRev 4: Undo takes the last line back (stand-in `blockparty.undo`) | 170 ms |
+| `flow.reset` | flowRev 4: Reset clears every line (stand-in `moment.undo.swipe`) | 320 ms |
+| `flow.lossEnds` | flowRev 4, the buzzer: the open ends of the lines not joined pulse red (stand-in `maze.deadEnd`) | 440 ms |
 
 ## Pipeline (`pipes`)
 
@@ -113,6 +129,10 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `pipes.drain` | A turn cuts pipes off the water (pipesRev 5) | 486 ms |
 | `pipes.solve` | Water rushes from the source through every pipe | 1,200 ms |
 | `pipes.bubble` | The source bubbles as the solve fills the network (pipesRev 5) | 486 ms |
+| `pipes.undo` | Undo turns the last tile you turned back (the redesign, 14 Dec 2026; stand-in `blockparty.undo.mp3`) | 168 ms |
+| `pipes.reset` | Reset turns every tile back to the deal, after asking (stand-in `moment.undo.swipe.mp3`) | 323 ms |
+| `pipes.valve` | The win: the source's valve wheel turns as the water runs out through the network (silent until recorded) | 260 ms |
+| `pipes.leak` | The loss at the buzzer: the water stops at the breaks, the caps light and drip (stand-in `pipes.drain.mp3`) | 468 ms |
 
 ## Heave (`push`)
 
@@ -123,4 +143,6 @@ Cues fire only on the live board, never on intro examples or reveal boards.
 | `push.home` | A crate lands on a marking: it thumps and kicks up dust (not on the solving push) | 300 ms thump, 520 ms dust |
 | `push.solve` | The crates thump in turn and the warehouse lights switch on in a row | 1,200 ms |
 | `push.goldOff` | The gold crate pushed off its gold mark (since 15 Nov 2026, `retro.powerDown.mp3` until its own file) | — |
-| `push.stuck` | A crate pushed where it can never leave: a warning creak (slot only: fired by the deadlock hint, which comes with the levels; `swing.vineCreak.mp3` until its own file) | — |
+| `push.stuck` | A crate pushed where it can never leave: a warning creak (fired by the deadlock hint on Easy and Normal and, on pushRev 4, by every crate cornered off a mark; `moment.outofmoves.mp3` until its own file) | — |
+| `push.undo` | An Undo on pushRev 4, which costs a move (the "+1 move" chip pops; `blockparty.undo.mp3` until its own file) | 168 ms |
+| `push.lost` | The buzzer on an unsolved pushRev 4 room: the cornered crate turns red and the worker sags (`beat.missThud.mp3` until its own file) | 108 ms |

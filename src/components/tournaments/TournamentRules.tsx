@@ -13,7 +13,8 @@ import {
   SCORE_ATTACK_COINS,
   SCORE_ATTACK_ROUNDS,
 } from "@/config/tournamentConfig";
-import { KIND_LABEL, placeLabel, prizeLines, type TournamentKind } from "@/lib/tournaments/rules";
+import { pickLabel, ROOM_PICKS } from "@/lib/duel/roomSettings";
+import { KIND_LABEL, placeLabel, prizeLines, scoreAttackMaximum, scoreAttackRounds, type TournamentKind } from "@/lib/tournaments/rules";
 import { CHAMPIONSHIP_RULES, CUP_RULES } from "@/lib/tournaments/eventRules";
 import { KIND_ART, TournamentArt } from "./TournamentArt";
 
@@ -54,13 +55,20 @@ export function rulesFor(kind: TournamentKind): { title: string; lines: string[]
       },
       ...common,
     ];
+  const lengths = [...new Set(ROOM_PICKS.map(scoreAttackRounds))].sort((a, b) => a - b);
   return [
     {
       title: "How it works",
       lines: [
         "One a day, open for 24 hours from midnight UK time.",
         `Enter for ${SCORE_ATTACK_COINS} coins or a Score Attack ticket (a Category Cup ticket works too while the Category Cup is off).`,
-        `Everyone plays the same ${SCORE_ATTACK_ROUNDS} games from the day’s featured category, once each.`,
+        "Everyone plays the same games from the day’s featured category, once each.",
+        ...lengths.map(n => {
+          const categories = ROOM_PICKS.filter(p => scoreAttackRounds(p) === n).map(p => pickLabel(p));
+          const days = n === SCORE_ATTACK_ROUNDS ? (lengths.length === 1 ? "All days" : "All other days")
+            : new Intl.ListFormat("en-GB").format(categories);
+          return `${days} have ${n} games worth up to ${scoreAttackMaximum(n)} points in total.`;
+        }),
         "Highest total wins; a faster total time breaks a tie. Any number of players.",
         "If it doesn’t run, every entry is refunded in full.",
       ],

@@ -4,8 +4,9 @@
  * no stored answers.
  */
 
+import { prePatternDec14Pinned, usesPatternDec14 } from "./patternDec14";
 import { prePatternNov15Pinned, usesPatternNov15 } from "./patternNov15";
-import { FLOW_CELLS, FLOW_COLS as N, type FlowColour, type FlowPair } from "./types";
+import { FLOW_CELLS, FLOW_COLS as N, type FlowColour, type FlowOneWay, type FlowPair } from "./types";
 
 /**
  * flowRev 3 (the Pattern overhaul, 15 Nov 2026): drawing over another colour's line cuts that line back to the
@@ -134,7 +135,11 @@ export function verifyFlow(
   paths: number[][],
   walls: readonly number[] = [],
   grid: FlowGrid = FLOW_GRID_NORMAL,
+  squares: FlowSquares = NO_FLOW_SQUARES,
 ): FlowVerdict {
+  // flowRev 4's bridges and one-ways have their own walk; a board without them (every older stamp, Easy) is checked
+  // exactly as before.
+  if (hasFlowSquares(squares)) return verifyFlowSquares(pairs, paths, walls, grid, squares);
   const wallSet = new Set(walls);
   const used = new Set<number>();
   const joined: boolean[] = [];
@@ -184,11 +189,158 @@ export function verifyFlow(
   };
 }
 
-/** How many cells the player's own paths currently cover, legal or not. */
-export function flowFilledCells(paths: number[][]): number {
-  const cells = new Set<number>();
-  for (const path of paths) for (const cell of path) cells.add(cell);
+/** How many cells the player's own paths currently cover, legal or not (flowRev 4: a bridge's two lanes count apart). */
+export function flowFilledCells(paths: number[][], squares: FlowSquares = NO_FLOW_SQUARES): number {
+  const cells = new Set<string | number>();
+  const bridges = new Set(squares.bridges);
+  for (const path of paths) {
+    path.forEach((cell, i) => {
+      if (!bridges.has(cell)) cells.add(cell);
+      else cells.add(`${cell}${flowLaneAt(path, i) ?? "H"}`);
+    });
+  }
   return cells.size;
+}
+
+/** The squares a solved board fills: every square but the walls, and each bridge twice (flowRev 4). */
+export function flowFillTotal(grid: FlowGrid, walls: readonly number[], squares: FlowSquares = NO_FLOW_SQUARES): number {
+  return flowCellCount(grid) - walls.length + squares.bridges.length;
+}
+
+/* ------------------------------------------------------------------ flowRev 4: bridges and one-ways (14 Dec 2026) */
+
+export type FlowDir = FlowOneWay["dir"];
+
+/** A board's bridge and one-way squares (both empty before flowRev 4, and on Easy). */
+export interface FlowSquares {
+  bridges: readonly number[];
+  oneways: readonly FlowOneWay[];
+}
+
+export const NO_FLOW_SQUARES: FlowSquares = { bridges: [], oneways: [] };
+
+/** True for a stored puzzle on flowRev 4 or later (the Pattern redesign). */
+export function flowUsesSquares(puzzle: unknown): boolean {
+  return usesPatternDec14(puzzle, "flow");
+}
+
+/** Whether today's deal is on flowRev 4 (help and intro texts; checks pinning the stamps before read the old rules). */
+export function flowSquaresDealt(): boolean {
+  return !prePatternDec14Pinned();
+}
+
+/** The puzzle's bridges and one-ways: only a flowRev 4 puzzle has any (an older one is read as having none). */
+export function flowSquares(puzzle: unknown): FlowSquares {
+  if (!flowUsesSquares(puzzle)) return NO_FLOW_SQUARES;
+  const p = puzzle as { bridges?: unknown; oneways?: unknown };
+  const bridges = Array.isArray(p.bridges) ? p.bridges.filter((c): c is number => Number.isInteger(c)) : [];
+  const oneways = Array.isArray(p.oneways)
+    ? (p.oneways as FlowOneWay[]).filter((o) => o && Number.isInteger(o.cell) && (o.dir === "N" || o.dir === "E" || o.dir === "S" || o.dir === "W"))
+    : [];
+  return bridges.length || oneways.length ? { bridges, oneways } : NO_FLOW_SQUARES;
+}
+
+export function hasFlowSquares(squares: FlowSquares | null | undefined): boolean {
+  return !!squares && (squares.bridges.length > 0 || squares.oneways.length > 0);
+}
+
+/** The cell offset one step in a direction. */
+export function flowDirStep(dir: FlowDir, cols: number): number {
+  return dir === "E" ? 1 : dir === "W" ? -1 : dir === "S" ? cols : -cols;
+}
+
+/** Which way a line runs through `path[i]`: "H" across, "V" up and down, null when it can't tell (a lone square). */
+export function flowLaneAt(path: readonly number[], i: number): "H" | "V" | null {
+  const cell = path[i]!;
+  const other = i > 0 ? path[i - 1] : path[i + 1];
+  if (other === undefined) return null;
+  return Math.abs(other - cell) === 1 ? "H" : "V";
+}
+
+/**
+ * The one-way rule on a step from `from` to `to`, in the line's own direction (start dot towards end dot): a step into
+ * a one-way square must come from straight behind its arrows, and a step out of one must go straight ahead.
+ */
+export function flowOneWayOk(from: number, to: number, squares: FlowSquares, cols: number): boolean {
+  for (const o of squares.oneways) {
+    const d = flowDirStep(o.dir, cols);
+    if (o.cell === to && from !== to - d) return false;
+    if (o.cell === from && to !== from + d) return false;
+  }
+  return true;
+}
+
+/** A path oriented from its pair's start dot (`a`) when it touches it; otherwise as drawn. */
+function forwardPath(path: readonly number[], pair: { a: number; b: number }): readonly number[] {
+  return path[0] === pair.b || path[path.length - 1] === pair.a ? [...path].reverse() : path;
+}
+
+/**
+ * flowRev 4's rules on one path (already contiguous, unrepeated, inside the grid): every bridge crossed straight and never
+ * at an end, every one-way crossed the way it points (the path read from its start dot).
+ */
+function flowPathKeepsSquares(path: readonly number[], pair: { a: number; b: number }, squares: FlowSquares, cols: number): boolean {
+  const bridges = new Set(squares.bridges);
+  const fwd = forwardPath(path, pair);
+  for (let i = 0; i < fwd.length; i++) {
+    const cell = fwd[i]!;
+    if (bridges.has(cell)) {
+      if (i === 0 || i === fwd.length - 1) return false;
+      if (fwd[i + 1]! - cell !== cell - fwd[i - 1]!) return false;
+    }
+    if (i > 0 && !flowOneWayOk(fwd[i - 1]!, cell, squares, cols)) return false;
+  }
+  return true;
+}
+
+/** verifyFlow on a board with bridges or one-ways (flowRev 4): a bridge holds two lines, one across and one up and down. */
+function verifyFlowSquares(pairs: FlowPair[], paths: number[][], walls: readonly number[], grid: FlowGrid, squares: FlowSquares): FlowVerdict {
+  const wallSet = new Set(walls);
+  const bridges = new Set(squares.bridges);
+  const used = new Set<string | number>();
+  const joined: boolean[] = [];
+  const legal = pairs.map((pair, index) => {
+    const path = paths[index] ?? [];
+    if (path.length < 2) return null;
+    const seen = new Set<number>();
+    for (let i = 0; i < path.length; i++) {
+      const cell = path[i]!;
+      if (seen.has(cell) || wallSet.has(cell)) return null;
+      seen.add(cell);
+      if (cell < 0 || cell >= flowCellCount(grid)) return null;
+      if (i > 0 && !flowAdjacent(path[i - 1]!, cell, grid)) return null;
+    }
+    const first = path[0]!;
+    const last = path[path.length - 1]!;
+    if (!((first === pair.a && last === pair.b) || (first === pair.b && last === pair.a))) return null;
+    for (const other of pairs) {
+      if (other === pair) continue;
+      if (seen.has(other.a) || seen.has(other.b)) return null;
+    }
+    if (!flowPathKeepsSquares(path, pair, squares, grid.cols)) return null;
+    return path;
+  });
+  const keyOf = (path: readonly number[], i: number): string | number => (bridges.has(path[i]!) ? `${path[i]}${flowLaneAt(path, i)}` : path[i]!);
+  for (const path of legal) {
+    if (!path) {
+      joined.push(false);
+      continue;
+    }
+    const keys = path.map((_, i) => keyOf(path, i));
+    if (keys.some((k) => used.has(k))) {
+      joined.push(false);
+      continue;
+    }
+    for (const k of keys) used.add(k);
+    joined.push(true);
+  }
+  const pairsJoined = joined.filter(Boolean).length;
+  return {
+    joined,
+    pairsJoined,
+    filled: used.size,
+    solved: pairsJoined === pairs.length && used.size === flowFillTotal(grid, walls, squares),
+  };
 }
 
 /** What one cell under a drawing finger does to the paths (the phone's drawing rule, shared for checks). */
@@ -228,7 +380,10 @@ export function flowDrawStep(
   restartFrom: number | null = null,
   cut = false,
   grid: FlowGrid = FLOW_GRID_NORMAL,
+  squares: FlowSquares = NO_FLOW_SQUARES,
 ): FlowDrawStep {
+  // flowRev 4's bridges and one-ways have their own step; a board without them draws exactly as before.
+  if (hasFlowSquares(squares)) return flowDrawStepSquares(current, active, cell, pairs, walls, restartFrom, cut, grid, squares);
   const same = { paths: current, moved: false, completed: false, rejected: false, cut: null };
   const path = restartFrom !== null ? [restartFrom] : (current[active] ?? []);
   const last = path[path.length - 1];
@@ -246,6 +401,59 @@ export function flowDrawStep(
   if (pairs.some((other, index) => index !== active && (other.a === cell || other.b === cell))) return reject;
   // Another colour's path: refused before flowRev 3; from it, that line is cut back to the square before the crossing.
   const crossed = current.findIndex((value, index) => index !== active && value.includes(cell));
+  if (crossed !== -1 && !cut) return reject;
+  const next = [...current];
+  if (crossed !== -1) next[crossed] = flowCutBack(current[crossed]!, cell);
+  next[active] = [...path, cell];
+  return { paths: next, moved: true, completed: ends, rejected: false, cut: crossed === -1 ? null : crossed };
+}
+
+
+/**
+ * flowDrawStep on a board with bridges or one-ways (flowRev 4). As before, plus: a line runs straight over a bridge and
+ * may share it only with a line crossing the other way (one on the same lane is cut back, as a crossing is); a line
+ * runs straight through a one-way square the way it points, read from the start dot (a line drawn from its end dot
+ * enters from the arrows' head).
+ */
+function flowDrawStepSquares(
+  current: number[][],
+  active: number,
+  cell: number,
+  pairs: { a: number; b: number }[],
+  walls: number[],
+  restartFrom: number | null,
+  cut: boolean,
+  grid: FlowGrid,
+  squares: FlowSquares,
+): FlowDrawStep {
+  const same = { paths: current, moved: false, completed: false, rejected: false, cut: null };
+  const path = restartFrom !== null ? [restartFrom] : (current[active] ?? []);
+  const last = path[path.length - 1];
+  if (last === undefined || cell === last) return same;
+  if (path.length > 1 && cell === path[path.length - 2]) {
+    return { ...same, paths: current.map((value, index) => (index === active ? path.slice(0, -1) : value)), moved: true };
+  }
+  const reject = { ...same, rejected: true };
+  if (!flowAdjacent(last, cell, grid)) return reject;
+  if (path.includes(cell) || walls.includes(cell)) return reject;
+  const pair = pairs[active]!;
+  const bridges = new Set(squares.bridges);
+  // Straight over a bridge: the step off one carries on the way the line came in.
+  if (bridges.has(last) && path.length > 1 && cell - last !== last - path[path.length - 2]!) return reject;
+  // One-ways, read in the line's own direction (from its start dot, or backwards when drawn from its end dot).
+  const forward = path[0] !== pair.b;
+  if (!(forward ? flowOneWayOk(last, cell, squares, grid.cols) : flowOneWayOk(cell, last, squares, grid.cols))) return reject;
+  const ends = cell === pair.a || cell === pair.b;
+  // A bridge is never a line's end: a dot is never on one, so stepping onto a bridge needs a square beyond it.
+  if (pairs.some((other, index) => index !== active && (other.a === cell || other.b === cell))) return reject;
+  const lane = Math.abs(cell - last) === 1 ? "H" : "V";
+  const crossed = current.findIndex((value, index) => {
+    if (index === active) return false;
+    const at = value.indexOf(cell);
+    if (at < 0) return false;
+    // On a bridge, only a line on the same lane is in the way.
+    return !bridges.has(cell) || (flowLaneAt(value, at) ?? lane) === lane;
+  });
   if (crossed !== -1 && !cut) return reject;
   const next = [...current];
   if (crossed !== -1) next[crossed] = flowCutBack(current[crossed]!, cell);

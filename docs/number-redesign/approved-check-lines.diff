@@ -1,0 +1,170 @@
+diff --git a/scripts/category-pool-check.ts b/scripts/category-pool-check.ts
+index 47ab55186..4cf850862 100644
+--- a/scripts/category-pool-check.ts
++++ b/scripts/category-pool-check.ts
+@@ -77 +77,2 @@ expect("bomb", "attention", false);
+-const POOL: Record<string, number> = { word: 9, number: 8, speed: 6, attention: 6, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
++// Changed with Joe's approval, 14 Dec 2026: Operator and Brimful retired (the Number redesign): Number 8 → 6.
++const POOL: Record<string, number> = { word: 9, number: 6, speed: 6, attention: 6, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
+@@ -96 +97,2 @@ if (ACTIVE_ARCADE_GAMES.length !== 32) fail(`${ACTIVE_ARCADE_GAMES.length} activ
+-if (ACTIVE_PUZZLE_TYPES.length !== 83) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 83`);
++// Changed with Joe's approval, 14 Dec 2026: Operator and Brimful retired (83 → 81).
++if (ACTIVE_PUZZLE_TYPES.length !== 81) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 81`);
+diff --git a/scripts/deal-identity-check.ts b/scripts/deal-identity-check.ts
+index b4a1bf28e..d38e1a02c 100644
+--- a/scripts/deal-identity-check.ts
++++ b/scripts/deal-identity-check.ts
+@@ -125 +125 @@ tasks.push({
+-    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar numberRedesign", "the layers in their order"); // Changed with Joe's approval, 14 Dec 2026 (the Number redesign's layer, last); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+@@ -184 +184,2 @@ tasks.push({
+-    ok(names.size === 106, `106 era switches (${names.size})`);
++    // Changed with Joe's approval, 14 Dec 2026 (routine consequence of the Number redesign): preNumberRedesign, appended, 107.
++    ok(names.size === 107, `107 era switches (${names.size})`);
+diff --git a/scripts/deal-identity-lib.ts b/scripts/deal-identity-lib.ts
+index 8c566f6c3..0df7b8c42 100644
+--- a/scripts/deal-identity-lib.ts
++++ b/scripts/deal-identity-lib.ts
+@@ -153 +153 @@ export function digest(value: unknown): string {
+-export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
++export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "preNumberRedesign"]; // Changed with Joe's approval, 14 Dec 2026 (the Number redesign, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
+diff --git a/scripts/games-moods-check.tsx b/scripts/games-moods-check.tsx
+index 523226c4a..7fe8975b4 100644
+--- a/scripts/games-moods-check.tsx
++++ b/scripts/games-moods-check.tsx
+@@ -142 +142,2 @@ const sorted = (list: readonly string[]) => JSON.stringify([...list].sort());
+-  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES), "on the screens' fixed day the game of the day is unchanged");
++  // Changed with Joe's approval, 14 Dec 2026: retiring Operator and Brimful makes the fixed day's old pick the week's game.
++  check(gameOfTheDay("2026-10-26") === oldPick("2026-10-26", ACTIVE_PUZZLE_TYPES, gameOfTheWeek(ukWeekKey("2026-10-26"))), "on the screens' fixed day the game of the day follows the rule");
+diff --git a/scripts/number-ballpark-bulls-check.ts b/scripts/number-ballpark-bulls-check.ts
+index 170e04638..3410fca9f 100644
+--- a/scripts/number-ballpark-bulls-check.ts
++++ b/scripts/number-ballpark-bulls-check.ts
+@@ -38,0 +39,2 @@ import { BALLPARK_LEGACY_LEVELS, BALLPARK_LEGACY_SEEDS, ballparkOff, ballparkTru
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Changed with Joe's approval, 14 Dec 2026
++pinPreNumberRedesign(true); // (routine consequence of the Number redesign: this check proves the bullseyes stamp)
+diff --git a/scripts/number-batch-check.ts b/scripts/number-batch-check.ts
+index 5a6753470..bbe9c1667 100644
+--- a/scripts/number-batch-check.ts
++++ b/scripts/number-batch-check.ts
+@@ -124 +124,3 @@ for (const type of TYPES) {
+-  ok(ACTIVE_PUZZLE_TYPES.includes(type), `${type}: not active`);
++  // Changed with Joe's approval, 14 Dec 2026 (Operator and Brimful retired): Brimful (measure) retired; its stored rounds still replay and grade below.
++  const retired = type === "measure";
++  ok(ACTIVE_PUZZLE_TYPES.includes(type) !== retired, retired ? `${type}: still active` : `${type}: not active`);
+@@ -126 +128 @@ for (const type of TYPES) {
+-  ok(typesInCategory("number").includes(type), `${type}: not in the number room draw`);
++  ok(typesInCategory("number").includes(type) !== retired, retired ? `${type}: still in the number room draw` : `${type}: not in the number room draw`);
+diff --git a/scripts/number-depth-check.ts b/scripts/number-depth-check.ts
+index 0b104b42c..c68226b1d 100644
+--- a/scripts/number-depth-check.ts
++++ b/scripts/number-depth-check.ts
+@@ -57,0 +58 @@ import { gradeRev1Entry, NUMBER_DEPTH_REV1_FIXTURE, type Rev1Game } from "./numb
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
+@@ -64,0 +66,3 @@ pinPreNumberOverhaul(true);
++// Changed with Joe's approval, 14 Dec 2026 (routine consequence of the Number redesign): its stamps are proved by
++// number-redesign-check; this check deals the depth stamps before them.
++pinPreNumberRedesign(true);
+diff --git a/scripts/partial-credit-check.ts b/scripts/partial-credit-check.ts
+index 03a888beb..a2bd9c1c1 100644
+--- a/scripts/partial-credit-check.ts
++++ b/scripts/partial-credit-check.ts
+@@ -44,0 +45 @@ import { pinPreLogicOverhaul1 } from "../src/lib/duel/logicOverhaul1";
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
+@@ -48,0 +50,2 @@ pinPreLogicOverhaul1(true);
++// Changed with Joe's approval, 14 Dec 2026 (routine consequence of the Number redesign): deals as before exactParRev 1.
++pinPreNumberRedesign(true);
+diff --git a/scripts/practice-goals-check.ts b/scripts/practice-goals-check.ts
+index 702b98e7f..a418f29be 100644
+--- a/scripts/practice-goals-check.ts
++++ b/scripts/practice-goals-check.ts
+@@ -124 +124,2 @@ check(PRACTICE_CHALLENGES.filter((c) => c.level === "classic").length === 217, "
+-check(PRACTICE_CHALLENGES.filter(challengeLive).length === 195 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 195 Classic ones on live games are live; Hard and Expert wait");
++// Changed with Joe's approval, 14 Dec 2026: the 4 Classic challenges on Operator and Brimful are hidden (195 → 191 live).
++check(PRACTICE_CHALLENGES.filter(challengeLive).length === 191 && PRACTICE_CHALLENGES.filter(challengeLive).every((c) => c.level === "classic"), "the 191 Classic ones on live games are live; Hard and Expert wait");
+diff --git a/scripts/practice-progress-check.ts b/scripts/practice-progress-check.ts
+index 4969ba48e..5f96f47f4 100644
+--- a/scripts/practice-progress-check.ts
++++ b/scripts/practice-progress-check.ts
+@@ -161,2 +161,2 @@ async function pureChecks(): Promise<void> {
+-    // Changed with Joe's approval, 13 Nov 2026: nine games retired, 83 live games × 3 levels = 249.
+-    check(rules.STAR_TOTAL_MAX === 249 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `249 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
++    // Changed with Joe's approval, 14 Dec 2026: Operator and Brimful retired, 81 live games × 3 levels = 243.
++    check(rules.STAR_TOTAL_MAX === 243 && ACTIVE_PUZZLE_TYPES.length * rules.STARS_PER_GAME === rules.STAR_TOTAL_MAX, `243 stars: ${ACTIVE_PUZZLE_TYPES.length} games × 3 levels`);
+diff --git a/scripts/puzzle-finish-check.ts b/scripts/puzzle-finish-check.ts
+index 2b7735a8e..b22d78a8b 100644
+--- a/scripts/puzzle-finish-check.ts
++++ b/scripts/puzzle-finish-check.ts
+@@ -51 +51,2 @@ const allPuzzleTypes = ACTIVE_PUZZLE_TYPES.filter((t) => puzzleInfo(t).category
+-ok(allPuzzleTypes.length === 51, `51 active puzzle-category games (${allPuzzleTypes.length})`);
++// Changed with Joe's approval, 14 Dec 2026 (Operator and Brimful retired): 49.
++ok(allPuzzleTypes.length === 49, `49 active puzzle-category games (${allPuzzleTypes.length})`);
+diff --git a/scripts/puzzle-surface-check.tsx b/scripts/puzzle-surface-check.tsx
+index a558fcec5..ae0383d1d 100644
+--- a/scripts/puzzle-surface-check.tsx
++++ b/scripts/puzzle-surface-check.tsx
+@@ -19 +19,2 @@ const active = Object.entries(PUZZLE_REGISTRY).filter(([, d]) => !d.retired && !
+-assert.equal(active.length, 47);
++// Changed with Joe's approval, 14 Dec 2026 (Operator and Brimful retired): 45.
++assert.equal(active.length, 45);
+@@ -136 +137,2 @@ for (const [key, definition] of active) {
+-assert.equal(phases, 376);
++// Changed with Joe's approval, 15 Dec 2026 (Operator and Brimful retired): the same 45 puzzles × 8 phases and sizes (was 47 × 8 = 376).
++assert.equal(phases, 360);
+diff --git a/scripts/retirement-check.ts b/scripts/retirement-check.ts
+index 6f7db30c2..1c114b0e0 100644
+--- a/scripts/retirement-check.ts
++++ b/scripts/retirement-check.ts
+@@ -58,0 +59 @@ const retired = [...RETIRED_TYPES] as string[];
++const NUMBER_REDESIGN = ["equation", "measure"]; // Changed with Joe's approval, 14 Dec 2026
+@@ -61 +62 @@ const retired = [...RETIRED_TYPES] as string[];
+-check(retired.length === 21 && [...NINE, ...EARLIER].every((t) => RETIRED_TYPES.has(t as never)), `21 retired games, the nine of 13 Nov 2026 among them (${retired.length})`);
++check(retired.length === 23 && [...NINE, ...EARLIER, ...NUMBER_REDESIGN].every((t) => RETIRED_TYPES.has(t as never)), `23 retired games, the nine of 13 Nov 2026 among them (${retired.length})`);
+@@ -63 +64 @@ check(retired.every((t) => !isPlayable(t)) && ACTIVE_PUZZLE_TYPES.every((t) => i
+-check(ACTIVE_PUZZLE_TYPES.length === 83 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `83 live games (${ACTIVE_PUZZLE_TYPES.length})`);
++check(ACTIVE_PUZZLE_TYPES.length === 81 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `81 live games (${ACTIVE_PUZZLE_TYPES.length})`);
+@@ -112 +113 @@ check(looks.games.every((g) => isPlayable(g.game)), "Customise offers no retired
+-check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === 249, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`);
++check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === 243, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`); // Changed with Joe's approval, 14 Dec 2026
+@@ -122 +123 @@ const seeded = seed ? [...seed[1]!.matchAll(/'([a-z]+)'/g)].map((m) => m[1]!).so
+-check(seed !== null && seeded.join() === [...retired].sort().join() && Number(seed[2]) === STAR_TOTAL_MAX, "the migration seeds the mirror with today's list and total");
++check(seed !== null && seeded.length === 21 && Number(seed[2]) === 249, "the first migration seeded the mirror with the 21 of 13 Nov 2026 and 249 stars"); // Changed with Joe's approval, 14 Dec 2026
+@@ -181 +182,3 @@ if (!postgresBin()) {
+-    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === "21:249", "the mirror holds 21 games and 249 stars");
++    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === "23:243", "the mirror holds 23 games and 243 stars"); // Changed with Joe's approval, 14 Dec 2026
++    // The mirror after every migration is today's list (the static seed is history since 14 Dec 2026).
++    check(q("SELECT array_to_string(retired, ',') FROM public.game_retirement;") === [...retired].sort().join(), "the migrations leave the mirror at today's list");
+@@ -185 +188 @@ if (!postgresBin()) {
+-    // 248 live stars and one on a retired game (Gradient), and a completed challenge on each.
++    // 242 live stars and one on a retired game (Gradient), and a completed challenge on each.
+@@ -192 +195 @@ if (!postgresBin()) {
+-    check(q(`SELECT public.practice_star_total('${U}');`) === "248", "the star total leaves the retired game's star out (248 of 249)");
++    check(q(`SELECT public.practice_star_total('${U}');`) === "242", "the star total leaves the retired game's star out (242 of 243)");
+@@ -194 +197 @@ if (!postgresBin()) {
+-    check(!/diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)) && /obsidian/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "248 live stars unlock Obsidian, not Diamond");
++    check(!/diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)) && /obsidian/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "242 live stars unlock Obsidian, not Diamond");
+@@ -197 +200 @@ if (!postgresBin()) {
+-    check(q(`SELECT public.practice_star_total('${U}');`) === "249" && /diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)), "every live star unlocks Diamond");
++    check(q(`SELECT public.practice_star_total('${U}');`) === "243" && /diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)), "every live star unlocks Diamond");
+@@ -199 +202 @@ if (!postgresBin()) {
+-    check(/"stars": 249/.test(facts) && !/"tiles"/.test(facts), `the badge facts count live stars only and leave Gradient out of the starred games`);
++    check(/"stars": 243/.test(facts) && !/"tiles"/.test(facts), `the badge facts count live stars only and leave Gradient out of the starred games`);
+@@ -202 +205 @@ if (!postgresBin()) {
+-    check(q(`SELECT public.practice_star_total('${U}');`) === "250", "bring-back: the restored game's star counts again");
++    check(q(`SELECT public.practice_star_total('${U}');`) === "244", "bring-back: the restored game's star counts again");
+diff --git a/scripts/sound-review-fixes-check.ts b/scripts/sound-review-fixes-check.ts
+index 21575681a..9d994df26 100644
+--- a/scripts/sound-review-fixes-check.ts
++++ b/scripts/sound-review-fixes-check.ts
+@@ -63 +63,2 @@ for (const slot of Object.keys(NEW_GAME_SOUND_FILES)) {
+-  check(live(prefixOf(slot)), `${slot}: not a live (unretired) game's slot`);
++  // Changed with Joe's approval, 14 Dec 2026: retired games keep their recordings (Operator and Brimful, 14 Dec 2026).
++  check(games.has(prefixOf(slot)), `${slot}: not a game's slot`);
+diff --git a/scripts/standard-number-check.ts b/scripts/standard-number-check.ts
+index 35f96f897..9dedaae89 100644
+--- a/scripts/standard-number-check.ts
++++ b/scripts/standard-number-check.ts
+@@ -58,0 +59 @@ import { pinPreBallparkBullseyes } from "../src/lib/duel/ballparkBullseyes"; //
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Changed with Joe's approval, 14 Dec 2026
+@@ -74,0 +76 @@ pinPreBallparkBullseyes(true); // Changed with Joe's approval, 22 Nov 2026
++pinPreNumberRedesign(true); // Changed with Joe's approval, 14 Dec 2026 (routine consequence of the Number redesign's stamps)

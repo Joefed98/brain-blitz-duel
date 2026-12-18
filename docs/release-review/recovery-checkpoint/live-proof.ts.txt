@@ -1,0 +1,29 @@
+import {generatePuzzle,gradeAnswer} from "./src/lib/duel/generate.server";
+import {withSeededRandom} from "./src/lib/duel/random";
+import {arcadeSeed} from "./src/lib/duel/arcade.server";
+import {puzzleTimeLimitMs} from "./src/lib/duel/registry";
+import {encodeNumline} from "./src/lib/duel/numline";
+import {ballparkOff,ballparkTruths} from './scripts/number-ballpark-bulls-record'
+const banks=JSON.parse((await Bun.file('src/lib/duel/retroFiveDeals.server.ts').text()).split(' = ')[1].split(';')[0])
+for(const level of ['easy','normal','hard','expert']){
+ let ok=0, cap=0, prefixes=0,bad=0
+ for(let n=0;n<12;n++){
+ const seed=9100+n;const opts={bankSeed:seed,...(level!=='normal'?{level}:{})}
+ const p=withSeededRandom(seed,()=>generatePuzzle('breaker',opts))
+ const index=withSeededRandom(seed,()=>arcadeSeed()),list=banks.breaker[level]
+ if(p.brkRev===15&&p.seed===list[((index%list.length)+list.length)%list.length])ok++
+ }
+ for(const seed of [9100,9113,9126,9139,9152]){
+ const p=withSeededRandom(seed,()=>generatePuzzle("numline",{bankSeed:seed,...(level!=='normal'?{level}:{})}))
+ const v=ballparkTruths(p), inside=ballparkOff(v,.004),outside=ballparkOff(v,.022),limit=puzzleTimeLimitMs(p)
+ for(let n=0;n<=v.length;n++){
+ const g=gradeAnswer(p,encodeNumline(v.map((_,i)=>i<n?inside[i]:outside[i])),limit)
+ const expected=170+Math.min(30,n*(['easy','normal'].includes(level)?2.5:3))
+ if(Math.abs(g.score-expected)>.51||((g.score===200)!==(expected===200)))bad++
+ cap++
+ if(n>0&&n<v.length){const h=gradeAnswer(p,encodeNumline(v.slice(0,n)),0);prefixes++; if(h.isCorrect||h.score>=150)bad++}
+ }
+ }
+ console.log({level,ok,cap,prefixes,bad})
+ if(ok!==12 || cap!==80 || prefixes!==70 || bad!==0) throw Error(level)
+}

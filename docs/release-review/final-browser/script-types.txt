@@ -1,0 +1,20 @@
+{"extends":"./tsconfig.json","include":["src/**/*.d.ts","scripts/phone-gap-check.ts","scripts/answer-board-size-check.ts","scripts/speed-history-geometry.ts","scripts/first-paint-check.ts","scripts/arcade-lowend-check.ts","scripts/puzzle-frame-lib.ts"]}
+scripts/arcade-lowend-check.ts(67,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-perf.ts(66,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-perf.ts(247,57): error TS4111: Property 'NODE_OPTIONS' comes from an index signature, so it must be accessed with ['NODE_OPTIONS'].
+scripts/arcade-perf.ts(297,19): error TS4111: Property 'PERF_FUNCS' comes from an index signature, so it must be accessed with ['PERF_FUNCS'].
+scripts/arcade-perf.ts(516,82): error TS2345: Argument of type 'string | undefined' is not assignable to parameter of type 'string'.
+  Type 'undefined' is not assignable to type 'string'.
+scripts/arcade-play-check.ts(135,30): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/arcade-play-check.ts(161,5): error TS2532: Object is possibly 'undefined'.
+scripts/arcade-play-check.ts(310,57): error TS4111: Property 'NODE_OPTIONS' comes from an index signature, so it must be accessed with ['NODE_OPTIONS'].
+scripts/arcade-play-check.ts(947,13): error TS4111: Property '__extract' comes from an index signature, so it must be accessed with ['__extract'].
+scripts/arcade-play-check.ts(948,13): error TS4111: Property '__mods' comes from an index signature, so it must be accessed with ['__mods'].
+scripts/arcade-play-check.ts(949,13): error TS4111: Property '__arcadeLog' comes from an index signature, so it must be accessed with ['__arcadeLog'].
+scripts/arcade-play-check.ts(1080,11): error TS4111: Property '__extract' comes from an index signature, so it must be accessed with ['__extract'].
+scripts/arcade-play-check.ts(1087,11): error TS4111: Property '__mods' comes from an index signature, so it must be accessed with ['__mods'].
+scripts/arcade-play-check.ts(1088,11): error TS4111: Property '__arcadeLog' comes from an index signature, so it must be accessed with ['__arcadeLog'].
+scripts/arcade-play-check.ts(1089,11): error TS4111: Property '__frameGaps' comes from an index signature, so it must be accessed with ['__frameGaps'].
+scripts/first-paint-check.ts(54,15): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].
+scripts/fixed-clock.ts(30,12): error TS4114: This member must have an 'override' modifier because it overrides a member in the base class 'Date'.
+scripts/theme-screens.ts(1244,15): error TS4111: Property 'PLAYWRIGHT_CHROMIUM' comes from an index signature, so it must be accessed with ['PLAYWRIGHT_CHROMIUM'].

@@ -1,0 +1,32 @@
+--- a/scripts/phone-gap-check.ts
++++ b/scripts/phone-gap-check.ts
+@@ -73,6 +73,8 @@
+   panel: { top: number; bottom: number; left: number; right: number } | null;
+   panelCovers: string[];
+   panelFigures: string[];
++  /** The slot holds a stage's own figure (useFrameFigure), not the board's progress. // Changed with Joe's approval, 15 Dec 2026 */
++  panelOwn: boolean;
+   boardFigures: string[];
+   /** The free height above the first thing the stage draws (the status pills aside), from the region's top. */
+   free: number;
+@@ -113,6 +115,7 @@
+       panel: p ? { top: p.top, bottom: p.bottom, left: p.left, right: p.right } : null,
+       panelCovers: covers,
+       panelFigures: values(panelEl, "[data-figure-value]"),
++      panelOwn: Boolean(panelEl?.querySelector("[data-figure-own]")), // // Changed with Joe's approval, 15 Dec 2026
+       // The board's figures the panel carries: the goal's progress, and the status pills when they sit above the board
+     // (mirrored, hidden there); pills under the board stay visible on it and are not repeated.
+     boardFigures: (() => {
+@@ -269,7 +272,11 @@
+         }
+         // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
+         if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
+-        if (s.panel && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
++        // // Changed with Joe's approval, 15 Dec 2026 (the Pattern redesign: a stage's own figure, useFrameFigure, is moves against par, not the board's
++        // progress, so it is held to showing its number; puzzle-frame-check holds "no figure twice"). The default still
++        // carries exactly the board's own figures.
++        if (s.panel && s.panelOwn && !s.panelFigures.some((v) => /\d/.test(v))) failures.push(`${where}: the stage's own figure shows no number`);
++        if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
+         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
+         proofs++;
+       } catch (e) {

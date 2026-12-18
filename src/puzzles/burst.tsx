@@ -1,10 +1,11 @@
 import { retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
-import { heldHorizontal } from "@/lib/desktop";
+import { burstControls } from "@/lib/arcade/burstControls";
+import { heldHorizontal, horizontalOf } from "@/lib/desktop";
 import { useFissionThumb } from "@/lib/arcade/fissionThumb";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
-import { useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, type PointerEvent } from "react";
 
 import { ArcadeControlButton } from "@/components/puzzles/ArcadeControlButton";
 
@@ -17,7 +18,8 @@ import {
   BURST_GOLD,
   BURST_INPUT_FIRE,
   BURST_INPUT_MOVE,
-  BURST_REV_SMALL,
+  BURST_REV_DIRECTIONAL,
+  isBurstRetro,
   BURST_V8_GOLDENS,
   BURST_V10_GOLDENS,
   burstStdParts,
@@ -60,9 +62,9 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 function IntroExample() {
   return (
     <ArtStill
-      game={burstArtGameFor(BURST_REV_SMALL)}
+      game={burstArtGameFor(BURST_REV_DIRECTIONAL)}
       worldW={BURST_WORLD_W}
-      worldH={burstWorldHFor(BURST_REV_SMALL)}
+      worldH={burstWorldHFor(BURST_REV_DIRECTIONAL)}
       ticks={150}
       input={null}
       caption="Fire straight up to split the atoms. Clear each wave quickly for a bonus; don't let one touch you."
@@ -76,10 +78,25 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   /** Arrow press/release waiting to be sent: −1/1 = head for a wall, 0 = stop here. */
   const arrowEdge = useRef<number | null>(null);
   const keyMove = useRef(heldHorizontal());
-  const thumb = useFissionThumb();
+  const retro = isBurstRetro(data?.burstRev);
+  const directional = data?.burstRev === BURST_REV_DIRECTIONAL;
+  const thumb = useFissionThumb() && !retro;
+  const controls = useMemo(burstControls, [data?.seed, data?.burstRev, puzzleLevel(data)]);
+  useEffect(() => {
+    if (!directional) return;
+    if (locked) controls.clear();
+    window.addEventListener("blur", controls.clear);
+    document.addEventListener("visibilitychange", controls.clear);
+    return () => {
+      window.removeEventListener("blur", controls.clear);
+      document.removeEventListener("visibilitychange", controls.clear);
+      controls.clear();
+    };
+  }, [controls, directional, locked]);
   const thumbX = useRef<number | null>(null);
 
   const tickInput = (state: BurstState): PointerPayload | null => {
+    if (directional) return controls.tick(state);
     // One thumb: the move towards the touch follows the fire on the next tick.
     if (thumbX.current !== null) {
       const a = thumbX.current;
@@ -93,8 +110,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     return { k: BURST_INPUT_MOVE, a, b: 0, c: 0 };
   };
 
-  const holdStart = (dir: -1 | 1) => () => { arrowEdge.current = dir; };
-  const holdEnd = () => { arrowEdge.current = 0; };
+  const holdStart = (dir: -1 | 1) => (event: PointerEvent<HTMLButtonElement>) => {
+    if (directional) controls.press("touch:" + event.pointerId, dir);
+    else arrowEdge.current = dir;
+  };
+  const holdEnd = (event: PointerEvent<HTMLButtonElement>) => {
+    if (directional) controls.release("touch:" + event.pointerId);
+    else arrowEdge.current = 0;
+  };
 
   const fire = (): PointerPayload => {
     fireFlip.current ^= 1;
@@ -108,13 +131,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   // One game object per stamp and level (stage 3 of the Retro overhaul: a level wraps init).
   const game = useMemo(() => burstArtGameFor(data?.burstRev, puzzleLevel(data)), [data?.burstRev, puzzleLevel(data)]);
   return (
-    <div data-stage-column="2" className="flex min-h-0 w-full flex-1 flex-col gap-2">
+    <div onPointerCancelCapture={(event) => {
+      if (directional && event.target instanceof HTMLCanvasElement) controls.cancelTap();
+    }} data-stage-column="2" className="relative flex min-h-0 w-full flex-1 flex-col gap-2" style={retro ? { containerType: "size", gap: 0 } : undefined}>
     <ArcadeCanvasStage
       diagKey="burst"
       scene={burstScene(burstWorldHFor(data?.burstRev))}
       label={gameDisplayName("burst")}
       background="#000000"
       fitWorld
+      portraitFill={retro}
+      renderAtCanvasSize={retro}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -127,9 +154,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       encodeRun={encodeBurstRun}
       // Stage 12 F4: every run holds for its finish (FLAWLESS! on a complete run, the RUN BANKED marquee otherwise; the
       // answer is fixed and sent first; display only).
-      endHoldMs={() => retroFinishHoldMs("burst")}
+      endHoldMs={() => retroFinishHoldMs("burst") + (retro ? 1050 : 0)}
       tickInput={tickInput}
       pointer={(kind, x) => {
+        if (directional) {
+          if (kind === "down") controls.shoot("tap");
+          return null;
+        }
         // One thumb (fissionThumb.ts): touching fires and heads for the thumb's x; dragging follows; lifting stops.
         if (thumb) {
           if (kind === "down") {
@@ -143,6 +174,17 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
         return kind === "down" ? fire() : null;
       }}
       keys={(kind, key, send, _state, event) => {
+        if (directional) {
+          if (key === " ") {
+            if (kind === "down" && !event.repeat) controls.shoot("key");
+            return true;
+          }
+          const dir = horizontalOf(key);
+          if (!dir) return false;
+          if (kind === "up") controls.release(key);
+          else if (!event.repeat) controls.press(key, dir);
+          return true;
+        }
         // Space fires (a tap); ←/→ (A/D) are the two arrow buttons, held.
         if (key === " ") {
           if (kind === "down" && !event.repeat) send(fire());
@@ -157,10 +199,24 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
+    {retro && (
+      <div data-game-controls="pad" style={{marginTop:-44,paddingInline:0}} className="relative z-10 grid h-11 shrink-0 bg-transparent touch-none select-none grid-cols-2 font-['Press_Start_2P',ui-monospace,monospace] text-xs text-[#94ffba]">
+        {/* Keep the labels below the cannon. Extend each button's touch surface into the chamber
+            so the bottom 18% accepts a hold while another finger taps the glass above it. */}
+        {([-1, 1] as const).map(dir => (
+          <ArcadeControlButton variant="ghost" key={dir} type="button" aria-label={dir < 0 ? "Move left" : "Move right"} disabled={locked}
+            className={`relative flex h-full w-full items-end pb-2 rounded-none bg-transparent text-xs text-[#94ffba] hover:bg-transparent hover:text-[#94ffba] border-dashed border-[#4be88a88] px-3 before:absolute before:inset-x-0 before:bottom-full before:h-[max(0px,calc(18cqh-44px))] before:border-t before:border-dashed before:border-[#4be88a88] before:bg-linear-to-b before:from-[#4be88a19] before:to-[#4be88a06] active:bg-[#4be88a26] ${dir < 0 ? "justify-start border-r before:border-r" : "justify-end"}`}
+            onPressStart={holdStart(dir)} onPressEnd={holdEnd}>
+            {dir < 0 ? "◀ HOLD" : "HOLD ▶"}
+          </ArcadeControlButton>
+        ))}
+        <span className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border border-[#4be88a] bg-[#03140c] px-2 py-1">▲ TAP TO FIRE</span>
+      </div>
+    )}
     {/* Two large arrows (76 px tall, half the width each); the arcade play screen puts their bottom 16 px above the visible bottom (15 Oct 2026). */}
     {/* 3 Nov 2026 (Joe's audit; look only): the same 76 px row and tap boxes, drawn slim and translucent in the game's Retro cyan (a thin
         neon frame, a faint fill, the pixel font's arrows) in place of the chunky orange-outlined buttons. */}
-    {thumb ? null : <div data-home-bar-clear="32" data-game-controls="pad" className="grid h-[76px] shrink-0 touch-none select-none grid-cols-2 items-start gap-4">
+    {thumb || retro ? null : <div data-home-bar-clear="32" data-game-controls="pad" className="grid h-[76px] shrink-0 touch-none select-none grid-cols-2 items-start gap-4">
       <ArcadeControlButton type="button" data-home-bar-fill="" aria-label="Move left" disabled={locked} className="h-[76px] w-full rounded-[10px] border border-[rgba(61,255,224,0.45)] bg-[rgba(61,255,224,0.06)] p-0 font-['Press_Start_2P',ui-monospace,monospace] text-[30px] leading-none text-[#3DFFE0] [text-shadow:0_0_8px_rgba(61,255,224,0.6)] active:border-[rgba(61,255,224,0.85)] active:bg-[rgba(61,255,224,0.18)] before:content-['◀']" onPressStart={holdStart(-1)} onPressEnd={holdEnd} />
       <ArcadeControlButton type="button" data-home-bar-fill="" aria-label="Move right" disabled={locked} className="h-[76px] w-full rounded-[10px] border border-[rgba(61,255,224,0.45)] bg-[rgba(61,255,224,0.06)] p-0 font-['Press_Start_2P',ui-monospace,monospace] text-[30px] leading-none text-[#3DFFE0] [text-shadow:0_0_8px_rgba(61,255,224,0.6)] active:border-[rgba(61,255,224,0.85)] active:bg-[rgba(61,255,224,0.18)] before:content-['▶']" onPressStart={holdStart(1)} onPressEnd={holdEnd} />
     </div>}
@@ -174,7 +230,7 @@ export function burstLine(r: { wave: number; score: number; hits: number; livesL
 
 function Reveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (puzzle.type !== "burst") return null;
-  const result = replayBurstRun(puzzle.seed, myAnswer ?? "", puzzle.burstRev);
+  const result = replayBurstRun(puzzle.seed, myAnswer ?? "", puzzle.burstRev, puzzleLevel(puzzle));
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">
@@ -208,7 +264,7 @@ export const burstPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: BURST_TIME_MS,
   revealMs: 6_000,
-  generate: () => ({ type: "burst", seed: 1, burstRev: BURST_REV_SMALL }) satisfies BurstPuzzleData,
+  generate: () => ({ type: "burst", seed: 1, burstRev: BURST_REV_DIRECTIONAL }) satisfies BurstPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

@@ -1,0 +1,4 @@
+running 1 check(s) at quick depth...
+  standard-live-check.ts ... PASS (341.4s)
+
+1/1 passed

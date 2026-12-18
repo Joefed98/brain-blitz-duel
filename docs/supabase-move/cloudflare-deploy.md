@@ -93,5 +93,7 @@ The heavy chunks (`generate.server` 8.6 MB, `puzzleBank.server` 4.4 MB, `diction
 
 ## Rollback
 
-Nothing to roll back on joulz.uk: it is still Lovable's. To stop the Worker, delete it (Workers & Pages → joulz
-→ Settings → Delete) or disable the workflow (Actions → Deploy to Cloudflare → ⋯ → Disable).
+joulz.uk runs on this Worker since the Supabase move (9 Nov 2026), so a rollback is Cloudflare's: Workers & Pages →
+joulz → Deployments → the earlier version → ⋯ → Rollback (code only; migrations stay applied). The steps, and what to do
+next, are in `docs/runbook/rollback.md` (updated 11 Dec 2026; this section said there was nothing to roll back while
+joulz.uk was still Lovable's).

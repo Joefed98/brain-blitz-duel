@@ -198,7 +198,19 @@ function probe() {
       const strip = document.querySelector("[data-arena-hud]");
       return strip ? { inRotor: Boolean(strip.closest("[data-arena-rotor]")), ...box(strip)! } : null;
     })(),
-    canvases: arena ? [...arena.querySelectorAll("canvas")].map((c) => ({ w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight })) : [],
+    canvases: arena ? [...arena.querySelectorAll("canvas")].map((c) => {
+      let softwareVault = false;
+      if (c.matches("canvas.sc-canvas")) {
+        const gl = c.getContext("webgl2");
+        if (gl) {
+          const info = gl.getExtension("WEBGL_debug_renderer_info");
+          const renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+          softwareVault = /swiftshader|llvmpipe|softpipe|software/i.test(renderer)
+            && (window as unknown as { __DUELZ_3D_FULL__?: boolean }).__DUELZ_3D_FULL__ !== true;
+        }
+      }
+      return { w: c.width, h: c.height, cssW: c.offsetWidth, cssH: c.offsetHeight, softwareVault };
+    }) : [],
     controls,
   };
 }
@@ -294,7 +306,10 @@ function judgeGame(m: Probe, type: PuzzleType, problems: string[]) {
     const ratio = Math.min(2, m.dpr);
     for (const c of m.canvases) {
       if (c.cssW < 2) continue;
-      if (Math.abs(c.w - c.cssW * ratio) > 2) problems.push(`canvas ${c.w}px wide for ${c.cssW}px CSS at pixel ratio ${ratio}`);
+      const expected = type === "safe" && c.softwareVault ? ratio * 0.7 : ratio;
+      if (Math.abs(c.w - c.cssW * expected) > 2) problems.push(`canvas ${c.w}px wide for ${c.cssW}px CSS at pixel ratio ${expected}`);
+      if (type === "safe" && c.softwareVault && Math.abs(c.h - c.cssH * expected) > 2)
+        problems.push(`vault canvas ${c.h}px high for ${c.cssH}px CSS at pixel ratio ${expected}`);
     }
   } else if (want === "rotate") problems.push("no world on a rotate game");
   if (m.hintBox && m.column && m.hintBox.r > m.column.x + 0.5) problems.push(`the controls hint (${m.hintBox.x.toFixed(0)}..${m.hintBox.r.toFixed(0)}) runs over the play column (from ${m.column.x.toFixed(0)})`);

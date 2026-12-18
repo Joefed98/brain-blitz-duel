@@ -9,6 +9,7 @@
 import { useEffect, useState } from "react";
 
 import { useAccount } from "@/lib/account/accountApi";
+import { RATED_PLAY_FOR_EVERYONE } from "@/config/ratedConfig";
 import { checkOverride } from "@/lib/checkOverride";
 
 import { ratedBackend, setRatedBackend, type RatedBackend, type RatedStatus } from "./backend";
@@ -99,4 +100,15 @@ export function useRatedStatus(): RatedStatus | null {
     };
   }, [known, who]);
   return known ? state : null;
+}
+
+/**
+ * Whether rated play is open to this player now (journeys fixes, Dec 2026, B11): for everyone once
+ * RATED_PLAY_FOR_EVERYONE is on, else for the testers the server says it is open to. Pages that would talk about
+ * ratings ("No ratings yet … once you've played rated matches", "Rated wins", the Rating board) say so, or draw
+ * nothing, while it is not: nobody can play rated yet.
+ */
+export function useRatedPlayOpen(): boolean {
+  const status = useRatedStatus();
+  return RATED_PLAY_FOR_EVERYONE || status !== null;
 }
