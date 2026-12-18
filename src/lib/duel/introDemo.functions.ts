@@ -13,7 +13,7 @@ import { WHACK_REV_LAWN } from "@/lib/arcade/whack";
 import { fillominoEverySizeGiven } from "./regionsSizes";
 import { WORDFALL_REV } from "@/lib/arcade/wordfall";
 import { BRK_REV_SMOOTH } from "@/lib/arcade/breaker";
-import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
+import { TILT_REV_BIG, TILT_REV_THREE, TILT_REV_LEAN } from "@/lib/arcade/tilt";
 import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_ZOOM } from "@/lib/arcade/hover";
@@ -349,7 +349,8 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // tiltRev 11 (3 Nov 2026) takes the gold stars away and its HUD shows the par: only a demo recorded on 11 plays.
   // tiltRev 12 (3 Nov 2026) draws bigger marbles, cups and keys in walnut and brass: only a demo recorded on 12 plays.
   // tiltRev 13 (D6, 23 Nov 2026) plays three of tiltRev 12's four mazes: only a demo recorded on 13 plays.
-  if (data.type === "tilt" && demo?.puzzle.type === "tilt" && demo.puzzle.tiltRev !== TILT_REV_THREE) return null;
+  // tiltRev 14 (the Strategy redesign build, 18 Dec 2026) leans the disc with a pad: only a demo recorded on 14 plays.
+  if (data.type === "tilt" && demo?.puzzle.type === "tilt" && demo.puzzle.tiltRev !== TILT_REV_LEAN) return null;
   // Roofbound flipRev 8 (expansion E7, docs/expansions/x200-flip.md): a taller cave whose height changes, moving spikes,
   // trails, checkpoints, speed zones and sweet spots. An older demo would show the short corridor (and none of them),
   // so Roofbound's stays stopped (the intro shows its still) until one is recorded on flipRev 8. flipRev 9 (27 Oct 2026)

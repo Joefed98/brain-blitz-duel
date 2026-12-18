@@ -1144,3 +1144,8 @@ From the signed Action gallery (#712) and Strategy gallery (#714). Stamps dealt:
 orbitRev 18 with no SET CHECKPOINT at any level; deal pin `orbitPreChase`; `docs/arcade-standard/orbit.md`).
 Display only: Orbit's 3D chase view (`src/lib/three/games/orbit3d.ts`, three-orbit-check) and its gallery finishes.
 Legacy fixture recorded on main before the stamp: `scripts/fixtures/orbit-chase-legacy.json.gz` (orbit-chase-check).
+Tilt **`tiltRev` 14** (`TILT_REV_LEAN`): the pad leans the disc on two axes, every marble 45 % of a cell, the par
+measured (stricter than 13's: `TILT_L_PAR_PCT`), deal `TILT_DEAL_LEAN` (`scripts/tilt-lean-deal.ts`), deal pin
+`tiltPreLean`; `docs/arcade-standard/tilt.md` "tiltRev 14". Legacy fixture recorded on main before the stamp:
+`scripts/fixtures/tilt-lean-legacy.json.gz` (tilt-lean-check). Display only: Iron Wall's first-person 3D view
+(`src/lib/three/games/bastion3d.ts`) and the leaned 3D table (`tilt3d.ts`).

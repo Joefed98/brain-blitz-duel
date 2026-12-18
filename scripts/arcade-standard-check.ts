@@ -47,7 +47,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
   // tiltRev 11 (3 Nov 2026): tiltRev 10's mazes with no gold stars, scored on par times and a clean run (tilt-rev11-check).
   // tiltRev 12 (3 Nov 2026): tiltRev 11's parts with bigger marbles and keys, from its proved deal (tilt-rev12-check).
   // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13, Normal on three mazes.
-  { type: "tilt", field: "tiltRev", rev: 13, batch: "A" },
+  // Pending Joe's yes, 18 Dec 2026 (the Strategy redesign build): tiltRev 14, the pad leans the disc.
+  { type: "tilt", field: "tiltRev", rev: 14, batch: "A" },
   // burstRev 11 (Nov 2026, the scoring audit): burstRev 10's play and parts; the last life free, wasted beams cost.
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12, kinder wave clears;
   // then burstRev 13, bigger atoms.

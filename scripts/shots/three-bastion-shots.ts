@@ -8,7 +8,7 @@
  * Plays the practice round's fixed intro example with a skill-band bot's input log (scripts/audit/botLog.ts, through
  * the dev-only hook in src/lib/arcade/auditInput.ts) on a virtual clock, so the 2D and 3D pictures show the same tick.
  * The 3D view is the FULL tier (`__DUELZ_3D_FULL__`). A dev server must be running (`bun run dev`). Writes the raw PNGs
- * `bastion-<w>x<h>-<2d|3d>-t<tick>.png`; `--end` also shoots the finish at 300, 1200 and 2400 ms after the run ends.
+ * `bastion-<w>x<h>-<2d|3d>-t<tick>.png`; `--end` also shoots the finish at 300, 1000 and 1600 ms after the run ends (inside the 1.8 s hold).
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -87,9 +87,15 @@ for (const [w, h] of SIZES) {
         const ended = await page.evaluate(() => (window as unknown as { __ended?: number }).__ended ?? 0);
         if (ended) break;
         await page.clock.runFor(250);
+        if (process.env["SHOTS_TRACE"] && !(await page.evaluate(() => !!document.querySelector("canvas[data-three-view]")))) {
+          await page.screenshot({ path: join(OUT, "trace-gone.png") });
+          console.log("gone:", (await page.evaluate(() => document.body.innerText)).slice(0, 400).replace(/\n/g, " | "));
+          break;
+        }
+        if (process.env["SHOTS_TRACE"]) console.log("trace", await tickOf(page), await page.evaluate(() => `${location.pathname} shown=${!!document.querySelector("canvas[data-three-shown]")} canvas=${!!document.querySelector("canvas[data-three-view]")}`));
       }
       let at = 0;
-      for (const ms of [300, 1200, 2400]) {
+      for (const ms of [300, 1000, 1600]) {
         await page.clock.runFor(ms - at);
         at = ms;
         await page.waitForTimeout(300);

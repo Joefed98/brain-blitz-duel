@@ -403,8 +403,9 @@ function fakeHost(): ThreeHost {
   if (importers.length) fail(`loading: three.js imported outside src/lib/three/: ${importers.join(", ")}`);
   else pass("loading: three.js is imported only under src/lib/three/");
   const stage = readFileSync("src/puzzles/tilt.tsx", "utf8");
-  if (/view3d=\{data\?\.tiltRev === TILT_REV_THREE \? "tilt" : undefined\}/.test(stage)) pass("switch: the Tilt stage asks for its 3D view on today's stamp (tiltRev 13) only");
-  else fail("switch: the Tilt stage's view3d is not gated on tiltRev 13");
+  // Pending Joe's yes, 18 Dec 2026 (the Strategy redesign build: tiltRev 14's leaned table is drawn in 3D too).
+  if (/view3d=\{data\?\.tiltRev === TILT_REV_THREE \|\| data\?\.tiltRev === TILT_REV_LEAN \? "tilt" : undefined\}/.test(stage)) pass("switch: the Tilt stage asks for its 3D view on tiltRev 13 and 14 only");
+  else fail("switch: the Tilt stage's view3d is not gated on tiltRev 13 and 14");
 }
 
 console.log(failures ? `\nthree-tilt-check: ${failures} FAIL` : "\nthree-tilt-check: all PASS");

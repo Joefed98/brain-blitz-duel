@@ -364,3 +364,44 @@ Every older stamp, and every level round dealt before D6 (the era pin `d6PreLeve
 before. The level settings live in the sim and are mirrored in `src/lib/levels/gameLevels.ts`; D6's checks
 (`d6-normal-stamps-check`, `d6-cards-levels-check`, `d6-sports-levels-check`, `d6-strategy-levels-check`) prove the
 deals, the proofs and the mirror.
+
+## tiltRev 14 (the Strategy redesign build, 18 Dec 2026): the pad leans the disc
+
+From the signed Strategy gallery (#714, round 4, `docs/mockups/strategy-redesign/README.md` "Stamps"). Pending Joe's
+review in the draft PR.
+
+- **Steering.** The disc no longer turns. The pad under it leans the disc on two axes: input `k = 8`
+  (`TILT_INPUT_LEAN`), `a` = lean x + 64, `b` = lean y + 64 (each 0–128), sent on every move of the thumb and the
+  centre when it lets go. The sim holds the lean inside the pad's circle (`tiltLeanOf`, integer only) and pulls each
+  marble `GRAVITY × lean / 64` on each axis: a full lean pulls as hard as tiltRev 13's upright disc. Drags (`k = 7`)
+  do nothing on 14; tiltRev 13 and older keep only the drag's input range.
+- **Marble.** 45 % of a cell on every maze (`TILT_L_BALL`; tiltRev 13 had 41 %, 45 % on its fourth maze only).
+- **Mazes and parts.** tiltRev 13's exactly: Normal its three mazes, each level `TILT_LEVELS_V13`'s; the four parts
+  (core 140, par 24, clean run 12, speed 24) and their lines unchanged.
+- **Par (`TILT_L_PAR_PCT`, measured).** `bun scripts/tilt-lean-par.ts --seeds=32` plays the realistic elite (the
+  skill-band bot's Elite under HUMAN_LIMITS, its thumb on the pad at 14 lean units a tick) on the same 32 deal seeds
+  a level, turning (13) and leaning (14). Leaning is much quicker: the elite finished every maze within tiltRev 13's
+  par on 97 % of leaned runs against 38 % turning (Normal), and reached 200 on 31 of 32 (11 turning). Each figure is
+  the least percent of tiltRev 13's par that keeps the elite's every-maze-within-par share at tiltRev 13's:
+
+  | Level | 13's share | Figure |
+  |---|---|---|
+  | Normal | 38 % | 62 % |
+  | Easy | 88 % | 100 % (kept: leaning only raises it) |
+  | Hard | 44 % | 53 % |
+  | Expert | 41 % | 56 % |
+
+  The gallery expected a looser par; the measurement says stricter. This is for Joe's call: keeping tiltRev 13's par
+  (all 100) would let the realistic elite reach 200 on about 97 % of runs at every level.
+- **Deals.** Every tiltRev 13 deal seed (Normal 334, each level 120) is played by the oracle on 14 (the thumb slid on
+  the pad at 16 units a tick, held to HUMAN_LIMITS) and kept when its log replays through the server to exactly 200 with
+  every part full and no new slide sooner than 9 ticks after the last began (`scripts/tilt-lean-deal.ts`, witnesses
+  `scripts/fixtures/tilt-lean-deal-witness.json.gz`, the deal `src/lib/duel/tiltDealLean.server.ts`). Kept: Normal
+  334 of 334, Easy 120 of 120, Hard 118 of 120, Expert 117 of 120 (689 seeds, every one proved at 200; the five
+  dropped the oracle could not finish within par). Rooms deal 14 at every level; the pin `tiltPreLean` deals 13 as before.
+- **Legacy.** `scripts/fixtures/tilt-lean-legacy.json.gz` (48 tiltRev 13 runs recorded on main bf811eed) replays
+  exactly (tilt-lean-check).
+- **Display only.** The 3D table (camera 21° from straight down, the disc fitted to the width less 6 px a side, the
+  board leaning up to 6.5° with the pad), the pad and its caption, the callout strip ("Into the pit", "Under par",
+  "Time up"), the win's gold ring and sparks at the last cup, then the table dims from 0.9 s and RUN BANKED is up by
+  1.7 s (the stage holds 2.6 s). The 2D fallback draws the disc upright with the same pad, callouts and finish.

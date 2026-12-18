@@ -8,7 +8,7 @@
  * Plays the practice round's fixed intro example with a skill-band bot's input log (scripts/audit/botLog.ts, through
  * the dev-only hook in src/lib/arcade/auditInput.ts) on a virtual clock, so the 2D and 3D pictures show the same tick.
  * The 3D view is the FULL tier (`__DUELZ_3D_FULL__`). A dev server must be running (`bun run dev`). Writes the raw PNGs
- * `orbit-<w>x<h>-<2d|3d>-t<tick>.png`; `--end` also shoots the finish at 300, 1200 and 2400 ms after the run ends.
+ * `orbit-<w>x<h>-<2d|3d>-t<tick>.png`; `--end` also shoots the finish at 300, 1300 and 2300 ms after the run ends (inside the 2.6 s hold).
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -89,7 +89,7 @@ for (const [w, h] of SIZES) {
         await page.clock.runFor(250);
       }
       let at = 0;
-      for (const ms of [300, 1200, 2400]) {
+      for (const ms of [300, 1300, 2300]) {
         await page.clock.runFor(ms - at);
         at = ms;
         await page.waitForTimeout(300);

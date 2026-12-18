@@ -145,10 +145,11 @@ console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
 
 console.log("3. Tilt tiltRev 13: Normal deals three mazes");
 {
-  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 13, "tilt: rooms deal tiltRev 13 (three mazes, speed full by 55 s); LIVE_BANDS lists it");
+  // Pending Joe's yes, 18 Dec 2026 (the Strategy redesign build deals tiltRev 14; its pin tiltPreLean deals tiltRev 13 as before).
+  ok(TILT_REV_THREE === 13 && TILT_T_MAZES === 3 && TILT_T_SPEED_FULL_S === 55 && LIVE_BANDS.tilt.rev === 14, "tilt: tiltRev 13 has three mazes, speed full by 55 s; LIVE_BANDS lists the dealt tiltRev 14");
   for (let n = 0; n < 8; n++) {
-    const p = deal("tilt", n);
-    ok(p.tiltRev === 13 && TILT_DEAL_V13.includes(p.seed) && !("level" in p), `tilt: Normal deal ${n} is tiltRev 13 from TILT_DEAL_V13`);
+    const p = pinned("tiltPreLean", () => deal("tilt", n));
+    ok(p.tiltRev === 13 && TILT_DEAL_V13.includes(p.seed) && !("level" in p), `tilt: under tiltPreLean, Normal deal ${n} is tiltRev 13 from TILT_DEAL_V13`);
   }
   const old = pinned("tiltPreThree", () => deal("tilt", 0));
   ok(old.tiltRev === TILT_REV_BIG && TILT_DEAL_V12.includes(old.seed), "tilt: the era pin tiltPreThree deals tiltRev 12 from TILT_DEAL_V12");

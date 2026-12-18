@@ -206,6 +206,8 @@ export const DEAL_PINS = {
   orbitPreOvercharge: { texts: false },
   /** arcade.server.ts: Orbit orbitRev 18 at every level, before orbitRev 19 took SET CHECKPOINT away (the Action redesign build, 18 Dec 2026). */
   orbitPreChase: { texts: false },
+  /** arcade.server.ts: Tilt tiltRev 13 at every level, before tiltRev 14 leaned the disc (the Strategy redesign build, 18 Dec 2026). */
+  tiltPreLean: { texts: false },
   /** arcade.server.ts: Coral Pop bubbleRev 12 at every level, before bubbleRev 13's Overcharge (stage 12 O3, 4 Dec 2026). */
   bubblePreOvercharge: { texts: false },
   /** arcade.server.ts: Ball Tracker btRev 9 at every level, before btRev 10's Overcharge (stage 12 O3, 4 Dec 2026). */
