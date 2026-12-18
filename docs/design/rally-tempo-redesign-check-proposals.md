@@ -421,7 +421,7 @@ append, once and at the end of `runs`, one rallyRev 16 run (Normal's witness log
 `scripts/fixtures/rally-redesign-witnesses.json`, score 200) and one beatRev 15 run (the bot's flawless Normal log,
 score 200), keeping every stored run as it is. Nothing is appended until Joe says yes.
 
-## arcade-device-bottom-check (noted, no line proposed)
+## arcade-device-bottom-check, arcade-play-check and bottom-clearance-check (noted, no line proposed)
 
 Rally rallyRev 16 and Tempo beatRev 15 fill their slot to the controls, edge to edge (`portraitFill`, the
 `[data-arena-fill]` rule in `src/polish-layout/bottom.css` that keeps only the device's safe inset). The check still
@@ -429,3 +429,12 @@ wants every play column to end 16 px above the screen's bottom, so each fill gam
 34px / 0px above the bottom of the screen (want 16)"). Wavefront and Spacewalk, which this branch does not touch, fail
 the same 12 lines on this tree today. The fix belongs to whoever brought in the fill rule (the want for a fill game is
 the safe inset, not 16 px); no line is proposed here.
+
+arcade-play-check's layout pass says the same thing in its own words for every fill game ("arena 390.0x792.0 is not
+the 420:784 world aspect", "play column ends 0.0 px above the bottom (want 16)", and with a 34 px home bar "play
+column padded 34 px at the bottom (want 16)"). On this tree Rally and Tempo fail those lines exactly as Wavefront,
+Fission, Spacewalk and Meteor do, and Hover, Breaker, Blockzone, Flip, Swing, Moon Climb and Minefield fail its world
+aspect line. Rally's and Tempo's runs in that check play cleanly.
+
+bottom-clearance-check fails the same way: Rally 8 lines and Tempo 8 lines ("arcade play column ends 0px / 34px above
+the bottom (want 16)"), exactly as Wavefront, Spacewalk and Fission fail it on this tree.
