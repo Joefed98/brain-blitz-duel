@@ -4,8 +4,8 @@
  *  - the slim strip at the top: your place (4TH /6) and LAP n/3 at the left, the speed in KM/H at the right, and the
  *    slim energy bar under it (cyan, red when low); the score is the app's frame's;
  *  - one hint chip under the strip the first time each gesture is needed in the round (ride in a wheel; swipe up in a
- *    bend; swipe down leaving it; swipe to his side before the ring closes; hold below to sprint), with the finger
- *    drawn doing it, and the lower half outlined for the sprint;
+ *    bend; swipe down leaving it; swipe to his side before the ring closes; and on the bell lap's first 40 m, hold
+ *    below to sprint), with the finger drawn doing it, and the lower half outlined for the sprint;
  *  - the cover window: a gold arc closing round the ring behind the attacker's wheel, SWING OUT or TUCK IN under it;
  *  - juice words where they happen (IN #3'S SLIPSTREAM, PERFECT SWOOP, + SLINGSHOT, #4 KICKS, ON HIS WHEEL, SPRINT,
  *    BELL LAP, DING), and the finishes' words (FIRST OVER THE LINE; your place, dimmed; TIME in red).
@@ -295,9 +295,9 @@ export function slipstreamHint(s: Readonly<SlipstreamState>): SlipstreamHint {
   if (s.draftTicks === 0 && s.tick < 600) return { text: "RIDE IN A WHEEL TO SAVE ENERGY", gesture: "wheel" };
   if (s.swoops === 0 && s.up === 1) return { text: "LEAVING THE BEND: SWIPE DOWN", gesture: "dive" };
   if (s.swoops === 0 && s.up === 0 && s.height === 0 && popAge(s, 10) > 120 && slipstreamInBend(s.pos) && s.pos > SS_LAP / 2) return { text: "IN THE BEND: SWIPE UP TO CLIMB", gesture: "climb" };
-  // The bell lap's first 40 m, until you sprint.
+  // The bell lap's first 40 m (the gallery's: the zone stays while the first press drains the bar).
   const into = s.pos - 2 * SS_LAP;
-  if (into >= 0 && into < 40 * SS_M && s.sprint === 0) return { text: "HOLD BELOW TO SPRINT · ENERGY DRAINS", gesture: "sprint" };
+  if (into >= 0 && into < 40 * SS_M) return { text: "HOLD BELOW TO SPRINT · ENERGY DRAINS", gesture: "sprint" };
   return null;
 }
 
@@ -434,7 +434,9 @@ export function drawSlipstreamHud(ctx: CanvasRenderingContext2D, s: Readonly<Sli
       const into = (s.pos - 2 * SS_LAP) / (40 * SS_M);
       holdZone(ctx, 1 - Math.max(0, (into - 0.7) / 0.3));
       const ph = (s.tick % 90) / 90;
-      finger(ctx, W * 0.36, H * 0.8, { press: ph > 0.15 && ph < 0.85 ? 1 : 0.3, ring: ph > 0.15 ? Math.min(1, (ph - 0.15) / 0.35) : 0, label: "HOLD" });
+      // Pressed while you sprint (the finger is yours); otherwise it shows the press on a loop.
+      if (s.sprint === 1) finger(ctx, W * 0.36, H * 0.8, { press: 1, ring: 1, label: "HOLD" });
+      else finger(ctx, W * 0.36, H * 0.8, { press: ph > 0.15 && ph < 0.85 ? 1 : 0.3, ring: ph > 0.15 ? Math.min(1, (ph - 0.15) / 0.35) : 0, label: "HOLD" });
     }
   }
 

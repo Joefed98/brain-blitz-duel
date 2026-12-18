@@ -23,6 +23,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   minesweeper: "minesweeper", mahjong: "mahjong", homerun: "homerun", freekick: "freekick", racing: "racing",
   freecell: "freecell", tripeaks: "tripeaks", pokersquares: "pokerSquares", fivehands: "fiveHands", pyramid: "pyramid", golfsol: "golfSol", muggins: "muggins",
   minigolf: "minigolf", pool: "pool", curling: "curling", blockfall: "blockfall", alleyroll: "alleyroll", ricochet: "ricochet", bastion: "bastion",
+  slipstream: "slipstream",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   matchup: "the sparkly purple velvet over the whole screen, behind the header too (world centred)",
@@ -70,6 +71,7 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   blockfall: "the cabinet's dark navy glow runs on above, beside and below the well, settling to black",
   alleyroll: "the funfair alley's maroon walls run on beside the lane and the awning's fascia above, settling darker below",
   bastion: "the dusk sky, the field and the stone wall carried out to the sides, the wall settling darker below",
+  slipstream: "the velodrome's hall, banked boards and riders run on beside and below the world; with 3D on, the 3D frame's own edge carried out",
 };
 
 // Markup and analytic geometry only: no browser and no simulated layout engine.

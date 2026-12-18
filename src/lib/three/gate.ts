@@ -55,6 +55,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
   gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Slipstream (Sports, Dec 2026): the banked velodrome behind Captain Joulz's bike (Joe's signed-off gallery #725).
+  slipstream: () => import("@/lib/three/games/slipstream3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

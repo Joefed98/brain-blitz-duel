@@ -106,6 +106,8 @@ export const ARENA_SCENE_GAMES = [
   "ricochet",
   // Action (1 Nov 2026): Bastion's dusk, field and wall run on past the world (bastionTank.renderer.ts).
   "bastion",
+  // Slipstream (Dec 2026): the velodrome's boards, hall and riders run on past the world (slipstream.renderer.ts).
+  "slipstream",
 ] as const;
 
 /**

@@ -12,6 +12,7 @@ import { MINIGOLF_H, MINIGOLF_HOLES, MINIGOLF_W, type MinigolfState } from "./mi
 import { poolBlackOpen, POOL_H, POOL_SPOTS, POOL_W, type PoolState } from "./pool";
 import { curlShotTeam, curlTakeouts, CURL_STONE_PTS, CURLING_H, CURLING_H_V2, CURLING_H_V4, CURLING_STONES, CURLING_W, TEAM_MINE, type CurlingState } from "./curling";
 import { curlProject, CURL_VIEW_V1, CURL_VIEW_V2, CURL_VIEW_V4 } from "./curling.renderer";
+import { slipstreamPlace, type SlipstreamState } from "./slipstream";
 
 // homerunRev 5: an out is a miss moment, a perfect streak's growth a streak burst (the innings keeps its own counters).
 const homerunMisses = (s: HomerunState) => (s.inn ? s.inn.outs : 0) + s.hits.filter((h) => h.out === OUT_WHIFF || h.out === OUT_TAKEN || h.out === OUT_FOUL || h.out === OUT_CAUGHT).length;
@@ -156,3 +157,26 @@ export const CURLING_FX_V1: ArcadeFxSpec<CurlingState> = curlingFx(1);
 export const CURLING_FX_V4: ArcadeFxSpec<CurlingState> = curlingFx(4);
 /** The success layer for a stored curlRev. */
 export const curlingFxFor = (rev: number | null | undefined): ArcadeFxSpec<CurlingState> => ((rev ?? 1) >= 4 ? CURLING_FX_V4 : (rev ?? 1) >= 2 ? CURLING_FX : CURLING_FX_V1);
+
+/**
+ * Slipstream (Dec 2026): the replay's moments only. Its stage draws its own words over the riders
+ * (slipstreamHud.renderer.ts) and is not wrapped in the shared layer, so these counters name the highlights a stored
+ * run shows: every slingshot pass, every swoop with a burst, every attack covered, and first over the line, from
+ * counters the sim already keeps. Its miss is a mistimed dive or a rival riding past you: the sim's own pops (kinds 10
+ * and 4) on the tick they land.
+ */
+export const SLIPSTREAM_FX: ArcadeFxSpec<SlipstreamState> = {
+  game: "slipstream",
+  world: "realworld",
+  width: 390,
+  height: 720,
+  shake: false,
+  textInset: 40,
+  events: [
+    { kind: "perfect", count: (s) => s.slings, label: () => "SLINGSHOT!", textOnly: true },
+    { kind: "streak", count: (s) => s.swoops, label: () => "SWOOP!", textOnly: true },
+    { kind: "combo", count: (s) => s.covers, label: () => "ON HIS WHEEL!", textOnly: true },
+    { kind: "clear", count: (s) => (s.ended === 1 && slipstreamPlace(s) === 1 ? 1 : 0), label: () => "FIRST OVER THE LINE!", sweep: true },
+  ],
+  misses: [{ count: (s) => s.pops.filter((p) => p.t === s.tick && (p.k === 10 || p.k === 4)).length }],
+};

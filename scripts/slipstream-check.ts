@@ -57,6 +57,7 @@ import { slipstreamEncodeAndReplay, slipstreamOracleRun } from "./slipstream-ora
 import { SLIPSTREAM_DEAL_LEVELS, SLIPSTREAM_DEAL_SIZE } from "./slipstream-deal";
 import { entry, SLIPSTREAM_ENTRY_SEEDS } from "./arcade-standard/slipstream";
 import type { Level } from "../src/lib/levels/levels";
+import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 
 console.error = () => {};
 console.warn = () => {};
@@ -216,6 +217,9 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
 
 /* 3b. The second half's gestures. */
 {
+  // The registry's copy (gameLevels.ts, the Games page's levels and lever picture) is the sim's, level for level.
+  const reg = GAME_LEVELS.slipstream!.levels as Record<string, { settings: unknown }>;
+  for (const l of ["easy", "hard", "expert"] as const) ok(JSON.stringify(reg[l]?.settings) === JSON.stringify(SLIPSTREAM_LEVELS[l]), `levels: gameLevels.ts's ${l} mirrors SLIPSTREAM_LEVELS`);
   const lv = SLIPSTREAM_LEVELS.normal;
   const base = slipstreamInit(1);
   const sw = (t: number, a: number): ArcadeInputEvent => ({ t, k: SS_INPUT_SWIPE, a, b: 0, c: 0, d: 0 });

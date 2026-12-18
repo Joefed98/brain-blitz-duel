@@ -25,10 +25,11 @@ import {
 } from "@/lib/arcade/slipstream";
 import { slipstreamSounds } from "@/lib/fx/gameSounds";
 import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamArtGame, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
-import { encodeSlipstreamRun, replaySlipstreamRun, slipstreamDealOf, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
+import { encodeSlipstreamRun, slipstreamDealOf, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import type { SlipstreamPuzzleData } from "@/lib/duel/types";
+import { SlipstreamRunPicture } from "./slipstreamRunPicture";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const SLIPSTREAM_NAME = "Slipstream";
@@ -186,19 +187,8 @@ export function slipstreamLine(r: Pick<SlipstreamResult, "finished" | "time" | "
 }
 
 function SlipstreamReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
-  const data = slipstreamDealOf(puzzle);
-  if (!data) return null;
-  const result = replaySlipstreamRun(data.seed, myAnswer ?? "", data.level ?? null);
-  return (
-    <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-2 overflow-y-auto">
-      <p className="whitespace-normal break-words text-center font-mono text-base font-bold text-foreground">{`${result.score} points`}</p>
-      <p className="whitespace-normal break-words text-center font-mono text-sm text-foreground">{slipstreamLine(result)}</p>
-      {result.parts.map((part) => (
-        <p key={part.key} className="shrink-0 text-center font-mono text-sm text-foreground">{`${part.label}: ${part.detail} · ${part.points} of ${part.max}`}</p>
-      ))}
-      <p className="shrink-0 text-center font-mono text-sm text-muted-foreground">{`The same ${SS_RIVALS} rivals for everyone`}</p>
-    </div>
-  );
+  // The race's picture (the gallery's reveal): the same the arcade reveal draws over the stored breakdown.
+  return myAnswer && slipstreamDealOf(puzzle) ? <SlipstreamRunPicture puzzle={puzzle} myAnswer={myAnswer} /> : null;
 }
 
 /** Everything a PuzzleDefinition needs but key, category and generate. `timeLimitMs` is the round's clock. */
@@ -222,6 +212,7 @@ export const slipstreamPuzzleParts = {
   IntroExample: SlipstreamIntroExample,
   Stage: SlipstreamStage,
   Reveal: SlipstreamReveal,
+  RunPicture: SlipstreamRunPicture,
 };
 
 export { SlipstreamStage, SlipstreamReveal, SlipstreamIntroExample };

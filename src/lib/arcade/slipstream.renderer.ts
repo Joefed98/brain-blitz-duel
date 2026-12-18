@@ -18,11 +18,9 @@ import type { Level } from "@/lib/levels/levels";
 import type { ArenaAmbient, ArenaSceneView } from "./arenaScene.renderer";
 import { reducedMotion } from "./art.renderer";
 import { polyPath, project, projectPoly, type ChaseCam, type Projected, type V3 } from "./chaseCam";
-import {
-  rivalAt, slipstreamGameFor, slipstreamPartsSum, slipstreamPlace, slipstreamSeconds, SS_DIST, SS_E_MAX, SS_LAP_M, SS_LAPS, SS_M, SS_RIVALS, SS_RUN_TICKS,
-  type SlipstreamState,
-} from "./slipstream";
-import { bankAt, lineAt, slipstreamCam, SV_BAND, SV_HUD_H, SV_LAP, SV_TRACK_E, trackE, trackPoint } from "./slipstreamView";
+import { rivalAt, slipstreamGameFor, slipstreamPlace, SS_DIST, SS_EXIT_1, SS_LAP, SS_M, SS_RIVALS, type SlipstreamState } from "./slipstream";
+import { drawSlipstreamHud, slipstreamOpenAttack, SS_HUD_H, SS_HUD_W } from "./slipstreamHud.renderer";
+import { bankAt, lineAt, slipstreamCam, slipstreamRideE, SV_BAND, SV_LAP, SV_TRACK_E, trackE, trackPoint } from "./slipstreamView";
 
 export const SLIPSTREAM_WORLD_W = 390;
 export const SLIPSTREAM_WORLD_H = 720;
@@ -35,9 +33,7 @@ const H = SLIPSTREAM_WORLD_H;
 const GOLD = "#F2C75C";
 const CYAN = "#3FD7F2";
 const RED = "#E8374A";
-const GREEN = "#4CC24A";
 const TEXT = "#F5F5F7";
-const DIM = "#9AA6BA";
 const FONT = "Archivo, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 /** The rivals' jerseys, 1 to 5. */
 export const SLIPSTREAM_RIVAL_COLOURS = ["#E8374A", "#2F6BFF", "#4CC24A", "#B06CFF", "#F5F5F7"] as const;
@@ -48,18 +44,6 @@ function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, si
   ctx.font = `${weight} ${size}px ${FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = "middle";
-  ctx.fillStyle = colour;
-  ctx.fillText(s, x, y);
-}
-
-function popText(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, colour: string): void {
-  ctx.font = `900 ${size}px ${FONT}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 5;
-  ctx.lineJoin = "round";
-  ctx.strokeStyle = "rgba(10,15,28,0.9)";
-  ctx.strokeText(s, x, y);
   ctx.fillStyle = colour;
   ctx.fillText(s, x, y);
 }
@@ -404,8 +388,11 @@ function drawDraft(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: number, e: n
 function drawView(ctx: CanvasRenderingContext2D, s: SlipstreamState, b: Bounds): void {
   const still = reducedMotion();
   const tick = s.tick;
-  const cam = slipstreamCam(s.pos, s.lat);
+  const myE = slipstreamRideE(s.lat, s.height);
+  const cam = slipstreamCam(s.pos, s.lat, myE);
   drawHall(ctx, cam, b, tick);
+  drawChevrons(ctx, cam, s, still);
+  drawCoverRing(ctx, cam, s);
 
   // The drafts behind every rival still racing.
   for (let i = 0; i < SS_RIVALS; i++) {
@@ -426,8 +413,8 @@ function drawView(ctx: CanvasRenderingContext2D, s: SlipstreamState, b: Bounds):
     const colour = SLIPSTREAM_RIVAL_COLOURS[i]!;
     riders.push({ z: p.z, draw: () => drawRider(ctx, cam, o.pos / SS_M, trackE(o.lat), { jersey: colour, helmet: colour === "#F5F5F7" ? "#C9CED8" : "#141A2E", label: `${i + 1}`, me: false }, (o.pos / SS_M / 7.4) * Math.PI * 2) });
   }
-  const me = project(cam, trackPoint(s.pos / SS_M, trackE(s.lat)));
-  if (me) riders.push({ z: me.z, draw: () => drawRider(ctx, cam, s.pos / SS_M, trackE(s.lat), { jersey: GOLD, helmet: "#141A2E", label: "YOU", me: true }, (s.pos / SS_M / 7.4) * Math.PI * 2) });
+  const me = project(cam, trackPoint(s.pos / SS_M, myE));
+  if (me) riders.push({ z: me.z, draw: () => drawRider(ctx, cam, s.pos / SS_M, myE, { jersey: GOLD, helmet: "#141A2E", label: "YOU", me: true }, (s.pos / SS_M / 7.4) * Math.PI * 2) });
   riders.sort((a, c) => c.z - a.z);
   for (const r of riders) r.draw();
 
@@ -449,104 +436,131 @@ function drawView(ctx: CanvasRenderingContext2D, s: SlipstreamState, b: Bounds):
   }
 }
 
-/* ================================ HUD and moments ================================ */
+/* ================================ The swoop's chevrons and the cover ring ================================ */
 
-function drawHud(ctx: CanvasRenderingContext2D, s: SlipstreamState, tick: number, still: boolean): void {
-  ctx.fillStyle = "rgba(7,9,16,0.82)";
-  ctx.fillRect(0, 0, W, SV_HUD_H);
-  const y = 18;
-  text(ctx, `${slipstreamPartsSum(s)}`, 12, y, 20, TEXT, "left", 900);
-  ctx.font = `900 20px ${FONT}`;
-  const sw = ctx.measureText(`${slipstreamPartsSum(s)}`).width;
-  text(ctx, "PTS", 16 + sw, y + 2, 10, DIM, "left");
-  const place = slipstreamPlace(s);
-  text(ctx, ordinal(place), W / 2 - 46, y, 20, place === 1 ? GOLD : TEXT, "center", 900);
-  text(ctx, `/${SS_RIVALS + 1}`, W / 2 - 46 + 26, y + 2, 10, DIM, "left");
-  const lap = Math.min(SS_LAPS, Math.floor(s.pos / (SS_LAP_M * SS_M)) + 1);
-  text(ctx, `LAP ${lap}/${SS_LAPS}`, W / 2 + 46, y, 14, TEXT, "center", 900);
-  const kmh = Math.round((s.v * 216) / 256);
-  text(ctx, `${kmh}`, W - 40, y, 20, TEXT, "right", 900);
-  text(ctx, "KM/H", W - 12, y + 2, 10, DIM, "right");
-  // Energy: a slim bar along the strip's foot.
-  const share = s.energy / SS_E_MAX;
-  const low = share < 0.2;
-  const by = 36;
-  text(ctx, "ENERGY", 12, by + 2, 8, DIM, "left", 800);
-  const x0 = 52;
-  const x1 = W - 12;
-  ctx.fillStyle = "rgba(255,255,255,0.12)";
-  ctx.fillRect(x0, by - 1, x1 - x0, 6);
-  const flash = low && !still && Math.floor(tick / 10) % 2 === 0;
-  ctx.fillStyle = flash ? RED : low ? "#FF8A5C" : s.sprint && s.energy > 0 ? GOLD : s.draft >= 0 ? CYAN : "#E2BE74";
-  ctx.fillRect(x0, by - 1, (x1 - x0) * share, 6);
-}
-
-/** The status under the strip: in a slipstream (recovering), sprinting, out of energy. */
-function drawStatus(ctx: CanvasRenderingContext2D, s: SlipstreamState): void {
-  if (s.ended) return;
-  let msg = "";
-  let colour = CYAN;
-  if (s.draft >= 0) msg = s.sprint && s.energy > 0 ? `IN #${s.draft + 1}'S SLIPSTREAM · SPRINTING` : `IN #${s.draft + 1}'S SLIPSTREAM · RECOVERING`;
-  else if (s.sprint && s.energy > 0) {
-    msg = "SPRINTING";
-    colour = GOLD;
-  } else if (s.energy === 0) {
-    msg = "NO ENERGY";
-    colour = RED;
-  }
-  if (msg) popText(ctx, msg, W / 2, SV_HUD_H + 16, 12, colour);
-}
-
-function drawMoments(ctx: CanvasRenderingContext2D, s: SlipstreamState, still: boolean): void {
-  const tick = s.tick;
-  for (const p of s.pops) {
-    const age = tick - p.t;
-    if (age < 0 || age > 60) continue;
-    ctx.globalAlpha = clamp01(1 - age / 60);
-    const rise = still ? 0 : age * 0.4;
-    const y = 150 - rise;
-    if (p.k === 2) popText(ctx, `SLINGSHOT! PAST #${p.r + 1}`, W / 2, y - 18, 22, GOLD);
-    else if (p.k === 1) popText(ctx, `PAST #${p.r + 1}`, W / 2, y, 17, GREEN);
-    else if (p.k === 4) popText(ctx, `#${p.r + 1} GOES PAST`, W / 2, y, 15, "#FF8A5C");
-    else if (p.k === 6) popText(ctx, "OUT OF ENERGY", W / 2, y, 17, RED);
+/**
+ * The swoop's gold chevrons high on the banking round each bend's exit (e 3.9 … 6.7 m): dim over the sim's good window
+ * (lv.swoopGood either side of the exit), bright over its perfect one (lv.swoopPerfect), so a dive from the high line
+ * on bright gold is a perfect swoop (the bounds rule: the drawn window is the graded one). Brighter while you ride high.
+ */
+function drawChevrons(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: SlipstreamState, still: boolean): void {
+  const lap = Math.floor(s.pos / SS_LAP);
+  const good = s.lv.swoopGood / SS_M;
+  const perfect = s.lv.swoopPerfect / SS_M;
+  const glow = s.up === 1 ? 1 : 0.55;
+  for (const exit of [lap * SS_LAP + SS_EXIT_1, (lap + 1) * SS_LAP, (lap + 1) * SS_LAP + SS_EXIT_1]) {
+    const x = exit / SS_M;
+    if (x < s.pos / SS_M - good - 2 || x > s.pos / SS_M + 80) continue;
+    const zone = strip(cam, x - good, x + good, 3.9, 6.7, 0.01);
+    if (zone) {
+      ctx.globalAlpha = 0.16 * glow;
+      fillPoly(ctx, zone.pts, "#FFD36A");
+    }
+    // The chevrons: one every metre over the window, bright inside the perfect one.
+    for (let m = -good; m <= good - 0.5; m += 1) {
+      const inner = Math.abs(m + 0.5) <= perfect;
+      const pulse = still ? 1 : 0.75 + 0.25 * Math.sin(s.tick * 0.2 + m);
+      ctx.globalAlpha = (inner ? 0.9 * pulse : 0.32) * glow;
+      const c = [trackPoint(x + m, 6.5, 0.012), trackPoint(x + m + 0.5, 5.3, 0.012), trackPoint(x + m, 4.1, 0.012), trackPoint(x + m + 0.25, 4.1, 0.012), trackPoint(x + m + 0.75, 5.3, 0.012), trackPoint(x + m + 0.25, 6.5, 0.012)];
+      const q = projectPoly(cam, c);
+      if (q) fillPoly(ctx, q.pts, inner ? "#FFD36A" : "#E2B85A");
+    }
     ctx.globalAlpha = 1;
   }
-  const midY = 230;
-  if (s.ended === 1) {
-    const place = slipstreamPlace(s);
-    ctx.fillStyle = "rgba(7,9,16,0.55)";
-    ctx.fillRect(0, midY - 44, W, 84);
-    popText(ctx, `FINISHED ${ordinal(place).toUpperCase()}`, W / 2, midY - 12, 30, place === 1 ? GOLD : TEXT);
-    popText(ctx, `${slipstreamSeconds(s.endTick)} · fastest rival ${slipstreamSeconds(s.rivals.par)}`, W / 2, midY + 20, 13, TEXT);
-  } else if (s.ended === 2) {
-    ctx.fillStyle = "rgba(7,9,16,0.55)";
-    ctx.fillRect(0, midY - 44, W, 84);
-    popText(ctx, "TIME", W / 2, midY - 12, 32, RED);
-    popText(ctx, `${SS_RUN_TICKS / 60} s on the clock`, W / 2, midY + 20, 13, TEXT);
-  } else {
-    // Distance to go, on the last lap; the hint at the start.
-    const togo = Math.max(0, Math.ceil((SS_DIST - s.pos) / SS_M));
-    if (togo <= SS_LAP_M) popText(ctx, `${togo} m`, W / 2, SV_HUD_H + 40, 20, togo <= 200 ? GOLD : TEXT);
-    if (tick < 240 && s.acted === 0) {
-      ctx.globalAlpha = clamp01(1 - tick / 240) + 0.3;
-      popText(ctx, "HOLD SPRINT · SWING OUT TO PASS", W / 2, 560, 15, GOLD);
-      ctx.globalAlpha = 1;
+}
+
+/** The cover window's ring on the boards 1.3 m behind the attacker's wheel (the HUD draws its closing arc over it). */
+function drawCoverRing(ctx: CanvasRenderingContext2D, cam: ChaseCam, s: SlipstreamState): void {
+  const open = slipstreamOpenAttack(s);
+  if (!open) return;
+  const o = rivalAt(s.rivals, open.r, s.tick);
+  const cs = o.pos / SS_M - 1.3;
+  const ce = trackE(o.lat);
+  const k = 1 + 0.4 * open.left;
+  const ring = (r: number) => {
+    const pts: V3[] = [];
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * Math.PI * 2;
+      pts.push(trackPoint(cs + Math.cos(a) * r * k, ce + Math.sin(a) * r * k, 0.02));
     }
+    return projectPoly(cam, pts);
+  };
+  const outer = ring(0.86);
+  const inner = ring(0.7);
+  if (!outer || !inner) return;
+  ctx.beginPath();
+  polyPath(outer.pts, ctx);
+  polyPath([...inner.pts].reverse(), ctx);
+  ctx.fillStyle = "rgba(255,211,106,0.95)";
+  ctx.fill("evenodd");
+}
+
+/* ================================ The HUD and the finishes ================================ */
+
+/** Display memory: when this frame's race was first seen ended (the finishes' clock; never read by the sim). */
+let endSeen: { key: string; ms: number } | null = null;
+function finishSeconds(s: SlipstreamState): number {
+  if (!s.ended) return 0;
+  const key = `${s.seed}:${s.endTick}:${s.pos}`;
+  const now = typeof performance !== "undefined" ? performance.now() : 0;
+  if (!endSeen || endSeen.key !== key) endSeen = { key, ms: now };
+  // A still (reduced motion, the reveal) shows the finish's words settled.
+  return reducedMotion() ? 1.6 : (now - endSeen.ms) / 1000;
+}
+
+/** The finishes in 2D: gold light and confetti over a win, the hall dimming blue on a loss or at the buzzer. */
+function drawFinish(ctx: CanvasRenderingContext2D, s: SlipstreamState, t: number): void {
+  if (!s.ended) return;
+  const won = s.ended === 1 && slipstreamPlace(s) === 1;
+  const k = clamp01((t - (won ? 0.9 : 0.9)) / (won ? 0.7 : 1.5));
+  if (won) {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, `rgba(255,200,90,${0.28 * k})`);
+    g.addColorStop(0.6, `rgba(255,200,90,${0.08 * k})`);
+    g.addColorStop(1, "rgba(255,200,90,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+    // Confetti falling from the top (display only: a fixed pattern moved by the finish's clock).
+    for (let i = 0; i < 90; i++) {
+      const tt = Math.max(0, t - 0.9 - ((i * 0.37) % 1) * 0.6);
+      if (t < 0.9) break;
+      const x = ((i * 97.13) % 1) * W + Math.sin(tt * 2 + i) * 12;
+      const y = -10 + tt * (70 + ((i * 0.61) % 1) * 60);
+      if (y > H) continue;
+      ctx.fillStyle = i % 3 === 0 ? "#FFFFFF" : i % 3 === 1 ? GOLD : "#FFE08A";
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tt * 4 + i);
+      ctx.fillRect(-3, -1.5, 6, 3);
+      ctx.restore();
+    }
+  } else {
+    ctx.fillStyle = `rgba(20,40,110,${0.32 * k})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = `rgba(4,6,12,${0.2 * k})`;
+    ctx.fillRect(0, 0, W, H);
   }
 }
 
 /** The whole frame (the world's box). */
 export function drawSlipstream(ctx: CanvasRenderingContext2D, s: SlipstreamState, size: CanvasSize): void {
-  const still = reducedMotion();
   ctx.save();
   ctx.scale(size.width / W, size.height / H);
   ctx.beginPath();
   ctx.rect(0, 0, W, H);
   ctx.clip();
   drawView(ctx, s, { x0: 0, y0: 0, x1: W, y1: H });
-  drawStatus(ctx, s);
-  drawMoments(ctx, s, still);
-  drawHud(ctx, s, s.tick, still);
+  const t = finishSeconds(s);
+  drawFinish(ctx, s, t);
+  const cam = slipstreamCam(s.pos, s.lat, slipstreamRideE(s.lat, s.height));
+  ctx.scale(W / SS_HUD_W, H / SS_HUD_H);
+  drawSlipstreamHud(ctx, s, {
+    project: (ps, pe, up) => {
+      const p = project(cam, trackPoint(ps, pe, up));
+      return p ? { x: (p.x * SS_HUD_W) / W, y: (p.y * SS_HUD_H) / H } : null;
+    },
+    finishT: t,
+  });
   ctx.restore();
 }
 
@@ -635,5 +649,165 @@ function repaintBeyond(s: SlipstreamState): void {
   ctx.rect(b.view.left, b.clipTop, b.view.right - b.view.left, b.view.bottom - b.clipTop);
   ctx.clip();
   paintBeyond(ctx, b.view, s);
+  ctx.restore();
+}
+
+/* ================================ The reveal's picture (flat) ================================ */
+
+/** The race's line for the reveal: where you rode (m raced, m up the banking) and what you were doing, and each pass. */
+export interface SlipstreamRaceLine {
+  line: readonly { s: number; e: number; kind: 0 | 1 | 2 }[];
+  passes: readonly { s: number; e: number }[];
+}
+
+/**
+ * The reveal's picture without WebGL (the gallery's reveal, drawn flat): the oval from straight above, the track's
+ * boards and blue band, your line over it, cyan where you drafted and gold where you swooped or sprinted, a white dot
+ * at each pass, and the finish line. The 3D view paints the same from above (slipstream3d.ts paintSlipstreamReveal).
+ */
+export function paintSlipstreamRevealFlat(ctx: CanvasRenderingContext2D, race: SlipstreamRaceLine, w: number, h: number): void {
+  ctx.fillStyle = "#07070A";
+  ctx.fillRect(0, 0, w, h);
+  // The oval stands upright (its straights run up the picture), fitted with a margin.
+  const spanX = 2 * (24 + SV_TRACK_E + 4);
+  const spanZ = 2 * (24 + SV_TRACK_E + 4) + (SV_LAP - 2 * Math.PI * 24) / 2;
+  const k = Math.min(w / spanX, h / spanZ);
+  const at = (p: V3) => ({ x: w / 2 + p.x * k, y: h / 2 - p.z * k });
+  const band = (e0: number, e1: number, fill: string) => {
+    ctx.beginPath();
+    for (let i = 0; i <= 250; i++) {
+      const q = at(trackPoint(i, e0));
+      if (i === 0) ctx.moveTo(q.x, q.y);
+      else ctx.lineTo(q.x, q.y);
+    }
+    for (let i = 250; i >= 0; i--) {
+      const q = at(trackPoint(i, e1));
+      ctx.lineTo(q.x, q.y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill("evenodd");
+  };
+  // The infield, the blue band, the boards, the fence.
+  ctx.beginPath();
+  for (let i = 0; i <= 250; i++) {
+    const q = at(trackPoint(i, -SV_BAND));
+    if (i === 0) ctx.moveTo(q.x, q.y);
+    else ctx.lineTo(q.x, q.y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "#26304A";
+  ctx.fill();
+  band(-SV_BAND, 0, BAND);
+  band(0, SV_TRACK_E, WOOD_A);
+  band(0.82, 0.9, RED);
+  band(SV_TRACK_E, SV_TRACK_E + 0.4, GOLD);
+  // The finish line.
+  const f0 = at(trackPoint(0, 0));
+  const f1 = at(trackPoint(0, SV_TRACK_E));
+  ctx.strokeStyle = TEXT;
+  ctx.lineWidth = Math.max(2, k * 0.6);
+  ctx.beginPath();
+  ctx.moveTo(f0.x, f0.y);
+  ctx.lineTo(f1.x, f1.y);
+  ctx.stroke();
+  // Your line, by what you were doing.
+  const colours = ["rgba(245,245,247,0.75)", CYAN, GOLD];
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = Math.max(2.5, k * 1.1);
+  for (let i = 1; i < race.line.length; i++) {
+    const a = race.line[i - 1]!;
+    const b = race.line[i]!;
+    const p = at(trackPoint(a.s, a.e));
+    const q = at(trackPoint(b.s, b.e));
+    ctx.strokeStyle = colours[b.kind]!;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(q.x, q.y);
+    ctx.stroke();
+  }
+  for (const p of race.passes) {
+    const q = at(trackPoint(p.s, p.e));
+    ctx.fillStyle = TEXT;
+    ctx.strokeStyle = "#07070A";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, Math.max(4, k * 1.3), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+/** The view's rect past the world (world units; the box is 0 … W × 0 … H), or null with no ambient layer up. */
+export function slipstreamBeyondRect(): { left: number; top: number; right: number; bottom: number } | null {
+  const b = beyond;
+  if (!b || !(b.ctx.canvas as HTMLCanvasElement).isConnected) return null;
+  return { left: Math.min(0, b.view.left), top: Math.min(0, b.clipTop), right: Math.max(W, b.view.right), bottom: Math.max(H, b.view.bottom) };
+}
+
+/**
+ * The view past the world's edges while the 3D engine draws the world (display only). `src` is the 3D canvas, read in
+ * the same task as its frame was drawn; it covers `drawn` (world units): the 3D view renders on past the box to the
+ * screen's edges (slipstream3d), so the boards, the stands and the roof run on with no seam and no mirror. Where the
+ * view reaches past `drawn` (a resize mid-frame), the edge bands are mirrored out as Downhill's.
+ */
+export function repaintBeyondFrom(src: HTMLCanvasElement, drawn: { left: number; top: number; right: number; bottom: number } = { left: 0, top: 0, right: W, bottom: H }): void {
+  beyondState = null;
+  const b = beyond;
+  if (!b) return;
+  const canvas = b.ctx.canvas as HTMLCanvasElement;
+  if (!canvas.isConnected) {
+    beyond = null;
+    return;
+  }
+  lastBeyond = null;
+  const ctx = b.ctx;
+  const v = b.view;
+  ctx.save();
+  ctx.setTransform(b.m);
+  ctx.beginPath();
+  ctx.rect(v.left, b.clipTop, v.right - v.left, v.bottom - b.clipTop);
+  ctx.clip();
+  slipstreamScene(ctx, v);
+  const kx = src.width / (drawn.right - drawn.left);
+  const ky = src.height / (drawn.bottom - drawn.top);
+  // (sx, sy) in world units, mapped into the canvas that covers `drawn`.
+  const band = (sx: number, sy: number, sw: number, sh: number, dx: number, dy: number, dw: number, dh: number) => {
+    if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx.drawImage(src, (sx - drawn.left) * kx, (sy - drawn.top) * ky, sw * kx, sh * ky, dx, dy, dw, dh);
+  };
+  const whole = drawn.left <= v.left + 0.5 && drawn.right >= v.right - 0.5 && drawn.top <= b.clipTop + 0.5 && drawn.bottom >= v.bottom - 0.5;
+  if (whole) {
+    ctx.drawImage(src, drawn.left, drawn.top, drawn.right - drawn.left, drawn.bottom - drawn.top);
+    ctx.restore();
+    return;
+  }
+  const down = Math.min(H, v.bottom - H);
+  if (down > 0) band(0, H - 2, W, 2, 0, H, W, down);
+  const up = Math.min(H, -v.top);
+  if (up > 0) {
+    ctx.save();
+    ctx.scale(1, -1);
+    band(0, 0, W, up, 0, 0, W, up);
+    ctx.restore();
+  }
+  const left = Math.min(W, -v.left);
+  if (left > 0) {
+    ctx.save();
+    ctx.scale(-1, 1);
+    band(0, 0, left, H, 0, 0, left, H);
+    if (down > 0) band(0, H - 2, left, 2, 0, H, left, down);
+    ctx.restore();
+  }
+  const right = Math.min(W, v.right - W);
+  if (right > 0) {
+    ctx.save();
+    ctx.translate(2 * W, 0);
+    ctx.scale(-1, 1);
+    band(W - right, 0, right, H, W - right, 0, right, H);
+    if (down > 0) band(W - right, H - 2, right, 2, W - right, H, right, down);
+    ctx.restore();
+  }
+  if (down > 0) band(0, H - SEAM, W, SEAM, 0, H - SEAM, W, SEAM);
   ctx.restore();
 }

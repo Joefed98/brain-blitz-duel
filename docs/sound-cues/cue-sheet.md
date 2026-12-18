@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 44 | 0 | 1077 | 1121 |
+| music | 7 | 0 | 110 | 117 |
+| success sting | 155 | 0 | 109 | 264 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
-| ambience | 0 | 1 | 23 | 24 |
+| fail sting | 3 | 0 | 87 | 90 |
+| ambience | 0 | 1 | 24 | 25 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 212 | 1 | 1724 | 1937 |
 
 ## Silent and placeholder cues
 
@@ -643,6 +643,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `music.rooftop` | Rooftop Run (retired, practice): none |  | loop | silent | none | 60000 | music | `music_rooftop` |
 
+### Slipstream
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.slipstream` | Slipstream (silent until Joe records it): none |  | loop | silent | none | 60000 | music | `music_slipstream` |
+| `slipstream.signature` | Slipstream: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `slipstream.signature` |
+
 ### Spacewalk
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -849,6 +856,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Rooftop Run | arcade | practice only | **none** | `music_rooftop` |
 | Scrumper | arcade | practice only | music_snip | `music_snip` |
 | Slice | arcade | practice only | music_slice | `music_slice` |
+| Slipstream | arcade | yes | **none** | `music_slipstream` |
 | Spacewalk | arcade | yes | music_cross | `music_cross` |
 | Steady | arcade | practice only | **none** | `music_steady` |
 | Summit | arcade | yes | music_tripeaks | `music_tripeaks` |
@@ -2806,6 +2814,26 @@ Grouped by game or screen.
 | `slice.comboUp` | Slice: A combo grows past 1 [arcade.md] |  | 5–20 | recorded sound | `arc_slice_combo` (shared) | 721 | game event | `slice.comboUp` |
 | `music.slice` | Slice: music_slice |  | loop | recorded sound | `music_slice` | loop | music | `music_slice` |
 
+### Slipstream
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `slipstream.draftIn` | Slipstream: Into a rival's slipstream (a library stand-in until Joe's recording) [slipstream.md] |  | 0–30 | recorded sound | `slipstream.draftIn` | 836 | game event | `slipstream.draftIn` |
+| `slipstream.pass` | Slipstream: Past a rival (a library stand-in until Joe's recording) [slipstream.md] |  | 0–15 | recorded sound | `slipstream.pass` | 528 | game event | `slipstream.pass` |
+| `slipstream.slingshot` | Slipstream: A slingshot pass, straight out of a slipstream or a swoop (a library stand-in until Joe's recording) [slipstream.md] |  | 0–5 | recorded sound | `slipstream.slingshot` | 474 | game event | `slipstream.slingshot` |
+| `slipstream.passedBy` | Slipstream: A rival goes past you (a library stand-in until Joe's recording) [slipstream.md] |  | 0–15 | recorded sound | `slipstream.passedBy` | 528 | game event | `slipstream.passedBy` |
+| `slipstream.empty` | Slipstream: Out of energy (a library stand-in until Joe's recording) [slipstream.md] |  | 0–5 | recorded sound | `slipstream.empty` | 300 | game event | `slipstream.empty` |
+| `slipstream.climb` | Slipstream: A swipe up climbs the banking (a library stand-in until Joe's recording) [slipstream.md] |  | 0–6 | recorded sound | `slipstream.climb` | 528 | game event | `slipstream.climb` |
+| `slipstream.swoop` | Slipstream: A good swoop off the banking (a library stand-in until Joe's recording) [slipstream.md] |  | 0–6 | recorded sound | `slipstream.swoop` | 235 | game event | `slipstream.swoop` |
+| `slipstream.perfectSwoop` | Slipstream: A perfect swoop, on the gold chevrons (a library stand-in until Joe's recording) [slipstream.md] |  | 0–6 | recorded sound | `slipstream.perfectSwoop` | 627 | success sting | `slipstream.perfectSwoop` |
+| `slipstream.missDive` | Slipstream: A dive too early or late for a burst (a library stand-in until Joe's recording) [slipstream.md] |  | 0–6 | recorded sound | `slipstream.missDive` | 183 | fail sting | `slipstream.missDive` |
+| `slipstream.cover` | Slipstream: An attack covered: onto his wheel (a library stand-in until Joe's recording) [slipstream.md] |  | 0–10 | recorded sound | `slipstream.cover` | 476 | game event | `slipstream.cover` |
+| `slipstream.bell` | Slipstream: The bell: the leader starts the last lap (a library stand-in until Joe's recording) [slipstream.md] |  | 0–1 | recorded sound | `arc_fair_bell` (shared) | 1045 | game event | `slipstream.bell` |
+| `slipstream.wind` | Slipstream: The wind while you sprint (loop) (a library stand-in until Joe's recording) [slipstream.md] |  | loop | recorded sound | `slipstream.wind` | loop | ambience | `slipstream.wind` |
+| `slipstream.finish` | Slipstream: Across the line (a library stand-in until Joe's recording) [slipstream.md] |  | 0–1 | recorded sound | `slipstream.finish` | 1357 | success sting | `slipstream.finish` |
+| `slipstream.win` | Slipstream: The win finish: first over the line (a library stand-in until Joe's recording) [slipstream.md] |  | 0–1 | recorded sound | `slipstream.win` | 1995 | game event | `slipstream.win` |
+| `slipstream.loss` | Slipstream: The loss finish: not first, or the clock ran out (a library stand-in until Joe's recording) [slipstream.md] |  | 0–1 | recorded sound | `slipstream.loss` | 1995 | game event | `slipstream.loss` |
+
 ### Spacewalk
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3249,7 +3277,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
 | `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
-| `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
+| `arc_fair_bell` | effects | `bullseye.bull`, `slipstream.bell`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
 | `arc_fair_sting` | effects | `bullseye.perfect`, `bintoss.perfect` | 300 |
 | `arc_marble_roll` | effects | `inkbridge.coinRoll` | 400 |
@@ -4141,6 +4169,21 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `racing.scrape` | effects | `racing.scrape` | 788 |
 | `racing.chequer` | effects | `racing.chequer` | 2468 |
 | `racing.finish` | effects | `racing.finish` | 1357 |
+| `slipstream.draftIn` | effects | `slipstream.draftIn` | 836 |
+| `slipstream.pass` | effects | `slipstream.pass` | 528 |
+| `slipstream.slingshot` | effects | `slipstream.slingshot` | 474 |
+| `slipstream.passedBy` | effects | `slipstream.passedBy` | 528 |
+| `slipstream.empty` | effects | `slipstream.empty` | 300 |
+| `slipstream.climb` | effects | `slipstream.climb` | 528 |
+| `slipstream.swoop` | effects | `slipstream.swoop` | 235 |
+| `slipstream.perfectSwoop` | effects | `slipstream.perfectSwoop` | 627 |
+| `slipstream.missDive` | effects | `slipstream.missDive` | 183 |
+| `slipstream.cover` | effects | `slipstream.cover` | 476 |
+| `slipstream.bell` | effects | `slipstream.bell` | 1045 |
+| `slipstream.wind` | effects | `slipstream.wind` | 1411 |
+| `slipstream.finish` | effects | `slipstream.finish` | 1357 |
+| `slipstream.win` | effects | `slipstream.win` | 1995 |
+| `slipstream.loss` | effects | `slipstream.loss` | 1995 |
 | `skyline.miss` | effects | `skyline.miss` | 600 |
 | `skyline.lifeLost` | effects | `skyline.lifeLost` | 481 |
 | `skyline.wideBlock` | effects | `skyline.wideBlock` | 388 |

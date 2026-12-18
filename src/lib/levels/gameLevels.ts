@@ -811,6 +811,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { keep: 35, road: 47200, kerb: 55392, wall: 89798, tight: 2, tightBy: [2, 2, 0], aids: 0, pace: [1945, 2102, 1823], spread: 200, cleanFull: 1 } },
     },
   },
+  // Slipstream (Dec 2026, slipstreamRev 1; docs/arcade-standard/slipstream.md "Levels"): the lever is the cover window,
+  // 75 / 66 (Normal) / 58 / 50 ticks after a rival attacks, with the rivals' pace, attacks and kicks, your slipstream's
+  // reach and energy, and the swoop's windows moving with it. Plain data mirroring the sim's SLIPSTREAM_LEVELS (lengths
+  // in 1/256 m); each level deals from its own proved list (slipstreamDeal.server.ts), every seed at 200.
+  slipstream: {
+    levels: {
+      easy: { settings: { cruise: 58, sprint: 86, draftBonus: 10, draftGap: 1024, outer: 247, eStart: 700, sprintCost: 3, draftCost: 1, regen: 3, rCruise: [54, 59], rStrength: [-3, 1], rSeg: [150, 300], rAttack16: 2, rAttackV: 68, rKick: [66, 72], rKickM: [120, 200], highCost: 2, swoopPerfect: 768, swoopGood: 2048, swoopTicks: 120, swoopV: 12, coverTicks: 75, coverReach: 3584 } },
+      hard: { settings: { cruise: 58, sprint: 84, draftBonus: 7, draftGap: 896, outer: 247, eStart: 500, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [56, 62], rStrength: [-1, 2], rSeg: [130, 260], rAttack16: 4, rAttackV: 73, rKick: [70, 76], rKickM: [160, 260], highCost: 2, swoopPerfect: 512, swoopGood: 1536, swoopTicks: 90, swoopV: 10, coverTicks: 58, coverReach: 2560 } },
+      expert: { settings: { cruise: 58, sprint: 84, draftBonus: 6, draftGap: 768, outer: 247, eStart: 400, sprintCost: 3, draftCost: 1, regen: 2, rCruise: [57, 62], rStrength: [0, 2], rSeg: [120, 240], rAttack16: 5, rAttackV: 74, rKick: [71, 76], rKickM: [170, 270], highCost: 2, swoopPerfect: 448, swoopGood: 1280, swoopTicks: 80, swoopV: 9, coverTicks: 50, coverReach: 2304 } },
+    },
+  },
   // Curl Champ (stage 3, 16 Nov 2026; docs/arcade-standard/curling.md "Levels"): the reds each end starts with and the aids. Plain data mirroring the
   // sim's CURL_LEVEL_REDS and CURL_LEVEL_AIDS (curling-levels-check proves they agree); each level deals from its own
   // proved bank (curlingLevelBanks.server.ts), every seed at 200.

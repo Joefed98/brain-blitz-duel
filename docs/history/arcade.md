@@ -1137,3 +1137,17 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Slipstream (Sports, Dec 2026): `slipstreamRev` 1
+
+**Slipstream** (`slipstream`) is a Sports arcade game: three laps of a banked 250 m velodrome against five scripted
+rivals, riding in their slipstreams to save energy. Its first half (13 Dec 2026) was the sim, the deal and the 2D chase
+view, unregistered; the second half (18 Dec 2026) added the gestures of Joe's signed gallery (#725 round 3): Sprint A
+(hold the lower half), the swoop (swipe up in a bend to climb the banking, down at its exit for a burst) and the cover
+(a sideways swipe to an attacking rival's side inside his window puts you on his wheel), every control a gesture logged
+on its tick (kind 10 ride, kind 11 swipes). Its stamp is `slipstreamRev` 1, first dealt from the second half's PR; the
+first half's rules were never dealt, so the swoop, the cover and the new level figures are part of rev 1. It scores on
+the arcade standard (Rivals beaten 100, Slipstream 40, Slingshots 30, Speed 30 = 200; `docs/arcade-standard/slipstream.md`)
+at Easy, Normal, Hard and Expert; every dealt seed (`src/lib/duel/slipstreamDeal.server.ts`) is proved to reach exactly
+200 through `replaySlipstreamRun` (slipstream-check at full depth). The play view is a 3D chase camera on the shared
+engine (`src/lib/three/games/slipstream3d*.ts`, three-slipstream-check) with the 2D chase view as the fallback.

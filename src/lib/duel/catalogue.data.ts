@@ -80,7 +80,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   wavefront: { name: "Wavefront", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Five waves and two bosses in 90 s." },
   bastion: { name: "Iron Wall", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Hold the wall against five waves of tanks as the battlefield turns to smoke." },
   rooftop: { name: "Rooftop Run", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Survive the rooftops as long as you can." },
-  flip: { name: "Roofbound", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Run the cave – flip to the other side to dodge, and land clean flips in a row." },
+  flip: { name: "Roofbound", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Run through the cave and keep your flow streak." },
   junction: { name: "Junction", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Keep traffic moving, no crashes." },
   inkbridge: { name: "Rainbow Bridge", category: "arcade", timeLimitMs: 123000, revealMs: 6000, revealHeading: "Your run", goal: "Roll the coin into the pot." },
   burst: { name: "Fission", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Split the atoms. Don’t get hit." },

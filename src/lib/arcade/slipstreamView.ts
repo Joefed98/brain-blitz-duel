@@ -105,10 +105,11 @@ export const SV_CAM_ROLL = 1 / 3;
 export const SV_CX = SV_W / 2;
 export const SV_CY = 290;
 
-/** The chase camera behind a rider at race distance `pos` (1/256 m) and lane `lat`. */
-export function slipstreamCam(pos: number, lat: number): ChaseCam {
+/** The chase camera behind a rider at race distance `pos` (1/256 m) and lane `lat` (or `rideE` m up the banking). */
+export function slipstreamCam(pos: number, lat: number, rideE?: number): ChaseCam {
   const s = pos / 256;
-  const e = trackE(lat);
+  // The art follows you up the banking on a swoop (`rideE`, display only); the bots' view never climbs.
+  const e = rideE ?? trackE(lat);
   const at = trackPoint(s + SV_CAM_LOOK, e, SV_CAM_LOOK_UP);
   const from = trackPoint(s - SV_CAM_BACK, e, SV_CAM_UP);
   // The banking leans the picture: the track rises to the right (outside), so the horizon tips.

@@ -181,6 +181,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   // edge shows along the top (Joe's polish list, 4 Dec 2026).
   pool: { top: 6, zoom: 1.06, cx: 56, rotate: -3 },
   curling: { top: 4, zoom: 1 },
+  slipstream: { top: 4, zoom: 1 },
   blockfall: { top: 4, zoom: 1 },
   rally: { top: 4, zoom: 1 },
   bubble: { top: 4, zoom: 1 },

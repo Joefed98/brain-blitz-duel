@@ -1,8 +1,10 @@
-# Slipstream (`slipstream`, `slipstreamRev` 1), a Sports game, first half
+# Slipstream (`slipstream`, `slipstreamRev` 1), a Sports game
 
-Short-track cycling on the deterministic arcade engine, born on the arcade scoring standard. **First half only**: every
-file is new and nothing registers, deals, grades or shows the game in the app yet. The second half wires it in (list at
-the end).
+Short-track cycling on the deterministic arcade engine, born on the arcade scoring standard. The first half (13 Dec
+2026) built the sim, the deal and the 2D chase view unregistered; the second half (18 Dec 2026) added the gestures of
+Joe's signed gallery (#725 round 3: the swoop, the cover and Sprint A), registered the game in the Sports group, and
+drew it in 3D on the shared engine with the 2D view as the fallback (see "The second half" below). `slipstreamRev` 1
+was never dealt before the second half, so its changes are part of rev 1.
 
 Files: sim `src/lib/arcade/slipstream.ts`, art `src/lib/arcade/slipstream.renderer.ts`, the chase view
 `src/lib/arcade/slipstreamView.ts` and the camera maths `src/lib/arcade/chaseCam.ts` (shared, identical with Downhill's), round plumbing
@@ -10,7 +12,8 @@ Files: sim `src/lib/arcade/slipstream.ts`, art `src/lib/arcade/slipstream.render
 `src/lib/duel/slipstreamDeal.server.ts` and `src/lib/duel/slipstream.server.ts` (`generateSlipstream`), stage
 `src/puzzles/slipstream.tsx` (`slipstreamPuzzleParts`), riders and oracle `scripts/slipstream-oracle.ts`, deal builder
 `scripts/slipstream-deal.ts`, bots `scripts/slipstream-bots.ts`, bands tool `scripts/slipstream-bands.ts`, check
-`scripts/slipstream-check.ts`, arcade-standard entry `scripts/arcade-standard/new-dec-2026/slipstream.ts`, screenshots
+`scripts/slipstream-check.ts`, arcade-standard entry `scripts/arcade-standard/slipstream.ts`, HUD
+`src/lib/arcade/slipstreamHud.renderer.ts`, 3D view `src/lib/three/games/slipstream3d*.ts` (three-slipstream-check), screenshots
 `scripts/shots/slipstream-shots.ts` + `slipstream-harness.tsx` + `slipstream-harness-server.ts`.
 
 ## The rules as built
@@ -65,13 +68,15 @@ showed a flaw in the first half's bots: a bot that saw the others a reaction tim
 not that gap ahead of where it is now, so every late look misjudged the gaps. That is fixed (the late picture's gaps are
 kept), and the before / after figures below are all on the fixed bots.
 
-### Controls (the phone; the sim only ever sees sprint and lane)
+### Controls (the phone; every control a gesture since the second half, no buttons)
 
-- **SPRINT** (right thumb, 148 × 64 px): hold to sprint.
-- **SWING OUT / TUCK IN** (left thumb, 128 × 64 px): tap to change lane.
-- **Keys** (a computer): hold Space or ↑ to sprint; → swings out, ← tucks in.
+- **Sprint (Sprint A)**: press and hold anywhere in the lower half; after 5 ticks with no swipe the sprint goes on, and
+  lifting the finger stops it. Kind 10 (`a` = sprint, `b` = lane), sent only on ticks where either changes.
+- **Swipes** (kind 11, `a` 1 left / 2 right / 3 up / 4 down, logged on their tick): left or right changes lane (and
+  covers an attack, below); up in a bend climbs the banking; down dives (the swoop).
+- **Keys** (a computer): hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.
 
-Both are one input (kind 10, `a` = sprint, `b` = lane), sent only on ticks where either changes.
+The first half's SPRINT and SWING OUT buttons (kind 10 only) were never dealt and are gone.
 
 ## The rivals (the same for everyone)
 
@@ -108,6 +113,15 @@ No input scores 0; any run that played scores at least 1 (`stdFinal`).
 | Attacks (of 16 stretches) | 2 | 3 | 4 | 5 |
 | Rivals' kick | 66–72 | **69–75** (was 70–76) | 70–76 | 71–76 |
 | Kick from (m out) | 120–200 | **110–200** (was 150–250) | 160–260 | 170–270 |
+| Cover window (ticks after an attack) | 75 | 66 | 58 | 50 |
+| Cover reach (m to the attacker) | 14 | 12 | 10 | 9 |
+| Swoop: perfect dive (m from the bend's exit) | 3 | 2.5 | 2 | 1.75 |
+| Swoop: a burst at all (m from the exit) | 8 | 7 | 6 | 5 |
+| Swoop burst (ticks / extra speed) | 120 / 12 | 105 / 11 | 90 / 10 | 80 / 9 |
+| Riding high (speed lost) | 2 | 2 | 2 | 2 |
+
+The last six rows are the second half's (18 Dec 2026); `src/lib/levels/gameLevels.ts` mirrors the whole table as plain
+data, and its lever picture is the cover window.
 
 On every level your sprint in the outside lane is faster than any rival's kick, so a pass is always possible
 (slipstream-check section 7). A deal stores `level` only off Normal.
@@ -175,6 +189,28 @@ What it shows:
 - The first half's figures (12 seeds, the old bots that misjudged gaps when seeing late) topped out at 4 of 5 for every
   bot; they are superseded by these.
 
+## The second half (18 Dec 2026)
+
+- **The swoop** (Joe's gallery: "Swoop off the banking"). In a bend a swipe up climbs the banking (8 of 256 a tick, so
+  0.5 s to the top, 6.1 m up from the inner edge). High on the banking you ride the longer way round (the outside
+  lane's 247/256), a little slower (the level's `highCost`), above the lanes: never held on a wheel and in no
+  slipstream. A swipe down dives back to your lane; the burst comes from how close to the bend's exit you dive: within
+  `swoopPerfect` a PERFECT SWOOP (`swoopV` faster for `swoopTicks`), within `swoopGood` half as long, otherwise nothing
+  (TOO EARLY / TOO LATE). Gold chevrons on the banking at each exit mark the window, brightest on the perfect stretch.
+  A pass within 2 s of a swoop's burst is a slingshot (once a rival).
+- **The cover** ("Cover the attack"). Every rival's attack and final kick is in the rivals' script (`attacks`: rival,
+  tick, lane), the same for everyone. Inside the level's window after it starts, with him close ahead (`coverReach`),
+  a sideways swipe to his side puts you ON HIS WHEEL: you close into his slipstream and sit there at his speed while
+  he attacks (spending the slipstream's energy rate), until he stops attacking, leaves your lane or your energy runs
+  out. A swipe the other way, or outside the window, is only a lane change; each attack is covered once. A gold ring
+  behind his wheel closes as the window runs out.
+- **The bell lap**: as the leader starts the last lap the bell rings and the screens read BELL LAP (display only).
+- **No new part**: the swoop and the cover pay through Rivals beaten, Slipstream, Slingshots and Speed (200 in all).
+- **Hints**: each gesture's hint (with the finger drawn) shows the first time it is needed in the round.
+- The oracle plans swoops and covers (and the sprint's release), and the deal was rebuilt on the second half's rules:
+  every dealt seed at every level is proved at exactly 200 through `replaySlipstreamRun` (slipstream-check at full
+  depth); the drop-rate table and the bots' figures above are the first half's until the rebuilt figures replace them.
+
 ## Open questions for Joe
 
 1. **Winning outright** (answered 13 Dec 2026): hard but reachable. Normal's rivals' final kicks were eased once (see
@@ -189,9 +225,9 @@ What it shows:
    they never react to you.
 6. **The banked bends**: riders lean with the banking and the camera rolls a third of it, so on a bend the riders
    look steeply tilted (see the end picture). Real, but worth a look on your phone; `SV_CAM_ROLL` is display only.
-7. Sounds: none wired; slots below.
+7. Sounds (second half): library stand-ins in every slot until Joe's recordings (`docs/sound-cues/slipstream.md`).
 
-## What the second half must change (shared files this PR does not touch)
+## What the second half changed (done 18 Dec 2026; the first half's list, kept as the record)
 
 - `src/lib/duel/types.ts`: `"slipstream"` in `PuzzleType` and `SlipstreamPuzzleData` (from `src/lib/duel/slipstream.ts`)
   in the puzzle-data union.
