@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2+3 A: the cut</title>
+<style>
+:root{
+  --jz-bg:#06080F;--jz-bg-raised:#0B0F1C;--jz-surface:#0F1424;--jz-surface-2:#1E2640;--jz-surface-3:#26376B;
+  --jz-line:#1E2640;--jz-text:#EEF2FF;--jz-text-2:#B5C6DD;--jz-text-3:#8F9BBF;
+  --jz-gold:#E2C07A;--jz-gold-ledge:#A8843E;--jz-on-gold:#06080F;--jz-cyan:#22E4FF;--jz-cyan-panel:#112A3A;
+  --jz-red:#FF3B5C;--jz-win:#16C35B;--jz-loss:#E5243F;--jz-joules:#C6FF3D;
+  --jz-place-1:#E2C07A;--jz-place-2:#D3DCEF;--jz-place-3:#E2AB76;
+  --jz-metal-gold:linear-gradient(165deg,#FBEDC4 0%,#E6C67E 34%,#D2AC5E 70%,#EED79C 100%);
+  --jz-metal-silver:linear-gradient(165deg,#FFFFFF 0%,#D3DCEF 34%,#97A4C0 70%,#E6ECF8 100%);
+  --jz-tier-spark:#E2AB76;--jz-tier-charge:#D3DCEF;--jz-tier-volt:#E2C07A;--jz-tier-surge:#AEEAF7;
+  --jz-tier-storm:#C79BFF;--jz-tier-lightning:#FBEDC4;
+  --jz-stage-top:#0A1226;--jz-stage-bottom:#060A16;
+  --category-word:#4D8CFF;--category-number:#3DDC84;--category-speed:#FF8A3D;--category-attention:#FF6BD6;
+  --category-pattern:#B26BFF;--category-logic:#2ED3B7;--category-arcade:#FF4D4D;
+  --group-retro:#36E2F5;--group-sports:#4CC24A;--group-cards:#FF5C93;--group-strategy:#8E80FF;
+  --jz-player-you:#76F4F4;--jz-player-opp:#E3945F;
+  --jz-card-base:#0A1022;--jz-card-edge:#2A3966;
+  --jz-fast:120ms;--jz-base:200ms;--jz-slow:320ms;--jz-ease:cubic-bezier(.2,.8,.2,1);
+  --jz-cut-lg:14px;--jz-cut-sm:8px;
+}
+
+@font-face{font-family:Archivo;src:url(assets/archivo-var-latin.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:block}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#03040a;color:var(--jz-text);font-family:Archivo,sans-serif;-webkit-font-smoothing:antialiased}
+body{position:relative;min-height:100vh}
+img{display:block}
+.num{font-variant-numeric:tabular-nums;font-weight:800;font-stretch:120%}
+.wide{font-stretch:115%}
+.up{text-transform:uppercase;letter-spacing:.04em}
+/* frames */
+.phone{position:absolute;left:0;top:0;width:var(--pw,390px);height:var(--ph,844px);overflow:hidden;background:var(--jz-bg)}
+.tv{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:hidden;background:var(--jz-bg)}
+.statusbar{height:47px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 28px 6px 34px;font-size:15px;font-weight:700;position:relative;z-index:5}
+.statusbar i{display:inline-block;width:24px;height:11px;border:1.5px solid var(--jz-text);border-radius:3px;position:relative}
+.statusbar i:after{content:"";position:absolute;inset:1.5px;right:5px;background:var(--jz-text);border-radius:1px}
+.homebar{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--jz-text);opacity:.9;z-index:20}
+/* the gallery label, outside the frame */
+.glabel{position:absolute;left:calc(var(--pw,390px) + 20px);top:16px;width:300px;padding:14px 16px;border:1px solid var(--jz-line);border-radius:12px;background:var(--jz-surface);font-size:13px;line-height:18px;color:var(--jz-text-2)}
+.tvpage .glabel{left:16px;top:1100px;width:auto;max-width:900px}
+.glabel b{display:block;color:var(--jz-text);font-size:15px;margin-bottom:4px}
+.glabel a{color:var(--jz-cyan)}
+.glabel .states{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+.glabel button{font:inherit;color:var(--jz-text);background:var(--jz-surface-2);border:0;border-radius:8px;padding:4px 10px;cursor:pointer}
+/* type roles */
+.t-display{font-size:32px;line-height:38px;font-weight:800;font-stretch:115%}
+.t-title{font-size:24px;line-height:30px;font-weight:800;font-stretch:115%}
+.t-heading{font-size:20px;line-height:26px;font-weight:800}
+.t-body{font-size:17px;line-height:22px;font-weight:700}
+.t-label{font-size:15px;line-height:20px;font-weight:600}
+.t-caption{font-size:13px;line-height:18px;font-weight:600}
+.t-moment{font-size:48px;line-height:52px;font-weight:800;font-stretch:120%}
+.c2{color:var(--jz-text-2)}.c3{color:var(--jz-text-3)}.cg{color:var(--jz-gold)}.cc{color:var(--jz-cyan)}.cr{color:var(--jz-red)}
+.cw{color:var(--jz-win)}.cl{color:var(--jz-loss)}.cj{color:var(--jz-joules)}
+/* shapes */
+.cut{clip-path:polygon(var(--jz-cut-lg) 0,100% 0,100% calc(100% - var(--jz-cut-lg)),calc(100% - var(--jz-cut-lg)) 100%,0 100%,0 var(--jz-cut-lg))}
+.cut-sm{clip-path:polygon(var(--jz-cut-sm) 0,100% 0,100% calc(100% - var(--jz-cut-sm)),calc(100% - var(--jz-cut-sm)) 100%,0 100%,0 var(--jz-cut-sm))}
+.panel{background:var(--jz-surface);border-radius:16px}
+.btn-gold{display:flex;align-items:center;justify-content:center;gap:10px;height:60px;color:var(--jz-on-gold);background:var(--jz-gold);font-size:20px;font-weight:800;font-stretch:115%;position:relative;
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);box-shadow:inset 0 -4px 0 var(--jz-gold-ledge)}
+.btn-sec{display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;background:var(--jz-surface-2);box-shadow:0 4px 0 #03050A;font-size:17px;font-weight:700;color:var(--jz-text)}
+.btn-quiet{color:var(--jz-text-2);font-size:15px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;background:var(--jz-surface-2);font-size:13px;font-weight:700;color:var(--jz-text-2)}
+.live{display:inline-flex;align-items:center;height:22px;padding:0 8px;background:var(--jz-red);color:var(--jz-bg);font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
+.joules{color:var(--jz-joules);font-weight:800;display:inline-flex;align-items:center;gap:3px}
+.joules:before{content:"";width:9px;height:13px;background:var(--jz-joules);clip-path:polygon(60% 0,0 58%,45% 58%,35% 100%,100% 40%,55% 40%)}
+.tick,.cross{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;flex:none}
+.tick,.cross{position:relative}.tick{background:var(--jz-win)}.cross{background:var(--jz-loss)}
+.tick:after{content:"";width:9px;height:5px;border:2.5px solid var(--jz-bg);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.cross:before,.cross:after{content:"";position:absolute;width:11px;height:2.5px;background:var(--jz-text);border-radius:2px;transform:rotate(45deg)}
+.cross:after{transform:rotate(-45deg)}
+.tile{border-radius:12px;overflow:hidden;border:2px solid var(--cat,var(--jz-line));background:#000}
+.tile img{width:100%;height:100%;object-fit:cover}
+.disc{border-radius:50%;overflow:hidden;background:var(--jz-card-base);border:2px solid var(--ring,var(--jz-gold));flex:none}
+.disc img{width:100%;height:100%;object-fit:cover}
+/* the mini player card (landscape band, stage 6's look) */
+.mcard{position:relative;overflow:hidden;border-radius:12px;background:var(--jz-card-base);border:1.5px solid var(--metal,#E2C07A);flex:none}
+.mcard .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mcard .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,8,15,.92) 0%,rgba(6,8,15,.72) 45%,rgba(6,8,15,.15) 100%)}
+.mcard .body{position:relative;display:flex;align-items:center;gap:12px;height:100%;padding:0 12px}
+.mcard .nm{font-size:19px;font-weight:800;line-height:22px;color:var(--namec,var(--jz-text))}
+.mcard .tt{font-size:13px;font-weight:600;color:var(--jz-text-2)}
+/* the full card (portrait) */
+.fcard{position:relative;border-radius:16px;overflow:hidden;background:var(--jz-card-base);border:2px solid var(--metal,#E2C07A);flex:none}
+.fcard .art{position:absolute;left:0;right:0;top:0;height:58%;width:100%;object-fit:cover}
+.fcard .fade{position:absolute;left:0;right:0;top:30%;height:30%;background:linear-gradient(180deg,rgba(10,16,34,0),var(--jz-card-base))}
+.fcard .inner{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 12px 14px;text-align:center}
+.fcard .nm{font-weight:800;font-size:22px;line-height:26px;color:var(--namec,var(--jz-text))}
+.fcard .tt{font-size:13px;color:var(--jz-text-2);font-weight:600}
+.rankrow{display:flex;align-items:center;gap:6px}
+.rankrow img{flex:none}
+/* tab bar */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:84px;background:var(--jz-bg-raised);border-top:1px solid var(--jz-line);display:flex;justify-content:space-around;padding-top:8px;z-index:10}
+.tab{width:64px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--jz-text-3)}
+.tab svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--jz-gold)}
+.tab.on svg{fill:currentColor;fill-opacity:.25}
+/* motion: every element ends where its CSS puts it; animations only run "from" */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes popin{from{opacity:0;transform:scale(.9)}}
+@keyframes slideL{from{opacity:0;transform:translateX(-60px)}}
+@keyframes slideR{from{opacity:0;transform:translateX(60px)}}
+@keyframes dropin{from{opacity:0;transform:translateY(-40px)}}
+@keyframes grow{from{transform:scaleX(0)}}
+.a-rise{animation:rise .5s var(--jz-ease) both}
+.a-fade{animation:fade .5s var(--jz-ease) both}
+.a-pop{animation:popin .45s var(--jz-ease) both}
+.a-l{animation:slideL .55s var(--jz-ease) both}
+.a-r{animation:slideR .55s var(--jz-ease) both}
+.a-drop{animation:dropin .5s var(--jz-ease) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}.d5{animation-delay:.4s}.d6{animation-delay:.5s}.d7{animation-delay:.65s}.d8{animation-delay:.8s}.d9{animation-delay:1s}.d10{animation-delay:1.3s}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+html.still *,html.still *:before,html.still *:after{animation:none!important;transition:none!important}
+
+
+.vsbg{position:absolute;inset:0;background:linear-gradient(180deg,var(--jz-stage-top),var(--jz-stage-bottom))}
+.vsbg:before,.vsbg:after{content:"";position:absolute;inset:0}
+.vsbg:before{background:radial-gradient(60% 60% at 0% 30%,color-mix(in srgb,var(--jz-player-you) 26%,transparent),transparent 70%)}
+.vsbg:after{background:radial-gradient(60% 60% at 100% 70%,color-mix(in srgb,var(--jz-player-opp) 26%,transparent),transparent 70%)}
+.vsmark{font-weight:900;font-stretch:125%;color:var(--jz-text);letter-spacing:-.02em}
+.grule{height:2px;background:var(--jz-gold);transform-origin:center;animation:grow .7s .3s var(--jz-ease) both}
+
+.L{position:absolute;inset:0;display:none}
+html[data-state=found] .L-found,html[data-state=accepted] .L-found,html[data-state=tape] .L-tape,html[data-state=start] .L-start{display:block}
+.ring{position:relative;width:112px;height:112px}
+.ring svg{position:absolute;inset:0}
+.ring .arc{stroke-dasharray:327;stroke-dashoffset:calc(327 * (1 - var(--frac,1)));transition:stroke-dashoffset 1s linear}
+.oppok{display:none}html.opp-ok .oppok{display:inline-flex}html.opp-ok .oppwait{display:none}
+.meok{display:none}html.me-ok .meok{display:flex}html.me-ok .meacc{display:none}
+.trow{display:grid;grid-template-columns:1fr 112px 1fr;align-items:center;min-height:42px;border-bottom:1px solid var(--jz-line)}
+.ta,.tb{font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;display:flex;gap:3px}
+.ta{justify-content:flex-start}.tb{justify-content:flex-end;text-align:right}
+.tl{text-align:center;font-size:13px;font-weight:600;color:var(--jz-text-3)}
+.h2h{display:flex;align-items:center;justify-content:center;gap:14px;padding:12px;border-radius:16px;background:var(--jz-cyan-panel)}
+.gcount{font-size:28px;font-weight:900;font-stretch:125%;font-variant-numeric:tabular-nums;color:var(--jz-text)}
+.surge{position:absolute;inset:0;background:var(--jz-gold);pointer-events:none;opacity:0;animation:flash .7s ease-out both}
+@keyframes flash{0%{opacity:0}30%{opacity:.4}100%{opacity:0}}
+.big{animation:bigin .7s var(--jz-ease) both}
+@keyframes bigin{from{opacity:0;transform:scale(.6)}}
+.split{position:absolute;inset:0;background:linear-gradient(118deg,transparent 49.6%,var(--jz-gold) 49.8%,var(--jz-gold) 50.2%,transparent 50.4%);opacity:.5}</style>
+<script>window.DEFAULT_STATE='found';
+(function(){
+  var q=new URLSearchParams(location.search);
+  var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.STILL=q.has('still')||reduce;
+  if(q.get('w'))document.documentElement.style.setProperty('--pw',q.get('w')+'px');
+  if(q.get('h'))document.documentElement.style.setProperty('--ph',q.get('h')+'px');
+  if(window.STILL)document.documentElement.classList.add('still');
+  // Fit text: shrink to 10 px at the least, then allow two lines. Never an ellipsis.
+  window.fitAll=function(root){
+    (root||document).querySelectorAll('[data-fit]').forEach(function(el){
+      var max=parseFloat(getComputedStyle(el).fontSize),w=el.parentElement.clientWidth||el.clientWidth;
+      el.style.whiteSpace='nowrap';el.style.fontSize=max+'px';
+      var s=max;while(el.scrollWidth>el.clientWidth+0.5&&s>10){s-=0.5;el.style.fontSize=s+'px'}
+      if(el.scrollWidth>el.clientWidth+0.5){el.style.whiteSpace='normal'}
+    });
+  };
+  window.replay=function(){location.reload()};
+  window.setState=function(s){document.documentElement.dataset.state=s;if(window.onState)window.onState(s)};
+  document.addEventListener('DOMContentLoaded',function(){
+    fitAll();
+    var st=(location.hash||'').slice(1)||q.get('state');
+    if(st)setState(st);else if(window.DEFAULT_STATE)setState(window.DEFAULT_STATE);
+  });
+  window.addEventListener('hashchange',function(){setState(location.hash.slice(1))});
+})();
+</script></head>
+<body class="phonepage">
+<div class="phone">
+  <div class="L L-found"><div class="vsbg"></div><div class="split"></div><div style="position:relative"><div class="statusbar"><span>9:41</span><i></i></div></div>
+    <div style="position:relative;margin:10px 20px 0" class="a-drop"><div class="t-caption c2">Ranked, best of 3, Mixed</div><div class="t-display">Match found</div></div>
+    <div style="position:absolute;left:16px;top:150px" class="a-l d1"><div class="fcard " style="width:156px;height:234px;--metal:#E2C07A;"><img class="art" src="assets/card/galaxy.webp" alt=""><div class="fade"></div><div class="inner"><div class="disc" style="width:66px;height:66px;--ring:#E2C07A"><img src="assets/avatars/captain-joulz.webp" alt=""></div><div class="nm" data-fit style="margin-top:10px;width:100%;font-size:18px">NovaByte</div><div class="tt" style="font-size:13px">Logician</div><div class="rankrow" style="margin-top:10px"><img class="" src="assets/emblems/volt.webp" width="20" height="23" alt="Volt"><div style="text-align:left"><div class="t-caption" style="color:var(--jz-tier-volt);font-size:13px;line-height:1.3">Volt II</div><div class="num" style="font-size:17px">1,342</div></div></div></div></div></div>
+    <div style="position:absolute;right:16px;top:376px" class="a-r d2"><div class="fcard " style="width:156px;height:234px;--metal:#C9CFEA;"><img class="art" src="assets/card/lava.webp" alt=""><div class="fade"></div><div class="inner"><div class="disc" style="width:66px;height:66px;--ring:#C9CFEA"><img src="assets/avatars/apex.webp" alt=""></div><div class="nm" data-fit style="margin-top:10px;width:100%;font-size:18px">Marlowe</div><div class="tt" style="font-size:13px">Speed demon</div><div class="rankrow" style="margin-top:10px"><img class="" src="assets/emblems/volt.webp" width="20" height="23" alt="Volt"><div style="text-align:left"><div class="t-caption" style="color:var(--jz-tier-volt);font-size:13px;line-height:1.3">Volt II</div><div class="num" style="font-size:17px">1,377</div></div></div></div></div></div>
+    <div style="position:absolute;right:38px;top:196px" class="a-pop d3"><div class="ring" data-frac><svg viewBox="0 0 112 112"><circle cx="56" cy="56" r="52" fill="none" stroke="var(--jz-surface-2)" stroke-width="6"/>
+  <circle class="arc" cx="56" cy="56" r="52" fill="none" stroke="var(--jz-cyan)" stroke-width="6" stroke-linecap="round" transform="rotate(-90 56 56)"/></svg>
+  <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center">
+    <div class="num" style="font-size:42px;line-height:44px;font-stretch:125%;font-weight:900" data-left>10</div><div class="t-caption c3">seconds</div></div></div></div>
+    <div class="vsmark a-pop d4" style="position:absolute;left:196px;top:318px;font-size:44px">VS</div>
+    <div style="position:absolute;left:24px;top:420px;width:160px" class="a-fade d5"><div class="t-caption" style="display:flex;flex-direction:column;gap:6px"><span style="display:flex;align-items:center;gap:6px"><span class="oppwait c3">Waiting for Marlowe</span><span class="oppok cc" style="align-items:center;gap:6px"><span class="tick" style="background:var(--jz-cyan);width:18px;height:18px"></span>Marlowe accepted</span></span><span class="meok cc" style="align-items:center;gap:6px"><span class="tick" style="background:var(--jz-cyan);width:18px;height:18px"></span>You accepted</span></div>
+      <div class="t-caption c3" style="margin-top:10px">Head-to-head</div><div class="num" style="font-size:26px"><span class="cg">4</span><span class="c3">–</span>3</div></div>
+    <div style="position:absolute;left:20px;right:20px;bottom:40px">
+  <div class="meacc"><div class="btn-gold" style="height:64px;font-size:24px;letter-spacing:.06em"><span class="up">Accept</span></div>
+    <div class="btn-quiet" style="text-align:center;margin-top:16px">Decline</div></div>
+  <div class="meok" style="flex-direction:column;align-items:center"><div class="btn-sec" style="width:100%;height:64px;color:var(--jz-cyan)">Both in, starting</div><div style="height:36px"></div></div>
+</div>
+  </div>
+  <div class="L L-tape"><div style="position:absolute;inset:0;background:var(--jz-bg)"></div><div style="position:relative"><div class="statusbar"><span>9:41</span><i></i></div>
+    <div style="text-align:center;margin:4px 0 10px" class="a-fade"><div class="t-caption c2 up" style="letter-spacing:.12em">Tale of the tape</div></div>
+    <div style="display:flex;gap:10px;margin:0 16px">
+    <div class="a-l"><div class="mcard " style="width:174px;height:84px;--metal:#E2C07A"><img class="art" src="assets/card/galaxy.webp" alt=""><div class="shade"></div><div class="body"><div class="disc" style="width:54px;height:54px;--ring:#E2C07A"><img src="assets/avatars/captain-joulz.webp" alt=""></div><div style="min-width:0;flex:1"><div class="nm" data-fit>NovaByte</div><div class="tt">Logician</div></div></div></div></div><div class="a-r"><div class="mcard " style="width:174px;height:84px;--metal:#C9CFEA"><img class="art" src="assets/card/lava.webp" alt=""><div class="shade"></div><div class="body"><div class="disc" style="width:54px;height:54px;--ring:#C9CFEA"><img src="assets/avatars/apex.webp" alt=""></div><div style="min-width:0;flex:1"><div class="nm" data-fit>Marlowe</div><div class="tt">Speed demon</div></div></div></div></div></div>
+  <div style="margin:8px 20px 0"><div class="trow a-rise d3"><div class="ta" style="color:var(--jz-text-2)">1,342</div><div class="tl">Joulz Rating</div><div class="tb" style="color:var(--jz-text)">1,377</div></div><div class="trow a-rise d4"><div class="ta" style="color:var(--jz-tier-volt)">Volt II</div><div class="tl">Tier</div><div class="tb" style="color:var(--jz-tier-volt)">Volt II</div></div><div class="trow a-rise d5"><div class="ta" style="color:var(--jz-text)">31–22</div><div class="tl">Season record</div><div class="tb" style="color:var(--jz-text)">38–30</div></div><div class="trow a-rise d6"><div class="ta" style="color:var(--jz-text)">58%</div><div class="tl">Win rate</div><div class="tb" style="color:var(--jz-text-2)">56%</div></div><div class="trow a-rise d7"><div class="ta" style="color:var(--jz-text-2)">Strikeout 196</div><div class="tl">Best game</div><div class="tb" style="color:var(--jz-text)">Apex 199</div></div><div class="trow a-rise d8"><div class="ta" style="color:var(--jz-text)"><span class="tick" style="width:16px;height:16px"></span><span class="tick" style="width:16px;height:16px"></span><span class="cross" style="width:16px;height:16px"></span><span class="tick" style="width:16px;height:16px"></span><span class="tick" style="width:16px;height:16px"></span></div><div class="tl">Last five</div><div class="tb" style="color:var(--jz-text)"><span class="cross" style="width:16px;height:16px"></span><span class="tick" style="width:16px;height:16px"></span><span class="tick" style="width:16px;height:16px"></span><span class="cross" style="width:16px;height:16px"></span><span class="tick" style="width:16px;height:16px"></span></div></div></div>
+  <div class="h2h a-pop d9" style="margin:12px 20px 0"><div style="display:flex;gap:4px"><span class="tick" style="width:18px;height:18px"></span><span class="cross" style="width:18px;height:18px"></span><span class="tick" style="width:18px;height:18px"></span><span class="tick" style="width:18px;height:18px"></span><span class="cross" style="width:18px;height:18px"></span><span class="cross" style="width:18px;height:18px"></span><span class="tick" style="width:18px;height:18px"></span></div>
+    <div><div class="t-caption cc" style="font-weight:800">Head-to-head</div><div class="num" style="font-size:24px"><span class="cg">4</span>–3</div></div></div></div><div style="position:absolute;left:20px;right:20px;bottom:40px;display:flex;justify-content:space-between;align-items:center" class="a-fade d10"><div style="display:flex;align-items:center;gap:10px"><div class="tile " style="width:44px;height:44px;--cat:var(--category-word);"><img src="assets/tiles/strikeout.webp" alt=""></div><div><div class="t-caption c3">Game 1 of 3</div><div class="t-body">Strikeout</div></div></div><div style="text-align:right"><div class="t-caption c3">Starts in</div><div class="gcount" data-gc>4</div></div></div><div class="surge"></div></div>
+  <div class="L L-start"><div class="vsbg"></div><div style="position:relative"><div class="statusbar"><span>9:41</span><i></i></div></div>
+  <div style="position:relative;text-align:center;margin-top:150px">
+    <div class="t-caption c2 a-fade">Game 1 of 3</div>
+    <div class="big" style="display:flex;justify-content:center;margin-top:18px"><div class="tile " style="width:168px;height:168px;--cat:var(--category-word);"><img src="assets/tiles/strikeout.webp" alt=""></div></div>
+    <div class="t-moment a-rise d3" style="margin-top:20px">Strikeout</div>
+    <div class="t-label c2 a-fade d5" style="margin-top:6px">Word game</div>
+    <div class="t-caption c3 a-fade d7" style="margin-top:40px">The round intro takes over from here</div>
+  </div></div><div class="homebar"></div></div>
+<aside class="glabel"><b>Round 2: 2+3 Match found, into the tale of the tape · Direction A</b>Match found on 03 A's split with 02 B's cards, 02 A's ring and Marlowe's tick; Accept. When both are in, a soft gold flash cuts to the tale of the tape, which counts 4, 3, 2, 1 into game 1. Each step is its own frame, so the build is four simple screens.<div class="states"><button onclick="location.hash='found'">found</button><button onclick="location.hash='accepted'">accepted</button><button onclick="location.hash='tape'">tape</button><button onclick="location.hash='start'">start</button></div><div class="states"><button onclick="replay()">Replay</button><a href="index.html">All screens</a></div></aside>
+<script>
+(function(){
+  var ring=10,gc=4,timers=[];
+  function draw(){document.querySelectorAll('[data-left]').forEach(function(e){e.textContent=ring});
+    document.querySelectorAll('[data-frac]').forEach(function(e){e.style.setProperty('--frac',ring/10)});
+    document.querySelectorAll('[data-gc]').forEach(function(e){e.textContent=gc})}
+  var still={found:[7,true,false,4],accepted:[6,true,true,4],tape:[6,true,true,3],start:[6,true,true,0]};
+  function fix(s){var v=still[s];ring=v[0];gc=v[3];draw();var h=document.documentElement.classList;h.toggle('opp-ok',v[1]);h.toggle('me-ok',v[2])}
+  window.onState=function(s){if(window.STILL||location.hash)fix(s)};
+  if(window.STILL||location.hash)return;
+  function at(ms,f){timers.push(setTimeout(f,ms))}
+  function run(){
+    var h=document.documentElement.classList;h.remove('opp-ok','me-ok');ring=10;gc=4;draw();setState('found');
+    for(var i=1;i<=4;i++)(function(i){at(i*1000,function(){ring=10-i;draw()})})(i);
+    at(3000,function(){h.add('opp-ok')});
+    at(4200,function(){h.add('me-ok');setState('accepted')});
+    at(5600,function(){setState('tape')});
+    for(var j=1;j<=4;j++)(function(j){at(5600+j*1000,function(){gc=4-j;draw()})})(j);
+    at(9600,function(){setState('start')});
+    at(12600,function(){timers=[];run()});
+  }
+  run();
+})();
+</script>
+</body></html>
