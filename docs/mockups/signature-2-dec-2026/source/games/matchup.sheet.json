@@ -1,0 +1,58 @@
+{
+  "title": "Gemstone · visible refill queue",
+  "idea": "A chute above the board shows the next gems waiting to fall into each column, nearest first, so a swap can be chosen for what it will drop in, and the second line it makes is built, not lucky. Trimmed: bombs, crosses, stars, jackpot gems, the cascade multiplier and the Big lines and Ice parts go; 4- and 5-lines just clear. On matchupRev 16: colour goals 65, chests home 65, gems cleared 40, chute gems 30.",
+  "captions": {
+    "today-play": [
+      "Mid-play",
+      "matchupRev 15 as main draws it: Score, Ice, Treasure, Big lines"
+    ],
+    "today-moment": [
+      "The blind cascade",
+      "four steps and a special going off; nothing on screen said it would"
+    ],
+    "today-win": [
+      "Every goal met",
+      "200 on today's five parts (a separate deal the perfect bot takes to 200)"
+    ],
+    "today-loss": [
+      "Time up",
+      "1 of 6 goals; nothing says what was missed"
+    ],
+    "new-play": [
+      "Mid-play",
+      "the chute: 3 gems per column, nearest brightest; the Chute pill replaces Big lines"
+    ],
+    "new-signature": [
+      "The signature",
+      "the clear drops three queued golds into a second line: CHUTE +3"
+    ],
+    "new-win": [
+      "Every goal met",
+      "200 on the new split: 6 goals, 2 chests, 472 gems, 62 chute gems; no specials"
+    ],
+    "new-loss": [
+      "Time up, and you know why",
+      "1 of 6 goals, 21 chute gems: the queue went unread"
+    ],
+    "lv-easy": [
+      "Easy",
+      "5 colours, 3 ahead in the chute, hint after 3 s"
+    ],
+    "lv-normal": [
+      "Normal",
+      "6 colours, 3 ahead, hint after 5 s as today"
+    ],
+    "lv-hard": [
+      "Hard",
+      "7 colours, only 2 ahead; stones in the queue and on the board to break"
+    ],
+    "lv-expert": [
+      "Expert",
+      "8 colours, 2 ahead, more stones"
+    ],
+    "new-rival": [
+      "Rival",
+      "the race strip in the header; their score, chute gems, goals met and chests in one row"
+    ]
+  }
+}

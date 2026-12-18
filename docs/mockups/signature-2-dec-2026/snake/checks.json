@@ -1,0 +1,451 @@
+{
+ "today-play": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "7 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "302 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "today-moment": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "7 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "325 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "today-win": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "167 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "124 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "today-loss": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "13 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "294 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-play": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "17 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "286 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-signature": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "21 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "360 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-win": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "311 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "149 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-loss": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "25 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "377 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-easy": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "19 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "239 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-normal": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "21 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "263 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-hard": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "19 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "287 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-expert": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "21 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "308 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-rival": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "390 × 844 at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "23 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "317 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "clip": [
+  {
+   "name": "clip-8s-390x844",
+   "pass": true,
+   "detail": "8.00 s, 390 × 844"
+  }
+ ]
+}

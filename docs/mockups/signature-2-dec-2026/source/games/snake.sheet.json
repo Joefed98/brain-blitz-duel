@@ -1,0 +1,58 @@
+{
+  "title": "Meteor · star loops",
+  "idea": "Steer the comet round a ring of small stars and close the loop with your own trail: every star inside flies to you at once. The loop closes generously (a one-square gap counts, shown as a gold bridge), a ghost arc shows where it will close, and cutting through your own tail still ends the run. Trimmed set (Joe, 18 Dec): no speed lanes, no expiring gold stars, no combos or warp bonuses; wormholes only from Hard. HUD: stars, loops, clean sectors.",
+  "captions": {
+    "today-play": [
+      "Mid-play",
+      "near-perfect player, 50 s in (snakeRev 17)"
+    ],
+    "today-moment": [
+      "One star at a time",
+      "today's only beat: chase the single star"
+    ],
+    "today-win": [
+      "Win",
+      "a perfect run banks at the buzzer"
+    ],
+    "today-loss": [
+      "Loss",
+      "an average run hits a rock"
+    ],
+    "new-play": [
+      "Mid-play",
+      "half round a ×5 cluster; the ghost arc shows the close; no lanes or gold star"
+    ],
+    "new-signature": [
+      "The loop closes",
+      "the one-square bridge, the gold fill, five stars fly in"
+    ],
+    "new-win": [
+      "Win",
+      "4 of 4 clusters looped, 6 of 6 sectors clean"
+    ],
+    "new-loss": [
+      "Loss",
+      "turned in a square too soon: cut its own tail"
+    ],
+    "lv-easy": [
+      "Easy",
+      "wrapping edges, 3 clusters of 3, the ring's route dotted"
+    ],
+    "lv-normal": [
+      "Normal",
+      "4 clusters of 3–5, wrapping edges, no wormholes"
+    ],
+    "lv-hard": [
+      "Hard",
+      "walls, rocks, wormholes (no bonus); a rock inside the ring"
+    ],
+    "lv-expert": [
+      "Expert",
+      "+ an 8 s fuse on every ring, one life, quickest pace"
+    ],
+    "new-rival": [
+      "Rival",
+      "race or ghost: Maya's comet as a pink ghost, her looped clusters ticked, LOOPS on the race strip"
+    ]
+  }
+}

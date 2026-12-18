@@ -1,0 +1,58 @@
+{
+  "title": "Fission · directional splits",
+  "idea": "Where the beam meets the atom steers the split: hit its left third and both halves fly right, its right third and both fly left, its centre and both go straight up. Three zone bands under the atom light the one your beam will meet, and ghost arcs show where both halves will go, so you choose the lane each split clears. Trimmed: no DOUBLE, BURST or FREEZE, no carriers' drops, no golden atoms; Overcharge as today. 200 = atoms 90 + controlled splits 50 + clean waves 35 + beam accuracy 25.",
+  "captions": {
+    "today-play": [
+      "Mid-play",
+      "burstRev 17 as main draws it (near-perfect bot, wave 3)"
+    ],
+    "today-moment": [
+      "Today's closest moment",
+      "a split just happened: the halves fly ±x whatever you did"
+    ],
+    "today-win": [
+      "Win",
+      "RUN BANKED, a perfect bot's 200"
+    ],
+    "today-loss": [
+      "Loss",
+      "the last life lost (a weak bot's run)"
+    ],
+    "new-play": [
+      "Mid-play, the same tick",
+      "zone bands lit under the atom over you, ghost arcs of both halves; header 144 on the new split"
+    ],
+    "new-signature": [
+      "The signature",
+      "left third lit: both halves arc right, your lane stays clear"
+    ],
+    "new-win": [
+      "Win",
+      "the same finish on the new split: 90 + 50 + 35 + 25 = 200 (26 controlled splits, 5 clean waves)"
+    ],
+    "new-loss": [
+      "Loss you can name",
+      "a split steered back onto your lane: its path traced in red"
+    ],
+    "lv-easy": [
+      "Easy",
+      "bigger atoms, ghost arcs on every atom"
+    ],
+    "lv-normal": [
+      "Normal",
+      "bands and ghosts for the atom above you"
+    ],
+    "lv-hard": [
+      "Hard",
+      "+ iron atoms: only a centre hit splits, a side hit just pushes"
+    ],
+    "lv-expert": [
+      "Expert",
+      "+ charged atoms steer the opposite way; 2 lives"
+    ],
+    "new-rival": [
+      "Rival mini-view",
+      "race strip under the header; the rival's own reactor, wave, atoms left, controlled splits and clean waves"
+    ]
+  }
+}

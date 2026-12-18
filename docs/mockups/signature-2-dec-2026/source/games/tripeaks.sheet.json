@@ -1,0 +1,58 @@
+{
+  "title": "Summit · faint ranks + one reserve card",
+  "idea": "Every covered card's rank shows faintly on its back, and one reserve well holds a parked card to play later, so a whole run can be read and built before you tap. Par run and stock par come from the solver. Trimmed: speed, peak tops and the clear bonus fold into cards; three parts, 110 + 55 + 35.",
+  "captions": {
+    "today-play": [
+      "Mid-play",
+      "tripeaksRev 7 as main draws it: backs say nothing"
+    ],
+    "today-moment": [
+      "The blind dead end",
+      "2 stock cards left, the tops still backs: you can't plan"
+    ],
+    "today-win": [
+      "Clear",
+      "CLEARED!, run 5 on screen, best 10"
+    ],
+    "today-loss": [
+      "Stuck",
+      "NO PLAYS LEFT, the family plaque"
+    ],
+    "new-play": [
+      "Mid-play",
+      "faint ranks on every back; the K parked in the reserve"
+    ],
+    "new-signature": [
+      "The signature",
+      "6 parked to lift its cover; the run read to 11 through faint ranks"
+    ],
+    "new-win": [
+      "Clear",
+      "run 11 against par run 10, stock at par"
+    ],
+    "new-loss": [
+      "Stuck, and you know why",
+      "the 3 in reserve never played; the cards left are ringed"
+    ],
+    "lv-easy": [
+      "Easy",
+      "every rank, the next 3 stock cards, undo and hint"
+    ],
+    "lv-normal": [
+      "Normal",
+      "every rank and the reserve"
+    ],
+    "lv-hard": [
+      "Hard",
+      "no Ace–King wrap; ranks only one layer deep"
+    ],
+    "lv-expert": [
+      "Expert",
+      "one park per stock card; the hardest deals"
+    ],
+    "new-rival": [
+      "Rival mini-view",
+      "their peaks clearing, run, reserve card and live score on the new split"
+    ]
+  }
+}
