@@ -11,7 +11,7 @@
  */
 import { HOVER_DISC_X, HOVER_PILLAR_W, hoverGapTop, hoverWorldH, pillarX } from "../../../../src/lib/arcade/hover";
 import { artFor, botRun, type Run } from "./today";
-import { type Canvas, type Ctx, finishArena, phone, W, ARENA_H, glow, noGlow, clamp, rivalCard, cardText } from "./kit";
+import { type Canvas, type Ctx, type ExtraRow, design, finishArena, phone, W, glow, noGlow, rivalCard, cardText } from "./kit";
 
 const NAME = "Hover";
 type Ask = "climb" | "fall" | "level";
@@ -59,40 +59,54 @@ function pixLine(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, size 
     ctx.fillRect(x - size / 2, y - size / 2, size, size);
   }
 }
-function chevron(ctx: Ctx, x: number, y: number, ask: Ask, alpha: number) {
+function chevron(ctx: Ctx, x: number, y: number, ask: Ask, alpha: number, s = 6, t = 3) {
   ctx.globalAlpha = alpha;
-  const s = 6;
   if (ask === "level") {
-    ctx.fillRect(x - s, y - 4, 2 * s, 3);
-    ctx.fillRect(x - s, y + 2, 2 * s, 3);
+    ctx.fillRect(x - s, y - t - 1, 2 * s, t);
+    ctx.fillRect(x - s, y + 1, 2 * s, t);
   } else {
     const d = ask === "climb" ? -1 : 1;
-    pixLine(ctx, x - s, y - d * 3, x, y + d * 3 - d * 6, 3);
-    pixLine(ctx, x, y + d * 3 - d * 6, x + s, y - d * 3, 3);
+    // a V pointing the way through: up for climb, down for fall
+    pixLine(ctx, x - s, y - d * (s / 2), x, y + d * (s / 2), t);
+    pixLine(ctx, x, y + d * (s / 2), x + s, y - d * (s / 2), t);
   }
   ctx.globalAlpha = 1;
 }
 
-/** The gate's own edges: lips that run through the gap tilted the way it asks to be passed. */
+/**
+ * The gate's own edges: bold lips (8 px, glowing, dark-outlined so they read over the pillar's neon) that run through
+ * the gap tilted the way it asks to be passed, the gap washed in the ask's colour, and one big chevron in its middle.
+ */
 function drawAsk(ctx: Ctx, ask: Ask, left: number, w: number, top: number, bottom: number, state: "ahead" | "hit" | "miss") {
   const col = state === "miss" ? "#6A6F86" : COL[ask];
   const tilt = ask === "climb" ? -1 : ask === "fall" ? 1 : 0;
-  const reach = 18;
-  const dy = 11 * tilt;
+  const reach = 24;
+  const dy = 14 * tilt;
   ctx.save();
+  // the wash: the gap itself in the ask's colour (stronger once passed)
   ctx.fillStyle = col;
-  glow(ctx, col, state === "hit" ? 18 : 9);
-  // the lips: from before the mouth to past the exit, rising or falling across the pillar
-  for (const y of [top, bottom]) pixLine(ctx, left - reach, y - dy, left + w + reach, y + dy, 4);
-  noGlow(ctx);
-  // chevrons along the gap's middle, pointing the way through
-  const mid = (top + bottom) / 2;
-  for (let k = 0; k < 3; k++) chevron(ctx, left - 4 + k * ((w + 8) / 2), mid + (k - 1) * dy * 0.9, ask, state === "ahead" ? 0.55 : 0.9);
-  if (state === "hit") {
-    ctx.globalAlpha = 0.18;
-    ctx.fillRect(left, top, w, bottom - top);
-    ctx.globalAlpha = 1;
+  ctx.globalAlpha = state === "hit" ? 0.22 : 0.12;
+  ctx.fillRect(left - 2, top, w + 4, bottom - top);
+  ctx.globalAlpha = 1;
+  // the lips: a dark outline, then the lit lip with a strong glow, then a white-hot core
+  for (const y of [top, bottom]) {
+    ctx.fillStyle = "#05060C";
+    pixLine(ctx, left - reach, y - dy, left + w + reach, y + dy, 12);
   }
+  ctx.fillStyle = col;
+  glow(ctx, col, state === "hit" ? 26 : 18);
+  for (const y of [top, bottom]) pixLine(ctx, left - reach, y - dy, left + w + reach, y + dy, 8);
+  noGlow(ctx);
+  if (state !== "miss") {
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    for (const y of [top, bottom]) pixLine(ctx, left - reach + 4, y - dy * 0.85, left + w + reach - 4, y + dy * 0.85, 2);
+  }
+  // the chevron: one big one in the gap's middle, glowing, pointing the way through
+  const mid = (top + bottom) / 2;
+  ctx.fillStyle = col;
+  glow(ctx, col, 14);
+  chevron(ctx, left + w / 2, mid, ask, state === "miss" ? 0.6 : 1, 15, 6);
+  noGlow(ctx);
   ctx.restore();
 }
 
@@ -122,14 +136,15 @@ interface Overlay {
 function speedChip(ctx: Ctx, matched: number, run: number) {
   ctx.save();
   ctx.fillStyle = "#05060C";
-  ctx.fillRect(226, 2, 164, 36);
+  ctx.fillRect(214, 2, 176, 36);
   ctx.strokeStyle = "rgba(255,255,255,.35)";
   ctx.lineWidth = 1;
-  ctx.strokeRect(232.5, 7.5, 152, 25);
+  ctx.strokeRect(220.5, 7.5, 164, 25);
   ctx.restore();
-  pixText(ctx, "SPEED", 240, 20.5, "#FFFFFF", 9);
-  pixText(ctx, `${matched}`, 300, 20.5, "#3DFFE0", 10);
-  pixText(ctx, `RUN ${run}`, 378, 20.5, "#EEF2FF", 9, "right");
+  // 11 px Press Start: at least 10 px on the 375-wide phone (scale 375/390)
+  pixText(ctx, "SPEED", 228, 20.5, "#FFFFFF", 11);
+  pixText(ctx, `${matched}`, 292, 20.5, "#3DFFE0", 11);
+  pixText(ctx, `RUN ${run}`, 378, 20.5, "#EEF2FF", 11, "right");
 }
 
 /** Multiplayer: the rival's momentum at a glance: their last eight gates (colour = the gate's ask; filled = passed at the
@@ -183,7 +198,7 @@ function drawOverlay(ctx: Ctx, h: number, s: any, o: Overlay) {
   if (o.pop && o.pop.k > 0 && o.pop.k < 1) {
     const k = o.pop.k;
     ctx.globalAlpha = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1;
-    pixText(ctx, o.pop.text, W * 0.3 + 70, v.sy(px(s.y)) - 40 - 16 * k, o.pop.col, 11, "center");
+    pixText(ctx, o.pop.text, W * 0.3 + 118, v.sy(px(s.y)) - 58 - 16 * k, o.pop.col, 13, "center");
     ctx.globalAlpha = 1;
   }
 }
@@ -227,7 +242,8 @@ function drawArcsAndCurrents(ctx: Ctx, h: number, s: any) {
     ctx.stroke();
     ctx.restore();
   });
-  // currents: every third gap between barriers carries a column of streaks, cyan rising or magenta sinking
+  // currents: every third gap between barriers is a lit column, cyan lifting or magenta sinking, with big arrows
+  // riding it the way it pushes (the arrows move with the tick, so the clip shows the flow)
   const pillars = s.pillars as any[];
   const pw = px(HOVER_PILLAR_W) * v.zoom;
   pillars.forEach((p, i) => {
@@ -235,26 +251,41 @@ function drawArcsAndCurrents(ctx: Ctx, h: number, s: any) {
     const a = v.sx(px(pillarX(p, s.distance))) + pw;
     const b = v.sx(px(pillarX(pillars[i + 1], s.distance)));
     if (b < 0 || a > W) return;
-    const up = (i >> 1) % 2 === 0;
+    const up = currentUp(i);
     const col = up ? "61,255,224" : "255,79,216";
-    const cx = (a + b) / 2;
+    const cx = Math.round((a + b) / 2);
+    const half = 28;
+    const y0 = 44;
     ctx.save();
-    ctx.fillStyle = `rgba(${col},.07)`;
-    ctx.fillRect(cx - 22, 60, 44, h - 60);
-    for (let k = 0; k < 9; k++) {
-      const phase = ((s.tick * (up ? -2 : 2) + k * 83) % (h - 60) + (h - 60)) % (h - 60);
-      const y = 60 + phase;
-      const x = cx - 14 + ((k * 37) % 28);
-      ctx.strokeStyle = `rgba(${col},.55)`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x, y + (up ? 14 : -14));
-      ctx.stroke();
+    // the column of light: bright edges, a soft lit body
+    const g = ctx.createLinearGradient(cx - half, 0, cx + half, 0);
+    g.addColorStop(0, `rgba(${col},.30)`);
+    g.addColorStop(0.18, `rgba(${col},.12)`);
+    g.addColorStop(0.5, `rgba(${col},.20)`);
+    g.addColorStop(0.82, `rgba(${col},.12)`);
+    g.addColorStop(1, `rgba(${col},.30)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - half, y0, 2 * half, h - y0);
+    ctx.fillStyle = `rgba(${col},.85)`;
+    glow(ctx, `rgb(${col})`, 10);
+    ctx.fillRect(cx - half, y0, 3, h - y0);
+    ctx.fillRect(cx + half - 3, y0, 3, h - y0);
+    // the arrows: one every 84 px, moving with the current
+    const step = 84;
+    const off = (((s.tick * (up ? -3 : 3)) % step) + step) % step;
+    ctx.fillStyle = `rgb(${col})`;
+    for (let y = y0 - step + off; y < h + step; y += step) {
+      if (y < y0 + 10 || y > h - 10) continue;
+      chevron(ctx, cx, y, up ? "climb" : "fall", 0.95, 14, 5);
+      chevron(ctx, cx, y + (up ? 14 : -14), up ? "climb" : "fall", 0.45, 14, 5);
     }
+    noGlow(ctx);
     ctx.restore();
   });
 }
+
+/** Which way the current after pillar i pushes (every third gap carries one): alternately up and down. */
+const currentUp = (i: number) => (i >> 1) % 2 === 0;
 
 /* ------------------------------------------------------------------ frames */
 
@@ -309,19 +340,23 @@ export async function newFrames(): Promise<Canvas[]> {
     const s = r.states[idx];
     const base = (ctx: Ctx, w: number, h: number) => {
       draw(ctx, trim(s), { width: w, height: h });
-      if (!s.endedTick) drawArcsAndCurrents(ctx, h, s);
+      if (!s.endedTick) design(ctx, w, h, (c, dh) => drawArcsAndCurrents(c, dh, s));
     };
     const paintBase = finish === undefined ? base : finishArena(base, finish);
     return phone(NAME, clock(s.tick), s.tick / 3600, (ctx, w, h) => {
       paintBase(ctx, w, h);
-      if (!s.endedTick || finish === undefined || finish < 900) drawOverlay(ctx, h, s, o);
-      else {
-        // the win's tally under the band: the momentum count joins the barriers
-        speedChip(ctx, o.matched, o.chain);
-        pixText(ctx, `RIGHT SPEED ${o.matched}/${s.totalGates}`, W / 2, 478, "#3DFFE0", 11, "center");
-        pixText(ctx, `TIGHT ${s.tight ?? 0} · BEST RUN ${o.chain}`, W / 2, 502, "#EEF2FF", 9, "center");
-      }
-      extra?.(ctx, h);
+      design(ctx, w, h, (c, dh) => {
+        if (!s.endedTick || finish === undefined || finish < 900) drawOverlay(c, dh, s, o);
+        else {
+          // the win's tally under the band: the momentum count joins the barriers
+          speedChip(c, o.matched, o.chain);
+          // the band's lower edge, measured on both phones (453 at 792 high, 388 at 640 high)
+          const band = 453 - ((792 - dh) * 65) / 152;
+          pixText(c, `RIGHT SPEED ${o.matched}/${s.totalGates}`, W / 2, band + 40, "#3DFFE0", 12, "center");
+          pixText(c, `TIGHT ${s.tight ?? 0} · BEST RUN ${o.chain}`, W / 2, band + 66, "#EEF2FF", 11, "center");
+        }
+        extra?.(c, dh);
+      });
     });
   };
   const sigGate = sigGateOf(run);
@@ -358,11 +393,82 @@ export async function clip(fps = 15): Promise<Canvas[]> {
     const o = overlayFor(run, idx, { pop: f - popAt < 15 ? { text: `${popAsk.toUpperCase()} +1`, col: COL[popAsk], k: (f - popAt) / 15 } : null });
     frames.push(phone(NAME, clock(s.tick), s.tick / 3600, (ctx, w, h) => {
       draw(ctx, trim(s), { width: w, height: h });
-      drawArcsAndCurrents(ctx, h, s);
-      drawOverlay(ctx, h, s, o);
+      design(ctx, w, h, (c, dh) => {
+        drawArcsAndCurrents(c, dh, s);
+        drawOverlay(c, dh, s, o);
+      });
     }, 1));
   }
-  void clamp;
-  void ARENA_H;
   return frames;
+}
+
+/** The state index where the saucer is in the middle of pillar i's gap (half through it). */
+const insideAt = (run: Run, i: number) => {
+  const p = run.states[0].pillars[i];
+  return run.states.findIndex((s: any) => pillarX(p, s.distance) + HOVER_PILLAR_W / 2 <= HOVER_DISC_X);
+};
+
+/** Round 2 (Joe, 18 Dec): one frame per ask (the saucer in a climb, a fall and a level gate, passed at the asked
+ * speed) and one riding a current, each with a caption naming what the edges say. */
+export async function extraRows(): Promise<ExtraRow[]> {
+  const { run, draw } = await runs();
+  const { asks } = asksOf(run);
+  const pick = (a: Ask) => {
+    for (let i = 8; i < asks.length; i++) if (asks[i] === a && run.states[insideAt(run, i)]?.gates <= i) return i;
+    return asks.indexOf(a);
+  };
+  const cap = (c: Ctx, dh: number, title: string, line: string, col: string) => {
+    c.save();
+    c.fillStyle = "rgba(5,6,12,.86)";
+    c.fillRect(14, dh - 84, 362, 64);
+    c.strokeStyle = col;
+    c.lineWidth = 2;
+    c.strokeRect(15, dh - 83, 360, 62);
+    c.restore();
+    pixText(c, title, W / 2, dh - 62, col, 14, "center");
+    pixText(c, line, W / 2, dh - 38, "#EEF2FF", 11, "center");
+  };
+  const askFrame = (a: Ask, title: string, line: string) => {
+    const g = pick(a);
+    const idx = Math.min(run.states.length - 1, insideAt(run, g) + 3);
+    const s = run.states[idx];
+    const o = overlayFor(run, idx, { pop: { text: `${a.toUpperCase()} +1`, col: COL[a], k: 0.3 } });
+    return phone(NAME, clock(s.tick), s.tick / 3600, (ctx, w, h) => {
+      draw(ctx, trim(s), { width: w, height: h });
+      design(ctx, w, h, (c, dh) => {
+        drawArcsAndCurrents(c, dh, s);
+        drawOverlay(c, dh, s, o);
+        cap(c, dh, title, line, COL[a]);
+      });
+    });
+  };
+  // riding a current: the saucer half-way across the first lifting current after the 8th gate
+  const pillars = run.states[0].pillars as any[];
+  let ci = 0;
+  for (let i = 8; i < pillars.length - 1; i++) if (i % 3 === 1 && currentUp(i)) { ci = i; break; }
+  const a0 = pillars[ci], a1 = pillars[ci + 1];
+  const cIdx = run.states.findIndex((s: any) => (pillarX(a0, s.distance) + HOVER_PILLAR_W + pillarX(a1, s.distance)) / 2 <= HOVER_DISC_X);
+  const cs = run.states[cIdx];
+  const co = overlayFor(run, cIdx);
+  const current = phone(NAME, clock(cs.tick), cs.tick / 3600, (ctx, w, h) => {
+    draw(ctx, trim(cs), { width: w, height: h });
+    design(ctx, w, h, (c, dh) => {
+      drawArcsAndCurrents(c, dh, cs);
+      drawOverlay(c, dh, cs, co);
+      cap(c, dh, "CURRENT LIFTS", "ride it into a climb gate", COL.climb);
+    });
+  });
+  return [
+    {
+      name: "ASKS",
+      note: "one frame per ask:\nthe lips' tilt and\nthe chevron say how\nto pass; currents\nare lit columns",
+      cols: ["Climb gate", "Fall gate", "Level gate", "Riding a current"],
+      frames: [
+        askFrame("climb", "CLIMB GATE", "lips tilt up: pass rising"),
+        askFrame("fall", "FALL GATE", "lips tilt down: pass sinking"),
+        askFrame("level", "LEVEL GATE", "flat lips: pass steady"),
+        current,
+      ],
+    },
+  ];
 }

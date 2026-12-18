@@ -1,6 +1,8 @@
 # High Rise · counterbalanced floors (+ reinforcement)
 
-Sheet: [`sheets/highrise-390x844.webp`](sheets/highrise-390x844.webp) · clip: [`clips/highrise-signature.webp`](clips/highrise-signature.webp) · today: `skylineRev 14` (main). Everything here goes on one new stamp (the next free `skylineRev`); rounds on 14 and older replay and score as now.
+Sheets: [`390 × 844`](sheets/highrise-390x844.webp) · [`375 × 667`](sheets/highrise-375x667.webp) · clip: [`clips/highrise-signature.webp`](clips/highrise-signature.webp) · today: `skylineRev 14` (main). Everything here goes on one new stamp (the next free `skylineRev`); rounds on 14 and older replay and score as now.
+
+**Signed off by Joe (18 Dec) as drawn.**
 
 ## The signature
 

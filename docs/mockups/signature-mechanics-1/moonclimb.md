@@ -1,6 +1,8 @@
 # Moon Climb · wall launches (+ lantern kicks)
 
-Sheet: [`sheets/moonclimb-390x844.webp`](sheets/moonclimb-390x844.webp) · clip: [`clips/moonclimb-signature.webp`](clips/moonclimb-signature.webp) · today: `ricoRev 8` (main, with the climbable vines agreed 13 Dec). One new stamp (the next free `ricoRev`); older rounds replay as now.
+Sheets: [`390 × 844`](sheets/moonclimb-390x844.webp) · [`375 × 667`](sheets/moonclimb-375x667.webp) · clip: [`clips/moonclimb-signature.webp`](clips/moonclimb-signature.webp) · today: `ricoRev 8` (main, with the climbable vines agreed 13 Dec). One new stamp (the next free `ricoRev`); older rounds replay as now.
+
+**Signed off by Joe (18 Dec) as drawn.**
 
 ## The signature
 

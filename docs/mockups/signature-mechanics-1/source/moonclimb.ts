@@ -19,7 +19,14 @@ import { type Canvas, type Ctx, finishArena, phone, W, ARENA_H, glow, noGlow, la
 const NAME = "Moon Climb";
 const A = art as any;
 const ninjaLive = A.moon.ninja;
-const SY = ARENA_H / NINJA_WORLD_H;
+/** The stage being painted (390 × 792 or 375 × 615): the live renderer maps the world as x · w/390, y · h/NINJA_WORLD_H. */
+let AW = W, AH = ARENA_H, SX = 1, SY = ARENA_H / NINJA_WORLD_H;
+function fit(w: number, h: number) {
+  AW = w;
+  AH = h;
+  SX = w / 390;
+  SY = h / NINJA_WORLD_H;
+}
 
 const clock = (tick: number) => {
   const left = Math.max(0, Math.ceil((3600 - tick) / 60));
@@ -54,7 +61,7 @@ function drawBase(draw: any, ctx: Ctx, s: any, w: number, h: number) {
 function captain(ctx: Ctx, rev: number, x: number, y: number, pose: unknown, face: number, t: number, o: { sunk?: number; alpha?: number; rot?: number } = {}) {
   const body = ninjaBodyFor(rev);
   ctx.save();
-  ctx.scale(W / 390, SY);
+  ctx.scale(SX, SY);
   ctx.globalAlpha = o.alpha ?? 1;
   ctx.translate(x, y + (o.sunk ?? 0));
   if (o.rot) ctx.rotate(o.rot);
@@ -65,7 +72,7 @@ function captain(ctx: Ctx, rev: number, x: number, y: number, pose: unknown, fac
 /** A leap's after-image: dotted arc from launch to landing (drawn behind him, never ahead: no aim line). */
 function arc(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, apex: number, col: string, upTo = 1) {
   ctx.save();
-  ctx.scale(W / 390, SY);
+  ctx.scale(SX, SY);
   ctx.fillStyle = col;
   glow(ctx, col, 8);
   const n = 26;
@@ -85,7 +92,7 @@ function arc(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, apex: num
 /** Slide marks under him on the wall: two scuffs as long as the slide (the slide's cost, read at a glance). */
 function scuff(ctx: Ctx, x: number, y0: number, y1: number, ice: boolean) {
   ctx.save();
-  ctx.scale(W / 390, SY);
+  ctx.scale(SX, SY);
   ctx.strokeStyle = ice ? "rgba(200,240,255,.8)" : "rgba(255,236,200,.55)";
   ctx.lineWidth = 2;
   for (const dx of [-3, 3]) {
@@ -104,8 +111,8 @@ function marks(ctx: Ctx, s: any) {
   (s.tower.ledges as any[]).forEach((l, i) => {
     if (i % 2) return;
     const y = yOf(l.hi);
-    if (y < 60 || y > ARENA_H) return;
-    const x = (l.x * W) / 390;
+    if (y < 60 || y > AH) return;
+    const x = l.x * SX;
     ctx.save();
     ctx.fillStyle = "#EEF2FF";
     ctx.fillRect(x - 1, y - 22, 2, 22);
@@ -129,11 +136,11 @@ function kick(ctx: Ctx, s: any, px0: number, py0: number) {
     const q = moonSkyAt(l, s.tick);
     if (!q) continue;
     const y = p.y + (s.y >> 8) - q.y;
-    if (y < 90 || y > ARENA_H / SY - 40) continue;
+    if (y < 90 || y > AH / SY - 40) continue;
     if (!best || Math.abs(y - p.y) < Math.abs(best.y - p.y)) best = { x: q.x, y };
   }
   if (!best) return;
-  const x = (best.x * W) / 390, y = best.y * SY;
+  const x = best.x * SX, y = best.y * SY;
   ctx.save();
   ctx.strokeStyle = "rgba(255,156,69,.9)";
   ctx.lineWidth = 3;
@@ -149,19 +156,20 @@ function kick(ctx: Ctx, s: any, px0: number, py0: number) {
   ctx.strokeStyle = "rgba(238,242,255,.8)";
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo((px0 * W) / 390, py0 * SY);
+  ctx.moveTo(px0 * SX, py0 * SY);
   ctx.lineTo(x, y + 12);
   ctx.stroke();
   ctx.restore();
-  label(ctx, "KICK", x + (x < 195 ? 40 : -40), y - 4, { size: 15, color: "#FF9C45" });
-  label(ctx, "lantern away, +height", x + (x < 195 ? 64 : -64), y + 16, { size: 11, color: "#D4D6DF" });
+  label(ctx, "KICK", x + (x < AW / 2 ? 40 : -40), y - 4, { size: 15, color: "#FF9C45" });
+  label(ctx, "lantern away, +height", x + (x < AW / 2 ? 64 : -64), y + 16, { size: 11, color: "#D4D6DF" });
 }
 
 /** Today's FLOW pill (right) becomes LEDGES: the marked ledges reached. Drawn opaque over it, the same size and type. */
 function ledgesPill(ctx: Ctx, n: number) {
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(268, 6, 118, 54, 14);
+  const x0 = AW - 122;
+  ctx.roundRect(x0, 6, 118, 54, 14);
   ctx.fillStyle = "#0B0D19";
   ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.22)";
@@ -169,11 +177,11 @@ function ledgesPill(ctx: Ctx, n: number) {
   ctx.textBaseline = "middle";
   ctx.font = "800 11px Archivo";
   ctx.fillStyle = "#d4d6df";
-  ctx.fillText("LEDGES", 282, 34);
+  ctx.fillText("LEDGES", x0 + 14, 34);
   ctx.font = "900 24px Archivo";
   ctx.fillStyle = "#3DFFE0";
   ctx.textAlign = "right";
-  ctx.fillText(String(n), 372, 34);
+  ctx.fillText(String(n), x0 + 104, 34);
   ctx.restore();
 }
 
@@ -293,6 +301,7 @@ export async function newFrames(): Promise<Canvas[]> {
   const pm = ninjaDrawPoint(mid);
   const faceM = mid.wall ? -1 : 1;
   const midF = phone(NAME, clock(mid.tick), mid.tick / 3600, (ctx, w, h) => {
+    fit(w, h);
     drawBase(draw, ctx, mid, w, h);
     // the last leap, a flat one, as an after-image from the far wall
     const fromX = mid.wall ? NINJA_WALL_L + 13 : NINJA_WALL_R - 13;
@@ -312,22 +321,25 @@ export async function newFrames(): Promise<Canvas[]> {
   const k = 0.62;
   const cx = lerp(fromX, toX, k), cy = lerp(fromY, toY, k) - 120 * 4 * k * (1 - k);
   const sig = phone(NAME, clock(sigS.tick + 40), (sigS.tick + 40) / 3600, (ctx, w, h) => {
+    fit(w, h);
     drawBase(draw, ctx, sigS, w, h);
     scuff(ctx, fromX, pm.y - 20, fromY + 8, false);
     captain(ctx, sigS.rev, fromX, fromY, crouchPose(1), faceM, t(sigS), { sunk: 9, alpha: 0.35 });
     arc(ctx, fromX, fromY, toX, toY, 120, "rgba(226,192,122,.95)", k);
     captain(ctx, sigS.rev, cx, cy, A.pose("jump"), faceM, t(sigS) + 0.6);
-    label(ctx, "HIGH LEAP", (cx * W) / 390 + (faceM > 0 ? -10 : 10), cy * SY - 52, { size: 18, color: "#E2C07A" });
-    label(ctx, "full crouch · stone", (cx * W) / 390, cy * SY - 30, { size: 12, color: "#D4D6DF" });
+    label(ctx, "HIGH LEAP", cx * SX + (faceM > 0 ? -10 : 10), cy * SY - 52, { size: 18, color: "#E2C07A" });
+    label(ctx, "full crouch · stone", cx * SX, cy * SY - 30, { size: 12, color: "#D4D6DF" });
     marks(ctx, sigS);
     hud(ctx, 0, 4);
   });
   const win = phone(NAME, "0:00", 0, (ctx, w, h) => {
+    fit(w, h);
     finishArena((c, ww, hh) => draw(c, trim(run.states.at(-1)), { width: ww, height: hh }), 1500)(ctx, w, h);
     label(ctx, "MARKED LEDGES 9 · LAUNCHES 5", w / 2, h * 0.66, { size: 16, color: "#E2C07A" });
     label(ctx, "5 of 6 hazard sections clean", w / 2, h * 0.66 + 24, { size: 13, color: "#D4D6DF" });
   });
   const loss = phone(NAME, "0:00", 0, (ctx, w, h) => {
+    fit(w, h);
     finishArena((c, ww, hh) => draw(c, trim(weak.states.at(-1)), { width: ww, height: hh }), 1500)(ctx, w, h);
     label(ctx, "SHORT OF THE LEDGE AT 142 m", w / 2, h * 0.66, { size: 16, color: "#FFFFFF" });
     label(ctx, "a flat leap off ice where a crouch was needed", w / 2, h * 0.66 + 24, { size: 13, color: "#D4D6DF" });
@@ -403,6 +415,7 @@ export async function clip(fps = 15): Promise<Canvas[]> {
     // the camera follows him up: shift the tower frame's state for height (cheap: use a later state as the base)
     const s = base;
     frames.push(phone(NAME, clock(s.tick + f * 4), (s.tick + f * 4) / 3600, (ctx, w, h) => {
+    fit(w, h);
       ctx.save();
       // pan up as he climbs (display only in this mockup: the base frame slides down)
       const pan = Math.max(0, (p.y - y - 60) * 0.6) * SY;
@@ -412,7 +425,7 @@ export async function clip(fps = 15): Promise<Canvas[]> {
       ledgesPill(ctx, 4);
       for (const op of ctxOps) op(ctx);
       captain(ctx, s.rev, x, y, pose, face, t, { sunk });
-      if (tag) label(ctx, tag[0], (x * W) / 390 + (x < 195 ? 80 : -80), y * SY - 40, { size: 15, color: tag[1] });
+      if (tag) label(ctx, tag[0], x * SX + (x < 195 ? 80 : -80), y * SY - 40, { size: 15, color: tag[1] });
       ctx.restore();
       void trail;
     }, 1));

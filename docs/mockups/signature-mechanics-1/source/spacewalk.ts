@@ -6,13 +6,22 @@
  *   - route switches: a lit lane-change path ahead of a convoy, and the convoy taking it
  *   - transfer windows: where two convoys overlap in neighbouring lanes, a bridge shows the hop is safe
  * Hostile ships keep today's capsule silhouette, so cargo and danger never share a shape.
+ *
+ * Sizes: drawDock fits the world to the stage's width (scale = w / 390, world height h / scale), so every overlay is
+ * written in design coordinates (390 wide, DH tall) inside kit's design(); the rows come from drawDock's own rowY.
+ * Text is never under 11 design px (10.6 px on a 375-wide phone).
  */
 import { artFor, botRun, type Run } from "./today";
-import { type Canvas, type Ctx, finishArena, phone, W, glow, noGlow, lerp, clamp, ease } from "./kit";
+import { type Canvas, type Ctx, design, finishArena, phone, W, glow, noGlow, lerp, clamp, ease } from "./kit";
 
 const NAME = "Spacewalk";
-const PITCH = 52.9;
-const laneY = (lane: number) => 705 - (lane - 1) * PITCH; // centre of row `lane` (1 = first ship lane) at 390 × 792
+/** The design height of the frame being drawn (792 on a 390 × 844 phone, 640 on 375 × 667). */
+let DH = 792;
+/** drawDock's row pitch and row centres (row 1 = the first ship lane above the start deck). */
+const pitch = () => (DH - 164) / 12;
+const laneY = (lane: number) => DH - 60 - (lane - 0.5) * pitch();
+/** The bottom of the design frame, for the copies taken off the canvas (canvas px per design px). */
+const pxPer = (ctx: Ctx) => ctx.getTransform().a;
 const CYAN = "#3DFFE0";
 
 const clock = (tick: number) => {
@@ -47,7 +56,8 @@ function convoys(s: any): Block[] {
   return out;
 }
 
-function pixText(ctx: Ctx, text: string, x: number, y: number, col: string, size = 10, align: CanvasTextAlign = "center", alpha = 1) {
+function pixText(ctx: Ctx, text: string, x: number, y: number, col: string, size = 11, align: CanvasTextAlign = "center", alpha = 1) {
+  size = Math.max(11, size);
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.font = `${size}px 'Press Start 2P'`;
@@ -93,28 +103,30 @@ export const BAY_X = [48, 121.5, 195, 268.5, 342];
 export const BAY_TINT = ["#3DFFE0", "#FF4FD8", "#FF9A3D", "#B98CFF", "#EEF2FF"];
 /** The delivery plate: the bay's number in its tint, on a ship's cab or over a bay. */
 function plate(ctx: Ctx, x: number, y: number, bay: number, big = false) {
-  const s = big ? 18 : 14;
+  const s = big ? 22 : 18;
   ctx.save();
   ctx.fillStyle = "#06080F";
   ctx.fillRect(x - s / 2 - 2, y - s / 2 - 2, s + 4, s + 4);
   ctx.fillStyle = BAY_TINT[bay]!;
   ctx.fillRect(x - s / 2, y - s / 2, s, s);
   ctx.fillStyle = "#06080F";
-  ctx.font = `${big ? 10 : 8}px 'Press Start 2P'`;
+  ctx.font = `${big ? 13 : 11}px 'Press Start 2P'`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(String(bay + 1), x + 0.5, y + 1);
   ctx.restore();
 }
 function bayPlates(ctx: Ctx) {
-  BAY_X.forEach((x, i) => plate(ctx, x, 104, i, true));
+  BAY_X.forEach((x, i) => plate(ctx, x, 106, i, true));
 }
 /** Today's bottom bar keeps FAST AT and PAR; the no-stop streak is cut, its place taken by deliveries and transfers. */
 function bottomBar(ctx: Ctx, delivered: number, transfers: number) {
   const src = (ctx as any).canvas;
-  for (const [y, h] of [[740, 21], [767, 23]] as const) for (let x = 200; x < 390; x += 40) ctx.drawImage(src, 150 * 2, y * 2, 80, h * 2, x, y, 40, h);
-  pixText(ctx, `DELIVERED ${delivered}`, 380, 750, "#FFFFFF", 9, "right");
-  pixText(ctx, `TRANSFERS ${transfers}`, 380, 779, CYAN, 9, "right");
+  const m = pxPer(ctx);
+  const b = DH - 792;
+  for (const [y, h] of [[740 + b, 21], [767 + b, 23]] as const) for (let x = 200; x < 390; x += 40) ctx.drawImage(src, 150 * m, y * m, 40 * m, h * m, x, y, 40, h);
+  pixText(ctx, `DELIVERED ${delivered}`, 380, 751 + b, "#FFFFFF", 11, "right");
+  pixText(ctx, `TRANSFERS ${transfers}`, 380, 779 + b, CYAN, 11, "right");
 }
 
 /** A route switch ahead of a convoy: a dashed lane-change path to the lane above and a beacon where it turns. */
@@ -141,7 +153,7 @@ function switchPath(ctx: Ctx, b: Block, at: number, up: number, t: number) {
   ctx.fill();
   noGlow(ctx);
   ctx.restore();
-  pixText(ctx, up > 0 ? "ROUTE UP" : "ROUTE DOWN", at, y0 - 38, CYAN, 7);
+  pixText(ctx, up > 0 ? "ROUTE UP" : "ROUTE DOWN", clamp(at, 60, 330), y0 - 40, CYAN, 11);
 }
 
 /** A transfer window: two convoys overlapping in neighbouring lanes, bridged. */
@@ -162,7 +174,7 @@ function transfers(ctx: Ctx, bs: Block[]) {
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle = CYAN;
-      ctx.fillRect(x - 5, laneY(a.lane) - PITCH / 2 - 2, 10, 4);
+      ctx.fillRect(x - 5, laneY(a.lane) - pitch() / 2 - 2, 10, 4);
       ctx.restore();
     }
 }
@@ -170,17 +182,18 @@ function transfers(ctx: Ctx, bs: Block[]) {
 /** Copies a convoy's sprite off the frame and draws it along its switch path (k = 0…1), the lane behind it painted over. */
 function convoyOnSwitch(ctx: Ctx, b: Block, up: number, k: number) {
   const src = (ctx as any).canvas;
+  const m = pxPer(ctx);
   const y0 = laneY(b.lane);
   const sx = Math.max(0, b.x), sw = Math.min(W, b.x + b.w) - sx;
   // paint the lane over where it was: tile an empty stretch of the same lane (between convoys)
   const gapX = b.dir > 0 ? b.x - 60 : b.x + b.w + 10;
   ctx.save();
-  for (let x = sx; x < sx + sw; x += 40) ctx.drawImage(src, gapX * 2, (y0 - 24) * 2, 80, 96, x, y0 - 24, Math.min(40, sx + sw - x), 48);
-  const dy = lerp(0, -up * PITCH, ease(k));
+  for (let x = sx; x < sx + sw; x += 40) ctx.drawImage(src, gapX * m, (y0 - 24) * m, 40 * m, 48 * m, x, y0 - 24, Math.min(40, sx + sw - x), 48);
+  const dy = lerp(0, -up * pitch(), ease(k));
   ctx.translate(b.dir * 60 * k, dy);
   ctx.translate(sx + sw / 2, y0);
   ctx.rotate(-up * b.dir * Math.sin(Math.PI * k) * 0.12);
-  ctx.drawImage(src, sx * 2, (y0 - 24) * 2, sw * 2, 96, -sw / 2, -24, sw, 48);
+  ctx.drawImage(src, sx * m, (y0 - 24) * m, sw * m, 48 * m, -sw / 2, -24, sw, 48);
   ctx.restore();
 }
 
@@ -215,21 +228,22 @@ function rivalMini(ctx: Ctx) {
   ctx.lineTo(gx + 7, gy + 12);
   ctx.stroke();
   ctx.restore();
-  plate(ctx, gx, gy - 28, 3);
-  pixText(ctx, "RIVAL", gx + 18, gy - 28, "#E6EBF7", 7, "left");
+  plate(ctx, gx, gy - 30, 3);
+  pixText(ctx, "RIVAL", gx + 18, gy - 30, "#E6EBF7", 11, "left");
+  const y = DH - 168;
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(10, 642, 176, 78, 9);
-  ctx.fillStyle = "rgba(6,8,18,.9)";
+  ctx.roundRect(8, y, 196, 104, 9);
+  ctx.fillStyle = "rgba(6,8,18,.92)";
   ctx.fill();
   ctx.strokeStyle = "rgba(185,194,218,.55)";
   ctx.stroke();
   ctx.restore();
-  pixText(ctx, "RIVAL · GHOST", 18, 656, "#B9C2DA", 8, "left");
-  pixText(ctx, "CROSSING 4", 18, 676, "#FFFFFF", 9, "left");
-  pixText(ctx, "TO BAY", 18, 698, "#D4D6DF", 8, "left");
-  plate(ctx, 86, 697, 3);
-  pixText(ctx, "DEL 3 · HOP 2", 104, 698, CYAN, 7, "left");
+  pixText(ctx, "RIVAL GHOST", 18, y + 16, "#B9C2DA", 11, "left");
+  pixText(ctx, "CROSSING 4", 18, y + 39, "#FFFFFF", 11, "left");
+  pixText(ctx, "TO BAY", 18, y + 62, "#D4D6DF", 11, "left");
+  plate(ctx, 108, y + 61, 3);
+  pixText(ctx, "DEL 3  HOP 2", 18, y + 86, CYAN, 11, "left");
 }
 
 /* ------------------------------------------------------------------ frames */
@@ -298,12 +312,15 @@ export async function newFrames(): Promise<Canvas[]> {
   const f = (s: any, o: Parameters<typeof overlay>[3], extra?: (ctx: Ctx) => void, finish?: number) =>
     phone(NAME, clock(s.tick), s.tick / 3600, (ctx, w, h) => {
       (finish === undefined ? (c: Ctx) => draw(c, s, { width: w, height: h }) : finishArena((c, ww, hh) => draw(c, s, { width: ww, height: hh }), finish))(ctx, w, h);
-      if (finish === undefined) overlay(ctx, s, s.tick / 60, o);
-      else {
-        if (finish < 900) bayPlates(ctx);
-        bottomBar(ctx, o.delivered ?? 0, o.transfers ?? 0);
-      }
-      extra?.(ctx);
+      design(ctx, w, h, (c, dh) => {
+        DH = dh;
+        if (finish === undefined) overlay(c, s, s.tick / 60, o);
+        else {
+          if (finish < 900) bayPlates(c);
+          bottomBar(c, o.delivered ?? 0, o.transfers ?? 0);
+        }
+        extra?.(c);
+      });
     });
   const win = run.states.at(-1);
   const loss = weak.states.at(-1);
@@ -319,18 +336,19 @@ export async function newFrames(): Promise<Canvas[]> {
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.moveTo(x, y - 10);
-      ctx.quadraticCurveTo(x + 4, y - PITCH * 0.9, x + 8, y - PITCH + 6);
+      ctx.quadraticCurveTo(x + 4, y - pitch() * 0.9, x + 8, y - pitch() + 6);
       ctx.stroke();
       ctx.restore();
-      pixText(ctx, "TRANSFER +1", x + (x < 200 ? 90 : -90), y - PITCH - 30, "#E2C07A", 10);
+      pixText(ctx, "TRANSFER +1", clamp(x + (x < 200 ? 90 : -90), 80, 310), y - pitch() - 30, "#E2C07A", 12);
     }),
     f(win, { delivered: 4, transfers: 6 }, (ctx) => {
-      pixText(ctx, "4 OF 5 DELIVERED", W / 2, 470, CYAN, 12);
-      pixText(ctx, "6 TRANSFERS · 3 UNDER PAR", W / 2, 496, "#D4D6DF", 8);
+      pixText(ctx, "4 OF 5 DELIVERED", W / 2, DH * 0.66 + 16, CYAN, 13);
+      pixText(ctx, "6 TRANSFERS", W / 2, DH * 0.66 + 44, "#D4D6DF", 11);
+      pixText(ctx, "3 UNDER PAR", W / 2, DH * 0.66 + 66, "#D4D6DF", 11);
     }, 1200),
     f(loss, { delivered: 2, transfers: 1 }, (ctx) => {
       const lane = loss.courses[Math.min(loss.crossings, loss.courses.length - 1)].lanes[loss.lane - 1];
-      pixText(ctx, lane?.kind === 4 ? "STEPPED OFF THE CONVOY" : "HIT BY A PATROL SHIP", W / 2, 300, "#FFFFFF", 9);
+      pixText(ctx, lane?.kind === 4 ? "STEPPED OFF THE CONVOY" : "HIT BY A PATROL SHIP", W / 2, DH * 0.38, "#FFFFFF", 12);
     }, 600),
   ];
 }
@@ -348,6 +366,7 @@ export async function clip(fps = 15): Promise<Canvas[]> {
     const k = clamp((t - 2.5) / 2, 0, 1);
     frames.push(phone(NAME, clock(s.tick), s.tick / 3600, (ctx, w, h) => {
       draw(ctx, s, { width: w, height: h });
+      design(ctx, w, h, (ctx, dh) => (DH = dh));
       overlay(ctx, s, t, { switchOf: t < 4.5 ? (t < 2.5 ? switchCandidate(s) : pick) : undefined, switchK: t < 2.5 ? 0 : k, transfers: 2 + Math.floor(t / 3), delivered: 3 });
     }, 1));
   }

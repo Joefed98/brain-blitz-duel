@@ -6,7 +6,7 @@
  */
 import "./fonts";
 import { join } from "node:path";
-import { save, sheet, writeFrames, type Canvas } from "./kit";
+import { save, sheet, setStage, writeFrames, type Canvas, type ExtraRow } from "./kit";
 
 const OUT = new URL("../", import.meta.url).pathname;
 const SCRATCH = process.env.SIG_SCRATCH ?? "/tmp/sig-clips";
@@ -19,18 +19,38 @@ const MODS: Record<string, { file: string; title: string; sub: string }> = {
   breaker: { file: "./breaker", title: "Breaker · pierce shot", sub: "Today's hit-point angle; dead centre pierces gold armour; one predictable multiball; no capsules. Mid-play shows a rival." },
   moonclimb: { file: "./moonclimb", title: "Moon Climb · wall launches", sub: "Launches + lantern kicks: tap for a flat leap, crouch for a high one; marked ledges; no scrolls or flow. Mid-play shows a rival." },
 };
-const list = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(MODS);
+const args = process.argv.slice(2);
+const noClips = args.includes("--no-clips");
+const games = args.filter((a) => !a.startsWith("--"));
+const list = games.length ? games : Object.keys(MODS);
+/** Both phones Joe compares on: 390 × 844 (clips, single frames) and 375 × 667. */
+const STAGES: [number, number][] = [[390, 844], [375, 667]];
 for (const g of list) {
   const m = MODS[g]!;
-  const mod = (await import(m.file)) as { today(): Promise<Canvas[]>; newFrames(): Canvas[] | Promise<Canvas[]>; clip(): Canvas[] | Promise<Canvas[]> };
-  const today = await mod.today();
-  const next = await mod.newFrames();
-  ["mid", "signature", "win", "loss"].forEach((k, i) => {
-    save(join(OUT, "frames", g, `today-${k}.webp`), today[i]!);
-    save(join(OUT, "frames", g, `new-${k}.webp`), next[i]!);
-  });
-  sheet(m.title, m.sub, COLS, today, next, join(OUT, "sheets", `${g}-390x844.webp`));
+  const mod = (await import(m.file)) as {
+    today(): Promise<Canvas[]>;
+    newFrames(): Canvas[] | Promise<Canvas[]>;
+    clip(): Canvas[] | Promise<Canvas[]>;
+    extraRows?(): Promise<ExtraRow[]>;
+  };
+  for (const [w, h] of STAGES) {
+    setStage(w, h);
+    const today = await mod.today();
+    const next = await mod.newFrames();
+    const extra = mod.extraRows ? await mod.extraRows() : [];
+    if (w === 390)
+      ["mid", "signature", "win", "loss"].forEach((k, i) => {
+        save(join(OUT, "frames", g, `today-${k}.webp`), today[i]!);
+        save(join(OUT, "frames", g, `new-${k}.webp`), next[i]!);
+      });
+    sheet(m.title, m.sub, COLS, today, next, join(OUT, "sheets", `${g}-${w}x${h}.webp`), 1, extra);
+  }
+  setStage(390, 844);
+  if (noClips) {
+    console.log(`${g}: sheets`);
+    continue;
+  }
   const clip = await mod.clip();
   writeFrames(join(SCRATCH, g), clip);
-  console.log(`${g}: sheet, 8 frames, ${clip.length} clip frames`);
+  console.log(`${g}: sheets, ${clip.length} clip frames`);
 }

@@ -12,11 +12,17 @@
 import { brkDeepBrickXY, BRK_BRICK_W, BRK_BRICK_H } from "../../../../src/lib/arcade/breaker";
 import { breakerView } from "../../../../src/lib/arcade/breaker.renderer";
 import { artFor, botRun, type Run } from "./today";
-import { type Canvas, type Ctx, finishArena, phone, W, ARENA_H, glow, noGlow, clamp, lerp, ease, rivalCard, cardText } from "./kit";
+import { type Canvas, type Ctx, design, finishArena, phone, W, ARENA_H, glow, noGlow, clamp, lerp, ease, rivalCard, cardText } from "./kit";
 
 const NAME = "Breaker";
 const K = W / 420;
-const WORLD_H = ARENA_H / K;
+/** The world height breakerView projects to: the design height over K (set per frame by kit's design()). */
+let WORLD_H = ARENA_H / K;
+const inDesign = (ctx: Ctx, w: number, h: number, fn: (ctx: Ctx, dh: number) => void) =>
+  design(ctx, w, h, (c, dh) => {
+    WORLD_H = dh / K;
+    fn(c, dh);
+  });
 
 const clock = (tick: number) => {
   const left = Math.max(0, Math.ceil((5400 - tick) / 60));
@@ -122,30 +128,30 @@ function ball(ctx: Ctx, x: number, y: number) {
 
 function chip(ctx: Ctx, x: number, y: number, name: string, value: string, col: string) {
   ctx.save();
-  ctx.font = "9px 'Press Start 2P'";
-  const a = ctx.measureText(name).width;
   ctx.font = "11px 'Press Start 2P'";
+  const a = ctx.measureText(name).width;
+  ctx.font = "12px 'Press Start 2P'";
   const w = a + ctx.measureText(value).width + 22;
   ctx.fillStyle = "rgba(5,6,12,.92)";
   ctx.beginPath();
-  ctx.roundRect(x - w, y, w, 24, 5);
+  ctx.roundRect(x - w, y, w, 26, 5);
   ctx.fill();
   ctx.strokeStyle = "rgba(255,255,255,.3)";
   ctx.stroke();
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#FFFFFF";
-  ctx.font = "9px 'Press Start 2P'";
-  ctx.fillText(name, x - w + 8, y + 12.5);
-  ctx.fillStyle = col;
   ctx.font = "11px 'Press Start 2P'";
-  ctx.fillText(value, x - w + 14 + a, y + 12.5);
+  ctx.fillText(name, x - w + 8, y + 13.5);
+  ctx.fillStyle = col;
+  ctx.font = "12px 'Press Start 2P'";
+  ctx.fillText(value, x - w + 14 + a, y + 13.5);
   ctx.restore();
 }
 
 function pixLabel(ctx: Ctx, text: string, x: number, y: number, col: string, size = 12, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = alpha;
-  ctx.font = `${size}px 'Press Start 2P'`;
+  ctx.font = `${Math.max(11, size)}px 'Press Start 2P'`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#06080F";
@@ -225,7 +231,7 @@ function rivalMini(ctx: Ctx, h: number) {
         c.fillStyle = arm ? (brokenArm.includes(i) ? "#E2C07A" : "#A9BED0") : gone ? "rgba(255,255,255,.08)" : "#5F6A86";
         c.fillRect(x + col * 9, y + r * 6, 8, 5);
       }
-    cardText(c, "ARMOUR", x + 88, y + 8, { size: 10, color: "#D4D6DF" });
+    cardText(c, "ARMOUR", x + 88, y + 8, { size: 11, color: "#D4D6DF" });
     cardText(c, "3/6", x + 88, y + 24, { size: 13, weight: 900 });
     cardText(c, "PIERCE 2 · BALLS 3", x, y + 56, { size: 11, weight: 900 });
   });
@@ -271,35 +277,44 @@ export async function newFrames(): Promise<Canvas[]> {
   const live = ARMOUR.filter((i) => mid.bricks[i] > 0);
   const midFrame = phone(NAME, clock(mid.tick), mid.tick / 5400, (ctx, w, h) => {
     draw(ctx, trim(mid), { width: w, height: h });
-    overlay(ctx, mid, live.map((i) => ({ i, state: "whole" })), { armour: 0, of: 6 });
-    rivalMini(ctx, h);
+    inDesign(ctx, w, h, (ctx, dh) => {
+      overlay(ctx, mid, live.map((i) => ({ i, state: "whole" })), { armour: 0, of: 6 });
+      rivalMini(ctx, dh);
+    });
   });
   // signature: the pierce shot up column 2 through both armoured bricks
   const col = 2;
   const sigS = staged(mid, [], 12 + col * 44 + 22);
-  const v = view(sigS);
-  const sx = v.x(sigS.paddleX);
   const top = brkDeepBrickXY(sigS, 2 * 9 + col);
   const sig = phone(NAME, clock(mid.tick + 40), (mid.tick + 40) / 5400, (ctx, w, h) => {
     draw(ctx, trim(staged(mid, [3 * 9 + col, 4 * 9 + col, 5 * 9 + col], sigS.paddleX)), { width: w, height: h });
-    overlay(ctx, sigS, [{ i: 3 * 9 + col, state: "burst", k: 0.55 }, { i: 4 * 9 + col, state: "burst", k: 0.35 }, ...live.filter((i) => i % 9 !== col).map((i) => ({ i, state: "whole" as const }))], { armour: 2, of: 6, pierce: 3 }, 1);
-    spear(ctx, sx, v.y(top.y + BRK_BRICK_H + 6), v.pad - 4);
-    pixLabel(ctx, "PIERCE x3", sx + 110, v.pad - 170, "#FFE7A8", 14);
-    pixLabel(ctx, "DEAD CENTRE", sx + 110, v.pad - 146, "#E2C07A", 9);
+    inDesign(ctx, w, h, (ctx) => {
+      const v = view(sigS);
+      const sx = v.x(sigS.paddleX);
+      overlay(ctx, sigS, [{ i: 3 * 9 + col, state: "burst", k: 0.55 }, { i: 4 * 9 + col, state: "burst", k: 0.35 }, ...live.filter((i) => i % 9 !== col).map((i) => ({ i, state: "whole" as const }))], { armour: 2, of: 6, pierce: 3 }, 1);
+      spear(ctx, sx, v.y(top.y + BRK_BRICK_H + 6), v.pad - 4);
+      pixLabel(ctx, "PIERCE x3", sx + 110, v.pad - 170, "#FFE7A8", 14);
+      pixLabel(ctx, "DEAD CENTRE", sx + 110, v.pad - 144, "#E2C07A", 11);
+    });
   });
   const end = run.states.at(-1);
   const win = phone(NAME, "0:00", 0, (ctx, w, h) => {
     finishArena((c, ww, hh) => draw(c, trim(end), { width: ww, height: hh }), 1200)(ctx, w, h);
-    pixLabel(ctx, "GOLD ARMOUR 6/6", w / 2, 520, "#C9D6E8", 13);
-    pixLabel(ctx, "4 PIERCE SHOTS · 3 BALLS KEPT", w / 2, 546, "#FFE7A8", 9);
+    inDesign(ctx, w, h, (ctx, dh) => {
+      pixLabel(ctx, "GOLD ARMOUR 6/6", W / 2, dh * 0.66, "#C9D6E8", 13);
+      pixLabel(ctx, "4 PIERCE SHOTS", W / 2, dh * 0.66 + 28, "#FFE7A8", 11);
+      pixLabel(ctx, "3 BALLS KEPT", W / 2, dh * 0.66 + 50, "#FFE7A8", 11);
+    });
   });
   const lossI = weak.states.findIndex((s: any, i: number) => i > 0 && s.losses > weak.states[i - 1].losses);
   const ls = weak.states[lossI];
   const loss = phone(NAME, clock(ls.tick), ls.tick / 5400, (ctx, w, h) => {
     draw(ctx, trim(ls), { width: w, height: h });
-    overlay(ctx, ls, ARMOUR.filter((i) => ls.bricks[i] > 0).map((i) => ({ i, state: "whole" })), { armour: 1, of: 6, pierce: 0 });
-    pixLabel(ctx, "BALL LOST", w / 2, 470, "#FFFFFF", 13);
-    pixLabel(ctx, "OFF THE PADDLE'S EDGE", w / 2, 496, "#AEB3C7", 9);
+    inDesign(ctx, w, h, (ctx, dh) => {
+      overlay(ctx, ls, ARMOUR.filter((i) => ls.bricks[i] > 0).map((i) => ({ i, state: "whole" })), { armour: 1, of: 6, pierce: 0 });
+      pixLabel(ctx, "BALL LOST", W / 2, dh * 0.59, "#FFFFFF", 13);
+      pixLabel(ctx, "OFF THE PADDLE'S EDGE", W / 2, dh * 0.59 + 26, "#AEB3C7", 11);
+    });
   });
   return [midFrame, sig, win, loss];
 }
@@ -310,6 +325,7 @@ export async function newFrames(): Promise<Canvas[]> {
  */
 export async function clip(fps = 15): Promise<Canvas[]> {
   const { run, draw } = await runs();
+  WORLD_H = ARENA_H / K;
   const mid = run.states[1200];
   const live = ARMOUR.filter((i) => mid.bricks[i] > 0);
   const col = 2;

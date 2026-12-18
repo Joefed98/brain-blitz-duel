@@ -1,8 +1,10 @@
 # Spacewalk · moving convoy routes (+ deliveries)
 
-Sheet: [`sheets/spacewalk-390x844.webp`](sheets/spacewalk-390x844.webp) · clip: [`clips/spacewalk-signature.webp`](clips/spacewalk-signature.webp) · today: `crossRev 17` (main: rideable freighters, docking bays). One new stamp (the next free `crossRev`); older rounds replay as now.
+Sheets: [`390 × 844`](sheets/spacewalk-390x844.webp) · [`375 × 667`](sheets/spacewalk-375x667.webp) · clip: [`clips/spacewalk-signature.webp`](clips/spacewalk-signature.webp) · today: `crossRev 17` (main: rideable freighters, docking bays). One new stamp (the next free `crossRev`); older rounds replay as now.
 
 Drawn on main's live look. The signed Retro redesign (PR #711, signed 14 Dec, not yet built) changes the look, not these rules; the mechanic ports onto it.
+
+**Signed off by Joe (18 Dec) as drawn.** To be built on the Retro redesign (#711) once it lands.
 
 ## The signature
 

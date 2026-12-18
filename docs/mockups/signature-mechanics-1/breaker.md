@@ -1,8 +1,10 @@
 # Breaker · pierce shot
 
-Sheet: [`sheets/breaker-390x844.webp`](sheets/breaker-390x844.webp) · clip: [`clips/breaker-signature.webp`](clips/breaker-signature.webp) · today: `brkRev 15` (main, the continuous hit-point angle agreed 13 Dec is already dealt). One new stamp (the next free `brkRev`); older rounds replay as now.
+Sheets: [`390 × 844`](sheets/breaker-390x844.webp) · [`375 × 667`](sheets/breaker-375x667.webp) · clip: [`clips/breaker-signature.webp`](clips/breaker-signature.webp) · today: `brkRev 15` (main, the continuous hit-point angle agreed 13 Dec is already dealt). One new stamp (the next free `brkRev`); older rounds replay as now.
 
 Drawn on main's live look; the signed Retro redesign (PR #711) changes the look, not these rules.
+
+**Signed off by Joe (18 Dec) as drawn.** To be built on the Retro redesign (#711) once it lands.
 
 ## The signature
 

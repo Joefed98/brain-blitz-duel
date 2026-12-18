@@ -1,6 +1,14 @@
 # Roofbound · surface abilities
 
-Sheet: [`sheets/roofbound-390x844.webp`](sheets/roofbound-390x844.webp) · clip: [`clips/roofbound-signature.webp`](clips/roofbound-signature.webp) · today: `flipRev 15` (main). One new stamp (the next free `flipRev`); older rounds replay as now.
+Sheets: [`390 × 844`](sheets/roofbound-390x844.webp) · [`375 × 667`](sheets/roofbound-375x667.webp) · clip: [`clips/roofbound-signature.webp`](clips/roofbound-signature.webp) · today: `flipRev 15` (main). One new stamp (the next free `flipRev`); older rounds replay as now.
+
+**Round 2 (Joe's review of #755, 18 Dec):** rough rock is now dark ridged basalt (near-black plates crossed by
+bright zig-zag ridge crests) with a solid ROUGH chip, as loud as the crystal pad; every surface tag is a chip, not
+floating text. An optional passage is drawn (a gold-framed second opening with posts at its mouth), and the
+signature is a crystal vault through it. A third sheet row, **PASSAGE**, shows it in three beats: read ahead, the
+vault, through (PASSAGE +1). Win and loss now differ: the win is the finish scene with COURSE CLEAR and the tally;
+the loss is the crash itself, frozen (red flash and edge, the spikes at gate 23, the rough rock he rolled past).
+Stone stays the plain wall (Joe). Checked at 375 × 667 and 390 × 844.
 
 ## The signature
 
@@ -8,7 +16,7 @@ The corridor's walls carry **surfaces**, read ahead on the panels between gates,
 
 - **Stone** (today's wall): no ability, the surface every move starts from.
 - **Crystal** (teal plates, chevrons): the next move off it is a vault that clears the next gate in the air.
-- **Rough rock** (dark basalt ridges): the run slows while the Captain is on it, time to read a dense stretch.
+- **Rough rock** (dark ridged basalt, bright ridge crests, a ROUGH chip): the run slows while the Captain is on it, time to read a dense stretch.
 
 At most three surfaces, never more. Crystal lies on the wall the next gate is open on (on your route); rough rock on the
 wall facing it, so taking it is a choice. The plan is the route through the surfaces.
@@ -20,7 +28,7 @@ wall facing it, so taking it is a choice. The plan is the route through the surf
 | **Kept** | Gates, the four walls, the clean streak (CLEAN pill, today's FLOW), crash recovery. |
 | **Changed** | Abilities are surfaces only: stone, crystal, rough rock (the earlier draft's charged wall is gone). |
 | **Cut** | The charged wall; double-flip bonuses. |
-| **New** | Optional passages: a second opening in some gates reachable only by a crystal vault (scored, never required). Not drawn in this sheet. |
+| **New** | Optional passages: a second opening in some gates reachable only by a crystal vault (scored, never required). Drawn (gold frame, PASSAGE chip); approved by Joe once drawn. |
 | **Unchanged** | Overcharge stays as it is. |
 
 ## Levels
@@ -53,7 +61,8 @@ wall facing it, so taking it is a choice. The plan is the route through the surf
 
 - Surfaces drawn on a rolling corridor must read at a glance at 390 px: the tag text plus the material art carry it.
 - Rough rock slows the run, which must never change the room clock (it changes the corridor speed only).
-- Today's win and loss finish frames look identical; the tally line is what tells them apart.
+- Today's win and loss finish frames look identical; the new loss shows the crash instead, so the player sees where they went wrong.
+- A passage must never look like the main opening: it is narrower, gold-framed and tagged, and the main opening is a plain side move.
 
 ## Alternative (close)
 

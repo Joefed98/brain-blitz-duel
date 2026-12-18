@@ -10,10 +10,31 @@ import { createCanvas } from "./today";
 
 export type Ctx = CanvasRenderingContext2D;
 export type Canvas = ReturnType<typeof createCanvas>;
+/** The design phone (390 × 844): the coordinates every game's overlay is written in. */
 export const W = 390;
 export const H = 844;
 export const TOP = 52;
 export const ARENA_H = H - TOP;
+/** The phone being drawn now (390 × 844 or 375 × 667): set by setStage, read by phone, sheet and finishArena. */
+export let PW = W;
+export let PH = H;
+export let PA = ARENA_H;
+export function setStage(w: number, h: number): void {
+  PW = w;
+  PH = h;
+  PA = h - TOP;
+}
+/**
+ * Runs `fn` in design coordinates for a renderer that fits the world to the stage's width (portrait: scale = w / 390,
+ * the world's height is h / scale), as Hover, Breaker and Spacewalk do. `fn` gets the design height.
+ */
+export function design(ctx: Ctx, w: number, h: number, fn: (ctx: Ctx, dh: number) => void): void {
+  const k = w / W;
+  ctx.save();
+  ctx.scale(k, k);
+  fn(ctx, h / k);
+  ctx.restore();
+}
 
 /** The fixed clock the renderers read (retro-render-lib defines performance as a plain object). */
 export function setNow(ms: number): void {
@@ -29,6 +50,7 @@ export function canvas(w: number, h: number, scale = 2): { c: Canvas; ctx: Ctx }
 
 /** One phone frame: the round header (game name, clock, timer bar) over the arena the painter draws (390 × 792). */
 export function phone(name: string, clock: string, share: number, paint: (ctx: Ctx, w: number, h: number) => void, scale = 2): Canvas {
+  const W = PW, H = PH, ARENA_H = PA;
   const { c, ctx } = canvas(W, H, scale);
   ctx.fillStyle = "#07070A";
   ctx.fillRect(0, 0, W, H);
@@ -56,10 +78,17 @@ export function phone(name: string, clock: string, share: number, paint: (ctx: C
 }
 
 /** The comparison sheet: a title, then the today row over the new row, four frames each, every frame 390 × 844. */
-export function sheet(title: string, sub: string, cols: string[], today: Canvas[], next: Canvas[], file: string, scale = 1): void {
+export interface ExtraRow {
+  name: string;
+  note: string;
+  cols: string[];
+  frames: Canvas[];
+}
+export function sheet(title: string, sub: string, cols: string[], today: Canvas[], next: Canvas[], file: string, scale = 1, extra: ExtraRow[] = []): void {
+  const W = PW, H = PH;
   const gap = 24, left = 150, head = 92, lab = 34;
   const SW = left + cols.length * (W + gap) + gap;
-  const SH = head + 2 * (lab + H + gap) + 10;
+  const SH = head + (2 + extra.length) * (lab + H + gap) + 10;
   const { c, ctx } = canvas(SW, SH, scale);
   ctx.fillStyle = "#05060B";
   ctx.fillRect(0, 0, SW, SH);
@@ -84,6 +113,25 @@ export function sheet(title: string, sub: string, cols: string[], today: Canvas[
       ctx.fillStyle = "#D4D6DF";
       ctx.font = "800 15px Archivo";
       ctx.fillText(cols[i]!, x, y + 22);
+      ctx.drawImage(f as never, x, y + lab, W, H);
+      ctx.strokeStyle = "rgba(255,255,255,.14)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x - 0.5, y + lab - 0.5, W + 1, H + 1);
+    });
+  });
+  extra.forEach((row, e) => {
+    const y = head + (2 + e) * (lab + H + gap);
+    ctx.fillStyle = "#E2C07A";
+    ctx.font = "900 22px Archivo";
+    ctx.fillText(row.name, gap, y + lab + 30);
+    ctx.font = "600 13px Archivo";
+    ctx.fillStyle = "#7D8297";
+    row.note.split("\n").forEach((line, i) => ctx.fillText(line, gap, y + lab + 52 + i * 17));
+    row.frames.forEach((f, i) => {
+      const x = left + i * (W + gap);
+      ctx.fillStyle = "#D4D6DF";
+      ctx.font = "800 15px Archivo";
+      ctx.fillText(row.cols[i]!, x, y + 22);
       ctx.drawImage(f as never, x, y + lab, W, H);
       ctx.strokeStyle = "rgba(255,255,255,.14)";
       ctx.lineWidth = 1;
@@ -118,7 +166,7 @@ export const ease = (k: number) => {
 export function label(ctx: Ctx, text: string, x: number, y: number, o: { size?: number; color?: string; align?: CanvasTextAlign; alpha?: number; font?: string } = {}): void {
   ctx.save();
   ctx.globalAlpha = o.alpha ?? 1;
-  ctx.font = o.font ?? `900 ${o.size ?? 16}px Archivo`;
+  ctx.font = o.font ?? `900 ${Math.max(10, o.size ?? 16)}px Archivo`;
   ctx.textAlign = o.align ?? "center";
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
@@ -185,6 +233,7 @@ export function noGlow(ctx: Ctx): void {
  * on a context, so the arena is drawn once at the start, then again on the same context `ms` later.
  */
 export function finishArena(draw: (ctx: Ctx, w: number, h: number) => void, ms: number): (ctx: Ctx, w: number, h: number) => void {
+  const W = PW, ARENA_H = PA;
   const a = canvas(W, ARENA_H, 2);
   setNow(10_000);
   draw(a.ctx, W, ARENA_H);
@@ -211,11 +260,11 @@ export function rivalCard(ctx: Ctx, x: number, y: number, w: number, h: number, 
   ctx.strokeStyle = "rgba(185,194,218,.55)";
   ctx.lineWidth = 1.2;
   ctx.stroke();
-  ctx.font = "800 10px Archivo";
+  ctx.font = "800 11px Archivo";
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillStyle = RIVAL;
-  ctx.fillText(title, x + 8, y + 11);
+  ctx.fillText(title, x + 8, y + 12);
   ctx.restore();
   ctx.save();
   paint(ctx, x + 8, y + 20, w - 16, h - 26);
