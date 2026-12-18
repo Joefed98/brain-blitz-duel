@@ -3,7 +3,8 @@
  * scripts/fixtures/rummy-solutions.json.
  *
  * Candidate shuffles come from a fixed list of seeds; each is solved twice by the witness search (rummySolver.ts), with
- * the discard pile allowed and from the stock alone. A candidate is kept when its opening hand is not already out and
+ * the discard pile allowed and from the stock alone. A candidate is kept when its opening hand already holds a meld (Joe,
+ * 18 Dec 2026: every deal opens with a meld on the table, as the signed mockup), is not already out, and
  * its witness goes out within RUMMY_BANK_MAX_TURNS with the discard pile allowed (the most any level's quick-out figure
  * asks, Easy's 12); its stock-only figure is stored too (Expert deals only entries whose stock-only witness is within its
  * figure). The first RUMMY_BANK_SIZE kept, in candidate order, make the bank. Deterministic: the same files every run.
@@ -14,13 +15,13 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { rummyIsOut, rummyDealCards } from "../src/lib/arcade/cards/rummy";
+import { rummyArrange, rummyIsOut, rummyDealCards } from "../src/lib/arcade/cards/rummy";
 import { rummySolve, type RummyTurn } from "../src/lib/arcade/cards/rummySolver";
 
 export const RUMMY_BANK_SIZE = 300;
 export const RUMMY_BANK_MAX_TURNS = 12;
-/** Candidates looked at (enough for the bank at the measured keep rate, about 0.55). */
-const CANDIDATES = 720;
+/** Candidates looked at (enough for the bank: about 13 % of shuffles open with a meld, about 60 % of those solve). */
+const CANDIDATES = 4200;
 const BEAM = 400;
 const AHEAD = 10;
 
@@ -35,11 +36,15 @@ interface Solved {
   withDiscard: RummyTurn[] | null;
   stockOnly: RummyTurn[] | null;
   outAtDeal: boolean;
+  /** The opening hand holds no meld (not solved, never kept). */
+  noMeld?: boolean;
 }
 
 function solveOne(i: number): Solved {
   const seed = rummyCandidateSeed(i);
-  const outAtDeal = rummyIsOut(rummyDealCards(seed).hand);
+  const hand = rummyDealCards(seed).hand;
+  if (rummyArrange(hand).melded === 0) return { i, seed, withDiscard: null, stockOnly: null, outAtDeal: false, noMeld: true };
+  const outAtDeal = rummyIsOut(hand);
   if (outAtDeal) return { i, seed, withDiscard: null, stockOnly: null, outAtDeal };
   return {
     i,
@@ -73,7 +78,7 @@ for (const p of procs) {
   results.push(...(JSON.parse(text) as Solved[]));
 }
 results.sort((a, b) => a.i - b.i);
-const kept = results.filter((r) => !r.outAtDeal && r.withDiscard !== null).slice(0, RUMMY_BANK_SIZE);
+const kept = results.filter((r) => !r.noMeld && !r.outAtDeal && r.withDiscard !== null).slice(0, RUMMY_BANK_SIZE);
 if (kept.length < RUMMY_BANK_SIZE) throw new Error(`only ${kept.length} of ${CANDIDATES} candidates kept`);
 
 const NONE = 99;

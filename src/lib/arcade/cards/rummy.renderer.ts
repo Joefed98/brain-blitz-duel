@@ -51,31 +51,89 @@ export const RUMMY_BG = "#4a2814";
 
 const W = RUMMY_WORLD_W;
 const H = RUMMY_WORLD_H;
-/** The felt: drawTableFelt's mat, 4 px in from the sides, from y 38 to the world's bottom less 7. */
+/** The felt: drawTableFelt's mat, 4 px in from the sides, from y 38 to the view's bottom less 7. */
 const FELT_TOP = 38;
-const FELT_BOTTOM = H - 7;
 const FELT_L = 4;
 const FELT_W = W - 8;
-
-export const RUMMY_PILE_W = 104;
-export const RUMMY_PILE_H = cardHeightFor(RUMMY_PILE_W);
-export const RUMMY_PILE_Y = FELT_TOP + 42;
-export const RUMMY_STOCK_X = Math.round(W / 2 - RUMMY_PILE_W - 14);
-export const RUMMY_DISCARD_X = Math.round(W / 2 + 14);
-/** The spreads' cards and the loose row's (the gallery's 84 and 80 px, +38 % on the signed card games' 55 px). */
-export const RUMMY_MELD_W = 84;
-export const RUMMY_MELD_H = cardHeightFor(RUMMY_MELD_W);
-export const RUMMY_CARD_W = 80;
-export const RUMMY_CARD_H = cardHeightFor(RUMMY_CARD_W);
 const RUN_STEP = 0.42;
 const LABEL_H = 20;
-const PILE_LABEL_Y = RUMMY_PILE_Y + RUMMY_PILE_H + 16;
-const PROMPT_Y = PILE_LABEL_Y + 34;
-/** The loose row sits on the felt's bottom edge. */
-export const RUMMY_HAND_Y = FELT_BOTTOM - RUMMY_CARD_H - 16;
-const LOOSE_HEAD_Y = RUMMY_HAND_Y - 12;
-/** The spreads centre between the prompt and the loose row's heading. */
-const MELD_Y = Math.round((PROMPT_Y + 16 + LOOSE_HEAD_Y - LABEL_H) / 2 - (RUMMY_MELD_H - LABEL_H) / 2);
+
+/**
+ * The table's geometry for a view `h` units tall (always W = 414 wide). The live play screen draws the table at its slot's
+ * own shape (fillSlot, Joe 18 Dec 2026: the felt fills the play space edge to edge, down to the controls), so `h` follows
+ * the slot; the cards and the gaps between them grow or shrink with it (`k`, 0.75–1.25 of the 772-unit design) instead of
+ * floating. Display only: the sim takes card ids, never positions. Everywhere else (reveals, intros, replays, checks) the
+ * view is the 414 × 772 world and the geometry is the design's exactly.
+ */
+export interface RummyGeom {
+  h: number;
+  k: number;
+  feltBottom: number;
+  pileW: number;
+  pileH: number;
+  pileY: number;
+  stockX: number;
+  discardX: number;
+  /** The spreads' cards and the loose row's (the gallery's 84 and 80 px at k 1, +38 % on the signed card games' 55 px). */
+  meldW: number;
+  meldH: number;
+  cardW: number;
+  cardH: number;
+  pileLabelY: number;
+  promptY: number;
+  /** The loose row sits on the felt's bottom edge. */
+  handY: number;
+  looseHeadY: number;
+  /** The spreads centre between the prompt and the loose row's heading. */
+  meldY: number;
+}
+
+const geomMemo = new Map<number, RummyGeom>();
+
+/** The view height a canvas of this size shows at the table's 414-unit width (772 for the world itself). */
+export function rummyViewH(size: { width: number; height: number }): number {
+  return Math.round((size.height * W) / size.width);
+}
+
+export function rummyGeom(h: number = H): RummyGeom {
+  const memo = geomMemo.get(h);
+  if (memo) return memo;
+  const k = Math.max(0.75, Math.min(1.25, h / H));
+  const feltBottom = h - 7;
+  const pileW = Math.round(104 * k);
+  const pileH = cardHeightFor(pileW);
+  const pileY = FELT_TOP + Math.round(42 * k);
+  const meldW = Math.round(84 * k);
+  const meldH = cardHeightFor(meldW);
+  const cardW = Math.round(80 * k);
+  const cardH = cardHeightFor(cardW);
+  const pileLabelY = pileY + pileH + 16;
+  const promptY = pileLabelY + 34;
+  const handY = feltBottom - cardH - 16;
+  const looseHeadY = handY - 12;
+  const meldY = Math.round((promptY + 16 + looseHeadY - LABEL_H) / 2 - (meldH - LABEL_H) / 2);
+  const g: RummyGeom = {
+    h, k, feltBottom, pileW, pileH, pileY,
+    stockX: Math.round(W / 2 - pileW - 14),
+    discardX: Math.round(W / 2 + 14),
+    meldW, meldH, cardW, cardH, pileLabelY, promptY, handY, looseHeadY, meldY,
+  };
+  if (geomMemo.size > 64) geomMemo.clear();
+  geomMemo.set(h, g);
+  return g;
+}
+
+const G0 = rummyGeom(H);
+export const RUMMY_PILE_W = G0.pileW;
+export const RUMMY_PILE_H = G0.pileH;
+export const RUMMY_PILE_Y = G0.pileY;
+export const RUMMY_STOCK_X = G0.stockX;
+export const RUMMY_DISCARD_X = G0.discardX;
+export const RUMMY_MELD_W = G0.meldW;
+export const RUMMY_MELD_H = G0.meldH;
+export const RUMMY_CARD_W = G0.cardW;
+export const RUMMY_CARD_H = G0.cardH;
+export const RUMMY_HAND_Y = G0.handY;
 
 const SUIT_SIGN = ["♠", "♥", "♦", "♣"];
 const RANK_NAME = ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
@@ -123,14 +181,17 @@ export interface RummyTable {
   showMelds: boolean;
   /** Gone out: the spreads a row each, fanned wider. */
   out: boolean;
+  /** The view height it was laid out for. */
+  h: number;
 }
 
 const tableMemo = new WeakMap<object, RummyTable>();
 
 /** Where every hand card is drawn: the spreads in the middle, the loose cards along the bottom. */
-export function rummyTableLayout(state: RummyState): RummyTable {
+export function rummyTableLayout(state: RummyState, h: number = H): RummyTable {
   const memo = tableMemo.get(state);
-  if (memo) return memo;
+  if (memo && memo.h === h) return memo;
+  const g = rummyGeom(h);
   const hand = shownHand(state);
   const showMelds = rummyStateLevel(state).showMelds || state.ended !== 0;
   const out = state.ended === RUMMY_OUT;
@@ -142,15 +203,15 @@ export function rummyTableLayout(state: RummyState): RummyTable {
   const loose = showMelds ? hand.filter((c) => !inMeld.has(c)).sort((x, y) => rankOf(x) - rankOf(y) || suitOf(x) - suitOf(y)) : [...hand].sort((x, y) => suitOf(x) - suitOf(y) || rankOf(x) - rankOf(y));
   const spots: RummyCardSpot[] = [];
   const melds: RummyTable["melds"] = [];
-  const mw = RUMMY_MELD_W;
-  const mh = RUMMY_MELD_H;
+  const mw = g.meldW;
+  const mh = g.meldH;
   if (meldCards.length) {
     if (out) {
       // Going out: each spread on its own row, fanned wider, the rows centred in the felt below the piles.
       const longest = Math.max(2, ...meldCards.map((m) => m.length));
       const step = Math.min(0.62, (FELT_W - 40 - mw) / (longest - 1) / mw);
       const rowH = mh + LABEL_H + 22;
-      const top = Math.round((PROMPT_Y - 10 + FELT_BOTTOM - 40 - meldCards.length * rowH) / 2) + LABEL_H;
+      const top = Math.round((g.promptY - 10 + g.feltBottom - 40 - meldCards.length * rowH) / 2) + LABEL_H;
       meldCards.forEach((m, i) => {
         const w = mw + (m.length - 1) * mw * step;
         const x = Math.round(W / 2 - w / 2);
@@ -168,36 +229,38 @@ export function rummyTableLayout(state: RummyState): RummyTable {
       let x = Math.round((W - total) / 2);
       meldCards.forEach((m, i) => {
         const w = widths[i]!;
-        melds.push({ cards: m, mat: { x: x - 6, y: MELD_Y - LABEL_H - 4, w: w + 12, h: mh + LABEL_H + 12 }, tag: rummyMeldTag(m) });
-        m.forEach((c, k) => spots.push({ card: c, x: x + k * mw * step, y: MELD_Y, w: mw, h: mh, meld: i }));
+        melds.push({ cards: m, mat: { x: x - 6, y: g.meldY - LABEL_H - 4, w: w + 12, h: mh + LABEL_H + 12 }, tag: rummyMeldTag(m) });
+        m.forEach((c, k) => spots.push({ card: c, x: x + k * mw * step, y: g.meldY, w: mw, h: mh, meld: i }));
         x += w + 16;
       });
     }
   }
   if (loose.length) {
-    const lw = RUMMY_CARD_W;
+    const lw = g.cardW;
     const step = Math.min(lw + 6, (FELT_W - 16 - lw) / Math.max(1, loose.length - 1));
     const rowW = lw + (loose.length - 1) * step;
     const lx = Math.round((W - rowW) / 2);
-    loose.forEach((c, k) => spots.push({ card: c, x: lx + k * step, y: RUMMY_HAND_Y, w: lw, h: RUMMY_CARD_H, meld: -1 }));
+    loose.forEach((c, k) => spots.push({ card: c, x: lx + k * step, y: g.handY, w: lw, h: g.cardH, meld: -1 }));
   }
   // The card just drawn sits lifted in its place.
-  for (const s of spots) if (s.card === state.drawn && !state.ended) s.y -= 12;
-  const table: RummyTable = { melds, loose, spots, showMelds, out };
+  for (const s of spots) if (s.card === state.drawn && !state.ended) s.y -= Math.round(12 * g.k);
+  const table: RummyTable = { melds, loose, spots, showMelds, out, h };
   tableMemo.set(state, table);
   return table;
 }
 
 /** Where each hand card is drawn (the layout's spots, kept for the shots and checks). */
-export function rummyHandLayout(state: RummyState): RummyCardSpot[] {
-  return rummyTableLayout(state).spots;
+export function rummyHandLayout(state: RummyState, h: number = H): RummyCardSpot[] {
+  return rummyTableLayout(state, h).spots;
 }
 
 export type RummyHit = { kind: "stock" } | { kind: "discard" } | { kind: "card"; card: number } | null;
 
-/** What a tap at world (x, y) lands on: a hand card (its visible part), the stock, the discard pile, or nothing. */
-export function rummyHit(state: RummyState, x: number, y: number): RummyHit {
-  const spots = rummyTableLayout(state).spots;
+/** What a tap at view (x, y) lands on (a view `h` units tall): a hand card (its visible part), the stock, the discard
+ * pile, or nothing. */
+export function rummyHit(state: RummyState, x: number, y: number, h: number = H): RummyHit {
+  const g = rummyGeom(h);
+  const spots = rummyTableLayout(state, h).spots;
   for (let i = spots.length - 1; i >= 0; i--) {
     const s = spots[i]!;
     const next = spots[i + 1];
@@ -207,9 +270,9 @@ export function rummyHit(state: RummyState, x: number, y: number): RummyHit {
     if (x >= s.x - 2 && x <= right + (covered ? 0 : 2) && y >= s.y - 4 && y <= s.y + s.h + 10) return { kind: "card", card: s.card };
   }
   const slop = 14;
-  const inPile = (px: number) => x >= px - slop && x <= px + RUMMY_PILE_W + slop && y >= RUMMY_PILE_Y - slop && y <= RUMMY_PILE_Y + RUMMY_PILE_H + slop;
-  if (inPile(RUMMY_STOCK_X)) return { kind: "stock" };
-  if (inPile(RUMMY_DISCARD_X)) return { kind: "discard" };
+  const inPile = (px: number) => x >= px - slop && x <= px + g.pileW + slop && y >= g.pileY - slop && y <= g.pileY + g.pileH + slop;
+  if (inPile(g.stockX)) return { kind: "stock" };
+  if (inPile(g.discardX)) return { kind: "discard" };
   return null;
 }
 
@@ -218,10 +281,12 @@ export interface RummyView {
   pressed: RummyHit;
   /** The live stage's card motion; none on reveals and replays. */
   motion?: CardMotion;
+  /** The view height last drawn (the live stage maps taps through it). */
+  h?: number;
 }
 
 export function rummyNewView(): RummyView {
-  return { pressed: null, motion: new CardMotion() };
+  return { pressed: null, motion: new CardMotion(), h: H };
 }
 
 function samePress(a: RummyHit, b: RummyHit): boolean {
@@ -349,12 +414,17 @@ function meldMat(ctx: CanvasRenderingContext2D, mat: { x: number; y: number; w: 
   ctx.restore();
 }
 
-/** The red outline round a card left over at the buzzer. */
+/** The red ring round a card left over at the buzzer, as the gallery's `.cd.warn`: a 2 px ring hugging the card and a
+ * 12 px red glow, painted over the card (after the card layer is flushed) so nothing covers it. */
 function warnOutline(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
   ctx.save();
-  roundRect(ctx, x - 2, y - 2, w + 4, h + 4, Math.max(5, w * 0.09));
-  ctx.strokeStyle = "rgba(255,110,125,0.95)";
-  ctx.lineWidth = 2.5;
+  roundRect(ctx, x - 1, y - 1, w + 2, h + 2, Math.max(5, w * 0.09));
+  ctx.lineWidth = 2;
+  ctx.shadowColor = "rgba(255,70,90,0.45)";
+  ctx.shadowBlur = 12;
+  ctx.strokeStyle = "rgba(255,110,130,0.9)";
+  ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.stroke();
   ctx.restore();
 }
@@ -390,14 +460,17 @@ export const RUMMY_FX: ArcadeFxSpec<RummyState> = {
 /* ---------------------------------------------------------------- The draw */
 
 export function drawRummy(ctx: CanvasRenderingContext2D, state: RummyState, size: CanvasSize, view?: RummyView): void {
+  if (view) view.h = rummyViewH(size);
   arcadeFx(ctx, RUMMY_FX, state, () => drawRummyWorld(ctx, state, size, view), size);
   if (view && rummyShowsFinish(state)) drawRummyFinish(ctx, state, size);
 }
 
 function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: CanvasSize, view?: RummyView): void {
   ctx.save();
-  ctx.scale(size.width / W, size.height / H);
-  drawTableFelt(ctx, W, H, FELT_BOTTOM);
+  const vh = rummyViewH(size);
+  const g = rummyGeom(vh);
+  ctx.scale(size.width / W, size.width / W);
+  drawTableFelt(ctx, W, vh, g.feltBottom);
   const live = state.ended === 0;
   const out = state.ended === RUMMY_OUT;
   const hand = shownHand(state);
@@ -407,44 +480,44 @@ function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: 
   const pressed = view?.pressed ?? null;
 
   // The piles: the stock (face down, its depth drawn) and the discard (face up), engraved labels under them.
-  const pw = RUMMY_PILE_W;
-  const ph = RUMMY_PILE_H;
+  const pw = g.pileW;
+  const ph = g.pileH;
   const stockLeft = state.stock.length - state.stockPos;
   if (stockLeft > 0) {
-    for (let k = Math.min(3, stockLeft - 1); k >= 1; k--) cards.card(-10 - k, -1, RUMMY_STOCK_X - k * 1.2, RUMMY_PILE_Y - k * 1.4, pw, ph, { down: true }, true);
+    for (let k = Math.min(3, stockLeft - 1); k >= 1; k--) cards.card(-10 - k, -1, g.stockX - k * 1.2, g.pileY - k * 1.4, pw, ph, { down: true }, true);
     const glow = live && rummyCanDraw(state, RUMMY_FROM_STOCK) && state.drew < 0 ? (samePress(pressed, { kind: "stock" }) ? 1 : 0.45) : 0;
     // The next stock card waits on the stock, face down, so a draw slides it from there.
     const next = state.stock[state.stockPos]!;
-    cards.card(next, next, RUMMY_STOCK_X, RUMMY_PILE_Y, pw, ph, { down: true, glow, lift: 0.4 });
-  } else tableSlot(ctx, RUMMY_STOCK_X, RUMMY_PILE_Y, pw, ph, -1, "EMPTY");
-  engraved(ctx, "STOCK", RUMMY_STOCK_X + pw / 2, PILE_LABEL_Y);
+    cards.card(next, next, g.stockX, g.pileY, pw, ph, { down: true, glow, lift: 0.4 });
+  } else tableSlot(ctx, g.stockX, g.pileY, pw, ph, -1, "EMPTY");
+  engraved(ctx, "STOCK", g.stockX + pw / 2, g.pileLabelY);
   const top = state.pile[state.pile.length - 1];
   const under = state.pile[state.pile.length - 2];
-  if (under !== undefined) cards.card(under, under, RUMMY_DISCARD_X, RUMMY_PILE_Y, pw, ph, {}, true);
+  if (under !== undefined) cards.card(under, under, g.discardX, g.pileY, pw, ph, {}, true);
   if (top !== undefined) {
     const one = live && state.drew < 0 && rummyStateLevel(state).showMelds && rummyOuts(state.hand).includes(top);
     const glow = live && state.drew < 0 && rummyCanDraw(state, RUMMY_FROM_DISCARD) ? (samePress(pressed, { kind: "discard" }) ? 1 : one ? 0.9 : 0) : 0;
-    cards.card(top, top, RUMMY_DISCARD_X, RUMMY_PILE_Y, pw, ph, { glow, lift: 0.4 });
-  } else tableSlot(ctx, RUMMY_DISCARD_X, RUMMY_PILE_Y, pw, ph, -1, "EMPTY");
-  engraved(ctx, rummyStateLevel(state).discardDraw ? "DISCARD" : "DISCARD · STOCK ONLY", RUMMY_DISCARD_X + pw / 2, PILE_LABEL_Y, "center", "rgba(246,227,168,0.92)", pw + 40);
+    cards.card(top, top, g.discardX, g.pileY, pw, ph, { glow, lift: 0.4 });
+  } else tableSlot(ctx, g.discardX, g.pileY, pw, ph, -1, "EMPTY");
+  engraved(ctx, rummyStateLevel(state).discardDraw ? "DISCARD" : "DISCARD · STOCK ONLY", g.discardX + pw / 2, g.pileLabelY, "center", "rgba(246,227,168,0.92)", pw + 40);
 
   // The prompt: a small pill under the piles (never a banner).
   const prompt = rummyPrompt(state);
-  if (prompt.text) pill(ctx, prompt.text, PROMPT_Y, prompt.tone);
+  if (prompt.text) pill(ctx, prompt.text, g.promptY, prompt.tone);
 
   // The spreads, their mats under them; on Easy and Normal an empty mat says so.
-  const table = rummyTableLayout(state);
+  const table = rummyTableLayout(state, vh);
   const lit = !live;
   if (table.showMelds && !table.melds.length) {
-    const y = MELD_Y - LABEL_H - 4;
+    const y = g.meldY - LABEL_H - 4;
     ctx.save();
-    roundRect(ctx, FELT_L + 12, y, FELT_W - 24, RUMMY_MELD_H + LABEL_H + 12, 10);
+    roundRect(ctx, FELT_L + 12, y, FELT_W - 24, g.meldH + LABEL_H + 12, 10);
     ctx.setLineDash([5, 4]);
     ctx.strokeStyle = "rgba(233,210,150,0.32)";
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.restore();
-    engraved(ctx, "NO MELDS YET", W / 2, y + (RUMMY_MELD_H + LABEL_H + 12) / 2, "center", "rgba(246,227,168,0.55)", FELT_W - 60);
+    engraved(ctx, "NO MELDS YET", W / 2, y + (g.meldH + LABEL_H + 12) / 2, "center", "rgba(246,227,168,0.55)", FELT_W - 60);
   }
   for (const m of table.melds) meldMat(ctx, m.mat, m.tag, lit);
   // The loose row's heading: at the buzzer the cards left over, their points.
@@ -454,7 +527,7 @@ function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: 
     const warn = Boolean(state.ended) && !out;
     const pts = table.loose.reduce((s, c) => s + rummyCardPoints(c), 0);
     const head = warn ? `LEFT IN HAND · ${word} · ${pts} PTS` : table.showMelds ? `LOOSE · ${word}` : `YOUR HAND · ${word}`;
-    engraved(ctx, head, FELT_L + 12, LOOSE_HEAD_Y - 8, "left", warn ? "rgba(255,190,196,0.95)" : "rgba(214,236,214,0.78)", FELT_W - 24);
+    engraved(ctx, head, FELT_L + 12, g.looseHeadY - 8, "left", warn ? "rgba(255,190,196,0.95)" : "rgba(214,236,214,0.78)", FELT_W - 24);
   }
   const discardable = (c: number) => live && rummyCanDiscard(state, c);
   const looseWarn = Boolean(state.ended) && !out;
@@ -462,14 +535,14 @@ function drawRummyWorld(ctx: CanvasRenderingContext2D, state: RummyState, size: 
     const isPressed = samePress(pressed, { kind: "card", card: s.card });
     const drawn = live && s.card === state.drawn;
     const glow = isPressed ? 1 : drawn ? 0.85 : lit && s.meld >= 0 ? 0.55 : 0;
-    const dim = live && state.drew >= 0 && !discardable(s.card) ? 0.3 : looseWarn && s.meld < 0 ? 0.42 : 0;
+    const dim = live && state.drew >= 0 && !discardable(s.card) ? 0.3 : looseWarn && s.meld < 0 ? 0.58 : 0;
     cards.card(s.card, s.card, s.x, s.y, s.w, s.h, { glow, dim, lift: drawn || isPressed ? 0.8 : 0 });
-    if (looseWarn && s.meld < 0) warnOutline(ctx, s.x, s.y, s.w, s.h);
   }
   cards.flush();
+  if (looseWarn) for (const s of table.spots) if (s.meld < 0) warnOutline(ctx, s.x, s.y, s.w, s.h);
 
   if (out) {
-    const lastY = table.melds.length ? table.melds[table.melds.length - 1]!.mat.y + table.melds[table.melds.length - 1]!.mat.h : MELD_Y + RUMMY_MELD_H;
+    const lastY = table.melds.length ? table.melds[table.melds.length - 1]!.mat.y + table.melds[table.melds.length - 1]!.mat.h : g.meldY + g.meldH;
     ctx.save();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -498,7 +571,7 @@ function drawRummyFinish(ctx: CanvasRenderingContext2D, state: RummyState, size:
   if (age < 0) return;
   const parts = rummyStdParts(state) ?? [];
   const score = rummyGameAt(rummyStateLevel(state).name).score(state);
-  const table = rummyTableLayout(state);
+  const table = rummyTableLayout(state, rummyViewH(size));
   const line = table.melds.length
     ? table.melds.map((m) => (rummyIsSet(m.cards) ? `set of ${RANK_WORD[rankOf(m.cards[0]!)]!.toLowerCase()}` : `run ${m.tag.slice(6).toLowerCase()}`)).join(" · ")
     : "No melds";

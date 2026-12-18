@@ -74,6 +74,7 @@ ok(RUMMY_STOCK === 44, "the stock is the other 44 cards");
 for (const [seed] of RUMMY_DEALS) {
   const d = rummyDealCards(seed);
   ok(new Set([...d.hand, d.discard, ...d.stock]).size === DECK && d.hand.length === RUMMY_HAND && d.stock.length === RUMMY_STOCK, `deal ${seed}: a whole deck, seven in hand, one discard, 44 in the stock`);
+  ok(rummyArrange(d.hand).melded >= 3, `deal ${seed}: the opening hand holds a meld (the table opens with one, as the signed mockup)`);
   ok(!rummyIsOut(d.hand), `deal ${seed}: the opening hand is not already out`);
 }
 for (const name of RUMMY_LEVEL_NAMES) {
@@ -285,6 +286,46 @@ ok(rankOf(cardOf(2, 5)) === 5 && suitOf(cardOf(2, 5)) === 2, "the shared card mo
     const lv = RUMMY_LEVELS[name];
     const st = table?.levels[name]?.settings;
     ok(!!st && st.seconds === lv.runS && st.discard === lv.discardDraw && st.dealTurns === `${lv.dealMin}-${lv.dealMax}` && st.quickFull === lv.quickFull && st.quickZero === lv.quickZero && st.speedFullS === lv.speedFullS && st.melds === (lv.showMelds ? "shown" : "hidden"), `${name}: gameLevels.ts mirrors RUMMY_LEVELS`);
+  }
+}
+
+/* 4b. The table's geometry (display only): the live play screen draws the table at its slot's shape (Joe, 18 Dec 2026:
+   the felt fills the play space, the cards grow with it). At every view height a phone gives, every card sits on the
+   felt, the spreads clear the piles' prompt and the loose row's heading, and a tap on a card's visible part picks it. */
+{
+  const { rummyGeom, rummyTableLayout, rummyHit, RUMMY_PILE_W, RUMMY_PILE_Y, RUMMY_MELD_W, RUMMY_CARD_W, RUMMY_HAND_Y } = await import("../src/lib/arcade/cards/rummy.renderer");
+  const g0 = rummyGeom(772);
+  ok(g0.pileW === 104 && g0.pileY === 80 && g0.meldW === 84 && g0.cardW === 80 && g0.k === 1, "at the world's own 772 the geometry is the design's (piles 104, spreads 84, loose 80)");
+  ok(RUMMY_PILE_W === g0.pileW && RUMMY_PILE_Y === g0.pileY && RUMMY_MELD_W === g0.meldW && RUMMY_CARD_W === g0.cardW && RUMMY_HAND_Y === g0.handY, "the exported constants are the 772 geometry");
+  ok(rummyGeom(840).meldW > g0.meldW && rummyGeom(680).meldW < g0.meldW, "a taller view grows the cards, a shorter one shrinks them");
+  for (const h of [620, 680, 720, 772, 840, 900, 1000]) {
+    const g = rummyGeom(h);
+    let placed = 0;
+    let bad = 0;
+    let hits = 0;
+    for (const name of RUMMY_LEVEL_NAMES) {
+      const level = RUMMY_LEVELS[name]!;
+      for (const deal of rummyLevelDeals(level).slice(0, 30)) {
+        const live = rummyInitFrom(RUMMY_DEALS[deal]![0], deal, level);
+        for (const state of [live, { ...live, ended: RUMMY_BUZZER, rest: live.hand }]) {
+          const t = rummyTableLayout(state, h);
+          for (const sp of t.spots) {
+            placed++;
+            if (sp.x < 4 || sp.x + sp.w > 410 || sp.y < g.pileLabelY || sp.y + sp.h > g.feltBottom) bad++;
+          }
+          for (const m of t.melds) if (m.mat.y < g.promptY + 14 || (t.loose.length && m.mat.y + m.mat.h > g.looseHeadY - 16)) bad++;
+          t.spots.forEach((sp, i) => {
+            const next = t.spots[i + 1];
+            const right = next && next.meld === sp.meld && next.y === sp.y ? Math.min(sp.x + sp.w, next.x) : sp.x + sp.w;
+            const hit = rummyHit(state, (sp.x + right) / 2, sp.y + sp.h / 2, h);
+            if (hit?.kind === "card" && hit.card === sp.card) hits++;
+          });
+        }
+      }
+    }
+    ok(placed > 0 && bad === 0, `view ${h}: every card on the felt, spreads clear of the prompt and the loose row (${bad} of ${placed} out)`);
+    ok(hits === placed, `view ${h}: a tap on each card's visible part picks it (${hits} of ${placed})`);
+    ok(rummyHit({ ...rummyInitFrom(RUMMY_DEALS[0]![0], 0), drew: -1 }, g.stockX + g.pileW / 2, g.pileY + g.pileH / 2, h)?.kind === "stock", `view ${h}: the stock's middle is the stock`);
   }
 }
 

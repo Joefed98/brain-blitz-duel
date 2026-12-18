@@ -95,7 +95,9 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
   const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
     const state = latest.current;
     if (!state) return null;
-    const hit = rummyHit(state, x, y);
+    // The table is drawn at the slot's own shape (414 wide, view.h tall); the stage maps taps to the 414 × 772 world.
+    const h = view.h ?? RUMMY_WORLD_H;
+    const hit = rummyHit(state, x, (y * h) / RUMMY_WORLD_H, h);
     if (kind === "down") {
       view.pressed = hit;
       return null;
@@ -118,6 +120,9 @@ function RummyStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       label={`${RUMMY_NAME}: tap the stock or the discard pile to draw, then tap a card in your hand to discard it`}
       background={RUMMY_BG}
       fitWorld
+      // The felt fills the play space edge to edge, down to the controls (Joe, 18 Dec 2026): drawn at the slot's shape.
+      fillSlot
+      renderAtCanvasSize
       scene={tableFill}
       seed={deal?.seed ?? 0}
       enabled={deal !== null}

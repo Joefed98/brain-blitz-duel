@@ -38,12 +38,17 @@ Melded, so going out is always worth more than any hand left over.
 
 ## Every deal goes out (the proof)
 
-`scripts/rummy-bank.ts` searches 720 candidate shuffles with an all-seeing beam search (`rummySolve`, beam 400, ten
-turns of look-ahead, at most 12 turns) and keeps the first 300 not already out at the deal whose search goes out
+`scripts/rummy-bank.ts` searches 4200 candidate shuffles with an all-seeing beam search (`rummySolve`, beam 400, ten
+turns of look-ahead, at most 12 turns) and keeps the first 300 whose opening hand already holds a meld (Joe, 18 Dec 2026:
+every deal opens with a meld on the table, as the signed mockup; about 13 % of shuffles do), not already out at the deal,
+whose search goes out
 (`src/lib/arcade/cards/rummyDeals.data.ts`: shuffle seed, turns with the discard, turns from the stock only; lines in
-`scripts/fixtures/rummy-solutions.json`, never shipped). `--check` rebuilds it byte for byte (passes, ~3 min). Each
-level deals only bank entries whose witness fits its band. rummy-check replays every witness line at every level through
-the server replay (`replayRummyRun`) and requires exactly 200 with every part at its maximum: 713 lines.
+`scripts/fixtures/rummy-solutions.json`, never shipped). `--check` rebuilds it byte for byte (passes, ~70 s). Each
+level deals only bank entries whose witness fits its band (Easy 104, Normal 217, Hard 166, Expert 265). A puzzle seed below
+the level's count picks that deal; a larger one (a room's) is mixed first, so seeds in a step that shares a factor with
+the count still spread over every deal. rummy-check checks every bank deal opens with a meld, and replays every witness
+line at every level through the server replay (`replayRummyRun`), requiring exactly 200 with every part at its maximum:
+752 lines.
 
 ## Kit players (60 fresh seeds from 10000; figures only, not tuned toward targets)
 
@@ -66,10 +71,17 @@ and whether they count outs). `bun scripts/rummy-bands.ts [--seeds=60]` prints t
 ## Every dealt deal reaches 200 through the rooms' path
 
 rummy-check section 3b deals through `generatePuzzle("rummy", { level })` and grades with the server's own
-`gradeSubmission`: every bank deal at every level it is dealt at scores its witness 200 (713 deals), the stored turn log
+`gradeSubmission`: every bank deal at every level it is dealt at scores its witness 200 (752 deals), the stored turn log
 has one entry a turn, and 24 room seeds a level land on a level deal the witness clears.
 
 ## The look (the second half, the signed gallery)
+
+- The table fills the play space (Joe, 18 Dec 2026): on the phone's play screen the stage draws it at its slot's own shape
+  (`fillSlot`, `renderAtCanvasSize`), 414 units wide and as tall as the slot, so the felt runs edge to edge and down to the
+  home bar. `rummyGeom(h)` scales the cards and the gaps with that height (0.75–1.25 of the 772-unit design), so a taller
+  phone gets bigger cards, not empty felt; taps map through the same height. Reveals, intros, replays and checks keep the
+  414 × 772 world, where the geometry is the design's exactly. rummy-check 4b checks every card stays on the felt and a tap
+  on each card's visible part picks it at view heights 620–1000.
 
 - The Cards & Board table: wood rail, lit green felt, brass plaques TURN / STOCK / MELDED, the stock and discard piles
   104 wide, engraved labels, a prompt pill under them (DRAW, DISCARD, ONE AWAY · 9♥ OR 9♠ on Easy and Normal, the red
@@ -78,7 +90,7 @@ has one entry a turn, and 24 room seeds a level land on a level deal the witness
   under them; Hard and Expert show the hand in one row by suit ("YOUR HAND · n CARDS"). The drawn card sits lifted.
 - Going out: each meld on its own lit mat, sparks and "RUMMY! · OUT IN n TURNS" for 1.6 s, then RUN BANKED with the
   parts, held 1.5 s more to read. The buzzer (and an empty stock): the melds laid out on lit mats at every level (Hard and
-  Expert too), the leftovers ringed red, "LEFT IN HAND · n CARDS · p PTS" for 0.5 s, then RUN BANKED, 2.4 s in all so it
+  Expert too), the leftovers dimmed and ringed red as the gallery's (a 2 px ring and a 12 px red glow over the card), "LEFT IN HAND · n CARDS · p PTS" for 0.5 s, then RUN BANKED, 2.4 s in all so it
   lands before the round's clock hands over to the reveal. The stage holds the finish (`rummyEndHoldMs`).
 - The reveal's run picture (`RummyRunPicture`): the final table on a small felt (spreads tagged, leftovers dimmed with
   their points), YOUR TURNS (each turn's thrown card, a grey dot for the stock or a pink one for the pile, a gold bar for

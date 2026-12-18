@@ -1133,6 +1133,12 @@
   RUMMY! and buzzer finishes on the felt before RUN BANKED, and a reveal that draws the run from the stored turn log
   (`extra.turnLog`, display only). rummy-check proves every bank deal at every level reaches 200 through
   `generatePuzzle` and `gradeSubmission` (713). Page: `docs/arcade-standard/rummy.md`.
+- Joe's fixes after the sign-off (18 Dec 2026; never dealt live, so no new stamp): every bank deal opens with a meld on
+  the table (the bank rebuilt from 4200 candidates; 752 lines proved at 200), the buzzer's leftovers ringed as strongly as
+  the gallery's, and the table fills the play space edge to edge (fillSlot, `rummyGeom(h)` growing the cards with the
+  slot's height). Puzzle seeds above a level's deal count are mixed before picking a deal. Approved count lines:
+  category-pool-check (29 arcade, 75 active), round-max-check (RAISED + `rummy`), practice-switch-check (Cards & Board
+  + Rummy Rush); deal-identity fixture: Rummy Rush's 116 deals added, every other entry unchanged.
 
 ## From the Rules section
 

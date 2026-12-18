@@ -5,8 +5,10 @@ screenshots/rummyrush-build/sheet-<w>x<h>.png: a row per frame, the signed mocku
 Normal, Hard and Expert.
 
     python3 scripts/shots/rummy-compare-sheet.py
+    python3 scripts/shots/rummy-compare-sheet.py --frames=play,win-rummy,loss-buzzer --name=fix   # some rows only
 """
 import os
+import sys
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -37,6 +39,12 @@ def font(size):
     return ImageFont.load_default()
 
 
+ARGS = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+if "frames" in ARGS:
+    FRAMES = [f for f in FRAMES if f[0] in ARGS["frames"].split(",")]
+NAME = ARGS.get("name", "sheet")
+
+
 def sheet(w, h):
     cw, ch = int(w * SCALE), int(h * SCALE)
     cols = ["Signed mockup"] + [lv.capitalize() for lv in LEVELS]
@@ -58,7 +66,7 @@ def sheet(w, h):
                 d.rectangle([x, y, x + cw, y + ch], outline="grey")
                 d.text((x + 8, y + 8), "no frame", fill="grey", font=f)
     os.makedirs(OUT, exist_ok=True)
-    out = os.path.join(OUT, f"sheet-{w}x{h}.png")
+    out = os.path.join(OUT, f"{NAME}-{w}x{h}.png")
     img.save(out, optimize=True)
     print("wrote", out)
 

@@ -197,7 +197,11 @@ export function rummyDealOf(seed: number, level: RummyLevel = RUMMY_LEVELS.norma
   const list = rummyLevelDeals(level);
   if (list.length === 0) throw new Error(`rummy: no bank deal for level ${level.name}`);
   const n = list.length;
-  const index = list[((Math.trunc(seed) % n) + n) % n]!;
+  // A seed below the deal count picks that deal (the checks and tools reach "deal k" with seed k); a larger one (a room's)
+  // is mixed first, so seeds in a step that shares a factor with the deal count still spread over every deal.
+  const t = Math.trunc(seed) >>> 0;
+  const mixed = Math.imul(t ^ (t >>> 16), 0x45d9f3b) >>> 0;
+  const index = list[t < n ? t : ((mixed ^ (mixed >>> 16)) >>> 0) % n]!;
   return { index, dealSeed: RUMMY_DEALS[index]![0] };
 }
 
