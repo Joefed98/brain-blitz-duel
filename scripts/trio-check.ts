@@ -74,7 +74,7 @@ for (const [level, seeds] of [[undefined, NORMAL], ["easy", EASY]] as const) {
     ok(isTrioPuzzle(p) && p.trioRev === 1 && p.goal === rule.goal && p.level === level, `${tag}: trioRev 1 with goal ${rule.goal}`);
     const dims = trioDims(p);
     ok(dims === (level === "easy" ? 3 : 4) && p.deck.length === trioDeckSize(dims), `${tag}: ${dims} differences and ${trioDeckSize(dims)} cards`);
-    ok(new Set(p.deck).size === p.deck.length && p.deck.every((c) => Number.isInteger(c) && c >= 0 && c < trioDeckSize(dims)), `${tag}: the deck holds every card once`);
+    ok(new Set(p.deck).size === p.deck.length && p.deck.every((c) => Number.isInteger(c) && c >= 0 && c < 81), `${tag}: the deck holds every card once`);
     if (level === "easy") ok(p.deck.every((c) => trioValues(c)[2] === 0), `${tag}: every Easy card shows one mark`);
     const proof = proveTrioDeal(p, p.goal - 1);
     ok(proof.ok && proof.nodes > 0, `${tag}: the proof holds (${proof.nodes} tables)`);
@@ -379,7 +379,7 @@ for (const [level, seeds] of [[undefined, NORMAL.slice(0, 20)], ["easy", EASY.sl
   let m = await mount(React.createElement(TrioStage, props({ onDraftAnswer: (a: string) => drafts.push(a), onSubmit: (a: string) => submitted.push(a) })));
   await settle(50);
   ok(m.container.querySelectorAll("[data-trio-card]").length === 12, "the stage draws twelve cards");
-  ok(trioCardLabel(0) === "1 red solid bolt" && trioCardLabel(80) === "3 cyan double outline crests", "cards are named for a screen reader");
+  ok(trioCardLabel(0) === "1 red solid bolt" && trioCardLabel(80) === "3 cyan striped crests", "cards are named for a screen reader");
   const label0 = m.container.querySelector('[data-trio-card="0"]')?.getAttribute("aria-label");
   ok(label0 === trioCardLabel(st.table[0]!), "each card carries its own name");
   // Two picks claim nothing; the third claims.
@@ -441,7 +441,8 @@ for (const [level, seeds] of [[undefined, NORMAL.slice(0, 20)], ["easy", EASY.sl
   const example = [...m.container.querySelectorAll("[data-trio-card]")].map((el) => Number(el.getAttribute("data-trio-card")));
   ok(example.length === 3 && isTrio(TRIO_EXAMPLE_CARDS[0]!, TRIO_EXAMPLE_CARDS[1]!, TRIO_EXAMPLE_CARDS[2]!), "the intro example shows three cards, and they are a trio");
   await m.unmount();
-  ok(trioPuzzleParts.timeLimitMs === 90_000 && trioPuzzleParts.instructions.how.length >= 2, "the parts a definition needs are there");
+  const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+  ok(trioPuzzleParts.timeLimitMs === 90_000 && PUZZLE_INSTRUCTIONS.trio.how.length >= 2, "the parts a definition needs are there");
   setClockSourcesForCheck({ deviceNow: () => Date.now() });
 }
 

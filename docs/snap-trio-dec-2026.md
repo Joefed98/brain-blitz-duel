@@ -159,6 +159,13 @@ never dealt, so its changes are in place on `trioRev` 1.
 - **Card glows** (picked, found, wrong, the win's glow) are drawn on each card's `::after`, and the card's own shadow
   keeps the plain card's reach in every state. The frame reads every outer shadow on the board, so a glowing top-row
   card used to make the board read about 30 px taller and the big figure dropped out mid-round.
-- **Not applied yet, waiting on Joe:** trio-check's three changed lines (deck codes below 81, the striped crest's
-  name, instructions from `PUZZLE_INSTRUCTIONS`), round-max-check's `"trio"` line, and the game and star counts
-  (retirement-check, practice-progress-check, puzzle-finish-check, puzzle-surface-check, a star-total migration).
+- **Applied with Joe's yes (18 Dec 2026):** trio-check's three changed lines (deck codes below 81, the striped crest's
+  name, instructions from `PUZZLE_INSTRUCTIONS`), round-max-check's `"trio"` line, and the counts with Snap and Trio
+  live: 76 games and 228 stars (retirement-check, practice-progress-check), 48 puzzle-category games
+  (puzzle-finish-check), 44 puzzles × 8 = 352 phases (puzzle-surface-check). The star total rises in its own migration,
+  `20261218120000_snap_trio_star_total.sql` (`star_total + 6`); retirement-check now adds such raises to the merged
+  seed, so the captain can combine several new games' migrations.
+- **Pictures, build against mockup:** `screenshots/snap-trio-dec-2026/`: `snap-vs-mockup.png` (the signed gallery on
+  top, today's stage below), `trio-3b.png` (the 81-card sheet beside the gallery board) and `trio-today.png` (Normal in
+  play, win and loss at 375×667 and 390×844, and a board at each level). The signed galleries stay in
+  `screenshots/snap-gallery/` and `screenshots/trio-gallery/`.
