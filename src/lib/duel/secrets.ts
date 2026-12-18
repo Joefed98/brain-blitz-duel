@@ -88,6 +88,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   curling: [],
   blockfall: [],
   alleyroll: [],
+  // Slipstream: the seed scripts the rivals; every run is replayed on the server.
+  slipstream: [],
   rally: [],
   steady: [],
   slice: [],

@@ -12,6 +12,11 @@
  *     longer way round; you can't ride through a rival in your lane; the slipstream reaches exactly the level's gap;
  *     a slingshot is a pass within 2 s of riding in that rival's slipstream, once a rival; finishing beats the rivals
  *     still out, the buzzer beats only those behind you;
+ *  3b. the second half's gestures (#725 round 3): a climb only in a bend, high on the banking above the lanes (never
+ *     held, in no slipstream, a little slower); a dive's burst by its distance from the bend's exit (perfect, good,
+ *     none) and a pass within 2 s of a burst a slingshot; a sideways swipe inside an attack's window with him close
+ *     ahead puts you on his wheel at his speed, once an attack, never outside the window, to the other side or too
+ *     far back; the dive zone and the cover window readable under the human limits (0.25 s react, 0.15 s move);
  *  4. the score: the parts sum to 200, rivals beaten 20 each, slipstream a straight line full at 20 s, slingshots 6
  *     each, speed only on a finished race, full at the fastest rival's time, none 8 s later; no input 0, any played run
  *     at least 1;
@@ -23,7 +28,7 @@
  *     off Normal; slipstreamDealOf reads only a Slipstream puzzle;
  *  7. the levels: plain data, distinct, each a step harder than the one before, and on every level your sprint in the
  *     outside lane is faster than any rival's kick (a pass is always possible);
- *  8. the arcade-standard entry (scripts/arcade-standard/new-dec-2026/slipstream.ts): arcade-standard-check's parts 1,
+ *  8. the arcade-standard entry (scripts/arcade-standard/slipstream.ts): arcade-standard-check's parts 1,
  *     3, 4, 5 (on the stage's own help) and the core's straight line, and the entry's own assertions.
  *
  *   bun scripts/slipstream-check.ts [--full]
@@ -33,6 +38,12 @@ import { execFileSync } from "node:child_process";
 import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
 import { hashInts } from "../src/lib/arcade/cards/cards";
 import { STD_MAX, stdSpecMax } from "../src/lib/arcade/arcadeStandard";
+import { chaseOnScreen } from "../src/lib/arcade/chaseCam";
+import { slipstreamCam, SV_H, SV_HUD_H, SV_W, trackPoint } from "../src/lib/arcade/slipstreamView";
+import {
+  slipstreamExitGap, slipstreamInBend, SS_BEND, SS_EXIT_1, SS_HEIGHT_STEP, SS_INPUT_SWIPE, SS_LAP, SS_STRAIGHT, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
+  SS_SWIPE_RIGHT, SS_SWIPE_UP,
+} from "../src/lib/arcade/slipstream";
 import {
   rivalAt, slipstreamChecksum, slipstreamDraftOf, slipstreamGameFor, slipstreamInit, slipstreamRivals, slipstreamStdParts, slipstreamStep, SLIPSTREAM_LEVELS,
   SLIPSTREAM_STD_SPEC, SS_DIST, SS_E_MAX, SS_INPUT_RIDE, SS_LAT_STEP, SS_M, SS_RIVALS, SS_RUN_TICKS, SS_SLING_TICKS, SS_START_GAP, SS_WHEEL,
@@ -44,7 +55,7 @@ import { generateSlipstream } from "../src/lib/duel/slipstream.server";
 import { slipstreamBotEvents } from "./slipstream-bots";
 import { slipstreamEncodeAndReplay, slipstreamOracleRun } from "./slipstream-oracle";
 import { SLIPSTREAM_DEAL_LEVELS, SLIPSTREAM_DEAL_SIZE } from "./slipstream-deal";
-import { entry, SLIPSTREAM_ENTRY_SEEDS } from "./arcade-standard/new-dec-2026/slipstream";
+import { entry, SLIPSTREAM_ENTRY_SEEDS } from "./arcade-standard/slipstream";
 import type { Level } from "../src/lib/levels/levels";
 
 console.error = () => {};
@@ -91,7 +102,7 @@ function builtRivals(f: (i: number, t: number) => [number, number, number]): Sli
     }
   const done = finish.filter((x) => x > 0);
   const first = done.length ? Math.min(...done) : SS_RUN_TICKS;
-  return { pos, lat, v, finish, first, par: first, strength: [0, 0, 0, 0, 0], rng: 1 };
+  return { pos, lat, v, finish, first, par: first, strength: [0, 0, 0, 0, 0], attacks: [], rng: 1 };
 }
 /** Riders 2–5 far behind in the inside lane (never near you). */
 const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20) * SS_M + t * 40, 0, 40];
@@ -203,6 +214,96 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
   ok(buzz.ended === 2, "end: the buzzer ends a race not finished");
 }
 
+/* 3b. The second half's gestures. */
+{
+  const lv = SLIPSTREAM_LEVELS.normal;
+  const base = slipstreamInit(1);
+  const sw = (t: number, a: number): ArcadeInputEvent => ({ t, k: SS_INPUT_SWIPE, a, b: 0, c: 0, d: 0 });
+  const withRivals = (r: SlipstreamRivals, extra: Partial<SlipstreamState> = {}): SlipstreamState => ({ ...base, rivals: r, acted: 1, ...extra });
+  const run = (s: SlipstreamState, until: number, input: (t: number) => ArcadeInputEvent | null = () => null) => {
+    let st = s;
+    while (st.tick < until && !st.ended) st = slipstreamStep(st, input(st.tick + 1));
+    return st;
+  };
+  const alone = builtRivals(away);
+  // The lap's pieces add up, and the bends are where the view's bends are.
+  ok(2 * SS_STRAIGHT + 2 * SS_BEND === SS_LAP && SS_EXIT_1 === 32000 && !slipstreamInBend(SS_M) && slipstreamInBend(SS_STRAIGHT + SS_M) && !slipstreamInBend(SS_EXIT_1 + SS_M) && slipstreamInBend(SS_LAP - SS_M), "swoop: two straights and two bends make the 250 m lap, the bends where they are drawn");
+  // A climb only in a bend.
+  const straight = run(withRivals(alone, { pos: 5 * SS_M, v: lv.cruise }), 2, (t) => (t === 1 ? sw(1, SS_SWIPE_UP) : null));
+  ok(straight.up === 0 && straight.height === 0 && straight.acted === 1, "swoop: no climb on a straight");
+  const bendAt = SS_STRAIGHT + 20 * SS_M;
+  const climbed = run(withRivals(alone, { pos: bendAt, v: lv.cruise }), 40, (t) => (t === 1 ? sw(1, SS_SWIPE_UP) : null));
+  ok(climbed.up === 1 && climbed.height === 256 && 256 / SS_HEIGHT_STEP === 32, "swoop: a climb in a bend takes you to the top of the banking in 32 ticks");
+  ok(climbed.v === lv.cruise - lv.highCost, "swoop: riding high costs the level's high cost off your speed");
+  // High: never held by a rider in your lane, in no slipstream.
+  const slowR = builtRivals((i, t) => (i === 0 ? [bendAt + 2 * SS_M + t * 30, 0, 30] : away(i, t)));
+  const over = run(withRivals(slowR, { pos: bendAt, v: lv.cruise, up: 1, height: 256 }), 120);
+  ok(over.pos > rivalAt(slowR, 0, 120).pos && over.draftTicks === 0, "swoop: high on the banking you ride over a slow rider in your lane, in no slipstream");
+  // The dive: perfect, good, none, by the distance to the exit.
+  const diveAt = (pos: number) => run(withRivals(alone, { pos, v: lv.cruise, up: 1, height: 256 }), 1, (t) => (t === 1 ? sw(1, SS_SWIPE_DOWN) : null));
+  const perfect = diveAt(SS_EXIT_1 - lv.swoopPerfect);
+  const good = diveAt(SS_EXIT_1 - lv.swoopPerfect - 1);
+  const goodEdge = diveAt(SS_LAP - lv.swoopGood);
+  const none = diveAt(SS_EXIT_1 - lv.swoopGood - 1);
+  ok(slipstreamExitGap(SS_EXIT_1 - lv.swoopPerfect) === lv.swoopPerfect && slipstreamExitGap(SS_LAP + 5) === 5 && slipstreamExitGap(SS_EXIT_1 + 7) === 7, "swoop: the exit gap is measured to the nearest exit, either side");
+  ok(perfect.up === 0 && perfect.boost === lv.swoopTicks - 1 && perfect.boostV === lv.swoopV && perfect.swoops === 1 && perfect.pops.at(-1)?.k === 7, "swoop: a dive within the perfect reach of the exit is a PERFECT SWOOP (the full burst)");
+  ok(good.boost === (lv.swoopTicks >> 1) - 1 && good.swoops === 1 && good.pops.at(-1)?.k === 8 && goodEdge.swoops === 1, "swoop: within the good reach, half the burst");
+  ok(none.boost === 0 && none.swoops === 0 && none.up === 0 && none.pops.at(-1)?.k === 10, "swoop: outside it, a dive and no burst");
+  const ground = run(withRivals(alone, { pos: SS_EXIT_1 - 10, v: lv.cruise }), 1, (t) => (t === 1 ? sw(1, SS_SWIPE_DOWN) : null));
+  ok(ground.swoops === 0 && ground.boost === 0, "swoop: no dive from the lanes (only after a climb)");
+  const burst = run(withRivals(alone, { pos: SS_EXIT_1 - 10, v: lv.cruise, up: 1, height: 256 }), 60, (t) => (t === 1 ? sw(1, SS_SWIPE_DOWN) : null));
+  ok(burst.v > lv.cruise + lv.swoopV / 2, "swoop: the burst speeds you up past your cruise");
+  // A pass within 2 s of a burst is a slingshot (no slipstream needed).
+  const ahead = builtRivals((i, t) => (i === 0 ? [SS_EXIT_1 + 3 * SS_M + t * 50, 0, 50] : away(i, t)));
+  const swoopSling = run(withRivals(ahead, { pos: SS_EXIT_1 - 10, v: lv.cruise, up: 1, height: 256, lat: 256, lane: 1 }), 200, (t) => (t === 1 ? sw(1, SS_SWIPE_DOWN) : null));
+  ok(swoopSling.slings === 1 && swoopSling.draftTicks === 0, "swoop: a pass within 2 s of the burst is a slingshot");
+  // The cover.
+  // He attacks at 70 in the outside lane (the longer way round: 70 × outer / 256 a tick along the race).
+  const along = (70 * lv.outer) >> 8;
+  const attackR = (lane: number) => ({ ...builtRivals((i, t) => (i === 0 ? [4 * SS_M + t * along, t >= 10 ? 256 : 0, 70] : away(i, t))), attacks: [{ r: 0, t: 10, lane }] });
+  const coverR = attackR(1);
+  const covered = run(withRivals(coverR, { v: lv.cruise, energy: 500 }), 200, (t) => (t === 20 ? sw(20, SS_SWIPE_RIGHT) : null));
+  const swiped = run(withRivals(coverR, { v: lv.cruise, energy: 500 }), 20, (t) => (t === 20 ? sw(20, SS_SWIPE_RIGHT) : null));
+  ok(covered.covers === 1 && covered.cover === 0 && covered.lane === 1 && swiped.pops.at(-1)?.k === 9 && swiped.pops.at(-1)?.r === 0, "cover: a swipe to his side inside the window puts you on his wheel");
+  ok(covered.v >= 70 && covered.v <= 71 && covered.draft === 0 && rivalAt(coverR, 0, 200).pos - covered.pos <= lv.draftGap && covered.energy < 500, "cover: on his wheel you hold his speed, in his slipstream, at its energy cost");
+  const lateC = run(withRivals(coverR, { v: lv.cruise, energy: 500 }), 120, (t) => (t === 10 + lv.coverTicks ? sw(t, SS_SWIPE_RIGHT) : null));
+  ok(lateC.covers === 0 && lateC.lane === 1, "cover: a swipe after the window is only a lane change");
+  const wrong = run(withRivals(coverR, { v: lv.cruise, energy: 500, lat: 256, lane: 1 }), 60, (t) => (t === 20 ? sw(20, SS_SWIPE_LEFT) : null));
+  ok(wrong.covers === 0 && wrong.lane === 0, "cover: a swipe to the other side is only a lane change");
+  const farR = { ...builtRivals((i, t) => (i === 0 ? [lv.coverReach + SS_M + t * 70, t >= 10 ? 256 : 0, 70] : away(i, t))), attacks: [{ r: 0, t: 10, lane: 1 }] };
+  ok(run(withRivals(farR, { v: lv.cruise }), 60, (t) => (t === 20 ? sw(20, SS_SWIPE_RIGHT) : null)).covers === 0, "cover: not when he is beyond the level's reach");
+  const again = run(withRivals(coverR, { v: lv.cruise, energy: 500 }), 80, (t) => (t === 20 ? sw(20, SS_SWIPE_RIGHT) : t === 30 ? sw(30, SS_SWIPE_LEFT) : t === 40 ? sw(40, SS_SWIPE_RIGHT) : null));
+  ok(again.covers === 1, "cover: once an attack");
+  const viaRide = run(withRivals(coverR, { v: lv.cruise, energy: 500 }), 40, (t) => (t === 20 ? ev(20, 0, 1) : null));
+  ok(viaRide.covers === 1, "cover: a lane change to his side inside the window covers too");
+  // The scripted attacks: in tick order, each a real move by that rider.
+  let sorted = true;
+  for (const level of ["easy", "normal", "hard", "expert"] as const) {
+    const r = slipstreamRivals(SLIPSTREAM_DEALS[level][0]!, level);
+    for (let k = 1; k < r.attacks.length; k++) if (r.attacks[k]!.t < r.attacks[k - 1]!.t) sorted = false;
+    ok(r.attacks.length > 0, `cover: ${level}: the rivals attack or kick on a dealt seed`);
+  }
+  ok(sorted, "cover: the attacks are in tick order");
+  // Readable under the human limits (0.25 s to react, 0.15 s to move: 24 ticks).
+  for (const [name, l] of Object.entries(SLIPSTREAM_LEVELS)) {
+    ok(l.coverTicks > 24 + 9, `limits: ${name}: the cover window (${l.coverTicks} ticks) is longer than a reaction and a move`);
+    ok((2 * l.swoopGood) / (l.sprint + l.swoopV) >= 24, `limits: ${name}: the dive's good reach lasts at least a reaction and a move at full speed`);
+  }
+  // The dive mark (the gold chevrons high on the banking at the exit) is on the screen at least 1.5 s before it, either lane.
+  for (const exit of [SS_EXIT_1, SS_LAP]) {
+    for (const lat of [0, 256]) {
+      let seen = true;
+      // From 1.5 s out until a reaction and a move before it (the last moments may pass off the picture's edge).
+      for (let t = 24; t <= 90; t++) {
+        const pos = exit - t * lv.sprint;
+        const mark = trackPoint(exit / 256, 6, 0.2);
+        if (!chaseOnScreen(slipstreamCam(pos, lat), mark, 0, SV_HUD_H, SV_W, SV_H)) seen = false;
+      }
+      ok(seen, `limits: the dive mark at ${exit === SS_LAP ? "the start line's" : "the back straight's"} exit is on screen from 1.5 s ahead (lane ${lat ? "outside" : "inside"})`);
+    }
+  }
+}
+
 /* 4. The score. */
 {
   ok(stdSpecMax(SLIPSTREAM_STD_SPEC) === STD_MAX && SLIPSTREAM_STD_SPEC.parts[0]!.key === "core", "score: the parts sum to 200, the core first");
@@ -289,6 +390,7 @@ const away = (i: number, t: number): [number, number, number] => [-(200 + i * 20
   const down = (f: (l: (typeof L)[number]) => number) => L.every((l, i) => i === 0 || f(l) <= f(L[i - 1]!));
   const up = (f: (l: (typeof L)[number]) => number) => L.every((l, i) => i === 0 || f(l) >= f(L[i - 1]!));
   ok(down((l) => l.eStart) && down((l) => l.draftBonus) && down((l) => l.draftGap) && down((l) => l.regen) && down((l) => l.sprint), "levels: less energy, a weaker and shorter slipstream, step by step");
+  ok(down((l) => l.swoopPerfect) && down((l) => l.swoopGood) && down((l) => l.swoopTicks) && down((l) => l.swoopV) && down((l) => l.coverTicks) && down((l) => l.coverReach), "levels: a tighter swoop and a shorter cover window, step by step");
   ok(up((l) => l.rCruise[0]) && up((l) => l.rCruise[1]) && up((l) => l.rKick[1]) && up((l) => l.rAttack16) && up((l) => l.rKickM[1]), "levels: faster rivals who attack more and kick from further out, step by step");
   for (const [name, l] of order.map((o) => [o, SLIPSTREAM_LEVELS[o]] as const)) {
     ok(((l.sprint * l.outer) >> 8) > l.rKick[1] + l.rStrength[1], `levels: ${name}: your outside-lane sprint (${(l.sprint * l.outer) >> 8}) beats any rival's kick (${l.rKick[1] + l.rStrength[1]})`);

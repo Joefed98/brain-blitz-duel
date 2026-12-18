@@ -35,6 +35,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   burst: "Fission",
   chain: "Don’t Break the Chain",
   clayshoot: "Pull!",
+  slipstream: "Slipstream",
   flood: "Colour Flood",
   countup: "Tally",
   cross: "Spacewalk",

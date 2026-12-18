@@ -1,25 +1,35 @@
 /**
- * Slipstream's stage, reveal and intro example (slipstreamRev 1, Sports, Dec 2026; docs/arcade-standard/slipstream.md),
- * the first half: written, unregistered. Nothing imports this file yet; the second half adds the registry entry from
- * `slipstreamPuzzleParts` (everything a PuzzleDefinition needs but key, category and generate).
+ * Slipstream's stage, reveal and intro example (slipstreamRev 1, Sports, Dec 2026; docs/arcade-standard/slipstream.md).
  *
- * The controls, both written into one input (kind 10: `a` sprint, `b` lane), sent only on ticks where either changes:
- *  - SPRINT (right thumb): hold to sprint, let go to cruise;
- *  - LANE (left thumb): tap to swing out to the outside lane, tap again to tuck back in;
- *  - keys (a computer): hold Space or ↑ to sprint; → swings out, ← tucks in.
+ * The controls are all gestures (Joe's gallery #725, round 3; no buttons):
+ *  - press and hold anywhere in the lower half to sprint (Sprint A): after SLIPSTREAM_HOLD_TICKS with no swipe the
+ *    sprint goes on (kind 10, `a` 1), and lifting the finger stops it;
+ *  - swipes (kind 11, logged on their tick): left / right change lane, and inside an attack's window a swipe to the
+ *    attacker's side covers him (onto his wheel); up in a bend climbs the banking; down dives (the swoop);
+ *  - keys (a computer): hold Space or ↑ to sprint; ← → change lane, W climbs, S dives.
+ *
+ * The world draws in 3D (src/lib/three/games/slipstream3d.ts, the chase camera behind Captain Joulz) when the 3D switch
+ * is on for Slipstream and the device allows; otherwise, and always with reduced motion, Battery saver or no WebGL, the
+ * 2D renderer draws. The sim, the input log and the gestures are the same either way.
  *
  * Live racing (later): other players' bikes would be drawn on the track from their stored runs on this seed (display
  * only, as Apex's ghost cars); the rivals stay scripted and the sim never sees another player.
  */
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
-import { rivalAt, slipstreamCheckpoint, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_M, SS_RIVALS, type SlipstreamState } from "@/lib/arcade/slipstream";
+import {
+  rivalAt, slipstreamCheckpoint, slipstreamPlace, slipstreamSeconds, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT,
+  SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
+} from "@/lib/arcade/slipstream";
+import { slipstreamSounds } from "@/lib/fx/gameSounds";
 import { ordinal, SLIPSTREAM_BG, SLIPSTREAM_WORLD_H, SLIPSTREAM_WORLD_W, slipstreamAmbient, slipstreamArtGame, slipstreamPlayGame, slipstreamScene } from "@/lib/arcade/slipstream.renderer";
 import { encodeSlipstreamRun, replaySlipstreamRun, slipstreamDealOf, SLIPSTREAM_TIME_MS, type SlipstreamResult } from "@/lib/duel/slipstream";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import type { SlipstreamPuzzleData } from "@/lib/duel/types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
 export const SLIPSTREAM_NAME = "Slipstream";
 
@@ -54,80 +64,87 @@ function SlipstreamIntroExample() {
   );
 }
 
-const btnBase = "absolute z-10 select-none rounded-full text-sm font-extrabold uppercase tracking-wide";
+/** A swipe: this many world px within SLIPSTREAM_SWIPE_TICKS, mostly along one axis. */
+export const SLIPSTREAM_SWIPE_PX = 40;
+export const SLIPSTREAM_SWIPE_TICKS = 12;
+/** A press in the lower half held this many ticks without a swipe starts the sprint (Sprint A, Joe's pick). */
+export const SLIPSTREAM_HOLD_TICKS = 5;
+/** Where the lower half starts (world px). */
+export const SLIPSTREAM_HOLD_TOP = SLIPSTREAM_WORLD_H / 2;
 
-/** The two thumb buttons over the band under the energy bar. */
-function RideButtons({ sprinting, outside, onSprint, onLane }: { sprinting: boolean; outside: boolean; onSprint: (on: boolean) => void; onLane: () => void }) {
-  const release = (e: React.PointerEvent) => {
-    e.stopPropagation();
-    onSprint(false);
-  };
-  return (
-    <>
-      <button
-        type="button"
-        data-slipstream-lane={outside ? "out" : "in"}
-        onPointerDown={(e) => e.stopPropagation()}
-        onClick={(e) => {
-          e.stopPropagation();
-          onLane();
-        }}
-        aria-pressed={outside}
-        aria-label={outside ? "Outside lane: tap to tuck back in" : "Inside lane: tap to swing out"}
-        className={`${btnBase} bottom-4 left-4`}
-        style={{ minHeight: 64, minWidth: 128, background: outside ? "var(--jz-surface-2)" : "var(--jz-surface)", color: "var(--jz-text)", border: "1px solid var(--jz-text-3)" }}
-      >
-        {outside ? "Tuck in" : "Swing out"}
-      </button>
-      <button
-        type="button"
-        data-slipstream-sprint={sprinting ? "on" : "off"}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-          onSprint(true);
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onContextMenu={(e) => e.preventDefault()}
-        aria-pressed={sprinting}
-        aria-label="Sprint: hold"
-        className={`${btnBase} bottom-4 right-4`}
-        style={{ minHeight: 64, minWidth: 148, background: sprinting ? "var(--jz-gold)" : "var(--jz-surface)", color: sprinting ? "var(--jz-on-gold)" : "var(--jz-text)", border: "1px solid var(--jz-gold)" }}
-      >
-        Sprint
-      </button>
-    </>
-  );
-}
+/** How long the finishes play in the world before the reveal (ms): the gallery's win and loss timelines. */
+export const SLIPSTREAM_WIN_HOLD_MS = 3800;
+export const SLIPSTREAM_LOSS_HOLD_MS = 3000;
 
 function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   const data = slipstreamDealOf(puzzle);
   const level = data?.level ?? null;
   const game = useMemo(() => slipstreamPlayGame(level), [level]);
-  const ride = useRef({ sprint: 0, lane: 0, keys: new Set<string>(), button: false, started: false });
-  const [shown, setShown] = useState({ sprint: false, outside: false });
+  const started = useRef(false);
+  const tickNow = useRef(0);
+  /** The finger: its recent points (world px, tick), whether it is a hold in the lower half, and whether it swiped. */
+  const finger = useRef<{ trail: { x: number; y: number; t: number }[]; since: number; low: boolean; swiped: boolean } | null>(null);
+  const keys = useRef(new Set<string>());
+  /** Swipes asked for (kind 11 directions), sent one a tick before the ride input. */
+  const swipes = useRef<number[]>([]);
 
-  const sync = () => {
-    const r = ride.current;
-    r.sprint = r.button || r.keys.has(" ") || r.keys.has("ArrowUp") ? 1 : 0;
-    setShown({ sprint: r.sprint === 1, outside: r.lane === 1 });
+  const swipe = (a: number) => {
+    if (swipes.current.length < 3) swipes.current.push(a);
   };
 
-  const tickInput = (): PointerPayload | null => {
-    const r = ride.current;
-    if (!r.started) return null;
-    return { k: SS_INPUT_RIDE, a: r.sprint, b: r.lane, c: 0 };
+  /** Sprinting now: a held key, or a press in the lower half held long enough without a swipe. */
+  const sprinting = (): number => {
+    if (keys.current.has(" ") || keys.current.has("ArrowUp")) return 1;
+    const f = finger.current;
+    return f && f.low && !f.swiped && tickNow.current - f.since >= SLIPSTREAM_HOLD_TICKS ? 1 : 0;
+  };
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    started.current = true;
+    const t = tickNow.current;
+    if (kind === "down") {
+      finger.current = { trail: [{ x, y, t }], since: t, low: y >= SLIPSTREAM_HOLD_TOP, swiped: false };
+      return null;
+    }
+    const f = finger.current;
+    if (!f) return null;
+    f.trail.push({ x, y, t });
+    while (f.trail.length > 1 && t - f.trail[0]!.t > SLIPSTREAM_SWIPE_TICKS) f.trail.shift();
+    const first = f.trail[0]!;
+    const dx = x - first.x;
+    const dy = y - first.y;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (!f.swiped && Math.max(ax, ay) >= SLIPSTREAM_SWIPE_PX && (ax >= 2 * ay || ay >= 2 * ax)) {
+      // One swipe a touch: left / right changes lane (or covers), up climbs, down dives. A swipe never sprints.
+      f.swiped = true;
+      const a = ax > ay ? (dx > 0 ? SS_SWIPE_RIGHT : SS_SWIPE_LEFT) : dy < 0 ? SS_SWIPE_UP : SS_SWIPE_DOWN;
+      swipe(a);
+    }
+    if (kind === "up") finger.current = null;
+    return null;
+  };
+
+  const tickInput = (state: SlipstreamState): PointerPayload | null => {
+    tickNow.current = state.tick;
+    if (!started.current) return null;
+    const a = swipes.current.shift();
+    if (a !== undefined) return { k: SS_INPUT_SWIPE, a, b: 0, c: 0 };
+    return { k: SS_INPUT_RIDE, a: sprinting(), b: state.lane, c: 0 };
   };
 
   return (
     <ArcadeCanvasStage
       diagKey="slipstream"
-      label={`${SLIPSTREAM_NAME}: hold Sprint to sprint, tap Swing out to change lane`}
+      label={`${SLIPSTREAM_NAME}: hold the lower half to sprint; swipe left or right to change lane or cover an attack, up in a bend to climb, down to dive`}
       background={SLIPSTREAM_BG}
       fitWorld
       scene={slipstreamScene}
       ambient={slipstreamAmbient}
+      sounds={slipstreamSounds}
+      // The finishes play out in the world before the reveal (the gallery: FIRST OVER THE LINE and the gold lights on a
+      // win; the lights dimming blue on a loss). Display only: the answer is the run as it ended.
+      endHoldMs={(state: SlipstreamState) => (state.ended === 1 && slipstreamPlace(state) === 1 ? SLIPSTREAM_WIN_HOLD_MS : state.ended ? SLIPSTREAM_LOSS_HOLD_MS : 0)}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -137,43 +154,25 @@ function SlipstreamStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
       checkpoint={slipstreamCheckpoint}
       interval={SS_CHECKPOINT_INTERVAL}
       encodeRun={encodeSlipstreamRun}
-      pointer={() => null}
+      pointer={(kind, x, y) => pointer(kind, x, y)}
       tickInput={tickInput}
+      view3d="slipstream"
       keys={(kind, key) => {
-        const r = ride.current;
-        if (key === " " || key === "ArrowUp") {
-          r.started = true;
-          if (kind === "down") r.keys.add(key);
-          else r.keys.delete(key);
-          sync();
+        const k = key === "Space" || key === "Spacebar" ? " " : key;
+        if (k === " " || k === "ArrowUp") {
+          started.current = true;
+          if (kind === "down") keys.current.add(k);
+          else keys.current.delete(k);
           return true;
         }
-        if (key === "ArrowLeft" || key === "ArrowRight") {
-          if (kind === "down") {
-            r.started = true;
-            r.lane = key === "ArrowRight" ? 1 : 0;
-            sync();
-          }
-          return true;
-        }
-        return false;
+        const dir = k === "ArrowLeft" ? SS_SWIPE_LEFT : k === "ArrowRight" ? SS_SWIPE_RIGHT : k === "w" || k === "W" ? SS_SWIPE_UP : k === "s" || k === "S" ? SS_SWIPE_DOWN : 0;
+        if (!dir) return false;
+        started.current = true;
+        if (kind === "down" && !keys.current.has(k)) swipe(dir);
+        if (kind === "down") keys.current.add(k);
+        else keys.current.delete(k);
+        return true;
       }}
-      overlay={
-        <RideButtons
-          sprinting={shown.sprint}
-          outside={shown.outside}
-          onSprint={(on) => {
-            ride.current.started = true;
-            ride.current.button = on;
-            sync();
-          }}
-          onLane={() => {
-            ride.current.started = true;
-            ride.current.lane = 1 - ride.current.lane;
-            sync();
-          }}
-        />
-      }
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
     />
@@ -202,10 +201,7 @@ function SlipstreamReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   );
 }
 
-/**
- * Everything a PuzzleDefinition needs but key ("slipstream"), category (Sports, added in the second half) and generate
- * (`generateSlipstream(roomSeed, level)` from src/lib/duel/slipstream.server.ts). `timeLimitMs` is the round's clock.
- */
+/** Everything a PuzzleDefinition needs but key, category and generate. `timeLimitMs` is the round's clock. */
 export const slipstreamPuzzleParts = {
   name: SLIPSTREAM_NAME,
   timeLimitMs: SLIPSTREAM_TIME_MS,
@@ -217,10 +213,11 @@ export const slipstreamPuzzleParts = {
     goal: "Three laps against five rivals: beat them all to the line.",
     how: [
       { action: "Ride close behind", detail: "a rival in your lane: their slipstream saves your energy, and cruising there recovers it." },
-      { action: "Hold Sprint", detail: "to go faster; it burns energy, three times slower in a slipstream." },
-      { action: "Swing out", detail: "to the outside lane to pass (a slightly longer way round), then tuck back in." },
+      { action: "Hold anywhere below", detail: "to sprint; let go to stop. It drains your energy, three times slower in a slipstream." },
+      { action: "Swipe left or right", detail: "to change lane. When a rival attacks, swipe to his side before the gold ring closes to ride on his wheel." },
+      { action: "Swipe up in a bend", detail: "to climb the banking, then swipe down as you leave it to swoop: on the gold chevrons for a perfect swoop." },
     ],
-    score: "Rivals beaten: 20 for each of 5, up to 100. Slipstream: up to 40 for 20 seconds in one. Slingshots: 6 for each rival you pass straight out of their slipstream, up to 30. Speed: up to 30 for beating the fastest rival's time. Total 200.",
+    score: "Rivals beaten: 20 for each of 5, up to 100. Slipstream: up to 40 for 20 seconds in one. Slingshots: 6 for each rival you pass straight out of their slipstream or a swoop, up to 30. Speed: up to 30 for beating the fastest rival's time. Total 200.",
   } satisfies PuzzleInstructions,
   IntroExample: SlipstreamIntroExample,
   Stage: SlipstreamStage,
@@ -228,3 +225,12 @@ export const slipstreamPuzzleParts = {
 };
 
 export { SlipstreamStage, SlipstreamReveal, SlipstreamIntroExample };
+
+/** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
+export const slipstreamPuzzle: PuzzleDefinition = {
+  key: "slipstream",
+  category: "arcade",
+  ...slipstreamPuzzleParts,
+  name: gameDisplayName("slipstream"),
+  generate: () => ({ type: "slipstream", seed: 1, slipstreamRev: 1 }) satisfies SlipstreamPuzzleData,
+};

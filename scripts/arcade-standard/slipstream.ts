@@ -1,9 +1,7 @@
 /**
  * arcade-standard-check's entry for `slipstream` (Slipstream, slipstreamRev 1, Sports, Dec 2026;
- * docs/arcade-standard/slipstream.md): born on the standard. Kept in this subfolder on purpose until the game is
- * registered (as the Joulz games' entries were): arcade-standard-check reads only the top-level files and fails on an
- * entry that isn't on STANDARD_ROSTER and dealt in rooms. The second half moves this file up a level (fixing the
- * relative import depths) and adds the roster line. Until then slipstream-check runs the same assertions on it.
+ * docs/arcade-standard/slipstream.md): born on the standard. Registered in the second half (Dec 2026): moved up from
+ * new-dec-2026/ and on STANDARD_ROSTER; slipstream-check still runs the same assertions on it too.
  *
  * Perfect runs are the oracle's logs on Normal's own deal seeds through the server replay; the core is rivals beaten,
  * 20 each of 5 (a straight line); slipstream 40 full at 20 s in one; slingshots 6 each of 5; speed 30 on a finished race,
@@ -12,10 +10,10 @@
 import {
   SLIPSTREAM_STD_SPEC, SS_DRAFT_FULL, SS_RIVALS, SS_RUN_TICKS, SS_SLING_EACH, SS_SPEED_MAX, SS_SPEED_ZERO_AFTER, slipstreamGame, slipstreamInit, slipstreamStdParts,
   type SlipstreamState,
-} from "../../../src/lib/arcade/slipstream";
-import { SLIPSTREAM_DEAL } from "../../../src/lib/duel/slipstreamDeal.server";
-import { slipstreamOracleRun } from "../../slipstream-oracle";
-import type { StdEntry } from "../entry";
+} from "../../src/lib/arcade/slipstream";
+import { SLIPSTREAM_DEAL } from "../../src/lib/duel/slipstreamDeal.server";
+import { slipstreamOracleRun } from "../slipstream-oracle";
+import type { StdEntry } from "./entry";
 
 const rec = (s: SlipstreamState) => Object.fromEntries((slipstreamStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: SlipstreamState) => Object.fromEntries((slipstreamStdParts(s) ?? []).map((p) => [p.key, p.max]));

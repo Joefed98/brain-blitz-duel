@@ -3,8 +3,8 @@
  * its ride log; the server replays it on the STORED seed (a seed from the level's proved deal,
  * slipstreamDeal.server.ts) at the stored level and keeps its own score (makeArcadeRun).
  *
- * Unregistered (the first half): nothing in the app deals or grades a Slipstream round yet. The puzzle shape lives here,
- * not in types.ts's PuzzleData union, so `slipstreamDealOf` reads a stored puzzle without widening the shared types.
+ * Registered (the second half, Dec 2026): the puzzle shape is types.ts's SlipstreamPuzzleData; `slipstreamDealOf` reads a
+ * stored puzzle as Slipstream's.
  */
 import type { Level } from "@/lib/levels/levels";
 import { LEVELS } from "@/lib/levels/levels";
@@ -15,16 +15,11 @@ import {
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
-export interface SlipstreamPuzzleData {
-  type: "slipstream";
-  seed: number;
-  slipstreamRev: 1;
-  /** Absent = Normal. */
-  level?: Level;
-}
+export type { SlipstreamPuzzleData } from "./types";
+import type { SlipstreamPuzzleData } from "./types";
 
 /** The round's clock: the 75 s run + 3 s, as the other arcade games. */
-export const SLIPSTREAM_TIME_MS = 78_000;
+export { SLIPSTREAM_TIME_MS } from "./types";
 
 /** A stored puzzle read as Slipstream's, or null (an unregistered stage reads its puzzle through this). */
 export function slipstreamDealOf(puzzle: unknown): SlipstreamPuzzleData | null {
@@ -60,6 +55,9 @@ export interface SlipstreamResult extends FlatReplay<SlipstreamState, Slipstream
   rivals: number;
   draftTicks: number;
   slingshots: number;
+  /** Swoops with a burst and attacks covered (the second half's gestures). */
+  swoops: number;
+  covers: number;
   parts: StdPart[];
 }
 
@@ -78,6 +76,8 @@ export function replaySlipstreamRun(seed: number, raw: string, level?: Level | n
     rivals: SS_RIVALS,
     draftTicks: s.draftTicks,
     slingshots: s.slings,
+    swoops: s.swoops,
+    covers: s.covers,
     parts: slipstreamStdParts(s) ?? [],
   };
 }

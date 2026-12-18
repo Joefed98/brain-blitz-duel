@@ -116,6 +116,15 @@ export function slipstreamCam(pos: number, lat: number): ChaseCam {
   return chaseCam(from, at, roll, SV_FOCAL, SV_CX, SV_CY, 0.25);
 }
 
+/** How far up the banking the swoop's climb takes you (m from the inner edge): the gallery's 6.1 m. */
+export const SV_HIGH_E = 6.1;
+
+/** Where a rider rides up the banking (m): their lane, or climbing towards SV_HIGH_E (height 0 … 256). */
+export function slipstreamRideE(lat: number, height: number): number {
+  const e = trackE(lat);
+  return e + ((SV_HIGH_E - e) * height) / 256;
+}
+
 /** A rider's body centre (1 m above the track) at race distance `pos` and lane `lat`. */
 export function riderPoint(pos: number, lat: number, up = 1): V3 {
   return trackPoint(pos / 256, trackE(lat), up);

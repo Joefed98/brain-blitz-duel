@@ -147,6 +147,7 @@ import {
   MUGGINS_TIME_MS,
   BLOCKFALL_TIME_MS,
   ALLEYROLL_TIME_MS,
+  SLIPSTREAM_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -183,6 +184,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
+  slipstream: SLIPSTREAM_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1285,6 +1287,21 @@ const alleyRollSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** Slipstream (Dec 2026): the place, rivals beaten and the time against the fastest rival, as the grader stored them. */
+const slipstreamSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const secs = (ticks: number) => `${(Math.floor(ticks / 6) / 10).toFixed(1)} s`;
+  const place = n("place") || 6;
+  const th = place === 1 ? "st" : place === 2 ? "nd" : place === 3 ? "rd" : "th";
+  return {
+    summary: `${place}${th} of 6, ${n("beaten")} of ${n("rivals") || 5} rivals beaten`,
+    detail: [
+      result.extra?.["finished"] ? `Finished in ${secs(n("time"))} (fastest rival ${secs(n("par"))})` : "Out of time",
+      `${secs(n("draftTicks"))} in a slipstream, ${n("slingshots")} slingshot${n("slingshots") === 1 ? "" : "s"}`,
+    ],
+  };
+};
+
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
   keys.map(([key, label]) => `${label} ${Number(result.extra?.[key] ?? 0)}`).join(", ");
@@ -1953,6 +1970,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   alleyroll: alleyRollSummary,
+  slipstream: slipstreamSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2068,6 +2086,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   muggins: () => null,
   blockfall: () => null,
   alleyroll: () => null,
+  slipstream: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

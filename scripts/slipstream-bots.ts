@@ -10,6 +10,8 @@
  *  - they see only what the chase camera shows (slipstreamView.ts: nobody behind or out of the picture), and that a
  *    reaction time late: the gaps as they were then (until 13 Dec 2026 the late rivals were set against where the bot
  *    was now, so a rider on a wheel saw it 3 m behind and never pulled out in the final sprint);
+ *  - the second half's gestures: weak riders never swoop or cover, average ones cover what they see, good and better
+ *    do both, diving a little early to allow for their own reaction (their thumb lands a lag later);
  *  - they decide only every so often (a think time) and their thumb reaches the
  *    buttons a tracking lag after the decision; now and then they slip (let go of Sprint for a moment).
  * Flawless is the oracle itself (the ceiling, no human limits; it tries a grid of plans on the seed).
@@ -17,7 +19,7 @@
  * Script-only: floats and Math are fine here; the result is an input log the sim replays.
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
-import { slipstreamGameFor, SS_INPUT_RIDE, type SlipstreamState } from "../src/lib/arcade/slipstream";
+import { slipstreamGameFor, SS_INPUT_RIDE, SS_INPUT_SWIPE, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, type SlipstreamState } from "../src/lib/arcade/slipstream";
 import type { Level } from "../src/lib/levels/levels";
 import { Human, type SkillLevel } from "./arcade-skill-bands/human";
 import { cameraView, slipstreamOracleEvents, slipstreamRider, type Ride, type RidePlan } from "./slipstream-oracle";
@@ -34,12 +36,14 @@ interface BotShape {
 
 const SIT = 99_999;
 const SHAPES: Record<Exclude<SkillLevel, "perfect">, BotShape> = {
-  weak: { plan: { jumpE: 600, bridgeE: 300, moveFromM: SIT, bridgeM: 8, holdE: 9_999, settle: 0 }, finalM: [180, 360], thinkMs: 320, slip: 1 },
-  average: { plan: { jumpE: 600, bridgeE: 300, moveFromM: SIT, bridgeM: 10, holdE: 300, settle: 0 }, finalM: [130, 260], thinkMs: 260, slip: 0.8 },
-  good: { plan: { jumpE: 500, bridgeE: 300, moveFromM: 300, bridgeM: 12, holdE: 250, settle: 1 }, finalM: [90, 180], thinkMs: 220, slip: 0.6 },
-  great: { plan: { jumpE: 300, bridgeE: 200, moveFromM: 150, bridgeM: 12, holdE: 200, settle: 1 }, finalM: [70, 140], thinkMs: 190, slip: 0.5 },
-  near: { plan: { jumpE: 200, bridgeE: 100, moveFromM: 150, bridgeM: 12, holdE: 150, settle: 1 }, finalM: [55, 110], thinkMs: 160, slip: 0.4 },
-  elite: { plan: { jumpE: 150, bridgeE: 100, moveFromM: 100, bridgeM: 12, holdE: 150, settle: 1 }, finalM: [45, 90], thinkMs: 140, slip: 0.3 },
+  // The second half (18 Dec 2026): weak riders never swoop or cover; average ones cover the attacks they see but don't
+  // swoop; good and better do both, diving a little before the exit to allow for their own reaction (`diveLeadM`).
+  weak: { plan: { jumpE: 600, bridgeE: 300, moveFromM: SIT, bridgeM: 8, holdE: 9_999, settle: 0, swoop: 0, cover: 0 }, finalM: [180, 360], thinkMs: 320, slip: 1 },
+  average: { plan: { jumpE: 600, bridgeE: 300, moveFromM: SIT, bridgeM: 10, holdE: 300, settle: 0, swoop: 0, cover: 1 }, finalM: [130, 260], thinkMs: 260, slip: 0.8 },
+  good: { plan: { jumpE: 500, bridgeE: 300, moveFromM: 300, bridgeM: 12, holdE: 250, settle: 1, swoop: 1, cover: 1, diveLeadM: 4 }, finalM: [90, 180], thinkMs: 220, slip: 0.6 },
+  great: { plan: { jumpE: 300, bridgeE: 200, moveFromM: 150, bridgeM: 12, holdE: 200, settle: 1, swoop: 1, cover: 1, diveLeadM: 3.5 }, finalM: [70, 140], thinkMs: 190, slip: 0.5 },
+  near: { plan: { jumpE: 200, bridgeE: 100, moveFromM: 150, bridgeM: 12, holdE: 150, settle: 1, swoop: 1, cover: 1, diveLeadM: 3 }, finalM: [55, 110], thinkMs: 160, slip: 0.4 },
+  elite: { plan: { jumpE: 150, bridgeE: 100, moveFromM: 100, bridgeM: 12, holdE: 150, settle: 1, swoop: 1, cover: 1, diveLeadM: 3 }, finalM: [45, 90], thinkMs: 140, slip: 0.3 },
 };
 
 /** A bot's run: its event log (what a phone sends) and the final state. */
@@ -70,8 +74,15 @@ export function slipstreamBotEvents(seed: number, level: Level | null, skill: Sk
     }
     let ev: ArcadeInputEvent | null = null;
     let take: Ride | null = null;
-    while (pending.length && pending[0]![0] <= t) take = pending.shift()![1];
-    if (take && (take.sprint !== sent.sprint || take.lane !== sent.lane)) {
+    // A swipe on the way is sent on its own tick (whatever was decided after it waits for the next).
+    while (pending.length && pending[0]![0] <= t) {
+      take = pending.shift()![1];
+      if (take.swipe) break;
+    }
+    if (take?.swipe) {
+      ev = recordInput(events, { t, k: SS_INPUT_SWIPE, a: take.swipe, b: 0, c: 0, d: 0 }, game.inputRanges);
+      if (take.swipe === SS_SWIPE_LEFT || take.swipe === SS_SWIPE_RIGHT) sent = { sprint: sent.sprint, lane: take.swipe === SS_SWIPE_RIGHT ? 1 : 0 };
+    } else if (take && (take.sprint !== sent.sprint || take.lane !== sent.lane)) {
       sent = take;
       ev = recordInput(events, { t, k: SS_INPUT_RIDE, a: take.sprint, b: take.lane, c: 0, d: 0 }, game.inputRanges);
     }

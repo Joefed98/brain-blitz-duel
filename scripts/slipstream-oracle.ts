@@ -18,8 +18,8 @@
  */
 import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
 import {
-  rivalAt, slipstreamCheckpoint, slipstreamGameFor, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_INPUT_RIDE, SS_M, SS_RIVALS,
-  type SlipstreamState,
+  rivalAt, slipstreamCheckpoint, slipstreamGameFor, slipstreamInBend, slipstreamLapPos, SS_CHECKPOINT_INTERVAL, SS_DIST, SS_EXIT_1, SS_INPUT_RIDE,
+  SS_INPUT_SWIPE, SS_LAP, SS_M, SS_RIVALS, SS_SWIPE_DOWN, SS_SWIPE_LEFT, SS_SWIPE_RIGHT, SS_SWIPE_UP, type SlipstreamState,
 } from "../src/lib/arcade/slipstream";
 import { slipstreamCam, slipstreamSees } from "../src/lib/arcade/slipstreamView";
 import { encodeSlipstreamRun, replaySlipstreamRun } from "../src/lib/duel/slipstream";
@@ -38,6 +38,11 @@ export interface RidePlan {
   holdE: number;
   /** Ease off after a pass to tuck in behind a rider just ahead (1) or carry the sprint on (0). */
   settle: number;
+  /** The second half's gestures: swoop off the banking at the bends' exits (1) and cover attacks seen close ahead (1).
+   * `diveLeadM`: how far before the exit it dives (a person allows for their own reaction). Absent = 0 (off). */
+  swoop?: number;
+  cover?: number;
+  diveLeadM?: number;
 }
 
 /** What a rider sees of the others at a tick (a bot may see them late); null: not on the screen. */
@@ -68,6 +73,16 @@ export function cameraView(s: SlipstreamState, at: number = s.tick, myPosAt: num
 export interface Ride {
   sprint: number;
   lane: number;
+  /** A swipe to send this tick (SS_INPUT_SWIPE's `a`), before any change of sprint or lane. */
+  swipe?: number;
+}
+
+/** Metres to the next bend exit ahead (the dive's mark). */
+export function metresToExit(pos: number): number {
+  const m = slipstreamLapPos(pos);
+  const a = (SS_EXIT_1 - m + SS_LAP) % SS_LAP;
+  const b = (SS_LAP - m) % SS_LAP;
+  return Math.min(a, b) / SS_M;
 }
 
 /** A rider following `plan`: call it every tick with the state; it keeps its own jump target. */
@@ -83,6 +98,26 @@ export function slipstreamRider(plan: RidePlan) {
     const laneOf = (o: { lat: number }) => (o.lat >= 128 ? 1 : 0);
     const blockedIn = (l: number) => ahead.some((o) => laneOf(o) === l && o.pos - s.pos < 3 * SS_M);
 
+    // The swoop: climb late in a bend, dive just before its exit (not mid-jump).
+    if (plan.swoop && jumpOn < 0) {
+      const toExit = metresToExit(s.pos);
+      if (s.up === 0 && s.height === 0 && s.cover < 0 && slipstreamInBend(s.pos) && toExit <= 26 && toExit > 14 && togo > 12 * SS_M) return { sprint: s.sprint, lane, swipe: SS_SWIPE_UP };
+      if (s.up === 1 && toExit <= (plan.diveLeadM ?? 0) + 0.6) return { sprint: s.sprint, lane, swipe: SS_SWIPE_DOWN };
+      if (s.up === 1) return { sprint: togo <= plan.finalM * SS_M ? 1 : 0, lane };
+    }
+    // The cover: a rival seen attacking close ahead, inside his window: swipe to his side.
+    if (plan.cover && jumpOn < 0 && s.cover < 0 && s.height === 0) {
+      for (let k = s.coverK + 1; k < s.rivals.attacks.length; k++) {
+        const a = s.rivals.attacks[k]!;
+        if (a.t > s.tick) break;
+        if (s.tick >= a.t + s.lv.coverTicks - 2) continue;
+        const o = see(a.r);
+        if (!o || o.pos <= s.pos || o.pos - s.pos > s.lv.coverReach - SS_M || o.pos >= SS_DIST) continue;
+        return { sprint: s.sprint, lane: a.lane, swipe: a.lane === 1 ? SS_SWIPE_RIGHT : SS_SWIPE_LEFT };
+      }
+    }
+    // On a covered wheel: ride it (the sim holds his pace) until the final.
+    if (s.cover >= 0 && togo > plan.finalM * SS_M) return { sprint: 0, lane };
     // All out to the line.
     if (togo <= plan.finalM * SS_M) {
       jumpOn = -1;
@@ -134,7 +169,7 @@ export const ORACLE_PLANS: RidePlan[] = (() => {
     for (const bridgeE of [100, 300, 600])
       for (const moveFromM of [0, 150, 300, 450])
         for (const finalM of [60, 80, 100, 120, 140, 160, 190, 220])
-          for (const bridgeM of [12, 30]) out.push({ jumpE, bridgeE, moveFromM, finalM, bridgeM, holdE: 0, settle: 1 });
+          for (const bridgeM of [12, 30]) out.push({ jumpE, bridgeE, moveFromM, finalM, bridgeM, holdE: 0, settle: 1, swoop: 1, cover: 1, diveLeadM: 0 });
   return out;
 })();
 
@@ -147,7 +182,8 @@ export function slipstreamRideEvents(seed: number, plan: RidePlan, level?: Level
   while (!game.isOver(s)) {
     const r = rider(s);
     let ev: ArcadeInputEvent | null = null;
-    if (r.sprint !== s.sprint || r.lane !== s.lane) ev = recordInput(events, { t: s.tick + 1, k: SS_INPUT_RIDE, a: r.sprint, b: r.lane, c: 0, d: 0 }, game.inputRanges);
+    if (r.swipe) ev = recordInput(events, { t: s.tick + 1, k: SS_INPUT_SWIPE, a: r.swipe, b: 0, c: 0, d: 0 }, game.inputRanges);
+    else if (r.sprint !== s.sprint || r.lane !== s.lane) ev = recordInput(events, { t: s.tick + 1, k: SS_INPUT_RIDE, a: r.sprint, b: r.lane, c: 0, d: 0 }, game.inputRanges);
     s = game.step(s, ev);
   }
   return { events, state: s };
@@ -163,6 +199,9 @@ export function nearPlans(p: RidePlan): RidePlan[] {
   for (const moveFromM of [50, 100, 200, 250, 350, 400, 500, 550]) out.push({ ...p, moveFromM });
   for (const holdE of [150, 300, 500]) out.push({ ...p, holdE });
   out.push({ ...p, settle: 1 - p.settle });
+  out.push({ ...p, swoop: p.swoop ? 0 : 1 });
+  out.push({ ...p, cover: p.cover ? 0 : 1 });
+  out.push({ ...p, swoop: 0, cover: 0 });
   return out;
 }
 

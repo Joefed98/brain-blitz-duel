@@ -4,6 +4,7 @@
  * handled here, so nothing answer-shaped is ever reachable from a client bundle.
  */
 
+import { generateSlipstream } from "./slipstream.server";
 import { generateAlleyRoll, generateCurling, generateMinigolf, generatePool } from "./sports.server";
 import { generateBlockfall } from "./arcade.server";
 import { SPEED_PAR_VERSION } from "./speedPar";
@@ -436,6 +437,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "curling") return generateCurling(context.level);
   if (type === "blockfall") return generateBlockfall(context.level);
   if (type === "alleyroll") return generateAlleyRoll();
+  // Slipstream (Sports, Dec 2026): a seed from the level's proved deal (slipstreamDeal.server.ts), each proved at 200.
+  if (type === "slipstream") return generateSlipstream(gameSeed(type, context), context.level);
   if (type === "rally") return generateRally(context.level);
   if (type === "steady") return generateSteady();
   if (type === "slice") return generateSlice();
