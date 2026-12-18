@@ -56,6 +56,13 @@ export interface PuzzleDemoLog {
    * Absent: a run recorded outside the frame (every older demo), drawn as before.
    */
   frame?: { attrs: Record<string, string> };
+  /**
+   * 1: recorded in the puzzle frame's layout (14 Dec 2026, PuzzleFrame.tsx: the board group centred in the play area,
+   * the big figure's room kept above it). The demo player draws the practice screen with the same frame, so the board
+   * sits where it was. Absent: recorded before the frame (drawn as before). Demos recorded on the practice screen
+   * (numberDemoRev) always take the frame: the practice screen has it.
+   */
+  frameLayout?: number;
 }
 
 /** The play shell's attributes a stage's look depends on (PhoneShell), kept with a demo recorded in the frame. */
@@ -96,6 +103,7 @@ export class DemoRecorder {
   private detach: (() => void) | null = null;
   private w = 0;
   private frame: PuzzleDemoLog["frame"] | null = null;
+  private framed = false;
   private h = 0;
 
   constructor(private readonly startedAt: number) {}
@@ -107,6 +115,8 @@ export class DemoRecorder {
     this.w = Math.round(r0.width);
     this.h = Math.round(r0.height);
     this.frame = demoFrameOf(el);
+    // The puzzle frame places the board in this play area (its figure slot lives in the game region).
+    this.framed = el.querySelector(":scope > [data-figure-slot-box]") !== null || el.hasAttribute("data-frame-placed");
     const norm = (e: PointerEvent): [number, number] => {
       const r = rect();
       return [round3((e.clientX - r.left) / r.width), round3((e.clientY - r.top) / r.height)];
@@ -208,6 +218,7 @@ export class DemoRecorder {
       verdicts: this.verdicts,
       layout: GAME_COLUMN_LAYOUT,
       ...(this.frame ? { frame: this.frame } : {}),
+      ...(this.framed ? { frameLayout: 1 } : {}),
       ...(joystick === undefined ? {} : { joystick }),
     };
   }

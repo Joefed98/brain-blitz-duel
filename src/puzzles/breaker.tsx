@@ -1,3 +1,5 @@
+import { sceneFoot } from "@/lib/arcade/gallery.renderer";
+import { breakerFoot } from "@/lib/arcade/breaker.renderer";
 import { heldHorizontal, useGameKeys } from "@/lib/desktop";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { RETRO_PAYOFF_MS, retroFinishHoldMs } from "@/lib/arcade/retroFx.renderer";
@@ -31,16 +33,15 @@ import {
   breakerGameFor,
   BRK_BG,
   BRK_CHECKPOINT_INTERVAL,
-  BRK_GOLD,
   BRK_RUN_TICKS,
   BRK_TEAL,
   breakerWorldHFor,
   breakerWorldWFor,
-  BRK_REV_OVERCHARGE,
+  BRK_REV_SMOOTH,
   brkWallSize,
   type BrkState,
 } from "@/lib/arcade/breaker";
-import { decodeBreakerRun, encodeBreakerRun, replayBreakerRun } from "@/lib/duel/breaker";
+import { encodeBreakerRun, replayBreakerRun } from "@/lib/duel/breaker";
 import type { BreakerPuzzleData } from "@/lib/duel/types";
 import { NO_SCROLL_STYLE, useNoTouchScroll } from "@/components/puzzles/noScroll";
 
@@ -58,7 +59,7 @@ import { useFollowLog } from "@/lib/live/follow/useFollowLog";
  */
 function IntroExample() {
   // brkRev 14 (Overcharge) draws brkRev 13's world exactly, and the window opens after a quarter of the run.
-  const game = breakerArtGameFor(BRK_REV_OVERCHARGE);
+  const game = breakerArtGameFor(BRK_REV_SMOOTH);
   const start = game.init(7);
   return (
     <ArtStill
@@ -86,6 +87,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   const wrap = useRef<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
+  const foot = useMemo(() => sceneFoot(breakerFoot), []);
   const frameTiming = useArcadeFrameTiming(canvas);
   const state = useRef<BrkState>(game.init(seed));
   // The run's live score for the score bug, the Cabinet and a rated header (read only; stage 2a PR 2b).
@@ -238,6 +240,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       const size = sizeCanvas();
       const context = canvas.current?.getContext("2d");
       if (size && context) hudDraw(() => art.draw(context, state.current, size));
+      if (size && state.current.smooth) foot.draw(state.current, size);
 
       frameTiming.rendered();
 
@@ -283,7 +286,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     }
     const ctx = node.getContext("2d");
     if (!ctx) return null;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    if (state.current.smooth) ctx.setTransform(node.width / width, 0, 0, node.height / height, 0, 0);
+    else ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     return { width, height };
   };
 
@@ -347,10 +351,13 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
   };
 
   return (
-    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={breakerScene(BRK_WORLD_W, BRK_WORLD_H)}>
+    <ArcadeArenaSlot width={BRK_WORLD_W} height={BRK_WORLD_H} scene={(ctx, view) => {
+        breakerScene(BRK_WORLD_W, BRK_WORLD_H)(ctx, view);
+        foot.attach(ctx, view);
+      }}>
       <div
         ref={wrap}
-        data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
+        data-retro-view={data?.brkRev === BRK_REV_SMOOTH ? "breaker" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden"
         style={NO_SCROLL_STYLE}
       >
         <canvas role="img"
@@ -417,7 +424,7 @@ export const breakerPuzzle: PuzzleDefinition = {
   category: "arcade",
   timeLimitMs: (BRK_RUN_TICKS / TICKS_PER_SECOND) * 1000 + 3000,
   revealMs: 6_000,
-  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_OVERCHARGE }) satisfies BreakerPuzzleData,
+  generate: () => ({ type: "breaker", seed: 1, brkRev: BRK_REV_SMOOTH }) satisfies BreakerPuzzleData,
   check: () => false,
   revealHeading: "Your run",
   IntroExample,

@@ -243,7 +243,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeArenaSlot width={PIN_WORLD_W} height={pinballWorldHFor(data.pinRev)} scene={pinIsExpanded(data.pinRev) ? pinball4Scene : pinballGlowFill} ambient={pinIsExpanded(data.pinRev) ? undefined : pinballAmbient} playCentre>
-      <div ref={wrap} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
+      <div ref={wrap} data-retro-view={data.pinRev === 10 ? "pinball" : undefined} data-game-arena="canvas" className="relative min-h-0 w-full flex-1 overflow-hidden" style={NO_SCROLL_STYLE}>
         <canvas role="img"
           ref={canvas}
           className="puzzle-board block h-full w-full rounded-xl"

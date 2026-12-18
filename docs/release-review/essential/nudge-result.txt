@@ -1,0 +1,42 @@
+Counterweight
+Another long player name 0
+Scale 1/4　|　Hangs 0/10
+7 : 0
+4
+3
+2
+1
+7
+1
+2
+3
+4
+1
+1 8
+375 667 Pick a weight first {
+  x: 12,
+  y: 88.5625,
+  width: 351,
+  height: 77.6875,
+}
+Counterweight
+Another long player name 0
+Scale 1/4　|　Hangs 0/10
+7 : 0
+4
+3
+2
+1
+7
+1
+2
+3
+4
+1
+1 8
+390 844 Pick a weight first {
+  x: 12,
+  y: 89.421875,
+  width: 366,
+  height: 87.34375,
+}

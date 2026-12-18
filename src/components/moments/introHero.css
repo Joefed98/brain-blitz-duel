@@ -57,7 +57,9 @@
   font: var(--jz-type-caption);
 }
 .round-intro .score-row-chips {
-  /* One line always (Joe, 29 Nov 2026): where the chips do not fit they drop their labels (fitOneLine in ScoreRow.tsx). */
+  /* One line always (Joe, 29 Nov 2026), every chip named (Joe, 11 Dec 2026): where the chips do not fit their text and icons
+     shrink together to 10 px (--chip-size) and the gaps tighten (data-tight); only a row far narrower than any phone drops
+     labels (fitOneLine in ScoreRow.tsx). */
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
@@ -77,13 +79,42 @@
   background: color-mix(in srgb, var(--jz-text) 7%, transparent);
   color: var(--jz-text-2);
   font: var(--jz-type-caption);
-  font-size: var(--jz-size-label);
+  font-size: var(--chip-size, var(--jz-size-label));
   white-space: nowrap;
+}
+/* Tight (only where the 10 px step still overflows, the narrowest phones with a four-chip row of long names): the gaps and
+   padding close up and the icon is the text's own size. */
+.round-intro .score-row-chips[data-tight] {
+  gap: var(--jz-space-4) 2px;
+}
+.round-intro .score-row-chips[data-tight] .score-chip {
+  gap: 2px;
+  padding: 1px 4px 1px 2px;
+}
+.round-intro .score-row-chips[data-tight] .score-chip > svg {
+  width: var(--chip-size, var(--jz-size-label));
+  height: var(--chip-size, var(--jz-size-label));
+  margin: 0;
+}
+/* Condensed (still over at 10 px with the gaps closed): the same 10 px, drawn narrower along Archivo's width axis (62 to 125 %). */
+.round-intro .score-row-chips[data-condensed] .score-chip {
+  font-stretch: 80%;
+}
+/* No icons (the last step before a word goes: still over at 10 px, tight and condensed): the chips keep their names and points. */
+.round-intro .score-row-chips[data-no-icons] .score-chip > svg {
+  display: none;
+}
+.round-intro .score-row-chips[data-no-icons] .score-chip {
+  padding: 1px 3px;
 }
 .round-intro .score-chip[data-bare] .score-chip-label {
   display: none;
 }
 .round-intro .score-chip > svg {
+  /* The icon set's 18 px beside 15 px text, kept in that ratio as the text shrinks. */
+  width: calc(var(--chip-size, var(--jz-size-label)) * 1.2);
+  height: calc(var(--chip-size, var(--jz-size-label)) * 1.2);
+  flex: none;
   margin: calc(var(--jz-space-4) / -2);
   color: var(--category-accent);
 }
@@ -121,7 +152,7 @@
   background: color-mix(in srgb, black 58%, transparent);
   color: var(--jz-text-2);
   font-family: var(--jz-font);
-  font-size: 10px;
+  font-size: 11px; /* off the scale: a tag on the demo's corner; nothing under 11 px (Dec 2026 games audit G18) */
   font-weight: var(--jz-weight-bold);
   line-height: 14px;
   letter-spacing: 0.08em;

@@ -6,7 +6,7 @@
  *   bun scripts/shots/capture.ts [games…] [--category=<id>] [--all] [--sizes=375x667,390x844]
  *       [--url=<origin>] [--out=<dir>, default .shots/ (gitignored)] [--tag=after] [--phases=intro,play,solve,reveal]
  *       [--video=<dir>] (each run also recorded as WebM under <dir>/<game>/)
- *       [--dpr=1] [--hold=2000] [--reduced-motion]
+ *       [--dpr=1] [--hold=2000] [--reduced-motion] [--3d] (3D views on, drawn at the full tier; the 3D engine)
  *   bun scripts/shots/sheets.ts --in=<dir> --out=<dir>      (before/after contact sheets)
  *
  * Method (the October snapshots, #9): Playwright drives the pre-installed Chromium
@@ -63,6 +63,8 @@ const HOLD_MS = Number(opt("hold") ?? 2000);
 /** How long a game's intro may take to offer Ready (Gridlock's deal waits on the unreachable bank first). */
 /** --theme=light: the device's appearance set to Light before the page loads (dark is the default). */
 const THEME = opt("theme") === "light" ? "light" : "dark";
+/** --3d: the games' 3D views switched on (lib/three/gate.ts), drawn at the full tier a phone's GPU draws (dev only). */
+const THREE_D = flag("3d");
 const READY_WAIT_MS = Number(opt("ready-wait") ?? 150_000);
 /** A difficulty level to deal at (real deals, not the intro example; frames are tagged with it). */
 const LEVEL = opt("level") ?? null;
@@ -330,6 +332,7 @@ async function newRun(
   });
   await context.addInitScript(SEED_RANDOM);
   if (THEME === "light") await context.addInitScript(`try { localStorage.setItem("duelz-appearance:v1", "light"); } catch {}`);
+  if (THREE_D) await context.addInitScript(`window.__DUELZ_3D__ = ${JSON.stringify(Object.keys(GAME_DISPLAY_NAMES))}; window.__DUELZ_3D_FULL__ = true; window.__duelzEffects = "full";`);
   if (opts.audit) await context.addInitScript(`window.__DUELZ_AUDIT_INPUT__ = ${JSON.stringify(opts.audit)};`);
   if (LEVEL) await context.addInitScript(`try { localStorage.setItem("duelz-levels:v1", JSON.stringify({ catalogue: ${JSON.stringify(LEVEL)}, games: {} })); } catch {}`);
   const page = await context.newPage();

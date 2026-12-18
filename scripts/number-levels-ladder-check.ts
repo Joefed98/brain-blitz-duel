@@ -24,7 +24,7 @@ import { puzzleLevel, type Level } from "../src/lib/levels/levels";
 
 const LEVELS: readonly Level[] = ["easy", "normal", "hard", "expert"];
 /** The table's boards: seeds 0–95. */
-const SEEDS = 96;
+const TABLE_SEEDS = 96;
 /** The smallest step the average player's mean must fall by from one level to the next. */
 const MIN_AVERAGE_STEP = 5;
 /** The elite's share of Expert boards at 200, at least. */
@@ -69,6 +69,7 @@ interface LevelRow {
 const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 for (const game of games) {
+  const SEEDS = game === "numline" ? 1056 : TABLE_SEEDS;
   const t0 = performance.now();
   const rows: LevelRow[] = LEVELS.map((level) => {
     let dealtRight = 0;
@@ -79,6 +80,9 @@ for (const game of games) {
       if (puzzleLevel(puzzle) === level) dealtRight++;
       average += personRun(puzzle, "average", `${level}:${n}`).score;
       if (personRun(puzzle, "elite", `${level}:${n}`).score >= 200) elite200++;
+      if (game === "numline" && n + 1 === TABLE_SEEDS) {
+        console.log(`numline ${level} seeds 0–95: dealt ${dealtRight}/${TABLE_SEEDS}, average ${(average / TABLE_SEEDS).toFixed(2)}, elite 200 on ${elite200}/${TABLE_SEEDS}`);
+      }
     }
     return { level, dealtRight, averageMean: Math.round((average / SEEDS) * 10) / 10, eliteReach: elite200 / SEEDS };
   });

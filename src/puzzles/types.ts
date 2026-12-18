@@ -34,7 +34,7 @@ export type CheckWord = (
   found: string[],
   /** Word Hunt only: the traced path, re-walked on the server. */
   path?: number[],
-) => Promise<{ valid: boolean; points: number; word: string; reason?: string; bonus?: boolean }>;
+) => Promise<{ valid: boolean; points: number; word: string; reason?: string; bonus?: boolean; line?: { lengths: number[]; bonusAt: number } }>;
 
 /** Strikeout, Cryptogrid and Swapword: the server replays every move so far (null = no answer, e.g. round over). */
 export type CheckMoves = (moves: string) => Promise<MovesView | null>;
@@ -49,6 +49,8 @@ export interface PuzzleStageProps {
   stateKey?: string;
   /** Server-synced timestamp the puzzle phase started on both phones. */
   phaseStartedAt: number;
+  /** Read the same clock as phaseStartedAt between renders. Local for practice and recorded demos. */
+  roundNow?: () => number;
   now: number;
   locked: boolean;
   onSubmit: (answer: string, meta?: SubmitMeta) => void;

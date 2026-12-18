@@ -34,9 +34,12 @@ import {
   type LocalDb,
   type RestServer,
 } from "./server-fn-harness";
+import { puzzleRunMs } from "../src/lib/duel/catalogue";
 
 let passes = 0;
 const failures: string[] = [];
+/** Stored runs within 0.5 s of the early-arrival trial's 2 s line (L8): reported to Joe, never widened. */
+const nearLine: string[] = [];
 function check(ok: boolean, label: string): void {
   if (ok) passes++;
   else {
@@ -147,6 +150,32 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     input_type: string | null;
     props: Record<string, unknown> | null;
     occurred_at: string;
+  };
+  /** The dealt rounds' game types, from a stored puzzles_public list. */
+  const dealtTypes = (sql: string): string[] =>
+    (JSON.parse(q(sql) || "[]") as { type: string }[]).map((p) => p.type);
+  /**
+   * Each dealt round's stored run length in seconds (extra.endedSeconds, the server replay's), by round number; the
+   * first stored row of the round (both players here send the same empty run).
+   */
+  const endedByRound = (sql: string): Map<number, number | null> => {
+    const out = new Map<number, number | null>();
+    for (const line of q(sql).split("\n").filter(Boolean)) {
+      const [round, ended] = line.split("|");
+      if (!out.has(Number(round))) out.set(Number(round), ended === "" ? null : Number(ended));
+    }
+    return out;
+  };
+  /**
+   * The early-arrival trial's own rule (L8) for a round sent at once: an arcade game is logged as early only when its
+   * stored run lasted more than 2 s (no stored length: the run's full length).
+   */
+  const earlyFor = (type: string, ended: number | null | undefined): string[] => {
+    const runMs = puzzleRunMs({ type } as never);
+    if (runMs === null) return [];
+    const playedMs = typeof ended === "number" ? Math.round(ended * 1000) : runMs;
+    if (Math.abs(playedMs - 2_000) <= 500) nearLine.push(`${type} ${playedMs} ms`);
+    return playedMs > 2_000 ? ["arcade_run_early"] : [];
   };
   const rowsWhere = (where: string): Row[] =>
     JSON.parse(
@@ -270,12 +299,16 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     check(phaseOf().startsWith("finished:"), `room flow: the room played to the end (${phaseOf()})`);
 
     const rows = rowsWhere(`room_id = '${roomId}'`);
-    const perRound = ["game_started", "game_started", "game_finished", "game_finished"];
+    // Changed with Joe's approval, 11 Dec 2026 (L8, the early-arrival trial): this flow sends each answer at once, so
+    // an arcade round's answer is also logged as early (arcade_run_early) just before it is finished.
+    const roomTypes = dealtTypes(`SELECT puzzles_public FROM public.duels WHERE id = '${roomId}'`).slice(0, rounds);
+    const roomEnded = endedByRound(`SELECT round_number || '|' || coalesce(extra->>'endedSeconds', '') FROM public.round_results WHERE duel_id = '${roomId}' ORDER BY round_number, player_slot`);
+    const perRound = (t: string, i: number) => ["game_started", "game_started", ...earlyFor(t, roomEnded.get(i + 1)), "game_finished", ...earlyFor(t, roomEnded.get(i + 1)), "game_finished"];
     const expected = [
       "room_created",
       "room_joined",
       "room_started",
-      ...Array.from({ length: rounds }, () => perRound).flat(),
+      ...roomTypes.flatMap(perRound),
       "room_finished",
     ];
     check(
@@ -349,8 +382,11 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     }
     return roomRounds;
   };
-  const asyncSequence = (rounds: number) =>
-    Array.from({ length: rounds }, () => ["game_started", "game_finished"]).flat();
+  // Changed with Joe's approval, 11 Dec 2026 (L8): an arcade round sent at once is logged as early before it finishes.
+  const asyncSequence = (asyncRoomId: string) => {
+    const ended = endedByRound(`SELECT round_number || '|' || coalesce(extra->>'endedSeconds', '') FROM public.async_results WHERE room_id = '${asyncRoomId}' ORDER BY round_number, answered_at`);
+    return dealtTypes(`SELECT puzzles_public FROM public.async_rooms WHERE id = '${asyncRoomId}'`).flatMap((t, i) => ["game_started", ...earlyFor(t, ended.get(i + 1)), "game_finished"]);
+  };
 
   await section("daily", async () => {
     const start = await call(daily.dailyStartFn, { kind: "puzzle", displayName: "Ali" }, tok.ali);
@@ -359,7 +395,7 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     await flush();
     const rows = rowsWhere(`room_id = '${start.roomId}'`);
     check(
-      rows.map((r) => r.event).join() === ["daily_started", ...asyncSequence(rounds), "daily_finished"].join(),
+      rows.map((r) => r.event).join() === ["daily_started", ...asyncSequence(start.roomId), "daily_finished"].join(),
       `daily: the events in order (${rows.map((r) => r.event).join(", ")})`,
     );
     check(rows.every((r) => r.player_id === ALI && r.mode === "daily"), "daily: every row is the player's, mode daily");
@@ -401,12 +437,12 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
     await flush();
     const ali = rowsWhere(`room_id = '${room}' AND player_id = '${ALI}'`);
     check(
-      ali.map((r) => r.event).join() === ["challenge_created", ...asyncSequence(rounds), "challenge_played"].join(),
+      ali.map((r) => r.event).join() === ["challenge_created", ...asyncSequence(room), "challenge_played"].join(),
       `challenge: the creator's events in order (${ali.map((r) => r.event).join(", ")})`,
     );
     const bo = rowsWhere(`room_id = '${room}' AND player_id = '${BO}'`);
     check(
-      bo.map((r) => r.event).join() === [...asyncSequence(rounds), "challenge_played"].join(),
+      bo.map((r) => r.event).join() === [...asyncSequence(room), "challenge_played"].join(),
       `challenge: the friend's events in order (${bo.map((r) => r.event).join(", ")})`,
     );
     check([...ali, ...bo].every((r) => r.mode === "challenge"), "challenge: every row is mode challenge");
@@ -707,6 +743,7 @@ async function runAll(db: LocalDb, rest: RestServer): Promise<void> {
 }
 
 restore();
+if (nearLine.length) console.log(`NOTE early-arrival trial: stored runs within 0.5 s of the 2 s line (tell Joe): ${nearLine.join(", ")}`);
 console.log(`analytics-events-check: ${passes} passed, ${failures.length} failed`);
 if (failures.length) {
   console.log("FAIL");

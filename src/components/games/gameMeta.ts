@@ -1,8 +1,9 @@
-import { speedLevelInstructions } from "@/lib/levels/speedLevels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
+import { LEVEL_CLOCK_MS } from "@/lib/levels/levelClocks.data";
 import type { Level } from "@/lib/levels/levels";
 import { CATEGORY_NAMES } from "@/components/duel/GameFrame";
-import { PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
+// The goal and how-to lines come generated (scripts/game-guide.ts, speed fix F1): the help copy imports arcade sims.
+import { GAME_GUIDE, GAME_GUIDE_LEVELS } from "./gameGuide.data";
 import {
   ACTIVE_PUZZLE_TYPES,
   PREVIEW_PUZZLE_TYPES,
@@ -117,20 +118,15 @@ export function gameTag(type: PuzzleType): { id: string; label: string } {
 export function gameSeconds(type: PuzzleType, level: Level = "normal"): number {
   // A level with its own clock (Ascend's 75 and 90 s, the Chain's 60 s on Expert).
   const own = level === "normal" ? null : (gameLevelSettings<{ timeLimitMs?: number }>(type, level)?.timeLimitMs ?? null);
-  return Math.round(((own ?? shownTimeLimitMs(type)) - (usesArcadeClock(type) ? 3000 : 0)) / 1000);
+  // A level whose own deal sets the clock (Exact's 100 and 120 s, Summit's 32 s): read from the deals themselves
+  // (levelClocks.data.ts, `bun scripts/level-clocks.ts`), never typed here (games audit G1, Dec 2026).
+  const dealt = LEVEL_CLOCK_MS[type]?.[level] ?? null;
+  return Math.round(((dealt ?? own ?? shownTimeLimitMs(type)) - (usesArcadeClock(type) ? 3000 : 0)) / 1000);
 }
 
 /** The goal and the intro's how-to lines (never the help-only ones), at most three. */
 export function gameGuide(type: PuzzleType, level: Level = "normal"): { goal: string; how: string[] } {
-  const base = PUZZLE_INSTRUCTIONS[type];
-  if (!base) return { goal: "", how: [] };
   // A Speed level's own goal and lines (the Speed overhaul's levels; every other game and level: the game's own).
-  const instructions = speedLevelInstructions(type, level, base);
-  return {
-    goal: instructions.goal,
-    how: instructions.how
-      .filter((line) => !line.helpOnly)
-      .slice(0, 3)
-      .map((line) => `${line.action} ${line.detail}`.trim()),
-  };
+  const guide = (level === "normal" ? undefined : GAME_GUIDE_LEVELS[type]?.[level]) ?? GAME_GUIDE[type];
+  return guide ? { goal: guide.goal, how: [...guide.how] } : { goal: "", how: [] };
 }

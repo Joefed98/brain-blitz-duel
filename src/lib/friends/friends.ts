@@ -79,6 +79,7 @@ export type FriendsRefusalReason =
   | "no_room"
   | "room_full"
   | "not_friends"
+  | "banned"
   | "error";
 
 export interface FriendsRefusal {
@@ -100,6 +101,7 @@ export const FRIENDS_MESSAGES: Record<FriendsRefusalReason, string> = {
   no_room: "Make or join a room first.",
   room_full: "Your room is full.",
   not_friends: "You’re not friends any more.",
+  banned: "You can’t send friend requests, invites or challenges right now.",
   error: "Can’t reach us. Try again.",
 };
 

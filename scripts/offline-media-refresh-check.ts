@@ -169,7 +169,11 @@ check(
 );
 // Changed with Joe's approval, 28 Nov 2026 (S5 PR A): the rendered identity art is kept lazily too, only once shown.
 const lazyIdentity = realConfig.lazyMedia.filter((p) => p.startsWith("/identity/"));
-check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length, "nothing else is lazy but the identity art");
+const retiredSports = ["/sounds/music_homerun.mp3", "/sounds/music_freekick.mp3"];
+check(retiredSports.every(p => realConfig.lazyMedia.includes(p) && !realConfig.media.includes(p) &&
+  !lazyReal.includes(p) && typeof realConfig.mediaHash[p] === "string"), "both retired sports tracks are hashed for on-demand playback");
+check(realConfig.lazyMedia.length === lazyReal.length + lazyIdentity.length + retiredSports.length,
+  "only archived sounds, identity art and the two named retired sports tracks are lazy");
 check(
   lazyIdentity.length > 0 && lazyIdentity.every((p) => !realConfig.media.includes(p) && typeof realConfig.mediaHash[p] === "string"),
   `the identity art (${lazyIdentity.length} files) is lazy with a hash, none of it in the install download`,

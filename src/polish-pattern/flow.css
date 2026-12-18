@@ -209,3 +209,294 @@
   opacity: 0.85;
   pointer-events: none;
 }
+
+/* ======================================================================================================================
+   The Pattern redesign (flowRev 4, 14 Dec 2026; gallery #720 rounds 2–4). Game art inside the board, presentation only:
+   bevelled dark squares, today's grey blocked squares lit, today's glossy balls with the end ball in a ring of its
+   colour, the bridge's steel deck and the one-way's engraved plate, and the finishes' end states.
+   ==================================================================================================================== */
+/* Round 3 (14 Dec 2026, matched to the gallery's drawing, round-3/games/chroma.js): the board is a dark glass plate,
+   rim 3 px, corners 8 px, laid straight on the category gradient (no shadow, no tray plate under it). */
+.flow-board[data-flow-redesign] {
+  background: rgba(7, 9, 15, 0.75); /* design-lint-ignore: game art */
+  box-shadow: none;
+  border-radius: 8px;
+  padding: 3px;
+}
+[data-puzzle-play]:has([data-polish="flow"][data-flow-redesign]) .game-tray {
+  background: none;
+  box-shadow: none;
+}
+/* The squares: bevelled dark tiles, lit from above (a white edge at the top fading out, a black one at the foot),
+   3 px apart; a square a line covers takes its colour at 16 % over the tile (--flow-tint, set by the board). Selectors
+   doubled so they outrank today's tray rules and the puzzle surface's square fill. */
+.flow-board[data-flow-redesign][data-flow-redesign] .flow-cell,
+.game-column [data-polish="flow"] .flow-board[data-flow-redesign] .flow-cell[data-puzzle-cell] {
+  border-radius: 12% !important;
+  border-color: transparent !important;
+  background-color: #12161f !important; /* design-lint-ignore: game art */
+  background-image:
+    linear-gradient(var(--flow-tint, transparent), var(--flow-tint, transparent)),
+    linear-gradient(180deg, #232a3c, #12161f) !important; /* design-lint-ignore: game art */
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 2px 3px -2px rgba(255, 255, 255, 0.1),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+    inset 1px 0 0 rgba(0, 0, 0, 0.18),
+    inset -1px 0 0 rgba(0, 0, 0, 0.18) !important;
+  transition: background-color 240ms ease-out;
+}
+/* Today's grey blocked square, raised and lit: a steel gradient, a fine hatch, a light edge. */
+.flow-board[data-flow-redesign][data-flow-redesign] .flow-wall,
+.game-column [data-polish="flow"] .flow-board[data-flow-redesign] .flow-wall[data-puzzle-cell] {
+  border-radius: 12% !important;
+  background-color: #5a6273 !important; /* design-lint-ignore: game art */
+  background-image:
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.22) 0 2px, transparent 2px 5px),
+    linear-gradient(180deg, #8790a2, #5a6273 45%, #2f3440) !important; /* design-lint-ignore: game art */
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: none !important;
+}
+/* Today's glossy ball: a lit sphere in the line's colour with a soft white window of light at its top left and its
+   colour-blind mark pressed in dark (the gallery's balls). 0.33 of a square's pitch in radius (the tile is 3 px less). */
+.flow-board[data-flow-redesign] .flow-dot {
+  background-image:
+    radial-gradient(ellipse 21% 12% at 35% 29%, rgba(255, 255, 255, 0.7) 70%, rgba(255, 255, 255, 0) 100%),
+    radial-gradient(
+      circle at 36% 30%,
+      #ffffff 0, /* design-lint-ignore: game art */
+      color-mix(in oklab, var(--dot) 55%, #ffffff) 18%, /* design-lint-ignore: game art */
+      var(--dot) 60%,
+      color-mix(in oklab, var(--dot) 45%, #000000) 100% /* design-lint-ignore: game art */
+    );
+  box-shadow: 1px 2px 3px rgba(0, 0, 0, 0.7);
+  width: calc(66% + 2px) !important;
+  height: calc(66% + 2px) !important;
+}
+.flow-board[data-flow-redesign] .flow-dot > .flow-symbol {
+  left: 32%;
+  top: 37%;
+  width: 36%;
+  height: 36%;
+}
+.flow-board[data-flow-redesign] .flow-dot > .flow-symbol path {
+  fill: rgba(11, 14, 22, 0.55);
+  stroke: none;
+}
+/* The end ball sits smaller in a ring of its colour (round 1's ring) on a dark disc, so a line's way reads: start ball
+   → ringed end. The ring is 0.4 of the pitch from the centre, 0.07 thick. */
+.flow-board[data-flow-redesign] .flow-dot[data-flow-end="end"] {
+  width: calc(54% + 1.6px) !important;
+  height: calc(54% + 1.6px) !important;
+}
+.flow-board[data-flow-redesign] .flow-dot[data-flow-end="end"]::before {
+  content: "";
+  position: absolute;
+  inset: -30.5%;
+  z-index: -1;
+  border-radius: 999px;
+  /* The ball paints under this (the dot is its own stacking context), so the dark disc is a band from the ball's edge
+     (0.27 of the pitch, 62 % of the ring's radius) to the ring. */
+  background: radial-gradient(
+    circle closest-side,
+    transparent 61%,
+    rgba(6, 8, 13, 0.55) 62%,
+    rgba(6, 8, 13, 0.55) 83%,
+    var(--dot) 84.5%,
+    var(--dot) 98%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+/* The flare is the finish's moment only (Joe: no glow on lines or dots in play). */
+.flow-board[data-flow-redesign] .flow-dot[data-flow-flare]::before {
+  box-shadow: 0 0 6px 1px var(--dot);
+}
+.flow-board[data-flow-redesign] .flow-dot[data-flow-flare] {
+  box-shadow: 0 0 10px 3px var(--dot), 1px 2px 3px rgba(0, 0, 0, 0.7);
+}
+/* No glow under the lines in play: the halo is kept only for the win's light, which copies it. */
+.flow-board[data-flow-redesign] .flow-tube .flow-halo {
+  display: none;
+}
+
+/* One-way: a sunk navy plate with a double chevron; lit white over the line once crossed the right way. */
+.flow-oneway {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  pointer-events: none;
+}
+.flow-cell:has(> .flow-oneway) {
+  position: relative;
+}
+.flow-oneway-plate {
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 0.8;
+}
+.flow-oneway-sunk {
+  fill: none;
+  stroke: rgba(0, 0, 0, 0.45);
+  stroke-width: 1.2;
+}
+.flow-oneway-chevron {
+  fill: none;
+  stroke: #a9b8db; /* design-lint-ignore: game art */
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  transition: stroke 200ms ease-out;
+}
+/* Crossed the right way (the gallery): the plate gives way to the line and the chevrons light white over it. */
+.flow-oneway[data-lit] .flow-oneway-chevron {
+  stroke: #ffffff;
+  stroke-width: 2;
+  opacity: 1;
+}
+.flow-oneway[data-lit] :is(.flow-oneway-plate, .flow-oneway-sunk) {
+  display: none;
+}
+.flow-oneway[data-lit] {
+  z-index: 3;
+}
+
+/* Bridge: a raised steel deck over its square; the tube across rides on it, the one up and down runs under it. */
+.flow-deck {
+  stroke: rgba(255, 255, 255, 0.55);
+  stroke-width: 1;
+}
+.flow-deck-shadow {
+  fill: rgba(0, 0, 0, 0.55);
+  opacity: 0.8;
+}
+.flow-deck-slot {
+  fill: #05070d; /* design-lint-ignore: game art */
+}
+.flow-deck-rail {
+  stroke: #ffffff;
+  stroke-opacity: 0.6;
+  stroke-width: 1.6;
+}
+
+/* The loss: squares left empty turn faint red (the gallery's #FF3B5C at 30 % over the tile); the open ends' red rings
+   (flowFinish.ts). */
+.flow-board[data-flow-redesign][data-flow-redesign] .flow-cell[data-flow-loss-empty],
+.game-column [data-polish="flow"] .flow-board[data-flow-redesign] .flow-cell[data-puzzle-cell][data-flow-loss-empty] {
+  background-color: #12161f !important; /* design-lint-ignore: game art */
+  background-image: linear-gradient(rgba(255, 59, 92, 0.3), rgba(255, 59, 92, 0.3)), linear-gradient(180deg, #232a3c, #12161f) !important; /* design-lint-ignore: game art */
+}
+.flow-loss-ring {
+  fill: rgba(255, 90, 110, 0.3);
+  stroke: #ff5a6e; /* design-lint-ignore: game art */
+  stroke-width: 4;
+}
+
+/* Undo and Reset under the board (the gallery's `.btn`): two equal navy halves, 52 px, "↶ Undo" and "Reset" in the UI
+   font. Where the frame's slot has no room for the figure (Expert on a 375 × 667 phone) or outside the frame (a
+   computer's panel), the count sits between them, as the gallery's compact row, and the two buttons are 84 px. */
+[data-flow-actions] .flow-action {
+  font-weight: 700;
+  font-size: 15px;
+}
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions] {
+  gap: 8px;
+  height: 52px;
+  padding: 0;
+}
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action,
+[data-puzzle-surface] [data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action[data-puzzle-action] {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: var(--jz-radius-md) !important;
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy) !important;
+  background-color: var(--jz-navy) !important;
+  color: var(--jz-text) !important;
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--jz-white) 8%, transparent), 0 3px 0 var(--jz-bg-raised);
+  font-family: var(--jz-font);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  text-transform: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action:disabled { opacity: 0.45; }
+/* The glyph is drawn, not text (the button's text stays its word): ↶ before Undo; Reset has none (the gallery's). */
+[data-puzzle-surface] [data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action[data-flow-dock]::before,
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action[data-flow-dock]::before {
+  position: static;
+  inset: auto;
+  display: inline;
+  font-size: 18px;
+  line-height: 1;
+  -webkit-text-fill-color: currentColor;
+}
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action[data-flow-dock="undo"]::before { content: "↶"; }
+[data-puzzle-surface] [data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action[data-flow-dock="reset"]::before,
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions] .flow-action[data-flow-dock="reset"]::before { content: none; }
+[data-polish="flow"][data-flow-redesign] > [data-flow-actions][data-flow-compact] .flow-action,
+[data-puzzle-surface] [data-polish="flow"][data-flow-redesign] > [data-flow-actions][data-flow-compact] .flow-action[data-puzzle-action] {
+  flex: 0 0 84px;
+  height: 44px;
+  font-size: 15px;
+}
+.flow-lines-line {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--jz-text-2);
+}
+[data-flow-actions] > .flow-lines-line {
+  flex: 1 1 auto;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--jz-text-3);
+}
+[data-flow-actions] > .flow-lines-line .flow-lines-n {
+  margin: 0 2px;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1;
+  color: var(--jz-text);
+  vertical-align: -4px;
+}
+
+/* Round 4's sizes: Normal and Expert fill the width less about 10 px each side (the gallery's quarter-pixel squares come
+   to 368.25 px at 390 and 353.25 at 375: 1 px past the column each side, the arena centres it), as tall as the play
+   space lets them; Easy is 84 % of the screen's width, centred. */
+.game-column [data-polish="flow"][data-stage-column][data-flow-redesign] > [data-game-arena="board"] {
+  --arena-max: calc(100cqw + 2px);
+  margin-inline: -1px;
+  height: min(calc(100cqw + 2px), 100cqh);
+}
+.game-column [data-polish="flow"][data-stage-column][data-flow-redesign][data-flow-grid] > [data-game-arena="board"] {
+  --arena-max: calc((100cqw + 2px) * var(--flow-tall, 1));
+  height: min(calc((100cqw + 2px) * var(--flow-tall, 1)), 100cqh);
+}
+.game-column [data-polish="flow"][data-stage-column][data-flow-level="easy"] > [data-game-arena="board"] {
+  width: min(calc(84cqw + 20px), calc(100cqh - 48px));
+  height: min(calc(84cqw + 20px), calc(100cqh - 48px));
+  margin-inline: auto;
+}
+
+/* The tallest deals can consume all the spare height at 375×667. Keep
+   the last playable row clear of Undo and Reset when the arena flexes. */
+.game-column [data-polish="flow"][data-stage-column][data-flow-redesign][data-flow-grid] {
+  row-gap: 12px;
+}
+[data-round-layout]:has(.pattern-counter) .game-column [data-polish="flow"][data-stage-column][data-flow-level="easy"] > [data-game-arena="board"] {
+  width: min(calc(100cqw + 2px), calc(100cqh - 64px));
+  height: min(calc(100cqw + 2px), calc(100cqh - 64px));
+  margin-inline: -1px;
+}

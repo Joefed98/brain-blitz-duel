@@ -8,7 +8,8 @@
      whack-stroop                Bonk (and the 14 Oct speed tuning), Mixed Signals
      symscan-spotdiff-maze       Eagle Eye, Double Take, Labyrinth
      batch-s                     Polish batch S (25 Oct 2026): all twelve, on a live round's frame
-     depth-speed                 Depth to 200 (25 Oct 2026): Flash, Bang On, Ascend's tapRev 5 pieces */
+     depth-speed                 Depth to 200 (25 Oct 2026): Flash, Bang On, Ascend's tapRev 5 pieces
+     speed-redesign              The Speed redesign (14 Dec 2026, gallery #718): the six Speed games' new looks */
 @import "./reaction-stopwatch-numhunt.css";
 @import "./chain-countup-pairmatch.css";
 @import "./clayshoot.css";
@@ -18,3 +19,4 @@
 @import "./depth-speed.css";
 @import "./depth-chain-pair.css";
 @import "./speed-overhaul.css";
+@import "./speed-redesign.css";

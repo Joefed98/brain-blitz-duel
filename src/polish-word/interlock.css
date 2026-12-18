@@ -18,3 +18,77 @@
    buttons a little narrower (72 and 84 px, still 44 px tall and wider than a thumb), so the pills keep their text. */
 [data-puzzle-play] [data-polish="tilegrid"] [data-game-controls="actions"] > [data-wa-btn="navy"] { width: 72px; }
 [data-puzzle-play] [data-polish="tilegrid"] [data-game-controls="actions"] > [data-wa-btn="gold"] { width: 84px; }
+
+/* The redesign (Joe's Word gallery, 14 Dec 2026): the tiles sit in a wooden tray of oiled oak right under the grid, so
+   eye and thumb never travel far (drawn in code until a Blender render matches the other pieces). The tray's size and
+   its tiles' places are unchanged. On a finished grid the squares no word uses fade back. Display only. */
+[data-polish="tilegrid"] [data-oak-tray] {
+  box-sizing: border-box;
+  padding: 6px;
+  margin-inline: -6px;
+  width: calc(100% + 12px);
+  border-radius: 12px;
+  background:
+    repeating-linear-gradient(92deg, transparent 0 7px, color-mix(in oklab, var(--jz-oak-3) 22%, transparent) 7px 8px, transparent 8px 19px),
+    linear-gradient(180deg, var(--jz-oak-1) 0%, var(--jz-oak-2) 60%, var(--jz-oak-3) 100%);
+  box-shadow: inset 0 2px 0 color-mix(in oklab, var(--jz-oak-1) 70%, white), inset 0 -3px 0 var(--jz-oak-3), 0 8px 14px rgb(0 0 0 / 0.4);
+}
+/* Joe's Word gallery, round 3 (14 Dec 2026): the board's squares stand on the page itself (no lacquer tray behind them,
+   whose rounded corners showed through as curved marks), the same pale squares to the end; the tray's tiles centred in
+   their rows; once the grid is finished the empty tray folds away, so no empty strip is left under the board. */
+[data-polish="tilegrid"] [data-game-arena] > .grid[data-tg-finished],
+[data-figure-reserve] [data-polish="tilegrid"] [data-game-arena] > .grid {
+  background: none;
+  box-shadow: none;
+}
+[data-polish="tilegrid"] .interlock-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 4px 0;
+}
+[data-polish="tilegrid"] .interlock-tray[data-tg-folded] {
+  height: 0 !important;
+  min-height: 0;
+  padding-block: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition: height 320ms ease, padding 320ms ease, opacity 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-polish="tilegrid"] .interlock-tray[data-tg-folded] { transition: none; }
+}
+[data-polish="tilegrid"][data-tg-row] [data-tg-hint] { display: none; }
+[data-puzzle-play] [data-polish="tilegrid"][data-tg-row] [data-game-controls="actions"] { justify-content: center; gap: 24px; }
+[data-puzzle-play] [data-polish="tilegrid"][data-tg-row] [data-game-controls="actions"] > [data-wa-btn] {
+  width: 125px;
+  height: 52px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+/* A tray of more than 16 tiles (Hard, Expert) keeps its eight-column grid of three rows, so it never spills past its
+   oak (the figure row's centred wrap is for Normal's and Easy's two rows). */
+[data-polish="tilegrid"] .interlock-tray[style] { display: grid; }
+[data-polish="tilegrid"] .interlock-tray:not([style]) { height: 108px; }
+[data-polish="tilegrid"] .interlock-tray:not([style]) > [data-wa] { max-width: 12.5%; min-width: 0; }
+
+[data-polish="tilegrid"] [data-oak-tray].interlock-tray {
+  border: 2px solid var(--jz-oak-2);
+  background:
+    repeating-linear-gradient(94deg, transparent 0 4px, rgb(0 0 0 / 0.09) 5px, transparent 7px 13px),
+    repeating-radial-gradient(ellipse 18% 260% at 24% 90%, transparent 0 5px, rgb(255 255 255 / 0.08) 7px, transparent 9px 13px),
+    linear-gradient(175deg, var(--jz-oak-1), var(--jz-oak-2) 65%, var(--jz-oak-3));
+  box-shadow: inset 0 2px 3px var(--jz-oak-1), inset 0 -5px 8px var(--jz-oak-3), 0 5px 9px rgb(0 0 0 / 0.35);
+}
+[data-polish="tilegrid"] .interlock-tray:not([style]) { height: clamp(108px, 15vh, 126px); }
+[data-polish="tilegrid"] [data-oak-tray][data-tg-folded] { border: none; }
+.game-column [data-polish="tilegrid"][data-word-polish] > [data-game-arena="board"] { height: 128cqw; max-height: 128cqw; }
+
+[data-puzzle-play] [data-polish="tilegrid"][data-tg-row] .interlock-tray {
+  position: relative;
+  bottom: 12px;
+}

@@ -4,6 +4,7 @@
  * solutions live here.
  */
 
+import { PATTERN_ACTION_LIMIT } from "./patternTiming";
 import { PUSH_COLS as N, type SlideDir } from "./types";
 
 export const PUSH_DIRS: SlideDir[] = ["U", "D", "L", "R"];
@@ -138,4 +139,126 @@ export function pushSolutionFrames(crates: number[], solution: PushMove[]): numb
     frames.push(current);
   }
   return frames;
+}
+
+/* ------------------------------------------------------------------ pushRev 4: Undo costs a move */
+
+/**
+ * The Pattern redesign (14 Dec 2026, patternDec14.ts, gallery #720 option A): on pushRev 4 the phone's answer is a log
+ * of its steps and Undos (`Z`), in order. An Undo still puts the board back one step, but it counts as a move: the
+ * figure, the par bonus and the waste are worked out on `counted` = the pushes left on the board + the Undos + the
+ * pushes Reset took off the board. Reset is logged too (`X`, round 2, 14 Dec 2026): it puts the board back to the deal
+ * but keeps the count, so Undo's cost can't be dodged by a Reset; the server counts the moves made before it from the
+ * log, never from the phone. Older stamps never read a `Z` or an `X` (decodePushMoves drops both), so they replay as
+ * before.
+ */
+export const PUSH_UNDO = "Z";
+/** pushRev 4: Reset, logged; the board goes back to the deal and the count stays. */
+export const PUSH_RESET = "X";
+export type PushLogStep = SlideDir | typeof PUSH_UNDO | typeof PUSH_RESET;
+/** The log's cap (each Undo is an entry, so twice the move list's 400). */
+export const PUSH_LOG_MAX = 800;
+
+export function decodePushLog(raw: string, timingRev?: number): PushLogStep[] {
+  return String(raw ?? "")
+    .toUpperCase()
+    .split("")
+    .filter((char): char is PushLogStep => char === PUSH_UNDO || char === PUSH_RESET || (PUSH_DIRS as string[]).includes(char))
+    .slice(0, timingRev === 1 ? PATTERN_ACTION_LIMIT : PUSH_LOG_MAX);
+}
+
+export function encodePushLog(log: readonly PushLogStep[]): string {
+  return log.join("");
+}
+
+export interface PushLogReplay extends PushReplay {
+  /** Undos that put a step back (an Undo with nothing to undo is ignored). */
+  undos: number;
+  /** Resets that took the board back to the deal (a Reset with nothing on the board is ignored). */
+  resets: number;
+  /** The pushes Reset took off the board; they still count. */
+  banked: number;
+  /** What the figure, par and waste count: the pushes left on the board + the Undos + `banked`. */
+  counted: number;
+  /** The steps left on the board, in order (the move list an Undo-free player would have sent). */
+  kept: SlideDir[];
+}
+
+/** Replays a pushRev 4 log on the stored layout. Illegal steps are ignored; the log stops at the solve. */
+export function replayPushLog(
+  walls: number[],
+  targets: number[],
+  pusher: number,
+  crates: number[],
+  log: readonly PushLogStep[],
+): PushLogReplay {
+  const blocked = new Set(walls);
+  const history: { state: PushState; dir: SlideDir | null; pushed: boolean }[] = [{ state: { pusher, crates: [...crates] }, dir: null, pushed: false }];
+  let undos = 0;
+  let resets = 0;
+  let banked = 0;
+  for (const step of log) {
+    if (step === PUSH_RESET) {
+      if (history.length > 1) {
+        banked += history.filter((h) => h.pushed).length;
+        history.length = 1;
+        resets += 1;
+      }
+      continue;
+    }
+    if (step === PUSH_UNDO) {
+      if (history.length > 1) {
+        history.pop();
+        undos += 1;
+      }
+      continue;
+    }
+    const top = history[history.length - 1]!;
+    const result = movePusher(top.state, step, blocked);
+    if (!result.moved) continue;
+    history.push({ state: result.state, dir: step, pushed: result.pushed });
+    if (cratesOnTargets(result.state.crates, targets) === targets.length) break;
+  }
+  const state = history[history.length - 1]!.state;
+  const kept = history.slice(1).map((h) => h.dir!) as SlideDir[];
+  const pushes = history.filter((h) => h.pushed).length;
+  const on = cratesOnTargets(state.crates, targets);
+  return { state, moves: kept.length, pushes, cratesOnTargets: on, solved: on === targets.length, undos, resets, banked, counted: pushes + undos + banked, kept };
+}
+
+/**
+ * The stored pushes walked out step by step on the layout (a shortest walk to the square behind each crate, then the
+ * push), for pictures of the solved board (round 2, 14 Dec 2026: the win drawn on the board it wins). Display only;
+ * deterministic. Stops early if a stored push can't be reached (the steps so far are kept).
+ */
+export function walkPushSolution(walls: number[], pusher: number, crates: number[], solution: PushMove[]): SlideDir[] {
+  const blocked = new Set(walls);
+  let state: PushState = { pusher, crates: [...crates] };
+  const out: SlideDir[] = [];
+  const back: Partial<Record<SlideDir, SlideDir>> = { U: "D", D: "U", L: "R", R: "L" };
+  for (const move of solution) {
+    const goal = pushStep(move.cell, back[move.dir]!);
+    if (goal === null || blocked.has(goal)) break;
+    const prev = new Map<number, [number, SlideDir | null]>([[state.pusher, [-1, null]]]);
+    const queue = [state.pusher];
+    while (queue.length && !prev.has(goal)) {
+      const cell = queue.shift()!;
+      for (const dir of PUSH_DIRS) {
+        const next = pushStep(cell, dir);
+        if (next === null || blocked.has(next) || state.crates.includes(next) || prev.has(next)) continue;
+        prev.set(next, [cell, dir]);
+        queue.push(next);
+      }
+    }
+    if (!prev.has(goal)) break;
+    const path: SlideDir[] = [];
+    for (let cell = goal; prev.get(cell)![0] !== -1; cell = prev.get(cell)![0]) path.unshift(prev.get(cell)![1]!);
+    for (const dir of [...path, move.dir]) {
+      const result = movePusher(state, dir, blocked);
+      if (!result.moved) return out;
+      state = result.state;
+      out.push(dir);
+    }
+  }
+  return out;
 }

@@ -110,6 +110,9 @@
  *    "lobby3", "podium", "reveal150" and "standings" re-recorded with --record-off on the full-suite batch (both sides'
  *    changes together, no word new to either side); "standings" also gains the next-round card ("Final round · Box Six ·
  *    Logic") from #665's room fixture, whose round order now covers round_count (Joe, 6 Dec 2026); "home" byte-identical.
+ *    Changed with Joe's approval, 11 Dec 2026 (rooms and TV fixes, F12 and F10): only "standings" re-recorded with
+ *    --record-off: the host's between-round "⋯" menu (Show on a TV); every other entry byte-identical. On "podium" and
+ *    "final2" the stand-in room's other players get fresh heartbeats (as a live room's), so none is marked "Left".
  *
  * Every screen is drawn on a fixed clock (scripts/fixed-clock.ts: Mon 26 Oct 2026, the recording's day),
  * so a re-recording on any day draws the same dates; a failed markup comparison prints where they part.
@@ -297,6 +300,16 @@ async function open(browser: Browser, origin: string, key: string, on: boolean |
       (window as unknown as { __DUELZ_PIN_ROUND_MAX__: Record<string, number> }).__DUELZ_PIN_ROUND_MAX__ = pin;
     }, { ...RECORDED_MAX });
     await prepare(ctx, on, screen.ready);
+    // The room stand-in's players keep the heartbeat time the screen opened with while its clock runs, so after AWAY_MS
+    // (10 s) everyone else would read as gone and be marked "Left" (the rooms audit's F10). Every other player here is
+    // in the room: their heartbeats are kept fresh, as a live room's are, on the two final screens that mark gone players.
+    // Changed with Joe's approval, 11 Dec 2026.
+    if (key === "podium" || key === "final2") await ctx.addInitScript(() => {
+      setInterval(() => {
+        const room = (window as unknown as { __harness?: { room?: { players?: { last_seen_at: string }[] } | null } }).__harness?.room;
+        for (const p of room?.players ?? []) p.last_seen_at = new Date().toISOString();
+      }, 1_000);
+    });
     if (opts.reduced) await ctx.addInitScript(() => {
       const real = window.matchMedia.bind(window);
       window.matchMedia = (q: string) => (/prefers-reduced-motion:\s*reduce/.test(q) ? ({ ...real(q), matches: true, media: q } as MediaQueryList) : real(q));

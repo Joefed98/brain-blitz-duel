@@ -73,6 +73,8 @@ export interface BadgesState {
   /** Whether the server answered. */
   live: boolean;
   badges: MyBadges | null;
+  /** The last sync failed (the server or the signal): a page waiting for badges says so instead of waiting for ever (B13). */
+  failed?: boolean;
 }
 
 const EMPTY: BadgesState = { live: false, badges: null };
@@ -108,7 +110,7 @@ export function refreshBadges(): Promise<BadgesState> {
       return publish({ live: true, badges: answer });
     } catch {
       loading = null;
-      return publish(current.live ? current : EMPTY);
+      return publish(current.live ? current : { ...EMPTY, failed: true });
     }
   })();
   loading = run;

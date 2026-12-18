@@ -47,3 +47,23 @@ export function stuckCrates(crates: readonly number[], dead: ReadonlySet<number>
   return crates.flatMap((cell, index) => (dead.has(cell) ? [index] : []));
 }
 
+
+/**
+ * The Pattern redesign (14 Dec 2026, display only, no stamp): the corners a crate can never leave, the gallery's
+ * "stuck for good" test. A floor square off every mark with a wall (or the board's edge) above or below it and one to
+ * its left or right: a crate pushed there can't be pushed out along either axis. Every level, pushRev 4 boards.
+ */
+export function pushCornerSquares(walls: readonly number[], targets: readonly number[]): Set<number> {
+  const wall = new Set(walls);
+  const mark = new Set(targets);
+  const blocked = (cell: number, dir: SlideDir) => {
+    const next = pushStep(cell, dir);
+    return next === null || wall.has(next);
+  };
+  const corners = new Set<number>();
+  for (let cell = 0; cell < PUSH_CELLS; cell++) {
+    if (wall.has(cell) || mark.has(cell)) continue;
+    if ((blocked(cell, "U") || blocked(cell, "D")) && (blocked(cell, "L") || blocked(cell, "R"))) corners.add(cell);
+  }
+  return corners;
+}

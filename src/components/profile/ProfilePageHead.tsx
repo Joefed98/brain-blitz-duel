@@ -1,4 +1,5 @@
 import { FitText } from "@/components/app/FitText";
+import { backOrHome } from "@/lib/nav/appBack";
 import type { ReactNode } from "react";
 
 import { Button, Icon } from "@/design/components";
@@ -23,6 +24,5 @@ export function ProfilePageHead({ title, onBack, right }: { title: string; onBac
 
 /** Back from one of Profile's pages: the page before, or Profile when it was opened directly. */
 export function backToProfile(router: { history: { back(): void }; navigate(opts: never): unknown }): void {
-  if (typeof window !== "undefined" && window.history.length > 1) router.history.back();
-  else void router.navigate({ to: "/profile", replace: true } as never);
+  backOrHome(router as never, "/profile");
 }

@@ -183,3 +183,119 @@ export function sourceBubbles(host: Element | null): void {
     setTimeout(remove, 1500);
   }
 }
+
+/* ------------------------------------------------------------------ the round's finishes (the Pattern redesign) */
+
+/**
+ * The board's in-world finishes (the Pattern redesign, 14 Dec 2026; Joe's signed-off gallery, rounds 3 and 4). The
+ * puzzle frame plays them (useBoardFinish in pipes.tsx): the WIN as the network fills (the valve turns, then the water
+ * runs out from the source along every pipe to the last ends, PipesBoard's held rush), the LOSS at the buzzer (the
+ * water runs as far as the breaks and stops: every open end's red cap lights, water drips out of it and pools under it;
+ * the pipes it never reached dim). Display only: they read the board drawn, never a turn, the answer or the clock, and
+ * the clock never waits on them. Transform and opacity only; every one ends in its finished, visible state; reduced
+ * motion is one short fade to that state.
+ */
+/** How long each finish runs before the frame's tally and the reveal (a little past the frame's defaults). */
+export const PIPES_WIN_MS = 1200;
+export const PIPES_LOSS_MS = 1300;
+/** Under reduced motion: the frame's short fade. */
+export const PIPES_FINISH_REDUCED_MS = 240;
+/** The win: the valve turns first, then the water runs (its start and how long it takes to reach the furthest pipe). */
+export const PIPES_WIN_FLOW_FROM_MS = 220;
+export const PIPES_WIN_FLOW_SPAN_MS = 820;
+/** The loss: the water runs to the breaks a little quicker, then each break's cap lights a step later. */
+export const PIPES_LOSS_FLOW_SPAN_MS = 520;
+
+/** The water rush's start for a pipe at `depth` (of `maxDepth`) in a finish. */
+export function pipeFinishFlowDelay(kind: "win" | "loss", depth: number, maxDepth: number): { delay: number; step: number } {
+  const span = kind === "win" ? PIPES_WIN_FLOW_SPAN_MS : PIPES_LOSS_FLOW_SPAN_MS;
+  const step = span / (Math.max(0, maxDepth) + 1);
+  return { delay: Math.round((kind === "win" ? PIPES_WIN_FLOW_FROM_MS : 0) + depth * step), step };
+}
+
+/** The win: the valve wheel turns a quarter and a bit, then sparks burst from the source as the water reaches the ends. */
+export function playPipesWin(board: Element | null): number {
+  if (!board) return 0;
+  const variant = pipeFxVariant();
+  if (variant === "reduced") return PIPES_FINISH_REDUCED_MS;
+  const valve = board.querySelector(".pipe-valve");
+  if (valve) {
+    stop(valve);
+    play(valve, [{ transform: "rotate(0deg)" }, { transform: "rotate(170deg)", offset: 0.8 }, { transform: "rotate(160deg)" }], {
+      duration: variant === "lite" ? 180 : 260,
+      easing: "cubic-bezier(.3,.7,.4,1)",
+      fill: "forwards",
+    });
+  }
+  // The payoff's sparks, from the source tile, as the water reaches the last pipes (the kit's win, silent: the solve
+  // already played the rush; no haptic: the verdict's own success haptic is the moment's).
+  const host = valve?.closest(".pipe-tile") ?? board;
+  if (typeof document !== "undefined") {
+    const spark = document.createElement("span");
+    spark.className = "pipe-finish-spark";
+    spark.setAttribute("aria-hidden", "true");
+    host.appendChild(spark);
+    const at = PIPES_WIN_FLOW_FROM_MS + PIPES_WIN_FLOW_SPAN_MS - 120;
+    setTimeout(() => gameFx("win", spark, { silent: true, noHaptic: true }), variant === "lite" ? at * 0.7 : at);
+    setTimeout(() => spark.remove(), at + 1600);
+  }
+  return PIPES_WIN_MS;
+}
+
+/**
+ * The loss: each open end of the water's network (`.pipe-end`, drawn by PipeTileView with its delay) lights its cap,
+ * drips twice and pools, a third drop left hanging; the pipes the water never reached dim. Ends visible.
+ */
+export function playPipesLoss(board: Element | null): number {
+  if (!board) return 0;
+  const variant = pipeFxVariant();
+  const reduced = variant === "reduced";
+  const dims = Array.from(board.querySelectorAll(".pipe-tile:not([data-lit]) .pipe-art"));
+  for (const el of dims) {
+    stop(el);
+    play(el, [{ opacity: 1 }, { opacity: 0.5 }], { duration: reduced ? PIPES_FINISH_REDUCED_MS : 420, delay: reduced ? 0 : 200, fill: "both", easing: "ease-out" });
+  }
+  for (const end of Array.from(board.querySelectorAll<HTMLElement>(".pipe-end"))) {
+    const cap = end.querySelector(".pipe-end-cap");
+    const drip = end.querySelector(".pipe-end-drip");
+    const pool = end.querySelector(".pipe-end-pool");
+    if (reduced) {
+      for (const el of [cap, drip, pool]) if (el) play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: PIPES_FINISH_REDUCED_MS, fill: "both" });
+      continue;
+    }
+    const lite = variant === "lite";
+    const t = Math.round(Number(end.dataset["delay"] ?? 0) * (lite ? 0.7 : 1));
+    if (cap) play(cap, [{ opacity: 0, transform: "scale(0.6)" }, { opacity: 1, transform: "scale(1.35)", offset: 0.4 }, { opacity: 1, transform: "scale(1)" }], { duration: 320, delay: t, fill: "both", easing: "ease-out" });
+    if (pool) play(pool, [{ opacity: 0, transform: "scale(0.2)" }, { opacity: 1, transform: "scale(1)" }], { duration: lite ? 360 : 560, delay: t + 160, fill: "both", easing: "cubic-bezier(.2,.8,.3,1)" });
+    if (drip) {
+      const box = end.parentElement?.getBoundingClientRect();
+      const fx = Number(end.dataset["fx"] ?? 0) * (box?.width ?? 0);
+      const fy = Number(end.dataset["fy"] ?? 0) * (box?.height ?? 0);
+      const at = `translate(0px, 0px)`;
+      const fall = `translate(${fx.toFixed(1)}px, ${fy.toFixed(1)}px)`;
+      // Two drops fall into the pool, then a third forms at the mouth and hangs there (the finished state).
+      const drops = lite ? 1 : 2;
+      const frames: Keyframe[] = [{ opacity: 0, transform: `${at} scale(0.4)` }];
+      for (let i = 0; i < drops; i++) {
+        const s = i / (drops + 1);
+        const e = (i + 1) / (drops + 1);
+        frames.push(
+          { opacity: 0, transform: `${at} scale(0.4)`, offset: s },
+          { opacity: 1, transform: `${at} scale(1)`, offset: s + (e - s) * 0.35 },
+          { opacity: 0.9, transform: `${fall} scale(1)`, offset: s + (e - s) * 0.85 },
+          { opacity: 0, transform: `${fall} scale(0.8)`, offset: e - 0.001 },
+        );
+      }
+      frames.push({ opacity: 0, transform: `${at} scale(0.4)`, offset: drops / (drops + 1) }, { opacity: 1, transform: `${at} scale(0.85)` });
+      play(drip, frames, { duration: lite ? 700 : 1000, delay: t + 40, fill: "both", easing: "ease-in" });
+    }
+  }
+  return reduced ? PIPES_FINISH_REDUCED_MS : PIPES_LOSS_MS;
+}
+
+/** A mistake (a turn that cuts pipes off the water): the turned pipe's art gives a small shake (none under reduced motion:
+    the kit's dim flicker). Silent (pipes.drain is the moment's sound); no haptic (drains are routine while exploring). */
+export function pipeMistakeFx(art: Element | null): void {
+  if (!art) return;
+  gameFx("wrong", art, { silent: true, noHaptic: true });
+}

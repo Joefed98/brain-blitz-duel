@@ -250,6 +250,11 @@ export interface BurstIcon {
 }
 
 export interface BurstState extends BandFields {
+  retro?: number;
+  /** Present only on the directional input stamp. */
+  heldDir?: BurstDirection;
+  fireBit?: number;
+  invalidInput?: boolean;
   /** burstRev 15 (Overcharge, stage 12 O1): the run's seeded window and the atoms it added once more (overcharge.ts). */
   oc?: OcWindow;
   ocExtra?: number;
@@ -327,6 +332,7 @@ export interface BurstState extends BandFields {
   /** burstRev 11: 1 on burstRev 11 states (the fair-play scoring); beams that hit nothing so far. Outside the checksum. */
   aim?: number;
   whiffs?: number;
+  miss?: {tick:number; x:number; y:number};
   tick: number;
   rng: number;
   waves: BurstSpawn[][];
@@ -410,10 +416,12 @@ function isOver(state: BurstState): boolean {
  * Circle against the player's box, all in 1/256 px. burstRev 14 (`small`): the atom's radius as the state draws and
  * shoots it, its level's size included; burstRev 13 and older: the size table alone (no level scaling), as before.
  */
-function touches(ball: BurstBall, px: number, floor: number, state: Pick<BurstState, "big" | "small" | "lv">): boolean {
+export const burstHalf = (state: Pick<BurstState,"retro">) => state.retro ? 17 : PLAYER_HALF_W;
+
+function touches(ball: BurstBall, px: number, floor: number, state: Pick<BurstState, "retro" | "big" | "small" | "lv">): boolean {
   const r = burstRadius(state.small ? state : { big: state.big }, ball.size) * FP;
-  const left = px - PLAYER_HALF_W * FP;
-  const right = px + PLAYER_HALF_W * FP;
+  const left = px - burstHalf(state) * FP;
+  const right = px + burstHalf(state) * FP;
   const top = (floor - PLAYER_H) * FP;
   const bottom = floor * FP;
   const cx = clampInt(ball.x, left, right);
@@ -433,8 +441,8 @@ function step(state: BurstState, input: ArcadeInputEvent | null): BurstState {
     shots: state.shots.map((shot) => ({ ...shot })),
     icons: state.icons.map((icon) => ({ ...icon })),
   };
-  const minX = PLAYER_HALF_W * FP;
-  const maxX = (BURST_WORLD_W - PLAYER_HALF_W) * FP;
+  const minX = burstHalf(state) * FP;
+  const maxX = (BURST_WORLD_W - burstHalf(state)) * FP;
   // burstRev 4: the taller arena's floor and its scaled ceilings and bounces (560 and the constants otherwise).
   const geo = state.exp ? burstGeometryV8(burstFloorY(state)) : burstGeometry(burstFloorY(state));
   const FLOOR_Y = geo.floor;
@@ -592,7 +600,10 @@ function step(state: BurstState, input: ArcadeInputEvent | null): BurstState {
     else if (shot.top > ceil) flying.push(shot);
     else if (s.exp && !s.carry) burstBeamDoneV8(s, shot, false);
     // burstRev 11: a beam (or BURST shot) that reached the ceiling without hitting anything (outside the checksum).
-    else if (s.aim) s.whiffs = (s.whiffs ?? 0) + 1;
+    else if (s.aim) {
+      s.whiffs = (s.whiffs ?? 0) + 1;
+      if (s.retro) s.miss = {tick, x: shot.x, y: ceil};
+    }
   }
   s.shots = flying;
   if (s.exp) burstDropsV8(s, tick);
@@ -602,7 +613,7 @@ function step(state: BurstState, input: ArcadeInputEvent | null): BurstState {
   for (const icon of s.icons) {
     icon.y += icon.kind === 0 ? BURST_ICON_FALL : ICON_FALL;
     const top = (FLOOR_Y - PLAYER_H) * FP;
-    const near = Math.abs(icon.x - s.x) <= (PLAYER_HALF_W + ICON_HALF) * FP;
+    const near = Math.abs(icon.x - s.x) <= (burstHalf(s) + ICON_HALF) * FP;
     if (near && icon.y + ICON_HALF * FP >= top) {
       if (icon.kind === 1) s.shield = 1;
       else if (s.carry && (icon.kind === BURST_ICON_DOUBLE || icon.kind === BURST_ICON_BURST)) burstCatchV9(s, icon.kind);
@@ -747,6 +758,8 @@ export function burstCheckpoint(state: BurstState): BurstCheckpoint {
   if (state.small) values.push(state.small, BURST_REV_SMALL);
   // burstRev 15 (Overcharge, stage 12 O1): its window and extra, last.
   if (state.oc) values.push(state.oc.from, state.ocExtra ?? 0);
+  if(state.retro) values.push(state.retro,state.miss?.tick??0,state.miss?.x??0,state.miss?.y??0);
+  if (state.heldDir !== undefined) values.push(BURST_REV_DIRECTIONAL, state.heldDir, state.fireBit ?? 0);
   let checksum = 0x811c9dc5;
   for (const value of values) {
     checksum ^= value | 0;
@@ -903,6 +916,11 @@ const burstGameV2: ArcadeGame<BurstState, ArcadeInputEvent | null> = { ...burstG
 export function burstGameFor(rev?: number | null, level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
   // burstRev 14 (D5): burstRev 13 with the middle atoms; at a level (D5, 23 Nov 2026) BURST_LEVELS_SMALL's waves, lives,
   // atom size, quick time, free misses and full lines (burstSmallLevelGame).
+  if (rev === BURST_REV_DIRECTIONAL) return directionalGame(level);
+  if (rev === BURST_REV_RETRO) {
+    const base = burstOverchargeFor(level);
+    return { ...base, init: (seed) => ({ ...base.init(seed), retro: 1 }) };
+  }
   if (rev === BURST_REV_OVERCHARGE) return burstOverchargeFor(level);
   if (rev === BURST_REV_SMALL) return level === "easy" || level === "hard" || level === "expert" ? burstSmallLevelGame(level) : burstSmallGame;
   // Stage 3 of the Retro overhaul: burstRev 13 at a level (retroLevels.ts: lives, atom size, quick time, free misses).
@@ -966,7 +984,7 @@ export const burstTallGame: ArcadeGame<BurstState, ArcadeInputEvent | null> = { 
 
 /** The drawn world's height (the floor, px) a stored round's burstRev plays in. */
 export function burstWorldHFor(rev?: number | null): number {
-  return rev === BURST_REV_OVERCHARGE || rev === BURST_REV_SMALL || rev === BURST_REV_BIG || rev === BURST_REV_WIDE || rev === BURST_REV_AIM || rev === BURST_REV_STD || rev === BURST_REV_CARRY || rev === BURST_REV_CLEAN || rev === BURST_REV_TALL || rev === BURST_REV_TARGET || rev === BURST_REV_STRICT ? BURST_TALL_H : BURST_FLOOR_Y;
+  return isBurstRetro(rev) || rev === BURST_REV_OVERCHARGE || rev === BURST_REV_SMALL || rev === BURST_REV_BIG || rev === BURST_REV_WIDE || rev === BURST_REV_AIM || rev === BURST_REV_STD || rev === BURST_REV_CARRY || rev === BURST_REV_CLEAN || rev === BURST_REV_TALL || rev === BURST_REV_TARGET || rev === BURST_REV_STRICT ? BURST_TALL_H : BURST_FLOOR_Y;
 }
 
 /* ================= Scoring targets (burstRev 5, 18 Oct 2026) ================= */
@@ -1691,7 +1709,7 @@ function burstGoldenTouchesV10(s: BurstState, floor: number): boolean {
   const r = BURST_GOLD_R * FP;
   const gx = s.gx ?? 0;
   const gy = s.gy ?? 0;
-  const cx = clampInt(gx, s.x - PLAYER_HALF_W * FP, s.x + PLAYER_HALF_W * FP);
+  const cx = clampInt(gx, s.x - burstHalf(s) * FP, s.x + burstHalf(s) * FP);
   const cy = clampInt(gy, (floor - PLAYER_H) * FP, floor * FP);
   const dx = gx - cx;
   const dy = gy - cy;
@@ -1963,4 +1981,58 @@ function burstOverchargeFor(level?: Level | null): ArcadeGame<BurstState, Arcade
     burstOverchargeByLevel.set(key, game);
   }
   return game;
+}
+
+export const BURST_REV_RETRO = 16;
+export const BURST_REV_DIRECTIONAL = 17;
+export function isBurstRetro(rev?: number | null) {
+  return rev === BURST_REV_RETRO || rev === BURST_REV_DIRECTIONAL;
+}
+
+export type BurstDirection = -1 | 0 | 1;
+
+/** One tick has one slot. A direction change takes precedence over firing. */
+export function burstEdge(
+  s: BurstState,
+  dir: BurstDirection,
+  fire: boolean,
+): ArcadeInputEvent | null {
+  const t = s.tick + 1;
+  if (dir !== s.heldDir) {
+    const a = dir < 0 ? 0 : dir > 0 ? BURST_WORLD_W : Math.round(s.x / FP);
+    return { t, k: BURST_INPUT_MOVE, a, b: 0, c: 0, d: 0 };
+  }
+  return fire ? { t, k: BURST_INPUT_FIRE, a: 0, b: (s.fireBit ?? 0) ^ 1, c: 0, d: 0 } : null;
+}
+
+function directionalGame(level?: Level | null): ArcadeGame<BurstState, ArcadeInputEvent | null> {
+  const base = burstGameFor(BURST_REV_RETRO, level);
+  return {
+    ...base,
+    inputRanges: [
+      inputRange(BURST_INPUT_MOVE, [0, BURST_WORLD_W]),
+      inputRange(BURST_INPUT_FIRE, [0, 0], [0, 1]),
+    ],
+    init: (seed) => ({ ...base.init(seed), heldDir: 0, fireBit: 0 }),
+    step(s, e) {
+      if (!e || base.isOver(s)) return base.step(s, e);
+      const fire = e.k === BURST_INPUT_FIRE;
+      const dir = fire ? s.heldDir! : e.a === 0 ? -1 : e.a === BURST_WORLD_W ? 1 : 0;
+      const edge = burstEdge(s, dir, fire);
+      if (
+        !edge ||
+        e.t !== edge.t ||
+        e.k !== edge.k ||
+        e.a !== edge.a ||
+        e.b !== edge.b ||
+        e.c !== 0 ||
+        e.d !== 0
+      ) {
+        // Never pass an unavailable movement to the legacy snap path.
+        return { ...base.step(s, null), invalidInput: true };
+      }
+      return { ...base.step(s, edge), heldDir: dir, fireBit: fire ? edge.b : s.fireBit! };
+    },
+    score: (s) => (s.invalidInput ? 0 : base.score(s)),
+  };
 }

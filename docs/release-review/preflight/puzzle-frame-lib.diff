@@ -1,0 +1,12 @@
+--- a/scripts/puzzle-frame-lib.ts
++++ b/scripts/puzzle-frame-lib.ts
+@@ -61,7 +61,8 @@
+     return false;
+   };
+   const group = leaves.filter((el) => !isControl(el) && !overlaid(el)).map((el) => el.getBoundingClientRect()).filter((b) => b.bottom <= firstControl + 1);
+-  if (tray) group.push(tray);
++  // Hidden row-figure trays have an empty rect at the viewport origin.
++  if (tray && tray.width > 0 && tray.height > 0) group.push(tray);
+   // A board's outer drop shadow is part of what the frame centres (so the play space's clip never cuts it).
+   const arenaEl = column?.querySelector("[data-game-arena]");
+   for (const el of arenaEl ? [arenaEl, ...arenaEl.querySelectorAll("*")].slice(0, 400) : []) {

@@ -1,0 +1,115 @@
+--- a/scripts/pattern-overhaul-demos-check.ts
++++ b/scripts/pattern-overhaul-demos-check.ts
+@@ -28,6 +28,7 @@
+ import { withSeededRandom } from "../src/lib/duel/random";
+ import { splitPuzzle } from "../src/lib/duel/secrets";
+ import { PATTERN_NOV15_STAMPS } from "../src/lib/duel/patternNov15";
++import { PATTERN_DEC14_STAMPS } from "../src/lib/duel/patternDec14"; // Changed with Joe's approval, 14 Dec 2026
+ import { TOPSY_LINE_REV } from "../src/lib/duel/topsyLine"; // Changed with Joe's approval, 22 Nov 2026
+ import { slideBoard, replaySlide, type SlideDir } from "../src/lib/duel/slide";
+ import { replayTopsyPuzzle, isTopsy } from "../src/lib/duel/topsy";
+@@ -273,6 +274,10 @@
+ // rows, deals, stamp rules and runs are proved by pattern-demos-check (scripts/fixtures/pattern-demos.json), which also
+ // proves these five's against the fixture; the touch replays below stay for these five.
+ const ALSO_BUNDLED = ["unblock", "laser"] as const;
++// Changed with Joe's approval, 14 Dec 2026: the Pattern redesign stops Gridlock's and Chroma Lines' demos on its stamps
++// (unblockRev 5, flowRev 4) until re-recorded: their bundled rows stay, refused by the stamp rules, and the intro shows
++// the still. These two are proved stopped below instead of playing.
++const STOPPED = new Set<string>(["unblock", "flow"]); // Changed with Joe's approval, 14 Dec 2026
+ ok(
+   Object.keys(PATTERN_BUNDLED_INTRO_DEMOS).sort().join() === [...GAMES, ...ALSO_BUNDLED].sort().join(),
+   `the bundled demos are exactly ${[...GAMES, ...ALSO_BUNDLED].join(", ")} (have ${Object.keys(PATTERN_BUNDLED_INTRO_DEMOS).join(", ")})`,
+@@ -280,6 +285,10 @@
+ ok(bundledIntroDemo("push") === null && bundledIntroDemo("toString") === null, "no bundled demo for other games (Heave's live demo plays)");
+ for (const game of ALSO_BUNDLED) {
+   const row = bundledIntroDemo(game);
++  if (STOPPED.has(game)) { // Changed with Joe's approval, 14 Dec 2026
++    ok(row !== null && acceptIntroDemo(game, row) === null && pickIntroDemo(game, null, row) === null, `${game}: bundled, stopped on the redesign's stamp (refused, no demo chosen)`);
++    continue;
++  }
+   ok(row !== null && acceptIntroDemo(game, row) === row && pickIntroDemo(game, null, row) === row, `${game}: bundled, accepted on today's stamp and chosen with no live row`);
+ }
+ 
+@@ -299,6 +308,14 @@
+   ok(row.length_ticks === Math.round(lastT), `${game}: length is the last action's time (${row.length_ticks})`);
+   ok(expandActions(log.actions).length >= log.actions.length, `${game}: the actions expand into events`);
+   ok(log.actions.every((a, i, list) => i === 0 || a.t >= list[i - 1]!.t), `${game}: actions in time order`);
++  if (STOPPED.has(game)) { // Changed with Joe's approval, 14 Dec 2026
++    const st14 = PATTERN_DEC14_STAMPS[game as PuzzleType]!;
++    ok((introExample(game) as unknown as Record<string, number>)[st14.key] === st14.to, `${game}: today's intro example is dealt on ${st14.key} ${st14.to}`);
++    ok((row.puzzle as unknown as Record<string, number>)[st14.key] === st14.from, `${game}: the bundled demo was recorded on ${st14.key} ${st14.from}`);
++    ok(acceptIntroDemo(game, row) === null, `${game}: stopped: getIntroDemoFn's stamp rules refuse it`);
++    ok(pickIntroDemo(game, null, row) === null, `${game}: stopped: no live row → no demo (the still shows)`);
++    continue;
++  }
+ 
+   // 2. Today's stamp and presentation.
+   const pub = splitPuzzle(introExample(game)).pub;
+--- a/scripts/pattern-demos-check.ts
++++ b/scripts/pattern-demos-check.ts
+@@ -51,6 +51,7 @@
+ const { mergePuzzle, splitPuzzle } = await import("../src/lib/duel/secrets");
+ const { practiceTrustedMs } = await import("../src/lib/duel/practiceReceipt");
+ const { PATTERN_NOV15_STAMPS } = await import("../src/lib/duel/patternNov15");
++const { PATTERN_DEC14_STAMPS } = await import("../src/lib/duel/patternDec14"); // Changed with Joe's approval, 14 Dec 2026
+ const { UNBLOCK_BANK } = await import("../src/lib/duel/unblockBank.server");
+ const { INTRO_MS } = await import("../src/lib/duel/types");
+ const { puzzlePrepMs, puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+@@ -88,6 +89,13 @@
+ }
+ 
+ /* ------------------------------------------------------------------ 1–4 without a database */
++
++// Changed with Joe's approval, 14 Dec 2026: the Pattern redesign stops Gridlock's and Chroma Lines' demos on its stamps
++// (unblockRev 5, flowRev 4) until re-recorded: their bundled rows stay, refused by the stamp rules, and the intro shows
++// the still. These two are proved stopped below instead of playing.
++const STOPPED = new Set<string>(["unblock", "flow"]); // Changed with Joe's approval, 14 Dec 2026
++/** The demos that play today (the stopped ones are proved stopped instead). */
++const playing = demos.filter((d) => !STOPPED.has(d.game)); // Changed with Joe's approval, 14 Dec 2026
+ 
+ ok(
+   demos.map((d) => d.game).join() === PATTERN_DEMO_GAMES.join(),
+@@ -119,6 +127,14 @@
+   ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
+   ok(row.puzzle[stamp.key] === stamp.rev, `${game}: recorded on ${stamp.key} ${stamp.rev}`);
+ 
++  if (STOPPED.has(game)) { // Changed with Joe's approval, 14 Dec 2026
++    const st14 = PATTERN_DEC14_STAMPS[game as never]!;
++    ok((introExample(game) as unknown as Record<string, number>)[st14.key] === st14.to, `${game}: today's intro example is dealt on ${st14.key} ${st14.to}`);
++    ok((asRow.puzzle as unknown as Record<string, number>)[st14.key] === stamp.rev, `${game}: the bundled demo was recorded on ${st14.key} ${stamp.rev}`);
++    ok(acceptIntroDemo(game, asRow) === null, `${game}: stopped: getIntroDemoFn's stamp rules refuse it`);
++    ok(pickIntroDemo(game, null, asRow) === null, `${game}: stopped: no live row → no demo (the still shows)`);
++    continue;
++  }
+   // 2. Today's intro example (worked out as practiceGenerateFn does).
+   const example = introExample(game);
+   const pub = splitPuzzle(example).pub;
+@@ -297,7 +313,7 @@
+   const rows = () => JSON.parse(stored().out || "[]") as PatternDemo["row"][];
+ 
+   // practiceGenerateFn's own example, and practiceGradeFn on its sealed deal.
+-  for (const demo of demos) {
++  for (const demo of playing) { // Changed with Joe's approval, 14 Dec 2026
+     const deal = (await call("practiceGenerateFn", { type: demo.game, example: true })) as { puzzle: unknown; sealed: string };
+     // At or after the deal's own sealed time (it is sealed as the call ends).
+     const dealtAt = Date.now();
+@@ -336,15 +352,15 @@
+   ok(res.length === 1 && !res[0]!.ok && /refused/.test(res[0]!.line) && /gems/.test(res[0]!.line), `save: a puzzle that isn't the server's example is refused (${res[0]?.line})`);
+   ok(rows().length === 0, "save: the refused demo stores nothing");
+   // A dry run checks every deal and saves nothing.
+-  res = await saveDemos({ call, key: KEY, dry: true, demos, print });
++  res = await saveDemos({ call, key: KEY, dry: true, demos: playing, print }); // Changed with Joe's approval, 14 Dec 2026
+   ok(res.every((r) => r.ok && /dry run/.test(r.line)), "save: a dry run passes every game");
+   ok(rows().length === 0, "save: a dry run stores nothing");
+   // The real run stores exactly the fixture's rows, and the intro serves them.
+-  res = await saveDemos({ call, key: KEY, dry: false, demos, print });
++  res = await saveDemos({ call, key: KEY, dry: false, demos: playing, print }); // Changed with Joe's approval, 14 Dec 2026
+   ok(res.every((r) => r.ok), `save: every game saved and served back (${res.filter((r) => !r.ok).map((r) => r.line).join("; ")})`);
+   const saved = rows();
+-  ok(saved.length === demos.length, `save: one row a game (${saved.length})`);
+-  for (const demo of demos) {
++  ok(saved.length === playing.length, `save: one row a game (${saved.length})`); // Changed with Joe's approval, 14 Dec 2026
++  for (const demo of playing) { // Changed with Joe's approval, 14 Dec 2026
+     const row = saved.find((r) => r.game_type === demo.game);
+     ok(
+       row &&

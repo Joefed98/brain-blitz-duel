@@ -51,9 +51,9 @@ shared screens.
 | `tents.touch` | A tent is pitched touching another (15 Nov 2026, the Logic overhaul) | Both tents wobble (the kit's wrong) |
 | `tents.lonely` | A tent is pitched with no tree beside it | A red ring on the square |
 | `tents.signMet` | A row's or column's count is met | The sign turns gold and pops (the kit's tap) |
-| `shikaku.place` | A rectangle is accepted | 180 ms pane set |
-| `shikaku.remove` | A rectangle is tapped away | — |
-| `shikaku.solve` | Every square is covered by a valid rectangle | ≤1.2 s: panes flash stained-glass colours (28 ms apart, 700 ms each) |
+| `shikaku.place` | A rectangle is accepted | A card is laid: it drops in with a small squash (the kit's drop, 220 ms) |
+| `shikaku.remove` | A rectangle is tapped away | The card lifts away (the kit's pick-up, 180 ms) |
+| `shikaku.solve` | Every square is covered by a valid rectangle | ≤1.1 s: the cards turn gold in a ripple from the top-left (14 Dec 2026, the Logic redesign) |
 | `shikaku.dragStart` | A drag starts on the board (15 Nov 2026, the Logic overhaul) | The outline appears |
 | `shikaku.snap` | The drag's outline grows or shrinks by a square | The outline snaps; green when its area matches |
 | `shikaku.invalid` | A rectangle is refused | The outline flashes red and shakes alone (420 ms) |

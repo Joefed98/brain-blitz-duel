@@ -1,0 +1,25 @@
+--- a/scripts/shots/drivers/matchup.ts
++++ b/scripts/shots/drivers/matchup.ts
+@@ -6,7 +6,7 @@
+  */
+ import type { Driver, DriverCtx } from "../driver";
+ import { matchupGameFor, matchupHintSwap, matchupTransform, matchupWorldH, MATCHUP_BOARD_X, MATCHUP_BOARD_Y, MATCHUP_CELL_PX, MATCHUP_INPUT_SWAP, type MatchupState } from "../../../src/lib/arcade/matchup";
+-import { matchupShownPoint } from "../../../src/lib/arcade/matchup.renderer";
++import { gemLayout } from "../../../src/lib/arcade/matchup.renderer";
+
+ const CANVAS = "[data-game-arena='canvas'] canvas";
+ /** Swaps played before the mid-play frame. */
+@@ -16,10 +16,9 @@
+   const box = await ctx.page.locator(CANVAS).first().boundingBox();
+   if (!box) throw new Error("no arena canvas");
+   const t = matchupTransform({ width: box.width, height: box.height }, worldH);
+-  // matchupRev 12 draws its board zoomed (3 Nov 2026 polish, display only): tap the gem where it is drawn.
+-  const at = matchupShownPoint(six, MATCHUP_BOARD_X + (col + 0.5) * MATCHUP_CELL_PX, MATCHUP_BOARD_Y + (row + 0.5) * MATCHUP_CELL_PX);
+-  const x = box.x + t.offsetX + at.x * t.scale;
+-  const y = box.y + t.offsetY + at.y * t.scale;
++  const g=gemLayout(box);
++  const x=box.x+(six ? g.x+(col+.5)*g.w : t.offsetX+(MATCHUP_BOARD_X+(col+.5)*MATCHUP_CELL_PX)*t.scale);
++  const y=box.y+(six ? g.y+(row+.5)*g.h : t.offsetY+(MATCHUP_BOARD_Y+(row+.5)*MATCHUP_CELL_PX)*t.scale);
+   await ctx.page.mouse.click(x, y);
+   await ctx.wait(60);
+ }
