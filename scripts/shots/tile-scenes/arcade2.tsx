@@ -27,6 +27,10 @@ import { ROOF_GOLD, ROOF_LANES, ROOF_LOW, ROOF_WALL, drawRoofObstacle, drawRoofR
 import { STD_DOT, STD_DOT_R, STD_GOLD } from "@/lib/arcade/steady";
 import { SWERVE_LANE_X, swerveGame, type SwerveState } from "@/lib/arcade/swerve";
 
+import { drawChargebank } from "@/lib/arcade/chargebank.renderer";
+import { chargebankGameFor, type CbState } from "@/lib/arcade/chargebank";
+import { chargebankOracleEvents } from "../../chargebank-oracle";
+
 import { at, canvasScene, noText, type SceneSet } from "./scene";
 
 type Ctx = CanvasRenderingContext2D;
@@ -609,5 +613,15 @@ export const ARCADE2_SCENES: SceneSet = {
       const me = roofProject(1, 0);
       drawRoofRunner(c, me.x, me.y - 22, 26, false, 0, true, 0);
     });
+  }),
+  // Charge & Bank (Joulz, 18 Dec 2026): the game's own art on a real moment (a dealt seed played by the oracle to a fixed
+  // tick): the CHARGE meter full of gold beside the BANK stack, a warning lit. No figures or words (noText), cropped square.
+  chargebank: canvasScene((c) => {
+    const game = chargebankGameFor("normal");
+    const events = chargebankOracleEvents(301794028, "normal");
+    let s: CbState = game.init(301794028);
+    while (s.tick < 1500 && !game.isOver(s)) s = game.step(s, events.find((e) => e.t === s.tick + 1) ?? null);
+    const side = 470;
+    noText(c, () => at(c, 0, -90 * (104 / side), 104 / side, () => drawChargebank(c, s, { width: 390, height: 720 })));
   }),
 };
