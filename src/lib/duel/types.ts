@@ -3346,13 +3346,16 @@ export interface CurlingPuzzleData {
    * dealt from curlingBankV3.server.ts): the weight meter's draw zone, the aim line, a gentler weight line and the
    * re-fitted closeness core, the same parts. curlRev 4 (3 Nov 2026, dealt from curlingBankV4.server.ts): the power
    * bar and Throw button, three red stones a sheet and curling's count (only stones nearer the button than every red
-   * in the house score their closeness), the same parts.
+   * in the house score their closeness), the same parts. curlRev 5 (Dec 2026, the signed Sports redesign, dealt from
+   * curlingBankV5.server.ts): sweep taps ahead of the stone and the red team's throws between yours; two parts,
+   * Stones 150 and Takeouts 50 (docs/arcade-standard/curling.md "curlRev 5").
    */
   curlRev?: number;
   /**
    * The level it was dealt at (the Sports overhaul's levels, 15 Nov 2026; stamped by the deal, only when it isn't
    * Normal): Easy 2 reds 60–130 cm, Hard 4 reds 30–90 cm, Expert 5 reds 20–70 cm, each from its own proved bank
-   * (curlingLevelBanks.server.ts). Absent: Normal, curlRev 4's three reds exactly.
+   * (curlingLevelBanks.server.ts). Absent: Normal, curlRev 4's three reds exactly. On curlRev 5 each level has its own
+   * red team (CURL_REDS_V5) and bank (curlingLevelBanksV5.server.ts).
    */
   level?: "easy" | "hard" | "expert";
 }

@@ -1,4 +1,4 @@
-# Curling (`curling`, `curlRev` 1, 2, 3 and 4; shown as Curl Champ)
+# Curling (`curling`, `curlRev` 1, 2, 3, 4 and 5; shown as Curl Champ)
 
 The Sports group (30 Oct 2026). Eight stones in 120 s, a broadcast view from behind the thrower down the whole sheet
 (real proportions, perspective) to the far house; a top-down inset of the house (top right) shows exactly where every
@@ -398,3 +398,109 @@ left an average player at about 106 with no stars). Hard and Expert are harder b
 also loses both aids) and were not tuned further (Joe, 16 Nov 2026); Hard's step below Normal is small for the bots
 (elite 183 against 188), and moving its reds closer (25–75 cm) is the obvious lever if Joe wants a bigger one. The cm
 ranges are Joe's, unchanged.
+
+## curlRev 5 (18 Dec 2026, the signed Sports redesign, gallery #715 round 3; dealt from this branch)
+
+Joe's signed redesign: the red team throws between your stones, sweeping is taps on the ice, and the points-only extras
+are cut. curlRev 1–4 rounds replay and score exactly as before: `scripts/curling-v4-legacy-record.ts` recorded 36 curlRev
+4 runs on main bf811eed before the sim changed (`scripts/fixtures/curling-v4-legacy.json`: witnesses, both brush sides,
+off-centre starts, takeouts, every level), and curling-v5-check replays each to its stored score, checksum trail and
+final state. The 3D view and HUD are display only (see "The look" below).
+
+**The shot, in order** (`src/puzzles/curling.tsx`; art `curling.renderer.ts` 2D, `src/lib/three/games/curling3d.ts` 3D):
+
+1. *Slide the stone* along the near hog line (as curlRev 2–4).
+2. *Set the target*: tap or drag in the house inset, now top left (`CURL_INSET_V5`, 96 × 96 world px). The far-house drag
+   of curlRev 4 is off: on the throw camera the far house is too small to aim at.
+3. *Tap In or Out*; the short dotted aim line shows the first third (Easy the whole path, Expert none).
+4. *Set the power* on the bar down the right (`CURL_METER_V5`, 22 × 512 world px, label POWER, its gold HOUSE zone and
+   mark as curlRev 4).
+5. *Tap Throw.*
+6. *Tap fast on the ice* while the stone travels: each tap is input kind 3 (`CURL_INPUT_TAP`, no payload; one a tick at
+   most) and fills a carry meter (`sweep`): +`TAP_ADD` 100 a tap, capped at `TAP_MAX` 240, draining `sweep >> 4` + 1 a
+   tick, so about seven taps a second hold it at `TAP_FULL` 200 and it empties within half a second of the last tap. At
+   the full meter the stone slows `TAP_CARRY_PCT` 12 % less and curls `TAP_STRAIGHT_PCT` 40 % less, in proportion below
+   it. Taps count anywhere on the ice (the ripple is drawn where the finger lands). A brush stroke (kind 2) on curlRev 5
+   is dropped and the run flagged; a tap while aiming does nothing.
+
+The world is 390 × 720 (`CURLING_H_V5`, display only); In / Out / Throw sit along the bottom of the arena, below the
+world, and show only while aiming.
+
+**The red team (the signature mechanic).** `CURL_REDS_V5`, from the seed in the sim (`curlingRedsV5`, its own salt per
+level), the same for everyone in a room:
+
+| Level | Reds in the house at the start | Red team throws, after your stone | Band from the button |
+| --- | --- | --- | --- |
+| Easy | 1 | 2, 4 | 60–130 cm |
+| Normal | 1 | 1, 3, 5 | 35–110 cm |
+| Hard | 2 | 1, 3, 5 | 30–90 cm |
+| Expert | 2 | 1, 3, 5, 6 | 20–70 cm |
+
+Each thrown red is aimed at its own seeded spot in the band with a seeded turn; `curlRedThrow` finds the throw (start on
+the centre line, broom x within ±200 cm, weight) that brings an unswept stone to rest there on an empty sheet, by
+bisection through the sim's own motion (integer only). After your stone settles the sim enters `CURL_OPP_SHOW` for 60
+ticks (1 s): the red's whole path is drawn, the sim's own motion on the sheet as it stands, so you see exactly where it
+will go and what it will hit. Then `CURL_OPP_TRAVEL`: the red is released from the near hog line and slides at
+`CURL_OPP_SPEED` 3 motion ticks a sim tick (where it stops is exactly where one a tick would leave it), unswept, through
+the same physics and collisions; throws sent meanwhile are ignored. Then your next stone. The house changes throw by
+throw and you answer each red. A red not yet thrown waits out of play and is never counted as out.
+
+**Parts** (`CURLING_STD_SPEC_V5`, stamp 5; `curlingStdParts`; every part a count the server makes from the replayed log):
+
+| Part | Max | How |
+| --- | --- | --- |
+| Stones (core) | 150 | each stone's closeness points where it comes to rest (15 touching the button, a straight line to 0 at 1.2 m), only for a stone nearer the button than every red in the house at that moment (curlRev 4's count); a straight line on their sum, full at 95 (`curlCoreFullFor`: Easy 60) |
+| Takeouts | 50 | every red of the end (placed and thrown) out of the house at the end, shared evenly (`curlTakeouts`) |
+
+A perfect run scores 200; any throw scores at least 1; no input 0. No speed part.
+
+**Keep / cut / change** (every curlRev 4 extra; an extra stays only if it gives the player something to do):
+
+| curlRev 4 extra | curlRev 5 | Why |
+| --- | --- | --- |
+| Stones by closeness, only counting stones (core) | Keep (150) | the game: draw in closer than every red |
+| Takeouts (20) | Change: 50, and the thrown reds count | answering each red is the signature mechanic |
+| Red ring (20, 2.5 a stone in the 4-foot) | Cut | points-only: a stone in the 4-foot already scores most closeness |
+| Holding shot (10) | Cut | points-only: with the reds out and your stones counting you hold shot anyway |
+| Side brushing (curlRev 2–4, bend left or right) | Cut | replaced by taps; the mockup has no side brushing |
+| Sweeping carry | Change: taps on the ice (carry and straighten) | the signed `curl-sweep-taps` |
+| Power bar, HOUSE zone and mark | Keep | signed |
+| Start slide, In / Out, aim line | Keep (aim line now dotted and short) | signed |
+| House inset | Change: top left, tap to aim | signed |
+| Reds placed at the start | Change: 1–2 placed, the rest thrown during the end | the signature mechanic |
+| Levels (reds, aids, Easy's core at 60) | Keep, with the red team per level | Joe's levels |
+
+**Bank and proof:** Normal `src/lib/duel/curlingBankV5.server.ts` (60 of 70 candidates proved), Easy / Hard / Expert
+`src/lib/duel/curlingLevelBanksV5.server.ts` (30 of 34 each), built by `bun scripts/curling-bank.ts --rev=5
+[--level=…]`; witnesses `scripts/fixtures/curling-witness-v5.json` and `curling-witness-levels-v5.json`. The oracle
+(`perfectPlanV5` in `scripts/curling-oracle.ts`) plays curlRev 4's search one stone at a time with each red thrown by the
+sim between, answering each red as it comes; a seed is kept only when its witness scores exactly 200 through
+`replayCurlingRun(seed, raw, 5)` at its level. Rooms and practice deal curlRev 5 only from these banks
+(`generateCurling`, `sports.server.ts`), so every dealt deal at every level reaches 200 through the server's replay;
+`bun scripts/curling-bank.ts --rev=5 --check` and curling-v5-check replay all 150 witnesses (and arcade-standard-check
+the 60 Normal ones).
+
+**Checks:** curling-v5-check (legacy identity, the banks at 200 at every level, the parts, the taps, the red team:
+determinism, counts, timing, aim within 3 cm, or 35 cm where the broom hits the ±200 cm limit; random tapped runs
+replay), three-curling-check (the 3D bounds through the cameras at 375×667 and 390×844, observe-only), arcade-standard
+entry `scripts/arcade-standard/curling.ts`, self-replay entry `curling/v5`, one replay-runs fixture run (great bot,
+curlRev 5).
+
+**Bots:** `scripts/arcade-skill-bands/bots/curling.ts` plays curlRev 5 as curlRev 4 between the red team's throws, sweeping
+with taps (a burst every fourth tick while the stone runs short; no side bend). Not measured into bands yet: a quick
+probe on four sheets gave weak 25–78, average 71–98, good 89–182, great 117–165, elite 142–184, perfect 200.
+
+### The look (display only)
+
+The signed round-3 frames (`/home/user/gallery715` mockups `curlScene.js`, `curlPage.js`): a 3D throw camera low behind
+the stone, arena stands lit beyond the house with a crowd drawn seat by seat from a seed per stand, a cut to the overhead
+house camera as the stone arrives (about 4.2 s), counting stones ringed gold; Captain Joulz (black lacquer suit, gold
+piping, gold cape on a cloth sim pinned at the shoulders, gold gloves and boots, cyan visor) slides out with the stone
+and lets go. Built in `src/lib/three/games/curling3d.ts` (a procedural port of the mockup, no model files) on the shared
+3D engine, its layout three-free in `curling3dLayout.ts`; registered in `THREE_VIEWS` (`src/lib/three/gate.ts`) and off
+by default like every 3D view (`?3d=curling`). The 2D renderer is the fallback and draws the same HUD
+(`drawCurlingHudV5`): STONE n/8 chip, house inset top left, the POWER bar with its HOUSE zone, the dotted aim line, the
+red's path and a "RED THROWS · n LEFT" chip on the red's turn, tap ripples and a CARRY chip while sweeping. Finishes
+(`drawCurlingFinishV5`, both views): win, the house lit gold under your counting stones, a gold pool under each, "SHOT!"
+and an "END n COUNTING" chip; loss, red rings glowing round the reds holding shot, your stones dimmed, "END RED HOLDS
+SHOT"; both end on the small RUN BANKED pill (no score in it) after 1.5 s of the 2.8 s hold.

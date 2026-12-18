@@ -1636,6 +1636,8 @@ function gradeUnderRev(
           holdPts: pts(parts, "hold"),
           // curlRev 4: the stones that counted (older rounds' details are unchanged).
           ...((puzzle.curlRev ?? 1) >= 4 ? { counted: run.counted } : {}),
+          // curlRev 5: the red team's stones thrown (its two parts are core and takeouts; ring and hold read 0).
+          ...((puzzle.curlRev ?? 1) >= 5 ? { redsThrown: run.redsThrown } : {}),
           ...common(run),
         };
       }

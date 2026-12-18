@@ -20,7 +20,7 @@ export const PRACTICE_STAMPS = {
   "codeword": "codewordRev=7 puzzleScoreRev=3 speedPar=1",
   "countup": "countRev=7 puzzleScoreRev=3 speedPar=1",
   "cross": "crossRev=17 puzzleScoreRev=3 speedPar=1",
-  "curling": "curlRev=4 puzzleScoreRev=3 speedPar=1",
+  "curling": "curlRev=5 puzzleScoreRev=3 speedPar=1",
   "dig": "puzzleScoreRev=3 speedPar=1",
   "dual": "puzzleScoreRev=3 speedPar=1",
   "equation": "depthRev=2 equationRev=1 gapsRev=2 puzzleScoreRev=3 speedPar=1",

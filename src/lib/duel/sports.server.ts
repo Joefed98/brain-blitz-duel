@@ -34,8 +34,8 @@ import { MINIGOLF_REV, MINIGOLF_REV_COURSE, MINIGOLF_REV_D6, mgLevelOf, MG_LEVEL
 import { MINIGOLF_HOLES_BANK, type MinigolfHoleEntry } from "./minigolfHolesBank.server";
 import { POOL_REV, POOL_REV_V4 } from "@/lib/arcade/pool";
 import { CURLING_REV } from "@/lib/arcade/curling";
-import { CURLING_BANK_V4 } from "./curlingBankV4.server";
-import { CURLING_LEVEL_BANKS } from "./curlingLevelBanks.server";
+import { CURLING_BANK_V5 } from "./curlingBankV5.server";
+import { CURLING_LEVEL_BANKS_V5 } from "./curlingLevelBanksV5.server";
 import { MINIGOLF_BANK_V2 } from "./minigolfBankV2.server";
 import { POOL_BANK_V3 } from "./poolBankV3.server";
 import { ALLEYROLL_REV_DEALT } from "@/lib/arcade/alleyroll";
@@ -161,16 +161,15 @@ export function generatePool(): PoolPuzzleData {
 }
 
 export function generateCurling(level?: string | null): CurlingPuzzleData {
-  // The levels (the Sports overhaul, 15 Nov 2026): Easy, Hard and Expert each deal a sheet from their own bank, every
-  // seed proved at 200 at that level (curlingLevelBanks.server.ts); the deal stamps `level` itself (generate.server.ts).
-  // Normal (no level) is curlRev 4's deal exactly, the same draw from the same bank.
+  // curlRev 5 (the signed Sports redesign, Dec 2026: sweep taps and the red team's throws between yours): Normal deals
+  // from its own bank (curlingBankV5.server.ts), Easy, Hard and Expert from theirs (curlingLevelBanksV5.server.ts), every
+  // seed proved at 200 through the server's replay at its level; the deal stamps `level` itself (generate.server.ts).
+  // curlRev 4 rounds replay on curlingBankV4 / curlingLevelBanks' sheets, curlRev 3 on curlingBankV3's, and so on.
   if (level === "easy" || level === "hard" || level === "expert") {
-    const bank = CURLING_LEVEL_BANKS[level];
+    const bank = CURLING_LEVEL_BANKS_V5[level];
     return { type: "curling", seed: bank[arcadeSeed() % bank.length]!, curlRev: CURLING_REV };
   }
-  // curlRev 4 (3 Nov 2026): its own bank, proved with three reds and curling's count (curlingBankV4.server.ts); curlRev 3
-  // rounds replay on curlingBankV3.server.ts's sheets, curlRev 2 on curlingBankV2's, curlRev 1 on curlingBank's.
-  return { type: "curling", seed: CURLING_BANK_V4[arcadeSeed() % CURLING_BANK_V4.length]!, curlRev: CURLING_REV };
+  return { type: "curling", seed: CURLING_BANK_V5[arcadeSeed() % CURLING_BANK_V5.length]!, curlRev: CURLING_REV };
 }
 
 export function generateAlleyRoll(): AlleyRollPuzzleData {

@@ -1137,3 +1137,12 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## The Sports redesigns (gallery #715, Dec 2026)
+
+- **Curl Champ** `curlRev 5` (18 Dec 2026, `docs/arcade-standard/curling.md` "curlRev 5", build notes
+  `docs/sports-build-dec-2026/curling.md`): the red team throws seeded reds between your stones (its path shown for 1 s
+  first), sweeping is taps on the ice (input kind 3; side brushing gone), parts Stones 150 + Takeouts 50 (Red ring and
+  Holding shot cut); new banks `curlingBankV5.server.ts` and `curlingLevelBanksV5.server.ts`, every witness 200 through
+  the server's replay at every level; curlRev 1–4 replay exactly (`scripts/fixtures/curling-v4-legacy.json`, recorded on
+  main bf811eed). 3D view `src/lib/three/games/curling3d.ts` (off by default), 2D fallback with the same HUD.
