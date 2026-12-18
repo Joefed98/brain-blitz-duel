@@ -41,7 +41,7 @@ import { ALL_LEVELS } from "./arcade-skill-bands/human";
 import { chargebankBotRun } from "./chargebank-bots";
 import { chargebankOracleRun } from "./chargebank-oracle";
 import { ev, phoneRun } from "./chargebank-lib";
-import { entry } from "./arcade-standard/joulz/chargebank";
+import { entry } from "./arcade-standard/chargebank";
 
 console.error = () => {};
 console.warn = () => {};

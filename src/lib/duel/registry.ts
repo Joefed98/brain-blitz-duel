@@ -58,6 +58,7 @@ import { poolPuzzle } from "@/puzzles/pool";
 import { curlingPuzzle } from "@/puzzles/curling";
 import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
+import { chargebankPuzzle } from "@/puzzles/chargebank";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { steadyPuzzle } from "@/puzzles/steady";
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // Charge & Bank (Joulz, 18 Dec 2026): born on the arcade standard (docs/arcade-standard/chargebank.md).
+  chargebank: chargebankPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

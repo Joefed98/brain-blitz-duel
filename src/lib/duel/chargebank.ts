@@ -1,7 +1,8 @@
 /**
  * Charge & Bank round plumbing (bankRev 1, Dec 2026, first half; docs/arcade-standard/chargebank.md): the phone sends its
  * input log; the server replays it on the STORED seed (a seed from the level's proved deal, chargebankDeal.server.ts) and
- * keeps its own score (makeArcadeRun). Not registered yet: the stage reads a stored puzzle through `chargebankDealOf`.
+ * keeps its own score (makeArcadeRun). Registered in the second half (18 Dec 2026); the stage still reads a stored puzzle
+ * defensively through `chargebankDealOf`.
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
 import {
@@ -11,16 +12,11 @@ import {
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
-export interface ChargebankPuzzleData {
-  type: "chargebank";
-  seed: number;
-  bankRev: 1;
-  /** Absent at Normal (every Normal deal carries no level). */
-  level?: Level;
-}
+export type { ChargebankPuzzleData } from "./types";
+import type { ChargebankPuzzleData } from "./types";
 
-/** The round's clock: the 60 s run plus 3 s, as the other arcade games. */
-export const CHARGEBANK_TIME_MS = (CB_RUN_TICKS / 60) * 1000 + 3_000;
+/** The round's clock: the 60 s run plus 3 s, as the other arcade games (kept in types.ts with the other clocks). */
+export { CHARGEBANK_TIME_MS } from "./types";
 
 /** A stored puzzle read as Charge & Bank's, or null (the stage's guard while the type is not in PuzzleData). */
 export function chargebankDealOf(puzzle: unknown): ChargebankPuzzleData | null {

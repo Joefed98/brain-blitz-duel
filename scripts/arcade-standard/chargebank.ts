@@ -1,9 +1,8 @@
 /**
  * arcade-standard-check's entry for `chargebank` (Charge & Bank, bankRev 1, Dec 2026; docs/arcade-standard/chargebank.md),
- * kept in this subfolder on purpose until the second half registers the game: arcade-standard-check reads only the
- * top-level files and would fail on an entry that is not on STANDARD_ROSTER and dealt in rooms. The second half moves it
- * up a level (its imports then lose one "../") and adds the roster line. chargebank-check runs the same assertions on it
- * meanwhile (parts, perfect runs, played and idle runs, the core's straight line, the extra proofs).
+ * moved up from the joulz/ subfolder with its STANDARD_ROSTER line when the game was registered (the second half,
+ * 18 Dec 2026). chargebank-check also runs these assertions (parts, perfect runs, played and idle runs, the core's
+ * straight line, the extra proofs).
  *
  * Perfect runs are the oracle's logs on deal seeds at every level through the server's replay. Banked is a straight line,
  * full at the level's `bankFull` (Normal's 27,000 here); Clutch banks 40 shared evenly over the run's surges; Biggest
@@ -13,11 +12,11 @@
 import {
   CB_CLUTCH_MAX, CB_CORE_MAX, CB_DEPOSIT_MAX, CB_PRESSURE_MAX, CB_LEVELS, CHARGEBANK_STD_SPEC, cbInit, chargebankGame, chargebankStdParts,
   type CbState,
-} from "../../../src/lib/arcade/chargebank";
-import { CHARGEBANK_DEALS } from "../../../src/lib/duel/chargebankDeal.server";
-import { LEVELS } from "../../../src/lib/levels/levels";
-import { chargebankOracleRun } from "../../chargebank-oracle";
-import type { StdEntry } from "../entry";
+} from "../../src/lib/arcade/chargebank";
+import { CHARGEBANK_DEALS } from "../../src/lib/duel/chargebankDeal.server";
+import { LEVELS } from "../../src/lib/levels/levels";
+import { chargebankOracleRun } from "../chargebank-oracle";
+import type { StdEntry } from "./entry";
 
 const spec = CHARGEBANK_STD_SPEC;
 const rec = (s: CbState) => Object.fromEntries(chargebankStdParts(s).map((p) => [p.key, p.points]));

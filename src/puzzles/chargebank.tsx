@@ -7,6 +7,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { canvasRatio } from "@/lib/battery";
+import { chargebankSounds } from "@/lib/fx/gameSounds";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { ChargebankPads } from "@/components/puzzles/ChargebankPads";
@@ -16,8 +17,9 @@ import {
 import { CB_BG, CB_RUN_H, CB_RUN_W, CB_WORLD_H, CB_WORLD_W, chargebankArtGame, paintChargebankRun } from "@/lib/arcade/chargebank.renderer";
 import { CHARGEBANK_TIME_MS, chargebankDealOf, encodeChargebankRun } from "@/lib/duel/chargebank";
 import { chargebankTimeline, type ChargebankTimeline } from "@/lib/duel/chargebankTimeline";
-import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import type { PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { ChargebankPuzzleData } from "@/lib/duel/types";
+import { gameDisplayName } from "@/lib/duel/gameNames";
 
 export const CHARGEBANK_NAME = "Charge & Bank";
 
@@ -65,6 +67,7 @@ function ChargebankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStag
   const pointer = (): PointerPayload | null => null;
   return (
     <ArcadeCanvasStage
+      sounds={chargebankSounds}
       diagKey="chargebank"
       label={`${CHARGEBANK_NAME}: tap CHARGE fast to fill the meter, tap BANK to keep it before a surge hits`}
       background={CB_BG}
@@ -245,24 +248,19 @@ export const chargebankPuzzleParts = {
   /** Graded from the replayed run, so check() never decides anything; the score is the server's. */
   check: () => false,
   revealHeading: "Your run",
-  instructions: {
-    goal: "Bank as much charge as you can in 60 seconds.",
-    how: [
-      { action: "Tap CHARGE fast", detail: "to fill the meter; it leaks when you stop. Hold it and the multiplier climbs to ×6." },
-      { action: "Tap BANK", detail: "to keep what you hold. Three red lights, then a surge wipes anything unbanked." },
-      { action: "Bank after the third light,", detail: "just before the surge, for a clutch bank: +25 %." },
-      { action: "Some warnings fizzle", detail: "after one or two lights. Hold your nerve.", helpOnly: true },
-      { action: "Bank while a light is lit", detail: "(a fizzle’s too) for Banked under pressure.", helpOnly: true },
-      { action: "BANK seals the pad", detail: "for half a second.", helpOnly: true },
-      { action: "Anything unbanked", detail: "at the buzzer is lost.", helpOnly: true },
-      { action: "Same surges, same moments,", detail: "for everyone.", helpOnly: true },
-    ],
-    score: "Banked: what you bank, up to 130. Clutch banks: an equal share of 40 for each surge you clutch. Biggest deposit: up to 15. Banked under pressure: deposits made while a warning light is lit, up to 15. Total 200.",
-  } satisfies PuzzleInstructions,
   IntroExample: ChargebankIntroExample,
   Stage: ChargebankStage,
   Reveal: ChargebankReveal,
   RunPicture: ChargebankRunPicture,
+};
+
+/** Charge & Bank's registry entry (the second half, 18 Dec 2026): the deal is the server's (`generateChargebank`). */
+export const chargebankPuzzle: PuzzleDefinition = {
+  key: "chargebank",
+  category: "arcade",
+  ...chargebankPuzzleParts,
+  name: gameDisplayName("chargebank"),
+  generate: () => ({ type: "chargebank", seed: 1, bankRev: 1 }) satisfies ChargebankPuzzleData,
 };
 
 export { ChargebankStage, ChargebankReveal, ChargebankIntroExample };
