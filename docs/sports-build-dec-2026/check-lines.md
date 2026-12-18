@@ -68,7 +68,10 @@ roster change) and add the curlRev 5 entry once the roster moves.
   - OLD: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
   - NEW: `import { CURL_AIM, CURL_INPUT_SWEEP, CURL_TRAVEL, CURLING_H_V4, CURLING_REV_V4 as CURLING_REV, CURLING_RUN_TICKS, CURLING_STONES, CURLING_W, CU, HOG_NEAR, STONE_R, curlingGameFor, type CurlingState } from "../src/lib/arcade/curling";`
 
-### scripts/three-tilt-check.ts (three-tilt-check: 1 fails, "switch: 3D views for tilt, bomb, gravity, clayshoot, curling, minigolf, pool")
+### scripts/three-tilt-check.ts: APPLIED (Joe pre-approved, 18 Dec 2026, check lines that only follow from adding a game)
+
+Applied on the branch with all three views; three-tilt-check all PASS. Kept below for the record.
+
 
 Shared with Crazy Golf and Cue Ball (one entry for the three views; if Apex's `racing` view lands first, the list takes
 it too, in THREE_VIEWS order). Applied on a scratch copy with all three views registered: three-tilt-check all PASS.
