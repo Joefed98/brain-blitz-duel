@@ -223,15 +223,17 @@ testing can say what it does there.
 ## Apex (the Sports redesign, Dec 2026)
 
 `src/lib/three/games/racing3d.ts` (view) on `racing3dLayout.ts` (three-free): the gallery's chase-camera circuit built
-from the sim's own track (each segment's curvature and display elevation integrated into a centre line; the road, the
-kerb band and the tyre walls are ribbons at exactly the sim's lanes, each level's own), drawn in 24-segment chunks
-round the car. That flat layout does not close and crosses itself (a loop's exit over the start straight, lap 2 over
-lap 1): the grass beyond each wall stops where another part's ground starts (`outfieldReach`), and another part is not
-drawn while it is within 70 m of the car (`racingChunksShown`). No .glb: the car, the boards, the gantry and the grandstands are built in code from the gallery's
+from the sim's own track. The sim's curvature laid out flat does not close and crosses itself, so the 3D lap is a
+closed layout (Joe, review of #763; display only): the sim's corners kept, the straights bent to close the lap, and no
+two parts of it within each other's tyre walls (`racing3dCircuits.data.ts`, written by
+`scripts/racing-3d-circuits.ts`, one entry for every track a racingRev 5 deal races on). The road, the kerb band and
+the tyre walls are ribbons at exactly the sim's lanes from that centre line (each level's own), drawn in 24-segment
+chunks round the car; the rest of the lap is a far layer (three meshes a 48-node piece) where no chunk stands; the
+ground reaches half way to the next part (the whole infield) with a curtain hanging from its edge. No .glb: the car, the boards, the gantry and the grandstands are built in code from the gallery's
 `apexScene.js`. The stage's `view3dFill` lays the 3D canvas (and the view's own HUD canvas) over the play screen from
 the world's slot to the screen's foot, full width; the world box, its 2D canvas and the joystick are unchanged.
-Supports racingRev 5 only. Proved by **three-racing-check** (~12 s): the ribbons on the lanes, the ground and the
-crossings, the bounds through the
+Supports racingRev 5 only. Proved by **three-racing-check** (~14 s): the ribbons on the lanes, the ground, the closed
+lap (0 crossings, the corners' turns kept) and the far layer, the bounds through the
 chase camera at 375 and 390 px, observe-only replays (oracle and time-out runs on every circuit and level, with the
 finishes drawn), the steering schemes' events inside `RACING_INPUT_RANGES`, and the switch. Details:
 `docs/sports-build/racing.md`.

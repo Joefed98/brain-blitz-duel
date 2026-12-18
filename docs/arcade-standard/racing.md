@@ -505,6 +505,8 @@ scoring, so it has **no new stamp**: racingRev 5 stays the dealt stamp. What it 
 - **The 3D view** (`src/lib/three/games/racing3d.ts`, its three-free layout `racing3dLayout.ts`, HUD
   `src/lib/arcade/racing3dHud.renderer.ts`) draws racingRev 5 rounds on devices whose 3D switch is on; the 2D renderer
   stays the fallback and draws every older stamp. The win and loss finishes play in the view after the sim has ended.
+  Its lap is a closed display layout of the sim's circuit (the corners kept, the straights bent to close it, never
+  crossing itself: `racing3dCircuits.data.ts`, Joe's review of #763); the sim's track, `s` and `x` are unchanged.
 - **Tilt and two-thumb steering** (`src/lib/arcade/racingSteer.ts`, `src/puzzles/racingSteerLayer.tsx`, chosen per device
   in the game menu) send the joystick's own event (`RACING_INPUT_STICK`, steer `a` / pedal `b` in steps of 5), so the
   input log and the server replay are unchanged.

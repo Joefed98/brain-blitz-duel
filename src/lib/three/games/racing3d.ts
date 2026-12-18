@@ -92,7 +92,11 @@ import { ease as rigEase, rigMemory, type RigMemory } from "../rig";
 import type { ThreeView, ThreeViewModule } from "../view";
 import {
   CHUNK,
+  FAR_PIECE,
+  farPiecesHidden,
+  mergeRibbons,
   racingChunksShown,
+  skirtRibbon,
   LAT_M,
   LOSS,
   S_M,
@@ -111,6 +115,7 @@ import {
   headingAt,
   lapClock,
   lossPose,
+  lossTrap,
   lossStopTime,
   pointAt,
   racingCamera,
@@ -194,8 +199,10 @@ interface Kit {
   kerb: Material;
   gravel: Material;
   grass: Material;
+  skirt: Material;
   wall: Material;
   strip: Material;
+  stripGlow: Material;
   line: Material;
   chequer: Material;
   post: Material;
@@ -267,9 +274,10 @@ function makeKit(): Kit {
   const stripTex = keep(
     canvasTex(256, 256, (g, w, h) => {
       const gr = g.createLinearGradient(0, h, 0, 0);
-      gr.addColorStop(0, "rgba(255,190,40,0.0)");
-      gr.addColorStop(0.25, "rgba(255,170,40,0.75)");
-      gr.addColorStop(1, "rgba(235,40,60,0.85)");
+      gr.addColorStop(0, "rgba(255,200,60,0.0)");
+      gr.addColorStop(0.2, "rgba(255,185,50,0.92)");
+      gr.addColorStop(0.65, "rgba(255,130,40,0.95)");
+      gr.addColorStop(1, "rgba(240,50,60,0.95)");
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
       g.strokeStyle = "rgba(255,255,255,0.55)";
@@ -282,6 +290,24 @@ function makeKit(): Kit {
         g.lineTo(w * 0.8, y - 26);
         g.stroke();
       }
+    }),
+  );
+  const stripGlowTex = keep(
+    canvasTex(128, 128, (g, w, h) => {
+      const img = g.createImageData(w, h);
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          // Soft at the road's edges (u) and the strip's ends (v).
+          const u = Math.sin((Math.PI * (x + 0.5)) / w);
+          const v = Math.sin((Math.PI * (y + 0.5)) / h);
+          const a = Math.pow(u, 0.6) * Math.pow(v, 0.9);
+          const o = (y * w + x) * 4;
+          img.data[o] = 255;
+          img.data[o + 1] = 150;
+          img.data[o + 2] = 50;
+          img.data[o + 3] = Math.round(255 * a);
+        }
+      g.putImageData(img, 0, 0);
     }),
   );
   const chqTex = keep(
@@ -309,8 +335,11 @@ function makeKit(): Kit {
     kerb: new MeshStandardMaterial({ map: kerbTex, roughness: 0.6 }),
     gravel: new MeshStandardMaterial({ map: gravelTex, roughness: 1 }),
     grass: new MeshStandardMaterial({ map: grassTex, roughness: 1 }),
+    skirt: new MeshStandardMaterial({ map: grassTex, roughness: 1, side: DoubleSide }),
     wall: new MeshStandardMaterial({ map: barTex, roughness: 0.7, side: DoubleSide }),
-    strip: new MeshBasicMaterial({ map: stripTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.78 }),
+    strip: new MeshBasicMaterial({ map: stripTex, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.95 }),
+    // The strip's glow: a soft amber light laid over it and a little past each end, added to what is under it.
+    stripGlow: new MeshBasicMaterial({ map: stripGlowTex, transparent: true, depthWrite: false, toneMapped: false, blending: AdditiveBlending, opacity: 0.75 }),
     line: new MeshBasicMaterial({ color: 0x9ff3ff, transparent: true, opacity: 0.38, depthWrite: false, toneMapped: false }),
     chequer: new MeshStandardMaterial({ map: chqTex, roughness: 0.7 }),
     post: new MeshStandardMaterial({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.4 }),
@@ -422,6 +451,21 @@ function glowTex(): CanvasTexture {
   return glow;
 }
 
+let puff: CanvasTexture | null = null;
+/** A soft round puff (the gallery's soft dot): no hot centre, so overlapping puffs read as one cloud. */
+function puffTex(): CanvasTexture {
+  if (puff) return puff;
+  puff = canvasTex(64, 64, (g) => {
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(255,255,255,0.9)");
+    r.addColorStop(0.45, "rgba(255,255,255,0.55)");
+    r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 64, 64);
+  });
+  return puff;
+}
+
 interface Car {
   root: Group;
   body: Group;
@@ -521,7 +565,9 @@ function placeCar(car: Car, path: RacingPath, s: number, x: number, yaw: number,
 
 /* ================================ Smoke ================================ */
 
-const SMOKE_N = 120;
+/** Puffs in flight (the gallery's dense plume: about 110 a second from each rear wheel at full slide, 1.6 s each). */
+const SMOKE_N = 420;
+const SMOKE_LIFE = 1.6;
 
 class Smoke {
   readonly points: Points;
@@ -542,12 +588,12 @@ class Smoke {
       transparent: true,
       depthWrite: false,
       blending: NormalBlending,
-      uniforms: { map: { value: glowTex() }, colour: { value: this.tint }, scale: { value: 800 } },
+      uniforms: { map: { value: puffTex() }, colour: { value: this.tint }, scale: { value: 800 } },
       vertexShader: `attribute float size; attribute float alpha; varying float vA; uniform float scale;
         void main(){ vA = alpha; vec4 mv = modelViewMatrix*vec4(position,1.0);
         gl_PointSize = min(size * scale * 0.5 / -mv.z, scale * 0.18); gl_Position = projectionMatrix*mv; }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 colour; varying float vA;
-        void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(colour, t.a*0.55*vA); }`,
+        void main(){ vec4 t = texture2D(map, gl_PointCoord); gl_FragColor = vec4(colour, t.a*0.72*vA); }`,
     });
     this.points = new Points(geo, mat);
     this.points.frustumCulled = false;
@@ -569,13 +615,13 @@ class Smoke {
   update(t: number, dt: number): void {
     for (let j = 0; j < SMOKE_N; j++) {
       const age = t - this.born[j]!;
-      if (age < 0 || age > 1.3) {
+      if (age < 0 || age > SMOKE_LIFE) {
         this.alpha[j] = 0;
         continue;
       }
       for (let a = 0; a < 3; a++) this.pos[j * 3 + a] = this.pos[j * 3 + a]! + this.vel[j * 3 + a]! * dt;
-      this.size[j] = 0.8 + age * 2.6;
-      this.alpha[j] = Math.max(0, 1 - age / 1.3);
+      this.size[j] = 1.1 + age * 3.4;
+      this.alpha[j] = Math.max(0, 1 - age / SMOKE_LIFE);
     }
     const g = this.points.geometry;
     g.attributes["position"]!.needsUpdate = true;
@@ -595,7 +641,7 @@ function grandstand(kit: Kit, w: number, h: number, d: number): Group {
   tex.repeat.set(Math.max(1, w / 40), 1);
   tex.needsUpdate = true;
   kit.textures.push(tex);
-  const face = new Mesh(new PlaneGeometry(w, slopeLen), new MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.35, side: DoubleSide }));
+  const face = new Mesh(new PlaneGeometry(w, slopeLen), new MeshStandardMaterial({ map: tex, roughness: 0.9, emissive: 0xfff0d8, emissiveMap: tex, emissiveIntensity: 0.6, side: DoubleSide }));
   face.rotation.set(Math.atan2(d, h), Math.PI, 0);
   face.position.set(0, h / 2, d / 2);
   g.add(face);
@@ -607,19 +653,38 @@ function grandstand(kit: Kit, w: number, h: number, d: number): Group {
     side.position.set((s * w) / 2, (h + 3) / 2, d / 2);
     g.add(side);
   }
-  const roof = new Mesh(new BoxGeometry(w + 2, 0.6, d + 4), new MeshStandardMaterial({ color: 0xdfe6f2, roughness: 0.5, metalness: 0.3 }));
+  // The roof: its top pale, its underside and edges the dark olive the gallery's stands show from below (a pale
+  // underside lit by the low sun read as a beige wedge in the sky, Joe's review of #763).
+  const under = new MeshStandardMaterial({ color: 0x3a4530, roughness: 0.95 });
+  const top = new MeshStandardMaterial({ color: 0xdfe6f2, roughness: 0.5, metalness: 0.3 });
+  const roof = new Mesh(new BoxGeometry(w + 2, 0.6, d + 4), [under, under, top, under, under, under]);
   roof.position.set(0, h + 4.5, d / 2 - 1);
   roof.rotation.x = -0.08;
   g.add(roof);
-  const lm = new MeshBasicMaterial({ color: 0xfff4dd });
-  for (let i = 0; i < Math.floor(w / 8); i++) {
-    const l = new Mesh(new BoxGeometry(2.2, 0.25, 0.6), lm);
-    l.position.set(-w / 2 + 4 + i * 8, h + 4.1, -0.5);
+  // The roof's floodlights (the gallery's lit stands): a bright bar every 6 m under the roof's front edge, each with a
+  // warm bloom, and the crowd lit by them; bars and blooms are flat, seen only from the road's side.
+  const lm = new MeshBasicMaterial({ color: 0xfff4dd, toneMapped: false });
+  // The blooms are flat, facing the road (a sprite would turn to an end-on camera and stack into a pale band).
+  const bloomM = new MeshBasicMaterial({ map: glowTex(), color: 0xffe2a8, blending: AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 });
+  const bloomGeo = new PlaneGeometry(6.5, 4.2);
+  const barGeo = new PlaneGeometry(2.4, 0.35);
+  for (let i = 0; i < Math.floor((w - 2) / 6); i++) {
+    const x = -w / 2 + 4 + i * 6;
+    // A flat bar facing the road: a row of lit boxes seen end-on stacked into a pale slab in the sky (Joe's review of #763).
+    const l = new Mesh(barGeo, lm);
+    l.position.set(x, h + 4.1, -0.85);
+    l.rotation.y = Math.PI;
+    l.userData["bloom"] = true;
     g.add(l);
+    const b = new Mesh(bloomGeo, bloomM);
+    b.position.set(x, h + 3.9, -0.9);
+    b.rotation.y = Math.PI;
+    b.userData["bloom"] = true;
+    g.add(b);
   }
   g.traverse((o) => {
     const m = o as Mesh;
-    if (m.isMesh) {
+    if (m.isMesh && !m.userData["bloom"]) {
       m.castShadow = true;
       m.receiveShadow = true;
     }
@@ -658,6 +723,37 @@ function spans(i0: number, i1: number, on: (i: number) => boolean): [number, num
   return out;
 }
 
+/** How far the ground's curtain hangs (m): below the low ground (y −12) from the highest hill. */
+const SKIRT_M = 24;
+
+/**
+ * The far layer (a closed lap only): the lap's road, ground and walls in FAR_PIECE-node pieces, three meshes a piece
+ * (the road with its kerb band, the grass with its curtain, both walls), drawn where no near chunk stands, so the rest
+ * of the circuit shows across the infield into the fog.
+ */
+function buildFarPiece(p: number, path: RacingPath, lanes: RacingLanes, kit: Kit): Group {
+  const g = new Group();
+  const i0 = p * FAR_PIECE;
+  const i1 = Math.min(RACING_LAP_SEGS, (p + 1) * FAR_PIECE);
+  const { road, kerb, wall } = lanes;
+  const wallBack = wall + 0.45 / LAT_M;
+  const roads: Ribbon[] = [ribbon(path, i0, i1, () => kerb, () => -kerb, 0.012, 14)];
+  const grounds: Ribbon[] = [];
+  const walls: Ribbon[] = [];
+  for (const side of [1, -1] as const) {
+    const reach = new Map<number, number>();
+    for (let i = i0; i <= i1; i++) reach.set(i, outfieldReach(path, i, side, wallBack));
+    grounds.push(ribbon(path, i0, i1, () => side * kerb, () => side * wall, 0.01, 6));
+    grounds.push(ribbon(path, i0, i1, () => side * wallBack, (i) => side * reach.get(i)!, 0.0, 12));
+    walls.push(wallRibbon(path, i0, i1, side, wall));
+    const skirt = meshOf(skirtRibbon(path, i0, i1, (i) => side * reach.get(i)!, SKIRT_M), kit.skirt);
+    g.add(skirt);
+  }
+  void road;
+  g.add(meshOf(mergeRibbons(roads), kit.road), meshOf(mergeRibbons(grounds), kit.grass), meshOf(mergeRibbons(walls), kit.wall));
+  return g;
+}
+
 function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: CornerFurniture[], kit: Kit, opts: { easy: boolean; aids: number }): Group {
   const g = new Group();
   const i0 = Math.max(-NODES_BEFORE, c * CHUNK);
@@ -681,11 +777,12 @@ function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: 
     };
     for (const [a, b] of spans(i0, i1, outside)) g.add(meshOf(ribbon(path, a, b, () => side * kerb, () => side * wall, 0.015, 6), kit.gravel));
     for (const [a, b] of spans(i0, i1, (i) => !outside(i))) g.add(meshOf(ribbon(path, a, b, () => side * kerb, () => side * wall, 0.01, 6), kit.grass));
-    // Beyond the wall: the infield and the outfield grass, out to 90 m, or to where another part of the circuit's ground
-    // starts (a hairpin's inside, lap 2 passing lap 1): never laid over another road.
+    // Beyond the wall: the infield and the outfield grass, out to its cap or to where another part of the circuit's ground
+    // starts (half way to it): never laid over another road; a curtain hangs from its edge.
     const reach = new Map<number, number>();
     for (let i = i0; i <= i1; i++) reach.set(i, outfieldReach(path, i, side, wallBack));
     g.add(meshOf(ribbon(path, i0, i1, () => side * wallBack, (i) => side * reach.get(i)!, 0.0, 12), kit.grass));
+    g.add(meshOf(skirtRibbon(path, i0, i1, (i) => side * reach.get(i)!, SKIRT_M), kit.skirt));
     const w = meshOf(wallRibbon(path, i0, i1, side, wall), kit.wall);
     w.castShadow = true;
     g.add(w);
@@ -724,7 +821,11 @@ function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: 
       if (opts.aids >= 1 && lap.strip[1] >= sMin && lap.strip[0] < sMax) {
         const a = Math.round(lap.strip[0] / RACING_SEG);
         const b = Math.round(lap.strip[1] / RACING_SEG);
-        if (a >= i0 && b <= i1) g.add(meshOf(ribbon(path, a, b, () => road - 0.3 / LAT_M, () => -(road - 0.3 / LAT_M), 0.025, (b - a) * 1.852), kit.strip, 2));
+        // Built by the chunk it starts in (it may run on into the next).
+        if (a >= i0 && a < i1) {
+          g.add(meshOf(ribbon(path, a, b, () => road - 0.3 / LAT_M, () => -(road - 0.3 / LAT_M), 0.025, (b - a) * SEG_M, a * SEG_M), kit.strip, 2));
+          g.add(meshOf(ribbon(path, a - 3, b + 3, () => road - 0.1 / LAT_M, () => -(road - 0.1 / LAT_M), 0.05, (b - a + 6) * SEG_M, (a - 3) * SEG_M), kit.stripGlow, 3));
+        }
       }
       if (opts.aids >= 1)
         lap.boards.forEach((s, k) => {
@@ -790,7 +891,6 @@ function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: 
     const stands: [number, number, number][] = [
       [base - 30, -1, 60],
       [base + 26, -1, 46],
-      [base + 5, 1, 46],
       // Past the line on the right, where the win's drone looks from the road's left: the crowd behind the slide.
       [base + 55, 1, 80],
     ];
@@ -816,11 +916,16 @@ function buildChunk(c: number, path: RacingPath, lanes: RacingLanes, furniture: 
 }
 
 function disposeGroup(g: Object3D, kit: Kit): void {
-  const keep = new Set<Material>([kit.road, kit.apron, kit.kerb, kit.gravel, kit.grass, kit.wall, kit.strip, kit.line, kit.chequer, kit.post, kit.postDark, kit.trunk, kit.crown, ...kit.board.values(), ...kit.sign.values()]);
+  const keep = new Set<Material>([kit.road, kit.apron, kit.kerb, kit.gravel, kit.grass, kit.skirt, kit.wall, kit.strip, kit.stripGlow, kit.line, kit.chequer, kit.post, kit.postDark, kit.trunk, kit.crown, ...kit.board.values(), ...kit.sign.values()]);
   g.traverse((o) => {
     const m = o as Mesh;
     if (!m.isMesh) return;
     m.geometry?.dispose();
+    // A stand's floodlight blooms: their material only (the glow texture is shared).
+    if (m.userData["bloom"]) {
+      (m.material as Material).dispose();
+      return;
+    }
     const mats = Array.isArray(m.material) ? m.material : [m.material];
     for (const mat of mats) if (!keep.has(mat)) {
       (mat as MeshStandardMaterial).map?.dispose();
@@ -940,6 +1045,9 @@ export class RacingView implements ThreeView<RacingState> {
   private readonly lanes: RacingLanes;
   private readonly furniture: CornerFurniture[];
   private readonly chunks = new Map<number, Group>();
+  private readonly far: Group[] = [];
+  private smokeDue = 0;
+  private trap: Mesh | null = null;
   private readonly car: Car;
   private readonly ghosts: Car[] = [];
   private readonly smoke: Smoke;
@@ -1042,7 +1150,8 @@ export class RacingView implements ThreeView<RacingState> {
       scene.add(gcar.root);
       this.ghosts.push(gcar);
     }
-    const scale = () => (this.canvas ? this.canvas.clientHeight || 800 : 800);
+    // Point sizes are in the drawing buffer's pixels: the canvas's own height (its CSS height × the pixel ratio).
+    const scale = () => (this.canvas ? this.canvas.height || this.canvas.clientHeight || 800 : 800);
     this.smoke = new Smoke(0xf1ede8, scale);
     this.dust = new Smoke(0xb59c74, scale);
     scene.add(this.smoke.points, this.dust.points);
@@ -1077,16 +1186,25 @@ export class RacingView implements ThreeView<RacingState> {
 
   private ensureChunks(s: number): void {
     const cNow = Math.floor(s / RACING_SEG / CHUNK);
-    const shown = racingChunksShown(this.path, s);
-    const want = new Set<number>(shown.want);
-    const hidden = new Set<number>(shown.hidden);
-    for (const [c, g] of this.chunks) g.visible = !hidden.has(c);
+    const want = new Set<number>(racingChunksShown(s));
     for (const [c, g] of this.chunks)
       if (!want.has(c)) {
         this.scene.remove(g);
         disposeGroup(g, this.kit);
         this.chunks.delete(c);
       }
+    // The far layer: built once, each piece hidden while a near chunk stands over it.
+    if (this.path.closed) {
+      if (!this.far.length)
+        for (let p = 0; p * FAR_PIECE < RACING_LAP_SEGS; p++) {
+          const g = buildFarPiece(p, this.path, this.lanes, this.kit);
+          if (this.host.software) liteMaterials(g);
+          this.scene.add(g);
+          this.far.push(g);
+        }
+      const hidden = farPiecesHidden(s);
+      this.far.forEach((g, p) => (g.visible = !hidden.has(p)));
+    }
     // At most two new chunks a frame (a long jump builds over a few frames, nearest first).
     let built = 0;
     for (const c of [...want].sort((a, b) => Math.abs(a - cNow) - Math.abs(b - cNow))) {
@@ -1094,7 +1212,6 @@ export class RacingView implements ThreeView<RacingState> {
       if (built >= 2 && Math.abs(c - cNow) > 1) break;
       const g = buildChunk(c, this.path, this.lanes, this.furniture, this.kit, this.opts);
       if (this.host.software) liteMaterials(g);
-      g.visible = !hidden.has(c);
       this.scene.add(g);
       this.chunks.set(c, g);
       built++;
@@ -1186,6 +1303,24 @@ export class RacingView implements ThreeView<RacingState> {
       steer = ((state.rev >= 2 ? state.wheel : state.steer) / 100) * WHEEL_STEER_MAX;
     }
     this.ensureChunks(s);
+    // The loss's gravel trap where the car rolls off and stops (fading in as it leaves the road).
+    if (over && !win) {
+      if (!this.trap) {
+        const t = lossTrap(this.path, state, this.lanes);
+        const mat = (this.kit.gravel as MeshStandardMaterial).clone();
+        mat.transparent = true;
+        mat.polygonOffset = true;
+        mat.polygonOffsetFactor = -1;
+        this.trap = meshOf(ribbon(this.path, t.i0, t.i1, t.inner, () => t.side * this.lanes.wall, 0.018, 6), mat, 1);
+        if (this.host.software) liteMaterials(this.trap);
+        this.scene.add(this.trap);
+      }
+      (this.trap.material as Material).opacity = easeIn(tEnd, 0, 0.5);
+    } else if (this.trap) {
+      this.scene.remove(this.trap);
+      disposeGroup(this.trap, this.kit);
+      this.trap = null;
+    }
     placeCar(this.car, this.path, s, x, yaw, steer, fit);
     // Brake light; the loss's rain light.
     const lampM = this.car.lamp.material as MeshBasicMaterial;
@@ -1240,9 +1375,12 @@ export class RacingView implements ThreeView<RacingState> {
       return [p[0] - Math.sin(h + yaw) * 1.35, p[1] + 0.3, p[2] + Math.cos(h + yaw) * 1.35] as [number, number, number];
     };
     if (slide > 0.04 && speed > 3) {
-      const n = Math.max(1, Math.round(slide * 3));
-      this.smoke.emit(rear(1), n, tNow, 0.6, state.tick * 7 + Math.round(tNow * 60));
-      this.smoke.emit(rear(-1), n, tNow, 0.6, state.tick * 13 + Math.round(tNow * 60));
+      // By time, not by frame: about 110 puffs a second from each rear wheel at full slide.
+      this.smokeDue += Math.min(0.1, dt / 1000) * 110 * Math.min(1, slide * 1.4);
+      const n = Math.max(1, Math.floor(this.smokeDue));
+      this.smokeDue = Math.max(0, this.smokeDue - n);
+      this.smoke.emit(rear(1), n, tNow, 0.7, state.tick * 7 + Math.round(tNow * 60));
+      this.smoke.emit(rear(-1), n, tNow, 0.7, state.tick * 13 + Math.round(tNow * 60));
     }
     if (!over && state.off && speed > 3) this.dust.emit(rear(Math.sign(state.x) || 1), 2, tNow, 1, state.tick * 3);
     this.smoke.update(tNow, dt / 1000);
@@ -1362,6 +1500,10 @@ export class RacingView implements ThreeView<RacingState> {
   dispose(): void {
     for (const [, g] of this.chunks) disposeGroup(g, this.kit);
     this.chunks.clear();
+    for (const g of this.far) disposeGroup(g, this.kit);
+    this.far.length = 0;
+    if (this.trap) disposeGroup(this.trap, this.kit);
+    this.trap = null;
     for (const t of this.kit.textures) t.dispose();
     for (const d of this.disposers) d();
     this.hud2d?.remove();

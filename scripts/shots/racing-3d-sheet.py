@@ -1,7 +1,7 @@
 """Apex's build sheet (the Sports redesign, Dec 2026; a tool, not a check): the signed gallery picture left, the build
-right, per moment at 390x844, then the win and loss strips (mockup over build).
+right, per moment at 390x844 (or 375x667), then the win and loss strips (mockup over build).
 
-    python3 -I scripts/shots/racing-3d-sheet.py <gallery screenshots dir> <build shots dir> <out.png>
+    python3 -I scripts/shots/racing-3d-sheet.py <gallery screenshots dir> <build shots dir> <out.png> [375x667]
 """
 import os
 import sys
@@ -9,7 +9,10 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 GAL, BUILD, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-W, H = 300, 649  # one 390x844 picture at 0.77
+SIZE = sys.argv[4] if len(sys.argv) > 4 else "390x844"
+VW, VH = (int(v) for v in SIZE.split("x"))
+W = 300
+H = round(W * VH / VW)  # one picture at the sheet's scale
 GAP = 24
 LABEL = 56
 BG = (9, 11, 18)
@@ -49,6 +52,10 @@ STRIPS = [
 ]
 
 
+PAIRS = [(label, mock.replace("390x844", SIZE), build) for label, mock, build in PAIRS]
+STRIPS = [(label, mock.replace("390x844", SIZE), builds) for label, mock, builds in STRIPS]
+
+
 def load(path, w, h):
     if not os.path.exists(path):
         im = Image.new("RGB", (w, h), (40, 20, 24))
@@ -65,7 +72,7 @@ strip_h = 2 * H // 2 + LABEL + 3 * GAP
 sheet_h = 90 + rows * (H + LABEL + GAP * 2) + len(STRIPS) * (H + LABEL + GAP * 3)
 sheet = Image.new("RGB", (sheet_w, sheet_h), BG)
 d = ImageDraw.Draw(sheet)
-d.text((GAP * 2, 24), "APEX · BUILD vs SIGNED GALLERY · 390×844", fill=GOLD, font=F_TITLE)
+d.text((GAP * 2, 24), f"APEX · BUILD vs SIGNED GALLERY · {VW}×{VH}", fill=GOLD, font=F_TITLE)
 d.text((GAP * 2, 62), "left: signed mockup (gallery #715) · right: the build in the app (3D full tier, dev server)", fill=DIM, font=F_SMALL)
 y = 90
 for i, (label, mock, build) in enumerate(PAIRS):

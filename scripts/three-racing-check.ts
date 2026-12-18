@@ -4,7 +4,12 @@
  *
  *  1. The circuit: the 3D road is the sim's own track. Every ribbon vertex the view builds (the road, the kerb band and
  *     the tyre wall's face) lies at exactly the sim's lateral lane (road / kerb / wall, each level's own) from the
- *     centre line integrated from the sim's curvature, on every circuit at every level, over both laps.
+ *     closed centre line (the sim's corners, the straights bent to close the lap: racing3dCircuits.data.ts), on every
+ *     circuit at every level, over both laps.
+ *     1b. The ground beyond the walls never lies over another part of the circuit's walls, nor folds over its road.
+ *     1c. The closed lap (Joe, review of #763): closed, no two parts more than RACING_CLOSED_GAP segments apart within
+ *     each other's walls (0 crossings), the corners' turns kept.
+ *     1d. The far layer: the rest of the lap is drawn where no near chunk stands, never under one.
  *  2. The bounds rule (CLAUDE.md rule 3): through the chase camera on a 375×615 and a 390×792 play area (the fill under
  *     the header at 375×667 and 390×844), at positions along both laps on every circuit and level with the car on the
  *     centre line and at both kerbs and both walls, (a) the road's edges, the kerbs' outer edges and the walls' faces are
@@ -57,10 +62,17 @@ import {
   CAR_FOOTPRINT,
   CAR_HALF_M,
   CAR_YAW_MAX,
+  ANG,
   CHUNK,
-  HIDE_GAP_NODES,
-  HIDE_NEAR_M,
+  FAR_PIECE,
+  INFIELD_M,
   LAT_M,
+  RACING_CLOSED_GAP,
+  WALL_T_M,
+  farPiecesHidden,
+  groundCapM,
+  nodeGap,
+  racingTrackKey,
   NODES_BEFORE,
   NODE_LAST,
   OUTFIELD_M,
@@ -79,6 +91,7 @@ import {
   ribbon,
   wallRibbon,
 } from "../src/lib/three/games/racing3dLayout";
+import { RACING_CLOSED } from "../src/lib/three/games/racing3dCircuits.data";
 import { racingDrive, ORACLE_TUNING } from "./racing-oracle";
 import { racingSubmission } from "./racing-deal";
 
@@ -143,8 +156,9 @@ const stateOf = (seed: number, level: LevelName) => racingGameFor(RACING_REV_5, 
 
 // ------------------------------------------------------------------------------------------------- 1b. the ground
 // The grass beyond the walls is drawn at its own road's height, so it must never lie over another part of the circuit
-// (a hairpin's inside, lap 2 passing lap 1) or fold back over its own road: it would hide that road and the car on it.
-// Every outfield edge vertex is checked against every centre-line node by brute force (not the view's grid).
+// (a hairpin's inside, the next part of the lap) or fold back over its own road: it would hide that road and the car on
+// it. Every ground edge vertex is checked against every other part's centre-line node by brute force (not the view's
+// own search).
 {
   let edges = 0;
   let quads = 0;
@@ -160,13 +174,12 @@ const stateOf = (seed: number, level: LevelName) => racingGameFor(RACING_REV_5, 
       const lanes = racingLanes(st.lv);
       const wallBack = lanes.wall + 0.45 / LAT_M;
       const wallM = lanes.wall * LAT_M;
-      const n = path.px.length;
       for (const side of [1, -1] as const) {
         let prevA: number[] | null = null;
         let prevB: number[] | null = null;
         for (let i = -NODES_BEFORE; i <= NODE_LAST; i++) {
           const r = outfieldReach(path, i, side, wallBack);
-          if (r * LAT_M >= OUTFIELD_M - 1e-9) full++;
+          if (r * LAT_M >= groundCapM(path, side) - 1e-9) full++;
           const A = pointAt(path, i * RACING_SEG, side * wallBack);
           const B = pointAt(path, i * RACING_SEG, side * r);
           // No ground at all here (another part of the circuit runs within reach of this wall): nothing drawn to check.
@@ -177,9 +190,9 @@ const stateOf = (seed: number, level: LevelName) => racingGameFor(RACING_REV_5, 
             continue;
           }
           let clear = Infinity;
-          for (let k = 0; k < n; k++) {
-            const j = k - NODES_BEFORE;
-            if (Math.abs(j - i) <= 6) continue;
+          for (let j = 0; j < RACING_LAP_SEGS; j++) {
+            if (nodeGap(path, i, j) <= 6) continue;
+            const k = j + NODES_BEFORE;
             const d = Math.hypot(path.px[k]! - B[0], path.pz[k]! - B[2]);
             if (d < clear) clear = d;
           }
@@ -206,49 +219,120 @@ const stateOf = (seed: number, level: LevelName) => racingGameFor(RACING_REV_5, 
   if (bad.length) for (const b of bad) fail(`ground: ${b}`);
   else
     pass(
-      `ground: ${edges.toLocaleString("en-GB")} outfield edges (${SEEDS.length} circuits × ${LEVELS.length} levels, both sides, ${Math.round((full / edges) * 100)} % reaching the full ${OUTFIELD_M} m; ${none.toLocaleString("en-GB")} more drawn without ground, another road being that close) stay outside every other part of the circuit's walls (closest ${worstClear.toFixed(1)} m beyond one), and none of ${quads.toLocaleString("en-GB")} quads folds over its road`,
+      `ground: ${edges.toLocaleString("en-GB")} ground edges (${SEEDS.length} circuits × ${LEVELS.length} levels, both sides, ${Math.round((full / edges) * 100)} % reaching their cap, ${OUTFIELD_M} m outside the lap and ${INFIELD_M} m inside; ${none.toLocaleString("en-GB")} more drawn without ground, another road being that close) stay outside every other part of the circuit's walls (closest ${worstClear.toFixed(1)} m beyond one), and none of ${quads.toLocaleString("en-GB")} quads folds over its road`,
     );
   void folds;
 }
 
-// ------------------------------------------------------------------------------------------------- 1c. crossings
-// The circuit laid out flat from the sim's curvature crosses itself (a loop's exit over the start straight, lap 2 over
-// lap 1). Near the car only its own stretch of road is drawn: another part's walls across the road, or its road over
-// the car, would show something there that does not collide.
+// ------------------------------------------------------------------------------------------------- 1c. the closed lap
+// Joe (review of #763, 18 Dec 2026): the 3D circuit is closed and never crosses itself; the sim's track is unchanged.
+// On every circuit at every level: the lap is laid out closed (racing3dCircuits.data.ts), it ends where it starts, on
+// the same heading a whole turn on; no two parts of it more than RACING_CLOSED_GAP segments apart round the lap come
+// within each other's tyre walls (their walls' backs, the level's own; every pair of segments by brute force); and the
+// corners keep the sim's turn (each corner, hairpin and chicane within 4°, each of its segments within one curvature
+// unit; each sweeper within 12°: the straights take the bend that closes the lap).
 {
-  let positions = 0;
-  let hiddenAt = 0;
+  let pairs = 0;
   let crossings = 0;
+  let closest = Infinity;
+  let worstEnd = 0;
+  let worstCorner = 0;
+  let worstSeg = 0;
+  let worstSweep = 0;
   const bad: string[] = [];
-  for (const seed of SEEDS) {
-    const st = stateOf(seed, "normal");
-    const path = racingPath(racingTrackOf(st));
-    const wallM = racingLanes(st.lv).wall * LAT_M;
-    for (let node = 0; node < RACING_LAP_SEGS * RACING_LAPS; node++) {
-      const s = node * RACING_SEG;
-      const car = pointAt(path, s, 0);
-      const { want, hidden } = racingChunksShown(path, s);
-      if (hidden.length) hiddenAt++;
-      let crossed = false;
-      for (const c of want) {
-        const drawn = !hidden.includes(c);
-        for (let i = Math.max(-NODES_BEFORE, c * CHUNK); i <= Math.min(NODE_LAST, (c + 1) * CHUNK); i++) {
-          if (Math.abs(i - node) <= HIDE_GAP_NODES + CHUNK) continue;
-          const k = i + NODES_BEFORE;
-          const d = Math.hypot(path.px[k]! - car[0], path.pz[k]! - car[2]);
-          if (d < 2 * wallM) crossed = true;
-          if (drawn && d < HIDE_NEAR_M && bad.length < 5) bad.push(`seed ${seed} car at segment ${node}: segment ${i} (another part) is drawn ${d.toFixed(1)} m from the car`);
-        }
+  // The closest approach of segments p0→p1 and q0→q1 (plan).
+  const segDist = (ax: number, az: number, bx: number, bz: number, cx: number, cz: number, dx: number, dz: number) => {
+    const pt = (px: number, pz: number, x0: number, z0: number, x1: number, z1: number) => {
+      const vx = x1 - x0;
+      const vz = z1 - z0;
+      const t = Math.max(0, Math.min(1, ((px - x0) * vx + (pz - z0) * vz) / (vx * vx + vz * vz || 1)));
+      return Math.hypot(px - (x0 + t * vx), pz - (z0 + t * vz));
+    };
+    return Math.min(pt(ax, az, cx, cz, dx, dz), pt(bx, bz, cx, cz, dx, dz), pt(cx, cz, ax, az, bx, bz), pt(dx, dz, ax, az, bx, bz));
+  };
+  for (const seed of SEEDS)
+    for (const level of LEVELS) {
+      const st = stateOf(seed, level);
+      const track = racingTrackOf(st);
+      const path = racingPath(track);
+      const o = NODES_BEFORE;
+      if (!path.closed || !RACING_CLOSED[racingTrackKey(track)]) {
+        bad.push(`seed ${seed} ${level}: the lap is not laid out closed (no racing3dCircuits.data.ts entry: run bun scripts/racing-3d-circuits.ts)`);
+        continue;
       }
-      if (crossed) crossings++;
-      positions++;
+      const N = RACING_LAP_SEGS;
+      worstEnd = Math.max(worstEnd, Math.hypot(path.px[o + N]! - path.px[o]!, path.pz[o + N]! - path.pz[o]!), Math.abs(path.hd[o + N]! - path.hd[o]! - 2 * Math.PI * path.winding));
+      const wallBackM = racingLanes(st.lv).wall * LAT_M + WALL_T_M;
+      for (let i = 0; i < N; i++)
+        for (let j = i + RACING_CLOSED_GAP + 1; j < N; j++) {
+          if (N - (j - i) <= RACING_CLOSED_GAP) continue;
+          const d = segDist(path.px[o + i]!, path.pz[o + i]!, path.px[o + i + 1]!, path.pz[o + i + 1]!, path.px[o + j]!, path.pz[o + j]!, path.px[o + j + 1]!, path.pz[o + j + 1]!);
+          pairs++;
+          closest = Math.min(closest, d - 2 * wallBackM);
+          if (d < 2 * wallBackM) {
+            crossings++;
+            if (bad.length < 5) bad.push(`seed ${seed} ${level}: segments ${i} and ${j} are ${d.toFixed(1)} m apart, inside their walls (${(2 * wallBackM).toFixed(1)} m)`);
+          }
+        }
+      for (const sec of track.sections) {
+        if (sec.kind === 0) continue;
+        const disp = path.hd[o + sec.start + sec.len]! - path.hd[o + sec.start]!;
+        let sim = 0;
+        for (let q = 0; q < sec.len; q++) sim += track.curve[sec.start + q]! * ANG;
+        const e = (Math.abs(disp - sim) * 180) / Math.PI;
+        if (sec.kind >= 2) {
+          worstCorner = Math.max(worstCorner, e);
+          for (let q = 0; q < sec.len; q++) {
+            const i = sec.start + q;
+            worstSeg = Math.max(worstSeg, Math.abs((path.hd[o + i + 1]! - path.hd[o + i]!) / ANG - track.curve[i]!));
+          }
+        } else worstSweep = Math.max(worstSweep, e);
+      }
     }
-  }
-  if (bad.length) for (const b of bad) fail(`crossings: ${b}`);
+  if (worstEnd > 1e-6) bad.push(`a lap ends ${worstEnd.toExponential(1)} (m or rad) from where it starts`);
+  if (worstCorner > 4) bad.push(`a corner turns ${worstCorner.toFixed(2)}° off the sim's turn (at most 4°)`);
+  if (worstSeg > 1) bad.push(`a corner segment turns ${worstSeg.toFixed(2)} curvature units off the sim's (at most 1)`);
+  if (worstSweep > 12) bad.push(`a sweeper turns ${worstSweep.toFixed(2)}° off the sim's turn (at most 12°)`);
+  if (bad.length) for (const b of bad) fail(`closed lap: ${b}`);
   else
     pass(
-      `crossings: at all ${positions.toLocaleString("en-GB")} car positions (${SEEDS.length} circuits, both laps) no other part of the circuit is drawn within ${HIDE_NEAR_M} m of the car (another part's road ran within its walls at ${crossings.toLocaleString("en-GB")} of them; parts were hidden at ${hiddenAt.toLocaleString("en-GB")})`,
+      `closed lap: on ${SEEDS.length} circuits × ${LEVELS.length} levels the lap closes (worst ${worstEnd.toExponential(1)}), and of ${pairs.toLocaleString("en-GB")} pairs of segments more than ${RACING_CLOSED_GAP} apart round the lap ${crossings} come within each other's walls (closest ${closest.toFixed(2)} m clear); corners keep the sim's turn within ${worstCorner.toFixed(2)}° (each segment within ${worstSeg.toFixed(2)} units), sweepers within ${worstSweep.toFixed(2)}°`,
     );
+}
+
+// ------------------------------------------------------------------------------------------------- 1d. the far layer
+// The near chunks round the car and the far layer's pieces never stand over each other (they would flicker), and
+// together they draw every node of the lap at every car position (no gap shows the low ground).
+{
+  let positions = 0;
+  let worstGap = 0;
+  const bad: string[] = [];
+  for (let node = -NODES_BEFORE; node <= NODE_LAST; node += 3) {
+    const s = node * RACING_SEG;
+    const near = racingChunksShown(s);
+    const hidden = farPiecesHidden(s);
+    const covered = new Uint8Array(RACING_LAP_SEGS);
+    for (const c of near)
+      for (let i = Math.max(-NODES_BEFORE, c * CHUNK); i < Math.min(NODE_LAST, (c + 1) * CHUNK); i++) covered[((i % RACING_LAP_SEGS) + RACING_LAP_SEGS) % RACING_LAP_SEGS] = 1;
+    for (let p = 0; p * FAR_PIECE < RACING_LAP_SEGS; p++) {
+      const a = p * FAR_PIECE;
+      const b = Math.min(RACING_LAP_SEGS, a + FAR_PIECE);
+      let under = false;
+      for (let j = a; j < b; j++) if (covered[j]) under = true;
+      if (under && !hidden.has(p) && bad.length < 5) bad.push(`car at node ${node}: far piece ${p} is drawn under a near chunk`);
+      if (!hidden.has(p)) for (let j = a; j < b; j++) covered[j] = 1;
+    }
+    let gap = 0;
+    for (let j = 0; j < RACING_LAP_SEGS; j++) if (!covered[j]) gap++;
+    worstGap = Math.max(worstGap, gap);
+    positions++;
+  }
+  // Nodes neither near nor far are those of a far piece hidden because a near chunk reaches into it: they lie at the
+  // near window's ends (behind the car's chunks and beyond its 384 segments ahead), never round the car.
+  const limit = 2 * FAR_PIECE;
+  if (worstGap > limit) bad.push(`up to ${worstGap} lap nodes are drawn neither near nor far (at most ${limit})`);
+  if (bad.length) for (const b of bad) fail(`far layer: ${b}`);
+  else pass(`far layer: at ${positions.toLocaleString("en-GB")} car positions no far piece stands under a near chunk, and at most ${worstGap} lap nodes (the near window's two ends) are drawn by neither`);
 }
 
 // ------------------------------------------------------------------------------------------------- 2. the bounds rule

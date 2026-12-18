@@ -42,6 +42,7 @@ import {
   type RacingTrack,
 } from "@/lib/arcade/racing";
 import { cameraMatrices, type CameraMatrices, type CameraPose, type Vec3 } from "@/lib/three/projection";
+import { RACING_CLOSED } from "@/lib/three/games/racing3dCircuits.data";
 
 /* ================================ Scales ================================ */
 
@@ -63,41 +64,19 @@ export const NODES_AFTER = 640;
 export const NODE_LAST = RACING_LAP_SEGS * RACING_LAPS + NODES_AFTER;
 /** The view builds the road in chunks of this many segments. */
 export const CHUNK = 24;
-/** Chunks drawn behind and ahead of the car's (the road ahead out to 384 segments, about 710 m, into the fog). */
-export const CHUNKS_BEHIND = 2;
+/** Chunks drawn behind and ahead of the car's (the road ahead out to 384 segments, about 710 m, into the fog); the rest of a closed lap is the far layer. */
+export const CHUNKS_BEHIND = 4;
 export const CHUNKS_AHEAD = 16;
-/**
- * The circuit is the sim's curvature laid out flat, and it does not close: other parts of it (the road after a loop,
- * lap 2 passing lap 1) cross the road the car is on. Such a part is not drawn while any of it is within HIDE_NEAR_M of
- * the car: its walls and grass would stand across the car's road (nothing there collides) or over the car itself.
- * A part counts as another one when all of its chunk is more than HIDE_GAP_NODES along the road from the car.
- */
-export const HIDE_NEAR_M = 70;
-export const HIDE_GAP_NODES = 48;
-
-/** The chunks the view draws for a car at race distance `s`: the window round it, less the other parts crossing near it. */
-export function racingChunksShown(path: RacingPath, s: number): { want: number[]; hidden: number[] } {
-  const node = Math.floor(s / RACING_SEG);
-  const cNow = Math.floor(node / CHUNK);
-  const car = pointAt(path, s, 0);
+/** The chunks the view draws for a car at race distance `s`: the window round it. */
+export function racingChunksShown(s: number): number[] {
+  const cNow = Math.floor(Math.floor(s / RACING_SEG) / CHUNK);
   const want: number[] = [];
-  const hidden: number[] = [];
   for (let c = cNow - CHUNKS_BEHIND; c <= cNow + CHUNKS_AHEAD; c++) {
     const i0 = Math.max(-NODES_BEFORE, c * CHUNK);
     const i1 = Math.min(NODE_LAST, (c + 1) * CHUNK);
-    if (i1 <= i0) continue;
-    want.push(c);
-    const gap = node < i0 ? i0 - node : node > i1 ? node - i1 : 0;
-    if (gap <= HIDE_GAP_NODES) continue;
-    for (let i = i0; i <= i1; i++) {
-      const k = i + NODES_BEFORE;
-      if (Math.hypot(path.px[k]! - car[0], path.pz[k]! - car[2]) < HIDE_NEAR_M) {
-        hidden.push(c);
-        break;
-      }
-    }
+    if (i1 > i0) want.push(c);
   }
-  return { want, hidden };
+  return want;
 }
 
 /** m/s for a sim speed. */
@@ -114,11 +93,74 @@ export interface RacingPath {
   py: Float64Array;
   pz: Float64Array;
   hd: Float64Array;
+  /** Whether the lap is closed (racing3dCircuits.data.ts): node i and node i + RACING_LAP_SEGS stand at the same place. */
+  closed: boolean;
+  /** A closed lap's winding: +1 turns right (the infield on the right), −1 left; 0 open. */
+  winding: number;
+}
+
+/**
+ * Parts of the closed circuit more than this many segments apart round the lap (about 74 m) are other parts: they keep
+ * at least twice the tyre wall's back apart (scripts/racing-3d-circuits.ts, three-racing-check).
+ */
+export const RACING_CLOSED_GAP = 40;
+
+/** A track's key in RACING_CLOSED: FNV-1a over its curvature list. */
+export function racingTrackKey(track: RacingTrack): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < track.curve.length; i++) {
+    h ^= track.curve[i]! & 0xff;
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `c${track.curve.length}-${h.toString(16).padStart(8, "0")}`;
+}
+
+/**
+ * A closed lap's node headings and places (one lap, node 0 at the origin heading 0): the stored turns integrated, the
+ * lap's turn made exactly the winding's 360° and the last millimetres of closing error spread along it.
+ */
+function closedLap(entry: { w: 1 | -1; k: string }): { x: Float64Array; z: Float64Array; h: Float64Array; turn: number } | null {
+  const N = RACING_LAP_SEGS;
+  const bin = typeof atob === "function" ? atob(entry.k) : "";
+  if (bin.length !== N * 2) return null;
+  const k = new Float64Array(N);
+  let sum = 0;
+  for (let i = 0; i < N; i++) {
+    const v = bin.charCodeAt(2 * i) | (bin.charCodeAt(2 * i + 1) << 8);
+    k[i] = ((v << 16) >> 16) * (ANG / 256);
+    sum += k[i]!;
+  }
+  const turn = 2 * Math.PI * entry.w;
+  for (let i = 0; i < N; i++) k[i] = k[i]! + (turn - sum) / N;
+  // Segment i runs from node i to node i + 1 at heading phi; node i's heading is the mean of its two segments'.
+  const x = new Float64Array(N + 1);
+  const z = new Float64Array(N + 1);
+  const h = new Float64Array(N + 1);
+  let phi = -k[0]! / 2;
+  for (let i = 0; i < N; i++) {
+    const before = phi;
+    phi = i === 0 ? k[0]! / 2 : phi + k[i]!;
+    h[i] = i === 0 ? 0 : (before + phi) / 2;
+    x[i + 1] = x[i]! + SEG_M * Math.sin(phi);
+    z[i + 1] = z[i]! - SEG_M * Math.cos(phi);
+  }
+  h[N] = turn;
+  const ex = x[N]!;
+  const ez = z[N]!;
+  for (let i = 0; i <= N; i++) {
+    x[i] = x[i]! - (ex * i) / N;
+    z[i] = z[i]! - (ez * i) / N;
+  }
+  return { x, z, h, turn };
 }
 
 const paths = new WeakMap<RacingTrack, RacingPath>();
 
-/** The track's 3D path over both laps (and the run-up and run-off), cached per track. */
+/**
+ * The track's 3D path over both laps (and the run-up and run-off), cached per track. A dealt track (racingRev 5's
+ * circuits at every level) is laid out closed and never crossing itself (RACING_CLOSED: the sim's corners, the straights
+ * bent to close the lap); any other is the sim's curvature laid out flat (it does not close).
+ */
 export function racingPath(track: RacingTrack): RacingPath {
   let p = paths.get(track);
   if (p) return p;
@@ -129,26 +171,38 @@ export function racingPath(track: RacingTrack): RacingPath {
   const hd = new Float64Array(n);
   const lapIdx = (i: number) => ((i % RACING_LAP_SEGS) + RACING_LAP_SEGS) % RACING_LAP_SEGS;
   const o = NODES_BEFORE;
-  // Forward from the start line.
-  for (let i = 0; i < NODE_LAST; i++) {
-    const h0 = hd[o + i]!;
-    const h1 = h0 + track.curve[lapIdx(i)]! * ANG;
-    const hm = (h0 + h1) / 2;
-    hd[o + i + 1] = h1;
-    px[o + i + 1] = px[o + i]! + SEG_M * Math.sin(hm);
-    pz[o + i + 1] = pz[o + i]! - SEG_M * Math.cos(hm);
-  }
-  // Backward behind it (the closing straight of the lap before).
-  for (let i = 0; i > -NODES_BEFORE; i--) {
-    const h1 = hd[o + i]!;
-    const h0 = h1 - track.curve[lapIdx(i - 1)]! * ANG;
-    const hm = (h0 + h1) / 2;
-    hd[o + i - 1] = h0;
-    px[o + i - 1] = px[o + i]! - SEG_M * Math.sin(hm);
-    pz[o + i - 1] = pz[o + i]! + SEG_M * Math.cos(hm);
+  const entry = RACING_CLOSED[racingTrackKey(track)];
+  const lap = entry ? closedLap(entry) : null;
+  if (lap) {
+    for (let i = -NODES_BEFORE; i <= NODE_LAST; i++) {
+      const j = lapIdx(i);
+      const laps = Math.floor(i / RACING_LAP_SEGS);
+      px[o + i] = lap.x[j]!;
+      pz[o + i] = lap.z[j]!;
+      hd[o + i] = lap.h[j]! + laps * lap.turn;
+    }
+  } else {
+    // Forward from the start line.
+    for (let i = 0; i < NODE_LAST; i++) {
+      const h0 = hd[o + i]!;
+      const h1 = h0 + track.curve[lapIdx(i)]! * ANG;
+      const hm = (h0 + h1) / 2;
+      hd[o + i + 1] = h1;
+      px[o + i + 1] = px[o + i]! + SEG_M * Math.sin(hm);
+      pz[o + i + 1] = pz[o + i]! - SEG_M * Math.cos(hm);
+    }
+    // Backward behind it (the closing straight of the lap before).
+    for (let i = 0; i > -NODES_BEFORE; i--) {
+      const h1 = hd[o + i]!;
+      const h0 = h1 - track.curve[lapIdx(i - 1)]! * ANG;
+      const hm = (h0 + h1) / 2;
+      hd[o + i - 1] = h0;
+      px[o + i - 1] = px[o + i]! - SEG_M * Math.sin(hm);
+      pz[o + i - 1] = pz[o + i]! + SEG_M * Math.cos(hm);
+    }
   }
   for (let i = -NODES_BEFORE; i <= NODE_LAST; i++) py[o + i] = track.hill[lapIdx(i)]! * HILL_M;
-  p = { track, px, py, pz, hd };
+  p = { track, px, py, pz, hd, closed: !!lap, winding: entry && lap ? entry.w : 0 };
   paths.set(track, p);
   return p;
 }
@@ -227,9 +281,10 @@ export interface Ribbon {
 
 /**
  * A flat ribbon between laterals `a(i)` and `b(i)` (sim units, per node) over nodes i0 … i1, `up` m above the road;
- * vertex j × 2 is pointAt(node, a), j × 2 + 1 pointAt(node, b). `vScale` m of road is one texture repeat.
+ * vertex j × 2 is pointAt(node, a), j × 2 + 1 pointAt(node, b). `vScale` m of road is one texture repeat, counted
+ * from `vFrom` m along the road (0 at the start line; a strip's own start lays its texture once along it).
  */
-export function ribbon(path: RacingPath, i0: number, i1: number, a: (i: number) => number, b: (i: number) => number, up: number, vScale: number): Ribbon {
+export function ribbon(path: RacingPath, i0: number, i1: number, a: (i: number) => number, b: (i: number) => number, up: number, vScale: number, vFrom = 0): Ribbon {
   const n = i1 - i0;
   const origin = pointAt(path, i0 * RACING_SEG, 0);
   const pos = new Float32Array((n + 1) * 6);
@@ -240,7 +295,7 @@ export function ribbon(path: RacingPath, i0: number, i1: number, a: (i: number) 
     const A = pointAt(path, s, a(i0 + j), up);
     const B = pointAt(path, s, b(i0 + j), up);
     pos.set([A[0] - origin[0], A[1] - origin[1], A[2] - origin[2], B[0] - origin[0], B[1] - origin[1], B[2] - origin[2]], j * 6);
-    const v = ((i0 + j) * SEG_M) / vScale;
+    const v = ((i0 + j) * SEG_M - vFrom) / vScale;
     uv.set([0, v, 1, v], j * 4);
     if (j < n) {
       const q = j * 2;
@@ -278,68 +333,127 @@ export function wallRibbon(path: RacingPath, i0: number, i1: number, side: 1 | -
   return { pos, uv, index, origin };
 }
 
+/** A curtain hanging `drop` m straight down from lateral `lat(i)` (the ground's outer edge), so where the ground of two parts meets at different heights no gap shows the low ground below. */
+export function skirtRibbon(path: RacingPath, i0: number, i1: number, lat: (i: number) => number, drop: number): Ribbon {
+  const n = i1 - i0;
+  const origin = pointAt(path, i0 * RACING_SEG, 0);
+  const pos = new Float32Array((n + 1) * 6);
+  const uv = new Float32Array((n + 1) * 4);
+  const index = new Uint32Array(n * 6);
+  for (let j = 0; j <= n; j++) {
+    const A = pointAt(path, (i0 + j) * RACING_SEG, lat(i0 + j));
+    pos.set([A[0] - origin[0], A[1] - origin[1], A[2] - origin[2], A[0] - origin[0], A[1] - drop - origin[1], A[2] - origin[2]], j * 6);
+    const v = ((i0 + j) * SEG_M) / 12;
+    uv.set([0, v, 1, v], j * 4);
+    if (j < n) {
+      const q = j * 2;
+      index.set([q, q + 1, q + 2, q + 1, q + 3, q + 2], j * 6);
+    }
+  }
+  return { pos, uv, index, origin };
+}
+
+/** Ribbons merged into one (positions relative to the first's origin): one draw call. */
+export function mergeRibbons(rs: readonly Ribbon[]): Ribbon {
+  const origin = rs[0]?.origin ?? [0, 0, 0];
+  let nv = 0;
+  let ni = 0;
+  for (const r of rs) {
+    nv += r.pos.length / 3;
+    ni += r.index.length;
+  }
+  const pos = new Float32Array(nv * 3);
+  const uv = new Float32Array(nv * 2);
+  const index = new Uint32Array(ni);
+  let v = 0;
+  let k = 0;
+  for (const r of rs) {
+    const n = r.pos.length / 3;
+    for (let j = 0; j < n; j++) {
+      pos[(v + j) * 3] = r.pos[j * 3]! + r.origin[0] - origin[0];
+      pos[(v + j) * 3 + 1] = r.pos[j * 3 + 1]! + r.origin[1] - origin[1];
+      pos[(v + j) * 3 + 2] = r.pos[j * 3 + 2]! + r.origin[2] - origin[2];
+    }
+    uv.set(r.uv, v * 2);
+    for (let j = 0; j < r.index.length; j++) index[k + j] = r.index[j]! + v;
+    v += n;
+    k += r.index.length;
+  }
+  return { pos, uv, index, origin: [origin[0], origin[1], origin[2]] };
+}
+
+/** The far layer's pieces (lap nodes each; the view draws a closed lap's road, ground and walls whole, in these, where no near chunk stands). */
+export const FAR_PIECE = 48;
+
+/** The lap nodes the near chunks cover for a car at `s` (a set of lap indices, for hiding the far pieces under them). */
+export function farPiecesHidden(s: number): Set<number> {
+  const hidden = new Set<number>();
+  const shown = racingChunksShown(s);
+  if (!shown.length) return hidden;
+  const a = Math.max(-NODES_BEFORE, shown[0]! * CHUNK);
+  const b = Math.min(NODE_LAST, (shown[shown.length - 1]! + 1) * CHUNK);
+  for (let i = a; i <= b; i++) {
+    const j = ((i % RACING_LAP_SEGS) + RACING_LAP_SEGS) % RACING_LAP_SEGS;
+    hidden.add(Math.floor(j / FAR_PIECE));
+    // A piece's last node is the next piece's first: both stand under a near chunk that reaches it.
+    if (j % FAR_PIECE === 0 && j > 0) hidden.add(j / FAR_PIECE - 1);
+    if (j === 0) hidden.add(Math.ceil(RACING_LAP_SEGS / FAR_PIECE) - 1);
+  }
+  return hidden;
+}
+
 /* ================================ The ground beyond the walls ================================ */
 
-/** How far the ground beyond a wall reaches from the centre line at most (m). */
-export const OUTFIELD_M = 90;
-/** The reach's step (m). */
-const REACH_STEP_M = 5;
+/** How far the ground beyond a wall reaches from the centre line at most (m): outside the lap (and on an open one). */
+export const OUTFIELD_M = 150;
+/** Inside a closed lap the ground reaches out to here, or to where another part's ground starts (m): the whole infield. */
+export const INFIELD_M = 700;
 /** Nodes this close along the road count as the same part of it (a hairpin's other leg is 25+ nodes round). */
 const SELF_NODES = 6;
-const GRID_M = 12;
 
-interface NodeGrid {
-  cells: Map<number, number[]>;
+/** Nodes i and j's distance along the road (segments): round the lap on a closed circuit. */
+export function nodeGap(path: RacingPath, i: number, j: number): number {
+  const d = Math.abs(i - j);
+  if (!path.closed) return d;
+  const m = d % RACING_LAP_SEGS;
+  return Math.min(m, RACING_LAP_SEGS - m);
 }
-const grids = new WeakMap<RacingPath, NodeGrid>();
-const cellKey = (cx: number, cz: number) => (cx + 4096) * 8192 + (cz + 4096);
 
-function nodeGrid(path: RacingPath): NodeGrid {
-  let g = grids.get(path);
-  if (g) return g;
-  const cells = new Map<number, number[]>();
-  for (let k = 0; k < path.px.length; k++) {
-    const key = cellKey(Math.floor(path.px[k]! / GRID_M), Math.floor(path.pz[k]! / GRID_M));
-    let list = cells.get(key);
-    if (!list) cells.set(key, (list = []));
-    list.push(k - NODES_BEFORE);
-  }
-  g = { cells };
-  grids.set(path, g);
-  return g;
+/** The distinct places of the path's nodes: one lap of a closed circuit, every node of an open one. */
+function placeNodes(path: RacingPath): [number, number] {
+  return path.closed ? [0, RACING_LAP_SEGS - 1] : [-NODES_BEFORE, NODE_LAST];
 }
 
 /** Whether a node of another part of the circuit (more than SELF_NODES from node i) is nearer than `r` m to (x, z). */
 export function otherPartWithin(path: RacingPath, i: number, x: number, z: number, r: number): boolean {
-  const { cells } = nodeGrid(path);
-  const c0x = Math.floor((x - r) / GRID_M), c1x = Math.floor((x + r) / GRID_M);
-  const c0z = Math.floor((z - r) / GRID_M), c1z = Math.floor((z + r) / GRID_M);
+  const [a, b] = placeNodes(path);
   const r2 = r * r;
-  for (let cx = c0x; cx <= c1x; cx++)
-    for (let cz = c0z; cz <= c1z; cz++) {
-      const list = cells.get(cellKey(cx, cz));
-      if (!list) continue;
-      for (const j of list) {
-        if (Math.abs(j - i) <= SELF_NODES) continue;
-        const k = j + NODES_BEFORE;
-        const dx = path.px[k]! - x;
-        const dz = path.pz[k]! - z;
-        if (dx * dx + dz * dz < r2) return true;
-      }
-    }
+  for (let j = a; j <= b; j++) {
+    if (nodeGap(path, i, j) <= SELF_NODES) continue;
+    const k = j + NODES_BEFORE;
+    const dx = path.px[k]! - x;
+    const dz = path.pz[k]! - z;
+    if (dx * dx + dz * dz < r2) return true;
+  }
   return false;
+}
+
+/** The ground's cap on a side of a path (m): the infield of a closed lap, else OUTFIELD_M. */
+export function groundCapM(path: RacingPath, side: 1 | -1): number {
+  return path.closed && side === path.winding ? INFIELD_M : OUTFIELD_M;
 }
 
 /**
  * How far (sim lateral units from the centre line) the ground beyond the wall reaches at node `i` on a side (+1 right,
- * −1 left): out to OUTFIELD_M, but only while the ground stays nearer this part of the circuit than any other (the
- * inside of a hairpin, where an offset would fold back over the road, and lap 2 crossing near lap 1). Never less than
- * `from` (the wall's back). Ground drawn at this road's height over another part of the circuit would hide that road.
+ * −1 left): out to its cap (groundCapM), but only while the ground stays nearer this part of the circuit than any
+ * other (the inside of a hairpin, where an offset would fold back over the road, and the next part of the lap): the
+ * grounds of two parts meet half way. Never less than `from` (the wall's back). Ground drawn at this road's height over
+ * another part of the circuit would hide that road.
  */
 export function outfieldReach(path: RacingPath, i: number, side: 1 | -1, from: number): number {
   // The ground's edge eases in and out at REACH_SLOPE_M a node where another part cuts it short (a min-filter on the
   // raw reach, so never past it): a sharp step would fold the ribbon's quad back over itself.
-  const w = Math.ceil(OUTFIELD_M / REACH_SLOPE_M);
+  const w = Math.ceil(groundCapM(path, side) / REACH_SLOPE_M);
   let m = Infinity;
   for (let k = -w; k <= w; k++) {
     const j = i + k;
@@ -370,40 +484,34 @@ function rawReach(path: RacingPath, i: number, side: 1 | -1, from: number): numb
 function rawReachOf(path: RacingPath, i: number, side: 1 | -1, from: number): number {
   const fromM = from * LAT_M;
   // On a corner's inside the edge stops short of the centre of the turn (where an offset curve folds back): at most
-  // 85 % of the tightest radius within SELF_NODES (a positive curvature turns right, so its inside is the right).
-  const lapIdx = (j: number) => ((j % RACING_LAP_SEGS) + RACING_LAP_SEGS) % RACING_LAP_SEGS;
+  // 85 % of the tightest radius the drawn road turns within SELF_NODES (a right turn's inside is the right).
   let tight = 0;
-  for (let j = i - SELF_NODES; j <= i + SELF_NODES; j++) {
-    const c = path.track.curve[lapIdx(j)]!;
-    if (Math.sign(c) === side) tight = Math.max(tight, Math.abs(c));
+  for (let j = Math.max(-NODES_BEFORE, i - SELF_NODES); j < Math.min(NODE_LAST, i + SELF_NODES); j++) {
+    const turn = path.hd[j + 1 + NODES_BEFORE]! - path.hd[j + NODES_BEFORE]!;
+    if (Math.sign(turn) === side) tight = Math.max(tight, Math.abs(turn));
   }
-  const cap = tight > 0 ? (0.85 * SEG_M) / (tight * ANG) : Infinity;
-  const clear = (m: number) => {
-    const p = pointAt(path, i * RACING_SEG, (side * m) / LAT_M);
-    return !otherPartWithin(path, i, p[0], p[2], m);
-  };
-  let good = fromM;
-  let bad = Infinity;
-  for (let m = Math.ceil(fromM / REACH_STEP_M) * REACH_STEP_M; m <= OUTFIELD_M; m += REACH_STEP_M) {
-    if (m > cap) {
-      bad = Math.max(cap, good);
-      good = Math.max(fromM, Math.min(good, cap));
-      break;
-    }
-    if (!clear(m)) {
-      bad = m;
-      break;
-    }
-    good = m;
+  let reach = Math.min(groundCapM(path, side), tight > 0 ? (0.85 * SEG_M) / tight : Infinity);
+  // Half way to every other part (the edge of this node's Voronoi cell along its normal): a point r out along the
+  // normal n from the centre c is nearer another part's node q than c while |c + r n − q| < r, that is for
+  // r > |c − q|² / (2 n·(q − c)).
+  const ck = i + NODES_BEFORE;
+  const cx = path.px[ck]!;
+  const cz = path.pz[ck]!;
+  const h = path.hd[ck]!;
+  const nx = side * Math.cos(h);
+  const nz = side * Math.sin(h);
+  const [a, b] = placeNodes(path);
+  for (let j = a; j <= b; j++) {
+    if (nodeGap(path, i, j) <= SELF_NODES) continue;
+    const k = j + NODES_BEFORE;
+    const qx = path.px[k]! - cx;
+    const qz = path.pz[k]! - cz;
+    const along = nx * qx + nz * qz;
+    if (along <= 0) continue;
+    const r = (qx * qx + qz * qz) / (2 * along);
+    if (r < reach) reach = r;
   }
-  // Where another part stops it, the edge is found to within REACH_STEP_M / 16 (the last metre or so of the step).
-  if (bad !== Infinity)
-    for (let k = 0; k < 4; k++) {
-      const m = (good + bad) / 2;
-      if (clear(m)) good = m;
-      else bad = m;
-    }
-  return Math.max(from, good / LAT_M);
+  return Math.max(from, reach / LAT_M, fromM / LAT_M);
 }
 
 /** Whether a point `latM` m out on a side of node `i` is on this part's own ground (inside its outfield reach). */
@@ -688,7 +796,7 @@ export function winPose(path: RacingPath, end: Pick<RacingState, "s" | "x" | "v"
     yaw,
     steer: 0.35 * easeIn(t, 0, 0.5),
     speed,
-    smoke: 0.45 * Math.max(0, Math.min(1, (tStop - t) / 1.6)) * easeIn(t, 0, 0.3),
+    smoke: 0.8 * Math.max(0, Math.min(1, (tStop - t) / 1.6)) * easeIn(t, 0, 0.3),
     camera: { eye, target: [p[0], p[1] + 0.8, p[2]], up: [0, 1, 0], fovY: chaseFov(width, height), near: CHASE.near, far: CHASE.far },
   };
 }
@@ -728,6 +836,25 @@ export function lossPose(path: RacingPath, end: Pick<RacingState, "s" | "x" | "v
     smoke: 0,
     camera: { eye, target: [p[0], p[1] + 0.6, p[2]], up: [0, 1, 0], fovY: chaseFov(width, height), near: CHASE.near, far: CHASE.far },
   };
+}
+
+/**
+ * The loss's gravel trap (Joe, review of #763: the car stops in gravel, never on grass): from where the car starts off
+ * the road to 12 m past where it stops, between the kerb's edge and the tyre wall on the side it rolls to, its ends
+ * tapering in to the wall over 4 segments. Display only: drawn once the run has timed out.
+ */
+export function lossTrap(path: RacingPath, end: Pick<RacingState, "s" | "x" | "v">, lanes: RacingLanes): { i0: number; i1: number; side: 1 | -1; inner: (i: number) => number } {
+  const side = end.x >= 0 ? 1 : -1;
+  const tS = lossStopTime(speedMs(end.v));
+  const from = lossPose(path, end, lanes, 0.4, 390, 727).s;
+  const to = lossPose(path, end, lanes, tS, 390, 727).s;
+  const i0 = Math.floor(from / RACING_SEG) - 2;
+  const i1 = Math.ceil(to / RACING_SEG) + Math.round(12 / SEG_M);
+  const inner = (i: number) => {
+    const k = smooth(Math.min(i - i0, i1 - i) / 4);
+    return side * (lanes.wall - (lanes.wall - lanes.kerb) * k);
+  };
+  return { i0, i1, side, inner };
 }
 
 /** The loss's rain light: off until it starts, then a bright blink and a low glow (never dark), 2.6 times a second. */

@@ -4,7 +4,7 @@
  * driver for the deal's own seed and level, computed in Node once the page shows the seed, handed in as the dev audit's
  * input) on a virtual clock, so each picture is a known sim tick or a known time after the run's end.
  *
- *   bun scripts/shots/racing-3d-shots.ts [--url=http://127.0.0.1:5190] [--out=docs/sports-build/racing-shots] [--only=race,win]
+ *   bun scripts/shots/racing-3d-shots.ts [--url=http://127.0.0.1:5190] [--out=docs/sports-build/racing-shots] [--only=race,win] [--size=375x667]
  *
  * A dev server must be running (`bunx vite dev --port 5190`). Writes `<moment>.png` per moment (raw, 780×1688).
  */
@@ -21,6 +21,8 @@ const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`
 const ORIGIN = arg("url") ?? "http://127.0.0.1:5190";
 const OUT = arg("out") ?? "/tmp/racing-3d-shots";
 const ONLY = arg("only")?.split(",") ?? null;
+/** The viewport (default 390×844; --size=375x667 shoots every moment at the small phone). */
+const [VW, VH] = (arg("size") ?? "390x844").split("x").map(Number) as [number, number];
 mkdirSync(OUT, { recursive: true });
 
 interface Opened {
@@ -41,7 +43,7 @@ const slow: Drive = (seed, rev, level) => racingDrive(seed, { ...ORACLE_TUNING, 
 
 async function open(opts: { level?: string; scheme?: string; hintSeen?: boolean; drive: Drive; width?: number; height?: number }): Promise<Opened> {
   const browser = await chromium.launch({ executablePath: "/opt/pw-browsers/chromium", args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const ctx = await browser.newContext({ viewport: { width: opts.width ?? 390, height: opts.height ?? 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: opts.width ?? VW, height: opts.height ?? VH }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("pageerror", e.message));
   if (process.env["SHOTS_CONSOLE"]) page.on("console", (m) => (m.type() === "warning" || m.type() === "error" ? console.log("console", m.type(), m.text().slice(0, 300)) : undefined));
