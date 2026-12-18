@@ -160,3 +160,10 @@ with today's reveal, the in-board loss).
 The shared finish line (`achieved`, puzzle-finish-check) reads "Tried N words": points need the server's dictionary,
 and the phone's half holds no letters, so the line counts the tries in the move list, the same at the buzzer and on
 the reveal. The points are the server's stored score on the reveal.
+
+## Later (Joe, 18 Dec 2026)
+
+- **Word Thief's win** moves to the shared reveal (option B, #745) once it reaches `main`.
+- **The word tiles** grow to the signed mockup's size in the polish pass.
+- "Tried N words" stays the finish line for now (Joe's yes). Joe's review passed Word Thief; #708 stays a draft for
+  the captain.
