@@ -6,7 +6,7 @@
  */
 import type { Level } from "@/lib/levels/levels";
 
-/** Easy: 120 seeds (5 dropped). */
+/** Easy: 120 seeds (6 dropped). */
 export const SLIPSTREAM_DEAL_EASY: readonly number[] = [
   1580961022,
   1978000013,
@@ -46,7 +46,6 @@ export const SLIPSTREAM_DEAL_EASY: readonly number[] = [
   2066425700,
   1573110430,
   944204092,
-  444973176,
   572199117,
   105219125,
   1932749563,
@@ -128,9 +127,10 @@ export const SLIPSTREAM_DEAL_EASY: readonly number[] = [
   336342016,
   1372764123,
   460675612,
+  900664248,
 ];
 
-/** Normal: 120 seeds (2 dropped). */
+/** Normal: 120 seeds (3 dropped). */
 export const SLIPSTREAM_DEAL: readonly number[] = [
   715830898,
   2055721648,
@@ -147,7 +147,6 @@ export const SLIPSTREAM_DEAL: readonly number[] = [
   445029654,
   1479178533,
   362960650,
-  415745630,
   504017365,
   1884961992,
   727064615,
@@ -252,6 +251,7 @@ export const SLIPSTREAM_DEAL: readonly number[] = [
   1398407615,
   1703863956,
   1211244421,
+  1936369237,
 ];
 
 /** Hard: 120 seeds (35 dropped). */
@@ -378,7 +378,7 @@ export const SLIPSTREAM_DEAL_HARD: readonly number[] = [
   1676356019,
 ];
 
-/** Expert: 120 seeds (173 dropped). */
+/** Expert: 120 seeds (175 dropped). */
 export const SLIPSTREAM_DEAL_EXPERT: readonly number[] = [
   261066572,
   1173090540,
@@ -438,7 +438,6 @@ export const SLIPSTREAM_DEAL_EXPERT: readonly number[] = [
   921748307,
   758470773,
   1436024348,
-  1949942292,
   1992369948,
   210353831,
   797249679,
@@ -500,6 +499,7 @@ export const SLIPSTREAM_DEAL_EXPERT: readonly number[] = [
   76470676,
   1466399404,
   674726302,
+  1383435234,
 ];
 
 /** Each level's proved list. */
