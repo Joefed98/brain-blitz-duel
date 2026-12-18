@@ -55,6 +55,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
   gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Apex (the Sports redesign, Dec 2026): the chase-camera circuit built from the sim's track (racing3d.ts, racingRev 5).
+  racing: () => import("@/lib/three/games/racing3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

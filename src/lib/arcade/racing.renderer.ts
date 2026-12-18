@@ -224,6 +224,21 @@ export function setRacingStick(origin: { x: number; y: number } | null): void {
   stickOrigin = origin;
 }
 
+/** The stick's origin as the stage set it (null: at rest), for the 3D view's overlay (display only). */
+export function racingStickOrigin(): { x: number; y: number } | null {
+  return stickOrigin;
+}
+
+/**
+ * Whether the joystick is drawn (Dec 2026, display only): false while the player steers with another scheme (tilt or
+ * the two-thumb zones, racingSteer.ts), whose own marks the 3D view draws. True by default, so every check and replay
+ * draws exactly as before.
+ */
+let stickShown = true;
+export function setRacingStickShown(on: boolean): void {
+  stickShown = on;
+}
+
 /* ================================ Ghosts (display) ================================ */
 
 export interface RacingGhostView {
@@ -236,6 +251,10 @@ export interface RacingGhostView {
   skin?: string | null;
 }
 let ghosts: readonly RacingGhostView[] = [];
+/** The ghost cars as the stage set them (the 3D view draws them too). */
+export function racingGhostsNow(): readonly RacingGhostView[] {
+  return ghosts;
+}
 /** Display only: the other players' cars to draw this frame. */
 export function setRacingGhosts(list: readonly RacingGhostView[] | null | undefined): void {
   ghosts = list ?? [];
@@ -1595,7 +1614,7 @@ function drawStart(ctx: Ctx2D, state: RacingState, camX: number): void {
  * racingRev 2's countdown over the scene (display): a large 5-4-3-2-1 as each light comes on (a short pop), then GO
  * as they go out, fading over the first second of the race.
  */
-function drawCountdown(ctx: Ctx2D, state: RacingState): void {
+export function drawCountdown(ctx: Ctx2D, state: RacingState): void {
   if (state.rev < RACING_REV_2) return;
   const lit = racingLightsOn(state.rev, state.tick);
   const W = RACING_WORLD_W;
@@ -1784,6 +1803,7 @@ function drawHud(ctx: Ctx2D, state: RacingState): void {
   // The joystick (3 Nov 2026, display only, every revision): a faint ring and a small gold knob, drawn where the thumb
   // went down (or at its resting place) but never higher than just below the car, so neither covers the car or the
   // road ahead; the thumb's mapping is unchanged (the knob shows the held input).
+  if (!stickShown) return;
   const o = racingStickDrawAt(stickOrigin ?? { x: RACING_STICK_X, y: RACING_STICK_Y });
   const throwX = racingSteerThrow(state.rev);
   ctx.save();
