@@ -93,8 +93,8 @@ rule costs them little. A figure, reported as found.
 `wordthief-bands.ts`, `wordthief-check.ts`, `scripts/shots/wordthief-shots.ts` + `wordthief-shots-page.tsx`, and the shared
 helpers copied byte for byte from the other first-half PRs (`scripts/new-games-dom.ts`, `scripts/shots/new-games-page.ts`).
 
-Pictures: `screenshots/new-games-dec-2026/wordthief-*.png` (first letters, a word banked, a grow being built, the grown
-word, a refused try, the reveal, the intro at 375×667 and 390×844), from `bun scripts/shots/wordthief-shots.ts`.
+Pictures: the first half's pictures were replaced on 18 Dec 2026 by the second half's sheet (below).
+`bun scripts/shots/wordthief-shots.ts` still writes first-half style pictures to `screenshots/new-games-dec-2026/`.
 
 ## The second half (shared files)
 
@@ -142,3 +142,21 @@ Built to the signed gallery (#722 round 1) on today's puzzle frame and registere
   only ever lets a word use letters that had arrived by the time it is stamped.
 - The bank never cuts a word: when it needs more rows than fit at its smallest tile, it grows and the letter tray's
   tiles shrink by just enough.
+
+### Approved check lines and counts (18 Dec 2026)
+
+Applied with Joe's yes: wordthief-check's five lines (the live view reads the round clock: `checkThiefMoves(p, m,
+elapsed)`, its fields add `feed` and `reachedMs`, and a banked word picked for growing is `[data-selected]` in the
+bank), round-max-check's `"wordthief"` line, and the counts with Word Thief live: 75 games and 225 stars
+(retirement-check, practice-progress-check), 47 puzzle-category games (puzzle-finish-check), 43 puzzles × 8 = 344
+phases (puzzle-surface-check). The star total rises in its own migration, `20261218120100_wordthief_star_total.sql`
+(`star_total + 3`); retirement-check adds such raises to the merged seed, so the captain can combine several new
+games' migrations.
+
+Pictures, build against mockup: `screenshots/word-thief-dec-2026/wordthief-vs-mockup.png`: the signed round 1
+mockup (#722) on top, today's stage below at 375×667 and 390×844 (first letters, a word banked, mid-round, the win
+with today's reveal, the in-board loss).
+
+The shared finish line (`achieved`, puzzle-finish-check) reads "Tried N words": points need the server's dictionary,
+and the phone's half holds no letters, so the line counts the tries in the move list, the same at the buzzer and on
+the reveal. The points are the server's stored score on the reveal.

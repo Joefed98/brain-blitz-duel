@@ -173,8 +173,8 @@ ok(generateWordThief(5).thiefRev === 1, "deals are stamped thiefRev 1");
   ok(pool === "B", `the pool is the letters arrived less the bank (${pool})`);
   ok(PLAYS_ALL_LENGTHS(), "points rise faster than length: 3 → 1 … 7 → 9");
   // Live check: the server's view of the same list, nothing more.
-  const v = checkThiefMoves(p, encodeThiefLog([{ slot: null, word: "CAT", ms: 3000 }, { slot: null, word: "XYZ", ms: 3100 }]));
-  ok(Object.keys(v).sort().join(",") === "bank,net,points,reached,rejects,type,verdicts", `the live view's fields (${Object.keys(v).join(",")})`);
+  const v = checkThiefMoves(p, encodeThiefLog([{ slot: null, word: "CAT", ms: 3000 }, { slot: null, word: "XYZ", ms: 3100 }]), 3500);
+  ok(Object.keys(v).sort().join(",") === "bank,feed,net,points,reached,reachedMs,rejects,type,verdicts", `the live view's fields (${Object.keys(v).join(",")})`);
   ok(v.bank.join(",") === "CAT" && v.verdicts.join(",") === "ok,letters" && !v.reached, "the live view is the replay of what it was sent");
 }
 
@@ -261,7 +261,7 @@ for (const level of LEVELS) {
   const sent: string[] = [];
   const checkMoves = async (m: string) => {
     sent.push(m);
-    return checkThiefMoves(p, m) as never;
+    return checkThiefMoves(p, m, now - start) as never;
   };
   const click = async (el: Element | null | undefined) => {
     await act(async () => {
@@ -300,10 +300,10 @@ for (const level of LEVELS) {
   ok(sent.length === 2, "every Enter sends the list");
   // Grow: tap the banked word, its letters join the build.
   await click(c.querySelector(`[data-thief-bank] [data-thief-word="${best.word}"]`));
-  ok(c.querySelector(`[data-thief-grow="${best.word}"]`) !== null, "tapping a banked word opens it for growing");
+  ok(c.querySelector(`[data-thief-bank] [data-thief-word="${best.word}"][data-selected]`) !== null, "tapping a banked word opens it for growing");
   ok((c.querySelector("[data-thief-enter]") as HTMLButtonElement).disabled, "Enter waits until every letter of the word being grown is used");
   await click(c.querySelector("button.thief-btn"));
-  ok(c.querySelector("[data-thief-grow]") === null, "Clear lets the word go");
+  ok(c.querySelector("[data-thief-bank] [data-selected]") === null, "Clear lets the word go");
   ok(submitted.length === 0, "nothing is submitted before the buzzer");
   now = start + p.timeLimitMs + 50;
   await settle(250);

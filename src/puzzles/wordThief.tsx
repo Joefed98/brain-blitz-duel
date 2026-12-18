@@ -18,6 +18,7 @@ import {
   THIEF_MAX_LEN,
   THIEF_MOVES_MAX,
   THIEF_VERDICT_TEXT,
+  decodeThiefLog,
   encodeThiefLog,
   isThiefView,
   thiefDealOf,
@@ -36,6 +37,8 @@ import { playWordWin } from "@/components/puzzles/wordBoardFinish";
 import { soundCue } from "@/lib/fx/soundCues";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
+import { TIMELINE_MARK } from "@/lib/duel/standard/timeline";
+import { count, type Achieved } from "@/lib/finish/achieved";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./wordThief.css";
 import "@/polish-word/word-look.css";
@@ -618,6 +621,19 @@ function WordThiefReveal({ puzzle: deal, myExtra }: PuzzleRevealProps) {
 }
 
 /**
+ * Stage 12's shared finish in plain words: the words tried ("Tried 5 words"), read from the move list alone. Points need
+ * the server's dictionary (and the letters, which the phone's half never holds), so the line counts tries, the same on
+ * the phone's half and on the reveal; the points are the server's stored score, shown on the reveal.
+ */
+function achieved(puzzle: unknown, answer: string): Achieved | null {
+  const deal = thiefDealOf(puzzle);
+  if (!deal) return null;
+  const log = typeof answer === "string" ? answer.split(TIMELINE_MARK)[0]! : "";
+  const tries = decodeThiefLog(log, deal.timeLimitMs).moves.length;
+  return count(tries, null, "words", { verb: "Tried" });
+}
+
+/**
  * Everything a PuzzleDefinition needs but key ("wordthief"), category ("word") and generate
  * (`generateWordThief(gameSeed(...), level)`), which the second half adds beside the registry entry. `timeLimitMs` is
  * Normal's; each stored deal carries its own.
@@ -628,6 +644,7 @@ export const wordThiefPuzzleParts = {
   /** Graded from the move list, so any answer "passes" check(); the score is the server's. */
   check: () => true,
   revealHeading: "Your words",
+  achieved,
   IntroExample: WordThiefIntroExample,
   Stage: WordThiefStage,
   Reveal: WordThiefReveal,
