@@ -42,7 +42,7 @@ function race(f) {
   return `<div class="race"><div class="track"></div>${dots}<span class="me" style="left:calc(${f.race.me * 100}% - 8px)"></span><span class="flag">⚑</span></div>`;
 }
 
-function header(game, f) {
+export function header(game, f) {
   const score = f.score ?? { label: "Best", value: game.best ?? 160 };
   return `<header class="hd">
     ${ring(game, f)}

@@ -68,7 +68,7 @@
 A grid is kept only if:
 - it has **one answer with the supply**;
 - it has **two or more without it**, so the supply is needed;
-- `kakuroPersonSolve`, given a supply step ("this digit is used up, so…"), finishes it.
+- `kakuroPersonSolve`, given a supply step ("this digit is used up, so the rest follows"), finishes it.
 
 The grade counts supply deductions like branch points. Grids are still generated live from the seed.
 

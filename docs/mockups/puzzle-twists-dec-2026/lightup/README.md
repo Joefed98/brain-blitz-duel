@@ -96,3 +96,10 @@ Normal keeps a pre-built bank, as today.
 - **Seed and moves only:** the seed deals the board; the answer is today's tap timeline, which now holds the facing taps.
 - **Rival progress at a glance:** squares lit in per cent, as the race strip shows in frame 2.
 - **The first 20 seconds:** the 0 and 4 walls give lamps at once, as today.
+
+## Against Lightbender (Joe's review, 18 Dec 2026)
+
+**They touch on the surface, not in play.** Both have a piece you tap to aim light two ways (a corner lamp; round 2's glass splitter in [Lightbender](../laser/README.md#against-lamplighter)).
+- **Lamplighter:** every lamp is its own fixed light; the job is to light every square with no lamp lighting another. Light stops at the first wall and never bounces.
+- **Lightbender:** one emitter's beam travels, bounces on mirrors and is fired a few times; the job is to route it past bombs to the gems.
+- If Joe wants no overlap at all, Lightbender keeps today's T splitter (arms opposite, not neighbouring) and only cuts its first-shot bonus. The corner lamps stay as signed.

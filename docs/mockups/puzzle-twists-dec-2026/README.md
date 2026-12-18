@@ -1,4 +1,16 @@
-# Puzzle twists · round 1 (18 Dec 2026)
+# Puzzle twists · rounds 1 and 2 (18 Dec 2026)
+
+## Joe's review of round 1 (18 Dec 2026)
+
+- **Rules signed off:** Checkout, Heave, Counterweight, Topsy-Turvy, Kakuro, Trail, Colour Flood, Tents and Trees, Lamplighter.
+- **Double Take:** keep today's game; only the hidden difference is cut.
+- **The look is not signed.** Round 1's boards are a flat new style, not today's live look (Colour Flood's jelly pieces, Topsy-Turvy's 3D board, Trail's tiles, Heave's worker, Double Take's market scene). **Every build puts its twist on today's look, upgraded, not replaced.** No redraw of round 1 is needed now.
+- **Decisions: yes to all twelve as recommended** (listed at the end of round 1 below). Checkout: no treble finishes on Normal, dart limits shown. Heave: the push is refused while the shutter is blocked. Lamplighter: the six-step tap cycle. Counterweight: a move to the other scale counts as a hang. Topsy-Turvy: the wall waits until clear. Colour Flood: colour-match join on Expert only. New stamp keys `tentsRev`, `lampRev`, `trailRev`. The 30 + 20 split on every game, including Colour Flood's par 40 → 20. Gold win edge, red loss edge; DESIGN.md section 9 is updated with the first build. **Tents: build the twist.**
+- **Lamplighter against Lightbender:** see [round 2's Lightbender page](laser/README.md#against-lamplighter).
+
+**Round 2** is in [ROUND-2.md](ROUND-2.md), drawn on today's live boards.
+
+# Round 1
 
 This gallery proposes one planning twist for each of ten live puzzles, and cuts their points-only extras. **It is pictures and words only: nothing is built.** There are no changes under `src/` or `supabase/`, and `bun.lock` is unchanged.
 
