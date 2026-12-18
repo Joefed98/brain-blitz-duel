@@ -26,6 +26,7 @@ import { PAR_MOVES_MAZE_HELP, STANDARD_ATTENTION_HELP } from "./standard/attenti
 import { parMovesDealt, parStrictDealt } from "./parMoves";
 import { preAttentionOverhaulPinned } from "./attentionOverhaul";
 import { ATTENTION_LEVEL_HELP_D3 } from "./attentionLevels";
+import { cupsInstructions } from "./cupsText";
 
 /** The Attention overhaul's help (15 Nov 2026, attentionOverhaul.ts) while its stamps are dealt. */
 const attentionOverhaulDealt = () => !preAttentionOverhaulPinned();
@@ -581,6 +582,8 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: STANDARD_ATTENTION_HELP.symscan(),
     },
+    // Three Cups (Dec 2026, cupsRev 1): cupsText.ts.
+    cups: cupsInstructions(),
     spotdiff: {
       goal: "Find six differences in each of two pictures.",
       how: [
@@ -2568,4 +2571,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   fillomino: { goal: "A region of N squares holds the number N.", how: "Pick a number, then tap squares." },
   bridges: { goal: "Give every island its number of bridges.", how: "Drag towards an island to build a bridge." },
   kakuro: { goal: "Make every run add up to its clue.", how: "Tap a square, then a number." },
+  cups: { goal: "Follow the charge under the cups.", how: "Tap the cup it is under when they stop." },
 };

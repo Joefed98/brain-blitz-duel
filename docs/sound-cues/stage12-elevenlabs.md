@@ -47,6 +47,8 @@ to the library's median for their length (`docs/sound-cues/levels-nov-2026.md`),
 | `countup.finish` | Tally | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `cross.signature` | Spacewalk | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `cross.finish` | Spacewalk | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
+| `cups.signature` | Three Cups | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
+| `cups.finish` | Three Cups | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `curling.signature` | Curl Champ | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |
 | `curling.finish` | Curl Champ | The game's designed finish, after the score is locked (stage 12 identity slot) | silent until recorded | 0–1 | 1200 ms |
 | `equation.signature` | Operator | The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) | silent until recorded | 0–1 | 800 ms |

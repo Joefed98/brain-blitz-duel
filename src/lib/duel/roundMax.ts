@@ -86,6 +86,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   fillomino: 200,
   bridges: 200,
   kakuro: 200,
+  // Three Cups (Dec 2026, cupsRev 1), born on the scoring standard.
+  cups: 200,
   tents: 200,
   // Arcade
   balltrack: 200, // expansion E6, btRev 7 (btRev 8: the arcade scoring standard)

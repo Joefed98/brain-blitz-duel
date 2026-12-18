@@ -4,6 +4,7 @@ import { paintGate, paintLaneGlow } from "@/lib/arcade/colourClash.renderer";
 import { MAZE_E, MAZE_N, MAZE_S, MAZE_W } from "@/lib/duel/maze";
 import type { SpotShape } from "@/lib/duel/types";
 import { TallyDefs, TallyGlyph } from "@/puzzles/countUp";
+import { cupsGeometry, drawCupsScene, CUPS_RING_GOLD } from "@/puzzles/cupsScene";
 import { MazeBoard } from "@/puzzles/mazeDash";
 import { Board as PairBoard } from "@/puzzles/pairMatch";
 import { CellBox as EagleCell } from "@/puzzles/symbolScan";
@@ -143,6 +144,21 @@ export const ATTENTION_SCENES: SceneSet = {
       </div>
     </Scaled>
   )),
+
+  // Three Cups: the game's own table and cups (cupsScene.ts), three silver cups on the felt, the middle one lifted off the
+  // glowing charge with a gold ring round it. The table is pulled up so the cups fill the square.
+  cups: canvasScene((c, k) => {
+    const g = { ...cupsGeometry(104, 104, 3), baseY: 80, tableTop: 26, tableBot: 104 };
+    drawCupsScene(c, g, k, null, {
+      cups: [
+        { slot: 0, arc: 0, raise: 0 },
+        { slot: 1, arc: 0, raise: 1, ring: CUPS_RING_GOLD },
+        { slot: 2, arc: 0, raise: 0 },
+      ],
+      charge: { slot: 1 },
+      t: 0.3,
+    });
+  }),
 
   // Mixed Signals: the word RED in blue ink falling towards its three lit gates (red, blue, green).
   stroop: canvasScene((c) => {

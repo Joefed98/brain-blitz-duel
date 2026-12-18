@@ -9,6 +9,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   bintoss: "Swish",
   blockparty: "Tessellate",
   bomb: "Bomb Defusal",
+  cups: "Three Cups",
   breaker: "Breaker",
   pinball: "Pinball",
   minesweeper: "Minefield",

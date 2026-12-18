@@ -226,6 +226,11 @@ def _picture(x):
 M["spotdiff"] = [eo(*_picture(1.6), circ(7.8, 8.4, 1.4)), eo(*_picture(12.8), circ(19, 8.4, 3.3), circ(19, 8.4, 2.2))]
 # Matchmaker: two cards fanned, the same heart on both.
 M["pairmatch"] = [eo(rbox(8, 12.6, 9, 13, -12), heart(8.1, 12.6, 4.8)), eo(rbox(16, 11.4, 9, 13, 12), heart(15.9, 11.4, 4.8))]
+# Three Cups: three cups on the table, the middle one lifted off its charge (a bolt, so never Ball Track's ball).
+def _cup(x, y):
+    return [poly((x, y + 1.6), (x + 6.4, y + 1.6), (x + 5.6, y + 9.4), (x + .8, y + 9.4)), rr(x - .5, y, 7.4, 1.6, .7)]
+M["cups"] = [*_cup(1.6, 12.6), *_cup(16, 12.6), *_cup(8.8, 1.5),
+             poly((12.9, 13.2), (10.2, 18), (12, 18), (11.1, 22.5), (13.8, 17.2), (12, 17.2))]
 # Thirteen: a pyramid of playing cards, each with its pip (portrait cards, so never Integer Pyramid's stones).
 def _card(x, y, pip):
     w, h = 5.2, 6.7

@@ -24,6 +24,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   codeword: ["#2B4E8F", "#1D3561", "#0C1628"],
   countup: ["#7E356A", "#552448", "#230F1E"],
   cross: ["#2342C1", "#182D83", "#0A1236"],
+  cups: ["#7E356A", "#552448", "#230F1E"],
   curling: ["#145671", "#0E3B4E", "#061820"],
   dig: ["#145A4E", "#0D3D35", "#061916"],
   dual: ["#912C2C", "#631E1E", "#290C0C"],

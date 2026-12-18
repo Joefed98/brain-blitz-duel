@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
-| UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
+| game event | 49 | 0 | 1066 | 1115 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
+| UI tap | 4 | 0 | 66 | 70 |
+| fail sting | 4 | 0 | 86 | 90 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 219 | 1 | 1710 | 1930 |
 
 ## Silent and placeholder cues
 
@@ -265,6 +265,20 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `countup.signature` | Tally: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `countup.signature` |
 | `countup.finish` | Tally: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `countup.finish` |
+
+### Three Cups
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `cups.signature` | Three Cups: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `cups.signature` |
+| `cups.finish` | Three Cups: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `cups.finish` |
+| `cups.lift` | Three Cups: a round starts: the cup lifts to show the charge under it [three-cups.md] |  | 5–40 (per move) | silent | none | 250 | UI tap | `cups.lift` |
+| `cups.swap` | Three Cups: each move of the shuffle starts, a real swap or a fake one alike (so the sound never gives a fake away) [three-cups.md] |  | 5–40 (per move) | silent | none | 120 | game event | `cups.swap` |
+| `cups.pick` | Three Cups: a tap (or a key) picks a cup [three-cups.md] |  | 5–40 (per move) | silent | none | 100 | game event | `cups.pick` |
+| `cups.right` | Three Cups: a round's result: the picked cup lifts on the charge [three-cups.md] |  | 5–40 (per move) | silent | none | 350 | game event | `cups.right` |
+| `cups.wrong` | Three Cups: a round's result: a wrong or missed pick, the right cup lifts [three-cups.md] |  | 5–40 (per move) | silent | none | 300 | fail sting | `cups.wrong` |
+| `cups.win` | Three Cups: the finish on the board: every cup lights in turn [three-cups.md] |  | 5–40 (per move) | silent | none | 1500 | game event | `cups.win` |
+| `cups.loss` | Three Cups: the finish on the board: your cup lifts empty, then the right one [three-cups.md] |  | 5–40 (per move) | silent | none | 900 | game event | `cups.loss` |
 
 ### Chroma Lines
 
@@ -787,6 +801,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Matchmaker | attention | yes | music_attention_2 (shared) | `music_attention_pairmatch` |
 | Mixed Signals | attention | practice only | music_attention_3 (shared) | `music_attention_stroop` |
 | Tally | attention | practice only | music_attention_1 (shared) | `music_attention_countup` |
+| Three Cups | attention | yes | music_attention_1 (shared) | `music_attention_cups` |
 | Chroma Lines | pattern | yes | music_logic_2 (shared) | `music_pattern_flow` |
 | Gradient | pattern | practice only | music_pattern_1 (shared) | `music_pattern_tiles` |
 | Gridlock | pattern | yes | music_pattern_2 (shared) | `music_pattern_unblock` |
@@ -1709,6 +1724,12 @@ Grouped by game or screen.
 | `countup.revealTick` | Tally: The reveal lights each counted shape in turn (pitched up a little each time) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.revealTick` | 40 | game event | `countup.revealTick` |
 | `countup.soClose` | Tally: The reveal: a tray one off ("So close") [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.soClose` | 400 | game event | `countup.soClose` |
 | `music.countup` | Tally round bed (retired, practice): music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_countup` |
+
+### Three Cups
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.cups` | Three Cups round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_cups` |
 
 ### Chroma Lines
 
@@ -3327,7 +3348,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
 | `music_speed_2` | music | `music.numhunt`, `music.chain` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
-| `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
+| `music_attention_1` | music | `music.spotdiff`, `music.countup`, `music.cups` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
 | `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |

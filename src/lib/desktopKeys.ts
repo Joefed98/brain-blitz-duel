@@ -88,6 +88,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   maze: [["← → ↑ ↓", "move"]],
   spotdiff: [["Enter / N", "next picture"]],
   symscan: [["Enter", "submit"]],
+  cups: [["1–5", "pick a cup"]],
   // Number
   balance: [["← → ↑ ↓", "move"], ["Space", "pick a weight, then a notch"]],
   checkout: [["Enter", "throw"], ["Z", "undo"]],

@@ -829,6 +829,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }),
+  cups: pz("attention"),
   spotdiff: pz("attention", (c) => {
     board(c, "#2A2230", "#1A1620", "rgba(255,107,214,0.35)", { inset: 6 });
     c.fillStyle = "rgba(138,90,52,0.35)";
