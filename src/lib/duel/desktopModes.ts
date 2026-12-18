@@ -111,6 +111,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   numhunt: WIDE_PUZZLE,
   stopwatch: WIDE_PUZZLE,
   chain: WIDE_PUZZLE,
+  truecolours: WIDE_PUZZLE,
   whack: { mode: "tall", why: "Bonk's meadow is a side-on scene: full height" },
   clayshoot: { mode: "tall", why: "side-on sky: full height, scenery out to both sides" },
   // Attention

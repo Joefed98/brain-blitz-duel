@@ -264,6 +264,11 @@ export const SPEED_LEVEL_LINES: Readonly<Record<string, Readonly<Partial<Record<
     hard: "Hard: 10 targets from 40 up to 250, falling faster, with lots of ×2 tiles.",
     expert: "Expert: 8 targets from 150 up to 400, every operator, falling faster.",
   },
+  truecolours: {
+    easy: "Easy: 5 objects, two on a card, and 3.0 seconds a card.",
+    hard: "Hard: 6 objects, three on a card, 2.0 seconds a card, and upside-down cards.",
+    expert: "Expert: 7 objects, 1.6 seconds a card, upside-down cards and word cards.",
+  },
   clayshoot: {
     easy: "Easy: 20 slower clays, 3 doubles and 6 birds.",
     hard: "Hard: 30 fast clays, every one in a double, and 24 birds.",

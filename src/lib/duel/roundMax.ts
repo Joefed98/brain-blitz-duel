@@ -86,6 +86,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   fillomino: 200,
   bridges: 200,
   kakuro: 200,
+  // True Colours (Dec 2026), born on 200.
+  truecolours: 200,
   tents: 200,
   // Arcade
   balltrack: 200, // expansion E6, btRev 7 (btRev 8: the arcade scoring standard)

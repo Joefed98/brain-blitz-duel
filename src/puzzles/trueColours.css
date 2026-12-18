@@ -1,0 +1,131 @@
+/* True Colours' stage (round 3 of the new-games gallery, signed 18 Dec 2026): the walnut-and-felt table on the Speed
+   gradient, drawn to the arena's measured size; the dock holds the round's twenty cards as pips and the wrong marks. */
+.tc-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.tc-arena {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tc-arena[data-live] {
+  flex: none;
+}
+.tc-svg {
+  display: block;
+  flex: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.45));
+}
+.tc-twin {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-weight: 700;
+}
+.tc-dock {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(40 20 12 / 0.75), rgb(10 5 4 / 0.75));
+  box-shadow: inset 0 1px 0 rgb(255 220 180 / 0.1), 0 6px 18px rgb(0 0 0 / 0.35);
+  border: 1px solid color-mix(in srgb, var(--jz-gold) 25%, transparent);
+}
+.tc-pips {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 3px;
+}
+.tc-pips i {
+  height: 12px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.12);
+}
+.tc-pips i[data-st="ok"] {
+  background: var(--jz-win);
+}
+.tc-pips i[data-st="slip"] {
+  background: var(--category-speed);
+}
+.tc-pips i[data-st="bad"] {
+  background: var(--jz-loss);
+}
+.tc-pips i[data-st="cur"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--category-speed);
+}
+.tc-strk {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tc-strk span {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--jz-text-2);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-right: 2px;
+}
+.tc-strk i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.25);
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--jz-text);
+}
+.tc-strk i[data-on] {
+  background: var(--jz-loss);
+  border-color: var(--jz-loss);
+}
+.tc-reveal,
+.tc-intro {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.tc-reveal-line {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+  max-width: 340px;
+  font-weight: 700;
+}
+.tc-reveal-slip {
+  color: var(--category-speed);
+}
+
+/* The frame's rule for a finish (puzzle-frame-check): a win leaves the table lit, a loss leaves it dimmed. Held states,
+   so reduced motion shows them too. */
+.tc-stage[data-result="win"] .tc-svg {
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.45)) brightness(1.12);
+}
+.tc-stage[data-result="loss"] .tc-svg {
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.45)) brightness(0.85) saturate(0.85);
+}

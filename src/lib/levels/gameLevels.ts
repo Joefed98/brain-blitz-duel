@@ -37,6 +37,7 @@ import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
 const ATTENTION_PROOF = "scripts/attention-levels-check.ts";
 import { ASCEND_LEVELS, BONK_LEVELS, CHAIN_LEVELS, FLASH_LEVELS, PULL_LEVELS, TENFALL_LEVELS } from "./speedLevels";
+import { TRUE_COLOURS_LEVEL_RULES } from "@/lib/duel/trueColours";
 import { BEAT_LEVELS_V13, BLOCKFALL_LEVELS_V3, BREAKER_LEVELS, BURST_LEVELS_SMALL, CROSS_LEVELS_V14, HOVER_LEVELS_V12, PINBALL_LEVELS, RALLY_LEVELS_V14, SNAKE_LEVELS_V16, WAVEFRONT_LEVELS_WIDE } from "@/lib/arcade/retroLevels";
 
 /** How a level's boards are proven to have exactly one solution. */
@@ -541,6 +542,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...CHAIN_LEVELS.easy }, oneSolution: { open: "a speed game: each link's charm is fixed, only taps are timed" } },
       hard: { settings: { ...CHAIN_LEVELS.hard }, oneSolution: { open: "a speed game: each link's charm is fixed, only taps are timed" } },
       expert: { settings: { ...CHAIN_LEVELS.expert }, oneSolution: { open: "a speed game: each link's charm is fixed, only taps are timed" } },
+    },
+  },
+  // True Colours (trueColours.ts TRUE_COLOURS_LEVEL_RULES, Dec 2026): objects on the table and on a card, each card's
+  // window and its "full by" time, the trick cards. Normal is 5 objects, 2.4 s a card. Every card dealt has exactly one
+  // right grab (asserted by the deal, counted again in truecolours-check).
+  truecolours: {
+    levels: {
+      easy: { settings: { ...TRUE_COLOURS_LEVEL_RULES.easy }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
+      hard: { settings: { ...TRUE_COLOURS_LEVEL_RULES.hard }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
+      expert: { settings: { ...TRUE_COLOURS_LEVEL_RULES.expert }, oneSolution: { proof: "scripts/truecolours-check.ts" } },
     },
   },
   // Bonk: how long a target stays up (start and end of the run), the most up at once, the rule flips, the hedgehogs.

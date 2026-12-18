@@ -30,6 +30,7 @@ export const PERFECT_MOMENTS = {
   reaction: { name: "Lightning", kept: false },
   numhunt: { name: "Clean climb", kept: false },
   chain: { name: "Unbroken", kept: false },
+  truecolours: { name: "Twenty in a row", kept: false },
   whack: { name: "Diamond", kept: true },
   tendrop: { name: "Clean ten", kept: false },
   clayshoot: { name: "Double", kept: false },

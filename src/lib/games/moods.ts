@@ -21,7 +21,7 @@ export const MOODS: readonly Mood[] = [
     id: "warmup",
     title: "Two-minute warm-up",
     line: "Quick and sharp: Speed and Attention",
-    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch"],
+    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch", "truecolours"],
   },
   {
     id: "think",

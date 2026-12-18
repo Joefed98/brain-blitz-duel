@@ -270,6 +270,7 @@ const LADDER_LIMITS: Partial<Record<PuzzleType, number>> = {
   safe: SAFE_TIME_MS,
   gravity: GRAV_TIME_MS,
   chain: CHAIN_TIME_MS,
+  truecolours: 60_000,
 };
 
 function elapsedMs(result: RoundResultRow, puzzle: PuzzleData): number {
@@ -1749,6 +1750,16 @@ const gridSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: `${Number(result.extra?.["right"] ?? 0)} / ${Number(result.extra?.["total"] ?? 0)} right`, detail: [] };
 };
 
+/** True Colours (Dec 2026): cards right, strikes and the average grab; the server's own figures. */
+const trueColoursSummary: SummaryBuilder = (result) => {
+  const x = result.extra ?? {};
+  const right = Number(x["right"] ?? 0);
+  const strikes = Number(x["strikes"] ?? 0);
+  const avg = Number(x["avgMs"]);
+  const slips = strikes === 0 ? "no slips" : `${strikes} ${strikes === 1 ? "slip" : "slips"}`;
+  return { summary: `${right} / 20 right, ${slips}${Number.isFinite(avg) ? `, average ${(avg / 1000).toFixed(2)} s` : ""}`, detail: [] };
+};
+
 const lightUpSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
   const progress = progressOf(result, puzzle);
@@ -1922,6 +1933,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   bomb: bombSummary,
   gravity: gravitySummary,
   chain: chainSummary,
+  truecolours: trueColoursSummary,
   nonogram: nonogramSummary,
   pairmatch: pairMatchSummary,
   flood: floodSummary,
@@ -2038,6 +2050,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   bomb: () => null,
   gravity: (p) => (p.type === "gravity" && p.minMoves ? `${p.minMoves} tilts` : null),
   chain: () => null,
+  truecolours: () => null,
   nonogram: () => "The picture",
   pairmatch: (p) => (p.type === "pairmatch" ? `${pairsOf(p)} pairs` : null),
   flood: (p) => (p.type === "flood" ? `par ${p.par}` : null),
