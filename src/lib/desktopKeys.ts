@@ -70,6 +70,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   wordfall: [["Mouse", "tiles"], ["Enter", "enter word"]],
   // Speed (keys from 21 Nov 2026; Flash and Ascend Joe's picks)
   reaction: [["Space / Enter", "tap"]],
+  snap: [["Space / Enter", "tap"]],
   numhunt: [["← → ↑ ↓", "move to a disc"], ["Space", "tap it"]],
   chain: [["← → ↑ ↓", "move"], ["Space", "tap"]],
   // Word

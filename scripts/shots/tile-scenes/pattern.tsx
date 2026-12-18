@@ -1,5 +1,5 @@
 /** Pattern games' tile scenes, built from each game's own boards, art components and CSS (scene.tsx has the rules). */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { BlockBoard } from "@/components/puzzles/BlockPartyPuzzle";
 import { UnblockBoard } from "@/components/puzzles/UnblockPuzzle";
@@ -14,6 +14,7 @@ import type { MirrorPlacement } from "@/lib/duel/types";
 import { FlowBoard } from "@/puzzles/flow";
 import { LaserBoard } from "@/puzzles/laser";
 import { PipesBoard } from "@/puzzles/pipes";
+import { TrioCardFace } from "@/puzzles/trio";
 
 import { Scaled, TILE, domScene, type SceneSet } from "./scene";
 
@@ -54,6 +55,19 @@ const RING_ROW = [0, 1, 2, 3, 0, 1, 2, 3];
 const RING_SEGMENTS = [0, 1, 0, 0, 0].map((offset) => RING_ROW.map((_c, i) => RING_ROW[(i + offset) % 8]!));
 
 export const PATTERN_SCENES: SceneSet = {
+  // Trio: a trio on the table, one, two and three wedges in the three colours, the middle one picked (gold-ringed, raised).
+  trio: domScene(() => (
+    <Scaled x={0} y={0} scale={1} attrs={{ "data-puzzle-play": "", "data-category": "pattern" }}>
+      <div className="trio-stage" style={{ position: "relative", width: TILE, height: TILE, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <div className="trio-table" style={{ "--cw": "30px", "--ch": "46px", "--gap": "5px", "--mg": "2px", "--ms": "12px", marginTop: 6 } as CSSProperties}>
+          <TrioCardFace card={1} px={12} />
+          <TrioCardFace card={13} px={12} state="sel" />
+          <TrioCardFace card={25} px={12} />
+        </div>
+      </div>
+    </Scaled>
+  )),
+
   pipes: domScene(() => (
     <Box x={4} y={4} size={TILE - 8} attrs={{ "data-polish": "pipes" }}>
       <PipesBoard tiles={PIPE_TILES} source={4} connected={PIPE_WET} cols={3} gap={3} />

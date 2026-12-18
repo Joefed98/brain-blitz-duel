@@ -114,6 +114,10 @@ const RAISED: PuzzleType[] = [
   "ricochet",
   // Bastion bastionRev 2 (1 Nov 2026, docs/arcade-standard/bastion.md): the tank-defence shooter, born on the standard.
   "bastion",
+  // Snap (Dec 2026, docs/snap-trio-dec-2026.md): the Speed matching game, born on the puzzle scoring standard.
+  "snap",
+  // Trio (Dec 2026, docs/snap-trio-dec-2026.md): the Pattern trio-finding game, born on the puzzle scoring standard.
+  "trio",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 52 | 0 | 1066 | 1118 |
+| music | 6 | 0 | 112 | 118 |
+| success sting | 158 | 0 | 107 | 265 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
+| fail sting | 6 | 0 | 86 | 92 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 225 | 1 | 1711 | 1937 |
 
 ## Silent and placeholder cues
 
@@ -204,6 +204,19 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `clayshoot.signature` | Pull!: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `clayshoot.signature` |
 | `clayshoot.finish` | Pull!: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `clayshoot.finish` |
 
+### Snap
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `snap.hit` | Snap: A right tap on a match: a crisp card slap, pitched up a step for each match in a row [snap.md] |  | 5–40 (per move) | silent | none | 90 | game event | `snap.hit` |
+| `snap.wrong` | Snap: A tap when the cards don't match: a short muted buzz, the card shakes [snap.md] |  | 5–40 (per move) | silent | none | 140 | fail sting | `snap.wrong` |
+| `snap.miss` | Snap: A match that went by untapped: a soft low thud as the card dims [snap.md] |  | 5–40 (per move) | silent | none | 160 | fail sting | `snap.miss` |
+| `snap.rule` | Snap: A new rule (colour, then make ten): a short sweep as the rule banner crosses the board [snap.md] |  | 5–40 (per move) | silent | none | 420 | game event | `snap.rule` |
+| `snap.deal` | Snap: A new card lands on the pile: a quiet card flick (at most one every 120 ms) [snap.md] |  | 5–40 (per move) | silent | none | 40 | game event | `snap.deal` |
+| `snap.finish` | Snap: The last card is played and the round is won: the deck lights up gold [snap.md] |  | 0–1 | silent | none | 700 | success sting | `snap.finish` |
+| `snap.signature` | Snap: The game's own short signature: the intro's title and its perfect moment (identity slot) [snap.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `snap.signature` |
+| `snap.fail` | Snap: The round ends short of the finish: the deck dims [snap.md] |  | 5–40 (per move) | silent | none | 600 | game event | `snap.fail` |
+
 ### Tenfall
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -329,6 +342,18 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `gravity.signature` | Topsy-Turvy: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `gravity.signature` |
 | `gravity.finish` | Topsy-Turvy: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `gravity.finish` |
+
+### Trio
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `trio.pick` | Trio: A card picked or put back: a light card tick [trio.md] |  | 5–40 (per move) | silent | none | 60 | game event | `trio.pick` |
+| `trio.found` | Trio: Three cards make a trio: a bright three-note chime as the cards light gold [trio.md] |  | 5–40 (per move) | silent | none | 380 | game event | `trio.found` |
+| `trio.wrong` | Trio: Three cards that are not a trio: a dull clack as the table locks for 3 s [trio.md] |  | 5–40 (per move) | silent | none | 220 | fail sting | `trio.wrong` |
+| `trio.goal` | Trio: The goal's last trio: a rising flourish (play carries on) [trio.md] |  | 5–40 (per move) | silent | none | 520 | game event | `trio.goal` |
+| `trio.finish` | Trio: The round ends with the goal reached: every card lights up gold [trio.md] |  | 0–1 | silent | none | 900 | success sting | `trio.finish` |
+| `trio.signature` | Trio: The game's own short signature: the intro's title and its perfect moment (identity slot) [trio.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `trio.signature` |
+| `trio.fail` | Trio: The round ends short of the goal: the table dims round a trio still on it [trio.md] |  | 5–40 (per move) | silent | none | 600 | game event | `trio.fail` |
 
 ### Turntable
 
@@ -779,6 +804,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Don’t Break the Chain | speed | yes | music_speed_2 (shared) | `music_speed_chain` |
 | Flash | speed | yes | music_speed_1 (shared) | `music_speed_reaction` |
 | Pull! | speed | yes | music_speed_3 (shared) | `music_speed_clayshoot` |
+| Snap | speed | yes | music_speed_2 (shared) | `music_speed_snap` |
 | Tenfall | speed | yes | music_number_3 (shared) | `music_speed_tendrop` |
 | Bomb Defusal | attention | yes | music_logic_3 (shared) | `music_attention_bomb` |
 | Double Take | attention | yes | music_attention_1 (shared) | `music_attention_spotdiff` |
@@ -796,6 +822,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Skid | pattern | yes | music_pattern_2 (shared) | `music_pattern_iceslide` |
 | Tessellate | pattern | yes | music_pattern_1 (shared) | `music_pattern_blockparty` |
 | Topsy-Turvy | pattern | yes | music_pattern_3 (shared) | `music_pattern_gravity` |
+| Trio | pattern | yes | music_pattern_1 (shared) | `music_pattern_trio` |
 | Turntable | pattern | practice only | music_pattern_1 (shared) | `music_pattern_rings` |
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
@@ -1604,6 +1631,12 @@ Grouped by game or screen.
 | `clayshoot.spent` | A run that falls short: the gun breaks open and both spent shells tumble out in smoke [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.spent` | 200 | game event | `clayshoot.spent` |
 | `music.clayshoot` | Pull! round bed: music_speed_3 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_3` (shared) | 60000 | music | `music_speed_clayshoot` |
 
+### Snap
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.snap` | Snap round bed: music_speed_2 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_2` (shared) | 60000 | music | `music_speed_snap` |
+
 ### Tenfall
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -1839,6 +1872,12 @@ Grouped by game or screen.
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another [pattern.md (Topsy-Turvy (gravity))] |  | 0–1 | recorded sound | `gravity.solve` | 1150 | success sting | `gravity.solve` |
 | `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.missed` | 600 | fail sting | `gravity.missed` |
 | `music.gravity` | Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_gravity` |
+
+### Trio
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.trio` | Trio round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_trio` |
 
 ### Turntable
 
@@ -3325,12 +3364,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_number_2` | music | `music.checkout`, `music.balance`, `music.numpyramid`, `music.kakuro` | loop |
 | `music_number_3` | music | `music.numline`, `music.tendrop` | loop |
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
-| `music_speed_2` | music | `music.numhunt`, `music.chain` | loop |
+| `music_speed_2` | music | `music.numhunt`, `music.chain`, `music.snap` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
 | `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
-| `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |
+| `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.trio`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
 | `music_logic_1` | music | `music.sudoku`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |

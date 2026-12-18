@@ -113,6 +113,8 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   swapword: {"goal":"Swap tiles until all six words read correctly.","how":["Drag a tile onto another to swap.","Gold is in place; teal belongs elsewhere.","Finish in par swaps for a bonus. Swaps are limited."]},
   lightup: {"goal":"Place bulbs so every white square is lit.","how":["A bulb lights its row and column to a wall.","Bulbs must never light each other.","A wall’s number is how many bulbs touch it."]},
   tents: {"goal":"Pitch one tent beside every tree.","how":["Tap a cell for a tent; again for grass.","Tents never touch, even diagonally.","Signposts give each row’s and column’s tents."]},
+  snap: {"goal":"Tap when the new card matches the one before.","how":["First match the number, then the colour, then two cards that add up to ten.","Cards come faster and faster. A new rule gets a short pause first.","Only tap a match: a wrong tap costs points."]},
+  trio: {"goal":"Find trios: three cards where each feature is all the same or all different.","how":["Each card has a shape, a colour, a fill and a count (one, two or three marks; Easy always shows one).","Pick three cards. For a trio, each feature must be the same on all three, or different on all three.","A wrong pick locks the table for 3 s."]},
 };
 
 /** The levels whose lines differ from Normal's (the Speed levels). */

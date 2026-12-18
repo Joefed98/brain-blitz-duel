@@ -1,6 +1,8 @@
 import type { BtCourse } from "@/lib/arcade/ballTrack";
 import type { OrbitExtrasRow, OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib/arcade/orbitRev3";
 import type { RemovedPuzzleType } from "./removedGames";
+import type { SnapPuzzleData } from "./snap";
+import type { TrioPuzzleData } from "./trio";
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -78,6 +80,8 @@ export type PuzzleType =
   | "dig"
   | "letterwheel"
   | "strikeout"
+  | "snap"
+  | "trio"
   | "codeword"
   | "swapword"
   | "snip"
@@ -492,6 +496,8 @@ export type PuzzleData =
   | BeatPuzzleData
   | WhackPuzzleData
   | TenDropPuzzleData
+  | SnapPuzzleData
+  | TrioPuzzleData
   | ClayShootPuzzleData
   | WordfallPuzzleData
   | TentsPuzzleData

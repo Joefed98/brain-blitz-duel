@@ -111,6 +111,10 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // Snap: the whole run is public (the phone draws every card); the grade is the server's replay of the tap log.
+  snap: [],
+  // Trio: the whole deck is public (the phone draws every card as it lands); the grade is the server's replay of the claim log.
+  trio: [],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

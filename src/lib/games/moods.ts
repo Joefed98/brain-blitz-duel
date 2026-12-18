@@ -21,7 +21,7 @@ export const MOODS: readonly Mood[] = [
     id: "warmup",
     title: "Two-minute warm-up",
     line: "Quick and sharp: Speed and Attention",
-    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch"],
+    games: ["reaction", "numhunt", "whack", "tendrop", "spotdiff", "chain", "clayshoot", "maze", "bomb", "pairmatch", "snap"],
   },
   {
     id: "think",
@@ -39,7 +39,7 @@ export const MOODS: readonly Mood[] = [
     id: "shapes",
     title: "Shapes and spaces",
     line: "Pattern puzzles",
-    games: ["unblock", "laser", "flow", "blockparty", "pipes", "iceslide", "push", "gravity"],
+    games: ["unblock", "laser", "flow", "blockparty", "pipes", "iceslide", "push", "gravity", "trio"],
   },
   {
     id: "words",
