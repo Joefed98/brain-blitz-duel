@@ -3,6 +3,7 @@
  * 200). Every figure a starting point: each number is one named constant here (the speed line's two times are the
  * level's, stored in the race), read by the server's grade (sprint.server.ts), the help text and the checks. Pure, shared.
  */
+import { scoreList } from "../scoreList";
 
 /** Speed points on a finish, from the race time (the stored race's `speedFullMs` → all, `speedZeroMs` → none). */
 export const SPRINT_SPEED_MAX = 30;
@@ -42,3 +43,23 @@ export function sprintScoreLines(speedFullMs = 11_000): string[] {
     `Short of the line: up to ${SPRINT_UNFINISHED_MAX} for the distance you ran in rhythm.`,
   ];
 }
+
+/**
+ * The "?" help's SCORE list (scoreList: one line a part, then "Total 200."). The speed line names Normal's times unless
+ * a level's are given; the level lines say each level's own.
+ */
+export function sprintHelp(speedFullMs = 11_000, speedZeroMs = 20_000): string {
+  return scoreList(
+    [
+      { label: "Finish", how: "cross the line", fixed: 150 },
+      { label: "Speed", how: `a time of ${(speedFullMs / 1000).toFixed(1)} s or quicker for all of it, falling to 0 at ${(speedZeroMs / 1000).toFixed(0)} s`, max: SPRINT_SPEED_MAX },
+      { label: "Clean hurdles", how: "a share for each hurdle cleared", max: SPRINT_HURDLES_MAX },
+      { label: "No stumbles", how: `${SPRINT_CLEAN_PER_SLIP} less for each stumble or mistimed jump`, max: SPRINT_CLEAN_MAX },
+      { label: "Not finished", how: "the distance you ran in rhythm", max: SPRINT_UNFINISHED_MAX },
+    ],
+    { total: 200 },
+  );
+}
+
+/** The round intro's SCORE line (at most 90 characters, no scoring terms). */
+export const SPRINT_INTRO = "Cross the line for 150; more for a fast time, clean hurdles and no stumbles. Up to 200.";

@@ -18,6 +18,7 @@ import { prePatternDec14Pinned } from "./patternDec14";
 import { blockPatternIntro } from "./standard/patternText"; // tessellate (Pattern overhaul)
 import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
+import { SPRINT_INTRO } from "./standard/sprintRules";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
 
@@ -67,6 +68,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // Depth to 200 (tapRev 5): depth/speedTexts.ts.
     reaction: FLASH_DEPTH_INTRO,
     stopwatch: BANGON_DEPTH_INTRO,
+    sprint: SPRINT_INTRO,
     // The scoring standard (27 Oct 2026): standard/attentionTexts.ts.
     numhunt: STANDARD_ATTENTION_INTRO.numhunt,
     chain: STANDARD_ATTENTION_INTRO.chain,

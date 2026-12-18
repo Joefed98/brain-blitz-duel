@@ -33,6 +33,7 @@ const YOURS = new Set([
   "reaction",
   "tubes",
   "stopwatch",
+  "sprint",
   "tendrop",
   "tower",
   "whack",

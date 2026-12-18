@@ -336,6 +336,80 @@ ok(SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX + SPRINT_SPEED_MAX === 50 && SPRINT_CLE
   ok(clean.parts.kind === "finish" && clean.parts.efficiency === SPRINT_HURDLES_MAX + SPRINT_CLEAN_MAX, "a perfect race takes the whole bonus");
 }
 
+/*
+ * 4c. The rooms' deal path (the second half): generatePuzzle deals the race a room stores, from the room seed salted by type,
+ * and gradeAnswer (the server's one grader: grade.ts's case, then the scoring standard's game) replays a perfect run's
+ * log to 200 at every level. Easy has no wobble, so it deals one race only: that race is checked outright. The other
+ * levels deal from a 31-bit seed: 3,000 room seeds a level, then every corner of the wobble box (every hurdle at its
+ * least, its most, alternating, and each hurdle alone at either end) built by hand and kept to the deal's rules.
+ */
+{
+  const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+  const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
+  const { sprintDealProblems } = await import("../src/lib/duel/sprint");
+  const serverScore = (p: SprintPuzzleData, log: string) => gradeAnswer(p as never, log, SPRINT_TIME_MS);
+  const ROOM_SEEDS = 3_000;
+  for (const name of SPRINT_LEVEL_NAMES) {
+    const level = SPRINT_LEVELS[name];
+    const races = new Map<string, SprintPuzzleData>();
+    let short: string | null = null;
+    let checked = 0;
+    for (let s = 0; s < ROOM_SEEDS; s++) {
+      const p = generatePuzzle("sprint", { level: name === "normal" ? undefined : name, bankSeed: 50_000 + s * 7_919 }) as SprintPuzzleData;
+      if (s === 0) ok(p.type === "sprint" && p.sprintRev === 1 && (p.level ?? "normal") === name, `${name}: generatePuzzle stamps the race (sprintRev 1, its level)`);
+      const key = p.hurdles.join(",");
+      if (races.has(key)) continue;
+      races.set(key, p);
+      const g = serverScore(p, sprintKitLog(p, "perfect", s));
+      checked++;
+      if (g.score !== 200 && !short) short = `bank seed ${50_000 + s * 7_919}: ${g.score} (hurdles ${key})`;
+    }
+    ok(short === null, `${name}: a perfect run on each of the ${checked} different races ${ROOM_SEEDS} room seeds dealt scores 200 through gradeAnswer${short ? `; first short ${short}` : ""}`);
+    if (name === "easy") ok(races.size === 1 && level.hurdleJitterMm === 0, `easy: no wobble, so every room is dealt the same one race (${races.size} seen), and it is proved above`);
+    if (level.hurdleJitterMm > 0) {
+      const base = generateSprint(1, lv(name));
+      const places = Array.from({ length: 10 }, (_, k) => SPRINT_FIRST_HURDLE_MM + k * SPRINT_HURDLE_GAP_MM);
+      const j = level.hurdleJitterMm;
+      const layouts: [string, number[]][] = [
+        ["every hurdle at its least", places.map(() => -j)],
+        ["every hurdle at its most", places.map(() => j)],
+        ["alternating least and most", places.map((_, k) => (k % 2 ? j : -j))],
+        ["alternating most and least", places.map((_, k) => (k % 2 ? -j : j))],
+        ["bunched to the middle", places.map((_, k) => (k < 5 ? j : -j))],
+        ["spread to the ends", places.map((_, k) => (k < 5 ? -j : j))],
+      ];
+      for (let k = 0; k < 10; k++) for (const end of [-j, j]) layouts.push([`hurdle ${k + 1} alone at ${end > 0 ? "its most" : "its least"}`, places.map((_, i) => (i === k ? end : 0))]);
+      let bad: string | null = null;
+      for (const [label, wob] of layouts) {
+        const p: SprintPuzzleData = { ...base, hurdles: places.map((h, k) => h + wob[k]!) };
+        const problems = sprintDealProblems(p);
+        if (problems.length) {
+          bad ??= `${label}: breaks the deal's rules (${problems.join("; ")})`;
+          continue;
+        }
+        const g = serverScore(p, sprintKitLog(p, "perfect", 7));
+        if (g.score !== 200) bad ??= `${label}: ${g.score}`;
+      }
+      ok(bad === null, `${name}: a perfect run scores 200 through gradeAnswer on every corner of the ±${j} mm wobble box (${layouts.length} layouts)${bad ? `; ${bad}` : ""}`);
+    }
+  }
+  // The server's own grade agrees with the shared grade on every kit, and stores what the reveal draws.
+  const p = generatePuzzle("sprint", { bankSeed: 4242 }) as SprintPuzzleData;
+  for (const kit of SPRINT_KIT_LEVELS) {
+    const log = sprintKitLog(p, kit, 11);
+    const g = serverScore(p, log);
+    const own = gradeSprintLog(p, log);
+    const x = g.extra ?? {};
+    ok(g.score === own.score && g.isCorrect === own.finished, `${kit}: gradeAnswer scores the log as the shared grade does (${g.score})`);
+    const trail = x["trail"] as [number, number, number][] | undefined;
+    const legs = x["legs"] as (string | null)[] | undefined;
+    const green = (trail ?? []).reduce((t, [a, b, good]) => t + (good ? b - a : 0), 0);
+    ok(Array.isArray(trail) && Math.abs(green - own.replay.rhythmMm) <= 10 * 10, `${kit}: the stored trail's green adds up to the distance run in rhythm (${green} of ${own.replay.rhythmMm} mm)`);
+    ok(Array.isArray(legs) && legs.length === 10 && legs.every((l, i) => (own.replay.splits[i] === null ? l === null : ["rhythm", "off", "stumble", "dip"].includes(l as string))), `${kit}: each 10 m's run is stored (${(legs ?? []).map((l) => (l ? l[0] : "-")).join("")})`);
+    ok(Array.isArray(x["slipsMm"]) && (x["slipsMm"] as number[]).length === own.replay.stumbles + own.replay.mistimed + own.replay.badDips, `${kit}: every slip's place is stored`);
+  }
+}
+
 /* 5. The screens (happy-dom, on a stand-in clock). */
 {
   const { setClockSourcesForCheck } = await import("../src/lib/duel/clock");

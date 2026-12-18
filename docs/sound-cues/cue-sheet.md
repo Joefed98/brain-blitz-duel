@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 46 | 0 | 1074 | 1120 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 155 | 0 | 108 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 213 | 1 | 1719 | 1933 |
 
 ## Silent and placeholder cues
 
@@ -194,6 +194,14 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `reaction.signature` | Flash: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | UI tap | `reaction.signature` |
 | `reaction.finish` | Flash: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | UI tap | `reaction.finish` |
+
+### Hundred Metres
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `sprint.gun` | The starting gun (wanted; GO plays sprint.go until then) [speed-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sprint.gun` |
+| `sprint.photo` | The photo-finish camera on the board [speed-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `sprint.photo` |
+| `sprint.signature` | Hundred Metres: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `sprint.signature` |
 
 ### Pull!
 
@@ -778,6 +786,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Bonk | speed | yes | music_speed_3 (shared) | `music_speed_whack` |
 | Don’t Break the Chain | speed | yes | music_speed_2 (shared) | `music_speed_chain` |
 | Flash | speed | yes | music_speed_1 (shared) | `music_speed_reaction` |
+| Hundred Metres | speed | yes | music_speed_2 (shared) | `music_speed_sprint` |
 | Pull! | speed | yes | music_speed_3 (shared) | `music_speed_clayshoot` |
 | Tenfall | speed | yes | music_number_3 (shared) | `music_speed_tendrop` |
 | Bomb Defusal | attention | yes | music_logic_3 (shared) | `music_attention_bomb` |
@@ -1580,6 +1589,21 @@ Grouped by game or screen.
 | `reaction.lightning` | The clean run's finish: the lightning strike with the average [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.lightning` | 80 | UI tap | `reaction.lightning` |
 | `reaction.freeze` | The false-start loss: the screen freezes red [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `reaction.freeze` | 80 | UI tap | `reaction.freeze` |
 | `music.reaction` | Flash round bed: music_speed_1 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_1` (shared) | 60000 | music | `music_speed_reaction` |
+
+### Hundred Metres
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `sprint.set` | The starter's "Set" [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.set` | 200 | game event | `sprint.set` |
+| `sprint.go` | GO: the race starts (the gun's stand-in) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.go` | 200 | game event | `sprint.go` |
+| `sprint.step` | A step in rhythm (spaced 60 ms or more) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.step` | 200 | game event | `sprint.step` |
+| `sprint.stumble` | A stumble (the same thumb twice, or off the beat) [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.stumble` | 200 | game event | `sprint.stumble` |
+| `sprint.clear` | A hurdle cleared [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.clear` | 200 | game event | `sprint.clear` |
+| `sprint.knock` | A hurdle knocked over [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.knock` | 200 | game event | `sprint.knock` |
+| `sprint.dip` | The dip at the line [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.dip` | 200 | game event | `sprint.dip` |
+| `sprint.finish` | Across the line: the photo finish [speed-redesign.md] |  | 0–1 | recorded sound | `sprint.finish` | 1000 | success sting | `sprint.finish` |
+| `sprint.buzzer` | The buzzer, short of the line [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `sprint.buzzer` | 200 | game event | `sprint.buzzer` |
+| `music.sprint` | Hundred Metres round bed: music_speed_2 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_2` (shared) | 60000 | music | `music_speed_sprint` |
 
 ### Pull!
 
@@ -3325,7 +3349,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_number_2` | music | `music.checkout`, `music.balance`, `music.numpyramid`, `music.kakuro` | loop |
 | `music_number_3` | music | `music.numline`, `music.tendrop` | loop |
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
-| `music_speed_2` | music | `music.numhunt`, `music.chain` | loop |
+| `music_speed_2` | music | `music.numhunt`, `music.chain`, `music.sprint` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
 | `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
@@ -4132,6 +4156,15 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `freekick.goal` | effects | `freekick.goal` | 698 |
 | `freekick.target` | effects | `freekick.target` | 600 |
 | `freekick.net` | effects | `freekick.net` | 240 |
+| `sprint.set` | effects | `sprint.set` | 155 |
+| `sprint.go` | effects | `sprint.go` | 469 |
+| `sprint.step` | effects | `sprint.step` | 38 |
+| `sprint.stumble` | effects | `sprint.stumble` | 108 |
+| `sprint.clear` | effects | `sprint.clear` | 528 |
+| `sprint.knock` | effects | `sprint.knock` | 604 |
+| `sprint.dip` | effects | `sprint.dip` | 528 |
+| `sprint.finish` | effects | `sprint.finish` | 1000 |
+| `sprint.buzzer` | effects | `sprint.buzzer` | 996 |
 | `racing.light` | effects | `racing.light` | 155 |
 | `racing.go` | effects | `racing.go` | 469 |
 | `racing.lap` | effects | `racing.lap` | 800 |

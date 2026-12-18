@@ -32,7 +32,7 @@ Nothing is registered: no room, practice list, catalogue or level picker shows t
   its gap judged against the step before and inside the level's tolerance. A stumble drops what was pending; coasting
   with no step for 400 ms counts nothing. One pad mashed never lands a step in rhythm, so it counts nothing.
 
-## Levels (`src/lib/duel/sprintLevels.ts`, not yet in GAME_LEVELS)
+## Levels (`src/lib/duel/sprintLevels.ts`, in GAME_LEVELS since the second half)
 
 | Level | Hurdles | Jitter | Take-off strip | Rhythm tolerance | Speed full / 0 |
 |---|---|---|---|---|---|
@@ -73,6 +73,28 @@ Runs short of the line, distance in rhythm against distance run (mean, same seed
 47 (Normal), 11 of 44 (Hard), 9 of 43 (Expert); mash 0 of 21 m everywhere; weak 77 of 93 m (83 %), 65 of 89 (73 %),
 53 of 80 (66 %), 42 of 72 (58 %); average 83 of 100 (Normal), 66 of 94 (70 %, Hard), 64 of 90 (71 %, Expert).
 Before this change (raw distance) random scored 56–63 and a one-pad mash 27.
+
+## The second half (18 Dec 2026)
+
+Registered in Speed on the puzzle scoring standard (`sprintRev` 1, unchanged: no new stamp; the kit figures above are
+the same). Every dealt race at every level is proved to reach 200 through the rooms' path (generatePuzzle, then
+gradeAnswer) in sprint-check section 4c: Easy deals one race (proved whole); Normal, Hard and Expert are proved over 3,000
+room seeds each plus the corners of the wobble box (each hurdle at its least and most, alternating, bunched and spread),
+because a hurdle's wobble can't make a race unrunnable (the take-off window is wider than the wobble at every level).
+
+- **Grading.** `gradeSprintLog` (`src/lib/duel/standard/sprintGrade.ts`) is shared by the rooms' grade (`grade.ts` case
+  "sprint") and the standard registry (`SPRINT_STANDARD_GAMES`). The stored extra adds what the reveal draws: the trail
+  (in rhythm / off the beat, by distance), each slip's distance and each 10 m's run (`legs`: rhythm, off, stumble, dip),
+  all observed from the same replay; the score never reads them.
+- **The look.** The signed gallery's floodlit stadium on a canvas (`src/puzzles/sprintStadium.ts`, a port of the
+  gallery's scene.js): the world fills the play space to the pads, full width; Captain Joulz on lane 5; slim HUD chips;
+  the starter; the dip and photo finish on the video board; RUN BANKED; the buzzer loss with the rhythm trail and the
+  rest of the track dimmed. The reveal draws the race strip and the 10 m bars coloured by how each was run.
+- **Header figure.** The race clock (gold at the finish), not a score (rule 7: only the stored score is shown).
+- **Sounds.** Library files until Joe's (`docs/sound-cues/speed-redesign.md`); silent until recorded: `sprint.gun`,
+  `sprint.photo`, `sprint.signature`, `music_speed_sprint`.
+- **Shots.** `bun scripts/shots/sprint-compare.ts` plays the practice round on the keyboard from a kit runner's log and
+  writes the frames beside the gallery's (`screenshots/hundredmetres-build/`).
 
 ## Later (not built)
 

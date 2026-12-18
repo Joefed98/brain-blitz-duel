@@ -101,6 +101,8 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   fillomino: s("fillominoRev", 0),
   bridges: s("bridgesRev", 0),
   kakuro: s("kakuroRev", 0),
+  // Hundred Metres (Speed, Dec 2026, sprint.server.ts; numbers and texts in sprintRules.ts): born on the standard at sprintRev 1.
+  sprint: s("sprintRev", 0),
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

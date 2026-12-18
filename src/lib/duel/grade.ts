@@ -194,6 +194,7 @@ import { balancePlaceLimits, equationTryLimit, floodMoveLimit, gravityTiltLimit,
 import { gravitySolverProgress, tubesSolverProgress } from "./solverProgress.server";
 import { towerMovesLeft, towerScatterMovesLeft } from "./puzzleProgress";
 import { towerScatter } from "./towerScatter";
+import { gradeSprintLog, sprintFacts } from "./standard/sprintGrade";
 import {
   scoreWordSlide,
   wordSpeedBonus,
@@ -366,7 +367,7 @@ export function gradeRemoved(rawAnswer: string): Graded {
  * sees it, as this file's own path always has.
  */
 export function answerCapFor(puzzle: PuzzleData): number {
-  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
+  return ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : usesTapLog(puzzle) || puzzle.type === "sprint" ? TAP_LOG_ANSWER_CAP : usesActionLog(puzzle) ? ACTION_LOG_ANSWER_CAP : 4_000;
 }
 
 function gradeUnderRev(
@@ -383,7 +384,7 @@ function gradeUnderRev(
   // far larger allowance; cutting a log short silently changes the replay.
   // Mixed Signals is an engine run too (fixed 19 Oct 2026): at 4,000 characters a busy run lost its last inputs, and a cut
   // inside its end tick replayed only a few ticks (close to 0). Stored answers were already cut there, so none regrades.
-  const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
+  const answerCap = ARCADE_DIAG_KEYS.has(puzzle.type) || puzzle.type === "stroop" ? 400_000 : tapLog || puzzle.type === "sprint" ? TAP_LOG_ANSWER_CAP : actionLog ? ACTION_LOG_ANSWER_CAP : 4_000;
   const answer = typeof rawAnswer === "string" ? rawAnswer.slice(0, answerCap) : "";
   let arcadeDiag: ArcadeDiag | null = null;
   /** The server replay result, for the stored arcade reveal summary. */
@@ -2865,6 +2866,19 @@ function gradeUnderRev(
         numlineRev: puzzle.numlineRev,
         errors: results.map((r) => (r.error === null ? null : Math.round(r.error * 10_000) / 10_000)),
       };
+      break;
+    }
+    // Hundred Metres (Dec 2026, sprintRev 1): the input log replayed against the stored race (standard/sprintGrade.ts);
+    // the standard's grader (standard/sprint.server.ts) reshapes the same grade.
+    case "sprint": {
+      const g = gradeSprintLog(puzzle, answer, latestTapMs(timeLimitMs, receivedMsRemaining));
+      const r = g.replay;
+      isCorrect = g.finished;
+      score = g.score;
+      correctCount = r.cleared;
+      errors = r.stumbles + r.mistimed;
+      extraDetail = { standard: 1, parts: g.parts, ...sprintFacts(puzzle, g) };
+      storedMs = r.raceMs !== null ? Math.max(0, timeLimitMs - (puzzle.goMs + r.raceMs)) : 0;
       break;
     }
     case "fences":

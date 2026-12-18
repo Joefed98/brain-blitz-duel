@@ -241,6 +241,14 @@ export interface SprintReplay {
   splits: (number | null)[];
   /** What each input did, in log order. */
   outcomes: SprintStepOutcome[];
+  /**
+   * Display only (the reveal's picture; never read by the score): the race as stretches [fromMm, toMm, 1 in rhythm / 0
+   * off the beat], in order, joined where the kind repeats. A stretch counts as in rhythm once the replay credits it
+   * (rhythmMm), so the green adds up to rhythmMm.
+   */
+  trail: [number, number, 0 | 1][];
+  /** Display only: where each stumble, mistimed jump and bad dip came (mm from the start), in order. */
+  slipsMm: number[];
   /** The runner at the end of the walk. */
   end: SprintFrame;
 }
@@ -280,6 +288,24 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
   let inRhythm = false;
   let accruing = false;
   const goal = SPRINT_DISTANCE_MM * 100;
+  // Display only: the trail (observes the rhythm credit above, never feeds it). A stretch the replay holds pending is
+  // drawn tentatively (2) until a step in rhythm credits it (1) or a stumble drops it (0).
+  const trail: [number, number, 0 | 1 | 2][] = [];
+  const slipsMm: number[] = [];
+  let shown = 0;
+  const mark = (to: number, kind: 0 | 1 | 2) => {
+    const from = shown;
+    if (to <= from) return;
+    const last = trail[trail.length - 1];
+    if (last && last[2] === kind && last[1] === from) last[1] = to;
+    else trail.push([from, to, kind]);
+    shown = to;
+  };
+  const settle = (kind: 0 | 1) => {
+    for (const seg of trail) if (seg[2] === 2) seg[2] = kind;
+  };
+  const posMm = () => Math.min(SPRINT_DISTANCE_MM, Math.floor(pos100 / 100));
+  const dropPending = () => settle(0);
 
   const applyInput = (i: number, t: number) => {
     const input = inputs[i]!;
@@ -309,6 +335,8 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
       }
       // Too early, or a second dip: a lurch, as a stumble costs (not counted as one).
       badDips++;
+      dropPending();
+      slipsMm.push(posMm());
       stumbleAt = t;
       v = Math.floor((v * SPRINT_STUMBLE_KEEP) / 100);
       pending100 = 0;
@@ -331,6 +359,7 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
         accruing = true;
       } else {
         mistimed++;
+        slipsMm.push(posMm());
         accruing = true;
         v = Math.floor((v * SPRINT_JUMP_MISS_KEEP) / 100);
         outcomes[i] = "mistimed";
@@ -344,6 +373,8 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     }
     const stumble = () => {
       stumbles++;
+      dropPending();
+      slipsMm.push(posMm());
       stumbleAt = t;
       v = Math.floor((v * SPRINT_STUMBLE_KEEP) / 100);
       pending100 = 0;
@@ -367,6 +398,7 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     steps++;
     if (gap >= 0 && prevGap >= 0 && gap <= SPRINT_RHYTHM_MAX_MS) {
       // A step in rhythm: what was pending counts.
+      settle(1);
       rhythm100 += pending100;
       pending100 = 0;
       inRhythm = true;
@@ -402,6 +434,9 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
       if (inRhythm) rhythm100 += moved;
       else if (accruing) pending100 += moved;
     }
+    // The trail: in rhythm extends green; pending waits for its verdict; anything else (coasting, not yet running in
+    // rhythm) is off the beat.
+    if (moved > 0) mark(posMm(), !coasting && inRhythm ? 1 : !coasting && accruing ? 2 : 0);
     // Splits and hurdles passed this tick.
     for (let s = 0; s < 10; s++) {
       const mark = (s + 1) * 10_000 * 100;
@@ -438,8 +473,43 @@ export function replaySprint(puzzle: SprintPuzzleData, inputs: readonly SprintIn
     topSpeed,
     splits,
     outcomes,
+    trail: (dropPending(), mark(posMm(), 0), joinTrail(trail)),
+    slipsMm,
     end: { t: limit, pos: Math.min(SPRINT_DISTANCE_MM, Math.floor(pos100 / 100)), v, airUntil, stumbleAt },
   };
+}
+
+/** The trail with its settled stretches joined where the kind repeats. */
+function joinTrail(trail: readonly [number, number, 0 | 1 | 2][]): [number, number, 0 | 1][] {
+  const out: [number, number, 0 | 1][] = [];
+  for (const [a, b, k] of trail) {
+    const kind: 0 | 1 = k === 1 ? 1 : 0;
+    const last = out[out.length - 1];
+    if (last && last[2] === kind && last[1] === a) last[1] = b;
+    else out.push([a, b, kind]);
+  }
+  return out;
+}
+
+export type SprintLegKind = "rhythm" | "off" | "stumble" | "dip";
+
+/**
+ * Display only (the reveal's 10 m bars): how each 10 m was run, from the replay: the dip's 10 m "dip", one with a
+ * stumble, mistimed jump, bad dip or knocked hurdle "stumble", one with 5 m or more off the beat "off", else "rhythm";
+ * null where the runner never reached its end.
+ */
+export function sprintLegs(puzzle: Pick<SprintPuzzleData, "hurdles">, r: Pick<SprintReplay, "trail" | "slipsMm" | "hurdles" | "dip" | "splits">): (SprintLegKind | null)[] {
+  const knocks = puzzle.hurdles.filter((_, k) => r.hurdles[k] === false);
+  const dipLeg = r.dip ? Math.min(9, Math.floor((SPRINT_DISTANCE_MM - r.dip.atMm) / 10_000)) : -1;
+  return r.splits.map((split, i) => {
+    if (split === null) return null;
+    const lo = i * 10_000;
+    const hi = lo + 10_000;
+    if (i === dipLeg) return "dip";
+    if (r.slipsMm.some((m) => m >= lo && m < hi) || knocks.some((m) => m >= lo && m < hi)) return "stumble";
+    const off = r.trail.reduce((t, [a, b, good]) => t + (good ? 0 : Math.max(0, Math.min(b, hi) - Math.max(a, lo))), 0);
+    return off >= 5_000 ? "off" : "rhythm";
+  });
 }
 
 /** The structural rules a race keeps (the deal, the check and the reveal rely on them). */

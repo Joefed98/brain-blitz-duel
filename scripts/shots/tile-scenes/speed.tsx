@@ -6,6 +6,7 @@ import { drawTarget, paintMeadow } from "@/lib/arcade/whack.renderer";
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { ChainDefs, ChainLine, NodeGlyph } from "@/puzzles/chainTap";
 import { Circle as AscendDisc } from "@/puzzles/numberHunt";
+import { drawRunner, drawStadium, sprintLayout, SPRINT_MY_LANE } from "@/puzzles/sprintStadium";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -74,6 +75,20 @@ export const SPEED_SCENES: SceneSet = {
     at(c, 0, 0, 2.2, () => {
       drawShatter(c, clayAt(17, 17, false, 1), 0, 6, true);
       drawClay(c, 31, 33, true, 1, 0, Math.max(1, Math.ceil(k * 2.2)), true);
+    });
+  }),
+
+  // Hundred Metres: Captain Joulz in the air over a hurdle on his floodlit lane, the crowd behind (the stage's own art,
+  // cropped round the runner).
+  sprint: canvasScene((c) => {
+    const L = sprintLayout(390, 694);
+    const my = L.lanes[SPRINT_MY_LANE]!;
+    const cx = L.RUNNER_X + 6;
+    const cy = my.y + my.h * 0.85 - L.CAPT_H * 0.55;
+    const s = 104 / 150;
+    at(c, 52 - cx * s, 36 - cy * s, s, () => {
+      drawStadium(c, L, { pos: 40.6, hurdles: [13, 21.5, 30, 38.5, 47], states: [true, true, true, null, null], tape: null });
+      drawRunner(c, L, { kind: "run", phase: 0.25, lean: 0.22, air: L.CAPT_H * 0.55, speedLines: true, dust: false, t: 300 });
     });
   }),
 
