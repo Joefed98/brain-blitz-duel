@@ -4,6 +4,8 @@
 
 ## Round 3: premium pass
 
+**Signed off by Joe (18 Dec 2026), with one fix for the build:** tone the brass hot spot down so empty rows and the lit row number stay readable (in the clip's first 3 s the lit "4" nearly vanishes on the brightest brass). The live three.js board should use a broader, dimmer key light on the plate, or a darker brushed finish under the ledger, not this render's tight highlight.
+
 **Clip:** [codebreaker.gif](../../../../screenshots/new-games-dec-2026/clips/codebreaker.gif) · [codebreaker.mp4](../../../../screenshots/new-games-dec-2026/clips/codebreaker.mp4). Normal, 8 s, Blender frames: a long-press strikes a colour out of the tray, try 4 is set peg by peg and checked (gold beads and rings pop in one at a time), try 5 cracks it, the padlock springs and the lid swings up.
 
 **Look: glass pegs on a brass board (Blender, Cycles).** The ledger is now a render.

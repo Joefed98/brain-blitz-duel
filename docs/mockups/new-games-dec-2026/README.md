@@ -1,4 +1,17 @@
-# New game ideas: solo mockup galleries (Dec 2026, round 3: premium pass)
+# New game ideas: solo mockup galleries (Dec 2026, round 4: look round)
+
+## Round 4: look round (The Divide and Outpost)
+
+**Joe's review of round 3 (18 Dec 2026): signed off as drawn:** True Colours, Landing Lights, Gold Rush, Codebreaker, Blueprint, Untangle, Round Trip, Touchdown, The Reactor, Puck Rush, Vertigo. One fix is noted for Codebreaker's build: tone the brass hot spot down so empty rows and the lit row number stay readable (on [its page](games/codebreaker.md)).
+
+Two games got one more look round, docs only. Their sheets show **round 3 beside round 4**; round 3's pictures, sheets and clips are kept under `screenshots/new-games-dec-2026/round-3/` and `clips/round-3/` ([Divide round 3 clip](../../../screenshots/new-games-dec-2026/clips/round-3/divide.gif), [Outpost round 3 clip](../../../screenshots/new-games-dec-2026/clips/round-3/outpost.gif)).
+
+- **The Divide:** the open field is no longer a flat grid. It is bevelled smoked-glass tiles over faint blue circuitry, lit from the top left (field plates rendered once in Blender, `src/3d/divide.py`; the claim front is drawn live over them). Your land is a raised brushed-gold slab with glowing traces and a soft shadow. The claim front is the hero: a molten gold wave with lightning on its edge, its light spilling onto the open tiles (now 1.9 s, was 1.4 s). Mechanic and controls unchanged. **Nearly premium:** a build should let the spark's light fall on the glass tops too, and add a slow shimmer between claims.
+- **Outpost:** the lit diorama now fills the whole field at both sizes: open violet rock runs past every edge, so there is no slab and no dark band. A higher fixed three-quarter camera with a longer lens. At 375×667 a Bolt tower is 63 to 84 px tall (was 33 to 37), the core about 80 px (was 48). Every socket and tower still answers a 48 px touch circle; the closest pair of centres is 56 px (Expert, 375×667), so no two touch. All four levels re-laid (Hard's second portal joins from the left; Expert has a fork). Tower ranges were shortened in metres so they cover the same share of the screen; Freeze reach is 1.4× the Frost's range. Re-rendered at full quality. **Nearly premium:** the rock is one material with scattered props (no cliffs or landmarks), sockets are plain hex plates, the portal reads flat, and on Hard and Expert the second portal is half cropped in the corner.
+
+Proposed scoring and stamps stay proposals until each build.
+
+## Round 3: premium pass
 
 Mockups only. No game code, no registry change, no stamp, nothing under `src/` or `supabase/`.
 Round 3 is a premium pass on the thirteen games still in: a clear upgrade in look, one extra layer of mechanics each (kept or dropped, with the reason), and a phone-feel pass on controls. Every game is drawn as a **solo, identical-deal** game.
@@ -35,7 +48,7 @@ Each game has 20 pictures (start, play 1, play 2, win, loss, reveal, easy, norma
 
 Each line: look · mechanic (kept or dropped) · controls · does it look premium now.
 
-- **The Divide:** electric claim front sweeping out from the closed loop, pulses, bevelled frame, glow. Back-to-back loop chain kept (up to ×3 within 6 s, with a 5% smallest-loop floor so tiny loops don't farm it). One thumb, swipe anywhere; a 62 px swipe strip under the board. **Nearly:** the open field is still a flat grid.
+- **The Divide:** electric claim front sweeping out from the closed loop, pulses, bevelled frame, glow. Back-to-back loop chain kept (up to ×3 within 6 s, with a 5% smallest-loop floor so tiny loops don't farm it). One thumb, swipe anywhere; a 62 px swipe strip under the board. **Nearly:** the open field is still a flat grid (redrawn in round 4, above).
 - **True Colours:** hand-inked objects of our own, walnut and oxblood felt, gold-foil card. Streak multiplier kept (×2, ×3), on accuracy points only so phone touch-timing wobble isn't amplified. One thumb: card at the top, objects in two rows within reach (tokens 79 px or more). **Yes, nearly there.**
 - **Landing Lights:** cinematic night airfield: wet tarmac, approach strobes, fog, plane lights. Low-fuel priority planes kept (+2 landed, −5 if they leave); a hold pattern was dropped (it slowed the game without a choice). One thumb; the line is drawn 42 px above the thumb, 60 px grab areas. The drawing test page has an offset on/off toggle. **Nearly.**
 - **Gold Rush:** still Retro pixel art, now with per-pixel lamp light, a lamp cone and a parallax dusk surface. Tool choice kept as two tools (Prop ×2, TNT ×1); a pre-dig loadout was dropped (more taps, no more thought). One right thumb on a 50 px pad, tools beside it. **Nearly:** the digger has one frame.
@@ -45,11 +58,11 @@ Each line: look · mechanic (kept or dropped) · controls · does it look premiu
 - **Round Trip:** luxe night map, silver frame, medallion towns. Free ferry on Expert kept (the Expert best loop is now 452.041 km, proved). One thumb; the pen rides 46 px above the finger. **Nearly.**
 - **Touchdown:** still pixel art, with a dusk planet, a steel pad and parallax. Visible wind kept (gust fronts and a countdown chip). The empty-tank loss is now drawn (Hard). Two thumbs: a springy tilt slider and a big THRUST pad; this needs a new input format if built. **Nearly.**
 - **The Reactor:** glass tubes with a meniscus, brushed steel, a bezel core, backlit keys. Overdrive ×2 stripe at the top of the power band kept. Two thumbs: one holds a pad (keys 105×84), the other taps the alarm's steps. **Yes for the world and pads;** the alarm strip is still flat.
-- **Outpost (Blender):** a lit 3D diorama: violet rock slab, crystal towers throwing coloured light, glass orbs, a core crystal that turns gold on a win and snaps on a loss. Branching upgrades kept (hold a tower: two paths each); route-blocking rocks dropped (they turn it into a maze builder). One thumb; every socket answers a 48 px circle. **Nearly:** towers are small at 375×667 and a dark band of sky shows on tall screens.
+- **Outpost (Blender):** a lit 3D diorama: violet rock slab, crystal towers throwing coloured light, glass orbs, a core crystal that turns gold on a win and snaps on a loss. Branching upgrades kept (hold a tower: two paths each); route-blocking rocks dropped (they turn it into a maze builder). One thumb; every socket answers a 48 px circle. **Nearly:** towers are small at 375×667 and a dark band of sky shows on tall screens (both fixed in round 4, above).
 - **Puck Rush (Blender):** an arena table: glossy clear-coat top, neon rails (gold on a goal, red on a loss), weighty mallet and puck, low camera, goal-light flash. Spin shots kept (three fixed steps; curled shots a quarter slower so curl isn't free). One thumb, drag anywhere below the puck so it is never covered. **Nearly:** the crowd is points of light and the keeper looks small at the far end.
 - **Vertigo (Blender):** a floating course at dusk with a chase camera; the ball is replaced by the Dart, a small white and gold craft. Boost kept as earn-and-spend (ride edge strips to fill three cells, swipe up to spend). One thumb in the bottom strip: drag to steer, tap to hop, swipe up to boost. **Nearly.** It no longer reads as Tilt, but **it still reads plainly as a forward runner** (Rooftop Run, Slope); it differs in play, not at a glance. One playable test, not a commitment.
 
-**Look premium now:** Codebreaker, True Colours, The Reactor (world and pads), Blueprint (build view).
+**Look premium now (round 3):** Codebreaker, True Colours, The Reactor (world and pads), Blueprint (build view).
 **Nearly, not yet:** The Divide, Landing Lights, Gold Rush, Untangle, Round Trip, Touchdown, Outpost, Puck Rush, Vertigo. Each design page says what is still missing.
 
 ## Honest verdicts carried from round 2
@@ -75,15 +88,24 @@ uv venv --python 3.11 /tmp/bpyvenv && uv pip install --python /tmp/bpyvenv/bin/p
 /tmp/bpyvenv/bin/python docs/mockups/new-games-dec-2026/src/3d/<id>.py --clip   # clip frames
 ```
 
-- **Render quality was cut on a busy 4-CPU machine:** Puck Rush (28 samples for most stills, an 80-frame clip shown at 10 a second), Vertigo (40 samples, clip at 10 samples and 1.25×), Outpost (clip at 10 samples). The clips are softer than the stills. Each design page gives the settings to re-render on a quiet machine.
+- **Render quality was cut on a busy 4-CPU machine:** Puck Rush (28 samples for most stills, an 80-frame clip shown at 10 a second), Vertigo (40 samples, clip at 10 samples and 1.25×), Outpost (round 3 clip at 10 samples; round 4 is full quality). The clips are softer than the stills. Each design page gives the settings to re-render on a quiet machine.
 
 ## Things Joe should know
 
 - **Proposed scoring and stamps** on the design pages are proposals only. New mechanics that would need a new stamp if built: Divide (chain), Reactor (overdrive), True Colours (streak part), Touchdown (tilt-slider input), Round Trip (ferry), Untangle (pins), and the spin, boost and upgrade layers in the arcade games.
 - **Codebreaker name clash:** a later rename of the Cryptogrid (`codeword`) challenge title (suggested "Cipher Breaker"); the id never changes. Not done here.
-- **Known flaws left in:** Codebreaker's clip, first 3 s: the lit row number "4" almost vanishes on bright brass (the stills are fine). The diagonal sheen on Outpost's win is the kit's win finish, not the render.
+- **Known flaws left in:** Codebreaker's clip, first 3 s: the lit row number "4" almost vanishes on bright brass (the stills are fine; the fix is noted for the build). The diagonal sheen on Outpost's win is the kit's win finish, not the render.
 
-## Checks run (picture run, this round)
+## Checks run (round 4 look round)
+
+All run locally from the repo root, for `divide` and `outpost`:
+- **Blender**, `divide.py` (12 field plates) and `outpost.py` (20 stills at full quality, 160 clip frames): pass, no errors.
+- **`build.mjs divide outpost`:** pass.
+- **`shoot.mjs divide outpost`**, 40 pictures: pass (no console errors, no network requests, no text under 10 px, no "…", nothing past the screen's edge).
+- **`sheet.mjs divide outpost`** (round 3 beside round 4): pass.
+- **`clip.mjs divide outpost`**, 160 frames each: pass.
+
+## Checks run (picture run, round 3)
 
 All run locally from the repo root:
 - **`build.mjs`**, 13 pages: pass.

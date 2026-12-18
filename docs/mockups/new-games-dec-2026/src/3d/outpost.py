@@ -1,6 +1,10 @@
-"""Outpost, round 3: a lit 3D diorama of crystal towers on a slab of rock, rendered with Blender's Cycles.
+"""Outpost, round 4: a lit 3D diorama of crystal towers on open violet rock, rendered with Blender's Cycles.
 
-Every number (camera, slab, roads, sockets, towers, orbs and the clip's little sim) comes from the 3D-SCENE block in
+Round 4 (Joe: "the diorama fills the play area"): no slab. A high three-quarter camera looks down on rock that runs past
+every edge of the field, with glowing veins, boulders and crystal spires; the towers, core and orbs stand about twice as
+tall on screen as round 3's.
+
+Every number (camera, ground, roads, sockets, towers, orbs and the clip's little sim) comes from the 3D-SCENE block in
 src/pages/outpost.js, which this script runs through node; the page projects its HTML overlay with the same block, so
 the cooldown rings, health bars and tap targets sit on the render. In the app the 3D engine would draw these same models
 live with three.js (docs/three-engine.md); the stills stand for that.
@@ -115,6 +119,87 @@ def glowstrip(name, hx, strength):
     return m
 
 
+def ground_mat(fin):
+    """Open violet rock: two scales of noise for colour, a bump, and faint glowing veins (Voronoi cracks) that show only
+    in patches, so the field reads as stone with light running under it, not a flat grid."""
+    dead = fin == "loss"
+    gold = fin == "win"
+    m = bpy.data.materials.new("ground")
+    m.use_nodes = True
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = 0.72
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n1 = nt.nodes.new("ShaderNodeTexNoise")
+    n1.inputs["Scale"].default_value = 0.35
+    n1.inputs["Detail"].default_value = 6
+    n2 = nt.nodes.new("ShaderNodeTexNoise")
+    n2.inputs["Scale"].default_value = 2.6
+    n2.inputs["Detail"].default_value = 10
+    n2.inputs["Roughness"].default_value = 0.62
+    for n in (n1, n2):
+        nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    mx = nt.nodes.new("ShaderNodeMath")
+    mx.operation = "MULTIPLY_ADD"
+    mx.inputs[1].default_value = 0.55
+    nt.links.new(n2.outputs["Fac"], mx.inputs[0])
+    nt.links.new(n1.outputs["Fac"], mx.inputs[2])
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    ramp.color_ramp.elements[0].position = 0.5
+    ramp.color_ramp.elements[0].color = (*hexrgb("#0a0820"), 1)
+    ramp.color_ramp.elements[1].position = 1.0
+    ramp.color_ramp.elements[1].color = (*hexrgb("#2e2668"), 1)
+    nt.links.new(mx.outputs[0], ramp.inputs["Fac"])
+    nt.links.new(ramp.outputs["Color"], b.inputs["Base Color"])
+    bm = nt.nodes.new("ShaderNodeBump")
+    bm.inputs["Strength"].default_value = 0.45
+    bm.inputs["Distance"].default_value = 0.2
+    nt.links.new(mx.outputs[0], bm.inputs["Height"])
+    # veins: the edges of large Voronoi cells, masked by a slow noise so only some cracks glow
+    vo = nt.nodes.new("ShaderNodeTexVoronoi")
+    vo.feature = "DISTANCE_TO_EDGE"
+    vo.inputs["Scale"].default_value = 0.42
+    vo.inputs["Randomness"].default_value = 0.9
+    vn = nt.nodes.new("ShaderNodeTexNoise")
+    vn.inputs["Scale"].default_value = 1.6
+    vn.inputs["Detail"].default_value = 3
+    warp = nt.nodes.new("ShaderNodeVectorMath")
+    warp.operation = "MULTIPLY_ADD"
+    warp.inputs[1].default_value = (0.35, 0.35, 0.35)
+    nt.links.new(vn.outputs["Color"], warp.inputs[0])
+    nt.links.new(tc.outputs["Object"], warp.inputs[2])
+    nt.links.new(tc.outputs["Object"], vn.inputs["Vector"])
+    nt.links.new(warp.outputs[0], vo.inputs["Vector"])
+    ed = nt.nodes.new("ShaderNodeMapRange")
+    ed.inputs["From Min"].default_value = 0.0
+    ed.inputs["From Max"].default_value = 0.03
+    ed.inputs["To Min"].default_value = 1.0
+    ed.inputs["To Max"].default_value = 0.0
+    nt.links.new(vo.outputs["Distance"], ed.inputs["Value"])
+    mk = nt.nodes.new("ShaderNodeMapRange")
+    mk.inputs["From Min"].default_value = 0.46
+    mk.inputs["From Max"].default_value = 0.64
+    nt.links.new(n1.outputs["Fac"], mk.inputs["Value"])
+    vm = nt.nodes.new("ShaderNodeMath")
+    vm.operation = "MULTIPLY"
+    nt.links.new(ed.outputs["Result"], vm.inputs[0])
+    nt.links.new(mk.outputs["Result"], vm.inputs[1])
+    vs = nt.nodes.new("ShaderNodeMath")
+    vs.operation = "MULTIPLY"
+    vs.inputs[1].default_value = 2.2 if dead else 1.6
+    nt.links.new(vm.outputs[0], vs.inputs[0])
+    b.inputs["Emission Color"].default_value = (*hexrgb("#ff3b5c" if dead else "#ffb02a" if gold else "#6a3cff"), 1)
+    nt.links.new(vs.outputs[0], b.inputs["Emission Strength"])
+    # the veins sit a little lower than the rock round them
+    bsub = nt.nodes.new("ShaderNodeMath")
+    bsub.operation = "SUBTRACT"
+    nt.links.new(mx.outputs[0], bsub.inputs[0])
+    nt.links.new(vm.outputs[0], bsub.inputs[1])
+    nt.links.new(bsub.outputs[0], bm.inputs["Height"])
+    nt.links.new(bm.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
 def emit(name, hx, strength, base=None):
     return mat(name, color=hexrgb(base or "#000000"), rough=0.5, emit=hexrgb(hx), emit_strength=strength)
 
@@ -130,21 +215,22 @@ class M:
 
 def materials(sc):
     m = M()
-    m.slab = stone("slab-top", "#120f2e", "#2b2560", scale=2.2, bump=0.25)
-    m.side = stone("slab-side", "#0a0820", "#2a2050", scale=1.4, bump=0.5, strata=True)
-    m.road = mat("road", hexrgb("#0b0a22"), rough=0.22, coat=0.8)
+    m.ground = ground_mat(sc["fin"])
+    m.side = stone("rock-side", "#0a0820", "#2a2050", scale=1.4, bump=0.5, strata=True)
+    m.road = mat("road", hexrgb("#151235"), rough=0.3, coat=0.7)
     gold = sc["fin"] == "win"
     dead = sc["fin"] == "loss"
-    m.edge = emit("road-edge", "#ffcf6a" if gold else "#8f7bff", 0.8 if dead else 2.6)
+    m.edge = emit("road-edge", "#ffcf6a" if gold else "#8a70ff", 0.6 if dead else 1.5)
     m.flow = emit("road-flow", "#ffe7a6" if gold else "#b9a6ff", 0.8 if dead else 5.0)
-    m.glow = glowstrip("road-glow", "#ffb02a" if gold else "#7a5cff", 0.3 if dead else 3.0)
+    m.glow = glowstrip("road-glow", "#ffb02a" if gold else "#7a5cff", 0.3 if dead else 2.2)
     m.inlay = emit("inlay", "#8e80ff", 1.0 if dead else 3.0)
     m.pad = mat("pad", hexrgb("#1a1642"), rough=0.35, metal=0.4)
-    m.padrim = emit("pad-rim", "#8e80ff", 1.5 if dead else 5.0)
+    m.padrim = emit("pad-rim", "#8e80ff", 1.0 if dead else 2.6)
     m.padsel = emit("pad-sel", "#7ff4ff", 14.0)
     m.plinth = mat("plinth", hexrgb("#221d4e"), rough=0.3, metal=0.75)
     m.trim = mat("trim", hexrgb("#e2c07a"), rough=0.25, metal=1.0)
     m.rock = mat("rock", hexrgb("#1c1842"), rough=0.85)
+    m.kerb = mat("kerb", hexrgb("#141033"), rough=0.5, metal=0.3)
     m.cy = crystal("shard-cy", "#5ee6ff", 3.0)
     m.vi = crystal("shard-vi", "#b18cff", 3.0)
     m.dark = mat("dark", hexrgb("#0b0a1e"), rough=0.4)
@@ -154,7 +240,7 @@ def materials(sc):
         m.tw[k] = crystal("tw-" + k, hx, 0.4 if dead else 2.2)
         m.tw[k + "-ready"] = crystal("twr-" + k, hx, 0.6 if dead else 4.5)
     m.ember = emit("ember", "#ff8a3d", 1.0 if dead else 12.0, base="#ff7a3d")
-    m.core = crystal("core", "#ffc23a" if gold else "#9c84ff", 7.0 if gold else 3.0, tint="#ffd98a" if gold else "#b9a6ff")
+    m.core = crystal("core", "#ffc23a" if gold else "#8a66ff", 7.0 if gold else 2.4, tint="#ffd98a" if gold else "#9a7dff")
     if dead:
         m.core = mat("core-dead", hexrgb("#3a3450"), rough=0.3, emit=hexrgb("#ff3b5c"), emit_strength=0.6, coat=0.5)
     m.portal = emit("portal", "#ff5ab0", 10.0)
@@ -282,6 +368,29 @@ def hexring(r):
     return [(r * math.cos(math.pi / 3 * i), r * math.sin(math.pi / 3 * i)) for i in range(6)]
 
 
+def scaled(pivot, k, fn):
+    """Build with fn(), then scale everything it made about pivot by k = (across, up), or one number for both (towers,
+    the core and the portals are built at round 3's size and stood up larger on the new, closer view). Lights move with
+    them and keep their look. Only whole objects are scaled (an object's own rotation then a scale along the world axes is
+    close enough for crystals tilted a little)."""
+    kx, kz = (k, k) if isinstance(k, (int, float)) else k
+    before = set(bpy.data.objects)
+    fn()
+    px, py, pz = pivot
+    bpy.context.view_layer.update()
+    for o in bpy.data.objects:
+        if o in before:
+            continue
+        L = o.location
+        if o.type == "LIGHT":
+            o.location = (px + (L[0] - px) * kx, py + (L[1] - py) * kx, pz + (L[2] - pz) * kz)
+            o.data.energy *= kx * kz
+            continue
+        from mathutils import Matrix
+        S = Matrix.Translation((px, py, pz)) @ Matrix.Diagonal((kx, kx, kz, 1)) @ Matrix.Translation((-px, -py, -pz))
+        o.matrix_world = S @ o.matrix_world
+
+
 # ───────── the diorama ─────────
 def build(sc, draft=False):
     reset()
@@ -300,85 +409,32 @@ def build(sc, draft=False):
     fin = sc["fin"]
     dead = fin == "loss"
 
-    # backdrop: a dark violet world, a little lighter toward the horizon, so the slab's rim reads against it
+    # backdrop: never seen now (the camera looks down on the ground), kept dark so reflections stay violet
     w = S.world
-    nt = w.node_tree
-    bg = nt.nodes["Background"]
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.inputs["From Min"].default_value = -1.0
-    mr.inputs["From Max"].default_value = -0.2
-    nt.links.new(tc.outputs["Generated"], sep.inputs[0])
-    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
-    nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
-    ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (*hexrgb("#03020c"), 1)
-    ramp.color_ramp.elements[1].position = 1.0
-    ramp.color_ramp.elements[1].color = (*hexrgb("#4a1446" if dead else "#2a2272"), 1)
-    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
-    bg.inputs["Strength"].default_value = 0.6
+    bg = w.node_tree.nodes["Background"]
+    bg.inputs["Color"].default_value = (*hexrgb("#4a1446" if dead else "#1a1550"), 1)
+    bg.inputs["Strength"].default_value = 0.35
 
-    # far behind: a faint nebula wall and a few floating rocks with rim light, so the space above the slab has depth
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(0, 34, 2), rotation=(math.radians(80), 0, 0))
-    wall = bpy.context.object
-    wall.scale = (90, 50, 1)
-    wm = bpy.data.materials.new("nebula")
-    wm.use_nodes = True
-    wn = wm.node_tree
-    wout = wn.nodes["Material Output"]
-    for nd in list(wn.nodes):
-        if nd.type == "BSDF_PRINCIPLED":
-            wn.nodes.remove(nd)
-    ntx = wn.nodes.new("ShaderNodeTexNoise")
-    ntx.inputs["Scale"].default_value = 2.4
-    ntx.inputs["Detail"].default_value = 6
-    wr = wn.nodes.new("ShaderNodeValToRGB")
-    wr.color_ramp.elements[0].position = 0.42
-    wr.color_ramp.elements[0].color = (0, 0, 0, 1)
-    wr.color_ramp.elements[1].position = 0.75
-    wr.color_ramp.elements[1].color = (*hexrgb("#7a2050" if dead else "#3b2aa8"), 1)
-    we = wn.nodes.new("ShaderNodeEmission")
-    we.inputs["Strength"].default_value = 1.8
-    wn.links.new(ntx.outputs["Fac"], wr.inputs["Fac"])
-    wn.links.new(wr.outputs["Color"], we.inputs["Color"])
-    wn.links.new(we.outputs[0], wout.inputs["Surface"])
-    assign(wall, wm)
-    for j, (ix, iy, iz, isz) in enumerate([(-9, 16, -3, 1.6), (8.5, 19, -1.5, 2.2), (-3, 24, -6, 2.8), (12, 11, -5, 1.2)]):
-        ico(f"isle{j}", ix, iy, iz, isz, m.side, sub=2, scale=(1.4, 1.1, 0.55), rot=(0.2, 0.1, j))
-        bipyramid(f"isle-c{j}", ix + 0.3, iy, iz + isz * 0.4, isz * 0.18, isz * 1.1, m.vi if j % 2 else m.cy, sides=5, tilt=(0.1, 0.15, 0))
-
-    # the slab of rock: a bevelled block, violet stone on top, banded strata on the sides
-    X0, X1, Y0, Y1 = -5.0, 5.0, -7.2, 7.0
-    D = 1.25
-    bpy.ops.mesh.primitive_cube_add(location=(0, 0, -D / 2))
-    slab = bpy.context.object
-    slab.scale = ((X1 - X0) / 2, (Y1 - Y0) / 2, D / 2)
-    bpy.ops.object.transform_apply(scale=True)
-    bev = slab.modifiers.new("bev", "BEVEL")
-    bev.width = 0.12
-    bev.segments = 3
-    slab.data.materials.append(m.slab)
-    slab.data.materials.append(m.side)
-    for p in slab.data.polygons:
-        p.material_index = 0 if p.normal.z > 0.5 else 1
-    # a shelf of darker rock under the slab, so it sits on something rather than floating
-    bpy.ops.mesh.primitive_cube_add(location=(0, 0, -D - 0.35))
-    base = bpy.context.object
-    base.scale = ((X1 - X0) / 2 - 0.25, (Y1 - Y0) / 2 - 0.25, 0.35)
-    assign(base, m.side)
-    # a thin lit inlay round the top edge
-    inset = 0.16
-    polycurve("inlay", [(X0 + inset, Y0 + inset), (X1 - inset, Y0 + inset), (X1 - inset, Y1 - inset), (X0 + inset, Y1 - inset)], 0.006, 0.018, m.inlay, cyclic=True)
+    # the ground: open violet rock that runs well past every edge of the field (no slab, no rim)
+    X0, X1, Y0, Y1 = mp["bounds"]
+    cx, cy = (X0 + X1) / 2, (Y0 + Y1) / 2
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(cx, cy, 0))
+    gnd = bpy.context.object
+    gnd.scale = (X1 - X0 + 40, Y1 - Y0 + 40, 1)
+    bpy.ops.object.transform_apply(scale=True)  # so the rock's noise is in metres, not stretched over the plane
+    assign(gnd, m.ground)
 
     # the road: a dark glossy channel with lit edges and a flow of light toward the core
-    RW = 0.9
+    RW = sc["roadW"]
     for i, pts in enumerate(mp["roads"]):
-        ribbon(f"road{i}", pts, RW, 0.01, m.road)
-        ribbon(f"glow{i}", pts, 0.24, 0.014, m.glow)
-        polycurve(f"edgeL{i}", offset_line(pts, RW / 2), 0.03, 0.02, m.edge)
-        polycurve(f"edgeR{i}", offset_line(pts, -RW / 2), 0.03, 0.02, m.edge)
+        zi = 0.002 * i  # roads that join sit a hair apart, so the overlap never flickers
+        ribbon(f"road{i}", pts, RW, 0.01 + zi, m.road)
+        ribbon(f"glow{i}", pts, 0.26, 0.016 + zi, m.glow)
+        polycurve(f"edgeL{i}", offset_line(pts, RW / 2), 0.035 + zi, 0.026, m.edge)
+        polycurve(f"edgeR{i}", offset_line(pts, -RW / 2), 0.035 + zi, 0.026, m.edge)
+        # a low kerb of dark stone outside each lit edge, so the road reads as cut into the rock
+        polycurve(f"kerbL{i}", offset_line(pts, RW / 2 + 0.07), 0.03, 0.06, m.kerb)
+        polycurve(f"kerbR{i}", offset_line(pts, -RW / 2 - 0.07), 0.03, 0.06, m.kerb)
         # flow dots every 0.55 m, moving with the clip's time
         seglen = [0]
         for a, b in zip(pts, pts[1:]):
@@ -395,7 +451,7 @@ def build(sc, draft=False):
             y = pts[j - 1][1] + (pts[j][1] - pts[j - 1][1]) * k
             j2 = min(len(pts) - 1, j)
             ang = math.atan2(pts[j2][1] - pts[j2 - 1][1], pts[j2][0] - pts[j2 - 1][0])
-            o = sphere("flow", x, y, 0.03, 0.04, m.flow, seg=8)
+            o = sphere("flow", x, y, 0.035, 0.045, m.flow, seg=8)
             o.scale = (2.2, 1, 0.5)
             o.rotation_euler = (0, 0, ang)
             d += 1.2
@@ -403,35 +459,41 @@ def build(sc, draft=False):
     # decor: low dark rocks and a few lit shards
     for i, (x, y, s, kind, rot) in enumerate(mp["rocks"]):
         if kind == "rock":
-            ico(f"rock{i}", x, y, s * 0.25, s, m.rock, sub=1, scale=(1.3, 1.0, 0.7), rot=(0.3, 0.2, rot))
+            ico(f"rock{i}", x, y, s * 0.2, s, m.rock if s < 0.4 else m.side, sub=1 if s < 0.4 else 2, scale=(1.3, 1.0, 0.7 if s < 0.4 else 0.85), rot=(0.3, 0.2, rot))
         else:
             mm = m.cy if kind == "cy" else m.vi
-            for k in range(3):
-                a = rot + k * 2.1
-                bipyramid(f"shard{i}-{k}", x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), 0, 0.07 + 0.02 * k, s * 2.4 - k * 0.1, mm, sides=5, tilt=(0.35 * math.cos(a), 0.35 * math.sin(a), 0))
+            n = 3 if s < 0.4 else 5
+            for k in range(n):
+                a = rot + k * 6.283 / n
+                bipyramid(f"shard{i}-{k}", x + s * 0.35 * math.cos(a), y + s * 0.35 * math.sin(a), 0, 0.07 * (1 + s) + 0.02 * k, s * 2.4 - k * 0.08, mm, sides=5, tilt=(0.35 * math.cos(a), 0.35 * math.sin(a), 0))
+            if s >= 0.4:
+                light("POINT", (x, y, s * 1.4), 18, hexrgb("#5ee6ff" if kind == "cy" else "#b18cff"), size=0.3)
 
     # build sockets: a hexagonal plate with a lit rim
     sel = sc.get("sel") or {}
     built = {t["pad"] for t in sc["towers"]}
     for i, (x, y) in enumerate(mp["pads"]):
-        prism(f"pad{i}", x, y, 0, 0.56, 0.1, m.pad, rot=math.pi / 6, bevel=0.02)
+        PR = sc["padR"]
+        prism(f"pad{i}", x, y, 0, PR, 0.12, m.pad, rot=math.pi / 6, bevel=0.025)
         rim = m.padsel if sel.get("pad") == i and not sel.get("tower") else m.padrim
-        polycurve(f"padrim{i}", [(x + px, y + py) for px, py in hexring(0.5)], 0.105, 0.025, rim, cyclic=True)
+        polycurve(f"padrim{i}", [(x + px, y + py) for px, py in hexring(PR * 0.89)], 0.125, 0.03, rim, cyclic=True)
         if i not in built:
-            polycurve(f"plus{i}a", [(x - 0.14, y), (x + 0.14, y)], 0.11, 0.025, rim)
-            polycurve(f"plus{i}b", [(x, y - 0.14), (x, y + 0.14)], 0.11, 0.025, rim)
+            polycurve(f"plus{i}a", [(x - 0.16, y), (x + 0.16, y)], 0.13, 0.03, rim)
+            polycurve(f"plus{i}b", [(x, y - 0.16), (x, y + 0.16)], 0.13, 0.03, rim)
         if sel.get("pad") == i and not sel.get("tower"):
             light("POINT", (x, y, 0.6), 18, hexrgb("#7ff4ff"), size=0.3)
 
+    TS = sc["ts"]
     for t in sc["towers"]:
-        tower(m, t, mp["pads"][t["pad"]], dead, held=sel.get("tower") and sel.get("pad") == t["pad"])
+        p = mp["pads"][t["pad"]]
+        scaled((p[0], p[1], 0), TS, lambda: tower(m, t, p, dead, held=sel.get("tower") and sel.get("pad") == t["pad"]))
 
-    core(m, mp["core"], fin)
+    scaled((mp["core"][0], mp["core"][1], 0), sc["cs"], lambda: core(m, mp["core"], fin))
     for g in mp["gates"]:
-        portal(m, g, sc["cam"])
+        scaled((g[0], g[1], 0), 0.9, lambda: portal(m, g, sc["cam"]))
 
     for i, e in enumerate(sc["enemies"]):
-        orb(m, e, i, sc["cam"])
+        orb(m, e, i, sc["cam"], sc["orbR"])
     for i, p in enumerate(sc.get("pops", [])):
         f = min(1.0, p["age"] / 0.5)
         if f >= 1:
@@ -450,12 +512,17 @@ def build(sc, draft=False):
         light("POINT", (nova["x"], nova["y"], 0.8), 120 * (1 - f), hexrgb("#9eefff"), size=0.5)
 
     # lights: a cool key from the front left, a strong violet-cyan rim from behind, a dim fill
-    light("AREA", (-7, -6, 11), 1800 if not dead else 700, hexrgb("#c9c4ff"), size=7, rot=(math.radians(35), math.radians(-30), 0))
-    rim = light("AREA", (2, 13, 6), 2200 if not dead else 1200, hexrgb("#7f9cff") if not dead else hexrgb("#ff5a7a"), size=10)
     from mathutils import Vector
-    rim.rotation_euler = (Vector((0, 0, 0)) - rim.location).to_track_quat("-Z", "Y").to_euler()
-    light("AREA", (0, -16, -1), 500, hexrgb("#8a7cff") if not dead else hexrgb("#ff6a7a"), size=12, rot=(math.radians(95), 0, 0))
-    light("AREA", (9, -4, 5), 250, hexrgb("#5ee6ff"), size=6, rot=(math.radians(60), math.radians(50), 0))
+    tx, ty = sc["cam"]["target"][0], sc["cam"]["target"][1]
+
+    def aimed(loc, energy, col, size):
+        o = light("AREA", (tx + loc[0], ty + loc[1], loc[2]), energy, col, size=size)
+        o.rotation_euler = (Vector((tx, ty, 0)) - o.location).to_track_quat("-Z", "Y").to_euler()
+        return o
+    # a cool key from the front left, a strong violet-blue rim from behind (it catches every crystal's back edge), a cyan kicker
+    aimed((-8, -5, 12), 1300 if not dead else 500, hexrgb("#c9c4ff"), 8)
+    aimed((3, 14, 7), 2200 if not dead else 1100, hexrgb("#7f9cff") if not dead else hexrgb("#ff5a7a"), 12)
+    aimed((10, -2, 6), 500, hexrgb("#5ee6ff") if not dead else hexrgb("#ff6a7a"), 6)
 
     cam = sc["cam"]
     c = camera(tuple(cam["loc"]), tuple(cam["target"]), lens=cam["lens"])
@@ -542,7 +609,8 @@ def core(m, p, fin):
             r = 0.7 + (j * 0.37) % 1.6
             ico(f"mote{j}", x + r * math.cos(a), y + r * math.sin(a), 0.6 + (j * 0.53) % 3.2, 0.045 + (j % 3) * 0.02, m.spark, sub=1)
     elif dead:
-        light("POINT", (x, y - 0.9, 2.4), 400, hexrgb("#ff3b5c"), size=0.8)
+        light("POINT", (x, y - 0.9, 2.4), 700, hexrgb("#ff3b5c"), size=0.8)
+        light("POINT", (x - 1.5, y + 1.2, 0.6), 160, hexrgb("#ff2a4a"), size=0.6)  # red spill back up the road
         for j in range(5):  # smoke
             ico(f"smoke{j}", x - 0.1 + 0.08 * j, y + 0.05 * j, 1.6 + j * 0.45, 0.22 + j * 0.08, mat(f"smk{j}", hexrgb("#2a2238"), rough=1, alpha=1), sub=2)
     else:
@@ -560,9 +628,9 @@ def portal(m, g, cam):
     light("POINT", (x, y - 0.4, 0.9), 60, hexrgb("#ff5ab0"), size=0.4)
 
 
-def orb(m, e, i, cam):
+def orb(m, e, i, cam, R):
     ty = e["ty"]
-    r = {"g": 0.34, "r": 0.29, "a": 0.38, "f": 0.32, "s": 0.34}[ty]
+    r = R[ty]
     z = 1.35 if ty == "f" else r + 0.08
     x, y = e["x"], e["y"]
     sphere(f"orb{i}", x, y, z, r, m.orb[ty])
@@ -583,9 +651,9 @@ def orb(m, e, i, cam):
             verts = [(0, 0, 0), (sgn * 0.55, 0.05, 0.22), (sgn * 0.45, 0.02, -0.12)]
             o = mesh_obj(f"wing{i}{sgn}", verts, [(0, 1, 2)], m.wing)
             o.location = (x + sgn * r * 0.6, y, z)
-        # a faint shadow spot on the slab under the flyer
+        # a faint shadow spot on the rock under the flyer
         bpy.ops.mesh.primitive_circle_add(vertices=24, radius=0.25, fill_type="NGON", location=(x, y, 0.02))
-        assign(bpy.context.object, mat(f"fsh{i}", hexrgb("#000000"), rough=1))
+        assign(bpy.context.object, mat(f"fsh{i}", hexrgb("#05040f"), rough=1, alpha=0.45))
     if ty == "s":
         ico(f"shield{i}", x, y, z, r * 1.45, m.shield, sub=1)
     if e.get("frozen"):
@@ -624,6 +692,10 @@ def bloom(path, fmt, quality, strength=0.55, thr=0.55):
     full = np.zeros_like(a)
     full[:hh, :ww] = up
     a = 1 - (1 - np.clip(a, 0, 1)) * (1 - np.clip(full * strength * 2.2, 0, 1))  # screen blend
+    # a soft vignette: the field's edges and corners fall off a little, so the eye stays on the lit middle
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    dx, dy = (xx / w - 0.5) * 2, (yy / h - 0.5) * 2
+    a = a * (1 - 0.32 * np.clip(dx * dx * 0.7 + dy * dy * 0.45, 0, 1) ** 1.4)[:, :, None]
     out = px.reshape(h, w, 4)
     out[:, :, :3] = a
     img.pixels.foreach_set(out.ravel())
