@@ -272,6 +272,14 @@ M["sudoku"] = [eo(rr(2, 2, 20, 20, 2), rr(4, 4, 16, 16, .6)), rr(11.2, 3, 1.6, 1
 M["codeword"] = [eo(rr(2.2, 2.2, 19.6, 19.6, 1.6), *[rr(3.2 + x * 3.6, 3.2 + y * 3.6, 2.9, 2.9, .3)
                   for y, row in enumerate(["....#", ".#.#.", ".....", ".#.#.", "#...."]) for x, c in enumerate(row) if c == "."])]
 
+# Rummy Rush (Dec 2026): a meld laid as a tagged spread, three cards of a run side by side on the felt, a pip on each,
+# the tag bar over them (upright cards in a row, so never Five Hands' fan or Matchmaker's pair).
+def _meldcard(x):
+    w, h = 6.2, 12.6
+    cx, cy = x + w / 2, 12.3
+    return eo(rr(x, 6, w, h, 1.1), poly((cx, cy - 2.3), (cx + 1.7, cy), (cx, cy + 2.3), (cx - 1.7, cy)))
+M["rummy"] = [rr(2, 2, 20, 2.2, 1.1), _meldcard(2), _meldcard(8.9), _meldcard(15.8), rr(4, 20.4, 16, 1.6, .8)]
+
 
 def svg(parts):
     out = []

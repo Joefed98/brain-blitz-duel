@@ -24,6 +24,7 @@ import * as fivehands from "./fivehands";
 import * as ricochet from "./ricochet";
 import * as pyramid from "./pyramid";
 import * as golfsol from "./golfsol";
+import * as rummy from "./rummy";
 import * as muggins from "./muggins";
 import * as minigolf from "./minigolf";
 import * as pool from "./pool";
@@ -61,6 +62,7 @@ export const ARCADE_STANDARD: Readonly<Record<string, ArcadeStdEntry>> = {
   ricochet,
   pyramid,
   golfsol,
+  rummy,
   muggins,
   minigolf,
   pool,

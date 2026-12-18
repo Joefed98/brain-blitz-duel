@@ -12,7 +12,10 @@
  *     flagged and the server's own score kept.
  *  4. The standard: the parts' maximums sum to 200; no input scores 0; any played run at least 1; the parts add up to
  *     the score; every kit run replays unflagged; going out always beats not going out.
- *  5. The screens (happy-dom): the stage mounts, the reveal and the intro example draw, another puzzle draws nothing.
+ *  3b. The rooms' deal path: generatePuzzle and the server's gradeSubmission score every bank deal's witness 200 at
+ *     every level, the stored turn log has one entry a turn, and room seeds land on a level deal.
+ *  5. The screens (happy-dom): the stage mounts, the reveal, the run picture and the intro example draw, another
+ *     puzzle draws nothing.
  *
  *   bun scripts/rummy-check.ts
  */
@@ -197,6 +200,36 @@ for (const name of RUMMY_LEVEL_NAMES) {
   }
 }
 console.log(`witness lines proved at 200 through the server's replay: ${proved}`);
+/* 3b. The deal path the rooms use: generatePuzzle stamps the deal, gradeSubmission (the server's grader) replays the
+   phone's log. Every bank deal at every level it is dealt at reaches 200 there too, the stored turn log has one entry a
+   turn, and room seeds (bankSeed) land on a bank deal the witness clears. */
+{
+  const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+  const { gradeSubmission } = await import("../src/lib/duel/grade");
+  let graded200 = 0;
+  for (const name of RUMMY_LEVEL_NAMES) {
+    const list = rummyLevelDeals(RUMMY_LEVELS[name]);
+    const dealt = generatePuzzle("rummy", { level: name === "normal" ? undefined : name, bankSeed: 1 }) as ReturnType<typeof generateRummy>;
+    ok(dealt.type === "rummy" && dealt.rummyRev === 1 && (dealt.level ?? "normal") === name, `${name}: the deal path stamps rummyRev 1 and the level (${dealt.level ?? "normal"})`);
+    for (let k = 0; k < list.length; k++) {
+      const puzzle = { ...dealt, seed: k };
+      const run = playRummyKit("witness", k, name);
+      const g = gradeSubmission(puzzle as never, run.answer, (puzzle.timeLimitMs ?? 90_000) - 5_000);
+      const log = (g.extra as { turnLog?: unknown } | null)?.turnLog;
+      const rep = replayRummyRun(k, run.answer, 1, name);
+      ok(g.score === 200 && g.isCorrect, `${name} deal ${list[k]}: gradeSubmission scores the witness 200 (${g.score})`);
+      ok(Array.isArray(log) && log.length === rep.turns && (log as number[][]).at(-1)?.[2] === RUMMY_HAND, `${name} deal ${list[k]}: the stored turn log has one entry a turn, the last all seven melded`);
+      if (g.score === 200) graded200++;
+    }
+    for (let s = 0; s < 24; s++) {
+      const roomPuzzle = generatePuzzle("rummy", { level: name === "normal" ? undefined : name, bankSeed: 9_000 + s * 7919 }) as ReturnType<typeof generateRummy>;
+      const run = playRummyKit("witness", roomPuzzle.seed, name);
+      const g = gradeSubmission(roomPuzzle as never, run.answer, (roomPuzzle.timeLimitMs ?? 90_000) - 5_000);
+      ok(list.includes(rummyDealOf(roomPuzzle.seed, RUMMY_LEVELS[name]).index) && g.score === 200, `${name} room seed ${roomPuzzle.seed}: a level deal the witness clears to 200 (${g.score})`);
+    }
+  }
+  console.log(`every dealt deal graded 200 through gradeSubmission: ${graded200}`);
+}
 {
   const run = playRummyKit("witness", 3, null);
   const decoded = decodeRummyRun(run.answer);
@@ -244,6 +277,16 @@ for (const name of RUMMY_LEVEL_NAMES) {
   ok(med(figures[name]!["random"]!) < med(figures[name]!["near"]!), `${name}: a careful player beats random play`);
 }
 ok(rankOf(cardOf(2, 5)) === 5 && suitOf(cardOf(2, 5)) === 2, "the shared card model reads as before");
+{
+  // The level picker's table (gameLevels.ts) mirrors the sim's RUMMY_LEVELS.
+  const { GAME_LEVELS } = await import("../src/lib/levels/gameLevels");
+  const table = (GAME_LEVELS as Record<string, { levels: Record<string, { settings: Record<string, unknown> }> }>).rummy;
+  for (const name of ["easy", "hard", "expert"] as const) {
+    const lv = RUMMY_LEVELS[name];
+    const st = table?.levels[name]?.settings;
+    ok(!!st && st.seconds === lv.runS && st.discard === lv.discardDraw && st.dealTurns === `${lv.dealMin}-${lv.dealMax}` && st.quickFull === lv.quickFull && st.quickZero === lv.quickZero && st.speedFullS === lv.speedFullS && st.melds === (lv.showMelds ? "shown" : "hidden"), `${name}: gameLevels.ts mirrors RUMMY_LEVELS`);
+  }
+}
 
 /* 5. The screens (happy-dom). */
 {
@@ -259,6 +302,14 @@ ok(rankOf(cardOf(2, 5)) === 5 && suitOf(cardOf(2, 5)) === 2, "the shared card mo
   ok(m.container.querySelector("[data-rummy-reveal]") !== null && (m.container.textContent ?? "").includes(`${rep.melded} of 7`), "the reveal shows the cards melded of 7");
   ok((m.container.textContent ?? "").includes(rummyLine(rep)), "the reveal's line is the run's");
   await m.unmount();
+  {
+    const { RummyRunPicture } = await import("../src/puzzles/rummy");
+    const pm = await mount(React.createElement(RummyRunPicture, { puzzle: p as never, myAnswer: run.answer }));
+    const text = pm.container.textContent ?? "";
+    ok(pm.container.querySelector("[data-rummy-run-picture]") !== null && text.includes(`${rep.melded}/7`) && text.includes("Turns"), "the run picture shows Melded n/7 and Turns");
+    ok(text.includes(rep.out ? "Out in" : "Left"), "the run picture's third number is Out in, or the points left");
+    await pm.unmount();
+  }
   m = await mount(React.createElement(RummyReveal, { puzzle: { type: "fences" } as never, myAnswer: "", myCorrect: false, myReactionAvgMs: null, timeLimitMs: 1 }));
   ok(m.container.innerHTML === "", "another puzzle's data draws no reveal");
   await m.unmount();

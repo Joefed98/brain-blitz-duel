@@ -54,7 +54,7 @@ export const ARCADE_GROUPS: readonly ArcadeGroupInfo[] = [
     colour: "#FF5C93",
     glow: false,
     // Minefield moved to Logic on 13 Nov 2026 (Joe's decision).
-    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins"],
+    games: ["freecell", "mahjong", "tripeaks", "pokersquares", "fivehands", "pyramid", "golfsol", "muggins", "rummy"],
   },
   {
     id: "action",

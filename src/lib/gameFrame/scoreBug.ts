@@ -64,6 +64,7 @@ export const LIVE_SCORE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "pool",
   "pyramid",
   "racing",
+  "rummy",
   "rally",
   "ricochet",
   "rooftop",

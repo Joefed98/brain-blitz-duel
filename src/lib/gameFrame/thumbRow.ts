@@ -73,6 +73,7 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   rally: "none",
   reaction: "none",
   ricochet: "none",
+  rummy: "none",
   safe: "buttons",
   shikaku: "buttons",
   skyline: "none",

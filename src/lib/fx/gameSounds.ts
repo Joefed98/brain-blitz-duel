@@ -82,6 +82,7 @@ import { fhTotals, type FhState } from "@/lib/arcade/cards/fiveHands";
 import { isMoonState, MODE_CLING, MODE_FLIGHT, MODE_RIDE, ninjaSurface, SURF_STONE, type MoonState, type NinjaState } from "@/lib/arcade/ricochetNinja";
 import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
+import { rummyArrange, type RummyState } from "@/lib/arcade/cards/rummy";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
@@ -2593,6 +2594,36 @@ export function golfSolSounds(): GameSounds<GsState> {
     },
     stop() {
       prev = null;
+    },
+  };
+}
+
+/** Rummy Rush: the shuffle, a draw, a discard (a meld chime when it lifts the melded count), a refused tap, going
+ * out (RUMMY!) and the buzzer or an empty stock. */
+export function rummySounds(): GameSounds<RummyState> {
+  let prev: RummyState | null = null;
+  let melded = 0;
+  return {
+    frame(state) {
+      beginFrame("rummy", state);
+      if (prev && state.tick > prev.tick) {
+        if (prev.tick === 0) effectCue("rummy.shuffle");
+        if (state.stockPos > prev.stockPos || state.pileDraws > prev.pileDraws) sfx("rummy.draw", "move", 0.8);
+        if (state.turns > prev.turns) {
+          const now = state.ended === 1 ? 7 : rummyArrange(state.rest).melded;
+          if (now > melded && state.ended !== 1) sfx("rummy.meld", "correct", 0.7);
+          else sfx("rummy.discard", "place", 0.8);
+          melded = now;
+        }
+        if (state.rejects > prev.rejects) sfx("rummy.invalid", "wrong", 0.5);
+        if (state.ended === 1 && prev.ended === 0) sfx("rummy.out", "complete");
+        if (state.ended > 1 && prev.ended === 0) sfx("rummy.buzzer", "wrong", 0.6);
+      } else if (!prev) melded = rummyArrange(state.rest).melded;
+      prev = state;
+    },
+    stop() {
+      prev = null;
+      melded = 0;
     },
   };
 }

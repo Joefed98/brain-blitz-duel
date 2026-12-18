@@ -2,7 +2,7 @@
  * Rummy Rush's four levels (Dec 2026, rummyRev 1, the first half): plain data, one row a level. Not yet in GAME_LEVELS
  * (src/lib/levels/gameLevels.ts): the second half lists them there and stamps `level` on a deal off Normal, as every
  * other arcade game does. Every figure is a starting point (nothing here was tuned toward a target; the kit players'
- * figures are in docs/rummy-rush-dec-2026.md).
+ * figures are in docs/arcade-standard/rummy.md).
  *
  * The sim (rummy.ts) reads its level's row from the state, so a level's run, replay and score all come from the same
  * numbers. Each level deals only bank deals whose witness line goes out within that level's `quickFull` turns under

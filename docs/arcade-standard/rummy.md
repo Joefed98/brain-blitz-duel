@@ -1,7 +1,8 @@
-# Rummy Rush, the first half (Dec 2026)
+# Rummy Rush on the arcade scoring standard (rummyRev 1, Dec 2026)
 
-Joe's idea, our own name, rules and look: a quick solo rummy on the Cards & Board felt. This first half is in new files
-only. Nothing is registered: no room, practice list, catalogue or level picker shows the game yet.
+Joe's idea, our own name, rules and look: a quick solo rummy on the Cards & Board table, in the Cards & Board group,
+born on the standard. The first half (draft PR #699) wrote the sim, bank, replay and scoring in new files; the second
+half registered it and built the signed gallery look (docs/mockups/rummyrush-gallery/, on the Cards & Board table #713).
 
 ## The game
 
@@ -26,7 +27,7 @@ only. Nothing is registered: no room, practice list, catalogue or level picker s
 No input scores 0; any played run at least 1 (`stdFinal`). A run that misses going out is held to six cards' worth of
 Melded, so going out is always worth more than any hand left over.
 
-## Levels (`src/lib/arcade/cards/rummyLevels.ts`, not yet in GAME_LEVELS)
+## Levels (`src/lib/arcade/cards/rummyLevels.ts`, mirrored in `GAME_LEVELS`; rummy-check proves the two the same)
 
 | Level | Clock | Draw from discard | Deals (witness turns) | Quick out full / 0 | Speed full by | Melds shown |
 |---|---|---|---|---|---|---|
@@ -62,10 +63,38 @@ Medians, with the share that went out.
 The kits see only their own hand and the discard (`scripts/rummy-kits.ts`; draw and discard seconds, a careless share,
 and whether they count outs). `bun scripts/rummy-bands.ts [--seeds=60]` prints the full table.
 
+## Every dealt deal reaches 200 through the rooms' path
+
+rummy-check section 3b deals through `generatePuzzle("rummy", { level })` and grades with the server's own
+`gradeSubmission`: every bank deal at every level it is dealt at scores its witness 200 (713 deals), the stored turn log
+has one entry a turn, and 24 room seeds a level land on a level deal the witness clears.
+
+## The look (the second half, the signed gallery)
+
+- The Cards & Board table: wood rail, lit green felt, brass plaques TURN / STOCK / MELDED, the stock and discard piles
+  104 wide, engraved labels, a prompt pill under them (DRAW, DISCARD, ONE AWAY · 9♥ OR 9♠ on Easy and Normal, the red
+  TIME / STOCK EMPTY line at the end).
+- Easy and Normal lay the melds out as tagged spreads on mats ("RUN · 4–7 ♠", "SET · NINES"), the loose cards in a row
+  under them; Hard and Expert show the hand in one row by suit ("YOUR HAND · n CARDS"). The drawn card sits lifted.
+- Going out: each meld on its own lit mat, sparks and "RUMMY! · OUT IN n TURNS" for 1.6 s, then RUN BANKED with the
+  parts, held 1.5 s more to read. The buzzer (and an empty stock): the melds laid out on lit mats at every level (Hard and
+  Expert too), the leftovers ringed red, "LEFT IN HAND · n CARDS · p PTS" for 0.5 s, then RUN BANKED, 2.4 s in all so it
+  lands before the round's clock hands over to the reveal. The stage holds the finish (`rummyEndHoldMs`).
+- The reveal's run picture (`RummyRunPicture`): the final table on a small felt (spreads tagged, leftovers dimmed with
+  their points), YOUR TURNS (each turn's thrown card, a grey dot for the stock or a pink one for the pile, a gold bar for
+  the cards in melds after it, the last lit when out), and Melded / Turns / Out in (or Left). The replay's turn log is
+  stored on the round (`extra.turnLog`: from, thrown card, cards melded; display only, no stamp).
+
+## Sounds (library recordings until Joe's files)
+
+`rummy.shuffle` (cards_shuffle), `rummy.draw` (cards_deal), `rummy.discard` (cards_place), `rummy.meld`
+(tripeaks_peak: a discard that lifts the cards in melds), `rummy.invalid` (cards_invalid), `rummy.out` (freecell_win),
+`rummy.buzzer` (moment.cards.stuck). All seven want recordings.
+
 ## Files
 
 `src/lib/arcade/cards/rummy.ts` (sim), `rummySolver.ts`, `rummyDeals.data.ts`, `rummyLevels.ts`, `rummy.renderer.ts`;
-`src/lib/duel/rummy.ts` (puzzle data, run encoding, replay, grading); `src/puzzles/rummy.tsx` (stage, reveal, intro
-example, `rummyPuzzleParts`); scripts `rummy-bank.ts`, `rummy-kits.ts`, `rummy-bands.ts`, `rummy-check.ts`,
-`new-games-dom.ts`, `shots/rummy-shots.ts` (+ page, `shots/new-games-page.ts`). Pictures in
-`screenshots/new-games-dec-2026/rummy-*.png` (375×667 and 390×844). Nothing has been tried on a phone.
+`src/lib/duel/rummy.ts` (puzzle data, run encoding, replay, grading); `src/puzzles/rummy.tsx` (stage, run picture,
+reveal, intro example); `src/lib/arcade/standard/rummy.ts`; scripts `rummy-bank.ts`, `rummy-kits.ts`, `rummy-bands.ts`,
+`rummy-check.ts`, `arcade-standard/rummy.ts`, `new-games-dom.ts`, `shots/rummy-shots.ts`, `shots/rummy-compare.ts` (the
+build beside the gallery, every level, both sizes). Nothing has been tried on a phone.

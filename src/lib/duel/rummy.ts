@@ -16,6 +16,7 @@ import {
   RUMMY_REV,
   rummyCheckpoint,
   rummyGameAt,
+  rummyArrange,
   rummyMeldedForScore,
   type RummyCheckpoint,
   type RummyState,
@@ -78,26 +79,49 @@ export function encodeRummyRunAt(level?: string | null) {
   return runAt(level).encode;
 }
 
+/**
+ * One turn of the run, from the server's replay (display only: the reveal's turn strip): where the card came from
+ * (0 the stock, 1 the discard pile), the card thrown, and the cards in melds after the discard (7 on going out).
+ */
+export type RummyTurn = [from: number, threw: number, melded: number];
+
 export interface RummyResult extends FlatReplay<RummyState, RummyCheckpoint> {
   melded: number;
   out: boolean;
   turns: number;
   finishSeconds: number;
   pileDraws: number;
+  /** Every completed turn, in order (the replay's own states, observed; never changes the score). */
+  turnLog: RummyTurn[];
+}
+
+/** Reads a stored turn log back (the round's extra), or null when it is missing or malformed. */
+export function rummyTurnLogOf(value: unknown): RummyTurn[] | null {
+  if (!Array.isArray(value)) return null;
+  const ok = value.every((t) => Array.isArray(t) && t.length === 3 && t.every((n) => Number.isInteger(n)));
+  return ok ? (value as RummyTurn[]) : null;
 }
 
 /** The single place a Rummy Rush score is worked out (rummyRev 1; a level deal on its level's game). */
 export function replayRummyRun(seed: number, raw: string, _rev?: number | null, level?: string | null): RummyResult {
-  const r = runAt(level).replay(seed, raw);
+  const turnLog: RummyTurn[] = [];
+  let prev: RummyState | null = null;
+  const r = runAt(level).replay(seed, raw, (state) => {
+    if (prev && state.turns > prev.turns) {
+      const threw = state.pile[state.pile.length - 1]!;
+      turnLog.push([prev.drew, threw, state.ended === RUMMY_OUT ? RUMMY_HAND : Math.min(RUMMY_HAND, rummyArrange(state.rest).melded)]);
+    }
+    prev = state;
+  });
   const s = r.state;
   const out = s.ended === RUMMY_OUT;
-  return { ...r, melded: rummyMeldedForScore(s), out, turns: s.turns, finishSeconds: out ? Math.round((s.finishTick / 60) * 10) / 10 : 0, pileDraws: s.pileDraws };
+  return { ...r, melded: rummyMeldedForScore(s), out, turns: s.turns, finishSeconds: out ? Math.round((s.finishTick / 60) * 10) / 10 : 0, pileDraws: s.pileDraws, turnLog };
 }
 
 /** The answer as `gradeAnswer` returns it, for the second half's one-line dispatch. */
-export function gradeRummyAnswer(puzzle: unknown, answer: string): Graded {
+export function gradeRummyAnswer(puzzle: unknown, answer: string, replayed?: RummyResult): Graded {
   if (!isRummyPuzzle(puzzle)) throw new Error("not a Rummy Rush puzzle");
-  const run = replayRummyRun(puzzle.seed, answer, puzzle.rummyRev, puzzle.level);
+  const run = replayed ?? replayRummyRun(puzzle.seed, answer, puzzle.rummyRev, puzzle.level);
   return {
     answer,
     isCorrect: run.out,
@@ -113,6 +137,10 @@ export function gradeRummyAnswer(puzzle: unknown, answer: string): Graded {
       out: run.out,
       turns: run.turns,
       pileDraws: run.pileDraws,
+      // The reveal's turn strip (display only): [from, card thrown, cards in melds after it] a turn, from the replay.
+      turnLog: run.turnLog,
+      // The seven that counted and the leftover points (display only: the reveal's final table).
+      rest: run.state.ended === RUMMY_OUT ? run.state.hand : run.state.rest,
       finishSeconds: run.finishSeconds,
       endedSeconds: run.endedSeconds,
       flagged: run.flagged,

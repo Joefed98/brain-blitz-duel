@@ -38,6 +38,7 @@ import { racingGameFor, racingLevelOf } from "@/lib/arcade/racing";
 import { freecellGameAt } from "@/lib/arcade/cards/freecell";
 import { levelOfPuzzle } from "@/lib/levels/levels";
 import { tripeaksGameAt } from "@/lib/arcade/cards/tripeaks";
+import { rummyGameAt } from "@/lib/arcade/cards/rummy";
 import { pokerSquaresGameFor } from "@/lib/arcade/cards/pokerSquares";
 import { fiveHandsGameAt } from "@/lib/arcade/cards/fiveHands";
 import { ninjaGameFor } from "@/lib/arcade/ricochetNinja";
@@ -222,6 +223,7 @@ const SOURCES: Record<string, (p: PuzzleData) => GameSource> = {
   ricochet: (p) => (isNinjaRev(rev(p, "ricoRev")) ? { game: ninjaGameFor(rev(p, "ricoRev"), puzzleLevel(p)) as AnyGame } : { game: ricoGame as AnyGame, taps: true }),
   pyramid: (p) => ({ game: pyramidGameAt(rev(p, "pyramidRev"), levelOfPuzzle(p)) as AnyGame }),
   golfsol: (p) => ({ game: golfSolGameFor(rev(p, "golfSolRev")) as AnyGame }),
+  rummy: (p) => ({ game: rummyGameAt(levelOfPuzzle(p)) as AnyGame }),
   muggins: (p) => ({ game: mugginsGameFor(rev(p, "mugginsRev")) as AnyGame }),
   curling: (p) => ({ game: curlingGameFor(rev(p, "curlRev") ?? 1, (p as { level?: unknown }).level) as AnyGame }),
   blockfall: (p) => ({ game: blockfallGameFor(rev(p, "blockfallRev"), puzzleLevel(p)) as AnyGame }),

@@ -1674,6 +1674,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("golfsol"),
     },
+    rummy: {
+      goal: "Arrange your seven cards into sets and runs, then go out.",
+      how: [
+        { action: "Draw:", detail: "tap the stock or the top of the discard pile." },
+        { action: "Discard:", detail: "tap a loose card." },
+        { action: "A set", detail: "is three or four of a rank; a run is three or more of a suit in order (Ace low)." },
+        { action: "When all seven sit in melds,", detail: "you go out: RUMMY!" },
+        { action: "Levels:", detail: "Easy has 120 seconds and friendlier hands; Normal 90 seconds; Hard 75 seconds, tougher hands and your melds not grouped; Expert 60 seconds and the stock only.", helpOnly: true },
+        { action: "Same cards", detail: "for everyone, in the same order.", helpOnly: true },
+      ],
+      score: liveStdHelp("rummy"),
+    },
     muggins: {
       goal: "Play out your dominoes and score with the ends.",
       how: [

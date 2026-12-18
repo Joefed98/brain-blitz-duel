@@ -21,7 +21,7 @@ const SCENE_FILES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   wavefront: "wavefront", orbit: "orbit", skyline: "skyline", slice: "slice", bubble: "bubble",
   swing: "swing", snip: "snip", balltrack: "ballTrack", pinball: "pinball", stroop: "stroop",
   minesweeper: "minesweeper", mahjong: "mahjong", homerun: "homerun", freekick: "freekick", racing: "racing",
-  freecell: "freecell", tripeaks: "tripeaks", pokersquares: "pokerSquares", fivehands: "fiveHands", pyramid: "pyramid", golfsol: "golfSol", muggins: "muggins",
+  freecell: "freecell", tripeaks: "tripeaks", pokersquares: "pokerSquares", fivehands: "fiveHands", pyramid: "pyramid", golfsol: "golfSol", muggins: "muggins", rummy: "rummy",
   minigolf: "minigolf", pool: "pool", curling: "curling", blockfall: "blockfall", alleyroll: "alleyroll", ricochet: "ricochet", bastion: "bastion",
 };
 const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
@@ -64,6 +64,7 @@ const ARENA_SCENE_NOTES: Record<(typeof ARENA_SCENE_GAMES)[number], string> = {
   pyramid: "the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom",
   golfsol: "the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom",
   muggins: "the baize's darker green runs on beside and below the world, settling darker towards the screen's bottom",
+  rummy: "the felt's darker edge runs on beside and below the world, settling darker towards the screen's bottom",
   minigolf: "more of the night terrace, darker towards the edges",
   pool: "the room round the table: a dark floor under the lamps' spill",
   curling: "the arena's dark above, the sheet's floor below and to the sides",
