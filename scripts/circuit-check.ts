@@ -8,7 +8,7 @@
  *  3. the rules on built states (turns, the pulse's own tile, burn-outs at the source, the edge and a dead end, crosses,
  *     the fade and its exceptions, overdrive's speed, the last spark, the buzzer, rim corners, the speed line);
  *  4. the scoring parts (200 in all, core first and on a straight line, the features' amounts, a played run at least 1,
- *     no input 0), with arcade-standard-check's parts 1, 3 and 4 and its core line asserted on the joulz/ entry;
+ *     no input 0), with arcade-standard-check's parts 1, 3 and 4 and its core line asserted on the arcade-standard entry;
  *  5. the oracle's and the bots' logs, encoded as the phone sends them, replay on the server to the live score, unflagged;
  *  6. a tampered answer is flagged (or repaired) without a crash;
  *  7. every level's deal seeds score exactly 200 by the oracle through the server replay (a sample; all of them with
@@ -33,7 +33,7 @@ import { CIRCUIT_TIME_MS, circuitDealOf, decodeCircuitRun, encodeCircuitRun, rep
 import { generateCircuit } from "../src/lib/duel/circuit.server";
 import { CIRCUIT_DEALS, circuitDealSeed } from "../src/lib/duel/circuitDeal.server";
 import type { Level } from "../src/lib/levels/levels";
-import { entry } from "./arcade-standard/joulz/circuit";
+import { entry } from "./arcade-standard/circuit";
 import { circuitBotEvents } from "./circuit-bots";
 import { circuitOracleEvents, circuitRunThroughServer } from "./circuit-oracle";
 

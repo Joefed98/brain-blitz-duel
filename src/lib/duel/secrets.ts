@@ -111,6 +111,8 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // Circuit Duel (Joulz, Dec 2026): the board, replacements and sources all come from the seed; nothing private.
+  circuit: [],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

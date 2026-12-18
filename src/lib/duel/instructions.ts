@@ -1629,6 +1629,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("blockfall"),
     },
+    // Circuit Duel (circuitRev 1, Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md).
+    circuit: {
+      goal: "Keep the live pulse running through fresh wire for 75 seconds.",
+      how: [
+        { action: "Tap a tile", detail: "to turn it a quarter. The tile the pulse is heading into is outlined in gold." },
+        { action: "Hold OVERDRIVE", detail: "to run the pulse nearly twice as fast: each fresh tile in overdrive scores extra." },
+        { action: "A dead end or the edge", detail: "burns out a spark (three on Normal, four on Easy); a new source starts the pulse again." },
+        { action: "Used wire", detail: "is replaced a few seconds after the pulse runs through it, and running it again earns nothing.", helpOnly: true },
+        { action: "The next two tiles", detail: "on the pulse’s route show faintly, with a red mark where it would burn out.", helpOnly: true },
+        { action: "The pulse speeds up", detail: "over the run.", helpOnly: true },
+        { action: "The same tiles and sources", detail: "for everyone.", helpOnly: true },
+        { action: "Wire run", detail: "is full at 120 fresh tiles on Normal (101 on Easy, 139 on Hard, 158 on Expert).", helpOnly: true },
+        { action: "Levels:", detail: "Easy is slower, with longer countdowns, a fourth spark and more crosses; Hard and Expert are faster, with shorter countdowns, fewer crosses and used wire replaced sooner.", helpOnly: true },
+      ],
+      score: liveStdHelp("circuit"),
+    },
     alleyroll: {
       goal: "Roll nine balls up the lane into the cups.",
       how: [

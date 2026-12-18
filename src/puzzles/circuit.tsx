@@ -24,7 +24,10 @@ import {
 } from "@/lib/arcade/circuit.renderer";
 import { circuitTraceOf, type CircuitTrace } from "@/lib/duel/circuitTrace";
 import { CIRCUIT_TIME_MS, circuitDealOf, encodeCircuitRun, replayCircuitRun, type CircuitResult } from "@/lib/duel/circuit";
-import type { PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps, RunPictureProps } from "./types";
+import type { CircuitPuzzleData } from "@/lib/duel/types";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import { circuitSounds } from "@/lib/fx/gameSounds";
 
 export const CIRCUIT_NAME = "Circuit Duel";
 
@@ -93,6 +96,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
 
   return (
     <ArcadeCanvasStage
+      sounds={circuitSounds}
       diagKey="circuit"
       label={`${CIRCUIT_NAME}: tap a tile to turn it, hold the overdrive bar to run the pulse faster`}
       background={CT_BG}
@@ -338,6 +342,15 @@ export const circuitPuzzleParts = {
   Stage,
   Reveal,
   RunPicture: CircuitRunPicture,
+};
+
+/** Circuit Duel's registry entry (the second half, 18 Dec 2026): the deal is the server's (`generateCircuit`). */
+export const circuitPuzzle: PuzzleDefinition = {
+  key: "circuit",
+  category: "arcade",
+  ...circuitPuzzleParts,
+  name: gameDisplayName("circuit"),
+  generate: () => ({ type: "circuit", seed: 1, circuitRev: 1 }) satisfies CircuitPuzzleData,
 };
 
 export { Stage as CircuitStage, Reveal as CircuitReveal, IntroExample as CircuitIntroExample };

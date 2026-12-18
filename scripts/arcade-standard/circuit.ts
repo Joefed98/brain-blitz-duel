@@ -1,9 +1,8 @@
 /**
  * arcade-standard-check's entry for `circuit` (Circuit Duel, circuitRev 1, Dec 2026; docs/arcade-standard/circuit.md):
- * born on the standard at circuitRev 1. Kept in this subfolder on purpose until the game is registered: the check reads
- * only the folder's top level, so this entry waits here, and circuit-check asserts the check's parts 1, 3 and 4 and the
- * core's straight line on it. The second half moves it up a folder (and adds `circuit` to STANDARD_ROSTER), when
- * rooms deal it and LIVE_BANDS lists it.
+ * born on the standard at circuitRev 1. Moved up from the joulz/ subfolder with its STANDARD_ROSTER line when the game
+ * was registered (the second half, 18 Dec 2026); circuit-check also asserts the check's parts 1, 3 and 4 and the core's
+ * straight line on it.
  *
  * Perfect runs are the oracle's logs on deal seeds at every level through the server's replay; the core is fresh tiles
  * on a straight line, full at the level's figure (Normal 120); 1 for each fresh tile in overdrive up to 30; the best
@@ -11,11 +10,11 @@
  */
 import {
   CIRCUIT_REV, CIRCUIT_STD_SPEC, CIRCUIT_LEVELS, CT_OD_MAX, CT_SPARKS_MAX, CT_STREAK_FULL, CT_STREAK_MAX, circuitGame, circuitGameFor, circuitStdParts, ctInit, type CtState,
-} from "../../../src/lib/arcade/circuit";
-import { CIRCUIT_DEALS } from "../../../src/lib/duel/circuitDeal.server";
-import type { Level } from "../../../src/lib/levels/levels";
-import { circuitOracleRun } from "../../circuit-oracle";
-import type { StdEntry } from "../entry";
+} from "../../src/lib/arcade/circuit";
+import { CIRCUIT_DEALS } from "../../src/lib/duel/circuitDeal.server";
+import type { Level } from "../../src/lib/levels/levels";
+import { circuitOracleRun } from "../circuit-oracle";
+import type { StdEntry } from "./entry";
 
 const spec = CIRCUIT_STD_SPEC;
 const rec = (s: CtState) => Object.fromEntries((circuitStdParts(s) ?? []).map((p) => [p.key, p.points]));

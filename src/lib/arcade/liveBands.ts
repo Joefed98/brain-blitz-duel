@@ -48,6 +48,7 @@ import { TP_OC_STD_SPEC, TP_REV_STOCK, TP_STOCK_SPEC, TP_TABLE_CURVE } from "./c
 import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
+import { CIRCUIT_REV, CIRCUIT_STD_SPEC } from "./circuit";
 import { ALLEYROLL_REV_DEALT, AR2_STD_SPEC, AR_V2_BAND_CURVE } from "./alleyroll";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
@@ -243,6 +244,8 @@ export const LIVE_BANDS = {
   // at 27 hits (BT5_LEVELS); rooms deal Normal, whose spec this is.
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play and lines, one seeded 8 s window of double hit points.
   bastion: { field: "bastionRev", rev: BASTION_REV_OC, curve: BASTION_V5_BAND_CURVE, std: BASTION_STD_SPEC_V6.normal, born: true },
+  // Circuit Duel (Joulz, 18 Dec 2026; docs/arcade-standard/circuit.md): born on the arcade scoring standard at circuitRev 1.
+  circuit: { field: "circuitRev", rev: CIRCUIT_REV, curve: stdCoreCurve(CIRCUIT_STD_SPEC), std: CIRCUIT_STD_SPEC, born: true },
 } as const satisfies Record<string, LiveBand>;
 
 export type LiveBandGame = keyof typeof LIVE_BANDS;

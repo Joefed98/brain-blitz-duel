@@ -74,32 +74,9 @@ export const CT_BURN_DEAD_END = 3;
 
 /* ================================ Levels ================================ */
 
-/** One level's settings: plain data, carried in the state from init. */
-export interface CircuitLevel {
-  /** The pulse's speed at the first tick and at the buzzer, in milli-tiles a second (a straight line between). */
-  speedStart: number;
-  speedEnd: number;
-  /** The first source's countdown, and each new source's after a burn-out, in ticks. */
-  firstWait: number;
-  relaunchWait: number;
-  /** Sparks (lives): the run ends when the last one burns out. */
-  sparks: number;
-  /** The tile mix in percent (straight + corner + cross = 100). */
-  straight: number;
-  corner: number;
-  cross: number;
-  /** A used tile is replaced this many ticks after the pulse first ran through it. */
-  fadeTicks: number;
-  /** The Wire run part is full at this many fresh tiles. */
-  coreFull: number;
-}
-
-export const CIRCUIT_LEVELS: Readonly<Record<Level, CircuitLevel>> = {
-  easy: { speedStart: 850, speedEnd: 1_600, firstWait: 210, relaunchWait: 150, sparks: 4, straight: 30, corner: 50, cross: 20, fadeTicks: 300, coreFull: 101 },
-  normal: { speedStart: 1_000, speedEnd: 2_000, firstWait: 156, relaunchWait: 120, sparks: 3, straight: 36, corner: 50, cross: 14, fadeTicks: 240, coreFull: 120 },
-  hard: { speedStart: 1_200, speedEnd: 2_400, firstWait: 126, relaunchWait: 105, sparks: 3, straight: 40, corner: 50, cross: 10, fadeTicks: 210, coreFull: 139 },
-  expert: { speedStart: 1_400, speedEnd: 2_800, firstWait: 96, relaunchWait: 90, sparks: 3, straight: 44, corner: 50, cross: 6, fadeTicks: 180, coreFull: 158 },
-};
+// The levels' plain data live in ./circuitLevels (so the level selector and the levels registry never load the sim).
+import { CIRCUIT_LEVELS, type CircuitLevel } from "./circuitLevels";
+export { CIRCUIT_LEVELS, type CircuitLevel };
 
 const LEVEL_INDEX: Readonly<Record<Level, number>> = { easy: 0, normal: 1, hard: 2, expert: 3 };
 const LEVEL_OF: readonly Level[] = ["easy", "normal", "hard", "expert"];

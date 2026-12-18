@@ -84,6 +84,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
+import type { CtState } from "@/lib/arcade/circuit";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -2489,6 +2490,44 @@ export function blockfallSounds(): GameSounds<BfState> {
     stop() {
       prev = null;
       stopCueLoop("blockfall.heartbeat");
+    },
+  };
+}
+
+/**
+ * Circuit Duel (Joulz, 18 Dec 2026; library sounds until Joe's recordings, docs/sound-cues/circuit.md): a tile turned, a
+ * turn refused, the pulse running a fresh tile, overdrive on (a loop while held with a pulse running), a burn-out (with
+ * a haptic), the pulse released from a source, and the run's end. Every slot is silent until it has a file; the
+ * library sound stands in.
+ */
+export function circuitSounds(): GameSounds<CtState> {
+  let prev: CtState | null = null;
+  return {
+    frame(state, running) {
+      beginFrame("circuit", state);
+      loopCue("circuit.overdrive", running && state.od === 1 && state.pulse !== null);
+      if (prev && state.tick > prev.tick && running) {
+        const turned = state.turned.some((t, i) => t !== prev!.turned[i]);
+        if (turned) sfx("circuit.turn", "arc_retro_blip", 0.4);
+        if (state.refused > prev.refused) sfx("circuit.refused", "arc_retro_hit", 0.35, 0.7);
+        if (state.fresh > prev.fresh) sfx("circuit.fresh", "arc_retro_coin", 0.45, 1 + Math.min(0.5, state.streak / 48));
+        if (state.burns > prev.burns && state.ended !== 2) {
+          sfx("circuit.burn", "arc_lose_life", 0.85);
+          feel("impact");
+        }
+        if (state.pulse && !prev.pulse) sfx("circuit.launch", "arc_retro_note", 0.55);
+      }
+      if (prev && state.ended !== 0 && prev.ended === 0) {
+        if (state.ended === 2) {
+          sfx("circuit.dead", "arc_retro_explode", 0.9);
+          feel("impact");
+        } else sfx("circuit.stillLive", "arc_retro_pickup", 0.9);
+      }
+      prev = state;
+    },
+    stop() {
+      prev = null;
+      stopCueLoop("circuit.overdrive");
     },
   };
 }

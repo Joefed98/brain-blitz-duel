@@ -1,27 +1,21 @@
 /**
  * Circuit Duel round plumbing (circuitRev 1, Dec 2026; docs/arcade-standard/circuit.md), the first half: written,
  * unregistered. The phone sends its input log; the server replays it on the STORED seed (a seed from the level's proved
- * deal, circuitDeal.server.ts) and keeps its own score (makeArcadeRun). The puzzle data's interface lives here until the
- * second half adds it to types.ts' PuzzleData union; `circuitDealOf` reads a stored puzzle without that union.
+ * deal, circuitDeal.server.ts) and keeps its own score (makeArcadeRun). Registered in the second half (18 Dec 2026): the
+ * puzzle data is in types.ts' PuzzleData union; `circuitDealOf` still reads a stored puzzle defensively.
  */
 import { isLevel, type Level } from "@/lib/levels/levels";
 import {
   CIRCUIT_REV, CT_CHECKPOINT_INTERVAL, CT_CHECKPOINT_KEYS, CT_RUN_TICKS, circuitGameFor, circuitStdParts, ctCheckpoint, type CtCheckpoint, type CtState,
 } from "@/lib/arcade/circuit";
 import type { StdPart } from "@/lib/arcade/arcadeStandard";
-import { TICK_MS } from "@/lib/arcade/engine";
 import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
 
-export interface CircuitPuzzleData {
-  type: "circuit";
-  seed: number;
-  circuitRev: 1;
-  /** Absent: Normal. */
-  level?: Level;
-}
+export type { CircuitPuzzleData } from "./types";
+import type { CircuitPuzzleData } from "./types";
 
-/** The round's clock: the 75 s run and 3 s more, as other arcade games give. */
-export const CIRCUIT_TIME_MS = Math.round(CT_RUN_TICKS * TICK_MS) + 3_000;
+/** The round's clock: the 75 s run and 3 s more, as other arcade games give (kept in types.ts with the other clocks). */
+export { CIRCUIT_TIME_MS } from "./types";
 
 /** A stored puzzle read as Circuit Duel's (null when it isn't one): the stage and reveal read it without the PuzzleData union. */
 export function circuitDealOf(puzzle: unknown): CircuitPuzzleData | null {
