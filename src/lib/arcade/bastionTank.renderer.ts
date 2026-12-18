@@ -89,6 +89,8 @@ import {
   bastionLadderGames,
   bastionOcGames,
   BASTION_REV_OC,
+  BASTION_REV_BIG,
+  bastionBigGames,
   bastionLadderLevelOf,
   bastionLaneXs,
   bastionLanesOf,
@@ -1218,8 +1220,8 @@ function shadeHex(hex: string, k: number): string {
 }
 
 /** A tank's shadow on the ground: a soft ellipse under its tracks, no wider than its hull. */
-export function paintTankShadow(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number): void {
-  const r = bastionTankRects(kind, lane, z);
+export function paintTankShadow(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, big = false): void {
+  const r = bastionTankRects(kind, lane, z, 100, big);
   const hw = r.hull[2] - r.hull[0];
   ctx.fillStyle = "rgba(14,10,8,0.32)";
   ctx.beginPath();
@@ -1249,9 +1251,9 @@ export function bastionFarMark(z256: number): number {
 }
 
 /** Where a far tank's badge sits in the view: centred over its health pips (null for a near tank). */
-export function bastionBadgeBox(kind: number, lane: number, z: number): { x: number; y: number; w: number; h: number } | null {
+export function bastionBadgeBox(kind: number, lane: number, z: number, big = false): { x: number; y: number; w: number; h: number } | null {
   if (z / 256 < BT_FAR_MARK_Z) return null;
-  const r = bastionTankRects(kind, lane, z);
+  const r = bastionTankRects(kind, lane, z, 100, big);
   const s = r.s256 / 256;
   const ph = Math.max(2, Math.round(4 * s + 1.5));
   const pipTop = r.turret[1] - ph - Math.max(2, Math.round(7 * s)) - 1;
@@ -1262,8 +1264,8 @@ export function bastionBadgeBox(kind: number, lane: number, z: number): { x: num
 }
 
 /** A far tank's type badge (S, M or H on a dark chip with its type's ring), in view px, so it stays readable at the horizon. */
-export function paintTankBadge(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number): void {
-  const box = bastionBadgeBox(kind, lane, z);
+export function paintTankBadge(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, big = false): void {
+  const box = bastionBadgeBox(kind, lane, z, big);
   if (!box) return;
   const b = BT_BADGES[kind]!;
   const k = bastionFarMark(z);
@@ -1293,8 +1295,8 @@ function rect(ctx: CanvasRenderingContext2D, r: Bt2Rect): void {
  * spot (a round orange vent on its square while exposed, a dark plate while closed), a hit's flash, haze on far ones and
  * the orange health pips above.
  */
-export function paintTank(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, hp: number, flash: number, tick: number, still: boolean, open = true, pips = true, mark = 0, weakPct = 100): void {
-  const r = bastionTankRects(kind, lane, z, weakPct);
+export function paintTank(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, hp: number, flash: number, tick: number, still: boolean, open = true, pips = true, mark = 0, weakPct = 100, big = false): void {
+  const r = bastionTankRects(kind, lane, z, weakPct, big);
   const s = r.s256 / 256;
   const live = LIVERY[kind]!;
   const [hx0, hy0, hx1, hy1] = r.hull;
@@ -1378,7 +1380,7 @@ export function paintTank(ctx: CanvasRenderingContext2D, kind: number, lane: num
   const lost = Math.max(0, BT2_HP[kind]! - hp);
   if (lost > 0 && hw > 6) paintDents(ctx, hx0, hy0, hx1, ty, s, lost, kind * 7 + mark * 13);
   // The weak spot: a round vent filling its square (inside the tank's outline at every level, paintWeakSpot).
-  paintWeakSpot(ctx, kind, lane, z, tick, still, open, weakPct);
+  paintWeakSpot(ctx, kind, lane, z, tick, still, open, weakPct, big);
   if (flash > 0) {
     // A brief pale wash (stage 2: at most a third, so the sparks, the dents and the gold read through it; no glare).
     ctx.fillStyle = `rgba(255,248,232,${0.04 * flash})`;
@@ -1551,8 +1553,8 @@ function ventFit(kind: number, weakPct: number): BastionVentFit {
  * Where the weak spot's vent is drawn for a tank (tank px): at 100 % (bastionRev 2 and 3, Expert) exactly its square's
  * circle as always; on bastionRev 4's bigger weak spots the fitted vent (ventFit) scaled with the tank.
  */
-export function bastionVent(kind: number, lane: number, z: number, weakPct = 100): BastionVent {
-  const r = bastionTankRects(kind, lane, z, weakPct);
+export function bastionVent(kind: number, lane: number, z: number, weakPct = 100, big = false): BastionVent {
+  const r = bastionTankRects(kind, lane, z, weakPct, big);
   const [wx0, wy0, wx1, wy1] = r.weak;
   const cx = (wx0 + wx1) / 2;
   const cy = (wy0 + wy1) / 2;
@@ -1574,10 +1576,10 @@ export function bastionVent(kind: number, lane: number, z: number, weakPct = 100
  * beside the tank. An exception to the arcade bounds rule asked for by Joe: on Easy and Normal the drawn vent is smaller
  * than its hit area (which still reaches past it, round the vent).
  */
-export function paintWeakSpot(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, tick: number, still: boolean, open: boolean, weakPct = 100): void {
-  const r = bastionTankRects(kind, lane, z, weakPct);
+export function paintWeakSpot(ctx: CanvasRenderingContext2D, kind: number, lane: number, z: number, tick: number, still: boolean, open: boolean, weakPct = 100, big = false): void {
+  const r = bastionTankRects(kind, lane, z, weakPct, big);
   const s = r.s256 / 256;
-  const { x: cx, y: cy, r: rad } = bastionVent(kind, lane, z, weakPct);
+  const { x: cx, y: cy, r: rad } = bastionVent(kind, lane, z, weakPct, big);
   const clip = weakPct !== 100;
   if (clip) {
     ctx.save();
@@ -2281,13 +2283,13 @@ function drawBastionWorld(ctx: CanvasRenderingContext2D, state: BastionTankState
     const p = plan[t.i];
     // In the view: the tank's own rectangles, scaled about its ground point (bastionView.ts).
     ctx.save();
-    const tr = bastionTankRects(t.kind, t.lane, t.z);
+    const tr = bastionTankRects(t.kind, t.lane, t.z, 100, state.big === 1);
     btViewTransform(ctx, tr.cx, (tr.turret[1] + tr.ground) / 2);
-    paintTankShadow(ctx, t.kind, t.lane, t.z);
-    paintTank(ctx, t.kind, t.lane, t.z, t.hp, t.flash, state.tick, still, p ? bastionWeakOpen(p, state.tick) : true, true, t.i, weakPct);
+    paintTankShadow(ctx, t.kind, t.lane, t.z, state.big === 1);
+    paintTank(ctx, t.kind, t.lane, t.z, t.hp, t.flash, state.tick, still, p ? bastionWeakOpen(p, state.tick) : true, true, t.i, weakPct, state.big === 1);
     // The polish plan's C3.1 (Joe, 20 Nov 2026): no white outline round far tanks; the S/M/H badges stay.
     ctx.restore();
-    paintTankBadge(ctx, t.kind, t.lane, t.z);
+    paintTankBadge(ctx, t.kind, t.lane, t.z, state.big === 1);
   }
   if (state.rev >= BASTION_REV_IRON) {
     const ds = bastionDronesOf(state);
@@ -2710,12 +2712,13 @@ export function drawBastionOverWorld(ctx: CanvasRenderingContext2D, state: Basti
 }
 
 /** The backdrop a state shows (its setting cross-fade, road and skyline), painted on a 390 × 720 context: the 3D view's sky and wall. */
-export function paintBastionBackdrop(ctx: CanvasRenderingContext2D, state: BastionTankState): string {
+export function paintBastionBackdrop(ctx: CanvasRenderingContext2D, state: BastionTankState, setting?: BtSetting): string {
   const set = bastionSettingMix(state);
   const world = { x0: 0, x1: W, y0: 0, y1: H };
   const lanes = bastionLanesOf(state);
   const sky = state.rev >= BASTION_REV_LADDER;
-  const to = set.mix >= 0.5 ? set.to : set.from;
+  // The 3D view (the Action redesign build) holds the gallery's dusty sunset (setting 1) all run.
+  const to = setting ?? (set.mix >= 0.5 ? set.to : set.from);
   paintBackdropFor(ctx, world, to, lanes, sky);
   return `${to}:${lanes}:${sky ? 1 : 0}`;
 }
@@ -2751,7 +2754,15 @@ const bastionOcArtGames = {
   hard: { ...bastionOcGames.hard, draw: drawBastionTankArt },
   expert: { ...bastionOcGames.expert, draw: drawBastionTankArt },
 };
+/** bastionRev 7's games with the art, one a level (the far tanks larger). */
+const bastionBigArtGames = {
+  easy: { ...bastionBigGames.easy, draw: drawBastionTankArt },
+  normal: { ...bastionBigGames.normal, draw: drawBastionTankArt },
+  hard: { ...bastionBigGames.hard, draw: drawBastionTankArt },
+  expert: { ...bastionBigGames.expert, draw: drawBastionTankArt },
+};
 export function bastionTankArtGameFor(rev?: number | null, level?: unknown) {
+  if ((rev ?? 0) >= BASTION_REV_BIG) return bastionBigArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_OC) return bastionOcArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LADDER) return bastionLadderArtGames[bastionLadderLevelOf(level)];
   if ((rev ?? 0) >= BASTION_REV_LEVELS) return bastionLevelArtGames[bastionLevelOf(level)];

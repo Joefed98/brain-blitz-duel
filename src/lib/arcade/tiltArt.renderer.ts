@@ -11,12 +11,14 @@ import { tiltPitLip } from "./tiltLip";
 import { drawArtSprite } from "./sprites.renderer";
 import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { TILT_FX } from "./arcadeFxGames.renderer";
-import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_LEAN_R, isTiltLevel, type TiltLevel, type Maze, type TiltState } from "./tilt";
+import { TILT_DISC_R, TILT_MAX_MAZES, TILT_WORLD_H, TILT_WORLD_W, tiltBandGame, tiltGame, tiltRev2Game, tiltStarPoint, tiltTotalStars, tiltTunecGame, tiltTargetGame, tiltStrictGame, tiltExpandGame, tiltLiftGame, tiltStdGame, tiltParGame, tiltBigGame, tiltParLeftX, tiltOverParT, tiltIsExpand, TILT_REV, TILT_REV_PAR, TILT_REV_BIG, TILT_B_CUP, TILT_REV_BAND, TILT_REV_TUNEC, TILT_REV_TARGET, TILT_REV_STRICT, TILT_REV_EXPAND, TILT_REV_LIFT, TILT_REV_STD, TILT_X_W, TILT_X_H, TILT_X_QUICK_TAIL, TILT_X_FALL_HOLD, tiltCellCentre, tiltQuickLeftX, tiltQuickFullLeftX, tiltLevelGame, tiltLevelGameV13, tiltThreeGame, TILT_REV_THREE, tiltLeanGame, tiltLeanLevelGame, TILT_REV_LEAN, TILT_LEAN_R, isTiltLevel, tiltParScore, type TiltLevel, type Maze, type TiltState } from "./tilt";
 import {
   TOY_BRASS, TOY_BRASS_DARK, TOY_INK, TOY_OAK_LIGHT, TOY_TABLE, TOY_TABLE_LIT, TOY_WOOD_DARK,
   toyBoard, toyChangeAge, toyGrain, toyMarble,
 } from "./toybox.renderer";
 import { reducedMotion } from "./art.renderer";
+import { revealStdParts } from "./revealStdParts";
+import { drawRunBankedCard, runBankedSpan } from "./runBankedCard.renderer";
 import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
 import { artCanvas, artContext, deviceLayer, type ArtCanvas } from "./cache.renderer";
 import type { ArenaSceneView } from "./arenaScene.renderer";
@@ -906,15 +908,45 @@ function drawIce(ctx: CanvasRenderingContext2D, m: Maze, o: number): void {
   }
 }
 
+/** tiltRev 14 (the Strategy redesign): the mockup's table and disc are the build's walnut under a brighter lamp, sampled
+ * at 3.2x (table) and 2.08x (disc face) the old walnut's linear colour. tilt3d uses the same numbers. */
+export const TILT_LEAN_TABLE_LIFT = 3.2;
+export const TILT_LEAN_DISC_LIFT = 2.08;
+/** The 2D table starts from the darker walnut (#2B1A10, not the 3D table's colour), so it takes a larger lift to reach the mockup's orange. */
+const TILT_LEAN_TABLE_LIFT_2D = 6.8;
+const srgbToLin = (v: number): number => (v <= 10 ? v / 3294.6 : Math.pow((v / 255 + 0.055) / 1.055, 2.4));
+const linToSrgb = (v: number): number => Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(Math.min(1, v), 1 / 2.4) - 0.055));
+const liftLut = new Map<number, Uint8ClampedArray>();
+/** Multiplies a canvas's colours in linear light (one pass over a cached layer, never per frame). */
+function liftPixels(c: CanvasRenderingContext2D, mul: number): void {
+  if (typeof c.getImageData !== "function") return;
+  let lut = liftLut.get(mul);
+  if (!lut) {
+    lut = new Uint8ClampedArray(256);
+    for (let v = 0; v < 256; v++) lut[v] = linToSrgb(srgbToLin(v) * mul);
+    liftLut.set(mul, lut);
+  }
+  const w = c.canvas.width, h = c.canvas.height;
+  if (!w || !h) return;
+  const img = c.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = lut[d[i]!]!;
+    d[i + 1] = lut[d[i + 1]!]!;
+    d[i + 2] = lut[d[i + 2]!]!;
+  }
+  c.putImageData(img, 0, 0);
+}
+
 /** The disc, its pits, its ice and its strips for one maze, at the canvas's scale (one sprite per maze and scale). */
 const mazeSpritesX = new WeakMap<Maze, { k: number; sprite: ArtCanvas | null }>();
-function mazeSpriteX(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean, big = false): ArtCanvas | null {
+function mazeSpriteX(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean, big = false, warm = false): ArtCanvas | null {
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
-  const k = Math.round(Math.max(0.25, Math.min(2.5, t ? Math.hypot(t.a, t.b) : 1)) * 100) / 100 + (lite ? 1000 : 0) + (big ? 10000 + 100000 * strategyArtVersion() : 0);
+  const k = Math.round(Math.max(0.25, Math.min(2.5, t ? Math.hypot(t.a, t.b) : 1)) * 100) / 100 + (lite ? 1000 : 0) + (big ? 10000 + 100000 * strategyArtVersion() : 0) + (warm ? 0.001 : 0);
   const old = mazeSpritesX.get(m);
   if (old && old.k === k) return old.sprite;
   const R = discRadiusX(m, big);
-  const scale = k % 1000;
+  const scale = Math.round(k % 1000 * 100) / 100;
   const size = Math.ceil((R * 2 + 2) * scale);
   const canvas = artCanvas(size, size);
   const c = canvas && (artContext(canvas) as CanvasRenderingContext2D | null);
@@ -927,6 +959,8 @@ function mazeSpriteX(ctx: CanvasRenderingContext2D, m: Maze, lite: boolean, big 
     c.clip();
     if (big) paintWalnutDisc(c, R);
     else drawDiscSurfaceX(c, R);
+    // tiltRev 14: the mockup's warm orange walnut (the disc face lifted before the ice, pits and strips go on).
+    if (warm) liftPixels(c, TILT_LEAN_DISC_LIFT);
     drawIce(c, m, (m.n * (m.cs / FP)) / 2);
     drawPits(c, m);
     if (big) drawBrassStrips(c, m, lite);
@@ -1108,13 +1142,19 @@ function drawX(ctx: CanvasRenderingContext2D, state: TiltState, size: CanvasSize
     const m = state.list[Math.min(state.level, state.list.length - 1)]!;
     const z = lastView.zoom;
     const R = discRadiusX(m, true);
-    withWorldX(ctx, size, () => drawTiltLeanLayer(ctx, state, leanCup2D(state, z), TILT_X_H / 2 + R * z + 26));
+    withWorldX(ctx, size, () => drawTiltLeanLayer(ctx, state, leanCup2D(state, z), TILT_X_H / 2 + R * z + 26, ...leanUnits(size)));
     return;
   }
   if (tiltShowsFinish(state)) drawTiltFinish(ctx, state, size);
 }
 
 /** Draws in the 440 × 820 world fitted and centred in `size` (as drawWorldX places it). */
+/** World px per CSS px, and the screen's bottom edge in world px (the RUN BANKED plate sits 24 px off it). */
+function leanUnits(size: CanvasSize): [number, number] {
+  const scale = Math.min(size.width / TILT_X_W, size.height / TILT_X_H);
+  return [1 / scale, TILT_X_H + (size.height - TILT_X_H * scale) / 2 / scale];
+}
+
 function withWorldX(ctx: CanvasRenderingContext2D, size: CanvasSize, draw: () => void): void {
   const scale = Math.min(size.width / TILT_X_W, size.height / TILT_X_H);
   ctx.save();
@@ -1164,7 +1204,7 @@ export function drawTiltOverlay(
       const R = discRadiusX(m, true);
       const c2 = leanCup2D(state, 1);
       const cup = c2 ? { ...view.at(c2.x - W / 2, c2.y - H / 2), r: c2.r * view.zoom } : null;
-      drawTiltLeanLayer(ctx, state, cup, view.at(0, R + 14).y + 22);
+      drawTiltLeanLayer(ctx, state, cup, view.at(0, R + 14).y + 22, ...leanUnits(size));
     }
     ctx.restore();
   }, size);
@@ -1223,7 +1263,8 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
   const keyAge = toyChangeAge(ctx, "tilt-keys", state.level * 8 + (state.keysGot ?? 0));
 
   // The table: screen-fixed, one cached layer (the oak board, its planks and the lamplight pool).
-  deviceLayer(ctx, `tilt-x-board${big ? "-walnut" : ""}:${ox},${oy},${scale}`, (c) => {
+  const warm = !!state.lean;
+  deviceLayer(ctx, `tilt-x-board${big ? "-walnut" : ""}${warm ? "-warm" : ""}:${ox},${oy},${scale}`, (c) => {
     c.fillStyle = big ? WALNUT_TABLE : "#9A7347";
     c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     c.save();
@@ -1235,6 +1276,8 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
       drawTableDressing(c, W, H, W / 2, H / 2);
     }
     c.restore();
+    // tiltRev 14: the mockup's warm orange wood table (the 2D walnut lifted to the 3D table's orange).
+    if (warm) liftPixels(c, TILT_LEAN_TABLE_LIFT_2D);
   });
   ctx.save();
   ctx.translate(ox, oy);
@@ -1308,7 +1351,7 @@ function drawWorldX(ctx: CanvasRenderingContext2D, state: TiltState, size: Canva
   ctx.beginPath();
   ctx.arc(0, 0, R + 2, 0, Math.PI * 2);
   ctx.clip();
-  const baked = mazeSpriteX(ctx, m, lite, big);
+  const baked = mazeSpriteX(ctx, m, lite, big, !!state.lean);
   if (baked) ctx.drawImage(baked as CanvasImageSource, -R - 1, -R - 1, R * 2 + 2, R * 2 + 2);
   else {
     if (big) paintWalnutDisc(ctx, R);
@@ -1856,40 +1899,67 @@ export function drawTiltLeanPad(ctx: CanvasRenderingContext2D, state: TiltState)
   ctx.restore();
 }
 
-/** One callout in the strip under the disc (centred at y), faded in and out over its life. */
-function leanCallout(ctx: CanvasRenderingContext2D, text: string, red: boolean, y: number, age: number, life: number): void {
+/**
+ * One callout in the strip under the disc (centred at y), faded in and out over its life: the gallery's `.callout span`
+ * (800 15/1, 0.4 px apart, 4 × 14 padding, a round pill of surface at 82 % with a 1 px border at 45 %; gold, or red for
+ * "Into the pit" and "Time up"), scaling up from 0.9 as it comes in. `u` is world px per CSS px.
+ */
+function leanCallout(ctx: CanvasRenderingContext2D, text: string, red: boolean, y: number, age: number, life: number, u = 1): void {
   if (age < 0 || age > life) return;
   const k = age / life;
   const a = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1;
+  const grow = reducedMotion() ? 1 : 0.9 + 0.1 * (1 - Math.pow(1 - Math.min(1, age * 5), 3));
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.font = "800 17px Archivo, sans-serif";
+  ctx.translate(TILT_X_W / 2, y);
+  ctx.scale(grow, grow);
+  ctx.font = `800 ${15 * u}px Archivo, sans-serif`;
+  ctx.letterSpacing = `${0.4 * u}px`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const w = ctx.measureText(text).width + 28;
-  ctx.fillStyle = red ? "rgba(70,10,18,0.85)" : "rgba(30,22,16,0.72)";
+  const w = ctx.measureText(text).width + 28 * u;
+  const h = 23 * u;
   ctx.beginPath();
-  ctx.roundRect(TILT_X_W / 2 - w / 2, y - 14, w, 28, 14);
+  ctx.roundRect(-w / 2, -h / 2, w, h, h / 2);
+  ctx.fillStyle = "rgba(16,26,51,0.82)"; // design-lint-ignore: 3D game art
   ctx.fill();
-  ctx.fillStyle = red ? "#FF5A6E" : "#F2C75C"; // design-lint-ignore: 3D game art
-  ctx.fillText(text, TILT_X_W / 2, y + 1);
+  ctx.lineWidth = u;
+  ctx.strokeStyle = red ? "rgba(255,59,92,0.45)" : "rgba(226,192,122,0.45)"; // design-lint-ignore: 3D game art
+  ctx.stroke();
+  ctx.fillStyle = red ? "#FF3B5C" : "#E2C07A"; // design-lint-ignore: 3D game art
+  ctx.fillText(text, 0, 1 * u);
   ctx.restore();
+}
+
+/** Whether the run's last event was a marble into a pit (its fall's hold still running or the very last thing that happened). */
+function lastFell(state: TiltState): boolean {
+  return (state.falls ?? 0) > 0 && (state.fallTick ?? -1) >= (state.mazeAt ?? 0);
+}
+
+/** The plate's why line: "Three mazes, every par, clean" on a win; "Into the pit in maze 3" / "Time up in maze 3". */
+function tiltLeanWhy(state: TiltState, won: boolean): string {
+  const n = state.list.length;
+  const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
+  if (!won) return `${lastFell(state) ? "Into the pit" : "Time up"} in maze ${Math.min(n, state.mazes + 1)}`;
+  const times = state.mazeTicks ?? [];
+  const pars = times.every((t, i) => t <= (state.list[i]?.par ?? 0));
+  return `${words[n] ?? n} maze${n === 1 ? "" : "s"}${pars ? ", every par" : ""}${(state.falls ?? 0) === 0 ? ", clean" : ""}`;
 }
 
 /**
  * Everything tiltRev 14 draws over the world (world px, 440 × 820): the pad, the callouts and the finish. `cup` is the
  * last-entered cup's centre in world px (the 3D view's projection, or the 2D renderer's), `stripY` the strip's centre.
  */
-export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltState, cup: { x: number; y: number; r: number } | null, stripY: number): void {
+export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltState, cup: { x: number; y: number; r: number } | null, stripY: number, u = 1, bottom: number = TILT_X_H): void {
   drawTiltLeanPad(ctx, state);
   const tick = state.tick;
   if (state.ended === 0) {
     // A marble just dropped into a hole (the fall's hold): "Into the pit".
-    if ((state.falls ?? 0) > 0) leanCallout(ctx, "Into the pit", true, stripY, (tick - (state.fallTick ?? -1000)) / 60, 1.4);
+    if ((state.falls ?? 0) > 0) leanCallout(ctx, "Into the pit", true, stripY, (tick - (state.fallTick ?? -1000)) / 60, 1.4, u);
     // A maze just finished within its par: "Under par".
     const times = state.mazeTicks ?? [];
     const last = times.length - 1;
-    if (last >= 0 && times[last]! <= (state.list[last]?.par ?? 0)) leanCallout(ctx, "Under par", false, stripY, (tick - (state.mazeAt ?? 0)) / 60, 1.6);
+    if (last >= 0 && times[last]! <= (state.list[last]?.par ?? 0)) leanCallout(ctx, "Under par", false, stripY, (tick - (state.mazeAt ?? 0)) / 60, 1.6, u);
     return;
   }
   // Its own clock from the first frame of the end (not delayed by the shared fx moment): the whole finish, RUN BANKED
@@ -1928,23 +1998,16 @@ export function drawTiltLeanLayer(ctx: CanvasRenderingContext2D, state: TiltStat
   if (won) {
     const lastT = (state.mazeTicks ?? [])[state.list.length - 1];
     const under = lastT !== undefined && lastT <= (state.list[state.list.length - 1]?.par ?? 0);
-    leanCallout(ctx, under ? "Under par" : "Cleared", false, stripY, (age - 500) / 1000, 1.6);
-  } else leanCallout(ctx, "Time up", true, stripY, age / 1000, 1.6);
+    leanCallout(ctx, under ? "Under par" : "Cleared", false, stripY, (age - 500) / 1000, 1.6, u);
+  } else leanCallout(ctx, lastFell(state) ? "Into the pit" : "Time up", true, stripY, age / 1000, 1.6, u);
   // The table dims from 0.9 s and RUN BANKED is up by 1.7 s, well inside the 2.6 s hold (the gallery's last beat).
   const dim = Math.min(1, Math.max(0, (age - 900) / 500));
   if (dim > 0) {
     ctx.save();
     ctx.fillStyle = `rgba(6,4,3,${(0.45 * dim).toFixed(3)})`;
-    ctx.fillRect(0, 0, TILT_X_W, TILT_X_H);
-    const b = Math.min(1, Math.max(0, (age - TILT_LEAN_BANKED_AT) / 300));
-    if (b > 0) {
-      ctx.globalAlpha = b;
-      ctx.font = "900 30px Archivo, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#FFFFFF"; // design-lint-ignore: 3D game art
-      ctx.fillText("RUN BANKED", TILT_X_W / 2, TILT_X_H * 0.44);
-    }
+    ctx.fillRect(-TILT_X_W, -TILT_X_H, TILT_X_W * 3, TILT_X_H * 3);
     ctx.restore();
+    // RUN BANKED: the gallery's plate low on the screen (the why line, the score, the parts).
+    if (age >= TILT_LEAN_BANKED_AT) drawRunBankedCard(ctx, { look: "strategy", line: tiltLeanWhy(state, won), parts: revealStdParts("tilt", state) ?? [], score: tiltParScore(state), loss: !won }, TILT_X_W, bottom, u, age - TILT_LEAN_BANKED_AT, runBankedSpan(TILT_LEAN_FINISH_MS, TILT_LEAN_BANKED_AT));
   }
 }

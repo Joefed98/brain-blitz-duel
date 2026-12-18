@@ -2,7 +2,7 @@ import { retroDeal } from "./retroDeals.server";
 import { checkOverride } from "@/lib/checkOverride";
 import { dealPinned, setDealPin } from "./dealEra";
 import { moonDeal, moonLevelOf, MOON_GESTURE_REV, MOON_BIG_REV, MOON_MID_REV, MOON_OC_REV, MOON_REV } from "@/lib/arcade/ricochetNinja";
-import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC } from "@/lib/arcade/bastionTank";
+import { bastionLadderLevelOf, BASTION_REV_DEALT, BASTION_REV_IRON, BASTION_REV_LADDER, BASTION_REV_LEVELS, BASTION_REV_OC, BASTION_REV_BIG } from "@/lib/arcade/bastionTank";
 import { bastionDealSeedV5 } from "./bastionDealV5.server";
 import type { Level } from "@/lib/levels/levels";
 import { gameLevelSettings } from "@/lib/levels/gameLevels";
@@ -616,7 +616,10 @@ export function generateBastion(level?: Level): BastionPuzzleData {
   // bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026): bastionRev 5's play at every level on the same proved seeds, with one
   // seeded 8 s window of double hit points (bastionPreOvercharge: bastionRev 5 as rooms dealt it before).
   const oc = rev === BASTION_REV_LADDER && !dealPinned("bastionPreOvercharge");
-  return { type: "bastion", seed: bastionDealSeedV5(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: oc ? BASTION_REV_OC : rev };
+  // bastionRev 7 (the Action redesign review, 18 Dec 2026): bastionRev 6's play with the far tanks larger, on the same
+  // seeds (every one proved to 200 at its level on bastionRev 7, bastion-big-check). bastionPreBig: bastionRev 6.
+  const big = oc && !dealPinned("bastionPreBig");
+  return { type: "bastion", seed: bastionDealSeedV5(arcadeSeed(), bastionLadderLevelOf(level)), bastionRev: big ? BASTION_REV_BIG : oc ? BASTION_REV_OC : rev };
 }
 
 /**

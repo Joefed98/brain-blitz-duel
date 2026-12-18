@@ -1149,3 +1149,18 @@ measured (stricter than 13's: `TILT_L_PAR_PCT`), deal `TILT_DEAL_LEAN` (`scripts
 `tiltPreLean`; `docs/arcade-standard/tilt.md` "tiltRev 14". Legacy fixture recorded on main before the stamp:
 `scripts/fixtures/tilt-lean-legacy.json.gz` (tilt-lean-check). Display only: Iron Wall's first-person 3D view
 (`src/lib/three/games/bastion3d.ts`) and the leaned 3D table (`tilt3d.ts`).
+
+Joe's review of #762 (18 Dec 2026): Iron Wall **`bastionRev` 7** (`BASTION_REV_BIG`): bastionRev 6 with every tank's
+size on `bastionSize256` (far tanks up to 1.57× larger, drawn and in collision; lane, depth and ground unchanged), the
+same proved seeds (all 600 to 200 on rev 7), deal pin `bastionPreBig`; `docs/arcade-standard/bastion.md` "bastionRev 7".
+Legacy fixture recorded on main before the stamp: `scripts/fixtures/bastion-big-legacy.json.gz` (bastion-big-check).
+Display only: Iron Wall's 3D play view in the gallery's sunset (iron3.sky and ranges, desert ground and haze), Orbit's
+warm space (sun corona and warmth, lava worlds, only the next five planets shown), Tilt's warm wood (table 3.2×, disc
+2.08× in linear light, tiltRev 14 only), the gallery's "Into the pit" pill, and RUN BANKED as the galleries' card
+(`src/lib/arcade/runBankedCard.renderer.ts`: each part and the score, counted up by 55 % of its time and then held) in
+all three; the card starts at 1.3 s of Orbit's hold, 1.0 s of Iron Wall's and 1.4 s of Tilt's, and counts up before the arena loop parks at 2 s (`runBankedSpan`, `PARK_AFTER_MS`). The 2D fallback's Tilt table
+takes a 6.8× lift (its walnut starts darker than the 3D table). On a phone narrower than a world's aspect (375 × 667) the
+3D canvas runs on to the play screen's sides (`ArcadeCanvasStage` `bleedThree`, never with a desktop layout or a turned
+arena) and the host widens the frustum by the same amount (`src/lib/three/host.ts` `render`), so the world box draws
+exactly as before; once the run is over two side strips copy the 2D layer's edge columns (the finish dim, a gallery backdrop), and Tilt's leaned disc grows into the bleed
+to the gallery's width (`tiltFitZoom`'s `grow`). `src/lib/arcade/standard/bastion.ts` names bastionRev 7's spec.

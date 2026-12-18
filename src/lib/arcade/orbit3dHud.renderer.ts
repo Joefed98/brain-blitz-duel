@@ -11,7 +11,10 @@ import { reducedMotion } from "./art.renderer";
 import { drawGraceHold, ORBIT_CHASE_HOLD_MS } from "./orbit.renderer";
 import { orbitBrushes } from "./orbitBrushes.renderer.js";
 import { FP, ORBIT_TOTAL } from "./orbit";
-import { orbitTankOf, orbitXpCounts, ORBIT_XP_MOONS, type OrbitRev3State } from "./orbitRev3";
+import { orbitStdScore, orbitTankOf, orbitXpCounts, ORBIT_XP_MOONS, type OrbitRev3State } from "./orbitRev3";
+import { stdTotal } from "./arcadeStandard";
+import { revealStdParts } from "./revealStdParts";
+import { drawRunBankedCard, runBankedSpan } from "./runBankedCard.renderer";
 
 type Ctx = CanvasRenderingContext2D;
 type At = (x: number, y: number, h?: number) => { x: number; y: number; scale: number };
@@ -28,7 +31,10 @@ const GOLD = "#F6D77E"; // design-lint-ignore: 3D game art
 
 /** The finish's moment (the gallery's 4.4 s compressed as the other Action games: age ÷ 450) then RUN BANKED. */
 export const ORBIT_FINISH_HOLD_MS = ORBIT_CHASE_HOLD_MS;
-const FINISH_DIM_MS = 1980;
+// The gallery's 4.4 s moment plays in 1.32 s (300 ms a gallery second); the dim and RUN BANKED start at 1.3 s, so the
+// card has counted up before the arena loop parks at 2 s (runBankedSpan) and holds, finished, until the reveal.
+const FINISH_DIM_MS = 1300;
+const MOMENT_MS_PER_S = 300;
 
 function pill(ctx: Ctx, x: number, y: number, label: string, value: string): number {
   ctx.save();
@@ -209,11 +215,22 @@ function drawOrbit3dFinish(ctx: Ctx, state: OrbitRev3State, W: number, H: number
   const age = reducedMotion() ? ORBIT_FINISH_HOLD_MS : now - m.endAt;
   const win = state.finished === 1;
   ctx.save();
-  orbitBrushes.fin.orbit({ ctx, W, H }, Math.min(orbitBrushes.fin.MOMENT, age / 450), win);
+  orbitBrushes.fin.orbit({ ctx, W, H }, Math.min(orbitBrushes.fin.MOMENT, age / MOMENT_MS_PER_S), win);
   if (age >= FINISH_DIM_MS) {
-    ctx.fillStyle = "rgba(4,6,14,.55)";
+    // The gallery's dim (rgba(7,7,10) to 0.62 over 0.4 s, here over 180 ms) under the RUN BANKED card.
+    ctx.fillStyle = `rgba(7,7,10,${(0.62 * Math.min(1, (age - FINISH_DIM_MS) / 180)).toFixed(3)})`;
     ctx.fillRect(0, 0, W, H);
-    orbitBrushes.text(ctx, "RUN BANKED", W / 2, H / 2, 26, { color: "#FFFFFF", weight: 900 });
+    const parts = revealStdParts("orbit", state) ?? [];
+    const out = state.fuel !== undefined && state.fuel <= 0;
+    drawRunBankedCard(
+      ctx,
+      { look: "action", line: `Orbit · ${win ? "sun reached" : out ? "out of fuel" : "time up"}`, parts, score: stdTotal(orbitStdScore(state), Boolean(state.acted)), loss: !win },
+      W,
+      H,
+      1,
+      age - FINISH_DIM_MS,
+      runBankedSpan(ORBIT_FINISH_HOLD_MS, FINISH_DIM_MS),
+    );
   }
   ctx.restore();
 }

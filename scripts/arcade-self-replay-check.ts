@@ -1471,6 +1471,8 @@ const GAMES: Game[] = [
   },
   { key: "tilt/lean", game: tiltGameFor(TILT_REV_LEAN), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN), seedFor: (n: number) => TILT_DEAL_LEAN.normal[n % TILT_DEAL_LEAN.normal.length]! },
   { key: "tilt/lean-expert", game: tiltLeanLevelGame("expert"), checkpoint: tiltCheckpoint, mode: "events", rate: 120, encode: encodeTiltRun, replay: (seed: number, raw: string) => replayTiltRun(seed, raw, TILT_REV_LEAN, "expert"), seedFor: (n: number) => TILT_DEAL_LEAN.expert[n % TILT_DEAL_LEAN.expert.length]! },
+  // Iron Wall bastionRev 7 (the Action redesign review, 18 Dec 2026: the far tanks larger) at every level, appended last.
+  ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `bastion/v7-${level}`, interval: BT2_CHECKPOINT_INTERVAL, game: bastionTankGameFor(7, level), checkpoint: bastionTankCheckpoint, mode: "events" as const, rate: 30, encode: encodeBastionTankRun, replay: (seed: number, raw: string) => replayBastionTankRun(seed, raw, 7, level) })),
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

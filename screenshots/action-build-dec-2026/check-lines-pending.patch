@@ -1,7 +1,7 @@
-diff --git b/scripts/arcade-standard-check.ts a/scripts/arcade-standard-check.ts
-index 7ddddee4..33c502ce 100644
---- b/scripts/arcade-standard-check.ts
-+++ a/scripts/arcade-standard-check.ts
+diff --git a/scripts/arcade-standard-check.ts b/scripts/arcade-standard-check.ts
+index 7ddddee4..53c23b11 100644
+--- a/scripts/arcade-standard-check.ts
++++ b/scripts/arcade-standard-check.ts
 @@ -47,7 +47,8 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
    // tiltRev 11 (3 Nov 2026): tiltRev 10's mazes with no gold stars, scored on par times and a clean run (tilt-rev11-check).
    // tiltRev 12 (3 Nov 2026): tiltRev 11's parts with bigger marbles and keys, from its proved deal (tilt-rev12-check).
@@ -21,10 +21,96 @@ index 7ddddee4..33c502ce 100644
    { type: "balltrack", field: "btRev", rev: 10, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal on Normal's own figures; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10
    // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is 18.
    // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the live stamp is 19 (the ladder).
-diff --git b/scripts/arcade-standard/orbit.ts a/scripts/arcade-standard/orbit.ts
+@@ -141,7 +142,7 @@ const STANDARD_ROSTER: readonly { type: string; field: string; rev: number; batc
+   // unstamped); bastionRev 3 (3 Nov 2026) adds the drones and eases waves 4–5.
+   // bastionRev 4 (15 Nov 2026, the levels): a gentler game at Easy, Normal and Hard; bastionRev 3 is Expert.
+   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): the roster line follows the stamp.
+-  { type: "bastion", field: "bastionRev", rev: 6, batch: "Action" }, // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6
++  { type: "bastion", field: "bastionRev", rev: 7, batch: "Action" }, // Changed with Joe's approval, 26 Nov 2026 (D5's bastionRev 5); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 // Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   // Pyramid, Golf Solitaire and Muggins (1 Nov 2026): born on the standard.
+   // Thirteen pyramidRev 3 (15 Nov 2026): a dead end waits for Undo (rev 2's deals and parts). Changed with Joe's approval,
+   // 15 Nov 2026 (routine consequence of pyramidRev 3).
+diff --git a/scripts/arcade-standard/bastion.ts b/scripts/arcade-standard/bastion.ts
+index 7f5c191f..cca59cc3 100644
+--- a/scripts/arcade-standard/bastion.ts
++++ b/scripts/arcade-standard/bastion.ts
+@@ -23,7 +23,8 @@ import {
+   BASTION_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026
+   BASTION_REV_LEVELS,
+   BASTION_REV_OC, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+-  BASTION_STD_SPEC_V6, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  BASTION_REV_BIG, // Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
++  BASTION_STD_SPEC_V7, // Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   BASTION_STD_SPEC_V5, // Changed with Joe's approval, 26 Nov 2026
+   BT2_CHECKPOINT_INTERVAL,
+   BT2_INPUT_AIM,
+@@ -37,12 +38,12 @@ import { encodeBastionTankRun, replayBastionTankRun } from "../../src/lib/duel/b
+ import { bastionOracleRun, bastionPlayLog } from "../bastion-oracle";
+ import type { StdEntry, StdRun } from "./entry";
+ 
+-const game = bastionTankGameFor(BASTION_REV_OC, "normal"); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+-const NORMAL_HP = bastionTotalHp(BASTION_REV_OC, "normal"); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++const game = bastionTankGameFor(BASTION_REV_BIG, "normal"); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
++const NORMAL_HP = bastionTotalHp(BASTION_REV_BIG, "normal"); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+ 
+ function replayed(seed: number, events: ArcadeInputEvent[], label: string, level: BastionLadderLevel = "normal"): StdRun { // Changed with Joe's approval, 26 Nov 2026
+-  const g = bastionTankGameFor(BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+-  const s = bastionPlayLog(seed, events, BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  const g = bastionTankGameFor(BASTION_REV_BIG, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
++  const s = bastionPlayLog(seed, events, BASTION_REV_BIG, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   const at = new Map(events.map((e) => [e.t, e]));
+   const checkpoints = [];
+   for (let r = g.init(seed); !g.isOver(r); ) {
+@@ -50,23 +51,23 @@ function replayed(seed: number, events: ArcadeInputEvent[], label: string, level
+     if (r.tick % BT2_CHECKPOINT_INTERVAL === 0) checkpoints.push(bastionTankCheckpoint(r));
+   }
+   const raw = encodeBastionTankRun({ seed, claimedScore: g.score(s), events, endTick: s.tick, checkpoints });
+-  const r = replayBastionTankRun(seed, raw, BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  const r = replayBastionTankRun(seed, raw, BASTION_REV_BIG, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   return { label, score: r.score, parts: Object.fromEntries(r.parts.map((p) => [p.key, p.points])), partMaxes: Object.fromEntries(r.parts.map((p) => [p.key, p.max])) };
+ }
+ 
+-const base = (over: Partial<BastionTankState>, level: BastionLadderLevel = "normal"): BastionTankState => ({ ...bastionTankGameFor(BASTION_REV_OC, level).init(4242), acted: 1, ended: 1, base: 0, ...over }); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++const base = (over: Partial<BastionTankState>, level: BastionLadderLevel = "normal"): BastionTankState => ({ ...bastionTankGameFor(BASTION_REV_BIG, level).init(4242), acted: 1, ended: 1, base: 0, ...over }); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+ 
+ export const entry: StdEntry = {
+   type: "bastion",
+   field: "bastionRev",
+-  rev: BASTION_REV_OC, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  rev: BASTION_REV_BIG, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   // bastionRev 4 (Normal before the ladder) is the stamp before. // Changed with Joe's approval, 26 Nov 2026
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts at every level with one Overcharge window; bastionRev 5 is the stamp before.
+-  before: BASTION_REV_LADDER, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+-  parts: BASTION_STD_SPEC_V6.normal.parts, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  before: BASTION_REV_OC, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
++  parts: BASTION_STD_SPEC_V7.normal.parts, // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   spec: ARCADE_STANDARD.bastion!.spec!,
+   liveSpec: true,
+-  perfect: () => [0, 1, 2, 59, 10000, 10199, 123456789].map((seed) => replayed(seed, bastionOracleRun(seed, BASTION_REV_OC, "normal"), `the oracle on seed ${seed}`)), // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  perfect: () => [0, 1, 2, 59, 10000, 10199, 123456789].map((seed) => replayed(seed, bastionOracleRun(seed, BASTION_REV_BIG, "normal"), `the oracle on seed ${seed}`)), // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+   played: () => {
+     const events: ArcadeInputEvent[] = [];
+     recordInput(events, { t: 5, k: BT2_INPUT_AIM, a: 195, b: 400, c: 1, d: 0 }, BT2_INPUT_RANGES);
+@@ -87,12 +88,12 @@ export const entry: StdEntry = {
+       const set = BT5_LEVELS[level]; // Changed with Joe's approval, 26 Nov 2026
+       const full = set.base; // Changed with Joe's approval, 26 Nov 2026
+       const free = set.baseFree; // Changed with Joe's approval, 26 Nov 2026
+-      const hp = bastionTotalHp(BASTION_REV_OC, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++      const hp = bastionTotalHp(BASTION_REV_BIG, level); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+       const b = (over: Partial<BastionTankState>) => base(over, level);
+       ok(p(b({ base: full - free }), "base") === 10 && p(b({ base: full - free - 1 }), "base") === 5 && p(b({ base: full - free - 2 }), "base") === 0 && p(b({ base: full, ended: 2 }), "base") === 0, `bastion ${level}: base intact 10 / 5 / 0 with ${free} / ${free + 1} / ${free + 2} hits of ${full}, 0 once it fell`); // Changed with Joe's approval, 26 Nov 2026
+-      ok(bastionTankGameFor(BASTION_REV_OC, level).score(b({ destroyedHp: hp, weak: 30, fast: 10, drones: 3, base: full })) === 200, `bastion ${level}: ${hp} HP, 30 weak-spot hits, 10 fast reloads, 3 drones and the base whole → 200`); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++      ok(bastionTankGameFor(BASTION_REV_BIG, level).score(b({ destroyedHp: hp, weak: 30, fast: 10, drones: 3, base: full })) === 200, `bastion ${level}: ${hp} HP, 30 weak-spot hits, 10 fast reloads, 3 drones and the base whole → 200`); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+       ok(bastionStdParts(b({}))!.reduce((a, x) => a + x.max, 0) === 200, `bastion ${level}: the parts' maximums sum to 200`);
+-      for (const seed of [0, 10000]) ok(replayed(seed, bastionOracleRun(seed, BASTION_REV_OC, level), `oracle ${level} ${seed}`, level).score === 200, `bastion ${level}: the oracle on seed ${seed} scores 200 through the server replay`); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++      for (const seed of [0, 10000]) ok(replayed(seed, bastionOracleRun(seed, BASTION_REV_BIG, level), `oracle ${level} ${seed}`, level).score === 200, `bastion ${level}: the oracle on seed ${seed} scores 200 through the server replay`); // Changed with Joe's approval, 26 Nov 2026; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger)
+     }
+   },
+ };
+diff --git a/scripts/arcade-standard/orbit.ts b/scripts/arcade-standard/orbit.ts
 index 91c443d6..2223da5a 100644
---- b/scripts/arcade-standard/orbit.ts
-+++ a/scripts/arcade-standard/orbit.ts
+--- a/scripts/arcade-standard/orbit.ts
++++ b/scripts/arcade-standard/orbit.ts
 @@ -20,15 +20,15 @@
   * idle(): no input at all.
   */
@@ -69,10 +155,10 @@ index 91c443d6..2223da5a 100644
    perfect: () => {
      const runs: StdRun[] = [];
      for (const e of ORBIT_FUEL_BANK.slice(0, 40)) {
-diff --git b/scripts/arcade-standard/tilt.ts a/scripts/arcade-standard/tilt.ts
+diff --git a/scripts/arcade-standard/tilt.ts b/scripts/arcade-standard/tilt.ts
 index 57ef3336..0571bf9c 100644
---- b/scripts/arcade-standard/tilt.ts
-+++ a/scripts/arcade-standard/tilt.ts
+--- a/scripts/arcade-standard/tilt.ts
++++ b/scripts/arcade-standard/tilt.ts
 @@ -9,6 +9,8 @@
   * human limits), replayed by the server.
   *
@@ -126,10 +212,10 @@ index 57ef3336..0571bf9c 100644
        });
    },
  };
-diff --git b/scripts/arcade-tuning-g3-check.ts a/scripts/arcade-tuning-g3-check.ts
+diff --git a/scripts/arcade-tuning-g3-check.ts b/scripts/arcade-tuning-g3-check.ts
 index cdc2ca7e..4d9eb3cb 100644
---- b/scripts/arcade-tuning-g3-check.ts
-+++ a/scripts/arcade-tuning-g3-check.ts
+--- a/scripts/arcade-tuning-g3-check.ts
++++ b/scripts/arcade-tuning-g3-check.ts
 @@ -553,7 +553,7 @@ section("Intro demos stay stopped until re-recorded on the taller revision");
    // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal orbitRev 16, so the demo rule names 16.
    // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's orbitRev 17: the stop rule moved with its approved lines of 23 Nov 2026).
@@ -139,10 +225,40 @@ index cdc2ca7e..4d9eb3cb 100644
    // Expansion E6: Ball Tracker's demo now plays only on btRev 7 (e6-check).
    // btRev 8 (the arcade scoring standard) keeps btRev 7's play: a demo recorded on 7 or 8 plays.
    ok(/data\.type === "balltrack" && demo\?\.puzzle\.type === "balltrack" && !btIsV7Play\(demo\.puzzle\.btRev\)\) return null/.test(src), "Ball Tracker's demo plays only on btRev 7 or 8");
-diff --git b/scripts/d6-normal-stamps-check.ts a/scripts/d6-normal-stamps-check.ts
+diff --git a/scripts/bastion-ladder-check.ts b/scripts/bastion-ladder-check.ts
+index f82d74e4..0e54b258 100644
+--- a/scripts/bastion-ladder-check.ts
++++ b/scripts/bastion-ladder-check.ts
+@@ -64,6 +64,7 @@ import {
+   BASTION_REV_LEVELS,
+   BASTION_STD_SPEC_V5,
+   BASTION_STD_SPEC_V6, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  BASTION_STD_SPEC_V7, // Pending Joe's yes, 18 Dec 2026 (bastionRev 7)
+   BT2_FAR,
+   BT2_HP,
+   BT2_INPUT_AIM,
+@@ -308,7 +309,7 @@ section("5. the parts, the spec and the help");
+     ok(bastionStdSpecFor(5, level) === BASTION_STD_SPEC_V5[level] && BASTION_STD_SPEC_V5[level].parts.reduce((a, x) => a + x.max, 0) === 200, `${level}: the spec's parts sum to 200`);
+   }
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bastionRev 6 is bastionRev 5's play and parts with Overcharge (BASTION_STD_SPEC_V6 is BASTION_STD_SPEC_V5 with its own stamp).
+-  ok(LIVE_BANDS.bastion.rev === 6 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V6.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V6.normal && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 6's Normal, bastionRev 5's parts");
++  ok(LIVE_BANDS.bastion.rev === 7 && LIVE_BANDS.bastion.std === BASTION_STD_SPEC_V7.normal && ARCADE_STANDARD.bastion?.spec === BASTION_STD_SPEC_V7.normal && JSON.stringify(BASTION_STD_SPEC_V7.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) && JSON.stringify(BASTION_STD_SPEC_V6.normal.parts) === JSON.stringify(BASTION_STD_SPEC_V5.normal.parts), "LIVE_BANDS and the standard follow bastionRev 7's Normal, bastionRev 6's and 5's parts"); // Pending Joe's yes, 18 Dec 2026 (bastionRev 7, the far tanks larger: the live stamp follows rev 7, rev 6's parts)
+   const help = liveStdHelp("bastion", "Four hits on the base end the run.");
+   ok(/all of it at 28 hits/.test(help) && !/full at/.test(help), `the "?" help states Normal's 28-hit line in plain words (${help.slice(0, 160)}…)`);
+ }
+@@ -462,7 +463,7 @@ section("8. the four-lane road: new art beside the old, tanks on their rectangle
+ 
+ /* 9. Practice bests. */
+ section("9. practice bests start fresh");
+-ok(/bastionRev=6\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=6 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++ok(/bastionRev=7\b/.test(PRACTICE_STAMPS["bastion"] ?? ""), `PRACTICE_STAMPS reads bastionRev=7 (${PRACTICE_STAMPS["bastion"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps); Pending Joe's yes, 18 Dec 2026 (bastionRev 7)
+ void bastionLadderSettings;
+ 
+ console.log(
+diff --git a/scripts/d6-normal-stamps-check.ts b/scripts/d6-normal-stamps-check.ts
 index c90c006c..bfe0b1dd 100644
---- b/scripts/d6-normal-stamps-check.ts
-+++ a/scripts/d6-normal-stamps-check.ts
+--- a/scripts/d6-normal-stamps-check.ts
++++ b/scripts/d6-normal-stamps-check.ts
 @@ -145,10 +145,11 @@ console.log("2. Cue Ball poolRev 5: Speed from the fifth pot");
  
  console.log("3. Tilt tiltRev 13: Normal deals three mazes");
@@ -158,10 +274,10 @@ index c90c006c..bfe0b1dd 100644
    }
    const old = pinned("tiltPreThree", () => deal("tilt", 0));
    ok(old.tiltRev === TILT_REV_BIG && TILT_DEAL_V12.includes(old.seed), "tilt: the era pin tiltPreThree deals tiltRev 12 from TILT_DEAL_V12");
-diff --git b/scripts/d6-strategy-levels-check.ts a/scripts/d6-strategy-levels-check.ts
+diff --git a/scripts/d6-strategy-levels-check.ts b/scripts/d6-strategy-levels-check.ts
 index 833bae76..036e16d4 100644
---- b/scripts/d6-strategy-levels-check.ts
-+++ a/scripts/d6-strategy-levels-check.ts
+--- a/scripts/d6-strategy-levels-check.ts
++++ b/scripts/d6-strategy-levels-check.ts
 @@ -35,6 +35,7 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
  import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
  import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
@@ -182,10 +298,24 @@ index 833bae76..036e16d4 100644
        const s = tiltLevelGameV13(l as TiltLevel).init(p.seed) as any;
        check(s.lv13 === 1 && s.list.length === TILT_LEVELS_V13[l].sizes.length, `tilt ${l} ${n}: plays the level's ${TILT_LEVELS_V13[l].sizes.length} mazes`);
      }
-diff --git b/scripts/intro-demo-check.ts a/scripts/intro-demo-check.ts
+diff --git a/scripts/deal-identity-lib.ts b/scripts/deal-identity-lib.ts
+index 8c566f6c..0a538e87 100644
+--- a/scripts/deal-identity-lib.ts
++++ b/scripts/deal-identity-lib.ts
+@@ -150,7 +150,8 @@ export function digest(value: unknown): string {
+ // tripeaksPreEase and racingPreFive, so the recorded Normal deals are compared on freecellRev 5, tripeaksRev 3 and
+ // racingRev 4 exactly as before, and d6PreLevels, so a recorded room at a level deals the levels before D6
+ // (d6-cards-levels-check and d6-sports-levels-check prove D6's).
+-export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
++// Pending Joe's yes, 18 Dec 2026 (the redesign build's orbitPreChase, tiltPreLean and bastionPreBig are newer than main's recording).
++export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "orbitPreChase", "tiltPreLean", "bastionPreBig"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
+ 
+ /** Runs `fn` with every POST_RECORDING_PINS era pinned, restoring each after. */
+ export function withPostRecordingPins<T>(fn: () => T, pins: readonly DealPin[] = POST_RECORDING_PINS): T {
+diff --git a/scripts/intro-demo-check.ts b/scripts/intro-demo-check.ts
 index 001c91ef..6a3606cd 100644
---- b/scripts/intro-demo-check.ts
-+++ a/scripts/intro-demo-check.ts
+--- a/scripts/intro-demo-check.ts
++++ b/scripts/intro-demo-check.ts
 @@ -26,7 +26,7 @@ import { flipGame } from "@/lib/arcade/flip";
  import { junctionGame } from "@/lib/arcade/junction";
  import { inkBridgeGame } from "@/lib/arcade/inkBridge";
@@ -204,10 +334,10 @@ index 001c91ef..6a3606cd 100644
        // orbitRev 4–7 (holes, bands, fly-in, swept holes) start from orbitRev3StartFor, as the phone and server do.
        if (start) return { ...orbitRev3Game, init: () => start(planets, ORBIT_REV3_WORLD_W, decodeOrbitHoles(p.holes ?? [])) } as unknown as AnyGame;
        return { ...orbitRev3Game, init: () => initRev3From(planets, ORBIT_REV3_WORLD_W) } as unknown as AnyGame;
-diff --git b/scripts/orbit-expand-check.ts a/scripts/orbit-expand-check.ts
+diff --git a/scripts/orbit-expand-check.ts b/scripts/orbit-expand-check.ts
 index ee6c82ed..36bc3860 100644
---- b/scripts/orbit-expand-check.ts
-+++ a/scripts/orbit-expand-check.ts
+--- a/scripts/orbit-expand-check.ts
++++ b/scripts/orbit-expand-check.ts
 @@ -26,7 +26,7 @@
  import { existsSync, readFileSync } from "node:fs";
  import { gunzipSync } from "node:zlib";
@@ -235,10 +365,10 @@ index ee6c82ed..36bc3860 100644
  }
  void ORBIT_INPUT_CHECKPOINT;
  
-diff --git b/scripts/orbit-fuel-check.ts a/scripts/orbit-fuel-check.ts
+diff --git a/scripts/orbit-fuel-check.ts b/scripts/orbit-fuel-check.ts
 index c15852eb..12a809e3 100644
---- b/scripts/orbit-fuel-check.ts
-+++ a/scripts/orbit-fuel-check.ts
+--- a/scripts/orbit-fuel-check.ts
++++ b/scripts/orbit-fuel-check.ts
 @@ -31,7 +31,7 @@
   */
  import { readFileSync } from "node:fs";
@@ -265,10 +395,10 @@ index c15852eb..12a809e3 100644
  }
  
  /* 7. The sputter (display only): a run that ends dry animates for ORBIT_SPUTTER_MS on the presentation clock (the sim
-diff --git b/scripts/orbit-lost-check.ts a/scripts/orbit-lost-check.ts
+diff --git a/scripts/orbit-lost-check.ts b/scripts/orbit-lost-check.ts
 index 716e513b..27a5e53f 100644
---- b/scripts/orbit-lost-check.ts
-+++ a/scripts/orbit-lost-check.ts
+--- a/scripts/orbit-lost-check.ts
++++ b/scripts/orbit-lost-check.ts
 @@ -29,7 +29,7 @@
  import { readFileSync } from "node:fs";
  import { gunzipSync } from "node:zlib";
@@ -294,10 +424,10 @@ index 716e513b..27a5e53f 100644
    ok(ORBIT_TOTAL === 40, "40 planets and the sun");
  }
  
-diff --git b/scripts/orbit-overhaul-check.ts a/scripts/orbit-overhaul-check.ts
+diff --git a/scripts/orbit-overhaul-check.ts b/scripts/orbit-overhaul-check.ts
 index ee376e46..ba473211 100644
---- b/scripts/orbit-overhaul-check.ts
-+++ a/scripts/orbit-overhaul-check.ts
+--- a/scripts/orbit-overhaul-check.ts
++++ b/scripts/orbit-overhaul-check.ts
 @@ -41,7 +41,7 @@ import { readFileSync } from "node:fs";
  import { createCanvas } from "@napi-rs/canvas";
  
@@ -338,10 +468,59 @@ index ee376e46..ba473211 100644
      const lib = readFileSync("scripts/deal-identity-lib.ts", "utf8");
      ok(/POST_RECORDING_PINS[^\n]*"orbitPreBig"/.test(lib) && /roomDigestsNow\(seeds\), \[[^\]]*"orbitPreBig"/.test(lib), "the deal-identity recording pins orbitPreBig (whole puzzles and rooms)");
    }
-diff --git b/scripts/strategy-demos-check.ts a/scripts/strategy-demos-check.ts
+diff --git a/scripts/overcharge-o3-check.ts b/scripts/overcharge-o3-check.ts
+index e581eab7..bfa617dd 100644
+--- a/scripts/overcharge-o3-check.ts
++++ b/scripts/overcharge-o3-check.ts
+@@ -65,6 +65,8 @@ interface Case {
+   rev: number;
+   before: number;
+   pin: DealPin;
++  /** A later stamp rooms deal now (its own check proves it): the pin that deals `rev` again, and that live stamp. */ // Pending Joe's yes, 18 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
++  after?: { pin: DealPin; rev: number };
+   /** The game a dealt puzzle plays on the stamp `rev` (its own course and level). */
+   gameFor: (puzzle: Puzzle, rev: number) => AnyGame;
+   units: (s: AnyState) => number;
+@@ -121,6 +123,7 @@ const CASES: Case[] = [
+     rev: BASTION_REV_OC,
+     before: 5,
+     pin: "bastionPreOvercharge",
++    after: { pin: "bastionPreBig", rev: 7 }, // Pending Joe's yes, 18 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+     gameFor: (p, rev) => bastionTankGameFor(rev, lvl(p)) as never,
+     units: (s) => s.destroyedHp as number,
+     core: (s) => coreOf(bastionStdParts(s as never)),
+@@ -138,6 +141,7 @@ const CASES: Case[] = [
+     rev: ORBIT_REV_OC,
+     before: 17,
+     pin: "orbitPreOvercharge",
++    after: { pin: "orbitPreChase", rev: 19 }, // Pending Joe's yes, 18 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+     gameFor: (p, rev) => ({ ...orbitRev3Game, init: orbitStartForPuzzle({ ...(p as never), orbitRev: rev })! }) as never,
+     units: (s) => orbitOcUnits(s as never),
+     core: (s) => [orbitStdScore(s as never).core, 130],
+@@ -199,7 +203,7 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
+     dealt[level] = [];
+     for (let n = 0; n < 8; n++) {
+       const opts = level === "normal" ? undefined : { level };
+-      const now = quiet(() => withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never))) as unknown as Puzzle;
++      const now = quiet(() => withSeededRandom(9600 + n, () => withDealOptions({ pins: c.after ? [c.after.pin] : [] }, () => generatePuzzle(c.type, opts as never)))) as unknown as Puzzle; // Pending Joe's yes, 18 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+       const before = quiet(() => withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never)))) as unknown as Puzzle;
+       const { [c.field]: r1, ...restNow } = now;
+       const { [c.field]: r0, ...restBefore } = before;
+@@ -208,8 +212,8 @@ for (const c of CASES.filter((x) => only.length === 0 || only.includes(x.type)))
+     }
+     ok(same === 8, `${T} ${level}: 8 of 8 deals are ${c.field} ${c.rev} on ${c.field} ${c.before}'s puzzle; ${c.pin} deals ${c.field} ${c.before} (${same})`);
+   }
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
+-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.after?.rev ?? c.rev), `${T}: LIVE_BANDS lists ${c.field} ${c.after?.rev ?? c.rev}`); // Pending Joe's yes, 18 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
++  ok(new RegExp(`${c.field}=${c.after?.rev ?? c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`); // Pending Joe's yes, 18 Dec 2026 (the Action redesign build: orbitRev 19 and bastionRev 7 now deal after the Overcharge stamps)
+ 
+   /* 2. The window */
+   {
+diff --git a/scripts/strategy-demos-check.ts b/scripts/strategy-demos-check.ts
 index 01cbee86..bb150e65 100644
---- b/scripts/strategy-demos-check.ts
-+++ a/scripts/strategy-demos-check.ts
+--- a/scripts/strategy-demos-check.ts
++++ b/scripts/strategy-demos-check.ts
 @@ -26,6 +26,7 @@ import { playRevOf } from "./scoring-targets-revs";
  const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
  
@@ -360,10 +539,10 @@ index 01cbee86..bb150e65 100644
  ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_D6/.test(rules), "Gemstone: only a matchupRev 14 demo plays"); // Changed with Joe's approval, 27 Nov 2026
  ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_FAST/.test(rules), "Coral Pop: only a bubbleRev 12 demo plays");
  ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_HILLS/.test(rules), "Rainbow Bridge: only an inkRev 15 demo plays");
-diff --git b/scripts/three-tilt-check.ts a/scripts/three-tilt-check.ts
+diff --git a/scripts/three-tilt-check.ts b/scripts/three-tilt-check.ts
 index 46011ae9..77c80456 100644
---- b/scripts/three-tilt-check.ts
-+++ a/scripts/three-tilt-check.ts
+--- a/scripts/three-tilt-check.ts
++++ b/scripts/three-tilt-check.ts
 @@ -381,7 +381,7 @@ function fakeHost(): ThreeHost {
      pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
    else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
@@ -385,10 +564,10 @@ index 46011ae9..77c80456 100644
  }
  
  console.log(failures ? `\nthree-tilt-check: ${failures} FAIL` : "\nthree-tilt-check: all PASS");
-diff --git b/scripts/tilt-expand-check.ts a/scripts/tilt-expand-check.ts
+diff --git a/scripts/tilt-expand-check.ts b/scripts/tilt-expand-check.ts
 index 4c084437..42da608f 100644
---- b/scripts/tilt-expand-check.ts
-+++ a/scripts/tilt-expand-check.ts
+--- a/scripts/tilt-expand-check.ts
++++ b/scripts/tilt-expand-check.ts
 @@ -59,8 +59,7 @@ import {
    TILT_X_STARS,
    TILT_X_STAR_HOPS,
@@ -409,10 +588,10 @@ index 4c084437..42da608f 100644
  }
  
  if (failures.length) {
-diff --git b/scripts/tilt-rev11-check.ts a/scripts/tilt-rev11-check.ts
+diff --git a/scripts/tilt-rev11-check.ts b/scripts/tilt-rev11-check.ts
 index 2dd11c63..fef697d4 100644
---- b/scripts/tilt-rev11-check.ts
-+++ a/scripts/tilt-rev11-check.ts
+--- a/scripts/tilt-rev11-check.ts
++++ b/scripts/tilt-rev11-check.ts
 @@ -53,8 +53,7 @@ import {
    TILT_S_MAZES,
    TILT_V11_BAND_CURVE,
@@ -450,10 +629,10 @@ index 2dd11c63..fef697d4 100644
    const art = readFileSync("src/lib/arcade/tiltArt.renderer.ts", "utf8");
    ok(/if \(state\.parClean\)[\s\S]{0,400}`Par \$\{Math\.ceil\(left \/ 60\)\} s`[\s\S]{0,300}"Clean"/.test(art), "the HUD shows the par countdown and \"Clean\" on tiltRev 11 (no star count)");
    ok(/label: \(\) => "UNDER PAR!"/.test(art) && /if \(rev === TILT_REV_PAR\) return tiltParArtGame;/.test(art), "the success layer pops UNDER PAR! and tiltRev 11 has its own art game");
-diff --git b/scripts/tilt-rev12-check.ts a/scripts/tilt-rev12-check.ts
+diff --git a/scripts/tilt-rev12-check.ts b/scripts/tilt-rev12-check.ts
 index f956d31d..140062c0 100644
---- b/scripts/tilt-rev12-check.ts
-+++ a/scripts/tilt-rev12-check.ts
+--- a/scripts/tilt-rev12-check.ts
++++ b/scripts/tilt-rev12-check.ts
 @@ -56,8 +56,7 @@ import {
    TILT_V12_BAND_CURVE,
    TILT_X_H,
@@ -491,10 +670,10 @@ index f956d31d..140062c0 100644
    const server = readFileSync("src/lib/duel/arcade.server.ts", "utf8");
    ok(/TILT_DEAL_V12\[/.test(server) && /tiltRev: TILT_REV_BIG/.test(server), "generateTilt deals TILT_DEAL_V12 on tiltRev 12");
    const art = readFileSync("src/lib/arcade/tiltArt.renderer.ts", "utf8");
-diff --git b/scripts/tilt-standard-check.ts a/scripts/tilt-standard-check.ts
+diff --git a/scripts/tilt-standard-check.ts b/scripts/tilt-standard-check.ts
 index 95cd0ed8..7fd1714c 100644
---- b/scripts/tilt-standard-check.ts
-+++ a/scripts/tilt-standard-check.ts
+--- a/scripts/tilt-standard-check.ts
++++ b/scripts/tilt-standard-check.ts
 @@ -48,8 +48,7 @@ import {
    TILT_X_CELL,
    TILT_X_H,
@@ -535,17 +714,3 @@ index 95cd0ed8..7fd1714c 100644
    ok(TILT_REV_STD === TILT_REV_LIFT + 1, "tiltRev 10 is one above the live stamp it replaces");
  }
  
-diff --git a/scripts/deal-identity-lib.ts b/scripts/deal-identity-lib.ts
-index 8c566f6c..8f562e7d 100644
---- a/scripts/deal-identity-lib.ts
-+++ b/scripts/deal-identity-lib.ts
-@@ -150,7 +150,8 @@ export function digest(value: unknown): string {
- // tripeaksPreEase and racingPreFive, so the recorded Normal deals are compared on freecellRev 5, tripeaksRev 3 and
- // racingRev 4 exactly as before, and d6PreLevels, so a recorded room at a level deals the levels before D6
- // (d6-cards-levels-check and d6-sports-levels-check prove D6's).
--export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
-+// Pending Joe's yes, 18 Dec 2026 (the redesign build's orbitPreChase and tiltPreLean are newer than main's recording).
-+export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "orbitPreChase", "tiltPreLean"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
- 
- /** Runs `fn` with every POST_RECORDING_PINS era pinned, restoring each after. */
- export function withPostRecordingPins<T>(fn: () => T, pins: readonly DealPin[] = POST_RECORDING_PINS): T {

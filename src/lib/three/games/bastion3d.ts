@@ -36,9 +36,10 @@ import {
   type Texture,
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
-import { BASTION_REV_LADDER, bastionLaneXs, bastionLanesOf, type BastionTankState } from "@/lib/arcade/bastionTank";
-import { bastionBackdropKey, bastionSettingNow, drawBastionOverWorld, paintBastionBackdrop } from "@/lib/arcade/bastionTank.renderer";
-import { BT2_WORLD_H, BT2_WORLD_W } from "@/lib/arcade/bastionTank";
+import { BASTION_REV_LADDER, bastionLaneXs, bastionLanesOf, bastionStdParts, bastionTankScore, type BastionTankState } from "@/lib/arcade/bastionTank";
+import { drawRunBankedCard, runBankedSpan } from "@/lib/arcade/runBankedCard.renderer";
+import { drawBastionOverWorld, paintBastionBackdrop } from "@/lib/arcade/bastionTank.renderer";
+import { BT2_HORIZON_Y, BT2_WORLD_H, BT2_WORLD_W } from "@/lib/arcade/bastionTank";
 import { reducedMotion } from "@/lib/arcade/art.renderer";
 import { BT_END_HOLD_MS } from "@/lib/arcade/bastionLook";
 import { ironBrushes } from "@/lib/arcade/ironBrushes.renderer.js";
@@ -64,11 +65,13 @@ const LINE = "#EAE6DA"; // design-lint-ignore: 3D game art
 const WALLS = ["#C9B08C", "#B89A74", "#D6C2A0", "#A88A66"] as const; // design-lint-ignore: 3D game art
 const ROOFS = ["#B8A488", "#A89478", "#8E4A34", "#C4B294"] as const; // design-lint-ignore: 3D game art
 const SUN = "#FFE6B8"; // design-lint-ignore: 3D game art
-const SKY_FILL = "#C8D2E6"; // design-lint-ignore: 3D game art
+const SKY_FILL = "#E8B888"; // design-lint-ignore: 3D game art
+/** The setting the 3D view holds all run: the gallery's dusty sunset (desert, 1). */
+const BT3D_SETTING = 1;
 const GROUND_FILL = "#5A4632"; // design-lint-ignore: 3D game art
 
-/** The finish's moment (the gallery's 4.4 s) plays in this many ms; RUN BANKED fills the rest of the 1.8 s end hold. */
-export const BT3D_FINISH_MS = 1320;
+/** The finish's moment (the gallery's 4.4 s) plays in this many ms; RUN BANKED fills the rest of the 1.8 s end hold (0.8 s: it counts up, then holds finished). */
+export const BT3D_FINISH_MS = 1000;
 
 /** The field's half width out to the sides, px at the wall (well past the screen's edge at the town's far end). */
 const FIELD_HALF = 6000;
@@ -199,7 +202,11 @@ class BastionView implements ThreeView<BastionTankState> {
   /** Today's backdrop (sky, skyline, the wall below 600) as the scene's background, repainted when its setting turns. */
   private paintBackdrop(state: Readonly<BastionTankState>): void {
     if (typeof document === "undefined") return;
-    const key = bastionBackdropKey(state as BastionTankState);
+    // Joe's review of #762: the play view in the gallery's warm dusty sunset with its smoke plumes (round 3's iron3.sky
+    // and ranges), all run. The smoke drifts on the round's tick, the sky repainted 4 times a second (display only).
+    const still = reducedMotion();
+    const step = still ? 0 : Math.floor(state.tick / 15);
+    const key = `sunset:${bastionLanesOf(state as BastionTankState)}:${state.rev >= BASTION_REV_LADDER ? 1 : 0}:${step}`;
     if (this.backdrop?.key === key) return;
     if (!this.backdrop) {
       const canvas = document.createElement("canvas");
@@ -212,7 +219,19 @@ class BastionView implements ThreeView<BastionTankState> {
     const g = this.backdrop.canvas.getContext("2d");
     if (!g) return;
     g.setTransform(2, 0, 0, 2, 0, 0);
-    paintBastionBackdrop(g, state as BastionTankState);
+    paintBastionBackdrop(g, state as BastionTankState, BT3D_SETTING);
+    // The gallery's sky above the horizon: drawn with its horizon at 190, the view's (BT_VIEW_HORIZON); the backdrop
+    // keeps the sim's 250, so it goes in 60 px lower (BT_VIEW_SKY_SHIFT).
+    const I3 = ironBrushes.iron3;
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, BT2_WORLD_W, BT2_HORIZON_Y + 2);
+    g.clip();
+    g.translate(0, BT2_HORIZON_Y - I3.HY);
+    const v = I3.view(BT2_WORLD_W, BT2_WORLD_H);
+    I3.sky(g, v, step * 0.25);
+    I3.ranges(g, v);
+    g.restore();
     this.backdrop.key = key;
     this.backdrop.texture.needsUpdate = true;
     this.host.scene.background = this.backdrop.texture;
@@ -220,7 +239,7 @@ class BastionView implements ThreeView<BastionTankState> {
 
   /** The field, the road, its edge lines, tyre lanes and dashes (rebuilt when the setting or the lane count changes). */
   private placeGround(state: Readonly<BastionTankState>): void {
-    const setting = bastionSettingNow(state as BastionTankState);
+    const setting = BT3D_SETTING;
     const lanes = bastionLanesOf(state as BastionTankState);
     const key = `${setting}:${lanes}`;
     if (key === this.groundKey) return;
@@ -377,13 +396,14 @@ class BastionView implements ThreeView<BastionTankState> {
     ironBrushes.fin4.iron({ ctx, W, H }, Math.min(ironBrushes.fin4.MOMENT, (age / BT3D_FINISH_MS) * ironBrushes.fin4.MOMENT), state.base > 0);
     ctx.restore();
     if (age >= BT3D_FINISH_MS) {
+      const dim = 0.62 * Math.min(1, (age - BT3D_FINISH_MS) / 150);
+      // The gallery's dim (rgba(7,7,10) to 0.62) under the RUN BANKED card: the eyebrow, each part, the score.
       ctx.save();
-      ctx.fillStyle = "rgba(4,6,14,.55)";
+      ctx.fillStyle = `rgba(7,7,10,${dim.toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#FFFFFF"; // design-lint-ignore: 3D game art
-      ctx.textAlign = "center";
-      ctx.font = "900 26px Archivo, system-ui, sans-serif";
-      ctx.fillText("RUN BANKED", W / 2, H / 2);
+      const outcome = state.ended === 2 ? "wall breached" : state.ended === 3 ? "every wave cleared" : "base held";
+      const parts = bastionStdParts(state as BastionTankState) ?? [];
+      drawRunBankedCard(ctx, { look: "action", line: `Iron Wall · ${outcome}`, parts, score: bastionTankScore(state as BastionTankState), loss: state.ended === 2 }, W, H, 1, age - BT3D_FINISH_MS, runBankedSpan(BT_END_HOLD_MS, BT3D_FINISH_MS));
       ctx.restore();
     }
   }

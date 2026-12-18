@@ -1,5 +1,22 @@
 # Iron Wall (id `bastion`) on the arcade scoring standard (bastionRev 2, 1 Nov 2026; bastionRev 3, 3 Nov 2026)
 
+## bastionRev 7 (far tanks larger, the Action redesign review, 18 Dec 2026)
+
+Rooms, practice, rated play and the Daily deal **`bastionRev 7`** (`BASTION_REV_BIG`, LIVE_BANDS), from Joe's review of
+#762: "far tanks bigger, so they read at a glance (keep the bounds rule)". It is bastionRev 6's game at every level, on
+the same plans, waves, Overcharge window, parts and lines, with one change: every tank's **size** (hull, turret, weak
+spot and its offsets) is drawn and collides on `bastionSize256(s) = s + ⌊(256 − s)·s / 384⌋` instead of the perspective
+scale `s` (1.32× at 300 units, 1.43× at 600, 1.53× at 1,200; 256 at the wall, so a tank arriving is the size it always
+was). A tank's lane, depth and ground line never move. The art draws on the same rectangles (bastion-big-check: within
+2 px), so a far tank is easier to hit by exactly as much as it is easier to see. States add `big: 1`; `rev` stays 5.
+
+- **Deal:** the same proved seeds (`BASTION_DEAL_V5`, 150 a level): the paced oracle (held to the human limits) takes
+  every one to exactly 200 at its level on bastionRev 7 through the server replay (bastion-big-check, all 600).
+- **Older rounds:** bastionRev 6 and every earlier stamp replay exactly as before: 48 bastionRev 6 runs recorded on main
+  before the stamp (`scripts/fixtures/bastion-big-legacy.json.gz`, `scripts/bastion-big-legacy-record.ts`) replay to
+  the same log, score, parts, final state and checkpoints. Deal pin **`bastionPreBig`** deals bastionRev 6 as before.
+- **Checks:** bastion-big-check; arcade-self-replay-check's `bastion/v7-*` entries (appended last).
+
 ## bastionRev 6 (Overcharge, stage 12 O3, 4 Dec 2026)
 
 Rooms, practice, rated play and the Daily deal **`bastionRev 6`** (`BASTION_REV_OC`), Joe's rule for Overcharge (a new stamp

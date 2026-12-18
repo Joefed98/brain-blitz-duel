@@ -45,7 +45,7 @@ import {
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { strategyArtUrl } from "@/lib/arcade/strategyArt";
 import { TILT_LEAN_R, TILT_X_FALL_HOLD, TILT_X_H, TILT_X_W, type Maze, type TiltState } from "@/lib/arcade/tilt";
-import { KEY_COLOURS, TILT_MARBLE_AMBER, TILT_MARBLE_BLUE, discRadiusX, drawTiltOverlay, drawWalnutTable, tiltFillZoom } from "@/lib/arcade/tiltArt.renderer";
+import { KEY_COLOURS, TILT_LEAN_DISC_LIFT, TILT_LEAN_TABLE_LIFT, TILT_MARBLE_AMBER, TILT_MARBLE_BLUE, discRadiusX, drawTiltOverlay, drawWalnutTable, tiltFillZoom } from "@/lib/arcade/tiltArt.renderer";
 import { createHost } from "../host";
 import { applyLighting, liteMaterials } from "../lighting";
 import { loadProps, type Prop, type PropSet } from "../loader";
@@ -68,6 +68,10 @@ const TABLE_DROP = 44;
 const DROP_SHARE = 0.4;
 /** The disc's colour multiplier (linear RGB): the lamp's light × this ≈ white on the 2D walnut image. */
 const DISC_TINT: [number, number, number] = [0.56, 0.43, 0.33];
+/**
+ * tiltRev 14's warm wood (Joe's review of #762: the table in the mockup's warm orange wood): the walnut's own grain lifted
+ * to the gallery's honey and orange, measured on its frames (the table 3.2× today's walnut, the disc's face 2.08×).
+ */
 /** Side margin the disc and its ring keep inside the world's width once projected (world px). */
 const FIT_MARGIN = 1;
 /** The board's thickness under the face (the rim's brass side runs down to it; seen when the board tips). */
@@ -93,7 +97,7 @@ function outline(R: number): Vec3[] {
  * The zoom that fits a disc of radius R (its ring and dial included) inside the world's width under the angled camera
  * at the board's fullest tip: the 2D renderer's fill zoom, shrunk only as far as the perspective needs.
  */
-export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG, margin: number = FIT_MARGIN, tipMaxDeg: number = TILT_TIP_MAX_DEG): number {
+export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG, margin: number = FIT_MARGIN, tipMaxDeg: number = TILT_TIP_MAX_DEG, grow = false): number {
   const cam = cameraMatrices(tiltPose(leanDeg), W, H);
   let zoom = tiltFillZoom(R);
   const pts = outline(R);
@@ -108,7 +112,8 @@ export function tiltFitZoom(R: number, leanDeg: number = TILT_LEAN_DEG, margin: 
       }
     }
     const over = Math.max(margin - left, right - (W - margin));
-    if (over <= 0.05) break;
+    // `grow` (the bleed past a narrow world box): the disc also grows to the margin, not only shrinks to it.
+    if (grow ? Math.abs(over) <= 0.05 : over <= 0.05) break;
     zoom *= (W / 2 - margin) / (W / 2 - margin + over);
   }
   return zoom;
@@ -354,6 +359,8 @@ class TiltView implements ThreeView<TiltState> {
   private maze: Maze | null = null;
   private keyMask = -1;
   private zoom = 1;
+  /** World px the 3D canvas runs past each side of the world box (the stage's bleed on a narrow phone; 0 otherwise). */
+  private fitExtra = 0;
   private rot = 0;
   private tip = 0;
   private pitch = 0;
@@ -363,6 +370,8 @@ class TiltView implements ThreeView<TiltState> {
   private cam: CameraMatrices = cameraMatrices(tiltPose(this.lean), W, H);
   /** tiltRev 14: the leaned table's camera and fit (set from the first state drawn). */
   private leaned = false;
+  private table: Mesh | null = null;
+  private discMat: MeshBasicMaterial | MeshPhysicalMaterial | null = null;
   private wallW: number = TILT3D.wallW;
   private falls = 0;
   private lastPos = new Map<string, [number, number]>();
@@ -382,6 +391,7 @@ class TiltView implements ThreeView<TiltState> {
     // Anisotropic filtering is cheap on a GPU and dear on software GL (the light tier samples on the CPU).
     if (tex && host.software) tex.anisotropy = 1;
     const table = new Mesh(tableGeometry(), new MeshBasicMaterial({ color: tex ? 0xffffff : 0x2b1a10, map: tex, vertexColors: true, toneMapped: false }));
+    this.table = table;
     table.rotation.x = -Math.PI / 2;
     table.position.set(W / 2, -TABLE_DROP, H / 2);
     scene.add(table);
@@ -428,6 +438,7 @@ class TiltView implements ThreeView<TiltState> {
       mat.shadowSide = DoubleSide;
       const mesh = new Mesh(disc.geometry, mat);
       mesh.name = "disc";
+      this.discMat = mat as MeshBasicMaterial | MeshPhysicalMaterial;
       mesh.receiveShadow = true;
       mesh.castShadow = true;
       mesh.userData["own"] = [mat];
@@ -513,7 +524,8 @@ class TiltView implements ThreeView<TiltState> {
     this.clear(this.mazeGroup);
     this.maze = m;
     const R = discRadiusX(m, true);
-    this.zoom = this.leaned ? tiltFitZoom(R, this.lean, TILT_LEAN_FIT_MARGIN, TILT_LEAN_TABLE_DEG) : tiltFitZoom(R, this.lean);
+    // tiltRev 14 on a narrow phone (375 × 667): the disc fills the screen's width (the bleed), as the gallery's does.
+    this.zoom = this.leaned ? tiltFitZoom(R, this.lean, TILT_LEAN_FIT_MARGIN - this.fitExtra, TILT_LEAN_TABLE_DEG, this.fitExtra > 0) : tiltFitZoom(R, this.lean);
     this.wallW = wallWidthFor(this.zoom);
     const disc = this.board.getObjectByName("disc");
     disc?.scale.set(R, R, R);
@@ -767,6 +779,23 @@ class TiltView implements ThreeView<TiltState> {
       this.lean = this.leaned ? TILT_LEAN_CAMERA_DEG : TILT_LEAN_DEG;
       this.cam = cameraMatrices(tiltPose(this.lean), W, H);
       this.maze = null;
+      // tiltRev 14's warm wood: the table and the disc's face lifted to the gallery's colours (13's walnut otherwise).
+      const lift = (k: number) => (this.leaned ? k : 1);
+      const tm = this.table?.material as MeshBasicMaterial | undefined;
+      if (tm?.map) tm.color.setRGB(lift(TILT_LEAN_TABLE_LIFT), lift(TILT_LEAN_TABLE_LIFT), lift(TILT_LEAN_TABLE_LIFT), LinearSRGBColorSpace);
+      if (this.discMat) {
+        const base = this.discMat instanceof MeshPhysicalMaterial ? DISC_TINT : ([1, 1, 1] as const);
+        this.discMat.color.setRGB(base[0] * lift(TILT_LEAN_DISC_LIFT), base[1] * lift(TILT_LEAN_DISC_LIFT), base[2] * lift(TILT_LEAN_DISC_LIFT), LinearSRGBColorSpace);
+      }
+    }
+    if (this.leaned) {
+      const el = this.host.renderer?.domElement;
+      const bleed = Math.min(Number(el?.dataset["bleedL"] ?? 0) || 0, Number(el?.dataset["bleedR"] ?? 0) || 0);
+      const extra = Math.round(((bleed * W) / Math.max(1, size.width)) * 10) / 10;
+      if (extra !== this.fitExtra) {
+        this.fitExtra = extra;
+        this.maze = null;
+      }
     }
     if (m !== this.maze) this.buildMaze(m);
     const rot = (state.angle / 65536) * Math.PI * 2;

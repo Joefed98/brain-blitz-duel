@@ -239,3 +239,15 @@ otherwise, and on any fault): `THREE_VIEWS` order is tilt, bomb, gravity, claysh
 Screens of all three beside their signed mockups: `screenshots/action-build-dec-2026/` (README lists every difference).
 Shooting tip: the dev server reloads the page when a source file changes, so edit nothing under `src/` while a shot
 tool runs (a reload mid-run lands the shot on the game's intro page).
+
+### The bleed past a narrow world box (Joe's review of #762, 18 Dec 2026)
+
+On a phone narrower than a world's aspect (375 × 667) the 2D renderer fills the play screen's sides with its scene
+painter; a 3D view now does the same with its own world. The stage (`ArcadeCanvasStage` `bleedThree`) widens the 3D
+canvas to the play screen's sides and writes the widths on it (`data-bleed-l`, `data-bleed-r`, CSS px); the host
+(`host.ts` `render`) sizes the drawing buffer that much wider and scales and shifts the projection's x so the world box
+keeps exactly its own pixels (`x' = (W ÷ full)·x + ((W + 2·left) ÷ full − 1)·w`). Nothing else moves: the 2D canvas,
+the pointer mapping and the overlay stay on the world box, and a view's `at` (projection.ts) is unchanged. Never with a
+desktop layout (`[data-layout]`) or a turned arena. Once the run is over, two side strips over the bleed copy the 2D
+layer's edge columns as gradients (`mirrorEdges` in `ArcadeCanvasStage.tsx`), so the finish's dim and any gallery
+backdrop the overlay paints over the world box carry on to the screen's sides without a seam. A view may also use the room: Tilt's leaned disc grows to the screen's width there.

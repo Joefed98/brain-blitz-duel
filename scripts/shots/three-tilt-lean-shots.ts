@@ -3,17 +3,18 @@
  * (a tool, not a check).
  *
  *   bun scripts/shots/three-tilt-lean-shots.ts [--url=http://127.0.0.1:5190] [--out=screenshots/action-build-dec-2026/tilt]
- *                                          [--ticks=90,300,620] [--level=near] [--size=390x844,375x667] [--no2d]
+ *                                          [--ticks=90,300,620] [--level=near] [--log=<file.json>] [--size=390x844,375x667] [--no2d]
  *
  * Plays the practice round's fixed intro example with a skill-band bot's input log (scripts/audit/botLog.ts, through
  * the dev-only hook in src/lib/arcade/auditInput.ts) on a virtual clock, so the 2D and 3D pictures show the same tick.
  * The 3D view is the FULL tier (`__DUELZ_3D_FULL__`). A dev server must be running (`bun run dev`). Writes the raw PNGs
- * `tilt-<w>x<h>-<2d|3d>-t<tick>.png`; `--end` also shoots the finish at 300, 1300 and 2300 ms after the run ends (inside the 2.6 s hold).
+ * `tilt-<w>x<h>-<2d|3d>-t<tick>.png`; `--end` also shoots the finish at 300, 1300 and 2300 ms after the run ends (inside the 2.6 s hold). (`--endms=a,b,…` picks the times)
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type Page } from "playwright";
 import { auditBotLog } from "../audit/botLog";
+import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const ORIGIN = arg("url") ?? "http://127.0.0.1:5190";
@@ -24,7 +25,9 @@ const SIZES = (arg("size") ?? "390x844,375x667").split(",").map((s) => s.split("
 const LEVEL = (arg("level") ?? "near") as "near" | "weak" | "great";
 const END = process.argv.includes("--end");
 mkdirSync(OUT, { recursive: true });
-const log = await auditBotLog("tilt", LEVEL);
+// `--log=<file.json>`: play a saved input log ({ events }) in place of the skill-band bot's (a fall frame, say).
+const logFile = arg("log");
+const log = logFile ? { events: (JSON.parse(readFileSync(logFile, "utf8")) as { events: ArcadeInputEvent[] }).events, taps: undefined, simScore: -1 } : await auditBotLog("tilt", LEVEL);
 if (!log) throw new Error("no tilt bot log");
 console.log(`bot ${LEVEL}: sim score ${log.simScore}, ${log.events?.length ?? 0} events`);
 
@@ -95,7 +98,7 @@ for (const [w, h] of SIZES) {
         if (process.env["SHOTS_TRACE"]) console.log("trace", await tickOf(page), await page.evaluate(() => `${location.pathname} shown=${!!document.querySelector("canvas[data-three-shown]")} canvas=${!!document.querySelector("canvas[data-three-view]")}`));
       }
       let at = 0;
-      for (const ms of [300, 1300, 2300]) {
+      for (const ms of (arg("endms") ?? "300,1300,2300").split(",").map(Number)) {
         await page.clock.runFor(ms - at);
         at = ms;
         await page.waitForTimeout(300);
