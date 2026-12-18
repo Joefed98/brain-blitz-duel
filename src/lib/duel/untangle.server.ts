@@ -9,8 +9,9 @@
  *     bead; of up to 24 such spots for each, the one leaving the crossings nearest the level's aim (`tangle`, the page's
  *     deal's start).
  *  3. Keep it only if it starts well tangled (at least 1.4 crossings a bead) and putting the beads back in the careful
- *     order never adds a crossing. (No thread passes over a bead at the start or at home; the page's deal also held that
- *     at every step between, which cost most of the time on Expert and is never seen, so it is not kept.)
+ *     order never adds a crossing. (No thread passes over a bead at the start or in the shape the beads left; the page's
+ *     deal also held that at every step between, which cost most of the time on Expert and is never seen, so it is not
+ *     kept.)
  *  4. Pin, from Normal up, the unmoved beads whose threads cross the most at the start (never a moved bead).
  *  5. Par is proved exact: no set of fewer free beads touches every crossing (untangleLowerBound, the lower bound), and
  *     `untangleFewest` finds drags of exactly that many that untangle it, or putting the moved beads back is already that
