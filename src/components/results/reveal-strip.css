@@ -133,7 +133,7 @@
   display: flex;
   height: 44px;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .reveal-strip-main {
   display: flex;
@@ -160,20 +160,27 @@ button.reveal-strip-main {
 .reveal-strip-score {
   margin: 0;
   font-family: var(--jz-font);
-  font-size: 40px;
+  font-size: 32px;
   font-weight: var(--jz-weight-black);
   font-stretch: var(--jz-width-score);
   font-variant-numeric: tabular-nums;
-  line-height: 44px;
+  line-height: 32px;
   letter-spacing: -0.02em;
   color: var(--strip-tone);
 }
 .reveal-strip-of {
-  margin-left: 2px;
+  margin-top: -2px;
   font-size: 13px;
   font-weight: var(--jz-weight-medium);
-  line-height: 16px;
-  color: var(--jz-text-2);
+  line-height: 14px;
+  color: var(--jz-text-3);
+}
+/* "of 200" under the number (Joe, 18 Dec 2026; #754's reveal-strip-proof): the longest tier word, "Supercharged", keeps its
+   room beside a full-size Breakdown at 375. */
+.reveal-strip-plate:not(.is-perfect) {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
 }
 /* 200: the cut gold plate, the bolt, dark digits. */
 .reveal-strip-plate.is-perfect {
@@ -212,8 +219,8 @@ button.reveal-strip-main {
 }
 .reveal-strip-words .reveal-band-tier {
   font-style: italic;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--jz-metal-gold-4);
 }
 .reveal-strip-words .reveal-tier-slot {
@@ -237,16 +244,16 @@ button.reveal-strip-main {
   display: flex;
   height: 44px;
   min-width: 44px;
-  max-width: 116px;
+  max-width: 124px;
   flex: none;
   align-items: center;
   gap: 2px;
-  padding-inline: 10px 6px;
+  padding-inline: 12px;
   border: 1px solid var(--jz-line);
   border-radius: var(--jz-radius-md);
   background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
   font-family: var(--jz-font);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: var(--jz-weight-bold);
   line-height: 18px;
   color: var(--jz-text);
@@ -277,14 +284,22 @@ button.reveal-strip-main {
   align-items: center;
 }
 
-/* The taller phone (390 × 844 class): a larger number in the same 44 px row (answer-board-size-check: the strip may
-   take no more height than main's score rows, so every board keeps at least today's size). */
+/* The taller phone (390 × 844 class): a 56 px row and a larger number. The 375 phone keeps 44 px: answer-board-size-check
+   lets the strip take no more height than main's score rows, so every board keeps at least today's size. */
 @media (min-height: 721px) and (max-width: 600px) {
+  .reveal-strip-row {
+    height: 56px;
+  }
   .reveal-strip-score {
-    font-size: 44px;
+    font-size: 42px;
+    line-height: 42px;
+  }
+  .reveal-strip-plate.is-perfect {
+    height: 50px;
   }
   .reveal-strip-plate.is-perfect .reveal-strip-score {
     font-size: 40px;
+    line-height: 50px;
   }
 }
 /* The Captain's lane along the strip's foot stops short of Breakdown (never over a button). */
@@ -313,4 +328,19 @@ button.reveal-strip-main {
    stretches, or the strip, 100 % of a shrink-to-fit slot, would have no width. */
 [data-reveal-screen-template="arcade"] > [data-reveal-wide="column"] > .reveal-slot-score {
   align-self: stretch;
+}
+
+/* On a phone the strip runs edge to edge with 10 px sides (#754's proof: 355 px at 375), so the 17 px tier word has room. */
+@media (max-width: 600px) {
+  .reveal-strip {
+    width: auto;
+    margin-inline: var(--reveal-strip-bleed, -18px);
+    padding-inline: 10px;
+  }
+}
+
+/* The tier word in the strip is mixed case, as #754's proof draws it ("Supercharged" at 17 px beside a full Breakdown at
+   375); the callout's colours, outline and band stay. */
+.reveal-strip .feel-callout-host {
+  text-transform: none;
 }

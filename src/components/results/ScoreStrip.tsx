@@ -77,7 +77,7 @@ export function ScoreStrip({
         </p>
         {perfect ? null : (
           <span aria-hidden="true" className="reveal-strip-of">
-            /200
+            of 200
           </span>
         )}
       </span>

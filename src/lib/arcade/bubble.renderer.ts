@@ -1216,6 +1216,8 @@ function drawBubbleFinish(ctx: CanvasRenderingContext2D, state: BubState, size: 
         { label: "Bubbles cleared", value: cleared, suffix: ` / ${start}` },
         { label: "Combos", value: state.combos ?? 0 },
       ],
+      // The reef at the line is a loss: the plaque's frame in the loss red (Joe, 18 Dec 2026).
+      loss: Boolean(state.dead),
     },
     { still: reducedMotion(), cy: size.height * 0.46 },
   );

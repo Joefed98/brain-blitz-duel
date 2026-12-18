@@ -1143,7 +1143,8 @@ function drawEndCount(ctx: CanvasRenderingContext2D, state: SkylineState, ms: nu
       count: { value: state.placed, after: state.placed === 1 ? " FLOOR" : " FLOORS", shown: still ? state.placed : skylineEndCountAt(state.placed, ms) },
       line: "BUILT",
       chips: [{ label: state.perfects === 1 ? "Perfect drop" : "Perfect drops", value: state.perfects }],
-      accent: REAL_GOLD,
+      // Out of lives is a loss: the plaque's frame in the loss red (Joe, 18 Dec 2026).
+      loss: skylineLivesLeft(state) === 0,
     },
     { still, cy: Math.round(H * 0.17), dim: 0.3 },
   );
