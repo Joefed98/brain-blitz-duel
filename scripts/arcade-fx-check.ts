@@ -651,6 +651,8 @@ if (FIRST_PART) {
       // The core's full height.
       (s) => ({ ...s, best: NINJA_START + MOON_CORE_FULL_M * 40 * 256 }),
     ],
+    // Charge & Bank (Joulz, 18 Dec 2026; pre-approved: follows from adding the game): its own art draws its juice, no shared events.
+    chargebank: [],
   };
   for (const [name, game] of Object.entries(GAMES)) {
     const spec = (FX_SPECS as Record<string, any>)[name]; // Changed with Joe's approval, 13 Nov 2026: the merged map, so Minefield's spec (now an engine game's) is still read

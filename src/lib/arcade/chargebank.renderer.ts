@@ -19,6 +19,7 @@
  * overloads the tube, cracks the glass and drains the gold out red (LOST n); then the RUN BANKED card, red-framed on a
  * loss.
  */
+import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
 import {
@@ -1252,8 +1253,25 @@ export function chargebankScene(ctx: CanvasRenderingContext2D, view: ArenaSceneV
 }
 
 /** The sim game at a level with its art. */
+
+/**
+ * Charge & Bank's entry in the shared arcade effects layer (Joulz, 18 Dec 2026; presentation only). The renderer draws all of
+ * its own juice and finishes to the signed mockup, so it declares no shared success events; its miss (wipes) is wired
+ * to the shared miss effect (the faint red edge pulse, no puff), as every active arcade game's is. Read only.
+ */
+export const CHARGEBANK_FX: ArcadeFxSpec<CbState> = {
+  game: "chargebank",
+  world: "space",
+  width: CB_WORLD_W,
+  height: CB_WORLD_H,
+  shake: false,
+  edgeGlow: false,
+  events: [],
+  misses: [{ count: (s) => s.wipes }],
+};
+
 export function chargebankArtGame(level?: Level | null): ArcadeGame<CbState, ArcadeInputEvent | null> {
-  return { ...chargebankGameFor(level), draw: drawChargebank };
+  return { ...chargebankGameFor(level), draw: withArcadeFx(CHARGEBANK_FX, drawChargebank) };
 }
 
 /* ================================ The reveal's picture of the run ================================ */
