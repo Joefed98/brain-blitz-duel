@@ -186,6 +186,7 @@ import { mgCheckpoint, mugginsGame } from "@/lib/arcade/cards/muggins";
 import { encodeGolfSolRun, encodeMugginsRun, encodePyramidRun, replayGolfSolRun, replayMugginsRun, replayPyramidRun } from "@/lib/duel/cards";
 import { bfCheckpoint, blockfallGame, blockzoneGame } from "@/lib/arcade/blockfall";
 import { arCheckpoint, alleyRollGame, ringerGame } from "@/lib/arcade/alleyroll";
+import { ringer3Game } from "@/lib/arcade/ringer3";
 import { encodeBlockfallRun, replayBlockfallRun } from "@/lib/duel/blockfall";
 import { encodeAlleyRollRun, replayAlleyRollRun } from "@/lib/duel/alleyroll";
 import { BLOCKFALL_DEAL } from "@/lib/duel/blockfallDeal.server";
@@ -1445,6 +1446,8 @@ const GAMES: Game[] = [
   { key: "tripeaks/v6", game: tripeaksGameFor(6), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 6), seedFor: (n: number) => n % 300 },
   { key: "mahjong/v5", game: mahjongGameFor(5), checkpoint: mahjongCheckpoint, mode: "events", rate: 80, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 5) },
   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  // Comebacks build 1 (18 Dec 2026): Ringer's comeback (alleyRollRev 3, Normal), appended last.
+  { key: "alleyroll/comeback", game: ringer3Game("normal"), checkpoint: arCheckpoint, mode: "events", rate: 40, encode: encodeAlleyRollRun, replay: (seed: number, raw: string) => replayAlleyRollRun(seed, raw, 3) },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

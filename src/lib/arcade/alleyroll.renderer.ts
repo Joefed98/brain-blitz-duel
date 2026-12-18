@@ -22,6 +22,8 @@ import {
   AR_RING_CX, AR_RING_CY, AR_ROLL, AR_SHOW, AR_SHOW_TICKS, AR_STREAK_AT, AR_WAIT, alleyRollGameFor, arGoldX256, arInitV2, arScored, type ArCup, type ArState,
 } from "./alleyroll";
 import { AR_NEAR_SCALE, AR_SWIPE_CX, AR_SWIPE_WORLD_W } from "./alleyrollSwipe";
+import { ALLEYROLL_REV_COMEBACK, AR3_LEVEL_NAMES, type Ar3State } from "./ringer3";
+import { drawRinger3, r3NewView } from "./ringer3.renderer";
 
 export const AR_WORLD_W = AR_SWIPE_WORLD_W;
 export const AR_WORLD_H = 800;
@@ -150,6 +152,12 @@ export const ALLEYROLL_FX: ArcadeFxSpec<ArState> = {
 };
 
 export function drawAlleyRoll(ctx: CanvasRenderingContext2D, state: ArState, size: CanvasSize, view?: ArView): void {
+  // The comeback (alleyRollRev 3) has its own machine (ringer3.renderer.ts): reveal pictures and demos draw it.
+  if (state.rev >= ALLEYROLL_REV_COMEBACK) {
+    const r3 = (state as Ar3State).r3;
+    drawRinger3(ctx, state, size, r3NewView(AR3_LEVEL_NAMES[r3?.level ?? 1] ?? "normal"));
+    return;
+  }
   arcadeFx(ctx, ALLEYROLL_FX, state, () => drawAlleyRollWorld(ctx, state, size, view), size);
 }
 

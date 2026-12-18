@@ -1137,3 +1137,12 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Comebacks build 1 (18 Dec 2026)
+
+- **Ringer** (`alleyRollRev` 3; `docs/arcade-standard/alleyroll.md`): back from retirement to its signed gallery
+  (draft PR 754, round 2): the turning ring of six cups with the called cup (×2), two speed lanes, spin from the swipe's
+  curve, banks to the 100 pockets; Hard reversals, Expert's second ring, pin and dead panel. A proved deal at every
+  level (260 of 260 seeds reach 200 through the server's grade); revs 1 and 2 replay exactly (`comebacks-legacy-check`,
+  recorded on main bf811eed before any change). Out of `RETIRED_TYPES`; the catalogue mirror reseeded
+  (`20261218090000_comebacks_build_1.sql`). 3D view behind the switch.

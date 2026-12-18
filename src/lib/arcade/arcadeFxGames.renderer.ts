@@ -324,7 +324,7 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   "golfsol",
   // Joe's decision (13 Nov 2026).
   "slice",
-  "alleyroll",
+  // Ringer came back on 18 Dec 2026 (alleyRollRev 3).
   "bintoss",
   "bullseye",
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.

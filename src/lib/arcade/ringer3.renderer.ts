@@ -110,7 +110,7 @@ function ballPx(cam: CameraMatrices, p: Vec3): number {
 
 /* ================================= The world ================================= */
 
-function drawNight(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+export function drawNight(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, "#0a0610");
   g.addColorStop(0.6, "#140a14");
@@ -133,7 +133,8 @@ function drawNight(ctx: CanvasRenderingContext2D, w: number, h: number): void {
 }
 
 function drawLaneAndCabinet(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: Ar3State): void {
-  const near = -90;
+  // Far enough behind the release line that the lane runs under the controls bar (the world fills to the controls).
+  const near = -400;
   // The cabinet's sides (maroon lacquer), wider than the lane, then the brass rails.
   for (const sx of [-1, 1]) {
     const inner = sx * (AR_LANE_HALF + 4);
@@ -707,7 +708,11 @@ export function drawRinger3(ctx: CanvasRenderingContext2D, state: ArState, size:
   drawRinger3Overlay(ctx, state, size, view);
 }
 
+/** The stage's live view (display only): the 3D view reads the waiting ball's release and the level from it. */
+export const r3Live: { view: R3View | null } = { view: null };
+
 export function ringer3ArtGame(view: R3View): ArcadeGame<ArState, ArcadeInputEvent | null> {
+  r3Live.view = view;
   return { ...ringer3Game(view.level), draw: (ctx, state, size) => drawRinger3(ctx, state, size, view) };
 }
 

@@ -440,10 +440,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("wavefront", "Not a scratch", "Destroy the boss without losing a life.", "H", "clean", true, all(f("bossKilled", "gte", 1), f("lives", "gte", 3))),
 
   /* ================================================================ Sports */
-  // Ringer (alleyroll): ring points 140 + gold cup 30 + roll streak 20 + pocket hits 10.
-  ch("alleyroll", "Pocket rocket", "Land in both 100 pockets.", "C", "fullset", false, part("Pocket hits", 10)),
-  ch("alleyroll", "Hot hand", "Roll five 30+ balls, each straight after another 30+ ball.", "C", "streak", false, part("Roll streak", 20)),
-  ch("alleyroll", "Gold cup final", "Land in the gold cup three times on Hard.", "H", "fullset", false, part("Gold cup", 30)),
+  // Ringer (alleyroll; the comeback, alleyRollRev 3, 18 Dec 2026): ring points 120 + called cups 40 + bank shots 20 +
+  // hot streak 20. New names (the rev 2 challenges named the gold cup and the pocket hits, which rev 3 has not).
+  ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, part("Bank shots", 20)),
+  ch("alleyroll", "Hot hand", "Roll six 30+ balls in a row, so five count for the hot streak.", "C", "streak", false, part("Hot streak", 20)),
+  ch("alleyroll", "Called it", "Land in the called cup five times on Hard.", "H", "fullset", false, part("Called cups", 40)),
   // Swish (bintoss): buckets 130 + far buckets 36 + hoops 24 + all ten in 10.
   ch("bintoss", "Hoop dreams", "Throw through all three hoops.", "C", "fullset", false, part("Hoops", 24), "bintoss.hoops"),
   ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten in", 10), "bintoss.finish"),
