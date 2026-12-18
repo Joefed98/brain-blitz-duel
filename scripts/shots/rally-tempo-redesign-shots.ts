@@ -83,7 +83,7 @@ async function beatScenes(): Promise<Scene[]> {
       events,
       shots: level === "normal" ? [{ at: 20, name: "mid-a" }, { at: 50, name: "mid-b" }, { at: 60, name: "end-60" }, { at: 64, name: "end-64" }, { at: 67, name: "end-67" }, { at: 70, name: "end-70" }, { at: 73, name: "end-73" }] : [{ at: 45, name: "mid" }],
     });
-    if (level === "normal") out.push({ name: "loss", puzzle, events: (events as { t: number }[]).filter((e) => e.t < 60 * 30), shots: [{ at: 72, name: "end-72" }, { at: 74, name: "end-74" }, { at: 76.5, name: "end-76" }, { at: 79, name: "end-79" }] });
+    if (level === "normal") out.push({ name: "loss", puzzle, events: (events as { t: number }[]).filter((e) => e.t < 60 * 30), shots: [{ at: 72, name: "end-72" }, { at: 73, name: "end-73" }, { at: 74, name: "end-74" }, { at: 76.5, name: "end-76" }, { at: 79, name: "end-79" }] });
   }
   return out;
 }

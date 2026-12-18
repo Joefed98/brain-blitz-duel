@@ -231,8 +231,10 @@ function drawFinish(ctx: Ctx, state: BeatState, cam: RallyCourtCam, size: Canvas
     ctx.fillRect(a.x, a.y - 2, b.x - a.x, 4);
     ctx.restore();
   } else if (ended) {
-    const y0 = cam.yF + (cam.yN - cam.yF) * (0.32 + 0.3 * Math.min(1, k));
-    ctx.strokeStyle = "rgba(180,160,230,0.55)";
+    // The mockup's line sits about two fifths down the screen: it sinks from a fifth of the highway to a third, above
+    // the RUN BANKED panel.
+    const y0 = cam.yF + (cam.yN - cam.yF) * (0.2 + 0.12 * Math.min(1, k));
+    ctx.strokeStyle = "rgba(196,178,240,0.7)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (let x = 0; x <= bw; x += 6) {

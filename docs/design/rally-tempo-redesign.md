@@ -103,8 +103,17 @@ Win finish (a full combo: every note hit, no miss)
 
 Loss finish (the song ended with a miss)
 
-15. The highway dims and a sinking pitch line crosses it; the keys dim; the mockup draws a wavy line across a dark
-    highway. Same idea, the build's line falls as the song ends.
+15. The highway and keys dim and a wavy pitch line sinks from a fifth of the way down the highway to a third (above
+    the bank panel), as the mockup's wavy line across a dark highway; the build's bank (`RUN BANKED · NOTES · PERFECT ·
+    BEST STREAK`) then counts its numbers up over the court. The mockup has no bank.
+
+Notes on the sheets
+
+- The reveal page's big number in any captured reveal is the screenshot harness's stand-in grade
+  (`H.verdict.score` in `scripts/safe-area-harness.tsx`), not the run's score; the server replay of the same logs is
+  proved in rally-tempo-redesign-check (200 on every witness).
+- The 2D frames are taken on their own page, whose run can sit a moment behind the 3D page's at the same clock time;
+  captions name what each frame shows.
 
 ## Decisions taken without Joe (he was travelling; the option closest to the mockup each time)
 
