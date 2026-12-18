@@ -87,10 +87,15 @@ because a hurdle's wobble can't make a race unrunnable (the take-off window is w
   (in rhythm / off the beat, by distance), each slip's distance and each 10 m's run (`legs`: rhythm, off, stumble, dip),
   all observed from the same replay; the score never reads them.
 - **The look.** The signed gallery's floodlit stadium on a canvas (`src/puzzles/sprintStadium.ts`, a port of the
-  gallery's scene.js): the world fills the play space to the pads, full width; Captain Joulz on lane 5; slim HUD chips;
+  gallery's scene.js): the world fills the play space from just under the header to the pads, full width; Captain Joulz on lane 5; slim HUD chips;
   the starter; the dip and photo finish on the video board; RUN BANKED; the buzzer loss with the rhythm trail and the
   rest of the track dimmed. The reveal draws the race strip and the 10 m bars coloured by how each was run.
-- **Header figure.** The race clock (gold at the finish), not a score (rule 7: only the stored score is shown).
+- **Header figure.** The race clock in white in the header's right, as the gallery has it, from the gun to the finish
+  (`src/lib/gameFrame/headerClock.ts`, drawn by the header's ScoreBug on the live round only): never a score (rule 7:
+  only the stored score is shown).
+- **No goal line (Joe, 18 Dec 2026).** The live round has no instruction line under the header (`NO_GOAL_LINE_GAMES` in
+  `GameFrame.tsx`; the intro says it). The stadium starts just under the header and runs to the pads, edge to edge at
+  375×667 and 390×844: the stage bleeds 12 px past the column, and the game region lets it show for this game only.
 - **Sounds.** Library files until Joe's (`docs/sound-cues/speed-redesign.md`); silent until recorded: `sprint.gun`,
   `sprint.photo`, `sprint.signature`, `music_speed_sprint`.
 - **Shots.** `bun scripts/shots/sprint-compare.ts` plays the practice round on the keyboard from a kit runner's log and

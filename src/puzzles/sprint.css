@@ -90,6 +90,11 @@
   flex: 1;
   flex-direction: column;
   width: 100%;
+  /* Full width (Joe, 18 Dec 2026): the live round's column sits 12 px in (the layout's 4 + 8 px); the stadium runs to the
+     screen's edges over them, as the signed gallery has it. The intro demo and reveal have no such inset. */
+  --sprint-bleed: 0px;
+  margin-inline: calc(-1 * var(--sprint-bleed));
+  width: calc(100% + 2 * var(--sprint-bleed));
   min-height: 0;
   user-select: none;
   touch-action: none;
@@ -476,3 +481,11 @@
   color: var(--jz-text-2);
   white-space: nowrap;
 }
+
+/* The live round's column (game-column inside the round layout) gives up its 12 px sides to the stadium. */
+[data-round-layout] .game-column > .sprint-stage {
+  --sprint-bleed: 12px;
+}
+/* The game region clips at its padding box (4 px in from each side of the phone); the stadium bleeds past it to the
+   screen's edges, as the signed gallery has it, so the region lets it show for this game only. */
+[data-game-region]:has(> [data-game-stage] > .sprint-stage) { overflow: visible; }

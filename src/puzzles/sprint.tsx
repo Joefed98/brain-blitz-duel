@@ -38,7 +38,8 @@ import {
 } from "@/lib/duel/sprint";
 import { sprintHelp } from "@/lib/duel/standard/sprintRules";
 import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import { useBoardFinish, useFrameFigure } from "@/components/frame/PuzzleFrame";
+import { useBoardFinish, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { publishHeaderClock } from "@/lib/gameFrame/headerClock";
 import { useReducedMotion } from "@/lib/motion";
 import { claimFinishMoment } from "@/lib/fx/finishMoment";
 import { soundCue } from "./logicFx";
@@ -164,6 +165,7 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
   const [logVersion, setLogVersion] = useState(0);
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
   const box = useRef<HTMLDivElement | null>(null);
+  const frameOn = usePuzzleFrameOn();
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const [size, setSize] = useState<{ w: number; h: number }>({ w: 390, h: 700 });
   const reduced = useReducedMotion();
@@ -340,9 +342,14 @@ function SprintStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }
     });
   });
 
-  // The race clock is the frame's big figure (gold once the line is crossed).
+  // The race clock: white in the header from the gun to the line, as the signed gallery has it.
   const raceMs = deal && replay ? (replay.raceMs ?? Math.max(0, now - deal.goMs)) : 0;
-  useFrameFigure(deal && replay ? { value: fmtTime(raceMs), ...(replay.raceMs !== null ? { tone: "gold" as const } : {}) } : null);
+  // Joe, 18 Dec 2026: in the header's right, as the signed gallery has it (lib/gameFrame/headerClock.ts), on the live round only.
+  const clockText = deal && replay && frameOn ? fmtTime(raceMs) : null;
+  useEffect(() => {
+    publishHeaderClock(clockText ? { text: clockText } : null);
+  }, [clockText]);
+  useEffect(() => () => publishHeaderClock(null), []);
 
   if (!deal || !replay) return null;
 
