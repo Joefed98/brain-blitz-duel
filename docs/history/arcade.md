@@ -1148,4 +1148,7 @@ Best streak 50), the ball radius 12, 100 proved seeds a level with witnesses at 
 tick), the 3D note highway (`beat3d.ts`, camera `beatHighway.ts`) with the 2D highway as the fallback; pin
 `beatPreRedesign`. Legacy fixtures recorded on main: `scripts/fixtures/rally-redesign-legacy.json.gz`,
 `scripts/fixtures/beat-redesign-legacy.json.gz`. Details: `docs/arcade-standard/rally.md` "rallyRev 16",
-`docs/arcade-standard/beat.md` "beatRev 15"; check rally-tempo-redesign-check.
+`docs/arcade-standard/beat.md` "beatRev 15"; checks rally-tempo-redesign-check and three-rally-check. 3D is built and
+off by default (`THREE_ENGINE_GAMES` stays empty). Every difference from the signed mockup and every decision taken:
+`docs/design/rally-tempo-redesign.md`; the thirteen check files that pin today's stamps are proposals, not applied:
+`docs/design/rally-tempo-redesign-check-proposals.md` (and `.patch`).
