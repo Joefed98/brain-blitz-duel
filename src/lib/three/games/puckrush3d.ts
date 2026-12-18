@@ -23,6 +23,7 @@ import {
 } from "three";
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { arcadeFx } from "@/lib/arcade/arcadeFx.renderer";
+import { drawingLive } from "@/lib/arcade/finishPlaque.renderer";
 import {
   PR_KY, PR_LIVE, prMouth, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U, prBarX, prDealOf, type PrState,
 } from "@/lib/arcade/puckrush";
@@ -270,7 +271,8 @@ class PuckRushView implements ThreeView<PrState> {
   overlay(ctx: CanvasRenderingContext2D, state: Readonly<PrState>, size: CanvasSize): void {
     const view = prLiveView();
     if (view) view.size = { width: size.width, height: size.height };
-    arcadeFx(ctx, PUCKRUSH_FX, state as PrState, () => drawPuckRushOverlay(ctx, state as PrState, size, view), size);
+    // The live stage's frame (the 3D view is never a reveal's): the finish plaque draws.
+    drawingLive(() => arcadeFx(ctx, PUCKRUSH_FX, state as PrState, () => drawPuckRushOverlay(ctx, state as PrState, size, view), size));
   }
 
   dispose(): void {

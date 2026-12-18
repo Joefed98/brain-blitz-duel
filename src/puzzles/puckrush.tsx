@@ -14,6 +14,7 @@ import { levelNote } from "@/lib/levels/levelNotes";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { puckRushSounds } from "@/lib/fx/gameSounds";
+import { drawingLive, finishPlaqueHoldMs } from "@/lib/arcade/finishPlaque.renderer";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 
@@ -57,7 +58,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
     const art = puckRushArtGame(view, level);
     return { ...art, draw: (ctx: CanvasRenderingContext2D, s: PrState, size: { width: number; height: number }) => {
       live.current = s;
-      art.draw(ctx, s, size);
+      // The live stage's frame: the finish plaque draws here, never in a reveal or a replay (finishPlaque.renderer.ts).
+      drawingLive(() => art.draw(ctx, s, size));
     } };
   }, [view, level]);
   const g = useRef<Gesture | null>(null);
@@ -118,6 +120,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       locked={locked}
       worldW={PR_WORLD_W}
       worldH={PR_WORLD_H}
+      endHoldMs={() => finishPlaqueHoldMs("puckrush")}
       game={game}
       view3d="puckrush"
       sounds={puckRushSounds}

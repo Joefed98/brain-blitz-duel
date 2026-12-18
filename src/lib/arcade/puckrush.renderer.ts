@@ -13,11 +13,12 @@ import { arcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import { drawFinishPlaque, finishPlaqueAge, finishPlaqueLive } from "./finishPlaque.renderer";
 import { reducedMotion } from "./art.renderer";
 import {
-  prMouth, PR_HL, PR_HW, PR_KY, PR_LEVELS, PR_LIVE, PR_OUT_GOAL, PR_OUT_MISS, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U,
+  prMouth, PR_HL, PR_HW, PR_RUN_TICKS, PR_KY, PR_LEVELS, PR_LIVE, PR_OUT_GOAL, PR_OUT_MISS, PR_OUT_SAVE, PR_PILLAR_R, PR_PR, PR_READY, PR_SERVE, PR_U,
   prBarX, prDealOf, prLevelAt, prPath, prStep, prTarget, puckRushGameFor, puckRushScore, type PrShot, type PrState,
 } from "./puckrush";
 import { prAt, prAtSim, prCamera, prRing, prScaleAt, prTableAt } from "./puckrushView";
 import type { CameraMatrices } from "@/lib/three/projection";
+import type { PrSummary } from "./puckrushSummary";
 
 /* ================================ Look ================================ */
 
@@ -642,7 +643,7 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
       H,
       ms,
       won
-        ? { headline: `${s.goals} goals, ${s.beats} beat the keeper`, line: `Target reached with ${Math.max(0, Math.floor((3600 - s.endTick) / 60))} s to spare`, accent: GOLD }
+        ? { headline: `${s.goals} goals, ${s.beats} beat the keeper`, line: `Target reached with ${Math.max(0, Math.floor((PR_RUN_TICKS - s.endTick) / 60))} s to spare`, accent: GOLD }
         : { headline: `Time up: ${s.goals} of ${target}`, line: `The keeper saved ${s.saves} of ${s.shots} shots`, accent: RED },
       { still: reducedMotion(), cy: H * 0.6, dim: 0 },
     );
@@ -728,3 +729,96 @@ export function prTouchStarts(size: CanvasSize, s: PrState, x: number, y: number
 }
 
 export { puckRushScore, PR_HL, PR_U };
+
+/* ================================ The reveal's run summary ================================ */
+
+/** The summary picture's height for a width (the reveal camera's whole table, the mockup's reveal shot). */
+export function prSummaryHeight(width: number): number {
+  return Math.round(width * 1.32);
+}
+
+/**
+ * The run summary on the reveal (display only): the table through the reveal camera as the run left it, every shot's
+ * path on it (goals gold, saves cyan, misses faint), the best read-beating goal drawn thicker and tagged, and the goals
+ * and saves as pills in the corner.
+ */
+export function drawPuckRushSummary(ctx: CanvasRenderingContext2D, width: number, height: number, sum: PrSummary): void {
+  const size = { width, height };
+  const final: PrState = { ...sum.state, out: 0, outTick: -999 };
+  withPrRevealCamera(() => drawPuckRushWorld(ctx, final, size, null));
+  const cam = prCamera(width, height, true);
+  const pts = (p: { x: number; y: number }[]) => p.map((q) => prAtSim(cam, q.x, q.y, 0.01));
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  // Saves and misses first (under), then the goals, then the best on top.
+  const order = sum.shots.map((sh, i) => i).sort((a, b) => rank(sum, a) - rank(sum, b));
+  for (const i of order) {
+    const sh = sum.shots[i]!;
+    if (sh.path.length < 2) continue;
+    const best = i === sum.best;
+    if (sh.out === PR_OUT_GOAL) {
+      ctx.setLineDash([]);
+      ctx.strokeStyle = best ? GOLD_HOT : "rgba(255,217,138,0.85)";
+      ctx.lineWidth = best ? 3.2 : 1.8;
+      ctx.shadowColor = GOLD;
+      ctx.shadowBlur = best ? 10 : 4;
+    } else if (sh.out === PR_OUT_SAVE) {
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = "rgba(94,230,255,0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.shadowBlur = 0;
+    } else {
+      ctx.setLineDash([2, 5]);
+      ctx.strokeStyle = "rgba(243,241,236,0.4)";
+      ctx.lineWidth = 1.2;
+      ctx.shadowBlur = 0;
+    }
+    line(ctx, pts(sh.path));
+    ctx.stroke();
+    // Where it was shot from: a small dot in the shot's colour.
+    const p0 = prAtSim(cam, sh.path[0]!.x, sh.path[0]!.y, 0.01);
+    ctx.setLineDash([]);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = sh.out === PR_OUT_GOAL ? GOLD : sh.out === PR_OUT_SAVE ? CYAN : "rgba(243,241,236,0.5)";
+    ctx.beginPath();
+    ctx.arc(p0.x, p0.y, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  // The best shot's tag, beside the widest point of its bend.
+  const b = sum.shots[sum.best];
+  if (b) {
+    const far = b.path.reduce((m, q) => (Math.abs(q.x) > Math.abs(m.x) ? q : m), b.path[0]!);
+    const at = prAtSim(cam, far.x, far.y, 0.01);
+    const label = b.banked ? "Best bank" : "Best curl";
+    ctx.save();
+    ctx.font = `800 12px ${FONT}`;
+    const w = ctx.measureText(label).width + 16;
+    const x = Math.max(6, Math.min(width - w - 6, at.x + (far.x >= 0 ? 8 : -w - 8)));
+    const y = at.y - 11;
+    ctx.fillStyle = "rgba(6,9,18,0.86)";
+    ctx.strokeStyle = GOLD;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 22, 11);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = GOLD;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, x + 8, y + 12);
+    ctx.restore();
+  }
+  // The pills: goals and saves.
+  pill(ctx, 10, 10, "", `${sum.goals} ${sum.goals === 1 ? "goal" : "goals"}`, INK);
+  ctx.font = `800 17px ${FONT}`;
+  const gw = 20 + ctx.measureText(`${sum.goals} ${sum.goals === 1 ? "goal" : "goals"}`).width;
+  pill(ctx, 10 + gw + 8, 10, "", `${sum.saves} saved`, CYAN);
+}
+
+function rank(sum: PrSummary, i: number): number {
+  const sh = sum.shots[i]!;
+  if (i === sum.best) return 3;
+  return sh.out === PR_OUT_GOAL ? 2 : sh.out === PR_OUT_SAVE ? 1 : 0;
+}
