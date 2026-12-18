@@ -194,7 +194,7 @@ function orbitSource(p: PuzzleData): GameSource {
 const SOURCES: Record<string, (p: PuzzleData) => GameSource> = {
   hover: (p) => ({ game: hoverGameFor(rev(p, "hoverRev"), puzzleLevel(p)) as AnyGame, taps: true }),
   skyline: (p) => ({ game: skylineGameFor(rev(p, "skylineRev"), puzzleLevel(p)) as AnyGame, taps: true }),
-  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev")) as AnyGame }),
+  bintoss: (p) => ({ game: binTossGameFor(rev(p, "binRev"), puzzleLevel(p)) as AnyGame }),
   bullseye: (p) => ({
     game: bullseyeGame as AnyGame,
     init: () =>

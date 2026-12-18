@@ -94,7 +94,7 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "stopwatch",
   "slice",
   // Ringer came back to rooms on 18 Dec 2026 (alleyRollRev 3, the comeback); revs 1 and 2 replay as before.
-  "bintoss",
+  // Swish came back the same day (binRev 10, the comeback); binRev 1 to 9 replay as before.
   "bullseye",
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.
   "symscan",

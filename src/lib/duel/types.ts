@@ -2271,8 +2271,13 @@ export interface BinTossPuzzleData {
   type: "bintoss";
   /** Drives the wind on all ten throws — identical for everyone in the room. */
   seed: number;
-  /** 2 = smaller bucket (85 % opening); 3 = that bucket plus bonus hoops, spinners and wind scaled to it. Absent on rounds stored before rev 2. */
+  /**
+   * 2 = smaller bucket (85 % opening); 3 = that bucket plus bonus hoops, spinners and wind scaled to it. Absent on rounds
+   * stored before rev 2. 10 = Swish's comeback (18 Dec 2026): trick shots off items, called shots and levels.
+   */
   binRev?: number;
+  /** binRev 10 off Normal: the deal's level (the deal stamps it; the sim's set-ups read it). */
+  level?: "easy" | "hard" | "expert";
 }
 
 export interface BullseyePuzzleData {

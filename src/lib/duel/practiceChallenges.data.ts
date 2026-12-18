@@ -445,10 +445,12 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("alleyroll", "Off the cushion", "Score four bank shots off the back cushion.", "C", "fullset", false, part("Bank shots", 20)),
   ch("alleyroll", "Hot hand", "Roll six 30+ balls in a row, so five count for the hot streak.", "C", "streak", false, part("Hot streak", 20)),
   ch("alleyroll", "Called it", "Land in the called cup five times on Hard.", "H", "fullset", false, part("Called cups", 40)),
-  // Swish (bintoss): buckets 130 + far buckets 36 + hoops 24 + all ten in 10.
-  ch("bintoss", "Hoop dreams", "Throw through all three hoops.", "C", "fullset", false, part("Hoops", 24), "bintoss.hoops"),
-  ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten in", 10), "bintoss.finish"),
-  ch("bintoss", "Long range", "Hit the far bucket on all six chances.", "C", "maxout", true, part("Far buckets", 36)),
+  // Swish (bintoss; the comeback, binRev 10, 18 Dec 2026): baskets 100 + bank points 50 + called shots 35 + all ten 15.
+  // binRev 9's hoops and far buckets are gone: the two kept ids (bintoss.hoops, bintoss.finish) carry the comeback's
+  // challenges in their places, so a player's stored completions stay on the same two slots.
+  ch("bintoss", "Trick shots", "Sink five called shots.", "C", "fullset", false, part("Called shots", 35), "bintoss.hoops"),
+  ch("bintoss", "Nothing but bucket", "Get all ten in.", "C", "clean", false, part("All ten", 15), "bintoss.finish"),
+  ch("bintoss", "Bank manager", "Bank 120 points into the bucket on Hard.", "H", "maxout", true, part("Bank points", 50)),
   // Flightpath (bullseye): dart total 150 + bull streaks 30 + dead-centre darts 20.
   ch("bullseye", "On a roll", "Throw four golds in a row.", "C", "streak", false, all(line("Bull streaks", "gte", 6))),
   ch("bullseye", "Dead centre", "Hit the dead-centre ring on every board with a 10 in the middle.", "C", "maxout", false, part("Dead-centre darts", 20), "bullseye.dead"),

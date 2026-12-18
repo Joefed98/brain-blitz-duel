@@ -34,6 +34,7 @@ import { RaceLanes } from "@/components/results/RaceLanes";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { RACE_LANES_FROM } from "@/lib/duel/raceLanes";
 import { StrategyRunSummary } from "./StrategyRunSummary";
+import { revealScoreLabel } from "@/lib/duel/comebacks";
 import { BreakdownPlay, RevealBreakdownRows } from "./RevealBreakdown";
 import { BreakdownSheet } from "@/components/results/BreakdownSheet";
 import { useRevealWide, WIDE_ARC } from "@/lib/results/revealLayout";
@@ -506,7 +507,7 @@ export function ArcadeReveal({ puzzle, myAnswer, myScore, myReveal: storedReveal
                 {shownScore}
               </p>
             )}
-            <p className="reveal-points-label">{myScore === 1 ? "point" : "points"}</p>
+            <p className="reveal-points-label">{revealScoreLabel(puzzle.type, myScore ?? 0)}</p>
           </ArcMeter>
           <div data-reveal-band-side="" className="reveal-band-side">
             {/* The headline as the tier word's reel (TierReel, Joe 5 Dec 2026): it rolls up a word each time the charging

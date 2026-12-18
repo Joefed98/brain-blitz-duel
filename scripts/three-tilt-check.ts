@@ -381,7 +381,7 @@ function fakeHost(): ThreeHost {
     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
-  if (views.join(" ") === "tilt bomb gravity clayshoot alleyroll") pass("switch: five registered views, in order");
+  if (views.join(" ") === "tilt bomb gravity clayshoot alleyroll bintoss") pass("switch: six registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

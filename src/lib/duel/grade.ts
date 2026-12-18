@@ -3082,7 +3082,8 @@ function gradeUnderRev(
     case "bintoss": {
       // Same rule as the other arcade games: only the server's replay scores.
       const replayStart = performance.now();
-      const run = replayBinTossRun(puzzle.seed, answer, puzzle.binRev);
+      // binRev 10 (Swish's comeback) plays at the deal's level.
+      const run = replayBinTossRun(puzzle.seed, answer, puzzle.binRev, (puzzle.binRev ?? 0) >= 10 ? puzzleLevel(puzzle) : null);
       revealRun = run;
       arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
       if (arcadeDiag.replayMs > 500)
@@ -3106,6 +3107,8 @@ function gradeUnderRev(
         claimedScore: decodeBinTossRun(answer).claimedScore,
         // binRev 9 (the arcade scoring standard): far baskets and close misses, for the reveal and summaries.
         ...(run.far !== undefined ? { far: run.far, close: run.close ?? 0 } : {}),
+        // binRev 10: bank points and called shots.
+        ...(run.bank !== undefined ? { bank: run.bank, called: run.called ?? 0 } : {}),
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

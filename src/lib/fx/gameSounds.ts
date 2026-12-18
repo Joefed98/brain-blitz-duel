@@ -84,6 +84,7 @@ import { pyDeadEnd, type PyState } from "@/lib/arcade/cards/pyramid";
 import type { GsState } from "@/lib/arcade/cards/golfSol";
 import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
+import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -1020,6 +1021,34 @@ function binTossNewHazard(s: BinTossState): boolean {
   const i = s.throwIndex;
   const first = (has: (k: number) => boolean) => has(i) && !Array.from({ length: i }, (_, k) => k).some(has);
   return i === BINTOSS_NARROW_FROM || first((k) => !!s.spinners?.[k]) || first((k) => (s.slides[k]?.amp ?? 0) > 0);
+}
+
+/**
+ * Swish's comeback (binRev 10): the same boardwalk cues on its own phases (swish10.ts): the throw, a knock on each
+ * bank, the bucket, the bell for all ten, the rim and a miss.
+ */
+export function swish10Sounds(): GameSounds<BinTossState> {
+  let prev: SwState | null = null;
+  const perfect = fairPerfect("bintoss.perfect");
+  return {
+    frame(raw, running) {
+      const state = raw as SwState;
+      beginFrame("bintoss", raw);
+      ambienceCue("bintoss.ambience", running);
+      if (prev && state.tick > prev.tick) {
+        if (state.baskets > prev.baskets) {
+          sfx("bintoss.basket", "arc_fair_bucket");
+          if (state.baskets === SW_THROWS) sfx("bintoss.allBaskets", "arc_fair_bell");
+        } else if (state.resolved > prev.resolved) sfx("bintoss.missBounce", "arc_bounce", 0.7);
+        if (state.wobbleTick !== prev.wobbleTick && state.wobbleTick > 0 && state.phase === SW_FLY) sfx("bintoss.wobble", "arc_bounce", 0.7, 1, true);
+        if ((state.ball?.order.length ?? 0) > (prev.ball?.order.length ?? 0) && state.phase === SW_FLY) effectCue("bintoss.spinnerKnock", 100);
+        if (prev.phase === SW_READY && state.phase === SW_FLY) effectCue("bintoss.throw");
+        perfect(state.baskets === SW_THROWS);
+      }
+      prev = state;
+    },
+    stop: () => stopCueLoop("bintoss.ambience"),
+  };
 }
 
 export function binTossSounds(): GameSounds<BinTossState> {

@@ -1148,37 +1148,18 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("skyline"),
     },
     bintoss: {
-      goal: "Throw into the boardwalk bucket.",
+      goal: "Bank trick shots into the bucket.",
       how: [
-        { action: "Drag to aim,", detail: "then let go to throw." },
-        { action: "Wind 1 = a quarter bucket.", detail: "Aim upwind." },
-        { action: "Small far bucket:", detail: `+${BINTOSS_V9_FAR}, and its hoop +${BINTOSS_V9_HOOP}.` },
-        { action: "Through the hoop, then in:", detail: `+${BINTOSS_V9_HOOP} bonus.`, helpOnly: true },
-        {
-          action: "Far buckets:",
-          detail: `on throws 1-${BINTOSS_FAR_THROWS} a small bucket (about half the main one’s width) stands still further back. Either bucket counts; the far one adds ${BINTOSS_V9_FAR} more (up to ${BINTOSS_V9_FAR_MAX} in all). The hoops hang over it.`,
-          helpOnly: true,
-        },
-        {
-          action: "The flag at the top shows the wind: it points the way the wind blows, with its strength on it. Each wind point moves the ball a quarter of a bucket width.",
-          detail: "Wind 2 to the left? Aim half a bucket width to the right.",
-          helpOnly: true,
-        },
-        { action: "The bucket moves", detail: "further away every throw, and gets narrower from throw 4.", helpOnly: true },
-        { action: "From throw 7 the bucket slides", detail: "side to side – time your release.", helpOnly: true },
-        {
-          action: "Hoops:",
-          detail: `on three of throws 2–5 a hoop hangs over the far bucket. Go down through it and into a bucket for ${BINTOSS_V9_HOOP} bonus points. Its gold ends bounce the ball away.`,
-          helpOnly: true,
-        },
-        {
-          action: "Spinners:",
-          detail: "on three of throws 6–10 a paddle turns in front of the bucket at a steady speed. Time your throw past it, or lob high over it.",
-          helpOnly: true,
-        },
-        { action: "Drag down to the cancel strip", detail: "to put a throw back.", helpOnly: true },
+        { action: "Drag back", detail: "from the ball and let go to throw." },
+        { action: "Bank off items", detail: "for points: fan 15, pad 10." },
+        { action: "Tap Call", detail: "to call a bank; sink it for a bonus." },
+        { action: "Books and crates", detail: "are worth 5; the drag's direction and length set the throw.", helpOnly: true },
+        { action: "Glass ×2:", detail: "doubles the bank points before it, but cracks after one bank.", helpOnly: true },
+        { action: "A called shot", detail: "is a basket off the item you called (on Expert, a combo: two items in order).", helpOnly: true },
+        { action: "The pad", detail: "bounces the ball away faster than it came; the fan pushes it sideways while it is in the wind lines.", helpOnly: true },
+        { action: "Ten throws", detail: "in 60 seconds; every set-up is the same for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has one item a throw, no glass and a long aim guide; Hard three items, one moving (a sliding shelf or a swinging fan), and a short guide; Expert puts the bucket on a rolling cart, adds combo calls (two banks in order) and counts bank points only on a called shot.", helpOnly: true },
       ],
-      // binRev 9 (the arcade scoring standard, docs/arcade-standard/bintoss.md): fixed amounts, no curve.
       score: liveStdHelp("bintoss"),
     },
     bullseye: {

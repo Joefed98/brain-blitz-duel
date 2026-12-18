@@ -50,6 +50,7 @@ import { stdSum } from "../src/lib/arcade/arcadeStandard";
 import { buildArcadeReveal } from "../src/lib/arcade/reveal";
 import { replayBinTossRun } from "../src/lib/duel/binToss";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { pinBinTossPreComeback } from "../src/lib/duel/arcade.server";
 
 const LEGACY = "scripts/fixtures/bintoss-standard-legacy.json.gz";
 const RUNS = "scripts/fixtures/bintoss-standard-runs.json.gz";
@@ -114,8 +115,11 @@ section("Older stamps replay as before (binRev 8 and 7, recorded on 99115b0)");
 /* 2. Dealing and the hoops. */
 section("Rooms deal binRev 9: binRev 8's draws, exactly three hoops, 200 reachable on every seed");
 {
+  // Swish's comeback (binRev 10, 18 Dec 2026; swish10-check) is pinned off here: this is the deal before it.
+  pinBinTossPreComeback(true);
   const dealt = (generatePuzzle("bintoss") as unknown as { binRev?: number }).binRev;
-  ok(dealt === BINTOSS_REV_STD, `rooms deal binRev ${BINTOSS_REV_STD} (got ${String(dealt)})`);
+  pinBinTossPreComeback(false);
+  ok(dealt === BINTOSS_REV_STD, `rooms deal binRev ${BINTOSS_REV_STD} before the comeback (got ${String(dealt)})`);
   const g8 = binTossGameFor(BINTOSS_REV_SMALL_FAR);
   const g9 = binTossGameFor(BINTOSS_REV_STD);
 

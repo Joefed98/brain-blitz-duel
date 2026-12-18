@@ -40,6 +40,8 @@ import { TILT_DEAL_LEVELS } from "./tiltDealLevels.server";
 import { TILT_DEAL_LEVELS_V13 } from "./tiltDealLevelsV13.server";
 import { JUNC_REV_BAND } from "@/lib/arcade/junction";
 import { BINTOSS_REV_TARGET, BINTOSS_REV_STRICT, BINTOSS_REV_STD } from "@/lib/arcade/binToss";
+import { BINTOSS_REV_COMEBACK } from "@/lib/arcade/swish10";
+import { swishDealSeedV10 } from "./swishDealV10.server";
 import { SWING_REV_TALL, SWING_REV_TARGET, SWING_REV_STRICT, SWING_REV_EXPAND, SWING_REV_ASSAULT, SWING_REV_REWORK, SWING_REV_DARK, SWING_REV_SLIDE, SWING_REV_BIG, SWING_REV_LADDER, swingLadderLevel } from "@/lib/arcade/swing";
 import { BRK_REV_SMOOTH, BRK_REV_TARGET, BRK_REV_STRICT, BRK_REV_DEEP, BRK_REV_PHONE, BRK_REV_STD, BRK_REV_CLEAR, BRK_REV_LADDER, BRK_REV_OVERCHARGE } from "@/lib/arcade/breaker";
 import { BURST_REV_TARGET, BURST_REV_STRICT, BURST_REV_AIM, BURST_REV_BIG, BURST_REV_SMALL, BURST_REV_OVERCHARGE, BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
@@ -285,9 +287,19 @@ export function generateSkyline(level?: Level): SkylinePuzzleData {
   return { type: "skyline", seed, skylineRev: dealPinned("skylinePreOvercharge") ? SKYLINE_REV_FLOORS : dealPinned("skylinePreGold") ? SKYLINE_REV_OVERCHARGE : 14 };
 }
 
-export function generateBinToss(): BinTossPuzzleData {
+export function generateBinToss(level?: unknown): BinTossPuzzleData {
   // binRev 9: binRev 8's play with exactly three hoops, scored on the arcade standard (docs/arcade-standard/bintoss.md).
-  return { type: "bintoss", seed: arcadeSeed(), binRev: BINTOSS_REV_STD };
+  if (dealPinned("binTossPreComeback")) return { type: "bintoss", seed: arcadeSeed(), binRev: BINTOSS_REV_STD };
+  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): every level deals from its
+  // own proved deal (swishDealV10.server.ts: seeds the oracle takes to 200 through the server's grade); the deal stamps
+  // `level` off Normal and the sim's set-ups read it.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  return { type: "bintoss", seed: swishDealSeedV10(at, arcadeSeed()), binRev: BINTOSS_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for binRev 9: deal Swish on binRev 9 as rooms did before the comeback (returns the previous setting). */
+export function pinBinTossPreComeback(on: boolean): boolean {
+  return setDealPin("binTossPreComeback", on);
 }
 
 export function generateBullseye(): BullseyePuzzleData {

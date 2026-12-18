@@ -78,6 +78,7 @@ import { BAND_ARC_COMPACT } from "@/lib/results/meter";
 import { topTier } from "@/lib/results/tiers";
 import { TierReel } from "@/components/results/TierReel";
 import { OpeningBeat } from "@/components/results/OpeningBeat";
+import { revealScoreLabel } from "@/lib/duel/comebacks";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
@@ -741,7 +742,7 @@ export function StoredScore({ score, type }: { score: number | null; type: Puzzl
     return (
       <p ref={scoreRef} data-reveal-score={score} className="arc-score shrink-0 whitespace-nowrap text-foreground animate-pop-in">
         <span className="arc-score-number">{score}</span>
-        <span className="arc-score-label">{score === 1 ? " point" : " points"}</span>
+        <span className="arc-score-label">{` ${revealScoreLabel(type, score)}`}</span>
       </p>
     );
   }
@@ -1268,6 +1269,7 @@ function LiveAnswerReveal({
       {(beat === "run" || beat === "glide") && myScore !== null ? (
         <OpeningBeat
           score={myScore}
+          label={revealScoreLabel(puzzle.type, myScore)}
           best={practice ? best : null}
           stars={practice}
           anchor={solvedBoard}

@@ -42,7 +42,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   hover: { name: "Hover", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Fly through the barrier gaps." },
   swerve: { name: "Swerve", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Collect coins while dodging the blocks." },
   skyline: { name: "High Rise", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stack blocks as high as you can." },
-  bintoss: { name: "Swish", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your throws", goal: "Throw into the boardwalk bucket." },
+  bintoss: { name: "Swish", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your throws", goal: "Ten trick shots: bank off the items into the bucket." },
   bullseye: { name: "Flightpath", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your darts", goal: "Hit the darts stall’s gold 10." },
   matchup: { name: "Gemstone", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your board", goal: "Match gems to meet each goal." },
   breaker: { name: "Breaker", category: "arcade", timeLimitMs: 93000, revealMs: 6000, revealHeading: "Your run", goal: "Clear the wall; break the gold." },

@@ -1146,3 +1146,8 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   level (260 of 260 seeds reach 200 through the server's grade); revs 1 and 2 replay exactly (`comebacks-legacy-check`,
   recorded on main bf811eed before any change). Out of `RETIRED_TYPES`; the catalogue mirror reseeded
   (`20261218090000_comebacks_build_1.sql`). 3D view behind the switch.
+- **Swish** (`binRev` 10; `docs/arcade-standard/bintoss.md`): back from retirement to its signed gallery as trick shots
+  on the pier: ten set-ups of items to bank off (books, crate, pad, fan, glass ×2), Call to call a bank, moving items on
+  Hard, the cart and combo calls on Expert. A proved deal at every level (Easy 260, Normal 259, Hard 260, Expert 260 of
+  260 seeds reach 200 through the server's grade); binRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of
+  `RETIRED_TYPES` (same migration). 3D view behind the switch.

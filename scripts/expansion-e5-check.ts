@@ -38,6 +38,8 @@ import { BAND_STRICT_MARK } from "../src/lib/arcade/scoreBands";
 import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
 import { playRevOf } from "./scoring-targets-revs";
 import { generatePuzzle } from "../src/lib/duel/generate.server";
+import { pinBinTossPreComeback } from "../src/lib/duel/arcade.server";
+import { BINTOSS_REV_COMEBACK } from "../src/lib/arcade/swish10";
 import { ROUND_MAX, roundMaxFor } from "../src/lib/duel/roundMax";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
@@ -142,9 +144,12 @@ section("Older stamps replay exactly as recorded on main");
 section("Rooms deal the new stamps; the maximum is 200 and the texts say so");
 for (const type of TYPES) {
   const live = LIVE_BANDS[type];
+  // Swish's comeback (binRev 10, 18 Dec 2026; swish10-check) is pinned off here: this section is about the deal before it.
+  if (type === "bintoss") pinBinTossPreComeback(true);
   const dealt = (generatePuzzle(type as PuzzleType) as unknown as Record<string, unknown>)[live.field];
+  if (type === "bintoss") pinBinTossPreComeback(false);
   // Slice sliceRev 11 (the arcade scoring standard, 29 Oct 2026) re-scores sliceRev 10's play: playRevOf maps it back (slice-standard-check covers it).
-  ok(playRevOf(type, dealt as number) === DEALT[type] && playRevOf(type, LIVE_BANDS[type].rev) === DEALT[type], `${type}: rooms deal ${live.field} ${DEALT[type]} (got ${String(dealt)})`);
+  ok(playRevOf(type, dealt as number) === DEALT[type] && (type === "bintoss" ? LIVE_BANDS.bintoss.rev === BINTOSS_REV_COMEBACK : playRevOf(type, LIVE_BANDS[type].rev) === DEALT[type]), `${type}: rooms deal ${live.field} ${DEALT[type]} (got ${String(dealt)})${type === "bintoss" ? `, then the comeback's binRev ${BINTOSS_REV_COMEBACK} (LIVE_BANDS)` : ""}`);
   ok(ROUND_MAX[type] === 200 && roundMaxFor(type) === 200, `${type}: ROUND_MAX is 200`);
   ok(fillMax(INTRO_SCORE[type], type).includes("200"), `${type}: the intro states 200: ${fillMax(INTRO_SCORE[type], type)}`);
   // A game on the arcade scoring standard states its 200 in the standard's words (arcade-help-bands-check proves them).

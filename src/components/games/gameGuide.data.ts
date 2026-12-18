@@ -47,7 +47,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   hover: {"goal":"Fly through the barrier gaps.","how":["Tap to hover up; let go to drop.","Tight gates: thread them, centre for more.","Star chains: sweep them; shields take a crash."]},
   swerve: {"goal":"Collect coins while dodging the blocks.","how":["Tap left or right to swerve one lane across five lanes.","Hit a block and the run ends.","Every coin speeds the course up a little."]},
   skyline: {"goal":"Stack blocks as high as you can.","how":["Tap to drop the sliding block on the tower.","Perfect drops in a row build a streak.","3 lives: a miss costs one; the run goes on."]},
-  bintoss: {"goal":"Throw into the boardwalk bucket.","how":["Drag to aim, then let go to throw.","Wind 1 = a quarter bucket. Aim upwind.","Small far bucket: +6, and its hoop +8."]},
+  bintoss: {"goal":"Bank trick shots into the bucket.","how":["Drag back from the ball and let go to throw.","Bank off items for points: fan 15, pad 10.","Tap Call to call a bank; sink it for a bonus."]},
   bullseye: {"goal":"Hit the darts stall’s gold 10.","how":["Drag to aim, let go to throw.","Bulls in a row: from the 3rd, +2, +4, +6…","White dead-centre ring: about +2 or +3 more."]},
   matchup: {"goal":"Match gems to meet each goal.","how":["Swap neighbours; collect the goal’s colours.","Match on frozen gems to break the ice.","Bring chests down: clear below, or swap."]},
   snake: {"goal":"Eat the stars; don’t crash.","how":["Swipe to turn. Off one edge, on at the other.","Red shadow? A rock lands there in 2 s.","Gold stars, lanes, wormholes: bonus points."]},

@@ -10,9 +10,10 @@ Every difference:
 
 1. **Header**: the app's current game header (small name, score, timer bar), not the gallery's shared header (#739,
    a gallery only so far: not built in the app). Same for every game in this build.
-2. **Reveal**: the app's current AnswerReveal (big number with "points", stars), not reveal B (#745, also a gallery
-   only): no "of 200" under the number, no Supercharged word, no game picture behind. The game's own reveal lines show
-   the gallery's three pills ("3 called cups", "2 banks", "7 in a row") with the parts below them.
+2. **Reveal**: the app's current AnswerReveal with the signed "of 200" under the number (`build-390x844-reveal-of200.png`;
+   `sheet-390x844-b.png` was taken before it and still says "points"), not reveal B (#745, a gallery only): no Supercharged
+   word, no game picture behind, stars beside the arc. The game's own reveal lines show the gallery's three pills
+   ("3 called cups", "2 banks", "7 in a row") with the parts below them.
 3. **Camera and cabinet**: the board is the sim's board (deeper than wide), so it stands a little more upright and
    larger in frame; the gallery's tall posts and the gap between the marquee and the board are gone (the marquee sits on
    the board's top). The fair's bulb strings at the sides are soft glows, not bulbs.

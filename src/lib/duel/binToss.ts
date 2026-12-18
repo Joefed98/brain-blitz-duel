@@ -18,6 +18,7 @@ import {
   type BinTossCheckpoint,
   type BinTossState,
 } from "@/lib/arcade/binToss";
+import { BINTOSS_REV_COMEBACK, SW_INPUT_RANGES, swTotals, type SwState } from "@/lib/arcade/swish10";
 import {
   checkInputEvents,
   decodeInputEvents,
@@ -117,16 +118,21 @@ export interface BinTossResult {
   /** binRev 9 only (the arcade scoring standard): far baskets and missed throws that came close. */
   far?: number;
   close?: number;
+  /** binRev 10 only (the comeback): bank points scored and called shots sunk. */
+  bank?: number;
+  called?: number;
   state: BinTossState;
 }
 
 /** The single place a Bin Toss score is worked out. */
-export function replayBinTossRun(seed: number, raw: string, rev?: number | null): BinTossResult {
-  const binTossGame = binTossGameFor(rev);
+export function replayBinTossRun(seed: number, raw: string, rev?: number | null, level?: string | null): BinTossResult {
+  const binTossGame = binTossGameFor(rev, level);
+  const comeback = (rev ?? 0) >= BINTOSS_REV_COMEBACK;
   const run = decodeBinTossRun(raw);
   const endTick = run.endTick && run.endTick > 0 ? Math.min(run.endTick, BINTOSS_RUN_TICKS) : 0;
   const clientLag = endTick > 0 && endTick < BINTOSS_RUN_TICKS;
-  const check = checkInputEvents(run.events, BINTOSS_RUN_TICKS, BINTOSS_INPUT_RANGES);
+  // binRev 10 throws are their own kind (the drag's pace on the deck and the call); older revs keep their flick.
+  const check = checkInputEvents(run.events, BINTOSS_RUN_TICKS, comeback ? SW_INPUT_RANGES : BINTOSS_INPUT_RANGES);
   const events = new Map<number, ArcadeInputEvent>();
   for (const event of check.events) events.set(event.t, event);
   const lastTick = clientLag ? endTick : BINTOSS_RUN_TICKS;
@@ -175,7 +181,11 @@ export function replayBinTossRun(seed: number, raw: string, rev?: number | null)
     checkpoints: serverCheckpoints,
     state,
   };
-  if (state.std !== undefined) {
+  if (comeback) {
+    const t = swTotals(state as SwState);
+    result.bank = t.bank;
+    result.called = t.called;
+  } else if (state.std !== undefined) {
     result.far = state.farIn ?? 0;
     result.close = state.close ?? 0;
   }

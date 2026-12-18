@@ -27,6 +27,7 @@ const GLOW_MS = 400;
  */
 export function OpeningBeat({
   score,
+  label = "points",
   best,
   stars,
   anchor,
@@ -35,6 +36,8 @@ export function OpeningBeat({
   onDone,
 }: {
   score: number;
+  /** The words under the number ("points"; "of 200" for the comebacks, lib/duel/comebacks.ts). */
+  label?: string;
   best: number | null;
   stars: boolean;
   anchor: RefObject<HTMLElement | null>;
@@ -156,7 +159,7 @@ export function OpeningBeat({
         <ArcMeter band colour={colour} score={shown} best={best} stars={stars} size={size}>
           <span className="jz-opening-beat-number" style={{ opacity: 1 - p }}>
             {shown}
-            <span className="jz-opening-beat-points">points</span>
+            <span className="jz-opening-beat-points">{label}</span>
           </span>
         </ArcMeter>
         {glowAt && glow > 0 ? (

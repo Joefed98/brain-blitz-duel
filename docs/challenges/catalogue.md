@@ -592,17 +592,17 @@ challenges never count. How the checks read a run:
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Pocket rocket | Land in both 100 pockets. | Classic | Full set | line “Pocket hits” = 10 of 10 |  | `alleyroll.pocket-rocket` |
-| Hot hand | Roll five 30+ balls, each straight after another 30+ ball. | Classic | Streak | line “Roll streak” = 20 of 20 |  | `alleyroll.hot-hand` |
-| Gold cup final | Land in the gold cup three times on Hard. | Hard | Full set | line “Gold cup” = 30 of 30 |  | `alleyroll.gold-cup-final` |
+| Off the cushion | Score four bank shots off the back cushion. | Classic | Full set | line “Bank shots” = 20 of 20 |  | `alleyroll.off-the-cushion` |
+| Hot hand | Roll six 30+ balls in a row, so five count for the hot streak. | Classic | Streak | line “Hot streak” = 20 of 20 |  | `alleyroll.hot-hand` |
+| Called it | Land in the called cup five times on Hard. | Hard | Full set | line “Called cups” = 40 of 40 |  | `alleyroll.called-it` |
 
 #### Swish (`bintoss`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
-| Hoop dreams | Throw through all three hoops. | Classic | Full set | line “Hoops” = 24 of 24 |  | `bintoss.hoops` |
-| Nothing but bucket | Get all ten in. | Classic | Clean | line “All ten in” = 10 of 10 |  | `bintoss.finish` |
-| Long range | Hit the far bucket on all six chances. | Classic | Max-out | line “Far buckets” = 36 of 36 | ● | `bintoss.long-range` |
+| Trick shots | Sink five called shots. | Classic | Full set | line “Called shots” = 35 of 35 |  | `bintoss.hoops` |
+| Nothing but bucket | Get all ten in. | Classic | Clean | line “All ten” = 15 of 15 |  | `bintoss.finish` |
+| Bank manager | Bank 120 points into the bucket on Hard. | Hard | Max-out | line “Bank points” = 50 of 50 | ● | `bintoss.bank-manager` |
 
 #### Flightpath (`bullseye`)
 

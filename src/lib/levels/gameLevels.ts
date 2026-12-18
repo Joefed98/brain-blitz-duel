@@ -771,6 +771,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { speed: [150, 190], catchR: 7, pulse: true, reverse: true, rings: 2, pin: true, dead: true, guide: false } },
     },
   },
+  // Swish's comeback (binRev 10, 18 Dec 2026; docs/arcade-standard/bintoss.md "binRev 10"): items a set-up, glass, the
+  // moving item, the bucket's cart, combo calls (bank points only on a called shot) and the aim guide's length. A mirror
+  // of SW_LEVELS in src/lib/arcade/swish10.ts (the sim reads its own; swish10-check proves the two match). Each level
+  // deals from its own proved deal (swishDealV10.server.ts).
+  bintoss: {
+    levels: {
+      easy: { settings: { items: 1, glass: false, moving: false, cart: false, combos: false, guide: 90 } },
+      hard: { settings: { items: 3, glass: true, moving: true, cart: false, combos: false, guide: 14 } },
+      expert: { settings: { items: 3, glass: true, moving: true, cart: true, combos: true, guide: 0 } },
+    },
+  },
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check
