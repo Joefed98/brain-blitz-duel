@@ -3,6 +3,7 @@
  * Joe's decisions of 11 Dec 2026, every figure a starting point: each number is one named constant here, read by the
  * server's grade (snap.server.ts), the help text and the checks. Pure, shared.
  */
+import { scoreList } from "../scoreList";
 
 /** A finish: every match caught except at most this many… */
 export const SNAP_FINISH_MAX_MISSES = 2;
@@ -39,12 +40,15 @@ export function snapUnfinishedCredit(caught: number, wrong: number, total: numbe
   return Math.min(SNAP_UNFINISHED_MAX, (SNAP_UNFINISHED_MAX * net) / total);
 }
 
-/** The help's SCORE lines, in plain words from the numbers above. */
-export function snapScoreLines(): string[] {
-  return [
-    `Finish: catch every match but ${SNAP_FINISH_MAX_MISSES} at most, with ${SNAP_FINISH_MAX_WRONG} wrong taps at most, for 150.`,
-    `Speed: up to ${SNAP_SPEED_MAX} for quick taps.`,
-    `Clean taps: up to ${SNAP_CLEAN_MAX}, ${SNAP_CLEAN_PER_WRONG} off for each wrong tap.`,
-    `Short of a finish: up to ${SNAP_UNFINISHED_MAX} by matches caught, less a catch for each wrong tap.`,
-  ];
+/** The help's SCORE list, in plain words from the numbers above, ending with the round's total. */
+export function snapScoreHelp(total: number): string {
+  return scoreList(
+    [
+      { label: "Finish", how: `catch every match but ${SNAP_FINISH_MAX_MISSES} at most, with no more than ${SNAP_FINISH_MAX_WRONG} wrong taps`, fixed: 150 },
+      { label: "Speed", how: `quicker taps score more, all of it at ${SNAP_SPEED_FULL_MS / 1000} s on average and none at ${SNAP_SPEED_ZERO_MS / 1000} s, a missed match counting as ${SNAP_SPEED_ZERO_MS / 1000} s`, max: SNAP_SPEED_MAX },
+      { label: "Clean taps", how: `${SNAP_CLEAN_PER_WRONG} less for each wrong tap`, max: SNAP_CLEAN_MAX },
+      { label: "Not finished", how: "the matches you caught, less one for each wrong tap", max: SNAP_UNFINISHED_MAX },
+    ],
+    { total },
+  );
 }

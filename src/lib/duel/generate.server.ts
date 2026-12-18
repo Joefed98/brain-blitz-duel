@@ -160,6 +160,7 @@ import { generateFillomino } from "./fillomino.server";
 import { generateBridges } from "./bridges.server";
 import { dealLogicLevel } from "./logicLevelDeal.server";
 import { generateKakuro, generateKakuroLevel } from "./kakuro.server";
+import { generateSnap } from "./snap.server";
 import { CHECKOUT_NORMAL, CHECKOUT_REV_LEVELS, KAKURO_NORMAL, KAKURO_REV_LEVELS, checkoutLevelsPinned, kakuroLevelsPinned, type CheckoutLevelSettings, type KakuroLevelSettings } from "./numberLevels";
 import { randomBelow } from "./random";
 import { saltSeed } from "./seededRng";
@@ -491,6 +492,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "fillomino") return generateFillomino(gameSeed(type, context));
   if (type === "bridges") return generateBridges(gameSeed(type, context));
   if (type === "kakuro") return dealKakuroLevel(gameSeed(type, context), context.level);
+  // Snap has no levels: one run for everyone (snapRev 1).
+  if (type === "snap") return generateSnap(gameSeed(type, context));
   // Exact's levels (targetLevels.server.ts, 15 Nov 2026): Normal is today's deal below.
   if (type === "target" && context.level) {
     // D2 (22 Nov 2026): Hard and Expert are targets in a row (targetRounds.ts); Expert's last target still comes from its

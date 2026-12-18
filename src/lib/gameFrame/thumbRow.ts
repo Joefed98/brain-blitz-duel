@@ -72,6 +72,8 @@ export const THUMB_ROW: Readonly<Record<string, ThumbRowKind>> = {
   racing: "none",
   rally: "none",
   reaction: "none",
+  // Snap (Dec 2026): its one TAP pad under the table.
+  snap: "buttons",
   ricochet: "none",
   safe: "buttons",
   shikaku: "buttons",

@@ -75,7 +75,7 @@ expect("kakuro", "number", false);
 // Bomb Defusal moved from Logic to Attention on 3 Nov 2026 (Joe's decision): Attention 7, Logic 14.
 expect("bomb", "attention", false);
 // Changed with Joe's approval, 13 Nov 2026: nine games retired (Number, Attention and Pattern lose one, one and two) and Minefield moved to Logic.
-const POOL: Record<string, number> = { word: 8, number: 6, speed: 6, attention: 4, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
+const POOL: Record<string, number> = { word: 8, number: 6, speed: 7, attention: 4, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
 // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
@@ -85,6 +85,7 @@ for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade"
 for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
 for (const type of ["equation", "measure"] as const) expect(type, "number", true);
 expect("codeword", "word", true);
+expect("snap", "speed", false);
 for (const [category, want] of Object.entries(POOL)) {
   const got = typesInCategory(category as never).length;
   if (got !== want) fail(`${category}: ${got} active games, want ${want}`);
@@ -99,7 +100,7 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
 if (ACTIVE_ARCADE_GAMES.length !== 28) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 28`);
-if (ACTIVE_PUZZLE_TYPES.length !== 74) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 74`);
+if (ACTIVE_PUZZLE_TYPES.length !== 75) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 75`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

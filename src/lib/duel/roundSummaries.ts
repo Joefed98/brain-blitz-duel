@@ -151,6 +151,7 @@ import {
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
 import { WS_TIME_MS } from "./wordSlide";
+import { SNAP_TIME_MS } from "./snap";
 import { BAL_TIME_MS, balanceScaleCount } from "./balance";
 
 type BuiltDetail = Omit<PlayerRoundDetail, "playerSlot">;
@@ -168,6 +169,7 @@ type AnswerBuilder = (puzzle: PuzzleData) => string | null;
 
 /** Types added after the ladder below; their limits are looked up directly. */
 const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
+  snap: SNAP_TIME_MS,
   pinball: PINBALL_TIME_MS,
   minesweeper: MINESWEEPER_TIME_MS,
   mahjong: MAHJONG_TIME_MS,
@@ -425,6 +427,15 @@ function wordsmithSummary(result: RoundResultRow, puzzle: PuzzleData): BuiltDeta
         : `2.5 × ${points}, rounded down = ${result.score}, ${words.length} words`,
     detail: words.map((word) => `${word} (${wordsmithPoints(word)})`),
   };
+}
+
+/** Snap: matches caught of the run's matches, and the average reaction (grade: standard/snap.server.ts). */
+function snapSummary(result: RoundResultRow): BuiltDetail {
+  const caught = result.extra?.["caught"];
+  const total = result.extra?.["total"];
+  const avg = result.reaction_avg_ms;
+  const head = typeof caught === "number" && typeof total === "number" ? `${caught} of ${total} caught` : "No matches caught";
+  return { summary: avg ? `${head} · avg ${avg} ms` : head, detail: [] };
 }
 
 function averageSummary(result: RoundResultRow): BuiltDetail {
@@ -1983,6 +1994,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fillomino: gridSummary,
   bridges: gridSummary,
   kakuro: gridSummary,
+  snap: snapSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2098,6 +2110,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fillomino: () => null,
   bridges: () => null,
   kakuro: () => null,
+  snap: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

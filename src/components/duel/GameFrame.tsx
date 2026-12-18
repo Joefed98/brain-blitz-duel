@@ -44,6 +44,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   fillomino: "Fill regions: each N is N squares",
   bridges: "Bridge every island to its number",
   kakuro: "Fill runs to add to their clues",
+  snap: "Tap when the new card matches",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",

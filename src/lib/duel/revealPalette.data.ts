@@ -79,6 +79,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   skyline: ["#714614", "#4C2F0E", "#201406"],
   slice: ["#7D3F16", "#552B0F", "#231206"],
   snake: ["#105B4C", "#0B3D33", "#041915"],
+  snap: ["#79421D", "#532D14", "#221208"],
   snip: ["#912C2C", "#631E1E", "#290C0C"],
   spotdiff: ["#7E356A", "#552448", "#230F1E"],
   steady: ["#912C2C", "#631E1E", "#290C0C"],

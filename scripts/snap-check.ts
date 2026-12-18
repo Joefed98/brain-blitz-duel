@@ -237,6 +237,45 @@ ok(Math.abs(snapSpeedPoints((SNAP_SPEED_FULL_MS + SNAP_SPEED_ZERO_MS) / 2) - SNA
   ok(threw, "another puzzle's data is refused");
 }
 
+/*
+ * 3b. Registered (the second half): every deal the app makes reaches 200 through the server's own grade. The deal comes
+ * from generatePuzzle (rooms, practice and the Daily all deal through it, with the stamps it adds), and the perfect log is
+ * graded by gradeAnswer, the one grader rooms, async rooms, practice and the Daily call, every layer after Snap's own
+ * grader included. Snap has one level, so "every level" is that one; 960 deals, each from its own seed.
+ */
+{
+  const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+  const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
+  let dealt = 0;
+  let at200 = 0;
+  let same = 0;
+  for (let room = 0; room < 240; room++) {
+    for (let round = 0; round < 4; round++) {
+      const deal = generatePuzzle("snap", { bankSeed: 900_000 + room * 4 + round }) as unknown as SnapPuzzleData;
+      dealt += 1;
+      const perfect = snapKitLog(deal, "perfect", room * 4 + round);
+      const graded = gradeAnswer(deal as never, perfect, 0, undefined, 0);
+      if (graded.score === 200) at200 += 1;
+      // Every kit level: the server's grade is Snap's own grader's, unchanged by any layer after it.
+      const lvl = KIT_LEVELS[(room + round) % KIT_LEVELS.length]!;
+      const log = snapKitLog(deal, lvl, room * 7 + round);
+      if (gradeAnswer(deal as never, log, 0, undefined, 0).score === gradeSnapLog(deal, log).score) same += 1;
+    }
+  }
+  ok(at200 === dealt, `every dealt Snap reaches 200 through the server's grade (${at200} of ${dealt})`);
+  ok(same === dealt, `the server's grade is Snap's own on every kit run (${same} of ${dealt})`);
+}
+
+/* 3c. Eligible: playable, in Speed's room draw, and drawn for the Daily Puzzle (an async room dealt like a room). */
+{
+  const { isPlayable, typesInCategory } = await import("../src/lib/duel/catalogue");
+  const { dailyRoundOrder } = await import("../src/lib/duel/daily.server");
+  ok(isPlayable("snap") && typesInCategory("speed").includes("snap"), "Snap is playable and in Speed's draw (rooms and practice)");
+  let daily = 0;
+  for (let seed = 1; seed <= 400; seed++) if (dailyRoundOrder("puzzle", seed, []).includes("snap")) daily += 1;
+  ok(daily > 0, `the Daily Puzzle draws Snap (${daily} of 400 days)`);
+}
+
 /* 4. The screens (happy-dom, on a stand-in clock): the stage, its log, the reveal and the intro example. */
 {
   const { setClockSourcesForCheck } = await import("../src/lib/duel/clock");
@@ -312,7 +351,8 @@ ok(Math.abs(snapSpeedPoints((SNAP_SPEED_FULL_MS + SNAP_SPEED_ZERO_MS) / 2) - SNA
   m = await mount(React.createElement(SnapIntroExample));
   ok(m.container.querySelectorAll(".snap-example-row").length === 3, "the intro example shows the three rules");
   await m.unmount();
-  ok(snapPuzzleParts.timeLimitMs === SNAP_TIME_MS && snapPuzzleParts.instructions.how.length >= 2, "the parts a definition needs are there");
+  const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+  ok(snapPuzzleParts.timeLimitMs === SNAP_TIME_MS && PUZZLE_INSTRUCTIONS.snap.how.length >= 2, "the parts a definition needs are there");
   setClockSourcesForCheck({ deviceNow: () => Date.now() });
 }
 

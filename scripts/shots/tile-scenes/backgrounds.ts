@@ -798,6 +798,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     board(c, "#322625", "#0C0C10", "rgba(255,138,61,0.22)");
     grid(c, 14, "rgba(255,255,255,0.04)", 1, 7, 7);
   }),
+  snap: pz("speed", (c) => {
+    board(c, "#3A2214", "#120B08", "rgba(255,138,61,0.45)", { inset: 6, radius: 14 });
+    cloud(c, T / 2, T * 0.45, 46, "#FF8A3D", 0.22);
+  }),
   reaction: pz("speed", (c) => {
     board(c, "#26262E", "#121216", "rgba(255,138,61,0.55)", { inset: 9, radius: 12 });
     scanlines(c, 3, 0.18);

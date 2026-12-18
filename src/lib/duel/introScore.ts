@@ -2,6 +2,7 @@ import { preWordRedesignPinned } from "./wordRedesign";
 import { bandsIntro } from "./puzzleBandsText";
 import { logicStandardIntro } from "./standard/logicText";
 import { gridStandardIntro } from "./standard/gridText";
+import { roundMaxFor } from "./roundMax";
 import { wordSearchBonusIntro } from "./wordSearchText";
 import { letterWheelJarIntro } from "./letterWheelText";
 import { CODEWORD_STRETCH, TILEGRID_STRETCH_TOPUP, stretchIntro, strikeoutDepthIntro } from "./depth/stretchShapes";
@@ -61,6 +62,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // "speed points" for the brief's "speed bonus": the intro wording check rejects "speed bonus".
     numline: standardNumberIntro("numline"),
     kakuro: gridStandardIntro("kakuro"),
+    snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
     tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
 
     // Attention

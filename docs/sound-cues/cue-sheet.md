@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 48 | 0 | 1066 | 1114 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 3 | 0 | 86 | 89 |
+| fail sting | 5 | 0 | 86 | 91 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 218 | 1 | 1710 | 1929 |
 
 ## Silent and placeholder cues
 
@@ -203,6 +203,19 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `clayshoot.shatter` | Pull!: An orange clay is hit (new shard shatter) [speed-attention.md] |  | 5–40 (per move) | silent | none | 433 | game event | `clayshoot.shatter` |
 | `clayshoot.signature` | Pull!: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `clayshoot.signature` |
 | `clayshoot.finish` | Pull!: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `clayshoot.finish` |
+
+### Snap
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `snap.hit` | Snap: A right tap on a match: a crisp card slap, pitched up a step for each match in a row [snap.md] |  | 5–40 (per move) | silent | none | 90 | game event | `snap.hit` |
+| `snap.wrong` | Snap: A tap when the cards don't match: a short muted buzz, the card shakes [snap.md] |  | 5–40 (per move) | silent | none | 140 | fail sting | `snap.wrong` |
+| `snap.miss` | Snap: A match that went by untapped: a soft low thud as the card dims [snap.md] |  | 5–40 (per move) | silent | none | 160 | fail sting | `snap.miss` |
+| `snap.rule` | Snap: A new rule (colour, then make ten): a short sweep as the rule banner crosses the board [snap.md] |  | 5–40 (per move) | silent | none | 420 | game event | `snap.rule` |
+| `snap.deal` | Snap: A new card lands on the pile: a quiet card flick (at most one every 120 ms) [snap.md] |  | 5–40 (per move) | silent | none | 40 | game event | `snap.deal` |
+| `snap.finish` | Snap: The last card is played and the round is won: the deck lights up gold [snap.md] |  | 0–1 | silent | none | 700 | success sting | `snap.finish` |
+| `snap.signature` | Snap: The game's own short signature: the intro's title and its perfect moment (identity slot) [snap.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `snap.signature` |
+| `snap.fail` | Snap: The round ends short of the finish: the deck dims [snap.md] |  | 5–40 (per move) | silent | none | 600 | game event | `snap.fail` |
 
 ### Tenfall
 
@@ -779,6 +792,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Don’t Break the Chain | speed | yes | music_speed_2 (shared) | `music_speed_chain` |
 | Flash | speed | yes | music_speed_1 (shared) | `music_speed_reaction` |
 | Pull! | speed | yes | music_speed_3 (shared) | `music_speed_clayshoot` |
+| Snap | speed | yes | music_speed_2 (shared) | `music_speed_snap` |
 | Tenfall | speed | yes | music_number_3 (shared) | `music_speed_tendrop` |
 | Bomb Defusal | attention | yes | music_logic_3 (shared) | `music_attention_bomb` |
 | Double Take | attention | yes | music_attention_1 (shared) | `music_attention_spotdiff` |
@@ -1603,6 +1617,12 @@ Grouped by game or screen.
 | `clayshoot.reloaded` | The reload is done: the gun snaps shut [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.reloaded` | 200 | game event | `clayshoot.reloaded` |
 | `clayshoot.spent` | A run that falls short: the gun breaks open and both spent shells tumble out in smoke [speed-redesign.md] |  | 5–40 (per move) | recorded sound | `clayshoot.spent` | 200 | game event | `clayshoot.spent` |
 | `music.clayshoot` | Pull! round bed: music_speed_3 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_3` (shared) | 60000 | music | `music_speed_clayshoot` |
+
+### Snap
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.snap` | Snap round bed: music_speed_2 (speed bed shared with other games) |  | loop | recorded sound | `music_speed_2` (shared) | 60000 | music | `music_speed_snap` |
 
 ### Tenfall
 
@@ -3325,7 +3345,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_number_2` | music | `music.checkout`, `music.balance`, `music.numpyramid`, `music.kakuro` | loop |
 | `music_number_3` | music | `music.numline`, `music.tendrop` | loop |
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
-| `music_speed_2` | music | `music.numhunt`, `music.chain` | loop |
+| `music_speed_2` | music | `music.numhunt`, `music.chain`, `music.snap` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
 | `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |

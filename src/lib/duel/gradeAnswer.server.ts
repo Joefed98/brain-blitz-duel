@@ -19,6 +19,7 @@ import { splitTimeline, TIMELINE_MAX_CHARS } from "./standard/timeline";
 import { answerCapFor, gradeSubmission, latestTapMs, type Graded, type SubmitExtra } from "./grade";
 import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
+import { gradeSnapAnswer } from "./standard/snap.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -44,6 +45,8 @@ export function gradeAnswer(
   const graded = withSpeedCurve(puzzleUsesSpeedPar(puzzle), () => {
     if (puzzle.type === "wordsmith") return gradeWordsmith(puzzle, answer, msRemaining);
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
+    // Snap (snapRev 1) grades its tap log against the stored deal on the standard shape itself.
+    if (puzzle.type === "snap") return gradeSnapAnswer(puzzle, answer, receivedMsRemaining);
     return gradeSubmission(puzzle, answer, msRemaining, extra, receivedMsRemaining);
   });
   // Keep the original scoring input (including the standard timeline comparison).

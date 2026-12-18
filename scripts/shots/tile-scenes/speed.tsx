@@ -6,6 +6,7 @@ import { drawTarget, paintMeadow } from "@/lib/arcade/whack.renderer";
 import { GLYPH_COLOURS } from "@/components/duel/ShapeGlyph";
 import { ChainDefs, ChainLine, NodeGlyph } from "@/puzzles/chainTap";
 import { Circle as AscendDisc } from "@/puzzles/numberHunt";
+import { TableCard as SnapCard } from "@/puzzles/snap";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -145,6 +146,16 @@ export const SPEED_SCENES: SceneSet = {
           {/* The tap ripple (styles.css .reaction-tap-ripple) caught part-way, drawn still. */}
           <span aria-hidden="true" style={{ position: "absolute", left: "50%", top: "50%", width: 24, height: 24, border: "2px solid var(--foreground)", borderRadius: "50%", opacity: 0.85, transform: "translate(-50%, -50%) scale(1.6)" }} />
         </div>
+      </div>
+    </Scaled>
+  )),
+
+  // Snap: a match caught, the 7 on the 7, gold-ringed on the lit felt, the card before it tilted behind.
+  snap: domScene(() => (
+    <Scaled x={0} y={0} scale={1} attrs={PLAY}>
+      <div className="snap-stage" data-snap-rule="0" style={{ position: "relative", width: 104, height: 104 }}>
+        <SnapCard card={{ r: 7, c: 2 }} h={58} x={10} y={28} rot={-9} cls="prev" />
+        <SnapCard card={{ r: 7, c: 0 }} h={74} x={40} y={14} rot={4} cls="cur hit" />
       </div>
     </Scaled>
   )),
