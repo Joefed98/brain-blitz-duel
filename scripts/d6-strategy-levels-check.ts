@@ -35,7 +35,6 @@ import { puzzleTimeLimitMs } from "../src/lib/duel/catalogue";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { MAX_ROUND_CLOCK_MS } from "../src/lib/levels/levels";
 import { pinPreBalltrackD6, pinPreD6Levels, pinPreInkD6, pinPreMatchupD6, pinPreTiltThree } from "../src/lib/duel/d6Normal";
-import { setDealPin } from "../src/lib/duel/dealEra";
 import { inkBridgeGameFor, INK_BUCKET_W, INK_D6_FIGURES, INK_LEVEL_SETS, INK_REV_D6, INK_REV_HILLS, INK_RUN_TICKS } from "../src/lib/arcade/inkBridge";
 import { inkBigVerdict, inkLevelWitnessFile, INK_HILLS_WITNESS } from "./ink-big-deal";
 import {
@@ -174,9 +173,8 @@ console.log("2. Tilt tiltRev 13's levels: the marbles steered at once");
     check(JSON.stringify(TILT_LEVELS_V13[l].twoMazes) === JSON.stringify(two[l]), `tilt ${l}: two marbles on mazes ${two[l].join(", ") || "none"}`);
     check(TILT_DEAL_LEVELS_V13[l].length >= 60, `tilt ${l}: ${TILT_DEAL_LEVELS_V13[l].length} proved seeds (at least 60)`);
     for (let n = 0; n < 4; n++) {
-      // Pending Joe's yes, 18 Dec 2026 (the Strategy redesign build deals tiltRev 14; its pin tiltPreLean deals tiltRev 13's levels as before).
-      const p = pinned((on) => setDealPin("tiltPreLean", on), () => dealAt("tilt", l, n));
-      check(p.tiltRev === TILT_REV_THREE && p.level === l && TILT_DEAL_LEVELS_V13[l].includes(p.seed), `tilt ${l} ${n}: under tiltPreLean, tiltRev 13, a proved seed, level ${l}`);
+      const p = dealAt("tilt", l, n);
+      check(p.tiltRev === TILT_REV_THREE && p.level === l && TILT_DEAL_LEVELS_V13[l].includes(p.seed), `tilt ${l} ${n}: tiltRev 13, a proved seed, level ${l}`);
       const s = tiltLevelGameV13(l as TiltLevel).init(p.seed) as any;
       check(s.lv13 === 1 && s.list.length === TILT_LEVELS_V13[l].sizes.length, `tilt ${l} ${n}: plays the level's ${TILT_LEVELS_V13[l].sizes.length} mazes`);
     }
