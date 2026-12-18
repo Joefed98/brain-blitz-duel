@@ -1124,6 +1124,13 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+- **Comebacks build 2: Top Bins returns** (18 Dec 2026, Joe's signed-off gallery in draft #754, round 2;
+  `docs/arcade-standard/freekick.md` top section): freekickRev 8, ten free kicks drawn from the ball or played off a
+  short pass, five parts summing to 200 (Goals 100, Top bins 40, Under the wall 20, Pass and strike 25, Five in a row
+  15), a proved 60-seed deal per level, the `freekickPreV8` pin for checks of the earlier stamps, older stamps replaying
+  exactly (comebacks-legacy-check). Out of `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 682 world
+  (`ARCADE_PLAY_VIEWS`); the stored rev-6 intro demo stops. Checks: freekick-v8-check (new); the rev 1–7 checks pinned.
+
 ## From the Rules section
 
 **Pinball** (`pinball`, working title, 13 Oct 2026) is a Retro arcade game, **dealt in rooms since 14 Oct 2026**

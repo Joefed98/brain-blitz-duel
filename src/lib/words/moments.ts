@@ -85,6 +85,7 @@ export const PERFECT_MOMENTS = {
   freecell: { name: "All home", kept: true },
   tripeaks: { name: "Long run", kept: false },
   fivehands: { name: "Straight flush", kept: true },
+  freekick: { name: "Top bins", kept: true },
   racing: { name: "Clean lap", kept: false },
   minigolf: { name: "Hole in one", kept: false },
   pool: { name: "Clearance", kept: false },

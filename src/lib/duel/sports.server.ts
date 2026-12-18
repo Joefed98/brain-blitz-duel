@@ -20,6 +20,8 @@ import { freekickDealSeedV4 } from "./freekickDealV4.server";
 import { dealPinned } from "./dealEra";
 import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
+import { freekickDealSeedV8 } from "./freekickDealV8.server";
+import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
 import { HOMERUN_REV_6, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
 import { fkLevelOf } from "@/lib/arcade/freekick";
@@ -57,10 +59,13 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   return { type: "homerun", seed: homerunDealSeedV5(arcadeSeed(), l), homerunRev: HOMERUN_REV_DEALT, ...(l !== "normal" ? { level: l } : {}) };
 }
 
-/** Top Bins deals freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
+/** Top Bins deals freekickRev 8 (comebacks build 2, 18 Dec 2026) at every level; before that freekickRev 6 (16 Nov 2026: rev 5 with Easy and Normal eased, Hard and Expert harder) from the level’s proved deal; rev 1–5 rounds replay on their own. */
 export function generateFreekick(level?: string | null): FreekickPuzzleData {
   if (dealPinned("sportsPreOverhaul")) return { type: "freekick", seed: freekickDealSeedV4(arcadeSeed()), freekickRev: 4 };
   const l = fkLevelOf(level);
+  // Comebacks build 2 (18 Dec 2026): every level deals freekickRev 8 from its own proved deal (scripts/freekick-v8-deal.ts).
+  // Checks written for rev 6 / 7 pin freekickPreV8.
+  if (!dealPinned("freekickPreV8")) return { type: "freekick", seed: freekickDealSeedV8(arcadeSeed(), l), freekickRev: FREEKICK_REV_8, ...(l !== "normal" ? { level: l } : {}) };
   // D6 (23 Nov 2026): a level deals freekickRev 7 (the wall's players the lever, FK_LEVEL_SETTINGS_V7) from its own proved
   // deal (scripts/freekick-d6-deal.ts); Normal keeps freekickRev 6. Checks written for the levels before pin d6PreLevels.
   if (l !== "normal" && !dealPinned("d6PreLevels")) return { type: "freekick", seed: freekickDealSeedV7(arcadeSeed(), l), freekickRev: FREEKICK_REV_7, level: l };

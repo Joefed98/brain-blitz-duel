@@ -295,6 +295,12 @@ export const DEAL_PINS = {
    * back as a gear train on ringsRev 5 (comebacks build 2, 18 Dec 2026). Checks written for the older stamps pin it.
    */
   ringsPreGears: { texts: true },
+  /**
+   * sports.server.ts: Top Bins on freekickRev 6 / 7 (the layered free kick and its levels), before it came back on
+   * freekickRev 8 (comebacks build 2, 18 Dec 2026: the drawn path, the reading keeper, the short pass). Checks written
+   * for the older stamps pin it.
+   */
+  freekickPreV8: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

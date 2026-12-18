@@ -135,7 +135,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     curling: "Stop near the button; bonuses for takeouts, the red ring and holding shot. Up to {max}.",
     pinball: "Score table points; bonuses for J-O-U-L-Z, multiball, jackpots, ramp combos. Up to {max}.",
     homerun: "Score runs; bonuses for home runs, a perfect streak and a good eye. Up to {max}.",
-    freekick: "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}.",
+    freekick: dealPinned("freekickPreV8") ? "Score goals; bonuses for targets, skill shots and five in a row. Up to {max}." : "Score goals; bonuses for top bins, goals under the wall, pass goals and five in a row. Up to {max}.",
     racing: "Keep your average speed high; a bonus for each clean sector. Up to {max}.",
     // Cards & Board (the arcade scoring standard from their first revision).
     freecell: "Move cards home, every one counts; bonuses for few moves and speed. Up to {max}.",

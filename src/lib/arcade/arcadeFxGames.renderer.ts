@@ -15,6 +15,7 @@ import type { ArcadeFxMiss, ArcadeFxMoment, ArcadeFxSpec, ArcadeWorld } from "./
 import { minesCellX, minesCellY, minesCleared, MINES_CELL, MINES_WORLD_H, MINES_WORLD_W, type MinesState } from "./minesweeper";
 import { mahjongCleared, mahjongLayoutOf, mahjongSlotRect, MAHJONG_WORLD_H, MAHJONG_WORLD_W, type MahjongState } from "./mahjong";
 import { FREEKICK_FX, HOMERUN_FX, RACING_FX } from "./sportsFx.renderer";
+import { FK8_H, FK8_W } from "./freekickV8.view";
 import { FREECELL_FX } from "./cards/freecell.renderer";
 import { TRIPEAKS_FX } from "./cards/tripeaks.renderer";
 import { POKERSQUARES_FX } from "./cards/pokerSquares.renderer";
@@ -329,7 +330,7 @@ export const RETIRED_ARCADE_GAMES: readonly ArcadeFxGame[] = [
   "bullseye",
   // Consolidated redesign. Keep engines, assets and stored runs available for replay.
   "homerun",
-  "freekick",
+  // Top Bins is back in rooms on freekickRev 8 (comebacks build 2, 18 Dec 2026).
   "balltrack",
   "pyramid",
 ];
@@ -1919,6 +1920,8 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },
   inkbridge: { width: 390, height: 730 },
+  // Top Bins' live round (freekickRev 8, comebacks build 2): its camera's 390 × 682 box (freekickV8.view.ts).
+  freekick: { width: FK8_W, height: FK8_H },
 };
 
 export const ARCADE_FX_SPECS = {

@@ -1,6 +1,8 @@
 import type { PuzzleData } from "./types";
 import { HOMERUN_REV_DEALT } from "@/lib/arcade/homerun";
 import { FREEKICK_REV_DEALT } from "@/lib/arcade/freekick";
+import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
+import { dealPinned } from "./dealEra";
 
 /**
  * The Home Run and Top Bins overhaul's demo rule (15 Nov 2026): homerunRev 5 (the innings) and freekickRev 5 (the
@@ -9,6 +11,8 @@ import { FREEKICK_REV_DEALT } from "@/lib/arcade/freekick";
  */
 export function sportsDemoPlays(type: string, puzzle: PuzzleData | null | undefined): boolean {
   if (type === "homerun") return puzzle?.type === "homerun" && puzzle.homerunRev === HOMERUN_REV_DEALT && !puzzle.level;
-  if (type === "freekick") return puzzle?.type === "freekick" && puzzle.freekickRev === FREEKICK_REV_DEALT && !puzzle.level;
+  // Comebacks build 2 (18 Dec 2026): rooms deal freekickRev 8, so only a demo recorded on rev 8 plays; the stored
+  // rev-6 demo stops (no demo on the intro) until one is recorded on rev 8.
+  if (type === "freekick") return puzzle?.type === "freekick" && puzzle.freekickRev === (dealPinned("freekickPreV8") ? FREEKICK_REV_DEALT : FREEKICK_REV_8) && !puzzle.level;
   return true;
 }

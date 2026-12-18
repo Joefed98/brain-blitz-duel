@@ -57,6 +57,8 @@ import { LAND_SVG_STYLE, RevealStats, useLandInTurn } from "@/components/puzzles
 import { freekickSounds } from "@/lib/fx/freekickSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+import { FreekickV8Stage } from "./freekickV8Stage";
+import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
 
 /** Fixed intro still: the goal, the wall, the keeper, a gold hoop and a curled stroke through the ball. */
 function IntroExample() {
@@ -548,6 +550,12 @@ function Reveal(props: PuzzleRevealProps) {
   );
 }
 
+/** freekickRev 8 (comebacks build 2) plays on its own stage; every older stamp on the stage it always had. */
+function StageFor(props: PuzzleStageProps) {
+  const rev = props.puzzle.type === "freekick" ? (props.puzzle.freekickRev ?? 1) : 1;
+  return rev >= FREEKICK_REV_8 ? <FreekickV8Stage {...props} /> : <Stage {...props} />;
+}
+
 /** The seed is dealt on the server (freekickDeal.server.ts); every run is replayed there for scoring. */
 export const freekickPuzzle: PuzzleDefinition = {
   key: "freekick",
@@ -559,6 +567,6 @@ export const freekickPuzzle: PuzzleDefinition = {
   check: () => false,
   revealHeading: "Your run",
   IntroExample,
-  Stage,
+  Stage: StageFor,
   Reveal,
 };

@@ -70,6 +70,10 @@ import { oracleRunV5 } from "./freekick-oracle";
 import { storedScoreFkV5 } from "./freekick-layered-deal";
 import { Human, HUMAN_LIMITS, type SkillLevel } from "./arcade-skill-bands/human";
 import { botV5, randomBotV5 } from "./arcade-skill-bands/bots/freekick";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Top Bins on freekickRev 8 (freekick-v8-check); this check's
+// Top Bins lines are about the earlier stamps, dealt as rooms did before.
+setDealPin("freekickPreV8", true);
 
 const FULL = process.env["CHECKS_FULL"] === "1";
 let failures = 0;

@@ -28,6 +28,10 @@ import { withSeededRandom } from "../src/lib/duel/random";
 import type { PuzzleType } from "../src/lib/duel/types";
 import { GAME_LEVELS } from "../src/lib/levels/gameLevels";
 import { pinPreD6Levels } from "../src/lib/duel/d6Normal";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Top Bins on freekickRev 8 (freekick-v8-check); this check's
+// Top Bins lines are about the earlier stamps, dealt as rooms did before.
+setDealPin("freekickPreV8", true);
 import { homerunGameFor, HOMERUN_REV_DEALT } from "../src/lib/arcade/homerun";
 import { HOMERUN_REV_5, HOMERUN_REV_6, HR_LEVEL_SETTINGS, hrPlayLevel } from "../src/lib/arcade/homerunInnings";
 import { HOMERUN_DEAL_V6 } from "../src/lib/duel/homerunDealV6.server";

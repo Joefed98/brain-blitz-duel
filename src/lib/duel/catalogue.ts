@@ -104,7 +104,8 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "measure",
   "codeword",
   "homerun",
-  "freekick",
+  // Top Bins came back on 18 Dec 2026 (comebacks build 2) on freekickRev 8; its rounds on freekickRev ≤ 7 replay and
+  // score as before.
   // Ball Tracker came back on 18 Dec 2026 (comebacks build 2) as a Logic puzzle (btRev 11); its arcade rounds (btRev
   // ≤ 10) replay and grade as before.
   "pyramid",

@@ -1,4 +1,6 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
+import { stdHelp } from "@/lib/arcade/arcadeStandard";
+import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -1418,7 +1420,23 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("homerun"),
     },
-    freekick: {
+    // freekickRev 8 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/freekick/design.md). The rev 6 / 7
+    // words below stay for a check that pins `freekickPreV8`.
+    freekick: !dealPinned("freekickPreV8") ? {
+      goal: "Score ten free kicks past the wall and the keeper.",
+      how: [
+        { action: "Draw the shot", detail: "from the ball: the line is the path. Bend it to curl, make it longer to hit it harder." },
+        { action: "Direct shot or Short pass:", detail: "choose before each kick. On a pass the ball is squared to a runner; draw the strike as he meets the gold ring." },
+        { action: "The keeper reads you:", detail: "he leans toward the side of your last goal (shown above him). Change sides, or go where he can't reach." },
+        { action: "Top bins:", detail: "the gold hoop in a top corner. Through the hoop and in is a top bin." },
+        { action: "The wall", detail: "jumps on some kicks (rings light under their boots): drive it low and it goes under.", helpOnly: true },
+        { action: "Length:", detail: "a line that ends on the grass drops short; one past the bar flies over.", helpOnly: true },
+        { action: "The pass", detail: "only counts if you strike as he meets the ring; too early or too late and it skews wide.", helpOnly: true },
+        { action: "Levels:", detail: "Easy has a wall of three that never jumps late, a big hoop and a slow keeper who doesn't read; Normal a wall of four and a keeper who leans the way your last goal went; Hard rain (less curl), a wall of five with a late jumper and a keeper who reads your last two kicks; Expert wind, a smaller hoop, a defender closing the runner and a keeper who feints.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
+      ],
+      score: liveStdHelp("freekick"),
+    } : {
       goal: "Score ten free kicks past the wall and the keeper.",
       how: [
         { action: "Draw the shot", detail: "from the ball to where it goes: bend it to curl, keep it straight to drive, flick the end to dip." },
@@ -1436,7 +1454,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy has a 2-man wall, a wider gold zone, a slow keeper and no wind; Hard a 5-man wall that jumps on 5 kicks, a narrower gold zone, a quicker keeper and wind; Expert a 7-man wall that jumps on 8 kicks, the quickest keeper and the strongest wind.", helpOnly: true },
         { action: "Everyone", detail: "faces the same kicks, walls, winds and keepers.", helpOnly: true },
       ],
-      score: liveStdHelp("freekick"),
+      score: stdHelp(FREEKICK_V6_STD_SPEC),
     },
     racing: {
       goal: "Drive two laps as fast and as cleanly as you can.",
@@ -2548,7 +2566,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
   homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
-  freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
+  freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
