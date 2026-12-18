@@ -17,11 +17,11 @@ import { TILT_REV_BIG, TILT_REV_THREE } from "@/lib/arcade/tilt";
 import { CROSS_REV_RETRO, CROSS_REV_FAST } from "@/lib/arcade/cross";
 import { SNIP_REV_EXPAND } from "@/lib/arcade/snip";
 import { HOVER_REV_ZOOM } from "@/lib/arcade/hover";
-import { RALLY_REV_LADDER, RALLY_REV_LIVES, RALLY_REV_OVERCHARGE } from "@/lib/arcade/rally";
+import { RALLY_REV_PLACE } from "@/lib/arcade/rally";
 import { WAV_REV_RETRO } from "@/lib/arcade/wavefront";
 import { BURST_REV_RETRO, BURST_REV_DIRECTIONAL } from "@/lib/arcade/burst";
 import { BULLSEYE_REV_STD } from "@/lib/arcade/bullseye";
-import { BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE } from "@/lib/arcade/beat";
+import { BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25 } from "@/lib/arcade/beat";
 import { BLOCKFALL_REV_CHAIN } from "@/lib/arcade/blockfall";
 import { SNAKE_REV_GRACE, SNAKE_REV_LADDER, SNAKE_REV_OVERCHARGE } from "@/lib/arcade/snake";
 import { POOL_REV } from "@/lib/arcade/pool";
@@ -80,13 +80,16 @@ export const SAME_PLAY_DEMO_REVS = {
   // or 14 plays (the dealt stamp and the one before it; 12's is stopped now).
   // rallyRev 15 (Overcharge, stage 12 O2) plays rallyRev 14 with one seeded window of double gold-ball hits: a demo on 13,
   // 14 or 15 plays.
-  rally: [RALLY_REV_LIVES, RALLY_REV_LADDER, RALLY_REV_OVERCHARGE],
+  // rallyRev 16 (the Retro redesign, 18 Dec 2026) has a bigger ball (radius 12), so only a demo recorded on 16 plays.
+  rally: [RALLY_REV_PLACE],
   // beatRev 12 (the Retro overhaul) plays beatRev 11 exactly (a miss scores 0, not less), so a demo on either played.
   // beatRev 13 (D5's ladder, 23 Nov 2026) plays beatRev 12 exactly at Normal (only the golden-note and streak lines
   // moved), so a demo recorded on 12 or 13 plays (the dealt stamp and the one before it).
   // beatRev 14 (Overcharge, stage 12 O2) plays beatRev 13 with one seeded window of double judged notes: a demo on 12, 13
   // or 14 plays.
-  beat: [BEAT_REV_FLOOR, BEAT_REV_LANES, BEAT_REV_OVERCHARGE],
+  // beatRev 15 (the Retro redesign, 18 Dec 2026) plays beatRev 14 exactly (only the streak part's maximum moved): a demo
+  // on 13, 14 or 15 plays (the dealt stamp and the two before; 12's is stopped now).
+  beat: [BEAT_REV_LANES, BEAT_REV_OVERCHARGE, BEAT_REV_STREAK25],
   // Blockzone blockfallRev 2: only a demo recorded on it plays (blockfallRev 1 had the hold and the pads).
   // blockfallRev 4 (Overcharge, stage 12 O1) plays blockfallRev 2 exactly at Normal with one seeded window of double lines,
   // so a demo recorded on 2 (replaying on its own stamp, with no window) or 4 plays.

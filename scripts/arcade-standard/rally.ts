@@ -25,10 +25,22 @@ import {
   RALLY_V12_PAD_PTS,
   RALLY_V12_PADS_MAX,
   RALLY_V12_TARGET_PTS,
+  RALLY_REV_PLACE, // Changed with Joe's approval, 18 Dec 2026 (the Rally redesign's rallyRev 16)
+  RALLY_V16_LINES, // Changed with Joe's approval, 18 Dec 2026 (the Rally redesign's rallyRev 16)
+  RALLY_V16_TARGET_PTS, // Changed with Joe's approval, 18 Dec 2026 (the Rally redesign's rallyRev 16)
   type RallyState,
 } from "../../src/lib/arcade/rally";
 
 const game = rallyGameFor(RALLY_REV_LADDER); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
+// Changed with Joe's approval, 18 Dec 2026 (the Rally redesign's rallyRev 16): the entry moves to the dealt stamp; rallyRev 14's
+// proofs below stay, on rallyRev 14's game (`game`).
+const game16 = rallyGameFor(RALLY_REV_PLACE);
+const L16 = RALLY_V16_LINES.normal;
+/** A final rallyRev 16 state built by hand from its init: acted, with the given placement points and best streak. */
+function made16(pts: number, best: number, extra: Partial<RallyState> = {}): RallyState {
+  const s = game16.init(SEED);
+  return { ...s, acted: 1, placePts: pts, bestStreak: best, tick: RALLY_RUN_TICKS, endedTick: RALLY_RUN_TICKS, ...extra } as RallyState;
+}
 const SEED = 4242;
 
 /** A final state built by hand from rallyRev 12's init: acted, with the given counts. */
@@ -40,14 +52,21 @@ function made(gold: number, pads: number, targets: number, extra: Partial<RallyS
 const points = (s: RallyState, key: string) => rallyStdParts(s)!.find((p) => p.key === key)!.points;
 
 export const stdCase: StdCase = {
-  game,
-  perfect: () => made(RALLY_V12_FULL_AT + 4, RALLY_V12_PADS_MAX / RALLY_V12_PAD_PTS, RALLY_V10_BONUS_COUNT, {}, RALLY_V13_SPIN_MAX / RALLY_V13_SPIN_PTS),
-  idle: () => made(0, 0, 0, { dead: true, tick: 90, endedTick: 90 }),
-  core: (v) => made(v, 0, 0),
-  fullAt: RALLY_V14_LINES.fullAt, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
+  game: game16, // Changed with Joe's approval, 18 Dec 2026 (rallyRev 16) (was: game)
+  perfect: () => made16(L16.pointsFull + 4, L16.streakFull + 2), // Changed with Joe's approval, 18 Dec 2026 (rallyRev 16)
+  idle: () => made16(0, 0, { dead: true, tick: 90, endedTick: 90 }), // Changed with Joe's approval, 18 Dec 2026 (rallyRev 16)
+  core: (v) => made16(v, 0), // Changed with Joe's approval, 18 Dec 2026 (rallyRev 16)
+  fullAt: L16.pointsFull, // Changed with Joe's approval, 18 Dec 2026 (rallyRev 16) (was: RALLY_V14_LINES.fullAt)
   older: () => rallyGameFor(RALLY_REV_CURVE).init(SEED),
   // rallyRev 12 (the standard's first stamp) keeps its three parts: its own spec is proved by rally-standard-check.
   extra(ok) {
+    // Changed with Joe's approval, 18 Dec 2026 (rallyRev 16): rallyRev 14's own proofs (below) read rallyRev 14's parts.
+    // rallyRev 16: Points and Best streak on straight lines; a lost ball keeps what was earned; streaks never cost points.
+    const p16 = (st: RallyState, key: string) => rallyStdParts(st)!.find((p) => p.key === key)!.points;
+    for (let n = 0; n <= 24; n++) ok(p16(made16(0, n), "streak") === stdLine(50, n, L16.streakFull), `rally 16: a best streak of ${n} pays ${stdLine(50, n, L16.streakFull)}`);
+    ok(game16.score({ ...made16(40, 6), dead: true, tick: 1500, endedTick: 1500 }) === game16.score(made16(40, 6)), "rally 16: lasting the minute scores nothing; a lost ball keeps what was earned");
+    ok(p16(made16(40, 0), "core") === p16(made16(40, 20), "core"), "rally 16: the best streak never changes the points");
+    ok(RALLY_V16_TARGET_PTS === 5 && JSON.stringify(rallyStdParts(made16(0, 0))!.map((p) => p.key)) === JSON.stringify(["core", "streak"]), "rally 16: two parts, Points (core) and Best streak; no separate gold, pad or spin part");
     // Pink pads: a straight line, full at 5 (more pads earn nothing more). Changed with Joe's approval, 26 Nov 2026 (rallyRev 14's lines).
     for (let n = 0; n <= 14; n++) ok(points(made(0, n, 0), "pads") === stdLine(RALLY_V12_PADS_MAX, n, RALLY_V14_LINES.padsFull), `rally: ${n} pads pay ${stdLine(RALLY_V12_PADS_MAX, n, 5)}`); // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14)
     // Gold targets: a straight line, full at 3 of the six. Changed with Joe's approval, 26 Nov 2026 (rallyRev 14's lines).
