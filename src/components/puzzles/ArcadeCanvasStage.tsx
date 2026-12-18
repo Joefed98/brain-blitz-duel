@@ -188,6 +188,13 @@ interface Props<S, C> {
    * when its switch is on and the device allows; the sim, input log and pointer mapping are unchanged either way.
    */
   view3d?: string | undefined;
+  /**
+   * With view3d on the arcade play screen: the 3D canvas fills the play area from the world box's slot down to the
+   * screen's foot, full width (Apex, the Sports redesign, Dec 2026). It is laid into the play screen under the game
+   * column (like the scene), takes no touches, and carries the world box's place in it as `data-box="x,y"` (CSS px).
+   * The world box, its 2D canvas and the pointer mapping are unchanged.
+   */
+  view3dFill?: boolean;
 }
 
 /**
@@ -195,6 +202,29 @@ interface Props<S, C> {
  * at most one k = 7 event a tick (only when the payload changes), checkpoints,
  * drafts every 500 ms and an automatic submit when the sim says it is over.
  */
+/**
+ * Lays the 3D fill canvas (view3dFill) over the play screen from the world's slot to the screen's foot, full width, and
+ * notes the world box's place in it (data-box). Writes only when the geometry changes. Display only.
+ */
+function placeThreeFill(host: HTMLElement, world: HTMLElement | null): void {
+  const node = host.querySelector<HTMLCanvasElement>(":scope > canvas[data-three-fill]");
+  if (!node || !world) return;
+  const hostBox = host.getBoundingClientRect();
+  const slot = world.closest<HTMLElement>("[data-arena-slot]") ?? world;
+  const slotBox = slot.getBoundingClientRect();
+  const worldBox = world.getBoundingClientRect();
+  const top = Math.round(slotBox.top - hostBox.top);
+  const height = Math.max(1, Math.round(hostBox.bottom - slotBox.top));
+  const css = `${top}|${height}`;
+  if (node.dataset["fillAt"] !== css) {
+    node.dataset["fillAt"] = css;
+    node.style.top = `${top}px`;
+    node.style.height = `${height}px`;
+  }
+  const box = `${Math.round(worldBox.left - hostBox.left)},${Math.round(worldBox.top - slotBox.top)}`;
+  if (node.dataset["box"] !== box) node.dataset["box"] = box;
+}
+
 export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   // Game controls (lib/gameControls.ts): "Click and drag" turns hover aiming off; input mapping only.
   const hoverAims = useContext(ControlSchemeContext) !== "drag";
@@ -220,9 +250,28 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
   const [sceneKey, setSceneKey] = useState<string | number | undefined>(undefined);
   const sceneKeyRef = useRef<string | number | undefined>(undefined);
   useNoTouchScroll(wrap);
-  const three = useArenaThreeView<S>(props.view3d, enabled, state);
+  // The 3D fill's host: the play screen (view3dFill; null elsewhere, where the 3D canvas stays in the world box).
+  // Undefined until looked for (the 3D canvas waits for it, so the view is built on the canvas it keeps).
+  const [fillHost, setFillHost] = useState<HTMLElement | null | undefined>(props.view3dFill ? undefined : null);
+  const fillHostRef = useRef<HTMLElement | null>(null);
+  fillHostRef.current = fillHost ?? null;
+  // The fill's canvas is the one the view is built on: asked for once its place is known.
+  const three = useArenaThreeView<S>(props.view3dFill && fillHost === undefined ? undefined : props.view3d, enabled, state);
   const threeRef = useRef(three);
   threeRef.current = three;
+  // While the 3D fill draws, the 2D scene and moving fill under it (laid into the same play screen) are hidden.
+  useEffect(() => {
+    if (!fillHost || !three.shown) return;
+    const under = [...fillHost.querySelectorAll<HTMLElement>(":scope > [data-arena-scene], :scope > [data-arena-ambient]")];
+    for (const node of under) node.style.visibility = "hidden";
+    return () => {
+      for (const node of under) node.style.visibility = "";
+    };
+  }, [fillHost, three.shown]);
+  useEffect(() => {
+    const found = props.view3dFill ? (wrap.current?.closest<HTMLElement>("[data-arcade-play]") ?? null) : null;
+    if (found !== fillHost) setFillHost(found);
+  });
   const liveScore = useLiveScore(() => game.score(state.current), enabled && !props.locked);
   const ghostRead = props.ghost;
   useLiveGhostPublisher(enabled && ghostRead ? () => ghostRead(state.current) : null);
@@ -323,6 +372,9 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
     // An end hold (endHoldMs): the run's answer is fixed when it ends and sent once the hold is over (or at once
     // if the stage goes away first).
     let held: { answer: string; timer: ReturnType<typeof setTimeout> } | null = null;
+    // How long an over arena keeps drawing before it parks (battery.ts): through the end hold while a 3D view plays
+    // its finish in it (Apex's chequered flag and time-out run past the default 2 s).
+    let keepDrawingMs: number | undefined;
     const send = () => {
       if (!held) return;
       clearTimeout(held.timer);
@@ -343,11 +395,12 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       // The finished run is the draft meanwhile (a reload or time-out in the hold keeps all of it).
       propsRef.current.onDraftAnswer?.(answer);
       held = { answer, timer: setTimeout(send, hold) };
+      if (threeRef.current.view.current) keepDrawingMs = hold + 250;
     };
 
     const loop = (time: number) => {
       frameTiming.begin(time);
-      frame = arenaFrame(loop);
+      frame = arenaFrame(loop, keepDrawingMs);
       const delta = time - last;
       last = time;
       if (!game.isOver(state.current) && !propsRef.current.locked) {
@@ -414,6 +467,7 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
             threeRef.current.fallback();
             view3d = null;
           }
+          if (view3d && fillHostRef.current) placeThreeFill(fillHostRef.current, wrap.current);
           if (view3d) {
             try {
               view3d.draw(state.current, size, canvasRatio(), time);
@@ -555,7 +609,20 @@ export function ArcadeCanvasStage<S, C>(props: Props<S, C>) {
       style={{ ...NO_SCROLL_STYLE, WebkitTouchCallout: "none", ...(props.overlayBelowWorld ? { overflow: "visible" } : null) }}
       onContextMenu={(event) => event.preventDefault()}
     >
-      {three.canvas ? (
+      {three.canvas && fillHost
+        ? createPortal(
+            <canvas
+              ref={three.canvas}
+              data-three-view={props.view3d}
+              data-three-fill=""
+              aria-hidden="true"
+              className="pointer-events-none block"
+              style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%", zIndex: 0, visibility: three.shown ? "visible" : "hidden" }}
+            />,
+            fillHost,
+          )
+        : null}
+      {three.canvas && fillHost === null ? (
         <canvas
           ref={three.canvas}
           data-three-view={props.view3d}

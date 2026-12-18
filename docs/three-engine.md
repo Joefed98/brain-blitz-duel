@@ -219,3 +219,19 @@ testing can say what it does there.
 3. One line in `THREE_VIEWS` (gate.ts) and `view3d` on the game's stage (gated on the stamp it was made for).
 4. A `three-<game>-check` (projection, bounds from the layout and the .glb's bounds, observe-only replays) and its
    browser half.
+
+## Apex (the Sports redesign, Dec 2026)
+
+`src/lib/three/games/racing3d.ts` (view) on `racing3dLayout.ts` (three-free): the gallery's chase-camera circuit built
+from the sim's own track (each segment's curvature and display elevation integrated into a centre line; the road, the
+kerb band and the tyre walls are ribbons at exactly the sim's lanes, each level's own), drawn in 24-segment chunks
+round the car. That flat layout does not close and crosses itself (a loop's exit over the start straight, lap 2 over
+lap 1): the grass beyond each wall stops where another part's ground starts (`outfieldReach`), and another part is not
+drawn while it is within 70 m of the car (`racingChunksShown`). No .glb: the car, the boards, the gantry and the grandstands are built in code from the gallery's
+`apexScene.js`. The stage's `view3dFill` lays the 3D canvas (and the view's own HUD canvas) over the play screen from
+the world's slot to the screen's foot, full width; the world box, its 2D canvas and the joystick are unchanged.
+Supports racingRev 5 only. Proved by **three-racing-check** (~12 s): the ribbons on the lanes, the ground and the
+crossings, the bounds through the
+chase camera at 375 and 390 px, observe-only replays (oracle and time-out runs on every circuit and level, with the
+finishes drawn), the steering schemes' events inside `RACING_INPUT_RANGES`, and the switch. Details:
+`docs/sports-build/racing.md`.
