@@ -126,8 +126,8 @@ async function open(pub: unknown, events: ArcadeInputEvent[], w: number, h: numb
           Object.defineProperty(window, "__harness", {
             configurable: true,
             get: () => held,
-            set: (v) => {
-              held = v;
+            set: (next) => {
+              held = next;
               if (held?.puzzles) held.puzzles["downhill"] = p;
               // The harness's grade answers this run's own sim score (the server replays the same log to it).
               if (held) (held as { verdict?: unknown }).verdict = { isCorrect: true, score: v };

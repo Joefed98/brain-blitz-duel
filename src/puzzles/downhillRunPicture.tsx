@@ -51,7 +51,8 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
     const el = box.current;
     if (!trace || !el) return;
     const w = Math.round(el.clientWidth);
-    const h = Math.round(w / ASPECT);
+    // The box keeps the course's shape until the screen is short, then caps its height so the legend stays in view.
+    const h = Math.round(el.clientHeight || w / ASPECT);
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     let dispose: (() => void) | null = null;
     let gone = false;
@@ -91,7 +92,7 @@ export function DownhillRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const dot = (colour: string) => <span aria-hidden="true" style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: colour, marginRight: 6 }} />;
   return (
     <div data-downhill-run-picture="" style={{ display: "flex", width: "100%", flexDirection: "column", gap: 10, fontFamily: "var(--jz-font)" }}>
-      <div ref={box} style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
+      <div ref={box} style={{ position: "relative", width: "100%", aspectRatio: `${ASPECT}`, maxHeight: "40svh", borderRadius: 12, overflow: "hidden", border: "1px solid var(--jz-line)" }}>
         <canvas ref={flat} data-downhill-reveal-flat="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "hidden" : "visible" }} />
         <canvas ref={gl} data-downhill-reveal-3d="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", visibility: three ? "visible" : "hidden" }} />
       </div>
