@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Contact sheet</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="kit.css" />
+    <style>
+      html,
+      body {
+        overflow: visible;
+        background: #06080f;
+      }
+      #sheet {
+        display: inline-block;
+        padding: 28px 28px 20px;
+        background: #06080f;
+      }
+      #sheet h1 {
+        font-weight: 800;
+        font-stretch: 115%;
+        font-size: 30px;
+        line-height: 36px;
+      }
+      #sheet h1 span {
+        color: var(--fam);
+      }
+      #sheet .lead {
+        font-weight: 600;
+        font-size: 15px;
+        line-height: 21px;
+        color: #b5c6dd;
+        margin: 4px 0 18px;
+        max-width: 2400px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        gap: 26px 28px;
+      }
+      .pair {
+        display: flex;
+        gap: 8px;
+      }
+      .half .tag {
+        font-weight: 700;
+        font-size: 13px;
+        line-height: 18px;
+        color: #8f9bbf;
+        margin-bottom: 4px;
+      }
+      .half:last-child .tag {
+        color: #eef2ff;
+      }
+      .none {
+        display: grid;
+        place-items: center;
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px #1e2640;
+        color: #8f9bbf;
+        font-weight: 700;
+        font-size: 15px;
+      }
+      figure img {
+        display: block;
+        border-radius: 6px;
+        box-shadow: 0 0 0 1px #1e2640;
+      }
+      figcaption {
+        margin-top: 8px;
+        font-weight: 600;
+        font-size: 13px;
+        line-height: 18px;
+        color: #b5c6dd;
+      }
+      figcaption b {
+        display: block;
+        color: #eef2ff;
+        font-weight: 800;
+        font-size: 15px;
+        line-height: 20px;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/node_modules/three/build/three.module.js",
+          "three/addons/": "/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="sheet"></div>
+    <script type="module">
+      import { FAMILY } from "./kit.js";
+      const q = new URLSearchParams(location.search);
+      const game = q.get("game");
+      const w = +q.get("w");
+      const h = +q.get("h");
+      const g = (await import(`./games/${game}.js`)).default;
+      document.documentElement.style.setProperty("--fam", FAMILY[g.family]);
+      await document.fonts.load("800 30px Archivo");
+      const names = [
+        "start",
+        "play1",
+        "play2",
+        "win",
+        "loss",
+        "reveal",
+        "easy",
+        "normal",
+        "hard",
+        "expert",
+      ];
+      const titles = {
+        start: "Start",
+        play1: "Play",
+        play2: "Play",
+        win: "Win finish",
+        loss: "Loss finish",
+        reveal: "Reveal",
+        easy: "Easy",
+        normal: "Normal",
+        hard: "Hard",
+        expert: "Expert",
+      };
+      const shots = names.map((n, i) => [
+        `${String(i + 1).padStart(2, "0")}-${n}`,
+        `${String(i + 1).padStart(2, "0")} ${titles[n]}`,
+        g.captions[n],
+        true,
+      ]);
+      for (const [f, slot] of Object.entries(g.extraFrames || {}))
+        shots.push([
+          `${slot}-${f}`,
+          `${slot} ${g.extraTitles?.[f] || f}`,
+          g.captions[f] || "",
+          false,
+        ]);
+      const s = document.getElementById("sheet");
+      const cell = (src, label) =>
+        src
+          ? `<div class="half"><div class="tag">${label}</div><img src="${src}" width="${w}" height="${h}"></div>`
+          : `<div class="half"><div class="tag">${label}</div><div class="none" style="width:${w}px;height:${h}px">New in round 2</div></div>`;
+      s.innerHTML = `<h1>${g.name} <span>${g.familyName}</span>, round 1 beside round 2, ${w} × ${h}</h1><div class="lead">${g.round2 || g.oneLine}</div><div class="grid">${shots
+        .map(
+          ([stem, title, cap, had]) =>
+            `<figure><div class="pair">${cell(had ? `../${game}/round-1/${w}x${h}/${stem}.png` : null, "Round 1")}${cell(`../${game}/${w}x${h}/${stem}.png`, "Round 2")}</div><figcaption style="width:${2 * w + 8}px"><b>${title}</b>${cap}</figcaption></figure>`,
+        )
+        .join("")}</div>`;
+      await Promise.all(
+        [...document.images].map((im) =>
+          im.complete ? 0 : new Promise((r) => (im.onload = im.onerror = r)),
+        ),
+      );
+      window.__ready = true;
+    </script>
+  </body>
+</html>

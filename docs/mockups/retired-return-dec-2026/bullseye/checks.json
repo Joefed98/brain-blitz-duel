@@ -1,0 +1,47 @@
+[
+ {
+  "game": "bullseye",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "bullseye",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]

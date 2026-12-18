@@ -1,0 +1,47 @@
+[
+ {
+  "game": "alleyroll",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "alleyroll",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]

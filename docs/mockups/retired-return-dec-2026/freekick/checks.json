@@ -1,0 +1,47 @@
+[
+ {
+  "game": "freekick",
+  "check": "frame-size",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "text-10px-floor",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "no-ellipsis",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "no-cut-text",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "targets-44px",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "world-fills-between-header-and-controls",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "world-drawn",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "page-errors",
+  "ok": true
+ },
+ {
+  "game": "freekick",
+  "check": "clip-8s-390x844",
+  "ok": true
+ }
+]
