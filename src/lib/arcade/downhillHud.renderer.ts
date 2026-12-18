@@ -24,7 +24,6 @@ const GOLD = "#E2C07A";
 const JUICE_GOLD = "#FFE08A";
 const JUICE_DIM = "#C9D3EA";
 const BAD = "#FF5C74";
-const GOOD = "#57E08A";
 
 /** Where a sim point (px, metres above the snow) lands on the HUD (world units), or null off screen. */
 export type HudProject = (xPx: number, yPx: number, up: number) => { x: number; y: number } | null;
@@ -210,8 +209,8 @@ function moments(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, proj
 /** The whole HUD, in world units. `head` is where his head is drawn (for the words over him). */
 export function drawDownhillHud(ctx: CanvasRenderingContext2D, s: Readonly<DownhillState>, project: HudProject, head: { x: number; y: number } | null, finish: HudFinish | null): void {
   // The strip.
-  const missed = s.missed > 0;
-  stripPill(ctx, 10, 8, missed ? `${s.missed} MISSED` : "GATES", `${s.passed}/${DH_GATES}`, missed ? TEXT : s.passed ? GOOD : TEXT, true);
+  // The gallery's strip: GATES in white (a missed gate says MISSED over him), GOLD in gold.
+  stripPill(ctx, 10, 8, "GATES", `${s.passed}/${DH_GATES}`, TEXT, true);
   const gw = spaced(ctx, "GATES", 11, 700, 0.66) + spaced(ctx, `${s.passed}/${DH_GATES}`, 14, 800, 0) + 25;
   stripPill(ctx, 10 + Math.max(gw, 96) + 8, 8, "GOLD", `${s.gold}/${DH_GOLD}`, GOLD, true);
   const kmh = Math.round((s.vy * 54) / 1280);

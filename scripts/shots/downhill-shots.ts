@@ -53,7 +53,7 @@ function run(seed: number, level: Level, events: readonly ArcadeInputEvent[], up
 
 const oracle = (level: Level) => (seed: number) => downhillOracleEvents(seed, level === "normal" ? null : level).events;
 /** A tick shortly after the oracle's first moment of kind k past `from`. */
-const after = (level: Level, kinds: number[], delay: number, from = 300, flat = false) => (seed: number, events: ArcadeInputEvent[]) => {
+const after = (level: Level, kinds: number[], delay: number, from = 300, flat = false, alone = false) => (seed: number, events: ArcadeInputEvent[]) => {
   const s = run(seed, level, events);
   void s;
   const g = downhillGameFor(level === "normal" ? null : level);
@@ -64,7 +64,10 @@ const after = (level: Level, kinds: number[], delay: number, from = 300, flat = 
     const p = st.pops[st.pops.length - 1];
     if (st.tick > from && p && p.t === st.tick && kinds.includes(p.k)) {
       // With `flat`: only a moment whose skis still run flat `delay` ticks on (the rings show), as the gallery's push.
-      if (!flat || (run(seed, level, events, st.tick + delay).flat > 0 && run(seed, level, events, st.tick + delay + 2).flat > 0)) return { tick: st.tick + delay };
+      // With `alone`: still tucked `delay` ticks on with no other moment since (the word over him is the tuck's).
+      const later = alone ? run(seed, level, events, st.tick + delay) : null;
+      const quiet = !later || (later.tuck === 1 && !later.pops.some((q) => q.t > st.tick));
+      if (quiet && (!flat || (run(seed, level, events, st.tick + delay).flat > 0 && run(seed, level, events, st.tick + delay + 2).flat > 0))) return { tick: st.tick + delay };
     }
   }
   return { tick: 600 };
@@ -85,7 +88,7 @@ const SCENES: Scene[] = [
   { name: "play", level: "normal", events: oracle("normal"), at: () => ({ tick: 470 }) },
   { name: "gold", level: "normal", events: oracle("normal"), at: after("normal", [4], 14) },
   { name: "push", level: "normal", events: oracle("normal"), at: after("normal", [7], 6, 40, true) },
-  { name: "tuck", level: "normal", events: oracle("normal"), at: after("normal", [11], 50) },
+  { name: "tuck", level: "normal", events: oracle("normal"), at: after("normal", [11], 20, 300, false, true) },
   { name: "win", level: "normal", events: oracle("normal"), at: () => ({ endPlus: 1.9 }) },
   { name: "loss", level: "normal", events: lossEvents, at: () => ({ endPlus: 1.6 }) },
   { name: "reveal", level: "normal", events: oracle("normal"), at: () => ({ reveal: true }) },
