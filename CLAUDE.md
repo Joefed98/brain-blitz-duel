@@ -54,6 +54,7 @@ TanStack Start (React 19, file routes in `src/routes/`, server functions via `cr
 - Every new or re-stamped game is proved to reach 200 on every dealt deal through the server replay (Five Hands is the one named exception).
 - One editor per branch: never a Claude session and Codex on the same branch at once.
 - Show Joe the exact before and after of any check line, threshold or fixture change before making it.
+- **Standing pre-approval (Joe, 18 Dec 2026):** check-line changes that only follow from adding a game (counts, star totals including the star-total migration, adding the new game's id to a list, fixtures re-recorded only to add the new game) are pre-approved. Everything else (a changed limit or threshold, a removed assertion, a fixture re-recorded for an existing game) needs Joe's yes on the exact old and new lines first.
 
 ## Working process
 
