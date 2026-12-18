@@ -798,6 +798,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     board(c, "#322625", "#0C0C10", "rgba(255,138,61,0.22)");
     grid(c, 14, "rgba(255,255,255,0.04)", 1, 7, 7);
   }),
+  snap: pz("speed", (c) => {
+    board(c, "#3A2214", "#120B08", "rgba(255,138,61,0.45)", { inset: 6, radius: 14 });
+    cloud(c, T / 2, T * 0.45, 46, "#FF8A3D", 0.22);
+  }),
   reaction: pz("speed", (c) => {
     board(c, "#26262E", "#121216", "rgba(255,138,61,0.55)", { inset: 9, radius: 12 });
     scanlines(c, 3, 0.18);
@@ -852,6 +856,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.arc(17 + x * 17.5, 17 + y * 17.5, 3, 0, Math.PI * 2);
       c.fill();
     }
+  }),
+  trio: pz("pattern", (c) => {
+    board(c, "#1A2350", "#0B1030", "rgba(178,107,255,0.35)", { inset: 6, radius: 14 });
+    cloud(c, T / 2, T * 0.5, 44, "#B26BFF", 0.2);
   }),
   flow: pz("pattern", (c) => board(c, "#15171E", "#0B0C10", "#3D4252", { cells: 5, line: "rgba(61,66,82,0.6)" })),
   gravity: pz("pattern", (c) => board(c, "#1D2333", "#0F131C", "#3A4052", { inset: 6 })),

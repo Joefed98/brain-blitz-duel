@@ -118,6 +118,10 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   // Three Cups (Dec 2026): nothing private. The phone must animate the swaps, so the whole run is public (as Ball
   // Tracker's courses are); the server grades only the picks and their times against it.
   cups: [],
+  // Snap: the whole run is public (the phone draws every card); the grade is the server's replay of the tap log.
+  snap: [],
+  // Trio: the whole deck is public (the phone draws every card as it lands); the grade is the server's replay of the claim log.
+  trio: [],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

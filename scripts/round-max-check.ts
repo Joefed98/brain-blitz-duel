@@ -118,6 +118,10 @@ const RAISED: PuzzleType[] = [
   "queens", "commonground",
   // Three Cups (Dec 2026, docs/three-cups-dec-2026.md): born on the puzzle scoring standard at 200.
   "cups",
+  // Snap (Dec 2026, docs/snap-trio-dec-2026.md): the Speed matching game, born on the puzzle scoring standard.
+  "snap",
+  // Trio (Dec 2026, docs/snap-trio-dec-2026.md): the Pattern trio-finding game, born on the puzzle scoring standard.
+  "trio",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

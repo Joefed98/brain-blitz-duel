@@ -20,6 +20,8 @@ import { answerCapFor, gradeSubmission, latestTapMs, type Graded, type SubmitExt
 import { gradeWordHunt } from "./wordHunt.server";
 import { gradeWordsmith } from "./wordsmith.server";
 import { gradeCommonGround } from "./commonGround.server";
+import { gradeSnapAnswer } from "./standard/snap.server";
+import { gradeTrioAnswer } from "./standard/trio.server";
 import type { PuzzleData } from "./types";
 
 /**
@@ -48,6 +50,10 @@ export function gradeAnswer(
   const graded = withSpeedCurve(puzzleUsesSpeedPar(puzzle), () => {
     if (puzzle.type === "wordsmith") return gradeWordsmith(puzzle, answer, msRemaining);
     if (puzzle.type === "wordhunt") return gradeWordHunt(puzzle, answer, msRemaining);
+    // Snap (snapRev 1) grades its tap log against the stored deal on the standard shape itself.
+    if (puzzle.type === "snap") return gradeSnapAnswer(puzzle, answer, receivedMsRemaining);
+    // Trio (trioRev 1) grades its claim log against the stored deck on the standard shape itself.
+    if (puzzle.type === "trio") return gradeTrioAnswer(puzzle, answer, receivedMsRemaining);
     return gradeSubmission(puzzle, answer, msRemaining, extra, receivedMsRemaining);
   });
   // Keep the original scoring input (including the standard timeline comparison).

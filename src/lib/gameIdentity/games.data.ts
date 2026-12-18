@@ -19,6 +19,8 @@ export const GAME_IDENTITY_DATA = {
   checkout: { finish: null, finishGap: "a finish (the receipt totals)", has: null, feel: null, overcharge: "no", note: null },
   numline: { finish: "Each guess stamps on the line", finishGap: null, has: "marker stamp", feel: null, overcharge: "no", note: null },
   kakuro: { finish: "Runs light across then down", finishGap: null, has: "combo on runs", feel: null, overcharge: "no", note: null },
+  trio: { finish: "Every card lights gold, a thread through the last trio", finishGap: null, has: "lock veil, found-card gold", feel: null, overcharge: "no", note: null },
+  snap: { finish: "The deck lights up, every caught match gold, the average beneath", finishGap: null, has: "rule sweep, frozen missed card", feel: null, overcharge: "no", note: null },
   reaction: { finish: "Kit win", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   numhunt: { finish: "Discs pop in order", finishGap: null, has: "feel pilot", feel: "pilot", overcharge: "no", note: null },
   chain: { finish: null, finishGap: "a finish (the chain lights)", has: null, feel: null, overcharge: "no", note: null },

@@ -82,6 +82,8 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   kakuro: "Kakuro",
   queens: "Crowns",
   commonground: "Common Ground",
+  snap: "Snap",
+  trio: "Trio",
   skyline: "High Rise",
   slice: "Slice",
   tiles: "Gradient",

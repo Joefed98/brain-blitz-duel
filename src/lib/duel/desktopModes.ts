@@ -149,6 +149,8 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   bridges: WIDE_PUZZLE,
   kakuro: WIDE_PUZZLE,
   cups: WIDE_PUZZLE,
+  snap: WIDE_PUZZLE,
+  trio: WIDE_PUZZLE,
   lightup: WIDE_PUZZLE,
   trail: WIDE_PUZZLE,
   dig: WIDE_PUZZLE,

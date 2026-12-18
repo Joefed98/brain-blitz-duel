@@ -114,4 +114,6 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   queens: () => import("@/puzzles/queens").then((m) => m.queensPuzzle),
   commonground: () => import("@/puzzles/commonGround").then((m) => m.commonGroundPuzzle),
   cups: () => import("@/puzzles/cups").then((m) => m.cupsPuzzle),
+  snap: () => import("@/puzzles/snap").then((m) => m.snapPuzzle),
+  trio: () => import("@/puzzles/trio").then((m) => m.trioPuzzle),
 };

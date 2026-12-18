@@ -1,4 +1,6 @@
 import { wordsmithPuzzle } from "@/puzzles/wordsmith";
+import { snapPuzzle } from "@/puzzles/snap";
+import { trioPuzzle } from "@/puzzles/trio";
 import { wordHuntPuzzle } from "@/puzzles/wordHunt";
 import { unblockPuzzle } from "@/puzzles/unblock";
 import { blockPartyPuzzle } from "@/puzzles/blockParty";
@@ -240,6 +242,10 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   commonground: commonGroundPuzzle,
   // Three Cups (Attention, Dec 2026), born on the scoring standard (cupsRev 1).
   cups: cupsPuzzle,
+  // Snap (Speed, snapRev 1, Dec 2026), born on the scoring standard.
+  snap: snapPuzzle,
+  // Trio (Pattern, trioRev 1, Dec 2026), born on the scoring standard.
+  trio: trioPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

@@ -88,6 +88,8 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   kakuro: 200,
   // Three Cups (Dec 2026, cupsRev 1), born on the scoring standard.
   cups: 200,
+  snap: 200,
+  trio: 200,
   tents: 200,
   // Crowns (id queens) and Common Ground (17 Dec 2026), born on 200.
   queens: 200,

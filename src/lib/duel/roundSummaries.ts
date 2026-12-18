@@ -151,6 +151,8 @@ import {
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
 import { WS_TIME_MS } from "./wordSlide";
+import { SNAP_TIME_MS } from "./snap";
+import { TRIO_TIME_MS } from "./trio";
 import { BAL_TIME_MS, balanceScaleCount } from "./balance";
 
 type BuiltDetail = Omit<PlayerRoundDetail, "playerSlot">;
@@ -168,6 +170,8 @@ type AnswerBuilder = (puzzle: PuzzleData) => string | null;
 
 /** Types added after the ladder below; their limits are looked up directly. */
 const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
+  snap: SNAP_TIME_MS,
+  trio: TRIO_TIME_MS,
   pinball: PINBALL_TIME_MS,
   minesweeper: MINESWEEPER_TIME_MS,
   mahjong: MAHJONG_TIME_MS,
@@ -425,6 +429,24 @@ function wordsmithSummary(result: RoundResultRow, puzzle: PuzzleData): BuiltDeta
         : `2.5 × ${points}, rounded down = ${result.score}, ${words.length} words`,
     detail: words.map((word) => `${word} (${wordsmithPoints(word)})`),
   };
+}
+
+/** Trio: trios found against the goal, and the wrong claims (grade: standard/trio.server.ts). */
+function trioSummary(result: RoundResultRow): BuiltDetail {
+  const found = result.extra?.["found"];
+  const goal = result.extra?.["goal"];
+  const wrong = result.extra?.["wrong"];
+  const head = typeof found === "number" && typeof goal === "number" ? `${found} of ${goal} trios` : "No trios found";
+  return { summary: typeof wrong === "number" && wrong > 0 ? `${head} · ${wrong} wrong` : head, detail: [] };
+}
+
+/** Snap: matches caught of the run's matches, and the average reaction (grade: standard/snap.server.ts). */
+function snapSummary(result: RoundResultRow): BuiltDetail {
+  const caught = result.extra?.["caught"];
+  const total = result.extra?.["total"];
+  const avg = result.reaction_avg_ms;
+  const head = typeof caught === "number" && typeof total === "number" ? `${caught} of ${total} caught` : "No matches caught";
+  return { summary: avg ? `${head} · avg ${avg} ms` : head, detail: [] };
 }
 
 function averageSummary(result: RoundResultRow): BuiltDetail {
@@ -2006,6 +2028,8 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   queens: gridSummary,
   commonground: commonGroundSummary,
   cups: cupsSummary,
+  snap: snapSummary,
+  trio: trioSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2124,6 +2148,8 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   queens: () => null,
   commonground: () => null,
   cups: () => null,
+  snap: () => null,
+  trio: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

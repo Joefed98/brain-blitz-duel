@@ -111,4 +111,6 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   queens: { name: "Crowns", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The crowns", goal: "One crown in every row, column and region." },
   commonground: { name: "Common Ground", category: "attention", timeLimitMs: 60000, revealMs: 7000, revealHeading: "The last pair", goal: "Find the one picture both cards share, as many times as you can." },
   cups: { name: "Three Cups", category: "attention", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your picks", goal: "Follow the charge under the cups and pick the cup it is under." },
+  snap: { name: "Snap", category: "speed", timeLimitMs: 70000, revealHeading: "Your reactions", goal: "Tap when the new card matches the one before." },
+  trio: { name: "Trio", category: "pattern", timeLimitMs: 90000, revealHeading: "Your trios", goal: "Find trios: three cards where each feature is all the same or all different." },
 };

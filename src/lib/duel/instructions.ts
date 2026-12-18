@@ -368,6 +368,8 @@ import {
 import { bandCurve, type BandCurve } from "@/lib/arcade/scoreBands";
 import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, SNIP_X_PAR_MARGIN, SNIP_X_PAR_RAW, SNIP_X_PERFECT_RAW, SNIP_X_QUICK_RAW, SNIP_X_RAW_TOP, SNIP_X_SKILL_PAY, SNIP_X_STAR2_RAW, SNIP_X_STAR_UNITS } from "@/lib/arcade/snip";
 import { fillMax, liveRecord } from "./roundMax";
+import { snapScoreHelp } from "./standard/snapRules";
+import { trioScoreHelp } from "./standard/trioRules";
 import type { PuzzleType } from "./types";
 
 /** A skill pay curve in words (E3): "Skill points pay on a rising scale: 15 pay 6, 30 pay 35, …, and the full 50 needs 85." Repeated values are skipped. */
@@ -2536,6 +2538,29 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
+    // Snap (Speed, snapRev 1, Dec 2026): one run for everyone, no levels.
+    snap: {
+      goal: "Tap when the new card matches the one before.",
+      how: [
+        { action: "First match the number,", detail: "then the colour, then two cards that add up to ten." },
+        { action: "Cards come faster and faster.", detail: "A new rule gets a short pause first." },
+        { action: "Only tap a match:", detail: "a wrong tap costs points." },
+        { action: "The bar over the cards", detail: "shows the run: gold for a match you caught, red for one you missed.", helpOnly: true },
+      ],
+      score: snapScoreHelp("{max}" as unknown as number),
+    },
+    // Trio (Pattern, trioRev 1, Dec 2026): Easy, Normal, Hard and Expert.
+    trio: {
+      goal: "Find trios: three cards where each feature is all the same or all different.",
+      how: [
+        { action: "Each card has a shape, a colour, a fill and a count", detail: "(one, two or three marks; Easy always shows one)." },
+        { action: "Pick three cards.", detail: "For a trio, each feature must be the same on all three, or different on all three." },
+        { action: "A wrong pick locks the table", detail: "for 3 s." },
+        { action: "A found trio is replaced", detail: "with new cards. Keep going after the goal for extra points." },
+        { action: "Hard asks for more trios;", detail: "Expert puts only nine cards on the table.", helpOnly: true },
+      ],
+      score: trioScoreHelp("{max}" as unknown as number),
+    },
   };
 }
 
@@ -2608,4 +2633,6 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bridges: { goal: "Give every island its number of bridges.", how: "Drag towards an island to build a bridge." },
   kakuro: { goal: "Make every run add up to its clue.", how: "Tap a square, then a number." },
   cups: { goal: "Follow the charge under the cups.", how: "Tap the cup it is under when they stop." },
+  snap: { how: "Number, then colour, then two that make ten." },
+  trio: { how: "Each feature all the same, or all different." },
 };
