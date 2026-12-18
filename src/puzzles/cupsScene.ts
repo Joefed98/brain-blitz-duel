@@ -70,7 +70,7 @@ export interface CupsPicture {
   path?: number[];
   /** Seconds, for the crackle and the pulse (display only). */
   t: number;
-  /** The finish's light on the table: 0 … 1 lights it gold (the win), −1 … 0 dims it (the loss). */
+  /** The loss dims the table: −1 … 0 (the win lights only its cups and their gold rings, as the signed win frame). */
   wash?: number;
 }
 
@@ -397,19 +397,6 @@ export function drawCupsScene(ctx: CanvasRenderingContext2D, g: CupsGeometry, ra
   }
   for (const c of pic.cups) if (c.cross) drawCross(ctx, cupsSlotX(g, c.slot), g.baseY - 8);
   pic.bolts?.forEach((b, i) => drawBolt(ctx, g, b.from, b.to, pic.t, i + 1));
-  // The win lights the whole table gold from the cups' line out (added light, so the cups glow with it).
-  if (pic.wash && pic.wash > 0) {
-    const k = Math.min(1, pic.wash);
-    const glow = ctx.createRadialGradient(g.w / 2, g.baseY - g.cupH * 0.4, 0, g.w / 2, g.baseY - g.cupH * 0.4, Math.max(g.w, g.h) * 0.75);
-    glow.addColorStop(0, `rgba(255,214,140,${(0.42 * k).toFixed(3)})`);
-    glow.addColorStop(0.55, `rgba(226,170,90,${(0.22 * k).toFixed(3)})`);
-    glow.addColorStop(1, `rgba(160,100,60,${(0.08 * k).toFixed(3)})`);
-    ctx.save();
-    ctx.globalCompositeOperation = "lighter";
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, g.w, g.h);
-    ctx.restore();
-  }
 }
 
 /** The still table for a size, drawn once into its own canvas (device px). */

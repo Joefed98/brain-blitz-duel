@@ -8,8 +8,10 @@ it, draws the stage in the signed look inside the puzzle frame and proves every 
 
 A charge goes under one cup in full view, the cups go down, and the cups swap. Pick the cup with the charge. Each
 round is faster and has more swaps; a 4th cup joins and later a 5th; some moves are fake swaps (two cups start to
-cross, reach 40 % of the way, and go back). A round's pick window is 5 s; the next round starts 1.1 s after the pick
-(player-paced, so a quick player finishes early and scores speed).
+cross, reach 40 % of the way, and go back). A round's pick window is 5 s; the next round starts 0.9 s after the pick
+(player-paced, so a quick player finishes early and scores speed). The run ends on the miss past the level's allowed
+ones (the third at Easy, Normal and Hard, the second at Expert: "out of misses"). Each level has a fixed clock, 120 s or
+under, and its rounds are fitted inside it (below).
 
 - **The deal** (`generateCups(seed, level)`, `src/lib/duel/cups.server.ts`): every round's cup count, start cup, swap
   pairs, fakes and swap speed come from the room seed, so every player sees the same shuffles. Fakes: at most two a
@@ -28,7 +30,7 @@ Later (not built): a room / TV mode in which a wrong pick knocks you out.
 - **Finish** = every round played with at most `allowedErrors` wrong or missed picks:
   150 + speed (up to 30, `speedPoints`, full when finished by `cupsFullByMs`, every round picked 0.7 s after the cups stop, then even to 0 at the buzzer) + clean bonus (20, less 8 a wrong or missed pick). Perfect play scores
   200 on every deal (cups-check, 100 seeds a level).
-- **Short of a finish**: 130 × (right − wrong) ÷ rounds, at least 0. Misses cost nothing beyond the pick they lose;
+- **Short of a finish** (out of misses, or the buzzer): 130 × (right − wrong) ÷ rounds, at least 0, so below 150. Misses cost nothing beyond the pick they lose;
   each wrong pick cancels a right one, so guessing never pays.
 - **Random play never pays**: a guesser's expected credit is negative (one in 3–5 right), so it floors at 0, and the
   chance a pure guesser finishes is worked out exactly (`cupsGuessFinishChance`) and held under 1 in 1,000 at every
@@ -36,12 +38,16 @@ Later (not built): a room / TV mode in which a wrong pick knocks you out.
 
 ## Levels (plain data, `src/lib/duel/cupsLevels.ts`)
 
-| Level | Rounds | 4th cup from | 5th cup from | Swaps (first → last) | Swap time ms | Fakes | Fakes from | Allowed misses |
-|---|---|---|---|---|---|---|---|---|
-| Easy | 12 | round 6 | — | 2 → 6 | 650 → 380 | 1 | round 4 | 2 |
-| Normal | 12 | round 4 | round 8 | 3 → 9 | 560 → 260 | 3 | round 3 | 2 |
-| Hard | 12 | round 3 | round 7 | 4 → 10 | 480 → 220 | 4 | round 2 | 2 |
-| Expert | 14 | round 2 | round 6 | 5 → 12 | 420 → 180 | 6 | round 2 | 1 |
+| Level | Rounds | 4th cup from | 5th cup from | Swaps (first → last) | Swap time ms | Fakes | Fakes from | Allowed misses | Clock (slowest legal run) |
+|---|---|---|---|---|---|---|---|---|---|
+| Easy | 12 | round 6 | — | 2 → 6 | 650 → 380 | 1 | round 4 | 2 | 115 s (114.3 s) |
+| Normal | 12 | round 4 | round 8 | 3 → 9 | 560 → 260 | 3 | round 3 | 2 | 120 s (119.3 s) |
+| Hard | 12 | round 3 | round 7 | 4 → 10 | 480 → 220 | 4 | round 2 | 2 | 120 s (119.8 s) |
+| Expert | 12 | round 2 | round 6 | 5 → 11 | 420 → 180 | 6 | round 2 | 1 | 120 s (119.7 s) |
+
+The cup rounds above are 0-based. The slowest legal run is every pick at the last moment of its 5 s window, with the
+fakes in the slowest rounds they may take, plus a second spare; cups-check works it out from the table and every deal
+refuses a slower run (`cupsDealProblems`).
 
 A Normal deal carries no `level`; the others are stamped `level`.
 
@@ -53,12 +59,14 @@ by a fake with a set chance, and pick after a reaction time. Medians, then finis
 
 | Level | nothing | random | spam | weak | average | good | great | near | perfect |
 |---|---|---|---|---|---|---|---|---|---|
-| Easy | 0 | 0 (max 43) | 0 (max 22) | 178 · 64 % | 189 · 91 % | 198 · 100 % | 200 · 99 % | 200 · 100 % | 200 |
-| Normal | 0 | 0 (max 43) | 0 (max 22) | 43 · 18 % | 65 · 41 % | 191 · 86 % | 199 · 98 % | 200 · 100 % | 200 |
-| Hard | 0 | 0 (max 22) | 0 (max 0) | 22 · 4 % | 65 · 38 % | 190 · 78 % | 192 · 91 % | 200 · 100 % | 200 |
-| Expert | 0 | 0 (max 0) | 0 (max 19) | 0 · 0 % | 37 · 0 % | 74 · 15 % | 192 · 52 % | 200 · 91 % | 200 |
+| Easy | 0 | 0 (max 43) | 0 (max 33) | 178 · 64 % | 189 · 91 % | 198 · 100 % | 200 · 99 % | 200 · 100 % | 200 |
+| Normal | 0 | 0 (max 54) | 0 (max 33) | 33 · 18 % | 65 · 41 % | 191 · 86 % | 199 · 98 % | 200 · 100 % | 200 |
+| Hard | 0 | 0 (max 43) | 0 (max 33) | 22 · 4 % | 54 · 38 % | 190 · 78 % | 192 · 91 % | 200 · 100 % | 200 |
+| Expert | 0 | 0 (max 33) | 0 (max 22) | 11 · 0 % | 22 · 1 % | 65 · 23 % | 192 · 69 % | 200 · 95 % | 200 |
 
-Random and spam never finish at any level; their best lucky run is unfinished credit (43 at most).
+Random and spam never finish at any level; their best lucky run is unfinished credit (54 at most). Re-run 18 Dec 2026
+with the run ending out of misses, the 0.9 s result and Expert's 12 rounds: a lucky early streak now keeps its credit
+(the wrong picks stop at the miss that ends the run), so the guessers' best rose a little; the medians are still 0.
 
 ## Decisions for Joe
 
@@ -122,3 +130,16 @@ and 390×844), from `bun scripts/shots/cups-shots.ts`.
   run through `gradeRound` (and Practice's `gradeAnswer`): 200 on every one at Easy, Normal, Hard and Expert, also at
   0.7 s picks; the Daily draws it and scores 200.
 - Pictures: `screenshots/step2-dec-2026/` (`bun scripts/shots/step2-sheets.ts --attention=<gallery checkout>`).
+
+## Joe's step-2 answers (18 Dec 2026)
+
+Still `cupsRev 1` (never dealt to anyone, so Joe asked for no new stamp; the rules changed in place):
+
+- **A fixed clock per level**, 120 s or under (Easy 115 s, Normal, Hard and Expert 120 s; `cupsLevels.ts`
+  `timeLimitMs`, stored in the deal), the rounds fitted inside it with the 5 s pick kept: the result between rounds is
+  0.9 s (was 1.1 s) and Expert is 12 rounds of 5 → 11 swaps (was 14 of 5 → 12, 143 s at its slowest).
+- **Out of misses**: the run ends on the miss past the allowed ones (`replayCups` `out`); the server reads nothing after
+  it, the phone sends its log then, and the score is the unfinished credit, below 150. A "One miss too many ends the
+  run" line joins the help.
+- **The win** is the signed frame's lit cups and gold rings; the warm wash over the table is gone (puzzle-frame-check's
+  win light is met by the cups and rings alone). The loss still dims the felt under the cups.

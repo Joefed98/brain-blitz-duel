@@ -17,6 +17,7 @@ export function cupsInstructions(): PuzzleInstructions {
       { action: "Each round is faster,", detail: "with more swaps. A 4th cup joins, then a 5th." },
       { action: "Fake swaps:", detail: "two cups start to swap, then go back. Don’t be fooled.", helpOnly: true },
       { action: `You have ${CUPS_PICK_MS / 1000} seconds`, detail: "to pick once the cups stop. No pick is a miss.", helpOnly: true },
+      { action: "One miss too many", detail: "ends the run: the Misses dots show how many you have.", helpOnly: true },
       { action: "On a computer,", detail: "keys 1 to 5 pick the cups from the left.", helpOnly: true },
       { action: "Same shuffles", detail: "for everyone.", helpOnly: true },
     ],

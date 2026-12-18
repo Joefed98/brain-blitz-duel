@@ -5,7 +5,7 @@
  *
  * Each frame is real play on a real deal (seed 41 at the level, from the real generator), the cups tapped through the
  * stage like a player's: Easy as the charge shows, Normal mid-swap, Expert at its first five-cup pick (six rounds picked
- * right first), the win after every round picked right and the loss after three wrong picks. The grade is held (the
+ * right first), the win after 11 of 12 picked right and the loss at the third wrong pick (round 10, where the run ends). The grade is held (the
  * harness's latency) so the board stays, and its own finish then plays on it (the frame's test hook).
  *
  *   bun scripts/shots/step2-sheets.ts --attention=<checkout of claude/attention-gallery-dec-2026> [states…]
@@ -41,8 +41,8 @@ const SHOTS: Shot[] = [
   { state: "easy", label: "Easy, the charge shown (3 cups)", level: "easy", mock: "level=easy&state=show" },
   { state: "normal", label: "Normal, mid-swap", level: "normal", mock: "level=normal&state=swap" },
   { state: "expert", label: "Expert, the pick (5 cups)", level: "expert", mock: "level=expert&state=pick" },
-  { state: "win", label: "Win: every round right, the finish", level: "normal", mock: "level=normal&state=win", wait: 1600 },
-  { state: "loss", label: "Loss: three wrong picks, the finish", level: "normal", mock: "level=normal&state=loss", wait: 1400 },
+  { state: "win", label: "Win: 11 of 12 right, the finish", level: "normal", mock: "level=normal&state=win", wait: 1600 },
+  { state: "loss", label: "Loss: the third miss at round 10, the finish", level: "normal", mock: "level=normal&state=loss", wait: 1400 },
 ].filter((s) => !only.length || only.includes(s.state));
 
 const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-cups-step2", buildId: "cups-step2" });
@@ -116,8 +116,10 @@ async function now(shot: Shot, w: number, h: number, file: string): Promise<void
       await page.waitForSelector('[data-cups-stage][data-phase="pick"]', { timeout: 60_000 });
       await page.waitForTimeout(150);
     } else {
+      // The mockup's figures: the win 11 of 12 right (one miss), the loss out of misses at round 10 (7 right), where
+      // the run now ends.
       const loss = shot.state === "loss";
-      await play(page, puzzle, puzzle.rounds.length, (i) => loss && (i === 3 || i === 6 || i === 9));
+      await play(page, puzzle, loss ? 10 : puzzle.rounds.length, (i) => (loss ? i === 3 || i === 6 || i === 9 : i === 7));
       await page.waitForTimeout(1500);
       await page.evaluate((k) => (window as unknown as { __duelzBoardFinish?: (kind: string, type: string) => number }).__duelzBoardFinish?.(k, "cups"), shot.state);
       await page.waitForTimeout(loss ? 1000 : 1300);

@@ -6,10 +6,11 @@
  * Each round: the cups on the table (3, then 4 from the level's `fourthFrom`, 5 from `fifthFrom`), the starting cup,
  * the real swaps (the level's count on a straight line from the first round to the last, never the same pair twice
  * running) and the swap time (faster each round, on a straight line). The level's fakes are dealt into rounds from
- * `fakesFrom` on, at most two a round, never first. Integers only; no Math.random.
+ * `fakesFrom` on, at most two a round, never first. The clock is the level's fixed one (cupsLevels.ts); the slowest legal
+ * run fits it on every deal. Integers only; no Math.random.
  */
 import { seededRng } from "./seededRng";
-import { CUPS_REV, cupsDealProblems, cupsLimitFor, type CupsMove, type CupsPuzzleData, type CupsRound } from "./cups";
+import { CUPS_REV, cupsDealProblems, type CupsMove, type CupsPuzzleData, type CupsRound } from "./cups";
 import { cupsLevelOf, type CupsLevelName } from "./cupsLevels";
 
 const lerp = (a: number, b: number, i: number, n: number) => (n <= 1 ? a : Math.round(a + ((b - a) * i) / (n - 1)));
@@ -60,7 +61,7 @@ export function generateCups(seed: number, levelName?: CupsLevelName | null): Cu
   const puzzle: CupsPuzzleData = {
     type: "cups",
     cupsRev: CUPS_REV,
-    timeLimitMs: cupsLimitFor(rounds),
+    timeLimitMs: level.timeLimitMs,
     rounds,
     allowedErrors: level.allowedErrors,
     ...(level.name !== "normal" ? { level: level.name } : {}),

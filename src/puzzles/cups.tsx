@@ -4,13 +4,14 @@
  * Each round the charge shows under its cup, the cups drop and swap (the stored moves, placed by `cupsPoses`), then the
  * cups wait for a pick: a tap on a cup (or keys 1–5 on a computer) logs its slot on the round clock. The stage walks its
  * own log through the same `replayCups` the server grades with, so it knows the round, the phase and the result at every
- * moment, and it submits the log once the last round is settled. The phone never sends a score.
+ * moment, and it submits the log once the last round is settled or the misses run out. The phone never sends a score.
  *
  * The look is Joe's signed Attention gallery, round 3 (PR 719, 14 Dec 2026): the table drawn on a canvas (cupsScene.ts)
  * inside the puzzle frame, the round as the frame's one big figure ("round 5 / 12 · 4 right"), the Misses pips and a
  * plain hint in the controls row, and the round's finish on the board: a win lights every cup in turn; a loss lifts your
- * empty cup and the right one, with the charge's last swaps drawn on the felt. Presentation only: the deal, the replay
- * and the grade (cupsRev 1) are untouched.
+ * empty cup and the right one, with the charge's last swaps drawn on the felt. Since 18 Dec 2026 (Joe's step-2
+ * answers, still cupsRev 1: never dealt) the run ends on the miss that runs the misses out, and the win is the signed
+ * frame's gold rings and lit cups with no wash over the table.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -158,7 +159,7 @@ function playPicture(round: CupsRound, into: number, t: number, picking: boolean
   return { cups: poses.map((p, i) => ({ slot: p.slot, arc: p.lift, raise: 0, ...(picking ? { ring: cupsPickRing(t, i) } : {}) })), charge: null, t };
 }
 
-/** The win on the board: the last cup lifts on the charge, then the charge lights every cup in turn. */
+/** The win on the board (the signed win frame): the last cup lifts on the charge, then the charge lights every cup in turn and a gold ring shows under each; no wash over the table. */
 function winPicture(round: CupsRound, answer: number, since: number, reduced: boolean): CupsPicture {
   const s = reduced ? 3 : since / 1000;
   const cups = rest(round);
@@ -171,7 +172,7 @@ function winPicture(round: CupsRound, answer: number, since: number, reduced: bo
     cups[i] = i === k ? { ...c, raise: Math.min(1, s / 0.4) * 0.97, ring: CUPS_RING_GOLD, lit: 0.6 } : { ...c, raise: on * 0.1, lit: on * 0.6, ring: on > 0.5 ? CUPS_RING_GOLD : null };
     if (i !== k && on > 0 && on < 1 && !reduced) bolts.push({ from: answer, to: slot });
   });
-  return { cups, charge: { slot: answer, scale: 1 + Math.min(0.4, s * 0.3), power: 1.4 }, bolts, t: s, wash: Math.min(1, s / 0.6) };
+  return { cups, charge: { slot: answer, scale: 1 + Math.min(0.4, s * 0.3), power: 1.4 }, bolts, t: s };
 }
 
 /** The loss on the board: your cup lifts on nothing, then the right one, with the charge's last swaps drawn. */
@@ -212,7 +213,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
   const limit = deal ? cupsTimeLimitMs(deal) : 0;
   const now = Math.min(t, limit);
   const replay = useMemo(() => (deal ? replayCups(deal, log.current, now) : null), [deal, logVersion, now]); // eslint-disable-line react-hooks/exhaustive-deps
-  const over = !!replay && (replay.complete || t >= limit);
+  const over = !!replay && (replay.complete || replay.out || t >= limit);
   // A frame-accurate clock while anything moves (the run, its last result, the finish on the board); still after.
   const finishDone = !!finish && performance.now() - finish.at > (finish.kind === "win" ? WIN_MS : LOSS_MS) + 400;
   const still = over && (replay?.live.phase === "done" || t >= limit) && (finishDone || locked);
@@ -343,7 +344,7 @@ function CupsStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer }: 
     cups = last.cups;
     picture = winPicture(last, settled ? settled.answer : cupsAnswerOf(last), performance.now() - finish.at, finish.reduced);
   } else if (finish?.kind === "loss") {
-    // The round that lost it: the last one picked wrong or missed (the run plays on to its end after the misses run out).
+    // The round that lost it: the last one picked wrong or missed (the run ends on the miss that runs the misses out).
     const lostAt = replay.rounds.map((r, i) => (r.correct ? -1 : i)).filter((i) => i >= 0).pop();
     const at = lostAt ?? Math.max(0, replay.rounds.length - 1);
     const lost = replay.rounds[at];
@@ -501,8 +502,8 @@ export const cupsPuzzle: PuzzleDefinition = {
   key: "cups",
   name: gameDisplayName("cups"),
   category: "attention",
-  // Normal's longest run; each stored run carries its own clock (`timeLimitMs`, cupsLimitFor).
-  timeLimitMs: 125_000,
+  // Normal's fixed clock; each stored run carries its level's (`timeLimitMs`, cupsLevels.ts).
+  timeLimitMs: 120_000,
   revealMs: 6_000,
   generate: () => ({ type: "cups", cupsRev: 1, rounds: [], allowedErrors: 2 }) satisfies CupsPuzzleData,
   /** Graded from the pick log on the server; the score is the server's. */

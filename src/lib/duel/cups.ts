@@ -12,7 +12,14 @@
  *    (CUPS_LOWER_MS), plays its moves back to back (each the round's `swapMs`), then opens the pick window
  *    (CUPS_PICK_MS);
  *  - the first pick inside the window is the round's pick; no pick by its end is a miss;
- *  - the next round starts CUPS_RESULT_MS after the pick (or the miss).
+ *  - the next round starts CUPS_RESULT_MS after the pick (or the miss);
+ *  - the run ends on the miss past the run's `allowedErrors` (Joe, 18 Dec 2026: the third at Easy, Normal and Hard,
+ *    the second at Expert; "out of misses"): nothing after it is played or read.
+ *
+ * The round clock is the level's own fixed figure (cupsLevels.ts `timeLimitMs`, 120 s or under, stored in the deal), and
+ * the level's rounds are fitted inside it: the slowest legal run (every pick at its window's last moment) plus
+ * CUPS_SPARE_MS fits the clock on every deal (cupsDealProblems refuses one that doesn't; cups-check proves the level's
+ * worst case).
  *
  * The answer is the pick log, "cups1:2@4100,0@9030" (a slot, 0 = leftmost, at its round-clock ms); the server walks it
  * through `replayCups` against the stored run and works out every pick, right or wrong, itself. The phone never sends a
@@ -31,12 +38,14 @@ export const CUPS_SHOW_MS = 1_100;
 export const CUPS_LOWER_MS = 350;
 /** The pick window after the cups stop. */
 export const CUPS_PICK_MS = 5_000;
-/** The result (your cup and the charge's lifted) before the next round. */
-export const CUPS_RESULT_MS = 1_100;
+/** The result (your cup and the charge's lifted) before the next round (0.9 s since 18 Dec 2026, to fit the clock). */
+export const CUPS_RESULT_MS = 900;
 /** A pick this long after the cups stop counts as quick for the speed line (cupsFullByMs). */
 export const CUPS_FAST_PICK_MS = 700;
 /** Spare time on the round clock after the longest possible run. */
 export const CUPS_SPARE_MS = 1_000;
+/** No level's clock is longer (Joe, 18 Dec 2026; difficulty-check holds every game to it). */
+export const CUPS_CLOCK_MAX_MS = 120_000;
 /** A fake swap goes this share (per cent) of the way, then back. */
 export const CUPS_FAKE_REACH = 40;
 /** The most cups, and the most picks the server reads. */
@@ -60,6 +69,7 @@ export interface CupsPuzzleData {
   type: "cups";
   /** 1: the first rules, born on the puzzle scoring standard. */
   cupsRev?: number;
+  /** The level's fixed clock (cupsLevels.ts), copied at the deal. */
   timeLimitMs?: number;
   rounds: CupsRound[];
   /** A finish allows at most this many wrong or missed picks (the level's, copied at the deal). */
@@ -83,7 +93,7 @@ export function cupsShuffleMs(round: CupsRound): number {
   return round.moves.length * round.swapMs;
 }
 
-/** The longest a run can take (every pick at the window's end), plus spare: the round clock. */
+/** The longest a run can take (every pick at the window's end), plus spare: it must fit the level's clock. */
 export function cupsLimitFor(rounds: readonly CupsRound[]): number {
   let ms = CUPS_INTRO_MS;
   for (const r of rounds) ms += CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(r) + CUPS_PICK_MS + CUPS_RESULT_MS;
@@ -126,6 +136,10 @@ export function cupsDealProblems(p: CupsPuzzleData): string[] {
     for (const [a, b] of r.moves) if (a === b || a < 0 || b < 0 || a >= r.cups || b >= r.cups) out.push(`round ${i}: bad move ${a}-${b}`);
     if (i > 0 && r.cups < p.rounds[i - 1]!.cups) out.push(`round ${i}: a cup taken away`);
   });
+  if (typeof p.timeLimitMs === "number") {
+    if (p.timeLimitMs > CUPS_CLOCK_MAX_MS) out.push(`a ${p.timeLimitMs} ms clock (over ${CUPS_CLOCK_MAX_MS} ms)`);
+    if (cupsLimitFor(p.rounds) > p.timeLimitMs) out.push(`the slowest run (${cupsLimitFor(p.rounds)} ms) does not fit the ${p.timeLimitMs} ms clock`);
+  }
   return out;
 }
 
@@ -222,7 +236,9 @@ export interface CupsReplay {
   stray: number;
   /** Every round settled by the run's end. */
   complete: boolean;
-  /** The round-clock ms the last round was settled (complete runs only). */
+  /** Out of misses: the run ended on the miss past its `allowedErrors` (the rounds after it are never played). */
+  out: boolean;
+  /** The round-clock ms the run's last round was settled (complete or out runs only). */
   endMs: number | null;
   /** The live view at `now`: the round being played (rounds.length when none), its phase and timings. */
   live: { round: number; phase: CupsPhase; startMs: number; openMs: number; closeMs: number; nextMs: number | null };
@@ -241,7 +257,12 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
   let i = 0;
   let start = CUPS_INTRO_MS;
   let live: CupsReplay["live"] | null = null;
+  let outOfMisses = false;
   for (let r = 0; r < puzzle.rounds.length; r++) {
+    if (wrong + missed > puzzle.allowedErrors) {
+      outOfMisses = true;
+      break;
+    }
     const round = puzzle.rounds[r]!;
     const openMs = start + CUPS_SHOW_MS + CUPS_LOWER_MS + cupsShuffleMs(round);
     const closeMs = openMs + CUPS_PICK_MS;
@@ -271,18 +292,21 @@ export function replayCups(puzzle: CupsPuzzleData, picks: readonly CupsPick[], n
     out.push({ startMs: start, openMs, closeMs, pick: null, pickMs: null, answer, correct: false });
     start = closeMs + CUPS_RESULT_MS;
   }
-  const complete = out.length === puzzle.rounds.length;
+  // The last round's miss can run the misses out too.
+  if (!live && wrong + missed > puzzle.allowedErrors) outOfMisses = true;
+  const complete = !outOfMisses && out.length === puzzle.rounds.length;
+  const ended = complete || outOfMisses;
   const lastSettled = out[out.length - 1];
-  const endMs = complete && lastSettled ? (lastSettled.pickMs ?? lastSettled.closeMs) : null;
+  const endMs = ended && lastSettled ? (lastSettled.pickMs ?? lastSettled.closeMs) : null;
   if (!live) {
-    // Between rounds (or after the last): the result of the round just settled.
+    // Between rounds (or after the last, or out of misses): the result of the round just settled.
     const settled = lastSettled ?? null;
     const at = settled ? (settled.pickMs ?? settled.closeMs) : 0;
-    live = complete
-      ? { round: puzzle.rounds.length, phase: now < at + CUPS_RESULT_MS ? "result" : "done", startMs: start, openMs: start, closeMs: start, nextMs: null }
+    live = ended
+      ? { round: out.length, phase: now < at + CUPS_RESULT_MS ? "result" : "done", startMs: start, openMs: start, closeMs: start, nextMs: null }
       : { round: out.length, phase: "result", startMs: start, openMs: start, closeMs: start, nextMs: start };
   }
-  return { rounds: out, correct, wrong, missed, stray, complete, endMs, live };
+  return { rounds: out, correct, wrong, missed, stray, complete, out: outOfMisses, endMs, live };
 }
 
 /* ================================ The picture ================================ */

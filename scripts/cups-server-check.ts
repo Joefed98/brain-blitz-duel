@@ -14,11 +14,14 @@
  *  5. Rooms, Practice and the Daily can deal it: an active Attention game, drawn by the room's selection and the Daily
  *     Puzzle's draw for some seeds; the Daily's deal is Normal and reaches 200 too.
  *  6. The grade is not a constant: one wrong pick is a finish below 200; more wrong picks than allowed are unfinished.
+ *  7. Out of misses (Joe, 18 Dec 2026): at every level a room run that misses once more than allowed ends on that miss
+ *     (nothing after it is read) and scores below 150 through the room's grade; every room deal carries the level's
+ *     fixed clock, 120 s or under, and its slowest legal run fits it.
  *
  *   bun scripts/cups-server-check.ts
  */
-import { cupsTimeLimitMs, encodeCupsLog, isCupsPuzzle, type CupsPuzzleData } from "../src/lib/duel/cups";
-import { CUPS_LEVEL_NAMES } from "../src/lib/duel/cupsLevels";
+import { cupsLimitFor, cupsTimeLimitMs, encodeCupsLog, isCupsPuzzle, type CupsPuzzleData } from "../src/lib/duel/cups";
+import { CUPS_LEVEL_NAMES, CUPS_LEVELS } from "../src/lib/duel/cupsLevels";
 import { dealDaily } from "../src/lib/duel/daily.server";
 import { dealRounds, gradeAnswer, generatePuzzle } from "../src/lib/duel/generate.server";
 import { gradeRound } from "../src/lib/duel/roomGrade.server";
@@ -160,6 +163,28 @@ for (const name of CUPS_LEVEL_NAMES) {
   ok(!g2.isCorrect && g2.score < 150, `four wrong picks are unfinished (${g2.score})`);
   const g0 = roomGrade(p!, "cups1:", 1_000);
   ok(g0.score === 0 && !g0.isCorrect, "no picks score 0");
+}
+
+/* 7. Out of misses, and the fixed clock. */
+for (const name of CUPS_LEVEL_NAMES) {
+  let outBelow = 0;
+  let clockOk = 0;
+  const off: string[] = [];
+  const seeds = SEEDS.slice(0, 200);
+  for (const seed of seeds) {
+    const [p] = dealRounds(["cups"], { seed, unblockRow: null, ...(level(name) ? { level: level(name)! } : {}) }) as CupsPuzzleData[];
+    if (p!.timeLimitMs === CUPS_LEVELS[name].timeLimitMs && p!.timeLimitMs! <= 120_000 && puzzleTimeLimitMs(p as PuzzleData) === p!.timeLimitMs && cupsLimitFor(p!.rounds) <= p!.timeLimitMs!) clockOk++;
+    else if (off.length < 3) off.push(`seed ${seed}: clock ${p!.timeLimitMs}, slowest run ${cupsLimitFor(p!.rounds)}`);
+    const quick = cupsPerfectPicks(p!, 300);
+    // Two right, then wrong picks: the one past the allowed ends the run; the right picks after it are never read.
+    const outAt = 2 + p!.allowedErrors;
+    const lost = quick.map((x, i) => (i >= 2 && i <= outAt ? { ...x, slot: (x.slot + 1) % p!.rounds[i]!.cups } : x));
+    const g = roomGrade(p!, encodeCupsLog(lost), lost[lost.length - 1]!.t);
+    if (!g.isCorrect && g.score < 150 && g.extra?.["played"] === outAt + 1 && g.correctCount === 2) outBelow++;
+    else if (off.length < 3) off.push(`seed ${seed}: out run ${g.score}, played ${String(g.extra?.["played"])}`);
+  }
+  ok(clockOk === seeds.length, `${name}: ${clockOk} of ${seeds.length} room deals carry the level's fixed ${CUPS_LEVELS[name].timeLimitMs / 1000} s clock and their slowest run fits it${off.length ? `: ${off.join("; ")}` : ""}`);
+  ok(outBelow === seeds.length, `${name}: ${outBelow} of ${seeds.length} runs out of misses end on that miss and score below 150 through the room's grade`);
 }
 
 console.log(`proof: ${proof.join(" · ")}`);

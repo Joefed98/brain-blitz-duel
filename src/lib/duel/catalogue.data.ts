@@ -108,5 +108,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   fillomino: { name: "Regions", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Split the grid into regions: a region of N squares holds N." },
   bridges: { name: "Island Link", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Join every island so each has its number of bridges." },
   kakuro: { name: "Kakuro", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Fill the white squares so every run adds to its clue." },
-  cups: { name: "Three Cups", category: "attention", timeLimitMs: 125000, revealMs: 6000, revealHeading: "Your picks", goal: "Follow the charge under the cups and pick the cup it is under." },
+  cups: { name: "Three Cups", category: "attention", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your picks", goal: "Follow the charge under the cups and pick the cup it is under." },
 };

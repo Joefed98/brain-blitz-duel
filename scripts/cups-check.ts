@@ -3,17 +3,19 @@
  *
  *  1. The deal: 240 seeds at each level deal deterministically and keep their rules (cups per round, the 4th and 5th
  *     cup from the level's rounds, swaps and swap times on their straight lines, the level's fakes never first in a
- *     round, the clock long enough for the slowest legal run); the picture's cup poses end where the rules say the
+ *     round, the level's fixed clock, 120 s or under, holding the slowest legal run of any deal); the picture's cup poses end where the rules say the
  *     charge is; guessing every round finishes less than once in 1,000 runs at every level (exact).
  *  2. The log is read the way tapLog.ts reads one: repaired and counted, never trusted.
  *  3. The replay: the first pick in a round's window is its pick; picks before the window or off the table count for
- *     nothing; no pick by the window's end is a miss; the next round starts a fixed time after; the phone's live walk
- *     agrees with the server's at every moment.
+ *     nothing; no pick by the window's end is a miss; the next round starts a fixed time after; the miss past the
+ *     allowed ones ends the run (out of misses) and nothing after it is read; the phone's live walk agrees with the
+ *     server's at every moment.
  *  4. The grade: a quick perfect run is 200 on every seed at every level; nothing, random and spam picks never finish
  *     and score 0 at the median; the parts add up; a finish is 150–200 and anything short 0–130; a wrong pick or a
- *     slower pick never raises a score; picks after the server's receipt are dropped.
+ *     slower pick never raises a score; a run out of misses scores below 150; picks after the server's receipt are
+ *     dropped.
  *  5. The screens (happy-dom, on a stand-in clock): the cups show the charge, swap and take a tap in the window only,
- *     keys 1–5 pick, the log is submitted once, a locked stage logs nothing, the reveal and the intro example draw.
+ *     keys 1–5 pick, the log is submitted once (when the misses run out, before the buzzer), a locked stage logs nothing, the reveal and the intro example draw.
  *
  *   bun scripts/cups-check.ts
  */
@@ -24,8 +26,10 @@ import {
   CUPS_LOG_MAX,
   CUPS_LOWER_MS,
   CUPS_PICK_MS,
+  CUPS_CLOCK_MAX_MS,
   CUPS_RESULT_MS,
   CUPS_SHOW_MS,
+  CUPS_SPARE_MS,
   cupsAnswerOf,
   cupsDealProblems,
   cupsFullByMs,
@@ -71,7 +75,7 @@ for (const name of CUPS_LEVEL_NAMES) {
     const again = generateCups(seed, lv(name));
     if (JSON.stringify(p) !== JSON.stringify(again)) rulesOk = false;
     if (cupsDealProblems(p).length || p.rounds.length !== level.rounds || p.allowedErrors !== level.allowedErrors) rulesOk = false;
-    if ((p.level ?? "normal") !== name || p.cupsRev !== 1 || p.timeLimitMs !== cupsLimitFor(p.rounds)) rulesOk = false;
+    if ((p.level ?? "normal") !== name || p.cupsRev !== 1 || p.timeLimitMs !== level.timeLimitMs || cupsLimitFor(p.rounds) > p.timeLimitMs) rulesOk = false;
     let fakes = 0;
     p.rounds.forEach((r, i) => {
       const want = level.fifthFrom !== null && i >= level.fifthFrom ? 5 : level.fourthFrom !== null && i >= level.fourthFrom ? 4 : 3;
@@ -101,6 +105,28 @@ for (const name of CUPS_LEVEL_NAMES) {
     if (fakes !== level.fakes) fakesOk = false;
   }
   ok(rulesOk, `${name}: every deal is deterministic and keeps its rules (rounds, cups per round, stamps, the clock)`);
+  // The level's fixed clock: 120 s or under, and the slowest legal run of ANY deal fits it (worked out from the level's
+  // table: every pick at its window's last moment, the fakes in the slowest rounds they may take, two a round at most).
+  {
+    const n = level.rounds;
+    const line = (a: number, b: number, i: number) => Math.round(a + ((b - a) * i) / (n - 1));
+    let worst = CUPS_INTRO_MS + CUPS_SPARE_MS;
+    const swapMs: number[] = [];
+    for (let i = 0; i < n; i++) {
+      swapMs.push(line(level.swapMs0, level.swapMs1, i));
+      worst += CUPS_SHOW_MS + CUPS_LOWER_MS + line(level.swaps0, level.swaps1, i) * swapMs[i]! + CUPS_PICK_MS + CUPS_RESULT_MS;
+    }
+    let fakesLeft = level.fakes;
+    for (const ms of swapMs.filter((_, i) => i >= level.fakesFrom).sort((a, b) => b - a)) {
+      const here = Math.min(2, fakesLeft);
+      worst += here * ms;
+      fakesLeft -= here;
+    }
+    ok(
+      level.timeLimitMs <= CUPS_CLOCK_MAX_MS && fakesLeft === 0 && worst <= level.timeLimitMs && CUPS_PICK_MS === 5_000,
+      `${name}: a fixed ${level.timeLimitMs / 1000} s clock (120 s or under) holds the slowest legal run of any deal (${worst} ms) with the 5 s pick kept`,
+    );
+  }
   ok(swapsOk, `${name}: swaps and swap times follow their straight lines, never slower than the round before`);
   ok(fakesOk, `${name}: the level's ${level.fakes} fakes, at most two a round, from round ${level.fakesFrom + 1}, never first`);
   ok(picturesOk, `${name}: the drawn cups end where the rules put the charge, fakes go part way and back, swaps arc`);
@@ -154,7 +180,14 @@ ok(Math.abs(cupsGuessFinishChance([3, 3], 0) - 1 / 9) < 1e-12 && Math.abs(cupsGu
   ok(two.rounds[0]!.correct && two.stray === 1, "only the first pick in a window counts");
   // No pick: a miss at the window's end, the next round a fixed time after.
   const none = replayCups(p, []);
-  ok(none.missed === p.rounds.length && none.complete && none.rounds[1]!.startMs === none.rounds[0]!.closeMs + CUPS_RESULT_MS, "no picks: every round is missed on time");
+  ok(
+    none.missed === p.allowedErrors + 1 && !none.complete && none.out && none.rounds.length === p.allowedErrors + 1 && none.endMs === none.rounds[p.allowedErrors]!.closeMs && none.rounds[1]!.startMs === none.rounds[0]!.closeMs + CUPS_RESULT_MS,
+    "no picks: each round is missed on time, and the miss past the allowed ones ends the run (out of misses)",
+  );
+  ok(replayCups(p, [], 1e9).live.phase === "done" && replayCups(p, [], none.endMs! + 10).live.phase === "result", "out of misses: the last result shows, then the run is done");
+  // A pick after the run ended is never read.
+  const after = replayCups(p, [{ slot: 0, t: none.endMs! + CUPS_RESULT_MS + 50_000 }]);
+  ok(after.out && after.rounds.length === p.allowedErrors + 1 && after.stray === 0 && after.correct === 0, "a pick after the run ran out of misses is never read");
   const late = replayCups(p, [{ slot: cupsAnswerOf(r0), t: open0 + CUPS_PICK_MS + 1 }]);
   ok(late.rounds[0]!.pick === null && late.stray === 1, "a pick after the window misses its round and counts for nothing");
   // Live phases.
@@ -201,6 +234,18 @@ for (const name of CUPS_LEVEL_NAMES) {
     }
   }
   ok(perfect200, `${name}: quick right picks score 200 on 100 seeds`);
+  {
+    let outBelow = true;
+    for (let i = 0; i < 100; i++) {
+      const p = generateCups(60_000 + i * 11, lv(name));
+      const quick = cupsPerfectPicks(p, 300);
+      const wrongFrom = p.rounds.length - 1 - p.allowedErrors;
+      const lost = quick.map((x, k) => (k >= wrongFrom ? { ...x, slot: (x.slot + 1) % p.rounds[k]!.cups } : x));
+      const g = gradeCupsLog(p, encodeCupsLog(lost));
+      if (g.finished || !g.replay.out || g.score >= 150 || g.replay.endMs !== lost[lost.length - 1]!.t) outBelow = false;
+    }
+    ok(outBelow, `${name}: a run that runs out of misses on its last round ends there and scores below 150 (100 seeds)`);
+  }
   ok(ranges, `${name}: a finish is 150–200, anything short 0–130`);
   ok(partsAdd, `${name}: the parts add up to the score`);
   ok(guessNeverFinishes, `${name}: no picks, random picks and the leftmost cup every time never finish (100 seeds)`);
@@ -215,10 +260,14 @@ for (const name of CUPS_LEVEL_NAMES) {
   const wrongAt = (k: number) => base.map((x, i) => (i === k ? { ...x, slot: (x.slot + 1) % p.rounds[i]!.cups } : x));
   const one = gradeCupsLog(p, encodeCupsLog(wrongAt(5)));
   ok(one.finished && one.parts.kind === "finish" && one.parts.efficiency === CUPS_CLEAN_MAX - CUPS_CLEAN_PER_ERROR && one.score < gBase.score, `one wrong pick: still a finish, ${CUPS_CLEAN_PER_ERROR} off clean picks (${one.score})`);
-  // More wrong picks than allowed: unfinished, and right less wrong over the rounds.
-  const many = base.map((x, i) => (i < 4 ? { ...x, slot: (x.slot + 1) % p.rounds[i]!.cups } : x));
+  // More wrong picks than allowed: out of misses on the third, unfinished, right less wrong over the rounds; the picks
+  // after it are never read.
+  const many = base.map((x, i) => (i >= 4 && i < 7 ? { ...x, slot: (x.slot + 1) % p.rounds[i]!.cups } : x));
   const gm = gradeCupsLog(p, encodeCupsLog(many));
-  ok(!gm.finished && gm.score === Math.round((130 * (p.rounds.length - 4 - 4)) / p.rounds.length), `four wrong: unfinished, (right − wrong) ÷ rounds × 130 (${gm.score})`);
+  ok(
+    !gm.finished && gm.replay.out && gm.replay.rounds.length === 7 && gm.replay.correct === 4 && gm.score === Math.round((130 * (4 - 3)) / p.rounds.length) && gm.score < 150,
+    `four right then three wrong: out of misses at round 7, unfinished, (right − wrong) ÷ rounds × 130 (${gm.score}), the picks after it not read`,
+  );
   // Monotone: making any one pick wrong, or slower, never raises the score (on a sample of kit runs).
   let monotone = true;
   for (const seed of [5, 6, 7, 8]) {
@@ -312,6 +361,11 @@ for (const name of CUPS_LEVEL_NAMES) {
   ok(drafts[drafts.length - 1] === `cups1:${right0}@${open0 + 250},${wrong1}@${open1 + 400}`, `key ${wrong1 + 1} picks cup ${wrong1 + 1} (${drafts[drafts.length - 1]})`);
   await settle(20);
   ok(m.container.querySelector('[data-cups-hint][data-tone="warn"]') !== null && m.container.querySelectorAll('[data-cups-cup][data-raised="true"]').length === 2, "a wrong pick lifts your cup and the charge's");
+  // Rounds 3 and 4 missed: the third miss ends the run, and the log goes then, before the buzzer.
+  const outAt = replayCups(p, decodeCupsLog(drafts[drafts.length - 1]!, 1e9).picks, 1e9);
+  now = start + outAt.endMs! + 50;
+  await settle(30);
+  ok(outAt.out && submitted.length === 1 && submitted[0] === drafts[drafts.length - 1] && outAt.endMs! < cupsTimeLimitMs(p), "out of misses: the log is submitted when the third miss ends the run, before the buzzer");
   // The buzzer: the log goes once.
   now = start + cupsTimeLimitMs(p) + 10;
   await settle(30);
