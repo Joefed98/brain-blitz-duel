@@ -302,8 +302,8 @@ interface QueuedWord {
   life: number;
   text: string;
   kind: JuiceKind;
-  /** Over you, high over you (centred), or over a rival (index). */
-  at: "head" | "high" | number;
+  /** Over you, high over you (centred), on the bell, or over a rival (index). */
+  at: "head" | "high" | "bell" | number;
   /** Shown only while this holds (the slipstream still yours, still high on the banking). */
   show?: () => boolean;
 }
@@ -361,7 +361,10 @@ function queuedWords(s: Readonly<SlipstreamState>): QueuedWord[] {
   }
   // The bell lap, as the leader starts the last lap.
   const bt = slipstreamBellTick(s);
-  if (bt >= 0 && bt <= s.tick && s.tick - bt < 240) out.push({ t: bt + 15, life: 110, text: "BELL LAP", kind: "au", at: "high" });
+  if (bt >= 0 && bt <= s.tick && s.tick - bt < 240) {
+    out.push({ t: bt, life: 48, text: "DING", kind: "small", at: "bell" });
+    out.push({ t: bt + 15, life: 110, text: "BELL LAP", kind: "au", at: "high" });
+  }
   return out.sort((x, y) => x.t - y.t);
 }
 
@@ -392,15 +395,9 @@ export function slipstreamJuiceNow(s: Readonly<SlipstreamState>): { word: Queued
   return null;
 }
 
-/** The juice word showing now (one at a time), the DING on the bell, and SPRINT while nothing else shows. */
+/** The juice word showing now (one at a time, the bell's DING among them), and SPRINT while nothing else shows. */
 function moments(ctx: CanvasRenderingContext2D, s: Readonly<SlipstreamState>, project: SlipstreamHudProject, head: { x: number; y: number } | null, bell: { x: number; y: number } | null): void {
   if (s.ended) return;
-  // The bell's own DING, on the bell (not a juice word: it sits on the sign).
-  const bt = slipstreamBellTick(s);
-  if (bt >= 0) {
-    const age = (s.tick - bt) / 60;
-    if (bell && age >= 0 && age < 1.4) juice(ctx, "DING", bell.x, bell.y - 26, Math.min(1, age / 0.1) * (1 - Math.max(0, (age - 0.7) / 0.4)), "small");
-  }
   const now = slipstreamJuiceNow(s);
   if (now) {
     const { word, alpha } = now;
@@ -408,6 +405,8 @@ function moments(ctx: CanvasRenderingContext2D, s: Readonly<SlipstreamState>, pr
       const o = rivalAt(s.rivals, word.at, s.tick);
       const q = project(o.pos / SS_M, slipstreamRideE(o.lat, 0), 2.2);
       if (q) juice(ctx, word.text, q.x, q.y - (word.kind === "dim" ? 30 : 50), alpha, word.kind);
+    } else if (word.at === "bell") {
+      if (bell) juice(ctx, word.text, bell.x, bell.y - 26, alpha, word.kind);
     } else if (head) juice(ctx, word.text, word.at === "high" ? SS_HUD_W / 2 : head.x, head.y - (word.at === "high" ? 96 : 58), alpha, word.kind);
     return;
   }
