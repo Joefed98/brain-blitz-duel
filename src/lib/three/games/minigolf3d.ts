@@ -24,6 +24,7 @@ import {
   AdditiveBlending,
   BackSide,
   BoxGeometry,
+  BufferGeometry,
   CanvasTexture,
   CircleGeometry,
   Color,
@@ -31,10 +32,15 @@ import {
   CylinderGeometry,
   DirectionalLight,
   DoubleSide,
+  Float32BufferAttribute,
   Fog,
   Group,
   HemisphereLight,
   IcosahedronGeometry,
+  InstancedMesh,
+  LineBasicMaterial,
+  LineSegments,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   Object3D,
@@ -42,6 +48,7 @@ import {
   MeshStandardMaterial,
   PlaneGeometry,
   PointLight,
+  Quaternion,
   RepeatWrapping,
   RingGeometry,
   SphereGeometry,
@@ -75,7 +82,7 @@ import { createHost, type ThreeHost } from "../host";
 import { liteMaterials } from "../lighting";
 import { project, type CameraMatrices, type Vec3 } from "../projection";
 import type { ThreeView, ThreeViewModule } from "../view";
-import { MG3D_BALL_R, MG3D_M, mg3dBallLift, mg3dCamera, mg3dPlanCamera, mg3dPoint, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
+import { MG3D_BALL_R, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dCamera, mg3dPlanCamera, mg3dPoint, mg3dUnits, mg3dViewDir, mg3dWalls } from "./minigolf3dLayout";
 
 const M = MG3D_M;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -132,18 +139,29 @@ function noiseTex(base: string, amount: number, seed: number, repeat: [number, n
   );
 }
 
-/** The evening sky: violet overhead to rose to the warm horizon, the sun's glow low behind the course. */
+/**
+ * The night sky (Joe's review of #764: the gallery's lit night course, not a sunset): deep navy overhead with stars, a
+ * dusky violet low over the trees, the dark ground below the horizon.
+ */
 function skyTex(): CanvasTexture {
-  return canvasTex(8, 256, (g, w, h) => {
+  return canvasTex(512, 256, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, "#1C2458");
-    gr.addColorStop(0.32, "#26326E");
-    gr.addColorStop(0.44, "#A8648C");
-    gr.addColorStop(0.5, "#FFAD62");
-    gr.addColorStop(0.53, "#4A3A4A");
-    gr.addColorStop(1, "#1A1A14");
+    gr.addColorStop(0, "#0A0F2C");
+    gr.addColorStop(0.28, "#141B48");
+    gr.addColorStop(0.42, "#232D66");
+    gr.addColorStop(0.48, "#3E3A74");
+    gr.addColorStop(0.5, "#5A4C86");
+    gr.addColorStop(0.53, "#16182A");
+    gr.addColorStop(1, "#0C0F0C");
     g.fillStyle = gr;
     g.fillRect(0, 0, w, h);
+    const r = rng(23);
+    for (let i = 0; i < 320; i++) {
+      const y = r() * h * 0.44;
+      g.fillStyle = `rgba(255,255,240,${(0.25 + r() * 0.65 * (1 - y / (h * 0.5))).toFixed(3)})`;
+      const d = r() < 0.12 ? 1.6 : 1;
+      g.fillRect(r() * w, y, d, d);
+    }
   });
 }
 
@@ -169,6 +187,10 @@ function stripeTex(a: string, b: string, n: number, vertical = false): CanvasTex
   });
 }
 
+/** The flag's cloth (m): the gallery's. */
+const FLAG_W = 0.55;
+const FLAG_H = 0.36;
+
 const MARGIN = 70;
 const TEX_K = 2;
 
@@ -185,12 +207,12 @@ function groundTex(h: MgHole): { tex: CanvasTexture; x0: number; y0: number; w: 
   const tex = canvasTex(Math.round(w * TEX_K), Math.round(hgt * TEX_K), (g) => {
     g.scale(TEX_K, TEX_K);
     g.translate(-x0, -y0);
-    // The path round the course.
-    g.fillStyle = "#B58C69";
+    // The lawn round the course (the paths run beside it: buildHole).
+    g.fillStyle = "#2E5A2C";
     g.fillRect(x0, y0, w, hgt);
     const r = rng((h.holeId ?? 7) * 31 + 5);
     for (let i = 0; i < 2600; i++) {
-      g.fillStyle = r() < 0.5 ? "rgba(60,30,10,0.10)" : "rgba(255,240,220,0.10)";
+      g.fillStyle = r() < 0.5 ? "rgba(0,20,0,0.16)" : "rgba(220,255,200,0.06)";
       g.fillRect(x0 + r() * w, y0 + r() * hgt, 1.2, 1.2);
     }
     // The felt.
@@ -441,9 +463,16 @@ interface Mats {
   stripeBlue: MeshStandardMaterial;
   pin: MeshStandardMaterial;
   gold: MeshStandardMaterial;
+  path: MeshStandardMaterial;
+  crown: MeshStandardMaterial;
+  globe: MeshBasicMaterial;
+  bulbLit: MeshBasicMaterial;
+  pool: MeshBasicMaterial;
+  halo: MeshBasicMaterial;
+  wire: LineBasicMaterial;
 }
 
-function buildMats(owned: { dispose(): void }[]): Mats {
+function buildMats(owned: { dispose(): void }[], glow: Texture): Mats {
   const t = <T extends Texture>(x: T): T => {
     owned.push(x);
     return x;
@@ -482,40 +511,15 @@ function buildMats(owned: { dispose(): void }[]): Mats {
     stripeBlue: new MeshStandardMaterial({ map: t(stripeTex("#3A6FD0", "#F4F1E8", 8, true)), roughness: 0.6, side: DoubleSide }),
     pin: new MeshStandardMaterial({ map: t(stripeTex("#C8283A", "#F4F1E8", 8)), roughness: 0.5 }),
     gold: new MeshStandardMaterial({ color: 0xe2b450, metalness: 0.85, roughness: 0.3 }),
+    path: new MeshStandardMaterial({ map: t(noiseTex("#C9B48E", 0.25, 6, [1, 8])), roughness: 0.95 }),
+    crown: new MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true }),
+    // The lit things glow in every tier (unlit: the lite tier's Lambert would drop an emissive).
+    globe: new MeshBasicMaterial({ color: 0xffe9be, toneMapped: false }),
+    bulbLit: new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    pool: new MeshBasicMaterial({ map: glow, color: 0xffcf8a, transparent: true, opacity: 0.32, blending: AdditiveBlending, depthWrite: false }),
+    halo: new MeshBasicMaterial({ map: glow, color: 0xfff0c8, transparent: true, opacity: 0.6, blending: AdditiveBlending, depthWrite: false }),
+    wire: new LineBasicMaterial({ color: 0x1a1a1a }),
   };
-}
-
-/** A low-poly tree (trunk and three foliage lumps). */
-function tree(mats: Mats, r: () => number, scale: number): Group {
-  const g = new Group();
-  const trunk = new Mesh(new CylinderGeometry(0.08 * scale, 0.12 * scale, 1.2 * scale, 6), mats.trunk);
-  trunk.position.y = 0.6 * scale;
-  g.add(trunk);
-  for (let i = 0; i < 3; i++) {
-    const s = (0.55 + r() * 0.35) * scale;
-    const f = new Mesh(new IcosahedronGeometry(s, 0), mats.leaf);
-    f.position.set((r() - 0.5) * 0.5 * scale, (1.4 + i * 0.35) * scale, (r() - 0.5) * 0.5 * scale);
-    f.castShadow = true;
-    g.add(f);
-  }
-  return g;
-}
-
-/** A lamp post with its glowing globe. */
-function lampPost(mats: Mats, owned: { dispose(): void }[], glow: Texture): Group {
-  const g = new Group();
-  const pole = new Mesh(new CylinderGeometry(0.03, 0.04, 1.9, 8), mats.pole);
-  pole.position.y = 0.95;
-  g.add(pole);
-  const globe = new Mesh(new SphereGeometry(0.13, 16, 12), mats.bulb);
-  globe.position.y = 2.0;
-  g.add(globe);
-  const halo = new Mesh(new PlaneGeometry(0.9, 0.9), new MeshBasicMaterial({ map: glow, color: 0xfff0c8, transparent: true, opacity: 0.55, blending: AdditiveBlending, depthWrite: false }));
-  halo.position.y = 2.0;
-  halo.userData["billboard"] = 1;
-  g.add(halo);
-  owned.push(halo.material as Material);
-  return g;
 }
 
 /** A half-pipe tunnel in stripes (the neighbouring holes' props). */
@@ -724,19 +728,20 @@ function buildHole(h: MgHole, mats: Mats, scene: Object3D, glow: Texture, softwa
     loop.rotation.y = -Math.atan2(by - ay, bx - ax);
     group.add(loop);
   }
-  // The pin and the gold flag with the hole's number.
+  // The pin and the big gold flag with the hole's number (the gallery's: a 1.5 m pin, a 0.55 × 0.36 m cloth at its
+  // top), its cloth turned each frame to the camera at a win and back down the hole otherwise (draw()).
   const pin = new Group();
-  const pole = new Mesh(keep(new CylinderGeometry(0.012, 0.012, 0.8, 8)), mats.pin);
-  pole.position.y = 0.4;
+  const pole = new Mesh(keep(new CylinderGeometry(0.018, 0.018, MG3D_PIN_H, 8)), mats.pin);
+  pole.position.y = MG3D_PIN_H / 2;
+  pole.castShadow = true;
   pin.add(pole);
-  const flagTex = canvasTex(128, 88, (g, w, hh) => {
-    const gr = g.createLinearGradient(0, 0, w, hh);
-    gr.addColorStop(0, "#E6A43A");
-    gr.addColorStop(1, "#B9742A");
-    g.fillStyle = gr;
+  const flagTex = canvasTex(128, 84, (g, w, hh) => {
+    g.fillStyle = "#F2C75C";
     g.fillRect(0, 0, w, hh);
-    g.fillStyle = "#111111";
-    g.font = "900 66px Archivo, system-ui, sans-serif";
+    g.fillStyle = "rgba(120,70,10,0.18)";
+    g.fillRect(0, hh - 8, w, 8);
+    g.fillStyle = "#1A1408";
+    g.font = "900 62px Archivo, system-ui, sans-serif";
     g.textAlign = "center";
     g.textBaseline = "middle";
     g.fillText(String(number), w / 2, hh / 2 + 4);
@@ -744,53 +749,93 @@ function buildHole(h: MgHole, mats: Mats, scene: Object3D, glow: Texture, softwa
   owned.push(flagTex);
   const flagMat = new MeshStandardMaterial({ map: flagTex, side: DoubleSide, roughness: 0.7 });
   owned.push(flagMat);
-  const flagGeo = keep(new PlaneGeometry(0.34, 0.23, 10, 2));
-  flagGeo.translate(0.17, 0, 0);
+  const flagGeo = keep(new PlaneGeometry(FLAG_W, FLAG_H, 14, 4));
+  flagGeo.translate(FLAG_W / 2, 0, 0);
   const flag = new Mesh(flagGeo, flagMat);
-  flag.position.y = 0.67;
+  flag.position.set(0.016, MG3D_PIN_H - FLAG_H / 2, 0);
   flag.castShadow = true;
   pin.add(flag);
   const cup = mg3dUnits(h.cup.x, h.cup.y);
   pin.position.set(cup[0], 0, cup[2]);
   group.add(pin);
   const flagBase = new Float32Array((flagGeo.attributes["position"] as BufferAttribute).array);
-  // Round the hole: lamp posts with bulb strings along both sides, the neighbouring holes with their striped tunnels
-  // out to the screen's edges, trees beyond.
+  // Round the hole, the gallery's lit night course (golfScene.js buildCourse): a path along each long side, lamp posts
+  // between the fence and the paths with strings of coloured bulbs sagging from post to post and a warm pool of light
+  // under each lamp, the neighbouring holes with their striped tunnels beyond the paths, and a wood of trees beyond
+  // them and behind the cup. Posts, globes, bulbs, pools and trees are instanced (a few draw calls for all of them).
   const r = rng((h.holeId ?? 3) * 977 + 13);
   const bx0 = h.box.x * M;
   const by0 = h.box.y * M;
   const bw = h.box.w * M;
   const bh = h.box.h * M;
-  const posts: [number, number][] = [];
-  for (let i = 0; i < 3; i++) for (const side of [0, 1]) posts.push([side ? bx0 + bw + 0.55 : bx0 - 0.55, by0 + (bh * (i + 0.5)) / 3]);
-  for (const [x, z] of posts) {
-    const lp = lampPost(mats, owned, glow);
-    lp.position.set(x, 0, z);
-    group.add(lp);
+  const mat4 = new Matrix4();
+  const quat = new Quaternion();
+  const at = (x: number, y: number, z: number, sx = 1, sy = sx, sz = sx) => mat4.compose(new Vector3(x, y, z), quat, new Vector3(sx, sy, sz));
+  for (const side of [-1, 1]) {
+    const path = new Mesh(keep(new PlaneGeometry(1.2, bh + 6)), mats.path);
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(side < 0 ? bx0 - 1.15 : bx0 + bw + 1.15, 0.003, by0 + bh / 2);
+    path.receiveShadow = true;
+    group.add(path);
   }
+  const perSide = Math.max(3, Math.ceil(bh / 4.5) + 1);
+  const posts: [number, number][] = [];
+  for (let i = 0; i < perSide; i++) for (const side of [0, 1]) posts.push([side ? bx0 + bw + 0.4 : bx0 - 0.4, by0 - 0.4 + ((bh + 0.8) * i) / (perSide - 1)]);
+  const poles = new InstancedMesh(keep(new CylinderGeometry(0.045, 0.065, 3.0, 8)), mats.pole, posts.length);
+  const globes = new InstancedMesh(keep(new SphereGeometry(0.2, 14, 10)), mats.globe, posts.length);
+  const pools = new InstancedMesh(keep(new CircleGeometry(1.8, 28)), mats.pool, posts.length);
+  pools.renderOrder = 1;
+  const haloGeo = keep(new PlaneGeometry(1.5, 1.5));
+  posts.forEach(([x, z], i) => {
+    poles.setMatrixAt(i, at(x, 1.5, z));
+    globes.setMatrixAt(i, at(x, 3.1, z));
+    quat.setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
+    pools.setMatrixAt(i, at(x, 0.008, z));
+    quat.identity();
+    const halo = new Mesh(haloGeo, mats.halo);
+    halo.position.set(x, 3.1, z);
+    halo.userData["billboard"] = 1;
+    group.add(halo);
+  });
+  poles.castShadow = true;
+  group.add(poles, globes, pools);
+  const bulbCols = [0xffd26a, 0xff6a8a, 0x6ad7ff, 0x8aff8a].map((c) => new Color(c));
+  const strings: number[] = [];
+  const bulbAt: Vec3[] = [];
   for (const side of [0, 1]) {
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i + 1 < perSide; i++) {
       const a = posts[i * 2 + side]!;
       const b = posts[(i + 1) * 2 + side]!;
-      for (let k = 1; k < 9; k++) {
-        const u = k / 9;
-        const bulb = new Mesh(keep(new SphereGeometry(0.03, 8, 6)), k % 2 ? mats.bulb : mats.bulbWarm);
-        bulb.position.set(a[0] + (b[0] - a[0]) * u, 2.0 - 0.45 * 4 * u * (1 - u), a[1] + (b[1] - a[1]) * u);
-        group.add(bulb);
+      let prev: Vec3 | null = null;
+      for (let k = 0; k <= 12; k++) {
+        const u = k / 12;
+        const p: Vec3 = [a[0] + (b[0] - a[0]) * u, 2.85 - Math.sin(u * Math.PI) * 0.35, a[1] + (b[1] - a[1]) * u];
+        if (k > 0 && k < 12) bulbAt.push(p);
+        if (prev) strings.push(...prev, ...p);
+        prev = p;
       }
     }
   }
+  const bulbs = new InstancedMesh(keep(new SphereGeometry(0.045, 8, 6)), mats.bulbLit, bulbAt.length);
+  bulbAt.forEach((p, i) => {
+    bulbs.setMatrixAt(i, at(p[0], p[1], p[2]));
+    bulbs.setColorAt(i, bulbCols[i % bulbCols.length]!);
+  });
+  group.add(bulbs);
+  const wireGeo = keep(new BufferGeometry());
+  wireGeo.setAttribute("position", new Float32BufferAttribute(strings, 3));
+  group.add(new LineSegments(wireGeo, mats.wire));
   const lamps: PointLight[] = [];
   if (!software) {
-    for (const [x, z] of [posts[0]!, posts[5]!]) {
-      const l = new PointLight(0xffe2b0, 2.2, 5, 1.6);
-      l.position.set(x, 1.9, z);
+    for (const [x, z] of [posts[0]!, posts[posts.length - 1]!]) {
+      const l = new PointLight(0xffd59a, 4, 7, 1.6);
+      l.position.set(x, 2.9, z);
       group.add(l);
       lamps.push(l);
     }
   }
   for (const side of [-1, 1]) {
-    const cx = side < 0 ? bx0 - 2.4 : bx0 + bw + 2.4;
+    const cx = side < 0 ? bx0 - 3.0 : bx0 + bw + 3.0;
     const strip = new Mesh(keep(new PlaneGeometry(1.6, bh + 2)), mats.felt);
     strip.rotation.x = -Math.PI / 2;
     strip.position.set(cx, 0.002, by0 + bh / 2);
@@ -811,13 +856,34 @@ function buildHole(h: MgHole, mats: Mats, scene: Object3D, glow: Texture, softwa
     far.position.set(cx + side * 3.2, 0.002, by0 + bh / 2);
     group.add(far);
   }
-  for (let i = 0; i < 16; i++) {
-    const a = r() * Math.PI * 2;
-    const d = Math.max(bw, bh) * 0.5 + 5 + r() * 7;
-    const tr = tree(mats, r, 0.8 + r() * 0.6);
-    tr.position.set(bx0 + bw / 2 + Math.cos(a) * d, 0, by0 + bh / 2 + Math.sin(a) * d);
-    group.add(tr);
+  // The wood: along both sides beyond the neighbouring holes, and behind the cup's end (none at the tee's end, where
+  // the plan camera stands).
+  const cupEnd = h.cup.y > h.tee.y ? 1 : -1;
+  const trees: [number, number, number][] = [];
+  for (let i = 0; i < 40; i++) {
+    const side = i % 2 ? 1 : -1;
+    const x = side < 0 ? bx0 - 7.6 - r() * 8 : bx0 + bw + 7.6 + r() * 8;
+    const z = cupEnd > 0 ? by0 - 2 + r() * (bh + 10) : by0 - 8 + r() * (bh + 10);
+    trees.push([x, z, 1.3 + r() * 1.4]);
   }
+  for (let i = 0; i < 12; i++) {
+    const x = bx0 - 5 + r() * (bw + 10);
+    const z = cupEnd > 0 ? by0 + bh + 3.5 + r() * 6 : by0 - 3.5 - r() * 6;
+    trees.push([x, z, 1.6 + r() * 1.5]);
+  }
+  const trunks = new InstancedMesh(keep(new CylinderGeometry(0.08, 0.12, 0.8, 6)), mats.trunk, trees.length);
+  const crowns = new InstancedMesh(keep(new IcosahedronGeometry(1, 1)), mats.crown, trees.length * 3);
+  const leaf = new Color();
+  trees.forEach(([x, z, sc], i) => {
+    trunks.setMatrixAt(i, at(x, 0.4 * sc, z, sc));
+    leaf.setHSL(0.3 + r() * 0.05, 0.45, 0.2 + r() * 0.07);
+    for (let j = 0; j < 3; j++) {
+      const rr = (0.55 - j * 0.1) * sc;
+      crowns.setMatrixAt(i * 3 + j, at(x + (r() - 0.5) * 0.3 * sc, (1.0 + j * 0.38) * sc, z + (r() - 0.5) * 0.3 * sc, rr));
+      crowns.setColorAt(i * 3 + j, leaf);
+    }
+  });
+  group.add(trunks, crowns);
   owned.push(...geos);
   const bills: Object3D[] = [];
   group.traverse((o) => {
@@ -846,11 +912,11 @@ class MinigolfView implements ThreeView<MinigolfState> {
 
   constructor(private readonly host: ThreeHost, private readonly canvas: HTMLCanvasElement) {
     const scene = host.scene;
-    this.mats = buildMats(this.owned);
     this.glow = glowTex();
     this.owned.push(this.glow);
-    scene.background = new Color(0x2b2f62);
-    scene.fog = new Fog(0x6a4a74, 18, 55);
+    this.mats = buildMats(this.owned, this.glow);
+    scene.background = new Color(0x10143a);
+    scene.fog = new Fog(0x1f1d44, 20, 60);
     const skyT = skyTex();
     this.owned.push(skyT);
     const sky = new Mesh(new SphereGeometry(90, 24, 16), new MeshBasicMaterial({ map: skyT, side: BackSide, fog: false, depthWrite: false }));
@@ -858,10 +924,11 @@ class MinigolfView implements ThreeView<MinigolfState> {
     scene.add(sky);
     // The dusky violet fill from the sky and a soft key from the tee's side (the evening's lamps on the near faces), so
     // the walls, stone and felt read as the mockup's even evening light; the sun stays the warm rim behind the course.
-    scene.add(new HemisphereLight(0xc4bcf0, 0x6a6048, 1.75));
+    scene.add(new HemisphereLight(0xb4b4f2, 0x4a4434, 1.6));
     this.fill = new DirectionalLight(0xfff0e0, 1.35);
     scene.add(this.fill, this.fill.target);
-    this.sun = new DirectionalLight(0xffa25a, 1.9);
+    // The warm floodlight from beyond the course (the gallery's low key; no longer a sunset's orange).
+    this.sun = new DirectionalLight(0xffc58c, 1.7);
     this.sun.castShadow = !host.software;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.bias = -0.0004;
@@ -1036,13 +1103,16 @@ class MinigolfView implements ThreeView<MinigolfState> {
     }
     // The flag waves (harder at a win).
     const pos = parts.flag.geometry.attributes["position"] as BufferAttribute;
-    const amp = out?.win ? 0.05 : 0.022;
-    const speed = out?.win ? 9 : 4;
+    const amp = out?.win ? 0.07 : 0.035;
+    const speed = out?.win ? 8 : 4;
     for (let i = 0; i < pos.count; i++) {
       const x = parts.flagBase[i * 3]!;
-      pos.setZ(i, Math.sin(x * 18 - (nowMs / 1000) * speed) * amp * (x / 0.34));
+      const k = x / FLAG_W;
+      pos.setZ(i, Math.sin(x * 11 - (nowMs / 1000) * speed) * amp * k);
+      pos.setY(i, parts.flagBase[i * 3 + 1]! - k * k * 0.03);
     }
     pos.needsUpdate = true;
+
     // The ball.
     const holedNow = s.holed[Math.min(s.hole, 4)] === 1 && (s.phase === MG_PAUSE || s.over === 1);
     const lift = mg3dBallLift(s);
@@ -1102,7 +1172,12 @@ class MinigolfView implements ThreeView<MinigolfState> {
       this.ring.position.set(q[0], 0.005, q[2]);
     }
     // The main view.
-    const cam = mg3dCamera(s, f.w, f.h, endS);
+    // The aim camera keeps the ball clear above the tip and the switch on this canvas (the world box at f.oy, ×k).
+    const cam = mg3dCamera(s, f.w, f.h, endS, { oy: f.oy, k });
+    // The cloth turns to the camera (the gallery's win: the number read square on, never mirrored), about the pin.
+    const v = cam.view;
+    const eye = [0, 1, 2].map((j) => -(v[j * 4]! * v[12]! + v[j * 4 + 1]! * v[13]! + v[j * 4 + 2]! * v[14]!));
+    parts.pin.rotation.y = Math.atan2(eye[0]! - parts.pin.position.x, eye[2]! - parts.pin.position.z);
     this.host.setCamera(cam);
     this.host.render(f.w, f.h, ratio);
     // Where the ball and the cup are on the HUD (world px of the view).

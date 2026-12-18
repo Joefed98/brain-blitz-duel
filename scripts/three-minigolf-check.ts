@@ -17,18 +17,26 @@
  *  3. The switch and loading: Crazy Golf's view is a dynamic import from the engine's gate, off by default
  *     (THREE_ENGINE_GAMES), drawn for golfRev 5 only (older stamps keep the 2D renderer), the layout module never
  *     imports three.js, and three.js is imported only under src/lib/three/.
+ *  4. The ball is never hidden (Joe's review of #764): on every aiming state of the proven runs (Putt and Chip aim from
+ *     the same camera and the same ball), at 375 × 667 and 390 × 844 as the stage lays them out (the 3D canvas over the
+ *     arena slot, the world box in it, the Putt / Chip switch on the world box's foot: measured in Chromium), the ball's
+ *     on-screen box overlaps neither the tip's box ("DRAG BACK · LET GO TO PUTT / CHIP", taken across the full width)
+ *     nor the switch's box, in 3D (through the aim camera on that canvas) and in 2D (golfRev 5's 2D camera); and the
+ *     loss camera frames the ball, the cup, the flag's top and the bunker nearest the cup (a run lost on feather putts).
  *
  *   bun scripts/three-minigolf-check.ts
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { THREE_ENGINE_GAMES } from "../src/config/threeConfig";
-import { MG_BALL_R, MG_LEVEL_NAMES, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, minigolfGameFor, type MinigolfState } from "../src/lib/arcade/minigolf";
+import { MG_AIM, MG_BALL_R, MG_INPUT_PUTT, MG_LEVEL_NAMES, MINIGOLF_HOLES, MINIGOLF_REV_D6, MINIGOLF_REV_SIG, MINIGOLF_W, mgStrokeLimit, minigolfGameFor, type MinigolfState } from "../src/lib/arcade/minigolf";
+import { recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+import { MG5_SHOT_CSS, MG5_VIEW_H, mg5Camera2D, mg5TipRect } from "../src/lib/arcade/minigolfV5.renderer";
 import { MINIGOLF_HOLES_BANK_V5 } from "../src/lib/duel/minigolfHolesBankV5.server";
 import { pickMinigolfHolesV5 } from "../src/lib/duel/sports.server";
 import { THREE_VIEWS } from "../src/lib/three/gate";
 import { project, type CameraMatrices, type Vec3 } from "../src/lib/three/projection";
-import { MG3D_BALL_R, MG3D_M, mg3dBallLift, mg3dCamera, mg3dHole, mg3dPlanCamera, mg3dPoint, mg3dShot, mg3dSphere, mg3dUnits, mg3dWalls, type Mg3dWall } from "../src/lib/three/games/minigolf3dLayout";
+import { MG3D_BALL_R, MG3D_M, MG3D_PIN_H, mg3dBallLift, mg3dBox, mg3dCamera, mg3dHole, mg3dPlanCamera, mg3dPoint, mg3dShot, mg3dSphere, mg3dUnits, mg3dWalls, type Box, type Mg3dFit, type Mg3dWall } from "../src/lib/three/games/minigolf3dLayout";
 import { playCourseV5, WITNESS_FILE_V5 } from "./minigolf-holes-bank-v5";
 import type { WitnessFile } from "./minigolf-holes-bank";
 
@@ -44,6 +52,50 @@ const BOXES: [number, number][] = [
   [390, 720],
 ];
 const W = JSON.parse(readFileSync(WITNESS_FILE_V5, "utf8")) as WitnessFile;
+
+/**
+ * The play screens as the stage lays them out (css px, measured in Chromium on the practice page, Dec 2026): the 3D
+ * canvas covers the arena slot; the world box (390 × 720 world px, drawn at k) sits in it at (ox, oy); the Putt / Chip
+ * switch is MG5_SHOT_CSS.h tall, MG5_SHOT_CSS.bottom above the world box's foot, SHOT_W wide and centred on it.
+ */
+const SCREENS: { name: string; cw: number; ch: number; ox: number; oy: number; k: number }[] = [
+  { name: "375×667", cw: 375, ch: 599, ox: 25, oy: 0, k: 324 / MINIGOLF_W },
+  { name: "390×844", cw: 390, ch: 776, ox: 0, oy: 0, k: 1 },
+];
+const SHOT_W = 108;
+const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+/** The tip's and the switch's boxes on a screen's canvas (css px). */
+function footBoxes(sc: (typeof SCREENS)[number]): { tip: Box; shot: Box } {
+  const t = mg5TipRect(MG5_VIEW_H);
+  const foot = sc.oy + MG5_VIEW_H * sc.k;
+  return {
+    tip: { left: sc.ox + t.x * sc.k, right: sc.ox + (t.x + t.w) * sc.k, top: sc.oy + t.y * sc.k, bottom: sc.oy + (t.y + t.h) * sc.k },
+    shot: { left: sc.ox + (MINIGOLF_W * sc.k) / 2 - SHOT_W / 2, right: sc.ox + (MINIGOLF_W * sc.k) / 2 + SHOT_W / 2, top: foot - MG5_SHOT_CSS.bottom - MG5_SHOT_CSS.h, bottom: foot - MG5_SHOT_CSS.bottom },
+  };
+}
+let aimSeen = 0;
+let aimWorst3d = -Infinity;
+let aimWorst2d = -Infinity;
+/** The ball clear of the tip and the switch while aiming, in 3D and in 2D, on every screen. */
+function ballClear(s: MinigolfState, what: string): void {
+  for (const sc of SCREENS) {
+    const { tip, shot } = footBoxes(sc);
+    const fit: Mg3dFit = { oy: sc.oy, k: sc.k };
+    const cam = mg3dCamera(s, sc.cw, sc.ch, 0, fit);
+    const ball3 = mg3dBox(cam, mg3dSphere(mg3dUnits(s.x, s.y, MG3D_BALL_R), MG3D_BALL_R, 12));
+    aimWorst3d = Math.max(aimWorst3d, ball3.bottom - tip.top);
+    ok(!overlaps(ball3, tip) && !overlaps(ball3, shot), `${what} ${sc.name} 3D: the ball (${ball3.top.toFixed(1)}–${ball3.bottom.toFixed(1)} px) is hidden by the tip (from ${tip.top.toFixed(1)}) or the switch (from ${shot.top.toFixed(1)})`);
+    const c2 = mg5Camera2D(s, MG5_VIEW_H);
+    const bx = sc.ox + (c2.x + (s.x / 256) * c2.k) * sc.k;
+    const by = sc.oy + (c2.y + (s.y / 256) * c2.k) * sc.k;
+    const br = MG_BALL_R * c2.k * sc.k;
+    const ball2: Box = { left: bx - br, right: bx + br, top: by - br, bottom: by + br };
+    aimWorst2d = Math.max(aimWorst2d, ball2.bottom - tip.top);
+    ok(!overlaps(ball2, tip) && !overlaps(ball2, shot), `${what} ${sc.name} 2D: the ball (${ball2.top.toFixed(1)}–${ball2.bottom.toFixed(1)} px) is hidden by the tip (from ${tip.top.toFixed(1)}) or the switch (from ${shot.top.toFixed(1)})`);
+    ok(ball3.top >= sc.oy - 1 && ball2.top >= sc.oy - 1, `${what} ${sc.name}: the ball is on screen`);
+  }
+  aimSeen++;
+}
 const view = readFileSync("src/lib/three/games/minigolf3d.ts", "utf8");
 
 // ---------------------------------------------------------------- 1. the bounds rule
@@ -161,6 +213,7 @@ for (const lv of MG_LEVEL_NAMES) {
             }
           }
         }
+        if (mg3dShot(s) === "aim") ballClear(s, `${lv} ${holes.join("-")} tick ${s.tick}`);
         ok(JSON.stringify(s) === before, `${lv} tick ${s.tick}: the cameras leave the state untouched`);
       }
       if (game.isOver(s)) break;
@@ -180,6 +233,58 @@ ok(/new BoxGeometry\(w \* M, 0\.6, d \* M\)/.test(view) && /const w = \(b\.x1 - 
 ok(/g\.arc\(x, y, rr, 0, Math\.PI \* 2\);/.test(view) && /const rr = p\.r \/ 256;/.test(view), "the pads are painted on their own circles");
 ok(/g\.arc\(cx, cy, MG_CUP_R, 0, Math\.PI \* 2\);/.test(view), "the cup is painted at the sim's MG_CUP_R");
 ok(/mgInWaterV3\(h, ux, uy\)/.test(view) && /mgInSandV3\(h, ux, uy\)/.test(view), "ponds and bunkers are painted from the sim's own tests");
+
+// ---------------------------------------------------------------- 4. the ball is never hidden; the loss frame
+ok(aimSeen > 150, `enough aiming states measured (${aimSeen})`);
+ok(aimWorst3d < 0 && aimWorst2d < 0, `the ball's foot stays above the tip's top (3D worst ${aimWorst3d.toFixed(1)} px, 2D worst ${aimWorst2d.toFixed(1)} px)`);
+{
+  // A run lost on feather putts on the last hole (the witness run to the last hole): the loss camera's frame.
+  let losses = 0;
+  for (const lv of MG_LEVEL_NAMES) {
+    let x = (MG_LEVEL_NAMES.indexOf(lv) * 577 + 11) >>> 0;
+    const draw = () => ((x = (Math.imul(x, 1103515245) + 12345) >>> 0), (Math.imul(x ^ (x >>> 15), 0x2c1b3c6d) >>> 0) ^ (x >>> 7)) >>> 0;
+    const picks = pickMinigolfHolesV5(lv, draw);
+    const holes = picks.map((e) => e.id);
+    const pars = picks.map((e) => e.pars[MG_LEVEL_NAMES.indexOf(lv)]!);
+    const { events: proven } = playCourseV5(holes, pars, lv, W);
+    const game = minigolfGameFor(pars, MINIGOLF_REV_SIG, { holes, level: lv });
+    const byTick = new Map(proven.map((e) => [e.t, e]));
+    const events: ArcadeInputEvent[] = [];
+    let s: MinigolfState = game.init(1);
+    while (!game.isOver(s)) {
+      const t = s.tick + 1;
+      let ev: ArcadeInputEvent | null = null;
+      if (s.hole === MINIGOLF_HOLES - 1) {
+        if (s.phase === MG_AIM && s.tick % 20 === 0) {
+          const last = s.strokes === mgStrokeLimit(MINIGOLF_REV_SIG, pars[s.hole]!, lv) - 1;
+          recordInput(events, { t, k: MG_INPUT_PUTT, a: 4096, b: 0, c: last ? 140 : 1, d: 0 }, game.inputRanges);
+          ev = events[events.length - 1]!;
+        }
+      } else ev = byTick.get(t) ?? null;
+      s = game.step(s, ev);
+    }
+    if (s.holed[MINIGOLF_HOLES - 1] === 1) continue;
+    losses++;
+    const h = mg3dHole(s);
+    const pts: Vec3[] = [mg3dUnits(s.x, s.y, MG3D_BALL_R), mg3dUnits(h.cup.x, h.cup.y), mg3dUnits(h.cup.x, h.cup.y, MG3D_PIN_H)];
+    const cup = mg3dUnits(h.cup.x, h.cup.y);
+    const near = (h.sands ?? []).map((sd) => mg3dUnits(sd.x, sd.y)).filter((c) => Math.hypot(c[0] - cup[0], c[2] - cup[2]) < 3);
+    near.sort((a, b) => Math.hypot(a[0] - cup[0], a[2] - cup[2]) - Math.hypot(b[0] - cup[0], b[2] - cup[2]));
+    if (near[0]) pts.push(near[0]);
+    for (const sc of SCREENS) {
+      const cam = mg3dCamera(s, sc.cw, sc.ch, 1.5, { oy: sc.oy, k: sc.k });
+      const inFrame = pts.every((p) => {
+        const q = project(cam, p);
+        return q.depth > -1 && q.depth < 1 && q.x >= 0 && q.x <= sc.cw && q.y >= sc.oy && q.y <= sc.oy + MG5_VIEW_H * sc.k;
+      });
+      ok(inFrame, `${lv} ${holes.join("-")} ${sc.name}: the loss frame holds the ball, the cup, the flag's top${near[0] ? " and the bunker by the cup" : ""}`);
+      // The greyed ball stands clear above the RUN BANKED pill (34 px tall, 22 px above the view's foot).
+      const ballY = project(cam, pts[0]!).y;
+      ok(ballY + 12 * sc.k < sc.oy + (MG5_VIEW_H - 22 - 34) * sc.k, `${lv} ${sc.name}: the greyed ball (${ballY.toFixed(0)} px) is clear of the RUN BANKED pill`);
+    }
+  }
+  ok(losses >= 3, `enough lost runs framed (${losses})`);
+}
 
 // ---------------------------------------------------------------- 2. observe only (the view's source)
 {
@@ -217,4 +322,4 @@ if (failures.length) {
   console.log(`FAIL: ${failures.length} failed, ${passed} passed (three-minigolf-check)`);
   process.exit(1);
 }
-console.log(`PASS: ${passed} three-minigolf checks (${measured} ball placements, worst ${worstBall.toFixed(2)} px; ${walls} walls, worst ${worstWall.toFixed(2)} px)`);
+console.log(`PASS: ${passed} three-minigolf checks (${measured} ball placements, worst ${worstBall.toFixed(2)} px; ${walls} walls, worst ${worstWall.toFixed(2)} px; ${aimSeen} aiming states, the ball's foot at worst ${(-aimWorst3d).toFixed(1)} px (3D) and ${(-aimWorst2d).toFixed(1)} px (2D) above the tip)`);

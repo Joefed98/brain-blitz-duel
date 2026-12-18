@@ -75,33 +75,89 @@ landing; no round-3 frame), `minigolf-levels-*` (Easy..Expert, 3D aim). Taken wi
 Playwright's virtual clock, the rest in real time from a dev warp (`devWarp`, development only) into proven runs. The
 header is today's shared header: the signed header (#739 B) and reveal (#745 B) are PR #760's.
 
-## Every difference from the mockup
+Re-shot after Joe's review of #764 (every sheet, both sizes): aim, chip, hole start, shrink, start strip, map, win,
+loss, signature and levels. The loss runs are now the witness's strokes with the holing putt played short. Each frame
+comes from a fresh practice deal, so the holes and numbers differ between sizes and between 3D and 2D; in the
+signature sheet the 3D "score card" and "chip onto a landing pad" frames caught the next hole's plan rather than the card
+and the landing (the burst's frame picker, unchanged).
+
+## Joe's review of #764 (Crazy Golf notes 4–7; display and layout only)
+
+The sim, scoring, stamp (golfRev 5) and every check line are unchanged; the bounds rule still holds (three-minigolf-check).
+
+4. **The ball is never hidden.** The tip and the Putt / Chip switch stay where the mockup has them (the tip
+   `MG5_TIP_FOOT` = 106 world px above the view's foot, the switch 16 css px above the world box's foot); the cameras
+   keep the ball clear above them while aiming (Putt and Chip aim from the same camera):
+   - 3D: the aim camera keeps the gallery's place (1.9 m behind, 0.95 m up) and is pitched down only as far as needed so
+     the drawn ball's foot stands `MG5_TIP_GAP` (8 world px) above the tip's top on the canvas it is drawn on
+     (`mg3dAimPitch`, solved on the sphere's own screen box; the view passes where the world box lies in its canvas).
+     The roll starts from that same view.
+   - 2D: golfRev 5's own 2D camera (`mg5Camera2D`) fits the hole into the view above the tip's band, so the ball anywhere
+     on the fairway is above the tip and the switch (golfRev 3/4 keep `minigolfCamera`).
+   - Proof: three-minigolf-check part 4, on every aiming state of the proven runs (four levels, two courses each) at
+     375×667 and 390×844 as the stage lays them out (measured in Chromium: the 3D canvas over the arena slot, 375×599 and
+     390×776; the world box 324×599 at x 25 and 390×720 at the top; the switch 108×52): the ball's screen box overlaps
+     neither the tip's box (taken across the full width) nor the switch's, in 3D and in 2D. Worst: 8.0 px clear (3D),
+     35.8 px (2D). With the pitch switched off the same assertion fails (195 states at 390×844).
+5. **The lit night course** (3D plan, hole start and every 3D frame; ported from golfScene.js `buildCourse`): a night
+   sky (navy to a violet horizon, stars; no sun disc or orange band), dark lawn round the course (no brown margin), a
+   path along each long side, lamp posts (3 m, glowing globes with halos, a warm pool of light on the ground under each)
+   between the fence and the paths, strings of gold, pink, cyan and green bulbs sagging from post to post, the
+   neighbouring holes beyond the paths, and a wood of 52 trees along both sides and behind the cup. Posts, globes,
+   pools, bulbs, trunks and crowns are instanced (one draw call each), the strings one line set; the lights are unlit
+   materials, so they glow in the software tier too. The key light is a warm floodlight from beyond the course.
+6. **Win**: the gallery's big numbered flag (a 1.5 m pin, a 0.55 × 0.36 m gold cloth with the hole's number) at every
+   hole, its cloth turned to the camera each frame (read square on at the win, never mirrored); the win camera at
+   2.5 m, a little higher, aimed just to the right of the pin so the whole flag is in the frame. **RUN BANKED pill**:
+   it now comes at 1.9 s (win) / 1.3 s (loss) and fades in over 120 ms with its words, so it is whole for most of the
+   3.4 s hold even when a slow frame starts the finish's clock late (the 3D win had been caught mid-fade, a blank-looking
+   outline). Every finish (2D and 3D, win and loss) ends on the filled pill; nothing else draws a pill there.
+7. **Loss**: the camera stands high behind the ball (at least 4.6 m up, the gallery's 5.9 m pose) on the line from the
+   ball to the cup and draws back until the ball, the cup, the flag's top and the bunker nearest the cup (within 3 m)
+   are all inside the frame (three-minigolf-check part 4 proves it on runs lost on the last hole at every level). The
+   sheets' loss run is now the mockup's: the witness's strokes on the last hole with its holing putt played short (the
+   power cut that leaves the ball nearest the cup), not feather putts from the tee.
+
+## Every difference from the mockup (after the review fixes)
 
 1. **Header**: today's shared header, not #739 B (PR #760's job).
-2. **Below the world**: at 390×844 a ~25 px strip of the 2D scene's brick shows under the 3D canvas; at 375×667 a strip
-   of about 30 px. The mockup's 3D scene runs to the screen's bottom.
-3. **Putt / Chip and the tip** sit in the world about 130 px higher at 390×844 than the mockup's (bottom of the world
-   box, not of the screen); at 375×667 they are where the mockup has them. The switch is the design-system Segmented
-   control (navy, blue ring) rather than the mockup's own pill.
-4. **Aim camera**: a little higher and further back; the putter is a slimmer navy shaft whose gold head hides under the
-   ball and the tip pill (the mockup's head shows big below the ball); the tip pill overlaps the ball at 390×844.
-5. **Sky and light**: an orange sunset horizon with a violet sky; the mockup's aim frames are a deeper navy dusk. Party
-   bulbs are fewer; the lamp posts stand at the course's corners, not along a path.
-6. **Neighbouring holes**: the mockup's plan shows neighbouring lanes with striped tunnels to the screen's edges; ours
-   shows the hole alone on the earth with lamps and bulbs (no neighbour lanes), framed to fill the view.
-7. **Plan at hole start (3D)**: no pulsing ring on the ball (the 2D plan has it); the plan is squared to the hole's box
-   and seen from a little lower.
-8. **Map (open)**: stroke 1's line is missing in the warped shots (the trail is kept by the stage as it plays; a warp
+2. **Below the world**: at 390×844 a ~25 px strip of the 2D scene's brick shows under the 3D canvas; at 375×667 about
+   30 px. The mockup's 3D scene runs to the screen's bottom.
+3. **Putt / Chip and the tip** sit in the world box, about 70 px higher at 390×844 than the mockup's (the mockup's are at
+   the screen's foot); at 375×667 about where the mockup has them. The switch is the design-system Segmented control
+   (navy, blue ring), not the mockup's own pill.
+4. **Aim camera**: pitched a little further down than the mockup's (more felt, the horizon and props higher in the
+   frame) so the ball clears the tip; the ball is smaller on screen than the mockup's and sits a little higher. The
+   putter is a slimmer navy shaft whose gold head hides under the ball (the mockup's head shows big below the ball).
+5. **2D fallback**: the hole is fitted above the tip's band, so it is drawn a little smaller than before and leaves an
+   empty band of terrace at its foot (the mockup has no 2D frame).
+6. **Night course**: the props round the hole are the mockup's, but the hole's own box is wider and shorter than the
+   mockup's long lane, so the lamps stand at its corners and middles (three or four a side), not along a long avenue;
+   the wood is denser close behind the castle in the low view than the mockup's; no moon or sun.
+7. **Neighbouring holes**: plain felt lanes with a striped tunnel each, cut by the frame's edges; the mockup's have
+   walls and more props.
+8. **Plan at hole start (3D)**: no pulsing ring on the ball (the 2D plan has it); the plan is squared to the hole's box
+   and seen from a little lower and nearer, so the hole fills more of the frame and the trees show only at the top.
+9. **Map (open)**: stroke 1's line is missing in the warped shots (the trail is kept by the stage as it plays; a warp
    skips it); in play it is drawn.
-9. **Landing pads**: not in the mockup at all (the signature is new): absorb as dark violet rings, spring as orange and
-   white rings, deflect as a gold plate with its arrow.
-10. **Chip**: the arc's dots are cream, and in 3D its gold landing ring can sit behind a wall from the low camera.
-11. **Win**: the camera is low by the cup from the side the ball came; the flag's numbered cloth often faces away (the
-    mockup's faces the camera); the RUN BANKED pill carries "n of 5 holed · to par", not a score.
-12. **Loss**: the camera is high behind where the ball stopped, looking along the way on (the next gate when a wall
-    stands between it and the cup), so the cup is not always in the frame as in the mockup.
-13. **Score card and pad frames**: no mockup frame (round 1's card was the reference).
-14. **Numbers** (score, par, strokes, holes) differ: the build's frames come from real proven runs.
+10. **Landing pads**: not in the mockup at all (the signature is new): absorb as dark violet rings, spring as orange and
+    white rings, deflect as a gold plate with its arrow.
+11. **Chip**: the arc's dots are cream, and in 3D its gold landing ring can sit behind a wall from the low camera.
+12. **Win**: the camera is low by the cup from the side the ball came (the first side clear of walls), so the
+    background differs hole to hole (a castle wall, the fence, trees); the RUN BANKED pill carries "n of 5 holed · to
+    par", not a score.
+13. **Loss**: when the last stroke stops far from the cup the frame draws back to hold the ball and the cup, so the
+    flag and the bunker are smaller than the mockup's close frame; where the hole has no bunker within 3 m of the cup
+    none is framed. The mockup's loss is a wider plan of the whole hole (both walls and the castle wall at the tee); the
+    build's is closer and angled along the ball-to-cup line.
+14. **Score card and pad frames**: no mockup frame (round 1's card was the reference).
+15. **2D loss**: the 2D fallback has no finish camera; it shows the whole hole from above with the ball near the cup,
+    not the mockup's close frame (the mockup has no 2D frame).
+16. **Frame time of the night course**: not measured against the old scene on this machine (see the checks below);
+    the dressing is instanced (about 10 extra draw calls plus one halo per lamp and two point lights outside the
+    software tier).
+17. **Numbers** (score, par, strokes, holes) differ: the build's frames come from real proven runs on random practice
+    deals.
 
 ## Decisions (Joe travelling; the option closest to the mockup)
 
@@ -130,8 +186,29 @@ header is today's shared header: the signed header (#739 B) and reveal (#745 B) 
 17. Live bands moved to golfRev 5's spec; bands not re-measured beyond the bot's probe.
 18. Not regenerated: the tile and poster (the tile is a hand-made state).
 19. Sheets: no throwaway merge of PR #760.
+20. (Review of #764) The ball is kept clear by the cameras, not by moving the tip and switch: the mockup has them at
+    the screen's foot, and moving them below the world box would cross the bottom-clearance rules; the 3D aim camera is
+    pitched only as far as needed, the 2D camera fits the hole above the tip.
+21. (Review) The big flag stands at every hole (the mockup's pin is 1.5 m in every frame), its cloth always turned to
+    the camera, so the number is never read mirrored.
+22. (Review) The RUN BANKED pill comes earlier (1.9 s win, 1.3 s loss) with a 120 ms fade, the hold unchanged at 3.4 s.
+23. (Review) The loss camera holds at least 4.6 m up (above the lamps' strings of bulbs, which it otherwise passed
+    through) and frames the nearest bunker within 3 m of the cup.
+24. (Review) The night look keeps the felt as bright as before (the floodlight and the sky fill), so the hole reads as
+    the mockup's lit course rather than a dark one.
 
 ## Checks run locally (on this branch; "main" = /home/user/mainwt at bf811eed)
+
+**After Joe's review of #764** (notes 4–7, on this tree): **pass**: crazy-golf-v5-check (6753), three-minigolf-check
+(27871, with the new ball-clear and loss-framing assertions; `repeat-check` 10/10), minigolf-check (1534),
+arcade-play-check (minigolf, warm dev server: frame 17.2 ms, the default 2D view), bottom-clearance-check (minigolf),
+arcade-device-bottom-check (minigolf, all 6 configurations), arcade-fx-check (203385), design-lint-check, tsc. No check
+line, threshold or fixture changed. 3D frame time: the play check drives the default (2D) view; a hand probe of the 3D
+view under software GL (SwiftShader, DPR 2, the full tier) read about 300–365 ms a frame, which is the software
+rasteriser, not a phone; an A/B against the old scene could not be completed (the shared dev servers were killed for
+memory mid-run), so the 3D frame cost on a phone is for Joe's device test.
+
+Before the review:
 
 The held lines are in `check-lines.md`. New checks were run 10 times (`repeat-check`: crazy-golf-v5-check 10/10,
 three-minigolf-check 10/10).

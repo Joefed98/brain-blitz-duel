@@ -25,7 +25,7 @@ import {
   MINIGOLF_W,
   type MinigolfState,
 } from "@/lib/arcade/minigolf";
-import { MG5_END_HOLD_MS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5PlanRect, mg5Reset } from "@/lib/arcade/minigolfV5.renderer";
+import { MG5_END_HOLD_MS, MG5_SHOT_CSS, MG_PRESENT, MG_PRESENT_TIP, drawMinigolfV5, mg5OnMapButton, mg5PlanRect, mg5Reset } from "@/lib/arcade/minigolfV5.renderer";
 import { drawMinigolfCourse, drawMinigolfFinish, drawMinigolfPlay, minigolfShowsFinish, minigolfCamera, minigolfSceneFor, noteMinigolfHud, MINIGOLF_BG, MINIGOLF_VIEW_H, type MinigolfAim } from "@/lib/arcade/minigolf.renderer";
 import { courseArtKey } from "@/lib/arcade/skins/minigolfCourse";
 import { SPORTS_CHECKPOINT_INTERVAL } from "@/lib/arcade/sportsKit";
@@ -273,7 +273,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           v5 && !rotate ? (
             // golfRev 5 (the signed mockup): the Putt / Chip switch on the world's foot, dimmed under the open map (the
             // landscape board keeps it under the board, upright, as golfRev 3).
-            <div ref={(el) => void (MG_PRESENT.shotEl = el)} data-game-controls="shot" className="pointer-events-none absolute inset-x-0 flex justify-center px-3" style={{ bottom: 16, opacity: mapOpen ? 0.45 : 1 }}>
+            <div ref={(el) => void (MG_PRESENT.shotEl = el)} data-game-controls="shot" className="pointer-events-none absolute inset-x-0 flex justify-center px-3" style={{ bottom: MG5_SHOT_CSS.bottom, opacity: mapOpen ? 0.45 : 1 }}>
               <div className="pointer-events-auto">
                 <Segmented
                   label="Shot"

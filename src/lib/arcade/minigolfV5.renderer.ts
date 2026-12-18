@@ -36,7 +36,7 @@ import {
 } from "./minigolf";
 import { px } from "./engine";
 import { reducedMotion } from "./art.renderer";
-import { drawMinigolfCourse, minigolfCamera, withMinigolfHoleScale, type MinigolfCamera } from "./minigolf.renderer";
+import { drawMinigolfCourse, withMinigolfHoleScale, type MinigolfCamera } from "./minigolf.renderer";
 
 /** The play view's height (world px) on golfRev 5 (the same as golfRev 3's). */
 export const MG5_VIEW_H = 720;
@@ -59,6 +59,37 @@ export interface MgRect {
 
 /** The MAP button (44 px, top right, under the stroke chip) and the open plan's panel (the width of the view). */
 export const MG5_MAP_BTN: MgRect = { x: MINIGOLF_W - 12 - 44, y: 66, w: 44, h: 44 };
+/**
+ * The aim's foot (Joe's review of #764: the ball is never hidden): the tip "DRAG BACK · LET GO TO PUTT" stands
+ * MG5_TIP_FOOT world px above the view's foot, MG5_TIP_H tall, over the full width it may take; the Putt / Chip switch
+ * (minigolf.tsx, the stage's overlay, css px) sits MG5_SHOT_CSS.bottom above the world box's foot, MG5_SHOT_CSS.h tall.
+ * Both views keep the ball above them while aiming: the 2D camera fits the hole above MG5_AIM_FOOT, the 3D aim camera
+ * pitches so the ball's foot clears the tip (minigolf3dLayout.ts mg3dPose). three-minigolf-check proves it.
+ */
+export const MG5_TIP_FOOT = 106;
+export const MG5_TIP_H = 28;
+export const MG5_SHOT_CSS = { bottom: 16, h: 52 };
+/** World px kept clear above the tip (the ball's foot never comes lower than the tip's top less this). */
+export const MG5_TIP_GAP = 8;
+/** The band at the view's foot the 2D hole is fitted above (world px). */
+export const MG5_AIM_FOOT = MG5_TIP_FOOT + MG5_TIP_GAP;
+/** The tip's rect (world px): the full width, so the check holds wherever the ball lies across the view. */
+export function mg5TipRect(viewH = MG5_VIEW_H): MgRect {
+  return { x: 0, y: viewH - MG5_TIP_FOOT, w: MINIGOLF_W, h: MG5_TIP_H };
+}
+/**
+ * golfRev 5's 2D camera: the hole's box fitted (10 px margin, at most ×1.3) into the view above the aim's foot band, so
+ * the ball anywhere on the fairway sits clear above the tip and the switch (display only; the pointer reads a pull, not a
+ * point on the course).
+ */
+export function mg5Camera2D(s: Pick<MinigolfState, "course" | "hole">, viewH = MG5_VIEW_H): MinigolfCamera {
+  const h = s.course[Math.min(s.hole, MINIGOLF_HOLES - 1)]!;
+  const b = h.box;
+  const room = viewH - MG5_AIM_FOOT;
+  const k = Math.min(MINIGOLF_W / (b.w + 20), room / (b.h + 20), 1.3);
+  return { k, x: MINIGOLF_W / 2 - (b.x + b.w / 2) * k, y: room / 2 - (b.y + b.h / 2) * k };
+}
+
 export function mg5MapPanel(viewH = MG5_VIEW_H): MgRect {
   return { x: 8, y: 118, w: MINIGOLF_W - 16, h: viewH - 118 - 120 };
 }
@@ -781,9 +812,15 @@ function drawJuice(ctx: CanvasRenderingContext2D, nowMs: number): void {
   }
 }
 
-/** The finish: the status chip, the IN! word (a win), then the RUN BANKED pill. */
-export const MG5_BANK_WIN_MS = 2400;
-export const MG5_BANK_LOSS_MS = 1600;
+/**
+ * The finish: the status chip, the IN! word (a win), then the RUN BANKED pill. Joe's review of #764 (a blank pill in
+ * the 3D win): the pill comes at 1.9 s (a win) or 1.3 s (a loss) and fades in over 120 ms with its words, so it is
+ * whole for most of the hold even when a slow frame starts the finish's clock late, and is never seen as an empty
+ * outline.
+ */
+export const MG5_BANK_WIN_MS = 1900;
+export const MG5_BANK_LOSS_MS = 1300;
+export const MG5_BANK_FADE_MS = 120;
 /** How long the stage holds a finished golfRev 5 run on screen before submitting it. */
 export const MG5_END_HOLD_MS = 3400;
 
@@ -816,7 +853,8 @@ function drawFinish(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: numb
     const k = fade(300, 600);
     if (k > 0) pill(ctx, MINIGOLF_W / 2, 52, out.limit ? "STROKE LIMIT" : "TIME UP", { tone: "bad", align: "center", alpha: k });
   }
-  const bankA = fade(out.win ? MG5_BANK_WIN_MS : MG5_BANK_LOSS_MS, (out.win ? MG5_BANK_WIN_MS : MG5_BANK_LOSS_MS) + 400);
+  const bankAt = out.win ? MG5_BANK_WIN_MS : MG5_BANK_LOSS_MS;
+  const bankA = fade(bankAt, bankAt + MG5_BANK_FADE_MS);
   if (bankA <= 0) return;
   const holed = s.holed.filter((v) => v === 1).length;
   const line = `${holed} of ${MINIGOLF_HOLES} holed · ${toParText(s, MINIGOLF_HOLES - 1)}`;
@@ -891,7 +929,7 @@ export function drawMinigolfHudV5(ctx: CanvasRenderingContext2D, s: MinigolfStat
   if (aim && !aim.chip) drawPower(ctx, aim.power, MG_PRESENT.lastPower, viewH);
   else if (aim && aim.chip) drawPower(ctx, aim.power, null, viewH);
   // The tip stays up while the shot is drawn back (as the mockup's aim frame), once the hole-start plan has gone.
-  if (s.phase === MG_AIM && !s.over && !MG_PRESENT.mapOpen && mg5StartShrink(s) >= 1 && mg5CardAge(s) < 0) pill(ctx, MINIGOLF_W / 2, viewH - 78 - 28, (aim ? aim.chip : MG_PRESENT_TIP.chip) ? "DRAG BACK · LET GO TO CHIP" : "DRAG BACK · LET GO TO PUTT", { align: "center", size: 12 });
+  if (s.phase === MG_AIM && !s.over && !MG_PRESENT.mapOpen && mg5StartShrink(s) >= 1 && mg5CardAge(s) < 0) pill(ctx, MINIGOLF_W / 2, viewH - MG5_TIP_FOOT, (aim ? aim.chip : MG_PRESENT_TIP.chip) ? "DRAG BACK · LET GO TO CHIP" : "DRAG BACK · LET GO TO PUTT", { align: "center", size: 12 });
   drawJuice(ctx, nowMs);
   if (plan?.mode === "open") {
     const r = plan.rect;
@@ -934,7 +972,7 @@ export function mg5OnMapButton(x: number, y: number): boolean {
  */
 export function drawMinigolfV5(ctx: CanvasRenderingContext2D, s: MinigolfState, nowMs: number, drawScene: () => void, viewH = MG5_VIEW_H): void {
   MG_PRESENT.three = false;
-  const cam: MinigolfCamera = minigolfCamera(s, viewH);
+  const cam: MinigolfCamera = mg5Camera2D(s, viewH);
   const h = mg5Hole(s);
   drawScene();
   ctx.save();
