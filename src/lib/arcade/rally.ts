@@ -822,13 +822,13 @@ export const rallyTallGame: ArcadeGame<RallyState, ArcadeInputEvent | null> = {
 
 /** The court height (px) a stored round's rallyRev plays on. */
 export function rallyWorldHFor(rev?: number | null): number {
-  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE) return RALLY_V10_H;
+  if (rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE) return RALLY_V10_H;
   return rev === RALLY_REV_TALL || rev === RALLY_REV_TARGET || rev === RALLY_REV_STRICT ? RALLY_TALL_H : RALLY_WORLD_H;
 }
 
 /** The court width (px) a stored round's rallyRev plays on. */
 export function rallyWorldWFor(rev?: number | null): number {
-  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE ? RALLY_V10_W : RALLY_WORLD_W;
+  return rev === RALLY_REV_BONUS || rev === RALLY_REV_CURVE || rev === RALLY_REV_STD || rev === RALLY_REV_LIVES || rev === RALLY_REV_LADDER || rev === RALLY_REV_OVERCHARGE || rev === RALLY_REV_PLACE ? RALLY_V10_W : RALLY_WORLD_W;
 }
 
 /* ================= Scoring targets (rallyRev 7, 18 Oct 2026) ================= */
@@ -1119,8 +1119,9 @@ function stepBonus(state: RallyState, input: ArcadeInputEvent | null): RallyStat
   let placeAt = state.placeAt ?? 0;
   let placeKind = state.placeKind ?? 0;
   let placeX = state.placeX ?? 0;
-  const cornerW = Math.trunc((W * RALLY_V16_CORNER_PCT) / 100);
-  const cornerY = (RALLY_HUD_H + RALLY_WALL + Math.trunc((RALLY_V10_H - RALLY_PADDLE_LIFT - RALLY_HUD_H - RALLY_WALL) / RALLY_V16_CORNER_DEPTH)) * 256;
+  const corner = rallyV16Corner(W);
+  const cornerW = corner.w;
+  const cornerY = corner.y * 256;
   const placed = (kind: number, pts: number, bx: number) => {
     placePts += pts;
     placeAt = tick;
@@ -1806,6 +1807,10 @@ export const RALLY_V16_CORNER_PTS = 3;
 export const RALLY_V16_PAD_PTS = 2;
 export const RALLY_V16_TARGET_PTS = 5;
 export const RALLY_V16_PLAIN_PTS = 1;
+/** rallyRev 16's far-corner pads in px (the sim's own box; the renderers draw it): each the outer `w` of the court's width, from the far wall down to `y`. */
+export function rallyV16Corner(W: number): { w: number; y: number } {
+  return { w: Math.trunc((W * RALLY_V16_CORNER_PCT) / 100), y: RALLY_HUD_H + RALLY_WALL + Math.trunc((RALLY_V10_H - RALLY_PADDLE_LIFT - RALLY_HUD_H - RALLY_WALL) / RALLY_V16_CORNER_DEPTH) };
+}
 /** The latest placement's kind (render only): the court's words and lights. */
 export const RALLY_V16_KIND_PLAIN = 1;
 export const RALLY_V16_KIND_PAD = 2;
@@ -1838,6 +1843,9 @@ export const RALLY_STD_SPEC_V16: StdSpec = {
     { key: "streak", label: "Best streak", max: RALLY_V16_STREAK_MAX, how: `your most returns in a row without a miss, all of it for ${RALLY_V16_LINES.normal.streakFull}` },
   ],
 };
+
+/** rallyRev 16's core line at Normal (points → 0…150), the curve LIVE_BANDS lists. */
+export const RALLY_V16_BAND_CURVE = bandCurve([0, RALLY_V16_LINES.normal.pointsFull], [0, RALLY_V16_POINTS_MAX]);
 
 /** The points a rallyRev 16 state counts towards its Points part: its placements, plus those won in the Overcharge window once more. */
 export function rallyV16Points(state: RallyState): number {

@@ -1619,6 +1619,9 @@ export const BEAT_STD_SPEC_V15: StdSpec = {
   parts: BEAT_STD_SPEC_V14.parts.map((p) => (p.key === "core" ? { ...p, max: BEAT_V15_MAX.core } : p.key === "streak" ? { ...p, max: BEAT_V15_MAX.streak } : p)),
 };
 
+/** beatRev 15's core line at Normal (accuracy → 0…120), the curve LIVE_BANDS lists. */
+export const BEAT_V15_BAND_CURVE = bandCurve([0, BEAT_V11_ACC_FULL], [0, BEAT_V15_MAX.core]);
+
 const beatStreak25ByLevel = new Map<string, ArcadeGame<BeatState, ArcadeInputEvent | null>>();
 /** beatRev 15 at a level (Normal when none): beatRev 14's game at that level, scored with the Perfect streak worth 25. */
 function beatStreak25For(level?: Level | null): ArcadeGame<BeatState, ArcadeInputEvent | null> {
