@@ -381,7 +381,8 @@ function fakeHost(): ThreeHost {
     pass("switch: the ?3d= URL flag is honoured in development builds only (THREE_URL_FLAG_GAMES is empty, so production ignores it)");
   else fail(`switch: the URL flag's production list is ${JSON.stringify(THREE_URL_FLAG_GAMES)} (must be empty), or its rule changed`);
   const views = Object.keys(THREE_VIEWS);
-  if (views.join(" ") === "tilt bomb gravity clayshoot") pass("switch: four registered views, in order");
+  // Pending Joe's yes, 18 Dec 2026 (the Action redesign build adds Orbit's and Iron Wall's views after Clay Shoot).
+  if (views.join(" ") === "tilt bomb gravity clayshoot orbit bastion") pass("switch: six registered views, in order");
   else fail(`switch: 3D views for ${views.join(", ")}`);
   const light = ["src/lib/three/gate.ts", "src/lib/three/view.ts", "src/lib/three/projection.ts", "src/lib/three/rig.ts", "src/lib/three/games/tilt3dLayout.ts", "src/components/puzzles/useArenaThreeView.ts", "src/components/puzzles/ArcadeCanvasStage.tsx", "src/components/duel/RoundIntro.tsx"];
   const heavy = light.filter((f) => /from\s+["']three(\/[^"']*)?["']/.test(readFileSync(f, "utf8")));

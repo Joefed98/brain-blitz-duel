@@ -1137,3 +1137,10 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## The Action and Strategy redesign build (18 Dec 2026, branch `claude/vibrant-darwin-05lisz`)
+
+From the signed Action gallery (#712) and Strategy gallery (#714). Stamps dealt: **`orbitRev` 19** (`ORBIT_REV_CHASE`:
+orbitRev 18 with no SET CHECKPOINT at any level; deal pin `orbitPreChase`; `docs/arcade-standard/orbit.md`).
+Display only: Orbit's 3D chase view (`src/lib/three/games/orbit3d.ts`, three-orbit-check) and its gallery finishes.
+Legacy fixture recorded on main before the stamp: `scripts/fixtures/orbit-chase-legacy.json.gz` (orbit-chase-check).

@@ -31,7 +31,7 @@ import {
 } from "@/lib/arcade/bastionTank";
 import { bastionScene, bastionSceneKey, bastionSummaryHeight, bastionSummaryRows, bastionTankArtGameFor, BT2_ART_BG, BT_SUMMARY_W, paintBastionSummary, type BtSummaryData } from "@/lib/arcade/bastionTank.renderer";
 import { bastionEndHoldMs, bastionWaveTallies } from "@/lib/arcade/bastionLook";
-import { bastionBaseMax, bastionPlanOf, bastionTotalHp, BT2_WAVE_COUNT, BT3_DRONES } from "@/lib/arcade/bastionTank";
+import { BASTION_REV_LADDER, bastionBaseMax, bastionPlanOf, bastionTotalHp, BT2_WAVE_COUNT, BT3_DRONES } from "@/lib/arcade/bastionTank";
 import { bastionTankLedger } from "@/lib/duel/bastionLedger";
 import { canvasRatio } from "@/lib/battery";
 import { ArtStill } from "@/components/puzzles/ArtStill";
@@ -259,6 +259,9 @@ function TankStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps
       diagKey="bastion"
       label={gameDisplayName("bastion")}
       background={BT2_ART_BG}
+      // The Action redesign build (18 Dec 2026; display only): the 3D world from the wall where the 3D engine draws
+      // (gate.ts) on the ladder's skyline (bastionRev 5 on); today's 2D renderer otherwise and for older stamps.
+      view3d={(rev ?? 0) >= BASTION_REV_LADDER ? "bastion" : undefined}
       fitWorld
       scene={bastionScene}
       sceneKey={bastionSceneKey}

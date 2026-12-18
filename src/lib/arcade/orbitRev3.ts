@@ -59,6 +59,7 @@ import {
   ORBIT_REV_BIG,
   ORBIT_REV_LOST,
   ORBIT_REV_OC,
+  ORBIT_REV_CHASE,
   orbitBigPlanets,
   orbitXpRev,
   inside,
@@ -638,6 +639,11 @@ export interface OrbitRev3State extends BandFields {
   cpNone?: number;
   /** Easy (cpAuto) only: the automatic checkpoints used so far (the respawn count re-arms, so slips count these). */
   cpUsed?: number;
+  /**
+   * orbitRev 19 only (the Action redesign build, 18 Dec 2026): 1 = SET CHECKPOINT is not offered and its input is never
+   * honoured, at every level (Easy's automatic checkpoints stay). Folded into the checkpoint checksum last.
+   */
+  noCp?: number;
   tick: number;
   rng: number;
   cur: number;
@@ -720,6 +726,8 @@ function isOver(state: OrbitRev3State): boolean {
 export function orbitRev3CanSetCheckpoint(state: OrbitRev3State): boolean {
   // Levels: Easy sets its checkpoints itself and Expert has none, so neither offers SET CHECKPOINT.
   if (state.cpAuto || state.cpNone) return false;
+  // orbitRev 19: no SET CHECKPOINT at any level.
+  if (state.noCp) return false;
   return state.ended === 0 && state.flying === 0 && !(state.warp ?? 0) && state.checkpoint < 0 && state.respawns > 0;
 }
 
@@ -1387,6 +1395,8 @@ export function orbitWorldWFor(rev?: number | null): number {
 /** The start for a stored bank-course orbitRev (4–8), or null for an earlier one. */
 export function orbitRev3StartFor(rev: number | null | undefined, extras?: OrbitExtras | null, level?: unknown): ((planets: Planet[], worldW: number, holes: OrbitHole[]) => OrbitRev3State) | null {
   // orbitRev 17 (the lost flight): orbitRev 16's start at the stored level, with the rule on.
+  // orbitRev 19: orbitRev 18's start with SET CHECKPOINT gone.
+  if (rev === ORBIT_REV_CHASE) return (planets, worldW, holes) => ({ ...initLostFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS, level), noCp: 1 });
   if (rev === ORBIT_REV_LOST || rev === ORBIT_REV_OC) return (planets, worldW, holes) => initLostFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS, level);
   // Levels (orbitRev 16 only): the stored level's rules; Normal and no level are initBigFrom exactly.
   if (rev === ORBIT_REV_BIG) return (planets, worldW, holes) => initLevelFrom(planets, worldW, holes, extras ?? ORBIT_NO_EXTRAS, level);
@@ -1714,7 +1724,7 @@ export function orbitStartForPuzzle(p: { orbitRev?: number | undefined; planets?
   if (!start || !p.planets || p.planets.length === 0) return null;
   const planets = decodeRev3Planets(p.planets);
   const holes = decodeOrbitHoles(p.holes ?? []);
-  if (p.orbitRev !== ORBIT_REV_OC) return () => start(planets, ORBIT_REV3_WORLD_W, holes);
+  if (p.orbitRev !== ORBIT_REV_OC && p.orbitRev !== ORBIT_REV_CHASE) return () => start(planets, ORBIT_REV3_WORLD_W, holes);
   // orbitRev 18 (Overcharge, stage 12 O3): orbitRev 17's start plus the window from the room seed (the puzzle's own, else
   // the one the engine's init is given), the same for every player.
   return (seed?: number) => ({ ...start(planets, ORBIT_REV3_WORLD_W, holes), oc: ocWindow(p.seed ?? seed ?? 0, ORBIT_REV3_RUN_TICKS), ocExtra: 0 });
@@ -1817,15 +1827,19 @@ export function orbitLinesSpec(L: Readonly<OrbitLines>): StdSpec {
 /** orbitRev 17's parts at Normal: the stamp rooms, the Daily and rated play deal. */
 export const ORBIT_STD_V17: StdSpec = orbitLinesSpec(ORBIT_V17_LINES);
 /** A state's spec: its orbitRev 17 lines' (the level's), else ORBIT_STD. */
-export function orbitStdSpecOf(state: Pick<OrbitRev3State, "lost" | "lvl" | "oc">): StdSpec {
+export function orbitStdSpecOf(state: Pick<OrbitRev3State, "lost" | "lvl" | "oc" | "noCp">): StdSpec {
   const L = orbitLinesOf(state);
   if (!L) return ORBIT_STD;
   const spec = L === ORBIT_V17_LINES ? ORBIT_STD_V17 : orbitLinesSpec(L);
   // orbitRev 18 (Overcharge): orbitRev 17's parts and words under its own stamp.
+  // orbitRev 19 (no SET CHECKPOINT): the same parts and words under its own stamp.
+  if (state.noCp) return { ...spec, rev: ORBIT_REV_CHASE };
   return state.oc ? { ...spec, rev: ORBIT_REV_OC } : spec;
 }
 /** orbitRev 18's parts at Normal. */
 export const ORBIT_STD_V18: StdSpec = { ...ORBIT_STD_V17, rev: ORBIT_REV_OC };
+/** orbitRev 19's parts at Normal (orbitRev 18's, no SET CHECKPOINT). */
+export const ORBIT_STD_V19: StdSpec = { ...ORBIT_STD_V17, rev: ORBIT_REV_CHASE };
 /** The words for the planets an Overcharge window added (empty with no window). */
 export function orbitOcText(state: Pick<OrbitRev3State, "oc" | "ocExtra">): string {
   if (!state.oc) return "";

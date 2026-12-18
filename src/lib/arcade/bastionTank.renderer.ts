@@ -2265,8 +2265,11 @@ function drawBastionWorld(ctx: CanvasRenderingContext2D, state: BastionTankState
   // Stage 12 N3's skyline (forts, walls, dunes) on bastionRev 5+ only; older stamps keep their layers' keys and pixels.
   const sky = state.rev >= BASTION_REV_LADDER;
   const skyKey = sky ? ":sky" : "";
-  if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.from, lanes, sky));
-  deviceLayer(ctx, `bastion-set:${set.to}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.to, lanes, sky), set.mix);
+  // The 3D view (bastion3d.ts) draws the field, road and town itself and the backdrop's sky and wall as its background.
+  if (!worldOnly) {
+    if (set.mix < 1) deviceLayer(ctx, `bastion-set:${set.from}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.from, lanes, sky));
+    deviceLayer(ctx, `bastion-set:${set.to}${road}${skyKey}`, (c) => paintBackdropFor(c, world, set.to, lanes, sky), set.mix);
+  }
   tankFog = BT_SETTING_LOOK[set.mix < 0.5 ? set.from : set.to].fog;
   const plan = bastionPlanOf(state);
   const weakPct = bastionWeakPctOf(state);
@@ -2688,6 +2691,41 @@ export const BASTION_FX: ArcadeFxSpec<BastionTankState> = {
 export function drawBastionTankArt(ctx: CanvasRenderingContext2D, state: BastionTankState, size: CanvasSize): void {
   arcadeFx(ctx, BASTION_FX, state, () => drawBastionWorld(ctx, state), size);
 }
+
+/** Set only while the 3D view's overlay draws (bastion3d.ts): the world's pieces without the painted backdrop. */
+let worldOnly = false;
+
+/**
+ * Iron Wall's 3D view (the Action redesign build, 18 Dec 2026; display only): everything today's renderer draws over
+ * the backdrop (tanks on their rectangles, drones, shells, impacts, the gun, the crosshair, the HUD and the end card),
+ * on the 3D world, in world px (390 × 720) as the stage draws it.
+ */
+export function drawBastionOverWorld(ctx: CanvasRenderingContext2D, state: BastionTankState, size: CanvasSize): void {
+  worldOnly = true;
+  try {
+    arcadeFx(ctx, BASTION_FX, state, () => drawBastionWorld(ctx, state), size);
+  } finally {
+    worldOnly = false;
+  }
+}
+
+/** The backdrop a state shows (its setting cross-fade, road and skyline), painted on a 390 × 720 context: the 3D view's sky and wall. */
+export function paintBastionBackdrop(ctx: CanvasRenderingContext2D, state: BastionTankState): string {
+  const set = bastionSettingMix(state);
+  const world = { x0: 0, x1: W, y0: 0, y1: H };
+  const lanes = bastionLanesOf(state);
+  const sky = state.rev >= BASTION_REV_LADDER;
+  const to = set.mix >= 0.5 ? set.to : set.from;
+  paintBackdropFor(ctx, world, to, lanes, sky);
+  return `${to}:${lanes}:${sky ? 1 : 0}`;
+}
+
+/** The key paintBastionBackdrop would return (the 3D view repaints its background only when it changes). */
+export function bastionBackdropKey(state: BastionTankState): string {
+  const set = bastionSettingMix(state);
+  return `${set.mix >= 0.5 ? set.to : set.from}:${bastionLanesOf(state)}:${state.rev >= BASTION_REV_LADDER ? 1 : 0}`;
+}
+
 
 export const bastionTankArtGame = { ...bastionTankGame, draw: drawBastionTankArt };
 /** bastionRev 3's (Iron Wall's) game with the art. */
