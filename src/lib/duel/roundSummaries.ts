@@ -1757,6 +1757,16 @@ const commonGroundSummary: SummaryBuilder = (result) => {
     summary: `${pairs} ${pairs === 1 ? "pair" : "pairs"}`,
     detail: wrong ? [`${wrong} wrong ${wrong === 1 ? "tap" : "taps"}`] : [],
   };
+}
+
+/** Three Cups (Dec 2026): right picks of the run's rounds, and the wrong or missed ones (the server's own count). */
+const cupsSummary: SummaryBuilder = (result, puzzle) => {
+  const rounds = puzzle.type === "cups" ? puzzle.rounds.length : Number(result.extra?.["rounds"] ?? 0);
+  const right = Number(result.extra?.["correct"] ?? 0);
+  const wrong = Number(result.extra?.["wrong"] ?? 0);
+  const missed = Number(result.extra?.["missed"] ?? 0);
+  const detail = [wrong ? `${wrong} wrong` : "", missed ? `${missed} missed` : ""].filter(Boolean);
+  return { summary: `${right} / ${rounds} right`, detail: detail.length ? [detail.join(", ")] : [] };
 };
 
 const lightUpSummary: SummaryBuilder = (result, puzzle) => {
@@ -1995,6 +2005,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   kakuro: gridSummary,
   queens: gridSummary,
   commonground: commonGroundSummary,
+  cups: cupsSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2112,6 +2123,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   kakuro: () => null,
   queens: () => null,
   commonground: () => null,
+  cups: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

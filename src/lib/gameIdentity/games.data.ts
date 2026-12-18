@@ -29,6 +29,7 @@ export const GAME_IDENTITY_DATA = {
   maze: { finish: "Today's trace", finishGap: null, has: "dead-end note", feel: null, overcharge: "no", note: null },
   bomb: { finish: "DEFUSE payoff", finishGap: null, has: "timer beeps faster on a wrong cut", feel: null, overcharge: "no", note: null },
   pairmatch: { finish: "The wave, streak and gold count-up", finishGap: null, has: "gold pair", feel: null, overcharge: "no", note: null },
+  cups: { finish: "Every cup lights in turn, gold rings", finishGap: null, has: "right-pick ring, the lifted cup", feel: null, overcharge: "no", note: null },
   unblock: { finish: "Drive-out", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   blockparty: { finish: "Shine across", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   pipes: { finish: "Water runs through", finishGap: null, has: null, feel: null, overcharge: "no", note: null },

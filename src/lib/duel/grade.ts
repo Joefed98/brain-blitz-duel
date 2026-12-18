@@ -44,6 +44,7 @@ import { blockingCars } from "./unblock.server";
 import { chainTimeLimitMs, decodeChainAnswer, replayChain } from "./chain";
 import { decodeNonoCells, nonoCellsOf, nonoSizeOf, replayNonogram } from "./nonogram";
 import { decodePairFlips, replayPairs } from "./pairmatch";
+import { decodeCupsLog, replayCups } from "./cups";
 import { decodeFloodMoves, floodColoursOf, floodColsOf, replayFlood } from "./flood";
 import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { decodeRingTaps, replayRings } from "./rings";
@@ -2865,6 +2866,21 @@ function gradeUnderRev(
         numlineRev: puzzle.numlineRev,
         errors: results.map((r) => (r.error === null ? null : Math.round(r.error * 10_000) / 10_000)),
       };
+      break;
+    }
+    case "cups": {
+      // Three Cups (Dec 2026, cupsRev 1), born on the scoring standard: the pick log walked against the stored run
+      // (replayCups), cut at the receipt. The standard's grader (standard/cups.server.ts) scores these facts; the score
+      // here is its fallback only (right picks less wrong ones, as the standard's unfinished credit).
+      const latest = latestTapMs(timeLimitMs, receivedMsRemaining);
+      const { picks, diag } = decodeCupsLog(answer, latest);
+      const r = replayCups(puzzle, picks, latest);
+      isCorrect = r.complete && r.wrong + r.missed <= puzzle.allowedErrors;
+      correctCount = r.correct;
+      errors = r.wrong + r.missed;
+      score = Math.round((130 * Math.max(0, r.correct - r.wrong)) / Math.max(1, puzzle.rounds.length));
+      storedMs = isCorrect && r.endMs !== null ? clamp(timeLimitMs - r.endMs, 0, timeLimitMs) : 0;
+      extraDetail = { correct: r.correct, wrong: r.wrong, missed: r.missed, stray: r.stray, played: r.rounds.length, inputs: { received: diag.received, clamped: diag.clamped, dropped: diag.dropped } };
       break;
     }
     case "fences":

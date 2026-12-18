@@ -115,6 +115,9 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  // Three Cups (Dec 2026): nothing private. The phone must animate the swaps, so the whole run is public (as Ball
+  // Tracker's courses are); the server grades only the picks and their times against it.
+  cups: [],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

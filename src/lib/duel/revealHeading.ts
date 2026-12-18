@@ -44,6 +44,8 @@ const YOURS = new Set([
   "hotfloor",
   // Common Ground (Dec 2026): the last pair the player reached, with their run's count above it.
   "commonground",
+  // Three Cups (Dec 2026): the player's own picks, round by round.
+  "cups",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

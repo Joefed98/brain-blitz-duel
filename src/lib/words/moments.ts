@@ -37,6 +37,7 @@ export const PERFECT_MOMENTS = {
   maze: { name: "On par", kept: false },
   bomb: { name: "Clean cut", kept: false },
   pairmatch: { name: "Gold pair", kept: true },
+  cups: { name: "Never lost it", kept: false },
   unblock: { name: "On par", kept: false },
   blockparty: { name: "Perfect fit", kept: false },
   pipes: { name: "Full flow", kept: false },

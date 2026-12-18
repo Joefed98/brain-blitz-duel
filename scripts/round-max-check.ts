@@ -116,6 +116,8 @@ const RAISED: PuzzleType[] = [
   "bastion",
   // Crowns and Common Ground (Dec 2026, docs/scoring-standard.md "Crowns and Common Ground"): born at 200.
   "queens", "commonground",
+  // Three Cups (Dec 2026, docs/three-cups-dec-2026.md): born on the puzzle scoring standard at 200.
+  "cups",
 ];
 /** The games still at 150: section 2 raises each of them in turn. */
 const TYPES = ALL_TYPES.filter((t) => ROUND_MAX[t] === DEFAULT_ROUND_MAX);

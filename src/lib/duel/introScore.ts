@@ -10,6 +10,7 @@ import { WORD_STANDARD_INTRO } from "./standard/word";
 import { preStandardPinned } from "./standard/stamps";
 import { PAR_MOVES_MAZE_INTRO, STANDARD_ATTENTION_INTRO } from "./standard/attentionTexts";
 import { parMovesDealt } from "./parMoves";
+import { CUPS_INTRO_SCORE } from "./standard/cupsRules";
 import { BANGON_DEPTH_INTRO, FLASH_DEPTH_INTRO } from "./depth/speedTexts";
 import { PAR_MOVES_PATTERN_INTRO, PARTIAL_PATTERN_INTRO, PATTERN_STD_INTRO, PIPES_TWO_WAY_INTRO, PUSH_DEC14_INTRO } from "./standard/patternText";
 import { preNov7Pinned } from "./speedPipesNov7";
@@ -77,6 +78,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     spotdiff: STANDARD_ATTENTION_INTRO.spotdiff,
     pairmatch: STANDARD_ATTENTION_INTRO.pairmatch,
     commonground: "Clear pairs; only the full count scores over 130. A bonus for no wrong taps. Up to {max}.",
+    // Three Cups (Dec 2026): standard/cupsRules.ts.
+    cups: CUPS_INTRO_SCORE,
     // The puzzle batch of 3 Nov 2026 (parMoves.ts): no stars, par moves.
     maze: parMovesDealt() ? PAR_MOVES_MAZE_INTRO : STANDARD_ATTENTION_INTRO.maze,
     stroop: STANDARD_ATTENTION_INTRO.stroop,

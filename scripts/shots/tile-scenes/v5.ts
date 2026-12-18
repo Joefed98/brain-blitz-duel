@@ -128,6 +128,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   maze: { top: 4, zoom: 1 },
   bomb: { top: 4, bottom: 84 },
   pairmatch: { top: 4, zoom: 1.06 },
+  cups: { top: 0, zoom: 1 },
   // Pattern
   unblock: {
     top: 2,

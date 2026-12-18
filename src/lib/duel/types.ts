@@ -5,6 +5,9 @@ import type { QueensPuzzleData } from "./queens";
 import type { CommonGroundPuzzleData } from "./commonGround";
 
 export type { QueensPuzzleData, CommonGroundPuzzleData };
+import type { CupsPuzzleData } from "./cups";
+
+export type { CupsPuzzleData };
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -111,7 +114,8 @@ export type PuzzleType =
   | "bridges"
   | "kakuro"
   | "queens"
-  | "commonground";
+  | "commonground"
+  | "cups";
 
 /** A type id as stored rooms hold it: a live type, or a game deleted since (removedGames.ts). */
 export type StoredPuzzleType = PuzzleType | RemovedPuzzleType;
@@ -515,6 +519,7 @@ export type PuzzleData =
   | KakuroPuzzleData
   | QueensPuzzleData
   | CommonGroundPuzzleData
+  | CupsPuzzleData
   | DigPuzzleData
   | WordSearchPuzzleData
   | LetterWheelPuzzleData

@@ -110,4 +110,5 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   kakuro: { name: "Kakuro", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Fill the white squares so every run adds to its clue." },
   queens: { name: "Crowns", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The crowns", goal: "One crown in every row, column and region." },
   commonground: { name: "Common Ground", category: "attention", timeLimitMs: 60000, revealMs: 7000, revealHeading: "The last pair", goal: "Find the one picture both cards share, as many times as you can." },
+  cups: { name: "Three Cups", category: "attention", timeLimitMs: 120000, revealMs: 6000, revealHeading: "Your picks", goal: "Follow the charge under the cups and pick the cup it is under." },
 };
