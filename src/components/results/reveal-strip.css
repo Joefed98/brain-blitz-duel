@@ -120,8 +120,9 @@
   --strip-tone: var(--jz-text);
   container: reveal-strip / inline-size;
 }
+/* Under 100: the arc's coral, lifted a little towards white so the number reads at 4.5:1 on every reveal (theme-check). */
 .reveal-strip[data-strip-tone="low"] {
-  --strip-tone: var(--jz-arc-1);
+  --strip-tone: color-mix(in srgb, var(--jz-arc-1) 80%, var(--jz-text));
 }
 .reveal-strip[data-strip-tone="mid"] {
   --strip-tone: var(--jz-cyan);
@@ -173,7 +174,7 @@ button.reveal-strip-main {
   font-size: 13px;
   font-weight: var(--jz-weight-medium);
   line-height: 14px;
-  color: var(--jz-text-3);
+  color: var(--jz-text-2);
 }
 /* "of 200" under the number (Joe, 18 Dec 2026; #754's reveal-strip-proof): the longest tier word, "Supercharged", keeps its
    room beside a full-size Breakdown at 375. */
