@@ -17,6 +17,7 @@
  * +2 GOLD, SAFE). The finishes (outlasted, struck down) play in the world on the presentation clock while the stage holds
  * the submit (stormEndHoldMs), then the RUN BANKED card.
  */
+import { withArcadeFx, type ArcadeFxSpec } from "./arcadeFx.renderer";
 import type { ArcadeGame, ArcadeInputEvent, CanvasSize } from "./engine";
 import type { Level } from "@/lib/levels/levels";
 import { reducedMotion } from "./art.renderer";
@@ -1657,9 +1658,26 @@ function paintCrater(c: Ctx, s: StormState, x: number, y: number, k: number, car
   c.restore();
 }
 
-/** The sim game with this art (what the stage and stills draw). */
+
+/**
+ * The Storm's entry in the shared arcade effects layer (Joulz, 18 Dec 2026; presentation only). The renderer draws all of
+ * its own juice and finishes to the signed mockup, so it declares no shared success events; its miss (hits) is wired
+ * to the shared miss effect (the faint red edge pulse, no puff), as every active arcade game's is. Read only.
+ */
+export const STORM_FX: ArcadeFxSpec<StormState> = {
+  game: "storm",
+  world: "space",
+  width: STORM_WORLD_W,
+  height: STORM_WORLD_H,
+  shake: false,
+  edgeGlow: false,
+  events: [],
+  misses: [{ count: (s) => s.hits }],
+};
+
+/** The sim game with this art (what the stage and stills draw), through the shared miss effect. */
 export function stormArtGame(level?: Level | null): ArcadeGame<StormState, ArcadeInputEvent | null> {
-  return { ...stormGameFor(level), draw: drawStorm };
+  return { ...stormGameFor(level), draw: withArcadeFx(STORM_FX, drawStorm) };
 }
 
 /* ============================ The reveal's run picture ============================ */
