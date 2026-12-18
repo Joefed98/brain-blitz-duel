@@ -93,6 +93,7 @@ carry; a file in their slot plays under the voice line (voice lines duck music).
 | `music.golfsol` | Golf Solitaire | `music_golfsol` (Summit's bed, `music_tripeaks.mp3`) | `music_golfsol` | 55.7 s loop |
 | `music.muggins` | Muggins | `music_muggins` (Mahjong's bed, `music_mahjong.mp3`) | `music_muggins` | 48.0 s loop |
 | `music.blockfall` | Blockzone | `music_blockfall` (`music_blockfall.mp3`, Joe's recording, 3 Nov 2026) | `music_blockfall` | 52.9 s loop |
+| `music.circuit` | Circuit Duel (arcade, Joulz) | `music_blockfall` (borrowed from Blockzone until its own file) | `music_circuit` | 60 s loop |
 | `music.alleyroll` | Ringer | `music_alleyroll` (`music_alleyroll.mp3`, Joe's recording, 3 Nov 2026) | `music_alleyroll` | 53.6 s loop |
 
 Every puzzle (Word, Number, Speed, Attention, Pattern, Logic, and the engine games Letterfall,
