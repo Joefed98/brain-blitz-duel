@@ -1,0 +1,885 @@
+--- a/scripts/arcade-standard-check.ts
++++ b/scripts/arcade-standard-check.ts
+@@ -43,7 +43,7 @@
+   // sliceRev 13 (Nov 2026, the scoring audit): sliceRev 12's food and play; core and combo on straight lines from 0.
+   { type: "slice", field: "sliceRev", rev: 13, batch: "A" },
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): brkRev 12, the clearable wall.
+-  { type: "breaker", field: "brkRev", rev: 14, batch: "A" }, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
++  { type: "breaker", field: "brkRev", rev: 15, batch: "A" }, // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
+   // tiltRev 11 (3 Nov 2026): tiltRev 10's mazes with no gold stars, scored on par times and a clean run (tilt-rev11-check).
+   // tiltRev 12 (3 Nov 2026): tiltRev 11's parts with bigger marbles and keys, from its proved deal (tilt-rev12-check).
+   // Changed with Joe's approval, 23 Nov 2026 (D6): tiltRev 13, Normal on three mazes.
+@@ -52,7 +52,7 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): burstRev 12, kinder wave clears;
+   // then burstRev 13, bigger atoms.
+   // burstRev 14 (22 Nov 2026, D5): burstRev 13 with the middle atoms. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
+-  { type: "burst", field: "burstRev", rev: 15, batch: "A" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  { type: "burst", field: "burstRev", rev: 17, batch: "A" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   // Gemstone deals matchupRev 12 since Nov 2026 (six goals shown at once, six treasures; the same five parts re-weighted).
+   // matchupRev 13 (15 Nov 2026, the Strategy overhaul stage 3): two-hit ice and levels, the same five parts.
+   // Changed with Joe's approval, 27 Nov 2026 (D6): matchupRev 14, the same five parts on Normal's own full-at figures.
+@@ -63,13 +63,13 @@
+   // then snakeRev 15 (stage 3, 16 Nov 2026), the first crash forgiven. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
+   { type: "snake", field: "snakeRev", rev: 17, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's snakeRev 16); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   // hoverRev 11 (16 Nov 2026, the Retro overhaul stage 3): hoverRev 10 starting shielded. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
+-  { type: "hover", field: "hoverRev", rev: 13, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  { type: "hover", field: "hoverRev", rev: 14, batch: "A" }, // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   // skylineRev 10 (Nov 2026, the scoring audit): skylineRev 9's play; perfect drops counted, so more floors never score less.
+   // skylineRev 11 (15 Nov 2026, the Action overhaul): lives and the wide-block rescue; the same parts.
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul).
+   // skylineRev 12 (22 Nov 2026, D5): skylineRev 11's play, floors full at 45, perfect drops at 30. Changed with Joe's approval, 23 Nov 2026 (routine
+   // consequence of D5's skylineRev 12).
+-  { type: "skyline", field: "skylineRev", rev: 13, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++  { type: "skyline", field: "skylineRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+   { type: "bintoss", field: "binRev", rev: 9, batch: "B" },
+   { type: "bullseye", field: "bullRev", rev: 9, batch: "B" },
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): pinRev 7, one J-O-U-L-Z set.
+@@ -78,27 +78,27 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rallyRev 13, two lives and spin
+   // shots.
+   { type: "rally", field: "rallyRev", rev: 15, batch: "B" }, // Changed with Joe's approval, 26 Nov 2026 (D5's rallyRev 14); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+-  { type: "bubble", field: "bubbleRev", rev: 13, batch: "B" }, // bubbleRev 12 since the Strategy overhaul (15 Nov 2026), Joe's approval (routine consequence); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13
++  { type: "bubble", field: "bubbleRev", rev: 15, batch: "B" }, // bubbleRev 12 since the Strategy overhaul (15 Nov 2026), Joe's approval (routine consequence); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): bubbleRev 13
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): beatRev 12, beatRev 11 with a
+   // missed note scoring 0.
+   { type: "beat", field: "beatRev", rev: 14, batch: "B" }, // Changed with Joe's approval, 26 Nov 2026 (D5's beatRev 13); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+   // crossRev 11 (3 Nov 2026): no coins, the no-stop streak, a hit costs 15 (cross-rev11-check).
+   // crossRev 12 (Nov 2026, the scoring audit): crossRev 11's play and parts; the hit that ends the run is free.
+   // crossRev 13 (16 Nov 2026, the Retro overhaul stage 3): crossRev 12's rules on lighter traffic. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
+-  { type: "cross", field: "crossRev", rev: 15, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
++  { type: "cross", field: "crossRev", rev: 17, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+   // wavRev 13 (Nov 2026, the scoring audit): wavRev 12's play and parts; the life that ends the run is free.
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): wavRev 14, the charged shot.
+   // wavRev 15 (16 Nov 2026, the Retro overhaul stage 3): larger hit cells. Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul).
+   // wavRev 16 (22 Nov 2026, D5): wavRev 15 with the wider formation. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16).
+-  { type: "wavefront", field: "wavRev", rev: 17, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  { type: "wavefront", field: "wavRev", rev: 18, batch: "C" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   // flipRev 11 (3 Nov 2026): no star pickups; clean time 100, perfect landings 60, double flips 20, flow streak 20 (flip-rev11-check).
+   // flipRev 12 (3 Nov 2026): flipRev 11's game dealt only on its proved courses (flip-deal-check).
+   // flipRev 13 (15 Nov 2026, the Action overhaul): grace, the retuned parts, its own proved deal (flip-overhaul-check).
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the roster line follows the stamp.
+-  { type: "flip", field: "flipRev", rev: 13, batch: "C" },
++  { type: "flip", field: "flipRev", rev: 15, batch: "C" },
+   // Rainbow Bridge deals inkRev 14 since 3 Nov 2026 (inkRev 13's clovers, ink par and parts with a bigger coin, clovers and
+   // birds, from a proved deal; ink-v14-check).
+-  { type: "inkbridge", field: "inkRev", rev: 16, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): inkRev 16, inkRev 15's world on each level's own figures; inkRev 15 before it, since the Strategy overhaul (15 Nov 2026), Joe's approval (routine consequence)
++  { type: "inkbridge", field: "inkRev", rev: 18, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): inkRev 16, inkRev 15's world on each level's own figures; inkRev 15 before it, since the Strategy overhaul (15 Nov 2026), Joe's approval (routine consequence)
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): Orbit deals orbitRev 15 (grace:
+   // a slip respawns at the last planet caught after a 3 s hold; orbitRev 14's courses and parts; orbit-overhaul-check).
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): Orbit deals orbitRev 16 (bigger
+@@ -109,12 +109,12 @@
+   { type: "balltrack", field: "btRev", rev: 10, batch: "C" }, // Changed with Joe's approval, 27 Nov 2026 (D6): btRev 9, btRev 8's play and deal on Normal's own figures; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): btRev 10
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is 18.
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the live stamp is 19 (the ladder).
+-  { type: "swing", field: "swingRev", rev: 19, batch: "D" }, // swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
++  { type: "swing", field: "swingRev", rev: 20, batch: "D" }, // swingRev 19 (23 Nov 2026): the ladder; swingRev 18 (15 Nov 2026): rev 17 on a 14 px body; swingRev 17 (3 Nov 2026): sliding hooks and the clean-swing streak; course 110 + pars 40 + gates 10 + streak 40
+   // Cards & Board (30 Oct 2026): born on the standard (their first revision).
+   // Changed with Joe's approval, 13 Nov 2026: Minefield deals minesRev 2 (a Logic game with 20 mines).
+   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Hard): the live stamp is minesRev 3.
+   { type: "minesweeper", field: "minesRev", rev: 3, batch: "Cards & Board" },
+-  { type: "mahjong", field: "mahjongRev", rev: 4, batch: "Cards & Board" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
++  { type: "mahjong", field: "mahjongRev", rev: 5, batch: "Cards & Board" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongRev 4
+   // The Sports group (30 Oct 2026): new games born on the standard (rev 1).
+   // Home Run deals homerunRev 4 since 3 Nov 2026 (pick your spot: a spot, a tap, fielders; four parts).
+   // Since 15 Nov 2026 (routine consequence of the Home Run and Top Bins overhaul): homerunRev 5 (the innings) and
+@@ -131,8 +131,8 @@
+   // Free Cell freecellRev 4 and Summit tripeaksRev 2 (3 Nov 2026, the Cards & Board batch): the 40-card deal; the stock par.
+   // Free Cell freecellRev 5, Summit tripeaksRev 3 and Thirteen pyramidRev 2 (7 Nov 2026): partial clears earn in proportion.
+   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamps): racingRev 5, freecellRev 6, tripeaksRev 4.
+-  { type: "freecell", field: "freecellRev", rev: 6, batch: "Cards" },
+-  { type: "tripeaks", field: "tripeaksRev", rev: 5, batch: "Cards" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5
++  { type: "freecell", field: "freecellRev", rev: 7, batch: "Cards" },
++  { type: "tripeaks", field: "tripeaksRev", rev: 7, batch: "Cards" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): tripeaksRev 5
+   { type: "pokersquares", field: "pokerSquaresRev", rev: 2, batch: "Cards" },
+   // Five Hands (31 Oct 2026): born on the standard; fiveHandsRev 3 (3 Nov 2026) is NOT_200_ON_EVERY_DEAL's one exception.
+   // Changed with Joe's approval, 23 Nov 2026 (D6): fiveHandsRev 4, 200 at 128 hand points.
+@@ -161,7 +161,7 @@
+   { type: "curling", field: "curlRev", rev: 4, batch: "Sports" },
+   // Blockfall (Retro) and Alley Roll (Sports), 1 Nov 2026: born on the standard (rev 1); Blockzone (Blockfall's id)
+   // deals blockfallRev 2 since 3 Nov 2026 (90 s, no hold, four parts re-fitted).
+-  { type: "blockfall", field: "blockfallRev", rev: 4, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  { type: "blockfall", field: "blockfallRev", rev: 5, batch: "Retro" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   // Ringer (Alley Roll alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup; four parts.
+   { type: "alleyroll", field: "alleyRollRev", rev: 2, batch: "Sports" },
+   // Ricochet (1 Nov 2026): the ninja wall-climb, back from retirement and born on the standard at ricoRev 2; Moon Climb
+@@ -169,7 +169,7 @@
+   // ricoRev 4 (15 Nov 2026, the bigger ninja; rev 3's parts). Changed with Joe's approval, 15 Nov 2026 (routine
+   // consequence of the Action overhaul).
+   // ricoRev 5 (22 Nov 2026, D5): the 30 × 60 ninja. Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5).
+-  { type: "ricochet", field: "ricoRev", rev: 6, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  { type: "ricochet", field: "ricoRev", rev: 8, batch: "Action" }, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+ ];
+
+ /**
+@@ -205,13 +205,14 @@
+ ok(stdEach(0, 6, 36) === 0 && stdEach(4, 6, 36) === 24 && stdEach(9, 6, 36) === 36 && stdEach(-1, 6, 36) === 0, "stdEach: so much each, up to the cap");
+ ok(stdFinal(0, false) === 0 && stdFinal(150, false) === 0 && stdFinal(0, true) === 1 && stdFinal(-8, true) === 1 && stdFinal(137, true) === 137 && stdFinal(230, true) === STD_MAX, "stdFinal: 0 with no input, else 1…200");
+
++import { currentEntry, historicalEntries } from "./release-standard";
+ const dir = new URL("./arcade-standard/", import.meta.url);
+ const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
+ const entries: StdEntry[] = [];
+ for (const f of files) {
+   const e = ((await import(new URL(f, dir).href)) as { entry?: StdEntry }).entry;
+   ok(!!e && f === `${e.type}.ts`, `${f}: exports \`entry\` for its own game`);
+-  if (e) entries.push(e);
++  if (e) entries.push(currentEntry(e));
+ }
+
+ /* The roster: every game dealt on its standard revision has an entry; every entry is on the roster. */
+@@ -231,7 +232,8 @@
+ }
+
+ const summary: string[] = [];
+-for (const e of entries) {
++for (const e of [...entries, ...historicalEntries]) {
++  const archived = historicalEntries.includes(e);
+   if (only.length && !only.includes(e.type)) continue;
+   const t = e.type;
+   const t0 = Date.now();
+@@ -253,11 +255,13 @@
+   }
+
+   /* 2. The stamp. */
+-  const dealt = (generatePuzzle(t as PuzzleType) as unknown as Record<string, unknown>)[e.field];
+-  ok(dealt === e.rev, `${t}: rooms deal ${e.field} ${e.rev} (got ${String(dealt)})`);
+-  const live = (LIVE_BANDS as Record<string, LiveBand>)[t];
+-  ok(live?.field === e.field && live.rev === e.rev, `${t}: LIVE_BANDS lists ${e.field} ${e.rev} (has ${live?.field} ${live?.rev})`);
+-  if (e.liveSpec) ok((live as { std?: unknown } | undefined)?.std === e.spec, `${t}: LIVE_BANDS carries the standard spec`);
++  if (!archived) {
++    const dealt = (generatePuzzle(t as PuzzleType) as unknown as Record<string, unknown>)[e.field];
++    ok(dealt === e.rev, `${t}: rooms deal ${e.field} ${e.rev} (got ${String(dealt)})`);
++    const live = (LIVE_BANDS as Record<string, LiveBand>)[t];
++    ok(live?.field === e.field && live.rev === e.rev, `${t}: LIVE_BANDS lists ${e.field} ${e.rev} (has ${live?.field} ${live?.rev})`);
++    if (e.liveSpec) ok((live as { std?: unknown } | undefined)?.std === e.spec, `${t}: LIVE_BANDS carries the standard spec`);
++  }
+   if (e.before !== undefined) ok(e.rev === e.before + 1, `${t}: ${e.field} ${e.rev} is one above the stamp dealt before it (${e.before})`);
+
+   /* 3. Perfect runs. */
+@@ -295,7 +299,7 @@
+   }
+
+   /* 5. The help. */
+-  if (e.help) {
++  if (e.help && !archived) {
+     const help = PUZZLE_INSTRUCTIONS[t as PuzzleType]?.score ?? "";
+     // Text pass (4 Nov 2026): the help is a list ending "Total 200." (it said "the parts total 200" / "Together 200 points.").
+     ok(help.endsWith(`Total ${STD_MAX}.`), `${t}: the help says the parts total ${STD_MAX}: ${help}`);
+@@ -335,7 +339,7 @@
+   /* 8. The game's own. */
+   await e.extra?.(ok);
+
+-  summary.push(`${t} ${e.field} ${e.rev}: ${e.parts.map((p) => `${p.key} ${p.max}`).join(" + ")} = ${sum}`);
++  if (!archived) summary.push(`${t} ${e.field} ${e.rev}: ${e.parts.map((p) => `${p.key} ${p.max}`).join(" + ")} = ${sum}`);
+   console.log(`  ${t} ${e.field} ${e.rev}: ${e.parts.map((p) => `${p.label} ${p.max}`).join(" + ")} = ${sum}; ${perfect.length} perfect run(s) (${Date.now() - t0} ms)`);
+ }
+
+--- /dev/null
++++ b/scripts/release-standard.ts
+@@ -0,0 +1,541 @@
++import { readFileSync } from "node:fs";
++import { gunzipSync } from "node:zlib";
++import assert from "node:assert/strict";
++import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
++import { replayBubbleRun } from "../src/lib/duel/bubble";
++import { replayInkBridgeRun } from "../src/lib/duel/inkBridge";
++import { skylineStdParts } from "../src/lib/arcade/skyline";
++import { bubbleStdParts } from "../src/lib/arcade/bubble";
++import { createHash } from "node:crypto";
++import { GAME_BY_TYPE, roomSeed } from "./arcade-skill-bands/games";
++import { introExample, playDemoRun } from "./action-demos-lib";
++import { readLadderWitnesses } from "./swing-ladder-deal";
++import { flipGameFor, WALL_MOVE, flipGraceScore } from "../src/lib/arcade/flip";
++import {
++  moonDeal,
++  moonInput,
++  moonStdParts,
++  MOON_GESTURE_STD_SPEC,
++} from "../src/lib/arcade/ricochetNinja";
++import { swingSlideParts } from "../src/lib/arcade/swing";
++import { inkV13Score, INK_V18_STD } from "../src/lib/arcade/inkBridge";
++import { blockfallStdParts, BF_CHAIN_SPEC } from "../src/lib/arcade/blockfall";
++import { hoverStandardParts } from "../src/lib/arcade/hover";
++import { breakerLadderParts } from "../src/lib/arcade/breaker";
++import { crossFlowScore, CROSS_FAST_STD } from "../src/lib/arcade/cross";
++import { bot as crossingPlayer } from "./arcade-skill-bands/bots/cross";
++import { Human, HUMAN_LIMITS } from "./arcade-skill-bands/human";
++import { wavStdScore, WAV_RETRO_STD } from "../src/lib/arcade/wavefront";
++import { burstStdParts } from "../src/lib/arcade/burst";
++import {
++  MAHJONG_TURTLE_SPEC,
++  mahjongBuild,
++  mahjongStdParts,
++  MAHJONG_INPUT_TAP,
++} from "../src/lib/arcade/mahjong";
++import { freecellFlawless, tripeaksFlawless } from "./cards/flawless";
++import { skylineProofRun } from "./skyline-ladder-deal";
++import { placeholderRun } from "../src/lib/arcade/introDemo";
++import type { StdEntry } from "./arcade-standard/entry";
++import type { ArcadeInputEvent } from "../src/lib/arcade/engine";
++const load = (file: string) =>
++  JSON.parse(
++    gunzipSync(
++      readFileSync("scripts/fixtures/" + file + ".json.gz"),
++    ).toString(),
++  );
++const revisions = {
++  blockfall: 5,
++  breaker: 15,
++  burst: 17,
++  cross: 17,
++  flip: 15,
++  hover: 14,
++  inkbridge: 18,
++  mahjong: 5,
++  ricochet: 8,
++  swing: 20,
++  wavefront: 18,
++};
++type Id = keyof typeof revisions;
++const specs = {
++  blockfall: BF_CHAIN_SPEC,
++  cross: CROSS_FAST_STD,
++  inkbridge: INK_V18_STD,
++  mahjong: MAHJONG_TURTLE_SPEC,
++  ricochet: MOON_GESTURE_STD_SPEC,
++  wavefront: WAV_RETRO_STD,
++};
++const parts = {
++  blockfall: blockfallStdParts,
++  breaker: breakerLadderParts,
++  burst: burstStdParts,
++  cross: crossFlowScore,
++  flip: flipGraceScore,
++  hover: hoverStandardParts,
++  inkbridge: inkV13Score,
++  mahjong: mahjongStdParts,
++  ricochet: moonStdParts,
++  swing: swingSlideParts,
++  wavefront: wavStdScore,
++};
++function route(id: Id | "bubble", seed: number, events: ArcadeInputEvent[]) {
++  const spec = GAME_BY_TYPE.get(id)!;
++  const rev = id === "bubble" ? 15 : revisions[id];
++  const game = spec.gameFor(rev, seed);
++  let s = game.init(seed);
++  const byTick = new Map(events.map((e) => [e.t, e]));
++  const checkpoints = [];
++  while (!game.isOver(s) && s.tick < game.runTicks) {
++    s = game.step(s, byTick.get(s.tick + 1) ?? null);
++    if (s.tick % (spec.checkpointEvery ?? 300) === 0)
++      checkpoints.push(spec.checkpoint(s));
++  }
++  const body = {
++    seed,
++    claimedScore: game.score(s),
++    events,
++    inputs: [],
++    taps: [],
++    endTick: s.tick,
++    checkpoints,
++  };
++  return { seed, raw: spec.encode(body, rev, seed) };
++}
++type RouteWitness = {
++  type: string;
++  level: string | null;
++  seed: number;
++  events: ArcadeInputEvent[];
++};
++type Log = { seed: number; raw: string };
++function proofs(id: Id): Log[] {
++  if (id === "mahjong")
++    return Array.from({ length: 40 }, (_, i) => {
++      const seed = roomSeed(i);
++      return route(
++        id,
++        seed,
++        mahjongBuild(seed, undefined, 5)
++          .order.flat()
++          .map((a, i) => ({
++            t: i + 1,
++            k: MAHJONG_INPUT_TAP,
++            a,
++            b: 0,
++            c: 0,
++            d: 0,
++          })),
++      );
++    });
++  if (id === "flip" || id === "swing" || id === "ricochet") {
++    const p = introExample(id),
++      seed = (p as { seed: number }).seed;
++    const events: ArcadeInputEvent[] = [];
++    if (id === "flip") {
++      let wall = 0;
++      function move(t: number, to: number) {
++        const d = (to - wall + 4) % 4;
++        events.push({
++          t,
++          k: 0,
++          a: d === 2 ? 0 : d === 1 ? 1 : -1,
++          b: 0,
++          c: 0,
++          d: 0,
++        });
++        wall = to;
++      }
++      for (const [i, g] of flipGameFor(15, null)
++        .init(seed)
++        .corridor!.gates.entries()) {
++        const last = g.at - 3 - WALL_MOVE + 1;
++        if (i % 2 === 0)
++          move(
++            last - WALL_MOVE - 3,
++            (wall + ((wall + 1) % 4 === g.open ? 2 : 1)) % 4,
++          );
++        move(last, g.open);
++      }
++    } else if (id === "swing") {
++      const log = readLadderWitnesses("normal").witnesses.find(
++        (w) => w.seed === seed,
++      )!;
++      for (const [t, k, a] of log.events) {
++        assert(t !== undefined && k !== undefined && a !== undefined);
++        events.push({ t, k, a, b: 0, c: 0, d: 0 });
++      }
++    } else events.push(...moonDeal(seed, 8, null).witness.map(moonInput));
++    return [
++      {
++        seed,
++        raw: playDemoRun(id, p, () => ({ events, taps: [] }), "perfect", 1).raw,
++      },
++    ];
++  }
++  if (id === "inkbridge")
++    return (load("strategy-visual-proofs") as RouteWitness[])
++      .filter((w) => w.type === id && !w.level)
++      .slice(0, 3)
++      .map((w) => route(id, w.seed, w.events));
++  if (id === "cross")
++    return [301794028, 992653281, 1453580015].map((seed) => {
++      const game = GAME_BY_TYPE.get(id)!.gameFor(17, seed);
++      const { events } = crossingPlayer({
++        game,
++        seed,
++        rev: 17,
++        human: new Human(id, seed, "perfect", HUMAN_LIMITS),
++        fixes: true,
++      });
++      return route(id, seed, events!);
++    });
++  if (id === "wavefront")
++    return load("retro-b-wins").wavefront.normal.slice(0, 3);
++  return load(id === "burst" ? "burst17-wins" : "retro-redesign-" + id)
++    .filter((w: Log & { level: string }) => w.level === "normal")
++    .slice(0, 4);
++}
++export const historicalEntries: StdEntry[] = [];
++const expected = {
++  blockfall: { core: 95, pieces: 65, multi: 24, low: 16 },
++  breaker: { core: 140, clear: 10, speed: 20, gold: 30 },
++  burst: { core: 140, clear: 35, gold: 25 },
++  cross: { core: 150, streak: 30, fast: 20 },
++  flip: { core: 100, sweets: 60, doubles: 20, flow: 20 },
++  hover: { core: 120, chains: 30, gold: 20, tight: 20, centre: 10 },
++  inkbridge: { core: 120, par: 30, tricks: 20, clovers: 10, speed: 20 },
++  mahjong: { core: 150, clean: 20, speed: 30 },
++  ricochet: { core: 125, flow: 30, rides: 30, scrolls: 15 },
++  swing: { core: 110, par: 40, gates: 10, streak: 40 },
++  wavefront: { core: 130, boss: 20, speed: 10, saucers: 30, weak: 10 },
++};
++export function currentEntry(old: StdEntry): StdEntry {
++  if (
++    old.type === "skyline" ||
++    old.type === "bubble" ||
++    old.type === "freecell" ||
++    old.type === "tripeaks"
++  ) {
++    const id = old.type;
++    return {
++      ...old,
++      extra: async (ok) => {
++        await old.extra?.(ok);
++        let proof: Log;
++        if (id === "skyline") {
++          const p = introExample(id);
++          proof = {
++            seed: (p as { seed: number }).seed,
++            raw: playDemoRun(
++              id,
++              p,
++              () => ({ taps: skylineProofRun(p as never).taps }),
++              "perfect",
++              1,
++            ).raw,
++          };
++        } else if (id === "bubble") {
++          const w = (load("strategy-visual-proofs") as RouteWitness[]).find(
++            (w) => w.type === id && !w.level,
++          );
++          assert(w);
++          proof = route(id, w.seed, w.events);
++        } else
++          proof = {
++            seed: 0,
++            raw:
++              id === "freecell"
++                ? freecellFlawless(0, 20, 7).raw
++                : tripeaksFlawless(0, 15, 7).raw,
++          };
++        if (id === "skyline" || id === "bubble") {
++          const replay = GAME_BY_TYPE.get(id)!.replay(
++            proof.seed,
++            proof.raw,
++            old.rev,
++          );
++          const values = (id === "skyline" ? skylineStdParts : bubbleStdParts)(
++            replay.state,
++          );
++          const limits =
++            id === "skyline"
++              ? { core: 140, perfects: 30, streak: 10, gold: 20 }
++              : {
++                  core: 120,
++                  clear: 10,
++                  speed: 10,
++                  chests: 30,
++                  banks: 15,
++                  combos: 15,
++                };
++          assert.deepEqual(
++            values?.map((p) => [p.key, p.points, p.max]),
++            Object.entries(limits).map(([k, v]) => [k, v, v]),
++          );
++        }
++        probe(id, old.rev, proof, ok);
++      },
++    };
++  }
++  if (!Object.hasOwn(revisions, old.type)) return old;
++  const id = old.type as Id,
++    rev = revisions[id],
++    engine = GAME_BY_TYPE.get(id)!;
++  historicalEntries.push(old);
++  const spec = specs[id as keyof typeof specs];
++  const shape = spec?.parts ?? old.parts;
++  const limits = expected[id];
++  const help =
++    id === "cross"
++      ? {
++          terms: [
++            "Rows and crossings",
++            "No-stop streak",
++            "Fast docks",
++            "hit costs 15",
++          ],
++        }
++      : old.help;
++  let first: Log;
++  return {
++    type: id,
++    field: old.field,
++    rev,
++    before: {
++      blockfall: 4,
++      breaker: 14,
++      burst: 16,
++      cross: 16,
++      flip: 14,
++      hover: 13,
++      inkbridge: 17,
++      mahjong: 4,
++      ricochet: 7,
++      swing: 19,
++      wavefront: 17,
++    }[id],
++    parts: shape,
++    ...(spec ? { spec } : {}),
++    ...(old.liveSpec ? { liveSpec: true } : {}),
++    ...(help ? { help } : {}),
++    perfect() {
++      const rows = proofs(id);
++      first = rows[0]!;
++      return rows.map(({ seed, raw }: { seed: number; raw: string }) => {
++        const r = engine.replay(seed, raw, rev);
++        assert(!r.flagged, id + " flagged " + seed);
++        const actual = parts[id](r.state);
++        assert(actual);
++        const values = Array.isArray(actual)
++          ? Object.fromEntries(actual.map((p) => [p.key, p.points]))
++          : Object.fromEntries(
++              Object.keys(limits).map((k) => [k, readPoints(actual, k)]),
++            );
++        const maxima = Array.isArray(actual)
++          ? Object.fromEntries(actual.map((p) => [p.key, p.max]))
++          : undefined;
++        return {
++          label: id + " replay " + seed,
++          score: r.score,
++          parts: values,
++          ...(maxima ? { partMaxes: maxima } : {}),
++        };
++      });
++    },
++    idle: () =>
++      [0, 1].map((n) => {
++        const seed = roomSeed(n),
++          game = engine.gameFor(rev, seed);
++        return {
++          label: "untouched " + seed,
++          score: game.score(game.init(seed)),
++        };
++      }),
++    extra(ok) {
++      probe(id, rev, first, ok);
++      if (id === "inkbridge") inkChecks(ok);
++      ok(
++        JSON.stringify(shape.map((p) => [p.key, p.max])) ===
++          JSON.stringify(Object.entries(limits)),
++        id + " independent ordered maxima",
++      );
++    },
++  };
++}
++function prefix(raw: string, t: number, score: number) {
++  const fields = raw.split("~")[0]!.split("|");
++  const inputs = fields[2]!.split(",").filter((e) => parseInt(e, 10) <= t);
++  return [
++    fields[0],
++    score,
++    inputs.join(","),
++    t,
++    fields[4]!
++      .split(",")
++      .filter((e) => parseInt(e, 10) <= t)
++      .join(","),
++  ].join("|");
++}
++
++// Pinned independently of the score reported by the run. Keep both tick and score fixed.
++// A prefix retains the checkpoints through its last tick and carries its own claim.
++const partial = {
++  blockfall: [2700, 185],
++  breaker: [1662, 8],
++  burst: [2272, 113],
++  cross: [520, 82],
++  flip: [1800, 145],
++  hover: [1729, 117],
++  inkbridge: [833, 76],
++  mahjong: [36, 85],
++  ricochet: [1800, 174],
++  swing: [2348, 125],
++  wavefront: [2280, 112],
++  bubble: [780, 131],
++  skyline: [720, 144],
++  tripeaks: [345, 73],
++  freecell: [230, 42],
++} as const;
++function probe(
++  id: keyof typeof partial,
++  rev: number,
++  { seed, raw }: Log,
++  ok: (cond: boolean, label: string) => void,
++) {
++  const spec = GAME_BY_TYPE.get(id)!;
++  const replay = (log: string) => spec.replay(seed, log, rev);
++  archivedGrades(id, ok);
++  const [tick, points] = partial[id];
++  const win = replay(raw),
++    part = replay(prefix(raw, tick, points)),
++    idle = replay(placeholderRun(seed));
++  const falseClaim = replay(raw.replace(/^([^|]+)\|[^|]+/, "$1|0"));
++  ok(!win.flagged && win.score === 200, id + " full server replay");
++  ok(
++    !part.flagged && part.state.tick === tick && part.score === points,
++    id + " intermediate replay " + tick + " earns " + points,
++  );
++  ok(!idle.flagged && idle.score === 0, id + " idle log scores zero");
++  ok(
++    falseClaim.flagged && falseClaim.score === 200,
++    id + " wrong claim flagged and recomputed",
++  );
++}
++
++function readPoints(actual: object, k: string): number {
++  const value = Reflect.get(actual, k) ?? Reflect.get(actual, "features")?.[k];
++  assert(Number.isInteger(value), "Missing component " + k);
++  return value;
++}
++function archivedGrades(
++  id: keyof typeof partial,
++  ok: (cond: boolean, label: string) => void,
++) {
++  if (["flip", "skyline", "swing", "ricochet"].includes(id)) {
++    let count = 0;
++    for (const { puzzle, raw, result } of load("action-f2d73cc27")) {
++      if (puzzle.type !== id) continue;
++      count++;
++      const actual = gradeAnswer(puzzle, raw, 0);
++      const stable = JSON.parse(
++        JSON.stringify(actual, (k, v) =>
++          ["diag", "clientLag", "replayMs"].includes(k) ? undefined : v,
++        ),
++      );
++      assert.deepEqual(stable, result);
++    }
++    ok(count === 8, id + " eight archived full grades");
++  }
++  if (id === "bubble" || id === "inkbridge") {
++    const rows = [
++      ...load("strategy-redesign-legacy"),
++      ...load("strategy-visual-legacy"),
++    ];
++    ok(rows.length === 49, id + " complete Strategy archive");
++    for (const w of rows) {
++      if (w.type !== id) continue;
++      const r = (id === "bubble" ? replayBubbleRun : replayInkBridgeRun)(
++        w.seed,
++        w.raw,
++        w.rev,
++        w.level,
++      );
++      const hash = createHash("sha256")
++        .update(JSON.stringify(r.state))
++        .digest("hex");
++      ok(
++        !r.flagged && r.score === w.score && hash === w.sha,
++        id + " preserved rev " + w.rev + " seed " + w.seed,
++      );
++    }
++  }
++}
++import { visualDeals } from "../src/lib/duel/strategyDeals.server";
++import {
++  prepareSkyOracle,
++  INK_INPUT_STROKE,
++  INK_LEVELS,
++  INK_CLOUD_LEVELS,
++  INK_V13_CLOVERS,
++} from "../src/lib/arcade/inkBridge";
++import { inkOracleRun } from "./ink-x200-oracle";
++
++function inkChecks(ok: (cond: boolean, label: string) => void) {
++  const normal = visualDeals.inkbridge.normal;
++  const spec = GAME_BY_TYPE.get("inkbridge")!;
++  const shape = Object.entries(expected.inkbridge);
++  for (const n of [0, 7, 19]) {
++    const seed = normal[n]!;
++    prepareSkyOracle(seed, null, 18);
++    const o = inkOracleRun(seed, 18);
++    const log = route("inkbridge", seed, o.events);
++    const r = spec.replay(seed, log.raw, 18);
++    ok(
++      !r.flagged &&
++        o.levels === INK_LEVELS &&
++        o.replayed === 200 &&
++        o.score === 200 &&
++        r.score === 200,
++      "Ink Ribbon live oracle " + n,
++    );
++    const pts = inkV13Score(r.state);
++    assert.deepEqual(
++      Object.entries({ core: pts.core, ...pts.features }),
++      shape,
++    );
++  }
++  for (const n of [0, 1]) {
++    const seed = normal[n]!;
++    for (const stroke of [false, true]) {
++      const log = route(
++        "inkbridge",
++        seed,
++        stroke
++          ? [{ t: 30, k: INK_INPUT_STROKE, a: 100, b: 100, c: 1, d: 0 }]
++          : [],
++      );
++      const replay = spec.replay(seed, log.raw, 18);
++      ok(
++        !replay.flagged && replay.score === (stroke ? 1 : 0),
++        "Ink Ribbon " + n + (stroke ? " unreleased stroke" : " idle"),
++      );
++    }
++  }
++  const game = spec.gameFor(18, normal[3]!);
++  const full = {
++    ...game.init(normal[3]!),
++    acted: 1,
++    levels: INK_LEVELS,
++    ended: 1,
++    endedTick: 1800,
++    tick: 1800,
++    inkPar: 1000 * INK_LEVELS,
++    parLevels: INK_LEVELS,
++    tricks: INK_CLOUD_LEVELS,
++    shamrocks: INK_V13_CLOVERS,
++  };
++  const pts = inkV13Score(full);
++  ok(game.score(full) === 200, "Ribbon built clear");
++  assert.deepEqual(Object.entries({ core: pts.core, ...pts.features }), shape);
++}
+--- a/scripts/arcade-standard/blockfall.ts
++++ b/scripts/arcade-standard/blockfall.ts
+@@ -5,7 +5,6 @@
+  * lines on a straight line, full at BF_ZONE_CORE_FULL; 1 for every piece placed up to 65; multi-line clears 4 / 8 / 12
+  * up to 24; a low stack 16 at 4 rows or lower, 0 from 10 up. blockfallRev 1's three parts still score its states.
+  */
+-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
+ import {
+   BF_ROWS, BF_W, BF_ZONE_CORE_FULL, BF_ZONE_LOW_MAX, BF_ZONE_MULTI_MAX, BF_ZONE_PIECES_MAX, bfInit, blockfallStdParts, blockzoneGame, bzInit, type BfState,
+ } from "../../src/lib/arcade/blockfall";
+@@ -13,7 +12,7 @@
+ import { blockfallOracleRun } from "../blockfall-oracle";
+ import type { StdEntry } from "./entry";
+
+-const spec = ARCADE_STANDARD.blockfall!.spec!;
++import { BF_ZONE_STD_SPEC_OC as spec } from "../../src/lib/arcade/blockfall";
+ const rec = (s: BfState) => Object.fromEntries((blockfallStdParts(s) ?? []).map((p) => [p.key, p.points]));
+ const maxes = (s: BfState) => Object.fromEntries((blockfallStdParts(s) ?? []).map((p) => [p.key, p.max]));
+
+--- a/scripts/arcade-standard/ricochet.ts
++++ b/scripts/arcade-standard/ricochet.ts
+@@ -11,7 +11,6 @@
+  * Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5, the 30 × 60 ninja): the entry measures the dealt ricoRev 5, `before` 4.
+  */
+ /* eslint-disable @typescript-eslint/no-explicit-any */
+-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
+ import {
+   moonCheckpoint,
+   moonDeal,
+@@ -40,7 +39,7 @@
+ import type { ArcadeInputEvent } from "../../src/lib/arcade/engine";
+ import type { StdEntry } from "./entry";
+
+-const spec = ARCADE_STANDARD.ricochet!.spec!;
++import { MOON_OC_STD_SPEC as spec } from "../../src/lib/arcade/ricochetNinja";
+ // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): ricoRev 6 is ricoRev 5's play, towers and parts with one Overcharge window.
+ const REV = MOON_OC_REV; // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
+ const moonGame = moonGameFor(REV);
+--- a/scripts/arcade-standard/mahjong.ts
++++ b/scripts/arcade-standard/mahjong.ts
+@@ -9,7 +9,7 @@
+  * perfect(): the oracle (the deal's own backwards-build order, scripts/cards-board-oracles.ts) on room seeds 0–39,
+  * each replayed through the server's replayMahjongRun and split into parts by mahjongStdParts (what the reveal reads).
+  */
+-import { mahjongGame, mahjongGameFor, mahjongParts, mahjongStdParts, MAHJONG_CLEAN_MAX, MAHJONG_INPUT_SHUFFLE, MAHJONG_PAIRS, MAHJONG_OC_STD_SPEC, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_STD, MAHJONG_SHUFFLE_COST, MAHJONG_SPEED_FULL_TICKS, MAHJONG_SPEED_MAX, MAHJONG_STD_SPEC, type MahjongState } from "../../src/lib/arcade/mahjong"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): MAHJONG_OC_STD_SPEC, MAHJONG_REV_LEVELS and MAHJONG_REV_OC
++import { MAHJONG_TURTLE_SPEC, mahjongGame, mahjongGameFor, mahjongParts, mahjongStdParts, MAHJONG_CLEAN_MAX, MAHJONG_INPUT_SHUFFLE, MAHJONG_PAIRS, MAHJONG_OC_STD_SPEC, MAHJONG_REV_DEALT, MAHJONG_REV_LEVELS, MAHJONG_REV_OC, MAHJONG_REV_STD, MAHJONG_SHUFFLE_COST, MAHJONG_SPEED_FULL_TICKS, MAHJONG_SPEED_MAX, MAHJONG_STD_SPEC, type MahjongState } from "../../src/lib/arcade/mahjong"; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): MAHJONG_OC_STD_SPEC, MAHJONG_REV_LEVELS and MAHJONG_REV_OC
+ import { LIVE_BANDS } from "../../src/lib/arcade/liveBands";
+ import { replayMahjongRun } from "../../src/lib/duel/mahjong";
+ import { PUZZLE_INSTRUCTIONS } from "../../src/lib/duel/instructions";
+@@ -76,6 +76,6 @@
+     ok(mahjongGame.init(SEED).face.join() === base.face.join(), "mahjong: rev 2 deals rev 1's stack");
+     const help = PUZZLE_INSTRUCTIONS.mahjong.score;
+     ok(help.includes("Total 200.") && MAHJONG_STD_SPEC.parts.every((p) => help.includes(p.label) && help.includes(String(p.max))) && help.includes("65 s"), `mahjong: the help states every part and "Total 200.": ${help}`);
+-    ok((LIVE_BANDS.mahjong as { std?: unknown }).std === MAHJONG_OC_STD_SPEC && JSON.stringify(MAHJONG_OC_STD_SPEC.parts) === JSON.stringify(MAHJONG_STD_SPEC.parts), "mahjong: LIVE_BANDS carries the spec (mahjongRev 4's, with mahjongRev 2's parts)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
++    ok((LIVE_BANDS.mahjong as { std?: unknown }).std === MAHJONG_TURTLE_SPEC && JSON.stringify(MAHJONG_TURTLE_SPEC.parts) === JSON.stringify(MAHJONG_OC_STD_SPEC.parts) && JSON.stringify(MAHJONG_OC_STD_SPEC.parts) === JSON.stringify(MAHJONG_STD_SPEC.parts), "mahjong: LIVE_BANDS carries the spec (Turtle with rev 4 and rev 2 parts)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+   },
+ };
+--- a/scripts/arcade-standard/freecell.ts
++++ b/scripts/arcade-standard/freecell.ts
+@@ -43,27 +43,44 @@
+   return s;
+ }
+
++const liveGame = freecellGameFor(7);
+ export const entry: StdEntry = {
+   type: "freecell",
+   field: "freecellRev",
+   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: freecellRev 6, rev 5's play with par full within an eighth over par).
+-  rev: 6,
+-  before: 5,
++  rev: 7,
++  before: 6,
+   parts: spec.parts,
+   spec,
+   liveSpec: true,
+   perfect: () =>
+     [0, 1, 2, 150, 299].map((seed) => {
+-      const { raw } = freecellFlawless(seed, 20, 6);
+-      const r = replayFreecellRun(seed, raw, 6);
+-      return { label: `rev-6 bank deal ${seed}'s par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
++      const { raw } = freecellFlawless(seed, 20, 7);
++      const r = replayFreecellRun(seed, raw, 7);
++      return { label: `rev-7 bank deal ${seed}'s par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+     }),
+-  played: () => [{ label: "a tap that moved nothing", score: freecellGame6.score({ ...freecellGame6.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }), want: 1 }],
+-  idle: () => [{ label: "an untouched init(12)", score: freecellGame6.score(freecellGame6.init(12)) }],
++  played: () => [{ label: "a tap that moved nothing", score: liveGame.score({ ...liveGame.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }), want: 1 }],
++  idle: () => [{ label: "an untouched init(12)", score: liveGame.score(liveGame.init(12)) }],
+   help: { terms: ["par", "sorted run", "all 40 home"] },
+   // Cards home pay two units each, so the core is full at FC_CORE_UNITS_V5 ÷ 2 cards home (all 40).
+-  core: { fullAt: FC_CORE_UNITS_V5 / 2, at: (v) => withHome(v, {}, 6), parts: (s) => freecellStdParts(s), finishParts: [] },
++  core: { fullAt: FC_CORE_UNITS_V5 / 2, at: (v) => withHome(v, {}, 7), parts: (s) => freecellStdParts(s), finishParts: [] },
+   extra(ok) {
++    for (const rev of [6, 7]) {
++      const expected = rev === 6 ? [["core", 105], ["par", 50], ["speed", 45]] : [["core", 120], ["par", 50], ["speed", 30]];
++      for (const seed of [0, 1, 2, 150, 299]) {
++        const { raw } = freecellFlawless(seed, 20, rev);
++        const r = replayFreecellRun(seed, raw, rev);
++        const got = freecellStdParts(r.state)?.map(p => [p.key, p.points, p.max]);
++        ok(!r.flagged && r.score === 200, `freecell rev ${rev} seed ${seed} replays unflagged at 200`);
++        ok(JSON.stringify(got) === JSON.stringify(expected.map(([key, max]) => [key, max, max])), `freecell rev ${rev} seed ${seed} pays and reports every maximum in order`);
++      }
++    }
++    for (let n = 0; n <= 40; n++) {
++      ok(freecellStdParts(withHome(n, {}, 6))?.[0]?.points === Math.floor(105 * n / 40), `freecell rev 6 core at ${n}`);
++    }
++    ok(freecellGame6.score({ ...freecellGame6.init(3), acted: 1, cols: [[], [], [], [], [], [], [], []], home: [0, 0, 0, 0], cells: [-1, -1, -1, -1] }) === 1, "freecell rev 6 played score");
++    ok(freecellGame6.score(freecellGame6.init(12)) === 0, "freecell rev 6 idle score");
++
+     const part = (s: FcState, key: string) => freecellStdParts(s)!.find((p) => p.key === key)!.points;
+     // Rev 4 (stored rounds) keeps its parts exactly (asserted on rev-4 states).
+     // Sorted runs pay half a card home: a column of 10♠ 9♥ 8♣ 7♥ is 4 units, two cards home.
+--- a/scripts/arcade-standard/tripeaks.ts
++++ b/scripts/arcade-standard/tripeaks.ts
+@@ -32,26 +32,43 @@
+ const at = (over: Partial<TpState>): TpState => ({ ...game.init(5), acted: 1, ...over });
+ const cleared = (v: number): TpState => at({ clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) });
+
++const liveGame = tripeaksGameFor(7);
+ export const entry: StdEntry = {
+   type: "tripeaks",
+   field: "tripeaksRev",
+   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: tripeaksRev 4, rev 3's play with the run full at 6, stock par within par + 8, speed by 25 s).
+-  rev: 5, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+-  before: 4, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
++  rev: 7,
++  before: 6,
+   parts: spec.parts,
+   spec,
+   liveSpec: true,
+   perfect: () =>
+     [0, 1, 2, 150, 299].map((seed) => {
+-      const { raw } = tripeaksFlawless(seed, 15, 5); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+-      const r = replayTripeaksRun(seed, raw, 5); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
++      const { raw } = tripeaksFlawless(seed, 15, 7);
++      const r = replayTripeaksRun(seed, raw, 7);
+       return { label: `bank deal ${seed}'s stock-par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
+     }),
+-  played: () => [{ label: "a tap on a covered card", score: game5.score({ ...game5.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+-  idle: () => [{ label: "an untouched init(12)", score: game5.score(game5.init(12)) }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
++  played: () => [{ label: "a tap on a covered card", score: liveGame.score({ ...liveGame.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
++  idle: () => [{ label: "an untouched init(12)", score: liveGame.score(liveGame.init(12)) }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+   help: { terms: ["28", "run", "par"] },
+-  core: { fullAt: 28, at: (v) => cleared4(v), parts: (s) => tripeaksStdParts(s), finishParts: [] },
++  core: { fullAt: 28, at: (v) => ({ ...liveGame.init(5), acted: 1, clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) }), parts: (s) => tripeaksStdParts(s), finishParts: [] },
+   extra(ok) {
++    for (const rev of [5, 6, 7]) {
++      const expected = rev === 5 ? [["core", 105], ["peaks", 30], ["run", 10], ["clear", 10], ["par", 20], ["speed", 25]] : [["core", 120], ["run", 30], ["par", 25], ["speed", 25]];
++      for (const seed of [0, 1, 2, 150, 299]) {
++        const { raw } = tripeaksFlawless(seed, 15, rev);
++        const r = replayTripeaksRun(seed, raw, rev);
++        const got = tripeaksStdParts(r.state)?.map(p => [p.key, p.points, p.max]);
++        ok(!r.flagged && r.score === 200, `tripeaks rev ${rev} seed ${seed} replays unflagged at 200`);
++        ok(JSON.stringify(got) === JSON.stringify(expected.map(([key, max]) => [key, max, max])), `tripeaks rev ${rev} seed ${seed} pays and reports every maximum in order`);
++      }
++    }
++    for (let n = 0; n <= 28; n++) {
++      ok(tripeaksStdParts(cleared4(n))?.[0]?.points === Math.floor(105 * n / 28), `tripeaks rev 4 core at ${n}`);
++    }
++    ok(game5.score({ ...game5.init(5), acted: 1 }) === 1, "tripeaks rev 5 played score");
++    ok(game5.score(game5.init(12)) === 0, "tripeaks rev 5 idle score");
++
+     const part = (s: TpState, key: string) => tripeaksStdParts(s)!.find((p) => p.key === key)!.points;
+     // Rev 2 (stored rounds) keeps its six parts exactly (asserted on rev-2 states).
+     for (const [n, want] of [[0, 0], [1, 10], [2, 20], [3, 30]] as const) ok(part(at2({ peaks: n }), "peaks") === want, `tripeaks: ${n} peak tops pay ${want}`);

@@ -37,10 +37,12 @@ const AMBIENT_AREA = 500_000;
  * Presentation only: games keep mapping pointers through the arena element's own
  * box, so world coordinates, input logs and replays are unchanged.
  */
-export function ArcadeArenaSlot({ width, height, centre = false, playCentre = false, scene, sceneKey, ambient, sceneUnderHeader = false, children }: {
+export function ArcadeArenaSlot({ width, height, portraitFill, centre = false, playCentre = false, scene, sceneKey, ambient, sceneUnderHeader = false, children }: {
   /** World (view) size the game draws, in world units. */
   width: number;
   height: number;
+  /** For responsive renderers which project the whole world into a portrait slot. */
+  portraitFill?: boolean | undefined;
   /** Centre the world vertically in the slot (its spare height split above and below) instead of top-anchoring it. */
   centre?: boolean | undefined;
   /** As `centre`, on the arcade play screen only (intros, demos and reveals keep the world top-anchored). */
@@ -246,6 +248,7 @@ export function ArcadeArenaSlot({ width, height, centre = false, playCentre = fa
     <div
       ref={slot}
       data-arena-slot=""
+      data-arena-fill={portraitFill && !arenaOn ? "" : undefined}
       data-arena-centred={centre ? "" : undefined}
       data-arena-play-centred={playCentre ? "" : undefined}
       data-scene={scene ? "" : undefined}

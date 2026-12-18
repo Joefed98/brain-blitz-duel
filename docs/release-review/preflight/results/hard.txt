@@ -1,0 +1,3 @@
+building the production server (.output)…
+Hard racks 2 [ 3, 5 ]
+[ "target       ui     score 200  stored finish base 150 standard  150 + 20 par + 30 speed" ] []

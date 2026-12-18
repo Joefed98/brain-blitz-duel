@@ -132,7 +132,7 @@ export interface WhackSchedule {
   total: number;
 }
 
-function buildSchedule(seed: number, level?: WhackLevel): { rng: number; schedule: WhackSchedule } {
+function buildSchedule(seed: number, level?: WhackLevel, lawnHoles?: number): { rng: number; schedule: WhackSchedule } {
   let rng = seed | 0;
   const draw = (bound: number) => {
     const r = rngBelow(rng, bound);
@@ -167,7 +167,7 @@ function buildSchedule(seed: number, level?: WhackLevel): { rng: number; schedul
     for (let i = 0; i < at.length; i++) if (at[i]! + life[i]! > tick) busy.add(hole[i]!);
     if (busy.size >= (level?.maxUp ?? WHACK_MAX_UP)) { tick += 1; continue; }
     const free: number[] = [];
-    const holes = whackLevelCols(level) ** 2;
+    const holes = lawnHoles ?? whackLevelCols(level) ** 2;
     for (let h = 0; h < holes; h++) if (!busy.has(h) && h !== prevHole) free.push(h);
     const h = free[draw(free.length)]!;
     const rule = whackRule(flips, tick);
@@ -198,6 +198,8 @@ export interface WhackState {
   qw?: number;
   /** whackRev 5 level deals only (D3): the lawn's burrows across and down; absent = WHACK_COLS. */
   cols?: number;
+  /** whackRev 7 (the Speed redesign): the lawn's burrows down where they differ from across (absent: a square lawn). */
+  rows?: number;
   /** whackRev 5 level deals only (D3): WhackLevel.hitsFullPct; absent = 100. */
   hf?: number;
   tick: number;
@@ -221,8 +223,8 @@ export interface WhackState {
   ocExtra?: number;
 }
 
-function init(seed: number, level?: WhackLevel): WhackState {
-  const built = buildSchedule(seed, level);
+function init(seed: number, level?: WhackLevel, lawnHoles?: number): WhackState {
+  const built = buildSchedule(seed, level, lawnHoles);
   const n = built.schedule.at.length;
   return {
     tick: 0,
@@ -247,9 +249,13 @@ function isOver(state: WhackState): boolean {
 export function whackColsOf(state: Pick<WhackState, "cols">): number {
   return state.cols ?? WHACK_COLS;
 }
-export function whackHolesOf(state: Pick<WhackState, "cols">): number {
+export function whackHolesOf(state: Pick<WhackState, "cols" | "rows">): number {
   const c = whackColsOf(state);
-  return c * c;
+  return c * (state.rows ?? c);
+}
+/** A run's burrows down (whackRev 7's lawns; before it the lawn is square). */
+export function whackRowsOf(state: Pick<WhackState, "cols" | "rows">): number {
+  return state.rows ?? whackColsOf(state);
 }
 
 /** The pop standing in a hole, or -1. */
@@ -512,6 +518,7 @@ export const whackTargetGame: ArcadeGame<WhackState, ArcadeInputEvent | null> = 
 
 /** The game for a stored whackRev (absent = the original score), and a level's schedule (whackRev 4 rounds only). */
 export function whackGameFor(rev?: number | null, level?: WhackLevel | null): ArcadeGame<WhackState, ArcadeInputEvent | null> {
+  if (rev === WHACK_REV_LAWN) return whackLawnGame(level ?? null);
   if (rev === WHACK_REV_OC) return whackOcGame(level ?? null);
   if (rev === WHACK_REV_QUICK) return level ? whackLevelGame(level, true) : whackQuickGame;
   if (rev === WHACK_REV_NOTES && level) return whackLevelGame(level);
@@ -649,14 +656,15 @@ function buildDiamonds(rngStart: number, schedule: WhackSchedule, life = WHACK_D
   return { rng, at, hole };
 }
 
-function initDepthWith(seed: number, life?: number, level?: WhackLevel): WhackState {
-  const base = init(seed, level);
-  const cols = whackLevelCols(level);
-  const d = buildDiamonds(base.rng, base.schedule, life, cols * cols);
+function initDepthWith(seed: number, life?: number, level?: WhackLevel, lawn?: WhackLawn): WhackState {
+  const base = init(seed, level, lawn ? lawn.cols * lawn.rows : undefined);
+  const cols = lawn ? lawn.cols : whackLevelCols(level);
+  const d = buildDiamonds(base.rng, base.schedule, life, lawn ? lawn.cols * lawn.rows : cols * cols);
   return {
     ...base,
     // D3's lawns (whackRev 5 level deals with `cols`): the state says its lawn; today's 4 × 4 carries nothing.
-    ...(level?.cols !== undefined ? { cols } : {}),
+    // whackRev 7: every lawn is said, across and down.
+    ...(lawn ? { cols: lawn.cols, rows: lawn.rows } : level?.cols !== undefined ? { cols } : {}),
     ...(level?.hitsFullPct !== undefined && level.hitsFullPct > 0 && level.hitsFullPct < 100 ? { hf: level.hitsFullPct } : {}),
     rng: d.rng,
     sb: 1,
@@ -802,4 +810,54 @@ export function whackOcGame(level: WhackLevel | null): ArcadeGame<WhackState, Ar
 /** The words for the targets an Overcharge window added (empty with no window). */
 export function whackOcText(state: { oc?: OcWindow; ocExtra?: number }): string {
   return state.oc ? ` (${ocExtraOf(state)} more in Overcharge)` : "";
+}
+
+/* ================= The gallery's lawns (whackRev 7, the Speed redesign, 14 Dec 2026) ================= */
+
+/**
+ * whackRev 7 (Joe's Speed gallery #718, agreed 14 Dec 2026): whackRev 6's game (its schedule rules, diamonds, combo,
+ * Overcharge window and parts) on a portrait lawn, fewer burrows across than down, so each is bigger on a phone: Easy
+ * 3 × 3, Normal 3 across × 4 down, Hard 4 × 5, Expert 5 × 6 (whackRev 6: 3 × 3, 4 × 4, 5 × 5, 6 × 6). The lawn comes from
+ * the stamp and the level's `cols` (WHACK_V7_LAWNS), so every caller of whackGameFor(rev, level) plays it unchanged.
+ */
+export const WHACK_REV_LAWN = 7;
+export interface WhackLawn {
+  cols: number;
+  rows: number;
+}
+/** whackRev 7's lawn for a level, keyed by the level's own `cols` (absent: Normal). */
+export const WHACK_V7_LAWNS: Readonly<Record<string, WhackLawn>> = {
+  normal: { cols: 3, rows: 4 },
+  "3": { cols: 3, rows: 3 },
+  "5": { cols: 4, rows: 5 },
+  "6": { cols: 5, rows: 6 },
+};
+/** The lawn a stored round plays on: whackRev 7's table, else the square lawn of its level (or Normal's 4 × 4). */
+export function whackLawnFor(rev: number | null | undefined, level?: WhackLevel | null): WhackLawn {
+  if (rev === WHACK_REV_LAWN) return WHACK_V7_LAWNS[level?.cols !== undefined ? String(level.cols) : "normal"] ?? WHACK_V7_LAWNS["normal"]!;
+  const c = whackLevelCols(level);
+  return { cols: c, rows: c };
+}
+const whackLawnGames = new Map<string, ArcadeGame<WhackState, ArcadeInputEvent | null>>();
+/** whackRev 7's game: whackRev 6 (Normal or the level's) on the level's lawn. */
+export function whackLawnGame(level: WhackLevel | null): ArcadeGame<WhackState, ArcadeInputEvent | null> {
+  const key = level ? JSON.stringify(level) : "normal";
+  let game = whackLawnGames.get(key);
+  if (!game) {
+    const lawn = whackLawnFor(WHACK_REV_LAWN, level);
+    const holes = lawn.cols * lawn.rows;
+    const base: ArcadeGame<WhackState, ArcadeInputEvent | null> = {
+      ...whackNotesGame,
+      init: (seed) => {
+        const state = initDepthWith(seed, WHACK_DIAMOND_LIFE_TICKS_NOTES, level ?? undefined, lawn);
+        const hf = level ? (level.hitsFullPct ?? WHACK_V5_HITS_FULL_PCT) : WHACK_V5_HITS_FULL_PCT;
+        const { hf: _, ...rest } = state;
+        return { ...rest, qw: 1, ...(hf > 0 && hf < 100 ? { hf } : {}) };
+      },
+      inputRanges: [inputRange(WHACK_INPUT_TAP, [0, holes - 1])],
+    };
+    game = withOvercharge(base, (st) => st.hits);
+    whackLawnGames.set(key, game);
+  }
+  return game;
 }

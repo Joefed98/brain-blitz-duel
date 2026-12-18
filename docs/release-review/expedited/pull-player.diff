@@ -1,0 +1,24 @@
+--- a/scripts/puzzle-fairness/kits-engine.ts
++++ b/scripts/puzzle-fairness/kits-engine.ts
+@@ -36,7 +36,7 @@
+ } from "../../src/lib/arcade/whack";
+ import { encodeWhackRun } from "../../src/lib/duel/whack";
+ import {
+-  clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
++  clayBarrelOf, CLAY_INPUT_RELOAD, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
+   type ClayState,
+ } from "../../src/lib/arcade/clayShoot";
+ import { encodeClayRun } from "../../src/lib/duel/clayShoot";
+@@ -647,6 +647,12 @@
+     const run = clayDrive(p, (s, t) => {
+       if (pending && pending.tick <= t) { const ev = pending.ev; pending = null; return ev; }
+       if (pending || t < nextFree) return null;
++      // A double-barrel player must reload after both shells are spent.
++      const barrel = clayBarrelOf(s);
++      if (barrel && barrel.rl >= 0 && t < barrel.rl) return null;
++      if (barrel && barrel.rl < 0 && barrel.sh === 0) {
++        return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
++      }
+       // The clay that leaves soonest among those in flight (oldest launch first).
+       let target = -1;
+       for (let i = 0; i < s.status.length; i++) if (s.status[i] === CLAY_FLYING) { target = i; break; }

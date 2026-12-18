@@ -1,5 +1,24 @@
 # Minefield (minesweeper) on the arcade scoring standard
 
+## The Logic redesign (14 Dec 2026, Joe's round 3; display and input mapping only, no stamp)
+
+The live board fills its space: no HUD row in the world (the stage's goal row, laid over a band across the top of the board's
+frame (`minesGoalBand`, 34 px), carries "Clear the field" and the counters: safe squares beyond the opening, mines left
+less flags, mines hit; on a computer's arena the panel lists them through the HUD painters' value channel), a 6-unit frame, and squares up to 1.25× taller than wide where that reaches
+the Reveal / Flag row (`minesweeperView.ts`: `minesFitCellH` from the arena slot's box, `minesViewGeo`; a tap is mapped
+back through the same geometry, `minesViewCellAt`, so what is drawn is what is tapped). The world's size therefore follows the screen; the stage publishes it as
+`data-mf-world` (arcade-play-check still reads the fixed 380 × 644 spec: a change to read it is waiting for Joe). Today's cream tiles, lit and
+raised on a ledge; opened squares dug into navy; a hit leaves a scorched crater (a hit still costs 5 and play goes on).
+Each change is a short moment on the wall clock (a square's cover lifting, a cascade ring by ring from the tapped square,
+a pennant dropping in or lifted, a mine's blast with a small shake of the board through the effects kit's `wrong`), a
+fade under reduced motion. The finish is drawn on the board from the sim's state (Minefield is an arcade-stage game, so
+the puzzle frame's `useBoardFinish` does not reach it): the clear turns every mine's flag gold out from the last square
+dug, with sparkles, the kit's `win` particles and a "Field cleared" banner; at the buzzer every mine is shown, out from
+the middle, then the flags are judged (ringed gold on a mine, struck through on a safe square) under a "Buzzer" banner.
+The stage holds the finished run 1.8 s (win) or 1.5 s (buzzer) before sending it (`endHoldMs`, 0.6 s under reduced
+motion); the round's clock runs on. Sounds: `docs/sound-cues/logic-redesign-minesweeper.md`. Replays, reveals and intro
+stills keep the square board, with the new tiles. The sim, its deal, inputs and scores are unchanged.
+
 ## Levels from D4 (22 Nov 2026; docs/polish-plan-final/difficulty-spec.md, Joe's answer of 20 Nov)
 
 The ladder is the **mine count on Normal's own 10 × 16 board**, the free opening shrinking as it climbs: Easy 9 (minesRev

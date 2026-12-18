@@ -1,0 +1,790 @@
+{
+  "before": {
+    "sudoku-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 63,
+      "marks": 0
+    },
+    "sudoku-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 20,
+      "marks": 0
+    },
+    "wordsearch-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 6
+    },
+    "sudoku-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 63,
+      "marks": 0
+    },
+    "sudoku-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 20,
+      "marks": 0
+    },
+    "wordsearch-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 6
+    },
+    "sudoku-375-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 49,
+      "marks": 0
+    },
+    "sudoku-375-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 20,
+      "marks": 0
+    },
+    "wordsearch-375-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 6
+    },
+    "sudoku-375-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 49,
+      "marks": 0
+    },
+    "sudoku-375-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 20,
+      "marks": 0
+    },
+    "wordsearch-375-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 6
+    },
+    "wordsearch-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "color(srgb 0.542745 0.442353 0.260392)",
+        "0.55"
+      ]
+    },
+    "wordsearch-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "color(srgb 0.542745 0.442353 0.260392)",
+        "0.55"
+      ]
+    },
+    "wordsearch-375-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "color(srgb 0.542745 0.442353 0.260392)",
+        "0.55"
+      ]
+    },
+    "wordsearch-375-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "color(srgb 0.542745 0.442353 0.260392)",
+        "0.55"
+      ]
+    }
+  },
+  "after": {
+    "sudoku-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 0,
+      "marks": 0
+    },
+    "sudoku-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 0,
+      "marks": 0
+    },
+    "wordsearch-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "wordsearch-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 5,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "sudoku-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 0,
+      "marks": 0
+    },
+    "sudoku-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 0,
+      "marks": 0
+    },
+    "wordsearch-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "wordsearch-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 5,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "sudoku-375-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 0,
+      "marks": 0
+    },
+    "sudoku-375-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 0,
+      "marks": 0
+    },
+    "wordsearch-375-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "wordsearch-375-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 5,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "sudoku-375-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "delta": 0,
+      "marks": 0
+    },
+    "sudoku-375-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "delta": 0,
+      "marks": 0
+    },
+    "wordsearch-375-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 21,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 5,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    },
+    "tents-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 45000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "tents-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "kakuro-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "kakuro-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "numpyramid-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "numpyramid-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "equation-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 45000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "equation-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "target-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 195,
+        "msRemaining": 37500
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "target-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "strikeout-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 197,
+        "msRemaining": 50000
+      },
+      "finish": "win",
+      "marks": 38
+    },
+    "strikeout-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 38
+    },
+    "wordslide-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 191,
+        "msRemaining": 50000
+      },
+      "finish": "win",
+      "marks": 30
+    },
+    "wordslide-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 30
+    },
+    "maze-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 30000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "maze-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "flow-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 145,
+        "msRemaining": 37500
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "flow-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "nonogram-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "nonogram-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "unblock-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 30000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "unblock-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "numhunt-390-normal-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "tents-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 45000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "tents-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "kakuro-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "kakuro-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "numpyramid-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "numpyramid-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "equation-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 45000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "equation-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "target-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 195,
+        "msRemaining": 37500
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "target-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "strikeout-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 197,
+        "msRemaining": 50000
+      },
+      "finish": "win",
+      "marks": 38
+    },
+    "strikeout-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 38
+    },
+    "wordslide-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 191,
+        "msRemaining": 50000
+      },
+      "finish": "win",
+      "marks": 30
+    },
+    "wordslide-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 30
+    },
+    "maze-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 30000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "maze-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "flow-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 145,
+        "msRemaining": 37500
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "flow-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "nonogram-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "nonogram-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "unblock-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 30000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "unblock-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "numhunt-390-reduce-loss": {
+      "grade": {
+        "isCorrect": false,
+        "score": 0,
+        "msRemaining": 0
+      },
+      "finish": "loss",
+      "marks": 0
+    },
+    "numhunt-390-normal-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 30000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "numhunt-390-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 200,
+        "msRemaining": 30000
+      },
+      "finish": "win",
+      "marks": 0
+    },
+    "wordsearch-375-reduce-win": {
+      "grade": {
+        "isCorrect": true,
+        "score": 170,
+        "msRemaining": 60000
+      },
+      "finish": "win",
+      "marks": 35,
+      "ink": [
+        "rgb(20, 36, 84)",
+        "1"
+      ]
+    }
+  }
+}

@@ -83,6 +83,11 @@ export { TAP_REV_PER_ITEM };
  * limits can reach 200. Bang On and Ascend keep their stamps.
  */
 export const TAP_REV_FLASH_FAST = 8;
+/**
+ * The Speed redesign (14 Dec 2026, speedRedesign.ts): Flash alone deals tapRev 9, tapRev 8's tap logs, replay and
+ * scoring, with fewer trap kinds and, at Normal, more traps and faster.
+ */
+export const TAP_REV_FLASH_GALLERY = 9;
 
 /**
  * Checks written for the stamps rooms dealt before Depth to 200 (Flash and Bang On tapRev 4, Ascend tapRev 1) pin
@@ -111,7 +116,7 @@ export const FLASH_FALSE_START_GAP_MS = 250;
 /** The stored tap revision (0 = unstamped). */
 export function tapRevOf(puzzle: unknown): number {
   const rev = (puzzle as { tapRev?: number } | null)?.tapRev;
-  return rev === TAP_REV || rev === TAP_REV_CARELESS || rev === TAP_REV_SPEED_TUNING || rev === TAP_REV_ONE_CURVE || rev === TAP_REV_DEPTH || rev === TAP_REV_TOPUP || rev === TAP_REV_PER_ITEM || rev === TAP_REV_FLASH_FAST ? rev : 0;
+  return rev === TAP_REV || rev === TAP_REV_CARELESS || rev === TAP_REV_SPEED_TUNING || rev === TAP_REV_ONE_CURVE || rev === TAP_REV_DEPTH || rev === TAP_REV_TOPUP || rev === TAP_REV_PER_ITEM || rev === TAP_REV_FLASH_FAST || rev === TAP_REV_FLASH_GALLERY ? rev : 0;
 }
 
 export function usesTapLog(puzzle: unknown): boolean {

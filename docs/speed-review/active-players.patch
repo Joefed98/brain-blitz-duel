@@ -1,0 +1,18 @@
+--- a/scripts/room-practice-grade-check.ts
++++ b/scripts/room-practice-grade-check.ts
+@@ -236,5 +236,14 @@
+ // Changed with Joe's approval, 6 Dec 2026 (batch: stage 9's knockout also leaves out knocked-out players).
+ src(/r\.round_number === round && roomPlayers\.some\(\(p\) => p\.player_slot === r\.player_slot && p\.status === "active" && !isKnockedOut\(knockout, p\.player_slot\)\)/.test(route), "the phone counts active players' answers only");
+-src((server.match(/await activeAnsweredCount\(client,/g) ?? []).length === 2, "both server functions count active players' answers only");
++const close = server.slice(server.indexOf("const waitingOn = activePlayers(players, room.format_state);"), server.indexOf("const reason = puzzleCloseReason("));
++src(close.includes("const waitingOn = activePlayers(players, room.format_state);") &&
++  close.includes("const slots = await answeredSlots(client, room.id, round);") &&
++  close.includes("const answered = waitingOn.filter((p) => slots.has(p.player_slot)).length;") &&
++  server.includes("const reason = puzzleCloseReason(puzzle, elapsed, answered, waitingOn.length, missingAllAway);"),
++  "phase advance counts answers from active slots only");
++src(server.includes("const answered = await activeAnsweredCount(client, room.id, data.roundNumber, players, room.format_state);") &&
++  server.includes("const slots = await answeredSlots(client, roomId, round);") &&
++  server.includes("return activePlayers(players, formatState).filter((p) => slots.has(p.player_slot)).length;"),
++  "submission counts answers from active slots only");
+ src(!/submissionCount/.test(server), "no server count of every answer row is left");
+ src(/const \{ gradeRoomAnswer \} = await import\("\.\/roomGrade\.server"\);/.test(server) && !/gradeAnswer\(puzzle, data\.answer/.test(server), "submitAnswerFn grades through gradeRoomAnswer");

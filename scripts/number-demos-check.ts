@@ -22,7 +22,8 @@
  *
  * A Number game with no demo in the fixture is printed as PENDING (its demo waits for its new Normal stamp), not failed.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 
 import { puzzleInputDemoCompatible, puzzlePresentation, REVISED_PUZZLE_DEMOS } from "../src/components/puzzles/wordInput";
 import { gradeAnswer } from "../src/lib/duel/gradeAnswer.server";
@@ -46,6 +47,17 @@ const games = (named.length ? named : [...NUMBER_DEMO_GAMES]) as string[];
 
 const failures: string[] = [];
 const fail = (where: string, what: string) => failures.push(`${where}: ${what}`);
+const archive = readFileSync("scripts/fixtures/archive/pre-consolidation/number-demos.json");
+if (createHash("sha256").update(archive).digest("hex") !== "07c962d0cf23ee542beae1b10dc5ab17b7c6273d222102e095d3d8554f3e17e9") fail("archive", "Number demo history changed");
+const archived = JSON.parse(archive.toString("utf8")) as { demos: Record<string, NumberDemo> };
+for (const game of NUMBER_DEMO_GAMES) {
+  const d = archived.demos[game]!;
+  const g = gradeAnswer(exampleFor(game as never), d.answer, d.msRemaining, d.extra as never);
+  if (g.score !== d.score || g.isCorrect !== d.isCorrect) fail(game, "the archived Number answer changed grade");
+  if (game !== "measure" && game !== "equation" && puzzleInputDemoCompatible(game, d.log)) {
+    fail(game, "the phone accepted an obsolete Number presentation");
+  }
+}
 const demos = readFixture();
 const pending = games.filter((g) => !demos[g]);
 const present = games.filter((g) => demos[g]);

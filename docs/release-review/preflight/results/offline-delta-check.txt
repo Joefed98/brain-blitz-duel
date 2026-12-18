@@ -1,0 +1,2 @@
+NOTE new build: 7 files fetched of 11 listed (the changed ones and the 4 pages)
+PASS offline-delta-check: 51 assertions

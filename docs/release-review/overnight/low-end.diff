@@ -1,0 +1,159 @@
+diff --git a/scripts/arcade-lowend-check.ts b/scripts/arcade-lowend-check.ts
+--- a/scripts/arcade-lowend-check.ts
++++ b/scripts/arcade-lowend-check.ts
+@@ -48,7 +48,9 @@
+  * Ball Tracker 50, Ink Bridge 45, Grappler 40, Orbit 31); docs/arcade-lowend-oct-2026.md has every
+  * game's before → after.
+  */
+-export const LOWEND_HEAVY_GAMES = ["tilt", "balltrack", "inkbridge", "swing", "orbit"];
++// Ball Tracker is room history only. Explicit selection retains the same measurements and failure exit.
++// bun scripts/arcade-lowend-check.ts balltrack
++export const LOWEND_HEAVY_GAMES = ["tilt", "bubble", "inkbridge", "swing", "orbit"];
+ /**
+  * Live play before measuring: the governor's settling time and two steps of judging, as a slow phone's
+  * first round goes (later rounds start at the level the tab kept). Frames are judged after it.
+@@ -146,6 +148,39 @@
+   if (!slot.includes("watchArcadeFrames()")) fail("ArcadeArenaSlot: does not watch frame gaps");
+ }
+ 
++async function measureHistory(browser: import("playwright").Browser) {
++  const { startSafeAreaServer } = await import("./safe-area-server");
++  const { paintRoom } = await import("./perf-room");
++  const { generatePuzzle } = await import("../src/lib/duel/generate.server");
++  const { withSeededRandom } = await import("../src/lib/duel/random");
++  const { splitPuzzle } = await import("../src/lib/duel/secrets");
++  const { ONBOARDING_KEY } = await import("../src/lib/onboarding");
++  const { isPlayable } = await import("../src/lib/duel/catalogue");
++  if (isPlayable("balltrack") || !isPlayable("bubble")) throw Error("unexpected performance roster");
++  const deal = splitPuzzle(withSeededRandom(41, () => generatePuzzle("balltrack"))).pub;
++  const server = await startSafeAreaServer({ cacheDir: "node_modules/.vite-balltrack-history", buildId: "balltrack-history" });
++  try {
++    return await measure(browser, server.origin, "balltrack", RATE, {
++      width: 390, height: 844, dpr: 1, seconds: 8, warmupMs: WARMUP_MS,
++      async openHistoricalBallTracker(page) {
++        await page.addInitScript(({key,room}) => {
++          Object.assign(window, { __harness: { room, puzzles: {}, latencyMs: 50, submissions: [] } });
++          localStorage.setItem(key, "1");
++        }, {key: ONBOARDING_KEY, room: paintRoom("balltrack", deal)});
++        await page.goto(server.origin + "/safe-area.html?mode=room", {timeout: 90000});
++        await page.getByRole("button", {name: /^Ready/}).first().waitFor({timeout: 90000});
++        await page.waitForTimeout(1500);
++        await page.evaluate(() => {
++          const h = (window as unknown as {__harness:{room:{duel:Record<string,unknown>}}}).__harness;
++          const now = new Date().toISOString();
++          h.room.duel = {...h.room.duel, phase: "puzzle", phase_started_at: now, round_started_at: now};
++        });
++        await page.getByLabel(gameDisplayName("balltrack") + " course", { exact: true }).first().waitFor({timeout: 30000});
++      },
++    });
++  } finally { await server.close(); }
++}
++
+ async function main() {
+   decisionProofs();
+   probeProofs();
+@@ -155,7 +190,11 @@
+     process.exit(1);
+   }
+   const { chromium } = await import("playwright");
+-  const games = LOWEND_HEAVY_GAMES.filter((g) => ONLY.length === 0 || ONLY.includes(g));
++  const { isPlayable } = await import("../src/lib/duel/catalogue");
++  if (isPlayable("balltrack") || LOWEND_HEAVY_GAMES.some(g => !isPlayable(g)))
++    throw Error("Unexpected live or retired low-end roster");
++  const games = ONLY.length ? [...LOWEND_HEAVY_GAMES, "balltrack"].filter(g => ONLY.includes(g)) : LOWEND_HEAVY_GAMES;
++  if (ONLY.some(g => !games.includes(g))) throw Error("Unknown low-end game selection");
+   const { origin, proc } = await startServer(URL_ARG, PORT);
+   const browser = await chromium.launch({ executablePath: CHROMIUM });
+   try {
+@@ -182,7 +221,7 @@
+       }
+     }
+     for (const game of games) {
+-      const r = await measure(browser, origin, game, RATE, { width: 390, height: 844, dpr: 1, seconds: 8, warmupMs: WARMUP_MS });
++      const r = game === "balltrack" ? await measureHistory(browser) : await measure(browser, origin, game, RATE, { width: 390, height: 844, dpr: 1, seconds: 8, warmupMs: WARMUP_MS });
+       const ok = r.fps >= MIN_FPS && r.frames >= 60;
+       console.log(`${ok ? "ok  " : "FAIL"} ${game.padEnd(10)} ${RATE}× ${r.frameMs.toFixed(1).padStart(5)} ms ${r.fps.toFixed(1).padStart(5)} fps p95 ${r.p95Ms.toFixed(1)} · ${r.frames} frames ${r.runs} runs · ${r.canvases.join(", ")} · reduced effects ${r.reduced ?? "off"}`);
+       if (r.frames < 60) fail(`${game} at ${RATE}×: only ${r.frames} frames of live play measured`);
+diff --git a/scripts/arcade-perf.ts b/scripts/arcade-perf.ts
+--- a/scripts/arcade-perf.ts
++++ b/scripts/arcade-perf.ts
+@@ -327,6 +327,8 @@
+   three?: boolean;
+   /** Its full tier even on software GL (window.__DUELZ_3D_FULL__, honoured by dev builds only). */
+   threeFull?: boolean;
++  /** The same page instrumentation and sample interval for the retired Ball Tracker renderer. */
++  openHistoricalBallTracker?: (page: import("playwright").Page) => Promise<void>;
+ }
+ 
+ /**
+@@ -377,11 +379,15 @@
+       // Changed 15 Nov 2026 (the Sports overhaul, Joe's request to fix this tool in #445): the round's full intro is
+       // opened by its ?game= link and started with Ready, as arcade-play-check does (practiceGameUrl). The catalogue's
+       // tile → page → Play route never reached the stage here.
+-      await gotoRetried(page, practiceGameUrl(origin, game), game, { waitUntil: "domcontentloaded" });
+-      const ready = page.getByRole("button", { name: /^Ready/ }).first();
+-      await ready.waitFor({ timeout: 90_000 });
+-      await page.waitForTimeout(1500);
+-      await ready.click();
++      if (o.openHistoricalBallTracker && game === "balltrack") {
++        await o.openHistoricalBallTracker(page);
++      } else {
++        await gotoRetried(page, practiceGameUrl(origin, game), game, { waitUntil: "domcontentloaded" });
++        const ready = page.getByRole("button", { name: /^Ready/ }).first();
++        await ready.waitFor({ timeout: 90_000 });
++        await page.waitForTimeout(1500);
++        await ready.click();
++      }
+       await page.locator("[data-game-stage]").first().waitFor({ timeout: 90_000 });
+       if (o.stallMs && runs === 1)
+         await page.evaluate((ms) => {
+diff --git a/scripts/perf-room.ts b/scripts/perf-room.ts
+new file mode 100644
+--- /dev/null
++++ b/scripts/perf-room.ts
+@@ -0,0 +1,45 @@
++import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
++
++/** A local historical round. The live catalogue is never changed. */
++const iso = (ms: number) => new Date(ms).toISOString();
++export function paintRoom(type: PuzzleType, deal: PuzzleData) {
++  const now = Date.now();
++  const player = (slot: number, name: string) => ({
++    id: `p${slot}`,
++    duel_id: "duel-paint",
++    player_slot: slot,
++    display_name: name,
++    user_id: `u${slot}`,
++    ready_round: 1,
++    intro_ready_round: 0,
++    muted_by_host: false,
++    last_reaction_at: null,
++    last_seen_at: iso(now),
++    status: "active",
++    joined_at: iso(now - 60_000),
++  });
++  return {
++    duel: {
++      id: "duel-paint",
++      room_code: "SAFE",
++      status: "in_progress",
++      selected_categories: [],
++      tournament_history: [],
++      disbanded_at: null,
++      host_user_id: "u1",
++      max_players: 10,
++      round_count: 6,
++      round_order: Array.from({ length: 6 }, () => type),
++      no_maths: false,
++      puzzles_public: Array.from({ length: 6 }, () => deal),
++      current_round: 1,
++      phase: "intro",
++      phase_started_at: iso(now),
++      round_started_at: iso(now),
++      next_duel_id: null,
++      created_at: iso(now - 60_000),
++    },
++    players: [player(1, "Me"), player(2, "Another player")],
++    results: [],
++  };
++}

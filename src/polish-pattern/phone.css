@@ -1,0 +1,112 @@
+/* Live portrait rounds only. Keep at least 6px at the sides and let the
+   measured column (including its controls) cap each board independently. */
+@media (max-width: 600px) and (orientation: portrait) {
+  [data-round-layout]:has(.pattern-counter) .game-column {
+    /* Expose more of the real brick perimeter above and below the room.
+       The room, worker, crates and all movement steps remain square. */
+    [data-polish="push"] .push-crop {
+      width: min(calc(100cqw + 12px), 100cqh);
+      height: min(calc((100cqw + 12px) * 1.125), 100cqh);
+      display: grid;
+      place-items: center;
+      grid-template: 100% / 100%;
+    }
+    [data-polish="push"] .push-crop > .push-board[data-push-look="room"] { margin: 0; }
+
+    [data-polish="flow"][data-stage-column][data-flow-redesign] > [data-game-arena="board"] {
+      --pitch: 1.22;
+      --arena-max: none;
+      margin-inline: -6px;
+      width: calc(100cqw + 12px);
+      height: min(calc((100cqw + 12px) * var(--pitch)), calc(100cqh - 64px));
+    }
+    @media (min-height: 760px) {
+      [data-polish="flow"][data-stage-column][data-flow-level="easy"] > [data-game-arena="board"] { --pitch: 1.26; }
+    }
+    [data-polish="flow"][data-stage-column][data-flow-grid] > [data-game-arena="board"] {
+      --pitch: calc(var(--flow-tall) * 1.12);
+    }
+    .flow-board[data-flow-grid] { width: min(100%, calc((100cqh - 64px) / var(--flow-tall))); }
+    .flow-board .flow-dot[data-flow-end] { height: auto !important; aspect-ratio: 1; }
+
+    [data-polish="laser"][data-stage-column] > [data-game-arena="board"] {
+      --arena-max: none;
+      margin-inline: -6px;
+      height: min(calc((100cqw + 12px) * 1.16), calc(100cqh - 168px));
+    }
+    .laser-board[data-laser-live] { aspect-ratio: auto; }
+    .laser-board :is(.laser-piece-cell, .laser-source-cell) > * {
+      height: auto;
+      aspect-ratio: 1;
+      max-height: 100%;
+    }
+
+    [data-polish="iceslide"][data-ice-clock]:not([data-ice-tall]) > [data-game-arena="board"] {
+      --arena-max: none;
+      margin-inline: -6px;
+      height: min(calc(min(100cqw + 12px, var(--ice-cap)) * 1.2), calc(100cqh - 164px));
+      max-height: none;
+    }
+    [data-polish="iceslide"][data-ice-clock]:not([data-ice-tall]) .ice-stage-square {
+      width: min(calc(100cqw + 12px), var(--ice-cap), calc(100cqh - 164px));
+      height: 100%;
+      aspect-ratio: auto;
+    }
+    .ice-stage-square .ice-art:not(.ice-sheet-art) { object-fit: contain; }
+
+    [data-polish="unblock"][data-unblock-lit][data-stage-column] > [data-game-arena][data-unblock-look="lit"].unblock-arena {
+      width: calc(100cqw + 12px);
+      margin-inline: -6px;
+      height: min(calc((100cqw + 12px) * var(--ub-ar) * 1.1), calc(100cqh - 92px));
+    }
+    [data-polish="unblock"][data-unblock-lit][data-stage-column] > [data-game-arena][data-unblock-look="lit"].unblock-arena > .unblock-lot[data-look="lit"] {
+      width: min(100cqw, calc(100cqh / var(--ub-ar)));
+      height: 100cqh;
+    }
+
+    /* The fittings extend 12% past each end of the tile. Keep the vertical
+       pitch within that overlap, including half the gap at each seam. */
+    [data-polish="pipes"] .pipes-play-board:not([data-pipes-tall]) {
+      width: min(calc(100cqw + 12px), 100cqh);
+      height: min(calc((100cqw + 12px) * 1.1), 100cqh);
+    }
+  }
+}
+
+/* The frame reserves a 72px figure above spacious boards. Pattern's
+   counter already sits above the stage. Include a clear approach in the
+   first control row's measured box, keeping its buttons at thumb height.
+   Taper the allowance as the column gets shorter to protect dense boards. */
+@media (max-width: 480px) and (min-height: 760px) and (orientation: portrait) {
+  [data-round-layout]:has(.pattern-counter) .game-column {
+    [data-polish="gravity"],
+    [data-polish="unblock"],
+    [data-polish="pipes"],
+    [data-polish="flow"]:not([data-flow-grid]) {
+      --pattern-clearance: clamp(0px, 100cqh - 1.5 * 100cqw - 90px, 72px);
+    }
+    [data-polish="push"],
+    [data-polish="laser"],
+    [data-polish="iceslide"],
+    [data-polish="flow"][data-flow-grid]:not([data-flow-grid="9x13"]),
+    [data-polish="unblock"]:has([data-unblock-rows="9"]),
+    [data-polish="pipes"]:has([data-pipes-tall]) {
+      --pattern-clearance: clamp(0px, 100cqh - 1.5 * 100cqw - 130px, 32px);
+    }
+    /* Leave room for the taller Easy line grid without
+       pushing its group across the frame’s figure-slot threshold. */
+    [data-polish="flow"][data-flow-level="easy"] {
+      --pattern-clearance: clamp(0px, 100cqh - 1.5 * 100cqw - 110px, 54px);
+    }
+    [data-stage-column]:is([data-polish="push"], [data-polish="laser"], [data-polish="gravity"], [data-polish="iceslide"], [data-polish="unblock"], [data-polish="pipes"], [data-polish="flow"]:not([data-flow-grid="9x13"])) > [data-game-controls]:not([data-game-controls] ~ *) {
+      position: relative;
+      bottom: var(--pattern-clearance);
+      margin-bottom: calc(-1 * var(--pattern-clearance));
+      border-top: var(--pattern-clearance) solid transparent;
+      height: auto;
+      pointer-events: none;
+      & > * { pointer-events: auto; }
+      &[data-game-controls="pieces"] { height: calc(44px + var(--pattern-clearance)); }
+    }
+  }
+}

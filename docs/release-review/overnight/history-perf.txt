@@ -1,0 +1,6 @@
+ok   tilt       1× unthrottled        16.9 ms  59.2 fps · work median 8.4 ms, max 88 ms · reduced effects off · others used 1.58 cores
+ok   tilt       1× 30 Hz screen       33.4 ms  29.9 fps · work median 8.9 ms, max 34 ms · reduced effects off · others used 0.51 cores
+ok   tilt       1× one 500 ms stall   20.1 ms  49.7 fps · work median 9.9 ms, max 525 ms · reduced effects off · others used 0.88 cores
+FAIL balltrack  4×  43.9 ms  22.8 fps p95 83.3 · 194 frames 1 runs · 390x36, 278x555 · reduced effects 2
+  balltrack at 4×: 22.8 fps (43.9 ms a frame), under 30
+FAIL: arcade low-end: 1 problem(s)

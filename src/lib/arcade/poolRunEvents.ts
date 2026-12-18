@@ -29,6 +29,20 @@ export interface PoolFoulEvent {
   kind: PoolFoulKind;
 }
 
+const FOUL_LABELS: Record<PoolFoulKind, string> = {
+  "wrong-first": "wrong ball hit first",
+  "no-ball": "no ball hit",
+  "their-ball-potted": "opponent’s ball potted",
+};
+
+/** Name the reasons only when the input log accounts for every scored foul. */
+export function poolFoulReasons(fouls: readonly PoolFoulEvent[], storedCount: number): string | null {
+  if (fouls.length === 0 || fouls.length !== storedCount) return null;
+  const counts = new Map<PoolFoulKind, number>();
+  for (const { kind } of fouls) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  return Array.from(counts, ([kind, count]) => `${FOUL_LABELS[kind]} (${count})`).join(", ");
+}
+
 export interface PoolRunEvents {
   pots: PoolPotEvent[];
   fouls: PoolFoulEvent[];

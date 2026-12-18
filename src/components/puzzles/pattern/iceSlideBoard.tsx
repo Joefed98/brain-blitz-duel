@@ -4,7 +4,7 @@
  * Stage's travelling ball still lands on cell centres. Nothing here reads or
  * writes moves, masks or timing; the Stage passes in what it already decided.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { soundCue } from "@/lib/fx/patternFx";
 import { SLIDE_CELLS, SLIDE_COLS, type SlideArrow, type SlideDir } from "@/lib/duel/types";
@@ -19,6 +19,8 @@ const PORTAL_COLOURS = ["var(--ice-portal-one)", "var(--ice-portal-two)"] as con
  * iceslide.py): frosted ice, dark granite blocks, the glossy blue ball, holes, a magenta and a teal portal pair, a navy
  * chevron per direction, thin ice intact and broken, the gold exit. Each image is exactly its cell (100 × 100 points),
  * so it sits on the cell box the slide maths uses and nothing leaves it.
+ * The Pattern redesign (14 Dec 2026, Joe's gallery, PR 720): the same sprites redrawn in code to the gallery's lit rink
+ * (scripts/iceslide-art.ts; re-run it after changing a piece).
  */
 export const ICE_ART_BASE = "/pattern-art/iceslide";
 export const ICE_SPRITES = [
@@ -176,7 +178,99 @@ export interface IceBoardProps {
   ballFx?: IceBallFx | null | undefined;
   /** A new key pulses the exit (one slide away at par; the kit's near miss). */
   nearPulse?: string | null | undefined;
+  /** The Pattern redesign (14 Dec 2026): skate marks on the ice for the slides made (each slide's start and squares). */
+  marks?: ReadonlyArray<{ from: number; path: readonly number[] }> | undefined;
   children?: ReactNode;
+}
+
+/** mulberry32: the frost's own seeded stream, so every board of a size draws the same frost on every device. */
+function frostRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The ice's light, drawn per board in squares (round 3 matched to the gallery, 14 Dec 2026; its `skBoard`): each
+ * square's own patch of frost and, on about a third of them, a fine scratch; then the cold shade toward the far corner,
+ * the broad light pool from the top left and the sheen band, over the bare ice of the rink sheet and under the grid
+ * and every piece. Display only; one static layer per board size (soft-edged patches, no filter).
+ */
+const IceFrost = memo(function IceFrost({ cols, rows }: { cols: number; rows: number }) {
+  const raw = useId();
+  const id = `if${raw.replace(/[^a-zA-Z0-9]/g, "")}`;
+  const { patches, scratches } = useMemo(() => {
+    const r = frostRng(cols * 31 + rows);
+    const patches: { cx: number; cy: number; rx: number; ry: number; o: number }[] = [];
+    const scratches: string[] = [];
+    for (let y = 0; y < rows; y++)
+      for (let x = 0; x < cols; x++) {
+        patches.push({ cx: x + 0.3 + r() * 0.4, cy: y + 0.3 + r() * 0.4, rx: 0.25 + r() * 0.2, ry: 0.15 + r() * 0.15, o: 0.22 + r() * 0.28 });
+        if (r() < 0.35) scratches.push(`M${(x + r()).toFixed(3)} ${(y + r()).toFixed(3)}L${(x + r()).toFixed(3)} ${(y + r()).toFixed(3)}`);
+      }
+    return { patches, scratches };
+  }, [cols, rows]);
+  return (
+    <svg viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none" className="ice-frost pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}-patch`}>
+          <stop offset="0" stopColor="#fff" />
+          <stop offset="0.72" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}-shade`} cx="0.4" cy="0.3" r="0.85">
+          <stop offset="0.55" stopColor="#2c5a80" stopOpacity="0" />
+          <stop offset="1" stopColor="#2c5a80" stopOpacity="0.32" />
+        </radialGradient>
+        <radialGradient id={`${id}-light`} cx="0.18" cy="0.08" r="0.75">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="0.6" stopColor="#fff" stopOpacity="0.08" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${id}-sheen`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#fff" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g fill={`url(#${id}-patch)`}>
+        {patches.map((p, i) => (
+          <ellipse key={i} cx={p.cx.toFixed(3)} cy={p.cy.toFixed(3)} rx={p.rx.toFixed(3)} ry={p.ry.toFixed(3)} opacity={p.o.toFixed(3)} />
+        ))}
+      </g>
+      <path d={scratches.join("")} stroke="#fff" strokeWidth="0.025" opacity="0.55" fill="none" />
+      <rect width={cols} height={rows} fill={`url(#${id}-shade)`} />
+      <rect width={cols} height={rows} fill={`url(#${id}-light)`} />
+      <path d={`M${cols * 0.22} 0L${cols * 0.4} 0L${cols * 0.12} ${rows}L${-cols * 0.06} ${rows}Z`} fill={`url(#${id}-sheen)`} opacity="0.45" />
+    </svg>
+  );
+});
+
+/** The skate marks: each slide made a soft white groove with a fine blue line in it, under the pieces (display only). */
+function SkateMarks({ marks, cols, rows }: { marks: ReadonlyArray<{ from: number; path: readonly number[] }>; cols: number; rows: number }) {
+  let d = "";
+  for (const { from, path } of marks) {
+    let previous = from;
+    d += `M${(from % cols) + 0.5} ${Math.floor(from / cols) + 0.5} `;
+    for (const cell of path) {
+      const adjacent =
+        Math.abs((previous % cols) - (cell % cols)) + Math.abs(Math.floor(previous / cols) - Math.floor(cell / cols)) === 1;
+      d += `${adjacent ? "L" : "M"}${(cell % cols) + 0.5} ${Math.floor(cell / cols) + 0.5} `;
+      previous = cell;
+    }
+  }
+  if (!d) return null;
+  return (
+    <svg viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none" className="ice-marks pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+      <path className="ice-marks-groove" d={d} />
+      <path className="ice-marks-line" d={d} />
+    </svg>
+  );
 }
 
 export function IceBoard({
@@ -200,6 +294,7 @@ export function IceBoard({
   fallen,
   ballFx = null,
   nearPulse = null,
+  marks,
   children,
 }: IceBoardProps) {
   const rows = Math.ceil(cells / cols);
@@ -225,6 +320,8 @@ export function IceBoard({
       style={rows === cols ? { ["--ice-cols" as string]: cols } : { ["--ice-cols" as string]: cols, aspectRatio: `${cols} / ${rows}` }}
     >
       <IceArt name="rink" className="ice-sheet-art" />
+      <IceFrost cols={cols} rows={rows} />
+      {marks && marks.length ? <SkateMarks marks={marks} cols={cols} rows={rows} /> : null}
       <div
         className="ice-board-grid puzzle-board grid h-full w-full"
         style={{
@@ -271,6 +368,8 @@ export function IceBoard({
               {bit !== undefined && !brokenHole ? (
                 <span aria-label="Thin ice" className="ice-piece ice-thin-art"><IceArt name="thin" /></span>
               ) : null}
+              {/* The redesign: the exit stays drawn under the ball that reached it (the win sinks the ball into it). */}
+              {isExit && isBall ? <ExitPlate pulse={null} /> : null}
               {piece}
               {fellSet.has(cell) ? <span className="ice-fell-mark" data-reveal-fell={cell} aria-label="You fell here" /> : null}
             </div>

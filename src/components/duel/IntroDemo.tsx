@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { ARCADE_REVEAL_RENDERERS, revealWorldH } from "@/lib/arcade/revealRenderers";
 import { DEMO_LENGTH_TICKS, demoTouches, runAtTick as runFrame } from "@/lib/arcade/introDemo";
+import { strategyDemoBadge } from "@/lib/arcade/strategyIntro.renderer";
 import { TICKS_PER_SECOND } from "@/lib/arcade/engine";
 import { preloadGameArt } from "@/lib/arcade/gameArt.renderer";
 import { preloadGameData } from "@/lib/duel/gamePreload";
@@ -138,7 +139,7 @@ export function IntroDemo({ type, demo, onReady }: { type: PuzzleType; demo: Arc
       style={{ aspectRatio: `${renderer.worldW} / ${worldH}` }}
     >
       <canvas role="img" ref={canvasRef} className="block h-full w-full" aria-label={`${gameDisplayName(type)} demo`} />
-      <span className="absolute right-1.5 top-1 font-mono text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
+      <span style={strategyDemoBadge(demo.puzzle)} className="absolute right-1.5 top-1 font-mono text-xs font-bold uppercase tracking-widest text-muted-foreground">
         Demo
       </span>
     </div>

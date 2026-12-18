@@ -1,0 +1,28 @@
+{
+  level: "easy",
+  ok: 12,
+  cap: 80,
+  prefixes: 70,
+  bad: 0,
+}
+{
+  level: "normal",
+  ok: 12,
+  cap: 80,
+  prefixes: 70,
+  bad: 0,
+}
+{
+  level: "hard",
+  ok: 12,
+  cap: 80,
+  prefixes: 70,
+  bad: 0,
+}
+{
+  level: "expert",
+  ok: 12,
+  cap: 80,
+  prefixes: 70,
+  bad: 0,
+}

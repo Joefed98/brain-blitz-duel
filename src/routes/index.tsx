@@ -12,6 +12,7 @@ import { ShareWelcomeCard } from "@/components/share/ShareWelcomeCard";
 import { WeekPanel } from "@/components/app/PageAside";
 import { HeaderLead } from "@/components/app/AppHeader";
 import { useClock } from "@/components/app/useClock";
+import { BATTERY_SAVER_KEY } from "@/lib/battery";
 import { useNavPlacement } from "@/components/nav/navigation";
 import { DailyHero, FriendsRow, PlayFriends, RecentlyPlayed, WeeklyCard, openFromHome } from "@/components/home/HomeSections";
 import { PlayerBanner, RatingChips, useHero } from "@/components/home/PlayerBanner";
@@ -74,6 +75,11 @@ function OfflineHome() {
 }
 
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+// Apply the saved setting before the server-rendered Home can start its arrival.
+const HOME_BATTERY_BOOT = {
+  __html: `try { if (localStorage.getItem(${JSON.stringify(BATTERY_SAVER_KEY)}) === "1") document.documentElement.setAttribute("data-battery-saver", "1"); } catch {}`,
+};
 
 const slotState = (settled: boolean, show: boolean) => (!settled ? "pending" : show ? "show" : "hide");
 
@@ -192,6 +198,7 @@ function Home() {
         </aside>
       }
     >
+      <script dangerouslySetInnerHTML={HOME_BATTERY_BOOT} />
       <div className="jz-page-stack hp-home" data-home>
         <PlayerBanner hero={hero} status={status} />
 

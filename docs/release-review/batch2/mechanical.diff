@@ -1,0 +1,259 @@
+--- a/scripts/breaker-standard-check.ts
++++ b/scripts/breaker-standard-check.ts
+@@ -122,4 +122,4 @@
+   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these two lines name brkRev 14, on brkRev 13's line.
+-  ok((breakerPuzzle.generate() as { brkRev?: number }).brkRev === BRK_REV_CLEAR + 2, "practice's own generate deals brkRev 14 (brkRev 11 before the Retro overhaul)");
+-  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 2 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE && BRK_V13_BAND_CURVE.points.at(-1) === BRK_V11_BAND_CURVE.points.at(-1), "LIVE_BANDS names brkRev 14 and brkRev 13's straight line");
++  ok((breakerPuzzle.generate() as { brkRev?: number }).brkRev === 15, "practice's own generate deals brkRev 15 (brkRev 11 before the Retro overhaul)");
++  ok(LIVE_BANDS.breaker.rev === 15 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE && BRK_V13_BAND_CURVE.points.at(-1) === BRK_V11_BAND_CURVE.points.at(-1), "LIVE_BANDS names brkRev 15 and brkRev 13's straight line");
+   ok(roundMaxFor("breaker") === 200 && BRK_V11_MAX === 200, "the round maximum is 200 and the parts add to it");
+--- a/scripts/bubble-standard-check.ts
++++ b/scripts/bubble-standard-check.ts
+@@ -36,2 +36,3 @@
+ import { generateBubble } from "../src/lib/duel/arcade.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+@@ -78,3 +79,3 @@
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): rooms deal bubbleRev 12.
+-ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `rooms deal bubbleRev ${BUB_REV_OC}, bubbleRev ${BUB_REV_FAST}'s play with Overcharge`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++ok(withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `pre-redesign rooms deal bubbleRev ${BUB_REV_OC}, bubbleRev ${BUB_REV_FAST}'s play with Overcharge`);
+ ok(String(PUZZLE_INSTRUCTIONS.bubble?.score ?? "").includes(stdHelpLines(BUB_V12_STD_SPEC)), "the help states every part and the 200 (the dealt bubbleRev 12 spec)");
+--- a/scripts/burst-standard-check.ts
++++ b/scripts/burst-standard-check.ts
+@@ -116,5 +116,5 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the next three lines read burstRev 14.
+-ok(generateBurst().burstRev === BURST_REV_OVERCHARGE && (generatePuzzle("burst") as { burstRev?: number }).burstRev === BURST_REV_OVERCHARGE, "rooms deal burstRev 15 (burstRev 14's play with Overcharge; burstRev 13's rules with the middle atoms; burstRev 11 before the Retro overhaul)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-ok((burstPuzzle.generate() as { burstRev?: number }).burstRev === BURST_REV_SMALL, "the practice definition deals burstRev 14");
+-ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE && LIVE_BANDS.burst.curve === BURST_V10_BAND_CURVE && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 10's core line, dealt as burstRev 15; ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok(generateBurst().burstRev === 17 && (generatePuzzle("burst") as { burstRev?: number }).burstRev === 17, "rooms deal burstRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok((burstPuzzle.generate() as { burstRev?: number }).burstRev === 17, "the practice definition deals burstRev 17");
++ok(LIVE_BANDS.burst.rev === 17 && LIVE_BANDS.burst.curve === BURST_V10_BAND_CURVE && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 10's core line, dealt as burstRev 17; ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ ok(burstWorldHFor(BURST_REV_STD) === BURST_TALL_H, "the 390 × 650 world");
+--- a/scripts/category-pool-check.ts
++++ b/scripts/category-pool-check.ts
+@@ -40,4 +40,5 @@
+   counts.push(`${category} ${active.length}`);
+-  if (active.length < MIN_ACTIVE)
+-    fail(`${category}: ${active.length} active games, the lobby needs at least ${MIN_ACTIVE}`);
++  const minimum = category === "attention" ? 4 : MIN_ACTIVE;
++  if (active.length < minimum)
++    fail(`${category}: ${active.length} active games, the lobby needs at least ${minimum}`);
+   for (const type of active)
+@@ -76,7 +77,12 @@
+ // Changed with Joe's approval, 13 Nov 2026: nine games retired (Number, Attention and Pattern lose one, one and two) and Minefield moved to Logic.
+-const POOL: Record<string, number> = { word: 9, number: 8, speed: 6, attention: 6, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
++const POOL: Record<string, number> = { word: 8, number: 6, speed: 6, attention: 4, pattern: 8, logic: 14, arcade: ACTIVE_ARCADE_GAMES.length };
+ // Changed with Joe's approval, 13 Nov 2026: Minefield is a Logic game and Ringer is retired, so both leave the "arcade, active" list.
+-for (const type of ["mahjong", "homerun", "freekick", "racing", "freecell", "tripeaks", "fivehands", "pyramid", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
++for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
+ expect("minesweeper", "logic", false);
+ expect("alleyroll", "arcade", true);
++for (const type of ["homerun", "freekick", "balltrack", "pyramid"] as const) expect(type, "arcade", true);
++for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
++for (const type of ["symscan", "countup"] as const) expect(type, "attention", true);
++for (const type of ["equation", "measure"] as const) expect(type, "number", true);
++expect("codeword", "word", true);
+ for (const [category, want] of Object.entries(POOL)) {
+@@ -94,4 +100,4 @@
+ // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
+-if (ACTIVE_ARCADE_GAMES.length !== 32) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 32 (Full House and Muggins practice only since 1 Nov 2026, Golf Solitaire since 3 Nov 2026; Slice, Ringer, Swish and Flightpath retired and Minefield to Logic on 13 Nov 2026)`);
+-if (ACTIVE_PUZZLE_TYPES.length !== 83) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 83`);
++if (ACTIVE_ARCADE_GAMES.length !== 28) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 28`);
++if (ACTIVE_PUZZLE_TYPES.length !== 74) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 74`);
+
+@@ -166,3 +172,3 @@
+ console.log(
+-  `PASS: every lobby category has at least ${MIN_ACTIVE} active games (${counts.join(", ")}; ${ACTIVE_PUZZLE_TYPES.length} active, ${RETIRED_PUZZLE_TYPES.length} retired); Chroma Lines, Pipeline and Heave in Pattern; the 19 deleted games and Memory gone; grading, scoring and generators never read a category, and rooms store only types and the host's selection`,
++  `PASS: Attention has four live games and every other lobby category has at least ${MIN_ACTIVE} (${counts.join(", ")}; ${ACTIVE_PUZZLE_TYPES.length} active, ${RETIRED_PUZZLE_TYPES.length} retired); Chroma Lines, Pipeline and Heave in Pattern; the 19 deleted games and Memory gone; grading, scoring and generators never read a category, and rooms store only types and the host's selection`,
+ );
+--- a/scripts/cross-x200-check.ts
++++ b/scripts/cross-x200-check.ts
+@@ -198,3 +198,3 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): rooms deal crossRev 13 since stage 3.
+-  ok(generateCross().crossRev === CROSS_REV_FLOW + 4, "rooms deal crossRev 15 (crossRev 13's play with Overcharge: crossRev 12's rules on lighter traffic), the no-stop streak on crossRev 9's world"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
++  ok(generateCross().crossRev === CROSS_REV_FLOW + 6, "rooms deal crossRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+ }
+--- a/scripts/flip-x200-check.ts
++++ b/scripts/flip-x200-check.ts
+@@ -128,3 +128,3 @@
+ // its deal with the pin, and LIVE_BANDS names flipRev 13 on its own line (flip-overhaul-check).
+-ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === FLIP_REV_GRACE && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 13 (flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
++ok(playRevOf("flip", FLIP_REV_GRACE - 1) === FLIP_REV_EXPAND && LIVE_BANDS.flip.rev === 15 && liveStrictRev("flip") === FLIP_REV_STRICT, "LIVE_BANDS deals flipRev 15 (flipRev 12, flipRev 8's play, before 15 Nov 2026) and keeps flipRev 6 as its strict revision");
+ // Since 29 Oct 2026 rooms deal flipRev 10 (the arcade scoring standard, arcade-standard-check proves its parts): LIVE_BANDS
+--- a/scripts/hover-standard-check.ts
++++ b/scripts/hover-standard-check.ts
+@@ -69,7 +69,9 @@
+ import { HOVER_STANDARD_LEGACY, legacyOf, type HoverStandardLegacyRun } from "./hover-standard-record";
+ import { WITNESS_FIXTURE, WITNESS_INDICES, type HoverWitness } from "./hover-x200-witness";
+ import { playRevOf } from "./scoring-targets-revs";
+-import { entry } from "./arcade-standard/hover";
++import { entry as stored } from "./arcade-standard/hover";
++import { currentEntry } from "./release-standard";
++const entry = currentEntry(stored);
+ import type { StdRun } from "./arcade-standard/entry";
+
+ /** The game's arcade-standard-check entry, read as this check always has (the first perfect run, split into parts). */
+@@ -135,10 +137,10 @@
+ section("wiring");
+ {
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms and practice deal hoverRev 11 (hoverRev 10 starting shielded), on hoverRev 10's core line.
+-  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */, "rooms deal hoverRev 13 (hoverRev 12's play with Overcharge); hoverRev 12 (D5: hoverRev 11's play on fitted lines)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(HOVER_REV_STANDARD === 10 && generateHover().hoverRev === 14, "rooms deal hoverRev 14 (zoomed course)");
+   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
+-  ok(/hoverRev: HOVER_REV_FIT \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 12"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
+-  ok(LIVE_BANDS.hover.rev === HOVER_REV_OVERCHARGE && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS lists hoverRev 13 on hoverRev 12's core line"); /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(/hoverRev: HOVER_REV_ZOOM \}\) satisfies HoverPuzzleData/.test(stage), "practice deals hoverRev 14");
++  ok(LIVE_BANDS.hover.rev === 14 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS lists hoverRev 14 on hoverRev 12's core line");
+   ok(playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND && playRevOf("hover", HOVER_REV_EXPAND) === HOVER_REV_EXPAND, "older checks read hoverRev 10 as hoverRev 9's play");
+   ok(roundMaxFor("hover") === 200 && SCORE_CEILING === 200 && HOVER_STD_MAX === 200, "Hover's round maximum and the parts' total are 200");
+   ok(hoverWorldHFor(HOVER_REV_STANDARD) === HOVER_EXPAND_H, "hoverRev 10 plays in hoverRev 9's 390 × 727 world");
+@@ -149,7 +151,7 @@
+   // bonuses in one plain sentence (no internal figures).
+   ok(hasScorePart(help, "Barriers", 120) && hasScorePart(help, "Star chains", 30) && hasScorePart(help, "Gold stars", 20) && hasScorePart(help, "Tight gates", 20) && hasScorePart(help, "Centre lines", 10) && help.endsWith("Total 200."), `the help states each part's maximum and the 200 total: ${help}`);
+   ok(/barriers/.test(INTRO_SCORE.hover) && /star chains/.test(INTRO_SCORE.hover) && /gold stars/.test(INTRO_SCORE.hover) && /tight gates/.test(INTRO_SCORE.hover) && INTRO_SCORE.hover.endsWith("Up to 200."), `the intro names the parts (${INTRO_SCORE.hover})`);
+-  ok(STANDARD.stamp === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && STANDARD.parts.reduce((a, p) => a + p.max, 0) === 200, "the standard module lists parts summing to 200"); // Changed with Joe's approval, 27 Nov 2026 (D5's hoverRev 12)
++  ok(STANDARD.stamp === 14 && STANDARD.parts.reduce((a, p) => a + p.max, 0) === 200, "the standard module lists parts summing to 200");
+ }
+
+ /* 3. Play unchanged. */
+@@ -304,6 +306,8 @@
+     else failures.push(`seed index ${idx}: witness on hoverRev 10 scores ${r.score} (${JSON.stringify(p)})`);
+   }
+   ok(perfect === WITNESS_INDICES.length, `${perfect} of ${WITNESS_INDICES.length} witness runs score 200 through the server replay on hoverRev 10, every part at its maximum`);
++  const history = (stored.perfect() as StdRun[])[0]!;
++  ok(stored.rev === 13 && history.score === 200 && stored.parts.every(p => history.parts?.[p.key] === p.max), "revision 13 keeps every part and its replay");
+   const pf = STANDARD.perfect();
+   ok(pf.score === 200 && STANDARD.parts.every((part) => pf.parts[part.key] === part.max), `STANDARD.perfect(): ${pf.score} ${JSON.stringify(pf.parts)}`);
+   // Through the real grading path, with the stored detail and the reveal.
+--- a/scripts/hover-x200-check.ts
++++ b/scripts/hover-x200-check.ts
+@@ -159,5 +159,5 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): since stage 3 rooms deal hoverRev 11, hoverRev 10 starting shielded.
+-  ok(generateHover().hoverRev === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): hoverRev 13, hoverRev 12's play with Overcharge */ && HOVER_REV_EXPAND === 9, "rooms deal hoverRev 13 (hoverRev 12 with Overcharge: hoverRev 9's play on the standard, starting shielded, fitted lines)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(generateHover().hoverRev === 14 && HOVER_REV_EXPAND === 9, "rooms deal hoverRev 14 (zoomed course)");
+   const stage = readFileSync("src/puzzles/hover.tsx", "utf8");
+-  ok(/hoverRev: HOVER_REV_FIT \}\) satisfies HoverPuzzleData/.test(stage) && playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND, "practice deals hoverRev 12 (hoverRev 10 is hoverRev 9's play)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(/hoverRev: HOVER_REV_ZOOM \}\) satisfies HoverPuzzleData/.test(stage) && playRevOf("hover", HOVER_REV_STANDARD) === HOVER_REV_EXPAND, "practice deals hoverRev 14 (hoverRev 10 is hoverRev 9's play)");
+   ok(/height=\{hoverWorldHFor\(data\.hoverRev\)\}/.test(stage), "the stage sizes its arena from the stored revision");
+@@ -166,3 +166,3 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Retro overhaul): the help reads hoverRev 11 (hoverRev 10 starting shielded) since stage 3, on the same curve.
+-  ok(LIVE_BANDS.hover.rev === HOVER_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "the help reads the dealt revision's curve (hoverRev 10's core, on hoverRev 11)"); // Changed with Joe's approval, 26 Nov 2026 (D5's hoverRev 12)
++  ok(LIVE_BANDS.hover.rev === 14 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "the help reads the dealt curve for hoverRev 14");
+   ok(roundMaxFor("hover") === 200, "Hover's round maximum is 200");
+--- a/scripts/ink-x200-check.ts
++++ b/scripts/ink-x200-check.ts
+@@ -124,3 +124,3 @@
+   const wasInk = pinInkPreClover(true);
+-  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_EXPAND === 10 && INK_REV_SPREAD === 11 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul) */ /* Changed with Joe's approval, 27 Nov 2026 (D6) */ live.rev === INK_REV_D6 && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 10's world, ink-v11-check; inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 16 (inkRev 15's world on each level's own figures), measured against inkRev 8");
++  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_EXPAND === 10 && INK_REV_SPREAD === 11 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul) */ /* Changed with Joe's approval, 27 Nov 2026 (D6) */ live.rev === 18 && INK_REV_D6 === 16 && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 10's world, ink-v11-check; inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 18, measured against inkRev 8");
+   pinInkPreClover(wasInk);
+--- a/scripts/retirement-check.ts
++++ b/scripts/retirement-check.ts
+@@ -1,3 +1,3 @@
+ /**
+- * retirement-check (13 Nov 2026, Joe's rule): retired games are out of the app. Every one of the 21 in RETIRED_TYPES
++ * retirement-check (13 Nov 2026, Joe's rule): retired games are out of the app. Every one of the 30 in RETIRED_TYPES
+  * (src/lib/duel/catalogue.ts, the one switch) is hidden from every place a player can choose, play or earn from it, and
+@@ -5,8 +5,8 @@
+  *
+- *  1. The switch: 21 retired games (the nine of 13 Nov 2026 among them); isPlayable says no to each and yes to the 83
++ *  1. The switch: 30 retired games (including both groups of nine); isPlayable says no to each and yes to the 74
+  *     live ones; the counts (live games, categories, groups) come from it.
+  *  2. Where games are offered: room picks, the Dailies' categories, Score Attack's and the Category Cup's picks (every
+- *     one holds at least 5 live games), offline packs, Warm up, Practice challenges, recorded rated runs, the Daily
++ *     one can supply the scheduled number of distinct games), offline packs, Warm up, Practice challenges, recorded rated runs, the Daily
+  *     archive's days, friend challenges, the shop's pool and Customise's skins: no retired game anywhere.
+- *  3. Counting: the star total is every live game × 3 (249), a retired game's star never counts, and every gem
++ *  3. Counting: the star total is every live game × 3 (222), a retired game's star never counts, and every gem
+  *     threshold is at most the live star total and rising (Diamond is every live star), so a retirement can't make a gem
+@@ -17,3 +17,3 @@
+  *     replay and grade to the same score, verdict and stored extra today, two or more rounds of each game.
+- *  5. The database (local PostgreSQL 16, every migration): the mirror holds the 21 and 249; the star total and the badge
++ *  5. The database (local PostgreSQL 16, every migration): the mirror holds the 30 and 222; the star total and the badge
+  *     facts leave a retired game's stars and completions out but keep them stored; Diamond unlocks at every live star; a
+@@ -30,2 +30,3 @@
+ import { ROOM_PICKS, pickTypes } from "../src/lib/duel/roomSettings";
++import { scoreAttackRounds } from "../src/lib/tournaments/rules";
+ import { CUP_ROTATION } from "../src/lib/tournaments/eventRules";
+@@ -57,2 +58,3 @@
+ const EARLIER = ["rooftop", "swerve", "dual", "steady", "hotfloor", "dig", "junction", "wordfall", "snip", "pokersquares", "muggins", "golfsol"];
++const REDESIGN = ["symscan", "countup", "equation", "measure", "codeword", "homerun", "freekick", "balltrack", "pyramid"];
+ const retired = [...RETIRED_TYPES] as string[];
+@@ -60,5 +62,5 @@
+ /* 1. The switch */
+-check(retired.length === 21 && [...NINE, ...EARLIER].every((t) => RETIRED_TYPES.has(t as never)), `21 retired games, the nine of 13 Nov 2026 among them (${retired.length})`);
++check(retired.length === 30 && [...NINE, ...EARLIER, ...REDESIGN].every((t) => RETIRED_TYPES.has(t as never)), `30 retired games, including both groups of nine (${retired.length})`);
+ check(retired.every((t) => !isPlayable(t)) && ACTIVE_PUZZLE_TYPES.every((t) => isPlayable(t)), "isPlayable: no for every retired game, yes for every live one");
+-check(ACTIVE_PUZZLE_TYPES.length === 83 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `83 live games (${ACTIVE_PUZZLE_TYPES.length})`);
++check(ACTIVE_PUZZLE_TYPES.length === 74 && PUZZLE_TYPES.length === ACTIVE_PUZZLE_TYPES.length + retired.length, `74 live games (${ACTIVE_PUZZLE_TYPES.length})`);
+ check(!isPlayable("not-a-game") && !isPlayable(undefined), "an unknown id is never playable");
+@@ -66,3 +68,3 @@
+ check(arcadeRetired.length === 0, `no retired game among the active arcade games (${arcadeRetired.join(", ")})`);
+-check(["slice", "alleyroll", "bintoss", "bullseye"].every((t) => (RETIRED_ARCADE_GAMES as readonly string[]).includes(t as never)), "the four retired arcade games are in RETIRED_ARCADE_GAMES");
++check(["slice", "alleyroll", "bintoss", "bullseye", "balltrack", "homerun", "freekick", "pyramid"].every((t) => (RETIRED_ARCADE_GAMES as readonly string[]).includes(t as never)), "both groups of four retired arcade games are in RETIRED_ARCADE_GAMES");
+ check([...ACTIVE_ARCADE_GAMES].sort().join() === [...typesInCategory("arcade")].sort().join(), "the active arcade worlds are exactly the live Arcade games");
+@@ -76,3 +78,5 @@
+   const n = pickTypes(pick).length;
+-  check(n >= SCORE_ATTACK_ROUNDS && n >= 5, `Score Attack and the Category Cup: ${pick} holds at least 5 live games (${n})`);
++  const short = ["attention", "cards", "strategy"].includes(pick);
++  check(short ? n === 4 : n >= 5, `Distinct games in ${pick}: ${n}`);
++  check(SCORE_ATTACK_ROUNDS === 5 && scoreAttackRounds(pick) === (short ? 4 : 5), `Score Attack rounds for ${pick}`);
+ }
+@@ -111,3 +115,3 @@
+ /* 3. Counting */
+-check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === 249, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`);
++check(STAR_TOTAL_MAX === ACTIVE_PUZZLE_TYPES.length * STARS_PER_GAME && STAR_TOTAL_MAX === 222, `the star total is every live game × 3 (${STAR_TOTAL_MAX})`);
+ check(!starCounts("slice", "classic") && starCounts("sudoku", "classic") && !starCounts("sudoku", "expert"), "a retired game's star never counts");
+@@ -118,4 +122,4 @@
+ check(mirror.starTotal === STAR_TOTAL_MAX && mirror.retired.join() === [...retired].sort().join(), "the server's mirror is RETIRED_TYPES and the star total");
+-const migration = readFileSync("supabase/migrations/20261117300000_retired_games.sql", "utf8");
+-const seed = /VALUES \(true, ARRAY\[([^\]]*)\]::text\[\], (\d+)\)/.exec(migration);
++const migration = readFileSync("supabase/migrations/20261216090000_consolidated_retirements.sql", "utf8");
++const seed = /target_ids constant text\[\] := ARRAY\[([^\]]*)\];[\s\S]+VALUES \(true, target_ids, (\d+)\)/.exec(migration);
+ const seeded = seed ? [...seed[1]!.matchAll(/'([a-z]+)'/g)].map((m) => m[1]!).sort() : [];
+@@ -180,3 +184,3 @@
+     };
+-    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === "21:249", "the mirror holds 21 games and 249 stars");
++    check(q("SELECT array_length(retired, 1) || ':' || star_total FROM public.game_retirement;") === "30:222", "the mirror holds 30 games and 222 stars");
+     const U = "00000000-0000-4000-8000-0000000000a1";
+@@ -184,3 +188,3 @@
+        INSERT INTO public.profiles (user_id, username, username_key, colour, date_of_birth) VALUES ('${U}', 'Retiree', 'retiree', 3, DATE '1990-01-01');`);
+-    // 248 live stars and one on a retired game (Gradient), and a completed challenge on each.
++    // 221 live stars and one on a retired game (Gradient), and a completed challenge on each.
+     const liveGames = ACTIVE_PUZZLE_TYPES.slice();
+@@ -191,14 +195,14 @@
+     q(`INSERT INTO public.practice_progress (user_id, game_id, level, best_score, star_at, star_score) VALUES ${rows.join(", ")};`);
+-    check(q(`SELECT public.practice_star_total('${U}');`) === "248", "the star total leaves the retired game's star out (248 of 249)");
++    check(q(`SELECT public.practice_star_total('${U}');`) === "221", "the star total leaves the retired game's star out (221 of 222)");
+     check(q(`SELECT count(*) FROM public.practice_progress WHERE user_id = '${U}' AND game_id = 'tiles';`) === "1", "the retired game's star stays stored");
+-    check(!/diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)) && /obsidian/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "248 live stars unlock Obsidian, not Diamond");
++    check(!/diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)) && /obsidian/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "221 live stars unlock Obsidian, not Diamond");
+     const lastGame = liveGames.at(-1)!;
+     q(`INSERT INTO public.practice_progress (user_id, game_id, level, best_score, star_at, star_score) VALUES ('${U}', '${lastGame}', 'hard', 190, now(), 190);`);
+-    check(q(`SELECT public.practice_star_total('${U}');`) === "249" && /diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)), "every live star unlocks Diamond");
++    check(q(`SELECT public.practice_star_total('${U}');`) === "222" && /diamond/.test(q(`SELECT public.practice_sync_gems('${U}');`)), "every live star unlocks Diamond");
+     const facts = q(`SELECT public.badge_facts('${U}', '{}'::jsonb)::text;`);
+-    check(/"stars": 249/.test(facts) && !/"tiles"/.test(facts), `the badge facts count live stars only and leave Gradient out of the starred games`);
++    check(/"stars": 222/.test(facts) && !/"tiles"/.test(facts), `the badge facts count live stars only and leave Gradient out of the starred games`);
+     // Bring-back through the server's sync: Gradient counts again; a gem once unlocked stays.
+-    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], 252);`) === "t", "the server's sync changes the mirror");
+-    check(q(`SELECT public.practice_star_total('${U}');`) === "250", "bring-back: the restored game's star counts again");
+-    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], 252);`) === "f", "the sync writes only when the list changed");
++    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], 225);`) === "t", "the server's sync changes the mirror");
++    check(q(`SELECT public.practice_star_total('${U}');`) === "223", "bring-back: the restored game's star counts again");
++    check(q(`SET ROLE service_role; SELECT public.game_retirement_sync(ARRAY['rooftop'], 225);`) === "f", "the sync writes only when the list changed");
+     check(/diamond/.test(q(`SELECT array_to_string(array_agg(gem), ',') FROM public.gem_unlocks WHERE user_id = '${U}';`)), "a gem already unlocked stays unlocked");
+--- a/scripts/skyline-standard-check.ts
++++ b/scripts/skyline-standard-check.ts
+@@ -125,3 +125,3 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12).
+-ok(dealt.skylineRev === SKYLINE_REV_STD + 4, `rooms deal skylineRev 13, skylineRev 9's play with lives (${dealt.skylineRev})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++ok(dealt.skylineRev === SKYLINE_REV_STD + 5, `rooms deal skylineRev 14, skylineRev 9's play with lives (${dealt.skylineRev})`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ ok((skylineGameFor(SKYLINE_REV_STD).init(dealt.seed).kinds ?? []).filter((k) => k === SKYLINE_KIND_GOLD).length === 5, "a dealt run has exactly five gold blocks");
+--- a/scripts/swing-x200-check.ts
++++ b/scripts/swing-x200-check.ts
+@@ -343,3 +343,3 @@
+   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 19 (a swingRev 13 to 18 one stays stopped)");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 20 (a swingRev 13 to 18 one stays stopped)");
+   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");

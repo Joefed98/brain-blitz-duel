@@ -110,6 +110,19 @@ export const MAZE_LEVELS = {
   expert: { cols: 21, rows: 27, routeMin: 90, routeMax: 200, deadEnds: 14, longDeadEnds: 6, turns: 80, junctions: 18, branchPick: 0.07, exitHidden: false, exitRevealCells: 0, timeLimitMs: 105_000, fullByS: 86, parZeroAt: 1.5, keys: 4, tourMin: 260, tourMax: 310, keysByQuarter: true },
 } as const satisfies Record<"easy" | "normal" | "hard" | "expert", MazeLevel>;
 
+/**
+ * Labyrinth on mazeRev 7 (the Attention redesign, 14 Dec 2026, Joe's signed-off gallery #719): Hard 21 × 31 and Expert
+ * 23 × 35 (both 21 × 27 before), growing down into the play space, with the route, key walk, turns and junctions scaled
+ * to the bigger board and the clocks and full-by times to the longer walks and the gates' waits. Easy and Normal are
+ * the boards before. Each a proposal for Joe (the README's decisions). Older stamps keep MAZE_LEVELS exactly.
+ */
+export const MAZE_LEVELS_GATES = {
+  easy: MAZE_LEVELS.easy,
+  normal: MAZE_LEVELS.normal,
+  hard: { cols: 21, rows: 31, routeMin: 100, routeMax: 185, deadEnds: 14, longDeadEnds: 6, turns: 92, junctions: 21, branchPick: 0.08, exitHidden: false, exitRevealCells: 0, timeLimitMs: 100_000, fullByS: 74, parZeroAt: 1.5, keys: 2, tourMin: 190, tourMax: 240, keysByQuarter: false },
+  expert: { cols: 23, rows: 35, routeMin: 110, routeMax: 245, deadEnds: 18, longDeadEnds: 8, turns: 100, junctions: 24, branchPick: 0.07, exitHidden: false, exitRevealCells: 0, timeLimitMs: 120_000, fullByS: 112, parZeroAt: 1.5, keys: 4, tourMin: 300, tourMax: 350, keysByQuarter: true },
+} as const satisfies Record<"easy" | "normal" | "hard" | "expert", MazeLevel>;
+
 /** Double Take (spotdiff): two pictures, each a pair of panels. */
 export interface SpotLevel {
   cols: number;
