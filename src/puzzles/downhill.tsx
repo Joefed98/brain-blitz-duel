@@ -17,12 +17,13 @@
  * is on for Downhill and the device allows; otherwise, and always with reduced motion, Battery saver or no WebGL, the 2D
  * renderer draws. The sim, the input log and the pointer mapping are the same either way.
  */
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import { downhillCheckpoint, downhillClock, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
 import { downhillSounds } from "@/lib/fx/gameSounds";
+import { DH_HUD_H, DH_HUD_W } from "@/lib/arcade/downhillHud.renderer";
 import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downhillArtGame, downhillPlayGame, downhillScene } from "@/lib/arcade/downhill.renderer";
 import { useDownhillTilt, type TiltStatus } from "@/lib/arcade/downhillTilt";
 import { downhillDealOf, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
@@ -73,10 +74,28 @@ const TILT_LABEL: Record<TiltStatus, string> = {
 
 /** The TILT button over the arena's foot (one tap asks for motion readings; a second turns tilt off). */
 function TiltButton({ status, onTap }: { status: TiltStatus; onTap: () => void }) {
+  // The pill is sized in the HUD's own units (DH_HUD_W x DH_HUD_H), so it sits in the strip beside the KM/H pill at
+  // every arena size, exactly as the canvas HUD scales (display only).
+  const ref = useRef<HTMLButtonElement | null>(null);
+  const [k, setK] = useState<{ x: number; y: number }>({ x: 1, y: 1 });
+  useEffect(() => {
+    const host = ref.current?.parentElement;
+    if (!host || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (w > 0 && h > 0) setK((old) => (Math.abs(old.x - w / DH_HUD_W) < 0.001 && Math.abs(old.y - h / DH_HUD_H) < 0.001 ? old : { x: w / DH_HUD_W, y: h / DH_HUD_H }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, []);
   if (status === "unsupported") return null;
   const on = status === "on";
   return (
     <button
+      ref={ref}
       type="button"
       data-downhill-tilt={status}
       onPointerDown={(e) => e.stopPropagation()}
@@ -86,16 +105,18 @@ function TiltButton({ status, onTap }: { status: TiltStatus; onTap: () => void }
       }}
       aria-pressed={on}
       aria-label={on ? "Tilt steering on: tap to turn it off" : "Steer by tilting the phone"}
-      className="absolute right-0 top-0 z-10 flex items-start justify-end pr-2.5 pl-2 pt-2"
-      style={{ minHeight: 44, minWidth: 88, background: "transparent" }}
+      className="absolute right-0 top-0 z-10 flex items-start justify-end"
+      style={{ minHeight: 44, minWidth: 88, background: "transparent", paddingTop: 8 * k.y, paddingRight: 6 * k.x }}
     >
-      {/* The gallery's TILT pill at the strip's right end (a 44 px target round a 26 px pill). */}
+      {/* The gallery's TILT pill at the strip's right end (a 44 px target round the strip's 26-unit pill). */}
       <span
-        className="rounded-full px-3 font-extrabold uppercase"
+        className="rounded-full font-extrabold uppercase"
         style={{
-          fontSize: 11,
+          fontSize: Math.max(10, 11 * k.x),
           letterSpacing: "0.08em",
-          lineHeight: "24px",
+          lineHeight: `${26 * k.x - 2}px`,
+          paddingLeft: 10 * k.x,
+          paddingRight: 10 * k.x,
           background: on ? "var(--jz-gold)" : "var(--jz-scrim)",
           color: on ? "var(--jz-on-gold)" : "var(--jz-text-2)",
           border: "1px solid var(--jz-line)",

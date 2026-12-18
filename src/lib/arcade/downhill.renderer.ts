@@ -1009,6 +1009,8 @@ function paintBeyondFrom(ctx: CanvasRenderingContext2D, v: ArenaSceneView, src: 
     ctx.save();
     ctx.scale(-1, 1);
     band(0, 0, left, H, 0, 0, left, H);
+    // The corner below: the mirrored side's last rows stretched down, as the middle.
+    if (down > 0) band(0, H - 2, left, 2, 0, H, left, down);
     ctx.restore();
   }
   const right = Math.min(W, v.right - W);
@@ -1017,6 +1019,7 @@ function paintBeyondFrom(ctx: CanvasRenderingContext2D, v: ArenaSceneView, src: 
     ctx.translate(2 * W, 0);
     ctx.scale(-1, 1);
     band(W - right, 0, right, H, W - right, 0, right, H);
+    if (down > 0) band(W - right, H - 2, right, 2, W - right, H, right, down);
     ctx.restore();
   }
   // The seam: the world's own edge pixels under its resampled edge.
