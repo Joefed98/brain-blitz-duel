@@ -1641,6 +1641,22 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: liveStdHelp("alleyroll"),
     },
+    // Gold Rush (Retro, Dec 2026, goldrushRev 1; docs/arcade-standard/goldrush.md): dig, the tools, the Exit / Deeper choice.
+    goldrush: {
+      goal: "Dig for gems through three depths, then climb out with them before the lamp dies.",
+      how: [
+        { action: "Hold the pad", detail: "to move; moving into dirt digs it. Swipe on the cave works too." },
+        { action: "Gems", detail: "fill your pack. Take all but one on a depth and the chamber at the bottom opens." },
+        { action: "Exit or Deeper:", detail: "at the open chamber, climb the ladder to bank the pack, or take the hatch down where gems are worth more." },
+        { action: "Rocks", detail: "shake when you dig out from under them, then fall. Tap Prop before you step off to brace one." },
+        { action: "TNT", detail: "clears the 3 × 3 where you move next, rocks and beetles too. One a depth.", helpOnly: true },
+        { action: "Beetles", detail: "patrol their tunnels: a touch costs a life. Three lives.", helpOnly: true },
+        { action: "Keys:", detail: "arrows or WASD (hold) move, P the prop, T the TNT, E Exit, R Deeper.", helpOnly: true },
+        { action: "The same caves", detail: "for everyone.", helpOnly: true },
+        { action: "Levels:", detail: "Easy's caves are short, with no beetles; Hard's and Expert's deeper, with more rocks and beetles and a quicker lamp.", helpOnly: true },
+      ],
+      score: liveStdHelp("goldrush"),
+    },
     pyramid: {
       goal: "Clear the pyramid in pairs that add to 13.",
       how: [
@@ -2542,6 +2558,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
   freekick: { goal: "Score ten free kicks past the keeper.", how: "Draw the shot from the ball." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
+  goldrush: { goal: "Dig out gems and climb out with them.", how: "Hold the pad to dig; Prop and TNT are your tools." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },
   tripeaks: { how: "Tap a card one higher or lower than the discard." },
   fivehands: { goal: "Build five poker hands, then pick a column.", how: "Tap a row to place your card." },

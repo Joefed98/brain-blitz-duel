@@ -58,6 +58,7 @@ import { poolPuzzle } from "@/puzzles/pool";
 import { curlingPuzzle } from "@/puzzles/curling";
 import { blockfallPuzzle } from "@/puzzles/blockfall";
 import { alleyRollPuzzle } from "@/puzzles/alleyroll";
+import { goldrushPuzzle } from "@/puzzles/goldrush";
 import { removedGameDefinition } from "@/puzzles/removedGame";
 import { rallyPuzzle } from "@/puzzles/rally";
 import { steadyPuzzle } from "@/puzzles/steady";
@@ -221,6 +222,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   tendrop: tenDropPuzzle,
   wordfall: wordfallPuzzle,
   clayshoot: clayShootPuzzle,
+  // Gold Rush (Retro, Dec 2026): a seeded dig born on the arcade standard (docs/arcade-standard/goldrush.md).
+  goldrush: goldrushPuzzle,
   numpyramid: numberPyramidPuzzle,
   dig: digPuzzle,
   trail: trailPuzzle,

@@ -1137,3 +1137,13 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Gold Rush (Retro, Dec 2026): `goldrushRev` 1
+
+**Gold Rush** (`goldrush`) is a Retro arcade game built to the signed round-3 mockup (#752): dig through three seeded
+caves for gems under falling rocks and beetles, by a lamp that runs down, with Prop × 2 and TNT × 1 a depth, and climb
+out with the pack. Its stamp is `goldrushRev` 1, the first it was dealt on. It scores on the arcade standard (Gems out
+120, Escape 40, Lives 25, Depth 15 = 200; `docs/arcade-standard/goldrush.md`) at Easy, Normal, Hard and Expert; every
+dealt seed (120 a level, `src/lib/duel/goldrushDeal.server.ts`) is proved to reach exactly 200 through
+`replayGoldrushRun` (goldrush-check). Input: kind 10, `a` 0 … 8 (release, four directions, prop, TNT, exit, hatch).
+

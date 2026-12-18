@@ -147,6 +147,7 @@ import {
   MUGGINS_TIME_MS,
   BLOCKFALL_TIME_MS,
   ALLEYROLL_TIME_MS,
+  GOLDRUSH_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -183,6 +184,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
+  goldrush: GOLDRUSH_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
   curling: CURLING_TIME_MS,
@@ -1285,6 +1287,17 @@ const alleyRollSummary: SummaryBuilder = (result) => {
   };
 };
 
+/** Gold Rush (Dec 2026): the gems carried out and how the run ended, as the grader stored them. */
+const goldrushSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const why = n("why");
+  const how = result.extra?.["escaped"] ? `Climbed out from depth ${n("reached")}` : why === 1 ? "Crushed by a rock" : why === 3 ? "The lamp went out" : why === 2 ? "Out of lives" : "Out of time";
+  return {
+    summary: result.extra?.["escaped"] ? `${n("gemsOut")} gems out (${n("valueOut")} of ${n("fullValue")})` : `A pack of ${n("pack")} lost`,
+    detail: [how, `${n("lives")} of 3 lives kept`],
+  };
+};
+
 /** Sports (30 Oct 2026): what each part of the arcade standard paid, as the grader stored it. */
 const partsLine = (result: RoundResultRow, keys: [string, string][]): string =>
   keys.map(([key, label]) => `${label} ${Number(result.extra?.[key] ?? 0)}`).join(", ");
@@ -1953,6 +1966,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
   alleyroll: alleyRollSummary,
+  goldrush: goldrushSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
   curling: curlingSummary,
@@ -2068,6 +2082,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   muggins: () => null,
   blockfall: () => null,
   alleyroll: () => null,
+  goldrush: () => null,
   minigolf: () => null,
   pool: () => null,
   curling: () => null,

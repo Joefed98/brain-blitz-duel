@@ -201,6 +201,8 @@ import { POOL_BANK_V2 } from "@/lib/duel/poolBankV2.server";
 import { POOL_BANK_V3 } from "@/lib/duel/poolBankV3.server";
 import { curlingCheckpoint, curlingGameFor, CURLING_REV } from "@/lib/arcade/curling";
 import { encodeCurlingRun, replayCurlingRun } from "@/lib/duel/curling";
+import { goldrushCheckpoint, goldrushGameFor } from "@/lib/arcade/goldrush";
+import { encodeGoldrushRun, replayGoldrushRun } from "@/lib/duel/goldrush";
 import { CURLING_BANK } from "@/lib/duel/curlingBank.server";
 import { CURLING_BANK_V2 } from "@/lib/duel/curlingBankV2.server";
 import { CURLING_BANK_V3 } from "@/lib/duel/curlingBankV3.server";
@@ -1445,6 +1447,9 @@ const GAMES: Game[] = [
   { key: "tripeaks/v6", game: tripeaksGameFor(6), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 6), seedFor: (n: number) => n % 300 },
   { key: "mahjong/v5", game: mahjongGameFor(5), checkpoint: mahjongCheckpoint, mode: "events", rate: 80, encode: encodeMahjongRun, replay: (seed: number, raw: string) => replayMahjongRun(seed, raw, 5) },
   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
+  // Gold Rush goldrushRev 1 (Retro, Dec 2026): move, release, tool and choice logs on random seeds at Normal, then Expert.
+  { key: "goldrush", game: goldrushGameFor(), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, null) },
+  { key: "goldrush/expert", game: goldrushGameFor("expert"), checkpoint: goldrushCheckpoint, mode: "events", rate: 20, encode: encodeGoldrushRun, replay: (seed: number, raw: string) => replayGoldrushRun(seed, raw, "expert") },
 ];
 
 /** golfRev 3's course for a self-replay seed: each slot's hole by a spread of the seed, the level seed mod 4. */

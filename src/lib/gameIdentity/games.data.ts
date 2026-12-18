@@ -79,4 +79,5 @@ export const GAME_IDENTITY_DATA = {
   minigolf: { finish: "The scorecard: holes holed counting up, strokes against par", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   pool: { finish: "The rack's tally: your set potted counting up, a pip a ball", finishGap: null, has: "YOU\u2019RE STRIPES banner", feel: null, overcharge: "no", note: null },
   curling: { finish: "House zooms, counting stones light", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
+  goldrush: { finish: "Up the ladder: a pillar of light, sparks thrown up, OUT WITH n GEMS in gold; crushed or the lamp out: a red vignette and the pack lost", finishGap: null, has: "Prop and TNT, the Exit / Deeper choice", feel: null, overcharge: "no", note: "a real low-res pixel buffer with dithered lamp light (goldrush.renderer.ts)" },
 } as const satisfies Record<string, GameIdentityEntry>;
