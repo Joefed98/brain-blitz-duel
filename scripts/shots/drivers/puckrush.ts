@@ -13,7 +13,8 @@ const eventsOf = (puzzle: any) => prOracleEvents(Number(puzzle.seed), prLevelOf(
 export const puckrushDriver: Driver = {
   board: `${STAGE} canvas`,
   solveFromStart: true,
-  audit: (puzzle, part) => ({ events: part === "mid" ? eventsOf(puzzle).slice(0, 4) : eventsOf(puzzle) }),
+  // PUCKRUSH_SHOT_START=1: the mid-play frame is the untouched start (the mockup's first frame), no shots played.
+  audit: (puzzle, part) => (part === "mid" && process.env.PUCKRUSH_SHOT_START ? null : { events: part === "mid" ? eventsOf(puzzle).slice(0, 4) : eventsOf(puzzle) }),
   solve: async ({ page }) => {
     await page.waitForRequest((r) => isPracticeGrade(r.url()), { timeout: 180_000 });
   },

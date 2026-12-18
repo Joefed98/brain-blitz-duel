@@ -38,17 +38,17 @@ function bendOf(path: { x: number; y: number }[]): number {
   return most;
 }
 
-/** The run's shots with their paths, from the decoded events (seed and level the stored puzzle's). */
-export function prSummaryOf(seed: number, level: unknown, events: readonly ArcadeInputEvent[]): PrSummary {
-  const game = puckRushGameFor(level);
-  const at = new Map(events.map((e) => [e.t, e]));
-  let s = game.init(seed);
+/**
+ * The run's shots with their paths, gathered from the states a replay steps through, in order (`observe` for each,
+ * then `finish` with the final state). Fed by the server's own replay (replayPuckRushRun's observer), so the summary
+ * shows exactly the run that was scored.
+ */
+export function prSummaryCollector(): { observe: (s: PrState) => void; finish: (s: PrState) => PrSummary } {
   const paths: { x: number; y: number }[][] = [];
   const meta: { banked: boolean; spin: number }[] = [];
-  while (!game.isOver(s)) {
-    s = game.step(s, at.get(s.tick + 1) ?? null);
+  const observe = (s: PrState) => {
     const i = s.shots - 1;
-    if (i < 0) continue;
+    if (i < 0) return;
     const rec = s.log[i];
     const path = (paths[i] ??= []);
     meta[i] ??= { banked: false, spin: 0 };
@@ -59,22 +59,38 @@ export function prSummaryOf(seed: number, level: unknown, events: readonly Arcad
       meta[i]!.banked ||= s.rails > 0;
       if (s.spin !== 0) meta[i]!.spin = s.spin;
     }
-  }
-  const shots: PrSummaryShot[] = s.log.map((r, i) => {
-    const path = paths[i] ?? [];
-    return { path: [{ x: r.x, y: r.y }, ...path], out: r.out, beat: r.beat, banked: meta[i]?.banked ?? false, spin: meta[i]?.spin ?? 0, bend: bendOf([{ x: r.x, y: r.y }, ...path]) };
-  });
-  let best = -1;
-  shots.forEach((sh, i) => {
-    if (sh.out === PR_OUT_GOAL && sh.beat && (best < 0 || sh.bend > shots[best]!.bend)) best = i;
-  });
-  return {
-    state: s,
-    shots,
-    goals: shots.filter((sh) => sh.out === PR_OUT_GOAL).length,
-    saves: shots.filter((sh) => sh.out === PR_OUT_SAVE).length,
-    best,
   };
+  const finish = (s: PrState): PrSummary => {
+    const shots: PrSummaryShot[] = s.log.map((r, i) => {
+      const path = [{ x: r.x, y: r.y }, ...(paths[i] ?? [])];
+      return { path, out: r.out, beat: r.beat, banked: meta[i]?.banked ?? false, spin: meta[i]?.spin ?? 0, bend: bendOf(path) };
+    });
+    let best = -1;
+    shots.forEach((sh, i) => {
+      if (sh.out === PR_OUT_GOAL && sh.beat && (best < 0 || sh.bend > shots[best]!.bend)) best = i;
+    });
+    return {
+      state: s,
+      shots,
+      goals: shots.filter((sh) => sh.out === PR_OUT_GOAL).length,
+      saves: shots.filter((sh) => sh.out === PR_OUT_SAVE).length,
+      best,
+    };
+  };
+  return { observe, finish };
+}
+
+/** The summary of a whole run stepped from its events (the oracle's runs, checks): every tick to the sim's end. */
+export function prSummaryOf(seed: number, level: unknown, events: readonly ArcadeInputEvent[]): PrSummary {
+  const game = puckRushGameFor(level);
+  const at = new Map(events.map((e) => [e.t, e]));
+  const c = prSummaryCollector();
+  let s = game.init(seed);
+  while (!game.isOver(s)) {
+    s = game.step(s, at.get(s.tick + 1) ?? null);
+    c.observe(s);
+  }
+  return c.finish(s);
 }
 
 /** The best shot's words ("the curl past the keeper"), or null. */

@@ -2,21 +2,24 @@
  * Puck Rush's run summary on the answer reveal (Dec 2026; display only; the signed mockup's reveal, #752): the whole
  * table through the reveal camera, every shot's path on it (goals gold, saves cyan, misses faint) with the best
  * read-beating goal tagged, and over it the run in plain words ("15 shots, 10 goals", "Best: the curl past the
- * keeper"). Built by stepping this player's own stored log through the sim (prSummaryOf); nothing is sent or stored.
+ * keeper"). Built by watching the server's own replay of this player's stored log (prSummaryCollector); nothing is sent or stored.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RunSummaryProps } from "@/components/duel/runSummary";
 import { canvasRatio } from "@/lib/battery";
 import { drawPuckRushSummary, prSummaryHeight } from "@/lib/arcade/puckrush.renderer";
-import { prBestWords, prSummaryOf } from "@/lib/arcade/puckrushSummary";
-import { decodePuckRushRun } from "@/lib/duel/puckrush";
+import { prBestWords, prSummaryCollector } from "@/lib/arcade/puckrushSummary";
+import { replayPuckRushRun } from "@/lib/duel/puckrush";
 
 export default function PuckRushSummary({ puzzle, myAnswer }: RunSummaryProps) {
   const data = puzzle.type === "puckrush" ? puzzle : null;
   const sum = useMemo(() => {
     if (!data || !myAnswer) return null;
     try {
-      return prSummaryOf(data.seed, data.level, decodePuckRushRun(myAnswer).events);
+      // The server's own replay of the stored log, watched (display only): the summary is the run that was scored.
+      const c = prSummaryCollector();
+      const r = replayPuckRushRun(data.seed, myAnswer, data.puckRev, data.level, c.observe);
+      return c.finish(r.state);
     } catch {
       return null;
     }

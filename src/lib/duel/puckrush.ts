@@ -37,9 +37,10 @@ export interface PuckRushResult extends FlatReplay<PrState, PrCheckpoint> {
 }
 
 /** The single place a Puck Rush score is worked out (puckRev 1; `level` the stored puzzle's, none: Normal). */
-export function replayPuckRushRun(seed: number, raw: string, _rev?: number | null, level?: unknown): PuckRushResult {
+export function replayPuckRushRun(seed: number, raw: string, _rev?: number | null, level?: unknown, observe?: (state: PrState) => void): PuckRushResult {
   const lv = prLevelOf(level);
-  const r = runFor(lv).replay(seed, raw);
+  // `observe` (display only, the reveal's run summary): each state the replay steps to; it never changes the replay.
+  const r = runFor(lv).replay(seed, raw, observe);
   const s = r.state;
   return {
     ...r, goals: s.goals, beats: s.beats, shots: s.shots, saves: s.saves, target: PR_LEVELS[lv].target,

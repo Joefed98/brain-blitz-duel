@@ -33,6 +33,7 @@ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
 import { gameDisplayName } from "../src/lib/duel/gameNames";
 import { INTRO_SCORE } from "../src/lib/duel/introScore";
 import { puckRushOracleRun } from "./puckrush-oracle";
+import { prSummaryCollector, prSummaryOf } from "../src/lib/arcade/puckrushSummary";
 
 const FULL = process.env["CHECKS_FULL"] === "1" || process.argv.includes("--full");
 const failures: string[] = [];
@@ -187,6 +188,33 @@ for (const level of PR_LEVEL_ORDER) {
   ok(!!PUZZLE_INSTRUCTIONS.puckrush && /flick/i.test(JSON.stringify(PUZZLE_INSTRUCTIONS.puckrush)), "help: says how to shoot and spin");
   ok(/Up to 200\./.test(INTRO_SCORE.puckrush ?? ""), "intro: the score line, up to 200");
   ok(["easy", "hard", "expert"].every((l) => !!LEVEL_NOTES.puckrush?.[l as "easy"]), "levels: a note for every level beyond Normal");
+}
+
+/* 8. The reveal's run summary (display only): exactly the run the server scored. */
+{
+  let same = true, cut = true, observed = true;
+  for (const level of PR_LEVEL_ORDER) for (const seed of [3, 41]) {
+    const o = puckRushOracleRun(seed, level);
+    const c = prSummaryCollector();
+    const r = replayPuckRushRun(seed, o.raw, 1, level === "normal" ? undefined : level, c.observe);
+    const sum = c.finish(r.state);
+    const plain = replayPuckRushRun(seed, o.raw, 1, level === "normal" ? undefined : level);
+    observed &&= r.score === plain.score && JSON.stringify(r.state) === JSON.stringify(plain.state);
+    same &&= sum.goals === r.goals && sum.shots.length === r.shots && sum.saves === r.saves && sum.shots.every((sh) => sh.path.length >= 2) && sum.best >= 0;
+    same &&= JSON.stringify(prSummaryOf(seed, level, o.events).shots.map((sh) => sh.out)) === JSON.stringify(sum.shots.map((sh) => sh.out));
+    // A round its clock cut short: the summary stops where the stored run does.
+    const run = decodePuckRushRun(o.raw);
+    const end = Math.floor((run.endTick || 3600) / 2);
+    const events = run.events.filter((e) => e.t <= end);
+    const short = encodePuckRushRun({ seed, claimedScore: 0, events, endTick: end, checkpoints: [] });
+    const c2 = prSummaryCollector();
+    const r2 = replayPuckRushRun(seed, short, 1, level === "normal" ? undefined : level, c2.observe);
+    const sum2 = c2.finish(r2.state);
+    cut &&= sum2.goals === r2.goals && sum2.shots.length === r2.shots && r2.state.tick <= end + 1;
+  }
+  ok(observed, "summary: watching the server's replay never changes it (the same state and score)");
+  ok(same, "summary: the reveal's shots, goals and saves are the server replay's, at every level");
+  ok(cut, "summary: a round cut short by its clock shows only the shots the stored run made");
 }
 
 if (failures.length) {

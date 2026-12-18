@@ -302,7 +302,8 @@ function shadow(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tx: number, 
 
 /** The mallet's place (display only): resting near you, drawn back behind the puck while aiming, following through. */
 export function prMalletAt(s: PrState, view: PrView | null): { tx: number; ty: number } {
-  const rest = { tx: 0.3, ty: -1.28 };
+  // At rest: straight below the puck (the mockup's start), on your end's arc.
+  const rest = { tx: Math.max(-0.75, Math.min(0.75, tu(s.x))), ty: Math.min(-1.28, tu(s.y) - 0.42) };
   if (view?.drag && view.aim && (s.phase === PR_READY || s.phase === PR_LIVE)) {
     const a = Math.hypot(view.aim.a, view.aim.b) || 1;
     const pull = PR_TABLE.malletR + tu(PR_PR) + 0.05;
@@ -623,8 +624,24 @@ export function drawPuckRushOverlay(ctx: CanvasRenderingContext2D, s: PrState, s
     ctx.beginPath();
     ctx.ellipse(zx + 6, zy + 10, 16, 22, -0.3, 0, Math.PI * 2);
     ctx.fill();
-    juice(ctx, "Pull back below the puck, let go to shoot", W / 2, Math.min(H - 20, zy + 48), INK, 14);
     ctx.restore();
+    // The mockup's start labels: the drag zone, the keeper's reach and the open lip.
+    ctx.save();
+    ctx.font = `800 14px ${FONT}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(0,0,0,0.7)";
+    ctx.strokeText("Drag anywhere here", 30, p.y + 52);
+    ctx.fillStyle = GOLD;
+    ctx.fillText("Drag anywhere here", 30, p.y + 52);
+    ctx.restore();
+    const level = PR_LEVELS[prLevelAt(s)];
+    const ky = tu(PR_KY);
+    const below = prAt(cam, 0, ky - tu(level.keeperR) - tu(PR_PR) - 0.06);
+    juice(ctx, "Keeper reach", below.x, below.y, CYAN, 13);
+    const lip = prAt(cam, tu(prMouth(level)) * 0.6 + 0.12, PR_TABLE.hl + 0.02, 0.1);
+    juice(ctx, "Open", lip.x + 12, lip.y - 10, GOLD, 13);
   }
   drawWords(ctx, cam, s, W);
   drawConfetti(ctx, s, W, H);
