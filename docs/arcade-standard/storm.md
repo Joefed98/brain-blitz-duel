@@ -280,6 +280,43 @@ screenshots and the bots, not from a thumb.
 and rings dropped where you stood) made every second personal, but a room deals one storm from the seed to every player,
 and anything that reads one player's spark would give each player a different storm.
 
+## Look (second half, 18 Dec 2026)
+
+Built to Joe's signed gallery round (`docs/mockups/joulz-games-gallery/storm/`, #691/#696); display only, so no stamp
+(`src/lib/arcade/storm.renderer.ts`, the stage, reveal and run picture in `src/puzzles/storm.tsx`).
+
+- **Scenery** under every threat, never in a threat's look: the storm front over the 60 px band (violet lobes cached per
+  warmth step and drifting, forks and sheet lightning inside it, a warm rim), the wet slate plain (slabs on the six column
+  lanes, puddles with rain rings, gold circuit runs on the seams with current, cached per warmth step), cloud shadows,
+  rising motes, rain, the spark's light on the ground, a soft fall into shadow; warms violet to red by STORM 5 (heavier
+  rain). A veil dims the plain while a lane pattern or a closing ring is on. Low-end (`arcadeReducedEffects`): no canvas
+  blur, no cloud shadows, fewer motes and drops. Every random-looking thing is a hash of an index or the tick.
+- **Round the world** (`stormScene`, the slot's scene, repainted per warmth step via `sceneKey`): the plain, rain, motes
+  and front carried on into the side strips, dimmed a touch, and a faint cyan storm fence with posts just outside each
+  arena edge.
+- **Threats on their collision shapes**: lane patterns and bolts charge as gold hatched bands (dashed edges on the band,
+  a fuse filling along its leading edge, the charge gathering in the front) with safe lanes in cyan (chevrons, SAFE),
+  then strike as near-opaque sheets with white-hot cores on exactly the band; closing rings wash the doomed ground red,
+  dashed while warning and an 8 px glowing band once closing (`STORM_RING_TH`), arrows in, the gold SAFE pocket inside
+  the band's final inner edge; rings, walls and sweeps as before in red with gold gap marks; orange sparks at
+  `STORM_ORB_R` with their trail and the edge arrow before them; gold cells as lit hexagons inside the pickup circle with
+  a ring of life left; the spark's gold rim ends at `STORM_SPARK_R`, its trail from the sim's own look-back slots.
+- **HUD** in screen px on the front: hits left as gold bolts (lost grey, the one just lost red), the seconds survived big
+  and centred (40 px, shrunk only if it would meet the pips or chip), the STORM chip with five pips. No score (the game
+  header shows it). Juice words only: CLOSE +4, +2 GOLD, HIT, SAFE, a small STORM n RISING.
+- **Finishes** on the presentation clock (`finishPlaqueAge`), the stage holding the submit (`stormEndHoldMs`: 3.0 s won,
+  2.7 s lost). Won: the last warnings drain up, the sparks fizzle, the front parts with gold shafts (0–0.7 s); the
+  circuit lights gold from the spark outward, the spark flares with rays, gold rises, STORM OUTLASTED, a gold edge
+  (0.7–1.5 s); then RUN BANKED. Lost: the strike stays on the spark, its lane flares red-white, a white-hot burst and shock
+  ring, a red edge, the last pip red (0–0.45 s); then the struck lanes scorched, a crater with a hot rim and embers, the
+  front sunk red, STRUCK DOWN · n s (0.45–1.2 s); then RUN BANKED in a red frame. The card's score is `stormScore`.
+  Reduced motion: the finished still.
+- **Run picture**: on the game's own plain, the path coloured by storm stage, the start ringed, an outlasted run's end
+  lit, gold taken and missed, close calls cyan, numbered red hits, the four numbers, a timeline of the 90 s in five
+  stages with every gold cell, close call and hit, and the legend. It starts at the size the width allows and shrinks by
+  whatever its scrolling column overflows (never under 150 px), so the reveal does not scroll on a phone.
+- Pictures: `bun scripts/shots/storm-shots.ts` (the gallery's moments on exact ticks, fake clock paused).
+
 ## Open questions for Joe
 
 1. Close calls (round 2) are last-moment dodges, at most one a threat, and the oracle banks 10–16 a run against the cap

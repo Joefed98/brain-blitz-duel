@@ -8,14 +8,17 @@
  * only on ticks where it changes, and the sim moves the spark toward it at its capped speed. On a computer the arrow
  * keys move the target.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArtStill } from "@/components/puzzles/ArtStill";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
 import type { ArcadeInputEvent } from "@/lib/arcade/engine";
 import {
-  stormClampTarget, stormSeconds, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
+  stormClampTarget, stormSeconds, stormStage, STORM_CELLS, STORM_CHECKPOINT_INTERVAL, STORM_INPUT_TARGET, STORM_START_X, STORM_START_Y, stormCheckpoint, stormLaneBand, STORM_LANES, STORM_LANE_COUNT, STORM_TOP, type StormState,
 } from "@/lib/arcade/storm";
-import { drawStormRunPicture, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormScene } from "@/lib/arcade/storm.renderer";
+import {
+  drawStormRunPicture, drawStormTimeline, STORM_ARENA_H, STORM_BG, STORM_RUN_COLOURS, STORM_STAGE_PATH, STORM_TIMELINE_H, STORM_WORLD_H, STORM_WORLD_W, stormArtGame, stormEndHoldMs, stormScene,
+  stormSceneKey,
+} from "@/lib/arcade/storm.renderer";
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { stormSounds } from "@/lib/fx/gameSounds";
 import { encodeStormRun, stormDealOf, stormRunSummary, STORM_TIME_MS, type StormResult } from "@/lib/duel/storm";
@@ -117,6 +120,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       background={STORM_BG}
       fitWorld
       scene={stormScene}
+      sceneKey={stormSceneKey}
       seed={data?.seed ?? 1}
       enabled={data !== null}
       locked={locked}
@@ -136,6 +140,7 @@ function StormStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProp
       }}
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
+      endHoldMs={stormEndHoldMs}
     />
   );
 }
@@ -148,14 +153,15 @@ export function stormLine(r: Pick<StormResult, "outlasted" | "survived" | "hits"
 
 /* ============================ The reveal: the run's picture ============================ */
 
-/** One big number with its short label and a mark in the picture's colour for it. */
-function StormStat({ value, label, name, mark }: { value: string; label: string; name: string; mark: string }) {
+/** One big number with its short label, marked on its left in the picture's colour for it. */
+function StormStat({ value, label, name, mark, compact }: { value: string; label: string; name: string; mark: string; compact: boolean }) {
   return (
-    <div data-storm-stat={name} className="flex min-w-0 items-center gap-2">
-      <span aria-hidden="true" className="block h-8 w-1 shrink-0 rounded-full" style={{ background: mark }} />
-      <span className="flex min-w-0 flex-col">
-        <span className="text-3xl font-extrabold leading-none tabular-nums text-foreground">{value}</span>
-        <span className="mt-1 whitespace-nowrap text-sm font-semibold text-muted-foreground">{label}</span>
+    <div data-storm-stat={name} className="flex min-w-0 flex-col pl-2.5" style={{ borderLeft: `3px solid ${mark}` }}>
+      <span className="whitespace-nowrap font-black leading-none tabular-nums text-foreground" style={{ fontSize: compact ? 24 : 30 }}>
+        {value}
+      </span>
+      <span className="mt-1 whitespace-nowrap font-semibold text-muted-foreground" style={{ fontSize: compact ? 12 : 13 }}>
+        {label}
       </span>
     </div>
   );
@@ -164,8 +170,8 @@ function StormStat({ value, label, name, mark }: { value: string; label: string;
 /** A legend entry: its mark and a short plain label. */
 function StormLegend({ name, label, children }: { name: string; label: string; children: ReactNode }) {
   return (
-    <span data-storm-legend={name} className="flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-foreground">
-      <span aria-hidden="true" className="inline-flex h-4 w-4 items-center justify-center">
+    <span data-storm-legend={name} className="flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-muted-foreground">
+      <span aria-hidden="true" className="inline-flex h-3 w-3 items-center justify-center">
         {children}
       </span>
       {label}
@@ -173,76 +179,143 @@ function StormLegend({ name, label, children }: { name: string; label: string; c
   );
 }
 
+/** The nearest ancestor that scrolls (the reveal's body column), else the page. */
+function scrollerOf(node: HTMLElement | null): HTMLElement | null {
+  for (let el = node?.parentElement ?? null; el; el = el.parentElement) {
+    const o = getComputedStyle(el).overflowY;
+    if (o === "auto" || o === "scroll") return el;
+  }
+  return (document.scrollingElement as HTMLElement | null) ?? null;
+}
+
+/** The picture's smallest height (CSS px): below this it would stop reading, so the reveal scrolls instead. */
+const PICTURE_MIN_H = 150;
+
 /**
- * The reveal's picture of the run (PuzzleDefinition.RunPicture, the Action and Strategy reveals' pattern; display only):
- * the stored log replayed through the real sim (stormRunSummary), drawn as the arena with the spark's path faint, where
- * it was struck (numbered), its close calls and the gold cells taken and missed (drawStormRunPicture), beside the four
- * numbers that explain the score, with a legend under it. Never a grade: the score is the replay's.
+ * The reveal's picture of the run (PuzzleDefinition.RunPicture, the Action and Strategy reveals' pattern; display only),
+ * as the signed gallery: the stored log replayed through the real sim (stormRunSummary), drawn on the game's own plain
+ * (the path coloured by the storm stage it was run in, the start ringed, an outlasted run's end lit, gold taken and
+ * missed, close calls as cyan rings, numbered red hits; drawStormRunPicture) beside the four numbers that explain the
+ * score, then the 90 s as a timeline of its five storm stages with every gold cell, close call and hit
+ * (drawStormTimeline), and the legend. The picture sizes from the space left, so the reveal never scrolls on a phone.
+ * Never a grade: the score is the replay's.
  */
 export function StormRunPicture({ puzzle, myAnswer }: RunPictureProps) {
   const data = stormDealOf(puzzle);
-  const canvas = useRef<HTMLCanvasElement | null>(null);
-  const wrap = useRef<HTMLDivElement | null>(null);
-  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  const card = useRef<HTMLDivElement | null>(null);
+  const picture = useRef<HTMLCanvasElement | null>(null);
+  const timeline = useRef<HTMLCanvasElement | null>(null);
+  const [box, setBox] = useState<{ w: number; h: number; tw: number } | null>(null);
+  const [fit, setFit] = useState(0);
   const summary = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
+
+  // Start at the largest picture the width allows; then shrink it by whatever the reveal overflows its column.
+  useLayoutEffect(() => {
+    const node = card.current;
+    if (!node) return;
+    const inner = Math.max(200, Math.round(node.clientWidth - 20));
+    const w = Math.round(inner * 0.58);
+    setBox({ w, h: Math.round((w * STORM_ARENA_H) / STORM_WORLD_W), tw: inner });
+  }, [fit, summary]);
+  useLayoutEffect(() => {
+    if (!box) return;
+    const scroller = scrollerOf(card.current);
+    if (!scroller) return;
+    const over = scroller.scrollHeight - scroller.clientHeight;
+    if (over > 0 && box.h > PICTURE_MIN_H) {
+      const h = Math.max(PICTURE_MIN_H, box.h - over - 1);
+      setBox({ ...box, h, w: Math.round((h * STORM_WORLD_W) / STORM_ARENA_H) });
+    }
+  }, [box]);
   useEffect(() => {
-    const width = Math.round(wrap.current?.getBoundingClientRect().width || 340);
-    // The picture takes a little over half the row, at the arena's own shape.
-    const w = Math.max(140, Math.min(210, Math.round(width * 0.52)));
-    setBox({ w, h: Math.round((w * STORM_ARENA_H) / STORM_WORLD_W) });
+    const scroller = scrollerOf(card.current);
+    if (!scroller || typeof ResizeObserver === "undefined") return;
+    let last = `${scroller.clientWidth}x${scroller.clientHeight}`;
+    const watch = new ResizeObserver(() => {
+      const now = `${scroller.clientWidth}x${scroller.clientHeight}`;
+      if (now === last) return;
+      last = now;
+      setFit((n) => n + 1);
+    });
+    watch.observe(scroller);
+    return () => watch.disconnect();
   }, []);
+
   useEffect(() => {
-    const node = canvas.current;
-    if (!node || !summary || !box) return;
     const ratio = arcadeCanvasRatio();
-    node.width = Math.round(box.w * ratio);
-    node.height = Math.round(box.h * ratio);
-    const ctx = node.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    drawStormRunPicture(ctx, summary, { width: box.w, height: box.h });
+    const pic = picture.current;
+    if (pic && summary && box) {
+      pic.width = Math.round(box.w * ratio);
+      pic.height = Math.round(box.h * ratio);
+      const ctx = pic.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawStormRunPicture(ctx, summary, { width: box.w, height: box.h });
+      }
+    }
+    const tl = timeline.current;
+    if (tl && summary && box) {
+      tl.width = Math.round(box.tw * ratio);
+      tl.height = Math.round(STORM_TIMELINE_H * ratio);
+      const ctx = tl.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        drawStormTimeline(ctx, summary, box.tw);
+      }
+    }
   }, [summary, box]);
   if (!summary) return null;
   const survived = stormSeconds(summary.survived);
   const hitsLabel = summary.outlasted ? (summary.hits ? "Hits · outlasted" : "Hits · untouched") : "Hits · struck down";
+  const compact = (box?.h ?? 400) < 250;
   return (
-    <div data-storm-run-picture="" className="flex w-full shrink-0 flex-col items-center gap-3">
-      <div ref={wrap} className="flex w-full items-center justify-center gap-4">
+    <div
+      ref={card}
+      data-storm-run-picture=""
+      className="flex w-full shrink-0 flex-col rounded-2xl p-2.5 ring-1 ring-primary/20"
+      style={{ background: "color-mix(in srgb, var(--jz-bg) 72%, transparent)" }}
+    >
+      <div className="flex w-full items-stretch gap-2.5">
         <canvas
-          ref={canvas}
+          ref={picture}
           role="img"
           data-storm-arena
-          className="block shrink-0 rounded-lg"
+          className="block shrink-0"
           style={box ? { width: box.w, height: box.h } : { width: 180, height: 332 }}
-          aria-label={`Your run: ${summary.outlasted ? "outlasted the storm" : `struck down at ${stormSeconds(summary.survived)}`}, ${summary.hits} ${summary.hits === 1 ? "hit" : "hits"}, ${summary.cells} of ${STORM_CELLS} gold cells, ${summary.closes} close ${summary.closes === 1 ? "call" : "calls"}`}
+          aria-label={`Your run: ${summary.outlasted ? "outlasted the storm" : `struck down at ${stormSeconds(summary.survived)}, in STORM ${stormStage(Math.max(0, summary.survived - 1))}`}, ${summary.hits} ${summary.hits === 1 ? "hit" : "hits"}, ${summary.cells} of ${STORM_CELLS} gold cells, ${summary.closes} close ${summary.closes === 1 ? "call" : "calls"}`}
         />
-        <div className="flex min-w-0 flex-col justify-center gap-5">
-          <StormStat name="survived" value={survived} label={summary.outlasted ? "Outlasted" : "Survived"} mark={STORM_RUN_COLOURS.spark} />
-          <StormStat name="gold" value={`${summary.cells}/${STORM_CELLS}`} label="Gold cells" mark={STORM_RUN_COLOURS.cell} />
-          <StormStat name="close" value={String(summary.closes)} label="Close calls" mark={STORM_RUN_COLOURS.close} />
-          <StormStat name="hits" value={String(summary.hits)} label={hitsLabel} mark={STORM_RUN_COLOURS.hit} />
+        <div className="flex min-w-0 flex-1 flex-col justify-around gap-2">
+          <StormStat name="survived" value={survived} label={summary.outlasted ? "Outlasted" : "Survived"} mark={STORM_RUN_COLOURS.spark} compact={compact} />
+          <StormStat name="gold" value={`${summary.cells}/${STORM_CELLS}`} label="Gold cells" mark={STORM_RUN_COLOURS.cell} compact={compact} />
+          <StormStat name="close" value={String(summary.closes)} label="Close calls" mark={STORM_RUN_COLOURS.close} compact={compact} />
+          <StormStat name="hits" value={String(summary.hits)} label={hitsLabel} mark={STORM_RUN_COLOURS.hit} compact={compact} />
         </div>
       </div>
-      <div className="flex w-full flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+      <canvas
+        ref={timeline}
+        data-storm-timeline=""
+        aria-hidden="true"
+        className="mt-2 block shrink-0"
+        style={{ width: box?.tw ?? "100%", height: STORM_TIMELINE_H }}
+      />
+      <div className="mt-1.5 flex w-full flex-wrap items-center gap-x-3 gap-y-1">
         <StormLegend name="path" label="Your path">
-          <span className="block h-1 w-4 rounded" style={{ background: STORM_RUN_COLOURS.path }} />
+          <span className="block w-3" style={{ height: 3, background: STORM_STAGE_PATH[2] }} />
         </StormLegend>
-        <StormLegend name="cell" label="Gold taken">
-          <span className="block h-2.5 w-2.5 rotate-45" style={{ background: STORM_RUN_COLOURS.cell }} />
+        <StormLegend name="cell" label="Gold">
+          <span className="block h-2 w-2 rotate-45" style={{ background: STORM_RUN_COLOURS.cell }} />
         </StormLegend>
         {summary.cellMarks.some((c) => !c.taken) ? (
-          <StormLegend name="missed" label="Gold missed">
-            <span className="block h-2.5 w-2.5 rotate-45 border-2" style={{ borderColor: STORM_RUN_COLOURS.missed }} />
+          <StormLegend name="missed" label="Missed">
+            <span className="block h-2 w-2 rotate-45 border border-dashed" style={{ borderColor: STORM_RUN_COLOURS.missed }} />
           </StormLegend>
         ) : null}
         <StormLegend name="close" label="Close call">
-          <span className="block h-3 w-3 rounded-full border-2" style={{ borderColor: STORM_RUN_COLOURS.close }} />
+          <span className="block h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: STORM_RUN_COLOURS.close }} />
         </StormLegend>
-        {summary.hits > 0 ? (
-          <StormLegend name="hit" label={summary.hits === 1 ? "Hit" : "Hits"}>
-            <span className="block h-3 w-3 rounded-full" style={{ background: STORM_RUN_COLOURS.hit }} />
-          </StormLegend>
-        ) : null}
+        <StormLegend name="hit" label="Hit">
+          <span className="block h-2.5 w-2.5 rounded-full" style={{ background: STORM_RUN_COLOURS.hit }} />
+        </StormLegend>
       </div>
     </div>
   );
@@ -254,13 +327,13 @@ function StormReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   const result = useMemo(() => (data ? stormRunSummary(data.seed, myAnswer ?? "", data.level ?? null) : null), [data?.seed, data?.level, myAnswer]);
   if (!data || !result) return null;
   return (
-    <div data-storm-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-4 overflow-y-auto">
+    <div data-storm-reveal="" className="flex min-h-0 w-full flex-1 flex-col items-center justify-start gap-3 overflow-y-auto">
       <p className="text-center text-sm font-semibold text-muted-foreground">{stormLine(result)}</p>
       <StormRunPicture puzzle={puzzle} myAnswer={myAnswer ?? ""} />
-      <div data-storm-parts="" className="grid w-full max-w-sm grid-cols-2 gap-x-4 gap-y-1">
+      <div data-storm-parts="" className="grid w-full shrink-0 grid-cols-2 gap-x-4 gap-y-1">
         {result.parts.map((part) => (
           <p key={part.key} className="flex items-baseline justify-between gap-2 text-sm text-muted-foreground">
-            <span className="truncate">{part.label}</span>
+            <span className="whitespace-nowrap">{part.label}</span>
             <span className="tabular-nums text-foreground">{`${part.points}/${part.max}`}</span>
           </p>
         ))}

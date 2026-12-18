@@ -1,15 +1,18 @@
 /**
  * The Storm's screenshots (a tool, not a check; docs/arcade-standard/storm.md): mounts the real Stage from
  * src/puzzles/storm.tsx with the app's CSS (scripts/shots/storm-harness.tsx) in headless Chromium through a Vite dev
- * server, plays it for real and saves frames at 375×667 and 390×844 (device scale 2):
+ * server on Playwright's fake clock, and saves the signed gallery's moments (docs/mockups/joulz-games-gallery/storm/)
+ * at 375×667 and 390×844 (device scale 2), each on an exact sim tick (the harness reads the stage's run clock):
  *
- *  - `storm-<size>.png`: a drag (real pointer events, the relative drag), then the oracle's log fed tick by tick through
- *    the dev-only audit hook (src/lib/arcade/auditInput.ts, as the screenshot audit does), about 24 s into the storm;
- *  - `storm-<size>-end.png`: a weak bot's run until the storm strikes it down;
- *  - `storm-<size>-reveal-struck.png`: that run's reveal; `storm-<size>-reveal.png`: a near-perfect bot's run's reveal
- *    (hits, close calls, gold taken and missed); `storm-intro.png`: the intro still.
+ *  - the oracle's run of STORM_DEAL[3] (outlasted, untouched): `start` (2.4 s), `lane-warning` (11.5 s), `strike`
+ *    (12.0 s), `closing-ring` (21.5 s), `storm5` (80.2 s), then the win's `win-moment`, `win-payoff` and `win-banked`
+ *    on the presentation clock after the buzzer;
+ *  - the weak bot's run of STORM_DEAL[5] (struck down): `loss-moment`, `loss-payoff`, `loss-banked`;
+ *  - the reveals of those two runs (`reveal-win`, `reveal-loss`) and the intro still (`intro`).
  *
- *   bun scripts/shots/storm-shots.ts [--out=screenshots/joulz-games-dec-2026] [--at=24]
+ * Files: `<moment>-<w>x<h>.png`.
+ *
+ *   bun scripts/shots/storm-shots.ts [--out=screenshots/joulz-games-dec-2026/storm] [--only=start,strike]
  */
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -19,8 +22,7 @@ import { stormBotEvents } from "../storm-bots";
 import { STORM_DEAL } from "../../src/lib/duel/stormDeal.server";
 
 const arg = (name: string) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
-const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026");
-const AT_S = Number(arg("at") ?? 35.1);
+const OUT = resolve(arg("out") ?? "screenshots/joulz-games-dec-2026/storm");
 mkdirSync(OUT, { recursive: true });
 
 const CHROMIUM = [process.env["PLAYWRIGHT_CHROMIUM"], "/opt/pw-browsers/chromium", "/usr/bin/chromium"].find((p): p is string => Boolean(p && existsSync(p)));
@@ -116,22 +118,25 @@ console.log(`dev server ${origin}`);
 const seed = STORM_DEAL[3]!;
 const puzzle = { type: "storm", seed, stormRev: 1 };
 const oracle = stormOracleEvents(seed, "normal").events;
-// The reveal: a near-perfect bot's run on a deal seed with a bit of everything (hits, close calls, gold taken and missed).
-let revealRun: { seed: number; raw: string } | null = null;
-{
-  // Best first: outlasted with a hit or two and gold missed; else any run with hits and close calls.
-  const tries = STORM_DEAL.slice(0, 30).map((seed) => ({ seed, ...stormEncodeAndReplay(seed, stormBotEvents(seed, "normal", "near").events, "normal") }));
-  const pick =
-    tries.find((t) => t.result.outlasted && t.result.hits >= 1 && t.result.closes >= 3 && t.result.cells < 20) ??
-    tries.find((t) => t.result.hits >= 1 && t.result.closes >= 3 && t.result.cells >= 8) ??
-    tries[0]!;
-  revealRun = { seed: pick.seed, raw: pick.raw };
-  console.log(`reveal run: seed ${pick.seed}, ${pick.result.score} (${pick.result.hits} hits, ${pick.result.closes} close calls, ${pick.result.cells} gold, outlasted ${pick.result.outlasted})`);
-}
+const oracleRun = stormEncodeAndReplay(seed, oracle, "normal");
 const weakSeed = STORM_DEAL[5]!;
 const weak = stormBotEvents(weakSeed, "normal", "weak").events;
 const weakRun = stormEncodeAndReplay(weakSeed, weak, "normal");
-console.log(`weak run: ${weakRun.result.score} (struck down at ${weakRun.result.survived} ticks)`);
+console.log(`oracle run: ${oracleRun.result.score}; weak run: ${weakRun.result.score} (struck down at ${weakRun.result.survived} ticks)`);
+const ONLY = (arg("only") ?? "").split(",").filter(Boolean);
+const want = (name: string) => ONLY.length === 0 || ONLY.includes(name);
+
+/** The oracle's moments (ticks on STORM_DEAL[3]'s plan: lanes 635→717, closing ring 1173→1235, twin lanes 4742→4802). */
+const PLAY: [string, number][] = [
+  ["start", 144],
+  ["lane-warning", 690],
+  ["strike", 720],
+  ["closing-ring", 1290],
+  ["storm5", 4812],
+];
+/** The finishes: ms on the presentation clock after the run ended. */
+const WIN: [string, number][] = [["win-moment", 380], ["win-payoff", 1300], ["win-banked", 2300]];
+const LOSS: [string, number][] = [["loss-moment", 160], ["loss-payoff", 1000], ["loss-banked", 2000]];
 
 const { chromium } = await import("playwright");
 const browser = await chromium.launch({ ...(CHROMIUM ? { executablePath: CHROMIUM } : {}), args: ["--no-proxy-server"] });
@@ -140,9 +145,14 @@ const sizes = [
   [390, 844],
 ] as const;
 
-async function open(width: number, height: number, harness: Record<string, unknown>, audit?: unknown) {
+async function open(width: number, height: number, harness: Record<string, unknown>, audit?: unknown, clock = false) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: false });
   const p = await ctx.newPage();
+  if (clock) {
+    // The fake clock, paused: it moves only when the tool runs it, so each frame lands on the tick asked for.
+    await p.clock.install({ time: 1_700_000_000_000 });
+    await p.clock.pauseAt(1_700_000_000_500);
+  }
   const errors: string[] = [];
   p.on("pageerror", (e) => errors.push(String(e)));
   await p.addInitScript(
@@ -153,48 +163,88 @@ async function open(width: number, height: number, harness: Record<string, unkno
     [harness, audit ?? null] as const,
   );
   await p.goto(`${origin}/storm.html`, { timeout: 300_000, waitUntil: "domcontentloaded" });
+  if (clock) {
+    for (let i = 0; i < 600; i++) {
+      await p.clock.runFor(50);
+      if (await p.locator("canvas").count()) break;
+      await p.waitForTimeout(50);
+    }
+  }
   await p.waitForSelector("#root *", { timeout: 180_000 });
   return { ctx, p, errors };
 }
 
+type Page = Awaited<ReturnType<typeof open>>["p"];
+const tickOf = (p: Page) => p.evaluate(() => (window as unknown as { __stormTick: () => number }).__stormTick());
+/** Runs the fake clock until the stage reaches `tick`, or (`end`) until the run that ends on that tick is over. */
+async function runTo(p: Page, tick: number, end = false): Promise<void> {
+  for (let i = 0; i < 20_000; i++) {
+    const now = await tickOf(p);
+    if (now === -1 || (!end && now >= tick)) return;
+    await p.clock.runFor(tick - now > 90 ? 1000 : 16);
+  }
+}
+async function shot(p: Page, name: string, w: number, h: number) {
+  await p.waitForTimeout(120);
+  await p.screenshot({ path: `${OUT}/${name}-${w}x${h}.png` });
+  console.log(`${w}x${h} ${name}`);
+}
+
 for (const [w, h] of sizes) {
-  // Live play: a real drag first (the relative drag), then the oracle's log through the audit hook.
-  {
-    const { ctx, p, errors } = await open(w, h, { mode: "stage", puzzle }, oracle.filter((e) => e.t > 60));
+  if (PLAY.some(([n]) => want(n)) || WIN.some(([n]) => want(n))) {
+    const { ctx, p, errors } = await open(w, h, { mode: "stage", puzzle }, oracle, true);
     await p.waitForSelector("canvas", { timeout: 60_000 });
-    const box = (await p.locator("canvas").first().boundingBox())!;
-    await p.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.85);
-    await p.mouse.down();
-    for (let i = 1; i <= 20; i++) await p.mouse.move(box.x + box.width * (0.5 - i * 0.01), box.y + box.height * (0.85 - i * 0.008), { steps: 1 });
-    await p.mouse.up();
-    await p.waitForTimeout(AT_S * 1000);
-    await p.screenshot({ path: `${OUT}/storm-${w}x${h}.png` });
+    for (const [name, tick] of PLAY) {
+      if (!want(name) && !WIN.some(([n]) => want(n))) continue;
+      await runTo(p, tick);
+      if (want(name)) await shot(p, name, w, h);
+    }
+    if (WIN.some(([n]) => want(n))) {
+      await runTo(p, oracleRun.result.survived, true);
+      let ms = 0;
+      for (const [name, at] of WIN) {
+        await p.clock.runFor(at - ms);
+        ms = at;
+        if (want(name)) await shot(p, name, w, h);
+      }
+    }
     if (errors.length) console.log(`page errors at ${w}x${h}: ${errors.join(" | ")}`);
     await ctx.close();
   }
-  // A weak player's run to the end, then its reveal.
-  {
-    const { ctx, p } = await open(w, h, { mode: "stage", puzzle: { ...puzzle, seed: weakSeed } }, weak);
-    await p.waitForFunction(() => Boolean((window as unknown as { __storm: { submitted?: string } }).__storm.submitted), undefined, { timeout: 100_000, polling: 250 });
-    await p.screenshot({ path: `${OUT}/storm-${w}x${h}-end.png` });
-    const submitted = await p.evaluate(() => (window as unknown as { __storm: { submitted?: string } }).__storm.submitted ?? "");
+  if (LOSS.some(([n]) => want(n))) {
+    const { ctx, p, errors } = await open(w, h, { mode: "stage", puzzle: { ...puzzle, seed: weakSeed } }, weak, true);
+    await p.waitForSelector("canvas", { timeout: 60_000 });
+    await runTo(p, weakRun.result.survived, true);
+    let ms = 0;
+    for (const [name, at] of LOSS) {
+      await p.clock.runFor(at - ms);
+      ms = at;
+      if (want(name)) await shot(p, name, w, h);
+    }
+    if (errors.length) console.log(`page errors at ${w}x${h}: ${errors.join(" | ")}`);
     await ctx.close();
-    const r = await open(w, h, { mode: "reveal", puzzle: { ...puzzle, seed: weakSeed }, answer: submitted });
-    await r.p.waitForTimeout(500);
-    await r.p.screenshot({ path: `${OUT}/storm-${w}x${h}-reveal-struck.png` });
-    await r.ctx.close();
   }
-  if (revealRun) {
-    const r = await open(w, h, { mode: "reveal", puzzle: { ...puzzle, seed: revealRun.seed }, answer: revealRun.raw });
-    await r.p.waitForTimeout(500);
-    await r.p.screenshot({ path: `${OUT}/storm-${w}x${h}-reveal.png` });
+  for (const [name, run] of [
+    ["reveal-win", { seed, raw: oracleRun.raw, score: oracleRun.result.score, verdict: "Outlasted the storm" }],
+    ["reveal-loss", { seed: weakSeed, raw: weakRun.raw, score: weakRun.result.score, verdict: "Struck down" }],
+  ] as const) {
+    if (!want(name)) continue;
+    const r = await open(w, h, { mode: "reveal", puzzle: { ...puzzle, seed: run.seed }, answer: run.raw, score: run.score, verdict: run.verdict });
+    await r.p.waitForTimeout(800);
+    const scroll = await r.p.evaluate(() => {
+      const el = document.querySelector("[data-storm-reveal]") as HTMLElement | null;
+      return el ? el.scrollHeight - el.clientHeight : -1;
+    });
+    if (scroll > 0) console.log(`  ${name} ${w}x${h}: the reveal overflows by ${scroll} px`);
+    await r.p.screenshot({ path: `${OUT}/${name}-${w}x${h}.png` });
+    console.log(`${w}x${h} ${name}`);
     await r.ctx.close();
   }
 }
-{
+if (want("intro")) {
   const { ctx, p } = await open(390, 520, { mode: "intro", puzzle });
   await p.waitForTimeout(800);
-  await p.screenshot({ path: `${OUT}/storm-intro.png` });
+  await p.screenshot({ path: `${OUT}/intro.png` });
   await ctx.close();
 }
 await browser.close();
