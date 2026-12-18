@@ -22,8 +22,9 @@ import { freekickDealSeedV6 } from "./freekickDealV6.server";
 import { freekickDealSeedV7 } from "./freekickDealV7.server";
 import { freekickDealSeedV8 } from "./freekickDealV8.server";
 import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
-import { HOMERUN_REV_6, hrLevelOf } from "@/lib/arcade/homerunInnings";
+import { HOMERUN_REV_6, HOMERUN_REV_7, hrLevelOf } from "@/lib/arcade/homerunInnings";
 import { homerunDealSeedV6 } from "./homerunDealV6.server";
+import { homerunDealSeedV7 } from "./homerunDealV7.server";
 import { fkLevelOf } from "@/lib/arcade/freekick";
 import { racingDealSeedV4 } from "./racingDealV4.server";
 import { racingDealSeedV4Easy } from "./racingDealV4Easy.server";
@@ -52,6 +53,9 @@ export function generateHomerun(level?: string | null): HomerunPuzzleData {
   // A check's era pin (dealEra.ts): rooms' deal before the overhaul, homerunRev 4 from its own proved deal.
   if (dealPinned("sportsPreOverhaul")) return { type: "homerun", seed: homerunDealSeedV4(arcadeSeed()), homerunRev: 4 };
   const l = hrLevelOf(level);
+  // Comebacks build 2 (18 Dec 2026): Home Run returns on homerunRev 7 at every level (Normal stamped with no `level`
+  // field) from its own proved deal (homerunDealV7.server.ts). Checks written for the stamps before pin homerunPreV7.
+  if (!dealPinned("homerunPreV7")) return { type: "homerun", seed: homerunDealSeedV7(arcadeSeed(), l), homerunRev: HOMERUN_REV_7, ...(l !== "normal" ? { level: l } : {}) };
   // D6 (23 Nov 2026): level deals stamp homerunRev 6 and play D6's levels (HR_LEVEL_SETTINGS' "easy6" … keys) from their
   // own proved deal (homerunDealV6.server.ts); Normal stays homerunRev 5. Checks written for the levels before pin
   // d6PreLevels.

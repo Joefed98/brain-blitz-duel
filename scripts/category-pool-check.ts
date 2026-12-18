@@ -80,9 +80,11 @@ const POOL: Record<string, number> = { word: 8, number: 6, speed: 6, attention: 
 for (const type of ["mahjong", "racing", "freecell", "tripeaks", "fivehands", "minigolf", "pool", "curling", "blockfall"] as const) expect(type, "arcade", false);
 expect("minesweeper", "logic", false);
 expect("alleyroll", "arcade", true);
-for (const type of ["homerun", "pyramid"] as const) expect(type, "arcade", true);
+for (const type of ["pyramid"] as const) expect(type, "arcade", true);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is back in Arcade (freekickRev 8).
 expect("freekick", "arcade", false);
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Home Run is back in Arcade (homerunRev 7).
+expect("homerun", "arcade", false);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is back as a Logic puzzle (btRev 11).
 expect("balltrack", "logic", false);
 for (const type of ["rally", "orbit", "bastion"] as const) expect(type, "arcade", false);
@@ -102,10 +104,10 @@ if (ACTIVE_PUZZLE_TYPES.length !== WANT_ACTIVE) fail(`${ACTIVE_PUZZLE_TYPES.leng
 // with Pyramid and Golf Solitaire (1 Nov 2026; Muggins practice only, Joe's decision) 93, 38 arcade; with Golf Solitaire
 // retired (3 Nov 2026) 92, 37 arcade.
 // Changed with Joe's approval, 13 Nov 2026: Slice, Ringer, Swish and Flightpath retired and Minefield moved to Logic (37 → 32 arcade); nine retired (92 → 83).
-// Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Arcade (28 → 29).
-if (ACTIVE_ARCADE_GAMES.length !== 29) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 29`);
-// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker back as a Logic puzzle (74 → 75), Turntable back in Pattern (75 → 76), Top Bins back in Arcade (76 → 77).
-if (ACTIVE_PUZZLE_TYPES.length !== 77) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 77`);
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Arcade (28 → 29), Home Run back in Arcade (29 → 30).
+if (ACTIVE_ARCADE_GAMES.length !== 30) fail(`${ACTIVE_ARCADE_GAMES.length} active arcade games, want 30`);
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker back as a Logic puzzle (74 → 75), Turntable back in Pattern (75 → 76), Top Bins back in Arcade (76 → 77), Home Run back in Arcade (77 → 78).
+if (ACTIVE_PUZZLE_TYPES.length !== 78) fail(`${ACTIVE_PUZZLE_TYPES.length} active games, want 78`);
 
 // The deleted games and Memory are gone: no registry entry, no category, no draw.
 for (const type of REMOVED_PUZZLE_TYPES)

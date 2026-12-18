@@ -75,7 +75,7 @@ const NEW_IDS = ["minigolf", "pool", "curling", "homerun", "freekick", "racing",
 check(NEW_IDS.every((t) => ARCADE_GROUPS.some((g) => g.games.includes(t))), "the 10 new ids still in arcade groups are in the map");
 // The brief named games by their display names: the map's registered ids resolve to exactly those names.
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins is live again (freekickRev 8), so it leaves this list.
-for (const retired of ["homerun", "pyramid"])
+for (const retired of ["pyramid"])
   check(!grouped.some(t => t === retired) && !(ACTIVE_PUZZLE_TYPES as readonly string[]).includes(retired), `${retired} stays out of active shelves`);
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is back as a Logic puzzle, live and in no arcade group.
 check(!grouped.some((t) => t === "balltrack") && (ACTIVE_PUZZLE_TYPES as readonly string[]).includes("balltrack"), "balltrack is live as a Logic puzzle, in no arcade shelf");
@@ -86,7 +86,7 @@ const BRIEF: Record<string, string[]> = {
   // Minigolf, Speed Pool and Curling shown as Crazy Golf, Cue Ball and Curl Champ since 31 Oct 2026.
   // Changed with Joe's approval, 13 Nov 2026: Flightpath, Swish and Ringer retired.
   // Comebacks build 2 (18 Dec 2026, for Joe's yes): Top Bins back in Sports.
-  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Top Bins", "Apex"],
+  sports: ["Crazy Golf", "Cue Ball", "Curl Champ", "Home Run", "Top Bins", "Apex"],
   // Minesweeper and Mahjong Solitaire registered on 30 Oct 2026 (#205); the group's other ids join as they register.
   // Minesweeper shown as Minefield, and FreeCell, TriPeaks and Poker Squares as Free Cell, Summit and Full House, since
   // 31 Oct 2026 (ids unchanged); Five Hands added. Full House retired to practice on 1 Nov 2026 (Joe's decision): the

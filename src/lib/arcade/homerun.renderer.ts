@@ -98,6 +98,16 @@ import {
   type Hr5Hit,
   type Hr5Inn,
   type Hr5Pitch,
+  type Hr5Fielder,
+  hr7InGap,
+  HR5_DOUBLE,
+  HR5_TRIPLE,
+  HR7_BALL_R,
+  HR7_BALL_R0,
+  HR7_PITCH_NAMES,
+  HR7_PITCH_SPIN,
+  HR7_SHIFT_NAMES,
+  HR7_CROP,
 } from "./homerunInnings";
 
 export const HOMERUN_ART_BG = "#04060D";
@@ -1804,6 +1814,19 @@ export function drawHomerunArt(ctx: CanvasRenderingContext2D, state: HomerunStat
   // homerunRev 3's stage view is taller than the world (homerunViewHFor, display only): the park carries on below
   // it and the success layer covers the whole view with the world's own coordinates (no centring offset).
   const viewH = Math.max(H, Math.round(size.height));
+  // homerunRev 7 (comebacks build 2): its own calls, fireworks and finish edges (gold win, red loss); no family-colour
+  // success layer.
+  // Its view is the world's rows HR7_CROP down (390 × HR7_VIEW_H): the world drawn whole, shifted up.
+  if (state.inn && HR_LEVEL_SETTINGS[state.inn.level].v7) {
+    ctx.save();
+    ctx.translate(0, -HR7_CROP);
+    try {
+      drawHomerunWorld(ctx, state, H);
+    } finally {
+      ctx.restore();
+    }
+    return;
+  }
   arcadeFx(ctx, homerunFxFor(viewH), state, () => drawHomerunWorld(ctx, state, viewH), size);
 }
 
@@ -2384,9 +2407,385 @@ function paintInningsSummary(ctx: CanvasRenderingContext2D, inn: Hr5Inn, k: numb
 }
 
 /** homerunRev 5's frame: the park through the view, the fielders, the bags and runners, the pitcher, the batter, the pitch, the play, the scorebug. */
+/* ---------------------------------------------- homerunRev 7 (comebacks build 2) */
+
+/**
+ * homerunRev 7's pitch radius in world px at flight share u (Joe's signed gallery, 18 Dec 2026): the sim's ball grown
+ * from 6.5 to HR7_BALL_R at the plate (HR7_BALL_R0 at the release), the zone call taken at the ball's edge to match, so
+ * the drawn ball and the ball the sim calls stay the same size (the bounds rule).
+ */
+export const hr7PitchR = (u: number): number => HR7_BALL_R0 + (HR7_BALL_R - HR7_BALL_R0) * u * u;
+/** The drawn ball's radius as it crosses the plate at world row `plateY`, in the sim's px (the frame's warp divided out). */
+export function homerunV7DrawnBallR(plateY: number): number {
+  return (hr7PitchR(1) * hvItemK(plateY)) / hvSX(plateY);
+}
+/** Each pitch kind's wake (an effect behind the ball, not the ball): fastball white, curve red, slider cyan, changeup green, splitter gold. */
+const HR7_WAKE: Readonly<Record<number, string>> = { 0: "255,255,255", 1: "255,96,96", 3: "110,232,150", 4: "96,222,255", 5: "242,199,92" };
+const HR7_CYAN = "#5FE0FF";
+/** The coach card goes this many ticks before the first release. */
+const HR5_COACH_LEAD = 30;
+
+/** The lit gaps for a batter's fielders: runs of spray (tenths of a degree) where a fair ball past the infield is in a gap. */
+export function hr7GapRuns(fielders: readonly Hr5Fielder[]): [number, number][] {
+  const runs: [number, number][] = [];
+  let from: number | null = null;
+  for (let sp = -450; sp <= 450; sp += 5) {
+    const lit = hr7InGap(fielders, sp);
+    if (lit && from === null) from = sp;
+    if ((!lit || sp === 450) && from !== null) {
+      runs.push([from, lit ? sp : sp - 5]);
+      from = null;
+    }
+  }
+  return runs.filter(([a, b]) => b - a >= 10);
+}
+
+/** The lit gaps on the grass (cyan, from 190 ft to just short of the wall); the gap the last ball went into brighter. */
+function paintGaps7(ctx: CanvasRenderingContext2D, fielders: readonly Hr5Fielder[], hot: number | null): void {
+  ctx.save();
+  for (const [a, b] of hr7GapRuns(fielders)) {
+    const pts: { x: number; y: number }[] = [];
+    for (let sp = a; sp <= b; sp += 5) pts.push(hvPt(homerunV4XOf(sp), homerunGroundY(hr5Fence(sp) - 12)));
+    for (let sp = b; sp >= a; sp -= 5) pts.push(hvPt(homerunV4XOf(sp), homerunGroundY(190)));
+    ctx.beginPath();
+    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath();
+    const on = hot !== null && hot >= a && hot <= b;
+    ctx.fillStyle = on ? "rgba(95,224,255,0.30)" : "rgba(95,224,255,0.16)";
+    ctx.fill();
+    ctx.strokeStyle = on ? "rgba(95,224,255,0.7)" : "rgba(95,224,255,0.4)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** The count board (top left): balls, strikes and outs as rows of dots, the bases diamond and the runs. */
+function paintScorebug7(ctx: CanvasRenderingContext2D, inn: Hr5Inn): void {
+  const x = 8;
+  const y = 8 + HR7_CROP;
+  const w = 120;
+  const h = 48;
+  ctx.save();
+  ctx.fillStyle = "rgba(6,9,18,0.82)";
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  const rows: [string, number, number, string][] = [
+    ["B", inn.balls, 3, "#4ADE80"],
+    ["S", inn.strikes, 2, "#F5D04A"],
+    ["O", inn.outs, 2, "#FF5A5A"],
+  ];
+  rows.forEach(([label, n, of, colour], r) => {
+    const ry = y + 11 + r * 13;
+    ctx.font = `800 9px ${UI}`;
+    ctx.fillStyle = "rgba(243,241,236,0.7)";
+    ctx.fillText(label, x + 8, ry);
+    for (let i = 0; i < of; i++) {
+      ctx.beginPath();
+      ctx.arc(x + 22 + i * 10, ry, 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = i < n ? colour : "rgba(255,255,255,0.16)";
+      ctx.fill();
+    }
+  });
+  const dx = x + 66;
+  const dy = y + h / 2;
+  const d = 7;
+  for (const [b, ox, oy] of [
+    [0, d, 0],
+    [1, 0, -d],
+    [2, -d, 0],
+  ] as const) {
+    ctx.save();
+    ctx.translate(dx + ox, dy + oy + 2);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = inn.bases & (1 << b) ? "#F2C75C" : "rgba(255,255,255,0.12)";
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.strokeRect(-4, -4, 8, 8);
+    ctx.restore();
+  }
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#F3F1EC";
+  ctx.font = `900 20px ${UI}`;
+  ctx.fillText(String(inn.runs), x + 100, y + 20);
+  ctx.font = `700 9px ${UI}`;
+  ctx.fillStyle = "rgba(243,241,236,0.7)";
+  ctx.fillText(inn.runs === 1 ? "run" : "runs", x + 100, y + 36);
+  ctx.restore();
+}
+
+/** The shift radar (top right): the field as a fan, this batter's seven fielders as dots, the shift named under it. */
+function paintRadar7(ctx: CanvasRenderingContext2D, fielders: readonly Hr5Fielder[], shift: number): void {
+  const w = 76;
+  const h = 64;
+  const x = W - 8 - w;
+  const y = 8 + HR7_CROP;
+  ctx.save();
+  ctx.fillStyle = "rgba(6,9,18,0.82)";
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  ctx.fill();
+  ctx.stroke();
+  const px = x + w / 2;
+  const py = y + 44;
+  const R = 34;
+  const at = (spray: number, feet: number) => {
+    const a = (spray / 10) * (Math.PI / 180);
+    const k = (feet / 400) * R;
+    return { x: px - Math.sin(a) * k, y: py - Math.cos(a) * k };
+  };
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  for (let sp = -450; sp <= 450; sp += 30) {
+    const p = at(sp, hr5Fence(sp));
+    ctx.lineTo(p.x, p.y);
+  }
+  ctx.closePath();
+  ctx.fillStyle = "rgba(38,130,80,0.85)";
+  ctx.fill();
+  // The lit gaps on the radar too.
+  ctx.fillStyle = "rgba(95,224,255,0.35)";
+  for (const [a, b] of hr7GapRuns(fielders)) {
+    ctx.beginPath();
+    ctx.moveTo(at(a, 190).x, at(a, 190).y);
+    for (let sp = a; sp <= b; sp += 10) ctx.lineTo(at(sp, hr5Fence(sp)).x, at(sp, hr5Fence(sp)).y);
+    ctx.lineTo(at(b, 190).x, at(b, 190).y);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // The infield diamond.
+  ctx.fillStyle = "rgba(170,90,60,0.9)";
+  ctx.beginPath();
+  ctx.moveTo(px, py);
+  ctx.lineTo(at(-450, 90).x, at(-450, 90).y);
+  ctx.lineTo(at(0, 127).x, at(0, 127).y);
+  ctx.lineTo(at(450, 90).x, at(450, 90).y);
+  ctx.closePath();
+  ctx.fill();
+  for (const f of fielders) {
+    const p = at(f.spray, f.feet);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#F3F1EC";
+    ctx.fill();
+  }
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `800 9px ${UI}`;
+  ctx.fillStyle = HR7_CYAN;
+  ctx.fillText(HR7_SHIFT_NAMES[shift] ?? "Straight up", px, y + h - 8);
+  ctx.restore();
+}
+
+/** A small dark chip with a label (the level's reading aids: Same tunnel, Low arm slot, Climbs the wall), kept on the world. */
+function chip7(ctx: CanvasRenderingContext2D, x: number, y: number, text: string, colour = "#F3F1EC"): void {
+  ctx.save();
+  ctx.font = `800 11px ${UI}`;
+  const w = ctx.measureText(text).width + 18;
+  const h = 20;
+  const left = Math.max(6, Math.min(W - 6 - w, x - w / 2));
+  ctx.fillStyle = "rgba(6,9,18,0.85)";
+  ctx.strokeStyle = "rgba(255,255,255,0.2)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(left, y - h / 2, w, h, h / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = colour;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, left + w / 2, y + 1);
+  ctx.restore();
+}
+
+/** The pitch lens (Easy and Normal): the ball close up, its seams turning as the kind spins, and the read named under it. */
+function paintLens7(ctx: CanvasRenderingContext2D, kind: number, k: number, viewH: number, tick: number): void {
+  const r = 26;
+  const cx = W - 14 - r;
+  const cy = viewH - 74;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, k));
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(6,9,18,0.85)";
+  ctx.fill();
+  ctx.strokeStyle = "rgba(242,199,92,0.9)";
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  const g = ctx.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 2, cx, cy, r);
+  g.addColorStop(0, "#FFFFFF");
+  g.addColorStop(1, "#C9CCD6");
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = g;
+  ctx.fill();
+  // The seams: two arcs turning about the spin's axis (backspin up, topspin down, the slider's tilted, the changeup slow).
+  const rate = kind === 3 ? 0.05 : kind === 5 ? 0.22 : 0.16;
+  const tilt = kind === 4 ? Math.PI / 4 : kind === 5 ? Math.PI / 2 : 0;
+  const dir = kind === 1 ? 1 : -1;
+  const phase = (tick * rate * dir) % (Math.PI * 2);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+  ctx.strokeStyle = "#D23B3B";
+  ctx.lineWidth = 2;
+  for (const side of [-1, 1]) {
+    const off = Math.sin(phase + (side > 0 ? Math.PI : 0)) * r * 0.55;
+    ctx.beginPath();
+    ctx.ellipse(off, 0, r * 0.32, r * 0.9, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  if (kind === 1 || kind === 4) {
+    // The red dot of the spin axis (topspin, the slider's tilted dot).
+    ctx.fillStyle = "#D23B3B";
+    ctx.beginPath();
+    ctx.arc(0, kind === 1 ? r * 0.45 : 0, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+  ctx.restore();
+  // The read, under the lens: "Read" in gold, the kind and its spin.
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, k));
+  const name = `${HR7_PITCH_NAMES[kind] ?? "Fastball"}, ${HR7_PITCH_SPIN[kind] ?? ""}`;
+  ctx.font = `800 11px ${UI}`;
+  const nw = ctx.measureText(name).width;
+  ctx.font = `800 11px ${UI}`;
+  const rw = ctx.measureText("Read ").width;
+  const w = nw + rw + 18;
+  const left = W - 8 - w;
+  const y = viewH - 28;
+  ctx.fillStyle = "rgba(6,9,18,0.85)";
+  ctx.beginPath();
+  ctx.roundRect(left, y - 10, w, 20, 10);
+  ctx.fill();
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#F2C75C";
+  ctx.fillText("Read", left + 9, y + 1);
+  ctx.fillStyle = "#F3F1EC";
+  ctx.fillText(name, left + 9 + rw, y + 1);
+  ctx.restore();
+}
+
+/** The coach before the first pitch: what to do, in one card. */
+function paintCoach7(ctx: CanvasRenderingContext2D, viewH: number, k: number): void {
+  const w = 300;
+  const h = 76;
+  const x = (W - w) / 2;
+  const y = HR7_CROP + (viewH - HR7_CROP) * 0.36;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, k));
+  ctx.fillStyle = "rgba(6,9,18,0.88)";
+  ctx.strokeStyle = "rgba(255,255,255,0.18)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 14);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#F3F1EC";
+  ctx.font = `900 15px ${UI}`;
+  ctx.fillText("Swing or take", W / 2, y + 18);
+  ctx.font = `600 12px ${UI}`;
+  ctx.fillStyle = "rgba(243,241,236,0.85)";
+  ctx.fillText("Swipe the pad as the ball arrives. Swipe towards", W / 2, y + 39);
+  ctx.fillText("a lit gap to place it. Leave a ball outside the zone.", W / 2, y + 56);
+  ctx.restore();
+}
+
+const NUM7 = ["no", "one", "two", "three", "four"];
+/** The finish (the innings over): its big word and line, gold for a win (the last pitch a hit), red for a loss. */
+function paintFinish7(ctx: CanvasRenderingContext2D, inn: Hr5Inn, viewH: number, k: number, tick: number): void {
+  const last = inn.hits[inn.hits.length - 1];
+  // A win: the innings survived to the clock (fewer than three out), or its last pitch was a hit; a loss: three out.
+  const hitLast = !!last && last.out >= HR5_SINGLE && last.out <= HR5_HOMER;
+  const win = hitLast || inn.outs < (HR_LEVEL_SETTINGS[inn.level].outs ?? 3);
+  const a = Math.max(0, Math.min(1, k / 8));
+  ctx.save();
+  if (!win) {
+    ctx.fillStyle = `rgba(40,4,10,${(0.38 * a).toFixed(3)})`;
+    ctx.fillRect(0, HR7_CROP, W, viewH - HR7_CROP);
+  } else if (inn.hits.some((h) => h.out === HR5_HOMER) && !reducedMotion()) {
+    // Fireworks over the stands: bursts on a fixed rhythm (display only).
+    for (let b = 0; b < 3; b++) {
+      const t = (k + b * 23) % 70;
+      const bx = 90 + b * 105;
+      const by = HR7_CROP + 70 + (b % 2) * 30;
+      const rr = 6 + t * 0.7;
+      ctx.globalAlpha = Math.max(0, 1 - t / 70);
+      ctx.fillStyle = b === 1 ? "#5FE0FF" : b === 2 ? "#F2C75C" : "#FF7AB8";
+      for (let s = 0; s < 14; s++) {
+        const an = (s / 14) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.arc(bx + Math.cos(an) * rr, by + Math.sin(an) * rr + t * 0.12, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  const homers = inn.hits.filter((h) => h.out === HR5_HOMER).length;
+  let word = `${inn.runs} run${inn.runs === 1 ? "" : "s"}!`;
+  let line = `${homers} home run${homers === 1 ? "" : "s"}, ${inn.gaps ?? 0} gap hit${inn.gaps === 1 ? "" : "s"}, the clock beaten`;
+  if (last) {
+    const runs = last.runs;
+    const runsIn = runs ? `${NUM7[runs] ?? runs} run${runs === 1 ? "" : "s"} in` : "nobody home";
+    const side = last.spray > 60 ? "left" : last.spray < -60 ? "right" : "centre";
+    const before = hr5BasesBefore(inn, inn.hits.length - 1);
+    const on = before === 7 ? "Bases loaded" : before === 0 ? "Bases empty" : "Runners on";
+    if (last.out === HR5_HOMER) {
+      word = "Home run!";
+      line = `${last.feet} ft to ${side}, ${runsIn}`;
+    } else if (hitLast) {
+      word = last.out === HR5_TRIPLE ? "Triple!" : last.out === HR5_DOUBLE ? "Double!" : "Base hit!";
+      line = `${last.gap ? "Into the gap, " : ""}${runsIn}`;
+    } else if (!win && last.out === HR5_STRIKE_CALLED || last.out === HR5_WHIFF || last.out === HR5_OUT_CAUGHT || last.out === HR5_CHOICE) {
+      word = last.out === HR5_STRIKE_CALLED || last.out === HR5_WHIFF ? "Strike three" : last.out === HR5_CHOICE ? "Forced out" : "Caught";
+      const how = last.out === HR5_STRIKE_CALLED ? "caught looking" : last.out === HR5_WHIFF ? "struck out swinging" : "the last out";
+      line = inn.outs >= 3 ? `${on}, ${how}. Three out.` : `${on}, ${how}.`;
+    }
+  }
+  ctx.globalAlpha = a;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const y = HR7_CROP + (viewH - HR7_CROP) * 0.42;
+  ctx.font = `italic 900 40px ${UI}`;
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "rgba(4,6,12,0.85)";
+  ctx.strokeText(word, W / 2, y);
+  ctx.fillStyle = win ? "#F2C75C" : "#FF8A96";
+  ctx.fillText(word, W / 2, y);
+  ctx.font = `800 14px ${UI}`;
+  ctx.lineWidth = 4;
+  ctx.strokeText(line, W / 2, y + 30);
+  ctx.fillStyle = "#F3F1EC";
+  ctx.fillText(line, W / 2, y + 30);
+  ctx.strokeStyle = win ? "#F2C75C" : "#E5484D";
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = 1;
+  ctx.strokeRect(1.5, HR7_CROP + 1.5, W - 3, viewH - HR7_CROP - 3);
+  void tick;
+  ctx.restore();
+}
+
 function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: number): void {
   const inn = state.inn!;
   const plan = homerunInningsPlan(state.seed, inn.level);
+  // homerunRev 7 (comebacks build 2): the grown ball, a shift per batter with its lit gaps, the reading aids by level.
+  const L7 = HR_LEVEL_SETTINGS[inn.level];
+  const v7 = L7.v7 === true;
   const still = reducedMotion();
   deviceLayer(ctx, `homerun-park5:${viewH}`, (c) => {
     paintWarpedPark(c, null, { ...WORLD_EXTENT, y1: viewH + 8 });
@@ -2405,15 +2804,18 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
   const cur = !over ? plan.pitches[inn.i] : undefined;
 
   // Fielders: last pitch's places while its ball is out, then they shift to this pitch's places.
-  const now = plan.fielders[idx]!;
-  const before = last ? plan.fielders[last.i]! : now;
+  const now = plan.fielders[v7 ? (inn.b ?? idx) : idx]!;
+  const before = last ? plan.fielders[v7 ? (last.fb ?? last.i) : last.i]! : now;
   const walk = !last ? 1 : Math.max(0, Math.min(1, (since - 70) / 50));
   const shown = now.map((f, i) => {
     const b = before[i]!;
     return { ...f, spray: b.spray + (f.spray - b.spray) * walk, feet: b.feet + (f.feet - b.feet) * walk } as HomerunFielder;
   });
   const order = shown.map((f, i) => ({ f, i })).sort((a, b) => b.f.feet - a.f.feet);
-  if (!over) for (const { f } of order) paintCatchArea(ctx, f, 0.8);
+  if (!over) {
+    if (v7) paintGaps7(ctx, walk >= 1 ? now : before, last && last.gap && since < 150 ? last.spray : null);
+    else for (const { f } of order) paintCatchArea(ctx, f, 0.8);
+  }
   const catcher = last && (last.out === HR5_OUT_CAUGHT || last.out === HR5_CHOICE) && since < 120 ? last.c : -1;
   for (const { f, i } of order) {
     let at = fielderAt(f);
@@ -2514,9 +2916,38 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
     const raw = homerunBallAt(p, state.tick, HOMERUN_REV_4);
     if (raw) {
       const b = { ...raw, ...hvPt(raw.x, raw.y) };
-      const r = pitchR(b.u) * hvItemK(raw.y);
+      const r = (v7 ? hr7PitchR(b.u) : pitchR(b.u)) * hvItemK(raw.y);
       const rawPrev = homerunBallAt(p, Math.max(p.release, state.tick - 2), HOMERUN_REV_4);
-      if (rawPrev && b.u > 0.3 && !still) {
+      if (v7 && !still) {
+        // homerunRev 7: a short wake in the pitch's own colour (an effect behind the ball), over its last 8 ticks.
+        const rgb = HR7_WAKE[cur.kind] ?? HR7_WAKE[0]!;
+        ctx.save();
+        ctx.lineCap = "round";
+        for (let j = 8; j >= 1; j--) {
+          const a0 = homerunBallAt(p, Math.max(p.release, state.tick - j), HOMERUN_REV_4);
+          const a1 = homerunBallAt(p, Math.max(p.release, state.tick - j + 1), HOMERUN_REV_4);
+          if (!a0 || !a1) continue;
+          const q0 = hvPt(a0.x, a0.y);
+          const q1 = hvPt(a1.x, a1.y);
+          ctx.strokeStyle = `rgba(${rgb},${(0.5 * (1 - j / 9)).toFixed(3)})`;
+          ctx.lineWidth = Math.max(1, hr7PitchR(a1.u) * hvItemK(a1.y) * 1.2);
+          ctx.beginPath();
+          ctx.moveTo(q0.x, q0.y);
+          ctx.lineTo(q1.x, q1.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+        // Easy: a timing ring that closes on the ball as it reaches the plate.
+        if (L7.ring && b.u > 0.15) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(255,255,255,${(0.35 + 0.5 * b.u).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, r + 4 + 22 * (1 - b.u), 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+      } else if (rawPrev && b.u > 0.3 && !still) {
         const prev = hvPt(rawPrev.x, rawPrev.y);
         ctx.save();
         ctx.strokeStyle = "rgba(255,255,255,0.18)";
@@ -2586,11 +3017,21 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
       const u = since / 20;
       ctx.save();
       hvNear(ctx);
-      paintBall5(ctx, p.plateX + p.breakX * 0.3 * u, p.plateY + 140 * u + 60 * u * u, pitchR(1) * (1 + 0.8 * u), state.tick * 0.9);
+      paintBall5(ctx, p.plateX + p.breakX * 0.3 * u, p.plateY + 140 * u + 60 * u * u, (v7 ? hr7PitchR(1) : pitchR(1)) * (1 + 0.8 * u), state.tick * 0.9);
       ctx.restore();
     }
     // The call: one banner under the field, the timing pill on its right.
-    if (since < 110) {
+    if (since < 110 && v7) {
+      // homerunRev 7: the call as chips (the gallery's): the outcome, gold for a hit, and "Perfect contact" off a perfect swing.
+      const c = v5Call(inn, last);
+      const word = (last.gap && last.out >= HR5_SINGLE && last.out <= HR5_TRIPLE ? `Gap hit, ${c.big}` : c.big).toLowerCase();
+      const text = word.charAt(0).toUpperCase() + word.slice(1);
+      ctx.save();
+      ctx.globalAlpha = since < 90 ? 1 : Math.max(0, (110 - since) / 20);
+      chip7(ctx, W / 2, 300, text, c.gold ? "#F2C75C" : c.ump ? "#FF8A6B" : "#F3F1EC");
+      if (last.perfect && last.st >= 0) chip7(ctx, W / 2, 326, "Perfect contact", HR7_CYAN);
+      ctx.restore();
+    } else if (since < 110) {
       const c = v5Call(inn, last);
       const alpha = since < 90 ? Math.min(1, since / 4 + 0.3) : (110 - since) / 20;
       ctx.save();
@@ -2621,16 +3062,49 @@ function drawInnings(ctx: CanvasRenderingContext2D, state: HomerunState, viewH: 
   }
 
   // HUD: the scorebug, the swing chip and the perfect streak, the pitch type name once it is in the air.
-  paintScorebug(ctx, inn);
-  const locked = cur && state.tick >= inn.release;
-  const m = locked ? inn.pmode : inn.mode;
-  pill(ctx, W - 8, 8, m === HR5_MODE_POWER ? "POWER" : "CONTACT", { gold: m === HR5_MODE_POWER, align: "right" });
-  if (inn.streak > 0) pill(ctx, 8, 60, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
+  if (v7) {
+    // The count board and the shift radar; the swing choice is the footer's switch.
+    paintScorebug7(ctx, inn);
+    paintRadar7(ctx, walk >= 1 ? now : before, plan.shift?.[walk >= 1 ? (inn.b ?? 0) : (last?.fb ?? inn.b ?? 0)] ?? 0);
+    if (inn.streak > 0) pill(ctx, 8, 62 + HR7_CROP, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
+  } else {
+    paintScorebug(ctx, inn);
+    const locked = cur && state.tick >= inn.release;
+    const m = locked ? inn.pmode : inn.mode;
+    pill(ctx, W - 8, 8, m === HR5_MODE_POWER ? "POWER" : "CONTACT", { gold: m === HR5_MODE_POWER, align: "right" });
+    if (inn.streak > 0) pill(ctx, 8, 60, `PERFECT ×${inn.streak}`, { gold: inn.streak >= 3, size: 12, h: 22 });
+  }
   // The radar board reads out the last pitch once it is decided.
-  if (last) paintRadarReading(ctx, v5Pitch(plan.pitches[last.i]!, last.rel), since);
-  if (cur && state.tick >= inn.release && state.tick < inn.release + cur.flight) {
+  if (last && !v7) paintRadarReading(ctx, v5Pitch(plan.pitches[last.i]!, last.rel), since);
+  if (v7) {
+    if (cur && !over) {
+      const inAir = state.tick >= inn.release && state.tick < inn.release + cur.flight;
+      // The level's reading aids: the lens (Easy, Normal), a tunnelled pitch, the low arm slot, the climbing centre fielder.
+      if (L7.lens && state.tick >= inn.release - 4 && state.tick < inn.release + cur.flight + 30) paintLens7(ctx, cur.kind, Math.min((state.tick - inn.release + 4) / 6, (inn.release + cur.flight + 30 - state.tick) / 10), viewH, state.tick);
+      if (inAir && (cur.tunnel ?? -1) >= 0) {
+        const mid = homerunBallAt(v5Pitch(cur, inn.release), inn.release + cur.flight * 0.55, HOMERUN_REV_4);
+        if (mid) {
+          const q = hvPt(mid.x, mid.y);
+          chip7(ctx, q.x - 60, q.y, "Same tunnel");
+        }
+      }
+      if (cur.slot && state.tick >= inn.release - HOMERUN_WINDUP_TICKS && state.tick < inn.release + cur.flight) {
+        const pf = hvPt(PITCHER_FEET.x, PITCHER_FEET.y);
+        chip7(ctx, pf.x - 40, pf.y - PITCHER_H * HV_NEAR_K - 26, "Low arm slot");
+      }
+      if (L7.climb) {
+        const cf = now[1]!;
+        const wall = hvPt(homerunV4XOf(cf.spray), homerunGroundY(hr5Fence(cf.spray)));
+        chip7(ctx, wall.x + 60, wall.y + 16, "Climbs the wall", "#F2C75C");
+      }
+    }
+    if (!over && inn.hits.length === 0 && state.tick < inn.release - HR5_COACH_LEAD) paintCoach7(ctx, viewH, Math.min(1, state.tick / 8, (inn.release - HR5_COACH_LEAD - state.tick) / 8));
+  } else if (cur && state.tick >= inn.release && state.tick < inn.release + cur.flight) {
     const name = cur.kind === 0 ? "FASTBALL" : cur.kind === PITCH_CURVE ? "CURVEBALL" : "CHANGEUP";
     pill(ctx, W / 2, 64, `${name} · ${cur.mph} MPH`, { align: "center", size: 12, h: 22 });
   }
-  if (over) paintInningsSummary(ctx, inn, state.tick - inn.endAt);
+  if (over) {
+    if (v7) paintFinish7(ctx, inn, viewH, state.tick - inn.endAt, state.tick);
+    else paintInningsSummary(ctx, inn, state.tick - inn.endAt);
+  }
 }

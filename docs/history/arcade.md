@@ -1124,6 +1124,14 @@
   full tier at a fixed sim tick**: `bun scripts/shots/three-tilt-shots.ts` (Playwright's virtual clock, one recorded
   input log, 2D beside 3D) → `screenshots/three-engine-dec-2026/`.
 
+- **Comebacks build 2: Home Run returns** (18 Dec 2026, Joe's signed-off gallery in draft #754, round 2;
+  `docs/arcade-standard/homerun.md` top section): homerunRev 7, the grown ball (11 px, zone called at its edge), a shift
+  per batter with lit gaps, the lens, timing ring, tunnels, arm slot and climbing centre fielder by level; five parts
+  summing to 200 (Runs 100, Home runs 30, Gap hits 30, Good eye 20, Perfect contact 20), a proved 120-seed deal per
+  level, the `homerunPreV7` pin for checks of the earlier stamps, older stamps replaying exactly. Out of
+  `RETIRED_TYPES` and `RETIRED_ARCADE_GAMES`, back in Sports; a 390 × 656 view (`ARCADE_PLAY_VIEWS`); the stored rev-5
+  intro demo stops. Checks: homerun-v7-check (new); homerun-check, homerun-innings-check, d6-sports-levels-check and
+  home-run-top-bins-demos-check pinned.
 - **Comebacks build 2: Top Bins returns** (18 Dec 2026, Joe's signed-off gallery in draft #754, round 2;
   `docs/arcade-standard/freekick.md` top section): freekickRev 8, ten free kicks drawn from the ball or played off a
   short pass, five parts summing to 200 (Goals 100, Top bins 40, Under the wall 20, Pass and strike 25, Five in a row

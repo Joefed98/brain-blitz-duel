@@ -472,11 +472,11 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("curling", "Shot stone", "Finish holding shot.", "C", "target", false, part("Holding shot", 10)),
   ch("curling", "House clearance", "Knock every red out of the house.", "C", "maxout", false, part("Takeouts", 20)),
   ch("curling", "Red ring circus", "Stop all eight stones in the red ring.", "C", "fullset", true, part("Red ring", 20)),
-  // Home Run (homerun, homerunRev 5 since 15 Nov 2026, the innings): runs 100 + home runs 40 + perfect streak 40 + good
-  // eye 20. "Sign here" (the lit signs, gone on rev 5) became "Good eye"; "Perfect ten" reads rev 5's streak (4 a swing).
-  ch("homerun", "Good eye", "Leave five more balls alone than you chase.", "C", "target", false, part("Good eye", 20)),
-  ch("homerun", "Out of the park", "Hit ten home runs.", "C", "fullset", false, part("Home runs", 40), "homerun.homers"),
-  ch("homerun", "Perfect ten", "Make ten perfect swings in a row.", "C", "streak", true, part("Perfect streak", 40), "homerun.streak"),
+  // Home Run (homerun, homerunRev 7 since 18 Dec 2026, comebacks build 2): runs 100 + home runs 30 + gap hits 30 + good
+  // eye 20 + perfect contact 20. "Perfect ten" (rev 5's perfect streak, gone on rev 7) became "Gap finder".
+  ch("homerun", "Good eye", "Leave five balls outside the zone alone.", "C", "target", false, part("Good eye", 20)),
+  ch("homerun", "Out of the park", "Hit three home runs.", "C", "fullset", false, part("Home runs", 30), "homerun.homers"),
+  ch("homerun", "Gap finder", "Land five hits in the lit gaps.", "C", "target", true, part("Gap hits", 30)),
   // Top Bins (freekick, freekickRev 8 since 18 Dec 2026, comebacks build 2): goals 100 + top bins 40 + under the wall 20 +
   // pass and strike 25 + five in a row 15. "Skill shooter" (rev 5's skill shots, gone on rev 8) became "Pass master".
   ch("freekick", "Five alive", "Score five in a row.", "C", "streak", false, part("Five in a row", 15)),

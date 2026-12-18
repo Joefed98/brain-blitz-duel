@@ -103,7 +103,8 @@ export const RETIRED_TYPES = new Set<PuzzleType>([
   "equation",
   "measure",
   "codeword",
-  "homerun",
+  // Home Run came back on 18 Dec 2026 (comebacks build 2) on homerunRev 7; its rounds on homerunRev ≤ 6 replay and
+  // score as before.
   // Top Bins came back on 18 Dec 2026 (comebacks build 2) on freekickRev 8; its rounds on freekickRev ≤ 7 replay and
   // score as before.
   // Ball Tracker came back on 18 Dec 2026 (comebacks build 2) as a Logic puzzle (btRev 11); its arcade rounds (btRev

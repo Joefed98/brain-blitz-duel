@@ -141,6 +141,7 @@ export const TILE_V5_SPOTS: Partial<Record<PuzzleType, readonly [number, number]
   freecell: [0.5, 0.08],
   freekick: [0.5, 0.08],
   gravity: [0.5, 0.08],
+  homerun: [0.5, 0.08],
   hover: [0.5, 0.08],
   iceslide: [0.5, 0.08],
   inkbridge: [0.5, 0.08],

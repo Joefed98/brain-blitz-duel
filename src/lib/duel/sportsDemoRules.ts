@@ -1,5 +1,5 @@
 import type { PuzzleData } from "./types";
-import { HOMERUN_REV_DEALT } from "@/lib/arcade/homerun";
+import { HOMERUN_REV_7, HOMERUN_REV_DEALT } from "@/lib/arcade/homerun";
 import { FREEKICK_REV_DEALT } from "@/lib/arcade/freekick";
 import { FREEKICK_REV_8 } from "@/lib/arcade/freekickV8";
 import { dealPinned } from "./dealEra";
@@ -10,7 +10,9 @@ import { dealPinned } from "./dealEra";
  * older demo stays stopped and the intro shows its still. Pure, so a check can ask it (introDemo.functions.ts does).
  */
 export function sportsDemoPlays(type: string, puzzle: PuzzleData | null | undefined): boolean {
-  if (type === "homerun") return puzzle?.type === "homerun" && puzzle.homerunRev === HOMERUN_REV_DEALT && !puzzle.level;
+  // Comebacks build 2 (18 Dec 2026): rooms deal homerunRev 7, so only a demo recorded on rev 7 plays; the stored rev-5
+  // demo stops (no demo on the intro) until one is recorded on rev 7.
+  if (type === "homerun") return puzzle?.type === "homerun" && puzzle.homerunRev === (dealPinned("homerunPreV7") ? HOMERUN_REV_DEALT : HOMERUN_REV_7) && !puzzle.level;
   // Comebacks build 2 (18 Dec 2026): rooms deal freekickRev 8, so only a demo recorded on rev 8 plays; the stored
   // rev-6 demo stops (no demo on the intro) until one is recorded on rev 8.
   if (type === "freekick") return puzzle?.type === "freekick" && puzzle.freekickRev === (dealPinned("freekickPreV8") ? FREEKICK_REV_DEALT : FREEKICK_REV_8) && !puzzle.level;

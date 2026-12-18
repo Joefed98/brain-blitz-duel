@@ -301,6 +301,12 @@ export const DEAL_PINS = {
    * for the older stamps pin it.
    */
   freekickPreV8: { texts: true },
+  /**
+   * sports.server.ts: Home Run on homerunRev 5 / 6 (the innings and D6's levels), before it came back on homerunRev 7
+   * (comebacks build 2, 18 Dec 2026: the grown ball, the shifts and lit gaps, five parts). Checks written for the older
+   * stamps pin it.
+   */
+  homerunPreV7: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

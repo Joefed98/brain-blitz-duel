@@ -25,6 +25,8 @@ import { setDealPin } from "../src/lib/duel/dealEra";
 // Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Top Bins on freekickRev 8; the stored demos are rev 6's,
 // so this check reads them in the era they were recorded in (the rev-8 intro plays no stored demo).
 setDealPin("freekickPreV8", true);
+// The same for Home Run on homerunRev 7 (homerun-v7-check).
+setDealPin("homerunPreV7", true);
 
 const failures: string[] = [];
 let passes = 0;

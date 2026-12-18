@@ -24,7 +24,7 @@ import {
   HOMERUN_WORLD_W,
 } from "@/lib/arcade/homerun";
 import { drawHomerunArt, homerunScene, homerunSceneV4, homerunV4ViewToWorld, homerunV5Ui } from "@/lib/arcade/homerun.renderer";
-import { hr5Fence, HOMERUN_REV_5, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
+import { hr5Fence, HOMERUN_REV_5, HOMERUN_REV_7, HR5_AIM_MAX, HR5_CHOICE, HR5_FOUL, HR5_HOMER, HR5_INPUT_SWING, HR5_OUT_CAUGHT, HR5_SINGLE, HR5_SWING_EARLY, HR5_WHIFF, type Hr5Inn } from "@/lib/arcade/homerunInnings";
 import { Dot, LAND_SVG_STYLE, RevealLegend, RevealStats, useLandInTurn } from "@/components/puzzles/SportsRevealParts";
 import { gameFx } from "@/lib/fx/kit";
 import { encodeHomerunRun, replayHomerunRun } from "@/lib/duel/homerun";
@@ -149,6 +149,8 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       },
       (st) => {
         drawn.current = st;
+        // Dev builds only (the screenshot driver waits on the sim, not the wall clock); production drops it.
+        if (import.meta.env.DEV) (window as unknown as { __DUELZ_HR_STATE__?: HomerunState }).__DUELZ_HR_STATE__ = st;
       },
     ),
   );
@@ -210,6 +212,77 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
           </span>
         </ArcadeControlButton>
       ))}
+    </div>
+  );
+
+  // homerunRev 7 (comebacks build 2, the signed gallery): a Contact | Power switch (44 px targets) beside a swipe pad,
+  // "Swipe to swing", and the hint under them. The pad takes the swipe (its direction the aim, its moment the timing);
+  // a swipe on the field still swings too.
+  const v7 = (data?.homerunRev ?? 1) >= HOMERUN_REV_7;
+  const padStart = useRef<{ x: number; y: number; sent: boolean } | null>(null);
+  const swingRow7 = (send: (payload: PointerPayload) => void) => (
+    <div data-game-controls="swing" className="flex shrink-0 flex-col gap-1 px-2 pb-1 pt-1">
+      <div className="flex items-stretch gap-2">
+        <div className="flex w-[76px] shrink-0 flex-col gap-1" role="group" aria-label="Swing choice">
+          {[
+            { m: HOMERUN_MODE_CONTACT, label: "Contact" },
+            { m: HOMERUN_MODE_POWER, label: "Power" },
+          ].map(({ m, label }) => (
+            <ArcadeControlButton
+              key={m}
+              type="button"
+              aria-label={`${label} swing`}
+              aria-pressed={mode === m}
+              disabled={locked}
+              data-swing-mode={m === HOMERUN_MODE_POWER ? "power" : "contact"}
+              className={`h-[44px] rounded-lg text-[13px] font-extrabold ${mode === m ? "bg-foreground text-background hover:bg-foreground" : "bg-transparent text-foreground/80 hover:bg-foreground/10"}`}
+              onPressStart={(event) => {
+                send(pick(m));
+                gameFx("tap", event.currentTarget);
+              }}
+            >
+              {label}
+            </ArcadeControlButton>
+          ))}
+        </div>
+        <div
+          data-swing-pad=""
+          role="button"
+          aria-label="Swipe to swing"
+          className={`flex min-h-[92px] flex-1 touch-none select-none flex-col items-center justify-center gap-1 rounded-xl border-2 bg-[var(--jz-surface-2)] text-foreground ${live ? "border-primary" : "border-transparent"}`}
+          onPointerDown={(e) => {
+            if (locked) return;
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            padStart.current = { x: e.clientX, y: e.clientY, sent: false };
+          }}
+          onPointerMove={(e) => {
+            const s = padStart.current;
+            if (!s || s.sent) return;
+            const dx = e.clientX - s.x;
+            const dy = e.clientY - s.y;
+            if (dx * dx + dy * dy < startPx * startPx) return;
+            s.sent = true;
+            // Up is straightaway, up-left pulls to left field, up-right pushes to right (as the field's swipe).
+            const aim = Math.max(-HR5_AIM_MAX, Math.min(HR5_AIM_MAX, Math.round((Math.atan2(-dx, -dy) * 1800) / Math.PI)));
+            homerunV5Ui.aim = aim;
+            homerunV5Ui.at = typeof performance === "undefined" ? 0 : performance.now();
+            send({ k: HR5_INPUT_SWING, a: aim, b: 0, c: 0 });
+          }}
+          onPointerUp={() => {
+            padStart.current = null;
+          }}
+          onPointerCancel={() => {
+            padStart.current = null;
+          }}
+        >
+          <svg width="44" height="18" viewBox="0 0 44 18" aria-hidden="true">
+            <path d="M4 16 C 12 2, 30 0, 38 8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
+            <path d="M32 3 L39 9 L31 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="text-[14px] font-extrabold">Swipe to swing</span>
+        </div>
+      </div>
+      <p className="text-center text-[11px] font-semibold text-foreground/75">Swipe towards a gap to aim. Leave it alone to take.</p>
     </div>
   );
 
@@ -321,7 +394,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
       footer={
         // homerunRev 5 (Joe, 16 Nov 2026): the same row below the play area, as every other arcade game's controls, in
         // rooms and Practice alike; it keeps its height while it fades for the pitch, so the field never moves.
-        innings ? (send) => swingRow(send, true) : undefined
+        v7 ? swingRow7 : innings ? (send) => swingRow(send, true) : undefined
       }
       onSubmit={(answer) => onSubmit(answer)}
       onDraftAnswer={onDraftAnswer}
@@ -360,7 +433,8 @@ function InningsField({ inn }: { inn: Hr5Inn }) {
       {marks.map((h, i) => {
         const p = h.out === HR5_HOMER ? at(h.spray, Math.max(h.feet, hr5Fence(h.spray) + 22)) : at(h.spray, Math.max(25, h.feet));
         const out = h.out === HR5_OUT_CAUGHT || h.out === HR5_CHOICE;
-        const colour = h.out === HR5_HOMER ? "var(--jz-gold)" : out ? "var(--jz-red)" : "var(--jz-white)";
+        // homerunRev 7: a hit into a lit gap is cyan.
+        const colour = h.out === HR5_HOMER ? "var(--jz-gold)" : out ? "var(--jz-red)" : h.gap ? "var(--jz-cyan)" : "var(--jz-white)";
         return (
           <circle
             key={i}
@@ -387,6 +461,29 @@ function InningsReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
   if (!inn) return null;
   const hits = inn.hits.filter((h) => h.out >= HR5_SINGLE && h.out <= HR5_HOMER).length;
   const longest = result.longest;
+  if ((puzzle.homerunRev ?? 1) >= HOMERUN_REV_7) {
+    // homerunRev 7 (the gallery's reveal): the spray chart, then home runs, gap hits and good takes.
+    return (
+      <div className="flex w-full flex-col items-center justify-start gap-2" data-homerun-reveal>
+        <InningsField inn={inn} />
+        <RevealLegend
+          items={[
+            { mark: <Dot colour="var(--jz-gold)" />, label: "Home run" },
+            { mark: <Dot colour="var(--jz-cyan)" />, label: "Gap hit" },
+            { mark: <Dot colour="var(--jz-white)" />, label: "Hit" },
+            { mark: <Dot colour="var(--jz-red)" hollow />, label: "Caught" },
+          ]}
+        />
+        <RevealStats
+          stats={[
+            { label: result.homers === 1 ? "Home run" : "Home runs", value: result.homers, gold: true },
+            { label: (inn.gaps ?? 0) === 1 ? "Gap hit" : "Gap hits", value: inn.gaps ?? 0 },
+            { label: inn.eye === 1 ? "Good take" : "Good takes", value: inn.eye },
+          ]}
+        />
+      </div>
+    );
+  }
   return (
     <div className="flex w-full flex-col items-center justify-start gap-2" data-homerun-reveal>
       <InningsField inn={inn} />

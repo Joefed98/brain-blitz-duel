@@ -1,6 +1,7 @@
 import { speedPreRedesignPinned } from "./speedRedesign";
 import { stdHelp } from "@/lib/arcade/arcadeStandard";
 import { FREEKICK_V6_STD_SPEC } from "@/lib/arcade/freekick";
+import { HOMERUN_STD_SPEC_V5 } from "@/lib/arcade/homerun";
 import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
@@ -1400,7 +1401,25 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       score: liveStdHelp("mahjong", `Each Shuffle costs ${MAHJONG_SHUFFLE_COST}.`),
     },
     // The Sports group (30 Oct 2026; docs/arcade-standard/homerun.md, freekick.md, racing.md).
-    homerun: {
+    // homerunRev 7 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/homerun/design.md). The rev 5 / 6
+    // words below stay for a check that pins `homerunPreV7`.
+    homerun: !dealPinned("homerunPreV7") ? {
+      goal: "Bat through one innings: score as many runs as you can before three outs.",
+      how: [
+        { action: "Swipe the pad to swing", detail: "as the ball arrives; swipe towards a lit gap to place it. Leave it alone to take." },
+        { action: "Contact or Power:", detail: "choose before the pitch. Contact has a wider window and hits line drives, Power a narrow one and carries to the wall." },
+        { action: "Leave balls outside the zone,", detail: "but take a strike or swing and miss three times and you’re out." },
+        { action: "Gaps:", detail: "each batter the fielders shift (the radar shows how). The lit cyan gaps between them are hits; a ball into a fielder is caught." },
+        { action: "Read the pitch:", detail: "each kind leaves its own coloured wake (fastball white, curve red, slider cyan, changeup green, splitter gold). On Easy and Normal the lens shows its seams and names it.", helpOnly: true },
+        { action: "The strike zone:", detail: "the dashed box. A ball that touches it is a strike if you leave it; four wholly outside it are a walk.", helpOnly: true },
+        { action: "Timing:", detail: "a perfect swing goes exactly where you aimed; early pulls it, late pushes it, and either takes some distance off.", helpOnly: true },
+        { action: "Runners:", detail: "move up by the hit’s bases, and a runner on second scores on a single. A hit into a lit gap runs for all its bases.", helpOnly: true },
+        { action: "The innings ends", detail: "at three outs or when the clock runs out.", helpOnly: true },
+        { action: "Levels:", detail: "Easy throws fastballs and changeups, names every pitch and closes a timing ring on the ball; Normal adds curveballs and a shift for each batter; Hard adds sliders and pitches that tunnel, with no lens; Expert a late-dropping splitter, a changing arm slot, a deeper shift and a centre fielder who climbs the wall.", helpOnly: true },
+        { action: "Everyone", detail: "faces the same pitches and shifts in the same order.", helpOnly: true },
+      ],
+      score: liveStdHelp("homerun"),
+    } : {
       goal: "Bat through one innings: score as many runs as you can before three outs.",
       how: [
         { action: "Pick Contact or Power", detail: "before the pitch: Contact is easier to time, Power goes further." },
@@ -1418,7 +1437,7 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
         { action: "Levels:", detail: "Easy pitches are slow and straight, with fewer outside the zone, more time to swing and five outs; Hard pitches are much faster and bend more, with tighter timing and fielders who cover more ground; Expert the fastest pitches, the most bend and the tightest timing.", helpOnly: true },
         { action: "Everyone", detail: "faces the same pitches and fielders in the same order.", helpOnly: true },
       ],
-      score: liveStdHelp("homerun"),
+      score: stdHelp(HOMERUN_STD_SPEC_V5),
     },
     // freekickRev 8 (comebacks build 2, 18 Dec 2026; docs/mockups/retired-return-dec-2026/freekick/design.md). The rev 6 / 7
     // words below stay for a check that pins `freekickPreV8`.
@@ -2565,7 +2584,7 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   skyline: { how: "Tap to drop the block." },
   pinball: { goal: "Keep the ball in play and score.", how: "Hold left or right to flip." },
   minesweeper: { how: "Tap to reveal; numbers count mines." },
-  homerun: { goal: "Score runs before three outs.", how: "Pick Contact or Power, then swing." },
+  homerun: { goal: "Score runs before three outs.", how: dealPinned("homerunPreV7") ? "Pick Contact or Power, then swing." : "Swipe the pad to swing into a gap." },
   freekick: { goal: "Score ten free kicks past the keeper.", how: dealPinned("freekickPreV8") ? "Draw the shot from the ball." : "Draw the shot from the ball, or pass and strike." },
   racing: { goal: "Drive two laps fast and clean.", how: "Go when the lights go out." },
   freecell: { goal: "Get all 40 cards home in two minutes.", how: "Tap a card to move it." },

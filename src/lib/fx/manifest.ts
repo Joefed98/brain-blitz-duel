@@ -761,7 +761,8 @@ const ENTRIES = {
   // ---- topsy:end
   "gravity.lock": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3" },
   "gravity.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/gravity.solve.mp3" },
-  "rings.turn": { channel: "effects", frequency: 0, ms: 210, url: null },
+  // Turntable came back (comebacks build 2, 18 Dec 2026): older rounds' ring turn plays the gear train's library turn.
+  "rings.turn": { channel: "effects", frequency: 0, ms: 210, url: "/sounds/blockparty.turn.mp3", volume: 0.7, gapMs: 60 },
   "rings.solve": { channel: "effects", frequency: 0, ms: 1080, url: "/sounds/done.spinUp.mp3" },
   "lightsout.toggle": { channel: "effects", frequency: 0, ms: 180, url: null },
   "lightsout.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3" },
