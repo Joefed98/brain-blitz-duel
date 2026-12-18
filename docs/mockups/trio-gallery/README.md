@@ -47,3 +47,9 @@ round 2's. The proposed levels: Easy 12 cards, goal 6; Normal 12, goal 10; Hard 
 All goals are to be tuned with the kits after sign-off. Open `count.html?lv=easy|normal|hard|expert&s=play|found` or `?s=deck`;
 `count-sheet.html` is the sheet. Data: `bun docs/mockups/trio-gallery/tools/count-data.ts`. Pictures:
 `node docs/mockups/trio-gallery/tools/count-shoot.mjs` (fails on a card under 44 px, a mark under 20 px or text under 10 px).
+
+**Round 3b (Joe, 18 Dec 2026): the bolt.** The levels are signed off as proposed. The bolt is now a fat bolt (`M7 1h13l-5 8h6L6 23l3-10H3z`),
+so its hollow fill has an empty middle and its stripes read. Every shape is drawn to fill its whole box (wedge `M12 1 23 22H1z`,
+crest `M3 2h18v10.5c0 4.5-4.5 8-9 10.5-4.5-2.5-9-6-9-10.5z`), and the stripes are four bold bars about a ninth of the mark each.
+Marks take 94 % of the card's height with 2 px between them. A three-stack can't get a box a third bigger on a 98 px Normal card
+at 375×667 (26 → 28 px), but the shapes fill about a third more of their box than before. Sheet: `screenshots/trio-gallery/sheet-trio-count-3b.png`.

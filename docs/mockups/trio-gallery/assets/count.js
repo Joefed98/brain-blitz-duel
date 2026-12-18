@@ -5,7 +5,8 @@
   const q = new URLSearchParams(location.search);
   const s = q.get("s") || "play", lv = ["easy", "normal", "hard", "expert"].includes(q.get("lv")) ? q.get("lv") : "normal";
   const $ = (id) => document.getElementById(id);
-  const PATHS = ["M13 2 5 13h6l-1 9 9-12h-6z", "M12 3 22 21H2z", "M4 4h16v9c0 4-4 7-8 9-4-2-8-5-8-9z"];
+  /* Round 3b (Joe, 18 Dec): a fatter bolt, and every shape drawn to fill its box, so the marks read about a third larger. */
+  const PATHS = ["M7 1h13l-5 8h6L6 23l3-10H3z", "M12 1 23 22H1z", "M3 2h18v10.5c0 4.5-4.5 8-9 10.5-4.5-2.5-9-6-9-10.5z"];
   const COLS = ["var(--jz-player-2)", "var(--jz-player-4)", "var(--jz-player-7)"];
   const dig = (c) => [c % 3, Math.floor(c / 3) % 3, Math.floor(c / 9) % 3, Math.floor(c / 27) % 3]; // shape, colour, count, fill
   let uid = 0;
@@ -18,7 +19,8 @@
     if (fill === 0) inner = g(`<path d="${d}" fill="${c}" ${line(1.5, KEY(c))}/>`);
     else if (fill === 1) inner = g(`<path d="${d}" fill="none" ${line(3, c)}/>`);
     else {
-      const bars = [0.2, 0.36, 0.52, 0.68, 0.84].map((f) => `<line x1="0" x2="${px}" y1="${Math.round(f * px)}" y2="${Math.round(f * px)}" stroke="${c}" stroke-width="2" shape-rendering="crispEdges"/>`).join("");
+      const bw = Math.max(2, Math.round(px / 11)); // bold stripes: four bars, about a ninth of the mark each
+      const bars = [0, 1, 2, 3].map((k) => `<rect x="0" width="${px}" y="${Math.round(((k + 0.5) * px) / 4) - Math.floor(bw / 2)}" height="${bw}" fill="${c}" shape-rendering="crispEdges"/>`).join("");
       inner = `<defs><clipPath id="${id}"><path transform="scale(${sc})" d="${d}"/></clipPath></defs><g clip-path="url(#${id})">${bars}</g>` + g(`<path d="${d}" fill="none" ${line(3, c)}/>`);
     }
     return `<svg class="m" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}" aria-hidden="true">${inner}</svg>`;
@@ -29,7 +31,7 @@
 
   if (s === "deck") {
     document.body.classList.add("deck");
-    const cw = 76, ch = 96, mg = 4, ms = ev(Math.min(cw * 0.5, (ch * 0.86 - 2 * mg) / 3));
+    const cw = 76, ch = 96, mg = 2, ms = ev(Math.min(cw * 0.5, (ch * 0.94 - 2 * mg) / 3));
     const SH = ["bolt", "wedge", "crest"], FI = ["solid", "hollow", "striped"], CO = ["red", "violet", "cyan"], NU = ["one", "two", "three"];
     let h = `<div class="dk" style="--cw:${cw}px;--ch:${ch}px;--mg:${mg}px;--ms:${ms}px"><h2>The 81 cards: shape × fill (rows) by colour × count (columns)</h2>`;
     h += `<p>Our own three shapes (bolt, wedge, crest), three fills (solid, hollow, striped), three colours, and now the count: one, two or three of the shape, stacked. Easy is the 27 cards ringed in gold (count fixed at one: shape, colour and fill). Normal, Hard and Expert deal all 81.</p><div class="grid"><span></span>`;
@@ -55,7 +57,7 @@
   const play = $("play"), pw = play.clientWidth, ph = play.clientHeight, gap = 10;
   const boardW = lv === "easy" ? Math.round(pw * 0.84) : pw - 20;
   const cw = (boardW - 2 * gap) / 3, ch = Math.min(cw * 1.25, (ph - 8 - (rows - 1) * gap) / rows);
-  const mg = 3, ms = ev(Math.min(cw * 0.46, (ch * 0.86 - 2 * mg) / 3));
+  const mg = 2, ms = ev(Math.min(cw * 0.5, (ch * 0.94 - 2 * mg) / 3));
   const sel = s === "found" ? new Set() : new Set([trio[0]]), found = s === "found" ? new Set(trio) : new Set();
   let h = `<div class="tbl" style="--cw:${ev(cw)}px;--ch:${ev(ch)}px;--gap:${gap}px;--mg:${mg}px;--ms:${ms}px">`;
   cards.forEach((c, i) => { h += `<div class="tc ${sel.has(i) ? "sel" : ""} ${found.has(i) ? "found" : ""}">${faceOf(c, ms)}${found.has(i) ? `<span class="ck">${tick}</span>` : ""}</div>`; });
