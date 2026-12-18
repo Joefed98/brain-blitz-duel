@@ -2118,6 +2118,9 @@ const ENTRIES = {
   "wavefront.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "whack.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "whack.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
+  // The Storm (Joulz, 18 Dec 2026): its two identity slots, silent until recorded.
+  "storm.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
+  "storm.finish": { channel: "effects", frequency: 0, ms: 1200, url: null },
   "wordhunt.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordsearch.signature": { channel: "effects", frequency: 0, ms: 800, url: null },
   "wordslide.signature": { channel: "effects", frequency: 0, ms: 800, url: null },

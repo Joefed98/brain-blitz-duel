@@ -333,6 +333,10 @@ export const MOMENT_TABLE: readonly MomentRow[] = [
   own("puzzle", "minimum", 70, "Puzzle solved in the minimum moves (time-lapse)"),
   // Every game: the run's last scoring moment lands in the final two seconds.
   own("shared", "final-second", 55, "Final-second save: scored in the last two seconds", "save"),
+  // The Storm (Joulz, 18 Dec 2026)
+  fx("storm", 0, "pop", "close-call", 30, "A close call", "near-miss"),
+  fx("storm", 1, "pop", "gold-cell", 10, "A gold cell taken"),
+  fx("storm", 2, "final", "outlasted", 90, "The storm outlasted", "finish"),
 ];
 
 /** A detected moment in one stored round. */

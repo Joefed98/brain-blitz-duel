@@ -79,6 +79,7 @@ export const PRACTICE_STAMPS = {
   "spotdiff": "puzzleScoreRev=3 speedPar=1 spotRev=5",
   "steady": "puzzleScoreRev=3 speedPar=1",
   "stopwatch": "puzzleScoreRev=3 speedPar=1 tapRev=7",
+  "storm": "puzzleScoreRev=3 speedPar=1 stormRev=1",
   "strikeout": "puzzleScoreRev=3 speedPar=1 strikeoutRev=8",
   "stroop": "clashRev=10 puzzleScoreRev=3 speedPar=1",
   "sudoku": "depthRev=3 puzzleScoreRev=3 speedPar=1 sudokuRev=2",

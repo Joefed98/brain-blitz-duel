@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 44 | 0 | 1077 | 1121 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 212 | 1 | 1721 | 1934 |
 
 ## Silent and placeholder cues
 
@@ -684,6 +684,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `beat.signature` | Tempo: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `beat.signature` |
 | `beat.finish` | Tempo: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `beat.finish` |
 
+### The Storm
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `storm.signature` |  [storm.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `storm.signature` |
+| `storm.finish` |  [storm.md] |  | 0–1 | silent | none | 1000 | success sting | `storm.finish` |
+
 ### Thirteen
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -855,6 +862,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Swerve | arcade | practice only | **none** | `music_swerve` |
 | Swish | arcade | practice only | music_bintoss | `music_bintoss` |
 | Tempo | arcade | yes | music_beat | `music_beat` |
+| The Storm | arcade | yes | music_bastion (shared) | `music_storm` |
 | Thirteen | arcade | practice only | music_pyramid | `music_pyramid` |
 | Tilt | arcade | yes | music_tilt | `music_tilt` |
 | Top Bins | arcade | practice only | music_freekick | `music_freekick` |
@@ -2879,6 +2887,23 @@ Grouped by game or screen.
 | `beat.note` | Tempo: A note is hit or a hold starts (pitched by lane; an own file keeps the lane pitch) [arcade.md] |  | 80–150 | recorded sound | `beat.note` | 140 | game event | `beat.note` |
 | `music.beat` | Tempo (arcade): none: the chart's synthesised beat is the music |  | loop | recorded sound | `music_beat` | 60000 | music | `music_beat` |
 
+### The Storm
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `storm.warn` | The Storm: A threat's warning starts (any kind) [arcade.md] |  | per event | recorded sound | `arc_retro_blip` (shared) | 300 | game event | `storm.warn` |
+| `storm.bolt` | The Storm: A bolt strikes [arcade.md] |  | per event | recorded sound | `arc_retro_hit` (shared) | 400 | game event | `storm.bolt` |
+| `storm.lanes` | The Storm: A lane pattern strikes [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 600 | game event | `storm.lanes` |
+| `storm.closingRing` | The Storm: A closing ring starts closing [arcade.md] |  | per event | recorded sound | `arc_retro_note` (shared) | 600 | game event | `storm.closingRing` |
+| `storm.sweep` | The Storm: A sweep starts across [arcade.md] |  | per event | recorded sound | `arc_retro_hit` (shared) | 500 | game event | `storm.sweep` |
+| `storm.close` | The Storm: A close call counts [arcade.md] |  | per event | recorded sound | `arc_pickup` (shared) | 300 | game event | `storm.close` |
+| `storm.cell` | The Storm: A gold cell is taken [arcade.md] |  | per event | recorded sound | `arc_retro_coin` (shared) | 250 | game event | `storm.cell` |
+| `storm.hit` | The Storm: A hit that doesn't end the run (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_lose_life` (shared) | 400 | game event | `storm.hit` |
+| `storm.rise` | The Storm: The storm rises a stage (every 18 s) [arcade.md] |  | per event | recorded sound | `arc_retro_note` (shared) | 700 | game event | `storm.rise` |
+| `storm.struck` | The Storm: Struck down (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 1200 | game event | `storm.struck` |
+| `storm.outlasted` | The Storm: The buzzer: outlasted the storm [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1500 | game event | `storm.outlasted` |
+| `music.storm` | The Storm (arcade, Joulz): music_bastion (borrowed from Iron Wall until its own file) |  | loop | recorded sound | `music_bastion` (shared) | 60000 | music | `music_storm` |
+
 ### Thirteen
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3237,17 +3262,17 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `reveal_score` | effects | `reveal_score` | 470 |
 | `reaction` | effects | `reaction` | 100 |
 | `arc_crash` | effects | `swing.crash`, `junction.crash`, `orbit.crash`, `flip.crash`, `slice.bomb`, `tilt.pitFall` | 200 |
-| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar` | 100 |
+| `arc_pickup` | effects | `flip.starTaken`, `flip.trailStar`, `storm.close` | 100 |
 | `arc_space_ambience` | effects | `arc_space_ambience` | loop |
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
-| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
+| `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost`, `storm.hit` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
-| `arc_retro_note` | effects | `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
-| `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
-| `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
+| `arc_retro_note` | effects | `storm.closingRing`, `storm.rise`, `arc_retro_note` | 90 |
+| `arc_retro_pickup` | effects | `storm.outlasted`, `arc_retro_pickup` | 100 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `storm.warn` | 50 |
+| `arc_retro_coin` | effects | `storm.cell`, `arc_retro_coin` | 120 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `storm.lanes`, `storm.struck` | 260 |
+| `arc_retro_hit` | effects | `breaker.brickHit`, `storm.bolt`, `storm.sweep`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
@@ -4072,7 +4097,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `tents.grass` | effects | `tents.grass` | 200 |
 | `tents.clear` | effects | `tents.clear` | 528 |
 | `tents.solve` | effects | `tents.solve` | 1188 |
-| `music_bastion` | music | `music.bastion` | loop |
+| `music_bastion` | music | `music.bastion`, `music.storm` | loop |
 | `bastion.cannon` | effects | `bastion.cannon` | 800 |
 | `bastion.dry` | effects | `bastion.dry` | 180 |
 | `bastion.reload` | effects | `bastion.reload` | 590 |
