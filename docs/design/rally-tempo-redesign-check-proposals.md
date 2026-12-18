@@ -1,4 +1,6 @@
-# Rally and Tempo redesign: check-line proposals (for Joe's yes, not applied)
+# Rally and Tempo redesign: check-line changes (approved by Joe and applied, 18 Dec 2026)
+
+**Applied.** Joe approved every change below in his review of #761 (18 Dec 2026); the patch was applied exactly as written, and each `Proposed, 18 Dec 2026 … for Joe's yes` now reads `Changed with Joe's approval, 18 Dec 2026`. The text below is the proposal as it was approved.
 
 rallyRev 16 and beatRev 15 move rooms, LIVE_BANDS, the help, practice stamps and the intro demos on, so thirteen check files that pin today's stamps fail on this branch. None of these changes is applied: the branch keeps every check file as main has it. Each change below was applied to a scratch tree and run (18 Dec 2026); with all of them applied each check passes, or fails on exactly main's own pre-existing lines and no other. No assertion is loosened or deleted: each pinned stamp moves to the new one, and every proof of the older stamps stays (the arcade-standard entries keep theirs on the older games).
 
@@ -418,7 +420,7 @@ THREE_VIEWS lists six views: `tilt bomb gravity clayshoot rally beat` (was four)
 (line 39: `${type}: a stored run on the dealt stamp`). On this branch it fails for `rally (rallyRev 16)` and
 `beat (beatRev 15)` (main fails the same line for hover, breaker, wavefront, burst, cross and blockfall). The proposal:
 append, once and at the end of `runs`, one rallyRev 16 run (Normal's witness log from
-`scripts/fixtures/rally-redesign-witnesses.json`, score 200) and one beatRev 15 run (the bot's flawless Normal log,
+`scripts/fixtures/rally-redesign-deal-witness.json.gz`, score 200) and one beatRev 15 run (the bot's flawless Normal log,
 score 200), keeping every stored run as it is. Nothing is appended until Joe says yes.
 
 ## arcade-device-bottom-check, arcade-play-check and bottom-clearance-check (noted, no line proposed)
