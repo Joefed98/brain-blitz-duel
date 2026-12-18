@@ -50,3 +50,68 @@
     opacity: 1;
   }
 }
+
+/*
+ * Hybrid A with the red countdown (the live phone header's one look; signed Dec 2026, docs/mockups/game-header-dec-2026/final/
+ * README.md). A 46 px ring: a 3 px arc in the step's colour over a dim track of the same colour, draining against the whole round.
+ * Above ten seconds the game's 28 px motif sits in the centre; from ten seconds red digits (Archivo 900, 24 px, tabular, timer step 5)
+ * take its place. The digit alone pulses its brightness once a second (100 % → 95 % → 100 %, ease-in-out); never the arc, never a
+ * scale, flash or glow. Reduced motion (the app's setting via the attribute, the system's via the media query): steady.
+ */
+.game-timer[data-timer-look="hybrid"] {
+  width: 46px;
+  height: 46px;
+}
+.game-timer[data-timer-look="hybrid"] .game-timer-ring {
+  width: 46px;
+  height: 46px;
+}
+.game-timer[data-timer-look="hybrid"] .timer-ring-track {
+  stroke: color-mix(in srgb, var(--timer-now) 32%, transparent);
+  stroke-width: 3;
+}
+.game-timer[data-timer-look="hybrid"] .timer-ring-fill {
+  stroke-width: 3;
+}
+.game-timer[data-timer-look="hybrid"] .timer-ring-fill[data-empty] {
+  visibility: hidden;
+}
+.game-timer-motif {
+  position: relative;
+  display: flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+}
+.game-timer-digit {
+  position: relative;
+  display: block;
+  width: 34px;
+  font-family: var(--jz-font);
+  font-size: 24px;
+  font-weight: var(--jz-weight-black);
+  font-variant-numeric: tabular-nums;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: var(--jz-timer-5);
+}
+@keyframes header-digit-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+.game-timer-digit[data-timer-digit-pulse] {
+  animation: header-digit-pulse 1s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-timer-digit[data-timer-digit-pulse] {
+    animation: none;
+    opacity: 1;
+  }
+}

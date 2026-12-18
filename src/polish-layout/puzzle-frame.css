@@ -253,7 +253,7 @@
 
 /* -------------------------------------------------- 3. the finish on the board's edge (playBoardFinish's default)
  * The shared finish lights the frame's EDGE only (Joe, 15 Dec 2026): it never tints, washes or dims the board itself, so
- * each game's own finish shows as in its mockup. A win: a ring in the category's colour round the board with a glow
+ * each game's own finish shows as in its mockup. A win: a gold ring round the board (Joe, 18 Dec 2026: gold for a win, red for a loss, whatever the game's family colour) with a glow
  * outside it pulses once and settles. A loss: the ring in the loss red pulses twice and holds. Every animation ends
  * visible. Reduced motion: a short fade to the held state, no pulse. While a finish plays the locked board keeps its
  * full brightness. */
@@ -273,8 +273,8 @@
 }
 [data-board-finish-fx="win"] {
   box-shadow:
-    0 0 0 3px var(--category-accent),
-    0 0 28px 6px color-mix(in srgb, var(--category-accent) 70%, transparent);
+    0 0 0 3px var(--jz-gold),
+    0 0 28px 6px color-mix(in srgb, var(--jz-gold) 70%, transparent);
   /* Light added round the board's edge, never a coloured film. */
   mix-blend-mode: screen;
   animation: board-finish-pulse 640ms var(--jz-ease) both;
@@ -303,8 +303,8 @@
     opacity: 1;
     scale: 1.025;
     box-shadow:
-      0 0 0 4px var(--category-accent),
-      0 0 44px 14px color-mix(in srgb, var(--category-accent) 85%, transparent);
+      0 0 0 4px var(--jz-gold),
+      0 0 44px 14px color-mix(in srgb, var(--jz-gold) 85%, transparent);
   }
   100% {
     opacity: 1;

@@ -49,6 +49,9 @@ import { DesktopPresentation, type DesktopPresentationValue } from "@/lib/deskto
 import { LevelMark } from "@/design/components/LevelMark";
 import { FrameLabel } from "@/components/frame/FrameLabel";
 import { HeaderLine } from "@/components/frame/HeaderLine";
+import { OverchargeEvent } from "@/components/frame/OverchargeEvent";
+import { GameMotif } from "@/design/components/GameMotif";
+import { hasMotif } from "@/lib/gameFrame/motif";
 import { RaceStripSlot } from "@/components/frame/RaceStrip";
 import { useFinalRoundActive } from "@/components/moments/lastRoundSignal";
 import { StageBackdrop } from "@/design/components/StageBackdrop";
@@ -230,6 +233,7 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       </div>
       </PuzzleFrameHost>
       {overlay}
+      {frame && !arenaMount.arena ? <OverchargeEvent /> : null}
     </div>
   );
   const nameLength = typeof title === "string" ? Math.max(6, title.length) : 12;
@@ -263,9 +267,12 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
   const mode = scoreModeOf(label);
   const room = mode === "room";
   const final = useFinalRoundActive() && room;
-  // The live round's header (the header build, 30 Nov 2026; header-line.css): the game's name as a quiet label, the round line under it
-  // (the race strip, FINAL ROUND), the score and the menu on the right, the timer in the middle; 52 px. No player card, no difficulty
-  // mark, no "Round n of N": the round title says it, and the final round keeps FINAL ROUND.
+  // The live round's header (Hybrid A with the red countdown, signed Dec 2026; docs/mockups/game-header-dec-2026/final/README.md;
+  // header-line.css): 52 px. Left, the 46 px timer ring round the game's 28 px motif (red seconds in its place for the last ten);
+  // then the game's full name, with the race strip under it in a room's arcade round (FINAL and your own dot alone in the final
+  // round); right, the gold score (or practice's best, or a room puzzle's place), a hairline and the 44 x 44 menu. One look for
+  // every live phone header: the player's stored Bar / Ring / Chip now applies to the computer's side panel only.
+  const motif = type && hasMotif(type) ? <GameMotif type={type} size={28} data-frame-motif="" /> : null;
   const header = inArena ? null : (
     <div
       data-round-heading
@@ -273,22 +280,27 @@ export function GameLayout({ label, level, title, onHelp, progress, score, ping,
       data-game-frame-header
       data-header-style="mockup"
       data-header-layout="label"
-      data-game-timer={gameTimer}
+      data-header-look="hybrid"
+      data-game-timer="hybrid"
       data-arcade-header={arcade ? "" : undefined}
+      data-header-strip={arcade && room ? "" : undefined}
       className="game-frame-header"
       style={NO_SELECT_STYLE}
     >
+      <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} data-own-clock={ownClock ? "" : undefined} data-no-clock={timer ? undefined : ""} className="game-frame-timer">
+        {timer ? <TimerLookContext.Provider value={{ kind: "hybrid", place: "header", motif }}>{timer}</TimerLookContext.Provider> : null}
+        {/* No clock, or a stage that owns it (Bomb Defusal's case): the motif alone, the ring's place kept. */}
+        {!timer || ownClock ? <span aria-hidden="true" data-frame-motif-only="" className="game-frame-motif-only">{motif}</span> : null}
+      </div>
       <div data-header-left className="game-frame-left">
         <FrameLabel type={type} title={title} />
         <HeaderLine arcade={arcade} room={room} final={final} />
         {ping}
       </div>
-      <div data-frame-timer data-arcade-timer={arcade ? "" : undefined} data-own-clock={ownClock ? "" : undefined} className="game-frame-timer">
-        <TimerLookContext.Provider value={{ kind: gameTimer, place: "header" }}>{timer}</TimerLookContext.Provider>
-      </div>
       <div data-header-right className="game-frame-right">
         {score}
         {frame?.topAction}
+        <span aria-hidden="true" className="game-frame-rule" />
         <GameMenu type={type} onHelp={onHelp} />
       </div>
     </div>

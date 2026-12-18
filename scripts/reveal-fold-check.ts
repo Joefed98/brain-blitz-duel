@@ -7,7 +7,7 @@
  *  2. Any other game's line is its first stored line, and the tap opens the rest: every stored line is shown once,
  *     folded or opened, never rewritten (reveal-score-check proves they are all in the markup).
  *  3. Lines that merely look like counts ("Planets 12 / 40") are never read as points.
- *  4. The markup: the folded line is a ≥ 44 px button with aria-expanded, the full list and the parts card are in the
+ *  4. The markup: the folded line (since Dec 2026 the score strip's Breakdown) is a ≥ 44 px button with aria-expanded, the full list and the parts card are in the
  *     page but hidden until it is opened (room-16-check measures it in Chromium: no scroll at 375×667, the chart's full
  *     height, then opened).
  *
@@ -57,7 +57,12 @@ for (const old of [
 check(revealSummary([], 10) === null, "no lines: no summary");
 
 const src = readFileSync("src/components/duel/ArcadeReveal.tsx", "utf8");
-check(/data-reveal-summary=\{open \? "open" : "closed"\}/.test(src) && /aria-expanded=\{open\}/.test(src) && /min-h-11/.test(src), "the folded line is a 44 px button with aria-expanded");
+// Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the folded line is now the score strip's Breakdown button.
+{
+  const strip = readFileSync("src/components/results/ScoreStrip.tsx", "utf8");
+  const stripCss = readFileSync("src/components/results/reveal-strip.css", "utf8");
+  check(/summary=\{folds \? \(open \? "open" : "closed"\) : undefined\}/.test(src) && /breakdownOpen=\{open\}/.test(src) && /<button type="button" data-strip-breakdown="" data-reveal-summary=\{summary\}[^>]*aria-expanded=\{breakdownOpen\}/.test(strip) && /\.reveal-strip-breakdown \{[^}]*height: 44px;/.test(stripCss), "the strip's Breakdown is a 44 px button with aria-expanded and the fold's state");
+}
 // 3 Nov 2026 (Joe's audit): a room folds the breakdown behind "See breakdown"; practice shows it open and no chart.
 const list = readFileSync("src/components/duel/RevealBreakdown.tsx", "utf8");
 check(/data-reveal-breakdown="" hidden=\{hidden\}/.test(list), "the breakdown list takes its hidden state from the reveal");
@@ -163,7 +168,8 @@ const sum = (ls: string[] | null, score: number) => {
   check(odd.some((r) => r.kind === "cap" && r.points === -10) && odd.at(-1)!.points === 200, "past 200 the cap is written out");
   check(puzzlePartRows({ kind: "partial", base: 62 }, 62, 150)[0]!.name === "Progress", "an unfinished round reads Progress");
   const answer = readFileSync("src/components/duel/AnswerReveal.tsx", "utf8");
-  check(/data-reveal-parts-tap=""/.test(answer) && /onClick=\{\(\) => setPartsOpen\(true\)\}/.test(answer) && /aria-haspopup="dialog"/.test(answer), "the puzzle band's score line opens the sheet");
+  // Changed for Joe's review of #760 (18 Dec 2026, reveal option B): the score strip at the top opens the sheet.
+  check(/data-reveal-parts-tap=\{scoreLineShown \? "" : undefined\}/.test(answer) && /onBreakdown=\{\(\) => \(scoreLineShown \? setPartsOpen\(\(o\) => \(partsInPlace \? !o : true\)\)/.test(answer) && /data-strip-breakdown=""[^>]*aria-haspopup="dialog"/.test(readFileSync("src/components/results/ScoreStrip.tsx", "utf8")), "the puzzle's score strip opens the sheet (its Breakdown button, a dialog)");
   const css = readFileSync("src/polish-layout/reveal-screen.css", "utf8");
   check(/\.reveal-parts-tap \{[^}]*margin-block: -13px;[^}]*padding-block: 13px;/.test(css), "its 44 px target is padding its own margin takes back (no board moves)");
   const sheet = readFileSync("src/components/results/BreakdownSheet.tsx", "utf8");

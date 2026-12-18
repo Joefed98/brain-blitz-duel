@@ -93,3 +93,35 @@
 .race-strip[data-race-calm] .race-strip-dot {
   transition: none;
 }
+
+/* The live header's strip (Hybrid A, Dec 2026): 12 px rivals, your 16 px dot ringed in gold, dots placed in px by the crowd layout
+   (raceSpread.ts), exact ties joined by a small "=". */
+.race-strip[data-race-spread] {
+  --race-dot: 12px;
+  --race-me: 16px;
+}
+.race-strip[data-race-spread] .race-strip-dot {
+  left: 0;
+}
+.race-strip-tie {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 10px;
+  margin: -8px 0 0 -5px;
+  font-family: var(--jz-font);
+  font-size: 13px;
+  font-weight: var(--jz-weight-bold);
+  line-height: 16px;
+  text-align: center;
+  color: var(--jz-text);
+  transition: transform 150ms linear;
+}
+.race-strip[data-race-calm] .race-strip-tie {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .race-strip-tie {
+    transition: none;
+  }
+}

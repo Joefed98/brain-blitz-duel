@@ -1,7 +1,7 @@
 import { useMomentEnter } from "@/components/fx/useMomentEnter";
 import { GameMotif } from "@/design/components/GameMotif";
 import { FactTiles, RevealGameViewsProvider, RevealScreen, StepUpCard, levelAbove, useGameViewsHost } from "./RevealScreen";
-import { puzzleLevel, type Level } from "@/lib/levels/levels";
+import { LEVEL_LABEL, puzzleLevel, type Level } from "@/lib/levels/levels";
 import { gameFx } from "@/lib/fx/kit";
 import { JoulesLine } from "@/components/pass/JoulesLine";
 import { scorePartsText, storedScoreParts } from "@/lib/duel/puzzleScoreRev";
@@ -77,7 +77,9 @@ import { bandArcFor, bandBudget, bandStepDown, type BandMode } from "@/lib/resul
 import { BAND_ARC_COMPACT } from "@/lib/results/meter";
 import { topTier } from "@/lib/results/tiers";
 import { TierReel } from "@/components/results/TierReel";
-import { OpeningBeat } from "@/components/results/OpeningBeat";
+import { RevealHead } from "@/components/results/RevealHead";
+import { ScoreStrip, StripWord } from "@/components/results/ScoreStrip";
+import { useRevealSequence } from "@/components/results/useRevealSequence";
 import { useAutoRoomView, useRoomArrival } from "@/components/results/useAutoRoomView";
 import { BEAT, beatAllowed, beatAutomated } from "@/lib/results/openingBeat";
 import { sequencePlan } from "@/lib/results/timings";
@@ -644,7 +646,7 @@ function verdictLine(correct: boolean, score: number | null, msRemaining: number
 /** Stats the engine rows already state (engineBreakdown.ts): left out under them. */
 const ENGINE_ROW_TILES: ReadonlySet<string> = new Set(["Wrong colour", "Hedgehogs", "Empty taps", "Birds hit", "Correct", "Best streak", "Bonus", "Wrong"]);
 
-function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen, rev, noTiles = false }: { noTiles?: boolean; type: string; rev?: number | undefined; extra: Record<string, unknown> | null; score: number | null; practice: boolean; costRows: { label: string; value: string }[]; open: boolean; setOpen: (f: (v: boolean) => boolean) => void }) {
+function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen, rev, noTiles = false, button = true }: { button?: boolean; noTiles?: boolean; type: string; rev?: number | undefined; extra: Record<string, unknown> | null; score: number | null; practice: boolean; costRows: { label: string; value: string }[]; open: boolean; setOpen: (f: (v: boolean) => boolean) => void }) {
   // On a computer the parts open in place under the button (PR 5); elsewhere the breakdown sheet.
   const { partsInPlace } = useRevealWide();
   const stored = (extra?.["reveal"] as ArcadeRevealData | undefined) ?? null;
@@ -664,6 +666,7 @@ function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen
   void practice;
   return (
     <div data-engine-breakdown="" className="flex shrink-0 flex-col items-center gap-1">
+      {button ? (
       <Button
         variant="secondary"
         size={44}
@@ -675,6 +678,7 @@ function EngineBreakdown({ type, extra, score, practice, costRows, open, setOpen
       >
         <span className="reveal-see-breakdown-label">{partsInPlace && open ? "Hide breakdown" : "See breakdown"}</span>
       </Button>
+      ) : null}
       {partsInPlace ? (
         open ? (
           <div data-reveal-parts-in-place="" className="reveal-parts-in-place w-full">
@@ -1068,10 +1072,25 @@ function LiveAnswerReveal({
       setArcadeSequence(true);
       return;
     }
-    dialRef.current = revealRoot.current?.querySelector<HTMLElement>("[data-reveal-band] .arc-meter[data-band]") ?? null;
     setAutoLand(Math.round(sequencePlan(myScore, "puzzle").land));
     setBeat("run");
   }, [myScore, beatKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Option B's beat (HANDOVER.md "Score and motion"): the strip's number counts to the stored score on the puzzle row's
+  // timeline (land 550 ms), the board still; a tap skips to the end. Decorative frames only.
+  const stripSeq = useRevealSequence(!arcadeBranch && (beat === "run" || beat === "glide"), myScore, "puzzle");
+  const stripScoreRef = useRef<HTMLParagraphElement>(null);
+  usePerfectBurst(stripScoreRef, stripSeq.plan && !stripSeq.landed ? null : myScore, puzzle.type);
+  const stripStarted = useRef(false);
+  useEffect(() => {
+    if (beat !== "run" && beat !== "glide") {
+      stripStarted.current = false;
+      return;
+    }
+    if (!stripSeq.done) stripStarted.current = true;
+    if (!stripStarted.current) return;
+    if (beat === "run" && stripSeq.landed) setBeat("glide");
+    if (stripSeq.done) setBeat("settle");
+  }, [beat, stripSeq.landed, stripSeq.done]);
   useEffect(() => {
     if (beat !== "settle") return;
     const id = window.setTimeout(() => setBeat("off"), 200);
@@ -1123,54 +1142,13 @@ function LiveAnswerReveal({
   // The score line and practice's best (in the score band's column).
   const scoreLineShown = myScore !== null && Boolean(storedScoreParts(myExtra)) && !REVEAL_SHOWS_PARTS.has(puzzle.type) && !(FINISH_ONLY_TYPES.has(puzzle.type) && storedScoreParts(myExtra)!.kind === "partial");
   const scoreLineMin = puzzle.type === "tubes" ? 11 : 10;
+  // Option B (Dec 2026): the strip's Breakdown (and the strip itself) opens the parts; on a computer they open in place under
+  // the strip, elsewhere the breakdown sheet. The parts' words ride in the strip's line.
+  const partsText = scoreLineShown
+    ? `${scorePartsText(storedScoreParts(myExtra)!)}${storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : ""}`
+    : null;
   const revealLines = (
     <>
-      {/* One score line on every puzzle reveal (3 Nov 2026): the stored parts, "150 + 20 par + 30 speed". */}
-      {scoreLineShown ? (
-        /* The score line is the breakdown sheet's tap (answer reveal PR 4, 5 Dec 2026): its 44 px target comes from
-           padding the line's own margin takes back, so the band, and every board under it, keeps its size. */
-        partsInPlace ? (
-          /* On a computer the line opens the parts in place, under it in the score column (PR 5). */
-        <button
-          type="button"
-          data-reveal-parts-tap=""
-          data-parts-in-place={partsOpen ? "open" : "closed"}
-          aria-expanded={partsOpen}
-          aria-label={`${partsOpen ? "Hide breakdown" : "See breakdown"}: ${scorePartsText(storedScoreParts(myExtra)!)}`}
-          onClick={() => setPartsOpen((o) => !o)}
-          className="reveal-parts-tap"
-        >
-          <FitText as="p" min={scoreLineMin} data-reveal-score-line="" className="reveal-score-line">
-            {scorePartsText(storedScoreParts(myExtra)!)}
-            {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
-            {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
-          </FitText>
-          <span aria-hidden="true" className="reveal-parts-chevron">
-            <Icon name="chevron-right" size={18} />
-          </span>
-        </button>
-        ) : (
-        <button
-          type="button"
-          data-reveal-parts-tap=""
-          aria-haspopup="dialog"
-          aria-expanded={partsOpen}
-          aria-label={`See breakdown: ${scorePartsText(storedScoreParts(myExtra)!)}`}
-          onClick={() => setPartsOpen(true)}
-          className="reveal-parts-tap"
-        >
-          <FitText as="p" min={scoreLineMin} data-reveal-score-line="" className="reveal-score-line">
-            {scorePartsText(storedScoreParts(myExtra)!)}
-            {/* Partial-credit fixes (7 Nov 2026): what an unfinished round's credit counted, "45 % of the way". */}
-            {storedScoreParts(myExtra)!.kind === "partial" && partialProgressNote(puzzle, myExtra) ? ` · ${partialProgressNote(puzzle, myExtra)}` : null}
-          </FitText>
-          <span aria-hidden="true" className="reveal-parts-chevron">
-            <Icon name="chevron-right" size={18} />
-          </span>
-        </button>
-        )
-      ) : null}
-      {/* On a computer the parts open in place, under the line in the score column (PR 5: no sheet at this width). */}
       {scoreLineShown && partsInPlace && partsOpen ? (
         <div data-reveal-parts-in-place="" className="reveal-parts-in-place">
           <RevealBreakdownRows rows={puzzlePartRows(storedScoreParts(myExtra)!, myScore!, usesStandard(puzzle) ? STANDARD_FINISH : null)} play />
@@ -1185,72 +1163,64 @@ function LiveAnswerReveal({
           run={puzzleRunFacts(storedScoreParts(myExtra)!.kind, myMsRemaining, puzzleTimeLimitMs(puzzle), storedScoreParts(myExtra)!.kind === "partial" ? partialProgressNote(puzzle, myExtra) : null)}
         />
       ) : null}
-      {practice && myScore !== null ? (
-        <FitText as="p" min={10} data-reveal-best="" className="reveal-meta">
-          {best === null ? "First go at this one" : `Your best: ${best}`}
-        </FitText>
-      ) : null}
     </>
   );
-  // The score band's fit (src/lib/results/bandFit.ts, Joe's hard rule): never taller than main's rows were for this
-  // reveal, so every answer board keeps at least main's size; within that the largest arc (full, compact, or slim).
-  const bandBudgetPx = bandBudget({
-    short: shortReveal,
-    mark: !puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type),
-    hero: heroSpot,
-    scoreLine: scoreLineShown,
-    best: practice && myScore !== null,
-    payoff: practice && myScore !== null && answersReady,
-    nearMiss: myScore !== null && Boolean(nearMiss(puzzle.type, myExtra)),
-  });
-  // On a computer or a tablet the band never takes a board's height (beside the board, or above a board bound by the
-  // width), so it draws the large arc whatever the phone's budget (PR 5).
-  const bandPlan: { mode: BandMode; size: number } = wide ? { mode: "full", size: WIDE_ARC } : bandArcFor(bandBudgetPx, shortReveal);
-  const bandKey = `${bandBudgetPx}:${shortReveal}`;
-  // A step down measured when the band's words still ran past the budget (kept for this budget only).
-  const [bandDown, setBandDown] = useState<{ key: string; mode: BandMode } | null>(null);
-  const bandMode: BandMode = !wide && bandDown?.key === bandKey && bandRank(bandDown.mode) > bandRank(bandPlan.mode) ? bandDown.mode : bandPlan.mode;
-  const bandArc = bandMode === bandPlan.mode ? bandPlan.size : bandMode === "compact" ? BAND_ARC_COMPACT : bandArcFor(Math.min(bandBudgetPx, 91), shortReveal).size;
-  const bandRef = useRef<HTMLDivElement>(null);
-  useIsoLayoutEffect(() => {
-    const el = bandRef.current;
-    if (!el || bandMode === "slim" || wide) return;
-    if (el.getBoundingClientRect().height > bandBudgetPx + 0.5) setBandDown({ key: bandKey, mode: bandStepDown(bandMode) });
-  });
-  // The one reveal template (G1, 20 Nov 2026; RevealScreen.tsx): the screen's header row (no app top bar, so the sound
-  // button sits here) and practice's stars and new best go into the template's slots on both paths.
+  // Option B's head (signed Dec 2026; docs/design/answer-reveal/round-3/HANDOVER.md "Background and header"): the live
+  // header's Hybrid A shape. A room's ring drains with the reveal's seconds, shown beside it; practice's ring is static and the
+  // right shows one milestone (new best, a star, a first go, else the best), read from the same reads as before.
+  const engineStrip = PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) && myScore !== null && Boolean(myExtra?.["reveal"]);
+  const milestone =
+    practice && myScore !== null
+      ? personalBest
+        ? "New best"
+        : starLine
+          ? "Star earned"
+          : best === null
+            ? "First go"
+            : `Best ${best}`
+      : null;
   const head = (
-    <div data-reveal-head className="rs-head shrink-0 items-center">
-      {/* Stage 12: the game's motif before its name, 18 px inside the title's line. */}
-      <span className="flex min-w-0 items-center gap-1.5">
-        <GameMotif type={puzzle.type} size={18} data-reveal-motif="" />
-        <FitText min={10} className="reveal-title min-w-0">{def.name}</FitText>
-      </span>
-      <span className="flex shrink-0 items-center gap-1">
-        {challenge && !practice ? (
+    <RevealHead
+      motif={<GameMotif type={puzzle.type} size={28} data-reveal-motif="" />}
+      name={def.name}
+      context={practice ? `Practice · ${LEVEL_LABEL[puzzleLevel(puzzle)]}` : finalRound ? "Final round" : `Round ${round} of ${totalRounds}`}
+      progress={practice ? null : secondsLeft / Math.max(1, revealLength / 1000)}
+      right={
+        challenge && !practice ? (
           challenge
+        ) : practice ? (
+          milestone ? (
+            <span data-reveal-meta="" data-reveal-best="" className="reveal-head-milestone">
+              {personalBest || starLine ? <Icon name="star" size={18} /> : null}
+              {milestone}
+            </span>
+          ) : null
         ) : (
-          <MetaChips
-            data-reveal-meta
-            facts={practice ? (practiceActions ? ["Practice"] : ["Practice", `${secondsLeft}s`]) : [`Round ${round} of ${totalRounds}`, `${secondsLeft}s`]}
-          />
-        )}
-        {lanesOn ? (
-          <button
-            type="button"
-            data-race-lanes-toggle=""
-            className="press game-frame-icon-button flex h-11 w-11 items-center justify-center text-foreground"
-            aria-label="Who’s ahead"
-            aria-pressed={roomView}
-            title="Who’s ahead"
-            onClick={() => setRoomView((v) => !v)}
-          >
-            <Icon name="leaderboard" size={20} />
-          </button>
-        ) : null}
-        <MuteToggle variant="speaker" />
-      </span>
-    </div>
+          <span data-reveal-meta="" aria-label={`${secondsLeft} seconds left`} className="reveal-head-seconds">
+            <Icon name="timer" size={18} />
+            {secondsLeft}s
+          </span>
+        )
+      }
+      actions={
+        <>
+          {lanesOn ? (
+            <button
+              type="button"
+              data-race-lanes-toggle=""
+              className="press game-frame-icon-button flex h-11 w-11 items-center justify-center text-foreground"
+              aria-label="Who’s ahead"
+              aria-pressed={roomView}
+              title="Who’s ahead"
+              onClick={() => setRoomView((v) => !v)}
+            >
+              <Icon name="leaderboard" size={20} />
+            </button>
+          ) : null}
+          <MuteToggle variant="speaker" />
+        </>
+      }
+    />
   );
   // A game's own views on the stage (useRevealViews, P2): the template draws their control; the shared Solution /
   // Yours switch steps aside while a game has them.
@@ -1265,17 +1235,6 @@ function LiveAnswerReveal({
     ) : null;
   return (
     <div ref={revealRoot} data-skin="room" data-answer-reveal {...enter} data-hero-earned={heroSpot ? "" : undefined} data-beat={beat === "off" ? undefined : beat} className="relative flex min-h-0 flex-1 flex-col gap-2.5 px-3 text-left animate-phase-in">
-      {(beat === "run" || beat === "glide") && myScore !== null ? (
-        <OpeningBeat
-          score={myScore}
-          best={practice ? best : null}
-          stars={practice}
-          anchor={solvedBoard}
-          dial={dialRef}
-          onGlide={() => setBeat("glide")}
-          onDone={() => setBeat("settle")}
-        />
-      ) : null}
       {/* Practice's new best (arcade too); rooms keep ArcadeReveal's room-best record. */}
       {practice && (personalBest || starLine) && myScore !== null ? <NewBestMoment starLine={starLine} /> : null}
       {ARCADE_REVEAL_RENDERERS[puzzle.type] && !PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) ? (
@@ -1306,47 +1265,56 @@ function LiveAnswerReveal({
         data-reveal-wide={wide ?? undefined}
         header={head}
         score={
-      /* The score band (answer reveal redesign, Joe's "A with arc", 4 Dec 2026): the arc in the score's colour round the
-         big stored number on the left; the headline (the tier, or "Warming up" / "Nearly there" under 150), the verdict,
-         the heading, the stored parts, practice's stars and best and the near miss in one column on its right. It takes
-         the place of the hero strip, the verdict row and the lines under it, so the board below is never smaller than
-         it was (answer-board-size-check). The Captain's lane (when the score earns his moment) runs along its foot. */
-      <div ref={bandRef} data-reveal-band={bandMode} data-band-budget={bandBudgetPx} data-reveal-band-wide={wide ?? undefined} className="reveal-band">
-        {heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
-        <ArcMeter band size={bandArc} score={myScore} best={practice ? best : null} stars={practice} colour={arcColourAt(myScore)}>
-          <StoredScore score={myScore} type={puzzle.type} />
-        </ArcMeter>
-        <div data-reveal-band-side="" className="reveal-band-side">
-          {myScore !== null ? (
-            /* The headline as the tier word's reel (TierReel, Joe 5 Dec 2026): the opening beat's overlay rolls it with the
-               count; here it stands landed and, once a beat has played, pulses softly in its arc colour, then rests. */
-            <TierReel score={myScore} rolling={false} pulse={bandPulse} sound={false} data-reveal-word={topTier(myScore) ? "tier" : "low"} className={`reveal-band-word${topTier(myScore) ? " reveal-band-tier" : ""}`} />
-          ) : null}
-          <div data-verdict-row="" className="reveal-band-verdict">
-            {!puzzleOwnsRevealLayout && !FINISH_ONLY_TYPES.has(puzzle.type) ? <Verdict correct={myCorrect} score={myScore} share={missShare} small /> : null}
-            <FitText min={10} className="reveal-verdict">
-              {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
-            </FitText>
-          </div>
-          {/* The heading follows the board shown (15 Nov 2026, Joe): "Your answer", "The solution", or both. */}
-          {!puzzleOwnsRevealLayout && !solutionLock ? (
-            <FitText min={10} data-reveal-heading="" className="reveal-meta">
-              {revealHeading(puzzle, myCorrect, switchState)}
-            </FitText>
-          ) : null}
-          {revealLines}
-          {/* Practice's stars and new best: beside the score, in the band. */}
-          {practice && myScore !== null && answersReady ? (
-            <RevealPayoff type={puzzle.type} level={(puzzle as { level?: unknown }).level} personalBest={Boolean(personalBest)} starLine={starLine} />
-          ) : null}
-          {/* Shared near-miss line; nearMiss() returns null for every puzzle type without one. */}
-          {myScore !== null && nearMiss(puzzle.type, myExtra) ? (
-            <FitText as="p" min={10} data-reveal-near-miss="" className="reveal-band-near">
-              {nearMiss(puzzle.type, myExtra)}
-            </FitText>
-          ) : null}
-        </div>
-      </div>
+      /* The score strip (option B, signed Dec 2026): the stored number, the headline (the tier word from 150, the outcome under
+         it) over one line of detail, and Breakdown; the 3 px line along its foot. The board below keeps at least main's size
+         (answer-board-size-check): the strip is shorter than the band it replaces. The Captain's lane runs along its foot. */
+      <>
+      <ScoreStrip
+        data-reveal-band="strip"
+        data-reveal-band-wide={wide ?? undefined}
+        score={myScore}
+        shown={stripSeq.plan ? stripSeq.value : myScore}
+        scoreRef={stripScoreRef}
+        hero={heroSpot ? <div data-hero-spot="" aria-hidden="true" className="reveal-hero-spot reveal-band-hero" /> : null}
+        word={
+          myScore === null ? null : topTier(myScore) ? (
+            <TierReel score={myScore} value={stripSeq.value} rolling={!!stripSeq.plan && !stripSeq.landed} pulse={bandPulse} sound={false} data-reveal-word="tier" className="reveal-band-word reveal-band-tier" />
+          ) : (
+            <StripWord data-reveal-word="low">{verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}</StripWord>
+          )
+        }
+        line={
+          myScore === null ? null : (
+            <span data-verdict-row="" className="block min-w-0">
+              {topTier(myScore) ? (
+                <FitText min={10} className="reveal-verdict">
+                  {verdictLine(myCorrect, myScore, myMsRemaining, puzzleTimeLimitMs(puzzle), puzzle.type, achieved)}
+                </FitText>
+              ) : partsText ? (
+                <FitText min={scoreLineMin} data-reveal-score-line="" className="reveal-score-line">
+                  {partsText}
+                </FitText>
+              ) : nearMiss(puzzle.type, myExtra) ? (
+                <FitText min={10} data-reveal-near-miss="" className="reveal-band-near">
+                  {nearMiss(puzzle.type, myExtra)}
+                </FitText>
+              ) : !solutionLock ? (
+                <FitText min={10} data-reveal-heading="" className="reveal-meta">
+                  {revealHeading(puzzle, myCorrect, switchState)}
+                </FitText>
+              ) : null}
+            </span>
+          )
+        }
+        breakdown={scoreLineShown || engineStrip}
+        breakdownOpen={scoreLineShown ? partsOpen : engineOpen}
+        breakdownLabel={partsText ?? undefined}
+        onBreakdown={() => (scoreLineShown ? setPartsOpen((o) => (partsInPlace ? !o : true)) : setEngineOpen((o) => (partsInPlace ? !o : true)))}
+        data-reveal-parts-tap={scoreLineShown ? "" : undefined}
+        summary={scoreLineShown || engineStrip ? ((scoreLineShown ? partsOpen : engineOpen) ? "open" : "closed") : undefined}
+      />
+      {revealLines}
+      </>
         }
         stage={
         <>
@@ -1398,7 +1366,7 @@ function LiveAnswerReveal({
           /* Engine games on the puzzle reveal (P2, for A2's G6): their stored breakdown in the template's breakdown slot,
              under the stage, open (practice) or behind "See breakdown" (rooms). */
           PUZZLE_REVEAL_ENGINE_TYPES.has(puzzle.type) ? (
-            <EngineBreakdown type={puzzle.type} rev={puzzle.type === "clayshoot" ? puzzle.clayRev : undefined} open={engineOpen} setOpen={setEngineOpen} extra={myExtra ?? null} score={myScore} practice={practice} costRows={storedCostRows(puzzle.type, myExtra, puzzle.type === "clayshoot" ? puzzle.clayRev : undefined)} noTiles={ENGINE_OWN_REVEAL_TYPES.has(puzzle.type)} />
+            <EngineBreakdown button={false} type={puzzle.type} rev={puzzle.type === "clayshoot" ? puzzle.clayRev : undefined} open={engineOpen} setOpen={setEngineOpen} extra={myExtra ?? null} score={myScore} practice={practice} costRows={storedCostRows(puzzle.type, myExtra, puzzle.type === "clayshoot" ? puzzle.clayRev : undefined)} noTiles={ENGINE_OWN_REVEAL_TYPES.has(puzzle.type)} />
           ) : undefined
         }
         footer={

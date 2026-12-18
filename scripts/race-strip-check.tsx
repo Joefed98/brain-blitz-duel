@@ -118,7 +118,8 @@ check(/prefers-reduced-motion: reduce\)\s*\{\s*\.race-strip-dot\s*\{\s*transitio
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
 check(/height: 22px/.test(code), "the strip is 22 px tall in the Cabinet panel (its own row)");
 const lineCss = read("src/components/frame/header-line.css").replace(/\/\*[\s\S]*?\*\//g, "");
-check(/\.game-frame-line \.race-strip \{[^}]*height: 18px/.test(lineCss), "in the header's round line the strip is 18 px tall and takes no row of its own");
+// Changed for Joe's review of #760 (18 Dec 2026, Hybrid A): the race row under the name is 22 px (the signed mockup).
+check(/\.game-frame-line \.race-strip \{[^}]*height: 22px/.test(lineCss), "in the header's round line the strip is 22 px tall and takes no row of its own");
 check(!/<button|onClick|tabIndex/.test(read("src/components/frame/RaceStrip.tsx")), "the strip is not interactive");
 const shell = read("src/components/duel/PhoneShell.tsx");
 // Changed with Joe's approval, 30 Nov 2026 (the header build).
