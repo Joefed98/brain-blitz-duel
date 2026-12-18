@@ -35,7 +35,7 @@ export function isV5(type: string): boolean {
 }
 
 /** Puzzle games whose tile keeps its own world (its backgrounds.ts scene) under the rig, as every arcade game does. */
-export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot"]);
+export const OWN_WORLD = new Set<string>(["whack", "tendrop", "clayshoot", "landing"]);
 
 /** The field: the game's own world (every arcade game, and OWN_WORLD) or its category's lit field. */
 export function ownWorld(type: string): boolean {

@@ -7,6 +7,7 @@
  */
 
 import { beatCheckpoint } from "./beat";
+import { landingCheckpoint } from "./landing";
 import { binTossCheckpoint } from "./binToss";
 import { brkCheckpoint } from "./breaker";
 import { pinCheckpointAny } from "./pinball4";
@@ -122,6 +123,7 @@ const SNAPSHOTS: Record<string, (state: any) => object> = {
   hotfloor: hotfloorCheckpoint,
   snip: snipCheckpoint,
   balltrack: btCheckpoint,
+  landing: landingCheckpoint,
 };
 
 export const ARCADE_DIAG_KEYS: ReadonlySet<string> = new Set(Object.keys(SNAPSHOTS));

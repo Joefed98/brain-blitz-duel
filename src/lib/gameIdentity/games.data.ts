@@ -28,6 +28,7 @@ export const GAME_IDENTITY_DATA = {
   spotdiff: { finish: "Kit moment", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   maze: { finish: "Today's trace", finishGap: null, has: "dead-end note", feel: null, overcharge: "no", note: null },
   bomb: { finish: "DEFUSE payoff", finishGap: null, has: "timer beeps faster on a wrong cut", feel: null, overcharge: "no", note: null },
+  landing: { finish: "Dawn warms the sky and every runway light sweeps", finishGap: null, has: "the low-fuel plane counts 2", feel: null, overcharge: "no", note: null },
   pairmatch: { finish: "The wave, streak and gold count-up", finishGap: null, has: "gold pair", feel: null, overcharge: "no", note: null },
   unblock: { finish: "Drive-out", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   blockparty: { finish: "Shine across", finishGap: null, has: null, feel: null, overcharge: "no", note: null },

@@ -120,6 +120,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   countup: WIDE_PUZZLE,
   maze: WIDE_PUZZLE,
   pairmatch: WIDE_PUZZLE,
+  landing: { mode: "tall", why: "the airfield from above: kept upright, full height" },
   // Pattern
   unblock: WIDE_PUZZLE,
   blockparty: WIDE_PUZZLE,

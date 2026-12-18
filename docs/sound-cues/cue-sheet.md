@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 49 | 0 | 1066 | 1115 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 217 | 1 | 1710 | 1928 |
 
 ## Silent and placeholder cues
 
@@ -244,6 +244,18 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `maze.gatePass` | Labyrinth: mazeRev 7: the trail passes through an open gate; its lanterns flare (stand-in: tick) [attention-redesign.md] |  | 5–40 (per move) | silent | none | 200 | game event | `maze.gatePass` |
 | `maze.signature` | Labyrinth: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `maze.signature` |
 | `maze.finish` | Labyrinth: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `maze.finish` |
+
+### Landing Lights
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `landing.land` | A plane touches down on its runway (or a helicopter on the pad) [landing-lights.md] |  | 5–40 (per move) | silent | none | 1500 | game event | `landing.land` |
+| `landing.priority` | A low-fuel plane lands (counts 2) [landing-lights.md] |  | 5–40 (per move) | silent | none | 1000 | game event | `landing.priority` |
+| `landing.warn` | Two planes come inside the warning distance (the red dashed rings) [landing-lights.md] |  | 5–40 (per move) | silent | none | 200 | game event | `landing.warn` |
+| `landing.divert` | A low-fuel plane's ring empties and it leaves [landing-lights.md] |  | 5–40 (per move) | silent | none | 1500 | game event | `landing.divert` |
+| `landing.contact` | Two planes touch: the run ends [landing-lights.md] |  | 5–40 (per move) | silent | none | 200 | game event | `landing.contact` |
+| `landing.signature` | Landing Lights: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `landing.signature` |
+| `landing.finish` | Landing Lights: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `landing.finish` |
 
 ### Matchmaker
 
@@ -784,6 +796,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Double Take | attention | yes | music_attention_1 (shared) | `music_attention_spotdiff` |
 | Eagle Eye | attention | practice only | music_attention_2 (shared) | `music_attention_symscan` |
 | Labyrinth | attention | yes | music_attention_3 (shared) | `music_attention_maze` |
+| Landing Lights | attention | yes | music_attention_1 (shared) | `music_attention_landing` |
 | Matchmaker | attention | yes | music_attention_2 (shared) | `music_attention_pairmatch` |
 | Mixed Signals | attention | practice only | music_attention_3 (shared) | `music_attention_stroop` |
 | Tally | attention | practice only | music_attention_1 (shared) | `music_attention_countup` |
@@ -1669,6 +1682,12 @@ Grouped by game or screen.
 | `maze.deadEnd` | Labyrinth: The trail reaches the tip of a dead end [speed-attention.md] |  | 5–40 (per move) | recorded sound | `maze.deadEnd` | 300 | fail sting | `maze.deadEnd` |
 | `maze.trace` | Labyrinth: Exit reached: glowing line traces the route from start to exit [speed-attention.md] |  | 0–1 | recorded sound | `maze.trace` | 1100 | success sting | `maze.trace` |
 | `music.maze` | Labyrinth round bed: music_attention_3 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_3` (shared) | 60000 | music | `music_attention_maze` |
+
+### Landing Lights
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.landing` | Landing Lights round bed: music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_landing` |
 
 ### Matchmaker
 
@@ -3327,7 +3346,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_speed_1` | music | `music.stopwatch`, `music.reaction` | loop |
 | `music_speed_2` | music | `music.numhunt`, `music.chain` | loop |
 | `music_speed_3` | music | `music.whack`, `music.clayshoot` | loop |
-| `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
+| `music_attention_1` | music | `music.spotdiff`, `music.landing`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
 | `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |

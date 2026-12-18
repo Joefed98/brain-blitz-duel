@@ -78,6 +78,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs"; // readdirSync: Changed with Joe's approval, 13 Nov 2026, vite's memory (viteRssMb)
 import { availableParallelism } from "node:os";
 
+import { LL_H, LL_W } from "../src/lib/arcade/landing";
 import { ACTIVE_ARCADE_GAMES, ARCADE_FX_SPECS, ARCADE_PLAY_VIEWS, ENGINE_FX_SPECS, ENGINE_GAME_WORLDS } from "../src/lib/arcade/arcadeFxGames.renderer";
 import { ARENA_SCENE_GAMES } from "../src/lib/arcade/arenaScene.renderer";
 import { ARENA_FILL_CENTRED } from "../src/lib/arcade/arenaFills.renderer";
@@ -117,13 +118,15 @@ const PART_ARG = args.find((a) => a.startsWith("--part="))?.slice(7);
  * board sits in the shared arena slot, so the layout proof applies too (ENGINE_PLAY_WORLDS).
  */
 // Changed with Joe's approval, 13 Nov 2026: Mixed Signals retired (out of the app), so it is no longer played here.
-const ENGINE_PLAY_GAMES = ["tendrop", "whack", "clayshoot"] as const;
+// Landing Lights (Attention, 18 Dec 2026): a new engine game on the arena, played here like the others.
+const ENGINE_PLAY_GAMES = ["tendrop", "whack", "clayshoot", "landing"] as const;
 /** Their world (view) sizes; Bonk's world is its square board. */
 const ENGINE_PLAY_WORLDS: Record<(typeof ENGINE_PLAY_GAMES)[number], { width: number; height: number }> = {
   tendrop: { width: TD_W, height: TD_H },
   // Taller worlds batch 2 (16 Oct 2026): the worlds rooms and practice deal today (clashRev 5, clayRev 6).
   whack: { width: 1, height: 1 },
   clayshoot: { width: CLAY_W, height: CLAY_TALL_H },
+  landing: { width: LL_W, height: LL_H },
 };
 /**
  * New arcade games still practice only (not yet dealt in rooms), played with every rule,
