@@ -565,6 +565,24 @@ async function databaseChecks(db: LocalDb, rest: RestServer): Promise<void> {
     check(played.ok && played.overview.challenges.length === 0, "once played it leaves the list");
   });
 
+  // L6 (load and safety audit, Dec 2026): a banned player sends no requests, invites or friend challenges.
+  await section("banned", async () => {
+    q(`INSERT INTO moderation.player_state (user_id, banned_until) VALUES ('${ADA}', now() + interval '3 days')
+         ON CONFLICT (user_id) DO UPDATE SET banned_until = EXCLUDED.banned_until`);
+    try {
+      const request = await call(fns.friendRequestFn, { playerId: pub(TOM) }, tok.ada);
+      check(!request.ok && request.reason === "banned" && requestRows(ADA, TOM) === 0, "a banned player can't send a friend request");
+      const invite = await call(fns.friendInviteFn, { playerId: pub(TEE) }, tok.ada);
+      check(!invite.ok && invite.reason === "banned", "nor invite a friend to a room");
+      const challenge = await call(fns.friendChallengeFn, { playerId: pub(TEE), code: "FRENDS" }, tok.ada);
+      check(!challenge.ok && challenge.reason === "banned", "nor send a friend challenge");
+      const list = await call(fns.friendsOverviewFn, undefined, tok.ada);
+      check(list.ok, "their friends list still reads");
+    } finally {
+      q(`UPDATE moderation.player_state SET banned_until = NULL WHERE user_id = '${ADA}'`);
+    }
+  });
+
   /* ------------------------------------------------------------- head-to-head */
   await section("head-to-head", async () => {
     // The latest game of room FRND: ADA beats TEE (finished).

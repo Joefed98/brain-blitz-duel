@@ -22,3 +22,73 @@
   box-shadow: inset 0 0 0 2px var(--jz-gold) !important;
 }
 [data-word-polish="wordsmith"] [data-pangram-badge="found"] { box-shadow: 0 2px 4px rgb(0 0 0 / 0.4); background: var(--jz-gold); color: var(--jz-on-gold); }
+
+/*
+ * The Word redesign's Charge (14 Dec 2026, wordsmithRev 7): three pips inside each outer disc, towards the centre (lit gold while the
+ * charge is there), ∞ under the sapphire centre, and a spent disc dark. Display only: the server replays the charges.
+ */
+[data-word-polish="wordsmith"] .wordsmith-ring-pips {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: var(--jz-text-2);
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: 14px;
+  line-height: 1;
+}
+[data-word-polish="wordsmith"] .wordsmith-ring-pips i {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--jz-text-3) 45%, transparent);
+  transition: background-color var(--jz-fast) ease;
+}
+[data-word-polish="wordsmith"] .wordsmith-ring-pips i[data-on] { background: var(--jz-gold); }
+[data-word-polish="wordsmith"] [data-ws-dark][data-wa="disc"][data-wa-tone="dim"][aria-pressed="false"] { filter: grayscale(1) brightness(0.54) !important; }
+[data-word-polish="wordsmith"] [data-ws-dark] .wordsmith-ring-letter { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  [data-word-polish="wordsmith"] .wordsmith-ring-pips i { transition: none; }
+}
+
+/*
+ * The figure row (Joe's Word gallery, round 3, 14 Dec 2026): while the frame shows words, Recharge and Points, the HUD
+ * is replaced by accepted feedback in the input well; the word box and the buttons are the gallery's 52 px pieces,
+ * a refused word's message shown in the box itself. Display only.
+ */
+[data-word-polish="wordsmith"][data-ws-row] [data-ws-hud] { display: none; }
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="input"] {
+  position: relative;
+  height: 52px;
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--jz-text) 12%, transparent);
+  background: var(--jz-bg);
+  font-family: var(--jz-font);
+  font-weight: 800;
+  font-size: 26px;
+  letter-spacing: 0.12em;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-ws-message] {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] {
+  grid-template-columns: 52px 1fr 1fr;
+  gap: 10px;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] > * {
+  height: 52px;
+  font-size: 17px;
+}
+[data-word-polish="wordsmith"][data-ws-row] [data-game-controls="actions"] > :first-child { width: 52px; }
+[data-word-polish="wordsmith"][data-ws-row] [data-game-arena] {
+  width: calc(100% + 16px);
+  align-self: center;
+  --arena-max: 116cqw;
+}
+[data-word-polish="wordsmith"] .wordsmith-ring-pips { gap: clamp(2px, 0.8cqw, 4px); }

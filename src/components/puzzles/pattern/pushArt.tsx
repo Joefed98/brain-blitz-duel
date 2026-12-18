@@ -8,6 +8,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 
 import type { SlideDir } from "@/lib/duel/types";
 import { pushCrateHome, pushGoldDim, pushMarkGlow } from "./pushFx";
+import { RoomCrate, RoomFloor, RoomWorker } from "./pushRoomArt";
 
 const U = 20; // one cell in SVG units
 
@@ -145,7 +146,22 @@ export function WarehouseBoard({
   goldOff = 0,
   moveFx = false,
   stuck,
+  look = "warehouse",
+  finish = null,
+  doomed,
+  crop = false,
 }: {
+  /** Round 2 (14 Dec 2026, display only): the live room drawn with only half of its outer wall ring showing (every
+   *  deal's outer ring is wall), so its squares grow towards 44 px on a phone; pieces never stand on that ring. */
+  crop?: boolean;
+  /** The Pattern redesign (14 Dec 2026, pushRev 4): "room" draws the gallery's lit room (pushRoomArt.tsx); older
+   *  stamps keep today's warehouse sprites. */
+  look?: "warehouse" | "room";
+  /** The room's in-world finish (pushRev 4): the crates settle home one by one (win), or the lost crates turn red
+   *  (loss); `step` is the win's stagger (ms) and `reduced` plays a short fade to the end state. */
+  finish?: { kind: "win" | "loss"; reduced: boolean; step: number } | null;
+  /** The room's loss: the crates (indices into `crates`) it marks lost (red, crossed when cornered). */
+  doomed?: { crates: readonly number[]; crossed: boolean } | undefined;
   walls: number[];
   targets: number[];
   crates: number[];
@@ -171,10 +187,23 @@ export function WarehouseBoard({
 }) {
   const id = useId().replace(/:/g, "");
   const rows = Math.ceil(cells / cols);
+  const room = look === "room";
   const floor = useMemo(
-    () => <WarehouseFloor id={id} walls={walls} targets={targets} goldTarget={gold?.target} cols={cols} rows={rows} />,
-    [id, walls, targets, gold?.target, cols, rows],
+    () =>
+      room ? (
+        <RoomFloor walls={walls} targets={targets} goldTarget={gold?.target} cols={cols} rows={rows} />
+      ) : (
+        <WarehouseFloor id={id} walls={walls} targets={targets} goldTarget={gold?.target} cols={cols} rows={rows} />
+      ),
+    [room, id, walls, targets, gold?.target, cols, rows],
   );
+  // The room's win: the crates settle home in reading order (top row first), one `step` apart.
+  const settleOrder = useMemo(() => {
+    const order = crates.map((cell, index) => ({ cell, index })).sort((a, b) => a.cell - b.cell);
+    const rank: number[] = [];
+    order.forEach((entry, at) => (rank[entry.index] = at));
+    return rank;
+  }, [crates]);
   const lamps = useMemo(() => pushLampXs(cols), [cols]);
 
   // A playback jump of more than one cell (the reveal's push-to-push steps) snaps
@@ -215,21 +244,29 @@ export function WarehouseBoard({
 
   // The solve: every crate thumps in turn (the kit's drop), then the lights come on along the row.
   useLayoutEffect(() => {
-    if (!solveFx) return;
+    if (!solveFx || room) return;
     crateNodes.current.forEach((node, index) => timers.current.push(setTimeout(() => pushCrateHome(node), 140 + index * 90)));
     setPuffs((current) => crates.map((_, index) => (current[index] ?? 0) + 1));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per solve moment
   }, [solveFx]);
 
-  return (
+  const board = (
     <div
       className="push-board relative mx-auto aspect-square h-full max-h-full w-full max-w-full overflow-hidden rounded-[6px]"
-      data-solve-fx={solveFx ? "true" : undefined}
-      data-lit={solveFx || lit ? "true" : undefined}
+      data-solve-fx={solveFx && !room ? "true" : undefined}
+      data-lit={(solveFx || lit) && !room ? "true" : undefined}
+      data-push-look={room ? "room" : undefined}
+      data-finish={room && finish ? finish.kind : undefined}
+      data-finish-reduced={room && finish?.reduced ? "" : undefined}
+      style={
+        room && finish
+          ? ({ "--settle-step": `${finish.step}ms`, "--settle-end": `${pushRoomSettleEnd(crates.length, finish.step)}ms` } as CSSProperties)
+          : undefined
+      }
     >
       {floor}
       {/* The solve: the warehouse lights come on, a wash of light over the floor (under the pieces; opacity only). */}
-      {solveFx || lit ? (
+      {(solveFx || lit) && !room ? (
         <div className="push-lights pointer-events-none absolute inset-0" aria-hidden="true">
           {lamps.map((x, index) => (
             <span
@@ -240,6 +277,7 @@ export function WarehouseBoard({
           ))}
         </div>
       ) : null}
+      {room ? <span className="push-room-burst" data-push-win-burst="" aria-hidden="true" /> : null}
       {gold && goldOff > 0 ? <GoldDim key={goldOff} style={pieceStyle(gold.target, cols, rows)} /> : null}
       {crates.map((cell, index) => (
         <div
@@ -249,11 +287,34 @@ export function WarehouseBoard({
           data-gold-home={gold?.crate === index && cell === gold.target ? "" : undefined}
           data-push-missed={missed?.crates.includes(index) ? "" : undefined}
           data-push-stuck={stuck?.includes(index) ? "" : undefined}
-          style={solveFx ? ({ ...pieceStyle(cell, cols, rows), "--crate": Math.min(index, 6) } as CSSProperties) : pieceStyle(cell, cols, rows)}
+          data-push-doomed={room && doomed?.crates.includes(index) ? (doomed.crossed ? "crossed" : "") : undefined}
+          style={
+            room
+              ? ({ ...pieceStyle(cell, cols, rows), "--settle": settleOrder[index] ?? 0 } as CSSProperties)
+              : solveFx
+                ? ({ ...pieceStyle(cell, cols, rows), "--crate": Math.min(index, 6) } as CSSProperties)
+                : pieceStyle(cell, cols, rows)
+          }
         >
           <div ref={(node) => void (crateNodes.current[index] = node)} className="push-piece-inner">
-            <CrateArt home={targets.includes(cell)} gold={gold?.crate === index} />
+            {room ? <RoomCrate home={targets.includes(cell)} gold={gold?.crate === index} /> : <CrateArt home={targets.includes(cell)} gold={gold?.crate === index} />}
             {(puffs[index] ?? 0) > 0 && <DustPuff key={puffs[index]} />}
+            {room && stuck?.includes(index) ? (
+              // The Pattern redesign (display only): a crate cornered off every mark, stuck for good: an amber dashed
+              // ring and a "!".
+              <span className="push-room-stuck" aria-label="Stuck for good" role="img">
+                <span className="push-room-stuck-badge" aria-hidden="true">!</span>
+              </span>
+            ) : null}
+            {room && doomed?.crates.includes(index) ? (
+              <span className="push-room-doom" aria-hidden="true">
+                {doomed.crossed ? (
+                  <svg viewBox="0 0 20 20" className="push-room-cross">
+                    <path d="M5 4.5 L15 14.5 M15 4.5 L5 14.5" />
+                  </svg>
+                ) : null}
+              </span>
+            ) : null}
           </div>
         </div>
       ))}
@@ -270,12 +331,24 @@ export function WarehouseBoard({
           style={{ ...pieceStyle(pusher, cols, rows), ...(workerJumps ? { transition: "none" } : {}) }}
         >
           <div className="push-piece-inner">
-            <WorkerArt facing={facing} />
+            {room ? <RoomWorker facing={facing} /> : <WorkerArt facing={facing} />}
           </div>
         </div>
       )}
     </div>
   );
+  if (!(room && crop)) return board;
+  return (
+    <div className="push-crop" data-push-crop="">
+      {board}
+    </div>
+  );
+}
+
+/** When the room's win has every crate settled (ms from its start): the last crate's drop ends. */
+export const PUSH_ROOM_DROP_MS = 300;
+export function pushRoomSettleEnd(crates: number, step: number): number {
+  return 60 + Math.max(0, crates - 1) * step + PUSH_ROOM_DROP_MS;
 }
 
 function pieceStyle(cell: number, cols: number, rows: number): CSSProperties {

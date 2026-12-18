@@ -13,6 +13,7 @@ import { decodeMazeTrail, mazeStarsTaken, mazeTrailRoute, mazeTrailWalk } from "
 import { MAZE_REV1_DEAD_ZONE } from "../scoring";
 import { wasteFactor } from "../puzzleScoreRev";
 import { decodePairFlips, replayPairs } from "../pairmatch";
+import { pairPreviewMs } from "../attentionRedesign";
 import { pairDepthReplay, splitPairGoldTime } from "../depth/matchmaker";
 import { spotBonusFound } from "../depth/doubleTake";
 import { scanMinute } from "../attentionOverhaul";
@@ -269,7 +270,10 @@ const matchmaker: StandardGame = {
     const perPair = (PAIR_STD.perPair * PAIR_PAIRS) / pairs;
     const early = (PAIR_STD.early * PAIR_PAIRS) / pairs;
     const freeMisses = leveled(puzzle) ? lv.freeMisses : PAIR_STD.freeMisses;
-    const fullByS = leveled(puzzle) ? lv.fullByS : PAIR_STD.fullByS;
+    // pairRev 5 (the redesign's preview): the round clock runs through the 3 s face-up preview, so the speed's full-by
+    // and the gold pair's window are each that much later; 0 on every older stamp.
+    const preview = pairPreviewMs(puzzle);
+    const fullByS = (leveled(puzzle) ? lv.fullByS : PAIR_STD.fullByS) + preview / 1000;
     // The gold match's time is the phone's word, held to the answer's receipt on the round clock.
     const sent = splitPairGoldTime(answer).goldMs;
     const goldMs = sent === null ? null : Math.min(sent, latestMs);
@@ -277,7 +281,7 @@ const matchmaker: StandardGame = {
     // D3 (levelRev 2): a level may start the streak's points sooner (Easy's eight pairs hold no run of eight).
     const streak = pairStreakPoints(d.bestStreak, levelRev2(puzzle) ? (lv.streakFrom ?? PAIR_STD.streakFrom) : PAIR_STD.streakFrom);
     // D3 (levelRev 2's Expert): the gold pair's own window (pairGoldWindowMs; the standard's 30 s everywhere else).
-    const gold = pairGoldPoints(d.goldTry, goldMs, pairGoldWindowMs(puzzle) ?? undefined);
+    const gold = pairGoldPoints(d.goldTry, goldMs, (pairGoldWindowMs(puzzle) ?? PAIR_STD.goldWindowMs) + preview);
     const facts = { bestStreak: d.bestStreak, streakPoints: streak, goldPoints: gold, ...(d.goldTry !== null && goldMs !== null ? { goldMs } : {}) };
     if (graded.isCorrect) {
       // Hard and Expert: the extras fall with the misses made (pairExtrasShare; 1 everywhere else). D3 (levelRev 2): the

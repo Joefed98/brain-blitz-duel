@@ -1,0 +1,15 @@
+--- a/scripts/pattern-redesign-gravity-check.ts
++++ b/scripts/pattern-redesign-gravity-check.ts
+@@ -170,9 +170,10 @@
+   const normal390 = topsyBoardSize(366, 600, "normal", 390), easy390 = topsyBoardSize(366, 600, "easy", 390);
+   const normal375 = topsyBoardSize(351, 600, "expert", 375), easy375 = topsyBoardSize(351, 600, "easy", 375);
+   check(normal390 === 370 && normal375 === 355, `size: Normal and Expert fill the phone's width less 10 px each side (${normal390} at 390, ${normal375} at 375)`);
+-  check(easy390 === 328 && easy375 === 315, `size: Easy is 84 % of the phone's width (${easy390} at 390, ${easy375} at 375)`);
++  check(easy390 === 370 && easy375 === 355, `size: Easy grows to Normal's full width, squares toward 44 px (Joe, 14 Dec 2026) (${easy390} at 390, ${easy375} at 375)`);
+   check(topsyBoardSize(366, 300, "normal", 390) === 300, "size: never taller than the height left under the ring row");
+-  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 437, "size: a computer's column keeps its width (84 % on Easy)");
++  check(topsyBoardSize(520, 900, "normal", 1440) === 520 && topsyBoardSize(520, 900, "easy", 1440) === 454, "size: a computer's column keeps its width (Easy up to 44 px squares)");
++  check(topsyBoardSize(400, 900, "easy", 1440) === 400 && topsyBoardSize(700, 900, "easy", 1440) === 588, "size: Easy never past 44 px squares, never under 84 % of its column");
+ }
+ 
+ // ------------------------------------------------------------------ 6. wiring

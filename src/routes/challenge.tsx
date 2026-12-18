@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FinishedGameCounter } from "@/components/account/SaveProgress";
 import { ErrorState } from "@/components/app/ErrorState";
-import { TermsGate } from "@/components/beta/TermsGate";
+import { useTermsFirst } from "@/components/beta/useTermsFirst";
+import { LoadFailed } from "@/components/app/LoadFailed";
 import { AsyncResults } from "@/components/async/AsyncResults";
 import { AsyncRun } from "@/components/async/AsyncRun";
 import { rivalLooks, rivalRows, type AsyncRivals } from "@/components/async/rivals";
@@ -92,17 +93,14 @@ function OfflineChallenge() {
   );
 }
 
-/** The beta terms come first: shown once on this device before its first room, daily or challenge. */
+/** The beta terms are asked at the tap that makes or plays a challenge, after the link is known to work (journeys B3). */
 function GatedChallengeScreen() {
-  return (
-    <TermsGate>
-      <ChallengeScreen />
-    </TermsGate>
-  );
+  return <ChallengeScreen />;
 }
 
 type Mode =
   | { kind: "loading" }
+  | { kind: "failed" }
   | { kind: "create" }
   | { kind: "landing"; info: ChallengeInfo }
   | { kind: "run"; code: string; roomId: string; rivals: AsyncRivals | undefined }
@@ -157,6 +155,7 @@ function ChallengeScreen() {
   const [rounds, setRounds] = useState(6);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const terms = useTermsFirst();
 
   useEffect(() => {
     const stored = getStoredName();
@@ -212,9 +211,11 @@ function ChallengeScreen() {
       try {
         const info = await challengeInfo(forCode, noteChallengeOpened(forCode));
         if (info.found && info.state === "done") return void finish(info.code, info.roomId, null);
+        // A refused lookup (asking too often) is not "not found" (journeys B5): it can be tried again.
+        if (!info.found && info.limited) return setMode({ kind: "failed" });
         setMode({ kind: "landing", info });
       } catch {
-        setMode({ kind: "landing", info: { found: false } });
+        setMode({ kind: "failed" });
       }
     },
     [finish],
@@ -248,10 +249,13 @@ function ChallengeScreen() {
     return trimmed;
   };
 
-  const create = async () => {
+  const create = () => {
     unlockAudio();
     const trimmed = checkedName();
     if (!trimmed) return;
+    terms.guard(() => void createNow(trimmed));
+  };
+  const createNow = async (trimmed: string) => {
     setBusy(true);
     setError(null);
     try {
@@ -279,10 +283,13 @@ function ChallengeScreen() {
     }
   };
 
-  const play = async (info: Extract<ChallengeInfo, { found: true }>) => {
+  const play = (info: Extract<ChallengeInfo, { found: true }>) => {
     unlockAudio();
     const trimmed = info.state === "continue" ? name.trim() || "Player" : checkedName();
     if (!trimmed) return;
+    terms.guard(() => void playNow(info, trimmed));
+  };
+  const playNow = async (info: Extract<ChallengeInfo, { found: true }>, trimmed: string) => {
     setBusy(true);
     setError(null);
     try {
@@ -302,6 +309,8 @@ function ChallengeScreen() {
     }
   };
 
+  if (terms.screen) return <>{terms.screen}</>;
+
   if (mode.kind === "run") {
     return (
       <AsyncRun
@@ -315,7 +324,7 @@ function ChallengeScreen() {
             onClick={home}
             className="press tap-target -ml-2 flex items-center gap-1 px-2 font-display text-xs font-semibold uppercase tracking-widest text-muted-foreground"
           >
-            <Icon name="back" size={18} className="-m-px" /> Play
+            <Icon name="back" size={18} className="-m-px" /> Back
           </button>
         }
       />
@@ -343,11 +352,24 @@ function ChallengeScreen() {
     );
   }
 
+  if (mode.kind === "failed") {
+    return (
+      <PhoneShell skin="play">
+        <LoadFailed
+          title="Couldn’t open this challenge"
+          body="Check your signal, then try again."
+          code="challenge_lookup_failed"
+          onRetry={() => (code ? void load(code) : setMode({ kind: "create" }))}
+        />
+      </PhoneShell>
+    );
+  }
+
   if (mode.kind === "create") {
     return (
       <PhoneShell skin="play">
         <div data-challenge-screen="create" className="flex flex-1 flex-col gap-4">
-          <Header label="Play" onBack={home} />
+          <Header label="Back" onBack={home} />
           <div>
             <h1 className="whitespace-nowrap font-display text-2xl font-bold uppercase">
               Challenge a friend
@@ -418,7 +440,7 @@ function ChallengeScreen() {
     <PhoneShell skin="play">
       <div data-challenge-screen="landing" className="flex flex-1 flex-col gap-4">
         <Header
-          label="Play"
+          label="Back"
           onBack={home}
           right={
             info.found ? (

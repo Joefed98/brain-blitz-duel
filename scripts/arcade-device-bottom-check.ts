@@ -454,6 +454,8 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
     let lastHead = -1;
     let frames = 0;
     let bad = 0;
+    let attempted = 0;
+    const affected = new Set<number>();
     let firstBad = "";
     let rocksBefore = -1;
     let rocksMax = 0;
@@ -472,6 +474,7 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
     };
     const note = (what: string) => {
       if (VERBOSE) console.log(`  ${where}: ${what}`);
+      affected.add(attempted);
       bad++;
       if (!firstBad) firstBad = what;
     };
@@ -515,8 +518,9 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
       // redraws while the compositor presents the frame just drawn (a short real-time wait first).
       await page.waitForTimeout(40);
       const f = await page.evaluate(meteorFrame, METEOR_EDGE_ROWS);
+      attempted++;
       if (!f) {
-        note(`frame ${frames}: no arena canvas`);
+        note(`sample ${attempted}: no arena canvas`);
         continue;
       }
       frames++;
@@ -621,7 +625,7 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
     }
     if (ticks < METEOR_PLAY_TICKS && !failures.some((f) => f.startsWith(where))) failures.push(`${where}: only ${ticks} ticks played`);
     if (rocksBefore < 0 || rocksMax < rocksBefore + 4) failures.push(`${where}: the scripted rock and shower did not both land (${rocksBefore < 0 ? "never started" : `${rocksMax - rocksBefore} of 4 rocks`})`);
-    if (bad) failures.push(`${where}: the bottom edge changed in ${bad} of ${frames} frame(s) in a way the scene did not paint; first: ${firstBad}`);
+    if (bad) failures.push(`${where}: ${bad} bottom-edge finding(s) in ${affected.size} of ${attempted} attempted sample(s), ${frames} readable frame(s); first: ${firstBad}`);
     if (hold && (pulseFrames || restColours.size !== 1 || !restColours.has(METEOR_BORDER_COLOURS[0])))
       failures.push(`${where}: the border did not hold ${METEOR_BORDER_COLOURS[0]} (${[...restColours].join(", ") || "none"} seen at rest, ${pulseFrames} pulse frame(s))`);
     if (!hold && (!glowFrames || restColours.size < 2))
@@ -630,7 +634,7 @@ async function meteorEdgePass(browser: import("playwright").Browser, origin: str
     const borderNote = hold
       ? `the border held ${[...restColours].join(", ")} with no pulse`
       : `the border stepped ${[...restColours].join(" → ")} with ${glowFrames} glowing pulse frame(s)`;
-    console.log(`${failures.some((f) => f.startsWith(where)) ? "FAIL" : "PASS"} ${where.replace(" iphone11-app", "")} (iPhone 11 home-screen app, DPR ${METEOR_DPR}): ${frames} frames over ${ticks} ticks, ${Math.max(0, rocksMax - rocksBefore)} rock(s) landed (1 rock, 3-rock shower); ${bad ? `${bad} bad frame(s)` : `${composited ? "the bottom edge matched what the canvas painted every frame (opaque, whole pixels, 1:1, only the gap's black below); " : ""}no bottom row blinked across the width (margin, border, inside it) outside a border pulse`}; ${borderNote}; ${edgeFxFrames} frame(s) under the success layer's edge effects (streak, SHOWER DODGED!) not judged`);
+    console.log(`${failures.some((f) => f.startsWith(where)) ? "FAIL" : "PASS"} ${where.replace(" iphone11-app", "")} (iPhone 11 home-screen app, DPR ${METEOR_DPR}): ${frames} frames over ${ticks} ticks, ${Math.max(0, rocksMax - rocksBefore)} rock(s) landed (1 rock, 3-rock shower); ${bad ? `${bad} finding(s) across ${affected.size} affected sample(s)` : `${composited ? "the bottom edge matched what the canvas painted every frame (opaque, whole pixels, 1:1, only the gap's black below); " : ""}no bottom row blinked across the width (margin, border, inside it) outside a border pulse`}; ${borderNote}; ${edgeFxFrames} frame(s) under the success layer's edge effects (streak, SHOWER DODGED!) not judged`);
   } catch (error) {
     failures.push(`${where}: ${String((error as Error).message ?? error).split("\n")[0]}`);
   } finally {

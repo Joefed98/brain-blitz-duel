@@ -430,7 +430,7 @@ export function whackSparkEnabled(status: ArrayLike<number>, lastHit: number): b
 const DIAMOND = { light: '#E8FBFF', ice: '#9FE6FF', blue: '#4FB8F0', deep: '#1D6FB8', glow: '160,226,255' };
 
 /** A cut gem inside the target's circular footprint (radius r), lit from the top like the hats. */
-function paintDiamond(c: Ctx, x: number, y: number, r: number): void {
+export function paintDiamond(c: Ctx, x: number, y: number, r: number): void {
   const w = r * 0.92, top = y - r * 0.62, girdle = y - r * 0.18, tip = y + r * 0.9;
   const outline = () => { c.beginPath(); c.moveTo(x - w * 0.55, top); c.lineTo(x + w * 0.55, top); c.lineTo(x + w, girdle); c.lineTo(x, tip); c.lineTo(x - w, girdle); c.closePath(); };
   c.save();
@@ -455,7 +455,7 @@ function paintDiamond(c: Ctx, x: number, y: number, r: number): void {
   c.beginPath(); c.moveTo(x - w, girdle); c.lineTo(x + w, girdle); c.moveTo(x - w * 0.3, girdle); c.lineTo(x, tip); c.lineTo(x + w * 0.3, girdle); c.stroke();
 }
 
-function sparkle(c: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+export function sparkle(c: CanvasRenderingContext2D, x: number, y: number, s: number): void {
   c.beginPath();
   c.moveTo(x, y - s); c.quadraticCurveTo(x, y, x + s, y); c.quadraticCurveTo(x, y, x, y + s); c.quadraticCurveTo(x, y, x - s, y); c.quadraticCurveTo(x, y, x, y - s);
   c.fill();

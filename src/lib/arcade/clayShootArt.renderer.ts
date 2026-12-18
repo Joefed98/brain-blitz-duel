@@ -300,21 +300,156 @@ function paintScenery(c: Ctx2D, worldH: number): void {
   c.fillRect(0, 0, W, worldH);
 }
 
+/* ======================= clayRev 13: the range (the Speed redesign) ======================= */
+
+/** clayRev 13's horizon as a share of the sky's height (Joe's gallery #718 round 4: the field from about three quarters down). */
+export const CLAY_RANGE_HORIZON = 0.787;
+
+/**
+ * clayRev 13's range (the Speed redesign, Joe's gallery #718 round 4; display only): today's scenery lit as a bright
+ * day: a clear blue sky deepening overhead with soft white clouds and the sun's glow upper right, blue hills, the tree
+ * line, a post-and-rail fence, the trap house on the left, and a long mown lawn from the horizon to the bottom.
+ */
+export function paintRange(c: Ctx2D, worldH: number, view?: ArenaSceneView): void {
+  // Paint the same world-space cloud banks, hills, fence and grass on both
+  // canvases. Extending the bounds must never move the play objects.
+  const left = Math.min(0, view?.left ?? 0);
+  const right = Math.max(W, view?.right ?? W);
+  const bottom = Math.max(worldH, view?.bottom ?? worldH);
+  const span = right - left;
+  const hz = Math.round(worldH * CLAY_RANGE_HORIZON);
+  const sky = c.createLinearGradient(0, 0, 0, hz);
+  sky.addColorStop(0, "#234f9b");
+  sky.addColorStop(0.45, "#437ac7");
+  sky.addColorStop(0.8, "#8DB2DC");
+  sky.addColorStop(1, "#D3E0EA");
+  c.fillStyle = sky;
+  c.fillRect(left, 0, span, hz + 2);
+  // The sun's wide glow, upper right.
+  const sx = W * 0.85;
+  const sy = worldH * 0.12;
+  const glow = c.createRadialGradient(sx, sy, 2, sx, sy, W * 0.55);
+  glow.addColorStop(0, "rgba(255,250,232,0.7)");
+  glow.addColorStop(0.3, "rgba(240,244,240,0.28)");
+  glow.addColorStop(1, "rgba(230,240,250,0)");
+  c.fillStyle = glow;
+  c.fillRect(left, 0, span, hz);
+  // Soft clouds: long low banks of stacked translucent ellipses.
+  const cloud = (cx: number, cy: number, w: number, h: number) => {
+    for (let k = 0; k < 9; k++) {
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+      g.addColorStop(0, "rgba(255,255,255,0.52)");
+      g.addColorStop(0.6, "rgba(250,252,255,0.32)");
+      g.addColorStop(1, "rgba(250,252,255,0)");
+      c.save();
+      c.translate(cx + (hash(k, cx | 0) - 0.5) * w * 0.8, cy + (hash(k, cy | 0) - 0.5) * h * 0.5);
+      c.scale(w * (0.35 + hash(k, 7) * 0.3), h * (0.5 + hash(k, 9) * 0.5));
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(0, 0, 1, 0, TAU);
+      c.fill();
+      c.restore();
+    }
+  };
+  cloud(W * 0.3, worldH * 0.155, W * 0.6, 26);
+  cloud(W * 0.8, worldH * 0.42, W * 0.5, 24);
+  cloud(W * 0.12, worldH * 0.53, W * 0.45, 22);
+  cloud(W * 0.68, worldH * 0.68, W * 0.55, 26);
+  // Blue hills, then the tree line along the horizon.
+  c.fillStyle = "#627fa5";
+  c.beginPath();
+  c.moveTo(left, hz);
+  for (let x = Math.floor(left / 3) * 3; x <= right + 3; x += 3) c.lineTo(x, hz - 16 - 9 * Math.abs(Math.sin(x / 31 + 0.6)) - 4 * Math.sin(x / 13));
+  c.lineTo(right, hz);
+  c.closePath();
+  c.fill();
+  c.fillStyle = "#2F5A2C";
+  c.beginPath();
+  c.moveTo(left, hz + 2);
+  for (let x = Math.floor(left / 2) * 2; x <= right + 2; x += 2) c.lineTo(x, hz - 4 - 5 * Math.abs(Math.sin(x / 6.5 + hash(x | 0, 3))));
+  c.lineTo(right, hz + 2);
+  c.closePath();
+  c.fill();
+  // The lawn: lighter towards the eye, mown bands widening with nearness.
+  const lawn = c.createLinearGradient(0, hz, 0, worldH);
+  lawn.addColorStop(0, "#316521");
+  lawn.addColorStop(1, "#478328");
+  c.fillStyle = lawn;
+  c.fillRect(left, hz, span, bottom - hz);
+  let y = hz;
+  for (let band = 0; y < bottom; band++) {
+    const h = 3 + band * 3.2;
+    if (band % 2) {
+      c.fillStyle = "rgba(255,255,220,0.07)";
+      c.fillRect(left, y, span, h);
+    }
+    y += h;
+  }
+  // Post-and-rail fence just in front of the tree line.
+  const fy = hz + 10;
+  c.fillStyle = "#7A4E26";
+  c.fillRect(left, fy, span, 2);
+  c.fillRect(left, fy + 8, span, 2);
+  for (let x = 8 + 34 * Math.floor(left / 34); x < right + 3; x += 34) {
+    c.fillStyle = "#6B4220";
+    c.fillRect(x - 1.5, fy - 4, 3, 21);
+    c.fillStyle = "rgba(255,225,180,0.35)";
+    c.fillRect(x - 1.5, fy - 4, 1, 21);
+  }
+  // Leave grass between the back fence and the roof. The cast shadow
+  // reaches to the left, away from the sun, with a tighter contact shadow.
+  const tx = W * 0.22;
+  const base = hz + 63;
+  c.fillStyle = "rgba(10,40,10,0.25)";
+  c.beginPath();
+  c.ellipse(tx - 8, base, 40, 5, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = "rgba(10,32,10,0.5)";
+  c.fillRect(tx - 28, base - 2, 55, 3);
+  const wall = c.createLinearGradient(0, base - 24, 0, base);
+  wall.addColorStop(0, "#DCE0E6");
+  wall.addColorStop(1, "#989E9F");
+  c.fillStyle = wall;
+  c.fillRect(tx - 20, base - 23, 47, 23);
+  c.fillStyle = "#747F89";
+  c.beginPath();
+  c.moveTo(tx - 28, base - 26);
+  c.lineTo(tx - 20, base - 23);
+  c.lineTo(tx - 20, base);
+  c.lineTo(tx - 28, base - 3);
+  c.fill();
+  c.fillStyle = "#F7F5E9";
+  c.beginPath();
+  c.moveTo(tx - 29, base - 27);
+  c.lineTo(tx + 20, base - 27);
+  c.lineTo(tx + 28, base - 23);
+  c.lineTo(tx - 21, base - 23);
+  c.fill();
+  c.fillStyle = "#14171C";
+  c.fillRect(tx - 9, base - 15, 24, 7);
+}
+
 const sceneryCache = new Map<string, ArtCanvas | null>();
 
-function scenery(kx: number, ky: number, worldH: number): ArtCanvas | null {
+/** The scenery canvas at a size (clayRev 13's range with `range`): the 3D view lays it behind its clays. */
+export function clayScenery(width: number, height: number, worldH: number, range: boolean): ArtCanvas | null {
+  return scenery(width / W, height / worldH, worldH, range);
+}
+
+function scenery(kx: number, ky: number, worldH: number, range = false): ArtCanvas | null {
   const pw = Math.max(1, Math.min(2048, Math.round(W * kx)));
   const ph = Math.max(1, Math.min(2048, Math.round(worldH * ky)));
   // The Speed overhaul (15 Nov 2026; display only): the taller sky (clayRev 6 and later) is the Blender range in late
   // afternoon, the sun toned right down (no glare across the sky); the original 400 px sky keeps its drawn scenery.
-  const sky = worldH > H ? speedArtImage("pull-sky") : null;
-  const key = `${pw}x${ph}:${worldH}${sky ? ":art" : ""}`;
+  const sky = worldH > H && !range ? speedArtImage("pull-sky") : null;
+  const key = `${pw}x${ph}:${worldH}${sky ? ":art" : ""}${range ? ":range" : ""}`;
   if (sceneryCache.has(key)) return sceneryCache.get(key) ?? null;
   const surface = artCanvas(pw, ph);
   const c = surface ? artContext(surface) : null;
   if (surface && c) {
     c.scale(pw / W, ph / worldH);
-    if (sky) c.drawImage(sky, 0, 0, W, worldH);
+    if (range) paintRange(c, worldH);
+    else if (sky) c.drawImage(sky, 0, 0, W, worldH);
     else paintScenery(c, worldH);
   }
   if (sceneryCache.size > 4) sceneryCache.delete(sceneryCache.keys().next().value as string);
@@ -488,6 +623,41 @@ export function drawClay(c: CanvasRenderingContext2D, x: number, y: number, gold
       c.fill();
     }
   }
+}
+
+/**
+ * clayRev 13's clay (Joe's gallery #718 round 4; display only): a satin orange (or gold) disc tipped a little, its
+ * darker rim below, a lighter dome, a white highlight and a soft shadow, inside the same 2R footprint.
+ */
+export function drawRangeClay(c: CanvasRenderingContext2D, x: number, y: number, gold: boolean): void {
+  const r = R;
+  const col = gold ? ["#FFF0B8", "#F2C75C", "#B8862E"] : ["#FFB27A", "#FF6A1E", "#A83E12"];
+  c.save();
+  c.translate(x, y);
+  c.rotate((-12 * Math.PI) / 180);
+  c.fillStyle = "rgba(10,26,58,0.18)";
+  c.beginPath();
+  c.ellipse(3, 4, r, r * 0.4, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = col[2]!;
+  c.beginPath();
+  c.ellipse(0, r * 0.14, r, r * 0.42, 0, 0, TAU);
+  c.fill();
+  c.fillStyle = col[1]!;
+  c.beginPath();
+  c.ellipse(0, 0, r, r * 0.38, 0, 0, TAU);
+  c.fill();
+  c.globalAlpha = 0.75;
+  c.fillStyle = col[0]!;
+  c.beginPath();
+  c.ellipse(0, -r * 0.02, r * 0.62, r * 0.22, 0, 0, TAU);
+  c.fill();
+  c.globalAlpha = 0.7;
+  c.fillStyle = "#FFFFFF";
+  c.beginPath();
+  c.ellipse(-r * 0.3, -r * 0.12, r * 0.25, r * 0.07, 0, 0, TAU);
+  c.fill();
+  c.restore();
 }
 
 /** Shot zone: a faint disc and rim at exactly the sim's hit radius (orange 30, gold 24). */
@@ -751,6 +921,21 @@ function drawBirds(c: CanvasRenderingContext2D, state: ClayState, still: boolean
 
 /* ================================ Draw ================================ */
 
+/**
+ * The 3D view's 2D layer (clayRev 13, the Speed redesign; display only): while true, drawClayArt leaves out the
+ * scenery, the clouds and the clays' bodies, which the 3D view draws, and keeps every shot zone, bird, shatter, puff
+ * and tag. Set only for the length of one overlay draw (clayshoot3d.ts).
+ */
+let overlayOnly = false;
+export function withClayOverlayOnly(draw: () => void): void {
+  overlayOnly = true;
+  try {
+    draw();
+  } finally {
+    overlayOnly = false;
+  }
+}
+
 export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, size: CanvasSize): void {
   // clayRev 6: the taller sky (the original 400 otherwise).
   const worldH = clayWorldH(state);
@@ -768,8 +953,11 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   ctx.clearRect(0, 0, size.width, size.height);
   ctx.scale(scaleX, scaleY);
 
-  const bg = scenery(kx, ky, worldH);
-  if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, W, worldH);
+  const range = (state as { sh?: number }).sh !== undefined;
+  const bg = overlayOnly ? null : scenery(kx, ky, worldH, range);
+  if (overlayOnly) {
+    /* the 3D view draws the sky and field */
+  } else if (bg) ctx.drawImage(bg as CanvasImageSource, 0, 0, W, worldH);
   else {
     ctx.fillStyle = "#3A78AE";
     ctx.fillRect(0, 0, W, worldH);
@@ -778,7 +966,7 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   // Drifting clouds (pre-rendered sprites, position from the sim tick). The Speed overhaul's rendered sky carries its
   // own high cloud and haze, so the drawn clouds stay off over it (15 Nov 2026; display only).
   const artSky = worldH > H && speedArtImage("pull-sky") !== null;
-  for (const lane of artSky ? [] : CLOUD_LANES) {
+  for (const lane of artSky || overlayOnly || range ? [] : CLOUD_LANES) {
     const s = cloudSprite(lane.s, k);
     if (!s) continue;
     const span = W + s.w;
@@ -805,8 +993,12 @@ export function drawClayArt(ctx: CanvasRenderingContext2D, state: ClayState, siz
   for (let i = 0; i < state.status.length; i++) {
     const st = state.status[i];
     if (st === CLAY_FLYING) {
+      if (overlayOnly) continue;
       const vy = state.vy[i]! + clayGravity(state) * ahead;
-      drawClay(ctx, (state.x[i]! + state.schedule.vx[i]! * ahead) / 256, (state.y[i]! + vy * ahead) / 256, state.schedule.kind[i] === CLAY_KIND_GOLD, i, tick, k, still);
+      const cx = (state.x[i]! + state.schedule.vx[i]! * ahead) / 256;
+      const cy = (state.y[i]! + vy * ahead) / 256;
+      if (range) drawRangeClay(ctx, cx, cy, state.schedule.kind[i] === CLAY_KIND_GOLD);
+      else drawClay(ctx, cx, cy, state.schedule.kind[i] === CLAY_KIND_GOLD, i, tick, k, still);
     } else if (st === CLAY_HIT) {
       const age = tick - state.doneTick[i]!;
       if (age >= 0 && age < SHARD_TICKS) drawShatter(ctx, state, i, age, still);
@@ -1031,6 +1223,14 @@ export function drawClayFinalBurst(c: CanvasRenderingContext2D, ms: number, widt
  * edge colours out to the arena box's edges. Grass and a few flowers only: no clays,
  * birds, traps or clouds, and nothing moves.
  */
+/**
+ * clayRev 13's fill, in both views (display only): the range's sky and lawn (paintRange) carried on beside the world
+ * and the lawn on below it, so the scene has no seam at the world's edges.
+ */
+export function clay3dArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
+  paintRange(ctx, view.worldH, view);
+}
+
 export function clayArenaScene(ctx: CanvasRenderingContext2D, view: ArenaSceneView): void {
   // clayRev 6's taller sky: the horizon sits as far above the world's bottom as in the original sky.
   const H = view.worldH;

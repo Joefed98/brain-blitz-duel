@@ -329,6 +329,27 @@ export async function disbandRoom(client: Db, roomId: string, at: string): Promi
   return { data: null, error };
 }
 
+/**
+ * A finished room's host handed to another player (the rooms audit's F1: the host's phone has gone, and the player
+ * leading in their place presses Play again). Guarded on the room still finished and still held by `fromUserId`, so
+ * two taps can't both move it. True when this call moved it.
+ */
+export async function handOverFinishedRoom(
+  client: Db,
+  roomId: string,
+  fromUserId: string,
+  toUserId: string,
+): Promise<Result<boolean>> {
+  const { data, error } = await client
+    .from("duels")
+    .update({ host_user_id: toUserId })
+    .eq("id", roomId)
+    .eq("status", "finished")
+    .eq("host_user_id", fromUserId)
+    .select("id");
+  return { data: !error && (data?.length ?? 0) > 0, error };
+}
+
 /** Every active READY tapped: the intro's start pulled back to `cutoff`, once (guarded on the stamp). */
 export async function pullIntroStart(
   client: Db,

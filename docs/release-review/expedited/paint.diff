@@ -1,0 +1,61 @@
+--- a/scripts/first-paint-check.ts
++++ b/scripts/first-paint-check.ts
+@@ -35,6 +35,7 @@
+ import { existsSync } from "node:fs";
+ import type { CDPSession, Page } from "playwright";
+ 
++import { isPlayable } from "../src/lib/duel/catalogue";
+ import { startSafeAreaServer } from "./safe-area-server";
+ import { DEVICE_INIT, IPHONE11_APP, emulateDevice, type DeviceConfig } from "./device-emulation";
+ import { ONBOARDING_KEY } from "../src/lib/onboarding";
+@@ -62,7 +63,7 @@
+ const PRACTICE_GAMES: PuzzleType[] = [
+   "wordsmith",
+   "wordsearch",
+-  "codeword",
++  "strikeout",
+   "wordslide",
+   "target",
+   "numpyramid",
+@@ -70,7 +71,7 @@
+   "numhunt",
+   // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
+   "reaction",
+-  "symscan",
++  "pairmatch",
+   "maze",
+   "pipes",
+   "flow",
+@@ -82,9 +83,13 @@
+   "bomb",
+ ];
+ /** Rooms share GameLayout; a few of them through the room route's server-timed start. */
+-const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku"];
++const ROOM_GAMES: PuzzleType[] = ["wordsmith", "target", "flow", "sudoku", "codeword", "symscan"];
+ const named = args.filter((a) => !a.startsWith("--")) as PuzzleType[];
+-const practiceGames = named.length ? named : PRACTICE_GAMES;
++// Retired practice links open Games. Keep the original renderers on the room path.
++for (const game of ["codeword", "symscan"] as const) if (isPlayable(game)) throw Error(game + " unexpectedly live");
++for (const game of ["strikeout", "pairmatch"] as const) if (!isPlayable(game)) throw Error(game + " unavailable");
++const liveNamed = named.filter(game => game !== "codeword" && game !== "symscan");
++const practiceGames = named.length ? liveNamed : PRACTICE_GAMES;
+ const roomGames = named.length ? named : ROOM_GAMES;
+ /** The standalone late-geometry pass: a game or more per category, practice and room. */
+ const LATE_PRACTICE_GAMES: PuzzleType[] = [
+@@ -92,13 +97,13 @@
+   "target",
+   // Changed with Joe's approval, 13 Nov 2026: Bang On retired, Flash stands in (Speed).
+   "reaction",
+-  "symscan",
++  "pairmatch",
+   "flow",
+   "sudoku",
+   "bomb",
+ ];
+-const LATE_ROOM_GAMES: PuzzleType[] = ["wordsmith", "flow"];
+-const latePracticeGames = named.length ? named : LATE_PRACTICE_GAMES;
++const LATE_ROOM_GAMES: PuzzleType[] = ["wordsmith", "flow", "symscan"];
++const latePracticeGames = named.length ? liveNamed : LATE_PRACTICE_GAMES;
+ const lateRoomGames = named.length ? named : LATE_ROOM_GAMES;
+ /** A reopened home-screen app's first geometry: laid out the whole screen, no insets yet. */
+ const LATE_START: DeviceConfig = {

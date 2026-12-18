@@ -1,0 +1,2083 @@
+--- a/scripts/arcade-self-replay-check.ts
++++ b/scripts/arcade-self-replay-check.ts
+@@ -1 +1,2 @@
++import { retroDeal } from "../src/lib/duel/retroDeals.server";
+ /**
+@@ -111,2 +112,3 @@
+ import { encodeInkBridgeRun, replayInkBridgeRun } from "@/lib/duel/inkBridge";
++import { burstEdge } from "@/lib/arcade/burst";
+ import { burstCheckpoint, burstGame, burstGameFor, BURST_REV } from "@/lib/arcade/burst";
+@@ -147,6 +149,4 @@
+ import { BT_REV_BAND, BT_REV_TALL } from "@/lib/arcade/ballTrack";
+-import { WAV_REV_BAND, WAV_REV_PHONE, WAV_REV_SHAPES, WAV_REV_TALL, WAV_REV_TUNEC } from "@/lib/arcade/wavefront";
+ import { FLIP_REV_BAND, FLIP_REV_EXPAND, FLIP_REV_FLOW, FLIP_REV_LIFT, FLIP_REV_STD, FLIP_REV_TUNEC } from "@/lib/arcade/flip";
+ import { WAV_REV_BAND, WAV_REV_PHONE, WAV_REV_SHAPES, WAV_REV_STD, WAV_REV_TALL, WAV_REV_TUNEC } from "@/lib/arcade/wavefront";
+-import { FLIP_REV_BAND, FLIP_REV_EXPAND, FLIP_REV_LIFT, FLIP_REV_TUNEC } from "@/lib/arcade/flip";
+ import { INK_REV_BAND, INK_REV_TUNEC } from "@/lib/arcade/inkBridge";
+@@ -247,2 +247,3 @@
+ import { btD6LevelDeal } from "@/lib/duel/ballTrackLevelsD6.server";
++import { strategySeed, visualDeals } from "../src/lib/duel/strategyDeals.server";
+ import { INK_REV_D6 } from "@/lib/arcade/inkBridge";
+@@ -269,2 +270,4 @@
+ interface Game {
++  /** A stateful input grammar needs legal edges instead of independent field samples. */
++  edge?: (state: any) => ArcadeInputEvent | null;
+   key: string;
+@@ -1447,2 +1450,24 @@
+   { key: "tripeaks/v7", game: tripeaksGameFor(7), checkpoint: tpCheckpoint, mode: "events", rate: 120, encode: encodeTripeaksRun, replay: (seed: number, raw: string) => replayTripeaksRun(seed, raw, 7), seedFor: (n: number) => n % 300 },
++  { key: "bubble/arc", game: bubbleGameFor(14), seedFor: n => strategySeed("bubble", null, n), checkpoint: bubCheckpoint, mode: "events", rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, 14) },
++  { key: "ink/sky", game: inkBridgeGameFor(17), seedFor: n => strategySeed("inkbridge", null, n), checkpoint: inkCheckpoint, mode: "events", rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 17) },
++  { key: "bubble/lagoon", game: bubbleGameFor(15), seedFor: n => strategySeed("bubble", null, n, visualDeals), checkpoint: bubCheckpoint, mode: "events", rate: 15, encode: encodeBubbleRun, replay: (seed: number, raw: string) => replayBubbleRun(seed, raw, 15) },
++  { key: "ink/ribbon", game: inkBridgeGameFor(18), seedFor: n => strategySeed("inkbridge", null, n, visualDeals), checkpoint: inkCheckpoint, mode: "events", rate: 400, encode: encodeInkBridgeRun, replay: (seed: number, raw: string) => replayInkBridgeRun(seed, raw, 18) },
++  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `swing/action-${lv}`, game: swingGameFor(20, lv), checkpoint: swingCheckpoint, mode: "events" as const, rate: 30, encode: encodeSwingRun, replay: (seed: number, raw: string) => replaySwingRun(seed, raw, 20, undefined, lv), seedFor: (n: number) => SWING_LADDER_DEAL[lv][n % SWING_LADDER_DEAL[lv].length]! })),
++  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `ricochet/action-${lv}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonGameFor(7, lv), checkpoint: moonCheckpoint, mode: "events" as const, rate: 30, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 7, lv) })),
++  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `skyline/action-${lv}`, game: skylineGameFor(14, lv), checkpoint: skylineCheckpoint, mode: "taps" as const, rate: 15, encode: encodeSkylineRun, replay: (seed: number, raw: string) => replaySkylineRun(seed, raw, 14, lv) })),
++  ...(["normal", "easy", "hard", "expert"] as const).map((level) => ({ key: `flip/action-${level}`, game: flipGameFor(15, level), checkpoint: flipCheckpoint, mode: "events" as const, rate: 50, encode: encodeFlipRun, replay: (seed: number, raw: string) => replayFlipRun(seed, raw, 15, level) })),
++  ...(["normal", "easy", "hard", "expert"] as const).map((lv) => ({ key: `ricochet/gestures-${lv}`, interval: NINJA_CHECKPOINT_INTERVAL, game: moonGameFor(8, lv), checkpoint: moonCheckpoint, mode: "events" as const, rate: 30, encode: encodeMoonRun, replay: (seed: number, raw: string) => replayMoonRun(seed, raw, 8, lv) })),
++  { key: "hover/zoom", game: hoverGameFor(14), checkpoint: hoverCheckpoint, mode: "taps", rate: 60, encode: encodeHoverRun, replay: (seed: number, raw: string) => replayHoverRun(seed, raw, 14), seedFor: (n: number) => retroDeal("hover", "normal", n) },
++  { key: "breaker/smooth", game: breakerGameFor(15), checkpoint: brkCheckpoint, mode: "events", rate: 950, encode: encodeBreakerRun, replay: (seed: number, raw: string) => replayBreakerRun(seed, raw, 15), seedFor: (n: number) => retroDeal("breaker", "normal", n) },
++  { key: "blockfall/chain", game: blockfallGameFor(5), checkpoint: bfCheckpoint, mode: "events", rate: 120, encode: encodeBlockfallRun, replay: (seed: number, raw: string) => replayBlockfallRun(seed, raw, 5), seedFor: (n: number) => BLOCKFALL_DEAL_V2[n % BLOCKFALL_DEAL_V2.length]! },
++  { key: "burst/retro", game: burstGameFor(16), checkpoint: burstCheckpoint, mode: "events", rate: 120, encode: encodeBurstRun, replay: (seed: number, raw: string) => replayBurstRun(seed, raw, 16) },
++  { key: "wavefront/retro", game: wavefrontGameFor(18), checkpoint: wavCheckpoint, mode: "events", rate: 300, encode: encodeWavefrontRun, replay: (seed: number, raw: string) => replayWavefrontRun(seed, raw, 18) },
++  { key: "cross/retro", game: crossGameFor(16), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 16) },
++  { key: "cross/fast", game: crossGameFor(17), checkpoint: crossCheckpoint, mode: "events", rate: 60, encode: encodeCrossRun, replay: (seed: number, raw: string) => replayCrossRun(seed, raw, 17) },
++  {
++    key: "burst/directional", game: burstGameFor(17), checkpoint: burstCheckpoint,
++    mode: "events", rate: 120, encode: encodeBurstRun,
++    edge: (state) => rand(3) === 0 ? burstEdge(state, state.heldDir, true) : burstEdge(state, ([-1, 0, 1] as const)[rand(3)]!, false),
++    replay: (seed, raw) => replayBurstRun(seed, raw, 17),
++  },
+ ];
+@@ -1569,2 +1594,5 @@
+         input = (last && last.tick === t ? last.dir : 0) as SwerveInput;
++      } else if (spec.edge) {
++        if (wants) recordInput(events, spec.edge(state), ranges);
++        input = inputAt(events, t);
+       } else {
+--- a/scripts/arcade-skill-bands/bots/ricochet.ts
++++ b/scripts/arcade-skill-bands/bots/ricochet.ts
+@@ -11,2 +11,3 @@
+  */
++import { moonControlProof } from "../../moon-control-proof";
+ import {
+@@ -16,2 +17,5 @@
+   MOON_FLOW_STEP,
++  MOON_GESTURE_REV,
++  MOON_TAP_TICKS,
++  moonInput,
+   MOON_REV,
+@@ -147,2 +151,5 @@
+   const lvl = (game.init(seed) as MoonState).lvl ?? null;
++  const gestures = rev === MOON_GESTURE_REV;
++  if (level === "perfect" && gestures) return { events: moonDeal(seed, rev, lvl).witness.map(moonInput) };
++  if (level === "perfect" && rev === 7) return { events: moonControlProof(seed, lvl) };
+   if (level === "perfect") return { events: moonDeal(seed, rev ?? MOON_REV, lvl).witness.map((e) => ({ t: e.t, k: NINJA_INPUT_TAP, a: e.a, b: 0, c: 0, d: 0 })) };
+@@ -150,3 +157,3 @@
+   // jump comes no sooner than MOVE_TICKS (0.15 s) into its leap (the reaction floor is the Human's own, raised there).
+-  const limited = Boolean((human as { limits?: boolean }).limits);
++  const limited = Boolean(human.limits);
+   const itemTry = ITEM_TRY[level] ?? 0.5;
+@@ -179,3 +186,5 @@
+     for (let k = t; k < t + w + 26 + 12 + 4 && !game.isOver(s); k++) {
+-      s = game.step(s, k === la ? { ...TAP, t: k, a } : k === da ? { ...TAP, t: k } : null) as MoonState;
++      const press = k === la || k === da;
++      const up = gestures && (k === la + MOON_TAP_TICKS || (da >= 0 && k === da + MOON_TAP_TICKS));
++      s = game.step(s, press || up ? { ...TAP, t: k, a: k === la || k === la + MOON_TAP_TICKS ? a : 0, b: gestures ? (up ? -1 : 1) : 0 } : null) as MoonState;
+       if (s.hits > s0.hits) return { v: -2000 - (k - t), s, hit: true };
+@@ -195,2 +204,3 @@
+
++  let release = -1, direction = 0;
+   const { events } = driveEvents(
+@@ -198,2 +208,3 @@
+     (state: MoonState, t: number) => {
++      if (gestures && t <= release) return t === release ? { ...TAP, a: direction, b: -1 } : null;
+       const resting = state.mode === MODE_CLING || state.mode === MODE_RIDE;
+@@ -239,2 +250,7 @@
+       }
++      if (gestures && ((t === leapAt && resting) || (t === djAt && state.mode === MODE_FLIGHT))) {
++        release = t + MOON_TAP_TICKS;
++        direction = resting ? leapA : 0;
++        return { ...TAP, a: direction, b: 1 };
++      }
+       if (t === leapAt && resting) return { ...TAP, a: leapA };
+--- a/scripts/attention-demos-check.ts
++++ b/scripts/attention-demos-check.ts
+@@ -18,3 +18,3 @@
+ import { isPuzzleDemoLog } from "../src/lib/duel/puzzleDemo";
+-import { ATTENTION_OVERHAUL_PRESENTATION, ATTENTION_REWORK_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
++import { ATTENTION_OVERHAUL_PRESENTATION, ATTENTION_REDESIGN_DEMOS, ATTENTION_REDESIGN_PRESENTATION, ATTENTION_REWORK_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+ import { attentionDemoPlays } from "../src/lib/duel/attentionDemoRules";
+@@ -23,6 +23,4 @@
+ import { DEMO_GAMES, DEMOS_FIXTURE, exampleDeal, exampleDealFull, type DemoRow } from "./attention-demos-lib";
+-import { pinPreD3Maze } from "../src/lib/duel/d3Attention";
+
+-// Changed with Joe's approval, 22 Nov 2026 (D3): the stored demos are on mazeRev 5, so this check deals it.
+-pinPreD3Maze(true);
++// Proposed for review, 15 Dec 2026: the stored demos are on today's stamps (mazeRev 7), so no maze pin.
+
+@@ -48,3 +46,5 @@
+   ok(isPuzzleDemoLog(row.input_log), `${game}: the touches are a demo log the app saves`);
+-  ok(row.input_log.presentation === ATTENTION_OVERHAUL_PRESENTATION && puzzlePresentation(game) === ATTENTION_OVERHAUL_PRESENTATION, `${game}: on the overhaul's presentation`);
++  // Proposed for review, 14 Dec 2026: the four redesigned games are on the redesign's presentation.
++  const want = ATTENTION_REDESIGN_DEMOS.has(game) ? ATTENTION_REDESIGN_PRESENTATION : ATTENTION_OVERHAUL_PRESENTATION;
++  ok(row.input_log.presentation === want && puzzlePresentation(game) === want, `${game}: on its presentation`);
+   ok(puzzleInputDemoCompatible(game, row.input_log), `${game}: the phone plays the touches`);
+--- a/scripts/attention-demos-record.ts
++++ b/scripts/attention-demos-record.ts
+@@ -52,2 +52,27 @@
+     }
++  } else if (p.type === "spotdiff" && p.painted) {
++    // spotRev 5 (the Attention redesign): the painted panels take a tap at a point; each difference is tapped at the
++    // middle of its tap area, mapped through the panel's own fit (doubleTakePaintedStage.tsx panelFit).
++    const { PAINT_W, PAINT_PLAY_H, PAINT_Y0, PAINT_Y1, PAINT_CELL, PAINT_COLS } = await import("../src/lib/duel/doubleTakePainted");
++    for (const scene of [0, 1]) {
++      const diffs = (p.differences ?? []).filter((d) => (d.scene ?? 0) === scene).map((d) => d.cells);
++      if (p.bonus && (p.bonus.scene ?? 0) === scene) diffs.push(p.bonus.cells);
++      for (const cells of diffs) {
++        const xs = cells.map((c) => (c % PAINT_COLS) * PAINT_CELL + PAINT_CELL / 2);
++        const ys = cells.map((c) => Math.floor(c / PAINT_COLS) * PAINT_CELL + PAINT_CELL / 2);
++        const wx = xs.reduce((a, b) => a + b, 0) / xs.length;
++        const wy = ys.reduce((a, b) => a + b, 0) / ys.length;
++        const panel = page.locator('[data-game-stage] [data-dt-paint-panel=""]').first();
++        const box = await panel.boundingBox();
++        if (!box) throw new Error("no painted panel");
++        const sc = box.width / PAINT_W;
++        const visH = box.height / sc;
++        const y0 = Math.max(PAINT_Y0, Math.min(PAINT_Y1 - visH, PAINT_PLAY_H / 2 - visH / 2));
++        await panel.click({ position: { x: wx * sc, y: (wy - y0) * sc } });
++        await pause(700);
++      }
++      if (scene === 0) await tapRole(page, /Next picture/);
++      else await page.getByRole("button", { name: /Done/ }).first().click({ timeout: 1500 }).catch(() => undefined);
++      await pause(900);
++    }
+   } else if (p.type === "spotdiff") {
+@@ -79,2 +104,5 @@
+       const name = d === -cols ? "Up" : d === cols ? "Down" : d === -1 ? "Left" : "Right";
++      // mazeRev 7: a step into a gate waits for it to open (the gates are drawn in the puzzle's order).
++      const gate = (p.gates ?? []).findIndex((g) => g.cell === route[i]);
++      if (gate >= 0) await page.locator('[data-game-stage] [data-maze-gate="open"]').and(page.locator("[data-maze-gate]").nth(gate)).waitFor({ timeout: 10_000 });
+       await page.getByRole("button", { name, exact: true }).click();
+@@ -94,2 +122,5 @@
+     const cards = page.locator("[data-game-stage] [data-pair-card]");
++    // pairRev 5: the cards show face up for the preview first; taps wait for them to turn.
++    const { pairPreviewMs } = await import("../src/lib/duel/attentionRedesign");
++    await pause(pairPreviewMs(p) + 400);
+     for (let i = 0; i < p.cards.length; i++) {
+--- a/scripts/attention-levels-check.ts
++++ b/scripts/attention-levels-check.ts
+@@ -36,3 +36,3 @@
+ import { GAME_LEVELS, levelsOf } from "../src/lib/levels/gameLevels";
+-import { BOMB_LEVELS, MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS, SCAN_MINUTE_MS } from "../src/lib/levels/attentionLevels.data";
++import { BOMB_LEVELS, MAZE_LEVELS, MAZE_LEVELS_GATES, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS, SCAN_MINUTE_MS } from "../src/lib/levels/attentionLevels.data";
+ import { MAX_ROUND_CLOCK_MS, puzzleLevel, type Level } from "../src/lib/levels/levels";
+@@ -62,2 +62,6 @@
+ import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData, PuzzleData, PuzzleType, SpotPuzzleData, SymbolScanPuzzleData } from "../src/lib/duel/types";
++import { pinPreAttentionRedesign } from "../src/lib/duel/attentionRedesign";
++
++// Proposed for review, 14 Dec 2026 (the Attention redesign): this check proves the deals before the redesign.
++pinPreAttentionRedesign(true);
+
+@@ -67,3 +71,6 @@
+ const OFF = ["easy", "hard", "expert"] as const;
++// Proposed for review, 15 Dec 2026: the pinned deal's rows (mazeRev 6's) for the clocks; the registry names
++// mazeRev 7's gated rows, compared through REGISTRY_ROWS.
+ const ROWS = { symscan: SCAN_LEVELS, spotdiff: SPOT_LEVELS, countup: TALLY_LEVELS, maze: MAZE_LEVELS, bomb: BOMB_LEVELS, pairmatch: PAIR_LEVELS } as const;
++const REGISTRY_ROWS = { ...ROWS, maze: MAZE_LEVELS_GATES } as const;
+
+@@ -85,3 +92,3 @@
+     const entry = GAME_LEVELS[type]?.levels[level];
+-    check(JSON.stringify(entry?.settings) === JSON.stringify(ROWS[type][level]), `${type} ${level}: the registry's settings are not the data's row`);
++    check(JSON.stringify(entry?.settings) === JSON.stringify(REGISTRY_ROWS[type][level]), `${type} ${level}: the registry's settings are not the data's row`);
+     check((entry?.oneSolution as { proof?: string } | undefined)?.proof === "scripts/attention-levels-check.ts", `${type} ${level}: the proof isn't this check`);
+--- a/scripts/attention-overhaul-check.ts
++++ b/scripts/attention-overhaul-check.ts
+@@ -52,2 +52,4 @@
+ const O = await import("../src/lib/duel/attentionOverhaul");
++const { SPOT_REV_PAINTED } = await import("../src/lib/duel/doubleTakePainted");
++const { PAIR_REV_PREVIEW } = await import("../src/lib/duel/attentionRedesign");
+ const P = await import("../src/lib/duel/attentionPalette.data");
+@@ -92,5 +94,7 @@
+   const pair = deal("pairmatch", 1);
+-  check(spot.spotRev === O.SPOT_REV_NEXT, `Double Take deals spotRev ${spot.spotRev}, not ${O.SPOT_REV_NEXT}`);
++  // Proposed for review, 14 Dec 2026 (the Attention redesign): rooms deal spotRev 5, the painted scenes.
++  check(spot.spotRev === SPOT_REV_PAINTED, `Double Take deals spotRev ${spot.spotRev}, not ${SPOT_REV_PAINTED}`);
+   check(count.countRev === O.COUNT_REV_MARKS, `Tally deals countRev ${count.countRev}, not ${O.COUNT_REV_MARKS}`);
+-  check(pair.pairRev === O.PAIR_REV_CLEAR, `Matchmaker deals pairRev ${pair.pairRev}, not ${O.PAIR_REV_CLEAR}`);
++  // Proposed for review, 14 Dec 2026 (the Attention redesign): rooms deal pairRev 5, the 3 s preview.
++  check(pair.pairRev === PAIR_REV_PREVIEW, `Matchmaker deals pairRev ${pair.pairRev}, not ${PAIR_REV_PREVIEW}`);
+   check(deal("spotdiff", 1, true).spotRev === O.SPOT_REV_STANDARD, "pinned: Double Take not spotRev 3");
+@@ -351,3 +355,6 @@
+   };
++  const { isPlayable } = await import("../src/lib/duel/catalogue");
+   for (const [type, answer] of Object.entries(perfect)) {
++    // Proposed for review, 14 Dec 2026 (Eagle Eye and Tally retired, the Attention redesign): a retired game's challenges are never live, so its perfect runs are not asked to meet them.
++    if (!isPlayable(type)) continue;
+     for (const seed of [11, 12, 13]) {
+--- a/scripts/attention-rework-check.ts
++++ b/scripts/attention-rework-check.ts
+@@ -29,2 +29,3 @@
+   SPEED_POLISH_PRESENTATION,
++  puzzlePresentation,
+ } from "../src/components/puzzles/wordInput";
+@@ -384,3 +385,4 @@
+   ok(
+-    puzzleInputDemoCompatible(type, { presentation: ATTENTION_OVERHAUL_PRESENTATION }),
++    // Proposed for review, 14 Dec 2026: Double Take's demo is on the redesign's presentation.
++    puzzleInputDemoCompatible(type, { presentation: puzzlePresentation(type) }),
+     `${type}: an overhaul demo is rejected`,
+--- a/scripts/blockfall-check.ts
++++ b/scripts/blockfall-check.ts
+@@ -157,3 +157,3 @@
+   const dealt = generateBlockfall();
+-  ok(BLOCKFALL_REV === 1 && dealt.blockfallRev === BLOCKFALL_REV_OVERCHARGE, "deal: blockfallRev 1 keeps this deal; rooms now deal blockfallRev 4 (blockfallRev 2's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(BLOCKFALL_REV === 1 && dealt.blockfallRev === 5, "deal: blockfallRev 1 keeps this deal; rooms now deal blockfallRev 5 (back-to-back)");
+ }
+--- a/scripts/blockfall-ladder-check.ts
++++ b/scripts/blockfall-ladder-check.ts
+@@ -113,3 +113,3 @@
+   ok("blockfallPreLevels" in DEAL_PINS, "DEAL_PINS lists blockfallPreLevels");
+-  ok(LIVE_BANDS.blockfall.rev === 4 && PRACTICE_STAMPS.blockfall.includes("blockfallRev=4"), "Normal's stamp is blockfallRev 4, blockfallRev 2's play with Overcharge (LIVE_BANDS, practice stamps)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(LIVE_BANDS.blockfall.rev === 5 && PRACTICE_STAMPS.blockfall.includes("blockfallRev=5"), "Normal's stamp is blockfallRev 5, back-to-back (LIVE_BANDS, practice stamps)");
+ }
+--- a/scripts/breaker-ladder-check.ts
++++ b/scripts/breaker-ladder-check.ts
+@@ -128,6 +128,6 @@
+   // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14): these four lines follow the dealt stamp, brkRev 14, on brkRev 13's core line.
+-  ok(LIVE_BANDS.breaker.rev === BRK_REV_LADDER + 1 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE, "LIVE_BANDS reads brkRev 14 and brkRev 13's core line");
+-  ok((breakerPuzzle.generate() as any).brkRev === BRK_REV_LADDER + 1, "the practice definition deals brkRev 14");
+-  ok(/breakerArtGameFor\(BRK_REV_OVERCHARGE\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 14");
+-  ok(/brkRev=14\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 14 (${PRACTICE_STAMPS.breaker})`);
++  ok(LIVE_BANDS.breaker.rev === 15 && LIVE_BANDS.breaker.curve === BRK_V13_BAND_CURVE, "LIVE_BANDS reads brkRev 15 and brkRev 13's core line");
++  ok((breakerPuzzle.generate() as any).brkRev === 15, "the practice definition deals brkRev 15");
++  ok(/breakerArtGameFor\(BRK_REV_SMOOTH\)/.test(readFileSync("src/puzzles/breaker.tsx", "utf8")), "the intro still is drawn on brkRev 15");
++  ok(/brkRev=15\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps name brkRev 15 (${PRACTICE_STAMPS.breaker})`);
+   const art = breakerArtGameFor(BRK_REV_LADDER);
+--- a/scripts/breaker-overcharge-check.ts
++++ b/scripts/breaker-overcharge-check.ts
+@@ -67,3 +67,3 @@
+     const opts = level === "normal" ? undefined : { level };
+-    const now = withSeededRandom(9100 + n, () => generatePuzzle("breaker", opts as never)) as unknown as { seed: number; brkRev: number };
++    const now = withSeededRandom(9100 + n, () => withDealOptions({ pins: ["breakerPreSmooth"] }, () => generatePuzzle("breaker", opts as never))) as unknown as { seed: number; brkRev: number };
+     const before = withSeededRandom(9100 + n, () => withDealOptions({ pins: ["breakerPreOvercharge"] }, () => generatePuzzle("breaker", opts as never))) as unknown as { seed: number; brkRev: number };
+@@ -73,4 +73,4 @@
+ }
+-ok(LIVE_BANDS.breaker!.rev === BRK_REV_OVERCHARGE, "LIVE_BANDS lists brkRev 14");
+-ok(/brkRev=14\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
++ok(LIVE_BANDS.breaker!.rev === 15, "LIVE_BANDS lists brkRev 15");
++ok(/brkRev=15\b/.test(PRACTICE_STAMPS.breaker ?? ""), `the practice stamps follow (${PRACTICE_STAMPS.breaker})`);
+
+--- a/scripts/bubble-levels-check.ts
++++ b/scripts/bubble-levels-check.ts
+@@ -83,3 +83,3 @@
+   ok(gameLevelSettings("bubble", "normal") === null, "Normal has no settings (today's game)");
+-  const deal = (seed: number, level?: "easy" | "normal" | "hard" | "expert") => withSeededRandom(seed, () => generatePuzzle("bubble", level ? { level } : {}));
++  const deal = (seed: number, level?: "easy" | "normal" | "hard" | "expert") => withSeededRandom(seed, () => generatePuzzle("bubble", level ? { level } : {}, { pins: ["strategyPreRedesign"] }));
+   for (const seed of [3, 17, 4242]) {
+--- a/scripts/bubble-rev4-check.ts
++++ b/scripts/bubble-rev4-check.ts
+@@ -52,2 +52,3 @@
+ import { generateBubble } from "../src/lib/duel/arcade.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { fnv } from "./arcade-tuning-a-legacy";
+@@ -305,3 +306,4 @@
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): rooms deal bubbleRev 13, bubbleRev 12's play with Overcharge (overcharge-o3-check).
+-  ok(generateBubble().bubbleRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `new rooms stamp bubbleRev ${generateBubble().bubbleRev}`);
++  const historicalRev = withDealOptions({ pins: ["strategyPreRedesign"] }, () => generateBubble()).bubbleRev;
++  ok(historicalRev === BUB_REV_OC && BUB_REV_OC === BUB_REV_FAST + 1, `pre-redesign rooms stamp bubbleRev ${historicalRev}`);
+   ok(puzzleUsesBands(puzzle as never), "bubbleRev 4 scores on the bands");
+--- a/scripts/burst-small-check.ts
++++ b/scripts/burst-small-check.ts
+@@ -130,6 +130,6 @@
+   ok(BURST_REV_SMALL === 14 && BURST_REV_SMALL === BURST_REV_BIG + 1, "burstRev 14 is one above burstRev 13");
+-  ok(generateBurst().burstRev === BURST_REV_OVERCHARGE && (generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE, "rooms deal burstRev 15 (burstRev 14's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(generateBurst().burstRev === 17 && (generatePuzzle("burst") as any).burstRev === 17, "rooms deal burstRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   for (const level of ["easy", "hard", "expert"] as const) {
+     const p = generatePuzzle("burst", { level }) as any;
+-    ok(p.burstRev === BURST_REV_OVERCHARGE && p.level === level, `${level}: the level deal is burstRev 15 (${p.burstRev}, ${p.level})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++    ok(p.burstRev === 17 && p.level === level, `${level}: the level deal is burstRev 17 (${p.burstRev}, ${p.level})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   }
+@@ -139,3 +139,3 @@
+       const opts = level === "normal" ? {} : { level };
+-      const live = withSeededRandom(9000 + n, () => generatePuzzle("burst", opts as never)) as any;
++      const live = withSeededRandom(9000 + n, () => withDealOptions({ pins: ["burstPreRedesign"] }, () => generatePuzzle("burst", opts as never))) as any;
+       const pinned = withSeededRandom(9000 + n, () => withDealOptions({ pins: ["burstPreSmall"] }, () => generatePuzzle("burst", opts as never))) as any;
+@@ -152,8 +152,8 @@
+   ok(activeDealPins().length === 0, "nothing left pinned");
+-  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.burst.curve === BURST_V10_BAND_CURVE && LIVE_BANDS.burst.strictRev === BURST_REV_STRICT && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 14 (burstRev 10's core line, the same strict revision); ROUND_MAX 200");
+-  ok((burstPuzzle.generate() as any).burstRev === BURST_REV_SMALL, "the practice definition deals burstRev 14");
++  ok(LIVE_BANDS.burst.rev === 17 /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && LIVE_BANDS.burst.curve === BURST_V10_BAND_CURVE && LIVE_BANDS.burst.strictRev === BURST_REV_STRICT && roundMaxFor("burst") === 200, "LIVE_BANDS reads burstRev 17 (burstRev 10's core line, the same strict revision); ROUND_MAX 200");
++  ok((burstPuzzle.generate() as any).burstRev === 17, "the practice definition deals burstRev 17");
+   const page = readFileSync("src/puzzles/burst.tsx", "utf8");
+-  ok(/game=\{burstArtGameFor\(BURST_REV_SMALL\)\}/.test(page) && /worldH=\{burstWorldHFor\(BURST_REV_SMALL\)\}/.test(page), "the intro still is drawn on burstRev 14");
++  ok(/game=\{burstArtGameFor\(BURST_REV_DIRECTIONAL\)\}/.test(page) && /worldH=\{burstWorldHFor\(BURST_REV_DIRECTIONAL\)\}/.test(page), "the intro still is drawn on burstRev 17");
+   ok(JSON.stringify(SAME_PLAY_DEMO_REVS.burst) === JSON.stringify([BURST_REV_SMALL, BURST_REV_OVERCHARGE]) && demoRevAccepted("burst", BURST_REV_SMALL) && !demoRevAccepted("burst", BURST_REV_BIG), "only an intro demo recorded on burstRev 14 or 15 plays (burstRev 13's stopped)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-  ok(/burstRev=15\b/.test(PRACTICE_STAMPS.burst ?? ""), `the practice stamps name burstRev 15 (${PRACTICE_STAMPS.burst})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(/burstRev=17\b/.test(PRACTICE_STAMPS.burst ?? ""), `the practice stamps name burstRev 17 (${PRACTICE_STAMPS.burst})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   ok(burstWorldHFor(BURST_REV_SMALL) === BURST_TALL_H && burstWorldHFor(BURST_REV_SMALL) === burstWorldHFor(BURST_REV_BIG), "burstRev 14 plays in burstRev 13's 390 × 650 world");
+@@ -285,3 +285,3 @@
+   // PERFECT_DEAL_SEED (found by `bun scripts/burst-small-oracle.ts --dealt`).
+-  const puzzle = dealAt("burst", "normal", PERFECT_DEAL);
++  const puzzle = withDealOptions({ pins: ["burstPreRedesign"] }, () => dealAt("burst", "normal", PERFECT_DEAL));
+   const seed = (puzzle as any).seed as number;
+--- a/scripts/cards-board-stamps-check.ts
++++ b/scripts/cards-board-stamps-check.ts
+@@ -93,4 +93,12 @@
+ for (const key of keys) for (const level of [undefined, ...LEVELS]) {
+-  const deal = () => withSeededRandom(13, () => generatePuzzle(key, { bankSeed: 0, level: level ?? "normal" }));
++  const live = () => withSeededRandom(13, () => generatePuzzle(key, { bankSeed: 0, level: level ?? "normal" }));
++  const deal = () => {
++    if (key !== "tripeaks") return live();
++    const prior = setDealPin("tripeaksPreStock", true);
++    try { return live(); } finally { setDealPin("tripeaksPreStock", prior); }
++  };
+   const puzzle = deal();
++  if (key === "tripeaks") {
++    assert.equal(Reflect.get(live(), "tripeaksRev"), 7);
++  }
+   const stamp = key + "Rev";
+--- a/scripts/cards-demos-check.ts
++++ b/scripts/cards-demos-check.ts
+@@ -6,3 +6,3 @@
+  *  2. each demo's puzzle is exactly its game's intro example deal's public half (the only deal saveIntroDemoFn takes),
+- *     on the stamps rooms deal today, at Normal;
++ *     on the recorded stamps, at Normal;
+  *  3. each run scores exactly what the server's grade gives it, unflagged, and fits the save's limits;
+@@ -16,3 +16,4 @@
+ import { CARDS_DEMO_STAMPS, cardsDemoPlays } from "../src/lib/duel/cardsDemoRules";
+-import { FC_REV } from "../src/lib/arcade/cards/freecell";
++import "./card-demo-compatibility";
++import { FC_REV_PAR98 } from "../src/lib/arcade/cards/freecell";
+ import { MAHJONG_REV_DEALT } from "../src/lib/arcade/mahjong";
+@@ -27,2 +28,4 @@
+ import { setDealPin } from "../src/lib/duel/dealEra";
++// Keep the stored Normal Free Cell run on its recorded revision, after checking current deals.
++setDealPin("freecellPreTable", true);
+ setDealPin("mahjongPreOvercharge", true);
+@@ -43,4 +46,4 @@
+ check(demos.map((d) => d.type).join(",") === CARDS_DEMO_GAMES.join(","), "one demo for each of the five games, in order");
+-const dealt: Record<string, number> = { freecell: FC_REV, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
+-for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the dealt stamp (${dealt[t]})`);
++const dealt: Record<string, number> = { freecell: FC_REV_PAR98, mahjong: MAHJONG_REV_DEALT, tripeaks: TP_REV, fivehands: FH_REV, pyramid: PY_REV };
++for (const t of CARDS_DEMO_GAMES) check(CARDS_DEMO_STAMPS[t]!.rev === dealt[t], `${t}: the demo rule names the recorded stamp (${dealt[t]})`);
+ for (const d of demos) {
+--- a/scripts/cards-offline-stamps-check.ts
++++ b/scripts/cards-offline-stamps-check.ts
+@@ -11,3 +11,4 @@
+   ["freecell", "freecellPreTable", "freecellRev", 7],
+-  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 6],
++  ["tripeaks", "tripeaksPreTable", "tripeaksRev", 7],
++  ["tripeaks", "tripeaksPreStock", "tripeaksRev", 7],
+   ["mahjong", "mahjongPreTurtle", "mahjongRev", 5],
+@@ -23,7 +24,7 @@
+ try {
+-  const page = await browser.newPage();
+-  await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
+-  await page.goto("https://practice.invalid/");
+-  const script = await build.outputs[0]!.text();
+   for (const [type, pin, field, revision] of cases) {
++    const page = await browser.newPage();
++    await page.route("**/*", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html>" }));
++    await page.goto("https://practice.invalid/");
++    const script = await build.outputs[0]!.text();
+     const deal = () => withSeededRandom(157, () => generatePuzzle(type, { bankSeed: 3 }));
+@@ -38,3 +39,3 @@
+     assert.equal(Reflect.get(current, field), revision);
+-    assert.equal(Reflect.get(old, field), revision - 1);
++    assert.equal(Reflect.get(old, field), pin === "tripeaksPreTable" ? 5 : revision - 1);
+     for (const reload of [false, true]) {
+--- a/scripts/cross-ladder-check.ts
++++ b/scripts/cross-ladder-check.ts
+@@ -93,3 +93,3 @@
+   pinPreRetro(was);
+-  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 2, "LIVE_BANDS names crossRev 15, Normal's crossRev 13 play with Overcharge"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
++  ok(LIVE_BANDS.cross.rev === CROSS_REV_LIGHT + 4, "LIVE_BANDS names crossRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps)
+   for (const level of CROSS_DEAL_LEVELS) {
+--- a/scripts/cross-rev11-check.ts
++++ b/scripts/cross-rev11-check.ts
+@@ -59,3 +59,3 @@
+   CROSS_RUN_TICKS,
+-  CROSS_V11_BAND_CURVE,
++  CROSS_V11_BAND_CURVE, CROSS_V16_BAND_CURVE,
+   CROSS_V11_CORE_FULL,
+@@ -180,4 +180,4 @@
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15 is crossRev 13's Normal play with Overcharge.
+-  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 4 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 15, crossRev 13's play with Overcharge on crossRev 12's rules (crossRev 10 before 3 Nov 2026)");
+-  ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 4 && LIVE_BANDS.cross.curve === CROSS_V11_BAND_CURVE, "LIVE_BANDS deals crossRev 15 on crossRev 11's core line");
++  ok((generatePuzzle("cross") as any).crossRev === CROSS_REV_FLOW + 6 && CROSS_REV_FLOW === CROSS_REV_STD + 1, "rooms deal crossRev 17 and the flow stamp follows standard");
++  ok(LIVE_BANDS.cross.rev === CROSS_REV_FLOW + 6 && LIVE_BANDS.cross.curve === CROSS_V16_BAND_CURVE, "LIVE_BANDS deals crossRev 17 on its 70-unit core line");
+   ok(bandPoints(CROSS_V11_BAND_CURVE, 0) === 0 && bandPoints(CROSS_V11_BAND_CURVE, CROSS_V11_CORE_FULL) === CROSS_V11_CORE_MAX && bandPoints(CROSS_V11_BAND_CURVE, 38) === 75, "the core line: 0 → 0, 38 → 75, 76 → 150");
+--- a/scripts/d3-attention-ladder-check.ts
++++ b/scripts/d3-attention-ladder-check.ts
+@@ -47,2 +47,6 @@
+ import type { BombPuzzleData, CountUpPuzzleData, MazePuzzleData, PairPuzzleData, PuzzleData, SpotPuzzleData } from "../src/lib/duel/types";
++import { pinPreAttentionRedesign } from "../src/lib/duel/attentionRedesign";
++
++// Proposed for review, 14 Dec 2026 (the Attention redesign): this check proves the deals before the redesign.
++pinPreAttentionRedesign(true);
+
+--- a/scripts/d3-attention-players.ts
++++ b/scripts/d3-attention-players.ts
+@@ -20,2 +20,3 @@
+ import { mazeBestKeyOrder, mazeKeysOf, mazePathBetween } from "../src/lib/duel/mazeKeys";
++import { gateNextOpen, joinGateTimes, mazeGatesOf } from "../src/lib/duel/mazeGates";
+ import { mazeLevel, leveled, spotMirrored } from "../src/lib/duel/attentionLevels";
+@@ -57,6 +58,15 @@
+   const lost = lostAt(m);
++  // mazeRev 7: a step into a gate waits for it to stand open, and its round-clock time rides in the answer (none on a
++  // maze without gates, so those plays are exactly as before).
++  const gates = new Map(mazeGatesOf(m).map((g) => [g.cell, g]));
++  const gateTimes: number[] = [];
+   const push = (cell: number, ms: number) => {
+     t += ms;
++    const gate = gates.get(cell);
++    if (gate && cell !== trail[trail.length - 1]) {
++      t = gateNextOpen(gate, t);
++      gateTimes.push(Math.round(t));
++    }
+     trail.push(cell);
+-    if (trail.length % 4 === 0) steps.push({ answer: encodeMazeTrail(trail, cols), atMs: t });
++    if (trail.length % 4 === 0) steps.push({ answer: joinGateTimes(encodeMazeTrail(trail, cols), gateTimes), atMs: t });
+   };
+@@ -77,3 +87,3 @@
+   }
+-  steps.push({ answer: encodeMazeTrail(trail, cols), atMs: t });
++  steps.push({ answer: joinGateTimes(encodeMazeTrail(trail, cols), gateTimes), atMs: t });
+   return { steps };
+--- a/scripts/d3-speed-ladder-check.ts
++++ b/scripts/d3-speed-ladder-check.ts
+@@ -36,2 +36,6 @@
+ import type { PuzzleData, PuzzleType } from "../src/lib/duel/types";
++
++// Proposed for review, 14 Dec 2026 (the Speed redesign's Flash tapRev 9): this check proves the deals before it
++// (speed-redesign-ladder-check measures tapRev 9's levels).
++setDealPin("speedPreRedesign", true);
+
+--- a/scripts/d3-speed-oracles.ts
++++ b/scripts/d3-speed-oracles.ts
+@@ -17,3 +17,3 @@
+ import { encodeWhackRun } from "../src/lib/duel/whack";
+-import { clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W, type ClayState } from "../src/lib/arcade/clayShoot";
++import { clayBarrelOf, clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_RELOAD, CLAY_INPUT_SHOT, CLAY_RELOAD_TICKS, CLAY_W, type ClayState } from "../src/lib/arcade/clayShoot";
+ import { encodeClayRun } from "../src/lib/duel/clayShoot";
+@@ -94,2 +94,18 @@
+     if (t - lastShot < LIMIT_MOVE_TICKS) return null;
++    // clayRev 13 (the double barrel): with both barrels spent, the swipe down to reload (a move), then wait for it.
++    const barrel = clayBarrelOf(s);
++    if (barrel && barrel.rl >= 0 && t < barrel.rl) return null;
++    // Empty, or not full in a lull: no clay in the air and none launching before the reload is done.
++    const lull = (): boolean => {
++      for (let i = 0; i < s.status.length; i++) {
++        if (s.status[i] === CLAY_FLYING) return false;
++        const at = s.schedule.launch[i]!;
++        if (s.status[i] !== 2 && s.status[i] !== 3 && at >= t && at + LIMIT_REACT_MOVE_TICKS < t + CLAY_RELOAD_TICKS) return false;
++      }
++      return true;
++    };
++    if (barrel && barrel.rl < 0 && (barrel.sh <= 0 || (barrel.sh < 2 && lull()))) {
++      lastShot = t;
++      return { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 };
++    }
+     // The flying clay launched first, once a person could have reacted to it.
+--- a/scripts/d6-strategy-levels-check.ts
++++ b/scripts/d6-strategy-levels-check.ts
+@@ -31,2 +31,3 @@
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { withSeededRandom } from "../src/lib/duel/random";
+@@ -259,3 +260,3 @@
+     for (let n = 0; n < 4; n++) {
+-      const p = dealAt("inkbridge", l, n);
++      const p = withDealOptions({ pins: ["strategyPreRedesign"] }, () => dealAt("inkbridge", l, n));
+       check(p.inkRev === INK_REV_D6 && p.level === l, `inkbridge ${l} ${n}: inkRev 16, level ${l}`);
+@@ -287,3 +288,3 @@
+   for (let n = 0; n < 4; n++) {
+-    const p = dealAt("inkbridge", "normal", n);
++    const p = withDealOptions({ pins: ["strategyPreRedesign"] }, () => dealAt("inkbridge", "normal", n));
+     check(p.inkRev === INK_REV_D6 && !("level" in p), `inkbridge normal ${n}: inkRev 16, no level`);
+--- a/scripts/deal-identity-check.ts
++++ b/scripts/deal-identity-check.ts
+@@ -124,3 +124,3 @@
+     // Changed with Joe's approval, 22 Nov 2026 (D3, re-applied after D2 and D4): its layers d3Speed and d3Maze, last.
+-    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++    ok(DEAL_LAYERS.map((l) => l.name).join(" ") === "standard pipesPlaced puzzleNotes parMoves operatorGaps partialCredit wordNov7 notesFree gameReviewNov15 logicOverhaul1 logic2 numberOverhaul patternNov15 wordOverhaul attentionOverhaul speedOverhaul pyramidPartial ballparkBullseyes topsyLine d3Speed d3Maze wordStar attentionRedesign patternDec14 numberRedesign wordRedesign regionsGiven towerScatter floodWide killerSudoku logicDeadline", "the layers in their order"); // Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+     const names = new Set<DealPin>(DEAL_PIN_NAMES);
+@@ -183,3 +183,3 @@
+     // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): mahjongPreOvercharge, tripeaksPreOvercharge, pyramidPreOvercharge, clayPreOvercharge, whackPreOvercharge, 106.
+-    ok(names.size === 106, `106 era switches (${names.size})`);
++    ok(names.size === 135, `135 era switches (${names.size})`);
+   },
+--- a/scripts/deal-identity-lib.ts
++++ b/scripts/deal-identity-lib.ts
+@@ -152,3 +152,3 @@
+ // (d6-cards-levels-check and d6-sports-levels-check prove D6's).
+-export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
++export const POST_RECORDING_PINS: readonly DealPin[] = ["minesPreLogic", "preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "preNumberOverhaul", "preCheckoutLevels", "preKakuroLevels", "preMeasureLevels", "preBalanceLevels", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "orbitPreGrace", "flipPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "matchupPreIce2", "minigolfPreCourse", "sportsPreOverhaul", "racingPreCircuits", "prePyramidPartial", "preBallparkBullseyes", "preTopsyLine", "preD3Speed", "preD3Maze", "preWordStar", "ricoPreMid", "burstPreSmall", "wavPreWide", "skylinePreCount", "orbitPreLost", "swingPreLadder", "bastionPreLadder", "beatPreLanes", "blockfallPreLevels", "hoverPreFit", "snakePreLadder", "rallyPreLadder", "breakerPreLadder", "pinballPreLadder", "flipPreLadder", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "d6PreLevels", "pyramidPreSpeed22", "matchupPreD6", "balltrackPreD6", "inkPreD6", "minigolfPreD6", "breakerPreOvercharge", "matchupPreOvercharge", "skylinePreOvercharge", "snakePreOvercharge", "blockfallPreOvercharge", "hoverPreOvercharge", "burstPreOvercharge", "wavPreOvercharge", "pinballPreOvercharge", "rallyPreOvercharge", "beatPreOvercharge", "crossPreOvercharge", "ricoPreOvercharge", "bastionPreOvercharge", "orbitPreOvercharge", "bubblePreOvercharge", "balltrackPreOvercharge", "mahjongPreOvercharge", "tripeaksPreOvercharge", "pyramidPreOvercharge", "clayPreOvercharge", "whackPreOvercharge", "strategyPreVisual", "strategyPreRedesign", "burstPreRedesign", "burstPreDirectional", "wavPreRedesign", "crossPreFast", "crossPreRedesign", "freecellPreTable", "tripeaksPreTable", "tripeaksPreStock", "mahjongPreTurtle", "preAttentionRedesign", "swingPreLight", "ricoPreVines", "ricoPreGestures", "skylinePreGold", "flipPreCorridor", "hoverPreZoom", "breakerPreSmooth", "blockfallPreChain", "prePatternDec14", "preNumberRedesign", "speedPreRedesign", "preWordRedesign", "preRegionsGiven", "preTowerScatter", "floodPreWide", "preLogicDeadline", "preKiller"]; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps) (the five, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps) (the four, appended); Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) (the five, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13) (skylinePreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's matchupRev 15) (matchupPreOvercharge, appended); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14) (breakerPreOvercharge, appended); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's); Changed with Joe's approval, 27 Nov 2026 (re-applied against main at the 27 Nov merge: D5's fifteen pins after main's list) D6's twelve (fivehandsPre128, poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase, racingPreFive, d6PreLevels, pyramidPreSpeed22, matchupPreD6, balltrackPreD6, inkPreD6, minigolfPreD6; Changed with Joe's approval, 23 and 27 Nov 2026) re-applied on top of D5's at D6's merge of main after #485, 27 Nov 2026.
+
+@@ -232,3 +232,3 @@
+   // poolPreFifth, tiltPreThree, freecellPrePar98, tripeaksPreEase and racingPreFive, so rooms compare on the stamps recorded.
+-  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
++  return withPostRecordingPins(() => roomDigestsNow(seeds), ["preGameReviewNov15", "preNotesFree", "preLogicOverhaul1", "preLogic2", "prePatternNov15", "preWordOverhaul", "preAttentionOverhaul", "preSpeedOverhaul", "preRetro", "flipPreGrace", "orbitPreGrace", "skylinePreLives", "ricoPreBig", "swingPreBig", "orbitPreBig", "bastionPreLevels", "bubblePreFast", "inkPreHills", "minigolfPreCourse", "sportsPreOverhaul", "preD3Speed", "preD3Maze", "preWordStar", "fivehandsPre128", "poolPreFifth", "tiltPreThree", "freecellPrePar98", "tripeaksPreEase", "racingPreFive", "mahjongPreOvercharge", "strategyPreVisual", "strategyPreRedesign", "burstPreRedesign", "burstPreDirectional", "wavPreRedesign", "crossPreFast", "crossPreRedesign", "freecellPreTable", "tripeaksPreTable", "tripeaksPreStock", "mahjongPreTurtle", "preAttentionRedesign", "swingPreLight", "ricoPreVines", "ricoPreGestures", "skylinePreGold", "flipPreCorridor", "hoverPreZoom", "breakerPreSmooth", "blockfallPreChain", "prePatternDec14", "preNumberRedesign", "speedPreRedesign", "preWordRedesign", "preRegionsGiven", "preTowerScatter", "floodPreWide", "preLogicDeadline", "preKiller"]); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps) (mahjongPreOvercharge appended: room 19 deals Mahjong); Changed with Joe's approval, 26 Nov 2026 (re-applied against main at the 27 Nov merge: D1's after D2's, D4's and D3's)
+ }
+--- a/scripts/depth-wordhunt-new.ts
++++ b/scripts/depth-wordhunt-new.ts
+@@ -12,2 +12,3 @@
+ import { pinPreDepth } from "../src/lib/duel/wordDepth";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
+ import { scoreWordHuntDepth, wordHuntValue, WORDHUNT_REV_DEPTH } from "../src/lib/duel/wordHunt";
+@@ -106,3 +107,6 @@
+   // Texts.
++  // Proposed for review, 14 Dec 2026: the help as it reads before the Word redesign (word-redesign-check proves rev 6's).
++  const redesign = pinPreWordRedesign(true);
+   const help = PUZZLE_INSTRUCTIONS.wordhunt;
++  pinPreWordRedesign(redesign);
+   // The text pass (F2, 4 Nov 2026) says "×1.5" in words: "extra for 6-letter words, double for 7 or more, double again through
+--- a/scripts/fission-carry-check.ts
++++ b/scripts/fission-carry-check.ts
+@@ -79,4 +79,4 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14): the next two lines read burstRev 14.
+-ok(generateBurst().burstRev === BURST_REV_OVERCHARGE, "rooms deal burstRev 15 (burstRev 14's play with Overcharge; burstRev 13 with the middle atoms; burstRev 11 before the Retro overhaul; was 9)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 15 (was 9); ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok(generateBurst().burstRev === 17, "rooms deal burstRev 17"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok(LIVE_BANDS.burst.rev === 17 && roundMaxFor("burst") === 200, "LIVE_BANDS deals burstRev 17 (was 9); ROUND_MAX 200"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ ok(burstWorldHFor(BURST_REV_CARRY) === BURST_TALL_H, "the 390 × 650 world");
+--- a/scripts/flip-deal-check.ts
++++ b/scripts/flip-deal-check.ts
+@@ -51,3 +51,3 @@
+   ok(new Set(Array.from({ length: 4000 }, (_, n) => flipDealSeed(n * 7919 + 3))).size === FLIP_DEAL.length, "room seeds reach every course in the deal");
+-  ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 13 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
++  ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 15 on its core line (flipRev 12 on flipRev 11's until 15 Nov 2026)");
+   ok(entry.rev === FLIP_REV_GRACE && entry.before === FLIP_REV_DEAL, "the arcade-standard entry is flipRev 13, after 12");
+@@ -56,3 +56,3 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the intro demo is recorded on the live stamp (scripts/action-demos-check.ts).
+-  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== FLIP_REV_GRACE\) return null/.test(demo), "the intro demo plays one recorded on flipRev 13 (the stamp rooms deal)");
++  ok(/demo\?\.puzzle\.type === "flip" && demo\.puzzle\.flipRev !== 15\) return null/.test(demo), "the intro demo plays one recorded on flipRev 15 (the stamp rooms deal)");
+ }
+--- a/scripts/flip-ladder-check.ts
++++ b/scripts/flip-ladder-check.ts
+@@ -46,3 +46,4 @@
+ import { pinFlipPreLadder } from "../src/lib/duel/arcade.server";
+-import { DEAL_PINS } from "../src/lib/duel/dealEra";
++import { DEAL_PINS, setDealPin } from "../src/lib/duel/dealEra";
++setDealPin("flipPreCorridor", true);
+ import { FLIP_LADDER_DEALS } from "../src/lib/duel/flipLadderDeals.server";
+--- a/scripts/flip-overhaul-check.ts
++++ b/scripts/flip-overhaul-check.ts
+@@ -102,3 +102,8 @@
+   for (let k = 0; k < 30; k++) {
+-    const p = generatePuzzle("flip" as any) as any;
++    const { setDealPin } = await import("../src/lib/duel/dealEra");
++    const prior = setDealPin("flipPreCorridor", true);
++    const p = (() => {
++      try { return generatePuzzle("flip" as any) as any; }
++      finally { setDealPin("flipPreCorridor", prior); }
++    })();
+     ok(p.flipRev === FLIP_REV_GRACE && FLIP_DEAL_V13.includes(p.seed), `deal ${k}: flipRev 13 on a proved course (${p.flipRev}, ${p.seed})`);
+@@ -108,3 +113,3 @@
+   ok(FLIP_DEAL_V13.length === 260 && built.dropped.length === 0, `all 260 witness courses dealt (${FLIP_DEAL_V13.length}; left out ${built.dropped.join(", ")})`);
+-  ok(LIVE_BANDS.flip.rev === FLIP_REV_GRACE && LIVE_BANDS.flip.curve === F.FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 13's core line");
++  ok(LIVE_BANDS.flip.rev === 15 && LIVE_BANDS.flip.curve === F.FLIP_V13_BAND_CURVE, "LIVE_BANDS reads flipRev 15's core line");
+   ok(entry.rev === FLIP_REV_GRACE && entry.before === FLIP_REV_DEAL && entry.spec === F.FLIP_V13, "the arcade-standard entry is flipRev 13, after 12");
+--- a/scripts/hover-ladder-check.ts
++++ b/scripts/hover-ladder-check.ts
+@@ -117,5 +117,5 @@
+   pinPreRetro(wasRetro);
+-  ok(LIVE_BANDS.hover.rev === HOVER_REV_FIT + 1 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS names hoverRev 13 (hoverRev 12's play with Overcharge) and its core line"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-  ok(/hoverRev=13\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 13 (${PRACTICE_STAMPS.hover})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-  ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === HOVER_REV_FIT, "practice's definition deals hoverRev 12");
++  ok(LIVE_BANDS.hover.rev === 14 && LIVE_BANDS.hover.curve === HOVER_V12_BAND_CURVE, "LIVE_BANDS names hoverRev 14 (zoomed course) and its core line");
++  ok(/hoverRev=14\b/.test(PRACTICE_STAMPS.hover ?? ""), `practice stamps name hoverRev 14 (${PRACTICE_STAMPS.hover})`);
++  ok((hoverPuzzle.generate() as unknown as { hoverRev: number }).hoverRev === 14, "practice's definition deals hoverRev 14");
+   const keys = Object.keys(HOVER_LEVEL_DEALS).sort().join();
+--- a/scripts/hover-proof-player.ts
++++ b/scripts/hover-proof-player.ts
+@@ -84,3 +84,3 @@
+     d += hoverScrollOf(s, g);
+-    while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R)) g++;
++    while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R))) g++;
+     out.push(d);
+@@ -101,3 +101,3 @@
+   let H = 0;
+-  while (H < 219 && dist[H + 1]! + HOVER_DISC_X + HOVER_DISC_R < known) H++;
++  while (H < 219 && dist[H + 1]! + HOVER_DISC_X + (s.discR ?? HOVER_DISC_R) < known) H++;
+   H = Math.max(1, H);
+@@ -110,5 +110,5 @@
+       const left = p.x0 - d;
+-      if (!(left + HOVER_PILLAR_W > HOVER_DISC_X - HOVER_DISC_R && left < HOVER_DISC_X + HOVER_DISC_R)) continue;
+-      const ranges: [number, number][] = [[hoverGapTop(p, t0 + k) + HOVER_DISC_R, hoverGapTop(p, t0 + k) + p.gapH - HOVER_DISC_R]];
+-      if (p.gap2Top !== undefined) ranges.push([p.gap2Top + HOVER_DISC_R, p.gap2Top + (p.gap2H ?? 0) - HOVER_DISC_R]);
++      if (!(left + HOVER_PILLAR_W > HOVER_DISC_X - (s.discR ?? HOVER_DISC_R) && left < HOVER_DISC_X + (s.discR ?? HOVER_DISC_R))) continue;
++      const ranges: [number, number][] = [[hoverGapTop(p, t0 + k) + (s.discR ?? HOVER_DISC_R), hoverGapTop(p, t0 + k) + p.gapH - (s.discR ?? HOVER_DISC_R)]];
++      if (p.gap2Top !== undefined) ranges.push([p.gap2Top + (s.discR ?? HOVER_DISC_R), p.gap2Top + (p.gap2H ?? 0) - (s.discR ?? HOVER_DISC_R)]);
+       let tight: [number, number] | null = null;
+@@ -116,3 +116,3 @@
+       if (p.tightTop !== undefined) {
+-        tight = [p.tightTop + HOVER_DISC_R, p.tightTop + (p.tightH ?? 0) - HOVER_DISC_R];
++        tight = [p.tightTop + (s.discR ?? HOVER_DISC_R), p.tightTop + (p.tightH ?? 0) - (s.discR ?? HOVER_DISC_R)];
+         if (left <= HOVER_DISC_X && HOVER_DISC_X <= left + HOVER_PILLAR_W) centre = hoverCentreY(p);
+@@ -130,3 +130,3 @@
+     if (k > H && k - APEX_TICKS - 2 <= H) {
+-      const end = p.x0 + HOVER_PILLAR_W + HOVER_DISC_R - HOVER_DISC_X;
++      const end = p.x0 + HOVER_PILLAR_W + (s.discR ?? HOVER_DISC_R) - HOVER_DISC_X;
+       while (k < 218 && dist[k]! < end) k++;
+@@ -142,3 +142,3 @@
+     if (x0 - HOVER_STAR_R >= known) return;
+-    const reach = HOVER_DISC_R + HOVER_STAR_R;
++    const reach = (s.discR ?? HOVER_DISC_R) + HOVER_STAR_R;
+     let from = -1;
+@@ -165,3 +165,3 @@
+   let aim = bottom >> 1;
+-  const nextAny = s.pillars.find((p) => p.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R) > dist[H]!);
++  const nextAny = s.pillars.find((p) => p.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R)) > dist[H]!);
+   const next = nextAny && knownPillar(nextAny) ? nextAny : undefined;
+@@ -189,3 +189,3 @@
+       const dy = it.y(t0 + k) - y;
+-      const rr = HOVER_DISC_R + it.r - 64;
++      const rr = (s.discR ?? HOVER_DISC_R) + it.r - 64;
+       return dx * dx + dy * dy <= rr * rr;
+@@ -200,3 +200,3 @@
+           const y = n.y + v;
+-          if (y - HOVER_DISC_R <= 512 || y + HOVER_DISC_R >= bottom - 512) continue;
++          if (y - (s.discR ?? HOVER_DISC_R) <= 512 || y + (s.discR ?? HOVER_DISC_R) >= bottom - 512) continue;
+           if (b) {
+@@ -258,6 +258,6 @@
+       let k = H;
+-      const enter = next.x0 - (HOVER_DISC_X + HOVER_DISC_R);
++      const enter = next.x0 - (HOVER_DISC_X + (s.discR ?? HOVER_DISC_R));
+       let d = dist[H]!;
+       let g = s.gates;
+-      while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R)) g++;
++      while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R))) g++;
+       while (d < enter && k < H + 200) {
+@@ -268,5 +268,5 @@
+       const gt = hoverGapTop(next, t0 + k);
+-      if (next.tightTop !== undefined) nextGaps.push([next.tightTop + HOVER_DISC_R, next.tightTop + (next.tightH ?? 0) - HOVER_DISC_R]);
+-      nextGaps.push([gt + HOVER_DISC_R, gt + next.gapH - HOVER_DISC_R]);
+-      if (next.gap2Top !== undefined) nextGaps.push([next.gap2Top + HOVER_DISC_R, next.gap2Top + (next.gap2H ?? 0) - HOVER_DISC_R]);
++      if (next.tightTop !== undefined) nextGaps.push([next.tightTop + (s.discR ?? HOVER_DISC_R), next.tightTop + (next.tightH ?? 0) - (s.discR ?? HOVER_DISC_R)]);
++      nextGaps.push([gt + (s.discR ?? HOVER_DISC_R), gt + next.gapH - (s.discR ?? HOVER_DISC_R)]);
++      if (next.gap2Top !== undefined) nextGaps.push([next.gap2Top + (s.discR ?? HOVER_DISC_R), next.gap2Top + (next.gap2H ?? 0) - (s.discR ?? HOVER_DISC_R)]);
+     }
+@@ -280,3 +280,3 @@
+         d += hoverScrollOf(s, g);
+-        while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - HOVER_DISC_R)) g++;
++        while (g < s.pillars.length && d > s.pillars[g]!.x0 + HOVER_PILLAR_W - (HOVER_DISC_X - (s.discR ?? HOVER_DISC_R))) g++;
+         k++;
+@@ -308,3 +308,3 @@
+         vu = tap ? HOVER_IMPULSE : clampV(vu + HOVER_GRAVITY);
+-        yu = Math.max(HOVER_DISC_R, yu + vu);
++        yu = Math.max((s.discR ?? HOVER_DISC_R), yu + vu);
+         su = tap ? 1 : su + 1;
+@@ -360,3 +360,3 @@
+     const seenTick = Math.max(0, s.tick - PROOF_LAG);
+-    const known = distAt[seenTick]! + HOVER_WORLD_W * FP;
++    const known = distAt[seenTick]! + (s.discR ? 367 : HOVER_WORLD_W) * FP;
+     let count = 0;
+--- a/scripts/ink-v11-check.ts
++++ b/scripts/ink-v11-check.ts
+@@ -81,3 +81,3 @@
+   const wasInk = pinInkPreClover(true);
+-  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_SPREAD === INK_REV_EXPAND + 1 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ live.rev === INK_REV_D6 && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 16 (inkRev 15's world on each level's own figures), measured against inkRev 8");
++  ok(playRevOf("inkbridge", generateInkBridge().inkRev) === INK_REV_SPREAD && INK_REV_SPREAD === INK_REV_EXPAND + 1 && /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ live.rev === 18 && INK_REV_D6 === 16 && live.strictRev === INK_REV_STRICT, "rooms dealt inkRev 11's play before inkRev 13 (inkRev 12 re-scored it on the arcade standard); LIVE_BANDS lists inkRev 18, measured against inkRev 8");
+   pinInkPreClover(wasInk);
+--- a/scripts/ink-v13-check.ts
++++ b/scripts/ink-v13-check.ts
+@@ -129,3 +129,3 @@
+   ok(generateInkBridge().inkRev === INK_REV_CLOVER, "unpinned, rooms deal inkRev 13 again");
+-  /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ ok(live.rev === INK_REV_D6 && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(INK_V13_BAND_CURVE), "LIVE_BANDS lists inkRev 16 (inkRev 15's world on each level's own figures) (inkRev 13's parts, ink-v14-check) on inkRev 13's core's straight line (12 a level), still against inkRev 8");
++  /* Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Strategy overhaul): LIVE_BANDS lists inkRev 15. */ /* Changed with Joe's approval, 27 Nov 2026 (D6): LIVE_BANDS lists inkRev 16. */ ok(live.rev === 18 && INK_REV_D6 === 16 && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(INK_V13_BAND_CURVE), "LIVE_BANDS lists inkRev 18 (inkRev 13's parts, ink-v14-check) on inkRev 13's core's straight line (12 a level), still against inkRev 8");
+   ok(roundMaxFor("inkbridge") === 200 && stdSpecMax(INK_V13_STD) === 200, "the parts total 200, the round maximum");
+--- a/scripts/ink-v14-check.ts
++++ b/scripts/ink-v14-check.ts
+@@ -144,4 +144,4 @@
+   pinInkPreHills(wasHills);
+-  ok(generateInkBridge().inkRev === INK_REV_D6, "with inkRev 15's pin off, rooms deal inkRev 16 (D6: inkRev 15's world on each level's own figures)"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+-  ok(live.rev === INK_REV_D6 && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(INK_V13_BAND_CURVE), "LIVE_BANDS lists inkRev 16 (inkRev 14's parts) on inkRev 13's straight line (12 a level), still against inkRev 8"); // Changed with Joe's approval, 27 Nov 2026 (D6)
++  ok(generateInkBridge().inkRev === 18 && INK_REV_D6 === 16, "with inkRev 15's pin off, rooms deal inkRev 18"); // Changed with Joe's approval, 27 Nov 2026 (D6)
++  ok(live.rev === 18 && INK_REV_D6 === 16 && live.strictRev === INK_REV_STRICT && JSON.stringify(live.curve) === JSON.stringify(INK_V13_BAND_CURVE), "LIVE_BANDS lists inkRev 18 (inkRev 14's parts) on inkRev 13's straight line (12 a level), still against inkRev 8"); // Changed with Joe's approval, 27 Nov 2026 (D6)
+   ok(INK_V14_STD.field === "inkRev" && INK_V14_STD.rev === INK_REV_BIG && JSON.stringify(INK_V14_STD.parts) === JSON.stringify(INK_V13_STD.parts), "inkRev 14's spec is inkRev 13's parts (levels 120, ink par 30, trick shots 20, clovers 10, speed 20)");
+--- a/scripts/ink-x200-oracle.ts
++++ b/scripts/ink-x200-oracle.ts
+@@ -15,2 +15,3 @@
+  */
++import { InkInputQueue } from "../src/lib/arcade/inkInputQueue";
+ import { inputAt, recordInput, type ArcadeInputEvent } from "../src/lib/arcade/engine";
+@@ -21,2 +22,3 @@
+   inkPhoneLine,
++  inkLiveNow,
+   INK_INPUT_LIFT,
+@@ -49,4 +51,3 @@
+   }
+-  const r = put(Math.max(t, rel), { k: INK_INPUT_RELEASE, a: 1, b: 0, c: 0, d: 0 });
+-  let presses = 1;
++  const r = put(Math.max(t, rel), { k: INK_INPUT_RELEASE, a: 0, b: 0, c: 0, d: 0 });
+   for (const lv of live) {
+@@ -55,3 +56,3 @@
+     for (let j = 0; j < pts.length; j += 2) tt = put(tt, { k: INK_INPUT_STROKE, a: pts[j]!, b: pts[j + 1]!, c: j === 0 ? 1 : 0, d: 0 }) + 1;
+-    put(tt, { k: INK_INPUT_LIFT, a: ++presses, b: 0, c: 0, d: 0 });
++    put(tt, { k: INK_INPUT_LIFT, a: 0, b: 0, c: 0, d: 0 });
+   }
+@@ -60,4 +61,22 @@
+
++/** Send a scheduled point or button through the same queue as the stage, one tick at a time. */
++export function proofInput(queue: InkInputQueue, s: InkState, ev: Ev, next?: Ev) {
++  const live = inkLiveNow(s) && s.dropping === 1;
++  if (ev.k === INK_INPUT_RELEASE) queue.press(ev.k);
++  if (ev.k === INK_INPUT_STROKE) {
++    const end = next?.k !== INK_INPUT_STROKE || next.c === 1;
++    queue.pointer(ev.c ? "down" : end ? "up" : "move", ev.a, ev.b, live);
++    if (ev.c && end) queue.pointer("up", ev.a, ev.b, live);
++  }
++  // LIFT is emitted by the preceding live pointer-up, sharing the RELEASE counter.
++  const payload = queue.next(live);
++  if (payload?.k !== ev.k) throw new Error(`Unsendable proof input at tick ${s.tick + 1}`);
++  return payload;
++}
++
+ /** Plays one level from state `s` with the given release; returns the state when the level ends (or the run does). */
+-function playLevel(game: ReturnType<typeof inkBridgeGameFor>, s0: InkState, lines: readonly number[][], rel: number, live: readonly { start: number; pts: number[] }[], log?: ArcadeInputEvent[]): InkState {
++function playLevel(game: ReturnType<typeof inkBridgeGameFor>, s0: InkState, committed: InkInputQueue, lines: readonly number[][], rel: number, live: readonly { start: number; pts: number[] }[], log?: ArcadeInputEvent[]): InkState {
++  // Trial releases branch from the same run counter. Only the selected play advances it.
++  const queue = log ? committed : new InkInputQueue();
++  queue.presses = committed.presses;
+   const at = levelInputs(lines, rel, live, s0.tick + 1);
+@@ -70,3 +89,6 @@
+     const ev = at.get(t);
+-    if (ev) recordInput(log ?? local, { ...ev, t }, game.inputRanges);
++    if (ev) {
++      const payload = proofInput(queue, s, ev, at.get(t + 1));
++      recordInput(log ?? local, { ...payload, d: 0, t }, game.inputRanges);
++    }
+     s = game.step(s, inputAt(log ?? local, t));
+@@ -93,2 +115,3 @@
+   const events: ArcadeInputEvent[] = [];
++  const queue = new InkInputQueue();
+   while (!game.isOver(s) && s.tick < game.runTicks) {
+@@ -110,7 +133,7 @@
+       let found = -1;
+-      for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (want(playLevel(game, s, lines, r, live))) found = r;
+-      if (found < 0) for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (playLevel(game, s, lines, r, live).levels > s.levels) found = r;
++      for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (want(playLevel(game, s, queue, lines, r, live))) found = r;
++      if (found < 0) for (let r = s.tick + 1; r < s.tick + 80 + span && found < 0; r++) if (playLevel(game, s, queue, lines, r, live).levels > s.levels) found = r;
+       if (found >= 0) rel = found;
+     }
+-    const next = playLevel(game, s, lines, rel, live, events);
++    const next = playLevel(game, s, queue, lines, rel, live, events);
+     if (next.level === s.level && next.levels === s.levels && !game.isOver(next) && next.fails === s.fails) break;
+@@ -129,3 +152,5 @@
+   const raw = encodeInkBridgeRun({ seed, claimedScore: score, events, inputs: [], taps: [], endTick: r.tick, checkpoints } as never);
+-  const replayed = replayInkBridgeRun(seed, raw, rev, level).score;
++  const replay = replayInkBridgeRun(seed, raw, rev, level);
++  if (replay.flagged) throw new Error(`Flagged oracle replay for seed ${seed}`);
++  const replayed = replay.score;
+   return { events, state: s, score, replayed, raw: inkFeatureRaw(s), levels: s.levels, endedSeconds: (s.endedTick || s.tick) / 60 };
+--- a/scripts/number-ballpark-bulls-check.ts
++++ b/scripts/number-ballpark-bulls-check.ts
+@@ -38,2 +38,4 @@
+ import { BALLPARK_LEGACY_LEVELS, BALLPARK_LEGACY_SEEDS, ballparkOff, ballparkTruths, keyOf, type BallparkLegacyFixture } from "./number-ballpark-bulls-record";
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Proposed for review, 14 Dec 2026
++pinPreNumberRedesign(true); // (routine consequence of the Number redesign: this check proves the bullseyes stamp)
+
+--- a/scripts/number-batch-check.ts
++++ b/scripts/number-batch-check.ts
+@@ -123,5 +123,7 @@
+   const def = puzzleDef(type);
+-  ok(ACTIVE_PUZZLE_TYPES.includes(type), `${type}: not active`);
++  // Proposed for review, 14 Dec 2026 (Operator and Brimful retired): Brimful (measure) retired; its stored rounds still replay and grade below.
++  const retired = type === "measure";
++  ok(ACTIVE_PUZZLE_TYPES.includes(type) !== retired, retired ? `${type}: still active` : `${type}: not active`);
+   ok(def.category === "number", `${type}: category ${def.category}`);
+-  ok(typesInCategory("number").includes(type), `${type}: not in the number room draw`);
++  ok(typesInCategory("number").includes(type) !== retired, retired ? `${type}: still in the number room draw` : `${type}: not in the number room draw`);
+   ok(def.timeLimitMs === LIMIT[type], `${type}: time limit ${def.timeLimitMs}`);
+--- a/scripts/number-demos-record.ts
++++ b/scripts/number-demos-record.ts
+@@ -65,3 +65,10 @@
+   await loc.scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(() => undefined);
+-  const box = await loc.boundingBox();
++  // The puzzle frame centres the board group before each paint and a merge slides tiles in: tap where it has settled.
++  let box = await loc.boundingBox();
++  for (let i = 0; i < 20 && box; i++) {
++    await pause(page, 40);
++    const again = await loc.boundingBox();
++    if (again && Math.abs(again.x - box.x) < 0.5 && Math.abs(again.y - box.y) < 0.5) break;
++    box = again;
++  }
+   if (!box) throw new Error("no box to tap");
+@@ -76,2 +83,8 @@
+
++/** A control's own value: the Number redesign's Exact tiles carry badges beside the number (its `.exr-face`). */
++async function faceText(t: ReturnType<Page["locator"]>): Promise<string> {
++  const face = t.locator(".exr-face");
++  return ((await face.count()) > 0 ? await face.first().innerText() : await t.innerText()).trim();
++}
++
+ async function tapText(page: Page, scope: ReturnType<Page["locator"]>, value: string | number, after?: number) {
+@@ -81,3 +94,3 @@
+     const t = scope.nth(i);
+-    if ((await t.innerText()).trim() === want) return tap(page, t, after);
++    if ((await faceText(t)) === want) return tap(page, t, after);
+   }
+@@ -94,3 +107,3 @@
+     const picked = stage(page).locator('[data-game-controls="numbers"] button[aria-pressed="true"]');
+-    const startsPicked = (await picked.count()) > 0 && (await picked.first().innerText()).trim() === String(s.a);
++    const startsPicked = (await picked.count()) > 0 && (await faceText(picked.first())) === String(s.a);
+     if (!startsPicked) await tapText(page, tiles(), s.a, 300);
+@@ -105,3 +118,3 @@
+       const t = all.nth(i);
+-      if ((await t.innerText()).trim() !== String(s.b)) continue;
++      if ((await faceText(t)) !== String(s.b)) continue;
+       const picked = (await t.getAttribute("aria-pressed")) === "true" || (await t.getAttribute("data-selected")) != null;
+@@ -114,3 +127,6 @@
+     }
+-    if (!done) throw new Error(`Exact: no second tile ${s.b}`);
++    if (!done) {
++      const seen = await Promise.all(Array.from({ length: n }, (_, i) => faceText(all.nth(i))));
++      throw new Error(`Exact: no second tile ${s.b} (enabled: ${seen.join(", ")}; steps ${JSON.stringify(puzzle.solution)})`);
++    }
+     // The step merges; hitting the target locks the answer at once (no Lock tap: Lock ends the round). The merge
+@@ -158,5 +174,29 @@
+   for (const [si, s] of (puzzle.stages as { lo: number; hi: number }[]).entries()) {
+-    if (si > 0) await pause(page, 900);
++    // The redesign's ruler drops the true marks for RULER_DROP_HOLD_MS (1.5 s) before the next line.
++    if (si > 0) await pause(page, (await page.locator("[data-game-stage] [data-ruler]").count()) ? 2600 : 900);
+     for (const v of puzzle.values[si]) {
+       const share = numlineShare(s, numlineValue(v));
++      // The Number redesign's Ballpark (ballparkRev 1): a tall vertical ruler, 0 at the bottom of its glass.
++      const ruler = await page.evaluate((sh) => {
++        const glass = document.querySelector<SVGRectElement>("[data-game-stage] [data-ruler] rect[fill='url(#bpr-glass)']");
++        if (!glass) return null;
++        const r = glass.getBoundingClientRect();
++        const top = r.top + 8;
++        const bot = r.bottom - 8;
++        return { x: r.left + r.width / 2, y: bot - sh * (bot - top) };
++      }, share);
++      if (ruler) {
++        const from = ruler.y + (k++ % 2 ? -36 : 36);
++        await page.mouse.move(ruler.x, from);
++        await page.mouse.down();
++        for (let i = 1; i <= 6; i++) {
++          await page.mouse.move(ruler.x, from + ((ruler.y - from) * i) / 6);
++          await pause(page, 25);
++        }
++        await pause(page, 60);
++        await page.mouse.up();
++        await pause(page, 160);
++        await tap(page, stage(page).getByRole("button", { name: /^place$/i }), 260);
++        continue;
++      }
+       const arena = stage(page).locator('[data-game-arena="board"]').first();
+--- a/scripts/number-depth-check.ts
++++ b/scripts/number-depth-check.ts
+@@ -57,2 +57,3 @@
+ import { gradeRev1Entry, NUMBER_DEPTH_REV1_FIXTURE, type Rev1Game } from "./number-depth-rev1-record";
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
+
+@@ -64,2 +65,5 @@
+ pinPreNumberOverhaul(true);
++// Proposed for review, 14 Dec 2026 (routine consequence of the Number redesign): its stamps are proved by
++// number-redesign-check; this check deals the depth stamps before them.
++pinPreNumberRedesign(true);
+
+--- a/scripts/number-human-players.ts
++++ b/scripts/number-human-players.ts
+@@ -8,7 +8,3 @@
+ import { measureMoveLimits } from "../src/lib/duel/moveLimits";
+-import type { CheckoutPuzzleData, MeasureBoardData, MeasurePuzzleData, NumberPyramidPuzzleData, TargetNumberPuzzleData } from "../src/lib/duel/types";
+-import { LARGE_TILES, decodeSteps, replayTargetSteps } from "../src/lib/duel/target";
+-import { joinTargetRounds, targetRoundPuzzle, targetRoundsOf, usesTargetRounds } from "../src/lib/duel/targetRounds";
+-import { exactMinTiles } from "../src/lib/duel/standard/number.server";
+-import { KITS } from "./puzzle-fairness/kits";
++import type { CheckoutPuzzleData, MeasureBoardData, MeasurePuzzleData, NumberPyramidPuzzleData } from "../src/lib/duel/types";
+ import { npEncodeRound, type NpPlacements } from "../src/lib/duel/numberPyramid";
+@@ -262,49 +258 @@
+ setNumberPlayer("numpyramid", pyramidPlayer);
+-
+-/* ================================ Exact ================================ */
+-
+-/**
+- * Exact's round of targets in a row (targetRounds.ts): each target played by the kit (kits-number.ts targetKit: 8 s a
+- * step for a good player, the stored route with dead ends at skill.err) at the search time its kind of board takes, the
+- * kit's own level factors read by the board, not the level: a target that needs all six from one large number is the
+- * kit's Hard (2.6 ×), one from small numbers only is its Expert (3 ×), one large and five or six numbers its Hard, and a
+- * Normal-style target today's Normal (1 ×). Targets are played in turn, the next rack after the hit's 1.1 s hold. A
+- * one-target puzzle plays the kit as it always has.
+- */
+-const TARGET_ROUND_HOLD_MS = 1100;
+-
+-function targetKind(tiles: readonly number[], target: number): "normal" | "hard" | "expert" {
+-  const large = tiles.filter((t) => LARGE_TILES.includes(t)).length;
+-  const min = exactMinTiles(tiles, target);
+-  if (min >= 6 && large === 0) return "expert";
+-  if (min >= 5 && large <= 1) return "hard";
+-  return "normal";
+-}
+-
+-function targetPlayer(p: unknown, rng: Rng, skill: Skill, limitMs: number): Play {
+-  const puzzle = p as TargetNumberPuzzleData;
+-  const kit = KITS.target!;
+-  if (!usesTargetRounds(puzzle)) return kit.play(puzzle, rng, skill, limitMs);
+-  const rounds = targetRoundsOf(puzzle);
+-  const steps: Step[] = [];
+-  const done: string[] = [];
+-  let t = 0;
+-  for (let i = 0; i < rounds.length; i++) {
+-    const one = targetRoundPuzzle(puzzle, i);
+-    const kind = targetKind(one.tiles, one.target);
+-    const tagged = (kind === "normal" ? one : { ...one, level: kind }) as TargetNumberPuzzleData;
+-    const play = kit.play(tagged, rng, skill, limitMs);
+-    let last = "";
+-    for (const st of play.steps) {
+-      steps.push({ answer: joinTargetRounds([...done, st.answer]), atMs: t + st.atMs });
+-      last = st.answer;
+-    }
+-    t += play.steps.length ? play.steps[play.steps.length - 1]!.atMs : 0;
+-    if (replayTargetSteps(one.tiles, one.target, decodeSteps(last)).distance !== 0) break;
+-    done.push(last);
+-    t += TARGET_ROUND_HOLD_MS;
+-  }
+-  return { steps };
+-}
+-
+-setNumberPlayer("target", targetPlayer);
+--- a/scripts/number-human.ts
++++ b/scripts/number-human.ts
+@@ -34,2 +34,3 @@
+ import { puzzleTimeLimitMs } from "../src/lib/duel/registry";
++import { TARGET_ROUND_SEP } from "../src/lib/duel/targetRounds";
+ import { decodeSteps } from "../src/lib/duel/target";
+@@ -85,4 +86,5 @@
+   if (type === "target") {
+-    const before = decodeSteps(prev).length;
+-    const after = decodeSteps(next).length;
++    const count = (answer: string) => answer.split(TARGET_ROUND_SEP).reduce((n, rack) => n + decodeSteps(rack).length, 0);
++    const before = count(prev);
++    const after = count(next);
+     return after >= before ? 3 * (after - before) : before - after;
+--- a/scripts/offline-check.ts
++++ b/scripts/offline-check.ts
+@@ -11,3 +11,3 @@
+  *      offline state with a way to Practice;
+- *   3. plays Meteor (arcade), Poker Squares (cards) and Eagle Eye (puzzle) to the end offline from their packs: the
++ *   3. plays Meteor (arcade), Summit (cards) and Labyrinth (puzzle) to the end offline from their packs: the
+  *      arcade and card runs show a provisional score, the puzzle "Score pending", all with the clock;
+@@ -589,3 +589,3 @@
+   check(leaks.length === 0, "packs hold no solution in the clear", [...new Set(leaks)].join(","));
+-  const opened = await unseal(packs.find((p) => p.type === "symscan")!.deals[0]!.sealed);
++  const opened = await unseal(packs.find((p) => p.type === "maze")!.deals[0]!.sealed);
+   check(typeof opened["__pub"] === "string" && typeof opened["__pack"] === "number", "a pack deal's sealed half carries its deal digest and pack seed");
+@@ -620,5 +620,5 @@
+   await backToList(page);
+-  const eagle = await playOffline(page, "symscan", 90_000);
+-  check(eagle === "queued" && (await page.locator("[data-offline-score]").innerText()).includes("Score pending"), "Eagle Eye offline: score pending");
+-  check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Eagle Eye offline: pending clock");
++  const maze = await playOffline(page, "maze", 90_000);
++  check(maze === "queued" && (await page.locator("[data-offline-score]").innerText()).includes("Score pending"), "Labyrinth offline: score pending");
++  check((await page.locator("[data-offline-result] [data-pending-clock]").count()) === 1, "Labyrinth offline: pending clock");
+   await shot(page, `pending-puzzle-${tag}`);
+--- a/scripts/overcharge-o1-check.ts
++++ b/scripts/overcharge-o1-check.ts
+@@ -217,3 +217,3 @@
+       const opts = level === "normal" ? undefined : { level };
+-      const now = withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
++      const now = withSeededRandom(9600 + n, () => withDealOptions({ pins: c.type === "burst" ? ["burstPreRedesign"] : [] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
+       const before = withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
+@@ -224,4 +224,4 @@
+   }
+-  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === c.rev, `${T}: LIVE_BANDS lists ${c.field} ${c.rev}`);
+-  ok(new RegExp(`${c.field}=${c.rev}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
++  ok(LIVE_BANDS[c.type]?.field === c.field && LIVE_BANDS[c.type]?.rev === (c.type === "burst" ? 17 : c.rev), `${T}: LIVE_BANDS lists ${c.field} ${(c.type === "burst" ? 17 : c.rev)}`);
++  ok(new RegExp(`${c.field}=${(c.type === "burst" ? 17 : c.rev)}\\b`).test(PRACTICE_STAMPS[c.type] ?? ""), `${T}: the practice stamps follow (${PRACTICE_STAMPS[c.type]})`);
+
+--- a/scripts/overcharge-o2-check.ts
++++ b/scripts/overcharge-o2-check.ts
+@@ -187,3 +187,3 @@
+       const opts = level === "normal" ? undefined : { level };
+-      const now = withSeededRandom(9600 + n, () => generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
++      const now = withSeededRandom(9600 + n, () => c.type === "cross" ? withDealOptions({ pins: ["crossPreRedesign"] }, () => generatePuzzle(c.type, opts as never)) : generatePuzzle(c.type, opts as never)) as unknown as Record<string, unknown>;
+       const before = withSeededRandom(9600 + n, () => withDealOptions({ pins: [c.pin] }, () => generatePuzzle(c.type, opts as never))) as unknown as Record<string, unknown>;
+--- a/scripts/overcharge-o4-check.ts
++++ b/scripts/overcharge-o4-check.ts
+@@ -39,3 +39,3 @@
+ import { decodeWhackRun, encodeWhackRun, replayWhackRun } from "../src/lib/duel/whack";
+-import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
++import { setDealPin, withDealOptions, type DealPin } from "../src/lib/duel/dealEra"; // Proposed for review, 14 Dec 2026: setDealPin
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
+@@ -55,2 +55,4 @@
+ import { playBonk } from "./d3-speed-players";
++// Proposed for review, 14 Dec 2026 (the Speed redesign): O4 proves the stamps before the redesign.
++setDealPin("speedPreRedesign", true);
+
+--- a/scripts/partial-credit-check.ts
++++ b/scripts/partial-credit-check.ts
+@@ -33,4 +33,5 @@
+ import { STANDARD_STAMPS } from "../src/lib/duel/standard/stamps";
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
+ import { decodeGradient, encodeGradient, gradientLocked, replayGradientAnswer } from "../src/lib/duel/jumbled";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+@@ -43,8 +44,11 @@
+ import { PARTIAL_CREDIT_SEEDS, PARTIAL_CREDIT_TYPES, casesFor, dealFor, gradientDrafts, type LegacyCase } from "./partial-credit-record";
+ import { pinPreLogicOverhaul1 } from "../src/lib/duel/logicOverhaul1";
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign";
+
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Logic overhaul): this check proves the partial-
+ // credit batch's deals, so it deals as before Polypotions' tubesRev 3 (logicOverhaul1.ts), as later batches' checks do.
+ pinPreLogicOverhaul1(true);
++// Proposed for review, 14 Dec 2026 (routine consequence of the Number redesign): deals as before exactParRev 1.
++pinPreNumberRedesign(true);
+
+ const failures: string[] = [];
+@@ -94,4 +98,7 @@
+ // unblockRev 4 (patternNov15.ts), so this section, written for the partial-credit stamps, deals the era before it.
+ const prePatternNov15 = pinPrePatternNov15(true);
++// The Logic redesign (14 Dec 2026, towerScatter.ts): Hanoi's live deal moved on to towerRev 2 (a new board, the scattered
++// start), so this section, written for the partial-credit stamps, deals the era before it too. Changed with Joe's approval, 15 Dec 2026.
++const preTowerScatter = pinPreTowerScatter(true);
+ for (const type of PARTIAL_CREDIT_TYPES) {
+   const st = PARTIAL_CREDIT_STAMPS[type]!;
+@@ -115,4 +122,5 @@
+ }
+ pinPrePatternNov15(prePatternNov15);
++pinPreTowerScatter(preTowerScatter);
+
+ /* ------------------------------------------------------------------ 3. the rules on the new stamps */
+--- a/scripts/pattern-demos-check.ts
++++ b/scripts/pattern-demos-check.ts
+@@ -69,3 +69,6 @@
+
+-const demos = loadPatternDemos();
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++const archived = loadPatternDemos();
++const current = loadPatternDemos("scripts/fixtures/pattern-dec14-demos.json");
++const demos = archived.map(d => current.find(c => c.game === d.game) ?? d);
+
+@@ -100,2 +103,16 @@
+
++// Keep the archive as a separate byte and score comparison on its original deals.
++const was = pinPrePatternDec14(true);
++try {
++  for (const { game, row, run } of archived) {
++    const old = introExample(game);
++    ok(JSON.stringify(row) === readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8").trim(), game + ": archived bytes");
++    ok(samePuzzle(splitPuzzle(old).pub, row.puzzle), game + ": archived deal");
++    const { ms, received } = practiceTrustedMs(old, run.msRemaining, run.msRemaining);
++    const grade = gradeAnswer(old, run.answer, ms, run.extra as never, received);
++    ok(grade.score === run.score && grade.isCorrect === run.isCorrect && grade.storedMs === run.storedMs, game + ": archived grade");
++  }
++} finally {
++  pinPrePatternDec14(was);
++}
+ for (const demo of demos) {
+@@ -104,3 +121,4 @@
+   // 1. The row.
+-  const file = readFileSync(`src/lib/duel/bundledDemos/${game}.json`, "utf8").trim();
++  const folder = current.includes(demo) ? "patternDec14/" : "";
++  const file = readFileSync(`src/lib/duel/bundledDemos/${folder}${game}.json`, "utf8").trim();
+   ok(JSON.stringify(row) === file, `${game}: the fixture's row is the bundled demo byte for byte`);
+@@ -118,3 +136,3 @@
+   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4 (gravityRev 8's play, Normal's line 40 s).
+-  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
++  ok(st && st.key === stamp.key && stamp.rev === (game === "gravity" ? TOPSY_LINE_REV : game === "flow" ? 4 : game === "unblock" ? 5 : st.to), `${game}: the fixture's stamp is the one Normal deals today (${stamp.key} ${stamp.rev})`); // Changed with Joe's approval, 22 Nov 2026
+   ok(row.puzzle[stamp.key] === stamp.rev, `${game}: recorded on ${stamp.key} ${stamp.rev}`);
+@@ -131,4 +149,4 @@
+     const older = clone(asRow);
+-    (older.puzzle as unknown as Record<string, number>)[st.key] = st.from;
+-    ok(acceptIntroDemo(game, older) === null, `${game}: the same demo on ${st.key} ${st.from} is refused (it stops where the stamp changed)`);
++    (older.puzzle as unknown as Record<string, number>)[st.key] = game === "flow" ? 3 : game === "unblock" ? 4 : st.from;
++    ok(acceptIntroDemo(game, older) === null, `${game}: the same demo on ${st.key} ${game === "flow" ? 3 : game === "unblock" ? 4 : st.from} is refused (it stops where the stamp changed)`);
+     ok(pickIntroDemo(game, acceptIntroDemo(game, older), asRow) === asRow, `${game}: a refused live row → the bundled demo`);
+--- a/scripts/pattern-demos-save.ts
++++ b/scripts/pattern-demos-save.ts
+@@ -1,3 +1,3 @@
+ /**
+- * pattern-demos-save (15 Nov 2026): saves the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json)
++ * pattern-demos-save (15 Nov 2026): saves the current Pattern demos (December rows over the original November set)
+  * through a running dev server, exactly as the reveal's "Save as intro demo" button does. Never prompts.
+@@ -162,3 +162,5 @@
+   }
+-  const all = loadPatternDemos();
++  // Keep the archived rows available to replay checks. Only the save command overlays the new deals.
++  const current = loadPatternDemos("scripts/fixtures/pattern-dec14-demos.json");
++  const all = loadPatternDemos().map((demo) => current.find((row) => row.game === demo.game) ?? demo);
+   const unknown = games.filter((g) => !all.some((d) => d.game === g));
+--- a/scripts/pattern-overhaul-demos-check.ts
++++ b/scripts/pattern-overhaul-demos-check.ts
+@@ -35,3 +35,3 @@
+ import { pipesState } from "../src/lib/duel/logic";
+-import { flowDrawStep, verifyFlow } from "../src/lib/duel/flow";
++import { flowDrawStep, flowGrid, flowSquares, verifyFlow } from "../src/lib/duel/flow";
+ import { absoluteCells, blockGeometry, orientationOffsets, tapPose, verifyPlacements } from "../src/lib/duel/blockParty";
+@@ -159,2 +159,4 @@
+   const p = row.puzzle as { pairs: { colour: string; a: number; b: number }[]; walls: number[] };
++  const shape = flowGrid(row.puzzle as { cols?: number; rows?: number });
++  const squares = flowSquares(row.puzzle);
+   const grid = fitGrid(log, drags.flatMap((a) => [a.args.from, a.args.to]), 9);
+@@ -174,3 +176,3 @@
+       if (active === null || cell < 0) continue;
+-      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true);
++      const step = flowDrawStep(paths, active, cell, p.pairs, p.walls, restart, true, shape, squares);
+       ok(!step.rejected, `flow: the drag at ${d.t} ms never steps where the rules refuse (square ${cell})`);
+@@ -183,3 +185,3 @@
+   }
+-  const verdict = verifyFlow(p.pairs, paths, p.walls);
++  const verdict = verifyFlow(p.pairs, paths, p.walls, shape, squares);
+   ok(verdict.solved, `flow: the drags join all ${p.pairs.length} pairs and fill the board (${verdict.pairsJoined} joined, ${verdict.filled} filled)`);
+@@ -289,3 +291,4 @@
+   if (!row) continue;
+-  const bytes = readFileSync(`src/lib/duel/bundledDemos/${game}.json`).length;
++  const folder = ["flow", "iceslide", "gravity"].includes(game) ? "patternDec14/" : "";
++  const bytes = readFileSync(`src/lib/duel/bundledDemos/${folder}${game}.json`).length;
+   ok(bytes <= MAX_BYTES, `${game}: ${bytes} bytes (at most ${MAX_BYTES})`);
+@@ -307,3 +310,3 @@
+   // Changed with Joe's approval, 22 Nov 2026: Topsy-Turvy's demo is on gravityRev 9, the stamp Normal deals since D4.
+-  const dealtRev = game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
++  const dealtRev = game === "flow" ? 4 : game === "gravity" ? TOPSY_LINE_REV : stamp.to; // Changed with Joe's approval, 22 Nov 2026
+   ok((row.puzzle as unknown as Record<string, number>)[stamp.key] === dealtRev, `${game}: recorded on ${stamp.key} ${dealtRev}`); // Changed with Joe's approval, 22 Nov 2026
+@@ -325,4 +328,4 @@
+   const older = clone(row);
+-  (older.puzzle as unknown as Record<string, number>)[stamp.key] = stamp.from;
+-  ok(acceptIntroDemo(game, older) === null, `${game}: a live row on ${stamp.key} ${stamp.from} is refused`);
++  (older.puzzle as unknown as Record<string, number>)[stamp.key] = game === "flow" ? 3 : stamp.from;
++  ok(acceptIntroDemo(game, older) === null, `${game}: a live row on ${stamp.key} ${game === "flow" ? 3 : stamp.from} is refused`);
+   ok(pickIntroDemo(game, acceptIntroDemo(game, older), row) === row, `${game}: a refused live row → the bundled demo`);
+--- a/scripts/pattern-overhaul-flow-check.ts
++++ b/scripts/pattern-overhaul-flow-check.ts
+@@ -36,2 +36,3 @@
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
+ import { PUZZLE_INSTRUCTIONS } from "../src/lib/duel/instructions";
+@@ -52,2 +53,4 @@
+ type Flow = Extract<PuzzleData, { type: "flow" }>;
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++pinPrePatternDec14(true);
+
+--- a/scripts/pattern-overhaul-flow-levels-check.ts
++++ b/scripts/pattern-overhaul-flow-levels-check.ts
+@@ -30,2 +30,3 @@
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
++import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
+ import { encodeFlowPaths, flowCellCount, flowGrid, FLOW_COLOUR_HEX } from "../src/lib/duel/flow";
+@@ -61,2 +62,4 @@
+ type Flow = Extract<PuzzleData, { type: "flow" }>;
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++pinPrePatternDec14(true);
+ const deal = (level: Level, seed: number) =>
+--- a/scripts/pattern-overhaul-push-check.ts
++++ b/scripts/pattern-overhaul-push-check.ts
+@@ -51,2 +51,5 @@
+ const { PATTERN_NOV15_STAMPS } = await import("../src/lib/duel/patternNov15");
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+--- a/scripts/pattern-overhaul-push-levels-check.ts
++++ b/scripts/pattern-overhaul-push-levels-check.ts
+@@ -50,2 +50,5 @@
+ const { withSeededRandom } = await import("../src/lib/duel/random");
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { puzzleTimeLimitMs } = await import("../src/lib/duel/registry");
+--- a/scripts/pattern-overhaul-unblock-check.ts
++++ b/scripts/pattern-overhaul-unblock-check.ts
+@@ -48,2 +48,5 @@
+ const { pinPrePatternNov15 } = await import("../src/lib/duel/patternNov15");
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ const { PUZZLE_INSTRUCTIONS } = await import("../src/lib/duel/instructions");
+@@ -336,3 +339,3 @@
+   // (routine consequence of the Pattern overhaul).
+-  check(/!isSolved\(next, N\) && goldLaneClear\(next, N\) && !goldLaneClear\(vehicles, N\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
++  check(/!isSolved\(next, (N|lot)\) && goldLaneClear\(next, \1\) && !goldLaneClear\(vehicles, \1\)/.test(stage), "the glint isn't limited to a move that opens the lane short of the solve");
+   const blocked: UnblockVehicle[] = [
+--- a/scripts/pattern-overhaul-unblock-levels-check.ts
++++ b/scripts/pattern-overhaul-unblock-levels-check.ts
+@@ -58,2 +58,5 @@
+ const { UNBLOCK_WALL, UNBLOCK_LOT6_SPRITE } = await import("../src/components/puzzles/pattern/unblockArt");
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++const { pinPrePatternDec14 } = await import("../src/lib/duel/patternDec14");
++pinPrePatternDec14(true);
+ type UnblockPuzzleData = import("../src/lib/duel/types").UnblockPuzzleData;
+--- a/scripts/puzzle-fairness/kits-engine.ts
++++ b/scripts/puzzle-fairness/kits-engine.ts
+@@ -38,3 +38,3 @@
+ import {
+-  clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W,
++  clayCheckpoint, clayGameFor, clayGravity, clayWorldH, CLAY_BIRD_FLYING, CLAY_CHECKPOINT_INTERVAL, CLAY_FLYING, CLAY_INPUT_SHOT, CLAY_W, CLAY_INPUT_RELOAD, clayBarrelOf,
+   type ClayState,
+@@ -501,3 +501,4 @@
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): the kit plays whackRev 6 (whackRev 5 with one Overcharge window) on its own game too.
+-  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
++  // Proposed for review, 14 Dec 2026: whackRev 7 (the Speed redesign's lawn) is its own game too.
++  return drive(whackGameFor(p.type === "whack" && (p.whackRev === 3 || p.whackRev === 4 || p.whackRev === 5 || p.whackRev === 6 || p.whackRev === 7) ? p.whackRev : undefined, p.type === "whack" ? p.bonkLevel : undefined), p.type === "whack" ? p.seed : 1, "whack", whackCheckpoint, WHACK_CHECKPOINT_INTERVAL, encodeWhackRun, pick);
+ }
+@@ -649,2 +650,10 @@
+       if (pending || t < nextFree) return null;
++      // Proposed for review, 14 Dec 2026: clayRev 13's double barrel. With both shells spent, the swipe down to
++      // reload after a reaction; no shot while it reloads.
++      const barrel = clayBarrelOf(s);
++      if (barrel && barrel.rl >= 0) return null;
++      if (barrel && barrel.sh <= 0) {
++        pending = { tick: t + ticks(react(rng, skill)), ev: { k: CLAY_INPUT_RELOAD, a: 0, b: 0, c: 0 } };
++        return null;
++      }
+       // The clay that leaves soonest among those in flight (oldest launch first).
+--- a/scripts/puzzle-fairness/kits-number.ts
++++ b/scripts/puzzle-fairness/kits-number.ts
+@@ -19,3 +19,5 @@
+ } from "../../src/lib/duel/types";
+-import { applyOperation, encodeSteps, TARGET_OPERATORS } from "../../src/lib/duel/target";
++import { targetRoundPuzzle, targetRoundsOf, joinTargetRounds, usesTargetRounds } from "../../src/lib/duel/targetRounds";
++import { exactMinTiles } from "../../src/lib/duel/standard/number.server";
++import { applyOperation, LARGE_TILES, decodeSteps, replayTargetSteps, encodeSteps, TARGET_OPERATORS } from "../../src/lib/duel/target";
+ import { equationStageCorrect, joinStages } from "../../src/lib/duel/stagedRounds";
+@@ -47,4 +49,4 @@
+ import { puzzleLevel } from "../../src/lib/levels/levels";
+-import { encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
+-import { atLevel, thinkMs, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
++import { BALLPARK_LINE_MS, encodeNumline, numlineHiddenEnd, numlineShare, numlineValue, NUMLINE_SCALE, NUMLINE_TOTAL, NUMLINE_ITEMS } from "../../src/lib/duel/numline";
++import { atLevel, thinkMs, type Play, type Skill, type PuzzleKit, type Rng, type SpamPlay, type Step } from "./kit";
+
+@@ -96,3 +98,3 @@
+
+-const targetKit: PuzzleKit = {
++const singleTargetKit: PuzzleKit = {
+   type: "target",
+@@ -169,2 +171,50 @@
+ };
++
++/* ================================ Exact ================================ */
++
++/**
++ * Exact's round of targets in a row (targetRounds.ts): each target played by the kit (kits-number.ts targetKit: 8 s a
++ * step for a good player, the stored route with dead ends at skill.err) at the search time its kind of board takes, the
++ * kit's own level factors read by the board, not the level: a target that needs all six from one large number is the
++ * kit's Hard (2.6 ×), one from small numbers only is its Expert (3 ×), one large and five or six numbers its Hard, and a
++ * Normal-style target today's Normal (1 ×). Targets are played in turn, the next rack after the hit's 1.1 s hold. A
++ * one-target puzzle plays the kit as it always has.
++ */
++const TARGET_ROUND_HOLD_MS = 1100;
++
++function targetKind(tiles: readonly number[], target: number): "normal" | "hard" | "expert" {
++  const large = tiles.filter((t) => LARGE_TILES.includes(t)).length;
++  const min = exactMinTiles(tiles, target);
++  if (min >= 6 && large === 0) return "expert";
++  if (min >= 5 && large <= 1) return "hard";
++  return "normal";
++}
++
++function targetPlayer(p: unknown, rng: Rng, skill: Skill, limitMs: number): Play {
++  const puzzle = p as TargetNumberPuzzleData;
++  const kit = singleTargetKit;
++  if (!usesTargetRounds(puzzle)) return kit.play(puzzle, rng, skill, limitMs);
++  const rounds = targetRoundsOf(puzzle);
++  const steps: Step[] = [];
++  const done: string[] = [];
++  let t = 0;
++  for (let i = 0; i < rounds.length; i++) {
++    const one = targetRoundPuzzle(puzzle, i);
++    const kind = targetKind(one.tiles, one.target);
++    const tagged = (kind === "normal" ? one : { ...one, level: kind }) as TargetNumberPuzzleData;
++    const play = kit.play(tagged, rng, skill, limitMs);
++    let last = "";
++    for (const st of play.steps) {
++      steps.push({ answer: joinTargetRounds([...done, st.answer]), atMs: t + st.atMs });
++      last = st.answer;
++    }
++    t += play.steps.length ? play.steps[play.steps.length - 1]!.atMs : 0;
++    if (replayTargetSteps(one.tiles, one.target, decodeSteps(last)).distance !== 0) break;
++    done.push(last);
++    t += TARGET_ROUND_HOLD_MS;
++  }
++  return { steps };
++}
++
++const targetKit: PuzzleKit = { ...singleTargetKit, play: targetPlayer };
+
+@@ -943,2 +993,3 @@
+     puzzle.stages.forEach((stage, s) => {
++      if (s > 0 && puzzle.numberClockRev) rec.wait(BALLPARK_LINE_MS);
+       for (let i = 0; i < NUMLINE_ITEMS; i++) {
+--- a/scripts/puzzle-fairness/kits-pattern.ts
++++ b/scripts/puzzle-fairness/kits-pattern.ts
+@@ -7,3 +7,3 @@
+ import type { PuzzleData, BlockPlacement, MirrorPlacement, MirrorKind } from "../../src/lib/duel/types";
+-import { BLOCK_COLS, LASER_CELLS, LASER_MAX_FIRES, unblockCols } from "../../src/lib/duel/types";
++import { BLOCK_COLS, LASER_CELLS, LASER_MAX_FIRES, unblockLot } from "../../src/lib/duel/types";
+ import { applyMove, decodeMoves, encodeMoves, isSolved as unblockSolved, position, slideRange, type UnblockMove } from "../../src/lib/duel/unblock";
+@@ -174,4 +174,4 @@
+   const q = p as Of<"unblock">;
+-  // The lot's size (the difficulty levels: Easy's 6×6; absent = 7).
+-  const n = unblockCols(q);
++  // The lot (the difficulty levels: Easy's 6×6; absent = 7×7; unblockRev 5's tall lots their rows and exit row).
++  const n = unblockLot(q);
+   return {
+--- a/scripts/puzzle-fairness/kits-speed.ts
++++ b/scripts/puzzle-fairness/kits-speed.ts
+@@ -12,2 +12,3 @@
+ import { mazeKeyTour, mazeKeysOf } from "../../src/lib/duel/mazeKeys";
++import { PAINT_COLS, PAINT_ROWS, usesPaintedSpot } from "../../src/lib/duel/doubleTakePainted";
+ import { encodeMazeTrail, usesMazeDepth } from "../../src/lib/duel/depth/labyrinth";
+@@ -15,2 +16,4 @@
+ import { encodePairFlips, sameCard } from "../../src/lib/duel/pairmatch";
++import { pairPreviewMs } from "../../src/lib/duel/attentionRedesign";
++import { gateNextOpen, joinGateTimes, mazeGatesOf, type MazeGate } from "../../src/lib/duel/mazeGates";
+ import { leveled, mazeLevel, pairLevel, scanLevel, spotLevel, tallyLevel } from "../../src/lib/duel/attentionLevels";
+@@ -430,4 +433,8 @@
+     const lv = leveled(d) ? spotLevel(d) : null;
+-    const cellsScale = lv ? (lv.cols * lv.rows) / 48 : 1;
+-    const base = (scene.theme === "reef" ? 3.5 : 3) * cellsScale;
++    // spotRev 5's painted scenes: one 20 × 13 tap grid; a level's search is longer as its changes get smaller (Easy
++    // leans to the larger ones, Hard and Expert to the smaller), and Expert's mirror is the ladder player's own.
++    const painted = usesPaintedSpot(d);
++    const paintScale = !lv ? 1 : lv.differences <= 4 ? 0.85 : lv.differences >= 9 ? 1.6 : 1.15;
++    const cellsScale = painted ? paintScale : lv ? (lv.cols * lv.rows) / 48 : 1;
++    const base = (scene.theme === "reef" && !painted ? 3.5 : 3) * cellsScale;
+     if (si > 0) t += thinkMs(rng, 1.2, skill); // the next picture slides in
+@@ -435,3 +442,4 @@
+     const cells = new Set(diffs.flatMap((x) => x.cells));
+-    const others = scene.top.map((s) => s.cell).filter((c) => !cells.has(c));
++    const grid = painted ? Array.from({ length: PAINT_COLS * PAINT_ROWS }, (_, i) => i) : scene.top.map((s) => s.cell);
++    const others = grid.filter((c) => !cells.has(c));
+     // spotRev 2: the hidden seventh difference, if it is in this picture, is spotted with a chance that grows with
+@@ -449,3 +457,3 @@
+       // A level's harder changes take longer to spot: Hard's subtler colours, and a turned piece (Expert deals more).
+-      t += thinkMs(rng, base * (lv?.subtleColours && diff.kind === "colour" ? 1.4 : 1) * (lv && diff.kind === "turn" ? 1.5 : 1), skill);
++      t += thinkMs(rng, base * (!painted && lv?.subtleColours && diff.kind === "colour" ? 1.4 : 1) * (!painted && lv && diff.kind === "turn" ? 1.5 : 1), skill);
+       taps[si]!.push(rng.pick(diff.cells));
+@@ -468,3 +476,3 @@
+     const d = p as SpotPuzzleData;
+-    const cells = d.top.length;
++    const cells = usesPaintedSpot(d) ? PAINT_COLS * PAINT_ROWS : d.top.length;
+     if (usesSpotRev1(d)) {
+@@ -586,2 +594,5 @@
+   readonly trail: number[];
++  /** mazeRev 7: the round-clock ms of every step into a gate cell (the answer's gate times). */
++  readonly gateTimes: number[] = [];
++  private gates: Map<number, MazeGate>;
+   constructor(private m: MazePuzzleData) {
+@@ -589,14 +600,31 @@
+     this.trail = [m.start];
++    this.gates = new Map(mazeGatesOf(m).map((g) => [g.cell, g]));
+   }
+-  push(cell: number): void {
++  /**
++   * A step onto `cell` at round-clock `t`; returns when it was made. Into a gate (mazeRev 7) the player waits for it to
++   * stand open. Mazes without gates return `t` unchanged, so their plays draw and time exactly as before.
++   */
++  private enter(cell: number, t: number): number {
++    const gate = this.gates.get(cell);
++    if (!gate || cell === this.trail[this.trail.length - 1]) return t;
++    const at = gateNextOpen(gate, t);
++    this.gateTimes.push(Math.round(at));
++    return at;
++  }
++  push(cell: number, t = 0): number {
++    const at = this.enter(cell, t);
+     this.path.push(cell);
+     this.trail.push(cell);
++    return at;
+   }
+-  pop(): void {
+-    if (this.path.length <= 1) return;
++  pop(t = 0): number {
++    if (this.path.length <= 1) return t;
+     this.path.pop();
++    const at = this.enter(this.path[this.path.length - 1]!, t);
+     this.trail.push(this.path[this.path.length - 1]!);
++    return at;
+   }
+   answer(): string {
+-    return usesMazeDepth(this.m) ? encodeMazeTrail(this.trail, mazeColsOf(this.m)) : encodeMazePath(this.path);
++    const base = usesMazeDepth(this.m) ? encodeMazeTrail(this.trail, mazeColsOf(this.m)) : encodeMazePath(this.path);
++    return this.gates.size ? joinGateTimes(base, this.gateTimes) : base;
+   }
+@@ -704,3 +732,3 @@
+           t += thinkMs(rng, 0.25, skill);
+-          track.push(cell);
++          t = track.push(cell, t);
+           steps.push({ answer: track.answer(), atMs: t });
+@@ -709,3 +737,3 @@
+           t += thinkMs(rng, 0.2, skill);
+-          track.pop();
++          t = track.pop(t);
+           steps.push({ answer: track.answer(), atMs: t });
+@@ -723,3 +751,3 @@
+           t += thinkMs(rng, 0.25, skill);
+-          track.push(cell);
++          t = track.push(cell, t);
+           steps.push({ answer: track.answer(), atMs: t });
+@@ -728,3 +756,3 @@
+           t += thinkMs(rng, 0.2, skill);
+-          track.pop();
++          t = track.pop(t);
+           steps.push({ answer: track.answer(), atMs: t });
+@@ -733,3 +761,3 @@
+       t += thinkMs(rng, 0.4, skill);
+-      track.push(route[i]!);
++      t = track.push(route[i]!, t);
+       steps.push({ answer: track.answer(), atMs: t });
+@@ -801,4 +829,5 @@
+     const steps: Step[] = [];
+-    // BASE 0.8 s per flip: look over the board, recall, tap.
+-    let t = 0;
++    // BASE 0.8 s per flip: look over the board, recall, tap. pairRev 5 (the redesign): no tap before the face-up
++    // preview ends (the round clock runs through it); what the preview shows is not counted as remembered.
++    let t = pairPreviewMs(pd);
+     const see = (i: number) => {
+--- a/scripts/puzzle-fairness/kits-word.ts
++++ b/scripts/puzzle-fairness/kits-word.ts
+@@ -9,2 +9,3 @@
+ import { checkWordsmithWord, gradeWordsmith } from "../../src/lib/duel/wordsmith.server";
++import { nucleusSpend, nucleusStart, WORDSMITH_REV_CHARGE } from "../../src/lib/duel/wordRedesign";
+ import { checkWordHuntPath, gradeWordHunt, isWordHuntMiss } from "../../src/lib/duel/wordHunt.server";
+@@ -113,3 +114,13 @@
+     let at = 0;
++    // The Word redesign's Charge (wordsmithRev 7): the player sees the dark discs, so a word the charges can't pay
++    // for is passed over; the phone sends the words in the order played (newest last).
++    const charge = (d.wordsmithRev ?? 0) >= WORDSMITH_REV_CHARGE;
++    let charges = nucleusStart(d.letters);
++    const send = () => (charge ? [...found].reverse() : found).join(",");
+     for (const [i, { word }] of pool.entries()) {
++      if (charge) {
++        const next = nucleusSpend(d.letters, charges, word);
++        if (!next) continue;
++        charges = next;
++      }
+       const slow = (isCommon(word) ? 1 : 2.5) * (1 + i / Math.max(1, pool.length));
+@@ -118,3 +129,3 @@
+         at += thinkMs(rng, BASE * 0.7, skill);
+-        steps.push({ answer: found.join(","), atMs: at });
++        steps.push({ answer: send(), atMs: at });
+       }
+@@ -122,3 +133,3 @@
+       found.unshift(word);
+-      steps.push({ answer: found.join(","), atMs: at });
++      steps.push({ answer: send(), atMs: at });
+     }
+--- a/scripts/retro-b-input-audit.ts
++++ b/scripts/retro-b-input-audit.ts
+@@ -14,2 +14,3 @@
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
++import { withDealOptions } from "../src/lib/duel/dealEra";
+ import { LEVELS } from "../src/lib/levels/levels";
+@@ -19,3 +20,3 @@
+ for (const level of LEVELS) {
+-  const puzzle = generatePuzzle("burst", { level }),
++  const puzzle = withDealOptions({ pins: ["burstPreDirectional"] }, () => generatePuzzle("burst", { level })),
+     game = burstGameFor(16, level);
+--- a/scripts/retro-overhaul-check.ts
++++ b/scripts/retro-overhaul-check.ts
+@@ -288,3 +288,3 @@
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
+-  ok((generatePuzzle("burst") as any).burstRev === BURST_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 14 (burstRev 13 one below it, then 12)");
++  ok((generatePuzzle("burst") as any).burstRev === 17 /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && BURST_REV_SMALL === BURST_REV_BIG + 1 && BURST_REV_BIG === BURST_REV_WIDE + 1 && BURST_REV_WIDE === BURST_REV_AIM + 1, "burst: rooms deal burstRev 17");
+   pinPreRetro(true);
+@@ -293,3 +293,3 @@
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's burstRev 14).
+-  ok(LIVE_BANDS.burst.rev === BURST_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 14; burstRev 12 keeps burstRev 11's play");
++  ok(LIVE_BANDS.burst.rev === 17 /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && playRevOf("burst", BURST_REV_WIDE) === playRevOf("burst", BURST_REV_AIM), "burst: LIVE_BANDS reads burstRev 17; burstRev 12 keeps burstRev 11's play");
+   ok(/down to 0 at three times that/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.burst)), "burst: the help says the bonus runs out at three times the quick time");
+@@ -581,3 +581,3 @@
+   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's brkRev 13): this line and the help's below.
+-  ok((generatePuzzle("breaker") as any).brkRev === BRK_REV_CLEAR + 2 && BRK_REV_CLEAR === BRK_REV_STD + 1, "breaker: rooms deal brkRev 14 (brkRev 12 two below it)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
++  ok((generatePuzzle("breaker") as any).brkRev === 15 && BRK_REV_CLEAR === BRK_REV_STD + 1, "breaker: rooms deal brkRev 15 (brkRev 12 three below it)");
+   pinPreRetro(true);
+@@ -585,3 +585,3 @@
+   pinPreRetro(false);
+-  ok(LIVE_BANDS.breaker.rev === BRK_REV_CLEAR + 2, "breaker: the help reads brkRev 14"); // Changed with Joe's approval, 27 Nov 2026 (D5's brkRev 13); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's brkRev 14)
++  ok(LIVE_BANDS.breaker.rev === 15, "breaker: the help reads brkRev 15");
+   // The stage's arena and its tap mapping read the stamp's world (brkRev 12 plays brkRev 11's 420 × 784 court).
+@@ -637,3 +637,3 @@
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16, the wider formation): rooms deal wavRev 16.
+-  ok((generatePuzzle("wavefront") as any).wavRev === WAV_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 16 (wavRev 14 two below it)");
++  ok((generatePuzzle("wavefront") as any).wavRev === 18 /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && WAV_REV_CHARGE === WAV_REV_KEEP + 1, "wavefront: rooms deal wavRev 18");
+   pinPreRetro(true);
+@@ -641,3 +641,3 @@
+   pinPreRetro(false);
+-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE, "wavefront: the help reads wavRev 17"); /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
++  ok(LIVE_BANDS.wavefront.rev === 18, "wavefront: the help reads wavRev 18"); /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ // Changed with Joe's approval, 23 Nov 2026 (D5's wavRev 16)
+   ok(/heavy blast/.test(JSON.stringify(PUZZLE_INSTRUCTIONS.wavefront)), "wavefront: the intro and help teach the charged shot");
+--- a/scripts/ricochet-mid-check.ts
++++ b/scripts/ricochet-mid-check.ts
+@@ -40,3 +40,3 @@
+   MOON_BIG_BODY, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_LEDGE_HW, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_LEVELS, MOON_MID_LINES, MOON_MID_REV,
+-  MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
++  MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_GESTURE_STD_SPEC, MOON_REV, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC
+   MOON_SCROLLS, MOON_SKY, MOON_SKY_R, MOON_STD_SPEC, MOON_V5_BAND_CURVE, NINJA_BODY, NINJA_CHECKPOINT_INTERVAL,
+@@ -165,3 +165,3 @@
+ {
+-  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_OC_REV, "2a: rooms deal ricoRev 6 (ricoRev 5's play with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 8, "2a: rooms deal ricoRev 8 (gesture-proved towers with Overcharge)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   for (const lv of LEVELS) {
+@@ -179,3 +179,3 @@
+   pinRicoPreBig(was);
+-  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === MOON_OC_REV, "2f: the pins restored, ricoRev 6 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(activeDealPins().length === 0 && generateRicochet().ricoRev === 8, "2f: the pins restored, ricoRev 8 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   ok(DEAL_PIN_NAMES.includes("ricoPreMid"), "2g: ricoPreMid is an era switch in DEAL_PINS"); // Changed with Joe's approval, 23 Nov 2026 (the other D5 stamps add their pins after it)
+@@ -183,6 +183,6 @@
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play, curve and parts with Overcharge (MOON_OC_STD_SPEC is MOON_MID_STD_SPEC with its own stamp).
+-  ok(LIVE_BANDS.ricochet!.rev === MOON_OC_REV && LIVE_BANDS.ricochet!.std === MOON_OC_STD_SPEC && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_V5_BAND_CURVE, "2i: the live bands carry ricoRev 6's spec (ricoRev 5's parts) and ricoRev 5's curve");
+-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_OC_STD_SPEC, "2j: the standard's spec is ricoRev 6's");
+-  ok(/"ricochet": "[^"]*ricoRev=6/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=6");
+-  ok(ACTION_DEMO_REVS.ricochet === MOON_MID_REV, "2l: the intro demo's stamp is ricoRev 5 (a ricoRev 4 demo stays stopped until one is recorded)");
++  ok(LIVE_BANDS.ricochet!.rev === 8 && LIVE_BANDS.ricochet!.std === MOON_GESTURE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts && json(MOON_OC_STD_SPEC.parts) === json(MOON_MID_STD_SPEC.parts) && LIVE_BANDS.ricochet!.curve === MOON_V5_BAND_CURVE, "2i: the live bands carry ricoRev 8's spec (ricoRev 5's parts) and ricoRev 5's curve");
++  ok(ARCADE_STANDARD.ricochet!.spec === MOON_GESTURE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "2j: the standard's spec is ricoRev 8's");
++  ok(/"ricochet": "[^"]*ricoRev=8/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "2k: the practice stamps carry ricoRev=8");
++  ok(ACTION_DEMO_REVS.ricochet === 8, "2l: the intro demo's stamp is ricoRev 8 (a ricoRev 4 demo stays stopped until one is recorded)");
+ }
+--- a/scripts/ricochet-overhaul-check.ts
++++ b/scripts/ricochet-overhaul-check.ts
+@@ -45,5 +45,5 @@
+   moonCheckpoint, moonDeal, moonGame, ninjaMetres, type MoonState,
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5): the MOON_MID_* names.
+-  MOON_BIG_BODY, MOON_BIG_HH, MOON_BIG_HW, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_REV, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_LEDGE_HW, /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC */ MOON_SKY_R, MOON_STD_SPEC, MODE_FLIGHT, NINJA_BODY,
++  MOON_BIG_BODY, MOON_BIG_HH, MOON_BIG_HW, MOON_BIG_REV, MOON_BIG_STD_SPEC, MOON_MID_BODY, MOON_MID_HH, MOON_MID_HW, MOON_MID_REV, MOON_MID_STD_SPEC, MOON_OC_REV, MOON_OC_STD_SPEC, MOON_GESTURE_STD_SPEC, MOON_LEDGE_HW, /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): MOON_OC_REV, MOON_OC_STD_SPEC */ MOON_SKY_R, MOON_STD_SPEC, MODE_FLIGHT, NINJA_BODY,
+   NINJA_LEAP_TICKS, katanaTouches, moonGameFor, moonLeapTicks, moonLedgeX, moonSkyAt, ninjaBodyFor, ninjaSurface, MOON_FLOW_SLIDE, SURF_MOSS,
+ } from "../src/lib/arcade/ricochetNinja";
+@@ -192,5 +192,5 @@
+   }
+   const src = readFileSync("src/components/duel/ArcadeReveal.tsx", "utf8");
+-  ok(/moonHitsLine\(/.test(src) && /\[\.\.\.shown\.lines, hitsLine\]/.test(src), "hits line: the arcade reveal adds it to the breakdown");
++  ok(/moonHitsLine\(/.test(src) && src.includes("const breakdownLines = shown ? [...shown.lines, ...(hitsLine ? [hitsLine] : []), ...(foulLine ? [foulLine] : [])] : [];"), "hits line: append one conditional Hits note before the optional foul note");
+ }
+
+@@ -387,5 +387,5 @@
+   // b. The deal.
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5, the 30 × 60 ninja, plan row C3.5): rooms deal ricoRev 5; ricoRev 4 is dealt under the ricoPreMid pin, and the live bands, spec and stamps are rev 5's.
+-  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === MOON_OC_REV, "ricoRev 4 b: rooms deal ricoRev 6 (Overcharge on ricoRev 5's 30 × 60 ninja, 22 Nov 2026)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
++  ok(MOON_BIG_REV === 4 && MOON_MID_REV === 5 && MOON_OC_REV === 6 && generateRicochet().ricoRev === 8, "ricoRev 4 b: rooms deal ricoRev 8 (gesture-proved towers with the vine controls)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps)
+   const wasMid = pinRicoPreMid(true);
+   ok(generateRicochet().ricoRev === MOON_BIG_REV, "ricoRev 4 b: the ricoPreMid pin deals ricoRev 4");
+@@ -396,7 +396,7 @@
+   // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5): the next three lines read ricoRev 5's bands, spec and stamps.
+   // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): the live stamp is ricoRev 6, ricoRev 5's play and parts with Overcharge.
+-  ok(LIVE_BANDS.ricochet!.rev === MOON_OC_REV && LIVE_BANDS.ricochet!.std === MOON_OC_STD_SPEC && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 6's spec (ricoRev 5's parts)");
+-  ok(ARCADE_STANDARD.ricochet!.spec === MOON_OC_STD_SPEC, "ricoRev 4 b: the standard's spec is ricoRev 6's");
+-  ok(/ricochet": "[^"]*ricoRev=6/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=6");
++  ok(LIVE_BANDS.ricochet!.rev === 8 && LIVE_BANDS.ricochet!.std === MOON_GESTURE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts && JSON.stringify(MOON_OC_STD_SPEC.parts) === JSON.stringify(MOON_MID_STD_SPEC.parts), "ricoRev 4 b: the live bands carry ricoRev 8's spec (ricoRev 5's parts)");
++  ok(ARCADE_STANDARD.ricochet!.spec === MOON_GESTURE_STD_SPEC && MOON_GESTURE_STD_SPEC.parts === MOON_OC_STD_SPEC.parts, "ricoRev 4 b: the standard's spec is ricoRev 8's");
++  ok(/ricochet": "[^"]*ricoRev=8/.test(readFileSync("src/lib/duel/practiceStamps.data.ts", "utf8")), "ricoRev 4 b: the practice stamps carry ricoRev=8");
+   ok(DEAL_PIN_NAMES.includes("ricoPreBig") && POST_RECORDING_PINS.includes("ricoPreBig"), "ricoRev 4 b: ricoPreBig is an era switch, pinned by deal-identity's recording");
+   ok(DEAL_PIN_NAMES.includes("ricoPreMid") && POST_RECORDING_PINS.includes("ricoPreMid"), "ricoRev 5 b: ricoPreMid is an era switch, pinned by deal-identity's recording"); // Changed with Joe's approval, 23 Nov 2026 (D5's ricoRev 5)
+--- a/scripts/scoring-audit-arcade-check.ts
++++ b/scripts/scoring-audit-arcade-check.ts
+@@ -55,3 +55,3 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16 and burstRev 14): Wavefront two above, Fission burstRev 14.
+-const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_CHARGE + 3, burst: BURST_REV_SMALL + 1, cross: CROSS_REV_KEEP + 3 }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): wavRev 17 and burstRev 15; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): crossRev 15
++const RETRO_LIVE_STAMPS: Record<string, number> = { wavefront: WAV_REV_CHARGE + 4, burst: BURST_REV_SMALL + 3, cross: CROSS_REV_KEEP + 5 };
+
+--- a/scripts/skyline-ladder-check.ts
++++ b/scripts/skyline-ladder-check.ts
+@@ -79,3 +79,3 @@
+     const p = dealAt("skyline", level, 3);
+-    ok(loose(p).skylineRev === SKYLINE_REV_FLOORS + 1 && puzzleLevel(p) === level, `${level}: the deal is skylineRev 13${level === "normal" ? "" : ` stamped "${level}"`}`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++    ok(loose(p).skylineRev === SKYLINE_REV_FLOORS + 2 && puzzleLevel(p) === level, `${level}: the deal is skylineRev 14${level === "normal" ? "" : ` stamped "${level}"`}`); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+     ok((SKYLINE_V12_DEAL[level] as readonly number[]).includes(loose(p).seed), `${level}: its seed is on the level's proved deal`);
+--- a/scripts/skyline-levels-check.ts
++++ b/scripts/skyline-levels-check.ts
+@@ -105,3 +105,3 @@
+     const normalDeal = deal(3);
+-    ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS + 1, `${level}: the deal stamps level "${level}" on skylineRev 13`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++    ok(puzzleLevel(p) === level && p.type === "skyline" && p.skylineRev === SKYLINE_REV_FLOORS + 2, `${level}: the deal stamps level "${level}" on skylineRev 14`); // Changed with Joe's approval, 23 Nov 2026 (D5's skylineRev 12); Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+     ok(p.type === "skyline" && normalDeal.type === "skyline" && p.seed === normalDeal.seed, `${level}: the same seed as Normal's deal for the room seed`);
+--- a/scripts/skyline-overhaul-check.ts
++++ b/scripts/skyline-overhaul-check.ts
+@@ -187,5 +187,5 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's skylineRev 12): the next three lines read skylineRev 12.
+-ok(generateSkyline().skylineRev === SKYLINE_REV_FLOORS + 1 && SKYLINE_REV_FLOORS === 12, "rooms deal skylineRev 13"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+-ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 1 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 1, "LIVE_BANDS lists skylineRev 13 with its spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+-ok(ARCADE_STANDARD.skyline.spec.rev === 13 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 13's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++ok(generateSkyline().skylineRev === SKYLINE_REV_FLOORS + 2 && SKYLINE_REV_FLOORS === 12, "rooms deal skylineRev 14"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++ok(LIVE_BANDS.skyline.rev === SKYLINE_REV_FLOORS + 2 && (LIVE_BANDS.skyline as { std?: { rev: number } }).std?.rev === SKYLINE_REV_FLOORS + 2, "LIVE_BANDS lists skylineRev 14 with its spec"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
++ok(ARCADE_STANDARD.skyline.spec.rev === 14 && SKYLINE_STD_SPEC_V12.rev === 12, "the standard's spec is the dealt stamp's, skylineRev 14's (skylineRev 12's kept)"); // Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13)
+ ok(JSON.stringify(SKYLINE_STD_SPEC_V11.parts) === JSON.stringify(SKYLINE_STD_SPEC_V10.parts), "the parts are skylineRev 10's");
+--- a/scripts/speed-demos-check.ts
++++ b/scripts/speed-demos-check.ts
+@@ -94,14 +94,37 @@
+
+-section("5. The demo rules play only the dealt stamps");
++section("5. Historical fixtures replay separately from current intro eligibility");
+ {
+-  const src = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+-  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps): whackRev 6 and clayRev 12 play whackRev 5 and clayRev 11 (whose demos are the whackRev 4 and clayRev 10 ones) with one Overcharge window, so each rule names both.
+-  ok(/data\.type === "whack" && demo\?\.puzzle\.type === "whack" && demo\.puzzle\.whackRev !== WHACK_REV_NOTES && demo\.puzzle\.whackRev !== WHACK_REV_OC\) return null/.test(src) && WHACK_REV_OC === 6, "Bonk's demo plays only on whackRev 4 and 6");
+-  ok(/data\.type === "tendrop" && demo\?\.puzzle\.type === "tendrop" && demo\.puzzle\.tenRev !== TEN_DROP_RESET_REV\) return null/.test(src), "Tenfall's demo plays only on tenRev 6 (older demos stop)");
+-  ok(/data\.type === "clayshoot" && demo\?\.puzzle\.type === "clayshoot" && demo\.puzzle\.clayRev !== CLAY_REV_WIDE && demo\.puzzle\.clayRev !== CLAY_REV_OC\) return null/.test(src) && CLAY_REV_OC === 12, "Pull!'s demo plays only on clayRev 10 and 12 (older demos stop)"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+-  ok(WHACK_REV_NOTES === 4 && TEN_DROP_RESET_REV === 6 && CLAY_REV_WIDE === 10, "the rules' stamps are 4, 6 and 10");
++  const { installServerFnPlugin } = await import("./server-fn-harness");
++  await installServerFnPlugin();
++  const { acceptIntroDemo } = await import("../src/lib/duel/introDemo.functions");
++  const { pinSpeedPreRedesign } = await import("../src/lib/duel/speedRedesign");
++  const { WHACK_REV_LAWN } = await import("../src/lib/arcade/whack");
++  const { TEN_DROP_LANE_REV } = await import("../src/lib/arcade/tenDrop");
++  const { CLAY_REV_BARREL } = await import("../src/lib/arcade/clayShoot");
++  const current: Record<string, [string, number]> = {
++    whack: ["whackRev", WHACK_REV_LAWN], tendrop: ["tenRev", TEN_DROP_LANE_REV], clayshoot: ["clayRev", CLAY_REV_BARREL],
++  };
++  ok(WHACK_REV_NOTES === 4 && WHACK_REV_OC === 6 && TEN_DROP_RESET_REV === 6 && CLAY_REV_WIDE === 10 && CLAY_REV_OC === 12, "historical stamps");
++  ok(WHACK_REV_LAWN === 7 && TEN_DROP_LANE_REV === 8 && CLAY_REV_BARREL === 13, "gallery stamps");
+   for (const row of fixture.rows) {
+     const [field, rev] = STAMP[row.game_type]!;
+-    ok((generatePuzzle(row.game_type as PuzzleData["type"], {}) as unknown as Record<string, unknown>)[field] === rev, `${row.game_type}: rooms deal the stamp the rule plays`);
++    ok(Reflect.get(generatePuzzle(row.puzzle.type, {}), field) === rev, `${row.game_type}: pinned historical deal`);
++    ok(!acceptIntroDemo(row.game_type, row as never), `${row.game_type}: historical recording stays out of current intros`);
+   }
++  pinPreD3Speed(false);
++  try {
++    const live = recordSpeedDemos();
++    for (const row of live.rows) {
++      const type = row.game_type;
++      const [field, rev] = current[type]!;
++      ok(Reflect.get(row.puzzle, field) === rev && !!acceptIntroDemo(type, row as never), `${type}: accepts current example`);
++      const grade = gradeAnswer(row.puzzle, row.input_log.run, 0);
++      ok(!grade.extra?.["flagged"] && grade.score === Number(row.input_log.run.split("|")[1]), `${type}: current replay agrees`);
++      const previous = pinSpeedPreRedesign(true);
++      try {
++        const old = splitPuzzle(demoPuzzle(type as (typeof SPEED_DEMO_GAMES)[number])).pub;
++        ok(!acceptIntroDemo(type, { ...row, puzzle: old } as never), `${type}: refuses previous deal`);
++      } finally { pinSpeedPreRedesign(previous); }
++    }
++  } finally { pinPreD3Speed(true); }
+ }
+--- a/scripts/speed-tuning-check.ts
++++ b/scripts/speed-tuning-check.ts
+@@ -4,2 +4,6 @@
+ import { REACTION_DECOY_MS, REACTION_FLASH_MS, REACTION_MAX_FLASHES, REACTION_MIN_FLASHES, REACTION_ROUND_MS } from "../src/lib/duel/types";
++import { setDealPin } from "../src/lib/duel/dealEra";
++
++// Proposed for review, 14 Dec 2026 (the Speed redesign's Flash tapRev 9): this check proves the deals before it.
++setDealPin("speedPreRedesign", true);
+
+--- a/scripts/standard-number-check.ts
++++ b/scripts/standard-number-check.ts
+@@ -58,2 +58,3 @@
+ import { pinPreBallparkBullseyes } from "../src/lib/duel/ballparkBullseyes"; // Changed with Joe's approval, 22 Nov 2026
++import { pinPreNumberRedesign } from "../src/lib/duel/numberRedesign"; // Proposed for review, 14 Dec 2026
+ // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Speed overhaul): this check proves the stamps
+@@ -74,2 +75,3 @@
+ pinPreBallparkBullseyes(true); // Changed with Joe's approval, 22 Nov 2026
++pinPreNumberRedesign(true); // Proposed for review, 14 Dec 2026 (routine consequence of the Number redesign's stamps)
+
+--- a/scripts/standard-pattern-check.ts
++++ b/scripts/standard-pattern-check.ts
+@@ -51,2 +51,3 @@
+ import { pinPrePatternNov15 } from "../src/lib/duel/patternNov15";
++import { pinPrePatternDec14 } from "../src/lib/duel/patternDec14";
+ import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
+@@ -66,2 +67,4 @@
+ pinPrePatternNov15(true);
++// Proposed for review (the Pattern redesign, patternDec14.ts): this check proves the stamps before it.
++pinPrePatternDec14(true);
+
+--- a/scripts/standard-word-check.ts
++++ b/scripts/standard-word-check.ts
+@@ -44,2 +44,6 @@
+ pinPreWordOverhaul(true);
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
++// Proposed for review, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
++// word-redesign-check proves the new ones), so new deals here keep them.
++pinPreWordRedesign(true);
+
+--- a/scripts/strategy-demos-check.ts
++++ b/scripts/strategy-demos-check.ts
+@@ -15,5 +15,5 @@
+
+-import { gradeAnswer } from "../src/lib/duel/generate.server";
++import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+ import { DEMO_MAX_CHARS, DEMO_LENGTH_TICKS, runSeed } from "../src/lib/arcade/introDemo";
+-import { dealtSignature } from "../src/lib/duel/dealSignature";
++import { dealtSignature, stampSignature } from "../src/lib/duel/dealSignature";
+ import { DEMOS_FIXTURE, STRATEGY_DEMO_TYPES, exampleDeal, type DemoEntry } from "./strategy-demos-record";
+@@ -25,3 +25,3 @@
+ // against that stamp's example deal (the era pin); the dealt Overcharge stamp must keep the demo stamp's play.
+-const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Coral Pop's and Ball Tracker's, as Gemstone's
++const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { inkbridge: "strategyPreRedesign", matchup: "matchupPreOvercharge", bubble: "bubblePreOvercharge", balltrack: "balltrackPreOvercharge" };
+
+@@ -59,3 +59,15 @@
+   // The stamp rooms deal: the example deal carries the game's live stamps.
+-  const sig = dealtSignature(demo.type);
++  let sig = dealtSignature(demo.type);
++  if (demo.type === "bubble" || demo.type === "inkbridge") {
++    if (!pin) throw new Error(`Missing historical pin for ${demo.type}`);
++    const history = generatePuzzle(demo.type, {}, { pins: [pin] });
++    const current = generatePuzzle(demo.type);
++    const historicalSig = stampSignature(history);
++    ok(historicalSig === stampSignature(demo.puzzle), `${demo.type}: exact historical room stamps`);
++    ok(historicalSig !== sig, `${demo.type}: the historical and current eras differ`);
++    ok(stampSignature(current) === sig, `${demo.type}: live room stamps`);
++    ok(stampSignature(exampleDeal(demo.type).pub) === sig, `${demo.type}: live example stamps`);
++    ok(demo.score === (demo.type === "bubble" ? 186 : 193), `${demo.type}: original recorded score`);
++    sig = historicalSig;
++  }
+   const stamps = sig.split(" ").filter(Boolean);
+@@ -76,4 +88,4 @@
+ ok(/data\.type === "matchup" && demo\?\.puzzle\.type === "matchup" && demo\.puzzle\.matchupRev !== MATCHUP_REV_D6/.test(rules), "Gemstone: only a matchupRev 14 demo plays"); // Changed with Joe's approval, 27 Nov 2026
+-ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_FAST/.test(rules), "Coral Pop: only a bubbleRev 12 demo plays");
+-ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_HILLS/.test(rules), "Rainbow Bridge: only an inkRev 15 demo plays");
++ok(/data\.type === "bubble" && demo\?\.puzzle\.type === "bubble" && demo\.puzzle\.bubbleRev !== BUB_REV_LAGOON/.test(rules), "Coral Pop: only a bubbleRev 15 demo plays");
++ok(/data\.type === "inkbridge" && demo\?\.puzzle\.type === "inkbridge" && demo\.puzzle\.inkRev !== INK_REV_RIBBON/.test(rules), "Rainbow Bridge: only an inkRev 18 demo plays");
+ ok(/data\.type === "balltrack" && demo\?\.puzzle\.type === "balltrack" && !btIsV7Play\(demo\.puzzle\.btRev\)/.test(rules), "Ball Tracker: only a btRev 7+ demo plays");
+--- a/scripts/strategy-redesign-check.ts
++++ b/scripts/strategy-redesign-check.ts
+@@ -79,3 +79,3 @@
+     assert(deal.length && new Set(deal).size === deal.length);
+-    const p = generatePuzzle(type, { level: name as never, bankSeed: 37 });
++    const p = generatePuzzle(type, { level: name as never, bankSeed: 37 }, { pins: ["strategyPreVisual"] });
+     assert(
+--- a/scripts/strikeout-levels-check.ts
++++ b/scripts/strikeout-levels-check.ts
+@@ -38,2 +38,6 @@
+ import { asPhoneSends, gradeSteps } from "./standard-lib";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
++// Proposed for review, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
++// word-redesign-check proves the new ones), so new deals here keep them.
++pinPreWordRedesign(true);
+
+--- a/scripts/swing-ladder-check.ts
++++ b/scripts/swing-ladder-check.ts
+@@ -135,3 +135,3 @@
+   ok(keys.indexOf("swingPreLadder") > keys.indexOf("racingPreCircuits") && keys.indexOf("racingPreCircuits") >= 0 && DEAL_PINS.swingPreLadder.texts === false, "2a: swingPreLadder is a DEAL_PINS entry added at the end (after racingPreCircuits; no text rebuild)");
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_LADDER && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 19");
++  ok(LIVE_BANDS.swing.rev === 20 && SWING_REV_LADDER === 19, "2b: LIVE_BANDS deals swingRev 20");
+   for (const level of SWING_LADDER_LEVELS) {
+@@ -141,5 +141,5 @@
+       const levelOk = level === "normal" ? !("level" in p) : p.level === level;
+-      if (p.swingRev === SWING_REV_LADDER && levelOk && SWING_LADDER_DEAL[level].includes(p.seed)) good++;
+-    }
+-    ok(good === 4, `2c ${level}: deals swingRev 19${level === "normal" ? " with no level field" : ` stamped "${level}"`} from the level's own list (${good} of 4)`);
++      if (p.swingRev === 20 && levelOk && SWING_LADDER_DEAL[level].includes(p.seed)) good++;
++    }
++    ok(good === 4, `2c ${level}: deals swingRev 20${level === "normal" ? " with no level field" : ` stamped "${level}"`} from the level's own list (${good} of 4)`);
+   }
+@@ -152,3 +152,3 @@
+   }
+-  ok(loose(dealAt("swing", "normal", 0)).swingRev === SWING_REV_LADDER, "2f: the pin restores: the live deal is swingRev 19");
++  ok(loose(dealAt("swing", "normal", 0)).swingRev === 20, "2f: the pin restores: the live deal is swingRev 20");
+   for (const level of SWING_LADDER_LEVELS) {
+--- a/scripts/swing-overhaul-check.ts
++++ b/scripts/swing-overhaul-check.ts
+@@ -219,3 +219,3 @@
+   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): the live stamp is now 18.
+-  ok(/<ArtStill\s+game=\{swingArtGameFor\(SWING_REV_BIG\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 18");
++  ok(/<ArtStill\s+game=\{swingArtGameFor\(20\)\}/.test(src), "the intro still is drawn by the game's own renderer on swingRev 20");
+ }
+--- a/scripts/swing-rev8-check.ts
++++ b/scripts/swing-rev8-check.ts
+@@ -121,3 +121,3 @@
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_SPREAD + 11 && SWING_REV_SPREAD === 8, "new Grappler rounds are stamped swingRev 19 (the ladder after the bigger hero after the sliding hooks, after rev 8, the taller cavern, the 200 expansion, the assault course, the swinging course and its dark ledge runs)");
++  ok(playRevOf("swing", generateSwing().swingRev) === SWING_REV_SPREAD + 12 && SWING_REV_SPREAD === 8, "new Grappler rounds are stamped swingRev 20 (the ladder after the bigger hero after the sliding hooks, after rev 8, the taller cavern, the 200 expansion, the assault course, the swinging course and its dark ledge runs)");
+   ok(puzzleUsesBands({ type: "swing", swingRev: SWING_REV_SPREAD }), "swingRev 8 scores on the bands");
+--- a/scripts/swing-rework-check.ts
++++ b/scripts/swing-rework-check.ts
+@@ -526,3 +526,3 @@
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): rooms deal swingRev 19 (the ladder).
+-  ok(LIVE_BANDS.swing.rev === SWING_REV_REWORK + 4 && LIVE_BANDS.swing.rev === SWING_REV_LADDER && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && bandPoints(SWING_V15_BAND_CURVE, 1000) === 140, "the help's numbers come from the revision rooms deal (rev 19, on rev 17's straight line)");
++  ok(LIVE_BANDS.swing.rev === SWING_REV_REWORK + 5 && LIVE_BANDS.swing.rev === 20 && LIVE_BANDS.swing.curve === SWING_V17_BAND_CURVE && bandPoints(SWING_V15_BAND_CURVE, 1000) === 140, "the help's numbers come from the revision rooms deal (rev 20, on rev 17's straight line)");
+   const help = PUZZLE_INSTRUCTIONS.swing!;
+@@ -543,3 +543,3 @@
+   // Changed with Joe's approval, 26 Nov 2026 (routine consequence of D5's swingRev 19): the demo rule names swingRev 19.
+-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 19");
++  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo stays stopped (a swingRev 15 one too) until one is recorded on swingRev 20");
+   const introSrc = readFileSync("src/components/duel/RoundIntro.tsx", "utf8");
+--- a/scripts/unblock-human.ts
++++ b/scripts/unblock-human.ts
+@@ -17,3 +17,3 @@
+ import { applyMove, encodeMoves, isSolved, position, slideRange, type UnblockMove } from "../src/lib/duel/unblock";
+-import { unblockCols, type UnblockPuzzleData, type UnblockVehicle } from "../src/lib/duel/types";
++import { unblockLot, type UnblockLotArg, type UnblockPuzzleData, type UnblockVehicle } from "../src/lib/duel/types";
+ import type { Step } from "./puzzle-fairness/kit";
+@@ -31,3 +31,3 @@
+
+-function legal(vs: UnblockVehicle[], n: number): UnblockMove[] {
++function legal(vs: UnblockVehicle[], n: UnblockLotArg): UnblockMove[] {
+   const out: UnblockMove[] = [];
+@@ -90,3 +90,3 @@
+ export function mentalSolve(puzzle: UnblockPuzzleData, budget = MENTAL_BUDGET): MentalSolve {
+-  const n = unblockCols(puzzle);
++  const n = unblockLot(puzzle);
+   type Node = { vs: UnblockVehicle[]; g: number; parent: Node | null; move: UnblockMove | null };
+--- a/scripts/wavefront-expand-check.ts
++++ b/scripts/wavefront-expand-check.ts
+@@ -152,3 +152,3 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16, the wider formation).
+-ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_CHARGE + 2, "practice's definition deals wavRev 16 (wavRev 11's play on the standard, plus the charged shot, larger hit cells and the wider formation)");
++ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_CHARGE + 4, "practice's definition deals wavRev 18");
+ ok(LIVE_BANDS.wavefront.strictRev === WAV_REV_STRICT && WAV_V10_BAND_CURVE.points.at(-1) === 140, "LIVE_BANDS: wavRev 8 is still the strictRev; wavRev 10's base curve still tops at 140");
+--- a/scripts/wavefront-phone-check.ts
++++ b/scripts/wavefront-phone-check.ts
+@@ -55,3 +55,3 @@
+   WAV_V11_BAND_CURVE,
+-  WAV_V12_BAND_CURVE,
++  WAV_V12_BAND_CURVE, WAV_V18_BAND_CURVE,
+   WAV_X_BOSS_BY,
+@@ -110,4 +110,4 @@
+ // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's wavRev 16): wavRev 16 since D5 (wavRev 15, the formation wider).
+-ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_STD + 4, "practice's definition deals wavRev 16 (wavRev 15 with the wider formation)");
+-ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE && LIVE_BANDS.wavefront.curve === WAV_V12_BAND_CURVE && LIVE_BANDS.wavefront.strictRev === WAV_REV_STRICT, "LIVE_BANDS: wavRev 17 on WAV_V12_BAND_CURVE, wavRev 8 its strictRev"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++ok((wavefrontPuzzle.generate() as { wavRev?: number }).wavRev === WAV_REV_STD + 6, "practice's definition deals wavRev 18");
++ok(LIVE_BANDS.wavefront.rev === 18 && LIVE_BANDS.wavefront.curve === WAV_V18_BAND_CURVE && LIVE_BANDS.wavefront.strictRev === WAV_REV_STRICT, "LIVE_BANDS: wavRev 18 on WAV_V18_BAND_CURVE, wavRev 8 its strictRev"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+ ok(wavefrontWorldHFor(WAV_REV_STD) === WAV_X_H && wavefrontGameFor(WAV_REV_STD).runTicks === game.runTicks, "wavRev 12 plays in the same 390 × 800 world for the same 90 s");
+--- a/scripts/wavefront-wide-check.ts
++++ b/scripts/wavefront-wide-check.ts
+@@ -115,3 +115,3 @@
+     const p = withSeededRandom(0x5eed, () => generatePuzzle("wavefront", level === "normal" ? {} : { level })) as unknown as Record<string, unknown>;
+-    ok(p["wavRev"] === WAV_REV_OVERCHARGE /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && listOf(level).includes(p["seed"] as number), `${level} deals wavRev 17 (wavRev 16's play with Overcharge) on a proved seed (wavRev ${String(p["wavRev"])})`);
++    ok(p["wavRev"] === 18 /* Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps) */ && listOf(level).includes(p["seed"] as number), `${level} deals wavRev 18 on a proved seed (wavRev ${String(p["wavRev"])})`);
+     ok((p["level"] ?? "normal") === level, `${level}: the deal carries its level`);
+@@ -140,5 +140,5 @@
+   const after = withSeededRandom(0x5eed, () => generatePuzzle("wavefront")) as unknown as Record<string, number>;
+-  ok(after["wavRev"] === WAV_REV_OVERCHARGE, "the pins restore: wavRev 17 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-  ok(LIVE_BANDS.wavefront.rev === WAV_REV_OVERCHARGE, `LIVE_BANDS names wavRev 17 (${LIVE_BANDS.wavefront.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+-  ok(/wavRev=17\b/.test(PRACTICE_STAMPS["wavefront"] ?? ""), `the practice stamps name wavRev 17 (${PRACTICE_STAMPS["wavefront"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(after["wavRev"] === 18, "the pins restore: wavRev 18 again"); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(LIVE_BANDS.wavefront.rev === 18, `LIVE_BANDS names wavRev 18 (${LIVE_BANDS.wavefront.rev})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(/wavRev=18\b/.test(PRACTICE_STAMPS["wavefront"] ?? ""), `the practice stamps name wavRev 18 (${PRACTICE_STAMPS["wavefront"]})`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   ok(demoRevAccepted("wavefront", WAV_REV_WIDE) && !demoRevAccepted("wavefront", WAV_REV_BIG), "only an intro demo recorded on wavRev 16 plays (a wavRev 15 demo shows the narrower formation)");
+@@ -382,3 +382,3 @@
+       if (!dealt.has(p["seed"]!)) outside += 1;
+-      if (p["wavRev"] !== WAV_REV_OVERCHARGE) wrongRev += 1; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++      if (p["wavRev"] !== 18) wrongRev += 1; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+     }
+@@ -386,3 +386,3 @@
+   ok(outside === 0, `2,000 deals across the levels all on a seed witnessed at their level (${outside} outside)`);
+-  ok(wrongRev === 0, `every deal is wavRev 17 (${wrongRev} not)`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
++  ok(wrongRev === 0, `every deal is wavRev 18 (${wrongRev} not)`); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps)
+   for (const level of LEVELS) {
+--- a/scripts/word-demos-lib.ts
++++ b/scripts/word-demos-lib.ts
+@@ -13,2 +13,3 @@
+ import { dealWordStar } from "../src/lib/duel/wordStar";
++import { dealWordRedesign } from "../src/lib/duel/wordRedesign.server";
+ import { generateWordsmithExample } from "../src/lib/duel/wordsmith.server";
+@@ -61,3 +62,3 @@
+ export function wordIntroExample(type: WordDemoType): PuzzleData {
+-  return bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordStar(dealWordOverhaul(generateWordsmithExample())) : generatePuzzle(type, {}));
++  return bankedIntroExample(type) ?? withSeededRandom(INTRO_EXAMPLE_SEED, () => type === "wordsmith" ? dealWordRedesign(dealWordStar(dealWordOverhaul(generateWordsmithExample()))) : generatePuzzle(type, {}));
+ }
+--- a/scripts/word-star-check.ts
++++ b/scripts/word-star-check.ts
+@@ -30,2 +30,3 @@
+ import { WORD_STANDARD_HELP } from "../src/lib/duel/standard/word";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign"; // Proposed for review, 14 Dec 2026
+ import { KITS } from "./puzzle-fairness/kits";
+@@ -50,2 +51,4 @@
+   const before = pinPreWordStar(pinned);
++  // Proposed for review, 14 Dec 2026: proved in the world before the Word redesign (word-redesign-check proves it).
++  const redesign = pinPreWordRedesign(true);
+   try {
+@@ -53,2 +56,3 @@
+   } finally {
++    pinPreWordRedesign(redesign);
+     pinPreWordStar(before);
+@@ -117,3 +121,12 @@
+     for (const n of Array.from({ length: 80 }, (_, i) => i)) {
+-      const p = withSeededRandom(1000 + (n >> 1), () => generatePuzzle(type, { bankSeed: 1000 + (n >> 1) }));
++      // Proposed for review, 14 Dec 2026: dealt before the Word redesign, as the rest of this check (the bar is
++      // the word-star stamps'; word-redesign-check proves the new ones).
++      const redesign = pinPreWordRedesign(true);
++      const p = (() => {
++        try {
++          return withSeededRandom(1000 + (n >> 1), () => generatePuzzle(type, { bankSeed: 1000 + (n >> 1) }));
++        } finally {
++          pinPreWordRedesign(redesign);
++        }
++      })();
+       const old = { ...p, ...{ [WORD_STAR_STAMPS[type]!.key]: WORD_STAR_STAMPS[type]!.from } } as PuzzleData;
+--- a/scripts/wordhunt-levels-check.ts
++++ b/scripts/wordhunt-levels-check.ts
+@@ -27,2 +27,6 @@
+ import { MAX_ROUND_CLOCK_MS, Tally, aboutLineOk, dealLevel, kitScore, mean, seedsFrom } from "./word-levels-lib";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
++// Proposed for review, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
++// word-redesign-check proves the new ones), so new deals here keep them.
++pinPreWordRedesign(true);
+
+--- a/scripts/wordsearch-levels-check.ts
++++ b/scripts/wordsearch-levels-check.ts
+@@ -43,2 +43,6 @@
+ import { countInGridRect, levelEntryProblem, levelWords } from "./word-search-level-bank";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
++// Proposed for review, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
++// word-redesign-check proves the new ones), so new deals here keep them.
++pinPreWordRedesign(true);
+
+--- a/scripts/wordsmith-levels-check.ts
++++ b/scripts/wordsmith-levels-check.ts
+@@ -29,2 +29,6 @@
+ import { MAX_ROUND_CLOCK_MS, Tally, aboutLineOk, dealLevel, kitScore, mean, seedsFrom } from "./word-levels-lib";
++import { pinPreWordRedesign } from "../src/lib/duel/wordRedesign";
++// Proposed for review, 14 Dec 2026: written for the stamps before the Word redesign (wordRedesign.ts;
++// word-redesign-check proves the new ones), so new deals here keep them.
++pinPreWordRedesign(true);
+
+--- a/scripts/answer-board-size-check.ts
++++ b/scripts/answer-board-size-check.ts
+@@ -20,4 +20,8 @@
+ import { startSafeAreaServer } from "./safe-area-server";
+ import { CHROMIUM_PATHS, fixThemeClock, openThemeScreen, partOf, room, type ThemeScreen, type ThemeViewport } from "./theme-screens";
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++// Compared with boards recorded on main: Colour Flood's board shape changed on floodWideRev 1 (14 Dec 2026, proved by
++// flood-wide-check), so its deal is pinned to the boards before it. Changed with Joe's approval, 15 Dec 2026.
++pinFloodPreWide(true);
+
+ const FIXTURE = "scripts/fixtures/answer-board-sizes-main.json";
+--- a/scripts/depth-topup-check.ts
++++ b/scripts/depth-topup-check.ts
+@@ -34,4 +34,8 @@
+ import { pinPreWordOverhaul } from "../src/lib/duel/wordOverhaul";
+ import { pinPreWordStar } from "../src/lib/duel/wordStar"; // Changed with Joe's approval, 21 Nov 2026
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ // Written for the top-up's stamps (Swapword swapwordRev 5): new deals stay on the stamps before Joe's phone notes (27 Oct 2026) here;
+--- a/scripts/logic-1-levels-check.tsx
++++ b/scripts/logic-1-levels-check.tsx
+@@ -54,4 +54,5 @@
+ const { generatePuzzle, gradeAnswer } = await import("../src/lib/duel/generate.server");
+ const { withSeededRandom } = await import("../src/lib/duel/random");
++const { pinPreTowerScatter } = await import("../src/lib/duel/towerScatter");
+ const { puzzleTimeLimitMs } = await import("../src/lib/duel/catalogue");
+ const { gameLevelSettings, levelsOf } = await import("../src/lib/levels/gameLevels");
+@@ -68,4 +69,12 @@
+ const { floodLevelMinimum } = await import("../src/lib/duel/floodLevels.server");
+ const { FLOOD_LEVEL_BANK } = await import("../src/lib/duel/logicLevelBanks.server");
++// Written for Colour Flood's level boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026; proved by
++// flood-wide-check): new deals are pinned to them. Changed with Joe's approval, 15 Dec 2026.
++const { pinFloodPreWide } = await import("../src/lib/duel/floodWide");
++pinFloodPreWide(true);
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++const { pinPreKiller } = await import("../src/lib/duel/killerSudoku");
++pinPreKiller(true);
+ const { minesBoard, minesGeoFor, minesSolve, MINES_REV_EASY, MINES_REV_EXPERT, MINES_REV_EXPERT_D4, MINES_REV_HARD_D4, MINES_REV_LOGIC, MINES_REV_NORMAL } = await import("../src/lib/arcade/minesweeper"); // Changed with Joe's approval, 22 Nov 2026
+ const { miniSudokuPuzzle } = await import("../src/puzzles/miniSudoku");
+@@ -158,4 +167,7 @@
+
+ /* ------------------------------------------------------------------ 4. Hanoi */
++// Written for towerRev 1 (the levels stamp): towerRev 2's scattered start on four posts (the Logic redesign, 14 Dec
++// 2026) is proved by tower-scatter-check, so this section deals the stamps before it. Changed with Joe's approval, 15 Dec 2026.
++const preTowerScatter = pinPreTowerScatter(true);
+ for (const level of LEVELS) {
+   const lv = settings<{ pegs: number; discs: number; minMoves: [number, number]; timeMs: number }>("tower", level);
+@@ -195,4 +207,5 @@
+   ok(posts.size === 2, "tower normal: today's 3 or 4 posts at random");
+ }
++pinPreTowerScatter(preTowerScatter);
+
+ /* ------------------------------------------------------------------ 5. Safe Cracker */
+--- a/scripts/logic-demos-check.ts
++++ b/scripts/logic-demos-check.ts
+@@ -23,5 +23,17 @@
+ import { LOGIC_OVERHAUL1_PRESENTATION, puzzleInputDemoCompatible, puzzlePresentation } from "../src/components/puzzles/wordInput";
+ import type { PuzzleData } from "../src/lib/duel/types";
++// Written for Colour Flood's board before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026): its demos and
++// intro example are pinned to that board. flood-wide-check proves the live rule stops the older demo. Changed with Joe's approval, 15 Dec 2026.
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++pinFloodPreWide(true);
+ import { DEMO_GAMES, DEMOS_FIXTURE, demoMoments, exampleDeal, serverReplay, type DemoRow } from "./logic-demos-lib";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
++import { setDealPin } from "../src/lib/duel/dealEra";
++setDealPin("preLogicDeadline", true);
++import { pinPreTowerScatter } from "../src/lib/duel/towerScatter";
++pinPreTowerScatter(true);
+
+ const failures: string[] = [];
+@@ -38,5 +50,7 @@
+   ok(!("level" in row.puzzle), `${game}: recorded on Normal (no level)`);
+   ok(row.puzzle.seed === row.seed && runSeed(row.input_log.run) === row.seed, `${game}: the seed is the puzzle's and the run's`);
+-  ok(JSON.stringify(row.puzzle) === JSON.stringify(await exampleDeal(game)), `${game}: the puzzle is the intro example deal exactly`);
++  const { minesHoldRev, ...recordedDeal } = await exampleDeal(game);
++  ok(minesHoldRev === 1, "Minefield deals the current submission hold");
++  ok(JSON.stringify(row.puzzle) === JSON.stringify(recordedDeal), `${game}: the puzzle is the intro example deal exactly`);
+   ok(row.start_tick === DEMO_START_TICK && row.length_ticks === DEMO_LENGTH_TICKS, `${game}: start and length as the save writes them`);
+   const replay = serverReplay(row.seed, row.input_log.run);
+--- a/scripts/logic-overhaul-1-check.tsx
++++ b/scripts/logic-overhaul-1-check.tsx
+@@ -17,4 +17,8 @@
+ import { Window } from "happy-dom";
+ import { existsSync, readFileSync } from "node:fs";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ const win = new Window({ url: "http://localhost/", width: 390, height: 844 });
+--- a/scripts/logic-overhaul-2-check.ts
++++ b/scripts/logic-overhaul-2-check.ts
+@@ -26,4 +26,5 @@
+ import { generatePuzzle, gradeAnswer } from "../src/lib/duel/generate.server";
+ import { pinPreLogic2, TRAIL_REV_UNDO_EACH, FILLOMINO_REV_STROKE } from "../src/lib/duel/logicOverhaul2";
++import { pinPreRegionsGiven } from "../src/lib/duel/regionsSizes"; // Changed with Joe's approval, 15 Dec 2026 (the Logic redesign)
+ import { trEncode, trSlots, trCountSolutions } from "../src/lib/duel/trail";
+ import { encodeFillomino } from "../src/lib/duel/fillomino";
+@@ -71,5 +72,9 @@
+   for (const seed of [11, 22, 33]) {
+     ok((deal<TrailPuzzleData>("trail", seed) as { depthRev?: number }).depthRev === TRAIL_REV_UNDO_EACH, `trail seed ${seed}: depthRev 3`);
++    // Changed for the Logic redesign, 14 Dec 2026 (Joe's design, new stamp fillominoRev 3; regions-rev3-check proves it; Changed with Joe's approval, 15 Dec 2026):
++    // written for fillominoRev 2, so this deal pins it.
++    pinPreRegionsGiven(true);
+     ok(deal<FillominoPuzzleData>("fillomino", seed).fillominoRev === FILLOMINO_REV_STROKE, `fillomino seed ${seed}: fillominoRev 2`);
++    pinPreRegionsGiven(false);
+   }
+   const liveTrailHelp = PUZZLE_INSTRUCTIONS.trail.score;
+--- a/scripts/pattern-logic-pictures-check.tsx
++++ b/scripts/pattern-logic-pictures-check.tsx
+@@ -30,4 +30,8 @@
+ import { LEVER_NUMBERS, LEVER_PICTURES, NORMAL_NUMBERS, type LeverNumbers } from "../src/lib/levels/pictures/pattern-logic";
+ import { LOGIC_GAMES, PATTERN_GAMES } from "./pattern-logic-human";
++// Written for Colour Flood's level boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026), which the
++// level registry's flood rows still describe: pinned to them. flood-wide-check proves the live picture draws the wide boards. Changed with Joe's approval, 15 Dec 2026.
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++pinFloodPreWide(true);
+
+ let passes = 0;
+--- a/scripts/puzzle-input-tuning-check.tsx
++++ b/scripts/puzzle-input-tuning-check.tsx
+@@ -12,4 +12,8 @@
+ import { applyPuzzleSurfaces } from "../src/components/puzzles/usePuzzleSurfaces";
+ import { WORDSMITH_SIZES, type PuzzleType } from "../src/lib/duel/types";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ // No browser or pretend layout engine: input arithmetic and SSR/DOM structure only.
+--- a/scripts/standard-logic-check.ts
++++ b/scripts/standard-logic-check.ts
+@@ -36,8 +36,16 @@
+ import { pinPrePartialCredit } from "../src/lib/duel/partialCredit";
+ import { pinPreNotesFree } from "../src/lib/duel/notesFree";
++import { pinFloodPreWide } from "../src/lib/duel/floodWide";
++// Written for Box Six's classic board before the redesign's Killer Sudoku (sudokuRev 2, 14 Dec 2026; proved by
++// killer-sudoku-check): new deals are pinned to it. Changed with Joe's approval, 15 Dec 2026.
++import { pinPreKiller } from "../src/lib/duel/killerSudoku";
++pinPreKiller(true);
+
+ // Written for the standard's stamps: the partial-credit fixes of 7 Nov 2026 (partialCredit.ts) deal
+ // Blackout, Hanoi and Polypotions one stamp above, so new deals here keep the standard's (partial-credit-check proves the new stamps).
+ pinPrePartialCredit(true);
++// Written for Colour Flood's standard boards before the redesign's 10-wide boards (floodWideRev 1, 14 Dec 2026; proved by
++// flood-wide-check): new deals are pinned to them. Changed with Joe's approval, 15 Dec 2026.
++pinFloodPreWide(true);
+
+ const PRINT = process.argv.includes("--print");
+--- a/scripts/flood-wide-check.ts
++++ b/scripts/flood-wide-check.ts
+@@ -80,5 +80,7 @@
+   const live = floodLegacyDeal(d.level, d.seed);
+   if (d.level === "easy") {
+-    if (!same(live, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
++    const { floodDeadlineRev, ...beforeDeadline } = live;
++    if (floodDeadlineRev !== 1) fail(`easy seed ${d.seed}: missing deadline revision`);
++    if (!same(beforeDeadline, d.puzzle)) fail(`easy seed ${d.seed}: Easy's deal changed`);
+     continue;
+   }

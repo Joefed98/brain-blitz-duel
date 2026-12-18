@@ -36,7 +36,9 @@ const MESSAGES = {
   "existing-account": "That email already has an account. Sign in instead.",
   "no-account": "There’s no account with that email.",
   "bad-code": "That code doesn’t match. Check the email and try again.",
-  expired: "That code has expired. Send a new one.",
+  // Supabase answers a mistyped code and an old one with the same `otp_expired` ("Token has expired or is invalid"), so
+  // the line must be true of both (journeys B8): it never says the code "has expired".
+  expired: "That code didn’t work. Check it, or send a new one.",
   "rate-limited": "Too many emails. Wait a minute and try again.",
   off: "That way of signing in isn’t available yet. Use your email.",
   error: "Something went wrong. Try again.",

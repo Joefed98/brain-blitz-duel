@@ -702,6 +702,19 @@ const pushSummary: SummaryBuilder = (result, puzzle) => {
   const min = Number(result.extra?.["minPushes"] ?? puzzle.minPushes ?? 0);
   const crates = Number(result.extra?.["crates"] ?? puzzle.targets.length);
   const home = Number(result.extra?.["cratesHome"] ?? 0);
+  // pushRev 4 (the Pattern redesign): moves = pushes + Undos, each Undo a move (stored as movesCounted).
+  const counted = result.extra?.["movesCounted"];
+  if (typeof counted === "number") {
+    const undos = Number(result.extra?.["undos"] ?? 0);
+    const undoLine = undos ? `${undos} undo${undos === 1 ? "" : "s"} counted as moves` : null;
+    if (result.is_correct) {
+      return {
+        summary: `Solved, ${counted} move${counted === 1 ? "" : "s"} (par ${min}), ${seconds(elapsedMs(result, puzzle))}`,
+        detail: [counted <= min ? "Finished at par" : `${counted - min} over par`, ...(undoLine ? [undoLine] : [])],
+      };
+    }
+    return { summary: `${home} / ${crates} crates home`, detail: [`${counted} move${counted === 1 ? "" : "s"} made`, ...(undoLine ? [undoLine] : [])] };
+  }
   if (result.is_correct) {
     return {
       summary: `Solved, ${pushes} push${pushes === 1 ? "" : "es"} (min ${min}), ${seconds(elapsedMs(result, puzzle))}`,
@@ -1110,6 +1123,7 @@ const crossSummary: SummaryBuilder = (result) => {
     summary: crossLine({ crossings, livesLost: lost }),
     detail: [
       `${lanes} lane${lanes === 1 ? "" : "s"} crossed in total`,
+      ...(result.extra?.["fast"] !== undefined ? [`Fast docks ${result.extra["fast"]}`] : []),
       // crossRev 9 (x200): coins and the streak.
       // crossRev 11: no coins; the no-stop streak's points.
       ...(result.extra?.["noStop"] !== undefined ? [`no-stop streak ${Number(result.extra?.["streakPts"] ?? 0)}${Number(result.extra?.["closeCalls"] ?? 0) ? `, ${Number(result.extra?.["closeCalls"])} close calls` : ""}`] : []),

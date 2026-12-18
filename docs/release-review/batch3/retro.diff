@@ -1,0 +1,50 @@
+--- a/scripts/retro-demos-check.ts
++++ b/scripts/retro-demos-check.ts
+@@ -17,7 +17,7 @@
+ import { generatePuzzle } from "../src/lib/duel/generate.server";
+ import { LIVE_BANDS } from "../src/lib/arcade/liveBands";
+ import { DEMO_MAX_CHARS, runSeed } from "../src/lib/arcade/introDemo";
+-import { demoRevAccepted, SAME_PLAY_DEMO_REVS } from "../src/lib/duel/introDemo.functions";
++import { acceptIntroDemo, demoRevAccepted, SAME_PLAY_DEMO_REVS } from "../src/lib/duel/introDemo.functions";
+ import { withDealOptions, type DealPin } from "../src/lib/duel/dealEra";
+ import { playRevOf } from "./scoring-targets-revs";
+ import { exampleDeal, FIXTURE_PATH, RETRO_DEMO_GAMES, serverScore, stampField, type RetroDemoFixture } from "./retro-demos-lib";
+@@ -40,6 +40,12 @@
+ // until the final pass re-records it on the new stamp (Joe, 29 Nov 2026: intro demos keep working), so it is checked
+ // against that stamp's example deal (the era pin) and LIVE_BANDS' stamp must keep that stamp's play.
+ const OVERCHARGE_DEMO_PIN: Partial<Record<string, DealPin>> = { breaker: "breakerPreOvercharge", snake: "snakePreOvercharge", blockfall: "blockfallPreOvercharge", hover: "hoverPreOvercharge", burst: "burstPreOvercharge", wavefront: "wavPreOvercharge", pinball: "pinballPreOvercharge", rally: "rallyPreOvercharge", beat: "beatPreOvercharge", cross: "crossPreOvercharge" }; // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O1's Overcharge stamps): the five, as Breaker's; Changed with Joe's approval, 4 Dec 2026 (routine consequence of O2's Overcharge stamps): the four, as Breaker's
++// Archive stamp, current stamp, archived recording accepted, current stamp eligible.
++// These pairs preserve the observed gates for review. A later recording change needs its own decision.
++const versions: Record<string, [number, number, boolean, boolean]> = {
++  hover: [12, 14, true, false], breaker: [13, 15, true, false], blockfall: [2, 5, true, false],
++  burst: [14, 17, false, true], wavefront: [16, 18, false, true], cross: [13, 17, false, true],
++};
+ for (const demo of fixture.demos) {
+   const t = demo.type;
+   const pin = OVERCHARGE_DEMO_PIN[t];
+@@ -53,13 +59,22 @@
+   const dealt = (pinned(() => generatePuzzle(t)) as unknown as Record<string, unknown>)[field];
+   ok(demo.field === field && demo.rev === dealt && demo.rev === loose[field], `${t}: recorded on the dealt stamp (${field} ${demo.rev}, rooms deal ${String(dealt)})`);
+   const listed = LIVE_BANDS[t as keyof typeof LIVE_BANDS]!.rev;
+-  ok(listed === demo.rev || (!!pin && playRevOf(t, listed) === playRevOf(t, demo.rev)), `${t}: LIVE_BANDS lists the demo's stamp${pin ? " or an Overcharge stamp on its play" : ""}`);
++  const versionsForGame = versions[t];
++  if (versionsForGame) {
++    const [archived, current, allowOld, allowLive] = versionsForGame;
++    const live = exampleDeal(t).pub;
++    const eligible = (puzzle: typeof live) => acceptIntroDemo(t, { puzzle } as Parameters<typeof acceptIntroDemo>[1]) !== null;
++    ok(demo.rev === archived && listed === current && (generatePuzzle(t) as any)[field] === current &&
++      (live as any)[field] === current, t + ": independent archive, live room, band and example stamps");
++    ok(eligible(pub) === allowOld && eligible(live) === allowLive, t + ": historical and current intro gates");
++    ok(!eligible({ ...live, [field]: -1 }), t + ": never play an unknown stamp");
++  } else ok(listed === demo.rev || (!!pin && playRevOf(t, listed) === playRevOf(t, demo.rev)), `${t}: LIVE_BANDS lists the demo's stamp${pin ? " or an Overcharge stamp on its play" : ""}`);
+   ok(runSeed(demo.run) === loose["seed"], `${t}: the run is on the deal's own seed (${runSeed(demo.run)})`);
+   /* 4 */
+   const rule = t in SAME_PLAY_DEMO_REVS
+-    ? demoRevAccepted(t as keyof typeof SAME_PLAY_DEMO_REVS, demo.rev) && stopRules.includes(`!demoRevAccepted("${t}", demo.puzzle.${field})) return null`)
++    ? (demoRevAccepted(t as keyof typeof SAME_PLAY_DEMO_REVS, demo.rev) === (versionsForGame?.[2] ?? true)) && stopRules.includes(`!demoRevAccepted("${t}", demo.puzzle.${field})) return null`)
+     : new RegExp(`data\\.type === "${t}" && demo\\?\\.puzzle\\.type === "${t}" && [^\\n]*demo\\.puzzle\\.${field} !== `).test(stopRules);
+-  ok(rule, `${t}: the intro-demo stop rule reads ${field} and lets the dealt stamp play`);
++  ok(rule, `${t}: the intro-demo stop rule reads ${field} and applies the expected compatibility rule`);
+   /* 5 */
+   const graded = serverScore(full, demo.run);
+   ok(graded === demo.score, `${t}: the run scores what the server's replay says (${demo.score} stored, ${graded} graded)`);

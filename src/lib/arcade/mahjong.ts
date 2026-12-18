@@ -47,6 +47,9 @@ export const MAHJONG_REV_LEVELS = 3;
  * `rev`), with one seeded 8 s window in which every pair taken counts twice towards Pairs.
  */
 export const MAHJONG_REV_OC = 4;
+export const MAHJONG_REV_TURTLE = 5;
+// A finite seed bank per level so every possible deal can be replayed through the server.
+export const MAHJONG_TURTLE_DEALS = 300;
 
 /* ================================ Layout ================================ */
 
@@ -77,7 +80,7 @@ export const MAHJONG_LAYERS = 4;
 /**
  * A layout: its places and, for each, the places above it that cover it and the places beside it on its left and right.
  * Normal and Hard play MAHJONG_SLOTS (72); the difficulty levels (15 Nov 2026) add Easy's 56 in three layers and
- * Expert's 88 in five, on the same 6 × 7 footprint so the world and the table are unchanged. A board's layout is told by
+ * Expert's 88 in five, on the same 6 × 7 footprint so the world and the table are unchanged. A pre-Turtle board's layout is told by
  * its length (56, 72 or 88 places), so every rule below reads the face list alone.
  */
 export interface MahjongLayout {
@@ -154,8 +157,25 @@ export const MAHJONG_LAYOUT_136: MahjongLayout = makeLayout(
 );
 const LAYOUTS_BY_LENGTH = new Map<number, MahjongLayout>([MAHJONG_LAYOUT_EASY, MAHJONG_LAYOUT_EXPERT, MAHJONG_LAYOUT_48, MAHJONG_LAYOUT_104, MAHJONG_LAYOUT_136].map((l) => [l.tiles, l]));
 
-/** The layout a board (its face list) is on (each layout has its own length). */
-export function mahjongLayoutOf(face: readonly unknown[]): MahjongLayout {
+// Gallery round 4, in half-tile units. Hard adds eight places to Normal under the cap.
+const shell = [
+  ...[[3,5,7], [1,3,5,7,9], [1,3,5,7,9], [2,4,6,8], [2,4,6,8], [1,3,5,7,9], [1,3,5,7,9], [3,5,7]]
+    .flatMap((xs, row) => layer(0, xs, [2 * row])),
+  ...layer(0, [0, 10], [7]),
+];
+const turtleSize = { cols: 6, tileW: 56, tileH: 64 };
+const middle = [...shell, ...layer(1, [2, 4, 6, 8], [2, 4, 6, 8, 10, 12])];
+export const TURTLES = {
+  easy: makeLayout([...shell, ...layer(1, [2, 4, 6, 8], [4, 6, 8, 10]), ...layer(2, [3, 5, 7], [7]), ...layer(3, [5], [7])], turtleSize),
+  normal: makeLayout([...middle, ...layer(2, [3, 5, 7], [5, 7, 9]), ...layer(3, [4, 6], [7]), ...layer(4, [5], [7])], turtleSize),
+  hard: makeLayout([...middle, ...layer(2, [3, 5, 7], [3, 5, 7, 9, 11]), ...layer(3, [4, 6], [6, 8]), ...layer(4, [5], [7])], turtleSize),
+  expert: makeLayout([...middle, ...layer(2, [3, 5, 7], [2, 4, 6, 8, 10, 12]), ...layer(3, [4, 6], [5, 7, 9]), ...layer(4, [5], [5, 7, 9]), ...layer(5, [5], [7])], turtleSize),
+};
+const turtlesByLength = new Map(Object.values(TURTLES).map(l => [l.tiles, l]));
+
+/** Turtle and legacy stacks share tile counts. Always pass the stored revision for live boards. */
+export function mahjongLayoutOf(face: readonly unknown[], rev?: number): MahjongLayout {
+  if (rev === MAHJONG_REV_TURTLE) return turtlesByLength.get(face.length)!;
   return LAYOUTS_BY_LENGTH.get(face.length) ?? MAHJONG_LAYOUT;
 }
 
@@ -164,9 +184,8 @@ const LEFTS = MAHJONG_LAYOUT.lefts;
 const RIGHTS = MAHJONG_LAYOUT.rights;
 
 /** True when the place holds a tile with nothing on it and its left or right side open. */
-export function mahjongFree(face: readonly number[], slot: number): boolean {
+export function mahjongFree(face: readonly number[], slot: number, lay = mahjongLayoutOf(face)): boolean {
   if ((face[slot] ?? -1) < 0) return false;
-  const lay = face.length === MAHJONG_TILES ? MAHJONG_LAYOUT : mahjongLayoutOf(face);
   for (const c of lay.coverers[slot]!) if (face[c]! >= 0) return false;
   let left = false;
   for (const l of lay.lefts[slot]!) if (face[l]! >= 0) left = true;
@@ -179,9 +198,8 @@ export function mahjongFree(face: readonly number[], slot: number): boolean {
  * The tiles keeping a place from being free (display only: the overhaul's stage 2 flashes them when a blocked tile is
  * tapped): the tiles lying on it, or else the tiles both sides of it. Empty when the place is free or taken.
  */
-export function mahjongBlockers(face: readonly number[], slot: number): number[] {
+export function mahjongBlockers(face: readonly number[], slot: number, lay = mahjongLayoutOf(face)): number[] {
   if ((face[slot] ?? -1) < 0) return [];
-  const lay = mahjongLayoutOf(face);
   const on = lay.coverers[slot]!.filter((c) => face[c]! >= 0);
   if (on.length) return on;
   const left = lay.lefts[slot]!.filter((l) => face[l]! >= 0);
@@ -211,17 +229,17 @@ export function mahjongSuit(face: number): "dots" | "bamboo" | "chars" | "wind" 
  * Pairs of places (each pair free together at its turn) that clear `places` when taken in order, built by taking
  * two free places at random from the remaining ones; null after `tries` dead ends (one free place left).
  */
-function buildOrder(places: readonly number[], rng: number, tries: number, tiles = MAHJONG_TILES): { rng: number; order: [number, number][] } | null {
+function buildOrder(places: readonly number[], rng: number, tries: number, lay: MahjongLayout): { rng: number; order: [number, number][] } | null {
   let r = rng;
   for (let t = 0; t < tries; t++) {
-    const face = new Array<number>(tiles).fill(-1);
+    const face = new Array<number>(lay.tiles).fill(-1);
     for (const p of places) face[p] = 0;
     const order: [number, number][] = [];
     let left = places.length;
     let dead = false;
     while (left > 0) {
       const free: number[] = [];
-      for (const p of places) if (face[p]! >= 0 && mahjongFree(face, p)) free.push(p);
+      for (const p of places) if (face[p]! >= 0 && mahjongFree(face, p, lay)) free.push(p);
       if (free.length < 2) {
         dead = true;
         break;
@@ -275,7 +293,7 @@ export const MAHJONG_BUILD_TRIES = 200;
 /** The seed's deal (the same on every device and the server); a level's on its layout and face mix. */
 export function mahjongBuild(seed: number, level?: MahjongLevelName | null, rev: number = MAHJONG_REV_DEALT): MahjongDeal {
   const rules = level ? mahjongLevelRulesFor(rev, level) : null;
-  const lay = rules ? rules.layout : MAHJONG_LAYOUT;
+  const lay = rules ? rules.layout : rev === MAHJONG_REV_TURTLE ? TURTLES.normal : MAHJONG_LAYOUT;
   const quads = rules ? rules.quads : MAHJONG_QUADS;
   const doubles = lay.pairs - 2 * quads;
   // A level's deal draws from its own stream of the seed, so it never repeats a Normal deal's (D6's levels: their own
@@ -288,7 +306,7 @@ export function mahjongBuild(seed: number, level?: MahjongLevelName | null, rev:
   for (let i = quads; i < quads + doubles; i++) pairs.push(kinds[i]!);
   rng = shuffleList(pairs, rng);
   const places = lay.slots.map((_, i) => i);
-  const built = buildOrder(places, rng, MAHJONG_BUILD_TRIES, lay.tiles) ?? buildOrder(places, mixSeed(0x5eed), 100_000, lay.tiles)!;
+  const built = buildOrder(places, rng, MAHJONG_BUILD_TRIES, lay) ?? buildOrder(places, mixSeed(0x5eed), 100_000, lay)!;
   const face = new Array<number>(lay.tiles).fill(-1);
   built.order.forEach(([a, b], i) => {
     face[a] = pairs[i]!;
@@ -300,7 +318,7 @@ export function mahjongBuild(seed: number, level?: MahjongLevelName | null, rev:
 /** True when the seed's build order, played forwards through the real sim, clears every pair (the deal's proof). */
 export function mahjongBuildClears(seed: number, level?: MahjongLevelName | null, rev: number = MAHJONG_REV_DEALT): boolean {
   const deal = mahjongBuild(seed, level, rev);
-  const game = level ? mahjongLevelGame(level, rev) : mahjongGame;
+  const game = mahjongGameAt(rev, level);
   let s = game.init(seed);
   let t = 0;
   for (const [a, b] of deal.order) {
@@ -319,7 +337,7 @@ function packedPlaces(count: number, lay: MahjongLayout = MAHJONG_LAYOUT): numbe
  * The Shuffle: the remaining faces re-dealt onto the remaining places by the backwards build, so the board can be
  * cleared again. Returns the new faces and the advanced PRNG.
  */
-export function mahjongReshuffle(face: readonly number[], rng: number): { face: number[]; rng: number; packed: boolean; order: [number, number][] } {
+export function mahjongReshuffle(face: readonly number[], rng: number, lay = mahjongLayoutOf(face)): { face: number[]; rng: number; packed: boolean; order: [number, number][] } {
   const places: number[] = [];
   const faces: number[] = [];
   face.forEach((f, i) => {
@@ -334,11 +352,10 @@ export function mahjongReshuffle(face: readonly number[], rng: number): { face: 
   for (let i = 0; i + 1 < faces.length; i += 2) pairs.push(faces[i]!);
   let r = shuffleList(pairs, rngStep(rng));
   let packed = false;
-  const lay = mahjongLayoutOf(face);
-  let built = buildOrder(places, r, 60, lay.tiles);
+  let built = buildOrder(places, r, 60, lay);
   if (!built) {
     packed = true;
-    built = buildOrder(packedPlaces(places.length, lay), r, 100_000, lay.tiles)!;
+    built = buildOrder(packedPlaces(places.length, lay), r, 100_000, lay)!;
   }
   r = built.rng;
   const out = new Array<number>(lay.tiles).fill(-1);
@@ -350,9 +367,9 @@ export function mahjongReshuffle(face: readonly number[], rng: number): { face: 
 }
 
 /** Matching pairs of free tiles on the board (0 = stuck: only a Shuffle helps). */
-export function mahjongMoves(face: readonly number[]): [number, number][] {
+export function mahjongMoves(face: readonly number[], lay = mahjongLayoutOf(face)): [number, number][] {
   const free: number[] = [];
-  for (let i = 0; i < face.length; i++) if (mahjongFree(face, i)) free.push(i);
+  for (let i = 0; i < face.length; i++) if (mahjongFree(face, i, lay)) free.push(i);
   const out: [number, number][] = [];
   for (let i = 0; i < free.length; i++) for (let j = i + 1; j < free.length; j++) if (face[free[i]!] === face[free[j]!]) out.push([free[i]!, free[j]!]);
   return out;
@@ -407,9 +424,8 @@ export function mahjongSlotRect(slot: number, lay: MahjongLayout = MAHJONG_LAYOU
 }
 
 /** The topmost tile under a world point, or −1. */
-export function mahjongSlotAt(face: readonly number[], x: number, y: number): number {
+export function mahjongSlotAt(face: readonly number[], x: number, y: number, lay = mahjongLayoutOf(face)): number {
   let best = -1;
-  const lay = mahjongLayoutOf(face);
   for (let i = 0; i < face.length; i++) {
     if (face[i]! < 0) continue;
     const r = mahjongSlotRect(i, lay);
@@ -521,7 +537,7 @@ function applyReset(s: MahjongState, tick: number): MahjongState {
 
 function applyTap(s: MahjongState, slot: number, tick: number): MahjongState {
   if (s.face[slot]! < 0) return s;
-  if (!mahjongFree(s.face, slot)) return { ...s, blocked: s.blocked + 1, lastBlocked: slot, lastBlockedTick: tick };
+  if (!mahjongFree(s.face, slot, mahjongLayoutOf(s.face, s.rev))) return { ...s, blocked: s.blocked + 1, lastBlocked: slot, lastBlockedTick: tick };
   if (s.sel < 0 || s.face[s.sel]! < 0) return { ...s, sel: slot };
   if (s.sel === slot) return { ...s, sel: -1 };
   if (s.face[s.sel] !== s.face[slot]) return { ...s, sel: slot, misses: s.misses + 1 };
@@ -545,7 +561,7 @@ function applyTap(s: MahjongState, slot: number, tick: number): MahjongState {
 
 function applyShuffle(s: MahjongState, tick: number): MahjongState {
   if (mahjongCleared(s)) return s;
-  const out = mahjongReshuffle(s.face, s.rng);
+  const out = mahjongReshuffle(s.face, s.rng, mahjongLayoutOf(s.face, s.rev));
   return { ...s, ...remember(s), face: out.face, rng: out.rng, sel: -1, shuffles: s.shuffles + 1, lastShuffleTick: tick };
 }
 
@@ -622,7 +638,7 @@ export function mahjongStdParts(state: unknown): StdPart[] | null {
   const st = s as MahjongState;
   const p = mahjongParts(st);
   if (st.lv) return mahjongLevelStdParts(st, p);
-  const spec = st.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC;
+  const spec = st.rev === MAHJONG_REV_TURTLE ? MAHJONG_TURTLE_SPEC : st.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC;
   return [
     stdPart(spec, "core", p.core, `${st.pairs} of ${MAHJONG_PAIRS} pairs${mahjongOcText(st)}`),
     stdPart(spec, "clean", p.clean, st.shuffles === 0 ? "no shuffle" : `${st.shuffles} ${st.shuffles === 1 ? "shuffle" : "shuffles"} (−${p.penalty})`),
@@ -632,7 +648,7 @@ export function mahjongStdParts(state: unknown): StdPart[] | null {
 
 export function mahjongBandParts(s: MahjongState): BandParts {
   const p = mahjongParts(s);
-  return stdBandParts(s.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC, { core: p.core, features: { clean: p.clean, speed: p.speed }, penalty: p.penalty }, s.pairs, `${s.pairs} of ${MAHJONG_PAIRS} pairs${mahjongOcText(s)}`, mahjongCleared(s), `${s.shuffles} shuffles`);
+  return stdBandParts(s.rev === MAHJONG_REV_TURTLE ? MAHJONG_TURTLE_SPEC : s.oc ? MAHJONG_OC_STD_SPEC : MAHJONG_STD_SPEC, { core: p.core, features: { clean: p.clean, speed: p.speed }, penalty: p.penalty }, s.pairs, `${s.pairs} of ${MAHJONG_PAIRS} pairs${mahjongOcText(s)}`, mahjongCleared(s), `${s.shuffles} shuffles`);
 }
 
 /* ================================ Checkpoints ================================ */
@@ -684,7 +700,7 @@ export const mahjongUndoGame: ArcadeGame<MahjongState, ArcadeInputEvent | null> 
 };
 
 export function mahjongGameFor(rev?: number | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  if (rev === MAHJONG_REV_OC) return mahjongOcGame(null);
+  if (rev === MAHJONG_REV_OC || rev === MAHJONG_REV_TURTLE) return mahjongOcGame(null, rev);
   return (rev ?? MAHJONG_REV_STD) >= MAHJONG_REV_UNDO ? mahjongUndoGame : mahjongGame;
 }
 
@@ -749,12 +765,19 @@ export const MAHJONG_LEVEL_RULES_V3: Readonly<Record<MahjongLevelName, MahjongLe
   expert: { lv: MAHJONG_LV_EXPERT, layout: MAHJONG_LAYOUT_136, quads: 34, shuffleCost: 15, hintCost: 0, hintLimit: 0, speedFullS: 100, seconds: 110 },
 };
 
+const TURTLE_RULES = {
+  easy: { ...MAHJONG_LEVEL_RULES_V3.easy, layout: TURTLES.easy },
+  hard: { ...MAHJONG_LEVEL_RULES_V3.hard, layout: TURTLES.hard },
+  expert: { ...MAHJONG_LEVEL_RULES_V3.expert, layout: TURTLES.expert, quads: 22 },
+};
+
 function levelNameOf(lv: number | undefined): MahjongLevelName | null {
   return lv === MAHJONG_LV_EASY ? "easy" : lv === MAHJONG_LV_HARD ? "hard" : lv === MAHJONG_LV_EXPERT ? "expert" : null;
 }
 
 /** A level's rules on a revision (mahjongRev 3: D6's; earlier: the levels before). */
 export function mahjongLevelRulesFor(rev: number | null | undefined, level: MahjongLevelName): MahjongLevelRules {
+  if (rev === MAHJONG_REV_TURTLE) return TURTLE_RULES[level];
   return (rev ?? 0) >= MAHJONG_REV_LEVELS ? MAHJONG_LEVEL_RULES_V3[level] : MAHJONG_LEVEL_RULES[level];
 }
 
@@ -780,7 +803,7 @@ export function mahjongLevelSpec(level: MahjongLevelName, rev: number | null = M
   const pairs = rules.layout.pairs;
   return {
     field: "mahjongRev",
-    rev: (rev ?? 0) >= MAHJONG_REV_LEVELS ? MAHJONG_REV_LEVELS : MAHJONG_REV_DEALT,
+    rev: rev === MAHJONG_REV_TURTLE ? rev : (rev ?? 0) >= MAHJONG_REV_LEVELS ? MAHJONG_REV_LEVELS : MAHJONG_REV_DEALT,
     parts: [
       { key: "core", label: "Pairs", max: MAHJONG_CORE_MAX, item: "pair", how: `clear the ${pairs} pairs, each worth the same` },
       { key: "clean", label: "No shuffles", max: MAHJONG_CLEAN_MAX, how: `the same again for each pair, all of it lost on your first shuffle; each shuffle costs ${rules.shuffleCost}${rules.hintCost ? `, each hint ${rules.hintCost}` : ""}` },
@@ -802,7 +825,7 @@ function mahjongLevelParts(s: MahjongState): { core: number; clean: number; spee
 function mahjongLevelStdParts(st: MahjongState, p: { core: number; clean: number; speed: number; penalty: number }): StdPart[] {
   const rules = mahjongLevelRulesOf(st)!;
   const level = levelNameOf(st.lv)!;
-  const spec = st.oc ? { ...mahjongLevelSpec(level, st.rev), rev: MAHJONG_REV_OC } : mahjongLevelSpec(level, st.rev);
+  const spec = st.oc ? { ...mahjongLevelSpec(level, st.rev), rev: st.rev === MAHJONG_REV_TURTLE ? st.rev : MAHJONG_REV_OC } : mahjongLevelSpec(level, st.rev);
   const pairsAll = st.face.length / 2;
   const hints = st.hints ?? 0;
   const costs: string[] = [];
@@ -819,8 +842,8 @@ function mahjongLevelStdParts(st: MahjongState, p: { core: number; clean: number
  * The hint's pair (display only, never read by the sim): a free matching pair after which the board can still be
  * cleared (a short search over the free pairs), else the first free pair, else null (only a Shuffle helps).
  */
-export function mahjongHintPair(face: readonly number[], budget = 3000): [number, number] | null {
-  const moves = mahjongMoves(face);
+export function mahjongHintPair(face: readonly number[], budget = 3000, lay = mahjongLayoutOf(face)): [number, number] | null {
+  const moves = mahjongMoves(face, lay);
   if (!moves.length) return null;
   let left = budget;
   const seen = new Set<string>();
@@ -830,7 +853,7 @@ export function mahjongHintPair(face: readonly number[], budget = 3000): [number
     const key = f.join(",");
     if (seen.has(key)) return false;
     seen.add(key);
-    for (const [a, b] of mahjongMoves(f)) {
+    for (const [a, b] of mahjongMoves(f, lay)) {
       const g = f.slice();
       g[a] = -1;
       g[b] = -1;
@@ -853,7 +876,7 @@ const MAHJONG_LEVEL_GAMES = new Map<string, ArcadeGame<MahjongState, ArcadeInput
 
 /** A level's game: mahjongRev 2's play on the level's layout and faces, plus hints (`rev` 3: D6's levels). */
 export function mahjongLevelGame(level: MahjongLevelName, rev: number | null = MAHJONG_REV_UNDO): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  const r = (rev ?? 0) >= MAHJONG_REV_LEVELS ? MAHJONG_REV_LEVELS : MAHJONG_REV_UNDO;
+  const r = rev === MAHJONG_REV_TURTLE ? rev : (rev ?? 0) >= MAHJONG_REV_LEVELS ? MAHJONG_REV_LEVELS : MAHJONG_REV_UNDO;
   const key = `${level}:${r}`;
   let g = MAHJONG_LEVEL_GAMES.get(key);
   if (!g) {
@@ -872,13 +895,14 @@ export function mahjongLevelGame(level: MahjongLevelName, rev: number | null = M
 
 /** The game a puzzle plays: its level's (a level deal) or its revision's (Normal). */
 export function mahjongGameAt(rev: number | null | undefined, level: string | null | undefined): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  if (rev === MAHJONG_REV_OC) return mahjongOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null);
+  if (rev === MAHJONG_REV_OC || rev === MAHJONG_REV_TURTLE) return mahjongOcGame(level === "easy" || level === "hard" || level === "expert" ? level : null, rev);
   return level === "easy" || level === "hard" || level === "expert" ? mahjongLevelGame(level, rev ?? null) : mahjongGameFor(rev);
 }
 
 /* ================= Overcharge (mahjongRev 4, stage 12 O4, 4 Dec 2026) ================= */
 
 /** mahjongRev 4 Normal's parts (LIVE_BANDS, the standard's entry): mahjongRev 2's, under its own stamp. */
+export const MAHJONG_TURTLE_SPEC = { ...MAHJONG_STD_SPEC, rev: MAHJONG_REV_TURTLE };
 export const MAHJONG_OC_STD_SPEC: StdSpec = { ...MAHJONG_STD_SPEC, rev: MAHJONG_REV_OC };
 
 const MAHJONG_OC_GAMES = new Map<string, ArcadeGame<MahjongState, ArcadeInputEvent | null>>();
@@ -887,10 +911,16 @@ const MAHJONG_OC_GAMES = new Map<string, ArcadeGame<MahjongState, ArcadeInputEve
  * it count once more (`withOverchargeHigh`: Undo and Reset take pairs away, so a pair undone and taken again never counts
  * twice).
  */
-export function mahjongOcGame(level: MahjongLevelName | null): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
-  const key = level ?? "normal";
+export function mahjongOcGame(level: MahjongLevelName | null, rev = MAHJONG_REV_OC): ArcadeGame<MahjongState, ArcadeInputEvent | null> {
+  const key = `${level}:${rev}`;
   let g = MAHJONG_OC_GAMES.get(key);
-  if (!g) MAHJONG_OC_GAMES.set(key, (g = withOverchargeHigh(level ? mahjongLevelGame(level, MAHJONG_REV_LEVELS) : mahjongUndoGame, (s) => s.pairs)));
+  if (!g) {
+    const turtle = rev === MAHJONG_REV_TURTLE;
+    const base = level ? mahjongLevelGame(level, turtle ? rev : MAHJONG_REV_LEVELS)
+      : turtle ? { ...mahjongUndoGame, init: (seed: number) => initRev(seed, rev) } : mahjongUndoGame;
+    g = withOverchargeHigh(base, (s) => s.pairs);
+    MAHJONG_OC_GAMES.set(key, g);
+  }
   return g;
 }
 

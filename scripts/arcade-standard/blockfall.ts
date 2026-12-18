@@ -5,7 +5,6 @@
  * lines on a straight line, full at BF_ZONE_CORE_FULL; 1 for every piece placed up to 65; multi-line clears 4 / 8 / 12
  * up to 24; a low stack 16 at 4 rows or lower, 0 from 10 up. blockfallRev 1's three parts still score its states.
  */
-import { ARCADE_STANDARD } from "../../src/lib/arcade/standard";
 import {
   BF_ROWS, BF_W, BF_ZONE_CORE_FULL, BF_ZONE_LOW_MAX, BF_ZONE_MULTI_MAX, BF_ZONE_PIECES_MAX, bfInit, blockfallStdParts, blockzoneGame, bzInit, type BfState,
 } from "../../src/lib/arcade/blockfall";
@@ -13,7 +12,7 @@ import { BLOCKFALL_DEAL_V2 } from "../../src/lib/duel/blockfallDealV2.server";
 import { blockfallOracleRun } from "../blockfall-oracle";
 import type { StdEntry } from "./entry";
 
-const spec = ARCADE_STANDARD.blockfall!.spec!;
+import { BF_ZONE_STD_SPEC_OC as spec } from "../../src/lib/arcade/blockfall";
 const rec = (s: BfState) => Object.fromEntries((blockfallStdParts(s) ?? []).map((p) => [p.key, p.points]));
 const maxes = (s: BfState) => Object.fromEntries((blockfallStdParts(s) ?? []).map((p) => [p.key, p.max]));
 

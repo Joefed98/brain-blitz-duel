@@ -87,6 +87,7 @@ export async function queueRun(run: Omit<QueuedRun, "id" | "status" | "attempts"
 }
 
 export interface GradeResponse {
+  classicClock?: import("../duel/practiceChallenges").ClassicClock;
   status: "graded" | "rejected";
   reason?: string;
   score?: number;
@@ -169,7 +170,7 @@ export function flushQueue(deps: FlushDeps = { ensureSession: defaultSession, gr
           } catch {
             extra = null;
           }
-          recordPracticeGoals(run.type, score, extra, best.best);
+          recordPracticeGoals(run.type, score, extra, best.best, undefined, result.classicClock);
           // Practice challenges (wave 2 C1b): the ones the server completed on this synced run, for the list's moment.
           queueChallengeMoments((result as { challenges?: unknown }).challenges);
           await update<QueuedRun>("runs", run.id, (r) =>

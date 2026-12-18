@@ -9,6 +9,9 @@
  * Each picture is the board's own shape (columns × rows of squares, or posts, flasks, dials) with the level's counted
  * pieces marked on it: the cars, pegs, bombs, holes, crates, balls, numbers, mines, trees, walls or islands.
  */
+import { TOWER_SCATTER_PEGS, towerScatterDealt } from "@/lib/duel/towerScatter";
+import { killerDealt } from "@/lib/duel/killerSudoku";
+import { KILLER_LEVELS } from "@/lib/duel/killerSudokuLevels";
 import type { JSX, ReactNode } from "react";
 import { gameLevelSettings } from "../gameLevels";
 import type { Level } from "../levels";
@@ -16,6 +19,7 @@ import { LIGHTUP_SIZE } from "@/lib/duel/lightUp";
 import { SHIKAKU_SIZE } from "@/lib/duel/shikaku";
 import { TENTS_SIZE } from "@/lib/duel/tents";
 import { TR_SIZE } from "@/lib/duel/trail";
+import { FLOOD_WIDE_LEVELS, floodWideDealt } from "@/lib/duel/floodWide";
 import { BRIDGES_SIZE, FENCES_SIZE, FILLOMINO_SIZE, FLOOD_SIZE, LASER_COLS, PUSH_COLS, SAFE_DIALS, SAFE_TRIES, SLIDE_COLS, UNBLOCK_COLS } from "@/lib/duel/types";
 
 export interface LeverPictureProps {
@@ -119,8 +123,10 @@ export const NORMAL_NUMBERS = {
   push: { crates: 5 },
   laser: { bombs: 3, maxBombs: 4, shots: 3 },
   gravity: { balls: 6, boards: 3 },
-  sudoku: { givens: 13 },
-  tower: { pegs: 3, maxPegs: 4, discs: 9 },
+  // Box Six as Killer Sudoku (sudokuRev 2, the Logic redesign, 14 Dec 2026): Normal gives 3 digits (killerSudokuLevels.ts).
+  sudoku: { givens: KILLER_LEVELS.normal.givens },
+  // towerRev 2 (the scattered start, towerScatter.ts) deals four posts every time; before it Normal dealt 3 or 4.
+  tower: { get pegs() { return towerScatterDealt() ? TOWER_SCATTER_PEGS : 3; }, maxPegs: 4, discs: 9 },
   tubes: { flasks: 10, capacity: 5, colours: 8 },
   safe: { dials: SAFE_DIALS, tries: SAFE_TRIES },
   nonogram: { cols: 8, rows: 8 },
@@ -199,15 +205,22 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Box Six: the numbers given at the start. */
   sudoku: (level) => {
+    // Killer Sudoku (sudokuRev 2): the level's own givens and cages; pinned to the stamp before, today's numbers.
+    if (killerDealt()) {
+      const k = KILLER_LEVELS[level];
+      return board(6, 6, k.givens, "ink", `${k.givens === 0 ? "No" : k.givens} ${k.givens === 1 ? "digit" : "digits"} given, cages of ${k.sizes[0]} to ${k.sizes[1]}${k.clashes === "check" ? ", clashes on Check" : ""}`);
+    }
     const s = settingsOf("sudoku", level);
-    const givens = low(s?.givens, N.sudoku.givens);
+    const givens = low(s?.givens, 13);
     return board(6, 6, givens, "ink", `${givens} or more numbers given${s?.clashes === "check" ? ", clashes on Check" : ""}`);
   },
   /** Hanoi: the posts and their rings. */
   tower: (level) => {
     const s = settingsOf("tower", level);
-    const pegs = s?.pegs ?? N.tower.pegs;
-    const most = s?.pegs ?? N.tower.maxPegs;
+    // towerRev 2 (the scattered start, towerScatter.ts): four posts at every level.
+    const scatter = towerScatterDealt();
+    const pegs = scatter ? TOWER_SCATTER_PEGS : (s?.pegs ?? N.tower.pegs);
+    const most = scatter ? TOWER_SCATTER_PEGS : (s?.pegs ?? N.tower.maxPegs);
     const discs = s?.discs ?? N.tower.discs;
     return row(pegs, Math.ceil(discs / pegs), `${pegs === most ? pegs : `${pegs} or ${most}`} posts, ${discs} rings`);
   },
@@ -233,7 +246,8 @@ export const LEVER_NUMBERS: Readonly<Record<string, (level: Level) => LeverNumbe
   },
   /** Colour Flood: the board and its blocked squares. */
   flood: (level) => {
-    const s = settingsOf("flood", level);
+    // The redesign's 10-wide boards (floodWide.ts): Normal, Hard and Expert from their own table; Easy as before.
+    const s = floodWideDealt() && level !== "easy" ? FLOOD_WIDE_LEVELS[level as "normal" | "hard" | "expert"] : settingsOf("flood", level);
     const cols = s?.cols ?? N.flood.cols;
     const rows = s?.rows ?? N.flood.rows;
     return board(cols, rows, s?.blocked ?? 0, "ink", `a ${cols} by ${rows} board in ${s?.colours ?? N.flood.colours} colours`);

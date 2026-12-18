@@ -10,7 +10,7 @@
  */
 import { levelOrNormal } from "@/lib/levels/levels";
 import { publicIdOf, toPublic } from "@/lib/identity/publicIds.server";
-import { ARENA_MIN_ENTRANTS, SCORE_ATTACK_ROUNDS } from "@/config/tournamentConfig";
+import { ARENA_MIN_ENTRANTS } from "@/config/tournamentConfig";
 import { asJson, type Db } from "@/lib/data/db.server";
 import { recordEvents } from "@/lib/data/events.server";
 import {
@@ -26,6 +26,7 @@ import {
   finishRpc,
   markReminded,
   payPrizeRpc,
+  scoreAttackRoomLength,
   readArenaDuel,
   readArenaDuelByRoom,
   readArenaDuels,
@@ -73,6 +74,7 @@ import {
   prizeLines,
   scheduleBetween,
   scheduledEvent,
+  scoreAttackRounds,
   scoreAttackStandings,
   SERIAL_WINNER_WINS,
   TICKET_KIND,
@@ -216,6 +218,10 @@ async function eventView(
   wallet?: { balance: number; tickets: Record<string, number> } | null,
 ): Promise<TournamentEventView> {
   const { ev, row, userId, nowMs } = input;
+  const pick = ev.kind === "score_attack" && row && isRoomPick(row.pick) ? row.pick : ev.pick;
+  const storedRounds = ev.kind === "score_attack" && row?.async_room_id
+    ? await scoreAttackRoomLength(client, row.async_room_id)
+    : null;
   const status: EventStatus = row ? statusOf(row.status) : "scheduled";
   const mineRow = row && input.account ? (await readEntry(client, ev.id, userId)).data : null;
   const reminded = row && input.account ? (await readReminder(client, ev.id, userId)).data === true : false;
@@ -232,8 +238,8 @@ async function eventView(
     id: ev.id,
     kind: ev.kind,
     title: row?.title ?? ev.title,
-    pick: ev.pick,
-    pickLabel: ev.pick === "mixed" ? "Mixed" : isRoomPick(ev.pick) ? pickLabel(ev.pick) : ev.pick,
+    pick,
+    pickLabel: pick === "mixed" ? "Mixed" : pickLabel(pick),
     startsAt: ev.startsAt,
     endsAt: ev.endsAt,
     entryOpensAt: ev.entryOpensAt,
@@ -248,7 +254,7 @@ async function eventView(
     rulesDraft: true,
     cancelledNext: status === "cancelled" && ev.kind === "arena" ? nextArenaAfter(ev.startsAt, input.switches) : null,
     cancelReason: row?.cancel_reason ?? null,
-    rounds: ev.kind === "score_attack" ? SCORE_ATTACK_ROUNDS : null,
+    rounds: ev.kind === "score_attack" && isRoomPick(pick) ? storedRounds ?? scoreAttackRounds(pick) : null,
     underReview,
   };
 }
@@ -841,7 +847,7 @@ export async function scoreAttackRoom(client: Db, row: TournamentEventRow) {
     const { dealRoomRounds } = await import("@/lib/duel/roomDeal");
     const { dealRounds } = await import("@/lib/duel/generate.server");
     const seed = newRoomSeed();
-    const types = dealRoomRounds({ picks: [pick], rounds: SCORE_ATTACK_ROUNDS }, { seed }).types;
+    const types = dealRoomRounds({ picks: [pick], rounds: scoreAttackRounds(pick) }, { seed }).types;
     let unblockRow = null;
     if (types.includes("unblock")) {
       const { drawUnblockRow } = await import("@/lib/duel/unblock.server");
@@ -962,13 +968,14 @@ export async function scoreAttackBoard(client: Db, userId: string, eventId: unkn
   const stored = (await readEvent(client, id)).data;
   if (!stored || stored.kind !== "score_attack") return null;
   const row = await advanceEvent(client, stored, nowMs);
-  const { attempts, standings, flagged } = await scoreAttackRanking(client, row, nowMs);
+  const { room, attempts, standings, flagged } = await scoreAttackRanking(client, row, nowMs);
   const mine = attempts.find((a) => a.user_id === userId) ?? null;
   const closed = nowMs >= msOf(row.ends_at);
   const open = closed || !!mine?.finished_at;
   const placeOf = standings.find((s) => s.userId === userId)?.place ?? null;
   return {
     eventId: id,
+    rounds: room.round_count,
     open,
     count: standings.length,
     rows: open ? await scoreAttackRows(client, userId, standings.slice(0, 50), nowMs) : [],
