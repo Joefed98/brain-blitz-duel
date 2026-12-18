@@ -201,19 +201,18 @@ export function drawDownhillGhost(ctx: CanvasRenderingContext2D, s: Readonly<Dow
     if (pressing) ghostLabel(ctx, "SWIPE DOWN", x, y + 52, 1);
     return;
   }
-  const early = s.tuck > 0 && s.tick < 1500;
+  // An early tuck (before 25 s) shows the ring for its first 1.5 s, while its hint chip shows, then fades.
+  let tuckAt = -1;
+  if (s.tuck > 0) for (let i = s.pops.length - 1; i >= 0; i--) if (s.pops[i]!.k === 11) { tuckAt = s.pops[i]!.t; break; }
+  const early = tuckAt >= 0 && s.tick < 1500 && s.tick - tuckAt < 90;
   if (hint === "HOLD STILL TO TUCK" || early) {
     const x = DH_HUD_W / 2;
     const y = DH_HUD_H - 140;
     // Tucked: the rim fills over the tuck's first 0.45 s (from its moment). Waiting: it fills and empties on the beat.
-    let fill = 0;
-    if (s.tuck > 0) {
-      let at = -1;
-      for (let i = s.pops.length - 1; i >= 0; i--) if (s.pops[i]!.k === 11) { at = s.pops[i]!.t; break; }
-      fill = at < 0 ? 1 : Math.min(1, (s.tick - at) / 27);
-    } else fill = ((s.tick % (DH_BEAT * 2)) / (DH_BEAT * 2)) * 1.15;
-    fill = Math.min(1, fill);
+    const fill = Math.min(1, early ? (s.tick - tuckAt) / 27 : ((s.tick % (DH_BEAT * 2)) / (DH_BEAT * 2)) * 1.15);
+    const alpha = early ? Math.min(1, (90 - (s.tick - tuckAt)) / 20) : 1;
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = "rgba(255,255,255,0.1)";
     ctx.beginPath();
     ctx.arc(x, y, 26, 0, Math.PI * 2);
@@ -233,7 +232,7 @@ export function drawDownhillGhost(ctx: CanvasRenderingContext2D, s: Readonly<Dow
       ctx.stroke();
     }
     ctx.restore();
-    ghostLabel(ctx, "HOLD STILL", x, y + 52, 1);
+    ghostLabel(ctx, "HOLD STILL", x, y + 52, alpha);
   }
 }
 
