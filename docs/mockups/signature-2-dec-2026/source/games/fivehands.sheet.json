@@ -1,0 +1,58 @@
+{
+  "title": "Five Hands · visible drafting with free placement",
+  "idea": "Each turn two face-up cards: take one and put it in any open slot of the 5 × 5 table; the other goes to the passed line, face up. Today the card is yours whatever it is and rows fill in order; now every turn is two choices (which card, which slot), so the bonus column is something you build. One hand table at every level. In races every player gets the same pairs; only picks and slots differ. 200 = rows 130 + chosen column 50 + rows of two pair or better 20.",
+  "captions": {
+    "today-play": [
+      "Mid-play",
+      "fiveHandsRev 4, near-perfect bot, turn 13: one card, rows fill in order"
+    ],
+    "today-moment": [
+      "Today's closest moment",
+      "the card is yours, the one beside it already passed: nothing to choose"
+    ],
+    "today-win": [
+      "Win",
+      "a strong run's column pick, as main draws it"
+    ],
+    "today-loss": [
+      "Loss",
+      "the buzzer at turn 16: main's plaque"
+    ],
+    "new-play": [
+      "Mid-play",
+      "turn 13: 4♠ or 5♣, every open slot outlined, 12 passed, 23 unseen"
+    ],
+    "new-signature": [
+      "The signature: pick and place",
+      "A♥ taken and dropped in row 5, slot 2, for four aces; the 6♥ goes to the line"
+    ],
+    "new-win": [
+      "Win: 200",
+      "rows 170 hand points (130), column 2 a flush (50), 4 rows two pair+ (20)"
+    ],
+    "new-loss": [
+      "Loss: 92",
+      "slow picks, the buzzer at turn 14: rows as they stand + the best column standing"
+    ],
+    "lv-easy": [
+      "Easy · 90 s",
+      "adds: the next pair shown dimmed, each row's open draw named"
+    ],
+    "lv-normal": [
+      "Normal · 75 s",
+      "the base: the pair, every open slot, the whole passed line"
+    ],
+    "lv-hard": [
+      "Hard · 60 s",
+      "less to read: only the last 6 passed cards stay face up"
+    ],
+    "lv-expert": [
+      "Expert · 50 s",
+      "last 3 passed face up, and one slot locked until turn 11"
+    ],
+    "new-rival": [
+      "Rival mini-view",
+      "Sam on the same deck: their table shrunk, made rows gold-barred, last card ringed, best column so far outlined, live score"
+    ]
+  }
+}

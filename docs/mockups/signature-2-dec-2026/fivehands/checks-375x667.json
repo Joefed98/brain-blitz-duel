@@ -1,0 +1,444 @@
+{
+ "today-play": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "11 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "294 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "today-moment": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "14 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "306 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "today-win": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "13 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "316 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "today-loss": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "14 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "103 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-play": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "23 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "316 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-signature": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "27 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "326 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-win": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "25 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "366 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-loss": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "24 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "117 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-easy": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "26 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "343 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-normal": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "24 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "329 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-hard": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "25 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "331 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "lv-expert": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "24 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "338 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ],
+ "new-rival": [
+  {
+   "name": "frame-size",
+   "pass": true,
+   "detail": "phone 375 × 667, world 375 wide, at 2×"
+  },
+  {
+   "name": "text-10px-floor",
+   "pass": true,
+   "detail": "44 texts"
+  },
+  {
+   "name": "no-ellipsis",
+   "pass": true
+  },
+  {
+   "name": "no-cut-text",
+   "pass": true
+  },
+  {
+   "name": "targets-44px",
+   "pass": true,
+   "detail": "0 controls"
+  },
+  {
+   "name": "world-drawn",
+   "pass": true,
+   "detail": "346 colours"
+  },
+  {
+   "name": "page-errors",
+   "pass": true
+  }
+ ]
+}

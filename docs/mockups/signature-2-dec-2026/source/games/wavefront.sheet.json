@@ -1,0 +1,58 @@
+{
+  "title": "Wavefront · formation leaders",
+  "idea": "Each wave flies two squadrons, each led by a command ship: a larger magenta hull with a crown antenna, linked by beams to six escorts. While it lives its escorts carry shields (two hits each); shoot it and the beams snap and every shield drops. Leader first, or fight the shields. Trimmed: no spread, shield or pierce pick-ups, no saucers; the heavy shot stays.",
+  "captions": {
+    "today-play": [
+      "Mid-play, wave 3",
+      "wavRev 18, a near-perfect bot's real run"
+    ],
+    "today-moment": [
+      "Today's closest moment",
+      "36 ships, each worth the same; nothing reacts to which you shoot"
+    ],
+    "today-win": [
+      "Win",
+      "the mothership down, as main draws it"
+    ],
+    "today-loss": [
+      "Loss",
+      "the last life lost (a weak bot's run)"
+    ],
+    "new-play": [
+      "Mid-play, the same tick",
+      "two command ships, shielded escorts, the heavy shot charging"
+    ],
+    "new-signature": [
+      "The signature",
+      "a heavy shot downs the command ship: beams snap, shields shatter"
+    ],
+    "new-win": [
+      "Win",
+      "the same finish; leaders first and lives kept counted"
+    ],
+    "new-loss": [
+      "Loss you can name",
+      "both leaders left alive, so every escort kept its shield"
+    ],
+    "lv-easy": [
+      "Easy",
+      "no shields; a leader sends escorts diving, and they stop when it falls"
+    ],
+    "lv-normal": [
+      "Normal",
+      "escorts shielded until their leader falls"
+    ],
+    "lv-hard": [
+      "Hard",
+      "+ a live leader sends its shielded escorts diving"
+    ],
+    "lv-expert": [
+      "Expert",
+      "+ a guard escort shields its leader: down the guard first"
+    ],
+    "new-rival": [
+      "Rival: race, ghost, live, Versus",
+      "the rival's ghost ship on your lane and their mini-view: wave, leaders-first crowns (2/10), their formation with both leaders still up"
+    ]
+  }
+}
