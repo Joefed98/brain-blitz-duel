@@ -38,6 +38,7 @@ import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./ty
 import { arcadeCanvasRatio } from "@/lib/fx/lowEnd";
 import { arenaFrame, cancelArenaFrame } from "@/lib/battery";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { puzzleLevel } from "@/lib/levels/levels";
@@ -127,6 +128,8 @@ function Swerve2Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   return (
     <ArcadeCanvasStage
       diagKey="swerve"
+      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
+      endHoldMs={() => ACTION_HOLD}
       label={`${gameDisplayName("swerve")}: drag to steer, hold Fire to shoot`}
       background="#140b34"
       fitWorld

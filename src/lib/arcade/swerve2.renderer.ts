@@ -21,7 +21,7 @@ import {
 } from "./swerve2";
 import { svCamera, svPx, svScene, svScreen, SV_SEE } from "./swerveLayout";
 import type { CameraMatrices } from "@/lib/three/projection";
-import type { ArcadeFxSpec } from "./arcadeFx.renderer";
+import { arcadeFxNow, type ArcadeFxSpec } from "./arcadeFx.renderer";
 
 const FONT = "'Archivo', system-ui, sans-serif";
 export const SV_GOLD = "#F6C445";
@@ -352,6 +352,21 @@ function drawRock(ctx: CanvasRenderingContext2D, cam: CameraMatrices, seen: SvSe
   ctx.restore();
 }
 
+/** The loss's display clock: one run's breach, and when it was first drawn. */
+let lossClock: { key: string; start: number } | null = null;
+
+/**
+ * Ticks since the shields went (display only): the sim's own ticks past the breach, then the stage's end hold on the
+ * effects clock (the sim stops stepping once the run is over, so the break-up still plays out). 0 while flying.
+ */
+export function svLossTicks(s: SvState): number {
+  if (s.ended !== 2) return 0;
+  const key = `${s.endedTick}:${s.x}:${s.y}`;
+  const now = arcadeFxNow();
+  if (lossClock?.key !== key) lossClock = { key, start: now };
+  return Math.max(0, s.tick - s.endedTick) + ((now - lossClock.start) * 60) / 1000;
+}
+
 /** The gold chevron (inside its touch circle of SV_SHIP_R): wings, the raised spine, the canopy, engine glow. */
 /** The wing tip (u from the ship's centre): the farthest point of the chevron, 9.88 u out. */
 export const SV_SHIP_TIP_X = 9.75;
@@ -363,7 +378,7 @@ export function drawSwerveShip(ctx: CanvasRenderingContext2D, cam: CameraMatrice
   const p = svScene(sx, sy, 0);
   const c = svScreen(cam, p);
   const u = svPx(cam, p, 1);
-  const lost = s.ended === 2 ? Math.min(1, (s.tick - s.endedTick + 30) / 60) : 0;
+  const lost = s.ended === 2 ? Math.min(1, (svLossTicks(s) + 30) / 60) : 0;
   ctx.save();
   ctx.translate(c.x, c.y);
   // Banking with the steer (display only), tumbling once the shields are gone.
@@ -576,7 +591,7 @@ export function drawSwerveNear(ctx: CanvasRenderingContext2D, state: SvState, si
  * breaking up, gold plates and teal crystal bits flying out from the ship and tumbling away (the gallery's loss).
  */
 function drawBreakUp(ctx: CanvasRenderingContext2D, cam: CameraMatrices, s: SvState): void {
-  const k = Math.max(0, s.tick - s.endedTick);
+  const k = svLossTicks(s);
   const p = svScene(s.x / P, s.y / P, 0);
   const c = svScreen(cam, p);
   if (c.depth <= 0) return;

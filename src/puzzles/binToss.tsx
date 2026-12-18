@@ -52,6 +52,7 @@ import { binTossSounds } from "@/lib/fx/gameSounds";
 
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 import { CardStill } from "@/components/puzzles/CardStill";
 import { puzzleLevel } from "@/lib/levels/levels";
 import { BINTOSS_REV_COMEBACK, SW_CALL_MAX, SW_H0, SW_INPUT_THROW, SW_READY, swInit, swLevelOf, type SwState } from "@/lib/arcade/swish10";
@@ -127,6 +128,8 @@ function Swish10Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   return (
     <ArcadeCanvasStage
       diagKey="bintoss"
+      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
+      endHoldMs={() => ACTION_HOLD}
       label={`${gameDisplayName("bintoss")}: drag back from the ball and let go`}
       background="#1a1020"
       fitWorld

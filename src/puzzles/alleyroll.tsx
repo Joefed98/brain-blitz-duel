@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 // imports back through arenaFills → wavefront; the other way round ALLEYROLL_FX is read before it exists (a page that
 // opens Ringer first, as practice's ?game= link does, stalled on "Making a puzzle").
 import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import { ACTION_HOLD } from "@/lib/arcade/action.renderer";
 
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import {
@@ -133,6 +134,8 @@ function Ringer3Stage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStagePr
   return (
     <ArcadeCanvasStage
       diagKey="alleyroll"
+      // The in-world finish (gold edge on a win, red on a loss, and its words) plays out before the reveal.
+      endHoldMs={() => ACTION_HOLD}
       label={`${gameDisplayName("alleyroll")}: swipe up the lane to roll`}
       background="#0b0716"
       fitWorld

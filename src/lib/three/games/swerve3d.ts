@@ -30,7 +30,7 @@ import {
 
 import type { CanvasSize } from "@/lib/arcade/engine";
 import { SV_IRON, SV_MARK, SWERVE_REV_COMEBACK, type SvState } from "@/lib/arcade/swerve2";
-import { drawSwerveBackdrop, drawSwerveNear, drawSwerveOverlay, svBarHeight, svLightOf, svLive, svNewView, svSeen, svWorldCamera } from "@/lib/arcade/swerve2.renderer";
+import { drawSwerveBackdrop, drawSwerveNear, drawSwerveOverlay, svBarHeight, svLossTicks, svLightOf, svLive, svNewView, svSeen, svWorldCamera } from "@/lib/arcade/swerve2.renderer";
 import { svScene, SV_Z_SCALE } from "@/lib/arcade/swerveLayout";
 
 /** The rock mesh's corner radius (×r): halfway between detail 5's face distance (0.9922) and its corners, rescaled. */
@@ -166,8 +166,8 @@ class Swerve3dView implements ThreeView<SwerveState> {
     const veins = veinTexture();
     const skin = skinTexture(4, "#3a3640");
     this.teal = new MeshStandardMaterial({ color: "#c4bccf", map: skin, bumpMap: skin, bumpScale: 2.5, roughness: 0.9, metalness: 0.05, flatShading: true, emissive: new Color("#38f0d0"), emissiveIntensity: veins ? 1.8 : 0, emissiveMap: veins });
-    const ironSkin = skinTexture(11, "#2c3038");
-    this.iron = new MeshStandardMaterial({ color: "#7a8292", map: ironSkin, bumpMap: ironSkin, bumpScale: 1.5, metalness: 0.55, roughness: 0.38, envMapIntensity: 0.6, flatShading: true });
+    const ironSkin = skinTexture(11, "#5c6370");
+    this.iron = new MeshStandardMaterial({ color: "#a4adbd", map: ironSkin, bumpMap: ironSkin, bumpScale: 1.5, metalness: 0.45, roughness: 0.42, envMapIntensity: 0.8, emissive: new Color("#141a24"), emissiveIntensity: 1, flatShading: true });
     // The gold chevron: a flat swept wing (its tips with the bevel 10.0 u from its centre, the sim's SV_SHIP_R), a little
     // thickness, the spine.
     // Each wing its own half (the left the right one mirrored; they meet on the centre line, so together they are the
@@ -265,7 +265,7 @@ class Swerve3dView implements ThreeView<SwerveState> {
     const sx = s.x / 256;
     const sy = s.y / 256;
     this.ship.position.set(sx, sy, 0);
-    const lost = s.ended === 2 ? Math.min(1, (s.tick - s.endedTick + 30) / 60) : 0;
+    const lost = s.ended === 2 ? Math.min(1, (svLossTicks(s) + 30) / 60) : 0;
     this.ship.rotation.set(lost * 0.8, 0, -Math.max(-0.35, Math.min(0.35, ((s.tx - sx) / 40) * 0.35)) - lost * 1.6);
     // On a loss the wings tear apart (as the 2D ship does) and the engines die.
     this.wings.forEach((w, i) => {

@@ -1170,4 +1170,8 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   blades, cage and wind; Flightpath's hoop drawn on a dark ring with a halo whenever it stands, and the arrow in flight
   drawn large with its speed; Swerve's rocks with mottled skins and glowing veins, dark iron, engine glow and the ship
   breaking up on a loss (and the 3D rock's depth squash moved to world axes, so its outline is the sim's circle at any
-  turn). The header's live score now shows for Swish, Flightpath and Swerve (`LIVE_SCORE_GAMES`).
+  turn). The header's live score now shows for Swish, Flightpath and Swerve (`LIVE_SCORE_GAMES`). The four comeback stages hold
+  the submit for `ACTION_HOLD` (`endHoldMs`, display only) so the in-world win or loss (gold or red edge and its words)
+  plays out before the reveal; until then the reveal replaced the world within a frame. Swerve's break-up runs on a
+  display clock past the breach (`svLossTicks`), since the sim stops stepping once the round is over. The sheets in
+  `docs/mockups/comebacks-build-1/` were re-shot from real app runs (`scripts/shots/comebacks-frames.ts`).
