@@ -96,6 +96,7 @@ import {
 } from "./cards";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
+import { decodeChargebankRun, replayChargebankRun } from "./chargebank";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1839,6 +1840,39 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeBlockfallRun(answer).events.length,
         claimedScore: decodeBlockfallRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Charge & Bank (bankRev 1, Joulz, 18 Dec 2026): the tap log replayed on the stored seed at the stored level.
+    case "chargebank": {
+      const replayStart = performance.now();
+      const run = replayChargebankRun(puzzle.seed, answer, puzzleLevel(puzzle));
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.wipes === 0 && run.banked > 0;
+      correctCount = run.deposits;
+      score = run.score;
+      extraDetail = {
+        bankRev: puzzle.bankRev,
+        banked: run.banked,
+        deposits: run.deposits,
+        clutches: run.clutches,
+        surges: run.surges,
+        pressured: run.pressured,
+        biggest: run.biggest,
+        wipes: run.wipes,
+        lostWiped: run.lostWiped,
+        lostEnd: run.lostEnd,
+        taps: run.taps,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeChargebankRun(answer).events.length,
+        claimedScore: decodeChargebankRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

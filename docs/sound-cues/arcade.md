@@ -276,6 +276,14 @@ when the run starts. Rooms deal Pinball since 14 Oct 2026; Junction is practice 
 | `stroop.lane` | Mixed Signals | The word changes lane | `pz_clash_lane` (0.8, overlapping) | 30–80 | 100 ms |
 | `stroop.right` | Mixed Signals | A word lands in the right gate | `pz_clash_right` | 15–40 | 301 ms |
 | `stroop.wrong` | Mixed Signals | A word lands in a wrong gate | `pz_clash_wrong` | 0–10 | 250 ms |
+| `chargebank.charge` | Charge & Bank | A counted CHARGE tap (pitch rises with the charge held) | `arc_retro_blip` (slot silent until recorded) | per event | 0.12 s |
+| `chargebank.bank` | Charge & Bank | A deposit | `arc_retro_coin` (slot silent until recorded) | per event | 0.4 s |
+| `chargebank.clutch` | Charge & Bank | A clutch bank (haptic `success`) | `arc_retro_pickup` (slot silent until recorded) | per event | 0.8 s |
+| `chargebank.light` | Charge & Bank | A warning light comes on (pitch rises with each) | `arc_retro_note` (slot silent until recorded) | per event | 0.3 s |
+| `chargebank.fizzle` | Charge & Bank | A warning fizzles | `arc_retro_blip` (slot silent until recorded) | per event | 0.4 s |
+| `chargebank.surge` | Charge & Bank | A surge hits with nothing held | `arc_retro_hit` (slot silent until recorded) | per event | 0.5 s |
+| `chargebank.wipe` | Charge & Bank | A surge wipes held charge (haptic `impact`) | `arc_retro_explode` (slot silent until recorded) | per event | 0.9 s |
+| `chargebank.buzzer` | Charge & Bank | The run's end | `arc_retro_pickup` (slot silent until recorded) | per event | 1.2 s |
 
 Gemstone (`matchup`) plays `arc_gem_match` (pitched by cascade depth), `arc_gem_zap`, `arc_gem_bomb`,
 `arc_gem_star` and `matchup.jackpotBlast` straight from its stage (`src/puzzles/matchup.tsx`); those files are

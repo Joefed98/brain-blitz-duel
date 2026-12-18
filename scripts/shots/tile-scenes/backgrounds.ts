@@ -589,6 +589,11 @@ const ARCADE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
     c.fillStyle = "rgba(255,255,255,0.12)";
     c.fillRect(51.5, 0, 1, T);
   }),
+  // Charge & Bank (Joulz, 18 Dec 2026): the vault's black, a gold glow where the charge rises.
+  chargebank: bg((c) => {
+    vgrad(c, [[0, "#141018"], [1, "#07070A"]]);
+    cloud(c, T * 0.35, T * 0.6, 46, "#F2C75C", 0.12);
+  }, { fade: 0.15, spot: 0.3 }),
   // Moon Climb (ricoRev 3): the night over the temple, the large moon high in the shaft and the pagoda under it.
   ricochet: bg((c) => {
     vgrad(c, [[0, "#080B1E"], [0.5, "#141B3E"], [1, "#212650"]]);

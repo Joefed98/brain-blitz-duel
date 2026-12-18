@@ -147,6 +147,7 @@ import {
   MUGGINS_TIME_MS,
   BLOCKFALL_TIME_MS,
   ALLEYROLL_TIME_MS,
+  CHARGEBANK_TIME_MS,
 } from "./types";
 
 import { TG_TIME_MS, tileGridResultLine, tileGridTiles } from "./tileGrid";
@@ -182,6 +183,7 @@ const DIRECT_LIMITS: Partial<Record<PuzzleType, number>> = {
   golfsol: GOLFSOL_TIME_MS,
   muggins: MUGGINS_TIME_MS,
   blockfall: BLOCKFALL_TIME_MS,
+  chargebank: CHARGEBANK_TIME_MS,
   alleyroll: ALLEYROLL_TIME_MS,
   minigolf: MINIGOLF_TIME_MS,
   pool: POOL_TIME_MS,
@@ -1274,6 +1276,15 @@ const blockfallSummary: SummaryBuilder = (result) => {
   };
 };
 
+const chargebankSummary: SummaryBuilder = (result) => {
+  const n = (key: string) => Number(result.extra?.[key] ?? 0);
+  const wipes = n("wipes");
+  return {
+    summary: `${n("banked").toLocaleString("en-GB")} banked, ${n("clutches")} of ${n("surges")} surges clutched`,
+    detail: [`Biggest deposit ${n("biggest").toLocaleString("en-GB")}, ${n("pressured")} under pressure, ${wipes ? `${wipes} wipe${wipes === 1 ? "" : "s"}` : "no wipes"}`],
+  };
+};
+
 const alleyRollSummary: SummaryBuilder = (result) => {
   const n = (key: string) => Number(result.extra?.[key] ?? 0);
   return {
@@ -1952,6 +1963,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   golfsol: golfSolSummary,
   muggins: mugginsSummary,
   blockfall: blockfallSummary,
+  chargebank: chargebankSummary,
   alleyroll: alleyRollSummary,
   minigolf: minigolfSummary,
   pool: poolSummary,
@@ -2067,6 +2079,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   golfsol: () => null,
   muggins: () => null,
   blockfall: () => null,
+  chargebank: () => null,
   alleyroll: () => null,
   minigolf: () => null,
   pool: () => null,

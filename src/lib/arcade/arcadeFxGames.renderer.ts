@@ -25,6 +25,7 @@ import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
+import { CHARGEBANK_FX } from "./chargebank.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
 
@@ -307,6 +308,8 @@ export const ARCADE_GAME_WORLDS = {
   alleyroll: "fairground",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
+  // Charge & Bank (Joulz, 18 Dec 2026): until Joe sets a Joulz world, the dark night-sky world (its own art draws its juice words).
+  chargebank: "space",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1972,6 +1975,7 @@ export const ARCADE_FX_SPECS = {
   curling: CURLING_FX_V4,
   blockfall: BLOCKFALL_FX,
   alleyroll: ALLEYROLL_FX,
+  chargebank: CHARGEBANK_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

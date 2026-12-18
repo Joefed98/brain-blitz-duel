@@ -124,6 +124,8 @@ const WORLD_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   homerun: "music_skyline",
   // Iron Wall (id bastion, Action): its own slot, on Wavefront's driving bed until its own recording is set (manifest.ts).
   bastion: "music_bastion",
+  // Charge & Bank (Joulz, 18 Dec 2026): Blockzone's bed until its own slot (music_chargebank, silent) has a file.
+  chargebank: "music_blockfall",
   freekick: "music_cross",
   racing: "music_junction",
   minigolf: "music_cross",

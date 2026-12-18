@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 44 | 0 | 1066 | 1110 |
-| music | 6 | 0 | 110 | 116 |
-| success sting | 154 | 0 | 107 | 261 |
+| game event | 44 | 0 | 1074 | 1118 |
+| music | 6 | 0 | 111 | 117 |
+| success sting | 156 | 0 | 107 | 263 |
 | UI tap | 3 | 0 | 66 | 69 |
 | fail sting | 3 | 0 | 86 | 89 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 210 | 1 | 1709 | 1920 |
+| **all** | 212 | 1 | 1718 | 1931 |
 
 ## Silent and placeholder cues
 
@@ -467,6 +467,13 @@ Grouped by game or screen. These are the cues still missing a sound.
 | `breaker.signature` | Breaker: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `breaker.signature` |
 | `breaker.finish` | Breaker: The RUN BANKED marquee opens (stage 12 F4: every run that ends without the game's perfect banner) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `breaker.finish` |
 
+### Charge & Bank
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `chargebank.signature` |  [chargebank.md] |  | 5–40 (per move) | silent | none | 1000 | success sting | `chargebank.signature` |
+| `chargebank.finish` |  [chargebank.md] |  | 0–1 | silent | none | 1000 | success sting | `chargebank.finish` |
+
 ### Coral Pop
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -817,6 +824,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Ball Tracker | arcade | practice only | music_balltrack | `music_balltrack` |
 | Blockzone | arcade | yes | music_blockfall | `music_blockfall` |
 | Breaker | arcade | yes | music_breaker | `music_breaker` |
+| Charge & Bank | arcade | yes | music_blockfall (shared) | `music_chargebank` |
 | Coral Pop | arcade | yes | music_bubble | `music_bubble` |
 | Crazy Golf | arcade | yes | music_minigolf | `music_minigolf` |
 | Cue Ball | arcade | yes | music_pool | `music_pool` |
@@ -2184,6 +2192,20 @@ Grouped by game or screen.
 | `breaker.paddle` | Breaker: A ball bounces off the paddle [arcade.md] |  | 30–80 | recorded sound | `arc_retro_blip` (shared) | 50 | game event | `breaker.paddle` |
 | `music.breaker` | Breaker: music_breaker |  | loop | recorded sound | `music_breaker` | loop | music | `music_breaker` |
 
+### Charge & Bank
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `chargebank.charge` | Charge & Bank: A counted CHARGE tap (pitch rises with the charge held) [arcade.md] |  | per event | recorded sound | `arc_retro_blip` (shared) | 120 | game event | `chargebank.charge` |
+| `chargebank.bank` | Charge & Bank: A deposit [arcade.md] |  | per event | recorded sound | `arc_retro_coin` (shared) | 400 | game event | `chargebank.bank` |
+| `chargebank.clutch` | Charge & Bank: A clutch bank (haptic success) [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 800 | game event | `chargebank.clutch` |
+| `chargebank.light` | Charge & Bank: A warning light comes on (pitch rises with each) [arcade.md] |  | per event | recorded sound | `arc_retro_note` (shared) | 300 | game event | `chargebank.light` |
+| `chargebank.fizzle` | Charge & Bank: A warning fizzles [arcade.md] |  | per event | recorded sound | `arc_retro_blip` (shared) | 400 | game event | `chargebank.fizzle` |
+| `chargebank.surge` | Charge & Bank: A surge hits with nothing held [arcade.md] |  | per event | recorded sound | `arc_retro_hit` (shared) | 500 | game event | `chargebank.surge` |
+| `chargebank.wipe` | Charge & Bank: A surge wipes held charge (haptic impact) [arcade.md] |  | per event | recorded sound | `arc_retro_explode` (shared) | 900 | game event | `chargebank.wipe` |
+| `chargebank.buzzer` | Charge & Bank: The run's end [arcade.md] |  | per event | recorded sound | `arc_retro_pickup` (shared) | 1200 | game event | `chargebank.buzzer` |
+| `music.chargebank` | Charge & Bank (arcade, Joulz): music_blockfall (borrowed from Blockzone until its own file) |  | loop | recorded sound | `music_blockfall` (shared) | 60000 | music | `music_chargebank` |
+
 ### Coral Pop
 
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
@@ -3242,12 +3264,12 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `arc_thruster` | effects | `orbit.launch`, `arc_thruster` | 160 |
 | `arc_lose_life` | effects | `bubble.reefLost`, `burst.lifeLost` | 220 |
 | `arc_bounce` | effects | `rally.bumperBounce`, `snip.springBounce`, `snip.hook`, `bintoss.missBounce`, `bintoss.wobble` | 80 |
-| `arc_retro_note` | effects | `arc_retro_note` | 90 |
-| `arc_retro_pickup` | effects | `arc_retro_pickup` | 100 |
-| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle` | 50 |
-| `arc_retro_coin` | effects | `arc_retro_coin` | 120 |
-| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost` | 260 |
-| `arc_retro_hit` | effects | `breaker.brickHit`, `wavefront.armourHit` | 120 |
+| `arc_retro_note` | effects | `chargebank.light`, `arc_retro_note` | 90 |
+| `arc_retro_pickup` | effects | `chargebank.clutch`, `chargebank.buzzer`, `arc_retro_pickup` | 100 |
+| `arc_retro_blip` | effects | `breaker.relaunch`, `breaker.paddle`, `chargebank.charge`, `chargebank.fizzle` | 50 |
+| `arc_retro_coin` | effects | `chargebank.bank`, `arc_retro_coin` | 120 |
+| `arc_retro_explode` | effects | `whack.bomb`, `breaker.ballLost`, `chargebank.wipe` | 260 |
+| `arc_retro_hit` | effects | `breaker.brickHit`, `chargebank.surge`, `wavefront.armourHit` | 120 |
 | `arc_fair_thud` | effects | `wordsmith.empty`, `bullseye.thud`, `word.boardMiss` | 160 |
 | `arc_fair_bell` | effects | `bullseye.bull`, `bintoss.allBaskets` | 400 |
 | `arc_fair_bucket` | effects | `bintoss.basket` | 200 |
@@ -4687,7 +4709,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `alleyroll.goldCup` | effects | `alleyroll.goldCup` | 1200 |
 | `alleyroll.gutter` | effects | `alleyroll.gutter` | 570 |
 | `alleyroll.streak` | effects | `alleyroll.streak` | 679 |
-| `music_blockfall` | music | `music.blockfall` | loop |
+| `music_blockfall` | music | `music.blockfall`, `music.chargebank` | loop |
 | `music_alleyroll` | music | `music.alleyroll` | loop |
 | `cross.closeCall` | effects | `cross.closeCall` | 223 |
 | `cross.streakUp` | effects | `cross.streakUp` | 607 |
