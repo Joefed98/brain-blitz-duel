@@ -1,0 +1,15 @@
+  wordhunt at 360×780: slot 72 px, 1 figure(s)
+  wordhunt at 375×812: above 12, below 12, foot 36
+  wordhunt at 375×812: slot 72 px, 1 figure(s)
+  wordhunt at 375×667: above 4, below 4, foot 36
+  wordhunt at 375×667: slot 72 px, 1 figure(s)
+  wordhunt at 390×844: above 18, below 18, foot 36
+  wordhunt at 390×844: slot 72 px, 1 figure(s)
+  wordhunt at 430×932: above 28, below 28, foot 36
+  wordhunt at 430×932: slot 72 px, 1 figure(s)
+  target at 360×780: above 16, below 17, foot 36
+  target at 375×812: above 21, below 20, foot 36
+  target at 375×667: above 9, below 9, foot 36
+  target at 390×844: above 24, below 25, foot 36
+  target at 430×932: above 42, below 41, foot 36
+PASS: phone-gap-check: 2 games × 5 phone sizes (10 draws): the controls within 40 px of the bottom, the board centred above them (the bands either side within 24 px), the figure slot covering nothing and showing the board's own figures.

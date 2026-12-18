@@ -341,7 +341,7 @@ ok(best200 !== null, "a stored swingRev 13 run (an elite skill-band run) reaches
   const demo = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
   // Changed with Joe's approval, 15 Nov 2026 (routine consequence of the Action overhaul): rooms deal swingRev 18 (the bigger hero).
   // Changed with Joe's approval, 27 Nov 2026 (routine consequence of D5's swingRev 19, the ladder): rooms deal swingRev 19.
-  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== SWING_REV_LADDER\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 19 (a swingRev 13 to 18 one stays stopped)");
+  ok(/data\.type === "swing" && demo\?\.puzzle\.type === "swing" && demo\.puzzle\.swingRev !== 20\) return null/.test(demo), "Grappler's intro demo plays only if it was recorded on swingRev 20 (a swingRev 13 to 18 one stays stopped)");
   const art = readFileSync("src/lib/arcade/swing.renderer.ts", "utf8");
   ok(/PAR \$\{/.test(art) && /swingRunningSection/.test(art), "the art shows each section's par and its running clock");
 }

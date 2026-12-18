@@ -43,16 +43,9 @@ class Surface {
 Object.defineProperty(globalThis, "OffscreenCanvas", { configurable: true, value: Surface });
 if (typeof (globalThis as { Path2D?: unknown }).Path2D === "undefined") Object.defineProperty(globalThis, "Path2D", { configurable: true, value: NapiPath2D });
 
-// Changed with Joe's approval, 1 Dec 2026 (routine consequence of Overcharge's skylineRev 13): High Rise's demo stays on skylineRev 12 until the final pass
-// re-records it on 13 (Joe, 29 Nov 2026: intro demos keep working), so this check deals High Rise with its Overcharge era
-// pinned (skylinePreOvercharge): the intro example, the stamp and the save path are skylineRev 12's.
+// Only Iron Wall and Orbit still use their pre-Overcharge recordings.
 {
   const { setDealPin } = await import("../src/lib/duel/dealEra");
-  setDealPin("skylinePreOvercharge", true);
-  // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O3's Overcharge stamps): Moon Climb's, Iron Wall's and Orbit's demos stay on ricoRev 5,
-  // bastionRev 5 and orbitRev 17 until the final pass re-records them (each new stamp plays the one before it exactly, with one
-  // Overcharge window), so their Overcharge eras are pinned the same way as High Rise's.
-  setDealPin("ricoPreOvercharge", true);
   setDealPin("bastionPreOvercharge", true);
   setDealPin("orbitPreOvercharge", true);
 }
@@ -83,16 +76,30 @@ const file = JSON.parse(readFileSync(L.ACTION_DEMO_FIXTURE, "utf8")) as import("
 
 /** Older stamps whose demos must stay stopped (they show other rules), per game. Skyline's 10 plays (its play until a miss, SAME_PLAY_DEMO_REVS). */
 const STOPPED: Record<import("./action-demos-lib").ActionDemoType, (number | undefined)[]> = {
-  flip: [12, 11, 10, 8, undefined],
-  swing: [17, 16, 15, undefined],
-  ricochet: [4, 3, 2, undefined], // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5: a ricoRev 4 demo stays stopped)
+  flip: [13, 12, 11, 10, 8, undefined],
+  swing: [19, 17, 16, 15, undefined],
+  ricochet: [5, 4, 3, 2, undefined], // Changed with Joe's approval, 23 Nov 2026 (routine consequence of D5's ricoRev 5: a ricoRev 4 demo stays stopped)
   // Changed with Joe's approval, 15 Nov 2026 (too-hard games: today's becomes Expert): bastionRev 4's Normal is dealt, so
   // a demo recorded on rev 3 (today's game, now Expert) stays stopped too.
   bastion: [3, 2, undefined],
-  skyline: [9, 8, undefined],
+  skyline: [12, 9, 8, undefined],
   orbit: [14, 13, 12],
 };
 
+const archived = JSON.parse(readFileSync("scripts/fixtures/archive/pre-consolidation/action-demos.json", "utf8")) as typeof file;
+const pins = {
+  flip: ["flipPreCorridor"], swing: ["swingPreLight"],
+  ricochet: ["ricoPreOvercharge", "ricoPreVines", "ricoPreGestures"],
+  skyline: ["skylinePreGold", "skylinePreOvercharge"],
+  bastion: ["bastionPreOvercharge"], orbit: ["orbitPreOvercharge"],
+};
+for (const type of L.ACTION_DEMO_TYPES) {
+  const e = archived.demos[type]!;
+  const past = L.introExample(type, pins[type]);
+  ok(L.puzzleDigest(past) === e.digest && L.puzzleDigest(e.puzzle) === e.digest && L.stampOf(type, past) === e.stamp, `${type}: archived example and stamp`);
+  const replay = L.serverReplay(type, past, e.run);
+  ok(!replay.flagged && replay.score === e.score, `${type}: archived grade`);
+}
 section("1–5. each stored demo");
 for (const type of L.ACTION_DEMO_TYPES) {
   const e = file.demos[type];
@@ -144,7 +151,20 @@ for (const type of L.ACTION_DEMO_TYPES) {
       const c = createCanvas(W, Math.ceil(h));
       const ctx = c.getContext("2d") as unknown as CanvasRenderingContext2D;
       try {
-        renderer.drawFinal(ctx, e.puzzle, runAtTick(e.run, t), "demo");
+        // The corridor, rope and tower renderers need a browser document. Supply that browser primitive only during this draw.
+        const shim = (type === "flip" || type === "swing" || type === "skyline") && typeof document === "undefined";
+        if (shim) Object.defineProperty(globalThis, "document", { configurable: true, value: {
+          documentElement: { dataset: {} },
+          createElement(name: string) {
+            if (name !== "canvas") throw new Error("Unexpected element " + name);
+            return createCanvas(1, 1);
+          },
+        } });
+        try {
+          renderer.drawFinal(ctx, e.puzzle, runAtTick(e.run, t), "demo");
+        } finally {
+          if (shim) Reflect.deleteProperty(globalThis, "document");
+        }
       } catch (err) {
         drew = false;
         console.log(`  ${type} @${t}: ${err instanceof Error ? err.message : String(err)}`);

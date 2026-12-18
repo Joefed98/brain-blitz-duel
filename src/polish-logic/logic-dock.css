@@ -1,0 +1,55 @@
+/*
+ * The Logic redesign's dock (Joe's signed-off gallery, round 3, kit.css `.btn` and `.btn.quiet`): Undo and Reset as a
+ * pair of navy secondary buttons with drawn icons, 50 px tall, a quiet counter between them that never wraps or is
+ * cut. src/components/puzzles/LogicDock.tsx. The puzzle surface's button styles are overridden here (doubled
+ * attribute selectors), so these buttons keep the mockup's look in rooms and practice alike.
+ */
+.ldock[data-logic-dock] {
+  width: 100%;
+  min-width: 0;
+}
+.ldock[data-logic-dock] > .ldock-btn,
+[data-puzzle-surface] .ldock[data-logic-dock] > .ldock-btn[data-puzzle-action] {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 50px;
+  min-height: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0 !important;
+  border-radius: var(--jz-radius-md) !important;
+  background: var(--jz-surface-2) !important;
+  box-shadow: 0 4px 0 var(--jz-ledge-2), inset 0 1px 0 rgb(255 255 255 / 0.08) !important; /* design-lint-ignore: the mockup's ledge light */
+  color: var(--jz-text) !important;
+  font-family: var(--jz-font, inherit);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ldock[data-logic-dock] > .ldock-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ldock[data-logic-dock] > .ldock-btn > .ldock-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.ldock[data-logic-dock] > .ldock-quiet {
+  flex: 0 1 auto;
+  min-width: 0;
+  color: var(--jz-text-2);
+  font-family: var(--jz-font, inherit);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}

@@ -132,6 +132,8 @@ export interface BfState {
    */
   oc?: OcWindow;
   ocExtra?: number;
+  lastMulti?: number;
+  backToBack?: number;
   tick: number;
   rev: number;
   /** The well, row by row from the top (BF_ROWS × BF_W): 0 empty, else shape + 1. */
@@ -208,8 +210,8 @@ export function bfStackHeight(board: readonly number[]): number {
   return 0;
 }
 
-export function bfMultiPoints(s: Pick<BfState, "doubles" | "triples" | "quads">): number {
-  return s.doubles * BF_MULTI_POINTS[2] + s.triples * BF_MULTI_POINTS[3] + s.quads * BF_MULTI_POINTS[4];
+export function bfMultiPoints(s: Pick<BfState, "doubles" | "triples" | "quads" | "backToBack">): number {
+  return s.doubles * BF_MULTI_POINTS[2] + s.triples * BF_MULTI_POINTS[3] + s.quads * BF_MULTI_POINTS[4] + (s.backToBack ?? 0) * 8;
 }
 
 /** Low-stack points for a stack height: 20 at 4 rows or lower, 0 at 10 or higher, a straight line between. */
@@ -276,6 +278,10 @@ function lockPiece(s: BfState): BfState {
     ...s, board: out, lines: s.lines + n, doubles: s.doubles + (n === 2 ? 1 : 0), triples: s.triples + (n === 3 ? 1 : 0), quads: s.quads + (n === 4 ? 1 : 0),
     pieces: s.pieces + 1, held: 0, lockTick: s.tick,
   };
+  if (s.backToBack !== undefined) {
+    next.lastMulti = n >= 2 ? 1 : 0;
+    next.backToBack = s.backToBack + (s.lastMulti && n >= 2 ? 1 : 0);
+  }
   if (n) next = { ...next, cleared, clearTick: s.tick };
   if (above && n === 0) return { ...next, ended: 2, endTick: s.tick };
   const t = takeNext(next);
@@ -399,6 +405,7 @@ export function bfCheckpoint(state: BfState): BfCheckpoint {
   if (state.rev === BLOCKFALL_REV_ZONE) flat.push(state.soft ?? 0, state.lock, state.resets, state.fall);
   // blockfallRev 4 (Overcharge): the window's start and the lines counted twice, last.
   if (state.oc) flat.push(state.oc.from, state.ocExtra ?? 0);
+  if (state.backToBack !== undefined) flat.push(state.lastMulti ?? 0, state.backToBack);
   return { tick: state.tick, lines: state.lines, ended: state.ended, checksum: hashInts(flat) };
 }
 
@@ -425,6 +432,10 @@ export function blockfallGameFor(rev?: number | null, level?: Level | null): Arc
   // blockfallRev 2 keeps its table (BLOCKFALL_LEVELS), so its stored level rounds replay as before.
   if ((rev ?? 1) < BLOCKFALL_REV_ZONE) return blockfallGame;
   // blockfallRev 4 (Overcharge, stage 12 O1): blockfallRev 2's Normal and blockfallRev 3's levels with one seeded window.
+  if (rev === BLOCKFALL_REV_CHAIN) {
+    const base = blockfallOverchargeFor(level);
+    return { ...base, init: seed => ({ ...base.init(seed), lastMulti: 0, backToBack: 0 }) };
+  }
   if ((rev ?? 1) >= BLOCKFALL_REV_OVERCHARGE) return blockfallOverchargeFor(level);
   const off = level && level !== "normal" ? level : null;
   if (!off) return blockzoneGame;
@@ -616,3 +627,10 @@ export function blockfallOverchargeFor(level?: Level | null): ArcadeGame<BfState
   }
   return game;
 }
+
+export const BLOCKFALL_REV_CHAIN = 5;
+export const BF_CHAIN_SPEC: StdSpec = {
+  ...BF_ZONE_STD_SPEC_OC, rev: BLOCKFALL_REV_CHAIN,
+  parts: BF_ZONE_STD_SPEC_OC.parts.map(p => p.key === "multi"
+    ? { ...p, how: p.how + ", plus 8 for each consecutive multi-line clear, up to 24 in total" } : p),
+};

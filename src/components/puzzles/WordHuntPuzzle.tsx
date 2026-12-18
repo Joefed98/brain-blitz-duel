@@ -11,6 +11,7 @@ import {
 } from "@/components/puzzles/GridDrag";
 import {
   wordHuntCols,
+  wordHuntRows,
   wordHuntMinLength,
   WORDHUNT_TIME_MS,
   type WordHuntPuzzleData,
@@ -27,9 +28,12 @@ import { scoreWordHunt, WORDHUNT_MAX_MISSES, WORDHUNT_MISS_MARK, WORDHUNT_REV_MI
 import { rightMoveFlash } from "@/lib/fx/gameToolkit";
 import "@/polish-word/word-look.css";
 import "@/polish-word/forage.css";
-import { wordHuntFreeMissesOf } from "@/lib/duel/scoring";
+import { wordHuntFreeMissesOf, wordHuntMissKeptPct } from "@/lib/duel/scoring";
 import { goldWave, rippleDelay, useWordFinish, wordCue, WORD_FINISH_SCORE } from "./wordFinish";
 import { useFamilyFinish } from "./familyFinish";
+import { useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { frameFinishes, useWordBoardFinish } from "./wordBoardFinish";
+import { forageLit, forageTileValue, forageWordValue, scoreForageLit, WORDHUNT_REV_LIT } from "@/lib/duel/wordRedesign";
 
 /** How long Forage's gold trace stays over the grid (inside the beat's 2.6 s finish hold). */
 const WORDHUNT_TRACE_MS = 1800;
@@ -45,10 +49,10 @@ function encodeHunt(found: readonly Found[], misses: readonly number[][]): strin
   return [...found.map((entry) => `${entry.word}:${entry.path.join("-")}`), ...misses.map((cells) => `${WORDHUNT_MISS_MARK}${cells.join("-")}`)].join(",");
 }
 
-/** A cell's centre in the board's 0–100 box, on a `N`-wide board (5, or 6 on wordHuntRev 3). */
-const centreOn = (N: number) => (cell: number) => ({
+/** A cell's centre in the board's 0–100 box, on a `N`-wide board (5, or 6 on wordHuntRev 3) of `rows` rows (6×7 on wordHuntRev 6's Hard and Expert). */
+const centreOn = (N: number, rows = N) => (cell: number) => ({
   x: ((cell % N) + 0.5) * (100 / N),
-  y: (Math.floor(cell / N) + 0.5) * (100 / N),
+  y: (Math.floor(cell / N) + 0.5) * (100 / rows),
 });
 
 /** "×1.5", "×2", "×3", "×4": the multiplier a found word scored on wordHuntRev 3 ("" for ×1). */
@@ -69,6 +73,8 @@ export function WordHuntBoard({
   pointer,
   golden,
   finish,
+  lit,
+  values = true,
 }: {
   grid: string[];
   path?: number[];
@@ -80,22 +86,33 @@ export function WordHuntBoard({
   golden?: number | undefined;
   /** Stage 12's family finish (F1): the round's longest trace, drawn gold over the grid with its word under it. */
   finish?: { cells: readonly number[]; word: string; count: number } | null;
+  /**
+   * The Word redesign (wordHuntRev 6): the tiles lit so far. With it each tile shows its letter's value in its corner and
+   * stays dark until a word passes through it. Absent: today's board.
+   */
+  lit?: ReadonlySet<number> | null;
+  /** The letter values in each tile's corner (the live board; the reveal's small board lists them in its chips). */
+  values?: boolean;
 }) {
   const N = wordHuntCols(grid);
-  const centre = centreOn(N);
+  const rows = wordHuntRows(grid);
+  const centre = centreOn(N, rows);
   // 6×6 tiles sit a little closer (5 px gaps instead of 6) so each keeps as much width as it can.
   const gap = N > 5 ? 5 : 6;
   return (
     <div
       data-wordhunt-board=""
-      className="relative aspect-square w-full select-none"
+      data-wordhunt-rows={rows !== N ? rows : undefined}
+      className={`relative w-full select-none ${rows === N ? "aspect-square" : ""}`}
       style={{
-        ...(size ? { width: size, height: size } : {}),
+        ...(size ? { width: size, height: (size * rows) / N } : {}),
+        ...(rows !== N ? { aspectRatio: `${N} / ${rows}` } : {}),
         containerType: "inline-size",
       }}
     >
       <svg
         viewBox="0 0 100 100"
+        preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 z-10 h-full w-full"
         aria-hidden="true"
       >
@@ -125,7 +142,7 @@ export function WordHuntBoard({
       </svg>
       {finish && finish.cells.length > 1 ? (
         <>
-          <svg data-finish-trace="" viewBox="0 0 100 100" className="h-full w-full" aria-hidden="true">
+          <svg data-finish-trace="" viewBox="0 0 100 100" preserveAspectRatio="none" className="h-full w-full" aria-hidden="true">
             <path
               d={finish.cells.map((cell, i) => `${i ? "L" : "M"}${centre(cell).x} ${centre(cell).y}`).join(" ")}
               pathLength={1000}
@@ -147,30 +164,34 @@ export function WordHuntBoard({
       <div ref={gridRef} className="puzzle-board grid h-full w-full"
         style={{ gridTemplateColumns: `repeat(${N}, minmax(0, 1fr))`, gap }}>
         {grid.map((letter, cell) => {
-          const lit = path.includes(cell);
+          const traced = path.includes(cell);
+          // wordHuntRev 6: a tile no word has passed through yet is dark.
+          const dark = lit ? !lit.has(cell) : false;
           return (
             <div
               key={cell}
               data-cell={cell}
-              data-bw-lit={lit ? "" : undefined}
+              data-bw-lit={traced ? "" : undefined}
               data-golden={cell === golden ? "" : undefined}
+              data-fg-lit={lit ? (dark ? "dark" : "lit") : undefined}
               data-wa="tile"
-              data-wa-tone={lit ? "sapphire" : cell === golden ? "gold" : "black"}
+              data-wa-tone={traced ? "sapphire" : cell === golden ? "gold" : "black"}
               onPointerDown={
                 interactive && onPathStart ? (event) => onPathStart(cell, event) : undefined
               }
-              className={`word-letter-tile flex items-center justify-center rounded-lg border font-display font-bold uppercase transition-colors duration-100 ${
-                lit
+              className={`word-letter-tile relative flex items-center justify-center rounded-lg border font-display font-bold uppercase transition-colors duration-100 ${
+                traced
                   ? "border-primary bg-primary/20 text-primary"
                   : "border-border bg-card text-foreground"
               }`}
               style={{
-                fontSize: `max(10px, calc((100cqw - ${(N - 1) * gap}px) / ${N} * 0.55))`,
+                fontSize: `max(10px, calc((100cqw - ${(N - 1) * gap}px) / ${N} * ${interactive && lit ? 0.61 : 0.55}))`,
                 lineHeight: 1,
                 touchAction: "none",
               }}
             >
               {letter === "QU" ? "Qu" : letter}
+              {lit && values ? <span data-fg-value="" aria-hidden="true">{forageTileValue(letter)}</span> : null}
             </div>
           );
         })}
@@ -204,7 +225,10 @@ export function WordHuntPuzzle({
 }: WordHuntPuzzleProps) {
   const grid = puzzle.grid;
   const N = wordHuntCols(grid);
-  const centre = useMemo(() => centreOn(N), [N]);
+  const rows = wordHuntRows(grid);
+  const centre = useMemo(() => centreOn(N, rows), [N, rows]);
+  // The Word redesign (wordHuntRev 6): letter values, tiles lighting as words pass through them, the lit-board bonus.
+  const litRules = (puzzle.wordHuntRev ?? 0) >= WORDHUNT_REV_LIT;
   // wordHuntRev 3: long words and the golden tile multiply a word's points (wordHunt.ts); the counter shows them.
   const depth = wordHuntDepth(puzzle);
   const golden = depth ? puzzle.golden : undefined;
@@ -236,21 +260,34 @@ export function WordHuntPuzzle({
   const foundRef = useRef<Found[]>([]);
   const missesRef = useRef<number[][]>([]);
   const submitted = useRef(false);
+  const closed = useRef(locked);
+  closed.current = locked || submitted.current;
+  useEffect(() => {
+    closed.current = locked || submitted.current;
+    return () => { closed.current = true; };
+  }, [locked]);
   const [runEnded, setRunEnded] = useState(false);
   foundRef.current = found;
   missesRef.current = misses;
 
   const points = found.reduce((sum, entry) => sum + entry.points, 0);
   /** What each found word shows on this board: its points, multiplied on wordHuntRev 3. */
-  const valueOf = (entry: Found) => (depth ? wordHuntValue(entry.word, entry.path, golden, wordHuntMinLength(puzzle)).value : entry.points);
+  const valueOf = (entry: Found) =>
+    litRules ? forageWordValue(grid, entry.path, golden).value : depth ? wordHuntValue(entry.word, entry.path, golden, wordHuntMinLength(puzzle)).value : entry.points;
+  const lit = litRules ? forageLit(found.map((entry) => entry.path)) : null;
+  const allLit = lit !== null && lit.size >= grid.length;
   const shownPoints = depth ? found.reduce((sum, entry) => sum + valueOf(entry), 0) : points;
-  const depthScore = depth
-    ? scoreWordHuntDepth(points, found.reduce((sum, entry) => sum + (valueOf(entry) - entry.points), 0), 100, puzzle.wordHuntRev ?? 0, wordHuntFullAtOf(puzzle)).score
+  const free = wordHuntFreeMissesOf(puzzle);
+  const kept = wordHuntMissKeptPct(misses.length, found.length, free.base, free.perWord);
+  const depthScore = litRules
+    ? scoreForageLit(shownPoints, allLit, kept, puzzle.valueFullAt).score
+    : depth
+    ? scoreWordHuntDepth(points, found.reduce((sum, entry) => sum + (valueOf(entry) - entry.points), 0), kept, puzzle.wordHuntRev ?? 0, wordHuntFullAtOf(puzzle)).score
     : 0;
 
   const lockIn = useCallback(() => {
     if (submitted.current) return;
-    submitted.current = true;
+    closed.current = submitted.current = true;
     setRunEnded(true);
     onSubmit(encodeHunt(foundRef.current, missesRef.current));
   }, [onSubmit]);
@@ -262,8 +299,10 @@ export function WordHuntPuzzle({
   }, [found, misses, onDraftAnswer]);
 
   // A run worth 120+ on this phone's count: a ripple runs out across the letter grid (display only).
-  const ownFinish = runEnded && (depth ? depthScore : scoreWordHunt(points, puzzle.wordHuntRev)) >= WORD_FINISH_SCORE;
+  const ownFinish = runEnded && (depth ? depthScore : scoreWordHunt(points, puzzle.wordHuntRev, misses.length, found.length)) >= WORD_FINISH_SCORE;
   useWordFinish(ownFinish, () => {
+    // The redesign (14 Dec 2026): on the puzzle frame the board's own finish plays instead (useWordBoardFinish).
+    if (frameFinishes()) return;
     wordCue("wordhunt.finish");
     const mid = (N - 1) / 2;
     // A gold wave out from the centre (Joe, 5 Dec 2026): each tile solid gold with a dark edge for 0.3 s as it passes.
@@ -276,12 +315,12 @@ export function WordHuntPuzzle({
   // Joe's rule (5 Dec 2026): a 120+ run keeps its own finish and the beat, untouched; the trace fills the other runs.
   const trace = useFamilyFinish(runEnded && !ownFinish && found.length > 0, "wordhunt", WORDHUNT_TRACE_MS);
 
-  // The round runs the full minute; the traced words go in just before it ends.
+  // Use the full dealt clock.
   useEffect(() => {
     if (locked) return;
     // Levels (the Word overhaul, stage 3): a level's own clock rides on the puzzle; Normal's is WORDHUNT_TIME_MS.
     const remaining = phaseStartedAt + (puzzle.timeLimitMs ?? WORDHUNT_TIME_MS) - now;
-    if (remaining <= 600) lockIn();
+    if (remaining <= 0) lockIn();
   }, [locked, now, phaseStartedAt, lockIn, puzzle.timeLimitMs]);
 
   const wordOf = useCallback(
@@ -293,7 +332,9 @@ export function WordHuntPuzzle({
     [grid],
   );
 
+  const pending = useRef(new Set<string>());
   const finish = useCallback(async () => {
+    if (closed.current) return;
     const cells = livePath.current;
     tracing.current = false;
     livePath.current = [];
@@ -309,19 +350,43 @@ export function WordHuntPuzzle({
       return;
     }
     if (!checkWord) return;
+    if (pending.current.has(word) || foundRef.current.some((entry) => entry.word === word)) {
+      setMessage(pending.current.has(word) ? "Checking…" : "Already found");
+      return;
+    }
+    pending.current.add(word);
     const verdict = await checkWord(
       word,
       foundRef.current.map((entry) => entry.word),
       cells,
-    );
+    ).catch(() => null).finally(() => pending.current.delete(word));
+    if (closed.current) return;
+    if (!verdict) {
+      setMessage("Try again");
+      return;
+    }
     if (verdict.valid) {
-      setFound((current) => [
-        { word: verdict.word, points: verdict.points, path: cells },
-        ...current,
-      ]);
+      if (litRules) {
+        // wordHuntRev 6: the tiles this word lights for the first time glow up in turn; the last dark tile lit pays the
+        // board's bonus with a gold sweep across it.
+        const before = forageLit(foundRef.current.map((entry) => entry.path));
+        const fresh = cells.filter((cell) => !before.has(cell));
+        fresh.forEach((cell, i) => window.setTimeout(() => wordFx("tap", gridRef.current?.querySelector(`[data-cell="${cell}"]`), i === 0 ? "wordhunt.light" : null, { silent: i > 0 }), i * 40));
+        if (fresh.length > 0 && before.size + fresh.length >= grid.length) {
+          window.setTimeout(() => {
+            wordFx("win", gridRef.current, "wordhunt.boardlit");
+            setMessage(null);
+          }, fresh.length * 40 + 120);
+        }
+      }
+      foundRef.current = [{ word: verdict.word, points: verdict.points, path: cells }, ...foundRef.current];
+      setFound(foundRef.current);
       setFlash("good");
       setMessage(null);
-      if (depth) {
+      if (litRules) {
+        const v = forageWordValue(grid, cells, golden);
+        setAcceptedWord(`${verdict.word}${v.gold ? " ★ ×2" : ""} · ${v.value}`);
+      } else if (depth) {
         const v = wordHuntValue(verdict.word, cells, golden, wordHuntMinLength(puzzle));
         setAcceptedWord(`${verdict.word}${v.extra > 0 ? ` ${multLabel(v.base, v.value)}` : ""}${v.gold ? " ★" : ""} · ${v.value}`);
       } else setAcceptedWord(verdict.word);
@@ -341,19 +406,22 @@ export function WordHuntPuzzle({
       // (FeedbackStage), so the shake here is silent.
       puzzleReject(gridRef.current, false);
       setMessage(verdict.reason ?? "Not a word");
-      if (sendsMisses) setMisses((current) => (current.length >= WORDHUNT_MAX_MISSES ? current : [...current, cells]));
+      if (sendsMisses && verdict.reason === "Not a word" && missesRef.current.length < WORDHUNT_MAX_MISSES) {
+        missesRef.current = [...missesRef.current, cells];
+        setMisses(missesRef.current);
+      }
     }
-  }, [checkWord, wordOf, sendsMisses, depth, golden]);
+  }, [checkWord, wordOf, sendsMisses, depth, golden, litRules, grid]);
 
   // Desktop keys: typing a letter taps a cell with it next to the path's end (the first such cell; anywhere to
   // start), Backspace taps the end again (taking it off), Enter submits the word.
   useGameKeys((kind, key, event) => {
     if (/^[a-z]$/.test(key)) {
-      if (kind === "down" && !locked && !tracing.current) {
+      if (kind === "down" && !closed.current && !tracing.current) {
         const current = livePath.current;
         const last = current[current.length - 1];
         const letter = key.toUpperCase();
-        for (let cell = 0; cell < N * N; cell++) {
+        for (let cell = 0; cell < N * rows; cell++) {
           if (String(grid[cell] ?? "").toUpperCase() !== letter || current.includes(cell)) continue;
           if (last !== undefined && (Math.abs(Math.floor(cell / N) - Math.floor(last / N)) > 1 || Math.abs((cell % N) - (last % N)) > 1)) continue;
           tapCell(cell);
@@ -364,11 +432,11 @@ export function WordHuntPuzzle({
     }
     if (key === "Backspace") {
       const last = livePath.current[livePath.current.length - 1];
-      if (kind === "down" && !locked && !tracing.current && last !== undefined) tapCell(last);
+      if (kind === "down" && !closed.current && !tracing.current && last !== undefined) tapCell(last);
       return true;
     }
     if (key === "Enter") {
-      if (kind === "down" && !event.repeat && !locked && !tracing.current && livePath.current.length > 0) void finish();
+      if (kind === "down" && !event.repeat && !closed.current && !tracing.current && livePath.current.length > 0) void finish();
       return true;
     }
     return false;
@@ -380,10 +448,10 @@ export function WordHuntPuzzle({
     return () => clearTimeout(id);
   }, [flash]);
 
-  const cellAt = (x: number, y: number): number | null => wordHuntInnerCell(gridGeometry(gridRef.current, x, y, N, N), N, N);
+  const cellAt = (x: number, y: number): number | null => wordHuntInnerCell(gridGeometry(gridRef.current, x, y, N, rows), N, rows);
 
   const startTrace = (cell: number, event: React.PointerEvent) => {
-    if (locked || tracing.current) return;
+    if (closed.current || tracing.current) return;
     const hit = cellAt(event.clientX, event.clientY);
     if (hit === null || hit !== cell) return;
     event.preventDefault();
@@ -411,7 +479,7 @@ export function WordHuntPuzzle({
 
   useEffect(() => {
     const move = (event: PointerEvent) => {
-      if (!tracing.current || activePointer.current !== event.pointerId) return;
+      if (closed.current || !tracing.current || activePointer.current !== event.pointerId) return;
       const origin = pointerStart.current;
       if (!dragging.current) {
         if (!origin || Math.hypot(event.clientX - origin.x, event.clientY - origin.y) < 8) return;
@@ -422,14 +490,14 @@ export function WordHuntPuzzle({
       const current = livePath.current;
       const last = current[current.length - 1];
       if (last === undefined) return;
-      const geometry = gridGeometry(gridRef.current, event.clientX, event.clientY, N, N);
+      const geometry = gridGeometry(gridRef.current, event.clientX, event.clientY, N, rows);
       if (geometry) {
         setPointer({
           x: (geometry.x / geometry.width) * 100,
           y: (geometry.y / geometry.height) * 100,
         });
       }
-      const cell = wordHuntInnerCell(geometry, N, N);
+      const cell = wordHuntInnerCell(geometry, N, rows);
       if (cell === null) return;
       const next = extendWordHuntPath(current, cell, N);
       if (next.length === current.length) return;
@@ -437,7 +505,7 @@ export function WordHuntPuzzle({
       setPath(next);
     };
     const up = (event: PointerEvent) => {
-      if (!tracing.current || activePointer.current !== event.pointerId) return;
+      if (closed.current || !tracing.current || activePointer.current !== event.pointerId) return;
       const origin = pointerStart.current;
       tracing.current = false;
       activePointer.current = null;
@@ -464,9 +532,41 @@ export function WordHuntPuzzle({
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
-  }, [finish, tapCell, N]);
+  }, [finish, tapCell, N, rows]);
 
-  const freeMisses = wordHuntFreeMissesOf(puzzle).base + wordHuntFreeMissesOf(puzzle).perWord * found.length;
+  // The redesign (14 Dec 2026): the frame's one big figure, tiles lit of the board on wordHuntRev 6 (words found before).
+  // The figure row (Joe's Word gallery, round 3): tiles lit of the board at the left; Words and Points as pills on the
+  // right (Misses joins them from the first miss, so the free allowance is still on screen when it matters).
+  const missesNow = misses.length;
+  const freeNow = free.base + free.perWord * found.length;
+  const figureShown = useFrameFigure(
+    litRules
+      ? {
+          layout: "row",
+          value: lit?.size ?? 0,
+          of: grid.length,
+          unit: "lit",
+          side: [
+            { label: "Words", value: found.length },
+            { label: "Points", value: shownPoints, tone: "gold" as const },
+            ...(sendsMisses && missesNow > 0 ? [{ label: "Misses", value: `${missesNow}/${freeNow}`, ...(missesNow > freeNow ? { tone: "warn" as const } : {}) }] : []),
+          ],
+        }
+      : { label: "Words", value: found.length, unit: "words" },
+  );
+  const rowFigure = usePuzzleFrameOn() && litRules;
+  // The board's own finishes: a win lights the words found one by one (their traced tiles); at the buzzer the tiles
+  // still dark (rev 6), else the tiles no word used, are marked. Display only.
+  const tileEl = (cell: number) => gridRef.current?.querySelector(`[data-cell="${cell}"]`) ?? null;
+  useWordBoardFinish({
+    win: () => [...foundRef.current].reverse().slice(-8).map((entry) => entry.path.map(tileEl)),
+    loss: () => {
+      const used = forageLit(foundRef.current.map((entry) => entry.path));
+      return grid.map((_, cell) => cell).filter((cell) => !used.has(cell)).map((cell) => [tileEl(cell)]);
+    },
+  });
+
+  const freeMisses = free.base + free.perWord * found.length;
   // Batch W live summary (display only): what the status line shows when no message is up.
   const best = found.reduce<Found | null>((top, entry) => (!top || valueOf(entry) > valueOf(top) || (valueOf(entry) === valueOf(top) && entry.word.length > top.word.length) ? entry : top), null);
   // Puzzle polish (3 Nov 2026): separate pills, never one line with dots in it.
@@ -481,12 +581,11 @@ export function WordHuntPuzzle({
           { id: "points", label: "Pts", value: valueOf(best), tone: "gold" },
         ]
       : [
-          { id: "hint", label: "Drag through touching letters" },
           { id: "min", label: "Min", value: `${wordHuntMinLength(puzzle)}+` },
         ];
 
   return (
-    <div data-polish="wordhunt" data-stage-column="2" className="flex min-h-0 flex-1 flex-col gap-2">
+    <div data-polish="wordhunt" data-stage-column="2" data-fg-row={rowFigure ? "" : undefined} className="flex min-h-0 flex-1 flex-col gap-2">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 font-mono text-base font-semibold uppercase text-foreground">
         <span>
           points <span className="text-primary">{shownPoints}</span>
@@ -498,7 +597,7 @@ export function WordHuntPuzzle({
             items={[{ id: "misses", label: "Misses", value: `${misses.length} / ${freeMisses} free`, tone: misses.length > freeMisses ? "warn" : undefined }]}
           />
         ) : <span />}
-        <span className="text-right">words: {found.length}</span>
+        <span className="text-right">{figureShown && !litRules ? "" : `words: ${found.length}`}</span>
       </div>
 
       <div
@@ -512,18 +611,46 @@ export function WordHuntPuzzle({
           <WordHuntBoard
             grid={grid}
             path={path}
-            interactive={!locked}
+            interactive={!locked && !runEnded}
             onPathStart={startTrace}
             gridRef={gridRef}
             pointer={pointer}
             golden={golden}
             finish={trace ? { cells: longestTrace?.path ?? [], word: longestTrace?.word ?? "", count: found.length } : null}
+            lit={lit}
           />
         </div>
         </div>
       </div>
 
-      {message ? (
+      {rowFigure ? (
+        // The gallery's bottom row: the word being traced in a black box, its value in gold at the box's end (a refused
+        // word's message in its place), and Submit beside it.
+        <div data-game-controls="actions" data-fg-entry="" className="flex shrink-0 items-center gap-3">
+          <div aria-live="polite" aria-label="Current word" data-fg-word="" data-message={message ? "" : undefined} className="flex min-w-0 flex-1 items-center justify-between rounded-2xl border px-5">
+            {trace && longestTrace ? (
+              <FitText as="span" className="min-w-0 text-primary">
+                {longestTrace.word}
+              </FitText>
+            ) : message ? (
+              <FitText as="span" data-live-summary="wordhunt" className="min-w-0 text-warn">{message}</FitText>
+            ) : (
+              <>
+                <FitText as="span" className="min-w-0" data-fg-word-text="">{path.length ? wordOf(path) : ""}</FitText>
+                {path.length >= wordHuntMinLength(puzzle) ? <span data-fg-word-value="">+{forageWordValue(grid, path, golden).value}</span> : null}
+              </>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => void finish()}
+            disabled={locked || runEnded || path.length === 0}
+            data-wa-btn="gold" data-fg-submit="" className="press tap-target shrink-0 rounded-2xl px-5 font-display font-bold disabled:opacity-60"
+          >
+            Submit
+          </button>
+        </div>
+      ) : message ? (
         <FitText as="p" data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0 text-center font-mono text-xs leading-6 text-warn">{message}</FitText>
       ) : (
         <div data-game-controls="status" data-live-summary="wordhunt" className="h-6 shrink-0">
@@ -531,14 +658,14 @@ export function WordHuntPuzzle({
         </div>
       )}
 
-      <button
+      {rowFigure ? null : <button
         type="button"
         onClick={() => void finish()}
-        disabled={locked || path.length === 0}
+        disabled={locked || runEnded || path.length === 0}
         data-game-controls="actions" data-wa-btn="gold" className="press tap-target h-11 rounded-xl font-display text-sm font-semibold uppercase tracking-widest disabled:opacity-40"
       >
         Submit
-      </button>
+      </button>}
     </div>
   );
 }

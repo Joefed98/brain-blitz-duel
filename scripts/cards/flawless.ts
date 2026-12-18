@@ -49,7 +49,7 @@ export function freecellFlawless(seed: number, gap = 20, rev = 1): { raw: string
 export function tripeaksFlawless(seed: number, gap = 15, rev = 1): { raw: string; state: TpState } {
   const game = tripeaksGameFor(rev);
   const deal = game.init(seed).deal;
-  const taps = (rev >= 2 ? tripeaksParSolution(deal) : tripeaksSolution(deal)).map((a) => ({ k: TP_INPUT_TAP, a, b: 0, c: 0, d: 0 }));
+  const taps = (rev >= 2 ? tripeaksParSolution(deal, rev) : tripeaksSolution(deal)).map((a) => ({ k: TP_INPUT_TAP, a, b: 0, c: 0, d: 0 }));
   return play(game, seed, taps, gap, tpCheckpoint, TP_CHECKPOINT_INTERVAL, encodeTripeaksRun);
 }
 

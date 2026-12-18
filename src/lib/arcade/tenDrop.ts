@@ -98,8 +98,17 @@ export const TD_H = TD_CONFIG.worldH;
 export const TD_COL_W = TD_W / TD_CONFIG.cols;
 
 export const TD_INPUT_TAP = 11;
+/**
+ * tenRev 8 (the Speed redesign, 14 Dec 2026): a tap names the tile it lands on by its id (`b`, in its column `a`), so
+ * the lane can be drawn down to the controls on any phone while every player's run plays the same: the tile the phone
+ * drew under the finger is the tile tapped. Ignored on every earlier revision (no earlier client sends it).
+ */
+export const TD_INPUT_TAP_TILE = 12;
+/** The largest tile id a tap may name (a 90 s run spawns a few hundred). */
+export const TD_TILE_ID_MAX = 4_095;
 export const TD_INPUT_RANGES: readonly InputRange[] = [
   inputRange(TD_INPUT_TAP, [0, TD_CONFIG.cols - 1], [0, TD_H]),
+  inputRange(TD_INPUT_TAP_TILE, [0, TD_CONFIG.cols - 1], [0, TD_TILE_ID_MAX]),
 ];
 
 export const TD_DIGIT = 0;
@@ -413,17 +422,23 @@ function step(state: TenDropState, input: ArcadeInputEvent | null): TenDropState
   next.spawnIn = spawnIn;
   next.tiles = tiles;
 
-  if (input && input.k === TD_INPUT_TAP) {
+  const byTile = input?.k === TD_INPUT_TAP_TILE && (state.scoreRev ?? 0) >= TEN_DROP_LANE_REV;
+  if (input && (input.k === TD_INPUT_TAP || byTile)) {
     next.taps += 1;
     const col = clampInt(input.a, 0, c.cols - 1);
-    const ty = clampInt(input.b, 0, c.worldH) * 256;
-    const slack = c.tapSlack * 256;
     let hit = -1;
-    for (let i = 0; i < tiles.length; i++) {
-      const t = tiles[i]!;
-      if (t.col !== col) continue;
-      if (ty < t.y - slack || ty > t.y + c.tileH * 256 + slack) continue;
-      if (hit < 0 || t.y > tiles[hit]!.y) hit = i;
+    if (byTile) {
+      // tenRev 8: the named tile, if it is still on the board in that column.
+      hit = tiles.findIndex((t) => t.col === col && t.id === input.b);
+    } else {
+      const ty = clampInt(input.b, 0, c.worldH) * 256;
+      const slack = c.tapSlack * 256;
+      for (let i = 0; i < tiles.length; i++) {
+        const t = tiles[i]!;
+        if (t.col !== col) continue;
+        if (ty < t.y - slack || ty > t.y + c.tileH * 256 + slack) continue;
+        if (hit < 0 || t.y > tiles[hit]!.y) hit = i;
+      }
     }
     if (hit < 0) {
       next.log = pushLog(next.log, tick, TD_LOG_EMPTY, col);
@@ -468,7 +483,7 @@ export const TD_REV1_FREE_RESETS = 5;
 export function tenDropInit(seed: number, scoreRev?: number, stages?: readonly TenDropStage[] | null): TenDropState {
   // A level's stages (the puzzle's `tenLevel`, tenRev 6 rounds only); absent, today's ten exactly.
   // tenRev 7 (D3) reads the level's stages as tenRev 6 does.
-  const state = init(seed, stages && (scoreRev === TEN_DROP_RESET_REV || scoreRev === TEN_DROP_REACH_REV) ? stages : undefined);
+  const state = init(seed, stages && (scoreRev === TEN_DROP_RESET_REV || scoreRev === TEN_DROP_REACH_REV || scoreRev === TEN_DROP_LANE_REV) ? stages : undefined);
   if (scoreRev && scoreRev >= TEN_DROP_DEPTH_REV) {
     // tenRev 4: the same plan and rng as tenRev 3, plus each target's gold position (from a hash of the seed,
     // never the rng stream).
@@ -709,6 +724,12 @@ export function tdResetCost(resets: number): number {
  * A level deal may carry each target's par (`parTicks` on its stages); the run's full-by is then their sum.
  */
 export const TEN_DROP_REACH_REV = 7;
+/**
+ * tenRev 8 (the Speed redesign, 14 Dec 2026, Joe): tenRev 7's play, plan, levels and score exactly, plus taps that name
+ * their tile (TD_INPUT_TAP_TILE), so the phone draws the lanes down to the controls at its own height (the fall's
+ * timing is the sim's, the same for everyone). Taps by height still play as on tenRev 7.
+ */
+export const TEN_DROP_LANE_REV = 8;
 export const TD_V7_FULL_BY_TICKS = 4200;
 /** tenRev 7: the gold tens that earn the whole gold part (3 of ten, at least 1). */
 export function tdV7GoldFull(targets: number): number {

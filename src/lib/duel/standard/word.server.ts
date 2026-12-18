@@ -291,7 +291,7 @@ const strikeout: StandardGame = {
     const state = replayStrikeout2(p.words ?? [], p.givens ?? [], actions, isWord, rules);
     const tally = so2Tally(state);
     const early = so2EarlySolves(p.words ?? [], p.givens ?? [], actions, isWord, rules);
-    const earlySolve = strikeoutEarlySolvePoints(early.hiddenAtSolve);
+    const earlySolve = strikeoutEarlySolvePoints(early.hiddenAtSolve, p);
     const facts = { hiddenAtSolve: early.hiddenAtSolve, earlySolvePoints: earlySolve };
     if (input.graded.isCorrect) {
       // Levels (D1, 21 Nov 2026): a level deal's free strikes don't cost the bonus (absent = 0, every round before).

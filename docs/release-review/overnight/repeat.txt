@@ -1,0 +1,25 @@
+    board 3 0 ms (12.0, 178.0) 390.0×612.0
+    board 3 439 ms (12.0, 141.0) 390.0×612.0
+FAIL practice pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+    board 3 0 ms (12.0, 178.0) 390.0×612.0
+    board 3 308 ms (12.0, 141.0) 390.0×612.0
+FAIL room pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+PASS room symscan (Eagle Eye): stage, arenas and board in their final place from the first of 43 visible frames (1200 ms, the first 3 held hidden)
+    stage 0 0 ms (12.0, 132.0) 390.0×714.0
+    stage 0 287 ms (12.0, 132.0) 390.0×666.0
+    board 3 0 ms (12.0, 144.0) 390.0×660.0
+    board 3 287 ms (12.0, 144.0) 390.0×612.0
+FAIL standalone late practice pairmatch (Matchmaker): stage at (12.0, 132.0) 390.0×714.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+    stage 0 0 ms (12.0, 132.0) 390.0×714.0
+    stage 0 261 ms (12.0, 132.0) 390.0×666.0
+    board 3 0 ms (12.0, 144.0) 390.0×660.0
+    board 3 261 ms (12.0, 144.0) 390.0×612.0
+FAIL standalone late room pairmatch (Matchmaker): stage at (12.0, 132.0) 390.0×714.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+PASS standalone late room symscan (Eagle Eye): stage, arenas and board in their final place from the first of 12 visible frames (1200 ms, the first 2 held hidden)
+  practice pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+  room pairmatch (Matchmaker): board at (12.0, 178.0) 390.0×612.0 at 0 ms, ends at (12.0, 141.0) 390.0×612.0
+  standalone late practice pairmatch (Matchmaker): stage at (12.0, 132.0) 390.0×714.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+  standalone late practice pairmatch (Matchmaker): board at (12.0, 144.0) 390.0×660.0 at 0 ms, ends at (12.0, 144.0) 390.0×612.0
+  standalone late room pairmatch (Matchmaker): stage at (12.0, 132.0) 390.0×714.0 at 0 ms, ends at (12.0, 132.0) 390.0×666.0
+  standalone late room pairmatch (Matchmaker): board at (12.0, 144.0) 390.0×660.0 at 0 ms, ends at (12.0, 144.0) 390.0×612.0
+FAIL: 6 problem(s): a puzzle round moved after its first paint

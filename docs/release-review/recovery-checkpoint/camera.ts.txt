@@ -1,0 +1,41 @@
+import {arcadeWorldPoint} from './src/components/puzzles/tapMapping'
+import {wavefrontGameFor,wavShapeBox,wavDiverCentre,wavShipY,wavWorldH,wavDragZoneTop} from './src/lib/arcade/wavefront'
+import {fleetCamera} from './src/lib/arcade/wavefrontRetro.renderer'
+for (const [w,h] of [[375,615],[390,648],[390,792],[430,880],[414,762]]) {
+ let samples=0,failures=0,entering=0,entities=0,clipped=0,diving=0
+ const box={left:0,top:52,width:w,height:h}
+ for (const seed of [41,71,99]) {
+ const game=wavefrontGameFor(18,'normal')
+ let s=game.init(seed)
+ if(!s.retro)throw Error('not current')
+ const H=wavWorldH(s),cut=wavDragZoneTop(H)
+ for(const x of [0,1,98,195,243,389,390])for(const y of [0,cut-1,cut,cut+1,H]){
+ const p=arcadeWorldPoint(box,w*x/390,52+y*h/H,390,H,false)
+ if(!p||p.x!==x||p.y!==y)throw Error('mapping')
+ }
+ for(let t=0;t<=300&&!game.isOver(s);t++){
+ const camera=fleetCamera(s,390*h/w)
+ const ship=camera(wavShipY(s))*w/390
+ if(!(ship>0&&ship<h))failures++
+ if(!s.boss)for(let i=0;i<6;i++){
+ const top=s.fy+i*56-8
+ const a=camera(top)*w/390,b=camera(top+44)*w/390
+ if(!(0<=a&&a<b&&b<h)){ if(s.enter) entering++;else failures++ }
+ }
+ for(const [i,code] of s.shapes.entries()){
+ if(!code)continue
+ const d=s.divers?.find(x=>x.cell===i)
+ const p=wavShapeBox(s,i)
+ const at=d?wavDiverCentre(d):{x:p.x+14,y:p.y+14}
+ const a=camera(at.y-22)*w/390,b=camera(at.y+22)*w/390
+ if(!s.enter){
+ entities++
+ if(!(0<=a&&a<b&&b<h&&at.x>=22&&at.x<=368)){clipped++;if(d)diving++}
+ }
+ }
+ samples++
+ s=game.step(s,null)
+ }
+ }
+ console.log({w,h,samples,failures,entering,entities,clipped,diving})
+}

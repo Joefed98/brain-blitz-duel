@@ -1,3 +1,4 @@
+import { useLogicCounter } from "./useLogicCounter";
 import { gameDisplayName } from "@/lib/duel/gameNames";
 import { solutionProgress } from "@/lib/duel/progressFigures";
 import { puzzleReject } from "@/lib/fx/puzzleReject";
@@ -7,6 +8,7 @@ import { useGridPointer } from "@/components/puzzles/GridDrag";
 import { useStageState } from "@/lib/duel/stageState";
 import {
   decodeBulbs,
+  countLightUpSolutions,
   encodeBulbs,
   lightUpHeightOf,
   lightUpStatus,
@@ -23,8 +25,11 @@ import { soundCue } from "@/lib/fx/soundCues";
 import { gameFx } from "@/lib/fx/kit";
 import { LogicReveal, extraCount, tallySets } from "./logic2Reveal";
 
-import { useFrameProgress } from "@/components/puzzles/batchP/LiveSummary";
-import { HudPills } from "@/components/puzzles/HudPills";
+import { useInFrame } from "@/components/puzzles/batchP/LiveSummary";
+import { useBoardFinish } from "@/components/frame/PuzzleFrame";
+import { BOARD_FINISH_REDUCED_MS } from "@/lib/frame/puzzleFrame";
+import "@/polish-logic/lightup-redesign.css";
+import { LOGIC_DOCK_CLASS, LogicDock } from "@/components/puzzles/LogicDock";
 import "@/polish-layout/polish-nov3-logic.css";
 import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import { count, type Achieved } from "@/lib/finish/achieved";
@@ -112,6 +117,41 @@ export function lightFalloff(board: LightUpBoard, bulbs: readonly number[]): Map
   return out;
 }
 
+/**
+ * How far each lit square is from the nearest lamp that lights it, and that lamp's place in the lamps' order (the
+ * redesign's win, 14 Dec 2026; display only): the light runs out along the rays from each lamp in turn.
+ */
+export function lightRun(board: LightUpBoard, bulbs: readonly number[]): Map<number, { lamp: number; dist: number }> {
+  const { size } = board;
+  const height = lightUpHeightOf(board);
+  const walls = new Set(board.walls);
+  const out = new Map<number, { lamp: number; dist: number }>();
+  const put = (cell: number, lamp: number, dist: number) => {
+    const was = out.get(cell);
+    if (!was || dist < was.dist || (dist === was.dist && lamp < was.lamp)) out.set(cell, { lamp, dist });
+  };
+  bulbs.forEach((bulb, lamp) => {
+    put(bulb, lamp, 0);
+    const r0 = Math.floor(bulb / size);
+    const c0 = bulb % size;
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      let r = r0 + dr;
+      let c = c0 + dc;
+      for (let k = 1; r >= 0 && c >= 0 && r < height && c < size && !walls.has(r * size + c); k++) {
+        put(r * size + c, lamp, k);
+        r += dr;
+        c += dc;
+      }
+    }
+  });
+  return out;
+}
+
+/** The win's light run: when a lit square lights up (ms), from its lamp's turn and its distance down the ray. */
+export function lightRunAt(lamp: number, dist: number, lamps: number): number {
+  return Math.round((lamps > 1 ? (lamp / (lamps - 1)) * 320 : 0) + dist * 45);
+}
+
 export function Board({
   board,
   marks,
@@ -139,19 +179,21 @@ export function Board({
   const status = lightUpStatus(board, bulbs);
   const beam = beams(board, bulbs);
   const lightAt = lightFalloff(board, bulbs);
+  const run = lightRun(board, bulbs);
   const wallIndex = new Map(board.walls.map((wall, i) => [wall, i]));
   const wallSet = new Set(board.walls);
-  const beamW = small ? 2 : 4;
-  // The polish plan's E1.1 (Joe, Spotlight, A2, 21 Nov 2026; display only): the lamps go back to the warm glowing bulbs
-  // and each lit square to its own warm pool of light (82f2f648's markup: `logic-lamp`, `lightup-cell-lit`, the
-  // white-edged `lightup-wall`), on the Logic deep board. Every data-* attribute of the overhaul is kept (the effects
-  // read them), as are the reveal's missed lamps and the wall ticks.
+  // The redesign (Joe, 14 Dec 2026, logic gallery round 3; display only): three states that can't be mixed up. Walls
+  // are raised charcoal blocks with a white edge and a shadow on the floor; unlit floor stays today's near-black square
+  // with its faint outline; where a lamp reaches, the floor takes today's warm light made crisp and brighter (an amber
+  // square with a hard-edged pool, brightest beside the lamp). Every piece is drawn in its own `.lu-face` inside its
+  // cell, so no hit area moves; every data-* attribute the effects and checks read is kept.
   return (
     <div
       ref={pointer?.ref}
       {...(pointer ? pointer.handlers : {})}
       className={`logic-lamps logic-lamps-lit relative grid w-full select-none ${small ? "logic-lamps-small" : ""}`}
       data-logic2="lightup"
+      data-lu=""
       style={{ ...(pointer?.handlers.style ?? {}), gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, gap: small ? 1 : 2 }}
     >
       {Array.from({ length: size * height }, (_, cell) => {
@@ -164,16 +206,16 @@ export function Board({
           return (
             <div
               key={cell}
-              className={`lightup-wall logic-wall relative flex aspect-square items-center justify-center rounded-sm ${over ? "bg-destructive" : ""}`}
+              className="lightup-wall logic-wall relative flex aspect-square items-center justify-center rounded-sm"
               data-over={over ? "" : undefined}
               data-met={done ? "" : undefined}
+              data-numbered={n >= 0 ? "" : undefined}
               data-wall={cell}
             >
-              {n >= 0 && (
-                <span className={`font-mono font-bold ${over ? "text-destructive-foreground" : "text-foreground"} ${small ? "text-xs" : "text-lg"}`}>{n}</span>
-              )}
+              {n >= 0 && <span className={`lu-num font-bold ${small ? "text-xs" : "text-lg"}`}>{n}</span>}
+              <i className="lu-face" aria-hidden="true" />
               {done && !small && (
-                <span className="logic2-tick absolute right-0.5 top-0 text-xs font-bold leading-none text-primary" aria-hidden="true">✓</span>
+                <span className="logic2-tick absolute right-0.5 top-0 text-xs font-bold leading-none" aria-hidden="true">✓</span>
               )}
             </div>
           );
@@ -185,42 +227,38 @@ export function Board({
         const c = cell % size;
         const from = spread ? { r: Math.floor(spread.cell / size), c: spread.cell % size } : null;
         const reach = from && lit && (from.r === r || from.c === c) ? Math.abs(from.r - r) + Math.abs(from.c - c) : -1;
+        const ran = run.get(cell);
         return (
           <div
             key={cell}
-            style={{ "--logic-diag": r + c, ...(lit ? { "--logic2-light": lightAt.get(cell) ?? 1 } : {}) } as CSSProperties}
-            className={`lightup-cell logic-lamp-cell relative flex aspect-square items-center justify-center overflow-hidden rounded-sm border ${
-              lit ? "lightup-cell-lit border-transparent" : "border-dotted border-muted-foreground/50 bg-card"
-            }`}
+            style={
+              {
+                "--logic-diag": r + c,
+                ...(lit ? { "--logic2-light": lightAt.get(cell) ?? 1 } : {}),
+                ...(lit && ran ? { "--lu-run-at": `${lightRunAt(ran.lamp, ran.dist, bulbs.length)}ms` } : {}),
+              } as CSSProperties
+            }
+            className={`lightup-cell logic-lamp-cell relative flex aspect-square items-center justify-center overflow-hidden rounded-sm ${lit ? "lightup-cell-lit" : ""}`}
             data-lit={lit ? "" : undefined}
+            data-cell={cell}
             data-missed={missed?.has(cell) && mark !== 1 ? "" : undefined}
           >
+            <i className="lu-face" aria-hidden="true" />
             {reach >= 0 && (
               <span key={spread?.key} aria-hidden="true" className="logic-light-in" style={{ animationDelay: `${reach * 40}ms` }} />
             )}
-            {beam.h.has(cell) && (
-              <span
-                className={`absolute inset-x-0 top-1/2 -translate-y-1/2 ${beam.redH.has(cell) ? "bg-destructive" : "lightup-beam"}`}
-                style={{ height: beamW }}
-              />
-            )}
-            {beam.v.has(cell) && (
-              <span
-                className={`absolute inset-y-0 left-1/2 -translate-x-1/2 ${beam.redV.has(cell) ? "bg-destructive" : "lightup-beam"}`}
-                style={{ width: beamW }}
-              />
-            )}
+            {beam.h.has(cell) && <span className={`lu-beam lu-beam-h ${beam.redH.has(cell) ? "lu-beam-red" : ""}`} aria-hidden="true" />}
+            {beam.v.has(cell) && <span className={`lu-beam lu-beam-v ${beam.redV.has(cell) ? "lu-beam-red" : ""}`} aria-hidden="true" />}
             {mark === 1 ? (
               <span
                 className={`logic-lamp relative block h-1/2 w-1/2 rounded-full ${bad ? "animate-pulse bg-destructive" : "bg-primary"}`}
                 data-clash={bad ? "" : undefined}
                 data-bulb={cell}
-                style={{ boxShadow: bad ? undefined : "0 0 10px var(--primary)" }}
               />
             ) : missed?.has(cell) ? (
               <span className="logic-lamp logic2-ghost relative block h-1/2 w-1/2 rounded-full bg-primary" />
             ) : mark === 2 ? (
-              <span className="relative h-1.5 w-1.5 rounded-full bg-muted-foreground" />
+              <span className="lu-dot relative rounded-full" data-dot={cell} />
             ) : null}
           </div>
         );
@@ -241,12 +279,12 @@ export function LightUpExample() {
     <div className="flex w-full flex-col items-center gap-1">
       <div className="flex items-end justify-center gap-3">
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground">Before</span>
+          <span className="text-xs uppercase tracking-widest text-muted-foreground">Before</span>
           <Board board={EXAMPLE} marks={before} small />
         </div>
         <span className="pb-10 text-muted-foreground">→</span>
         <div className="flex flex-col items-center gap-1" style={{ width: 112 }}>
-          <span className="text-[10px] uppercase tracking-widest text-muted-foreground">After</span>
+          <span className="text-xs uppercase tracking-widest text-muted-foreground">After</span>
           <Board board={EXAMPLE} marks={after} small />
         </div>
       </div>
@@ -254,6 +292,10 @@ export function LightUpExample() {
     </div>
   );
 }
+
+/** How long the board's own win and loss run (ms; the redesign, 14 Dec 2026). */
+export const LIGHTUP_WIN_MS = 1_000;
+export const LIGHTUP_LOSS_MS = 800;
 
 function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStageProps) {
   const data: LightUpPuzzleData | null = puzzle.type === "lightup" ? puzzle : null;
@@ -264,6 +306,12 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     new Array(size * height).fill(0),
   );
   const [spread, setSpread] = useState<{ cell: number; key: number } | null>(null);
+  // The last tap, keyed: its small effect plays once the board has drawn it.
+  const [act, setAct] = useState<{ cell: number; next: Mark; key: number } | null>(null);
+  /** The board's finish, for the banner over the room (the gallery's "All lit" and "Lights out"). */
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
+  /** The marks before each change (a tap, a reset), newest last; device memory only. */
+  const [history, setHistory] = useState<Mark[][]>([]);
   const submitted = useRef(false);
   const pressed = useRef(false);
   const boardRef = useRef<HTMLDivElement | null>(null);
@@ -286,6 +334,7 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     const newClash = [...clash].filter((c) => !before.clash.has(c));
     if (newClash.length) {
       soundCue("lightup.clash");
+      // A small shake on both lamps (the kit's "wrong": a dim flicker under reduced motion).
       for (const c of clash) gameFx("wrong", root.querySelector(`[data-bulb="${c}"]`), { silent: true, noHaptic: true });
     }
     const newMet = [...met].filter((c) => !before.met.has(c));
@@ -296,6 +345,15 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     if (darkNear && !before.darkNear) soundCue("lightup.dark");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marks]);
+  // Each tap's own small effect (the redesign, 14 Dec 2026): a lamp set down drops in, a lamp taken off or a dot cleared
+  // gives the square a small press, a dot drops in.
+  useEffect(() => {
+    const root = boardRef.current;
+    if (!root || !act) return;
+    if (act.next === 1) gameFx("drop", root.querySelector(`[data-bulb="${act.cell}"]`), { silent: true });
+    else if (act.next === 2) gameFx("drop", root.querySelector(`[data-dot="${act.cell}"]`), { silent: true });
+    else gameFx("tap", root.querySelector(`[data-cell="${act.cell}"] > .lu-face`), { silent: true });
+  }, [act]);
   const bulbs = marks.flatMap((m, cell) => (m === 1 ? [cell] : []));
   const encoded = encodeBulbs(bulbs);
   const solving = useSolveFx("lightup", Boolean(data && lightUpValid(data, bulbs)));
@@ -312,6 +370,50 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encoded, locked]);
 
+  // The board's own finish (the redesign, 14 Dec 2026): a win flares every lamp in turn and runs the light out along the
+  // rays, with sparks off the lamps; a loss rings every square still dark in red. Both hold until the screen goes.
+  useBoardFinish({
+    win: ({ reduced }) => {
+      const root = boardRef.current?.querySelector<HTMLElement>("[data-logic2='lightup']");
+      if (!root) return 0;
+      root.setAttribute("data-lu-finish", "win");
+      setFinish("win");
+      if (reduced) root.setAttribute("data-lu-reduced", "");
+      else {
+        const lamps = [...root.querySelectorAll<HTMLElement>("[data-bulb]")];
+        lamps.forEach((el, i) => gameFx("combo", el, { silent: true, count: 3, delayMs: lightRunAt(i, 0, lamps.length) }));
+      }
+      return reduced ? BOARD_FINISH_REDUCED_MS : LIGHTUP_WIN_MS;
+    },
+    loss: ({ reduced }) => {
+      const root = boardRef.current?.querySelector<HTMLElement>("[data-logic2='lightup']");
+      if (!root) return 0;
+      root.setAttribute("data-lu-finish", "loss");
+      setFinish("loss");
+      if (reduced) root.setAttribute("data-lu-reduced", "");
+      soundCue("lightup.lightsOut");
+      return reduced ? BOARD_FINISH_REDUCED_MS : LIGHTUP_LOSS_MS;
+    },
+  });
+
+  // Development only (the review frames, scripts/shots/logic-redesign-shots.ts): the deal's answer on the board, worked
+  // out from the public half by the shared solver, without sending it.
+  useEffect(() => {
+    if (!import.meta.env.DEV || !data) return;
+    const w = window as unknown as { __duelzSolveForShots?: () => void };
+    w.__duelzSolveForShots = () => {
+      const found: number[][] = [];
+      countLightUpSolutions(data, 1, (b) => found.push(b));
+      if (!found[0]) return;
+      const on = new Set<number>(found[0]);
+      submitted.current = true;
+      setMarks(Array.from({ length: size * height }, (_, c) => (on.has(c) ? 1 : 0)) as Mark[]);
+    };
+    return () => {
+      delete w.__duelzSolveForShots;
+    };
+  }, [data, size, height, setMarks]);
+
   const walls = new Set(data?.walls ?? []);
   const pointer = useGridPointer({
     cols: size,
@@ -321,11 +423,14 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
         ? (cell) => {
             // One press = one tap on the cell first touched.
             if (pressed.current || submitted.current) return;
-            if (walls.has(cell)) return puzzleReject();
+            if (walls.has(cell)) return puzzleReject(boardRef.current?.querySelector(`[data-wall="${cell}"]`));
             pressed.current = true;
-            const next = ((marks[cell] ?? 0) + 1) % 3;
+            const was = (marks[cell] ?? 0) as Mark;
+            const next = ((was + 1) % 3) as Mark;
             soundCue(next === 1 ? "lightup.lamp" : next === 2 ? "lightup.dot" : "lightup.clear");
             setSpread((current) => (next === 1 ? { cell, key: (current?.key ?? 0) + 1 } : null));
+            setAct((current) => ({ cell, next, key: (current?.key ?? 0) + 1 }));
+            setHistory((h) => [...h, marks]);
             setMarks((current) => current.map((m, i) => (i === cell ? (((m + 1) % 3) as Mark) : m)));
           }
         : undefined,
@@ -335,49 +440,62 @@ function Stage({ puzzle, locked, onSubmit, onDraftAnswer, stateKey }: PuzzleStag
   });
 
   const liveStatus = data ? lightUpStatus(data, bulbs) : null;
-  const inFrame = useFrameProgress(liveStatus?.lit.size ?? 0, liveStatus?.whites ?? 0, "lit");
+  const inFrame = useInFrame();
+  useLogicCounter(finish === "win" ? "All lit" : finish === "loss" ? "Lights out" : `Lit ${liveStatus?.lit.size ?? 0}/${liveStatus?.whites ?? 0}`);
   if (!data || !liveStatus) return null;
   const status = liveStatus;
-  const darkLeft = status.whites - status.lit.size;
+  // Undo and Reset (the gallery's dock): each puts the marks back as taps would (Undo the board before the last change,
+  // Reset every lamp and dot taken off), so the drafts and the answer are what the same taps send.
+  const live = !locked && !submitted.current;
+  const canUndo = live && history.length > 0;
+  const canReset = live && marks.some((m) => m !== 0);
+  const undo = () => {
+    if (!canUndo) return;
+    soundCue("lightup.undoMark");
+    const back = history[history.length - 1]!;
+    const changed = back.findIndex((m, i) => m !== marks[i]);
+    if (changed >= 0) {
+      setSpread(null);
+      setAct((current) => ({ cell: changed, next: back[changed]!, key: (current?.key ?? 0) + 1 }));
+    }
+    setHistory((h) => h.slice(0, -1));
+    setMarks(back);
+  };
+  const reset = () => {
+    if (!canReset) return;
+    soundCue("lightup.resetRoom");
+    gameFx("tap", boardRef.current?.querySelector("[data-logic2='lightup']"), { silent: true });
+    setSpread(null);
+    setHistory((h) => [...h, marks]);
+    setMarks(new Array(size * height).fill(0) as Mark[]);
+  };
 
   return (
-    <div data-logic-stage="lightup" data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
+    <div data-logic-stage="lightup" data-logic-result={finish ?? undefined} data-logic-solved={solving ? "" : undefined} data-stage-column="2" className="relative flex min-h-0 flex-1 flex-col gap-2">
       <span aria-hidden="true" className="logic-calm-glow" />
       <div data-game-arena="logic" className="px-3">
+
         {inFrame ? null : (
           <p className="logic-status font-mono text-xs uppercase tracking-widest text-muted-foreground">
             lit <span className="text-primary">{status.lit.size}</span> / {status.whites}
           </p>
         )}
         <div
-          className={`${height === size ? "logic-square" : "logic-board-tall"} logic-lamp-frame`}
-          style={height === size ? undefined : ({ "--board-aspect": height / size } as CSSProperties)}
+          className={`${inFrame ? "lu-fit" : height === size ? "logic-square" : "logic-board-tall"} logic-lamp-frame`}
+          data-lu-room=""
+          data-lu-room-finish={finish ?? undefined}
+          style={({ "--board-aspect": height / size } as CSSProperties)}
         >
           <div ref={boardRef} className="contents">
             <Board board={data} marks={marks} pointer={pointer} spread={spread} />
           </div>
         </div>
-        {/* The hint's line is kept from the start (hidden until it shows), so the board never moves when it appears. */}
-        {darkLeft > 0 && darkLeft <= LIGHTUP_DARK_HINT && bulbs.length > 0 ? (
-          <p className="logic2-hint" role="status" data-lightup-dark={darkLeft}>
-            {darkLeft === 1 ? "1 square dark" : `${darkLeft} squares dark`}
-          </p>
-        ) : (
-          <p className="logic2-hint" aria-hidden="true" data-hint-hidden="">
-            0 squares dark
-          </p>
-        )}
-        {inFrame ? (
-          <HudPills
-            testId="lightup"
-            className="logic-hud-pills"
-            items={[
-              { id: "lamps", label: "Lamps", value: bulbs.length },
-              { id: "dots", label: "Dots", value: marks.filter((mark) => mark === 2).length },
-            ]}
-          />
-        ) : null}
       </div>
+      {inFrame ? (
+        <div data-game-controls="actions" data-logic-dock="lightup" className={LOGIC_DOCK_CLASS}>
+          <LogicDock canUndo={canUndo} canReset={canReset} onUndo={undo} onReset={reset} />
+        </div>
+      ) : null}
     </div>
   );
 }

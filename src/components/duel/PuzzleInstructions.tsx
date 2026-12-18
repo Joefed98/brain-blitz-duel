@@ -1,8 +1,9 @@
-import { useEffect, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/design/components";
 import { puzzleDef } from "@/lib/duel/catalogue";
+import { attentionInstructions } from "@/lib/duel/attentionInstructions";
 import { INTRO_SHORT, PUZZLE_INSTRUCTIONS } from "@/lib/duel/instructions";
 import { roundMaxFor } from "@/lib/duel/roundMax";
 import { removedDefinition } from "@/lib/duel/registerDefinition";
@@ -19,6 +20,9 @@ import { levelNote } from "@/lib/levels/levelNotes";
 import { ScoreChips } from "@/components/moments/ScoreRow";
 import { parseScoreParts } from "@/components/moments/scoreRowParse";
 import { SCORE_ROW } from "@/components/moments/scoreRowParts.data";
+
+/** Bomb Defusal's clue key (the Attention redesign): the icon cards' art loads only when its help opens. */
+const BombHelpKey = lazy(() => import("@/puzzles/bombClueIcons").then((m) => ({ default: m.BombHelpKey })));
 
 const LEVEL_NAME = { easy: "Easy", hard: "Hard", expert: "Expert" } as const;
 
@@ -50,7 +54,9 @@ interface PuzzleInstructionsProps {
 export function PuzzleInstructions({ type, overlay = false, beforeScore, level = null, puzzle = null, short = false, afterHow, timeLine }: PuzzleInstructionsProps) {
   const base = PUZZLE_INSTRUCTIONS[type] ?? removedDefinition(type).instructions;
   // A Speed level's own goal and lines (the Speed overhaul), from the round's puzzle.
-  const instructions = puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base;
+  const attention = attentionInstructions(type, level ?? puzzleLevel(puzzle));
+  const instructions =
+    attention ?? (puzzle ? speedLevelInstructions(type, puzzleLevel(puzzle), base) : base);
   const cardLevel: Exclude<Level, "normal"> | null = level && level !== "normal" ? level : null;
   const levelText = cardLevel ? (CARD_LEVEL_TEXT[type]?.[cardLevel] ?? null) : null;
   // A level's own lines first (marked), then Normal's lines that hold at every level; the intro keeps at most four.
@@ -58,7 +64,7 @@ export function PuzzleInstructions({ type, overlay = false, beforeScore, level =
     ...(levelText ? levelText.how.map((detail, i) => ({ action: i === 0 ? `${LEVEL_NAME[cardLevel!]}:` : "", detail, level: true })) : []),
     ...instructions.how.filter((line) => (overlay || !line.helpOnly) && !(levelText && line.normalOnly)),
   ].slice(0, overlay ? undefined : 4);
-  const note = levelNote(type, level ?? NORMAL);
+  const note = attention ? null : levelNote(type, level ?? NORMAL);
   // Levels (stage 3): the intro states this round's level; the help lists every level the game has.
   const shownLevel: Level = level ?? NORMAL;
   const about = overlay ? "" : levelAbout(type, shownLevel);
@@ -255,6 +261,11 @@ export function PuzzleHelp({ type, open, onClose, level = null }: PuzzleHelpProp
         <div data-help-scroll data-scrollable className="help-sheet-scroll min-h-0 flex-1 px-4 pb-4 pt-3">
           <PuzzleInstructions type={type} overlay level={level} />
           {type === "lightup" && <HelpExample type={type} />}
+          {type === "bomb" && (
+            <Suspense fallback={null}>
+              <BombHelpKey />
+            </Suspense>
+          )}
           <p className="mt-4 text-center font-mono text-xs uppercase text-muted-foreground">
             Tap outside or × to close
           </p>

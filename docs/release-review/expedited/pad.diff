@@ -1,0 +1,55 @@
+--- a/scripts/fission-repeat-check.ts
++++ b/scripts/fission-repeat-check.ts
+@@ -28,6 +28,35 @@
+ const errors: string[] = [];
+ page.on("pageerror", (error) => errors.push(error.message.split("\n")[0]!));
+ 
++// The current pad overlays the last 44 px of the field. Measure the two actual
++// buttons independently, preserving the original column and clipping checks.
++async function withPad(): Promise<Geometry> {
++  const g = await measure(page);
++  const pad = await page.evaluate(() => {
++    const round = (n: number) => Math.round(n * 10) / 10;
++    return [...document.querySelectorAll<HTMLButtonElement>('[data-game-controls="pad"] button')]
++      .filter(el => /^Move (left|right)$/.test(el.getAttribute("aria-label") ?? ""))
++      .map(el => {
++        const r = el.getBoundingClientRect();
++        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
++        return {
++          name: el.getAttribute("aria-label")!,
++          box: round(r.top) + ".." + round(r.bottom) + " " + round(r.left) + ".." + round(r.right),
++          usable: r.width >= 44 && r.height >= 44 && !el.disabled && !!hit && el.contains(hit),
++        };
++      });
++  });
++  for (const name of ["Move left", "Move right"]) {
++    const found = pad.filter(b => b.name === name);
++    if (found.length !== 1 || !found[0]?.usable) failures.push(name + " must be a unique, hittable 44px target");
++  }
++  for (const b of pad) {
++    const box = b.name + " " + b.box;
++    if (!g.boxes.includes(box)) g.boxes.push(box);
++  }
++  return g;
++}
++
+ const arrows = (g: Geometry) => g.boxes.filter((b) => /^Move (left|right) /.test(b));
+ let first: string[] | null = null;
+ const lines: string[] = [];
+@@ -45,13 +74,13 @@
+     await startPractice(page, "burst", run > 1);
+     await page.clock.runFor(1500);
+     await page.waitForTimeout(300);
+-    look(run, "live", await measure(page));
++    look(run, "live", await withPad());
+     if (run === 3) {
+       // WebKit lays the app out the whole screen mid-run, then short again.
+       await layoutViewport(page, 896);
+-      look(run, "layout grown to the screen", await measure(page));
++      look(run, "layout grown to the screen", await withPad());
+       await layoutViewport(page, 848);
+-      look(run, "short again", await measure(page));
++      look(run, "short again", await withPad());
+     }
+     // Run the round out (no input): the run ends, then the reveal with Play again.
+     const again = page.getByRole("button", { name: "Play again" });

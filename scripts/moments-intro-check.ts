@@ -180,7 +180,8 @@ try {
           });
           await page.waitForTimeout(150);
           const n = await measure(page);
-          check(n.chipRows === 1 && n.listFits && n.bare >= 1 && n.bareOk && n.bareOrder, `${at}: squeezed to 230 px the chips stay on one line (${n.chipRows}), ${n.bare} of ${n.chips} drop their word (smallest first), icon and number kept`);
+          // Changed with Joe's approval, 13 Dec 2026 (G5): chips shrink to fit, never drop their name.
+          check(n.chipRows === 1 && n.listFits && n.bare === 0 && n.bareOk && n.bareOrder, `${at}: squeezed to 230 px the chips stay on one line (${n.chipRows}), none of the ${n.chips} drops its word (the text shrinks to fit)`);
         }
         check(errors.length === 0, `${at}: page errors ${errors.join("; ")}`);
       } catch (e) {

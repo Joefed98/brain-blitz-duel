@@ -149,7 +149,10 @@ for (const practiceKey of [undefined, "practice-key-1"]) {
 
 // practice.functions.ts seals and opens only through practiceSeal.server.ts.
 const functions = readFileSync("src/lib/duel/practice.functions.ts", "utf8");
-check(!/crypto\.subtle/.test(functions), "practice.functions.ts uses crypto.subtle itself");
+const claimDigest = 'crypto.subtle.digest("SHA-256", new TextEncoder().encode(text))';
+check(functions.includes(claimDigest) && functions.includes("claimPracticeDeal(admin, await hex(sealed), await hex(answer))"),
+  "the one-answer rule hashes the deal and answer with SHA-256");
+check(!/crypto\.subtle/.test(functions.replace(claimDigest, "")), "no direct subtle calls beyond the one claim hash in practice.functions.ts");
 check(/import\("\.\/practiceSeal\.server"\)/.test(functions), "practice.functions.ts doesn't seal through practiceSeal.server.ts");
 
 console.log(failures.length ? `FAIL: practice-seal-check, ${failures.length} of ${passes + failures.length} failed` : `PASS: practice-seal-check, ${passes} checks (old tokens on the service-role key, k2. tokens on PRACTICE_SEAL_KEY through the move, refusals, sealDeal/openDeal)`);

@@ -1,0 +1,135 @@
+/**
+ * Whether a game draws its 3D view (14 Dec 2026; display only). The light half of the 3D engine: no three.js import,
+ * so the arcade stage and RoundIntro can ask without pulling three.js into the first screen or any shared chunk.
+ * three.js, the view and its assets load only through `loadThreeView` (a dynamic import from here), which only a game
+ * whose switch is on ever calls.
+ *
+ * A 3D view is drawn only when all of these hold; otherwise the game's 2D renderer draws, exactly as before:
+ *  - the game is switched on: THREE_ENGINE_GAMES (src/config/threeConfig.ts, empty by default), or for this visit only
+ *    the URL flag `?3d=<ids>` (Joe's phone test: always in a development build, in production only for
+ *    THREE_URL_FLAG_GAMES, empty by default; `?3d=off` clears it), or on this device only the localStorage key
+ *    "duelz-3d:v1" (comma-separated ids), or a check's `window.__DUELZ_3D__` (an array of ids; never set by the app);
+ *  - the game has a 3D view (THREE_VIEWS);
+ *  - no reduced motion, no Battery saver, no low-end step-down (`arcadeReducedEffects()`, lib/fx/lowEnd.ts);
+ *  - WebGL works (`webglAvailable`, probed once); a lost context or a view that fails to build falls back at once.
+ */
+import { THREE_ENGINE_GAMES, THREE_URL_FLAG_GAMES } from "@/config/threeConfig";
+import { reducedMotion } from "@/lib/arcade/art.renderer";
+import { arcadeReducedEffects } from "@/lib/fx/lowEnd";
+import type { ThreeViewModule } from "./view";
+
+export const THREE_SWITCH_KEY = "duelz-3d:v1";
+/** The URL flag's memory for the visit (session storage), so it survives the app's own navigation. */
+export const THREE_URL_KEY = "duelz-3d-url:v1";
+
+/** Whether this build honours the URL flag for a game: any game in development, THREE_URL_FLAG_GAMES in production. */
+export function threeUrlFlagAllowed(game: string, dev: boolean = !!import.meta.env?.DEV): boolean {
+  return dev || THREE_URL_FLAG_GAMES.includes(game);
+}
+
+/** The URL flag's games for this visit (null: no flag seen), read from `?3d=` and remembered for the visit. */
+function urlFlagList(): readonly string[] | null {
+  try {
+    const asked = new URLSearchParams(window.location.search).get("3d");
+    if (asked !== null) window.sessionStorage.setItem(THREE_URL_KEY, asked);
+    const stored = window.sessionStorage.getItem(THREE_URL_KEY);
+    if (stored === null) return null;
+    const ids = stored.split(",").map((s) => s.trim()).filter(Boolean);
+    // "off" clears the visit's 3D (where the flag is honoured at all); ids this build doesn't honour change nothing.
+    if (ids.includes("off")) return import.meta.env?.DEV || THREE_URL_FLAG_GAMES.length ? [] : null;
+    const allowed = ids.filter((g) => threeUrlFlagAllowed(g));
+    return allowed.length ? allowed : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The games with a 3D view, each its own chunk (with three.js) loaded on demand. A new 3D game adds one line here and a
+ * module exporting `threeView` (view.ts's ThreeViewModule).
+ */
+export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<never>>>> = {
+  tilt: () => import("@/lib/three/games/tilt3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Bomb Defusal's case (the Attention redesign, 14 Dec 2026): a puzzle, drawn by BombCase (src/puzzles/bombCase.tsx).
+  bomb: () => import("@/lib/three/games/bomb3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Topsy-Turvy (the Pattern redesign, 14 Dec 2026): a DOM puzzle, its view laid over the board's box (topsyBoard.tsx).
+  gravity: () => import("@/lib/three/games/topsy3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  clayshoot: () => import("@/lib/three/games/clayshoot3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+};
+
+function overrideList(): readonly string[] | null {
+  if (typeof window === "undefined") return null;
+  const forced = (window as unknown as { __DUELZ_3D__?: unknown }).__DUELZ_3D__;
+  if (Array.isArray(forced)) return forced.filter((x): x is string => typeof x === "string");
+  const flagged = urlFlagList();
+  if (flagged) return flagged;
+  try {
+    const stored = window.localStorage.getItem(THREE_SWITCH_KEY);
+    if (stored) return stored.split(",").map((s) => s.trim()).filter(Boolean);
+  } catch {
+    /* storage blocked: no override */
+  }
+  return null;
+}
+
+/** The game's 3D switch (config, device override or a check's), before the device conditions. */
+export function threeSwitchOn(game: string): boolean {
+  if (!(game in THREE_VIEWS)) return false;
+  const forced = overrideList();
+  return (forced ?? THREE_ENGINE_GAMES).includes(game);
+}
+
+let webgl: boolean | null = null;
+
+/** Whether this browser gives a WebGL 2 context (probed once on a throwaway canvas; false on the server). */
+export function webglAvailable(): boolean {
+  if (webgl !== null) return webgl;
+  webgl = false;
+  if (typeof document === "undefined") return webgl;
+  try {
+    const probe = document.createElement("canvas");
+    const gl = probe.getContext("webgl2", { failIfMajorPerformanceCaveat: false });
+    webgl = !!gl;
+    (gl as WebGL2RenderingContext | null)?.getExtension("WEBGL_lose_context")?.loseContext();
+  } catch {
+    webgl = false;
+  }
+  return webgl;
+}
+
+/** Marks WebGL as unusable for the rest of the visit (a lost context, a failed build): every game draws in 2D. */
+export function markWebglFailed(): void {
+  webgl = false;
+}
+
+/** The device conditions that keep (or send) a game on its 2D renderer, read every frame. */
+export function threeConditionsHold(): boolean {
+  return !reducedMotion() && !arcadeReducedEffects();
+}
+
+/** The whole rule: switched on, a view exists, the device conditions hold and WebGL works. */
+export function threeViewWanted(game: string): boolean {
+  return threeSwitchOn(game) && threeConditionsHold() && webglAvailable();
+}
+
+const loads = new Map<string, Promise<ThreeViewModule<never> | null>>();
+
+/** The game's 3D view module (three.js with it), once; null when it fails to load. */
+export function loadThreeView(game: string): Promise<ThreeViewModule<never> | null> {
+  let p = loads.get(game);
+  if (!p) {
+    const load = THREE_VIEWS[game];
+    p = load ? load().catch(() => null) : Promise.resolve(null);
+    loads.set(game, p);
+  }
+  return p;
+}
+
+/**
+ * Rooms and practice: called as the game's intro begins (RoundIntro, beside the art and sound preloads), so three.js,
+ * the view and its models are in memory before the round starts. Does nothing unless the game's 3D view is wanted.
+ */
+export function preloadThreeView(game: string): void {
+  if (!threeViewWanted(game)) return;
+  void loadThreeView(game).then((m) => m?.preload());
+}

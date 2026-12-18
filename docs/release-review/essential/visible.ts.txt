@@ -1,0 +1,28 @@
+import {startSafeAreaServer} from "./scripts/safe-area-server"
+import {chromiumPath} from "./scripts/arcade-viewport-lib"
+import {roomRound} from "./scripts/desktop-layout-screens"
+import {fixThemeClock,openThemeScreen} from "./scripts/theme-screens"
+import {chromium} from "playwright"
+fixThemeClock()
+const s=await startSafeAreaServer({cacheDir:"node_modules/.vite-visible14",buildId:"visible14"})
+const browser=await chromium.launch({executablePath:chromiumPath()})
+try{
+for(const game of ["whack","tendrop","burst","wavefront","minesweeper","ricochet","snake","blockfall","skyline","flip","pinball","swing","breaker","hover"]){
+for(const [w,h] of [["whack","tendrop"].includes(game)?[1180,820]:[375,667],[390,844],...(["whack","tendrop"].includes(game)?[[1440,900]]:[])]){
+try{
+const {context,page}=await openThemeScreen(browser,s.origin,{...roomRound(game,true),waitMs:1500},{name:w+"x"+h,w,h})
+try{
+const arena=page.locator("[data-game-arena]").first()
+await arena.waitFor({timeout:30000})
+await page.waitForTimeout(350)
+const data=await arena.evaluate(el=>{
+const box=(e)=>{let r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round)}
+return {arena:box(el),canvas:[...el.querySelectorAll("canvas")].map(c=>[...box(c),c.width,c.height]),buttons:[...document.querySelectorAll("[data-game-controls] button,[data-game-arena] button")].filter(b=>b.getBoundingClientRect().width>0).map(b=>{let [x,y,w,h]=box(b);return [b.getAttribute("aria-label"),x,y,w,h,b.contains(document.elementFromPoint(x+w/2,y+h/2)),b.disabled]}),centerHit:el.contains(document.elementFromPoint(el.getBoundingClientRect().x+el.getBoundingClientRect().width/2,el.getBoundingClientRect().y+el.getBoundingClientRect().height/2))}
+})
+await page.screenshot({path:process.env.out+"/"+game+w+".png"})
+console.log(JSON.stringify({game,w,h,...data}))
+}finally{await context.close()}
+}catch(e){console.log(JSON.stringify({game,w,h,error:String(e).slice(0,140)}))}
+}
+}
+}finally{await browser.close();await s.close()}

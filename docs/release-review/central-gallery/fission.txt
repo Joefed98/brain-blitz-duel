@@ -1,0 +1,26 @@
+running 1 check(s) at full depth...
+  fission-repeat-check.ts ... FAIL (98.2s)
+run 1, live: Move left 818..862 0..207 | Move right 818..862 207..414
+run 2, live: Move left 818..862 0..207 | Move right 818..862 207..414
+run 3, live: Move left 818..862 0..207 | Move right 818..862 207..414
+run 3, layout grown to the screen: Move left 818..862 0..207 | Move right 818..862 207..414
+run 3, short again: Move left 818..862 0..207 | Move right 818..862 207..414
+run 4, live: Move left 818..862 0..207 | Move right 818..862 207..414
+FAIL: 12 problems
+  - run 1, live: the column ends at 862, not 880
+  - run 1, live: clipped at 862 by div[data-arena-slot][data-arena-fill][data-scene], above 880
+  - run 2, live: the column ends at 862, not 880
+  - run 2, live: clipped at 862 by div[data-arena-slot][data-arena-fill][data-scene], above 880
+  - run 3, live: the column ends at 862, not 880
+  - run 3, live: clipped at 862 by div[data-arena-slot][data-arena-fill][data-scene], above 880
+  - run 3, layout grown to the screen: the column ends at 862, not 880
+  - run 3, layout grown to the screen: clipped at 862 by div[data-arena-slot][data-arena-fill][data-scene], above 880
+  - run 3, short again: the column ends at 862, not 880
+  - run 3, short again: clipped at 862 by div[data-arena-slot][data-arena-fill][data-scene], above 880
+  - run 4, live: the column ends at 862, not 880
+  - run 4, live: clipped at 862 by div[data-arena-slot][data-arena-fill][data-scene], above 880
+
+
+0/1 passed
+failed: fission-repeat-check.ts
+timed out:

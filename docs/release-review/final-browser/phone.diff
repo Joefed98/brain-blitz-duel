@@ -1,0 +1,140 @@
+diff --git a/scripts/phone-gap-check.ts b/scripts/phone-gap-check.ts
+--- a/scripts/phone-gap-check.ts
++++ b/scripts/phone-gap-check.ts
+@@ -33,10 +33,10 @@
+   "unblock",
+   "kakuro",
+   "fillomino",
+-  "codeword",
++  "wordhunt",
+   "strikeout",
+   "wordslide",
+-  "equation",
++  "target",
+   "numpyramid",
+   "checkout",
+   "tubes",
+@@ -73,6 +73,8 @@
+   panel: { top: number; bottom: number; left: number; right: number } | null;
+   panelCovers: string[];
+   panelFigures: string[];
++  /** The slot holds a stage's own figure (useFrameFigure), not the board's progress. */
++  panelOwn: boolean;
+   boardFigures: string[];
+   /** The free height above the first thing the stage draws (the status pills aside), from the region's top. */
+   free: number;
+@@ -97,7 +99,7 @@
+     });
+     // The board's tray (its plate) counts as drawn: a board that fills the column from the top leaves no space above.
+     const plate = document.querySelector("[data-game-tray][data-placed]");
+-    const plateTop = plate ? plate.getBoundingClientRect().top - regionTop : Infinity;
++    const plateTop = plate && plate.getBoundingClientRect().width > 0 ? plate.getBoundingClientRect().top - regionTop : Infinity;
+     const free = Math.min(plateTop, ...leaves.map((el) => el.getBoundingClientRect().top - regionTop)) - 8;
+     const covers = p
+       ? leaves
+@@ -113,6 +115,7 @@
+       panel: p ? { top: p.top, bottom: p.bottom, left: p.left, right: p.right } : null,
+       panelCovers: covers,
+       panelFigures: values(panelEl, "[data-figure-value]"),
++      panelOwn: Boolean(panelEl?.querySelector("[data-figure-own]")),
+       // The board's figures the panel carries: the goal's progress, and the status pills when they sit above the board
+     // (mirrored, hidden there); pills under the board stay visible on it and are not repeated.
+     boardFigures: (() => {
+@@ -127,7 +130,11 @@
+ 
+   const rect = (el: Element | null) => (el ? el.getBoundingClientRect() : null);
+   const region = rect(document.querySelector("[data-game-region]"));
+-  const tray = rect(document.querySelector("[data-game-tray][data-placed]"));
++  const plate = document.querySelector("[data-game-tray][data-placed]");
++  const reserve = document.querySelector("[data-figure-reserve]");
++  const tray = reserve && plate && getComputedStyle(plate).display === "none"
++    ? rect(reserve.querySelector(".word-confirmation-board") ?? reserve.querySelector("[data-game-arena]"))
++    : rect(plate);
+   const controls = [...document.querySelectorAll("[data-game-stage] [data-game-controls]")]
+     .map((e) => e.getBoundingClientRect())
+     .filter((b) => b.height > 0 && b.width > 0);
+@@ -238,7 +245,7 @@
+           await page.waitForTimeout(800);
+         }
+         const s = await page.evaluate(probe);
+-        if (!s.region || !s.tray) {
++        if (!s.region || !s.tray || s.tray.bottom <= s.tray.top) {
+           failures.push(`${where}: no board placed`);
+           continue;
+         }
+@@ -246,6 +253,28 @@
+           failures.push(`${where}: the board runs out of the game region`);
+         // Joe (14 Dec 2026): the board's group centred in its space (puzzle-frame-lib, the frame's own reading).
+         const f = await page.evaluate(probeFrame);
++        // Forage always reserves a 32 px traced-word status row above its centred artwork.
++        if (game === "wordhunt") {
++          const fg = await page.evaluate(() => {
++            const arena = document.querySelector('[data-polish="wordhunt"][data-fg-row] [data-game-arena]');
++            const chip = arena?.querySelector(':scope > [role="status"]')?.getBoundingClientRect();
++            const area = arena?.querySelector(".word-confirmation-board-space")?.getBoundingClientRect();
++            const art = arena?.querySelector("[data-wordhunt-board]")?.getBoundingClientRect();
++            return chip && area && art ? { chip: chip.toJSON(), area: area.toJSON(), art: art.toJSON() } : null;
++          });
++          if (!fg || Math.abs(fg.chip.height - 32) > 0.5 || fg.chip.top < f.topLimit - 0.5 ||
++              Math.abs(fg.chip.bottom - fg.area.top) > 0.5 || fg.area.bottom > f.bottomLimit + 0.5 ||
++              fg.art.width <= 0 || fg.art.height <= 0 || fg.art.top < fg.area.top - 0.5 ||
++              fg.art.bottom > fg.area.bottom + 0.5 || fg.art.left < fg.area.left - 0.5 || fg.art.right > fg.area.right + 0.5 ||
++              Math.abs(fg.area.left + fg.area.right - fg.art.left - fg.art.right) > 1) {
++            failures.push(`${where}: board outside its trace row and controls: ${JSON.stringify(fg)}`);
++          } else {
++            f.topLimit = fg.area.top;
++            f.bottomLimit = fg.area.bottom;
++            f.groupTop = fg.art.top;
++            f.groupBottom = fg.art.bottom;
++          }
++        }
+         const above = f.groupTop - f.topLimit;
+         const below = f.bottomLimit - f.groupBottom;
+         const fills = f.groupBottom - f.groupTop >= f.bottomLimit - f.topLimit - MAX_BAND;
+@@ -269,7 +298,32 @@
+         }
+         // The figure slot (the puzzle frame): covering nothing the stage draws, its figures exactly the board's own.
+         if (s.panel && s.panelCovers.length) failures.push(`${where}: the figure slot covers ${s.panelCovers.slice(0, 3).join(", ")}`);
+-        if (s.panel && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
++        // Independent starting counters for the seed-41 deals. Check units, denominators
++        // and secondary counters too. An absent panel or an unknown own figure cannot pass.
++        const initial: Record<string, string[]> = {
++          wordhunt: ["0/36lit", "Words0", "Points0"],
++          strikeout: ["0/5words", "12strikesleft"],
++          wordslide: ["0moves", "par6", "Words0/5"],
++          tilegrid: ["0words", "Placed0/15"],
++        };
++        const expected = initial[game];
++        if (expected) {
++          const actual = await page.locator("[data-figure-own] :is(.figure-line, .figure-side-item)").evaluateAll(els =>
++            els.map(el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent?.replace(/\s/g, "") : null));
++          if (!s.panel || !s.panelOwn || s.panelFigures.join("|") !== "0" || JSON.stringify(actual) !== JSON.stringify(expected))
++            failures.push(`${where}: expected ${JSON.stringify(expected)}, saw ${JSON.stringify(actual)}`);
++        } else if (s.panelOwn) {
++          if (!["tubes", "fillomino", "shikaku"].includes(game) || s.panelFigures.join("|") !== "0")
++            failures.push(`${where}: unexpected own figure ${s.panelFigures.join("|")}`);
++        }
++        if (game === "target") {
++          const counter = page.locator(".exr-counter");
++          const goal = page.locator(".exr-target-number");
++          if (!(await counter.isVisible()) || !(await goal.isVisible()) ||
++              (await counter.innerText()).replace(/\s/g, "") !== "Moves0|Par4" || (await goal.innerText()).trim() !== "961")
++            failures.push(`${where}: expected Moves 0, Par 4 and target 961`);
++        }
++        if (s.panel && !s.panelOwn && s.panelFigures.join("|") !== s.boardFigures.join("|")) failures.push(`${where}: the slot shows ${s.panelFigures.join(", ") || "nothing"}, the board ${s.boardFigures.join(", ") || "nothing"}`);
+         if (s.panel) rows.push(`${where}: slot ${(s.panel.bottom - s.panel.top).toFixed(0)} px, ${s.panelFigures.length} figure(s)`);
+         proofs++;
+       } catch (e) {
+diff --git a/scripts/puzzle-frame-lib.ts b/scripts/puzzle-frame-lib.ts
+--- a/scripts/puzzle-frame-lib.ts
++++ b/scripts/puzzle-frame-lib.ts
+@@ -61,7 +61,8 @@
+     return false;
+   };
+   const group = leaves.filter((el) => !isControl(el) && !overlaid(el)).map((el) => el.getBoundingClientRect()).filter((b) => b.bottom <= firstControl + 1);
+-  if (tray) group.push(tray);
++  // Hidden row-figure trays have an empty rect at the viewport origin.
++  if (tray && tray.width > 0 && tray.height > 0) group.push(tray);
+   // A board's outer drop shadow is part of what the frame centres (so the play space's clip never cuts it).
+   const arenaEl = column?.querySelector("[data-game-arena]");
+   for (const el of arenaEl ? [arenaEl, ...arenaEl.querySelectorAll("*")].slice(0, 400) : []) {

@@ -1,0 +1,111 @@
+shard	entry	original	group	checkpoint	evidence and remaining requirement
+play21	intro-category-line-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	landscape-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	leaderboards-daily-fit-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	logic-room-deadline-check.ts	fail	01	partial	Four scenarios passed in earlier direct run. Import failure. Repeat the complete play21 shard on clean bytes.
+play21	moments-intro-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	nav-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	number-input-check.ts	fail	01	partial	Earlier direct run passed Ballpark, Kakuro and Counterweight inputs. Import failure. Repeat the complete play21 shard on clean bytes.
+play21	pattern-overhaul-iceslide-levels-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	pattern-redesign-gravity-browser-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	phone-gap-check.ts	fail	01	partial	Flood only passed all four phone sizes. Import failure. Repeat the complete play21 shard on clean bytes.
+play21	practice-switch-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	puzzle-frame-check.ts	fail	01	partial	Separate 13-game run reported 40 findings. Retain finish contrast and alignment. Import failure. Repeat the complete play21 shard on clean bytes.
+play21	retro-demos-check.ts	fail	01	pass	Targeted pass in 5.7 s. Repeat play21 for integrity.
+play21	reveal-beat-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	reveal-reduced-fit-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	score-chips-fit-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	small-text-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play21	three-tilt-browser-check.ts	fail	01	pending	Import failure. Repeat the complete play21 shard on clean bytes.
+play-nowrap-2	no-wrap-check.tsx@11/96	fail	02	pass	Targeted pass in 229.8 s. Retain earlier timeout.
+play-nowrap-1	no-wrap-check.tsx@19/96	fail	02	pass	Targeted pass in 232.5 s. Retain earlier timeout.
+play-nowrap-2	no-wrap-check.tsx@20/96	fail	02	pass	Targeted pass in 235.7 s. Retain earlier timeout.
+play-nowrap-4	no-wrap-check.tsx@22/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-9	no-wrap-check.tsx@27/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-2	no-wrap-check.tsx@29/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-9	no-wrap-check.tsx@45/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-1	no-wrap-check.tsx@46/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-2	no-wrap-check.tsx@47/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-3	no-wrap-check.tsx@48/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-4	no-wrap-check.tsx@49/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-5	no-wrap-check.tsx@50/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-1	no-wrap-check.tsx@55/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-2	no-wrap-check.tsx@56/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-3	no-wrap-check.tsx@57/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-4	no-wrap-check.tsx@58/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-5	no-wrap-check.tsx@59/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-6	no-wrap-check.tsx@60/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-8	no-wrap-check.tsx@62/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-9	no-wrap-check.tsx@63/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-1	no-wrap-check.tsx@64/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-2	no-wrap-check.tsx@65/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-7	no-wrap-check.tsx@79/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-9	no-wrap-check.tsx@81/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-1	no-wrap-check.tsx@82/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-3	no-wrap-check.tsx@84/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-8	no-wrap-check.tsx@89/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-nowrap-1	no-wrap-check.tsx@91/96	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-7	theme-check.tsx@15/80	fail	02	pass	592 s. Draw list checked for dependencies.
+play-theme-8	theme-check.tsx@16/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-2	theme-check.tsx@18/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-3	theme-check.tsx@27/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-8	theme-check.tsx@32/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-1	theme-check.tsx@33/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-3	theme-check.tsx@35/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-2	theme-check.tsx@42/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-3	theme-check.tsx@43/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-4	theme-check.tsx@44/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-5	theme-check.tsx@45/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-6	theme-check.tsx@46/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-4	theme-check.tsx@52/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-5	theme-check.tsx@53/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-6	theme-check.tsx@54/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-7	theme-check.tsx@55/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-8	theme-check.tsx@56/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-2	theme-check.tsx@58/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-3	theme-check.tsx@59/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-4	theme-check.tsx@60/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-5	theme-check.tsx@61/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-5	theme-check.tsx@69/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-7	theme-check.tsx@71/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play-theme-1	theme-check.tsx@73/80	fail	02	pending	Retired route replaced by B1. Require this exact partition.
+play7	arcade-room-practice-check.ts@2/3	fail	03	pending	Browser or process failure. Repeat with crash output.
+play9	bottom-clearance-check.ts@4/8	fail	03	pending	Browser or process failure. Repeat with crash output.
+play17	goal-line-check.ts@1/3	fail	03	pending	Browser or process failure. Repeat with crash output.
+play9	standard-live-check.ts	fail	03	pending	Browser or process failure. Repeat with crash output.
+play9	arcade-device-bottom-check.ts@8/8	fail	04	pending	Incomplete timing or startup. Rerun alone at existing limit.
+play21	transitions-check.tsx	timeout	04	pending	Incomplete timing or startup. Rerun alone at existing limit.
+play1	arcade-play-check.ts@1/5	fail	05	pending	Reconcile simulation, visible extent and touch coordinates. No waiver.
+play2	arcade-play-check.ts@2/5	fail	05	pending	Reconcile simulation, visible extent and touch coordinates. No waiver.
+play3	arcade-play-check.ts@3/5	fail	05	pending	Reconcile simulation, visible extent and touch coordinates. No waiver.
+play4	arcade-play-check.ts@4/5	fail	05	partial	Roofbound repeated the same four aspect failures. No performance finding on isolated retry. Reconcile simulation, visible extent and touch coordinates. No waiver.
+play5	arcade-play-check.ts@5/5	fail	05	pending	Reconcile simulation, visible extent and touch coordinates. No waiver.
+play22	arena-world-check.ts@1/4	fail	06	pending	Separate drawn field, CSS dimensions and responsive boards.
+play23	arena-world-check.ts@2/4	fail	06	pending	Separate drawn field, CSS dimensions and responsive boards.
+play24	arena-world-check.ts@3/4	fail	06	pending	Separate drawn field, CSS dimensions and responsive boards.
+play25	arena-world-check.ts@4/4	fail	06	pending	Separate drawn field, CSS dimensions and responsive boards.
+play2	arcade-device-bottom-check.ts@2/8	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play10	arcade-device-bottom-check.ts@3/8	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play20	arcade-device-bottom-check.ts@5/8	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play8	arcade-room-practice-check.ts@3/3	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play6	bottom-clearance-check.ts@1/8	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play10	bottom-clearance-check.ts@5/8	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play12	bottom-clearance-check.ts@7/8	fail	07	pending	Actual safe inset differs from 16 px guard. Control safety unresolved.
+play15	fission-repeat-check.ts	fail	08	open	F installed. Both buttons hit. 12 geometry findings remain.
+play7	arcade-device-bottom-check.ts@6/8	fail	09	pending	Meteor counts multiple findings per frame. Preserve pixel checks.
+play8	arcade-device-bottom-check.ts@7/8	fail	09	pending	Meteor counts multiple findings per frame. Preserve pixel checks.
+play11	arcade-fill-check.ts@1/3	fail	10	partial	Roofbound now passes fill and reduced motion. Wavefront, Spacewalk and Five Hands still require verification. Fill failures remain. No border exemption.
+play12	arcade-fill-check.ts@2/3	fail	10	pending	Fill failures remain. No border exemption.
+play13	arcade-fill-check.ts@3/3	fail	10	pending	Fill failures remain. No border exemption.
+play17	goal-line-check.ts@2/3	fail	11	pending	Check current instruction and counter placement separately from legacy goal.
+play17	goal-line-check.ts@3/3	fail	11	pending	Check current instruction and counter placement separately from legacy goal.
+play4	safe-area-screens-check.tsx	fail	11	pending	Check current instruction and counter placement separately from legacy goal.
+play21	balance-nudge-check.ts	fail	12	pending	Missing legacy row. Prove framed empty-rack feedback.
+play13	celebrations-check.tsx	fail	13	pending	Four celebration snapshots require structural review.
+play17	number-demos-check.ts@1/2	fail	14	partial	All eight examples passed direct playback earlier. Repeat exact partition.
+play20	number-demos-check.ts@2/2	fail	14	partial	All eight examples passed direct playback earlier. Repeat exact partition.
+play3	first-paint-check.ts	fail	15	open	P installed. Ordinary Flood fixed. Late stage change and insufficient samples remain.
+play21	answer-board-size-check.ts	fail	16	open	Five discrepancies reproduced on approved source and integrated builds. See proposal.
+play23	desktop-layout-check.ts@3/3	fail	17	pass	Targeted pass in 215.0 s.
+play5	arcade-lowend-check.ts	fail	18	pending	Identify retired launch and retain equivalent history and performance checks.
+play14	desktop-geometry-check.tsx	fail	18	pending	Identify retired launch and retain equivalent history and performance checks.

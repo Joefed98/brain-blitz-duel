@@ -1,0 +1,483 @@
+/*
+ * The Attention redesign (14 Dec 2026, Joe's signed-off gallery #719). Board art for Matchmaker, Labyrinth, Double Take
+ * and Bomb Defusal on their redesign stamps; every older stamp keeps attention-overhaul.css exactly.
+ */
+
+/* ------------------------------------------------------------------ Matchmaker (pairRev 5) */
+.pairmatch-board-lattice {
+  display: flex;
+  justify-content: center;
+  padding: 4px;
+}
+[data-pair-lattice] .pairmatch-card {
+  perspective: 700px;
+  width: 100%;
+  height: 100%;
+}
+[data-pair-lattice] .pairmatch-flipper {
+  transition-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1.15);
+}
+/* Card back A: today's lattice and ring with the bolt (the svg inside), lacquered, standing on its own edge. */
+html body [data-pair-lattice] .pairmatch-face.pairmatch-face.pairmatch-card-back {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--jz-radius-sm);
+  background: #1a0820;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), inset 0 -3px 0 rgb(0 0 0 / 0.35), 0 3px 0 #12051a, 0 6px 12px rgb(0 0 0 / 0.45);
+}
+.pairmatch-back-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pairmatch-back-emblem {
+  position: relative;
+  width: 52%;
+  max-height: 62%;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.6));
+}
+/* The face: today's dark card, lacquered and lit from the top left. */
+html body [data-pair-lattice] .pairmatch-face-front.pairmatch-face-front.pairmatch-face-front {
+  border: 0;
+  border-radius: var(--jz-radius-sm);
+  background: radial-gradient(130% 100% at 25% 8%, #3a3442, #221e2a 55%, #141218);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 -3px 0 rgb(0 0 0 / 0.4), 0 3px 0 #0a090e, 0 6px 12px rgb(0 0 0 / 0.45);
+}
+html body [data-pair-lattice] .pairmatch-face-front.pairmatch-face-front.pairmatch-face-front.is-matched {
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 10px rgb(226 192 122 / 0.5), 0 3px 0 #0a090e;
+}
+[data-pair-lattice] .pairmatch-symbol {
+  width: 66%;
+  filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.55));
+}
+/* The loss: every pair never matched turns up together, ringed in cyan. */
+html body [data-pair-lattice] [data-pair-left] .pairmatch-face-front.pairmatch-face-front.pairmatch-face-front {
+  box-shadow: inset 0 0 0 2px var(--jz-cyan), 0 3px 0 #0a090e, 0 6px 12px rgb(0 0 0 / 0.45);
+}
+/* The win: a wave of light runs across the grid from the top left. */
+@keyframes pairmatch-wave {
+  0% {
+    filter: brightness(1);
+    transform: translateY(0);
+  }
+  35% {
+    filter: brightness(1.45) drop-shadow(0 0 14px rgb(226 192 122 / 0.95));
+    transform: translateY(-6px);
+  }
+  100% {
+    filter: brightness(1.08) drop-shadow(0 0 6px rgb(226 192 122 / 0.6));
+    transform: translateY(0);
+  }
+}
+[data-pair-lattice] [data-pair-wave] {
+  animation: pairmatch-wave 700ms ease-out both;
+  animation-delay: var(--pair-wave-delay, 0ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-pair-lattice] [data-pair-wave] {
+    animation: none;
+    filter: brightness(1.08);
+  }
+}
+
+/* ------------------------------------------------------------------ Labyrinth (mazeRev 7) */
+/* The hedge maze sits on its own gravel: the board's card frame becomes a dark hedge border. */
+[data-maze-gated] .maze-board {
+  background: #1f4a1c;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 3px 6px rgb(0 0 0 / 0.4);
+}
+/* The finish stays on the board: a lit gold hedge on a win, a cool edge on a loss (no fade-out to hide). */
+/* (A ring only: the frame counts a board's shadow as its box, so a wide glow here would close the figure's slot; the
+ * shared finish draws the glow round the edge.) */
+[data-maze-finish="win"] .maze-board {
+  box-shadow: 0 0 0 2px var(--jz-gold), 0 3px 6px rgb(0 0 0 / 0.4);
+  transition: box-shadow 400ms ease-out;
+}
+[data-maze-finish="loss"] .maze-board {
+  box-shadow: 0 0 0 2px var(--jz-cyan), 0 3px 6px rgb(0 0 0 / 0.4);
+  transition: box-shadow 400ms ease-out;
+}
+[data-maze-gated] .maze-trail-glow {
+  filter: blur(0.16px);
+}
+.maze-gate-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 3px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--jz-navy);
+  color: var(--jz-text-2);
+  font: 600 12px/1.2 var(--jz-font);
+}
+.maze-gate-chip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--jz-gold);
+}
+.maze-gate-chip-keys {
+  color: var(--jz-gold);
+}
+
+/* ------------------------------------------------------------------ Double Take (spotRev 5) */
+/* Two painted panels, full width, stacked; the play space grows them up and down (doubleTakePaintedStage.tsx). */
+/* Keep the panel boxes at their painted dimensions, including the extra
+   scenery above and below the playable strip on taller phones. */
+[data-dt-painted] [data-dt-paint-board] {
+  max-height: none;
+  flex: none;
+}
+.dt-paint-board {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.dt-paint-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--jz-radius-md);
+  box-shadow: 0 3px 6px rgb(0 0 0 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+.dt-paint-controls {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  flex-shrink: 0;
+}
+.dt-paint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--jz-surface-2) 80%, transparent);
+  color: var(--jz-text-2);
+  font: 600 12px/1.2 var(--jz-font);
+  white-space: nowrap;
+}
+.dt-paint-chip b {
+  color: var(--jz-text);
+  font-variant-numeric: tabular-nums;
+}
+/* The gallery's miss pips: one a miss allowed, red once used. */
+.dt-paint-pips {
+  display: inline-flex;
+  gap: 4px;
+}
+.dt-paint-pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--jz-surface-3);
+}
+.dt-paint-pips i[data-on] {
+  background: var(--jz-loss);
+}
+/* Next picture / Done beside the chips in one row (the gallery's dock), title case. */
+.dt-paint-next {
+  min-height: 44px;
+  padding: 0 16px;
+  flex: 0 1 auto;
+}
+.dt-paint-chip[data-over] {
+  color: var(--jz-red);
+}
+.dt-paint-chip[data-dt-hidden="found"] {
+  color: var(--jz-gold);
+}
+.dt-rv-paint-list {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+  font: 500 13px/1.35 var(--jz-font);
+  color: var(--jz-text-2);
+}
+.dt-rv-paint-list li[data-got] {
+  color: var(--jz-text);
+}
+
+/* ------------------------------------------------------------------ Bomb Defusal (the case and the icon cards) */
+/* The clue cards: dark tiles, the icon on each; a done card's rim turns cyan with a tick in its corner. */
+.bomb-icon-cards {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.bomb-icon-card {
+  position: relative;
+  aspect-ratio: 96 / 52;
+  border-radius: var(--jz-radius-sm);
+  /* The gallery's card (round 3): a lit navy face on its ledge. */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--jz-surface-2) 92%, white 8%), var(--jz-surface));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 0 var(--jz-ledge-2), 0 6px 12px rgb(0 0 0 / 0.35);
+  transition: opacity var(--jz-base) var(--jz-ease);
+}
+[data-bomb-icon-cards][style*="--bomb-card-h"] .bomb-icon-card {
+  aspect-ratio: auto;
+  height: var(--bomb-card-h);
+}
+.bomb-icon-card svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bomb-icon-card[data-done] {
+  opacity: 0.5;
+}
+.bomb-icon-card[data-done]::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--jz-win)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5 7 11l5-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 100% no-repeat;
+}
+.bomb-icon-card[data-step]::before {
+  content: attr(data-step);
+  position: absolute;
+  top: -6px;
+  left: -6px;
+  min-width: 20px;
+  height: 20px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font: 800 12px/1 Archivo, sans-serif;
+  color: var(--jz-bg);
+  background: var(--jz-gold);
+}
+
+/* The case's tap areas: invisible buttons over each wire band and key (focus rings show for a keyboard). */
+.bomb-case-hit {
+  position: absolute;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.bomb-case-hit:disabled {
+  cursor: default;
+}
+.bomb-case-hit:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: -2px;
+}
+/* The case going off: one small shake (none under reduced motion). */
+@keyframes bomb-case-shake {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  20% {
+    transform: translate(-6px, 2px);
+  }
+  40% {
+    transform: translate(5px, -2px);
+  }
+  60% {
+    transform: translate(-3px, 1px);
+  }
+  80% {
+    transform: translate(2px, 0);
+  }
+}
+.bomb-case-wrap[data-bomb-status="dead"] {
+  animation: bomb-case-shake 420ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bomb-case-wrap[data-bomb-status="dead"] {
+    animation: none;
+  }
+}
+
+/* The How to play key in the "?" help: each card beside its meaning. */
+.bomb-help-key ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+.bomb-help-key li {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.bomb-help-key li b {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--jz-white);
+}
+.bomb-help-key li span {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--jz-text-2);
+}
+.bomb-help-lead {
+  font-size: 14px;
+  color: var(--jz-text-2);
+  margin-top: 4px;
+}
+
+/* Labyrinth's controls row as the gallery draws it (round 2): Undo, then the four arrows, each a navy key. */
+.maze-pad-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 8px;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row > [data-game-controls="arrows"] {
+  flex: 1 1 auto;
+  height: auto;
+  padding: 0;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row .maze-undo,
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child > button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  min-width: 44px;
+  height: 52px;
+  border: 0;
+  border-radius: var(--jz-radius-md);
+  background: var(--jz-navy);
+  color: var(--jz-text);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 4px 0 var(--jz-ledge-2);
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child > button {
+  flex: 0 0 52px;
+  min-width: 44px;
+  font-size: 18px;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row [data-game-controls="arrows"] > div:first-child {
+  justify-content: center;
+  gap: 8px;
+}
+[data-puzzle-play][data-puzzle-play] [data-polish="maze"] [data-maze-pad] .maze-pad-row .maze-undo:disabled {
+  color: var(--jz-text);
+  opacity: 0.45;
+  box-shadow: none;
+}
+
+[data-bomb-redesign] .bomb-icon-card svg {
+  padding: 2px 3px;
+}
+.bomb-loss-reason {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  width: 100%;
+  color: var(--jz-text);
+  font: 800 18px/1.2 var(--jz-font);
+}
+
+/* Only the four redesigned stages publish a single live count here. */
+[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-maze-gated], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line {
+  height: 30px;
+  margin-bottom: 2px;
+}
+[data-frame="puzzle"]:has([data-game-stage] :is([data-pair-redesign], [data-maze-gated], [data-bomb-redesign], [data-dt-painted])) > .game-goal-line .game-goal-row {
+  justify-content: center;
+  gap: 20px;
+  font: 800 24px/30px var(--jz-font);
+  font-variant-numeric: tabular-nums;
+}
+[data-frame="puzzle"]:has([data-game-stage] [data-dt-painted]) > .game-goal-line .game-goal-row {
+  font-size: 20px;
+}
+[data-frame="puzzle"]:has([data-game-stage] [data-dt-painted]) > .game-goal-line .game-goal-progress {
+  font: inherit;
+  color: var(--jz-gold);
+}
+[data-frame="puzzle"]:has(:is([data-pair-finish="win"], [data-maze-finish="win"], [data-bomb-status="safe"])) > .game-goal-line .game-goal-text {
+  color: var(--jz-gold);
+}
+[data-frame="puzzle"]:has(:is([data-pair-finish="loss"], [data-maze-finish="loss"], [data-bomb-status="dead"])) > .game-goal-line .game-goal-text {
+  color: var(--jz-red);
+}
+
+/* Keep both figures on the same baseline. The divider is decorative. */
+[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-row {
+  gap: 0;
+}
+[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-progress {
+  display: inline-flex;
+  align-items: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color: var(--jz-text);
+}
+[data-frame="puzzle"]:has([data-game-stage] [data-maze-gated]) > .game-goal-line .game-goal-progress::before {
+  content: "";
+  width: 1px;
+  height: 0.8em;
+  margin-inline: 14px;
+  background: currentColor;
+  opacity: 0.4;
+}
+.maze-gate-chip.maze-timeout {
+  height: calc(1.2 * 12px + 8px);
+  background: transparent;
+  color: var(--jz-text);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* Align the painted face with Misses while the whole button accepts taps. */
+[data-puzzle-play] [data-game-stage] [data-dt-painted] [data-dt-paint-controls] button.dt-picture-next {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.dt-picture-next > span {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: var(--jz-radius-md);
+  border: 1px solid var(--jz-navy-edge);
+  background: var(--jz-navy);
+  color: var(--jz-text-3);
+  font: 700 13px/1 var(--jz-font);
+  white-space: nowrap;
+}
+.dt-picture-next:enabled > span {
+  color: var(--jz-gold);
+  box-shadow: 0 2px 0 var(--jz-bg);
+}
+.dt-picture-next[data-attn-action="primary"]:enabled > span {
+  background: var(--jz-gold);
+  border-color: var(--jz-gold-ledge);
+  color: var(--jz-navy);
+  box-shadow: 0 2px 0 var(--jz-gold-ledge);
+}

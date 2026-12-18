@@ -47,8 +47,17 @@ export function challengeLive(c: PracticeChallenge): boolean {
   return LIVE_CHALLENGE_LEVELS.includes(c.level) && isPlayable(c.type);
 }
 
+/** Issued by the server only for newly sealed timed challenges. */
+export interface ClassicClock {
+  rev: 1;
+  elapsedMs: number;
+  exactPar: boolean;
+  correct: boolean;
+}
+
 /** A graded run as the server stores it. */
 export interface GradedRun {
+  classicClock?: ClassicClock | undefined;
   score: number;
   isCorrect?: boolean | undefined;
   reactionAvgMs?: number | null | undefined;
@@ -203,6 +212,54 @@ export function challengeTarget(goal: ChallengeGoal): number {
 }
 
 /**
+ * Keep the original Classic progress units when the table revisions change the
+ * scoring lines. Only the server replay supplies these fields. A missing metric
+ * never earns progress. Earlier revisions still read their own reveal lines.
+ */
+function tableProgress(label: string, extra: Record<string, unknown>): number | null {
+  const count = (key: string) => {
+    const n = extra[key];
+    return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
+  };
+  // The old integer falloff awards full credit at the boundary and floors partial credit.
+  const falling = (max: number, n: number, full: number, zero: number) =>
+    n <= full ? max : n >= zero ? 0 : Math.floor((max * (zero - n)) / (zero - full));
+  const finished = extra["finished"] === true;
+  if (extra["tripeaksRev"] === 6 || extra["tripeaksRev"] === 7) {
+    if (label === "Peak tops") return Math.min(3, count("peaks") ?? 0) * 10;
+    if (label === "Longest run") return Math.floor((10 * Math.min(6, count("bestRun") ?? 0)) / 6);
+    if (label === "Stock par") {
+      const turns = count("stockTurns");
+      const par = count("stockPar");
+      return finished && turns !== null && par !== null && turns <= 23 && par <= 23
+        ? falling(20, turns, Math.min(23, par + 8), 23)
+        : 0;
+    }
+  }
+  if (extra["freecellRev"] === 7) {
+    if (label === "Cards") {
+      const home = count("home");
+      const sorted = count("sorted");
+      if (home === 40 && finished) return 105;
+      if (home === null || sorted === null || home >= 40 || sorted > 40 - home) return 0;
+      return Math.floor((105 * (2 * home + sorted)) / 80);
+    }
+    if (label === "Par moves") {
+      const moves = count("moves");
+      const par = count("par");
+      return finished && moves !== null && par !== null && par > 0 ? falling(50, 8 * moves, 9 * par, 12 * par) : 0;
+    }
+    if (label === "Speed") {
+      const seconds = extra["finishSeconds"];
+      return finished && typeof seconds === "number" && Number.isFinite(seconds) && seconds > 0
+        ? falling(45, Math.round(seconds * 60), 32 * 60, 120 * 60)
+        : 0;
+    }
+  }
+  return null;
+}
+
+/**
  * What one graded run gives a challenge: the part's or bonus's points, the run's score, the bar's measure, or for a
  * yes / no check 1 when it holds. Read only from the stored score and extra (the server's own grade); a run with no
  * such part reads 0. A check's value counts towards its target only on a run that meets every condition but the bar's
@@ -211,6 +268,8 @@ export function challengeTarget(goal: ChallengeGoal): number {
 export function challengeValueOf(goal: ChallengeGoal, score: number, extra: Record<string, unknown> | null | undefined, run?: Partial<GradedRun>): number {
   if (goal.kind === "score") return Number.isFinite(score) ? Math.max(0, score) : 0;
   if (goal.kind === "part") {
+    const progress = extra && tableProgress(goal.label, extra);
+    if (progress != null) return progress;
     const p = partLine(extra, goal.label);
     return p ? p.points : 0;
   }
@@ -247,7 +306,16 @@ export function goalMet(goal: ChallengeGoal, run: GradedRun): boolean {
  * Expert challenge never completes while its level isn't live, and only on a run dealt at its level.
  */
 export function evaluateChallenge(c: PracticeChallenge, run: GradedRun): { met: boolean; value: number } {
-  const value = challengeValueOf(c.goal, run.score, run.extra, run);
+  let value = challengeValueOf(c.goal, run.score, run.extra, run);
+  const clock = run.classicClock;
+  if (clock?.rev === 1 && c.goal.kind === "speed" && (c.id === "target.countdown" || c.id === "sudoku.speed")) {
+    // Keep the stored progress scale (35 for Countdown). Never reclassify an old best of 30 as done.
+    const required = c.id === "target.countdown" && clock.exactPar ? 30 : c.goal.max;
+    const qualifies = clock.correct && run.isCorrect === true && clock.elapsedMs >= 0 &&
+      clock.elapsedMs <= c.goal.withinS * 1000 && value >= required;
+    const met = qualifies && challengeLive(c) && (run.level ?? "classic") === c.level;
+    return { met, value: met ? c.goal.max : Math.min(value, c.goal.max - 1) };
+  }
   const level = run.level ?? "classic";
   const met = challengeLive(c) && level === c.level && goalMet(c.goal, run);
   return { met, value };

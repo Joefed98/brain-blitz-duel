@@ -32,26 +32,43 @@ const cleared2 = (v: number): TpState => at2({ clearedCount: v, cleared: Array.f
 const at = (over: Partial<TpState>): TpState => ({ ...game.init(5), acted: 1, ...over });
 const cleared = (v: number): TpState => at({ clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) });
 
+const liveGame = tripeaksGameFor(7);
 export const entry: StdEntry = {
   type: "tripeaks",
   field: "tripeaksRev",
   // Changed with Joe's approval, 23 Nov 2026 (D6's Normal scoring stamp: tripeaksRev 4, rev 3's play with the run full at 6, stock par within par + 8, speed by 25 s).
-  rev: 5, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
-  before: 4, // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  rev: 7,
+  before: 6,
   parts: spec.parts,
   spec,
   liveSpec: true,
   perfect: () =>
     [0, 1, 2, 150, 299].map((seed) => {
-      const { raw } = tripeaksFlawless(seed, 15, 5); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
-      const r = replayTripeaksRun(seed, raw, 5); // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+      const { raw } = tripeaksFlawless(seed, 15, 7);
+      const r = replayTripeaksRun(seed, raw, 7);
       return { label: `bank deal ${seed}'s stock-par line through the server replay`, score: r.score, parts: rec(r.state), partMaxes: maxes(r.state) };
     }),
-  played: () => [{ label: "a tap on a covered card", score: game5.score({ ...game5.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
-  idle: () => [{ label: "an untouched init(12)", score: game5.score(game5.init(12)) }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  played: () => [{ label: "a tap on a covered card", score: liveGame.score({ ...liveGame.init(5), acted: 1 }), want: 1 }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
+  idle: () => [{ label: "an untouched init(12)", score: liveGame.score(liveGame.init(12)) }], // Changed with Joe's approval, 4 Dec 2026 (routine consequence of O4's Overcharge stamps)
   help: { terms: ["28", "run", "par"] },
-  core: { fullAt: 28, at: (v) => cleared4(v), parts: (s) => tripeaksStdParts(s), finishParts: [] },
+  core: { fullAt: 28, at: (v) => ({ ...liveGame.init(5), acted: 1, clearedCount: v, cleared: Array.from({ length: 28 }, (_, i) => (i >= 28 - v ? 1 : 0)) }), parts: (s) => tripeaksStdParts(s), finishParts: [] },
   extra(ok) {
+    for (const rev of [5, 6, 7]) {
+      const expected = rev === 5 ? [["core", 105], ["peaks", 30], ["run", 10], ["clear", 10], ["par", 20], ["speed", 25]] : [["core", 120], ["run", 30], ["par", 25], ["speed", 25]];
+      for (const seed of [0, 1, 2, 150, 299]) {
+        const { raw } = tripeaksFlawless(seed, 15, rev);
+        const r = replayTripeaksRun(seed, raw, rev);
+        const got = tripeaksStdParts(r.state)?.map(p => [p.key, p.points, p.max]);
+        ok(!r.flagged && r.score === 200, `tripeaks rev ${rev} seed ${seed} replays unflagged at 200`);
+        ok(JSON.stringify(got) === JSON.stringify(expected.map(([key, max]) => [key, max, max])), `tripeaks rev ${rev} seed ${seed} pays and reports every maximum in order`);
+      }
+    }
+    for (let n = 0; n <= 28; n++) {
+      ok(tripeaksStdParts(cleared4(n))?.[0]?.points === Math.floor(105 * n / 28), `tripeaks rev 4 core at ${n}`);
+    }
+    ok(game5.score({ ...game5.init(5), acted: 1 }) === 1, "tripeaks rev 5 played score");
+    ok(game5.score(game5.init(12)) === 0, "tripeaks rev 5 idle score");
+
     const part = (s: TpState, key: string) => tripeaksStdParts(s)!.find((p) => p.key === key)!.points;
     // Rev 2 (stored rounds) keeps its six parts exactly (asserted on rev-2 states).
     for (const [n, want] of [[0, 0], [1, 10], [2, 20], [3, 30]] as const) ok(part(at2({ peaks: n }), "peaks") === want, `tripeaks: ${n} peak tops pay ${want}`);

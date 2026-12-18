@@ -78,6 +78,9 @@ export function offlineWorkerSource(opts: {
   const lazy = new Set([
     ...(opts.lazyMedia ?? []),
     ...publicFiles.filter(isLazyMedia),
+    // Retired sports tracks stay addressable and cache on first play.
+    "/sounds/music_homerun.mp3",
+    "/sounds/music_freekick.mp3",
   ]);
   const config = {
     version: opts.version,

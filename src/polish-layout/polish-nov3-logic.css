@@ -1,25 +1,12 @@
 /*
  * Logic polish (3 Nov 2026, Joe's audit; display only, no game's play, answers or scoring changed).
- * Imported by the games it styles: Regions (fillomino), Tents and Trees, Mosaic (nonogram), Lamplighter (lightup)
+ * Imported by the games it styles: Tents and Trees, Mosaic (nonogram), Lamplighter (lightup)
  * and Colour Flood. Selectors are doubled where they must win over the batch P / pass 2 rules.
  */
 
 /* Status pills inside a Logic arena (under the board, where the old summary line sat): the same reserved line. */
 [data-logic-stage] .logic-hud-pills {
   margin-top: 6px;
-}
-
-/* ------------------------------------------------------------------ Regions (fillomino) */
-/* The 1–9 pad and the eraser in two rows of five: every key at least 44 px wide and exactly 44 px tall. */
-[data-logic-stage="fillomino"][data-logic-stage] .fillomino-pad {
-  grid-template-columns: repeat(5, minmax(44px, 1fr));
-  gap: 6px;
-}
-[data-logic-stage="fillomino"][data-logic-stage] .fillomino-pad .fillomino-key {
-  height: 44px;
-  min-height: 44px;
-  font-size: 20px;
-  line-height: 1;
 }
 
 /* ------------------------------------------------------------------ Tents and Trees */

@@ -468,6 +468,24 @@ const ENTRIES = {
   "wordslide.finish": { channel: "effects", frequency: 0, ms: 961, url: "/sounds/wordslide.finish.mp3" },
   "strikeout.finish": { channel: "effects", frequency: 0, ms: 423, url: "/sounds/moment.finish.word-c.mp3" },
   "swapword.finish": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-b.mp3" },
+  // The Word redesign's board finishes (14 Dec 2026, wordBoardFinish.ts): stand-ins until Joe's recordings
+  // (docs/sound-cues/word-redesign.md).
+  "word.boardWord": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.6 },
+  "word.boardWin": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3" },
+  "word.boardMiss": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3", volume: 0.7 },
+  "word.boardLoss": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/unblock.blocked.mp3" },
+  "letterwheel.grow": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.pickup.mp3", volume: 0.6 },
+  "wordslide.drumClick": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3", volume: 0.7 },
+  // Nucleus' Charge (the Word redesign, 14 Dec 2026, wordsmithRev 7): library stand-ins until Joe's recordings.
+  "wordsmith.recharge": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.logoCharge.mp3", volume: 0.6 },
+  "wordsmith.dark": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/burst.fizzle.mp3", volume: 0.7 },
+  "wordsmith.empty": { channel: "effects", frequency: 0, ms: 160, url: "/sounds/arc_fair_thud.mp3", volume: 0.6 },
+  // Forage's lit board (the Word redesign, 14 Dec 2026, wordHuntRev 6): library stand-ins until Joe's recordings.
+  "wordhunt.light": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.5 },
+  "wordhunt.boardlit": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.word-a.mp3", volume: 0.8 },
+  // Lookout's line (the Word redesign, 14 Dec 2026, wordSearchRev 7): library stand-ins until Joe's recordings.
+  "wordsearch.lineon": { channel: "effects", frequency: 0, ms: 1480, url: "/sounds/shared.celebrate.logoCharge.mp3", volume: 0.5 },
+  "wordsearch.linebonus": { channel: "effects", frequency: 0, ms: 250, url: "/sounds/sfx_spark_chime.mp3", volume: 0.6 },
   "numline.place": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.line": { channel: "effects", frequency: 0, ms: 220, url: null },
   "numline.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },
@@ -536,6 +554,17 @@ const ENTRIES = {
   "target.undo": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.6 },
   "target.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3" },
   "target.lock": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.counterLock.mp3", volume: 0.79 },
+  // The Number redesign (14 Dec 2026, docs/sound-cues/number-redesign.md): stand-ins until Joe's files arrive.
+  "target.chainLit": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/balance.stageClear.mp3", volume: 0.7 },
+  "target.routeShown": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
+  "numline.marksDrop": { channel: "effects", frequency: 0, ms: 606, url: "/sounds/checkout.thud.mp3", volume: 0.5 },
+  "numpyramid.timeUp": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
+  "balance.timeUp": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
+  "checkout.gameShot": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/checkout.stageClear.mp3" },
+  "checkout.timeUp": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
+  "kakuro.clueSets": { channel: "effects", frequency: 0, ms: 55, url: "/sounds/tick.mp3", volume: 0.5, gapMs: 80 },
+  "kakuro.timeUp": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.6 },
+  "numline.wideMiss": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.5, gapMs: 400 },
   "numpyramid.place": { channel: "effects", frequency: 0, ms: 210, url: null },
   "numpyramid.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },
   "equation.drop": { channel: "effects", frequency: 0, ms: 200, url: null },
@@ -593,6 +622,12 @@ const ENTRIES = {
   "flow.draw": { channel: "effects", frequency: 0, ms: 140, url: "/sounds/arc_sea_bubble.mp3", volume: 0.45, gapMs: 40 },
   "flow.cut": { channel: "effects", frequency: 0, ms: 180, url: "/sounds/arc_sea_pop.mp3", volume: 0.5 },
   "flow.nearMiss": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/flow.nearMiss.mp3", volume: 0.5 },
+  // The Pattern redesign (flowRev 4, 14 Dec 2026; docs/sound-cues/pattern.md): library stand-ins until recordings land.
+  "flow.bridge": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/maze.step.mp3", volume: 0.6, gapMs: 60 },
+  "flow.oneway": { channel: "effects", frequency: 0, ms: 88, url: "/sounds/checkout.tick.mp3", volume: 0.6, gapMs: 60 },
+  "flow.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "flow.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  "flow.lossEnds": { channel: "effects", frequency: 0, ms: 438, url: "/sounds/maze.deadEnd.mp3", volume: 0.6 },
   // The Attention overhaul (15 Nov 2026; docs/sound-cues/attention-elevenlabs.md): Tally's tap-to-mark (countRev 7).
   // Silent until Joe's recordings land as public/sounds/<slot>.mp3 and the url is set here.
   "countup.mark": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/countup.mark.mp3" },
@@ -618,6 +653,14 @@ const ENTRIES = {
   "pairmatch.match": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/pairmatch.match.mp3" },
   "pairmatch.miss": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/pairmatch.miss.mp3" },
   "pairmatch.gold": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/pairmatch.gold.mp3" },
+  // The Attention redesign (14 Dec 2026, docs/sound-cues/attention-redesign.md): silent slots until Joe's recordings;
+  // attentionFx.ts plays the library stand-in named beside each.
+  "pairmatch.turnOver": { channel: "effects", frequency: 0, ms: 300, url: null },
+  "maze.gateShut": { channel: "effects", frequency: 0, ms: 150, url: null },
+  "maze.gatePass": { channel: "effects", frequency: 0, ms: 200, url: null },
+  "bomb.clueDone": { channel: "effects", frequency: 0, ms: 160, url: null },
+  "bomb.caseSafe": { channel: "effects", frequency: 0, ms: 700, url: null },
+  "bomb.blast": { channel: "effects", frequency: 0, ms: 1400, url: null },
   "flow.connect": { channel: "effects", frequency: 0, ms: 475, url: "/sounds/flow.connect.mp3", volume: 0.79 },
   "flow.solve": { channel: "effects", frequency: 0, ms: 1188, url: "/sounds/flow.solve.mp3" },
   "unblock.slide": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/move.slide.mp3" },
@@ -628,6 +671,10 @@ const ENTRIES = {
   "unblock.laneClear": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/gem.glint.mp3", volume: 0.6 },
   // 15 Nov 2026: the drive-out's recording through the cue (one sound); NEW_GAME_SOUNDS on swaps in unblock.solve.mp3.
   "unblock.solve": { channel: "effects", frequency: 0, ms: 2470, url: "/sounds/pz_car_escape.mp3" },
+  // The Pattern redesign (14 Dec 2026, unblockRev 5's lit lot): the win's gate lamps going green, and the loss's hazard
+  // lights blinking on the gold car. Library stand-ins until recorded (docs/sound-cues/pattern.md).
+  "unblock.gateOpen": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3" },
+  "unblock.hazard": { channel: "effects", frequency: 0, ms: 648, url: "/sounds/alert.newHazard.mp3", volume: 0.6 },
   "push.step": { channel: "effects", frequency: 0, ms: 120, url: null },
   "push.push": { channel: "effects", frequency: 0, ms: 120, url: null },
   "push.home": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/push.home.mp3", volume: 0.88 },
@@ -637,6 +684,10 @@ const ENTRIES = {
   // Normal, push.levels.ts, 16 Nov 2026).
   "push.goldOff": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/push.goldOff.mp3", volume: 0.5 },
   "push.stuck": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.outofmoves.mp3", volume: 0.6 },
+  // The Pattern redesign (14 Dec 2026, pushRev 4): an Undo that costs a move, and the in-world loss at the buzzer.
+  // Library stand-ins until their own recordings.
+  "push.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "push.lost": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/beat.missThud.mp3", volume: 0.8 },
   "tiles.slide": { channel: "effects", frequency: 0, ms: 160, url: null },
   "tiles.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3" },
   "laser.place": { channel: "effects", frequency: 0, ms: 180, url: null },
@@ -649,6 +700,10 @@ const ENTRIES = {
   "laser.nearMiss": { channel: "effects", frequency: 0, ms: 668, url: "/sounds/laser.nearMiss.mp3", volume: 0.5 },
   "laser.outOfShots": { channel: "effects", frequency: 0, ms: 673, url: "/sounds/laser.outOfShots.mp3", volume: 0.7 },
   "laser.solve": { channel: "effects", frequency: 0, ms: 1080, url: "/sounds/laser.solve.mp3" },
+  // The Pattern redesign (14 Dec 2026): the in-world finishes' moments, library stand-ins until Joe's files
+  // (docs/sound-cues/pattern.md): the win's beam reaching its last gem, the loss's beam sparking against the wall.
+  "laser.boardWin": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.7 },
+  "laser.beamEnd": { channel: "effects", frequency: 0, ms: 450, url: "/sounds/sfx_meter_crackle_1.mp3", volume: 0.6 },
   "pipes.rotate": { channel: "effects", frequency: 0, ms: 170, url: null },
   "pipes.flow": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/pipes.flow.prev.mp3", volume: 0.78 },
   "pipes.solve": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/pipes.solve.mp3" },
@@ -656,6 +711,13 @@ const ENTRIES = {
   "pipes.combo": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/pipes.combo.mp3" },
   "pipes.drain": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/pipes.drain.mp3" },
   "pipes.bubble": { channel: "effects", frequency: 0, ms: 538, url: "/sounds/pipes.bubble.mp3" },
+  // The Pattern redesign (14 Dec 2026): stand-ins until Joe's files (docs/sound-cues/pattern-elevenlabs.md): Undo and
+  // Reset turning tiles back, the valve opening as the win's water runs, and the water stopping and dripping at the
+  // breaks (the loss).
+  "pipes.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
+  "pipes.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  "pipes.valve": { channel: "effects", frequency: 0, ms: 260, url: null },
+  "pipes.leak": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/pipes.drain.mp3", volume: 0.6 },
   "iceslide.slide": { channel: "effects", frequency: 0, ms: 100, url: null },
   "iceslide.portal": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/iceslide.portal.mp3", volume: 0.79 },
   "iceslide.crack": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/iceslide.crack.mp3" },
@@ -667,6 +729,10 @@ const ENTRIES = {
   "iceslide.stop": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/iceslide.stop.mp3", volume: 0.55 },
   "iceslide.bump": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/iceslide.bump.mp3", volume: 0.45 },
   "iceslide.nearExit": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/iceslide.nearExit.mp3", volume: 0.5 },
+  // The Pattern redesign (14 Dec 2026): the round's finish on the board, library stand-ins until Joe's files
+  // (docs/sound-cues/pattern-elevenlabs.md): the win's exit flare, the loss's replayed last slide.
+  "iceslide.exitFlare": { channel: "effects", frequency: 0, ms: 1200, url: "/sounds/iceslide.solve.mp3", volume: 0.45 },
+  "iceslide.lastSlide": { channel: "effects", frequency: 0, ms: 874, url: "/sounds/iceslide.slideLong.mp3", volume: 0.35 },
   "blockparty.place": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3" },
   "blockparty.turn": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.turn.mp3" },
   "blockparty.flip": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/blockparty.flip.mp3" },
@@ -677,6 +743,10 @@ const ENTRIES = {
   "blockparty.illegal": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/blockparty.illegal.mp3", volume: 0.8 },
   "blockparty.undo": { channel: "effects", frequency: 0, ms: 168, url: "/sounds/blockparty.undo.mp3", volume: 0.6 },
   "blockparty.reset": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.8 },
+  // The Pattern redesign (14 Dec 2026, docs/sound-cues/pattern.md): the win finish's pieces locking in one by one and the
+  // loss finish's gaps lighting red; library stand-ins until their own files.
+  "blockparty.lockIn": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3", volume: 0.55 },
+  "blockparty.gapsLeft": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/blockparty.illegal.mp3", volume: 0.5 },
   // ---- tessellate:end
   // ---- topsy:start (the Pattern overhaul, 15 Nov 2026): library stand-ins until Joe's files
   // (docs/sound-cues/pattern-elevenlabs.md); each url becomes /sounds/<slot>.mp3 when its file lands. gravity.tilt is
@@ -686,6 +756,8 @@ const ENTRIES = {
   "gravity.combo": { channel: "effects", frequency: 0, ms: 409, url: "/sounds/gravity.combo.mp3" },
   "gravity.boardClear": { channel: "effects", frequency: 0, ms: 486, url: "/sounds/ui.counterLock.mp3", volume: 0.79 },
   "gravity.outOfTilts": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/gravity.outOfTilts.mp3", volume: 0.8 },
+  // The Pattern redesign (14 Dec 2026): the buzzer's in-world loss, the balls left out ringed red (the out-of-tilts recording until its own file).
+  "gravity.missed": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/gravity.outOfTilts.mp3", volume: 0.6 },
   // ---- topsy:end
   "gravity.lock": { channel: "effects", frequency: 0, ms: 201, url: "/sounds/gravity.lock.mp3" },
   "gravity.solve": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/gravity.solve.mp3" },
@@ -792,6 +864,13 @@ const ENTRIES = {
   "sudoku.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/sudoku.solve.mp3" },
   "flood.spread": { channel: "effects", frequency: 0, ms: 220, url: null },
   "flood.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/flood.solve.mp3" },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-flood.md): a paint drop pressed, a wasted move (a
+  // colour that joins nothing), the last colour pouring across the board (win) and the dry pools draining (loss).
+  // Library stand-ins until Joe's files.
+  "flood.potPress": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/bubble.thup.mp3", volume: 0.4, gapMs: 40 },
+  "flood.wastedMove": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/beat.missThud.mp3", volume: 0.5 },
+  "flood.pourWave": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
+  "flood.paintDrain": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.lavaBubble.mp3", volume: 0.4 },
   "tower.lift": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/tower.lift.mp3" },
   "tower.drop": { channel: "effects", frequency: 0, ms: 220, url: null },
   "tower.solve": { channel: "effects", frequency: 0, ms: 963, url: "/sounds/tower.solve.mp3" },
@@ -822,7 +901,22 @@ const ENTRIES = {
   "nonogram.autoCross": { channel: "effects", frequency: 0, ms: 140, url: null },
   "tubes.undo": { channel: "effects", frequency: 0, ms: 200, url: null },
   "tubes.outOfPours": { channel: "effects", frequency: 0, ms: 700, url: null },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tubes.md): the board's own finishes, every flask
+  // corked and lit (win) and the mixed flasks clouding over (loss). Library stand-ins until Joe's files.
+  "tubes.allGlow": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
+  "tubes.cloudOver": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/cave.lavaBubble.mp3", volume: 0.4 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tower.md): Hanoi's own finishes, the tower on gold
+  // turning gold in a ripple (win) and the rings off gold dimming (loss). Library stand-ins until Joe's files.
+  "tower.goldRipple": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.goldPulse.mp3", volume: 0.5 },
+  "tower.ringsDim": { channel: "effects", frequency: 0, ms: 606, url: "/sounds/checkout.thud.mp3", volume: 0.45 },
   "safe.wrongTry": { channel: "effects", frequency: 0, ms: 400, url: null },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-safe.md): a try going in (the wheel's quarter turn),
+  // a clue checked off after a wrong try, the door swinging open on the gold (win) and the lamps going red (loss).
+  // Library stand-ins until Joe's files.
+  "safe.tryIn": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3", volume: 0.6 },
+  "safe.clueTick": { channel: "effects", frequency: 0, ms: 88, url: "/sounds/checkout.tick.mp3", volume: 0.45, gapMs: 40 },
+  "safe.goldOpen": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.glowSweep.mp3", volume: 0.5 },
+  "safe.lockOut": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.stage.fail.mp3", volume: 0.45 },
   "nonogram.paint": { channel: "effects", frequency: 0, ms: 90, url: null, gapMs: 40 },
   // Stage 2 (the effects): a completed line's chime (pitched up for several at once).
   "sudoku.line": { channel: "effects", frequency: 0, ms: 500, url: null },
@@ -841,27 +935,66 @@ const ENTRIES = {
   "tents.touch": { channel: "effects", frequency: 0, ms: 167, url: "/sounds/tents.touch.mp3", volume: 0.45 },
   "tents.signMet": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/tents.signMet.mp3", volume: 0.55 },
   "tents.lonely": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.4 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-tents.md): the loss on the board (wrong tents ringed,
+  // missing ones outlined). A library stand-in until Joe's file.
+  "tents.campLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
+  // The mockup pass (14 Dec 2026, logic-redesign-tents.md): Undo and Reset in the dock, on Island Link's recordings.
+  "tents.undoStep": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/bridges.undo.mp3", volume: 0.4 },
+  "tents.resetCamp": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/bridges.reset.mp3", volume: 0.45 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-nonogram.md): Mosaic's line over its numbers, the
+  // win's picture filling in colour and the loss's picture shown faintly. Library stand-ins until Joe's files.
+  "nonogram.lineOver": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.45 },
+  "nonogram.pictureColour": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.chimeSweep.mp3", volume: 0.5 },
+  "nonogram.pictureLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
+  "nonogram.modeSwitch": { channel: "effects", frequency: 0, ms: 78, url: "/sounds/checkout.switch.mp3", volume: 0.45 },
+  "nonogram.undoStroke": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/fences.undo.mp3", volume: 0.4 },
+  "nonogram.resetBoard": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.reset.mp3", volume: 0.45 },
   "shikaku.dragStart": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/shikaku.dragStart.mp3", volume: 0.3 },
   "shikaku.snap": { channel: "effects", frequency: 0, ms: 38, url: "/sounds/shikaku.snap.mp3", volume: 0.3, gapMs: 40 },
   "shikaku.invalid": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/shikaku.invalid.mp3", volume: 0.5 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-shikaku.md): the win's cards turning gold and the
+  // buzzer's gaps outlined, each on a library recording until Joe's file arrives.
+  "shikaku.cardsGold": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/pairmatch.cardWave.mp3", volume: 0.5 },
+  "shikaku.gapsShown": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },
+  // The mockup pass (14 Dec 2026): Undo and Reset in the dock, on Loopline's recordings until Joe's files arrive.
+  "shikaku.undoCard": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/fences.undo.mp3", volume: 0.4 },
+  "shikaku.resetTable": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.reset.mp3", volume: 0.45 },
+  // The mockup pass (14 Dec 2026, docs/sound-cues/logic-redesign-lightup.md): Undo and Reset in the dock, on Loopline's
+  // recordings until Joe's files arrive.
+  "lightup.undoMark": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/fences.undo.mp3", volume: 0.4 },
+  "lightup.resetRoom": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.reset.mp3", volume: 0.45 },
   "lightup.clash": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/lightup.clash.mp3", volume: 0.55 },
   "lightup.wallMet": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/lightup.wallMet.mp3", volume: 0.4, gapMs: 60 },
   "lightup.dark": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.35 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-lightup.md): the loss on the board (the dark squares
+  // ringed). A library stand-in until Joe's file.
+  "lightup.lightsOut": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.45 },
   "trail.fixed": { channel: "effects", frequency: 0, ms: 468, url: "/sounds/trail.fixed.mp3", volume: 0.6 },
   "trail.refused": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/trail.refused.mp3", volume: 0.45, gapMs: 120 },
   "trail.undo": { channel: "effects", frequency: 0, ms: 213, url: "/sounds/trail.undo.mp3", volume: 0.4, gapMs: 60 },
   "trail.reset": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/trail.reset.mp3", volume: 0.45 },
+  "trail.goldCrown": { channel: "effects", frequency: 0, ms: 795, url: "/sounds/brand.chime.mp3", volume: 0.5 },
+  "trail.pathBreak": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/burst.fizzle.mp3", volume: 0.5 },
   "fences.numberMet": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/fences.numberMet.mp3", volume: 0.35, gapMs: 60 },
   "fences.over": { channel: "effects", frequency: 0, ms: 800, url: "/sounds/moment.outofmoves.mp3", volume: 0.45, gapMs: 120 },
   "fences.loopWrong": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.loopWrong.mp3", volume: 0.5 },
   "fences.undo": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/fences.undo.mp3", volume: 0.4 },
   "fences.reset": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fences.reset.mp3", volume: 0.45 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-fences.md): a branch drawn, the win's current
+  // running round the loop and the buzzer's broken ends sparking, each on a library recording until Joe's file arrives.
+  "fences.branchMade": { channel: "effects", frequency: 0, ms: 378, url: "/sounds/sfx_meter_crackle_2.mp3", volume: 0.45, gapMs: 120 },
+  "fences.loopCurrent": { channel: "effects", frequency: 0, ms: 781, url: "/sounds/shared.overchargeStart.mp3", volume: 0.55 },
+  "fences.endsSpark": { channel: "effects", frequency: 0, ms: 108, url: "/sounds/burst.fizzle.mp3", volume: 0.55 },
   "fillomino.stroke": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/fillomino.stroke.mp3", volume: 0.35, gapMs: 30 },
   "fillomino.over": { channel: "effects", frequency: 0, ms: 138, url: "/sounds/fillomino.over.mp3", volume: 0.5, gapMs: 120 },
   "fillomino.erase": { channel: "effects", frequency: 0, ms: 522, url: "/sounds/ui.clear.mp3", volume: 0.4, gapMs: 60 },
   "fillomino.undo": { channel: "effects", frequency: 0, ms: 323, url: "/sounds/moment.undo.swipe.mp3", volume: 0.4 },
   "fillomino.reset": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/fillomino.reset.mp3", volume: 0.45 },
   "fillomino.pick": { channel: "effects", frequency: 0, ms: 68, url: "/sounds/fillomino.pick.mp3", volume: 0.35 },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-fillomino.md): the win's gold edges lighting in turn
+  // and the buzzer's wrong-size regions ringed red, each on a library recording until Joe's file arrives.
+  "fillomino.goldSweep": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.chimeSweep.mp3", volume: 0.5 },
+  "fillomino.wrongSize": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/checkout.wrong.mp3", volume: 0.45 },
   "bridges.double": { channel: "effects", frequency: 0, ms: 434, url: "/sounds/bridges.double.mp3", volume: 0.65 },
   "bridges.islandMet": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/bridges.islandMet.mp3", volume: 0.5 },
   "bridges.snapBack": { channel: "effects", frequency: 0, ms: 522, url: "/sounds/move.slide.mp3", volume: 0.35 },
@@ -870,9 +1003,19 @@ const ENTRIES = {
   "fillomino.place": { channel: "effects", frequency: 0, ms: 528, url: "/sounds/block.place.mp3", volume: 0.6, gapMs: 60 },
   "fillomino.region": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/fillomino.region.mp3", volume: 0.6 },
   "fillomino.solve": { channel: "effects", frequency: 0, ms: 1188, url: "/sounds/fillomino.solve.mp3" },
+  // Box Six as Killer Sudoku (the Logic redesign, 14 Dec 2026, sudokuRev 2): library stand-ins until Joe's recordings
+  // (docs/sound-cues/logic-redesign-sudoku.md).
+  "sudoku.cageDone": { channel: "effects", frequency: 0, ms: 588, url: "/sounds/fillomino.region.mp3", volume: 0.55 },
+  "sudoku.cageOver": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/checkout.wrong.mp3", volume: 0.45 },
+  "sudoku.cagesGold": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/done.chimeSweep.mp3", volume: 0.5 },
+  "sudoku.cageLost": { channel: "effects", frequency: 0, ms: 188, url: "/sounds/tents.lonely.mp3", volume: 0.5 },
   "bridges.build": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/bridges.build.mp3", volume: 0.6 },
   "bridges.remove": { channel: "effects", frequency: 0, ms: 238, url: "/sounds/bridges.remove.mp3", volume: 0.5 },
   "bridges.solve": { channel: "effects", frequency: 0, ms: 988, url: "/sounds/bridges.solve.mp3" },
+  // The Logic redesign (14 Dec 2026, docs/sound-cues/logic-redesign-bridges.md): the win's gold cars driving over the
+  // bridges and the buzzer's short islands ringed red, each on a library recording until Joe's file arrives.
+  "bridges.carsCross": { channel: "effects", frequency: 0, ms: 2470, url: "/sounds/pz_car_escape.mp3", volume: 0.5 },
+  "bridges.islandsShort": { channel: "effects", frequency: 0, ms: 388, url: "/sounds/lightup.dark.mp3", volume: 0.4 },
   "kakuro.place": { channel: "effects", frequency: 0, ms: 98, url: "/sounds/kakuro.place.mp3", volume: 0.6 },
   "kakuro.run": { channel: "effects", frequency: 0, ms: 338, url: "/sounds/kakuro.run.mp3", volume: 0.5 },
   "kakuro.solve": { channel: "effects", frequency: 0, ms: 992, url: "/sounds/moment.finish.number.mp3" },
@@ -1574,6 +1717,11 @@ const ENTRIES = {
   "minesweeper.defuse": { channel: "effects", frequency: 0, ms: 150, url: null },
   "minesweeper.tapNumber": { channel: "effects", frequency: 0, ms: 100, url: null, gapMs: 60 },
   "minesweeper.unflag": { channel: "effects", frequency: 0, ms: 350, url: "/sounds/mines_unflag.mp3" },
+  // The Logic redesign (14 Dec 2026): the finish on the board. Stand-ins from the library until Joe's ElevenLabs files
+  // (docs/sound-cues/logic-redesign-minesweeper.md).
+  "minesweeper.flagGold": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.45 },
+  "minesweeper.minesShown": { channel: "effects", frequency: 0, ms: 606, url: "/sounds/checkout.thud.mp3", volume: 0.6 },
+  "minesweeper.flagsJudged": { channel: "effects", frequency: 0, ms: 600, url: "/sounds/sfx_spark_chime.mp3", volume: 0.35, rate: 0.8 },
   "mahjong.select": { channel: "effects", frequency: 0, ms: 200, url: "/sounds/mahjong_select.mp3" },
   "mahjong.invalid": { channel: "effects", frequency: 0, ms: 300, url: "/sounds/mahjong_invalid.mp3" },
   "freecell.pick": { channel: "effects", frequency: 0, ms: 334, url: "/sounds/cards_pick.mp3" },
@@ -1713,6 +1861,19 @@ const ENTRIES = {
   "reaction.wrong": { channel: "effects", frequency: 0, ms: 198, url: "/sounds/reaction.wrong.mp3" },
   "reaction.done": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/reaction.done.mp3" },
   "reaction.bar": { channel: "effects", frequency: 0, ms: 70, url: "/sounds/reaction.bar.prev.mp3" },
+  // The Speed redesign (14 Dec 2026, docs/sound-cues/speed-redesign.md): stand-ins until Joe's files arrive.
+  "reaction.goldBurst": { channel: "effects", frequency: 0, ms: 363, url: "/sounds/reaction.combo.mp3" },
+  "reaction.lightning": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/reaction.done.mp3" },
+  "reaction.freeze": { channel: "effects", frequency: 0, ms: 198, url: "/sounds/reaction.wrong.mp3" },
+  "clayshoot.dry": { channel: "effects", frequency: 0, ms: 100, url: "/sounds/arc_latch.mp3" },
+  "clayshoot.reload": { channel: "effects", frequency: 0, ms: 590, url: "/sounds/bastion.reload.mp3" },
+  "clayshoot.reloaded": { channel: "effects", frequency: 0, ms: 367, url: "/sounds/bastion.fastReload.mp3" },
+  "clayshoot.spent": { channel: "effects", frequency: 0, ms: 78, url: "/sounds/bastion.shellIn.mp3" },
+  "whack.crown": { channel: "effects", frequency: 0, ms: 1000, url: "/sounds/moment.finish.speed.mp3" },
+  "whack.curl": { channel: "effects", frequency: 0, ms: 308, url: "/sounds/whack.hedgehog.mp3" },
+  "whack.sweep": { channel: "effects", frequency: 0, ms: 248, url: "/sounds/whack.slam.mp3" },
+  "numhunt.ignite": { channel: "effects", frequency: 0, ms: 363, url: "/sounds/numhunt.combo.mp3" },
+  "numhunt.lossPulse": { channel: "effects", frequency: 0, ms: 857, url: "/sounds/numhunt.warn.mp3" },
   "numhunt.note-low": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/numhunt.note-low.mp3" },
   "numhunt.note-mid": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/numhunt.note-mid.mp3" },
   "numhunt.note-high": { channel: "effects", frequency: 0, ms: 288, url: "/sounds/numhunt.note-high.mp3" },

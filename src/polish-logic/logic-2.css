@@ -13,7 +13,6 @@
 [data-logic-stage="tents"] > .logic-calm-glow,
 [data-logic-stage="shikaku"] > .logic-calm-glow,
 [data-logic-stage="lightup"] > .logic-calm-glow,
-[data-logic-stage="fillomino"] > .logic-calm-glow,
 [data-logic-stage="bridges"] > .logic-calm-glow,
 [data-logic-stage="fences"] > .logic-calm-glow {
   display: none;
@@ -242,68 +241,6 @@
   fill: var(--jz-loss, #ff5a6e);
 }
 
-/* ------------------------------------------------------------------ Regions (fillomino) */
-.logic2-fillomino.fillomino-board > .fillomino-cell,
-[data-puzzle-play][data-puzzle-play] .logic2-fillomino.fillomino-board > .fillomino-cell:not([data-size]):not(.fillomino-over) {
-  background: var(--la-fillomino-tile-0) center / 100% 100% no-repeat;
-  box-shadow: none;
-}
-/* Every filled tile takes the enamel of its number (Joe, 15 Nov 2026); a finished region is edged in gold. */
-.logic2-fillomino.fillomino-board > .fillomino-cell[data-size],
-[data-puzzle-play][data-puzzle-play] .logic2-fillomino.fillomino-board > .fillomino-cell[data-size]:not(.fillomino-over) {
-  background-image: var(--logic2-enamel);
-  background-color: transparent;
-  box-shadow: none;
-}
-.logic2-fillomino > .fillomino-cell[data-size="1"] { --logic2-enamel: var(--la-fillomino-tile-1); }
-.logic2-fillomino > .fillomino-cell[data-size="2"] { --logic2-enamel: var(--la-fillomino-tile-2); }
-.logic2-fillomino > .fillomino-cell[data-size="3"] { --logic2-enamel: var(--la-fillomino-tile-3); }
-.logic2-fillomino > .fillomino-cell[data-size="4"] { --logic2-enamel: var(--la-fillomino-tile-4); }
-.logic2-fillomino > .fillomino-cell[data-size="5"] { --logic2-enamel: var(--la-fillomino-tile-5); }
-.logic2-fillomino > .fillomino-cell[data-size="6"] { --logic2-enamel: var(--la-fillomino-tile-6); }
-.logic2-fillomino > .fillomino-cell[data-size="7"] { --logic2-enamel: var(--la-fillomino-tile-7); }
-.logic2-fillomino > .fillomino-cell[data-size="8"] { --logic2-enamel: var(--la-fillomino-tile-8); }
-.logic2-fillomino > .fillomino-cell[data-size="9"] { --logic2-enamel: var(--la-fillomino-tile-9); }
-.logic2-fillomino.fillomino-board > .fillomino-cell.fillomino-over,
-[data-puzzle-play][data-puzzle-play] .logic2-fillomino.fillomino-board > .fillomino-cell.fillomino-over {
-  background-image: var(--la-fillomino-tile-clash);
-}
-/* Region edges: clear lines; a finished region's sides thicker and champagne. */
-.logic2-fillomino.fillomino-board > .fillomino-cell[data-edge-r] { border-right-color: rgba(236, 232, 222, 0.85); }
-.logic2-fillomino.fillomino-board > .fillomino-cell[data-edge-b] { border-bottom-color: rgba(236, 232, 222, 0.85); }
-.logic2-fillomino.fillomino-board > .fillomino-cell.fillomino-done[data-edge-r] { border-right-width: 4px !important; border-right-color: var(--jz-gold, #e2c07a); }
-.logic2-fillomino.fillomino-board > .fillomino-cell.fillomino-done[data-edge-b] { border-bottom-width: 4px !important; border-bottom-color: var(--jz-gold, #e2c07a); }
-.logic2-fillomino .fillomino-entry {
-  color: var(--jz-gold, #e2c07a);
-}
-.logic2-fillomino .fillomino-done .fillomino-entry,
-.logic2-fillomino .fillomino-given {
-  color: var(--jz-text, #eef2ff);
-}
-.logic2-fillomino .fillomino-over .fillomino-entry {
-  color: #ffd2d8;
-}
-.logic2-fillomino.fillomino-board > .fillomino-cell.fillomino-selected {
-  outline-color: var(--jz-gold, #e2c07a);
-}
-/* The pad: navy keys, the picked one navy-raised with a champagne ring and label (no teal). */
-[data-logic-stage="fillomino"] .fillomino-key,
-[data-puzzle-surface] [data-logic-stage="fillomino"] .fillomino-key[data-puzzle-state] {
-  background: var(--jz-surface-2, #1e2640) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  color: var(--jz-text, #eef2ff) !important;
-  font-family: var(--jz-font, inherit);
-  font-weight: 800;
-  font-size: 20px;
-}
-[data-logic-stage="fillomino"] .fillomino-key.fillomino-key-on,
-[data-puzzle-surface] [data-logic-stage="fillomino"] .fillomino-key.fillomino-key-on[data-puzzle-state] {
-  background: var(--jz-surface-3, #28335a) !important;
-  border-color: var(--jz-gold, #e2c07a) !important;
-  color: var(--jz-gold, #e2c07a) !important;
-  box-shadow: inset 0 0 0 1px var(--jz-gold, #e2c07a);
-}
-
 /* ------------------------------------------------------------------ Island Link (bridges) */
 /* Today's blue and dark navy ground stays; the coins and rods are the Blender pieces. */
 .bridges-frame:has(.logic2-bridges) {
@@ -382,8 +319,7 @@
 }
 /* The shared puzzle surface's cell edge stays off the overhauled boards. */
 [data-puzzle-surface] .logic2-camp > [data-puzzle-cell],
-[data-puzzle-surface] .logic2-shikaku > [data-puzzle-cell],
-[data-puzzle-surface] .logic2-fillomino > [data-puzzle-cell] {
+[data-puzzle-surface] .logic2-shikaku > [data-puzzle-cell] {
   box-shadow: none !important;
 }
 
@@ -576,12 +512,6 @@
   stroke-dasharray: 12 10;
   stroke-linecap: round;
 }
-.logic2-fillomino .logic2-fill-ghost {
-  color: rgba(238, 242, 255, 0.4);
-}
-.logic2-fillomino > .fillomino-cell.fillomino-over .fillomino-entry {
-  text-decoration: none;
-}
 .logic2-bridges .bridges-line.logic2-bridge-wrong {
   stroke: var(--jz-loss, #ff5a6e);
 }
@@ -697,17 +627,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   [data-loop-wrong] .logic2-fences .fences-line { animation: none; }
-}
-/* Regions' solve: the regions light in size order, the 1s first (≤ 1.2 s). */
-[data-logic-solved] .logic2-fillomino.fillomino-board > .fillomino-cell {
-  animation: logic2-region-fill 420ms ease-out calc(var(--fm-size, 0) * 80ms) 1 both;
-}
-@keyframes logic2-region-fill {
-  0%, 100% { filter: none; }
-  45% { filter: brightness(1.45) saturate(1.15); }
-}
-@media (prefers-reduced-motion: reduce) {
-  [data-logic-solved] .logic2-fillomino.fillomino-board > .fillomino-cell { animation: none; }
 }
 /* Island Link: a bridge just built lays its planks from one island to the other (200 ms); islands pop about their own
    centre; the solve runs a light across every bridge in turn. */
@@ -838,36 +757,6 @@
 }
 :is(#logic-overhaul-2, html) .logic2-fences .logic2-fences-missed line {
   stroke: color-mix(in srgb, var(--jz-navy) 55%, transparent);
-}
-
-/* Regions: a light grid, tinted regions (the pastel tile sprites), navy numbers; region edges in navy ink, a finished
-   region's edges champagne. */
-:is(#logic-overhaul-2, html) .logic2-fillomino.fillomino-board {
-  background: color-mix(in oklab, var(--jz-navy) 70%, var(--category-accent));
-}
-:is(#logic-overhaul-2, html) .logic2-fillomino.fillomino-board > .fillomino-cell[data-edge-r]:not(.fillomino-done) {
-  border-right-color: color-mix(in srgb, var(--jz-navy) 55%, transparent);
-}
-:is(#logic-overhaul-2, html) .logic2-fillomino.fillomino-board > .fillomino-cell[data-edge-b]:not(.fillomino-done) {
-  border-bottom-color: color-mix(in srgb, var(--jz-navy) 55%, transparent);
-}
-:is(#logic-overhaul-2, html) .logic2-fillomino .fillomino-given,
-:is(#logic-overhaul-2, html) .logic2-fillomino .fillomino-done .fillomino-entry {
-  color: var(--jz-navy);
-  text-shadow: none;
-}
-:is(#logic-overhaul-2, html) .logic2-fillomino .fillomino-entry {
-  color: color-mix(in oklab, var(--category-accent) 55%, var(--jz-navy));
-  text-shadow: none;
-}
-:is(#logic-overhaul-2, html) .logic2-fillomino .fillomino-over .fillomino-entry {
-  color: var(--jz-white);
-}
-:is(#logic-overhaul-2, html) .logic2-fillomino .logic2-fill-ghost {
-  color: color-mix(in srgb, var(--jz-navy) 45%, transparent);
-}
-:is(#logic-overhaul-2, html) .logic2-reveal .logic2-fillomino [data-missed]::after {
-  border-color: color-mix(in srgb, var(--jz-navy) 55%, transparent);
 }
 
 /* Island Link: a brighter sea (the sprite), white islands with navy numbers, a met island gold. */

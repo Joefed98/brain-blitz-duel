@@ -80,13 +80,16 @@ export function drawCardButton(
   b: CardButtonBox,
   kind: CardButtonIcon,
   label: string,
-  opts: { live?: boolean; held?: boolean; primary?: boolean } = {},
+  opts: { live?: boolean; held?: boolean; wood?: boolean; primary?: boolean } = {},
 ): void {
   const live = opts.live ?? true;
   const held = Boolean(opts.held) && live;
   const primary = Boolean(opts.primary) && live;
   roundRect(ctx, b.x, b.y, b.w, b.h, Math.min(16, b.h / 2));
-  ctx.fillStyle = held ? "rgba(255,226,140,1)" : primary ? "rgba(233,196,106,0.95)" : "rgba(5,12,30,0.66)";
+  const face = ctx.createLinearGradient(0, b.y, 0, b.y + b.h);
+  face.addColorStop(0, "#4a2a17");
+  face.addColorStop(1, "#2c170b");
+  ctx.fillStyle = held ? "rgba(255,226,140,1)" : primary ? "rgba(233,196,106,0.95)" : opts.wood ? face : "rgba(5,12,30,0.66)";
   ctx.fill();
   ctx.strokeStyle = held ? "#FFF1C4" : primary ? "#FFE7A3" : `rgba(233,196,106,${live ? 0.5 : 0.2})`;
   ctx.lineWidth = 1.2;

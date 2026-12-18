@@ -27,7 +27,8 @@ export async function checkRoundWord(
   if (pub.type === "wordsearch") {
     const puzzle = mergePuzzle(pub, await priv());
     if (puzzle.type !== "wordsearch") return { valid: false as const, points: 0, word: "" };
-    const { checkWordSearchPath, wsRowsOf } = await import("./wordSearch");
+    const { checkWordSearchPath, wsRowsOf, checkLookoutHint, LOOKOUT_HINT } = await import("./wordSearch");
+    if (data.word === LOOKOUT_HINT) return checkLookoutHint(puzzle, found);
     const path = Array.isArray(data.path) ? data.path.slice(0, 16).map(Number) : [];
     return checkWordSearchPath(puzzle.placements ?? [], puzzle.size, path, found, puzzle.bonus, wsRowsOf(puzzle));
   }

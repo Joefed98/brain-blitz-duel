@@ -456,6 +456,16 @@ export const SHARDS: Record<string, string[]> = {
     // server-functions-check (7 Nov 2026, ~5 s): the room, chat, daily, async-room and challenge server functions
     // run against every migration on a local PostgreSQL (scripts/server-fn-harness.ts), beside the other SQL checks.
     "server-functions-check.ts",
+    // guest-cleanup-index-check (L4, Dec 2026, ~15 s): the nightly clean-up finds idle guests by index, on PostgreSQL.
+    "guest-cleanup-index-check.ts",
+    // network-key-check (L11, Dec 2026, ~5 s): IPv6 counted by its /64, the server and the database agree, on PostgreSQL.
+    "network-key-check.ts",
+    // ops-watch-check (L19, L21, L23, Dec 2026, ~10 s): the daily ops watch and the tasks that swallowed errors.
+    "ops-watch-check.ts",
+    // forget-user-check (L18, Dec 2026, ~10 s): a deleted account's id is in no table, on PostgreSQL.
+    "forget-user-check.ts",
+    // arcade-early-check (L8, Dec 2026, ~3 s): the early-arrival trial, log only, on PostgreSQL.
+    "arcade-early-check.ts",
     // room-veto-check (stage 9 PR 2, ~20 s): the veto flow through the real server functions on a local PostgreSQL.
     "room-veto-check.ts",
     // pattern-demos-check (15 Nov 2026, ~5 s): the Pattern overhaul's intro demos (scripts/fixtures/pattern-demos.json),
@@ -670,6 +680,10 @@ export const SHARDS: Record<string, string[]> = {
   ],
   // ~282 s of checks on run 38608375501's times.
   f: [
+    // The Attention redesign's ladders (14 Dec 2026): the maze's part plays 480 mazes, ~4 min locally; the other two ~10 s.
+    "attention-redesign-ladder-check.ts@1/3",
+    "attention-redesign-ladder-check.ts@2/3",
+    "attention-redesign-ladder-check.ts@3/3",
     "logic-levels-check.ts@3/4",
     // From g's catch-all (7 Nov 2026 rebalance; ~10 s on run 42372376743).
     "pool-check.ts",
