@@ -118,3 +118,12 @@ Joe asked for a lit foreground, a bigger arrow in flight and the breath hold mad
   scores on the tip's path only, and the tip sits on the path, so the bounds rule holds at the point that collides.
   Seen from behind the bow (the clip) an arrow flying away still reads mostly as its trace; that is honest perspective.
 - No rule or score change: the parts still sum to 200 as above.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fix:** richer far trees in place of round 2's plain low-poly cones.

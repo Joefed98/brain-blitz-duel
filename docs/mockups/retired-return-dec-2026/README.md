@@ -53,7 +53,18 @@ page has a "Round 2" section saying what changed.
   layouts leave bare wood in the plate's corners and the dimmed still rings look a little muddy.
 - **Home Run** is still strong but its ball is now the weak point at true size (next section).
 
-## For Joe to judge
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off all eight galleries after round 2. Builds happen in new sessions, each following its game's design page
+("Signed off" section).
+
+- **Win edge:** gold for every win, red for every loss; the family-colour win edge is dropped.
+- **Reveal strip:** "of 200" goes under the number, as in the strip proof below.
+- **Build fixes:** Top Bins, the short-pass runner never covers the wall. Turntable, fill the bare corners and dim the
+  still rings less. Flightpath, richer far trees. Home Run, grow the sim's ball on the new stamp with the contact
+  tolerance widened to match (2 px bounds rule) and a fresh 200 proof.
+
+## What Joe was asked to judge
 
 1. **Win edge.** Swerve and Ball Tracker each draw the win twice: `04-win` with the family colour and `04b-wingold` with
    gold, side by side on their sheets ([Swerve 390](swerve/sheet-390x844.png), [Ball Tracker 390](balltrack/sheet-390x844.png)).

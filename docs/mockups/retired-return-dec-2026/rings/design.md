@@ -122,3 +122,12 @@ Joe's notes: larger gears to fill the plate, richer inlays, and a clear mark on 
   The start coach says so in words: "Only the rings it touches (dashed) turn, the other way."
 
 - **Plate:** a brass stringing line is inlaid round the plate's edge.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fixes:** fill the bare wood in the plate's corners on diagonal layouts, and dim the rings that stay still less than in round 2, so they don't look muddy.

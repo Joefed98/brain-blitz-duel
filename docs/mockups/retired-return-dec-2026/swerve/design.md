@@ -134,3 +134,13 @@ Polish only, no redesign: same rules, scoring and levels.
 
 Still open: the start, play 1 and level frames are unchanged apart from the clear lane; Hard's iron canyon walls are
 heavy on the sides.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fixes:** none beyond the round 2 pictures.
+- The gallery's `04-win` (family-colour edge) is kept only as the record of the choice; build `04b-wingold`.

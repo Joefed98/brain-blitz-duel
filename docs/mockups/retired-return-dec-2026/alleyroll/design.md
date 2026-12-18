@@ -112,3 +112,12 @@ Polish only, no redesign:
 - On the start frame the swipe guide begins on the ball itself, and the coach card no longer covers the ring.
 
 Round 1's pictures are kept in `round-1/`; the sheets show round 1 beside round 2.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fixes:** none beyond the round 2 pictures.

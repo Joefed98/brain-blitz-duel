@@ -142,3 +142,12 @@ What else changed (polish, no redesign):
 
 Still open: the ball-size proposal above, and whether a coloured wake is fair to show on Hard and Expert, where the
 pitch is meant to be read without help.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fix:** grow the sim's ball on the new stamp (`pitchR(1)` to about 11 px, `pitchR(0)` to about 2.2 px) and widen the contact tolerance (`HOMERUN_SWEET_PX`, `HOMERUN_V3_SWEET`) by the same amount, so drawn ball and collision stay within 2 px (bounds rule). Older stamps replay and score exactly as before, and the new stamp needs a fresh proof that a flawless run reaches 200 on every dealt deal.

@@ -112,3 +112,12 @@ Swish was one of the strong four: polish only, no redesign.
   ("+5", "×2"). Hard's fan moves to the right front, clear of the books, with a dashed arc for its swing. Expert's combo
   tags read "Called +15" then "Then +10".
 - No rule or score change: the parts still sum to 200 as above.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fixes:** none beyond the round 2 pictures.

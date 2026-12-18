@@ -127,3 +127,12 @@ Still open:
 - On short-pass kicks the runner is big and close in the left foreground, and he can cover part of the wall.
 - The ghost dive is a design proposal. The keeper's read already exists as a lean in the rules, but drawing his guess
   this plainly may make him too easy to beat. Joe to judge on a device.
+
+## Signed off (Joe, 18 Dec 2026)
+
+Joe signed off this gallery after round 2. These rules apply when the game is built (in a new session):
+
+- **Finish edges:** gold for every win, red for every loss. The family-colour win edge is dropped.
+- **Reveal strip:** the score shows "of 200" under the number (stacked), so the longest tier word ("Supercharged") fits
+  beside a full-size Breakdown at 375 (`reveal-strip-proof.png` in the gallery root).
+- **Build fix:** on short-pass kicks the runner must never cover the wall; place the runner and camera so every wall player stays in view.
