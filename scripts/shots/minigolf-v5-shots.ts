@@ -64,11 +64,38 @@ function findDeal(node: unknown): Deal | null {
   return null;
 }
 
-/** The proven run on the deal, and the ticks each scene needs. With `lose`, the last hole is run out on feather putts. */
+/**
+ * The proven run on the deal, and the ticks each scene needs. With `lose`, the last hole is played as the mockup's loss
+ * (Joe's review of #764): the witness's strokes but its holing putt, feather putts up to the stroke limit, then the
+ * holing putt played short (its power cut until it stops short of the cup), so the ball comes to rest near the flag.
+ */
 function runOf(deal: Deal, lose: boolean) {
+  if (!lose) return runOnce(deal, 0);
+  // The cut that leaves the ball nearest the cup without holing it.
+  let best: ReturnType<typeof runOnce> | null = null;
+  for (let cut = 0.95; cut > 0.25; cut -= 0.05) {
+    const r = runOnce(deal, cut);
+    if (r.lostShort && (!best || r.short < best.short)) best = r;
+  }
+  return best ?? runOnce(deal, -1);
+}
+
+function runOnce(deal: Deal, cut: number) {
+  const lose = cut !== 0;
   const game = minigolfGameFor(deal.pars, MINIGOLF_REV_SIG, { holes: deal.holes, level: deal.level });
   const proven = playCourseV5(deal.holes, deal.pars, deal.level, WITNESS);
   const byTick = new Map(proven.events.map((e) => [e.t, e]));
+  // The witness's strokes on the last hole, in order.
+  const lastHole: ArcadeInputEvent[] = [];
+  {
+    let w: MinigolfState = game.init(1);
+    while (!game.isOver(w)) {
+      const ev = byTick.get(w.tick + 1) ?? null;
+      if (ev && w.hole === deal.holes.length - 1) lastHole.push(ev);
+      w = game.step(w, ev);
+    }
+  }
+  let played = 0;
   const events: ArcadeInputEvent[] = [];
   const marks = { aim2: 0, hole1Shot: 0, lastShot: 0, padShot: 0, over: 0 };
   let lastEv = 0;
@@ -80,9 +107,19 @@ function runOf(deal: Deal, lose: boolean) {
     let ev: ArcadeInputEvent | null = null;
     if (lose && s.hole === deal.holes.length - 1) {
       if (s.phase === MG_AIM && s.tick % 20 === 0) {
-        // Feather putts; the last a slow roll of about 3 s (the burst warps to it: the 3D view is up before the end).
         const last = s.strokes === mgStrokeLimit(MINIGOLF_REV_SIG, deal.pars[s.hole]!, deal.level) - 1;
-        recordInput(events, { t, k: MG_INPUT_PUTT, a: 4096, b: 0, c: last ? 140 : 1, d: 0 }, game.inputRanges);
+        const w = lastHole[played];
+        if (cut < 0 || !w) {
+          // Feather putts; the last a slow roll of about 3 s (the burst warps to it: the 3D view is up before the end).
+          recordInput(events, { t, k: MG_INPUT_PUTT, a: 4096, b: 0, c: last ? 140 : 1, d: 0 }, game.inputRanges);
+        } else if (played < lastHole.length - 1) {
+          recordInput(events, { ...w, t }, game.inputRanges);
+          played++;
+        } else if (!last) {
+          recordInput(events, { t, k: MG_INPUT_PUTT, a: 4096, b: 0, c: 1, d: 0 }, game.inputRanges);
+        } else {
+          recordInput(events, { ...w, t, c: Math.max(1, Math.round(w.c * cut)) }, game.inputRanges);
+        }
         ev = events[events.length - 1]!;
         marks.lastShot = t;
       }
@@ -107,7 +144,10 @@ function runOf(deal: Deal, lose: boolean) {
     }
   }
   marks.over = s.tick;
-  return { events, marks, score: game.score(s) };
+  const h = s.course[deal.holes.length - 1]!;
+  const short = Math.hypot(s.x - h.cup.x, s.y - h.cup.y) / 256;
+  const lostShort = lose && s.holed[deal.holes.length - 1] !== 1 && short > 12;
+  return { events, marks, score: game.score(s), lostShort, short };
 }
 
 async function mapper(page: Page) {
