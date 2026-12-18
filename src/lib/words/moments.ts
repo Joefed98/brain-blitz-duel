@@ -59,6 +59,8 @@ export const PERFECT_MOMENTS = {
   fences: { name: "Closed loop", kept: false },
   fillomino: { name: "Every region", kept: false },
   bridges: { name: "All linked", kept: false },
+  queens: { name: "Crowned", kept: false },
+  commonground: { name: "Twin sight", kept: false },
   hover: { name: "Dead centre", kept: true },
   breaker: { name: "Fireball", kept: true },
   pinball: { name: "J-O-U-L-Z", kept: true },

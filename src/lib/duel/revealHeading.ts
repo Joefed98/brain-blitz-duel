@@ -42,6 +42,8 @@ const YOURS = new Set([
   "steady",
   "rooftop",
   "hotfloor",
+  // Common Ground (Dec 2026): the last pair the player reached, with their run's count above it.
+  "commonground",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */
@@ -110,6 +112,8 @@ export function revealShows(puzzle: PuzzleData, correct: boolean | null, switchS
     case "fences":
     case "fillomino":
     case "bridges":
+    // Crowns (Dec 2026): solved, the player's board; otherwise their crowns marked against the solution.
+    case "queens":
       return correct ? "yours" : "both";
     default:
       // A switch game whose columns weren't found yet, or a game not audited: say both rather than claim one side.

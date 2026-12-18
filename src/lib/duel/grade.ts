@@ -2870,7 +2870,8 @@ function gradeUnderRev(
     case "fences":
     case "fillomino":
     case "bridges":
-    case "kakuro": {
+    case "kakuro":
+    case "queens": {
       // New grid puzzles (1 Nov 2026), born on the scoring standard: the verdict is the rules (the solution is unique,
       // so a board that keeps them is the solution) and the progress counts items against the stored solution. The
       // standard's grader (standard/grid.server.ts) turns these facts into the score; this one is its fallback only.

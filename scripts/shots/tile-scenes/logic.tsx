@@ -17,6 +17,8 @@ import { Pegs } from "@/puzzles/tower";
 import { FencesBoard } from "@/puzzles/fences";
 import { FillominoBoard } from "@/puzzles/fillomino";
 import { BridgesBoard } from "@/puzzles/bridges";
+import { Board as CrownsBoard } from "@/puzzles/queens";
+import { QUEENS_CROSS, QUEENS_INTRO_EXAMPLE, QUEENS_QUEEN } from "@/lib/duel/queens";
 import { bridgePairs } from "@/lib/duel/bridges";
 import { cellEdges, fencesEdgeCount, FENCES_CROSS, FENCES_LINE } from "@/lib/duel/fences";
 
@@ -235,6 +237,22 @@ export const LOGIC_SCENES: SceneSet = {
           values={[3, 3, 2, 2, 3, 1, 4, 4, 2, 4, 4, 1, 2, 1, 0, 3]}
           tones={["given", "entry", "given", "entry", "entry", "given", "given", "entry", "given", "entry", "entry", "entry", "given", "entry", "given", "entry"]}
           small
+        />
+      </div>
+    </Piece>
+  )),
+  // Crowns: the 5 × 5 example board, three of its crowns placed and a few squares crossed out.
+  queens: domScene(() => (
+    <Piece x={6} y={6} scale={1} w={92}>
+      <div style={{ width: 92, height: 92 }}>
+        <CrownsBoard
+          puzzle={QUEENS_INTRO_EXAMPLE}
+          states={Array.from({ length: 25 }, (_, q) => ([1, 12, 23].includes(q) ? QUEENS_QUEEN : [0, 2, 6, 17, 22].includes(q) ? QUEENS_CROSS : 0))}
+          label="Crowns"
+          cw={16.4}
+          ch={16.4}
+          rim={5}
+          
         />
       </div>
     </Piece>

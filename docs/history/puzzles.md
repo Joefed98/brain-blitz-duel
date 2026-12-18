@@ -283,3 +283,15 @@
    kit run; `puzzleScoreRev2.ts`). Older rounds keep the 50 % par rule: full speed bonus when finishing with
    at least half the time left, then an even fall to 0 at the buzzer (`speedPar.ts`, puzzles stamped
    `speedPar: 1`; unstamped rounds keep the old linear curve).
+
+## Crowns and Common Ground join the app (17 Dec 2026)
+
+- Crowns (`queens`, Logic) and Common Ground (`commonground`, Attention) registered (registry, catalogue, levels, names,
+  motif, identity, moment, mood, tiles and posters, game guide, practice stamps, silent sound slots
+  `docs/sound-cues/crowns-common-ground.md`). Stages built to the signed galleries: Crowns to its own (14 Dec 2026,
+  `docs/mockups/crowns-gallery/`), Common Ground to round 2 of the Attention gallery (#719).
+- Stamps dealt: `queensRev` 1 (grid standard, `STANDARD_STAMPS`), `commonGroundRev` 1 (its own count grade). Neither
+  was dealt before this, so no older round exists.
+- Crowns' Expert clock is 120 s (the review said 150 s; difficulty-check holds every level to 120 s).
+- new-games-200-check: every level of both reaches 200 through `gradeAnswer` on every room deal it makes (40 seeds a
+  level, 200 with `CHECKS_FULL=1`).

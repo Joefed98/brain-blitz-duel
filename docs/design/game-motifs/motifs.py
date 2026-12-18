@@ -272,6 +272,15 @@ M["sudoku"] = [eo(rr(2, 2, 20, 20, 2), rr(4, 4, 16, 16, .6)), rr(11.2, 3, 1.6, 1
 M["codeword"] = [eo(rr(2.2, 2.2, 19.6, 19.6, 1.6), *[rr(3.2 + x * 3.6, 3.2 + y * 3.6, 2.9, 2.9, .3)
                   for y, row in enumerate(["....#", ".#.#.", ".....", ".#.#.", "#...."]) for x, c in enumerate(row) if c == "."])]
 
+# Crowns (17 Dec 2026): a crown over a band, a gem cut in the band, on a corner of the board.
+M["queens"] = [poly((3, 17), (3, 6.5), (7.6, 11), (12, 3.5), (16.4, 11), (21, 6.5), (21, 17)), circ(3, 5.6, 1.6), circ(12, 2.6, 1.6),
+               circ(21, 5.6, 1.6), eo(rr(3, 18.4, 18, 3.6, .8), poly((12, 18.9), (13.4, 20.2), (12, 21.5), (10.6, 20.2)))]
+# Common Ground (17 Dec 2026): two round cards overlapping a little, the same star cut in each.
+def _star(cx, cy, ro, ri):
+    return poly(*[(cx + (ro if i % 2 == 0 else ri) * math.cos(math.radians(-90 + 36 * i)),
+                   cy + (ro if i % 2 == 0 else ri) * math.sin(math.radians(-90 + 36 * i))) for i in range(10)])
+M["commonground"] = [eo(circ(7.6, 9.2, 6.1), _star(7.6, 9.4, 3.4, 1.4)), eo(circ(16.4, 14.8, 6.1), _star(16.4, 15, 3.4, 1.4))]
+
 
 def svg(parts):
     out = []

@@ -111,4 +111,6 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   fillomino: () => import("@/puzzles/fillomino").then((m) => m.fillominoPuzzle),
   bridges: () => import("@/puzzles/bridges").then((m) => m.bridgesPuzzle),
   kakuro: () => import("@/puzzles/kakuro").then((m) => m.kakuroPuzzle),
+  queens: () => import("@/puzzles/queens").then((m) => m.queensPuzzle),
+  commonground: () => import("@/puzzles/commonGround").then((m) => m.commonGroundPuzzle),
 };
