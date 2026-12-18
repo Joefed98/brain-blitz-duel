@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cards &amp; Board redesign (mockup)</title>
+<!-- Mockup only (Dec 2026). Tokens from src/design/tokens.css, art copied from public/cards-board, nothing from the network. -->
+<style>
+/* Tokens copied from src/design/tokens.css (dark theme) and the Cards & Board group colour (--group-cards). */
+:root {
+  --jz-bg: #04060C; --jz-bg-raised: #090D1A; --jz-surface: #101A33; --jz-surface-2: #1C2A52; --jz-surface-3: #26376B;
+  --jz-line: #223058; --jz-text: #EEF2FF; --jz-text-2: #B5C6DD; --jz-text-3: #8F9BBF;
+  --jz-gold: #E2C07A; --jz-gold-ink: #E2C07A; --jz-gold-ledge: #A8843E; --jz-red: #FF3B5C;
+  --jz-gold-metal: linear-gradient(165deg, #FBEDC4 0%, #E6C67E 34%, #D2AC5E 68%, #EED79C 100%);
+  --jz-font: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --jz-type-title: 800 24px/30px var(--jz-font); --jz-type-heading: 800 20px/26px var(--jz-font);
+  --jz-type-label: 600 15px/20px var(--jz-font); --jz-type-caption: 600 13px/18px var(--jz-font);
+  --jz-radius-sm: 8px; --jz-radius-md: 12px; --jz-radius-lg: 16px;
+  --group-cards: #FF5C93; --screen-edge: #070709;
+  --wood-hi: #8a5530; --wood: #5b3219; --wood-lo: #2f170a;
+}
+@font-face { font-family: "Archivo"; src: url(assets/archivo-var-latin.woff2) format("woff2"); font-weight: 100 900; font-display: block; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--jz-bg); color: var(--jz-text); font-family: var(--jz-font); -webkit-font-smoothing: antialiased; }
+a { color: var(--jz-text-2); }
+.page { padding: 24px 28px 48px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.back { font: var(--jz-type-label); text-decoration: none; }
+.sizes { display: flex; gap: 8px; }
+.sz { font: var(--jz-type-caption); padding: 6px 12px; border-radius: 999px; background: var(--jz-surface); text-decoration: none; }
+.sz.on { background: var(--jz-surface-3); color: var(--jz-text); }
+.h1 { font: var(--jz-type-title); margin: 4px 0 8px; }
+.intro { font: var(--jz-type-label); color: var(--jz-text-2); max-width: 980px; margin-bottom: 20px; }
+.strip { display: flex; flex-wrap: wrap; gap: 28px 24px; align-items: flex-start; }
+.fig { display: flex; flex-direction: column; gap: 6px; }
+.fighd { display: flex; gap: 8px; }
+.tag { font: 800 11px/14px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; color: var(--jz-gold-ink); padding: 3px 8px; border-radius: 6px; background: #1a1406; }
+.tag.today { color: var(--jz-text-2); background: var(--jz-surface); }
+.cap { font: var(--jz-type-caption); color: var(--jz-text-2); min-height: 54px; }
+.phone { position: relative; overflow: hidden; background: var(--screen-edge); border-radius: 0; box-shadow: 0 0 0 1px #1b2340; }
+.phone > img.today { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.notes { margin-top: 32px; max-width: 980px; font: var(--jz-type-label); color: var(--jz-text-2); }
+.notes h2 { font: var(--jz-type-heading); color: var(--jz-text); margin: 24px 0 8px; }
+.notes table { border-collapse: collapse; margin: 8px 0 12px; }
+.notes td, .notes th { border-bottom: 1px solid var(--jz-line); padding: 6px 14px 6px 0; text-align: left; font: var(--jz-type-label); }
+.notes th { color: var(--jz-text); }
+.notes .stamp { color: var(--jz-gold-ink); font-weight: 800; }
+
+/* ---- The game frame (today's header) ---- */
+.gf { position: absolute; left: 0; top: 0; width: 100%; height: 52px; background: #05060A; z-index: 50; }
+.gfi { position: absolute; left: 12px; top: 13px; width: 20px; height: 20px; border-radius: 5px; background: var(--group-cards); color: #1a0710; font: 800 13px/20px var(--jz-font); text-align: center; }
+.gfn { position: absolute; left: 40px; top: 12px; width: 46%; font: 700 15px/22px var(--jz-font); color: var(--jz-text); }
+.gfs { position: absolute; right: 44px; top: 6px; font: 800 26px/32px var(--jz-font); color: var(--jz-text); min-width: 40px; text-align: right; }
+.gfm { position: absolute; right: 12px; top: 10px; font: 800 20px/26px var(--jz-font); color: var(--jz-text-2); }
+.gfb { position: absolute; left: 16px; right: 16px; bottom: 4px; height: 4px; border-radius: 2px; background: #1c2a52; }
+.gfbf { height: 100%; border-radius: 2px; background: #3ddc84; }
+
+/* ---- The table ---- */
+.tbl { position: absolute; overflow: hidden; z-index: 1;
+  background:
+    repeating-linear-gradient(92deg, rgba(255,220,170,0.05) 0 2px, rgba(0,0,0,0) 2px 7px, rgba(0,0,0,0.07) 7px 9px, rgba(0,0,0,0) 9px 15px),
+    linear-gradient(180deg, var(--wood-hi) 0%, var(--wood) 18%, #4a2814 60%, var(--wood-lo) 100%); }
+.felt { position: absolute; overflow: visible; border-radius: 10px;
+  box-shadow: 0 0 0 1px rgba(255,214,150,0.28), 0 0 0 3px rgba(40,18,6,0.9), inset 0 4px 10px rgba(0,0,0,0.55), inset 0 -2px 6px rgba(0,0,0,0.35); }
+.felt .baize { position: absolute; inset: 0; border-radius: 10px; background: url(assets/felt.webp) center / cover; filter: hue-rotate(-92deg) saturate(0.95) brightness(1.08); }
+.felt.mat .baize { background: url(assets/mahjong-table.webp) center 46% / 160% auto; filter: none; }
+.felt .lamp { position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+  background:
+    radial-gradient(ellipse 75% 46% at 50% 30%, rgba(255,238,196,0.30), rgba(255,238,196,0.10) 45%, rgba(255,238,196,0) 72%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.42) 100%); }
+.felt > .cd, .felt > .slot, .felt > .tl, .felt > .juice, .felt > svg, .felt > .fx { z-index: 2; }
+
+/* ---- Cards ---- */
+.cd { position: absolute; background-repeat: no-repeat;
+  box-shadow: 0 1px 1px rgba(0,0,0,0.30), 0 3px 5px rgba(0,0,0,0.30), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.dim::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(6,22,14,0.58); }
+.cd.glow { box-shadow: 0 0 0 2px #F2D27A, 0 0 14px 4px rgba(255,205,90,0.75), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.lit { box-shadow: 0 0 0 1.5px rgba(255,226,150,0.9), 0 0 10px 2px rgba(255,205,90,0.45), 0 9px 14px -6px rgba(0,0,0,0.55); }
+.cd.lift { box-shadow: 0 0 0 2px #F2D27A, 0 0 14px 4px rgba(255,205,90,0.7), 0 16px 22px -6px rgba(0,0,0,0.65); transform: translateY(-4px); }
+.slot { position: absolute; border: 1.5px dashed rgba(220,255,225,0.32); background: rgba(0,0,0,0.10); display: flex; align-items: center; justify-content: center; }
+.slot.warn { border: 2px dashed rgba(255,120,120,0.85); background: rgba(255,60,80,0.10); box-shadow: 0 0 12px rgba(255,80,90,0.35); }
+.slot.lit { border: 2px solid rgba(255,214,120,0.95); background: rgba(255,205,90,0.16); box-shadow: 0 0 16px rgba(255,205,90,0.55); }
+.slotlbl { color: rgba(225,255,230,0.42); font-weight: 800; font-family: var(--jz-font); text-align: center; line-height: 1.1; }
+
+/* ---- Tiles ---- */
+.tl { position: absolute; background-repeat: no-repeat;
+  filter: drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
+.tl::before { content: ""; position: absolute; left: calc(var(--fw) * 0.01); top: calc(var(--fh) * 0.01); width: calc(var(--fw) * 1.1); height: calc(var(--fh) * 1.085);
+  border-radius: calc(var(--fw) * 0.12); box-shadow: inset -3px -3px 0 rgba(10,45,28,0.8), inset -4px -4px 0 rgba(0,0,0,0.25), inset 0 0 0 1.5px rgba(30,22,8,0.55); pointer-events: none; }
+/* A thin light line along each face's top and left edge, so a tile's face reads apart from the tile it sits on. */
+.tl > i { position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); box-shadow: inset 1.5px 1.5px 0 rgba(255,255,255,0.7); pointer-events: none; }
+.tl.dim { filter: brightness(0.6) saturate(0.6) drop-shadow(calc(1px + var(--z) * 1.2px) calc(2px + var(--z) * 1.8px) calc(2px + var(--z) * 1.2px) rgba(0,0,0,0.55)); }
+.tl.free::after, .tl.sel::after { content: ""; position: absolute; left: 0; top: 0; width: var(--fw); height: var(--fh); border-radius: calc(var(--fw) * 0.12); pointer-events: none; }
+.tl.free::after { box-shadow: 0 0 0 1.5px rgba(255,236,180,0.85), 0 0 9px 1px rgba(255,220,140,0.45); }
+.tl.sel::after { box-shadow: 0 0 0 2.5px #F2D27A, 0 0 16px 5px rgba(255,205,90,0.8); }
+
+/* ---- Rail furniture ---- */
+.plqrow { position: absolute; left: 0; width: 100%; display: flex; justify-content: center; gap: 8px; padding: 0 10px; z-index: 5; }
+.plq { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 6px; min-width: 0;
+  background: linear-gradient(180deg, #f3dc9a, #c99d4b 55%, #a7782f); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(0,0,0,0.6); color: #2a1608; }
+.plqk { font: 800 10px/12px var(--jz-font); letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.85; }
+.plqv { font: 800 13px/16px var(--jz-font); }
+.btnrow { position: absolute; left: 0; width: 100%; display: flex; justify-content: center; gap: 12px; padding: 0 16px; z-index: 5; }
+.btn { flex: 1; max-width: 140px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+  font: 800 15px/20px var(--jz-font); color: #f4e6d3; background: linear-gradient(180deg, #4a2a17, #2c170b); box-shadow: inset 0 1px 0 rgba(255,220,180,0.25), 0 3px 0 #1a0c04, 0 5px 8px rgba(0,0,0,0.5); }
+.btn.gold { color: #1a1206; background: var(--jz-gold-metal); box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 3px 0 var(--jz-gold-ledge), 0 5px 8px rgba(0,0,0,0.5); }
+.juice { position: absolute; z-index: 500; font: 900 12px/14px var(--jz-font); letter-spacing: 0.06em; color: #FFE7A6; text-shadow: 0 1px 0 #3a2508, 0 0 8px rgba(255,200,90,0.8); white-space: nowrap; }
+.juice.red { color: #FFD3D9; text-shadow: 0 1px 0 #3a0810, 0 0 8px rgba(255,70,90,0.8); }
+.juice.pill { padding: 3px 8px; border-radius: 999px; background: rgba(8,16,10,0.72); text-shadow: none; color: #FFE7A6; font-weight: 800; }
+.juice.pill.red { color: #FFC4CD; box-shadow: 0 0 0 1px rgba(255,100,120,0.7); }
+.lbl { position: absolute; z-index: 500; font: 800 11px/13px var(--jz-font); color: #FFE7A6; text-align: center; letter-spacing: 0.04em; }
+
+/* ---- Finish layers ---- */
+.dimall { position: absolute; inset: 52px 0 0 0; background: rgba(4,2,12,0.55); z-index: 60; }
+.mq { position: absolute; left: 8px; right: 8px; top: 50%; transform: translateY(-50%); z-index: 61; padding: 18px 16px 16px;
+  background: linear-gradient(180deg, rgba(10,6,20,0.94), rgba(10,6,20,0.94) 55%, rgba(255,92,147,0.24));
+  border-top: 3px solid var(--group-cards); border-bottom: 3px solid var(--group-cards); box-shadow: 0 0 18px rgba(255,92,147,0.6); }
+.bulbs { position: absolute; left: 6px; right: 6px; height: 3px; display: flex; gap: 7px; overflow: hidden; }
+.bulbs.top { top: -8px; } .bulbs.bot { bottom: -8px; }
+.bulb { width: 3px; height: 3px; flex: none; background: var(--group-cards); opacity: 0.45; }
+.bulb.on { background: #fff; opacity: 1; }
+.mqt { font: 900 28px/32px var(--jz-font); letter-spacing: 0.06em; text-align: center; color: #fff; text-shadow: 0 0 12px rgba(255,92,147,0.9); margin-bottom: 4px; }
+.mqsub { font: 700 13px/18px var(--jz-font); text-align: center; color: var(--jz-text-2); margin-bottom: 8px; }
+.mqr { display: flex; justify-content: space-between; gap: 12px; padding: 5px 2px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.mqk { font: 700 15px/20px var(--jz-font); color: var(--jz-text-2); min-width: 0; }
+.mqv { font: 800 15px/20px var(--jz-font); color: var(--jz-text); white-space: nowrap; }
+.mqr.tot { border-bottom: 0; padding-top: 8px; }
+.mqr.tot .mqk { color: var(--jz-text); font-weight: 800; }
+.mqr.tot .mqv { font-size: 22px; line-height: 24px; color: var(--jz-gold-ink); }
+svg.fx { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.runc { position: absolute; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 45%, rgba(255,205,90,0.18), rgba(0,0,0,0) 70%); }
+.runc.off { opacity: 0.35; }
+.runl { font: 900 12px/14px var(--jz-font); letter-spacing: 0.16em; color: #FFE7A6; }
+.runn { font-weight: 900; font-family: var(--jz-font); color: #FFE7A6; }
+.runb { font: 700 11px/14px var(--jz-font); color: rgba(225,255,230,0.75); }
+.hand { position: absolute; z-index: 60; display: flex; justify-content: center; pointer-events: none; }
+.handp { padding: 2px 9px; border-radius: 999px; font: 800 11px/14px var(--jz-font); letter-spacing: 0.05em; color: #2a1608;
+  background: linear-gradient(180deg, #f3dc9a, #c99d4b); box-shadow: 0 1px 3px rgba(0,0,0,0.6); white-space: nowrap; }
+.plate { position: absolute; z-index: 70; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: 10px;
+  background: rgba(10,22,14,0.82); box-shadow: 0 0 0 1.5px rgba(255,214,120,0.9), 0 0 14px rgba(255,205,90,0.5); }
+.platek { font: 900 15px/18px var(--jz-font); letter-spacing: 0.08em; color: #FFE7A6; white-space: nowrap; }
+.platev { font: 900 15px/18px var(--jz-font); color: #fff; }
+.colglow { position: absolute; z-index: 1; border-radius: 10px; box-shadow: 0 0 0 2px rgba(255,214,120,0.75), 0 0 18px 4px rgba(255,200,90,0.45); background: rgba(255,205,90,0.08); }
+.colglow.on { box-shadow: 0 0 0 3px #F2D27A, 0 0 26px 8px rgba(255,200,90,0.7); background: rgba(255,205,90,0.16); }
+.ask { position: absolute; z-index: 60; padding: 8px 12px; border-radius: 12px; text-align: center; background: rgba(8,16,10,0.6); box-shadow: inset 0 0 0 1px rgba(255,214,120,0.45); }
+.ask.on { box-shadow: inset 0 0 0 1.5px rgba(255,214,120,0.9), 0 0 14px rgba(255,205,90,0.35); }
+.askt { font: 800 15px/20px var(--jz-font); color: #FFE7A6; }
+.asks { font: 700 13px/18px var(--jz-font); color: rgba(235,255,240,0.85); }
+.card-link { display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: var(--jz-text); }
+.card-link img { display: block; border-radius: 12px; box-shadow: 0 0 0 1px #1b2340; }
+.h2x { font: var(--jz-type-heading); }
+.runc.slim { flex-direction: row; align-items: center; gap: 6px; padding: 0 8px; border-radius: 10px; background: rgba(0,0,0,0.22); box-shadow: inset 0 0 0 1px rgba(255,226,150,0.25); }
+.runc.slim .runl { font-size: 11px; }
+.hand.on .handp { font-size: 12px; line-height: 16px; padding: 3px 11px; background: linear-gradient(180deg, #FFF3C8, #F2C75C); box-shadow: 0 0 0 1.5px #FFE7A6, 0 0 14px 3px rgba(255,205,90,0.7); }
+/* ---- Round 3 picture sheets ---- */
+body.sheetpage { background: #07070A; }
+.sheet { padding: 22px 24px 26px; display: inline-block; }
+.sh1 { font: 900 22px/28px var(--jz-font); color: #F5F5F7; }
+.shn { font: 600 13px/18px var(--jz-font); color: #BDBDCC; margin: 4px 0 16px; max-width: 1400px; }
+.shrow { display: flex; align-items: flex-start; gap: 14px; }
+.shcell { display: flex; flex-direction: column; gap: 6px; }
+.shcell img { border-radius: 14px; box-shadow: 0 0 0 1px rgba(255,255,255,0.12); display: block; }
+.shcell.today img { box-shadow: 0 0 0 2px #BDBDCC; }
+.shl { font: 800 12px/16px var(--jz-font); letter-spacing: 0.04em; color: #F2C75C; max-width: 234px; }
+.shcell.today .shl { color: #F5F5F7; }
+.shsep { width: 2px; align-self: stretch; background: rgba(255,255,255,0.12); margin: 22px 4px 0; }
+
+</style></head><body>
+<script>
+/* Shared mockup kit: the table, cards, tiles, the game frame, the RUN BANKED marquee and the text-fit rule. Mockups only. */
+const Q = new URLSearchParams(location.search);
+const SIZES = { "375x667": [375, 667], "390x844": [390, 844] };
+const SIZE = SIZES[Q.get("size")] ? Q.get("size") : "390x844";
+const [W, H] = SIZES[SIZE];
+/* Today's sizes on each phone (the live renderers' world sizes at the phone's width). */
+const TODAY = { "375x667": { fc: 45, tp: 59, fh: 53, mj: 47 }, "390x844": { fc: 47, tp: 61, fh: 55, mj: 58 } }[SIZE];
+const ATLAS = {
+  cards: { url: "assets/cards.webp", cols: 8, cw: 204, ch: 298, pad: 2, w: 200, h: 294, W: 1632, H: 2086 },
+  tiles: { url: "assets/tiles.webp", cols: 6, cw: 190, ch: 244, pad: 2, w: 186, h: 240, W: 1140, H: 1464 },
+};
+const CARD_AR = 294 / 200;
+const SUITS = "SHDC";
+/* "7H" → atlas index (spades, hearts, diamonds, clubs; Ace 1 … King 13). */
+function cid(s) {
+  if (s === "back") return 52;
+  const r = s.slice(0, -1), su = s.slice(-1);
+  const rank = r === "A" ? 1 : r === "J" ? 11 : r === "Q" ? 12 : r === "K" ? 13 : +r;
+  return SUITS.indexOf(su) * 13 + rank - 1;
+}
+function el(parent, cls, style = {}, text) {
+  const e = document.createElement("div");
+  if (cls) e.className = cls;
+  for (const k in style) e.style[k] = typeof style[k] === "number" ? style[k] + "px" : style[k];
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+/* One real card from the atlas. o: dim, glow, lift, ghost (opacity), z, flip (0–1 width), lit. */
+function card(parent, c, x, y, w, o = {}) {
+  const i = typeof c === "number" ? c : cid(c);
+  const a = ATLAS.cards, s = w / a.w, h = Math.round(w * CARD_AR);
+  const col = i % a.cols, row = Math.floor(i / a.cols);
+  const fw = o.flip ?? 1;
+  const e = el(parent, "cd" + (o.dim ? " dim" : "") + (o.glow ? " glow" : "") + (o.lift ? " lift" : "") + (o.lit ? " lit" : ""), {
+    left: x + (w * (1 - fw)) / 2, top: y, width: w * fw, height: h,
+    backgroundImage: `url(${a.url})`,
+    backgroundSize: `${a.W * s * fw}px ${a.H * s}px`,
+    backgroundPosition: `${-(col * a.cw + a.pad) * s * fw}px ${-(row * a.ch + a.pad) * s}px`,
+    borderRadius: Math.max(3, w * 0.075) + "px",
+  });
+  if (o.ghost != null) e.style.opacity = o.ghost;
+  if (o.z != null) e.style.zIndex = o.z;
+  if (o.rot) e.style.transform = `rotate(${o.rot}deg)`;
+  return e;
+}
+/* An empty card place: a chalk outline on the felt. */
+function slot(parent, x, y, w, label, o = {}) {
+  const h = Math.round(w * CARD_AR);
+  const e = el(parent, "slot" + (o.warn ? " warn" : "") + (o.lit ? " lit" : ""), { left: x, top: y, width: w, height: h, borderRadius: Math.max(3, w * 0.075) + "px" });
+  if (label) el(e, "slotlbl", { fontSize: Math.max(10, Math.min(18, w * 0.34)) }, label);
+  return e;
+}
+/* A Mahjong tile (face + its ivory-on-jade body). fw = face width; the image is (56 + 6) × (74 + 6) world units. */
+function tile(parent, face, x, y, fw, o = {}) {
+  const a = ATLAS.tiles, s = fw / 56, k = s / 3;
+  const col = face % a.cols, row = Math.floor(face / a.cols);
+  const e = el(parent, "tl" + (o.dim ? " dim" : "") + (o.free ? " free" : "") + (o.sel ? " sel" : ""), {
+    left: x, top: y, width: 62 * s, height: 80 * s,
+    backgroundImage: `url(${a.url})`,
+    backgroundSize: `${a.W * k}px ${a.H * k}px`,
+    backgroundPosition: `${-(col * a.cw + a.pad) * k}px ${-(row * a.ch + a.pad) * k}px`,
+  });
+  e.style.setProperty("--fw", fw + "px");
+  e.style.setProperty("--fh", (fw * 74) / 56 + "px");
+  e.style.setProperty("--z", o.layer ?? 0);
+  if (o.z != null) e.style.zIndex = o.z;
+  e.appendChild(document.createElement("i"));
+  return e;
+}
+/* The game frame header (unchanged from today's look). */
+function frame(phone, name, glyph, score, time = 0.72) {
+  const f = el(phone, "gf");
+  const ic = el(f, "gfi", {}, glyph);
+  el(f, "gfn", {}, name);
+  el(f, "gfs", {}, String(score));
+  el(f, "gfm", {}, "⋮");
+  const bar = el(f, "gfb");
+  el(bar, "gfbf", { width: Math.round(time * 100) + "%" });
+  return f;
+}
+/* The table: wood rail all round, lit green felt inside. r = rail widths {t, r, b, l}. Returns the felt box. */
+function table(phone, r, opts = {}) {
+  const top = 52;
+  const t = el(phone, "tbl", { left: 0, top, width: W, height: H - top });
+  const felt = el(t, "felt" + (opts.mat ? " mat" : ""), { left: r.l, top: r.t, width: W - r.l - r.r, height: H - top - r.t - r.b });
+  el(felt, "baize");
+  el(felt, "lamp");
+  return { t, felt, x: r.l, y: top + r.t, w: W - r.l - r.r, h: H - top - r.t - r.b, rail: r };
+}
+/* Brass plaques on a rail (in-world HUD). */
+function plaques(parent, y, items, h = 22) {
+  const row = el(parent, "plqrow", { top: y, height: h });
+  for (const it of items) {
+    const p = el(row, "plq");
+    el(p, "plqk", {}, it[0]);
+    el(p, "plqv", {}, it[1]);
+  }
+  return row;
+}
+/* Leather buttons on the bottom rail. */
+function buttons(parent, y, items) {
+  const row = el(parent, "btnrow", { top: y });
+  for (const it of items) el(row, "btn" + (it.gold ? " gold" : ""), {}, it.label);
+  return row;
+}
+/* A small juice word on the felt. */
+function juice(parent, x, y, text, cls = "") {
+  return el(parent, "juice " + cls, { left: x, top: y }, text);
+}
+/* The RUN BANKED marquee (today's every-run finish, in the Cards & Board accent). */
+function banked(phone, stats, total, sub) {
+  el(phone, "dimall");
+  const band = el(phone, "mq");
+  const bulbs = el(band, "bulbs top");
+  const bulbs2 = el(band, "bulbs bot");
+  for (let i = 0; i < Math.floor((W - 16) / 10); i++) {
+    el(bulbs, "bulb" + (i % 3 === 0 ? " on" : ""));
+    el(bulbs2, "bulb" + (i % 3 === 1 ? " on" : ""));
+  }
+  el(band, "mqt", {}, "RUN BANKED");
+  if (sub) el(band, "mqsub", {}, sub);
+  for (const s of stats) {
+    const r = el(band, "mqr");
+    el(r, "mqk", {}, s[0]);
+    el(r, "mqv", {}, s[1]);
+  }
+  const r = el(band, "mqr tot");
+  el(r, "mqk", {}, "Score");
+  el(r, "mqv", {}, String(total));
+  return band;
+}
+/* The gallery around the phones. */
+function gallery(title, intro, frames, notes) {
+  document.title = title + " · Cards & Board redesign (mockup)";
+  const page = el(document.body, "page");
+  const top = el(page, "top");
+  const a = document.createElement("a");
+  a.href = "index.html";
+  a.textContent = "← All four games";
+  a.className = "back";
+  top.appendChild(a);
+  const sz = el(top, "sizes");
+  for (const k of Object.keys(SIZES)) {
+    const b = document.createElement("a");
+    b.href = `?size=${k}`;
+    b.textContent = k.replace("x", " × ");
+    b.className = "sz" + (k === SIZE ? " on" : "");
+    sz.appendChild(b);
+  }
+  el(page, "h1", {}, title);
+  el(page, "intro", {}, intro);
+  const strip = el(page, "strip");
+  frames.forEach((f, n) => {
+    const fig = el(strip, "fig", { width: W });
+    fig.dataset.shot = `${String(n + 1).padStart(2, "0")}-${f.id}`;
+    const hd = el(fig, "fighd");
+    el(hd, "tag" + (f.today ? " today" : ""), {}, f.tag);
+    el(fig, "cap", {}, f.cap);
+    const phone = el(fig, "phone", { width: W, height: H });
+    phone.dataset.phone = "1";
+    f.draw(phone);
+  });
+  if (notes) {
+    const n = el(page, "notes");
+    n.innerHTML = notes;
+  }
+  fitAll();
+}
+/* No text is cut with "…": shrink to 10 px, then allow two lines (data-fit elements, and every plaque, tag and juice word). */
+function fitAll() {
+  const sel = ".plqv, .plqk, .juice, .mqk, .mqv, .slotlbl, .hand, .gfn, .lbl, [data-fit]";
+  for (const e of document.querySelectorAll(sel)) {
+    e.style.whiteSpace = "nowrap";
+    let fs = parseFloat(getComputedStyle(e).fontSize);
+    const box = e.parentElement;
+    const over = () => e.scrollWidth > e.clientWidth + 0.5 || (e.dataset.fitParent && e.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5);
+    while (over() && fs > 10) {
+      fs -= 0.5;
+      e.style.fontSize = fs + "px";
+    }
+    if (over()) e.style.whiteSpace = "normal";
+  }
+}
+
+/* Five Hands: bigger cards, hand names as small tags, the bonus-column step with the columns glowing and no column score before the tap. */
+const FH_ROWS = [
+  ["5C", "5D", "9S", "9H", "KC"],
+  ["2H", "6H", "8H", "JH", "QH"],
+  ["7S", "7C", "7D", "3S", "10D"],
+  ["4C", "5S", "6D", "7H", "8C"],
+  ["AS", "AD", "QC", "QS", "2C"],
+];
+const FH_HAND = [["TWO PAIR", 20], ["FLUSH", 35], ["THREE OF A KIND", 25], ["STRAIGHT", 30], ["TWO PAIR", 20]];
+/* Card size: the five-wide rows take the width, unless the phone's height binds first (375 × 667). */
+function fhSize() {
+  const fw = W - 8, th = H - 52 - 30 - 24;
+  const gap = 4, rg = H > 700 ? 12 : 8, nz = H > 700 ? 120 : 96;
+  const chFit = (th - 10 - nz - 6 - 4 * rg) / 5;
+  return { gap, rg, cw: Math.floor(Math.min((fw - 12 - 4 * gap) / 5, chFit / CARD_AR)) };
+}
+function fhTable(phone, o) {
+  frame(phone, "Five Hands", "♥", o.score, o.time ?? 0.5);
+  const R = { t: 30, l: 4, r: 4, b: 24 };
+  const T = table(phone, R);
+  plaques(T.t, 4, o.plaques);
+  const f = T.felt, fw = T.w;
+  const { gap, rg, cw } = fhSize();
+  const ch = Math.round(cw * CARD_AR);
+  const x0 = Math.round((fw - (5 * cw + 4 * gap)) / 2), y0 = 10;
+  const cx = (k) => x0 + k * (cw + gap), ry = (r) => y0 + r * (ch + rg);
+  const counts = o.counts ?? [5, 5, 5, 5, 5];
+  // The bonus-column glow behind each column (the pick step): gold edges, never a score.
+  if (o.colLit != null) el(f, "colglow on", { left: cx(o.colLit) - 4, top: y0 - 4, width: cw + 8, height: ry(4) + ch - y0 + 8 });
+  if (o.colGlow) for (let k = 0; k < 5; k++) {
+    if (o.picked != null && o.picked !== k) continue;
+    el(f, "colglow" + (o.picked === k ? " on" : ""), { left: cx(k) - 4, top: y0 - 4, width: cw + 8, height: ry(4) + ch - y0 + 8 });
+  }
+  for (let r = 0; r < 5; r++) {
+    for (let k = 0; k < 5; k++) {
+      const x = cx(k), y = ry(r);
+      if (k >= counts[r]) { slot(f, x, y, cw, null, { warn: o.warnEmpty }); continue; }
+      const flipped = (o.flipped || []).includes(r), flipping = o.flipping === r;
+      const rowOn = (o.rowLit || []).includes(r), rowNow = o.rowLighting === r, colOn = o.colLit === k;
+      card(f, flipped ? "back" : FH_ROWS[r][k], x, y, cw, {
+        dim: o.dimAll || (o.picked != null && o.picked !== k && !flipped),
+        lit: (o.colGlow && (o.picked == null || o.picked === k)) || rowOn,
+        glow: o.picked === k || rowNow || colOn,
+        flip: flipping ? 0.3 : 1,
+        z: 10 + r * 6 + k,
+      });
+    }
+    // The row's hand: a small tag on its lower edge (only once the row makes a hand).
+    // In the win (o.rowLit), only rows already lit carry their tag, now with the points they add.
+    const winning = o.rowLit != null, on = winning && ((o.rowLit || []).includes(r) || o.rowLighting === r);
+    const made = winning ? (on ? FH_HAND[r] : null) : o.hands ? o.hands[r] : counts[r] === 5 ? FH_HAND[r] : null;
+    if (made && !(o.flipped || []).includes(r)) {
+      const t = el(f, "hand" + (on ? " on" : ""), { left: cx(0), top: ry(r) + ch - (on ? 12 : 9), width: 5 * cw + 4 * gap }, null);
+      el(t, "handp", {}, on ? `${made[0]} · +${made[1]}` : `${made[0]} · ${made[1]}`);
+    }
+    if ((o.flipped || []).includes(r)) {
+      const plate = el(f, "plate", { left: cx(0) + 10, top: ry(r) + ch / 2 - 17, width: 5 * cw + 4 * gap - 20, height: 34 });
+      el(plate, "platek", {}, FH_HAND[r][0]);
+      el(plate, "platev", {}, `+${FH_HAND[r][1]}`);
+    }
+  }
+  const nzTop = ry(4) + ch + 14;
+  return { T, f, cw, ch, cx, ry, nzTop, nzH: T.h - nzTop - 6, x0 };
+}
+function nextZone(L, o) {
+  const nw = Math.round(L.cw * (H > 700 ? 1.1 : 0.9));
+  const ny = L.nzTop + 6;
+  card(L.f, o.next, L.x0, ny, nw, { glow: true });
+  juice(L.f, L.x0 + nw + 10, ny + 2, `DECK ${o.deck}`);
+  juice(L.f, L.x0 + nw + 10, ny + 20, "TAP A ROW", "pill");
+  const tw = Math.round(L.cw * 0.5);
+  const tx = L.x0 + nw + 10, maxX = L.T.w - tw - 8;
+  o.taken.forEach((c, i) => card(L.f, c, Math.min(maxX, tx + i * Math.max(6, Math.min(14, (maxX - tx) / Math.max(1, o.taken.length - 1)))), ny + 44, tw, { dim: true, z: 40 + i }));
+}
+/* RUN BANKED in Five Hands: the marquee's Score is the only figure on screen, so the header's score steps aside. */
+function fhBanked(p, stats, total, sub) {
+  banked(p, stats, total, sub);
+  p.querySelector(".gfs").style.visibility = "hidden";
+}
+const fhFrames = [
+  { id: "today-pick", tag: "Today", today: true, cap: `Today's pick step: cards ${TODAY.fh} px wide, a "No hand" column on the right, the columns tagged TAP over a "PICK A COLUMN TO ADD" box.`,
+    draw: (p) => { const i = document.createElement("img"); i.className = "today"; i.src = `assets/today/fivehands-${SIZE}-pick.jpg`; p.appendChild(i); } },
+  { id: "new-play", tag: "New · play", cap: `New: cards ${fhSize().cw} px wide (today ${TODAY.fh} px, +${Math.round((fhSize().cw / TODAY.fh - 1) * 100)} %); the rows take the whole width (no hand column); a row's hand shows as a small tag on its edge once it makes one. Next card, deck and the cards taken sit along the bottom. One score only: the header's (the hand points times the level's multiplier); the POINTS pill is gone.`,
+    draw: (p) => {
+      const L = fhTable(p, { score: 78, counts: [4, 4, 3, 3, 3], hands: [["TWO PAIR", 20], null, ["THREE OF A KIND", 25], null, ["PAIR", 15]],
+        plaques: [["Turn", "12/20"], ["Hands", "3/5"]] });
+      nextZone(L, { next: "QH", deck: 31, taken: ["10C", "KH", "3D", "JS", "9C", "4H", "8D"] });
+    } },
+  { id: "bonus-1-columns-glow", tag: "Bonus column · 1", cap: "The bonus-column step: all five rows made, the five columns glow to say one must be tapped. No column's hand or points show before the tap.",
+    draw: (p) => {
+      const L = fhTable(p, { score: 169, colGlow: true, time: 0.22, plaques: [["Turn", "20/20"], ["Hands", "5/5"]] });
+      for (let k = 0; k < 5; k++) juice(L.f, L.cx(k) + L.cw / 2 - 16, L.nzTop - 4, "TAP", "pill");
+      const b = el(L.f, "ask", { left: L.x0, top: L.nzTop + 26, width: L.T.w - 2 * L.x0 });
+      el(b, "askt", {}, "Pick a column to add");
+      el(b, "asks", {}, "Its hand joins your five rows");
+    } },
+  { id: "bonus-2-picked", tag: "Bonus column · 2", cap: "After the tap: only now does the column's hand show, then the reveal line \"This deck's best was N\".",
+    draw: (p) => {
+      const L = fhTable(p, { score: 189, colGlow: true, picked: 1, time: 0.2, plaques: [["Turn", "20/20"], ["Hands", "6/6"]] });
+      const b = el(L.f, "ask on", { left: L.x0, top: L.nzTop + 14, width: L.T.w - 2 * L.x0 });
+      el(b, "askt", {}, "Column 2 · Pair +15");
+      el(b, "asks", {}, "This deck's best was 196");
+    } },
+  { id: "win-1-rows-light", tag: "Win · 1", cap: "Win: every card stays face up. Each row lights in turn with its hand name and the points it adds (rows 1–3 lit, row 4 lighting now, row 5 still to come).",
+    draw: (p) => fhTable(p, { score: 189, rowLit: [0, 1, 2], rowLighting: 3, time: 0.2, plaques: [["Turn", "20/20"], ["Hands", "6/6"]] }) },
+  { id: "win-2-column-lights", tag: "Win · 2", cap: "Then the picked column lights last with its hand and points, before RUN BANKED.",
+    draw: (p) => {
+      const L = fhTable(p, { score: 189, rowLit: [0, 1, 2, 3, 4], colLit: 1, time: 0.2, plaques: [["Turn", "20/20"], ["Hands", "6/6"]] });
+      const t = el(L.f, "hand on", { left: L.x0, top: L.nzTop + 4, width: L.T.w - 2 * L.x0 }, null);
+      el(t, "handp", {}, "COLUMN 2 · PAIR · +15");
+    } },
+  { id: "win-3-run-banked", tag: "Win · banked", cap: "Then RUN BANKED, the one place the multiplier is explained: the five rows and the column make the hand points, times the level's multiplier (scoring unchanged).",
+    draw: (p) => {
+      fhTable(p, { score: 189, rowLit: [0, 1, 2, 3, 4], colLit: 1, time: 0.2, plaques: [["Turn", "20/20"], ["Hands", "6/6"]] });
+      fhBanked(p, [["Rows", "130"], ["Column 2", "+15"], ["Level multiplier", "× 1.3"]], 189, "Two pair · flush · three of a kind · straight · two pair");
+    } },
+  { id: "loss-1-empty", tag: "Loss · 1", cap: "Loss: the clock runs out before the last turns. The cards dim and the empty spaces show, outlined.",
+    draw: (p) => {
+      const L = fhTable(p, { score: 59, counts: [5, 4, 4, 4, 4], dimAll: true, warnEmpty: true, time: 0, hands: [["TWO PAIR", 20], null, ["THREE OF A KIND", 25], null, null],
+        plaques: [["Turn", "16/20"], ["Hands", "2/5"]] });
+      juice(L.f, L.x0, L.nzTop + 10, "TIME · 4 SPACES EMPTY", "pill red");
+    } },
+  { id: "loss-2-run-banked", tag: "Loss · banked", cap: "Then RUN BANKED: the hands made count; no column is added.",
+    draw: (p) => {
+      fhTable(p, { score: 59, counts: [5, 4, 4, 4, 4], dimAll: true, time: 0, hands: [["TWO PAIR", 20], null, ["THREE OF A KIND", 25], null, null],
+        plaques: [["Turn", "16/20"], ["Hands", "2/5"]] });
+      fhBanked(p, [["Rows", "45"], ["Column", "none"], ["Level multiplier", "× 1.3"]], 59, "Time up · 4 spaces empty");
+    } },
+];
+const fhNotes = `
+<h2>What changes</h2>
+<p>Display only; Five Hands' scoring is unchanged (the frames use an example multiplier of 1.3; the live level's multiplier applies).
+One score on screen: the header's. The POINTS pill is gone; the multiplier is explained once, on RUN BANKED.
+The win keeps every card face up and lights each row in turn with its hand and points, then the picked column.
+The "No hand" column goes and each row's hand becomes a small tag on its edge, so the cards take the width:
+${fhSize().cw} px against today's ${TODAY.fh} px on this phone (+${Math.round((fhSize().cw / TODAY.fh - 1) * 100)} %). On 375 × 667 the height binds first
+(five rows plus the next card), so the gain there is small; 25 % on that phone would need the next card beside the rows.</p>
+<p><b>The bonus column:</b> the columns glow and say "Pick a column to add"; no column's hand or points are drawn before the tap (as today).
+<b>"This deck's best was N"</b> needs the deck's exact best on the server at the reveal (today only scripts compute it,
+<code>scripts/cards/fiveHandsBest.ts</code>, about 1 s a deck): a server cost to plan, but no stamp, since nothing scores differently.</p>`;
+gallery("Five Hands", "Today's pick step beside the redesign: a real card table, bigger cards, hand names as small tags, the bonus-column step that never shows a column's score before the tap, then the in-world finishes before RUN BANKED. Round 3: one score (the header), and a win that lights each face-up row in turn.", fhFrames, fhNotes);
+
+</script>
+</body></html>
