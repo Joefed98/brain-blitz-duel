@@ -420,3 +420,12 @@ THREE_VIEWS lists six views: `tilt bomb gravity clayshoot rally beat` (was four)
 append, once and at the end of `runs`, one rallyRev 16 run (Normal's witness log from
 `scripts/fixtures/rally-redesign-witnesses.json`, score 200) and one beatRev 15 run (the bot's flawless Normal log,
 score 200), keeping every stored run as it is. Nothing is appended until Joe says yes.
+
+## arcade-device-bottom-check (noted, no line proposed)
+
+Rally rallyRev 16 and Tempo beatRev 15 fill their slot to the controls, edge to edge (`portraitFill`, the
+`[data-arena-fill]` rule in `src/polish-layout/bottom.css` that keeps only the device's safe inset). The check still
+wants every play column to end 16 px above the screen's bottom, so each fill game fails its 12 lines ("play column ends
+34px / 0px above the bottom of the screen (want 16)"). Wavefront and Spacewalk, which this branch does not touch, fail
+the same 12 lines on this tree today. The fix belongs to whoever brought in the fill rule (the want for a fill game is
+the safe inset, not 16 px); no line is proposed here.
