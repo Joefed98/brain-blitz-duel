@@ -288,7 +288,7 @@ button.reveal-strip-main {
    lets the strip take no more height than main's score rows, so every board keeps at least today's size. */
 @media (min-height: 721px) and (max-width: 600px) {
   .reveal-strip-row {
-    height: 56px;
+    height: 55px;
   }
   .reveal-strip-score {
     font-size: 42px;
