@@ -96,6 +96,7 @@ import {
 } from "./cards";
 import { decodeBlockfallRun, replayBlockfallRun } from "./blockfall";
 import { decodeAlleyRollRun, replayAlleyRollRun } from "./alleyroll";
+import { decodeDownhillRun, replayDownhillRun } from "./downhill";
 import { decodeJunctionRun, replayJunctionRun } from "./junction";
 import { decodeInkBridgeRun, replayInkBridgeRun } from "./inkBridge";
 import { decodeBurstRun, replayBurstRun } from "./burst";
@@ -1868,6 +1869,41 @@ function gradeUnderRev(
         desyncTick: run.desyncTick,
         inputs: decodeAlleyRollRun(answer).events.length,
         claimedScore: decodeAlleyRollRun(answer).claimedScore,
+        ...(run.reason ? { reason: run.reason } : {}),
+      };
+      break;
+    }
+    // Downhill (Sports, Dec 2026, downhillRev 1): the lean / push / tuck log replayed on the stored seed and level.
+    case "downhill": {
+      const replayStart = performance.now();
+      const run = replayDownhillRun(puzzle.seed, answer, puzzle.level ?? null);
+      revealRun = run;
+      arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+      isCorrect = run.finished && run.gates === run.gatesDealt;
+      correctCount = run.gates;
+      errors = run.gatesDealt - run.gates;
+      score = run.score;
+      extraDetail = {
+        downhillRev: puzzle.downhillRev,
+        ...(puzzle.level ? { level: puzzle.level } : {}),
+        gates: run.gates,
+        gatesDealt: run.gatesDealt,
+        gold: run.gold,
+        goldDealt: run.goldDealt,
+        poles: run.poles,
+        pushes: run.pushes,
+        halfPushes: run.halfPushes,
+        finished: run.finished,
+        time: run.time,
+        par: run.par,
+        ...Object.fromEntries(run.parts.map((p) => [`part_${p.key}`, p.points])),
+        endedSeconds: run.endedSeconds,
+        flagged: run.flagged,
+        clientLag: run.clientLag,
+        clientTick: run.clientTick,
+        desyncTick: run.desyncTick,
+        inputs: decodeDownhillRun(answer).events.length,
+        claimedScore: decodeDownhillRun(answer).claimedScore,
         ...(run.reason ? { reason: run.reason } : {}),
       };
       break;

@@ -1,0 +1,324 @@
+/**
+ * Downhill's stage, reveal and intro example (downhillRev 1, Sports, Dec 2026; docs/arcade-standard/downhill.md).
+ *
+ * The controls (Joe's gallery #724): a lean (kind 7, −64 … 64) sent on ticks where it changes, and a pole push, tuck
+ * or stand (kind 10) sent on the tick it is asked for:
+ *  - drag: wherever the finger goes down, its sideways movement from there leans the skier (full lean 70 world px
+ *    away); lifting the finger runs straight again (and stands up from a tuck);
+ *  - swipe down: a quick flick of DOWNHILL_SWIPE_PX down within DOWNHILL_SWIPE_TICKS, mostly vertical, is a pole push
+ *    (it counts only while the skis run flat; the rings round his boots show the beat);
+ *  - hold still: a finger kept within DOWNHILL_HOLD_PX for DOWNHILL_HOLD_TICKS tucks (sliding to lean ends it);
+ *  - keys (a computer): ← and → lean hard while held, ↑ or Space pushes, ↓ held tucks;
+ *  - tilt (an option): the TILT pill asks for motion readings once (iPhone needs the tap) and sets "straight" at the
+ *    angle the phone is held; tilting the phone then leans (src/lib/arcade/downhillTilt.ts). A finger on the screen
+ *    or a held key wins over the tilt while it lasts.
+ *
+ * The world draws in 3D (src/lib/three/games/downhill3d.ts, the chase camera behind Captain Joulz) when the 3D switch
+ * is on for Downhill and the device allows; otherwise, and always with reduced motion, Battery saver or no WebGL, the 2D
+ * renderer draws. The sim, the input log and the pointer mapping are the same either way.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArtStill } from "@/components/puzzles/ArtStill";
+import { ArcadeCanvasStage, type PointerPayload } from "@/components/puzzles/ArcadeCanvasStage";
+import type { ArcadeInputEvent } from "@/lib/arcade/engine";
+import { downhillCheckpoint, downhillClock, DH_CHECKPOINT_INTERVAL, DH_GATES, DH_GOLD, DH_INPUT_ACT, DH_INPUT_LEAN, DH_LEAN_MAX, DH_PUSH, DH_STAND, DH_TUCK, type DownhillState } from "@/lib/arcade/downhill";
+import { downhillSounds } from "@/lib/fx/gameSounds";
+import { DH_HUD_H, DH_HUD_W } from "@/lib/arcade/downhillHud.renderer";
+import { DOWNHILL_BG, DOWNHILL_WORLD_H, DOWNHILL_WORLD_W, downhillAmbient, downhillArtGame, downhillPlayGame, downhillScene } from "@/lib/arcade/downhill.renderer";
+import { useDownhillTilt, type TiltStatus } from "@/lib/arcade/downhillTilt";
+import { downhillDealOf, DOWNHILL_TIME_MS, encodeDownhillRun, replayDownhillRun, type DownhillResult } from "@/lib/duel/downhill";
+import type { PuzzleInstructions } from "@/lib/duel/instructions";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import type { DownhillPuzzleData } from "@/lib/duel/types";
+import { DownhillRunPicture } from "./downhillRunPicture";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
+
+export const DOWNHILL_NAME = "Downhill";
+/** A drag this many world px sideways from where the finger went down is full lean. */
+export const DOWNHILL_DRAG_FULL = 70;
+
+const clampLean = (v: number) => Math.max(-DH_LEAN_MAX, Math.min(DH_LEAN_MAX, Math.round(v)));
+
+/** The intro still's autopilot: lean for the next gate's centre (a picture only, never a run). */
+function introInput(state: DownhillState): ArcadeInputEvent | null {
+  const g = state.plan.gates[state.next];
+  if (!g) return null;
+  const ticks = Math.max(6, (g.y * 256 - state.py) / Math.max(1, state.vy));
+  const want = (g.x * 256 - state.px) / ticks;
+  const lean = clampLean(((want - state.vx * 0.5) * DH_LEAN_MAX) / state.lv.lat);
+  return lean === state.lean ? null : { t: state.tick + 1, k: DH_INPUT_LEAN, a: lean, b: 0, c: 0, d: 0 };
+}
+
+function DownhillIntroExample() {
+  const game = useMemo(() => downhillArtGame(), []);
+  return (
+    <ArtStill
+      game={game}
+      worldW={DOWNHILL_WORLD_W}
+      worldH={DOWNHILL_WORLD_H}
+      seed={11}
+      ticks={520}
+      input={introInput}
+      caption="Drag to lean, swipe down to push, hold still to tuck. Ski every gate, grab the gold flags, beat par."
+    />
+  );
+}
+
+const TILT_LABEL: Record<TiltStatus, string> = {
+  off: "Tilt",
+  asking: "Asking",
+  on: "Tilt on",
+  denied: "No tilt",
+  unsupported: "No tilt",
+};
+
+/** The TILT button over the arena's foot (one tap asks for motion readings; a second turns tilt off). */
+function TiltButton({ status, onTap }: { status: TiltStatus; onTap: () => void }) {
+  // The pill is sized in the HUD's own units (DH_HUD_W x DH_HUD_H), so it sits in the strip beside the KM/H pill at
+  // every arena size, exactly as the canvas HUD scales (display only).
+  const ref = useRef<HTMLButtonElement | null>(null);
+  const [k, setK] = useState<{ x: number; y: number }>({ x: 1, y: 1 });
+  useEffect(() => {
+    const host = ref.current?.parentElement;
+    if (!host || typeof ResizeObserver === "undefined") return;
+    const measure = () => {
+      const w = host.clientWidth;
+      const h = host.clientHeight;
+      if (w > 0 && h > 0) setK((old) => (Math.abs(old.x - w / DH_HUD_W) < 0.001 && Math.abs(old.y - h / DH_HUD_H) < 0.001 ? old : { x: w / DH_HUD_W, y: h / DH_HUD_H }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    return () => ro.disconnect();
+  }, []);
+  if (status === "unsupported") return null;
+  const on = status === "on";
+  return (
+    <button
+      ref={ref}
+      type="button"
+      data-downhill-tilt={status}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation();
+        onTap();
+      }}
+      aria-pressed={on}
+      aria-label={on ? "Tilt steering on: tap to turn it off" : "Steer by tilting the phone"}
+      className="absolute right-0 top-0 z-10 flex items-start justify-end"
+      style={{ minHeight: 44, minWidth: 88, background: "transparent", paddingTop: 8 * k.y, paddingRight: 6 * k.x }}
+    >
+      {/* The gallery's TILT pill at the strip's right end (a 44 px target round the strip's 26-unit pill). */}
+      <span
+        className="rounded-full font-extrabold uppercase"
+        style={{
+          fontSize: Math.max(10, 11 * k.x),
+          letterSpacing: "0.08em",
+          lineHeight: `${26 * k.x - 2}px`,
+          paddingLeft: 10 * k.x,
+          paddingRight: 10 * k.x,
+          background: on ? "var(--jz-gold)" : "var(--jz-scrim)",
+          color: on ? "var(--jz-on-gold)" : "var(--jz-text-2)",
+          border: "1px solid var(--jz-line)",
+        }}
+      >
+        {TILT_LABEL[status]}
+      </span>
+    </button>
+  );
+}
+
+/** A swipe down this many world px within DOWNHILL_SWIPE_TICKS, mostly vertical, is a pole push. */
+export const DOWNHILL_SWIPE_PX = 40;
+export const DOWNHILL_SWIPE_TICKS = 12;
+/** A finger held within this many world px of where it settled for DOWNHILL_HOLD_TICKS is a tuck. */
+export const DOWNHILL_HOLD_PX = 6;
+export const DOWNHILL_HOLD_TICKS = 30;
+
+function DownhillStage({ puzzle, locked, onSubmit, onDraftAnswer }: PuzzleStageProps) {
+  const data = downhillDealOf(puzzle);
+  const level = data?.level ?? null;
+  const game = useMemo(() => downhillPlayGame(level), [level]);
+  /** The lean from each control, and whether the player has touched any control yet. */
+  const drag = useRef<{ x0: number; lean: number } | null>(null);
+  const held = useRef(new Set<string>());
+  const tiltLean = useRef<number | null>(null);
+  const started = useRef(false);
+  /** The sim tick the stage last stepped (gestures are timed in ticks). */
+  const tickNow = useRef(0);
+  /** The finger's recent points (world px, tick) for the swipe, and where it settled for the hold. */
+  const trail = useRef<{ x: number; y: number; t: number }[]>([]);
+  const hold = useRef<{ x: number; y: number; since: number; sent: boolean } | null>(null);
+  /** Pole pushes and tuck / stand asked for, sent one a tick before the lean. */
+  const acts = useRef<number[]>([]);
+  const lastSwipe = useRef(-99);
+  const tucked = useRef(false);
+  const tilt = useDownhillTilt((lean) => {
+    tiltLean.current = lean;
+    started.current = true;
+  });
+
+  /** The lean the controls ask for now: a finger first, then keys, then tilt, else straight. */
+  const wanted = (): number => {
+    if (drag.current) return drag.current.lean;
+    if (held.current.has("ArrowLeft") || held.current.has("ArrowRight")) return (held.current.has("ArrowRight") ? DH_LEAN_MAX : 0) - (held.current.has("ArrowLeft") ? DH_LEAN_MAX : 0);
+    if (tilt.status === "on" && tiltLean.current !== null) return tiltLean.current;
+    return 0;
+  };
+
+  const act = (a: number) => {
+    if (acts.current.length < 3) acts.current.push(a);
+  };
+
+  const pointer = (kind: "down" | "move" | "up", x: number, y: number): PointerPayload | null => {
+    started.current = true;
+    const t = tickNow.current;
+    if (kind === "down") {
+      drag.current = { x0: x, lean: 0 };
+      trail.current = [{ x, y, t }];
+      hold.current = { x, y, since: t, sent: false };
+    } else if (drag.current) {
+      drag.current.lean = clampLean(((x - drag.current.x0) * DH_LEAN_MAX) / DOWNHILL_DRAG_FULL);
+      trail.current.push({ x, y, t });
+      while (trail.current.length > 1 && t - trail.current[0]!.t > DOWNHILL_SWIPE_TICKS) trail.current.shift();
+      // A quick swipe down: a pole push (once a swipe).
+      const first = trail.current[0]!;
+      const dy = y - first.y;
+      const dx = Math.abs(x - first.x);
+      if (dy >= DOWNHILL_SWIPE_PX && dx * 2 <= dy && t - lastSwipe.current > DOWNHILL_SWIPE_TICKS) {
+        lastSwipe.current = t;
+        act(DH_PUSH);
+        trail.current = [{ x, y, t }];
+      }
+      // Moving the finger resets the hold.
+      const h = hold.current;
+      if (h && Math.hypot(x - h.x, y - h.y) > DOWNHILL_HOLD_PX) hold.current = { x, y, since: t, sent: false };
+      if (kind === "up") {
+        drag.current = null;
+        hold.current = null;
+        trail.current = [];
+        if (tucked.current) act(DH_STAND);
+      }
+    }
+    return { k: DH_INPUT_LEAN, a: wanted(), b: 0, c: 0 };
+  };
+
+  const tickInput = (state: DownhillState): PointerPayload | null => {
+    tickNow.current = state.tick;
+    tucked.current = state.tuck === 1;
+    if (!started.current) return null;
+    // A finger held still long enough tucks.
+    const h = hold.current;
+    if (h && !h.sent && !tucked.current && state.tick - h.since >= DOWNHILL_HOLD_TICKS) {
+      h.sent = true;
+      act(DH_TUCK);
+    }
+    const a = acts.current.shift();
+    if (a !== undefined) return { k: DH_INPUT_ACT, a, b: 0, c: 0 };
+    return { k: DH_INPUT_LEAN, a: wanted(), b: 0, c: 0 };
+  };
+
+  return (
+    <ArcadeCanvasStage
+      diagKey="downhill"
+      label={`${DOWNHILL_NAME}: drag left or right to lean the skier through the gates; swipe down to push, hold still to tuck`}
+      background={DOWNHILL_BG}
+      fitWorld
+      scene={downhillScene}
+      ambient={downhillAmbient}
+      sounds={downhillSounds}
+      // The finishes play out in the world before the reveal (the gallery: the hockey stop, the bulbs and UNDER PAR on a
+      // finish; the floodlights going out and TIME at the buzzer). Display only: the answer is the run as it ended.
+      endHoldMs={(state: DownhillState) => (state.ended === 1 ? DOWNHILL_WIN_HOLD_MS : state.ended === 2 ? DOWNHILL_LOSS_HOLD_MS : 0)}
+      seed={data?.seed ?? 1}
+      enabled={data !== null}
+      locked={locked}
+      worldW={DOWNHILL_WORLD_W}
+      worldH={DOWNHILL_WORLD_H}
+      game={game}
+      checkpoint={downhillCheckpoint}
+      interval={DH_CHECKPOINT_INTERVAL}
+      encodeRun={encodeDownhillRun}
+      pointer={(kind, x, y) => pointer(kind, x, y)}
+      tickInput={tickInput}
+      view3d="downhill"
+      keys={(kind, key) => {
+        if (key === "ArrowUp" || key === " " || key === "Space" || key === "Spacebar") {
+          started.current = true;
+          if (kind === "down") act(DH_PUSH);
+          return true;
+        }
+        if (key === "ArrowDown") {
+          started.current = true;
+          if (kind === "down" && !held.current.has(key)) act(DH_TUCK);
+          if (kind === "up") act(DH_STAND);
+          if (kind === "down") held.current.add(key);
+          else held.current.delete(key);
+          return true;
+        }
+        if (key !== "ArrowLeft" && key !== "ArrowRight") return false;
+        started.current = true;
+        if (kind === "down") held.current.add(key);
+        else held.current.delete(key);
+        return true;
+      }}
+      overlay={<TiltButton status={tilt.status} onTap={() => (tilt.status === "on" ? tilt.stop() : void tilt.start())} />}
+      onSubmit={(answer) => onSubmit(answer)}
+      onDraftAnswer={onDraftAnswer}
+    />
+  );
+}
+
+/** How long the finishes play in the world before the reveal (ms): the gallery's win and loss timelines. */
+export const DOWNHILL_WIN_HOLD_MS = 3800;
+export const DOWNHILL_LOSS_HOLD_MS = 3000;
+
+/** The reveal's headline for a replayed run. */
+export function downhillLine(r: Pick<DownhillResult, "finished" | "time" | "par" | "gates" | "gold" | "poles">): string {
+  const how = r.finished ? `Finished in ${downhillClock(r.time)} (par ${downhillClock(r.par)})` : "Out of time";
+  return `${how} · ${r.gates} of ${DH_GATES} gates · ${r.gold} of ${DH_GOLD} gold${r.poles ? ` · ${r.poles} pole${r.poles === 1 ? "" : "s"} hit` : ""}`;
+}
+
+function DownhillReveal({ puzzle, myAnswer }: PuzzleRevealProps) {
+  // The run's picture (the gallery's reveal): the same the arcade reveal draws over the stored breakdown.
+  return myAnswer && downhillDealOf(puzzle) ? <DownhillRunPicture puzzle={puzzle} myAnswer={myAnswer} /> : null;
+}
+
+/**
+ * Everything a PuzzleDefinition needs but key ("downhill"), category (Sports, added in the second half) and generate
+ * (`generateDownhill(roomSeed, level)` from src/lib/duel/downhill.server.ts). `timeLimitMs` is the round's clock.
+ */
+export const downhillPuzzleParts = {
+  name: DOWNHILL_NAME,
+  timeLimitMs: DOWNHILL_TIME_MS,
+  revealMs: 6_000,
+  /** Graded by the server's replay, never by the phone. */
+  check: () => false,
+  revealHeading: "Your run",
+  instructions: {
+    goal: "Ski the slalom: through every gate, as fast as you can.",
+    how: [
+      { action: "Drag left or right", detail: "to lean; let go to run straight. Leaning hard turns fast but costs speed." },
+      { action: "Pass between", detail: "each gate's inner poles. Clip a pole or a flag panel and you slow down." },
+      { action: "Swipe down", detail: "to push with your poles as the rings meet round your boots (only while your skis run straight)." },
+      { action: "Hold still", detail: "to tuck: faster, but you turn wider. Slide to lean and the tuck ends." },
+      { action: "Tilt:", detail: "tap TILT to steer by tilting the phone instead." },
+    ],
+    score: "Gates: every gate counts the same, up to 130. Gold flags: 3 for each of 10, up to 30. Speed: finish by the par time for all 40, none 3 seconds after it. Total 200.",
+  } satisfies PuzzleInstructions,
+  IntroExample: DownhillIntroExample,
+  Stage: DownhillStage,
+  Reveal: DownhillReveal,
+  RunPicture: DownhillRunPicture,
+};
+
+export { DownhillStage, DownhillReveal, DownhillIntroExample };
+
+/** The seed is dealt on the server from the level's proved list; every run is replayed there for scoring. */
+export const downhillPuzzle: PuzzleDefinition = {
+  key: "downhill",
+  category: "arcade",
+  ...downhillPuzzleParts,
+  name: gameDisplayName("downhill"),
+  generate: () => ({ type: "downhill", seed: 1, downhillRev: 1 }) satisfies DownhillPuzzleData,
+};

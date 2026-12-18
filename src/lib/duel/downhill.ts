@@ -1,0 +1,82 @@
+/**
+ * Downhill's round plumbing (downhillRev 1, Sports, Dec 2026; docs/arcade-standard/downhill.md): the phone sends its
+ * lean log; the server replays it on the STORED seed (a seed from the level's proved deal, downhillDeal.server.ts) at
+ * the stored level and keeps its own score (makeArcadeRun).
+ *
+ * Registered (the second half, Dec 2026): the puzzle shape is types.ts's DownhillPuzzleData; `downhillDealOf` reads a
+ * stored puzzle and refuses anything that is not a Downhill deal on downhillRev 1.
+ */
+import type { Level } from "@/lib/levels/levels";
+import { LEVELS } from "@/lib/levels/levels";
+import {
+  downhillCheckpoint, downhillGameFor, downhillLevelOf, downhillStdParts, DH_CHECKPOINT_INTERVAL, DH_CHECKPOINT_KEYS, DH_GATES, DH_GOLD, DOWNHILL_REV,
+  type DownhillCheckpoint, type DownhillState,
+} from "@/lib/arcade/downhill";
+import type { StdPart } from "@/lib/arcade/arcadeStandard";
+import { makeArcadeRun, type FlatReplay } from "./arcadeRun";
+
+export type { DownhillPuzzleData } from "./types";
+import type { DownhillPuzzleData } from "./types";
+
+/** The round's clock (types.ts): the 60 s run + 3 s, as the other arcade games. */
+export { DOWNHILL_TIME_MS } from "./types";
+
+/** A stored puzzle read as Downhill's, or null (an unregistered stage reads its puzzle through this). */
+export function downhillDealOf(puzzle: unknown): DownhillPuzzleData | null {
+  if (!puzzle || typeof puzzle !== "object") return null;
+  const p = puzzle as Record<string, unknown>;
+  if (p["type"] !== "downhill" || typeof p["seed"] !== "number" || !Number.isInteger(p["seed"]) || p["downhillRev"] !== DOWNHILL_REV) return null;
+  const level = p["level"];
+  if (level !== undefined && !(typeof level === "string" && (LEVELS as readonly string[]).includes(level))) return null;
+  return p as unknown as DownhillPuzzleData;
+}
+
+const runs = new Map<Level, ReturnType<typeof makeArcadeRun<DownhillState, DownhillCheckpoint>>>();
+function runFor(level?: Level | null) {
+  const key = downhillLevelOf(level);
+  let r = runs.get(key);
+  if (!r) {
+    r = makeArcadeRun<DownhillState, DownhillCheckpoint>({ tag: "downhill", game: downhillGameFor(key), checkpoint: downhillCheckpoint, keys: DH_CHECKPOINT_KEYS, interval: DH_CHECKPOINT_INTERVAL });
+    runs.set(key, r);
+  }
+  return r;
+}
+
+export const encodeDownhillRun = runFor("normal").encode;
+export const decodeDownhillRun = runFor("normal").decode;
+
+export interface DownhillResult extends FlatReplay<DownhillState, DownhillCheckpoint> {
+  finished: boolean;
+  /** The finish tick (0 when not finished). */
+  time: number;
+  par: number;
+  gates: number;
+  gatesDealt: number;
+  gold: number;
+  goldDealt: number;
+  poles: number;
+  /** Pole pushes: full and half. */
+  pushes: number;
+  halfPushes: number;
+  parts: StdPart[];
+}
+
+/** The single place a Downhill score is worked out. */
+export function replayDownhillRun(seed: number, raw: string, level?: Level | null): DownhillResult {
+  const r = runFor(level).replay(seed, raw);
+  const s = r.state;
+  return {
+    ...r,
+    finished: s.ended === 1,
+    time: s.ended === 1 ? s.endTick : 0,
+    par: s.plan.par,
+    gates: s.passed,
+    gatesDealt: DH_GATES,
+    gold: s.gold,
+    goldDealt: DH_GOLD,
+    poles: s.poles,
+    pushes: s.pushes,
+    halfPushes: s.halfPushes,
+    parts: downhillStdParts(s) ?? [],
+  };
+}

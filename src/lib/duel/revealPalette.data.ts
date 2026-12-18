@@ -26,6 +26,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   cross: ["#2342C1", "#182D83", "#0A1236"],
   curling: ["#145671", "#0E3B4E", "#061820"],
   dig: ["#145A4E", "#0D3D35", "#061916"],
+  downhill: ["#912C2C", "#631E1E", "#290C0C"],
   dual: ["#912C2C", "#631E1E", "#290C0C"],
   equation: ["#195B37", "#113E25", "#07190F"],
   fences: ["#145A4E", "#0D3D35", "#061916"],
