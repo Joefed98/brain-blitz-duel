@@ -100,6 +100,8 @@ import { BULLSEYE_REV_COMEBACK, FP_RUN_TICKS } from "@/lib/arcade/flight10";
 /** Flightpath bullRev 10's round clock: its 60 s of arrows and the arcade slack. */
 const FLIGHT10_TIME_MS = (FP_RUN_TICKS / 60) * 1000 + 3000;
 import { flightDealSeedV10 } from "./flightDealV10.server";
+import { swerveDealSeedV2 } from "./swerveDealV2.server";
+import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import type {
   BinTossPuzzleData,
   BullseyePuzzleData,
@@ -268,8 +270,17 @@ export function pinBlockfallPreLevels(on: boolean): boolean {
   return setDealPin("blockfallPreLevels", on);
 }
 
-export function generateSwerve(): SwervePuzzleData {
-  return { type: "swerve", seed: arcadeSeed() };
+export function generateSwerve(level?: unknown): SwervePuzzleData {
+  if (dealPinned("swervePreComeback")) return { type: "swerve", seed: arcadeSeed() };
+  // Swerve's comeback (swerveRev 2, the rock field, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): every
+  // level deals from its own proved deal (swerveDealV2.server.ts); `level` is stamped off Normal.
+  const at = level === "easy" || level === "hard" || level === "expert" ? level : "normal";
+  return { type: "swerve", seed: swerveDealSeedV2(at, arcadeSeed()), swerveRev: SWERVE_REV_COMEBACK, ...(at === "normal" ? {} : { level: at }) };
+}
+
+/** Checks written for the five-lane runner: deal Swerve unstamped as before the comeback (returns the previous setting). */
+export function pinSwervePreComeback(on: boolean): boolean {
+  return setDealPin("swervePreComeback", on);
 }
 
 export function generateSkyline(level?: Level): SkylinePuzzleData {

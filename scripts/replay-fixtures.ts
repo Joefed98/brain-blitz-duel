@@ -76,6 +76,8 @@ const REV_KEY: Record<string, string> = {
   curling: "curlRev",
   blockfall: "blockfallRev",
   alleyroll: "alleyRollRev",
+  // Swerve's comeback (18 Dec 2026): the rock field.
+  swerve: "swerveRev",
 };
 
 /** A fixed seed per game, so a rebuild deals the same rooms (the generator's own seed is overwritten where it is free). */

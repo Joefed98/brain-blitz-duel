@@ -1,0 +1,55 @@
+# Swerve (`swerve`) on the arcade scoring standard — swerveRev 2
+
+## Swerve's comeback (swerveRev 2, 18 Dec 2026)
+
+Swerve came back to rooms on 18 Dec 2026 as a flight through a rock field (comebacks build 1, Joe's signed gallery
+round 2, `docs/mockups/retired-return-dec-2026/swerve/` on draft PR 754), born on the standard. Rooms deal swerveRev 2 at
+every level; unstamped rounds (the five-lane coin runner, never on the standard, 150 at most) replay, score and draw
+exactly as before (`comebacks-legacy-check`). Sim `src/lib/arcade/swerve2.ts`, camera `swerveLayout.ts`, 2D art
+`swerve2.renderer.ts`, 3D view `src/lib/three/games/swerve3d.ts` (behind the 3D switch), stage `Swerve2Stage`
+(`src/puzzles/swerve.tsx`), replay `replaySwerve2Run(seed, raw, level)` (`src/lib/duel/swerve2.ts`), proved deal
+`src/lib/duel/swerveDealV2.server.ts` (`bun scripts/swerve2-deal.ts`), oracle `scripts/swerve2-oracle.ts`, check
+`swerve2-check`.
+
+- 60 s. The ship flies itself forward at 12 u a tick through a seeded field; the player steers it inside a fixed box
+  (±110 × ±70 u). One input kind (k1): the steer target `a`/`b` (u) and Fire held `c` (0 or 1), sent on the tick it
+  changes. The ship moves toward its target at most 4 u a tick.
+- Bolts every 15 ticks while Fire is held, straight ahead, 2400 u reach. A bolt breaks a teal rock: a big one (r 26)
+  splits into two small ones (r 14) drifting apart on seeded lines (Easy: it shatters), a small one shatters. A broken
+  rock leaves a cloud of shards (3 from a big, 2 from a small); the ship collects a cloud it flies through. Iron rocks
+  (r 22, Hard's canyon walls r 30) never break and stop bolts and the Lance.
+- Touching a rock costs a shield (3); the third ends the run. A rock passed inside the level's band round it (Easy 14 u,
+  Normal 10, Hard 8, Expert 6) without touching is a near miss: it fills one of the meter's five segments. With the meter
+  full, Fire fires the Lance: one beam (r 6, 720 u reach) that breaks every teal rock on its line and empties the meter.
+- Easy's bolts lock onto the rock under the gold sight ring (28 u). Normal adds splits and iron; Hard turning clusters
+  (iron in the ring) and iron canyons; Expert drifting rocks (arrows as they enter), a debris storm hiding the far field
+  for a stretch, and the thinnest band.
+- The field: 56 waves 720 u apart from 1440 u, each on a seeded waypoint line that wanders at most 30 u a wave. The
+  block repeats near-miss and big-rock waves with a Lance column every tenth wave, so every dealt field holds at least 60 shards,
+  20 near misses and 10 Lance breaks for a run that flies it clean.
+
+| Part         | Max | How it pays                                            |
+| ------------ | --: | ------------------------------------------------------ |
+| Shards       | 100 | a straight line on shards collected, full at 60        |
+| Near misses  |  40 | 2 for each rock passed close without touching, to 20   |
+| Lance breaks |  30 | 3 for each teal rock a Lance breaks, to 10             |
+| Untouched    |  30 | 10 for each shield still up when you fly out the field |
+
+Untouched pays only on flying out of the field (a run whose shields go keeps none). No input scores 0; a run that
+played and earned nothing scores 1.
+
+**Proved deal**: for each level, the seeds of the 260 candidates on which the oracle (it flies the field's line, shoots
+each big rock and fires the Lance at each column) scores exactly 200 through the server's grade of the dealt puzzle,
+unflagged: 260 of 260 at every level (`swerve2-check` replays a sample, all of them with `CHECKS_FULL=1`).
+
+**Skill bot** (`scripts/arcade-skill-bands/bots/swerve.ts`): the perfect tier is the oracle; the others fly the safe
+line (the band plus 4 u from the near rock), move to each wave a human reaction late, fire ahead unless the big rock is
+within 300 u, dodge whole rocks within 300 u, and plan a column wave without charge beside the column; a slip costs a
+move or a shot. `--rev=now`, Normal, 20 seeds, median (p10 to p90): Average 132 (105 to 150), Good 174 (105 to 190),
+Great 200 (175 to 200), Near-perfect 200 (200 to 200).
+
+**Art bounds** (CLAUDE.md rule 3, `swerve2-check` section 5): the 2D rock outline swings between 0.995 and 1 of the
+sim's radius (32 points; at most 1.3 px off at the ship on a 430 px phone); the 3D rock is an icosphere of detail 5
+whose faces sit within ±0.4 % of the radius (about 1 px). The ship's wing tips are 9.88 u out (2D) and 9.98 u with the
+bevel (3D) of the sim's 10 u ship. The rocks are squashed in depth (×0.3) in both views so a rock reads as its circle at
+the ship. Display-only scenery rocks fly well outside the box (never within reach of the ship).

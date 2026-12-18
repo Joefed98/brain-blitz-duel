@@ -51,6 +51,7 @@ import { PS_REV, PS_STD_SPEC, PS_V2_BAND_CURVE } from "./cards/pokerSquares";
 import { FH_REV, FH_STD_SPEC, FH_V4_BAND_CURVE } from "./cards/fiveHands";
 import { BLOCKFALL_REV_CHAIN, BF_CHAIN_SPEC, BF_V2_BAND_CURVE } from "./blockfall";
 import { ALLEYROLL_REV_COMEBACK, AR3_BAND_CURVE, AR3_STD_SPEC } from "./ringer3";
+import { SWERVE_REV_COMEBACK, SV_BAND_CURVE, SV_STD_SPEC } from "./swerve2";
 import { MOON_GESTURE_STD_SPEC, MOON_V5_BAND_CURVE } from "./ricochetNinja";
 import { PY_REV_OC, PY_OC_STD_SPEC, PY_V2_BAND_CURVE } from "./cards/pyramid";
 import { GS_REV, GS_STD_SPEC, GS_V1_BAND_CURVE } from "./cards/golfSol";
@@ -240,6 +241,8 @@ export const LIVE_BANDS = {
   // Ringer (alleyRollRev 2, 3 Nov 2026): the cup stack and the gold cup, four parts.
   // Ringer's comeback (alleyRollRev 3, 18 Dec 2026): spin, speed lanes, the turning ring with a called cup, banks; four parts.
   alleyroll: { field: "alleyRollRev", rev: ALLEYROLL_REV_COMEBACK, curve: AR3_BAND_CURVE, std: AR3_STD_SPEC, born: true },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): born on the arcade standard (the unstamped lane runner had no band).
+  swerve: { field: "swerveRev", rev: SWERVE_REV_COMEBACK, curve: SV_BAND_CURVE, std: SV_STD_SPEC, born: true },
   // Iron Wall (id bastion) bastionRev 3 (3 Nov 2026: eased waves 4–5, a 90 ms green zone, the drones); the tank-defence
   // shooter was born on the arcade scoring standard at bastionRev 2 (the original Bastion, unstamped, never had a score band).
   // bastionRev 4 (15 Nov 2026, the difficulty levels): a gentler game at Easy, Normal and Hard (bastionRev 3's game is

@@ -24,6 +24,7 @@ import { GOLFSOL_FX } from "./cards/golfSol.renderer";
 import { MUGGINS_FX } from "./cards/muggins.renderer";
 import { BLOCKFALL_FX, BF_VIEW } from "./blockfall.renderer";
 import { ALLEYROLL_FX } from "./alleyroll.renderer";
+import { SWERVE_FX } from "./swerve2.renderer";
 import { NINJA_FX } from "./ricochetNinja.renderer";
 import { BASTION_FX } from "./bastionTank.renderer";
 import { px } from "./engine";
@@ -307,6 +308,8 @@ export const ARCADE_GAME_WORLDS = {
   alleyroll: "fairground",
   // Ricochet (ricoRev 2, 1 Nov 2026): the ninja wall-climb on a night temple.
   ricochet: "realworld",
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026): the deep-space rock field.
+  swerve: "space",
 } as const satisfies Record<string, ArcadeWorld>;
 
 export type ArcadeFxGame = keyof typeof ARCADE_GAME_WORLDS;
@@ -1913,6 +1916,7 @@ export const ARCADE_PLAY_VIEWS: Partial<Record<keyof typeof ARCADE_FX_SPECS, { w
   blockfall: BF_VIEW,
   bintoss: { width: 430, height: 792 },
   bullseye: { width: 390, height: 800 },
+  swerve: { width: 390, height: 792 },
   minigolf: { width: 390, height: 720 },
   matchup: { width: 390, height: 760 },
   bubble: { width: 344, height: 646 },
@@ -1970,6 +1974,8 @@ export const ARCADE_FX_SPECS = {
   curling: CURLING_FX_V4,
   blockfall: BLOCKFALL_FX,
   alleyroll: ALLEYROLL_FX,
+  // Swerve's comeback (swerveRev 2): its events for the moments; the art draws its own tags.
+  swerve: SWERVE_FX,
 } satisfies Record<ArcadeFxGame, ArcadeFxSpec<never>>;
 
 /* ============================ Engine word games ============================ */

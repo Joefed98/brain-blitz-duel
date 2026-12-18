@@ -1101,13 +1101,21 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ], { penalties: ["A crash ends the run"], total: HOVER_STD_MAX }),
     },
     swerve: {
-      goal: "Collect coins while dodging the blocks.",
+      // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the rock field in 3D.
+      goal: "Break teal rocks, collect shards.",
       how: [
-        { action: "Tap left or right", detail: "to swerve one lane across five lanes." },
-        { action: "Hit a block", detail: "and the run ends." },
-        { action: "Every coin", detail: "speeds the course up a little." },
+        { action: "Drag to steer,", detail: "tap Fire to shoot." },
+        { action: "Fly close", detail: "past rocks to charge the Lance." },
+        { action: "Touch a rock", detail: "and lose a shield (3)." },
+        { action: "Teal rocks break:", detail: "a big one splits in two, a small one shatters. Fly through the shards to collect them.", helpOnly: true },
+        { action: "Iron rocks", detail: "never break: dark, with no veins. Dodge them; they stop a bolt and the Lance.", helpOnly: true },
+        { action: "Near misses:", detail: "pass a rock inside the thin band round it, without touching, to fill one of the meter’s five segments.", helpOnly: true },
+        { action: "The Lance:", detail: "with the meter full, Fire turns gold. One beam straight ahead breaks every teal rock on its line and empties the meter.", helpOnly: true },
+        { action: "Relative drag:", detail: "the ship follows your finger’s movement, not its position. On a computer, the arrow keys steer and Space fires.", helpOnly: true },
+        { action: "60 seconds", detail: "through the same seeded field for everyone in the room. The run ends early when the last shield goes.", helpOnly: true },
+        { action: "Levels:", detail: "Easy is a sparse field with a lock-on sight and a wide band; Normal adds splitting rocks and iron; Hard turning clusters and iron canyons; Expert drifting rocks, a debris storm and a thinner band.", helpOnly: true },
       ],
-      score: "75 coins in the run; 2 per coin, so all 75 = 150.",
+      score: liveStdHelp("swerve"),
     },
     skyline: {
       goal: "Stack blocks as high as you can.",

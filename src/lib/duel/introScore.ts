@@ -158,7 +158,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
     balltrack: "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}.",
-    swerve: arcadeOpen("each coin you collect"),
+    swerve: "Collect shards; bonuses for near misses, Lance breaks and no shield lost. Up to {max}.",
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",
     ricochet: "Climb high; bonuses for flow, lantern rides and scrolls. Up to {max}.",

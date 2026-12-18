@@ -49,6 +49,8 @@ import { decodeTileMoves, replayTiles, tilesLayout } from "./tiles";
 import { decodeRingTaps, replayRings } from "./rings";
 import { decodeHoverRun, replayHoverRun } from "./hover";
 import { decodeSwerveRun, replaySwerveRun } from "./swerve";
+import { decodeSwerve2Run, replaySwerve2Run } from "./swerve2";
+import { SWERVE_REV_COMEBACK } from "@/lib/arcade/swerve2";
 import { decodeSkylineRun, replaySkylineRun } from "./skyline";
 import { SKYLINE_REV_COUNT, SKYLINE_REV_EXPAND, SKYLINE_REV_FLOORS, SKYLINE_REV_LIFT, SKYLINE_REV_LIVES, SKYLINE_REV_OVERCHARGE, SKYLINE_REV_STD } from "@/lib/arcade/skyline";
 import { pinIsExpanded, PIN_REV_JOULZ, PIN_REV_LADDER, PIN_REV_OVERCHARGE, PIN_REV_SAVE, PIN_REV_STD } from "@/lib/arcade/pinball";
@@ -1285,6 +1287,35 @@ function gradeUnderRev(
       break;
     }
     case "swerve": {
+      if ((puzzle.swerveRev ?? 0) >= SWERVE_REV_COMEBACK) {
+        // swerveRev 2 (Swerve's comeback, 18 Dec 2026): the rock field at the deal's level; only the server's replay scores.
+        const replayStart = performance.now();
+        const run = replaySwerve2Run(puzzle.seed, answer, puzzleLevel(puzzle));
+        revealRun = run;
+        arcadeDiag = buildArcadeDiag(puzzle.type, run, answer, performance.now() - replayStart);
+        if (arcadeDiag.replayMs > 500)
+          console.warn(`[arcade] slow replay ${puzzle.type}: ${arcadeDiag.replayMs}ms`);
+        isCorrect = run.survived;
+        correctCount = run.shards;
+        score = run.score;
+        extraDetail = {
+          shards: run.shards,
+          near: run.near,
+          lanceBreaks: run.lanceBreaks,
+          hits: run.hits,
+          shieldsKept: run.shieldsKept,
+          survived: run.survived,
+          endedSeconds: run.endedSeconds,
+          flagged: run.flagged,
+          clientLag: run.clientLag,
+          clientTick: run.clientTick,
+          desyncTick: run.desyncTick,
+          inputs: decodeSwerve2Run(answer).events.length,
+          claimedScore: decodeSwerve2Run(answer).claimedScore,
+          ...(run.reason ? { reason: run.reason } : {}),
+        };
+        break;
+      }
       // Same rule as Hover: only the server's replay of the stored seed scores.
       const replayStart = performance.now();
       const run = replaySwerveRun(puzzle.seed, answer);

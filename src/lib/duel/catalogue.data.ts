@@ -40,7 +40,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   tiles: { name: "Gradient", category: "pattern", timeLimitMs: 60000, revealMs: 5000, revealHeading: "The gradient", goal: "Swap tiles to rebuild the colour gradient." },
   rings: { name: "Turntable", category: "pattern", timeLimitMs: 60000, revealMs: 5000, revealHeading: "In line", goal: "Turn the rings until every spoke is one colour." },
   hover: { name: "Hover", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Fly through the barrier gaps." },
-  swerve: { name: "Swerve", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Collect coins while dodging the blocks." },
+  swerve: { name: "Swerve", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Break teal rocks, collect shards." },
   skyline: { name: "High Rise", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your run", goal: "Stack blocks as high as you can." },
   bintoss: { name: "Swish", category: "arcade", timeLimitMs: 63000, revealMs: 6000, revealHeading: "Your throws", goal: "Bank trick shots into the bucket." },
   bullseye: { name: "Flightpath", category: "arcade", timeLimitMs: 48000, revealMs: 6000, revealHeading: "Your arrows", goal: "Shoot arrows into the gold X." },

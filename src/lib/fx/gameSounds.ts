@@ -86,6 +86,7 @@ import { MG_BIG_AT, type MgState } from "@/lib/arcade/cards/muggins";
 import { bfGhostY, bfLevelFor, type BfState } from "@/lib/arcade/blockfall";
 import { SW_FLY, SW_READY, SW_THROWS, type SwState } from "@/lib/arcade/swish10";
 import { FP_ARROWS, FP_FLY, type FpState } from "@/lib/arcade/flight10";
+import type { SvState } from "@/lib/arcade/swerve2";
 import { ALLEYROLL_REV_RINGER, AR2_GOLD_POINTS, AR2_STREAK_AT, AR_FLY, AR_POCKET_POINTS, AR_ROLL, AR_SHOW, AR_STREAK_AT, type ArState } from "@/lib/arcade/alleyroll";
 
 /** Sounds a success-effect cue with a file stands in for on this frame (momentCues.ts). */
@@ -1105,6 +1106,31 @@ export function flight10Sounds(): GameSounds<BullseyeState> {
       prev = state;
     },
     stop: () => stopCueLoop("bullseye.ambience"),
+  };
+}
+
+/**
+ * Swerve's comeback (swerveRev 2): bolts, breaks and splits, shards collected, the near miss, the Lance, a shield lost
+ * and the finishes. Every cue falls back to a shared arcade sound until it has its own file.
+ */
+export function swerve2Sounds(): GameSounds<SvState> {
+  let prev: SvState | null = null;
+  return {
+    frame(state) {
+      beginFrame("swerve", state);
+      if (prev && state.tick > prev.tick) {
+        if (state.bolts.length > prev.bolts.length) sfx("swerve.fire", "arc_blaster", 0.5, 1, true);
+        if (state.lances > prev.lances) sfx("swerve.lanceFire", "arc_laser_beam");
+        else if (state.lastSplit && state.lastSplit.tick !== prev.lastSplit?.tick) sfx("swerve.split", "arc_retro_explode", 0.8);
+        else if (state.clouds.length > prev.clouds.length) sfx("swerve.break", "arc_shape_pop", 0.7, 1, true);
+        if (state.shards > prev.shards) sfx("swerve.shards", "arc_pickup", 0.6, 1, true);
+        if (state.near > prev.near) sfx("swerve.nearMiss", "arc_thruster", 0.7);
+        if (state.hits > prev.hits) sfx(state.ended === 2 ? "swerve.hullBreached" : "swerve.shieldHit", state.ended === 2 ? "arc_crash" : "arc_clank");
+        if (state.ended === 1 && prev.ended === 0 && state.hits === 0) sfx("swerve.cleanRun", "arc_fair_sting");
+      }
+      prev = state;
+    },
+    stop: () => {},
   };
 }
 

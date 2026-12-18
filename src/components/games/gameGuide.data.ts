@@ -45,7 +45,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   tiles: {"goal":"Swap tiles to rebuild the colour gradient.","how":["Tap a tile, then another, to swap them (or drag one onto the other).","Read the colours: they get lighter or darker, and shift hue, across the board.","A tile in its right place locks (dotted), as the four corners are."]},
   rings: {"goal":"Turn the rings until every spoke is one colour.","how":["Tap a ring, then turn it with the arrows.","The legend shows which rings turn together.","A strobe dot lights for each finished spoke."]},
   hover: {"goal":"Fly through the barrier gaps.","how":["Tap to hover up; let go to drop.","Tight gates: thread them, centre for more.","Star chains: sweep them; shields take a crash."]},
-  swerve: {"goal":"Collect coins while dodging the blocks.","how":["Tap left or right to swerve one lane across five lanes.","Hit a block and the run ends.","Every coin speeds the course up a little."]},
+  swerve: {"goal":"Break teal rocks, collect shards.","how":["Drag to steer, tap Fire to shoot.","Fly close past rocks to charge the Lance.","Touch a rock and lose a shield (3)."]},
   skyline: {"goal":"Stack blocks as high as you can.","how":["Tap to drop the sliding block on the tower.","Perfect drops in a row build a streak.","3 lives: a miss costs one; the run goes on."]},
   bintoss: {"goal":"Bank trick shots into the bucket.","how":["Drag back from the ball and let go to throw.","Bank off items for points: fan 15, pad 10.","Tap Call to call a bank; sink it for a bonus."]},
   bullseye: {"goal":"Shoot arrows into the gold X.","how":["Pull down to draw; lift to shoot.","Hold still at full draw to steady.","Aim off for the wind on the flags."]},

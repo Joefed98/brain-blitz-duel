@@ -61,6 +61,8 @@ export const THREE_VIEWS: Readonly<Record<string, () => Promise<ThreeViewModule<
   bintoss: () => import("@/lib/three/games/swish3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
   // Flightpath's comeback range (bullRev 10, 18 Dec 2026): behind the switch like the others.
   bullseye: () => import("@/lib/three/games/flight3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
+  // Swerve's comeback rock field (swerveRev 2, 18 Dec 2026): behind the switch like the others.
+  swerve: () => import("@/lib/three/games/swerve3d").then((m) => m.threeView as unknown as ThreeViewModule<never>),
 };
 
 function overrideList(): readonly string[] | null {

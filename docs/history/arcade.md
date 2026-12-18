@@ -1157,3 +1157,10 @@ Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-20
   trees (the design page's fix). A proved deal at every level (260 of 260 seeds reach 200 through the server's grade);
   bullRev 1 to 9 replay exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration). 3D view behind the
   switch.
+- **Swerve** (`swerveRev` 2; `docs/arcade-standard/swerve.md`): back from retirement to its signed gallery as a flight
+  through a rock field in 3D: drag to steer, Fire to break teal rocks (big ones split), fly through their shards, dodge
+  iron, near misses charge the Lance that clears a line; Easy's lock-on, Hard's turning clusters and iron canyons,
+  Expert's drift and debris storm. Born on the standard (shards 100, near misses 40, Lance breaks 30, untouched 30). A
+  proved deal at every level (260 of 260 seeds reach 200 through the server's grade); unstamped five-lane rounds replay
+  exactly (`comebacks-legacy-check`). Out of `RETIRED_TYPES` (same migration); round maximum 150 → 200 on the new
+  stamp. 3D view behind the switch.

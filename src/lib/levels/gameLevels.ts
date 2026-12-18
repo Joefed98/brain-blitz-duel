@@ -794,6 +794,17 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       expert: { settings: { breath: 60, sway: 10, wind: 2, windMax: 6, gusts: true, slideEnds: [2, 3, 4], bob: true, hoopFrom: 3, hoops: 7, farEnd: true, heartbeat: true } },
     },
   },
+  // Swerve's comeback (swerveRev 2, 18 Dec 2026; docs/arcade-standard/swerve.md "swerveRev 2"): the near-miss band (u),
+  // Easy's lock-on sight, splitting rocks, iron near misses, the decoys a wave, Hard's turning clusters and iron canyons,
+  // Expert's drifting rocks and debris storm. A copy of SV_LEVELS in src/lib/arcade/swerve2.ts (the sim reads its own;
+  // swerve2-check proves the two match). Each level deals from its own proved deal (swerveDealV2.server.ts).
+  swerve: {
+    levels: {
+      easy: { settings: { band: 14, lock: true, split: false, ironNear: false, decoys: 1, ironDecoys: 0, clusters: false, canyons: false, drift: false, storm: false } },
+      hard: { settings: { band: 8, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: true, drift: false, storm: false } },
+      expert: { settings: { band: 6, lock: false, split: true, ironNear: true, decoys: 2, ironDecoys: 2, clusters: true, canyons: false, drift: true, storm: true } },
+    },
+  },
   // Home Run (homerunRev 5, the Home Run and Top Bins overhaul, 15 Nov 2026): the innings' pitch speeds, balls in the
   // first 24 pitches, the Contact / Power windows, the PERFECT window, the curveball's bend and the fielders' reach.
   // A mirror of HR_LEVEL_SETTINGS in src/lib/arcade/homerunInnings.ts (the sim reads its own; homerun-innings-check

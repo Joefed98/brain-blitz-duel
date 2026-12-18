@@ -66,7 +66,7 @@ export const ARCADE_CATEGORY: PuzzleCategory = "arcade";
  */
 export const RETIRED_TYPES = new Set<PuzzleType>([
   "rooftop",
-  "swerve",
+  // Swerve came back to rooms on 18 Dec 2026 (swerveRev 2, the rock field); its unstamped five-lane rounds replay as before.
   "dual",
   "steady",
   "hotfloor",
