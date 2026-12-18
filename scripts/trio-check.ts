@@ -24,9 +24,11 @@ import {
   isTrioPuzzle,
   replayTrio,
   trioClaim,
+  trioDeckCards,
   trioDeckSize,
   trioDims,
   trioStart,
+  trioTableSize,
   trioThird,
   trioValues,
   type TrioClaim,
@@ -42,6 +44,7 @@ import {
   TRIO_NORMAL,
   TRIO_SPEED_MAX,
   TRIO_WRONG_COST,
+  trioRule,
   trioUnfinishedCredit,
 } from "../src/lib/duel/standard/trioRules";
 import { KIT_LEVELS, trioBestLine, trioKitLog } from "./snap-trio-kits";
@@ -72,7 +75,7 @@ for (const [level, seeds] of [[undefined, NORMAL], ["easy", EASY]] as const) {
     const dims = trioDims(p);
     ok(dims === (level === "easy" ? 3 : 4) && p.deck.length === trioDeckSize(dims), `${tag}: ${dims} differences and ${trioDeckSize(dims)} cards`);
     ok(new Set(p.deck).size === p.deck.length && p.deck.every((c) => Number.isInteger(c) && c >= 0 && c < trioDeckSize(dims)), `${tag}: the deck holds every card once`);
-    if (level === "easy") ok(p.deck.every((c) => trioValues(c)[3] === 0), `${tag}: every Easy card is solid`);
+    if (level === "easy") ok(p.deck.every((c) => trioValues(c)[2] === 0), `${tag}: every Easy card shows one mark`);
     const proof = proveTrioDeal(p, p.goal - 1);
     ok(proof.ok && proof.nodes > 0, `${tag}: the proof holds (${proof.nodes} tables)`);
     ok(hasTrio(trioStart(p).table, dims) && trioStart(p).table.length === TRIO_TABLE, `${tag}: the first table is twelve cards holding a trio`);
@@ -88,6 +91,27 @@ ok(JSON.stringify(generateTrio(1).deck) !== JSON.stringify(generateTrio(2).deck)
   const bad = proveTrioDeal({ deck: [0, 1, 3, 4, 9, 10, 12, 13, 27, 28, 30, 31, 33, 34, 36, 37, 39, 40], level: undefined }, 3);
   ok(typeof bad.ok === "boolean", "the proof answers for any deck");
 }
+
+/*
+ * 1b. Hard and Expert (Joe's round 3 table, 18 Dec 2026): the full deck of 81 with all four differences; Hard asks for 12
+ * trios on a table of twelve, Expert for 10 on a table of nine. Every dealt table holds a trio as deep as the goal.
+ */
+const HARD = Array.from({ length: 30 }, (_, i) => 5 + i * 6037);
+const EXPERT = Array.from({ length: 30 }, (_, i) => 7 + i * 5003);
+for (const [level, seeds, goal, size] of [["hard", HARD, 12, 12], ["expert", EXPERT, 10, 9]] as const) {
+  for (const seed of seeds) {
+    const p = generateTrio(seed, level);
+    const tag = `${level} seed ${seed}`;
+    ok(JSON.stringify(p) === JSON.stringify(generateTrio(seed, level)), `${tag}: deals the same deck twice`);
+    ok(isTrioPuzzle(p) && p.trioRev === 1 && p.goal === goal && p.level === level && trioRule(level).goal === goal, `${tag}: trioRev 1 with goal ${goal}`);
+    ok(trioDims(p) === 4 && p.deck.length === 81 && new Set(p.deck).size === 81, `${tag}: four differences and every one of the 81 cards once`);
+    ok(trioTableSize(p) === size && trioStart(p).table.length === size && hasTrio(trioStart(p).table), `${tag}: the first table is ${size} cards holding a trio`);
+    const proof = proveTrioDeal(p, p.goal - 1);
+    ok(proof.ok && proof.nodes > 0, `${tag}: the proof holds (${proof.nodes} tables)`);
+  }
+}
+// Easy is the 27 one-mark cards: shape, colour and fill change, the count never does.
+ok(trioDeckCards("easy").length === 27 && trioDeckCards("easy").every((c) => trioValues(c)[2] === 0) && trioDeckCards(undefined).length === 81, "Easy deals the 27 one-mark cards, the other levels all 81");
 
 /* 2. The rules. */
 {
@@ -290,6 +314,46 @@ for (const [level, seeds] of [[undefined, NORMAL.slice(0, 20)], ["easy", EASY.sl
   }
   ok(threw, "another puzzle's data is refused");
   ok(TRIO_CLEAN_PER_WRONG * 2 === TRIO_CLEAN_MAX, "two wrong claims take all of the clean part");
+}
+/*
+ * 4b. Registered (the second half): every deal the app makes reaches 200 through the server's own grade, at every level.
+ * The deal comes from generatePuzzle (rooms, practice and the Daily all deal through it, with the stamps it adds), and the
+ * perfect log is graded by gradeAnswer, the one grader rooms, async rooms, practice and the Daily call.
+ */
+{
+  const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+  const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
+  const DEALS = process.env["CHECKS_FULL"] === "1" ? 240 : 60;
+  for (const level of [undefined, "easy", "hard", "expert"] as const) {
+    let dealt = 0;
+    let at200 = 0;
+    let same = 0;
+    const low: string[] = [];
+    for (let i = 0; i < DEALS; i++) {
+      const deal = generatePuzzle("trio", { bankSeed: 700_000 + i * 13, ...(level ? { level } : {}) } as never) as unknown as TrioPuzzleData;
+      dealt += 1;
+      const perfect = trioKitLog(deal, "perfect", i);
+      const graded = gradeAnswer(deal as never, perfect, 0, undefined, 0);
+      if (graded.score === 200) at200 += 1;
+      else if (low.length < 4) low.push(`${i}: ${graded.score}`);
+      const lvl = KIT_LEVELS[i % KIT_LEVELS.length]!;
+      const log = trioKitLog(deal, lvl, i * 7);
+      if (gradeAnswer(deal as never, log, 0, undefined, 0).score === gradeTrioLog(deal, log).score) same += 1;
+      if (i === 0) ok(deal.level === level && deal.goal === trioRule(level).goal, `${level ?? "normal"}: generatePuzzle deals the level's own game`);
+    }
+    ok(at200 === dealt, `every dealt ${level ?? "normal"} Trio reaches 200 through the server's grade (${at200} of ${dealt}${low.length ? `; ${low.join(", ")}` : ""})`);
+    ok(same === dealt, `${level ?? "normal"}: the server's grade is Trio's own on every kit run (${same} of ${dealt})`);
+  }
+}
+
+/* 4c. Eligible: playable, in Pattern's room draw, and drawn for the Daily Puzzle (an async room dealt like a room). */
+{
+  const { isPlayable, typesInCategory } = await import("../src/lib/duel/catalogue");
+  const { dailyRoundOrder } = await import("../src/lib/duel/daily.server");
+  ok(isPlayable("trio") && typesInCategory("pattern").includes("trio"), "Trio is playable and in Pattern's draw (rooms and practice)");
+  let daily = 0;
+  for (let seed = 1; seed <= 400; seed++) if (dailyRoundOrder("puzzle", seed, []).includes("trio")) daily += 1;
+  ok(daily > 0, `the Daily Puzzle draws Trio (${daily} of 400 days)`);
 }
 /* 5. The screens (happy-dom, on a stand-in clock): the stage, its log, the lock, the reveal and the intro example. */
 {

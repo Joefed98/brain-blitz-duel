@@ -1,84 +1,379 @@
 /*
- * Trio's own look (Dec 2026, trioRev 1). Tokens only; no new colour values. Cards carry our own shapes (a bolt, a wedge
- * and a crest), one to three of them, in three colours and three fills (solid, outline, double outline). Shared CSS is
- * untouched: this file is imported by trio.tsx alone.
+ * Trio's own look (Dec 2026, trioRev 1), built to the signed gallery (docs/mockups/trio-gallery, rounds 2, 3 and 3b)
+ * inside today's puzzle frame: the table centred between the frame's figure and the dock, lit lacquer cards with one to
+ * three marks stacked, the dock (the three picked cards, one status line, the lock's drain), and the two in-board
+ * finishes. The frame draws the header, the one big figure and the Pattern gradient. Chrome names tokens; the cards and
+ * their light are game art (DESIGN.md section 9), so their own lacquer colours stay here. Imported by trio.tsx alone.
  */
 .trio-stage {
   display: flex;
   flex: 1;
   flex-direction: column;
-  align-items: center;
-  gap: var(--jz-space-12);
   width: 100%;
   min-height: 0;
   user-select: none;
+  -webkit-user-select: none;
   touch-action: manipulation;
+  --trio-lock: var(--jz-loss);
 }
-.trio-table {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--jz-space-8);
-  width: 100%;
+.trio-board {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
-.trio-card {
-  position: relative;
+/* The table fills the board down to the dock (the signed gallery), so the game column's tall-arena cap is lifted for Trio. */
+.game-column .trio-stage[data-stage-column] > .trio-board[data-game-arena] {
+  flex: 1 1 0;
+  max-height: none;
+}
+/* The dock keeps clear of the screen's foot (the column clears the stage's own margins). */
+.game-column .trio-stage[data-stage-column] > .trio-dock {
+  margin-bottom: var(--jz-space-12);
+}
+.trio-twin {
+  flex: none;
+  text-align: center;
+  font: var(--jz-type-label);
+  color: var(--jz-text-2);
+  padding-bottom: var(--jz-space-8);
+}
+.trio-play {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  aspect-ratio: 4 / 3;
-  border: 3px solid var(--jz-line);
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
-  color: var(--jz-text);
+}
+
+/* ---- the table ---- */
+.trio-table {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, var(--cw));
+  grid-auto-rows: var(--ch);
+  gap: var(--gap);
+}
+.trio-table[data-lock] .trio-card:not([data-state="bad"]) {
+  filter: saturate(0.35) brightness(0.62);
+}
+
+/* ---- a card: navy lacquer, a gloss, a lit rim ---- */
+.trio-card {
+  position: relative;
+  border: 0;
   padding: 0;
+  border-radius: calc(var(--cw) * 0.11);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mg);
+  color: var(--jz-text);
+  cursor: pointer;
+  transition: transform 120ms ease-out, box-shadow 120ms ease-out;
+  background: linear-gradient(158deg, #28407a 0%, #162659 46%, #0c1636 100%); /* design-lint-ignore: game art (card lacquer) */
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, white 20%, transparent),
+    inset 0 1px 0 color-mix(in srgb, white 40%, transparent),
+    inset 0 -12px 20px color-mix(in srgb, black 35%, transparent),
+    0 10px 18px color-mix(in srgb, black 50%, transparent);
 }
-.trio-card[data-selected="true"] {
-  border-color: var(--jz-cyan);
-  background: var(--jz-cyan-panel);
+.trio-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, color-mix(in srgb, white 20%, transparent) 0%, color-mix(in srgb, white 3%, transparent) 34%, transparent 36%);
 }
-.trio-card[data-empty="true"] {
-  border-style: dashed;
-  opacity: 0.4;
+.trio-mark {
+  display: block;
+  flex: none;
+  overflow: visible;
 }
-.trio-card[data-flash="wrong"] {
-  border-color: var(--jz-loss);
+.trio-card[data-empty] {
+  cursor: default;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, white 14%, transparent);
+  border: 2px dashed color-mix(in srgb, white 14%, transparent);
 }
-.trio-card[data-flash="found"] {
-  border-color: var(--jz-win);
+.trio-card[data-empty]::before {
+  display: none;
 }
-.trio-card svg {
-  width: 26px;
-  height: 26px;
+/* A state's halo and deeper drop sit on ::after (pieces the frame does not read), and the card's own shadow keeps the
+   base card's reach in every state: picking a top-row card must not make the board read taller and push the figure out. */
+.trio-card[data-state="sel"],
+.trio-card[data-state="found"],
+.trio-card[data-state="bad"],
+.trio-card[data-state="glow"],
+.trio-card[data-state="hint"] {
+  --halo: transparent;
+  --halo-blur: 0px;
+}
+.trio-card[data-state="sel"]::after,
+.trio-card[data-state="found"]::after,
+.trio-card[data-state="bad"]::after,
+.trio-card[data-state="glow"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 var(--halo-blur) var(--halo),
+    0 18px 22px color-mix(in srgb, black 55%, transparent);
+}
+.trio-card[data-state="sel"] {
+  transform: translateY(-6px);
+  --halo: color-mix(in srgb, var(--jz-gold) 70%, transparent);
+  --halo-blur: 26px;
+  box-shadow:
+    0 0 0 3.5px var(--jz-gold),
+    inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+    0 10px 18px color-mix(in srgb, black 50%, transparent);
+}
+.trio-card[data-state="found"] {
+  transform: translateY(-6px);
+  background: linear-gradient(158deg, #4a4222, #2d2813 55%, #1a1608); /* design-lint-ignore: game art (a found card) */
+  --halo: color-mix(in srgb, #ffd678 90%, transparent); /* design-lint-ignore: game art (the gold light) */
+  --halo-blur: 34px;
+  box-shadow:
+    0 0 0 3.5px #ffe7a8, /* design-lint-ignore: game art (the gold light) */
+    inset 0 0 22px color-mix(in srgb, #ffd678 35%, transparent), /* design-lint-ignore: game art (the gold light) */
+    0 10px 18px color-mix(in srgb, black 50%, transparent);
+}
+.trio-card[data-state="bad"] {
+  transform: translateY(-4px) rotate(-1.4deg);
+  background: linear-gradient(158deg, #5b1a2c, #3a1020 55%, #260a16); /* design-lint-ignore: game art (a wrong card) */
+  --halo: color-mix(in srgb, var(--trio-lock) 80%, transparent);
+  --halo-blur: 28px;
+  box-shadow:
+    0 0 0 3.5px var(--trio-lock),
+    inset 0 0 22px color-mix(in srgb, var(--trio-lock) 45%, transparent),
+    0 10px 18px color-mix(in srgb, black 50%, transparent);
+  z-index: 4;
+}
+.trio-card[data-state="bad"]:nth-of-type(2n) {
+  transform: translateY(-4px) rotate(1.4deg);
+}
+.trio-card[data-state="dim"] {
+  filter: brightness(0.5) saturate(0.7);
+}
+.trio-card[data-state="glow"] {
+  --halo: color-mix(in srgb, #ffd678 80%, transparent); /* design-lint-ignore: game art (the gold light) */
+  --halo-blur: 20px;
+  box-shadow:
+    0 0 0 2.5px #ffe7a8, /* design-lint-ignore: game art (the gold light) */
+    inset 0 1px 0 color-mix(in srgb, white 45%, transparent),
+    0 10px 18px color-mix(in srgb, black 50%, transparent);
+  animation: trio-glow 600ms ease-out both;
+}
+.trio-card[data-state="glow"]::after {
+  box-shadow: 0 0 var(--halo-blur) var(--halo);
+}
+.trio-card[data-state="hint"] {
+  box-shadow:
+    0 0 0 3px var(--trio-lock),
+    inset 0 1px 0 color-mix(in srgb, white 40%, transparent),
+    0 0 0 6px color-mix(in srgb, var(--trio-lock) 30%, transparent),
+    0 10px 18px color-mix(in srgb, black 50%, transparent);
+}
+.trio-card[data-state="hint"]::after {
+  content: "";
+  position: absolute;
+  inset: -7px;
+  border-radius: calc(var(--cw) * 0.14);
+  border: 2px dashed color-mix(in srgb, var(--trio-lock) 90%, transparent);
+}
+.trio-ck,
+.trio-xx {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.trio-ck {
+  background: #ffe7a8; /* design-lint-ignore: game art (the gold tick) */
+  color: var(--jz-on-gold);
+}
+.trio-ck svg {
+  width: 14px;
+  height: 14px;
+}
+.trio-xx {
+  background: var(--trio-lock);
+  color: var(--jz-text);
+  font: 900 14px/1 "Archivo", system-ui, sans-serif;
+}
+
+/* ---- the lock's veil and the win's thread ---- */
+.trio-veil {
+  position: absolute;
+  inset: -10px;
+  border-radius: 22px;
+  pointer-events: none;
+  z-index: 3;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--trio-lock) 16%, transparent), color-mix(in srgb, var(--trio-lock) 6%, transparent));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--trio-lock) 50%, transparent);
+}
+.trio-veil i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 22px 0 0 22px;
+  background: color-mix(in srgb, var(--trio-lock) 20%, transparent);
+}
+.trio-thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 5;
+}
+.trio-thread-glow {
+  fill: none;
+  stroke: #ffd27a; /* design-lint-ignore: game art (the gold thread) */
+  stroke-width: 9;
+  opacity: 0.55;
+  filter: blur(4px);
+}
+.trio-thread-line {
+  fill: none;
+  stroke: #fff3cc; /* design-lint-ignore: game art (the gold thread) */
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-dasharray: 1000;
+  animation: trio-thread 700ms ease-out both;
+}
+
+/* ---- the dock: the three picked cards, the status, the lock ---- */
+.trio-dock {
+  flex: none;
+  height: 78px;
+  margin: 0 0 var(--jz-space-12);
+  padding: 8px 12px;
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: color-mix(in srgb, var(--jz-bg) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 10%, transparent);
+}
+.trio-dock[data-tone="lock"] {
+  box-shadow: inset 0 0 0 2px var(--trio-lock);
+  background: color-mix(in srgb, var(--trio-lock) 22%, var(--jz-bg));
+}
+.trio-slots {
+  display: flex;
+  gap: 6px;
   flex: none;
 }
-.trio-lock {
-  width: 100%;
-  border-radius: var(--jz-radius-md);
-  padding: 8px 12px;
-  background: var(--jz-surface);
-  color: var(--jz-text-3);
-  text-align: center;
-  font: var(--jz-type-label);
+.trio-sl {
+  width: 44px;
+  height: 56px;
+  border-radius: 9px;
+  border: 2px dashed color-mix(in srgb, white 25%, transparent);
+  display: grid;
+  place-items: center;
+  position: relative;
 }
-.trio-lock[data-locked="true"] {
-  background: var(--jz-loss);
-  color: var(--jz-text);
+.trio-sl[data-on="on"] {
+  border: 2px solid var(--jz-gold);
+  background: linear-gradient(158deg, #28407a, #0c1636); /* design-lint-ignore: game art (card lacquer) */
 }
+.trio-sl[data-on="bad"] {
+  border: 2px solid var(--trio-lock);
+  background: linear-gradient(158deg, #5b1a2c, #260a16); /* design-lint-ignore: game art (a wrong card) */
+}
+.trio-cnt {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  font: 800 12px/1 "Archivo", system-ui, sans-serif;
+  font-style: normal;
+  color: var(--jz-on-gold);
+  background: var(--jz-gold);
+}
+.trio-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.trio-tx b {
+  font: 800 16px/20px "Archivo", system-ui, sans-serif;
+}
+.trio-tx span {
+  font: 600 13px/16px "Archivo", system-ui, sans-serif;
+  color: var(--jz-text-2);
+  text-wrap: balance;
+}
+.trio-dock[data-tone="gold"] .trio-tx b {
+  color: var(--jz-gold);
+}
+.trio-dock[data-tone="lock"] .trio-tx b {
+  color: var(--trio-lock);
+}
+.trio-drain {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 5px;
+  border-radius: 0 3px 3px 0;
+  background: var(--trio-lock);
+}
+
+/* ---- the intro's example ---- */
 .trio-example {
   display: flex;
   flex-direction: column;
-  gap: var(--jz-space-8);
+  align-items: center;
+  gap: var(--jz-space-12);
   width: 100%;
   color: var(--jz-text-2);
   font: var(--jz-type-label);
+  text-align: center;
 }
-.trio-example .trio-table {
-  width: 100%;
+
+@keyframes trio-glow {
+  from {
+    filter: brightness(1.6);
+  }
+  to {
+    filter: none;
+  }
+}
+@keyframes trio-thread {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .trio-card {
+  .trio-card,
+  .trio-card[data-state="glow"],
+  .trio-thread-line {
     transition: none;
+    animation: none;
   }
 }

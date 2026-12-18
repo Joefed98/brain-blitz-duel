@@ -94,6 +94,13 @@ blockparty.signature,Tessellate,Tessellate: The game's own short signature: the 
 blockparty.finish,Tessellate,"Tessellate: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,blockparty.finish,
 gravity.signature,Topsy-Turvy,Topsy-Turvy: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,gravity.signature,
 gravity.finish,Topsy-Turvy,"Topsy-Turvy: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md]",,0–1,silent,,1200,success sting,gravity.finish,
+trio.pick,Trio,Trio: A card picked or put back: a light card tick [trio.md],,5–40 (per move),silent,,60,game event,trio.pick,
+trio.found,Trio,Trio: Three cards make a trio: a bright three-note chime as the cards light gold [trio.md],,5–40 (per move),silent,,380,game event,trio.found,
+trio.wrong,Trio,Trio: Three cards that are not a trio: a dull clack as the table locks for 3 s [trio.md],,5–40 (per move),silent,,220,fail sting,trio.wrong,
+trio.goal,Trio,Trio: The goal's last trio: a rising flourish (play carries on) [trio.md],,5–40 (per move),silent,,520,game event,trio.goal,
+trio.finish,Trio,Trio: The round ends with the goal reached: every card lights up gold [trio.md],,0–1,silent,,900,success sting,trio.finish,
+trio.signature,Trio,Trio: The game's own short signature: the intro's title and its perfect moment (identity slot) [trio.md],,5–40 (per move),silent,,800,success sting,trio.signature,
+trio.fail,Trio,Trio: The round ends short of the goal: the table dims round a trio still on it [trio.md],,5–40 (per move),silent,,600,game event,trio.fail,
 rings.turn,Turntable,A turn: the ring rotates and every linked ring that moved flashes [pattern.md (Turntable (rings))],,5–40 (per move),silent,,210,game event,rings.turn,
 lightsout.toggle,Blackout,A light is pressed [logic.md],,5–40 (per move),silent,,180,UI tap,lightsout.toggle,
 sudoku.signature,Box Six,Box Six: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md],,0–1,silent,,800,success sting,sudoku.signature,
@@ -965,6 +972,7 @@ gravity.outOfTilts,Topsy-Turvy,"The tilt that used the board's last one: a closi
 gravity.solve,Topsy-Turvy,The solving tilt: the balls light up on their holes one after another [pattern.md (Topsy-Turvy (gravity))],,0–1,recorded sound,gravity.solve,1150,success sting,gravity.solve,public/sounds/gravity.solve.mp3 (from done.rising.mp3)
 gravity.missed,Topsy-Turvy,"The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) [pattern.md (Topsy-Turvy (gravity))]",,5–40 (per move),recorded sound,gravity.missed,600,fail sting,gravity.missed,
 music.gravity,Topsy-Turvy,Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games),,loop,recorded sound,music_pattern_3 (shared),60000,music,music_pattern_gravity,
+music.trio,Trio,Trio round bed: music_pattern_1 (pattern bed shared with other games),,loop,recorded sound,music_pattern_1 (shared),60000,music,music_pattern_trio,
 rings.solve,Turntable,The record spins up through two turns with the spokes strobing [pattern.md (Turntable (rings))],,0–1,recorded sound,rings.solve,1100,success sting,rings.solve,public/sounds/rings.solve.mp3 (from done.spinUp.mp3)
 music.rings,Turntable,"Turntable round bed (retired, practice): music_pattern_1 (pattern bed shared with other games)",,loop,recorded sound,music_pattern_1 (shared),60000,music,music_pattern_rings,
 lightsout.solve,Blackout,Every light is off [logic.md],,0–1,recorded sound,lightsout.solve,1000,success sting,lightsout.solve,public/sounds/lightsout.solve.mp3 (from done.glowSweep.mp3)

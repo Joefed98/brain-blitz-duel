@@ -29,6 +29,7 @@ export const PERFECT_MOMENTS = {
   kakuro: { name: "No pencil", kept: false },
   reaction: { name: "Lightning", kept: false },
   snap: { name: "Every snap", kept: false },
+  trio: { name: "Full house", kept: false },
   numhunt: { name: "Clean climb", kept: false },
   chain: { name: "Unbroken", kept: false },
   whack: { name: "Diamond", kept: true },

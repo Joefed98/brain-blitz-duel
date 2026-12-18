@@ -99,6 +99,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   tilt: ["#115961", "#0C3C41", "#05191B"],
   tower: ["#145A4E", "#0D3D35", "#061916"],
   trail: ["#145A4E", "#0D3D35", "#061916"],
+  trio: ["#653C90", "#452962", "#1C1128"],
   tripeaks: ["#14576F", "#0E3B4B", "#06181F"],
   tubes: ["#145A4E", "#0D3D35", "#061916"],
   unblock: ["#653C90", "#452962", "#1C1128"],

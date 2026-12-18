@@ -139,3 +139,26 @@ sound-manifest-check, intro-score-text-check, CLAUDE.md's counts.
 
 Not done here (second half or Joe): intro demos (none recorded), tile and poster art, sounds, the music bed, a mood,
 and a look at both stages on a phone (nothing here was seen on a device; only happy-dom and the checks ran).
+
+## Trio's second half (18 Dec 2026)
+
+Built to the signed gallery (rounds 2, 3 and 3b) on today's puzzle frame and registered (Pattern, `trio`). Trio was
+never dealt, so its changes are in place on `trioRev` 1.
+
+- **Four levels** (Joe's round 3 table): Easy 12 cards, 3 features (count always one), goal 6; Normal 12 / 4 / 10;
+  Hard 12 / 4 / 12; Expert 9 cards / 4 / 10. The count is a feature on Normal, Hard and Expert (81 cards); Easy deals
+  the 27 one-mark cards.
+- **The marks** (round 3b): a fatter bolt, a wedge and a crest, each filling its box; solid with a light keyline,
+  hollow with a 3 px line round an empty middle, striped with four bold bars; one to three stacked per card.
+- **Proofs:** every dealt table holds a trio as deep as the goal at every level; every deal at every level reaches 200
+  through `generatePuzzle` and `gradeAnswer` (trio-check 4b); the Daily draws Trio (4c).
+- **Starting numbers, to retune:** Hard speed full by 50 s and extras full at 5 more; Expert 55 s and 4 more. The kit
+  bots score Expert about like Normal, but they find trios at the same pace on a nine-card table, where people will be
+  slower.
+- **The reveal** stays today's until the shared reveal (option B, #745) reaches `main`.
+- **Card glows** (picked, found, wrong, the win's glow) are drawn on each card's `::after`, and the card's own shadow
+  keeps the plain card's reach in every state. The frame reads every outer shadow on the board, so a glowing top-row
+  card used to make the board read about 30 px taller and the big figure dropped out mid-round.
+- **Not applied yet, waiting on Joe:** trio-check's three changed lines (deck codes below 81, the striped crest's
+  name, instructions from `PUZZLE_INSTRUCTIONS`), round-max-check's `"trio"` line, and the game and star counts
+  (retirement-check, practice-progress-check, puzzle-finish-check, puzzle-surface-check, a star-total migration).

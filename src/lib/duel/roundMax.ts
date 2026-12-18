@@ -87,6 +87,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   bridges: 200,
   kakuro: 200,
   snap: 200,
+  trio: 200,
   tents: 200,
   // Arcade
   balltrack: 200, // expansion E6, btRev 7 (btRev 8: the arcade scoring standard)

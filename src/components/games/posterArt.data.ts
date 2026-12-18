@@ -80,6 +80,7 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   tilt: "57b2b072e9",
   tower: "161c2770a7",
   trail: "139c92d858",
+  trio: "cb13463fe4",
   tripeaks: "43fe942b06",
   tubes: "6ceecabce2",
   unblock: "bc5f5c2aed",

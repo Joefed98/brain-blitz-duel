@@ -62,6 +62,7 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     // "speed points" for the brief's "speed bonus": the intro wording check rejects "speed bonus".
     numline: standardNumberIntro("numline"),
     kakuro: gridStandardIntro("kakuro"),
+    trio: `Find the goal's trios; bonuses for speed and extra trios. Up to ${roundMaxFor("trio")}.`,
     snap: `Catch the matches; bonuses for quick, clean taps. Up to ${roundMaxFor("snap")}.`,
     tendrop: "Hit all ten targets; bonuses for speed and gold tiles. Up to {max}.",
 

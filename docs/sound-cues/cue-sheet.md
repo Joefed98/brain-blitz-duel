@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 48 | 0 | 1066 | 1114 |
-| music | 6 | 0 | 111 | 117 |
-| success sting | 156 | 0 | 107 | 263 |
+| game event | 52 | 0 | 1066 | 1118 |
+| music | 6 | 0 | 112 | 118 |
+| success sting | 158 | 0 | 107 | 265 |
 | UI tap | 3 | 0 | 66 | 69 |
-| fail sting | 5 | 0 | 86 | 91 |
+| fail sting | 6 | 0 | 86 | 92 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 218 | 1 | 1710 | 1929 |
+| **all** | 225 | 1 | 1711 | 1937 |
 
 ## Silent and placeholder cues
 
@@ -342,6 +342,18 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `gravity.signature` | Topsy-Turvy: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `gravity.signature` |
 | `gravity.finish` | Topsy-Turvy: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `gravity.finish` |
+
+### Trio
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `trio.pick` | Trio: A card picked or put back: a light card tick [trio.md] |  | 5–40 (per move) | silent | none | 60 | game event | `trio.pick` |
+| `trio.found` | Trio: Three cards make a trio: a bright three-note chime as the cards light gold [trio.md] |  | 5–40 (per move) | silent | none | 380 | game event | `trio.found` |
+| `trio.wrong` | Trio: Three cards that are not a trio: a dull clack as the table locks for 3 s [trio.md] |  | 5–40 (per move) | silent | none | 220 | fail sting | `trio.wrong` |
+| `trio.goal` | Trio: The goal's last trio: a rising flourish (play carries on) [trio.md] |  | 5–40 (per move) | silent | none | 520 | game event | `trio.goal` |
+| `trio.finish` | Trio: The round ends with the goal reached: every card lights up gold [trio.md] |  | 0–1 | silent | none | 900 | success sting | `trio.finish` |
+| `trio.signature` | Trio: The game's own short signature: the intro's title and its perfect moment (identity slot) [trio.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `trio.signature` |
+| `trio.fail` | Trio: The round ends short of the goal: the table dims round a trio still on it [trio.md] |  | 5–40 (per move) | silent | none | 600 | game event | `trio.fail` |
 
 ### Turntable
 
@@ -810,6 +822,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Skid | pattern | yes | music_pattern_2 (shared) | `music_pattern_iceslide` |
 | Tessellate | pattern | yes | music_pattern_1 (shared) | `music_pattern_blockparty` |
 | Topsy-Turvy | pattern | yes | music_pattern_3 (shared) | `music_pattern_gravity` |
+| Trio | pattern | yes | music_pattern_1 (shared) | `music_pattern_trio` |
 | Turntable | pattern | practice only | music_pattern_1 (shared) | `music_pattern_rings` |
 | Blackout | logic | practice only | music_logic_2 (shared) | `music_logic_lightsout` |
 | Box Six | logic | yes | music_logic_1 (shared) | `music_logic_sudoku` |
@@ -1859,6 +1872,12 @@ Grouped by game or screen.
 | `gravity.solve` | The solving tilt: the balls light up on their holes one after another [pattern.md (Topsy-Turvy (gravity))] |  | 0–1 | recorded sound | `gravity.solve` | 1150 | success sting | `gravity.solve` |
 | `gravity.missed` | The buzzer's in-world loss (the Pattern redesign, 14 Dec 2026): the board settles and the balls left out of their holes get red rings. Plays the out-of-tilts recording, a little quieter, until its own file (a low, soft glass-on-stone settle with a muted two-note fall) [pattern.md (Topsy-Turvy (gravity))] |  | 5–40 (per move) | recorded sound | `gravity.missed` | 600 | fail sting | `gravity.missed` |
 | `music.gravity` | Topsy-Turvy round bed: music_pattern_3 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_3` (shared) | 60000 | music | `music_pattern_gravity` |
+
+### Trio
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.trio` | Trio round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_trio` |
 
 ### Turntable
 
@@ -3350,7 +3369,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
-| `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |
+| `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.trio`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
 | `music_logic_1` | music | `music.sudoku`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |

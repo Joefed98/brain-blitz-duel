@@ -6,7 +6,10 @@
  * in 90 s. A trio taken from the table is replaced from the seeded deck (the same cards in the same order for everyone;
  * `trioClaim`), and a wrong claim locks the table for TRIO_LOCK_MS.
  *
- * Easy uses fewer differences: three (shape, colour, number; every card solid), a deck of 27.
+ * Levels (Joe's round 3, 18 Dec 2026; Trio had never been dealt, so changed in place with no stamp): Easy shows three
+ * differences (shape, colour, fill; one mark on every card), a deck of the 27 one-mark cards; Normal, Hard and Expert
+ * use all four, the deck of 81; Expert lays nine cards on the table instead of twelve. A card keeps its four digits on
+ * every level, so the trio rule is the same sum on every level (an Easy card's count digit is always "one").
  *
  * The answer is a claim log, "log1:a.b.c@t,…": the three table slots (0–11) and the round-clock ms of each claim. The
  * server replays it against the stored deal (`replayTrio`), so what each claim found, and when, is the server's.
@@ -17,8 +20,9 @@
  */
 
 export const TRIO_REV = 1;
-/** Cards on the table. */
+/** Cards on the table (Expert: TRIO_TABLE_EXPERT). */
 export const TRIO_TABLE = 12;
+export const TRIO_TABLE_EXPERT = 9;
 /** The round's clock. */
 export const TRIO_TIME_MS = 90_000;
 /** A wrong claim locks the table for this long (claims inside it are ignored). */
@@ -28,18 +32,20 @@ export const TRIO_LOG_MAX = 400;
 
 /** Each difference has three values. */
 export const TRIO_VALUES = 3;
-/** The differences: shape, colour, number, fill (Easy drops the fill). */
+/** The differences: shape, colour, number, fill. Easy shows three (the number is always one). */
 export const TRIO_DIMS_NORMAL = 4;
 export const TRIO_DIMS_EASY = 3;
+/** Every card code is below this (four base-3 digits), on every level. */
+export const TRIO_CODES = 81;
 
-export type TrioLevel = "easy";
+export type TrioLevel = "easy" | "hard" | "expert";
 
 export interface TrioPuzzleData {
   type: "trio";
   /** 1: the first rules, born on the scoring standard. */
   trioRev?: number;
   timeLimitMs?: number;
-  /** "easy": three differences and a deck of 27; absent = the full game (the difficulty framework's form). */
+  /** "easy": three differences and a deck of 27; "hard" and "expert" (nine on the table); absent = Normal. */
   level?: TrioLevel;
   /** Trios to find for a finish (10; Easy 6), public: the HUD counts to it. */
   goal: number;
@@ -61,9 +67,19 @@ export function trioTimeLimitMs(puzzle: Pick<TrioPuzzleData, "timeLimitMs">): nu
   return typeof puzzle.timeLimitMs === "number" && puzzle.timeLimitMs > 0 ? puzzle.timeLimitMs : TRIO_TIME_MS;
 }
 
-/** How many differences the puzzle uses (4, or 3 on Easy). */
+/** How many differences the puzzle shows (4, or 3 on Easy: every Easy card has one mark). */
 export function trioDims(puzzle: Pick<TrioPuzzleData, "level">): number {
   return puzzle.level === "easy" ? TRIO_DIMS_EASY : TRIO_DIMS_NORMAL;
+}
+
+/** Cards on the table for the level: twelve, nine on Expert. */
+export function trioTableSize(puzzle: Pick<TrioPuzzleData, "level">): number {
+  return puzzle.level === "expert" ? TRIO_TABLE_EXPERT : TRIO_TABLE;
+}
+
+/** The deal's cards: every code on the full game; on Easy the 27 with one mark (the number digit 0). */
+export function trioDeckCards(level: TrioLevel | undefined): number[] {
+  return Array.from({ length: TRIO_CODES }, (_, i) => i).filter((c) => level !== "easy" || Math.floor(c / 9) % 3 === 0);
 }
 
 /** Cards in the full deck for `dims` differences (81, or 27). */
@@ -81,7 +97,9 @@ export const TRIO_NUMBER = 2;
 export const TRIO_FILL = 3;
 
 /** True when the three cards are a trio: for every difference, all the same or all different (the digits add to 0 mod 3). */
-export function isTrio(a: number, b: number, c: number, dims: number = TRIO_DIMS_NORMAL): boolean {
+export function isTrio(a: number, b: number, c: number, _dims: number = TRIO_DIMS_NORMAL): boolean {
+  // Every card carries four digits on every level (an Easy card's number digit is always 0), so the sum runs over four.
+  const dims = TRIO_DIMS_NORMAL;
   if (a === b || b === c || a === c) return false;
   let pa = a;
   let pb = b;
@@ -96,7 +114,8 @@ export function isTrio(a: number, b: number, c: number, dims: number = TRIO_DIMS
 }
 
 /** The one card that makes a trio with `a` and `b`. */
-export function trioThird(a: number, b: number, dims: number = TRIO_DIMS_NORMAL): number {
+export function trioThird(a: number, b: number, _dims: number = TRIO_DIMS_NORMAL): number {
+  const dims = TRIO_DIMS_NORMAL;
   let out = 0;
   let pa = a;
   let pb = b;
@@ -131,7 +150,7 @@ export function findTrios(table: readonly (number | null)[], dims: number = TRIO
 }
 
 export function hasTrio(table: readonly (number | null)[], dims: number = TRIO_DIMS_NORMAL): boolean {
-  const present = new Uint8Array(trioDeckSize(dims));
+  const present = new Uint8Array(TRIO_CODES);
   for (const c of table) if (c !== null && c !== undefined) present[c] = 1;
   for (let i = 0; i < table.length; i++) {
     const a = table[i];
@@ -156,14 +175,15 @@ export interface TrioState {
 /** The first table: the deck's first twelve, repaired from the last slot back until it holds a trio. */
 export function trioStart(puzzle: Pick<TrioPuzzleData, "deck" | "level">): TrioState {
   const dims = trioDims(puzzle);
-  const table = puzzle.deck.slice(0, TRIO_TABLE) as (number | null)[];
-  const queue = puzzle.deck.slice(TRIO_TABLE);
-  let slot = TRIO_TABLE - 1;
+  const size = trioTableSize(puzzle);
+  const table = puzzle.deck.slice(0, size) as (number | null)[];
+  const queue = puzzle.deck.slice(size);
+  let slot = size - 1;
   for (let guard = 0; guard < 400 && !hasTrio(table, dims) && queue.length > 0; guard++) {
     // The card on this slot goes to the back of the queue; the queue's front takes its place.
     queue.push(table[slot] as number);
     table[slot] = queue.shift()!;
-    slot = slot === 0 ? TRIO_TABLE - 1 : slot - 1;
+    slot = slot === 0 ? size - 1 : slot - 1;
   }
   return { table, queue };
 }
@@ -194,7 +214,7 @@ export function trioClaim(state: TrioState, slots: readonly number[], dims: numb
     // eleven cards already hold one, else the first queue card that is the third of two of them.
     let pick = 0;
     if (!hasTrio(table, dims)) {
-      const thirds = new Uint8Array(trioDeckSize(dims));
+      const thirds = new Uint8Array(TRIO_CODES);
       for (let i = 0; i < table.length; i++) {
         const x = table[i];
         if (x === null || x === undefined) continue;

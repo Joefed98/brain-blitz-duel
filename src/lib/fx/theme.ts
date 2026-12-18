@@ -64,6 +64,8 @@ const PUZZLE_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   tendrop: "music_number_3",
   // Snap (Dec 2026): a Speed bed until its own (music_speed_snap) is recorded.
   snap: "music_speed_2",
+  // Trio (Dec 2026): a Pattern bed until its own (music_pattern_trio) is recorded.
+  trio: "music_pattern_1",
   reaction: "music_speed_1",
   stopwatch: "music_speed_1",
   numhunt: "music_speed_2",

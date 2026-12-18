@@ -855,6 +855,10 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
       c.fill();
     }
   }),
+  trio: pz("pattern", (c) => {
+    board(c, "#1A2350", "#0B1030", "rgba(178,107,255,0.35)", { inset: 6, radius: 14 });
+    cloud(c, T / 2, T * 0.5, 44, "#B26BFF", 0.2);
+  }),
   flow: pz("pattern", (c) => board(c, "#15171E", "#0B0C10", "#3D4252", { cells: 5, line: "rgba(61,66,82,0.6)" })),
   gravity: pz("pattern", (c) => board(c, "#1D2333", "#0F131C", "#3A4052", { inset: 6 })),
   iceslide: pz("pattern", (c) => {

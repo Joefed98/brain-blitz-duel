@@ -6,6 +6,7 @@
  * A finish is reaching the goal before the buzzer; play carries on after it ("find as many as you can").
  */
 import type { TrioLevel } from "../trio";
+import { scoreList } from "../scoreList";
 
 export interface TrioLevelRule {
   /** Trios to find for a finish (150). */
@@ -21,8 +22,13 @@ export const TRIO_NORMAL: TrioLevelRule = { goal: 10, speedFullByMs: 40_000, ext
 /** Easy: 6 trios (Joe's). The full-by time and the extras are mine, scaled from Normal, to be tuned. */
 export const TRIO_EASY: TrioLevelRule = { goal: 6, speedFullByMs: 30_000, extrasFullAt: 3 };
 
+/** Hard: 12 trios on the full deck (Joe's round 3 table, 18 Dec 2026); full-by and extras mine, to be tuned. */
+export const TRIO_HARD: TrioLevelRule = { goal: 12, speedFullByMs: 50_000, extrasFullAt: 5 };
+/** Expert: nine cards on the table, 10 trios (Joe's round 3 table); full-by and extras mine, to be tuned. */
+export const TRIO_EXPERT: TrioLevelRule = { goal: 10, speedFullByMs: 55_000, extrasFullAt: 4 };
+
 export function trioRule(level: TrioLevel | undefined): TrioLevelRule {
-  return level === "easy" ? TRIO_EASY : TRIO_NORMAL;
+  return level === "easy" ? TRIO_EASY : level === "hard" ? TRIO_HARD : level === "expert" ? TRIO_EXPERT : TRIO_NORMAL;
 }
 
 /** Speed points on a finish: how early the goal was reached. */
@@ -55,4 +61,18 @@ export function trioScoreLines(level?: TrioLevel): string[] {
     `Clean table: up to ${TRIO_CLEAN_MAX}, ${TRIO_CLEAN_PER_WRONG} off for each wrong claim.`,
     `Short of ${r.goal}: up to ${TRIO_UNFINISHED_MAX} by trios found, less half a trio for each wrong claim.`,
   ];
+}
+
+/** The help's score line in the standard form (Normal's numbers; the goal per level is in the help's own lines). */
+export function trioScoreHelp(total: number): string {
+  const r = TRIO_NORMAL;
+  return scoreList(
+    [
+      { label: "Finish", how: `find ${r.goal} trios before the clock runs out (Easy ${TRIO_EASY.goal}, Hard ${TRIO_HARD.goal}, Expert ${TRIO_EXPERT.goal})`, fixed: 150 },
+      { label: "Speed", how: `reach the goal sooner, all of it by ${Math.round(r.speedFullByMs / 1000)} s`, max: TRIO_SPEED_MAX },
+      { label: "Extra trios", how: `trios beyond the goal, ${TRIO_CLEAN_PER_WRONG} less for each wrong claim`, max: TRIO_EXTRAS_MAX + TRIO_CLEAN_MAX },
+      { label: "Not finished", how: "the trios you found, less half a trio for each wrong claim", max: TRIO_UNFINISHED_MAX },
+    ],
+    { total },
+  );
 }

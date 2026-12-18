@@ -108,5 +108,6 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   fillomino: { name: "Regions", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Split the grid into regions: a region of N squares holds N." },
   bridges: { name: "Island Link", category: "logic", timeLimitMs: 90000, revealMs: 8000, revealHeading: "The solution", goal: "Join every island so each has its number of bridges." },
   kakuro: { name: "Kakuro", category: "number", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The solution", goal: "Fill the white squares so every run adds to its clue." },
-  snap: { name: "Snap", category: "speed", timeLimitMs: 70000, revealHeading: "Your reactions" },
+  snap: { name: "Snap", category: "speed", timeLimitMs: 70000, revealHeading: "Your reactions", goal: "Tap when the new card matches the one before." },
+  trio: { name: "Trio", category: "pattern", timeLimitMs: 90000, revealHeading: "Your trios", goal: "Find trios: three cards where each feature is all the same or all different." },
 };

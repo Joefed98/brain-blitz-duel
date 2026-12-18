@@ -138,6 +138,7 @@ const LIFTS: Partial<Record<PuzzleType, Partial<Lift>>> = {
   },
   blockparty: { top: 0, zoom: 1 },
   pipes: { top: 6, zoom: 1 },
+  trio: { top: 4, zoom: 1 },
   flow: { top: 4, zoom: 1 },
   iceslide: { top: 0, zoom: 1 },
   push: { top: 4, zoom: 1 },

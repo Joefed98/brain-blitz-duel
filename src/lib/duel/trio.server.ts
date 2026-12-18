@@ -14,7 +14,7 @@ import {
   findTrios,
   hasTrio,
   trioClaim,
-  trioDeckSize,
+  trioDeckCards,
   trioDims,
   trioStart,
   type TrioLevel,
@@ -56,9 +56,8 @@ export function proveTrioDeal(puzzle: Pick<TrioPuzzleData, "deck" | "level">, de
 
 /** The deal: a shuffled deck whose tables are all proved. Deterministic in (seed, level). */
 export function generateTrio(seed: number, level?: TrioLevel): TrioPuzzleData {
-  const dims = level === "easy" ? 3 : 4;
   const rule = trioRule(level);
-  const all = Array.from({ length: trioDeckSize(dims) }, (_, i) => i);
+  const all = trioDeckCards(level);
   for (let attempt = 0; attempt < 200; attempt++) {
     const deck = seededRng(saltSeed(seed, `trio${attempt}`)).shuffle(all);
     const puzzle: TrioPuzzleData = { type: "trio", trioRev: TRIO_REV, timeLimitMs: TRIO_TIME_MS, ...(level ? { level } : {}), goal: rule.goal, deck };
