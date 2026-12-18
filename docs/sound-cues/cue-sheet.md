@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 48 | 0 | 1066 | 1114 |
-| music | 6 | 0 | 111 | 117 |
-| success sting | 156 | 0 | 107 | 263 |
-| UI tap | 6 | 0 | 66 | 72 |
-| fail sting | 3 | 0 | 86 | 89 |
+| game event | 52 | 0 | 1066 | 1118 |
+| music | 6 | 0 | 112 | 118 |
+| success sting | 158 | 0 | 107 | 265 |
+| UI tap | 7 | 0 | 66 | 73 |
+| fail sting | 4 | 0 | 86 | 90 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 219 | 1 | 1710 | 1930 |
+| **all** | 227 | 1 | 1711 | 1939 |
 
 ## Silent and placeholder cues
 
@@ -265,6 +265,19 @@ Grouped by game or screen. These are the cues still missing a sound.
 |---|---|---|---|---|---|---|---|---|
 | `countup.signature` | Tally: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `countup.signature` |
 | `countup.finish` | Tally: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `countup.finish` |
+
+### Blueprint
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `blueprint.drop` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 140 | game event | `blueprint.drop` |
+| `blueprint.lift` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 120 | UI tap | `blueprint.lift` |
+| `blueprint.check` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 160 | game event | `blueprint.check` |
+| `blueprint.miss` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 400 | fail sting | `blueprint.miss` |
+| `blueprint.lamp` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 500 | game event | `blueprint.lamp` |
+| `blueprint.match` |  [blueprint.md] |  | 5–40 (per move) | silent | none | 1400 | game event | `blueprint.match` |
+| `blueprint.signature` | Blueprint: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `blueprint.signature` |
+| `blueprint.finish` | Blueprint: The game's designed finish, after the score is locked (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 1200 | success sting | `blueprint.finish` |
 
 ### Chroma Lines
 
@@ -801,6 +814,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Matchmaker | attention | yes | music_attention_2 (shared) | `music_attention_pairmatch` |
 | Mixed Signals | attention | practice only | music_attention_3 (shared) | `music_attention_stroop` |
 | Tally | attention | practice only | music_attention_1 (shared) | `music_attention_countup` |
+| Blueprint | pattern | yes | music_pattern_1 (shared) | `music_pattern_blueprint` |
 | Chroma Lines | pattern | yes | music_logic_2 (shared) | `music_pattern_flow` |
 | Gradient | pattern | practice only | music_pattern_1 (shared) | `music_pattern_tiles` |
 | Gridlock | pattern | yes | music_pattern_2 (shared) | `music_pattern_unblock` |
@@ -1724,6 +1738,12 @@ Grouped by game or screen.
 | `countup.revealTick` | Tally: The reveal lights each counted shape in turn (pitched up a little each time) [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.revealTick` | 40 | game event | `countup.revealTick` |
 | `countup.soClose` | Tally: The reveal: a tray one off ("So close") [speed-attention.md] |  | 5–40 (per move) | recorded sound | `countup.soClose` | 400 | game event | `countup.soClose` |
 | `music.countup` | Tally round bed (retired, practice): music_attention_1 (attention bed shared with other games) |  | loop | recorded sound | `music_attention_1` (shared) | 60000 | music | `music_attention_countup` |
+
+### Blueprint
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.blueprint` | Blueprint round bed: music_pattern_1 (pattern bed shared with other games) |  | loop | recorded sound | `music_pattern_1` (shared) | 60000 | music | `music_pattern_blueprint` |
 
 ### Chroma Lines
 
@@ -3351,7 +3371,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_attention_1` | music | `music.spotdiff`, `music.countup` | loop |
 | `music_attention_2` | music | `music.symscan`, `music.pairmatch` | loop |
 | `music_attention_3` | music | `music.maze`, `music.stroop` | loop |
-| `music_pattern_1` | music | `music.tiles`, `music.blockparty`, `music.rings` | loop |
+| `music_pattern_1` | music | `music.blueprint`, `music.tiles`, `music.blockparty`, `music.rings` | loop |
 | `music_pattern_2` | music | `music.unblock`, `music.iceslide` | loop |
 | `music_pattern_3` | music | `music.laser`, `music.gravity` | loop |
 | `music_logic_1` | music | `music.sudoku`, `music.codebreaker`, `music.dig`, `music.lightup`, `music.nonogram`, `music.fillomino`, `music.shikaku`, `music.tents` | loop |

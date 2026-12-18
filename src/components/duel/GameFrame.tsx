@@ -45,6 +45,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   bridges: "Bridge every island to its number",
   kakuro: "Fill runs to add to their clues",
   codebreaker: "Crack the code before tries run out",
+  blueprint: "Stack cubes to cast every shadow",
   lightup: "Light every white square",
   wordsearch: "Find the hidden words",
   strikeout: "Reveal five long words",

@@ -29,4 +29,4 @@ export const THREE_URL_FLAG_GAMES: readonly string[] = [];
  * the DOM. On by default, unlike the arcade views above; reduced motion, Battery saver, the low-end step-down, no WebGL,
  * a lost context or any throw draw the 2D (CSS) vault instead. Not THREE_ENGINE_GAMES: that list is the arcade stage's.
  */
-export const THREE_PUZZLE_GAMES: readonly string[] = ["safe", "codebreaker"];
+export const THREE_PUZZLE_GAMES: readonly string[] = ["safe", "codebreaker", "blueprint"];

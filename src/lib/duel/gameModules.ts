@@ -112,4 +112,5 @@ export const GAME_MODULES: Record<PuzzleType, () => Promise<GameModuleDefinition
   bridges: () => import("@/puzzles/bridges").then((m) => m.bridgesPuzzle),
   kakuro: () => import("@/puzzles/kakuro").then((m) => m.kakuroPuzzle),
   codebreaker: () => import("@/puzzles/codebreaker").then((m) => m.codebreakerPuzzle),
+  blueprint: () => import("@/puzzles/blueprint").then((m) => m.blueprintPuzzle),
 };

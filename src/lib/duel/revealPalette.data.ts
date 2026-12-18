@@ -12,6 +12,7 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   bintoss: ["#1A508F", "#113761", "#071628"],
   blockfall: ["#5926D1", "#3D1A8F", "#190B3B"],
   blockparty: ["#653C90", "#452962", "#1C1128"],
+  blueprint: ["#653C90", "#452962", "#1C1128"],
   bomb: ["#7E356A", "#552448", "#230F1E"],
   breaker: ["#9C1C2D", "#6B131F", "#2C080D"],
   bridges: ["#145A4E", "#0D3D35", "#061916"],

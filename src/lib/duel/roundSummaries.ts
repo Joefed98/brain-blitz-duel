@@ -1752,6 +1752,15 @@ const codebreakerSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: "Not cracked", detail: pegs ? [`best row ${best} of ${pegs} in place`] : [] };
 };
 
+/** Blueprint (Dec 2026): matched with the cubes and par, else the share of the shadows' squares (the server's own facts). */
+const blueprintSummary: SummaryBuilder = (result, puzzle) => {
+  const par = Number(result.extra?.["par"] ?? (puzzle.type === "blueprint" ? puzzle.par : 0));
+  const cubes = Number(result.extra?.["cubes"] ?? 0);
+  if (result.extra?.["matched"]) return { summary: `Matched with ${cubes} ${cubes === 1 ? "cube" : "cubes"}`, detail: [`par ${par}`] };
+  const share = Number(result.extra?.["share"] ?? 0);
+  return { summary: "Not matched", detail: [`${Math.round(share * 100)}% of the shadows`] };
+};
+
 /** The four grid puzzles born on the standard (1 Nov 2026): solved with the time, else the share placed. */
 const gridSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
@@ -1995,6 +2004,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   bridges: gridSummary,
   kakuro: gridSummary,
   codebreaker: codebreakerSummary,
+  blueprint: blueprintSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2111,6 +2121,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   bridges: () => null,
   kakuro: () => null,
   codebreaker: () => null,
+  blueprint: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,
