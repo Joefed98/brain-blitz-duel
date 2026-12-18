@@ -22,6 +22,11 @@ export function thiefUnfinishedCredit(net: number, goal: number): number {
   return Math.min(THIEF_UNFINISHED_MAX, (THIEF_UNFINISHED_MAX * Math.max(0, net)) / goal);
 }
 
+/** The "?" help's score line, in the scoring standard's form (the round intro's score chips are read from it). */
+export function thiefScoreHelp(): string {
+  return `Finish: reach the goal in points, 150. Speed: reach it early for all of it, falling to 0 at the buzzer, up to ${THIEF_SPEED_MAX}. Extra points: points past the goal, up to ${THIEF_BONUS_MAX}. Not finished: the share of the goal you reached, less a point for each wrong try past the free ones, up to ${THIEF_UNFINISHED_MAX}. Total 200.`;
+}
+
 /** The intro's one-line score text (at most 90 characters). */
 export function thiefScoreLine(): string {
   return "Reach the goal: 150, plus up to 30 for speed and 20 for extra points. Up to 200.";

@@ -108,4 +108,5 @@ export const REVEAL_PALETTE: Readonly<Record<string, readonly [string, string, s
   wordsearch: ["#2B4E8F", "#1D3561", "#0C1628"],
   wordslide: ["#2B4E8F", "#1D3561", "#0C1628"],
   wordsmith: ["#2B4E8F", "#1D3561", "#0C1628"],
+  wordthief: ["#2B4E8F", "#1D3561", "#0C1628"],
 };

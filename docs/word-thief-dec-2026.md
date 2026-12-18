@@ -124,3 +124,21 @@ word, a refused try, the reveal, the intro at 375×667 and 390×844), from `bun 
 - **Joe's esports rule (every screen optimal, no dead space):** use the stage's empty middle: the pool's tiles and
   your banked words larger, filling the play area at 375×667 and 390×844.
 - Later: stealing from rivals (a room mode).
+
+## Second half (18 Dec 2026)
+
+Built to the signed gallery (#722 round 1) on today's puzzle frame and registered (Word, `wordthief`).
+
+- **The drip is on the server's clock everywhere.** The letters live only in the deal's private half. The one live
+  check (`checkThiefMoves`) cuts the feed to the letters arrived by the round clock: rooms read the room's phase start,
+  async rooms (and the Daily, which plays as an async room: `daily.tsx` → `asyncCheckMoves`) read the row's
+  `started_at`, practice reads the sealed start token the server issued at round start. With no clock it returns no
+  letters. wordthief-check section 7 proves it for every path, every 250 ms from before the start to past the end.
+- **After the round** (the reveal, result or standings phase; a finished async row) the check returns only the best
+  words the letters held (`thiefAfterView`), for the loss on the board. Nothing else.
+- **The reveal** stays today's: the shared reveal (option B, #745) is not on `main` yet. When it lands, Word Thief's
+  reveal moves onto it (score at the top) with the other games.
+- **Known limit:** like every tap-log game, a phone could backdate a move inside the live check's clock; the server
+  only ever lets a word use letters that had arrived by the time it is stamped.
+- The bank never cuts a word: when it needs more rows than fit at its smallest tile, it grows and the letter tray's
+  tiles shrink by just enough.

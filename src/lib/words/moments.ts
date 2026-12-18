@@ -21,6 +21,7 @@ export const PERFECT_MOMENTS = {
   letterwheel: { name: "Full wheel", kept: false },
   strikeout: { name: "Clean strike", kept: false },
   swapword: { name: "Fewest swaps", kept: false },
+  wordthief: { name: "Longest word", kept: false },
   balance: { name: "Dead level", kept: false },
   target: { name: "Exact", kept: false },
   numpyramid: { name: "Capstone", kept: false },

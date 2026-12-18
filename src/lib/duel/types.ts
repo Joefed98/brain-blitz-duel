@@ -1,6 +1,7 @@
 import type { BtCourse } from "@/lib/arcade/ballTrack";
 import type { OrbitExtrasRow, OrbitHoleRow, OrbitRev3CompactPlanet } from "@/lib/arcade/orbitRev3";
 import type { RemovedPuzzleType } from "./removedGames";
+import type { WordThiefPuzzleData } from "./wordThief";
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -80,6 +81,7 @@ export type PuzzleType =
   | "strikeout"
   | "codeword"
   | "swapword"
+  | "wordthief"
   | "snip"
   | "measure"
   | "checkout"
@@ -513,6 +515,7 @@ export type PuzzleData =
   | StrikeoutPuzzleData
   | CodewordPuzzleData
   | SwapwordPuzzleData
+  | WordThiefPuzzleData
   | WavefrontPuzzleData
   | BastionPuzzleData
   | RooftopPuzzleData

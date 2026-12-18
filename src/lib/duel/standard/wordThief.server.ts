@@ -5,7 +5,7 @@
  */
 import { latestTapMs, type Graded } from "../grade";
 import { isWordThiefPuzzle, type WordThiefPuzzleData } from "../wordThief";
-import { replayAnswer, thiefDealProof } from "../wordThief.server";
+import { replayAnswer, thiefCouldHave } from "../wordThief.server";
 import { speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import { THIEF_SPEED_MAX, thiefBonusPoints, thiefUnfinishedCredit } from "./wordThiefRules";
 
@@ -29,14 +29,7 @@ export function gradeWordThiefAnswer(puzzle: unknown, answer: string, receivedMs
   const r = g.replay;
   const longest = r.bank.reduce((a, w) => (w.length > a.length ? w : a), "");
   // Words the deal held (the oracle's final bank, longest first): shown only after the round, on the reveal.
-  const couldHave = (() => {
-    const bank: string[] = [];
-    for (const m of thiefDealProof(puzzle).moves) {
-      if (m.slot === null) bank.push(m.word);
-      else bank[m.slot] = m.word;
-    }
-    return bank.sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 4);
-  })();
+  const couldHave = thiefCouldHave(puzzle);
   return {
     answer,
     isCorrect: g.finished,

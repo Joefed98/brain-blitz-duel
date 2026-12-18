@@ -28,6 +28,8 @@ export const ONLINE_ONLY_TYPES: ReadonlySet<PuzzleType> = new Set<PuzzleType>([
   "codeword",
   "swapword",
   "bomb",
+  // Word Thief (Dec 2026): its letters drip from the server's live check, so there is no offline deal to hold.
+  "wordthief",
 ]);
 
 /** At most this many deals a game in one pack (the pack's full size), and this many games in one server call. */

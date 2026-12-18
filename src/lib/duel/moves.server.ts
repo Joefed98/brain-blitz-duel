@@ -2,9 +2,16 @@ import type { MovesView } from "./moves";
 import { MOVES_MAX_CHARS } from "./moves";
 import type { PuzzleData } from "./types";
 
-/** Replays one player's moves against the full stored puzzle; null for other types. */
-export async function checkPuzzleMoves(puzzle: PuzzleData, rawMoves: unknown): Promise<MovesView | null> {
+/**
+ * Replays one player's moves against the full stored puzzle; null for other types. `elapsedMs` is the round's own clock
+ * on the server (Word Thief drips its letters by it; null when the caller has no clock, which shows no letter).
+ */
+export async function checkPuzzleMoves(puzzle: PuzzleData, rawMoves: unknown, elapsedMs: number | null = null): Promise<MovesView | null> {
   const moves = typeof rawMoves === "string" ? rawMoves.slice(0, MOVES_MAX_CHARS) : "";
+  if (puzzle.type === "wordthief") {
+    const { checkThiefMoves } = await import("./wordThief.server");
+    return checkThiefMoves(puzzle, moves, elapsedMs);
+  }
   if (puzzle.type === "strikeout") {
     const { checkStrikeoutMoves } = await import("./strikeout.server");
     return { type: "strikeout", ...checkStrikeoutMoves(puzzle, moves) };

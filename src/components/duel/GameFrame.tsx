@@ -67,6 +67,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   laser: "Light all six gems with one beam",
   push: "Push every crate onto a mark",
   wordsmith: "Make words with the centre letter",
+  wordthief: "Make words as the letters arrive",
   letterwheel: "Fill the crossword from the wheel",
   flood: "Flood the board with one colour",
 };

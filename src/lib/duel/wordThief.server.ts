@@ -68,9 +68,53 @@ function maskOfCounts(c: Int16Array): number {
 // ── The live check ───────────────────────────────────────────────────────────
 
 /** The phone's live check: the move list so far replayed; the view says only what each of its own tries did. */
-export function checkThiefMoves(p: WordThiefPuzzleData, answer: string): ThiefView {
-  const r = replayAnswer(p, answer, p.timeLimitMs);
-  return { type: "wordthief", verdicts: r.verdicts, bank: r.bank, points: r.points, net: r.net, rejects: r.rejects, reached: r.reachedMs !== null };
+/**
+ * The live check (moves.server.ts), on the server's own round clock (`elapsedMs`: the room's phase start, the async
+ * round's started_at, practice's sealed start token; null when there is no clock, so no letter at all). The replay runs
+ * on the feed cut at the letters arrived by then, so no answer can hold, use or hint at a later letter, whatever ms a
+ * phone claims for its moves; moves dated past the clock (with LIVE_SLACK_MS for a phone's clock running ahead) are
+ * left out. The stored grade is apart: it replays the whole list against the whole feed (the grader).
+ */
+export const THIEF_LIVE_SLACK_MS = 2_000;
+
+export function checkThiefMoves(p: WordThiefPuzzleData, answer: string, elapsedMs: number | null): ThiefView {
+  const clock = elapsedMs !== null && Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : -1;
+  const arrived = clock < 0 ? 0 : thiefArrivedBy(p, clock);
+  const feed = p.letters.slice(0, arrived);
+  const cut: WordThiefPuzzleData = { ...p, letters: feed, letterCount: feed.length };
+  const r = replayAnswer(cut, answer, clock < 0 ? -1 : Math.min(p.timeLimitMs, clock + THIEF_LIVE_SLACK_MS));
+  const over = clock >= p.timeLimitMs;
+  return {
+    type: "wordthief",
+    verdicts: r.verdicts,
+    bank: r.bank,
+    points: r.points,
+    net: r.net,
+    rejects: r.rejects,
+    reached: r.reachedMs !== null,
+    reachedMs: r.reachedMs,
+    feed,
+    ...(over ? { couldHave: thiefCouldHave(p) } : {}),
+  };
+}
+
+/**
+ * The answer once the caller's round is over (a room past this round's puzzle phase, the caller's own async run answered):
+ * the best words the letters held, for the loss on the board, and nothing else (no feed, no bank: the move list is
+ * closed and graded already).
+ */
+export function thiefAfterView(p: WordThiefPuzzleData): ThiefView {
+  return { type: "wordthief", verdicts: [], bank: [], points: 0, net: 0, rejects: 0, reached: false, reachedMs: null, feed: "", couldHave: thiefCouldHave(p), after: true };
+}
+
+/** The best words the letters held (the oracle's final bank, longest first, four at most): only after the round. */
+export function thiefCouldHave(p: WordThiefPuzzleData): string[] {
+  const bank: string[] = [];
+  for (const m of thiefDealProof(p).moves) {
+    if (m.slot === null) bank.push(m.word);
+    else bank[m.slot] = m.word;
+  }
+  return bank.sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 4);
 }
 
 export function replayAnswer(p: WordThiefPuzzleData, answer: string, latestMs: number) {
@@ -230,7 +274,8 @@ export function generateWordThief(seed: number, level: Level | null = null): Wor
     const p: WordThiefPuzzleData = {
       type: "wordthief",
       thiefRev: THIEF_REV,
-      letters: drawThiefFeed(rng, lv),
+      letters: "",
+      letterCount: 0,
       firstMs: lv.firstMs,
       everyMs: lv.everyMs,
       timeLimitMs: lv.timeLimitMs,
@@ -241,6 +286,8 @@ export function generateWordThief(seed: number, level: Level | null = null): Wor
       fullByMs: lv.timeLimitMs,
       ...(lv.name !== "normal" ? { level: lv.name } : {}),
     };
+    p.letters = drawThiefFeed(rng, lv);
+    p.letterCount = p.letters.length;
     const proof = thiefDealProof(p);
     if (!proof.ok || proof.reachedMs > lv.timeLimitMs - 10_000) continue;
     p.fullByMs = Math.min(lv.timeLimitMs - 10_000, proof.reachedMs + lv.fullBySpareMs);
@@ -267,6 +314,7 @@ export function thiefDealProblems(p: WordThiefPuzzleData): string[] {
   const out: string[] = [];
   const lv = thiefLevelOf(p.level ?? null);
   if (p.letters.length !== lv.letters) out.push(`feed of ${p.letters.length}, want ${lv.letters}`);
+  if (p.letterCount !== p.letters.length) out.push(`letterCount ${p.letterCount}, feed ${p.letters.length}`);
   if (!/^[A-Z]+$/.test(p.letters)) out.push("feed not A–Z");
   for (const l of RARE) if (p.letters.includes(l) && !lv.rare.includes(l)) out.push(`rare letter ${l}`);
   const q = p.letters.indexOf("Q");

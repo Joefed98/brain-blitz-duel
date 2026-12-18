@@ -54,6 +54,7 @@ export const GAME_DISPLAY_NAMES: Record<PuzzleType, string> = {
   strikeout: "Strikeout",
   codeword: "Cryptogrid",
   swapword: "Swapword",
+  wordthief: "Word Thief",
   lightup: "Lamplighter",
   lightsout: "Blackout",
   matchup: "Gemstone",

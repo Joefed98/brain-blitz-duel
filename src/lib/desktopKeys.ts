@@ -80,6 +80,7 @@ export const DESKTOP_KEYS: Partial<Record<PuzzleType, readonly (readonly [string
   strikeout: [["A–Z", "letter"], ["Backspace", "delete"], ["Enter", "solve"]],
   wordhunt: [["A–Z", "letter"], ["Backspace", "back"], ["Enter", "submit"]],
   wordsmith: [["A–Z", "letter"], ["Backspace", "back"], ["Enter", "enter"], ["Esc", "clear"]],
+  wordthief: [["A–Z", "letter"], ["Backspace", "back"], ["Enter", "enter"], ["Esc", "clear"]],
   tilegrid: [["A–Z", "pick tile"], ["Enter", "done"]],
   wordslide: [["Z", "undo"], ["R", "reset"]],
   // Attention

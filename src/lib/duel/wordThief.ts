@@ -24,8 +24,14 @@ export const THIEF_LOG_PREFIX = "wt1:";
 export interface WordThiefPuzzleData {
   type: "wordthief";
   thiefRev: number;
-  /** The feed, in order (upper case). Letter i arrives at firstMs + i × everyMs on the round clock. */
+  /**
+   * The feed, in order (upper case). Letter i arrives at firstMs + i × everyMs on the round clock. Server only (the
+   * deal's private half, secrets.ts): the phone gets each letter from the live check once the server's own round clock
+   * has reached it (`checkThiefMoves`), never one early. Present on the phone only in an intro demo or a check's page.
+   */
   letters: string;
+  /** How many letters the feed holds (public: the pips over the pool). */
+  letterCount: number;
   firstMs: number;
   everyMs: number;
   timeLimitMs: number;
@@ -40,7 +46,9 @@ export interface WordThiefPuzzleData {
 }
 
 export function isWordThiefPuzzle(p: unknown): p is WordThiefPuzzleData {
-  return !!p && typeof p === "object" && (p as { type?: unknown }).type === "wordthief" && typeof (p as { letters?: unknown }).letters === "string";
+  if (!p || typeof p !== "object" || (p as { type?: unknown }).type !== "wordthief") return false;
+  // The phone's public half has the count but not the feed; the server's (and a demo's) has both.
+  return typeof (p as { letterCount?: unknown }).letterCount === "number" || typeof (p as { letters?: unknown }).letters === "string";
 }
 
 /** The stored deal, or null (takes any value, so a caller holding the app's PuzzleData union isn't narrowed to never). */
@@ -57,10 +65,15 @@ export function thiefArrivalMs(p: Pick<WordThiefPuzzleData, "firstMs" | "everyMs
   return p.firstMs + i * p.everyMs;
 }
 
+/** How many letters the feed holds (the public count; the feed's own length where the count is absent). */
+export function thiefFeedLength(p: { letterCount?: number; letters?: string }): number {
+  return typeof p.letterCount === "number" ? p.letterCount : (p.letters?.length ?? 0);
+}
+
 /** How many letters have arrived by `ms`. */
-export function thiefArrivedBy(p: Pick<WordThiefPuzzleData, "firstMs" | "everyMs" | "letters">, ms: number): number {
+export function thiefArrivedBy(p: Pick<WordThiefPuzzleData, "firstMs" | "everyMs"> & { letterCount?: number; letters?: string }, ms: number): number {
   if (ms < p.firstMs) return 0;
-  return Math.min(p.letters.length, Math.floor((ms - p.firstMs) / p.everyMs) + 1);
+  return Math.min(thiefFeedLength(p), Math.floor((ms - p.firstMs) / p.everyMs) + 1);
 }
 
 // ── Letter counts ────────────────────────────────────────────────────────────
@@ -252,6 +265,14 @@ export interface ThiefView {
   net: number;
   rejects: number;
   reached: boolean;
+  /** The round-clock ms of the move that reached the goal (the caller's own moves), or null. */
+  reachedMs: number | null;
+  /** The letters that have arrived by the server's own round clock, in order: never one more (the dripped feed). */
+  feed: string;
+  /** After the buzzer only: the best words the letters held (the oracle's bank), for the loss on the board. */
+  couldHave?: string[];
+  /** The round is over for the caller: only couldHave is meant (thiefAfterView); the bank and feed are left empty. */
+  after?: true;
 }
 
 export function isThiefView(v: unknown): v is ThiefView {
@@ -266,8 +287,8 @@ export const THIEF_VERDICT_TEXT: Record<ThiefVerdict, string> = {
   short: "Too short",
   long: "Too long (7 letters at most)",
   again: "Already in your bank",
-  grow: "Use every letter of the word you’re growing, plus one or more",
-  rearrange: "Rearrange it: letters added on the end don’t count",
+  grow: "Use all the word’s letters, plus a new one or more",
+  rearrange: "Mix the letters: adding to the end doesn’t count",
   slot: "That word isn’t in your bank",
   bad: "Not a word",
 };

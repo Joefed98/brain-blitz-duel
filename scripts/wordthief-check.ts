@@ -14,6 +14,15 @@
  *     150–200 and anything short 0–130; another valid word never lowers a score short of the goal; another rejected
  *     try never raises one; moves after the server's receipt are dropped.
  *  5. The live check returns only the bank, points and verdicts of the moves it was sent.
+ *  7. The drip (Joe, Dec 2026): no letter reaches the phone before its time, in practice, rooms, async rooms or the
+ *     Daily. The phone's half of every deal holds no letter; the live check gives only the letters the server's own clock
+ *     has reached (none without a clock), the best words the letters held only once the round is over; each server
+ *     function takes the clock from the server's own record (practice: the sealed start token; rooms: the phase's start;
+ *     async rooms and the Daily, which is one: the round's started_at); and the stage, on the phone's half, shows only
+ *     the letters the server sent.
+ *  8. Registered (the second half): every deal the app makes, at every level, reaches 200 through generatePuzzle and
+ *     gradeAnswer (the one grader rooms, async rooms, practice and the Daily call); Word Thief is playable, in Word's
+ *     room draw, and the Daily draws it.
  *  6. The screens (happy-dom, on a stand-in clock and the real live check): pool letters spell a word, Enter banks it
  *     from the server's answer, a refused word says why, a banked word grows, the list is submitted once at the
  *     buzzer, a locked stage sends nothing, the reveal and the intro example draw.
@@ -324,6 +333,111 @@ for (const level of LEVELS) {
   ok(i.container.querySelector('[data-thief-word="TRACE"]') !== null, "the intro example grows CAT into TRACE");
   await i.unmount();
   setClockSourcesForCheck({ deviceNow: () => Date.now() });
+}
+
+// ── 7. The drip: no letter before its time ───────────────────────────────────
+{
+  const { splitPuzzle, mergePuzzle } = await import("../src/lib/duel/secrets");
+  const { checkPuzzleMoves } = await import("../src/lib/duel/moves.server");
+  const { thiefAfterView } = await import("../src/lib/duel/wordThief.server");
+  let early = 0;
+  let checked = 0;
+  let pubLetters = 0;
+  let couldEarly = 0;
+  for (const level of LEVELS) {
+    for (const p of dealt.get(level)!.slice(0, 8)) {
+      const { pub, priv } = splitPuzzle(p as never);
+      if (typeof (pub as { letters?: unknown }).letters === "string" || (pub as { letterCount?: unknown }).letterCount !== p.letters.length) pubLetters += 1;
+      const merged = mergePuzzle(pub, priv) as unknown as WordThiefPuzzleData;
+      const answer = encodeThiefLog(thiefDealProof(p).moves);
+      for (let clock = -2000; clock <= p.timeLimitMs + 3000; clock += 250) {
+        const v = (await checkPuzzleMoves(merged as never, answer, clock)) as unknown as { feed: string; couldHave?: string[] };
+        checked += 1;
+        // Letter i may be sent only once the clock has reached its arrival (firstMs + i × everyMs), never one early.
+        const latestAllowed = p.letters.split("").filter((_, i) => thiefArrivalMs(p, i) <= clock).length;
+        if (v.feed.length > latestAllowed || v.feed !== p.letters.slice(0, v.feed.length)) early += 1;
+        if (v.couldHave && clock < p.timeLimitMs) couldEarly += 1;
+      }
+      const none = (await checkPuzzleMoves(merged as never, answer, null)) as unknown as { feed: string; bank: string[] };
+      if (none.feed !== "" || none.bank.length !== 0) early += 1;
+    }
+  }
+  ok(pubLetters === 0, `the phone's half of every deal holds no letter, only the count (${pubLetters} leak)`);
+  ok(early === 0, `the live check never sends a letter before the server's clock reaches it (${early} of ${checked})`);
+  ok(couldEarly === 0, `the best words the letters held come only once the round is over (${couldEarly})`);
+  const after = thiefAfterView(dealt.get("normal")![0]!);
+  ok(after.feed === "" && after.bank.length === 0 && (after.couldHave?.length ?? 0) > 0 && after.after === true, "after the round the check gives only the best words the letters held");
+
+  // Each path's clock is the server's own record, never the phone's word.
+  const { readFileSync } = await import("node:fs");
+  const src = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), "utf8");
+  const between = (text: string, from: string, to: string) => text.slice(text.indexOf(from), text.indexOf(to, text.indexOf(from)));
+  const practice = between(src("lib/duel/practice.functions.ts"), "export const practiceCheckMovesFn", "\n});");
+  ok(/startAtFor\(data\.start, String\(data\.sealed/.test(practice) && /startAt === undefined \? null : Date\.now\(\) - startAt/.test(practice), "practice: the clock is the sealed start token for this deal (none without it)");
+  const rooms = between(src("lib/duel/duel.functions.ts"), "export const checkMovesFn", "\n  });");
+  ok(/room\.phase_started_at \?\? room\.round_started_at/.test(rooms) && /Date\.now\(\) - startMs/.test(rooms), "rooms: the clock is the puzzle phase's own start on the server");
+  ok(/room\.phase === "reveal" \|\| room\.phase === "result" \|\| room\.phase === "standings"/.test(rooms) && /thiefAfterView/.test(rooms), "rooms: after the round only the best words the letters held, once the phase is past the puzzle");
+  const asyncFn = between(src("lib/duel/asyncRoom.functions.ts"), "export const asyncCheckMovesFn", "\n  });");
+  ok(/Date\.now\(\) - live\.startedMs/.test(asyncFn), "async rooms: the clock is the round's own started_at on the server");
+  ok(/startedMs: msOf\(row\.started_at\)/.test(src("lib/duel/asyncRoom.server.ts")), "async rooms: startedMs is the stored round row's started_at");
+  ok(/asyncCheckMoves\(/.test(src("components/async/AsyncRun.tsx")) && /AsyncRun/.test(src("routes/daily.tsx")), "the Daily plays through AsyncRun, so its letters drip on the async rooms' path");
+  ok(/start = .*startToken|startToken\.current/.test(src("routes/practice.tsx")), "practice sends the round's start token with the check");
+
+  // The stage on the phone's half: the pool holds only the letters the server sent.
+  const { setClockSourcesForCheck } = await import("../src/lib/duel/clock");
+  let now = 2_000_000;
+  setClockSourcesForCheck({ deviceNow: () => now });
+  const { mount, settle, React } = await import("./new-games-dom");
+  const { WordThiefStage } = await import("../src/puzzles/wordThief");
+  const p = dealt.get("normal")![3]!;
+  const { pub, priv } = splitPuzzle(p as never);
+  const start = now;
+  const merged = mergePuzzle(pub, priv) as never;
+  const served: number[] = [];
+  const checkMoves = async (m: string) => {
+    const v = (await checkPuzzleMoves(merged, m, now - start)) as unknown as { feed: string };
+    served.push(v.feed.length);
+    return v as never;
+  };
+  const m = await mount(React.createElement(WordThiefStage, { puzzle: pub as never, phaseStartedAt: start, now, locked: false, onSubmit: () => undefined, checkMoves }));
+  let shownEarly = 0;
+  let shownMax = 0;
+  for (const at of [500, 1400, 1600, 4200, 9000, 20_000, 40_000]) {
+    now = start + at;
+    await settle(700);
+    const shown = m.container.querySelectorAll("[data-thief-pool] [data-thief-tile]").length;
+    shownMax = Math.max(shownMax, shown);
+    if (shown > thiefArrivedBy(p, now - start)) shownEarly += 1;
+  }
+  ok(shownEarly === 0, "the stage never shows a letter before its time");
+  ok(shownMax > 0 && served.length > 0, `the stage asks on the letters' beat and shows what the server sent (${shownMax} letters shown, ${served.length} asks)`);
+  await m.unmount();
+  setClockSourcesForCheck({ deviceNow: () => Date.now() });
+}
+
+// ── 8. Registered: every deal the app makes reaches 200 through the server's grade ──
+{
+  const { generatePuzzle } = await import("../src/lib/duel/generate.server");
+  const { gradeAnswer } = await import("../src/lib/duel/gradeAnswer.server");
+  const n = FULL ? 120 : 30;
+  for (const level of LEVELS) {
+    let at200 = 0;
+    let problems = 0;
+    for (let i = 0; i < n; i++) {
+      const deal = generatePuzzle("wordthief", { bankSeed: 700_000 + i, ...(level === "normal" ? {} : { level }) } as never) as unknown as WordThiefPuzzleData;
+      if (thiefDealProblems(deal).length) problems += 1;
+      const answer = encodeThiefLog(thiefDealProof(deal).moves);
+      if (gradeAnswer(deal as never, answer, 0, undefined, 0).score === 200) at200 += 1;
+    }
+    ok(problems === 0, `${level}: every deal generatePuzzle makes keeps its rules (${problems} break)`);
+    ok(at200 === n, `${level}: every deal reaches 200 through generatePuzzle and gradeAnswer (${at200} of ${n})`);
+  }
+  const { isPlayable, typesInCategory } = await import("../src/lib/duel/catalogue");
+  const { dailyRoundOrder } = await import("../src/lib/duel/daily.server");
+  ok(isPlayable("wordthief") && typesInCategory("word").includes("wordthief"), "Word Thief is playable and in Word's draw (rooms and practice)");
+  let daily = 0;
+  for (let seed = 1; seed <= 400; seed++) if (dailyRoundOrder("puzzle", seed, []).includes("wordthief")) daily += 1;
+  ok(daily > 0, `the Daily Puzzle draws Word Thief (${daily} of 400 days)`);
 }
 
 if (failures.length) {

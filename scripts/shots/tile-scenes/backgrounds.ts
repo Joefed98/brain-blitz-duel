@@ -753,6 +753,7 @@ const PUZZLE_BACKGROUNDS: Partial<Record<PuzzleType, TileBackground>> = {
   wordhunt: pz("word", (c) => board(c, "#18213A", "#0E1220", "rgba(77,140,255,0.3)", { cells: 4 })),
   wordsearch: pz("word", (c) => board(c, "#1A2440", "#0D1019", "rgba(77,140,255,0.3)", { cells: 6 })),
   wordslide: pz("word", (c) => board(c, "#161E30", "#0E1018", "rgba(77,140,255,0.3)", { cells: 5 })),
+  wordthief: pz("word", (c) => board(c, "#18213A", "#0B0E18", "rgba(77,140,255,0.3)", { inset: 6, radius: 14 })),
   wordsmith: pz("word", (c) => cloud(c, T / 2, T / 2, 50, "#4D8CFF", 0.35)),
   // Number.
   balance: pz("number", (c) => {

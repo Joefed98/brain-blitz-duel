@@ -2,35 +2,345 @@
  * Word Thief (Dec 2026, the first half): tokens only. The pieces take the Word look's attributes (word-look.css:
  * data-wa="tile", data-wa-btn), so the letters match the other Word games; this file lays them out.
  */
+/* The live stage (the second half, Dec 2026): the signed Word Thief gallery, round 1 (draft PR #722). */
 .thief-stage {
   display: flex;
   flex-direction: column;
-  gap: var(--jz-space-12);
+  align-items: stretch;
+  gap: var(--jz-space-8);
   flex: 1;
   min-height: 0;
+  width: 100%;
   color: var(--jz-text);
   font-family: var(--jz-font);
 }
 
+.thief-twin {
+  flex: none;
+  padding-bottom: var(--jz-space-8);
+  display: flex;
+  align-items: baseline;
+  gap: var(--jz-space-4);
+  font-weight: 700;
+  color: var(--jz-text-2);
+}
+.thief-twin b {
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 800;
+  color: var(--jz-text);
+}
+.thief-twin-tries {
+  margin-left: auto;
+}
+
+/* The board: your words in a lacquer well that takes the spare height, then the pool on its tray. */
+.thief-board {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+.game-column .thief-stage[data-stage-column] > .thief-board[data-game-arena] {
+  max-height: none;
+}
+
+.thief-sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--jz-space-12);
+  padding: 0 2px;
+  margin: 14px 0 7px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--jz-text) 62%, var(--category-word));
+}
+.thief-sec:first-child {
+  margin-top: 0;
+}
+/* Inside the frame the column already keeps the figure slot's room above the stage; the frame also counts the tray pad
+   (10 px each side) in the board group, which the words well would otherwise fill to the brim. 24 px at the board's
+   top keeps the group short enough for the slot at every height. */
+.thief-stage[data-frame] .thief-board > :first-child {
+  margin-top: 24px;
+}
+/* The frame reads the tray with its shadow (6 + 12 px): the tray stops that far above the controls. */
+.thief-stage[data-frame] .thief-tray {
+  margin-bottom: 18px;
+}
+
 .thief-bank {
+  flex: 1 1 auto;
+  min-height: 56px;
   display: flex;
   flex-wrap: wrap;
-  align-content: flex-start;
-  gap: var(--jz-space-8);
-  min-height: 96px;
-  padding: var(--jz-space-12);
-  border-radius: var(--jz-radius-md);
-  background: var(--jz-surface);
+  justify-content: center;
+  align-content: center;
+  gap: 10px 12px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--jz-well) 70%, transparent);
+  box-shadow: var(--jz-well-shadow), inset 0 0 0 1px color-mix(in srgb, var(--category-word) 22%, transparent);
+  overflow: hidden;
 }
 
-.thief-empty,
-.thief-build-hint {
+.thief-ghost {
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
   color: var(--jz-text-2);
-  font-size: var(--jz-type-body);
+}
+.thief-ghost-sub {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--jz-text-3);
 }
 
-.thief-word {
+.thief-stage .thief-word {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 200ms var(--jz-ease-out, ease-out);
+}
+.thief-stage .thief-word[data-selected] {
+  cursor: default;
+  background: color-mix(in srgb, var(--jz-gold) 16%, transparent);
+  box-shadow: 0 0 0 2px var(--jz-gold), 0 0 16px 2px color-mix(in srgb, var(--jz-gold) 35%, transparent);
+  transform: translateY(-3px);
+}
+.thief-stage .thief-word[data-pending] {
+  opacity: 0.6;
+}
+.thief-tiles {
+  display: flex;
+  gap: 3px;
+}
+.thief-stage .thief-tile {
+  padding: 0;
+  border: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--jz-font);
+  font-weight: 800;
+}
+.thief-bank .thief-tile {
+  width: var(--b);
+  height: calc(var(--b) * 1.08);
+  font-size: calc(var(--b) * 0.56);
+}
+.thief-pt {
+  min-width: 18px;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  color: var(--jz-gold);
+}
+
+/* The loss: the best words the letters held, dropped in letter by letter in the loss colour. */
+.thief-missed {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 12px;
+}
+.thief-div {
+  width: 100%;
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--jz-text) 12%, transparent);
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--jz-loss) 75%, var(--jz-text));
+}
+.thief-stage .thief-missed .thief-tile[data-wa] {
+  color: var(--jz-loss) !important;
+}
+.thief-stage .thief-missed .thief-pt {
+  color: var(--jz-loss);
+}
+.thief-drop {
+  animation: thief-drop 420ms var(--jz-ease-out, ease-out) both;
+}
+@keyframes thief-drop {
+  from {
+    transform: translateY(-24px);
+    opacity: 0;
+  }
+}
+
+/* The feed: one pip a letter, the arrived ones lit, the next one breathing. */
+.thief-feed {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+}
+.thief-feed i {
+  flex: 0 1 8px;
+  min-width: 4px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--jz-text) 16%, transparent);
+}
+.thief-feed i[data-on] {
+  background: var(--jz-gold);
+  box-shadow: 0 0 5px color-mix(in srgb, var(--jz-gold) 60%, transparent);
+}
+.thief-feed i[data-next] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--jz-gold);
+  animation: thief-breathe 1.2s ease-in-out infinite;
+}
+@keyframes thief-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* The pool: big lit tiles on the turned tray, six a row (seven past 18 letters), 56 px at most. */
+.thief-tray {
+  --gap: 7px;
+  --p: min(var(--pcap, 56px), clamp(36px, calc((100cqw - var(--gap) * (var(--cols) - 1)) / var(--cols)), 56px));
+  flex: none;
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  height: calc(var(--rows) * var(--p) * 1.08 + (var(--rows) - 1) * var(--gap) + 28px);
+  padding: 14px;
+  border-radius: 18px;
+  background: url(/word-art/tray.webp) center / 100% 100% no-repeat;
+  box-shadow: 0 6px 12px color-mix(in srgb, var(--jz-well) 60%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--jz-gold) 14%, transparent);
+}
+.thief-pool {
+  display: grid;
+  grid-template-columns: repeat(var(--used), var(--p));
+  gap: var(--gap);
+  justify-content: center;
+}
+.thief-pool .thief-tile {
+  width: var(--p);
+  height: calc(var(--p) * 1.08);
+  font-size: calc(var(--p) * 0.56);
+}
+.thief-pool .thief-tile[data-fresh] {
+  animation: thief-arrive 700ms cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--jz-gold) 85%, transparent), 0 0 18px 3px color-mix(in srgb, var(--jz-gold) 50%, transparent);
+}
+@keyframes thief-arrive {
+  from {
+    transform: translateY(-30%) scale(0.7);
+    opacity: 0;
+  }
+}
+.thief-tray[data-closed] {
+  --gap: 4px;
+  --p: 28px;
+  padding: 8px 14px;
+  filter: saturate(0.6) brightness(0.8);
+}
+.thief-tray[data-closed] .thief-tile {
+  height: var(--p);
+  font-size: 16px;
+}
+.thief-empty {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  color: var(--jz-text-3);
+}
+
+/* The controls: the hint line, the word being spelled in its well, Clear / (Done) / Enter. */
+.thief-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jz-space-8);
+  width: 100%;
+}
+.thief-line {
+  margin: 0;
+  height: 20px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--jz-text-2);
+}
+.thief-line[data-tone="ok"] {
+  color: var(--jz-gold);
+}
+.thief-line[data-tone="warn"] {
+  color: var(--jz-loss);
+}
+.thief-well {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  border: 1px solid var(--jz-line);
+  background: var(--jz-well);
+  box-shadow: var(--jz-well-shadow);
+}
+.thief-well .thief-tile {
+  width: 40px;
+  height: 44px;
+  font-size: 23px;
+}
+.thief-ph {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--jz-text-3);
+}
+.thief-actions {
+  display: flex;
+  gap: var(--jz-space-8);
+}
+.thief-btn {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 14px;
+  font: 800 17px/22px var(--jz-font);
+}
+.thief-btn.thief-done {
+  flex: 0.8;
+}
+.thief-btn:disabled {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thief-drop,
+  .thief-pool .thief-tile[data-fresh],
+  .thief-feed i[data-next] {
+    animation: none;
+  }
+}
+
+/* The reveal's chips and the intro example (today's, until the shared reveal lands). */
+.thief-chips .thief-word,
+.thief-example .thief-word {
   display: inline-flex;
   align-items: baseline;
   gap: var(--jz-space-4);
@@ -43,125 +353,14 @@
   font: 800 20px/44px var(--jz-font);
   letter-spacing: 0.06em;
 }
-
-.thief-word[data-selected],
-.thief-word[data-gold] {
+.thief-chips .thief-word[data-gold] {
   border-color: var(--jz-gold);
   color: var(--jz-gold);
 }
-
-.thief-word[data-pending] {
-  opacity: 0.55;
-}
-
 .thief-word-points {
   margin-left: 2px;
   font-size: 13px;
   color: var(--jz-text-2);
-}
-
-.thief-build {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--jz-space-8);
-}
-
-.thief-build-row,
-.thief-grow-rack,
-.thief-pool {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--jz-space-4);
-}
-
-.thief-build-row {
-  min-height: 52px;
-  align-items: center;
-}
-
-.thief-tile {
-  width: 44px;
-  height: 48px;
-  border-radius: var(--jz-radius-sm);
-  border: 0;
-  font: 800 24px/48px var(--jz-font);
-  padding: 0;
-}
-
-.thief-tile[data-fresh] {
-  animation: thief-arrive 450ms var(--jz-ease-out, ease-out);
-}
-
-@keyframes thief-arrive {
-  from {
-    transform: translateY(-18px) scale(0.8);
-    opacity: 0.2;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-.thief-line {
-  margin: 0;
-  min-height: 22px;
-  text-align: center;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--jz-text-2);
-}
-
-.thief-line[data-tone="good"] {
-  color: var(--jz-gold);
-}
-
-.thief-line[data-tone="warn"] {
-  color: var(--jz-loss);
-}
-
-.thief-pool-wrap {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--jz-space-8);
-}
-
-.thief-next {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--jz-surface);
-  overflow: hidden;
-}
-
-.thief-next > span {
-  display: block;
-  height: 100%;
-  background: var(--jz-gold);
-  transform-origin: left center;
-}
-
-.thief-pool {
-  min-height: 104px;
-  align-content: flex-start;
-}
-
-.thief-actions {
-  display: flex;
-  gap: var(--jz-space-8);
-}
-
-.thief-btn {
-  flex: 1;
-  min-height: 48px;
-  border-radius: var(--jz-radius-sm);
-  font: 800 16px var(--jz-font);
-}
-
-.thief-btn:disabled {
-  opacity: 0.45;
 }
 
 .thief-example {

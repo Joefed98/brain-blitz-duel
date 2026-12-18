@@ -23,17 +23,19 @@ import {
   thiefDealOf,
   thiefArrivalMs,
   thiefArrivedBy,
+  thiefFeedLength,
   thiefPoints,
   thiefPoolLetters,
   type ThiefMove,
   type ThiefView,
   type WordThiefPuzzleData,
 } from "@/lib/duel/wordThief";
-import { thiefScoreLine } from "@/lib/duel/standard/wordThiefRules";
-import type { PuzzleInstructions } from "@/lib/duel/instructions";
-import { HudPills } from "@/components/puzzles/HudPills";
+import { gameDisplayName } from "@/lib/duel/gameNames";
+import { useBoardFinish, useFrameFigure, usePuzzleFrameOn } from "@/components/frame/PuzzleFrame";
+import { playWordWin } from "@/components/puzzles/wordBoardFinish";
+import { soundCue } from "@/lib/fx/soundCues";
 import { RevealCaption, RevealNumbers, RevealPanel } from "@/components/puzzles/SpeedRevealKit";
-import type { PuzzleRevealProps, PuzzleStageProps } from "./types";
+import type { PuzzleDefinition, PuzzleRevealProps, PuzzleStageProps } from "./types";
 import "./wordThief.css";
 import "@/polish-word/word-look.css";
 
@@ -58,59 +60,151 @@ function hopefulBank(view: ThiefView | null, moves: readonly ThiefMove[], covere
   return { bank, pending };
 }
 
-function Tile({ letter, onTap, tone, fresh, testId }: { letter: string; onTap?: (() => void) | undefined; tone?: "gold" | "dim" | undefined; fresh?: boolean; testId: string }) {
+/** A word as lit tiles (the Word kit's `data-wa` pieces). */
+export function WordTiles({ word, tone, pick, used, slot }: { word: string; tone?: "gold" | "dim"; pick?: ((pos: number) => void) | undefined; used?: ReadonlySet<number> | undefined; slot: string }) {
   return (
-    <button
-      type="button"
-      className="thief-tile"
-      data-thief-tile={testId}
-      data-wa="tile"
-      {...(tone ? { "data-wa-tone": tone } : {})}
-      {...(fresh ? { "data-fresh": "" } : {})}
-      disabled={!onTap}
-      onClick={onTap}
-    >
-      {letter}
-    </button>
+    <span className="thief-tiles">
+      {[...word].map((c, pos) => {
+        const dim = used?.has(pos);
+        const t = dim ? "dim" : tone;
+        return pick ? (
+          <button key={pos} type="button" className="thief-tile" data-wa="tile" data-thief-tile={`${slot}-${pos}`} {...(t ? { "data-wa-tone": t } : {})} disabled={dim} onClick={() => pick(pos)}>
+            {c}
+          </button>
+        ) : (
+          <span key={pos} className="thief-tile" data-wa="tile" data-thief-tile={`${slot}-${pos}`} {...(t ? { "data-wa-tone": t } : {})}>
+            {c}
+          </span>
+        );
+      })}
+    </span>
   );
 }
 
+/** The largest word tile (28 to 46 px) whose rows fit the well (the signed gallery's rule, round 1). */
+function bankTile(words: readonly string[], width: number, height: number, extraH: number): { b: number; need: number } {
+  const need = (b: number) => {
+    const ww = (w: string) => w.length * b + (w.length - 1) * 3 + 6 + 4 + 24;
+    let rows = words.length ? 1 : 0;
+    let x = 0;
+    for (const w of words) {
+      const v = ww(w);
+      if (x && x + 12 + v > width - 20) {
+        rows++;
+        x = v;
+      } else x += (x ? 12 : 0) + v;
+    }
+    return rows * (b * 1.08 + 6) + Math.max(0, rows - 1) * 10 + 24 + extraH;
+  };
+  let b = 46;
+  while (b > 28 && need(b) > height) b--;
+  // `need` above the bank's room: the bank grows by that much and the letter tray gives it up (never a word cut off).
+  return { b, need: need(b) };
+}
+
+/** How long the loss on the board runs: the pool closes, then the best words the letters held drop in. */
+const THIEF_LOSS_MS = 2400;
+const THIEF_DROP_STEP_MS = 70;
+
 function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswer, checkMoves }: PuzzleStageProps) {
   const deal = thiefDealOf(puzzle);
-  const key = deal ? `${phaseStartedAt}:${deal.letters}` : "";
+  const total = deal ? thiefFeedLength(deal) : 0;
+  const key = deal ? `${phaseStartedAt}:${total}:${deal.goal}:${deal.level ?? ""}` : "";
+  // The feed lives on the server (the deal's private half): it reaches the phone one letter at a time from the live
+  // check, once the server's own round clock has passed it. Only an intro demo or a check's page holds it locally.
+  const local = deal?.letters ?? "";
   const moves = useRef<ThiefMove[]>([]);
+  const grownFrom = useRef<(string | null)[]>([]);
   const submitted = useRef("");
+  const asking = useRef(false);
+  const lastAsk = useRef(0);
+  const couldTries = useRef(0);
   const [, setMovesVersion] = useState(0);
   const [view, setView] = useState<{ view: ThiefView; covers: number } | null>(null);
+  const [feed, setFeed] = useState("");
+  const [couldHave, setCouldHave] = useState<string[] | null>(null);
   const [picked, setPicked] = useState<Pick[]>([]);
   const [growSlot, setGrowSlot] = useState<number | null>(null);
+  const [finish, setFinish] = useState<"win" | "loss" | null>(null);
   const [t, setT] = useState(() => serverNow() - phaseStartedAt);
+  const [box, setBox] = useState<{ w: number; h: number }>({ w: 340, h: 260 });
+  const bankRef = useRef<HTMLDivElement>(null);
+  const frameOn = usePuzzleFrameOn();
 
   useEffect(() => {
     moves.current = [];
+    grownFrom.current = [];
+    asking.current = false;
+    couldTries.current = 0;
     setMovesVersion((v) => v + 1);
     setView(null);
+    setFeed("");
+    setCouldHave(null);
     setPicked([]);
     setGrowSlot(null);
+    setFinish(null);
   }, [key]);
 
-  // A 10 Hz clock: letters arrive every couple of seconds, and the bar to the next one moves smoothly enough.
+  // A 10 Hz clock: letters arrive every couple of seconds, and the next one's pip breathes.
   useEffect(() => {
     const id = setInterval(() => setT(serverNow() - phaseStartedAt), 100);
     return () => clearInterval(id);
   }, [phaseStartedAt]);
 
+  // The well's size, for the word tiles' size (the gallery's rule).
+  useEffect(() => {
+    const el = bankRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    // The room is read only while the bank is not grown (no min-height of its own), so growing never feeds back into it.
+    const ro = new ResizeObserver(() => setBox((b) => ({ w: el.clientWidth, h: el.style.minHeight ? b.h : el.clientHeight })));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [deal !== null]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const limit = deal?.timeLimitMs ?? 0;
   const now = Math.min(t, limit);
   const over = !!deal && t >= limit;
+  const clockArrived = deal ? thiefArrivedBy(deal, now) : 0;
+  const letters = (local || feed).slice(0, clockArrived);
   const covers = view?.covers ?? 0;
   const { bank, pending } = useMemo(() => hopefulBank(view?.view ?? null, moves.current, covers), [view, moves.current, covers]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pool = useMemo(() => (deal ? thiefPoolLetters(deal, bank, now) : []), [deal, bank, now]);
+  const pool = useMemo(() => (deal ? thiefPoolLetters({ firstMs: deal.firstMs, everyMs: deal.everyMs, letters }, bank, now) : []), [deal, letters, bank, now]);
 
-  const send = (finish: boolean) => {
+  /** Asks the server for the board as the moves leave it, and the letters its own clock has reached. */
+  const ask = (sent: number) => {
+    if (!checkMoves) return Promise.resolve();
+    asking.current = true;
+    lastAsk.current = Date.now();
+    return checkMoves(encodeThiefLog(moves.current.slice(0, sent)))
+      .then((res) => {
+        const v = res as unknown;
+        if (!isThiefView(v)) return;
+        if (v.couldHave?.length) setCouldHave(v.couldHave);
+        if (v.after) return;
+        setFeed((f) => (typeof v.feed === "string" && v.feed.length > f.length ? v.feed : f));
+        setView((cur) => (cur && cur.covers > sent ? cur : { view: v, covers: sent }));
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        asking.current = false;
+      });
+  };
+
+  // The drip: ask on each letter's beat (and again shortly if the server's clock was a hair behind the phone's); after a
+  // loss, once more for the best words the letters held.
+  useEffect(() => {
+    if (!deal || local || !checkMoves || asking.current || Date.now() - lastAsk.current < 400) return;
+    const wantLetter = !over && clockArrived > feed.length;
+    const wantCould = over && !(view?.view.reached ?? false) && couldHave === null && couldTries.current < 6;
+    if (!wantLetter && !wantCould) return;
+    if (wantCould) couldTries.current += 1;
+    void ask(moves.current.length);
+  });
+
+  const send = (finishNow: boolean) => {
     if (!deal || locked || submitted.current === key) return;
     const answer = encodeThiefLog(moves.current);
-    if (finish) {
+    if (finishNow) {
       submitted.current = key;
       onSubmit(answer);
     } else onDraftAnswer?.(answer);
@@ -122,43 +216,42 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
   }, [over]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const word = picked.map((p) => p.letter).join("");
-  const growing = growSlot !== null ? bank[growSlot] ?? null : null;
+  const growing = growSlot !== null ? (bank[growSlot] ?? null) : null;
   const usedWord = picked.filter((p) => p.src === "word").length;
-  const canEnter =
-    !!deal && !locked && !over && word.length >= deal.minLen && word.length <= THIEF_MAX_LEN && (growing === null || (usedWord === growing.length && word.length > growing.length));
+  const live = !!deal && !locked && !over && finish === null;
+  const canEnter = live && word.length >= deal!.minLen && word.length <= THIEF_MAX_LEN && (growing === null || (usedWord === growing.length && word.length > growing.length));
 
   const enter = () => {
     if (!deal || !canEnter || moves.current.length >= THIEF_MOVES_MAX) return;
     const last = moves.current[moves.current.length - 1]?.ms ?? 0;
     const mv: ThiefMove = { slot: growSlot, word, ms: Math.max(last, Math.round(serverNow() - phaseStartedAt)) };
+    grownFrom.current = [...grownFrom.current, growing];
     moves.current = [...moves.current, mv];
-    const sent = moves.current.length;
     setMovesVersion((v) => v + 1);
     setPicked([]);
     setGrowSlot(null);
     send(false);
-    const answer = encodeThiefLog(moves.current);
-    void checkMoves?.(answer).then((res) => {
-      const v = res as unknown;
-      if (!isThiefView(v)) return;
-      setView((cur) => (cur && cur.covers >= sent ? cur : { view: v, covers: sent }));
-    });
+    void ask(moves.current.length);
   };
 
   const tapPool = (index: number, letter: string) => {
-    if (locked || over || picked.length >= THIEF_MAX_LEN) return;
+    if (!live || picked.length >= THIEF_MAX_LEN) return;
     if (picked.some((p) => p.src === "pool" && p.index === index)) return;
     setPicked((cur) => [...cur, { src: "pool", index, letter }]);
   };
   const tapWordLetter = (pos: number, letter: string) => {
-    if (locked || over || picked.some((p) => p.src === "word" && p.pos === pos)) return;
+    if (!live || picked.some((p) => p.src === "word" && p.pos === pos)) return;
     setPicked((cur) => [...cur, { src: "word", pos, letter }]);
   };
   const unpick = (i: number) => setPicked((cur) => cur.filter((_, j) => j !== i));
   const chooseGrow = (slot: number) => {
-    if (locked || over || pending.has(slot)) return;
+    if (!live || pending.has(slot)) return;
     setPicked([]);
     setGrowSlot((cur) => (cur === slot ? null : slot));
+  };
+  const clear = () => {
+    setPicked([]);
+    setGrowSlot(null);
   };
 
   useEffect(() => {
@@ -172,8 +265,7 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
         e.preventDefault();
         setPicked((cur) => cur.slice(0, -1));
       } else if (e.key === "Escape") {
-        setPicked([]);
-        setGrowSlot(null);
+        clear();
       } else if (/^[a-zA-Z]$/.test(e.key)) {
         const L = e.key.toUpperCase();
         if (growing) {
@@ -188,107 +280,236 @@ function WordThiefStage({ puzzle, phaseStartedAt, locked, onSubmit, onDraftAnswe
     return () => window.removeEventListener("keydown", onKey);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!deal) return null;
-
-  const arrived = thiefArrivedBy(deal, now);
-  const nextAt = arrived < deal.letters.length ? thiefArrivalMs(deal, arrived) : null;
-  const prevAt = arrived > 0 ? thiefArrivalMs(deal, arrived - 1) : 0;
-  const toNext = nextAt === null ? 1 : Math.max(0, Math.min(1, (now - prevAt) / Math.max(1, nextAt - prevAt)));
   const net = view?.view.net ?? 0;
   const reached = view?.view.reached ?? false;
+
+  // The sounds (silent slots until recorded: docs/sound-cues/wordthief.md): a letter in, the server's verdict, the goal.
+  const heard = useRef({ letters: 0, covers: 0, reached: false });
+  useEffect(() => {
+    const h = heard.current;
+    if (letters.length > h.letters && letters.length > 0 && !over) soundCue("wordthief.letter");
+    h.letters = letters.length;
+  }, [letters.length, over]);
+  useEffect(() => {
+    const h = heard.current;
+    if (!view || view.covers <= h.covers) return;
+    h.covers = view.covers;
+    const v = view.view.verdicts[view.covers - 1];
+    if (v === "ok") soundCue(moves.current[view.covers - 1]?.slot !== null ? "wordthief.grow" : "wordthief.bank");
+    else if (v) soundCue("wordthief.refused");
+    if (view.view.reached && !h.reached) soundCue("wordthief.goal");
+    h.reached = view.view.reached;
+  }, [view]);
+  useEffect(() => {
+    heard.current = { letters: 0, covers: 0, reached: false };
+  }, [key]);
+  const free = Math.max(0, (deal?.freeRejects ?? 0) - (view?.view.rejects ?? 0));
+  // The one big figure (the signed gallery): points of the goal, gold once reached; the free tries beside it.
+  const inSlot = useFrameFigure(
+    deal
+      ? {
+          layout: "row" as const,
+          value: net,
+          of: deal.goal,
+          unit: "points",
+          ...(reached && finish === null ? { tone: "gold" as const } : {}),
+          side: [{ label: "Tries", value: free, ...(free === 0 ? { tone: "warn" as const } : {}) }],
+        }
+      : null,
+  );
+
+  // The finish on the board: a win lights the banked words gold one by one; a loss closes the pool and drops the best
+  // words the letters held into the board, letter by letter, in the loss colour (the reveal follows).
+  useBoardFinish({
+    replacesTally: true,
+    win: (ctx) => {
+      setFinish("win");
+      soundCue("wordthief.finish");
+      const words = Array.from(bankRef.current?.querySelectorAll("[data-thief-word]") ?? []).map((w) => Array.from(w.querySelectorAll("[data-wa]")));
+      return playWordWin(words, ctx) || undefined;
+    },
+    loss: ({ reduced }) => {
+      setFinish("loss");
+      return reduced ? 240 : THIEF_LOSS_MS;
+    },
+  });
+
+  if (!deal) return null;
+
+  const missed = finish === "loss" || (over && !reached) ? (couldHave ?? []).filter((w) => !bank.includes(w)).slice(0, 3) : [];
+  const closed = finish !== null || over;
+  const fit = bankTile([...bank, ...missed], box.w, box.h, missed.length ? 52 : 0);
+  const tile = fit.b;
+  const cols = pool.length > 18 ? 7 : 6;
+  const poolRows = Math.max(1, Math.ceil(pool.length / cols));
+  // A bank that needs more than its room at the smallest tiles takes the rest from the tray: the pool's tiles shrink
+  // (to 26 px at the least) by just enough, so every banked word stays whole.
+  const deficit = Math.max(0, Math.ceil(fit.need - box.h));
+  const trayRows = closed ? 1 : Math.max(2, poolRows);
+  const trayCols = closed ? Math.max(1, pool.length) : cols;
+  const p0 = Math.min(56, Math.max(36, (box.w - 28 - 7 * (trayCols - 1)) / trayCols));
+  const pCap = deficit > 0 ? Math.max(26, Math.floor((trayRows * p0 * 1.08 - deficit) / (trayRows * 1.08))) : null;
+  const usedPool = new Set(picked.flatMap((p) => (p.src === "pool" ? [p.index] : [])));
+  const usedWordPos = new Set(picked.flatMap((p) => (p.src === "word" ? [p.pos] : [])));
+
   const lastVerdict = view ? view.view.verdicts[view.covers - 1] : undefined;
   const lastMove = view ? moves.current[view.covers - 1] : undefined;
-  const line =
-    pending.size > 0
-      ? "Checking…"
-      : lastVerdict === "ok" && lastMove
-        ? `${lastMove.word} banked${lastMove.slot !== null ? " (grown)" : ""}`
-        : lastVerdict
-          ? THIEF_VERDICT_TEXT[lastVerdict]
-          : growing
-            ? `Grow ${growing}: use all its letters, plus pool letters`
-            : "Spell a word from the pool";
-  const tone = pending.size > 0 ? "none" : lastVerdict === "ok" ? "good" : lastVerdict ? "warn" : "none";
-  const free = Math.max(0, deal.freeRejects - (view?.view.rejects ?? 0));
+  const lastFrom = view ? (grownFrom.current[view.covers - 1] ?? null) : null;
+  const longest = bank.reduce((a, w) => (w.length > a.length ? w : a), "");
+  const best = missed[0];
+  const [line, tone] = ((): [string, "ok" | "warn" | ""] => {
+    if (closed && reached) {
+      const at = view?.view.reachedMs;
+      return [`Longest ${longest}${typeof at === "number" ? ` · the goal at ${Math.round(at / 1000)} s` : ""}`, "ok"];
+    }
+    if (closed) return [best ? `The best you missed: ${best}, +${thiefPoints(best)}` : `${net} of ${deal.goal} points`, ""];
+    if (pending.size > 0) return ["Checking the word", ""];
+    if (growing) return [`Grow ${growing}: all its letters + a new one`, ""];
+    if (picked.length === 0 && lastVerdict === "ok" && lastMove) {
+      const gain = thiefPoints(lastMove.word) - (lastFrom ? thiefPoints(lastFrom) : 0);
+      return [`${lastMove.word} banked, +${gain}${lastFrom ? " for the grow" : ""}`, "ok"];
+    }
+    if (picked.length === 0 && lastVerdict && lastVerdict !== "ok") return [`${THIEF_VERDICT_TEXT[lastVerdict]} · ${free} ${free === 1 ? "try" : "tries"} left`, "warn"];
+    if (reached) return ["Goal reached: keep going or tap Done", "ok"];
+    if (bank.length) return ["Tap a word to grow it", ""];
+    return [`Spell a word of ${deal.minLen} or more letters`, ""];
+  })();
 
   return (
-    <div className="thief-stage" data-thief-stage="" data-level={deal.level ?? "normal"} data-reached={reached ? "" : undefined}>
-      <HudPills
-        testId="thief"
-        items={[
-          { id: "points", label: "Points", value: `${net}/${deal.goal}`, tone: reached ? ("good" as const) : ("gold" as const) },
-          { id: "words", label: "Words", value: bank.length },
-          { id: "letters", label: "Letters", value: `${arrived}/${deal.letters.length}` },
-          { id: "free", label: "Free tries", value: free, ...(free === 0 ? { tone: "warn" as const } : {}) },
-        ]}
-      />
-      <div className="thief-bank" data-thief-bank="">
-        {bank.length === 0 ? <p className="thief-empty">Your words land here. Tap one to grow it.</p> : null}
-        {bank.map((w, slot) => (
-          <button
-            key={`${slot}:${w}`}
-            type="button"
-            className="thief-word"
-            data-thief-word={w}
-            data-selected={growSlot === slot ? "" : undefined}
-            data-pending={pending.has(slot) ? "" : undefined}
-            onClick={() => chooseGrow(slot)}
-            disabled={locked || over || pending.has(slot)}
-            aria-label={`${w}, ${thiefPoints(w)} points${growSlot === slot ? ", growing" : ""}`}
-          >
-            <span className="thief-word-letters">{w}</span>
-            <span className="thief-word-points">{thiefPoints(w)}</span>
-          </button>
-        ))}
-      </div>
-      <div className="thief-build" data-thief-build="" aria-live="polite">
-        {growing ? (
-          <div className="thief-grow-rack" data-thief-grow={growing}>
-            {[...growing].map((c, pos) => (
-              <Tile key={pos} testId={`word-${pos}`} letter={c} tone={picked.some((p) => p.src === "word" && p.pos === pos) ? "dim" : "gold"} onTap={() => tapWordLetter(pos, c)} />
-            ))}
+    <div
+      className="thief-stage"
+      data-stage-column="thief"
+      data-frame={frameOn ? "" : undefined}
+      data-thief-stage=""
+      data-level={deal.level ?? "normal"}
+      data-reached={reached ? "" : undefined}
+      data-finish={finish ?? undefined}
+    >
+      <div className="thief-board" data-game-arena="tall">
+        {!inSlot ? (
+          <div className="thief-twin" data-figure-twin="" aria-live="polite">
+            <b data-thief-net="">{net}</b>
+            <span>/{deal.goal} points</span>
+            <span className="thief-twin-tries">Tries {free}</span>
           </div>
         ) : null}
-        <div className="thief-build-row" data-thief-word-built={word}>
-          {picked.length === 0 ? <span className="thief-build-hint">{growing ? "Spell the longer word" : "Tap letters"}</span> : null}
-          {picked.map((p, i) => (
-            <Tile key={i} testId={`built-${i}`} letter={p.letter} tone="gold" onTap={() => unpick(i)} />
-          ))}
+        <div className="thief-sec">
+          <span>Your words</span>
+        </div>
+        <div className="thief-bank" ref={bankRef} data-thief-bank="" style={{ "--b": `${tile}px`, ...(deficit > 0 ? { minHeight: `${Math.ceil(fit.need)}px` } : {}) } as React.CSSProperties}>
+          {bank.length === 0 && !missed.length ? (
+            <p className="thief-ghost">
+              <span>Your words land here</span>
+              <span className="thief-ghost-sub">Tap one to grow it</span>
+            </p>
+          ) : null}
+          {bank.map((w, slot) => {
+            const sel = growSlot === slot;
+            return (
+              <div
+                key={`${slot}:${w}`}
+                className="thief-word"
+                data-thief-word={w}
+                data-selected={sel ? "" : undefined}
+                data-pending={pending.has(slot) ? "" : undefined}
+                role={sel ? undefined : "button"}
+                tabIndex={sel || !live ? undefined : 0}
+                aria-label={`${w}, ${thiefPoints(w)} points${sel ? ", growing" : ""}`}
+                onClick={sel ? undefined : () => chooseGrow(slot)}
+              >
+                <WordTiles word={w} slot={`word-${slot}`} used={sel ? usedWordPos : undefined} pick={sel ? (pos) => tapWordLetter(pos, w[pos]!) : undefined} />
+                <span className="thief-pt">+{thiefPoints(w)}</span>
+              </div>
+            );
+          })}
+          {missed.length ? (
+            <div className="thief-missed" data-thief-missed="">
+              <p className="thief-div">The letters held</p>
+              {missed.map((w, i) => (
+                <div key={w} className="thief-word" data-thief-miss={w}>
+                  <span className="thief-tiles">
+                    {[...w].map((c, k) => (
+                      <span key={k} className="thief-tile thief-drop" data-wa="tile" style={{ animationDelay: `${(missed.slice(0, i).join("").length + k) * THIEF_DROP_STEP_MS + 300}ms` }}>
+                        {c}
+                      </span>
+                    ))}
+                  </span>
+                  <span className="thief-pt">+{thiefPoints(w)}</span>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </div>
+        <div className="thief-sec">
+          <span>Pool</span>
+          <span className="thief-feed" data-thief-feed={`${clockArrived}/${total}`} aria-label={`${clockArrived} of ${total} letters out`}>
+            {Array.from({ length: total }, (_, i) => (
+              <i key={i} data-on={i < clockArrived ? "" : undefined} data-next={!closed && i === clockArrived ? "" : undefined} />
+            ))}
+          </span>
+        </div>
+        <div className="thief-tray" data-thief-pool="" data-closed={closed ? "" : undefined} style={{ "--rows": trayRows, "--cols": trayCols, "--used": closed ? Math.max(1, pool.length) : Math.max(1, Math.min(cols, pool.length)), ...(pCap !== null ? { "--pcap": `${pCap}px` } : {}) } as React.CSSProperties}>
+          {pool.length ? (
+            <div className="thief-pool">
+              {pool.map((x) =>
+                closed ? (
+                  <span key={x.index} className="thief-tile" data-wa="tile" data-wa-tone="dim" data-thief-tile={`pool-${x.index}`}>
+                    {x.letter}
+                  </span>
+                ) : (
+                  <button
+                    key={x.index}
+                    type="button"
+                    className="thief-tile"
+                    data-wa="tile"
+                    data-thief-tile={`pool-${x.index}`}
+                    data-fresh={x.index === clockArrived - 1 && now - thiefArrivalMs(deal, x.index) < 700 ? "" : undefined}
+                    {...(usedPool.has(x.index) ? { "data-wa-tone": "dim" } : {})}
+                    disabled={usedPool.has(x.index) || !live}
+                    onClick={() => tapPool(x.index, x.letter)}
+                  >
+                    {x.letter}
+                  </button>
+                ),
+              )}
+            </div>
+          ) : (
+            <span className="thief-empty">{clockArrived >= total && total > 0 ? "Every letter is out" : "Letters arrive here"}</span>
+          )}
         </div>
       </div>
-      <p className="thief-line" data-thief-line="" data-tone={tone}>
-        {line}
-      </p>
-      <div className="thief-pool-wrap">
-        <div className="thief-next" data-thief-next="" aria-hidden="true">
-          <span style={{ transform: `scaleX(${toNext})` }} />
-        </div>
-        <div className="thief-pool" data-thief-pool="">
-          {pool.map((x) => (
-            <Tile
-              key={x.index}
-              testId={`pool-${x.index}`}
-              letter={x.letter}
-              fresh={x.index === arrived - 1 && now - prevAt < 600}
-              {...(picked.some((p) => p.src === "pool" && p.index === x.index) ? { tone: "dim" as const } : {})}
-              onTap={() => tapPool(x.index, x.letter)}
-            />
-          ))}
-          {pool.length === 0 ? <span className="thief-build-hint">Letters arrive here</span> : null}
-        </div>
-      </div>
-      <div className="thief-actions">
-        <button type="button" data-wa-btn="navy" className="thief-btn" onClick={() => (setPicked([]), setGrowSlot(null))} disabled={picked.length === 0 && growSlot === null}>
-          Clear
-        </button>
-        {reached ? (
-          <button type="button" data-wa-btn="navy" className="thief-btn" data-thief-done="" onClick={() => send(true)} disabled={locked || over}>
-            Done
-          </button>
+      <div className="thief-controls" data-game-controls="word">
+        <p className="thief-line" data-thief-line="" data-tone={tone || undefined} aria-live="polite">
+          {line}
+        </p>
+        {!closed ? (
+          <div className="thief-well" data-thief-build="" data-thief-word-built={word}>
+            {picked.length ? (
+              <span className="thief-tiles">
+                {picked.map((p, i) => (
+                  <button key={i} type="button" className="thief-tile" data-wa="tile" data-thief-tile={`built-${i}`} {...(p.src === "word" ? { "data-wa-tone": "teal" } : {})} onClick={() => unpick(i)}>
+                    {p.letter}
+                  </button>
+                ))}
+              </span>
+            ) : (
+              <span className="thief-ph">Tap letters to spell a word</span>
+            )}
+          </div>
         ) : null}
-        <button type="button" data-wa-btn="gold" className="thief-btn" data-thief-enter="" onClick={enter} disabled={!canEnter}>
-          Enter
-        </button>
+        <div className="thief-actions">
+          <button type="button" data-wa-btn="navy" className="thief-btn" onClick={clear} disabled={!live || (picked.length === 0 && growSlot === null)}>
+            Clear
+          </button>
+          {reached && !closed ? (
+            <button type="button" data-wa-btn="navy" className="thief-btn thief-done" data-thief-done="" onClick={() => send(true)} disabled={!live}>
+              Done
+            </button>
+          ) : null}
+          <button type="button" data-wa-btn="gold" className="thief-btn" data-thief-enter="" onClick={enter} disabled={!canEnter}>
+            Enter
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -392,21 +613,18 @@ export const wordThiefPuzzleParts = {
   /** Graded from the move list, so any answer "passes" check(); the score is the server's. */
   check: () => true,
   revealHeading: "Your words",
-  instructions: {
-    goal: "Bank words from the letters as they arrive, and grow them into longer ones.",
-    how: [
-      { action: "Tap pool letters,", detail: "then Enter, to bank a word of 3 or more letters." },
-      { action: "Tap a banked word", detail: "to grow it: add pool letters and rearrange (CAT → CART → TRACE)." },
-      { action: "Longer words", detail: "score more: 3 letters 1, 5 letters 4, 7 letters 9." },
-      { action: "A grow must rearrange:", detail: "letters only on the end (TRACE → TRACED) don’t count; TRACE → CRATER does.", helpOnly: true },
-      { action: "Wrong tries", detail: "cost a point each after the free ones.", helpOnly: true },
-      { action: "Same letters,", detail: "in the same order, for everyone.", helpOnly: true },
-    ],
-    score: thiefScoreLine(),
-  } satisfies PuzzleInstructions,
   IntroExample: WordThiefIntroExample,
   Stage: WordThiefStage,
   Reveal: WordThiefReveal,
+};
+
+/** Word Thief's registry entry (the second half, Dec 2026). The deal is generate.server.ts's `generateWordThief`. */
+export const wordThiefPuzzle: PuzzleDefinition = {
+  ...wordThiefPuzzleParts,
+  key: "wordthief",
+  name: gameDisplayName("wordthief"),
+  category: "word",
+  generate: () => ({ type: "wordthief", thiefRev: 1, letters: "", letterCount: 0, firstMs: 1500, everyMs: 2400, timeLimitMs: 90_000, minLen: 3, goal: 12, bonusSpan: 6, freeRejects: 4, fullByMs: 70_000 }),
 };
 
 export { WordThiefStage, WordThiefReveal, WordThiefIntroExample };

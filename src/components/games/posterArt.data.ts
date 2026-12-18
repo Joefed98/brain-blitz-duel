@@ -88,4 +88,5 @@ export const POSTER_ART: Partial<Record<PuzzleType, string>> = {
   wordsearch: "3909502778",
   wordslide: "961c64e0e7",
   wordsmith: "f8edaf1c40",
+  wordthief: "5a4af14dc3",
 };

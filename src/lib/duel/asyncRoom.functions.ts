@@ -170,10 +170,19 @@ export const asyncCheckMovesFn = createServerFn({ method: "POST" })
       Number(data.roundNumber),
       Date.now(),
     );
-    if (!live) return null;
+    if (!live) {
+      // Word Thief after the caller's own round: only the best words the letters held, for the loss on the board.
+      const { thiefRoundOver } = await import("./asyncRoom.server");
+      const over = await thiefRoundOver(client, found.room, found.attempt, Number(data.roundNumber), Date.now());
+      if (!over) return null;
+      const { thiefAfterView } = await import("./wordThief.server");
+      const { isWordThiefPuzzle } = await import("./wordThief");
+      return isWordThiefPuzzle(over) && over.letters ? thiefAfterView(over) : null;
+    }
     const pub = live.pub as PuzzleData;
-    if (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && !(pub.type === "bomb" && pub.bombInstant)) return null;
+    if (pub.type !== "strikeout" && pub.type !== "codeword" && pub.type !== "swapword" && pub.type !== "wordthief" && !(pub.type === "bomb" && pub.bombInstant)) return null;
     const { mergePuzzle } = await import("./secrets");
     const { checkPuzzleMoves } = await import("./moves.server");
-    return checkPuzzleMoves(mergePuzzle(pub, await live.priv()), data.moves);
+    // The round's clock on the server (Word Thief's dripped letters; the Daily is an async room): its own started_at.
+    return checkPuzzleMoves(mergePuzzle(pub, await live.priv()), data.moves, Date.now() - live.startedMs);
   });

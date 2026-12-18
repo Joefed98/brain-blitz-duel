@@ -93,6 +93,7 @@ export const DESKTOP_MODES: Record<PuzzleType, DesktopModeInfo> = {
   strikeout: WIDE_PUZZLE,
   codeword: WIDE_PUZZLE,
   swapword: WIDE_PUZZLE,
+  wordthief: WIDE_PUZZLE,
   wordfall: { mode: "tall", why: "falling-letter engine game (practice only): kept upright" },
   // Number
   balance: WIDE_PUZZLE,

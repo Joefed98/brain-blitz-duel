@@ -63,6 +63,7 @@ const BOTH = new Set([
   "spotdiff",
   "strikeout",
   "swapword",
+  "wordthief",
   "wordhunt",
   "wordsearch",
   "wordslide",

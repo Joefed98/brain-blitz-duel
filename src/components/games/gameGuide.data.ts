@@ -113,6 +113,7 @@ export const GAME_GUIDE: Readonly<Record<string, GameGuide>> = {
   swapword: {"goal":"Swap tiles until all six words read correctly.","how":["Drag a tile onto another to swap.","Gold is in place; teal belongs elsewhere.","Finish in par swaps for a bonus. Swaps are limited."]},
   lightup: {"goal":"Place bulbs so every white square is lit.","how":["A bulb lights its row and column to a wall.","Bulbs must never light each other.","A wall’s number is how many bulbs touch it."]},
   tents: {"goal":"Pitch one tent beside every tree.","how":["Tap a cell for a tent; again for grass.","Tents never touch, even diagonally.","Signposts give each row’s and column’s tents."]},
+  wordthief: {"goal":"Make words from the letters as they arrive, then grow them into longer ones.","how":["Tap letters, then Enter, to bank a word of 3 or more letters.","Tap a banked word to grow it: add letters and mix them up (CAT → CART → TRACE).","Longer words score more: 3 letters 1, 5 letters 4, 7 letters 9."]},
 };
 
 /** The levels whose lines differ from Normal's (the Speed levels). */

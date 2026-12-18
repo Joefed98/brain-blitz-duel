@@ -11,6 +11,7 @@ import { Row as StrikeoutRow, Strikes as StrikeoutStrikes } from "@/puzzles/stri
 import { Board as SwapwordBoard } from "@/puzzles/swapword";
 import { Grid as LookoutGrid } from "@/puzzles/wordSearch";
 import { Board as SliderBoard } from "@/puzzles/wordSlide";
+import { WordTiles as ThiefTiles } from "@/puzzles/wordThief";
 
 import { Scaled, at, canvasScene, domScene, type SceneSet } from "./scene";
 
@@ -132,6 +133,26 @@ export const WORD_SCENES: SceneSet = {
     <Scaled x={3} y={3} attrs={{ ...WORD, "data-word-polish": "swapword" }}>
       <div style={{ width: 99, height: 99, overflow: "hidden" }}>
         <SwapwordBoard letters={SW_TILE_LETTERS} looks={SW_TILE_LOOKS} selected={SW_TILE_CELLS.indexOf(21)} side={SW_SIDE} />
+      </div>
+    </Scaled>
+  )),
+
+  // Word Thief: CART banked and gold-ringed for growing, the pool below with a new letter dropping in.
+  wordthief: domScene(() => (
+    <Scaled x={0} y={0} attrs={WORD}>
+      <div className="thief-stage" style={{ width: 104, height: 104, position: "relative", gap: 0 }}>
+        <div className="thief-bank" style={{ position: "absolute", left: 6, top: 8, right: 6, height: 42, minHeight: 0, padding: 4, ["--b" as string]: "19px" }}>
+          <div className="thief-word" data-selected="">
+            <ThiefTiles word="CART" slot="scene" />
+          </div>
+        </div>
+        <div className="thief-pool" style={{ position: "absolute", left: 10, top: 62, display: "flex", gap: 4 }}>
+          {["E", "S", "N"].map((c, i) => (
+            <span key={c} className="thief-tile" data-wa="tile" style={{ width: 24, height: 26, fontSize: 15, ...(i === 2 ? { transform: "translateY(-10px)" } : {}) }} {...(i === 2 ? { "data-fresh": "" } : {})}>
+              {c}
+            </span>
+          ))}
+        </div>
       </div>
     </Scaled>
   )),

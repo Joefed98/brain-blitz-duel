@@ -366,6 +366,7 @@ import {
 import { bandCurve, type BandCurve } from "@/lib/arcade/scoreBands";
 import { SNIP_X_FEATURE_MAX, SNIP_X_FEED_UNITS, SNIP_X_GOLD_RAW, SNIP_X_LEVELS, SNIP_X_PAR_MARGIN, SNIP_X_PAR_RAW, SNIP_X_PERFECT_RAW, SNIP_X_QUICK_RAW, SNIP_X_RAW_TOP, SNIP_X_SKILL_PAY, SNIP_X_STAR2_RAW, SNIP_X_STAR_UNITS } from "@/lib/arcade/snip";
 import { fillMax, liveRecord } from "./roundMax";
+import { thiefScoreHelp } from "./standard/wordThiefRules";
 import type { PuzzleType } from "./types";
 
 /** A skill pay curve in words (E3): "Skill points pay on a rising scale: 15 pay 6, 30 pay 35, …, and the full 50 needs 85." Repeated values are skipped. */
@@ -2499,6 +2500,19 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: logicStandardHelp("tents"),
     },
+    // Word Thief (Word, thiefRev 1, Dec 2026): the letters drip in on the server's clock.
+    wordthief: {
+      goal: "Make words from the letters as they arrive, then grow them into longer ones.",
+      how: [
+        { action: "Tap letters,", detail: "then Enter, to bank a word of 3 or more letters." },
+        { action: "Tap a banked word", detail: "to grow it: add letters and mix them up (CAT → CART → TRACE)." },
+        { action: "Longer words", detail: "score more: 3 letters 1, 5 letters 4, 7 letters 9." },
+        { action: "A grow must mix the letters:", detail: "adding to the end (TRACE → TRACED) doesn’t count; TRACE → CRATER does.", helpOnly: true },
+        { action: "Wrong tries", detail: "cost a point each after the free ones.", helpOnly: true },
+        { action: "Everyone gets", detail: "the same letters at the same moments.", helpOnly: true },
+      ],
+      score: thiefScoreHelp(),
+    },
   };
 }
 
@@ -2568,4 +2582,5 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   fillomino: { goal: "A region of N squares holds the number N.", how: "Pick a number, then tap squares." },
   bridges: { goal: "Give every island its number of bridges.", how: "Drag towards an island to build a bridge." },
   kakuro: { goal: "Make every run add up to its clue.", how: "Tap a square, then a number." },
+  wordthief: { how: "Tap letters, then Enter. Tap a word to grow it." },
 };
