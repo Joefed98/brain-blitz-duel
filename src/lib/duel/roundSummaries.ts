@@ -66,7 +66,7 @@ import {
   type PuzzleType,
   type RoundResultRow,
 } from "./types";
-import { BOMB_TIME_MS, SAFE_DIALS, SAFE_TIME_MS, TUBES_COLOURS, TUBES_TIME_MS } from "./types";
+import { BOMB_TIME_MS, SAFE_DIALS, SAFE_TIME_MS, TUBES_COLOURS, TUBES_TIME_MS, isBallTrackArcade } from "./types";
 import {
   CHAIN_TIME_MS,
   GRAV_TIME_MS,
@@ -1763,6 +1763,15 @@ const lightUpSummary: SummaryBuilder = (result, puzzle) => {
 };
 
 const ballTrackSummary: SummaryBuilder = (result, puzzle) => {
+  // btRev 11 (the Logic puzzle, comebacks build 2): a solve says its changes against par; a miss its best Go.
+  if (result.extra?.["btl"] === 1 || (puzzle.type === "balltrack" && !isBallTrackArcade(puzzle))) {
+    const x = result.extra ?? {};
+    const marbles = Number(x["marbles"] ?? 0);
+    const par = Number(x["par"] ?? 0);
+    const changes = Number(x["changes"] ?? 0);
+    if (result.is_correct) return { summary: `All ${marbles} home, ${changes} change${changes === 1 ? "" : "s"} (par ${par})`, detail: x["solvedAt"] === 1 ? ["First Go"] : [] };
+    return { summary: `${Number(x["bestHome"] ?? 0)} / ${marbles} home`, detail: ["Same board for everyone"] };
+  }
   const home = Number(result.extra?.["home"] ?? 0);
   const speed = Number(result.extra?.["speed"] ?? 0);
   const tail = speed ? `, +${speed} speed` : "";

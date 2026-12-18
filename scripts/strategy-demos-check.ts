@@ -51,7 +51,11 @@ const demos = JSON.parse(readFileSync(DEMOS_FIXTURE, "utf8")) as DemoEntry[];
 ok(demos.length === STRATEGY_DEMO_TYPES.length && STRATEGY_DEMO_TYPES.every((t) => demos.some((d) => d.type === t)), `one demo for each Strategy game (${demos.map((d) => d.type).join(", ")})`);
 
 const rules = readFileSync("src/lib/duel/introDemo.functions.ts", "utf8");
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker is a Logic puzzle (btRev 11) with no intro demo; its stored
+// arcade demo stays in the fixture but never plays, so its deal and replay lines are skipped and this proves it is off.
+ok(/type !== "balltrack"/.test(readFileSync("src/components/duel/IntroDemo.tsx", "utf8")), "balltrack: a Logic puzzle since btRev 11, so its arcade demo never plays");
 for (const demo of demos) {
+  if (demo.type === "balltrack") continue;
   const pin = OVERCHARGE_DEMO_PIN[demo.type];
   const { full, pub } = pin ? withDealOptions({ pins: [pin] }, () => exampleDeal(demo.type)) : exampleDeal(demo.type);
   ok(canon(demo.puzzle) === canon(pub), `${demo.type}: the demo's puzzle is exactly the intro example deal's public half`);

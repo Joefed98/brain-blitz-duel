@@ -206,6 +206,10 @@ ok(stdEach(0, 6, 36) === 0 && stdEach(4, 6, 36) === 24 && stdEach(9, 6, 36) === 
 ok(stdFinal(0, false) === 0 && stdFinal(150, false) === 0 && stdFinal(0, true) === 1 && stdFinal(-8, true) === 1 && stdFinal(137, true) === 137 && stdFinal(230, true) === STD_MAX, "stdFinal: 0 with no input, else 1…200");
 
 import { currentEntry, historicalEntries } from "./release-standard";
+import { setDealPin } from "../src/lib/duel/dealEra";
+// Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11); its arcade
+// standard entry is the marble run, dealt as rooms did before.
+setDealPin("balltrackPreLogic", true);
 const dir = new URL("./arcade-standard/", import.meta.url);
 const files = readdirSync(dir).filter((f) => f.endsWith(".ts") && f !== "entry.ts").sort();
 const entries: StdEntry[] = [];

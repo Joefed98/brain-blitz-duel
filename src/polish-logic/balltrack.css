@@ -1,0 +1,227 @@
+/* Ball Tracker, the Logic puzzle (btRev 11, comebacks build 2, 18 Dec 2026; the signed gallery
+   docs/mockups/retired-return-dec-2026/balltrack): the walnut board fills the play space from under the figure down to
+   the controls, full width; Undo, Reset and one gold Go under it with the hint line. A win lights a gold edge round the
+   play space and "All home!", a loss a red edge and "Out of time" (Joe's sign-off: gold for every win, red for every
+   loss). Board art is game art (src/components/puzzles/balltrack/art.ts); page chrome takes tokens only. */
+
+[data-logic-stage="balltrack"] {
+  --bt-teal: #2ED3B7; /* design-lint-ignore: game art (changed and flipped paddles, the gallery's teal) */
+  --bt-tag-bg: rgb(8 12 26 / 0.86); /* design-lint-ignore: game art (tags over the walnut) */
+  --bt-finish-shade: rgb(20 8 2 / 0.75); /* design-lint-ignore: game art (the finish words' shadow on walnut) */
+  min-height: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bt-arena {
+  width: 100%;
+  min-height: 0;
+  position: relative;
+}
+/* The finish edge: round the play space (the gallery's 04b-wingold and 05-loss). */
+.bt-arena::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 2px;
+  opacity: 0;
+  transition: opacity 240ms var(--jz-ease);
+}
+[data-bt-finish="win"] .bt-arena::after {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--jz-gold), 0 0 18px 2px color-mix(in srgb, var(--jz-gold) 45%, transparent);
+}
+[data-bt-finish="loss"] .bt-arena::after {
+  opacity: 1;
+  box-shadow: inset 0 0 0 2px var(--jz-loss), 0 0 14px 1px color-mix(in srgb, var(--jz-loss) 40%, transparent);
+}
+
+.bt-figure-twin {
+  font: var(--jz-type-label);
+  color: var(--jz-text-2);
+  text-align: center;
+  padding: 4px 0;
+}
+
+.bt-board-wrap {
+  position: relative;
+  flex: none;
+}
+.bt-3d {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.bt-board {
+  touch-action: manipulation;
+}
+
+/* Each paddle's round target (at least 44 px): transparent over the art, a gold ring for the keyboard. */
+.bt-paddle-target {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.bt-paddle-target:disabled {
+  cursor: default;
+}
+.bt-paddle-target:focus-visible {
+  outline: 2px solid var(--jz-gold);
+  outline-offset: 2px;
+}
+
+/* Tags in the world: "First", "Changed", "Flipped", "Linked", "Bridge", "✓ home", "✕ green marble". */
+.bt-tag {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  pointer-events: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bt-tag-bg);
+  color: var(--jz-text);
+  font: 700 12px/16px var(--jz-font);
+}
+.bt-tag[data-tone="teal"] {
+  color: var(--bt-teal);
+}
+.bt-tag[data-tone="red"] {
+  color: var(--jz-text);
+}
+.bt-tag[data-tone="red"]::first-letter {
+  color: var(--jz-loss);
+}
+
+/* The finish words over the board's top (the gallery's "All home!" and "Out of time"). */
+.bt-finish {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  animation: bt-finish-in 420ms var(--jz-ease) both;
+}
+.bt-finish-big {
+  font: italic 900 44px/48px var(--jz-font);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  -webkit-text-stroke: 1.5px var(--jz-text);
+  text-shadow: 0 3px 10px var(--bt-finish-shade);
+}
+.bt-finish[data-kind="win"] .bt-finish-big {
+  color: var(--jz-gold);
+}
+.bt-finish[data-kind="loss"] .bt-finish-big {
+  color: var(--jz-loss);
+}
+.bt-finish-small {
+  font: 700 14px/18px var(--jz-font);
+  color: var(--jz-text);
+  white-space: nowrap;
+  text-shadow: 0 2px 6px var(--bt-finish-shade);
+}
+@keyframes bt-finish-in {
+  from {
+    opacity: 0;
+    scale: 0.92;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bt-finish {
+    animation: none;
+  }
+}
+
+/* Undo, Reset and Go, then the hint. */
+.bt-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px 6px;
+}
+.bt-controls-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+.ldock[data-logic-dock] > .ldock-btn.bt-ctl,
+[data-puzzle-surface] .ldock[data-logic-dock] > .ldock-btn.bt-ctl[data-puzzle-action] {
+  flex: none;
+  min-width: 72px;
+  padding-inline: 14px;
+}
+.bt-go {
+  gap: 8px;
+}
+.bt-hint {
+  font: var(--jz-type-caption);
+  color: var(--jz-text-2);
+  text-align: center;
+  min-height: 18px;
+}
+
+/* The reveal: the board fills, the pills under it (the gallery's 06-reveal). */
+.bt-reveal {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.bt-reveal-board {
+  flex: 1;
+  min-height: 300px;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.bt-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-self: flex-start;
+  padding-inline: 8px;
+}
+.bt-pill {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--jz-surface);
+  box-shadow: inset 0 0 0 1px var(--jz-surface-2);
+  color: var(--jz-text);
+  font: 700 13px/18px var(--jz-font);
+  white-space: nowrap;
+}
+
+/* The intro's example: Easy's board, still, with the coach's line. */
+.bt-example {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.bt-example-caption {
+  font: var(--jz-type-caption);
+  color: var(--jz-text-2);
+  text-align: center;
+  max-width: 300px;
+}

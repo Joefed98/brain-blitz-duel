@@ -153,6 +153,10 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("nonogram", "Steady brush", "Finish the picture with no wrong cells.", "C", "clean", false, all(FIN, f("mistakes", "eq", 0))),
   ch("nonogram", "Quick sketch", "Finish the picture within 60 s.", "C", "speed", false, speed(40, 60)),
   // Colour Flood (flood): 150 + speed 10 (30 s) + par 40.
+  // Ball Tracker (balltrack, btRev 11): finish 150 + par 25 + first Go 10 + speed 15 (comebacks build 2, 18 Dec 2026).
+  ch("balltrack", "First Go", "Get every marble home on your first Go.", "C", "clean", false, all(FIN, f("solvedAt", "eq", 1))),
+  ch("balltrack", "Fewest switches", "Get every marble home in par changes.", "C", "par", true, all(FIN, f("changes", "lte", "@par"))),
+  ch("balltrack", "Marble rush", "Get every marble home within 30 s.", "C", "speed", false, speed(15, 30)),
   ch("flood", "High tide", "Flood the board in par moves.", "C", "par", false, bonus(40), "flood.par"),
   ch("flood", "Flash flood", "Flood the board within 30 s.", "C", "speed", false, speed(10, 30), "flood.speed"),
   ch("flood", "Flood warning", "Flood a Hard board in par moves.", "H", "par", false, bonus(40)),
@@ -514,10 +518,8 @@ export const CATALOGUE: readonly PracticeChallenge[] = [
   ch("tripeaks", "Summit sprint", "Clear a Hard deal within 31 s.", "H", "speed", true, part("Speed", 25)),
 
   /* ================================================================ Strategy */
-  // Ball Tracker (balltrack): marbles home 140 + gold marbles 25 + combos 20 + boosted marbles 15.
-  ch("balltrack", "Combo breaker", "Get ten combos: marbles home from the third in a row onwards.", "C", "combo", false, all(line("Combos", "gte", 10))),
-  ch("balltrack", "Golden marbles", "Send all six gold marbles home.", "C", "fullset", false, all(full("Gold marbles", 25))),
-  ch("balltrack", "Lost no marbles", "Send all 36 marbles home.", "C", "maxout", true, all(full("Marbles home", 140))),
+  // Ball Tracker (balltrack) left for Logic as a puzzle (btRev 11, comebacks build 2, 18 Dec 2026): its three arcade
+  // challenges (Combo breaker, Golden marbles, Lost no marbles) went with the marble run; its Logic three are below.
   // Coral Pop (bubble): bubbles 120 + reef cleared 10 + speed 10 + chests 30 + bank shots 15 + combos 15.
   ch("bubble", "Reef raider", "Clear the whole reef.", "C", "finish", false, part("Reef cleared", 10), "bubble.clear"),
   ch("bubble", "Treasure chest", "Drop all six chests.", "C", "fullset", false, part("Chests", 30), "bubble.chests"),

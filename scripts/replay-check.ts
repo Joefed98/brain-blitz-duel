@@ -159,7 +159,9 @@ const stamps = (p: PuzzleData) =>
   );
 const currentLines: string[] = [];
 for (const type of REPLAY_TYPES) {
-  const live = stamps(generatePuzzle(type as PuzzleType));
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): rooms deal Ball Tracker as a Logic puzzle (btRev 11, no engine run);
+  // its engine replays the arcade run, last dealt with `balltrackPreLogic`.
+  const live = stamps(generatePuzzle(type as PuzzleType, {}, type === "balltrack" ? { pins: ["balltrackPreLogic"] } : undefined));
   const run = today.runs.find((r) => r.type === type && stamps(r.puzzle) === live);
   ok(run !== undefined, `${type}: no stored run on the revision rooms stamp today (${live})`);
   if (run && ["tendrop", "stroop", "snip"].includes(type))

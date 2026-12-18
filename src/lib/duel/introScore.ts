@@ -18,6 +18,8 @@ import { prePatternDec14Pinned } from "./patternDec14";
 import { blockPatternIntro } from "./standard/patternText"; // tessellate (Pattern overhaul)
 import { partialCreditDealt } from "./partialCredit";
 import { standardNumberIntro } from "./standard/numberText";
+import { ballTrackLogicIntro } from "./standard/ballTrackText";
+import { dealPinned } from "./dealEra";
 import { fillMax, liveRecord } from "./roundMax";
 import type { PuzzleType } from "./types";
 
@@ -157,7 +159,8 @@ function introScoreTemplates(): Record<PuzzleType, string> {
     swing: "Swing along the course; bonuses for pars, gates and clean-swing streaks. Up to {max}.",
     // tiltRev 11 (3 Nov 2026): no gold stars; par times and a clean run.
     tilt: "Finish the mazes; bonuses for beating each maze’s time, a clean run and speed. Up to {max}.",
-    balltrack: "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}.",
+    // btRev 11 (comebacks build 2): the Logic puzzle's line; the arcade stamps' behind their pin.
+    balltrack: dealPinned("balltrackPreLogic") ? "Get marbles home; bonuses for gold marbles, combos and boosted marbles. Up to {max}." : ballTrackLogicIntro(),
     swerve: arcadeOpen("each coin you collect"),
     dual: "The longer both runners survive, the more you score. The full minute is {max}.",
     steady: "Start on {max}. Touching the edge: lose 5.",

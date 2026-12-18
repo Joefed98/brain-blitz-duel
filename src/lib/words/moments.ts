@@ -57,6 +57,7 @@ export const PERFECT_MOMENTS = {
   lightup: { name: "All lit", kept: false },
   trail: { name: "No undo", kept: false },
   fences: { name: "Closed loop", kept: false },
+  balltrack: { name: "All home", kept: false },
   fillomino: { name: "Every region", kept: false },
   bridges: { name: "All linked", kept: false },
   hover: { name: "Dead centre", kept: true },

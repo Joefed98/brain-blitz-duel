@@ -50,6 +50,7 @@ export const GAME_IDENTITY_DATA = {
   trail: { finish: "The path lights 1 to 36", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   fences: { finish: "The loop draws", finishGap: null, has: "failing numbers glow", feel: null, overcharge: "no", note: null },
   fillomino: { finish: "Regions fill in size order", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
+  balltrack: { finish: "All home!: every cup lights in its colour under the gold edge", finishGap: null, has: "the Go run, \"Flipped\" tags", feel: null, overcharge: "no", note: "btRev 11: back as a Logic puzzle (comebacks build 2, 18 Dec 2026)" },
   bridges: { finish: "Every bridge lights", finishGap: null, has: "rubber-band snap", feel: null, overcharge: "no", note: null },
   hover: { finish: "Fly-off, COURSE COMPLETE, barriers count up; a crash: the RUN BANKED marquee (barriers, gold stars)", finishGap: null, has: "DEAD CENTRE!, TIGHT GATE!, STAR CHAIN!, rising gate chime", feel: null, overcharge: "yes", note: "N1: the world continued past the board's edges" },
   breaker: { finish: "WALL CLEARED!, TIME BONUS; otherwise the RUN BANKED marquee (bricks, gold count up)", finishGap: null, has: "FIREBALL!, feel pilot", feel: "pilot", overcharge: "done", note: "N1: the world continued past the board's edges" },

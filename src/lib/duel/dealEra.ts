@@ -285,6 +285,11 @@ export const DEAL_PINS = {
   preLogicDeadline: { texts: false },
   /** killerSudoku.ts: Box Six sudokuRev 1, before it became Killer Sudoku (the Logic redesign, 14 Dec 2026). */
   preKiller: { texts: true },
+  /**
+   * ballTrack.server.ts: Ball Tracker as the arcade marble run (btRev 10 and before), before it came back as a Logic
+   * puzzle on btRev 11 (comebacks build 2, 18 Dec 2026). Checks written for the arcade stamps pin it.
+   */
+  balltrackPreLogic: { texts: true },
 } as const satisfies Record<string, { texts: boolean }>;
 
 export type DealPin = keyof typeof DEAL_PINS;

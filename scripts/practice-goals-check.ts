@@ -78,6 +78,7 @@ import { gameLevelSettings } from "../src/lib/levels/gameLevels"; // Changed wit
 import { STD_CRYPTOGRID, STD_SLIDER, STD_SWAPWORD } from "../src/lib/duel/standard/word";
 import { STANDARD_GAMES } from "../src/lib/duel/standard/games.server";
 import type { PuzzleType } from "../src/lib/duel/types";
+import { BTL_FULL_BY_MS, BTL_STD } from "../src/lib/duel/ballTrackLogic";
 
 const failures: string[] = [];
 let passes = 0;
@@ -183,6 +184,8 @@ const SPEED_RULES: Partial<Record<PuzzleType, { speed: number; fullByS: number; 
   equation: NUMBER_STANDARD.equation,
   balance: NUMBER_STANDARD.balance,
   measure: NUMBER_STANDARD.measure,
+  // Comebacks build 2 (18 Dec 2026, for Joe's yes): Ball Tracker btRev 11 (speed 15 by 30 s; par 25 + first Go 10).
+  balltrack: { speed: BTL_STD.speed, fullByS: BTL_FULL_BY_MS / 1000, bonus: BTL_STD.par + BTL_STD.firstGo },
 };
 /**
  * APPROVED by Joe, 11 Nov 2026, change (5): the part goals that may target a game's core part, an explicit allow-list

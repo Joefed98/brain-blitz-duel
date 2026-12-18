@@ -49,7 +49,7 @@ import { isPuzzleDemoLog } from "./puzzleDemo";
 import { isD4Type, isDepth4 } from "./depth4/stamps";
 import { logicDemoPlays } from "./logicDemoRules";
 
-import type { PuzzleData } from "./types";
+import { isBallTrackArcade, type PuzzleData } from "./types";
 import type { PuzzleDemoLog } from "./puzzleDemo";
 
 /**
@@ -240,7 +240,7 @@ export function acceptIntroDemo(type: string, demo: IntroDemoRow | null): IntroD
   // The Cards & Board overhaul (15 Nov 2026): play supported Normal recordings on their own stamps (cardsDemoRules.ts).
   if (demo && !cardsDemoPlays(data.type, demo.puzzle)) return null;
   // Old Ball Track queues and release timings cannot replay the current run.
-  if (data.type === "balltrack" && demo?.puzzle.type === "balltrack" && demo.puzzle.course.balls.length !== (btIsV7Play(demo.puzzle.btRev) ? BT_V7_BALLS : BT_BALLS)) return null;
+  if (data.type === "balltrack" && isBallTrackArcade(demo?.puzzle) && demo.puzzle.course.balls.length !== (btIsV7Play(demo.puzzle.btRev) ? BT_V7_BALLS : BT_BALLS)) return null;
   // Open-stream Colour Clash demos cannot replay the fixed-queue run.
   if (data.type === "stroop" && demo?.puzzle.type === "stroop" && !clashPlays3(demo.puzzle.clashRev)) return null;
   // The D5 remodels (25 Oct 2026): Topsy-Turvy gravityRev 3 and Jumbled tilesRev 3 are new games on new boards, so an

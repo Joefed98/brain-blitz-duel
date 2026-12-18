@@ -3,6 +3,7 @@ import { clayQuickWindowText } from "./speedOverhaul";
 import { bonkComboText, bonkHitsText, clayQuickHitsText } from "./d3Normal";
 import { openBandsLine } from "./puzzleBandsText";
 import { killerSudokuHelp, logicStandardHelp } from "./standard/logicText";
+import { BALLTRACK_LOGIC_GOAL, BALLTRACK_LOGIC_HOW, ballTrackLogicHelp } from "./standard/ballTrackText";
 import { preKillerPinned } from "./killerSudoku";
 import { gridStandardHelp } from "./standard/gridText";
 import { FLOOD_STANDARD_SPARE_MOVES } from "./standard/logicRules";
@@ -2350,35 +2351,39 @@ function instructionTemplates(): Record<PuzzleType, PuzzleInstructions> {
       ],
       score: standardNumberHelp("numpyramid"),
     },
-    balltrack: {
-      goal: "Steer every marble into the cup of its colour.",
-      how: [
-        { action: "Tap a gold tube", detail: "to turn it." },
-        { action: "Gold marbles", detail: "and home streaks score extra." },
-        { action: "Chevrons boost;", detail: "marbles meeting on an X fall." },
-        { action: "Tap a cup’s drop", detail: "to close it; tap again to open.", helpOnly: true },
-        { action: "Tubes turn with a marble inside;", detail: "it rolls out of the new end.", helpOnly: true },
-        { action: "A gold marble", detail: "still goes to the cup of its colour; home, it’s worth more. Every marble home from the third in a row is a combo.", helpOnly: true },
-        { action: "A speed booster (orange chevrons)", detail: `sends a marble on at double speed for ${BT_V7_BOOST_STEPS} tiles: set the tubes ahead sooner.`, helpOnly: true },
-        { action: "A crossover (X)", detail: "lets a marble from above drop straight through and one along the row roll straight on. If two meet in it from different ways, both are knocked out.", helpOnly: true },
-        { action: "A marble rolling into an upright tube", detail: "drops a row.", helpOnly: true },
-        { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
-        { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
-        // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
-        // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
-        { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
-        { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
-        { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
-      ],
-      // btRev 8 (the arcade scoring standard, docs/arcade-standard/balltrack.md): marbles home on one even line, then the
-      // features' fixed shares; no speed part.
-      score: listFromSpec(BT_STD, {
-        core: `every marble home counts the same (${BT_V7_BALLS} in all)`,
-        gold: `a share for each of the ${stdFeatures(BT_STD)[0]!.of} gold marbles home`,
-        combo: "1 for each marble home from the third in a row",
-        boost: "a share for each marble home after a speed booster",
-      }),
-    },
+    // btRev 11 (comebacks build 2, 18 Dec 2026): a Logic puzzle (standard/ballTrackText.ts); the arcade stamps' words
+    // below stay for a check that pins `balltrackPreLogic`.
+    balltrack: !dealPinned("balltrackPreLogic")
+      ? { goal: BALLTRACK_LOGIC_GOAL, how: BALLTRACK_LOGIC_HOW, score: ballTrackLogicHelp() }
+      : {
+        goal: "Steer every marble into the cup of its colour.",
+        how: [
+          { action: "Tap a gold tube", detail: "to turn it." },
+          { action: "Gold marbles", detail: "and home streaks score extra." },
+          { action: "Chevrons boost;", detail: "marbles meeting on an X fall." },
+          { action: "Tap a cup’s drop", detail: "to close it; tap again to open.", helpOnly: true },
+          { action: "Tubes turn with a marble inside;", detail: "it rolls out of the new end.", helpOnly: true },
+          { action: "A gold marble", detail: "still goes to the cup of its colour; home, it’s worth more. Every marble home from the third in a row is a combo.", helpOnly: true },
+          { action: "A speed booster (orange chevrons)", detail: `sends a marble on at double speed for ${BT_V7_BOOST_STEPS} tiles: set the tubes ahead sooner.`, helpOnly: true },
+          { action: "A crossover (X)", detail: "lets a marble from above drop straight through and one along the row roll straight on. If two meet in it from different ways, both are knocked out.", helpOnly: true },
+          { action: "A marble rolling into an upright tube", detail: "drops a row.", helpOnly: true },
+          { action: "A closed drop on the bottom row", detail: "sends marbles rolling past it (gold →).", helpOnly: true },
+          { action: `${BT_V7_BALLS} marbles drop, one about every 1.4 seconds`, detail: "until 49 seconds; the run lasts a minute.", helpOnly: true },
+          // D6 levels (27 Nov 2026): what Easy, Hard and Expert change.
+          // btRev 10 (stage 12 O3, 4 Dec 2026): Overcharge, once a run.
+          { action: "Overcharge:", detail: "once a run, for 8 seconds, every marble you get home counts twice. The edge glows gold as it starts and pulses three times as it ends.", helpOnly: true },
+          { action: "Levels:", detail: "Easy has three marble colours, 16 marbles one every 3.2 seconds and cups that never move; Normal four colours, 36 marbles one every 1.4 seconds, the cups moving twice; Hard five colours (a purple star joins), 40 marbles one every 1.3 seconds, the cups moving 4 times; Expert five colours, 42 marbles one every 1.2 seconds, the cups moving 6 times and fewer boosters.", helpOnly: true },
+          { action: "Mid-round the bottom row moves and the cups swap colours;", detail: "the count under the board (“20 to switch up”) gives the seconds to the next switch-up.", helpOnly: true },
+        ],
+        // btRev 8 (the arcade scoring standard, docs/arcade-standard/balltrack.md): marbles home on one even line, then the
+        // features' fixed shares; no speed part.
+        score: listFromSpec(BT_STD, {
+          core: `every marble home counts the same (${BT_V7_BALLS} in all)`,
+          gold: `a share for each of the ${stdFeatures(BT_STD)[0]!.of} gold marbles home`,
+          combo: "1 for each marble home from the third in a row",
+          boost: "a share for each marble home after a speed booster",
+        }),
+      },
     wordsearch: {
       goal: "Find the hidden words in the category (six on Normal).",
       how: [
@@ -2558,7 +2563,8 @@ export const INTRO_SHORT: Partial<Record<PuzzleType, { goal?: string; how?: stri
   bastion: { goal: "Hold the wall against five waves of tanks.", how: "Drag to aim; lift to fire." },
   flip: { goal: "Run through the cave.", how: "Tap to flip across. Swipe to either side." },
   swing: { how: "Hold to grab, let go to fly." },
-  balltrack: { goal: "Steer each marble into its colour’s cup.", how: "Tap a gold tube to turn it." },
+  // Ball Tracker btRev 11 (the Logic puzzle, comebacks build 2): the arcade run's short lines went with it.
+  balltrack: { how: "Tap paddles, then press Go." },
   wordsearch: { goal: "Find the hidden words in the category." },
   strikeout: { goal: "Reveal five long words before your strikes run out.", how: "Tap letters to fill the word." },
   tendrop: { how: "Tap falling tiles to change the total." },

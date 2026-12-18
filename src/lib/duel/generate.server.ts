@@ -141,7 +141,7 @@ import {
 import { generateTents } from "./tents.server";
 import { generateShikaku } from "./shikaku.server";
 import { generateLightUp } from "./lightUp.server";
-import { generateBallTrack } from "./ballTrack.server";
+import { generateBallTrack, generateBallTrackLogic } from "./ballTrack.server";
 import { generateNumberPyramid } from "./numberPyramid.server";
 import { generateTrail } from "./trail.server";
 import { generateDig } from "./dig.server";
@@ -460,7 +460,12 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "tents") return generateTents();
   if (type === "shikaku") return generateShikaku();
   if (type === "lightup") return generateLightUp();
-  if (type === "balltrack") return generateBallTrack(context.level);
+  // Ball Tracker: the Logic puzzle (btRev 11, comebacks build 2); the arcade marble run when `balltrackPreLogic` is pinned.
+  // An older Ball Tracker era (Overcharge, D6, D6's levels) was the arcade run too, so its pin deals it.
+  if (type === "balltrack") {
+    const arcade = dealPinned("balltrackPreLogic") || dealPinned("balltrackPreOvercharge") || dealPinned("balltrackPreD6") || dealPinned("d6PreLevels");
+    return arcade ? generateBallTrack(context.level) : generateBallTrackLogic(context.level);
+  }
   // Levels (stage 3 of the Number overhaul): Integer Pyramid's level banks, Operator's level equations; Normal as before.
   if (type === "numpyramid") return generateNumberPyramid(context.level);
   if (type === "equation" && context.level) {

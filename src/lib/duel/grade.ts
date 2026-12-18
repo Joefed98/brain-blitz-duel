@@ -115,6 +115,7 @@ import { gradeGridPuzzle } from "./gridPuzzles";
 import { acceptedRects, decodeShikaku, scoreShikaku, shikakuCovered, shikakuHeightOf } from "./shikaku";
 import { decodeBulbs, lightUpStatus, scoreLightUp } from "./lightUp";
 import { decodeBallTrackRun, replayBallTrackRun } from "./ballTrack";
+import { btlDealOf, replayBtl } from "./ballTrackLogic";
 import { scoreTrail, trComplete, trCorrectPrefix, trCorrectTiles, trDecode } from "./trail";
 import { npComplete, npCorrectCells, npDecode, npDecodeRound, scoreNumberPyramid } from "./numberPyramid";
 import { gradeMeasureBoards, scoreMeasure } from "./measure";
@@ -2903,6 +2904,37 @@ function gradeUnderRev(
       break;
     }
     case "balltrack": {
+      // btRev 11 (comebacks build 2, 18 Dec 2026): the Logic puzzle. The taps, Undo, Reset and Go presses are replayed
+      // against the stored deal (ballTrackLogic.ts); the standard grader (logic.server.ts) turns these facts into the
+      // score. The arcade run (btRev 10 and before) below is unchanged.
+      const btl = btlDealOf(puzzle);
+      if (btl || !puzzle.course) {
+        const deal = btl ?? { level: "normal" as const, colours: [], start: [], par: 1 };
+        const latest = latestTapMs(timeLimitMs, receivedMsRemaining);
+        const r = replayBtl(deal, answer, latest);
+        const solved = r.solvedAt >= 0 && deal.colours.length > 0;
+        const solveGo = solved ? r.goes[r.solvedAt]! : null;
+        isCorrect = solved;
+        correctCount = solved ? deal.colours.length : r.bestHome;
+        errors = Math.max(0, (solved ? r.solvedAt : r.goes.length));
+        // Speed counts from the solving Go's own press (the run's animation never costs time), held to the receipt.
+        storedMs = solveGo ? Math.min(ms, clamp(timeLimitMs - solveGo.t, 0, timeLimitMs)) : ms;
+        score = solved ? 150 : 0;
+        extraDetail = {
+          btl: 1,
+          goes: r.goes.length,
+          solvedAt: solved ? r.solvedAt + 1 : null,
+          changes: r.changes,
+          par: deal.par,
+          home: solved ? deal.colours.length : r.bestHome,
+          bestHome: r.bestHome,
+          bestAt: r.bestAt,
+          dealHome: r.dealHome,
+          marbles: deal.colours.length,
+          goHomes: r.goes.map((g) => g.home),
+        };
+        break;
+      }
       // The full input log is replayed against the stored course.
       const replayStart = performance.now();
       const run = replayBallTrackRun(puzzle.course, puzzle.seed, answer, puzzle.btRev);

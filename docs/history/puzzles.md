@@ -274,6 +274,20 @@
   `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
   (`screenshots/redesign-dec-2026/puzzle-frame/`).
 
+- **Comebacks build 2: Ball Tracker returns as a Logic puzzle** (18 Dec 2026, Joe's signed-off gallery in draft #754,
+  `docs/mockups/retired-return-dec-2026/balltrack/`; build sheets `docs/mockups/comebacks-build-2/balltrack/`): `btRev` 11
+  (`src/lib/duel/ballTrackLogic.ts`, the scoring standard's `balltrack` entry). The four signed-off boards (one a
+  level), a seeded solving start kept on the server and a shown start exactly par changes away (par from an exhaustive
+  solver over every switch setting); the player taps paddles and presses Go, the server replays every Go (`btl` answer:
+  the taps and Gos in order) and grades the solving Go. Score: finish 150 + par 25 + first Go 10 + speed 15 (full within
+  30 s of the 60 s clock); unfinished: the share of the marbles brought home over the dealt start, at most 120.
+  `balltrack-logic-check` proves every deal on every level solvable at exact par and a flawless play 200, and unsolved
+  play at most 130. The arcade marble run (`btRev` 7–10) is untouched: `generateBallTrack` still deals it and the
+  `balltrackPreLogic` deal pin asks generatePuzzle for it (the checks written for it pin it); stored arcade rounds
+  replay and score as before (`comebacks-legacy-check`, recorded on main). 3D board on `src/lib/three`
+  (`games/balltrack3d.ts`), 2D SVG as the fallback; out of `RETIRED_TYPES`, the arcade Strategy group and the retired
+  motifs; migration `20261218090000_comebacks_build_2.sql` updates the server's retired-games mirror (29, 225 stars).
+
 ## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
 
 6. **Finish rule.** `puzzleScoreRev 3` puzzles (20 Oct 2026) score a correct finish 120 + up to 30 for speed, 150 with the game's
