@@ -47,6 +47,7 @@ import { replayPoolRun } from "../src/lib/duel/pool";
 import { replayCurlingRun } from "../src/lib/duel/curling";
 import { replayBlockfallRun } from "../src/lib/duel/blockfall";
 import { replayAlleyRollRun } from "../src/lib/duel/alleyroll";
+import { replayPuckRushRun } from "../src/lib/duel/puckrush";
 
 export interface ServerReplay {
   score: number;
@@ -105,6 +106,8 @@ const TABLE: Record<string, (p: any, a: string) => ServerReplay> = {
   curling: (p, a) => replayCurlingRun(p.seed, a, p.curlRev),
   blockfall: (p, a) => replayBlockfallRun(p.seed, a, p.blockfallRev),
   alleyroll: (p, a) => replayAlleyRollRun(p.seed, a, p.alleyRollRev),
+  // Puck Rush (puckRev 1, Dec 2026): on the stored level.
+  puckrush: (p, a) => replayPuckRushRun(p.seed, a, p.puckRev, p.level),
 };
 
 export function serverReplay(puzzle: PuzzleData, answer: string): ServerReplay {

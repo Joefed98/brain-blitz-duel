@@ -303,7 +303,8 @@ function shadow(ctx: CanvasRenderingContext2D, cam: CameraMatrices, tx: number, 
 /** The mallet's place (display only): resting near you, drawn back behind the puck while aiming, following through. */
 export function prMalletAt(s: PrState, view: PrView | null): { tx: number; ty: number } {
   // At rest: straight below the puck (the mockup's start), on your end's arc.
-  const rest = { tx: Math.max(-0.45, Math.min(0.45, tu(s.x))), ty: Math.min(-1.28, tu(s.y) - 0.42) };
+  // (kept within ±0.2 of the centre line: the near end is so close to the camera that wider sits off a 375 px screen)
+  const rest = { tx: Math.max(-0.2, Math.min(0.2, tu(s.x))), ty: Math.min(-1.28, tu(s.y) - 0.42) };
   if (view?.drag && view.aim && (s.phase === PR_READY || s.phase === PR_LIVE)) {
     const a = Math.hypot(view.aim.a, view.aim.b) || 1;
     const pull = PR_TABLE.malletR + tu(PR_PR) + 0.05;
@@ -680,6 +681,8 @@ export const PUCKRUSH_FX: ArcadeFxSpec<PrState> = {
     { kind: "streak", count: (s) => s.beats, label: () => "BEAT THE READ!", neon: true },
     { kind: "final", count: (s) => (s.ended === 1 ? 1 : 0), label: () => "TARGET!" },
   ],
+  // A save is the miss: the shared miss puff where the keeper stopped the puck (the spec's 390 × 730 camera).
+  misses: [{ count: (s) => s.saves, at: (s) => prAtSim(prCamera(390, 730), s.x, s.y, PR_TABLE.puckH) }],
 };
 
 /** The whole picture in 2D (the fallback), with the success layer. */
