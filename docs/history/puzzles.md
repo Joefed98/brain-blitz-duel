@@ -274,6 +274,13 @@
   `bun scripts/shots/puzzle-frame-shots.ts`, sheets `scripts/shots/puzzle-frame-sheet.py`
   (`screenshots/redesign-dec-2026/puzzle-frame/`).
 
+## Hundred Metres, the second half (18 Dec 2026)
+
+Hundred Metres (`sprint`) registered in Speed on the puzzle scoring standard at `sprintRev` 1 (no new stamp: never dealt
+before). Easy / Normal / Hard / Expert from `SPRINT_LEVELS`; sprint-check proves every room deal at every level reaches
+200 through generatePuzzle and gradeAnswer. The signed gallery's stadium, finishes and reveal; details in
+`docs/hundred-metres-dec-2026.md`.
+
 ## From the Rules section: old rule 6 (Finish rule), replaced in CLAUDE.md on 17 Dec 2026
 
 6. **Finish rule.** `puzzleScoreRev 3` puzzles (20 Oct 2026) score a correct finish 120 + up to 30 for speed, 150 with the game's

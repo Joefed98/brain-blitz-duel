@@ -111,6 +111,7 @@ const SECRET_KEYS: Record<PuzzleType, string[]> = {
   fillomino: ["solution"],
   bridges: ["solution"],
   kakuro: ["solution"],
+  sprint: [],
   lightup: ["solution"],
   balltrack: ["par", "playbook"],
   wordsearch: ["placements", "bonus", "line"],

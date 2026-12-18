@@ -103,6 +103,7 @@ import { fencesPuzzle } from "@/puzzles/fences";
 import { fillominoPuzzle } from "@/puzzles/fillomino";
 import { bridgesPuzzle } from "@/puzzles/bridges";
 import { kakuroPuzzle } from "@/puzzles/kakuro";
+import { sprintPuzzle } from "@/puzzles/sprint";
 
 import type { PuzzleDefinition } from "@/puzzles/types";
 
@@ -232,6 +233,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   fillomino: fillominoPuzzle,
   bridges: bridgesPuzzle,
   kakuro: kakuroPuzzle,
+  // Hundred Metres (Speed, Dec 2026), born on the scoring standard at sprintRev 1 (docs/hundred-metres-dec-2026.md).
+  sprint: sprintPuzzle,
 };
 
 export const PUZZLE_REGISTRY = Object.fromEntries<RegisteredPuzzleDefinition>(

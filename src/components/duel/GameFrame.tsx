@@ -392,6 +392,13 @@ function fitGoal(row: HTMLElement) {
   if (goalCut(row)) row.setAttribute("data-fit", "wrap");
 }
 
+/**
+ * Games whose live round shows no goal line (the intro already says it, and the world takes the room): Hundred Metres
+ * (Joe, 18 Dec 2026: the stadium fills from just under the header to the controls). The line's contexts stay, so a
+ * stage that publishes a goal or progress still can; nothing is drawn.
+ */
+export const NO_GOAL_LINE_GAMES: ReadonlySet<PuzzleType> = new Set<PuzzleType>(["sprint"]);
+
 /** The puzzles' goal line: the goal left, the progress right, a stage bar under both where the game has stages. */
 export function GoalLine({ type, children }: { type: PuzzleType; children: ReactNode }) {
   const [progress, setProgress] = useState<GoalProgress | null>(null);
@@ -413,6 +420,7 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
   return (
     <GoalTextContext.Provider value={setGoal}>
     <GoalLineContext.Provider value={setProgress}>
+      {NO_GOAL_LINE_GAMES.has(type) ? null : (
       <div data-goal-line data-goal-bar={bar ? "" : undefined} className="game-goal-line">
         <div ref={row} className="game-goal-row">
           {/* A stage's own goal text (the Speed overhaul's useGoalText) first, then a stage or level goal, then the game's. */}
@@ -429,6 +437,7 @@ export function GoalLine({ type, children }: { type: PuzzleType; children: React
           </div>
         ) : null}
       </div>
+      )}
       {children}
     </GoalLineContext.Provider>
     </GoalTextContext.Provider>

@@ -24,6 +24,7 @@ export const GAME_IDENTITY_DATA = {
   chain: { finish: null, finishGap: "a finish (the chain lights)", has: null, feel: null, overcharge: "no", note: null },
   whack: { finish: null, finishGap: "a finish (hit tally)", has: "diamond", feel: null, overcharge: "yes", note: null },
   tendrop: { finish: null, finishGap: "a finish (stacks summed)", has: null, feel: null, overcharge: "no", note: null },
+  sprint: { finish: "The dip through the tape, the stand flashes, then the photo finish on the video board", finishGap: null, has: "rhythm trail, DIP juice word", feel: null, overcharge: "no", note: null },
   clayshoot: { finish: null, finishGap: "a finish (shards and hollow rings)", has: null, feel: null, overcharge: "yes", note: null },
   spotdiff: { finish: "Kit moment", finishGap: null, has: null, feel: null, overcharge: "no", note: null },
   maze: { finish: "Today's trace", finishGap: null, has: "dead-end note", feel: null, overcharge: "no", note: null },
