@@ -68,6 +68,7 @@ A hint is a small badge at the button's top-right corner, drawn in a layer over 
 | Lookout (`wordsearch`) | word | done → Enter |  |
 | Slider (`wordslide`) | word | undo → Z; reset → R |  |
 | Nucleus (`wordsmith`) | word | clear → Esc | Enter is the label on its button: no hint |
+| Word Thief (`wordthief`) | word | clear → Esc | Enter is the label on its button: no hint |
 
 ## Decided (Joe, 30 Nov 2026)
 

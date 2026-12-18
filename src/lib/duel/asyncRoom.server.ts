@@ -814,6 +814,19 @@ export async function asyncRoundReveal(
   return { ok: true, puzzle, result, missed: row!.missed, summary, detail, correctAnswer, solutionLock, look };
 }
 
+/**
+ * Word Thief once the caller's own round is over (answered or missed, or past its receipt): the merged deal, for the best
+ * words the letters held (thiefAfterView). Null for any other game, a round not yet started, or one still running.
+ */
+export async function thiefRoundOver(client: Db, room: AsyncRoomRow, attempt: AsyncAttemptRow, round: number, nowMs: number): Promise<PuzzleData | null> {
+  const row = (await resultsOf(client, attempt.id)).find((r) => r.round_number === round);
+  const pub = room.puzzles_public[round - 1];
+  if (!row || !pub || pub.type !== "wordthief") return null;
+  if (!done(row) && asyncReceipt(pub, msOf(row.started_at), nowMs) === "puzzle") return null;
+  const { mergePuzzle } = await import("./secrets");
+  return mergePuzzle(pub, (await privateHalf(client, room.id, round)) ?? undefined);
+}
+
 /** The live round's public and private halves, only while the caller's own round takes answers. */
 export async function liveRoundPuzzle(
   client: Db,
@@ -821,11 +834,11 @@ export async function liveRoundPuzzle(
   attempt: AsyncAttemptRow,
   round: number,
   nowMs: number,
-): Promise<{ pub: PuzzleData; priv: () => Promise<Record<string, unknown> | undefined> } | null> {
+): Promise<{ pub: PuzzleData; priv: () => Promise<Record<string, unknown> | undefined>; startedMs: number } | null> {
   const row = (await resultsOf(client, attempt.id)).find((r) => r.round_number === round);
   if (!row || done(row)) return null;
   const pub = room.puzzles_public[round - 1];
   // Word checks only while the clock runs (as rooms: never once late answers are all that's left).
   if (!pub || asyncReceipt(pub, msOf(row.started_at), nowMs) !== "puzzle") return null;
-  return { pub, priv: async () => (await privateHalf(client, room.id, round)) ?? undefined };
+  return { pub, priv: async () => (await privateHalf(client, room.id, round)) ?? undefined, startedMs: msOf(row.started_at) };
 }

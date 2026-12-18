@@ -95,6 +95,7 @@ export const CATALOGUE_DATA: Record<PuzzleType, CatalogueEntry> = {
   strikeout: { name: "Strikeout", category: "word", timeLimitMs: 100000, revealMs: 8000, revealHeading: "The five words", goal: "Reveal five long words, one at a time, before you run out of strikes (twelve on Normal)." },
   codeword: { name: "Cryptogrid", category: "word", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The cracked grid", goal: "Crack the code: each number is one letter." },
   swapword: { name: "Swapword", category: "word", timeLimitMs: 120000, revealMs: 8000, revealHeading: "The six words", goal: "Swap tiles until all six words read correctly." },
+  wordthief: { name: "Word Thief", category: "word", timeLimitMs: 90000, revealHeading: "Your words", goal: "Make words from the letters as they arrive, then grow them into longer ones." },
   tendrop: { name: "Tenfall", category: "speed", timeLimitMs: 93000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Make the running total hit each target." },
   wordfall: { name: "Letterfall", category: "word", timeLimitMs: 93000, revealMs: 8000, arcadeRun: true, revealHeading: "Your run", goal: "Make words to clear the falling letters." },
   clayshoot: { name: "Pull!", category: "speed", timeLimitMs: 63000, revealMs: 6000, arcadeRun: true, revealHeading: "Your run", goal: "Shoot all 25 clays without hitting a bird." },

@@ -45,7 +45,7 @@ export const MOODS: readonly Mood[] = [
     id: "words",
     title: "Wordplay",
     line: "Every word game",
-    games: ["wordsmith", "tilegrid", "wordslide", "wordhunt", "wordsearch", "letterwheel", "strikeout", "swapword"],
+    games: ["wordsmith", "tilegrid", "wordslide", "wordhunt", "wordsearch", "letterwheel", "strikeout", "swapword", "wordthief"],
   },
   {
     id: "reflex",

@@ -19,15 +19,15 @@ effects ([arcade-effects.md](arcade-effects.md)) so a sound can be written for e
 
 | Category | Silent | Placeholder | Recorded | Total |
 |---|---|---|---|---|
-| game event | 67 | 0 | 1066 | 1133 |
-| music | 6 | 0 | 115 | 121 |
-| success sting | 164 | 0 | 107 | 271 |
+| game event | 71 | 0 | 1066 | 1137 |
+| music | 6 | 0 | 116 | 122 |
+| success sting | 166 | 0 | 107 | 273 |
+| fail sting | 10 | 0 | 86 | 96 |
 | UI tap | 4 | 0 | 66 | 70 |
-| fail sting | 9 | 0 | 86 | 95 |
 | ambience | 0 | 1 | 23 | 24 |
 | room moment | 0 | 0 | 65 | 65 |
 | replay | 0 | 0 | 186 | 186 |
-| **all** | 250 | 1 | 1714 | 1965 |
+| **all** | 257 | 1 | 1715 | 1973 |
 
 ## Silent and placeholder cues
 
@@ -108,6 +108,18 @@ Grouped by game or screen. These are the cues still missing a sound.
 | cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
 |---|---|---|---|---|---|---|---|---|
 | `swapword.signature` | Swapword: The game's own short signature: the intro's title and its perfect moment (stage 12 identity slot) [stage12-elevenlabs.md] |  | 0–1 | silent | none | 800 | success sting | `swapword.signature` |
+
+### Word Thief
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `wordthief.letter` | Word Thief: A new letter drops into the pool from the server: a soft tile click [wordthief.md] |  | 5–40 (per move) | silent | none | 120 | game event | `wordthief.letter` |
+| `wordthief.bank` | Word Thief: The server banks a new word: a bright two-note chime [wordthief.md] |  | 5–40 (per move) | silent | none | 260 | game event | `wordthief.bank` |
+| `wordthief.grow` | Word Thief: The server banks a grown word in place of its old one: a rising three-note chime [wordthief.md] |  | 5–40 (per move) | silent | none | 420 | game event | `wordthief.grow` |
+| `wordthief.refused` | Word Thief: The server refuses a try: a short muted knock, the hint line turns red [wordthief.md] |  | 5–40 (per move) | silent | none | 180 | fail sting | `wordthief.refused` |
+| `wordthief.goal` | Word Thief: Points reach the goal: the figure turns gold [wordthief.md] |  | 5–40 (per move) | silent | none | 600 | game event | `wordthief.goal` |
+| `wordthief.finish` | Word Thief: The round is won: the banked words light gold one by one on the board [wordthief.md] |  | 0–1 | silent | none | 700 | success sting | `wordthief.finish` |
+| `wordthief.signature` | Word Thief: The game's own short signature: the intro's title and its perfect moment (identity slot) [wordthief.md] |  | 5–40 (per move) | silent | none | 800 | success sting | `wordthief.signature` |
 
 ### Ballpark
 
@@ -830,6 +842,7 @@ Grouped by game or screen. These are the cues still missing a sound.
 | Slider | word | yes | music_word_3 (shared) | `music_word_wordslide` |
 | Strikeout | word | yes | music_word_1 (shared) | `music_word_strikeout` |
 | Swapword | word | yes | music_word_3 (shared) | `music_word_swapword` |
+| Word Thief | word | yes | music_word_2 (shared) | `music_word_wordthief` |
 | Ballpark | number | yes | music_number_3 (shared) | `music_number_numline` |
 | Brimful | number | practice only | music_number_1 (shared) | `music_number_measure` |
 | Checkout | number | yes | music_number_2 (shared) | `music_number_checkout` |
@@ -1437,6 +1450,12 @@ Grouped by game or screen.
 | `swapword.out` | Swapword: Out of swaps: a closing clunk as the board greys (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `swapword.out` | 170 | game event | `swapword.out` |
 | `swapword.scale` | Swapword: Solved: a wave round the figure-eight, a rising scale (stage 2 effects, 15 Nov 2026; the kit's shared sound until Joe's recording). [word.md] |  | 5–40 (per move) | recorded sound | `swapword.scale` | 720 | game event | `swapword.scale` |
 | `music.swapword` | Swapword round bed: music_word_3 (word bed shared with other games) |  | loop | recorded sound | `music_word_3` (shared) | 60000 | music | `music_word_swapword` |
+
+### Word Thief
+
+| cue id | where and when it fires | what it looks like | how often in a typical round | status | file it uses today | suggested length (ms) | category | manifest slot |
+|---|---|---|---|---|---|---|---|---|
+| `music.wordthief` | Word Thief round bed: music_word_2 (word bed shared with other games) |  | loop | recorded sound | `music_word_2` (shared) | 60000 | music | `music_word_wordthief` |
 
 ### Ballpark
 
@@ -3419,7 +3438,7 @@ loops are not measured there). Files in `public/sounds/` are listed once per slo
 | `music_bubble` | music | `music.bubble` | loop |
 | `music_matchup` | music | `music.matchup` | loop |
 | `music_word_1` | music | `music.wordsmith`, `music.letterwheel`, `music.strikeout` | loop |
-| `music_word_2` | music | `music.codeword`, `music.wordhunt`, `music.wordfall`, `music.wordsearch` | loop |
+| `music_word_2` | music | `music.codeword`, `music.wordhunt`, `music.wordfall`, `music.wordsearch`, `music.wordthief` | loop |
 | `music_word_3` | music | `music.tilegrid`, `music.wordslide`, `music.swapword` | loop |
 | `music_number_1` | music | `music.measure`, `music.target`, `music.equation` | loop |
 | `music_number_2` | music | `music.checkout`, `music.balance`, `music.numpyramid`, `music.kakuro` | loop |

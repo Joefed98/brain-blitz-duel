@@ -44,6 +44,8 @@ const PUZZLE_MUSIC: Partial<Record<PuzzleType, SoundId>> = {
   // Minefield keeps its arcade bed as a Logic game (13 Nov 2026).
   minesweeper: "music_minesweeper",
   wordsmith: "music_word_1",
+  // Word Thief (Dec 2026): a Word bed until its own (music_word_wordthief) is recorded.
+  wordthief: "music_word_2",
   letterwheel: "music_word_1",
   strikeout: "music_word_1",
   codeword: "music_word_2",

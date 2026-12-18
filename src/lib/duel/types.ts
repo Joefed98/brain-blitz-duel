@@ -10,6 +10,7 @@ import type { CupsPuzzleData } from "./cups";
 export type { CupsPuzzleData };
 import type { SnapPuzzleData } from "./snap";
 import type { TrioPuzzleData } from "./trio";
+import type { WordThiefPuzzleData } from "./wordThief";
 export type PuzzleType =
   | "wordsmith"
   | "target"
@@ -91,6 +92,7 @@ export type PuzzleType =
   | "trio"
   | "codeword"
   | "swapword"
+  | "wordthief"
   | "snip"
   | "measure"
   | "checkout"
@@ -532,6 +534,7 @@ export type PuzzleData =
   | StrikeoutPuzzleData
   | CodewordPuzzleData
   | SwapwordPuzzleData
+  | WordThiefPuzzleData
   | WavefrontPuzzleData
   | BastionPuzzleData
   | RooftopPuzzleData

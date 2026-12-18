@@ -12,6 +12,7 @@ export const GAME_IDENTITY_DATA = {
   wordsearch: { finish: "All lines redraw at the sixth word", finishGap: null, has: "bonus word", feel: null, overcharge: "no", note: null },
   letterwheel: { finish: "The wheel's grid fills", finishGap: null, has: "miss vs repeat", feel: null, overcharge: "no", note: null },
   strikeout: { finish: "WordDropList in the reveal only", finishGap: "an in-board finish (the words stack)", has: "key cue", feel: null, overcharge: "no", note: null },
+  wordthief: { finish: "The banked words light gold; on a loss the pool closes and the best words the letters held drop in", finishGap: null, has: "dripped feed pips, grow ring", feel: null, overcharge: "no", note: null },
   swapword: { finish: "WordDropList in the reveal only", finishGap: "an in-board finish (swapped tiles flip once)", has: "intro swap", feel: null, overcharge: "no", note: null },
   balance: { finish: "Kit win", finishGap: null, has: "scales level", feel: null, overcharge: "no", note: null },
   target: { finish: "Result tile flies home, target flips gold", finishGap: null, has: "\"4 away\" near miss", feel: null, overcharge: "no", note: null },

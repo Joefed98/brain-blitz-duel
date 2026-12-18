@@ -150,6 +150,7 @@ import { generateLetterWheel } from "./letterWheel.server";
 import { generateStrikeout } from "./strikeout.server";
 import { generateCodeword } from "./codeword.server";
 import { generateSwapword } from "./swapword.server";
+import { generateWordThief } from "./wordThief.server";
 import { wordGameSeed } from "./wordSeed.server";
 import { dealMeasure, stampMeasureLevel } from "./measureLevels.server";
 import { generateNumlineLevel, type NumlineLevelSettings } from "./numlineLevels.server";
@@ -482,6 +483,8 @@ function generateUnstamped(type: PuzzleType, context: GenerateContext): PuzzleDa
   if (type === "strikeout") return generateStrikeout(wordGameSeed(type, context.bankSeed), dealtDepthRev(dealtTopupRev(STRIKEOUT_REV_TOPUP, STRIKEOUT_REV5), STRIKEOUT_REV4));
   if (type === "codeword") return generateCodeword(wordGameSeed(type, context.bankSeed));
   if (type === "swapword") return generateSwapword(wordGameSeed(type, context.bankSeed));
+  // Word Thief (thiefRev 1): the feed from the room seed at the room's level (Normal carries no level).
+  if (type === "wordthief") return generateWordThief(gameSeed(type, context), context.level ?? null);
   // Brimful's levels (measureLevels.ts, 15 Nov 2026): today's game is Hard; Normal, Easy and Expert measureRev 5.
   if (type === "measure") return dealMeasure(gameSeed(type, context), context.level);
   // Checkout's and Kakuro's levels (numberLevels.ts, 15 Nov 2026): today's game is Hard; Normal, Easy and Expert new.

@@ -92,6 +92,7 @@ import { letterWheelPuzzle } from "@/puzzles/letterWheel";
 import { strikeoutPuzzle } from "@/puzzles/strikeout";
 import { codewordPuzzle } from "@/puzzles/codeword";
 import { swapwordPuzzle } from "@/puzzles/swapword";
+import { wordThiefPuzzle } from "@/puzzles/wordThief";
 import { tenDropPuzzle } from "@/puzzles/tenDrop";
 import { wordfallPuzzle } from "@/puzzles/wordfall";
 import { clayShootPuzzle } from "@/puzzles/clayShoot";
@@ -223,6 +224,8 @@ export const BASE_REGISTRY: Record<PuzzleType, Omit<PuzzleDefinition, "instructi
   strikeout: strikeoutPuzzle,
   codeword: codewordPuzzle,
   swapword: swapwordPuzzle,
+  // Word Thief (Word, thiefRev 1, Dec 2026), born on the scoring standard; its letters are dripped by the server.
+  wordthief: wordThiefPuzzle,
   tendrop: tenDropPuzzle,
   wordfall: wordfallPuzzle,
   clayshoot: clayShootPuzzle,

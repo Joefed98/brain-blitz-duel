@@ -33,6 +33,7 @@ export const ROUND_MAX: Readonly<Record<PuzzleType, number>> = {
   strikeout: 200,
   codeword: 200,
   swapword: 200,
+  wordthief: 200,
   wordsearch: 200,
   wordfall: 150,
   // Number
