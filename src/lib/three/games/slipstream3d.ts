@@ -114,6 +114,9 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
   private readonly rivalAt: ({ s: number; e: number } | undefined)[] = [];
   private readonly fadeK: number[] = [];
   private past = { left: 0, top: 0, right: SLIPSTREAM_WORLD_W, bottom: SLIPSTREAM_WORLD_H };
+  /** Set by a render, cleared once the ambient layer has copied it: WebGL keeps no frame after it is shown, so a copy
+   * taken in any later task would read an empty buffer (the margins would flash the 2D scene). */
+  private fresh = false;
   cam: CameraMatrices | null = null;
   /** Where he is drawn this frame (race metres, up the banking): the check reads it. */
   at = { s: 0, e: 0 };
@@ -388,6 +391,7 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
       this.host.setCamera({ ...cam, proj });
     }
     this.host.render(w, h, ratio);
+    this.fresh = true;
     this.past = { left: -L / kx, top: -T / ky, right: SLIPSTREAM_WORLD_W + R / kx, bottom: SLIPSTREAM_WORLD_H + B / ky };
   }
 
@@ -412,7 +416,11 @@ class SlipstreamView implements ThreeView<SlipstreamState> {
     });
     ctx.restore();
     const gl = this.host.renderer?.domElement;
-    if (gl) repaintBeyondFrom(gl, this.past);
+    // Only straight after a render (otherwise the layer keeps the last good copy).
+    if (gl && this.fresh) {
+      repaintBeyondFrom(gl, this.past);
+      this.fresh = false;
+    }
   }
 
   dispose(): void {
