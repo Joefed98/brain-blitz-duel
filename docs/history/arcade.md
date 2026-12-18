@@ -1137,3 +1137,16 @@ effects and band curve for practice and stored rounds.
 ## From the Rules section: old rule 2's score-bands sentence, replaced in CLAUDE.md on 17 Dec 2026
 
 Arcade scoring follows the Oct 2026 score bands (`docs/arcade-score-bands-oct-2026.md`): change a curve only with a new band revision, re-measure with `scripts/arcade-skill-bands.ts`, and keep `arcade-score-bands-check` green.
+
+## Puck Rush (18 Dec 2026, `puckRev` 1)
+
+**Puck Rush** (`puckrush`, Sports) is a new arcade game built to the signed round-3 mockup (#752,
+`docs/mockups/new-games-dec-2026/games/puckrush.md`): air hockey against a keeper bot that reads the puck's current line.
+Born on the arcade standard as `puckRev` 1 (`docs/arcade-standard/puckrush.md`: Goals 120, Beat the read 40, Speed 25,
+Accuracy 15; four levels with targets 8 / 10 / 10 / 12). Spin comes in three fixed steps each way (`PR_SPIN_STEPS`); the stop
+rule: the keeper reads the line, never the finger, so no bank or curl always scores (puckrush-check measures it). The
+sim is 2D and integer; the 3D view (`puckrush3d.ts`, `public/3d/puckrush/puckrush.glb` from
+`scripts/three-art/puckrush.py`) only observes it and stays behind the per-game switch (three-puckrush-check: the bounds
+rule at 375 and 390 through the camera, observe-only, loading). Every dealt deal reaches 200 through the server replay at
+every level (the oracle, 80 seeds a level). Adding it raised the live star total from 222 to 225 (Diamond follows it;
+`supabase/migrations/20261218090000_puckrush_star_total.sql` seeds the mirror the server also syncs on start).
