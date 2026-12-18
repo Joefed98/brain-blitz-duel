@@ -1,8 +1,8 @@
-# Three Cups (first half, Dec 2026)
+# Three Cups (Dec 2026)
 
-Id `cups`, Attention, the puzzle scoring standard, stamp `cupsRev 1`. **Not registered**: no registry, catalogue,
-gameNames, arcadeGroups, levels table, tiles or room pool. This half is the rules, the deal, the grader, the screens,
-the kits, the check, the pictures and this page. The second half registers it.
+Id `cups`, Attention, the puzzle scoring standard, stamp `cupsRev 1`. The first half was the rules, the deal, the
+grader, the screens, the kits, the check, the pictures and this page; the second half (18 Dec 2026, below) registers
+it, draws the stage in the signed look inside the puzzle frame and proves every deal reaches 200 on the server.
 
 ## The game
 
@@ -82,7 +82,7 @@ Metres PR (`scripts/new-games-dom.ts`, `scripts/shots/new-games-page.ts`).
 Pictures: `screenshots/new-games-dec-2026/cups-*.png` (show, swap, pick, wrong, five cups, reveal, intro at 375×667
 and 390×844), from `bun scripts/shots/cups-shots.ts`.
 
-## The second half (shared files)
+## The second half: the plan (shared files)
 
 - `src/lib/duel/types.ts`: `"cups"` in `PuzzleType`, `CupsPuzzleData` in the puzzle data union.
 - `src/lib/duel/registry.ts`: the definition from `cupsPuzzleParts`; then `bun scripts/game-catalogue.ts`
@@ -105,3 +105,20 @@ and 390×844), from `bun scripts/shots/cups-shots.ts`.
 - `.github/ci/shards.ts` only if cups-check grows slow (it runs in ~2 s today).
 - **Joe's esports rule (every screen optimal, no dead space):** the cups bigger, filling the play area at 375×667 and
   390×844.
+
+## The second half (18 Dec 2026)
+
+- **The stage** is the signed Attention gallery's round 3 (three-cups.html, Joe 14 Dec 2026): `src/puzzles/cupsScene.ts`
+  draws the felt table, stitched mat, spotlight, lit cups and charge on one canvas; `cups.tsx` puts it in the puzzle
+  frame (the round as the big figure, Misses pips and one hint pill under the board, the in-board win and loss through
+  `useBoardFinish`). Taps land on one transparent button a slot (keys 1–5 on a computer). The deal, replay and score
+  are unchanged (`cupsRev 1`).
+- **Registered** in every table the "When you change…" list names (types, registry and catalogue, names, levels,
+  deal, grade, the standard's stamp and grader, secrets, desktop modes and keys, round max, help and intro text,
+  summaries, motif, identity, moment ("Never lost it"), mood (warm-up), tile and poster, reveal palette, game guide,
+  practice stamps, two Classic practice challenges, thumb row `none`, the goal line). Sounds: silent slots
+  (`docs/sound-cues/three-cups.md`, the identity's `cups.signature` / `cups.finish`, `music_attention_cups`).
+- **Proof**: `scripts/cups-server-check.ts` deals 1,000 room seeds a level through the room deal and grades a perfect
+  run through `gradeRound` (and Practice's `gradeAnswer`): 200 on every one at Easy, Normal, Hard and Expert, also at
+  0.7 s picks; the Daily draws it and scores 200.
+- Pictures: `screenshots/step2-dec-2026/` (`bun scripts/shots/step2-sheets.ts --attention=<gallery checkout>`).

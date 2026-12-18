@@ -33,6 +33,7 @@ const SHORT_GOALS: Partial<Record<PuzzleType, string>> = {
   wordslide: "Make every row a word",
   numhunt: "Tap the numbers lowest to highest",
   spotdiff: "Find six differences in each",
+  cups: "Pick the cup the charge is under",
   stopwatch: "Stop in the gold zone, ten times",
   flow: "Join every pair, fill every square",
   tubes: "Sort each flask to one colour",

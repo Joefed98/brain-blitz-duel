@@ -6,12 +6,12 @@ against the live game (`scripts/practice-challenge-numbers.ts`). It replaces the
 (`catalogue-draft.md`, in the git history), with his renames (Five Hands' Full house is Handsome, Breaker's Gold rush
 is Twenty-four carat) and the goals written in scoring language rewritten as the real action.
 
-261 challenges over 92 games. 26 of them, on the 9 retired games, are
+263 challenges over 93 games. 50 of them, on the 18 retired games, are
 kept but hidden and count for nothing until their game returns (`RETIRED_TYPES`, 13 Nov 2026). Of the rest,
-195 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
+176 Classic ones are live in wave 2; the Hard and Expert ones are in the catalogue but switched off until wave 3.5
 deals those levels (`LIVE_CHALLENGE_LEVELS`). Counts below are for live games.
 
-Coins (● in the table): 16 Classic pay 100 (live), 13 Hard pay 100 and 8 Expert pay 250 once
+Coins (● in the table): 13 Classic pay 100 (live), 12 Hard pay 100 and 7 Expert pay 250 once
 their level is live; through the coin ledger (reason `challenge_reward`), once per challenge per account. A guest's
 completions are kept and paid when that guest becomes an account.
 
@@ -450,6 +450,13 @@ challenges never count. How the checks read a run:
 | Mental arithmetic | Fill a Hard grid. | Hard | Finish | finish |  | `kakuro.mental-arithmetic` |
 | Human calculator | Fill the grid within 60 s. | Classic | Speed | finish, `parts.speed` ≥ 40 (by 60 s) |  | `kakuro.human-calculator` |
 
+#### Three Cups (`cups`)
+
+| Name | Goal | Level | Style | Check | Coin | Id |
+|---|---|---|---|---|:-:|---|
+| Shell game | Finish a run of Three Cups. | Classic | Finish | finish |  | `cups.shell-game` |
+| Never fooled | Pick the right cup in every round. | Classic | Clean | finish, `wrong` = 0, `missed` = 0 |  | `cups.never-fooled` |
+
 #### Iron Wall (`bastion`)
 
 | Name | Goal | Level | Style | Check | Coin | Id |
@@ -545,8 +552,8 @@ challenges never count. How the checks read a run:
 | Name | Goal | Level | Style | Check | Coin | Id |
 |---|---|---|---|---|:-:|---|
 | Unscathed | Make four crossings without a hit. | Classic | Clean | `crossings` ≥ 4, `livesLost` = 0 |  | `cross.unscathed` |
-| Near miss | Make ten close calls. | Classic | Target | `closeCalls` ≥ 10 |  | `cross.near-miss` |
-| Keep moving | Make four no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 40 | ● | `cross.keep-moving` |
+| Express delivery | Earn 16 points from fast docks. | Classic | Target | `fast` ≥ 16 |  | `cross.express-delivery` |
+| Keep moving | Make three no-stop crossings, each after a no-stop one. | Classic | Streak | `streakPts` ≥ 30 | ● | `cross.keep-moving` |
 
 #### Hover (`hover`)
 

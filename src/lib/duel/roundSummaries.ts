@@ -1749,6 +1749,16 @@ const gridSummary: SummaryBuilder = (result, puzzle) => {
   return { summary: `${Number(result.extra?.["right"] ?? 0)} / ${Number(result.extra?.["total"] ?? 0)} right`, detail: [] };
 };
 
+/** Three Cups (Dec 2026): right picks of the run's rounds, and the wrong or missed ones (the server's own count). */
+const cupsSummary: SummaryBuilder = (result, puzzle) => {
+  const rounds = puzzle.type === "cups" ? puzzle.rounds.length : Number(result.extra?.["rounds"] ?? 0);
+  const right = Number(result.extra?.["correct"] ?? 0);
+  const wrong = Number(result.extra?.["wrong"] ?? 0);
+  const missed = Number(result.extra?.["missed"] ?? 0);
+  const detail = [wrong ? `${wrong} wrong` : "", missed ? `${missed} missed` : ""].filter(Boolean);
+  return { summary: `${right} / ${rounds} right`, detail: detail.length ? [detail.join(", ")] : [] };
+};
+
 const lightUpSummary: SummaryBuilder = (result, puzzle) => {
   if (result.is_correct) return { summary: `Solved, ${seconds(elapsedMs(result, puzzle))}`, detail: [] };
   const progress = progressOf(result, puzzle);
@@ -1983,6 +1993,7 @@ export const ROUND_SUMMARIES: Record<PuzzleType, SummaryBuilder> = {
   fillomino: gridSummary,
   bridges: gridSummary,
   kakuro: gridSummary,
+  cups: cupsSummary,
   lightup: lightUpSummary,
   balltrack: ballTrackSummary,
   numpyramid: numberPyramidSummary,
@@ -2098,6 +2109,7 @@ export const CORRECT_ANSWERS: Record<PuzzleType, AnswerBuilder> = {
   fillomino: () => null,
   bridges: () => null,
   kakuro: () => null,
+  cups: () => null,
   lightup: () => null,
   balltrack: () => null,
   numpyramid: () => null,

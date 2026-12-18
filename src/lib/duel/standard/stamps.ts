@@ -101,6 +101,10 @@ export const STANDARD_STAMPS: Partial<Record<PuzzleType, StandardStamp>> = {
   fillomino: s("fillominoRev", 0),
   bridges: s("bridgesRev", 0),
   kakuro: s("kakuroRev", 0),
+
+  // Three Cups (Attention, Dec 2026, cupsRev 1; standard/cups.server.ts), born on the standard: its stamp 1 from the
+  // start (0 = never dealt). Its picks carry their own times, so it needs no draft timeline.
+  cups: s("cupsRev", 0, false),
 };
 
 /** Checks written for the stamps before the standard pin new deals to them (returns the previous setting). */

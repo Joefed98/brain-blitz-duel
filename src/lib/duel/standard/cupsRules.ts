@@ -11,6 +11,9 @@
  *    guess is right at most one time in three, so guessing loses more than it wins and never pays.
  */
 
+import { scoreList } from "../scoreList";
+import { STANDARD_FINISH } from "./shape";
+
 export const CUPS_SPEED_MAX = 30;
 export const CUPS_CLEAN_MAX = 20;
 export const CUPS_CLEAN_PER_ERROR = 8;
@@ -57,3 +60,22 @@ export function cupsGuessFinishChance(cups: readonly number[], allowedErrors: nu
   }
   return dist.slice(0, Math.max(0, allowedErrors) + 1).reduce((a, b) => a + b, 0);
 }
+
+/**
+ * The "?" help's SCORE list (the standard's form, scoreList.ts: one part a sentence), in plain words from the numbers
+ * above. `{max}` is filled with the round's top by instructions.ts.
+ */
+export function cupsHelpScore(allowedErrors = 2): string {
+  return scoreList(
+    [
+      { label: "Finish", how: `play every round with ${allowedErrors} or fewer wrong or missed picks`, fixed: STANDARD_FINISH },
+      { label: "Speed", how: "pick each cup within a moment of the cups stopping for all of it, falling to 0 at the buzzer", max: CUPS_SPEED_MAX },
+      { label: "Clean picks", how: `${CUPS_CLEAN_PER_ERROR} off for each wrong or missed pick`, max: CUPS_CLEAN_MAX },
+      { label: "Not finished", how: "right picks, less one for each wrong one", max: CUPS_UNFINISHED_MAX },
+    ],
+    { total: "{max}" as unknown as number },
+  );
+}
+
+/** The round intro's one SCORE line. */
+export const CUPS_INTRO_SCORE = "Pick the right cup every round; bonuses for quick, clean picks. Up to {max}.";

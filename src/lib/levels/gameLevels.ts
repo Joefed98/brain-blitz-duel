@@ -32,6 +32,7 @@ import { PATTERN_LEVELS } from "./pattern";
 /** The Logic overhaul's level proof (session 1): every level board of its seven games. */
 const LOGIC1_PROOF = "scripts/logic-1-levels-check.tsx";
 import { WORD_LEVELS } from "./word";
+import { CUPS_LEVELS } from "@/lib/duel/cupsLevels";
 import { BOMB_LEVELS, MAZE_LEVELS_GATES as MAZE_LEVELS, PAIR_LEVELS, SCAN_LEVELS, SPOT_LEVELS, TALLY_LEVELS } from "./attentionLevels.data";
 
 /** The check proving every Attention level (one answer, legibility, clocks, the human-like Expert solver). */
@@ -515,6 +516,16 @@ export const GAME_LEVELS: Partial<Record<PuzzleType, GameLevels>> = {
       easy: { settings: { ...MAZE_LEVELS.easy }, oneSolution: { proof: ATTENTION_PROOF } },
       hard: { settings: { ...MAZE_LEVELS.hard }, oneSolution: { proof: ATTENTION_PROOF } },
       expert: { settings: { ...MAZE_LEVELS.expert }, oneSolution: { proof: ATTENTION_PROOF } },
+    },
+  },
+  // Three Cups (Dec 2026, cupsRev 1; plain data in cupsLevels.ts): rounds, when the 4th and 5th cups join, the swaps and
+  // the swap time (first round to last), the fake swaps and from which round, the misses a finish allows. Every round
+  // has one answer, the cup the charge ends under, worked out from the deal (cups-check).
+  cups: {
+    levels: {
+      easy: { settings: { ...CUPS_LEVELS.easy }, oneSolution: { proof: "scripts/cups-check.ts" } },
+      hard: { settings: { ...CUPS_LEVELS.hard }, oneSolution: { proof: "scripts/cups-check.ts" } },
+      expert: { settings: { ...CUPS_LEVELS.expert }, oneSolution: { proof: "scripts/cups-check.ts" } },
     },
   },
   // The Speed overhaul (stage 3, 15 Nov 2026; speedLevels.ts has each lever). Answers are timed taps, not a board with

@@ -42,6 +42,8 @@ const YOURS = new Set([
   "steady",
   "rooftop",
   "hotfloor",
+  // Three Cups (Dec 2026): the player's own picks, round by round.
+  "cups",
 ]);
 
 /** Games whose board is only ever the solution (whatever the player did). */

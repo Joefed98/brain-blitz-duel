@@ -1,6 +1,6 @@
 /**
- * Three Cups' four levels (Dec 2026, cupsRev 1, the first half): plain data, one row a level. Not yet in GAME_LEVELS
- * (src/lib/levels/gameLevels.ts): the second half lists them there and the deal stamps `level` off Normal. Every figure
+ * Three Cups' four levels (Dec 2026, cupsRev 1): plain data, one row a level, listed in GAME_LEVELS
+ * (src/lib/levels/gameLevels.ts) since the second half; the deal stamps `level` off Normal. Every figure
  * is a starting point; nothing here was tuned toward a target (the kit players' figures are in
  * docs/three-cups-dec-2026.md).
  *
@@ -47,7 +47,7 @@ export function cupsLevelOf(level: string | null | undefined): CupsLevel {
   return level === "easy" || level === "hard" || level === "expert" ? CUPS_LEVELS[level] : CUPS_LEVELS.normal;
 }
 
-/** One plain line a level, for the intro and the "?" help once the second half lists the levels. */
+/** One plain line a level, for the intro and the "?" help (levelAbout.ts). */
 export const CUPS_LEVEL_ABOUT: Readonly<Record<CupsLevelName, string>> = {
   easy: "Twelve rounds, slower and fewer swaps, a 4th cup from round 7 and one fake.",
   normal: "Twelve rounds, a 4th cup from round 5 and a 5th from round 9.",

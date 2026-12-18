@@ -1,7 +1,8 @@
 /**
  * Three Cups' grade (Dec 2026, cupsRev 1), server only: the pick log walked against the stored run, then the scoring
- * standard's shape (shape.ts). Standalone for now: Three Cups is not registered, so generate.server.ts's gradeAnswer
- * does not reach it; the second half adds one line there (`if (isCupsPuzzle(puzzle)) return gradeCupsAnswer(...)`).
+ * standard's shape (shape.ts). gradeAnswer reaches it through the standard (stamps.ts `cupsRev`, games.server.ts
+ * CUPS_STANDARD_GAMES by name): grade.ts's own "cups" case reads the facts, `CUPS_STANDARD_GAMES.cups` scores them on
+ * the same `gradeCupsLog` the checks use. `gradeCupsAnswer` is the same grade on its own, for the checks and tools.
  *
  *  - The phone sends only its picks ("cups1:2@4100,0@9030"); right, wrong and missed are the server's (`replayCups`).
  *  - Finish (every round settled, wrong + missed within the run's allowedErrors): 150 + speed (the time left at the
@@ -10,6 +11,8 @@
  */
 import { latestTapMs, type Graded } from "../grade";
 import { cupsFullByMs, cupsTimeLimitMs, decodeCupsLog, isCupsPuzzle, replayCups, type CupsPuzzleData, type CupsReplay } from "../cups";
+import type { PuzzleType } from "../types";
+import type { StandardGame } from "./grade.server";
 import { speedPoints, standardFinish, standardUnfinished, type StandardScore } from "./shape";
 import { CUPS_SPEED_MAX, cupsBonusPoints, cupsUnfinishedCredit } from "./cupsRules";
 
@@ -73,3 +76,37 @@ export function gradeCupsAnswer(puzzle: unknown, answer: string, receivedMsRemai
     storedMs: g.finished && r.endMs !== null ? Math.max(0, limit - r.endMs) : 0,
   };
 }
+
+/** The pick-by-pick facts the reveal reads (each round: the cups, the pick, the right slot, the pick's time after the cups stopped). */
+function cupsFacts(puzzle: CupsPuzzleData, g: CupsGrade): Record<string, unknown> {
+  const r = g.replay;
+  return {
+    cupsRev: puzzle.cupsRev ?? 1,
+    ...(puzzle.level ? { level: puzzle.level } : {}),
+    rounds: puzzle.rounds.length,
+    played: r.rounds.length,
+    correct: r.correct,
+    wrong: r.wrong,
+    missed: r.missed,
+    stray: r.stray,
+    picks: r.rounds.map((x, i) => ({ cups: puzzle.rounds[i]!.cups, pick: x.pick, answer: x.answer, ms: x.pickMs === null ? null : x.pickMs - x.openMs })),
+    inputs: g.inputs,
+  };
+}
+
+/**
+ * Three Cups on the scoring standard (born on it, cupsRev 1): imported by name from games.server.ts. The score is
+ * exactly `gradeCupsLog`'s, on the standard's receipt cut (`latestMs`).
+ */
+export const CUPS_STANDARD_GAMES: Partial<Record<PuzzleType, StandardGame>> = {
+  cups: {
+    grade: (input) => {
+      if (!isCupsPuzzle(input.puzzle)) return { finished: false, credit: 0 };
+      const puzzle = input.puzzle;
+      const g = gradeCupsLog(puzzle, input.answer, input.latestMs);
+      const facts = cupsFacts(puzzle, g);
+      if (g.finished && g.parts.kind === "finish") return { finished: true, speed: g.parts.speed ?? 0, bonus: g.parts.efficiency ?? 0, measure: "clean", facts };
+      return { finished: false, credit: g.score, facts };
+    },
+  },
+};
